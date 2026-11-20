@@ -2,36 +2,37 @@ package duel
 
 import v "godot:replay/view"
 
-LOB_SLOT :: 2 * SEATS
-BODY_COUNT :: LOB_SLOT + 64
+Body_Kind :: enum {
+    Gunner,
+    Drone,
+    Lob,
+}
+BODY_SIZES :: [Body_Kind]int {
+    .Gunner = SEATS,
+    .Drone  = SEATS,
+    .Lob    = 64,
+}
+BODY_COUNT :: 2 * SEATS + 64
 CONTACTS :: v.Contact_Model(World, Event, 2, BODY_COUNT){body_poses, contact}
 
-body_poses :: proc(w: ^World, bodies: ^v.Contact_Bodies(2, BODY_COUNT)) {
+body :: proc(kind: Body_Kind, index: int, life: u64 = 0) -> v.Body_Id {
+    return v.body_id(BODY_SIZES, kind, index, life)
+}
+
+body_poses :: proc(w: ^World, image: ^v.Contact_Bodies(2, BODY_COUNT)) {
     for player, i in w.players {
-        bodies.bodies[i] = {
-            position = player.position,
-            life     = u64(player.life),
-            visible  = player.connected,
-        }
-        bodies.bodies[SEATS + i] = {
-            position = player.drone,
-            life     = u64(player.life),
-            visible  = player.connected,
-        }
+        v.contact_body(image, body(.Gunner, i, u64(player.life)), player.position, visible = player.connected)
+        v.contact_body(image, body(.Drone, i, u64(player.life)), player.drone, visible = player.connected)
     }
     for bullet, i in w.bullets.values {
-        bodies.bodies[LOB_SLOT + i] = {
-            position = bullet.position,
-            life     = bullet.key,
-            visible  = w.bullets.alive[i],
-        }
+        v.contact_body(image, body(.Lob, i, bullet.key), bullet.position, visible = w.bullets.alive[i])
     }
 }
 
 contact :: proc(e: Event) -> (c: v.Contact(2)) {
     if e.kind == .Lobbed || e.kind == .Landed {
         c.kind = e.kind == .Landed ? .Hit : .Motion
-        c.subject = {LOB_SLOT + i32(e.slot), e.key, e.position}
+        c.subject = v.contact_point(body(.Lob, int(e.slot), e.key), e.position)
         c.retires = e.kind == .Landed
     }
     return

@@ -14,29 +14,25 @@ Starter_Effects :: struct {
     ready:          bool,
 }
 
-effects_open :: proc(fx: ^Starter_Effects, parent: gd.Node, epoch: u64) -> bool {
-    fx.pickup = cast(gd.Audio_Stream)gd.load("res://effects/pickup.wav")
-    if fx.pickup == nil {return false}
+effects_open :: proc(fx: ^Starter_Effects, parent: gd.Node, packed: gd.Packed_Scene, sound: gd.Audio_Stream, seconds:f64, epoch: u64) -> bool {
+    if fx.ready || packed == nil || sound == nil {return false}
+    gd.ref_counted_reference(sound)
+    fx.pickup = sound
     binding := scene.Effect_Binding(net.Net_Event(game.Event), u16, gd.Node2d) {
         project = proc(event: net.Net_Event(game.Event)) -> (v.Entity_View(u16), bool) {
             if event.kind != .Gameplay {return {}, false}
-            color: [4]f32 = event.value.seat == 1 ? [4]f32{0.25, 0.75, 1, 1} : [4]f32{1, 0.5, 0.25, 1}
-            return {pose = {position = {320, 180}}, scale = {1, 1}, color = color, value = event.value.seat}, true
-        },
-        animate = proc(value: v.Entity_View(u16), age, seconds: f64) -> v.Entity_View(u16) {
-            value := value
-            fraction := f32(clamp(age / seconds, 0, 1))
-            value.scale = {1 + 2 * fraction, 1 + 2 * fraction}
-            value.color[3] = 1 - fraction
-            value.pose.position[1] -= 20 * fraction
-            return value
+            return {scale = {1, 1}, color = {1, 1, 1, 1}, value = event.value.seat}, true
         },
         view = {
-            attach = proc(_: rawptr, node: gd.Node2d) -> (gd.Node2d, bool) {return node, true},
-            paint = proc(_: rawptr, _: ^gd.Node2d, _: scene.Effect_State(u16)) {},
+            attach = proc(_: rawptr, node: gd.Node2d) -> (gd.Node2d, bool) {
+                return node, gd.object_has_method(cast(gd.Object)node, gd.sname("present_pickup"))
+            },
+            paint = proc(_: rawptr, node: ^gd.Node2d, state: scene.Effect_State(u16)) {
+                gd.vcall_void(cast(gd.Object)node^, "present_pickup", int(state.value), state.age / state.seconds)
+            },
         },
     }
-    if !scene.effect_route_load(&fx.flash, parent, "res://effects/pickup.tscn", epoch, 0.45, binding, capacity = 8) {
+    if !scene.effect_route_init(&fx.flash, parent, packed, epoch, seconds, binding, capacity = 8) {
         effects_close(fx); return false
     }
     if !scene.audio_route_init(

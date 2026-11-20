@@ -56,5 +56,5 @@ ping_get_speed :: proc(self: ^Ping) -> f64 {
 ping_emit_ping :: proc(self: ^Ping, value: int) {
     self.count += gd.Int(value)
     // `ping_emit_<signal>` is generated from the signal FIELD above.
-    ping_emit_pinged(self, i64(value))
+    ping_emit_pinged(self, value)
 }

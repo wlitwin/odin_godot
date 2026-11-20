@@ -213,7 +213,7 @@ player_apply_upgrade :: proc(self: ^Player, upgrade: ^gd.Resource) {
                 self.health = self.max_health
             }
 
-            player_emit_health_changed(self, i64(self.health))
+            player_emit_health_changed(self, self.health)
         case .Damage:
             self.damage_mult += cfg.amount
         case .FireRate:
@@ -245,7 +245,7 @@ player_take_damage :: proc(self: ^Player, amount: int) {
         self.health = 0
     }
 
-    player_emit_health_changed(self, i64(self.health))
+    player_emit_health_changed(self, self.health)
 
     if self.health == 0 {
         game_state_set_state(.GameOver)

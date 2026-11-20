@@ -13,8 +13,13 @@ import game "../shared/game"
 
 ReplayStarter :: struct {
     owner:   gd.Node2d,
-    status:  gd.Label `gd:"onready=Status"`,
-    players: [game.SEATS]gd.Node2d,
+    player_presented: gd.Signal3(int, f32, bool) `gd:"args=index,x,connected"`,
+    board_presented: gd.Signal4(u16, u8, u8, bool) `gd:"args=seat,first_bag,second_bag,coin_visible"`,
+    status_reported: gd.Signal1(string) `gd:"args=message"`,
+    pickup_flash: gd.Packed_Scene `gd:"export"`,
+    pickup_sound: gd.Audio_Stream `gd:"export"`,
+    flash_seconds: f64 `gd:"export,range=0.05:4:0.05,default=0.45"`,
+    effect_anchor: gd.Node2d `gd:"onready=Effects"`,
     coin:    ^PickupView `gd:"onready=Coin"`,
     effects: Starter_Effects,
     session: rgd.Session(game.World, game.Control, game.Action, game.Event, game.SEATS),
@@ -25,20 +30,16 @@ ReplayStarter :: struct {
 
 replay_starter_ready :: proc(self: ^ReplayStarter) {
     if self.coin == nil {
-        gd.set_text(self.status, "Cannot start: Coin needs the PickupView script.")
+        replay_starter_emit_status_reported(self, "Cannot start: Coin needs the PickupView script.")
         gd.print_str("REPLAY_STARTER_ERROR Coin needs the PickupView script.")
         return
     }
     rules, report := pickup_rules(cast(gd.Resource)self.coin.definition)
     if report.error != .None {
-        gd.set_text(self.status, fmt.ctprintf("Cannot start: %s", d.report_message(&report)))
+        replay_starter_emit_status_reported(self, fmt.tprintf("Cannot start: %s", d.report_message(&report)))
         gd.print_str(fmt.tprintf("REPLAY_STARTER_ERROR %s: %s", d.report_path(&report), d.report_message(&report)))
         return
     }
-    for &player, i in self.players {
-        player = cast(gd.Node2d)gd.get_node(self.owner, fmt.ctprintf("Player%d", i + 1))
-    }
-
     options := rgd.SESSION_OPTIONS
     role := gd.env_string("REPLAY_STARTER_ROLE", "solo")
 
@@ -69,12 +70,12 @@ replay_starter_ready :: proc(self: ^ReplayStarter) {
        error != .None {
         detail := rgd.session_setup_message(&self.session)
         gd.print_str(fmt.tprintf("REPLAY_STARTER_ERROR %v: %s", error, detail))
-        gd.set_text(self.status, fmt.ctprintf("Cannot start: %s", detail))
+        replay_starter_emit_status_reported(self, fmt.tprintf("Cannot start: %s", detail))
         return
     }
 
-    if !effects_open(&self.effects, self.owner, options.network.epoch) {
-        gd.set_string(self.status, "text", "Cannot load pickup effects. Check effects/pickup.tscn and pickup.wav.")
+    if !effects_open(&self.effects, self.effect_anchor, self.pickup_flash, self.pickup_sound, self.flash_seconds, options.network.epoch) {
+        replay_starter_emit_status_reported(self, "Cannot start pickup effects. Check Pickup Flash and Pickup Sound in the Inspector.")
         gd.error("REPLAY_STARTER_ERROR pickup effects could not initialize")
         rgd.session_close(&self.session)
         return
@@ -119,21 +120,19 @@ replay_starter_process :: proc(self: ^ReplayStarter, dt: f64) {
     sample, available := rgd.session_render_sample(&self.session)
 
     if !available {
-        gd.set_string(self.status, "text", "Connecting…")
+        replay_starter_emit_status_reported(self, "Connecting…")
         return
     }
 
     frame := sample.alpha >= 1 ? sample.to : sample.from
-    for node, i in self.players {
-        gd.canvas_item_set_visible(node, frame.state.connected & (u8(1) << uint(i)) != 0)
-        x := f32(frame.state.positions[i])
+    for i in 0 ..< game.SEATS {
         bit := u8(1) << uint(i)
+        x := f32(frame.state.positions[i])
         if sample.from.state.connected & sample.to.state.connected & bit != 0 {
-            x =
-                f32(sample.from.state.positions[i]) +
-                f32(sample.to.state.positions[i] - sample.from.state.positions[i]) * sample.alpha
+            from, to := f32(sample.from.state.positions[i]), f32(sample.to.state.positions[i])
+            x = from + (to-from)*sample.alpha
         }
-        gd.node2d_set_position(node, {x, 180})
+        replay_starter_emit_player_presented(self, i, x, frame.state.connected & bit != 0)
     }
 
     // Coin disappearance is reversible local feedback. Bags below display the
@@ -141,16 +140,8 @@ replay_starter_process :: proc(self: ^ReplayStarter, dt: f64) {
     seat := rgd.session_seat(&self.session)
     predicted, has_prediction := rgd.session_state(&self.session)
     local_take := has_prediction && seat > 0 && predicted.state.bags[seat - 1] > frame.state.bags[seat - 1]
-    gd.canvas_item_set_visible(self.coin.owner, frame.state.coins != 0 && !local_take)
-    gd.set_string(
-        self.status,
-        "text",
-        fmt.ctprintf(
-            "REPLAY STARTER · seat %d · bags %d / %d\nArrows move · Space takes the coin near the center",
-            rgd.session_seat(&self.session),
-            frame.state.bags[0],
-            frame.state.bags[1],
-        ),
+    replay_starter_emit_board_presented(
+        self, seat, frame.state.bags[0], frame.state.bags[1], frame.state.coins != 0 && !local_take,
     )
 }
 

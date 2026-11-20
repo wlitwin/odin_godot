@@ -1143,6 +1143,15 @@ emit_accessor_wrappers :: proc(b: ^strings.Builder, s: ^Script, ex: Export_Info)
 // MethodBind caching + CallError handling); the value they add is the TYPED signature —
 // the field name and payload types are compile-checked at every emit site. The returned
 // Error surfaces a misspelled/unregistered signal; callers are free to ignore it.
+signal_parameter_type :: proc(a: Signal_Arg) -> string {
+    switch a.declared {
+    case "i8", "i16", "i32", "i64", "int", "u8", "u16", "u32", "u64", "uint", "uintptr",
+         "f32", "f64", "bool", "string", "gd.Real", "gd.Float", "gd.Int", "gd.Bool":
+        return a.declared
+    }
+    return a.vi.native
+}
+
 emit_signal_helpers :: proc(b: ^strings.Builder, s: ^Script) {
     w :: strings.write_string
     cls := s.struct_name
@@ -1161,7 +1170,7 @@ emit_signal_helpers :: proc(b: ^strings.Builder, s: ^Script) {
         fmt.sbprintf(b, "%s_emit_%s :: proc \"contextless\" (self: ^%s", snake, sig.name, cls)
 
         for a in sig.args {
-            fmt.sbprintf(b, ", %s: %s", a.name, a.vi.native)
+            fmt.sbprintf(b, ", %s: %s", a.name, signal_parameter_type(a))
         }
 
         w(b, ") -> gd.Error {\n")
@@ -1169,8 +1178,22 @@ emit_signal_helpers :: proc(b: ^strings.Builder, s: ^Script) {
         if len(sig.args) == 0 {
             fmt.sbprintf(b, "\treturn gd.emit(self.owner, \"%s\")\n", sig.name)
         } else {
+            // Check values before allocating Variants. Godot integers are signed.
+            for a in sig.args {
+                if a.declared == "u64" || a.declared == "uint" || a.declared == "uintptr" {
+                    fmt.sbprintf(b, "\tif u64(%s) > u64(max(i64)) {{return .Err_Parameter_Range_Error}}\n", a.name)
+                }
+            }
             for a, i in sig.args {
-                fmt.sbprintf(b, "\t_v%d := %s\n\t_va%d := gd.variant_from(&_v%d)\n", i, a.name, i, i)
+                if a.declared == "string" {
+                    fmt.sbprintf(b, "\t_v%d := gd.new_string_odin(%s)\n", i, a.name)
+                } else if signal_parameter_type(a) != a.vi.native {
+                    fmt.sbprintf(b, "\t_v%d := %s(%s)\n", i, a.vi.native, a.name)
+                } else {
+                    fmt.sbprintf(b, "\t_v%d := %s\n", i, a.name)
+                }
+                fmt.sbprintf(b, "\t_va%d := gd.variant_from(&_v%d)\n", i, i)
+                if a.declared == "string" {fmt.sbprintf(b, "\tgd.free_string(_v%d)\n", i)}
             }
 
             fmt.sbprintf(b, "\t_err := gd.emit_args(self.owner, \"%s\"", sig.name)

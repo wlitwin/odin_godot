@@ -346,6 +346,7 @@ Lifecycle_Info :: struct {
 
 Signal_Arg :: struct {
     name: string,
+    declared: string, // normalized Odin declaration, independent of Variant storage width
     vi:   Variant_Info,
 }
 

@@ -31,6 +31,8 @@ Tester :: struct {
             mult:   f32,
             pos:    gd.Vector2,
         }),
+    announced: gd.Signal2(u16, string) `gd:"args=slot,message"`,
+    numbered: gd.Signal1(u64) `gd:"args=serial"`,
     result:    gd.Int `gd:"export"`,
 }
 
@@ -189,5 +191,16 @@ tester_do_trigger :: proc(self: ^Tester) {
 // the parameter names below are the payload struct's field names, compile-checked.
 @(gd_method)
 tester_do_score :: proc(self: ^Tester) {
-    tester_emit_scored(self, points = 10, combo = 3, streak = true, mult = 1.5, pos = gd.Vector2{2, 4})
+    points: int = 10
+    multiplier: f32 = 1.5
+    tester_emit_scored(self, points = points, combo = 3, streak = true, mult = multiplier, pos = gd.Vector2{2, 4})
+}
+
+@(gd_method)
+tester_announce :: proc(self: ^Tester) -> bool {
+    slot: u16 = 513
+    text: string = "Peel 🍊"
+    return tester_emit_announced(self, slot, text) == .Ok &&
+        tester_emit_numbered(self, u64(max(i64))) == .Ok &&
+        tester_emit_numbered(self, max(u64)) == .Err_Parameter_Range_Error
 }

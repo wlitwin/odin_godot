@@ -612,8 +612,8 @@ replay_cave_paint :: proc(self: ^ReplayCave) {
     }
     frame := sample.alpha >= 1 ? sample.to : sample.from
     w := frame.state
-    for &player,i in w.players {player.position=self.contacts.poses[i].position}
-    for &dweller,i in w.dwellers.values {dweller.position=self.contacts.poses[game.DWELLER_SLOT+i].position}
+    for &player,i in w.players {player.position=self.contacts.poses[game.body(.Player,i).slot].position}
+    for &dweller,i in w.dwellers.values {dweller.position=self.contacts.poses[game.body(.Dweller,i).slot].position}
     if sample.from.state.depth == sample.to.state.depth && sample.from.state.seed == sample.to.state.seed &&
        sample.from.state.relic.version == sample.to.state.relic.version {
         a,b := sample.from.state.relic.position,sample.to.state.relic.position
@@ -730,7 +730,7 @@ replay_cave_paint :: proc(self: ^ReplayCave) {
 
     n = 0
 
-    for pose,i in self.contacts.poses[game.ROCK_SLOT:] {
+    for pose,i in self.contacts.poses[game.body(.Rock,0).slot:] {
         if !pose.visible {continue}
         position := pose.position
         if self.session.authority && w.rocks.alive[i] && u64(w.rocks.generations[i]) == pose.life {

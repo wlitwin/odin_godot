@@ -53,13 +53,17 @@ Resource edits do not change a running match; a new run admits the new value.
 The content fingerprint includes those rules so incompatible peers are refused.
 
 Edit `shared/game/game.odin` for simulation rules. It has no Godot objects or I/O.
-`scripts/starter.odin` owns Session, samples input, and displays frames: retained
-copies of the World at individual ticks. Keep scene effects outside the simulation.
+`scripts/starter.odin` owns Session, samples input, and emits typed display signals. The sibling
+`Presentation` node uses `presentation.gd` for player transforms, coin visibility
+and HUD text. Edit its node references in the Inspector.
 `scripts/effects.odin` turns the pickup occurrence into a short colored flash and
 a sound. The visual follows the journal and can be canceled; the sound waits for
 confirmation. Both routes keep the original occurrence identity, so correction
-does not play the same event twice. Replace `effects/pickup.tscn` or `pickup.wav`
-to customize the presentation. Routes and the audio stream are released by the
+does not play the same event twice. Assign **Pickup Flash** and **Pickup Sound** on the root in the Inspector.
+**Flash Seconds** sets the effect’s lifetime.
+The flash scene’s `present_pickup(seat, progress)` method paints its child
+using the age supplied by Replay. Edit its exported colors, rise and scale
+or replace the scene. Those visual edits take effect without recompiling Odin. Routes and the audio stream are released by the
 script's `finalize` hook.
 If startup fails, the status label and Output include the configuration field,
 missing model callback, or schema path to fix. Read `session_setup_message` in

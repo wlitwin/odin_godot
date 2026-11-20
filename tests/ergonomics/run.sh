@@ -18,4 +18,8 @@ export ODIN_SCRIPTS_DLL="$PROJ/bin/libodinscripts.${ODIN_GODOT_TEST_LIB_EXT}"
 GODOT="$GODOT" ODIN_GODOT_ROOT="$ROOT" bash "$ROOT/build/import_project.sh" "$PROJ" || exit 1
 
 # Run the headless ergonomics test.
-"$GODOT" --headless --path "$PROJ" --script test_ergonomics.gd
+log="$(mktemp)"
+trap 'rm -f "$log"' EXIT
+"$GODOT" --headless --path "$PROJ" --script test_ergonomics.gd 2>&1 | tee "$log"
+if rg -q 'SCRIPT ERROR|^ERROR:|instances were leaked|resources still in use' "$log"; then exit 1; fi
+rg -q '^ERGONOMICS_OK$' "$log"

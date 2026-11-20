@@ -50,13 +50,13 @@ BulletField :: struct {
     owner:         gd.Node2d,
 
     // ---- typed signal fields (the cross-module OUTPUT — enemies/player listen) ----
-    player_hit:    gd.Signal1(int) `gd:"args=damage"`, // a hostile bullet reached the player
+    player_hit:    gd.Signal1(i32) `gd:"args=damage"`, // a hostile bullet reached the player
     // SignalN carries a struct payload: which enemy instance, how hard (docs: signals).
     // enemy_id is an engine ObjectID: ALWAYS i64, never `int` — Odin's int is 32-bit
     // on the wasm32 web target and would truncate it (enemies become unkillable).
     enemy_hit:     gd.SignalN(struct {
             enemy_id: i64,
-            damage:   int,
+            damage:   i32,
         }), // SignalN: the FIELD NAMES are the arg names (no args= tag)
 
     // ---- Inspector tunables ----
@@ -272,7 +272,7 @@ bullet_field_physics_process :: proc(self: ^BulletField, delta: f64) {
                     r := b.radius + prad
 
                     if d.x * d.x + d.y * d.y < r * r {
-                        bullet_field_emit_player_hit(self, i64(b.damage))
+                        bullet_field_emit_player_hit(self, b.damage)
                         dead = true
                     }
                 }
@@ -282,7 +282,7 @@ bullet_field_physics_process :: proc(self: ^BulletField, delta: f64) {
                     r := b.radius + self.enemy_radius[k]
 
                     if d.x * d.x + d.y * d.y < r * r {
-                        bullet_field_emit_enemy_hit(self, self.enemy_ids[k], i64(b.damage))
+                        bullet_field_emit_enemy_hit(self, self.enemy_ids[k], b.damage)
                         dead = true
                         break
                     }

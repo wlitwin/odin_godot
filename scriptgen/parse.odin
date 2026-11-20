@@ -525,7 +525,7 @@ parse_signal_field :: proc(
                 return
             }
 
-            append(&sig.args, Signal_Arg{name = fmt.tprintf("arg%d", i), vi = vi})
+            append(&sig.args, Signal_Arg{name = fmt.tprintf("arg%d", i), declared = strings.trim_space(p), vi = vi})
         }
     }
 
@@ -696,7 +696,7 @@ parse_signal_n_field :: proc(s: ^Script, src: string, floc: Loc, fname: string, 
                     continue
                 }
 
-                append(&sig.args, Signal_Arg{name = ident.name, vi = vi})
+                append(&sig.args, Signal_Arg{name = ident.name, declared = atext, vi = vi})
             }
         }
     }

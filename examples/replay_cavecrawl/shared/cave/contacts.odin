@@ -2,9 +2,18 @@ package cave
 
 import v "godot:replay/view"
 
-DWELLER_SLOT :: SEATS
-ROCK_SLOT :: DWELLER_SLOT + 16
-BODY_COUNT :: ROCK_SLOT + 64
+Body_Kind :: enum {
+    Player,
+    Dweller,
+    Rock,
+}
+BODY_SIZES :: [Body_Kind]int {
+    .Player  = SEATS,
+    .Dweller = 16,
+    .Rock    = 64,
+}
+BODY_COUNT :: SEATS + 16 + 64
+body :: proc(kind: Body_Kind, index: int, life: u64 = 0) -> v.Body_Id {return v.body_id(BODY_SIZES, kind, index, life)}
 
 CONTACTS :: v.Contact_Model(World, Event, 2, BODY_COUNT){contact_bodies, read_contact}
 read_contact :: proc(e: Event) -> v.Contact(2) {return e.contact}
@@ -16,23 +25,16 @@ player_life :: proc(p: Player) -> u64 {
 }
 contact_bodies :: proc(w: ^World, out: ^v.Contact_Bodies(2, BODY_COUNT)) {
     out.group = contact_group(w)
-    for p, i in w.players {out.bodies[i] = {
-            position = p.position,
-            life     = player_life(p),
-            visible  = p.connected,
-        }}
+    for p, i in w.players {v.contact_body(out, body(.Player, i, player_life(p)), p.position, visible = p.connected)}
     for p, i in w.dwellers.values {
-        out.bodies[DWELLER_SLOT + i] = {
-            position = p.position,
-            life     = u64(w.dwellers.generations[i]),
-            visible  = w.dwellers.alive[i],
-        }
+        v.contact_body(
+            out,
+            body(.Dweller, i, u64(w.dwellers.generations[i])),
+            p.position,
+            visible = w.dwellers.alive[i],
+        )
     }
     for p, i in w.rocks.values {
-        out.bodies[ROCK_SLOT + i] = {
-            position = p.position,
-            life     = u64(w.rocks.generations[i]),
-            visible  = w.rocks.alive[i],
-        }
+        v.contact_body(out, body(.Rock, i, u64(w.rocks.generations[i])), p.position, visible = w.rocks.alive[i])
     }
 }

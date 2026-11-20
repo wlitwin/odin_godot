@@ -24,6 +24,12 @@ for change in changes { scenegd.effect_route_change(&route, change) }
 error := scenegd.effect_route_frame(&route, render_delta)
 ```
 
+A script with a `gd.Packed_Scene` export can pass the Inspector assignment to
+`effect_route_init` in place of loading a path. The pool retains the resource
+until the route is destroyed. Its scene can implement the visual changes in
+GDScript. The starter passes the confirmed or speculative effect’s current age
+to its scene, so an updated or confirmed pickup keeps its animation progress.
+
 The journal decides when to deliver speculative or watched occurrences. The
 default route policy, Journal, uses that timing. Confirmed waits for a confirmed
 Begin or a Confirm change before showing an effect. The first accepted start

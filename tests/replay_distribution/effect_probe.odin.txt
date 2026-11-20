@@ -32,7 +32,7 @@ replay_starter_effect_contract :: proc(self: ^ReplayStarter) -> bool {
     test := new(ReplayStarter)
     defer free(test)
     fx := &test.effects
-    assert(effects_open(fx, self.owner, 1))
+    assert(effects_open(fx, self.effect_anchor, self.pickup_flash, self.pickup_sound, self.flash_seconds, 1))
     defer effects_close(fx)
     assert(len(fx.sound.pool.world) == 0 && len(fx.sound.pool.screen) == 2)
     world_only: scene.Audio_Pool
@@ -50,9 +50,10 @@ replay_starter_effect_contract :: proc(self: ^ReplayStarter) -> bool {
     assert(effects_frame(fx, 0))
     assert(fx.flash.views.nodes.count == 1 && fx.sound.pool.played == 0)
     first := fx.flash.views.entries[0].node
-    assert(gd.node2d_get_position(first) == [2]f32{320, 180})
+    spark := cast(gd.Node2d)gd.get_node(first,"Spark")
+    assert(gd.node2d_get_global_position(first) == [2]f32{320, 180})
     assert(effects_frame(fx, 0.1))
-    assert(gd.node2d_get_position(first).y < 180 && gd.node2d_get_scale(first).x > 1)
+    assert(gd.node2d_get_position(spark).y < 0 && gd.node2d_get_scale(spark).x > 1)
     change.kind = .Cancel
     effects_change(fx, change)
     assert(effects_frame(fx, 0))

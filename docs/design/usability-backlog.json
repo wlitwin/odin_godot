@@ -1639,6 +1639,18 @@
         "Retained checkpoint frame digests and pending state survived migration. Recaptured impact recordings validated.",
         "Cavecrawl rock views were measured at 30, 60 and 144 FPS. See docs/examples/index.md for per-example policies and tests/replay_dockyard/online/itch-release.json for the current Dockyard build."
       ]
+    },
+    {
+      "id": "Replay-scene-presentation",
+      "title": "Expose replay presentation through named bodies and ordinary Godot scenes",
+      "task_id": "t_5a4a5b44cdf74b13",
+      "status": "complete",
+      "acceptance": "Declare contact identity in Odin, connect native signals from GDScript, and author the appearance of a real projectile and the starter in Godot scenes.",
+      "validation": [
+        "The installed starter passed pre-build editor opening, solo/host/client/observer, cue cancellation, sound, and browser checks. Signal tests cover a bound Signal, native scalar and UTF-8 payloads, lossless integer limits and cleanup.",
+        "Quickdraw and both Cavecrawl models use the named body families. Existing games and migrated checkpoints continue to compile and the Cavecrawl impact recording passed native and WASM verification.",
+        "Second Helping rendered 26/26 native guest and 260/260 eight-player shared-view contact observations in reach. A browser guest on the public relay showed 15/15. See ../second_helping/tests/contact-presentation.json."
+      ]
     }
   ]
 }

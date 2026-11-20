@@ -264,11 +264,11 @@ step_rocks :: proc(w: ^World, ctx: ^r.Step(Event)) {
 
         contact := v.Contact(2){
             kind=.Hit, group=contact_group(w),
-            subject={ROCK_SLOT+i32(i),u64(w.rocks.generations[i]),from+(to-from)*closest}, retires=true,
+            subject=v.contact_point(body(.Rock,i,u64(w.rocks.generations[i])),from+(to-from)*closest), retires=true,
         }
         if victim >= 0 {
             player := w.players[victim]
-            contact.other = v.Contact_Point(2){i32(victim),player_life(player),player.position}
+            contact.other = v.contact_point(body(.Player,victim,player_life(player)),player.position)
             hurt_player(
                 w,
                 victim,
@@ -285,7 +285,7 @@ step_rocks :: proc(w: ^World, ctx: ^r.Step(Event)) {
 
             // The projectile identifies this occurrence; its key retains the
             // victim's exact generation even if the pool slot is recycled.
-            contact.other = v.Contact_Point(2){DWELLER_SLOT+i32(dweller),u64(w.dwellers.generations[dweller]),target.position}
+            contact.other = v.contact_point(body(.Dweller,dweller,u64(w.dwellers.generations[dweller])),target.position)
             target_key := u64(w.dwellers.generations[dweller]) << 32 | u64(dweller + 1)
             r.emit(
                 ctx,

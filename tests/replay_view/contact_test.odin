@@ -63,3 +63,32 @@ contact_frames_retain_final_pose_and_cut_rounds_in_3d :: proc(t: ^testing.T) {
     testing.expect_value(t, sc.decode(&codec, &decoded, bytes).error, sc.Error.None)
     testing.expect_value(t, decoded, hit)
 }
+
+@(test)
+named_body_families_share_one_id_for_state_and_contact :: proc(t: ^testing.T) {
+    Kind :: enum {
+        Pilot,
+        Disc,
+        Wall,
+    }
+    SIZES :: [Kind]int {
+        .Pilot = 2,
+        .Disc  = 2,
+        .Wall  = 1,
+    }
+    id := v.body_id(SIZES, Kind.Disc, 1, 7)
+    testing.expect_value(t, id, v.Body_Id{3, 7})
+    testing.expect_value(t, v.body_id(SIZES, Kind.Wall, 0).slot, i32(4))
+    testing.expect_value(t, v.body_id(SIZES, Kind.Pilot, 2).slot, i32(-1))
+    testing.expect_value(t, v.body_id(SIZES, Kind.Disc, -1).slot, i32(-1))
+    bodies: v.Contact_Bodies(2, 5)
+    testing.expect(t, v.contact_body(&bodies, id, [2]f32{10, 20}))
+    testing.expect_value(t, bodies.bodies[3], v.Contact_Body(2){{10, 20}, 7, true, 0})
+    point := v.contact_point(id, [2]f32{12, 20})
+    testing.expect(t, point.life == bodies.bodies[point.slot].life)
+    next := v.body_id(SIZES, Kind.Disc, 1, 8)
+    testing.expect(t, next.slot == id.slot && next.life != id.life)
+    before := bodies
+    testing.expect(t, !v.contact_body(&bodies, v.body_id(SIZES, Kind.Pilot, 2), [2]f32{}))
+    testing.expect_value(t, bodies, before)
+}

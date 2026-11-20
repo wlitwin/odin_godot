@@ -36,7 +36,11 @@ instantiate :: proc "contextless" (scene: Packed_Scene) -> Node {
 //
 //     enemy := gd.spawn(self.owner, "res://enemy.tscn")
 spawn :: proc "contextless" (parent: Object, path: cstring) -> Node {
-    inst := instantiate(load_scene(path))
-    add_child(parent, inst)
+    if parent == nil {return nil}
+    scene := load_scene(path)
+    if scene == nil {return nil}
+    defer release_ref(scene)
+    inst := instantiate(scene)
+    if inst != nil {add_child(parent, inst)}
     return inst
 }

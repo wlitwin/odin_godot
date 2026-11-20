@@ -23,7 +23,7 @@ Boss :: struct {
     owner:         gd.Node2d,
     phase_changed: gd.SignalN(struct {
             phase: int,
-            name:  gd.String,
+            name:  string,
         }),
     defeated:      gd.Signal0,
 
@@ -77,9 +77,9 @@ boss_ready :: proc(self: ^Boss) {
 }
 
 @(private = "file")
-boss_emit_phase :: proc(self: ^Boss, phase: int, name: cstring) {
+boss_emit_phase :: proc(self: ^Boss, phase: int, name: string) {
     self.phase = phase
-    boss_emit_phase_changed(self, i64(phase), gd.new_string_cstring(name))
+    boss_emit_phase_changed(self, phase, name)
 }
 
 @(private = "file")

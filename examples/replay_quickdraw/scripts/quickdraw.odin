@@ -683,8 +683,8 @@ paint :: proc(self: ^ReplayQuickdraw) {
     }
     self.drawn = w.players
     for &player, i in self.drawn {
-        player.position = self.contacts.poses[i].position
-        player.drone = self.contacts.poses[game.SEATS+i].position
+        player.position = self.contacts.poses[game.body(.Gunner,i).slot].position
+        player.drone = self.contacts.poses[game.body(.Drone,i).slot].position
         old, next := sample.from.state.players[i], sample.to.state.players[i]
         if old.connected && next.connected && old.life == next.life {
             delta := v.angle_delta(game.angle(old.aim), game.angle(next.aim))
@@ -754,7 +754,7 @@ paint :: proc(self: ^ReplayQuickdraw) {
 
     n = 0
 
-    for pose in self.contacts.poses[game.LOB_SLOT:] {
+    for pose in self.contacts.poses[game.body(.Lob,0).slot:] {
         if !pose.visible {continue}
         // spawn_key packs the firing seat in bits 4..7, including terminal
         // contacts already absent from both snapshot pools.

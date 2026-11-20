@@ -12,8 +12,7 @@ OWNER_MOTION :: true
 CONTENT :: u64(0x434156454f574e34)
 SEATS :: base.SEATS
 BODY_COUNT :: base.BODY_COUNT
-DWELLER_SLOT :: base.DWELLER_SLOT
-ROCK_SLOT :: base.ROCK_SLOT
+body :: base.body
 CONTACTS :: v.Contact_Model(World,Event,2,BODY_COUNT){contact_bodies, base.read_contact}
 contact_bodies :: proc(w:^World, out:^v.Contact_Bodies(2,BODY_COUNT)) {base.contact_bodies(&w.cave,out)}
 HZ :: base.HZ

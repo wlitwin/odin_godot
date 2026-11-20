@@ -14,7 +14,7 @@ import gd "godot:godot"
 Enemy :: struct {
     owner: gd.Node,
     hp:    gd.Int `gd:"export"`,
-    hurt:  gd.Signal1(int) `gd:"args=amount"`, // declared signal — Wingman path-connects to it
+    hurt:  gd.Signal1(gd.Int) `gd:"args=amount"`, // declared signal — Wingman path-connects to it
 }
 
 // A custom method, callable from GDScript and (typed) from Odin via an ^Enemy reference.
@@ -27,7 +27,7 @@ enemy_heal :: proc(self: ^Enemy, amount: gd.Int) {
 // path-qualified @(gd_connect) fires the connected handler with args intact.
 @(gd_method)
 enemy_shout :: proc(self: ^Enemy, amount: gd.Int) {
-    enemy_emit_hurt(self, i64(amount))
+    enemy_emit_hurt(self, amount)
 }
 
 // power(mult): an int-returning method — the gd.vcall_int by-name target.

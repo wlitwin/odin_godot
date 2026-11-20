@@ -133,7 +133,7 @@ ping_add :: proc(self: ^Ping, a, b: int) -> int {return a + b}
 @(gd_method)
 ping_emit_ping :: proc(self: ^Ping, value: int) {
 	self.count += gd.Int(value)
-	ping_emit_pinged(self, i64(value))   // generated emit helper (see below)
+	ping_emit_pinged(self, value)   // generated emit helper (see below)
 }
 ```
 
@@ -645,13 +645,28 @@ Enemy :: struct {
 either `gd.Signal1(gd.Vector2)` (name it with `args=`) or wrap it so the field name names
 it: `gd.SignalN(struct { pos: gd.Vector2 })` → `moved(pos: Vector2)`.
 
+In GDScript, connect directly to a built Odin script’s signal with
+`player.health_changed.connect(_on_health_changed)`. A signal property is a
+bound Godot `Signal` and supports the usual `connect`, `disconnect` and
+`get_object` operations. Before the first Odin build, its compiled descriptor
+is unavailable in the editor. A runtime connection in a scene’s `_ready()`
+also works for projects opened before compiling.
+
+Declare native Odin scalar types and `string` for signal payloads. Their
+generated emitters accept the declared widths, box them as Godot values, and
+release temporary strings. `gd.String` remains the engine-string form. Godot
+integers are signed 64-bit. Emitting an unsigned value above that maximum
+returns `.Err_Parameter_Range_Error` without delivery. When migrating an old
+call, remove the cast to `i64` or `f64` if the signal declares a narrower
+type. Declare `i64` or `gd.Int` if the signal needs the full Godot width.
+
 **Emit** with the generated typed helper `<struct_snake>_emit_<field>` (e.g.
 `ping_emit_pinged(self, value)`), which codegen emits from the signal field and which
 calls through `gd.emit`/`gd.emit_args` (returning the engine `Error`, which you may
 ignore):
 
 ```odin
-player_emit_health_changed(self, i64(self.health))   // generated typed emitter
+player_emit_health_changed(self, self.health)   // generated typed emitter
 ```
 
 Connect a signal to a handler procedure marked `@(gd_method)` so the engine can
@@ -1108,7 +1123,7 @@ to another handle type.
 | Connect emitter → target method | `gd.connect_to(emitter, "sig", target, "method")` |
 | Build a bound Callable | `cb := gd.callable(self.owner, "method")` |
 | Emit a signal (no payload) | `gd.emit(self.owner, "died")` |
-| Emit a signal with payload | `v := i64(value); gd.emit_args(self.owner, "collected", gd.variant_from(&v))` |
+| Emit a declared signal with payload | `coin_emit_collected(self, value)` |
 | Read a project setting | `gd.get_setting_int/float/bool/string("game/lives")` · `gd.get_setting("p")` (raw Variant) · `gd.get_setting_or("p", default)` |
 | Write a project setting | `gd.set_setting_int/float/bool/string("game/lives", v)` · `gd.set_setting("p", variant)` |
 | Has a project setting | `gd.has_setting("game/lives")` |

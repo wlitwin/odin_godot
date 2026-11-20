@@ -40,7 +40,7 @@ Hud :: struct {
     ready_mark: gd.Int `gd:"export"`,
     // A typed signal declared in a subpackage — the emit helper is generated into
     // ui/odin_godot_scripts.gen.odin like every other section.
-    bumped:     gd.Signal1(int) `gd:"args=value"`,
+    bumped:     gd.Signal1(gd.Int) `gd:"args=value"`,
 }
 
 hud_ready :: proc(self: ^Hud) {

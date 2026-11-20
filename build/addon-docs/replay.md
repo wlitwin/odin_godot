@@ -88,6 +88,10 @@ transport and debug APIs live in its corresponding child packages; see the
 [import map](../replay/godot/README.md#choose-an-import). Feature APIs keep their
 names and use their feature's import rather than root forwarding aliases.
 
+In the packaged starter, the Odin controller emits typed signals for sampled
+positions and HUD values. Its GDScript presentation node updates the authored
+scene. Assign Pickup Flash and Pickup Sound on the root in the Inspector.
+
 The packaged library also includes typed entity/view pools and detached projections,
 immutable Resource/scene baking, InputMap and signal-action bindings, declarative
 visual/audio routes, and explicit simulation/cooperative body adapters. Start with

@@ -168,6 +168,15 @@ func _run() -> void:
 	if scored_count != 1 or scored_args != [10, 3, true, 1.5, Vector2(2, 4)]:
 		_fail("SignalN emit wrong: count=%d args=%s (expected 1, [10, 3, true, 1.5, (2, 4)])" % [scored_count, str(scored_args)]); return
 
+	var messages := []
+	var numbers := []
+	if scene.announced.get_object() != scene or scene.announced.get_name() != &"announced":
+		_fail("signal-valued property is bound to the wrong emitter"); return
+	scene.announced.connect(func(slot: int, message: String): messages.append([slot, message]))
+	scene.numbered.connect(func(serial: int): numbers.append(serial))
+	if not scene.announce() or messages != [[513, "Peel 🍊"]] or numbers != [9223372036854775807]:
+		_fail("native scalar/string signal conversion or unsigned range"); return
+
 	print("ERGONOMICS: bitmask=0x%x; Target z_index=7 visible=false text='hello' rot~0.5; spawned Bullet; pinged=%d triggered=%d scored=%s" % [r, pinged_value, triggered_count, str(scored_args)])
 	print("ERGONOMICS_OK")
 	done = true

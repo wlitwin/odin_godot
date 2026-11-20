@@ -44,6 +44,28 @@ effect_route_load :: proc(
     per_tick: int = 40,
     allocator := context.allocator,
 ) -> bool {
+    packed := gd.load_scene(path)
+    if packed == nil {return false}
+    defer release_scene(packed)
+    return effect_route_init(p, parent, packed, epoch, seconds, binding, policy, capacity, baseline, history, per_tick, allocator)
+}
+
+// A scene assigned in the Inspector follows the same route and lifetime as a
+// path-based effect. The pool retains its own reference through destruction.
+effect_route_init :: proc(
+    p: ^Effect_Route2($Event, $Value, $Rig),
+    parent: gd.Node,
+    packed: gd.Packed_Scene,
+    epoch: u64,
+    seconds: f64,
+    binding: Effect_Binding(Event, Value, Rig),
+    policy: v.Route_Policy = .Journal,
+    capacity: int = 128,
+    baseline: u64 = 0,
+    history: int = 512,
+    per_tick: int = 40,
+    allocator := context.allocator,
+) -> bool {
     if len(p.items) != 0 {
         return false
     }
@@ -65,7 +87,7 @@ effect_route_load :: proc(
         return false
     }
 
-    if !view_pool_load(&p.views, parent, path, capacity, binding.view, allocator) {
+    if !view_pool_init(&p.views, parent, packed, capacity, binding.view, allocator) {
         effect_route_destroy(p)
         return false
     }

@@ -46,7 +46,7 @@ game_state_reset :: proc(self: ^GameState) {
 @(gd_method)
 game_state_add_score :: proc(self: ^GameState, amount: gd.Int) {
     self.score += int(amount)
-    game_state_emit_score_changed(self, i64(self.score))
+    game_state_emit_score_changed(self, self.score)
 }
 
 @(gd_method)
@@ -56,7 +56,7 @@ game_state_damage_player :: proc(self: ^GameState, amount: gd.Int) {
     }
 
     self.hp -= int(amount)
-    game_state_emit_hp_changed(self, i64(self.hp), i64(self.max_hp))
+    game_state_emit_hp_changed(self, self.hp, self.max_hp)
 
     if self.hp <= 0 {
         game_state_emit_player_died(self)

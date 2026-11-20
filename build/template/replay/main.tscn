@@ -1,8 +1,14 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=6 format=3]
 [ext_resource type="Script" path="res://scripts/starter.odin" id="1"]
 [ext_resource type="PackedScene" path="res://entities/pickup.tscn" id="2"]
+[ext_resource type="Script" path="res://presentation.gd" id="view"]
+[ext_resource type="PackedScene" path="res://effects/pickup.tscn" id="flash"]
+[ext_resource type="AudioStream" path="res://effects/pickup.wav" id="sound"]
+
 [node name="ReplayStarter" type="Node2D"]
 script=ExtResource("1")
+pickup_flash = ExtResource("flash")
+pickup_sound = ExtResource("sound")
 [node name="Status" type="Label" parent="."]
 offset_left=24.0
 offset_top=24.0
@@ -20,3 +26,14 @@ color=Color(0.25,0.75,1,1)
 position=Vector2(420,180)
 polygon=PackedVector2Array(-10,-10,10,-10,10,10,-10,10)
 color=Color(1,0.5,0.25,1)
+
+
+[node name="Effects" type="Node2D" parent="."]
+position = Vector2(320,180)
+
+[node name="Presentation" type="Node" parent="." node_paths=PackedStringArray("status", "coin", "first_player", "second_player")]
+script = ExtResource("view")
+status = NodePath("../Status")
+coin = NodePath("../Coin")
+first_player = NodePath("../Player1")
+second_player = NodePath("../Player2")

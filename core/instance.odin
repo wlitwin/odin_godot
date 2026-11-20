@@ -292,6 +292,7 @@ Class_Cache :: struct {
     // interned String_Name's raw bits (see sn_bits).
     export_index:      map[uintptr]int,
     method_index:      map[uintptr]int,
+    signals:           map[uintptr]godot.String_Name, // owned interned names for signal-valued property reads
     empty_string:      godot.String,
     empty_string_name: godot.String_Name,
     instance_refs:     int,
@@ -348,6 +349,8 @@ destroy_class_cache :: proc(cache: ^Class_Cache) {
     // Export/method/group names and empty_string_name were interned with
     // `static=true`; Godot owns them for the process lifetime and rejects unref.
     delete(cache.export_index)
+    for _, name in cache.signals {godot.free_string_name(name)}
+    delete(cache.signals)
     delete(cache.method_index)
     delete(cache.exports)
     delete(cache.method_names)
@@ -527,6 +530,15 @@ ensure_class_cache :: proc(desc: rt.Class_Desc) -> ^Class_Cache {
 
     for m, i in methods {
         cache.method_names[i] = godot.new_string_name_cstring(m.name, true)
+    }
+
+    signals := rt.desc_signals(desc)
+    if len(signals) > 0 {
+        cache.signals = make(map[uintptr]godot.String_Name, len(signals))
+        for signal in signals {
+            name := godot.new_string_name_cstring(signal.name, false)
+            cache.signals[sn_bits(name)] = name
+        }
     }
 
     cache.export_index = make(map[uintptr]int, len(cache.exports))
@@ -1934,7 +1946,15 @@ inst_get :: proc "c" (
     ex := inst_find_export(oi, name)
 
     if ex == nil {
-        return false
+        if !inst_has_signal_property(oi, name) {return false}
+        // GDScript's sender.hit.connect(...) reads a bound Signal value first.
+        bound := godot.new_signal_object_string_name(cast(godot.Object)oi.owner, (cast(^godot.String_Name)name)^)
+        // ret belongs to the engine. Construct directly into its native Variant
+        // storage, whose size may be smaller than our opaque owning wrapper.
+        from_signal := gdext.get_variant_from_type_constructor(.Signal)
+        from_signal(ret, cast(gdext.TypePtr)&bound)
+        godot.free_signal(bound)
+        return true
     }
 
     // Getter/setter routing (richer-authoring #4): a getter computes the reported value.
@@ -2110,6 +2130,13 @@ inst_free_method_list :: proc "c" (
 }
 
 @(private)
+inst_has_signal_property :: proc "contextless" (oi: ^Odin_Instance, name: gdext.StringNamePtr) -> bool {
+    if oi == nil || oi.cache == nil || oi.retired || oi.quarantined || name == nil {return false}
+    _, found := oi.cache.signals[sn_bits((cast(^godot.String_Name)name)^)]
+    return found
+}
+
+@(private)
 inst_get_property_type :: proc "c" (
     instance: gdext.ExtensionScriptInstanceDataPtr,
     name: gdext.StringNamePtr,
@@ -2129,6 +2156,11 @@ inst_get_property_type :: proc "c" (
         }
 
         return ex.type
+    }
+
+    if inst_has_signal_property(oi, name) {
+        if is_valid != nil {is_valid^ = true}
+        return .Signal
     }
 
     if is_valid != nil {

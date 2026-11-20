@@ -62,11 +62,12 @@ Internet deployment needs its own reachability and admission configuration.
 | File in your project | Responsibility |
 | --- | --- |
 | `shared/game/game.odin` | World, initial state, controls, actions, occurrences, and step rules |
-| `scripts/starter.odin` | Session lifecycle, device input, action submission, and copied frame presentation |
+| `scripts/starter.odin` | Session lifecycle, input, actions and typed Godot display signals |
+| `presentation.gd` | Player nodes, coin visibility and HUD text in the authored Godot scene |
 | `scripts/effects.odin` | Typed pickup visual/audio routes, event identity, and checked presentation updates |
 | `scripts/pickup_def.odin`, `data/pickup.tres` | Typed authoring Resource and shared checked extraction |
 | `entities/pickup.tscn`, `dev/pickup_preview.tscn` | Authored entity and isolated preview |
-| `effects/pickup.tscn`, `effects/pickup.wav` | Replaceable flash scene and pickup sound |
+| `effects/pickup.tscn`, `effects/pickup.wav` | Inspector-assigned flash scene and pickup sound. The flash’s GDScript paints its child. |
 | `main.tscn` | Nodes that display the players, coin, and status |
 
 In `replay_starter_ready`, the script copies `rgd.SESSION_OPTIONS`, chooses a

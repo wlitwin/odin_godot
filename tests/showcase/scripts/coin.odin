@@ -20,7 +20,7 @@ Coin :: struct {
     // A script-declared signal is a typed FIELD: the field name is the signal name, the
     // type parameter is the payload, and `args=` names it (else arg0…). scriptgen emits
     // the typed `coin_emit_collected` helper from this declaration.
-    collected: gd.Signal1(int) `gd:"args=value"`,
+    collected: gd.Signal1(gd.Int) `gd:"args=value"`,
     /// How many points this coin awards on pickup.
     value:     gd.Int `gd:"export"`,
     // Typed-collection exports (regression for the `array=`/`dict=` hints): these must render
@@ -53,6 +53,6 @@ coin_collect :: proc(self: ^Coin, body: ^gd.Node2d) {
 
     self.taken = true
     game_state_add(self.value)
-    coin_emit_collected(self, i64(self.value)) // typed emitter generated from the signal field
+    coin_emit_collected(self, self.value) // typed emitter generated from the signal field
     gd.node_queue_free(self.owner)
 }

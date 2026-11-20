@@ -91,6 +91,41 @@ retained history can skip a contact. Several impacts on one body in a single
 tick share one displayed pose. Sounds and single-use effects consume the event
 journal. Scores and eliminations use the game's accepted rules.
 
+### Hand the sampled view to a Godot scene
+
+An Odin controller can emit an ordinary typed Godot signal after sampling.
+
+```odin
+// Field on the Odin script struct
+player_presented: gd.Signal3(int, f32, bool) `gd:"args=index,x,connected"`,
+
+// Once the session has a display sample
+replay_starter_emit_player_presented(self, index, x, connected)
+```
+
+A GDScript scene connects with `session.player_presented.connect(present_player)`
+in `_ready()`. It sets the player node’s position and visibility. In the
+packaged starter, `presentation.gd` owns the HUD and player nodes. The root’s
+**Pickup Flash** and **Pickup Sound** Inspector fields select the effects.
+The flash scene controls its own tint, rise, scale and fade.
+
+For several families of interacting bodies, declare their sizes in an
+enum-indexed array. Use one reference for the snapshot and its contact point.
+
+```odin
+Kind :: enum {Player, Peel}
+SIZES :: [Kind]int{.Player = 8, .Peel = 8}
+id := view.body_id(SIZES, Kind.Peel, player_index, throw_number)
+view.contact_body(snapshot, id, position, visible = flying)
+hit.subject = view.contact_point(id, impact_position)
+```
+
+Reuse the same zero-based index and lifetime at both call sites. A new throw
+gets a new lifetime. Invalid indices produce an unbound reference. Rendering
+still uses the model’s fixed-capacity store. A round or map cut belongs in
+`group`. Keep colors, model heights, trail lengths and spin in the scene.
+Second Helping’s peel scene uses this pattern for both live matches and clip playback.
+
 ### A local action that hides a shared target
 
 For a pickup or switch, the game can often project a locally predicted value
@@ -136,16 +171,17 @@ The packaged starter already includes this recipe in `scripts/effects.odin`.
 Taking the coin emits the existing gameplay event; the simulation never loads a
 scene or plays audio. Two typed routes consume that event:
 
-- `Effect_Route2` projects the pickup into a colored flash at the coin. Its
-  `animate` callback expands, raises, and fades the flash over 0.45 seconds.
+- `Effect_Route2` projects the pickup into a colored flash at the coin. The
+  pickup scene’s GDScript uses its effect age to expand, raise and fade the
+  spark over 0.45 seconds.
   The default `Journal` policy shows it when the journal delivers the event.
 - `Audio_Route` projects the same pickup into `effects/pickup.wav`. Its
   `Confirmed` policy waits for acceptance, because cancellation cannot undo
   sound already heard. This nonspatial cue uses two screen voices and no world
   voices.
 
-To replace the effect, edit `effects/pickup.tscn`, the visual projection and
-animation, or the audio cue's stream, pitch, and gain. For a moving pickup,
+Assign the flash scene and sound on the starter root in the Inspector. To change
+the appearance, edit the spark polygon or the exports on its GDScript. For a moving pickup,
 include its position in the event instead of using the starter's fixed coin
 position. Keep event identity and the change loop intact:
 
