@@ -1,0 +1,17 @@
+{
+  "itch_build": 2443101,
+  "authority": "firefox",
+  "client": "chrome",
+  "receive_delay_ms_per_peer": 17,
+  "ticks": 5100,
+  "mode": "INTERNAL_PHASE_DIAGNOSTIC_NOT_ADMISSION",
+  "result": "PHASE_TRACE_WINDOW_NO_TRIGGER_NOT_ADMISSION",
+  "observed_normal_rows": 5100,
+  "normal_max_ms": 5.46,
+  "triggered": false,
+  "phase_records": 1,
+  "report_sha256": "be900666e3f97660112e22f330668faa62634c588e2964b7b86ad1943ff89d1b",
+  "host_console_sha256": "712b3005aea1baf7a9a36cd4ec5988bb542bc161e73b2bd20ff6e9a55da30807",
+  "source_case": "sustained-frame-firefox-chrome",
+  "conclusion": "Instrumented window included the tick of the earlier outlier and did not reproduce a slow normal call. The original Firefox-host maximum remains rejected; the wall-time capture does not establish a CPU or scheduler cause."
+}

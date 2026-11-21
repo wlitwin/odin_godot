@@ -37,43 +37,46 @@ Respawn :: struct {
 }
 
 Quickdraw :: struct {
-    owner:        gd.Node2d,
-    ses:          ksess.Session,
-    comms:        kcomms.Comms,
-    boot:         kboot.Boot,
-    lane:         ksim.Lane,
-    netgraph:     kui.Netgraph, // the drop-in net-health overlay (rtt + resim spikes)
-    running:      bool,
-    started:      bool,
-    gunner_scene: ^gd.Resource `gd:"entity=Gunner:1"`,
-    bullet_scene: ^gd.Resource `gd:"entity=Bullet:2"`,
-    drone_scene:  ^gd.Resource `gd:"entity=Drone:3"`,
+    owner:                               gd.Node2d,
+    ses:                                 ksess.Session,
+    comms:                               kcomms.Comms,
+    boot:                                kboot.Boot,
+    lane:                                ksim.Lane,
+    netgraph:                            kui.Netgraph, // the drop-in net-health overlay (rtt + resim spikes)
+    running:                             bool,
+    started:                             bool,
+    gunner_scene:                        ^gd.Resource `gd:"entity=Gunner:1"`,
+    bullet_scene:                        ^gd.Resource `gd:"entity=Bullet:2"`,
+    drone_scene:                         ^gd.Resource `gd:"entity=Drone:3"`,
 
     // The census is GENERATED (gunner_of / gunner_mine / gunner_owned_by /
     // gunner_all reads the kit's own ledgers) — the only bookkeeping left is
     // the hot my-avatar pointer the sample and bots poke every tick.
-    me_gun:       ^Gunner,
+    me_gun:                              ^Gunner,
 
     // Host scratch.
-    kills_col:    ksess.Stat_Col,
-    deaths_col:   ksess.Stat_Col,
-    respawns:     [dynamic]Respawn,
+    kills_col:                           ksess.Stat_Col,
+    deaths_col:                          ksess.Stat_Col,
+    respawns:                            [dynamic]Respawn,
 
     // Env roles + the acid's probes.
-    auto_peers:   int,
-    bot:          string, // QD_BOT: "" | "orbit" | "strafer" | "deadeye"
-    shot_count:   int,
-    gear_seen:    u8, // my avatar's last shown gear — the local-flip edge the acid times
+    auto_peers:                          int,
+    bot:                                 string, // QD_BOT: "" | "orbit" | "strafer" | "deadeye"
+    capture_shots, cover_course, no_lob: bool,
+    sample_id:                           u32,
+    capture_frame_at, capture_frame_us:  u64,
+    shot_count:                          int,
+    gear_seen:                           u8, // my avatar's last shown gear — the local-flip edge the acid times
 
     // THE EDGE-ORDERING PROBE (the acid's QD_EDGE receipt). `frame` counts
     // _process calls; the authority stamps it onto a gunner whenever it writes
     // hp from inside a tick, and gunner_hp_edge reads it back to say whether
     // the edge pass saw that write on the frame it happened or a frame later.
     // See gunner_hp_edge for the bug this exists to catch.
-    frame:        u64,
-    edge_same:    int, // hp edges the authority saw on the writing frame
-    edge_late:    int, // hp edges it saw a frame (or more) behind — the bug
-    lead_ticks:   int, // client-side frame counter for the once-a-second QD_LEAD trace
+    frame:                               u64,
+    edge_same:                           int, // hp edges the authority saw on the writing frame
+    edge_late:                           int, // hp edges it saw a frame (or more) behind — the bug
+    lead_ticks:                          int, // client-side frame counter for the once-a-second QD_LEAD trace
 }
 
 now_s :: knet.now_s
@@ -132,6 +135,9 @@ quickdraw_ready :: proc(self: ^Quickdraw) {
     kui.netgraph_show(&self.netgraph, true)
 
     install_controls()
+    self.no_lob = gd.env_int("QD_NOLOB", 0) != 0
+    self.cover_course = gd.env_string("QD_COURSE", "") == "cover"
+    self.capture_shots = gd.env_string("QD_CAPTURE", "") == "1"
     self.bot = gd.env_string("QD_BOT", "", context.allocator)
 
     role := gd.env_string("QD_ROLE", "")
@@ -170,6 +176,12 @@ quickdraw_try_start :: proc(self: ^Quickdraw) {
 quickdraw_process :: proc(self: ^Quickdraw, delta: f64) {
     if !self.running {
         return
+    }
+
+    if self.capture_shots {
+        current := gd.time_get_ticks_usec(gd.singleton_time())
+        self.capture_frame_us = self.capture_frame_at != 0 ? current - self.capture_frame_at : 0
+        self.capture_frame_at = current
     }
 
     self.frame += 1 // the edge-ordering probe's clock (gunner_hp_edge)
@@ -341,9 +353,44 @@ install_controls :: proc "contextless" () {
     gd.action_add_mouse_button("qd_lob", i64(gd.Mouse_Button.Right))
 }
 
+// Record the pose handed to Godot as well as the pose the bot used to aim.
+capture_fire_input :: proc(g: ^Quickdraw, tick: u64, input: ^Gunner_Input) {
+    if !g.capture_shots || input.buttons & BTN_FIRE == 0 || g.me_gun == nil {
+        return
+    }
+
+    g.sample_id += 1
+    input.sample_id = g.sample_id
+
+    for tracked in gunner_all(&g.boot) {
+        gun := tracked.entity
+
+        if gun == g.me_gun {
+            continue
+        }
+
+        drawn := gd.node2d_get_position(gun.owner)
+        gd.print_str(
+            fmt.tprintf(
+                "SHOT_INPUT shooter=%d sample=%d tick=%d frame=%d ms=%d target=%d x=%.3f y=%.3f aim=%d",
+                u64(g.ses.me),
+                input.sample_id,
+                tick,
+                g.frame,
+                gd.time_get_ticks_msec(gd.singleton_time()),
+                gun.pid,
+                drawn.x,
+                drawn.y,
+                input.aim,
+            ),
+        )
+    }
+}
+
 @(gd_sample)
 qd_sample :: proc(self: ^Quickdraw, tick: u64, input: ^Gunner_Input) {
     input^ = {}
+    defer capture_fire_input(self, tick, input)
 
     if self.bot != "" {
         bot_sample(self, tick, input)
@@ -441,16 +488,21 @@ bot_sample :: proc(g: ^Quickdraw, tick: u64, input: ^Gunner_Input) {
         // lateral error is what makes a hitscan miss. (A target strafing
         // along its own ray can't miss no matter how stale the aim — the
         // first version of the acid learned that the hard way.)
-        input.move[1] = (tick / 72) % 2 == 0 ? 1 : -1
+        period := g.cover_course ? u64(150) : 72
+        input.move[1] = (tick / period) % 2 == 0 ? 1 : -1
         return
     case "deadeye":
+        if g.cover_course && g.me_gun != nil && g.me_gun.y > 175 {
+            input.move[1] = -1
+        }
+
         if tick % 90 == 0 {
             input.buttons |= BTN_FIRE
         }
 
         // ...and lobs the slow projectile on its own cadence — the predicted
         // spawn leaves its muzzle this instant, the authority's rekeys it later.
-        if tick % 54 == 0 {
+        if !g.no_lob && tick % 54 == 0 {
             input.buttons |= BTN_LOB
         }
     case "lobber":
@@ -508,9 +560,9 @@ bot_sample :: proc(g: ^Quickdraw, tick: u64, input: ^Gunner_Input) {
 // bullet — a real net id, announced to every peer — at the same tick the client
 // already predicted its own.
 @(gd_half)
-gunner_tick_then :: proc(g: ^Quickdraw, self: ^Gunner, by: knet.Player_Id, fired: bool, lobbed: bool) {
+gunner_tick_then :: proc(g: ^Quickdraw, self: ^Gunner, by: knet.Player_Id, fired: bool, lobbed: bool, sample_id: u32) {
     if fired {
-        adjudicate_shot(g, self.net_id, self, by, self.aim, ksim.lane_now(&g.lane))
+        adjudicate_shot(g, self.net_id, self, by, self.aim, ksim.lane_now(&g.lane), sample_id)
     }
 
     if lobbed {
@@ -530,9 +582,22 @@ gunner_tick_then :: proc(g: ^Quickdraw, self: ^Gunner, by: knet.Player_Id, fired
 // player's fire is already authoritative, and speculating it too would
 // double the bullet).
 @(gd_half)
-gunner_tick_fx :: proc(g: ^Quickdraw, self: ^Gunner, mine: bool, fired: bool, lobbed: bool) {
+gunner_tick_fx :: proc(g: ^Quickdraw, self: ^Gunner, mine: bool, fired: bool, lobbed: bool, sample_id: u32) {
     if fired {
         gunner_beam(self, self.aim)
+
+        if g.capture_shots && sample_id != 0 {
+            gd.print_str(
+                fmt.tprintf(
+                    "SHOT_FEEDBACK shooter=%d sample=%d frame=%d ms=%d frame_us=%d",
+                    self.pid,
+                    sample_id,
+                    g.frame,
+                    gd.time_get_ticks_msec(gd.singleton_time()),
+                    g.capture_frame_us,
+                ),
+            )
+        }
 
         if mine {
             gd.print_str("QD_FIRE")
@@ -618,7 +683,15 @@ qd_step :: proc(self: ^Quickdraw, tick: u64) {
     }
 }
 
-adjudicate_shot :: proc(g: ^Quickdraw, shooter_id: knet.Net_Id, gun: ^Gunner, pid: knet.Player_Id, a: f32, tick: u64) {
+adjudicate_shot :: proc(
+    g: ^Quickdraw,
+    shooter_id: knet.Net_Id,
+    gun: ^Gunner,
+    pid: knet.Player_Id,
+    a: f32,
+    tick: u64,
+    sample_id: u32,
+) {
     sx, sy := gun.x, gun.y // the shooter's own pose stays live either way
     dx, dy := math.cos(a), math.sin(a)
     best := shot_wall_limit(sx, sy, a)
@@ -628,6 +701,8 @@ adjudicate_shot :: proc(g: ^Quickdraw, shooter_id: knet.Net_Id, gun: ^Gunner, pi
     // screen showed them — the hit test is written right here, no context
     // struct across a rawptr. judge_live (the QD_NOREWIND acid knob) lives
     // in Lane_Config — one call, no fork, on or off.
+    wall := best
+    clamp_before := g.lane.stat_rewind_clamped
     judged := ksim.lane_rewound_begin(&g.lane, pid)
 
     for tracked in gunner_all(&g.boot) {
@@ -635,6 +710,23 @@ adjudicate_shot :: proc(g: ^Quickdraw, shooter_id: knet.Net_Id, gun: ^Gunner, pi
 
         if tracked.id == shooter_id || target.hp <= 0 {
             continue
+        }
+
+        if g.capture_shots && sample_id != 0 {
+            ray := ray_body(sx, sy, dx, dy, target.x, target.y, FIRE_RANGE)
+            gd.print_str(
+                fmt.tprintf(
+                    "SHOT_TARGET shooter=%d sample=%d tick=%d target=%d x=%.3f y=%.3f ray=%.3f wall=%.3f",
+                    u64(pid),
+                    sample_id,
+                    tick,
+                    target.pid,
+                    target.x,
+                    target.y,
+                    ray,
+                    wall,
+                ),
+            )
         }
 
         t := ray_body(sx, sy, dx, dy, target.x, target.y, best)
@@ -665,6 +757,23 @@ adjudicate_shot :: proc(g: ^Quickdraw, shooter_id: knet.Net_Id, gun: ^Gunner, pi
             g.lane.stat_rewind_clamped,
         ),
     )
+
+    if g.capture_shots && sample_id != 0 {
+        target_seat := victim != 0 ? u64(kboot.boot_entity_owner(&g.boot, victim)) : u64(0)
+        status := g.lane.judge_live || judged == tick ? "Live" : "Historical"
+        gd.print_str(
+            fmt.tprintf(
+                "SHOT_DECISION shooter=%d sample=%d tick=%d judged=%d status=%s clamped=%v hit=%d",
+                u64(pid),
+                sample_id,
+                tick,
+                judged,
+                status,
+                g.lane.stat_rewind_clamped != clamp_before,
+                target_seat,
+            ),
+        )
+    }
 
     if victim == 0 {
         return

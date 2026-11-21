@@ -2,50 +2,95 @@
 //gd:class Chest
 package cavecrawl_scripts
 
-// The cave's chest. Its inventory is a plain replicated field — kit/net's
-// delta walk ships it, reject-truth restores it — and `chest_take` is the
-// whole loot rule: range-gated (the SAME gate the prompt uses), predicted on
-// the taker's screen, host-serialized when two spelunkers grab at once. What
-// it took rides the verb's PAYLOAD return into `chest_take_then` right below
-// — the typed, authority-only consequence that credits the taker's bag.
-// The body is entities/chest.tscn.
+// A chest and the receiving bag change in the same reliable state batch.
 
 import gd "godot:godot"
+import kcombat "godot:kit/combat"
 import kinter "godot:kit/interact"
 import kitems "godot:kit/items"
 import knet "godot:kit/net"
 
 Chest :: struct {
-    owner:  gd.Node2d,
-    net_id: knet.Net_Id,
-    x, y:   f32 `gd:"replicate"`,
-    slots:  [8]kitems.Slot `gd:"replicate"`,
+    owner:       gd.Node2d,
+    net_id:      knet.Net_Id,
+    x, y:        f32 `gd:"replicate"`,
+    revision:    u32 `gd:"replicate"`,
+    torch_price: u16 `gd:"replicate"`,
+    till:        u32 `gd:"replicate"`,
+    slots:       [8]kitems.Slot `gd:"replicate"`,
 }
 
-@(gd_command = knet.ACTION_ANY_SEAT_PREDICTED)
-chest_take :: proc(self: ^Chest, slot: i32, px: f32, py: f32) -> (ok: bool, taken: kitems.Slot) {
-    if !kinter.in_range({px, py, 0}, {self.x, self.y, 0}, REACH) {
-        return false, {}
+chest_offer :: proc(self: ^Chest) -> (slot: i32, price: u16) {
+    for stack, i in self.slots {
+        if stack.count > 0 && stack.item != kitems.ITEM_NONE {
+            return i32(i), stack.item == TORCH ? self.torch_price : 0
+        }
     }
 
-    taken = kitems.take(self.slots[:], int(slot), 99) // the whole stack
-    return taken.count > 0, taken
+    return -1, 0
 }
 
-// The cross-entity half, next to its verb: runs on the HOST only, right after
-// the take applies — never on the taker's optimistic run (the credit reaches
-// their screen as an ordinary delta). See host.odin's cave_credit.
-@(gd_half)
-chest_take_then :: proc(
-    game: ^CaveLobby,
-    self: ^Chest,
-    by: knet.Player_Id,
-    slot: i32,
-    px: f32,
-    py: f32,
-    taken: kitems.Slot,
-) {
-    cave_credit(game, by, self, taken)
+// All three uses sample the local actor through the same game-owned binding.
+cave_use_origin :: proc(game: ^CaveLobby, by: knet.Player_Id) -> ([3]f32, bool) {
+    actor, found := spelunker_owned_by(&game.boot, by)
+
+    if !found {
+        return {}, false
+    }
+
+    return {actor.x, actor.y, 0}, true
+}
+
+cave_interactor :: proc(game: ^CaveLobby, by: knet.Player_Id, origin, target: [3]f32) -> (^Spelunker, bool) {
+    actor, found := spelunker_owned_by(&game.boot, by)
+
+    if !found || actor.hp <= 0 {
+        return nil, false
+    }
+
+    position := kcombat.leash(origin, {actor.x, actor.y, 0}, CAST_LEASH)
+    return actor, kinter.in_range(position, target, REACH)
+}
+
+@(gd_command = knet.ACTION_ANY_SEAT, gd_interaction = "revision=revision,advance,origin=cave_use_origin")
+chest_take :: proc(self: ^Chest, game: ^CaveLobby, by: knet.Player_Id, origin: [3]f32, slot: i32) -> bool {
+    actor, near := cave_interactor(game, by, origin, {self.x, self.y, 0})
+
+    if !near || slot < 0 || int(slot) >= len(self.slots) {
+        return false
+    }
+
+    if self.slots[slot].item == TORCH && self.torch_price != 0 {
+        return false
+    }
+
+    return kitems.transfer(&game.table, self.slots[:], int(slot), actor.bag[:], max(u16)) > 0
+}
+
+@(gd_command = knet.ACTION_ANY_SEAT, gd_interaction = "revision=revision,advance,origin=cave_use_origin")
+chest_buy :: proc(self: ^Chest, game: ^CaveLobby, by: knet.Player_Id, origin: [3]f32, slot: i32) -> bool {
+    buyer, near := cave_interactor(game, by, origin, {self.x, self.y, 0})
+    price := self.torch_price
+
+    if !near ||
+       slot < 0 ||
+       int(slot) >= len(self.slots) ||
+       self.slots[slot].item != TORCH ||
+       price == 0 ||
+       self.till > max(u32) - u32(price) {
+        return false
+    }
+
+    bag, stock := buyer.bag, self.slots
+
+    if kitems.remove(bag[:], GEM, price) != price ||
+       kitems.transfer(&game.table, stock[:], int(slot), bag[:], 1) != 1 {
+        return false
+    }
+
+    buyer.bag, self.slots = bag, stock
+    self.till += u32(price)
+    return true
 }
 
 chest_process :: proc(self: ^Chest, delta: f64) {

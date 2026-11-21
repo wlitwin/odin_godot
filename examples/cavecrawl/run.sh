@@ -4,7 +4,7 @@
 # over real ENet driving the real cave.tscn. Phase 3: Start spawns a world
 # (spelunker per player, stocked chest, door), both peers WALK there (owner-
 # streamed motion swinging the interact prompt's range gate), the guest loots
-# the gems (predicted; the host's command hook credits the bag), the host
+# the gems (the host transfers the stack to their bag), the host
 # loots the torches (authority path), a second grab is denied, the door
 # opens on both screens, gems are conserved, and the inventory grid shows
 # the loot in the real UI tree.
@@ -21,7 +21,7 @@ set -uo pipefail
 
 ROOT="${ODIN_GODOT_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}"
 source "$ROOT/tests/platform.sh"
-PROJ="$ROOT/examples/cavecrawl"
+PROJ="${CAVE_PROJECT:-$ROOT/examples/cavecrawl}"
 
 # A failed build MUST kill the run here — this script has no `set -e` (the
 # acts lean on expected failures), and falling through would acid the STALE
@@ -115,12 +115,12 @@ story() {
 		# Conservation: exactly the 3 gems that ever existed, on every peer.
 		expect "$log" "CAVE_GEMS total=3" "gems not conserved in $(basename "$log")"
 	done
-	# The guest's loot was PREDICTED (applied locally) then host-confirmed...
-	expect "$glog" "CAVE_LOOT applied=true" "guest loot not predicted"
+	# The guest sent a receipt-only request, received confirmation and saw the bag credit.
+	expect "$glog" "CAVE_LOOT state=Predicted" "guest loot request was not submitted"
 	expect "$glog" "CAVE_CONFIRM" "guest loot never confirmed"
 	expect "$glog" "CAVE_GEMS_LOOTED mine=3" "gems never reached the guest's bag"
 	# ...the host looted through the authority path, and a second grab said no.
-	expect "$hlog" "CAVE_LOOT applied=true" "host loot failed"
+	expect "$hlog" "CAVE_LOOT state=Applied" "host loot failed"
 	expect "$hlog" "CAVE_CHEST_EMPTY torches=2" "torches never reached the host's bag"
 	expect "$glog" "CAVE_LOOT_DENIED" "empty-chest grab was not denied"
 	# The door toggle over the wire, and drops/pickups: the guest spills its
@@ -325,7 +325,7 @@ endgame() {
 	# in-place path; a bleed-out would print CAVE_RESPAWNED and fail this.
 	expect "$h3log" "CAVE_DIED" "the host never went down"
 	expect "$h3log" "CAVE_REVIVED" "the host was never revived in place"
-	expect "$g3log" "CAVE_REVIVE applied=true" "the guest's revive never applied"
+	expect "$g3log" "CAVE_REVIVE state=Predicted" "the guest never submitted the revive"
 	# No exact-hp assert here: the raised host is bitten/heals between
 	# samples (the mend-phase lesson). CAVE_REVIVED above already pins the
 	# in-place-below-max path; this just proves the guest SAW them rise.

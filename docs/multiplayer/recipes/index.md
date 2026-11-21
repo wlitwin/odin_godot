@@ -10,6 +10,8 @@ If authority, ticks, or prediction are new terms, begin with
 [multiplayer concepts](../concepts/index.md). Each walkthrough then keeps the
 framework paths distinct and links to the APIs and example code for that path.
 
+To implement a mechanic from an empty project, start with the [playable solo shop](../solo-shop.md), then follow the [Kit conversion](../../kit/contested-shop.md) or the [Replay conversion](../../replay/predicted-shop.md). The recipes below help adapt those implementations to other kinds of games.
+
 | Feature | Decisions you will work through |
 | --- | --- |
 | [Player movement](movement.md) | Input ownership, authoritative movement, prediction, collision dependencies, and display |

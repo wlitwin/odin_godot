@@ -30,6 +30,10 @@ const sidebar: DefaultTheme.SidebarItem[] = [
         "link": "/kit/quickstart-sim"
       },
       {
+        "text": "Implement a contested purchase",
+        "link": "/kit/contested-shop"
+      },
+      {
         "text": "Build a multiplayer game",
         "link": "/kit/build-a-game-in-a-day"
       }

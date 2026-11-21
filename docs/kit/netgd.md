@@ -389,3 +389,19 @@ Related features have separate requirements:
 - **Splitscreen** has one session identity per process. Local controller and
   camera handling belong to the game; Kit does not allocate independent local seats.
 - **Consoles** and platform-specific console transports are untested here.
+
+During native host disconnect handling, Godot's scene roster can briefly retain
+an ID whose ENet endpoint has retired. A directed `netgd.send_to` or
+`netgd.send_reliable` call to that endpoint returns `Err_Unavailable`. The server checks the physical connection before
+submitting a packet. Client-side logical peer IDs can still use Godot relay.
+When ending a test match, settle outstanding requests, stop polling and retire
+the transport on each process. A continuing match can process a departing
+player and accept their fresh connection separately.
+
+In an isolated three-player run on Godot 4.7.1, two clients closing together
+at match end produced host-side channel 0 and channel 2 send errors after the
+gameplay checks completed. Godot's SceneMultiplayer sends its own reliable
+channel 0 disconnect notification before invoking the application's peer-left
+callback. Kit can check the endpoint for its own directed sends. Simultaneous
+abrupt departure with Godot's server relay enabled remains a separate engine
+case. [Godot disconnect dispatch](https://github.com/godotengine/godot/blob/a13da4feb/modules/multiplayer/scene_multiplayer.cpp)

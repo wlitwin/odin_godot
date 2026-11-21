@@ -20,6 +20,7 @@ Box3D without either framework.
 
 | Goal | Build | Understand |
 | --- | --- | --- |
+| Turn a solo purchase into a contested one | [Build the solo shop](../multiplayer/solo-shop.md) and convert it with [Kit](../kit/contested-shop.md) or [Replay](../replay/predicted-shop.md) | [Authority and ownership](../multiplayer/concepts/authority.md) |
 | Cooperative script entities | [Two Kit players](../kit/quickstart.md) | [State replication](../onboarding/03-state-not-messages.md) |
 | Authoritative movement | [Kit prediction](../kit/quickstart-sim.md) | [Timeline models](../kit/timelines.md) |
 | Restorable interactions | [Replay pickup correction](../replay/quickstart.md) | [World and history](../replay/architecture.md) |

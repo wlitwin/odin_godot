@@ -269,6 +269,8 @@ TESTS=(
     "replayprovisiontls|REPLAY_PROVISION_TLS_OK|tests/replay_provision_godot/run.sh||native"
     "replayiceconfig|REPLAY_ICE_CONFIG_OK|tests/replay_turn/config_run.sh||native"
     "replayrelayprovider|REPLAY_RELAY_PROVIDER_OK|tests/replay_relay/run.sh||native"
+    "solotomultiplayer|SOLO_TO_MULTIPLAYER_OK|tests/solo_to_multiplayer/run.sh||native"
+    "replaylockeddoor|REPLAY_LOCKED_DOOR_OK|tests/replay_locked_door/run.sh||native"
     "replaydistribution|REPLAY_DISTRIBUTION_OK|tests/replay_distribution/run.sh|SUITE_NATIVE_ONLY_OK|mixed"
     "replayenrollment|REPLAY_ENROLLMENT_OK|tests/replay_enrollment/run.sh||native"
     "replayenrollmentnative|REPLAY_ENROLLMENT_NATIVE_OK|tests/replay_enrollment_godot/run.sh||native"
@@ -451,6 +453,7 @@ TESTS=(
     # a deadeye fires at a perpendicular-crossing strafer exactly where its
     # screen renders it. Lag comp ON: the shots land (kill -> respawn). The
     # SAME duel judged live: they miss. The gap is the feature, proved A/B.
+    "quickdrawcapture|QUICKDRAW_CAPTURE_OK|tests/quickdraw_capture/run.sh||native"
     "quickdrawnative|QUICKDRAW_NATIVE_OK|examples/quickdraw/native_run.sh||native"
     # speedball solo gate: the contested-ball loop headless — dribble, kick,
     # predicted goal reset, delta-lane score via ball_tick_then.
@@ -507,6 +510,7 @@ TESTS=(
     # to a WORKING LOBBY — two real peers seat via kit/session (tokens, roster) and
     # the test reads the ACTUAL kit/ui player-list labels back out of both trees
     # (names, you-marker, host crown, host-only Start button).
+    "kitcooptransfers|KIT_COOP_TRANSFERS_OK|tests/kit_coop_transfers/run.sh||native"
     "cavecrawl|CAVECRAWL_OK|examples/cavecrawl/run.sh||native"
     # Barrage: the data-oriented showcase — thousands of #soa bullets through ONE
     # RenderingServer multimesh, 5 isolated script modules, boss via the flow sequencer,

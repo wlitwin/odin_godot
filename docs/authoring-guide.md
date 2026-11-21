@@ -1339,7 +1339,7 @@ runtime:
    attached resource),
 3. builds the scripts dll with `odin build <scriptsdir> -build-mode:dll
    -custom-attribute:gd_method -custom-attribute:gd_connect -custom-attribute:gd_rpc
-   -custom-attribute:gd_command -custom-attribute:gd_tick
+   -custom-attribute:gd_command -custom-attribute:gd_interaction -custom-attribute:gd_tick
    -custom-attribute:gd_input -custom-attribute:gd_sample -custom-attribute:gd_step
    -custom-attribute:gd_event -custom-attribute:gd_half
    -custom-attribute:gd_message`
@@ -1347,7 +1347,7 @@ runtime:
 4. builds the core dll.
 
 The eleven `-custom-attribute:` flags are required so the Odin compiler accepts the
-`@(gd_method)` / `@(gd_connect)` / `@(gd_rpc)` / `@(gd_command)` / `@(gd_tick)` /
+`@(gd_method)` / `@(gd_connect)` / `@(gd_rpc)` / `@(gd_command)` / `@(gd_interaction)` / `@(gd_tick)` /
 `@(gd_input)` / `@(gd_sample)` / `@(gd_step)` / `@(gd_event)` / `@(gd_half)` /
 `@(gd_message)` marker attributes; the
 build script passes them for you. The set lives in `decl/decl.odin`'s `ATTRS`, and

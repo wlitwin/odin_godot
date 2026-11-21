@@ -57,6 +57,7 @@ adapter. The [framework guide](multiplayer/index.md) explains the choice.
 | Understand how multiplayer games work | [Multiplayer concepts](multiplayer/concepts/index.md) |
 | Plan movement, pickups, combat, or reconnects | [Feature walkthroughs](multiplayer/recipes/index.md) |
 | Learn how Godot calls an Odin script | [Scripting overview](scripting/index.md) |
+| Turn a working solo game into an online game | [Build the solo shop](multiplayer/solo-shop.md), then choose the [Kit](kit/contested-shop.md) or [Replay](replay/predicted-shop.md) implementation |
 | Move players in two windows | [Kit multiplayer tutorial](kit/quickstart.md) |
 | Add authoritative movement and prediction | [Kit simulation tutorial](kit/quickstart-sim.md) |
 | Restore and replay a gameplay interaction | [Replay tutorial](replay/quickstart.md) |

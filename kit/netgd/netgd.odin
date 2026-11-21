@@ -36,6 +36,20 @@ CHANNEL_STREAM :: 2
 RELIABLE :: gd.Multiplayer_Peer_Transfer_Mode.Transfer_Mode_Reliable
 UNRELIABLE_ORDERED :: gd.Multiplayer_Peer_Transfer_Mode.Transfer_Mode_Unreliable_Ordered
 
+// A SceneMultiplayer peer ID may outlive the physical ENet connection
+// during disconnect dispatch. Only query an ID in the current scene roster.
+@(private)
+enet_endpoint_live :: proc "contextless" (enet: gd.E_Net_Multiplayer_Peer, id: int) -> bool {
+    endpoint := gd.e_net_multiplayer_peer_get_peer(enet, gd.Int(id))
+    defer gd.release_ref(endpoint)
+    return(
+        endpoint != nil &&
+        gd.e_net_packet_peer_is_active(endpoint) &&
+        gd.e_net_packet_peer_get_state(endpoint) == .State_Connected &&
+        gd.e_net_packet_peer_get_channels(endpoint) > 0 \
+    )
+}
+
 // Send raw bytes to `peer` (0 = broadcast to all peers, >0 = that peer only,
 // <0 = everyone except -peer — engine semantics). The bytes are copied into the
 // engine packet; the caller's buffer is untouched and reusable immediately.
@@ -70,6 +84,16 @@ send_to :: proc "contextless" (
     // that swapped in a custom MultiplayerAPIExtension is outside the toolkit's
     // support (documented), so this cast is the supported path.
     sm := cast(gd.Scene_Multiplayer)mp
+
+    // Clients can address logical peers through the engine relay. On an ENet
+    // server every positive destination is physical. During a leave signal its
+    // scene-roster entry can still be present after the endpoint lost its channels.
+    if peer > 0 &&
+       gd.multiplayer_api_is_server(mp) &&
+       gd.object_is_class(cast(gd.Object)transport, gd.e_net_multiplayer_peer_name()) &&
+       !enet_endpoint_live(cast(gd.E_Net_Multiplayer_Peer)transport, peer) {
+        return .Err_Unavailable
+    }
 
     pba := gd.new_packed_byte_array()
     defer gd.free_packed_byte_array(pba)

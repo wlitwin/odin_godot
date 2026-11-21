@@ -7,6 +7,8 @@ import "core:math"
 import "core:strings"
 import gd "godot:godot"
 import r "godot:replay"
+import history "godot:replay/history"
+import play "godot:replay/play"
 import net "godot:replay/net"
 import v "godot:replay/view"
 import rgd "godot:replay/godot"
@@ -70,6 +72,9 @@ ReplayQuickdraw :: struct {
     beam_id:                                                      [game.SEATS]r.Event_Id,
     ready:                                                        bool,
     bot:                                                          string,
+    capture_shots, cover_course:                                  bool,
+    capture_frame_at, capture_frame_us:                           u64,
+    sample_id:                                                    u32,
     started, last_receipt, painted_epoch:                         u64,
     local_shots, watched_shots, local_lobs, speculative_lobs:     u32,
     last_lob:                                                     u64,
@@ -106,6 +111,8 @@ replay_quickdraw_ready :: proc(self: ^ReplayQuickdraw) {
         return
     }
 
+    self.cover_course = quickdraw_param("RQ_COURSE", "") == "cover"
+    self.capture_shots = quickdraw_int("RQ_CAPTURE", 0) == 1
     self.bot = strings.clone(quickdraw_param("RQ_BOT", ""))
     self.identity = storagegd.session_token(quickdraw_param("RQ_TOKEN", ""))
     ui_ready(self)
@@ -298,7 +305,8 @@ sample :: proc(self: ^ReplayQuickdraw, tick: u64, seat: u16) -> game.Controls {
         c.drone[0] = (tick / 96) % 2 == 0 ? 1 : -1
 
         if self.bot == "strafer" {
-            c.move[1] = (tick / 72) % 2 == 0 ? 1 : -1
+            period := self.cover_course ? u64(150) : 72
+            c.move[1] = (tick / period) % 2 == 0 ? 1 : -1
         } else if self.bot == "orbit" {
             c.move = {
                 math.cos(f32(tick) * 0.021) > 0 ? i8(1) : i8(-1),
@@ -308,6 +316,10 @@ sample :: proc(self: ^ReplayQuickdraw, tick: u64, seat: u16) -> game.Controls {
             if tick % 120 == 0 {
                 c.buttons |= game.DASH
             }
+        }
+
+        if self.cover_course && self.bot == "deadeye" && self.drawn[seat - 1].position.y > 175 {
+            c.move[1] = -1
         }
 
         if self.bot != "strafer" {
@@ -390,6 +402,65 @@ sample :: proc(self: ^ReplayQuickdraw, tick: u64, seat: u16) -> game.Controls {
     return c
 }
 
+// Reuse the model's validated query on the retained frame. This runs only in
+// presentation, after the authoritative decision, and cannot affect replay.
+capture_shot_decision :: proc(self: ^ReplayQuickdraw, event: game.Event, tick: u64) {
+    tl := &self.session.server.timeline
+    frame, has_frame := r.read(tl, tick)
+    batch, has_input := r.read_input(tl, tick)
+    gd.print_str(
+        fmt.tprintf(
+            "SHOT_DECISION shooter=%d sample=%d tick=%d judged=%d status=%v hit=%d",
+            event.seat,
+            event.key,
+            tick,
+            event.judged_tick,
+            event.query,
+            event.target,
+        ),
+    )
+
+    if !has_frame || !has_input {
+        return
+    }
+
+    boxes, recorded := history.read(&frame.state.history, tick)
+
+    if !recorded {
+        return
+    }
+
+    query := game.shot_query(&frame.state, batch.views[event.seat - 1], boxes, tick)
+
+    if !query.available {
+        return
+    }
+
+    dir := game.direction(event.aim)
+    wall := game.wall_limit(event.position, dir)
+
+    for box, i in query.value {
+        if !box.active || i + 1 == int(event.seat) {
+            continue
+        }
+
+        ray := play.ray_circle(event.position, dir, box.position, box.radius, 800)
+        gd.print_str(
+            fmt.tprintf(
+                "SHOT_TARGET shooter=%d sample=%d tick=%d target=%d x=%.3f y=%.3f ray=%.3f wall=%.3f",
+                event.seat,
+                event.key,
+                tick,
+                i + 1,
+                box.position.x,
+                box.position.y,
+                ray,
+                wall,
+            ),
+        )
+    }
+}
+
 replay_quickdraw_process :: proc(self: ^ReplayQuickdraw, dt: f64) {
     if self.ui[0].lobby == nil {
         return
@@ -404,6 +475,12 @@ replay_quickdraw_process :: proc(self: ^ReplayQuickdraw, dt: f64) {
 
     if !self.ready {
         return
+    }
+
+    if self.capture_shots {
+        current := gd.time_get_ticks_usec(gd.singleton_time())
+        self.capture_frame_us = self.capture_frame_at != 0 ? current - self.capture_frame_at : 0
+        self.capture_frame_at = current
     }
 
     now := gd.time_get_ticks_msec(gd.singleton_time())
@@ -424,6 +501,33 @@ replay_quickdraw_process :: proc(self: ^ReplayQuickdraw, dt: f64) {
     }
 
     control := sample(self, frame.tick + 1, seat)
+
+    if self.capture_shots && control.buttons & game.FIRE != 0 && seat > 0 {
+        self.sample_id += 1
+        control.sample_id = self.sample_id
+
+        for target, i in self.drawn {
+            if !target.connected || i + 1 == int(seat) {
+                continue
+            }
+
+            gd.print_str(
+                fmt.tprintf(
+                    "SHOT_INPUT shooter=%d sample=%d tick=%d frame=%d ms=%d target=%d x=%.3f y=%.3f aim=%d",
+                    seat,
+                    control.sample_id,
+                    frame.tick + 1,
+                    gd.engine_get_process_frames(gd.singleton_engine()),
+                    now,
+                    i + 1,
+                    target.position.x,
+                    target.position.y,
+                    control.aim,
+                ),
+            )
+        }
+    }
+
     self.local_aim = control.aim
     lob := control.buttons & game.LOB != 0
 
@@ -505,6 +609,20 @@ replay_quickdraw_process :: proc(self: ^ReplayQuickdraw, dt: f64) {
         )
 
         if event.kind == .Shot && event.seat > 0 {
+            if self.capture_shots && event.key != 0 && change.kind != .Begin {
+                gd.print_str(
+                    fmt.tprintf(
+                        "SHOT_CHANGE shooter=%d sample=%d tick=%d kind=%v frame=%d ms=%d",
+                        event.seat,
+                        event.key,
+                        change.occurrence.id.tick,
+                        change.kind,
+                        gd.engine_get_process_frames(gd.singleton_engine()),
+                        now,
+                    ),
+                )
+            }
+
             if change.kind == .Cancel {
                 if self.beam_id[event.seat - 1] == change.occurrence.id {
                     self.beam_time[event.seat - 1] = 0
@@ -529,6 +647,23 @@ replay_quickdraw_process :: proc(self: ^ReplayQuickdraw, dt: f64) {
             self.beam_origin[event.seat - 1] = event.position
             self.beam_time[event.seat - 1], self.beam_aim[event.seat - 1] = 0.09, event.aim
             self.beam_id[event.seat - 1] = change.occurrence.id
+
+            if self.capture_shots && event.key != 0 {
+                gd.print_str(
+                    fmt.tprintf(
+                        "SHOT_FEEDBACK shooter=%d sample=%d frame=%d ms=%d frame_us=%d",
+                        event.seat,
+                        event.key,
+                        gd.engine_get_process_frames(gd.singleton_engine()),
+                        now,
+                        self.capture_frame_us,
+                    ),
+                )
+
+                if self.session.authority {
+                    capture_shot_decision(self, event, change.occurrence.id.tick)
+                }
+            }
 
             if u16(event.seat) == seat {
                 self.local_shots += 1

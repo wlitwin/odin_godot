@@ -63,7 +63,7 @@ halves.
 ## Consequence (`_then`)
 
 The authority-only half paired with a command, tick, or generated event. A
-command body may mutate only its target entity. Its `<verb>_then` consequence
+predicted command body may mutate only its target entity. Its `<verb>_then` consequence
 performs game-level work such as spawning another entity, crediting a player, or
 transferring ownership after the command succeeds.
 

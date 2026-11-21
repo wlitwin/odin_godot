@@ -95,6 +95,8 @@ state and settled outcomes supplied by the selected protocol. A lost reply
 does not prove the operation failed. Reissuing a purchase with a new action
 identity can ask the authority to perform a second valid purchase.
 
+For a Kit purchase dialog, keep a value from the generated `_capture` procedure when the offer is displayed. A receipt from the old run can become `.Unavailable`. After rejoining, restore the bag and stock first. If the game can establish the same world, stand lifetime and player seat, reusing the held sample lets the authority compare the original revision. A new `_request` would sample the current revision and could buy newly restocked goods. Dismiss the stale offer when the world or seat changed. [Capture and receipt calls](../../kit/net.md#capture-an-offer-and-read-its-result)
+
 Avoid reconstructing the session by replaying old UI clicks. Current bags,
 projectile membership, match phase, and action results provide the state the
 screen needs. Effects such as join sounds and old muzzle flashes have their

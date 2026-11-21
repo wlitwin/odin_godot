@@ -20,7 +20,7 @@ replay_starter_effect_probe :: proc(self: ^ReplayStarter, key: string) -> gd.Int
     case "played":
         return gd.Int(fx.sound.pool.played)
     case "retired":
-        return gd.Int(fx.retired)
+        return gd.Int(fx.presentation.retired)
     }
     return -1
 }
@@ -31,6 +31,16 @@ replay_starter_effect_contract :: proc(self: ^ReplayStarter) -> bool {
     // or injecting fabricated notifications into its live Session.
     test := new(ReplayStarter)
     defer free(test)
+    s := &test.session
+    s.ready = true
+    present :: proc(owner: ^ReplayStarter, dt: f64) -> bool {
+        return scene.presentation_frame(&owner.effects.presentation, &owner.session, dt)
+    }
+    deliver :: proc(owner: ^ReplayStarter, change: v.Change(net.Net_Event(game.Event))) {
+        owner.session.changes[owner.session.change_count] = change
+        owner.session.change_count += 1
+        assert(scene.presentation_frame(&owner.effects.presentation,&owner.session,0))
+    }
     fx := &test.effects
     assert(effects_open(fx, self.effect_anchor, self.pickup_flash, self.pickup_sound, self.flash_seconds, 1))
     defer effects_close(fx)
@@ -39,87 +49,105 @@ replay_starter_effect_contract :: proc(self: ^ReplayStarter) -> bool {
     assert(!scene.audio_pool_init(&world_only, self.owner, 0, 0))
     assert(!scene.audio_pool_init(&world_only, self.owner, -1, 2))
     assert(scene.audio_pool_init(&world_only, self.owner, 1, 0))
-    assert(!scene.audio_play(&world_only, {stream = fx.pickup, pitch = 1}))
-    assert(scene.audio_play(&world_only, {stream = fx.pickup, pitch = 1, spatial = true}))
+    assert(!scene.audio_play(&world_only, {stream = self.pickup_sound, pitch = 1}))
+    assert(scene.audio_play(&world_only, {stream = self.pickup_sound, pitch = 1, spatial = true}))
     scene.audio_pool_destroy(&world_only)
     change := v.Change(net.Net_Event(game.Event)) {
         kind = .Begin,
         occurrence = {id = {1, 1, 1, 1}, value = {kind = .Gameplay, value = {seat = 1}}},
     }
-    effects_change(fx, change)
-    assert(effects_frame(fx, 0))
+    deliver(test,change)
+    assert(present(test, 0))
     assert(fx.flash.views.nodes.count == 1 && fx.sound.pool.played == 0)
     first := fx.flash.views.entries[0].node
     spark := cast(gd.Node2d)gd.get_node(first,"Spark")
     assert(gd.node2d_get_global_position(first) == [2]f32{320, 180})
-    assert(effects_frame(fx, 0.1))
+    assert(present(test, 0.1))
     assert(gd.node2d_get_position(spark).y < 0 && gd.node2d_get_scale(spark).x > 1)
     change.kind = .Cancel
-    effects_change(fx, change)
-    assert(effects_frame(fx, 0))
+    deliver(test,change)
+    assert(present(test, 0))
     assert(fx.flash.views.nodes.count == 0 && fx.sound.pool.played == 0)
     change.kind = .Begin
-    effects_change(fx, change)
+    deliver(test,change)
     assert(fx.flash.route.cues.stats.begun == 1)
 
     change.occurrence.id.key = 2
-    effects_change(fx, change)
-    assert(effects_frame(fx, 0.1))
+    deliver(test,change)
+    assert(present(test, 0.1))
     second := fx.flash.views.entries[0].node
     age := fx.flash.route.cues.slots[0].age
     change.kind = .Confirm
     change.confirmed = true
-    effects_change(fx, change)
-    effects_change(fx, change)
-    assert(effects_frame(fx, 0))
+    deliver(test,change)
+    deliver(test,change)
+    assert(present(test, 0))
     assert(fx.flash.views.entries[0].node == second && fx.flash.route.cues.slots[0].age == age)
     assert(fx.sound.pool.played == 1)
-    assert(effects_frame(fx, 1) && fx.flash.views.nodes.count == 0)
+    assert(present(test, 1) && fx.flash.views.nodes.count == 0)
     change.kind = .Begin
-    effects_change(fx, change)
+    deliver(test,change)
     assert(fx.flash.route.cues.stats.begun == 2 && fx.sound.pool.played == 1)
 
     // Delayed notifications must stay eligible until every delivery queue is
     // drained. The client's frontier is the lower of confirmed and watched.
-    s := &test.session
     s.client.has_world = true
     s.client.phase = .Running
     s.client.cfg.epoch = 1
     s.client.journal.confirmed = 2
     s.client.journal.watch_tick = 1
-    s.change_count = 1
-    effects_retire(test)
-    assert(fx.retired == 0)
-    s.change_count = 0
+    // Leave a reset backlog while draining more than one presentation chunk.
+    for i in 0 ..< 65 {s.changes[i] = change}
+    s.change_count = 65
+    assert(!present(test,-1) && s.change_count == 65)
     pending := [1]v.Change(net.Net_Event(game.Event)){change}
     s.reset_changes = pending[:]
-    effects_retire(test)
-    assert(fx.retired == 0)
+    assert(present(test,0))
+    assert(fx.presentation.retired == 0 && s.change_count == 0 && fx.sound.pool.played == 1)
+    s.client.view_reset += 1 // same-epoch reset preserves the consumed one-shot IDs
     s.reset_index = 1
     s.client.journal.queue_count = 1
-    effects_retire(test)
-    assert(fx.retired == 0)
+    assert(present(test,0))
+    assert(fx.presentation.retired == 0)
     s.client.journal.queue_count = 0
-    effects_retire(test)
-    assert(fx.retired == 1)
+    assert(present(test,0))
+    assert(fx.presentation.retired == 1)
     assert(fx.flash.route.cues.ledger.floor == 1 && fx.sound.ledger.floor == 1)
     change.occurrence.id.tick = 513 // reuses tick 1's bounded ledger bucket
-    effects_change(fx, change)
+    deliver(test,change)
     assert(fx.flash.route.cues.stats.begun == 3 && fx.sound.pool.played == 2)
     assert(fx.flash.route.cues.stats.dropped == 0)
     s.authority = true
     s.server.cfg.epoch = 1
     s.server.timeline.head = 513
-    effects_retire(test)
-    assert(fx.retired == 513)
+    assert(present(test,0))
+    assert(fx.presentation.retired == 513)
 
     // New epochs clear prior effects; stale events cannot reset presentation.
     change.occurrence.id = {2, 1, 1, 1}
-    effects_change(fx, change)
-    assert(fx.epoch == 2 && fx.retired == 0 && fx.sound.pool.played == 3)
+    deliver(test,change)
+    assert(fx.presentation.epoch == 2 && fx.presentation.retired == 0 && fx.sound.pool.played == 3)
     change.occurrence.id.epoch = 1
-    effects_change(fx, change)
-    assert(fx.epoch == 2 && fx.sound.pool.played == 3)
+    deliver(test,change)
+    assert(fx.presentation.epoch == 2 && fx.sound.pool.played == 3)
+    // A batch crossing epochs cannot lose its suffix when a custom binding
+    // refuses the new scope. A retry delivers only the previously held suffix.
+    Probe :: struct {accept: bool, delivered: int}
+    probe: Probe
+    router := scene.Presentation(net.Net_Event(game.Event),1){
+        epoch = 1,
+        routes = {{owner=&probe, change=proc(raw:rawptr, _:v.Change(net.Net_Event(game.Event))) {
+            (cast(^Probe)raw).delivered += 1
+        },epoch=proc(raw:rawptr,_:u64)->bool {return (cast(^Probe)raw).accept}}},
+    }
+    s.changes[0],s.changes[1] = change,change
+    s.changes[0].occurrence.id.epoch, s.changes[1].occurrence.id.epoch = 1,2
+    s.change_count = 2
+    assert(!scene.presentation_frame(&router,s,0))
+    assert(probe.delivered == 1 && s.change_count == 1 && router.epoch == 1)
+    probe.accept = true
+    assert(scene.presentation_frame(&router,s,0))
+    assert(probe.delivered == 2 && s.change_count == 0 && router.epoch == 2)
     gd.print_str("REPLAY_STARTER_EFFECT_CONTRACT_OK cancel=true confirm_once=true retirement=true epoch=true")
     return true
 }

@@ -36,3 +36,7 @@ WASD move · mouse aim · click fire · space dash · tab scores · enter chat.
 Env: `QD_ROLE` (host/join/single/serve) · `QD_PORT` · `QD_NAME` · `QD_TOKEN` ·
 `QD_LATENCY` (ms, one-way) · `QD_BOT` (orbit/strafer/deadeye) · `QD_NOREWIND`
 (judge shots live, providing the comparison case for the integration test).
+
+For a disputed shot, enable `QD_CAPTURE=1` on the dedicated server and clients.
+Use the [shot capture guide](../../tests/quickdraw_capture/README.md) to correlate
+aim, rewind, cover and the tracer shown on each screen.

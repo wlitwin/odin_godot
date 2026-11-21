@@ -1,0 +1,50 @@
+{
+  "engine": "Godot 4.7.1 macOS arm64",
+  "game": "Cavecrawl, three real native ENet endpoints, fourth fresh client process reclaims its original seat, 90 ms per-end receive delay",
+  "scenario": "Repeated and competing requests, insufficient funds, full bags, visible pending loot, nine gems conserved at every sampled frame, one paid revive, fresh-process retries, stopped polling before joint match retirement",
+  "remote_verdicts_by_command": {
+    "39525": {
+      "None": 1,
+      "Predicate": 4
+    },
+    "60790": {
+      "None": 1,
+      "Predicate": 4
+    }
+  },
+  "terminal_guard": {
+    "before": {
+      "package": "f9yzc0imfcxm550z214jnpm39fjfrg82-odin_godot-addon-0.4.0",
+      "scripts_sha256": "fc7be44fa7cb1ae46a9941f29dd75f389fb3e3a902aee5e36a217bc0b2e71fcb",
+      "retired_send_refusal_observed": false,
+      "host_messages": [
+        "ERROR: Parameter \"peer\" is null.",
+        "ERROR: host: send to a retired endpoint"
+      ],
+      "log_sha256": {
+        "host": "d4f94d5e7244d494f75c8c6bdc756fc503f4026a874047609ec2e0f93a7bda35",
+        "a": "f0924d973b688a6328d90a799274bff3cf598c55cd63bd52e0f0971899be7426",
+        "b": "fae265c34f00a1e5c8413e3aa504c9f890ca498f561e8c00580ff3c61fd06dc6",
+        "back": "aedf494a681ff0b4af40f86b57307424771fc0c63739a6940b0d47018e27d995"
+      }
+    },
+    "after": {
+      "package": "h3gg7sqpayhdp1ck8xim3qa975apchi4-odin_godot-addon-0.4.0",
+      "scripts_sha256": "ee4550112d508855f20252360165f38118a272e0990ffd775e6b6e20c210f48f",
+      "retired_send_refusal_observed": true,
+      "host_messages": [
+        "TRANSFER_OK host frames=361"
+      ],
+      "log_sha256": {
+        "host": "cd65770fc4d8ad641acb0e64a66294da53c267f54270febc71529ba6d064490c",
+        "a": "0cbd01adc4af3ca3c7c707d9e2bab42ca095c422361d96d6d2d2c4ef5a0ab32b",
+        "b": "707aa5be883419ad6ae06957b67360eeb5875e8f7cd5a40589091ba9efa4606f",
+        "back": "e890171a108b964f182d4460f6758d129c00329d69a0e1f9bcfa4828c958d3c8"
+      }
+    }
+  },
+  "separate_observation": {
+    "default_engine_relay": "Simultaneous clients quitting after the checked match once caused Godot ENet channel 0 and 2 send errors before the host finished processing departures. The synchronized final teardown is distinct from the tested abrupt mid-game departure and from the direct Kit send probe.",
+    "original_host_log_sha256": "5f62ec03b5028af030f79e359f7b27a3251c66e987b517eab57f3e00156e47c6"
+  }
+}

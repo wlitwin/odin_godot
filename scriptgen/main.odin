@@ -473,14 +473,23 @@ Command_Outcome :: struct {
 // owner-only default. A configured declaration must carry a typed
 // knet.Action_Policy expression. A quoted value is retained only long enough
 // to produce a migration diagnostic; it is never interpreted.
+Interaction_Info :: struct {
+    declared, advance: bool,
+    revision, origin:  string,
+    authored_args:     int,
+}
+
 Command_Config :: struct {
-    policy_expr:   string,
-    invalid_quote: string,
+    interaction:     string,
+    has_interaction: bool,
+    policy_expr:     string,
+    invalid_quote:   string,
 }
 
 // One @(gd_command[=POLICY]) proc — a host-authoritative action with a typed
 // access/prediction/argument policy shared by both execution models.
 Command_Info :: struct {
+    interaction:     Interaction_Info,
     call_proc:       string, // optional generated bridge; proc_name retains declaration identity
     proc_name:       string, // author proc (chest_open / gun_fire) — names the decode thunk (+ a direct command's wrapper)
     loc:             Loc,
@@ -508,6 +517,7 @@ Command_Info :: struct {
     // peer, the resolved sender on the host — the same values its `_then` gets),
     // so "which side am I" can't be a client-claimed argument.
     wants_by:        bool,
+    authority_game:  string, // injected game owner for immediate, receipt-only multi-entity rules
     pkg_alias:       string,
     pkg_path:        string,
     // Consequence pairing (`<wrapper>_then`): a verb may return `(bool, payload…)`
@@ -3824,6 +3834,10 @@ gen_net_schema :: proc(b: ^strings.Builder, meta: ^Wire_ABI_Metadata) {
             a.outcomes.first,
             a.outcomes.count,
         )
+
+        if a.authority_decision {
+            w(b, ", authority_decision = true")
+        }
 
         if a.consequence != "" {
             fmt.sbprintf(

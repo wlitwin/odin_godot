@@ -22,6 +22,7 @@ import "core:fmt"
 import "core:mem"
 import "core:testing"
 import "core:time"
+import "core:slice"
 import "base:runtime"
 import knet "godot:kit/net"
 import ksess "godot:kit/session"
@@ -355,7 +356,10 @@ measure :: proc(t: ^testing.T, n: int) -> Row {
 
     // -- a client joins INTO the standing world --
     client: Peer_Box
-    box_make(&client, 100)
+    join_mem := Counting_Allocator {
+        backing = context.allocator,
+    }
+    box_make(&client, 100, counting_allocator(&join_mem))
     defer box_destroy(&client)
     ksess.session_client_start(&client.s, u64(0xA11CE), "joiner")
     ksess.session_client_join(&client.s)
@@ -394,13 +398,25 @@ measure :: proc(t: ^testing.T, n: int) -> Row {
     row.snap_bytes = len(knet.writer_bytes(&w))
 
     resumed: Peer_Box
-    box_make(&resumed, 7)
+    resume_mem := Counting_Allocator {
+        backing = context.allocator,
+    }
+    box_make(&resumed, 7, counting_allocator(&resume_mem))
     defer box_destroy(&resumed)
     start = time.tick_now()
     testing.expect(t, ksess.session_host_resume(&resumed.s, host.s.me, "hosty", knet.writer_bytes(&w)))
     row.resume_ms = ms(time.tick_since(start))
     testing.expect_value(t, len(resumed.props), n) // the whole world, rebuilt
 
+    fmt.printfln(
+        "KIT_RECOVERY entities=%d join_session_peak_bytes=%d resume_session_peak_bytes=%d snapshot_bytes=%d join_apply_ms=%.3f restore_ms=%.3f",
+        n,
+        join_mem.peak,
+        resume_mem.peak,
+        row.snap_bytes,
+        row.join_apply_ms,
+        row.resume_ms,
+    )
     return row
 }
 
@@ -590,6 +606,7 @@ resimulation_cpu_and_memory_envelope :: proc(t: ^testing.T) {
 
         start := time.tick_now()
         resim_ticks := 0
+        spans: [RUNS]f64
 
         for run in 0 ..< RUNS {
             // Alternate a real authoritative correction so every run exercises
@@ -599,10 +616,22 @@ resimulation_cpu_and_memory_envelope :: proc(t: ^testing.T) {
                 vx = 0,
             }
             ksim.predict_capture(truths[0].blob, &truth_body, &DESC)
+            repair_start := time.tick_now()
             resim_ticks += ksim.reconcile(entries, truths, AUTH, HEAD, &world, bench_resim)
+            spans[run] = ms(time.tick_since(repair_start))
         }
 
         elapsed_ms := ms(time.tick_since(start)) / RUNS
+        slice.sort(spans[:])
+        fmt.printfln(
+            "KIT_REPAIR entities=%d depth=%d n=%d p50_ms=%.4f p95_ms=%.4f max_ms=%.4f",
+            n,
+            HEAD - AUTH,
+            RUNS,
+            spans[RUNS / 2],
+            spans[(RUNS * 95 + 99) / 100 - 1],
+            spans[RUNS - 1],
+        )
         entity_ticks := n * int(HEAD - AUTH)
         fmt.printfln(
             "RESIM %6d %7d %9.3fms %12.3fus %9dB",

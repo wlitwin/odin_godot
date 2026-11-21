@@ -1,0 +1,398 @@
+{
+  "trial_version": 1,
+  "checker_sha256": "8f794ba3b18fb7abcb761ad3c3b1866eb81101a0580915d2dd2f5775c4924ee0",
+  "mode": "automated reference",
+  "participant": null,
+  "baseline_hashes": [
+    {
+      "main.tscn": "e9787ac0dd48a6f2b802930798708da76eea893dbf01dfae012595be20766693",
+      "view.gd": "266d12203d8cbb63b923142d32e4734c726bd10bf72fa43ae2e4e0bee791c1e1",
+      "purchase.wav": "98a0506f053e31659a345a5133c8c470e9177a4abc012a966fb5670d1cb24642",
+      "project.godot": "f89f53eff86fa6731d933eeb43d7c459227438a5b27f11774a3dc5044e0ff0a8",
+      "shared/shop/rule.odin": "cb90dd4ce3e28a218f6ce241ee45d791c40721953eb55eb16aa1025657234dff",
+      "scripts/shop_game.odin": "7b96120080cd56c45a2ac6f0cedbbb1fcf2ccf2ec3a21854045fc1ca3e0b88c6"
+    },
+    {
+      "main.tscn": "e9787ac0dd48a6f2b802930798708da76eea893dbf01dfae012595be20766693",
+      "view.gd": "266d12203d8cbb63b923142d32e4734c726bd10bf72fa43ae2e4e0bee791c1e1",
+      "purchase.wav": "98a0506f053e31659a345a5133c8c470e9177a4abc012a966fb5670d1cb24642",
+      "project.godot": "f89f53eff86fa6731d933eeb43d7c459227438a5b27f11774a3dc5044e0ff0a8",
+      "shared/shop/rule.odin": "cb90dd4ce3e28a218f6ce241ee45d791c40721953eb55eb16aa1025657234dff",
+      "scripts/shop_game.odin": "7b96120080cd56c45a2ac6f0cedbbb1fcf2ccf2ec3a21854045fc1ca3e0b88c6"
+    }
+  ],
+  "order": [
+    "kit",
+    "replay"
+  ],
+  "arms": {
+    "kit": {
+      "changes": [
+        {
+          "file": "main.tscn",
+          "area": "scene, input or project",
+          "kind": "edit",
+          "added_lines": 4,
+          "removed_lines": 1
+        },
+        {
+          "file": "scripts/shop_game.odin",
+          "area": "game scripts",
+          "kind": "edit",
+          "added_lines": 81,
+          "removed_lines": 19
+        },
+        {
+          "file": "scripts/stand.odin",
+          "area": "game scripts",
+          "kind": "add",
+          "added_lines": 42,
+          "removed_lines": 0
+        },
+        {
+          "file": "stand.tscn",
+          "area": "scene, input or project",
+          "kind": "add",
+          "added_lines": 4,
+          "removed_lines": 0
+        }
+      ],
+      "files_changed": 4,
+      "rule_edited": false,
+      "attempts": 1,
+      "passed": true,
+      "source_sha256": "f3eb0fc88faf06e700f7171583abce674a03b47c1b87c9beddd21b48e7325393",
+      "last_check_links": {
+        "guest": {
+          "up": {
+            "packets": 18,
+            "delay_p50_ms": 101.29262506961823
+          },
+          "down": {
+            "packets": 19,
+            "delay_p50_ms": 101.28087503835559
+          }
+        },
+        "race": {
+          "up": {
+            "packets": 18,
+            "delay_p50_ms": 101.26749984920025
+          },
+          "down": {
+            "packets": 19,
+            "delay_p50_ms": 101.37783410027623
+          }
+        }
+      },
+      "last_check_engine": "4.7.1.stable.official.a13da4feb",
+      "last_check_binaries": {
+        "libodinscripts.dylib": "bcc306fb02605e9fd5a6c11c9e4aa30ba8154b304c06149c1c38ed6f57681d0c"
+      },
+      "last_check_cases": {
+        "guest": [
+          {
+            "audible_pcm": true,
+            "error": "",
+            "final": [
+              0,
+              1,
+              0,
+              0,
+              1
+            ],
+            "frames": 75,
+            "partial_frames": 0,
+            "role": "client",
+            "scenario": "guest",
+            "sound_starts": 1,
+            "visible_winners": [
+              0,
+              2
+            ]
+          },
+          {
+            "audible_pcm": true,
+            "error": "",
+            "final": [
+              0,
+              1,
+              0,
+              0,
+              1
+            ],
+            "frames": 115,
+            "partial_frames": 0,
+            "role": "host",
+            "scenario": "guest",
+            "sound_starts": 1,
+            "visible_winners": [
+              0,
+              2
+            ]
+          }
+        ],
+        "race": [
+          {
+            "audible_pcm": true,
+            "error": "",
+            "final": [
+              0,
+              0,
+              1,
+              1,
+              0
+            ],
+            "frames": 70,
+            "partial_frames": 0,
+            "role": "client",
+            "scenario": "race",
+            "sound_starts": 1,
+            "visible_winners": [
+              0,
+              1
+            ]
+          },
+          {
+            "audible_pcm": true,
+            "error": "",
+            "final": [
+              0,
+              0,
+              1,
+              1,
+              0
+            ],
+            "frames": 109,
+            "partial_frames": 0,
+            "role": "host",
+            "scenario": "race",
+            "sound_starts": 1,
+            "visible_winners": [
+              0,
+              1
+            ]
+          }
+        ],
+        "solo": [
+          {
+            "audible_pcm": true,
+            "error": "",
+            "final": [
+              0,
+              0,
+              1,
+              0,
+              0
+            ],
+            "frames": 63,
+            "partial_frames": 0,
+            "role": "solo",
+            "scenario": "solo",
+            "sound_starts": 1,
+            "visible_winners": [
+              0,
+              1
+            ]
+          }
+        ]
+      },
+      "failed_attempts": 0,
+      "observed_peer_runs": 4,
+      "partial_frames": 0,
+      "duplicate_sound_starts": 0,
+      "race_winner_histories": [
+        [
+          0,
+          1
+        ]
+      ],
+      "wall_seconds_to_first_passing_check": 10.830222,
+      "human_observations": {
+        "active_minutes": null,
+        "rewritten_gameplay_rules": null,
+        "networking_concepts_learned": null,
+        "maintainer_help": null,
+        "defects_encountered": null,
+        "explanation_of_losing_request": null
+      }
+    },
+    "replay": {
+      "changes": [
+        {
+          "file": "scripts/shop_game.odin",
+          "area": "game scripts",
+          "kind": "edit",
+          "added_lines": 116,
+          "removed_lines": 26
+        },
+        {
+          "file": "shared/sim/model.odin",
+          "area": "simulation adapter",
+          "kind": "add",
+          "added_lines": 69,
+          "removed_lines": 0
+        }
+      ],
+      "files_changed": 2,
+      "rule_edited": false,
+      "attempts": 1,
+      "passed": true,
+      "source_sha256": "2af82f27f54a42ba9ab52a9c88ed4e42f4548078b3980b327535eb9921cea7a1",
+      "last_check_links": {
+        "guest": {
+          "up": {
+            "packets": 207,
+            "delay_p50_ms": 100.2625422552228
+          },
+          "down": {
+            "packets": 167,
+            "delay_p50_ms": 100.32274993136525
+          }
+        },
+        "race": {
+          "up": {
+            "packets": 181,
+            "delay_p50_ms": 100.40866630151868
+          },
+          "down": {
+            "packets": 143,
+            "delay_p50_ms": 100.46454193070531
+          }
+        }
+      },
+      "last_check_engine": "4.7.1.stable.official.a13da4feb",
+      "last_check_binaries": {
+        "libodinscripts.dylib": "666843ba8d0296808e51aff08516a70d9c3752d4abcc5b5c7f46318db283f95e"
+      },
+      "last_check_cases": {
+        "guest": [
+          {
+            "audible_pcm": true,
+            "error": "",
+            "final": [
+              0,
+              1,
+              0,
+              0,
+              1
+            ],
+            "frames": 82,
+            "partial_frames": 0,
+            "role": "client",
+            "scenario": "guest",
+            "sound_starts": 1,
+            "visible_winners": [
+              0,
+              2
+            ]
+          },
+          {
+            "audible_pcm": true,
+            "error": "",
+            "final": [
+              0,
+              1,
+              0,
+              0,
+              1
+            ],
+            "frames": 122,
+            "partial_frames": 0,
+            "role": "host",
+            "scenario": "guest",
+            "sound_starts": 1,
+            "visible_winners": [
+              0,
+              2
+            ]
+          }
+        ],
+        "race": [
+          {
+            "audible_pcm": true,
+            "error": "",
+            "final": [
+              0,
+              0,
+              1,
+              1,
+              0
+            ],
+            "frames": 70,
+            "partial_frames": 0,
+            "role": "client",
+            "scenario": "race",
+            "sound_starts": 1,
+            "visible_winners": [
+              0,
+              2,
+              1
+            ]
+          },
+          {
+            "audible_pcm": true,
+            "error": "",
+            "final": [
+              0,
+              0,
+              1,
+              1,
+              0
+            ],
+            "frames": 107,
+            "partial_frames": 0,
+            "role": "host",
+            "scenario": "race",
+            "sound_starts": 1,
+            "visible_winners": [
+              0,
+              1
+            ]
+          }
+        ],
+        "solo": [
+          {
+            "audible_pcm": true,
+            "error": "",
+            "final": [
+              0,
+              0,
+              1,
+              0,
+              0
+            ],
+            "frames": 64,
+            "partial_frames": 0,
+            "role": "solo",
+            "scenario": "solo",
+            "sound_starts": 1,
+            "visible_winners": [
+              0,
+              1
+            ]
+          }
+        ]
+      },
+      "failed_attempts": 0,
+      "observed_peer_runs": 4,
+      "partial_frames": 0,
+      "duplicate_sound_starts": 0,
+      "race_winner_histories": [
+        [
+          0,
+          2,
+          1
+        ]
+      ],
+      "wall_seconds_to_first_passing_check": 11.457828,
+      "human_observations": {
+        "active_minutes": null,
+        "rewritten_gameplay_rules": null,
+        "networking_concepts_learned": null,
+        "maintainer_help": null,
+        "defects_encountered": null,
+        "explanation_of_losing_request": null
+      }
+    }
+  }
+}

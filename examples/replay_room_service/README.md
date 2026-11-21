@@ -119,7 +119,7 @@ selects a different compatibility contract. Current compiled models are:
 | Cavecrawl with owner observations | `0x434156454f574e34` |
 | Speedball | `0x5253504545444234` |
 | Scrapyard | `0x525343524150304b` |
-| Quickdraw | `0x52515549434b4433` |
+| Quickdraw | `0x52515549434b4434` |
 | Claimball | `0x52434c41494d4233` |
 | Slopball | `0x52534c4f50423234` |
 | Slopball3D | `0x52534c4f50334434` |

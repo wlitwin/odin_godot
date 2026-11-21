@@ -58,6 +58,8 @@ Native authenticated two-player P2P is available through `P2P_Party` and
 `P2P_Direct`, with separate listener and advertised endpoint options. The browser
 party flow uses authenticated RTC. Both retain the library's experimental status.
 
+To build a predicted purchase and confirmed audio from a solo scene, follow [the complete Replay shop tutorial](replay/predicted-shop.md). For a reversible visual effect, use [Present frames and effects](replay/presentation.md#add-a-pickup-flash-and-sound).
+
 ## Capabilities and deployment boundaries
 
 Native ENet and browser RTC are available. Steam requires a compatible GodotSteam

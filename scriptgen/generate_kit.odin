@@ -161,12 +161,26 @@ emit_entity_commands :: proc(
                 fmt.sbprintf(b, "\t_a%d := knet.read_%s(r)\n", i, a.wire)
             }
 
-            w(b, "\tif r.err {return false}\n")
+            w(b, "\tif r.err || len(knet.reader_remaining(r)) != 0 {r.err = true; return false}\n")
+
+            if c.authority_game != "" {
+                w(b, "\tif !env.authority || env.user == nil {return false}\n")
+                fmt.sbprintf(b, "\tgame := cast(^%s)env.user\n", c.authority_game)
+            }
+
+            if c.interaction.declared {
+                emit_interaction_decision(b, c, qual, recv)
+                continue
+            }
 
             // The verb call — payload returns are captured for the consequence
             // (or blanked when nothing consumes them).
             if c.then_proc == "" && c.payload_count == 0 {
                 fmt.sbprintf(b, "\treturn %s%s(%s", qual, command_call_name(c), recv)
+
+                if c.authority_game != "" {
+                    w(b, ", game")
+                }
 
                 if c.owner {
                     w(b, ", self")
@@ -195,6 +209,10 @@ emit_entity_commands :: proc(
             }
 
             fmt.sbprintf(b, " := %s%s(%s", qual, command_call_name(c), recv)
+
+            if c.authority_game != "" {
+                w(b, ", game")
+            }
 
             if c.owner {
                 w(b, ", self")
@@ -356,13 +374,27 @@ emit_entity_commands :: proc(
             w(b, "// typed action policy, optionally predicts, and sends when admitted.\n")
             w(b, "// Returns a knet.Action_Outcome — .state is Applied/Predicted/Rejected,\n")
             w(b, "// .reason names a synchronous refusal, and .seq correlates the final callback.\n")
-            w(b, "// `knet.command_ok(r)` is the \"applied on my screen?\" check. The boot is the\n")
+            w(
+                b,
+                "// `knet.command_ok(r)` is true for Applied or Predicted, including a receipt-only submission. The boot is the\n",
+            )
             w(b, "// game's one handle: promoting this class to the sim lane re-routes the verb\n")
             w(b, "// without touching a single issue site.\n")
+            args := c.args[:]
+
+            if c.interaction.declared {
+                emit_interaction_helpers(b, c, wrapper, cls, upper)
+                args = args[:c.interaction.authored_args]
+            }
+
             fmt.sbprintf(b, "%s_cmd :: proc(b: ^kboot.Boot, self: ^%s", wrapper, cls)
 
-            for a in c.args {
+            for a in args {
                 fmt.sbprintf(b, ", %s: %s", a.name, a.type_text)
+            }
+
+            if c.interaction.declared {
+                w(b, ", captured: ^knet.Interaction_Sample = nil")
             }
 
             w(b, ") -> knet.Action_Outcome {\n")
@@ -380,6 +412,11 @@ emit_entity_commands :: proc(
                 b,
                 "\tif _reason := ksess.session_action_rejection(b.ses, _id, _command.policy); _reason != .None {return knet.action_outcome(.Rejected, _reason)}\n",
             )
+
+            if c.interaction.declared {
+                emit_interaction_capture_args(b, c, wrapper, upper)
+            }
+
             w(b, "\tif ctx.is_authority {\n")
             // Per-call storage: a consequence can issue another command without
             // overwriting this invocation's encoded arguments or captured ID.

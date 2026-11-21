@@ -19,6 +19,10 @@ Some tutorials use example projects from a repository checkout. They say so at
 the start; use the addon's packaged templates for a project without a checkout.
 Box3D requires its target backend and matching native setup.
 
+## Build a complete game from these files
+
+Start with the [solo shop](multiplayer/solo-shop.md). The [Kit shop](kit/contested-shop.md) and [Replay shop](replay/predicted-shop.md) show every changed file for a playable two-buyer game. Use the installed-addon commands. The sound asset is included under `template/replay/effects/`. Manual play uses two windows on one machine. The optional automated latency check uses a repository checkout.
+
 ## Development and export
 
 - [Workflow](workflow.md): build, reload, editor settings, and completion.

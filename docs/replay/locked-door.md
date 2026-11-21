@@ -1,0 +1,245 @@
+# Add a shared-key door to a Replay game
+
+Extend the [working pickup starter](godot.md) with a door that costs the party one shared key. Two players can reach it together. The accepted opener appears on both screens, pressing Up again leaves it open, and each screen plays one sound. Keep the coin on Space.
+
+This guide assumes a fresh copy of the starter with working pickup audio and the current frame-group and effect APIs. The edits below are relative to the game directory. Lines beginning with `+` are additions and `-` marks the lines they replace. The other lines locate each change. You can apply the edits by hand, or save the five diff blocks in order as one patch and run `patch -p1 < door.patch` in that fresh project. For an unaided exercise, use the starter's `dev/locked_door.md` brief before opening the worked solution.
+
+## Put shared ownership in the World
+
+Use `keys = 1` and `opened_by = 0` to represent a locked door. When it opens, `keys` becomes zero and `opened_by` records the winning seat. Both values live in the same restorable World as player positions, so the reach check uses the position for the tick being simulated. The shared rule rejects requests when the seat is absent, the player is outside pickup reach, or the key has already been spent.
+
+Give unlock its own action bit. `a.take != a.unlock` accepts exactly one of the two operations. Give the door occurrence key 2 because the coin already uses key 1. A change of winner can now revise or cancel the appropriate presentation. The updated content identity makes the new mechanic explicit when builds meet.
+
+**Edits to `shared/game/game.odin`**
+
+```diff
+--- a/shared/game/game.odin
++++ b/shared/game/game.odin
+@@ -5,7 +5,7 @@
+ import schema "godot:replay/schema"
+ 
+ SEATS :: 2
+-CONTENT :: u64(0x52504c5354415254)
++CONTENT :: u64(0x52444f4f525f3031)
+ 
+ Pickup_Rules :: struct {
+     reach: i32,
+@@ -31,6 +31,8 @@
+     coins:     u8,
+     bags:      [SEATS]u8,
+     pickup:    Pickup_Rules,
++    keys:      u8,
++    opened_by: u16,
+ }
+ 
+ Control :: struct {
+@@ -38,15 +40,16 @@
+ }
+ 
+ Action :: struct {
+-    take: bool,
++    take, unlock: bool,
+ }
+ 
+ Event :: struct {
+     seat: u16,
++    door: bool,
+ }
+ 
+ initial :: proc(pickup := DEFAULT_PICKUP) -> World {
+-    return {positions = {220, 420}, coins = 1, pickup = pickup}
++    return {positions = {220, 420}, coins = 1, keys = 1, pickup = pickup}
+ }
+ 
+ model :: proc() -> net.Model(World, Control, Action, Event, SEATS) {
+@@ -71,6 +74,16 @@
+ }
+ 
+ action :: proc(w: ^World, seat: u16, value: Action, ctx: ^r.Step(Event)) -> bool {
++    if value.unlock {
++        if !action_valid(value) || seat == 0 || seat > SEATS ||
++           w.connected & (u8(1) << uint(seat - 1)) == 0 ||
++           abs(w.positions[seat - 1] - 320) > w.pickup.reach ||
++           w.keys != 1 || w.opened_by != 0 {return false}
++        w.keys = 0
++        w.opened_by = seat
++        r.emit(ctx, u64(seat), 2, Event{seat = seat, door = true})
++        return true
++    }
+     if !value.take ||
+        seat == 0 ||
+        seat > SEATS ||
+@@ -82,7 +95,7 @@
+ 
+     w.coins -= 1
+     w.bags[seat - 1] += 1
+-    r.emit(ctx, u64(seat), 1, Event{seat})
++    r.emit(ctx, u64(seat), 1, Event{seat = seat})
+     return true
+ }
+ 
+@@ -91,7 +104,7 @@
+ }
+ 
+ action_valid :: proc(a: Action) -> bool {
+-    return a.take
++    return a.take != a.unlock
+ }
+ 
+ hold :: proc(c: Control) -> Control {
+@@ -102,6 +115,8 @@
+     if w.connected & ~u8(3) != 0 || w.coins > 1 || !pickup_valid(w.pickup) {
+         return false
+     }
++
++    if w.opened_by > SEATS || w.keys != u8(w.opened_by == 0) {return false}
+ 
+     total := u32(w.coins)
+ 
+```
+
+## Connect Up and expose the result
+
+Add a method to issue the same unlock action from a hardware press or the checker. Emit the door's display signal inside `starter_board` so the opener uses the group's selected World. The three additional probe cases are how the checker reads accepted key ownership and actual starts in the sound pool. Those checks can observe the authority even while the player sees a provisional result.
+
+**Edits to `scripts/starter.odin`**
+
+```diff
+--- a/scripts/starter.odin
++++ b/scripts/starter.odin
+@@ -15,6 +15,7 @@
+     owner:            gd.Node2d,
+     player_presented: gd.Signal3(int, f32, bool) `gd:"args=index,x,connected"`,
+     board_presented:  gd.Signal4(u16, u8, u8, bool) `gd:"args=seat,first_bag,second_bag,coin_visible"`,
++    door_presented:   gd.Signal1(u16) `gd:"args=opener"`,
+     status_reported:  gd.Signal1(string) `gd:"args=message"`,
+     pickup_flash:     gd.Packed_Scene `gd:"export"`,
+     pickup_sound:     gd.Audio_Stream `gd:"export"`,
+@@ -114,6 +115,8 @@
+         control.move = (gd.is_action_pressed("ui_right") ? i8(1) : 0) - (gd.is_action_pressed("ui_left") ? i8(1) : 0)
+     }
+ 
++    if gd.is_action_just_pressed("ui_up") {replay_starter_unlock(self)}
++
+     if gd.is_action_just_pressed("ui_accept") {
+         replay_starter_take(self)
+     }
+@@ -153,6 +156,7 @@
+ }
+ 
+ starter_board :: proc(self: ^ReplayStarter, seat: u16, world: game.World) {
++    replay_starter_emit_door_presented(self, world.opened_by)
+     replay_starter_emit_board_presented(self, seat, world.bags[0], world.bags[1], world.coins != 0)
+ }
+ 
+@@ -180,6 +184,11 @@
+ }
+ 
+ @(gd_method)
++replay_starter_unlock :: proc(self: ^ReplayStarter) {
++    if self.ready {rgd.session_issue(&self.session, game.Action{unlock = true})}
++}
++
++@(gd_method)
+ replay_starter_probe :: proc(self: ^ReplayStarter, key: string) -> gd.Int {
+     frame, ok := rgd.session_authority_state(&self.session)
+ 
+@@ -196,6 +205,9 @@
+     switch key {
+     case "seat":
+         return gd.Int(seat)
++    case "keys": return gd.Int(frame.state.keys)
++    case "opener": return gd.Int(frame.state.opened_by)
++    case "sounds": return gd.Int(self.effects.sound.pool.played)
+     case "coin":
+         return gd.Int(frame.state.coins)
+     case "bag1":
+```
+
+## Keep the shared sound and specialize the flash
+
+The starter's confirmed sound accepts gameplay occurrences, so it already covers a successful unlock. Its visual projector also accepts gameplay occurrences. Filter door events out of the coin flash so a door opening will not flash the coin. For a separate door sound, give its audio route a predicate that accepts door events and restrict the original sound route to coin events. Each matching route has its own consumption ledger.
+
+**Edits to `scripts/effects.odin`**
+
+```diff
+--- a/scripts/effects.odin
++++ b/scripts/effects.odin
+@@ -27,7 +27,7 @@
+ 
+     binding := scene.Effect_Binding(net.Net_Event(game.Event), u16, gd.Node2d) {
+         project = proc(event: net.Net_Event(game.Event)) -> (v.Entity_View(u16), bool) {
+-            if event.kind != .Gameplay {
++            if event.kind != .Gameplay || event.value.door {
+                 return {}, false
+             }
+ 
+```
+
+## Show who opened the door
+
+Connect the new signal on the presentation node. The label shows a prompt while `opener == 0`, then shows the seat from the selected World. The label never spends the key. This lets a correction repaint the winner using the same code as the initial prediction.
+
+**Edits to `presentation.gd`**
+
+```diff
+--- a/presentation.gd
++++ b/presentation.gd
+@@ -12,6 +12,7 @@
+ 		return
+ 	session.player_presented.connect(present_player)
+ 	session.board_presented.connect(present_board)
++	session.door_presented.connect(present_door)
+ 	session.status_reported.connect(show_status)
+ 
+ func present_player(index: int, x: float, connected: bool) -> void:
+@@ -23,5 +24,9 @@
+ 	coin.visible = coin_visible
+ 	status.text = "REPLAY STARTER · seat %d · bags %d / %d\nArrows move · Space takes the coin near the center" % [seat, first_bag, second_bag]
+ 
++func present_door(opener: int) -> void:
++	var door: Label = get_node("../Door")
++	door.text = "Locked door · Up to unlock" if opener == 0 else "Opened by player %d" % opener
++
+ func show_status(message: String) -> void:
+ 	status.text = message
+```
+
+**Edits to `main.tscn`**
+
+```diff
+--- a/main.tscn
++++ b/main.tscn
+@@ -28,6 +28,11 @@
+ color=Color(1,0.5,0.25,1)
+ 
+ 
++[node name="Door" type="Label" parent="."]
++offset_left = 244.0
++offset_top = 215.0
++text = "Locked door · Up to unlock"
++
+ [node name="Effects" type="Node2D" parent="."]
+ position = Vector2(320,180)
+ 
+```
+
+## Check contention and correction
+
+Rebuild from the game directory with **Project → Tools → Build Odin Scripts**, or use the installed helper:
+
+```sh
+SKIP_CORE=1 bash addons/odin_godot/build/build_scripts.sh "$PWD"
+```
+
+For a checkout-based starter, use the checkout's `bash build/build_scripts.sh /absolute/path/to/game` from its development shell instead. After the build reports success, run the game. Approach the center with the arrow keys and press Up. The label should change to the opener and one sound should play. A second press should leave the same label and stay silent. Space should still collect the coin independently.
+
+Run the starter's supplied checker from the game directory, with Python and Godot available:
+
+```sh
+python3 dev/check_door.py --godot "$GODOT"
+```
+
+It launches a host, a client and an observer, attempts an unlock from outside reach, then sends competing and repeated requests near the door. The log directory is printed first. A successful run ends with `REPLAY_LOCKED_DOOR_OK opener=1` or `opener=2`. Each peer must report the same accepted opener, a spent key, a single playback start and audible samples.
+
+If a distant player can open the door, check the model's seat membership and distance predicates. If both screens eventually agree but a sound plays twice, inspect the event key, the route filter and the confirmation policy. If the accepted opener is correct while the label sticks to the losing player, make sure the label is refreshed from `starter_board` after correction. Caching the first local press in the label disconnects it from World history.

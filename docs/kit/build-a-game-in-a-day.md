@@ -14,6 +14,8 @@ Generated wrappers apply the declared authority, prediction, rejection, and
 presentation policies. The game implements target validation and mutation,
 accepted cross-entity consequences, authority steps, and presentation hooks.
 
+For a smaller game you can build entirely from the manual, follow [Implement a contested purchase](contested-shop.md).
+
 <a id="0-the-one-struct"></a>
 
 ## 0. The main game script
@@ -177,44 +179,15 @@ in the past to absorb jitter and packet loss. Follow two rules:
 
 ## 4. Commands and authority consequences (1 hour)
 
-A Kit command is a procedure on the entity it validates and mutates. Here a
-player requests items from a chest:
+Cavecrawl uses a single [authority decision](net.md#authority-decisions) to move
+items from a chest to the requesting player's bag. The immediate command takes
+the game and issuing seat as framework-filled parameters. An expected chest
+revision makes an old request harmless after another player takes the stack.
+The prompt shows a pending action until the result arrives.
 
-```odin
-@(gd_command = knet.ACTION_ANY_SEAT_PREDICTED)
-chest_take :: proc(self: ^Chest, slot: u8, count: u16, px, py: f32) -> (ok: bool, taken: kitems.Slot) {
-	if !kinter.in_range({px, py, 0}, {self.x, self.y, 0}, REACH) {return false, {}}
-	taken = kitems.take(self.slots[:], int(slot), count)
-	return taken.count > 0, taken
-}
-```
-
-The generated `chest_take_cmd` wrapper runs this command authoritatively on
-the host and predictively on clients. Returning false as the first result
-rejects the request and reverts its writes. An authority rejection also sends
-accepted state back to the predicting client. If two players request the last
-item, both can predict success. The host executes requests in arrival order,
-accepts the first, and rejects the second; that client then reverts its
-prediction.
-
-A command may mutate only its target. To add the accepted loot to the player's
-inventory, implement its paired [consequence](net.md#command-consequences),
-`<verb>_then`. Results after the applied boolean become payload arguments to
-that procedure, alongside the issuer and wire arguments. The consequence runs
-only on the authority, for both client-issued and host-issued commands. Client
-prediction never calls it:
-
-```odin
-@(gd_half)
-chest_take_then :: proc(game: ^CaveLobby, self: ^Chest, by: knet.Player_Id, slot: u8, count: u16, px, py: f32, taken: kitems.Slot) {
-	cave_credit(game, by, self, taken) // authority mutation replicated through deltas
-}
-```
-
-Check stamina, cooldown, and life state before issuing a command. A locally
-refused prediction is still sent, so repeated unavailable actions create
-avoidable requests and rejection logs. See [items](items.md) and [interact](interact.md) for the
-deterministic ops that are safe inside command procs.
+For a target-only prediction, such as spending stamina on a rock throw, write a
+predicted command and put any authority-only follow-up in its
+[consequence](net.md#command-consequences).
 
 <a id="5-combat-that-never-feels-sloppy-1-2-hours"></a>
 
@@ -307,10 +280,9 @@ and lets the carrier update its position each frame, such as
 entity at its last position. Mounts, possession, and dragging bodies use the
 same ownership transfer and position update pattern.
 
-For downed players, add a predicted revive command that checks range and sets
-`hp = REVIVE_HP`. The host tracks bleed-out time. When hp changes, the owner
-checks its value to distinguish revival in place from a bleed-out respawn.
-Cavecrawl's `spelunker_revive` demonstrates the pattern.
+Cavecrawl's revive rule validates the rescuer and downed episode. Setting
+`revive_price` on the lobby transfers that number of gems on a successful
+rescue. Both bags and the restored health settle in one reliable state update.
 
 ## 9c. Host migration (30 minutes)
 

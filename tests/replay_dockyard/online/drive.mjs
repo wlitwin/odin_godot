@@ -53,6 +53,9 @@ async function open(role,{profileDir,rendered=false,headless=process.env.N1_HEAD
  if(!relay)flags.push('--disable-features=WebRtcHideLocalIpsWithMdns');
  if(process.env.N1_TLS_SPKI)flags.push('--ignore-certificate-errors-spki-list='+process.env.N1_TLS_SPKI);
  const firefox=browserName==='firefox';
+ // Offset the owned Chromium window so two rendered browser processes each
+ // retain visible pixels on a single reference monitor during qualification.
+ if(rendered&&!headless&&!firefox)flags.push('--window-position=150,35');
  const profile=profileDir||(firefox&&process.env.FIREFOX_PROFILE_DIR)||path.join(directory,'profile');
  const geckoProfile=firefox&&process.env.Q1_GECKO_PROFILE==='1'?{enabled:true,path:path.join(directory,'gecko-profile.json'),features:'js,stackwalk,cpu',filters:'GeckoMain,DOM Worker,pthread,Renderer,Compositor',entries:4000000,interval_ms:1}:null;
  const launchEnvironment={...process.env};

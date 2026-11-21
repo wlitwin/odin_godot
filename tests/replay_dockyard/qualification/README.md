@@ -194,3 +194,31 @@ and actual runtime evidence before admission; WebKit emulation is separate.
 Keep failed attempts, raw files, cold starts, browser versions, source/tool and
 artifact hashes alongside the assessment. Local functional success does not
 complete the separate public-endpoint, human co-op review or release gates.
+
+### Test the published browser ZIP
+
+`release_artifact.py` verifies the ZIP against the recorded itch build and
+extracts its exact members into a fresh directory. Use its `report.json` as
+`--export-record` with the same qualification runner and assessor above. This
+preserves the deployed HTML, which can differ from the editor export's shell.
+Check the channel build ID on the test date.
+
+```sh
+python3 tests/replay_dockyard/qualification/release_artifact.py dockyard-html5.zip new-release
+```
+
+The short production-room test exercises the release on the deployed service.
+The original sustained matrix requires a private room service, a local TURN
+server executable for the host OS, and both browser role arrangements. Record
+the specific build, browser versions, host hardware, time spent in the foreground,
+all frame-time outliers and the assessor's missing populations. Two processes
+on one workstation cannot supply the independent two-network human playtest.
+
+The published build's short-delay run spent most corrections at six steps.
+The [additional repair profile](repair-depth-plan.json) specifies one frame
+of receive delay at each end and a two-minute sample per browser arrangement.
+Run the same driver with `--ticks 7200`, `N1_EXTRA_QUERY='latency=17'` and the
+ordinary qualification sampler. Report that profile separately from the two
+ten-minute runs. To collect a shareable report, run `release_summary.py` with
+the verified release manifest, the channel status JSON, and the case directories
+containing `assessment.json`.

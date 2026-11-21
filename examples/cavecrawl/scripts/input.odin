@@ -161,26 +161,24 @@ cave_lobby_interact :: proc(self: ^CaveLobby) {
     switch self.target_kind {
     case 1:
         chest := self.chests[self.target_id]
-        slot := i32(-1)
-
-        for s, i in chest.slots {
-            if s.item != kitems.ITEM_NONE {
-                slot = i32(i)
-                break
-            }
-        }
+        slot, price := chest_offer(chest)
 
         if slot < 0 {
             gd.print_str("CAVE_LOOT_DENIED empty")
             return
         }
 
-        // No "authority inline half" here: the host's own commands fire the
-        // command hook exactly like client commands do. The repaint is
-        // role-free UX: show the predicted/settled bag THIS frame.
-        applied := knet.command_ok(chest_take_cmd(&self.boot, chest, slot, me.x, me.y))
-        kui.inv_refresh(&self.inv, me.bag[:], &self.table)
-        gd.print_str(fmt.tprintf("CAVE_LOOT applied=%v slot=%d", applied, slot))
+        if price > 0 {
+            _ = cave_purchase(self, chest, slot)
+            return
+        }
+
+        if chest_take_pending(&self.boot, chest) {
+            return
+        }
+
+        outcome := chest_take_cmd(&self.boot, chest, slot)
+        gd.print_str(fmt.tprintf("CAVE_LOOT state=%v slot=%d", outcome.state, slot))
     case 2:
         door := self.doors[self.target_id]
         applied := knet.command_ok(door_toggle_cmd(&self.boot, door, me.x, me.y))
@@ -196,9 +194,25 @@ cave_lobby_interact :: proc(self: ^CaveLobby) {
         gd.print_str(fmt.tprintf("CAVE_RELIC_GRAB applied=%v", applied))
     case 5:
         sp := self.spelunkers[self.target_id]
-        applied := knet.command_ok(spelunker_revive_cmd(&self.boot, sp, me.x, me.y))
-        gd.print_str(fmt.tprintf("CAVE_REVIVE applied=%v", applied))
+
+        if spelunker_revive_pending(&self.boot, sp) {
+            return
+        }
+
+        outcome := spelunker_revive_cmd(&self.boot, sp)
+        gd.print_str(fmt.tprintf("CAVE_REVIVE state=%v", outcome.state))
     }
+}
+
+cave_purchase :: proc(self: ^CaveLobby, chest: ^Chest, slot: i32) -> bool {
+    if self.purchasing {
+        return false
+    }
+
+    self.refused_chest, self.refusal_until = chest.net_id, 0
+    self.purchase_receipt = chest_buy_request(&self.boot, chest, slot)
+    self.purchasing = true
+    return true
 }
 
 // Set the relic down where I stand. A verb like any other — the hook checks

@@ -108,15 +108,16 @@ Net_Action_Outcome_Schema :: struct {
 }
 
 Net_Action_Schema :: struct {
-    path:        string,
-    entity:      string,
-    name:        string,
-    id:          u16,
-    policy:      Action_Policy,
-    model:       Action_Model,
-    args:        Net_Schema_Span,
-    outcomes:    Net_Schema_Span,
-    consequence: Action_Consequence_Desc,
+    authority_decision: bool,
+    path:               string,
+    entity:             string,
+    name:               string,
+    id:                 u16,
+    policy:             Action_Policy,
+    model:              Action_Model,
+    args:               Net_Schema_Span,
+    outcomes:           Net_Schema_Span,
+    consequence:        Action_Consequence_Desc,
 }
 
 Net_Fact_Schedule :: enum u8 {
@@ -266,6 +267,7 @@ net_schema_valid :: proc(schema: ^Net_Schema) -> bool {
            !action_policy_valid(action.policy) ||
            !net_schema_span_valid(action.args, len(schema.arguments)) ||
            !net_schema_span_valid(action.outcomes, len(schema.action_outcomes)) ||
+           (action.authority_decision && (action.model != .Immediate || action.policy.prediction != .None)) ||
            (action.consequence.name == "" && (action.consequence.authority_only || action.consequence.takes_game)) ||
            (action.consequence.name != "" && !action.consequence.authority_only) {
             return false

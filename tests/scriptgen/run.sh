@@ -2370,4 +2370,47 @@ PY
 		|| fail "legacy composed $verb lacks a prefix migration diagnostic"
 done
 
+# A predicted callback must not receive authority-owned cross-entity state.
+authority_rule="$work/authority-rule"
+mkdir -p "$authority_rule"
+sed 's/thing_bump :: proc(self: \^Thing, n:/thing_bump :: proc(self: ^Thing, game: ^Thing, n:/' "$sp/thing.odin" > "$authority_rule/thing.odin"
+if "$SGEN" "$authority_rule" -godot:"$ROOT" >"$work/authority-rule.log" 2>&1; then
+    fail "predicted command was allowed an authority game pointer"
+fi
+grep -q 'requires a non-predicted authority decision' "$work/authority-rule.log" || fail "missing authority-decision diagnostic"
+
+interaction="$work/interaction"
+mkdir "$interaction"
+cat >"$interaction/use.odin" <<'ODIN'
+//gd:extends Node
+//gd:class Thing
+package interactions
+import gd "godot:godot"
+import knet "godot:kit/net"
+Thing :: struct {
+    owner: gd.Node,
+    net_id: knet.Net_Id,
+    revision: u32 `gd:"replicate"`,
+}
+@(gd_command = knet.ACTION_ANY_SEAT, gd_interaction = "revision=revision,advance")
+thing_use :: proc(self: ^Thing, game: ^Thing) -> bool {return true}
+ODIN
+"$SGEN" "$interaction" -godot:"$ROOT" >"$work/interaction.log" 2>&1 || fail "revision-only interaction"
+grep -q 'interaction-v1 revision=' "$interaction/odin_godot_guard.gen.odin" || fail "missing interaction wire contract"
+original_schema=$(grep '^NET_ABI_FINGERPRINT ::' "$interaction/odin_godot_guard.gen.odin")
+cp "$interaction/use.odin" "$work/advance-rule"
+sed 's/revision=revision,advance/revision=revision/' "$work/advance-rule" >"$interaction/use.odin"
+"$SGEN" "$interaction" -godot:"$ROOT" >"$work/observe-revision.log" 2>&1 || fail "externally advanced revision"
+observed_schema=$(grep '^NET_ABI_FINGERPRINT ::' "$interaction/odin_godot_guard.gen.odin")
+[[ "$original_schema" != "$observed_schema" ]] || fail "changing revision semantics kept the wire fingerprint"
+mv "$work/advance-rule" "$interaction/use.odin"
+for bad in 'revision=missing' 'advance' 'origin=reader' 'revision=revision,revision=revision'; do
+    sed "s/revision=revision,advance/$bad/" "$interaction/use.odin" >"$work/invalid-use"
+    cp "$interaction/use.odin" "$work/valid-use"
+    cp "$work/invalid-use" "$interaction/use.odin"
+    if "$SGEN" "$interaction" -godot:"$ROOT" >"$work/invalid-interaction.log" 2>&1; then fail "accepted invalid interaction: $bad"; fi
+    grep -q 'gd_interaction' "$work/invalid-interaction.log" || fail "missing interaction diagnostic"
+    mv "$work/valid-use" "$interaction/use.odin"
+done
+
 echo "SCRIPTGEN_OK"

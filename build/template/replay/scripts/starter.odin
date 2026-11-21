@@ -6,7 +6,7 @@ import "core:fmt"
 import gd "godot:godot"
 import r "godot:replay"
 import net "godot:replay/net"
-import v "godot:replay/view"
+import scene "godot:replay/godot/scene"
 import rgd "godot:replay/godot"
 import d "godot:replay/definitions"
 import game "../shared/game"
@@ -123,26 +123,9 @@ replay_starter_process :: proc(self: ^ReplayStarter, dt: f64) {
         return
     }
 
-    // Gameplay emits values; these typed routes own engine effects outside
-    // simulation. Forward every delivered change without replacing its ID.
-    changes: [64]v.Change(net.Net_Event(game.Event))
-
-    for {
-        count := rgd.session_changes(&self.session, changes[:])
-
-        if count == 0 {
-            break
-        }
-
-        for change in changes[:count] {
-            effects_change(&self.effects, change)
-        }
-    }
-
-    effects_retire(self)
-
-    if !effects_frame(&self.effects, dt) {
+    if !scene.presentation_frame(&self.effects.presentation, &self.session, dt) {
         gd.error("REPLAY_STARTER_ERROR effect presentation failed")
+        return
     }
 
     sample, available := rgd.session_render_sample(&self.session)
@@ -166,18 +149,11 @@ replay_starter_process :: proc(self: ^ReplayStarter, dt: f64) {
         replay_starter_emit_player_presented(self, i, x, frame.state.connected & bit != 0)
     }
 
-    // Coin disappearance is reversible local feedback. Bags below display the
-    // shared frame; rollback automatically revises a denied local pickup.
-    seat := rgd.session_seat(&self.session)
-    predicted, has_prediction := rgd.session_state(&self.session)
-    local_take := has_prediction && seat > 0 && predicted.state.bags[seat - 1] > frame.state.bags[seat - 1]
-    replay_starter_emit_board_presented(
-        self,
-        seat,
-        frame.state.bags[0],
-        frame.state.bags[1],
-        frame.state.coins != 0 && !local_take,
-    )
+    _ = scene.present_values(&self.session, .Predicted, self, starter_board)
+}
+
+starter_board :: proc(self: ^ReplayStarter, seat: u16, world: game.World) {
+    replay_starter_emit_board_presented(self, seat, world.bags[0], world.bags[1], world.coins != 0)
 }
 
 replay_starter_finalize :: proc(self: ^ReplayStarter) {

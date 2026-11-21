@@ -1,0 +1,83 @@
+{
+  "system": "macOS-15.8-arm64-arm-64bit-Mach-O",
+  "machine": "arm64",
+  "compiler": "odin version dev-2026-04-checker-fix",
+  "flags": [
+    "-o:speed",
+    "-define:ODIN_TEST_THREADS=1"
+  ],
+  "kit": {
+    "records": [
+      {
+        "kind": "KIT_REPAIR",
+        "entities": 32,
+        "depth": 8,
+        "n": 25,
+        "p50_ms": 0.0078,
+        "p95_ms": 0.0083,
+        "max_ms": 0.0088
+      },
+      {
+        "kind": "KIT_REPAIR",
+        "entities": 128,
+        "depth": 8,
+        "n": 25,
+        "p50_ms": 0.0384,
+        "p95_ms": 0.0385,
+        "max_ms": 0.039
+      },
+      {
+        "kind": "KIT_REPAIR",
+        "entities": 512,
+        "depth": 8,
+        "n": 25,
+        "p50_ms": 0.2452,
+        "p95_ms": 0.246,
+        "max_ms": 0.2462
+      },
+      {
+        "kind": "KIT_RECOVERY",
+        "entities": 100,
+        "join_session_peak_bytes": 240229,
+        "resume_session_peak_bytes": 242015,
+        "snapshot_bytes": 4497,
+        "join_apply_ms": 0.086,
+        "restore_ms": 0.078
+      },
+      {
+        "kind": "KIT_RECOVERY",
+        "entities": 500,
+        "join_session_peak_bytes": 946021,
+        "resume_session_peak_bytes": 947807,
+        "snapshot_bytes": 22097,
+        "join_apply_ms": 0.489,
+        "restore_ms": 0.639
+      },
+      {
+        "kind": "KIT_RECOVERY",
+        "entities": 2000,
+        "join_session_peak_bytes": 3769189,
+        "resume_session_peak_bytes": 3770975,
+        "snapshot_bytes": 88097,
+        "join_apply_ms": 2.26,
+        "restore_ms": 2.255
+      }
+    ],
+    "binary_sha256": "55a074876cbc5ada84a40164736c0d564002c74d514005ace7d57b23fa360f3f"
+  },
+  "replay": {
+    "records": [
+      {
+        "kind": "REPLAY_RESTORE",
+        "ticks": 30,
+        "n": 15,
+        "snapshot_bytes": 5936,
+        "heap_peak_bytes": 8825871,
+        "p50_ms": 15.1023,
+        "p95_ms": 15.5773,
+        "max_ms": 15.5773
+      }
+    ],
+    "binary_sha256": "66fd0a635ef5f045a7b988b2b0c397dc9af3eb13be4e562159512d6a160ecab4"
+  }
+}

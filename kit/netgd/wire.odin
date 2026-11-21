@@ -706,14 +706,7 @@ wire_send :: proc(user: rawptr, to_peer: ksess.Peer_Id, bytes: []u8, channel: ks
                 continue
             }
 
-            endpoint := gd.e_net_multiplayer_peer_get_peer(cast(gd.E_Net_Multiplayer_Peer)transport, gd.Int(id))
-            connected :=
-                endpoint != nil &&
-                gd.e_net_packet_peer_is_active(endpoint) &&
-                gd.e_net_packet_peer_get_state(endpoint) == .State_Connected
-            gd.release_ref(endpoint)
-
-            if !connected {
+            if !enet_endpoint_live(cast(gd.E_Net_Multiplayer_Peer)transport, id) {
                 wire.fault.unavailable_recipients += 1
                 continue
             }

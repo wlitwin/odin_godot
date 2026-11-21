@@ -113,3 +113,7 @@ during a longer combat run. `REPLAY_MIGRATION_TRACE=1` logs coordinator/backup
 frontiers; `REPLAY_KEEP_LOGS=1` retains process output. For focused diagnosis,
 `REPLAY_MIGRATION_PHASE=crash` selects only the crash phase of `migration_run.sh`;
 its sentinel distinguishes that subset from the complete migration gate.
+
+For a disputed shot, enable `RQ_CAPTURE=1` on the dedicated server and clients.
+Use the [shot capture guide](../../tests/quickdraw_capture/README.md) to correlate
+aim, validated view, authority verdict and tracer presentation or cancellation.

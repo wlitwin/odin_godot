@@ -86,6 +86,8 @@ processes. Read [testing Kit games](../../kit/testing.md) for controlled
 latency/loss and observable gameplay assertions. Its field, command, and
 simulation modes need assertions appropriate to their different contracts.
 
+For a session you can run directly, use [Reproduce a disputed shot in Quickdraw](../recipes/weapons-and-damage.md#reproduce-a-disputed-shot-in-quickdraw).
+
 ## Keep enough context to reproduce the problem
 
 Capture the build/content identity, runtime configuration, role, epoch, tick,

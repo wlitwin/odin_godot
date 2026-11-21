@@ -1670,6 +1670,18 @@ session_action_receipt :: proc(s: ^Session, outcome: knet.Action_Outcome) -> Act
     return receipt
 }
 
+// Does this client have an immediate command in flight for this target?
+// This covers receipt-only submissions and local predictions through expiry.
+session_command_pending :: proc(s: ^Session, entity: knet.Net_Id, cmd: knet.Cmd_Id) -> bool {
+    for entry in s.ctx.pending.entries {
+        if entry.entity == entity && entry.cmd == u16(cmd) {
+            return true
+        }
+    }
+
+    return false
+}
+
 // Poll one receipt from the game's frame loop. A terminal watched verdict is
 // consumed and frees its bounded slot; Pending is non-consuming. A receipt
 // from a reset/rehosted run, a forgotten/consumed receipt, or capacity failure
@@ -3213,6 +3225,11 @@ mark_left :: proc(s: ^Session, id: knet.Player_Id, reason: Disconnect_Reason) {
     // old window only mis-drops their first post-rejoin commands as "stale"
     // — and an unpruned map otherwise grows with every seat ever used.
     delete_key(&s.ctx.dedup, u64(id))
+
+    for model in knet.Action_Model {
+        delete_key(&s.authority_action_seen, Authority_Action_Key{player = id, model = model})
+    }
+
     // Their interest footprint too — the focus row and every (player, entity)
     // near-pair. A rejoin re-declares focus and re-earns its pairs on the next
     // interest tick (the welcome world already re-seeds everything visible);

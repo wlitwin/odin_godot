@@ -92,3 +92,42 @@ start until confirmation, so it can choose the correct historical placement.
 Scrapyard uses this callback to derive pitch from occurrence IDs and reconstruct
 damage-effect positions at the event's tick. Event-only routing remains available
 when a sound depends only on its gameplay payload.
+
+## Bind a session's presentation
+
+Keep the route owners at stable addresses and select each effect's timing at
+initialization. Use a journal-driven visual for feedback that can disappear
+on correction. A fixed sound can select confirmed gameplay events.
+
+```odin
+if !scene.audio_route_bind(&fx.sound, parent, epoch, {stream = sound, pitch = 1},
+    proc(e: net.Net_Event(game.Event)) -> bool {return e.kind == .Gameplay},
+    .Confirmed) {return false}
+
+fx.presentation = {
+    epoch = epoch,
+    routes = {scene.presentation_route(&fx.flash), scene.presentation_route(&fx.sound)},
+}
+```
+
+The example's field is `scene.Presentation(net.Net_Event(game.Event), 2)`.
+After a successful session or room frame, call
+`scene.presentation_frame(&fx.presentation, session, dt)`. It owns delivery
+of this Session's changes, fans out each original occurrence identity,
+advances active visuals and retires entries only after the delivered, reset
+and watched queues allow it. Custom routes must tolerate repeated epoch or
+retirement requests during recovery from a binding error. The retirement
+frontier applies to gameplay events. A custom consumer for action results
+can maintain its own delivery policy. A new epoch clears old effects. A same-epoch
+correction retains the deduplication ledger. Close the effect owners when
+the session closes. Use a custom `Presentation_Route` for additional
+consumers such as action-result UI, or use the low-level session readers for
+a fully custom presentation loop.
+
+For related discrete values, bind one draw procedure with
+`scene.present_values(session, .Predicted, game_owner, draw_board)`.
+The callback receives the seat and a single World value for the entire group.
+Players can see an immediate complete inventory transfer. Observers use their
+observed frame. Use `.Observed` for a group everyone should see on the
+observation clock. Continuous movement and physics views can still use the
+render bracket, interpolation and contact APIs.

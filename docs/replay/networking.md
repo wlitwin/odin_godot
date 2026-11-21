@@ -15,6 +15,8 @@ Content identity, schema, tick rate, and policy must match before admission.
 Player identity comes from the authenticated connection-to-seat mapping; a
 payload naming another player cannot establish ownership.
 
+For a complete native host and client using the same model, build [the predicted shop](predicted-shop.md). It includes the model, role setup, seat validation, display and shutdown in one example.
+
 ## Controls and actions
 
 Continuous controls belong to ticks. The selected policy defines how an absent
@@ -25,6 +27,56 @@ Choose action scheduling deliberately. A shot may need its tick deadline, while
 an interaction may be admitted at receipt time. Both still need gameplay
 validation and ordering. The [runner reference](https://github.com/wlitwin/odin_godot/blob/main/replay/net/README.md)
 documents scheduling, action outcomes, prediction groups, and recipient views.
+
+### Report a rejected purchase
+
+In the [shop controller](predicted-shop.md), the UI can immediately draw the provisional bag and still tell the buyer when the authority declined a request. Keep the sequence returned by `rgd.session_issue` if you want to match one button press. A nonzero sequence with a successful submit can still lead to a rejected gameplay predicate. Read a confirmed `.Action_Result` change for the local seat to learn its actual verdict.
+
+For example, add `last_request: u64` to the shop root and import `v "godot:replay/view"`. In the button handler, replace the existing call to `session_issue` inside `if self.ready` with the following. This dialog tracks one outstanding click.
+
+```odin
+if self.last_request != 0 {return}
+sequence, err := rgd.session_issue(&self.session, true)
+if err == .None {
+    self.last_request = sequence
+} else {
+    gd.print_str("Purchase could not be queued")
+}
+```
+
+Increase the shop's `scene.Presentation(net.Net_Event(u16), 1)` route count to `2`. Initialize the routes with the existing sound and a second consumer for results:
+
+```odin
+self.presentation = {
+    epoch = options.network.epoch,
+    routes = {
+        scene.presentation_route(&self.sale),
+        {owner = self, change = shop_result},
+    },
+}
+```
+
+The callback below can live in `scripts/shop_game.odin`. Checking the seat and sequence prevents another buyer's result from changing this buyer's status. Clear the saved sequence after handling the verdict. Refresh it when starting a fresh Session.
+
+```odin
+shop_result :: proc(owner: rawptr, change: v.Change(net.Net_Event(u16))) {
+    g := cast(^ShopGame)owner
+    result := change.occurrence.value
+    if result.kind != .Action_Result || result.seat != g.seat ||
+       result.sequence == 0 || result.sequence != g.last_request ||
+       change.kind == .Cancel || !(change.confirmed || change.kind == .Confirm) {
+        return
+    }
+    g.last_request = 0
+    if result.applied {
+        gd.print_str("Purchase accepted")
+    } else {
+        gd.print_str("Purchase declined")
+    }
+}
+```
+
+This example accepts another click once the first request has settled. A UI with multiple independent operations can keep a table keyed by sequence for its current Session and seat. Retire that UI state on disconnect or a change of authority and reconcile it with restored authoritative inventory. Continue drawing inventory from the selected World in every case.
 
 ## Correction and recovery
 

@@ -4,44 +4,46 @@ Use the Replay starter to run one game model offline or as a native host/client
 pair. You will have a new project with a scene, device input, a pure gameplay
 model, and a Session that owns simulation and networking.
 
-Complete [the Replay tutorial](quickstart.md) first. The commands below run from
-a repository checkout inside `nix develop`.
+Use the same compiler, Godot executable and SDK build for every peer. The [local Replay tutorial](quickstart.md) introduces frames, inputs and corrections. This page starts the same kind of rule inside a Godot game.
 
-## 1. Copy the starter
+## 1. Copy and build the starter
 
-The starter uses value-only gameplay and needs no Box3D backend. The optional
-[Box3D integration](../box3d/multiplayer.md) adds its own backend setup when a
-game uses complete native physics.
+**Installed addon.** Start in a fresh game directory containing `addons/odin_godot/`. Copy the template before opening the project. The copy supplies `project.godot`, the main scene, scripts and pickup assets. Use a writable project copy of the addon so Godot can create import sidecars.
+
+```sh
+cp -R addons/odin_godot/template/replay/. .
+SKIP_CORE=1 bash addons/odin_godot/build/build_scripts.sh "$PWD"
+```
+
+**Source checkout.** Alternatively start at the SDK root in `nix develop`. Copy the starter into its own directory, copy the checkout manifest and build its libraries:
 
 ```sh
 mkdir ../first-replay-game
 cp -R build/template/replay/. ../first-replay-game/
 cp examples/survivors/odin_godot.gdextension ../first-replay-game/
 bash build/build_scripts.sh ../first-replay-game
-"$GODOT" --editor --path ../first-replay-game
+cd ../first-replay-game
 ```
 
-Wait for the initial editor import, then press **F6**. The default role is `solo`.
-Arrow keys move; **Space** takes the center coin when you are close enough.
-The coin disappears and the bag count changes.
+A successful build lists the compiled libraries. From the game directory, import assets and run the scene:
 
-The copied extension manifest connects the checkout build's core to Godot. An
-installed addon already supplies its own manifest.
+```sh
+"$GODOT" --headless --editor --path . --import
+"$GODOT" --path .
+```
 
-These instructions use a checkout. For an installed addon, copy its
-`template/replay/` project and use the packaged build helpers with that addon
-as `ODIN_GODOT_ROOT`. See [Distribution](../distribution.md).
+The default role is solo. Use the arrow keys to approach the center coin and press Space. The coin disappears and a bag gains one. This starter uses value-only gameplay. Complete native physics has its own [Box3D setup](../box3d/multiplayer.md).
 
 ## 2. Run two roles
 
-Close the solo game. In separate terminals using the same toolchain shell:
+Close the solo game. Start host and client in separate terminals, each in the game directory with `GODOT` set.
 
 ```sh
-REPLAY_STARTER_ROLE=host "$GODOT" --path ../first-replay-game
+REPLAY_STARTER_ROLE=host "$GODOT" --path .
 ```
 
 ```sh
-REPLAY_STARTER_ROLE=client "$GODOT" --path ../first-replay-game
+REPLAY_STARTER_ROLE=client "$GODOT" --path .
 ```
 
 Both windows should show the same players and bag counts after a pickup. An
@@ -97,12 +99,7 @@ opening a connection. `net.model_check` checks required callbacks and policy
 declarations without invoking gameplay. Initialization additionally checks
 schemas, ownership, and the authority's initial state/neutral input.
 
-In `_process`, it samples controls, submits discrete actions, calls
-`rgd.session_frame`, drains `rgd.session_changes`, and reads
-one `rgd.session_render_sample` to position interacting nodes on a shared clock.
-It uses the locally predicted bag to anticipate a reversible pickup. It forwards occurrence changes to the
-pickup routes and advances the flash animation. The `finalize` hook closes the
-Session and destroys the effects when the script instance is released.
+In `_process` the root samples controls, submits actions and advances the Session. It calls `scene.presentation_frame` to deliver changes to the visual and sound routes. The player nodes interpolate positions from an observed render bracket. The coin and both bags come from one `scene.present_values` call on the prediction clock. Receive-only observers use observed state. At finalization the script closes the Session and destroys its effects.
 
 ## Change the game
 
@@ -115,3 +112,8 @@ Customize the pickup flash and sound using [the presentation guide](presentation
 Use [Networking](networking.md) to choose prediction and transport policies.
 Add [Party and Room](recovery.md) when you need invitations, rejoin, or coordinated
 authority recovery. A direct Session is sufficient for this starter.
+
+## Try a second mechanic
+
+Use the [shared-key door exercise](https://github.com/wlitwin/odin_godot/blob/main/build/template/replay/dev/locked_door.md)
+from the starter. It includes a three-peer acceptance check you can run against your own implementation. The [worked door guide](locked-door.md) shows every change to the model, controls, scene and effect filter.

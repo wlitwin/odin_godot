@@ -238,7 +238,7 @@ cave_lobby_world_gems :: proc(self: ^CaveLobby) -> gd.Int {
     total := 0
 
     for _, c in self.chests {
-        total += kitems.count_of(c.slots[:], GEM)
+        total += kitems.count_of(c.slots[:], GEM) + int(c.till)
     }
 
     for _, sp in self.spelunkers {

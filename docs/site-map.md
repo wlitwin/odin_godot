@@ -16,6 +16,7 @@ the whole map or use your browser's Find command to locate a subject.
 | [Documentation home](index.md) | The SDK's five layers and where to begin |
 | [Learning paths](learn/index.md) | Tutorials in order, from a first script to multiplayer and physics |
 | [Choosing Kit or Replay](multiplayer/index.md) | State ownership, prediction, authority, and framework tradeoffs |
+| [Qualify a small multiplayer game](multiplayer/shipping-trial.md) | Measure shipping budgets and run independent co-op, competitive, and developer trials |
 | [Example projects](examples/index.md) | Small examples, complete games, and engine interop |
 | [API reference](api/index.md) | Search public types, functions, aliases, constants, and variables |
 | [API package index](api/generated/index.md) | Every generated package reference, grouped by SDK layer |
@@ -56,6 +57,7 @@ the whole map or use your browser's Find command to locate a subject.
 | Page | Topics |
 | --- | --- |
 | [Feature map](multiplayer/recipes/index.md) | Choosing one behavior to implement inside a working Kit or Replay project |
+| [Build a single-player shop](multiplayer/solo-shop.md) | Complete scene, purchase rule, UI, asset setup and native build |
 | [Player movement](multiplayer/recipes/movement.md) | Input, authority, collision dependencies, prediction, and display |
 | [Pickups and inventories](multiplayer/recipes/pickups-and-inventories.md) | Contested requests, item conservation, target mutations, and accepted consequences |
 | [Weapons and damage](multiplayer/recipes/weapons-and-damage.md) | Shot identity, validation, historical aim, projectiles, and health |
@@ -70,6 +72,7 @@ the whole map or use your browser's Find command to locate a subject.
 | Page | Topics |
 | --- | --- |
 | [Kit overview](kit/index.md) | Sessions, entities, replicated fields, commands, and package responsibilities |
+| [Implement a contested purchase](kit/contested-shop.md) | Convert the working shop with typed commands, revision guards, receipts and reliable fields |
 | [Two moving players](kit/quickstart.md) | Host and client setup, entity spawning, ownership, and interpolated movement |
 | [Authority and prediction](kit/quickstart-sim.md) | Converting movement to fixed ticks, validated input, and client prediction |
 | [Build a multiplayer game](kit/build-a-game-in-a-day.md) | A longer walkthrough of game setup and gameplay systems |
@@ -117,7 +120,9 @@ the whole map or use your browser's Find command to locate a subject.
 | Page | Topics |
 | --- | --- |
 | [Replay overview](replay/index.md) | World, frames, occurrences, runners, and runtime owners |
+| [Implement a predicted purchase](replay/predicted-shop.md) | Convert the shop with a restorable World, coherent HUD and confirmed sound |
 | [Correct an inventory transfer](replay/quickstart.md) | Local history, input revision, entity lifetime, and replay |
+| [Add a shared-key door](replay/locked-door.md) | Extend a starter with a second action, validation, predicted ownership and confirmed audio |
 | [Connect a Godot session](replay/godot.md) | Value-only starter setup, solo play, host, client, and observer |
 | [World and history](replay/architecture.md) | Restorable values, transactions, pools, handles, RNG, and confirmation |
 | [Networking](replay/networking.md) | Authority, controls, actions, transports, prediction scope, and correction |

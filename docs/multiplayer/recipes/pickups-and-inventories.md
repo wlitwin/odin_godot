@@ -32,19 +32,16 @@ Define the predicates before adding animation:
 The prompt may be optimistic while these checks are still pending. Keep its
 wording and animation separate from an accepted inventory result.
 
+To build a complete two-buyer transfer, use the [Kit shop](../../kit/contested-shop.md) or [Replay shop](../../replay/predicted-shop.md). For a chest in the game world, add the issuing player's origin and check reach as described in [Spatial interactions](../../kit/net.md#spatial-interactions).
+
 ## 2. Choose the mutation boundary
 
-In ordinary Kit replication, commands predict and correct their target entity.
-A command procedure may mutate that target; accepted cross-entity consequences belong in its generated
-`<verb>_then` procedure on the authority. For a chest, remove the item from the
-chest in the target command, return the amount taken, and credit the player's
-bag in the accepted authority consequence.
-
-[Kit items](../../kit/items.md) explains this split and the operations that need
-the immutable item-definition table. In particular, stacking and growth need
-the table; taking from a slot can operate on its value alone. Decide where
-unaccepted inventory overflow goes, and keep that decision in authority code.
-Do not predict a second entity's bag from inside the chest command.
+Kit's [authority decision](../../kit/net.md#authority-decisions) handles a chest and its
+recipient in one rule. Cavecrawl keeps both inventories on the reliable delta lane.
+The requesting player's prompt shows a pending transfer while both inventories retain
+their last visible contents. The authority identifies the player, validates reach and
+revision, and calls `kitems.transfer` once. A rejected competitor keeps the prior
+state until the winning transfer arrives. See [Kit items](../../kit/items.md).
 
 Kit's complete Box3D mode uses staged game state in `Side` and its accepted
 input path, and refuses the ordinary scheduled-verb path. Apply an inventory
@@ -82,8 +79,7 @@ leave the inventory UI permanently waiting for a success event.
 
 Draw inventory contents from accepted or explicitly predicted state. Use a
 pending highlight when an operation is waiting, and clear it on the relevant
-settled result. Reliable state can arrive in separate entity updates in Kit;
-do not assume the chest and bag UI always change in one rendered frame.
+settled result. Use the same reliable state batch for both inventory rows in Kit. Separate delivery lanes can update on different frames.
 
 A pickup sound or floating label is an effect. Decide whether it plays on a
 speculative result or after acceptance. Replay presentation can confirm, change,

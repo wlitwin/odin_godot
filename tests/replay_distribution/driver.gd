@@ -8,10 +8,17 @@ var closing:=false
 var capture:AudioEffectCapture
 var mixed:=false
 var flash_seen:=false
+var board_awarded:=false
+var torn_board:=false
+
+func check_board(_seat: int, first_bag: int, second_bag: int, coin_visible: bool) -> void:
+	torn_board = torn_board or first_bag + second_bag + int(coin_visible) != 1
+	board_awarded = board_awarded or (not coin_visible and first_bag + second_bag == 1)
+
 func _initialize():
 	role=OS.get_environment("REPLAY_STARTER_ROLE");directory=OS.get_environment("REPLAY_STARTER_TEST_DIR")
 	capture=AudioEffectCapture.new();capture.buffer_length=0.5;AudioServer.add_bus_effect(0,capture)
-	game=load("res://main.tscn").instantiate();root.add_child(game);started=Time.get_ticks_msec()
+	game=load("res://main.tscn").instantiate();game.board_presented.connect(check_board);root.add_child(game);started=Time.get_ticks_msec()
 func finish(code:int,reason:String=""):
 	if closing:return
 	if reason!="":print("REPLAY_PACKAGE_FAIL ",role," ",reason)
@@ -25,6 +32,7 @@ func finish(code:int,reason:String=""):
 	quit(code)
 func _process(_dt:float)->bool:
 	if closing:return false
+	if torn_board:finish(1,"rendered a partial inventory transfer");return false
 	if Time.get_ticks_msec()-started>30000:finish(1,"timeout "+phase);return false
 	if game.probe("ready")!=1:return false
 	for sample in capture.get_buffer(mini(capture.get_frames_available(),4096)):
@@ -46,7 +54,7 @@ func _process(_dt:float)->bool:
 			var expected_bag:=1 if role=="solo" else 2
 			if game.probe("bag"+str(expected_bag))!=1 or game.probe("coin")!=0:return false
 			if game.probe("bag1")+game.probe("bag2")!=1:finish(1,"coin duplication");return false
-			if not flash_seen or not mixed or game.effect_probe("played")!=1:return false
+			if not board_awarded or not flash_seen or not mixed or game.effect_probe("played")!=1:return false
 			if game.effect_probe("live")!=0:return false
 			if role=="solo":
 				if not game.effect_contract():finish(1,"effect contract");return false

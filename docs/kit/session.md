@@ -638,15 +638,12 @@ such as banked currency or inventory belong in replicated entity fields.
 
 ## Command hooks
 
-A command proc may mutate only its target. Prediction, revert, and rejected
+A predicted command proc may mutate only its target. Prediction, revert, and rejected
 command correction depend on that restriction. Put cross-entity changes in
 the verb's name-paired [`<verb>_then` consequence](net.md#command-consequences).
-For example, taking loot uses a chest-only proc that returns the items taken.
-On the host, `chest_take_then` credits those items to the issuer's bag; that
-change reaches peers through an ordinary delta. If another player loses a
-race for the same loot, their chest command is rejected and its consequence
-does not credit their bag. The consequence's `game` parameter is the factory's
-`user`, the session's game pointer.
+Cavecrawl's chest now uses a [single receipt-only rule](net.md#authority-decisions)
+to move items between two reliable fields. A typed consequence remains useful
+when a predicted command needs an additional authority-only effect.
 
 Use the untyped hooks for reactions shared across verbs, such as metrics,
 integration-test receipts, and replay logs. Route them by entity type to select
@@ -1169,7 +1166,7 @@ transport and retain authoritative secret state on the host. Replicate only
 its public consequences.
 
 **Player-to-player trade.** A trade must update both players' bags together,
-while a command may mutate only its target. Represent the pending transaction
+while a predicted command may mutate only its target. Represent the pending transaction
 as a `Trade` entity spawned by the host when two players begin trading. Its
 replicated fields hold offer slots (item + count) and one confirmation value
 per side. Offers reference items; the bags remain unchanged until commit.

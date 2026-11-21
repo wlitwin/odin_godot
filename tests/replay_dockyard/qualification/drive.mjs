@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import {actors,errors,report,open,delay,check,validate,productionEnrollment,relayPairs,output,ticks,restoreClipboard} from '../online/drive.mjs';
+import {actors,errors,report,open,delay,check,validate,productionEnrollment,controlPoint,relayPairs,output,ticks,restoreClipboard} from '../online/drive.mjs';
 
 const browserName=process.env.Q1_BROWSER||'chrome';
 const clientBrowserName=process.env.Q1_CLIENT_BROWSER||browserName;
@@ -134,11 +134,16 @@ try{
    last=Date.now();
   }
   if(sustained&&Date.now()>=nextJobAt&&!host.shutdown){
-   // Hit the real result-panel button. During Working it is hidden and the
-   // scripted player ignores pointer controls, so this cannot reset live Game.
-   if(!report.job_button_attempts)await host.page.screenshot({path:path.join(output,'first-result-before-job-button.png')});
-   await host.page.bringToFront();await host.page.mouse.click(625,327);
-   (report.job_button_attempts??=[]).push({at_wall_ms:Date.now(),x:625,y:327});
+   const layout=host.DOCKYARD_UI_LAYOUT;
+   const button=layout?.controls?.next;
+   // Older sealed candidates have no layout telemetry. Current builds expose
+   // both the visible flag and the actual rect in the scaled game viewport.
+   if(!layout || button?.visible){
+    if(!report.job_button_attempts)await host.page.screenshot({path:path.join(output,'first-result-before-job-button.png')});
+    const point=await controlPoint(host,'next',625,327);
+    await host.page.bringToFront();await host.page.mouse.click(point.x,point.y);
+    (report.job_button_attempts??=[]).push({at_wall_ms:Date.now(),...point,source:layout?'game-control':'legacy-candidate'});
+   }
    nextJobAt=Date.now()+10000;
   }
   await delay(50);

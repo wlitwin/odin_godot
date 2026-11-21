@@ -296,6 +296,7 @@ cave_build_floor :: proc(self: ^CaveLobby, depth: int) {
     chest, cid := chest_spawn(&self.boot) // typed, from the entity tag — no const, no cast
     chest.x = chest_at.x
     chest.y = chest_at.y
+    chest.torch_price = u16(clamp(def.torch_price, 0, 99))
     chest.slots[0] = {GEM, u16(def.gems)}
     chest.slots[1] = {TORCH, u16(def.torches)}
     kboot.boot_spawn_send(&self.boot, cid)
@@ -326,6 +327,7 @@ cave_lobby_on_start :: proc(self: ^CaveLobby) {
     }
 
     lv, lid := level_spawn(&self.boot)
+    lv.revive_price = u16(clamp(self.revive_price, 0, 99))
     lv.depth = 1
     lv.seed = u32(i64(now_s() * 1000)) | 1 // the run's dice, minted once, never zero
     kboot.boot_spawn_send(&self.boot, lid)
@@ -539,9 +541,24 @@ update_prompt :: proc(self: ^CaveLobby) {
 
     self.target_id = knet.Net_Id(best.id)
 
-    if _, is_chest := self.chests[self.target_id]; is_chest {
+    if chest, is_chest := self.chests[self.target_id]; is_chest {
         self.target_kind = 1
-        kui.prompt_set(&self.prompt, "E — loot chest")
+
+        if self.refused_chest == chest.net_id && now_s() < self.refusal_until {
+            kui.prompt_set(&self.prompt, "Purchase declined")
+            return
+        }
+
+        _, price := chest_offer(chest)
+
+        if price > 0 {
+            label := fmt.tprintf("E — buy a torch (%d gems)", price)
+            kui.prompt_set(&self.prompt, chest_buy_pending(&self.boot, chest) ? "Buying…" : label)
+            return
+        }
+
+        waiting := chest_take_pending(&self.boot, chest)
+        kui.prompt_set(&self.prompt, waiting ? "Taking loot…" : "E — loot chest")
     } else if _, is_pickup := self.pickups[self.target_id]; is_pickup {
         self.target_kind = 3
         p := self.pickups[self.target_id]
@@ -557,8 +574,11 @@ update_prompt :: proc(self: ^CaveLobby) {
             name = p.name
         }
 
-        kui.prompt_set(&self.prompt, fmt.tprintf("E — revive %s", name))
-        _ = sp
+        price := self.level != nil ? self.level.revive_price : 0
+        label :=
+            price == 0 ? fmt.tprintf("E — revive %s", name) : fmt.tprintf("E — revive %s (%d gems)", name, price)
+        waiting := spelunker_revive_pending(&self.boot, sp)
+        kui.prompt_set(&self.prompt, waiting ? "Reviving…" : label)
     } else {
         self.target_kind = 2
         door := self.doors[self.target_id]

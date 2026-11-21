@@ -19,6 +19,8 @@ For the background behind the framework, start with
 You can also [play Dockyard and Scrapyard](../examples/index.md) before studying
 their source.
 
+[Implement a predicted purchase](predicted-shop.md) builds a complete two-player Session with a predicted inventory and a confirmed sale sound from the same solo shop.
+
 ## The model
 
 A **World** contains mutable values needed for the next tick: positions, health,

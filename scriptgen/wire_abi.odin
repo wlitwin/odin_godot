@@ -86,7 +86,7 @@ Wire_Action_Meta :: struct {
     id, max_args:                                     int,
     args, outcomes:                                   Wire_Span,
     consequence:                                      string,
-    takes_game:                                       bool,
+    takes_game, authority_decision:                   bool,
 }
 
 Wire_Fact_Meta :: struct {
@@ -1295,6 +1295,30 @@ canonical_wire_abi :: proc(scripts: []^Script, scripts_dir: string) -> Wire_ABI_
                 schedule,
                 c.policy_max_args,
             )
+
+            if c.authority_game != "" {
+                if schedule != "immediate" {
+                    error_at(
+                        c.loc,
+                        "command %s: a game parameter requires an immediate receipt-only command",
+                        c.proc_name,
+                    )
+                }
+
+                fmt.sbprintf(&b, "authority-decision-v1 entity.%s.%s\n", s.struct_name, c.name)
+            }
+
+            if c.interaction.declared {
+                validate_interaction(s, c)
+                fmt.sbprintf(
+                    &b,
+                    "interaction-v1 revision=%q advance=%v origin=%v\n",
+                    c.interaction.revision,
+                    c.interaction.advance,
+                    c.interaction.origin != "",
+                )
+            }
+
             min_bytes := 0
 
             for a, i in c.args {
@@ -1382,6 +1406,7 @@ canonical_wire_abi :: proc(scripts: []^Script, scripts_dir: string) -> Wire_ABI_
                     outcomes = outcome_span,
                     consequence = c.then_proc,
                     takes_game = c.then_game != "",
+                    authority_decision = c.authority_game != "",
                 },
             )
         }

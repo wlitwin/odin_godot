@@ -130,7 +130,7 @@ step :: proc(
 
     for player, i in w.players {
         if fired[i] && player.hp > 0 {
-            shoot(w, i, views[i], boxes, ctx)
+            shoot(w, i, views[i], boxes, ctx, controls[i].sample_id)
         }
 
         if lobbed[i] && player.hp > 0 {
@@ -213,14 +213,18 @@ wall_limit :: proc(origin, dir: [2]f32) -> f32 {
     return max(limit, 0)
 }
 
-shoot :: proc(w: ^World, index: int, view: net.View_Time, live: [SEATS]p.Hurtbox2, ctx: ^r.Step(Event)) {
-    player := w.players[index]
+shot_query :: proc(
+    w: ^World,
+    view: net.View_Time,
+    live: [SEATS]p.Hurtbox2,
+    tick: u64,
+) -> net.View_Query([SEATS]p.Hurtbox2) {
     request := w.rewind ? view : net.View_Time{status = .Live}
-    query := net.query_view(
+    return net.query_view(
         &w.history,
         request,
         live,
-        ctx.tick,
+        tick,
         proc(a, b: [SEATS]p.Hurtbox2, fraction: u16) -> [SEATS]p.Hurtbox2 {
             result := a
 
@@ -231,6 +235,18 @@ shoot :: proc(w: ^World, index: int, view: net.View_Time, live: [SEATS]p.Hurtbox
             return result
         },
     )
+}
+
+shoot :: proc(
+    w: ^World,
+    index: int,
+    view: net.View_Time,
+    live: [SEATS]p.Hurtbox2,
+    ctx: ^r.Step(Event),
+    sample_id: u32 = 0,
+) {
+    player := w.players[index]
+    query := shot_query(w, view, live, ctx.tick)
     boxes, judged, status, can_judge := query.value, query.tick, query.status, query.available
     w.shots += 1
 
@@ -259,6 +275,7 @@ shoot :: proc(w: ^World, index: int, view: net.View_Time, live: [SEATS]p.Hurtbox
         1,
         Event {
             kind = .Shot,
+            key = u64(sample_id),
             seat = u8(index + 1),
             target = victim < 0 ? 0 : u8(victim + 1),
             position = player.position,

@@ -112,14 +112,15 @@ gunner_hp_edge :: proc(g: ^Quickdraw, self: ^Gunner, old, new: i32) {
 }
 
 // Sampled once per predicted tick (quickdraw.odin's qd_sample); discovered by
-// scriptgen from the tick proc's signature. POD, ~6 bytes, redundant on the
+// scriptgen from the tick proc's signature. POD, 12 bytes, redundant on the
 // wire — the whole upstream bandwidth of a player.
 @(gd_input)
 Gunner_Input :: struct {
+    sample_id:      u32, // opaque diagnostic correlation only; zero when capture is off
     move:           [2]i8 `gd:"range=-1:1"`,
     aim:            u16, // turn fraction (util.odin angle codecs)
     buttons:        u8 `gd:"mask=0x07"`,
-    _wire_reserved: u8, // explicit protocol byte; no compiler-owned tail padding
+    _wire_reserved: [3]u8, // explicit protocol byte; no compiler-owned tail padding
 }
 
 BTN_FIRE :: u8(1)
@@ -135,7 +136,7 @@ BTN_LOB :: u8(4)
 // generated thunk holds every role gate. No clocks, no nodes, no
 // PhysicsServer: walls and crates are util.odin arithmetic.
 @(gd_tick)
-gunner_tick :: proc(self: ^Gunner, input: Gunner_Input) -> (fired: bool, lobbed: bool) {
+gunner_tick :: proc(self: ^Gunner, input: Gunner_Input) -> (fired: bool, lobbed: bool, sample_id: u32) {
     // Reading delta-lane hp here is a KNOWN mispredict source at the death
     // edge (the client learns you died ~a transit late, predicts a step the
     // server refused, and reconciles it back — the glide eats the pop). The
@@ -157,6 +158,7 @@ gunner_tick :: proc(self: ^Gunner, input: Gunner_Input) -> (fired: bool, lobbed:
     // trips, and a replay re-derives the same shots from the same inputs.
     if input.buttons & BTN_FIRE != 0 && psim.ready(&self.fire, FIRE_CD) {
         fired = true
+        sample_id = input.sample_id
     }
 
     // The LOB: same predicted cadence, but its FACT spawns a slow projectile —

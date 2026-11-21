@@ -367,6 +367,7 @@ resolve_owner_bindings :: proc(ctx: ^Module_Ctx) {
                 }
 
                 for command in bound.commands {
+                    binding_game_valid(owner, command.loc.path, command.authority_game, command.proc_name)
                     binding_game_valid(owner, command.then_path, command.then_game, command.then_proc)
                 }
 
@@ -407,6 +408,10 @@ qualify_owner_binding :: proc(owner: ^Script, entity: ^Entity_Tag) {
         } else {
             command.call_proc = kit_bridge(source, "command", command.name)
             command.pkg_alias, command.pkg_path = entity.pkg_alias, entity.pkg_path
+        }
+
+        if command.authority_game != "" {
+            command.authority_game = owner.struct_name
         }
 
         command.policy_expr = fmt.tprintf("%s%s_POLICY_%s", qual, source_upper, strings.to_upper(command.name))

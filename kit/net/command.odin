@@ -115,8 +115,8 @@ action_outcome :: proc(
     return {state = state, reason = reason, seq = seq, model = model}
 }
 
-// It applied on THIS peer (authoritatively on the host, optimistically on a
-// client) — the role-free "should I show local feedback?" check.
+// The issue returned Applied or Predicted. For a receipt-only client this
+// means submitted. Its fields change when accepted state reaches the client.
 command_ok :: proc(r: Action_Outcome) -> bool {
     return r.state != .Rejected
 }
@@ -251,17 +251,22 @@ Action_Consequence_Desc :: struct {
 }
 
 Action_Desc :: struct($Id: typeid) {
-    name:        string,
-    id:          Id, // model-specific distinct wrapper; encoded as its underlying u16
-    model:       Action_Model,
-    policy:      Action_Policy,
-    arguments:   []Action_Argument_Desc,
-    outcomes:    []Action_Outcome_Value_Desc,
-    consequence: Action_Consequence_Desc,
+    name:               string,
+    id:                 Id, // model-specific distinct wrapper; encoded as its underlying u16
+    model:              Action_Model,
+    policy:             Action_Policy,
+    authority_decision: bool, // one receipt-only rule may coordinate several reliable entities
+    arguments:          []Action_Argument_Desc,
+    outcomes:           []Action_Outcome_Value_Desc,
+    consequence:        Action_Consequence_Desc,
 }
 
 action_desc_valid :: proc(action: Action_Desc($Id), model: Action_Model) -> bool {
     if action.model != model || !action_policy_valid(action.policy) {
+        return false
+    }
+
+    if action.authority_decision && (model != .Immediate || action.policy.prediction != .None) {
         return false
     }
 

@@ -506,6 +506,7 @@ Attr_Family :: enum u8 {
     Kit_Declaration, // a toolkit type declaration (currently @(gd_input) on an input struct)
     Method, // engine-facing: it joins a method, rpc, or signal table
     Half, // it pairs with a declaration made elsewhere
+    Kit_Modifier, // augments an existing kit primary
 }
 
 Attr :: struct {
@@ -525,6 +526,7 @@ ATTRS :: []Attr {
     {"gd_connect", .Method, "a signal handler, connected by name"},
     {"gd_rpc", .Method, "an engine RPC"},
     {"gd_command", .Kit_Primary, "a kit/net command verb"},
+    {"gd_interaction", .Kit_Modifier, "captures context for an immediate authority command"},
     {"gd_tick", .Kit_Primary, "a sim tick"},
     {"gd_input", .Kit_Declaration, "a constrained simulation input struct"},
     {"gd_sample", .Kit_Primary, "an input sample"},

@@ -667,6 +667,10 @@ emit_action_desc :: proc(b: ^strings.Builder, s: ^Script, c: ^Command_Info, mode
         strings.to_upper(c.name),
     )
 
+    if c.authority_game != "" {
+        fmt.sbprintf(b, ", authority_decision = true")
+    }
+
     if len(c.args) > 0 {
         fmt.sbprintf(b, ", arguments = _%s_action_%s_args[:]", snake, c.name)
     }

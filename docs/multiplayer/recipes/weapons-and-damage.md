@@ -94,6 +94,31 @@ ray missed,” “the view was too old,” and “the target was already dead”
 different behavior. A single “shot failed” counter cannot help a developer
 adjust those rules.
 
+### Reproduce a disputed shot in Quickdraw
+
+From a source checkout in the development shell, run the matched dedicated-server scenarios. The runner enables `QD_CAPTURE=1` for Kit and `RQ_CAPTURE=1` for Replay on the server and both clients. Each shooter writes a sample ID at input. The authority carries that ID into its shot decision, and each client writes it when presenting the tracer.
+
+```sh
+nix develop
+shot_dir=$(mktemp -d)
+QUICKDRAW_CAPTURE_OUT="$shot_dir" bash tests/quickdraw_capture/run.sh
+```
+
+The terminal should end with `QUICKDRAW_CAPTURE_OK`. In the Kit cover course, use the three logs from `quickdraw-cover`. In the Replay course use `replay_quickdraw-cover`. To list every decision from the Kit run:
+
+```sh
+match="$shot_dir/quickdraw-cover"
+python3 tests/quickdraw_capture/report.py "$match/authority.log" "$match/shooter.log" "$match/watcher.log" --out "$match/readback.json"
+```
+
+Choose a `shooter` and `sample` from a decision in `readback.json`. For example, if the capture includes seat 3, sample 4, inspect it with:
+
+```sh
+python3 tests/quickdraw_capture/report.py "$match/authority.log" "$match/shooter.log" "$match/watcher.log" --shot 3:4
+```
+
+Read the judgment first. A `blocked_by_cover` result means the unobstructed ray would intersect a body at or beyond the obstruction distance. Compare the displayed position at input with the pose actually judged and check the authority's view status. If history was unavailable, fix the input/view history path before changing weapon geometry. If the decision agrees with the aim but the tracer arrived late on the shooter's screen, inspect that process's input-to-feedback interval and game frame time. Keep each clock's measurements within its own process. A missing watcher callback or an input without an authority decision is an incomplete observation and remains visible in the report.
+
 ## 5. Add feedback after damage works
 
 A muzzle flash, tracer, recoil animation, hit marker, and death announcement

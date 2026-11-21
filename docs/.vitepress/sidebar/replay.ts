@@ -26,8 +26,16 @@ const sidebar: DefaultTheme.SidebarItem[] = [
         "link": "/replay/quickstart"
       },
       {
+        "text": "Implement a predicted purchase",
+        "link": "/replay/predicted-shop"
+      },
+      {
         "text": "Connect a Godot session",
         "link": "/replay/godot"
+      },
+      {
+        "text": "Add a shared-key door",
+        "link": "/replay/locked-door"
       }
     ]
   },

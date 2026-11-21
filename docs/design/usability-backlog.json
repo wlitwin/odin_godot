@@ -1608,6 +1608,341 @@
         "Final Nix SDK builds and502 packaged Odin implementation files match the current worktree byte-for-byte. The compiler backport matches and applies to the pinned source. The whole final SDK replaces the sibling installation with a backup, and its normal consumer build succeeds. Installed sibling minimal-PATH reopen, three-scene lifecycle and solo/duo checks pass with clean teardown.",
         "Final docs/API/link/site checks and git diff --check pass. Independent completed-task audit confirms all referenced evidence exists, all16 API/schema cleanup inventory items are complete, removed compatibility files are absent, and intentionally retained low-level APIs are distinguished from obsolete shims."
       ]
+    },
+    {
+      "id": "P4-01",
+      "phase": 4,
+      "title": "Coherent Kit chest transfers and paid revives",
+      "status": "complete_with_scoped_evidence",
+      "acceptance": "Author a validated authority decision with immediate pending feedback and grouped replicated results. Exercise competing actors, retries and reconnects without granting client cross-entity writes.",
+      "files": [
+        "kit",
+        "scriptgen",
+        "examples/cavecrawl",
+        "tests",
+        "docs/kit",
+        "docs/multiplayer"
+      ],
+      "task_id": "t_d4307f0b23dc45c8",
+      "progress": "Kit immediate receipt-only commands can declare the typed game owner and authenticated issuer to validate and commit related reliable fields once. Cavecrawl uses this for chest transfers and optional paid rescues, with pending prompts and target revisions. A reconnect now clears both action admission windows when retiring the old connection.",
+      "validation": [
+        "Focused live ENet scenario with a host, two competitors and a fresh reconnecting process passes. Every sampled frame kept nine gems and coherent rescue credit/health. Each verb had one acceptance and four rejected requests including the stale retry from the returning seat.",
+        "Cavecrawl story, save/rejoin, match/moderation and host migration passed on their first attempts in the final isolated story cohort.",
+        "Kit network/session and scriptgen checks passed, including rejection of a predicted callback that requests the game pointer.",
+        "The final installed SDK also refuses a directed send to a physically retired ENet peer still in the scene roster. The same probe failed against the preceding package. Both competitors saw a pending loot prompt; insufficient funds and full inventories rejected without partial mutation."
+      ],
+      "test_diagnosis": [
+        "A user editor cache tried to reopen an unavailable external editor. The clean-copy game run passed import and retained strict error checks.",
+        "Host range testing originally used a delayed owner stream and rejected a valid moving player's initial interaction. Bound the sampled use position to the game's existing authority leash.",
+        "The reconnect scenario exposed stale per-seat admission history even though the connection and client sequence had restarted. Clean the actual authority ingress windows at leave. The authoritative predicate now answers each returning client's stale application retry.",
+        "The initial test tried to call a file-private damage helper. Seed the downed episode only in the isolated scenario. The original test expected a command ID in the client rejection log which previously omitted it. Include command, sequence and model so the test matches the actual rejection to each submission."
+      ],
+      "limitations": [
+        "The coherent path applies to eligible reliable replicated fields. Stats tables, spawn/despawn and independently streamed or filtered state have separate delivery rules.",
+        "The paid rescue keeps the original game free by default. The isolated acceptance scenario charges three gems. No human playtest was performed."
+      ],
+      "evidence": {
+        "native_consumer": "tests/kit_coop_transfers/validation.json"
+      }
+    },
+    {
+      "id": "P4-02",
+      "phase": 4,
+      "title": "Independent Replay locked-door authoring exercise",
+      "status": "complete_with_scoped_evidence",
+      "acceptance": "Supply a runnable starter exercise and separately verifiable checks for shared key ownership, contention and effect delivery. Record automation separately from unaided human outcomes.",
+      "files": [
+        "build/template/replay",
+        "tests",
+        "docs/replay"
+      ],
+      "task_id": "t_279f1c19ae0543a2",
+      "progress": "Packaged a shared-key door authoring brief and three-role acceptance driver beside the working starter. The reference patch and corrected-winner regression remain outside the starter so unaided developers can do the exercise themselves.",
+      "validation": [
+        "The reference implementation built and imported with Godot 4.7.1. Host/client/observer ran the same compiled game. Out-of-reach attempts stayed silent and locked, both players issued competing/repeated requests, and all three authority views agreed on one opener and a spent key.",
+        "Each of three real Godot audio mixers produced nonzero PCM and reported exactly one started sound. The corrected-winner Timeline test replayed a different winning seat, reconstructed one key spend and one replacement event and emitted zero events on the repeated requests.",
+        "Copied the Nix-built addon and its starter into a separate consumer project. Applying the separate reference and building with the packaged helpers, with checkout-root and library overrides unset, passed the same host/client/observer audio and state gate."
+      ],
+      "test_diagnosis": [
+        "The initial Timeline regression used an untyped enum literal in a polymorphic Odin assertion. Supply the concrete replay.Error enum for an unambiguous check."
+      ],
+      "limitations": [
+        "Independent human authoring outcomes: zero observed. The proposed threshold is four of five independent first-time authors in an afternoon. A scripted pass does not count toward it."
+      ]
+    },
+    {
+      "id": "P4-03",
+      "phase": 4,
+      "title": "Qualify current Dockyard browser artifact",
+      "status": "complete_with_scoped_evidence",
+      "acceptance": "Pin the exact tested artifact and runtime, run available paired local qualification, measure normal and correction costs and retain failures. Record independent network, target hardware and human checks separately.",
+      "files": [
+        "tests/replay_dockyard",
+        "docs/design"
+      ],
+      "task_id": "t_23778d1e90a24071",
+      "progress": "Verified itch build 2443101 and its exact ZIP, corrected the stale Next Job driver and ran both browser arrangements for 610 seconds on local authenticated TURN at zero and 17 ms per-end injected delay. The routine and diagnostic outcomes are retained independently.",
+      "validation": [
+        "Chrome authority/Firefox client finished a scripted 1,800-tick production-room test and collected whole-frame samples. Host normal p95 1.294 ms, maximum 6.434 ms; Firefox eight-step repairs p95 2.2 ms, maximum 2.361 ms over 100 repairs. The short run's original qualification assessment is BUDGET_REJECTED; raw cohort retained.",
+        "Verified the local downloaded ZIP matches the published channel's recorded archive and membership. Its HTML and license members differ from the build-directory export, so that export cannot stand in for the published artifact."
+      ],
+      "test_diagnosis": [
+        "As expected for the short external-service run, complete service-cleanup evidence and the local duration/repair populations were unavailable. No thresholds were relaxed.",
+        "Local service prebuild originally copied a deployment marker without its backend. Started with a fresh runtime directory. The first local TURN executable was a Nix Linux binary on macOS; built native ARM64 coturn from its upstream 4.6.3 tag and retained the earlier failures separately."
+      ],
+      "limitations": [
+        "At zero injected delay both arrangements finished gameplay without measured budget violations but lacked 128 exact eight-step samples. At 17 ms Chrome hosting Firefox passed all measured limits; Firefox hosting Chrome had a single 22.54 ms normal call against its 10 ms maximum. Independent networks, play and minimum hardware remain open."
+      ],
+      "evidence": {
+        "published_report": "tests/replay_dockyard/qualification/published-2443101.json",
+        "diagnostic": "tests/replay_dockyard/qualification/published-2443101-phase.json"
+      }
+    },
+    {
+      "id": "P4-04",
+      "phase": 4,
+      "title": "Matched competitive Quickdraw diagnostics",
+      "status": "complete_with_scoped_evidence",
+      "acceptance": "Trace firing input, rendered target, authoritative rewind and decision, and displayed feedback. Exercise both implementations under comparable dedicated-server conditions and identify missing observations.",
+      "files": [
+        "examples/quickdraw",
+        "examples/replay_quickdraw",
+        "kit/sim",
+        "tests",
+        "docs/multiplayer"
+      ],
+      "task_id": "t_5467370b5e664f2c",
+      "progress": "Quickdraw can now correlate a firing input and the sampled remote pose, authoritative query tick/target/cover result, and the shooter and watcher's tracer frames. The report preserves missing and held samples, Replay confirmation/cancellation, and process-local timing. Added a matched dedicated-server comparison using the same seeded raw UDP proxy profiles for both frameworks and optional cover-driving bots.",
+      "validation": [
+        "All four native matches passed with one authority and two real ENet clients each. All 78 authority decisions joined to the shooting input and both feedback logs (Kit 20+20, Replay 19+19). Both games produced hits and cover-blocked shots in the cover course. Kit sample 3:4 in the retained cover case shows the shooter's displayed target at y=113.481, a rewind to tick 341 from 360, and both tracer frames.",
+        "Actual UDP loss was verified separately on both clients' links. Conditions use 20/65 ms one-way target/shooter delay, 6 ms jitter and 1% configured loss. Replay Quickdraw core suite passed 11 tests. Retained source/binary digests, per-shot rows and link receipts.",
+        "Repeated all four native matches on the final send path. All 78 decisions joined to both clients and their input. Both cover courses include fully attributed hits and cover blocks. Stock capture-disabled native rewind/live comparison suites also passed (Kit 29 vs 0 hits, Replay 15 vs 0 in their respective workloads)."
+      ],
+      "test_diagnosis": [
+        "The existing logs identified authority tick/seat but could not identify the precise input on each presentation side. Added an opaque diagnostic sample ID carried through the existing control and shot fact or occurrence. Its value cannot decide a hit. Updated Replay content identity to D4 and migrated current service scripts/fixtures."
+      ],
+      "limitations": [
+        "A tracer callback is the game's presentation handoff, not measured physical display latency or a damage UI receipt. Durations compare samples within a single process. No blind human match was conducted; hit counts do not rank fairness."
+      ],
+      "evidence": {
+        "capture": "tests/quickdraw_capture/macos-capture.json.gz",
+        "reproduce": "tests/quickdraw_capture/README.md",
+        "final_capture": "tests/quickdraw_capture/macos-final-capture.json.gz"
+      }
+    },
+    {
+      "id": "P4-05",
+      "phase": 4,
+      "title": "Measure small-game shipment budgets and independent release workflow",
+      "status": "complete_with_scoped_evidence",
+      "acceptance": "Capture supported target-specific steady, correction, bandwidth and join/recovery measurements for both models. Provide reproducible independent release and playtest workflows and report which real-world checks remain.",
+      "files": [
+        "docs",
+        "tests"
+      ],
+      "task_id": "t_ad11f549ed064801",
+      "progress": "Published native CPU, memory, restore and per-recipient traffic observations and independent trial workflows. Revalidated the exact public Dockyard ZIP in both browser roles, traced the outstanding normal-update maximum to a specific tick, and verified the final Kit SDK on the real retired-endpoint boundary.",
+      "validation": [
+        "Kit's optimized 512-entity eight-tick repair fixture measured 0.2452 ms median and 0.2462 ms maximum. At 2,000 props it measured 2.260 ms for join application and 2.255 ms for cold restore. Replay's 5,936-byte Quickdraw checkpoint restored with 15.10 ms median and 8.42 MiB peak tracked receiver allocation. These are different workloads.",
+        "The final-source Quickdraw four-match run joined all 78 authority decisions to input and both presentation callbacks. The two-player open course's median delivered server-to-shooter traffic was 2.92 KiB/s for Kit and 14.25 KiB/s for Replay.",
+        "Both zero-injected-delay Dockyard runs completed 610 seconds with equal final bytes and no measured time-limit violations. Sample counts were 93 and 99 against the 128 exact eight-step target. A separate fixed 17 ms per-receiver 610-second cohort completed ten jobs per browser arrangement. Chrome hosting Firefox passed every measured gate, including 2,996 eight-step client repairs with p95 2.240 ms and max 7.779 ms. Firefox hosting Chrome passed the repair budgets over 3,343 samples, but one ordinary host update took 22.54 ms against its 10 ms limit. All original verdicts and populations remain separate.",
+        "The affected Firefox normal update was frame 3752, tick 3330 to 3331, with zero resimulation. The next-slowest normal call was 7.24 ms. A separate 5,100-tick phase-instrumented run had no matching slow-normal event, with a 5.46 ms normal maximum. It supplies no causal diagnosis and does not erase the failure.",
+        "Actual installed-addon boundary test: before the targeted native-send fix, a directed send to a retired ENet endpoint still listed by the scene failed the expected refusal check. The final Nix-built package returned Err_Unavailable and completed without engine errors. The reference Replay door passed in a separate installed consumer with checkout environment overrides unset.",
+        "Final focused Kit net/session/sim/config, scriptgen, contested-transfer, locked-door, Replay Quickdraw and native restore checks passed. The stock capture-disabled Kit and Replay native rewind/live suites passed. Documentation link check and site build passed, as did the verified formatter check on 27 Odin files and git diff --check."
+      ],
+      "test_diagnosis": [
+        "The published shell and licenses differed from the initial build directory, so the original export could not stand in for itch build 2443101. The release helper verifies the actual ZIP hash and all 15 members.",
+        "The old browser workload clicked a fixed screen coordinate above the actual Next Job button. Use the visible control's real rectangle. Preserve the rejected original runs and measure the corrected driver in both browser arrangements. A local native relay required the host's private interface for Firefox and an actual Darwin ARM64 TURN binary.",
+        "A frozen SDK input under /tmp initially failed Nix path resolution because /tmp is a symlink on this host. Reused the unchanged snapshot through its canonical path.",
+        "After all gameplay checks, concurrent final process exits once produced host-side Godot ENet channel 0 and 2 errors. Separate normal joint teardown from the intentional mid-match departure and keep strict error checks. Native Kit directed sends now test physical ENet state/channels on the server; the same deterministic boundary case fails on the prior package and passes on the final package. Godot's own server-relay notification occurs before the app callback."
+      ],
+      "limitations": [
+        "These measurements use one Apple M3 reference workstation. No independent human authoring score, blind player verdict, independent pair of home networks, target minimum-spec certification, or independent team shipment is asserted. Four Phase 5 cards retain those trials.",
+        "Chrome-hosted performance acceptance is scoped to the measured artifact and settings. The Firefox-host normal-update maximum remains a release finding tracked in P5-05. The historical 45.92 ms correction belongs to a different artifact.",
+        "The send guard covers Kit-directed native ENet packets. Simultaneous abrupt departures with the engine's own default server relay remain unqualified. No cross-platform native runtime or repository-wide test pass is claimed."
+      ],
+      "evidence": {
+        "trial_guide": "docs/multiplayer/shipping-trial.md",
+        "kit_consumer": "tests/kit_coop_transfers/validation.json",
+        "native_budgets": "tests/quickdraw_capture/macos-budgets.json",
+        "matched_shots": "tests/quickdraw_capture/macos-final-capture.json.gz",
+        "dockyard_release": "tests/replay_dockyard/qualification/published-2443101.json",
+        "dockyard_phase_check": "tests/replay_dockyard/qualification/published-2443101-phase.json"
+      }
+    },
+    {
+      "id": "P5-01",
+      "phase": 5,
+      "title": "Unaided Replay authoring trial",
+      "status": "awaiting_independent_participants",
+      "task_id": "t_1bd423ebb5274756",
+      "acceptance": "Five Godot/Odin developers new to Replay independently attempt the packaged shared-key door exercise. Record time, help and correctness per person, plus one actual peer playtest each. Evaluate the proposed four-of-five afternoon threshold.",
+      "files": [
+        "docs/multiplayer/shipping-trial.md"
+      ]
+    },
+    {
+      "id": "P5-02",
+      "phase": 5,
+      "title": "Two-network Dockyard session on supported target hardware",
+      "status": "awaiting_independent_participants",
+      "task_id": "t_efa0df5ec0f54bfb",
+      "acceptance": "Two people on separate physical networks join the pinned release, finish a job, disconnect and reconnect. Capture control and recovery times, target hardware, and perceived responsiveness.",
+      "files": [
+        "docs/multiplayer/shipping-trial.md"
+      ]
+    },
+    {
+      "id": "P5-03",
+      "phase": 5,
+      "title": "Blind human Quickdraw comparison",
+      "status": "awaiting_independent_participants",
+      "task_id": "t_3dfa8de9d43747c4",
+      "acceptance": "Swap shooter and target and alternate frameworks under facilitator-controlled network conditions. Correlate disputed shots with captures. Record each player judgment and independent developer diagnosis time.",
+      "files": [
+        "docs/multiplayer/shipping-trial.md"
+      ]
+    },
+    {
+      "id": "P5-04",
+      "phase": 5,
+      "title": "Independent game-team release and update",
+      "status": "awaiting_independent_participants",
+      "task_id": "t_d8fd0c0692574c1e",
+      "acceptance": "A team outside the maintainers packages a game, reproduces a player-reported issue, ships a fix on its authorized test target, and checks update/rejoin plus memory and correction budgets on its actual minimum hardware.",
+      "files": [
+        "docs/multiplayer/shipping-trial.md"
+      ]
+    },
+    {
+      "id": "P5-05",
+      "phase": 5,
+      "title": "Resolve and requalify the Firefox-host normal update tail",
+      "status": "open_release_finding",
+      "task_id": "t_ea58a6638e3c4a8a",
+      "acceptance": "Investigate the published-build normal update at tick 3330\u21923331 (22.54 ms, 10 ms maximum, zero repaired steps). The instrumented 5,100-tick repeat did not reproduce the incident. Retain both receipts and distinguish measured cause from inference. Validate a resulting candidate against the original budgets and both browser roles.",
+      "files": [
+        "tests/replay_dockyard/qualification",
+        "examples/replay_dockyard"
+      ]
+    },
+    {
+      "id": "P6-01",
+      "phase": 6,
+      "title": "Kit interaction capture and feedback",
+      "acceptance": "Capture optional target revision and sampled use position in generated calls. Preserve authority decisions, domain validation, staged mutations and deliberate retries. Exercise chest, paid rescue and a purchase.",
+      "status": "complete_with_scoped_evidence",
+      "files": [
+        "kit",
+        "scriptgen",
+        "examples",
+        "build",
+        "docs",
+        "tests"
+      ],
+      "board_id": "b_486907fa98ea43cc",
+      "task_id": "t_9a6be92c516f4dc4",
+      "progress": "Generated interaction-v1 commands capture revision and/or finite 3D use position, guard and optionally advance revisions at authority, expose pending/receipt and capture for deliberate retries. Cavecrawl chest, paid revive and optional priced torch share this path. Scriptgen positive/negative fixtures and the four-process ENet contention/paid-rescue/shop/reconnect gate pass. Initial generation required escaping Odin fmt literal braces and registering the modifier in decl's shared compiler allowlist.",
+      "validation": [
+        "Full Cavecrawl story, save/rejoin, match/moderation and host migration passed on the first attempt in a clean project.",
+        "Live ENet chest, paid revive, last-item purchase and reconnect gate passes. Both generated remote purchase receipts settled, one accepted and one predicate rejection. Full inventories, insufficient funds, a capture reused for the wrong verb, and an exhausted revision left state intact.",
+        "Scriptgen rejects malformed/ambiguous declarations. Changing automatic revision advancement changes the fingerprint. Canonical ABI and module-binding tests passed. The generated Cavecrawl application type-checks for freestanding WASM, Linux amd64 and Windows amd64."
+      ],
+      "test_diagnosis": [
+        "The first generator build found an invalid Odin array iteration expression, and the generated wrapper exposed unescaped literal braces in fmt text. Corrected both and compiled the generated game. The compiler allowlist test found the missing decl.ATTRS entry. Registered the modifier in the schema and Unix/PowerShell build paths."
+      ]
+    },
+    {
+      "id": "P6-02",
+      "phase": 6,
+      "title": "Replay declarative session presentation",
+      "acceptance": "A standard adapter drains occurrence changes, handles scope and retirement, and binds coherent frame reads with explicit predicted/confirmed policies. Migrate the starter and preserve low-level composition.",
+      "status": "complete_with_scoped_evidence",
+      "files": [
+        "replay/godot",
+        "build/template/replay",
+        "docs",
+        "tests",
+        "examples"
+      ],
+      "board_id": "b_486907fa98ea43cc",
+      "task_id": "t_8d08b800d9484cc1",
+      "progress": "The session presentation adapter delivers original occurrence identities to typed visual and audio routes, applies epochs and queue-safe retirement, and draws related values from one observed or predicted World. The packaged starter and paired Replay reference use the adapter.",
+      "validation": [
+        "Final installed starter passed solo, host, client and observer, recording actual mixer PCM and coherent coin-plus-bags on the displayed frame. Chrome export and package boundary checks passed.",
+        "The standard adapter passed duplicate suppression, speculative cancellation, confirmed-only audio, same-epoch reset, retirement delayed by reset/journal backlog, invalid-time refusal, and retrying an epoch change without losing the queue suffix. The locked-door reference still passes its corrected-winner Timeline and live peer checks."
+      ],
+      "test_diagnosis": [
+        "The verified source formatter changed an effects hunk context, so the previous exercise patch could not apply exactly. Rebased the reference patch against the migrated starter and reran the door exercise."
+      ]
+    },
+    {
+      "id": "P6-03",
+      "phase": 6,
+      "title": "Paired solo-to-multiplayer authoring trial",
+      "acceptance": "Provide working solo baselines, executable two-player contention and correction acceptance, reference conversions for both frameworks, an automatic change inventory and an independent participant record.",
+      "status": "complete_with_scoped_evidence",
+      "files": [
+        "tests",
+        "docs",
+        "build/template/replay"
+      ],
+      "board_id": "b_486907fa98ea43cc",
+      "task_id": "t_32f5be95d692418e",
+      "validation": [
+        "The same playable solo baseline passed before both conversions. Each installed-SDK reference also passed solo, a guest-only purchase and a two-buyer race through a common 100 ms-per-direction raw UDP link. All sampled wallet/stock views were coherent and each peer recorded one started sound and nonzero mixer PCM.",
+        "The paired report ties the latest result to the exact authored source set. A changed source after a passing run no longer scores as a current pass. Seeded partial frames, duplicate sound starts, missing audible output and wrong balances are rejected."
+      ],
+      "test_diagnosis": [
+        "A read-only Nix SDK copied its directory modes into the test workspace, preventing Godot from writing the icon import sidecar. Prepare makes the local project copy writable and the clean installed-SDK checks pass.",
+        "Replaced application-injected latency in the initial pilot with the same independent raw UDP proxy in each arm. The versioned scorecard records actual packet counts and delay. The reference run is automated and supplies no independent human coding times."
+      ],
+      "evidence": {
+        "paired_scorecard": "tests/solo_to_multiplayer/reference-results.json",
+        "participant_guide": "tests/solo_to_multiplayer/README.md"
+      },
+      "progress": "Delivered a playable solo shop, independent Kit/Replay conversion workflow, separate reference solutions and a versioned paired scorecard. The installed reference conversions changed four and two authored files respectively with the same unchanged purchase rule. Both handled the guest-only sale and race, conserved stock and currency and played one audible sale per peer. Independent human authoring effort remains unmeasured and is tracked on P5-06."
+    },
+    {
+      "id": "P5-06",
+      "phase": 5,
+      "title": "Run the independent paired solo-to-multiplayer authoring trial",
+      "status": "awaiting_independent_participants",
+      "task_id": "t_af17febb81f94299",
+      "acceptance": "Use the P6 purchase exercise from the same checked solo baseline on both frameworks for each anonymous participant. Alternate order across participants, record help, active minutes, rewritten rules and networking concepts, and preserve failed attempts and per-peer feedback. Use tests/solo_to_multiplayer/README.md. Implementation board b_486907fa98ea43cc.",
+      "files": [
+        "tests/solo_to_multiplayer",
+        "docs/multiplayer/shipping-trial.md"
+      ]
+    },
+    {
+      "id": "P7-01",
+      "phase": 7,
+      "title": "Document implementation from a blank project through a contested multiplayer feature",
+      "acceptance": "Deliver self-contained, navigable solo/Kit/Replay implementation instructions, lifecycle, decision and failure reference for captured interactions and grouped presentation, independent testing, and discoverability in the site and addon. Verify the actual Markdown projects.",
+      "status": "complete_with_scoped_evidence",
+      "board_id": "b_486907fa98ea43cc",
+      "task_id": "t_6d221812f5de4b98",
+      "files": [
+        "docs",
+        "build/addon-docs",
+        "tests/solo_to_multiplayer"
+      ],
+      "progress": "Delivered a blank-project solo shop, full Kit and Replay conversions, a worked shared-key door and detailed API, scene wiring and troubleshooting references in the site and packaged manual.",
+      "validation": [
+        "Built and launched the games directly from the Markdown in a freshly built addon. The solo baseline passed. Each conversion and each optional receipt UI or result callback passed solo, guest-only and contested sales. The host, client and observer passed the shared-key door check.",
+        "The documentation check verified source listings, snippets and diffs and resolved 20,678 links, assets, navigation entries and anchors across 209 pages. The production site build passed."
+      ],
+      "test_diagnosis": [
+        "Building the optional Kit receipt UI exposed an initial instruction that inserted fields ahead of the required script owner. Placing the fields after owner restored script registration and the optional UI passed all three purchase scenarios."
+      ],
+      "evidence": {
+        "solo_guide": "docs/multiplayer/solo-shop.md",
+        "kit_guide": "docs/kit/contested-shop.md",
+        "replay_guide": "docs/replay/predicted-shop.md",
+        "door_guide": "docs/replay/locked-door.md",
+        "executable_manual_check": "tests/solo_to_multiplayer/documentation.py"
+      }
     }
   ],
   "follow_ups": [
@@ -1652,5 +1987,17 @@
         "Second Helping rendered 26/26 native guest and 260/260 eight-player shared-view contact observations in reach. A browser guest on the public relay showed 15/15. See ../second_helping/tests/contact-presentation.json."
       ]
     }
-  ]
+  ],
+  "shipping_followup": {
+    "scope": "Phase 4 implements and measures the locally available workflows. Phase 5 retains four independent user or hardware trials and a separate measured Firefox-host release finding. The phase 1\u20133 acceptance audit retains its original scope.",
+    "trial_guide": "docs/multiplayer/shipping-trial.md",
+    "human_results_collected": 0
+  },
+  "solo_to_multiplayer": {
+    "board_id": "b_486907fa98ea43cc",
+    "usability_board_id": "b_a3ab2822fab146b9",
+    "reference_scorecard": "tests/solo_to_multiplayer/reference-results.json",
+    "human_trial": "P5-06",
+    "human_pairs_measured": 0
+  }
 }

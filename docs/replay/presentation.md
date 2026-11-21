@@ -4,6 +4,31 @@ Read copied simulation frames to place Godot nodes, and consume occurrence
 changes to manage effects. Keep both operations outside the replayed step.
 This guide assumes the [Session starter](godot.md).
 
+## Bind a group of discrete values
+
+In the packaged starter, the pickup and both inventories describe one transaction. Show them together. Add `import scene "godot:replay/godot/scene"` to the controller that owns the Session. The following binding runs after a successful session and presentation frame:
+
+```odin
+_ = scene.present_values(&self.session, .Predicted, self, starter_board)
+
+starter_board :: proc(self: ^ReplayStarter, seat: u16, world: game.World) {
+    replay_starter_emit_board_presented(
+        self, seat, world.bags[0], world.bags[1], world.coins != 0,
+    )
+}
+```
+
+The draw procedure receives the local seat and one copied World. A `false` return means it received no frame. Show a connecting or recovering state until a frame is available. Keep decisions about animation and labels in the view. Updating a field of this copied World cannot update the game.
+
+| Display decision | Read | Consequence |
+| --- | --- | --- |
+| Show the local buyer's provisional result immediately | `scene.present_values(session, .Predicted, owner, draw)` | On a player client the stock and bag can both change again during correction. Receive-only observers fall back to observed state. |
+| Wait for the shared observed result | Use `.Observed` for that entire group | Stock and bag change together as the observation clock reaches them. A host can draw its authority state directly. |
+| Move a body continuously between discrete ticks | `rgd.session_render_sample(session)` | Blend positions using the two endpoints and fraction. Keep contacting bodies on the same bracket. |
+| Decide whether an irreversible reward was earned | Read accepted authority state or the action's confirmed outcome | A pending or predicted UI state can give immediate feedback while the final decision is in flight. |
+
+For the complete controller, input action, model, signals or read methods, and shutdown code in a playable game, follow [Implement a predicted purchase](predicted-shop.md).
+
 ## Draw the selected frame
 
 Call `session_frame`, drain the change journal, and call
@@ -167,51 +192,151 @@ play speculatively or should wait for confirmation.
 
 ## Add a pickup flash and sound
 
-The packaged starter already includes this recipe in `scripts/effects.odin`.
-Taking the coin emits the existing gameplay event; the simulation never loads a
-scene or plays audio. Two typed routes consume that event:
+Start from [the Godot Session starter](godot.md). Its pickup action emits a `game.Event` carrying the buyer's seat after moving the coin. The visual should begin as soon as the player predicts the pickup and disappear if it is canceled. Audio should start once the pickup is confirmed. Both consume the same occurrence ID.
 
-- `Effect_Route2` projects the pickup into a colored flash at the coin. The
-  pickup scene’s GDScript uses its effect age to expand, raise and fade the
-  spark over 0.45 seconds.
-  The default `Journal` policy shows it when the journal delivers the event.
-- `Audio_Route` projects the same pickup into `effects/pickup.wav`. Its
-  `Confirmed` policy waits for acceptance, because cancellation cannot undo
-  sound already heard. This nonspatial cue uses two screen voices and no world
-  voices.
+### Author the visual
 
-Assign the flash scene and sound on the starter root in the Inspector. To change
-the appearance, edit the spark polygon or the exports on its GDScript. For a moving pickup,
-include its position in the event instead of using the starter's fixed coin
-position. Keep event identity and the change loop intact:
+The scene below defines one flash. Its root must implement `present_pickup(seat, progress)`. The adapter calls that method with normalized age on each presentation frame. Changing the spark's rotation, tint or size belongs here.
 
-```odin
-for change in changes {
-    scene.effect_route_change(&fx.flash, change)
-    scene.audio_route_change(&fx.sound, change)
-}
-scene.effect_route_frame(&fx.flash, dt)
+**File `effects/pickup.gd`**
+
+```gdscript
+extends Node2D
+
+@export var first_color := Color(0.25, 0.75, 1.0)
+@export var second_color := Color(1.0, 0.5, 0.25)
+@export var rise := 20.0
+@export var final_scale := 3.0
+
+func present_pickup(seat: int, progress: float) -> void:
+	var t := clampf(progress, 0.0, 1.0)
+	var tint := first_color if seat == 1 else second_color
+	tint.a *= 1.0 - t
+	$Spark.position.y = -rise * t
+	$Spark.scale = Vector2.ONE * lerpf(1.0, final_scale, t)
+	$Spark.modulate = tint
 ```
 
-Forward each original change, including its occurrence ID and confirmation
-state. An update or confirmation preserves a live visual's age; cancellation
-removes it. The routes remember consumed IDs after expiry or cancellation, so
-replaying the same occurrence does not create another flash or sound. A `false`
-return from a route's change function normally means no new effect was started,
-including updates, cancellations, filtering, and duplicate suppression.
+**File `effects/pickup.tscn`**
 
-Drain Session changes every rendered frame. The starter's `effects_retire`
-advances the consumed-ID floor only after the delivered, reset, and journal
-queues are drained. It uses the authority head or the client's minimum
-confirmed/watched tick for these gameplay events. A predicted or rendered tick
-is not a safe retirement frontier: an older event may still be waiting for
-delivery. Recovered action-result notices need their own delivery policy.
+```ini
+[gd_scene format=3]
 
-The script owns both routes and their borrowed audio stream until `finalize`.
-Destroy the routes before releasing that stream. A temporary tree exit does
-not end the script instance's lifetime. See the
-[route reference](https://github.com/wlitwin/odin_godot/blob/main/replay/godot/scene/effect-routes.md)
-for capacity, voice stealing, spatial sound, and contextual projectors.
+[ext_resource type="Script" path="res://effects/pickup.gd" id="view"]
+
+[node name="PickupFlash" type="Node2D"]
+z_index = 5
+script = ExtResource("view")
+
+[node name="Spark" type="Polygon2D" parent="."]
+polygon = PackedVector2Array(0,-18,5,-5,18,0,5,5,0,18,-5,5,-18,0,-5,-5)
+color = Color(1,1,1,1)
+```
+
+### Bind the routes
+
+Place a `Node2D` named `Effects` under the starter root at the coin's position. Assign the packed flash scene and the sound stream to **Pickup Flash** and **Pickup Sound** on that root. The controller holds `effect_anchor: gd.Node2d` with the tag `gd:"onready=Effects"`. These references let setup diagnose a missing resource before the first pickup.
+
+**File `scripts/effects.odin`**
+
+```odin
+package scripts
+
+import gd "godot:godot"
+import net "godot:replay/net"
+import v "godot:replay/view"
+import scene "godot:replay/godot/scene"
+import game "../shared/game"
+
+Starter_Effects :: struct {
+    flash:        scene.Effect_Route2(net.Net_Event(game.Event), u16, gd.Node2d),
+    sound:        scene.Audio_Route(net.Net_Event(game.Event)),
+    presentation: scene.Presentation(net.Net_Event(game.Event), 2),
+    ready:        bool,
+}
+
+effects_open :: proc(
+    fx: ^Starter_Effects,
+    parent: gd.Node,
+    packed: gd.Packed_Scene,
+    sound: gd.Audio_Stream,
+    seconds: f64,
+    epoch: u64,
+) -> bool {
+    if fx.ready || packed == nil || sound == nil {
+        return false
+    }
+
+    binding := scene.Effect_Binding(net.Net_Event(game.Event), u16, gd.Node2d) {
+        project = proc(event: net.Net_Event(game.Event)) -> (v.Entity_View(u16), bool) {
+            if event.kind != .Gameplay {
+                return {}, false
+            }
+
+            return {scale = {1, 1}, color = {1, 1, 1, 1}, value = event.value.seat}, true
+        },
+        view = {attach = proc(_: rawptr, node: gd.Node2d) -> (gd.Node2d, bool) {
+                return node, gd.object_has_method(cast(gd.Object)node, gd.sname("present_pickup"))
+            }, paint = proc(_: rawptr, node: ^gd.Node2d, state: scene.Effect_State(u16)) {
+                gd.vcall_void(cast(gd.Object)node^, "present_pickup", int(state.value), state.age / state.seconds)
+            }},
+    }
+
+    if !scene.effect_route_init(&fx.flash, parent, packed, epoch, seconds, binding, capacity = 8) {
+        effects_close(fx)
+        return false
+    }
+
+    if !scene.audio_route_bind(
+        &fx.sound,
+        parent,
+        epoch,
+        {stream = sound, pitch = 1, gain_db = -8},
+        proc(e: net.Net_Event(game.Event)) -> bool {
+            return e.kind == .Gameplay
+        },
+        .Confirmed,
+    ) {
+        effects_close(fx)
+        return false
+    }
+
+    fx.presentation = {
+        epoch  = epoch,
+        routes = {scene.presentation_route(&fx.flash), scene.presentation_route(&fx.sound)},
+    }
+    fx.ready = true
+    return true
+}
+
+effects_close :: proc(fx: ^Starter_Effects) {
+    scene.effect_route_destroy(&fx.flash)
+    scene.audio_route_destroy(&fx.sound)
+
+    fx^ = {}
+}
+```
+
+The visual projector selects gameplay events and hands their buyer seat to the scene. `attach` checks the authored scene has the required method. `paint` advances its appearance. The default visual policy is `.Journal`, so a speculative start, update or cancel follows the original occurrence. The fixed sound route uses `.Confirmed`. It retains the stream passed in its cue and allocates two screen voices by default. For spatial audio, supply a spatial cue, a world-space position and at least one world voice. For a moving pickup, include its position at the time of the event in the payload and project that position into the effect.
+
+### Drive the presenter
+
+Keep `Starter_Effects` as a field of the controller. After opening the Session, call `effects_open(&self.effects, self.effect_anchor, self.pickup_flash, self.pickup_sound, self.flash_seconds, options.network.epoch)`. Check the boolean. On failure, report the configuration error and close the just-opened Session. The example closes any partially initialized routes before returning.
+
+Call `rgd.session_frame(&self.session, dt, control)` in the frame loop. After it succeeds, call `scene.presentation_frame(&self.effects.presentation, &self.session, dt)` once, check the boolean, and then draw the world. A Room owner advances its Room once and drives presentation from its owned Session. Keep a single consumer of the Session's changes. To observe action results as well as visual and audio events, register an additional `Presentation_Route` in the same presenter or own the full drain using the lower-level API.
+
+At close, stop driving frames, run the Session's checked close path and call `effects_close(&self.effects)` from the owning script's finalizer. The presenter borrows its route pointers. Keep those fields at stable addresses from bind through the final frame. A new session gets a new presenter and route lifetimes.
+
+| What you observe | What to check |
+| --- | --- |
+| A flash is missing | Check the `Effect_Binding.project` predicate, the packed scene's method name, the assigned parent position, and the return from `effect_route_init`. A rejected/canceled pickup can legitimately remove the flash. |
+| A flash restarts when the result is confirmed | Forward the original change and its identity. A matching confirmation should preserve the current visual and its age. |
+| Both the button and the route play the sale sound | Let the confirmed route own that sound. A direct audio call on prediction can play once more when confirmation arrives. |
+| Sound plays for one event kind but also for another | `event.kind == .Gameplay` admits every gameplay event. Test the payload's own kind in the predicate when the game has several sounds. |
+| `presentation_frame` returns `false` | Check for an unopened or closing Session, reentrant calls, negative or nonfinite `dt`, an unbound route, or a failing route callback. `present_values` has a different boolean for display-frame availability. |
+| A late effect disappears at resync | The standard adapter waits for delivered, reset and journal queues before retiring consumed IDs. A custom action-result consumer needs its own retention policy. Keep consumed IDs through same-epoch correction. |
+
+To observe the result, run the starter in two windows, walk a player to the coin, and press Space. The coin and bags should show a coherent transfer. On confirmation both peers hear one pickup sound. In a contention test a losing prediction can cancel its flash. The [solo-to-multiplayer shop](predicted-shop.md) uses the same adapter for a different gameplay rule.
 
 ## Reset presentation with the simulation
 

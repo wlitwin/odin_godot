@@ -77,7 +77,7 @@ def main(driver=None,max_ticks=3600,case_timeout=240):
     if a.ice_config and (a.turnserver or a.provider):p.error('external ICE is separate from owned TURN and provider credentials')
     out=a.out.resolve();out.mkdir(parents=True,exist_ok=False,mode=0o700)
     record=json.loads(a.export_record.read_text());export=a.export_record.parent/'export'
-    if record['result']!='EXPORTED_BROWSER_PENDING' or mapping(export)!=record['export_files']:raise ValueError('immutable actual export required')
+    if record['result'] not in ('EXPORTED_BROWSER_PENDING','VERIFIED_PUBLISHED_ZIP') or mapping(export)!=record['export_files']:raise ValueError('immutable actual export required')
     before=mapping(export)
     service_env=os.environ.copy()
     service=None

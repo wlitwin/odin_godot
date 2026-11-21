@@ -1,0 +1,27 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/shop_game.odin" id="game"]
+[ext_resource type="Script" path="res://view.gd" id="view"]
+[ext_resource type="AudioStream" path="res://purchase.wav" id="sfx"]
+
+[ext_resource type="PackedScene" path="res://stand.tscn" id="stand"]
+
+[node name="Shop" type="Node2D"]
+script = ExtResource("game")
+stand_scene = ExtResource("stand")
+
+[node name="Sound" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("sfx")
+
+[node name="Panel" type="VBoxContainer" parent="."]
+offset_left = 30
+offset_top = 30
+script = ExtResource("view")
+
+[node name="Stock" type="Label" parent="Panel"]
+text = "Torch shop"
+
+[node name="Bag" type="Label" parent="Panel"]
+
+[node name="Buy" type="Button" parent="Panel"]
+text = "Buy a torch · 1 gem"

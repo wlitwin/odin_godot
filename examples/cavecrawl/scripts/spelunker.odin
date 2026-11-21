@@ -17,24 +17,25 @@ package cavecrawl_scripts
 import gd "godot:godot"
 import kcombat "godot:kit/combat"
 import kitems "godot:kit/items"
-import kinter "godot:kit/interact"
+
 import knet "godot:kit/net"
 import ksess "godot:kit/session"
 
 Spelunker :: struct {
-    owner:   gd.Node2d,
-    glyph:   gd.Label `gd:"onready=Glyph"`,
-    pyre:    gd.Cpu_Particles2d `gd:"onready=Pyre"`, // authored death burst
-    net_id:  knet.Net_Id, // assigned by the session at spawn
-    x, y:    f32 `gd:"owner,wire=f16"`, // half floats on the wire — cave
+    owner:           gd.Node2d,
+    glyph:           gd.Label `gd:"onready=Glyph"`,
+    pyre:            gd.Cpu_Particles2d `gd:"onready=Pyre"`, // authored death burst
+    net_id:          knet.Net_Id, // assigned by the session at spawn
+    x, y:            f32 `gd:"owner,wire=f16"`, // half floats on the wire — cave
     // coordinates fit f16 to sub-pixel; the struct (and everything local: shadows,
     // prediction, ring blobs) stays full f32
-    bag:     [6]kitems.Slot `gd:"replicate"`,
-    hp:      i32 `gd:"replicate,wire=spelunker_hp_codec"`, // 0..MAX_HP ships as ONE byte
-    stamina: i32 `gd:"replicate"`,
-    cds:     [2]u16 `gd:"replicate"`, // ability cooldowns, host-decayed
-    fx:      [2]kcombat.Effect `gd:"replicate"`, // status effects, host-decayed
-    php:     kcombat.Predicted_Hp, // scratch: impacts SEEN here, pre-truth
+    rescue_revision: u32 `gd:"replicate"`,
+    bag:             [6]kitems.Slot `gd:"replicate"`,
+    hp:              i32 `gd:"replicate,wire=spelunker_hp_codec"`, // 0..MAX_HP ships as ONE byte
+    stamina:         i32 `gd:"replicate"`,
+    cds:             [2]u16 `gd:"replicate"`, // ability cooldowns, host-decayed
+    fx:              [2]kcombat.Effect `gd:"replicate"`, // status effects, host-decayed
+    php:             kcombat.Predicted_Hp, // scratch: impacts SEEN here, pre-truth
 }
 
 // The hp wire codec: an i32 whose whole gameplay range is 0..MAX_HP has no
@@ -114,22 +115,26 @@ spelunker_throw_then :: proc(
     cave_launch_rock(game, by, {fx, fy}, {dx, dy})
 }
 
-// REVIVE a downed friend — the co-op staple, as one ordinary command on
-// the DOWNED player's entity (it mutates only its target, so no hook is
-// needed). The reviver stands in reach; back up at REVIVE_HP, in place —
-// the was_dead edge in process tells a revive (hp < full) from a bleed-out
-// respawn (full hp at the spawn point) and skips the grave-walk teleport.
-// Add a channel timer on top if your game wants held-E revives.
-// PREDICTED: the friend is up on the reviver's screen this frame; a stale
-// revive (they bled out between screens) reverts through reject-truth.
-@(gd_command = knet.ACTION_ANY_SEAT_PREDICTED)
-spelunker_revive :: proc(self: ^Spelunker, px: f32, py: f32) -> bool {
-    if self.hp > 0 {
-        return false
-    } // not down: nothing to revive
+// A rescue may also pay the downed player. Stage both bags so a full
+// destination or insufficient funds leaves both players exactly as they were.
+@(gd_command = knet.ACTION_ANY_SEAT, gd_interaction = "revision=rescue_revision,origin=cave_use_origin")
+spelunker_revive :: proc(self: ^Spelunker, game: ^CaveLobby, by: knet.Player_Id, origin: [3]f32) -> bool {
+    rescuer, near := cave_interactor(game, by, origin, {self.x, self.y, 0})
 
-    if !kinter.in_range({px, py, 0}, {self.x, self.y, 0}, REACH) {
+    if !near || self.hp > 0 || game.level == nil {
         return false
+    }
+
+    price := game.level.revive_price
+
+    if price > 0 {
+        debit, credit := rescuer.bag, self.bag
+
+        if kitems.remove(debit[:], GEM, price) != price || kitems.add(&game.table, credit[:], GEM, price) != price {
+            return false
+        }
+
+        rescuer.bag, self.bag = debit, credit
     }
 
     self.hp = REVIVE_HP

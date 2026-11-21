@@ -1,8 +1,7 @@
 package cavecrawl_scripts
 
-// The authority: everything only the HOST runs. Each verb's cross-entity
-// half lives in its `<verb>_then` consequence NEXT TO the verb (a command
-// proc may only mutate its own target — see chest.odin/spelunker.odin);
+// The authority runs game ticks and accepted effects. Chest transfers and
+// rescues use immediate authority decisions in chest.odin and spelunker.odin;
 // this file keeps the host helpers those consequences call, the game tick
 // that decays clocks and deals damage, and the dwellers' thinking. Every
 // consequence written to a replicated field travels as a plain delta; no
@@ -21,24 +20,6 @@ import knet "godot:kit/net"
 import ksess "godot:kit/session"
 import "core:fmt"
 
-
-// THE CROSS-ENTITY HALF of looting, host only (fired by chest_take_then): a
-// successful take credits the issuer's bag; what doesn't fit goes back in
-// the chest.
-cave_credit :: proc(self: ^CaveLobby, player: knet.Player_Id, chest: ^Chest, taken: kitems.Slot) {
-    av, has := self.avatar_of[player]
-
-    if !has {
-        return
-    }
-
-    sp := self.spelunkers[av]
-    credited := kitems.add(&self.table, sp.bag[:], taken.item, taken.count)
-
-    if leftover := taken.count - credited; leftover > 0 {
-        _ = kitems.add(&self.table, chest.slots[:], taken.item, leftover)
-    }
-}
 
 // Host: mint a pickup lying on the floor — THROUGH THE FACTORY, the same
 // creation path clients run (make, set the per-spawn fields, send).
@@ -72,6 +53,7 @@ cave_hurt_spelunker :: proc(
     kcombat.credit_hit(&self.ses, self.cols, attacker, dmg)
 
     if kcombat.hit(&victim.hp, dmg) {
+        victim.rescue_revision += 1 // identify this down across respawns and reconnects
         victim_pid := ksess.session_owner_of(&self.ses, victim_id)
         kcombat.credit_kill(&self.ses, self.cols, attacker, victim_pid)
         cave_spill_bag(self, victim)

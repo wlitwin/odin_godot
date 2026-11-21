@@ -129,47 +129,13 @@ Operations that can grow a stack consult the definitions for `max_stack`:
 `add`, `put`, and `transfer`. Operations that only remove or read items do not
 need the table: `take`, `remove`, and `count_of`.
 
-Use the table-free operations inside a `@(gd_command)` proc, which sees only
-its target entity and arguments. Add items with stacking rules in the command
-hook or host code that has access to the table.
-
-## Worked example: looting a chest
-
-The command removes items without consulting the table and can therefore be
-predicted. It checks range with the same [kit/interact](interact.md) procedure
-used by the prompt. The example below shows a local scratch-field approach;
-the current `examples/cavecrawl/scripts/chest.odin` returns the taken Slot to
-its generated consequence instead:
-
-```odin
-@(gd_command = knet.ACTION_ANY_SEAT_PREDICTED)
-chest_take :: proc(self: ^Chest, slot: i32, px: f32, py: f32) -> bool {
-	if !kinter.in_range({px, py, 0}, {self.x, self.y, 0}, REACH) {return false}
-	taken := kitems.take(self.slots[:], int(slot), 99) // the whole stack
-	if taken.count == 0 {return false}
-	self.last_take = taken
-	return true
-}
-```
-
-Crediting another entity runs only on the host, in a command hook that can
-access the table. A `host.odin` handler can apply it as follows:
-
-```odin
-cave_credit :: proc(self: ^CaveLobby, player: knet.Player_Id, chest: ^Chest) {
-	av, has := self.avatar_of[player]
-	if !has {return}
-	sp := self.spelunkers[av]
-	credited := kitems.add(&self.table, sp.bag[:], chest.last_take.item, chest.last_take.count)
-	if leftover := chest.last_take.count - credited; leftover > 0 {
-		_ = kitems.add(&self.table, chest.slots[:], chest.last_take.item, leftover)
-	}
-}
-```
-
-In this example, `last_take` is an unreplicated scratch field that carries the
-removed Slot to the hook. [kit/ui](ui.md)'s `inv_refresh` renders the bag from
-the same slots and table.
+Target-only predicted commands can use table-free operations. For an exchange between
+entities, declare an immediate receipt-only command with a typed `game` parameter.
+Cavecrawl resolves the issuing player's avatar, checks reach and chest revision, then
+calls `kitems.transfer(&game.table, self.slots[:], int(slot), actor.bag[:], max(u16))`.
+A full bag leaves the uncredited quantity in the source slot. Bind the UI to those
+replicated slots and display the pending command while waiting. The [authority
+decision example](net.md#authority-decisions) shows the complete rule.
 
 <a id="grid-packing-shape-as-a-mechanic"></a>
 
@@ -206,7 +172,7 @@ rejects the conflicting move. The rejected prediction then reverts.
 
 ## Inventory invariants and return values
 
-- Keep command-side operations deterministic: no table, allocation, or clocks.
+- Keep predicted command operations deterministic: no table, allocation, or clocks.
   Re-execution on the host must produce the same slots from the same state
   and arguments.
 - An empty slot is exactly `{ITEM_NONE, 0}`; every op normalizes on the way out. Don't
@@ -216,5 +182,4 @@ rejects the conflicting move. The rejected prediction then reverts.
 - `items_register` asserts on id 0 (the empty-slot marker), and re-registration is safe:
   call it in `ready()` every run, on every peer, with the same constants.
 - Check returned counts. `add` may credit fewer items than requested when the
-  inventory is full. Handle the remainder, as `cave_credit` does by returning
-  it to the chest.
+  inventory is full. Use `transfer` to retain the remainder in its original slot.

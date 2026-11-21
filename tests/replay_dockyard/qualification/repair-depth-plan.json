@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "purpose": "Collect an independent eight-step repair sample on the published ZIP when the local relay mostly produces six-step repairs.",
+  "evidence_boundary": "Additional latency profile, reported independently of the 610-second zero-injected-delay cases. Its samples do not retrospectively pass an incomplete baseline.",
+  "ticks": 7200,
+  "simulation_hz": 60,
+  "injected_receive_delay_ms_per_peer": 17,
+  "injected_jitter_ms": 0,
+  "injected_loss_permyriad": 0,
+  "reason": "One simulation frame of receive delay on each end adds approximately two frames of round-trip delay. The baseline recorded 8,619 six-step repairs and 93 eight-step repairs on its Firefox client.",
+  "browsers": [
+    [
+      "chrome",
+      "firefox"
+    ],
+    [
+      "firefox",
+      "chrome"
+    ]
+  ],
+  "selection": "All rows with one actual repair, planned depth eight and eight executed steps. Preserve other depths, startup, errors and every outlier.",
+  "reference_minimum_samples": 128,
+  "reference_p95_ms": 16,
+  "reference_max_ms": 25,
+  "authority": "Owned local room service and authenticated TURN. One attempt per browser arrangement apart from diagnosed setup failures.",
+  "sustained_followup": {
+    "version": 2,
+    "short_plan_sha256": "7329e68e65c18f7e1cc11c30804b9a0b6c663ad27322d80b469c2b847a19bcd9",
+    "ticks": 36600,
+    "job_controls": "existing soak-plan.json defaults",
+    "latency_ms_per_receiver": 17,
+    "replicates_per_browser_arrangement": 1,
+    "decision": "Apply the unmodified whole-run assessor separately to each sustained player-hosted arrangement. Preserve the original zero-delay and two-minute results. No pooling or best-run selection.",
+    "rationale": "The initial Firefox-client exposure recorded 42 exact eight-step repairs in 120 seconds. The original 610-second duration with the same link settings provides a larger population and tests transition to subsequent jobs."
+  }
+}

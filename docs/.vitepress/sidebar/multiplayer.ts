@@ -6,6 +6,14 @@ const sidebar: DefaultTheme.SidebarItem[] = [
     "link": "/multiplayer/concepts/"
   },
   {
+    "text": "Build a working shop",
+    "items": [
+      { "text": "Start with solo play", "link": "/multiplayer/solo-shop" },
+      { "text": "Use Kit authority decisions", "link": "/kit/contested-shop" },
+      { "text": "Use Replay prediction", "link": "/replay/predicted-shop" }
+    ]
+  },
+  {
     "text": "Foundations",
     "items": [
       {
@@ -86,6 +94,10 @@ const sidebar: DefaultTheme.SidebarItem[] = [
       {
         "text": "Recovery and trust",
         "link": "/multiplayer/concepts/recovery-and-trust"
+      },
+      {
+        "text": "Shipping trial",
+        "link": "/multiplayer/shipping-trial"
       }
     ]
   },

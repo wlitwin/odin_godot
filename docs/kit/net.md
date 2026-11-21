@@ -182,8 +182,8 @@ The generated wrapper takes `^kboot.Boot` so the call site is the same for a
 session command and a tick-scheduled simulation command:
 
 ```odin
-outcome := chest_take_cmd(&game.boot, chest, slot, px, py)
-if knet.command_ok(outcome) {show_local_take_feedback()}
+outcome := chest_take_cmd(&game.boot, chest, slot)
+if knet.command_ok(outcome) {show_request_feedback()}
 if outcome.reason == .Access {show_locked_feedback()}
 ```
 
@@ -203,6 +203,10 @@ command. `.Predicted` means an issue is in flight or scheduled. `.Rejected`
 means it did not apply locally. `command_ok` accepts the detailed outcome, so
 ordinary call sites remain one condition. Inspect `reason` only where the UI
 cares why a synchronous refusal occurred.
+
+For a receipt-only client command, `command_ok` becomes true on submission.
+Read the settled receipt for the verdict and the replicated fields for the
+actual result.
 
 The authority's eventual answer is delivered through the generated session
 halves. Both immediate and tick-scheduled actions use these same callbacks:
@@ -235,7 +239,7 @@ game_command_rejected :: proc(
 | `Rate` | The shared traffic budget or scheduled-action queue refused it. |
 | `Malformed` | Unknown action, invalid/trailing encoding, or argument envelope failure. |
 | `Stale` | The target, sequence, or requested scheduling window is no longer current. |
-| `Predicate` | The authored command proc returned `false`. |
+| `Predicate` | The authority decision refused the action, including a mismatched guarded revision or a gameplay predicate returning `false`. |
 | `Timeout` | No final authority result arrived before the safety horizon. |
 
 `game_command_confirmed` receives `(seq, entity, cmd, model)`. On the authority,
@@ -245,6 +249,8 @@ sequence tracking. `model` disambiguates the two sequence/id namespaces when a
 game uses both. Non-predicted actions keep a
 receipt-only entry, so they confirm, reject, and time out through exactly the
 same callback path without gaining speculative write privileges.
+
+### Action receipts
 
 A purchase dialog, transaction prompt, or similar UI may need the final verdict
 for one particular action. Turn the generated outcome into a session-scoped
@@ -347,32 +353,92 @@ holds the latest value instead of extrapolating indefinitely.
 
 ## Declaring a replicated entity
 
-Tag fields and mark procedures so scriptgen can emit the descriptor. The
-`owner: gd.Node2d` field below holds the Godot node; it is separate from the
-network entity owner that controls write access. This example comes from
-`examples/cavecrawl/scripts/chest.odin`:
+Tag the fields that should replicate and declare the commands that may change them.
+
+### Authority decisions
+
+An immediate receipt-only command can take a typed `game: ^Game` after its receiver and an
+optional `by: knet.Player_Id`. The framework supplies the bound game and the issuer locally.
+Cavecrawl opts into context capture on its chest, rescue and shop commands.
 
 ```odin
-Chest :: struct {
-	owner:  gd.Node2d,
-	net_id: knet.Net_Id,
-	x, y:   f32 `gd:"replicate"`,
-	slots:  [8]kitems.Slot `gd:"replicate"`,
+@(gd_command = knet.ACTION_ANY_SEAT, gd_interaction = "revision=revision,advance,origin=cave_use_origin")
+chest_take :: proc(self: ^Chest, game: ^CaveLobby, by: knet.Player_Id, origin: [3]f32, slot: i32) -> bool {
+    actor, near := cave_interactor(game, by, origin, {self.x, self.y, 0})
+    if !near || slot < 0 || int(slot) >= len(self.slots) {return false}
+    if self.slots[slot].item == TORCH && self.torch_price != 0 {return false}
+    return kitems.transfer(&game.table, self.slots[:], int(slot), actor.bag[:], max(u16)) > 0
 }
 
-@(gd_command = knet.ACTION_ANY_SEAT_PREDICTED)
-chest_take :: proc(self: ^Chest, slot: i32, px: f32, py: f32) -> (ok: bool, taken: kitems.Slot) {
-	if !kinter.in_range({px, py, 0}, {self.x, self.y, 0}, REACH) {return false, {}}
-	taken = kitems.take(self.slots[:], int(slot), 99) // the whole stack
-	return taken.count > 0, taken
+outcome := chest_take_cmd(&game.boot, chest, slot)
+waiting := chest_take_pending(&game.boot, chest)
+```
+
+For a project that starts with a working button and ends with two players competing for stock, follow [Implement a contested purchase](contested-shop.md).
+
+| Declaration on an immediate authority command | What the wrapper does | When to choose it |
+| --- | --- | --- |
+| `revision=field` | Captures a direct, reliable, uncompressed `u32` field of the target. The authority compares the captured value before calling the rule. | A revive names the downed episode the player saw. Game code advances the field each time a new episode begins. |
+| `revision=field,advance` | Performs the comparison and sets the field to the accepted revision plus one on success. An exhausted `max(u32)` refuses the request before gameplay. | Taking a stack or buying the last item invalidates other offers for that revision. |
+| `origin=sampler` | Calls the game's sampler at submission and carries its finite `[3]f32` position. A spatial command can combine this with either revision policy. | The button press and the authority's latest movement sample can be slightly apart. |
+
+Use a direct `@(gd_command)` returning `bool` with a typed `game: ^Game` parameter immediately after `self`. An optional `by: knet.Player_Id` receives the resolved issuer. When you declare an origin, the next argument must be `origin: [3]f32`. Put ordinary gameplay arguments such as a slot after that. Bind the modifier to a receipt-only immediate authority decision. Optimistic target commands, scheduled simulation commands and commands with a separate `_then` consequence use their own execution contracts. The generator includes the capture policy in the wire fingerprint. Rebuild both peers when changing it.
+
+### Spatial interactions
+
+A catalog purchase can use revision alone. A world-space chest also needs to decide who may reach it. In Cavecrawl the scene factory registers a `Spelunker` for each player, so `spelunker_owned_by` resolves a seat to a live avatar. Its position is owner-streamed. Define the following procedures in the chest's Odin package, using `knet "godot:kit/net"`, `kcombat "godot:kit/combat"` and `kinter "godot:kit/interact"`.
+
+```odin
+cave_use_origin :: proc(game: ^CaveLobby, by: knet.Player_Id) -> ([3]f32, bool) {
+    actor, found := spelunker_owned_by(&game.boot, by)
+    if !found {return {}, false}
+    return {actor.x, actor.y, 0}, true
 }
 
-// After acceptance, the authority runs this cross-entity consequence.
-@(gd_half)
-chest_take_then :: proc(game: ^CaveLobby, self: ^Chest, by: knet.Player_Id, slot: i32, px: f32, py: f32, taken: kitems.Slot) {
-	cave_credit(game, by, self, taken)
+cave_interactor :: proc(game: ^CaveLobby, by: knet.Player_Id, origin, target: [3]f32) -> (^Spelunker, bool) {
+    actor, found := spelunker_owned_by(&game.boot, by)
+    if !found || actor.hp <= 0 {return nil, false}
+    position := kcombat.leash(origin, {actor.x, actor.y, 0}, CAST_LEASH)
+    return actor, kinter.in_range(position, target, REACH)
 }
 ```
+
+`cave_use_origin` runs on the issuing peer. Returning `false` refuses a fresh issue before sending. `cave_interactor` runs in the authority decision and looks up the actor again with the authority's own Boot. In this 2D game `CAST_LEASH` is 64 pixels and `REACH` is 40. The first distance bounds how far the claimed position may be from the host's copy of the actor. The second tests that bounded point against the chest. Choose those distances from your game's movement and trust model. A competitive server can use its own validated movement history for adjudication. Finite coordinates and an admitted seat alone do not establish legal movement.
+
+### Capture an offer and read its result
+
+For a hypothetical item-confirmation dialog on the [shop stand](contested-shop.md), the generator provides the following calls. Here `b` is the game's Boot pointer and `stand` is the live `^Stand`. The shop tutorial imports `godot:kit/session` as `ses`.
+
+| Call | What you receive | What happens |
+| --- | --- | --- |
+| `stand_buy_cmd(b, stand)` | `knet.Action_Outcome` | Samples and submits a fresh use. A remote submission can be in flight while every displayed value still shows the previous sale. |
+| `stand_buy_pending(b, stand)` | `bool` | Reads whether this client has an outstanding immediate buy for that target. Use it for a pending label. |
+| `stand_buy_request(b, stand)` | `ksess.Action_Receipt` | Submits a fresh use **and** obtains a receipt for that one request. |
+| `stand_buy_capture(b, stand)` | `(knet.Interaction_Sample, bool)` | Saves the observation without submitting a buy. Check the boolean and keep the returned value with the dialog. |
+| `stand_buy_cmd(b, stand, &sample)` | `knet.Action_Outcome` | Submits the held observation. For commands with other arguments, put those first and the sample pointer last. |
+
+For example, start with the receipt, watching flag and live stand from the [shop dialog example](contested-shop.md#give-a-waiting-buyer-feedback). The shop script already imports `knet "godot:kit/net"`. Add `offer: knet.Interaction_Sample` and `has_offer: bool` to `ShopGame` after its owner field. Capture when the player *sees the offer*. Confirm using the same value:
+
+```odin
+// When opening the confirmation dialog, after checking self.stand != nil:
+self.offer, self.has_offer = stand_buy_capture(&self.boot, self.stand)
+
+// In the confirm handler, after resolving the currently live stand:
+if self.has_offer && !self.watching && self.stand != nil {
+    outcome := stand_buy_cmd(&self.boot, self.stand, &self.offer)
+    self.has_offer = false
+    self.receipt = ses.session_action_receipt(&self.ses, outcome)
+    self.watching = true
+}
+```
+
+Poll and release the receipt as described in [action receipts](#action-receipts) or follow the [shop dialog example](contested-shop.md#give-a-waiting-buyer-feedback). A typed `_request` and a typed `_cmd` each issue a command. Choose one for a click.
+
+A sample binds the target ID, command ID and issuing seat locally. A mismatched binding yields `.Rejected` with `.Stale`. If another buyer advances the same target revision, the authority's comparison refuses the otherwise valid request with `.Predicate`. In either case the buyer can review the new offer and make a fresh request. Preserve a held sample across a reconnect only when the game has established the same durable world, entity lifetime and reclaimed seat. A sample contains an observation, and an old receipt may become `.Unavailable`. Read the restored inventory to learn what survived.
+
+Keep related values on the reliable replication path when they must become visible together. Eligible changed rows apply in one session delta batch. Stats, streams, spawn notifications, interest changes and other channels have their own delivery times. A rejected authority command automatically restores only its target. Before writing a second entity, validate all conditions or stage its proposed changes in local copies. For example, a paid rescue can debit and credit copies of the two bags, assign both only after the complete payment fits, then restore health. See [Pickups and inventories](../multiplayer/recipes/pickups-and-inventories.md).
+
+### Field and command descriptors
 
 Owner-streamed float/vector/quaternion fields interpolate by default:
 `x, y: f32 `gd:"owner"`` (the spelunker's position). Discrete owner fields
@@ -433,16 +499,16 @@ declared `` heading: f32 `gd:"owner,interp=angle"` ``; a raw lerp from `+3.1` to
 
 ## Command consequences
 
-A command proc may mutate only its target entity, which is the state covered by
-prediction and reconciliation. Put cross-entity work in the name-paired
-`<verb>_then` half. Script generation passes it the issuer, command arguments,
-and any returned payload after the command applies on the authority. Two
-signatures are supported:
+An optimistic command can change its target entity because Kit retains that target's fields for correction. Use a name-paired `<verb>_then` for work that follows acceptance on the authority. In Cavecrawl, grabbing a loose pickup returns a Slot payload. Its consequence credits the collecting player and removes the pickup. Here the game pointer is the registered factory owner:
 
 ```odin
-@(gd_half) chest_take_then :: proc(game: ^CaveLobby, self: ^Chest, by: knet.Player_Id, slot: i32, px: f32, py: f32, taken: kitems.Slot)
-@(gd_half) door_toggle_then :: proc(self: ^Door, by: knet.Player_Id)   // entity-local: no game param
+@(gd_half)
+pickup_grab_then :: proc(game: ^CaveLobby, self: ^Pickup, by: knet.Player_Id, px, py: f32, grabbed: kitems.Slot) {
+    cave_settle_grab(game, by, self.net_id, grabbed)
+}
 ```
+
+For an entity-local consequence, omit the leading game pointer and take `self`, `by`, the command's wire arguments, and any success payloads in that order. Pair it with an ordinary command. A `gd_interaction` authority decision performs its whole rule in the command body and cannot also declare `_then`. The [contested shop](contested-shop.md) gives a complete example of that choice.
 
 A command may return `(bool, payloads…)`. Results after the applied bool are
 in-process values passed directly to `_then`; they never cross the wire.
@@ -788,7 +854,7 @@ registry_expire_pending :: proc(reg: ^Registry, ctx: ^Command_Ctx, max_age_ticks
 ```
 
 The generated `<proc>_cmd` wrapper is the normal path
-(`chest_take_cmd(&boot, chest, slot, px, py)`), and [kit/session](session.md)
+(`chest_take_cmd(&boot, chest, slot)`), and [kit/session](session.md)
 installs the send hook and handles host execution, client results, and expiry.
 The command loop captures declared fields before execution and restores them
 on rejection on both peers, so a command returning `false` leaves no partial

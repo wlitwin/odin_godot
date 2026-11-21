@@ -1,0 +1,37 @@
+package starter_game
+
+import "core:testing"
+import r "godot:replay"
+
+@(test)
+a_corrected_winner_spends_one_key :: proc(t: ^testing.T) {
+    Input :: [2]u16
+    compete :: proc(w: ^World, requests: Input, ctx: ^r.Step(Event)) {
+        for seat in requests {
+            _ = action(w, seat, {unlock = true}, ctx)
+        }
+    }
+    world := initial()
+    world.connected = 3
+    world.positions = {320, 320}
+    timeline: r.Timeline(World, Input, Event)
+    testing.expect_value(t, r.init(&timeline, r.Frame(World){state = world}, compete), r.Error.None)
+    defer r.destroy(&timeline)
+    testing.expect_value(t, r.advance(&timeline, Input{1, 2}).error, r.Error.None)
+    testing.expect_value(t, r.advance(&timeline, Input{1, 1}).error, r.Error.None)
+    predicted, _ := r.current(&timeline)
+    testing.expect_value(t, predicted.state.opened_by, u16(1))
+    testing.expect_value(t, r.revise_input(&timeline, 1, Input{2, 1}).error, r.Error.None)
+    settled, _ := r.current(&timeline)
+    testing.expect(t, state_valid(settled.state))
+    testing.expect_value(t, settled.state.opened_by, u16(2))
+    testing.expect_value(t, settled.state.keys, u8(0))
+    events: [2]r.Occurrence(Event)
+    count, err := r.copy_events(&timeline, 1, events[:])
+    testing.expect_value(t, err, r.Error.None)
+    testing.expect_value(t, count, 1)
+    testing.expect_value(t, events[0].value.seat, u16(2))
+    count, err = r.copy_events(&timeline, 2, events[:])
+    testing.expect_value(t, err, r.Error.None)
+    testing.expect_value(t, count, 0)
+}

@@ -10,7 +10,7 @@ extends SceneTree
 #   "guest joined" system line, a positional marker.
 # Phase 3: Start builds the CAVE — both spelunkers WALK to the chest (owner-
 #   streamed motion moving the prompt's range gate into place), the guest
-#   loots the gems (predicted; bag credited by the host), the host loots the
+#   requests the gems (chest and bag settle together), the host loots the
 #   torches (authority path), a second grab is DENIED empty, the door opens
 #   for both, gems are conserved, and the bag shows in the real inventory UI.
 # ----------------------------------------------------------------------------

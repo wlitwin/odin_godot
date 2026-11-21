@@ -12,14 +12,7 @@ source "$ROOT/build/common.sh"
 build_scriptgen
 run_scriptgen "$SCRIPTS"
 
-ATTRS=(
-	-custom-attribute:gd_method -custom-attribute:gd_connect
-	-custom-attribute:gd_rpc -custom-attribute:gd_command
-	-custom-attribute:gd_tick -custom-attribute:gd_input
-	-custom-attribute:gd_sample -custom-attribute:gd_step
-	-custom-attribute:gd_event
-	-custom-attribute:gd_half -custom-attribute:gd_message
-)
+ATTRS=("${ODIN_GD_ATTRS[@]}")
 
 check_target() {
 	local label="$1"; shift

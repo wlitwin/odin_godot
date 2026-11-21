@@ -1,0 +1,2347 @@
+{
+  "scope": "Exact published ZIP on one reference workstation. Independent people, networks and minimum hardware remain unmeasured.",
+  "itch_build": 2443101,
+  "zip_sha256": "165ff27000e75633299186c71c1e25335b6a4b407e78c479c3f4dcecfeec8ce3",
+  "tested_files": {
+    "index.apple-touch-icon.png": "81e142be04b2f1cc3843da5908c7368a16a8704d96d9b33f3e6547eb0ee80fe3",
+    "index.audio.position.worklet.js": "be33985bc7160d6bf9646f259cd86b259cd67b02ccb297ee5c44f8ac84327bc8",
+    "index.audio.worklet.js": "5b476a9c9ce642c0ee4256436d1bc31d9c38f868aca0f9a8e2a57c18d2dec2a3",
+    "index.html": "cd5360bf78c7a39ea561c0fa02a1705eda0b310013ac2efd340a7a14c9085f15",
+    "index.icon.png": "70d937a5c99f89d6978e9b1d69745cb379527c3b3a6daf31f81b32e10ab31d0c",
+    "index.js": "6e775e1323d1705c9b7b010bc604e9b3c603557af77783ee179985fd4ed78e6c",
+    "index.pck": "7f3bfd931c3015af24b9bd64f87677cb23a01b008707f62f8bdb0ac5f34c75e8",
+    "index.png": "3cb4495c0b98dfbe4b663cbf2b6836473572339beb66d902367893162a70be0e",
+    "index.side.wasm": "7524005084798d164449a7bb28595e3e680103898cf26c50cb2bc7335a5c9254",
+    "index.wasm": "eb7ab9dcb2c2c484f4dca0acaad466b7fd8448fb86a0a552b5c3e5291952115f",
+    "libodin_godot.wasm": "0710584cad639815de67127e6502c3765f1bb3d910efe7fce0c78f76a7700b49",
+    "licenses/audio-provenance.md": "292bace6d2306829e2fc49855ea2b05b33788bfcf0a71f53f3584feb4601e93d",
+    "licenses/box3d-third-party.txt": "58f9a9ea9b540decbf3926283731d84bd7f9569e4c16d175d4585de98a5fa99b",
+    "licenses/odin-godot-NOTICE.txt": "cac5ccaf33e27e29e107c9601defc1b070831741a3061388fd58c2efa8a36ea6",
+    "licenses/odin-godot.txt": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+  },
+  "system": "macOS-15.8-arm64-arm-64bit",
+  "hardware": "arm64",
+  "channel_check_sha256": "2e605040dea728ebec9b6c589fdc3993da3de970721a52b2373d51ddc773838c",
+  "cases": {
+    "chrome-firefox-30s": {
+      "roles": {
+        "host": "chrome",
+        "client": "firefox"
+      },
+      "ticks": 1800,
+      "functional": "FUNCTIONAL_SAMPLES_COLLECTED",
+      "same_final_bytes": true,
+      "assessment": "BUDGET_REJECTED",
+      "functional_error": [],
+      "violations": [
+        "actual export/helper/service binding failed"
+      ],
+      "missing": [
+        "host: sustained foreground duration",
+        "client: normal sample count",
+        "client: actual repair8 sample count",
+        "client: sustained foreground duration"
+      ],
+      "observations": {
+        "host": {
+          "normal": {
+            "count": 1800,
+            "p95_ms": 1.294,
+            "p99_ms": 1.405,
+            "max_ms": 6.434
+          },
+          "repair8": {
+            "count": 0,
+            "p95_ms": null,
+            "p99_ms": null,
+            "max_ms": null
+          },
+          "presentation": {
+            "count": 2636,
+            "p95_ms": 17.529999999998836,
+            "p99_ms": 17.659999999999854,
+            "max_ms": 1283.325
+          },
+          "cold_usable_menu_ms": 1839.572458,
+          "sampled_wasm_linear_peak_bytes": 197394432,
+          "sampled_admitted_peak_bytes": 25796695,
+          "go_to_checked_result_seconds": 30.133389457999996,
+          "categories": {
+            "bootstrap": 31,
+            "pump": 713,
+            "advance1": 1800
+          },
+          "repairs_by_depth": [],
+          "max_budget_outliers": [],
+          "raw_sha256": {
+            "console.ndjson": "9c575558496f38c41a3a278bac192f49cac8f0a30f665f67d84a465556740011",
+            "browser-samples.json": "32d56b35d15cd0830eb350b23ae22428b20d5a1b67ac7d6bd90cd6d750fbc221"
+          },
+          "browser_version": "Chrome/157.0.8103.79",
+          "round": 1,
+          "eligible_delivery_cues": 2
+        },
+        "client": {
+          "normal": {
+            "count": 1,
+            "p95_ms": 0.819,
+            "p99_ms": 0.819,
+            "max_ms": 0.819
+          },
+          "repair8": {
+            "count": 100,
+            "p95_ms": 2.2,
+            "p99_ms": 2.34,
+            "max_ms": 2.361
+          },
+          "presentation": {
+            "count": 2066,
+            "p95_ms": 17.43999999999869,
+            "p99_ms": 17.6200000000008,
+            "max_ms": 2216.6600000000008
+          },
+          "cold_usable_menu_ms": 6761.920749999999,
+          "sampled_wasm_linear_peak_bytes": 197066752,
+          "sampled_admitted_peak_bytes": 27272455,
+          "go_to_checked_result_seconds": 30.117710084,
+          "categories": {
+            "bootstrap": 22,
+            "pump": 44,
+            "replacement": 1,
+            "advance1": 1,
+            "repair": 1799
+          },
+          "repairs_by_depth": [
+            {
+              "planned": 1,
+              "executed": 0,
+              "count": 1,
+              "p95_ms": 0.42,
+              "max_ms": 0.42
+            },
+            {
+              "planned": 2,
+              "executed": 0,
+              "count": 1,
+              "p95_ms": 0.441,
+              "max_ms": 0.441
+            },
+            {
+              "planned": 3,
+              "executed": 0,
+              "count": 1,
+              "p95_ms": 0.42,
+              "max_ms": 0.42
+            },
+            {
+              "planned": 4,
+              "executed": 0,
+              "count": 1,
+              "p95_ms": 0.559,
+              "max_ms": 0.559
+            },
+            {
+              "planned": 5,
+              "executed": 0,
+              "count": 1,
+              "p95_ms": 0.439,
+              "max_ms": 0.439
+            },
+            {
+              "planned": 6,
+              "executed": 0,
+              "count": 666,
+              "p95_ms": 1.18,
+              "max_ms": 1.959
+            },
+            {
+              "planned": 6,
+              "executed": 6,
+              "count": 658,
+              "p95_ms": 1.839,
+              "max_ms": 6.101
+            },
+            {
+              "planned": 7,
+              "executed": 0,
+              "count": 16,
+              "p95_ms": 1.88,
+              "max_ms": 1.88
+            },
+            {
+              "planned": 7,
+              "executed": 7,
+              "count": 206,
+              "p95_ms": 1.999,
+              "max_ms": 2.36
+            },
+            {
+              "planned": 8,
+              "executed": 8,
+              "count": 100,
+              "p95_ms": 2.2,
+              "max_ms": 2.361
+            },
+            {
+              "planned": 9,
+              "executed": 9,
+              "count": 65,
+              "p95_ms": 2.32,
+              "max_ms": 2.521
+            },
+            {
+              "planned": 10,
+              "executed": 10,
+              "count": 38,
+              "p95_ms": 2.459,
+              "max_ms": 2.501
+            },
+            {
+              "planned": 11,
+              "executed": 11,
+              "count": 10,
+              "p95_ms": 2.56,
+              "max_ms": 2.56
+            },
+            {
+              "planned": 12,
+              "executed": 12,
+              "count": 10,
+              "p95_ms": 2.86,
+              "max_ms": 2.86
+            },
+            {
+              "planned": 13,
+              "executed": 13,
+              "count": 10,
+              "p95_ms": 2.921,
+              "max_ms": 2.921
+            },
+            {
+              "planned": 14,
+              "executed": 14,
+              "count": 10,
+              "p95_ms": 3.48,
+              "max_ms": 3.48
+            },
+            {
+              "planned": 15,
+              "executed": 0,
+              "count": 2,
+              "p95_ms": 0.82,
+              "max_ms": 0.82
+            },
+            {
+              "planned": 15,
+              "executed": 15,
+              "count": 3,
+              "p95_ms": 4.201,
+              "max_ms": 4.201
+            }
+          ],
+          "max_budget_outliers": [],
+          "raw_sha256": {
+            "console.ndjson": "fbebd7996d23696f79e8b0865e49faebb42fbc53126ed88203b248da56bbb913",
+            "browser-samples.json": "cf1dfa023c22bf8256927949ae020809a3683bedf0019b53d8adfc55f9060c54"
+          },
+          "browser_version": "firefox/160.0.1",
+          "round": 1,
+          "eligible_delivery_cues": 2
+        }
+      },
+      "binding": {
+        "actual_exit": 0,
+        "export_unchanged": true,
+        "helper_source_fence": true,
+        "service_clean": null
+      },
+      "input_source": [],
+      "report_sha256": "fac1474b4a380fb1db3fd56ba6aed83912f1eed7896d729425e840bca2f65fcb",
+      "assessment_sha256": "5eddf650057f827c57ae3631c2a063d902e294f78718c7a4894eb5b2f6b5d3ab"
+    },
+    "lan-chrome-firefox": {
+      "roles": {
+        "host": "chrome",
+        "client": "firefox"
+      },
+      "ticks": 36600,
+      "functional": "FAIL",
+      "same_final_bytes": true,
+      "assessment": "BUDGET_REJECTED",
+      "functional_error": [
+        "Error: actual repeated job transitions unavailable"
+      ],
+      "violations": [
+        "actual pair failed",
+        "actual export/helper/service binding failed"
+      ],
+      "missing": [
+        "client: actual repair8 sample count"
+      ],
+      "observations": {
+        "host": {
+          "normal": {
+            "count": 36600,
+            "p95_ms": 1.065,
+            "p99_ms": 1.185,
+            "max_ms": 6.045
+          },
+          "repair8": {
+            "count": 0,
+            "p95_ms": null,
+            "p99_ms": null,
+            "max_ms": null
+          },
+          "presentation": {
+            "count": 37110,
+            "p95_ms": 18.214999999996508,
+            "p99_ms": 18.55999999999767,
+            "max_ms": 1165.665
+          },
+          "cold_usable_menu_ms": 1642.8110419999998,
+          "sampled_wasm_linear_peak_bytes": 197394432,
+          "sampled_admitted_peak_bytes": 27649056,
+          "go_to_checked_result_seconds": 610.175002417,
+          "categories": {
+            "bootstrap": 30,
+            "pump": 386,
+            "advance1": 36600
+          },
+          "repairs_by_depth": [],
+          "max_budget_outliers": [],
+          "raw_sha256": {
+            "console.ndjson": "da1bc0b5932e9900ec2abf3f205617ee9646f9d69f65c376052d803b94931b64",
+            "browser-samples.json": "9426c32308a26fc0553c4fc7408b3df99d4eb0728cb6502d6b317c7929d8f9ab"
+          },
+          "browser_version": "Chrome/157.0.8103.79",
+          "round": 1,
+          "eligible_delivery_cues": 3
+        },
+        "client": {
+          "normal": {
+            "count": 2257,
+            "p95_ms": 0.859,
+            "p99_ms": 1.14,
+            "max_ms": 8.079
+          },
+          "repair8": {
+            "count": 89,
+            "p95_ms": 2.52,
+            "p99_ms": 3.34,
+            "max_ms": 3.34
+          },
+          "presentation": {
+            "count": 36853,
+            "p95_ms": 16.819999999948777,
+            "p99_ms": 17.279999999998836,
+            "max_ms": 900.0000000000002
+          },
+          "cold_usable_menu_ms": 2119.6970409999994,
+          "sampled_wasm_linear_peak_bytes": 197066752,
+          "sampled_admitted_peak_bytes": 29126694,
+          "go_to_checked_result_seconds": 610.1672955,
+          "categories": {
+            "bootstrap": 21,
+            "pump": 174,
+            "replacement": 1,
+            "advance1": 2257,
+            "repair": 34150,
+            "advance_many": 58
+          },
+          "repairs_by_depth": [
+            {
+              "planned": 1,
+              "executed": 0,
+              "count": 1,
+              "p95_ms": 0.401,
+              "max_ms": 0.401
+            },
+            {
+              "planned": 2,
+              "executed": 0,
+              "count": 1,
+              "p95_ms": 0.401,
+              "max_ms": 0.401
+            },
+            {
+              "planned": 3,
+              "executed": 0,
+              "count": 1,
+              "p95_ms": 0.419,
+              "max_ms": 0.419
+            },
+            {
+              "planned": 4,
+              "executed": 0,
+              "count": 1,
+              "p95_ms": 0.401,
+              "max_ms": 0.401
+            },
+            {
+              "planned": 5,
+              "executed": 0,
+              "count": 239,
+              "p95_ms": 1.3,
+              "max_ms": 1.92
+            },
+            {
+              "planned": 6,
+              "executed": 0,
+              "count": 27647,
+              "p95_ms": 1.12,
+              "max_ms": 8.64
+            },
+            {
+              "planned": 6,
+              "executed": 6,
+              "count": 1516,
+              "p95_ms": 1.961,
+              "max_ms": 5.74
+            },
+            {
+              "planned": 7,
+              "executed": 0,
+              "count": 4329,
+              "p95_ms": 1.14,
+              "max_ms": 4.02
+            },
+            {
+              "planned": 7,
+              "executed": 7,
+              "count": 184,
+              "p95_ms": 2.201,
+              "max_ms": 2.679
+            },
+            {
+              "planned": 8,
+              "executed": 8,
+              "count": 89,
+              "p95_ms": 2.52,
+              "max_ms": 3.34
+            },
+            {
+              "planned": 9,
+              "executed": 9,
+              "count": 67,
+              "p95_ms": 2.459,
+              "max_ms": 2.56
+            },
+            {
+              "planned": 10,
+              "executed": 10,
+              "count": 47,
+              "p95_ms": 2.88,
+              "max_ms": 3.98
+            },
+            {
+              "planned": 11,
+              "executed": 11,
+              "count": 13,
+              "p95_ms": 2.94,
+              "max_ms": 2.94
+            },
+            {
+              "planned": 12,
+              "executed": 12,
+              "count": 10,
+              "p95_ms": 3.319,
+              "max_ms": 3.319
+            },
+            {
+              "planned": 13,
+              "executed": 0,
+              "count": 1,
+              "p95_ms": 1.1,
+              "max_ms": 1.1
+            },
+            {
+              "planned": 13,
+              "executed": 13,
+              "count": 3,
+              "p95_ms": 3.84,
+              "max_ms": 3.84
+            },
+            {
+              "planned": 14,
+              "executed": 14,
+              "count": 1,
+              "p95_ms": 3.2,
+              "max_ms": 3.2
+            }
+          ],
+          "max_budget_outliers": [],
+          "raw_sha256": {
+            "console.ndjson": "2d7c32ae697cf2bbaa79c12f84cdf0b4a5cf8e0a55563d19f9aaa6b5a1311a82",
+            "browser-samples.json": "87ce84eaf3d00111ff9240b8e28bd8c5cdbf1fa7441d5ace7fd77b266b1395dc"
+          },
+          "browser_version": "firefox/160.0.1",
+          "round": 1,
+          "eligible_delivery_cues": 3
+        }
+      },
+      "binding": {
+        "actual_exit": 1,
+        "export_unchanged": true,
+        "helper_source_fence": false,
+        "service_clean": true
+      },
+      "input_source": [
+        "fixed-coordinate"
+      ],
+      "report_sha256": "54cefa5ca203e6ec751557ffb64d360ed5ad59b1a1d602eefc8bb757490af6ac",
+      "assessment_sha256": "b52d0da49447b5b0a96eb428c62a3fae3c8f69ea5a90f1c1e1d829d4950f9391"
+    },
+    "lan-firefox-chrome": {
+      "roles": {
+        "host": "firefox",
+        "client": "chrome"
+      },
+      "ticks": 36600,
+      "functional": "FAIL",
+      "same_final_bytes": true,
+      "assessment": "BUDGET_REJECTED",
+      "functional_error": [
+        "Error: actual repeated job transitions unavailable"
+      ],
+      "violations": [
+        "host: overflow/background samples",
+        "actual pair failed",
+        "actual export/helper/service binding failed"
+      ],
+      "missing": [
+        "client: actual repair8 sample count"
+      ],
+      "observations": {
+        "host": {
+          "normal": {
+            "count": 31261,
+            "p95_ms": 1.061,
+            "p99_ms": 1.361,
+            "max_ms": 6.28
+          },
+          "repair8": {
+            "count": 0,
+            "p95_ms": null,
+            "p99_ms": null,
+            "max_ms": null
+          },
+          "presentation": {
+            "count": 20611,
+            "p95_ms": 18.20000000001164,
+            "p99_ms": 18.560000000004948,
+            "max_ms": 128000.08000000002
+          },
+          "cold_usable_menu_ms": 2013.652792,
+          "sampled_wasm_linear_peak_bytes": 197066752,
+          "sampled_admitted_peak_bytes": 27649299,
+          "go_to_checked_result_seconds": 610.1367160829999,
+          "categories": {
+            "bootstrap": 33,
+            "pump": 316,
+            "advance1": 31261,
+            "advance_many": 2668
+          },
+          "repairs_by_depth": [],
+          "max_budget_outliers": [],
+          "raw_sha256": {
+            "console.ndjson": "e018073be308ae1d3951e319eb39a5cbf82b1cef136ae49c61a9f0a9aac28271",
+            "browser-samples.json": "604187f4a6f4ad49ff437ae164d5b7a22816e323446ec6eb15f520e16f395fbc"
+          },
+          "browser_version": "firefox/160.0.1",
+          "round": 1,
+          "eligible_delivery_cues": 3
+        },
+        "client": {
+          "normal": {
+            "count": 2640,
+            "p95_ms": 0.735,
+            "p99_ms": 0.844,
+            "max_ms": 1.071
+          },
+          "repair8": {
+            "count": 99,
+            "p95_ms": 2.305,
+            "p99_ms": 2.494,
+            "max_ms": 2.494
+          },
+          "presentation": {
+            "count": 36806,
+            "p95_ms": 18.195000000065193,
+            "p99_ms": 18.580000000016298,
+            "max_ms": 1301.47
+          },
+          "cold_usable_menu_ms": 1846.0266659999998,
+          "sampled_wasm_linear_peak_bytes": 197394432,
+          "sampled_admitted_peak_bytes": 29122774,
+          "go_to_checked_result_seconds": 610.132339708,
+          "categories": {
+            "bootstrap": 21,
+            "pump": 42,
+            "replacement": 1,
+            "repair": 33926,
+            "advance1": 2640,
+            "advance_many": 27
+          },
+          "repairs_by_depth": [
+            {
+              "planned": 2,
+              "executed": 0,
+              "count": 1,
+              "p95_ms": 0.614,
+              "max_ms": 0.614
+            },
+            {
+              "planned": 3,
+              "executed": 0,
+              "count": 1,
+              "p95_ms": 0.38,
+              "max_ms": 0.38
+            },
+            {
+              "planned": 4,
+              "executed": 0,
+              "count": 1,
+              "p95_ms": 0.391,
+              "max_ms": 0.391
+            },
+            {
+              "planned": 5,
+              "executed": 0,
+              "count": 285,
+              "p95_ms": 1.221,
+              "max_ms": 1.45
+            },
+            {
+              "planned": 6,
+              "executed": 0,
+              "count": 25601,
+              "p95_ms": 1.199,
+              "max_ms": 1.53
+            },
+            {
+              "planned": 6,
+              "executed": 6,
+              "count": 1542,
+              "p95_ms": 1.975,
+              "max_ms": 2.321
+            },
+            {
+              "planned": 7,
+              "executed": 0,
+              "count": 5966,
+              "p95_ms": 1.266,
+              "max_ms": 1.465
+            },
+            {
+              "planned": 7,
+              "executed": 7,
+              "count": 194,
+              "p95_ms": 2.13,
+              "max_ms": 2.306
+            },
+            {
+              "planned": 8,
+              "executed": 0,
+              "count": 90,
+              "p95_ms": 1.154,
+              "max_ms": 1.241
+            },
+            {
+              "planned": 8,
+              "executed": 8,
+              "count": 99,
+              "p95_ms": 2.305,
+              "max_ms": 2.494
+            },
+            {
+              "planned": 9,
+              "executed": 0,
+              "count": 1,
+              "p95_ms": 0.78,
+              "max_ms": 0.78
+            },
+            {
+              "planned": 9,
+              "executed": 9,
+              "count": 65,
+              "p95_ms": 2.335,
+              "max_ms": 2.515
+            },
+            {
+              "planned": 10,
+              "executed": 0,
+              "count": 1,
+              "p95_ms": 0.675,
+              "max_ms": 0.675
+            },
+            {
+              "planned": 10,
+              "executed": 10,
+              "count": 42,
+              "p95_ms": 2.386,
+              "max_ms": 2.645
+            },
+            {
+              "planned": 11,
+              "executed": 0,
+              "count": 1,
+              "p95_ms": 0.77,
+              "max_ms": 0.77
+            },
+            {
+              "planned": 11,
+              "executed": 11,
+              "count": 9,
+              "p95_ms": 2.404,
+              "max_ms": 2.404
+            },
+            {
+              "planned": 12,
+              "executed": 0,
+              "count": 2,
+              "p95_ms": 1.079,
+              "max_ms": 1.079
+            },
+            {
+              "planned": 12,
+              "executed": 12,
+              "count": 11,
+              "p95_ms": 2.714,
+              "max_ms": 2.714
+            },
+            {
+              "planned": 13,
+              "executed": 0,
+              "count": 2,
+              "p95_ms": 1.041,
+              "max_ms": 1.041
+            },
+            {
+              "planned": 13,
+              "executed": 13,
+              "count": 12,
+              "p95_ms": 3.09,
+              "max_ms": 3.09
+            }
+          ],
+          "max_budget_outliers": [],
+          "raw_sha256": {
+            "console.ndjson": "225db726cee8be6ac084fa45458c34ef600a3e006f77ce08f7ecd823affed0f3",
+            "browser-samples.json": "d3dd7d727bd04860e119749a2f343d062458660ea62ca894fb970b8a8a1f5213"
+          },
+          "browser_version": "Chrome/157.0.8103.79",
+          "round": 1,
+          "eligible_delivery_cues": 3
+        }
+      },
+      "binding": {
+        "actual_exit": 1,
+        "export_unchanged": true,
+        "helper_source_fence": true,
+        "service_clean": true
+      },
+      "input_source": [
+        "fixed-coordinate"
+      ],
+      "report_sha256": "449bd848d0188e090aa4d07ba217baf33e1b0191f35806e7684560addab3741f",
+      "assessment_sha256": "8f245cb3b8a609f33815b5768bd737dc02939e96ff165d7f72c7d735f49f6e99"
+    },
+    "layout-chrome-firefox": {
+      "roles": {
+        "host": "chrome",
+        "client": "firefox"
+      },
+      "ticks": 36600,
+      "functional": "FUNCTIONAL_SAMPLES_COLLECTED",
+      "same_final_bytes": true,
+      "assessment": "MEASUREMENTS_INCOMPLETE",
+      "functional_error": [],
+      "violations": [],
+      "missing": [
+        "client: actual repair8 sample count"
+      ],
+      "observations": {
+        "host": {
+          "normal": {
+            "count": 36600,
+            "p95_ms": 1.035,
+            "p99_ms": 1.151,
+            "max_ms": 6.83
+          },
+          "repair8": {
+            "count": 0,
+            "p95_ms": null,
+            "p99_ms": null,
+            "max_ms": null
+          },
+          "presentation": {
+            "count": 37123,
+            "p95_ms": 18.255000000004657,
+            "p99_ms": 18.579999999987194,
+            "max_ms": 1149.235
+          },
+          "cold_usable_menu_ms": 1638.93525,
+          "sampled_wasm_linear_peak_bytes": 197394432,
+          "sampled_admitted_peak_bytes": 27695311,
+          "go_to_checked_result_seconds": 610.143771125,
+          "categories": {
+            "bootstrap": 30,
+            "pump": 400,
+            "advance1": 36600
+          },
+          "repairs_by_depth": [],
+          "max_budget_outliers": [],
+          "raw_sha256": {
+            "console.ndjson": "f09232f1be0262cb3b730a1ac7a8441bced2988e6af3e07cd34dd8511977748d",
+            "browser-samples.json": "ee4a50893c48954ae95fd7e51203245daa96b14912757eebe5f97c1681263f50"
+          },
+          "browser_version": "Chrome/157.0.8103.79",
+          "round": 8,
+          "eligible_delivery_cues": 16
+        },
+        "client": {
+          "normal": {
+            "count": 3596,
+            "p95_ms": 1.161,
+            "p99_ms": 1.32,
+            "max_ms": 2.08
+          },
+          "repair8": {
+            "count": 93,
+            "p95_ms": 3.4,
+            "p99_ms": 4.679,
+            "max_ms": 4.679
+          },
+          "presentation": {
+            "count": 36853,
+            "p95_ms": 16.79999999998836,
+            "p99_ms": 17.260000000009313,
+            "max_ms": 566.6600000000001
+          },
+          "cold_usable_menu_ms": 2260.6472079999994,
+          "sampled_wasm_linear_peak_bytes": 197066752,
+          "sampled_admitted_peak_bytes": 29169500,
+          "go_to_checked_result_seconds": 610.1315641250001,
+          "categories": {
+            "bootstrap": 21,
+            "pump": 224,
+            "replacement": 1,
+            "advance1": 3596,
+            "repair": 32723,
+            "advance_many": 96
+          },
+          "repairs_by_depth": [
+            {
+              "planned": 1,
+              "executed": 0,
+              "count": 1,
+              "p95_ms": 0.459,
+              "max_ms": 0.459
+            },
+            {
+              "planned": 2,
+              "executed": 0,
+              "count": 1,
+              "p95_ms": 0.44,
+              "max_ms": 0.44
+            },
+            {
+              "planned": 3,
+              "executed": 0,
+              "count": 1,
+              "p95_ms": 0.48,
+              "max_ms": 0.48
+            },
+            {
+              "planned": 4,
+              "executed": 0,
+              "count": 1,
+              "p95_ms": 0.44,
+              "max_ms": 0.44
+            },
+            {
+              "planned": 5,
+              "executed": 0,
+              "count": 239,
+              "p95_ms": 1.44,
+              "max_ms": 1.86
+            },
+            {
+              "planned": 5,
+              "executed": 5,
+              "count": 209,
+              "p95_ms": 2.18,
+              "max_ms": 3.221
+            },
+            {
+              "planned": 6,
+              "executed": 0,
+              "count": 17138,
+              "p95_ms": 1.239,
+              "max_ms": 5.959
+            },
+            {
+              "planned": 6,
+              "executed": 5,
+              "count": 21,
+              "p95_ms": 2.101,
+              "max_ms": 2.181
+            },
+            {
+              "planned": 6,
+              "executed": 6,
+              "count": 8619,
+              "p95_ms": 2.24,
+              "max_ms": 8.521
+            },
+            {
+              "planned": 7,
+              "executed": 0,
+              "count": 3199,
+              "p95_ms": 1.38,
+              "max_ms": 2.781
+            },
+            {
+              "planned": 7,
+              "executed": 6,
+              "count": 43,
+              "p95_ms": 2.28,
+              "max_ms": 2.339
+            },
+            {
+              "planned": 7,
+              "executed": 7,
+              "count": 2999,
+              "p95_ms": 2.6,
+              "max_ms": 5.48
+            },
+            {
+              "planned": 8,
+              "executed": 8,
+              "count": 93,
+              "p95_ms": 3.4,
+              "max_ms": 4.679
+            },
+            {
+              "planned": 9,
+              "executed": 9,
+              "count": 66,
+              "p95_ms": 5.16,
+              "max_ms": 6.621
+            },
+            {
+              "planned": 10,
+              "executed": 10,
+              "count": 38,
+              "p95_ms": 3.56,
+              "max_ms": 4.46
+            },
+            {
+              "planned": 11,
+              "executed": 11,
+              "count": 14,
+              "p95_ms": 3.801,
+              "max_ms": 3.801
+            },
+            {
+              "planned": 12,
+              "executed": 12,
+              "count": 8,
+              "p95_ms": 4.14,
+              "max_ms": 4.14
+            },
+            {
+              "planned": 13,
+              "executed": 13,
+              "count": 8,
+              "p95_ms": 4.66,
+              "max_ms": 4.66
+            },
+            {
+              "planned": 14,
+              "executed": 14,
+              "count": 8,
+              "p95_ms": 4.46,
+              "max_ms": 4.46
+            },
+            {
+              "planned": 15,
+              "executed": 15,
+              "count": 9,
+              "p95_ms": 4.58,
+              "max_ms": 4.58
+            },
+            {
+              "planned": 16,
+              "executed": 16,
+              "count": 4,
+              "p95_ms": 4.1,
+              "max_ms": 4.1
+            },
+            {
+              "planned": 17,
+              "executed": 17,
+              "count": 4,
+              "p95_ms": 5.359,
+              "max_ms": 5.359
+            }
+          ],
+          "max_budget_outliers": [],
+          "raw_sha256": {
+            "console.ndjson": "725ae9759c0e0386384626f355ca2f0361edaeebdcff996bf6d9f199ce4f90bf",
+            "browser-samples.json": "2bc1b7bc03a2fafd205d89e5a2540ccff78cbae9978e98b614c7e4a016fbcc19"
+          },
+          "browser_version": "firefox/160.0.1",
+          "round": 8,
+          "eligible_delivery_cues": 16
+        }
+      },
+      "binding": {
+        "actual_exit": 0,
+        "export_unchanged": true,
+        "helper_source_fence": true,
+        "service_clean": true
+      },
+      "input_source": [
+        "game-control"
+      ],
+      "report_sha256": "44a4d1d042c12b664c0a573136d82e607d649539b3a946ae5d4553b0289f11a7",
+      "assessment_sha256": "9bebcf1d12f4b6d1ef26c47b07082e3b2291647a3076a0632fbefce2a6fcc22d"
+    },
+    "layout-firefox-chrome": {
+      "roles": {
+        "host": "firefox",
+        "client": "chrome"
+      },
+      "ticks": 36600,
+      "functional": "FUNCTIONAL_SAMPLES_COLLECTED",
+      "same_final_bytes": true,
+      "assessment": "MEASUREMENTS_INCOMPLETE",
+      "functional_error": [],
+      "violations": [],
+      "missing": [
+        "client: actual repair8 sample count"
+      ],
+      "observations": {
+        "host": {
+          "normal": {
+            "count": 36600,
+            "p95_ms": 1.38,
+            "p99_ms": 1.641,
+            "max_ms": 6.12
+          },
+          "repair8": {
+            "count": 0,
+            "p95_ms": null,
+            "p99_ms": null,
+            "max_ms": null
+          },
+          "presentation": {
+            "count": 37058,
+            "p95_ms": 16.800000000046566,
+            "p99_ms": 17.279999999998836,
+            "max_ms": 883.3399999999999
+          },
+          "cold_usable_menu_ms": 1967.4097090000002,
+          "sampled_wasm_linear_peak_bytes": 197066752,
+          "sampled_admitted_peak_bytes": 27708749,
+          "go_to_checked_result_seconds": 610.123503791,
+          "categories": {
+            "bootstrap": 30,
+            "pump": 306,
+            "advance1": 36600
+          },
+          "repairs_by_depth": [],
+          "max_budget_outliers": [],
+          "raw_sha256": {
+            "console.ndjson": "a3a54d74ebca1aef93a16f8832cc0b55373b18f49adc7bf68369bbf4d2157452",
+            "browser-samples.json": "7c8611af37c3578b1227f6e6153ffec73e8270be78ed85f3355ddff7e2d74e38"
+          },
+          "browser_version": "firefox/160.0.1",
+          "round": 9,
+          "eligible_delivery_cues": 20
+        },
+        "client": {
+          "normal": {
+            "count": 2084,
+            "p95_ms": 0.786,
+            "p99_ms": 0.875,
+            "max_ms": 1.13
+          },
+          "repair8": {
+            "count": 99,
+            "p95_ms": 2.244,
+            "p99_ms": 2.345,
+            "max_ms": 2.345
+          },
+          "presentation": {
+            "count": 36805,
+            "p95_ms": 18.239999999990687,
+            "p99_ms": 18.585000000000946,
+            "max_ms": 1264.935
+          },
+          "cold_usable_menu_ms": 1813.4196659999998,
+          "sampled_wasm_linear_peak_bytes": 197394432,
+          "sampled_admitted_peak_bytes": 29186098,
+          "go_to_checked_result_seconds": 610.108347209,
+          "categories": {
+            "bootstrap": 22,
+            "pump": 138,
+            "replacement": 1,
+            "repair": 34341,
+            "advance1": 2084,
+            "advance_many": 72
+          },
+          "repairs_by_depth": [
+            {
+              "planned": 1,
+              "executed": 1,
+              "count": 1,
+              "p95_ms": 0.97,
+              "max_ms": 0.97
+            },
+            {
+              "planned": 2,
+              "executed": 2,
+              "count": 1,
+              "p95_ms": 1.039,
+              "max_ms": 1.039
+            },
+            {
+              "planned": 3,
+              "executed": 3,
+              "count": 1,
+              "p95_ms": 0.964,
+              "max_ms": 0.964
+            },
+            {
+              "planned": 4,
+              "executed": 4,
+              "count": 1,
+              "p95_ms": 1.355,
+              "max_ms": 1.355
+            },
+            {
+              "planned": 5,
+              "executed": 0,
+              "count": 72,
+              "p95_ms": 1.375,
+              "max_ms": 1.579
+            },
+            {
+              "planned": 5,
+              "executed": 5,
+              "count": 84,
+              "p95_ms": 1.949,
+              "max_ms": 1.989
+            },
+            {
+              "planned": 6,
+              "executed": 0,
+              "count": 18204,
+              "p95_ms": 1.18,
+              "max_ms": 2.92
+            },
+            {
+              "planned": 6,
+              "executed": 5,
+              "count": 12,
+              "p95_ms": 1.945,
+              "max_ms": 1.945
+            },
+            {
+              "planned": 6,
+              "executed": 6,
+              "count": 11381,
+              "p95_ms": 2.02,
+              "max_ms": 3.53
+            },
+            {
+              "planned": 7,
+              "executed": 0,
+              "count": 1711,
+              "p95_ms": 1.225,
+              "max_ms": 1.415
+            },
+            {
+              "planned": 7,
+              "executed": 6,
+              "count": 26,
+              "p95_ms": 2.135,
+              "max_ms": 2.194
+            },
+            {
+              "planned": 7,
+              "executed": 7,
+              "count": 2618,
+              "p95_ms": 2.279,
+              "max_ms": 3.164
+            },
+            {
+              "planned": 8,
+              "executed": 8,
+              "count": 99,
+              "p95_ms": 2.244,
+              "max_ms": 2.345
+            },
+            {
+              "planned": 9,
+              "executed": 9,
+              "count": 65,
+              "p95_ms": 2.301,
+              "max_ms": 2.361
+            },
+            {
+              "planned": 10,
+              "executed": 0,
+              "count": 1,
+              "p95_ms": 0.78,
+              "max_ms": 0.78
+            },
+            {
+              "planned": 10,
+              "executed": 10,
+              "count": 37,
+              "p95_ms": 2.4,
+              "max_ms": 2.526
+            },
+            {
+              "planned": 11,
+              "executed": 11,
+              "count": 10,
+              "p95_ms": 2.615,
+              "max_ms": 2.615
+            },
+            {
+              "planned": 12,
+              "executed": 12,
+              "count": 10,
+              "p95_ms": 2.536,
+              "max_ms": 2.536
+            },
+            {
+              "planned": 13,
+              "executed": 0,
+              "count": 2,
+              "p95_ms": 1.09,
+              "max_ms": 1.09
+            },
+            {
+              "planned": 13,
+              "executed": 13,
+              "count": 5,
+              "p95_ms": 3.28,
+              "max_ms": 3.28
+            }
+          ],
+          "max_budget_outliers": [],
+          "raw_sha256": {
+            "console.ndjson": "2f33bb65e65eb6a73f61fd073a1cbf61bc48679ecbbc280b7f39d08288bc86bc",
+            "browser-samples.json": "0d96285032ccd6ce207b45386fc3156d3870733e398e9aa42669c91351a57eb9"
+          },
+          "browser_version": "Chrome/157.0.8103.79",
+          "round": 9,
+          "eligible_delivery_cues": 20
+        }
+      },
+      "binding": {
+        "actual_exit": 0,
+        "export_unchanged": true,
+        "helper_source_fence": true,
+        "service_clean": true
+      },
+      "input_source": [
+        "game-control"
+      ],
+      "report_sha256": "c2cb0a91a8c918596cecef4669c27d2c7cc0fac569b8fbac94dbd5a587dc21a1",
+      "assessment_sha256": "bec6f16424007eb27e09bcaa02de60a5f1efa79a08733eb59858a17d3b8cbc61"
+    },
+    "repair-frame-chrome-firefox": {
+      "roles": {
+        "host": "chrome",
+        "client": "firefox"
+      },
+      "ticks": 7200,
+      "functional": "FUNCTIONAL_SAMPLES_COLLECTED",
+      "same_final_bytes": true,
+      "assessment": "MEASUREMENTS_INCOMPLETE",
+      "functional_error": [],
+      "violations": [],
+      "missing": [
+        "host: sustained foreground duration",
+        "client: actual repair8 sample count",
+        "client: sustained foreground duration"
+      ],
+      "observations": {
+        "host": {
+          "normal": {
+            "count": 7196,
+            "p95_ms": 1.171,
+            "p99_ms": 1.32,
+            "max_ms": 6.106
+          },
+          "repair8": {
+            "count": 0,
+            "p95_ms": null,
+            "p99_ms": null,
+            "max_ms": null
+          },
+          "presentation": {
+            "count": 7721,
+            "p95_ms": 17.880000000004657,
+            "p99_ms": 18.5,
+            "max_ms": 1266.1299999999999
+          },
+          "cold_usable_menu_ms": 1782.674666,
+          "sampled_wasm_linear_peak_bytes": 197394432,
+          "sampled_admitted_peak_bytes": 36052454,
+          "go_to_checked_result_seconds": 120.22985337499999,
+          "categories": {
+            "bootstrap": 31,
+            "pump": 386,
+            "advance1": 7196,
+            "advance_many": 2
+          },
+          "repairs_by_depth": [],
+          "max_budget_outliers": [],
+          "raw_sha256": {
+            "console.ndjson": "a17fe24880e9fd8683f2c29ca413c3beac9db72e2b1cfe38ebd4e597216d38d5",
+            "browser-samples.json": "d4bed273264774a52695398e0071dbe885bd9fe792ed771519e70ce18a8984ea"
+          },
+          "browser_version": "Chrome/157.0.8103.79",
+          "round": 1,
+          "eligible_delivery_cues": 3
+        },
+        "client": {
+          "normal": {
+            "count": 2430,
+            "p95_ms": 1.14,
+            "p99_ms": 1.421,
+            "max_ms": 2.199
+          },
+          "repair8": {
+            "count": 42,
+            "p95_ms": 3.08,
+            "p99_ms": 3.24,
+            "max_ms": 3.24
+          },
+          "presentation": {
+            "count": 7443,
+            "p95_ms": 16.94000000000233,
+            "p99_ms": 17.31999999999971,
+            "max_ms": 450
+          },
+          "cold_usable_menu_ms": 2047.839,
+          "sampled_wasm_linear_peak_bytes": 197066752,
+          "sampled_admitted_peak_bytes": 37526399,
+          "go_to_checked_result_seconds": 120.197921375,
+          "categories": {
+            "bootstrap": 21,
+            "pump": 126,
+            "replacement": 1,
+            "advance1": 2430,
+            "repair": 4604,
+            "advance_many": 66
+          },
+          "repairs_by_depth": [
+            {
+              "planned": 2,
+              "executed": 0,
+              "count": 1,
+              "p95_ms": 0.62,
+              "max_ms": 0.62
+            },
+            {
+              "planned": 4,
+              "executed": 0,
+              "count": 1,
+              "p95_ms": 0.62,
+              "max_ms": 0.62
+            },
+            {
+              "planned": 6,
+              "executed": 0,
+              "count": 1,
+              "p95_ms": 0.401,
+              "max_ms": 0.401
+            },
+            {
+              "planned": 7,
+              "executed": 0,
+              "count": 1,
+              "p95_ms": 0.381,
+              "max_ms": 0.381
+            },
+            {
+              "planned": 8,
+              "executed": 0,
+              "count": 255,
+              "p95_ms": 1.599,
+              "max_ms": 10.22
+            },
+            {
+              "planned": 8,
+              "executed": 8,
+              "count": 42,
+              "p95_ms": 3.08,
+              "max_ms": 3.24
+            },
+            {
+              "planned": 9,
+              "executed": 0,
+              "count": 1347,
+              "p95_ms": 1.5,
+              "max_ms": 4.519
+            },
+            {
+              "planned": 9,
+              "executed": 8,
+              "count": 3,
+              "p95_ms": 2.96,
+              "max_ms": 2.96
+            },
+            {
+              "planned": 9,
+              "executed": 9,
+              "count": 336,
+              "p95_ms": 3.121,
+              "max_ms": 5.84
+            },
+            {
+              "planned": 10,
+              "executed": 0,
+              "count": 1571,
+              "p95_ms": 1.521,
+              "max_ms": 34.619
+            },
+            {
+              "planned": 10,
+              "executed": 9,
+              "count": 11,
+              "p95_ms": 3.141,
+              "max_ms": 3.141
+            },
+            {
+              "planned": 10,
+              "executed": 10,
+              "count": 679,
+              "p95_ms": 3.3,
+              "max_ms": 5.68
+            },
+            {
+              "planned": 11,
+              "executed": 0,
+              "count": 171,
+              "p95_ms": 1.6,
+              "max_ms": 2.199
+            },
+            {
+              "planned": 11,
+              "executed": 11,
+              "count": 76,
+              "p95_ms": 3.68,
+              "max_ms": 3.86
+            },
+            {
+              "planned": 12,
+              "executed": 0,
+              "count": 5,
+              "p95_ms": 2.961,
+              "max_ms": 2.961
+            },
+            {
+              "planned": 12,
+              "executed": 12,
+              "count": 45,
+              "p95_ms": 3.4,
+              "max_ms": 4.28
+            },
+            {
+              "planned": 13,
+              "executed": 13,
+              "count": 23,
+              "p95_ms": 3.939,
+              "max_ms": 4.201
+            },
+            {
+              "planned": 14,
+              "executed": 0,
+              "count": 2,
+              "p95_ms": 3.26,
+              "max_ms": 3.26
+            },
+            {
+              "planned": 14,
+              "executed": 14,
+              "count": 10,
+              "p95_ms": 5.141,
+              "max_ms": 5.141
+            },
+            {
+              "planned": 15,
+              "executed": 15,
+              "count": 5,
+              "p95_ms": 4.079,
+              "max_ms": 4.079
+            },
+            {
+              "planned": 16,
+              "executed": 0,
+              "count": 1,
+              "p95_ms": 8.019,
+              "max_ms": 8.019
+            },
+            {
+              "planned": 16,
+              "executed": 16,
+              "count": 4,
+              "p95_ms": 3.82,
+              "max_ms": 3.82
+            },
+            {
+              "planned": 17,
+              "executed": 17,
+              "count": 10,
+              "p95_ms": 8.039,
+              "max_ms": 8.039
+            },
+            {
+              "planned": 18,
+              "executed": 17,
+              "count": 2,
+              "p95_ms": 4.84,
+              "max_ms": 4.84
+            },
+            {
+              "planned": 18,
+              "executed": 18,
+              "count": 2,
+              "p95_ms": 4.96,
+              "max_ms": 4.96
+            }
+          ],
+          "max_budget_outliers": [],
+          "raw_sha256": {
+            "console.ndjson": "c2ee1a0d42b97cb135e5642a97a860606abe89c82fa1bc04c17ca5a825f97955",
+            "browser-samples.json": "5656e01d6191c0a07c865339c1cc059009b32bca3a835a6b962037ef9344c494"
+          },
+          "browser_version": "firefox/160.0.1",
+          "round": 1,
+          "eligible_delivery_cues": 3
+        }
+      },
+      "binding": {
+        "actual_exit": 0,
+        "export_unchanged": true,
+        "helper_source_fence": true,
+        "service_clean": true
+      },
+      "input_source": [],
+      "report_sha256": "b3dc39a5f38d82ca9c35dc498d270222f86a8f3ba2afd99061d7677435c76af3",
+      "assessment_sha256": "471ee673300d6dcb161f7202cf7488d14f6f46cde7b32dedee0c0bee467422f5"
+    },
+    "repair-frame-firefox-chrome": {
+      "roles": {
+        "host": "firefox",
+        "client": "chrome"
+      },
+      "ticks": 7200,
+      "functional": "FUNCTIONAL_SAMPLES_COLLECTED",
+      "same_final_bytes": true,
+      "assessment": "MEASUREMENTS_INCOMPLETE",
+      "functional_error": [],
+      "violations": [],
+      "missing": [
+        "host: sustained foreground duration",
+        "client: sustained foreground duration"
+      ],
+      "observations": {
+        "host": {
+          "normal": {
+            "count": 7196,
+            "p95_ms": 1.1,
+            "p99_ms": 1.401,
+            "max_ms": 3.7
+          },
+          "repair8": {
+            "count": 0,
+            "p95_ms": null,
+            "p99_ms": null,
+            "max_ms": null
+          },
+          "presentation": {
+            "count": 7686,
+            "p95_ms": 17.440000000000055,
+            "p99_ms": 17.60000000000582,
+            "max_ms": 983.3399999999999
+          },
+          "cold_usable_menu_ms": 2081.393209,
+          "sampled_wasm_linear_peak_bytes": 197066752,
+          "sampled_admitted_peak_bytes": 35975223,
+          "go_to_checked_result_seconds": 120.183264834,
+          "categories": {
+            "bootstrap": 32,
+            "pump": 320,
+            "advance1": 7196,
+            "advance_many": 2
+          },
+          "repairs_by_depth": [],
+          "max_budget_outliers": [],
+          "raw_sha256": {
+            "console.ndjson": "7268355597d5d91a9ec5f2081ca405d51507768140451aee9c4aa8ebf15636a9",
+            "browser-samples.json": "062c3c17f731d2845e788a8cc40a6031e84689fd7768c984144ab6a0f6021007"
+          },
+          "browser_version": "firefox/160.0.1",
+          "round": 1,
+          "eligible_delivery_cues": 3
+        },
+        "client": {
+          "normal": {
+            "count": 2223,
+            "p95_ms": 0.991,
+            "p99_ms": 1.126,
+            "max_ms": 1.256
+          },
+          "repair8": {
+            "count": 261,
+            "p95_ms": 2.124,
+            "p99_ms": 2.286,
+            "max_ms": 2.471
+          },
+          "presentation": {
+            "count": 7415,
+            "p95_ms": 17.5,
+            "p99_ms": 17.639999999999418,
+            "max_ms": 1182.93
+          },
+          "cold_usable_menu_ms": 1754.7334580000006,
+          "sampled_wasm_linear_peak_bytes": 197394432,
+          "sampled_admitted_peak_bytes": 37457880,
+          "go_to_checked_result_seconds": 120.16674491699999,
+          "categories": {
+            "bootstrap": 21,
+            "pump": 125,
+            "replacement": 1,
+            "advance1": 2223,
+            "repair": 4820,
+            "advance_many": 71
+          },
+          "repairs_by_depth": [
+            {
+              "planned": 1,
+              "executed": 0,
+              "count": 1,
+              "p95_ms": 0.61,
+              "max_ms": 0.61
+            },
+            {
+              "planned": 3,
+              "executed": 0,
+              "count": 1,
+              "p95_ms": 0.374,
+              "max_ms": 0.374
+            },
+            {
+              "planned": 4,
+              "executed": 0,
+              "count": 1,
+              "p95_ms": 0.425,
+              "max_ms": 0.425
+            },
+            {
+              "planned": 5,
+              "executed": 0,
+              "count": 1,
+              "p95_ms": 0.385,
+              "max_ms": 0.385
+            },
+            {
+              "planned": 7,
+              "executed": 0,
+              "count": 1,
+              "p95_ms": 0.77,
+              "max_ms": 0.77
+            },
+            {
+              "planned": 8,
+              "executed": 0,
+              "count": 909,
+              "p95_ms": 1.179,
+              "max_ms": 1.5
+            },
+            {
+              "planned": 8,
+              "executed": 8,
+              "count": 261,
+              "p95_ms": 2.124,
+              "max_ms": 2.471
+            },
+            {
+              "planned": 9,
+              "executed": 0,
+              "count": 1831,
+              "p95_ms": 1.221,
+              "max_ms": 1.449
+            },
+            {
+              "planned": 9,
+              "executed": 8,
+              "count": 2,
+              "p95_ms": 1.954,
+              "max_ms": 1.954
+            },
+            {
+              "planned": 9,
+              "executed": 9,
+              "count": 605,
+              "p95_ms": 2.26,
+              "max_ms": 2.66
+            },
+            {
+              "planned": 10,
+              "executed": 0,
+              "count": 712,
+              "p95_ms": 1.185,
+              "max_ms": 1.42
+            },
+            {
+              "planned": 10,
+              "executed": 9,
+              "count": 3,
+              "p95_ms": 1.999,
+              "max_ms": 1.999
+            },
+            {
+              "planned": 10,
+              "executed": 10,
+              "count": 329,
+              "p95_ms": 2.429,
+              "max_ms": 2.671
+            },
+            {
+              "planned": 11,
+              "executed": 0,
+              "count": 2,
+              "p95_ms": 1.22,
+              "max_ms": 1.22
+            },
+            {
+              "planned": 11,
+              "executed": 11,
+              "count": 69,
+              "p95_ms": 2.635,
+              "max_ms": 2.765
+            },
+            {
+              "planned": 12,
+              "executed": 12,
+              "count": 46,
+              "p95_ms": 2.536,
+              "max_ms": 2.681
+            },
+            {
+              "planned": 13,
+              "executed": 13,
+              "count": 28,
+              "p95_ms": 2.866,
+              "max_ms": 2.945
+            },
+            {
+              "planned": 14,
+              "executed": 14,
+              "count": 8,
+              "p95_ms": 3.225,
+              "max_ms": 3.225
+            },
+            {
+              "planned": 15,
+              "executed": 0,
+              "count": 1,
+              "p95_ms": 0.804,
+              "max_ms": 0.804
+            },
+            {
+              "planned": 15,
+              "executed": 15,
+              "count": 6,
+              "p95_ms": 2.876,
+              "max_ms": 2.876
+            },
+            {
+              "planned": 16,
+              "executed": 16,
+              "count": 3,
+              "p95_ms": 3.08,
+              "max_ms": 3.08
+            }
+          ],
+          "max_budget_outliers": [],
+          "raw_sha256": {
+            "console.ndjson": "9b9ad0ebd4ecc9656f655ddde27e59f95c72527202cba99ed2c15a8e46787aac",
+            "browser-samples.json": "3f774e0c2c8b92bf40d58286108354b990ee63b51d760356af2c7e5b831253f5"
+          },
+          "browser_version": "Chrome/157.0.8103.79",
+          "round": 1,
+          "eligible_delivery_cues": 3
+        }
+      },
+      "binding": {
+        "actual_exit": 0,
+        "export_unchanged": true,
+        "helper_source_fence": true,
+        "service_clean": true
+      },
+      "input_source": [],
+      "report_sha256": "f6d0a80ea0ebb6baa07e0643aea3dbc3f2cdd1955c6c7580f0072d2ea47e77a9",
+      "assessment_sha256": "a244cccce3fc1b2438b20a4ff8393658e825a1aebaa82a4b88469e1b9d972839"
+    },
+    "sustained-frame-chrome-firefox": {
+      "roles": {
+        "host": "chrome",
+        "client": "firefox"
+      },
+      "ticks": 36600,
+      "functional": "FUNCTIONAL_SAMPLES_COLLECTED",
+      "same_final_bytes": true,
+      "assessment": "MEASURED_BUDGETS_PASS",
+      "functional_error": [],
+      "violations": [],
+      "missing": [],
+      "observations": {
+        "host": {
+          "normal": {
+            "count": 36598,
+            "p95_ms": 1.079,
+            "p99_ms": 1.235,
+            "max_ms": 5.215
+          },
+          "repair8": {
+            "count": 0,
+            "p95_ms": null,
+            "p99_ms": null,
+            "max_ms": null
+          },
+          "presentation": {
+            "count": 37135,
+            "p95_ms": 17.494999999995343,
+            "p99_ms": 17.630000000004657,
+            "max_ms": 1182.8449999999998
+          },
+          "cold_usable_menu_ms": 1729.5439579999997,
+          "sampled_wasm_linear_peak_bytes": 197394432,
+          "sampled_admitted_peak_bytes": 36046294,
+          "go_to_checked_result_seconds": 610.199172334,
+          "categories": {
+            "bootstrap": 31,
+            "pump": 407,
+            "advance1": 36598,
+            "advance_many": 1
+          },
+          "repairs_by_depth": [],
+          "max_budget_outliers": [],
+          "raw_sha256": {
+            "console.ndjson": "52e0f11a84a28a4143de10fb89bbbd9085c210f5a087dea94e8d059aa9ed6de9",
+            "browser-samples.json": "3c1298856cbcf297221803fbcfd5762ce530816e62a6bc07f26881899773a432"
+          },
+          "browser_version": "Chrome/157.0.8103.79",
+          "round": 10,
+          "eligible_delivery_cues": 26
+        },
+        "client": {
+          "normal": {
+            "count": 11507,
+            "p95_ms": 0.76,
+            "p99_ms": 0.96,
+            "max_ms": 2.701
+          },
+          "repair8": {
+            "count": 2996,
+            "p95_ms": 2.24,
+            "p99_ms": 2.601,
+            "max_ms": 7.779
+          },
+          "presentation": {
+            "count": 36860,
+            "p95_ms": 17.44000000000233,
+            "p99_ms": 17.619999999995343,
+            "max_ms": 467.2399999999998
+          },
+          "cold_usable_menu_ms": 2168.2876669999996,
+          "sampled_wasm_linear_peak_bytes": 197066752,
+          "sampled_admitted_peak_bytes": 37519213,
+          "go_to_checked_result_seconds": 610.165705625,
+          "categories": {
+            "bootstrap": 21,
+            "pump": 510,
+            "replacement": 1,
+            "advance1": 11507,
+            "repair": 24192,
+            "advance_many": 433
+          },
+          "repairs_by_depth": [
+            {
+              "planned": 1,
+              "executed": 0,
+              "count": 1,
+              "p95_ms": 0.36,
+              "max_ms": 0.36
+            },
+            {
+              "planned": 3,
+              "executed": 0,
+              "count": 1,
+              "p95_ms": 0.5,
+              "max_ms": 0.5
+            },
+            {
+              "planned": 5,
+              "executed": 0,
+              "count": 1,
+              "p95_ms": 0.42,
+              "max_ms": 0.42
+            },
+            {
+              "planned": 6,
+              "executed": 0,
+              "count": 1,
+              "p95_ms": 0.419,
+              "max_ms": 0.419
+            },
+            {
+              "planned": 8,
+              "executed": 0,
+              "count": 2935,
+              "p95_ms": 1.199,
+              "max_ms": 3.759
+            },
+            {
+              "planned": 8,
+              "executed": 8,
+              "count": 2996,
+              "p95_ms": 2.24,
+              "max_ms": 7.779
+            },
+            {
+              "planned": 9,
+              "executed": 0,
+              "count": 6043,
+              "p95_ms": 1.18,
+              "max_ms": 9.201
+            },
+            {
+              "planned": 9,
+              "executed": 8,
+              "count": 134,
+              "p95_ms": 2.281,
+              "max_ms": 2.96
+            },
+            {
+              "planned": 9,
+              "executed": 9,
+              "count": 6347,
+              "p95_ms": 2.36,
+              "max_ms": 7.82
+            },
+            {
+              "planned": 10,
+              "executed": 0,
+              "count": 2644,
+              "p95_ms": 1.14,
+              "max_ms": 3.601
+            },
+            {
+              "planned": 10,
+              "executed": 9,
+              "count": 71,
+              "p95_ms": 2.281,
+              "max_ms": 2.541
+            },
+            {
+              "planned": 10,
+              "executed": 10,
+              "count": 2873,
+              "p95_ms": 2.5,
+              "max_ms": 9.22
+            },
+            {
+              "planned": 11,
+              "executed": 0,
+              "count": 1,
+              "p95_ms": 1.301,
+              "max_ms": 1.301
+            },
+            {
+              "planned": 11,
+              "executed": 11,
+              "count": 64,
+              "p95_ms": 2.761,
+              "max_ms": 2.821
+            },
+            {
+              "planned": 12,
+              "executed": 12,
+              "count": 34,
+              "p95_ms": 2.98,
+              "max_ms": 3.061
+            },
+            {
+              "planned": 13,
+              "executed": 13,
+              "count": 15,
+              "p95_ms": 3.161,
+              "max_ms": 3.161
+            },
+            {
+              "planned": 14,
+              "executed": 14,
+              "count": 8,
+              "p95_ms": 3.28,
+              "max_ms": 3.28
+            },
+            {
+              "planned": 15,
+              "executed": 15,
+              "count": 3,
+              "p95_ms": 3.321,
+              "max_ms": 3.321
+            },
+            {
+              "planned": 16,
+              "executed": 16,
+              "count": 6,
+              "p95_ms": 3.78,
+              "max_ms": 3.78
+            },
+            {
+              "planned": 17,
+              "executed": 0,
+              "count": 1,
+              "p95_ms": 1.12,
+              "max_ms": 1.12
+            },
+            {
+              "planned": 17,
+              "executed": 17,
+              "count": 9,
+              "p95_ms": 10.52,
+              "max_ms": 10.52
+            },
+            {
+              "planned": 18,
+              "executed": 17,
+              "count": 1,
+              "p95_ms": 3.94,
+              "max_ms": 3.94
+            },
+            {
+              "planned": 18,
+              "executed": 18,
+              "count": 3,
+              "p95_ms": 4.081,
+              "max_ms": 4.081
+            }
+          ],
+          "max_budget_outliers": [],
+          "raw_sha256": {
+            "console.ndjson": "baf07cf1574bbb760f6bec54798e335143c0c55f8a7e77e227753d1ef43c3893",
+            "browser-samples.json": "4a128023ff089e77ad580cfd4b746caf5d2f008752e65cae0080d35297d77595"
+          },
+          "browser_version": "firefox/160.0.1",
+          "round": 10,
+          "eligible_delivery_cues": 26
+        }
+      },
+      "binding": {
+        "actual_exit": 0,
+        "export_unchanged": true,
+        "helper_source_fence": true,
+        "service_clean": true
+      },
+      "input_source": [
+        "game-control"
+      ],
+      "report_sha256": "dc13d5811fa6bc6bfe48e99dc2be5a8d8e66893ed8043c4b6523bfa4a59a2057",
+      "assessment_sha256": "e05359c0a8b2762cc88cd034a5268b849face258d0d9cdf499557b55f4f2ea3c"
+    },
+    "sustained-frame-firefox-chrome": {
+      "roles": {
+        "host": "firefox",
+        "client": "chrome"
+      },
+      "ticks": 36600,
+      "functional": "FUNCTIONAL_SAMPLES_COLLECTED",
+      "same_final_bytes": true,
+      "assessment": "BUDGET_REJECTED",
+      "functional_error": [],
+      "violations": [
+        "host: normal max_ms"
+      ],
+      "missing": [],
+      "observations": {
+        "host": {
+          "normal": {
+            "count": 36596,
+            "p95_ms": 1.14,
+            "p99_ms": 1.481,
+            "max_ms": 22.54
+          },
+          "repair8": {
+            "count": 0,
+            "p95_ms": null,
+            "p99_ms": null,
+            "max_ms": null
+          },
+          "presentation": {
+            "count": 37088,
+            "p95_ms": 17.440000000060536,
+            "p99_ms": 17.619999999995343,
+            "max_ms": 500.72
+          },
+          "cold_usable_menu_ms": 2034.8354580000002,
+          "sampled_wasm_linear_peak_bytes": 197066752,
+          "sampled_admitted_peak_bytes": 36043648,
+          "go_to_checked_result_seconds": 610.232607333,
+          "categories": {
+            "bootstrap": 32,
+            "pump": 327,
+            "advance1": 36596,
+            "advance_many": 2
+          },
+          "repairs_by_depth": [],
+          "max_budget_outliers": [
+            {
+              "sequence": 3675,
+              "frame": 3752,
+              "elapsed_us": 22540,
+              "from_tick": 3330,
+              "to_tick": 3331,
+              "executed_repair_steps": 0,
+              "category": "advance1"
+            }
+          ],
+          "raw_sha256": {
+            "console.ndjson": "67b028333db0ee4a0d2c4a134e89e952a3ac171e7b75bb4b0ab6fdffe8c27956",
+            "browser-samples.json": "99924e737e110d2a99ee85c775d2d5f540295e339816eb0a2a8f4b55b2368a65"
+          },
+          "browser_version": "firefox/160.0.1",
+          "round": 10,
+          "eligible_delivery_cues": 28
+        },
+        "client": {
+          "normal": {
+            "count": 11468,
+            "p95_ms": 1.015,
+            "p99_ms": 1.146,
+            "max_ms": 1.355
+          },
+          "repair8": {
+            "count": 3343,
+            "p95_ms": 2.165,
+            "p99_ms": 2.306,
+            "max_ms": 2.52
+          },
+          "presentation": {
+            "count": 36826,
+            "p95_ms": 17.5,
+            "p99_ms": 17.630000000004657,
+            "max_ms": 1233.51
+          },
+          "cold_usable_menu_ms": 1929.1958329999998,
+          "sampled_wasm_linear_peak_bytes": 197394432,
+          "sampled_admitted_peak_bytes": 37517758,
+          "go_to_checked_result_seconds": 610.21637875,
+          "categories": {
+            "bootstrap": 21,
+            "pump": 490,
+            "replacement": 1,
+            "repair": 24282,
+            "advance1": 11468,
+            "advance_many": 403
+          },
+          "repairs_by_depth": [
+            {
+              "planned": 1,
+              "executed": 0,
+              "count": 1,
+              "p95_ms": 0.461,
+              "max_ms": 0.461
+            },
+            {
+              "planned": 3,
+              "executed": 0,
+              "count": 1,
+              "p95_ms": 0.35,
+              "max_ms": 0.35
+            },
+            {
+              "planned": 5,
+              "executed": 0,
+              "count": 1,
+              "p95_ms": 0.38,
+              "max_ms": 0.38
+            },
+            {
+              "planned": 6,
+              "executed": 0,
+              "count": 1,
+              "p95_ms": 0.365,
+              "max_ms": 0.365
+            },
+            {
+              "planned": 7,
+              "executed": 0,
+              "count": 1,
+              "p95_ms": 0.37,
+              "max_ms": 0.37
+            },
+            {
+              "planned": 8,
+              "executed": 0,
+              "count": 2657,
+              "p95_ms": 1.205,
+              "max_ms": 1.594
+            },
+            {
+              "planned": 8,
+              "executed": 8,
+              "count": 3343,
+              "p95_ms": 2.165,
+              "max_ms": 2.52
+            },
+            {
+              "planned": 9,
+              "executed": 0,
+              "count": 5613,
+              "p95_ms": 1.245,
+              "max_ms": 1.59
+            },
+            {
+              "planned": 9,
+              "executed": 8,
+              "count": 146,
+              "p95_ms": 2.26,
+              "max_ms": 2.41
+            },
+            {
+              "planned": 9,
+              "executed": 9,
+              "count": 6954,
+              "p95_ms": 2.291,
+              "max_ms": 2.746
+            },
+            {
+              "planned": 10,
+              "executed": 0,
+              "count": 2488,
+              "p95_ms": 1.236,
+              "max_ms": 1.464
+            },
+            {
+              "planned": 10,
+              "executed": 8,
+              "count": 1,
+              "p95_ms": 1.861,
+              "max_ms": 1.861
+            },
+            {
+              "planned": 10,
+              "executed": 9,
+              "count": 76,
+              "p95_ms": 2.315,
+              "max_ms": 2.365
+            },
+            {
+              "planned": 10,
+              "executed": 10,
+              "count": 2848,
+              "p95_ms": 2.385,
+              "max_ms": 2.759
+            },
+            {
+              "planned": 11,
+              "executed": 0,
+              "count": 3,
+              "p95_ms": 1.235,
+              "max_ms": 1.235
+            },
+            {
+              "planned": 11,
+              "executed": 11,
+              "count": 67,
+              "p95_ms": 2.576,
+              "max_ms": 2.645
+            },
+            {
+              "planned": 12,
+              "executed": 12,
+              "count": 42,
+              "p95_ms": 2.679,
+              "max_ms": 2.9
+            },
+            {
+              "planned": 13,
+              "executed": 13,
+              "count": 20,
+              "p95_ms": 2.68,
+              "max_ms": 2.805
+            },
+            {
+              "planned": 14,
+              "executed": 13,
+              "count": 1,
+              "p95_ms": 3.07,
+              "max_ms": 3.07
+            },
+            {
+              "planned": 14,
+              "executed": 14,
+              "count": 3,
+              "p95_ms": 2.89,
+              "max_ms": 2.89
+            },
+            {
+              "planned": 15,
+              "executed": 15,
+              "count": 10,
+              "p95_ms": 3.455,
+              "max_ms": 3.455
+            },
+            {
+              "planned": 16,
+              "executed": 15,
+              "count": 2,
+              "p95_ms": 2.73,
+              "max_ms": 2.73
+            },
+            {
+              "planned": 16,
+              "executed": 16,
+              "count": 3,
+              "p95_ms": 2.929,
+              "max_ms": 2.929
+            }
+          ],
+          "max_budget_outliers": [],
+          "raw_sha256": {
+            "console.ndjson": "28ff2ee3b90838b43719b8bd77e540353eb851a6f48e56d75ca6461206800874",
+            "browser-samples.json": "0335250eef0f21f6f0b149b23dd1a10f50ebd3d23ca0aea2617a07a7ffc9e69c"
+          },
+          "browser_version": "Chrome/157.0.8103.79",
+          "round": 10,
+          "eligible_delivery_cues": 28
+        }
+      },
+      "binding": {
+        "actual_exit": 0,
+        "export_unchanged": true,
+        "helper_source_fence": true,
+        "service_clean": true
+      },
+      "input_source": [
+        "game-control"
+      ],
+      "report_sha256": "79b2654f2d20186860d516c5c065e0bd1c9d2959c7a56775f7a2c11e172a0897",
+      "assessment_sha256": "e9b2a6986c914f28e26c46fe091e1265eac87c0ece658b50a5d3edae632814df"
+    }
+  }
+}

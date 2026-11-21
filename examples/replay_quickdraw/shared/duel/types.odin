@@ -7,7 +7,7 @@ import h "godot:replay/history"
 import net "godot:replay/net"
 import lb "godot:replay/lobby"
 
-CONTENT :: u64(0x52515549434b4433)
+CONTENT :: u64(0x52515549434b4434)
 SEATS :: 4
 HZ :: u32(60)
 RUN_SPEED :: f32(2.2)
@@ -56,6 +56,7 @@ World :: struct {
 }
 
 Controls :: struct {
+    sample_id:   u32, // opaque shot capture ID; unused by game rules
     move, drone: [2]i8,
     aim:         u16,
     buttons:     u8,

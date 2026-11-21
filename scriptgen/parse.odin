@@ -2101,6 +2101,10 @@ scan_bound_procs :: proc(s: ^Script, path, src: string, file: ^ast.File) {
         // loop). NOT a Godot-callable method: it is issued from Odin code via the
         // generated `<proc>_cmd` wrapper, so it never joins the method tables. Checked
         // before the lifecycle match so a command can never be misread as a hook.
+        if has_attr(vd, "gd_interaction") && !has_attr(vd, "gd_command") {
+            error_at(Loc{path, name_ident.pos.line}, "gd_interaction must accompany gd_command")
+        }
+
         if has_attr(vd, "gd_command") {
             config := command_config(vd, src)
             parse_command(s, src, Loc{path, name_ident.pos.line}, proc_name, pt, config)
@@ -3307,12 +3311,38 @@ build_command_info :: proc(
     // never a wire arg). Detect and skip it — the decode thunk passes `self` there.
     start := 1
 
-    if allow_owner && len(pt.params.list) > 1 {
+    if allow_owner && !config.has_interaction && len(pt.params.list) > 1 {
         p1 := strings.trim_space(node_text(src, pt.params.list[1].type))
 
         if strings.has_prefix(p1, "^") {
             cmd.owner = true
             start = 2
+        }
+    }
+
+    // Direct receipt-only actions may resolve every participant on the authority.
+    // The game pointer and issuer are local capabilities, never packet fields.
+    if (!allow_owner || config.has_interaction) && len(pt.params.list) > 1 {
+        f := pt.params.list[1]
+
+        if len(f.names) == 1 {
+            if name, named := f.names[0].derived.(^ast.Ident); named && name.name == "game" {
+                game_type := strings.trim_space(node_text(src, f.type))
+
+                if strings.has_prefix(game_type, "^") {
+                    if cmd.policy_predict {
+                        error_at(
+                            loc,
+                            "command %s: a game parameter requires a non-predicted authority decision",
+                            proc_name,
+                        )
+                        return cmd, false
+                    }
+
+                    cmd.authority_game = strings.trim_space(game_type[1:])
+                    start = 2
+                }
+            }
         }
     }
 
@@ -3334,6 +3364,27 @@ build_command_info :: proc(
                 cmd.wants_by = true
                 start += 1
             }
+        }
+    }
+
+    if config.has_interaction {
+        cmd.interaction = parse_interaction(config.interaction, loc)
+
+        if cmd.authority_game == "" || cmd.policy_predict {
+            error_at(loc, "gd_interaction requires an immediate receipt-only command declaring its game owner")
+            ok = false
+        }
+
+        if cmd.interaction.origin != "" {
+            if len(pt.params.list) <= start ||
+               len(pt.params.list[start].names) != 1 ||
+               node_text(src, pt.params.list[start].names[0]) != "origin" ||
+               node_text(src, pt.params.list[start].type) != "[3]f32" {
+                error_at(loc, "gd_interaction origin requires origin: [3]f32 after game and optional by")
+                return cmd, false
+            }
+
+            start += 1
         }
     }
 
@@ -3433,6 +3484,26 @@ build_command_info :: proc(
             proc_name,
         )
         ok = false
+    }
+
+    if cmd.interaction.declared {
+        cmd.interaction.authored_args = len(cmd.args)
+
+        for arg in cmd.args {
+            if strings.has_prefix(arg.name, "_use_") || arg.name == "captured" || arg.name == "_sample" {
+                error_at(loc, "gd_interaction argument %s conflicts with the capture wrapper", arg.name)
+            }
+        }
+
+        if cmd.interaction.revision != "" {
+            append(&cmd.args, Command_Arg{name = "_use_revision", type_text = "u32", wire = "u32"})
+        }
+
+        if cmd.interaction.origin != "" {
+            for name in ([?]string{"_use_x", "_use_y", "_use_z"}) {
+                append(&cmd.args, Command_Arg{name = name, type_text = "f32", wire = "f32"})
+            }
+        }
     }
 
     return cmd, ok
@@ -5640,6 +5711,10 @@ attr_value :: proc(vd: ^ast.Value_Decl, name: string) -> (string, bool) {
 // type-checks it. Quoted values survive only as a rejected-form diagnostic. A
 // bare marker resolves later to ACTION_OWNER.
 command_config :: proc(vd: ^ast.Value_Decl, src: string) -> Command_Config {
+    config: Command_Config
+    config.has_interaction = has_attr(vd, "gd_interaction")
+    config.interaction, _ = attr_value(vd, "gd_interaction")
+
     for attr in vd.attributes {
         for elem in attr.elems {
             fv, ok := elem.derived.(^ast.Field_Value)
@@ -5657,14 +5732,16 @@ command_config :: proc(vd: ^ast.Value_Decl, src: string) -> Command_Config {
             raw := strings.trim_space(node_text(src, fv.value))
 
             if len(raw) >= 2 && (raw[0] == '"' || raw[0] == '`') {
-                return Command_Config{invalid_quote = raw}
+                config.invalid_quote = raw
+                return config
             }
 
-            return Command_Config{policy_expr = raw}
+            config.policy_expr = raw
+            return config
         }
     }
 
-    return {}
+    return config
 }
 
 // Total number of parameters (expanding multi-name fields).

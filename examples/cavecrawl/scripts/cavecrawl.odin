@@ -122,11 +122,12 @@ Cave_Rock :: struct {
 }
 
 CaveLobby :: struct {
-    owner:           gd.Node,
-    ses:             ksess.Session,
-    comms:           kcomms.Comms,
-    boot:            kboot.Boot, // lobby/chat/score/legend/wire/stage/world — kit-built, game-owned
-    running:         bool, // hosting or joining (transport is up)
+    owner:            gd.Node,
+    ses:              ksess.Session,
+    comms:            kcomms.Comms,
+    boot:             kboot.Boot, // lobby/chat/score/legend/wire/stage/world — kit-built, game-owned
+    revive_price:     gd.Int `gd:"export,range=0:99:1"`, // gems transferred on a successful rescue
+    running:          bool, // hosting or joining (transport is up)
 
     // The authored entity scenes, assigned in cave.tscn's inspector. Each
     // tag's `entity=Name:id` IS the factory declaration: the struct this
@@ -134,82 +135,86 @@ CaveLobby :: struct {
     // consts, the kind table, and the typed hooks' dispatch from these;
     // kboot.boot_entities (ready(), below) drives it. Bodies, particles,
     // and layout stay in the editor.
-    spelunker_scene: ^gd.Resource `gd:"entity=Spelunker:1"`,
-    chest_scene:     ^gd.Resource `gd:"entity=Chest:2"`,
-    door_scene:      ^gd.Resource `gd:"entity=Door:3"`,
-    pickup_scene:    ^gd.Resource `gd:"entity=Pickup:4"`,
-    dweller_scene:   ^gd.Resource `gd:"entity=Dweller:5"`,
-    level_scene:     ^gd.Resource `gd:"entity=Level:6"`,
-    relic_scene:     ^gd.Resource `gd:"entity=Relic:7"`,
+    spelunker_scene:  ^gd.Resource `gd:"entity=Spelunker:1"`,
+    chest_scene:      ^gd.Resource `gd:"entity=Chest:2"`,
+    door_scene:       ^gd.Resource `gd:"entity=Door:3"`,
+    pickup_scene:     ^gd.Resource `gd:"entity=Pickup:4"`,
+    dweller_scene:    ^gd.Resource `gd:"entity=Dweller:5"`,
+    level_scene:      ^gd.Resource `gd:"entity=Level:6"`,
+    relic_scene:      ^gd.Resource `gd:"entity=Relic:7"`,
 
     // The campaign: one CaveLevelDef data asset per floor (scene + loot +
     // waves), authored in the inspector.
-    floor1_def:      ^gd.Resource `gd:"export,resource=CaveLevelDef"`,
-    floor2_def:      ^gd.Resource `gd:"export,resource=CaveLevelDef"`,
+    floor1_def:       ^gd.Resource `gd:"export,resource=CaveLevelDef"`,
+    floor2_def:       ^gd.Resource `gd:"export,resource=CaveLevelDef"`,
 
     // The current floor, as loaded on THIS peer: the scene instance under
     // `stage`, plus the host-side caches read from its def + markers.
-    scenery:         gd.Node, // the loaded level_N.tscn instance (nil pre-game)
-    scenery_depth:   u8, // which depth `scenery` shows
-    dens:            [2][3]f32, // host: den positions, from the floor's markers
-    waves:           [MAX_WAVES]kai.Wave, // host: the floor's wave plan
-    waves_n:         int,
+    scenery:          gd.Node, // the loaded level_N.tscn instance (nil pre-game)
+    scenery_depth:    u8, // which depth `scenery` shows
+    dens:             [2][3]f32, // host: den positions, from the floor's markers
+    waves:            [MAX_WAVES]kai.Wave, // host: the floor's wave plan
+    waves_n:          int,
 
     // ---- the world (phase 3) ----
-    table:           kitems.Table,
-    prompt:          kui.Prompt,
-    inv:             kui.Inv,
-    spelunkers:      map[knet.Net_Id]^Spelunker,
-    chests:          map[knet.Net_Id]^Chest,
-    doors:           map[knet.Net_Id]^Door,
-    pickups:         map[knet.Net_Id]^Pickup,
-    dwellers:        map[knet.Net_Id]^Dweller,
-    avatar_of:       map[knet.Player_Id]knet.Net_Id,
-    me_spel:         ^Spelunker, // my avatar (nil until spawned)
-    level:           ^Level, // the run's depth marker (nil until spawned)
-    floors_n:        int, // how deep the cave goes (CAVE_FLOORS env shrinks it for tests)
-    kicked_out:      bool, // we were removed on purpose — mutes the host-left line that follows
-    steam_on:        bool, // GodotSteam present + initialized (kit/steamgd)
-    relic:           ^Relic, // the carryable (ownership-transfer demo); nil pre-world
-    relic_id:        knet.Net_Id,
-    steam_signals:   steamgd.Subscription,
-    steam_lobby:     u64, // the Steam lobby we host or sit in (invite target)
-    deny_reason:     int, // last Ev_Join_Denied reason (-1 = none); drivers read it
-    started:         bool, // the world is live
-    walking:         bool, // headless drivers steer via walk_to
-    walk_target:     gd.Vector2,
-    target_id:       knet.Net_Id, // what the prompt points at right now
-    target_kind:     int, // 0 none, 1 chest, 2 door, 3 pickup
+    table:            kitems.Table,
+    prompt:           kui.Prompt,
+    inv:              kui.Inv,
+    spelunkers:       map[knet.Net_Id]^Spelunker,
+    chests:           map[knet.Net_Id]^Chest,
+    doors:            map[knet.Net_Id]^Door,
+    pickups:          map[knet.Net_Id]^Pickup,
+    dwellers:         map[knet.Net_Id]^Dweller,
+    avatar_of:        map[knet.Player_Id]knet.Net_Id,
+    me_spel:          ^Spelunker, // my avatar (nil until spawned)
+    level:            ^Level, // the run's depth marker (nil until spawned)
+    floors_n:         int, // how deep the cave goes (CAVE_FLOORS env shrinks it for tests)
+    kicked_out:       bool, // we were removed on purpose — mutes the host-left line that follows
+    steam_on:         bool, // GodotSteam present + initialized (kit/steamgd)
+    relic:            ^Relic, // the carryable (ownership-transfer demo); nil pre-world
+    relic_id:         knet.Net_Id,
+    steam_signals:    steamgd.Subscription,
+    steam_lobby:      u64, // the Steam lobby we host or sit in (invite target)
+    deny_reason:      int, // last Ev_Join_Denied reason (-1 = none); drivers read it
+    started:          bool, // the world is live
+    walking:          bool, // headless drivers steer via walk_to
+    walk_target:      gd.Vector2,
+    target_id:        knet.Net_Id, // what the prompt points at right now
+    purchase_receipt: ksess.Action_Receipt,
+    purchasing:       bool,
+    refused_chest:    knet.Net_Id,
+    refusal_until:    f64,
+    target_kind:      int, // 0 none, 1 chest, 2 door, 3 pickup
 
     // ---- combat (phase 4) ----
-    cols:            kcombat.Combat_Cols, // host: the auto-published ledger columns
-    flying:          [dynamic]Cave_Rock, // host: the authoritative rock sim
-    tracers:         kfx.Tracers, // every peer: the rocks on THIS screen (px/tick -> px/s, see rocks.odin)
-    fires:           kcombat.Fire_Route, // the announcement listener's registration
-    fx:              kfx.Bursts, // every peer: live particle bursts (fx.odin narrates, kit/fx reaps)
-    respawn_at:      map[knet.Net_Id]int `gd:"backup"`, // host: resurrection clocks
+    cols:             kcombat.Combat_Cols, // host: the auto-published ledger columns
+    flying:           [dynamic]Cave_Rock, // host: the authoritative rock sim
+    tracers:          kfx.Tracers, // every peer: the rocks on THIS screen (px/tick -> px/s, see rocks.odin)
+    fires:            kcombat.Fire_Route, // the announcement listener's registration
+    fx:               kfx.Bursts, // every peer: live particle bursts (fx.odin narrates, kit/fx reaps)
+    respawn_at:       map[knet.Net_Id]int `gd:"backup"`, // host: resurrection clocks
 
     // ---- dwellers (phase 5, host-side) ----
     // The host-local campaign state a takeover (and a save) must carry — TAGGED,
     // not hand-serialized: scriptgen emits the versioned cave_lobby_backup_write/
     // _read pair over exactly these fields (see save.odin). Maps ride whole.
-    brains:          map[knet.Net_Id]Dweller_Brain `gd:"backup"`,
-    director:        kai.Director `gd:"backup"`,
-    slain_col:       ksess.Stat_Col, // the game's own scoreboard column
+    brains:           map[knet.Net_Id]Dweller_Brain `gd:"backup"`,
+    director:         kai.Director `gd:"backup"`,
+    slain_col:        ksess.Stat_Col, // the game's own scoreboard column
     // UNTAGGED on purpose: a print latch, not campaign state. A successor host
     // re-earns it on its first bent path (host.odin's CAVE_NAV_BENT receipt) —
     // backing it up would only teach the new host to stay quiet.
-    nav_bent:        bool,
-    dens_used:       int `gd:"backup"`, // round-robin den picker
-    last_wave:       int `gd:"backup"`, // wave-announcement edge
-    host_ticks:      int `gd:"backup"`, // host: game ticks elapsed
-    hud_hp:          kui.Hp_Bar,
-    hud_ab:          kui.Abilities_Bar,
-    chat_sent:       bool, // the Enter that submitted a line must not also re-open chat
-    host_gone:       bool, // the driver's poll mirror (the KIT holds the mechanics latch now)
-    greeted:         bool, // @(gd_message) dogfood: the one-time greeting fired (not on migration re-welcomes)
-    succ_seen:       int, // Ev_Succession count (latched; drivers poll it — host_gone flips back within a frame)
-    issue_at:        f64, // when my last command left (confirm latency proof)
+    nav_bent:         bool,
+    dens_used:        int `gd:"backup"`, // round-robin den picker
+    last_wave:        int `gd:"backup"`, // wave-announcement edge
+    host_ticks:       int `gd:"backup"`, // host: game ticks elapsed
+    hud_hp:           kui.Hp_Bar,
+    hud_ab:           kui.Abilities_Bar,
+    chat_sent:        bool, // the Enter that submitted a line must not also re-open chat
+    host_gone:        bool, // the driver's poll mirror (the KIT holds the mechanics latch now)
+    greeted:          bool, // @(gd_message) dogfood: the one-time greeting fired (not on migration re-welcomes)
+    succ_seen:        int, // Ev_Succession count (latched; drivers poll it — host_gone flips back within a frame)
+    issue_at:         f64, // when my last command left (confirm latency proof)
 }
 
 now_s :: knet.now_s // the toolkit's monotonic clock, under the game's short name
@@ -337,6 +342,17 @@ cave_lobby_process :: proc(self: ^CaveLobby, delta: f64) {
     // Preamble + boilerplate event reactions live in kit/boot; every event is
     // re-yielded below, so the game switch stays complete.
     events, marks, ticks := kboot.boot_pump(&self.boot, delta, now_s())
+
+    if self.purchasing {
+        if result, ready := ksess.session_action_poll(&self.ses, self.purchase_receipt); ready {
+            self.purchasing = false
+            gd.print_str(fmt.tprintf("CAVE_BUY_RESULT state=%v reason=%v", result.state, result.reason))
+
+            if result.state == .Rejected {
+                self.refusal_until = now_s() + 1
+            }
+        }
+    }
 
     if self.started {
         // Visuals fly FIRST, on the frame clock (smooth on any refresh
@@ -648,8 +664,18 @@ cave_lobby_command_executed :: proc(
     seq: knet.Intent_Seq,
     model: knet.Action_Model,
 ) {
-    _, _, _ = player, seq, model
-    gd.print_str(fmt.tprintf("CAVE_EXEC ok=%v reason=%v entity=%d cmd=%d", reason == .None, reason, u32(entity), cmd))
+    gd.print_str(
+        fmt.tprintf(
+            "CAVE_EXEC ok=%v reason=%v entity=%d cmd=%d by=%d seq=%d model=%v",
+            reason == .None,
+            reason,
+            u32(entity),
+            cmd,
+            u64(player),
+            u32(seq),
+            model,
+        ),
+    )
 }
 
 @(gd_half)
@@ -674,8 +700,16 @@ cave_lobby_command_rejected :: proc(
     reason: knet.Action_Reject_Reason,
     model: knet.Action_Model,
 ) {
-    _, _, _ = seq, cmd, model
-    gd.print_str(fmt.tprintf("CAVE_REJECT reason=%v entity=%d", reason, u32(entity)))
+    gd.print_str(
+        fmt.tprintf(
+            "CAVE_REJECT reason=%v entity=%d cmd=%d seq=%d model=%v",
+            reason,
+            u32(entity),
+            cmd,
+            u32(seq),
+            model,
+        ),
+    )
 }
 
 // THE FLOOR EDGE — the descent, minus the seen_depth mirror: the replicated

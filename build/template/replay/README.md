@@ -55,9 +55,9 @@ The content fingerprint includes those rules so incompatible peers are refused.
 Edit `shared/game/game.odin` for simulation rules. It has no Godot objects or I/O.
 `scripts/starter.odin` owns Session, samples input, and emits typed display signals. The sibling
 `Presentation` node uses `presentation.gd` for player transforms, coin visibility
-and HUD text. Edit its node references in the Inspector.
+and HUD text. The coin and both bags come from one discrete presentation group. Players use local prediction and observers use observed state. Edit node references in the Inspector.
 `scripts/effects.odin` turns the pickup occurrence into a short colored flash and
-a sound. The visual follows the journal and can be canceled; the sound waits for
+a sound. The visual follows the journal and can be canceled. The sound waits for
 confirmation. Both routes keep the original occurrence identity, so correction
 does not play the same event twice. Assign **Pickup Flash** and **Pickup Sound** on the root in the Inspector.
 **Flash Seconds** sets the effect’s lifetime.
@@ -76,3 +76,6 @@ The installed `addons/odin_godot/docs/replay.md` guide describes the model,
 supported configurations and more advanced components. The project is intentionally
 small; it does not claim host migration, persistence or competitive rollback merely
 because those library packages are present.
+
+Try [adding a shared-key door](dev/locked_door.md) to practice a second mechanic
+with two players. The packaged exercise includes a local multiplayer acceptance check.

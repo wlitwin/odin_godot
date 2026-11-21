@@ -156,6 +156,18 @@ ALL CAPS in prose or in code comments.
 - When a concept maps to something a Godot developer knows, show the GDScript
   equivalent beside the Odin.
 
+### Check a complete project listing
+
+The [shop tutorial](../multiplayer/solo-shop.md) uses plain, complete file listings so the code is readable on the site and in the addon's offline Markdown. When changing a listed file, update its tutorial and run `python3 tests/solo_to_multiplayer/documentation.py` from the repository root. The same check runs in `npm run check`. It compares the listings with the runnable examples, including the starter's flash bindings and door edits.
+
+To verify a developer can implement the feature using the manual, create projects from the Markdown and run them. Use a fresh output path:
+
+```sh
+nix develop --command python3 tests/solo_to_multiplayer/documentation.py --run /absolute/new/manual-run
+```
+
+Add `--sdk /path/to/addons/odin_godot` to check the actual bundled manual against the corresponding SDK. The runner copies the runtime and sound asset, writes the documented files, compiles them, and plays the solo, remote-buyer and two-buyer scenarios. It also builds the Kit receipt UI, checks accepted and rejected Replay callbacks, and applies the documented door edits to a fresh starter. Each case keeps its build and peer logs in the output directory. A successful run ends with `SHOP_MANUAL_OK`.
+
 ## Links, callouts, and images
 
 - Link between pages with relative paths that end in `.md`:

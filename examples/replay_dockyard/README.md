@@ -9,6 +9,15 @@ draws cargo and robots from the same complete physics checkpoint and smooths the
 remote robot’s visual correction. Both the previous and current browser cohorts
 are admitted by the live lobby. [Browser release checks](../../tests/replay_dockyard/online/itch-release.json).
 
+**Published build 2443101, November 21.** Both ten-minute browser arrangements
+completed repeated jobs and reached matching state with 17 ms of injected
+receive delay per peer over local authenticated TURN. Chrome hosting Firefox
+passed every measured budget. Firefox hosting Chrome exceeded the 10 ms normal
+update maximum once at 22.54 ms. Both clients met the eight-step correction
+budgets. With zero injected delay each arrangement fell short of the 128 exact
+eight-step samples required. Independent home networks, human play and minimum
+hardware remain open. [Published ZIP qualification](../../tests/replay_dockyard/qualification/published-2443101.json)
+
 **Earlier performance qualification.** Actual native/browser multiplayer, full state,
 recovery, rendered play and audio work in the recorded local cases. Both final
 610-second browser arrangements meet the original normal-frame limits. Firefox
@@ -20,8 +29,7 @@ See the [current build status](../../tests/replay_dockyard/online/current-handof
 and [handoff](../../docs/box3d/support.md).
 The newer [invite usability update](../../tests/replay_dockyard/online/invite-usability-report.json)
 adds short room codes and browser-native copy/paste. Its two-player and native
-checks pass; the public spectator terminal audit remains unresolved. The earlier
-performance measurements have not been rebound to this newer artifact.
+checks pass; the public spectator terminal audit remains unresolved. The published ZIP qualification above records its own artifact and run hashes.
 
 ## Run a prepared candidate
 
