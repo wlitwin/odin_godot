@@ -120,6 +120,7 @@ checkpoint_bundle_decode :: proc(
     }
 
     view, decoded := a.bundle_decode(bytes, content)
+
     if decoded != .None {
         return {}, {.Codec, .Invalid_Checkpoint}
     }

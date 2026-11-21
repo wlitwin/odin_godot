@@ -130,7 +130,11 @@ act_at :: proc(w: ^World, seat: u16, action: Action, origin: [2]f32, ctx: ^r.Ste
         }
 
         player.rock_cd, player.stamina = 20, player.stamina - 3
-        contact = {kind=.Motion, group=contact_group(w), subject=v.contact_point(body(.Rock,int(rock.index),u64(rock.generation)),origin)}
+        contact = {
+            kind    = .Motion,
+            group   = contact_group(w),
+            subject = v.contact_point(body(.Rock, int(rock.index), u64(rock.generation)), origin),
+        }
         kind = .Thrown
     case .Heal:
         if player.hp >= MAX_HP || player.heal_cd != 0 || player.stamina < 5 {
@@ -184,7 +188,12 @@ act_at :: proc(w: ^World, seat: u16, action: Action, origin: [2]f32, ctx: ^r.Ste
         event_position = origin
     }
 
-    r.emit(ctx, u64(seat), 100 + u64(action.verb), Event{contact=contact, kind=kind, position=event_position, seat=seat, amount=amount})
+    r.emit(
+        ctx,
+        u64(seat),
+        100 + u64(action.verb),
+        Event{contact = contact, kind = kind, position = event_position, seat = seat, amount = amount},
+    )
     return true
 }
 

@@ -1299,26 +1299,40 @@ odin_scripts_reload :: proc(module := "") -> bool {
     // collision and generation-publication path as an existing module reload.
     // Do not require an editor restart just to discover its first DLL.
     base: string
+
     if mi >= 0 {
         base = strings.clone(g_modules[mi].path)
     } else {
-        if strings.contains_rune(module, '/') || strings.contains_rune(module, '\\') || strings.contains_rune(module, '.') {
+        if strings.contains_rune(module, '/') ||
+           strings.contains_rune(module, '\\') ||
+           strings.contains_rune(module, '.') {
             gdext_print("odin reload: invalid script module name", module)
             return false
         }
+
         main_path := scripts_dll_path()
+
         if module == "" {
             base = main_path
         } else {
             slash := strings.last_index_byte(main_path, '/')
+
             when ODIN_OS == .Windows {
-                if back := strings.last_index_byte(main_path, '\\'); back > slash { slash = back }
+                if back := strings.last_index_byte(main_path, '\\'); back > slash {
+                    slash = back
+                }
             }
-            if slash < 0 { delete(main_path); return false }
+
+            if slash < 0 {
+                delete(main_path)
+                return false
+            }
+
             base = fmt.aprintf("%s/libodinscripts_%s%s", main_path[:slash], module, SCRIPTS_DLL_EXT)
             delete(main_path)
         }
     }
+
     defer delete(base)
 
     // 1. Snapshot the freshly-built dll to a unique path (force a fresh image).
@@ -1536,6 +1550,7 @@ odin_scripts_reload :: proc(module := "") -> bool {
         append(&g_modules, Scripts_Module{name = strings.clone(module), path = strings.clone(base)})
         mi = len(g_modules) - 1
     }
+
     mod := &g_modules[mi]
     script_generation_register_manifest(new_generation, descs, int(n))
     g_scripts_missing = false

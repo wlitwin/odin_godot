@@ -105,11 +105,17 @@ boot_entities :: proc(b: ^Boot, game: rawptr, kinds: []Entity_Kind, events: Even
     // seats' bodies.
     for &k in kinds {
         has_default := false
+
         for scene, i in k.scenes {
             has_default |= scene.variant == ksess.DEFAULT_SCENE_VARIANT
-            for previous in k.scenes[:i] {assert(previous.variant != scene.variant, "duplicate entity scene variant")}
+
+            for previous in k.scenes[:i] {
+                assert(previous.variant != scene.variant, "duplicate entity scene variant")
+            }
         }
+
         assert(has_default, "each entity kind needs a Default scene")
+
         if k.stream_hz > 0 {
             ksess.session_set_type_stream_hz(b.ses, k.type, k.stream_hz)
         }
@@ -414,8 +420,12 @@ boot_entities_clear :: proc(b: ^Boot) {
 @(private = "file")
 boot_kind_scene :: proc(b: ^Boot, kind: ^Entity_Kind, variant: ksess.Scene_Variant) -> (gd.Packed_Scene, bool) {
     for choice in kind.scenes {
-        if choice.variant != variant {continue}
+        if choice.variant != variant {
+            continue
+        }
+
         scene := (cast(^gd.Packed_Scene)(uintptr(b.ent_game) + choice.scene_offset))^
+
         if scene == nil {
             assert(
                 false,
@@ -423,8 +433,10 @@ boot_kind_scene :: proc(b: ^Boot, kind: ^Entity_Kind, variant: ksess.Scene_Varia
             )
             return nil, false
         }
+
         return scene, true
     }
+
     return nil, false // no implicit fallback to a different scene
 }
 
@@ -447,7 +459,10 @@ boot_make_entity :: proc(
         }
 
         scene, known := boot_kind_scene(b, &k, variant)
-        if !known {return nil, nil}
+
+        if !known {
+            return nil, nil
+        }
 
         // PREDICTED-SPAWN MATCH: a projectile WE fired is already on our screen,
         // flying under a provisional id — reuse it (rekey our node to the real
@@ -467,8 +482,12 @@ boot_make_entity :: proc(
 
         node := gd.instantiate(scene)
         entity := k.script_of(node)
+
         if entity == nil {
-            if node != nil {gdext.object_destroy(node)}
+            if node != nil {
+                gdext.object_destroy(node)
+            }
+
             assert(
                 false,
                 fmt.tprintf(
@@ -480,6 +499,7 @@ boot_make_entity :: proc(
             )
             return nil, nil
         }
+
         gd.add_child(b.world, node)
         b.ent_nodes[id] = node
         boot_entity_track(b, type, id, variant)
@@ -644,13 +664,17 @@ boot_spawn_predicted :: proc(
         if previous.type == type && previous.variant == variant {
             return previous.entity, previous.id
         }
+
         if !ksim.lane_id_provisional(previous.id) {
             assert(false, "a replayed spawn cannot replace an authoritative entity's type or scene variant")
             return nil, 0
         }
+
         // Earlier command rejection can change a surviving fire's choice.
         // Replace only an unmatched prediction, using the normal cleanup path.
-        if !ksim.lane_spawn_cancel(b.lane, previous.id) {return nil, 0}
+        if !ksim.lane_spawn_cancel(b.lane, previous.id) {
+            return nil, 0
+        }
     }
 
     for &k in b.ent_kinds {
@@ -660,14 +684,23 @@ boot_spawn_predicted :: proc(
 
         assert(k.sim_set != nil, "a predicted projectile must @(gd_tick) — it flies itself with no inputs")
         scene, known := boot_kind_scene(b, &k, variant)
-        if !known {return nil, 0}
+
+        if !known {
+            return nil, 0
+        }
+
         node := gd.instantiate(scene)
         entity = k.script_of(node)
+
         if entity == nil {
-            if node != nil {gdext.object_destroy(node)}
+            if node != nil {
+                gdext.object_destroy(node)
+            }
+
             assert(false, fmt.tprintf("entity %s: the scene's root does not carry the %s script", k.name, k.name))
             return nil, 0
         }
+
         gd.add_child(b.world, node)
         id = ksim.lane_spawn_predicted(b.lane, entity, k.sim_set, owner, type, variant)
         b.ent_nodes[id] = node

@@ -17,9 +17,16 @@ variant_make :: proc(
     rawptr,
     ^knet.Command_Set,
 ) {
-    if variant != ksess.DEFAULT_SCENE_VARIANT && variant != BLUE_VARIANT && variant != RED_VARIANT {return nil, nil}
+    if variant != ksess.DEFAULT_SCENE_VARIANT && variant != BLUE_VARIANT && variant != RED_VARIANT {
+        return nil, nil
+    }
+
     entity, set := box_make_entity(user, type, id, owner, ksess.DEFAULT_SCENE_VARIANT)
-    if entity != nil {(cast(^Peer_Box)user).made_variants[id] = variant}
+
+    if entity != nil {
+        (cast(^Peer_Box)user).made_variants[id] = variant
+    }
+
     return entity, set
 }
 
@@ -54,10 +61,15 @@ scene_variants_survive_world_paths_and_refuse_identity_changes :: proc(t: ^testi
     variant_box(&late, 200)
     variant_box(&replay, 300)
     variant_box(&resumed, 1)
+
     defer {
-        box_destroy(&host); box_destroy(&alice); box_destroy(&late)
-        box_destroy(&replay); box_destroy(&resumed)
+        box_destroy(&host)
+        box_destroy(&alice)
+        box_destroy(&late)
+        box_destroy(&replay)
+        box_destroy(&resumed)
     }
+
     boxes := []^Peer_Box{&host, &alice, &late}
     ksess.session_host_start(&host.s, "host")
     ksess.session_client_start(&alice.s, TOKEN_ALICE, "alice")
@@ -95,6 +107,7 @@ scene_variants_survive_world_paths_and_refuse_identity_changes :: proc(t: ^testi
     step(boxes, &now) // existing-ID interest resync, same node/variant
     testing.expect(t, alice.bots[blue] == original)
     testing.expect_value(t, original.hp, i32(99))
+
     for event in drain(&alice.s) {
         if resync, ok := event.(ksess.Ev_Resynced); ok && resync.id == blue {
             testing.expect_value(t, resync.variant, BLUE_VARIANT)
@@ -115,6 +128,7 @@ scene_variants_survive_world_paths_and_refuse_identity_changes :: proc(t: ^testi
 
     // Known IDs cannot swap their type or scene, even with equal field widths.
     identity_mutations := [2]bool{false, true}
+
     for wrong_type in identity_mutations {
         knet.writer_reset(&writer)
         knet.write_u8(&writer, spawn_tag)
@@ -133,6 +147,7 @@ scene_variants_survive_world_paths_and_refuse_identity_changes :: proc(t: ^testi
         variant, exists := ksess.session_scene_variant(&alice.s, blue)
         testing.expect(t, exists && variant == BLUE_VARIANT)
     }
+
     knet.writer_reset(&writer)
     knet.write_u8(&writer, world_tag)
     knet.write_u16(&writer, 2)

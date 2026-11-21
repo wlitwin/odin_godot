@@ -69,12 +69,18 @@ authoring_category :: proc(
     catalog: a.Catalog(Script)
     defer a.catalog_destroy(&catalog)
     report := a.catalog_load(&catalog, directory, capacity, minimum_id, id_field)
+
     if report.error != .None {
         source := a.report_path(&report)
-        if id_field != "" {source = strings.trim_suffix(source, fmt.tprintf(".%s", id_field))}
+
+        if id_field != "" {
+            source = strings.trim_suffix(source, fmt.tprintf(".%s", id_field))
+        }
+
         authoring_issue(result, source, scenegd.authoring_report(report))
         return
     }
+
     for entry in catalog.entries {
         ctx: scenegd.Bake_Context
         extract(entry.resource, &ctx, entry.path)

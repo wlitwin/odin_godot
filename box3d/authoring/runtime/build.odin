@@ -26,8 +26,13 @@ build :: proc(scene: ^a.Baked_Scene, profile: u64) -> (Built_Scene, a.Diagnostic
 
 @(private)
 build_candidate :: proc(scene: ^a.Baked_Scene, profile: u64, built: ^Built_Scene) -> (problem: a.Diagnostic) {
-    if profile == 0 { return fail(.Schema, "build.scene_profile") }
-    if problem = a.baked_validate(scene); problem.error != .None { return }
+    if profile == 0 {
+        return fail(.Schema, "build.scene_profile")
+    }
+
+    if problem = a.baked_validate(scene); problem.error != .None {
+        return
+    }
 
     if status := b.authoring_asset_abi_check(); status != .Ok {
         return {error = .Native, field = "asset.layout", native_status = status}

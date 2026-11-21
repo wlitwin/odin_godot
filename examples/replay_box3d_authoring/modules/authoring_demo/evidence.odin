@@ -76,7 +76,7 @@ Final_View :: struct {
 
 export_final :: proc(self: ^ReplayAuthoringDemo) -> bool {
     state := self.state
-    checkpoint, error := physicsgd.authored_checkpoint(&self.physics,self.target)
+    checkpoint, error := physicsgd.authored_checkpoint(&self.physics, self.target)
 
     if error != .None {
         error_set(self, "final.complete_checkpoint unavailable")
@@ -84,8 +84,11 @@ export_final :: proc(self: ^ReplayAuthoringDemo) -> bool {
     }
 
     defer {
-        if physicsgd.authored_checkpoint_release(&self.physics) != .None { error_set(self,"checkpoint.release remains pending") }
+        if physicsgd.authored_checkpoint_release(&self.physics) != .None {
+            error_set(self, "checkpoint.release remains pending")
+        }
     }
+
     schemas := self.hosting ? &state.session.server.physics.schemas : &state.session.client.physics.schemas
     view, ve := net.complete_view(
         state.codec.value,
@@ -198,15 +201,18 @@ publish_presentation :: proc(self: ^ReplayAuthoringDemo) {
         return
     }
 
-    checkpoint, error := physicsgd.authored_checkpoint(&self.physics,self.confirmed)
+    checkpoint, error := physicsgd.authored_checkpoint(&self.physics, self.confirmed)
 
     if error != .None {
         return
     }
 
     defer {
-        if physicsgd.authored_checkpoint_release(&self.physics) != .None { error_set(self,"checkpoint.release remains pending") }
+        if physicsgd.authored_checkpoint_release(&self.physics) != .None {
+            error_set(self, "checkpoint.release remains pending")
+        }
     }
+
     revision :=
         self.hosting ? u64(0) : self.state.session.client.view_reset + self.state.session.client.stats.corrections
     frame, projection_error, owner_error := physicsgd.physics_presentation_frame(

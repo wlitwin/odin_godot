@@ -55,6 +55,7 @@ field_offset_expr :: proc(cls: string, path: []string) -> string {
 // element types in another package, without exporting their implementation.
 backup_type_exprs :: proc(cls, snake: string, backup: Backup_Info) -> (key, elem: string) {
     field := field_type_expr(cls, backup.path)
+
     switch backup.kind {
     case .Map:
         pair := fmt.tprintf("_%s_backup_map_types(%s)", snake, field)
@@ -64,6 +65,7 @@ backup_type_exprs :: proc(cls, snake: string, backup: Backup_Info) -> (key, elem
     case .Pod:
         return "", field
     }
+
     return
 }
 
@@ -105,7 +107,10 @@ emit_backup :: proc(b: ^strings.Builder, s: ^Script) {
     w(b, "// ---- gd:\"backup\": host-local migration + save codec ----\n")
 
     for bk in s.backups {
-        if bk.kind != .Map {continue}
+        if bk.kind != .Map {
+            continue
+        }
+
         fmt.sbprintf(
             b,
             "@(private = \"file\")\n_%s_Backup_Map_Types :: struct($K, $V: typeid) {{key: K, value: V}}\n",
@@ -122,6 +127,7 @@ emit_backup :: proc(b: ^strings.Builder, s: ^Script) {
 
     for bk in s.backups {
         key, elem := backup_type_exprs(cls, snake, bk)
+
         switch bk.kind {
         case .Pod:
             fmt.sbprintf(
@@ -252,9 +258,13 @@ script_needs :: proc(s: ^Script) -> (n: Gen_Needs) {
         len(s.messages) > 0 ||
         len(s.net_events) > 0
     n.intrinsics = len(s.replicates) > 0 || len(s.backups) > 0
+
     for e in s.entities {
-        if e.binding != nil && e.binding.tick.input_code != "" {n.intrinsics = true}
+        if e.binding != nil && e.binding.tick.input_code != "" {
+            n.intrinsics = true
+        }
     }
+
     // @(gd_tick) generates the sim-lane thunk + Sim_Set (kit/sim) — and an
     // entity TABLE references a target's Sim_Set when that class ticks.
     ticked_entities := false
@@ -424,13 +434,24 @@ emit_imports :: proc(b: ^strings.Builder, sections: []Gen_Section) {
     for sec in sections {
         s := sec.script
 
-        for alias, path in s.code_imports {import_add(&t, alias, path)}
-        for alias, path in s.tick.input_imports {import_add(&t, alias, path)}
-        for ic in s.input_classes {
-            for alias, path in ic.imports {import_add(&t, alias, path)}
+        for alias, path in s.code_imports {
+            import_add(&t, alias, path)
         }
+
+        for alias, path in s.tick.input_imports {
+            import_add(&t, alias, path)
+        }
+
+        for ic in s.input_classes {
+            for alias, path in ic.imports {
+                import_add(&t, alias, path)
+            }
+        }
+
         for e in s.entities {
-            if e.pkg_path != "" {import_add(&t, e.pkg_alias, e.pkg_path)}
+            if e.pkg_path != "" {
+                import_add(&t, e.pkg_alias, e.pkg_path)
+            }
         }
 
         for c in s.commands {
@@ -560,6 +581,7 @@ generate_all :: proc(pkg: string, sections: []Gen_Section, bridges: []Package_Br
         emit_imports(&b, sections)
         emit_ctors(&b, sections)
     }
+
     for bridge in bridges {
         if bridge.value {
             fmt.sbprintf(
@@ -1145,10 +1167,28 @@ emit_accessor_wrappers :: proc(b: ^strings.Builder, s: ^Script, ex: Export_Info)
 // Error surfaces a misspelled/unregistered signal; callers are free to ignore it.
 signal_parameter_type :: proc(a: Signal_Arg) -> string {
     switch a.declared {
-    case "i8", "i16", "i32", "i64", "int", "u8", "u16", "u32", "u64", "uint", "uintptr",
-         "f32", "f64", "bool", "string", "gd.Real", "gd.Float", "gd.Int", "gd.Bool":
+    case "i8",
+         "i16",
+         "i32",
+         "i64",
+         "int",
+         "u8",
+         "u16",
+         "u32",
+         "u64",
+         "uint",
+         "uintptr",
+         "f32",
+         "f64",
+         "bool",
+         "string",
+         "gd.Real",
+         "gd.Float",
+         "gd.Int",
+         "gd.Bool":
         return a.declared
     }
+
     return a.vi.native
 }
 
@@ -1184,6 +1224,7 @@ emit_signal_helpers :: proc(b: ^strings.Builder, s: ^Script) {
                     fmt.sbprintf(b, "\tif u64(%s) > u64(max(i64)) {{return .Err_Parameter_Range_Error}}\n", a.name)
                 }
             }
+
             for a, i in sig.args {
                 if a.declared == "string" {
                     fmt.sbprintf(b, "\t_v%d := gd.new_string_odin(%s)\n", i, a.name)
@@ -1192,8 +1233,12 @@ emit_signal_helpers :: proc(b: ^strings.Builder, s: ^Script) {
                 } else {
                     fmt.sbprintf(b, "\t_v%d := %s\n", i, a.name)
                 }
+
                 fmt.sbprintf(b, "\t_va%d := gd.variant_from(&_v%d)\n", i, i)
-                if a.declared == "string" {fmt.sbprintf(b, "\tgd.free_string(_v%d)\n", i)}
+
+                if a.declared == "string" {
+                    fmt.sbprintf(b, "\tgd.free_string(_v%d)\n", i)
+                }
             }
 
             fmt.sbprintf(b, "\t_err := gd.emit_args(self.owner, \"%s\"", sig.name)
@@ -1554,6 +1599,7 @@ emit_registration :: proc(b: ^strings.Builder, s: ^Script) {
 
                 for ref, i in e.entity_refs {
                     entity_name := ref.parameter
+
                     if i == e.anchor_index {
                         continue
                     }
@@ -1919,6 +1965,7 @@ emit_registration :: proc(b: ^strings.Builder, s: ^Script) {
 
                 for ref, i in f.entity_refs {
                     entity_name := ref.parameter
+
                     if i == f.anchor_index {
                         continue
                     }
@@ -2059,6 +2106,7 @@ emit_registration :: proc(b: ^strings.Builder, s: ^Script) {
                 if f.anchor_index >= 0 && f.entity_refs[f.anchor_index].binding != nil {
                     w(b, "\t_anchor_id, _anchor_ok := ksim.lane_entity_id(lane, entity)\n\tif !_anchor_ok {return}\n")
                 }
+
                 for ref, i in f.entity_refs {
                     id := i == f.anchor_index ? "_anchor_id" : fmt.tprintf("_entity_id%d", i)
                     raw := i == f.anchor_index ? "entity" : fmt.tprintf("_entity%d", i)
@@ -2073,6 +2121,7 @@ emit_registration :: proc(b: ^strings.Builder, s: ^Script) {
 
                 for ref, i in f.entity_refs {
                     entity_type := ref.type_code
+
                     if i == f.anchor_index {
                         fmt.sbprintf(b, ", cast(^%s)entity", entity_type)
                     } else {
@@ -2433,12 +2482,19 @@ emit_registration :: proc(b: ^strings.Builder, s: ^Script) {
 
         for e in s.entities {
             tsnake := entity_helper(e)
+
             if len(e.scenes) > 1 {
                 fmt.sbprintf(b, "%s :: enum u32 {{\n", entity_variant_type(e))
-                for scene in e.scenes {fmt.sbprintf(b, "\t%s = 0x%x,\n", scene.name, scene.id)}
+
+                for scene in e.scenes {
+                    fmt.sbprintf(b, "\t%s = 0x%x,\n", scene.name, scene.id)
+                }
+
                 w(b, "}\n\n")
             }
+
             fmt.sbprintf(b, "@(private = \"file\")\n_%s_ent_scenes_%s := [?]kboot.Entity_Scene {{\n", snake, tsnake)
+
             for scene in e.scenes {
                 fmt.sbprintf(
                     b,
@@ -2449,6 +2505,7 @@ emit_registration :: proc(b: ^strings.Builder, s: ^Script) {
                     scene.field,
                 )
             }
+
             w(b, "}\n\n")
             fmt.sbprintf(
                 b,
@@ -2737,6 +2794,7 @@ emit_registration :: proc(b: ^strings.Builder, s: ^Script) {
                 variant_param :=
                     len(e.scenes) > 1 ? fmt.tprintf(", variant: %s = .Default", entity_variant_type(e)) : ""
                 variant_arg := len(e.scenes) > 1 ? ", ksess.Scene_Variant(variant)" : ""
+
                 // The typed spawn — the tag already knows the struct, so the
                 // TYPE const and the rawptr cast stop existing at spawn sites.
                 // Set the returned entity's fields, then boot_spawn_send(b, id).

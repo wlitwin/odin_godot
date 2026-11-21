@@ -15,14 +15,17 @@ host_cache_storage_survives_callers_and_releases_at_shutdown :: proc(t: ^testing
     desc := knet.Entity_Desc {
         fields = fields[:],
     }
+
     for _ in 0 ..< 2 {
         testing.expect(t, knet.subset_cache_init(persistent))
         view: ^knet.Subset_View
+
         {
             // A callback's allocation policy cannot take ownership of this cache.
             context.allocator = mem.nil_allocator()
             view = knet.subset_view(&desc, .Full)
         }
+
         testing.expect_value(t, view.struct_bytes, 8)
         testing.expect_value(t, len(view.entries), 2)
         testing.expect(t, knet.subset_view(&desc, .Full) == view)

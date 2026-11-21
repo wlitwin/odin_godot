@@ -37,7 +37,11 @@ turret_bridge_close :: proc(self: ^ReplayScrapyard) {
 turret_bridge_paint :: proc(self: ^ReplayScrapyard, world: game.World) {
     bridge := &self.turret_bridge[0]
     scope_info, scope_ready := rgd.session_presentation(self.session)
-    if !scope_ready {return}
+
+    if !scope_ready {
+        return
+    }
+
     epoch := scope_info.epoch
     reset := scope_info.reset
     scope, error := v.scope_update(

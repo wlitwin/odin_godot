@@ -2,9 +2,14 @@ package callback_actors
 
 import knet "godot:kit/net"
 
-Counter :: struct($T: typeid) { value: T `gd:"replicate"` }
+Counter :: struct($T: typeid) {
+    value: T `gd:"replicate"`,
+}
+
 @(private)
-Payload :: struct($T: typeid) { value: T }
+Payload :: struct($T: typeid) {
+    value: T,
+}
 
 @(private)
 @(gd_command = knet.ACTION_ANY_SEAT_PREDICTED)

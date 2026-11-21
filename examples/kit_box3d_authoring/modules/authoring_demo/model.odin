@@ -186,7 +186,11 @@ model_create :: proc(rt: ^Demo) -> bool {
         return false
     }
 
-    if error := owned.authored_lane_init(rt); error != .Ok { fail(rt,"lane.init",error); return false }
+    if error := owned.authored_lane_init(rt); error != .Ok {
+        fail(rt, "lane.init", error)
+        return false
+    }
+
     k.lane_set_sim(&rt.lane, rt, sample_control, model_step)
     k.lane_class_set_type(&rt.lane, 0, Control)
     k.lane_class_set_validate(&rt.lane, 0, validate_control)
@@ -227,8 +231,12 @@ model_create :: proc(rt: ^Demo) -> bool {
         return false
     }
 
-    error := owned.authored_attach(rt,initial,types[:rt.body_count],&rt.descriptor,model_settle)
-    if error != .Ok { fail(rt,"physics.attach",error); return false }
+    error := owned.authored_attach(rt, initial, types[:rt.body_count], &rt.descriptor, model_settle)
+
+    if error != .Ok {
+        fail(rt, "physics.attach", error)
+        return false
+    }
 
     wire_fields: [35]k.World_Wire_Field
 
@@ -239,7 +247,7 @@ model_create :: proc(rt: ^Demo) -> bool {
     // Neutral prevents a missing control from turning one pulse into a new pulse.
     inputs := []k.World_Wire_Input{{0, rt.controls.value, .Neutral}}
     drivers := [2]k.World_Driver{{rt.players[0], 0}, {rt.players[1], 0}}
-    error = owned.authored_network_attach(rt,wire_fields[:rt.body_count],inputs,drivers[:],nil,rt.rules)
+    error = owned.authored_network_attach(rt, wire_fields[:rt.body_count], inputs, drivers[:], nil, rt.rules)
 
     if error != .Ok {
         fail(rt, "network_attach", error)

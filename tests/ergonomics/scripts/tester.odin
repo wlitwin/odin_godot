@@ -32,7 +32,7 @@ Tester :: struct {
             pos:    gd.Vector2,
         }),
     announced: gd.Signal2(u16, string) `gd:"args=slot,message"`,
-    numbered: gd.Signal1(u64) `gd:"args=serial"`,
+    numbered:  gd.Signal1(u64) `gd:"args=serial"`,
     result:    gd.Int `gd:"export"`,
 }
 
@@ -200,7 +200,9 @@ tester_do_score :: proc(self: ^Tester) {
 tester_announce :: proc(self: ^Tester) -> bool {
     slot: u16 = 513
     text: string = "Peel 🍊"
-    return tester_emit_announced(self, slot, text) == .Ok &&
+    return(
+        tester_emit_announced(self, slot, text) == .Ok &&
         tester_emit_numbered(self, u64(max(i64))) == .Ok &&
-        tester_emit_numbered(self, max(u64)) == .Err_Parameter_Range_Error
+        tester_emit_numbered(self, max(u64)) == .Err_Parameter_Range_Error \
+    )
 }

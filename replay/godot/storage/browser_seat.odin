@@ -6,29 +6,40 @@ import gd "godot:godot"
 // A seat is a durable storage-key suffix, exclusively held for a Party lifetime.
 // The tab hint contains no credentials. Copied hints cannot copy a live seat.
 Browser_Seat :: struct {
-    phase: Browser_Store_Phase,
+    phase:  Browser_Store_Phase,
     failed: bool,
-    id: i64,
-    seat: int,
+    id:     i64,
+    seat:   int,
 }
 
 browser_seat_open :: proc(o: ^Browser_Seat, namespace, scope: string) -> bool {
     if o.phase != .Idle || !browser_store_key_valid(namespace) || !browser_store_key_valid(scope) {
         return false
     }
+
     o.phase, o.failed = .Complete, true
+
     when gd.IS_WEB {
         script := gd.new_string_odin(BROWSER_SEAT_JS)
         defer gd.free_string(script)
         installed := gd.java_script_bridge_eval(gd.singleton_java_script_bridge(), script, true)
         defer gd.variant_destroy(&installed)
-        if gd.variant_to_int(&installed) != 1 {return false}
+
+        if gd.variant_to_int(&installed) != 1 {
+            return false
+        }
+
         // Both strings have been validated against the storage-key alphabet.
         value := browser_seat_eval(fmt.tprintf("ReplayBrowserSeatsV1.open('%s/%s')", namespace, scope))
-        if value <= 0 {return false}
+
+        if value <= 0 {
+            return false
+        }
+
         o.id, o.phase, o.failed = value, .Pending, false
         return true
     }
+
     return false
 }
 
@@ -37,18 +48,29 @@ browser_seat_poll :: proc(o: ^Browser_Seat) -> Browser_Store_Phase {
         if o.phase == .Pending {
             // -2 pending, -1 failed, otherwise the exclusively held seat.
             seat := browser_seat_eval(fmt.tprintf("ReplayBrowserSeatsV1.poll(%d)", o.id))
-            if seat == -2 {return .Pending}
+
+            if seat == -2 {
+                return .Pending
+            }
+
             o.phase, o.failed = .Complete, seat < 0 || seat >= 32
-            if !o.failed {o.seat = int(seat)}
+
+            if !o.failed {
+                o.seat = int(seat)
+            }
         }
     }
+
     return o.phase
 }
 
 browser_seat_close :: proc(o: ^Browser_Seat) {
     when gd.IS_WEB {
-        if o.id > 0 {browser_seat_eval(fmt.tprintf("ReplayBrowserSeatsV1.close(%d)", o.id))}
+        if o.id > 0 {
+            browser_seat_eval(fmt.tprintf("ReplayBrowserSeatsV1.close(%d)", o.id))
+        }
     }
+
     o^ = {}
 }
 

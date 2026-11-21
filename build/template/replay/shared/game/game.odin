@@ -7,10 +7,17 @@ import schema "godot:replay/schema"
 SEATS :: 2
 CONTENT :: u64(0x52504c5354415254)
 
-Pickup_Rules :: struct {reach: i32}
-DEFAULT_PICKUP :: Pickup_Rules{reach = 24}
+Pickup_Rules :: struct {
+    reach: i32,
+}
 
-pickup_valid :: proc(rules: Pickup_Rules) -> bool {return rules.reach >= 1 && rules.reach <= 96}
+DEFAULT_PICKUP :: Pickup_Rules {
+    reach = 24,
+}
+
+pickup_valid :: proc(rules: Pickup_Rules) -> bool {
+    return rules.reach >= 1 && rules.reach <= 96
+}
 
 content :: proc(rules: Pickup_Rules) -> u64 {
     value := u32(rules.reach)

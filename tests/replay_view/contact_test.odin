@@ -40,7 +40,8 @@ contact_frames_retain_final_pose_and_cut_rounds_in_3d :: proc(t: ^testing.T) {
     v.contact_apply(&p, 13, replacement)
     testing.expect_value(t, v.motion_sample(p.paths[0]).life, u64(9))
     testing.expect(t, v.motion_sample(p.paths[0]).visible)
-    b.group = 7; b.bodies[0] = {
+    b.group = 7
+    b.bodies[0] = {
         position = {40, 0, 0},
         life     = 1,
         visible  = true,
@@ -57,7 +58,8 @@ contact_frames_retain_final_pose_and_cut_rounds_in_3d :: proc(t: ^testing.T) {
     layout := sc.init(&codec, v.Contact(3))
     defer sc.destroy(&codec)
     testing.expect_value(t, layout.error, sc.Error.None)
-    bytes := make([]u8, codec.wire_size); defer delete(bytes)
+    bytes := make([]u8, codec.wire_size)
+    defer delete(bytes)
     decoded: v.Contact(3)
     testing.expect_value(t, sc.encode(&codec, hit, bytes).error, sc.Error.None)
     testing.expect_value(t, sc.decode(&codec, &decoded, bytes).error, sc.Error.None)
@@ -71,6 +73,7 @@ named_body_families_share_one_id_for_state_and_contact :: proc(t: ^testing.T) {
         Disc,
         Wall,
     }
+
     SIZES :: [Kind]int {
         .Pilot = 2,
         .Disc  = 2,

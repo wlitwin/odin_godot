@@ -10,6 +10,7 @@ import view "godot:replay/view"
 import sc "godot:replay/schema"
 
 Presentation_Session :: rgd.Session(World, Control, Action, Event, 2)
+
 Presentation_Fixture :: struct {
     network:   tr.Memory,
     endpoints: [4]tr.Memory_Endpoint,
@@ -28,11 +29,16 @@ presentation_fixture_init :: proc(f: ^Presentation_Fixture) {
     )
     cfg := net.DEFAULT_CONFIG
     cfg.content, cfg.epoch = 0x54455354, 7
-    for &endpoint, i in f.endpoints {assert(tr.memory_open(&f.network, &endpoint, tr.Peer_Id(i + 1)))}
+
+    for &endpoint, i in f.endpoints {
+        assert(tr.memory_open(&f.network, &endpoint, tr.Peer_Id(i + 1)))
+    }
+
     // Real network runtimes live in the Session shells. Only transport setup
     // is engine-free, allowing the public presentation readers to run natively.
     for &s, i in f.sessions {
         s.ready = true
+
         if i == 0 {
             s.authority, s.role = true, .Server
             assert(
@@ -67,8 +73,15 @@ presentation_fixture_init :: proc(f: ^Presentation_Fixture) {
 }
 
 presentation_fixture_destroy :: proc(f: ^Presentation_Fixture) {
-    for &s in f.sessions {assert(rgd.session_close(&s) == .None)}
-    for &endpoint in f.endpoints {wire := tr.memory_transport(&endpoint); tr.close(&wire)}
+    for &s in f.sessions {
+        assert(rgd.session_close(&s) == .None)
+    }
+
+    for &endpoint in f.endpoints {
+        wire := tr.memory_transport(&endpoint)
+        tr.close(&wire)
+    }
+
     tr.memory_destroy(&f.network)
 }
 
@@ -76,16 +89,24 @@ presentation_fixture_step :: proc(f: ^Presentation_Fixture, moving: bool = true)
     assert(tr.memory_advance(&f.network, f.clock))
     now := f.clock * 1000 / 60
     assert(net.server_pump(&f.sessions[0].server, now) == .None)
-    for &s in f.sessions[1:] {assert(net.client_pump(&s.client, now) == .None)}
+
+    for &s in f.sessions[1:] {
+        assert(net.client_pump(&s.client, now) == .None)
+    }
+
     assert(net.server_step(&f.sessions[0].server) == .None)
+
     for &s, i in f.sessions[1:] {
         if s.client.phase == .Running && !s.client.spectator {
             error := net.client_step(&s.client, Control{move = moving ? (i == 0 ? 1 : -1) : 0})
             assert(error == .None || error == .Capacity)
         }
+
         changes: [512]view.Change(net.Net_Event(Event))
+
         for view.drain(&s.client.journal, changes[:]) > 0 {}
     }
+
     f.clock += 1
 }
 
@@ -95,19 +116,30 @@ session_context_and_corrections_follow_admission_and_resets :: proc(t: ^testing.
     defer free(f)
     presentation_fixture_init(f)
     defer presentation_fixture_destroy(f)
+
     for &s in f.sessions[1:] {
         _, ok := rgd.session_presentation(&s)
         testing.expect(t, !ok, "a configured epoch hint is not an admitted view")
     }
+
     var_seen: rgd.Presentation_Context
     observed_difference, stale_rejected := false, false
+
     for _ in 0 ..< 100 {
         presentation_fixture_step(f)
         s := &f.sessions[1]
         info, ok := rgd.session_presentation(s)
-        if !ok {continue}
+
+        if !ok {
+            continue
+        }
+
         testing.expect(t, info.epoch == 7 && info.seat == 1 && !info.authority && !info.observer)
-        if info.correction_serial == 0 {continue}
+
+        if info.correction_serial == 0 {
+            continue
+        }
+
         first, second: net.State_Correction(World)
         testing.expect(t, rgd.session_correction(s, info, &first))
         testing.expect(t, rgd.session_correction(s, info, &second))
@@ -119,12 +151,15 @@ session_context_and_corrections_follow_admission_and_resets :: proc(t: ^testing.
             t,
             second.after.state.players[0].x != max(i32) && s.client.correction.after.state.players[0].x != max(i32),
         )
+
         if var_seen.correction_serial != 0 && var_seen.correction_serial != info.correction_serial {
             testing.expect(t, !rgd.session_correction(s, var_seen, &first))
             stale_rejected = true
         }
+
         var_seen = info
     }
+
     testing.expect(t, observed_difference && stale_rejected)
     observer, ok := rgd.session_presentation(&f.sessions[3])
     testing.expect(t, ok && observer.observer && !observer.authority && observer.seat == 0 && observer.epoch == 7)
@@ -141,7 +176,10 @@ session_context_and_corrections_follow_admission_and_resets :: proc(t: ^testing.
     s.client.model.complete_state = false
 
     // A same-generation Welcome is ordinary catch-up, not a new connection.
-    for &packet in f.network.packets {packet.active = false}
+    for &packet in f.network.packets {
+        packet.active = false
+    }
+
     c := &s.client
     begin_test_resync(c)
     generation := c.generation
@@ -160,18 +198,21 @@ session_context_and_corrections_follow_admission_and_resets :: proc(t: ^testing.
         tr.send(&f.sessions[0].server.wire, 2, .Reliable, bytes[:sc.HEADER_BYTES + c.codecs.welcome.wire_size]) ==
         .Sent,
     )
+
     for _ in 0 ..< 8 {
         f.clock += 1
         assert(tr.memory_advance(&f.network, f.clock))
         c.hello_sent, c.last_hello = true, f.clock * 1000 / 60
         assert(net.client_pump(c, c.last_hello) == .None)
     }
+
     reset, reset_ok := rgd.session_presentation(s)
     testing.expect(t, reset_ok && reset.epoch == old.epoch && reset.reset > old.reset && reset.correction_serial == 0)
     testing.expect_value(t, c.generation, generation)
     testing.expect(t, !rgd.presentation_same_scope(old, reset))
     testing.expect(t, !rgd.session_correction(s, old, &correction) && !rgd.session_correction(s, reset, &correction))
     changes: [512]view.Change(net.Net_Event(Event))
+
     for view.drain(&c.journal, changes[:]) > 0 {}
 
     // Adopt a newer authority epoch through the real recovery handshake.
@@ -190,9 +231,11 @@ session_context_and_corrections_follow_admission_and_resets :: proc(t: ^testing.
         ) ==
         .None,
     )
+
     for &peer, i in f.sessions[1:] {
         testing.expect(t, net.client_authority(&peer.client, 8, tr.memory_transport(&f.endpoints[i + 1])) == .None)
     }
+
     recovering, recovering_ok := rgd.session_presentation(s)
     testing.expect(
         t,
@@ -200,9 +243,11 @@ session_context_and_corrections_follow_admission_and_resets :: proc(t: ^testing.
         "retained world uses its admitted epoch, not the next-epoch hint",
     )
     changed := false
+
     for _ in 0 ..< 40 {
         presentation_fixture_step(f, false)
         info, available := rgd.session_presentation(s)
+
         if available && info.epoch == 8 {
             testing.expect(t, !rgd.presentation_same_scope(reset, info))
             testing.expect(t, !rgd.session_correction(s, old, &correction))
@@ -210,6 +255,7 @@ session_context_and_corrections_follow_admission_and_resets :: proc(t: ^testing.
             break
         }
     }
+
     testing.expect(t, changed)
 }
 
@@ -222,45 +268,72 @@ render_sample_defaults_to_one_observed_clock_and_preserves_a_contact_tick :: pro
     s := &f.sessions[1]
     _, ready := rgd.session_render_sample(s)
     testing.expect(t, !ready)
-    for _ in 0 ..< 60 {presentation_fixture_step(f)}
+
+    for _ in 0 ..< 60 {
+        presentation_fixture_step(f)
+    }
+
     _, err := net.client_issue(&s.client, Action{take = true})
     testing.expect(t, err == .None)
     at: u64
     pinned := false
+
     for _ in 0 ..< 80 {
         presentation_fixture_step(f)
         authority, ok := rgd.session_render_sample(&f.sessions[0])
         testing.expect(t, ok && authority.from.tick == authority.to.tick)
         batch: [2]Event
         n, found := rgd.session_render_events(&f.sessions[0], &authority, authority.tick, batch[:])
-        if found && n == 1 {at = authority.tick}
+
+        if found && n == 1 {
+            at = authority.tick
+        }
+
         sample, visible := rgd.session_render_sample(s)
         predictive, pok := rgd.session_render_sample(s, .Predicted)
-        if !visible || !pok {continue}
+
+        if !visible || !pok {
+            continue
+        }
+
         testing.expect(t, sample.to.tick <= s.client.timeline.confirmed && predictive.tick == s.client.timeline.head)
         testing.expect(
             t,
             s.client.presented.from_tick == sample.from.tick && s.client.presented.to_tick == sample.to.tick,
         )
-        if at == 0 || sample.tick < at + 2 {continue}
-        all_events := proc(_: Event) -> bool {return true}
+
+        if at == 0 || sample.tick < at + 2 {
+            continue
+        }
+
+        all_events := proc(_: Event) -> bool {
+            return true
+        }
+
         cursor := rgd.Render_Cursor{true, sample.scope, at - 1}
         contact, hit := rgd.session_render_sample(s, .Observed, &cursor, all_events)
         testing.expect(t, hit && contact.tick == at && contact.fraction == 0)
         var_seen: Event
-        rgd.session_render_events(s, &contact, &var_seen, proc(dst: ^Event, _: u64, e: Event) {dst^ = e})
+        rgd.session_render_events(s, &contact, &var_seen, proc(dst: ^Event, _: u64, e: Event) {
+            dst^ = e
+        })
         testing.expect_value(t, var_seen.seat, s.client.seat)
+
         // The ordinary body-aware read pins the same contact without a separate
         // event filter, event replay loop, or special case for either participant.
         bodies :: proc(w: ^World, dst: ^view.Contact_Bodies(3, 2)) {
-            for player, i in w.players {dst.bodies[i] = {
+            for player, i in w.players {
+                dst.bodies[i] = {
                     position = {f32(player.x), 0, 0},
                     visible  = player.active,
-                }}
+                }
+            }
         }
+
         describe :: proc(_: Event) -> view.Contact(3) {
             return {kind = .Hit, subject = {0, 0, {1, 2, 3}}, other = view.Contact_Point(3){1, 0, {4, 5, 6}}}
         }
+
         display := rgd.Contact_View(3, 2) {
             cursor      = {true, sample.scope, at - 1},
             initialized = true,
@@ -290,6 +363,7 @@ render_sample_defaults_to_one_observed_clock_and_preserves_a_contact_tick :: pro
         pinned = true
         break
     }
+
     testing.expect(t, pinned, "expected a real accepted pickup and a later watched frame")
 }
 
@@ -300,7 +374,9 @@ contact_model_reads_require_no_event_adapter :: proc(t: ^testing.T) {
         using detail: view.Contact(3),
         damage:       u8,
     }
+
     bodies :: proc(_: ^World, _: ^view.Contact_Bodies(3, 2)) {}
+
     display: rgd.Contact_View(3, 2)
     raw := new(rgd.Session(World, Control, Action, view.Contact(3), 2))
     defer free(raw)
@@ -339,7 +415,11 @@ contact_model_reads_require_no_event_adapter :: proc(t: ^testing.T) {
     session.ready, session.authority = true, true
     _, before := rgd.session_render_sample(session, &display, bodies)
     testing.expect(t, before && !display.poses[0].visible)
-    for _ in 0 ..< 3 {assert(net.server_step(s) == .None)}
+
+    for _ in 0 ..< 3 {
+        assert(net.server_step(s) == .None)
+    }
+
     sample, ok := rgd.session_render_sample(session, &display, bodies)
     testing.expect(t, ok && sample.tick == 2 && display.poses[0].visible)
     testing.expect_value(t, display.poses[0].position, [3]f32{4, 5, 6})

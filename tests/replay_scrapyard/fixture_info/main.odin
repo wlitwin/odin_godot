@@ -36,7 +36,11 @@ main :: proc() {
     defer delete(state)
     assert(sc.encode(&schema, cp.frame.state, state).error == .None)
     asset_bytes := 0
-    for asset in bundle.assets[:bundle.count] {asset_bytes += len(asset.bytes)}
+
+    for asset in bundle.assets[:bundle.count] {
+        asset_bytes += len(asset.bytes)
+    }
+
     summary := struct {
         tick, hash:          string,
         epoch:               u64,

@@ -1303,9 +1303,14 @@ walk_tagged_field :: proc(s: ^Script, tf: Tagged_Field) {
                 case "variant":
                     name := strings.trim_space(sval)
                     keyword := false
+
                     for kind in tokenizer.Token_Kind {
-                        if tokenizer.is_keyword(kind) && tokenizer.to_string(kind) == name {keyword = true; break}
+                        if tokenizer.is_keyword(kind) && tokenizer.to_string(kind) == name {
+                            keyword = true
+                            break
+                        }
                     }
+
                     if entity_variant_set || !is_odin_ident(name) || name == "_" || keyword {
                         error_at(
                             tf.loc,
@@ -2680,6 +2685,7 @@ check_unpaired_halves :: proc(idx: ^map[string]Half_Candidate, scripts: []^Scrip
         // used to sit in front of it is gone. A declared half always speaks;
         // the params only decide what it is shown.
         targets := make([dynamic]^Script, context.temp_allocator)
+
         if cand.pt.params != nil {
             for f in cand.pt.params.list {
                 t := strings.trim_space(node_text(cand.src, f.type))
@@ -2962,6 +2968,7 @@ resolve_entities :: proc(
         }
 
         e.symbol = target
+
         if target.entity_id != 0 && target.entity_id != e.type_id {
             error_at(
                 loc,
@@ -2972,13 +2979,19 @@ resolve_entities :: proc(
             )
             continue
         }
+
         e.type_expr = target.struct_name
+
         if dir_of(target.path) != dir_of(s.path) {
             e.pkg_alias, e.pkg_path = module_package_ref(dir_of(s.path), dir_of(target.path))
             e.type_expr = fmt.tprintf("%s.%s", e.pkg_alias, target.struct_name)
         }
+
         e.target = target.struct_name
-        if e.helper == "" {e.helper = decl.snake_name(target.struct_name)}
+
+        if e.helper == "" {
+            e.helper = decl.snake_name(target.struct_name)
+        }
 
         if len(target.replicates) == 0 && len(target.commands) == 0 {
             error_at(
@@ -4256,7 +4269,11 @@ parse_input_constraints :: proc(def: Struct_Def, bindings: ^Type_Bindings = nil)
         field_use := Type_Use{f.type_text, def, bindings}
         elem_use := type_follow(field_use)
         count, element, is_array := type_array(field_use)
-        if is_array {elem_use = element}
+
+        if is_array {
+            elem_use = element
+        }
+
         elem, enum_type := type_rule_kind(elem_use)
 
         if is_array {
@@ -4418,10 +4435,15 @@ resolve_sim :: proc(scripts: []^Script) {
         source:         ^Script,
         binding:        int,
     }
+
     types := make([dynamic]Input_Type)
     defer delete(types)
+
     for s in scripts {
-        if s.tick.proc_name == "" || s.tick.input_type == "" {continue}
+        if s.tick.proc_name == "" || s.tick.input_type == "" {
+            continue
+        }
+
         identity, name := module_type_identity(s.tick.input_context, s.tick.input_type)
         s.tick.input_imports = make(map[string]string, context.temp_allocator)
         expression, rendered := type_expression(
@@ -4429,18 +4451,30 @@ resolve_sim :: proc(scripts: []^Script) {
             dir_of(s.path),
             &s.tick.input_imports,
         )
-        if !rendered {error_at(s.tick.input_context.loc, "cannot express tick input %s in its entity package", s.tick.input_type)}
+
+        if !rendered {
+            error_at(s.tick.input_context.loc, "cannot express tick input %s in its entity package", s.tick.input_type)
+        }
+
         s.tick.input_code = expression
         s.tick.input_identity, s.tick.input_name = identity, name
         seen := false
+
         for &t in types {
             if t.identity == identity {
-                if s.path < t.source.path {t.source = s}
-                if s.entity_id != 0 && (t.binding == 0 || s.entity_id < t.binding) {t.binding = s.entity_id}
+                if s.path < t.source.path {
+                    t.source = s
+                }
+
+                if s.entity_id != 0 && (t.binding == 0 || s.entity_id < t.binding) {
+                    t.binding = s.entity_id
+                }
+
                 seen = true
                 break
             }
         }
+
         if !seen {
             def, bindings, _ := type_struct({s.tick.input_type, s.tick.input_context, nil})
             append(
@@ -4449,6 +4483,7 @@ resolve_sim :: proc(scripts: []^Script) {
             )
         }
     }
+
     // Distinct declarations with the same local name stay separate. Numeric
     // entity bindings provide the stable tie-breaker, independent of paths.
     for &t, i in types {
@@ -4461,15 +4496,26 @@ resolve_sim :: proc(scripts: []^Script) {
             }
         }
     }
+
     slice.sort_by(types[:], proc(a, b: Input_Type) -> bool {
-        if a.name != b.name {return a.name < b.name}
+        if a.name != b.name {
+            return a.name < b.name
+        }
+
         return a.binding < b.binding
     })
     names := make(map[string]int, context.temp_allocator)
-    for t in types {names[t.name] += 1}
-    for &t in types {
-        if names[t.name] > 1 {t.name = fmt.tprintf("%s#%d", t.name, t.binding)}
+
+    for t in types {
+        names[t.name] += 1
     }
+
+    for &t in types {
+        if names[t.name] > 1 {
+            t.name = fmt.tprintf("%s#%d", t.name, t.binding)
+        }
+    }
+
     for s in scripts {
         for t, i in types {
             if s.tick.input_identity == t.identity {
@@ -4575,8 +4621,10 @@ resolve_sim :: proc(scripts: []^Script) {
             type_ctx  = t.ctx,
         }
         emission := Type_Use{t.source_type, t.ctx, nil}
+
         for sm in owner.samples {
             identity, _ := module_type_identity(sm.type_ctx, sm.input_type)
+
             if identity == t.identity {
                 if info.sample != "" {
                     error_at(
@@ -4586,6 +4634,7 @@ resolve_sim :: proc(scripts: []^Script) {
                         t.name,
                     )
                 }
+
                 info.sample, info.validate, info.line = sm.proc_name, sm.validate, sm.line
                 emission = {sm.input_type, sm.type_ctx, nil}
             }
@@ -4594,6 +4643,7 @@ resolve_sim :: proc(scripts: []^Script) {
         info.imports = make(map[string]string, context.temp_allocator)
         expression: string
         ok := true
+
         if info.sample == "" && dir_of(t.source.path) != dir_of(owner.path) {
             t.source.kit_input_bridge = true
             alias, path := composed_pkg_ref(dir_of(t.source.path), dir_of(owner.path))
@@ -4602,12 +4652,18 @@ resolve_sim :: proc(scripts: []^Script) {
         } else {
             expression, ok = type_expression(emission, dir_of(owner.path), &info.imports)
         }
+
         if !ok {
             error_at(Loc{path = owner.path}, "cannot express input type %s in the lane owner's package", t.source_type)
             continue
         }
+
         info.type_name = expression
-        if t.definition.input_decl {info.constraints = parse_input_constraints(t.definition, t.bindings)}
+
+        if t.definition.input_decl {
+            info.constraints = parse_input_constraints(t.definition, t.bindings)
+        }
+
         append(&owner.input_classes, info)
     }
 
@@ -4617,6 +4673,7 @@ resolve_sim :: proc(scripts: []^Script) {
         is_tick_input := false
 
         identity, _ := module_type_identity(sm.type_ctx, sm.input_type)
+
         for t in types {
             if t.identity == identity {
                 is_tick_input = true
@@ -5051,6 +5108,7 @@ resolve_command_applies :: proc(s: ^Script, idx: ^map[string]Half_Candidate, pro
         if ok {
             for a, i in c.args {
                 wire, _, valid := command_wire_type(types[1 + i])
+
                 if !valid || wire != a.wire {
                     ok = false
                     break
@@ -5302,6 +5360,7 @@ resolve_edges :: proc(s: ^Script, idx: ^map[string]Half_Candidate, procs: map[st
         )
         old_key, new_key: string
         old_ok, new_ok: bool
+
         if len(types) - at == 2 {
             half_context := Struct_Def {
                 dir     = dir_of(cand.path),
@@ -5310,6 +5369,7 @@ resolve_edges :: proc(s: ^Script, idx: ^map[string]Half_Candidate, procs: map[st
             old_key, _, old_ok = type_identity({types[at], half_context, nil})
             new_key, _, new_ok = type_identity({types[at + 1], half_context, nil})
         }
+
         if !field_ok || !old_ok || !new_ok || old_key != field_key || new_key != field_key {
             error_at(
                 loc,
@@ -5902,11 +5962,14 @@ recurse_into :: proc(
         )
         return
     }
+
     key, _, ok := type_struct_identity(def, bindings)
+
     if !ok || visited[key] {
         error_at(Loc{path = s.path}, "%s: unresolved or recursive embedded component %s", join_path(path), def.name)
         return
     }
+
     visited[key] = true
     defer delete_key(visited, key)
 
@@ -6004,6 +6067,7 @@ recurse_into :: proc(
         // Their element/callback types remain entirely the compiler's concern.
         _, tagged := tag_gd_value(fld.tag)
         opaque := type_follow({fld.type_text, def, bindings}).text
+
         if !tagged &&
            (strings.has_prefix(opaque, "^") ||
                    strings.has_prefix(opaque, "[") ||
@@ -6012,18 +6076,24 @@ recurse_into :: proc(
                    strings.has_prefix(opaque, "proc ")) {
             continue
         }
+
         // If `def` is a generic instantiation, resolve this field's generic params to the
         // concrete args first (`cur: S` -> `cur: Gun_State`) — so interp classification,
         // POD checks, and deeper resolution all see the real type. The OFFSET itself is
         // path-based (type_of at the consumer compile), so it resolves generics regardless.
         field_use, code_imports, resolved := type_materialize({fld.type_text, def, bindings}, dir_of(s.path))
+
         if !resolved {
             error_at(fld.loc, "%s: cannot resolve generic component field %s", join_path(fpath), fld.type_text)
             continue
         }
+
         for alias, path in code_imports {
-            if alias != "@engine" {s.code_imports[alias] = path}
+            if alias != "@engine" {
+                s.code_imports[alias] = path
+            }
         }
+
         ftype, field_context := field_use.text, field_use.from
 
         // Signals declare by TYPE (tag optional) — check before the tagged/skip branches.

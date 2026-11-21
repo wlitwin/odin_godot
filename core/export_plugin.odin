@@ -675,10 +675,12 @@ ep_export_begin :: proc "c" (instance: gdext.ExtensionClassInstancePtr, args: [^
     if target == "web" {
         self := cast(^OdinExportPlugin)instance
         preset := godot.editor_export_plugin_get_export_preset(cast(godot.Editor_Export_Plugin)self.object)
+
         if preset == nil {
             export_error("odin export: the selected Web export preset is unavailable")
             return
         }
+
         defer godot.release_ref(preset)
         threaded := godot.get_bool(cast(godot.Object)preset, "variant/thread_support")
         // Web: the FULL extension (core + binding + this project's scripts) is AOT-compiled

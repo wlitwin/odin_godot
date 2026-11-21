@@ -44,9 +44,13 @@ current_checkpoint_preserves_admitted_and_refused_pending_actions :: proc(t: ^te
     }
     append(&source.actions, rejected)
     source.header.actions += 1
+
     for &peer in source.peers {
-        if peer.index == rejected.peer {peer.action_received += 1}
+        if peer.index == rejected.peer {
+            peer.action_received += 1
+        }
     }
+
     testing.expect(t, net.checkpoint_valid(&source, model))
     bytes, encoded := net.checkpoint_encode(&source, model)
     defer delete(bytes)

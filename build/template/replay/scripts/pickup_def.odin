@@ -18,6 +18,10 @@ pickup_rules :: proc(resource: gd.Resource) -> (game.Pickup_Rules, d.Report) {
     ctx: scene.Bake_Context
     source := scene.bake_resource(&ctx, resource, PickupDef, "definition")
     result: game.Pickup_Rules
-    if source != nil {result.reach = scene.bake_integer(&ctx, i32, source.reach, 1, 96, "reach")}
+
+    if source != nil {
+        result.reach = scene.bake_integer(&ctx, i32, source.reach, 1, 96, "reach")
+    }
+
     return result, ctx.report
 }

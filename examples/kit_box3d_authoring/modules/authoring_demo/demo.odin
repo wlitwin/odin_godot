@@ -35,7 +35,7 @@ kit_authoring_demo_ready :: proc(self: ^KitAuthoringDemo) {
     context = base.default_context()
     temp := base.default_temp_allocator_temp_begin()
     defer base.default_temp_allocator_temp_end(temp)
-    self.rt = demo_create(self.owner,&self.owned)
+    self.rt = demo_create(self.owner, &self.owned)
 
     if self.rt == nil {
         self.last.ok = false
@@ -108,8 +108,11 @@ kit_authoring_demo_presentation :: proc(self: ^KitAuthoringDemo) -> gd.String {
     }
 
     defer {
-        if error := owned.authored_checkpoint_release(&self.owned); error != .Ok { fail(rt,"presentation.checkpoint_release",error) }
+        if error := owned.authored_checkpoint_release(&self.owned); error != .Ok {
+            fail(rt, "presentation.checkpoint_release", error)
+        }
     }
+
     states: [35]b.Body_State
     count, ce := p.checkpoint_body_states(checkpoint, states[:], Side)
 
@@ -194,8 +197,11 @@ kit_authoring_demo_close :: proc(self: ^KitAuthoringDemo) -> bool {
     temp := base.default_temp_allocator_temp_begin()
     defer base.default_temp_allocator_temp_end(temp)
 
-    if self.rt == nil && self.owned.storage.memory == nil { return true }
-    consumed := demo_close(&self.owned,&self.last)
+    if self.rt == nil && self.owned.storage.memory == nil {
+        return true
+    }
+
+    consumed := demo_close(&self.owned, &self.last)
     context = base.default_context()
     self.rt = self.owned.storage.data
     result := self.last
@@ -280,5 +286,8 @@ kit_authoring_demo_finalize :: proc(self: ^KitAuthoringDemo) {
     defer base.default_temp_allocator_temp_end(temp)
 
     _ = kit_authoring_demo_close(self)
-    if self.owned.storage.memory != nil { gd.print_str("SAMPLE_CLOSE_ERROR Kit owner remains retained") }
+
+    if self.owned.storage.memory != nil {
+        gd.print_str("SAMPLE_CLOSE_ERROR Kit owner remains retained")
+    }
 }

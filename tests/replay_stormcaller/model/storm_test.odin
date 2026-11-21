@@ -125,7 +125,11 @@ saved_catalog_does_not_invent_new_attack_configuration :: proc(t: ^testing.T) {
     cp: net.Checkpoint(game.World, game.Control, game.Action, game.SEATS)
     defer net.checkpoint_destroy(&cp)
     assert(net.checkpoint_decode(&cp, bytes, game.model(), game.CONTENT) == .None)
-    for row in cp.frame.state.catalog.mobs {testing.expect_value(t, row.pulse, content.Pulse_Def{})}
+
+    for row in cp.frame.state.catalog.mobs {
+        testing.expect_value(t, row.pulse, content.Pulse_Def{})
+    }
+
     testing.expect(t, cp.header.content == game.CONTENT && cp.frame.tick == 12)
     again, encoded := net.checkpoint_encode(&cp, game.model())
     defer delete(again)

@@ -233,11 +233,11 @@ revoked_invite_does_not_revoke_a_stored_creator_credential :: proc(t: ^testing.T
 @(test)
 party_close_uses_the_allocator_selected_at_open :: proc(t: ^testing.T) {
     tracking: mem.Tracking_Allocator
-    mem.tracking_allocator_init(&tracking,context.allocator)
+    mem.tracking_allocator_init(&tracking, context.allocator)
     defer mem.tracking_allocator_destroy(&tracking)
     ledger: Party_Ledger
     party: rgd.Party
-    testing.expect(t,rgd.party_open(&party,party_config(&ledger),mem.tracking_allocator(&tracking)))
+    testing.expect(t, rgd.party_open(&party, party_config(&ledger), mem.tracking_allocator(&tracking)))
     rgd.party_close(&party)
-    testing.expect(t,len(tracking.allocation_map)==0)
+    testing.expect(t, len(tracking.allocation_map) == 0)
 }

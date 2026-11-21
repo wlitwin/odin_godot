@@ -174,7 +174,11 @@ profile_sync :: proc(self: ^ReplayScrapyard, truth: ^r.Frame(game.World)) {
     record.tick = truth.tick
     record.automatic = local.automatic
     scope_info, scope_ready := rgd.session_presentation(self.session)
-    if !scope_ready {return}
+
+    if !scope_ready {
+        return
+    }
+
     record.epoch = scope_info.epoch
     bytes, err := profile.encode(record)
     defer delete(bytes)

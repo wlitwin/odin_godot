@@ -312,10 +312,16 @@ replay_network_paint :: proc(self: ^ReplayNetwork) {
     // board; a spectator draws all live actor slots on one received bracket.
     if self.spectating {
         a, b, alpha, ready := net.client_present(&self.client)
-        if !ready {return}
+
+        if !ready {
+            return
+        }
+
         frame = alpha >= 1 ? b : a
+
         for &actor, i in frame.state.actors.values {
-            if a.state.actors.alive[i] && b.state.actors.alive[i] &&
+            if a.state.actors.alive[i] &&
+               b.state.actors.alive[i] &&
                a.state.actors.generations[i] == b.state.actors.generations[i] {
                 start := a.state.actors.values[i].body.position
                 actor.body.position = start + (b.state.actors.values[i].body.position - start) * alpha

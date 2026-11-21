@@ -125,7 +125,7 @@ Event_Kind :: enum u8 {
 }
 
 Event :: struct {
-    contact: v.Contact(2),
+    contact:  v.Contact(2),
     kind:     Event_Kind,
     position: [2]f32,
     seat:     u16,

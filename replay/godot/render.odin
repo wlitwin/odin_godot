@@ -9,6 +9,7 @@ Render_Clock :: enum {
     Observed,
     Predicted,
 }
+
 Render_Sample :: struct($State: typeid) {
     from, to: r.Frame(State),
     alpha:    f32,
@@ -17,6 +18,7 @@ Render_Sample :: struct($State: typeid) {
     scope:    Presentation_Context,
     clock:    Render_Clock,
 }
+
 Render_Cursor :: struct {
     ready: bool,
     scope: Presentation_Context,
@@ -27,17 +29,34 @@ Render_Cursor :: struct {
 // The returned internal borrow never escapes the public readers.
 @(private)
 render_fact :: proc(s: ^Session($S, $C, $A, $E, $N), tick: u64) -> ([]r.Occurrence(net.Net_Event(E)), bool) {
-    if tick == 0 {return nil, false}
+    if tick == 0 {
+        return nil, false
+    }
+
     facts := s.server.facts
+
     if s.authority {
-        if tick > s.server.timeline.confirmed {return nil, false}
+        if tick > s.server.timeline.confirmed {
+            return nil, false
+        }
     } else {
-        if tick <= s.client.baseline || tick > s.client.journal.confirmed {return nil, false}
+        if tick <= s.client.baseline || tick > s.client.journal.confirmed {
+            return nil, false
+        }
+
         facts = s.client.facts
     }
-    if len(facts) == 0 {return nil, false}
+
+    if len(facts) == 0 {
+        return nil, false
+    }
+
     f := &facts[tick % u64(len(facts))]
-    if f.tick != tick {return nil, false}
+
+    if f.tick != tick {
+        return nil, false
+    }
+
     return f.events[:f.count], true
 }
 
@@ -70,9 +89,17 @@ render_with_events :: proc(
     ok: bool,
 ) {
     filter := must_show
-    selected :: proc(fn: ^proc(_: E) -> bool, e: E) -> bool {return fn^(e)}
+
+    selected :: proc(fn: ^proc(_: E) -> bool, e: E) -> bool {
+        return fn^(e)
+    }
+
     test: proc(_: ^proc(_: E) -> bool, _: E) -> bool
-    if filter != nil {test = selected}
+
+    if filter != nil {
+        test = selected
+    }
+
     return render_filtered(s, clock, cursor, &filter, test)
 }
 
@@ -88,11 +115,23 @@ render_filtered :: proc(
     ok: bool,
 ) {
     scope, ready := session_presentation(s)
-    if !ready || clock > Render_Clock.Predicted {return}
+
+    if !ready || clock > Render_Clock.Predicted {
+        return
+    }
+
     sample.scope, sample.clock = scope, clock
-    if !s.authority && s.client.phase != .Running {return}
-    if clock == .Predicted && s.client.spectator && !s.authority {return}
+
+    if !s.authority && s.client.phase != .Running {
+        return
+    }
+
+    if clock == .Predicted && s.client.spectator && !s.authority {
+        return
+    }
+
     pin := max(u64)
+
     if cursor != nil &&
        selected != nil &&
        clock == .Observed &&
@@ -100,48 +139,71 @@ render_filtered :: proc(
        presentation_same_scope(cursor.scope, scope) {
         latest: u64
         span: u64
+
         if s.authority {
             latest, span = s.server.timeline.head, u64(s.server.cfg.max_view_span)
         } else {
             latest, span = u64(s.client.watch_clock), u64(s.client.cfg.max_view_span)
         }
+
         if latest > cursor.tick {
             first := max(cursor.tick + 1, latest - min(latest, span))
+
             for t := first; t <= latest; t += 1 {
                 batch, found := render_fact(s, t)
+
                 if found {
                     for occurrence in batch {
-                        if occurrence.value.kind == .Gameplay &&
-                           selected(policy, occurrence.value.value) {pin = t; break}
+                        if occurrence.value.kind == .Gameplay && selected(policy, occurrence.value.value) {
+                            pin = t
+                            break
+                        }
                     }
                 }
-                if pin != max(u64) || t == max(u64) {break}
+
+                if pin != max(u64) || t == max(u64) {
+                    break
+                }
             }
         }
     }
+
     if s.authority || clock == .Predicted {
         if s.authority && pin != max(u64) {
             sample.from, ok = r.read_values(&s.server.timeline, pin)
         } else {
             sample.from, ok = session_values(s)
         }
-        if !ok {return}
+
+        if !ok {
+            return
+        }
+
         sample.to = sample.from
         sample.tick = sample.from.tick
     } else {
         sample.from, sample.to, sample.alpha, ok = net.client_present(&s.client, pin)
-        if !ok {return}
+
+        if !ok {
+            return
+        }
+
         offset := f64(sample.to.tick - sample.from.tick) * f64(sample.alpha)
         whole := u64(offset)
         sample.tick = sample.from.tick + whole
         sample.fraction = f32(offset - f64(whole))
+
         if pin >= sample.from.tick && pin <= sample.to.tick {
             // The aiming stamp stays quantized; motion keys use the exact
             // integer contact selected above (at most one fraction unit away).
             sample.tick, sample.fraction = pin, 0
         }
     }
-    if cursor != nil {cursor^ = {clock == .Observed, scope, sample.tick}}
+
+    if cursor != nil {
+        cursor^ = {clock == .Observed, scope, sample.tick}
+    }
+
     return
 }
 
@@ -162,18 +224,43 @@ render_events_at :: proc(
     int,
     bool,
 ) {
-    if sample == nil || sample.clock != .Observed || tick < sample.from.tick || tick > sample.to.tick {return 0, false}
-    scope, ready := session_presentation(s)
-    if !ready || !presentation_same_scope(sample.scope, scope) {return 0, false}
-    batch, found := render_fact(s, tick)
-    if !found {return 0, false}
-    count := 0
-    for occurrence in batch {if occurrence.value.kind == .Gameplay {count += 1}}
-    if count > len(dst) {return count, false}
-    i := 0
-    for occurrence in batch {
-        if occurrence.value.kind == .Gameplay {dst[i] = occurrence.value.value; i += 1}
+    if sample == nil || sample.clock != .Observed || tick < sample.from.tick || tick > sample.to.tick {
+        return 0, false
     }
+
+    scope, ready := session_presentation(s)
+
+    if !ready || !presentation_same_scope(sample.scope, scope) {
+        return 0, false
+    }
+
+    batch, found := render_fact(s, tick)
+
+    if !found {
+        return 0, false
+    }
+
+    count := 0
+
+    for occurrence in batch {
+        if occurrence.value.kind == .Gameplay {
+            count += 1
+        }
+    }
+
+    if count > len(dst) {
+        return count, false
+    }
+
+    i := 0
+
+    for occurrence in batch {
+        if occurrence.value.kind == .Gameplay {
+            dst[i] = occurrence.value.value
+            i += 1
+        }
+    }
+
     return count, true
 }
 
@@ -186,14 +273,30 @@ render_each_event :: proc(
     dst: ^$T,
     apply: proc(_: ^T, _: u64, _: E),
 ) {
-    if sample == nil || sample.clock != .Observed || dst == nil || apply == nil || s == nil {return}
+    if sample == nil || sample.clock != .Observed || dst == nil || apply == nil || s == nil {
+        return
+    }
+
     history := s.authority ? len(s.server.facts) : len(s.client.facts)
-    if history == 0 {return}
+
+    if history == 0 {
+        return
+    }
+
     first := max(sample.from.tick, sample.to.tick - min(sample.to.tick, u64(history - 1)))
     events: [net.WIRE_EVENTS]E
+
     for tick := first; tick <= sample.to.tick; tick += 1 {
         count, found := render_events_at(s, sample, tick, events[:])
-        if found {for e in events[:count] {apply(dst, tick, e)}}
-        if tick == sample.to.tick {break}
+
+        if found {
+            for e in events[:count] {
+                apply(dst, tick, e)
+            }
+        }
+
+        if tick == sample.to.tick {
+            break
+        }
     }
 }

@@ -22,7 +22,11 @@ cast_paths_paint :: proc(self: ^ReplayScrapyard, observed: ^game.World, seat: u1
 
 flame_paths_paint :: proc(self: ^ReplayScrapyard, observed: ^game.World, seat: u16) {
     scope_info, scope_ready := rgd.session_presentation(self.session)
-    if !scope_ready {return}
+
+    if !scope_ready {
+        return
+    }
+
     epoch := scope_info.epoch
 
     for pass in 0 ..< 2 {

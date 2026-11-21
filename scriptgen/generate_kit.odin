@@ -9,6 +9,7 @@ import decl "godot:decl"
 // and a distinct binding prefix, without duplicate Godot registration.
 emit_entity_replication :: proc(b: ^strings.Builder, s: ^Script, cls, snake: string) {
     w :: strings.write_string
+
     // kit/net replication descriptor. The recursive ABI walk already rejected
     // target-sensitive leaves and padding. These #asserts pin its expected
     // size/alignment where the field TYPE is actually known (the consumer compile).
@@ -104,7 +105,13 @@ emit_entity_replication :: proc(b: ^strings.Builder, s: ^Script, cls, snake: str
 
 }
 
-emit_entity_commands :: proc(b: ^strings.Builder, s: ^Script, cls, snake: string, wrappers: bool = true, descriptor: string = "") {
+emit_entity_commands :: proc(
+    b: ^strings.Builder,
+    s: ^Script,
+    cls, snake: string,
+    wrappers: bool = true,
+    descriptor: string = "",
+) {
     descriptor := descriptor != "" ? descriptor : snake
     w :: strings.write_string
     // Immediate commands share one descriptor dispatch path for received,
@@ -338,7 +345,10 @@ emit_entity_commands :: proc(b: ^strings.Builder, s: ^Script, cls, snake: string
 
     if len(s.commands) > 0 && !is_sim {
         for c in s.commands {
-            if !wrappers {continue}
+            if !wrappers {
+                continue
+            }
+
             // Composed wrappers are named per entity and field path.
             wrapper := len(c.path) > 0 ? fmt.tprintf("%s_%s", snake, c.name) : c.proc_name
             fmt.sbprintf(b, "// Issue `%s` — the SAME call on every peer AND on both models, zero role\n", c.name)
@@ -359,28 +369,56 @@ emit_entity_commands :: proc(b: ^strings.Builder, s: ^Script, cls, snake: string
             w(b, "\tctx := &b.ses.ctx\n\t_id := self.net_id\n")
             fmt.sbprintf(b, "\t_set := &%s_command_set\n", snake)
             w(b, "\tif _entry, _found := knet.registry_get(&b.ses.reg, _id); _found {\n")
-            w(b, "\t\tif _entry.entity != rawptr(self) {return knet.action_outcome(.Rejected, .Stale)}\n\t\t_set = _entry.set\n")
+            w(
+                b,
+                "\t\tif _entry.entity != rawptr(self) {return knet.action_outcome(.Rejected, .Stale)}\n\t\t_set = _entry.set\n",
+            )
             w(b, "\t} else if b.ses.ran {return knet.action_outcome(.Rejected, .Stale)}\n")
             fmt.sbprintf(b, "\t_command := knet.command_find(_set, u16(%s_CMD_%s))\n", upper, strings.to_upper(c.name))
             w(b, "\tif _command == nil {return knet.action_outcome(.Rejected, .Malformed)}\n")
-            w(b, "\tif _reason := ksess.session_action_rejection(b.ses, _id, _command.policy); _reason != .None {return knet.action_outcome(.Rejected, _reason)}\n")
+            w(
+                b,
+                "\tif _reason := ksess.session_action_rejection(b.ses, _id, _command.policy); _reason != .None {return knet.action_outcome(.Rejected, _reason)}\n",
+            )
             w(b, "\tif ctx.is_authority {\n")
             // Per-call storage: a consequence can issue another command without
             // overwriting this invocation's encoded arguments or captured ID.
             w(b, "\t\t_args := knet.writer_make()\n\t\tdefer knet.writer_destroy(&_args)\n")
+
             for a in c.args {
                 fmt.sbprintf(b, "\t\tknet.write_%s(&_args, %s)\n", a.wire, a.name)
             }
+
             w(b, "\t\t_reader := knet.reader_make(knet.writer_bytes(&_args))\n")
             w(b, "\t\t_env := knet.Command_Env{authority = true, user = ctx.game_user, by = ctx.me}\n")
-            fmt.sbprintf(b, "\t\t_reason := knet.command_execute(self, _set, u16(%s_CMD_%s), &_reader, &_env)\n", upper, strings.to_upper(c.name))
-            fmt.sbprintf(b, "\t\tknet.command_hook_local(ctx, _id, %s_CMD_%s, _reason == .None)\n", upper, strings.to_upper(c.name))
-            w(b, "\t\tif _reason == .None {return knet.action_outcome(.Applied)}\n\t\treturn knet.action_outcome(.Rejected, _reason)\n\t}\n")
+            fmt.sbprintf(
+                b,
+                "\t\t_reason := knet.command_execute(self, _set, u16(%s_CMD_%s), &_reader, &_env)\n",
+                upper,
+                strings.to_upper(c.name),
+            )
+            fmt.sbprintf(
+                b,
+                "\t\tknet.command_hook_local(ctx, _id, %s_CMD_%s, _reason == .None)\n",
+                upper,
+                strings.to_upper(c.name),
+            )
+            w(
+                b,
+                "\t\tif _reason == .None {return knet.action_outcome(.Applied)}\n\t\treturn knet.action_outcome(.Rejected, _reason)\n\t}\n",
+            )
             fmt.sbprintf(b, "\tknet.command_begin(ctx, _id, %s_CMD_%s)\n", upper, strings.to_upper(c.name))
+
             for a in c.args {
                 fmt.sbprintf(b, "\tknet.write_%s(&ctx.msg, %s)\n", a.wire, a.name)
             }
-            fmt.sbprintf(b, "\t_issue := knet.command_issue(ctx, self, _set, %s_CMD_%s)\n", upper, strings.to_upper(c.name))
+
+            fmt.sbprintf(
+                b,
+                "\t_issue := knet.command_issue(ctx, self, _set, %s_CMD_%s)\n",
+                upper,
+                strings.to_upper(c.name),
+            )
             w(b, "\tif !_issue.sent {return knet.action_outcome(.Rejected, _issue.reason)}\n")
             w(
                 b,
@@ -392,10 +430,17 @@ emit_entity_commands :: proc(b: ^strings.Builder, s: ^Script, cls, snake: string
 
 }
 
-emit_entity_sim :: proc(b: ^strings.Builder, s: ^Script, cls, snake: string, wrappers: bool = true, descriptor: string = "") {
+emit_entity_sim :: proc(
+    b: ^strings.Builder,
+    s: ^Script,
+    cls, snake: string,
+    wrappers: bool = true,
+    descriptor: string = "",
+) {
     descriptor := descriptor != "" ? descriptor : snake
     w :: strings.write_string
     upper := strings.to_upper(snake)
+
     // ---- @(gd_tick): the sim-lane step thunk + Sim_Set (kit/sim) ----
     // The thunk is the whole bridge: the lane drives entities through rawptrs
     // (live ticks AND resim replays take the identical path), the author's
@@ -780,7 +825,10 @@ emit_entity_sim :: proc(b: ^strings.Builder, s: ^Script, cls, snake: string, wra
             w(b, "}\n\n")
 
             for c in s.commands {
-                if !wrappers {continue}
+                if !wrappers {
+                    continue
+                }
+
                 wrapper := len(c.path) > 0 ? fmt.tprintf("%s_%s", snake, c.name) : c.proc_name
                 fmt.sbprintf(
                     b,

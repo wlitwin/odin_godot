@@ -18,6 +18,7 @@ verify :: proc(bytes: []u8, model: net.Model($W, $C, $A, base.Event, base.SEATS)
     assert(d.recording_verify(&archive, identity, net.recording_model(&model), &audit).error == .None)
     r.audit_capture_destroy(&audit)
     changed := false
+
     for &event in archive.events {
         if event.value.kind == .Gameplay && event.value.value.kind == .Hit && event.value.value.seat == 0 {
             event.value.value.amount += 1
@@ -25,6 +26,7 @@ verify :: proc(bytes: []u8, model: net.Model($W, $C, $A, base.Event, base.SEATS)
             break
         }
     }
+
     assert(changed)
     result := d.recording_verify(&archive, identity, net.recording_model(&model), &audit)
     assert(result.error == .Replay && result.replay.error == .Diverged_Event && result.replay.tick == 2)

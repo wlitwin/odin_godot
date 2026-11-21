@@ -159,7 +159,10 @@ replay_scrapyard_ready :: proc(self: ^ReplayScrapyard) {
         open(self, .Server)
     }
 
-    if self.failing {return}
+    if self.failing {
+        return
+    }
+
     gd.print_str(fmt.tprintf("RSY_PROTOCOL content=%x protocol=%d", game.CONTENT, net.PROTOCOL_VERSION))
     gd.print_str("REPLAY_SCRAPYARD_READY")
 }
@@ -193,7 +196,10 @@ replay_scrapyard_process :: proc(self: ^ReplayScrapyard, dt: f64) {
 }
 
 fail :: proc(self: ^ReplayScrapyard, message: string) {
-    if self.failing {return}
+    if self.failing {
+        return
+    }
+
     self.failing = true
     self.ready = false
     gd.node_set_process(self.owner, false)

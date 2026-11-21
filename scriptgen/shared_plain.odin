@@ -125,6 +125,7 @@ shared_plain_type :: proc(value: Type_Use, depth: int, budget: ^int) -> bool {
     }
 
     def, bindings, ok := type_struct(value)
+
     if !ok || def.input_decl || len(def.commands) > 0 || len(def.methods) > 0 || def.tick.proc_name != "" {
         return false
     }

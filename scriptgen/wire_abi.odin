@@ -518,6 +518,7 @@ wire_type_layout :: proc(w: ^Wire_Walk, value: Type_Use, path: string, loc: Loc)
         error_at(loc, "%s: wire type expansion exceeds the bounded depth/size limit", path)
         return {}
     }
+
     w.depth += 1
     w.visits += 1
     defer w.depth -= 1
@@ -610,6 +611,7 @@ wire_type_layout :: proc(w: ^Wire_Walk, value: Type_Use, path: string, loc: Loc)
 
     if def, bindings, is_struct := type_struct(value); is_struct {
         key, _, valid := type_identity(value)
+
         if !valid {
             error_at(loc, "%s: generic wire arguments are unresolved or exceed the bounded expansion limit", path)
             return {}
@@ -718,10 +720,12 @@ wire_type_layout :: proc(w: ^Wire_Walk, value: Type_Use, path: string, loc: Loc)
             dir     = def.dir,
             imports = def.imports,
         }
+
         if def.kind == .Alias {
             // An ordinary alias is the same type, not another wire layer.
             return wire_type_layout(w, {def.underlying, ctx, nil}, path, def.loc)
         }
+
         under := wire_type_layout(
             w,
             Type_Use{def.underlying, ctx, nil},
@@ -912,6 +916,7 @@ canonical_wire_abi :: proc(scripts: []^Script, scripts_dir: string) -> Wire_ABI_
         for entity in s.entities {
             for scene in entity.scenes {
                 found := false
+
                 for previous in meta.scenes {
                     if previous.entity == entity.target && previous.id == scene.id {
                         if previous.name != scene.name {
@@ -923,17 +928,23 @@ canonical_wire_abi :: proc(scripts: []^Script, scripts_dir: string) -> Wire_ABI_
                                 scene.name,
                             )
                         }
+
                         found = true
                         break
                     }
                 }
-                if !found {append(&meta.scenes, Wire_Scene_Meta{entity.target, scene.name, scene.id})}
+
+                if !found {
+                    append(&meta.scenes, Wire_Scene_Meta{entity.target, scene.name, scene.id})
+                }
             }
         }
     }
+
     slice.sort_by(meta.scenes[:], proc(a, b: Wire_Scene_Meta) -> bool {
         return a.entity == b.entity ? a.id < b.id : a.entity < b.entity
     })
+
     for scene in meta.scenes {
         fmt.sbprintf(&b, "scene entity.%s.%s id=%d\n", scene.entity, scene.name, scene.id)
     }
@@ -1123,7 +1134,10 @@ canonical_wire_abi :: proc(scripts: []^Script, scripts_dir: string) -> Wire_ABI_
                 encoding = strings.concatenate({"custom:", r.codec_name}, context.temp_allocator)
 
                 r.wire_size = r.codec_size
-                if r.wire_size <= 0 {continue}     // the declaration-context diagnostic already failed the build
+
+                if r.wire_size <= 0 {
+                    continue
+                } // the declaration-context diagnostic already failed the build
             }
 
             if layout.size > WIRE_FIELD_MAX_BYTES || r.wire_size > WIRE_FIELD_MAX_BYTES {
@@ -1373,9 +1387,11 @@ canonical_wire_abi :: proc(scripts: []^Script, scripts_dir: string) -> Wire_ABI_
         }
 
         previous_profile, profile_seen := profiles_seen[s.profile_name]
+
         if s.profile_type != "" && profile_seen {
             s.profile_abi_size, s.profile_abi_align = previous_profile.size, previous_profile.align
         }
+
         if s.profile_type != "" && !profile_seen {
             path := strings.concatenate({"profile.", s.profile_name}, context.temp_allocator)
             layout, detail, types := wire_type_schema(s.profile_context, s.profile_type, path, s.profile_context.loc)
@@ -1503,6 +1519,7 @@ canonical_wire_abi :: proc(scripts: []^Script, scripts_dir: string) -> Wire_ABI_
 
             for ref, i in f.entity_refs {
                 entity_type := ref.wire_name
+
                 if i == f.anchor_index {
                     continue
                 }
@@ -1605,6 +1622,7 @@ canonical_wire_abi :: proc(scripts: []^Script, scripts_dir: string) -> Wire_ABI_
 
             for ref, i in e.entity_refs {
                 entity_type := ref.wire_name
+
                 if i == e.anchor_index {
                     continue
                 }

@@ -192,10 +192,13 @@ build_gate_before_play :: proc() -> bool {
         if !busy {
             if failed {
                 if missing {
-                    editor_msg_error("odin_godot: saved scripts could not be built because Odin was not found. " +
-                                     "Set odin_godot/odin_bin or build from the toolchain shell, then retry.")
+                    editor_msg_error(
+                        "odin_godot: saved scripts could not be built because Odin was not found. " +
+                        "Set odin_godot/odin_bin or build from the toolchain shell, then retry.",
+                    )
                     return false
                 }
+
                 editor_msg_error(
                     "odin_godot: not starting the game — the last scripts build FAILED, so it would run " +
                     "your OLD code. Fix the compiler errors (Output panel), save, and Play again.",

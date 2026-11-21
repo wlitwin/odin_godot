@@ -1238,33 +1238,63 @@ lane_world_network_attach :: proc(l: ^Lane, cfg: World_Network_Config) -> World_
 }
 
 lane_world_network_detach :: proc(l: ^Lane) -> World_Error {
-    if l == nil || l.world == nil || l.world.network == nil { return .Ok }
+    if l == nil || l.world == nil || l.world.network == nil {
+        return .Ok
+    }
+
     w := l.world
-    if w.busy || w.presenting { return .Busy }
+
+    if w.busy || w.presenting {
+        return .Busy
+    }
+
     n := w.network
-    if n.applying || n.detaching { return .Busy }
-    if error := world_owner_check(w.provider.owner); error != .Ok { return error }
-    if error := world_owner_check(n.config.codec.owner); error != .Ok { return error }
+
+    if n.applying || n.detaching {
+        return .Busy
+    }
+
+    if error := world_owner_check(w.provider.owner); error != .Ok {
+        return error
+    }
+
+    if error := world_owner_check(n.config.codec.owner); error != .Ok {
+        return error
+    }
+
     context.allocator = w.allocator
     n.detaching = true
     n.closing = true
     n.ready = false
     n.status = .Busy
     consumed := false
-    defer if !consumed { n.detaching = false }
+
+    defer if !consumed {
+        n.detaching = false
+    }
+
     // Release fallible dependencies before freeing buffers. Record each success
     // so a refused later release never repeats an earlier one on retry.
     for n.owned_codec_count > 0 {
-        codec := n.owned_codecs[n.owned_codec_count-1]
+        codec := n.owned_codecs[n.owned_codec_count - 1]
         error := codec.release != nil ? codec.release(codec.user) : world_owner_drop(codec.owner)
-        if error != .Ok { return error }
+
+        if error != .Ok {
+            return error
+        }
+
         n.owned_codec_count -= 1
     }
+
     if n.wire_owned {
-        if error := world_owner_drop(n.config.codec.owner); error != .Ok { return error }
+        if error := world_owner_drop(n.config.codec.owner); error != .Ok {
+            return error
+        }
+
         n.wire_owned = false
         n.config.codec.owner = {}
     }
+
     delete(n.drivers)
     delete(n.effects)
     delete(n.accepted_data)
@@ -1272,11 +1302,15 @@ lane_world_network_detach :: proc(l: ^Lane) -> World_Error {
     delete(n.used_data)
     delete(n.backup_data)
     delete(n.staged_data)
-    world_network_clear_transfers(n,w.allocator)
-    for packet in n.queue[:n.queue_count] { delete(packet.bytes) }
+    world_network_clear_transfers(n, w.allocator)
+
+    for packet in n.queue[:n.queue_count] {
+        delete(packet.bytes)
+    }
+
     bd.trace_destroy(&n.trace)
     consumed = true
-    free(n,w.allocator)
+    free(n, w.allocator)
     w.network = nil
     return .Ok
 }
@@ -2821,8 +2855,7 @@ lane_world_diagnostic_frame :: proc(
     // This read-only operation has its own allocation budget above. It never
     // opens/steps a working world, so requesting the command reservation here
     // would exceed that budget even for a tiny diagnostic frame.
-    if e := w.provider.admit_detached(world_external_bytes(l) + WORLD_NETWORK_BYTES, 0);
-       e != .Ok {
+    if e := w.provider.admit_detached(world_external_bytes(l) + WORLD_NETWORK_BYTES, 0); e != .Ok {
         return e
     }
 

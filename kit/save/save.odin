@@ -252,12 +252,15 @@ record_decode :: proc($T: typeid, bytes: []u8, version: u16) -> (value: T, resul
     magic := knet.read_u32(&r)
     stored_version := knet.read_u16(&r)
     size := int(knet.read_u32(&r))
+
     if r.err || magic != RECORD_MAGIC || size != len(knet.reader_remaining(&r)) {
         return {}, .Corrupt
     }
+
     if stored_version != version || size != size_of(T) {
         return {}, .Skew
     }
+
     if size > 0 {
         mem.copy(&value, &bytes[r.off], size)
     }

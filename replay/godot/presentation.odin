@@ -30,14 +30,30 @@ session_presentation :: proc(
     view: Presentation_Context,
     ok: bool,
 ) {
-    if s == nil {return}
-    if r.owner_retains_access(&s.retained, .Execute) != .None || !s.ready || s.cleanup {return}
+    if s == nil {
+        return
+    }
+
+    if r.owner_retains_access(&s.retained, .Execute) != .None || !s.ready || s.cleanup {
+        return
+    }
+
     if s.authority {
-        if _, error := r.timeline_config(&s.server.timeline); error != .None {return}
+        if _, error := r.timeline_config(&s.server.timeline); error != .None {
+            return
+        }
+
         return {seat = s.server.local_seat, epoch = s.server.timeline.epoch, authority = true}, true
     }
-    if !s.client.has_world || (s.client.phase != .Running && !s.client.recovering) {return}
-    if _, error := r.timeline_config(&s.client.timeline); error != .None {return}
+
+    if !s.client.has_world || (s.client.phase != .Running && !s.client.recovering) {
+        return
+    }
+
+    if _, error := r.timeline_config(&s.client.timeline); error != .None {
+        return
+    }
+
     return {
             seat = s.client.seat,
             epoch = s.client.timeline.epoch,
@@ -57,9 +73,16 @@ session_correction :: proc(
     expected: Presentation_Context,
     dst: ^net.State_Correction(State),
 ) -> bool {
-    if dst == nil || expected.correction_serial == 0 {return false}
+    if dst == nil || expected.correction_serial == 0 {
+        return false
+    }
+
     current, ready := session_presentation(s)
-    if !ready || current.authority || current != expected {return false}
+
+    if !ready || current.authority || current != expected {
+        return false
+    }
+
     dst^ = s.client.correction
     return true
 }

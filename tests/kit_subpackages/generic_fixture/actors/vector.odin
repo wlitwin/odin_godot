@@ -6,10 +6,12 @@ import knet "godot:kit/net"
 import values "../values"
 
 VectorActor :: struct {
-    owner: gd.Node,
+    owner:  gd.Node,
     net_id: knet.Net_Id,
-    value: [2]f32 `gd:"predict"`,
+    value:  [2]f32 `gd:"predict"`,
 }
 
 @(gd_tick)
-vector_actor_tick :: proc(self: ^VectorActor, input: values.Vector_Input) { self.value = input.move }
+vector_actor_tick :: proc(self: ^VectorActor, input: values.Vector_Input) {
+    self.value = input.move
+}

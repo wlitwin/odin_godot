@@ -251,7 +251,10 @@ acid_make_entity :: proc(
     rawptr,
     ^knet.Command_Set,
 ) {
-    if variant != ksess.DEFAULT_SCENE_VARIANT {return nil, nil}
+    if variant != ksess.DEFAULT_SCENE_VARIANT {
+        return nil, nil
+    }
+
     self := cast(^AcidSession)user
 
     if type != ORB_TYPE {

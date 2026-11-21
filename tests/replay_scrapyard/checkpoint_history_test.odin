@@ -15,7 +15,13 @@ saved_hit_history_and_current_pending_state_survive_checkpoint_roundtrip :: proc
     defer net.checkpoint_destroy(&saved)
     testing.expect_value(t, net.checkpoint_decode(&saved, bundle.root, game.model(), game.CONTENT), net.Error.None)
     valid_history := 0
-    for entry in saved.frame.state.hit_history.entries {if entry.valid {valid_history += 1}}
+
+    for entry in saved.frame.state.hit_history.entries {
+        if entry.valid {
+            valid_history += 1
+        }
+    }
+
     testing.expect(t, saved.frame.tick == 13 && valid_history > 1 && len(saved.peers) > 0)
     server: net.Server(game.World, game.Control, game.Action, game.Event, game.SEATS)
     defer net.server_destroy(&server)

@@ -7,15 +7,18 @@ Source_Item :: struct {
     id: u16,
     hp: i16,
 }
+
 Target_Item :: struct {
     id:    u16,
     hp:    i16,
     boost: u8,
 }
+
 Source :: struct {
     clock: u64,
     items: [2]Source_Item,
 }
+
 Target :: struct {
     clock: u64,
     items: [2]Target_Item,

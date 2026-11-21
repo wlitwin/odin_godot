@@ -8,5 +8,5 @@ Block :: struct($T: typeid) {
 
 @(private)
 blend_local :: proc(dst, a, b: rawptr, alpha: f32) {
-    (cast(^i32)dst)^ = i32(f32((cast(^i32)a)^) * (1-alpha) + f32((cast(^i32)b)^) * alpha)
+    (cast(^i32)dst)^ = i32(f32((cast(^i32)a)^) * (1 - alpha) + f32((cast(^i32)b)^) * alpha)
 }

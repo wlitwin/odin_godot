@@ -74,6 +74,7 @@ check_checkpoint :: proc(
             found += 1
             testing.expect_value(t, event.id.key, u64(1) << 32 | 1)
         }
+
         if event.value.kind == .Action_Result &&
            event.value.sequence == after.actions[0].sequence &&
            event.value.seat == 1 {
@@ -89,6 +90,7 @@ check_checkpoint :: proc(
     later, _ := r.current(&server.timeline)
     count, read = r.copy_events(&server.timeline, later.tick, events[:])
     testing.expect_value(t, read, r.Error.None)
+
     for event in events[:count] {
         testing.expect(t, event.value.kind != .Action_Result || event.value.sequence != after.actions[0].sequence)
         testing.expect(
@@ -125,19 +127,26 @@ check_recording :: proc(
     )
     hits, verdicts := 0, 0
     hit_index := -1
+
     for event, index in record.events {
         if event.value.kind == .Gameplay && event.value.value.kind == .Hit && event.value.value.seat == 0 {
             hits += 1
             hit_index = index
             testing.expect(t, event.value.value.amount == base.ROCK_DAMAGE && event.id.key == (u64(1) << 32 | 1))
         }
+
         if event.value.kind == .Action_Result && event.value.sequence == 1 && event.value.seat == 1 {
             verdicts += 1
             testing.expect(t, !event.value.applied && event.value.reason == .Predicate)
         }
     }
+
     testing.expect(t, hits == 1 && verdicts == 1 && hit_index >= 0)
-    if hit_index < 0 {return}
+
+    if hit_index < 0 {
+        return
+    }
+
     r.audit_capture_destroy(&audit)
     // A wrong expected event must fail despite identical Worlds and inputs.
     record.events[hit_index].value.value.amount += 1

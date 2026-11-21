@@ -14,6 +14,7 @@ generated_commands_select_session_binding :: proc(t: ^testing.T) {
     actors: [2]BindingActor
     sets: [2]knet.Command_Set
     commands: [2][1]knet.Command_Desc
+
     for &s, i in sessions {
         s.reg = knet.registry_make()
         s.ctx = knet.command_ctx_make()
@@ -30,12 +31,14 @@ generated_commands_select_session_binding :: proc(t: ^testing.T) {
         sets[i].commands = commands[i][:]
         knet.registry_insert(&s.reg, 1, &actors[i], &sets[i], 1)
     }
+
     defer {
         for &s in sessions {
             knet.registry_destroy(&s.reg)
             knet.command_ctx_destroy(&s.ctx)
         }
     }
+
     for &actor, i in actors {
         result := binding_actor_add_cmd(&boots[i], &actor, 3)
         testing.expect(t, result.state == .Applied)
@@ -47,7 +50,10 @@ generated_commands_select_session_binding :: proc(t: ^testing.T) {
         testing.expect_value(t, result.reason, knet.Action_Reject_Reason.Predicate)
         testing.expect_value(t, actor.value, i32(30 * (i + 1))) // rejected writes roll back
     }
-    stale := BindingActor{net_id = 1}
+
+    stale := BindingActor {
+        net_id = 1,
+    }
     testing.expect_value(t, binding_actor_add_cmd(&boots[0], &stale, 1).reason, knet.Action_Reject_Reason.Stale)
 
     nested: BindingActor
@@ -76,7 +82,9 @@ module_local_block_composes :: proc(t: ^testing.T) {
     session.ctx = knet.command_ctx_make()
     defer knet.command_ctx_destroy(&session.ctx)
     session.is_host, session.ctx.is_authority = true, true
-    boot := kboot.Boot{ses = &session}
+    boot := kboot.Boot {
+        ses = &session,
+    }
     actor: BindingActor
     outcome := binding_actor_counter_add_cmd(&boot, &actor, 7)
     testing.expect(t, outcome.state == .Applied)
@@ -92,8 +100,13 @@ generated_authority_can_retire_target :: proc(t: ^testing.T) {
     defer knet.command_ctx_destroy(&session.ctx)
     session.is_host, session.joined, session.ran = true, true, true
     session.ctx.is_authority = true
-    boot := kboot.Boot{ses = &session}
-    game := Binding_Game{boot = &boot, retire = true}
+    boot := kboot.Boot {
+        ses = &session,
+    }
+    game := Binding_Game {
+        boot   = &boot,
+        retire = true,
+    }
     session.ctx.game_user = &game
     session.ctx.hook, session.ctx.hook_user = binding_hook, &game
     commands := [1]knet.Command_Desc{knet.command_find(&binding_actor_command_set, u16(BINDING_ACTOR_CMD_ADD))^}

@@ -23,11 +23,21 @@ resource_script :: proc(resource: gd.Resource, $Script: typeid, path: string) ->
 }
 
 authoring_report :: proc(report: a.Report) -> d.Report {
-    if report.error == .None {return {}}
+    if report.error == .None {
+        return {}
+    }
+
     report := report
     error: d.Error = .Invalid
-    if report.error == .Missing {error = .Missing}
-    if report.error == .Capacity {error = .Capacity}
+
+    if report.error == .Missing {
+        error = .Missing
+    }
+
+    if report.error == .Capacity {
+        error = .Capacity
+    }
+
     return d.problem(error, a.report_path(&report), a.report_message(&report))
 }
 
@@ -38,6 +48,9 @@ bake_fields :: proc(
     fields: []a.Field,
     path: string,
 ) {
-    if ctx.report.error != .None {return}
+    if ctx.report.error != .None {
+        return
+    }
+
     ctx.report = authoring_report(a.map_fields(source, destination, fields, path))
 }

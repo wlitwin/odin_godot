@@ -25,7 +25,7 @@ ReplayQuickdraw :: struct {
     ui:                                                           [1]Quickdraw_UI,
     comms:                                                        co.Comms,
     diagnostics:                                                  dg.Diagnostics,
-    contacts: rgd.Contact_View(2, game.BODY_COUNT),
+    contacts:                                                     rgd.Contact_View(2, game.BODY_COUNT),
     views_ready, keyboard_captured, name_submitted:               bool,
     display_name:                                                 lb.Name,
     name_sequence:                                                u64,
@@ -63,8 +63,8 @@ ReplayQuickdraw :: struct {
     gunners, drones, bullets, rings:                              scenegd.Nodes2,
     feedback:                                                     [1]flow.Feedback,
     drawn:                                                        [game.SEATS]game.Player,
-    local_aim: u16,
-    beam_origin: [game.SEATS][2]f32,
+    local_aim:                                                    u16,
+    beam_origin:                                                  [game.SEATS][2]f32,
     beam_time:                                                    [game.SEATS]f64,
     beam_aim:                                                     [game.SEATS]u16,
     beam_id:                                                      [game.SEATS]r.Event_Id,
@@ -74,9 +74,9 @@ ReplayQuickdraw :: struct {
     local_shots, watched_shots, local_lobs, speculative_lobs:     u32,
     last_lob:                                                     u64,
     lob_held:                                                     bool,
-    lob_cue_ttl: f64,
-    lob_cue_pending, lob_cue_max_ms: u64,
-    lob_cues_drawn: u32,
+    lob_cue_ttl:                                                  f64,
+    lob_cue_pending, lob_cue_max_ms:                              u64,
+    lob_cues_drawn:                                               u32,
     lob_waiting:                                                  bool,
     lob_requested_ms, lob_pending_key, lob_visible_max_ms:        u64,
     lob_visible_count:                                            u32,
@@ -567,6 +567,7 @@ replay_quickdraw_process :: proc(self: ^ReplayQuickdraw, dt: f64) {
         if event.kind == .Lobbed && change.kind == .Cancel && event.key == self.last_lob {
             self.lob_cue_ttl, self.lob_cue_pending = 0, 0
         }
+
         if event.kind == .Lobbed && change.kind == .Begin && u16(event.seat) == seat && event.key != self.last_lob {
             self.local_lobs += 1
             self.lob_cue_ttl, self.lob_cue_pending = .10, event.key
@@ -593,14 +594,16 @@ replay_quickdraw_process :: proc(self: ^ReplayQuickdraw, dt: f64) {
     }
 
     if self.lob_cue_pending != 0 && seat > 0 {
-        if node, exists := scenegd.nodes_get(&self.gunners, u64(seat)); exists &&
-           gd.canvas_item_is_visible(cast(gd.Canvas_Item)gd.get_node(node,"Gun/LobCue")) {
+        if node, exists := scenegd.nodes_get(&self.gunners, u64(seat));
+           exists && gd.canvas_item_is_visible(cast(gd.Canvas_Item)gd.get_node(node, "Gun/LobCue")) {
             self.lob_cues_drawn += 1
             self.lob_cue_max_ms = max(self.lob_cue_max_ms, now - self.lob_requested_ms)
             self.lob_cue_pending = 0
         }
     }
+
     self.lob_cue_ttl = max(0, self.lob_cue_ttl - dt)
+
     if self.lob_pending_key != 0 {
         if _, exists := scenegd.nodes_get(&self.bullets, self.lob_pending_key); exists {
             self.lob_visible_count += 1
@@ -648,7 +651,9 @@ replay_quickdraw_process :: proc(self: ^ReplayQuickdraw, dt: f64) {
             gd.print_str(
                 fmt.tprintf(
                     "RQ_METRICS throw_cues=%d throw_cue_max_ms=%d visible_lobs=%d lob_visible_max_ms=%d corrections=%d replay_ticks=%d rx_bytes=%d tx_bytes=%d rejected_views=%d expired_views=%d resyncs=%d stalls=%d",
-                    self.lob_cues_drawn, self.lob_cue_max_ms, self.lob_visible_count,
+                    self.lob_cues_drawn,
+                    self.lob_cue_max_ms,
+                    self.lob_visible_count,
                     self.lob_visible_max_ms,
                     stats.corrections,
                     stats.replayed_ticks,
@@ -668,12 +673,15 @@ replay_quickdraw_process :: proc(self: ^ReplayQuickdraw, dt: f64) {
 
 paint :: proc(self: ^ReplayQuickdraw) {
     sample, ok := rgd.session_render_sample(self.session, &self.contacts, game.CONTACTS)
+
     if !ok {
         gd.set_text(cast(gd.Object)self.status, "Riding into town…")
         return
     }
+
     seat := rgd.session_seat(self.session)
     w := sample.alpha >= 1 ? sample.to.state : sample.from.state
+
     if !w.started {
         scenegd.nodes_clear(&self.gunners)
         scenegd.nodes_clear(&self.drones)
@@ -681,11 +689,14 @@ paint :: proc(self: ^ReplayQuickdraw) {
         gd.set_string(self.status, "text", "Waiting for the match leader to start.")
         return
     }
+
     self.drawn = w.players
+
     for &player, i in self.drawn {
-        player.position = self.contacts.poses[game.body(.Gunner,i).slot].position
-        player.drone = self.contacts.poses[game.body(.Drone,i).slot].position
+        player.position = self.contacts.poses[game.body(.Gunner, i).slot].position
+        player.drone = self.contacts.poses[game.body(.Drone, i).slot].position
         old, next := sample.from.state.players[i], sample.to.state.players[i]
+
         if old.connected && next.connected && old.life == next.life {
             delta := v.angle_delta(game.angle(old.aim), game.angle(next.aim))
             player.aim = game.aim(game.angle(old.aim) + delta * sample.alpha)
@@ -712,13 +723,17 @@ paint :: proc(self: ^ReplayQuickdraw) {
     }
 
     scenegd.nodes_present(&self.gunners, instances[:n])
+
     for player, i in self.drawn {
         flow.health(&self.feedback[0], i, player.life, player.hp, player.connected)
 
         if node, present := scenegd.nodes_get(&self.gunners, u64(i + 1)); present {
-            aim := i+1 == int(seat) ? self.local_aim : player.aim
+            aim := i + 1 == int(seat) ? self.local_aim : player.aim
             gd.node2d_set_rotation(cast(gd.Node2d)gd.get_node(node, "Gun"), f64(game.angle(aim)))
-            gd.canvas_item_set_visible(cast(gd.Canvas_Item)gd.get_node(node, "Gun/LobCue"), i+1 == int(seat) && self.lob_cue_ttl>0)
+            gd.canvas_item_set_visible(
+                cast(gd.Canvas_Item)gd.get_node(node, "Gun/LobCue"),
+                i + 1 == int(seat) && self.lob_cue_ttl > 0,
+            )
             beam := gd.get_node(node, "Beam")
             gd.set_bool(cast(gd.Object)beam, "visible", self.beam_time[i] > 0)
             gd.node2d_set_position(cast(gd.Node2d)beam, self.beam_origin[i] - player.position)
@@ -754,14 +769,26 @@ paint :: proc(self: ^ReplayQuickdraw) {
 
     n = 0
 
-    for pose in self.contacts.poses[game.body(.Lob,0).slot:] {
-        if !pose.visible {continue}
+    for pose in self.contacts.poses[game.body(.Lob, 0).slot:] {
+        if !pose.visible {
+            continue
+        }
+
         // spawn_key packs the firing seat in bits 4..7, including terminal
         // contacts already absent from both snapshot pools.
         owner := int((pose.life >> 4) & 15)
-        if owner < 1 || owner > game.SEATS {continue}
-        bullet_colors[n] = colors[owner-1]
-        instances[n] = {key = pose.life, pose = {position = pose.position}, scale = {1,1}, color = {1,1,1,1}}
+
+        if owner < 1 || owner > game.SEATS {
+            continue
+        }
+
+        bullet_colors[n] = colors[owner - 1]
+        instances[n] = {
+            key = pose.life,
+            pose = {position = pose.position},
+            scale = {1, 1},
+            color = {1, 1, 1, 1},
+        }
         n += 1
     }
 

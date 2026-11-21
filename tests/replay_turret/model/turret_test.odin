@@ -228,10 +228,15 @@ saved_catalog_and_world_do_not_invent_turrets_or_occupation :: proc(t: ^testing.
     defer net.checkpoint_destroy(&target)
     assert(net.checkpoint_decode(&target, bytes, game.model(), game.CONTENT) == .None)
     testing.expect(t, target.frame.tick == 12 && target.frame.state.turrets.count == 0)
+
     for ability in target.frame.state.catalog.abilities {
         testing.expect_value(t, ability.turret, game.World{}.catalog.abilities[0].turret)
     }
-    for seat in u16(1) ..= game.SEATS {testing.expect(t, !game.turret_operator(&target.frame.state, seat))}
+
+    for seat in u16(1) ..= game.SEATS {
+        testing.expect(t, !game.turret_operator(&target.frame.state, seat))
+    }
+
     again, encoded := net.checkpoint_encode(&target, game.model())
     defer delete(again)
     testing.expect_value(t, encoded, net.Error.None)

@@ -1,2 +1,4 @@
 package schema_packets
-Payload :: struct { value: u32 }
+Payload :: struct {
+    value: u32,
+}

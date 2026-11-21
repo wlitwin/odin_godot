@@ -110,7 +110,11 @@ audio_prepare :: proc(self: ^ReplayScrapyard) {
     }
 
     scope_info, scope_ready := rgd.session_presentation(self.session)
-    if !scope_ready {return}
+
+    if !scope_ready {
+        return
+    }
+
     epoch := scope_info.epoch
     baseline := self.session.authority ? u64(0) : self.session.client.journal.baseline
 

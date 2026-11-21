@@ -394,14 +394,28 @@ stable_binding_frame_order_and_preview_limits :: proc(t: ^testing.T) {
     // Independently reach the selected global line limit with valid bindings,
     // rather than assuming a fixed profile or an oversized single geometry.
     copies := d.MAX_LINES / (3 * d.MAX_TRIANGLES) + 1
+
     if copies <= d.MAX_BINDINGS {
         repeated := make([]d.Binding, copies)
         defer delete(repeated)
+
         for &binding, i in repeated {
-            binding = {id = u64(i + 1), body = 11, geometry = 1, local = IDENTITY, color = RED}
+            binding = {
+                id       = u64(i + 1),
+                body     = 11,
+                geometry = 1,
+                local    = IDENTITY,
+                color    = RED,
+            }
         }
+
         mesh := [1]d.Geometry{{id = 1, kind = .Mesh, vertices = tri[:], indices = indices[:]}}
-        batch, failure := d.generate(&f, {geometries = mesh[:], bindings = repeated}, {enabled = true, expected = d.stamp_of(&f)}, b[:])
+        batch, failure := d.generate(
+            &f,
+            {geometries = mesh[:], bindings = repeated},
+            {enabled = true, expected = d.stamp_of(&f)},
+            b[:],
+        )
         testing.expect(t, failure == .Capacity && batch.required == d.MAX_LINES + 1 && batch.count == 0)
         unchanged(t, b[:])
     }

@@ -139,7 +139,10 @@ abi_check :: proc() -> Status {
     // These layouts and version constants belong to this linked module/image
     // for its whole lifetime. Concurrent first callers may verify independently.
     // Handles still go through the current domain and owner guards on every use.
-    if intrinsics.atomic_load_explicit(&layout_verified, .Acquire) {return .Ok}
+    if intrinsics.atomic_load_explicit(&layout_verified, .Acquire) {
+        return .Ok
+    }
+
     if version_status := native_version_check(); version_status != .Ok {
         return version_status
     }

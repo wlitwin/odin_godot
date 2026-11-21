@@ -16,8 +16,18 @@ editor_build_state :: proc "contextless" (_: ^OdinEditorPlugin) -> i64 {
     context = gdext.godot_context()
     sync.lock(&g_reload.mutex)
     defer sync.unlock(&g_reload.mutex)
-    if g_reload.build_running || g_reload.build_pending || g_reload.swap_ready { return 1 }
-    if g_reload.missing_compiler { return 3 }
-    if g_reload.last_build_failed || len(g_reload.admission_failures) > 0 { return 2 }
+
+    if g_reload.build_running || g_reload.build_pending || g_reload.swap_ready {
+        return 1
+    }
+
+    if g_reload.missing_compiler {
+        return 3
+    }
+
+    if g_reload.last_build_failed || len(g_reload.admission_failures) > 0 {
+        return 2
+    }
+
     return 0
 }

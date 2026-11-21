@@ -104,7 +104,10 @@ recovery_available :: proc(self: ^DockyardDuo) -> bool {
 }
 
 session_phase_label :: proc(self: ^DockyardDuo) -> string {
-    if self.state == nil {return "closed"}
+    if self.state == nil {
+        return "closed"
+    }
+
     s := self.state.session
     return !s.ready ? "Menu" : self.hosting ? "Host" : fmt.tprintf("%v", s.client.phase)
 }

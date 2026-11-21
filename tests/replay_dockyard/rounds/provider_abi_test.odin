@@ -19,11 +19,8 @@ refused: r.Error
 @(test)
 legacy_native_producer_rejects_current_commands_before_private_table_access :: proc(t: ^testing.T) {
     expected := u64(0x5245504c42334434) ~ u64(limits.MAX_SENSOR_EVENTS) ~ (u64(limits.MAX_ASSETS) << 32)
-    if !check(
-        t,
-        legacy.IDENTITY != ph.IDENTITY && ph.IDENTITY == expected,
-        "versioned private physics provider ABI",
-    ) {
+
+    if !check(t, legacy.IDENTITY != ph.IDENTITY && ph.IDENTITY == expected, "versioned private physics provider ABI") {
         return
     }
 

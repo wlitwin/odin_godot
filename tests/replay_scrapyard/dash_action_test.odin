@@ -74,7 +74,11 @@ active_dash_and_pending_action_continue_once_after_restore :: proc(t: ^testing.T
     net.server_local(&server, game.Control{move = {1, 0}})
     _, issued := net.server_issue(&server, game.Action{kind = .Dash, aim = {1, 0}})
     testing.expect_value(t, issued, net.Error.None)
-    for _ in 0 ..< 4 {testing.expect_value(t, net.server_step(&server), net.Error.None)}
+
+    for _ in 0 ..< 4 {
+        testing.expect_value(t, net.server_step(&server), net.Error.None)
+    }
+
     sequence, pending := net.server_issue(&server, game.Action{kind = .Ready, ready = true})
     testing.expect_value(t, pending, net.Error.None)
     source: net.Checkpoint(game.World, game.Control, game.Action, game.SEATS)
@@ -112,6 +116,7 @@ active_dash_and_pending_action_continue_once_after_restore :: proc(t: ^testing.T
     )
     verdicts: [2]int
     events: [256]r.Occurrence(net.Net_Event(game.Event))
+
     for _ in 0 ..< 14 {
         testing.expect_value(t, net.server_step(&server), net.Error.None)
         testing.expect_value(t, net.server_step(&resumed), net.Error.None)
@@ -124,6 +129,7 @@ active_dash_and_pending_action_continue_once_after_restore :: proc(t: ^testing.T
             actual.state.players[0].dash_ready == expected.state.players[0].dash_ready,
         )
         testing.expect_value(t, actual.state.players[0].dashes, u32(1))
+
         for timeline, index in ([2]^r.Timeline(
                 game.World,
                 net.Batch(game.Control, game.Action, game.SEATS),
@@ -131,6 +137,7 @@ active_dash_and_pending_action_continue_once_after_restore :: proc(t: ^testing.T
             ){&server.timeline, &resumed.timeline}) {
             count, copied := r.copy_events(timeline, actual.tick, events[:])
             testing.expect_value(t, copied, r.Error.None)
+
             for event in events[:count] {
                 if event.value.kind == .Action_Result && event.value.seat == 1 && event.value.sequence == sequence {
                     testing.expect(t, event.value.applied && event.value.reason == .None)
@@ -139,6 +146,7 @@ active_dash_and_pending_action_continue_once_after_restore :: proc(t: ^testing.T
             }
         }
     }
+
     expected, _ := r.current(&server.timeline)
     actual, _ := r.current(&resumed.timeline)
     testing.expect(t, expected.state.players[0].profile.ready && actual.state.players[0].profile.ready)

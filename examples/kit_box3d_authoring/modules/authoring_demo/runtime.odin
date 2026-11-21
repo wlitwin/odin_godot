@@ -44,37 +44,62 @@ Result :: struct {
 }
 
 Demo_State :: struct {
-    node: gd.Node,
-    descriptor: n.Entity_Desc,
-    body_names: [35]string,
-    body_count: int,
-    proxies: [35]Proxy,
-    host, scripted, failed, finished, model_ready, ready_sent, ready_pending,
-    welcome_sent, welcome_ack, baseline_ready, started, lead_applied, exported, final_ack: bool,
-    target, baseline, scope, wait_fresh, sampled, accepted_through, submitted,
-    held, authority, unavailable, pulse_rows: u64,
-    players: [2]n.Player_Id,
-    seat: u16,
-    peer: s.Peer_Id,
-    input: Control,
-    pulse_pending: bool,
-    rules: bd.Digest,
-    finish_after: f64,
-    output: string,
-    errors: [8]Failure,
-    error_count: int,
-    owners_before: u32,
-    owners_before_observed: bool,
-    telemetry: Sample_Telemetry,
+    node:                                                                                                                                                            gd.Node,
+    descriptor:                                                                                                                                                      n.Entity_Desc,
+    body_names:                                                                                                                                                      [35]string,
+    body_count:                                                                                                                                                      int,
+    proxies:                                                                                                                                                         [35]Proxy,
+    host,
+    scripted,
+    failed,
+    finished,
+    model_ready,
+    ready_sent,
+    ready_pending,
+    welcome_sent,
+    welcome_ack,
+    baseline_ready,
+    started,
+    lead_applied,
+    exported,
+    final_ack: bool,
+    target,
+    baseline,
+    scope,
+    wait_fresh,
+    sampled,
+    accepted_through,
+    submitted,
+    held,
+    authority,
+    unavailable,
+    pulse_rows:                                             u64,
+    players:                                                                                                                                                         [2]n.Player_Id,
+    seat:                                                                                                                                                            u16,
+    peer:                                                                                                                                                            s.Peer_Id,
+    input:                                                                                                                                                           Control,
+    pulse_pending:                                                                                                                                                   bool,
+    rules:                                                                                                                                                           bd.Digest,
+    finish_after:                                                                                                                                                    f64,
+    output:                                                                                                                                                          string,
+    errors:                                                                                                                                                          [8]Failure,
+    error_count:                                                                                                                                                     int,
+    owners_before:                                                                                                                                                   u32,
+    owners_before_observed:                                                                                                                                          bool,
+    telemetry:                                                                                                                                                       Sample_Telemetry,
 }
 
-Demo :: owned.Authored_Data(Side,Control,Proxy,Demo_State)
-Demo_Owner :: owned.Authored_World(Side,Control,Proxy,Demo_State)
+Demo :: owned.Authored_Data(Side, Control, Proxy, Demo_State)
+Demo_Owner :: owned.Authored_World(Side, Control, Proxy, Demo_State)
 
 cleanup_demo :: proc(game: ^Demo_State, allocator: mem.Allocator) -> k.World_Error {
-    for &name in game.body_names[:game.body_count] { delete(name,allocator); name="" }
-    delete(game.output,allocator)
-    game.output=""
+    for &name in game.body_names[:game.body_count] {
+        delete(name, allocator)
+        name = ""
+    }
+
+    delete(game.output, allocator)
+    game.output = ""
     return .Ok
 }
 
@@ -116,11 +141,18 @@ owner_snapshot :: proc() -> (u32, bool) {
 
 demo_create :: proc(node: gd.Node, owner: ^Demo_Owner) -> ^Demo {
     owners_before, owners_observed := owner_snapshot() // BEFORE any Sample Context/user.
-    report := owned.authored_open(owner,gd.get_node(node,"AuthoredWorld"),profile=PROFILE,cleanup_user=cleanup_demo)
+    report := owned.authored_open(
+        owner,
+        gd.get_node(node, "AuthoredWorld"),
+        profile = PROFILE,
+        cleanup_user = cleanup_demo,
+    )
+
     if report.error != .Ok {
         gd.error_str(owned.describe(&report))
         return nil
     }
+
     rt := owner.storage.data
     allocator := rt.allocator
     context.allocator = allocator
@@ -154,11 +186,14 @@ demo_create :: proc(node: gd.Node, owner: ^Demo_Owner) -> ^Demo {
     }
 
     count := len(rt.built.bodies)
+
     if count != 4 || len(rt.built.joints) != 1 {
-        fail(rt,"shared_world.body_joint_count",.Incompatible)
+        fail(rt, "shared_world.body_joint_count", .Incompatible)
         return rt
     }
+
     rt.body_count = count
+
     for body, i in rt.baked.data.bodies {
         rt.body_names[i] = strings.clone(body.stable_key, allocator)
     }
@@ -843,33 +878,59 @@ write_final :: proc(rt: ^Demo) -> bool {
 demo_close :: proc(owner: ^Demo_Owner, result: ^Result) -> bool {
     context = base.default_context()
     rt := owner.storage.data
+
     if rt != nil && !rt.closing {
         result^ = {
-            role=role(rt),
-            run_ok=!rt.failed && (!rt.scripted || (rt.exported && (rt.host ? rt.final_ack : true))),
-            target=rt.target,content_hash=rt.content_hash,sampled=rt.sampled,
-            errors=rt.errors,error_count=rt.error_count,
+            role         = role(rt),
+            run_ok       = !rt.failed && (!rt.scripted || (rt.exported && (rt.host ? rt.final_ack : true))),
+            target       = rt.target,
+            content_hash = rt.content_hash,
+            sampled      = rt.sampled,
+            errors       = rt.errors,
+            error_count  = rt.error_count,
         }
-        result.cleanup.owners_before=rt.owners_before
-        result.cleanup.owners_observed=rt.owners_before_observed
-        if rt.model_ready { result.head=rt.lane.ticker.tick; result.confirmed=k.lane_world_confirmed(&rt.lane) }
-        if rt.exported { result.final_tick=rt.target }
+        result.cleanup.owners_before = rt.owners_before
+        result.cleanup.owners_observed = rt.owners_before_observed
+
+        if rt.model_ready {
+            result.head = rt.lane.ticker.tick
+            result.confirmed = k.lane_world_confirmed(&rt.lane)
+        }
+
+        if rt.exported {
+            result.final_tick = rt.target
+        }
     }
-    if owned.authored_close(owner) != .Ok { result.ok=false; return false }
-    engine,es := b.engine_allocation_stats()
-    wrapper,ws := b.snapshot_allocation_stats()
-    meter,ms := bm.category_stats(bg.CATEGORY_KIT_CORE)
-    contract,cs := b.domain_contract_get()
-    ledger,ls := b.host_ledger_get(contract.cookie)
-    before,baseline := result.cleanup.owners_before,result.cleanup.owners_observed
-    observed := baseline && cs==.Ok && ls==.Ok
+
+    if owned.authored_close(owner) != .Ok {
+        result.ok = false
+        return false
+    }
+
+    engine, es := b.engine_allocation_stats()
+    wrapper, ws := b.snapshot_allocation_stats()
+    meter, ms := bm.category_stats(bg.CATEGORY_KIT_CORE)
+    contract, cs := b.domain_contract_get()
+    ledger, ls := b.host_ledger_get(contract.cookie)
+    before, baseline := result.cleanup.owners_before, result.cleanup.owners_observed
+    observed := baseline && cs == .Ok && ls == .Ok
     result.cleanup = {
-        native=engine.live_bytes,wrapper=wrapper.live_bytes,meter=meter.live_bytes,
-        owners=i64(ledger.owner_count)-i64(before),owners_before=before,owners_after=ledger.owner_count,
-        owners_observed=observed,observed=es==.Ok && ws==.Ok && ms==bg.OK && observed,
+        native          = engine.live_bytes,
+        wrapper         = wrapper.live_bytes,
+        meter           = meter.live_bytes,
+        owners          = i64(ledger.owner_count) - i64(before),
+        owners_before   = before,
+        owners_after    = ledger.owner_count,
+        owners_observed = observed,
+        observed        = es == .Ok && ws == .Ok && ms == bg.OK && observed,
     }
-    result.ok = result.run_ok && result.cleanup.observed && result.cleanup.native==0 &&
-        result.cleanup.wrapper==0 && result.cleanup.meter==0 && result.cleanup.owners==0
+    result.ok =
+        result.run_ok &&
+        result.cleanup.observed &&
+        result.cleanup.native == 0 &&
+        result.cleanup.wrapper == 0 &&
+        result.cleanup.meter == 0 &&
+        result.cleanup.owners == 0
     return true
 }
 

@@ -14,6 +14,7 @@ profile_and_messages_use_declaring_scope :: proc(t: ^testing.T) {
     count: i32
     classes := rt.odin_scripts_manifest(&count)
     installed := false
+
     for descriptor in classes[:count] {
         if string(descriptor.name) == "Game" {
             descriptor.lifecycle.ready(&first)
@@ -21,6 +22,7 @@ profile_and_messages_use_declaring_scope :: proc(t: ^testing.T) {
             installed = true
         }
     }
+
     testing.expect(t, installed)
     testing.expect_value(t, first.ses.prof_size, 4)
     testing.expect_value(t, second.ses.prof_size, 4)

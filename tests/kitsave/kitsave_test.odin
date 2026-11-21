@@ -77,7 +77,10 @@ box_make_entity :: proc(
     rawptr,
     ^knet.Command_Set,
 ) {
-    if variant != ksess.DEFAULT_SCENE_VARIANT && variant != ARMORED_VARIANT {return nil, nil}
+    if variant != ksess.DEFAULT_SCENE_VARIANT && variant != ARMORED_VARIANT {
+        return nil, nil
+    }
+
     b := cast(^Peer_Box)user
 
     if type != BOT_TYPE {
@@ -340,10 +343,12 @@ record_requires_exact_layout_and_framing :: proc(t: ^testing.T) {
     // Wrong magic / truncation is .Corrupt, never a silent misread.
     _, badmagic := ksave.record_decode(Record, []u8{1, 2, 3, 4, 5, 6, 7, 8}, VER)
     testing.expect_value(t, badmagic, ksave.Record_Result.Corrupt)
+
     for cut in 0 ..< len(bytes) {
         _, result := ksave.record_decode(Record, bytes[:cut], VER)
         testing.expect_value(t, result, ksave.Record_Result.Corrupt)
     }
+
     // Enough bytes for the requested T does not satisfy a larger declared size.
     _, missing := ksave.record_decode(Record, full[:len(bytes)], VER)
     testing.expect_value(t, missing, ksave.Record_Result.Corrupt)

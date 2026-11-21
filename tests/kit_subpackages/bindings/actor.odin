@@ -7,9 +7,9 @@ import knet "godot:kit/net"
 import meter "blocks"
 
 BindingActor :: struct {
-    owner: gd.Node,
-    net_id: knet.Net_Id,
-    value: i32 `gd:"replicate"`,
+    owner:         gd.Node,
+    net_id:        knet.Net_Id,
+    value:         i32 `gd:"replicate"`,
     using counter: meter.Counter,
 }
 

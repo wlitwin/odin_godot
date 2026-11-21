@@ -40,37 +40,78 @@ when ODIN_OS == .Darwin {
 
 @(test)
 helpers_are_not_callbacks :: proc(t: ^testing.T) {
-    info := editor.inspect(`package scripts
+    info := editor.inspect(
+        `package scripts
 import gd "godot:godot"
 Player :: struct {owner:gd.Node}
 _on_pressed :: proc() {}
 player__on_collision :: proc() {}
-`, context.temp_allocator)
+`,
+        context.temp_allocator,
+    )
     bindings := make(map[string]string, context.temp_allocator)
     testing.expect_value(t, editor.find_callback(info, "_on_pressed"), -1)
-    testing.expect(t, strings.contains(editor.make_function(info, "_on_pressed", nil, bindings, context.temp_allocator), "player__on_pressed :: proc"))
+    testing.expect(
+        t,
+        strings.contains(
+            editor.make_function(info, "_on_pressed", nil, bindings, context.temp_allocator),
+            "player__on_pressed :: proc",
+        ),
+    )
     testing.expect_value(t, editor.make_function(info, "_on_collision", nil, bindings, context.temp_allocator), "")
     testing.expect(t, strings.contains(editor.callback_problem(info, "_on_collision"), "rename the helper"))
     generated := editor.make_function(info, "_on_pressed", nil, bindings, context.temp_allocator)
-    complete := editor.inspect(strings.concatenate({`package scripts
+    complete := editor.inspect(
+        strings.concatenate(
+            {
+                `package scripts
 import gd "godot:godot"
 Player :: struct {owner:gd.Node}
 _on_pressed :: proc() {}
-`, generated}, context.temp_allocator), context.temp_allocator)
+`,
+                generated,
+            },
+            context.temp_allocator,
+        ),
+        context.temp_allocator,
+    )
     testing.expect_value(t, editor.outline_name(complete, complete.functions[0]), "_on_pressed (Odin helper)")
     testing.expect_value(t, editor.outline_name(complete, complete.functions[1]), "_on_pressed")
 }
 
 @(test)
 callback_arguments :: proc(t: ^testing.T) {
-    info := editor.inspect("package scripts\nimport g \"godot:godot\"\nHUD_View :: struct {owner:g.Node}\n", context.temp_allocator)
+    info := editor.inspect(
+        "package scripts\nimport g \"godot:godot\"\nHUD_View :: struct {owner:g.Node}\n",
+        context.temp_allocator,
+    )
     bindings := make(map[string]string, context.temp_allocator)
-    editor.index_bindings("Node2d :: Canvas_Item\nPacked_Byte_Array :: Packed_Array(u8)\n", &bindings, context.temp_allocator)
-    text := editor.make_function(info, "_on_input", {"body:Node2D", "value:float", "map:int", "self:String", "self:String", "unknown", "bytes:PackedByteArray"}, bindings, context.temp_allocator)
+    editor.index_bindings(
+        "Node2d :: Canvas_Item\nPacked_Byte_Array :: Packed_Array(u8)\n",
+        &bindings,
+        context.temp_allocator,
+    )
+    text := editor.make_function(
+        info,
+        "_on_input",
+        {"body:Node2D", "value:float", "map:int", "self:String", "self:String", "unknown", "bytes:PackedByteArray"},
+        bindings,
+        context.temp_allocator,
+    )
     testing.expect(t, strings.contains(text, "hud_view__on_input :: proc(self: ^HUD_View"))
-    for part in ([]string{"body: g.Node2d", "value: f64", "map_: i64", "self_2: string", "self_3: string", "unknown: g.Variant", "bytes: g.Packed_Byte_Array"}) {
+
+    for part in ([]string {
+            "body: g.Node2d",
+            "value: f64",
+            "map_: i64",
+            "self_2: string",
+            "self_3: string",
+            "unknown: g.Variant",
+            "bytes: g.Packed_Byte_Array",
+        }) {
         testing.expect(t, strings.contains(text, part), text)
     }
+
     testing.expect(t, strings.contains(text, "@(gd_method)"))
     testing.expect_value(t, editor.make_function({}, "_on_input", nil, bindings, context.temp_allocator), "")
 }

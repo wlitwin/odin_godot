@@ -764,14 +764,22 @@ class_for_type_exact :: proc(l: ^Lane, type: typeid) -> ^Input_Class {
 }
 
 lane_destroy :: proc(l: ^Lane) -> World_Error {
-    if l == nil {return .Ok}
-    if lane_cleanup_entered(l) {return .Busy}
+    if l == nil {
+        return .Ok
+    }
+
+    if lane_cleanup_entered(l) {
+        return .Busy
+    }
+
     if l.world != nil && (l.world.busy || l.world.presenting || l.world.detaching) {
         lane_world_refuse(l)
         return .Busy
     }
 
-    if error := world_detach_resources(l); error != .Ok {return error}
+    if error := world_detach_resources(l); error != .Ok {
+        return error
+    }
 
     // Context overrides are lexical: keep this selection in the whole cleanup
     // scope. A temporary if-block would restore the caller's allocator before
@@ -1481,7 +1489,10 @@ lane_live :: proc(l: ^Lane) -> bool {
 // many sim ticks ran. A client returns 0 until the first batch anchors it to
 // the server's timeline.
 lane_frame :: proc(l: ^Lane, dt: f64) -> int {
-    if world_cleanup_pending(l) {return 0}
+    if world_cleanup_pending(l) {
+        return 0
+    }
+
     context.allocator = l.allocator // lane work rides the lane's allocator (see the field)
 
     if l.world != nil {

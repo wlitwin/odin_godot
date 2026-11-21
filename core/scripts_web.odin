@@ -196,10 +196,14 @@ web_startup :: proc "contextless" () {
     // first script context reseeds it from the engine (see web_script_context above).
     // reset_u64 drives the generator's .Reset mode, marking the state `_seeded`.
     runtime.random_generator_reset_u64(runtime.default_random_generator(&web_random_state), WEB_RANDOM_FALLBACK_SEED)
+
     // Kit's descriptor views must outlive any session or callback arena. The
     // freestanding Odin heap is unavailable; own them with the engine heap.
     // Install before authored @(init) procedures can query a descriptor.
-    if !knet.subset_cache_init(web_aligned_allocator()) {runtime.trap()}
+    if !knet.subset_cache_init(web_aligned_allocator()) {
+        runtime.trap()
+    }
+
     runtime._startup_runtime()
 }
 

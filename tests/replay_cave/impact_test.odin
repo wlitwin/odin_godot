@@ -49,8 +49,8 @@ dweller_hits_keep_projectile_identity_target_generation_and_detached_pose :: pro
     )
     contact := hit.value.contact
     testing.expect(t, contact.kind == .Hit && contact.retires)
-    testing.expect_value(t, contact.subject.slot, cave.body(.Rock,0).slot)
-    testing.expect_value(t, contact.subject.position, [2]f32{186,120})
+    testing.expect_value(t, contact.subject.slot, cave.body(.Rock, 0).slot)
+    testing.expect_value(t, contact.subject.position, [2]f32{186, 120})
     target, has_target := contact.other.?
     testing.expect(t, has_target && target.position == hit.value.position && target.life == u64(generation))
     testing.expect_value(t, hit.id.key, u64(generation) << 32 | 1)

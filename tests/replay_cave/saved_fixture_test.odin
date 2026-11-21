@@ -21,8 +21,12 @@ load_current_fixture :: proc(id: string) -> net.Checkpoint(cave.World, cave.Cont
         json.unmarshal(#load("fixtures/current/manifest.json", []u8), &rows, allocator = context.temp_allocator) ==
         nil,
     )
+
     for row in rows {
-        if row.id != id {continue}
+        if row.id != id {
+            continue
+        }
+
         data, err := os.read_entire_file(row.path, context.allocator)
         assert(err == nil, row.path)
         defer delete(data)
@@ -42,5 +46,6 @@ load_current_fixture :: proc(id: string) -> net.Checkpoint(cave.World, cave.Cont
         assert(len(cp.peers) == row.peers && len(cp.inputs) == row.inputs)
         return cp // transfer this owning checkpoint to the caller
     }
+
     panic(fmt.tprintf("unknown current fixture: %s", id))
 }

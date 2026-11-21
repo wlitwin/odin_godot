@@ -49,16 +49,28 @@ content_table :: proc(
     extract: proc(_: gd.Resource, _: ^scenegd.Bake_Context, _: string) -> (u8, Row),
     minimum_id := 0,
 ) -> u8 {
-    if ctx.report.error != .None {return 0}
+    if ctx.report.error != .None {
+        return 0
+    }
+
     catalog: a.Catalog(Script)
     defer a.catalog_destroy(&catalog)
     ctx.report = scenegd.authoring_report(a.catalog_load(&catalog, directory, len(destination), minimum_id))
-    if ctx.report.error != .None {return 0}
+
+    if ctx.report.error != .None {
+        return 0
+    }
+
     for entry in catalog.entries {
         _, row := extract(entry.resource, ctx, entry.path)
-        if ctx.report.error != .None {return 0}
+
+        if ctx.report.error != .None {
+            return 0
+        }
+
         destination[entry.id] = row
     }
+
     return u8(catalog.high_water)
 }
 
@@ -68,20 +80,33 @@ content_extract :: proc(_: u8, ctx: ^scenegd.Bake_Context) -> content.Catalog {
     c.mob_count = content_table(defs.MobDef, c.mobs[:], "res://data/mobs", ctx, defs.bake_mob)
     c.status_count = content_table(defs.StatusDef, c.statuses[:], "res://data/status", ctx, defs.bake_status, 1)
     c.ability_count = content_table(defs.AbilityDef, c.abilities[:], "res://data/abilities", ctx, defs.bake_ability, 1)
-    if ctx.report.error != .None {return {}}
+
+    if ctx.report.error != .None {
+        return {}
+    }
 
     combos: a.Catalog(defs.ComboDef)
     defer a.catalog_destroy(&combos)
     ctx.report = scenegd.authoring_report(a.catalog_load(&combos, "res://data/combos", len(c.combos), id_field = ""))
-    if ctx.report.error != .None {return {}}
+
+    if ctx.report.error != .None {
+        return {}
+    }
+
     for entry in combos.entries {
         c.combos[entry.id] = defs.bake_combo(entry.resource, ctx, entry.path)
-        if ctx.report.error != .None {return {}}
+
+        if ctx.report.error != .None {
+            return {}
+        }
     }
+
     c.combo_count = u8(combos.high_water)
+
     if !content.valid(c) {
         return content_error(ctx, "$.catalog", "invalid catalog ranges, cross-references or combinations")
     }
+
     return c
 }
 

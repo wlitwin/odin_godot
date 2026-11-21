@@ -341,6 +341,7 @@ replay_slopball3d_process :: proc(self: ^ReplaySlopball3d, dt: f64) {
 
             if ok {
                 a, b, alpha := sample.from, sample.to, sample.alpha
+
                 for &player, i in presentation.players {
                     player.body = blended(a.state.players[i].body, b.state.players[i].body, alpha)
                 }

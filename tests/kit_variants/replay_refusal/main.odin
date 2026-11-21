@@ -28,15 +28,31 @@ main :: proc() {
     lane.cmd_exec_seq = 7
     provisional := ksim.lane_spawn_predicted(&lane, &body, &set, knet.PLAYER_ID_INVALID, 1, 2)
     _, _, matched := ksim.lane_spawn_match(&lane, 10, knet.PLAYER_ID_INVALID, 1, 2)
-    if !matched {os.exit(4)}
+
+    if !matched {
+        os.exit(4)
+    }
+
     boot := kboot.Boot {
         lane = &lane,
     }
     entity, id := kboot.boot_spawn_predicted(&boot, 1, knet.PLAYER_ID_INVALID, 2)
-    if entity != &body || id != 10 {os.exit(1)}
+
+    if entity != &body || id != 10 {
+        os.exit(1)
+    }
+
     entity, id = kboot.boot_spawn_predicted(&boot, 1, knet.PLAYER_ID_INVALID, 3)
-    if entity != nil || id != 0 {os.exit(2)}
+
+    if entity != nil || id != 0 {
+        os.exit(2)
+    }
+
     entity, id = kboot.boot_spawn_predicted(&boot, 2, knet.PLAYER_ID_INVALID, 2)
-    if entity != nil || id != 0 {os.exit(3)}
+
+    if entity != nil || id != 0 {
+        os.exit(3)
+    }
+
     fmt.println("KIT_VARIANT_REPLAY_REFUSAL_OK")
 }

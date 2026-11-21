@@ -218,13 +218,15 @@ net_schema_valid :: proc(schema: ^Net_Schema) -> bool {
 
     for scene, i in schema.scenes {
         entity, known := net_schema_entity(schema, scene.entity)
-        if !known ||
-           entity.wire_id == 0 ||
-           scene.name == "" ||
-           (scene.id == 0) != (scene.name == "Default") {return false}
+
+        if !known || entity.wire_id == 0 || scene.name == "" || (scene.id == 0) != (scene.name == "Default") {
+            return false
+        }
+
         for previous in schema.scenes[:i] {
-            if previous.entity == scene.entity &&
-               (previous.id == scene.id || previous.name == scene.name) {return false}
+            if previous.entity == scene.entity && (previous.id == scene.id || previous.name == scene.name) {
+                return false
+            }
         }
     }
 
@@ -341,9 +343,12 @@ net_schema_entity :: proc(schema: ^Net_Schema, name: string) -> (^Net_Entity_Sch
 net_schema_scene :: proc(schema: ^Net_Schema, entity, name: string) -> (^Net_Scene_Schema, bool) {
     if schema != nil {
         for &scene in schema.scenes {
-            if scene.entity == entity && scene.name == name {return &scene, true}
+            if scene.entity == entity && scene.name == name {
+                return &scene, true
+            }
         }
     }
+
     return nil, false
 }
 

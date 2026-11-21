@@ -17,10 +17,17 @@ owner_tables_keep_callbacks_per_game :: proc(t: ^testing.T) {
     lanes: [2]ksim.Lane
     bodies: [2]actors.Actor
     walkers: [2]actors.Walker
+
     defer {
-        for &lane in lanes {ksim.lane_destroy(&lane)}
-        for &session in sessions {ksess.session_destroy(&session)}
+        for &lane in lanes {
+            ksim.lane_destroy(&lane)
+        }
+
+        for &session in sessions {
+            ksess.session_destroy(&session)
+        }
     }
+
     for &session, i in sessions {
         session.reg = knet.registry_make()
         session.ctx = knet.command_ctx_make()
@@ -36,12 +43,14 @@ owner_tables_keep_callbacks_per_game :: proc(t: ^testing.T) {
         boot := i == 0 ? &a.boot : &b.boot
         boot.ses = &session
         boot.lane = &lanes[i]
+
         if i == 0 {
             game_a_lane_init(&a, &lanes[i], &session)
         } else {
             ksim.lane_init(&lanes[i], &session, kinds[1].sim_set.input_size)
             ksim.lane_set_sim(&lanes[i], &b, nil, nil, nil)
         }
+
         ksim.lane_track_set(&lanes[i], 2, &walkers[i], kinds[1].sim_set, 1)
         result := actors.actor_add_cmd(boot, &bodies[i], 3)
         testing.expect(t, result.state == .Applied)
@@ -53,7 +62,9 @@ owner_tables_keep_callbacks_per_game :: proc(t: ^testing.T) {
         testing.expect(t, result.state == .Applied)
         testing.expect_value(t, bodies[i].counter.value, i32(2))
         testing.expect_value(t, bodies[i].local_calls, i32(0))
-        input := actors._kit_walker_Input{move = 1}
+        input := actors._kit_walker_Input {
+            move = 1,
+        }
         kinds[1].sim_set.tick(&walkers[i], &input, &lanes[i], 1)
         writer := knet.writer_make()
         knet.write_i32(&writer, 4)
@@ -76,6 +87,7 @@ owner_tables_keep_callbacks_per_game :: proc(t: ^testing.T) {
         result = actors.actor_add_cmd(boot, &bodies[i], 1)
         testing.expect(t, result.state == .Predicted)
     }
+
     testing.expect_value(t, a.points, i32(12))
     testing.expect_value(t, b.points, i32(120))
     testing.expect_value(t, a.edges, i32(1))
@@ -87,7 +99,9 @@ owner_tables_keep_callbacks_per_game :: proc(t: ^testing.T) {
     testing.expect(t, !a.last_mine && !b.last_mine)
     testing.expect_value(t, len(lanes[0].inputs), 1)
     testing.expect(t, lanes[0].inputs[0].sample == nil && lanes[0].inputs[0].validate != nil)
-    input := actors._kit_walker_Input{move = 99}
+    input := actors._kit_walker_Input {
+        move = 99,
+    }
     testing.expect(t, lanes[0].inputs[0].validate(&a, &input))
     testing.expect_value(t, input.move, i32(1))
 }
@@ -115,7 +129,9 @@ default_and_owner_only_presentation :: proc(t: ^testing.T) {
     result := actors.actor_add_cmd(&game.boot, &actor, 1)
     testing.expect(t, result.state == .Applied)
     testing.expect_value(t, actor.local_calls, i32(1))
-    input := actors._kit_walker_Input{move = 1}
+    input := actors._kit_walker_Input {
+        move = 1,
+    }
     set := game_c_entity_kinds[1].sim_set
     testing.expect(t, set.fx == nil)
     set.tick(&walker, &input, &lane, 1)

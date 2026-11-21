@@ -78,12 +78,12 @@ Event_Kind :: enum u8 {
 }
 
 Event :: struct {
-    kind:             Event_Kind,
+    kind:               Event_Kind,
     seat, target, slot: u8,
-    position:         [2]f32,
-    aim:              u16,
-    key, judged_tick: u64,
-    query:            net.View_Status,
+    position:           [2]f32,
+    aim:                u16,
+    key, judged_tick:   u64,
+    query:              net.View_Status,
 }
 
 initial :: proc(rewind: bool = true, dedicated: bool = false, gold: u8 = 0, manual_start: bool = false) -> World {

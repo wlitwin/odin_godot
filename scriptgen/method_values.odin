@@ -45,12 +45,7 @@ method_ownership :: proc(m: ^Method_Info, vd: ^ast.Value_Decl, loc: Loc) -> bool
         case "owned_return":
             m.owned_return = true
         case:
-            error_at(
-                loc,
-                "method %s: unknown gd_method option %q; only owned_return is supported",
-                m.proc_name,
-                raw,
-            )
+            error_at(loc, "method %s: unknown gd_method option %q; only owned_return is supported", m.proc_name, raw)
             return false
         }
     }

@@ -229,16 +229,29 @@ wire_configure :: proc(wire: ^Session_Wire, options: Wire_Config) -> Wire_Error 
     wire.config = cfg
     wire.config.allocator_owner = {}
     complete := false
-    defer if !complete { _ = wire_detach(wire) }
+
+    defer if !complete {
+        _ = wire_detach(wire)
+    }
+
     if !wire_owner_empty(cfg.allocator_owner) && cfg.allocator_owner.retain(cfg.allocator_owner.user) != bg.OK {
         return .Owner
     }
+
     wire.config.allocator_owner = cfg.allocator_owner
     error: mem.Allocator_Error
-    wire.delayed,error = make([dynamic]Wire_Delayed,0,cfg.max_delayed_packets,cfg.allocator)
-    if error != nil { return .Allocation_Failed }
-    wire.dropping,error = make([dynamic]Wire_Drop,0,cfg.max_peers,cfg.allocator)
-    if error != nil { return .Allocation_Failed }
+    wire.delayed, error = make([dynamic]Wire_Delayed, 0, cfg.max_delayed_packets, cfg.allocator)
+
+    if error != nil {
+        return .Allocation_Failed
+    }
+
+    wire.dropping, error = make([dynamic]Wire_Drop, 0, cfg.max_peers, cfg.allocator)
+
+    if error != nil {
+        return .Allocation_Failed
+    }
+
     complete = true
     wire.rng = cfg.seed
     wire.owned = true

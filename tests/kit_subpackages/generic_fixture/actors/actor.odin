@@ -7,15 +7,19 @@ import c "../containers"
 import v "../values"
 
 Local_Type :: v.Local_Type
-Local_Event :: union { v.Local_Type, i32 }
+
+Local_Event :: union {
+    v.Local_Type,
+    i32,
+}
 
 Actor :: struct {
-    owner: gd.Node,
-    net_id: knet.Net_Id,
-    value: i32 `gd:"predict"`,
-    block: c.Wrap(Local_Type),
+    owner:   gd.Node,
+    net_id:  knet.Net_Id,
+    value:   i32 `gd:"predict"`,
+    block:   c.Wrap(Local_Type),
     signals: c.Signals(i32),
-    events: c.Event_Queue(Local_Event),
+    events:  c.Event_Queue(Local_Event),
 }
 
 @(gd_tick)

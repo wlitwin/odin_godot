@@ -107,7 +107,11 @@ g_views_allocator: mem.Allocator
 subset_cache_init :: proc(allocator: mem.Allocator) -> bool {
     sync.lock(&g_views_mu)
     defer sync.unlock(&g_views_mu)
-    if allocator.procedure == nil || len(g_views) != 0 {return false}
+
+    if allocator.procedure == nil || len(g_views) != 0 {
+        return false
+    }
+
     g_views_allocator = allocator
     return true
 }
@@ -116,12 +120,18 @@ subset_cache_init :: proc(allocator: mem.Allocator) -> bool {
 subset_cache_destroy :: proc() {
     sync.lock(&g_views_mu)
     defer sync.unlock(&g_views_mu)
-    if g_views_allocator.procedure == nil {return}
+
+    if g_views_allocator.procedure == nil {
+        return
+    }
+
     context.allocator = g_views_allocator
+
     for _, view in g_views {
         delete(view.entries)
         free(view)
     }
+
     delete(g_views)
     g_views = nil
     g_views_allocator = {}
@@ -140,11 +150,14 @@ subset_view :: proc(desc: ^Entity_Desc, subset: Lane_Subset) -> ^Subset_View {
 
     if g_views_allocator.procedure == nil {
         when ODIN_OS == .Freestanding {
-            panic("kit/net: the freestanding host must install persistent storage with subset_cache_init before using descriptors")
+            panic(
+                "kit/net: the freestanding host must install persistent storage with subset_cache_init before using descriptors",
+            )
         } else {
             g_views_allocator = runtime.heap_allocator()
         }
     }
+
     context.allocator = g_views_allocator
     n := 0
 

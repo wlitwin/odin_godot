@@ -46,6 +46,7 @@ catalog_probe_ready :: proc(self: ^CatalogProbe) {
         {"good", 1, 0, .Capacity},
         {"missing", 6, 0, .Missing},
     }
+
     for check in cases {
         candidate: a.Catalog(CatalogEntry)
         report = a.catalog_load(&candidate, fmt.tprintf("res://%s", check.directory), check.capacity, check.minimum)
@@ -53,10 +54,12 @@ catalog_probe_ready :: proc(self: ^CatalogProbe) {
         assert(len(candidate.entries) == 0 && len(candidate.batch.resources) == 0)
         a.catalog_destroy(&candidate)
         assert(len(a.report_path(&report)) > 0 && len(a.report_message(&report)) > 0)
+
         if check.error == .Duplicate {
             assert(strings.contains(a.report_message(&report), "first.tres"))
             assert(strings.contains(a.report_message(&report), "second.tres"))
         }
     }
+
     gd.print_str("AUTHORING_CATALOG_OK")
 }

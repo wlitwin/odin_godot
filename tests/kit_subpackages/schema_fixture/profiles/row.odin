@@ -1,2 +1,4 @@
 package schema_profiles
-Row :: struct { value: u32 }
+Row :: struct {
+    value: u32,
+}

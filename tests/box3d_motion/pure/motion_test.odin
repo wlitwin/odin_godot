@@ -177,7 +177,11 @@ joint_references_limits_flags_capacity_and_finite_reject_before_publish :: proc(
     input.scene.joints = two[:]
     reject(t, input.scene, .Duplicate)
     too_many := make([]a.Joint_Input, a.MAX_JOINTS + 1, context.temp_allocator)
-    for &joint in too_many {joint = input.joints[0]}
+
+    for &joint in too_many {
+        joint = input.joints[0]
+    }
+
     input.scene.joints = too_many
     reject(t, input.scene, .Capacity)
 }

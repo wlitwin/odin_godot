@@ -15,12 +15,14 @@ frozen_contracts_and_unreviewed_scaffold_are_independent_and_exact :: proc(t: ^t
         testing.expect(t, report.error == .None && bytes.equal(contract, expected))
         delete(contract)
     }
+
     for tpe, index in ([2]typeid{f.Source_Record, f.Target_Record}) {
         expected := index == 0 ? #load("generated/source.json", []u8) : #load("generated/target.json", []u8)
         contract, report := e.contract(tpe, index == 0 ? schema.SOURCE_CONTENT : schema.TARGET_CONTENT)
         testing.expect(t, report.error == .None && bytes.equal(contract, expected))
         delete(contract)
     }
+
     frozen, report := e.freeze(schema.Source, "evolution_generated_fixture", "Source_Record")
     defer delete(frozen)
     testing.expect(t, report.error == .None && frozen == #load("generated/source.odin", string))

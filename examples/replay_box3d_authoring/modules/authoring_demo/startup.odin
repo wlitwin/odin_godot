@@ -67,11 +67,21 @@ startup :: proc(self: ^ReplayAuthoringDemo) -> bool {
         return len(bytes) == 512 && string(bytes[:8]) == "RB3TAIL1"
     }
     options.token[0] = self.hosting ? u8(101) : u8(202)
-    report := physicsgd.authored_open(&self.physics,source,model(),initial_game,rules(),options,profile=PROFILE)
+    report := physicsgd.authored_open(
+        &self.physics,
+        source,
+        model(),
+        initial_game,
+        rules(),
+        options,
+        profile = PROFILE,
+    )
+
     if report.error != .None {
         error_set(self, net.setup_describe(&report))
         return false
     }
+
     self.state = physicsgd.authored_data(&self.physics)
     self.content = self.physics.content
     gd.node_queue_free(source) // Runtime retains only detached authored/native values.

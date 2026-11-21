@@ -43,10 +43,17 @@ net_event_params :: proc(cand: Fact_Candidate) -> (types, names: [dynamic]string
 
 module_script_type :: proc(scripts: []^Script, from: Struct_Def, spelling: string) -> (^Script, bool) {
     def, _, found := type_struct({spelling, from, nil})
-    if !found {return nil, false}
-    for s in scripts {
-        if dir_of(s.path) == def.dir && s.struct_name == def.name {return s, true}
+
+    if !found {
+        return nil, false
     }
+
+    for s in scripts {
+        if dir_of(s.path) == def.dir && s.struct_name == def.name {
+            return s, true
+        }
+    }
+
     return nil, false
 }
 
@@ -55,7 +62,10 @@ event_wire_anchor :: proc(event: $Event) -> string {
 }
 
 emit_event_kind_guard :: proc(b: ^strings.Builder, ref: Event_Entity_Ref, boot, id, raw: string, index: int) {
-    if ref.binding == nil {return}
+    if ref.binding == nil {
+        return
+    }
+
     fmt.sbprintf(
         b,
         "\t_kind%d, _kind%d_ok := kboot.boot_entity(%s, %s, %s_TYPE)\n",
@@ -259,6 +269,7 @@ resolve_net_events :: proc(scripts: []^Script, decls: []Fact_Candidate, taken: m
             )
             continue
         }
+
         game_name = game.struct_name
 
         mine_at := -1
@@ -287,16 +298,19 @@ resolve_net_events :: proc(scripts: []^Script, decls: []Fact_Candidate, taken: m
 
             target_type := strings.trim_prefix(types[i], "^")
             target, known := module_script_type(scripts, from, target_type)
+
             if !known {
                 error_at(loc, "%s: event entity %q has unknown script type %s", cand.name, names[i], types[i])
                 shape_ok = false
                 break
             }
+
             if target == game {
                 error_at(loc, "%s: the game parameter cannot also be an event entity", cand.name)
                 shape_ok = false
                 break
             }
+
             name := names[i] != "" ? names[i] : fmt.tprintf("entity%d", i - 1)
 
             if name == "b" {
@@ -306,9 +320,22 @@ resolve_net_events :: proc(scripts: []^Script, decls: []Fact_Candidate, taken: m
             }
 
             binding: ^Entity_Tag
-            for &entry in game.entities {if entry.symbol == target {binding = &entry; break}}
+
+            for &entry in game.entities {
+                if entry.symbol == target {
+                    binding = &entry
+                    break
+                }
+            }
+
             code, rendered := type_expression({target_type, from, nil}, dir_of(game.path), &game.code_imports)
-            if !rendered {error_at(loc, "%s: cannot render entity type %s", cand.name, target_type); shape_ok = false; break}
+
+            if !rendered {
+                error_at(loc, "%s: cannot render entity type %s", cand.name, target_type)
+                shape_ok = false
+                break
+            }
+
             append(&refs, Event_Entity_Ref{parameter = name, symbol = target, binding = binding, type_code = code})
         }
 
@@ -323,6 +350,7 @@ resolve_net_events :: proc(scripts: []^Script, decls: []Fact_Candidate, taken: m
         case anchor_set:
             for ref, i in refs {
                 name := ref.parameter
+
                 if name == anchor_name {
                     anchor_index = i
                     break
@@ -455,7 +483,13 @@ resolve_net_events :: proc(scripts: []^Script, decls: []Fact_Candidate, taken: m
 
             append(&arg_names, name)
             code, rendered := type_expression({types[i], from, nil}, dir_of(game.path), &game.code_imports)
-            if !rendered {error_at(loc, "%s: cannot render event argument %s", cand.name, types[i]); shape_ok = false; break}
+
+            if !rendered {
+                error_at(loc, "%s: cannot render event argument %s", cand.name, types[i])
+                shape_ok = false
+                break
+            }
+
             append(&arg_types, code)
             append(&arg_wires, wire)
         }

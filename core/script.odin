@@ -201,9 +201,11 @@ odin_script_resolve_desc :: proc(self: ^OdinScript) -> (rt.Class_Desc, bool) {
     // intentionally have no descriptor. A marked resource missing from the manifest is
     // actionable (usually stale generated output), so surface it once.
     warn_missing := true
+
     when ODIN_OS != .Freestanding {
         warn_missing = !g_scripts_missing
     }
+
     if warn_missing && !self.warned_missing && (self.base_type != "" || self.class_name != "") {
         self.warned_missing = true
         msg := godot.new_string_odin(

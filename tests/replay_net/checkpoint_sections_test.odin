@@ -67,6 +67,7 @@ current_checkpoint_preserves_every_archive_section_and_source_bytes :: proc(t: ^
     testing.expect_value(t, sc.init(&codec, net.Checkpoint_Header).error, sc.Error.None)
     meta, fingerprint, inspection := sc.inspect(current)
     testing.expect_value(t, inspection.error, sc.Error.None)
+
     for protocol in ([3]u64{0, 6, net.PROTOCOL_VERSION + 1}) {
         bytes := make([]u8, len(current), context.temp_allocator)
         copy(bytes, current)

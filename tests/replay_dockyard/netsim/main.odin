@@ -135,6 +135,7 @@ args_parse :: proc() -> Args {
                 fmt.eprintln("turn_ticks must be positive")
                 os.exit(2)
             }
+
             out.turn_ticks = value
         case:
             fmt.eprintln("unknown argument", arg)
@@ -353,13 +354,17 @@ main :: proc() {
 
                     if ok {
                         previous := host.control
+
                         if args.turn_ticks > 0 {
-                            host.control = {x = (server.timeline.head / u64(args.turn_ticks)) % 2 == 0 ? 100 : -100}
+                            host.control = {
+                                x = (server.timeline.head / u64(args.turn_ticks)) % 2 == 0 ? 100 : -100,
+                            }
                         } else {
                             host.control = game.canonical_control(
                                 game.suggest_control(cp.frame.state, frame, 1, &host.controller),
                             )
                         }
+
                         metrics.host_control_changes += previous == host.control ? 0 : 1
                     }
 
@@ -478,11 +483,13 @@ main :: proc() {
 
                     if ok {
                         previous := guest.control
+
                         if args.turn_ticks == 0 {
                             guest.control = game.canonical_control(
                                 game.suggest_control(cp.frame.state, frame, 2, &guest.controller),
                             )
                         }
+
                         metrics.guest_control_changes += previous == guest.control ? 0 : 1
                         append(&shown_pose, poses)
                         append(&shown_tick, client.timeline.head)

@@ -45,9 +45,26 @@ effect_route_load :: proc(
     allocator := context.allocator,
 ) -> bool {
     packed := gd.load_scene(path)
-    if packed == nil {return false}
+
+    if packed == nil {
+        return false
+    }
+
     defer release_scene(packed)
-    return effect_route_init(p, parent, packed, epoch, seconds, binding, policy, capacity, baseline, history, per_tick, allocator)
+    return effect_route_init(
+        p,
+        parent,
+        packed,
+        epoch,
+        seconds,
+        binding,
+        policy,
+        capacity,
+        baseline,
+        history,
+        per_tick,
+        allocator,
+    )
 }
 
 // A scene assigned in the Inspector follows the same route and lifetime as a

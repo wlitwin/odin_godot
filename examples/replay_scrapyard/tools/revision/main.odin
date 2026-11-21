@@ -17,13 +17,23 @@ main :: proc() {
 
     names := [4]string{"Catalog", "World", "Control", "Action"}
     stems := [4]string{"catalog", "world", "control", "action"}
+
     for t, i in ([4]typeid{content.Catalog, game.World, game.Control, game.Action}) {
         source, report := e.freeze(t, "scrapyard_current_contract", names[i])
-        if report.error != .None {fail(report)}
+
+        if report.error != .None {
+            fail(report)
+        }
+
         defer delete(source)
         manifest, result := e.contract(t, i == 0 ? content.SEMANTIC : game.CONTENT)
-        if result.error != .None {fail(result)}
+
+        if result.error != .None {
+            fail(result)
+        }
+
         defer delete(manifest)
+
         if os.write_entire_file(fmt.tprintf("%s/%s.odin", directory, stems[i]), transmute([]u8)source) != nil ||
            os.write_entire_file(fmt.tprintf("%s/%s.json", directory, stems[i]), manifest) != nil {
             panic("write current contract")

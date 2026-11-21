@@ -197,6 +197,7 @@ format_sync_editor_buffer :: proc(path: godot.String, formatted: string) {
     if script == nil {
         return
     }
+
     defer godot.release_ref(cast(godot.Ref_Counted)script)
 
     cur := godot.resource_get_path(cast(godot.Resource)script)

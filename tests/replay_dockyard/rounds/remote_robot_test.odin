@@ -9,7 +9,9 @@ remote_visual_reconciles_once_and_cuts_on_lifetime_and_history_loss :: proc(t: ^
     defer free(runtime)
     runtime.session = &runtime.room.session
     runtime.session.client.seat = 2
-    actor := game.DockyardDuo{state = runtime}
+    actor := game.DockyardDuo {
+        state = runtime,
+    }
     state: game.Game
     state.bodies[1], state.lives[1] = 1, 1
     positions: [2][3]f32

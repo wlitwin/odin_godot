@@ -17,7 +17,11 @@ capture :: proc(data: []u8, model: net.Model($W, $C, $A, base.Event, base.SEATS)
     assert(net.checkpoint_decode(&cp, data, model, content) == .None)
     assert(cp.frame.state.dwellers.values[0].hp == 70 && cp.frame.state.rocks.count == 1)
     assert(len(cp.actions) == 1 && cp.actions[0].value.verb == .Door)
-    when A == owner.Action {assert(cp.actions[0].value.origin_kind == .Accepted_Pose)}
+
+    when A == owner.Action {
+        assert(cp.actions[0].value.origin_kind == .Accepted_Pose)
+    }
+
     server: net.Server(W, C, A, base.Event, base.SEATS)
     defer net.server_destroy(&server)
     assert(
@@ -32,24 +36,29 @@ capture :: proc(data: []u8, model: net.Model($W, $C, $A, base.Event, base.SEATS)
     )
     restored, _ := r.current(&server.timeline)
     assert(reflect.equal(restored, cp.frame))
+
     for tick in 0 ..< 3 {
         assert(net.server_step(&server) == .None)
         frame, _ := r.current(&server.timeline)
         assert(frame.state.dwellers.values[0].hp == 35 && frame.state.rocks.count == 0)
         assert(frame.state.players[0].damage == cp.frame.state.players[0].damage + 35)
     }
+
     record: d.Recording(W, net.Batch(C, A, base.SEATS), net.Net_Event(base.Event))
     defer d.recording_destroy(&record)
     identity := d.Recording_Context{content, 1, base.HZ}
     assert(d.recording_capture(&record, &server.timeline, identity, max_ticks = 3).error == .None)
     assert(record.base.tick == cp.frame.tick && record.epoch == cp.header.epoch + 1 && len(record.ticks) == 3)
     hits, verdicts := 0, 0
+
     for event in record.events {
         assert(
             event.id.epoch == record.epoch && event.id.tick > record.base.tick && event.id.tick <= record.header.head,
         )
+
         if event.value.kind == .Gameplay {
             assert(event.value.value.kind != .Door)
+
             if event.value.value.kind == .Hit && event.value.value.seat == 0 {
                 hits += 1
                 assert(event.value.value.amount == base.ROCK_DAMAGE)
@@ -61,6 +70,7 @@ capture :: proc(data: []u8, model: net.Model($W, $C, $A, base.Event, base.SEATS)
             assert(!event.value.applied && event.value.reason == .Predicate)
         }
     }
+
     assert(hits == 1 && verdicts == 1)
     encoded, error := d.recording_encode(&record)
     assert(error == .None)

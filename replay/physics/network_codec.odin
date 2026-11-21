@@ -27,8 +27,8 @@ Network_Codec :: struct($State, $Control, $Action, $Event: typeid, $Seats: int) 
     allocator:                                                                  mem.Allocator,
     state, occurrence, accepted, controls, actions, decisions, provider_config: sc.Schema,
     ready, closing:                                                             bool,
-    pending_context_drops:                                                     u64,
-    cleanup_error:                                                             net.Error,
+    pending_context_drops:                                                      u64,
+    cleanup_error:                                                              net.Error,
     runtime_leases:                                                             u32,
     owned_bytes:                                                                u64,
     profile_clock:                                                              r.Profile_Clock,
@@ -68,8 +68,11 @@ network_codec_init :: proc(
         return .Invalid_Model
     }
 
-    if c.ready || c.closing || c.catalog._handle != nil ||
-       !r.owner_is_nil(c.context_ownership.owner) || !r.owner_is_nil(c.ownership.owner) ||
+    if c.ready ||
+       c.closing ||
+       c.catalog._handle != nil ||
+       !r.owner_is_nil(c.context_ownership.owner) ||
+       !r.owner_is_nil(c.ownership.owner) ||
        game_rules == (bd.Digest{}) ||
        !valid_config(config) ||
        !state_supported(S) ||
@@ -97,13 +100,20 @@ network_codec_init :: proc(
     // can leave cleanup-only state for a later destroy, never a lost retain.
     c.context_ownership = context_ownership
     committed := false
+
     defer if !committed {
         c.closing = true
         cleanup := network_codec_destroy(c)
-        if cleanup != .None { c.cleanup_error = cleanup }
+
+        if cleanup != .None {
+            c.cleanup_error = cleanup
+        }
     }
 
-    if r.owner_retain(ownership.owner) != .None { return .Wrong_Phase }
+    if r.owner_retain(ownership.owner) != .None {
+        return .Wrong_Phase
+    }
+
     c.ownership = ownership
     c.allocator = allocator
     c.config = config
@@ -118,10 +128,16 @@ network_codec_init :: proc(
 
     c.catalog, status = b.recovery_catalog_clone(catalog)
 
-    if status != .Ok { return .Checkpoint_Contract }
+    if status != .Ok {
+        return .Checkpoint_Contract
+    }
 
     owned_bytes := u64(size_of(Network_Codec(S, C, A, E, N))) + net.PHYSICS_SCHEMA_RESERVE
-    if error := charge(owned_bytes); error != .None { return .Capacity }
+
+    if error := charge(owned_bytes); error != .None {
+        return .Capacity
+    }
+
     c.owned_bytes = owned_bytes
 
     if sc.init(&c.state, S, allocator = allocator).error != .None ||
@@ -452,29 +468,54 @@ network_codec_init :: proc(
 // Idempotent, checked teardown. Failure keeps a cleanup-only codec containing
 // every outstanding capability, including releases refused by void callbacks.
 network_codec_destroy :: proc(c: ^Network_Codec($S, $C, $A, $E, $N)) -> net.Error {
-    if c == nil { return .Wrong_Phase }
+    if c == nil {
+        return .Wrong_Phase
+    }
+
     // Validate the fixed ownership prefix before reading typed/schema state.
-    if codec_context_access(c, true) != .None || r.owner_access(c.ownership.owner) != .None { return .Wrong_Phase }
-    empty := !c.ready && !c.closing && c.catalog._handle == nil &&
-        r.owner_is_nil(c.context_ownership.owner) && r.owner_is_nil(c.ownership.owner)
-    if empty { return .None }
+    if codec_context_access(c, true) != .None || r.owner_access(c.ownership.owner) != .None {
+        return .Wrong_Phase
+    }
+
+    empty :=
+        !c.ready &&
+        !c.closing &&
+        c.catalog._handle == nil &&
+        r.owner_is_nil(c.context_ownership.owner) &&
+        r.owner_is_nil(c.ownership.owner)
+
+    if empty {
+        return .None
+    }
+
     if codec_context_access(c) != .None || r.owner_access(c.ownership.owner) != .None {
         return .Wrong_Phase
     }
+
     for c.pending_context_drops != 0 {
         owner := c.context_ownership.owner
-        if r.owner_drop(&owner) != .None { c.cleanup_error = .Wrong_Phase; return .Wrong_Phase }
+
+        if r.owner_drop(&owner) != .None {
+            c.cleanup_error = .Wrong_Phase
+            return .Wrong_Phase
+        }
+
         c.pending_context_drops -= 1
     }
-    if c.runtime_leases != 0 || c.budget_live != 0 { return .Wrong_Phase }
+
+    if c.runtime_leases != 0 || c.budget_live != 0 {
+        return .Wrong_Phase
+    }
 
     c.closing = true
     c.ready = false
     c.value = {}
+
     if c.catalog._handle != nil && b.recovery_catalog_destroy(&c.catalog) != .Ok {
         c.cleanup_error = .Wrong_Phase
         return .Wrong_Phase
     }
+
     sc.destroy(&c.state)
     sc.destroy(&c.occurrence)
     sc.destroy(&c.accepted)
@@ -484,20 +525,24 @@ network_codec_destroy :: proc(c: ^Network_Codec($S, $C, $A, $E, $N)) -> net.Erro
     sc.destroy(&c.provider_config)
     uncharge(c.owned_bytes)
     c.owned_bytes = 0
+
     if owner_context_destroy(&c.ownership) != .None {
         c.cleanup_error = .Wrong_Phase
         return .Wrong_Phase
     }
+
     // The last context drop can release the codec's own backing allocation.
     // Clear before it; restore only if the drop explicitly retained ownership.
     remaining := c.context_ownership
     c^ = {}
+
     if owner_context_destroy(&remaining) != .None {
         c.context_ownership = remaining
         c.closing = true
         c.cleanup_error = .Wrong_Phase
         return .Wrong_Phase
     }
+
     return .None
 }
 
@@ -816,12 +861,15 @@ codec_unreserve :: proc(c: ^Network_Codec($S, $C, $A, $E, $N), bytes: u64) {
     c.budget_live -= bytes
     uncharge(bytes)
 
-    if prior != 0 && c.budget_live == 0 { codec_release_context(c) }
+    if prior != 0 && c.budget_live == 0 {
+        codec_release_context(c)
+    }
 }
 
 @(private)
 codec_release_context :: proc(c: ^Network_Codec($S, $C, $A, $E, $N)) {
     owner := c.context_ownership.owner
+
     if r.owner_drop(&owner) != .None {
         c.pending_context_drops += 1
         c.closing = true

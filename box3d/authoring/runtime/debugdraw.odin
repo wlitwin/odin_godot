@@ -56,8 +56,13 @@ debug_scene_create :: proc(
         return {}, fail(.Reference, "debug.scene_maps")
     }
 
-    if problem := a.baked_validate(scene); problem.error != .None { return {}, problem }
-    if scene.content_hash != built.content_hash { return {}, fail(.Corrupt, "debug.identity") }
+    if problem := a.baked_validate(scene); problem.error != .None {
+        return {}, problem
+    }
+
+    if scene.content_hash != built.content_hash {
+        return {}, fail(.Corrupt, "debug.identity")
+    }
 
     if len(scene.data.assets) > d.MAX_GEOMETRIES ||
        len(scene.data.shapes) > d.MAX_BINDINGS ||

@@ -1851,10 +1851,12 @@ session_spawn_make :: proc(
     id = knet.registry_alloc_id(&s.reg)
     set: ^knet.Command_Set
     entity, set = s.factory_make(s.factory_user, type, id, owner, variant)
+
     if entity == nil || set == nil {
         assert(false, fmt.tprintf("the factory rejected entity type %d scene variant %d", u16(type), u32(variant)))
         return nil, 0
     }
+
     knet.registry_insert(&s.reg, id, entity, set, owner)
     s.types[id] = type
     s.variants[id] = variant
@@ -2928,6 +2930,7 @@ session_recording :: proc(s: ^Session) -> []u8 {
 // feeds them as fast as possible (a deterministic rebuild, not a live watch).
 session_replay :: proc(s: ^Session, recording: []u8) -> int {
     r := knet.reader_make(recording)
+
     if knet.read_u32(&r) != RECORDING_MAGIC ||
        knet.read_u16(&r) != RECORDING_FORMAT ||
        knet.read_u64(&r) != fp_salt() ||
@@ -2935,6 +2938,7 @@ session_replay :: proc(s: ^Session, recording: []u8) -> int {
        r.err {
         return 0 // refuse before a historical WELCOME can seat this client
     }
+
     n := 0
 
     for r.off < len(r.data) {

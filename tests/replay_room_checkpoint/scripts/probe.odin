@@ -93,8 +93,7 @@ room_checkpoint_probe_ready :: proc(self: ^RoomCheckpointProbe) {
            // certificate includes this IP; hostname verification stays enabled.
            fmt.tprintf("wss://127.0.0.1:%d", gd.env_int("CHECKPOINT_PORT", 49740)),
            tls = self.tls,
-       ) !=
-       .None {
+       ) != .None {
         fail(self, "connect")
         return
     }

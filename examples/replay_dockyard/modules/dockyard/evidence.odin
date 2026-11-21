@@ -462,17 +462,25 @@ publish_presentation :: proc(self: ^DockyardDuo, dt: f64) {
     // image as their poses so reconciliation/teleport displacement is never a turn.
     velocity: [2][2]f32
     positions: [2][3]f32
+
     for &planar, seat in velocity {
         key := checkpoint.frame.state.bodies[seat + 1]
-        if key == 0 {continue}
+
+        if key == 0 {
+            continue
+        }
+
         body, err := ph.body_state(&checkpoint, key)
+
         if err != .None {
             error_set(self, "presentation.robot_velocity")
             return
         }
+
         planar = {body.linear_velocity.x, body.linear_velocity.z}
         positions[seat] = {body.pose.position.x, body.pose.position.y, body.pose.position.z}
     }
+
     remote_robot_present(self, &checkpoint.frame.state, checkpoint.epoch, checkpoint.frame.tick, positions, dt)
     self.robot_planar_velocity = velocity
     self.presentation_value = frame

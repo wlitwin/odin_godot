@@ -40,11 +40,13 @@ client_present :: proc(
     ok: bool,
 ) {
     first, second, fraction, available := client_observed(c, through)
+
     // A retained contact cannot revive an obsolete interpolation bracket
     // after the watched clock has skipped an oversized gap.
     if available && through != max(u64) && second.tick - first.tick > u64(c.cfg.max_view_span) {
         first, second, fraction, available = client_observed(c)
     }
+
     a = first
     b = second
     alpha, ok = fraction, available

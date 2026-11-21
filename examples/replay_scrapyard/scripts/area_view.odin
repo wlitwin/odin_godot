@@ -85,7 +85,11 @@ area_zones :: proc(self: ^ReplayScrapyard, world: ^game.World) {
 
     points: [game.MAX_FLASHES]flow.Buff_Point
     scope_info, scope_ready := rgd.session_presentation(self.session)
-    if !scope_ready {return}
+
+    if !scope_ready {
+        return
+    }
+
     epoch := scope_info.epoch
     count := flow.buff_points(&self.feedback[0].buffs, world, epoch, points[:])
 

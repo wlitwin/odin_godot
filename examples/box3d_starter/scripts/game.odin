@@ -7,11 +7,11 @@ import b "godot:box3d"
 import physics "godot:box3d/godot/scene"
 
 Starter :: struct {
-    owner: gd.Node3d,
-    world: gd.Node3d `gd:"onready=World"`,
-    crate: gd.Node3d `gd:"onready=World/Crate"`,
-    help:  gd.Label  `gd:"onready=HUD/Help"`,
-    scene: physics.Scene,
+    owner:  gd.Node3d,
+    world:  gd.Node3d `gd:"onready=World"`,
+    crate:  gd.Node3d `gd:"onready=World/Crate"`,
+    help:   gd.Label `gd:"onready=HUD/Help"`,
+    scene:  physics.Scene,
     failed: bool,
 }
 
@@ -22,17 +22,29 @@ starter_ready :: proc(self: ^Starter) {
 }
 
 starter_physics_process :: proc(self: ^Starter, _delta: f64) {
-    if self.failed { return }
-    if gd.is_action_just_pressed("reset") {
-        if !check(self, physics.reset(&self.scene)) { return }
+    if self.failed {
+        return
     }
-    if gd.is_action_just_pressed("jump") {
-        body, found := physics.body_for_node(&self.scene, self.crate)
-        if found {
-            status := b.body_apply_impulse(body, {0, 1600, 0})
-            if status != .Ok { check(self, {error = .Native, native_status = status}); return }
+
+    if gd.is_action_just_pressed("reset") {
+        if !check(self, physics.reset(&self.scene)) {
+            return
         }
     }
+
+    if gd.is_action_just_pressed("jump") {
+        body, found := physics.body_for_node(&self.scene, self.crate)
+
+        if found {
+            status := b.body_apply_impulse(body, {0, 1600, 0})
+
+            if status != .Ok {
+                check(self, {error = .Native, native_status = status})
+                return
+            }
+        }
+    }
+
     check(self, physics.step_fixed(&self.scene))
 }
 
@@ -47,8 +59,15 @@ starter_finalize :: proc(self: ^Starter) {
 check :: proc(self: ^Starter, diagnostic: physics.Diagnostic) -> bool {
     diagnostic := diagnostic
     defer physics.diagnostic_destroy(&diagnostic)
-    if diagnostic.error == .None { return true }
-    if diagnostic.error == .Interrupted { return false }
+
+    if diagnostic.error == .None {
+        return true
+    }
+
+    if diagnostic.error == .Interrupted {
+        return false
+    }
+
     message := physics.describe(diagnostic)
     gd.error_str(message)
     text := gd.new_string_odin(message)

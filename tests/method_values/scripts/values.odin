@@ -6,13 +6,13 @@ import gd "godot:godot"
 import "godot:gdext"
 
 MethodValues :: struct {
-    owner:    gd.Node,
-    kept:     gd.Array,
-    has_kept: bool,
-    last:     gd.Int,
-    title:    gd.String `gd:"export,get=method_values_title"`,
-    payload:  gd.Array `gd:"export,get=method_values_get_payload"`,
-    incoming: gd.Array `gd:"export,set=method_values_set_incoming"`,
+    owner:          gd.Node,
+    kept:           gd.Array,
+    has_kept:       bool,
+    last:           gd.Int,
+    title:          gd.String `gd:"export,get=method_values_title"`,
+    payload:        gd.Array `gd:"export,get=method_values_get_payload"`,
+    incoming:       gd.Array `gd:"export,set=method_values_set_incoming"`,
     plain_incoming: gd.Array `gd:"export,set=method_values_set_plain_incoming"`,
 }
 
@@ -67,11 +67,13 @@ method_values_borrowed_input :: proc(self: ^MethodValues, value: gd.Array) -> gd
 @(gd_method)
 method_values_variant_input :: proc(self: ^MethodValues, value: gd.Variant) -> gd.Int {
     value := value
+
     if value.type == .Array {
         array := gd.variant_to_array(&value)
         defer gd.free_array(array)
         return gd.array_size(&array)
     }
+
     return gd.Int(value.type)
 }
 

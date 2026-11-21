@@ -32,10 +32,16 @@ room_open_complete :: proc(
     allocator := context.allocator,
     ownership: Room_Ownership = {},
     setup: ^net.Setup_Report = nil,
-) -> (result: net.Error) {
-    if setup != nil {setup^ = {}}
+) -> (
+    result: net.Error,
+) {
+    if setup != nil {
+        setup^ = {}
+    }
+
     stage := "room.options"
-    defer net.setup_finish(setup,result,stage,"could not initialize the complete-physics Room")
+    defer net.setup_finish(setup, result, stage, "could not initialize the complete-physics Room")
+
     if room == nil ||
        room.ready ||
        room.cleanup ||
@@ -57,17 +63,31 @@ room_open_complete :: proc(
     }
 
     stage = "room.ownership.allocator"
+
     if r.owner_is_nil(ownership.allocator.owner) ||
-       r.owner_contexts_check({owner=ownership.allocator.owner,owner_allocator_data=ownership.allocator.data},allocator)!=.None {
+       r.owner_contexts_check(
+           {owner = ownership.allocator.owner, owner_allocator_data = ownership.allocator.data},
+           allocator,
+       ) !=
+           .None {
         return .Invalid_Model
     }
+
     stage = "room.ownership.container"
-    if r.owner_is_nil(ownership.container.owner) || r.owned_context_access(ownership.container,room,true,.Execute)!=.None {
+
+    if r.owner_is_nil(ownership.container.owner) ||
+       r.owned_context_access(ownership.container, room, true, .Execute) != .None {
         return .Invalid_Model
     }
+
     stage = "room.model.ownership"
-    if net.model_ownership_check(model,true)!=.None {return .Invalid_Model}
+
+    if net.model_ownership_check(model, true) != .None {
+        return .Invalid_Model
+    }
+
     stage = "room.ownership.rtc_ice"
+
     if options.session.rtc.ice_source != nil &&
        r.owned_context_access(ownership.rtc_ice, options.session.rtc.ice_user, true, .Execute) != .None {
         return .Invalid_Model
@@ -102,12 +122,14 @@ room_open_complete :: proc(
     }
 
     stage = "room.retain"
+
     if r.owner_retains_acquire(&room.retained, owners[:]) != .None ||
        net.model_ownership_retain(&room.retained, model) != .None {
         return .Invalid_Model
     }
 
     stage = "room.codec.acquire"
+
     if model.complete_codec.acquire != nil {
         if error := model.complete_codec.acquire(model.complete_codec.catalog); error != .None {
             return error
@@ -155,6 +177,7 @@ room_open_complete :: proc(
     room.aliases[1] = authorization
 
     stage = "room.control"
+
     if opened := room_open(room, initial.frame, model, options); opened != .None {
         return opened
     }

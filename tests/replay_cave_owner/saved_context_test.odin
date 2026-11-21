@@ -48,6 +48,7 @@ saved_accepted_pose_action_retains_its_meaning_and_settles_once :: proc(t: ^test
     count, copied := r.copy_events(&resumed.timeline, after.tick, events[:])
     testing.expect_value(t, copied, r.Error.None)
     verdicts := 0
+
     for event in events[:count] {
         if event.value.kind == .Action_Result &&
            event.value.sequence == current.actions[0].sequence &&
@@ -56,6 +57,7 @@ saved_accepted_pose_action_retains_its_meaning_and_settles_once :: proc(t: ^test
             testing.expect(t, !event.value.applied && event.value.reason == .Predicate)
         }
     }
+
     testing.expect_value(t, verdicts, 1)
     testing.expect_value(t, resumed.peers[int(current.actions[0].peer)].action_settled, current.actions[0].sequence)
     // Accepted-pose commands use the accepted position, not a fabricated origin.

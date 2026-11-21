@@ -14,9 +14,17 @@ remembered_toolchain_path :: proc(key: string, allocator := context.allocator) -
     defer delete(project)
     path := strings.concatenate({project, "/.godot/odin_godot/toolchain/", key}, context.temp_allocator)
     bytes, err := os.read_entire_file(path, context.temp_allocator)
-    if err != nil {return ""}
+
+    if err != nil {
+        return ""
+    }
+
     value := strings.trim_suffix(string(bytes), "\n")
-    if value == "" || !os.exists(value) {return ""}
+
+    if value == "" || !os.exists(value) {
+        return ""
+    }
+
     return strings.clone(value, allocator)
 }
 
@@ -87,7 +95,11 @@ derive_collection_root :: proc(allocator := context.allocator) -> string {
 
     if remembered := remembered_toolchain_path("root", allocator); remembered != "" {
         marker := strings.concatenate({remembered, "/godot"}, context.temp_allocator)
-        if os.exists(marker) {return remembered}
+
+        if os.exists(marker) {
+            return remembered
+        }
+
         delete(remembered, allocator)
     }
 
@@ -197,6 +209,7 @@ resolve_bin :: proc(setting: cstring, envvar: string, name: string, allocator :=
     if remembered := remembered_toolchain_path(name, allocator); remembered != "" {
         return remembered, true
     }
+
     return "", false
 }
 

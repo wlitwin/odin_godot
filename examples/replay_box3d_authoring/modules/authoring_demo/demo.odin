@@ -9,12 +9,18 @@ import bp "godot:box3d/presentation"
 import physicsgd "godot:replay/godot/physics"
 import tr "godot:replay/transport"
 
-Runtime :: physicsgd.Authored_Data(Game,Control,Action,Event,2)
+Runtime :: physicsgd.Authored_Data(Game, Control, Action, Event, 2)
 
 ReplayAuthoringDemo :: struct {
     owner:                                                                                                            gd.Node3d,
-    physics: physicsgd.Authored_Session(Game,Control,Action,Event,2),
-    output: string,
+    physics:                                                                                                          physicsgd.Authored_Session(
+        Game,
+        Control,
+        Action,
+        Event,
+        2,
+    ),
+    output:                                                                                                           string,
     state:                                                                                                            ^Runtime,
     hosting,
     scripted,
@@ -113,7 +119,11 @@ replay_authoring_demo_finalize :: proc(self: ^ReplayAuthoringDemo) {
 
 close_runtime :: proc(self: ^ReplayAuthoringDemo) -> bool {
     self.ready = false
-    if physicsgd.authored_close(&self.physics) != .None { return false }
+
+    if physicsgd.authored_close(&self.physics) != .None {
+        return false
+    }
+
     self.state = nil
     delete(self.output, runtime.heap_allocator())
     self.output = ""

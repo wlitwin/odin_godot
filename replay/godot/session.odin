@@ -460,7 +460,9 @@ session_connect :: proc(
     s.role = options.role
     s.authority = options.role == .Solo || options.role == .Host || options.role == .Server
 
-    if options.role == .Solo {return .None}
+    if options.role == .Solo {
+        return .None
+    }
 
     if !r.owner_is_nil(s.ownership.container.owner) {
         if options.backend != .Enet && options.backend != .Rtc {

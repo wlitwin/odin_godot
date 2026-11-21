@@ -62,9 +62,16 @@ decode :: proc(bytes: []u8, identity: [32]u8) -> (Record, Error) {
     codec: sc.Schema
     defer sc.destroy(&codec)
     record: Record
-    if sc.init(&codec, Record).error != .None {return {}, .Codec}
+
+    if sc.init(&codec, Record).error != .None {
+        return {}, .Codec
+    }
+
     framed, result := sc.unpack(&codec, &record, bytes, {kind = KIND, epoch = 1, content = CONTENT})
-    if result.error != .None || framed.tick != record.tick {return {}, .Codec}
+
+    if result.error != .None || framed.tick != record.tick {
+        return {}, .Codec
+    }
 
     if record.identity != identity {
         return {}, .Identity

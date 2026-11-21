@@ -272,7 +272,9 @@ network_action :: proc(game: ^f.Game, seat: u16, action: Action, ctx: ^r.Step(f.
 checkpoint_sensor_storage_tracks_observations_across_capture_and_clone :: proc(t: ^testing.T) {
     world, game, config := f.world()
     defer b.world_destroy(&world)
-    frame := r.Frame(f.Game){state = game}
+    frame := r.Frame(f.Game) {
+        state = game,
+    }
     before := ph.allocation_stats().live_bytes
     empty, empty_error := ph.checkpoint_make(frame, f.Event, world, config)
     ok(t, empty_error)

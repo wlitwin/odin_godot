@@ -6,13 +6,15 @@ import knet "godot:kit/net"
 
 @(private)
 @(gd_input)
-Private_Input :: struct { move: i32 `gd:"range=-1:1"` }
+Private_Input :: struct {
+    move: i32 `gd:"range=-1:1"`,
+}
 
 Walker :: struct {
-    owner: gd.Node,
+    owner:  gd.Node,
     net_id: knet.Net_Id,
-    value: i32 `gd:"predict"`,
-    score: i32 `gd:"replicate"`,
+    value:  i32 `gd:"predict"`,
+    score:  i32 `gd:"replicate"`,
 }
 
 @(private)
@@ -31,4 +33,6 @@ walker_push :: proc(self: ^Walker, amount: i32) -> (bool, i32) {
 
 @(private)
 @(gd_half)
-walker_push_apply :: proc(self: ^Walker, amount: i32) { self.value += amount }
+walker_push_apply :: proc(self: ^Walker, amount: i32) {
+    self.value += amount
+}

@@ -210,28 +210,28 @@ World_Config :: struct {
 }
 
 World_History :: struct {
-    budget_lane:                          ^Lane,
-    budget_next:                          ^World_History,
-    budget_registered:                    bool,
-    network:                              ^World_Network,
-    provider:                             World_Provider,
-    config:                               World_Config,
-    allocator:                            mem.Allocator,
-    published, candidate:                 rawptr,
-    head, confirmed, field_schema:        u64,
-    epoch:                                u64,
-    work:                                 World_Work_Stats,
-    status:                               World_Error,
+    budget_lane:                                              ^Lane,
+    budget_next:                                              ^World_History,
+    budget_registered:                                        bool,
+    network:                                                  ^World_Network,
+    provider:                                                 World_Provider,
+    config:                                                   World_Config,
+    allocator:                                                mem.Allocator,
+    published, candidate:                                     rawptr,
+    head, confirmed, field_schema:                            u64,
+    epoch:                                                    u64,
+    work:                                                     World_Work_Stats,
+    status:                                                   World_Error,
     busy, publishing, presenting, resync, detaching, closing: bool,
-    field_bytes:                          int,
-    bindings:                             []World_Binding,
-    live_backup:                          []u8,
-    input_backup:                         []World_Input_Backup,
-    frames:                               [WORLD_HISTORY_FRAMES]World_Frame,
-    staged:                               [WORLD_REPAIR_TICKS + 1]World_Frame,
-    staged_count:                         int,
-    current_effect_count:                 int,
-    current_effects:                      [WORLD_EFFECTS_PER_TICK]World_Effect,
+    field_bytes:                                              int,
+    bindings:                                                 []World_Binding,
+    live_backup:                                              []u8,
+    input_backup:                                             []World_Input_Backup,
+    frames:                                                   [WORLD_HISTORY_FRAMES]World_Frame,
+    staged:                                                   [WORLD_REPAIR_TICKS + 1]World_Frame,
+    staged_count:                                             int,
+    current_effect_count:                                     int,
+    current_effects:                                          [WORLD_EFFECTS_PER_TICK]World_Effect,
 }
 
 World_Work_Stats :: struct {
@@ -264,13 +264,21 @@ lane_world_needs_resync :: proc(l: ^Lane) -> bool {
 }
 
 lane_world_busy :: proc(l: ^Lane) -> bool {
-    return world_cleanup_pending(l) || (l.world != nil && (l.world.busy || l.world.presenting || l.world.detaching || world_is_closing(l.world)))
+    return(
+        world_cleanup_pending(l) ||
+        (l.world != nil && (l.world.busy || l.world.presenting || l.world.detaching || world_is_closing(l.world))) \
+    )
 }
 
 // Unsupported operations call this BEFORE touching tracks, commands or scenes.
 lane_world_refuse :: proc(l: ^Lane) -> bool {
-    if world_cleanup_pending(l) { return true }
-    if l.world == nil { return false }
+    if world_cleanup_pending(l) {
+        return true
+    }
+
+    if l.world == nil {
+        return false
+    }
 
     l.world.status = .Unsupported
     l.world.resync = true
@@ -488,7 +496,8 @@ lane_world_attach :: proc(
         return .Budget
     }
 
-    if l.world != nil || world_cleanup_pending(l) ||
+    if l.world != nil ||
+       world_cleanup_pending(l) ||
        l.ses == nil ||
        provider.initial_execution == nil ||
        provider.asset_id == 0 ||
@@ -628,12 +637,26 @@ lane_world_attach :: proc(
     }
 
     owners_transferred := false
-    defer if !owners_transferred { _ = world_cleanup_drop(l) }
+
+    defer if !owners_transferred {
+        _ = world_cleanup_drop(l)
+    }
+
     // User storage is dropped last. The Lane keeps every successful retain
     // immediately, including failed-init rollback whose drop must be retried.
-    owners := [5]World_Owner{provider.effect_owner,provider.author_owner,provider.detached_owner,provider.owner,provider.user_owner}
-    for index in ([5]int{3,2,0,4,1}) {
-        if error := world_owner_retain(owners[index]); error != .Ok { return error }
+    owners := [5]World_Owner {
+        provider.effect_owner,
+        provider.author_owner,
+        provider.detached_owner,
+        provider.owner,
+        provider.user_owner,
+    }
+
+    for index in ([5]int{3, 2, 0, 4, 1}) {
+        if error := world_owner_retain(owners[index]); error != .Ok {
+            return error
+        }
+
         l.world_cleanup[index] = owners[index]
     }
 
@@ -775,55 +798,106 @@ lane_world_attach :: proc(
 // reentry guard outside that block, so it spans the callback without a write
 // through a potentially freed Lane after the drop returns.
 @(private)
-Lane_Cleanup_Stack :: struct { lanes: [32]^Lane, count: int }
+Lane_Cleanup_Stack :: struct {
+    lanes: [32]^Lane,
+    count: int,
+}
+
 when ODIN_ARCH == .wasm32 || ODIN_ARCH == .wasm64p32 {
-    @(private) lane_cleanup_stack: Lane_Cleanup_Stack
+    @(private)
+    lane_cleanup_stack: Lane_Cleanup_Stack
 } else {
-    @(private, thread_local) lane_cleanup_stack: Lane_Cleanup_Stack
+    @(private, thread_local)
+    lane_cleanup_stack: Lane_Cleanup_Stack
 }
 
 @(private)
 lane_cleanup_entered :: proc(l: ^Lane) -> bool {
-    for lane in lane_cleanup_stack.lanes[:lane_cleanup_stack.count] { if lane==l { return true } }
+    for lane in lane_cleanup_stack.lanes[:lane_cleanup_stack.count] {
+        if lane == l {
+            return true
+        }
+    }
+
     return false
 }
 
 @(private)
 world_cleanup_pending :: proc(l: ^Lane) -> bool {
-    if l == nil { return false }
-    if lane_cleanup_entered(l) { return true }
-    if l.world_cleanup_active { return true }
-    for owner in l.world_cleanup { if !world_owner_is_empty(owner) { return true } }
+    if l == nil {
+        return false
+    }
+
+    if lane_cleanup_entered(l) {
+        return true
+    }
+
+    if l.world_cleanup_active {
+        return true
+    }
+
+    for owner in l.world_cleanup {
+        if !world_owner_is_empty(owner) {
+            return true
+        }
+    }
+
     return false
 }
 
 @(private)
 world_cleanup_drop :: proc(l: ^Lane) -> World_Error {
-    if lane_cleanup_entered(l) || lane_cleanup_stack.count == len(lane_cleanup_stack.lanes) { return .Busy }
-    if l.world_cleanup_active { return .Busy }
-    last := -1
-    for owner,i in l.world_cleanup { if !world_owner_is_empty(owner) { last=i } }
-    if last < 0 { return .Ok }
-    lane_cleanup_stack.lanes[lane_cleanup_stack.count]=l
-    lane_cleanup_stack.count+=1
-    defer {
-        lane_cleanup_stack.count-=1
-        lane_cleanup_stack.lanes[lane_cleanup_stack.count]=nil
+    if lane_cleanup_entered(l) || lane_cleanup_stack.count == len(lane_cleanup_stack.lanes) {
+        return .Busy
     }
+
+    if l.world_cleanup_active {
+        return .Busy
+    }
+
+    last := -1
+
+    for owner, i in l.world_cleanup {
+        if !world_owner_is_empty(owner) {
+            last = i
+        }
+    }
+
+    if last < 0 {
+        return .Ok
+    }
+
+    lane_cleanup_stack.lanes[lane_cleanup_stack.count] = l
+    lane_cleanup_stack.count += 1
+
+    defer {
+        lane_cleanup_stack.count -= 1
+        lane_cleanup_stack.lanes[lane_cleanup_stack.count] = nil
+    }
+
     l.world_cleanup_active = true
-    for i in 0..=last {
+
+    for i in 0 ..= last {
         owner := l.world_cleanup[i]
         l.world_cleanup[i] = {}
+
         // The final drop may free a pending block containing this Lane.
         // Publish the idle flag first and return without another access.
-        if i==last { l.world_cleanup_active=false }
+        if i == last {
+            l.world_cleanup_active = false
+        }
+
         if error := world_owner_drop(owner); error != .Ok {
-            l.world_cleanup[i]=owner
-            l.world_cleanup_active=false
+            l.world_cleanup[i] = owner
+            l.world_cleanup_active = false
             return error
         }
-        if i==last { return .Ok }
+
+        if i == last {
+            return .Ok
+        }
     }
+
     return .Ok
 }
 
@@ -837,37 +911,81 @@ world_is_closing :: proc(w: ^World_History) -> bool {
 // remaining containers have also been freed.
 @(private)
 world_detach_resources :: proc(l: ^Lane) -> World_Error {
-    if l == nil { return .Invalid }
-    if lane_cleanup_entered(l) { return .Busy }
-    if l.world_cleanup_active { return .Busy }
-    if l.world == nil { return .Ok }
+    if l == nil {
+        return .Invalid
+    }
+
+    if lane_cleanup_entered(l) {
+        return .Busy
+    }
+
+    if l.world_cleanup_active {
+        return .Busy
+    }
+
+    if l.world == nil {
+        return .Ok
+    }
+
     w := l.world
-    if w.busy || w.presenting || w.detaching { return .Busy }
-    if error := world_owner_check(w.provider.owner); error != .Ok { return error }
-    w.detaching=true;w.closing=true
+
+    if w.busy || w.presenting || w.detaching {
+        return .Busy
+    }
+
+    if error := world_owner_check(w.provider.owner); error != .Ok {
+        return error
+    }
+
+    w.detaching = true
+    w.closing = true
     consumed := false
-    defer if !consumed { w.detaching=false }
-    if error := lane_world_network_detach(l); error != .Ok { return error }
+
+    defer if !consumed {
+        w.detaching = false
+    }
+
+    if error := lane_world_network_detach(l); error != .Ok {
+        return error
+    }
+
     world_budget_unregister(w)
-    for binding in w.bindings { binding.hist.write_guard=nil; binding.hist.guard_user=nil }
+
+    for binding in w.bindings {
+        binding.hist.write_guard = nil
+        binding.hist.guard_user = nil
+    }
+
     world_fields_free(w)
     w.provider.close(w.published)
-    w.provider.bind(w.provider.user,nil)
-    w.provider.publish(w.provider.user,nil)
-    l.world_cleanup={w.provider.effect_owner,w.provider.author_owner,w.provider.detached_owner,w.provider.owner,w.provider.user_owner}
-    consumed=true
-    free(w,w.allocator)
-    l.world=nil
+    w.provider.bind(w.provider.user, nil)
+    w.provider.publish(w.provider.user, nil)
+    l.world_cleanup = {
+        w.provider.effect_owner,
+        w.provider.author_owner,
+        w.provider.detached_owner,
+        w.provider.owner,
+        w.provider.user_owner,
+    }
+    consumed = true
+    free(w, w.allocator)
+    l.world = nil
     return .Ok
 }
 
 lane_world_detach :: proc(l: ^Lane) -> World_Error {
-    if error := world_detach_resources(l); error != .Ok { return error }
+    if error := world_detach_resources(l); error != .Ok {
+        return error
+    }
+
     return world_cleanup_drop(l)
 }
 
 lane_world_checkpoint :: proc(l: ^Lane, tick: u64) -> (checkpoint: World_Checkpoint, error: World_Error) {
-    if lane_cleanup_entered(l) { return {},.Busy }
+    if lane_cleanup_entered(l) {
+        return {}, .Busy
+    }
+
     if l.world == nil {
         return {}, .Unsupported
     }

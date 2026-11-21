@@ -54,7 +54,10 @@ codec_init :: proc(
         return e
     }
 
-    if e := sim.world_owner_check(c.owner); e != .Ok { return e }
+    if e := sim.world_owner_check(c.owner); e != .Ok {
+        return e
+    }
+
     if c.schema.initialized || c.closing || !sim.world_owner_is_empty(c.owner) {
         return .Invalid
     }
@@ -184,7 +187,10 @@ codec_init :: proc(
 
             c := cast(^Typed_Codec(T))user
 
-            if c.closing || !c.schema.initialized { return .Busy }
+            if c.closing || !c.schema.initialized {
+                return .Busy
+            }
+
             if c.users == max(u32) {
                 return .Capacity
             }
@@ -322,11 +328,13 @@ codec_destroy :: proc(c: ^Typed_Codec($T)) -> sim.World_Error {
     delete(c.desc_names, c.schema.allocator)
     rs.destroy(&c.schema)
     c^ = {}
+
     if error := sim.world_owner_drop(owner); error != .Ok {
         c.owner = owner
         c.closing = true
         return error
     }
+
     return .Ok
 }
 
@@ -370,18 +378,18 @@ empty_codec :: proc() -> sim.World_Value_Codec {
 Network_Identity :: bd.Identity
 
 Network :: struct($Side: typeid) {
-    owner:        sim.World_Owner,
+    owner:                             sim.World_Owner,
     side_context, observation_context: SDK_User_Owner,
-    side_valid:   proc(value: Side) -> bool,
-    instance:     ^Instance(Side),
-    catalog:      b3.Recovery_Catalog,
-    side:         Typed_Codec(Side),
-    observations: Typed_Codec(Sensor_Observations),
-    fields:       []sim.World_Wire_Field,
-    inputs:       []sim.World_Wire_Input,
-    identity:     bd.Identity,
-    owned:        u64,
-    allocator:    mem.Allocator,
+    side_valid:                        proc(value: Side) -> bool,
+    instance:                          ^Instance(Side),
+    catalog:                           b3.Recovery_Catalog,
+    side:                              Typed_Codec(Side),
+    observations:                      Typed_Codec(Sensor_Observations),
+    fields:                            []sim.World_Wire_Field,
+    inputs:                            []sim.World_Wire_Input,
+    identity:                          bd.Identity,
+    owned:                             u64,
+    allocator:                         mem.Allocator,
 }
 
 // Catalog is cloned, typed codec contexts remain borrowed/immutable. The
@@ -445,7 +453,8 @@ network_attach :: proc(
         return .Capacity
     }
 
-    if n.instance != nil || !sim.world_owner_is_empty(n.owner) ||
+    if n.instance != nil ||
+       !sim.world_owner_is_empty(n.owner) ||
        a.lane == nil ||
        a.lane.world == nil ||
        a.lane.world.network != nil ||
@@ -899,17 +908,25 @@ network_destroy :: proc(n: ^Network($Side)) -> sim.World_Error {
         return e
     }
 
-    if error := sdk_user_owner_destroy(&n.side_context); error != .Ok { return error }
-    if error := sdk_user_owner_destroy(&n.observation_context); error != .Ok { return error }
+    if error := sdk_user_owner_destroy(&n.side_context); error != .Ok {
+        return error
+    }
+
+    if error := sdk_user_owner_destroy(&n.observation_context); error != .Ok {
+        return error
+    }
+
     delete(n.fields, n.allocator)
     delete(n.inputs, n.allocator)
     owner := n.owner
     assert(g_network_bytes >= n.owned)
     g_network_bytes -= n.owned
     n^ = {}
+
     if error := sim.world_owner_drop(owner); error != .Ok {
         n.owner = owner
         return error
     }
+
     return .Ok
 }

@@ -156,7 +156,11 @@ runner_scenes_init :: proc(self: ^ReplayScrapyard) -> bool {
 
 paint :: proc(self: ^ReplayScrapyard, predicted, truth: ^r.Frame(game.World), dt: f64) {
     sample, ready := rgd.session_render_sample(self.session, .Observed, &self.render_cursor, combat_contact)
-    if !ready {return}
+
+    if !ready {
+        return
+    }
+
     observed := interpolate_observation(&sample)
     w := &observed
 
@@ -207,21 +211,31 @@ combat_contact :: proc(e: game.Event) -> bool {
 interpolate_observation :: proc(sample: ^rgd.Render_Sample(game.World)) -> (world: game.World) {
     a, b := &sample.from.state, &sample.to.state
     world = sample.alpha >= 1 ? b^ : a^
-    if sample.from.tick == sample.to.tick || sample.alpha >= 1 ||
-       a.run != b.run || a.floor != b.floor || a.layout.key != b.layout.key {return}
+
+    if sample.from.tick == sample.to.tick ||
+       sample.alpha >= 1 ||
+       a.run != b.run ||
+       a.floor != b.floor ||
+       a.layout.key != b.layout.key {
+        return
+    }
+
     for &player, i in world.players {
         next := b.players[i]
+
         if player.connected && next.connected && player.generation == next.generation && player.warp == next.warp {
             player.position += (next.position - player.position) * sample.alpha
         }
     }
-    blend_positions :: proc(from, to: ^r.Pool($T,$N), alpha: f32) {
+
+    blend_positions :: proc(from, to: ^r.Pool($T, $N), alpha: f32) {
         for &entity, i in from.values {
             if from.alive[i] && to.alive[i] && from.generations[i] == to.generations[i] {
                 entity.position += (to.values[i].position - entity.position) * alpha
             }
         }
     }
+
     blend_positions(&world.mobs, &b.mobs, sample.alpha)
     blend_positions(&world.drops, &b.drops, sample.alpha)
     blend_positions(&world.shots, &b.shots, sample.alpha)
@@ -233,7 +247,7 @@ paint_runner_views :: proc(self: ^ReplayScrapyard, world: ^game.World, epoch: u6
     for player, i in world.players {
         scenegd.script_present(
             &self.runner_bindings[i],
-            display.runner(world^, player, player.position, epoch, u16(i+1)),
+            display.runner(world^, player, player.position, epoch, u16(i + 1)),
         )
     }
 }

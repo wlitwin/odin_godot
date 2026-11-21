@@ -65,13 +65,16 @@ replay_rtc_probe_process :: proc(self: ^ReplayRtcProbe, dt: f64) {
                 return
             }
         }
+
         if self.rtc.failed_peers > 0 && !self.done {
             self.done = true
             gd.print_str("REPLAY_RTC_CONTROL_REJECTED")
         }
+
         if !self.done && now - self.started > 10000 {
             probe_fail(self, "unsupported control contract was not rejected")
         }
+
         return
     }
 

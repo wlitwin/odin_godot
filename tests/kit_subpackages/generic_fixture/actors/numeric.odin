@@ -6,9 +6,9 @@ import knet "godot:kit/net"
 import values "../values"
 
 Numeric :: struct {
-    owner: gd.Node,
+    owner:  gd.Node,
     net_id: knet.Net_Id,
-    value: i16 `gd:"predict"`,
+    value:  i16 `gd:"predict"`,
 }
 
 @(gd_tick)

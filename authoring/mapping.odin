@@ -37,12 +37,15 @@ map_fields :: proc(source: ^$Source, destination: ^$Destination, fields: []Field
     if source == nil || destination == nil {
         return problem(.Invalid, path, "mapping requires source and destination values")
     }
+
     candidate := destination^
+
     for rule, i in fields {
         field_path := fmt.tprintf("%s.%s", path, rule.source)
         src, source_ok := resolve_field(source, type_info_of(Source), rule.source)
         target := rule.target == "" ? rule.source : rule.target
         dst, target_ok := resolve_field(&candidate, type_info_of(Destination), target)
+
         if !source_ok || !target_ok {
             return problem(
                 .Invalid,
@@ -50,10 +53,12 @@ map_fields :: proc(source: ^$Source, destination: ^$Destination, fields: []Field
                 fmt.tprintf("unknown source or destination value field (target %s)", target),
             )
         }
+
         for previous in fields[:i] {
             previous_name := previous.target == "" ? previous.source : previous.target
             other, _ := resolve_field(&candidate, type_info_of(Destination), previous_name)
             start, end := uintptr(dst.data), uintptr(dst.data) + uintptr(dst.info.size)
+
             if start < uintptr(other.data) + uintptr(other.info.size) && uintptr(other.data) < end {
                 return problem(
                     .Invalid,
@@ -62,6 +67,7 @@ map_fields :: proc(source: ^$Source, destination: ^$Destination, fields: []Field
                 )
             }
         }
+
         switch rule.kind {
         case .Copy:
             if src.info.id != dst.info.id || !copyable(src.info) {
@@ -71,9 +77,11 @@ map_fields :: proc(source: ^$Source, destination: ^$Destination, fields: []Field
                     "copy requires identical pointer-free value types; map owned data explicitly",
                 )
             }
+
             mem.copy(dst.data, src.data, src.info.size)
         case .Integer:
             value, ok := read_integer(src)
+
             if !ok || !integer_bounds_fit(dst.info, rule.minimum, rule.maximum) {
                 return problem(
                     .Invalid,
@@ -81,6 +89,7 @@ map_fields :: proc(source: ^$Source, destination: ^$Destination, fields: []Field
                     "expected native integer types and declared bounds that fit the target",
                 )
             }
+
             if value < rule.minimum || value > rule.maximum {
                 return problem(
                     .Invalid,
@@ -88,11 +97,13 @@ map_fields :: proc(source: ^$Source, destination: ^$Destination, fields: []Field
                     fmt.tprintf("integer %d outside allowed range %d..%d", value, rule.minimum, rule.maximum),
                 )
             }
+
             write_integer(dst, value)
         case .Number:
             value, ok := read_number(src)
             target_info := runtime.type_info_base(dst.info)
             target_float, is_float := target_info.variant.(runtime.Type_Info_Float)
+
             if !ok ||
                !is_float ||
                target_float.endianness != .Platform ||
@@ -102,6 +113,7 @@ map_fields :: proc(source: ^$Source, destination: ^$Destination, fields: []Field
                rule.min_number > rule.max_number {
                 return problem(.Invalid, field_path, "expected native f32/f64 fields and finite ordered bounds")
             }
+
             if !finite(value) ||
                value < rule.min_number ||
                value > rule.max_number ||
@@ -117,6 +129,7 @@ map_fields :: proc(source: ^$Source, destination: ^$Destination, fields: []Field
                     ),
                 )
             }
+
             if target_info.size == 4 {
                 write_value(dst.data, f32(value))
             } else {
@@ -124,6 +137,7 @@ map_fields :: proc(source: ^$Source, destination: ^$Destination, fields: []Field
             }
         }
     }
+
     destination^ = candidate
     return {}
 }
@@ -136,16 +150,29 @@ Field_View :: struct {
 
 @(private)
 resolve_field :: proc(data: rawptr, info: ^runtime.Type_Info, path: string) -> (Field_View, bool) {
-    if path == "" {return {}, false}
+    if path == "" {
+        return {}, false
+    }
+
     current := Field_View{data, info}
     remaining := path
+
     for {
         dot := strings.index_byte(remaining, '.')
         name := dot < 0 ? remaining : remaining[:dot]
-        if engine_handle(current.info) {return {}, false}
+
+        if engine_handle(current.info) {
+            return {}, false
+        }
+
         structure, ok := runtime.type_info_base(current.info).variant.(runtime.Type_Info_Struct)
-        if !ok || .raw_union in structure.flags || structure.soa_kind != .None {return {}, false}
+
+        if !ok || .raw_union in structure.flags || structure.soa_kind != .None {
+            return {}, false
+        }
+
         found := false
+
         for field_name, i in structure.names[:structure.field_count] {
             if field_name == name {
                 current.data = rawptr(uintptr(current.data) + structure.offsets[i])
@@ -154,10 +181,20 @@ resolve_field :: proc(data: rawptr, info: ^runtime.Type_Info, path: string) -> (
                 break
             }
         }
-        if !found {return {}, false}
-        if dot < 0 {return current, true}
+
+        if !found {
+            return {}, false
+        }
+
+        if dot < 0 {
+            return current, true
+        }
+
         remaining = remaining[dot + 1:]
-        if remaining == "" {return {}, false}
+
+        if remaining == "" {
+            return {}, false
+        }
     }
 }
 
@@ -176,7 +213,10 @@ engine_handle :: proc(info: ^runtime.Type_Info) -> bool {
 
 @(private)
 copyable :: proc(info: ^runtime.Type_Info) -> bool {
-    if engine_handle(info) {return false}
+    if engine_handle(info) {
+        return false
+    }
+
     #partial switch value in runtime.type_info_base(info).variant {
     case runtime.Type_Info_Integer,
          runtime.Type_Info_Rune,
@@ -190,10 +230,16 @@ copyable :: proc(info: ^runtime.Type_Info) -> bool {
     case runtime.Type_Info_Enumerated_Array:
         return copyable(value.elem)
     case runtime.Type_Info_Struct:
-        if value.soa_kind != .None || .raw_union in value.flags {return false}
-        for field_type in value.types[:value.field_count] {
-            if !copyable(field_type) {return false}
+        if value.soa_kind != .None || .raw_union in value.flags {
+            return false
         }
+
+        for field_type in value.types[:value.field_count] {
+            if !copyable(field_type) {
+                return false
+            }
+        }
+
         return true
     case:
         return false
@@ -218,14 +264,28 @@ write_value :: proc(data: rawptr, value: $T) {
 integer_bounds_fit :: proc(info: ^runtime.Type_Info, minimum, maximum: i64) -> bool {
     info := runtime.type_info_base(info)
     integer, ok := info.variant.(runtime.Type_Info_Integer)
-    if !ok || integer.endianness != .Platform || minimum > maximum {return false}
-    if info.size != 1 && info.size != 2 && info.size != 4 && info.size != 8 {return false}
+
+    if !ok || integer.endianness != .Platform || minimum > maximum {
+        return false
+    }
+
+    if info.size != 1 && info.size != 2 && info.size != 4 && info.size != 8 {
+        return false
+    }
+
     if integer.signed {
-        if info.size == 8 {return true}
+        if info.size == 8 {
+            return true
+        }
+
         limit := i64(1) << uint(info.size * 8 - 1)
         return minimum >= -limit && maximum < limit
     }
-    if minimum < 0 {return false}
+
+    if minimum < 0 {
+        return false
+    }
+
     return info.size == 8 || u64(maximum) < u64(1) << uint(info.size * 8)
 }
 
@@ -233,7 +293,11 @@ integer_bounds_fit :: proc(info: ^runtime.Type_Info, minimum, maximum: i64) -> b
 read_integer :: proc(field: Field_View) -> (i64, bool) {
     info := runtime.type_info_base(field.info)
     integer, ok := info.variant.(runtime.Type_Info_Integer)
-    if !ok || integer.endianness != .Platform {return 0, false}
+
+    if !ok || integer.endianness != .Platform {
+        return 0, false
+    }
+
     if integer.signed {
         switch info.size {
         case 1:
@@ -247,6 +311,7 @@ read_integer :: proc(field: Field_View) -> (i64, bool) {
         }
     } else {
         value: u64
+
         switch info.size {
         case 1:
             value = u64(read_value(field.data, u8))
@@ -259,8 +324,12 @@ read_integer :: proc(field: Field_View) -> (i64, bool) {
         case:
             return 0, false
         }
-        if value <= u64(max(i64)) {return i64(value), true}
+
+        if value <= u64(max(i64)) {
+            return i64(value), true
+        }
     }
+
     return 0, false
 }
 
@@ -268,6 +337,7 @@ read_integer :: proc(field: Field_View) -> (i64, bool) {
 write_integer :: proc(field: Field_View, value: i64) {
     info := runtime.type_info_base(field.info)
     integer := info.variant.(runtime.Type_Info_Integer)
+
     if integer.signed {
         switch info.size {
         case 1:
@@ -294,18 +364,25 @@ write_integer :: proc(field: Field_View, value: i64) {
 }
 
 @(private)
-finite :: proc(value: f64) -> bool {return !math.is_nan(value) && !math.is_inf(value)}
+finite :: proc(value: f64) -> bool {
+    return !math.is_nan(value) && !math.is_inf(value)
+}
 
 @(private)
 read_number :: proc(field: Field_View) -> (f64, bool) {
     info := runtime.type_info_base(field.info)
     value, ok := info.variant.(runtime.Type_Info_Float)
-    if !ok || value.endianness != .Platform {return 0, false}
+
+    if !ok || value.endianness != .Platform {
+        return 0, false
+    }
+
     switch info.size {
     case 4:
         return f64(read_value(field.data, f32)), true
     case 8:
         return read_value(field.data, f64), true
     }
+
     return 0, false
 }

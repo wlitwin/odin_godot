@@ -345,9 +345,9 @@ Lifecycle_Info :: struct {
 }
 
 Signal_Arg :: struct {
-    name: string,
+    name:     string,
     declared: string, // normalized Odin declaration, independent of Variant storage width
-    vi:   Variant_Info,
+    vi:       Variant_Info,
 }
 
 // A signal declared by a typed struct field (gd.Signal0 … Signal4, or gd.SignalN). The
@@ -1687,7 +1687,11 @@ build_struct_def :: proc(
                 if pn != "" {
                     append(&poly, pn)
                     kind := strings.trim_space(node_text(src, pf.type))
-                    if _, is_type := pf.type.derived.(^ast.Typeid_Type); is_type {kind = "typeid"}
+
+                    if _, is_type := pf.type.derived.(^ast.Typeid_Type); is_type {
+                        kind = "typeid"
+                    }
+
                     append(&poly_kinds, kind)
                 }
             }
@@ -1718,22 +1722,36 @@ g_file_imports: map[string]map[string]string
 
 collect_file_imports :: proc(file: ^ast.File) -> map[string]string {
     m := make(map[string]string)
+
     for imp in file.imports {
-        if imp.name.text == "_" {continue}
+        if imp.name.text == "_" {
+            continue
+        }
+
         full := strings.trim(imp.fullpath, "\"")
+
         if full == "godot:godot" {
             m["@engine"] = full
             engine_alias := imp.name.text != "" ? imp.name.text : "godot"
             m[engine_alias] = full
             continue
         }
+
         name := imp.name.text
+
         if name == "" {
             name = path_base(full)
-            if colon := strings.index_byte(name, ':'); colon >= 0 {name = name[colon + 1:]}
+
+            if colon := strings.index_byte(name, ':'); colon >= 0 {
+                name = name[colon + 1:]
+            }
         }
-        if name != "" {m[name] = full}
+
+        if name != "" {
+            m[name] = full
+        }
     }
+
     g_file_imports[norm_path(file.fullpath)] = m
     return m
 }
@@ -1831,7 +1849,11 @@ resolve_index_import_dir :: proc(from_dir, imp: string) -> (string, bool) {
 // Shared vocabulary may be used as values but never supplies mutable components.
 resolve_type :: proc(from: Struct_Def, type_text: string) -> (Struct_Def, ^Type_Bindings, bool) {
     def, bindings, ok := type_struct({type_text, from, nil})
-    if !ok || under_shared(def.dir) {return {}, nil, false}
+
+    if !ok || under_shared(def.dir) {
+        return {}, nil, false
+    }
+
     return def, bindings, true
 }
 
@@ -1974,11 +1996,14 @@ main :: proc() {
     for d, i in pkg_dirs {
         append(&ctx.packages, parse_pkg_dir(&ctx, d, i == 0))
     }
+
     prepare_entity_scenes(&ctx)
     prepare_entity_helpers(&ctx)
+
     for &pkg in ctx.packages {
         resolve_pkg(&ctx, &pkg)
     }
+
     resolve_module_kit(&ctx)
 
     // The wire contract hash, over the whole tree — see module_fingerprint. Before the
@@ -2560,17 +2585,23 @@ resolve_pkg :: proc(ctx: ^Module_Ctx, pkg: ^Parsed_Package) {
 
 resolve_module_kit :: proc(ctx: ^Module_Ctx) {
     module_scripts := make([dynamic]^Script, context.temp_allocator)
+
     for pkg in ctx.packages {
-        for &p in pkg.pending {append(&module_scripts, &p.script)}
+        for &p in pkg.pending {
+            append(&module_scripts, &p.script)
+        }
     }
+
     resolve_sim(module_scripts[:])
     prepare_package_bridges(ctx)
     resolve_owner_bindings(ctx)
     warn_unconsumed_payloads(ctx)
+
     for &pkg in ctx.packages {
         pending, scripts_dir, rel, is_root := pkg.pending, pkg.dir, pkg.rel, pkg.is_root
         half_idx, proc_names, fact_decls := pkg.halves, pkg.procs, pkg.facts
         method_claims, cmd_calls, by_struct := pkg.claims, pkg.calls, pkg.by_struct
+
         {
             // The lane's module-wide contracts: one input struct, one wired class.
             all := make([dynamic]^Script, context.temp_allocator)
@@ -2666,12 +2697,18 @@ module_fingerprint :: proc(ctx: ^Module_Ctx) {
             append(&originals, sec.script)
         }
     }
+
     names := module_wire_names(originals[:])
-    for source in originals {append(&all_scripts, wire_binding_view(ctx, source, names))}
+
+    for source in originals {
+        append(&all_scripts, wire_binding_view(ctx, source, names))
+    }
+
     prepare_profile_names(all_scripts[:])
 
     root := strings.trim_suffix(strings.trim_suffix(ctx.root, "/"), "\\")
     ctx.abi_metadata = canonical_wire_abi(all_scripts[:], root)
+
     // Array-backed field/input metadata is shared; these ABI values are scalars.
     for original, i in originals {
         original.tick.input_abi_size = all_scripts[i].tick.input_abi_size
@@ -2679,6 +2716,7 @@ module_fingerprint :: proc(ctx: ^Module_Ctx) {
         original.profile_abi_size = all_scripts[i].profile_abi_size
         original.profile_abi_align = all_scripts[i].profile_abi_align
     }
+
     ctx.abi_schema = ctx.abi_metadata.canonical
     ctx.abi_fingerprint = fnv1a64(ctx.abi_schema)
     ctx.fingerprint = net_fingerprint(all_scripts[:], root, ctx.abi_schema)
@@ -3130,6 +3168,7 @@ resolve_profile :: proc(s: ^Script, scripts_dir: string) {
     }
 
     value := Type_Use{s.profile_type, s.profile_context, nil}
+
     if _, _, found := type_struct(value); !found {
         error_at(
             s.profile_context.loc,
@@ -3139,9 +3178,15 @@ resolve_profile :: proc(s: ^Script, scripts_dir: string) {
         )
         return
     }
+
     s.profile_identity, s.profile_name = module_type_identity(s.profile_context, s.profile_type)
     code, ok := type_expression(value, dir_of(s.path), &s.code_imports)
-    if !ok {error_at(s.profile_context.loc, "cannot render profile row %s in %s", s.profile_type, s.struct_name); return}
+
+    if !ok {
+        error_at(s.profile_context.loc, "cannot render profile row %s in %s", s.profile_type, s.struct_name)
+        return
+    }
+
     s.profile_code = code
 
 }
@@ -3533,15 +3578,25 @@ net_fingerprint :: proc(scripts: []^Script, scripts_dir, abi_schema: string) -> 
     // The input blobs, field by field — the one wire surface a type NAME can't
     // stand in for (editing a field inside Gunner_Input changes every packet).
     slice.sort(inputs[:])
+
     for name in inputs {
         for source in scripts {
-            if source.tick.input_name != name {continue}
+            if source.tick.input_name != name {
+                continue
+            }
+
             def, bindings, found := type_struct({source.tick.input_type, source.tick.input_context, nil})
+
             if found {
                 fmt.sbprintf(&b, "input-decl %s constrained=%v\n", name, def.input_decl)
+
                 for f in def.fields {
                     rules := ""
-                    if def.input_decl {rules, _ = tag_gd_value(f.tag)}
+
+                    if def.input_decl {
+                        rules, _ = tag_gd_value(f.tag)
+                    }
+
                     layout, _, _ := wire_type_schema_use(
                         {f.type_text, def, bindings},
                         fmt.tprintf("input.%s.%s", name, f.name),
@@ -3550,9 +3605,11 @@ net_fingerprint :: proc(scripts: []^Script, scripts_dir, abi_schema: string) -> 
                     fmt.sbprintf(&b, "in %s.%s:%s rules=%s\n", name, f.name, layout.kind, rules)
                 }
             }
+
             break
         }
     }
+
     text := strings.to_string(b)
     check_fingerprint_contrib(scripts, scripts_dir, strings.concatenate({text, abi_schema}, context.temp_allocator))
     return fnv1a64(strings.concatenate({text, "canonical-abi\n", abi_schema}, context.temp_allocator))
@@ -3634,9 +3691,11 @@ gen_net_schema :: proc(b: ^strings.Builder, meta: ^Wire_ABI_Metadata) {
     w(b, "}\n\n")
 
     w(b, "@(private = \"file\")\n_net_schema_scenes := [?]_guard_knet.Net_Scene_Schema {\n")
+
     for scene in meta.scenes {
         fmt.sbprintf(b, "\t{{entity = %q, name = %q, id = %d}},\n", scene.entity, scene.name, scene.id)
     }
+
     w(b, "}\n\n")
 
     w(b, "@(private = \"file\")\n_net_schema_types := [?]_guard_knet.Net_Type_Schema {\n")

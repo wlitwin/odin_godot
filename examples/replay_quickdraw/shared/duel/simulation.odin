@@ -147,13 +147,25 @@ step :: proc(
                 &w.bullets,
                 Bullet{key, player.position + dir * 13, dir * 2.6, LOB_LIFE, u8(i + 1)},
             )
+
             if !added {
                 r.abort(ctx)
                 return
             }
 
             w.lobs += 1
-            r.emit(ctx, u64(i + 1), 2, Event{kind = .Lobbed, seat = u8(i + 1), position = w.bullets.values[handle.index].position, key = key, slot = u8(handle.index)})
+            r.emit(
+                ctx,
+                u64(i + 1),
+                2,
+                Event {
+                    kind = .Lobbed,
+                    seat = u8(i + 1),
+                    position = w.bullets.values[handle.index].position,
+                    key = key,
+                    slot = u8(handle.index),
+                },
+            )
         }
     }
 }

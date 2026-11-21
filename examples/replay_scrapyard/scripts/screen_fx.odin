@@ -34,7 +34,11 @@ screen_frame :: proc(self: ^ReplayScrapyard, dt: f64) {
     }
 
     scope_info, scope_ready := rgd.session_presentation(self.session)
-    if !scope_ready {return}
+
+    if !scope_ready {
+        return
+    }
+
     epoch := scope_info.epoch
     seat := rgd.session_seat(self.session)
     active := seat > 0 && frame.state.players[seat - 1].in_yard
