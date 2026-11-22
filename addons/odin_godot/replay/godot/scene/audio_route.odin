@@ -6,6 +6,8 @@ import v "godot:replay/view"
 
 Audio_Route :: struct($Event: typeid) {
     pool:           Audio_Pool,
+    fixed:          Audio_Cue,
+    matches:        proc(_: Event) -> bool,
     ledger:         v.One_Shots,
     project:        proc(_: rawptr, _: Event) -> (Audio_Cue, bool),
     user:           rawptr,
@@ -45,6 +47,47 @@ audio_route_init :: proc(
     }
 
     p.project = project
+    return true
+}
+
+// Own one configured sound for all matching occurrences. Policy still controls
+// which delivery (speculation or confirmation) starts an actual mixer voice.
+audio_route_bind :: proc(
+    p: ^Audio_Route($E),
+    parent: gd.Node,
+    epoch: u64,
+    cue: Audio_Cue,
+    matches: proc(_: E) -> bool,
+    policy: v.Route_Policy = .Confirmed,
+    world_voices: int = 0,
+    screen_voices: int = 2,
+    baseline: u64 = 0,
+    history: int = 512,
+    per_tick: int = 40,
+    allocator := context.allocator,
+) -> bool {
+    if matches == nil || !audio_cue_valid(cue) || (cue.spatial ? world_voices : screen_voices) == 0 {
+        return false
+    }
+
+    if !audio_route_open(
+        p,
+        parent,
+        epoch,
+        nil,
+        policy,
+        world_voices,
+        screen_voices,
+        baseline,
+        history,
+        per_tick,
+        allocator,
+    ) {
+        return false
+    }
+
+    gd.ref_counted_reference(cue.stream)
+    p.fixed, p.matches = cue, matches
     return true
 }
 
@@ -117,11 +160,17 @@ audio_route_open :: proc(
 audio_route_destroy :: proc(p: ^Audio_Route($Event)) {
     audio_pool_destroy(&p.pool)
     v.one_shots_destroy(&p.ledger)
+
+    if p.fixed.stream != nil {
+        gd.release_ref(p.fixed.stream)
+    }
+
     p^ = {}
 }
 
 audio_route_change :: proc(p: ^Audio_Route($Event), change: v.Change(Event)) -> bool {
-    if p.project == nil && p.project_change == nil || change.occurrence.id.epoch != p.ledger.epoch {
+    if p.project == nil && p.project_change == nil && p.matches == nil ||
+       change.occurrence.id.epoch != p.ledger.epoch {
         return false
     }
 
@@ -138,7 +187,9 @@ audio_route_change :: proc(p: ^Audio_Route($Event), change: v.Change(Event)) -> 
     cue: Audio_Cue
     include: bool
 
-    if p.project_change != nil {
+    if p.matches != nil {
+        cue, include = p.fixed, p.matches(mapped.occurrence.value)
+    } else if p.project_change != nil {
         cue, include = p.project_change(p.user, change)
     } else {
         cue, include = p.project(p.user, mapped.occurrence.value)

@@ -49,6 +49,8 @@ do not guarantee.
 
 <a id="the-test-shape"></a>
 
+For a first end-to-end check, follow [the shop conversion under latency](../multiplayer/solo-shop.md#check-a-conversion-under-latency). It starts with a solo baseline, launches both game processes and checks the state and sound each player actually receives.
+
 ## Process launch and log assertions
 
 Launch N headless processes of the main game scene. Use `netgd`'s link shim

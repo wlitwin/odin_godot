@@ -38,6 +38,8 @@ submits the request, executes it on the authority, and returns the result.
 
 ## Writing a command
 
+The example here demonstrates predicting a change to a single chest. For a purchase or transfer where the chest and receiving bag should settle together, follow the [complete Kit shop tutorial](../kit/contested-shop.md). That path submits a receipt-only command with a guarded revision.
+
 ```odin
 @(gd_command = knet.ACTION_ANY_SEAT_PREDICTED) // this chest is a world interaction
 chest_take :: proc(self: ^Chest, slot: u8, count: u16, px, py: f32) -> bool {
@@ -80,10 +82,15 @@ controls when it runs and whether its result is predicted or authoritative.
 
 Apply these constraints when writing a command:
 
-**A command mutates only its target.** `chest_take` changes the chest.
+**A predicted command mutates only its target.** `chest_take` changes the chest.
 It runs speculatively on clients and authoritatively on the host. If it also
 credited your bag, sent chat, and played a sound, all of that would run twice,
 or on the wrong machine, or before the authority accepted it.
+
+For a transfer that must appear together on both inventories, use a
+[receipt-only authority decision](../kit/net.md#authority-decisions). The
+authority moves the stack once, and the client can immediately display a pending
+prompt.
 
 **Cross-entity consequences go in the authority hook.** Credit the player's
 bag after the host accepts the chest mutation:

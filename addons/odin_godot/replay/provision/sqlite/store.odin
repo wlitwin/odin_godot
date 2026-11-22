@@ -82,7 +82,10 @@ open :: proc(
            s,
            "CREATE TABLE IF NOT EXISTS replay_provision(room BLOB PRIMARY KEY NOT NULL, value BLOB NOT NULL);",
        ) ||
-       !execute(s, "CREATE TABLE IF NOT EXISTS replay_provision_archive(room BLOB PRIMARY KEY NOT NULL, value BLOB NOT NULL);") ||
+       !execute(
+               s,
+               "CREATE TABLE IF NOT EXISTS replay_provision_archive(room BLOB PRIMARY KEY NOT NULL, value BLOB NOT NULL);",
+           ) ||
        !execute(
                s,
                "CREATE TABLE IF NOT EXISTS replay_room_checkpoint(room BLOB PRIMARY KEY NOT NULL, metadata BLOB NOT NULL, bytes BLOB NOT NULL);",

@@ -408,6 +408,7 @@ GD_ATTRS := [?]string {
     "gd_connect",
     "gd_rpc",
     "gd_command",
+    "gd_interaction",
     "gd_tick",
     "gd_input",
     "gd_sample",

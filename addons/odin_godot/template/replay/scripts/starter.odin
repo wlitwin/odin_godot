@@ -6,24 +6,41 @@ import "core:fmt"
 import gd "godot:godot"
 import r "godot:replay"
 import net "godot:replay/net"
-import v "godot:replay/view"
+import scene "godot:replay/godot/scene"
 import rgd "godot:replay/godot"
+import d "godot:replay/definitions"
 import game "../shared/game"
 
 ReplayStarter :: struct {
-    owner:   gd.Node2d,
-    status:  gd.Label `gd:"onready=Status"`,
-    players: [game.SEATS]gd.Node2d,
-    coin:    gd.Node2d `gd:"onready=Coin"`,
-    session: rgd.Session(game.World, game.Control, game.Action, game.Event, game.SEATS),
-    ready:   bool,
-    drive:   i8,
-    manual:  bool,
+    owner:            gd.Node2d,
+    player_presented: gd.Signal3(int, f32, bool) `gd:"args=index,x,connected"`,
+    board_presented:  gd.Signal4(u16, u8, u8, bool) `gd:"args=seat,first_bag,second_bag,coin_visible"`,
+    status_reported:  gd.Signal1(string) `gd:"args=message"`,
+    pickup_flash:     gd.Packed_Scene `gd:"export"`,
+    pickup_sound:     gd.Audio_Stream `gd:"export"`,
+    flash_seconds:    f64 `gd:"export,range=0.05:4:0.05,default=0.45"`,
+    effect_anchor:    gd.Node2d `gd:"onready=Effects"`,
+    coin:             ^PickupView `gd:"onready=Coin"`,
+    effects:          Starter_Effects,
+    session:          rgd.Session(game.World, game.Control, game.Action, game.Event, game.SEATS),
+    ready:            bool,
+    drive:            i8,
+    manual:           bool,
 }
 
 replay_starter_ready :: proc(self: ^ReplayStarter) {
-    for &player, i in self.players {
-        player = cast(gd.Node2d)gd.get_node(self.owner, fmt.ctprintf("Player%d", i + 1))
+    if self.coin == nil {
+        replay_starter_emit_status_reported(self, "Cannot start: Coin needs the PickupView script.")
+        gd.print_str("REPLAY_STARTER_ERROR Coin needs the PickupView script.")
+        return
+    }
+
+    rules, report := pickup_rules(cast(gd.Resource)self.coin.definition)
+
+    if report.error != .None {
+        replay_starter_emit_status_reported(self, fmt.tprintf("Cannot start: %s", d.report_message(&report)))
+        gd.print_str(fmt.tprintf("REPLAY_STARTER_ERROR %s: %s", d.report_path(&report), d.report_message(&report)))
+        return
     }
 
     options := rgd.SESSION_OPTIONS
@@ -49,12 +66,35 @@ replay_starter_ready :: proc(self: ^ReplayStarter) {
     }
 
     options.port = u16(port)
-    options.network.content = game.CONTENT
+    options.network.content = game.content(rules)
     options.address = fmt.ctprintf("%s", gd.env_string("REPLAY_STARTER_ADDRESS", "127.0.0.1"))
 
-    if error := rgd.session_open(&self.session, r.Frame(game.World){state = game.initial()}, game.model(), options);
-       error != .None {
-        gd.print_str(fmt.tprintf("REPLAY_STARTER_ERROR %v", error))
+    if error := rgd.session_open(
+        &self.session,
+        r.Frame(game.World){state = game.initial(rules)},
+        game.model(),
+        options,
+    ); error != .None {
+        detail := rgd.session_setup_message(&self.session)
+        gd.print_str(fmt.tprintf("REPLAY_STARTER_ERROR %v: %s", error, detail))
+        replay_starter_emit_status_reported(self, fmt.tprintf("Cannot start: %s", detail))
+        return
+    }
+
+    if !effects_open(
+        &self.effects,
+        self.effect_anchor,
+        self.pickup_flash,
+        self.pickup_sound,
+        self.flash_seconds,
+        options.network.epoch,
+    ) {
+        replay_starter_emit_status_reported(
+            self,
+            "Cannot start pickup effects. Check Pickup Flash and Pickup Sound in the Inspector.",
+        )
+        gd.error("REPLAY_STARTER_ERROR pickup effects could not initialize")
+        rgd.session_close(&self.session)
         return
     }
 
@@ -83,39 +123,47 @@ replay_starter_process :: proc(self: ^ReplayStarter, dt: f64) {
         return
     }
 
-    // Consume presentation changes once per render frame. A larger game maps
-    // semantic event IDs to effects; replay does not directly play engine audio.
-    changes: [64]v.Change(net.Net_Event(game.Event))
-
-    for rgd.session_changes(&self.session, changes[:]) > 0 {}
-
-    frame, available := rgd.session_state(&self.session)
-
-    if !available {
-        gd.set_string(self.status, "text", "Connecting…")
+    if !scene.presentation_frame(&self.effects.presentation, &self.session, dt) {
+        gd.error("REPLAY_STARTER_ERROR effect presentation failed")
         return
     }
 
-    for node, i in self.players {
-        gd.canvas_item_set_visible(node, frame.state.connected & (u8(1) << uint(i)) != 0)
-        gd.node2d_set_position(node, {f32(frame.state.positions[i]), 180})
+    sample, available := rgd.session_render_sample(&self.session)
+
+    if !available {
+        replay_starter_emit_status_reported(self, "Connecting…")
+        return
     }
 
-    gd.canvas_item_set_visible(self.coin, frame.state.coins != 0)
-    gd.set_string(
-        self.status,
-        "text",
-        fmt.ctprintf(
-            "REPLAY STARTER · seat %d · bags %d / %d\nArrows move · Space takes the coin near the center",
-            rgd.session_seat(&self.session),
-            frame.state.bags[0],
-            frame.state.bags[1],
-        ),
-    )
+    frame := sample.alpha >= 1 ? sample.to : sample.from
+
+    for i in 0 ..< game.SEATS {
+        bit := u8(1) << uint(i)
+        x := f32(frame.state.positions[i])
+
+        if sample.from.state.connected & sample.to.state.connected & bit != 0 {
+            from, to := f32(sample.from.state.positions[i]), f32(sample.to.state.positions[i])
+            x = from + (to - from) * sample.alpha
+        }
+
+        replay_starter_emit_player_presented(self, i, x, frame.state.connected & bit != 0)
+    }
+
+    _ = scene.present_values(&self.session, .Predicted, self, starter_board)
 }
 
-replay_starter_exit_tree :: proc(self: ^ReplayStarter) {
-    rgd.session_close(&self.session)
+starter_board :: proc(self: ^ReplayStarter, seat: u16, world: game.World) {
+    replay_starter_emit_board_presented(self, seat, world.bags[0], world.bags[1], world.coins != 0)
+}
+
+replay_starter_finalize :: proc(self: ^ReplayStarter) {
+    self.ready = false
+
+    if rgd.session_close(&self.session) != .None {
+        gd.error("REPLAY_STARTER_ERROR Session cleanup remains pending")
+    }
+
+    effects_close(&self.effects)
 }
 
 @(gd_method)

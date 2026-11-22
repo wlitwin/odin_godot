@@ -8,11 +8,11 @@ guaranteed to remain stable. Kit and its authoring model remain available indepe
 ## Start with the included project
 
 Copy the contents of `template/replay/` into a new project that contains this addon.
-Use [the checkout Session tutorial](replay/godot.md) for this source revision.
-The current `replay/godot` package imports Box3D presentation code even for a
-value-only model, so its build also needs the matching native backend and setup.
-The template alone does not supply that dependency. Native adapter packaging
-requires separate validation from the local Timeline library.
+Build it with the installed addon's helpers, which resolve their own collection
+root; see [the install workflow](distribution.md). The value-only
+starter needs no Box3D backend. Complete native physics uses a separate
+[backend setup](box3d/building.md) and the optional
+`godot:replay/godot/physics` presentation reader.
 The starter moves two value-owned players and atomically transfers a shared coin
 into one bag. Its default mode is offline; host/client/observer native modes use
 the same simulation model.
@@ -30,8 +30,13 @@ The ordinary Hello starter remains the simplest introduction to Odin scripts.
   The server/client runner handles admission, prediction, correction, action IDs,
   acknowledgements and bounded history. Validate your game-specific permissions.
 - `replay/godot.Session` owns a local or network runner and engine transport.
-  Pump it every frame and consume presentation changes once. Rendering reads the
-  simulation; smoothing never writes display positions back into saved state.
+  Pump it every frame and read one `session_render_sample` for everything that
+  can collide. The default shows all participants on the same observed clock.
+  Supply a `Contact_View` and a body mapping for projectile hits and turns.
+  Its poses include the impact and terminal frame. Drain `session_changes` for effects and scores. For a reversible target cue
+  on the input frame, preload `res://addons/replay_presentation/activation_preview.gd`.
+  If installing individual addon folders, include `addons/replay_presentation`
+  from the distribution to use this helper.
 - Checkpoints preserve complete authority state and reconnect/action metadata.
   Recipient projections are separate from complete authority archives.
 - `replay/godot.Room` adds coordinator-approved recovery and host migration.
@@ -52,6 +57,8 @@ limitations; links from it into repository evidence require the source checkout.
 Native authenticated two-player P2P is available through `P2P_Party` and
 `P2P_Direct`, with separate listener and advertised endpoint options. The browser
 party flow uses authenticated RTC. Both retain the library's experimental status.
+
+To build a predicted purchase and confirmed audio from a solo scene, follow [the complete Replay shop tutorial](replay/predicted-shop.md). For a reversible visual effect, use [Present frames and effects](replay/presentation.md#add-a-pickup-flash-and-sound).
 
 ## Capabilities and deployment boundaries
 
@@ -82,6 +89,10 @@ The lifecycle package is `godot:replay/godot`. Optional scene, input, storage,
 transport and debug APIs live in its corresponding child packages; see the
 [import map](../replay/godot/README.md#choose-an-import). Feature APIs keep their
 names and use their feature's import rather than root forwarding aliases.
+
+In the packaged starter, the Odin controller emits typed signals for sampled
+positions and HUD values. Its GDScript presentation node updates the authored
+scene. Assign Pickup Flash and Pickup Sound on the root in the Inspector.
 
 The packaged library also includes typed entity/view pools and detached projections,
 immutable Resource/scene baking, InputMap and signal-action bindings, declarative

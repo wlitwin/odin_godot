@@ -110,7 +110,10 @@ hub_open :: proc(
     }
 
     h.now, h.budget = now, 32
-    for &at in h.activity {at = now}
+
+    for &at in h.activity {
+        at = now
+    }
 
     for b, i in existing {
         h.rooms[i] = new(Room, allocator)
@@ -190,7 +193,10 @@ hub_receive :: proc(h: ^Hub, from: tr.Peer_Id, bytes: []u8) -> bool {
         h.rejected += 1
     } else {
         for room, i in h.rooms {
-            if room != nil && room.bundle.record.room == q.room {h.activity[i] = h.now; break}
+            if room != nil && room.bundle.record.room == q.room {
+                h.activity[i] = h.now
+                break
+            }
         }
     }
 
@@ -236,13 +242,22 @@ hub_control_receive :: proc(h: ^Hub, from: tr.Peer_Id, bytes: []u8) -> bool {
     }
 
     room := hub_room(h, q.room)
-    if room == nil {return false}
+
+    if room == nil {
+        return false
+    }
+
     accepted := auth.service_receive(&room.service, from, bytes)
+
     if accepted {
         for item, i in h.rooms {
-            if item == room {h.activity[i] = max(h.activity[i], room.service.coordinator.now); break}
+            if item == room {
+                h.activity[i] = max(h.activity[i], room.service.coordinator.now)
+                break
+            }
         }
     }
+
     return accepted
 }
 
@@ -264,7 +279,10 @@ hub_request :: proc(h: ^Hub, q: Request) -> (Grant, Ticket, Error) {
 
         if h.creation_guard != nil {
             if error := h.creation_guard(h.lifecycle_user, q.room); error != .None {
-                if error == .Storage {hub_poison(h)}
+                if error == .Storage {
+                    hub_poison(h)
+                }
+
                 return {}, {}, error
             }
         }
@@ -279,10 +297,24 @@ hub_request :: proc(h: ^Hub, q: Request) -> (Grant, Ticket, Error) {
         }
 
         if slot < 0 {
-            if h.reclaim == nil {return {}, {}, .Capacity}
-            if error := h.reclaim(h.lifecycle_user, h); error != .None {return {}, {}, error}
-            for r, i in h.rooms {if r == nil {slot = i; break}}
-            if slot < 0 {return {}, {}, .Capacity}
+            if h.reclaim == nil {
+                return {}, {}, .Capacity
+            }
+
+            if error := h.reclaim(h.lifecycle_user, h); error != .None {
+                return {}, {}, error
+            }
+
+            for r, i in h.rooms {
+                if r == nil {
+                    slot = i
+                    break
+                }
+            }
+
+            if slot < 0 {
+                return {}, {}, .Capacity
+            }
         }
 
         b, err := make_room(q.room, q.content, q.claim, q.endpoint, h.config.policy, h.entropy)

@@ -64,6 +64,13 @@ Net_Entity_Schema :: struct {
     avatar:    bool,
 }
 
+// Stable presentation identity within a gameplay entity. Default is ID zero;
+// names/IDs are schema data, while project scene paths and field names are not.
+Net_Scene_Schema :: struct {
+    entity, name: string,
+    id:           u32,
+}
+
 Net_Input_Constraint_Schema :: struct {
     field:      string,
     range:      string, // "" = none; otherwise canonical "min:max"
@@ -101,15 +108,16 @@ Net_Action_Outcome_Schema :: struct {
 }
 
 Net_Action_Schema :: struct {
-    path:        string,
-    entity:      string,
-    name:        string,
-    id:          u16,
-    policy:      Action_Policy,
-    model:       Action_Model,
-    args:        Net_Schema_Span,
-    outcomes:    Net_Schema_Span,
-    consequence: Action_Consequence_Desc,
+    authority_decision: bool,
+    path:               string,
+    entity:             string,
+    name:               string,
+    id:                 u16,
+    policy:             Action_Policy,
+    model:              Action_Model,
+    args:               Net_Schema_Span,
+    outcomes:           Net_Schema_Span,
+    consequence:        Action_Consequence_Desc,
 }
 
 Net_Fact_Schedule :: enum u8 {
@@ -170,6 +178,7 @@ Net_Schema :: struct {
     fingerprint:     u64,
     canonical:       string,
     entities:        []Net_Entity_Schema,
+    scenes:          []Net_Scene_Schema,
     types:           []Net_Type_Schema,
     fields:          []Net_Field_Schema,
     inputs:          []Net_Input_Schema,
@@ -208,6 +217,20 @@ net_schema_valid :: proc(schema: ^Net_Schema) -> bool {
         return false
     }
 
+    for scene, i in schema.scenes {
+        entity, known := net_schema_entity(schema, scene.entity)
+
+        if !known || entity.wire_id == 0 || scene.name == "" || (scene.id == 0) != (scene.name == "Default") {
+            return false
+        }
+
+        for previous in schema.scenes[:i] {
+            if previous.entity == scene.entity && (previous.id == scene.id || previous.name == scene.name) {
+                return false
+            }
+        }
+    }
+
     for typ in schema.types {
         if typ.path == "" || typ.kind == "" || typ.width <= 0 || typ.align <= 0 {
             return false
@@ -244,6 +267,7 @@ net_schema_valid :: proc(schema: ^Net_Schema) -> bool {
            !action_policy_valid(action.policy) ||
            !net_schema_span_valid(action.args, len(schema.arguments)) ||
            !net_schema_span_valid(action.outcomes, len(schema.action_outcomes)) ||
+           (action.authority_decision && (action.model != .Immediate || action.policy.prediction != .None)) ||
            (action.consequence.name == "" && (action.consequence.authority_only || action.consequence.takes_game)) ||
            (action.consequence.name != "" && !action.consequence.authority_only) {
             return false
@@ -312,6 +336,18 @@ net_schema_entity :: proc(schema: ^Net_Schema, name: string) -> (^Net_Entity_Sch
     for &entity in schema.entities {
         if entity.name == name {
             return &entity, true
+        }
+    }
+
+    return nil, false
+}
+
+net_schema_scene :: proc(schema: ^Net_Schema, entity, name: string) -> (^Net_Scene_Schema, bool) {
+    if schema != nil {
+        for &scene in schema.scenes {
+            if scene.entity == entity && scene.name == name {
+                return &scene, true
+            }
         }
     }
 

@@ -281,7 +281,7 @@ world_operation :: proc(
 
     context.allocator = w.allocator
 
-    if w.busy || w.presenting {
+    if w.busy || w.presenting || world_is_closing(w) {
         return {.Busy, w.head, 0}
     }
 
@@ -327,7 +327,7 @@ world_operation :: proc(
     }
 
     // One ticket covers admitted staged ticks plus open/final verification work.
-    // The configured 2 MiB remains a primitive allowance, not an eight-tick total.
+    // The configured allowance covers one primitive rather than a whole suffix.
     primitive_count := max(u64(1), head - source.tick) + 3
 
     if w.config.reservation_bytes > WORLD_MEMORY_BYTES / primitive_count {
@@ -601,7 +601,7 @@ world_frame :: proc(l: ^Lane, dt: f64) -> int {
         return 0
     }
 
-    if w.busy || w.presenting {
+    if w.busy || w.presenting || world_is_closing(w) {
         w.status = .Busy
         return 0
     }
@@ -731,7 +731,7 @@ world_reconcile :: proc(
         return {.Incompatible, checkpoint.tick, 0}
     }
 
-    if w.busy || w.presenting {
+    if w.busy || w.presenting || world_is_closing(w) {
         return {.Busy, w.head, 0}
     }
 
@@ -947,7 +947,7 @@ lane_world_network_attach :: proc(l: ^Lane, cfg: World_Network_Config) -> World_
 
     w := l.world
 
-    if w.busy || w.presenting {
+    if w.busy || w.presenting || world_is_closing(w) {
         return .Busy
     }
 
@@ -990,6 +990,8 @@ lane_world_network_attach :: proc(l: ^Lane, cfg: World_Network_Config) -> World_
     }
 
     bytes := 0
+    wire_row_bytes := 0
+    receipt_count := 0
 
     for d, i in cfg.drivers {
         if d.player == knet.PLAYER_ID_INVALID {
@@ -1025,6 +1027,12 @@ lane_world_network_attach :: proc(l: ^Lane, cfg: World_Network_Config) -> World_
                 }
 
                 bytes += c.codec.local_bytes
+                wire_row_bytes += 10 + c.codec.wire_bytes
+
+                if d.class == 0 {
+                    receipt_count += 1
+                }
+
                 found = true
             }
         }
@@ -1032,6 +1040,16 @@ lane_world_network_attach :: proc(l: ^Lane, cfg: World_Network_Config) -> World_
         if !found {
             return .Incompatible
         }
+    }
+
+    // Keep the redundant input batch within the complete-world packet ceiling.
+    // The count byte bounds the build profile, while actual codec
+    // widths and roster size determine whether this game's batch fits.
+    // Proposals include bootstrap identity; accepted batches include receipts.
+    packet_header := max(71, 64 + 25 * receipt_count)
+
+    if wire_row_bytes > (WORLD_PACKET_BYTES - packet_header) / WORLD_REPAIR_TICKS {
+        return .Capacity
     }
 
     for b, index in w.bindings {
@@ -1232,18 +1250,49 @@ lane_world_network_detach :: proc(l: ^Lane) -> World_Error {
 
     n := w.network
 
-    if n.applying {
+    if n.applying || n.detaching {
         return .Busy
     }
 
-    context.allocator = w.allocator
-
-    if e := world_owner_check(w.provider.owner); e != .Ok {
-        return e
+    if error := world_owner_check(w.provider.owner); error != .Ok {
+        return error
     }
 
-    if e := world_owner_check(n.config.codec.owner); e != .Ok {
-        return e
+    if error := world_owner_check(n.config.codec.owner); error != .Ok {
+        return error
+    }
+
+    context.allocator = w.allocator
+    n.detaching = true
+    n.closing = true
+    n.ready = false
+    n.status = .Busy
+    consumed := false
+
+    defer if !consumed {
+        n.detaching = false
+    }
+
+    // Release fallible dependencies before freeing buffers. Record each success
+    // so a refused later release never repeats an earlier one on retry.
+    for n.owned_codec_count > 0 {
+        codec := n.owned_codecs[n.owned_codec_count - 1]
+        error := codec.release != nil ? codec.release(codec.user) : world_owner_drop(codec.owner)
+
+        if error != .Ok {
+            return error
+        }
+
+        n.owned_codec_count -= 1
+    }
+
+    if n.wire_owned {
+        if error := world_owner_drop(n.config.codec.owner); error != .Ok {
+            return error
+        }
+
+        n.wire_owned = false
+        n.config.codec.owner = {}
     }
 
     delete(n.drivers)
@@ -1255,33 +1304,14 @@ lane_world_network_detach :: proc(l: ^Lane) -> World_Error {
     delete(n.staged_data)
     world_network_clear_transfers(n, w.allocator)
 
-    for p in n.queue[:n.queue_count] {
-        delete(p.bytes)
+    for packet in n.queue[:n.queue_count] {
+        delete(packet.bytes)
     }
 
     bd.trace_destroy(&n.trace)
-
-    for codec in n.owned_codecs[:n.owned_codec_count] {
-        if codec.release != nil {
-            if e := codec.release(codec.user); e != .Ok {
-                return e
-            }
-        } else {
-            if e := world_owner_drop(codec.owner); e != .Ok {
-                return e
-            }
-        }
-    }
-
-    wire_owner := n.config.codec.owner
-    wire_owned := n.wire_owned
+    consumed = true
     free(n, w.allocator)
     w.network = nil
-
-    if wire_owned {
-        return world_owner_drop(wire_owner)
-    }
-
     return .Ok
 }
 
@@ -1337,7 +1367,7 @@ world_network_receive :: proc(l: ^Lane, from: knet.Player_Id, peer: ksess.Peer_I
 
     n := l.world.network
 
-    if l.world.busy || l.world.presenting || n.applying {
+    if l.world.busy || l.world.presenting || world_is_closing(l.world) || n.applying {
         world_network_fail(l, .Busy)
         return
     }
@@ -1388,7 +1418,7 @@ world_network_receive :: proc(l: ^Lane, from: knet.Player_Id, peer: ksess.Peer_I
 
     blob := knet.reader_remaining(r)
 
-    if len(blob) > 64 * 1024 ||
+    if len(blob) > WORLD_PACKET_BYTES ||
        n.queue_count == WORLD_NETWORK_QUEUE ||
        n.queue_bytes > 2 * WORLD_NETWORK_BYTES - len(blob) {
         world_network_fail(l, .Capacity, !l.ses.is_host)
@@ -2053,7 +2083,7 @@ world_network_accept_packet :: proc(l: ^Lane, p: World_Net_Packet, validate_only
         }
     }
 
-    // v2 repairs only inside a full-signature verification transaction. Merely
+    // Repair runs only inside a full-signature verification transaction. Merely
     // receiving accepted rows is not a state/confirmation publication boundary.
     world_protocol_accept_receipt(l, sequence, receipts[:])
     world_protocol_advance_accepted(l)
@@ -2086,7 +2116,7 @@ lane_world_request_reset :: proc(l: ^Lane) -> World_Error {
 
     n := l.world.network
 
-    if l.world.busy || l.world.presenting || n.applying {
+    if l.world.busy || l.world.presenting || world_is_closing(l.world) || n.applying {
         return .Busy
     }
 
@@ -2546,7 +2576,7 @@ lane_world_begin_epoch :: proc(l: ^Lane, epoch: u64) -> World_Error {
         return .Settled
     }
 
-    if w.busy || w.presenting || n.applying {
+    if w.busy || w.presenting || world_is_closing(w) || n.applying {
         return .Busy
     }
 
@@ -2778,7 +2808,7 @@ lane_world_diagnostic_frame :: proc(
     w := l.world
     n := w.network
 
-    if w.busy || w.publishing || w.presenting {
+    if w.busy || w.publishing || w.presenting || world_is_closing(w) {
         return .Busy
     }
 
@@ -2822,8 +2852,10 @@ lane_world_diagnostic_frame :: proc(
         return .History_Missing
     }
 
-    if e := w.provider.admit_detached(world_external_bytes(l) + WORLD_NETWORK_BYTES, w.config.reservation_bytes);
-       e != .Ok {
+    // This read-only operation has its own allocation budget above. It never
+    // opens/steps a working world, so requesting the command reservation here
+    // would exceed that budget even for a tiny diagnostic frame.
+    if e := w.provider.admit_detached(world_external_bytes(l) + WORLD_NETWORK_BYTES, 0); e != .Ok {
         return e
     }
 
@@ -2918,7 +2950,7 @@ lane_world_protocol_peer_disconnected :: proc(l: ^Lane, peer: ksess.Peer_Id) -> 
     return .Ok
 }
 
-// World v2: ordinary accepted traffic contains authenticated receipt feedback;
+// Ordinary accepted traffic contains admitted receipt feedback;
 // full state remains explicit bootstrap/recovery traffic.
 @(private)
 world_protocol_invalidate :: proc(n: ^World_Network) {

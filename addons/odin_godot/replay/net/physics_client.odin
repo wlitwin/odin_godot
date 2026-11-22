@@ -8,7 +8,7 @@ import view "godot:replay/view"
 
 @(private)
 client_physics_fact :: proc(c: ^Client($S, $C, $A, $E, $N), bytes: []u8, expected: sc.Envelope_Meta) -> Error {
-    if c.phase != .Running {
+    if !client_current_facts_open(c) {
         return .None
     }
 
@@ -127,6 +127,10 @@ client_physics_fact :: proc(c: ^Client($S, $C, $A, $E, $N), bytes: []u8, expecte
     }
 
     if entry.tick - c.timeline.confirmed >= PHYSICS_HISTORY {
+        if c.phase == .Resyncing {
+            return .None
+        }
+
         client_resync(c, .Facts_Overflow, entry.tick)
         return .None
     }
@@ -155,8 +159,14 @@ client_physics_fact :: proc(c: ^Client($S, $C, $A, $E, $N), bytes: []u8, expecte
 
     c.last_received = c.now
 
+    // Keep all existing accepted-input, signature, event and pair validation,
+    // but only stage this old stream while its matching Welcome is pending.
+    if c.phase == .Resyncing {
+        return .None
+    }
+
     // Coalesce partial prefixes at the existing pump presentation boundary.
-    // Apply a complete predicted tail now, before farther facts can reach H128.
+    // Apply a complete predicted tail before farther facts exhaust history.
     if c.facts_contiguous >= c.timeline.head {
         return client_physics_apply_accepted(c)
     }
@@ -165,10 +175,11 @@ client_physics_fact :: proc(c: ^Client($S, $C, $A, $E, $N), bytes: []u8, expecte
 }
 
 @(private)
-client_physics_merge_window :: proc(
+client_physics_check_window :: proc(
     c: ^Client($S, $C, $A, $E, $N),
     window: ^Physics_Window(C, A, E, N),
     authority_head: u64,
+    admission: bool,
 ) -> Error {
     for i in 0 ..< window.count {
         entry := window.entries[i]
@@ -183,18 +194,16 @@ client_physics_merge_window :: proc(
             return .Invalid_Input
         }
 
-        if entry.tick <= c.timeline.confirmed || entry.tick <= c.physics.accepted.baseline {
-            continue
-        }
-
-        if error := accepted_can_note(
-            &c.physics.accepted,
-            entry,
-            c.timeline.confirmed,
-            c.timeline.head,
-            authority_head,
-        ); error != .None {
-            return error
+        if admission && entry.tick > c.timeline.confirmed && entry.tick > c.physics.accepted.baseline {
+            if error := accepted_can_note(
+                &c.physics.accepted,
+                entry,
+                c.timeline.confirmed,
+                c.timeline.head,
+                authority_head,
+            ); error != .None {
+                return error
+            }
         }
 
         fact := &c.facts[entry.tick % PHYSICS_HISTORY]
@@ -204,6 +213,19 @@ client_physics_merge_window :: proc(
                    !reflect.equal(fact.events[:fact.count], window.events[i][:window.event_counts[i]], true)) {
             return .Invalid_Input
         }
+    }
+
+    return .None
+}
+
+@(private)
+client_physics_merge_window :: proc(
+    c: ^Client($S, $C, $A, $E, $N),
+    window: ^Physics_Window(C, A, E, N),
+    authority_head: u64,
+) -> Error {
+    if error := client_physics_check_window(c, window, authority_head, true); error != .None {
+        return error
     }
 
     for i in 0 ..< window.count {

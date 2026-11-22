@@ -16,6 +16,7 @@ the whole map or use your browser's Find command to locate a subject.
 | [Documentation home](index.md) | The SDK's five layers and where to begin |
 | [Learning paths](learn/index.md) | Tutorials in order, from a first script to multiplayer and physics |
 | [Choosing Kit or Replay](multiplayer/index.md) | State ownership, prediction, authority, and framework tradeoffs |
+| [Qualify a small multiplayer game](multiplayer/shipping-trial.md) | Measure shipping budgets and run independent co-op, competitive, and developer trials |
 | [Example projects](examples/index.md) | Small examples, complete games, and engine interop |
 | [API reference](api/index.md) | Search public types, functions, aliases, constants, and variables |
 | [API package index](https://wlitwin.github.io/odin_godot/api/generated/index.html) | Every generated package reference, grouped by SDK layer |
@@ -34,6 +35,36 @@ the whole map or use your browser's Find command to locate a subject.
 | [Exporting](exporting.md) | Desktop and browser builds, WebAssembly, export presets, and serving headers |
 | [Distribution](distribution.md) | Installing the addon, compiler compatibility, cross-compilation, and platform support |
 
+## Multiplayer concepts
+
+| Page | Topics |
+| --- | --- |
+| [Multiplayer learning path](multiplayer/concepts/index.md) | A reading order from a shared game model to deployment and recovery |
+| [Authority and ownership](multiplayer/concepts/authority.md) | Input permission, authority, listen hosts, trust, and validation |
+| [State and input](multiplayer/concepts/state-and-inputs.md) | Persistent state, tick controls, discrete actions, events, and ordering |
+| [Ticks and clocks](multiplayer/concepts/clocks.md) | Simulation, packet arrival, prediction, confirmation, and display time |
+| [Prediction and correction](multiplayer/concepts/prediction.md) | Guessed inputs, repair, history boundaries, and interaction dependencies |
+| [Determinism](multiplayer/concepts/determinism.md) | Replayable dependencies, RNG, ordering, state boundaries, and physics targets |
+| [Presentation and effects](multiplayer/concepts/presentation-and-effects.md) | Event identity, interpolation, speculative feedback, cancellation, and smoothing |
+| [Connections and compatibility](multiplayer/concepts/connections-and-compatibility.md) | Reachability, transport, admission, identity, baselines, and compatible content |
+| [Bandwidth and relevance](multiplayer/concepts/bandwidth-and-relevance.md) | Recipient cost, update rates, filtering, privacy, deltas, and baseline recovery |
+| [Performance and scale](multiplayer/concepts/performance-and-scale.md) | Active work, interaction cost, correction CPU, history memory, and capacity |
+| [Testing and debugging](multiplayer/concepts/testing-and-debugging.md) | Gameplay assertions, impaired networks, accepted histories, audits, and recordings |
+| [Recovery and trust](multiplayer/concepts/recovery-and-trust.md) | Reconnect, persistence, checkpoint loss, succession, fencing, and external effects |
+
+### Feature walkthroughs
+
+| Page | Topics |
+| --- | --- |
+| [Feature map](multiplayer/recipes/index.md) | Choosing one behavior to implement inside a working Kit or Replay project |
+| [Build a single-player shop](multiplayer/solo-shop.md) | Complete scene, purchase rule, UI, asset setup and native build |
+| [Player movement](multiplayer/recipes/movement.md) | Input, authority, collision dependencies, prediction, and display |
+| [Pickups and inventories](multiplayer/recipes/pickups-and-inventories.md) | Contested requests, item conservation, target mutations, and accepted consequences |
+| [Weapons and damage](multiplayer/recipes/weapons-and-damage.md) | Shot identity, validation, historical aim, projectiles, and health |
+| [Spawning and lifetime](multiplayer/recipes/spawning-and-lifetime.md) | Entity identity, generations, membership, despawn, and view cleanup |
+| [Joining and reconnecting](multiplayer/recipes/joining-and-reconnecting.md) | Readiness, reservations, baselines, pending decisions, and host loss |
+| [Scenes and rounds](multiplayer/recipes/scenes-and-rounds.md) | Simulation phases, content readiness, transition barriers, and stale actions |
+
 ## Kit multiplayer
 
 ### Tutorials and concepts
@@ -41,6 +72,7 @@ the whole map or use your browser's Find command to locate a subject.
 | Page | Topics |
 | --- | --- |
 | [Kit overview](kit/index.md) | Sessions, entities, replicated fields, commands, and package responsibilities |
+| [Implement a contested purchase](kit/contested-shop.md) | Convert the working shop with typed commands, revision guards, receipts and reliable fields |
 | [Two moving players](kit/quickstart.md) | Host and client setup, entity spawning, ownership, and interpolated movement |
 | [Authority and prediction](kit/quickstart-sim.md) | Converting movement to fixed ticks, validated input, and client prediction |
 | [Build a multiplayer game](kit/build-a-game-in-a-day.md) | A longer walkthrough of game setup and gameplay systems |
@@ -88,8 +120,10 @@ the whole map or use your browser's Find command to locate a subject.
 | Page | Topics |
 | --- | --- |
 | [Replay overview](replay/index.md) | World, frames, occurrences, runners, and runtime owners |
+| [Implement a predicted purchase](replay/predicted-shop.md) | Convert the shop with a restorable World, coherent HUD and confirmed sound |
 | [Correct an inventory transfer](replay/quickstart.md) | Local history, input revision, entity lifetime, and replay |
-| [Connect a Godot session](replay/godot.md) | Starter setup, native dependencies, solo play, host, client, and observer |
+| [Add a shared-key door](replay/locked-door.md) | Extend a starter with a second action, validation, predicted ownership and confirmed audio |
+| [Connect a Godot session](replay/godot.md) | Value-only starter setup, solo play, host, client, and observer |
 | [World and history](replay/architecture.md) | Restorable values, transactions, pools, handles, RNG, and confirmation |
 | [Networking](replay/networking.md) | Authority, controls, actions, transports, prediction scope, and correction |
 | [Presentation](replay/presentation.md) | Copied frames, interpolation, and effect Begin, Update, Confirm, and Cancel changes |
@@ -103,7 +137,8 @@ the whole map or use your browser's Find command to locate a subject.
 | Page | Topics |
 | --- | --- |
 | [Box3D overview](box3d/index.md) | Offline physics and separate Kit and Replay adapters |
-| [Knock down a tower](box3d/quickstart.md) | World creation, stepping, copied poses, density, and a browser build |
+| [Offline starter](box3d/quickstart.md) | Authored physics, automatic visual binding, reset and cleanup |
+| [Procedural tower](box3d/procedural.md) | Explicit spawning, density and a browser build |
 | [Physics ownership](box3d/ownership.md) | Authored content, the live solver, complete checkpoints, presentation, and cleanup |
 | [Author a world](box3d/authoring.md) | Bodies, sensors, shapes, stable keys, extraction, and construction |
 | [Editor tools and baking](box3d/editor.md) | Mesh collision, winding, cleanup, artifacts, and debug drawing |
@@ -111,9 +146,21 @@ the whole map or use your browser's Find command to locate a subject.
 | [Kit and Replay integration](box3d/multiplayer.md) | Authored samples, host/client setup, adapters, and teardown |
 | [Build and export](box3d/building.md) | Backend builds, native library selection, deployment, reload, and export |
 | [Configure capacities](box3d/capacities.md) | Body, shape, joint, asset, memory, and transfer capacities shared by all layers |
+| [Configure timing](box3d/timing.md) | History, prediction/repair windows, simulation Hz, substeps, matching setup, and caller constraints |
 | [API map and limits](box3d/reference.md) | Packages, lifecycle calls, schemas, geometry constraints, and identities |
 | [Support](box3d/support.md) | Platforms, determinism, complete-state bounds, memory, and deployment limits |
 | [Authoring topics](box3d-authoring.md) | A compact index of Box3D authoring guides |
+
+### Physics concepts
+
+| Page | Topics |
+| --- | --- |
+| [Physics reading path](box3d/concepts/index.md) | How the conceptual guides relate to the offline and multiplayer tutorials |
+| [Bodies and motion](box3d/concepts/bodies-shapes-and-motion.md) | Body types, shapes, mass, impulses, prescribed motion, and Godot views |
+| [Collision and queries](box3d/concepts/collision-and-queries.md) | Category and mask filtering, sensors, motion queries, and result capacity |
+| [Simulation and rollback](box3d/concepts/simulation-and-rollback.md) | Fixed stepping, complete solver history, correction, and display state |
+| [Authoring and identity](box3d/concepts/authoring-and-world-identity.md) | Editor definitions, baking, catalogs, durable IDs, content, and native keys |
+| [Joints and characters](box3d/concepts/joints-and-characters.md) | Constraint choices, prescribed character motion, contacts, and stored mover state |
 
 ## Libraries
 
@@ -144,6 +191,8 @@ the whole map or use your browser's Find command to locate a subject.
 | Page | Topics |
 | --- | --- |
 | [Contributor overview](contributing/index.md) | Source layout, focused checks, and documentation development |
+| [Testing components](contributing/testing.md) | Small core, independent component commands, and broader acceptance checks |
+| [CI review](contributing/ci-review.md) | Real usage defects, brittle fixtures, evidence, and test boundaries |
 | [SDK architecture](contributing/architecture.md) | Build, load, reload, desktop export, and browser composition |
 | [Core and scripts boundary](contributing/native-boundary.md) | ABI compatibility, callbacks, allocation ownership, and lifetimes |
 | [Kit conventions](kit/conventions.md) | Contributor rules for Kit APIs and implementation |

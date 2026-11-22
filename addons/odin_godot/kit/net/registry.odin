@@ -1130,9 +1130,16 @@ registry_host_command :: proc(
         by        = by,
     }
     result.reason = command_execute(e.entity, e.set, h.cmd, r, &env)
-    // Predicate races need the authority's current truth. Admission/syntax
-    // refusals never ran gameplay and stay header-only.
-    command_result_write(out, h, result.reason, e.entity, e.set, truth = result.reason == .Predicate)
+    // A cross-entity authority decision made no speculative writes. Sending its
+    // isolated target on rejection could split the accepted multi-entity update.
+    command_result_write(
+        out,
+        h,
+        result.reason,
+        e.entity,
+        e.set,
+        truth = result.reason == .Predicate && !c.authority_decision,
+    )
     result.responded = true
     return result
 }

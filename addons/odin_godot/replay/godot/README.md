@@ -16,6 +16,7 @@ presentation.
 | [`godot:replay/godot/storage`](storage/README.md) | `storagegd` | Files, browser stores, persistent profiles, tokens and archive encoding |
 | [`godot:replay/godot/transport`](transport/README.md) | `transportgd` | Direct ENet, RTC, Steam and WebSocket adapters |
 | [`godot:replay/godot/debug`](debug/README.md) | `debuggd` | Optional overlays, history inspection, recording, playback and telemetry |
+| [`godot:replay/godot/physics`](physics/README.md) | `physicsgd` | Copied presentation frames from complete Box3D checkpoints; requires the backend |
 
 Start with the root import for a Session or Room. Its selected transport is
 managed internally; using Session does not require driving a transport adapter.
@@ -23,6 +24,11 @@ Add a feature import when the game directly creates or manages its types.
 Scene, input and debug packages extend the lifecycle package. Storage and
 transport are independent foundations. The internal wire helpers are implementation
 details shared by the lifecycle and transport packages.
+
+Root Session and ordinary scene/input/debug imports do not link a Box3D backend.
+Add the physics feature only when reading complete Box3D checkpoint body state.
+Its `physics_presentation_frame` procedure retains its arguments and ownership
+checks; change the qualifier from `replaygd` to `physicsgd` when importing it.
 
 ### Migrating the earlier single-package API
 
@@ -45,20 +51,60 @@ the storage package for I/O.
 Start with a zero-initialized owner and copy `SESSION_OPTIONS` for its settings;
 an empty `Session_Options{}` does not contain the network defaults. Keep the live
 owner at a stable address, usually a field on the game's Godot script. Call
-`session_close` from that script's exit lifecycle. Do not copy an open Session or
+`session_close` from its `finalize` hook or an explicit run shutdown. Do not copy an open Session or
 defer its close in `_ready`, which would close it as soon as `_ready` returns.
 
 | Task | Normal API |
 | --- | --- |
 | Direct local or authoritative game | `session_open`, `session_frame`, `session_close` |
 | Submit a discrete action | `session_issue`; add [input intents](input/intents.md) when retaining and tracking a pending action |
-| Read presentation | Drain `session_changes`, then read the copied `session_state` |
+| Draw interacting objects | Call `session_render_sample` once per draw and use the same bracket for every player, projectile and obstacle |
+| Show immediate input feedback | Read local predicted input for a reversible cue. Use `res://addons/replay_presentation/activation_preview.gd` to reconcile target previews with receipts |
+| Deliver effects and outcomes | Drain `session_changes` and route each occurrence according to its presentation policy |
+| Read presentation identity | `session_presentation` returns seat, admitted epoch/reset, roles and correction serial without copying World frames |
+| Read the latest correction | `session_correction` copies before/after frames for an exact nonzero presentation context; reads do not consume it |
 | Invitations and durable enrollment | `party_open`, `party_begin`, `party_frame`, `party_room_options`, `party_close` |
 | Coordinator-owned recovery | `room_open`, `room_frame`, `room_issue`, `room_close`; read changes/state through `room.session` |
 
 Use one Session or Room owner for a game. Room owns its Session and drives it;
 do not call `session_frame` separately on `room.session`. Party remains alive
 while Room borrows its authorization. Close Room before Party and its storage.
+
+`Presentation_Context` describes an admitted world, including a retained world
+during recovery. It does not expose an unadmitted client's epoch hint and is not
+permission to act while fenced. Compare scopes with `presentation_same_scope`;
+compare the complete context to track an unseen correction. Keep tracking per
+Session and clear it on close/reopen. Corrections are latest-only, not queued,
+and complete-physics sessions do not synthesize value-prediction corrections.
+For a projectile or contact game, pass a retained `Contact_View` and the
+body mapping to the same `session_render_sample` call. Its poses include turns,
+both contact participants and the final visible tick. See the [presentation guide](../../docs/replay/presentation.md).
+
+### Setup diagnostics
+
+When `session_open`, `session_open_complete`, or `session_resume` fails, read
+`session_setup_message(&session)` for an actionable description, or copy
+`session_setup_report(&session)` for structured handling. Schema failures keep
+their exact field path and `schema_error`; missing callbacks and configuration
+constraints identify the relevant field. Initial-state predicate failures name
+`initial.state` and the game's `state_valid` callback.
+
+The report owns bounded inline path/message buffers and needs no destruction.
+It survives partial-startup cleanup. A new attempt clears the old report,
+including on success; explicit close also clears it. `cleanup_error` indicates
+that the owner still needs its normal cleanup/retry contract. The text helper
+uses the temporary allocator by default; pass an allocator if retaining its
+formatted string. `truncated` explicitly marks an overlong diagnostic.
+
+The same report is available on `room.session` if Room's delegated Session
+startup fails. It describes local initialization, not a later remote admission
+rejection or runtime correction failure.
+
+Pure `session_options_check`, `net.config_check`, and `net.model_check` are
+available before opening a transport. Raw `net.server_init`,
+`net.server_init_complete`, `net.client_init`, `net.server_restore`, and
+`net.model_contract` accept `setup = &report` while returning their normal error
+enum. Report data is copied before temporary schema metadata is destroyed.
 
 [Editor-first authoring](scene/editor-first.md) connects ordinary scene-local scripts to
 typed display values. Replay Scrapyard demonstrates this integration with
@@ -130,9 +176,9 @@ for {
 		present_change(change) // Application presentation callback.
 	}
 }
-frame, valid := replaygd.session_state(&session)
+sample, valid := replaygd.session_render_sample(&session)
 if valid {
-	present_state(frame.state) // Application presentation callback.
+	draw_world(sample.from, sample.to, sample.alpha) // Interpolate all interacting poses together.
 }
 ```
 
