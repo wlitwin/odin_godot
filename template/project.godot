@@ -1,0 +1,12 @@
+; Godot project generated from the odin_godot SDK template.
+
+config_version=5
+
+[application]
+
+config/name="__PROJECT_NAME__"
+run/main_scene="res://scenes/main.tscn"
+config/features=PackedStringArray("4.7")
+
+[editor]
+script/search_in_file_extensions=PackedStringArray("gd", "gdshader", "odin")
