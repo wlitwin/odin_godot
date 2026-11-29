@@ -21,6 +21,7 @@ package survivors_scripts
 // ----------------------------------------------------------------------------
 
 import gd "godot:godot"
+import rt "godot:runtime"
 
 Game :: struct {
     owner:    gd.Node2d,
@@ -28,8 +29,8 @@ Game :: struct {
     spawner:  gd.Node `gd:"onready=Spawner"`,
     // Script-resolving onready: resolved to the node's TYPED script struct before _ready
     // (nil + a loud error if the node lacks the script — never a wrong cast).
-    levelup:  ^LevelupMenu `gd:"onready=LevelUpMenu"`,
-    gameover: ^GameOver `gd:"onready=GameOver"`,
+    levelup:  gd.Node `gd:"onready=LevelUpMenu"`,
+    gameover: gd.Node `gd:"onready=GameOver"`,
 }
 
 game_ready :: proc(self: ^Game) {
@@ -80,7 +81,7 @@ game_after_pick :: proc(self: ^Game) {
     }
 
     if self.levelup != nil {
-        gd.set_bool(self.levelup.owner, "visible", false)
+        gd.set_bool(self.levelup, "visible", false)
     }
 
     game_state_set_state(.Playing)
@@ -89,9 +90,14 @@ game_after_pick :: proc(self: ^Game) {
 
 @(private = "file")
 game_present_levelup :: proc(self: ^Game) {
-    // self.levelup is already the TYPED menu struct (script-resolving onready) — call straight in.
-    if self.levelup != nil {
-        levelup_menu_present(self.levelup)
+    if self.levelup == nil {
+        return
+    }
+
+    menu := rt.script_of(cast(gd.Object)self.levelup, LevelupMenu)
+
+    if menu != nil {
+        levelup_menu_present(menu)
     }
 }
 
@@ -102,7 +108,11 @@ game_on_player_died :: proc(self: ^Game) {
     gd.pause(self.owner, true)
 
     if self.gameover != nil {
-        game_over_present(self.gameover)
+        menu := rt.script_of(cast(gd.Object)self.gameover, GameOver)
+
+        if menu != nil {
+            game_over_present(menu)
+        }
     }
 }
 

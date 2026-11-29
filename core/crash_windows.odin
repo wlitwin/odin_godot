@@ -196,8 +196,10 @@ cwrite_frame :: proc "system" (label: string, addr: rawptr) {
         cwrite(" + ")
         cwrite_hex(uintptr(disp))
         // file:line from the .pdb (best-effort; richer than the POSIX side's dladdr).
-        line: win32.IMAGEHLP_LINE64
-        line.SizeOfStruct = size_of(win32.IMAGEHLP_LINE64)
+        // line: win32.IMAGEHLP_LINE64
+        // line.SizeOfStruct = size_of(win32.IMAGEHLP_LINE64)
+        line: win32.IMAGEHLP_LINEW64
+        line.SizeOfStruct = size_of(win32.IMAGEHLP_LINEW64)
         ldisp: win32.DWORD
 
         if win32.SymGetLineFromAddrW64(process, win32.DWORD64(uintptr(addr)), &ldisp, &line) && line.FileName != nil {

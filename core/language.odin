@@ -177,7 +177,6 @@ lv_reload_all_scripts :: proc "c" (
     ret: gdext.TypePtr,
 ) {
     context = gdext.godot_context()
-    reload_request()
 }
 
 @(private = "file")
@@ -189,12 +188,7 @@ reload_script_object :: proc(script: godot.Script) -> bool {
     gpath := godot.resource_get_path(cast(godot.Resource)script)
     path := string_to_odin(gpath, context.temp_allocator)
 
-    if path == "" || !strings.has_suffix(path, ".odin") {
-        return false
-    }
-
-    reload_request(source_path = path)
-    return true
+    return path != "" && strings.has_suffix(path, ".odin")
 }
 
 @(private = "file")

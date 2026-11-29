@@ -731,6 +731,26 @@ load_scripts_dll :: proc(path: string, main: bool) -> (dll: Scripts_Dll, owned_p
         }
 
         load_path = owned_path
+    } else when ODIN_OS == .Windows {
+        // Windows: never keep the publish target itself mapped.
+        // The editor's background builder must be able to replace `path`
+        // while this generation remains loaded.
+
+        if data, read_err := os.read_entire_file(path, context.allocator); read_err == nil {
+            defer delete(data)
+
+            reload_counter += 1
+            owned_path = fmt.aprintf("%s.r%d.p%d%s", path, reload_counter, os.get_pid(), SCRIPTS_DLL_EXT)
+
+            if write_err := os.write_entire_file(owned_path, data); write_err == nil {
+                load_path = owned_path
+            } else {
+                gdext_print("odin: cannot create initial scripts DLL snapshot", owned_path)
+                os.remove(owned_path)
+                delete(owned_path)
+                owned_path = ""
+            }
+        }
     }
 
     cleanup_path := owned_path
@@ -1120,6 +1140,11 @@ odin_scripts_load :: proc() {
     // Optional extra modules (multi-module spike) — scanned independently of the main
     // module, so one broken dll never takes the others down.
     load_extra_modules(path)
+
+    // Record the editor generation corresponding to the DLLs we just loaded. This must
+    // happen during native startup, not at the first timed poll: otherwise an editor save
+    // in the first few frames could be mistaken for the game's initial baseline.
+    scripts_reload_generation_marker_game_init()
 }
 
 // Pull the dll's registration-error table (recorded during its `@(init)` reflection
@@ -1202,75 +1227,71 @@ cleanup_stale_reload_copies :: proc(base: string) {
     prefix := fmt.tprintf("%s.r", base[slash + 1:])
 
     fd, oerr := os.open(dir_path)
-
     if oerr != nil {
         return
     }
 
     defer os.close(fd)
-    files, rerr := os.read_dir(fd, -1, context.temp_allocator)
 
+    files, rerr := os.read_dir(fd, -1, context.temp_allocator)
     if rerr != nil {
         return
     }
 
-    pids: []int
-
-    when BOX3D_HOST_ENABLED {
-        list_error: os.Error
-        pids, list_error = os.process_list(context.temp_allocator)
-
-        if list_error != nil {
-            return
-        }
+    // Always check live processes, not just Box3D builds.
+    pids, list_error := os.process_list(context.temp_allocator)
+    if list_error != nil {
+        return
     }
 
     for fi in files {
-        if strings.has_prefix(fi.name, prefix) {
-            when BOX3D_HOST_ENABLED {
-                marker := strings.last_index(fi.name, ".p")
+        if !strings.has_prefix(fi.name, prefix) {
+            continue
+        }
 
-                if marker < 0 {
-                    continue
-                }
+        // New format: <base>.rN.pPID<ext>
+        marker := strings.last_index(fi.name, ".p")
 
-                id := 0
-                valid := false
+        // Preserve legacy snapshots without a PID: their owner is unknown.
+        if marker < 0 {
+            continue
+        }
 
-                for c in fi.name[marker + 2:] {
-                    if c < '0' || c > '9' {
-                        break
-                    }
+        id := 0
+        valid := false
 
-                    if id > (max(int) - int(c - '0')) / 10 {
-                        valid = false
-                        break
-                    }
-
-                    id = id * 10 + int(c - '0')
-                    valid = true
-                }
-
-                if !valid || id == 0 {
-                    continue
-                }
-
-                live := false
-
-                for pid in pids {
-                    if pid == id {
-                        live = true
-                        break
-                    }
-                }
-
-                if live {
-                    continue
-                }
+        for c in fi.name[marker + 2:] {
+            if c < '0' || c > '9' {
+                break
             }
 
-            os.remove(fi.fullpath)
+            if id > (max(int) - int(c - '0')) / 10 {
+                valid = false
+                break
+            }
+
+            id = id * 10 + int(c - '0')
+            valid = true
         }
+
+        if !valid || id == 0 {
+            continue
+        }
+
+        live := false
+
+        for pid in pids {
+            if pid == id {
+                live = true
+                break
+            }
+        }
+
+        if live {
+            continue
+        }
+
+        os.remove(fi.fullpath)
     }
 }
 
@@ -1374,7 +1395,7 @@ odin_scripts_reload :: proc(module := "") -> bool {
         }
     } else {
         reload_counter += 1
-        unique = fmt.aprintf("%s.r%d%s", base, reload_counter, SCRIPTS_DLL_EXT)
+        unique = fmt.aprintf("%s.r%d.p%d%s", base, reload_counter, os.get_pid(), SCRIPTS_DLL_EXT)
 
         if write_error := os.write_entire_file(unique, data); write_error != nil {
             delete(unique)
@@ -1607,6 +1628,263 @@ odin_scripts_reload :: proc(module := "") -> bool {
     script_generation_retire(old_generation)
     script_generations_collect_at_gate()
     return true
+}
+
+// ----------------------------------------------------------------------------
+// Editor -> running-game reload notification.
+//
+// The editor is the only process that builds. After it has admitted a new scripts
+// generation, it advances a small marker beside the resolved scripts DLL. A game
+// launched by that editor reads the marker for its parent PID and performs the
+// existing in-process reload on its own ScriptLanguage frame (main) thread.
+//
+// The marker is intentionally a tiny text file. A reader that overlaps the write
+// rejects an incomplete number and retries on its next poll. The editor creates a
+// generation-0 marker before a game can be launched, so a newly-started game can
+// establish its baseline without redundantly reloading the DLL it just loaded.
+// ----------------------------------------------------------------------------
+
+@(private)
+g_editor_reload_marker_ready: bool
+@(private)
+g_editor_reload_marker_warned: bool
+@(private)
+g_editor_reload_marker_generation: u64
+
+@(private)
+g_game_reload_marker_frames: u32
+@(private)
+g_game_reload_marker_ready: bool
+@(private)
+g_game_reload_marker_generation: u64
+
+@(private = "file")
+scripts_reload_generation_marker_path :: proc(pid: int) -> string {
+    dll_path := scripts_dll_path()
+    defer delete(dll_path)
+
+    slash := strings.last_index_byte(dll_path, '/')
+    when ODIN_OS == .Windows {
+        if bidx := strings.last_index_byte(dll_path, '\\'); bidx > slash {
+            slash = bidx
+        }
+    }
+
+    if slash < 0 {
+        return fmt.aprintf("%s.odin_reload.%d.generation", dll_path, pid)
+    }
+
+    return fmt.aprintf("%s/.odin_reload.%d.generation", dll_path[:slash], pid)
+}
+
+@(private = "file")
+scripts_reload_generation_marker_write :: proc(pid: int, generation: u64) -> bool {
+    path := scripts_reload_generation_marker_path(pid)
+    defer delete(path)
+
+    content := fmt.aprintf("%d!\n", generation)
+    defer delete(content)
+
+    if err := os.write_entire_file(path, transmute([]byte)content); err != nil {
+        return false
+    }
+
+    return true
+}
+
+// Called from the editor's language-frame pump. This must run before Play so a
+// game that starts after previous saves can baseline the current generation.
+@(private)
+scripts_reload_generation_marker_editor_init :: proc() {
+    if !bool(godot.engine_is_editor_hint(godot.singleton_engine())) || g_editor_reload_marker_ready {
+        return
+    }
+
+    context.allocator = core_allocator()
+
+    // Preserve the published generation if the core extension itself is reloaded while
+    // a game is still running. Resetting it to zero would make that game ignore updates
+    // until the counter caught up with its previous value.
+    marker_path := scripts_reload_generation_marker_path(os.get_pid())
+    defer delete(marker_path)
+    if data, read_err := os.read_entire_file(marker_path, context.allocator); read_err == nil {
+        defer delete(data)
+        if generation, valid := scripts_reload_generation_marker_parse(data); valid {
+            g_editor_reload_marker_generation = generation
+            g_editor_reload_marker_ready = true
+            g_editor_reload_marker_warned = false
+            return
+        }
+    }
+
+    if scripts_reload_generation_marker_write(os.get_pid(), 0) {
+        g_editor_reload_marker_generation = 0
+        g_editor_reload_marker_ready = true
+        g_editor_reload_marker_warned = false
+    } else if !g_editor_reload_marker_warned {
+        gdext_print("ODIN_RELOAD_MARKER_INIT_FAILED", "could not create the editor/game reload marker")
+        g_editor_reload_marker_warned = true
+    }
+}
+
+// Call only after the editor has successfully swapped/admitted its new scripts DLL.
+@(private)
+scripts_reload_generation_marker_publish :: proc() -> bool {
+    if !bool(godot.engine_is_editor_hint(godot.singleton_engine())) {
+        return false
+    }
+
+    scripts_reload_generation_marker_editor_init()
+    if !g_editor_reload_marker_ready || g_editor_reload_marker_generation == max(u64) {
+        return false
+    }
+
+    next_generation := g_editor_reload_marker_generation + 1
+    if !scripts_reload_generation_marker_write(os.get_pid(), next_generation) {
+        if !g_editor_reload_marker_warned {
+            gdext_print("ODIN_RELOAD_MARKER_PUBLISH_FAILED", "the running game was not notified")
+            g_editor_reload_marker_warned = true
+        }
+        return false
+    }
+
+    g_editor_reload_marker_generation = next_generation
+    g_editor_reload_marker_warned = false
+    return true
+}
+
+@(private = "file")
+scripts_reload_generation_marker_parse :: proc(data: []byte) -> (generation: u64, ok: bool) {
+    value: u64
+    found_digit := false
+
+    found_commit := false
+
+    for c in data {
+        if !found_commit {
+            if c >= '0' && c <= '9' {
+                digit := u64(c - '0')
+                if value > (max(u64) - digit) / 10 {
+                    return 0, false
+                }
+
+                value = value * 10 + digit
+                found_digit = true
+                continue
+            }
+
+            // The final '!' is a commit marker. Without it, a reader may have
+            // overlapped the writer and seen only a valid-looking numeric prefix.
+            if c == '!' && found_digit {
+                found_commit = true
+                continue
+            }
+
+            return 0, false
+        }
+
+        if c != '\n' && c != '\r' && c != ' ' && c != '\t' {
+            return 0, false
+        }
+    }
+
+    return value, found_digit && found_commit
+}
+
+// Capture the marker as soon as the game has loaded its initial script DLL. This
+// avoids a startup race where the first frame poll could mistake a newer editor build
+// for the game's baseline and silently skip it.
+@(private)
+scripts_reload_generation_marker_game_init :: proc() {
+    if bool(godot.engine_is_editor_hint(godot.singleton_engine())) {
+        return
+    }
+
+    context.allocator = core_allocator()
+    parent_pid := os.get_ppid()
+    if parent_pid <= 0 {
+        return
+    }
+
+    path := scripts_reload_generation_marker_path(parent_pid)
+    defer delete(path)
+
+    data, read_err := os.read_entire_file(path, context.allocator)
+    if read_err != nil {
+        return
+    }
+    defer delete(data)
+
+    generation, valid := scripts_reload_generation_marker_parse(data)
+    if valid {
+        g_game_reload_marker_generation = generation
+        g_game_reload_marker_ready = true
+    }
+}
+
+// Called from reload_pump_main_thread in the game process. os.get_ppid() is
+// deliberately used instead of process enumeration: on the tested Godot launch
+// path the game is a direct child of the editor (--editor-pid matches this PID).
+@(private)
+scripts_reload_generation_marker_game_poll :: proc() {
+    if bool(godot.engine_is_editor_hint(godot.singleton_engine())) {
+        return
+    }
+
+    // Avoid filesystem IO on every frame. At 60 FPS this checks roughly every 200 ms.
+    g_game_reload_marker_frames += 1
+    if g_game_reload_marker_frames < 12 {
+        return
+    }
+    g_game_reload_marker_frames = 0
+
+    context.allocator = core_allocator()
+    parent_pid := os.get_ppid()
+    if parent_pid <= 0 {
+        return
+    }
+
+    path := scripts_reload_generation_marker_path(parent_pid)
+    defer delete(path)
+
+    data, read_err := os.read_entire_file(path, context.allocator)
+    if read_err != nil {
+        return
+    }
+    defer delete(data)
+
+    generation, valid := scripts_reload_generation_marker_parse(data)
+    if !valid {
+        // A write may have overlapped this read. Keep the previous state and retry.
+        return
+    }
+
+    if !g_game_reload_marker_ready {
+        g_game_reload_marker_generation = generation
+        g_game_reload_marker_ready = true
+        return
+    }
+
+    if generation <= g_game_reload_marker_generation {
+        return
+    }
+
+    // If a script callback still holds the old generation, defer rather than consume
+    // the notification. The language frame normally runs after scene callbacks, but
+    // keeping this gate makes the ordering requirement explicit.
+    if !script_reload_can_begin() {
+        return
+    }
+
+    // Consume this notification exactly once. A rejected candidate is reported by
+    // odin_scripts_reload; retrying a rejected DLL every few frames would spam Output.
+    g_game_reload_marker_generation = generation
+
+    if odin_scripts_reload() {
+        godot.print_str("odin_godot: running game reloaded scripts from editor")
+    } else {
+        godot.print_str("odin_godot: running game script reload failed; previous code remains active")
+    }
 }
 
 @(private)

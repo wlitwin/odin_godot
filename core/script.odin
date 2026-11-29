@@ -1146,8 +1146,9 @@ v_reload :: proc "c" (instance: gdext.ExtensionClassInstancePtr, args: [^]gdext.
     }
 
     if bool(godot.engine_is_editor_hint(godot.singleton_engine())) {
-        reload_request(source_path = path)
-        ret_int(ret, 0) // 0 == OK; the rebuild+swap happens asynchronously
+        // Automatic builds are driven by on-disk source fingerprints.
+        // Resource reload/focus callbacks must never start compilation.
+        ret_int(ret, 0)
         return
     }
 

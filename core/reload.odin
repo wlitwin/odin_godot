@@ -48,43 +48,43 @@ Reload_Probe_Notice :: enum {
 
 @(private)
 Reload_State :: struct {
-    mutex:               sync.Mutex,
+    mutex:                sync.Mutex,
 
     // A worker owns the serialized scan/build queue. Kept separate from build_running so
     // a cheap periodic probe does not flash the editor's "building" status.
-    worker_running:      bool,
+    worker_running:       bool,
     // The worker is actually compiling/linking (not merely scanning fingerprints).
-    build_running:       bool,
+    build_running:        bool,
     // A save arrived while a build ran: rebuild once more when the current one finishes.
     // Only the LATEST pending request is kept (coalesced). Stored as rawptr because the
     // job points back to Reload_State; build_worker_entry casts it to ^Reload_Job.
-    build_pending:       bool,
-    pending_job:         rawptr, // core-allocator-owned ^Reload_Job
+    build_pending:        bool,
+    pending_job:          rawptr, // core-allocator-owned ^Reload_Job
 
     // A build COMPLETED successfully: the main thread must swap the dll + refresh.
-    swap_ready:          bool,
+    swap_ready:           bool,
     // A build FAILED: the main thread must surface the error in the editor Output (the worker
     // thread cannot call into Godot). Read + cleared by reload_pump_main_thread.
-    build_failed:        bool,
+    build_failed:         bool,
     // File the build's combined stdout+stderr is captured to (so the COMPILER ERROR can be
     // shown in Godot's Output, not just the terminal). Constant per project; set once.
-    log_path:            string,
+    log_path:             string,
     // On failure, the worker reads `log_path` into here; the pump prints it (filtered) + frees.
-    build_output:        string,
+    build_output:         string,
     // Wall-clock duration of the last finished build (ms) — surfaced as a UX hint on reload.
-    last_build_ms:       f64,
+    last_build_ms:        f64,
     // PERSISTENT outcome of the most recent finished build (unlike build_failed, which is a
     // one-shot the pump consumes). Read by the toolbar status widget and the Play gate
     // (core/build_status.odin): a red badge must stay red, and Play must stay blocked,
     // until a build actually SUCCEEDS — not just until the failure has been printed once.
-    last_build_failed:   bool,
+    last_build_failed:    bool,
     // Compilation and admission are separate. An unrelated successful build
     // cannot clear a module that still failed ABI/domain/collision checks.
-    admission_failures:  [dynamic]string,
+    admission_failures:   [dynamic]string,
     // Worker-to-main one-shots. Scanning/hashing never calls Godot; the frame pump turns
     // these into editor Output messages.
-    build_started:       bool,
-    probe_notice:        Reload_Probe_Notice,
+    build_started:        bool,
+    probe_notice:         Reload_Probe_Notice,
 
     // PER-MODULE content hashes of the authored sources the LAST kicked build was for,
     // keyed by module name ("" == the main scripts dir; "<name>" == res://modules/<name>).
@@ -92,19 +92,19 @@ Reload_State :: struct {
     // when the build writes the `*.gen.odin` artifacts, but those don't change the
     // authored-source hash, so an unchanged module is skipped — which is ALSO the payoff:
     // a save in one module rebuilds only that module's dll. Missing key == never built.
-    last_hashes:         map[string]u64,
+    last_hashes:          map[string]u64,
     // Unlike attempted hashes, this survives a failed build. An absent main
     // package is optional only if this project never had one in this session.
-    main_package_seen:   bool,
+    main_package_seen:    bool,
     // Modules the next successful swap must hot-reload (heap-owned names, deduped).
     // Appended by reload_request for each module it kicks a rebuild of; drained by the
     // pump once swap_ready fires; cleared on build failure (never swap an unbuilt dll).
-    swap_modules:        [dynamic]string,
+    swap_modules:         [dynamic]string,
 
     // One-time "odin not found" warning guard (don't spam on every save).
-    warned_no_odin:      bool,
-    missing_compiler:    bool, // persistent setup failure, also visible before Play
-    setup_build_pending: bool, // a saved edit still needs compilation after setup repair
+    warned_no_odin:       bool,
+    missing_compiler:     bool, // persistent setup failure, also visible before Play
+    setup_build_pending:  bool, // a saved edit still needs compilation after setup repair
 
     // THE DELETION PROBE (worker-owned, always touched under mutex): a names-only
     // fingerprint of the script tree,
@@ -114,10 +114,10 @@ Reload_State :: struct {
     // and the staleness guard still hashes the vanished source). A changed
     // name SET fires reload_request; the rebuild's regeneration does the rest.
     // Catches creations from outside the editor as a bonus.
-    probe_hash:          u64,
-    probe_initialized:   bool,
-    probe_next_ns:       i64,
-    reconcile_next_ns:   i64,
+    probe_hash:           u64,
+    probe_initialized:    bool,
+    probe_next_ns:        i64,
+    reconcile_next_ns:    i64,
     // The edge trigger above can MISS a pulse: a source created and deleted
     // inside one probe window samples as "no change" while the create already
     // materialized its generated code (the editor's own import can kick that
@@ -126,10 +126,11 @@ Reload_State :: struct {
     // source is gone, or a pre-consolidation `<name>.gen.odin` without its
     // sibling. This remembers the orphan set already kicked, so a sweep that
     // cannot succeed (read-only tree, ...) fires once instead of every two seconds.
-    probe_orphans:       u64,
+    probe_orphans:        u64,
     // True only while the first worker probe is establishing content-hash baselines.
     // A source save racing that scan is forced so the baseline cannot swallow the edit.
-    baseline_in_flight:  bool,
+    baseline_in_flight:   bool,
+    last_edit_request_ns: i64,
 }
 
 @(private)
@@ -422,6 +423,12 @@ reload_request :: proc(force := false, probe := false, reconcile := false, sourc
     // worker its own clone so no unsynchronized state string is observed.
     sync.lock(&g_reload.mutex)
 
+    // Refresh the trailing-edge debounce on EVERY automatic editor request.
+    // Forced builds and filesystem probes are handled separately.
+    if !job.probe && !job.force {
+        g_reload.last_edit_request_ns = time.tick_now()._nsec
+    }
+
     if g_reload.log_path == "" {
         g_reload.log_path = strings.concatenate({proj, "/bin/.odin_reload.log"})
     }
@@ -556,6 +563,11 @@ reload_probe_worker :: proc(job: ^Reload_Job) -> (prepare: bool, force: bool, ba
             state.probe_notice = .Script_Set_Changed
             prepare = true
         }
+
+        // Every probe also checks authored source content.
+        // prepare_reload_command compares per-module fingerprints
+        // and skips unchanged modules.
+        prepare = true
     } else if !prepare {
         // Establish every module's content baseline off-thread. This prevents the first
         // later targeted save/reconciliation from rebuilding untouched modules merely
@@ -687,7 +699,7 @@ prepare_reload_command :: proc(job: ^Reload_Job, force: bool, baseline := false)
             continue
         }
 
-        if !force && c.hash != 0 && seen && prev == c.hash {
+        if !force && seen && prev == c.hash {
             continue
         }
 
@@ -696,7 +708,6 @@ prepare_reload_command :: proc(job: ^Reload_Job, force: bool, baseline := false)
 
     if len(changed) == 0 {
         sync.unlock(&state.mutex)
-        os.write_string(os.stderr, "odin reload: authored sources unchanged — rebuild skipped\n")
         return "", false
     }
 
@@ -739,24 +750,31 @@ prepare_reload_command :: proc(job: ^Reload_Job, force: bool, baseline := false)
                 strings.write_string(&parts, " && ")
             }
 
+            // Match the proven manual build workflow:
+            // PowerShell 7, explicit SDK/project/compiler paths,
+            // and scripts-only compilation.
             fmt.sbprintf(
                 &parts,
-                `powershell -NoProfile -ExecutionPolicy Bypass -File "%s\build\build_scripts.ps1" -Root "%s" -Project "%s" -ScriptsDir "%s" -Odin "%s" -SkipCore -SkipModules`,
+                `pwsh.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File "%s\build\build_scripts.ps1" -Root "%s" -Project "%s" -ScriptsDir "%s" -Odin "%s" -SkipCore -SkipModules`,
                 job.root,
                 job.root,
                 job.proj,
                 c.dir,
                 job.odin_bin,
             )
+
+            // Capture every module's output in the same log.
+            if i == 0 {
+                fmt.sbprintf(&parts, ` > "%s" 2>&1`, job.log_path)
+            } else {
+                fmt.sbprintf(&parts, ` >> "%s" 2>&1`, job.log_path)
+            }
         }
 
-        cmd = fmt.aprintf(
-            `if not exist "%s\bin\" mkdir "%s\bin" & ( %s ) > "%s" 2>&1`,
-            job.proj,
-            job.proj,
-            strings.to_string(parts),
-            job.log_path,
-        )
+        // No conditional mkdir or grouped CMD expression.
+        // The project bin directory already exists because the
+        // main scripts DLL is installed there.
+        cmd = strings.to_string(parts)
     } else {
         q_proj := shell_quote(job.proj, context.temp_allocator)
         q_odin_dir := shell_quote(odin_dir, context.temp_allocator)
@@ -808,7 +826,7 @@ finish_reload_job :: proc(job: ^Reload_Job, did_build: bool, rc: i32, build_ms: 
             state.swap_ready = true
         } else {
             state.build_failed = true
-            clear(&state.last_hashes)
+            // clear(&state.last_hashes)
 
             for name in state.swap_modules {
                 delete(name, core_allocator())
@@ -844,12 +862,41 @@ finish_reload_job :: proc(job: ^Reload_Job, did_build: bool, rc: i32, build_ms: 
 }
 
 @(private = "file")
+reload_wait_for_quiet_window :: proc(state: ^Reload_State) {
+    DEBOUNCE_NS :: i64(800_000_000)
+    POLL_INTERVAL :: 25 * time.Millisecond
+
+    for {
+        sync.lock(&state.mutex)
+        last_request := state.last_edit_request_ns
+        sync.unlock(&state.mutex)
+
+        if last_request == 0 {
+            return
+        }
+
+        elapsed := time.tick_now()._nsec - last_request
+
+        if elapsed >= DEBOUNCE_NS {
+            return
+        }
+
+        time.sleep(POLL_INTERVAL)
+    }
+}
+
+@(private = "file")
 build_worker_entry :: proc(data: rawptr) {
     job := cast(^Reload_Job)data
 
     // Private heap context — never the Godot context, and NO Godot calls below.
     context = runtime.default_context()
     context.allocator = runtime.heap_allocator()
+
+    // Wait until automatic editor reload requests have settled.
+    if !job.probe && !job.force {
+        reload_wait_for_quiet_window(job.state)
+    }
 
     force := job.force
     baseline := false
@@ -877,7 +924,17 @@ build_worker_entry :: proc(data: rawptr) {
 
     ccmd := strings.clone_to_cstring(cmd)
     start := time.tick_now()
-    rc := libc.system(ccmd)
+    rc: i32
+
+    when ODIN_OS == .Windows {
+        rc = reload_run_command_hidden(cmd)
+    } else {
+        ccmd := strings.clone_to_cstring(cmd)
+        rc = libc.system(ccmd)
+        delete(ccmd)
+    }
+
+    os.write_string(os.stderr, fmt.tprintf("ODIN_RELOAD_COMMAND: %s\n", cmd))
     build_ms := time.duration_milliseconds(time.tick_since(start))
     delete(ccmd)
 
@@ -890,6 +947,8 @@ build_worker_entry :: proc(data: rawptr) {
             log_content = string(data)
         }
     }
+
+    os.write_string(os.stderr, fmt.tprintf("ODIN_RELOAD_EXIT_CODE: %d\n", rc))
 
     finish_reload_job(job, true, rc, build_ms, log_content)
 }
@@ -1091,9 +1150,8 @@ reload_probe_fs :: proc() {
     now := time.tick_now()._nsec
 
     if g_reload.probe_next_ns == 0 {
-        g_reload.probe_next_ns = now + 2 * SECOND_NS
+        g_reload.probe_next_ns = now
         g_reload.reconcile_next_ns = now + 30 * SECOND_NS
-        return
     }
 
     if now < g_reload.probe_next_ns {
@@ -1139,9 +1197,14 @@ reload_note_admission :: proc(module: string, accepted: bool) {
 
 @(private)
 reload_pump_main_thread :: proc() {
-    if bool(godot.engine_is_editor_hint(godot.singleton_engine())) {
-        reload_probe_fs()
+    editor_hint := bool(godot.engine_is_editor_hint(godot.singleton_engine()))
+    if !editor_hint {
+        scripts_reload_generation_marker_game_poll()
+        return
     }
+
+    scripts_reload_generation_marker_editor_init()
+    reload_probe_fs()
 
     sync.lock(&g_reload.mutex)
     // Don't swap while a coalesced follow-up build is STILL RUNNING: build A set
@@ -1206,6 +1269,7 @@ reload_pump_main_thread :: proc() {
     // coalesced build cleared it while an earlier success left swap_ready) falls back to
     // the main module — the pre-spike behavior.
     swapped := 0
+    main_swapped := false
 
     if len(swap_names) == 0 {
         accepted := odin_scripts_reload()
@@ -1213,6 +1277,7 @@ reload_pump_main_thread :: proc() {
 
         if accepted {
             swapped += 1
+            main_swapped = true
         }
     } else {
         for name in swap_names {
@@ -1221,6 +1286,9 @@ reload_pump_main_thread :: proc() {
 
             if accepted {
                 swapped += 1
+                if name == "" {
+                    main_swapped = true
+                }
             }
 
             delete(name) // heap-owned clone from reload_request
@@ -1245,6 +1313,9 @@ reload_pump_main_thread :: proc() {
         sync.unlock(&g_reload.mutex)
 
         if fully_live {
+            if main_swapped {
+                _ = scripts_reload_generation_marker_publish()
+            }
             godot.print_str(
                 fmt.tprintf("odin_godot: scripts reloaded — your change is live (%.1fs)", build_ms / 1000),
             )
