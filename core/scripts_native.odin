@@ -1206,9 +1206,9 @@ note_dll_registration_errors :: proc(errors_proc: proc "c" (out_count: ^i32) -> 
 @(private)
 reload_counter: int
 
-// Best-effort sweep of `<base>.rN<ext>` unique-copy artifacts (see odin_scripts_reload)
-// left by PREVIOUS sessions: the counter restarts with the process and nothing maps the
-// old copies anymore. Runs once at initial load, BEFORE the first reload of this session.
+// Best-effort sweep of stale hot-reload artifacts left by previous sessions:
+// process-qualified reload DLL copies and editor generation markers.
+// Artifacts belonging to live processes are preserved.
 @(private = "file")
 cleanup_stale_reload_copies :: proc(base: string) {
     slash := strings.last_index_byte(base, '/')
@@ -1244,50 +1244,54 @@ cleanup_stale_reload_copies :: proc(base: string) {
         return
     }
 
+    marker_prefix :: ".odin_reload."
+    marker_suffix :: ".generation"
+
     for fi in files {
+        // Generation markers: .odin_reload.<PID>.generation
+        if strings.has_prefix(fi.name, marker_prefix) && strings.has_suffix(fi.name, marker_suffix) {
+
+            pid_text := fi.name[len(marker_prefix):len(fi.name) - len(marker_suffix)]
+
+            id := 0
+            valid := len(pid_text) > 0
+
+            for c in pid_text {
+                if c < '0' || c > '9' {
+                    valid = false
+                    break
+                }
+
+                digit := int(c - '0')
+
+                if id > (max(int) - digit) / 10 {
+                    valid = false
+                    break
+                }
+
+                id = id * 10 + digit
+            }
+
+            if valid && id > 0 {
+                live := false
+
+                for pid in pids {
+                    if pid == id {
+                        live = true
+                        break
+                    }
+                }
+
+                if !live {
+                    os.remove(fi.fullpath)
+                }
+            }
+
+            continue
+        }
+
+        // Existing reload DLL snapshot cleanup.
         if !strings.has_prefix(fi.name, prefix) {
-            continue
-        }
-
-        // New format: <base>.rN.pPID<ext>
-        marker := strings.last_index(fi.name, ".p")
-
-        // Preserve legacy snapshots without a PID: their owner is unknown.
-        if marker < 0 {
-            continue
-        }
-
-        id := 0
-        valid := false
-
-        for c in fi.name[marker + 2:] {
-            if c < '0' || c > '9' {
-                break
-            }
-
-            if id > (max(int) - int(c - '0')) / 10 {
-                valid = false
-                break
-            }
-
-            id = id * 10 + int(c - '0')
-            valid = true
-        }
-
-        if !valid || id == 0 {
-            continue
-        }
-
-        live := false
-
-        for pid in pids {
-            if pid == id {
-                live = true
-                break
-            }
-        }
-
-        if live {
             continue
         }
 
