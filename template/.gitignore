@@ -6,3 +6,6 @@
 
 # scriptgen output (registration, boot shim, and staleness guard)
 **/*.gen.odin
+
+/build/
+/.export_build/
