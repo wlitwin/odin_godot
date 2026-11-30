@@ -933,8 +933,18 @@ v_get_global_name :: proc "c" (instance: gdext.ExtensionClassInstancePtr, args: 
     context = gdext.godot_context()
     script_access_enter()
     defer script_access_leave()
+
     self := cast(^OdinScript)instance
     name := self != nil ? self.class_name : ""
+
+    // Exported scripts may contain only a newline placeholder.
+    // Recover the global class name from the compiled descriptor.
+    if name == "" {
+        if desc, ok := odin_script_resolve_desc(self); ok && desc.global_name != nil {
+            name = string(desc.global_name)
+        }
+    }
+
     ret_string_name(ret, godot.new_string_name_odin(name))
 }
 

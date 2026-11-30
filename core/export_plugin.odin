@@ -642,6 +642,51 @@ export_opt_level :: proc() -> string {
     return "speed"
 }
 
+// OdinExportPlugin._export_file — inspect exported resources.
+@(private = "file")
+ep_export_file :: proc "c" (instance: gdext.ExtensionClassInstancePtr, args: [^]gdext.TypePtr, ret: gdext.TypePtr) {
+    context = gdext.godot_context()
+
+    path_value := cast(^godot.String)args[0]
+    path := string_to_odin(path_value^, context.temp_allocator)
+
+    if strings.has_suffix(path, ".odin") {
+        if instance == nil {
+            return
+        }
+
+        self := cast(^OdinExportPlugin)instance
+        plugin := cast(godot.Editor_Export_Plugin)self.object
+
+        // Create the newline placeholder through Godot's String API.
+        newline_string := godot.string_chr(10)
+        placeholder := godot.string_to_utf8_buffer(&newline_string)
+        godot.free_string(newline_string)
+
+        // Verify that the UTF-8 conversion produced exactly one newline byte.
+        placeholder_size := godot.packed_byte_array_size(&placeholder)
+
+        placeholder_ok := placeholder_size == 1 && godot.packed_byte_array_get(&placeholder, 0) == 10
+
+        if !placeholder_ok {
+            godot.free_packed_byte_array(placeholder)
+
+            export_error(fmt.tprintf("odin export: invalid source placeholder for %s", path))
+            return
+        }
+
+        // Replace the original source at exactly the same resource path.
+        godot.editor_export_plugin_add_file(plugin, path_value^, placeholder, false)
+
+        // Tell Godot to skip packaging the original source.
+        godot.editor_export_plugin_skip(plugin)
+
+        godot.free_packed_byte_array(placeholder)
+
+        godot.print_str(fmt.tprintf("odin export: stripped source: %s", path))
+    }
+}
+
 // OdinExportPlugin._export_begin — compile scripts for the target, bundle the dll.
 @(private = "file")
 ep_export_begin :: proc "c" (instance: gdext.ExtensionClassInstancePtr, args: [^]gdext.TypePtr, ret: gdext.TypePtr) {
@@ -998,6 +1043,7 @@ odin_export_register :: proc() {
     export_virtuals = make([dynamic]Virtual_Entry, 0, 16)
     append(&export_virtuals, Virtual_Entry{name = "_get_name", fn = ep_get_name})
     append(&export_virtuals, Virtual_Entry{name = "_export_begin", fn = ep_export_begin})
+    append(&export_virtuals, Virtual_Entry{name = "_export_file", fn = ep_export_file})
 
     export_info := gdext.ExtensionClassCreationInfo2 {
         is_virtual                  = false,
