@@ -88,6 +88,32 @@ tools\new_project.bat "<path-to>\MyGame" --reveal
 This copies the SDK template, configures the project name,
 performs an initial build, and reveals the project directory.
 
+### Integrate an existing Godot project
+
+Already have a Godot project? You can add Odin-Godot support without replacing your existing scenes, assets, or project configuration.
+
+```bat
+tools\new_project.bat "<path-to>\MyGame" --existing
+```
+
+Optionally reveal the project directory after setup:
+
+```bat
+tools\new_project.bat "<path-to>\MyGame" --existing --reveal
+```
+
+The setup process:
+
+- Installs `odin_godot.gdextension` and the Odin build script.
+- Updates `project.godot` to recognize `.odin` scripts while preserving existing search extensions and project settings.
+- Merges the required Odin-Godot generated-file rules into `.gitignore`.
+- Adds a starter `scripts/main.odin` only when no authored top-level Odin scripts already exist.
+- Runs an initial build to verify the integration.
+
+Existing project files are preserved. If an existing `build.bat` conflicts with the SDK version, a separate `build_odin.bat` is installed instead.
+
+**Requirements:** Odin compiler and PowerShell 7 (`pwsh.exe`) available in PATH, with `ODIN_GODOT_ROOT` pointing to the SDK checkout. The target directory must already contain a valid `project.godot` file.
+
 ### Build an existing project
 
 Run `build.bat` from the project directory.
