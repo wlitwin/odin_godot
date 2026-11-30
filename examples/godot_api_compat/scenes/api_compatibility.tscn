@@ -1,0 +1,183 @@
+[gd_scene format=3 uid="uid://civfr2lsp2hgg"]
+
+[ext_resource type="Script" uid="uid://nmgsqoq7vhcp" path="res://scripts/api_compatibility.odin" id="1_script"]
+[ext_resource type="Shader" uid="uid://lfbq0ibx57gg" path="res://shaders/compatibility.gdshader" id="2_shader"]
+
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_ugljl"]
+sky_horizon_color = Color(0.66224277, 0.6717428, 0.6867428, 1)
+ground_horizon_color = Color(0.66224277, 0.6717428, 0.6867428, 1)
+
+[sub_resource type="Sky" id="Sky_ng2dl"]
+sky_material = SubResource("ProceduralSkyMaterial_ugljl")
+
+[sub_resource type="Environment" id="Environment_fs781"]
+background_mode = 2
+sky = SubResource("Sky_ng2dl")
+
+[sub_resource type="BoxMesh" id="GroundMesh"]
+size = Vector3(40, 1, 40)
+
+[sub_resource type="BoxShape3D" id="GroundShape"]
+size = Vector3(40, 1, 40)
+
+[sub_resource type="CapsuleShape3D" id="CharacterShape"]
+radius = 0.4
+height = 1.5
+
+[sub_resource type="SphereMesh" id="RigidMesh"]
+
+[sub_resource type="SphereShape3D" id="RigidShape"]
+
+[sub_resource type="BoxShape3D" id="VehicleShape"]
+size = Vector3(1.8, 0.7, 3)
+
+[sub_resource type="SphereShape3D" id="TriggerShape"]
+radius = 2.5
+
+[sub_resource type="BoxMesh" id="StandardMesh"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterialProbe"]
+render_priority = 0
+shader = ExtResource("2_shader")
+shader_parameter/tint = Color(0.15, 0.75, 0.95, 1)
+
+[sub_resource type="BoxMesh" id="ShaderMesh"]
+
+[sub_resource type="SphereMesh" id="AnimatedMarkerMesh"]
+radius = 0.35
+height = 0.7
+
+[sub_resource type="Animation" id="CompatibilityProbe"]
+resource_name = "compatibility_probe"
+length = 2.0
+loop_mode = 1
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("AnimatedMarker:position")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 1),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [Vector3(0, 0.5, 0), Vector3(0, 1, 0)]
+}
+
+[sub_resource type="AnimationLibrary" id="CompatibilityLibrary"]
+_data = {
+&"compat_probe": SubResource("CompatibilityProbe")
+}
+
+[node name="ApiCompatibility" type="Node3D" unique_id=585914258]
+script = ExtResource("1_script")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1224008528]
+environment = SubResource("Environment_fs781")
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=2031367875]
+transform = Transform3D(-0.8660254, -0.43301278, 0.25, 0, 0.49999997, 0.86602545, -0.50000006, 0.75, -0.43301266, 0, 0, 0)
+shadow_enabled = true
+
+[node name="Ground" type="StaticBody3D" parent="." unique_id=1428483687]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
+
+[node name="GroundMesh" type="MeshInstance3D" parent="Ground" unique_id=1010798817]
+mesh = SubResource("GroundMesh")
+
+[node name="GroundCollision" type="CollisionShape3D" parent="Ground" unique_id=812262824]
+shape = SubResource("GroundShape")
+
+[node name="Character" type="CharacterBody3D" parent="." unique_id=1876944907]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Character" unique_id=494265387]
+shape = SubResource("CharacterShape")
+
+[node name="RayCast3D" type="RayCast3D" parent="Character" unique_id=1090712985]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
+target_position = Vector3(0, -4, 0)
+
+[node name="RigidBody" type="RigidBody3D" parent="." unique_id=71644440]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 4, 0)
+
+[node name="RigidMesh" type="MeshInstance3D" parent="RigidBody" unique_id=1365659125]
+mesh = SubResource("RigidMesh")
+
+[node name="RigidCollision" type="CollisionShape3D" parent="RigidBody" unique_id=468649215]
+shape = SubResource("RigidShape")
+
+[node name="Vehicle" type="VehicleBody3D" parent="." unique_id=1149016763]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0.9, 0)
+mass = 900.0
+
+[node name="VehicleCollision" type="CollisionShape3D" parent="Vehicle" unique_id=128709011]
+shape = SubResource("VehicleShape")
+
+[node name="WheelFL" type="VehicleWheel3D" parent="Vehicle" unique_id=1517724996]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.8, -0.35, -1.1)
+use_as_steering = true
+wheel_radius = 0.4
+wheel_rest_length = 0.2
+
+[node name="WheelFR" type="VehicleWheel3D" parent="Vehicle" unique_id=1890159713]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.8, -0.35, -1.1)
+use_as_steering = true
+wheel_radius = 0.4
+wheel_rest_length = 0.2
+
+[node name="WheelRL" type="VehicleWheel3D" parent="Vehicle" unique_id=135434312]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.8, -0.35, 1.1)
+use_as_traction = true
+wheel_radius = 0.4
+wheel_rest_length = 0.2
+
+[node name="WheelRR" type="VehicleWheel3D" parent="Vehicle" unique_id=890917014]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.8, -0.35, 1.1)
+use_as_traction = true
+wheel_radius = 0.4
+wheel_rest_length = 0.2
+
+[node name="TriggerArea" type="Area3D" parent="." unique_id=2103762213]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+collision_layer = 0
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="TriggerArea" unique_id=1476493541]
+shape = SubResource("TriggerShape")
+
+[node name="GeneratedBody" type="StaticBody3D" parent="." unique_id=1440300723]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7, 0.5, -4)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="GeneratedBody" unique_id=950009579]
+
+[node name="StandardMesh" type="MeshInstance3D" parent="." unique_id=1808791707]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 0.5, -3)
+mesh = SubResource("StandardMesh")
+
+[node name="ShaderMesh" type="MeshInstance3D" parent="." unique_id=474545646]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 0.5, -3)
+material_override = SubResource("ShaderMaterialProbe")
+mesh = SubResource("ShaderMesh")
+
+[node name="AnimatedMarker" type="Node3D" parent="." unique_id=597908581]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 3)
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="AnimatedMarker" unique_id=2000986319]
+mesh = SubResource("AnimatedMarkerMesh")
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=938574074]
+libraries/ = SubResource("CompatibilityLibrary")
+
+[node name="Camera3D" type="Camera3D" parent="." unique_id=772011809]
+transform = Transform3D(1, 0, 0, 0, 0.92718387, 0.37460658, 0, -0.37460658, 0.92718387, 0, 11, 24)
+current = true
+
+[node name="CanvasLayer" type="CanvasLayer" parent="." unique_id=144255678]
+
+[node name="Status" type="Label" parent="CanvasLayer" unique_id=1008889536]
+offset_left = 16.0
+offset_top = 16.0
+offset_right = 600.0
+offset_bottom = 48.0
+theme_override_font_sizes/font_size = 20
+text = "Building Odin API compatibility test..."
