@@ -37,6 +37,10 @@ step :: proc(w: ^World, _: [2]u8, joins, leaves: u64, _: ^r.Step(u16)) {
     w.connected = (w.connected | u8(joins)) & ~u8(leaves)
 }
 
+// Event key of a sale. The buying seat is the event source, and one accepted
+// request sells at most one torch.
+SALE_KEY :: 1
+
 purchase :: proc(w: ^World, seat: u16, use: bool, ctx: ^r.Step(u16)) -> bool {
     if !use || seat < 1 || seat > u16(w.buyers) || w.connected & (1 << uint(seat - 1)) == 0 {
         return false
@@ -46,7 +50,7 @@ purchase :: proc(w: ^World, seat: u16, use: bool, ctx: ^r.Step(u16)) -> bool {
         return false
     }
 
-    r.emit(ctx, u64(seat), 1, seat)
+    r.emit(ctx, source = u64(seat), key = SALE_KEY, value = seat)
     return true
 }
 

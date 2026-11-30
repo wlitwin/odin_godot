@@ -8,7 +8,7 @@ import rgd "godot:replay/godot"
 import game "../shared/pitch"
 
 Speedball_Browser_Save :: struct {
-    slot:            rgd.Browser_Checkpoint(game.World, game.Controls, game.Action, game.Event, game.SEATS),
+    slot:            Browser_Checkpoint,
     seen_receipt:    u64,
     loading_message: bool,
 }

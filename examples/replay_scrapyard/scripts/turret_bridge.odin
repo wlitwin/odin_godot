@@ -134,22 +134,20 @@ replay_scrapyard_turret_probe :: proc(self: ^ReplayScrapyard, key: string, seat:
         return gd.Int(game.turret_operator(&frame.state, u16(seat)))
     }
 
-    for alive, i in frame.state.turrets.alive {
-        if alive {
-            t := frame.state.turrets.values[i]
+    cursor: r.Pool_Cursor
 
-            switch key {
-            case "ammo":
-                return gd.Int(t.ammo)
-            case "operator":
-                return gd.Int(t.operator.seat)
-            case "generation":
-                return gd.Int(frame.state.turrets.generations[i])
-            case "x":
-                return gd.Int(t.position[0])
-            case "y":
-                return gd.Int(t.position[1])
-            }
+    for t, id in r.pool_each(frame.state.turrets, &cursor) {
+        switch key {
+        case "ammo":
+            return gd.Int(t.ammo)
+        case "operator":
+            return gd.Int(t.operator.seat)
+        case "generation":
+            return gd.Int(id.generation)
+        case "x":
+            return gd.Int(t.position[0])
+        case "y":
+            return gd.Int(t.position[1])
         }
     }
 

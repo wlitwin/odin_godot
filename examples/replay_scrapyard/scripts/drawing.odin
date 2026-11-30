@@ -229,9 +229,11 @@ interpolate_observation :: proc(sample: ^rgd.Render_Sample(game.World)) -> (worl
     }
 
     blend_positions :: proc(from, to: ^r.Pool($T, $N), alpha: f32) {
-        for &entity, i in from.values {
-            if from.alive[i] && to.alive[i] && from.generations[i] == to.generations[i] {
-                entity.position += (to.values[i].position - entity.position) * alpha
+        cursor: r.Pool_Cursor
+
+        for entity, id in r.pool_each(from, &cursor) {
+            if next, found := r.pool_get(to, id); found {
+                entity.position += (next.position - entity.position) * alpha
             }
         }
     }

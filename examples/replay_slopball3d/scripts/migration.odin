@@ -109,7 +109,7 @@ observe_recovery :: proc(self: ^ReplaySlopball3d) {
     prepared := &self.room.prepared
 
     if prepared.ready && prepared.point != p.point {
-        cp: net.Checkpoint(game.World, game.Control, game.Action, game.SEATS)
+        cp: game.Checkpoint
         defer net.checkpoint_destroy(&cp)
         codec := &self.session.link.incoming.archive_codec
 

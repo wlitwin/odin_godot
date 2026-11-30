@@ -23,8 +23,8 @@ ReplayNetwork :: struct {
     enet:                                          transportgd.Enet,
     delay:                                         tr.Delay,
     wire:                                          tr.Transport,
-    server:                                        net.Server(game.World, game.Controls, game.Action, game.Event, 2),
-    client:                                        net.Client(game.World, game.Controls, game.Action, game.Event, 2),
+    server:                                        game.Server,
+    client:                                        game.Client,
     views:                                         scenegd.Nodes2,
     hosting, spectating, dedicated, ready, failed: bool,
     begins, cancels, applied, rejected:            u32,
@@ -227,7 +227,7 @@ replay_network_process :: proc(self: ^ReplayNetwork, dt: f64) {
                 return
             }
 
-            events: [net.WIRE_EVENTS]r.Occurrence(net.Net_Event(game.Event))
+            events: [net.WIRE_EVENTS]r.Occurrence(game.Net_Event)
             n, _ := r.copy_events(&self.server.timeline, self.server.timeline.head, events[:])
 
             for event in events[:n] {
@@ -248,7 +248,7 @@ replay_network_process :: proc(self: ^ReplayNetwork, dt: f64) {
     }
 
     if !self.hosting {
-        changes: [128]v.Change(net.Net_Event(game.Event))
+        changes: [128]v.Change(game.Net_Event)
 
         for {
             n := v.drain(&self.client.journal, changes[:])
@@ -319,12 +319,14 @@ replay_network_paint :: proc(self: ^ReplayNetwork) {
 
         frame = alpha >= 1 ? b : a
 
-        for &actor, i in frame.state.actors.values {
-            if a.state.actors.alive[i] &&
-               b.state.actors.alive[i] &&
-               a.state.actors.generations[i] == b.state.actors.generations[i] {
-                start := a.state.actors.values[i].body.position
-                actor.body.position = start + (b.state.actors.values[i].body.position - start) * alpha
+        cursor: r.Pool_Cursor
+
+        for actor, id in r.pool_each(&frame.state.actors, &cursor) {
+            from, in_a := r.pool_get(&a.state.actors, id)
+            to, in_b := r.pool_get(&b.state.actors, id)
+
+            if in_a && in_b {
+                actor.body.position = from.body.position + (to.body.position - from.body.position) * alpha
             }
         }
     }
@@ -332,13 +334,11 @@ replay_network_paint :: proc(self: ^ReplayNetwork) {
     instances: [game.CAPACITY]scenegd.Instance2
     n := 0
 
-    for actor, i in frame.state.actors.values {
-        if !frame.state.actors.alive[i] {
-            continue
-        }
+    cursor: r.Pool_Cursor
 
+    for actor, id in r.pool_each(frame.state.actors, &cursor) {
         instances[n] = {
-            key = u64(frame.state.actors.generations[i]) << 32 | u64(i + 1),
+            key = u64(id.generation) << 32 | u64(id.index + 1),
             pose = {position = actor.body.position},
             scale = actor.body.half_size / 8,
             color = actor.owner == 0 ? gd.Color{0.35, 0.85, 1, 1} : gd.Color{1, 0.62, 0.3, 1},
@@ -384,8 +384,10 @@ replay_network_probe_players :: proc(self: ^ReplayNetwork) -> gd.Int {
     frame := replay_network_frame(self)
     n := 0
 
-    for actor, i in frame.state.actors.values {
-        if frame.state.actors.alive[i] && actor.kind == .Player {
+    cursor: r.Pool_Cursor
+
+    for actor in r.pool_each(frame.state.actors, &cursor) {
+        if actor.kind == .Player {
             n += 1
         }
     }

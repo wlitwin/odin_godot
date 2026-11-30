@@ -23,6 +23,11 @@ import scenegd "godot:replay/godot/scene"
 import storagegd "godot:replay/godot/storage"
 import transportgd "godot:replay/godot/transport"
 
+// This game's Godot-facing Replay instantiations.
+Session :: rgd.Session(game.World, game.Control, game.Action, game.Event, game.SEATS)
+Room :: rgd.Room(game.World, game.Control, game.Action, game.Event, game.SEATS)
+Browser_Checkpoint :: rgd.Browser_Checkpoint(game.World, game.Control, game.Action, game.Event, game.SEATS)
+
 ReplayCave :: struct {
     owner:                                                 gd.Node2d,
     browser:                                               Cave_Browser,
@@ -61,27 +66,9 @@ ReplayCave :: struct {
     status:                                                gd.Label `gd:"onready=Status"`,
     inventory:                                             gd.Label `gd:"onready=Inventory"`,
     prompt:                                                gd.Label `gd:"onready=Prompt"`,
-    session:                                               ^rgd.Session(
-        game.World,
-        game.Control,
-        game.Action,
-        game.Event,
-        game.SEATS,
-    ),
-    standalone:                                            rgd.Session(
-        game.World,
-        game.Control,
-        game.Action,
-        game.Event,
-        game.SEATS,
-    ),
-    room:                                                  rgd.Room(
-        game.World,
-        game.Control,
-        game.Action,
-        game.Event,
-        game.SEATS,
-    ),
+    session:                                               ^Session,
+    standalone:                                            Session,
+    room:                                                  Room,
     players, chest, door, relic, dwellers, pickups, rocks: scenegd.Nodes2,
     scenery:                                               gd.Node,
     scenery_depth:                                         u8,
@@ -321,7 +308,7 @@ replay_cave_connect :: proc(self: ^ReplayCave, role: string, resume: bool) {
         )
         self.session = &self.room.session
     } else if resume || cave_int("REPLAY_CAVE_RESUME", 0) == 1 {
-        cp: net.Checkpoint(game.World, game.Control, game.Action, game.SEATS)
+        cp: game.Checkpoint
 
         defer if !gd.IS_WEB {
             net.checkpoint_destroy(&cp)
@@ -539,7 +526,7 @@ replay_cave_process :: proc(self: ^ReplayCave, dt: f64) {
     }
 
     cave_feedback_prepare(self, dt)
-    changes: [320]v.Change(net.Net_Event(game.Event))
+    changes: [320]v.Change(game.Net_Event)
     n := rgd.session_changes(self.session, changes[:])
 
     for change in changes[:n] {
@@ -619,8 +606,10 @@ replay_cave_paint :: proc(self: ^ReplayCave) {
         player.position = self.contacts.poses[game.body(.Player, i).slot].position
     }
 
-    for &dweller, i in w.dwellers.values {
-        dweller.position = self.contacts.poses[game.body(.Dweller, i).slot].position
+    dwellers: r.Pool_Cursor
+
+    for dweller, id in r.pool_each(&w.dwellers, &dwellers) {
+        dweller.position = self.contacts.poses[game.body(.Dweller, int(id.index)).slot].position
     }
 
     if sample.from.state.depth == sample.to.state.depth &&
@@ -691,23 +680,18 @@ replay_cave_paint :: proc(self: ^ReplayCave) {
     scenegd.nodes_present(&self.relic, instances[:1])
     n = 0
 
-    for entity, i in w.dwellers.values {
-        if !w.dwellers.alive[i] {
-            continue
-        }
+    shown_dwellers: r.Pool_Cursor
 
-        instances[n] = instance(u64(w.dwellers.generations[i]) << 32 | u64(i + 1), entity.position, {1, 1, 1, 1})
+    for entity, id in r.pool_each(w.dwellers, &shown_dwellers) {
+        instances[n] = instance(u64(id.generation) << 32 | u64(id.index + 1), entity.position, {1, 1, 1, 1})
         n += 1
     }
 
     scenegd.nodes_present(&self.dwellers, instances[:n])
+    dweller_glyphs: r.Pool_Cursor
 
-    for entity, i in w.dwellers.values {
-        if !w.dwellers.alive[i] {
-            continue
-        }
-
-        if node, found := scenegd.nodes_get(&self.dwellers, u64(w.dwellers.generations[i]) << 32 | u64(i + 1)); found {
+    for entity, id in r.pool_each(w.dwellers, &dweller_glyphs) {
+        if node, found := scenegd.nodes_get(&self.dwellers, u64(id.generation) << 32 | u64(id.index + 1)); found {
             gd.set_text(
                 cast(gd.Object)gd.get_node(node, "Glyph"),
                 entity.mood == 1 ? "😈" : entity.mood == 2 ? "💨" : "🦇",
@@ -717,23 +701,18 @@ replay_cave_paint :: proc(self: ^ReplayCave) {
 
     n = 0
 
-    for entity, i in w.pickups.values {
-        if !w.pickups.alive[i] {
-            continue
-        }
+    shown_pickups: r.Pool_Cursor
 
-        instances[n] = instance(u64(w.pickups.generations[i]) << 32 | u64(i + 1), entity.position, {1, 1, 1, 1})
+    for entity, id in r.pool_each(w.pickups, &shown_pickups) {
+        instances[n] = instance(u64(id.generation) << 32 | u64(id.index + 1), entity.position, {1, 1, 1, 1})
         n += 1
     }
 
     scenegd.nodes_present(&self.pickups, instances[:n])
+    pickup_glyphs: r.Pool_Cursor
 
-    for entity, i in w.pickups.values {
-        if !w.pickups.alive[i] {
-            continue
-        }
-
-        if node, found := scenegd.nodes_get(&self.pickups, u64(w.pickups.generations[i]) << 32 | u64(i + 1)); found {
+    for entity, id in r.pool_each(w.pickups, &pickup_glyphs) {
+        if node, found := scenegd.nodes_get(&self.pickups, u64(id.generation) << 32 | u64(id.index + 1)); found {
             gd.set_text(cast(gd.Object)gd.get_node(node, "Glyph"), entity.stack.item == game.GEM ? "💎" : "🔦")
         }
     }
@@ -922,9 +901,11 @@ replay_cave_use :: proc(self: ^ReplayCave) {
     position := w.players[seat - 1].position
     def := game.world_floor(&w)
 
-    for pickup, i in w.pickups.values {
-        if w.pickups.alive[i] && p.in_reach(position, pickup.position, game.REACH) {
-            replay_cave_issue(self, game.Action{verb = .Grab, index = u16(i), generation = w.pickups.generations[i]})
+    cursor: r.Pool_Cursor
+
+    for pickup, id in r.pool_each(w.pickups, &cursor) {
+        if p.in_reach(position, pickup.position, game.REACH) {
+            replay_cave_issue(self, game.Action{verb = .Grab, index = u16(id.index), generation = id.generation})
             return
         }
     }

@@ -18,6 +18,10 @@ import debuggd "godot:replay/godot/debug"
 import inputgd "godot:replay/godot/input"
 import scenegd "godot:replay/godot/scene"
 
+// This game's Godot-facing Replay instantiations.
+Session :: rgd.Session(game.World, game.Control, game.Action, game.Event, game.SEATS)
+Room :: rgd.Room(game.World, game.Control, game.Action, game.Event, game.SEATS)
+
 ReplayScrapyard :: struct {
     owner: gd.Node2d,
     online: Scrap_Online,
@@ -56,9 +60,9 @@ ReplayScrapyard :: struct {
     name_edit: gd.Line_Edit `gd:"onready=UI/Lobby/Scroll/Layout/Name"`,
     muster: [1]Muster,
     picked_label: gd.Label `gd:"onready=UI/Lobby/Scroll/Layout/Picked"`,
-    session: ^rgd.Session(game.World, game.Control, game.Action, game.Event, game.SEATS),
-    standalone: rgd.Session(game.World, game.Control, game.Action, game.Event, game.SEATS),
-    room: rgd.Room(game.World, game.Control, game.Action, game.Event, game.SEATS),
+    session: ^Session,
+    standalone: Session,
+    room: Room,
     local_profile: [1]Local_Profile,
     recovery_probe: [1]Recovery_Probe,
     assets: [1]rgd.Session_Assets,
@@ -83,7 +87,7 @@ ReplayScrapyard :: struct {
     runner_bindings: [game.SEATS]scenegd.Script_Binding(display.Runner_View, views.ScrapRunnerView),
     combat_bridge: [1]Combat_Bridge,
     turret_bridge: [1]Turret_Bridge,
-    turret_intent: [1]net.Action_Intent(game.Action),
+    turret_intent: [1]game.Action_Intent,
     shot_rigs: [game.MAX_SHOTS]gd.Line2d,
     shell_rigs: [game.MAX_SHOTS]gd.Mesh_Instance2d,
     flash_rigs: [game.MAX_FLASHES]gd.Line2d,
@@ -98,7 +102,7 @@ ReplayScrapyard :: struct {
     buttons: r.Buttons,
     selected, declared, ready, manual, dash_next, arena_built: bool,
     failing: bool,
-    dash_intent: [1]net.Action_Intent(game.Action),
+    dash_intent: [1]game.Action_Intent,
     declare_sequence, ready_sequence: u64,
     ready_wanted, ready_retry: bool,
     manual_move, manual_aim: [2]f32,

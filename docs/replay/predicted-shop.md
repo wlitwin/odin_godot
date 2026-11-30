@@ -48,6 +48,10 @@ step :: proc(w: ^World, _: [2]u8, joins, leaves: u64, _: ^r.Step(u16)) {
     w.connected = (w.connected | u8(joins)) & ~u8(leaves)
 }
 
+// Event key of a sale. The buying seat is the event source, and one accepted
+// request sells at most one torch.
+SALE_KEY :: 1
+
 purchase :: proc(w: ^World, seat: u16, use: bool, ctx: ^r.Step(u16)) -> bool {
     if !use || seat < 1 || seat > u16(w.buyers) || w.connected & (1 << uint(seat - 1)) == 0 {
         return false
@@ -57,7 +61,7 @@ purchase :: proc(w: ^World, seat: u16, use: bool, ctx: ^r.Step(u16)) -> bool {
         return false
     }
 
-    r.emit(ctx, u64(seat), 1, seat)
+    r.emit(ctx, source = u64(seat), key = SALE_KEY, value = seat)
     return true
 }
 
@@ -82,7 +86,7 @@ valid :: proc(w: World) -> bool {
 
 Read the model's type arguments from left to right. The state is `World`, the tick control is a `u8`, the discrete action is a `bool`, the event payload is a `u16` buyer seat, and the model has two seat slots. The shop has no continuous movement, so zero is its only valid tick control. A click is a discrete action. Holding the last control between ticks can never buy another torch.
 
-When the session seats or removes players, `step` updates their membership bits. `purchase` checks that the request is valid and the issuing seat can act. A successful `shop.buy` changes stock and bag in the same World. Only then does `r.emit` record a sale occurrence. The source and key supplied to `emit` identify the occurrence within its simulation tick. They stay reproducible when the tick runs again.
+When the session seats or removes players, `step` updates their membership bits. `purchase` checks that the request is valid and the issuing seat can act. A successful `shop.buy` changes stock and bag in the same World. Only then does `r.emit` record a sale occurrence. The `source` (the buying seat) and `key` (`SALE_KEY`) supplied to `emit` identify the occurrence within its simulation tick. They stay reproducible when the tick runs again.
 
 `valid` describes the accounts you expect to restore or accept. Each active buyer's gems plus torches must total one. Stock plus **both** buyers' torches must also total one. If you change the price or add a second torch, update the starting funds, validation rules and content identity together.
 

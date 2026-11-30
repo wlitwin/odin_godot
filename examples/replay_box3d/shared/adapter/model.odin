@@ -6,7 +6,11 @@ import r "godot:replay"
 import ph "godot:replay/physics"
 import net "godot:replay/net"
 import common "godot:examples/box3d_common"
+// This game's engine-free Replay instantiations. The Godot-facing ones are in scripts/.
 Codec :: ph.Network_Codec(common.Game, common.Control, common.Action, common.Event, 2)
+Model :: net.Model(common.Game, common.Control, common.Action, common.Event, 2)
+Net_Event :: net.Net_Event(common.Event)
+Accepted_Input :: net.Accepted_Input(common.Control, common.Action, 2)
 Session_Game :: common.Game
 
 operations :: proc(execution: ^r.Execution) -> common.Operations {
@@ -100,7 +104,7 @@ action :: proc(game: ^common.Game, seat: u16, value: common.Action, ctx: ^r.Step
     return applied
 }
 
-model :: proc(codec: ^Codec) -> net.Model(common.Game, common.Control, common.Action, common.Event, 2) {
+model :: proc(codec: ^Codec) -> Model {
     return {
         complete_state = true,
         complete_codec = codec.value,

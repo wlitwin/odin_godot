@@ -2,7 +2,6 @@ package replay_cavecrawl
 
 import gd "godot:godot"
 import v "godot:replay/view"
-import net "godot:replay/net"
 import rgd "godot:replay/godot"
 import game "../shared/cave"
 import scenegd "godot:replay/godot/scene"
@@ -99,7 +98,7 @@ cave_feedback_prepare :: proc(self: ^ReplayCave, dt: f64) {
     }
 }
 
-cave_feedback_change :: proc(self: ^ReplayCave, change: v.Change(net.Net_Event(game.Event))) {
+cave_feedback_change :: proc(self: ^ReplayCave, change: v.Change(game.Net_Event)) {
     f := &self.feedback
 
     if !f.ready {

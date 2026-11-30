@@ -78,7 +78,10 @@ Game :: struct {
     score:                 u8,
 }
 
+// This game's Replay instantiations.
 Codec :: ph.Network_Codec(Game, Control, Action, Event, 2)
+Model :: net.Model(Game, Control, Action, Event, 2)
+Net_Event :: net.Net_Event(Event)
 
 initial_game :: proc(scene: ^a.Baked_Scene, built: ^ar.Built_Scene) -> (Game, bool) {
     if len(scene.data.bodies) != BODY_COUNT || len(scene.data.shapes) != BODY_COUNT || len(scene.data.joints) != 1 {
@@ -479,7 +482,7 @@ state_valid :: proc(game: Game) -> bool {
     return score == game.score
 }
 
-model :: proc(codec: ^Codec) -> net.Model(Game, Control, Action, Event, 2) {
+model :: proc(codec: ^Codec) -> Model {
     return {
         complete_state = true,
         complete_codec = codec.value,

@@ -24,9 +24,11 @@ turret_for :: proc(w: ^World, seat: u16) -> (r.Handle(Turret), bool) {
         return {}, false
     }
 
-    for alive, i in w.turrets.alive {
-        if alive && w.turrets.values[i].operator == (Credit{seat, w.players[seat - 1].generation}) {
-            return {u32(i), w.turrets.generations[i]}, true
+    cursor: r.Pool_Cursor
+
+    for turret, id in r.pool_each(w.turrets, &cursor) {
+        if turret.operator == (Credit{seat, w.players[seat - 1].generation}) {
+            return id, true
         }
     }
 
@@ -39,35 +41,35 @@ turret_operator :: proc(w: ^World, seat: u16) -> bool {
 }
 
 turret_release_player :: proc(w: ^World, seat: u16) {
-    for alive, i in w.turrets.alive {
-        if alive && w.turrets.values[i].operator.seat == seat {
-            w.turrets.values[i].operator = {}
-            w.turrets.values[i].operator_warp = 0
+    cursor: r.Pool_Cursor
+
+    for turret in r.pool_each(&w.turrets, &cursor) {
+        if turret.operator.seat == seat {
+            turret.operator = {}
+            turret.operator_warp = 0
         }
     }
 }
 
 turret_cleanup :: proc(w: ^World) {
-    for alive, i in w.turrets.alive {
-        if alive {
-            t := &w.turrets.values[i]
+    cursor: r.Pool_Cursor
 
-            if t.operator.seat == 0 {
-                continue
-            }
+    for t in r.pool_each(&w.turrets, &cursor) {
+        if t.operator.seat == 0 {
+            continue
+        }
 
-            player := &w.players[t.operator.seat - 1]
-            radius := w.catalog.abilities[t.ability].turret.use_radius
+        player := &w.players[t.operator.seat - 1]
+        radius := w.catalog.abilities[t.ability].turret.use_radius
 
-            if !player.connected ||
-               !player.in_yard ||
-               player.hp == 0 ||
-               player.generation != t.operator.generation ||
-               player.warp != t.operator_warp ||
-               !p.in_reach(player.position, t.position, radius) {
-                t.operator = {}
-                t.operator_warp = 0
-            }
+        if !player.connected ||
+           !player.in_yard ||
+           player.hp == 0 ||
+           player.generation != t.operator.generation ||
+           player.warp != t.operator_warp ||
+           !p.in_reach(player.position, t.position, radius) {
+            t.operator = {}
+            t.operator_warp = 0
         }
     }
 }
@@ -104,8 +106,10 @@ turret_deploy :: proc(w: ^World, point: [2]f32, ability: u8, credit: Credit, ctx
         return false
     }
 
-    for alive, i in w.turrets.alive {
-        if alive && p.in_reach(point, w.turrets.values[i].position, 32) {
+    cursor: r.Pool_Cursor
+
+    for turret in r.pool_each(w.turrets, &cursor) {
+        if p.in_reach(point, turret.position, 32) {
             return false
         }
     }
@@ -179,18 +183,17 @@ turret_nearest :: proc(w: ^World, seat: u16) -> (r.Handle(Turret), bool) {
     result: r.Handle(Turret)
     found := false
 
-    for alive, i in w.turrets.alive {
-        if alive {
-            t := w.turrets.values[i]
-            delta := t.position - w.players[seat - 1].position
-            distance := delta[0] * delta[0] + delta[1] * delta[1]
-            radius := w.catalog.abilities[t.ability].turret.use_radius
+    cursor: r.Pool_Cursor
 
-            if distance <= radius * radius && distance < best {
-                best = distance
-                result = {u32(i), w.turrets.generations[i]}
-                found = true
-            }
+    for t, id in r.pool_each(w.turrets, &cursor) {
+        delta := t.position - w.players[seat - 1].position
+        distance := delta[0] * delta[0] + delta[1] * delta[1]
+        radius := w.catalog.abilities[t.ability].turret.use_radius
+
+        if distance <= radius * radius && distance < best {
+            best = distance
+            result = id
+            found = true
         }
     }
 
@@ -258,52 +261,50 @@ turrets_valid :: proc(w: ^World) -> bool {
 
     occupied: [SEATS]bool
 
-    for alive, i in w.turrets.alive {
-        if alive {
-            t := w.turrets.values[i]
+    cursor: r.Pool_Cursor
 
-            if !content.ability_present(&w.catalog, t.ability) ||
-               w.catalog.abilities[t.ability].family != .Turret ||
-               !position_valid(t.position) ||
-               !credit_valid(t.deployed_by) ||
-               t.deployed_by.seat == 0 {
-                return false
-            }
-
-            def := w.catalog.abilities[t.ability].turret
-
-            if t.ammo == 0 || t.ammo > def.ammo || !credit_valid(t.operator) {
-                return false
-            }
-
-            for x in t.aim {
-                if math.is_nan(x) || math.is_inf(x) || abs(x) > 1 {
-                    return false
-                }
-            }
-
-            if t.operator.seat == 0 {
-                if t.operator_warp != 0 {
-                    return false
-                }
-
-                continue
-            }
-
-            player := w.players[t.operator.seat - 1]
-
-            if occupied[t.operator.seat - 1] ||
-               !player.connected ||
-               !player.in_yard ||
-               player.hp == 0 ||
-               player.generation != t.operator.generation ||
-               player.warp != t.operator_warp ||
-               !p.in_reach(player.position, t.position, def.use_radius) {
-                return false
-            }
-
-            occupied[t.operator.seat - 1] = true
+    for t in r.pool_each(w.turrets, &cursor) {
+        if !content.ability_present(&w.catalog, t.ability) ||
+           w.catalog.abilities[t.ability].family != .Turret ||
+           !position_valid(t.position) ||
+           !credit_valid(t.deployed_by) ||
+           t.deployed_by.seat == 0 {
+            return false
         }
+
+        def := w.catalog.abilities[t.ability].turret
+
+        if t.ammo == 0 || t.ammo > def.ammo || !credit_valid(t.operator) {
+            return false
+        }
+
+        for x in t.aim {
+            if math.is_nan(x) || math.is_inf(x) || abs(x) > 1 {
+                return false
+            }
+        }
+
+        if t.operator.seat == 0 {
+            if t.operator_warp != 0 {
+                return false
+            }
+
+            continue
+        }
+
+        player := w.players[t.operator.seat - 1]
+
+        if occupied[t.operator.seat - 1] ||
+           !player.connected ||
+           !player.in_yard ||
+           player.hp == 0 ||
+           player.generation != t.operator.generation ||
+           player.warp != t.operator_warp ||
+           !p.in_reach(player.position, t.position, def.use_radius) {
+            return false
+        }
+
+        occupied[t.operator.seat - 1] = true
     }
 
     return true

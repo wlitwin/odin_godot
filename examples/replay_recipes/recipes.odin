@@ -31,13 +31,13 @@ session_frame :: proc(
     session: ^Hello_Session,
     dt: f64,
     controls: hello.Controls,
-    consume: proc(_: view.Change(net.Net_Event(hello.Event))),
+    consume: proc(_: view.Change(hello.Net_Event)),
 ) -> net.Error {
     if error := replaygd.session_frame(session, dt, controls); error != .None {
         return error
     }
 
-    changes: [64]view.Change(net.Net_Event(hello.Event))
+    changes: [64]view.Change(hello.Net_Event)
 
     for {
         count := replaygd.session_changes(session, changes[:])
@@ -75,7 +75,7 @@ open_room_after_enrollment :: proc(room: ^Hello_Room, party: ^replaygd.Party) ->
 // Pump Party before Direct; initialize once. Browser users obtain the analogous
 // admitted bindings from RTC and use the same Runner API.
 open_p2p_after_native_admission :: proc(
-    peer: ^p2p.Runner(duel.World, duel.Input, duel.Event, 2),
+    peer: ^duel.Runner,
     party: ^replaygd.P2P_Party,
     direct: ^replaygd.P2P_Direct,
 ) -> p2p.Error {

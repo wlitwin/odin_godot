@@ -106,12 +106,14 @@ ability_cone :: proc(
         return
     }
 
-    for alive, index in w.mobs.alive {
-        if !alive || w.mobs.values[index].hp == 0 {
+    cursor: r.Pool_Cursor
+
+    for mob, id in r.pool_each(&w.mobs, &cursor) {
+        if mob.hp == 0 {
             continue
         }
 
-        delta := w.mobs.values[index].position - resolved.origin
+        delta := mob.position - resolved.origin
         distance := math.sqrt(delta[0] * delta[0] + delta[1] * delta[1])
 
         if distance > row.range ||
@@ -120,7 +122,7 @@ ability_cone :: proc(
             continue
         }
 
-        ability_hit_mob(w, index, resolved, row, feedback, ctx)
+        ability_hit_mob(w, int(id.index), resolved, row, feedback, ctx)
     }
 }
 
@@ -131,13 +133,15 @@ ability_nova :: proc(
     feedback: ^Notices,
     ctx: ^r.Step(Event),
 ) {
-    for alive, index in w.mobs.alive {
-        if !alive || w.mobs.values[index].hp == 0 {
+    cursor: r.Pool_Cursor
+
+    for mob, id in r.pool_each(&w.mobs, &cursor) {
+        if mob.hp == 0 {
             continue
         }
 
-        if p.in_reach(resolved.origin, w.mobs.values[index].position, row.radius) {
-            ability_hit_mob(w, index, resolved, row, feedback, ctx)
+        if p.in_reach(resolved.origin, mob.position, row.radius) {
+            ability_hit_mob(w, int(id.index), resolved, row, feedback, ctx)
         }
     }
 }

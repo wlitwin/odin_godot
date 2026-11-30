@@ -255,7 +255,7 @@ startup :: proc(self: ^DockyardDuo) -> bool {
         &state.built,
         config,
         r.Frame(Game){state = game},
-        net.Net_Event(Event),
+        Net_Event,
         allocator = allocator,
         ownership = state.image_owner,
     )
@@ -420,7 +420,7 @@ game_session_ready :: proc(self: ^DockyardDuo) -> bool {
     self.role = self.observing ? "observer" : self.hosting ? "host" : "client"
     epoch := self.hosting ? state.session.server.cfg.epoch : state.session.client.cfg.epoch
 
-    if !view.cue_route_init(&state.delivery_route, epoch, 2, proc(event: net.Net_Event(Event)) -> (u32, bool) {
+    if !view.cue_route_init(&state.delivery_route, epoch, 2, proc(event: Net_Event) -> (u32, bool) {
             return event.value.count, event.kind == .Gameplay && event.value.kind == 2
         }, policy = .Confirmed, capacity = 4, history = 128, per_tick = 4, allocator = allocator) {
         error_set(self, "delivery.presentation.route")
@@ -429,7 +429,7 @@ game_session_ready :: proc(self: ^DockyardDuo) -> bool {
 
     state.delivery_route_ready = true
 
-    if !view.cue_route_init(&state.boost_route, epoch, 1, proc(event: net.Net_Event(Event)) -> (u32, bool) {
+    if !view.cue_route_init(&state.boost_route, epoch, 1, proc(event: Net_Event) -> (u32, bool) {
             return u32(event.value.seat), event.kind == .Gameplay && event.value.kind == 1
         }, policy = .Confirmed, capacity = 4, history = 128, per_tick = 4, allocator = allocator) {
         error_set(self, "boost.presentation.route")

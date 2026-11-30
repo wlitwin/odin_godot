@@ -162,7 +162,7 @@ observe_recovery :: proc(self: ^ReplayScrapyard) {
     prepared := &self.room.prepared
 
     if prepared.ready && prepared.point != probe.point {
-        cp: net.Checkpoint(game.World, game.Control, game.Action, game.SEATS)
+        cp: game.Checkpoint
         defer net.checkpoint_destroy(&cp)
         codec := &rgd.session_link(self.session).incoming.archive_codec
 

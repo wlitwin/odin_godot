@@ -35,7 +35,7 @@ verify :: proc(
     source: net.Model($S, game.Control, $A, game.Event, game.SEATS),
     identity: d.Recording_Context,
 ) -> int {
-    archive: d.Recording(S, net.Batch(game.Control, A, game.SEATS), net.Net_Event(game.Event))
+    archive: d.Recording(S, net.Batch(game.Control, A, game.SEATS), game.Net_Event)
     defer d.recording_destroy(&archive)
 
     if error := d.recording_decode(&archive, bytes, identity); error != .None {
@@ -44,7 +44,7 @@ verify :: proc(
     }
 
     model := source
-    capture: r.Audit_Capture(S, net.Batch(game.Control, A, game.SEATS), net.Net_Event(game.Event))
+    capture: r.Audit_Capture(S, net.Batch(game.Control, A, game.SEATS), game.Net_Event)
     defer r.audit_capture_destroy(&capture)
     result := d.recording_verify(&archive, identity, net.recording_model(&model), &capture)
 

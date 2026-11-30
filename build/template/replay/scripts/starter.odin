@@ -11,6 +11,8 @@ import rgd "godot:replay/godot"
 import d "godot:replay/definitions"
 import game "../shared/game"
 
+Session :: rgd.Session(game.World, game.Control, game.Action, game.Event, game.SEATS)
+
 ReplayStarter :: struct {
     owner:            gd.Node2d,
     player_presented: gd.Signal3(int, f32, bool) `gd:"args=index,x,connected"`,
@@ -22,7 +24,7 @@ ReplayStarter :: struct {
     effect_anchor:    gd.Node2d `gd:"onready=Effects"`,
     coin:             ^PickupView `gd:"onready=Coin"`,
     effects:          Starter_Effects,
-    session:          rgd.Session(game.World, game.Control, game.Action, game.Event, game.SEATS),
+    session:          Session,
     ready:            bool,
     drive:            i8,
     manual:           bool,

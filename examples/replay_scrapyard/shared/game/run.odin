@@ -95,8 +95,10 @@ run_valid_borrowed :: proc(w: ^World) -> bool {
 
     alive := u32(0)
 
-    for live, i in w.mobs.alive {
-        if live && w.mobs.values[i].hp > 0 && w.mobs.values[i].directed {
+    cursor: r.Pool_Cursor
+
+    for mob in r.pool_each(&w.mobs, &cursor) {
+        if mob.hp > 0 && mob.directed {
             alive += 1
         }
     }
@@ -263,8 +265,10 @@ director_step :: proc(w: ^World, ctx: ^r.Step(Event)) {
 living_enemies :: proc(w: ^World) -> u32 {
     count := u32(0)
 
-    for alive, i in w.mobs.alive {
-        if alive && w.mobs.values[i].hp > 0 && !w.catalog.mobs[w.mobs.values[i].kind].prop {
+    cursor: r.Pool_Cursor
+
+    for mob in r.pool_each(&w.mobs, &cursor) {
+        if mob.hp > 0 && !w.catalog.mobs[mob.kind].prop {
             count += 1
         }
     }

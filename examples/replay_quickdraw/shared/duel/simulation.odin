@@ -325,11 +325,9 @@ damage :: proc(w: ^World, victim, shooter: int, bounty: bool, cause: u64, ctx: ^
 }
 
 step_bullets :: proc(w: ^World, ctx: ^r.Step(Event)) {
-    for &bullet, i in w.bullets.values {
-        if !w.bullets.alive[i] {
-            continue
-        }
+    cursor: r.Pool_Cursor
 
+    for bullet, id in r.pool_each(&w.bullets, &cursor) {
         bullet.position += bullet.velocity
         bullet.life -= 1
 
@@ -343,7 +341,13 @@ step_bullets :: proc(w: ^World, ctx: ^r.Step(Event)) {
                 ctx,
                 bullet.key,
                 100,
-                Event{kind = .Landed, seat = bullet.owner, position = bullet.position, key = bullet.key, slot = u8(i)},
+                Event {
+                    kind = .Landed,
+                    seat = bullet.owner,
+                    position = bullet.position,
+                    key = bullet.key,
+                    slot = u8(id.index),
+                },
             )
 
             for player, victim in w.players {
@@ -355,7 +359,7 @@ step_bullets :: proc(w: ^World, ctx: ^r.Step(Event)) {
                 }
             }
 
-            r.pool_remove(&w.bullets, r.Handle(Bullet){u32(i), w.bullets.generations[i]})
+            r.pool_remove(&w.bullets, id)
         }
     }
 }

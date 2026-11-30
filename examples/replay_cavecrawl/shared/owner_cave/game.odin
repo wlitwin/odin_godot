@@ -114,7 +114,13 @@ state_valid :: proc(w: World) -> bool {
     return true
 }
 
-model :: proc() -> net.Model(World, Control, Action, Event, SEATS) {
+// This profile's Replay instantiations, under the names the shared Cavecrawl
+// scripts use for the base game.
+Model :: net.Model(World, Control, Action, Event, SEATS)
+Checkpoint :: net.Checkpoint(World, Control, Action, SEATS)
+Net_Event :: base.Net_Event
+
+model :: proc() -> Model {
     return {
         control_timing = .Latest_Observation,
         action_timing = .Receipt,

@@ -56,6 +56,17 @@ Event :: struct {
 
 Timeline :: r.Timeline(World, Input, Event)
 
+// One input sequence number can cause several effects in a tick. Event keys pack
+// the sequence number above the effect slot, so each effect has its own identity.
+Effect_Slot :: enum u64 {
+    Take = 1,
+    Fire = 2,
+}
+
+effect_key :: proc(seq: u32, slot: Effect_Slot) -> u64 {
+    return u64(seq) << 8 | u64(slot)
+}
+
 initial :: proc() -> World {
     w := World {
         players = {{x = -1}, {x = 1}},
@@ -67,15 +78,17 @@ initial :: proc() -> World {
 
 step :: proc(w: ^World, input: Input, ctx: ^r.Step(Event)) {
     // Stable slot order; spawning happens after the lifetime pass.
-    for &entity, i in w.entities.values {
-        if !w.entities.alive[i] || entity.kind != .Projectile {
+    cursor: r.Pool_Cursor
+
+    for entity, id in r.pool_each(&w.entities, &cursor) {
+        if entity.kind != .Projectile {
             continue
         }
 
         entity.ttl -= 1
 
         if entity.ttl == 0 {
-            r.pool_remove(&w.entities, r.Handle(Entity){u32(i), w.entities.generations[i]})
+            r.pool_remove(&w.entities, id)
         }
     }
 
@@ -88,7 +101,12 @@ step :: proc(w: ^World, input: Input, ctx: ^r.Step(Event)) {
                 amount := chest.items
                 p.bag += amount
                 r.pool_remove(&w.entities, w.chest)
-                r.emit(ctx, u64(i + 1), u64(control.seq) << 8 | 1, Event{.Item_Taken, u8(i), p.x, amount})
+                r.emit(
+                    ctx,
+                    source = u64(i + 1),
+                    key = effect_key(control.seq, .Take),
+                    value = Event{.Item_Taken, u8(i), p.x, amount},
+                )
             }
         }
 
@@ -96,7 +114,12 @@ step :: proc(w: ^World, input: Input, ctx: ^r.Step(Event)) {
             ttl := u16(2 + r.rng_next(&w.rng) % 3)
 
             if _, spawned := r.pool_insert(&w.entities, Entity{kind = .Projectile, x = p.x, ttl = ttl}); spawned {
-                r.emit(ctx, u64(i + 1), u64(control.seq) << 8 | 2, Event{.Fired, u8(i), p.x, 1})
+                r.emit(
+                    ctx,
+                    source = u64(i + 1),
+                    key = effect_key(control.seq, .Fire),
+                    value = Event{.Fired, u8(i), p.x, 1},
+                )
             }
         }
     }

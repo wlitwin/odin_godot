@@ -83,7 +83,7 @@ resume_pitch :: proc(self: ^ReplaySlopball, opts: rgd.Session_Options) -> net.Er
 
         return restore_pitch(self, &slot.checkpoint, opts)
     } else {
-        cp: net.Checkpoint(game.World, game.Control, game.Action, game.SEATS)
+        cp: game.Checkpoint
         defer net.checkpoint_destroy(&cp)
         result := storagegd.checkpoint_read(&cp, game.model(), save_path(self), game.CONTENT)
 
@@ -99,11 +99,7 @@ resume_pitch :: proc(self: ^ReplaySlopball, opts: rgd.Session_Options) -> net.Er
     }
 }
 
-restore_pitch :: proc(
-    self: ^ReplaySlopball,
-    cp: ^net.Checkpoint(game.World, game.Control, game.Action, game.SEATS),
-    opts: rgd.Session_Options,
-) -> net.Error {
+restore_pitch :: proc(self: ^ReplaySlopball, cp: ^game.Checkpoint, opts: rgd.Session_Options) -> net.Error {
     if cp.settings.require_permit || cp.header.policy_id != 0 {
         ui_notice(self, "This match requires its room recovery service.")
         return .Checkpoint_Policy

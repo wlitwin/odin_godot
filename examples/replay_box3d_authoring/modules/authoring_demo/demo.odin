@@ -10,16 +10,11 @@ import physicsgd "godot:replay/godot/physics"
 import tr "godot:replay/transport"
 
 Runtime :: physicsgd.Authored_Data(Game, Control, Action, Event, 2)
+Session :: physicsgd.Authored_Session(Game, Control, Action, Event, 2)
 
 ReplayAuthoringDemo :: struct {
     owner:                                                                                                            gd.Node3d,
-    physics:                                                                                                          physicsgd.Authored_Session(
-        Game,
-        Control,
-        Action,
-        Event,
-        2,
-    ),
+    physics:                                                                                                          Session,
     output:                                                                                                           string,
     state:                                                                                                            ^Runtime,
     hosting,

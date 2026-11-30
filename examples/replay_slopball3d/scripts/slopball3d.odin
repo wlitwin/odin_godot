@@ -22,6 +22,11 @@ import inputgd "godot:replay/godot/input"
 import scenegd "godot:replay/godot/scene"
 import storagegd "godot:replay/godot/storage"
 
+// This game's Godot-facing Replay instantiations.
+Session :: rgd.Session(game.World, game.Control, game.Action, game.Event, game.SEATS)
+Room :: rgd.Room(game.World, game.Control, game.Action, game.Event, game.SEATS)
+Browser_Checkpoint :: rgd.Browser_Checkpoint(game.World, game.Control, game.Action, game.Event, game.SEATS)
+
 ReplaySlopball3d :: struct {
     owner:                                                           gd.Node3d,
     ui:                                                              [1]Slopball3D_UI,
@@ -41,27 +46,9 @@ ReplaySlopball3d :: struct {
     restored_exact, save_seeded, save_seed_checked:                  bool,
     restored_ball, save_seed:                                        own.Pose3,
     status:                                                          gd.Label `gd:"onready=HUD/Status"`,
-    session:                                                         ^rgd.Session(
-        game.World,
-        game.Control,
-        game.Action,
-        game.Event,
-        game.SEATS,
-    ),
-    standalone:                                                      rgd.Session(
-        game.World,
-        game.Control,
-        game.Action,
-        game.Event,
-        game.SEATS,
-    ),
-    room:                                                            rgd.Room(
-        game.World,
-        game.Control,
-        game.Action,
-        game.Event,
-        game.SEATS,
-    ),
+    session:                                                         ^Session,
+    standalone:                                                      Session,
+    room:                                                            Room,
     recovery_probe:                                                  [1]Physics_Recovery,
     bodies:                                                          [game.SEATS + 1]scenegd.Body3,
     body_layers:                                                     [game.SEATS + 1][2]gd.Int,
@@ -437,7 +424,7 @@ replay_slopball3d_process :: proc(self: ^ReplaySlopball3d, dt: f64) {
         }
     }
 
-    changes: [320]v.Change(net.Net_Event(game.Event))
+    changes: [320]v.Change(game.Net_Event)
 
     for {
         n := rgd.session_changes(self.session, changes[:])

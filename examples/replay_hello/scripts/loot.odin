@@ -13,7 +13,7 @@ import scenegd "godot:replay/godot/scene"
 ReplayLoot :: struct {
     owner:           gd.Node2d,
     status:          gd.Label `gd:"onready=Status"`,
-    timeline:        r.Timeline(loot.World, loot.Input, loot.Event),
+    timeline:        loot.Timeline,
     journal:         v.Journal(loot.Event),
     views:           scenegd.Nodes2,
     epoch:           u64,
@@ -125,13 +125,11 @@ replay_loot_paint :: proc(self: ^ReplayLoot) {
 
     n := 2
 
-    for entity, i in frame.state.entities.values {
-        if !frame.state.entities.alive[i] {
-            continue
-        }
+    cursor: r.Pool_Cursor
 
+    for entity, id in r.pool_each(frame.state.entities, &cursor) {
         instances[n] = {
-            key = u64(frame.state.entities.generations[i]) << 32 | u64(i + 1),
+            key = u64(id.generation) << 32 | u64(id.index + 1),
             pose = {position = {320 + f32(entity.x) * 80, 165}},
             scale = {0.6, 1.2},
             color = {1, 0.95, 0.62, 1},

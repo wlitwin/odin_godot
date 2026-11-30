@@ -13,7 +13,7 @@ Report :: struct {
 
 // Pure archive inspection/replay; no transport, filesystem, or Godot calls.
 verify :: proc(bytes: []u8) -> Report {
-    a: rb.Archive(game.World, game.Input, game.Event, 2)
+    a: game.Archive
     defer rb.archive_destroy(&a)
 
     if err := rb.archive_decode(&a, bytes, game.model(), game.CONTENT); err != .None {
@@ -28,7 +28,7 @@ verify :: proc(bytes: []u8) -> Report {
         chain        = a.header.chain,
         disagreement = a.header.mismatch,
     }
-    p: rb.Runner(game.World, game.Input, game.Event, 2)
+    p: game.Runner
     defer rb.destroy(&p)
     result.error = rb.restore(&p, &a, game.model(), a.peers.roster, a.header.local, {}, report = &result.replay)
     return result

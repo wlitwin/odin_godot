@@ -6,7 +6,7 @@ import net "godot:replay/net"
 // Complete external dependency set: current sprays and executable accepted
 // declarations that may install a new reference after the saved frame.
 checkpoint_assets :: proc(_: rawptr, root: []u8, dst: []a.Ref, codec: ^net.Checkpoint_Codec = nil) -> (int, bool) {
-    cp: net.Checkpoint(World, Control, Action, SEATS)
+    cp: Checkpoint
     defer net.checkpoint_destroy(&cp)
 
     if net.checkpoint_decode(&cp, root, model(), CONTENT, codec = codec) != .None {

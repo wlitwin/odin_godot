@@ -1,6 +1,7 @@
 package scrapyard_flow
 
 import "core:fmt"
+import r "godot:replay"
 import co "godot:replay/comms"
 import lb "godot:replay/lobby"
 import game "../game"
@@ -54,8 +55,10 @@ news_state :: proc(w: ^game.World) -> (state: News_State) {
         }
     }
 
-    for alive, i in w.mobs.alive {
-        if alive && w.mobs.values[i].kind == 4 && w.mobs.values[i].hp > 0 {
+    cursor: r.Pool_Cursor
+
+    for mob in r.pool_each(&w.mobs, &cursor) {
+        if mob.kind == 4 && mob.hp > 0 {
             state.boss = true
             break
         }

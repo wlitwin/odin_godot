@@ -77,7 +77,7 @@ resume_duel :: proc(self: ^ReplayQuickdraw, opts: rgd.Session_Options) -> net.Er
 
         return restore_duel(self, &slot.checkpoint, opts)
     } else {
-        cp: net.Checkpoint(game.World, game.Controls, game.Action, game.SEATS)
+        cp: game.Checkpoint
         defer net.checkpoint_destroy(&cp)
         result := storagegd.checkpoint_read(&cp, game.model(), save_path(self), game.CONTENT)
 
@@ -93,11 +93,7 @@ resume_duel :: proc(self: ^ReplayQuickdraw, opts: rgd.Session_Options) -> net.Er
     }
 }
 
-restore_duel :: proc(
-    self: ^ReplayQuickdraw,
-    cp: ^net.Checkpoint(game.World, game.Controls, game.Action, game.SEATS),
-    opts: rgd.Session_Options,
-) -> net.Error {
+restore_duel :: proc(self: ^ReplayQuickdraw, cp: ^game.Checkpoint, opts: rgd.Session_Options) -> net.Error {
     if cp.settings.require_permit || cp.header.policy_id != 0 {
         ui_notice(self, "This duel requires its room recovery service.")
         return .Checkpoint_Policy

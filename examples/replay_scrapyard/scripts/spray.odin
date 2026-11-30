@@ -320,7 +320,7 @@ spray_preparation_ready :: proc(user: rawptr, point: auth.Point, bytes: []u8) ->
         deps^ = {
             point = point,
         }
-        cp: net.Checkpoint(game.World, game.Control, game.Action, game.SEATS)
+        cp: game.Checkpoint
         defer net.checkpoint_destroy(&cp)
         codec := &rgd.session_link(self.session).incoming.archive_codec
 
@@ -354,9 +354,7 @@ spray_preparation_ready :: proc(user: rawptr, point: auth.Point, bytes: []u8) ->
 
 // Cache availability is an authority admission decision, captured in the runner's
 // verdict ledger. Prediction/replay continue to use the pure game reducer.
-session_model :: proc(
-    self: ^ReplayScrapyard,
-) -> net.Model(game.World, game.Control, game.Action, game.Event, game.SEATS) {
+session_model :: proc(self: ^ReplayScrapyard) -> game.Model {
     model := game.model()
     model.action_admission_user = self
     model.action_admit = proc(user: rawptr, seat: u16, action: game.Action) -> bool {

@@ -128,7 +128,7 @@ dockyard_duo_process :: proc(self: ^DockyardDuo, dt: f64) {
         self.controls_consumed += 1
     }
 
-    changes: [320]view.Change(net.Net_Event(Event))
+    changes: [320]view.Change(Net_Event)
     count := rgd.session_changes(s, changes[:])
 
     for change in changes[:count] {

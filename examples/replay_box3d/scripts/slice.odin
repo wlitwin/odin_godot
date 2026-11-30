@@ -22,8 +22,11 @@ import rgd "godot:replay/godot"
 import common "godot:examples/box3d_common"
 import adapter "../shared/adapter"
 
+// This game's Godot-facing Replay instantiation.
+Session :: rgd.Session(common.Game, common.Control, common.Action, common.Event, 2)
+
 Runtime :: struct {
-    session:                                 rgd.Session(common.Game, common.Control, common.Action, common.Event, 2),
+    session:                                 Session,
     codec:                                   adapter.Codec,
     catalog:                                 b.Recovery_Catalog,
     image_owner, codec_owner, session_owner: ph.Owner_Context,
@@ -263,7 +266,7 @@ replay_box3d_ready :: proc(self: ^ReplayBox3d) {
 
         checkpoint, ce := ph.checkpoint_make(
             r.Frame(common.Game){state = game},
-            net.Net_Event(common.Event),
+            adapter.Net_Event,
             world,
             provider,
             allocator = alloc,
@@ -629,7 +632,7 @@ replay_box3d_process :: proc(self: ^ReplayBox3d, dt: f64) {
         }
     }
 
-    changes: [320]v.Change(net.Net_Event(common.Event))
+    changes: [320]v.Change(adapter.Net_Event)
     count := rgd.session_changes(s, changes[:])
 
     for change in changes[:count] {
@@ -664,7 +667,7 @@ replay_box3d_process :: proc(self: ^ReplayBox3d, dt: f64) {
     if self.scripted {
         slice_accepted(self, confirmed)
     } else if self.wall_frames % 30 == 0 {
-        entry: net.Accepted_Input(common.Control, common.Action, 2)
+        entry: adapter.Accepted_Input
         found: bool
 
         if self.hosting {
@@ -737,7 +740,7 @@ replay_box3d_process :: proc(self: ^ReplayBox3d, dt: f64) {
 slice_frame :: proc(self: ^ReplayBox3d, tick: u64) {
     s := &self.state.session
     alloc := meter.allocator(self.scope)
-    checkpoint: r.Complete_Checkpoint(common.Game, net.Net_Event(common.Event))
+    checkpoint: r.Complete_Checkpoint(common.Game, adapter.Net_Event)
     error: r.Error
 
     if self.hosting {
@@ -940,7 +943,7 @@ slice_accepted :: proc(self: ^ReplayBox3d, confirmed: u64) {
     s := &self.state.session
 
     for tick := self.last_audit + 1; tick <= confirmed; tick += 1 {
-        entry: net.Accepted_Input(common.Control, common.Action, 2)
+        entry: adapter.Accepted_Input
         found: bool
 
         if self.hosting {

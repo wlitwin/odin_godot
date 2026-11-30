@@ -78,7 +78,7 @@ hit.contact = {
     subject = {peel_slot, flight_id, peel_center},
     other   = view.Contact_Point(3){player_slot, player_life, player_center},
 }
-r.emit(step, event_id, event_kind, hit)
+r.emit(step, source = event_id, key = event_kind, value = hit)
 ```
 
 Keep a `rgd.Contact_View(3, BODY_COUNT)` in the game's view. Map each existing
@@ -243,15 +243,14 @@ Place a `Node2D` named `Effects` under the starter root at the coin's position. 
 package scripts
 
 import gd "godot:godot"
-import net "godot:replay/net"
 import v "godot:replay/view"
 import scene "godot:replay/godot/scene"
 import game "../shared/game"
 
 Starter_Effects :: struct {
-    flash:        scene.Effect_Route2(net.Net_Event(game.Event), u16, gd.Node2d),
-    sound:        scene.Audio_Route(net.Net_Event(game.Event)),
-    presentation: scene.Presentation(net.Net_Event(game.Event), 2),
+    flash:        scene.Effect_Route2(game.Net_Event, u16, gd.Node2d),
+    sound:        scene.Audio_Route(game.Net_Event),
+    presentation: scene.Presentation(game.Net_Event, 2),
     ready:        bool,
 }
 
@@ -267,8 +266,8 @@ effects_open :: proc(
         return false
     }
 
-    binding := scene.Effect_Binding(net.Net_Event(game.Event), u16, gd.Node2d) {
-        project = proc(event: net.Net_Event(game.Event)) -> (v.Entity_View(u16), bool) {
+    binding := scene.Effect_Binding(game.Net_Event, u16, gd.Node2d) {
+        project = proc(event: game.Net_Event) -> (v.Entity_View(u16), bool) {
             if event.kind != .Gameplay {
                 return {}, false
             }
@@ -292,7 +291,7 @@ effects_open :: proc(
         parent,
         epoch,
         {stream = sound, pitch = 1, gain_db = -8},
-        proc(e: net.Net_Event(game.Event)) -> bool {
+        proc(e: game.Net_Event) -> bool {
             return e.kind == .Gameplay
         },
         .Confirmed,
@@ -317,7 +316,7 @@ effects_close :: proc(fx: ^Starter_Effects) {
 }
 ```
 
-The visual projector selects gameplay events and hands their buyer seat to the scene. `attach` checks the authored scene has the required method. `paint` advances its appearance. The default visual policy is `.Journal`, so a speculative start, update or cancel follows the original occurrence. The fixed sound route uses `.Confirmed`. It retains the stream passed in its cue and allocates two screen voices by default. For spatial audio, supply a spatial cue, a world-space position and at least one world voice. For a moving pickup, include its position at the time of the event in the payload and project that position into the effect.
+`game.Net_Event` is the starter's name for `net.Net_Event(game.Event)`, declared once beside the game's other Replay instantiations in `shared/game/game.odin`. The visual projector selects gameplay events and hands their buyer seat to the scene. `attach` checks the authored scene has the required method. `paint` advances its appearance. The default visual policy is `.Journal`, so a speculative start, update or cancel follows the original occurrence. The fixed sound route uses `.Confirmed`. It retains the stream passed in its cue and allocates two screen voices by default. For spatial audio, supply a spatial cue, a world-space position and at least one world voice. For a moving pickup, include its position at the time of the event in the payload and project that position into the effect.
 
 ### Drive the presenter
 

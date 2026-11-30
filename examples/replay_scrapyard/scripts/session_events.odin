@@ -3,7 +3,6 @@ package replay_scrapyard
 import "core:fmt"
 import gd "godot:godot"
 import r "godot:replay"
-import net "godot:replay/net"
 import rgd "godot:replay/godot"
 import v "godot:replay/view"
 import game "../shared/game"
@@ -12,7 +11,7 @@ import inputgd "godot:replay/godot/input"
 dispatch_session_changes :: proc(self: ^ReplayScrapyard) {
     audio_prepare(self)
     feedback_prepare(self)
-    changes: [320]v.Change(net.Net_Event(game.Event))
+    changes: [320]v.Change(game.Net_Event)
 
     for {
         n := rgd.session_changes(self.session, changes[:])
@@ -31,7 +30,7 @@ dispatch_session_changes :: proc(self: ^ReplayScrapyard) {
     }
 }
 
-observe_action_results :: proc(self: ^ReplayScrapyard, change: v.Change(net.Net_Event(game.Event))) {
+observe_action_results :: proc(self: ^ReplayScrapyard, change: v.Change(game.Net_Event)) {
     event := change.occurrence.value
 
     if event.kind == .Action_Result &&
@@ -76,7 +75,7 @@ observe_action_results :: proc(self: ^ReplayScrapyard, change: v.Change(net.Net_
     }
 }
 
-count_gameplay_effects :: proc(self: ^ReplayScrapyard, change: v.Change(net.Net_Event(game.Event))) {
+count_gameplay_effects :: proc(self: ^ReplayScrapyard, change: v.Change(game.Net_Event)) {
     event := change.occurrence.value
 
     if event.kind == .Gameplay && event.value.kind == .Dash {
@@ -102,7 +101,7 @@ count_gameplay_effects :: proc(self: ^ReplayScrapyard, change: v.Change(net.Net_
     }
 }
 
-trace_shot_query :: proc(self: ^ReplayScrapyard, change: v.Change(net.Net_Event(game.Event))) {
+trace_shot_query :: proc(self: ^ReplayScrapyard, change: v.Change(game.Net_Event)) {
     event := change.occurrence.value
 
     if self.session.authority && scrap_int("RSY_TRACE_QUERY", 0) == 1 {

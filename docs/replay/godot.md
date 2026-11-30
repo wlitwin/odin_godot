@@ -72,6 +72,14 @@ Internet deployment needs its own reachability and admission configuration.
 | `effects/pickup.tscn`, `effects/pickup.wav` | Inspector-assigned flash scene and pickup sound. The flash’s GDScript paints its child. |
 | `main.tscn` | Nodes that display the players, coin, and status |
 
+Each Replay generic the game uses is named once. `shared/game/game.odin`
+declares `Model :: net.Model(World, Control, Action, Event, SEATS)` and
+`Net_Event :: net.Net_Event(Event)` beside the types they combine. Headless
+tools and tests import that package without Godot, so the Godot-facing
+`Session :: rgd.Session(game.World, game.Control, game.Action, game.Event, game.SEATS)`
+lives in `scripts/starter.odin`. Fields and procedures then say `Session`,
+`game.Model` or `game.Net_Event`.
+
 In `replay_starter_ready`, the script copies `rgd.SESSION_OPTIONS`, chooses a
 role, sets content identity, and calls `rgd.session_open`. Treat a failed open as
 a setup error; do not enter the frame loop.

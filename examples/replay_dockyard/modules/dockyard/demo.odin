@@ -31,11 +31,16 @@ Presentation_Cue :: struct {
     index:    u32,
 }
 
+// Godot-facing Replay instantiations of this game.
+Room :: rgd.Room(Game, Control, Action, Event, 2)
+Session :: rgd.Session(Game, Control, Action, Event, 2)
+Cue_Route :: view.Cue_Route(Net_Event, u32)
+
 Runtime :: struct {
-    room:                                    rgd.Room(Game, Control, Action, Event, 2),
+    room:                                    Room,
     // borrowed alias to the single room.session storage
-    session:                                 ^rgd.Session(Game, Control, Action, Event, 2),
-    initial:                                 r.Complete_Checkpoint(Game, net.Net_Event(Event)),
+    session:                                 ^Session,
+    initial:                                 r.Complete_Checkpoint(Game, Net_Event),
     online:                                  Online,
     codec:                                   Codec,
     catalog:                                 b.Recovery_Catalog,
@@ -44,9 +49,9 @@ Runtime :: struct {
     image_owner, codec_owner, session_owner: ph.Owner_Context,
     output:                                  string,
     address:                                 cstring,
-    delivery_route:                          view.Cue_Route(net.Net_Event(Event), u32),
+    delivery_route:                          Cue_Route,
     delivery_route_ready:                    bool,
-    boost_route:                             view.Cue_Route(net.Net_Event(Event), u32),
+    boost_route:                             Cue_Route,
     boost_route_ready:                       bool,
     driver_token_hash:                       [32]u8,
     ready_generation:                        u64,

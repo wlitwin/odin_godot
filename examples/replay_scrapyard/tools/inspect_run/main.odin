@@ -9,8 +9,6 @@ import net "godot:replay/net"
 import assets "godot:replay/assets"
 import game "../../shared/game"
 
-Checkpoint :: net.Checkpoint(game.World, game.Control, game.Action, game.SEATS)
-
 Metadata :: struct {
     path, tick, epoch, content: string,
     hz: u32,
@@ -71,7 +69,7 @@ run :: proc() -> int {
         }
     }
 
-    left, right: Checkpoint
+    left, right: game.Checkpoint
     defer net.checkpoint_destroy(&left)
     defer net.checkpoint_destroy(&right)
 
@@ -154,7 +152,7 @@ run :: proc() -> int {
     return result.total == 0 ? 0 : 1
 }
 
-metadata :: proc(path: string, cp: ^Checkpoint) -> Metadata {
+metadata :: proc(path: string, cp: ^game.Checkpoint) -> Metadata {
     return {
         path,
         fmt.tprintf("%d", cp.frame.tick),
@@ -208,7 +206,7 @@ read_file :: proc(path: string) -> ([]u8, bool) {
     return bytes, true
 }
 
-load_checkpoint :: proc(path: string, cp: ^Checkpoint) -> bool {
+load_checkpoint :: proc(path: string, cp: ^game.Checkpoint) -> bool {
     bytes, ok := read_file(path)
     defer delete(bytes)
 

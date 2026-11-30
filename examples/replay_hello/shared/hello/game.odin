@@ -38,6 +38,10 @@ Event :: struct {
     player:   u8,
 }
 
+// Event key of a shot. Each player is its own event source and fires at most
+// once per tick, so one key per source identifies the shot.
+SHOT_KEY :: 1
+
 Timeline :: r.Timeline(World, Input, Event)
 
 // Scene geometry's immutable simulation representation. Bounds plus one crate.
@@ -65,8 +69,10 @@ initial :: proc() -> World {
 step :: proc(w: ^World, input: Input, ctx: ^r.Step(Event)) {
     walls := WALLS
 
-    for &actor, i in w.actors.values {
-        if !w.actors.alive[i] || actor.kind != .Projectile {
+    cursor: r.Pool_Cursor
+
+    for actor, id in r.pool_each(&w.actors, &cursor) {
+        if actor.kind != .Projectile {
             continue
         }
 
@@ -74,7 +80,7 @@ step :: proc(w: ^World, input: Input, ctx: ^r.Step(Event)) {
         actor.life -= 1
 
         if actor.life == 0 {
-            r.pool_remove(&w.actors, r.Handle(Actor){u32(i), w.actors.generations[i]})
+            r.pool_remove(&w.actors, id)
         }
     }
 
@@ -104,7 +110,7 @@ step :: proc(w: ^World, input: Input, ctx: ^r.Step(Event)) {
             if spawned {
                 w.shots += 1
                 p.cooldown_arm(&w.fire[i], 12)
-                r.emit(ctx, u64(i + 1), 1, Event{position, u8(i)})
+                r.emit(ctx, source = u64(i + 1), key = SHOT_KEY, value = Event{position, u8(i)})
             }
         }
     }

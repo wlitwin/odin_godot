@@ -1,15 +1,14 @@
 package scripts
 
 import gd "godot:godot"
-import net "godot:replay/net"
 import v "godot:replay/view"
 import scene "godot:replay/godot/scene"
 import game "../shared/game"
 
 Starter_Effects :: struct {
-    flash:        scene.Effect_Route2(net.Net_Event(game.Event), u16, gd.Node2d),
-    sound:        scene.Audio_Route(net.Net_Event(game.Event)),
-    presentation: scene.Presentation(net.Net_Event(game.Event), 2),
+    flash:        scene.Effect_Route2(game.Net_Event, u16, gd.Node2d),
+    sound:        scene.Audio_Route(game.Net_Event),
+    presentation: scene.Presentation(game.Net_Event, 2),
     ready:        bool,
 }
 
@@ -25,8 +24,8 @@ effects_open :: proc(
         return false
     }
 
-    binding := scene.Effect_Binding(net.Net_Event(game.Event), u16, gd.Node2d) {
-        project = proc(event: net.Net_Event(game.Event)) -> (v.Entity_View(u16), bool) {
+    binding := scene.Effect_Binding(game.Net_Event, u16, gd.Node2d) {
+        project = proc(event: game.Net_Event) -> (v.Entity_View(u16), bool) {
             if event.kind != .Gameplay {
                 return {}, false
             }
@@ -50,7 +49,7 @@ effects_open :: proc(
         parent,
         epoch,
         {stream = sound, pitch = 1, gain_db = -8},
-        proc(e: net.Net_Event(game.Event)) -> bool {
+        proc(e: game.Net_Event) -> bool {
             return e.kind == .Gameplay
         },
         .Confirmed,

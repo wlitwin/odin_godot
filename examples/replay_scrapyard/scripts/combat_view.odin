@@ -6,6 +6,7 @@ import rgd "godot:replay/godot"
 import "core:math"
 import "core:fmt"
 import gd "godot:godot"
+import r "godot:replay"
 import game "../shared/game"
 import p "godot:replay/play"
 import content "../shared/content"
@@ -107,8 +108,10 @@ combat_paint :: proc(self: ^ReplayScrapyard, observed, predicted: game.World, se
 
     count := 0
 
-    for shot, i in shown.shots.values {
-        if !shown.shots.alive[i] || shot.kind == .Spit || count >= len(self.shot_rigs) {
+    shots: r.Pool_Cursor
+
+    for shot in r.pool_each(shown.shots, &shots) {
+        if shot.kind == .Spit || count >= len(self.shot_rigs) {
             continue
         }
 
@@ -141,36 +144,34 @@ combat_paint :: proc(self: ^ReplayScrapyard, observed, predicted: game.World, se
     for pass in 0 ..< 2 {
         world := pass == 0 ? &forecast : &shown
 
-        for alive, i in world.flashes.alive {
-            if alive {
-                flash := world.flashes.values[i]
+        flashes: r.Pool_Cursor
 
-                if flash.kind != .Lance && flash.kind != .Mend {
-                    continue
-                }
-
-                local := seat != 0 && flash.seat == seat
-
-                if flash.kind == .Cast && world.catalog.abilities[flash.ability].family != .Cone {
-                    local = false
-                }
-
-                if local != (pass == 0) || flash_count >= len(self.flash_rigs) {
-                    continue
-                }
-
-                line := self.flash_rigs[flash_count]
-                flash_count += 1
-                gd.canvas_item_set_visible(line, true)
-                gd.node2d_set_position(line, flash.origin)
-                gd.line2d_clear_points(line)
-                gd.line2d_add_point(line, {0, 0}, -1)
-                gd.line2d_add_point(line, flash.end - flash.origin, -1)
-                color := flash.kind == .Mend ? gd.Color{0.45, 0.95, 0.55, 0.9} : gd.Color{0.75, 0.95, 1, 0.9}
-                left := flash.until > world.clock ? flash.until - world.clock : 0
-                color.a *= min(f32(left) / 9, 1)
-                gd.line2d_set_default_color(line, color)
+        for flash in r.pool_each(world.flashes, &flashes) {
+            if flash.kind != .Lance && flash.kind != .Mend {
+                continue
             }
+
+            local := seat != 0 && flash.seat == seat
+
+            if flash.kind == .Cast && world.catalog.abilities[flash.ability].family != .Cone {
+                local = false
+            }
+
+            if local != (pass == 0) || flash_count >= len(self.flash_rigs) {
+                continue
+            }
+
+            line := self.flash_rigs[flash_count]
+            flash_count += 1
+            gd.canvas_item_set_visible(line, true)
+            gd.node2d_set_position(line, flash.origin)
+            gd.line2d_clear_points(line)
+            gd.line2d_add_point(line, {0, 0}, -1)
+            gd.line2d_add_point(line, flash.end - flash.origin, -1)
+            color := flash.kind == .Mend ? gd.Color{0.45, 0.95, 0.55, 0.9} : gd.Color{0.75, 0.95, 1, 0.9}
+            left := flash.until > world.clock ? flash.until - world.clock : 0
+            color.a *= min(f32(left) / 9, 1)
+            gd.line2d_set_default_color(line, color)
         }
     }
 
@@ -187,37 +188,38 @@ combat_intent :: proc(w: game.World, seat: u16) -> game.Control {
     player := w.players[seat - 1]
     input: game.Control
     best := f32(1e30)
-    target := -1
+    target: ^game.Mob
+    mobs: r.Pool_Cursor
 
-    for alive, i in w.mobs.alive {
-        if alive && w.mobs.values[i].hp > 0 {
-            d := w.mobs.values[i].position - player.position
+    for mob in r.pool_each(&w.mobs, &mobs) {
+        if mob.hp > 0 {
+            d := mob.position - player.position
             distance := d[0] * d[0] + d[1] * d[1]
 
             if distance < best {
-                best, target = distance, i
+                best, target = distance, mob
             }
         }
     }
 
-    if target >= 0 {
-        delta := w.mobs.values[target].position - player.position
+    if target != nil {
+        delta := target.position - player.position
         input.aim = unit(delta)
         input.fire = true
         input.move = best < 100 * 100 ? -input.aim : best > 180 * 180 ? input.aim : [2]f32{}
 
         if _, blocked := arena.clip(&w.layout, player.position + input.aim * 24, delta); blocked {
-            input.move = bot_path(&w.layout, player.position, w.mobs.values[target].position)
+            input.move = bot_path(&w.layout, player.position, target.position)
         }
     } else {
-        for alive, i in w.drops.alive {
-            if alive {
-                d := w.drops.values[i].position - player.position
-                distance := d[0] * d[0] + d[1] * d[1]
+        drops: r.Pool_Cursor
 
-                if distance < best {
-                    best, input.move = distance, bot_path(&w.layout, player.position, w.drops.values[i].position)
-                }
+        for drop in r.pool_each(w.drops, &drops) {
+            d := drop.position - player.position
+            distance := d[0] * d[0] + d[1] * d[1]
+
+            if distance < best {
+                best, input.move = distance, bot_path(&w.layout, player.position, drop.position)
             }
         }
     }

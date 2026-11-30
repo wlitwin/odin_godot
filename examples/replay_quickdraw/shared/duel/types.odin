@@ -122,7 +122,13 @@ normalize :: proc(v: [2]f32) -> [2]f32 {
     return length <= 0.00001 ? [2]f32{} : v / length
 }
 
-model :: proc() -> net.Model(World, Controls, Action, Event, SEATS) {
+// This game's engine-free Replay instantiations. The Godot-facing ones are
+// declared beside the main script in scripts/.
+Model :: net.Model(World, Controls, Action, Event, SEATS)
+Checkpoint :: net.Checkpoint(World, Controls, Action, SEATS)
+Net_Event :: net.Net_Event(Event)
+
+model :: proc() -> Model {
     return {
         step_view = step,
         action = buy,
@@ -177,18 +183,18 @@ state_valid :: proc(w: World) -> bool {
 
     count := u32(0)
 
-    for bullet, i in w.bullets.values {
-        if w.bullets.alive[i] {
-            count += 1
+    cursor: r.Pool_Cursor
 
-            if bullet.key == 0 ||
-               bullet.owner < 1 ||
-               bullet.owner > SEATS ||
-               bullet.life == 0 ||
-               bullet.life > LOB_LIFE ||
-               w.bullets.generations[i] == 0 {
-                return false
-            }
+    for bullet, id in r.pool_each(w.bullets, &cursor) {
+        count += 1
+
+        if bullet.key == 0 ||
+           bullet.owner < 1 ||
+           bullet.owner > SEATS ||
+           bullet.life == 0 ||
+           bullet.life > LOB_LIFE ||
+           id.generation == 0 {
+            return false
         }
     }
 

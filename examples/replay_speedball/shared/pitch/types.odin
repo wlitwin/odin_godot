@@ -93,7 +93,13 @@ initial :: proc(dedicated := false, min_players: u8 = 1, goals_to: u8 = 3, manua
     return w
 }
 
-model :: proc() -> net.Model(World, Controls, Action, Event, SEATS) {
+// This game's engine-free Replay instantiations. The Godot-facing ones are
+// declared beside the main script in scripts/.
+Model :: net.Model(World, Controls, Action, Event, SEATS)
+Checkpoint :: net.Checkpoint(World, Controls, Action, SEATS)
+Net_Event :: net.Net_Event(Event)
+
+model :: proc() -> Model {
     return {
         step = step,
         action = action,

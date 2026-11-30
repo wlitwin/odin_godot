@@ -6,12 +6,12 @@ import "core:fmt"
 import gd "godot:godot"
 import b "godot:box3d"
 import bp "godot:box3d/presentation"
-import net "godot:replay/net"
 import r "godot:replay"
 import rgd "godot:replay/godot"
 import scene "godot:replay/godot/scene"
 import view "godot:replay/view"
 import common "godot:examples/box3d_common"
+import adapter "../shared/adapter"
 
 Visual_Scope :: struct {
     epoch, serial, view_reset, corrections: u64,
@@ -72,7 +72,7 @@ slice_bindings :: proc(game: common.Game, out: []bp.Binding) -> (u32, bp.Error) 
 
 // The declared fixture has initial lives1..initial, then one reusable extra
 // entity at indexinitial. Retired sensor ends map from their payload alone.
-slice_effect_identity :: proc(value: net.Net_Event(common.Event), initial: u64) -> (bp.Identity, bool) {
+slice_effect_identity :: proc(value: adapter.Net_Event, initial: u64) -> (bp.Identity, bool) {
     if value.kind != .Gameplay || value.value.serial == 0 || value.value.lifetime == 0 {
         return {}, false
     }
@@ -81,15 +81,15 @@ slice_effect_identity :: proc(value: net.Net_Event(common.Event), initial: u64) 
     return {entity = life <= initial ? life : initial + 1, lifetime = life}, true
 }
 
-slice_effect_small :: proc(value: net.Net_Event(common.Event)) -> (bp.Identity, bool) {
+slice_effect_small :: proc(value: adapter.Net_Event) -> (bp.Identity, bool) {
     return slice_effect_identity(value, 4)
 }
 
-slice_effect_large :: proc(value: net.Net_Event(common.Event)) -> (bp.Identity, bool) {
+slice_effect_large :: proc(value: adapter.Net_Event) -> (bp.Identity, bool) {
     return slice_effect_identity(value, 32)
 }
 
-slice_presentation_effect :: proc(self: ^ReplayBox3d, change: view.Change(net.Net_Event(common.Event))) {
+slice_presentation_effect :: proc(self: ^ReplayBox3d, change: view.Change(adapter.Net_Event)) {
     project := self.initial == 32 ? slice_effect_large : slice_effect_small
     observed, ok := rgd.physics_effect_observation(change, project)
 

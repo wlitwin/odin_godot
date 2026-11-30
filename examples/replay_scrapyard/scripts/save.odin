@@ -38,7 +38,7 @@ resume_run :: proc(self: ^ReplayScrapyard, options: rgd.Session_Options) -> net.
         return .Wrong_Phase
     }
 
-    cp: net.Checkpoint(game.World, game.Control, game.Action, game.SEATS)
+    cp: game.Checkpoint
     defer net.checkpoint_destroy(&cp)
     bytes: []u8
     bundle: a.Bundle_View
@@ -165,7 +165,7 @@ replay_scrapyard_save_run :: proc(self: ^ReplayScrapyard) -> bool {
         return false
     }
 
-    cp: net.Checkpoint(game.World, game.Control, game.Action, game.SEATS)
+    cp: game.Checkpoint
     defer net.checkpoint_destroy(&cp)
 
     if err := net.checkpoint_capture(&self.session.server, &cp); err != .None {

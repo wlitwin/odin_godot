@@ -10,7 +10,7 @@ import storagegd "godot:replay/godot/storage"
 
 Cave_Browser :: struct {
     identity:       storagegd.Browser_Identity,
-    save:           rgd.Browser_Checkpoint(game.World, game.Control, game.Action, game.Event, game.SEATS),
+    save:           Browser_Checkpoint,
     token:          net.Token,
     token_ready:    bool,
     pending_role:   string,

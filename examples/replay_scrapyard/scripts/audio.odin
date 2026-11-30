@@ -13,7 +13,7 @@ import flow "../shared/flow"
 import scenegd "godot:replay/godot/scene"
 
 Audio :: struct {
-    route: scenegd.Audio_Route(net.Net_Event(game.Event)),
+    route: scenegd.Audio_Route(game.Net_Event),
     observer: sound.Observer,
     streams: [sound.Sfx]gd.Audio_Stream,
     music: [5]gd.Audio_Stream,
@@ -156,7 +156,7 @@ audio_prepare :: proc(self: ^ReplayScrapyard) {
 }
 
 // Full change context preserves deterministic pitch and historical wound lookup.
-audio_project :: proc(raw: rawptr, change: v.Change(net.Net_Event(game.Event))) -> (scenegd.Audio_Cue, bool) {
+audio_project :: proc(raw: rawptr, change: v.Change(game.Net_Event)) -> (scenegd.Audio_Cue, bool) {
     self := cast(^ReplayScrapyard)raw
 
     if change.occurrence.value.kind != .Gameplay {
@@ -187,7 +187,7 @@ audio_project :: proc(raw: rawptr, change: v.Change(net.Net_Event(game.Event))) 
     return value, true
 }
 
-audio_event :: proc(self: ^ReplayScrapyard, change: v.Change(net.Net_Event(game.Event))) {
+audio_event :: proc(self: ^ReplayScrapyard, change: v.Change(game.Net_Event)) {
     a := &self.audio[0]
 
     if !a.ready {

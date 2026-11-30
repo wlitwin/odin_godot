@@ -8,7 +8,13 @@ Action :: struct {
     fire: bool,
 }
 
-network_model :: proc() -> net.Model(World, Controls, Action, Event, 2) {
+// This game's networked Replay instantiations.
+Model :: net.Model(World, Controls, Action, Event, 2)
+Server :: net.Server(World, Controls, Action, Event, 2)
+Client :: net.Client(World, Controls, Action, Event, 2)
+Net_Event :: net.Net_Event(Event)
+
+network_model :: proc() -> Model {
     return {
         step = network_step,
         action = network_action,
@@ -62,7 +68,7 @@ network_action :: proc(w: ^World, seat: u16, action: Action, ctx: ^r.Step(Event)
 
     w.shots += 1
     p.cooldown_arm(&w.fire[i], 12)
-    r.emit(ctx, u64(seat), 1, Event{position, u8(i)})
+    r.emit(ctx, source = u64(seat), key = SHOT_KEY, value = Event{position, u8(i)})
     return true
 }
 
@@ -81,14 +87,12 @@ network_hold :: proc(control: Controls) -> Controls {
 network_state_valid :: proc(w: World) -> bool {
     count := u32(0)
 
-    for actor, i in w.actors.values {
-        if !w.actors.alive[i] {
-            continue
-        }
+    cursor: r.Pool_Cursor
 
+    for actor, id in r.pool_each(w.actors, &cursor) {
         count += 1
 
-        if actor.owner >= 2 || w.actors.generations[i] == 0 {
+        if actor.owner >= 2 || id.generation == 0 {
             return false
         }
 

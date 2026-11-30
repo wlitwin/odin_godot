@@ -2,6 +2,7 @@ package replay_scrapyard
 
 import "core:fmt"
 import gd "godot:godot"
+import r "godot:replay"
 import game "../shared/game"
 import content "../shared/content"
 
@@ -28,9 +29,11 @@ gameplay_status :: proc(w: ^game.World, player: game.Player, seat: u16, inside: 
         )
     }
 
-    for alive, i in w.mobs.alive {
-        if alive && w.mobs.values[i].kind == 4 && w.mobs.values[i].hp > 0 {
-            status = fmt.ctprintf("%s | TITAN %d/%d", status, w.mobs.values[i].hp, w.mobs.values[i].max_hp)
+    cursor: r.Pool_Cursor
+
+    for mob in r.pool_each(w.mobs, &cursor) {
+        if mob.kind == 4 && mob.hp > 0 {
+            status = fmt.ctprintf("%s | TITAN %d/%d", status, mob.hp, mob.max_hp)
             break
         }
     }

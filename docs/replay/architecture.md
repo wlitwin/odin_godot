@@ -167,6 +167,28 @@ Removal clears the payload. Reusing a slot increments its generation; a slot
 whose generation is exhausted is retired. Restoring the frame restores entity
 existence and allocation order as well as payloads.
 
+Visit live entities with `pool_each`. It yields each value with its handle in
+slot order, lowest index first, so a step that depends on visit order stays
+deterministic. Pass the pool's address to receive pointers you can change. Pass
+the pool itself, for example from a World received by value, to receive copies.
+
+```odin
+cursor: r.Pool_Cursor
+
+for entity, id in r.pool_each(&w.entities, &cursor) {
+    entity.ttl -= 1
+
+    if entity.ttl == 0 {
+        r.pool_remove(&w.entities, id)
+    }
+}
+```
+
+Removing the visited entity is safe; the loop continues with the next slot. An
+insert takes the lowest free slot, so the same loop visits it only when that
+slot comes after the current one. Spawn after the pass when a new entity must
+not act on the tick that created it. Declare a new cursor for each loop.
+
 Handles are typed and local to their pool/world. Two pools of the same type still
 require the caller to choose the right pool. They are not yet global network IDs.
 A rewound alternate branch can recreate an ID; a presentation object must resolve
@@ -177,11 +199,23 @@ layer; the pool itself does not supply them.
 
 ## Occurrences
 
-`emit(ctx, source, key, payload)` records an `Occurrence(Event)` with identity
-`(epoch, tick, source, key)`. The author supplies a semantic source and key; the
-loot example combines the action sequence and an effect slot. Reordering two
-unrelated emits does not change identity. Duplicate keys fail the tick instead
-of ambiguously correlating two occurrences.
+`emit(ctx, source = ..., key = ..., value = event)` records an
+`Occurrence(Event)` with identity `(epoch, tick, source, key)`. Both identity
+arguments are integers, so name them at the call site and give fixed keys a
+named constant. The author supplies a semantic source and key; the loot example
+combines the action sequence and an effect slot:
+
+```odin
+r.emit(
+    ctx,
+    source = u64(i + 1),
+    key = effect_key(control.seq, .Take),
+    value = Event{.Item_Taken, u8(i), p.x, amount},
+)
+```
+
+Reordering two unrelated emits does not change identity. Duplicate keys fail the
+tick instead of ambiguously correlating two occurrences.
 
 Replaying replaces the tick's occurrence batch. It does not invoke effect
 callbacks. The [presentation journal](https://github.com/wlitwin/odin_godot/blob/main/replay/view/README.md) compares previous

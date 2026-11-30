@@ -190,7 +190,13 @@ initial :: proc(seed: u32 = 1337, floors: [2]Floor = FLOORS, staging: bool = fal
     return w
 }
 
-model :: proc() -> net.Model(World, Control, Action, Event, SEATS) {
+// This game's engine-free Replay instantiations. The Godot-facing ones are
+// declared beside the main script in scripts/.
+Model :: net.Model(World, Control, Action, Event, SEATS)
+Checkpoint :: net.Checkpoint(World, Control, Action, SEATS)
+Net_Event :: net.Net_Event(Event)
+
+model :: proc() -> Model {
     return {
         authority = {id = 1, apply = observe_authority},
         step = step,
@@ -306,14 +312,12 @@ state_valid :: proc(w: World) -> bool {
 
     count := u32(0)
 
-    for dweller, i in w.dwellers.values {
-        if !w.dwellers.alive[i] {
-            continue
-        }
+    dwellers: r.Pool_Cursor
 
+    for dweller, id in r.pool_each(w.dwellers, &dwellers) {
         count += 1
 
-        if dweller.hp <= 0 || dweller.hp > 70 || w.dwellers.generations[i] == 0 {
+        if dweller.hp <= 0 || dweller.hp > 70 || id.generation == 0 {
             return false
         }
     }
@@ -324,11 +328,9 @@ state_valid :: proc(w: World) -> bool {
 
     count = 0
 
-    for rock, i in w.rocks.values {
-        if !w.rocks.alive[i] {
-            continue
-        }
+    rocks: r.Pool_Cursor
 
+    for rock in r.pool_each(w.rocks, &rocks) {
         count += 1
 
         if rock.shooter < 1 || rock.shooter > SEATS || rock.left == 0 || rock.left > ROCK_TTL {
@@ -342,11 +344,9 @@ state_valid :: proc(w: World) -> bool {
 
     count = 0
 
-    for pickup, i in w.pickups.values {
-        if !w.pickups.alive[i] {
-            continue
-        }
+    pickups: r.Pool_Cursor
 
+    for pickup in r.pool_each(w.pickups, &pickups) {
         count += 1
 
         if !p.stack_valid(pickup.stack, stack_limit(pickup.stack.item)) {

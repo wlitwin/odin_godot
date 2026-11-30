@@ -44,12 +44,7 @@ ReplayDuel :: struct {
     delay:                                                                                           tr.Delay,
     identities:                                                                                      tr.Remap,
     wire:                                                                                            tr.Transport,
-    peer:                                                                                            rb.Runner(
-        game.World,
-        game.Input,
-        game.Event,
-        2,
-    ),
+    peer:                                                                                            game.Runner,
     journal:                                                                                         v.Journal(
         game.Event,
     ),
@@ -67,18 +62,8 @@ ReplayDuel :: struct {
     watch_enet:                                                                                      transportgd.Enet,
     watch_delay:                                                                                     tr.Delay,
     watch_wire:                                                                                      tr.Transport,
-    watch:                                                                                           rb.Watch(
-        game.World,
-        game.Input,
-        game.Event,
-        2,
-    ),
-    watch_source:                                                                                    rb.Watch_Source(
-        game.World,
-        game.Input,
-        game.Event,
-        2,
-    ),
+    watch:                                                                                           game.Watch,
+    watch_source:                                                                                    game.Watch_Source,
     watch_failover, watch_rebound, watch_retired:                                                    bool,
 }
 
@@ -322,7 +307,7 @@ replay_duel_process :: proc(self: ^ReplayDuel, dt: f64) {
         if self.resuming {
             bytes, read_error := duel_archive_read(self)
             defer delete(bytes)
-            archive: rb.Archive(game.World, game.Input, game.Event, 2)
+            archive: game.Archive
             defer rb.archive_destroy(&archive)
 
             if read_error != .None ||
@@ -539,7 +524,7 @@ replay_duel_process :: proc(self: ^ReplayDuel, dt: f64) {
     duel_browser_rooms(self)
 
     if !self.saved && (self.save_requested || (self.saving && frame.tick == 240)) {
-        archive: rb.Archive(game.World, game.Input, game.Event, 2)
+        archive: game.Archive
         defer rb.archive_destroy(&archive)
 
         if rb.archive_capture(&self.peer, &archive) != .None {
@@ -718,16 +703,16 @@ paint :: proc(self: ^ReplayDuel, w: game.World) {
     shots: [16]scenegd.Instance2
     count := 0
 
-    for bullet, i in w.bullets.values {
-        if w.bullets.alive[i] {
-            shots[count] = {
-                key = u64(bullet.id),
-                pose = {position = {f32(bullet.position[0]) / 256, f32(bullet.position[1]) / 256}},
-                scale = {1, 1},
-                color = colors[bullet.owner],
-            }
-            count += 1
+    cursor: r.Pool_Cursor
+
+    for bullet in r.pool_each(w.bullets, &cursor) {
+        shots[count] = {
+            key = u64(bullet.id),
+            pose = {position = {f32(bullet.position[0]) / 256, f32(bullet.position[1]) / 256}},
+            scale = {1, 1},
+            color = colors[bullet.owner],
         }
+        count += 1
     }
 
     scenegd.nodes_present(&self.bullets, shots[:count])

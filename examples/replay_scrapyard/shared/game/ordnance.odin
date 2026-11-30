@@ -44,11 +44,10 @@ proxies :: proc(w: ^World) -> [SEATS + MAX_MOBS]Proxy {
         result[i] = {player.position, player.generation, player.connected && player.in_yard && player.hp > 0}
     }
 
-    for alive, i in w.mobs.alive {
-        if alive {
-            mob := w.mobs.values[i]
-            result[SEATS + i] = {mob.position, w.mobs.generations[i], mob.hp > 0}
-        }
+    cursor: r.Pool_Cursor
+
+    for mob, id in r.pool_each(&w.mobs, &cursor) {
+        result[SEATS + int(id.index)] = {mob.position, id.generation, mob.hp > 0}
     }
 
     return result
@@ -102,34 +101,32 @@ ordnance_valid_borrowed :: proc(w: ^World) -> bool {
         }
     }
 
-    for alive, i in w.flashes.alive {
-        if alive {
-            f := w.flashes.values[i]
+    flashes: r.Pool_Cursor
 
-            if f.kind > .Arc ||
-               (f.seat == 0 && f.kind != .Reaction && f.kind != .Arc) ||
-               (f.status != 0 && !content.status_present(&w.catalog, f.status)) ||
-               f.seat > SEATS ||
-               f.generation == 0 ||
-               f.serial == 0 ||
-               !point_valid(f.origin) ||
-               !content.finite(f.radius) ||
-               f.radius < 0 ||
-               f.radius > 1000 ||
-               f.until == 0 ||
-               (f.ability != 0 && !content.ability_present(&w.catalog, f.ability)) {
+    for f in r.pool_each(&w.flashes, &flashes) {
+        if f.kind > .Arc ||
+           (f.seat == 0 && f.kind != .Reaction && f.kind != .Arc) ||
+           (f.status != 0 && !content.status_present(&w.catalog, f.status)) ||
+           f.seat > SEATS ||
+           f.generation == 0 ||
+           f.serial == 0 ||
+           !point_valid(f.origin) ||
+           !content.finite(f.radius) ||
+           f.radius < 0 ||
+           f.radius > 1000 ||
+           f.until == 0 ||
+           (f.ability != 0 && !content.ability_present(&w.catalog, f.ability)) {
+            return false
+        }
+
+        if f.kind == .Arc && (f.status == 0 || f.radius != 0 || f.ability != 0 || !point_valid(f.end)) {
+            return false
+        }
+
+        // Beams may end outside the arena, at the longest permitted gun's reach.
+        for value in f.end {
+            if !content.finite(value) || abs(value) > 65536 {
                 return false
-            }
-
-            if f.kind == .Arc && (f.status == 0 || f.radius != 0 || f.ability != 0 || !point_valid(f.end)) {
-                return false
-            }
-
-            // Beams may end outside the arena, at the longest permitted gun's reach.
-            for value in f.end {
-                if !content.finite(value) || abs(value) > 65536 {
-                    return false
-                }
             }
         }
     }
@@ -138,9 +135,11 @@ ordnance_valid_borrowed :: proc(w: ^World) -> bool {
 }
 
 flash_step :: proc(w: ^World, tick: u64) {
-    for alive, i in w.flashes.alive {
-        if alive && w.flashes.values[i].until <= tick {
-            r.pool_remove(&w.flashes, r.Handle(Flash){u32(i), w.flashes.generations[i]})
+    cursor: r.Pool_Cursor
+
+    for f, id in r.pool_each(&w.flashes, &cursor) {
+        if f.until <= tick {
+            r.pool_remove(&w.flashes, id)
         }
     }
 }
@@ -151,20 +150,22 @@ flash_add :: proc(w: ^World, flash: Flash, ctx: ^r.Step(Event)) {
     }
 
     // Dense simultaneous blasts shorten the oldest visual, never cancel damage.
-    target := -1
+    oldest: ^Flash
+    oldest_id: r.Handle(Flash)
+    cursor: r.Pool_Cursor
 
-    for alive, i in w.flashes.alive {
-        if alive && (target < 0 || w.flashes.values[i].until < w.flashes.values[target].until) {
-            target = i
+    for f, id in r.pool_each(&w.flashes, &cursor) {
+        if oldest == nil || f.until < oldest.until {
+            oldest, oldest_id = f, id
         }
     }
 
-    if target < 0 || w.flash_evictions == max(u32) {
+    if oldest == nil || w.flash_evictions == max(u32) {
         r.abort(ctx)
         return
     }
 
-    r.pool_remove(&w.flashes, r.Handle(Flash){u32(target), w.flashes.generations[target]})
+    r.pool_remove(&w.flashes, oldest_id)
 
     if _, ok := r.pool_insert(&w.flashes, flash); !ok {
         r.abort(ctx)
@@ -259,19 +260,17 @@ rail_land :: proc(w: ^World, shot: Shot, mend: bool, view: net.View_Time, feedba
     }
 
     if !mend {
-        for alive, i in w.mobs.alive {
-            if alive {
-                proxy := judged[SEATS + i]
-                mob := w.mobs.values[i]
+        cursor: r.Pool_Cursor
 
-                if mob.hp == 0 || !proxy.active || proxy.generation != w.mobs.generations[i] {
-                    continue
-                }
+        for mob, id in r.pool_each(&w.mobs, &cursor) {
+            proxy := judged[SEATS + int(id.index)]
 
-                if _, hit := p.beam_circle(shot.position, segment, proxy.position, w.catalog.mobs[mob.kind].radius);
-                   hit {
-                    damage_mob(w, i, shot, feedback, ctx)
-                }
+            if mob.hp == 0 || !proxy.active || proxy.generation != id.generation {
+                continue
+            }
+
+            if _, hit := p.beam_circle(shot.position, segment, proxy.position, w.catalog.mobs[mob.kind].radius); hit {
+                damage_mob(w, int(id.index), shot, feedback, ctx)
             }
         }
 
@@ -332,8 +331,10 @@ grenade_step :: proc(w: ^World, shot: ^Shot, feedback: ^Notices, ctx: ^r.Step(Ev
     shot.ttl -= 1
     detonate := shot.ttl == 0
 
-    for alive, i in w.mobs.alive {
-        if alive && w.mobs.values[i].hp > 0 && p.in_reach(w.mobs.values[i].position, shot.position, 22) {
+    touching: r.Pool_Cursor
+
+    for mob in r.pool_each(&w.mobs, &touching) {
+        if mob.hp > 0 && p.in_reach(mob.position, shot.position, 22) {
             detonate = true
             break
         }
@@ -368,15 +369,17 @@ grenade_step :: proc(w: ^World, shot: ^Shot, feedback: ^Notices, ctx: ^r.Step(Ev
         notice(feedback, 5, int(shot.seat - 1), 1, shot.position, ctx)
     }
 
-    for alive, i in w.mobs.alive {
-        if alive && w.mobs.values[i].hp > 0 && p.in_reach(w.mobs.values[i].position, shot.position, 72) {
+    caught: r.Pool_Cursor
+
+    for mob, id in r.pool_each(&w.mobs, &caught) {
+        if mob.hp > 0 && p.in_reach(mob.position, shot.position, 72) {
             payload := shot^
 
             if source := credited(w, Credit{shot.seat, shot.generation}); source != nil {
                 payload.damage = boosted_damage(payload.damage, source.boost_damage)
             }
 
-            damage_mob(w, i, payload, feedback, ctx)
+            damage_mob(w, int(id.index), payload, feedback, ctx)
         }
     }
 

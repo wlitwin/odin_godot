@@ -85,7 +85,7 @@ replay_authoring_demo_process :: proc(self: ^ReplayAuthoringDemo, dt: f64) {
         return
     }
 
-    changes: [320]view.Change(net.Net_Event(Event))
+    changes: [320]view.Change(Net_Event)
     count := rgd.session_changes(s, changes[:])
 
     for change in changes[:count] {

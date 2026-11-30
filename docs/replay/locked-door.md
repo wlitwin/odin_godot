@@ -8,7 +8,7 @@ This guide assumes a fresh copy of the starter with working pickup audio and the
 
 Use `keys = 1` and `opened_by = 0` to represent a locked door. When it opens, `keys` becomes zero and `opened_by` records the winning seat. Both values live in the same restorable World as player positions, so the reach check uses the position for the tick being simulated. The shared rule rejects requests when the seat is absent, the player is outside pickup reach, or the key has already been spent.
 
-Give unlock its own action bit. `a.take != a.unlock` accepts exactly one of the two operations. Give the door occurrence key 2 because the coin already uses key 1. A change of winner can now revise or cancel the appropriate presentation. The updated content identity makes the new mechanic explicit when builds meet.
+Give unlock its own action bit. `a.take != a.unlock` accepts exactly one of the two operations. Give the door occurrence its own event key, `DOOR_KEY`, because the coin already uses `PICKUP_KEY`. Naming the `source` and `key` arguments of `r.emit` keeps the two occurrences readable. A change of winner can now revise or cancel the appropriate presentation. The updated content identity makes the new mechanic explicit when builds meet.
 
 **Edits to `shared/game/game.odin`**
 
@@ -33,7 +33,7 @@ Give unlock its own action bit. `a.take != a.unlock` accepts exactly one of the 
  }
  
  Control :: struct {
-@@ -38,15 +40,16 @@
+@@ -38,11 +40,12 @@
  }
  
  Action :: struct {
@@ -46,13 +46,22 @@ Give unlock its own action bit. `a.take != a.unlock` accepts exactly one of the 
 +    door: bool,
  }
  
+ // This game's Replay instantiations. The Godot-facing ones live in scripts/.
+@@ -53,8 +56,12 @@
+ // action takes at most one coin.
+ PICKUP_KEY :: 1
+ 
++// Event key of the door opening. It differs from PICKUP_KEY, so one seat can
++// open the door and take the coin in the same tick.
++DOOR_KEY :: 2
++
  initial :: proc(pickup := DEFAULT_PICKUP) -> World {
 -    return {positions = {220, 420}, coins = 1, pickup = pickup}
 +    return {positions = {220, 420}, coins = 1, keys = 1, pickup = pickup}
  }
  
- model :: proc() -> net.Model(World, Control, Action, Event, SEATS) {
-@@ -71,6 +74,16 @@
+ model :: proc() -> Model {
+@@ -79,6 +86,16 @@
  }
  
  action :: proc(w: ^World, seat: u16, value: Action, ctx: ^r.Step(Event)) -> bool {
@@ -63,22 +72,22 @@ Give unlock its own action bit. `a.take != a.unlock` accepts exactly one of the 
 +           w.keys != 1 || w.opened_by != 0 {return false}
 +        w.keys = 0
 +        w.opened_by = seat
-+        r.emit(ctx, u64(seat), 2, Event{seat = seat, door = true})
++        r.emit(ctx, source = u64(seat), key = DOOR_KEY, value = Event{seat = seat, door = true})
 +        return true
 +    }
      if !value.take ||
         seat == 0 ||
         seat > SEATS ||
-@@ -82,7 +95,7 @@
+@@ -90,7 +107,7 @@
  
      w.coins -= 1
      w.bags[seat - 1] += 1
--    r.emit(ctx, u64(seat), 1, Event{seat})
-+    r.emit(ctx, u64(seat), 1, Event{seat = seat})
+-    r.emit(ctx, source = u64(seat), key = PICKUP_KEY, value = Event{seat})
++    r.emit(ctx, source = u64(seat), key = PICKUP_KEY, value = Event{seat = seat})
      return true
  }
  
-@@ -91,7 +104,7 @@
+@@ -99,7 +116,7 @@
  }
  
  action_valid :: proc(a: Action) -> bool {
@@ -87,15 +96,15 @@ Give unlock its own action bit. `a.take != a.unlock` accepts exactly one of the 
  }
  
  hold :: proc(c: Control) -> Control {
-@@ -102,6 +115,8 @@
-     if w.connected & ~u8(3) != 0 || w.coins > 1 || !pickup_valid(w.pickup) {
+@@ -111,6 +128,8 @@
          return false
      }
-+
-+    if w.opened_by > SEATS || w.keys != u8(w.opened_by == 0) {return false}
  
++    if w.opened_by > SEATS || w.keys != u8(w.opened_by == 0) {return false}
++
      total := u32(w.coins)
  
+     for p, i in w.positions {
 ```
 
 ## Connect Up and expose the result
@@ -107,7 +116,7 @@ Add a method to issue the same unlock action from a hardware press or the checke
 ```diff
 --- a/scripts/starter.odin
 +++ b/scripts/starter.odin
-@@ -15,6 +15,7 @@
+@@ -17,6 +17,7 @@
      owner:            gd.Node2d,
      player_presented: gd.Signal3(int, f32, bool) `gd:"args=index,x,connected"`,
      board_presented:  gd.Signal4(u16, u8, u8, bool) `gd:"args=seat,first_bag,second_bag,coin_visible"`,
@@ -115,7 +124,7 @@ Add a method to issue the same unlock action from a hardware press or the checke
      status_reported:  gd.Signal1(string) `gd:"args=message"`,
      pickup_flash:     gd.Packed_Scene `gd:"export"`,
      pickup_sound:     gd.Audio_Stream `gd:"export"`,
-@@ -114,6 +115,8 @@
+@@ -116,6 +117,8 @@
          control.move = (gd.is_action_pressed("ui_right") ? i8(1) : 0) - (gd.is_action_pressed("ui_left") ? i8(1) : 0)
      }
  
@@ -124,7 +133,7 @@ Add a method to issue the same unlock action from a hardware press or the checke
      if gd.is_action_just_pressed("ui_accept") {
          replay_starter_take(self)
      }
-@@ -153,6 +156,7 @@
+@@ -155,6 +158,7 @@
  }
  
  starter_board :: proc(self: ^ReplayStarter, seat: u16, world: game.World) {
@@ -132,7 +141,7 @@ Add a method to issue the same unlock action from a hardware press or the checke
      replay_starter_emit_board_presented(self, seat, world.bags[0], world.bags[1], world.coins != 0)
  }
  
-@@ -180,6 +184,11 @@
+@@ -182,6 +186,11 @@
  }
  
  @(gd_method)
@@ -144,7 +153,7 @@ Add a method to issue the same unlock action from a hardware press or the checke
  replay_starter_probe :: proc(self: ^ReplayStarter, key: string) -> gd.Int {
      frame, ok := rgd.session_authority_state(&self.session)
  
-@@ -196,6 +205,9 @@
+@@ -198,6 +207,9 @@
      switch key {
      case "seat":
          return gd.Int(seat)
@@ -165,10 +174,10 @@ The starter's confirmed sound accepts gameplay occurrences, so it already covers
 ```diff
 --- a/scripts/effects.odin
 +++ b/scripts/effects.odin
-@@ -27,7 +27,7 @@
+@@ -26,7 +26,7 @@
  
-     binding := scene.Effect_Binding(net.Net_Event(game.Event), u16, gd.Node2d) {
-         project = proc(event: net.Net_Event(game.Event)) -> (v.Entity_View(u16), bool) {
+     binding := scene.Effect_Binding(game.Net_Event, u16, gd.Node2d) {
+         project = proc(event: game.Net_Event) -> (v.Entity_View(u16), bool) {
 -            if event.kind != .Gameplay {
 +            if event.kind != .Gameplay || event.value.door {
                  return {}, false

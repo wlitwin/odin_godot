@@ -15,14 +15,12 @@ project_actor_views :: proc(world: World) -> Actor_Views {
         shots = world.shots,
     }
 
-    for actor, i in world.actors.values {
-        if !world.actors.alive[i] {
-            continue
-        }
+    cursor: r.Pool_Cursor
 
+    for actor, id in r.pool_each(world.actors, &cursor) {
         color := actor.owner == 0 ? [4]f32{0.35, 0.85, 1, 1} : [4]f32{1, 0.62, 0.3, 1}
         result.items[result.count] = {
-            handle = r.Handle(Actor){u32(i), world.actors.generations[i]},
+            handle = id,
             view = {
                 pose = {position = actor.body.position},
                 scale = actor.body.half_size / 8,

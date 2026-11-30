@@ -1,12 +1,11 @@
 package replay_scrapyard
 
 import v "godot:replay/view"
-import net "godot:replay/net"
 import game "../shared/game"
 import views "views"
 
 // Route occurrence identity; the authored runner and weapon scenes own visuals.
-runner_effect :: proc(self: ^ReplayScrapyard, change: v.Change(net.Net_Event(game.Event))) {
+runner_effect :: proc(self: ^ReplayScrapyard, change: v.Change(game.Net_Event)) {
     if change.occurrence.value.kind != .Gameplay {
         return
     }

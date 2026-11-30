@@ -116,7 +116,7 @@ qualification_action_sample :: proc(self: ^DockyardDuo) -> Qualification_Action_
     }
 
     timeline := s.authority ? &s.server.timeline : &s.client.timeline
-    events: [net.WIRE_EVENTS]r.Occurrence(net.Net_Event(Event))
+    events: [net.WIRE_EVENTS]r.Occurrence(Net_Event)
     count, error := r.copy_events(timeline, timeline.head, events[:])
     result.error = error
 

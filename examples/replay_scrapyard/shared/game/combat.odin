@@ -257,51 +257,46 @@ combat_valid_borrowed :: proc(w: ^World) -> bool {
         }
     }
 
-    for alive, i in w.mobs.alive {
-        if alive {
-            m := w.mobs.values[i]
+    mobs: r.Pool_Cursor
 
-            if !content.mob_present(&w.catalog, m.kind) ||
-               m.max_hp == 0 ||
-               m.hp > m.max_hp ||
-               m.tele.left > m.tele.wind ||
-               m.tele.wind >
-                   (w.catalog.mobs[m.kind].pulse.windup > 0 ? w.catalog.mobs[m.kind].pulse.windup : u16(48)) ||
-               !position_valid(m.position) ||
-               (m.hp == 0) != (m.reap_at > 0) {
+    for m in r.pool_each(&w.mobs, &mobs) {
+        if !content.mob_present(&w.catalog, m.kind) ||
+           m.max_hp == 0 ||
+           m.hp > m.max_hp ||
+           m.tele.left > m.tele.wind ||
+           m.tele.wind > (w.catalog.mobs[m.kind].pulse.windup > 0 ? w.catalog.mobs[m.kind].pulse.windup : u16(48)) ||
+           !position_valid(m.position) ||
+           (m.hp == 0) != (m.reap_at > 0) {
+            return false
+        }
+    }
+
+    shots: r.Pool_Cursor
+
+    for s in r.pool_each(&w.shots, &shots) {
+        if s.kind > .Spit ||
+           (s.kind == .Spit) != (s.seat == 0) ||
+           s.seat > SEATS ||
+           s.generation == 0 ||
+           s.serial == 0 ||
+           s.ttl == 0 ||
+           s.ttl > 600 ||
+           !position_valid(s.position) {
+            return false
+        }
+
+        for value in s.velocity {
+            if !content.finite(value) || abs(value) > 100 {
                 return false
             }
         }
     }
 
-    for alive, i in w.shots.alive {
-        if alive {
-            s := w.shots.values[i]
+    drops: r.Pool_Cursor
 
-            if s.kind > .Spit ||
-               (s.kind == .Spit) != (s.seat == 0) ||
-               s.seat > SEATS ||
-               s.generation == 0 ||
-               s.serial == 0 ||
-               s.ttl == 0 ||
-               s.ttl > 600 ||
-               !position_valid(s.position) {
-                return false
-            }
-
-            for value in s.velocity {
-                if !content.finite(value) || abs(value) > 100 {
-                    return false
-                }
-            }
-        }
-    }
-
-    for alive, i in w.drops.alive {
-        if alive {
-            if w.drops.values[i].amount == 0 || !position_valid(w.drops.values[i].position) {
-                return false
-            }
+    for drop in r.pool_each(&w.drops, &drops) {
+        if drop.amount == 0 || !position_valid(drop.position) {
+            return false
         }
     }
 
@@ -481,17 +476,22 @@ mob_step :: proc(w: ^World, feedback: ^Notices, ctx: ^r.Step(Event)) {
         }
     }
 
-    for i in 0 ..< MAX_MOBS {
-        if !w.mobs.alive[i] || w.mobs.values[i].hp == 0 || w.catalog.mobs[w.mobs.values[i].kind].prop {
+    pairs: r.Pool_Cursor
+
+    for a, a_id in r.pool_each(&w.mobs, &pairs) {
+        if a.hp == 0 || w.catalog.mobs[a.kind].prop {
             continue
         }
 
-        for j in i + 1 ..< MAX_MOBS {
-            if !w.mobs.alive[j] || w.mobs.values[j].hp == 0 || w.catalog.mobs[w.mobs.values[j].kind].prop {
+        others := r.Pool_Cursor {
+            next = int(a_id.index) + 1,
+        }
+
+        for b in r.pool_each(&w.mobs, &others) {
+            if b.hp == 0 || w.catalog.mobs[b.kind].prop {
                 continue
             }
 
-            a, b := &w.mobs.values[i], &w.mobs.values[j]
             want := (w.catalog.mobs[a.kind].radius + w.catalog.mobs[b.kind].radius) * 0.9
             delta := b.position - a.position
             d := math.sqrt(delta[0] * delta[0] + delta[1] * delta[1])
@@ -525,24 +525,25 @@ drop_scrap :: proc(w: ^World, position: [2]f32, amount: u32) -> bool {
     // Bounded storage must not destroy money or freeze combat. At saturation,
     // coalesce into the nearest existing pile; stable slot order breaks ties.
     best := f32(1e30)
-    target := -1
+    target: ^Drop
+    cursor: r.Pool_Cursor
 
-    for alive, i in w.drops.alive {
-        if alive && w.drops.values[i].amount <= max(u32) - amount {
-            d := w.drops.values[i].position - position
+    for drop in r.pool_each(&w.drops, &cursor) {
+        if drop.amount <= max(u32) - amount {
+            d := drop.position - position
             distance := d[0] * d[0] + d[1] * d[1]
 
             if distance < best {
-                best, target = distance, i
+                best, target = distance, drop
             }
         }
     }
 
-    if target < 0 {
+    if target == nil {
         return false
     }
 
-    w.drops.values[target].amount += amount
+    target.amount += amount
     return true
 }
 
@@ -551,101 +552,98 @@ damage_mob :: proc(w: ^World, index: int, shot: Shot, feedback: ^Notices, ctx: ^
 }
 
 shot_step :: proc(w: ^World, feedback: ^Notices, ctx: ^r.Step(Event)) {
-    for alive, i in w.shots.alive {
-        if alive {
-            shot := &w.shots.values[i]
+    cursor: r.Pool_Cursor
 
-            if shot.kind == .Spit {
-                spit_step(w, i, feedback, ctx)
-                continue
+    for shot, id in r.pool_each(&w.shots, &cursor) {
+        if shot.kind == .Spit {
+            spit_step(w, id, feedback, ctx)
+            continue
+        }
+
+        if shot.kind == .Grenade {
+            if grenade_step(w, shot, feedback, ctx) {
+                r.pool_remove(&w.shots, id)
             }
 
-            if shot.kind == .Grenade {
-                if grenade_step(w, shot, feedback, ctx) {
-                    r.pool_remove(&w.shots, r.Handle(Shot){u32(i), w.shots.generations[i]})
+            continue
+        }
+
+        nearest, blocked, normal := arena.contact(&w.layout, shot.position, shot.velocity)
+        target := -1
+
+        // Census each flight after prior wounds: a corpse cannot absorb another slug.
+        mobs: r.Pool_Cursor
+
+        for mob, mob_id in r.pool_each(&w.mobs, &mobs) {
+            if mob.hp > 0 {
+                at, hit := p.segment_circle(
+                    shot.position,
+                    shot.position + shot.velocity,
+                    mob.position,
+                    w.catalog.mobs[mob.kind].radius,
+                )
+
+                if hit && (at < nearest || at == nearest && !blocked && target < 0) {
+                    nearest, target = at, int(mob_id.index)
                 }
-
-                continue
             }
+        }
 
-            nearest, blocked, normal := arena.contact(&w.layout, shot.position, shot.velocity)
-            target := -1
+        if target >= 0 {
+            damage_mob(w, target, shot^, feedback, ctx)
+        }
 
-            // Census each flight after prior wounds: a corpse cannot absorb another slug.
-            for live, j in w.mobs.alive {
-                if live && w.mobs.values[j].hp > 0 {
-                    mob := w.mobs.values[j]
-                    at, hit := p.segment_circle(
-                        shot.position,
-                        shot.position + shot.velocity,
-                        mob.position,
-                        w.catalog.mobs[mob.kind].radius,
-                    )
+        shot.position += shot.velocity * nearest
 
-                    if hit && (at < nearest || at == nearest && !blocked && target < 0) {
-                        nearest, target = at, j
-                    }
-                }
-            }
+        if blocked && target < 0 {
+            wall_notice(w, int(id.index), normal, feedback)
+        }
 
-            if target >= 0 {
-                damage_mob(w, target, shot^, feedback, ctx)
-            }
+        shot.ttl -= 1
 
-            shot.position += shot.velocity * nearest
-
-            if blocked && target < 0 {
-                wall_notice(w, i, normal, feedback)
-            }
-
-            shot.ttl -= 1
-
-            if target >= 0 ||
-               blocked ||
-               shot.ttl == 0 ||
-               shot.position[0] < 0 ||
-               shot.position[0] > arena.WIDTH ||
-               shot.position[1] < 0 ||
-               shot.position[1] > arena.HEIGHT {
-                r.pool_remove(&w.shots, r.Handle(Shot){u32(i), w.shots.generations[i]})
-            }
+        if target >= 0 ||
+           blocked ||
+           shot.ttl == 0 ||
+           shot.position[0] < 0 ||
+           shot.position[0] > arena.WIDTH ||
+           shot.position[1] < 0 ||
+           shot.position[1] > arena.HEIGHT {
+            r.pool_remove(&w.shots, id)
         }
     }
 }
 
 pickup_step :: proc(w: ^World, feedback: ^Notices, ctx: ^r.Step(Event)) {
-    for alive, i in w.drops.alive {
-        if alive {
-            drop := &w.drops.values[i]
+    cursor: r.Pool_Cursor
 
-            for &player, seat in w.players {
-                if !player.connected || !player.in_yard || player.hp == 0 {
-                    continue
-                }
-
-                delta := player.position - drop.position
-                distance := math.sqrt(delta[0] * delta[0] + delta[1] * delta[1])
-                reach := f32(52) + (has_part(player.parts, 3) ? 28 : 0)
-
-                if distance > reach {
-                    continue
-                }
-
-                if distance <= 14 {
-                    if player.scrap > max(u32) - drop.amount {
-                        r.abort(ctx)
-                        return
-                    }
-
-                    player.scrap += drop.amount
-                    notice(feedback, 3, seat, drop.amount, drop.position, ctx)
-                    r.pool_remove(&w.drops, r.Handle(Drop){u32(i), w.drops.generations[i]})
-                } else {
-                    drop.position += delta / distance * min(5 + (reach - distance) * 0.08, distance)
-                }
-
-                break
+    for drop, id in r.pool_each(&w.drops, &cursor) {
+        for &player, seat in w.players {
+            if !player.connected || !player.in_yard || player.hp == 0 {
+                continue
             }
+
+            delta := player.position - drop.position
+            distance := math.sqrt(delta[0] * delta[0] + delta[1] * delta[1])
+            reach := f32(52) + (has_part(player.parts, 3) ? 28 : 0)
+
+            if distance > reach {
+                continue
+            }
+
+            if distance <= 14 {
+                if player.scrap > max(u32) - drop.amount {
+                    r.abort(ctx)
+                    return
+                }
+
+                player.scrap += drop.amount
+                notice(feedback, 3, seat, drop.amount, drop.position, ctx)
+                r.pool_remove(&w.drops, id)
+            } else {
+                drop.position += delta / distance * min(5 + (reach - distance) * 0.08, distance)
+            }
+
+            break
         }
     }
 }

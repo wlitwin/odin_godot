@@ -92,13 +92,11 @@ development_apply :: proc(w: ^World, by: u16, command: Development, ctx: ^r.Step
     case .Smite:
         // The normal death/director/drop/reaction machinery decides when the
         // room clears. Bosses and props are intentionally spared by this tool.
-        for alive, i in w.mobs.alive {
-            if alive {
-                mob := w.mobs.values[i]
+        cursor: r.Pool_Cursor
 
-                if mob.hp > 0 && mob.kind != 4 && !w.catalog.mobs[mob.kind].prop {
-                    wound_mob(w, i, 250, credit, &feedback, ctx)
-                }
+        for mob, id in r.pool_each(&w.mobs, &cursor) {
+            if mob.hp > 0 && mob.kind != 4 && !w.catalog.mobs[mob.kind].prop {
+                wound_mob(w, int(id.index), 250, credit, &feedback, ctx)
             }
         }
     }

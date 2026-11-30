@@ -20,6 +20,11 @@ import inputgd "godot:replay/godot/input"
 import scenegd "godot:replay/godot/scene"
 import storagegd "godot:replay/godot/storage"
 
+// This game's Godot-facing Replay instantiations.
+Session :: rgd.Session(game.World, game.Controls, game.Action, game.Event, game.SEATS)
+Room :: rgd.Room(game.World, game.Controls, game.Action, game.Event, game.SEATS)
+Browser_Checkpoint :: rgd.Browser_Checkpoint(game.World, game.Controls, game.Action, game.Event, game.SEATS)
+
 ReplaySpeedball :: struct {
     owner:                                                                       gd.Node2d,
     comms:                                                                       co.Comms,
@@ -30,27 +35,9 @@ ReplaySpeedball :: struct {
     name_sequence:                                                               u64,
     name_submitted:                                                              bool,
     status:                                                                      gd.Label `gd:"onready=Status"`,
-    session:                                                                     ^rgd.Session(
-        game.World,
-        game.Controls,
-        game.Action,
-        game.Event,
-        game.SEATS,
-    ),
-    standalone:                                                                  rgd.Session(
-        game.World,
-        game.Controls,
-        game.Action,
-        game.Event,
-        game.SEATS,
-    ),
-    room:                                                                        rgd.Room(
-        game.World,
-        game.Controls,
-        game.Action,
-        game.Event,
-        game.SEATS,
-    ),
+    session:                                                                     ^Session,
+    standalone:                                                                  Session,
+    room:                                                                        Room,
     recovery_probe:                                                              [1]Pitch_Recovery,
     view_epoch:                                                                  u64,
     view_round, paint_round:                                                     u32,
@@ -226,7 +213,7 @@ connect_pitch :: proc(self: ^ReplaySpeedball, role: string, manual: bool, resume
     gd.print_str("REPLAY_SPEEDBALL_READY")
 }
 
-effect_policy :: proc(e: net.Net_Event(game.Event)) -> v.Policy {
+effect_policy :: proc(e: game.Net_Event) -> v.Policy {
     return e.kind == .Gameplay && e.value.kind == .Goal ? v.Policy.Confirmed : v.Policy.Speculative
 }
 
@@ -414,7 +401,7 @@ replay_speedball_process :: proc(self: ^ReplaySpeedball, dt: f64) {
         }
     }
 
-    changes: [320]v.Change(net.Net_Event(game.Event))
+    changes: [320]v.Change(game.Net_Event)
     n := rgd.session_changes(self.session, changes[:])
 
     for change in changes[:n] {

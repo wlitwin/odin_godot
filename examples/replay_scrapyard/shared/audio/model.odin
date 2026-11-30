@@ -90,11 +90,10 @@ track :: proc(w: ^game.World, epoch, tick: u64) -> Observer {
         o.players[i] = {p.generation, p.warp, p.gun.spent, p.purchases, p.hp, u8(p.gun.mode), p.casts_by_ability}
     }
 
-    for alive, i in w.mobs.alive {
-        if alive {
-            m := w.mobs.values[i]
-            o.mobs[i] = {w.mobs.generations[i], m.shots, m.hp, m.tele.left, true}
-        }
+    cursor: r.Pool_Cursor
+
+    for m, id in r.pool_each(&w.mobs, &cursor) {
+        o.mobs[id.index] = {id.generation, m.shots, m.hp, m.tele.left, true}
     }
 
     return o
@@ -194,26 +193,25 @@ observe :: proc(o: ^Observer, epoch: u64, frame: ^r.Frame(game.World), out: []Cu
         }
     }
 
-    for alive, i in w.mobs.alive {
-        if alive {
-            old := o.mobs[i]
-            m := w.mobs.values[i]
+    mobs: r.Pool_Cursor
 
-            if !old.alive || w.mobs.generations[i] != old.generation {
-                continue
-            }
+    for m, id in r.pool_each(&w.mobs, &mobs) {
+        old := o.mobs[id.index]
 
-            if m.kind == 2 && m.shots > old.shots {
-                put(out, &count, &next.dropped, {.Spit, m.position, true, 0})
-            }
+        if !old.alive || id.generation != old.generation {
+            continue
+        }
 
-            if m.kind == 4 && m.tele.left > 0 && old.left == 0 {
-                put(out, &count, &next.dropped, {.Slam, m.position, true, 0})
-            }
+        if m.kind == 2 && m.shots > old.shots {
+            put(out, &count, &next.dropped, {.Spit, m.position, true, 0})
+        }
 
-            if m.kind == 3 && old.hp > 0 && m.hp == 0 {
-                put(out, &count, &next.dropped, {.Pop, m.position, true, 0})
-            }
+        if m.kind == 4 && m.tele.left > 0 && old.left == 0 {
+            put(out, &count, &next.dropped, {.Slam, m.position, true, 0})
+        }
+
+        if m.kind == 3 && old.hp > 0 && m.hp == 0 {
+            put(out, &count, &next.dropped, {.Pop, m.position, true, 0})
         }
     }
 

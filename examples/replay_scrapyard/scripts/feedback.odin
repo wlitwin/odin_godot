@@ -5,7 +5,6 @@ import "core:math"
 import gd "godot:godot"
 import r "godot:replay"
 import v "godot:replay/view"
-import net "godot:replay/net"
 import rgd "godot:replay/godot"
 import game "../shared/game"
 import flow "../shared/flow"
@@ -328,7 +327,7 @@ feedback_cancel :: proc(f: ^Feedback, id: r.Event_Id) {
     }
 }
 
-feedback_event :: proc(self: ^ReplayScrapyard, change: v.Change(net.Net_Event(game.Event))) {
+feedback_event :: proc(self: ^ReplayScrapyard, change: v.Change(game.Net_Event)) {
     f := &self.feedback[0]
 
     if !f.ready || change.occurrence.value.kind != .Gameplay {

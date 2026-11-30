@@ -22,6 +22,11 @@ import inputgd "godot:replay/godot/input"
 import scenegd "godot:replay/godot/scene"
 import storagegd "godot:replay/godot/storage"
 
+// This game's Godot-facing Replay instantiations.
+Session :: rgd.Session(game.World, game.Controls, game.Action, game.Event, game.SEATS)
+Room :: rgd.Room(game.World, game.Controls, game.Action, game.Event, game.SEATS)
+Browser_Checkpoint :: rgd.Browser_Checkpoint(game.World, game.Controls, game.Action, game.Event, game.SEATS)
+
 ReplayQuickdraw :: struct {
     owner:                                                        gd.Node2d,
     ui:                                                           [1]Quickdraw_UI,
@@ -41,27 +46,9 @@ ReplayQuickdraw :: struct {
     saved_tick, saved_hash, restored_tick, restored_hash:         u64,
     restored_exact:                                               bool,
     status:                                                       gd.Label `gd:"onready=Status"`,
-    session:                                                      ^rgd.Session(
-        game.World,
-        game.Controls,
-        game.Action,
-        game.Event,
-        game.SEATS,
-    ),
-    standalone:                                                   rgd.Session(
-        game.World,
-        game.Controls,
-        game.Action,
-        game.Event,
-        game.SEATS,
-    ),
-    room:                                                         rgd.Room(
-        game.World,
-        game.Controls,
-        game.Action,
-        game.Event,
-        game.SEATS,
-    ),
+    session:                                                      ^Session,
+    standalone:                                                   Session,
+    room:                                                         Room,
     gunners, drones, bullets, rings:                              scenegd.Nodes2,
     feedback:                                                     [1]flow.Feedback,
     drawn:                                                        [game.SEATS]game.Player,
@@ -576,7 +563,7 @@ replay_quickdraw_process :: proc(self: ^ReplayQuickdraw, dt: f64) {
     }
 
     feedback_prepare(self, dt)
-    changes: [320]v.Change(net.Net_Event(game.Event))
+    changes: [320]v.Change(game.Net_Event)
     n := rgd.session_changes(self.session, changes[:])
 
     for change in changes[:n] {

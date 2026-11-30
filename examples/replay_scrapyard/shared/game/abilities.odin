@@ -109,42 +109,38 @@ abilities_valid_borrowed :: proc(w: ^World) -> bool {
         }
     }
 
-    for alive, i in w.lobs.alive {
-        if alive {
-            lob := w.lobs.values[i]
+    lobs: r.Pool_Cursor
 
-            if !content.ability_present(&w.catalog, lob.ability) ||
-               w.catalog.abilities[lob.ability].family != .Lob ||
-               lob.left == 0 ||
-               !point_valid(lob.position) ||
-               !credit_valid(lob.credit) ||
-               lob.credit.seat == 0 ||
-               lob.serial == 0 {
+    for lob in r.pool_each(w.lobs, &lobs) {
+        if !content.ability_present(&w.catalog, lob.ability) ||
+           w.catalog.abilities[lob.ability].family != .Lob ||
+           lob.left == 0 ||
+           !point_valid(lob.position) ||
+           !credit_valid(lob.credit) ||
+           lob.credit.seat == 0 ||
+           lob.serial == 0 {
+            return false
+        }
+
+        for value in lob.velocity {
+            if !content.finite(value) || abs(value) > 100 {
                 return false
-            }
-
-            for value in lob.velocity {
-                if !content.finite(value) || abs(value) > 100 {
-                    return false
-                }
             }
         }
     }
 
-    for alive, i in w.zones.alive {
-        if alive {
-            zone := w.zones.values[i]
+    zones: r.Pool_Cursor
 
-            if !content.ability_present(&w.catalog, zone.ability) ||
-               w.catalog.abilities[zone.ability].family != .Zone ||
-               zone.left == 0 ||
-               zone.left > w.catalog.abilities[zone.ability].duration ||
-               !point_valid(zone.position) ||
-               !credit_valid(zone.credit) ||
-               zone.credit.seat == 0 ||
-               zone.serial == 0 {
-                return false
-            }
+    for zone in r.pool_each(w.zones, &zones) {
+        if !content.ability_present(&w.catalog, zone.ability) ||
+           w.catalog.abilities[zone.ability].family != .Zone ||
+           zone.left == 0 ||
+           zone.left > w.catalog.abilities[zone.ability].duration ||
+           !point_valid(zone.position) ||
+           !credit_valid(zone.credit) ||
+           zone.credit.seat == 0 ||
+           zone.serial == 0 {
+            return false
         }
     }
 
@@ -257,54 +253,52 @@ cast_ability :: proc(w: ^World, seat: u16, slot: u8, aim: [2]f32, aim_is_point: 
 }
 
 lob_step :: proc(w: ^World, feedback: ^Notices, ctx: ^r.Step(Event)) {
-    for alive, i in w.lobs.alive {
-        if alive {
-            lob := &w.lobs.values[i]
-            lob.position += lob.velocity
-            lob.left -= 1
+    cursor: r.Pool_Cursor
 
-            if lob.left > 0 {
-                continue
-            }
+    for lob, id in r.pool_each(&w.lobs, &cursor) {
+        lob.position += lob.velocity
+        lob.left -= 1
 
-            row := w.catalog.abilities[lob.ability]
+        if lob.left > 0 {
+            continue
+        }
 
-            // The original lob delivers status only, despite the shared damage column.
-            if row.status != 0 {
-                for live, target in w.mobs.alive {
-                    if live &&
-                       w.mobs.values[target].hp > 0 &&
-                       p.in_reach(lob.position, w.mobs.values[target].position, row.radius) {
-                        apply_status(w, mob_target(w, target), row.status, lob.credit, feedback, ctx)
-                    }
+        row := w.catalog.abilities[lob.ability]
+
+        // The original lob delivers status only, despite the shared damage column.
+        if row.status != 0 {
+            mobs: r.Pool_Cursor
+
+            for mob, mob_id in r.pool_each(&w.mobs, &mobs) {
+                if mob.hp > 0 && p.in_reach(lob.position, mob.position, row.radius) {
+                    apply_status(w, mob_target(w, int(mob_id.index)), row.status, lob.credit, feedback, ctx)
                 }
             }
-
-            world_flash(w, lob.position, row.radius, row.status, lob.credit, ctx)
-            add_count(&w.lobs_landed, 1, ctx)
-            r.pool_remove(&w.lobs, r.Handle(Lob){u32(i), w.lobs.generations[i]})
         }
+
+        world_flash(w, lob.position, row.radius, row.status, lob.credit, ctx)
+        add_count(&w.lobs_landed, 1, ctx)
+        r.pool_remove(&w.lobs, id)
     }
 }
 
 zone_step :: proc(w: ^World, feedback: ^Notices, ctx: ^r.Step(Event)) {
-    for alive, i in w.zones.alive {
-        if alive {
-            zone := &w.zones.values[i]
-            row := w.catalog.abilities[zone.ability]
-            zone.left -= 1
+    cursor: r.Pool_Cursor
 
-            if zone.left == 0 {
-                r.pool_remove(&w.zones, r.Handle(Zone){u32(i), w.zones.generations[i]})
-                continue
-            }
+    for zone, id in r.pool_each(&w.zones, &cursor) {
+        row := w.catalog.abilities[zone.ability]
+        zone.left -= 1
 
-            if zone.left % row.pulse != 0 {
-                continue
-            }
-
-            area_damage(w, zone.position, row.radius, zone.wound, row.status, zone.credit, feedback, ctx)
-            add_count(&w.zone_pulses, 1, ctx)
+        if zone.left == 0 {
+            r.pool_remove(&w.zones, id)
+            continue
         }
+
+        if zone.left % row.pulse != 0 {
+            continue
+        }
+
+        area_damage(w, zone.position, row.radius, zone.wound, row.status, zone.credit, feedback, ctx)
+        add_count(&w.zone_pulses, 1, ctx)
     }
 }

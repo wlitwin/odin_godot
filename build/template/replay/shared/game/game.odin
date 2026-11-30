@@ -45,11 +45,19 @@ Event :: struct {
     seat: u16,
 }
 
+// This game's Replay instantiations. The Godot-facing ones live in scripts/.
+Model :: net.Model(World, Control, Action, Event, SEATS)
+Net_Event :: net.Net_Event(Event)
+
+// Event key of a pickup. The taking seat is the event source, and one accepted
+// action takes at most one coin.
+PICKUP_KEY :: 1
+
 initial :: proc(pickup := DEFAULT_PICKUP) -> World {
     return {positions = {220, 420}, coins = 1, pickup = pickup}
 }
 
-model :: proc() -> net.Model(World, Control, Action, Event, SEATS) {
+model :: proc() -> Model {
     return {
         step = step,
         action = action,
@@ -82,7 +90,7 @@ action :: proc(w: ^World, seat: u16, value: Action, ctx: ^r.Step(Event)) -> bool
 
     w.coins -= 1
     w.bags[seat - 1] += 1
-    r.emit(ctx, u64(seat), 1, Event{seat})
+    r.emit(ctx, source = u64(seat), key = PICKUP_KEY, value = Event{seat})
     return true
 }
 

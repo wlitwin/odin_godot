@@ -133,8 +133,10 @@ effects_valid_borrowed :: proc(w: ^World) -> bool {
         }
     }
 
-    for &mob, i in w.mobs.values {
-        if w.mobs.alive[i] && !valid_set(&w.catalog, mob.fx[:], mob.fx_credit[:]) {
+    cursor: r.Pool_Cursor
+
+    for mob in r.pool_each(&w.mobs, &cursor) {
+        if !valid_set(&w.catalog, mob.fx[:], mob.fx_credit[:]) {
             return false
         }
     }
@@ -244,12 +246,12 @@ apply_status :: proc(
             case .Spread:
                 out := row.output != 0 ? row.output : kind
 
-                for alive, i in w.mobs.alive {
-                    if alive &&
-                       w.mobs.values[i].hp > 0 &&
-                       p.in_reach(position, w.mobs.values[i].position, row.radius) {
-                        spread_arc(w, position, w.mobs.values[i].position, out, credit, ctx)
-                        apply_status(w, mob_target(w, i), out, credit, feedback, ctx, depth - 1)
+                mobs: r.Pool_Cursor
+
+                for mob, id in r.pool_each(&w.mobs, &mobs) {
+                    if mob.hp > 0 && p.in_reach(position, mob.position, row.radius) {
+                        spread_arc(w, position, mob.position, out, credit, ctx)
+                        apply_status(w, mob_target(w, int(id.index)), out, credit, feedback, ctx, depth - 1)
                     }
                 }
 
@@ -377,14 +379,16 @@ area_damage :: proc(
     feedback: ^Notices,
     ctx: ^r.Step(Event),
 ) {
-    for alive, i in w.mobs.alive {
-        if alive && w.mobs.values[i].hp > 0 && p.in_reach(position, w.mobs.values[i].position, radius) {
-            if damage > 0 && wound_mob(w, i, damage, credit, feedback, ctx) {
+    cursor: r.Pool_Cursor
+
+    for mob, id in r.pool_each(&w.mobs, &cursor) {
+        if mob.hp > 0 && p.in_reach(position, mob.position, radius) {
+            if damage > 0 && wound_mob(w, int(id.index), damage, credit, feedback, ctx) {
                 continue
             }
 
             if status != 0 {
-                apply_status(w, mob_target(w, i), status, credit, feedback, ctx)
+                apply_status(w, mob_target(w, int(id.index)), status, credit, feedback, ctx)
             }
         }
     }

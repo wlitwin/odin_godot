@@ -61,7 +61,14 @@ initial :: proc(seed: u64 = 1) -> World {
     }
 }
 
-model :: proc() -> rb.Model(World, Input, Event, 2) {
+// This game's peer-to-peer Replay instantiations.
+Model :: rb.Model(World, Input, Event, 2)
+Runner :: rb.Runner(World, Input, Event, 2)
+Watch :: rb.Watch(World, Input, Event, 2)
+Watch_Source :: rb.Watch_Source(World, Input, Event, 2)
+Archive :: rb.Archive(World, Input, Event, 2)
+
+model :: proc() -> Model {
     return {step = step, input_valid = input_valid, state_valid = state_valid, hold = proc(i: Input) -> Input {
             return {axis = i.axis}
         }}
@@ -87,13 +94,13 @@ state_valid :: proc(w: World) -> bool {
 
     count := u32(0)
 
-    for b, i in w.bullets.values {
-        if w.bullets.alive[i] {
-            count += 1
+    cursor: r.Pool_Cursor
 
-            if b.owner > 1 || b.remaining == 0 || b.remaining > 40 || b.id == 0 || w.bullets.generations[i] == 0 {
-                return false
-            }
+    for b, id in r.pool_each(w.bullets, &cursor) {
+        count += 1
+
+        if b.owner > 1 || b.remaining == 0 || b.remaining > 40 || b.id == 0 || id.generation == 0 {
+            return false
         }
     }
 
@@ -190,38 +197,38 @@ step :: proc(w: ^World, inputs: [2]Input, ctx: ^r.Step(Event)) {
     // All bullets resolve before damage is applied: same-tick trades are symmetric.
     damage: [2]u8
 
-    for &bullet, i in w.bullets.values {
-        if w.bullets.alive[i] {
-            x, ok := d.add(bullet.position[0], bullet.speed)
+    cursor: r.Pool_Cursor
 
-            if !ok {
+    for bullet, id in r.pool_each(&w.bullets, &cursor) {
+        x, ok := d.add(bullet.position[0], bullet.speed)
+
+        if !ok {
+            r.abort(ctx)
+            return
+        }
+
+        bullet.position[0] = x
+        bullet.remaining -= 1
+        victim := 1 - int(bullet.owner)
+        fighter := w.fighters[victim]
+        dx := i64(bullet.position[0]) - i64(fighter.position[0])
+        dy := i64(bullet.position[1]) - i64(fighter.position[1])
+        hit := fighter.hp > 0 && dx >= -10 * 256 && dx <= 10 * 256 && dy >= -18 * 256 && dy <= 18 * 256
+
+        if hit {
+            damage[victim] += 1
+
+            if w.hits == max(u32) {
                 r.abort(ctx)
                 return
             }
 
-            bullet.position[0] = x
-            bullet.remaining -= 1
-            victim := 1 - int(bullet.owner)
-            fighter := w.fighters[victim]
-            dx := i64(bullet.position[0]) - i64(fighter.position[0])
-            dy := i64(bullet.position[1]) - i64(fighter.position[1])
-            hit := fighter.hp > 0 && dx >= -10 * 256 && dx <= 10 * 256 && dy >= -18 * 256 && dy <= 18 * 256
+            w.hits += 1
+            r.emit(ctx, 100 + u64(bullet.id), 2, Event{.Hit, u8(victim), bullet.id, fighter.position})
+        }
 
-            if hit {
-                damage[victim] += 1
-
-                if w.hits == max(u32) {
-                    r.abort(ctx)
-                    return
-                }
-
-                w.hits += 1
-                r.emit(ctx, 100 + u64(bullet.id), 2, Event{.Hit, u8(victim), bullet.id, fighter.position})
-            }
-
-            if hit || bullet.remaining == 0 || x < 0 || x > 640 * 256 {
-                r.pool_remove(&w.bullets, r.Handle(Bullet){u32(i), w.bullets.generations[i]})
-            }
+        if hit || bullet.remaining == 0 || x < 0 || x > 640 * 256 {
+            r.pool_remove(&w.bullets, id)
         }
     }
 

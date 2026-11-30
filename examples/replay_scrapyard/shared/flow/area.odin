@@ -58,39 +58,34 @@ buff_points :: proc(o: ^Buff_Observer, w: ^game.World, epoch: u64, out: []Buff_P
     o.high = w.clock
     count := 0
 
-    for alive, i in w.flashes.alive {
-        if alive {
-            f := w.flashes.values[i]
+    cursor: r.Pool_Cursor
 
-            if f.kind != .Cast ||
-               w.catalog.abilities[f.ability].family != .Buff ||
-               f.until < 17 ||
-               f.until <= w.clock {
-                continue
-            }
-
-            born := f.until - 17
-
-            if born <= previous || born > w.clock {
-                continue
-            }
-
-            if count == len(out) {
-                o.dropped += 1
-                continue
-            }
-
-            out[count] = {
-                {
-                    epoch = epoch,
-                    tick = born,
-                    source = u64(f.generation) << 32 | u64(f.seat),
-                    key = u64(1) << 40 | u64(f.serial),
-                },
-                f.origin,
-            }
-            count += 1
+    for f in r.pool_each(&w.flashes, &cursor) {
+        if f.kind != .Cast || w.catalog.abilities[f.ability].family != .Buff || f.until < 17 || f.until <= w.clock {
+            continue
         }
+
+        born := f.until - 17
+
+        if born <= previous || born > w.clock {
+            continue
+        }
+
+        if count == len(out) {
+            o.dropped += 1
+            continue
+        }
+
+        out[count] = {
+            {
+                epoch = epoch,
+                tick = born,
+                source = u64(f.generation) << 32 | u64(f.seat),
+                key = u64(1) << 40 | u64(f.serial),
+            },
+            f.origin,
+        }
+        count += 1
     }
 
     return count

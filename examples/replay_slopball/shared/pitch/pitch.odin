@@ -187,7 +187,13 @@ state_valid :: proc(w: World) -> bool {
     return true
 }
 
-model :: proc() -> net.Model(World, Control, Action, Event, SEATS) {
+// This game's engine-free Replay instantiations. The Godot-facing ones are
+// declared beside the main script in scripts/.
+Model :: net.Model(World, Control, Action, Event, SEATS)
+Checkpoint :: net.Checkpoint(World, Control, Action, SEATS)
+Net_Event :: net.Net_Event(Event)
+
+model :: proc() -> Model {
     return {
         control_timing = .Latest_Observation,
         step = step,

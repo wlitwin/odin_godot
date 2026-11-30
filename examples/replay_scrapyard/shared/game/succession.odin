@@ -33,13 +33,11 @@ observe_authority :: proc(w: ^World, _: net.Authority_Observation, ctx: ^r.Step(
         boundary := ctx.tick - 1
         w.director.rest_until = boundary + SUCCESSION_GRACE
 
-        for alive, i in w.mobs.alive {
-            if !alive {
-                continue
-            }
+        cursor: r.Pool_Cursor
 
-            w.mobs.values[i].next_act = boundary + SUCCESSION_GRACE
-            w.mobs.values[i].next_add = boundary + SUCCESSION_GRACE
+        for mob in r.pool_each(&w.mobs, &cursor) {
+            mob.next_act = boundary + SUCCESSION_GRACE
+            mob.next_add = boundary + SUCCESSION_GRACE
         }
 
         if w.stage == .Over {

@@ -20,6 +20,11 @@ import inputgd "godot:replay/godot/input"
 import scenegd "godot:replay/godot/scene"
 import storagegd "godot:replay/godot/storage"
 
+// This game's Godot-facing Replay instantiations.
+Session :: rgd.Session(game.World, game.Controls, game.Action, game.Event, game.SEATS)
+Room :: rgd.Room(game.World, game.Controls, game.Action, game.Event, game.SEATS)
+Browser_Checkpoint :: rgd.Browser_Checkpoint(game.World, game.Controls, game.Action, game.Event, game.SEATS)
+
 ReplayClaimball :: struct {
     owner:                                                                       gd.Node2d,
     ui:                                                                          [1]Claimball_UI,
@@ -36,27 +41,9 @@ ReplayClaimball :: struct {
     browser_launch:                                                              string,
     browser_save:                                                                [1]Claimball_Browser_Save,
     status:                                                                      gd.Label `gd:"onready=Status"`,
-    standalone:                                                                  rgd.Session(
-        game.World,
-        game.Controls,
-        game.Action,
-        game.Event,
-        game.SEATS,
-    ),
-    session:                                                                     ^rgd.Session(
-        game.World,
-        game.Controls,
-        game.Action,
-        game.Event,
-        game.SEATS,
-    ),
-    room:                                                                        rgd.Room(
-        game.World,
-        game.Controls,
-        game.Action,
-        game.Event,
-        game.SEATS,
-    ),
+    standalone:                                                                  Session,
+    session:                                                                     ^Session,
+    room:                                                                        Room,
     recovery_probe:                                                              [1]Pitch_Recovery,
     view_epoch:                                                                  u64,
     players, ball:                                                               scenegd.Nodes2,
@@ -236,7 +223,7 @@ connect_pitch :: proc(self: ^ReplayClaimball, role: string, manual: bool, resume
     gd.print_str("REPLAY_CLAIMBALL_READY")
 }
 
-effect_policy :: proc(e: net.Net_Event(game.Event)) -> v.Policy {
+effect_policy :: proc(e: game.Net_Event) -> v.Policy {
     return e.kind == .Gameplay && e.value.kind == .Goal ? v.Policy.Confirmed : v.Policy.Speculative
 }
 
@@ -459,7 +446,7 @@ replay_claimball_process :: proc(self: ^ReplayClaimball, dt: f64) {
         }
     }
 
-    changes: [320]v.Change(net.Net_Event(game.Event))
+    changes: [320]v.Change(game.Net_Event)
     n := rgd.session_changes(self.session, changes[:])
 
     for change in changes[:n] {

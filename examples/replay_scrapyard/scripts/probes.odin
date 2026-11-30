@@ -40,10 +40,10 @@ replay_scrapyard_probe :: proc(self: ^ReplayScrapyard, name: string, wanted: gd.
     case "props":
         count := gd.Int(0)
 
-        for alive, i in frame.state.mobs.alive {
-            if alive &&
-               frame.state.mobs.values[i].hp > 0 &&
-               frame.state.catalog.mobs[frame.state.mobs.values[i].kind].prop {
+        cursor: r.Pool_Cursor
+
+        for mob in r.pool_each(frame.state.mobs, &cursor) {
+            if mob.hp > 0 && frame.state.catalog.mobs[mob.kind].prop {
                 count += 1
             }
         }
@@ -111,10 +111,10 @@ replay_scrapyard_probe :: proc(self: ^ReplayScrapyard, name: string, wanted: gd.
     case "mob_hp":
         return gd.Int(frame.state.mobs.values[int(clamp(wanted, 1, game.MAX_MOBS)) - 1].hp)
     case "zone_left":
-        for alive, i in frame.state.zones.alive {
-            if alive {
-                return gd.Int(frame.state.zones.values[i].left)
-            }
+        cursor: r.Pool_Cursor
+
+        for zone in r.pool_each(frame.state.zones, &cursor) {
+            return gd.Int(zone.left)
         }
 
         return 0
@@ -266,8 +266,10 @@ replay_scrapyard_probe :: proc(self: ^ReplayScrapyard, name: string, wanted: gd.
     case "mobs":
         count := gd.Int(0)
 
-        for alive, i in frame.state.mobs.alive {
-            if alive && frame.state.mobs.values[i].hp > 0 {
+        cursor: r.Pool_Cursor
+
+        for mob in r.pool_each(frame.state.mobs, &cursor) {
+            if mob.hp > 0 {
                 count += 1
             }
         }

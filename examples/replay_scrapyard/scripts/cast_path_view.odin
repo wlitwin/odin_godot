@@ -5,6 +5,7 @@ import rgd "godot:replay/godot"
 
 import "core:fmt"
 import gd "godot:godot"
+import r "godot:replay"
 import game "../shared/game"
 import flow "../shared/flow"
 import play "godot:replay/play"
@@ -108,12 +109,12 @@ flame_rig_paint :: proc(
 }
 
 flame_hits_mob :: proc(observed: ^game.World, from, to: [2]f32) -> bool {
-    for alive, index in observed.mobs.alive {
-        if !alive || observed.mobs.values[index].hp == 0 {
+    cursor: r.Pool_Cursor
+
+    for mob in r.pool_each(&observed.mobs, &cursor) {
+        if mob.hp == 0 {
             continue
         }
-
-        mob := &observed.mobs.values[index]
 
         if _, hit := play.segment_circle(from, to, mob.position, observed.catalog.mobs[mob.kind].radius); hit {
             return true

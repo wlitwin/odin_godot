@@ -252,14 +252,13 @@ hurt_player :: proc(
 }
 
 step_rocks :: proc(w: ^World, ctx: ^r.Step(Event)) {
-    for &rock, i in w.rocks.values {
-        if !w.rocks.alive[i] {
-            continue
-        }
+    rocks: r.Pool_Cursor
 
+    for rock, id in r.pool_each(&w.rocks, &rocks) {
         from, to := rock.position, rock.position + rock.velocity
         closest := f32(2)
-        victim, dweller := -1, -1
+        victim := -1
+        struck: r.Handle(Dweller)
 
         for player, j in w.players {
             if !player.connected || player.hp <= 0 || j + 1 == int(rock.shooter) {
@@ -267,55 +266,42 @@ step_rocks :: proc(w: ^World, ctx: ^r.Step(Event)) {
             }
 
             if at, hit := p.segment_circle(from, to, player.position, BODY_RADIUS); hit && at < closest {
-                closest, victim, dweller = at, j, -1
+                closest, victim, struck = at, j, {}
             }
         }
 
-        for target, j in w.dwellers.values {
-            if !w.dwellers.alive[j] {
-                continue
-            }
+        dwellers: r.Pool_Cursor
 
+        for target, target_id in r.pool_each(w.dwellers, &dwellers) {
             if at, hit := p.segment_circle(from, to, target.position, BODY_RADIUS); hit && at < closest {
-                closest, dweller, victim = at, j, -1
+                closest, struck, victim = at, target_id, -1
             }
         }
 
+        rock_source := u64(1) << 60 | u64(id.generation) << 16 | u64(id.index)
         contact := v.Contact(2) {
             kind    = .Hit,
             group   = contact_group(w),
-            subject = v.contact_point(body(.Rock, i, u64(w.rocks.generations[i])), from + (to - from) * closest),
+            subject = v.contact_point(body(.Rock, int(id.index), u64(id.generation)), from + (to - from) * closest),
             retires = true,
         }
 
         if victim >= 0 {
             player := w.players[victim]
             contact.other = v.contact_point(body(.Player, victim, player_life(player)), player.position)
-            hurt_player(
-                w,
-                victim,
-                ROCK_DAMAGE,
-                rock.shooter,
-                true,
-                u64(1) << 60 | u64(w.rocks.generations[i]) << 16 | u64(i),
-                ctx,
-                contact,
-            )
+            hurt_player(w, victim, ROCK_DAMAGE, rock.shooter, true, rock_source, ctx, contact)
         }
 
-        if dweller >= 0 {
-            target := &w.dwellers.values[dweller]
+        if target, found := r.pool_get(&w.dwellers, struck); found {
+            dweller := int(struck.index)
 
             // The projectile identifies this occurrence; its key retains the
             // victim's exact generation even if the pool slot is recycled.
-            contact.other = v.contact_point(
-                body(.Dweller, dweller, u64(w.dwellers.generations[dweller])),
-                target.position,
-            )
-            target_key := u64(w.dwellers.generations[dweller]) << 32 | u64(dweller + 1)
+            contact.other = v.contact_point(body(.Dweller, dweller, u64(struck.generation)), target.position)
+            target_key := u64(struck.generation) << 32 | u64(dweller + 1)
             r.emit(
                 ctx,
-                u64(1) << 60 | u64(w.rocks.generations[i]) << 16 | u64(i),
+                rock_source,
                 target_key,
                 Event{contact = contact, kind = .Hit, position = target.position, amount = ROCK_DAMAGE},
             )
@@ -327,12 +313,12 @@ step_rocks :: proc(w: ^World, ctx: ^r.Step(Event)) {
                 position := target.position
                 w.players[rock.shooter - 1].slain += 1
                 spawn_pickup(w, position, p.Stack{TORCH, 1})
-                r.pool_remove(&w.dwellers, r.Handle(Dweller){u32(dweller), w.dwellers.generations[dweller]})
+                r.pool_remove(&w.dwellers, struck)
                 director_note_death(w, ctx)
                 r.emit(
                     ctx,
                     2000 + u64(dweller),
-                    u64(w.dwellers.generations[dweller]),
+                    u64(struck.generation),
                     Event{kind = .Slain, position = position, seat = rock.shooter, amount = 1},
                 )
             }
@@ -341,8 +327,8 @@ step_rocks :: proc(w: ^World, ctx: ^r.Step(Event)) {
         rock.position = to
         rock.left -= 1
 
-        if victim >= 0 || dweller >= 0 || rock.left == 0 {
-            r.pool_remove(&w.rocks, r.Handle(Rock){u32(i), w.rocks.generations[i]})
+        if victim >= 0 || struck.generation != 0 || rock.left == 0 {
+            r.pool_remove(&w.rocks, id)
         }
     }
 }
@@ -421,11 +407,9 @@ director_note_death :: proc(w: ^World, ctx: ^r.Step(Event)) {
 step_dwellers :: proc(w: ^World, ctx: ^r.Step(Event)) {
     def := world_floor(w)
 
-    for &dweller, i in w.dwellers.values {
-        if !w.dwellers.alive[i] {
-            continue
-        }
+    cursor: r.Pool_Cursor
 
+    for dweller, id in r.pool_each(&w.dwellers, &cursor) {
         if dweller.bite_cd > 0 {
             dweller.bite_cd -= 1
         }
@@ -459,15 +443,7 @@ step_dwellers :: proc(w: ^World, ctx: ^r.Step(Event)) {
 
                 if dweller.bite_cd == 0 {
                     dweller.bite_cd = 30
-                    hurt_player(
-                        w,
-                        nearest,
-                        10,
-                        0,
-                        false,
-                        u64(2) << 60 | u64(w.dwellers.generations[i]) << 16 | u64(i),
-                        ctx,
-                    )
+                    hurt_player(w, nearest, 10, 0, false, u64(2) << 60 | u64(id.generation) << 16 | u64(id.index), ctx)
                 }
             } else {
                 dweller.mood = 1

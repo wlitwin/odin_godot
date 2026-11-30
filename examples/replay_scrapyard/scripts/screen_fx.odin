@@ -2,6 +2,7 @@ package replay_scrapyard
 
 import "core:math"
 import gd "godot:godot"
+import r "godot:replay"
 import rgd "godot:replay/godot"
 import flow "../shared/flow"
 
@@ -45,8 +46,10 @@ screen_frame :: proc(self: ^ReplayScrapyard, dt: f64) {
     hp := active ? frame.state.players[seat - 1].hp : u8(0)
     boss := false
 
-    for alive, i in frame.state.mobs.alive {
-        if alive && frame.state.mobs.values[i].kind == 4 && frame.state.mobs.values[i].hp > 0 {
+    cursor: r.Pool_Cursor
+
+    for mob in r.pool_each(frame.state.mobs, &cursor) {
+        if mob.kind == 4 && mob.hp > 0 {
             boss = true
             break
         }

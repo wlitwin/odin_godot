@@ -226,8 +226,10 @@ world_items :: proc(w: ^World, item: p.Item_Id) -> u32 {
         count += p.inventory_count(bag[:], item)
     }
 
-    for pickup, i in w.pickups.values {
-        if w.pickups.alive[i] && pickup.stack.item == item {
+    cursor: r.Pool_Cursor
+
+    for pickup in r.pool_each(w.pickups, &cursor) {
+        if pickup.stack.item == item {
             count += u32(pickup.stack.count)
         }
     }

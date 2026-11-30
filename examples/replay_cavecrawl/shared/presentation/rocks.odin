@@ -1,5 +1,6 @@
 package cave_presentation
 
+import r "godot:replay"
 import v "godot:replay/view"
 import p "godot:replay/play"
 
@@ -24,11 +25,11 @@ rock_position :: proc(w: ^$World, index: int, fraction, body_radius: f32) -> [2]
         }
     }
 
-    for dweller, i in w.dwellers.values {
-        if w.dwellers.alive[i] {
-            if at, hit := p.segment_circle(rock.position, to, dweller.position, body_radius); hit {
-                stop = min(stop, at)
-            }
+    cursor: r.Pool_Cursor
+
+    for dweller in r.pool_each(w.dwellers, &cursor) {
+        if at, hit := p.segment_circle(rock.position, to, dweller.position, body_radius); hit {
+            stop = min(stop, at)
         }
     }
 

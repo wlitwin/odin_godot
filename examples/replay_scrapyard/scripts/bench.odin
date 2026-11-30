@@ -196,9 +196,11 @@ replay_scrapyard_dev_stress_cast :: proc(self: ^ReplayScrapyard, slot: gd.Int) -
     target := [2]f32{}
     found := false
 
-    for alive, i in frame.state.mobs.alive {
-        if alive && frame.state.mobs.values[i].hp > 0 {
-            position := frame.state.mobs.values[i].position
+    cursor: r.Pool_Cursor
+
+    for mob in r.pool_each(frame.state.mobs, &cursor) {
+        if mob.hp > 0 {
+            position := mob.position
             delta := position - player.position
             distance := delta[0] * delta[0] + delta[1] * delta[1]
 
@@ -236,9 +238,11 @@ replay_scrapyard_dev_stress_fire :: proc(self: ^ReplayScrapyard) {
     aim := [2]f32{1, 0}
     origin := local.state.players[seat - 1].position
 
-    for alive, i in frame.state.mobs.alive {
-        if alive && frame.state.mobs.values[i].hp > 0 {
-            delta := frame.state.mobs.values[i].position - origin
+    cursor: r.Pool_Cursor
+
+    for mob in r.pool_each(frame.state.mobs, &cursor) {
+        if mob.hp > 0 {
+            delta := mob.position - origin
             distance := delta[0] * delta[0] + delta[1] * delta[1]
 
             if distance < best {
@@ -260,12 +264,12 @@ replay_scrapyard_stress_statuses :: proc(self: ^ReplayScrapyard) -> gd.Int {
 
     mask := u16(0)
 
-    for alive, i in frame.state.mobs.alive {
-        if alive {
-            for fx in frame.state.mobs.values[i].fx {
-                if fx.kind != 0 {
-                    mask |= u16(1) << fx.kind
-                }
+    cursor: r.Pool_Cursor
+
+    for mob in r.pool_each(frame.state.mobs, &cursor) {
+        for fx in mob.fx {
+            if fx.kind != 0 {
+                mask |= u16(1) << fx.kind
             }
         }
     }

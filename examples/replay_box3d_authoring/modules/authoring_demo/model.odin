@@ -37,7 +37,10 @@ Game :: struct {
     sensor_events, pulses: u64,
 }
 
+// This game's Replay instantiations.
 Codec :: ph.Network_Codec(Game, Control, Action, Event, 2)
+Model :: net.Model(Game, Control, Action, Event, 2)
+Net_Event :: net.Net_Event(Event)
 
 initial_game :: proc(scene: ^a.Baked_Scene, built: ^ar.Built_Scene) -> (Game, bool) {
     if len(scene.data.bodies) != 4 || len(scene.data.shapes) != 4 || len(scene.data.joints) != 1 {
@@ -155,7 +158,7 @@ model_step :: proc(game: ^Game, controls: [2]Control, _, _: u64, ctx: ^r.Step(Ev
     game.tick = ctx.tick
 }
 
-model :: proc() -> net.Model(Game, Control, Action, Event, 2) {
+model :: proc() -> Model {
     return {
         complete_state = true,
         step = model_step,

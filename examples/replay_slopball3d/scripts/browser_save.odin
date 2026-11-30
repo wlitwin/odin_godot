@@ -8,7 +8,7 @@ import rgd "godot:replay/godot"
 import game "../shared/pitch"
 
 Slopball3D_Browser_Save :: struct {
-    slot:            rgd.Browser_Checkpoint(game.World, game.Control, game.Action, game.Event, game.SEATS),
+    slot:            Browser_Checkpoint,
     seen_receipt:    u64,
     loading_message: bool,
 }

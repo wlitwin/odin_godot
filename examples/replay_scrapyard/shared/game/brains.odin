@@ -260,8 +260,8 @@ titan_spawn_adds :: proc(w: ^World, index: int, ctx: ^r.Step(Event)) {
     }
 }
 
-spit_step :: proc(w: ^World, index: int, feedback: ^Notices, ctx: ^r.Step(Event)) {
-    shot := &w.shots.values[index]
+spit_step :: proc(w: ^World, id: r.Handle(Shot), feedback: ^Notices, ctx: ^r.Step(Event)) {
+    shot := &w.shots.values[id.index]
     nearest, blocked, normal := arena.contact(&w.layout, shot.position, shot.velocity)
     target := -1
 
@@ -285,7 +285,7 @@ spit_step :: proc(w: ^World, index: int, feedback: ^Notices, ctx: ^r.Step(Event)
     shot.ttl -= 1
 
     if blocked && target < 0 {
-        wall_notice(w, index, normal, feedback)
+        wall_notice(w, int(id.index), normal, feedback)
     }
 
     if target >= 0 ||
@@ -295,6 +295,6 @@ spit_step :: proc(w: ^World, index: int, feedback: ^Notices, ctx: ^r.Step(Event)
        shot.position[0] > arena.WIDTH ||
        shot.position[1] < 0 ||
        shot.position[1] > arena.HEIGHT {
-        r.pool_remove(&w.shots, r.Handle(Shot){u32(index), w.shots.generations[index]})
+        r.pool_remove(&w.shots, id)
     }
 }

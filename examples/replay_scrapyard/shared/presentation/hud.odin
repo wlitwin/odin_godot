@@ -89,8 +89,10 @@ hud :: proc(world: game.World, player: game.Player, tick: u64, seat: u16, inside
         }
     }
 
-    for mob, i in world.mobs.values {
-        if world.mobs.alive[i] && mob.kind == 4 && mob.hp > 0 {
+    cursor: r.Pool_Cursor
+
+    for mob in r.pool_each(world.mobs, &cursor) {
+        if mob.kind == 4 && mob.hp > 0 {
             result.boss, result.boss_hp, result.boss_maximum = true, mob.hp, mob.max_hp
             break
         }

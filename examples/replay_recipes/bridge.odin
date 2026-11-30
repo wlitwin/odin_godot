@@ -18,7 +18,7 @@ submit_room_button :: proc(room: ^Hello_Room, button: ^inputgd.Signal_Action(hel
 observe_room_button :: proc(
     room: ^Hello_Room,
     button: ^inputgd.Signal_Action(hello.Action),
-    change: view.Change(net.Net_Event(hello.Event)),
+    change: view.Change(hello.Net_Event),
 ) -> bool {
     return inputgd.bound_action_observe(button, &room.session, change)
 }

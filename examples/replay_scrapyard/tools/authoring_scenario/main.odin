@@ -34,10 +34,7 @@ step :: proc(w: ^game.World, input: Input, ctx: ^r.Step(game.Event)) {
     game.step(w, [game.SEATS]game.Control{}, 0, 0, ctx)
 }
 
-drive :: proc(
-    server: ^net.Server(game.World, game.Control, game.Action, game.Event, game.SEATS),
-    tick: u64,
-) -> net.Error {
+drive :: proc(server: ^game.Server, tick: u64) -> net.Error {
     if tick != 1 {
         return .None
     }

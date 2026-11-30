@@ -25,11 +25,9 @@ Mob_Batch :: struct {
 mobs :: proc(world: game.World, epoch: u64) -> Mob_Batch {
     batch: Mob_Batch
 
-    for mob, i in world.mobs.values {
-        if !world.mobs.alive[i] {
-            continue
-        }
+    cursor: r.Pool_Cursor
 
+    for mob, id in r.pool_each(world.mobs, &cursor) {
         definition := world.catalog.mobs[mob.kind]
         value := Mob_View {
             position = mob.position,
@@ -44,7 +42,7 @@ mobs :: proc(world: game.World, epoch: u64) -> Mob_Batch {
             growth = p.telegraph_fraction(mob.tele),
             tick = world.clock,
             epoch = epoch,
-            source = u64(world.mobs.generations[i]) << 32 | u64(i + 1),
+            source = u64(id.generation) << 32 | u64(id.index + 1),
         }
 
         for effect in mob.fx {
@@ -74,7 +72,7 @@ mobs :: proc(world: game.World, epoch: u64) -> Mob_Batch {
         }
 
         batch.items[batch.count] = {
-            handle = r.Handle(game.Mob){u32(i), world.mobs.generations[i]},
+            handle = id,
             tick = world.clock,
             source = .Observed,
             view = {pose = {position = mob.position}, scale = {1, 1}, color = {1, 1, 1, 1}, value = value},
@@ -93,16 +91,16 @@ Drop_Batch :: struct {
 drops :: proc(world: game.World) -> Drop_Batch {
     batch: Drop_Batch
 
-    for drop, i in world.drops.values {
-        if world.drops.alive[i] {
-            batch.items[batch.count] = {
-                handle = r.Handle(game.Drop){u32(i), world.drops.generations[i]},
-                tick = world.clock,
-                source = .Observed,
-                view = {pose = {position = drop.position}, scale = {1, 1}, color = {1, 1, 1, 1}},
-            }
-            batch.count += 1
+    cursor: r.Pool_Cursor
+
+    for drop, id in r.pool_each(world.drops, &cursor) {
+        batch.items[batch.count] = {
+            handle = id,
+            tick = world.clock,
+            source = .Observed,
+            view = {pose = {position = drop.position}, scale = {1, 1}, color = {1, 1, 1, 1}},
         }
+        batch.count += 1
     }
 
     return batch
