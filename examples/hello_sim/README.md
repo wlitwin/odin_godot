@@ -21,6 +21,10 @@ $GODOT --path examples/hello_sim &                      # window 1: Host
 HELLO_LATENCY=120 $GODOT --path examples/hello_sim      # window 2: Join and compare prediction
 ```
 
+From the editor, **Debug > Customize Run Instances...** can start both windows
+on **Run Project**: enable two instances and give them the Launch Arguments
+`-- --role=host` and `-- --role=join --latency=120`.
+
 Under the injected latency, your own square responds through local prediction.
 The remote square is displayed from delayed authority history (the watched view).
 `HELLO_ROLE=serve $GODOT --headless --path examples/hello_sim` runs the

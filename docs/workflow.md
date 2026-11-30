@@ -290,6 +290,30 @@ Set these as **project settings** (they also have env fallbacks for shell-launch
 > append `-no-bounds-check -disable-assert` through `SCRIPT_BUILD_FLAGS` when
 > running the export build script directly.
 
+## Running several instances
+
+**Debug > Customize Run Instances...** makes **Run Project** start several
+copies of the game, each with its own command-line arguments. Check **Enable
+Multiple Instances**, set the instance count beside it, and fill in each row's
+**Launch Arguments**. The editor appends those arguments to the command line
+it starts that instance with, after the **Main Run Args** shared by every
+instance (unless the row enables **Override Main Run Args**). The dialog
+splits arguments at spaces, so values cannot contain spaces.
+
+Write game arguments after `--`, for example `-- --role=host --name=Ann`.
+Godot passes everything after `--` to the game unchanged; it is listed by
+`OS.get_cmdline_user_args`. Read it from Odin with:
+
+```odin
+role := gd.launch_param("MY_ROLE", "role") // MY_ROLE, else --role, else ?role= on web
+seat := gd.cmdline_string("seat")          // --seat only
+```
+
+Both accept `--key=value` and `--key value`, return the last occurrence of a
+repeated key, and fall back to the arguments before `--` that Godot did not
+consume. Kit games get `--port`, `--name`, `--token`, and the link-simulation
+settings this way; see [Launch settings](kit/boot.md#launch-settings).
+
 ## Debugging
 
 Use logging, `lldb`, and native crash backtraces to debug the scripts library.

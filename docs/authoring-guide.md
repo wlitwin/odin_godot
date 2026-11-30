@@ -999,13 +999,15 @@ player_chat :: proc(self: ^Player, msg: gd.String) {
 ENet, and exchanges `@(gd_rpc)` calls in both directions. It checks that each
 call executes on the other peer with the correct `get_remote_sender_id()`.
 
-Launch parameters select an instance's role, relay, or room. Native launch
-scripts and the integration harness use environment variables; a browser
-instance can read the page URL's query string. `gd.launch_param` checks the
-environment first, then the web query parameter:
+Launch parameters select an instance's role, relay, or room. Launch scripts
+and the integration harness use environment variables, the editor's
+[Customize Run Instances](workflow.md#running-several-instances) dialog passes
+command-line arguments, and a browser instance can read the page URL's query
+string. `gd.launch_param` checks the environment first, then the command line,
+then the web query parameter:
 
 ```odin
-role := gd.launch_param("COOP_ROLE", "role")   // env COOP_ROLE, else ?role= on web
+role := gd.launch_param("COOP_ROLE", "role")   // env COOP_ROLE, else --role, else ?role= on web
 url  := gd.web_query("url")                     // web-only knob; "" on native
 ```
 

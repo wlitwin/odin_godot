@@ -1,27 +1,35 @@
 package godot
 
 // Launch parameters — "how was this instance launched?", answered the same way on every
-// platform. A networked game gets its role/relay/room told to it from OUTSIDE: on native
-// that's an ENVIRONMENT VARIABLE (the acid harness and launch scripts steer host/client
-// instances that way), on web it's the page URL's QUERY STRING (`?host=1&room=abc` — the
-// friend-clicks-a-link front door). Both example games hand-rolled this pair ~120 lines
-// each, byte-identical, JavaScriptBridge eval + a private query-string parser included —
-// the promotion criterion in person. Written once, here.
+// platform. A networked game gets its role/relay/room told to it from OUTSIDE: an
+// ENVIRONMENT VARIABLE (test harnesses and launch scripts), a COMMAND-LINE ARGUMENT
+// (`godot --path game -- --role=host`, which is also how the editor's Debug > Customize
+// Run Instances dialog gives each instance its own settings), or on web the page URL's
+// QUERY STRING (`?role=host&room=abc`, the friend-clicks-a-link front door).
 //
-//     role := gd.launch_param("COOP_ROLE", "role")        // env first, ?role= on web
-//     url  := gd.web_query("url")                          // web-only knob ("" on native)
+//     role := gd.launch_param("COOP_ROLE", "role")   // COOP_ROLE, else --role, else ?role=
+//     seat := gd.cmdline_string("seat")              // command line only
+//     url  := gd.web_query("url")                    // web only ("" on native)
 //
 // Results are temp-allocated by default (copy what you keep), like gd.env_string.
 
 import "godot:gdext"
+import "core:strings"
 
 // IS_WEB — compiled-for-the-browser? (The same test every game spelled itself.)
 IS_WEB :: ODIN_ARCH == .wasm32 || ODIN_ARCH == .wasm64p32
 
-// launch_param reads `env_key` from the environment (any platform), then — on web — falls
-// back to `query_key` in the page URL's query string; `fallback` when neither is set.
-// The env/query names differ on purpose: env vars are conventionally UPPER_SNAKE and
-// project-prefixed (`COOP_ROLE`), query params short and lower (`role`).
+// launch_param answers one launch setting from the first source that sets it:
+//
+//   1. the environment variable `env_key`;
+//   2. the command-line argument `--<query_key>=value` or `--<query_key> value`
+//      (cmdline_string: arguments after `--` first, then the rest);
+//   3. on web, `query_key` in the page URL's query string (web_query);
+//   4. `fallback`.
+//
+// An empty value counts as unset. A `query_key` of "" skips steps 2 and 3. The names
+// differ on purpose: environment variables are conventionally UPPER_SNAKE and
+// project-prefixed (`COOP_ROLE`), arguments and query keys short and lower (`role`).
 launch_param :: proc(
     env_key: cstring,
     query_key: string,
@@ -32,11 +40,98 @@ launch_param :: proc(
         return v
     }
 
+    if v := cmdline_string(query_key, "", allocator); v != "" {
+        return v
+    }
+
     if v := web_query(query_key, allocator); v != "" {
         return v
     }
 
     return fallback
+}
+
+// cmdline_string reads the command-line argument `--<key>=value` or `--<key> value`,
+// `fallback` when it is absent, empty, or `key` is "". Godot's user arguments (those
+// after `--` or `++`, OS.get_cmdline_user_args) are searched first, then the arguments
+// before the separator that the engine did not consume (OS.get_cmdline_args), so both
+// `godot --path game -- --role=host` and `godot --path game --role=host` answer "host"
+// for `role`. Within one list the last occurrence wins. Values are copied at full
+// length and allocated from `allocator`.
+cmdline_string :: proc(key: string, fallback := "", allocator := context.temp_allocator) -> string {
+    if key == "" {
+        return fallback
+    }
+
+    os := singleton_os()
+    user_args := os_get_cmdline_user_args(os)
+    defer free_packed_string_array(user_args)
+
+    if v, ok := cmdline_find(cmdline_strings(&user_args), key); ok && v != "" {
+        return strings.clone(v, allocator)
+    }
+
+    engine_args := os_get_cmdline_args(os)
+    defer free_packed_string_array(engine_args)
+
+    if v, ok := cmdline_find(cmdline_strings(&engine_args), key); ok && v != "" {
+        return strings.clone(v, allocator)
+    }
+
+    return fallback
+}
+
+// cmdline_find looks `key` up in an argument list, accepting `--key=value` and
+// `--key value`. In the second form the next argument is the value unless it starts
+// with `--` (another option or a separator); the key is then present with an empty
+// value. A key matches whole names only (`--port` does not match `--portal`). The last
+// occurrence wins. `found` is false when the key is absent or "". The value is a slice
+// of `args`; nothing is allocated.
+cmdline_find :: proc(args: []string, key: string) -> (value: string, found: bool) {
+    if key == "" {
+        return
+    }
+
+    for i := 0; i < len(args); i += 1 {
+        arg := args[i]
+
+        if !strings.has_prefix(arg, "--") || !strings.has_prefix(arg[2:], key) {
+            continue
+        }
+
+        rest := arg[2 + len(key):]
+
+        if rest == "" {
+            found = true
+            value = ""
+
+            if i + 1 < len(args) && !strings.has_prefix(args[i + 1], "--") {
+                value = args[i + 1]
+                i += 1
+            }
+        } else if rest[0] == '=' {
+            found = true
+            value = rest[1:]
+        }
+    }
+
+    return
+}
+
+// cmdline_strings converts an engine argument list to Odin strings in the temp
+// allocator, each at full length.
+@(private = "file")
+cmdline_strings :: proc(args: ^Packed_String_Array) -> []string {
+    n := int(packed_string_array_size(args))
+    out := make([]string, n, context.temp_allocator)
+
+    for i in 0 ..< n {
+        arg := packed_string_array_get(args, Int(i))
+        out[i] = gd_string_to_odin(arg, context.temp_allocator)
+        free_string(arg)
+    }
+
+    return out
 }
 
 // web_query reads one value from the page URL's query string — "" when absent, and ""
@@ -134,8 +229,8 @@ hex_val :: proc "contextless" (c: u8) -> int {
 }
 
 // gd_string_to_odin converts a Godot String to an Odin string of the FULL length
-// (two-call pattern: measure, then fill) — unlike env_string's fixed clamp, a URL query
-// string has no sane cap. Allocated from `allocator`.
+// (two-call pattern: measure, then fill), so environment values, arguments, and URL
+// query strings of any size convert without a fixed cap. Allocated from `allocator`.
 gd_string_to_odin :: proc(s: String, allocator := context.temp_allocator) -> string {
     s := s
     n := gdext.string_to_utf8_chars(cast(gdext.StringPtr)&s, nil, 0)

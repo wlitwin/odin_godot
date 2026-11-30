@@ -287,19 +287,74 @@ name (so they survive hot reload), and can be overridden by hand-writing a
 same-named `@(gd_method)`. `Options.methods` still names these methods, and
 scriptgen checks those names at build time.
 
-## Identity from an env prefix
+## Launch settings
 
-Set `Options.env = "MY"` and `boot_port(b, def)` / `boot_name(b, def)` /
-`boot_token(b)` read `MY_PORT` / `MY_NAME` / `MY_TOKEN`. The token persists
-in `user://my_token`. The [link-simulation shim](netgd.md#link-simulation)
-also reads `MY_LATENCY` / `MY_JITTER` / `MY_LOSS` from that prefix without a
-separate `latency_env` setting.
+A launch setting is a value chosen when an instance starts, such as its port,
+its player name, or the latency to simulate. Two instances on one machine use
+them to take different seats. `Options.env = "MY"` names the prefix of Boot's
+settings:
+
+| Setting | Read by | Environment variable | Command-line argument |
+| --- | --- | --- | --- |
+| port | `boot_port(b, def)` | `MY_PORT` | `--port` |
+| player name | `boot_name(b, def)` | `MY_NAME` | `--name` |
+| identity token | `boot_token(b)` | `MY_TOKEN` | `--token` |
+| [link simulation](netgd.md#link-simulation) | `boot_attach` | `MY_LATENCY`, `MY_JITTER`, `MY_LOSS`, `MY_BURST`, `MY_BANDWIDTH` | `--latency`, `--jitter`, `--loss`, `--burst`, `--bandwidth` |
+
+Each setting comes from the first of these sources that gives it a non-empty
+value:
+
+1. the environment variable;
+2. the command-line argument, written `--port=4243` or `--port 4243`. Arguments
+   after Godot's `--` separator are searched first, then the arguments before
+   it that Godot itself did not consume. When an argument repeats, the last
+   one wins;
+3. in a web build, the same name in the page URL's query string (`?name=Ann`);
+4. the default passed by the caller (no link simulation, and a token persisted
+   in `user://my_token`).
+
+A game reads its own settings with the same lookup through
+`gd.launch_param(env_key, query_key, fallback)`. `examples/hello_net` picks
+its role with `gd.launch_param("HELLO_ROLE", "role")`; `gd.cmdline_string(key)`
+reads only the command line. With `Options.env` empty, Boot reads none of its
+settings; `Options.latency_env` then names the only latency variable.
+
+`examples/hello_net` sets `Options.env = "HELLO"`. The same join, from the
+environment (test harnesses and launch scripts):
+
+```sh
+HELLO_ROLE=join HELLO_NAME=Ann HELLO_LATENCY=120 $GODOT --path examples/hello_net
+```
+
+and from the command line, which is also what a **Launch Arguments** entry in
+the editor's **Debug > Customize Run Instances...** dialog adds:
+
+```sh
+$GODOT --path examples/hello_net -- --role=join --name=Ann --latency=120
+```
+
+A web export also reads the page URL. Opened at this address, a game with
+`Options.env = "MY"` gets `Ann` from `boot_name` and simulates a 120 ms link:
+
+```text
+https://example.com/my_game/index.html?name=Ann&latency=120
+```
+
+Put game arguments after `--`. Godot also keeps unrecognized arguments that
+come before it, and the lookup reads them as a fallback, but Godot's
+documentation warns that the engine may discard or modify them.
 
 ## Identity and tokens
 
-Boot uses [`ksave.token`](save.md) to choose an identity token from an
-environment override, a persisted file, or a per-instance value. See that
-reference for the option to reclaim a seat from another local instance.
+`boot_token` hashes the `token` launch setting when one is given, so
+`MY_TOKEN=ann` and `--token=ann` name the same player. Without one it returns
+the token persisted in `user://<env>_token` through [`ksave.token`](save.md).
+Instances on one machine share that file. The session seats a second live
+instance that presents the same token as a new player, but give each instance
+its own `--token` when a test depends on which seat reconnects. A link that
+carries `?token=` gives everyone who opens it the same identity, so leave it
+out of links you share. See [`ksave.token`](save.md) for the per-instance
+option when a game composes its own identity.
 
 ## Chat, keys, and net stats
 

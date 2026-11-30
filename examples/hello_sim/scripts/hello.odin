@@ -44,7 +44,7 @@ HelloSim :: struct {
 now_s :: knet.now_s
 
 hello_sim_ready :: proc(self: ^HelloSim) {
-    role := gd.env_string("HELLO_ROLE", "")
+    role := gd.launch_param("HELLO_ROLE", "role")
     profile := kboot.Network_Profile.Listen_Server_Action
 
     if role == "serve" {

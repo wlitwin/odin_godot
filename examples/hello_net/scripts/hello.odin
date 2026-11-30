@@ -78,8 +78,9 @@ hello_net_ready :: proc(self: ^HelloNet) {
         kui.lobby_show_code(&self.boot.ui, true)
     }
 
-    // Headless acids pick a role from the env; humans click the lobby.
-    switch gd.env_string("HELLO_ROLE", "") {
+    // A launch setting picks the role (HELLO_ROLE=host, or `-- --role=host`
+    // from the editor's Customize Run Instances); otherwise humans click the lobby.
+    switch gd.launch_param("HELLO_ROLE", "role") {
     case "host":
         hello_net_on_host(self)
     case "join":

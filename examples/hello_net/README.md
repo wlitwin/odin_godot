@@ -15,7 +15,10 @@ $GODOT --path examples/hello_net &          # window 1: press Host
 $GODOT --path examples/hello_net            # window 2: press Join
 ```
 
-`HELLO_LATENCY=120` on either window injects 120ms of network latency.
+From the editor, **Debug > Customize Run Instances...** can start both windows
+on **Run Project**: enable two instances and give them the Launch Arguments
+`-- --role=host` and `-- --role=join`. `HELLO_LATENCY=120` (or `--latency=120`)
+on either window injects 120ms of network latency.
 `bash examples/hello_net/run.sh` is the same scenario headless: two
 processes under latency, observed through generated read-only probes
 (`probe_player_count` / `probe_my_player` / `probe_player_x`). It demonstrates

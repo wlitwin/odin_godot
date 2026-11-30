@@ -258,7 +258,9 @@ senders. Excess packets queue and increase delay. Configure each endpoint’s
 receive model separately to test asymmetric links. The model cannot assign
 different conditions to individual senders on the same receiver.
 
-Boot reads these settings from environment variables:
+Boot reads these settings from environment variables, or from the matching
+command-line arguments (`--latency`, `--jitter`, `--loss`, `--burst`,
+`--bandwidth`; see [launch settings](boot.md#launch-settings)):
 
 ```sh
 QD_LATENCY=120 QD_JITTER=30 QD_LOSS=3 ./run_two_windows.sh        # receive latency, jitter, and loss

@@ -186,15 +186,37 @@ factory tracks `Player` entities on the lane because their descriptor contains
 
 ## Run the example
 
+Build the scripts and open the project in the editor:
+
 ```sh
 bash build/build_scripts.sh examples/hello_sim
 "$GODOT" --editor --path examples/hello_sim
-$GODOT --path examples/hello_sim &
-HELLO_LATENCY=120 $GODOT --path examples/hello_sim
 ```
 
-Let the editor finish its initial import, then close it and run the two game
-commands. Host in the first window and join in the second. In the joined window:
+Run two instances from the editor, as in the
+[session-replication quickstart](quickstart.md#run-two-instances-from-the-editor):
+
+1. Choose **Debug > Customize Run Instances...**.
+2. Check **Enable Multiple Instances** and set the instance count beside it
+   to `2`.
+3. Set the first row's **Launch Arguments** to `-- --role=host` and the second
+   row's to `-- --role=join --latency=120`.
+4. Close the dialog and press **Run Project**.
+
+The `--` ends Godot's own options and passes the rest to the game. `--role`
+picks the door and `--latency=120` gives the joining instance 120 ms of
+injected one-way latency through Kit's [launch settings](boot.md#launch-settings).
+
+Alternatively, let the editor finish its initial import, close it, and start the
+two game processes from a terminal:
+
+```sh
+$GODOT --path examples/hello_sim -- --role=host &
+$GODOT --path examples/hello_sim -- --role=join --latency=120
+```
+
+Without `--role`, press **Host** in the first window and **Join** in the
+second. In the joined window:
 
 - the local square should respond immediately because it is predicted; and
 - the host's square should move smoothly on the delayed watched timeline.
@@ -215,8 +237,10 @@ Temporary reparenting preserves the existing stack.
 The example also exposes a headless server role:
 
 ```sh
-HELLO_ROLE=serve $GODOT --headless --path examples/hello_sim
+$GODOT --headless --path examples/hello_sim -- --role=serve
 ```
+
+`HELLO_ROLE=serve` selects the same role from the environment.
 
 `boot_serve` creates a dedicated infrastructure seat. The seat does not receive
 a player entity and does not participate in host succession. `hello_sim_ready`

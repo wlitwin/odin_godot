@@ -61,7 +61,7 @@ Token_Options :: struct {
 token :: proc(opts: Token_Options, pid := u64(0)) -> u64 {
     if opts.env != "" {
         if v := gd.env_string(opts.env); v != "" {
-            return fnv64a(transmute([]u8)v)
+            return token_from_text(v)
         }
     }
 
@@ -76,6 +76,12 @@ token :: proc(opts: Token_Options, pid := u64(0)) -> u64 {
     }
 
     return base
+}
+
+// The token an explicit text value names: the same text always gives the same
+// player, whichever source supplied it (environment variable, command line).
+token_from_text :: proc(text: string) -> u64 {
+    return fnv64a(transmute([]u8)text)
 }
 
 @(private = "file")

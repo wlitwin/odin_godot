@@ -1,0 +1,8 @@
+; Engine configuration file.
+config_version=5
+
+[application]
+
+config/name="OdinGodotLaunchArgs"
+run/main_scene="res://probe.tscn"
+config/features=PackedStringArray("4.7")

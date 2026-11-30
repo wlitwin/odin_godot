@@ -24,34 +24,67 @@ repository build script shown below.
 
 ## Build and run the example
 
-From the repository root:
+From the repository root, build the scripts and open the project in the editor:
 
 ```sh
 bash build/build_scripts.sh examples/hello_net
 "$GODOT" --editor --path examples/hello_net
+```
+
+### Run two instances from the editor
+
+Godot can start several copies of the game when you press Play and give each
+copy its own command-line arguments. The example reads its role from a
+`--role` argument, so one copy hosts and the other joins:
+
+1. Choose **Debug > Customize Run Instances...**.
+2. Check **Enable Multiple Instances** and set the instance count beside it
+   to `2`.
+3. The list below has one row per instance. Set the first row's **Launch
+   Arguments** to `-- --role=host` and the second row's to `-- --role=join`.
+4. Close the dialog and press **Run Project**.
+
+The editor appends each instance's Launch Arguments to the command line it
+starts the game with. The leading `--` ends Godot's own options: everything
+after it reaches the game unchanged, where `gd.launch_param` and Kit's
+[launch settings](boot.md#launch-settings) read it. The editor remembers the
+dialog's settings for this project, so later runs only need **Run Project**.
+Other settings can go on the same line, for example
+`-- --role=join --name=Guest --latency=120`. The dialog splits arguments at
+spaces, so values cannot contain spaces.
+
+Arrow keys move the square owned by the focused window. A remote square is
+deliberately rendered slightly behind its owner so that Kit can interpolate
+between received samples.
+
+### Run two instances from a terminal
+
+Alternatively, let the editor finish its initial import, then close it. This
+lets a fresh project discover the extension and assets. Then start two game
+processes:
+
+```sh
 $GODOT --path examples/hello_net &
 $GODOT --path examples/hello_net
 ```
 
-Select **Host** in the first window and **Join** in the second. Arrow keys move
-the square owned by the active window. A remote square is deliberately rendered
-slightly behind its owner so that Kit can interpolate between received samples.
-
-Let the editor finish its initial import, then close it before running the two
-game commands. This lets a fresh project discover the extension and assets.
+Select **Host** in the first window and **Join** in the second, or pass the
+role on the command line as the editor does:
+`$GODOT --path examples/hello_net -- --role=host`.
 
 If this checkpoint fails, check the build output first, then confirm that both
 processes use the same build and that port `4242` is available.
 
 ## 1. Declare a replicated entity
 
-`Player` is an ordinary Odin script struct. The field tags select how each value
-is replicated:
+`Player` is an ordinary Odin script struct in its own package,
+`scripts/actors/player.odin`. The field tags select how each value is
+replicated:
 
 ```odin
 //gd:extends Node2D
 //gd:class Player
-package hello_net
+package hello_net_entities
 
 import gd "godot:godot"
 import knet "godot:kit/net"
@@ -138,9 +171,10 @@ Because the struct has one direct `Boot`, `Session`, and `Comms`, scriptgen
 creates this game-network facade automatically. `hello_net_attach` creates
 the stock UI, initializes the Godot transport adapter, wires session and chat,
 installs `hello_net_entities`, and connects the standard signal methods.
-`Options.env = "HELLO"` also defines the prefix for settings such as
+`Options.env = "HELLO"` also defines the prefix for launch settings such as
 `HELLO_PORT`, `HELLO_NAME`, `HELLO_TOKEN`, and the link simulator variables used
-later in this guide. `.Friends_Coop` states the trust model: players may author
+later in this guide; each is also accepted on the command line as `--port`,
+`--name`, `--token`, and so on (see [Launch settings](boot.md#launch-settings)). `.Friends_Coop` states the trust model: players may author
 their owner-streamed movement, while the host owns reliable shared state and
 validates commands. Omitting the third argument selects the same profile, but
 naming it makes the game's intent visible.
@@ -346,8 +380,10 @@ HELLO_LATENCY=120 HELLO_JITTER=20 HELLO_LOSS=5 \
 ```
 
 The values are one-way latency in milliseconds, jitter in milliseconds, and
-loss as a percentage. Under latency, the local square should still respond
-immediately while the remote square follows on its interpolation timeline.
+loss as a percentage. From the editor, add the same settings to one
+instance's Launch Arguments: `-- --role=join --latency=120 --jitter=20 --loss=5`.
+Under latency, the local square should still respond immediately while the
+remote square follows on its interpolation timeline.
 
 The example's automated test launches real headless processes, verifies the
 replicated state, and exercises join codes:

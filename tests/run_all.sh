@@ -284,6 +284,7 @@ TESTS=(
     "replaymigrationpartition|REPLAY_MIGRATION_PARTITION_LOSS_OK|tests/replay_migration/partition_run.sh||native"
     "replaylease|REPLAY_LEASE_GODOT_OK|tests/replay_authority_godot/run.sh||native"
     "launchparams|LAUNCH_PARAMS_OK|tests/launch_params/run.sh||native"
+    "launchargs|LAUNCH_ARGS_OK|tests/launch_args/run.sh||native"
     "replayinterest|REPLAY_INTEREST_OK|tests/replay_interest/run.sh||native"
     "replayschemabench|REPLAY_SCHEMA_BENCH_OK|tests/replay_schema_bench/run.sh||native"
     "replayinterestcorpus|REPLAY_INTEREST_CORPUS_OK|tests/replay_interest/corpus_run.sh||native"

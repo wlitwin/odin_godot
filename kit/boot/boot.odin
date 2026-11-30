@@ -44,6 +44,7 @@ import ksess "godot:kit/session"
 import ksim "godot:kit/sim"
 import kui "godot:kit/ui"
 import "core:fmt"
+import "core:strconv"
 import "core:strings"
 
 // The generated facade exposes the complete-stack profiles through kboot so a
@@ -160,11 +161,14 @@ Options :: struct {
     status:      string, // the first status line ("" = none)
     legend:      string, // bottom-right control hints ("" = no legend label)
     msg_kind:    u8, // the game's session sub-frame byte (netgd.wire_attach)
-    // The game's env-var prefix ("QD"): boot_port/boot_name/boot_token read
-    // <ENV>_PORT/_NAME/_TOKEN (same-machine playtests pick distinct seats),
-    // and the latency shim answers <ENV>_LATENCY without latency_env.
+    // The game's launch-setting prefix ("QD"): boot_port/boot_name/boot_token
+    // read QD_PORT/_NAME/_TOKEN (same-machine playtests pick distinct seats)
+    // and the link shim reads QD_LATENCY/_JITTER/_LOSS/_BURST/_BANDWIDTH.
+    // Each setting is also accepted as `--port`, `--name`, `--token`,
+    // `--latency`, ... on the command line; the environment variable wins
+    // (see boot_setting). "" = no launch settings.
     env:         string,
-    latency_env: cstring, // env var for the injected-latency shim ("" = <ENV>_LATENCY, or off)
+    latency_env: cstring, // env var for the shim's latency ("" = <ENV>_LATENCY; with no env either, the shim is off)
     min_players: int, // host's Start button appears at this count (default 2)
     spatial:     bool, // 3D game: stage/world become Node3D containers (default Node2D)
     keep_vsync:  bool, // opt OUT of the desktop playtest unthrottle (see unthrottle_desktop)
@@ -305,7 +309,7 @@ Boot :: struct {
     comms:            ^kcomms.Comms,
     lane:             ^ksim.Lane, // nil = no sim lane (boot_lane installs one)
     min_players:      int,
-    env:              string, // Options.env — the game's env-var prefix ("" = none)
+    env:              string, // Options.env — the launch-setting prefix ("" = none)
 
     // boot_entities' state (entities.odin): the generated kind table, the
     // game pointer the typed hooks receive, and the per-entity node ledger
@@ -505,33 +509,27 @@ boot_attach :: proc(b: ^Boot, node: gd.Node, ses: ^ksess.Session, comms: ^kcomms
     b.env = opts.env
     netgd.wire_attach(&b.wire, node, ses, opts.msg_kind)
     netgd.wire_listen(&b.wire, opts.methods.packet, opts.methods.peer_left, opts.methods.net_up, opts.methods.net_down)
-    latency_env := opts.latency_env
 
-    if latency_env == "" && opts.env != "" {
-        latency_env = fmt.ctprintf("%s_LATENCY", opts.env)
-    }
-
-    if latency_env != "" {
-        // The whole bad-link shim off env: <ENV>_LATENCY (one-way ms) plus
-        // <ENV>_JITTER (extra uniform ms, order-preserving), <ENV>_LOSS
-        // (percent: streams drop, reliable pays a retransmit delay),
-        // <ENV>_BURST (mean lost-run length in packets — losses CLUSTER like
-        // real WiFi instead of coin-flipping), and <ENV>_BANDWIDTH (downlink
-        // bytes/s — overflow queues and delay grows, bufferbloat-shaped).
-        // Prove your game FEELS right on a bad link, not just a slow one —
-        // and on a CRUEL one, not just a statistically tidy one. Up/down
-        // asymmetry is per-process: each end shims its own receive, so give
-        // the two windows different values.
-        jit, loss, burst, bw := 0, 0, 1, 0
-
-        if opts.env != "" {
-            jit = gd.env_int(fmt.ctprintf("%s_JITTER", opts.env), 0)
-            loss = gd.env_int(fmt.ctprintf("%s_LOSS", opts.env), 0)
-            burst = gd.env_int(fmt.ctprintf("%s_BURST", opts.env), 1)
-            bw = gd.env_int(fmt.ctprintf("%s_BANDWIDTH", opts.env), 0)
-        }
-
-        netgd.wire_set_latency(&b.wire, gd.env_int(latency_env, 0), jit, loss, burst, bw)
+    if opts.env != "" || opts.latency_env != "" {
+        // The whole bad-link shim off launch settings: latency (one-way ms)
+        // plus jitter (extra uniform ms, order-preserving), loss (percent:
+        // streams drop, reliable pays a retransmit delay), burst (mean
+        // lost-run length in packets — losses CLUSTER like real WiFi instead
+        // of coin-flipping), and bandwidth (downlink bytes/s — overflow
+        // queues and delay grows, bufferbloat-shaped); <ENV>_LATENCY or
+        // `--latency=120`, and so on (Options.latency_env renames the latency
+        // variable). Prove your game FEELS right on a bad link, not just a
+        // slow one — and on a CRUEL one, not just a statistically tidy one.
+        // Up/down asymmetry is per-process: each end shims its own receive,
+        // so give the two windows different values.
+        netgd.wire_set_latency(
+            &b.wire,
+            boot_setting_int(b, "latency", 0, opts.latency_env),
+            boot_setting_int(b, "jitter", 0),
+            boot_setting_int(b, "loss", 0),
+            boot_setting_int(b, "burst", 1),
+            boot_setting_int(b, "bandwidth", 0),
+        )
     }
 
     if opts.legend != "" {
@@ -794,33 +792,67 @@ roster_changed :: proc(b: ^Boot) {
     }
 }
 
-// The env-identity trio — the port()/my_name()/my_token() helpers every
-// game kept per-prefix, absorbed behind Options.env ("QD" reads QD_PORT /
-// QD_NAME / QD_TOKEN, persists user://qd_token). Same-machine playtests
-// pick distinct seats via env; shipped builds ride the defaults. The token
-// IS the player: same token later — after a crash, a quit, a resumed save —
-// reclaims the same identity; never regenerate it.
+// LAUNCH SETTINGS — the per-instance knobs a playtest sets from outside the
+// game. Each has a lowercase name and is read by boot_setting: with
+// Options.env = "QD", `port` is the QD_PORT environment variable, else the
+// `--port=4243` / `--port 4243` command-line argument, else `?port=` in the
+// page URL on web (gd.launch_param holds that order). Same-machine playtests
+// pick distinct seats this way, including the editor's Customize Run
+// Instances dialog (one `-- --name=Ann` per instance); shipped builds ride
+// the defaults.
 
-boot_port :: proc(b: ^Boot, def: int) -> int {
-    if b.env == "" {
-        return def
+// boot_setting reads the launch setting `name` (lowercase: "port", "latency")
+// through the boot's prefix: <ENV>_<NAME>, then `--<name>`, then `?<name>=`
+// on web. `env_key` replaces the derived environment variable name. "" when
+// unset, and always "" for a boot with neither Options.env nor `env_key`.
+// Temp-allocated.
+@(private)
+boot_setting :: proc(b: ^Boot, name: string, env_key: cstring = "") -> string {
+    key := env_key
+
+    if key == "" {
+        if b.env == "" {
+            return ""
+        }
+
+        key = fmt.ctprintf("%s_%s", b.env, strings.to_upper(name, context.temp_allocator))
     }
 
-    return gd.env_int(fmt.ctprintf("%s_PORT", b.env), def)
+    return gd.launch_param(key, name)
+}
+
+// boot_setting parsed as an int, `def` when unset or unparsable.
+@(private)
+boot_setting_int :: proc(b: ^Boot, name: string, def: int, env_key: cstring = "") -> int {
+    if v, ok := strconv.parse_int(boot_setting(b, name, env_key)); ok {
+        return v
+    }
+
+    return def
+}
+
+// The identity trio. boot_port and boot_name answer the `port` and `name`
+// settings, `def` when unset.
+boot_port :: proc(b: ^Boot, def: int) -> int {
+    return boot_setting_int(b, "port", def)
 }
 
 boot_name :: proc(b: ^Boot, def: string) -> string {
-    if b.env == "" {
-        return def
-    }
-
-    n := gd.env_string(fmt.ctprintf("%s_NAME", b.env))
+    n := boot_setting(b, "name")
     return n == "" ? def : n
 }
 
+// boot_token answers the `token` setting, hashed so a text value names a
+// stable player, else the token persisted in user://<env>_token (ksave.token).
+// The token IS the player: same token later — after a crash, a quit, a
+// resumed save — reclaims the same identity; never regenerate it.
 boot_token :: proc(b: ^Boot) -> u64 {
+    if v := boot_setting(b, "token"); v != "" {
+        return ksave.token_from_text(v)
+    }
+
     lower := strings.to_lower(b.env, context.temp_allocator)
-    return ksave.token({env = fmt.ctprintf("%s_TOKEN", b.env), path = fmt.ctprintf("user://%s_token", lower)})
+    return ksave.token({path = fmt.ctprintf("user://%s_token", lower)})
 }
 
 // ---- the two doors, once per direction -------------------------------------
