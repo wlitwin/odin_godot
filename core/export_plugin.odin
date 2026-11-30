@@ -642,7 +642,93 @@ export_opt_level :: proc() -> string {
     return "speed"
 }
 
-// OdinExportPlugin._export_file — inspect exported resources.
+// export setting helper procedure
+@(private = "file")
+ep_option_dictionary_set :: proc(dict: ^godot.Dictionary, key_text: string, value: godot.Variant) {
+    key_string := godot.new_string_odin(key_text)
+    defer godot.free_string(key_string)
+
+    key_variant := godot.variant_from_string(&key_string)
+    defer godot.variant_destroy(&key_variant)
+
+    _ = godot.dictionary_set(dict, key_variant, value)
+}
+
+// export setting getter helper procedure
+@(private = "file")
+ep_get_export_options :: proc "c" (
+    instance: gdext.ExtensionClassInstancePtr,
+    args: [^]gdext.TypePtr,
+    ret: gdext.TypePtr,
+) {
+    context = gdext.godot_context()
+
+    // Create a typed Array[Dictionary].
+    options_base := godot.new_array_default()
+
+    options := godot.new_array_array_int_string_name_variant(
+        options_base,
+        godot.Int(gdext.Variant_Type.Dictionary),
+        godot.String_Name{},
+        godot.Variant{},
+    )
+
+    godot.free_array(options_base)
+
+    // Define the option's property metadata.
+    option_info := godot.new_dictionary_default()
+
+    name_string := godot.new_string_odin("odin/include_scripts_content")
+    name_variant := godot.variant_from_string(&name_string)
+
+    ep_option_dictionary_set(&option_info, "name", name_variant)
+
+    godot.variant_destroy(&name_variant)
+    godot.free_string(name_string)
+
+    option_type := godot.Int(gdext.Variant_Type.Bool)
+    type_variant := godot.variant_from_int(&option_type)
+
+    ep_option_dictionary_set(&option_info, "type", type_variant)
+
+    godot.variant_destroy(&type_variant)
+
+    // Create the export option entry.
+    option_entry := godot.new_dictionary_default()
+
+    option_info_variant := godot.variant_from_dictionary(&option_info)
+
+    ep_option_dictionary_set(&option_entry, "option", option_info_variant)
+
+    godot.variant_destroy(&option_info_variant)
+    godot.free_dictionary(option_info)
+
+    // Source inclusion is disabled by default.
+    default_value := false
+    default_variant := godot.variant_from_bool(&default_value)
+
+    ep_option_dictionary_set(&option_entry, "default_value", default_variant)
+
+    godot.variant_destroy(&default_variant)
+
+    // Add the option entry to the typed array.
+    entry_variant := godot.variant_from_dictionary(&option_entry)
+
+    godot.array_push_back(&options, entry_variant)
+
+    godot.variant_destroy(&entry_variant)
+    godot.free_dictionary(option_entry)
+
+    // Transfer the resulting typed array to Godot.
+    result := godot.Typed_Array(godot.Dictionary) {
+        untyped = options,
+    }
+
+    ret_options := cast(^godot.Typed_Array(godot.Dictionary))ret
+    ret_options^ = result
+}
+
+// OdinExportPlugin._export_file — Strip all the odin scripts on export (same approach .net version does)
 @(private = "file")
 ep_export_file :: proc "c" (instance: gdext.ExtensionClassInstancePtr, args: [^]gdext.TypePtr, ret: gdext.TypePtr) {
     context = gdext.godot_context()
@@ -657,6 +743,19 @@ ep_export_file :: proc "c" (instance: gdext.ExtensionClassInstancePtr, args: [^]
 
         self := cast(^OdinExportPlugin)instance
         plugin := cast(godot.Editor_Export_Plugin)self.object
+
+        // Read the export preset option.
+        option_name := godot.sname("odin/include_scripts_content")
+        option_value := godot.editor_export_plugin_get_option(plugin, option_name)
+
+        include_scripts_content := godot.variant_to_bool(&option_value)
+        godot.variant_destroy(&option_value)
+
+        // Preserve original source when explicitly requested.
+        if include_scripts_content {
+            godot.print_str(fmt.tprintf("odin export: including source: %s", path))
+            return
+        }
 
         // Create the newline placeholder through Godot's String API.
         newline_string := godot.string_chr(10)
@@ -1044,6 +1143,7 @@ odin_export_register :: proc() {
     append(&export_virtuals, Virtual_Entry{name = "_get_name", fn = ep_get_name})
     append(&export_virtuals, Virtual_Entry{name = "_export_begin", fn = ep_export_begin})
     append(&export_virtuals, Virtual_Entry{name = "_export_file", fn = ep_export_file})
+    append(&export_virtuals, Virtual_Entry{name = "_get_export_options", fn = ep_get_export_options})
 
     export_info := gdext.ExtensionClassCreationInfo2 {
         is_virtual                  = false,
