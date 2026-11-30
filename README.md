@@ -106,6 +106,8 @@ Use Godot's normal Windows export workflow.
 The export plugin uses the native PowerShell build pipeline
 to compile the project's Odin scripts for Windows.
 
+**Note**: By default the exporter will strip the odin scripts content (same as .net version does), you still have the option to include sources if for some reason that's what you want. the option is available in the exporter screen under the `Odin` section.
+
 ## API Compatibility Testing
 
 The repository includes a dedicated Godot project:
