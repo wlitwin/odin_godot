@@ -30,7 +30,7 @@ browser_launch_frame :: proc(self: ^ReplaySlopball) {
         }
 
         resume := slopball_int("RSL_RESUME", 0) == 1
-        phase := self.browser_save[0].slot.phase
+        phase := self.browser_save.slot.phase
 
         if resume && (phase == .Closed || phase == .Reading || phase == .Writing) {
             return

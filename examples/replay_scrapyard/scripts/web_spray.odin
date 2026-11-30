@@ -52,8 +52,8 @@ web_spray_poll :: proc(self: ^ReplayScrapyard) {
         }
 
         if !(count > 0 && count <= f64(game.SPRAY_MAX)) {
-            self.spray_local[0].error = true
-            self.spray_local[0].notice_until = gd.time_get_ticks_msec(gd.singleton_time()) + 3000
+            self.spray_local.error = true
+            self.spray_local.notice_until = gd.time_get_ticks_msec(gd.singleton_time()) + 3000
             return
         }
 
@@ -78,7 +78,7 @@ web_spray_poll :: proc(self: ^ReplayScrapyard) {
 
         // This is explicit local file selection; normal PNG validation and asset
         // admission still run. Browser persistence is separate from network caching.
-        if self.local_profile[0].enabled {
+        if self.local_profile.enabled {
             web_spray_save(self, gd.packed_byte_array_view(&bytes))
         } else {
             spray_adopt(self, gd.packed_byte_array_view(&bytes), false)
@@ -103,7 +103,7 @@ Browser_Spray :: struct {
 }
 
 web_spray_error :: proc(self: ^ReplayScrapyard) {
-    local := &self.spray_local[0]
+    local := &self.spray_local
     web := &local.web
     gd.print_str(fmt.tprintf("RSY_SPRAY_BAD storage=%v", web.op.error))
     storagegd.browser_store_close(&web.op)
@@ -112,7 +112,7 @@ web_spray_error :: proc(self: ^ReplayScrapyard) {
     web.phase = .Idle
 
     if web.pinned != (a.Ref{}) {
-        a.cache_unpin(&self.assets[0].cache, web.pinned)
+        a.cache_unpin(&self.assets.cache, web.pinned)
         web.pinned = {}
     }
 
@@ -121,7 +121,7 @@ web_spray_error :: proc(self: ^ReplayScrapyard) {
 }
 
 web_spray_load :: proc(self: ^ReplayScrapyard) {
-    web := &self.spray_local[0].web
+    web := &self.spray_local.web
 
     if web.phase != .Idle {
         return
@@ -141,7 +141,7 @@ web_spray_load :: proc(self: ^ReplayScrapyard) {
 }
 
 web_spray_write :: proc(self: ^ReplayScrapyard) -> bool {
-    web := &self.spray_local[0].web
+    web := &self.spray_local.web
 
     if !storagegd.browser_store_write(
         &web.op,
@@ -160,7 +160,7 @@ web_spray_write :: proc(self: ^ReplayScrapyard) -> bool {
 }
 
 web_spray_save :: proc(self: ^ReplayScrapyard, bytes: []u8) -> bool {
-    web := &self.spray_local[0].web
+    web := &self.spray_local.web
 
     if web.phase != .Idle {
         return false
@@ -172,9 +172,9 @@ web_spray_save :: proc(self: ^ReplayScrapyard, bytes: []u8) -> bool {
         return false
     }
 
-    ref, err := a.cache_put(&self.assets[0].cache, bytes)
+    ref, err := a.cache_put(&self.assets.cache, bytes)
 
-    if err != .None || a.cache_pin(&self.assets[0].cache, ref) != .None {
+    if err != .None || a.cache_pin(&self.assets.cache, ref) != .None {
         web.op.error = .Size
         web_spray_error(self)
         return false
@@ -204,7 +204,7 @@ web_spray_save :: proc(self: ^ReplayScrapyard, bytes: []u8) -> bool {
 
 web_spray_store_poll :: proc(self: ^ReplayScrapyard) {
     when gd.IS_WEB {
-        local := &self.spray_local[0]
+        local := &self.spray_local
         web := &local.web
 
         if web.phase == .Idle || storagegd.browser_store_poll(&web.op) != .Complete {
@@ -268,7 +268,7 @@ web_spray_store_poll :: proc(self: ^ReplayScrapyard) {
         web.phase = .Idle
 
         if web.pinned != (a.Ref{}) {
-            a.cache_unpin(&self.assets[0].cache, web.pinned)
+            a.cache_unpin(&self.assets.cache, web.pinned)
             web.pinned = {}
         }
 

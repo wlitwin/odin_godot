@@ -91,7 +91,7 @@ area_zones :: proc(self: ^ReplayScrapyard, world: ^game.World) {
     }
 
     epoch := scope_info.epoch
-    count := flow.buff_points(&self.feedback[0].buffs, world, epoch, points[:])
+    count := flow.buff_points(&self.feedback.buffs, world, epoch, points[:])
 
     for point in points[:count] {
         feedback_burst(self, point.id, point.position, {1, 0.9, 0.4, 1})

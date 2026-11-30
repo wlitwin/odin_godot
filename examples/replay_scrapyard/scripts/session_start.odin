@@ -42,7 +42,7 @@ open :: proc(self: ^ReplayScrapyard, role: rgd.Session_Role) {
 
         when gd.IS_WEB {
             if self.resume_requested {
-                self.saved_run[0].phase = .Failed
+                self.saved_run.phase = .Failed
                 gd.set_string(
                     cast(gd.Object)self.status,
                     "text",
@@ -109,11 +109,11 @@ prepare_session_identity :: proc(
     role: rgd.Session_Role,
     options: ^rgd.Session_Options,
 ) -> bool {
-    token, identity_ok := profile_open(&self.local_profile[0])
+    token, identity_ok := profile_open(&self.local_profile)
 
     if !identity_ok {
         when gd.IS_WEB {
-            self.pending_open, self.pending_role = self.local_profile[0].waiting, role
+            self.pending_open, self.pending_role = self.local_profile.waiting, role
             gd.set_string(
                 cast(gd.Object)self.status,
                 "text",
@@ -130,7 +130,7 @@ prepare_session_identity :: proc(
 
     when gd.IS_WEB {
         if self.resume_requested && !browser_run_load_ready(self) {
-            self.pending_open, self.pending_role = self.saved_run[0].phase != .Failed, role
+            self.pending_open, self.pending_role = self.saved_run.phase != .Failed, role
             gd.set_string(
                 cast(gd.Object)self.status,
                 "text",
@@ -142,8 +142,8 @@ prepare_session_identity :: proc(
 
     options.token = self.online.launch ? self.online.party.grant.token : token
 
-    if self.local_profile[0].has_record && len(scrap_param("RSY_NAME", "")) == 0 {
-        text := gd.new_string_odin(game.name_string(&self.local_profile[0].record.profile.name))
+    if self.local_profile.has_record && len(scrap_param("RSY_NAME", "")) == 0 {
+        text := gd.new_string_odin(game.name_string(&self.local_profile.record.profile.name))
         gd.line_edit_set_text(self.name_edit, text)
         gd.free_string(text)
     }

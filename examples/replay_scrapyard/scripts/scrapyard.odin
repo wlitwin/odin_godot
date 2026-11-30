@@ -31,8 +31,8 @@ ReplayScrapyard :: struct {
     camera: gd.Camera2d `gd:"onready=Camera"`,
     camera_follow: Camera_Follow,
     follow_label: gd.Label `gd:"onready=UI/Following"`,
-    social: [1]Scrap_Social,
-    diagnostics: [1]dg.Diagnostics,
+    social: Scrap_Social,
+    diagnostics: dg.Diagnostics,
     chat_panel: gd.Control `gd:"onready=UI/Chat"`,
     chat_input: gd.Line_Edit `gd:"onready=UI/Chat/Input"`,
     chat_lines: gd.Rich_Text_Label `gd:"onready=UI/Chat/Lines"`,
@@ -58,36 +58,36 @@ ReplayScrapyard :: struct {
     shop_cards: [9]gd.Button `gd:"onready=UI/Shop/Card%d"`,
     lobby: gd.Control `gd:"onready=UI/Lobby"`,
     name_edit: gd.Line_Edit `gd:"onready=UI/Lobby/Scroll/Layout/Name"`,
-    muster: [1]Muster,
+    muster: Muster,
     picked_label: gd.Label `gd:"onready=UI/Lobby/Scroll/Layout/Picked"`,
     session: ^Session,
     standalone: Session,
     room: Room,
-    local_profile: [1]Local_Profile,
-    recovery_probe: [1]Recovery_Probe,
-    assets: [1]rgd.Session_Assets,
-    spray_local: [1]Spray_Local,
-    spray_dependencies: [1]Spray_Dependencies,
+    local_profile: Local_Profile,
+    recovery_probe: Recovery_Probe,
+    assets: rgd.Session_Assets,
+    spray_local: Spray_Local,
+    spray_dependencies: Spray_Dependencies,
     assets_paused: bool,
     spray_rigs: [game.SEATS]Spray_Rig,
     spray_dialog: gd.File_Dialog,
-    saved_run: [1]Saved_Run,
-    bench: [1]Bench,
-    audio: [1]Audio,
-    feedback: [1]Feedback,
-    screen_fx: [1]Screen_Fx,
+    saved_run: Saved_Run,
+    bench: Bench,
+    audio: Audio,
+    feedback: Feedback,
+    screen_fx: Screen_Fx,
     vignette: gd.Texture_Rect `gd:"onready=ScreenFx/Vignette"`,
     floor_veil: gd.Color_Rect `gd:"onready=ScreenFx/FloorVeil"`,
-    settings: [1]Settings,
+    settings: Settings,
     resume_requested: bool,
     pending_open: bool,
     pending_role: rgd.Session_Role,
     textures: Textures,
     rigs: [game.SEATS]^views.ScrapRunnerView,
     runner_bindings: [game.SEATS]scenegd.Script_Binding(display.Runner_View, views.ScrapRunnerView),
-    combat_bridge: [1]Combat_Bridge,
-    turret_bridge: [1]Turret_Bridge,
-    turret_intent: [1]game.Action_Intent,
+    combat_bridge: Combat_Bridge,
+    turret_bridge: Turret_Bridge,
+    turret_intent: game.Action_Intent,
     shot_rigs: [game.MAX_SHOTS]gd.Line2d,
     shell_rigs: [game.MAX_SHOTS]gd.Mesh_Instance2d,
     flash_rigs: [game.MAX_FLASHES]gd.Line2d,
@@ -97,12 +97,12 @@ ReplayScrapyard :: struct {
     spit_rigs: [game.MAX_SHOTS]Glob_Rig,
     zone_rigs: [game.MAX_ZONES]gd.Mesh_Instance2d,
     disc_rigs: [2][game.MAX_FLASHES]gd.Mesh_Instance2d,
-    bot_scene: [1]game.World,
-    choices: [1]game.Profile,
+    bot_scene: game.World,
+    choices: game.Profile,
     buttons: r.Buttons,
     selected, declared, ready, manual, dash_next, arena_built: bool,
     failing: bool,
-    dash_intent: [1]game.Action_Intent,
+    dash_intent: game.Action_Intent,
     declare_sequence, ready_sequence: u64,
     ready_wanted, ready_retry: bool,
     manual_move, manual_aim: [2]f32,
@@ -174,10 +174,10 @@ replay_scrapyard_ready :: proc(self: ^ReplayScrapyard) {
 // Input is captured before advancing the session. Corrections and event changes
 // are consumed before painting the resulting predicted/authoritative frames.
 replay_scrapyard_process :: proc(self: ^ReplayScrapyard, dt: f64) {
-    bench_started := self.bench[0].active ? gd.time_get_ticks_usec(gd.singleton_time()) : u64(0)
+    bench_started := self.bench.active ? gd.time_get_ticks_usec(gd.singleton_time()) : u64(0)
 
     defer if bench_started != 0 {
-        bench_note(&self.bench[0], .Frame, gd.time_get_ticks_usec(gd.singleton_time()) - bench_started)
+        bench_note(&self.bench, .Frame, gd.time_get_ticks_usec(gd.singleton_time()) - bench_started)
     }
 
     defer finish_frame(self, dt)
@@ -221,12 +221,12 @@ replay_scrapyard_exit_tree :: proc(self: ^ReplayScrapyard) {
     turret_bridge_close(self)
     runner_scenes_close(self)
     feedback_close(self)
-    dg.destroy(&self.diagnostics[0])
-    co.destroy(&self.social[0].comms)
+    dg.destroy(&self.diagnostics)
+    co.destroy(&self.social.comms)
     audio_close(self)
     settings_close(self)
-    delete(self.bench[0].samples)
-    browser_run_close(&self.saved_run[0])
+    delete(self.bench.samples)
+    browser_run_close(&self.saved_run)
     spray_close(self)
 
     if self.room.ready {
@@ -236,6 +236,6 @@ replay_scrapyard_exit_tree :: proc(self: ^ReplayScrapyard) {
     }
 
     online_close(self)
-    profile_close(&self.local_profile[0])
+    profile_close(&self.local_profile)
     textures_destroy(&self.textures)
 }

@@ -23,7 +23,7 @@ Combat_Bridge :: struct {
 }
 
 combat_bridge_init :: proc(self: ^ReplayScrapyard) -> bool {
-    bridge := &self.combat_bridge[0]
+    bridge := &self.combat_bridge
     // Candidate registry is local: the view owner retains its own assets/config.
     assets: scenegd.Archetype_Assets(content.Mob)
     defer scenegd.archetype_assets_destroy(&assets)
@@ -70,14 +70,14 @@ combat_bridge_init :: proc(self: ^ReplayScrapyard) -> bool {
 }
 
 combat_bridge_close :: proc(self: ^ReplayScrapyard) {
-    bridge := &self.combat_bridge[0]
+    bridge := &self.combat_bridge
     scenegd.script_archetypes_destroy(&bridge.mobs)
     scenegd.view_pool_destroy(&bridge.drops)
     bridge^ = {}
 }
 
 combat_bridge_paint :: proc(self: ^ReplayScrapyard, observed: game.World, dt: f64) {
-    bridge := &self.combat_bridge[0]
+    bridge := &self.combat_bridge
     scope_info, scope_ready := rgd.session_presentation(self.session)
 
     if !scope_ready {
@@ -136,7 +136,7 @@ combat_enemy_notice :: proc(self: ^ReplayScrapyard, _: r.Handle(game.Mob), view:
 
 @(gd_method)
 replay_scrapyard_bridge_probe :: proc(self: ^ReplayScrapyard, key: string) -> gd.Int {
-    bridge := &self.combat_bridge[0]
+    bridge := &self.combat_bridge
 
     if key == "scope" {
         return gd.Int(bridge.scope.revision)

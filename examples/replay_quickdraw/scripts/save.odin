@@ -11,7 +11,7 @@ import game "../shared/duel"
 import storagegd "godot:replay/godot/storage"
 
 save_path :: proc(self: ^ReplayQuickdraw) -> string {
-    value := gd.line_edit_get_text(self.ui[0].save_path)
+    value := gd.line_edit_get_text(self.ui.save_path)
     defer gd.free_string(value)
     return strings.clone(strings.trim_space(gd.gd_string_to_odin(value)), context.temp_allocator)
 }
@@ -33,14 +33,14 @@ replay_quickdraw_on_save :: proc(self: ^ReplayQuickdraw) -> bool {
     result := rgd.session_save(self.session, save_path(self))
 
     if result.error != .None {
-        gd.set_string(self.ui[0].save_notice, "text", "Could not save. Check the file path and write access.")
+        gd.set_string(self.ui.save_notice, "text", "Could not save. Check the file path and write access.")
         return false
     }
 
     frame, _ := rgd.session_authority_state(self.session)
     self.saved_tick = frame.tick
     self.saved_hash = u64(replay_quickdraw_probe_hash(self, gd.Int(frame.tick)))
-    gd.set_string(self.ui[0].save_notice, "text", fmt.ctprintf("Saved duel at tick %d", frame.tick))
+    gd.set_string(self.ui.save_notice, "text", fmt.ctprintf("Saved duel at tick %d", frame.tick))
     gd.print_str(fmt.tprintf("RQ_SAVED tick=%d hash=%d", self.saved_tick, self.saved_hash))
     return true
 }
@@ -67,7 +67,7 @@ resume_duel :: proc(self: ^ReplayQuickdraw, opts: rgd.Session_Options) -> net.Er
     }
 
     when gd.IS_WEB {
-        slot := &self.browser_save[0].slot
+        slot := &self.browser_save.slot
         key, valid := browser_save_key(self)
 
         if !valid || key != slot.key || opts.role != .Solo || slot.phase != .Ready || !slot.has_checkpoint {
@@ -132,9 +132,9 @@ restore_duel :: proc(self: ^ReplayQuickdraw, cp: ^game.Checkpoint, opts: rgd.Ses
     self.restored_exact = ok && reflect.equal(frame, cp.frame)
     self.restored_tick = cp.frame.tick
     self.restored_hash = u64(replay_quickdraw_probe_hash(self, gd.Int(cp.frame.tick)))
-    self.ui[0].was_playing = cp.frame.state.started
+    self.ui.was_playing = cp.frame.state.started
     gd.set_string(
-        self.ui[0].save_notice,
+        self.ui.save_notice,
         "text",
         opts.role == .Solo ? "Saved duel restored for solo play." : "Saved duel restored — players can rejoin.",
     )

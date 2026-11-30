@@ -165,11 +165,11 @@ observe_room :: proc(self: ^ReplayClaimball) {
             frame, ok := rgd.session_authority_state(self.session)
 
             if ok {
-                self.ui[0].round_seen = frame.state.round
-                self.ui[0].was_playing = frame.state.started
+                self.ui.round_seen = frame.state.round
+                self.ui.was_playing = frame.state.started
             }
 
-            self.ui[0].announce_host = self.session.authority
+            self.ui.announce_host = self.session.authority
         }
 
         self.view_epoch = epoch
@@ -191,7 +191,7 @@ observe_room :: proc(self: ^ReplayClaimball) {
         return
     }
 
-    probe := &self.recovery_probe[0]
+    probe := &self.recovery_probe
     prepared := &self.room.prepared
 
     if prepared.ready && prepared.point != probe.point {
@@ -237,7 +237,7 @@ replay_claimball_recovery_probe :: proc(self: ^ReplayClaimball, key: string) -> 
         return -1
     }
 
-    p := &self.recovery_probe[0]
+    p := &self.recovery_probe
 
     switch key {
     case "steady":

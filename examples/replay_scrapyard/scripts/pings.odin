@@ -40,7 +40,7 @@ replay_scrapyard_ping :: proc(self: ^ReplayScrapyard, x, y: gd.Float) -> bool {
         return false
     }
 
-    result := co.mark(&self.social[0].comms, payload.tag, payload.position)
+    result := co.mark(&self.social.comms, payload.tag, payload.position)
 
     if result != .None {
         gd.set_string(self.chat_notice, "text", fmt.ctprintf("Ping not sent: %v", result))
@@ -59,7 +59,7 @@ ping_remove :: proc(rig: ^Ping_Rig) {
 }
 
 pings_frame :: proc(self: ^ReplayScrapyard, world: ^game.World) {
-    s := &self.social[0]
+    s := &self.social
     now := gd.time_get_ticks_msec(gd.singleton_time())
     changed := s.ping_scope != s.comms.scope
     s.ping_scope = s.comms.scope

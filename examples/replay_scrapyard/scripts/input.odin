@@ -22,8 +22,8 @@ sample_gameplay_input :: proc(self: ^ReplayScrapyard, typing: bool) -> game.Cont
     if blocked {
         r.buttons_consume(&self.buttons)
         self.dash_next = false
-        net.intent_cancel(&self.dash_intent[0])
-        net.intent_cancel(&self.turret_intent[0])
+        net.intent_cancel(&self.dash_intent)
+        net.intent_cancel(&self.turret_intent)
     }
 
     if blocked || !available || seat == 0 || !prior.state.players[seat - 1].in_yard {
@@ -39,9 +39,9 @@ sample_gameplay_input :: proc(self: ^ReplayScrapyard, typing: bool) -> game.Cont
         capture_gameplay_actions(self, &prior.state, seat, mouse, control.aim, mouse_blocked)
     }
 
-    if !self.dash_intent[0].captured && (self.dash_next || self.buttons.pressed & 1 != 0) {
+    if !self.dash_intent.captured && (self.dash_next || self.buttons.pressed & 1 != 0) {
         direction := control.move == ([2]f32{}) ? control.aim : control.move
-        net.intent_capture(&self.dash_intent[0], game.Action{kind = .Dash, aim = direction})
+        net.intent_capture(&self.dash_intent, game.Action{kind = .Dash, aim = direction})
     }
 
     return control
@@ -100,7 +100,7 @@ sample_player_controls :: proc(
 // Navigation wins over combat movement; auto_walk wins over auto_gate.
 apply_automated_controls :: proc(self: ^ReplayScrapyard, world: ^game.World, seat: u16, control: ^game.Control) {
     if self.auto_combat {
-        scene := self.bot_scene[0]
+        scene := self.bot_scene
         scene.players[seat - 1] = world.players[seat - 1]
         control^ = combat_intent(scene, seat)
     }

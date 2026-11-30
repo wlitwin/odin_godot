@@ -27,7 +27,7 @@ Scrap_Social :: struct {
 }
 
 social_ready :: proc(self: ^ReplayScrapyard) -> bool {
-    if !co.init(&self.social[0].comms) {
+    if !co.init(&self.social.comms) {
         return false
     }
 
@@ -46,7 +46,7 @@ social_input :: proc(self: ^ReplayScrapyard) -> bool {
         return true
     }
 
-    s := &self.social[0]
+    s := &self.social
 
     if s.submitted {
         s.submitted = false
@@ -81,7 +81,7 @@ social_wants_mouse :: proc(self: ^ReplayScrapyard) -> bool {
 
 @(gd_method)
 replay_scrapyard_on_chat :: proc(self: ^ReplayScrapyard, text: string) {
-    s := &self.social[0]
+    s := &self.social
     result := co.say(&s.comms, text)
     s.submitted = true
 
@@ -108,7 +108,7 @@ social_news_flush :: proc(s: ^Scrap_Social) {
 }
 
 social_news :: proc(self: ^ReplayScrapyard) {
-    s := &self.social[0]
+    s := &self.social
 
     if !self.session.authority || !s.comms.enabled {
         return
@@ -172,7 +172,7 @@ social_news :: proc(self: ^ReplayScrapyard) {
 
 // Pump outside the simulation and even during fenced/reconnect frames.
 social_frame :: proc(self: ^ReplayScrapyard) {
-    s := &self.social[0]
+    s := &self.social
     frame, ok := rgd.session_authority_state(self.session)
     names: [game.SEATS]lb.Name
 
@@ -267,7 +267,7 @@ social_frame :: proc(self: ^ReplayScrapyard) {
 
 @(gd_method)
 replay_scrapyard_chat_probe :: proc(self: ^ReplayScrapyard, key: string) -> gd.Int {
-    s := &self.social[0]
+    s := &self.social
 
     switch key {
     case "ready":

@@ -29,11 +29,11 @@ Speedball_UI :: struct {
 }
 
 ui_notice :: proc(self: ^ReplaySpeedball, text: string) {
-    gd.set_string(self.ui[0].notice, "text", fmt.ctprintf("%s", text))
+    gd.set_string(self.ui.notice, "text", fmt.ctprintf("%s", text))
 }
 
 ui_ready :: proc(self: ^ReplaySpeedball) {
-    u := &self.ui[0]
+    u := &self.ui
     u.save_path = cast(gd.Line_Edit)gd.get_node(self.owner, "UI/Lobby/Column/Saved/Path")
     u.save_notice = cast(gd.Label)gd.get_node(self.owner, "UI/SaveNotice")
     u.save = cast(gd.Button)gd.get_node(self.owner, "UI/Save")
@@ -163,7 +163,7 @@ replay_speedball_on_again :: proc(self: ^ReplaySpeedball) {
     _, err := issue(self, game.Action{restart_round = frame.state.round})
 
     if err != .None {
-        gd.set_string(self.ui[0].chat_notice, "text", fmt.ctprintf("Could not restart: %v", err))
+        gd.set_string(self.ui.chat_notice, "text", fmt.ctprintf("Could not restart: %v", err))
     }
 }
 
@@ -182,9 +182,9 @@ replay_speedball_on_leave :: proc(self: ^ReplaySpeedball) {
         false, false, false, false, false, false
     self.save_tick, self.save_hash, self.restored_tick, self.restored_hash = 0, 0, 0, 0
     self.restored_exact = false
-    gd.set_string(self.ui[0].save_notice, "text", "")
+    gd.set_string(self.ui.save_notice, "text", "")
     self.view_round, self.paint_round = 0, 0
-    self.ui[0].round_seen = 0
+    self.ui.round_seen = 0
     self.name_submitted = false
     self.name_sequence, self.last_verdict, self.reset_seen, self.correction_seen = 0, 0, 0, 0
     self.goal_seen, self.ball_reset = 0, 0
@@ -198,17 +198,17 @@ replay_speedball_on_leave :: proc(self: ^ReplaySpeedball) {
     self.local_canceled, self.remote_canceled = 0, 0
     self.correction_count = 0
     self.correction_sum, self.correction_max = 0, 0
-    self.ui[0].submitted, self.ui[0].announce_host, self.ui[0].was_playing = false, false, false
-    self.ui[0].revision, self.ui[0].joined = 0, 0
-    self.ui[0].started_seen = false
-    self.ui[0].score_seen = {}
+    self.ui.submitted, self.ui.announce_host, self.ui.was_playing = false, false, false
+    self.ui.revision, self.ui.joined = 0, 0
+    self.ui.started_seen = false
+    self.ui.score_seen = {}
     scenegd.nodes_present(&self.players, nil)
     scenegd.nodes_present(&self.ball, nil)
-    gd.set_string(self.ui[0].chat_lines, "text", "")
-    gd.set_string(self.ui[0].chat_notice, "text", "")
-    gd.set_string(self.ui[0].chat_input, "text", "")
-    gd.control_release_focus(self.ui[0].chat_input)
-    gd.canvas_item_set_visible(self.ui[0].score_panel, false)
+    gd.set_string(self.ui.chat_lines, "text", "")
+    gd.set_string(self.ui.chat_notice, "text", "")
+    gd.set_string(self.ui.chat_input, "text", "")
+    gd.control_release_focus(self.ui.chat_input)
+    gd.canvas_item_set_visible(self.ui.score_panel, false)
     ui_notice(self, "Host a pitch or join one.")
     ui_frame(self)
 }
@@ -216,19 +216,19 @@ replay_speedball_on_leave :: proc(self: ^ReplaySpeedball) {
 @(gd_method)
 replay_speedball_on_chat :: proc(self: ^ReplaySpeedball, text: string) {
     result := co.say(&self.comms, text)
-    self.ui[0].submitted = true
+    self.ui.submitted = true
 
     if result == .None {
-        gd.set_string(self.ui[0].chat_input, "text", "")
-        gd.control_release_focus(self.ui[0].chat_input)
-        gd.set_string(self.ui[0].chat_notice, "text", "")
+        gd.set_string(self.ui.chat_input, "text", "")
+        gd.control_release_focus(self.ui.chat_input)
+        gd.set_string(self.ui.chat_notice, "text", "")
     } else {
-        gd.set_string(self.ui[0].chat_notice, "text", fmt.ctprintf("Not sent: %v", result))
+        gd.set_string(self.ui.chat_notice, "text", fmt.ctprintf("Not sent: %v", result))
     }
 }
 
 ui_input :: proc(self: ^ReplaySpeedball) -> bool {
-    u := &self.ui[0]
+    u := &self.ui
 
     if gd.is_action_just_released("rsb_scores") {
         gd.canvas_item_set_visible(u.score_panel, false)
@@ -272,7 +272,7 @@ ui_input :: proc(self: ^ReplaySpeedball) -> bool {
 }
 
 ui_frame :: proc(self: ^ReplaySpeedball) {
-    u := &self.ui[0]
+    u := &self.ui
 
     if u.lobby == nil {
         return
@@ -385,7 +385,7 @@ social_frame :: proc(self: ^ReplaySpeedball) {
     frame, ok := rgd.session_authority_state(self.session)
     rgd.session_comms_frame(&self.comms, self.session, ok ? frame.state.names[:] : nil)
     debuggd.session_diagnostics_frame(&self.diagnostics, self.session)
-    u := &self.ui[0]
+    u := &self.ui
 
     if ok && self.session.authority && self.comms.enabled {
         if u.round_seen != frame.state.round {

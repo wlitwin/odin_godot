@@ -22,7 +22,7 @@ Settings :: struct {
 }
 
 settings_ready :: proc(self: ^ReplayScrapyard) {
-    s := &self.settings[0]
+    s := &self.settings
     s.value = prefs.DEFAULT
     s.enabled = scrap_int("RSY_PERSIST", len(scrap_param("RSY_TOKEN", "")) == 0 ? 1 : 0) != 0
     name := gd.display_server_get_name(gd.singleton_display_server())
@@ -72,7 +72,7 @@ settings_ready :: proc(self: ^ReplayScrapyard) {
 }
 
 settings_apply :: proc(self: ^ReplayScrapyard, startup: bool = false) {
-    s := &self.settings[0]
+    s := &self.settings
     audio_volume(self, f32(s.value.volume) / 10)
     screen_motion_setting(self)
 
@@ -88,7 +88,7 @@ settings_apply :: proc(self: ^ReplayScrapyard, startup: bool = false) {
 }
 
 settings_labels :: proc(self: ^ReplayScrapyard) {
-    s := &self.settings[0]
+    s := &self.settings
     gd.set_string(
         gd.get_node(self.owner, "UI/Menu/Scroll/Column/Volume/Value"),
         "text",
@@ -134,7 +134,7 @@ settings_labels :: proc(self: ^ReplayScrapyard) {
 }
 
 settings_save :: proc(self: ^ReplayScrapyard) {
-    s := &self.settings[0]
+    s := &self.settings
 
     if !s.enabled || s.error || !s.dirty || s.phase != .Ready {
         return
@@ -165,7 +165,7 @@ settings_save :: proc(self: ^ReplayScrapyard) {
 }
 
 settings_poll :: proc(self: ^ReplayScrapyard) {
-    s := &self.settings[0]
+    s := &self.settings
 
     when gd.IS_WEB {
         if s.phase != .Ready && storagegd.browser_store_poll(&s.op) == .Complete {
@@ -202,7 +202,7 @@ settings_poll :: proc(self: ^ReplayScrapyard) {
 }
 
 settings_changed :: proc(self: ^ReplayScrapyard) {
-    self.settings[0].dirty = self.settings[0].enabled
+    self.settings.dirty = self.settings.enabled
     settings_apply(self)
     settings_save(self)
     settings_labels(self)
@@ -211,7 +211,7 @@ settings_changed :: proc(self: ^ReplayScrapyard) {
 
 @(gd_method)
 replay_scrapyard_on_volume_down :: proc(self: ^ReplayScrapyard) {
-    s := &self.settings[0]
+    s := &self.settings
 
     if s.phase == .Reading {
         return
@@ -226,7 +226,7 @@ replay_scrapyard_on_volume_down :: proc(self: ^ReplayScrapyard) {
 
 @(gd_method)
 replay_scrapyard_on_volume_up :: proc(self: ^ReplayScrapyard) {
-    s := &self.settings[0]
+    s := &self.settings
 
     if s.phase == .Reading {
         return
@@ -241,17 +241,17 @@ replay_scrapyard_on_volume_up :: proc(self: ^ReplayScrapyard) {
 
 @(gd_method)
 replay_scrapyard_on_shake :: proc(self: ^ReplayScrapyard) {
-    if self.settings[0].phase == .Reading {
+    if self.settings.phase == .Reading {
         return
     }
 
-    self.settings[0].value.shake_off = !self.settings[0].value.shake_off
+    self.settings.value.shake_off = !self.settings.value.shake_off
     settings_changed(self)
 }
 
 @(gd_method)
 replay_scrapyard_on_fullscreen :: proc(self: ^ReplayScrapyard) {
-    s := &self.settings[0]
+    s := &self.settings
 
     if s.headless || s.phase == .Reading {
         return
@@ -267,7 +267,7 @@ replay_scrapyard_on_fullscreen :: proc(self: ^ReplayScrapyard) {
 }
 
 settings_close :: proc(self: ^ReplayScrapyard) {
-    s := &self.settings[0]
+    s := &self.settings
     storagegd.browser_store_close(&s.op)
     delete(s.namespace)
     s^ = {}

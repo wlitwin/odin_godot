@@ -175,20 +175,20 @@ observe_room :: proc(self: ^ReplaySpeedball) {
             frame, ok := rgd.session_authority_state(self.session)
 
             if ok {
-                self.ui[0].joined = 0
+                self.ui.joined = 0
 
                 for player, i in frame.state.players {
                     if player.connected && player.named {
-                        self.ui[0].joined |= u64(1) << uint(i)
+                        self.ui.joined |= u64(1) << uint(i)
                     }
                 }
 
-                self.ui[0].started_seen = frame.state.started
-                self.ui[0].score_seen = frame.state.score
-                self.ui[0].round_seen = frame.state.round
+                self.ui.started_seen = frame.state.started
+                self.ui.score_seen = frame.state.score
+                self.ui.round_seen = frame.state.round
             }
 
-            self.ui[0].announce_host = self.session.authority
+            self.ui.announce_host = self.session.authority
         }
 
         self.view_epoch = epoch
@@ -205,7 +205,7 @@ observe_room :: proc(self: ^ReplaySpeedball) {
         return
     }
 
-    probe := &self.recovery_probe[0]
+    probe := &self.recovery_probe
     prepared := &self.room.prepared
 
     if prepared.ready && prepared.point != probe.point {
@@ -248,7 +248,7 @@ replay_speedball_recovery_probe :: proc(self: ^ReplaySpeedball, key: string) -> 
         return -1
     }
 
-    p := &self.recovery_probe[0]
+    p := &self.recovery_probe
 
     switch key {
     case "steady":

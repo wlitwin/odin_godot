@@ -66,7 +66,7 @@ initialize_scene_components :: proc(self: ^ReplayScrapyard) -> bool {
         return false
     }
 
-    if !dg.init(&self.diagnostics[0]) {
+    if !dg.init(&self.diagnostics) {
         fail(self, "diagnostics")
         return false
     }

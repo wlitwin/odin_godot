@@ -24,7 +24,7 @@ Muster :: struct {
 }
 
 muster_ready :: proc(self: ^ReplayScrapyard) {
-    m := &self.muster[0]
+    m := &self.muster
 
     for &row, i in m.rows {
         row.root = cast(gd.Control)gd.get_node(self.owner, fmt.ctprintf("UI/Lobby/Scroll/Layout/Roster/Row%d", i))
@@ -73,7 +73,7 @@ muster_scope :: proc(self: ^ReplayScrapyard, world: ^game.World, seat: u16) {
         return
     }
 
-    m := &self.muster[0]
+    m := &self.muster
 
     if !m.scoped && !world.players[seat - 1].meta_claimed {
         return
@@ -92,8 +92,8 @@ muster_scope :: proc(self: ^ReplayScrapyard, world: ^game.World, seat: u16) {
     if m.scoped && (m.epoch != epoch || m.connection != connection || m.generation != generation) {
         // Admission can replace the player generation in the same tick that accepts
         // its profile. Recognize that confirmation before rebasing the UI mode.
-        local := &self.local_profile[0]
-        wanted, valid := profile.resolve(self.choices[0], local.automatic, seat, &world.catalog)
+        local := &self.local_profile
+        wanted, valid := profile.resolve(self.choices, local.automatic, seat, &world.catalog)
 
         if world.players[seat - 1].meta_claimed &&
            valid &&
@@ -107,16 +107,16 @@ muster_scope :: proc(self: ^ReplayScrapyard, world: ^game.World, seat: u16) {
                     "RSY_AUTO_SCOPE epoch=%d->%d mode=%d confirmed=%d q=%d",
                     m.epoch,
                     epoch,
-                    self.local_profile[0].automatic,
-                    self.local_profile[0].confirmed_automatic,
+                    self.local_profile.automatic,
+                    self.local_profile.confirmed_automatic,
                     world.players[seat - 1].profile.abilities[0],
                 ),
             )
         }
 
-        self.choices[0] = world.players[seat - 1].profile
+        self.choices = world.players[seat - 1].profile
         self.selected = true
-        self.local_profile[0].automatic = self.local_profile[0].confirmed_automatic
+        self.local_profile.automatic = self.local_profile.confirmed_automatic
         self.ready_retry = false
         self.ready_sequence = 0
         m.starting = false
@@ -141,10 +141,10 @@ muster_choose :: proc(self: ^ReplayScrapyard, field, direction: int) {
     select_profile(self, frame.state.players[seat - 1].profile)
     choice, mask := flow.muster_pick(
         &frame.state.catalog,
-        self.choices[0],
+        self.choices,
         field,
         direction,
-        self.local_profile[0].automatic,
+        self.local_profile.automatic,
     )
     resolved, valid := profile.resolve(choice, mask, seat, &frame.state.catalog)
 
@@ -152,12 +152,12 @@ muster_choose :: proc(self: ^ReplayScrapyard, field, direction: int) {
         return
     }
 
-    self.choices[0], self.local_profile[0].automatic = resolved, mask
+    self.choices, self.local_profile.automatic = resolved, mask
     self.selected = true
     self.ready_wanted = false
     self.ready_retry = false
     self.ready_sequence = 0
-    self.muster[0].starting = false
+    self.muster.starting = false
     declare(self)
 }
 
@@ -196,7 +196,7 @@ muster_set_ready :: proc(self: ^ReplayScrapyard, wanted: bool) {
     muster_scope(self, &frame.state, seat)
     select_profile(self, frame.state.players[seat - 1].profile)
     self.ready_wanted = wanted
-    self.choices[0].ready = wanted
+    self.choices.ready = wanted
     declare(self)
     sequence, err := issue_action(self, {kind = .Ready, ready = wanted})
 
@@ -227,12 +227,12 @@ muster_start :: proc(self: ^ReplayScrapyard) {
         return
     }
 
-    self.muster[0].starting = true
+    self.muster.starting = true
     muster_set_ready(self, true)
 }
 
 muster_pending :: proc(self: ^ReplayScrapyard, world: ^game.World) {
-    m := &self.muster[0]
+    m := &self.muster
     seat := rgd.session_seat(self.session)
     muster_scope(self, world, seat)
 
@@ -255,7 +255,7 @@ muster_paint :: proc(self: ^ReplayScrapyard, world: ^game.World, seat: u16, insi
         return
     }
 
-    m := &self.muster[0]
+    m := &self.muster
     pickable := seat > 0 && world.players[seat - 1].connected && !world.players[seat - 1].in_yard
 
     if pickable {
@@ -296,7 +296,7 @@ muster_paint_sections :: proc(self: ^ReplayScrapyard, pickable: bool) {
 }
 
 muster_paint_roster :: proc(self: ^ReplayScrapyard, world: ^game.World, seat: u16) {
-    m := &self.muster[0]
+    m := &self.muster
 
     for row, i in m.rows {
         player := world.players[i]
@@ -307,7 +307,7 @@ muster_paint_roster :: proc(self: ^ReplayScrapyard, world: ^game.World, seat: u1
         }
 
         mine := seat == u16(i + 1)
-        claim := mine && !player.in_yard ? self.choices[0] : player.profile
+        claim := mine && !player.in_yard ? self.choices : player.profile
         gd.sprite2d_set_texture(row.body, self.textures.idle[claim.look])
         gd.sprite2d_set_frame(row.body, 0)
         gd.set_string(
@@ -341,7 +341,7 @@ muster_paint_roster :: proc(self: ^ReplayScrapyard, world: ^game.World, seat: u1
 }
 
 muster_paint_actions :: proc(self: ^ReplayScrapyard, world: ^game.World, seat: u16, pickable: bool) {
-    m := &self.muster[0]
+    m := &self.muster
 
     for button in m.buttons {
         gd.base_button_set_disabled(button, !pickable || self.menu_open || self.session.fenced || m.starting)
@@ -356,11 +356,11 @@ muster_paint_actions :: proc(self: ^ReplayScrapyard, world: ^game.World, seat: u
 }
 
 muster_paint_choices :: proc(self: ^ReplayScrapyard, world: ^game.World) {
-    m := &self.muster[0]
-    picks := self.choices[0]
+    m := &self.muster
+    picks := self.choices
     left := picks.abilities[0] == 0 ? u8(1) : picks.abilities[0]
     right := picks.abilities[1] == 0 ? u8(2) : picks.abilities[1]
-    mask := self.local_profile[0].automatic
+    mask := self.local_profile.automatic
     skin := mask & 1 != 0 ? fmt.tprintf("By seat: skin %d", picks.look) : fmt.tprintf("Skin %d", picks.look)
     iron := content.name_string(&world.catalog.guns[picks.iron].name)
     q := content.name_string(&world.catalog.abilities[left].name)

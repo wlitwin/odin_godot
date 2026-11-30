@@ -5,7 +5,7 @@ import flow "../shared/feedback"
 import scenegd "godot:replay/godot/scene"
 
 feedback_prepare :: proc(self: ^ReplayQuickdraw, dt: f64) {
-    f := &self.feedback[0]
+    f := &self.feedback
     flow.advance(f, dt)
 
     if !self.session.ready {
@@ -43,7 +43,7 @@ feedback_rings :: proc(self: ^ReplayQuickdraw) {
 
     for player, i in self.drawn {
         if node, present := scenegd.nodes_get(&self.gunners, u64(i + 1)); present {
-            h := self.feedback[0].health[i]
+            h := self.feedback.health[i]
             flashing := h.left > 0 && h.life == player.life
             color := flashing ? gd.Color{1, 0.25, 0.2, 1} : player.hp > 0 ? colors[i] : gd.Color{0.35, 0.32, 0.3, 0.55}
             gd.canvas_item_set_self_modulate(cast(gd.Canvas_Item)gd.get_node(node, "Skin"), color)
@@ -53,7 +53,7 @@ feedback_rings :: proc(self: ^ReplayQuickdraw) {
     instances: [flow.RING_LIMIT]scenegd.Instance2
     n := 0
 
-    for ring, i in self.feedback[0].rings {
+    for ring, i in self.feedback.rings {
         if ring.left > 0 {
             instances[n] = {
                 key = u64(i + 1),
@@ -69,14 +69,14 @@ feedback_rings :: proc(self: ^ReplayQuickdraw) {
 }
 
 feedback_restart :: proc(self: ^ReplayQuickdraw) {
-    flow.destroy(&self.feedback[0])
-    flow.init(&self.feedback[0])
+    flow.destroy(&self.feedback)
+    flow.init(&self.feedback)
     scenegd.nodes_clear(&self.rings)
 }
 
 @(gd_method)
 replay_quickdraw_feedback_probe :: proc(self: ^ReplayQuickdraw, key: string, seat: gd.Int = 1) -> gd.Float {
-    f := &self.feedback[0]
+    f := &self.feedback
 
     switch key {
     case "hurt":

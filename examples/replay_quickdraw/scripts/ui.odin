@@ -27,11 +27,11 @@ Quickdraw_UI :: struct {
 }
 
 ui_notice :: proc(self: ^ReplayQuickdraw, text: string) {
-    gd.set_string(self.ui[0].notice, "text", fmt.ctprintf("%s", text))
+    gd.set_string(self.ui.notice, "text", fmt.ctprintf("%s", text))
 }
 
 ui_ready :: proc(self: ^ReplayQuickdraw) {
-    u := &self.ui[0]
+    u := &self.ui
     u.save_path = cast(gd.Line_Edit)gd.get_node(self.owner, "UI/Lobby/Column/Saved/Path")
     u.save_notice = cast(gd.Label)gd.get_node(self.owner, "UI/SaveNotice")
     u.save = cast(gd.Button)gd.get_node(self.owner, "UI/Save")
@@ -154,8 +154,8 @@ replay_quickdraw_on_leave :: proc(self: ^ReplayQuickdraw) {
     }
 
     when gd.IS_WEB {
-        if !self.room.ready && self.browser_save[0].slot.phase == .Writing {
-            gd.set_string(self.ui[0].save_notice, "text", "Saving… wait before leaving.")
+        if !self.room.ready && self.browser_save.slot.phase == .Writing {
+            gd.set_string(self.ui.save_notice, "text", "Saving… wait before leaving.")
             return
         }
     }
@@ -189,15 +189,15 @@ replay_quickdraw_on_leave :: proc(self: ^ReplayQuickdraw) {
     scenegd.nodes_clear(&self.bullets)
     self.saved_tick, self.saved_hash, self.restored_tick, self.restored_hash = 0, 0, 0, 0
     self.restored_exact = false
-    gd.set_string(self.ui[0].save_notice, "text", "")
-    self.ui[0].revision = 0
-    self.ui[0].submitted = false
-    self.ui[0].was_playing = false
-    gd.set_string(self.ui[0].chat_lines, "text", "")
-    gd.set_string(self.ui[0].chat_notice, "text", "")
-    gd.set_string(self.ui[0].chat_input, "text", "")
-    gd.control_release_focus(self.ui[0].chat_input)
-    gd.canvas_item_set_visible(self.ui[0].score_panel, false)
+    gd.set_string(self.ui.save_notice, "text", "")
+    self.ui.revision = 0
+    self.ui.submitted = false
+    self.ui.was_playing = false
+    gd.set_string(self.ui.chat_lines, "text", "")
+    gd.set_string(self.ui.chat_notice, "text", "")
+    gd.set_string(self.ui.chat_input, "text", "")
+    gd.control_release_focus(self.ui.chat_input)
+    gd.canvas_item_set_visible(self.ui.score_panel, false)
     ui_notice(self, "Host a duel or join one.")
     ui_frame(self)
 }
@@ -205,24 +205,24 @@ replay_quickdraw_on_leave :: proc(self: ^ReplayQuickdraw) {
 @(gd_method)
 replay_quickdraw_on_chat :: proc(self: ^ReplayQuickdraw, text: string) {
     if self.comms.local.spectator && !self.comms.local.observer_name_allowed {
-        gd.set_string(self.ui[0].chat_notice, "text", "Connecting named observer chat…")
+        gd.set_string(self.ui.chat_notice, "text", "Connecting named observer chat…")
         return
     }
 
     result := co.say(&self.comms, text)
-    self.ui[0].submitted = true
+    self.ui.submitted = true
 
     if result == .None {
-        gd.set_string(self.ui[0].chat_input, "text", "")
-        gd.control_release_focus(self.ui[0].chat_input)
-        gd.set_string(self.ui[0].chat_notice, "text", "")
+        gd.set_string(self.ui.chat_input, "text", "")
+        gd.control_release_focus(self.ui.chat_input)
+        gd.set_string(self.ui.chat_notice, "text", "")
     } else {
-        gd.set_string(self.ui[0].chat_notice, "text", fmt.ctprintf("Not sent: %v", result))
+        gd.set_string(self.ui.chat_notice, "text", fmt.ctprintf("Not sent: %v", result))
     }
 }
 
 ui_input :: proc(self: ^ReplayQuickdraw) -> bool {
-    u := &self.ui[0]
+    u := &self.ui
 
     if gd.is_action_just_released("rq_scores") {
         gd.canvas_item_set_visible(u.score_panel, false)
@@ -269,7 +269,7 @@ ui_input :: proc(self: ^ReplayQuickdraw) -> bool {
 }
 
 ui_frame :: proc(self: ^ReplayQuickdraw) {
-    u := &self.ui[0]
+    u := &self.ui
 
     if u.lobby == nil {
         return
@@ -387,7 +387,7 @@ social_frame :: proc(self: ^ReplayQuickdraw) {
     frame, ok := rgd.session_authority_state(self.session)
     rgd.session_comms_frame(&self.comms, self.session, ok ? frame.state.names[:] : nil, self.display_name)
     debuggd.session_diagnostics_frame(&self.diagnostics, self.session)
-    u := &self.ui[0]
+    u := &self.ui
 
     if u.revision != self.comms.history_serial {
         builder: strings.Builder
@@ -481,7 +481,7 @@ replay_quickdraw_ui_probe :: proc(self: ^ReplayQuickdraw, key: string, wanted: g
     }
 
     if key == "typing" {
-        return gd.Int(gd.control_has_focus(self.ui[0].chat_input, false))
+        return gd.Int(gd.control_has_focus(self.ui.chat_input, false))
     }
 
     frame, ok := rgd.session_authority_state(self.session)

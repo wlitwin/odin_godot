@@ -45,13 +45,13 @@ resume_run :: proc(self: ^ReplayScrapyard, options: rgd.Session_Options) -> net.
     result: storagegd.Storage_Result
 
     when gd.IS_WEB {
-        if self.saved_run[0].phase != .Loaded {
+        if self.saved_run.phase != .Loaded {
             return .Wrong_Phase
         }
 
-        bytes = self.saved_run[0].bytes
-        self.saved_run[0].bytes = nil
-        self.saved_run[0].phase = .Idle
+        bytes = self.saved_run.bytes
+        self.saved_run.bytes = nil
+        self.saved_run.phase = .Idle
         bundle, result = storagegd.checkpoint_bundle_decode(&cp, game.model(), bytes, game.CONTENT)
     } else {
         bytes, bundle, result = storagegd.checkpoint_bundle_read(
@@ -90,7 +90,7 @@ resume_run :: proc(self: ^ReplayScrapyard, options: rgd.Session_Options) -> net.
         }
     }
 
-    if installed := a.bundle_install(&bundle, &self.assets[0].cache, scenegd.asset_png_valid); installed != .None {
+    if installed := a.bundle_install(&bundle, &self.assets.cache, scenegd.asset_png_valid); installed != .None {
         gd.print_str(fmt.tprintf("RSY_SAVE_ERROR load=Codec assets=%v", installed))
         return .Invalid_Checkpoint
     }
@@ -114,14 +114,14 @@ resume_run :: proc(self: ^ReplayScrapyard, options: rgd.Session_Options) -> net.
         return .Invalid_Frame
     }
 
-    self.saved_run[0].restored_tick = installed.tick
-    self.saved_run[0].restored_hash = replay_scrapyard_probe_hash(self, gd.Int(installed.tick))
+    self.saved_run.restored_tick = installed.tick
+    self.saved_run.restored_hash = replay_scrapyard_probe_hash(self, gd.Int(installed.tick))
     // Resuming a complete world preserves its own decal, even if the user's
     // separately stored spray preference changed after this checkpoint.
-    self.spray_local[0].loaded = true
+    self.spray_local.loaded = true
 
     if seat > 0 && cp.frame.state.players[seat - 1].spray.image != (a.Ref{}) {
-        image, available := a.cache_copy(&self.assets[0].cache, cp.frame.state.players[seat - 1].spray.image)
+        image, available := a.cache_copy(&self.assets.cache, cp.frame.state.players[seat - 1].spray.image)
         defer delete(image)
 
         if available != .None || !spray_adopt(self, image, false) {
@@ -130,13 +130,13 @@ resume_run :: proc(self: ^ReplayScrapyard, options: rgd.Session_Options) -> net.
         }
     }
 
-    gd.print_str(fmt.tprintf("RSY_RUN_ASSETS_RESTORED count=%d bytes=%d", bundle.count, self.assets[0].cache.bytes))
+    gd.print_str(fmt.tprintf("RSY_RUN_ASSETS_RESTORED count=%d bytes=%d", bundle.count, self.assets.cache.bytes))
     gd.print_str(
         fmt.tprintf(
             "RSY_RUN_RESTORED tick=%d epoch=%d hash=%d",
             installed.tick,
             self.session.server.cfg.epoch,
-            self.saved_run[0].restored_hash,
+            self.saved_run.restored_hash,
         ),
     )
     return .None
@@ -144,7 +144,7 @@ resume_run :: proc(self: ^ReplayScrapyard, options: rgd.Session_Options) -> net.
 
 @(gd_method)
 replay_scrapyard_save_run :: proc(self: ^ReplayScrapyard) -> bool {
-    record := &self.saved_run[0]
+    record := &self.saved_run
 
     if record.phase != .Idle {
         return false
@@ -184,7 +184,7 @@ replay_scrapyard_save_run :: proc(self: ^ReplayScrapyard) -> bool {
         bytes, encoded_result := storagegd.checkpoint_bundle_encode(
             &cp,
             game.model(),
-            &self.assets[0].cache,
+            &self.assets.cache,
             refs[:],
             codec,
         )
@@ -204,7 +204,7 @@ replay_scrapyard_save_run :: proc(self: ^ReplayScrapyard) -> bool {
     result := storagegd.checkpoint_bundle_write(
         &cp,
         game.model(),
-        &self.assets[0].cache,
+        &self.assets.cache,
         refs[:],
         scrap_param("RSY_SAVE", "user://run.replay"),
         codec,
@@ -230,8 +230,8 @@ replay_scrapyard_on_resume :: proc(self: ^ReplayScrapyard) {
     self.resume_requested = true
 
     when gd.IS_WEB {
-        browser_run_close(&self.saved_run[0])
-        self.saved_run[0].phase = .Idle
+        browser_run_close(&self.saved_run)
+        self.saved_run.phase = .Idle
     }
 
     open(self, .Solo)

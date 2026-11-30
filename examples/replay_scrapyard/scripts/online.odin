@@ -271,7 +271,7 @@ replay_scrapyard_party_probe :: proc(self: ^ReplayScrapyard, key: string) -> gd.
     case "restore_publication":
         return gd.Int(self.room.recovery.from_publication)
     case "asset_bytes":
-        return gd.Int(self.assets[0].cache.bytes)
+        return gd.Int(self.assets.cache.bytes)
     case "recent":
         return gd.Int(self.online.party.recent_loaded)
     case "failed":
@@ -289,7 +289,7 @@ replay_scrapyard_party_probe :: proc(self: ^ReplayScrapyard, key: string) -> gd.
             (self.session.authority || self.session.client.phase == .Running),
         )
     case "identity_separate":
-        return gd.Int(self.session.ready && self.session.token != self.local_profile[0].token)
+        return gd.Int(self.session.ready && self.session.token != self.local_profile.token)
     }
 
     return 0

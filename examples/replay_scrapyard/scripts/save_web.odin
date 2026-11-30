@@ -9,14 +9,14 @@ import storagegd "godot:replay/godot/storage"
 
 browser_data_namespace :: proc(self: ^ReplayScrapyard) -> string {
     return(
-        self.local_profile[0].namespace != "" ? self.local_profile[0].namespace : scrap_param("RSY_PROFILE_NAMESPACE", "scrapyard") \
+        self.local_profile.namespace != "" ? self.local_profile.namespace : scrap_param("RSY_PROFILE_NAMESPACE", "scrapyard") \
     )
 }
 
 browser_data_key :: proc(self: ^ReplayScrapyard, kind: string) -> string {
     key := fmt.tprintf("%s-", kind)
 
-    for b in net.token_hash(self.local_profile[0].token) {
+    for b in net.token_hash(self.local_profile.token) {
         key = fmt.tprintf("%s%02x", key, b)
     }
 
@@ -34,8 +34,8 @@ open_new :: proc(self: ^ReplayScrapyard, role: rgd.Session_Role) {
     }
 
     self.resume_requested = false
-    browser_run_close(&self.saved_run[0])
-    self.saved_run[0].phase = .Idle
+    browser_run_close(&self.saved_run)
+    self.saved_run.phase = .Idle
     open(self, role)
 }
 
@@ -46,7 +46,7 @@ browser_run_close :: proc(record: ^Saved_Run) {
 }
 
 browser_run_error :: proc(self: ^ReplayScrapyard, loading: bool) {
-    record := &self.saved_run[0]
+    record := &self.saved_run
     gd.print_str(fmt.tprintf("RSY_SAVE_ERROR browser=%v loading=%v", record.op.error, loading))
     browser_run_close(record)
     record.phase = loading ? .Failed : .Idle
@@ -55,7 +55,7 @@ browser_run_error :: proc(self: ^ReplayScrapyard, loading: bool) {
 }
 
 browser_run_write :: proc(self: ^ReplayScrapyard) -> bool {
-    record := &self.saved_run[0]
+    record := &self.saved_run
 
     if !storagegd.browser_store_write(
         &record.op,
@@ -76,7 +76,7 @@ browser_run_write :: proc(self: ^ReplayScrapyard) -> bool {
 }
 
 browser_run_submit :: proc(self: ^ReplayScrapyard) -> bool {
-    record := &self.saved_run[0]
+    record := &self.saved_run
 
     if record.revision_known {
         return browser_run_write(self)
@@ -93,7 +93,7 @@ browser_run_submit :: proc(self: ^ReplayScrapyard) -> bool {
 
 browser_run_poll :: proc(self: ^ReplayScrapyard) {
     when gd.IS_WEB {
-        record := &self.saved_run[0]
+        record := &self.saved_run
 
         if record.phase != .Checking && record.phase != .Writing {
             return
@@ -140,7 +140,7 @@ browser_run_poll :: proc(self: ^ReplayScrapyard) {
 // Called before content loading or runner creation, allowing every render frame
 // to keep pumping while the browser obtains the complete save blob.
 browser_run_load_ready :: proc(self: ^ReplayScrapyard) -> bool {
-    record := &self.saved_run[0]
+    record := &self.saved_run
 
     if record.phase == .Loaded {
         return true

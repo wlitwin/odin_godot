@@ -118,7 +118,7 @@ online_begin :: proc(self: ^ReplaySpeedball, action: rgd.Party_Action, observer:
         return
     }
 
-    name := gd.line_edit_get_text(self.ui[0].name)
+    name := gd.line_edit_get_text(self.ui.name)
     defer gd.free_string(name)
 
     if _, ok := lb.name(gd.gd_string_to_odin(name)); !ok {
@@ -192,12 +192,12 @@ online_status :: proc(self: ^ReplaySpeedball) {
     gd.canvas_item_set_visible(gd.get_node(self.owner, "UI/Lobby/Column/Address"), false)
     gd.canvas_item_set_visible(gd.get_node(self.owner, "UI/Lobby/Column/Saved"), false)
     gd.canvas_item_set_visible(gd.get_node(self.owner, "UI/Lobby/Column/Resume"), false)
-    gd.canvas_item_set_visible(self.ui[0].doors[3], false)
-    gd.set_string(self.ui[0].doors[1], "text", "CREATE PARTY")
-    gd.set_string(self.ui[0].doors[2], "text", "JOIN PARTY")
+    gd.canvas_item_set_visible(self.ui.doors[3], false)
+    gd.set_string(self.ui.doors[1], "text", "CREATE PARTY")
+    gd.set_string(self.ui.doors[2], "text", "JOIN PARTY")
     busy := self.ready || o.party.active || !o.party.recent_loaded || !profile_available(self)
 
-    for button in self.ui[0].doors {
+    for button in self.ui.doors {
         gd.base_button_set_disabled(button, busy)
     }
 
@@ -224,24 +224,24 @@ online_status :: proc(self: ^ReplaySpeedball) {
     }
 
     if self.room.ready && self.session.ready {
-        gd.canvas_item_set_visible(self.ui[0].save, self.session.authority)
+        gd.canvas_item_set_visible(self.ui.save, self.session.authority)
         gd.base_button_set_disabled(
-            self.ui[0].save,
+            self.ui.save,
             !self.session.authority ||
             self.session.fenced ||
             self.room.save.phase == .Checking ||
             self.room.save.phase == .Uploading,
         )
-        gd.canvas_item_set_visible(self.ui[0].save_notice, true)
+        gd.canvas_item_set_visible(self.ui.save_notice, true)
 
         if self.room.save.phase == .Checking || self.room.save.phase == .Uploading {
-            gd.set_string(self.ui[0].save_notice, "text", "Saving party progress…")
+            gd.set_string(self.ui.save_notice, "text", "Saving party progress…")
         } else if self.room.save.phase == .Failed || self.room.save.phase == .Interrupted {
-            gd.set_string(self.ui[0].save_notice, "text", "Party save status is uncertain. Try saving again.")
+            gd.set_string(self.ui.save_notice, "text", "Party save status is uncertain. Try saving again.")
         } else if self.room.save.completed > o.save_seen {
             o.save_seen = self.room.save.completed
             self.save_tick = self.room.save.publication.point.archive.tick
-            gd.set_string(self.ui[0].save_notice, "text", "Party progress saved.")
+            gd.set_string(self.ui.save_notice, "text", "Party progress saved.")
         }
     }
 }

@@ -6,8 +6,8 @@ import content "../shared/content"
 
 @(gd_method)
 replay_scrapyard_dev_loadout :: proc(self: ^ReplayScrapyard, look, iron: gd.Int) {
-    self.local_profile[0].automatic &~= u8(3)
-    self.choices[0].look, self.choices[0].iron = u8(clamp(look, 0, 2)), u8(clamp(iron, 0, content.MAX_GUNS - 1))
+    self.local_profile.automatic &~= u8(3)
+    self.choices.look, self.choices.iron = u8(clamp(look, 0, 2)), u8(clamp(iron, 0, content.MAX_GUNS - 1))
     self.selected = true
     declare(self)
 }
@@ -21,8 +21,8 @@ replay_scrapyard_dev_drive :: proc(self: ^ReplayScrapyard, x, y: gd.Int, dash: b
 
 @(gd_method)
 replay_scrapyard_dev_abilities :: proc(self: ^ReplayScrapyard, first, second: gd.Int) {
-    self.local_profile[0].automatic &~= u8(12)
-    self.choices[0].abilities = {
+    self.local_profile.automatic &~= u8(12)
+    self.choices.abilities = {
         u8(clamp(first, 1, content.MAX_ABILITIES - 1)),
         u8(clamp(second, 1, content.MAX_ABILITIES - 1)),
     }

@@ -29,7 +29,7 @@ Browser_Checkpoint :: rgd.Browser_Checkpoint(game.World, game.Controls, game.Act
 
 ReplayQuickdraw :: struct {
     owner:                                                        gd.Node2d,
-    ui:                                                           [1]Quickdraw_UI,
+    ui:                                                           Quickdraw_UI,
     comms:                                                        co.Comms,
     diagnostics:                                                  dg.Diagnostics,
     contacts:                                                     rgd.Contact_View(2, game.BODY_COUNT),
@@ -41,7 +41,7 @@ ReplayQuickdraw :: struct {
     profile_enabled, profile_name_loaded, profile_identity_ready: bool,
     browser_identity:                                             storagegd.Browser_Identity,
     browser_launch:                                               string,
-    browser_save:                                                 [1]Quickdraw_Browser_Save,
+    browser_save:                                                 Quickdraw_Browser_Save,
     online:                                                       Quickdraw_Online,
     saved_tick, saved_hash, restored_tick, restored_hash:         u64,
     restored_exact:                                               bool,
@@ -50,7 +50,7 @@ ReplayQuickdraw :: struct {
     standalone:                                                   Session,
     room:                                                         Room,
     gunners, drones, bullets, rings:                              scenegd.Nodes2,
-    feedback:                                                     [1]flow.Feedback,
+    feedback:                                                     flow.Feedback,
     drawn:                                                        [game.SEATS]game.Player,
     local_aim:                                                    u16,
     beam_origin:                                                  [game.SEATS][2]f32,
@@ -91,7 +91,7 @@ replay_quickdraw_ready :: proc(self: ^ReplayQuickdraw) {
         scenegd.nodes_load(&self.drones, self.owner, "res://views/drone.tscn", game.SEATS) &&
         scenegd.nodes_load(&self.bullets, self.owner, "res://views/bullet.tscn", 64) &&
         scenegd.nodes_load(&self.rings, self.owner, "res://views/landing_ring.tscn", flow.RING_LIMIT) &&
-        flow.init(&self.feedback[0])
+        flow.init(&self.feedback)
 
     if !self.views_ready || !co.init(&self.comms) || !dg.init(&self.diagnostics) {
         gd.print_str("REPLAY_QUICKDRAW_FAIL views/social")
@@ -159,14 +159,14 @@ connect_duel :: proc(self: ^ReplayQuickdraw, role: string, manual_start: bool, r
         return
     }
 
-    port := int(gd.range_get_value(self.ui[0].port))
+    port := int(gd.range_get_value(self.ui.port))
 
     if port < 1 || port > 65535 {
         ui_notice(self, "Use a port from 1 to 65535.")
         return
     }
 
-    text := gd.line_edit_get_text(self.ui[0].name)
+    text := gd.line_edit_get_text(self.ui.name)
     name, valid := lb.name(gd.gd_string_to_odin(text))
     gd.free_string(text)
 
@@ -183,8 +183,8 @@ connect_duel :: proc(self: ^ReplayQuickdraw, role: string, manual_start: bool, r
 
     self.identity = token
     self.display_name = name
-    gd.set_string(self.ui[0].name, "text", fmt.ctprintf("%s", lb.text(&name)))
-    address := gd.line_edit_get_text(self.ui[0].address)
+    gd.set_string(self.ui.name, "text", fmt.ctprintf("%s", lb.text(&name)))
+    address := gd.line_edit_get_text(self.ui.address)
     defer gd.free_string(address)
     host := strings.trim_space(gd.gd_string_to_odin(address))
 
@@ -229,9 +229,9 @@ connect_duel :: proc(self: ^ReplayQuickdraw, role: string, manual_start: bool, r
 
     self.ready = true
     self.started = gd.time_get_ticks_msec(gd.singleton_time())
-    gd.control_release_focus(self.ui[0].name)
-    gd.control_release_focus(self.ui[0].address)
-    gd.control_release_focus(gd.spin_box_get_line_edit(self.ui[0].port))
+    gd.control_release_focus(self.ui.name)
+    gd.control_release_focus(self.ui.address)
+    gd.control_release_focus(gd.spin_box_get_line_edit(self.ui.port))
     ui_notice(
         self,
         resume ? "Saved duel restored." : opts.role == .Client || opts.role == .Observer ? "Joining the duel…" : "Duel open — invite players, then start.",
@@ -449,7 +449,7 @@ capture_shot_decision :: proc(self: ^ReplayQuickdraw, event: game.Event, tick: u
 }
 
 replay_quickdraw_process :: proc(self: ^ReplayQuickdraw, dt: f64) {
-    if self.ui[0].lobby == nil {
+    if self.ui.lobby == nil {
         return
     }
 
@@ -586,7 +586,7 @@ replay_quickdraw_process :: proc(self: ^ReplayQuickdraw, dt: f64) {
 
         event := change.occurrence.value.value
         flow.change(
-            &self.feedback[0],
+            &self.feedback,
             v.Change(game.Event) {
                 kind = change.kind,
                 occurrence = {change.occurrence.id, event},
@@ -847,7 +847,7 @@ paint :: proc(self: ^ReplayQuickdraw) {
     scenegd.nodes_present(&self.gunners, instances[:n])
 
     for player, i in self.drawn {
-        flow.health(&self.feedback[0], i, player.life, player.hp, player.connected)
+        flow.health(&self.feedback, i, player.life, player.hp, player.connected)
 
         if node, present := scenegd.nodes_get(&self.gunners, u64(i + 1)); present {
             aim := i + 1 == int(seat) ? self.local_aim : player.aim
@@ -953,7 +953,7 @@ paint :: proc(self: ^ReplayQuickdraw) {
 }
 
 replay_quickdraw_exit_tree :: proc(self: ^ReplayQuickdraw) {
-    flow.destroy(&self.feedback[0])
+    flow.destroy(&self.feedback)
     scenegd.nodes_destroy(&self.rings)
     co.destroy(&self.comms)
     dg.destroy(&self.diagnostics)

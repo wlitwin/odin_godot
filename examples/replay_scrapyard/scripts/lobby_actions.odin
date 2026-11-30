@@ -25,11 +25,11 @@ select_profile :: proc(self: ^ReplayScrapyard, fallback: game.Profile) {
         return
     }
 
-    self.choices[0] = fallback
+    self.choices = fallback
 
-    if self.local_profile[0].has_record {
-        self.choices[0] = self.local_profile[0].record.profile
-        self.choices[0].ready = false
+    if self.local_profile.has_record {
+        self.choices = self.local_profile.record.profile
+        self.choices.ready = false
     }
 
     self.selected = true
@@ -44,22 +44,17 @@ declare :: proc(self: ^ReplayScrapyard) {
     }
 
     select_profile(self, frame.state.players[seat - 1].profile)
-    resolved, resolved_ok := profile.resolve(
-        self.choices[0],
-        self.local_profile[0].automatic,
-        seat,
-        &frame.state.catalog,
-    )
+    resolved, resolved_ok := profile.resolve(self.choices, self.local_profile.automatic, seat, &frame.state.catalog)
 
     if resolved_ok {
-        self.choices[0] = resolved
+        self.choices = resolved
     }
 
-    if !content.gun_present(&frame.state.catalog, self.choices[0].iron) {
-        self.choices[0].iron = content.next_gun(&frame.state.catalog, frame.state.catalog.gun_count - 1)
+    if !content.gun_present(&frame.state.catalog, self.choices.iron) {
+        self.choices.iron = content.next_gun(&frame.state.catalog, frame.state.catalog.gun_count - 1)
     }
 
-    for &id, slot in self.choices[0].abilities {
+    for &id, slot in self.choices.abilities {
         if !content.ability_present(&frame.state.catalog, id) {
             id =
                 content.ability_present(&frame.state.catalog, u8(slot + 1)) ? u8(slot + 1) : content.next_ability(&frame.state.catalog, 0)
@@ -67,10 +62,10 @@ declare :: proc(self: ^ReplayScrapyard) {
     }
 
     text := gd.line_edit_get_text(self.name_edit)
-    self.choices[0].name = game.name(gd.gd_string_to_odin(text))
+    self.choices.name = game.name(gd.gd_string_to_odin(text))
     gd.free_string(text)
-    self.choices[0].meta = self.local_profile[0].record.profile.meta
-    sequence, err := issue_action(self, game.Action{kind = .Profile, profile = self.choices[0]})
+    self.choices.meta = self.local_profile.record.profile.meta
+    sequence, err := issue_action(self, game.Action{kind = .Profile, profile = self.choices})
     self.declared = err == .None
 
     if self.declared {
@@ -145,7 +140,7 @@ replay_scrapyard_on_ready :: proc(self: ^ReplayScrapyard) {
 
     muster_scope(self, &frame.state, seat)
     select_profile(self, frame.state.players[seat - 1].profile)
-    muster_set_ready(self, !self.choices[0].ready)
+    muster_set_ready(self, !self.choices.ready)
 }
 
 @(gd_method)

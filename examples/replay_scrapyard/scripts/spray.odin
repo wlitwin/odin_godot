@@ -35,7 +35,7 @@ Spray_Rig :: struct {
 }
 
 spray_open :: proc(self: ^ReplayScrapyard) -> bool {
-    if rgd.session_assets_init(&self.assets[0], validator = scenegd.asset_png_valid) != .None {
+    if rgd.session_assets_init(&self.assets, validator = scenegd.asset_png_valid) != .None {
         return false
     }
 
@@ -65,7 +65,7 @@ spray_open :: proc(self: ^ReplayScrapyard) -> bool {
 }
 
 spray_adopt :: proc(self: ^ReplayScrapyard, bytes: []u8, persist: bool) -> bool {
-    local := &self.spray_local[0]
+    local := &self.spray_local
     local.notice_until = gd.time_get_ticks_msec(gd.singleton_time()) + 3000
 
     if !scenegd.asset_png_valid(nil, {}, bytes) {
@@ -74,7 +74,7 @@ spray_adopt :: proc(self: ^ReplayScrapyard, bytes: []u8, persist: bool) -> bool 
         return false
     }
 
-    ref, err := a.cache_put(&self.assets[0].cache, bytes)
+    ref, err := a.cache_put(&self.assets.cache, bytes)
 
     if err != .None {
         local.error = true
@@ -92,13 +92,13 @@ spray_adopt :: proc(self: ^ReplayScrapyard, bytes: []u8, persist: bool) -> bool 
     }
 
     if ref != local.ref {
-        if a.cache_pin(&self.assets[0].cache, ref) != .None {
+        if a.cache_pin(&self.assets.cache, ref) != .None {
             local.error = true
             return false
         }
 
         if local.ref != (a.Ref{}) {
-            a.cache_unpin(&self.assets[0].cache, local.ref)
+            a.cache_unpin(&self.assets.cache, local.ref)
         }
     }
 
@@ -120,7 +120,7 @@ spray_load :: proc(self: ^ReplayScrapyard, path: string, persist: bool) -> bool 
 }
 
 spray_frame :: proc(self: ^ReplayScrapyard, truth: r.Frame(game.World)) {
-    local := &self.spray_local[0]
+    local := &self.spray_local
     seat := rgd.session_seat(self.session)
 
     if seat > 0 && truth.state.players[seat - 1].in_yard {
@@ -128,7 +128,7 @@ spray_frame :: proc(self: ^ReplayScrapyard, truth: r.Frame(game.World)) {
             local.loaded = true
 
             when gd.IS_WEB {
-                if self.local_profile[0].enabled {
+                if self.local_profile.enabled {
                     web_spray_load(self)
                 }
             } else {
@@ -170,13 +170,13 @@ spray_frame :: proc(self: ^ReplayScrapyard, truth: r.Frame(game.World)) {
     refs[game.SEATS] = local.ref
 
     if self.room.candidate.ready {
-        for ref, i in self.spray_dependencies[0].refs {
+        for ref, i in self.spray_dependencies.refs {
             refs[game.SEATS + 1 + i] = ref
         }
     }
 
-    if self.recovery_probe[0].point == self.room.prepared.point {
-        for player, i in self.recovery_probe[0].frame.state.players {
+    if self.recovery_probe.point == self.room.prepared.point {
+        for player, i in self.recovery_probe.frame.state.players {
             refs[game.SEATS * 2 + 1 + i] = player.spray.image
         }
     }
@@ -184,7 +184,7 @@ spray_frame :: proc(self: ^ReplayScrapyard, truth: r.Frame(game.World)) {
     local_refs := [1]a.Ref{local.ref}
 
     if !self.assets_paused {
-        if err := rgd.session_assets_frame(&self.assets[0], self.session, refs[:], local_refs[:]); err != .None {
+        if err := rgd.session_assets_frame(&self.assets, self.session, refs[:], local_refs[:]); err != .None {
             fail(self, fmt.tprintf("assets %v", err))
             return
         }
@@ -193,8 +193,8 @@ spray_frame :: proc(self: ^ReplayScrapyard, truth: r.Frame(game.World)) {
     for &rig, i in self.spray_rigs {
         spray := truth.state.players[i].spray
 
-        if spray.image != rig.ref && a.cache_has(&self.assets[0].cache, spray.image) {
-            bytes, err := a.cache_copy(&self.assets[0].cache, spray.image)
+        if spray.image != rig.ref && a.cache_has(&self.assets.cache, spray.image) {
+            bytes, err := a.cache_copy(&self.assets.cache, spray.image)
 
             if err == .None {
                 image, ok := scenegd.asset_png_image(bytes)
@@ -250,7 +250,7 @@ replay_scrapyard_on_spray_file :: proc(self: ^ReplayScrapyard, path: string) {
 @(gd_method)
 replay_scrapyard_on_spray_pick :: proc(self: ^ReplayScrapyard) {
     when gd.IS_WEB {
-        if self.spray_local[0].web.phase != .Idle {
+        if self.spray_local.web.phase != .Idle {
             gd.set_string(self.status, "text", "The spray is still loading or saving.")
             return
         }
@@ -278,11 +278,11 @@ replay_scrapyard_on_spray_pick :: proc(self: ^ReplayScrapyard) {
 }
 
 spray_close :: proc(self: ^ReplayScrapyard) {
-    storagegd.browser_store_close(&self.spray_local[0].web.op)
-    delete(self.spray_local[0].web.bytes)
+    storagegd.browser_store_close(&self.spray_local.web.op)
+    delete(self.spray_local.web.bytes)
 
-    if self.spray_local[0].web.pinned != (a.Ref{}) {
-        a.cache_unpin(&self.assets[0].cache, self.spray_local[0].web.pinned)
+    if self.spray_local.web.pinned != (a.Ref{}) {
+        a.cache_unpin(&self.assets.cache, self.spray_local.web.pinned)
     }
 
     for &rig in self.spray_rigs {
@@ -290,7 +290,7 @@ spray_close :: proc(self: ^ReplayScrapyard) {
         rig.texture = nil
     }
 
-    rgd.session_assets_destroy(&self.assets[0])
+    rgd.session_assets_destroy(&self.assets)
 }
 
 @(gd_method = "owned_return")
@@ -314,7 +314,7 @@ replay_scrapyard_spray_id :: proc(self: ^ReplayScrapyard, wanted: gd.Int) -> gd.
 // only once; the ordinary asset frame requests/pins the resulting references.
 spray_preparation_ready :: proc(user: rawptr, point: auth.Point, bytes: []u8) -> bool {
     self := cast(^ReplayScrapyard)user
-    deps := &self.spray_dependencies[0]
+    deps := &self.spray_dependencies
 
     if deps.point != point {
         deps^ = {
@@ -344,7 +344,7 @@ spray_preparation_ready :: proc(user: rawptr, point: auth.Point, bytes: []u8) ->
     }
 
     for ref in deps.refs {
-        if ref != (a.Ref{}) && !a.cache_has(&self.assets[0].cache, ref) {
+        if ref != (a.Ref{}) && !a.cache_has(&self.assets.cache, ref) {
             return false
         }
     }
@@ -366,9 +366,7 @@ session_model :: proc(self: ^ReplayScrapyard) -> game.Model {
                 seat,
                 action,
             ) &&
-            (action.kind != .Set_Spray ||
-                    action.image == (a.Ref{}) ||
-                    a.cache_has(&self.assets[0].cache, action.image)) \
+            (action.kind != .Set_Spray || action.image == (a.Ref{}) || a.cache_has(&self.assets.cache, action.image)) \
         )
     }
     return model

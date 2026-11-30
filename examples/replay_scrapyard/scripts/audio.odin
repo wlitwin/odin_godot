@@ -29,7 +29,7 @@ Audio :: struct {
 }
 
 audio_ready :: proc(self: ^ReplayScrapyard) -> bool {
-    a := &self.audio[0]
+    a := &self.audio
     a.track = -1
     a.volume = 0.8
 
@@ -68,13 +68,13 @@ audio_ready :: proc(self: ^ReplayScrapyard) -> bool {
 }
 
 audio_volume :: proc(self: ^ReplayScrapyard, volume: f32) {
-    self.audio[0].volume = volume
-    scenegd.audio_pool_volume(&self.audio[0].route.pool, volume)
+    self.audio.volume = volume
+    scenegd.audio_pool_volume(&self.audio.route.pool, volume)
 }
 
 audio_cue :: proc(self: ^ReplayScrapyard, cue: sound.Cue) -> scenegd.Audio_Cue {
     return {
-        stream = self.audio[0].streams[cue.kind],
+        stream = self.audio.streams[cue.kind],
         position = cue.position,
         gain_db = sound.gain(cue.kind),
         pitch = 1,
@@ -83,27 +83,27 @@ audio_cue :: proc(self: ^ReplayScrapyard, cue: sound.Cue) -> scenegd.Audio_Cue {
 }
 
 audio_direct :: proc(self: ^ReplayScrapyard, cue: sound.Cue) {
-    if !self.audio[0].ready {
+    if !self.audio.ready {
         return
     }
 
     value := audio_cue(self, cue)
 
     if cue.spatial {
-        a := &self.audio[0]
+        a := &self.audio
         a.jitter = a.jitter * 1664525 + 1013904223
         value.pitch = 0.92 + f32(a.jitter >> 16 & 255) / 255 * 0.16
     }
 
-    if scenegd.audio_play(&self.audio[0].route.pool, value) {
-        self.audio[0].played[cue.kind] += 1
+    if scenegd.audio_play(&self.audio.route.pool, value) {
+        self.audio.played[cue.kind] += 1
     }
 
-    self.audio[0].shake = min(self.audio[0].shake + cue.jolt, 8)
+    self.audio.shake = min(self.audio.shake + cue.jolt, 8)
 }
 
 audio_prepare :: proc(self: ^ReplayScrapyard) {
-    a := &self.audio[0]
+    a := &self.audio
 
     if !a.ready || !self.session.ready {
         return
@@ -188,7 +188,7 @@ audio_project :: proc(raw: rawptr, change: v.Change(game.Net_Event)) -> (scenegd
 }
 
 audio_event :: proc(self: ^ReplayScrapyard, change: v.Change(game.Net_Event)) {
-    a := &self.audio[0]
+    a := &self.audio
 
     if !a.ready {
         return
@@ -206,7 +206,7 @@ audio_event :: proc(self: ^ReplayScrapyard, change: v.Change(game.Net_Event)) {
 }
 
 audio_frame :: proc(self: ^ReplayScrapyard, dt: f64) {
-    a := &self.audio[0]
+    a := &self.audio
 
     if !a.ready {
         return
@@ -271,12 +271,12 @@ audio_frame :: proc(self: ^ReplayScrapyard, dt: f64) {
 
     a.shake = max(0, a.shake - f32(dt) * 20)
     a.shake_clock += f32(dt)
-    amount := self.settings[0].value.shake_off ? f32(0) : a.shake
+    amount := self.settings.value.shake_off ? f32(0) : a.shake
     gd.camera2d_set_offset(self.camera, {math.cos(a.shake_clock * 97) * amount, math.sin(a.shake_clock * 71) * amount})
 }
 
 audio_close :: proc(self: ^ReplayScrapyard) {
-    a := &self.audio[0]
+    a := &self.audio
     scenegd.audio_route_destroy(&a.route)
 
     for deck in a.deck {

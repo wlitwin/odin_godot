@@ -6,8 +6,8 @@ import inputgd "godot:replay/godot/input"
 
 dash_reset :: proc(self: ^ReplayScrapyard) {
     self.dash_next = false
-    net.intent_reset(&self.dash_intent[0])
-    net.intent_reset(&self.turret_intent[0])
+    net.intent_reset(&self.dash_intent)
+    net.intent_reset(&self.turret_intent)
 }
 
 dash_submit :: proc(self: ^ReplayScrapyard) {
@@ -15,9 +15,9 @@ dash_submit :: proc(self: ^ReplayScrapyard) {
     error: net.Error
 
     if self.room.ready {
-        sequence, error = inputgd.room_intent(&self.room, &self.dash_intent[0])
+        sequence, error = inputgd.room_intent(&self.room, &self.dash_intent)
     } else {
-        sequence, error = inputgd.session_intent(self.session, &self.dash_intent[0])
+        sequence, error = inputgd.session_intent(self.session, &self.dash_intent)
     }
 
     if error != .None || sequence == 0 {
@@ -30,7 +30,7 @@ dash_submit :: proc(self: ^ReplayScrapyard) {
 
 @(gd_method)
 replay_scrapyard_dash_probe :: proc(self: ^ReplayScrapyard, key: string) -> gd.Int {
-    intent := &self.dash_intent[0]
+    intent := &self.dash_intent
 
     switch key {
     case "submitted":

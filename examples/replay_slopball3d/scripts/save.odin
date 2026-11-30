@@ -12,7 +12,7 @@ import game "../shared/pitch"
 import storagegd "godot:replay/godot/storage"
 
 save_path :: proc(self: ^ReplaySlopball3d) -> string {
-    value := gd.line_edit_get_text(self.ui[0].save_path)
+    value := gd.line_edit_get_text(self.ui.save_path)
     defer gd.free_string(value)
     return strings.clone(strings.trim_space(gd.gd_string_to_odin(value)), context.temp_allocator)
 }
@@ -34,7 +34,7 @@ replay_slopball3d_on_save :: proc(self: ^ReplaySlopball3d) -> bool {
     result := rgd.session_save(self.session, save_path(self))
 
     if result.error != .None {
-        gd.set_string(self.ui[0].save_notice, "text", "Could not save. Check the file path and write access.")
+        gd.set_string(self.ui.save_notice, "text", "Could not save. Check the file path and write access.")
         return false
     }
 
@@ -42,7 +42,7 @@ replay_slopball3d_on_save :: proc(self: ^ReplaySlopball3d) -> bool {
     self.saved_tick = frame.tick
     self.saved_hash = u64(replay_slopball3d_probe_hash(self, gd.Int(frame.tick)))
     gd.set_string(
-        self.ui[0].save_notice,
+        self.ui.save_notice,
         "text",
         fmt.ctprintf("Saved pitch · LEFT %d — %d RIGHT", frame.state.left, frame.state.right),
     )
@@ -72,7 +72,7 @@ resume_pitch :: proc(self: ^ReplaySlopball3d, opts: rgd.Session_Options) -> net.
     }
 
     when gd.IS_WEB {
-        slot := &self.browser_save[0].slot
+        slot := &self.browser_save.slot
         key, valid := browser_save_key(self)
 
         if !valid || key != slot.key || opts.role != .Solo || slot.phase != .Ready || !slot.has_checkpoint {
@@ -137,11 +137,11 @@ restore_pitch :: proc(self: ^ReplaySlopball3d, cp: ^game.Checkpoint, opts: rgd.S
     self.restored_exact = ok && reflect.equal(frame, cp.frame)
     self.restored_tick = cp.frame.tick
     self.restored_hash = u64(replay_slopball3d_probe_hash(self, gd.Int(cp.frame.tick)))
-    self.ui[0].was_playing = cp.frame.state.started
+    self.ui.was_playing = cp.frame.state.started
     self.restored_ball = cp.frame.state.ball.value
     self.save_seeded, self.save_seed_checked = false, false
     gd.set_string(
-        self.ui[0].save_notice,
+        self.ui.save_notice,
         "text",
         opts.role == .Solo ? "Saved pitch restored for solo play." : "Saved pitch restored — players can rejoin.",
     )
@@ -250,6 +250,6 @@ replay_slopball3d_save_pose :: proc(self: ^ReplaySlopball3d, which: string) -> g
     }
 
     pose :=
-        which == "seed" ? self.save_seed : which == "saved" ? self.browser_save[0].slot.checkpoint.frame.state.ball.value : self.restored_ball
+        which == "seed" ? self.save_seed : which == "saved" ? self.browser_save.slot.checkpoint.frame.state.ball.value : self.restored_ball
     return gd.new_string_odin(fmt.tprintf("[%v,%v,%v,%v]", pose.position, pose.rotation, pose.linear, pose.angular))
 }

@@ -105,7 +105,7 @@ observe_recovery :: proc(self: ^ReplaySlopball) {
         return
     }
 
-    p := &self.recovery_probe[0]
+    p := &self.recovery_probe
     prepared := &self.room.prepared
 
     if prepared.ready && prepared.point != p.point {
@@ -150,7 +150,7 @@ observe_physics_seed :: proc(self: ^ReplaySlopball, state: own.State(own.Pose2),
         return
     }
 
-    p := &self.recovery_probe[0]
+    p := &self.recovery_probe
 
     if p.seed_epoch == state.epoch {
         return
@@ -195,7 +195,7 @@ replay_slopball_handoff :: proc(self: ^ReplaySlopball) -> bool {
 // Published-restore fixtures compare this with an independently decoded archive.
 @(gd_method)
 replay_slopball_solver_seed :: proc(self: ^ReplaySlopball) -> gd.String {
-    pose := self.recovery_probe[0].seed
+    pose := self.recovery_probe.seed
     return gd.new_string_odin(
         fmt.tprintf(
             "[%v,%v,%v,%v,%v,%v]",
@@ -219,7 +219,7 @@ replay_slopball_probe :: proc(self: ^ReplaySlopball, name: gd.String) -> gd.Int 
 
     f, _ := rgd.session_authority_state(self.session)
     w := f.state
-    p := &self.recovery_probe[0]
+    p := &self.recovery_probe
 
     switch key {
     case "steady":

@@ -46,7 +46,7 @@ profile_ready :: proc(self: ^ReplayQuickdraw) {
         }
     }
 
-    gd.set_string(self.ui[0].name, "text", fmt.ctprintf("%s", lb.text(&value)))
+    gd.set_string(self.ui.name, "text", fmt.ctprintf("%s", lb.text(&value)))
 }
 
 profile_connect :: proc(self: ^ReplayQuickdraw, name: lb.Name) -> (net.Token, bool) {
@@ -115,12 +115,12 @@ profile_frame :: proc(self: ^ReplayQuickdraw) {
                 }
             }
 
-            gd.set_string(self.ui[0].name, "text", fmt.ctprintf("%s", lb.text(&value)))
+            gd.set_string(self.ui.name, "text", fmt.ctprintf("%s", lb.text(&value)))
         }
 
         if self.name_profile.failed || self.browser_identity.phase == .Failed {
             if self.ready {
-                gd.set_string(self.ui[0].chat_notice, "text", "Could not save or load the browser profile.")
+                gd.set_string(self.ui.chat_notice, "text", "Could not save or load the browser profile.")
             } else {
                 ui_notice(self, "Could not save or load the browser profile. Existing data was kept.")
             }

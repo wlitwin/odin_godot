@@ -121,7 +121,7 @@ flow_paint :: proc(self: ^ReplayScrapyard, w: ^game.World) {
 
             // The original registers deaths but never credits player downs as deaths.
             gd.set_string(self.tally_cells[row][6], "text", "0")
-            ping := dg.read(&self.diagnostics[0], u16(row + 1))
+            ping := dg.read(&self.diagnostics, u16(row + 1))
             gd.set_string(self.tally_cells[row][7], "text", ping.known ? fmt.ctprintf("%d", ping.round_trip_ms) : "--")
         }
     }
@@ -138,7 +138,7 @@ flow_paint :: proc(self: ^ReplayScrapyard, w: ^game.World) {
                     (!self.online.enabled ||
                             self.room.save.phase == .Checking ||
                             self.room.save.phase == .Uploading)) ||
-            self.saved_run[0].phase != .Idle,
+            self.saved_run.phase != .Idle,
         )
     }
 }

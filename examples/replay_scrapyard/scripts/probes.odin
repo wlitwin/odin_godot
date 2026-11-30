@@ -129,15 +129,15 @@ replay_scrapyard_probe :: proc(self: ^ReplayScrapyard, name: string, wanted: gd.
     case "spray_bytes":
         return gd.Int(player.spray.image.bytes)
     case "asset_received":
-        return gd.Int(self.assets[0].mesh.stats.rx_bytes)
+        return gd.Int(self.assets.mesh.stats.rx_bytes)
     case "asset_installed":
-        return gd.Int(self.assets[0].mesh.stats.installed)
+        return gd.Int(self.assets.mesh.stats.installed)
     case "asset_requested":
-        return gd.Int(self.assets[0].mesh.stats.requests)
+        return gd.Int(self.assets.mesh.stats.requests)
     case "asset_rejected":
-        return gd.Int(self.assets[0].mesh.stats.rejected)
+        return gd.Int(self.assets.mesh.stats.rejected)
     case "spray_cached":
-        return gd.Int(a.cache_has(&self.assets[0].cache, player.spray.image))
+        return gd.Int(a.cache_has(&self.assets.cache, player.spray.image))
     case "spray_stamp":
         return gd.Int(player.spray.stamp)
     case "spray_x":
@@ -149,17 +149,17 @@ replay_scrapyard_probe :: proc(self: ^ReplayScrapyard, name: string, wanted: gd.
     case "spray_pending":
         return gd.Int(gd.canvas_item_is_visible(self.spray_rigs[seat].marker))
     case "spray_local_bytes":
-        return gd.Int(self.spray_local[0].ref.bytes)
+        return gd.Int(self.spray_local.ref.bytes)
     case "spray_storing":
-        return gd.Int(self.spray_local[0].web.phase == .Checking || self.spray_local[0].web.phase == .Writing)
+        return gd.Int(self.spray_local.web.phase == .Checking || self.spray_local.web.phase == .Writing)
     case "spray_revision":
-        return gd.Int(self.spray_local[0].web.revision)
+        return gd.Int(self.spray_local.web.revision)
     case "asset_installs":
-        return gd.Int(self.assets[0].mesh.stats.installed)
+        return gd.Int(self.assets.mesh.stats.installed)
     case "asset_tx":
-        return gd.Int(self.assets[0].mesh.stats.tx_bytes)
+        return gd.Int(self.assets.mesh.stats.tx_bytes)
     case "asset_rx":
-        return gd.Int(self.assets[0].mesh.stats.rx_bytes)
+        return gd.Int(self.assets.mesh.stats.rx_bytes)
     case "meta_claimed":
         return gd.Int(player.meta_claimed)
     case "run":
@@ -320,12 +320,12 @@ replay_scrapyard_probe_hash :: proc(self: ^ReplayScrapyard, tick: gd.Int) -> gd.
 probe_network :: proc(self: ^ReplayScrapyard, field: string, wanted: gd.Int) -> (gd.Int, bool) {
     switch field {
     case "ping_known":
-        return gd.Int(wanted > 0 && wanted <= game.SEATS && dg.read(&self.diagnostics[0], u16(wanted)).known), true
+        return gd.Int(wanted > 0 && wanted <= game.SEATS && dg.read(&self.diagnostics, u16(wanted)).known), true
     case "ping_ms":
-        return (wanted > 0 && wanted <= game.SEATS ? gd.Int(dg.read(&self.diagnostics[0], u16(wanted)).round_trip_ms) : -1),
+        return (wanted > 0 && wanted <= game.SEATS ? gd.Int(dg.read(&self.diagnostics, u16(wanted)).round_trip_ms) : -1),
             true
     case "ping_epoch":
-        return gd.Int(self.diagnostics[0].scope.epoch), true
+        return gd.Int(self.diagnostics.scope.epoch), true
 
     case "frag_rejected":
         return gd.Int(rgd.session_rtc(self.session).fragments.stats.rejected), true
@@ -493,35 +493,35 @@ probe_network :: proc(self: ^ReplayScrapyard, field: string, wanted: gd.Int) -> 
 probe_persistence :: proc(self: ^ReplayScrapyard, field: string) -> (gd.Int, bool) {
     switch field {
     case "saved_tick":
-        return gd.Int(self.saved_run[0].saved_tick), true
+        return gd.Int(self.saved_run.saved_tick), true
     case "saved_hash":
-        return self.saved_run[0].saved_hash, true
+        return self.saved_run.saved_hash, true
     case "save_pending":
-        return gd.Int(self.saved_run[0].phase == .Checking || self.saved_run[0].phase == .Writing), true
+        return gd.Int(self.saved_run.phase == .Checking || self.saved_run.phase == .Writing), true
     case "save_error":
-        return gd.Int(self.saved_run[0].phase == .Failed), true
+        return gd.Int(self.saved_run.phase == .Failed), true
     case "save_revision":
-        return gd.Int(self.saved_run[0].revision), true
+        return gd.Int(self.saved_run.revision), true
     case "save_ok":
-        return gd.Int(self.saved_run[0].ok), true
+        return gd.Int(self.saved_run.ok), true
     case "restored_tick":
-        return gd.Int(self.saved_run[0].restored_tick), true
+        return gd.Int(self.saved_run.restored_tick), true
     case "restored_hash":
-        return self.saved_run[0].restored_hash, true
+        return self.saved_run.restored_hash, true
     case "automatic":
-        return gd.Int(self.local_profile[0].automatic), true
+        return gd.Int(self.local_profile.automatic), true
     case "saved_automatic":
-        return gd.Int(self.local_profile[0].record.automatic), true
+        return gd.Int(self.local_profile.record.automatic), true
     case "profile_writes":
-        return gd.Int(self.local_profile[0].writes), true
+        return gd.Int(self.local_profile.writes), true
     case "profile_loaded":
-        return gd.Int(self.local_profile[0].has_record), true
+        return gd.Int(self.local_profile.has_record), true
     case "profile_error":
-        return gd.Int(self.local_profile[0].error), true
+        return gd.Int(self.local_profile.error), true
     case "profile_writing":
-        return gd.Int(self.local_profile[0].writing), true
+        return gd.Int(self.local_profile.writing), true
     case "profile_revision":
-        return gd.Int(self.local_profile[0].revision), true
+        return gd.Int(self.local_profile.revision), true
     }
 
     return -1, false
@@ -530,26 +530,26 @@ probe_persistence :: proc(self: ^ReplayScrapyard, field: string) -> (gd.Int, boo
 probe_recovery :: proc(self: ^ReplayScrapyard, field: string) -> (gd.Int, bool) {
     switch field {
     case "backup_tick":
-        return gd.Int(self.recovery_probe[0].point.archive.tick), true
+        return gd.Int(self.recovery_probe.point.archive.tick), true
     case "backup_sequence":
         return gd.Int(
-                self.session.authority ? rgd.session_link(self.session).outgoing.acknowledged.archive.sequence : self.recovery_probe[0].point.archive.sequence,
+                self.session.authority ? rgd.session_link(self.session).outgoing.acknowledged.archive.sequence : self.recovery_probe.point.archive.sequence,
             ),
             true
     case "lobby_backup":
         return gd.Int(
-                self.recovery_probe[0].point.archive.sequence != 0 &&
-                self.recovery_probe[0].frame.state.stage == .Staging &&
-                game.all_ready(&self.recovery_probe[0].frame.state),
+                self.recovery_probe.point.archive.sequence != 0 &&
+                self.recovery_probe.frame.state.stage == .Staging &&
+                game.all_ready(&self.recovery_probe.frame.state),
             ),
             true
     case "asset_prepare_wait":
-        if !self.room.candidate.ready || !self.spray_dependencies[0].valid {
+        if !self.room.candidate.ready || !self.spray_dependencies.valid {
             return 0, true
         }
 
-        for ref in self.spray_dependencies[0].refs {
-            if ref != (a.Ref{}) && !a.cache_has(&self.assets[0].cache, ref) {
+        for ref in self.spray_dependencies.refs {
+            if ref != (a.Ref{}) && !a.cache_has(&self.assets.cache, ref) {
                 return 1, true
             }
         }
@@ -557,20 +557,19 @@ probe_recovery :: proc(self: ^ReplayScrapyard, field: string) -> (gd.Int, bool) 
         return 0, true
     case "backup_spray":
         return gd.Int(
-                self.recovery_probe[0].frame.state.players[0].spray.image.bytes > 0 &&
-                self.recovery_probe[0].frame.state.players[0].spray.stamp > 0,
+                self.recovery_probe.frame.state.players[0].spray.image.bytes > 0 &&
+                self.recovery_probe.frame.state.players[0].spray.stamp > 0,
             ),
             true
     case "active_backup":
         return gd.Int(
-                self.recovery_probe[0].point.archive.sequence != 0 &&
-                active_combat(self.recovery_probe[0].frame.state),
+                self.recovery_probe.point.archive.sequence != 0 && active_combat(self.recovery_probe.frame.state),
             ),
             true
     case "restored_exact":
-        return gd.Int(self.recovery_probe[0].exact), true
+        return gd.Int(self.recovery_probe.exact), true
     case "restored_active":
-        return gd.Int(self.recovery_probe[0].active), true
+        return gd.Int(self.recovery_probe.active), true
     case "recovery_tick":
         return gd.Int(self.room.recovery.checkpoint_tick), true
     case "recovery_ready":
@@ -607,23 +606,23 @@ probe_presentation :: proc(self: ^ReplayScrapyard, field: string) -> (gd.Int, bo
     case "camera_seat":
         return self.camera_follow.active ? gd.Int(self.camera_follow.seat) : 0, true
     case "music_track":
-        return gd.Int(self.audio[0].track), true
+        return gd.Int(self.audio.track), true
     case "sound_plays":
-        return gd.Int(self.audio[0].route.pool.played), true
+        return gd.Int(self.audio.route.pool.played), true
     case "sound_duplicates":
-        return gd.Int(self.audio[0].route.pool.duplicates), true
+        return gd.Int(self.audio.route.pool.duplicates), true
     case "sound_refused":
-        return gd.Int(self.audio[0].route.pool.refused), true
+        return gd.Int(self.audio.route.pool.refused), true
     case "sound_cancels":
-        return gd.Int(self.audio[0].route.pool.stopped), true
+        return gd.Int(self.audio.route.pool.stopped), true
     case "volume":
-        return gd.Int(self.settings[0].value.volume), true
+        return gd.Int(self.settings.value.volume), true
     case "shake_off":
-        return gd.Int(self.settings[0].value.shake_off), true
+        return gd.Int(self.settings.value.shake_off), true
     case "settings_error":
-        return gd.Int(self.settings[0].error), true
+        return gd.Int(self.settings.error), true
     case "settings_pending":
-        return gd.Int(self.settings[0].phase != .Ready), true
+        return gd.Int(self.settings.phase != .Ready), true
     case "menu_open":
         return gd.Int(self.menu_open), true
     case "tally_open":

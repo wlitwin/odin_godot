@@ -18,7 +18,7 @@ Turret_Bridge :: struct {
 }
 
 turret_bridge_init :: proc(self: ^ReplayScrapyard) -> bool {
-    bridge := &self.turret_bridge[0]
+    bridge := &self.turret_bridge
     bridge.binding = views.scrap_turret_view_replay_binding()
     return scenegd.view_pool_load(
         &bridge.pool,
@@ -30,12 +30,12 @@ turret_bridge_init :: proc(self: ^ReplayScrapyard) -> bool {
 }
 
 turret_bridge_close :: proc(self: ^ReplayScrapyard) {
-    scenegd.view_pool_destroy(&self.turret_bridge[0].pool)
-    self.turret_bridge[0] = {}
+    scenegd.view_pool_destroy(&self.turret_bridge.pool)
+    self.turret_bridge = {}
 }
 
 turret_bridge_paint :: proc(self: ^ReplayScrapyard, world: game.World) {
-    bridge := &self.turret_bridge[0]
+    bridge := &self.turret_bridge
     scope_info, scope_ready := rgd.session_presentation(self.session)
 
     if !scope_ready {
@@ -66,7 +66,7 @@ turret_bridge_paint :: proc(self: ^ReplayScrapyard, world: game.World) {
 }
 
 turret_intent_capture :: proc(self: ^ReplayScrapyard, world: ^game.World, seat: u16) -> bool {
-    if self.turret_intent[0].captured {
+    if self.turret_intent.captured {
         return false
     }
 
@@ -79,17 +79,17 @@ turret_intent_capture :: proc(self: ^ReplayScrapyard, world: ^game.World, seat: 
             return false
         }
 
-        return net.intent_capture(&self.turret_intent[0], game.Action{kind = .Turret_Mount, turret = handle}) == .None
+        return net.intent_capture(&self.turret_intent, game.Action{kind = .Turret_Mount, turret = handle}) == .None
     }
 
-    return net.intent_capture(&self.turret_intent[0], game.Action{kind = .Turret_Dismount, turret = handle}) == .None
+    return net.intent_capture(&self.turret_intent, game.Action{kind = .Turret_Dismount, turret = handle}) == .None
 }
 
 turret_intent_submit :: proc(self: ^ReplayScrapyard) {
     if self.room.ready {
-        inputgd.room_intent(&self.room, &self.turret_intent[0])
+        inputgd.room_intent(&self.room, &self.turret_intent)
     } else {
-        inputgd.session_intent(self.session, &self.turret_intent[0])
+        inputgd.session_intent(self.session, &self.turret_intent)
     }
 }
 
@@ -121,11 +121,11 @@ replay_scrapyard_turret_probe :: proc(self: ^ReplayScrapyard, key: string, seat:
     case "count":
         return gd.Int(frame.state.turrets.count)
     case "views":
-        return gd.Int(scenegd.view_pool_stats(&self.turret_bridge[0].pool).count)
+        return gd.Int(scenegd.view_pool_stats(&self.turret_bridge.pool).count)
     case "pending":
-        return gd.Int(self.turret_intent[0].pending_count)
+        return gd.Int(self.turret_intent.pending_count)
     case "refused":
-        return gd.Int(self.turret_intent[0].refused)
+        return gd.Int(self.turret_intent.refused)
     case "mounted":
         if seat < 1 || seat > game.SEATS {
             return -1

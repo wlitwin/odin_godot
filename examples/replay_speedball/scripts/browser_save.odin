@@ -19,7 +19,7 @@ browser_save_frame :: proc(self: ^ReplaySpeedball) {
             return
         }
 
-        io := &self.browser_save[0]
+        io := &self.browser_save
         slot := &io.slot
         key, valid := browser_save_key(self)
 
@@ -46,7 +46,7 @@ browser_save_frame :: proc(self: ^ReplaySpeedball) {
                 self.save_tick = slot.saved_tick
                 self.save_hash = browser_world_hash(slot.checkpoint.frame)
                 gd.set_string(
-                    self.ui[0].save_notice,
+                    self.ui.save_notice,
                     "text",
                     fmt.ctprintf(
                         "Saved match %d · LEFT %d — %d RIGHT",
@@ -65,7 +65,7 @@ browser_save_frame :: proc(self: ^ReplaySpeedball) {
                 )
             } else {
                 gd.set_string(
-                    self.ui[0].save_notice,
+                    self.ui.save_notice,
                     "text",
                     slot.store_error == .Conflict ? "Another tab changed this slot. Reload before saving again." : "Could not save. The previous slot was kept.",
                 )
@@ -101,15 +101,15 @@ browser_world_hash :: proc(frame: r.Frame(game.World)) -> u64 {
 }
 
 browser_save_submit :: proc(self: ^ReplaySpeedball) -> bool {
-    slot := &self.browser_save[0].slot
+    slot := &self.browser_save.slot
     key, valid := browser_save_key(self)
 
     if !valid || key != slot.key || self.session.role != .Solo || !rgd.browser_checkpoint_save(slot, self.session) {
-        gd.set_string(self.ui[0].save_notice, "text", "This slot is unavailable. Choose another slot or reload.")
+        gd.set_string(self.ui.save_notice, "text", "This slot is unavailable. Choose another slot or reload.")
         return false
     }
 
-    gd.set_string(self.ui[0].save_notice, "text", "Saving…")
+    gd.set_string(self.ui.save_notice, "text", "Saving…")
     return true
 }
 
@@ -119,7 +119,7 @@ browser_save_status :: proc(self: ^ReplaySpeedball) {
             return
         }
 
-        io := &self.browser_save[0]
+        io := &self.browser_save
         slot := &io.slot
 
         if !self.online.enabled {
@@ -128,23 +128,23 @@ browser_save_status :: proc(self: ^ReplaySpeedball) {
             }
 
             gd.canvas_item_set_visible(gd.get_node(self.owner, "UI/Lobby/Column/Address"), false)
-            gd.line_edit_set_max_length(self.ui[0].save_path, 48)
+            gd.line_edit_set_max_length(self.ui.save_path, 48)
             gd.set_string(gd.get_node(self.owner, "UI/Lobby/Column/Saved/Label"), "text", "SAVE SLOT")
             gd.canvas_item_set_visible(gd.get_node(self.owner, "UI/Lobby/Column/Saved"), !self.ready)
             gd.canvas_item_set_visible(gd.get_node(self.owner, "UI/Lobby/Column/Resume"), !self.ready)
-            gd.canvas_item_set_visible(self.ui[0].resume[1], false)
+            gd.canvas_item_set_visible(self.ui.resume[1], false)
             gd.base_button_set_disabled(
-                self.ui[0].resume[0],
+                self.ui.resume[0],
                 self.ready || !profile_available(self) || slot.phase != .Ready || !slot.has_checkpoint,
             )
         }
 
         can_save := self.ready && self.session.ready && self.session.role == .Solo
-        gd.canvas_item_set_visible(self.ui[0].save, can_save)
-        gd.base_button_set_disabled(self.ui[0].save, !can_save || slot.phase != .Ready || self.session.fenced)
+        gd.canvas_item_set_visible(self.ui.save, can_save)
+        gd.base_button_set_disabled(self.ui.save, !can_save || slot.phase != .Ready || self.session.fenced)
 
         if !self.online.enabled {
-            for button in self.ui[0].doors[1:] {
+            for button in self.ui.doors[1:] {
                 gd.canvas_item_set_visible(button, false)
             }
         }
@@ -172,12 +172,12 @@ browser_save_status :: proc(self: ^ReplaySpeedball) {
 }
 
 browser_save_close :: proc(self: ^ReplaySpeedball) {
-    rgd.browser_checkpoint_close(&self.browser_save[0].slot)
+    rgd.browser_checkpoint_close(&self.browser_save.slot)
 }
 
 @(gd_method)
 replay_speedball_browser_save_probe :: proc(self: ^ReplaySpeedball, key: string) -> gd.Int {
-    slot := &self.browser_save[0].slot
+    slot := &self.browser_save.slot
 
     switch key {
     case "phase":

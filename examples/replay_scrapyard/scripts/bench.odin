@@ -56,7 +56,7 @@ bench_network :: proc(user: rawptr, metric: net.Profile_Metric, elapsed: u64) {
 
 @(gd_method)
 replay_scrapyard_bench_start :: proc(self: ^ReplayScrapyard) {
-    b := &self.bench[0]
+    b := &self.bench
     delete(b.samples)
     b^ = {
         samples = make([dynamic]Bench_Sample, 0, BENCH_CAPACITY),
@@ -97,7 +97,7 @@ replay_scrapyard_bench_start :: proc(self: ^ReplayScrapyard) {
 
 @(gd_method)
 replay_scrapyard_bench_finish :: proc(self: ^ReplayScrapyard) -> bool {
-    b := &self.bench[0]
+    b := &self.bench
 
     if !b.active {
         return false

@@ -75,11 +75,11 @@ session_status :: proc(self: ^ReplayScrapyard, w: ^game.World, seat: u16, inside
             w.host == 0 ? "Scrapyard staging · ready players start together" : fmt.ctprintf("Scrapyard staging · mark ready · runner %d starts", w.host)
     }
 
-    if gd.time_get_ticks_msec(gd.singleton_time()) < self.saved_run[0].notice_until {
-        status = self.saved_run[0].ok ? "Run saved." : "Could not save this run."
+    if gd.time_get_ticks_msec(gd.singleton_time()) < self.saved_run.notice_until {
+        status = self.saved_run.ok ? "Run saved." : "Could not save this run."
     }
 
-    if self.saved_run[0].phase == .Checking || self.saved_run[0].phase == .Writing {
+    if self.saved_run.phase == .Checking || self.saved_run.phase == .Writing {
         status = "Saving run…"
     }
 
@@ -91,7 +91,7 @@ session_status :: proc(self: ^ReplayScrapyard, w: ^game.World, seat: u16, inside
         }
     }
 
-    if self.local_profile[0].error {
+    if self.local_profile.error {
         status = "Profile save failed — session progress has not been saved"
     }
 
@@ -99,7 +99,7 @@ session_status :: proc(self: ^ReplayScrapyard, w: ^game.World, seat: u16, inside
 }
 
 paint_profile_status :: proc(self: ^ReplayScrapyard) {
-    local := &self.local_profile[0]
+    local := &self.local_profile
     profile_notice: cstring = ""
 
     if local.enabled && local.loaded {

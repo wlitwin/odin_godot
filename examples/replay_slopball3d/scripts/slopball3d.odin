@@ -29,14 +29,14 @@ Browser_Checkpoint :: rgd.Browser_Checkpoint(game.World, game.Control, game.Acti
 
 ReplaySlopball3d :: struct {
     owner:                                                           gd.Node3d,
-    ui:                                                              [1]Slopball3D_UI,
+    ui:                                                              Slopball3D_UI,
     comms:                                                           co.Comms,
     diagnostics:                                                     dg.Diagnostics,
     online:                                                          Slopball3D_Online,
     browser_identity:                                                storagegd.Browser_Identity,
     profile_identity_ready, profile_name_loaded:                     bool,
     browser_launch:                                                  string,
-    browser_save:                                                    [1]Slopball3D_Browser_Save,
+    browser_save:                                                    Slopball3D_Browser_Save,
     identity:                                                        net.Token,
     display_name:                                                    lb.Name,
     name_profile:                                                    storagegd.Name_Profile,
@@ -49,10 +49,10 @@ ReplaySlopball3d :: struct {
     session:                                                         ^Session,
     standalone:                                                      Session,
     room:                                                            Room,
-    recovery_probe:                                                  [1]Physics_Recovery,
+    recovery_probe:                                                  Physics_Recovery,
     bodies:                                                          [game.SEATS + 1]scenegd.Body3,
     body_layers:                                                     [game.SEATS + 1][2]gd.Int,
-    world:                                                           [1]game.World,
+    world:                                                           game.World,
     intent:                                                          [2]i8,
     buttons:                                                         r.Buttons,
     bot:                                                             string,
@@ -180,14 +180,14 @@ connect_pitch :: proc(self: ^ReplaySlopball3d, role: string, manual: bool, resum
         return
     }
 
-    port := int(gd.range_get_value(self.ui[0].port))
+    port := int(gd.range_get_value(self.ui.port))
 
     if port < 1 || port > 65535 {
         ui_notice(self, "Use a port from 1 to 65535.")
         return
     }
 
-    value := gd.line_edit_get_text(self.ui[0].name)
+    value := gd.line_edit_get_text(self.ui.name)
     name, valid := lb.name(gd.gd_string_to_odin(value))
     gd.free_string(value)
 
@@ -204,7 +204,7 @@ connect_pitch :: proc(self: ^ReplaySlopball3d, role: string, manual: bool, resum
 
     self.identity = token
     self.display_name = name
-    address := gd.line_edit_get_text(self.ui[0].address)
+    address := gd.line_edit_get_text(self.ui.address)
     defer gd.free_string(address)
     host := strings.trim_space(gd.gd_string_to_odin(address))
 
@@ -245,15 +245,15 @@ connect_pitch :: proc(self: ^ReplaySlopball3d, role: string, manual: bool, resum
     self.test = slopball3d_int("RS3_TEST", 0) == 1
     self.probe_tick = u64(max(slopball3d_int("RS3_PROBE_TICK", 600), 1))
     self.started_ms, self.ready = gd.time_get_ticks_msec(gd.singleton_time()), true
-    gd.control_release_focus(self.ui[0].name)
-    gd.control_release_focus(self.ui[0].address)
-    gd.control_release_focus(gd.spin_box_get_line_edit(self.ui[0].port))
+    gd.control_release_focus(self.ui.name)
+    gd.control_release_focus(self.ui.address)
+    gd.control_release_focus(gd.spin_box_get_line_edit(self.ui.port))
     ui_notice(self, resume ? "Saved pitch restored." : "Pitch open — start when everyone is ready.")
     gd.print_str("REPLAY_SLOPBALL3D_READY")
 }
 
 replay_slopball3d_process :: proc(self: ^ReplaySlopball3d, dt: f64) {
-    if self.ui[0].lobby == nil {
+    if self.ui.lobby == nil {
         return
     }
 
@@ -277,7 +277,7 @@ replay_slopball3d_process :: proc(self: ^ReplaySlopball3d, dt: f64) {
 
     r.buttons_set(&self.buttons, !self.keyboard_captured && gd.is_action_pressed("rsl_kick") ? 1 : 0)
 
-    if self.keyboard_captured || !self.have_world || !self.world[0].started {
+    if self.keyboard_captured || !self.have_world || !self.world.started {
         self.buttons = {}
         self.intent = {}
     }
@@ -317,7 +317,7 @@ replay_slopball3d_process :: proc(self: ^ReplaySlopball3d, dt: f64) {
             self.finished_ms = 0
         }
 
-        self.world[0], self.have_world = frame.state, true
+        self.world, self.have_world = frame.state, true
         self.peak_y = max(self.peak_y, frame.state.ball.value.position[1])
         spin := frame.state.ball.value.angular
         self.peak_spin = max(self.peak_spin, math.sqrt(spin[0] * spin[0] + spin[1] * spin[1] + spin[2] * spin[2]))
@@ -510,7 +510,7 @@ replay_slopball3d_physics_process :: proc(self: ^ReplaySlopball3d, dt: f64) {
     self.kick_left = max(0, self.kick_left - dt)
     seat := rgd.session_seat(self.session)
 
-    if seat == 0 || !self.world[0].started || !self.world[0].players[seat - 1].connected {
+    if seat == 0 || !self.world.started || !self.world.players[seat - 1].connected {
         return
     }
 
@@ -523,7 +523,7 @@ replay_slopball3d_physics_process :: proc(self: ^ReplaySlopball3d, dt: f64) {
     me, target := scenegd.body3_read(actor), scenegd.body3_read(ball)
     direction: [3]f32
 
-    if self.bot == "striker" && self.world[0].won == 0 {
+    if self.bot == "striker" && self.world.won == 0 {
         goal := [3]f32{game.team(seat) == 1 ? f32(16) : 0, 0, 4.5}
         direction = unit_xz(striker_target(target.position, goal) - me.position)
     } else if self.bot == "chaser" {
@@ -571,13 +571,13 @@ replay_slopball3d_physics_process :: proc(self: ^ReplaySlopball3d, dt: f64) {
     gd.character_body3d_move_and_slide(cast(gd.Character_Body3d)actor.body)
     me = scenegd.body3_read(actor)
     distance := game.length_sq_xz(target.position - me.position)
-    playing := self.world[0].won == 0 && self.world[0].tick >= self.world[0].kickoff_until
+    playing := self.world.won == 0 && self.world.tick >= self.world.kickoff_until
 
     if playing &&
        distance <= game.DRIBBLE_R * game.DRIBBLE_R &&
        target.position[1] < 0.6 &&
        game.length_sq_xz(direction) > 0 {
-        if slopball3d_int("RS3_PREVIEW", 1) == 1 && scenegd.body3_preview(ball, self.world[0].ball) {
+        if slopball3d_int("RS3_PREVIEW", 1) == 1 && scenegd.body3_preview(ball, self.world.ball) {
             self.previews += 1
         }
 

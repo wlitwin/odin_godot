@@ -171,7 +171,7 @@ paint :: proc(self: ^ReplayScrapyard, predicted, truth: ^r.Frame(game.World), dt
 
     seat := rgd.session_seat(self.session)
     epoch := sample.scope.epoch
-    self.bot_scene[0] = observed
+    self.bot_scene = observed
     turret_bridge_paint(self, observed)
     paint_runner_views(self, &observed, epoch)
     camera_paint(self, &observed, seat)

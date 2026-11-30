@@ -69,7 +69,7 @@ Feedback :: struct {
 }
 
 feedback_init :: proc(self: ^ReplayScrapyard) -> bool {
-    f := &self.feedback[0]
+    f := &self.feedback
     f.ready = v.one_shots_init(&f.ledger, 1, history = 512, per_tick = 128)
     return f.ready
 }
@@ -128,14 +128,14 @@ feedback_clear :: proc(f: ^Feedback) {
 }
 
 feedback_close :: proc(self: ^ReplayScrapyard) {
-    f := &self.feedback[0]
+    f := &self.feedback
     feedback_clear(f)
     v.one_shots_destroy(&f.ledger)
     f^ = {}
 }
 
 feedback_prepare :: proc(self: ^ReplayScrapyard) {
-    f := &self.feedback[0]
+    f := &self.feedback
 
     if !f.ready || !self.session.ready {
         return
@@ -187,7 +187,7 @@ feedback_prepare :: proc(self: ^ReplayScrapyard) {
 }
 
 feedback_burst :: proc(self: ^ReplayScrapyard, id: r.Event_Id, position: [2]f32, color: gd.Color) {
-    f := &self.feedback[0]
+    f := &self.feedback
 
     for &slot in f.bursts {
         if slot.node == nil {
@@ -214,7 +214,7 @@ feedback_burst :: proc(self: ^ReplayScrapyard, id: r.Event_Id, position: [2]f32,
 }
 
 feedback_float :: proc(self: ^ReplayScrapyard, id: r.Event_Id, position: [2]f32, text: cstring, color: gd.Color) {
-    f := &self.feedback[0]
+    f := &self.feedback
 
     for &slot in f.floats {
         if slot.node == nil {
@@ -238,7 +238,7 @@ feedback_explode :: proc(self: ^ReplayScrapyard, id: r.Event_Id, position: [2]f3
     feedback_burst(self, id, position, {1, 0.8, 0.4, 1})
     feedback_burst(self, id, position + [2]f32{-8, -4}, {0.7, 0.55, 0.4, 1})
     feedback_burst(self, id, position + [2]f32{8, 4}, {0.7, 0.55, 0.4, 1})
-    f := &self.feedback[0]
+    f := &self.feedback
     made := 0
 
     for &slot in f.debris {
@@ -328,7 +328,7 @@ feedback_cancel :: proc(f: ^Feedback, id: r.Event_Id) {
 }
 
 feedback_event :: proc(self: ^ReplayScrapyard, change: v.Change(game.Net_Event)) {
-    f := &self.feedback[0]
+    f := &self.feedback
 
     if !f.ready || change.occurrence.value.kind != .Gameplay {
         return
@@ -415,7 +415,7 @@ feedback_wall :: proc(self: ^ReplayScrapyard, id: r.Event_Id, event: game.Event)
     }
 
     base := math.atan2(normal[1], normal[0])
-    f := &self.feedback[0]
+    f := &self.feedback
     made := 0
     color: gd.Color = event.detail & 4 != 0 ? gd.Color{0.45, 0.9, 0.5, 1} : gd.Color{1, 0.88, 0.55, 1}
 
@@ -457,7 +457,7 @@ feedback_wall :: proc(self: ^ReplayScrapyard, id: r.Event_Id, event: game.Event)
 }
 
 feedback_ember :: proc(self: ^ReplayScrapyard, id: r.Event_Id, position: [2]f32) {
-    f := &self.feedback[0]
+    f := &self.feedback
 
     for &slot, i in f.embers {
         if slot.node == nil {
@@ -485,7 +485,7 @@ feedback_ember :: proc(self: ^ReplayScrapyard, id: r.Event_Id, position: [2]f32)
 }
 
 feedback_wound :: proc(self: ^ReplayScrapyard, id: r.Event_Id, wound: flow.Wound_View) {
-    f := &self.feedback[0]
+    f := &self.feedback
 
     for &slot, i in f.wounds {
         if slot.node == nil {
@@ -514,7 +514,7 @@ feedback_wound :: proc(self: ^ReplayScrapyard, id: r.Event_Id, wound: flow.Wound
 }
 
 feedback_mob :: proc(self: ^ReplayScrapyard, id: r.Event_Id, mob: game.Mob, damage: u16, prop: bool) {
-    f := &self.feedback[0]
+    f := &self.feedback
 
     if !f.ready || v.one_shot_note(&f.ledger, id, 1) != .New {
         return
@@ -533,7 +533,7 @@ feedback_mob :: proc(self: ^ReplayScrapyard, id: r.Event_Id, mob: game.Mob, dama
 }
 
 feedback_frame :: proc(self: ^ReplayScrapyard) {
-    f := &self.feedback[0]
+    f := &self.feedback
 
     if !f.ready {
         return
@@ -645,7 +645,7 @@ feedback_frame :: proc(self: ^ReplayScrapyard) {
 
 @(gd_method)
 replay_scrapyard_feedback_probe :: proc(self: ^ReplayScrapyard, key: string) -> gd.Int {
-    f := &self.feedback[0]
+    f := &self.feedback
     count := 0
 
     switch key {

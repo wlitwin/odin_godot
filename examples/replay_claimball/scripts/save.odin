@@ -12,7 +12,7 @@ import game "../shared/pitch"
 import storagegd "godot:replay/godot/storage"
 
 save_path :: proc(self: ^ReplayClaimball) -> string {
-    value := gd.line_edit_get_text(self.ui[0].save_path)
+    value := gd.line_edit_get_text(self.ui.save_path)
     defer gd.free_string(value)
     return strings.clone(strings.trim_space(gd.gd_string_to_odin(value)), context.temp_allocator)
 }
@@ -34,7 +34,7 @@ replay_claimball_on_save :: proc(self: ^ReplayClaimball) -> bool {
     result := rgd.session_save(self.session, save_path(self))
 
     if result.error != .None {
-        gd.set_string(self.ui[0].save_notice, "text", "Could not save. Check the file path and write access.")
+        gd.set_string(self.ui.save_notice, "text", "Could not save. Check the file path and write access.")
         return false
     }
 
@@ -42,7 +42,7 @@ replay_claimball_on_save :: proc(self: ^ReplayClaimball) -> bool {
     self.saved_tick = frame.tick
     self.saved_hash = u64(replay_claimball_world_hash(self, gd.Int(frame.tick)))
     gd.set_string(
-        self.ui[0].save_notice,
+        self.ui.save_notice,
         "text",
         fmt.ctprintf(
             "Saved match %d · LEFT %d — %d RIGHT",
@@ -77,7 +77,7 @@ resume_pitch :: proc(self: ^ReplayClaimball, opts: rgd.Session_Options) -> net.E
     }
 
     when gd.IS_WEB {
-        slot := &self.browser_save[0].slot
+        slot := &self.browser_save.slot
         key, valid := browser_save_key(self)
 
         if !valid || key != slot.key || opts.role != .Solo || slot.phase != .Ready || !slot.has_checkpoint {
@@ -142,10 +142,10 @@ restore_pitch :: proc(self: ^ReplayClaimball, cp: ^game.Checkpoint, opts: rgd.Se
     self.restored_exact = ok && reflect.equal(frame, cp.frame)
     self.restored_tick = cp.frame.tick
     self.restored_hash = u64(replay_claimball_world_hash(self, gd.Int(cp.frame.tick)))
-    self.ui[0].was_playing = cp.frame.state.started
-    self.ui[0].round_seen = cp.frame.state.round
+    self.ui.was_playing = cp.frame.state.started
+    self.ui.round_seen = cp.frame.state.round
     gd.set_string(
-        self.ui[0].save_notice,
+        self.ui.save_notice,
         "text",
         opts.role == .Solo ? "Saved pitch restored for solo play." : "Saved pitch restored — players can rejoin.",
     )

@@ -38,7 +38,7 @@ open_session :: proc(
             collect = game.checkpoint_assets,
             validate = scenegd.asset_png_valid,
         }
-        opts.checkpoint_cache = &self.assets[0].cache
+        opts.checkpoint_cache = &self.assets.cache
         self.session = &self.room.session
         err := rgd.room_open(&self.room, r.Frame(game.World){state = initial}, session_model(self), opts)
 
@@ -158,7 +158,7 @@ active_combat :: proc(w: game.World) -> bool {
 }
 
 observe_recovery :: proc(self: ^ReplayScrapyard) {
-    probe := &self.recovery_probe[0]
+    probe := &self.recovery_probe
     prepared := &self.room.prepared
 
     if prepared.ready && prepared.point != probe.point {

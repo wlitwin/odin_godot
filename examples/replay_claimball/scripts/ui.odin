@@ -29,11 +29,11 @@ Claimball_UI :: struct {
 }
 
 ui_notice :: proc(self: ^ReplayClaimball, text: string) {
-    gd.set_string(self.ui[0].notice, "text", fmt.ctprintf("%s", text))
+    gd.set_string(self.ui.notice, "text", fmt.ctprintf("%s", text))
 }
 
 ui_ready :: proc(self: ^ReplayClaimball) {
-    u := &self.ui[0]
+    u := &self.ui
     u.lobby = cast(gd.Control)gd.get_node(self.owner, "UI/Lobby")
     u.save_path = cast(gd.Line_Edit)gd.get_node(self.owner, "UI/Lobby/Column/Saved/Path")
     u.save_notice = cast(gd.Label)gd.get_node(self.owner, "UI/SaveNotice")
@@ -163,7 +163,7 @@ replay_claimball_on_again :: proc(self: ^ReplayClaimball) {
     _, err := issue(self, game.Action{restart_round = frame.state.round})
 
     if err != .None {
-        gd.set_string(self.ui[0].chat_notice, "text", fmt.ctprintf("Could not restart: %v", err))
+        gd.set_string(self.ui.chat_notice, "text", fmt.ctprintf("Could not restart: %v", err))
     }
 }
 
@@ -174,8 +174,8 @@ replay_claimball_on_leave :: proc(self: ^ReplayClaimball) {
     }
 
     when gd.IS_WEB {
-        if !self.room.ready && self.browser_save[0].slot.phase == .Writing {
-            gd.set_string(self.ui[0].save_notice, "text", "Saving… wait before leaving.")
+        if !self.room.ready && self.browser_save.slot.phase == .Writing {
+            gd.set_string(self.ui.save_notice, "text", "Saving… wait before leaving.")
             return
         }
     }
@@ -191,8 +191,8 @@ replay_claimball_on_leave :: proc(self: ^ReplayClaimball) {
     self.name_sequence, self.last_verdict, self.reset_seen, self.correction_seen = 0, 0, 0, 0
     self.saved_tick, self.saved_hash, self.restored_tick, self.restored_hash = 0, 0, 0, 0
     self.restored_exact = false
-    gd.set_string(self.ui[0].save_notice, "text", "")
-    self.view_round, self.paint_round, self.ui[0].round_seen = 0, 0, 0
+    gd.set_string(self.ui.save_notice, "text", "")
+    self.view_round, self.paint_round, self.ui.round_seen = 0, 0, 0
     self.goal_seen, self.ball_reset = 0, 0
     self.smoothing = {}
     self.claim = {}
@@ -210,17 +210,17 @@ replay_claimball_on_leave :: proc(self: ^ReplayClaimball) {
     self.predicted_members, self.remote_kicks_while_claimed = 0, 0
     self.resync_seen = 0
     self.stall_injected = false
-    self.ui[0].revision = 0
-    self.ui[0].submitted = false
-    self.ui[0].was_playing = false
-    self.ui[0].announce_host = false
+    self.ui.revision = 0
+    self.ui.submitted = false
+    self.ui.was_playing = false
+    self.ui.announce_host = false
     scenegd.nodes_clear(&self.players)
     scenegd.nodes_clear(&self.ball)
-    gd.set_string(self.ui[0].chat_lines, "text", "")
-    gd.set_string(self.ui[0].chat_notice, "text", "")
-    gd.set_string(self.ui[0].chat_input, "text", "")
-    gd.control_release_focus(self.ui[0].chat_input)
-    gd.canvas_item_set_visible(self.ui[0].score_panel, false)
+    gd.set_string(self.ui.chat_lines, "text", "")
+    gd.set_string(self.ui.chat_notice, "text", "")
+    gd.set_string(self.ui.chat_input, "text", "")
+    gd.control_release_focus(self.ui.chat_input)
+    gd.canvas_item_set_visible(self.ui.score_panel, false)
     ui_notice(self, "Host a pitch or join one.")
     ui_frame(self)
 }
@@ -228,24 +228,24 @@ replay_claimball_on_leave :: proc(self: ^ReplayClaimball) {
 @(gd_method)
 replay_claimball_on_chat :: proc(self: ^ReplayClaimball, text: string) {
     if self.comms.local.spectator && !self.comms.local.observer_name_allowed {
-        gd.set_string(self.ui[0].chat_notice, "text", "Connecting named observer chat…")
+        gd.set_string(self.ui.chat_notice, "text", "Connecting named observer chat…")
         return
     }
 
     result := co.say(&self.comms, text)
-    self.ui[0].submitted = true
+    self.ui.submitted = true
 
     if result == .None {
-        gd.set_string(self.ui[0].chat_input, "text", "")
-        gd.control_release_focus(self.ui[0].chat_input)
-        gd.set_string(self.ui[0].chat_notice, "text", "")
+        gd.set_string(self.ui.chat_input, "text", "")
+        gd.control_release_focus(self.ui.chat_input)
+        gd.set_string(self.ui.chat_notice, "text", "")
     } else {
-        gd.set_string(self.ui[0].chat_notice, "text", fmt.ctprintf("Not sent: %v", result))
+        gd.set_string(self.ui.chat_notice, "text", fmt.ctprintf("Not sent: %v", result))
     }
 }
 
 ui_input :: proc(self: ^ReplayClaimball) -> bool {
-    u := &self.ui[0]
+    u := &self.ui
 
     if gd.is_action_just_released("rcb_scores") {
         gd.canvas_item_set_visible(u.score_panel, false)
@@ -292,7 +292,7 @@ ui_input :: proc(self: ^ReplayClaimball) -> bool {
 }
 
 ui_frame :: proc(self: ^ReplayClaimball) {
-    u := &self.ui[0]
+    u := &self.ui
 
     if u.lobby == nil {
         return
@@ -427,7 +427,7 @@ social_frame :: proc(self: ^ReplayClaimball) {
     frame, ok := rgd.session_authority_state(self.session)
     rgd.session_comms_frame(&self.comms, self.session, ok ? frame.state.names[:] : nil, self.display_name)
     debuggd.session_diagnostics_frame(&self.diagnostics, self.session)
-    u := &self.ui[0]
+    u := &self.ui
 
     if ok && self.session.authority && self.comms.enabled && u.announce_host {
         if co.system(&self.comms, "The pitch has a new host") == .None {
@@ -540,7 +540,7 @@ replay_claimball_probe :: proc(self: ^ReplayClaimball, key: string, wanted: gd.I
     }
 
     if key == "typing" {
-        return gd.Int(gd.control_has_focus(self.ui[0].chat_input, false))
+        return gd.Int(gd.control_has_focus(self.ui.chat_input, false))
     }
 
     frame, ok := rgd.session_authority_state(self.session)

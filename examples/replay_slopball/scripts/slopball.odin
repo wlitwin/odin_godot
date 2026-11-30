@@ -27,10 +27,10 @@ Browser_Checkpoint :: rgd.Browser_Checkpoint(game.World, game.Control, game.Acti
 
 ReplaySlopball :: struct {
     owner:                                                           gd.Node2d,
-    ui:                                                              [1]Slopball_UI,
+    ui:                                                              Slopball_UI,
     comms:                                                           co.Comms,
     diagnostics:                                                     dg.Diagnostics,
-    browser_save:                                                    [1]Slopball_Browser_Save,
+    browser_save:                                                    Slopball_Browser_Save,
     identity:                                                        net.Token,
     display_name:                                                    lb.Name,
     name_profile:                                                    storagegd.Name_Profile,
@@ -47,10 +47,10 @@ ReplaySlopball :: struct {
     session:                                                         ^Session,
     standalone:                                                      Session,
     room:                                                            Room,
-    recovery_probe:                                                  [1]Physics_Recovery,
+    recovery_probe:                                                  Physics_Recovery,
     bodies:                                                          [game.SEATS + 1]scenegd.Body2,
     body_layers:                                                     [game.SEATS + 1][2]gd.Int,
-    world:                                                           [1]game.World,
+    world:                                                           game.World,
     intent:                                                          [2]i8,
     buttons:                                                         r.Buttons,
     bot:                                                             string,
@@ -162,14 +162,14 @@ connect_pitch :: proc(self: ^ReplaySlopball, role: string, manual: bool, resume:
         return
     }
 
-    port := int(gd.range_get_value(self.ui[0].port))
+    port := int(gd.range_get_value(self.ui.port))
 
     if port < 1 || port > 65535 {
         ui_notice(self, "Use a port from 1 to 65535.")
         return
     }
 
-    value := gd.line_edit_get_text(self.ui[0].name)
+    value := gd.line_edit_get_text(self.ui.name)
     name, valid := lb.name(gd.gd_string_to_odin(value))
     gd.free_string(value)
 
@@ -186,7 +186,7 @@ connect_pitch :: proc(self: ^ReplaySlopball, role: string, manual: bool, resume:
 
     self.identity = token
     self.display_name = name
-    address := gd.line_edit_get_text(self.ui[0].address)
+    address := gd.line_edit_get_text(self.ui.address)
     defer gd.free_string(address)
     host := strings.trim_space(gd.gd_string_to_odin(address))
 
@@ -227,15 +227,15 @@ connect_pitch :: proc(self: ^ReplaySlopball, role: string, manual: bool, resume:
     self.test = slopball_int("RSL_TEST", 0) == 1
     self.probe_tick = u64(max(slopball_int("RSL_PROBE_TICK", 600), 1))
     self.started_ms, self.ready = gd.time_get_ticks_msec(gd.singleton_time()), true
-    gd.control_release_focus(self.ui[0].name)
-    gd.control_release_focus(self.ui[0].address)
-    gd.control_release_focus(gd.spin_box_get_line_edit(self.ui[0].port))
+    gd.control_release_focus(self.ui.name)
+    gd.control_release_focus(self.ui.address)
+    gd.control_release_focus(gd.spin_box_get_line_edit(self.ui.port))
     ui_notice(self, resume ? "Saved pitch restored." : "Pitch open — start when everyone is ready.")
     gd.print_str("REPLAY_SLOPBALL_READY")
 }
 
 replay_slopball_process :: proc(self: ^ReplaySlopball, dt: f64) {
-    if self.ui[0].lobby == nil {
+    if self.ui.lobby == nil {
         return
     }
 
@@ -259,7 +259,7 @@ replay_slopball_process :: proc(self: ^ReplaySlopball, dt: f64) {
 
     r.buttons_set(&self.buttons, !self.keyboard_captured && gd.is_action_pressed("rsl_kick") ? 1 : 0)
 
-    if self.keyboard_captured || !self.have_world || !self.world[0].started {
+    if self.keyboard_captured || !self.have_world || !self.world.started {
         self.buttons = {}
         self.intent = {}
     }
@@ -299,7 +299,7 @@ replay_slopball_process :: proc(self: ^ReplaySlopball, dt: f64) {
             self.finished_ms = 0
         }
 
-        self.world[0], self.have_world = frame.state, true
+        self.world, self.have_world = frame.state, true
         presentation := frame.state
 
         if !self.session.authority {
@@ -487,7 +487,7 @@ replay_slopball_physics_process :: proc(self: ^ReplaySlopball, dt: f64) {
     self.kick_left = max(0, self.kick_left - dt)
     seat := rgd.session_seat(self.session)
 
-    if seat == 0 || !self.world[0].started || !self.world[0].players[seat - 1].connected {
+    if seat == 0 || !self.world.started || !self.world.players[seat - 1].connected {
         return
     }
 
@@ -500,7 +500,7 @@ replay_slopball_physics_process :: proc(self: ^ReplaySlopball, dt: f64) {
     me, target := scenegd.body2_read(actor), scenegd.body2_read(ball)
     direction: [2]f32
 
-    if self.bot == "striker" && self.world[0].won == 0 {
+    if self.bot == "striker" && self.world.won == 0 {
         goal := [2]f32{game.team(seat) == 1 ? f32(640) : 0, 180}
         behind := p.unit2(target.position - goal)
         direction = p.unit2(target.position + behind * 4 - me.position)
@@ -547,10 +547,10 @@ replay_slopball_physics_process :: proc(self: ^ReplaySlopball, dt: f64) {
     gd.character_body2d_move_and_slide(cast(gd.Character_Body2d)actor.body)
     me = scenegd.body2_read(actor)
     distance := p.length_sq2(target.position - me.position)
-    playing := self.world[0].won == 0 && self.world[0].tick >= self.world[0].kickoff_until
+    playing := self.world.won == 0 && self.world.tick >= self.world.kickoff_until
 
     if playing && distance <= game.DRIBBLE_R * game.DRIBBLE_R && p.length_sq2(direction) > 0 {
-        if slopball_int("RSL_PREVIEW", 1) == 1 && scenegd.body2_preview(ball, self.world[0].ball) {
+        if slopball_int("RSL_PREVIEW", 1) == 1 && scenegd.body2_preview(ball, self.world.ball) {
             self.previews += 1
         }
 

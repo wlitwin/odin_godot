@@ -29,7 +29,7 @@ ReplaySpeedball :: struct {
     owner:                                                                       gd.Node2d,
     comms:                                                                       co.Comms,
     diagnostics:                                                                 dg.Diagnostics,
-    ui:                                                                          [1]Speedball_UI,
+    ui:                                                                          Speedball_UI,
     views_ready, keyboard_captured:                                              bool,
     display_name:                                                                lb.Name,
     name_sequence:                                                               u64,
@@ -38,14 +38,14 @@ ReplaySpeedball :: struct {
     session:                                                                     ^Session,
     standalone:                                                                  Session,
     room:                                                                        Room,
-    recovery_probe:                                                              [1]Pitch_Recovery,
+    recovery_probe:                                                              Pitch_Recovery,
     view_epoch:                                                                  u64,
     view_round, paint_round:                                                     u32,
     name_profile:                                                                storagegd.Name_Profile,
     profile_enabled, profile_name_loaded, profile_identity_ready:                bool,
     browser_identity:                                                            storagegd.Browser_Identity,
     browser_launch:                                                              string,
-    browser_save:                                                                [1]Speedball_Browser_Save,
+    browser_save:                                                                Speedball_Browser_Save,
     online:                                                                      Speedball_Online,
     profile_token:                                                               net.Token,
     save_tick, save_hash, restored_tick, restored_hash:                          u64,
@@ -130,14 +130,14 @@ connect_pitch :: proc(self: ^ReplaySpeedball, role: string, manual: bool, resume
         return
     }
 
-    port := int(gd.range_get_value(self.ui[0].port))
+    port := int(gd.range_get_value(self.ui.port))
 
     if port < 1 || port > 65535 {
         ui_notice(self, "Use a port from 1 to 65535.")
         return
     }
 
-    text := gd.line_edit_get_text(self.ui[0].name)
+    text := gd.line_edit_get_text(self.ui.name)
     name, valid := lb.name(gd.gd_string_to_odin(text))
     gd.free_string(text)
 
@@ -147,7 +147,7 @@ connect_pitch :: proc(self: ^ReplaySpeedball, role: string, manual: bool, resume
     }
 
     self.display_name = name
-    address := gd.line_edit_get_text(self.ui[0].address)
+    address := gd.line_edit_get_text(self.ui.address)
     defer gd.free_string(address)
     address_text := strings.trim_space(gd.gd_string_to_odin(address))
 

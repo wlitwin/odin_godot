@@ -111,7 +111,7 @@ profile_open :: proc(local: ^Local_Profile) -> (net.Token, bool) {
 }
 
 profile_sync :: proc(self: ^ReplayScrapyard, truth: ^r.Frame(game.World)) {
-    local := &self.local_profile[0]
+    local := &self.local_profile
     seat := rgd.session_seat(self.session)
 
     if seat == 0 || !local.loaded {
@@ -130,7 +130,7 @@ profile_sync :: proc(self: ^ReplayScrapyard, truth: ^r.Frame(game.World)) {
     // Publish preference intent only when its resolved choice matches authority.
     // A late acknowledgement must not persist an obsolete explicit choice.
     if !player.in_yard && self.selected {
-        wanted, valid := profile.resolve(self.choices[0], local.automatic, seat, &truth.state.catalog)
+        wanted, valid := profile.resolve(self.choices, local.automatic, seat, &truth.state.catalog)
 
         if !valid || !profile.matching_choices(wanted, fresh) {
             if scrap_int("RSY_TRACE", 0) == 1 && local.automatic != local.confirmed_automatic {

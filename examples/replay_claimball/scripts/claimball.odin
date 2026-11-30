@@ -27,7 +27,7 @@ Browser_Checkpoint :: rgd.Browser_Checkpoint(game.World, game.Controls, game.Act
 
 ReplayClaimball :: struct {
     owner:                                                                       gd.Node2d,
-    ui:                                                                          [1]Claimball_UI,
+    ui:                                                                          Claimball_UI,
     comms:                                                                       co.Comms,
     diagnostics:                                                                 dg.Diagnostics,
     views_ready, keyboard_captured, name_submitted, profile_enabled:             bool,
@@ -39,12 +39,12 @@ ReplayClaimball :: struct {
     browser_identity:                                                            storagegd.Browser_Identity,
     profile_identity_ready, profile_name_loaded:                                 bool,
     browser_launch:                                                              string,
-    browser_save:                                                                [1]Claimball_Browser_Save,
+    browser_save:                                                                Claimball_Browser_Save,
     status:                                                                      gd.Label `gd:"onready=Status"`,
     standalone:                                                                  Session,
     session:                                                                     ^Session,
     room:                                                                        Room,
-    recovery_probe:                                                              [1]Pitch_Recovery,
+    recovery_probe:                                                              Pitch_Recovery,
     view_epoch:                                                                  u64,
     players, ball:                                                               scenegd.Nodes2,
     smoothing:                                                                   [game.SEATS + 1]v.Smoother2,
@@ -148,14 +148,14 @@ connect_pitch :: proc(self: ^ReplayClaimball, role: string, manual: bool, resume
         return
     }
 
-    port := int(gd.range_get_value(self.ui[0].port))
+    port := int(gd.range_get_value(self.ui.port))
 
     if port < 1 || port > 65535 {
         ui_notice(self, "Use a port from 1 to 65535.")
         return
     }
 
-    text := gd.line_edit_get_text(self.ui[0].name)
+    text := gd.line_edit_get_text(self.ui.name)
     name, valid := lb.name(gd.gd_string_to_odin(text))
     gd.free_string(text)
 
@@ -172,7 +172,7 @@ connect_pitch :: proc(self: ^ReplayClaimball, role: string, manual: bool, resume
 
     self.identity = token
     self.display_name = name
-    address := gd.line_edit_get_text(self.ui[0].address)
+    address := gd.line_edit_get_text(self.ui.address)
     defer gd.free_string(address)
     host := strings.trim_space(gd.gd_string_to_odin(address))
 
@@ -213,9 +213,9 @@ connect_pitch :: proc(self: ^ReplayClaimball, role: string, manual: bool, resume
 
     self.ready = true
     self.started_ms = gd.time_get_ticks_msec(gd.singleton_time())
-    gd.control_release_focus(self.ui[0].name)
-    gd.control_release_focus(self.ui[0].address)
-    gd.control_release_focus(gd.spin_box_get_line_edit(self.ui[0].port))
+    gd.control_release_focus(self.ui.name)
+    gd.control_release_focus(self.ui.address)
+    gd.control_release_focus(gd.spin_box_get_line_edit(self.ui.port))
     ui_notice(
         self,
         resume ? "Saved match restored." : opts.role == .Client || opts.role == .Observer ? "Joining the pitch…" : "Pitch open — invite players, then start.",
@@ -320,7 +320,7 @@ sample :: proc(self: ^ReplayClaimball, w: game.World, seat: u16) -> game.Control
 }
 
 replay_claimball_process :: proc(self: ^ReplayClaimball, dt: f64) {
-    if self.ui[0].lobby == nil {
+    if self.ui.lobby == nil {
         return
     }
 

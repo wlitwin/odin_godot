@@ -42,8 +42,8 @@ observe_action_results :: proc(self: ^ReplayScrapyard, change: v.Change(game.Net
         self.development_reason = gd.Int(event.reason)
     }
 
-    inputgd.intent_observe(&self.dash_intent[0], self.session, change)
-    inputgd.intent_observe(&self.turret_intent[0], self.session, change)
+    inputgd.intent_observe(&self.dash_intent, self.session, change)
+    inputgd.intent_observe(&self.turret_intent, self.session, change)
 
     if event.kind == .Action_Result &&
        event.seat == rgd.session_seat(self.session) &&

@@ -105,7 +105,7 @@ observe_recovery :: proc(self: ^ReplaySlopball3d) {
         return
     }
 
-    p := &self.recovery_probe[0]
+    p := &self.recovery_probe
     prepared := &self.room.prepared
 
     if prepared.ready && prepared.point != p.point {
@@ -155,7 +155,7 @@ observe_physics_seed :: proc(self: ^ReplaySlopball3d, state: own.State(own.Pose3
         return
     }
 
-    p := &self.recovery_probe[0]
+    p := &self.recovery_probe
 
     if p.seed_epoch == state.epoch {
         return
@@ -214,7 +214,7 @@ replay_slopball3d_probe :: proc(self: ^ReplaySlopball3d, name: gd.String) -> gd.
 
     f, _ := rgd.session_authority_state(self.session)
     w := f.state
-    p := &self.recovery_probe[0]
+    p := &self.recovery_probe
 
     switch key {
     case "steady":
@@ -368,7 +368,7 @@ replay_slopball3d_recovery_pose :: proc(self: ^ReplaySlopball3d, which: string) 
         return gd.new_string_odin("null")
     }
 
-    pose := which == "seed" ? self.recovery_probe[0].seed : self.recovery_probe[0].restored_pose
+    pose := which == "seed" ? self.recovery_probe.seed : self.recovery_probe.restored_pose
 
     if which == "live" {
         frame, ok := rgd.session_authority_state(self.session)

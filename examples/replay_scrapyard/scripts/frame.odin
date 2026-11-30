@@ -21,7 +21,7 @@ finish_frame :: proc(self: ^ReplayScrapyard, dt: f64) {
     self.menu_input_guard = false
 
     if self.ready {
-        debuggd.session_diagnostics_frame(&self.diagnostics[0], self.session)
+        debuggd.session_diagnostics_frame(&self.diagnostics, self.session)
     }
 
     if self.ready {
@@ -124,13 +124,13 @@ present_session_frame :: proc(self: ^ReplayScrapyard, dt: f64) {
     }
 
     if ok && confirmed {
-        self.bench[0].tick = truth.tick
+        self.bench.tick = truth.tick
         profile_sync(self, &truth)
-        paint_started := self.bench[0].active ? gd.time_get_ticks_usec(gd.singleton_time()) : u64(0)
+        paint_started := self.bench.active ? gd.time_get_ticks_usec(gd.singleton_time()) : u64(0)
         paint(self, &frame, &truth, dt)
 
         if paint_started != 0 {
-            bench_note(&self.bench[0], .Paint, gd.time_get_ticks_usec(gd.singleton_time()) - paint_started)
+            bench_note(&self.bench, .Paint, gd.time_get_ticks_usec(gd.singleton_time()) - paint_started)
         }
     }
 

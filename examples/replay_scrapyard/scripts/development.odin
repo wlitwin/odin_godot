@@ -136,10 +136,10 @@ replay_scrapyard_authoring_equip :: proc(self: ^ReplayScrapyard, wanted: gd.Int)
     }
 
     select_profile(self, frame.state.players[seat - 1].profile)
-    self.choices[0].abilities[0] = u8(wanted)
-    self.local_profile[0].automatic = self.local_profile[0].automatic & ~u8(4)
+    self.choices.abilities[0] = u8(wanted)
+    self.local_profile.automatic = self.local_profile.automatic & ~u8(4)
     self.selected = true
-    self.choices[0].ready = false
+    self.choices.ready = false
     declare(self)
     return true
 }
