@@ -805,6 +805,25 @@ ep_export_begin :: proc "c" (instance: gdext.ExtensionClassInstancePtr, args: [^
         shell_quote(target, context.temp_allocator),
         shell_quote(outdll, context.temp_allocator),
     )
+
+    // Native Windows export: use the PowerShell/MSVC builder.
+    // ODIN_OS describes the platform on which this extension runs,
+    // not merely the export target.
+    when ODIN_OS == .Windows {
+        if target == "windows" {
+            ps_script := fmt.tprintf("%s/build/build_scripts.ps1", root)
+
+            cmd = fmt.ctprintf(
+                "pwsh.exe -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File \"%s\" -Root \"%s\" -Project \"%s\" -Odin \"%s\" -SkipCore -ScriptsOutputDir \".export_build\" -Optimization \"%s\" 1>&2",
+                ps_script,
+                root,
+                proj,
+                odin_bin,
+                opt,
+            )
+        }
+    }
+
     export_log(fmt.tprintf("odin export: compiling scripts for %s (-o:%s) -> %s", target, opt, outdll))
     rc := libc.system(cmd)
 

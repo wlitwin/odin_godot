@@ -41,6 +41,8 @@ param(
     # The ONE scripts dir to build (default: the project's main scripts\). The per-module
     # reload rebuild (core/reload.odin) passes a single modules\<name> dir here.
     [string]$ScriptsDir = "scripts",
+    [string]$ScriptsOutputDir = "bin",
+    [string]$Optimization = "",
     # Don't chain the modules\* loop after the main build — the BUILD_MODULES=0 equivalent
     # of build_scripts.sh (KEEP IN SYNC). reload.odin passes this so each of its per-module
     # invocations stays scoped to exactly the one -ScriptsDir it names.
@@ -73,11 +75,111 @@ if (-not $odinResolved -and $Odin -eq "odin" -and $toolchainCache.ContainsKey("o
 if (-not $odinResolved) { throw "Odin compiler not found. Pass -Odin with its executable or build once from the toolchain shell." }
 $Odin = $odinResolved.Source
 
+function Initialize-VsDeveloperEnvironment {
+    # Already running inside a configured Visual Studio environment?
+    if (Get-Command link.exe -ErrorAction SilentlyContinue) {
+        Write-Host "build_scripts.ps1: MSVC linker already available"
+        return
+    }
+
+    Write-Host "build_scripts.ps1: initializing Visual Studio environment..."
+
+    $vswhere = Join-Path ${env:ProgramFiles(x86)} `
+        "Microsoft Visual Studio\Installer\vswhere.exe"
+
+    if (-not (Test-Path -LiteralPath $vswhere)) {
+        throw "Visual Studio Installer vswhere.exe not found."
+    }
+
+    $vsInstall = & $vswhere `
+        -latest `
+        -products '*' `
+        -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 `
+        -property installationPath
+
+    if ($LASTEXITCODE -ne 0 -or -not $vsInstall) {
+        throw "Visual Studio C++ Build Tools installation not found."
+    }
+
+    $vsDevCmd = Join-Path $vsInstall `
+        "Common7\Tools\VsDevCmd.bat"
+
+    if (-not (Test-Path -LiteralPath $vsDevCmd)) {
+        throw "VsDevCmd.bat not found: $vsDevCmd"
+    }
+
+    # Run VsDevCmd in a temporary batch process and capture its environment.
+    $bootstrap = Join-Path ([IO.Path]::GetTempPath()) `
+        ("odin_godot_vsdev_{0}.cmd" -f [guid]::NewGuid().ToString("N"))
+
+    $batch = @(
+        "@echo off"
+        "call `"$vsDevCmd`" -no_logo -arch=amd64 -host_arch=amd64"
+        "if errorlevel 1 exit /b 1"
+        "set"
+    )
+
+    [IO.File]::WriteAllLines(
+        $bootstrap,
+        $batch,
+        [Text.Encoding]::ASCII
+    )
+
+    try {
+        $cmdExe = if ($env:ComSpec) { $env:ComSpec } else { "cmd.exe" }
+
+        $environmentLines = & $cmdExe /d /c "`"$bootstrap`""
+        $bootstrapExitCode = $LASTEXITCODE
+    }
+    finally {
+        Remove-Item -LiteralPath $bootstrap `
+            -Force -ErrorAction SilentlyContinue
+    }
+
+    if ($bootstrapExitCode -ne 0) {
+        throw "VsDevCmd.bat failed to initialize the build environment."
+    }
+
+    # Import the environment into this PowerShell process.
+    foreach ($line in $environmentLines) {
+        $separator = $line.IndexOf('=')
+
+        # Ignore CMD's special drive-current-directory variables.
+        if ($separator -le 0) {
+            continue
+        }
+
+        $name = $line.Substring(0, $separator)
+        $value = $line.Substring($separator + 1)
+
+        [Environment]::SetEnvironmentVariable(
+            $name,
+            $value,
+            [EnvironmentVariableTarget]::Process
+        )
+    }
+
+    $linker = Get-Command link.exe -ErrorAction SilentlyContinue
+
+    if (-not $linker) {
+        throw "Visual Studio initialized, but link.exe is still unavailable."
+    }
+
+    Write-Host "build_scripts.ps1: MSVC environment initialized"
+    Write-Host "build_scripts.ps1: linker = $($linker.Source)"
+}
+
+Initialize-VsDeveloperEnvironment
+
 $RootRel = (Resolve-Path -LiteralPath $rootAbs -Relative)   # e.g. .\addons\odin_godot  (space-free inside)
-$Bin     = "bin"
+$Bin     = $ScriptsOutputDir
 $WinBin  = Join-Path $RootRel "bin\windows"
-New-Item -ItemType Directory -Force -Path $Bin    | Out-Null
-New-Item -ItemType Directory -Force -Path $WinBin | Out-Null
+
+New-Item -ItemType Directory -Force -Path $Bin | Out-Null
+
+if (-not $SkipCore) {
+    New-Item -ItemType Directory -Force -Path $WinBin | Out-Null
+}
 
 # The requested scripts dir, RELATIVE to the project cwd (reload.odin passes it absolute;
 # a project-internal relative path is space-free even when the project's parent isn't).
@@ -381,6 +483,24 @@ $lines
   scriptgen verifies that tree stays state-free.
 "@
     }
+
+    $optimizationFlags = @()
+
+    if ($Optimization) {
+        $validOptimizations = @(
+            "none",
+            "minimal",
+            "size",
+            "speed",
+            "aggressive"
+        )
+
+        if ($validOptimizations -notcontains $Optimization) {
+            throw "Invalid optimization '$Optimization'."
+        }
+
+        $optimizationFlags = @("-o:$Optimization")
+    }
 }
 
 # scriptgen + odin build one scripts dir into its dll (atomic temp+move publish — see
@@ -440,7 +560,7 @@ function BuildOneScriptsDir([string]$dir) {
         try {
             # -godot:<root> resolves nested `using` bundles imported from godot:kit/*.
             Run $scriptgenExe @($dir, "-godot:$RootRel", "-project:$projAbs")
-            BuildDll $dir $out ($scriptAttributes + $scriptBuildFlags)
+            BuildDll $dir $out ($scriptAttributes + $optimizationFlags + $scriptBuildFlags)
         } catch {
             $buildError = $_
         }
