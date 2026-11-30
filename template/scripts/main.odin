@@ -1,5 +1,5 @@
 //gd:extends Node
-package game_scripts
+package scripts
 
 import gd "godot:godot"
 
