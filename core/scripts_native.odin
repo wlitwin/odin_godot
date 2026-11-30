@@ -736,19 +736,26 @@ load_scripts_dll :: proc(path: string, main: bool) -> (dll: Scripts_Dll, owned_p
         // The editor's background builder must be able to replace `path`
         // while this generation remains loaded.
 
-        if data, read_err := os.read_entire_file(path, context.allocator); read_err == nil {
-            defer delete(data)
+        feat := godot.new_string_cstring("editor")
+        editor_run := bool(godot.os_has_feature(godot.singleton_os(), feat))
 
-            reload_counter += 1
-            owned_path = fmt.aprintf("%s.r%d.p%d%s", path, reload_counter, os.get_pid(), SCRIPTS_DLL_EXT)
+        if editor_run {
+            // Windows editor/dev runs need a private snapshot:
+            // the editor may rebuild and replace the published DLL.
+            if data, read_err := os.read_entire_file(path, context.allocator); read_err == nil {
+                defer delete(data)
 
-            if write_err := os.write_entire_file(owned_path, data); write_err == nil {
-                load_path = owned_path
-            } else {
-                gdext_print("odin: cannot create initial scripts DLL snapshot", owned_path)
-                os.remove(owned_path)
-                delete(owned_path)
-                owned_path = ""
+                reload_counter += 1
+                owned_path = fmt.aprintf("%s.r%d.p%d%s", path, reload_counter, os.get_pid(), SCRIPTS_DLL_EXT)
+
+                if write_err := os.write_entire_file(owned_path, data); write_err == nil {
+                    load_path = owned_path
+                } else {
+                    gdext_print("odin: cannot create initial scripts DLL snapshot", owned_path)
+                    os.remove(owned_path)
+                    delete(owned_path)
+                    owned_path = ""
+                }
             }
         }
     }
