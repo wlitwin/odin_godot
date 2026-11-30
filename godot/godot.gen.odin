@@ -1,1041 +1,2084 @@
 package godot
 
 import __bindgen_gde "godot:gdext"
+import "base:intrinsics"
 
-Aes_Context :: Ref_Counted
-A_Star2d :: Ref_Counted
-A_Star3d :: Ref_Counted
-A_Star_Grid2d :: Ref_Counted
-Accept_Dialog :: Window
-Accessibility_Server :: Object
-Aim_Modifier3d :: Bone_Constraint3d
-Animatable_Body2d :: Static_Body2d
-Animatable_Body3d :: Static_Body3d
-Animated_Sprite2d :: Node2d
-Animated_Sprite3d :: Sprite_Base3d
-Animated_Texture :: Texture2d
-Animation :: Resource
-Animation_Library :: Resource
-Animation_Mixer :: Node
-Animation_Node :: Resource
-Animation_Node_Add2 :: Animation_Node_Sync
-Animation_Node_Add3 :: Animation_Node_Sync
-Animation_Node_Animation :: Animation_Root_Node
-Animation_Node_Blend2 :: Animation_Node_Sync
-Animation_Node_Blend3 :: Animation_Node_Sync
-Animation_Node_Blend_Space1d :: Animation_Root_Node
-Animation_Node_Blend_Space2d :: Animation_Root_Node
-Animation_Node_Blend_Tree :: Animation_Root_Node
-Animation_Node_Extension :: Animation_Node
-Animation_Node_One_Shot :: Animation_Node_Sync
-Animation_Node_Output :: Animation_Node
-Animation_Node_State_Machine :: Animation_Root_Node
-Animation_Node_State_Machine_Playback :: Resource
-Animation_Node_State_Machine_Transition :: Resource
-Animation_Node_Sub2 :: Animation_Node_Sync
-Animation_Node_Sync :: Animation_Node
-Animation_Node_Time_Scale :: Animation_Node
-Animation_Node_Time_Seek :: Animation_Node
-Animation_Node_Transition :: Animation_Node_Sync
-Animation_Player :: Animation_Mixer
-Animation_Root_Node :: Animation_Node
-Animation_Tree :: Animation_Mixer
-Area2d :: Collision_Object2d
-Area3d :: Collision_Object3d
-Area_Light3d :: Light3d
-Array_Mesh :: Mesh
-Array_Occluder3d :: Occluder3d
-Aspect_Ratio_Container :: Container
-Atlas_Texture :: Texture2d
-Audio_Bus_Layout :: Resource
-Audio_Effect :: Resource
-Audio_Effect_Amplify :: Audio_Effect
-Audio_Effect_Band_Limit_Filter :: Audio_Effect_Filter
-Audio_Effect_Band_Pass_Filter :: Audio_Effect_Filter
-Audio_Effect_Capture :: Audio_Effect
-Audio_Effect_Chorus :: Audio_Effect
-Audio_Effect_Compressor :: Audio_Effect
-Audio_Effect_Delay :: Audio_Effect
-Audio_Effect_Distortion :: Audio_Effect
-Audio_Effect_Eq :: Audio_Effect
-Audio_Effect_Eq10 :: Audio_Effect_Eq
-Audio_Effect_Eq21 :: Audio_Effect_Eq
-Audio_Effect_Eq6 :: Audio_Effect_Eq
-Audio_Effect_Filter :: Audio_Effect
-Audio_Effect_Hard_Limiter :: Audio_Effect
-Audio_Effect_High_Pass_Filter :: Audio_Effect_Filter
-Audio_Effect_High_Shelf_Filter :: Audio_Effect_Filter
-Audio_Effect_Instance :: Ref_Counted
-Audio_Effect_Limiter :: Audio_Effect
-Audio_Effect_Low_Pass_Filter :: Audio_Effect_Filter
-Audio_Effect_Low_Shelf_Filter :: Audio_Effect_Filter
-Audio_Effect_Notch_Filter :: Audio_Effect_Filter
-Audio_Effect_Panner :: Audio_Effect
-Audio_Effect_Phaser :: Audio_Effect
-Audio_Effect_Pitch_Shift :: Audio_Effect
-Audio_Effect_Record :: Audio_Effect
-Audio_Effect_Reverb :: Audio_Effect
-Audio_Effect_Spectrum_Analyzer :: Audio_Effect
-Audio_Effect_Spectrum_Analyzer_Instance :: Audio_Effect_Instance
-Audio_Effect_Stereo_Enhance :: Audio_Effect
-Audio_Listener2d :: Node2d
-Audio_Listener3d :: Node3d
-Audio_Sample :: Ref_Counted
-Audio_Sample_Playback :: Ref_Counted
-Audio_Server :: Object
-Audio_Stream :: Resource
-Audio_Stream_Generator :: Audio_Stream
-Audio_Stream_Generator_Playback :: Audio_Stream_Playback_Resampled
-Audio_Stream_Interactive :: Audio_Stream
-Audio_Stream_Mp3 :: Audio_Stream
-Audio_Stream_Microphone :: Audio_Stream
-Audio_Stream_Ogg_Vorbis :: Audio_Stream
-Audio_Stream_Playback :: Ref_Counted
-Audio_Stream_Playback_Interactive :: Audio_Stream_Playback
-Audio_Stream_Playback_Ogg_Vorbis :: Audio_Stream_Playback_Resampled
-Audio_Stream_Playback_Playlist :: Audio_Stream_Playback
-Audio_Stream_Playback_Polyphonic :: Audio_Stream_Playback
-Audio_Stream_Playback_Resampled :: Audio_Stream_Playback
-Audio_Stream_Playback_Synchronized :: Audio_Stream_Playback
-Audio_Stream_Player :: Node
-Audio_Stream_Player2d :: Node2d
-Audio_Stream_Player3d :: Node3d
-Audio_Stream_Playlist :: Audio_Stream
-Audio_Stream_Polyphonic :: Audio_Stream
-Audio_Stream_Randomizer :: Audio_Stream
-Audio_Stream_Synchronized :: Audio_Stream
-Audio_Stream_Wav :: Audio_Stream
-Await_Tweener :: Tweener
-Back_Buffer_Copy :: Node2d
-Base_Button :: Control
-Base_Material3d :: Material
-Bit_Map :: Resource
-Blit_Material :: Material
-Bone2d :: Node2d
-Bone_Attachment3d :: Node3d
-Bone_Constraint3d :: Skeleton_Modifier3d
-Bone_Map :: Resource
-Bone_Twist_Disperser3d :: Skeleton_Modifier3d
-Box_Container :: Container
-Box_Mesh :: Primitive_Mesh
-Box_Occluder3d :: Occluder3d
-Box_Shape3d :: Shape3d
-Button :: Base_Button
-Button_Group :: Resource
-Ccdik3d :: Iterate_Ik3d
-Cpu_Particles2d :: Node2d
-Cpu_Particles3d :: Geometry_Instance3d
-Csg_Box3d :: Csg_Primitive3d
-Csg_Combiner3d :: Csg_Shape3d
-Csg_Cylinder3d :: Csg_Primitive3d
-Csg_Mesh3d :: Csg_Primitive3d
-Csg_Polygon3d :: Csg_Primitive3d
-Csg_Primitive3d :: Csg_Shape3d
-Csg_Shape3d :: Geometry_Instance3d
-Csg_Sphere3d :: Csg_Primitive3d
-Csg_Torus3d :: Csg_Primitive3d
-Callback_Tweener :: Tweener
-Camera2d :: Node2d
-Camera3d :: Node3d
-Camera_Attributes :: Resource
-Camera_Attributes_Physical :: Camera_Attributes
-Camera_Attributes_Practical :: Camera_Attributes
-Camera_Feed :: Ref_Counted
-Camera_Server :: Object
-Camera_Texture :: Texture2d
-Canvas_Group :: Node2d
-Canvas_Item :: Node
-Canvas_Item_Material :: Material
-Canvas_Layer :: Node
-Canvas_Modulate :: Node2d
-Canvas_Texture :: Texture2d
-Capsule_Mesh :: Primitive_Mesh
-Capsule_Shape2d :: Shape2d
-Capsule_Shape3d :: Shape3d
-Center_Container :: Container
-Chain_Ik3d :: Ik_Modifier3d
-Char_Fx_Transform :: Ref_Counted
-Character_Body2d :: Physics_Body2d
-Character_Body3d :: Physics_Body3d
-Check_Box :: Button
-Check_Button :: Button
-Circle_Shape2d :: Shape2d
-Class_Db :: Object
-Code_Edit :: Text_Edit
-Code_Highlighter :: Syntax_Highlighter
-Collision_Object2d :: Node2d
-Collision_Object3d :: Node3d
-Collision_Polygon2d :: Node2d
-Collision_Polygon3d :: Node3d
-Collision_Shape2d :: Node2d
-Collision_Shape3d :: Node3d
-Color_Palette :: Resource
-Color_Picker :: V_Box_Container
-Color_Picker_Button :: Button
-Color_Rect :: Control
-Compositor :: Resource
-Compositor_Effect :: Resource
-Compressed_Cubemap :: Compressed_Texture_Layered
-Compressed_Cubemap_Array :: Compressed_Texture_Layered
-Compressed_Texture2d :: Texture2d
-Compressed_Texture2d_Array :: Compressed_Texture_Layered
-Compressed_Texture3d :: Texture3d
-Compressed_Texture_Layered :: Texture_Layered
-Concave_Polygon_Shape2d :: Shape2d
-Concave_Polygon_Shape3d :: Shape3d
-Cone_Twist_Joint3d :: Joint3d
-Config_File :: Ref_Counted
-Confirmation_Dialog :: Accept_Dialog
-Container :: Control
-Control :: Canvas_Item
-Convert_Transform_Modifier3d :: Bone_Constraint3d
-Convex_Polygon_Shape2d :: Shape2d
-Convex_Polygon_Shape3d :: Shape3d
-Copy_Transform_Modifier3d :: Bone_Constraint3d
-Crypto :: Ref_Counted
-Crypto_Key :: Resource
-Cubemap :: Image_Texture_Layered
-Cubemap_Array :: Image_Texture_Layered
-Curve :: Resource
-Curve2d :: Resource
-Curve3d :: Resource
-Curve_Texture :: Texture2d
-Curve_Xyz_Texture :: Texture2d
-Cylinder_Mesh :: Primitive_Mesh
-Cylinder_Shape3d :: Shape3d
-Dpi_Texture :: Texture2d
-Dtls_Server :: Ref_Counted
-Damped_Spring_Joint2d :: Joint2d
-Decal :: Visual_Instance3d
-Dir_Access :: Ref_Counted
-Directional_Light2d :: Light2d
-Directional_Light3d :: Light3d
-Display_Server :: Object
-Drawable_Texture2d :: Texture2d
-E_Net_Connection :: Ref_Counted
-E_Net_Multiplayer_Peer :: Multiplayer_Peer
-E_Net_Packet_Peer :: Packet_Peer
-Editor_Command_Palette :: Confirmation_Dialog
-Editor_Context_Menu_Plugin :: Ref_Counted
-Editor_Debugger_Plugin :: Ref_Counted
-Editor_Debugger_Session :: Ref_Counted
-Editor_Dock :: Margin_Container
-Editor_Export_Platform :: Ref_Counted
-Editor_Export_Platform_Android :: Editor_Export_Platform
-Editor_Export_Platform_Apple_Embedded :: Editor_Export_Platform
-Editor_Export_Platform_Extension :: Editor_Export_Platform
-Editor_Export_Platform_Ios :: Editor_Export_Platform_Apple_Embedded
-Editor_Export_Platform_Linux_Bsd :: Editor_Export_Platform_Pc
-Editor_Export_Platform_Mac_Os :: Editor_Export_Platform
-Editor_Export_Platform_Pc :: Editor_Export_Platform
-Editor_Export_Platform_Vision_Os :: Editor_Export_Platform_Apple_Embedded
-Editor_Export_Platform_Web :: Editor_Export_Platform
-Editor_Export_Platform_Windows :: Editor_Export_Platform_Pc
-Editor_Export_Plugin :: Ref_Counted
-Editor_Export_Preset :: Ref_Counted
-Editor_Feature_Profile :: Ref_Counted
-Editor_File_Dialog :: File_Dialog
-Editor_File_System :: Node
-Editor_File_System_Directory :: Object
-Editor_File_System_Import_Format_Support_Query :: Ref_Counted
-Editor_Import_Plugin :: Resource_Importer
-Editor_Inspector :: Scroll_Container
-Editor_Inspector_Plugin :: Ref_Counted
-Editor_Interface :: Object
-Editor_Node3d_Gizmo :: Node3d_Gizmo
-Editor_Node3d_Gizmo_Plugin :: Resource
-Editor_Paths :: Object
-Editor_Plugin :: Node
-Editor_Property :: Container
-Editor_Resource_Conversion_Plugin :: Ref_Counted
-Editor_Resource_Picker :: H_Box_Container
-Editor_Resource_Preview :: Node
-Editor_Resource_Preview_Generator :: Ref_Counted
-Editor_Resource_Tooltip_Plugin :: Ref_Counted
-Editor_Scene_Format_Importer :: Ref_Counted
-Editor_Scene_Format_Importer_Blend :: Editor_Scene_Format_Importer
-Editor_Scene_Format_Importer_Fbx2gltf :: Editor_Scene_Format_Importer
-Editor_Scene_Format_Importer_Gltf :: Editor_Scene_Format_Importer
-Editor_Scene_Format_Importer_Ufbx :: Editor_Scene_Format_Importer
-Editor_Scene_Post_Import :: Ref_Counted
-Editor_Scene_Post_Import_Plugin :: Ref_Counted
-Editor_Script :: Ref_Counted
-Editor_Script_Picker :: Editor_Resource_Picker
-Editor_Selection :: Object
-Editor_Settings :: Resource
-Editor_Spin_Slider :: Range
-Editor_Syntax_Highlighter :: Syntax_Highlighter
-Editor_Toaster :: H_Box_Container
-Editor_Translation_Parser_Plugin :: Ref_Counted
-Editor_Undo_Redo_Manager :: Object
-Editor_Vcs_Interface :: Object
-Encoded_Object_As_Id :: Ref_Counted
-Engine :: Object
-Engine_Debugger :: Object
-Engine_Profiler :: Ref_Counted
-Environment :: Resource
-Expression :: Ref_Counted
-External_Texture :: Texture2d
-Fabrik3d :: Iterate_Ik3d
-Fbx_Document :: Gltf_Document
-Fbx_State :: Gltf_State
-Fast_Noise_Lite :: Noise
-File_Access :: Ref_Counted
-File_Dialog :: Confirmation_Dialog
-File_System_Dock :: Editor_Dock
-Flow_Container :: Container
-Fog_Material :: Material
-Fog_Volume :: Visual_Instance3d
-Foldable_Container :: Container
-Foldable_Group :: Resource
-Font :: Resource
-Font_File :: Font
-Font_Variation :: Font
-Framebuffer_Cache_Rd :: Object
-Gd_Extension :: Resource
-Gd_Extension_Manager :: Object
-Gd_Script :: Script
-Gd_Script_Language_Protocol :: Jsonrpc
-Gd_Script_Syntax_Highlighter :: Editor_Syntax_Highlighter
-Gd_Script_Text_Document :: Ref_Counted
-Gd_Script_Workspace :: Ref_Counted
-Gltf_Accessor :: Resource
-Gltf_Animation :: Resource
-Gltf_Buffer_View :: Resource
-Gltf_Camera :: Resource
-Gltf_Document :: Resource
-Gltf_Document_Extension :: Resource
-Gltf_Document_Extension_Convert_Importer_Mesh :: Gltf_Document_Extension
-Gltf_Light :: Resource
-Gltf_Mesh :: Resource
-Gltf_Node :: Resource
-Gltf_Object_Model_Property :: Ref_Counted
-Gltf_Physics_Body :: Resource
-Gltf_Physics_Shape :: Resource
-Gltf_Skeleton :: Resource
-Gltf_Skin :: Resource
-Gltf_Spec_Gloss :: Resource
-Gltf_State :: Resource
-Gltf_Texture :: Resource
-Gltf_Texture_Sampler :: Resource
-Gpu_Particles2d :: Node2d
-Gpu_Particles3d :: Geometry_Instance3d
-Gpu_Particles_Attractor3d :: Visual_Instance3d
-Gpu_Particles_Attractor_Box3d :: Gpu_Particles_Attractor3d
-Gpu_Particles_Attractor_Sphere3d :: Gpu_Particles_Attractor3d
-Gpu_Particles_Attractor_Vector_Field3d :: Gpu_Particles_Attractor3d
-Gpu_Particles_Collision3d :: Visual_Instance3d
-Gpu_Particles_Collision_Box3d :: Gpu_Particles_Collision3d
-Gpu_Particles_Collision_Height_Field3d :: Gpu_Particles_Collision3d
-Gpu_Particles_Collision_Sdf3d :: Gpu_Particles_Collision3d
-Gpu_Particles_Collision_Sphere3d :: Gpu_Particles_Collision3d
-Generic6dof_Joint3d :: Joint3d
-Geometry2d :: Object
-Geometry3d :: Object
-Geometry_Instance3d :: Visual_Instance3d
-Godot_Instance :: Object
-Gradient :: Resource
-Gradient_Texture1d :: Texture2d
-Gradient_Texture2d :: Texture2d
-Graph_Edit :: Control
-Graph_Element :: Container
-Graph_Frame :: Graph_Element
-Graph_Node :: Graph_Element
-Grid_Container :: Container
-Grid_Map :: Node3d
-Grid_Map_Editor_Plugin :: Editor_Plugin
-Groove_Joint2d :: Joint2d
-H_Box_Container :: Box_Container
-H_Flow_Container :: Flow_Container
-Hmac_Context :: Ref_Counted
-H_Scroll_Bar :: Scroll_Bar
-H_Separator :: Separator
-H_Slider :: Slider
-H_Split_Container :: Split_Container
-Http_Client :: Ref_Counted
-Http_Request :: Node
-Hashing_Context :: Ref_Counted
-Height_Map_Shape3d :: Shape3d
-Hinge_Joint3d :: Joint3d
-Ik_Modifier3d :: Skeleton_Modifier3d
-Ip :: Object
-Image :: Resource
-Image_Format_Loader :: Ref_Counted
-Image_Format_Loader_Extension :: Image_Format_Loader
-Image_Texture :: Texture2d
-Image_Texture3d :: Texture3d
-Image_Texture_Layered :: Texture_Layered
-Immediate_Mesh :: Mesh
-Importer_Mesh :: Resource
-Importer_Mesh_Instance3d :: Node3d
-Input :: Object
-Input_Event :: Resource
-Input_Event_Action :: Input_Event
-Input_Event_From_Window :: Input_Event
-Input_Event_Gesture :: Input_Event_With_Modifiers
-Input_Event_Joypad_Button :: Input_Event
-Input_Event_Joypad_Motion :: Input_Event
-Input_Event_Key :: Input_Event_With_Modifiers
-Input_Event_Midi :: Input_Event
-Input_Event_Magnify_Gesture :: Input_Event_Gesture
-Input_Event_Mouse :: Input_Event_With_Modifiers
-Input_Event_Mouse_Button :: Input_Event_Mouse
-Input_Event_Mouse_Motion :: Input_Event_Mouse
-Input_Event_Pan_Gesture :: Input_Event_Gesture
-Input_Event_Screen_Drag :: Input_Event_From_Window
-Input_Event_Screen_Touch :: Input_Event_From_Window
-Input_Event_Shortcut :: Input_Event
-Input_Event_With_Modifiers :: Input_Event_From_Window
-Input_Map :: Object
-Instance_Placeholder :: Node
-Interval_Tweener :: Tweener
-Item_List :: Control
-Iterate_Ik3d :: Chain_Ik3d
-Jni_Singleton :: Object
-Json :: Resource
-Jsonrpc :: Object
-Jacobian_Ik3d :: Iterate_Ik3d
-Java_Class :: Ref_Counted
-Java_Class_Wrapper :: Object
-Java_Object :: Ref_Counted
-Java_Script_Bridge :: Object
-Java_Script_Object :: Ref_Counted
-Joint2d :: Node2d
-Joint3d :: Node3d
-Joint_Limitation3d :: Resource
-Joint_Limitation_Cone3d :: Joint_Limitation3d
-Kinematic_Collision2d :: Ref_Counted
-Kinematic_Collision3d :: Ref_Counted
-Label :: Control
-Label3d :: Geometry_Instance3d
-Label_Settings :: Resource
-Light2d :: Node2d
-Light3d :: Visual_Instance3d
-Light_Occluder2d :: Node2d
-Lightmap_Gi :: Visual_Instance3d
-Lightmap_Gi_Data :: Resource
-Lightmap_Probe :: Node3d
-Lightmapper :: Ref_Counted
-Lightmapper_Rd :: Lightmapper
-Limit_Angular_Velocity_Modifier3d :: Skeleton_Modifier3d
-Line2d :: Node2d
-Line_Edit :: Control
-Link_Button :: Base_Button
-Logger :: Ref_Counted
-Look_At_Modifier3d :: Skeleton_Modifier3d
-Main_Loop :: Object
-Margin_Container :: Container
-Marker2d :: Node2d
-Marker3d :: Node3d
-Marshalls :: Object
-Material :: Resource
-Menu_Bar :: Control
-Menu_Button :: Button
-Mesh :: Resource
-Mesh_Convex_Decomposition_Settings :: Ref_Counted
-Mesh_Data_Tool :: Ref_Counted
-Mesh_Instance2d :: Node2d
-Mesh_Instance3d :: Geometry_Instance3d
-Mesh_Library :: Resource
-Mesh_Texture :: Texture2d
-Method_Tweener :: Tweener
-Missing_Node :: Node
-Missing_Resource :: Resource
-Mobile_Vr_Interface :: Xr_Interface
-Modifier_Bone_Target3d :: Skeleton_Modifier3d
-Movie_Writer :: Object
-Multi_Mesh :: Resource
-Multi_Mesh_Instance2d :: Node2d
-Multi_Mesh_Instance3d :: Geometry_Instance3d
-Multiplayer_Api :: Ref_Counted
-Multiplayer_Api_Extension :: Multiplayer_Api
-Multiplayer_Peer :: Packet_Peer
-Multiplayer_Peer_Extension :: Multiplayer_Peer
-Multiplayer_Spawner :: Node
-Multiplayer_Synchronizer :: Node
-Mutex :: Ref_Counted
-Native_Menu :: Object
-Navigation_Agent2d :: Node
-Navigation_Agent3d :: Node
-Navigation_Link2d :: Node2d
-Navigation_Link3d :: Node3d
-Navigation_Mesh :: Resource
-Navigation_Mesh_Generator :: Object
-Navigation_Mesh_Source_Geometry_Data2d :: Resource
-Navigation_Mesh_Source_Geometry_Data3d :: Resource
-Navigation_Obstacle2d :: Node2d
-Navigation_Obstacle3d :: Node3d
-Navigation_Path_Query_Parameters2d :: Ref_Counted
-Navigation_Path_Query_Parameters3d :: Ref_Counted
-Navigation_Path_Query_Result2d :: Ref_Counted
-Navigation_Path_Query_Result3d :: Ref_Counted
-Navigation_Polygon :: Resource
-Navigation_Region2d :: Node2d
-Navigation_Region3d :: Node3d
-Navigation_Server2d :: Object
-Navigation_Server2d_Manager :: Object
-Navigation_Server3d :: Object
-Navigation_Server3d_Manager :: Object
-Nine_Patch_Rect :: Control
-Node :: Object
-Node2d :: Canvas_Item
-Node3d :: Node
-Node3d_Gizmo :: Ref_Counted
-Noise :: Resource
-Noise_Texture2d :: Texture2d
-Noise_Texture3d :: Texture3d
-Orm_Material3d :: Base_Material3d
-Os :: Object
-Occluder3d :: Resource
-Occluder_Instance3d :: Visual_Instance3d
-Occluder_Polygon2d :: Resource
-Offline_Multiplayer_Peer :: Multiplayer_Peer
-Ogg_Packet_Sequence :: Resource
-Ogg_Packet_Sequence_Playback :: Ref_Counted
-Omni_Light3d :: Light3d
-Open_Xrapi_Extension :: Ref_Counted
-Open_Xr_Action :: Resource
-Open_Xr_Action_Binding_Modifier :: Open_Xr_Binding_Modifier
-Open_Xr_Action_Map :: Resource
-Open_Xr_Action_Set :: Resource
-Open_Xr_Analog_Threshold_Modifier :: Open_Xr_Action_Binding_Modifier
-Open_Xr_Anchor_Tracker :: Open_Xr_Spatial_Entity_Tracker
-Open_Xr_Android_Thread_Settings_Extension :: Open_Xr_Extension_Wrapper
-Open_Xr_Binding_Modifier :: Resource
-Open_Xr_Binding_Modifier_Editor :: Panel_Container
-Open_Xr_Composition_Layer :: Node3d
-Open_Xr_Composition_Layer_Cylinder :: Open_Xr_Composition_Layer
-Open_Xr_Composition_Layer_Equirect :: Open_Xr_Composition_Layer
-Open_Xr_Composition_Layer_Quad :: Open_Xr_Composition_Layer
-Open_Xr_Dpad_Binding_Modifier :: Open_Xrip_Binding_Modifier
-Open_Xr_Extension_Wrapper :: Object
-Open_Xr_Extension_Wrapper_Extension :: Open_Xr_Extension_Wrapper
-Open_Xr_Frame_Synthesis_Extension :: Open_Xr_Extension_Wrapper
-Open_Xr_Future_Extension :: Open_Xr_Extension_Wrapper
-Open_Xr_Future_Result :: Ref_Counted
-Open_Xr_Hand :: Node3d
-Open_Xr_Haptic_Base :: Resource
-Open_Xr_Haptic_Vibration :: Open_Xr_Haptic_Base
-Open_Xrip_Binding :: Resource
-Open_Xrip_Binding_Modifier :: Open_Xr_Binding_Modifier
-Open_Xr_Interaction_Profile :: Resource
-Open_Xr_Interaction_Profile_Editor :: Open_Xr_Interaction_Profile_Editor_Base
-Open_Xr_Interaction_Profile_Editor_Base :: H_Box_Container
-Open_Xr_Interaction_Profile_Metadata :: Object
-Open_Xr_Interface :: Xr_Interface
-Open_Xr_Marker_Tracker :: Open_Xr_Spatial_Entity_Tracker
-Open_Xr_Plane_Tracker :: Open_Xr_Spatial_Entity_Tracker
-Open_Xr_Render_Model :: Node3d
-Open_Xr_Render_Model_Extension :: Open_Xr_Extension_Wrapper
-Open_Xr_Render_Model_Manager :: Node3d
-Open_Xr_Spatial_Anchor_Capability :: Open_Xr_Extension_Wrapper
-Open_Xr_Spatial_Capability_Configuration_Anchor :: Open_Xr_Spatial_Capability_Configuration_Base_Header
-Open_Xr_Spatial_Capability_Configuration_April_Tag :: Open_Xr_Spatial_Capability_Configuration_Base_Header
-Open_Xr_Spatial_Capability_Configuration_Aruco :: Open_Xr_Spatial_Capability_Configuration_Base_Header
-Open_Xr_Spatial_Capability_Configuration_Base_Header :: Ref_Counted
-Open_Xr_Spatial_Capability_Configuration_Micro_Qr_Code :: Open_Xr_Spatial_Capability_Configuration_Base_Header
-Open_Xr_Spatial_Capability_Configuration_Plane_Tracking :: Open_Xr_Spatial_Capability_Configuration_Base_Header
-Open_Xr_Spatial_Capability_Configuration_Qr_Code :: Open_Xr_Spatial_Capability_Configuration_Base_Header
-Open_Xr_Spatial_Component_Anchor_List :: Open_Xr_Spatial_Component_Data
-Open_Xr_Spatial_Component_Bounded2d_List :: Open_Xr_Spatial_Component_Data
-Open_Xr_Spatial_Component_Bounded3d_List :: Open_Xr_Spatial_Component_Data
-Open_Xr_Spatial_Component_Data :: Ref_Counted
-Open_Xr_Spatial_Component_Marker_List :: Open_Xr_Spatial_Component_Data
-Open_Xr_Spatial_Component_Mesh2d_List :: Open_Xr_Spatial_Component_Data
-Open_Xr_Spatial_Component_Mesh3d_List :: Open_Xr_Spatial_Component_Data
-Open_Xr_Spatial_Component_Parent_List :: Open_Xr_Spatial_Component_Data
-Open_Xr_Spatial_Component_Persistence_List :: Open_Xr_Spatial_Component_Data
-Open_Xr_Spatial_Component_Plane_Alignment_List :: Open_Xr_Spatial_Component_Data
-Open_Xr_Spatial_Component_Plane_Semantic_Label_List :: Open_Xr_Spatial_Component_Data
-Open_Xr_Spatial_Component_Polygon2d_List :: Open_Xr_Spatial_Component_Data
-Open_Xr_Spatial_Context_Persistence_Config :: Open_Xr_Structure_Base
-Open_Xr_Spatial_Entity_Extension :: Open_Xr_Extension_Wrapper
-Open_Xr_Spatial_Entity_Tracker :: Xr_Positional_Tracker
-Open_Xr_Spatial_Marker_Tracking_Capability :: Open_Xr_Extension_Wrapper
-Open_Xr_Spatial_Plane_Tracking_Capability :: Open_Xr_Extension_Wrapper
-Open_Xr_Spatial_Query_Result_Data :: Open_Xr_Spatial_Component_Data
-Open_Xr_Structure_Base :: Ref_Counted
-Open_Xr_Visibility_Mask :: Visual_Instance3d
-Optimized_Translation :: Translation
-Option_Button :: Button
-Pck_Packer :: Ref_Counted
-Packed_Data_Container :: Resource
-Packed_Data_Container_Ref :: Ref_Counted
-Packed_Scene :: Resource
-Packet_Peer :: Ref_Counted
-Packet_Peer_Dtls :: Packet_Peer
-Packet_Peer_Extension :: Packet_Peer
-Packet_Peer_Stream :: Packet_Peer
-Packet_Peer_Udp :: Packet_Peer
-Panel :: Control
-Panel_Container :: Container
-Panorama_Sky_Material :: Material
-Parallax2d :: Node2d
-Parallax_Background :: Canvas_Layer
-Parallax_Layer :: Node2d
-Particle_Process_Material :: Material
-Path2d :: Node2d
-Path3d :: Node3d
-Path_Follow2d :: Node2d
-Path_Follow3d :: Node3d
-Performance :: Object
-Physical_Bone2d :: Rigid_Body2d
-Physical_Bone3d :: Physics_Body3d
-Physical_Bone_Simulator3d :: Skeleton_Modifier3d
-Physical_Sky_Material :: Material
-Physics_Body2d :: Collision_Object2d
-Physics_Body3d :: Collision_Object3d
-Physics_Direct_Body_State2d :: Object
-Physics_Direct_Body_State2d_Extension :: Physics_Direct_Body_State2d
-Physics_Direct_Body_State3d :: Object
-Physics_Direct_Body_State3d_Extension :: Physics_Direct_Body_State3d
-Physics_Direct_Space_State2d :: Object
-Physics_Direct_Space_State2d_Extension :: Physics_Direct_Space_State2d
-Physics_Direct_Space_State3d :: Object
-Physics_Direct_Space_State3d_Extension :: Physics_Direct_Space_State3d
-Physics_Material :: Resource
-Physics_Point_Query_Parameters2d :: Ref_Counted
-Physics_Point_Query_Parameters3d :: Ref_Counted
-Physics_Ray_Query_Parameters2d :: Ref_Counted
-Physics_Ray_Query_Parameters3d :: Ref_Counted
-Physics_Server2d :: Object
-Physics_Server2d_Extension :: Physics_Server2d
-Physics_Server2d_Manager :: Object
-Physics_Server3d :: Object
-Physics_Server3d_Extension :: Physics_Server3d
-Physics_Server3d_Manager :: Object
-Physics_Server3d_Rendering_Server_Handler :: Object
-Physics_Shape_Query_Parameters2d :: Ref_Counted
-Physics_Shape_Query_Parameters3d :: Ref_Counted
-Physics_Test_Motion_Parameters2d :: Ref_Counted
-Physics_Test_Motion_Parameters3d :: Ref_Counted
-Physics_Test_Motion_Result2d :: Ref_Counted
-Physics_Test_Motion_Result3d :: Ref_Counted
-Pin_Joint2d :: Joint2d
-Pin_Joint3d :: Joint3d
-Placeholder_Cubemap :: Placeholder_Texture_Layered
-Placeholder_Cubemap_Array :: Placeholder_Texture_Layered
-Placeholder_Material :: Material
-Placeholder_Mesh :: Mesh
-Placeholder_Texture2d :: Texture2d
-Placeholder_Texture2d_Array :: Placeholder_Texture_Layered
-Placeholder_Texture3d :: Texture3d
-Placeholder_Texture_Layered :: Texture_Layered
-Plane_Mesh :: Primitive_Mesh
-Point_Light2d :: Light2d
-Point_Mesh :: Primitive_Mesh
-Polygon2d :: Node2d
-Polygon_Occluder3d :: Occluder3d
-Polygon_Path_Finder :: Resource
-Popup :: Window
-Popup_Menu :: Popup
-Popup_Panel :: Popup
-Portable_Compressed_Texture2d :: Texture2d
-Primitive_Mesh :: Mesh
-Prism_Mesh :: Primitive_Mesh
-Procedural_Sky_Material :: Material
-Progress_Bar :: Range
-Project_Settings :: Object
-Property_Tweener :: Tweener
-Quad_Mesh :: Plane_Mesh
-Quad_Occluder3d :: Occluder3d
-Rd_Acceleration_Structure_Geometry :: Ref_Counted
-Rd_Acceleration_Structure_Instance :: Ref_Counted
-Rd_Attachment_Format :: Ref_Counted
-Rd_Framebuffer_Pass :: Ref_Counted
-Rd_Hit_Group :: Ref_Counted
-Rd_Pipeline_Color_Blend_State :: Ref_Counted
-Rd_Pipeline_Color_Blend_State_Attachment :: Ref_Counted
-Rd_Pipeline_Depth_Stencil_State :: Ref_Counted
-Rd_Pipeline_Multisample_State :: Ref_Counted
-Rd_Pipeline_Rasterization_State :: Ref_Counted
-Rd_Pipeline_Shader :: Ref_Counted
-Rd_Pipeline_Specialization_Constant :: Ref_Counted
-Rd_Sampler_State :: Ref_Counted
-Rd_Shader_File :: Resource
-Rd_Shader_Spirv :: Resource
-Rd_Shader_Source :: Ref_Counted
-Rd_Texture_Format :: Ref_Counted
-Rd_Texture_View :: Ref_Counted
-Rd_Uniform :: Ref_Counted
-Rd_Vertex_Attribute :: Ref_Counted
-Random_Number_Generator :: Ref_Counted
-Range :: Control
-Ray_Cast2d :: Node2d
-Ray_Cast3d :: Node3d
-Rectangle_Shape2d :: Shape2d
-Reference_Rect :: Control
-Reflection_Probe :: Visual_Instance3d
-Reg_Ex :: Ref_Counted
-Reg_Ex_Match :: Ref_Counted
-Remote_Transform2d :: Node2d
-Remote_Transform3d :: Node3d
-Render_Data :: Object
-Render_Data_Extension :: Render_Data
-Render_Data_Rd :: Render_Data
-Render_Scene_Buffers :: Ref_Counted
-Render_Scene_Buffers_Configuration :: Ref_Counted
-Render_Scene_Buffers_Extension :: Render_Scene_Buffers
-Render_Scene_Buffers_Rd :: Render_Scene_Buffers
-Render_Scene_Data :: Object
-Render_Scene_Data_Extension :: Render_Scene_Data
-Render_Scene_Data_Rd :: Render_Scene_Data
-Rendering_Device :: Object
-Rendering_Server :: Object
-Resource :: Ref_Counted
-Resource_Format_Loader :: Ref_Counted
-Resource_Format_Saver :: Ref_Counted
-Resource_Importer :: Ref_Counted
-Resource_Importer_Bm_Font :: Resource_Importer
-Resource_Importer_Bit_Map :: Resource_Importer
-Resource_Importer_Csv_Translation :: Resource_Importer
-Resource_Importer_Dynamic_Font :: Resource_Importer
-Resource_Importer_Image :: Resource_Importer
-Resource_Importer_Image_Font :: Resource_Importer
-Resource_Importer_Layered_Texture :: Resource_Importer
-Resource_Importer_Mp3 :: Resource_Importer
-Resource_Importer_Obj :: Resource_Importer
-Resource_Importer_Ogg_Vorbis :: Resource_Importer
-Resource_Importer_Svg :: Resource_Importer
-Resource_Importer_Scene :: Resource_Importer
-Resource_Importer_Shader_File :: Resource_Importer
-Resource_Importer_Texture :: Resource_Importer
-Resource_Importer_Texture_Atlas :: Resource_Importer
-Resource_Importer_Wav :: Resource_Importer
-Resource_Loader :: Object
-Resource_Preloader :: Node
-Resource_Saver :: Object
-Resource_Uid :: Object
-Retarget_Modifier3d :: Skeleton_Modifier3d
-Ribbon_Trail_Mesh :: Primitive_Mesh
-Rich_Text_Effect :: Resource
-Rich_Text_Label :: Control
-Rigid_Body2d :: Physics_Body2d
-Rigid_Body3d :: Physics_Body3d
-Root_Motion_View :: Visual_Instance3d
-Scene_Multiplayer :: Multiplayer_Api
-Scene_Replication_Config :: Resource
-Scene_State :: Ref_Counted
-Scene_Tree :: Main_Loop
-Scene_Tree_Timer :: Ref_Counted
-Script :: Resource
-Script_Backtrace :: Ref_Counted
-Script_Create_Dialog :: Confirmation_Dialog
-Script_Editor :: Panel_Container
-Script_Editor_Base :: V_Box_Container
-Script_Extension :: Script
-Script_Language :: Object
-Script_Language_Extension :: Script_Language
-Scroll_Bar :: Range
-Scroll_Container :: Container
-Segment_Shape2d :: Shape2d
-Semaphore :: Ref_Counted
-Separation_Ray_Shape2d :: Shape2d
-Separation_Ray_Shape3d :: Shape3d
-Separator :: Control
-Shader :: Resource
-Shader_Globals_Override :: Node
-Shader_Include :: Resource
-Shader_Include_Db :: Object
-Shader_Material :: Material
-Shape2d :: Resource
-Shape3d :: Resource
-Shape_Cast2d :: Node2d
-Shape_Cast3d :: Node3d
-Shortcut :: Resource
-Skeleton2d :: Node2d
-Skeleton3d :: Node3d
-Skeleton_Ik3d :: Skeleton_Modifier3d
-Skeleton_Modification2d :: Resource
-Skeleton_Modification2dccdik :: Skeleton_Modification2d
-Skeleton_Modification2dfabrik :: Skeleton_Modification2d
-Skeleton_Modification2d_Jiggle :: Skeleton_Modification2d
-Skeleton_Modification2d_Look_At :: Skeleton_Modification2d
-Skeleton_Modification2d_Physical_Bones :: Skeleton_Modification2d
-Skeleton_Modification2d_Stack_Holder :: Skeleton_Modification2d
-Skeleton_Modification2d_Two_Bone_Ik :: Skeleton_Modification2d
-Skeleton_Modification_Stack2d :: Resource
-Skeleton_Modifier3d :: Node3d
-Skeleton_Profile :: Resource
-Skeleton_Profile_Humanoid :: Skeleton_Profile
-Skin :: Resource
-Skin_Reference :: Ref_Counted
-Sky :: Resource
-Slider :: Range
-Slider_Joint3d :: Joint3d
-Socket_Server :: Ref_Counted
-Soft_Body3d :: Mesh_Instance3d
-Sphere_Mesh :: Primitive_Mesh
-Sphere_Occluder3d :: Occluder3d
-Sphere_Shape3d :: Shape3d
-Spin_Box :: Range
-Spline_Ik3d :: Chain_Ik3d
-Split_Container :: Container
-Spot_Light3d :: Light3d
-Spring_Arm3d :: Node3d
-Spring_Bone_Collision3d :: Node3d
-Spring_Bone_Collision_Capsule3d :: Spring_Bone_Collision3d
-Spring_Bone_Collision_Plane3d :: Spring_Bone_Collision3d
-Spring_Bone_Collision_Sphere3d :: Spring_Bone_Collision3d
-Spring_Bone_Simulator3d :: Skeleton_Modifier3d
-Sprite2d :: Node2d
-Sprite3d :: Sprite_Base3d
-Sprite_Base3d :: Geometry_Instance3d
-Sprite_Frames :: Resource
-Standard_Material3d :: Base_Material3d
-Static_Body2d :: Physics_Body2d
-Static_Body3d :: Physics_Body3d
-Status_Indicator :: Node
-Stream_Peer :: Ref_Counted
-Stream_Peer_Buffer :: Stream_Peer
-Stream_Peer_Extension :: Stream_Peer
-Stream_Peer_Gzip :: Stream_Peer
-Stream_Peer_Socket :: Stream_Peer
-Stream_Peer_Tcp :: Stream_Peer_Socket
-Stream_Peer_Tls :: Stream_Peer
-Stream_Peer_Uds :: Stream_Peer_Socket
-Style_Box :: Resource
-Style_Box_Empty :: Style_Box
-Style_Box_Flat :: Style_Box
-Style_Box_Line :: Style_Box
-Style_Box_Texture :: Style_Box
-Sub_Viewport :: Viewport
-Sub_Viewport_Container :: Container
-Subtween_Tweener :: Tweener
-Surface_Tool :: Ref_Counted
-Syntax_Highlighter :: Resource
-System_Font :: Font
-Tcp_Server :: Socket_Server
-Tls_Options :: Ref_Counted
-Tab_Bar :: Control
-Tab_Container :: Container
-Text_Edit :: Control
-Text_Line :: Ref_Counted
-Text_Mesh :: Primitive_Mesh
-Text_Paragraph :: Ref_Counted
-Text_Server :: Ref_Counted
-Text_Server_Advanced :: Text_Server_Extension
-Text_Server_Dummy :: Text_Server_Extension
-Text_Server_Extension :: Text_Server
-Text_Server_Manager :: Object
-Texture :: Resource
-Texture2d :: Texture
-Texture2d_Array :: Image_Texture_Layered
-Texture2d_Array_Rd :: Texture_Layered_Rd
-Texture2drd :: Texture2d
-Texture3d :: Texture
-Texture3drd :: Texture3d
-Texture_Button :: Base_Button
-Texture_Cubemap_Array_Rd :: Texture_Layered_Rd
-Texture_Cubemap_Rd :: Texture_Layered_Rd
-Texture_Layered :: Texture
-Texture_Layered_Rd :: Texture_Layered
-Texture_Progress_Bar :: Range
-Texture_Rect :: Control
-Theme :: Resource
-Theme_Db :: Object
-Thread :: Ref_Counted
-Tile_Data :: Object
-Tile_Map :: Node2d
-Tile_Map_Layer :: Node2d
-Tile_Map_Pattern :: Resource
-Tile_Set :: Resource
-Tile_Set_Atlas_Source :: Tile_Set_Source
-Tile_Set_Scenes_Collection_Source :: Tile_Set_Source
-Tile_Set_Source :: Resource
-Time :: Object
-Timer :: Node
-Torus_Mesh :: Primitive_Mesh
-Touch_Screen_Button :: Node2d
-Translation :: Resource
-Translation_Domain :: Ref_Counted
-Translation_Server :: Object
-Tree :: Control
-Tree_Item :: Object
-Triangle_Mesh :: Ref_Counted
-Tube_Trail_Mesh :: Primitive_Mesh
-Tween :: Ref_Counted
-Tweener :: Ref_Counted
-Two_Bone_Ik3d :: Ik_Modifier3d
-Udp_Server :: Ref_Counted
-Uds_Server :: Socket_Server
-Upnp :: Ref_Counted
-Upnp_Device :: Ref_Counted
-Undo_Redo :: Object
-Uniform_Set_Cache_Rd :: Object
-V_Box_Container :: Box_Container
-V_Flow_Container :: Flow_Container
-V_Scroll_Bar :: Scroll_Bar
-V_Separator :: Separator
-V_Slider :: Slider
-V_Split_Container :: Split_Container
-Vehicle_Body3d :: Rigid_Body3d
-Vehicle_Wheel3d :: Node3d
-Video_Stream :: Resource
-Video_Stream_Playback :: Resource
-Video_Stream_Player :: Control
-Video_Stream_Theora :: Video_Stream
-Viewport :: Node
-Viewport_Texture :: Texture2d
-Virtual_Joystick :: Control
-Visible_On_Screen_Enabler2d :: Visible_On_Screen_Notifier2d
-Visible_On_Screen_Enabler3d :: Visible_On_Screen_Notifier3d
-Visible_On_Screen_Notifier2d :: Node2d
-Visible_On_Screen_Notifier3d :: Visual_Instance3d
-Visual_Instance3d :: Node3d
-Visual_Shader :: Shader
-Visual_Shader_Node :: Resource
-Visual_Shader_Node_Billboard :: Visual_Shader_Node
-Visual_Shader_Node_Boolean_Constant :: Visual_Shader_Node_Constant
-Visual_Shader_Node_Boolean_Parameter :: Visual_Shader_Node_Parameter
-Visual_Shader_Node_Clamp :: Visual_Shader_Node
-Visual_Shader_Node_Color_Constant :: Visual_Shader_Node_Constant
-Visual_Shader_Node_Color_Func :: Visual_Shader_Node
-Visual_Shader_Node_Color_Op :: Visual_Shader_Node
-Visual_Shader_Node_Color_Parameter :: Visual_Shader_Node_Parameter
-Visual_Shader_Node_Comment :: Visual_Shader_Node_Frame
-Visual_Shader_Node_Compare :: Visual_Shader_Node
-Visual_Shader_Node_Constant :: Visual_Shader_Node
-Visual_Shader_Node_Cubemap :: Visual_Shader_Node
-Visual_Shader_Node_Cubemap_Parameter :: Visual_Shader_Node_Texture_Parameter
-Visual_Shader_Node_Curve_Texture :: Visual_Shader_Node_Resizable_Base
-Visual_Shader_Node_Curve_Xyz_Texture :: Visual_Shader_Node_Resizable_Base
-Visual_Shader_Node_Custom :: Visual_Shader_Node
-Visual_Shader_Node_Derivative_Func :: Visual_Shader_Node
-Visual_Shader_Node_Determinant :: Visual_Shader_Node
-Visual_Shader_Node_Distance_Fade :: Visual_Shader_Node
-Visual_Shader_Node_Dot_Product :: Visual_Shader_Node
-Visual_Shader_Node_Expression :: Visual_Shader_Node_Group_Base
-Visual_Shader_Node_Face_Forward :: Visual_Shader_Node_Vector_Base
-Visual_Shader_Node_Float_Constant :: Visual_Shader_Node_Constant
-Visual_Shader_Node_Float_Func :: Visual_Shader_Node
-Visual_Shader_Node_Float_Op :: Visual_Shader_Node
-Visual_Shader_Node_Float_Parameter :: Visual_Shader_Node_Parameter
-Visual_Shader_Node_Frame :: Visual_Shader_Node_Resizable_Base
-Visual_Shader_Node_Fresnel :: Visual_Shader_Node
-Visual_Shader_Node_Global_Expression :: Visual_Shader_Node_Expression
-Visual_Shader_Node_Group_Base :: Visual_Shader_Node_Resizable_Base
-Visual_Shader_Node_If :: Visual_Shader_Node
-Visual_Shader_Node_Input :: Visual_Shader_Node
-Visual_Shader_Node_Int_Constant :: Visual_Shader_Node_Constant
-Visual_Shader_Node_Int_Func :: Visual_Shader_Node
-Visual_Shader_Node_Int_Op :: Visual_Shader_Node
-Visual_Shader_Node_Int_Parameter :: Visual_Shader_Node_Parameter
-Visual_Shader_Node_Is :: Visual_Shader_Node
-Visual_Shader_Node_Linear_Scene_Depth :: Visual_Shader_Node
-Visual_Shader_Node_Mix :: Visual_Shader_Node
-Visual_Shader_Node_Multiply_Add :: Visual_Shader_Node
-Visual_Shader_Node_Outer_Product :: Visual_Shader_Node
-Visual_Shader_Node_Output :: Visual_Shader_Node
-Visual_Shader_Node_Parameter :: Visual_Shader_Node
-Visual_Shader_Node_Parameter_Ref :: Visual_Shader_Node
-Visual_Shader_Node_Particle_Accelerator :: Visual_Shader_Node
-Visual_Shader_Node_Particle_Box_Emitter :: Visual_Shader_Node_Particle_Emitter
-Visual_Shader_Node_Particle_Cone_Velocity :: Visual_Shader_Node
-Visual_Shader_Node_Particle_Emit :: Visual_Shader_Node
-Visual_Shader_Node_Particle_Emitter :: Visual_Shader_Node
-Visual_Shader_Node_Particle_Mesh_Emitter :: Visual_Shader_Node_Particle_Emitter
-Visual_Shader_Node_Particle_Multiply_By_Axis_Angle :: Visual_Shader_Node
-Visual_Shader_Node_Particle_Output :: Visual_Shader_Node_Output
-Visual_Shader_Node_Particle_Randomness :: Visual_Shader_Node
-Visual_Shader_Node_Particle_Ring_Emitter :: Visual_Shader_Node_Particle_Emitter
-Visual_Shader_Node_Particle_Sphere_Emitter :: Visual_Shader_Node_Particle_Emitter
-Visual_Shader_Node_Proximity_Fade :: Visual_Shader_Node
-Visual_Shader_Node_Random_Range :: Visual_Shader_Node
-Visual_Shader_Node_Remap :: Visual_Shader_Node
-Visual_Shader_Node_Reroute :: Visual_Shader_Node
-Visual_Shader_Node_Resizable_Base :: Visual_Shader_Node
-Visual_Shader_Node_Rotation_By_Axis :: Visual_Shader_Node
-Visual_Shader_Node_Sdf_Raymarch :: Visual_Shader_Node
-Visual_Shader_Node_Sdf_To_Screen_Uv :: Visual_Shader_Node
-Visual_Shader_Node_Sample3d :: Visual_Shader_Node
-Visual_Shader_Node_Screen_Normal_World_Space :: Visual_Shader_Node
-Visual_Shader_Node_Screen_Uv_To_Sdf :: Visual_Shader_Node
-Visual_Shader_Node_Smooth_Step :: Visual_Shader_Node
-Visual_Shader_Node_Step :: Visual_Shader_Node
-Visual_Shader_Node_Switch :: Visual_Shader_Node
-Visual_Shader_Node_Texture :: Visual_Shader_Node
-Visual_Shader_Node_Texture2d_Array :: Visual_Shader_Node_Sample3d
-Visual_Shader_Node_Texture2d_Array_Parameter :: Visual_Shader_Node_Texture_Parameter
-Visual_Shader_Node_Texture2d_Parameter :: Visual_Shader_Node_Texture_Parameter
-Visual_Shader_Node_Texture3d :: Visual_Shader_Node_Sample3d
-Visual_Shader_Node_Texture3d_Parameter :: Visual_Shader_Node_Texture_Parameter
-Visual_Shader_Node_Texture_Parameter :: Visual_Shader_Node_Parameter
-Visual_Shader_Node_Texture_Parameter_Triplanar :: Visual_Shader_Node_Texture_Parameter
-Visual_Shader_Node_Texture_Sdf :: Visual_Shader_Node
-Visual_Shader_Node_Texture_Sdf_Normal :: Visual_Shader_Node
-Visual_Shader_Node_Transform_Compose :: Visual_Shader_Node
-Visual_Shader_Node_Transform_Constant :: Visual_Shader_Node_Constant
-Visual_Shader_Node_Transform_Decompose :: Visual_Shader_Node
-Visual_Shader_Node_Transform_Func :: Visual_Shader_Node
-Visual_Shader_Node_Transform_Op :: Visual_Shader_Node
-Visual_Shader_Node_Transform_Parameter :: Visual_Shader_Node_Parameter
-Visual_Shader_Node_Transform_Vec_Mult :: Visual_Shader_Node
-Visual_Shader_Node_U_Int_Constant :: Visual_Shader_Node_Constant
-Visual_Shader_Node_U_Int_Func :: Visual_Shader_Node
-Visual_Shader_Node_U_Int_Op :: Visual_Shader_Node
-Visual_Shader_Node_U_Int_Parameter :: Visual_Shader_Node_Parameter
-Visual_Shader_Node_Uv_Func :: Visual_Shader_Node
-Visual_Shader_Node_Uv_Polar_Coord :: Visual_Shader_Node
-Visual_Shader_Node_Varying :: Visual_Shader_Node
-Visual_Shader_Node_Varying_Getter :: Visual_Shader_Node_Varying
-Visual_Shader_Node_Varying_Setter :: Visual_Shader_Node_Varying
-Visual_Shader_Node_Vec2_Constant :: Visual_Shader_Node_Constant
-Visual_Shader_Node_Vec2_Parameter :: Visual_Shader_Node_Parameter
-Visual_Shader_Node_Vec3_Constant :: Visual_Shader_Node_Constant
-Visual_Shader_Node_Vec3_Parameter :: Visual_Shader_Node_Parameter
-Visual_Shader_Node_Vec4_Constant :: Visual_Shader_Node_Constant
-Visual_Shader_Node_Vec4_Parameter :: Visual_Shader_Node_Parameter
-Visual_Shader_Node_Vector_Base :: Visual_Shader_Node
-Visual_Shader_Node_Vector_Compose :: Visual_Shader_Node_Vector_Base
-Visual_Shader_Node_Vector_Decompose :: Visual_Shader_Node_Vector_Base
-Visual_Shader_Node_Vector_Distance :: Visual_Shader_Node_Vector_Base
-Visual_Shader_Node_Vector_Func :: Visual_Shader_Node_Vector_Base
-Visual_Shader_Node_Vector_Len :: Visual_Shader_Node_Vector_Base
-Visual_Shader_Node_Vector_Op :: Visual_Shader_Node_Vector_Base
-Visual_Shader_Node_Vector_Refract :: Visual_Shader_Node_Vector_Base
-Visual_Shader_Node_World_Position_From_Depth :: Visual_Shader_Node
-Voxel_Gi :: Visual_Instance3d
-Voxel_Gi_Data :: Resource
-Weak_Ref :: Ref_Counted
-Web_Rtc_Data_Channel :: Packet_Peer
-Web_Rtc_Data_Channel_Extension :: Web_Rtc_Data_Channel
-Web_Rtc_Multiplayer_Peer :: Multiplayer_Peer
-Web_Rtc_Peer_Connection :: Ref_Counted
-Web_Rtc_Peer_Connection_Extension :: Web_Rtc_Peer_Connection
-Web_Socket_Multiplayer_Peer :: Multiplayer_Peer
-Web_Socket_Peer :: Packet_Peer
-Web_Xr_Interface :: Xr_Interface
-Window :: Viewport
-Worker_Thread_Pool :: Object
-World2d :: Resource
-World3d :: Resource
-World_Boundary_Shape2d :: Shape2d
-World_Boundary_Shape3d :: Shape3d
-World_Environment :: Node
-X509_Certificate :: Resource
-Xml_Parser :: Ref_Counted
-Xr_Anchor3d :: Xr_Node3d
-Xr_Body_Modifier3d :: Skeleton_Modifier3d
-Xr_Body_Tracker :: Xr_Positional_Tracker
-Xr_Camera3d :: Camera3d
-Xr_Controller3d :: Xr_Node3d
-Xr_Controller_Tracker :: Xr_Positional_Tracker
-Xr_Face_Modifier3d :: Node3d
-Xr_Face_Tracker :: Xr_Tracker
-Xr_Hand_Modifier3d :: Skeleton_Modifier3d
-Xr_Hand_Tracker :: Xr_Positional_Tracker
-Xr_Interface :: Ref_Counted
-Xr_Interface_Extension :: Xr_Interface
-Xr_Node3d :: Node3d
-Xr_Origin3d :: Node3d
-Xr_Pose :: Ref_Counted
-Xr_Positional_Tracker :: Xr_Tracker
-Xr_Server :: Object
-Xr_Tracker :: Ref_Counted
-Xrvrs :: Object
-Zip_Packer :: Ref_Counted
-Zip_Reader :: Ref_Counted
+// Class handles. Each engine class has an opaque, zero-size `<Name>_Class` struct that
+// embeds its parent's struct with `using`; the handle `<Name>` is a pointer to it and
+// holds the engine object pointer that ptrcall passes. The embedding gives Odin the
+// class hierarchy: a derived handle converts implicitly to any base handle
+// (`Sprite2d` -> `Node2d` -> `Canvas_Item` -> `Node` -> `Object`), an unrelated handle
+// does not (`Label` -> `Node2d` is a compile error), and a downcast is explicit
+// (`cast(Label)node` is unchecked, `cast_class(node, Label)` asks the engine).
+// `Object_Class` and `Ref_Counted_Class` are declared in Variant.odin.
+Aes_Context_Class :: struct { using _: Ref_Counted_Class }
+Aes_Context :: ^Aes_Context_Class
+A_Star2d_Class :: struct { using _: Ref_Counted_Class }
+A_Star2d :: ^A_Star2d_Class
+A_Star3d_Class :: struct { using _: Ref_Counted_Class }
+A_Star3d :: ^A_Star3d_Class
+A_Star_Grid2d_Class :: struct { using _: Ref_Counted_Class }
+A_Star_Grid2d :: ^A_Star_Grid2d_Class
+Accept_Dialog_Class :: struct { using _: Window_Class }
+Accept_Dialog :: ^Accept_Dialog_Class
+Accessibility_Server_Class :: struct { using _: Object_Class }
+Accessibility_Server :: ^Accessibility_Server_Class
+Aim_Modifier3d_Class :: struct { using _: Bone_Constraint3d_Class }
+Aim_Modifier3d :: ^Aim_Modifier3d_Class
+Animatable_Body2d_Class :: struct { using _: Static_Body2d_Class }
+Animatable_Body2d :: ^Animatable_Body2d_Class
+Animatable_Body3d_Class :: struct { using _: Static_Body3d_Class }
+Animatable_Body3d :: ^Animatable_Body3d_Class
+Animated_Sprite2d_Class :: struct { using _: Node2d_Class }
+Animated_Sprite2d :: ^Animated_Sprite2d_Class
+Animated_Sprite3d_Class :: struct { using _: Sprite_Base3d_Class }
+Animated_Sprite3d :: ^Animated_Sprite3d_Class
+Animated_Texture_Class :: struct { using _: Texture2d_Class }
+Animated_Texture :: ^Animated_Texture_Class
+Animation_Class :: struct { using _: Resource_Class }
+Animation :: ^Animation_Class
+Animation_Library_Class :: struct { using _: Resource_Class }
+Animation_Library :: ^Animation_Library_Class
+Animation_Mixer_Class :: struct { using _: Node_Class }
+Animation_Mixer :: ^Animation_Mixer_Class
+Animation_Node_Class :: struct { using _: Resource_Class }
+Animation_Node :: ^Animation_Node_Class
+Animation_Node_Add2_Class :: struct { using _: Animation_Node_Sync_Class }
+Animation_Node_Add2 :: ^Animation_Node_Add2_Class
+Animation_Node_Add3_Class :: struct { using _: Animation_Node_Sync_Class }
+Animation_Node_Add3 :: ^Animation_Node_Add3_Class
+Animation_Node_Animation_Class :: struct { using _: Animation_Root_Node_Class }
+Animation_Node_Animation :: ^Animation_Node_Animation_Class
+Animation_Node_Blend2_Class :: struct { using _: Animation_Node_Sync_Class }
+Animation_Node_Blend2 :: ^Animation_Node_Blend2_Class
+Animation_Node_Blend3_Class :: struct { using _: Animation_Node_Sync_Class }
+Animation_Node_Blend3 :: ^Animation_Node_Blend3_Class
+Animation_Node_Blend_Space1d_Class :: struct { using _: Animation_Root_Node_Class }
+Animation_Node_Blend_Space1d :: ^Animation_Node_Blend_Space1d_Class
+Animation_Node_Blend_Space2d_Class :: struct { using _: Animation_Root_Node_Class }
+Animation_Node_Blend_Space2d :: ^Animation_Node_Blend_Space2d_Class
+Animation_Node_Blend_Tree_Class :: struct { using _: Animation_Root_Node_Class }
+Animation_Node_Blend_Tree :: ^Animation_Node_Blend_Tree_Class
+Animation_Node_Extension_Class :: struct { using _: Animation_Node_Class }
+Animation_Node_Extension :: ^Animation_Node_Extension_Class
+Animation_Node_One_Shot_Class :: struct { using _: Animation_Node_Sync_Class }
+Animation_Node_One_Shot :: ^Animation_Node_One_Shot_Class
+Animation_Node_Output_Class :: struct { using _: Animation_Node_Class }
+Animation_Node_Output :: ^Animation_Node_Output_Class
+Animation_Node_State_Machine_Class :: struct { using _: Animation_Root_Node_Class }
+Animation_Node_State_Machine :: ^Animation_Node_State_Machine_Class
+Animation_Node_State_Machine_Playback_Class :: struct { using _: Resource_Class }
+Animation_Node_State_Machine_Playback :: ^Animation_Node_State_Machine_Playback_Class
+Animation_Node_State_Machine_Transition_Class :: struct { using _: Resource_Class }
+Animation_Node_State_Machine_Transition :: ^Animation_Node_State_Machine_Transition_Class
+Animation_Node_Sub2_Class :: struct { using _: Animation_Node_Sync_Class }
+Animation_Node_Sub2 :: ^Animation_Node_Sub2_Class
+Animation_Node_Sync_Class :: struct { using _: Animation_Node_Class }
+Animation_Node_Sync :: ^Animation_Node_Sync_Class
+Animation_Node_Time_Scale_Class :: struct { using _: Animation_Node_Class }
+Animation_Node_Time_Scale :: ^Animation_Node_Time_Scale_Class
+Animation_Node_Time_Seek_Class :: struct { using _: Animation_Node_Class }
+Animation_Node_Time_Seek :: ^Animation_Node_Time_Seek_Class
+Animation_Node_Transition_Class :: struct { using _: Animation_Node_Sync_Class }
+Animation_Node_Transition :: ^Animation_Node_Transition_Class
+Animation_Player_Class :: struct { using _: Animation_Mixer_Class }
+Animation_Player :: ^Animation_Player_Class
+Animation_Root_Node_Class :: struct { using _: Animation_Node_Class }
+Animation_Root_Node :: ^Animation_Root_Node_Class
+Animation_Tree_Class :: struct { using _: Animation_Mixer_Class }
+Animation_Tree :: ^Animation_Tree_Class
+Area2d_Class :: struct { using _: Collision_Object2d_Class }
+Area2d :: ^Area2d_Class
+Area3d_Class :: struct { using _: Collision_Object3d_Class }
+Area3d :: ^Area3d_Class
+Area_Light3d_Class :: struct { using _: Light3d_Class }
+Area_Light3d :: ^Area_Light3d_Class
+Array_Mesh_Class :: struct { using _: Mesh_Class }
+Array_Mesh :: ^Array_Mesh_Class
+Array_Occluder3d_Class :: struct { using _: Occluder3d_Class }
+Array_Occluder3d :: ^Array_Occluder3d_Class
+Aspect_Ratio_Container_Class :: struct { using _: Container_Class }
+Aspect_Ratio_Container :: ^Aspect_Ratio_Container_Class
+Atlas_Texture_Class :: struct { using _: Texture2d_Class }
+Atlas_Texture :: ^Atlas_Texture_Class
+Audio_Bus_Layout_Class :: struct { using _: Resource_Class }
+Audio_Bus_Layout :: ^Audio_Bus_Layout_Class
+Audio_Effect_Class :: struct { using _: Resource_Class }
+Audio_Effect :: ^Audio_Effect_Class
+Audio_Effect_Amplify_Class :: struct { using _: Audio_Effect_Class }
+Audio_Effect_Amplify :: ^Audio_Effect_Amplify_Class
+Audio_Effect_Band_Limit_Filter_Class :: struct { using _: Audio_Effect_Filter_Class }
+Audio_Effect_Band_Limit_Filter :: ^Audio_Effect_Band_Limit_Filter_Class
+Audio_Effect_Band_Pass_Filter_Class :: struct { using _: Audio_Effect_Filter_Class }
+Audio_Effect_Band_Pass_Filter :: ^Audio_Effect_Band_Pass_Filter_Class
+Audio_Effect_Capture_Class :: struct { using _: Audio_Effect_Class }
+Audio_Effect_Capture :: ^Audio_Effect_Capture_Class
+Audio_Effect_Chorus_Class :: struct { using _: Audio_Effect_Class }
+Audio_Effect_Chorus :: ^Audio_Effect_Chorus_Class
+Audio_Effect_Compressor_Class :: struct { using _: Audio_Effect_Class }
+Audio_Effect_Compressor :: ^Audio_Effect_Compressor_Class
+Audio_Effect_Delay_Class :: struct { using _: Audio_Effect_Class }
+Audio_Effect_Delay :: ^Audio_Effect_Delay_Class
+Audio_Effect_Distortion_Class :: struct { using _: Audio_Effect_Class }
+Audio_Effect_Distortion :: ^Audio_Effect_Distortion_Class
+Audio_Effect_Eq_Class :: struct { using _: Audio_Effect_Class }
+Audio_Effect_Eq :: ^Audio_Effect_Eq_Class
+Audio_Effect_Eq10_Class :: struct { using _: Audio_Effect_Eq_Class }
+Audio_Effect_Eq10 :: ^Audio_Effect_Eq10_Class
+Audio_Effect_Eq21_Class :: struct { using _: Audio_Effect_Eq_Class }
+Audio_Effect_Eq21 :: ^Audio_Effect_Eq21_Class
+Audio_Effect_Eq6_Class :: struct { using _: Audio_Effect_Eq_Class }
+Audio_Effect_Eq6 :: ^Audio_Effect_Eq6_Class
+Audio_Effect_Filter_Class :: struct { using _: Audio_Effect_Class }
+Audio_Effect_Filter :: ^Audio_Effect_Filter_Class
+Audio_Effect_Hard_Limiter_Class :: struct { using _: Audio_Effect_Class }
+Audio_Effect_Hard_Limiter :: ^Audio_Effect_Hard_Limiter_Class
+Audio_Effect_High_Pass_Filter_Class :: struct { using _: Audio_Effect_Filter_Class }
+Audio_Effect_High_Pass_Filter :: ^Audio_Effect_High_Pass_Filter_Class
+Audio_Effect_High_Shelf_Filter_Class :: struct { using _: Audio_Effect_Filter_Class }
+Audio_Effect_High_Shelf_Filter :: ^Audio_Effect_High_Shelf_Filter_Class
+Audio_Effect_Instance_Class :: struct { using _: Ref_Counted_Class }
+Audio_Effect_Instance :: ^Audio_Effect_Instance_Class
+Audio_Effect_Limiter_Class :: struct { using _: Audio_Effect_Class }
+Audio_Effect_Limiter :: ^Audio_Effect_Limiter_Class
+Audio_Effect_Low_Pass_Filter_Class :: struct { using _: Audio_Effect_Filter_Class }
+Audio_Effect_Low_Pass_Filter :: ^Audio_Effect_Low_Pass_Filter_Class
+Audio_Effect_Low_Shelf_Filter_Class :: struct { using _: Audio_Effect_Filter_Class }
+Audio_Effect_Low_Shelf_Filter :: ^Audio_Effect_Low_Shelf_Filter_Class
+Audio_Effect_Notch_Filter_Class :: struct { using _: Audio_Effect_Filter_Class }
+Audio_Effect_Notch_Filter :: ^Audio_Effect_Notch_Filter_Class
+Audio_Effect_Panner_Class :: struct { using _: Audio_Effect_Class }
+Audio_Effect_Panner :: ^Audio_Effect_Panner_Class
+Audio_Effect_Phaser_Class :: struct { using _: Audio_Effect_Class }
+Audio_Effect_Phaser :: ^Audio_Effect_Phaser_Class
+Audio_Effect_Pitch_Shift_Class :: struct { using _: Audio_Effect_Class }
+Audio_Effect_Pitch_Shift :: ^Audio_Effect_Pitch_Shift_Class
+Audio_Effect_Record_Class :: struct { using _: Audio_Effect_Class }
+Audio_Effect_Record :: ^Audio_Effect_Record_Class
+Audio_Effect_Reverb_Class :: struct { using _: Audio_Effect_Class }
+Audio_Effect_Reverb :: ^Audio_Effect_Reverb_Class
+Audio_Effect_Spectrum_Analyzer_Class :: struct { using _: Audio_Effect_Class }
+Audio_Effect_Spectrum_Analyzer :: ^Audio_Effect_Spectrum_Analyzer_Class
+Audio_Effect_Spectrum_Analyzer_Instance_Class :: struct { using _: Audio_Effect_Instance_Class }
+Audio_Effect_Spectrum_Analyzer_Instance :: ^Audio_Effect_Spectrum_Analyzer_Instance_Class
+Audio_Effect_Stereo_Enhance_Class :: struct { using _: Audio_Effect_Class }
+Audio_Effect_Stereo_Enhance :: ^Audio_Effect_Stereo_Enhance_Class
+Audio_Listener2d_Class :: struct { using _: Node2d_Class }
+Audio_Listener2d :: ^Audio_Listener2d_Class
+Audio_Listener3d_Class :: struct { using _: Node3d_Class }
+Audio_Listener3d :: ^Audio_Listener3d_Class
+Audio_Sample_Class :: struct { using _: Ref_Counted_Class }
+Audio_Sample :: ^Audio_Sample_Class
+Audio_Sample_Playback_Class :: struct { using _: Ref_Counted_Class }
+Audio_Sample_Playback :: ^Audio_Sample_Playback_Class
+Audio_Server_Class :: struct { using _: Object_Class }
+Audio_Server :: ^Audio_Server_Class
+Audio_Stream_Class :: struct { using _: Resource_Class }
+Audio_Stream :: ^Audio_Stream_Class
+Audio_Stream_Generator_Class :: struct { using _: Audio_Stream_Class }
+Audio_Stream_Generator :: ^Audio_Stream_Generator_Class
+Audio_Stream_Generator_Playback_Class :: struct { using _: Audio_Stream_Playback_Resampled_Class }
+Audio_Stream_Generator_Playback :: ^Audio_Stream_Generator_Playback_Class
+Audio_Stream_Interactive_Class :: struct { using _: Audio_Stream_Class }
+Audio_Stream_Interactive :: ^Audio_Stream_Interactive_Class
+Audio_Stream_Mp3_Class :: struct { using _: Audio_Stream_Class }
+Audio_Stream_Mp3 :: ^Audio_Stream_Mp3_Class
+Audio_Stream_Microphone_Class :: struct { using _: Audio_Stream_Class }
+Audio_Stream_Microphone :: ^Audio_Stream_Microphone_Class
+Audio_Stream_Ogg_Vorbis_Class :: struct { using _: Audio_Stream_Class }
+Audio_Stream_Ogg_Vorbis :: ^Audio_Stream_Ogg_Vorbis_Class
+Audio_Stream_Playback_Class :: struct { using _: Ref_Counted_Class }
+Audio_Stream_Playback :: ^Audio_Stream_Playback_Class
+Audio_Stream_Playback_Interactive_Class :: struct { using _: Audio_Stream_Playback_Class }
+Audio_Stream_Playback_Interactive :: ^Audio_Stream_Playback_Interactive_Class
+Audio_Stream_Playback_Ogg_Vorbis_Class :: struct { using _: Audio_Stream_Playback_Resampled_Class }
+Audio_Stream_Playback_Ogg_Vorbis :: ^Audio_Stream_Playback_Ogg_Vorbis_Class
+Audio_Stream_Playback_Playlist_Class :: struct { using _: Audio_Stream_Playback_Class }
+Audio_Stream_Playback_Playlist :: ^Audio_Stream_Playback_Playlist_Class
+Audio_Stream_Playback_Polyphonic_Class :: struct { using _: Audio_Stream_Playback_Class }
+Audio_Stream_Playback_Polyphonic :: ^Audio_Stream_Playback_Polyphonic_Class
+Audio_Stream_Playback_Resampled_Class :: struct { using _: Audio_Stream_Playback_Class }
+Audio_Stream_Playback_Resampled :: ^Audio_Stream_Playback_Resampled_Class
+Audio_Stream_Playback_Synchronized_Class :: struct { using _: Audio_Stream_Playback_Class }
+Audio_Stream_Playback_Synchronized :: ^Audio_Stream_Playback_Synchronized_Class
+Audio_Stream_Player_Class :: struct { using _: Node_Class }
+Audio_Stream_Player :: ^Audio_Stream_Player_Class
+Audio_Stream_Player2d_Class :: struct { using _: Node2d_Class }
+Audio_Stream_Player2d :: ^Audio_Stream_Player2d_Class
+Audio_Stream_Player3d_Class :: struct { using _: Node3d_Class }
+Audio_Stream_Player3d :: ^Audio_Stream_Player3d_Class
+Audio_Stream_Playlist_Class :: struct { using _: Audio_Stream_Class }
+Audio_Stream_Playlist :: ^Audio_Stream_Playlist_Class
+Audio_Stream_Polyphonic_Class :: struct { using _: Audio_Stream_Class }
+Audio_Stream_Polyphonic :: ^Audio_Stream_Polyphonic_Class
+Audio_Stream_Randomizer_Class :: struct { using _: Audio_Stream_Class }
+Audio_Stream_Randomizer :: ^Audio_Stream_Randomizer_Class
+Audio_Stream_Synchronized_Class :: struct { using _: Audio_Stream_Class }
+Audio_Stream_Synchronized :: ^Audio_Stream_Synchronized_Class
+Audio_Stream_Wav_Class :: struct { using _: Audio_Stream_Class }
+Audio_Stream_Wav :: ^Audio_Stream_Wav_Class
+Await_Tweener_Class :: struct { using _: Tweener_Class }
+Await_Tweener :: ^Await_Tweener_Class
+Back_Buffer_Copy_Class :: struct { using _: Node2d_Class }
+Back_Buffer_Copy :: ^Back_Buffer_Copy_Class
+Base_Button_Class :: struct { using _: Control_Class }
+Base_Button :: ^Base_Button_Class
+Base_Material3d_Class :: struct { using _: Material_Class }
+Base_Material3d :: ^Base_Material3d_Class
+Bit_Map_Class :: struct { using _: Resource_Class }
+Bit_Map :: ^Bit_Map_Class
+Blit_Material_Class :: struct { using _: Material_Class }
+Blit_Material :: ^Blit_Material_Class
+Bone2d_Class :: struct { using _: Node2d_Class }
+Bone2d :: ^Bone2d_Class
+Bone_Attachment3d_Class :: struct { using _: Node3d_Class }
+Bone_Attachment3d :: ^Bone_Attachment3d_Class
+Bone_Constraint3d_Class :: struct { using _: Skeleton_Modifier3d_Class }
+Bone_Constraint3d :: ^Bone_Constraint3d_Class
+Bone_Map_Class :: struct { using _: Resource_Class }
+Bone_Map :: ^Bone_Map_Class
+Bone_Twist_Disperser3d_Class :: struct { using _: Skeleton_Modifier3d_Class }
+Bone_Twist_Disperser3d :: ^Bone_Twist_Disperser3d_Class
+Box_Container_Class :: struct { using _: Container_Class }
+Box_Container :: ^Box_Container_Class
+Box_Mesh_Class :: struct { using _: Primitive_Mesh_Class }
+Box_Mesh :: ^Box_Mesh_Class
+Box_Occluder3d_Class :: struct { using _: Occluder3d_Class }
+Box_Occluder3d :: ^Box_Occluder3d_Class
+Box_Shape3d_Class :: struct { using _: Shape3d_Class }
+Box_Shape3d :: ^Box_Shape3d_Class
+Button_Class :: struct { using _: Base_Button_Class }
+Button :: ^Button_Class
+Button_Group_Class :: struct { using _: Resource_Class }
+Button_Group :: ^Button_Group_Class
+Ccdik3d_Class :: struct { using _: Iterate_Ik3d_Class }
+Ccdik3d :: ^Ccdik3d_Class
+Cpu_Particles2d_Class :: struct { using _: Node2d_Class }
+Cpu_Particles2d :: ^Cpu_Particles2d_Class
+Cpu_Particles3d_Class :: struct { using _: Geometry_Instance3d_Class }
+Cpu_Particles3d :: ^Cpu_Particles3d_Class
+Csg_Box3d_Class :: struct { using _: Csg_Primitive3d_Class }
+Csg_Box3d :: ^Csg_Box3d_Class
+Csg_Combiner3d_Class :: struct { using _: Csg_Shape3d_Class }
+Csg_Combiner3d :: ^Csg_Combiner3d_Class
+Csg_Cylinder3d_Class :: struct { using _: Csg_Primitive3d_Class }
+Csg_Cylinder3d :: ^Csg_Cylinder3d_Class
+Csg_Mesh3d_Class :: struct { using _: Csg_Primitive3d_Class }
+Csg_Mesh3d :: ^Csg_Mesh3d_Class
+Csg_Polygon3d_Class :: struct { using _: Csg_Primitive3d_Class }
+Csg_Polygon3d :: ^Csg_Polygon3d_Class
+Csg_Primitive3d_Class :: struct { using _: Csg_Shape3d_Class }
+Csg_Primitive3d :: ^Csg_Primitive3d_Class
+Csg_Shape3d_Class :: struct { using _: Geometry_Instance3d_Class }
+Csg_Shape3d :: ^Csg_Shape3d_Class
+Csg_Sphere3d_Class :: struct { using _: Csg_Primitive3d_Class }
+Csg_Sphere3d :: ^Csg_Sphere3d_Class
+Csg_Torus3d_Class :: struct { using _: Csg_Primitive3d_Class }
+Csg_Torus3d :: ^Csg_Torus3d_Class
+Callback_Tweener_Class :: struct { using _: Tweener_Class }
+Callback_Tweener :: ^Callback_Tweener_Class
+Camera2d_Class :: struct { using _: Node2d_Class }
+Camera2d :: ^Camera2d_Class
+Camera3d_Class :: struct { using _: Node3d_Class }
+Camera3d :: ^Camera3d_Class
+Camera_Attributes_Class :: struct { using _: Resource_Class }
+Camera_Attributes :: ^Camera_Attributes_Class
+Camera_Attributes_Physical_Class :: struct { using _: Camera_Attributes_Class }
+Camera_Attributes_Physical :: ^Camera_Attributes_Physical_Class
+Camera_Attributes_Practical_Class :: struct { using _: Camera_Attributes_Class }
+Camera_Attributes_Practical :: ^Camera_Attributes_Practical_Class
+Camera_Feed_Class :: struct { using _: Ref_Counted_Class }
+Camera_Feed :: ^Camera_Feed_Class
+Camera_Server_Class :: struct { using _: Object_Class }
+Camera_Server :: ^Camera_Server_Class
+Camera_Texture_Class :: struct { using _: Texture2d_Class }
+Camera_Texture :: ^Camera_Texture_Class
+Canvas_Group_Class :: struct { using _: Node2d_Class }
+Canvas_Group :: ^Canvas_Group_Class
+Canvas_Item_Class :: struct { using _: Node_Class }
+Canvas_Item :: ^Canvas_Item_Class
+Canvas_Item_Material_Class :: struct { using _: Material_Class }
+Canvas_Item_Material :: ^Canvas_Item_Material_Class
+Canvas_Layer_Class :: struct { using _: Node_Class }
+Canvas_Layer :: ^Canvas_Layer_Class
+Canvas_Modulate_Class :: struct { using _: Node2d_Class }
+Canvas_Modulate :: ^Canvas_Modulate_Class
+Canvas_Texture_Class :: struct { using _: Texture2d_Class }
+Canvas_Texture :: ^Canvas_Texture_Class
+Capsule_Mesh_Class :: struct { using _: Primitive_Mesh_Class }
+Capsule_Mesh :: ^Capsule_Mesh_Class
+Capsule_Shape2d_Class :: struct { using _: Shape2d_Class }
+Capsule_Shape2d :: ^Capsule_Shape2d_Class
+Capsule_Shape3d_Class :: struct { using _: Shape3d_Class }
+Capsule_Shape3d :: ^Capsule_Shape3d_Class
+Center_Container_Class :: struct { using _: Container_Class }
+Center_Container :: ^Center_Container_Class
+Chain_Ik3d_Class :: struct { using _: Ik_Modifier3d_Class }
+Chain_Ik3d :: ^Chain_Ik3d_Class
+Char_Fx_Transform_Class :: struct { using _: Ref_Counted_Class }
+Char_Fx_Transform :: ^Char_Fx_Transform_Class
+Character_Body2d_Class :: struct { using _: Physics_Body2d_Class }
+Character_Body2d :: ^Character_Body2d_Class
+Character_Body3d_Class :: struct { using _: Physics_Body3d_Class }
+Character_Body3d :: ^Character_Body3d_Class
+Check_Box_Class :: struct { using _: Button_Class }
+Check_Box :: ^Check_Box_Class
+Check_Button_Class :: struct { using _: Button_Class }
+Check_Button :: ^Check_Button_Class
+Circle_Shape2d_Class :: struct { using _: Shape2d_Class }
+Circle_Shape2d :: ^Circle_Shape2d_Class
+Class_Db_Class :: struct { using _: Object_Class }
+Class_Db :: ^Class_Db_Class
+Code_Edit_Class :: struct { using _: Text_Edit_Class }
+Code_Edit :: ^Code_Edit_Class
+Code_Highlighter_Class :: struct { using _: Syntax_Highlighter_Class }
+Code_Highlighter :: ^Code_Highlighter_Class
+Collision_Object2d_Class :: struct { using _: Node2d_Class }
+Collision_Object2d :: ^Collision_Object2d_Class
+Collision_Object3d_Class :: struct { using _: Node3d_Class }
+Collision_Object3d :: ^Collision_Object3d_Class
+Collision_Polygon2d_Class :: struct { using _: Node2d_Class }
+Collision_Polygon2d :: ^Collision_Polygon2d_Class
+Collision_Polygon3d_Class :: struct { using _: Node3d_Class }
+Collision_Polygon3d :: ^Collision_Polygon3d_Class
+Collision_Shape2d_Class :: struct { using _: Node2d_Class }
+Collision_Shape2d :: ^Collision_Shape2d_Class
+Collision_Shape3d_Class :: struct { using _: Node3d_Class }
+Collision_Shape3d :: ^Collision_Shape3d_Class
+Color_Palette_Class :: struct { using _: Resource_Class }
+Color_Palette :: ^Color_Palette_Class
+Color_Picker_Class :: struct { using _: V_Box_Container_Class }
+Color_Picker :: ^Color_Picker_Class
+Color_Picker_Button_Class :: struct { using _: Button_Class }
+Color_Picker_Button :: ^Color_Picker_Button_Class
+Color_Rect_Class :: struct { using _: Control_Class }
+Color_Rect :: ^Color_Rect_Class
+Compositor_Class :: struct { using _: Resource_Class }
+Compositor :: ^Compositor_Class
+Compositor_Effect_Class :: struct { using _: Resource_Class }
+Compositor_Effect :: ^Compositor_Effect_Class
+Compressed_Cubemap_Class :: struct { using _: Compressed_Texture_Layered_Class }
+Compressed_Cubemap :: ^Compressed_Cubemap_Class
+Compressed_Cubemap_Array_Class :: struct { using _: Compressed_Texture_Layered_Class }
+Compressed_Cubemap_Array :: ^Compressed_Cubemap_Array_Class
+Compressed_Texture2d_Class :: struct { using _: Texture2d_Class }
+Compressed_Texture2d :: ^Compressed_Texture2d_Class
+Compressed_Texture2d_Array_Class :: struct { using _: Compressed_Texture_Layered_Class }
+Compressed_Texture2d_Array :: ^Compressed_Texture2d_Array_Class
+Compressed_Texture3d_Class :: struct { using _: Texture3d_Class }
+Compressed_Texture3d :: ^Compressed_Texture3d_Class
+Compressed_Texture_Layered_Class :: struct { using _: Texture_Layered_Class }
+Compressed_Texture_Layered :: ^Compressed_Texture_Layered_Class
+Concave_Polygon_Shape2d_Class :: struct { using _: Shape2d_Class }
+Concave_Polygon_Shape2d :: ^Concave_Polygon_Shape2d_Class
+Concave_Polygon_Shape3d_Class :: struct { using _: Shape3d_Class }
+Concave_Polygon_Shape3d :: ^Concave_Polygon_Shape3d_Class
+Cone_Twist_Joint3d_Class :: struct { using _: Joint3d_Class }
+Cone_Twist_Joint3d :: ^Cone_Twist_Joint3d_Class
+Config_File_Class :: struct { using _: Ref_Counted_Class }
+Config_File :: ^Config_File_Class
+Confirmation_Dialog_Class :: struct { using _: Accept_Dialog_Class }
+Confirmation_Dialog :: ^Confirmation_Dialog_Class
+Container_Class :: struct { using _: Control_Class }
+Container :: ^Container_Class
+Control_Class :: struct { using _: Canvas_Item_Class }
+Control :: ^Control_Class
+Convert_Transform_Modifier3d_Class :: struct { using _: Bone_Constraint3d_Class }
+Convert_Transform_Modifier3d :: ^Convert_Transform_Modifier3d_Class
+Convex_Polygon_Shape2d_Class :: struct { using _: Shape2d_Class }
+Convex_Polygon_Shape2d :: ^Convex_Polygon_Shape2d_Class
+Convex_Polygon_Shape3d_Class :: struct { using _: Shape3d_Class }
+Convex_Polygon_Shape3d :: ^Convex_Polygon_Shape3d_Class
+Copy_Transform_Modifier3d_Class :: struct { using _: Bone_Constraint3d_Class }
+Copy_Transform_Modifier3d :: ^Copy_Transform_Modifier3d_Class
+Crypto_Class :: struct { using _: Ref_Counted_Class }
+Crypto :: ^Crypto_Class
+Crypto_Key_Class :: struct { using _: Resource_Class }
+Crypto_Key :: ^Crypto_Key_Class
+Cubemap_Class :: struct { using _: Image_Texture_Layered_Class }
+Cubemap :: ^Cubemap_Class
+Cubemap_Array_Class :: struct { using _: Image_Texture_Layered_Class }
+Cubemap_Array :: ^Cubemap_Array_Class
+Curve_Class :: struct { using _: Resource_Class }
+Curve :: ^Curve_Class
+Curve2d_Class :: struct { using _: Resource_Class }
+Curve2d :: ^Curve2d_Class
+Curve3d_Class :: struct { using _: Resource_Class }
+Curve3d :: ^Curve3d_Class
+Curve_Texture_Class :: struct { using _: Texture2d_Class }
+Curve_Texture :: ^Curve_Texture_Class
+Curve_Xyz_Texture_Class :: struct { using _: Texture2d_Class }
+Curve_Xyz_Texture :: ^Curve_Xyz_Texture_Class
+Cylinder_Mesh_Class :: struct { using _: Primitive_Mesh_Class }
+Cylinder_Mesh :: ^Cylinder_Mesh_Class
+Cylinder_Shape3d_Class :: struct { using _: Shape3d_Class }
+Cylinder_Shape3d :: ^Cylinder_Shape3d_Class
+Dpi_Texture_Class :: struct { using _: Texture2d_Class }
+Dpi_Texture :: ^Dpi_Texture_Class
+Dtls_Server_Class :: struct { using _: Ref_Counted_Class }
+Dtls_Server :: ^Dtls_Server_Class
+Damped_Spring_Joint2d_Class :: struct { using _: Joint2d_Class }
+Damped_Spring_Joint2d :: ^Damped_Spring_Joint2d_Class
+Decal_Class :: struct { using _: Visual_Instance3d_Class }
+Decal :: ^Decal_Class
+Dir_Access_Class :: struct { using _: Ref_Counted_Class }
+Dir_Access :: ^Dir_Access_Class
+Directional_Light2d_Class :: struct { using _: Light2d_Class }
+Directional_Light2d :: ^Directional_Light2d_Class
+Directional_Light3d_Class :: struct { using _: Light3d_Class }
+Directional_Light3d :: ^Directional_Light3d_Class
+Display_Server_Class :: struct { using _: Object_Class }
+Display_Server :: ^Display_Server_Class
+Drawable_Texture2d_Class :: struct { using _: Texture2d_Class }
+Drawable_Texture2d :: ^Drawable_Texture2d_Class
+E_Net_Connection_Class :: struct { using _: Ref_Counted_Class }
+E_Net_Connection :: ^E_Net_Connection_Class
+E_Net_Multiplayer_Peer_Class :: struct { using _: Multiplayer_Peer_Class }
+E_Net_Multiplayer_Peer :: ^E_Net_Multiplayer_Peer_Class
+E_Net_Packet_Peer_Class :: struct { using _: Packet_Peer_Class }
+E_Net_Packet_Peer :: ^E_Net_Packet_Peer_Class
+Editor_Command_Palette_Class :: struct { using _: Confirmation_Dialog_Class }
+Editor_Command_Palette :: ^Editor_Command_Palette_Class
+Editor_Context_Menu_Plugin_Class :: struct { using _: Ref_Counted_Class }
+Editor_Context_Menu_Plugin :: ^Editor_Context_Menu_Plugin_Class
+Editor_Debugger_Plugin_Class :: struct { using _: Ref_Counted_Class }
+Editor_Debugger_Plugin :: ^Editor_Debugger_Plugin_Class
+Editor_Debugger_Session_Class :: struct { using _: Ref_Counted_Class }
+Editor_Debugger_Session :: ^Editor_Debugger_Session_Class
+Editor_Dock_Class :: struct { using _: Margin_Container_Class }
+Editor_Dock :: ^Editor_Dock_Class
+Editor_Export_Platform_Class :: struct { using _: Ref_Counted_Class }
+Editor_Export_Platform :: ^Editor_Export_Platform_Class
+Editor_Export_Platform_Android_Class :: struct { using _: Editor_Export_Platform_Class }
+Editor_Export_Platform_Android :: ^Editor_Export_Platform_Android_Class
+Editor_Export_Platform_Apple_Embedded_Class :: struct { using _: Editor_Export_Platform_Class }
+Editor_Export_Platform_Apple_Embedded :: ^Editor_Export_Platform_Apple_Embedded_Class
+Editor_Export_Platform_Extension_Class :: struct { using _: Editor_Export_Platform_Class }
+Editor_Export_Platform_Extension :: ^Editor_Export_Platform_Extension_Class
+Editor_Export_Platform_Ios_Class :: struct { using _: Editor_Export_Platform_Apple_Embedded_Class }
+Editor_Export_Platform_Ios :: ^Editor_Export_Platform_Ios_Class
+Editor_Export_Platform_Linux_Bsd_Class :: struct { using _: Editor_Export_Platform_Pc_Class }
+Editor_Export_Platform_Linux_Bsd :: ^Editor_Export_Platform_Linux_Bsd_Class
+Editor_Export_Platform_Mac_Os_Class :: struct { using _: Editor_Export_Platform_Class }
+Editor_Export_Platform_Mac_Os :: ^Editor_Export_Platform_Mac_Os_Class
+Editor_Export_Platform_Pc_Class :: struct { using _: Editor_Export_Platform_Class }
+Editor_Export_Platform_Pc :: ^Editor_Export_Platform_Pc_Class
+Editor_Export_Platform_Vision_Os_Class :: struct { using _: Editor_Export_Platform_Apple_Embedded_Class }
+Editor_Export_Platform_Vision_Os :: ^Editor_Export_Platform_Vision_Os_Class
+Editor_Export_Platform_Web_Class :: struct { using _: Editor_Export_Platform_Class }
+Editor_Export_Platform_Web :: ^Editor_Export_Platform_Web_Class
+Editor_Export_Platform_Windows_Class :: struct { using _: Editor_Export_Platform_Pc_Class }
+Editor_Export_Platform_Windows :: ^Editor_Export_Platform_Windows_Class
+Editor_Export_Plugin_Class :: struct { using _: Ref_Counted_Class }
+Editor_Export_Plugin :: ^Editor_Export_Plugin_Class
+Editor_Export_Preset_Class :: struct { using _: Ref_Counted_Class }
+Editor_Export_Preset :: ^Editor_Export_Preset_Class
+Editor_Feature_Profile_Class :: struct { using _: Ref_Counted_Class }
+Editor_Feature_Profile :: ^Editor_Feature_Profile_Class
+Editor_File_Dialog_Class :: struct { using _: File_Dialog_Class }
+Editor_File_Dialog :: ^Editor_File_Dialog_Class
+Editor_File_System_Class :: struct { using _: Node_Class }
+Editor_File_System :: ^Editor_File_System_Class
+Editor_File_System_Directory_Class :: struct { using _: Object_Class }
+Editor_File_System_Directory :: ^Editor_File_System_Directory_Class
+Editor_File_System_Import_Format_Support_Query_Class :: struct { using _: Ref_Counted_Class }
+Editor_File_System_Import_Format_Support_Query :: ^Editor_File_System_Import_Format_Support_Query_Class
+Editor_Import_Plugin_Class :: struct { using _: Resource_Importer_Class }
+Editor_Import_Plugin :: ^Editor_Import_Plugin_Class
+Editor_Inspector_Class :: struct { using _: Scroll_Container_Class }
+Editor_Inspector :: ^Editor_Inspector_Class
+Editor_Inspector_Plugin_Class :: struct { using _: Ref_Counted_Class }
+Editor_Inspector_Plugin :: ^Editor_Inspector_Plugin_Class
+Editor_Interface_Class :: struct { using _: Object_Class }
+Editor_Interface :: ^Editor_Interface_Class
+Editor_Node3d_Gizmo_Class :: struct { using _: Node3d_Gizmo_Class }
+Editor_Node3d_Gizmo :: ^Editor_Node3d_Gizmo_Class
+Editor_Node3d_Gizmo_Plugin_Class :: struct { using _: Resource_Class }
+Editor_Node3d_Gizmo_Plugin :: ^Editor_Node3d_Gizmo_Plugin_Class
+Editor_Paths_Class :: struct { using _: Object_Class }
+Editor_Paths :: ^Editor_Paths_Class
+Editor_Plugin_Class :: struct { using _: Node_Class }
+Editor_Plugin :: ^Editor_Plugin_Class
+Editor_Property_Class :: struct { using _: Container_Class }
+Editor_Property :: ^Editor_Property_Class
+Editor_Resource_Conversion_Plugin_Class :: struct { using _: Ref_Counted_Class }
+Editor_Resource_Conversion_Plugin :: ^Editor_Resource_Conversion_Plugin_Class
+Editor_Resource_Picker_Class :: struct { using _: H_Box_Container_Class }
+Editor_Resource_Picker :: ^Editor_Resource_Picker_Class
+Editor_Resource_Preview_Class :: struct { using _: Node_Class }
+Editor_Resource_Preview :: ^Editor_Resource_Preview_Class
+Editor_Resource_Preview_Generator_Class :: struct { using _: Ref_Counted_Class }
+Editor_Resource_Preview_Generator :: ^Editor_Resource_Preview_Generator_Class
+Editor_Resource_Tooltip_Plugin_Class :: struct { using _: Ref_Counted_Class }
+Editor_Resource_Tooltip_Plugin :: ^Editor_Resource_Tooltip_Plugin_Class
+Editor_Scene_Format_Importer_Class :: struct { using _: Ref_Counted_Class }
+Editor_Scene_Format_Importer :: ^Editor_Scene_Format_Importer_Class
+Editor_Scene_Format_Importer_Blend_Class :: struct { using _: Editor_Scene_Format_Importer_Class }
+Editor_Scene_Format_Importer_Blend :: ^Editor_Scene_Format_Importer_Blend_Class
+Editor_Scene_Format_Importer_Fbx2gltf_Class :: struct { using _: Editor_Scene_Format_Importer_Class }
+Editor_Scene_Format_Importer_Fbx2gltf :: ^Editor_Scene_Format_Importer_Fbx2gltf_Class
+Editor_Scene_Format_Importer_Gltf_Class :: struct { using _: Editor_Scene_Format_Importer_Class }
+Editor_Scene_Format_Importer_Gltf :: ^Editor_Scene_Format_Importer_Gltf_Class
+Editor_Scene_Format_Importer_Ufbx_Class :: struct { using _: Editor_Scene_Format_Importer_Class }
+Editor_Scene_Format_Importer_Ufbx :: ^Editor_Scene_Format_Importer_Ufbx_Class
+Editor_Scene_Post_Import_Class :: struct { using _: Ref_Counted_Class }
+Editor_Scene_Post_Import :: ^Editor_Scene_Post_Import_Class
+Editor_Scene_Post_Import_Plugin_Class :: struct { using _: Ref_Counted_Class }
+Editor_Scene_Post_Import_Plugin :: ^Editor_Scene_Post_Import_Plugin_Class
+Editor_Script_Class :: struct { using _: Ref_Counted_Class }
+Editor_Script :: ^Editor_Script_Class
+Editor_Script_Picker_Class :: struct { using _: Editor_Resource_Picker_Class }
+Editor_Script_Picker :: ^Editor_Script_Picker_Class
+Editor_Selection_Class :: struct { using _: Object_Class }
+Editor_Selection :: ^Editor_Selection_Class
+Editor_Settings_Class :: struct { using _: Resource_Class }
+Editor_Settings :: ^Editor_Settings_Class
+Editor_Spin_Slider_Class :: struct { using _: Range_Class }
+Editor_Spin_Slider :: ^Editor_Spin_Slider_Class
+Editor_Syntax_Highlighter_Class :: struct { using _: Syntax_Highlighter_Class }
+Editor_Syntax_Highlighter :: ^Editor_Syntax_Highlighter_Class
+Editor_Toaster_Class :: struct { using _: H_Box_Container_Class }
+Editor_Toaster :: ^Editor_Toaster_Class
+Editor_Translation_Parser_Plugin_Class :: struct { using _: Ref_Counted_Class }
+Editor_Translation_Parser_Plugin :: ^Editor_Translation_Parser_Plugin_Class
+Editor_Undo_Redo_Manager_Class :: struct { using _: Object_Class }
+Editor_Undo_Redo_Manager :: ^Editor_Undo_Redo_Manager_Class
+Editor_Vcs_Interface_Class :: struct { using _: Object_Class }
+Editor_Vcs_Interface :: ^Editor_Vcs_Interface_Class
+Encoded_Object_As_Id_Class :: struct { using _: Ref_Counted_Class }
+Encoded_Object_As_Id :: ^Encoded_Object_As_Id_Class
+Engine_Class :: struct { using _: Object_Class }
+Engine :: ^Engine_Class
+Engine_Debugger_Class :: struct { using _: Object_Class }
+Engine_Debugger :: ^Engine_Debugger_Class
+Engine_Profiler_Class :: struct { using _: Ref_Counted_Class }
+Engine_Profiler :: ^Engine_Profiler_Class
+Environment_Class :: struct { using _: Resource_Class }
+Environment :: ^Environment_Class
+Expression_Class :: struct { using _: Ref_Counted_Class }
+Expression :: ^Expression_Class
+External_Texture_Class :: struct { using _: Texture2d_Class }
+External_Texture :: ^External_Texture_Class
+Fabrik3d_Class :: struct { using _: Iterate_Ik3d_Class }
+Fabrik3d :: ^Fabrik3d_Class
+Fbx_Document_Class :: struct { using _: Gltf_Document_Class }
+Fbx_Document :: ^Fbx_Document_Class
+Fbx_State_Class :: struct { using _: Gltf_State_Class }
+Fbx_State :: ^Fbx_State_Class
+Fast_Noise_Lite_Class :: struct { using _: Noise_Class }
+Fast_Noise_Lite :: ^Fast_Noise_Lite_Class
+File_Access_Class :: struct { using _: Ref_Counted_Class }
+File_Access :: ^File_Access_Class
+File_Dialog_Class :: struct { using _: Confirmation_Dialog_Class }
+File_Dialog :: ^File_Dialog_Class
+File_System_Dock_Class :: struct { using _: Editor_Dock_Class }
+File_System_Dock :: ^File_System_Dock_Class
+Flow_Container_Class :: struct { using _: Container_Class }
+Flow_Container :: ^Flow_Container_Class
+Fog_Material_Class :: struct { using _: Material_Class }
+Fog_Material :: ^Fog_Material_Class
+Fog_Volume_Class :: struct { using _: Visual_Instance3d_Class }
+Fog_Volume :: ^Fog_Volume_Class
+Foldable_Container_Class :: struct { using _: Container_Class }
+Foldable_Container :: ^Foldable_Container_Class
+Foldable_Group_Class :: struct { using _: Resource_Class }
+Foldable_Group :: ^Foldable_Group_Class
+Font_Class :: struct { using _: Resource_Class }
+Font :: ^Font_Class
+Font_File_Class :: struct { using _: Font_Class }
+Font_File :: ^Font_File_Class
+Font_Variation_Class :: struct { using _: Font_Class }
+Font_Variation :: ^Font_Variation_Class
+Framebuffer_Cache_Rd_Class :: struct { using _: Object_Class }
+Framebuffer_Cache_Rd :: ^Framebuffer_Cache_Rd_Class
+Gd_Extension_Class :: struct { using _: Resource_Class }
+Gd_Extension :: ^Gd_Extension_Class
+Gd_Extension_Manager_Class :: struct { using _: Object_Class }
+Gd_Extension_Manager :: ^Gd_Extension_Manager_Class
+Gd_Script_Class :: struct { using _: Script_Class }
+Gd_Script :: ^Gd_Script_Class
+Gd_Script_Language_Protocol_Class :: struct { using _: Jsonrpc_Class }
+Gd_Script_Language_Protocol :: ^Gd_Script_Language_Protocol_Class
+Gd_Script_Syntax_Highlighter_Class :: struct { using _: Editor_Syntax_Highlighter_Class }
+Gd_Script_Syntax_Highlighter :: ^Gd_Script_Syntax_Highlighter_Class
+Gd_Script_Text_Document_Class :: struct { using _: Ref_Counted_Class }
+Gd_Script_Text_Document :: ^Gd_Script_Text_Document_Class
+Gd_Script_Workspace_Class :: struct { using _: Ref_Counted_Class }
+Gd_Script_Workspace :: ^Gd_Script_Workspace_Class
+Gltf_Accessor_Class :: struct { using _: Resource_Class }
+Gltf_Accessor :: ^Gltf_Accessor_Class
+Gltf_Animation_Class :: struct { using _: Resource_Class }
+Gltf_Animation :: ^Gltf_Animation_Class
+Gltf_Buffer_View_Class :: struct { using _: Resource_Class }
+Gltf_Buffer_View :: ^Gltf_Buffer_View_Class
+Gltf_Camera_Class :: struct { using _: Resource_Class }
+Gltf_Camera :: ^Gltf_Camera_Class
+Gltf_Document_Class :: struct { using _: Resource_Class }
+Gltf_Document :: ^Gltf_Document_Class
+Gltf_Document_Extension_Class :: struct { using _: Resource_Class }
+Gltf_Document_Extension :: ^Gltf_Document_Extension_Class
+Gltf_Document_Extension_Convert_Importer_Mesh_Class :: struct { using _: Gltf_Document_Extension_Class }
+Gltf_Document_Extension_Convert_Importer_Mesh :: ^Gltf_Document_Extension_Convert_Importer_Mesh_Class
+Gltf_Light_Class :: struct { using _: Resource_Class }
+Gltf_Light :: ^Gltf_Light_Class
+Gltf_Mesh_Class :: struct { using _: Resource_Class }
+Gltf_Mesh :: ^Gltf_Mesh_Class
+Gltf_Node_Class :: struct { using _: Resource_Class }
+Gltf_Node :: ^Gltf_Node_Class
+Gltf_Object_Model_Property_Class :: struct { using _: Ref_Counted_Class }
+Gltf_Object_Model_Property :: ^Gltf_Object_Model_Property_Class
+Gltf_Physics_Body_Class :: struct { using _: Resource_Class }
+Gltf_Physics_Body :: ^Gltf_Physics_Body_Class
+Gltf_Physics_Shape_Class :: struct { using _: Resource_Class }
+Gltf_Physics_Shape :: ^Gltf_Physics_Shape_Class
+Gltf_Skeleton_Class :: struct { using _: Resource_Class }
+Gltf_Skeleton :: ^Gltf_Skeleton_Class
+Gltf_Skin_Class :: struct { using _: Resource_Class }
+Gltf_Skin :: ^Gltf_Skin_Class
+Gltf_Spec_Gloss_Class :: struct { using _: Resource_Class }
+Gltf_Spec_Gloss :: ^Gltf_Spec_Gloss_Class
+Gltf_State_Class :: struct { using _: Resource_Class }
+Gltf_State :: ^Gltf_State_Class
+Gltf_Texture_Class :: struct { using _: Resource_Class }
+Gltf_Texture :: ^Gltf_Texture_Class
+Gltf_Texture_Sampler_Class :: struct { using _: Resource_Class }
+Gltf_Texture_Sampler :: ^Gltf_Texture_Sampler_Class
+Gpu_Particles2d_Class :: struct { using _: Node2d_Class }
+Gpu_Particles2d :: ^Gpu_Particles2d_Class
+Gpu_Particles3d_Class :: struct { using _: Geometry_Instance3d_Class }
+Gpu_Particles3d :: ^Gpu_Particles3d_Class
+Gpu_Particles_Attractor3d_Class :: struct { using _: Visual_Instance3d_Class }
+Gpu_Particles_Attractor3d :: ^Gpu_Particles_Attractor3d_Class
+Gpu_Particles_Attractor_Box3d_Class :: struct { using _: Gpu_Particles_Attractor3d_Class }
+Gpu_Particles_Attractor_Box3d :: ^Gpu_Particles_Attractor_Box3d_Class
+Gpu_Particles_Attractor_Sphere3d_Class :: struct { using _: Gpu_Particles_Attractor3d_Class }
+Gpu_Particles_Attractor_Sphere3d :: ^Gpu_Particles_Attractor_Sphere3d_Class
+Gpu_Particles_Attractor_Vector_Field3d_Class :: struct { using _: Gpu_Particles_Attractor3d_Class }
+Gpu_Particles_Attractor_Vector_Field3d :: ^Gpu_Particles_Attractor_Vector_Field3d_Class
+Gpu_Particles_Collision3d_Class :: struct { using _: Visual_Instance3d_Class }
+Gpu_Particles_Collision3d :: ^Gpu_Particles_Collision3d_Class
+Gpu_Particles_Collision_Box3d_Class :: struct { using _: Gpu_Particles_Collision3d_Class }
+Gpu_Particles_Collision_Box3d :: ^Gpu_Particles_Collision_Box3d_Class
+Gpu_Particles_Collision_Height_Field3d_Class :: struct { using _: Gpu_Particles_Collision3d_Class }
+Gpu_Particles_Collision_Height_Field3d :: ^Gpu_Particles_Collision_Height_Field3d_Class
+Gpu_Particles_Collision_Sdf3d_Class :: struct { using _: Gpu_Particles_Collision3d_Class }
+Gpu_Particles_Collision_Sdf3d :: ^Gpu_Particles_Collision_Sdf3d_Class
+Gpu_Particles_Collision_Sphere3d_Class :: struct { using _: Gpu_Particles_Collision3d_Class }
+Gpu_Particles_Collision_Sphere3d :: ^Gpu_Particles_Collision_Sphere3d_Class
+Generic6dof_Joint3d_Class :: struct { using _: Joint3d_Class }
+Generic6dof_Joint3d :: ^Generic6dof_Joint3d_Class
+Geometry2d_Class :: struct { using _: Object_Class }
+Geometry2d :: ^Geometry2d_Class
+Geometry3d_Class :: struct { using _: Object_Class }
+Geometry3d :: ^Geometry3d_Class
+Geometry_Instance3d_Class :: struct { using _: Visual_Instance3d_Class }
+Geometry_Instance3d :: ^Geometry_Instance3d_Class
+Godot_Instance_Class :: struct { using _: Object_Class }
+Godot_Instance :: ^Godot_Instance_Class
+Gradient_Class :: struct { using _: Resource_Class }
+Gradient :: ^Gradient_Class
+Gradient_Texture1d_Class :: struct { using _: Texture2d_Class }
+Gradient_Texture1d :: ^Gradient_Texture1d_Class
+Gradient_Texture2d_Class :: struct { using _: Texture2d_Class }
+Gradient_Texture2d :: ^Gradient_Texture2d_Class
+Graph_Edit_Class :: struct { using _: Control_Class }
+Graph_Edit :: ^Graph_Edit_Class
+Graph_Element_Class :: struct { using _: Container_Class }
+Graph_Element :: ^Graph_Element_Class
+Graph_Frame_Class :: struct { using _: Graph_Element_Class }
+Graph_Frame :: ^Graph_Frame_Class
+Graph_Node_Class :: struct { using _: Graph_Element_Class }
+Graph_Node :: ^Graph_Node_Class
+Grid_Container_Class :: struct { using _: Container_Class }
+Grid_Container :: ^Grid_Container_Class
+Grid_Map_Class :: struct { using _: Node3d_Class }
+Grid_Map :: ^Grid_Map_Class
+Grid_Map_Editor_Plugin_Class :: struct { using _: Editor_Plugin_Class }
+Grid_Map_Editor_Plugin :: ^Grid_Map_Editor_Plugin_Class
+Groove_Joint2d_Class :: struct { using _: Joint2d_Class }
+Groove_Joint2d :: ^Groove_Joint2d_Class
+H_Box_Container_Class :: struct { using _: Box_Container_Class }
+H_Box_Container :: ^H_Box_Container_Class
+H_Flow_Container_Class :: struct { using _: Flow_Container_Class }
+H_Flow_Container :: ^H_Flow_Container_Class
+Hmac_Context_Class :: struct { using _: Ref_Counted_Class }
+Hmac_Context :: ^Hmac_Context_Class
+H_Scroll_Bar_Class :: struct { using _: Scroll_Bar_Class }
+H_Scroll_Bar :: ^H_Scroll_Bar_Class
+H_Separator_Class :: struct { using _: Separator_Class }
+H_Separator :: ^H_Separator_Class
+H_Slider_Class :: struct { using _: Slider_Class }
+H_Slider :: ^H_Slider_Class
+H_Split_Container_Class :: struct { using _: Split_Container_Class }
+H_Split_Container :: ^H_Split_Container_Class
+Http_Client_Class :: struct { using _: Ref_Counted_Class }
+Http_Client :: ^Http_Client_Class
+Http_Request_Class :: struct { using _: Node_Class }
+Http_Request :: ^Http_Request_Class
+Hashing_Context_Class :: struct { using _: Ref_Counted_Class }
+Hashing_Context :: ^Hashing_Context_Class
+Height_Map_Shape3d_Class :: struct { using _: Shape3d_Class }
+Height_Map_Shape3d :: ^Height_Map_Shape3d_Class
+Hinge_Joint3d_Class :: struct { using _: Joint3d_Class }
+Hinge_Joint3d :: ^Hinge_Joint3d_Class
+Ik_Modifier3d_Class :: struct { using _: Skeleton_Modifier3d_Class }
+Ik_Modifier3d :: ^Ik_Modifier3d_Class
+Ip_Class :: struct { using _: Object_Class }
+Ip :: ^Ip_Class
+Image_Class :: struct { using _: Resource_Class }
+Image :: ^Image_Class
+Image_Format_Loader_Class :: struct { using _: Ref_Counted_Class }
+Image_Format_Loader :: ^Image_Format_Loader_Class
+Image_Format_Loader_Extension_Class :: struct { using _: Image_Format_Loader_Class }
+Image_Format_Loader_Extension :: ^Image_Format_Loader_Extension_Class
+Image_Texture_Class :: struct { using _: Texture2d_Class }
+Image_Texture :: ^Image_Texture_Class
+Image_Texture3d_Class :: struct { using _: Texture3d_Class }
+Image_Texture3d :: ^Image_Texture3d_Class
+Image_Texture_Layered_Class :: struct { using _: Texture_Layered_Class }
+Image_Texture_Layered :: ^Image_Texture_Layered_Class
+Immediate_Mesh_Class :: struct { using _: Mesh_Class }
+Immediate_Mesh :: ^Immediate_Mesh_Class
+Importer_Mesh_Class :: struct { using _: Resource_Class }
+Importer_Mesh :: ^Importer_Mesh_Class
+Importer_Mesh_Instance3d_Class :: struct { using _: Node3d_Class }
+Importer_Mesh_Instance3d :: ^Importer_Mesh_Instance3d_Class
+Input_Class :: struct { using _: Object_Class }
+Input :: ^Input_Class
+Input_Event_Class :: struct { using _: Resource_Class }
+Input_Event :: ^Input_Event_Class
+Input_Event_Action_Class :: struct { using _: Input_Event_Class }
+Input_Event_Action :: ^Input_Event_Action_Class
+Input_Event_From_Window_Class :: struct { using _: Input_Event_Class }
+Input_Event_From_Window :: ^Input_Event_From_Window_Class
+Input_Event_Gesture_Class :: struct { using _: Input_Event_With_Modifiers_Class }
+Input_Event_Gesture :: ^Input_Event_Gesture_Class
+Input_Event_Joypad_Button_Class :: struct { using _: Input_Event_Class }
+Input_Event_Joypad_Button :: ^Input_Event_Joypad_Button_Class
+Input_Event_Joypad_Motion_Class :: struct { using _: Input_Event_Class }
+Input_Event_Joypad_Motion :: ^Input_Event_Joypad_Motion_Class
+Input_Event_Key_Class :: struct { using _: Input_Event_With_Modifiers_Class }
+Input_Event_Key :: ^Input_Event_Key_Class
+Input_Event_Midi_Class :: struct { using _: Input_Event_Class }
+Input_Event_Midi :: ^Input_Event_Midi_Class
+Input_Event_Magnify_Gesture_Class :: struct { using _: Input_Event_Gesture_Class }
+Input_Event_Magnify_Gesture :: ^Input_Event_Magnify_Gesture_Class
+Input_Event_Mouse_Class :: struct { using _: Input_Event_With_Modifiers_Class }
+Input_Event_Mouse :: ^Input_Event_Mouse_Class
+Input_Event_Mouse_Button_Class :: struct { using _: Input_Event_Mouse_Class }
+Input_Event_Mouse_Button :: ^Input_Event_Mouse_Button_Class
+Input_Event_Mouse_Motion_Class :: struct { using _: Input_Event_Mouse_Class }
+Input_Event_Mouse_Motion :: ^Input_Event_Mouse_Motion_Class
+Input_Event_Pan_Gesture_Class :: struct { using _: Input_Event_Gesture_Class }
+Input_Event_Pan_Gesture :: ^Input_Event_Pan_Gesture_Class
+Input_Event_Screen_Drag_Class :: struct { using _: Input_Event_From_Window_Class }
+Input_Event_Screen_Drag :: ^Input_Event_Screen_Drag_Class
+Input_Event_Screen_Touch_Class :: struct { using _: Input_Event_From_Window_Class }
+Input_Event_Screen_Touch :: ^Input_Event_Screen_Touch_Class
+Input_Event_Shortcut_Class :: struct { using _: Input_Event_Class }
+Input_Event_Shortcut :: ^Input_Event_Shortcut_Class
+Input_Event_With_Modifiers_Class :: struct { using _: Input_Event_From_Window_Class }
+Input_Event_With_Modifiers :: ^Input_Event_With_Modifiers_Class
+Input_Map_Class :: struct { using _: Object_Class }
+Input_Map :: ^Input_Map_Class
+Instance_Placeholder_Class :: struct { using _: Node_Class }
+Instance_Placeholder :: ^Instance_Placeholder_Class
+Interval_Tweener_Class :: struct { using _: Tweener_Class }
+Interval_Tweener :: ^Interval_Tweener_Class
+Item_List_Class :: struct { using _: Control_Class }
+Item_List :: ^Item_List_Class
+Iterate_Ik3d_Class :: struct { using _: Chain_Ik3d_Class }
+Iterate_Ik3d :: ^Iterate_Ik3d_Class
+Jni_Singleton_Class :: struct { using _: Object_Class }
+Jni_Singleton :: ^Jni_Singleton_Class
+Json_Class :: struct { using _: Resource_Class }
+Json :: ^Json_Class
+Jsonrpc_Class :: struct { using _: Object_Class }
+Jsonrpc :: ^Jsonrpc_Class
+Jacobian_Ik3d_Class :: struct { using _: Iterate_Ik3d_Class }
+Jacobian_Ik3d :: ^Jacobian_Ik3d_Class
+Java_Class_Class :: struct { using _: Ref_Counted_Class }
+Java_Class :: ^Java_Class_Class
+Java_Class_Wrapper_Class :: struct { using _: Object_Class }
+Java_Class_Wrapper :: ^Java_Class_Wrapper_Class
+Java_Object_Class :: struct { using _: Ref_Counted_Class }
+Java_Object :: ^Java_Object_Class
+Java_Script_Bridge_Class :: struct { using _: Object_Class }
+Java_Script_Bridge :: ^Java_Script_Bridge_Class
+Java_Script_Object_Class :: struct { using _: Ref_Counted_Class }
+Java_Script_Object :: ^Java_Script_Object_Class
+Joint2d_Class :: struct { using _: Node2d_Class }
+Joint2d :: ^Joint2d_Class
+Joint3d_Class :: struct { using _: Node3d_Class }
+Joint3d :: ^Joint3d_Class
+Joint_Limitation3d_Class :: struct { using _: Resource_Class }
+Joint_Limitation3d :: ^Joint_Limitation3d_Class
+Joint_Limitation_Cone3d_Class :: struct { using _: Joint_Limitation3d_Class }
+Joint_Limitation_Cone3d :: ^Joint_Limitation_Cone3d_Class
+Kinematic_Collision2d_Class :: struct { using _: Ref_Counted_Class }
+Kinematic_Collision2d :: ^Kinematic_Collision2d_Class
+Kinematic_Collision3d_Class :: struct { using _: Ref_Counted_Class }
+Kinematic_Collision3d :: ^Kinematic_Collision3d_Class
+Label_Class :: struct { using _: Control_Class }
+Label :: ^Label_Class
+Label3d_Class :: struct { using _: Geometry_Instance3d_Class }
+Label3d :: ^Label3d_Class
+Label_Settings_Class :: struct { using _: Resource_Class }
+Label_Settings :: ^Label_Settings_Class
+Light2d_Class :: struct { using _: Node2d_Class }
+Light2d :: ^Light2d_Class
+Light3d_Class :: struct { using _: Visual_Instance3d_Class }
+Light3d :: ^Light3d_Class
+Light_Occluder2d_Class :: struct { using _: Node2d_Class }
+Light_Occluder2d :: ^Light_Occluder2d_Class
+Lightmap_Gi_Class :: struct { using _: Visual_Instance3d_Class }
+Lightmap_Gi :: ^Lightmap_Gi_Class
+Lightmap_Gi_Data_Class :: struct { using _: Resource_Class }
+Lightmap_Gi_Data :: ^Lightmap_Gi_Data_Class
+Lightmap_Probe_Class :: struct { using _: Node3d_Class }
+Lightmap_Probe :: ^Lightmap_Probe_Class
+Lightmapper_Class :: struct { using _: Ref_Counted_Class }
+Lightmapper :: ^Lightmapper_Class
+Lightmapper_Rd_Class :: struct { using _: Lightmapper_Class }
+Lightmapper_Rd :: ^Lightmapper_Rd_Class
+Limit_Angular_Velocity_Modifier3d_Class :: struct { using _: Skeleton_Modifier3d_Class }
+Limit_Angular_Velocity_Modifier3d :: ^Limit_Angular_Velocity_Modifier3d_Class
+Line2d_Class :: struct { using _: Node2d_Class }
+Line2d :: ^Line2d_Class
+Line_Edit_Class :: struct { using _: Control_Class }
+Line_Edit :: ^Line_Edit_Class
+Link_Button_Class :: struct { using _: Base_Button_Class }
+Link_Button :: ^Link_Button_Class
+Logger_Class :: struct { using _: Ref_Counted_Class }
+Logger :: ^Logger_Class
+Look_At_Modifier3d_Class :: struct { using _: Skeleton_Modifier3d_Class }
+Look_At_Modifier3d :: ^Look_At_Modifier3d_Class
+Main_Loop_Class :: struct { using _: Object_Class }
+Main_Loop :: ^Main_Loop_Class
+Margin_Container_Class :: struct { using _: Container_Class }
+Margin_Container :: ^Margin_Container_Class
+Marker2d_Class :: struct { using _: Node2d_Class }
+Marker2d :: ^Marker2d_Class
+Marker3d_Class :: struct { using _: Node3d_Class }
+Marker3d :: ^Marker3d_Class
+Marshalls_Class :: struct { using _: Object_Class }
+Marshalls :: ^Marshalls_Class
+Material_Class :: struct { using _: Resource_Class }
+Material :: ^Material_Class
+Menu_Bar_Class :: struct { using _: Control_Class }
+Menu_Bar :: ^Menu_Bar_Class
+Menu_Button_Class :: struct { using _: Button_Class }
+Menu_Button :: ^Menu_Button_Class
+Mesh_Class :: struct { using _: Resource_Class }
+Mesh :: ^Mesh_Class
+Mesh_Convex_Decomposition_Settings_Class :: struct { using _: Ref_Counted_Class }
+Mesh_Convex_Decomposition_Settings :: ^Mesh_Convex_Decomposition_Settings_Class
+Mesh_Data_Tool_Class :: struct { using _: Ref_Counted_Class }
+Mesh_Data_Tool :: ^Mesh_Data_Tool_Class
+Mesh_Instance2d_Class :: struct { using _: Node2d_Class }
+Mesh_Instance2d :: ^Mesh_Instance2d_Class
+Mesh_Instance3d_Class :: struct { using _: Geometry_Instance3d_Class }
+Mesh_Instance3d :: ^Mesh_Instance3d_Class
+Mesh_Library_Class :: struct { using _: Resource_Class }
+Mesh_Library :: ^Mesh_Library_Class
+Mesh_Texture_Class :: struct { using _: Texture2d_Class }
+Mesh_Texture :: ^Mesh_Texture_Class
+Method_Tweener_Class :: struct { using _: Tweener_Class }
+Method_Tweener :: ^Method_Tweener_Class
+Missing_Node_Class :: struct { using _: Node_Class }
+Missing_Node :: ^Missing_Node_Class
+Missing_Resource_Class :: struct { using _: Resource_Class }
+Missing_Resource :: ^Missing_Resource_Class
+Mobile_Vr_Interface_Class :: struct { using _: Xr_Interface_Class }
+Mobile_Vr_Interface :: ^Mobile_Vr_Interface_Class
+Modifier_Bone_Target3d_Class :: struct { using _: Skeleton_Modifier3d_Class }
+Modifier_Bone_Target3d :: ^Modifier_Bone_Target3d_Class
+Movie_Writer_Class :: struct { using _: Object_Class }
+Movie_Writer :: ^Movie_Writer_Class
+Multi_Mesh_Class :: struct { using _: Resource_Class }
+Multi_Mesh :: ^Multi_Mesh_Class
+Multi_Mesh_Instance2d_Class :: struct { using _: Node2d_Class }
+Multi_Mesh_Instance2d :: ^Multi_Mesh_Instance2d_Class
+Multi_Mesh_Instance3d_Class :: struct { using _: Geometry_Instance3d_Class }
+Multi_Mesh_Instance3d :: ^Multi_Mesh_Instance3d_Class
+Multiplayer_Api_Class :: struct { using _: Ref_Counted_Class }
+Multiplayer_Api :: ^Multiplayer_Api_Class
+Multiplayer_Api_Extension_Class :: struct { using _: Multiplayer_Api_Class }
+Multiplayer_Api_Extension :: ^Multiplayer_Api_Extension_Class
+Multiplayer_Peer_Class :: struct { using _: Packet_Peer_Class }
+Multiplayer_Peer :: ^Multiplayer_Peer_Class
+Multiplayer_Peer_Extension_Class :: struct { using _: Multiplayer_Peer_Class }
+Multiplayer_Peer_Extension :: ^Multiplayer_Peer_Extension_Class
+Multiplayer_Spawner_Class :: struct { using _: Node_Class }
+Multiplayer_Spawner :: ^Multiplayer_Spawner_Class
+Multiplayer_Synchronizer_Class :: struct { using _: Node_Class }
+Multiplayer_Synchronizer :: ^Multiplayer_Synchronizer_Class
+Mutex_Class :: struct { using _: Ref_Counted_Class }
+Mutex :: ^Mutex_Class
+Native_Menu_Class :: struct { using _: Object_Class }
+Native_Menu :: ^Native_Menu_Class
+Navigation_Agent2d_Class :: struct { using _: Node_Class }
+Navigation_Agent2d :: ^Navigation_Agent2d_Class
+Navigation_Agent3d_Class :: struct { using _: Node_Class }
+Navigation_Agent3d :: ^Navigation_Agent3d_Class
+Navigation_Link2d_Class :: struct { using _: Node2d_Class }
+Navigation_Link2d :: ^Navigation_Link2d_Class
+Navigation_Link3d_Class :: struct { using _: Node3d_Class }
+Navigation_Link3d :: ^Navigation_Link3d_Class
+Navigation_Mesh_Class :: struct { using _: Resource_Class }
+Navigation_Mesh :: ^Navigation_Mesh_Class
+Navigation_Mesh_Generator_Class :: struct { using _: Object_Class }
+Navigation_Mesh_Generator :: ^Navigation_Mesh_Generator_Class
+Navigation_Mesh_Source_Geometry_Data2d_Class :: struct { using _: Resource_Class }
+Navigation_Mesh_Source_Geometry_Data2d :: ^Navigation_Mesh_Source_Geometry_Data2d_Class
+Navigation_Mesh_Source_Geometry_Data3d_Class :: struct { using _: Resource_Class }
+Navigation_Mesh_Source_Geometry_Data3d :: ^Navigation_Mesh_Source_Geometry_Data3d_Class
+Navigation_Obstacle2d_Class :: struct { using _: Node2d_Class }
+Navigation_Obstacle2d :: ^Navigation_Obstacle2d_Class
+Navigation_Obstacle3d_Class :: struct { using _: Node3d_Class }
+Navigation_Obstacle3d :: ^Navigation_Obstacle3d_Class
+Navigation_Path_Query_Parameters2d_Class :: struct { using _: Ref_Counted_Class }
+Navigation_Path_Query_Parameters2d :: ^Navigation_Path_Query_Parameters2d_Class
+Navigation_Path_Query_Parameters3d_Class :: struct { using _: Ref_Counted_Class }
+Navigation_Path_Query_Parameters3d :: ^Navigation_Path_Query_Parameters3d_Class
+Navigation_Path_Query_Result2d_Class :: struct { using _: Ref_Counted_Class }
+Navigation_Path_Query_Result2d :: ^Navigation_Path_Query_Result2d_Class
+Navigation_Path_Query_Result3d_Class :: struct { using _: Ref_Counted_Class }
+Navigation_Path_Query_Result3d :: ^Navigation_Path_Query_Result3d_Class
+Navigation_Polygon_Class :: struct { using _: Resource_Class }
+Navigation_Polygon :: ^Navigation_Polygon_Class
+Navigation_Region2d_Class :: struct { using _: Node2d_Class }
+Navigation_Region2d :: ^Navigation_Region2d_Class
+Navigation_Region3d_Class :: struct { using _: Node3d_Class }
+Navigation_Region3d :: ^Navigation_Region3d_Class
+Navigation_Server2d_Class :: struct { using _: Object_Class }
+Navigation_Server2d :: ^Navigation_Server2d_Class
+Navigation_Server2d_Manager_Class :: struct { using _: Object_Class }
+Navigation_Server2d_Manager :: ^Navigation_Server2d_Manager_Class
+Navigation_Server3d_Class :: struct { using _: Object_Class }
+Navigation_Server3d :: ^Navigation_Server3d_Class
+Navigation_Server3d_Manager_Class :: struct { using _: Object_Class }
+Navigation_Server3d_Manager :: ^Navigation_Server3d_Manager_Class
+Nine_Patch_Rect_Class :: struct { using _: Control_Class }
+Nine_Patch_Rect :: ^Nine_Patch_Rect_Class
+Node_Class :: struct { using _: Object_Class }
+Node :: ^Node_Class
+Node2d_Class :: struct { using _: Canvas_Item_Class }
+Node2d :: ^Node2d_Class
+Node3d_Class :: struct { using _: Node_Class }
+Node3d :: ^Node3d_Class
+Node3d_Gizmo_Class :: struct { using _: Ref_Counted_Class }
+Node3d_Gizmo :: ^Node3d_Gizmo_Class
+Noise_Class :: struct { using _: Resource_Class }
+Noise :: ^Noise_Class
+Noise_Texture2d_Class :: struct { using _: Texture2d_Class }
+Noise_Texture2d :: ^Noise_Texture2d_Class
+Noise_Texture3d_Class :: struct { using _: Texture3d_Class }
+Noise_Texture3d :: ^Noise_Texture3d_Class
+Orm_Material3d_Class :: struct { using _: Base_Material3d_Class }
+Orm_Material3d :: ^Orm_Material3d_Class
+Os_Class :: struct { using _: Object_Class }
+Os :: ^Os_Class
+Occluder3d_Class :: struct { using _: Resource_Class }
+Occluder3d :: ^Occluder3d_Class
+Occluder_Instance3d_Class :: struct { using _: Visual_Instance3d_Class }
+Occluder_Instance3d :: ^Occluder_Instance3d_Class
+Occluder_Polygon2d_Class :: struct { using _: Resource_Class }
+Occluder_Polygon2d :: ^Occluder_Polygon2d_Class
+Offline_Multiplayer_Peer_Class :: struct { using _: Multiplayer_Peer_Class }
+Offline_Multiplayer_Peer :: ^Offline_Multiplayer_Peer_Class
+Ogg_Packet_Sequence_Class :: struct { using _: Resource_Class }
+Ogg_Packet_Sequence :: ^Ogg_Packet_Sequence_Class
+Ogg_Packet_Sequence_Playback_Class :: struct { using _: Ref_Counted_Class }
+Ogg_Packet_Sequence_Playback :: ^Ogg_Packet_Sequence_Playback_Class
+Omni_Light3d_Class :: struct { using _: Light3d_Class }
+Omni_Light3d :: ^Omni_Light3d_Class
+Open_Xrapi_Extension_Class :: struct { using _: Ref_Counted_Class }
+Open_Xrapi_Extension :: ^Open_Xrapi_Extension_Class
+Open_Xr_Action_Class :: struct { using _: Resource_Class }
+Open_Xr_Action :: ^Open_Xr_Action_Class
+Open_Xr_Action_Binding_Modifier_Class :: struct { using _: Open_Xr_Binding_Modifier_Class }
+Open_Xr_Action_Binding_Modifier :: ^Open_Xr_Action_Binding_Modifier_Class
+Open_Xr_Action_Map_Class :: struct { using _: Resource_Class }
+Open_Xr_Action_Map :: ^Open_Xr_Action_Map_Class
+Open_Xr_Action_Set_Class :: struct { using _: Resource_Class }
+Open_Xr_Action_Set :: ^Open_Xr_Action_Set_Class
+Open_Xr_Analog_Threshold_Modifier_Class :: struct { using _: Open_Xr_Action_Binding_Modifier_Class }
+Open_Xr_Analog_Threshold_Modifier :: ^Open_Xr_Analog_Threshold_Modifier_Class
+Open_Xr_Anchor_Tracker_Class :: struct { using _: Open_Xr_Spatial_Entity_Tracker_Class }
+Open_Xr_Anchor_Tracker :: ^Open_Xr_Anchor_Tracker_Class
+Open_Xr_Android_Thread_Settings_Extension_Class :: struct { using _: Open_Xr_Extension_Wrapper_Class }
+Open_Xr_Android_Thread_Settings_Extension :: ^Open_Xr_Android_Thread_Settings_Extension_Class
+Open_Xr_Binding_Modifier_Class :: struct { using _: Resource_Class }
+Open_Xr_Binding_Modifier :: ^Open_Xr_Binding_Modifier_Class
+Open_Xr_Binding_Modifier_Editor_Class :: struct { using _: Panel_Container_Class }
+Open_Xr_Binding_Modifier_Editor :: ^Open_Xr_Binding_Modifier_Editor_Class
+Open_Xr_Composition_Layer_Class :: struct { using _: Node3d_Class }
+Open_Xr_Composition_Layer :: ^Open_Xr_Composition_Layer_Class
+Open_Xr_Composition_Layer_Cylinder_Class :: struct { using _: Open_Xr_Composition_Layer_Class }
+Open_Xr_Composition_Layer_Cylinder :: ^Open_Xr_Composition_Layer_Cylinder_Class
+Open_Xr_Composition_Layer_Equirect_Class :: struct { using _: Open_Xr_Composition_Layer_Class }
+Open_Xr_Composition_Layer_Equirect :: ^Open_Xr_Composition_Layer_Equirect_Class
+Open_Xr_Composition_Layer_Quad_Class :: struct { using _: Open_Xr_Composition_Layer_Class }
+Open_Xr_Composition_Layer_Quad :: ^Open_Xr_Composition_Layer_Quad_Class
+Open_Xr_Dpad_Binding_Modifier_Class :: struct { using _: Open_Xrip_Binding_Modifier_Class }
+Open_Xr_Dpad_Binding_Modifier :: ^Open_Xr_Dpad_Binding_Modifier_Class
+Open_Xr_Extension_Wrapper_Class :: struct { using _: Object_Class }
+Open_Xr_Extension_Wrapper :: ^Open_Xr_Extension_Wrapper_Class
+Open_Xr_Extension_Wrapper_Extension_Class :: struct { using _: Open_Xr_Extension_Wrapper_Class }
+Open_Xr_Extension_Wrapper_Extension :: ^Open_Xr_Extension_Wrapper_Extension_Class
+Open_Xr_Frame_Synthesis_Extension_Class :: struct { using _: Open_Xr_Extension_Wrapper_Class }
+Open_Xr_Frame_Synthesis_Extension :: ^Open_Xr_Frame_Synthesis_Extension_Class
+Open_Xr_Future_Extension_Class :: struct { using _: Open_Xr_Extension_Wrapper_Class }
+Open_Xr_Future_Extension :: ^Open_Xr_Future_Extension_Class
+Open_Xr_Future_Result_Class :: struct { using _: Ref_Counted_Class }
+Open_Xr_Future_Result :: ^Open_Xr_Future_Result_Class
+Open_Xr_Hand_Class :: struct { using _: Node3d_Class }
+Open_Xr_Hand :: ^Open_Xr_Hand_Class
+Open_Xr_Haptic_Base_Class :: struct { using _: Resource_Class }
+Open_Xr_Haptic_Base :: ^Open_Xr_Haptic_Base_Class
+Open_Xr_Haptic_Vibration_Class :: struct { using _: Open_Xr_Haptic_Base_Class }
+Open_Xr_Haptic_Vibration :: ^Open_Xr_Haptic_Vibration_Class
+Open_Xrip_Binding_Class :: struct { using _: Resource_Class }
+Open_Xrip_Binding :: ^Open_Xrip_Binding_Class
+Open_Xrip_Binding_Modifier_Class :: struct { using _: Open_Xr_Binding_Modifier_Class }
+Open_Xrip_Binding_Modifier :: ^Open_Xrip_Binding_Modifier_Class
+Open_Xr_Interaction_Profile_Class :: struct { using _: Resource_Class }
+Open_Xr_Interaction_Profile :: ^Open_Xr_Interaction_Profile_Class
+Open_Xr_Interaction_Profile_Editor_Class :: struct { using _: Open_Xr_Interaction_Profile_Editor_Base_Class }
+Open_Xr_Interaction_Profile_Editor :: ^Open_Xr_Interaction_Profile_Editor_Class
+Open_Xr_Interaction_Profile_Editor_Base_Class :: struct { using _: H_Box_Container_Class }
+Open_Xr_Interaction_Profile_Editor_Base :: ^Open_Xr_Interaction_Profile_Editor_Base_Class
+Open_Xr_Interaction_Profile_Metadata_Class :: struct { using _: Object_Class }
+Open_Xr_Interaction_Profile_Metadata :: ^Open_Xr_Interaction_Profile_Metadata_Class
+Open_Xr_Interface_Class :: struct { using _: Xr_Interface_Class }
+Open_Xr_Interface :: ^Open_Xr_Interface_Class
+Open_Xr_Marker_Tracker_Class :: struct { using _: Open_Xr_Spatial_Entity_Tracker_Class }
+Open_Xr_Marker_Tracker :: ^Open_Xr_Marker_Tracker_Class
+Open_Xr_Plane_Tracker_Class :: struct { using _: Open_Xr_Spatial_Entity_Tracker_Class }
+Open_Xr_Plane_Tracker :: ^Open_Xr_Plane_Tracker_Class
+Open_Xr_Render_Model_Class :: struct { using _: Node3d_Class }
+Open_Xr_Render_Model :: ^Open_Xr_Render_Model_Class
+Open_Xr_Render_Model_Extension_Class :: struct { using _: Open_Xr_Extension_Wrapper_Class }
+Open_Xr_Render_Model_Extension :: ^Open_Xr_Render_Model_Extension_Class
+Open_Xr_Render_Model_Manager_Class :: struct { using _: Node3d_Class }
+Open_Xr_Render_Model_Manager :: ^Open_Xr_Render_Model_Manager_Class
+Open_Xr_Spatial_Anchor_Capability_Class :: struct { using _: Open_Xr_Extension_Wrapper_Class }
+Open_Xr_Spatial_Anchor_Capability :: ^Open_Xr_Spatial_Anchor_Capability_Class
+Open_Xr_Spatial_Capability_Configuration_Anchor_Class :: struct { using _: Open_Xr_Spatial_Capability_Configuration_Base_Header_Class }
+Open_Xr_Spatial_Capability_Configuration_Anchor :: ^Open_Xr_Spatial_Capability_Configuration_Anchor_Class
+Open_Xr_Spatial_Capability_Configuration_April_Tag_Class :: struct { using _: Open_Xr_Spatial_Capability_Configuration_Base_Header_Class }
+Open_Xr_Spatial_Capability_Configuration_April_Tag :: ^Open_Xr_Spatial_Capability_Configuration_April_Tag_Class
+Open_Xr_Spatial_Capability_Configuration_Aruco_Class :: struct { using _: Open_Xr_Spatial_Capability_Configuration_Base_Header_Class }
+Open_Xr_Spatial_Capability_Configuration_Aruco :: ^Open_Xr_Spatial_Capability_Configuration_Aruco_Class
+Open_Xr_Spatial_Capability_Configuration_Base_Header_Class :: struct { using _: Ref_Counted_Class }
+Open_Xr_Spatial_Capability_Configuration_Base_Header :: ^Open_Xr_Spatial_Capability_Configuration_Base_Header_Class
+Open_Xr_Spatial_Capability_Configuration_Micro_Qr_Code_Class :: struct { using _: Open_Xr_Spatial_Capability_Configuration_Base_Header_Class }
+Open_Xr_Spatial_Capability_Configuration_Micro_Qr_Code :: ^Open_Xr_Spatial_Capability_Configuration_Micro_Qr_Code_Class
+Open_Xr_Spatial_Capability_Configuration_Plane_Tracking_Class :: struct { using _: Open_Xr_Spatial_Capability_Configuration_Base_Header_Class }
+Open_Xr_Spatial_Capability_Configuration_Plane_Tracking :: ^Open_Xr_Spatial_Capability_Configuration_Plane_Tracking_Class
+Open_Xr_Spatial_Capability_Configuration_Qr_Code_Class :: struct { using _: Open_Xr_Spatial_Capability_Configuration_Base_Header_Class }
+Open_Xr_Spatial_Capability_Configuration_Qr_Code :: ^Open_Xr_Spatial_Capability_Configuration_Qr_Code_Class
+Open_Xr_Spatial_Component_Anchor_List_Class :: struct { using _: Open_Xr_Spatial_Component_Data_Class }
+Open_Xr_Spatial_Component_Anchor_List :: ^Open_Xr_Spatial_Component_Anchor_List_Class
+Open_Xr_Spatial_Component_Bounded2d_List_Class :: struct { using _: Open_Xr_Spatial_Component_Data_Class }
+Open_Xr_Spatial_Component_Bounded2d_List :: ^Open_Xr_Spatial_Component_Bounded2d_List_Class
+Open_Xr_Spatial_Component_Bounded3d_List_Class :: struct { using _: Open_Xr_Spatial_Component_Data_Class }
+Open_Xr_Spatial_Component_Bounded3d_List :: ^Open_Xr_Spatial_Component_Bounded3d_List_Class
+Open_Xr_Spatial_Component_Data_Class :: struct { using _: Ref_Counted_Class }
+Open_Xr_Spatial_Component_Data :: ^Open_Xr_Spatial_Component_Data_Class
+Open_Xr_Spatial_Component_Marker_List_Class :: struct { using _: Open_Xr_Spatial_Component_Data_Class }
+Open_Xr_Spatial_Component_Marker_List :: ^Open_Xr_Spatial_Component_Marker_List_Class
+Open_Xr_Spatial_Component_Mesh2d_List_Class :: struct { using _: Open_Xr_Spatial_Component_Data_Class }
+Open_Xr_Spatial_Component_Mesh2d_List :: ^Open_Xr_Spatial_Component_Mesh2d_List_Class
+Open_Xr_Spatial_Component_Mesh3d_List_Class :: struct { using _: Open_Xr_Spatial_Component_Data_Class }
+Open_Xr_Spatial_Component_Mesh3d_List :: ^Open_Xr_Spatial_Component_Mesh3d_List_Class
+Open_Xr_Spatial_Component_Parent_List_Class :: struct { using _: Open_Xr_Spatial_Component_Data_Class }
+Open_Xr_Spatial_Component_Parent_List :: ^Open_Xr_Spatial_Component_Parent_List_Class
+Open_Xr_Spatial_Component_Persistence_List_Class :: struct { using _: Open_Xr_Spatial_Component_Data_Class }
+Open_Xr_Spatial_Component_Persistence_List :: ^Open_Xr_Spatial_Component_Persistence_List_Class
+Open_Xr_Spatial_Component_Plane_Alignment_List_Class :: struct { using _: Open_Xr_Spatial_Component_Data_Class }
+Open_Xr_Spatial_Component_Plane_Alignment_List :: ^Open_Xr_Spatial_Component_Plane_Alignment_List_Class
+Open_Xr_Spatial_Component_Plane_Semantic_Label_List_Class :: struct { using _: Open_Xr_Spatial_Component_Data_Class }
+Open_Xr_Spatial_Component_Plane_Semantic_Label_List :: ^Open_Xr_Spatial_Component_Plane_Semantic_Label_List_Class
+Open_Xr_Spatial_Component_Polygon2d_List_Class :: struct { using _: Open_Xr_Spatial_Component_Data_Class }
+Open_Xr_Spatial_Component_Polygon2d_List :: ^Open_Xr_Spatial_Component_Polygon2d_List_Class
+Open_Xr_Spatial_Context_Persistence_Config_Class :: struct { using _: Open_Xr_Structure_Base_Class }
+Open_Xr_Spatial_Context_Persistence_Config :: ^Open_Xr_Spatial_Context_Persistence_Config_Class
+Open_Xr_Spatial_Entity_Extension_Class :: struct { using _: Open_Xr_Extension_Wrapper_Class }
+Open_Xr_Spatial_Entity_Extension :: ^Open_Xr_Spatial_Entity_Extension_Class
+Open_Xr_Spatial_Entity_Tracker_Class :: struct { using _: Xr_Positional_Tracker_Class }
+Open_Xr_Spatial_Entity_Tracker :: ^Open_Xr_Spatial_Entity_Tracker_Class
+Open_Xr_Spatial_Marker_Tracking_Capability_Class :: struct { using _: Open_Xr_Extension_Wrapper_Class }
+Open_Xr_Spatial_Marker_Tracking_Capability :: ^Open_Xr_Spatial_Marker_Tracking_Capability_Class
+Open_Xr_Spatial_Plane_Tracking_Capability_Class :: struct { using _: Open_Xr_Extension_Wrapper_Class }
+Open_Xr_Spatial_Plane_Tracking_Capability :: ^Open_Xr_Spatial_Plane_Tracking_Capability_Class
+Open_Xr_Spatial_Query_Result_Data_Class :: struct { using _: Open_Xr_Spatial_Component_Data_Class }
+Open_Xr_Spatial_Query_Result_Data :: ^Open_Xr_Spatial_Query_Result_Data_Class
+Open_Xr_Structure_Base_Class :: struct { using _: Ref_Counted_Class }
+Open_Xr_Structure_Base :: ^Open_Xr_Structure_Base_Class
+Open_Xr_Visibility_Mask_Class :: struct { using _: Visual_Instance3d_Class }
+Open_Xr_Visibility_Mask :: ^Open_Xr_Visibility_Mask_Class
+Optimized_Translation_Class :: struct { using _: Translation_Class }
+Optimized_Translation :: ^Optimized_Translation_Class
+Option_Button_Class :: struct { using _: Button_Class }
+Option_Button :: ^Option_Button_Class
+Pck_Packer_Class :: struct { using _: Ref_Counted_Class }
+Pck_Packer :: ^Pck_Packer_Class
+Packed_Data_Container_Class :: struct { using _: Resource_Class }
+Packed_Data_Container :: ^Packed_Data_Container_Class
+Packed_Data_Container_Ref_Class :: struct { using _: Ref_Counted_Class }
+Packed_Data_Container_Ref :: ^Packed_Data_Container_Ref_Class
+Packed_Scene_Class :: struct { using _: Resource_Class }
+Packed_Scene :: ^Packed_Scene_Class
+Packet_Peer_Class :: struct { using _: Ref_Counted_Class }
+Packet_Peer :: ^Packet_Peer_Class
+Packet_Peer_Dtls_Class :: struct { using _: Packet_Peer_Class }
+Packet_Peer_Dtls :: ^Packet_Peer_Dtls_Class
+Packet_Peer_Extension_Class :: struct { using _: Packet_Peer_Class }
+Packet_Peer_Extension :: ^Packet_Peer_Extension_Class
+Packet_Peer_Stream_Class :: struct { using _: Packet_Peer_Class }
+Packet_Peer_Stream :: ^Packet_Peer_Stream_Class
+Packet_Peer_Udp_Class :: struct { using _: Packet_Peer_Class }
+Packet_Peer_Udp :: ^Packet_Peer_Udp_Class
+Panel_Class :: struct { using _: Control_Class }
+Panel :: ^Panel_Class
+Panel_Container_Class :: struct { using _: Container_Class }
+Panel_Container :: ^Panel_Container_Class
+Panorama_Sky_Material_Class :: struct { using _: Material_Class }
+Panorama_Sky_Material :: ^Panorama_Sky_Material_Class
+Parallax2d_Class :: struct { using _: Node2d_Class }
+Parallax2d :: ^Parallax2d_Class
+Parallax_Background_Class :: struct { using _: Canvas_Layer_Class }
+Parallax_Background :: ^Parallax_Background_Class
+Parallax_Layer_Class :: struct { using _: Node2d_Class }
+Parallax_Layer :: ^Parallax_Layer_Class
+Particle_Process_Material_Class :: struct { using _: Material_Class }
+Particle_Process_Material :: ^Particle_Process_Material_Class
+Path2d_Class :: struct { using _: Node2d_Class }
+Path2d :: ^Path2d_Class
+Path3d_Class :: struct { using _: Node3d_Class }
+Path3d :: ^Path3d_Class
+Path_Follow2d_Class :: struct { using _: Node2d_Class }
+Path_Follow2d :: ^Path_Follow2d_Class
+Path_Follow3d_Class :: struct { using _: Node3d_Class }
+Path_Follow3d :: ^Path_Follow3d_Class
+Performance_Class :: struct { using _: Object_Class }
+Performance :: ^Performance_Class
+Physical_Bone2d_Class :: struct { using _: Rigid_Body2d_Class }
+Physical_Bone2d :: ^Physical_Bone2d_Class
+Physical_Bone3d_Class :: struct { using _: Physics_Body3d_Class }
+Physical_Bone3d :: ^Physical_Bone3d_Class
+Physical_Bone_Simulator3d_Class :: struct { using _: Skeleton_Modifier3d_Class }
+Physical_Bone_Simulator3d :: ^Physical_Bone_Simulator3d_Class
+Physical_Sky_Material_Class :: struct { using _: Material_Class }
+Physical_Sky_Material :: ^Physical_Sky_Material_Class
+Physics_Body2d_Class :: struct { using _: Collision_Object2d_Class }
+Physics_Body2d :: ^Physics_Body2d_Class
+Physics_Body3d_Class :: struct { using _: Collision_Object3d_Class }
+Physics_Body3d :: ^Physics_Body3d_Class
+Physics_Direct_Body_State2d_Class :: struct { using _: Object_Class }
+Physics_Direct_Body_State2d :: ^Physics_Direct_Body_State2d_Class
+Physics_Direct_Body_State2d_Extension_Class :: struct { using _: Physics_Direct_Body_State2d_Class }
+Physics_Direct_Body_State2d_Extension :: ^Physics_Direct_Body_State2d_Extension_Class
+Physics_Direct_Body_State3d_Class :: struct { using _: Object_Class }
+Physics_Direct_Body_State3d :: ^Physics_Direct_Body_State3d_Class
+Physics_Direct_Body_State3d_Extension_Class :: struct { using _: Physics_Direct_Body_State3d_Class }
+Physics_Direct_Body_State3d_Extension :: ^Physics_Direct_Body_State3d_Extension_Class
+Physics_Direct_Space_State2d_Class :: struct { using _: Object_Class }
+Physics_Direct_Space_State2d :: ^Physics_Direct_Space_State2d_Class
+Physics_Direct_Space_State2d_Extension_Class :: struct { using _: Physics_Direct_Space_State2d_Class }
+Physics_Direct_Space_State2d_Extension :: ^Physics_Direct_Space_State2d_Extension_Class
+Physics_Direct_Space_State3d_Class :: struct { using _: Object_Class }
+Physics_Direct_Space_State3d :: ^Physics_Direct_Space_State3d_Class
+Physics_Direct_Space_State3d_Extension_Class :: struct { using _: Physics_Direct_Space_State3d_Class }
+Physics_Direct_Space_State3d_Extension :: ^Physics_Direct_Space_State3d_Extension_Class
+Physics_Material_Class :: struct { using _: Resource_Class }
+Physics_Material :: ^Physics_Material_Class
+Physics_Point_Query_Parameters2d_Class :: struct { using _: Ref_Counted_Class }
+Physics_Point_Query_Parameters2d :: ^Physics_Point_Query_Parameters2d_Class
+Physics_Point_Query_Parameters3d_Class :: struct { using _: Ref_Counted_Class }
+Physics_Point_Query_Parameters3d :: ^Physics_Point_Query_Parameters3d_Class
+Physics_Ray_Query_Parameters2d_Class :: struct { using _: Ref_Counted_Class }
+Physics_Ray_Query_Parameters2d :: ^Physics_Ray_Query_Parameters2d_Class
+Physics_Ray_Query_Parameters3d_Class :: struct { using _: Ref_Counted_Class }
+Physics_Ray_Query_Parameters3d :: ^Physics_Ray_Query_Parameters3d_Class
+Physics_Server2d_Class :: struct { using _: Object_Class }
+Physics_Server2d :: ^Physics_Server2d_Class
+Physics_Server2d_Extension_Class :: struct { using _: Physics_Server2d_Class }
+Physics_Server2d_Extension :: ^Physics_Server2d_Extension_Class
+Physics_Server2d_Manager_Class :: struct { using _: Object_Class }
+Physics_Server2d_Manager :: ^Physics_Server2d_Manager_Class
+Physics_Server3d_Class :: struct { using _: Object_Class }
+Physics_Server3d :: ^Physics_Server3d_Class
+Physics_Server3d_Extension_Class :: struct { using _: Physics_Server3d_Class }
+Physics_Server3d_Extension :: ^Physics_Server3d_Extension_Class
+Physics_Server3d_Manager_Class :: struct { using _: Object_Class }
+Physics_Server3d_Manager :: ^Physics_Server3d_Manager_Class
+Physics_Server3d_Rendering_Server_Handler_Class :: struct { using _: Object_Class }
+Physics_Server3d_Rendering_Server_Handler :: ^Physics_Server3d_Rendering_Server_Handler_Class
+Physics_Shape_Query_Parameters2d_Class :: struct { using _: Ref_Counted_Class }
+Physics_Shape_Query_Parameters2d :: ^Physics_Shape_Query_Parameters2d_Class
+Physics_Shape_Query_Parameters3d_Class :: struct { using _: Ref_Counted_Class }
+Physics_Shape_Query_Parameters3d :: ^Physics_Shape_Query_Parameters3d_Class
+Physics_Test_Motion_Parameters2d_Class :: struct { using _: Ref_Counted_Class }
+Physics_Test_Motion_Parameters2d :: ^Physics_Test_Motion_Parameters2d_Class
+Physics_Test_Motion_Parameters3d_Class :: struct { using _: Ref_Counted_Class }
+Physics_Test_Motion_Parameters3d :: ^Physics_Test_Motion_Parameters3d_Class
+Physics_Test_Motion_Result2d_Class :: struct { using _: Ref_Counted_Class }
+Physics_Test_Motion_Result2d :: ^Physics_Test_Motion_Result2d_Class
+Physics_Test_Motion_Result3d_Class :: struct { using _: Ref_Counted_Class }
+Physics_Test_Motion_Result3d :: ^Physics_Test_Motion_Result3d_Class
+Pin_Joint2d_Class :: struct { using _: Joint2d_Class }
+Pin_Joint2d :: ^Pin_Joint2d_Class
+Pin_Joint3d_Class :: struct { using _: Joint3d_Class }
+Pin_Joint3d :: ^Pin_Joint3d_Class
+Placeholder_Cubemap_Class :: struct { using _: Placeholder_Texture_Layered_Class }
+Placeholder_Cubemap :: ^Placeholder_Cubemap_Class
+Placeholder_Cubemap_Array_Class :: struct { using _: Placeholder_Texture_Layered_Class }
+Placeholder_Cubemap_Array :: ^Placeholder_Cubemap_Array_Class
+Placeholder_Material_Class :: struct { using _: Material_Class }
+Placeholder_Material :: ^Placeholder_Material_Class
+Placeholder_Mesh_Class :: struct { using _: Mesh_Class }
+Placeholder_Mesh :: ^Placeholder_Mesh_Class
+Placeholder_Texture2d_Class :: struct { using _: Texture2d_Class }
+Placeholder_Texture2d :: ^Placeholder_Texture2d_Class
+Placeholder_Texture2d_Array_Class :: struct { using _: Placeholder_Texture_Layered_Class }
+Placeholder_Texture2d_Array :: ^Placeholder_Texture2d_Array_Class
+Placeholder_Texture3d_Class :: struct { using _: Texture3d_Class }
+Placeholder_Texture3d :: ^Placeholder_Texture3d_Class
+Placeholder_Texture_Layered_Class :: struct { using _: Texture_Layered_Class }
+Placeholder_Texture_Layered :: ^Placeholder_Texture_Layered_Class
+Plane_Mesh_Class :: struct { using _: Primitive_Mesh_Class }
+Plane_Mesh :: ^Plane_Mesh_Class
+Point_Light2d_Class :: struct { using _: Light2d_Class }
+Point_Light2d :: ^Point_Light2d_Class
+Point_Mesh_Class :: struct { using _: Primitive_Mesh_Class }
+Point_Mesh :: ^Point_Mesh_Class
+Polygon2d_Class :: struct { using _: Node2d_Class }
+Polygon2d :: ^Polygon2d_Class
+Polygon_Occluder3d_Class :: struct { using _: Occluder3d_Class }
+Polygon_Occluder3d :: ^Polygon_Occluder3d_Class
+Polygon_Path_Finder_Class :: struct { using _: Resource_Class }
+Polygon_Path_Finder :: ^Polygon_Path_Finder_Class
+Popup_Class :: struct { using _: Window_Class }
+Popup :: ^Popup_Class
+Popup_Menu_Class :: struct { using _: Popup_Class }
+Popup_Menu :: ^Popup_Menu_Class
+Popup_Panel_Class :: struct { using _: Popup_Class }
+Popup_Panel :: ^Popup_Panel_Class
+Portable_Compressed_Texture2d_Class :: struct { using _: Texture2d_Class }
+Portable_Compressed_Texture2d :: ^Portable_Compressed_Texture2d_Class
+Primitive_Mesh_Class :: struct { using _: Mesh_Class }
+Primitive_Mesh :: ^Primitive_Mesh_Class
+Prism_Mesh_Class :: struct { using _: Primitive_Mesh_Class }
+Prism_Mesh :: ^Prism_Mesh_Class
+Procedural_Sky_Material_Class :: struct { using _: Material_Class }
+Procedural_Sky_Material :: ^Procedural_Sky_Material_Class
+Progress_Bar_Class :: struct { using _: Range_Class }
+Progress_Bar :: ^Progress_Bar_Class
+Project_Settings_Class :: struct { using _: Object_Class }
+Project_Settings :: ^Project_Settings_Class
+Property_Tweener_Class :: struct { using _: Tweener_Class }
+Property_Tweener :: ^Property_Tweener_Class
+Quad_Mesh_Class :: struct { using _: Plane_Mesh_Class }
+Quad_Mesh :: ^Quad_Mesh_Class
+Quad_Occluder3d_Class :: struct { using _: Occluder3d_Class }
+Quad_Occluder3d :: ^Quad_Occluder3d_Class
+Rd_Acceleration_Structure_Geometry_Class :: struct { using _: Ref_Counted_Class }
+Rd_Acceleration_Structure_Geometry :: ^Rd_Acceleration_Structure_Geometry_Class
+Rd_Acceleration_Structure_Instance_Class :: struct { using _: Ref_Counted_Class }
+Rd_Acceleration_Structure_Instance :: ^Rd_Acceleration_Structure_Instance_Class
+Rd_Attachment_Format_Class :: struct { using _: Ref_Counted_Class }
+Rd_Attachment_Format :: ^Rd_Attachment_Format_Class
+Rd_Framebuffer_Pass_Class :: struct { using _: Ref_Counted_Class }
+Rd_Framebuffer_Pass :: ^Rd_Framebuffer_Pass_Class
+Rd_Hit_Group_Class :: struct { using _: Ref_Counted_Class }
+Rd_Hit_Group :: ^Rd_Hit_Group_Class
+Rd_Pipeline_Color_Blend_State_Class :: struct { using _: Ref_Counted_Class }
+Rd_Pipeline_Color_Blend_State :: ^Rd_Pipeline_Color_Blend_State_Class
+Rd_Pipeline_Color_Blend_State_Attachment_Class :: struct { using _: Ref_Counted_Class }
+Rd_Pipeline_Color_Blend_State_Attachment :: ^Rd_Pipeline_Color_Blend_State_Attachment_Class
+Rd_Pipeline_Depth_Stencil_State_Class :: struct { using _: Ref_Counted_Class }
+Rd_Pipeline_Depth_Stencil_State :: ^Rd_Pipeline_Depth_Stencil_State_Class
+Rd_Pipeline_Multisample_State_Class :: struct { using _: Ref_Counted_Class }
+Rd_Pipeline_Multisample_State :: ^Rd_Pipeline_Multisample_State_Class
+Rd_Pipeline_Rasterization_State_Class :: struct { using _: Ref_Counted_Class }
+Rd_Pipeline_Rasterization_State :: ^Rd_Pipeline_Rasterization_State_Class
+Rd_Pipeline_Shader_Class :: struct { using _: Ref_Counted_Class }
+Rd_Pipeline_Shader :: ^Rd_Pipeline_Shader_Class
+Rd_Pipeline_Specialization_Constant_Class :: struct { using _: Ref_Counted_Class }
+Rd_Pipeline_Specialization_Constant :: ^Rd_Pipeline_Specialization_Constant_Class
+Rd_Sampler_State_Class :: struct { using _: Ref_Counted_Class }
+Rd_Sampler_State :: ^Rd_Sampler_State_Class
+Rd_Shader_File_Class :: struct { using _: Resource_Class }
+Rd_Shader_File :: ^Rd_Shader_File_Class
+Rd_Shader_Spirv_Class :: struct { using _: Resource_Class }
+Rd_Shader_Spirv :: ^Rd_Shader_Spirv_Class
+Rd_Shader_Source_Class :: struct { using _: Ref_Counted_Class }
+Rd_Shader_Source :: ^Rd_Shader_Source_Class
+Rd_Texture_Format_Class :: struct { using _: Ref_Counted_Class }
+Rd_Texture_Format :: ^Rd_Texture_Format_Class
+Rd_Texture_View_Class :: struct { using _: Ref_Counted_Class }
+Rd_Texture_View :: ^Rd_Texture_View_Class
+Rd_Uniform_Class :: struct { using _: Ref_Counted_Class }
+Rd_Uniform :: ^Rd_Uniform_Class
+Rd_Vertex_Attribute_Class :: struct { using _: Ref_Counted_Class }
+Rd_Vertex_Attribute :: ^Rd_Vertex_Attribute_Class
+Random_Number_Generator_Class :: struct { using _: Ref_Counted_Class }
+Random_Number_Generator :: ^Random_Number_Generator_Class
+Range_Class :: struct { using _: Control_Class }
+Range :: ^Range_Class
+Ray_Cast2d_Class :: struct { using _: Node2d_Class }
+Ray_Cast2d :: ^Ray_Cast2d_Class
+Ray_Cast3d_Class :: struct { using _: Node3d_Class }
+Ray_Cast3d :: ^Ray_Cast3d_Class
+Rectangle_Shape2d_Class :: struct { using _: Shape2d_Class }
+Rectangle_Shape2d :: ^Rectangle_Shape2d_Class
+Reference_Rect_Class :: struct { using _: Control_Class }
+Reference_Rect :: ^Reference_Rect_Class
+Reflection_Probe_Class :: struct { using _: Visual_Instance3d_Class }
+Reflection_Probe :: ^Reflection_Probe_Class
+Reg_Ex_Class :: struct { using _: Ref_Counted_Class }
+Reg_Ex :: ^Reg_Ex_Class
+Reg_Ex_Match_Class :: struct { using _: Ref_Counted_Class }
+Reg_Ex_Match :: ^Reg_Ex_Match_Class
+Remote_Transform2d_Class :: struct { using _: Node2d_Class }
+Remote_Transform2d :: ^Remote_Transform2d_Class
+Remote_Transform3d_Class :: struct { using _: Node3d_Class }
+Remote_Transform3d :: ^Remote_Transform3d_Class
+Render_Data_Class :: struct { using _: Object_Class }
+Render_Data :: ^Render_Data_Class
+Render_Data_Extension_Class :: struct { using _: Render_Data_Class }
+Render_Data_Extension :: ^Render_Data_Extension_Class
+Render_Data_Rd_Class :: struct { using _: Render_Data_Class }
+Render_Data_Rd :: ^Render_Data_Rd_Class
+Render_Scene_Buffers_Class :: struct { using _: Ref_Counted_Class }
+Render_Scene_Buffers :: ^Render_Scene_Buffers_Class
+Render_Scene_Buffers_Configuration_Class :: struct { using _: Ref_Counted_Class }
+Render_Scene_Buffers_Configuration :: ^Render_Scene_Buffers_Configuration_Class
+Render_Scene_Buffers_Extension_Class :: struct { using _: Render_Scene_Buffers_Class }
+Render_Scene_Buffers_Extension :: ^Render_Scene_Buffers_Extension_Class
+Render_Scene_Buffers_Rd_Class :: struct { using _: Render_Scene_Buffers_Class }
+Render_Scene_Buffers_Rd :: ^Render_Scene_Buffers_Rd_Class
+Render_Scene_Data_Class :: struct { using _: Object_Class }
+Render_Scene_Data :: ^Render_Scene_Data_Class
+Render_Scene_Data_Extension_Class :: struct { using _: Render_Scene_Data_Class }
+Render_Scene_Data_Extension :: ^Render_Scene_Data_Extension_Class
+Render_Scene_Data_Rd_Class :: struct { using _: Render_Scene_Data_Class }
+Render_Scene_Data_Rd :: ^Render_Scene_Data_Rd_Class
+Rendering_Device_Class :: struct { using _: Object_Class }
+Rendering_Device :: ^Rendering_Device_Class
+Rendering_Server_Class :: struct { using _: Object_Class }
+Rendering_Server :: ^Rendering_Server_Class
+Resource_Class :: struct { using _: Ref_Counted_Class }
+Resource :: ^Resource_Class
+Resource_Format_Loader_Class :: struct { using _: Ref_Counted_Class }
+Resource_Format_Loader :: ^Resource_Format_Loader_Class
+Resource_Format_Saver_Class :: struct { using _: Ref_Counted_Class }
+Resource_Format_Saver :: ^Resource_Format_Saver_Class
+Resource_Importer_Class :: struct { using _: Ref_Counted_Class }
+Resource_Importer :: ^Resource_Importer_Class
+Resource_Importer_Bm_Font_Class :: struct { using _: Resource_Importer_Class }
+Resource_Importer_Bm_Font :: ^Resource_Importer_Bm_Font_Class
+Resource_Importer_Bit_Map_Class :: struct { using _: Resource_Importer_Class }
+Resource_Importer_Bit_Map :: ^Resource_Importer_Bit_Map_Class
+Resource_Importer_Csv_Translation_Class :: struct { using _: Resource_Importer_Class }
+Resource_Importer_Csv_Translation :: ^Resource_Importer_Csv_Translation_Class
+Resource_Importer_Dynamic_Font_Class :: struct { using _: Resource_Importer_Class }
+Resource_Importer_Dynamic_Font :: ^Resource_Importer_Dynamic_Font_Class
+Resource_Importer_Image_Class :: struct { using _: Resource_Importer_Class }
+Resource_Importer_Image :: ^Resource_Importer_Image_Class
+Resource_Importer_Image_Font_Class :: struct { using _: Resource_Importer_Class }
+Resource_Importer_Image_Font :: ^Resource_Importer_Image_Font_Class
+Resource_Importer_Layered_Texture_Class :: struct { using _: Resource_Importer_Class }
+Resource_Importer_Layered_Texture :: ^Resource_Importer_Layered_Texture_Class
+Resource_Importer_Mp3_Class :: struct { using _: Resource_Importer_Class }
+Resource_Importer_Mp3 :: ^Resource_Importer_Mp3_Class
+Resource_Importer_Obj_Class :: struct { using _: Resource_Importer_Class }
+Resource_Importer_Obj :: ^Resource_Importer_Obj_Class
+Resource_Importer_Ogg_Vorbis_Class :: struct { using _: Resource_Importer_Class }
+Resource_Importer_Ogg_Vorbis :: ^Resource_Importer_Ogg_Vorbis_Class
+Resource_Importer_Svg_Class :: struct { using _: Resource_Importer_Class }
+Resource_Importer_Svg :: ^Resource_Importer_Svg_Class
+Resource_Importer_Scene_Class :: struct { using _: Resource_Importer_Class }
+Resource_Importer_Scene :: ^Resource_Importer_Scene_Class
+Resource_Importer_Shader_File_Class :: struct { using _: Resource_Importer_Class }
+Resource_Importer_Shader_File :: ^Resource_Importer_Shader_File_Class
+Resource_Importer_Texture_Class :: struct { using _: Resource_Importer_Class }
+Resource_Importer_Texture :: ^Resource_Importer_Texture_Class
+Resource_Importer_Texture_Atlas_Class :: struct { using _: Resource_Importer_Class }
+Resource_Importer_Texture_Atlas :: ^Resource_Importer_Texture_Atlas_Class
+Resource_Importer_Wav_Class :: struct { using _: Resource_Importer_Class }
+Resource_Importer_Wav :: ^Resource_Importer_Wav_Class
+Resource_Loader_Class :: struct { using _: Object_Class }
+Resource_Loader :: ^Resource_Loader_Class
+Resource_Preloader_Class :: struct { using _: Node_Class }
+Resource_Preloader :: ^Resource_Preloader_Class
+Resource_Saver_Class :: struct { using _: Object_Class }
+Resource_Saver :: ^Resource_Saver_Class
+Resource_Uid_Class :: struct { using _: Object_Class }
+Resource_Uid :: ^Resource_Uid_Class
+Retarget_Modifier3d_Class :: struct { using _: Skeleton_Modifier3d_Class }
+Retarget_Modifier3d :: ^Retarget_Modifier3d_Class
+Ribbon_Trail_Mesh_Class :: struct { using _: Primitive_Mesh_Class }
+Ribbon_Trail_Mesh :: ^Ribbon_Trail_Mesh_Class
+Rich_Text_Effect_Class :: struct { using _: Resource_Class }
+Rich_Text_Effect :: ^Rich_Text_Effect_Class
+Rich_Text_Label_Class :: struct { using _: Control_Class }
+Rich_Text_Label :: ^Rich_Text_Label_Class
+Rigid_Body2d_Class :: struct { using _: Physics_Body2d_Class }
+Rigid_Body2d :: ^Rigid_Body2d_Class
+Rigid_Body3d_Class :: struct { using _: Physics_Body3d_Class }
+Rigid_Body3d :: ^Rigid_Body3d_Class
+Root_Motion_View_Class :: struct { using _: Visual_Instance3d_Class }
+Root_Motion_View :: ^Root_Motion_View_Class
+Scene_Multiplayer_Class :: struct { using _: Multiplayer_Api_Class }
+Scene_Multiplayer :: ^Scene_Multiplayer_Class
+Scene_Replication_Config_Class :: struct { using _: Resource_Class }
+Scene_Replication_Config :: ^Scene_Replication_Config_Class
+Scene_State_Class :: struct { using _: Ref_Counted_Class }
+Scene_State :: ^Scene_State_Class
+Scene_Tree_Class :: struct { using _: Main_Loop_Class }
+Scene_Tree :: ^Scene_Tree_Class
+Scene_Tree_Timer_Class :: struct { using _: Ref_Counted_Class }
+Scene_Tree_Timer :: ^Scene_Tree_Timer_Class
+Script_Class :: struct { using _: Resource_Class }
+Script :: ^Script_Class
+Script_Backtrace_Class :: struct { using _: Ref_Counted_Class }
+Script_Backtrace :: ^Script_Backtrace_Class
+Script_Create_Dialog_Class :: struct { using _: Confirmation_Dialog_Class }
+Script_Create_Dialog :: ^Script_Create_Dialog_Class
+Script_Editor_Class :: struct { using _: Panel_Container_Class }
+Script_Editor :: ^Script_Editor_Class
+Script_Editor_Base_Class :: struct { using _: V_Box_Container_Class }
+Script_Editor_Base :: ^Script_Editor_Base_Class
+Script_Extension_Class :: struct { using _: Script_Class }
+Script_Extension :: ^Script_Extension_Class
+Script_Language_Class :: struct { using _: Object_Class }
+Script_Language :: ^Script_Language_Class
+Script_Language_Extension_Class :: struct { using _: Script_Language_Class }
+Script_Language_Extension :: ^Script_Language_Extension_Class
+Scroll_Bar_Class :: struct { using _: Range_Class }
+Scroll_Bar :: ^Scroll_Bar_Class
+Scroll_Container_Class :: struct { using _: Container_Class }
+Scroll_Container :: ^Scroll_Container_Class
+Segment_Shape2d_Class :: struct { using _: Shape2d_Class }
+Segment_Shape2d :: ^Segment_Shape2d_Class
+Semaphore_Class :: struct { using _: Ref_Counted_Class }
+Semaphore :: ^Semaphore_Class
+Separation_Ray_Shape2d_Class :: struct { using _: Shape2d_Class }
+Separation_Ray_Shape2d :: ^Separation_Ray_Shape2d_Class
+Separation_Ray_Shape3d_Class :: struct { using _: Shape3d_Class }
+Separation_Ray_Shape3d :: ^Separation_Ray_Shape3d_Class
+Separator_Class :: struct { using _: Control_Class }
+Separator :: ^Separator_Class
+Shader_Class :: struct { using _: Resource_Class }
+Shader :: ^Shader_Class
+Shader_Globals_Override_Class :: struct { using _: Node_Class }
+Shader_Globals_Override :: ^Shader_Globals_Override_Class
+Shader_Include_Class :: struct { using _: Resource_Class }
+Shader_Include :: ^Shader_Include_Class
+Shader_Include_Db_Class :: struct { using _: Object_Class }
+Shader_Include_Db :: ^Shader_Include_Db_Class
+Shader_Material_Class :: struct { using _: Material_Class }
+Shader_Material :: ^Shader_Material_Class
+Shape2d_Class :: struct { using _: Resource_Class }
+Shape2d :: ^Shape2d_Class
+Shape3d_Class :: struct { using _: Resource_Class }
+Shape3d :: ^Shape3d_Class
+Shape_Cast2d_Class :: struct { using _: Node2d_Class }
+Shape_Cast2d :: ^Shape_Cast2d_Class
+Shape_Cast3d_Class :: struct { using _: Node3d_Class }
+Shape_Cast3d :: ^Shape_Cast3d_Class
+Shortcut_Class :: struct { using _: Resource_Class }
+Shortcut :: ^Shortcut_Class
+Skeleton2d_Class :: struct { using _: Node2d_Class }
+Skeleton2d :: ^Skeleton2d_Class
+Skeleton3d_Class :: struct { using _: Node3d_Class }
+Skeleton3d :: ^Skeleton3d_Class
+Skeleton_Ik3d_Class :: struct { using _: Skeleton_Modifier3d_Class }
+Skeleton_Ik3d :: ^Skeleton_Ik3d_Class
+Skeleton_Modification2d_Class :: struct { using _: Resource_Class }
+Skeleton_Modification2d :: ^Skeleton_Modification2d_Class
+Skeleton_Modification2dccdik_Class :: struct { using _: Skeleton_Modification2d_Class }
+Skeleton_Modification2dccdik :: ^Skeleton_Modification2dccdik_Class
+Skeleton_Modification2dfabrik_Class :: struct { using _: Skeleton_Modification2d_Class }
+Skeleton_Modification2dfabrik :: ^Skeleton_Modification2dfabrik_Class
+Skeleton_Modification2d_Jiggle_Class :: struct { using _: Skeleton_Modification2d_Class }
+Skeleton_Modification2d_Jiggle :: ^Skeleton_Modification2d_Jiggle_Class
+Skeleton_Modification2d_Look_At_Class :: struct { using _: Skeleton_Modification2d_Class }
+Skeleton_Modification2d_Look_At :: ^Skeleton_Modification2d_Look_At_Class
+Skeleton_Modification2d_Physical_Bones_Class :: struct { using _: Skeleton_Modification2d_Class }
+Skeleton_Modification2d_Physical_Bones :: ^Skeleton_Modification2d_Physical_Bones_Class
+Skeleton_Modification2d_Stack_Holder_Class :: struct { using _: Skeleton_Modification2d_Class }
+Skeleton_Modification2d_Stack_Holder :: ^Skeleton_Modification2d_Stack_Holder_Class
+Skeleton_Modification2d_Two_Bone_Ik_Class :: struct { using _: Skeleton_Modification2d_Class }
+Skeleton_Modification2d_Two_Bone_Ik :: ^Skeleton_Modification2d_Two_Bone_Ik_Class
+Skeleton_Modification_Stack2d_Class :: struct { using _: Resource_Class }
+Skeleton_Modification_Stack2d :: ^Skeleton_Modification_Stack2d_Class
+Skeleton_Modifier3d_Class :: struct { using _: Node3d_Class }
+Skeleton_Modifier3d :: ^Skeleton_Modifier3d_Class
+Skeleton_Profile_Class :: struct { using _: Resource_Class }
+Skeleton_Profile :: ^Skeleton_Profile_Class
+Skeleton_Profile_Humanoid_Class :: struct { using _: Skeleton_Profile_Class }
+Skeleton_Profile_Humanoid :: ^Skeleton_Profile_Humanoid_Class
+Skin_Class :: struct { using _: Resource_Class }
+Skin :: ^Skin_Class
+Skin_Reference_Class :: struct { using _: Ref_Counted_Class }
+Skin_Reference :: ^Skin_Reference_Class
+Sky_Class :: struct { using _: Resource_Class }
+Sky :: ^Sky_Class
+Slider_Class :: struct { using _: Range_Class }
+Slider :: ^Slider_Class
+Slider_Joint3d_Class :: struct { using _: Joint3d_Class }
+Slider_Joint3d :: ^Slider_Joint3d_Class
+Socket_Server_Class :: struct { using _: Ref_Counted_Class }
+Socket_Server :: ^Socket_Server_Class
+Soft_Body3d_Class :: struct { using _: Mesh_Instance3d_Class }
+Soft_Body3d :: ^Soft_Body3d_Class
+Sphere_Mesh_Class :: struct { using _: Primitive_Mesh_Class }
+Sphere_Mesh :: ^Sphere_Mesh_Class
+Sphere_Occluder3d_Class :: struct { using _: Occluder3d_Class }
+Sphere_Occluder3d :: ^Sphere_Occluder3d_Class
+Sphere_Shape3d_Class :: struct { using _: Shape3d_Class }
+Sphere_Shape3d :: ^Sphere_Shape3d_Class
+Spin_Box_Class :: struct { using _: Range_Class }
+Spin_Box :: ^Spin_Box_Class
+Spline_Ik3d_Class :: struct { using _: Chain_Ik3d_Class }
+Spline_Ik3d :: ^Spline_Ik3d_Class
+Split_Container_Class :: struct { using _: Container_Class }
+Split_Container :: ^Split_Container_Class
+Spot_Light3d_Class :: struct { using _: Light3d_Class }
+Spot_Light3d :: ^Spot_Light3d_Class
+Spring_Arm3d_Class :: struct { using _: Node3d_Class }
+Spring_Arm3d :: ^Spring_Arm3d_Class
+Spring_Bone_Collision3d_Class :: struct { using _: Node3d_Class }
+Spring_Bone_Collision3d :: ^Spring_Bone_Collision3d_Class
+Spring_Bone_Collision_Capsule3d_Class :: struct { using _: Spring_Bone_Collision3d_Class }
+Spring_Bone_Collision_Capsule3d :: ^Spring_Bone_Collision_Capsule3d_Class
+Spring_Bone_Collision_Plane3d_Class :: struct { using _: Spring_Bone_Collision3d_Class }
+Spring_Bone_Collision_Plane3d :: ^Spring_Bone_Collision_Plane3d_Class
+Spring_Bone_Collision_Sphere3d_Class :: struct { using _: Spring_Bone_Collision3d_Class }
+Spring_Bone_Collision_Sphere3d :: ^Spring_Bone_Collision_Sphere3d_Class
+Spring_Bone_Simulator3d_Class :: struct { using _: Skeleton_Modifier3d_Class }
+Spring_Bone_Simulator3d :: ^Spring_Bone_Simulator3d_Class
+Sprite2d_Class :: struct { using _: Node2d_Class }
+Sprite2d :: ^Sprite2d_Class
+Sprite3d_Class :: struct { using _: Sprite_Base3d_Class }
+Sprite3d :: ^Sprite3d_Class
+Sprite_Base3d_Class :: struct { using _: Geometry_Instance3d_Class }
+Sprite_Base3d :: ^Sprite_Base3d_Class
+Sprite_Frames_Class :: struct { using _: Resource_Class }
+Sprite_Frames :: ^Sprite_Frames_Class
+Standard_Material3d_Class :: struct { using _: Base_Material3d_Class }
+Standard_Material3d :: ^Standard_Material3d_Class
+Static_Body2d_Class :: struct { using _: Physics_Body2d_Class }
+Static_Body2d :: ^Static_Body2d_Class
+Static_Body3d_Class :: struct { using _: Physics_Body3d_Class }
+Static_Body3d :: ^Static_Body3d_Class
+Status_Indicator_Class :: struct { using _: Node_Class }
+Status_Indicator :: ^Status_Indicator_Class
+Stream_Peer_Class :: struct { using _: Ref_Counted_Class }
+Stream_Peer :: ^Stream_Peer_Class
+Stream_Peer_Buffer_Class :: struct { using _: Stream_Peer_Class }
+Stream_Peer_Buffer :: ^Stream_Peer_Buffer_Class
+Stream_Peer_Extension_Class :: struct { using _: Stream_Peer_Class }
+Stream_Peer_Extension :: ^Stream_Peer_Extension_Class
+Stream_Peer_Gzip_Class :: struct { using _: Stream_Peer_Class }
+Stream_Peer_Gzip :: ^Stream_Peer_Gzip_Class
+Stream_Peer_Socket_Class :: struct { using _: Stream_Peer_Class }
+Stream_Peer_Socket :: ^Stream_Peer_Socket_Class
+Stream_Peer_Tcp_Class :: struct { using _: Stream_Peer_Socket_Class }
+Stream_Peer_Tcp :: ^Stream_Peer_Tcp_Class
+Stream_Peer_Tls_Class :: struct { using _: Stream_Peer_Class }
+Stream_Peer_Tls :: ^Stream_Peer_Tls_Class
+Stream_Peer_Uds_Class :: struct { using _: Stream_Peer_Socket_Class }
+Stream_Peer_Uds :: ^Stream_Peer_Uds_Class
+Style_Box_Class :: struct { using _: Resource_Class }
+Style_Box :: ^Style_Box_Class
+Style_Box_Empty_Class :: struct { using _: Style_Box_Class }
+Style_Box_Empty :: ^Style_Box_Empty_Class
+Style_Box_Flat_Class :: struct { using _: Style_Box_Class }
+Style_Box_Flat :: ^Style_Box_Flat_Class
+Style_Box_Line_Class :: struct { using _: Style_Box_Class }
+Style_Box_Line :: ^Style_Box_Line_Class
+Style_Box_Texture_Class :: struct { using _: Style_Box_Class }
+Style_Box_Texture :: ^Style_Box_Texture_Class
+Sub_Viewport_Class :: struct { using _: Viewport_Class }
+Sub_Viewport :: ^Sub_Viewport_Class
+Sub_Viewport_Container_Class :: struct { using _: Container_Class }
+Sub_Viewport_Container :: ^Sub_Viewport_Container_Class
+Subtween_Tweener_Class :: struct { using _: Tweener_Class }
+Subtween_Tweener :: ^Subtween_Tweener_Class
+Surface_Tool_Class :: struct { using _: Ref_Counted_Class }
+Surface_Tool :: ^Surface_Tool_Class
+Syntax_Highlighter_Class :: struct { using _: Resource_Class }
+Syntax_Highlighter :: ^Syntax_Highlighter_Class
+System_Font_Class :: struct { using _: Font_Class }
+System_Font :: ^System_Font_Class
+Tcp_Server_Class :: struct { using _: Socket_Server_Class }
+Tcp_Server :: ^Tcp_Server_Class
+Tls_Options_Class :: struct { using _: Ref_Counted_Class }
+Tls_Options :: ^Tls_Options_Class
+Tab_Bar_Class :: struct { using _: Control_Class }
+Tab_Bar :: ^Tab_Bar_Class
+Tab_Container_Class :: struct { using _: Container_Class }
+Tab_Container :: ^Tab_Container_Class
+Text_Edit_Class :: struct { using _: Control_Class }
+Text_Edit :: ^Text_Edit_Class
+Text_Line_Class :: struct { using _: Ref_Counted_Class }
+Text_Line :: ^Text_Line_Class
+Text_Mesh_Class :: struct { using _: Primitive_Mesh_Class }
+Text_Mesh :: ^Text_Mesh_Class
+Text_Paragraph_Class :: struct { using _: Ref_Counted_Class }
+Text_Paragraph :: ^Text_Paragraph_Class
+Text_Server_Class :: struct { using _: Ref_Counted_Class }
+Text_Server :: ^Text_Server_Class
+Text_Server_Advanced_Class :: struct { using _: Text_Server_Extension_Class }
+Text_Server_Advanced :: ^Text_Server_Advanced_Class
+Text_Server_Dummy_Class :: struct { using _: Text_Server_Extension_Class }
+Text_Server_Dummy :: ^Text_Server_Dummy_Class
+Text_Server_Extension_Class :: struct { using _: Text_Server_Class }
+Text_Server_Extension :: ^Text_Server_Extension_Class
+Text_Server_Manager_Class :: struct { using _: Object_Class }
+Text_Server_Manager :: ^Text_Server_Manager_Class
+Texture_Class :: struct { using _: Resource_Class }
+Texture :: ^Texture_Class
+Texture2d_Class :: struct { using _: Texture_Class }
+Texture2d :: ^Texture2d_Class
+Texture2d_Array_Class :: struct { using _: Image_Texture_Layered_Class }
+Texture2d_Array :: ^Texture2d_Array_Class
+Texture2d_Array_Rd_Class :: struct { using _: Texture_Layered_Rd_Class }
+Texture2d_Array_Rd :: ^Texture2d_Array_Rd_Class
+Texture2drd_Class :: struct { using _: Texture2d_Class }
+Texture2drd :: ^Texture2drd_Class
+Texture3d_Class :: struct { using _: Texture_Class }
+Texture3d :: ^Texture3d_Class
+Texture3drd_Class :: struct { using _: Texture3d_Class }
+Texture3drd :: ^Texture3drd_Class
+Texture_Button_Class :: struct { using _: Base_Button_Class }
+Texture_Button :: ^Texture_Button_Class
+Texture_Cubemap_Array_Rd_Class :: struct { using _: Texture_Layered_Rd_Class }
+Texture_Cubemap_Array_Rd :: ^Texture_Cubemap_Array_Rd_Class
+Texture_Cubemap_Rd_Class :: struct { using _: Texture_Layered_Rd_Class }
+Texture_Cubemap_Rd :: ^Texture_Cubemap_Rd_Class
+Texture_Layered_Class :: struct { using _: Texture_Class }
+Texture_Layered :: ^Texture_Layered_Class
+Texture_Layered_Rd_Class :: struct { using _: Texture_Layered_Class }
+Texture_Layered_Rd :: ^Texture_Layered_Rd_Class
+Texture_Progress_Bar_Class :: struct { using _: Range_Class }
+Texture_Progress_Bar :: ^Texture_Progress_Bar_Class
+Texture_Rect_Class :: struct { using _: Control_Class }
+Texture_Rect :: ^Texture_Rect_Class
+Theme_Class :: struct { using _: Resource_Class }
+Theme :: ^Theme_Class
+Theme_Db_Class :: struct { using _: Object_Class }
+Theme_Db :: ^Theme_Db_Class
+Thread_Class :: struct { using _: Ref_Counted_Class }
+Thread :: ^Thread_Class
+Tile_Data_Class :: struct { using _: Object_Class }
+Tile_Data :: ^Tile_Data_Class
+Tile_Map_Class :: struct { using _: Node2d_Class }
+Tile_Map :: ^Tile_Map_Class
+Tile_Map_Layer_Class :: struct { using _: Node2d_Class }
+Tile_Map_Layer :: ^Tile_Map_Layer_Class
+Tile_Map_Pattern_Class :: struct { using _: Resource_Class }
+Tile_Map_Pattern :: ^Tile_Map_Pattern_Class
+Tile_Set_Class :: struct { using _: Resource_Class }
+Tile_Set :: ^Tile_Set_Class
+Tile_Set_Atlas_Source_Class :: struct { using _: Tile_Set_Source_Class }
+Tile_Set_Atlas_Source :: ^Tile_Set_Atlas_Source_Class
+Tile_Set_Scenes_Collection_Source_Class :: struct { using _: Tile_Set_Source_Class }
+Tile_Set_Scenes_Collection_Source :: ^Tile_Set_Scenes_Collection_Source_Class
+Tile_Set_Source_Class :: struct { using _: Resource_Class }
+Tile_Set_Source :: ^Tile_Set_Source_Class
+Time_Class :: struct { using _: Object_Class }
+Time :: ^Time_Class
+Timer_Class :: struct { using _: Node_Class }
+Timer :: ^Timer_Class
+Torus_Mesh_Class :: struct { using _: Primitive_Mesh_Class }
+Torus_Mesh :: ^Torus_Mesh_Class
+Touch_Screen_Button_Class :: struct { using _: Node2d_Class }
+Touch_Screen_Button :: ^Touch_Screen_Button_Class
+Translation_Class :: struct { using _: Resource_Class }
+Translation :: ^Translation_Class
+Translation_Domain_Class :: struct { using _: Ref_Counted_Class }
+Translation_Domain :: ^Translation_Domain_Class
+Translation_Server_Class :: struct { using _: Object_Class }
+Translation_Server :: ^Translation_Server_Class
+Tree_Class :: struct { using _: Control_Class }
+Tree :: ^Tree_Class
+Tree_Item_Class :: struct { using _: Object_Class }
+Tree_Item :: ^Tree_Item_Class
+Triangle_Mesh_Class :: struct { using _: Ref_Counted_Class }
+Triangle_Mesh :: ^Triangle_Mesh_Class
+Tube_Trail_Mesh_Class :: struct { using _: Primitive_Mesh_Class }
+Tube_Trail_Mesh :: ^Tube_Trail_Mesh_Class
+Tween_Class :: struct { using _: Ref_Counted_Class }
+Tween :: ^Tween_Class
+Tweener_Class :: struct { using _: Ref_Counted_Class }
+Tweener :: ^Tweener_Class
+Two_Bone_Ik3d_Class :: struct { using _: Ik_Modifier3d_Class }
+Two_Bone_Ik3d :: ^Two_Bone_Ik3d_Class
+Udp_Server_Class :: struct { using _: Ref_Counted_Class }
+Udp_Server :: ^Udp_Server_Class
+Uds_Server_Class :: struct { using _: Socket_Server_Class }
+Uds_Server :: ^Uds_Server_Class
+Upnp_Class :: struct { using _: Ref_Counted_Class }
+Upnp :: ^Upnp_Class
+Upnp_Device_Class :: struct { using _: Ref_Counted_Class }
+Upnp_Device :: ^Upnp_Device_Class
+Undo_Redo_Class :: struct { using _: Object_Class }
+Undo_Redo :: ^Undo_Redo_Class
+Uniform_Set_Cache_Rd_Class :: struct { using _: Object_Class }
+Uniform_Set_Cache_Rd :: ^Uniform_Set_Cache_Rd_Class
+V_Box_Container_Class :: struct { using _: Box_Container_Class }
+V_Box_Container :: ^V_Box_Container_Class
+V_Flow_Container_Class :: struct { using _: Flow_Container_Class }
+V_Flow_Container :: ^V_Flow_Container_Class
+V_Scroll_Bar_Class :: struct { using _: Scroll_Bar_Class }
+V_Scroll_Bar :: ^V_Scroll_Bar_Class
+V_Separator_Class :: struct { using _: Separator_Class }
+V_Separator :: ^V_Separator_Class
+V_Slider_Class :: struct { using _: Slider_Class }
+V_Slider :: ^V_Slider_Class
+V_Split_Container_Class :: struct { using _: Split_Container_Class }
+V_Split_Container :: ^V_Split_Container_Class
+Vehicle_Body3d_Class :: struct { using _: Rigid_Body3d_Class }
+Vehicle_Body3d :: ^Vehicle_Body3d_Class
+Vehicle_Wheel3d_Class :: struct { using _: Node3d_Class }
+Vehicle_Wheel3d :: ^Vehicle_Wheel3d_Class
+Video_Stream_Class :: struct { using _: Resource_Class }
+Video_Stream :: ^Video_Stream_Class
+Video_Stream_Playback_Class :: struct { using _: Resource_Class }
+Video_Stream_Playback :: ^Video_Stream_Playback_Class
+Video_Stream_Player_Class :: struct { using _: Control_Class }
+Video_Stream_Player :: ^Video_Stream_Player_Class
+Video_Stream_Theora_Class :: struct { using _: Video_Stream_Class }
+Video_Stream_Theora :: ^Video_Stream_Theora_Class
+Viewport_Class :: struct { using _: Node_Class }
+Viewport :: ^Viewport_Class
+Viewport_Texture_Class :: struct { using _: Texture2d_Class }
+Viewport_Texture :: ^Viewport_Texture_Class
+Virtual_Joystick_Class :: struct { using _: Control_Class }
+Virtual_Joystick :: ^Virtual_Joystick_Class
+Visible_On_Screen_Enabler2d_Class :: struct { using _: Visible_On_Screen_Notifier2d_Class }
+Visible_On_Screen_Enabler2d :: ^Visible_On_Screen_Enabler2d_Class
+Visible_On_Screen_Enabler3d_Class :: struct { using _: Visible_On_Screen_Notifier3d_Class }
+Visible_On_Screen_Enabler3d :: ^Visible_On_Screen_Enabler3d_Class
+Visible_On_Screen_Notifier2d_Class :: struct { using _: Node2d_Class }
+Visible_On_Screen_Notifier2d :: ^Visible_On_Screen_Notifier2d_Class
+Visible_On_Screen_Notifier3d_Class :: struct { using _: Visual_Instance3d_Class }
+Visible_On_Screen_Notifier3d :: ^Visible_On_Screen_Notifier3d_Class
+Visual_Instance3d_Class :: struct { using _: Node3d_Class }
+Visual_Instance3d :: ^Visual_Instance3d_Class
+Visual_Shader_Class :: struct { using _: Shader_Class }
+Visual_Shader :: ^Visual_Shader_Class
+Visual_Shader_Node_Class :: struct { using _: Resource_Class }
+Visual_Shader_Node :: ^Visual_Shader_Node_Class
+Visual_Shader_Node_Billboard_Class :: struct { using _: Visual_Shader_Node_Class }
+Visual_Shader_Node_Billboard :: ^Visual_Shader_Node_Billboard_Class
+Visual_Shader_Node_Boolean_Constant_Class :: struct { using _: Visual_Shader_Node_Constant_Class }
+Visual_Shader_Node_Boolean_Constant :: ^Visual_Shader_Node_Boolean_Constant_Class
+Visual_Shader_Node_Boolean_Parameter_Class :: struct { using _: Visual_Shader_Node_Parameter_Class }
+Visual_Shader_Node_Boolean_Parameter :: ^Visual_Shader_Node_Boolean_Parameter_Class
+Visual_Shader_Node_Clamp_Class :: struct { using _: Visual_Shader_Node_Class }
+Visual_Shader_Node_Clamp :: ^Visual_Shader_Node_Clamp_Class
+Visual_Shader_Node_Color_Constant_Class :: struct { using _: Visual_Shader_Node_Constant_Class }
+Visual_Shader_Node_Color_Constant :: ^Visual_Shader_Node_Color_Constant_Class
+Visual_Shader_Node_Color_Func_Class :: struct { using _: Visual_Shader_Node_Class }
+Visual_Shader_Node_Color_Func :: ^Visual_Shader_Node_Color_Func_Class
+Visual_Shader_Node_Color_Op_Class :: struct { using _: Visual_Shader_Node_Class }
+Visual_Shader_Node_Color_Op :: ^Visual_Shader_Node_Color_Op_Class
+Visual_Shader_Node_Color_Parameter_Class :: struct { using _: Visual_Shader_Node_Parameter_Class }
+Visual_Shader_Node_Color_Parameter :: ^Visual_Shader_Node_Color_Parameter_Class
+Visual_Shader_Node_Comment_Class :: struct { using _: Visual_Shader_Node_Frame_Class }
+Visual_Shader_Node_Comment :: ^Visual_Shader_Node_Comment_Class
+Visual_Shader_Node_Compare_Class :: struct { using _: Visual_Shader_Node_Class }
+Visual_Shader_Node_Compare :: ^Visual_Shader_Node_Compare_Class
+Visual_Shader_Node_Constant_Class :: struct { using _: Visual_Shader_Node_Class }
+Visual_Shader_Node_Constant :: ^Visual_Shader_Node_Constant_Class
+Visual_Shader_Node_Cubemap_Class :: struct { using _: Visual_Shader_Node_Class }
+Visual_Shader_Node_Cubemap :: ^Visual_Shader_Node_Cubemap_Class
+Visual_Shader_Node_Cubemap_Parameter_Class :: struct { using _: Visual_Shader_Node_Texture_Parameter_Class }
+Visual_Shader_Node_Cubemap_Parameter :: ^Visual_Shader_Node_Cubemap_Parameter_Class
+Visual_Shader_Node_Curve_Texture_Class :: struct { using _: Visual_Shader_Node_Resizable_Base_Class }
+Visual_Shader_Node_Curve_Texture :: ^Visual_Shader_Node_Curve_Texture_Class
+Visual_Shader_Node_Curve_Xyz_Texture_Class :: struct { using _: Visual_Shader_Node_Resizable_Base_Class }
+Visual_Shader_Node_Curve_Xyz_Texture :: ^Visual_Shader_Node_Curve_Xyz_Texture_Class
+Visual_Shader_Node_Custom_Class :: struct { using _: Visual_Shader_Node_Class }
+Visual_Shader_Node_Custom :: ^Visual_Shader_Node_Custom_Class
+Visual_Shader_Node_Derivative_Func_Class :: struct { using _: Visual_Shader_Node_Class }
+Visual_Shader_Node_Derivative_Func :: ^Visual_Shader_Node_Derivative_Func_Class
+Visual_Shader_Node_Determinant_Class :: struct { using _: Visual_Shader_Node_Class }
+Visual_Shader_Node_Determinant :: ^Visual_Shader_Node_Determinant_Class
+Visual_Shader_Node_Distance_Fade_Class :: struct { using _: Visual_Shader_Node_Class }
+Visual_Shader_Node_Distance_Fade :: ^Visual_Shader_Node_Distance_Fade_Class
+Visual_Shader_Node_Dot_Product_Class :: struct { using _: Visual_Shader_Node_Class }
+Visual_Shader_Node_Dot_Product :: ^Visual_Shader_Node_Dot_Product_Class
+Visual_Shader_Node_Expression_Class :: struct { using _: Visual_Shader_Node_Group_Base_Class }
+Visual_Shader_Node_Expression :: ^Visual_Shader_Node_Expression_Class
+Visual_Shader_Node_Face_Forward_Class :: struct { using _: Visual_Shader_Node_Vector_Base_Class }
+Visual_Shader_Node_Face_Forward :: ^Visual_Shader_Node_Face_Forward_Class
+Visual_Shader_Node_Float_Constant_Class :: struct { using _: Visual_Shader_Node_Constant_Class }
+Visual_Shader_Node_Float_Constant :: ^Visual_Shader_Node_Float_Constant_Class
+Visual_Shader_Node_Float_Func_Class :: struct { using _: Visual_Shader_Node_Class }
+Visual_Shader_Node_Float_Func :: ^Visual_Shader_Node_Float_Func_Class
+Visual_Shader_Node_Float_Op_Class :: struct { using _: Visual_Shader_Node_Class }
+Visual_Shader_Node_Float_Op :: ^Visual_Shader_Node_Float_Op_Class
+Visual_Shader_Node_Float_Parameter_Class :: struct { using _: Visual_Shader_Node_Parameter_Class }
+Visual_Shader_Node_Float_Parameter :: ^Visual_Shader_Node_Float_Parameter_Class
+Visual_Shader_Node_Frame_Class :: struct { using _: Visual_Shader_Node_Resizable_Base_Class }
+Visual_Shader_Node_Frame :: ^Visual_Shader_Node_Frame_Class
+Visual_Shader_Node_Fresnel_Class :: struct { using _: Visual_Shader_Node_Class }
+Visual_Shader_Node_Fresnel :: ^Visual_Shader_Node_Fresnel_Class
+Visual_Shader_Node_Global_Expression_Class :: struct { using _: Visual_Shader_Node_Expression_Class }
+Visual_Shader_Node_Global_Expression :: ^Visual_Shader_Node_Global_Expression_Class
+Visual_Shader_Node_Group_Base_Class :: struct { using _: Visual_Shader_Node_Resizable_Base_Class }
+Visual_Shader_Node_Group_Base :: ^Visual_Shader_Node_Group_Base_Class
+Visual_Shader_Node_If_Class :: struct { using _: Visual_Shader_Node_Class }
+Visual_Shader_Node_If :: ^Visual_Shader_Node_If_Class
+Visual_Shader_Node_Input_Class :: struct { using _: Visual_Shader_Node_Class }
+Visual_Shader_Node_Input :: ^Visual_Shader_Node_Input_Class
+Visual_Shader_Node_Int_Constant_Class :: struct { using _: Visual_Shader_Node_Constant_Class }
+Visual_Shader_Node_Int_Constant :: ^Visual_Shader_Node_Int_Constant_Class
+Visual_Shader_Node_Int_Func_Class :: struct { using _: Visual_Shader_Node_Class }
+Visual_Shader_Node_Int_Func :: ^Visual_Shader_Node_Int_Func_Class
+Visual_Shader_Node_Int_Op_Class :: struct { using _: Visual_Shader_Node_Class }
+Visual_Shader_Node_Int_Op :: ^Visual_Shader_Node_Int_Op_Class
+Visual_Shader_Node_Int_Parameter_Class :: struct { using _: Visual_Shader_Node_Parameter_Class }
+Visual_Shader_Node_Int_Parameter :: ^Visual_Shader_Node_Int_Parameter_Class
+Visual_Shader_Node_Is_Class :: struct { using _: Visual_Shader_Node_Class }
+Visual_Shader_Node_Is :: ^Visual_Shader_Node_Is_Class
+Visual_Shader_Node_Linear_Scene_Depth_Class :: struct { using _: Visual_Shader_Node_Class }
+Visual_Shader_Node_Linear_Scene_Depth :: ^Visual_Shader_Node_Linear_Scene_Depth_Class
+Visual_Shader_Node_Mix_Class :: struct { using _: Visual_Shader_Node_Class }
+Visual_Shader_Node_Mix :: ^Visual_Shader_Node_Mix_Class
+Visual_Shader_Node_Multiply_Add_Class :: struct { using _: Visual_Shader_Node_Class }
+Visual_Shader_Node_Multiply_Add :: ^Visual_Shader_Node_Multiply_Add_Class
+Visual_Shader_Node_Outer_Product_Class :: struct { using _: Visual_Shader_Node_Class }
+Visual_Shader_Node_Outer_Product :: ^Visual_Shader_Node_Outer_Product_Class
+Visual_Shader_Node_Output_Class :: struct { using _: Visual_Shader_Node_Class }
+Visual_Shader_Node_Output :: ^Visual_Shader_Node_Output_Class
+Visual_Shader_Node_Parameter_Class :: struct { using _: Visual_Shader_Node_Class }
+Visual_Shader_Node_Parameter :: ^Visual_Shader_Node_Parameter_Class
+Visual_Shader_Node_Parameter_Ref_Class :: struct { using _: Visual_Shader_Node_Class }
+Visual_Shader_Node_Parameter_Ref :: ^Visual_Shader_Node_Parameter_Ref_Class
+Visual_Shader_Node_Particle_Accelerator_Class :: struct { using _: Visual_Shader_Node_Class }
+Visual_Shader_Node_Particle_Accelerator :: ^Visual_Shader_Node_Particle_Accelerator_Class
+Visual_Shader_Node_Particle_Box_Emitter_Class :: struct { using _: Visual_Shader_Node_Particle_Emitter_Class }
+Visual_Shader_Node_Particle_Box_Emitter :: ^Visual_Shader_Node_Particle_Box_Emitter_Class
+Visual_Shader_Node_Particle_Cone_Velocity_Class :: struct { using _: Visual_Shader_Node_Class }
+Visual_Shader_Node_Particle_Cone_Velocity :: ^Visual_Shader_Node_Particle_Cone_Velocity_Class
+Visual_Shader_Node_Particle_Emit_Class :: struct { using _: Visual_Shader_Node_Class }
+Visual_Shader_Node_Particle_Emit :: ^Visual_Shader_Node_Particle_Emit_Class
+Visual_Shader_Node_Particle_Emitter_Class :: struct { using _: Visual_Shader_Node_Class }
+Visual_Shader_Node_Particle_Emitter :: ^Visual_Shader_Node_Particle_Emitter_Class
+Visual_Shader_Node_Particle_Mesh_Emitter_Class :: struct { using _: Visual_Shader_Node_Particle_Emitter_Class }
+Visual_Shader_Node_Particle_Mesh_Emitter :: ^Visual_Shader_Node_Particle_Mesh_Emitter_Class
+Visual_Shader_Node_Particle_Multiply_By_Axis_Angle_Class :: struct { using _: Visual_Shader_Node_Class }
+Visual_Shader_Node_Particle_Multiply_By_Axis_Angle :: ^Visual_Shader_Node_Particle_Multiply_By_Axis_Angle_Class
+Visual_Shader_Node_Particle_Output_Class :: struct { using _: Visual_Shader_Node_Output_Class }
+Visual_Shader_Node_Particle_Output :: ^Visual_Shader_Node_Particle_Output_Class
+Visual_Shader_Node_Particle_Randomness_Class :: struct { using _: Visual_Shader_Node_Class }
+Visual_Shader_Node_Particle_Randomness :: ^Visual_Shader_Node_Particle_Randomness_Class
+Visual_Shader_Node_Particle_Ring_Emitter_Class :: struct { using _: Visual_Shader_Node_Particle_Emitter_Class }
+Visual_Shader_Node_Particle_Ring_Emitter :: ^Visual_Shader_Node_Particle_Ring_Emitter_Class
+Visual_Shader_Node_Particle_Sphere_Emitter_Class :: struct { using _: Visual_Shader_Node_Particle_Emitter_Class }
+Visual_Shader_Node_Particle_Sphere_Emitter :: ^Visual_Shader_Node_Particle_Sphere_Emitter_Class
+Visual_Shader_Node_Proximity_Fade_Class :: struct { using _: Visual_Shader_Node_Class }
+Visual_Shader_Node_Proximity_Fade :: ^Visual_Shader_Node_Proximity_Fade_Class
+Visual_Shader_Node_Random_Range_Class :: struct { using _: Visual_Shader_Node_Class }
+Visual_Shader_Node_Random_Range :: ^Visual_Shader_Node_Random_Range_Class
+Visual_Shader_Node_Remap_Class :: struct { using _: Visual_Shader_Node_Class }
+Visual_Shader_Node_Remap :: ^Visual_Shader_Node_Remap_Class
+Visual_Shader_Node_Reroute_Class :: struct { using _: Visual_Shader_Node_Class }
+Visual_Shader_Node_Reroute :: ^Visual_Shader_Node_Reroute_Class
+Visual_Shader_Node_Resizable_Base_Class :: struct { using _: Visual_Shader_Node_Class }
+Visual_Shader_Node_Resizable_Base :: ^Visual_Shader_Node_Resizable_Base_Class
+Visual_Shader_Node_Rotation_By_Axis_Class :: struct { using _: Visual_Shader_Node_Class }
+Visual_Shader_Node_Rotation_By_Axis :: ^Visual_Shader_Node_Rotation_By_Axis_Class
+Visual_Shader_Node_Sdf_Raymarch_Class :: struct { using _: Visual_Shader_Node_Class }
+Visual_Shader_Node_Sdf_Raymarch :: ^Visual_Shader_Node_Sdf_Raymarch_Class
+Visual_Shader_Node_Sdf_To_Screen_Uv_Class :: struct { using _: Visual_Shader_Node_Class }
+Visual_Shader_Node_Sdf_To_Screen_Uv :: ^Visual_Shader_Node_Sdf_To_Screen_Uv_Class
+Visual_Shader_Node_Sample3d_Class :: struct { using _: Visual_Shader_Node_Class }
+Visual_Shader_Node_Sample3d :: ^Visual_Shader_Node_Sample3d_Class
+Visual_Shader_Node_Screen_Normal_World_Space_Class :: struct { using _: Visual_Shader_Node_Class }
+Visual_Shader_Node_Screen_Normal_World_Space :: ^Visual_Shader_Node_Screen_Normal_World_Space_Class
+Visual_Shader_Node_Screen_Uv_To_Sdf_Class :: struct { using _: Visual_Shader_Node_Class }
+Visual_Shader_Node_Screen_Uv_To_Sdf :: ^Visual_Shader_Node_Screen_Uv_To_Sdf_Class
+Visual_Shader_Node_Smooth_Step_Class :: struct { using _: Visual_Shader_Node_Class }
+Visual_Shader_Node_Smooth_Step :: ^Visual_Shader_Node_Smooth_Step_Class
+Visual_Shader_Node_Step_Class :: struct { using _: Visual_Shader_Node_Class }
+Visual_Shader_Node_Step :: ^Visual_Shader_Node_Step_Class
+Visual_Shader_Node_Switch_Class :: struct { using _: Visual_Shader_Node_Class }
+Visual_Shader_Node_Switch :: ^Visual_Shader_Node_Switch_Class
+Visual_Shader_Node_Texture_Class :: struct { using _: Visual_Shader_Node_Class }
+Visual_Shader_Node_Texture :: ^Visual_Shader_Node_Texture_Class
+Visual_Shader_Node_Texture2d_Array_Class :: struct { using _: Visual_Shader_Node_Sample3d_Class }
+Visual_Shader_Node_Texture2d_Array :: ^Visual_Shader_Node_Texture2d_Array_Class
+Visual_Shader_Node_Texture2d_Array_Parameter_Class :: struct { using _: Visual_Shader_Node_Texture_Parameter_Class }
+Visual_Shader_Node_Texture2d_Array_Parameter :: ^Visual_Shader_Node_Texture2d_Array_Parameter_Class
+Visual_Shader_Node_Texture2d_Parameter_Class :: struct { using _: Visual_Shader_Node_Texture_Parameter_Class }
+Visual_Shader_Node_Texture2d_Parameter :: ^Visual_Shader_Node_Texture2d_Parameter_Class
+Visual_Shader_Node_Texture3d_Class :: struct { using _: Visual_Shader_Node_Sample3d_Class }
+Visual_Shader_Node_Texture3d :: ^Visual_Shader_Node_Texture3d_Class
+Visual_Shader_Node_Texture3d_Parameter_Class :: struct { using _: Visual_Shader_Node_Texture_Parameter_Class }
+Visual_Shader_Node_Texture3d_Parameter :: ^Visual_Shader_Node_Texture3d_Parameter_Class
+Visual_Shader_Node_Texture_Parameter_Class :: struct { using _: Visual_Shader_Node_Parameter_Class }
+Visual_Shader_Node_Texture_Parameter :: ^Visual_Shader_Node_Texture_Parameter_Class
+Visual_Shader_Node_Texture_Parameter_Triplanar_Class :: struct { using _: Visual_Shader_Node_Texture_Parameter_Class }
+Visual_Shader_Node_Texture_Parameter_Triplanar :: ^Visual_Shader_Node_Texture_Parameter_Triplanar_Class
+Visual_Shader_Node_Texture_Sdf_Class :: struct { using _: Visual_Shader_Node_Class }
+Visual_Shader_Node_Texture_Sdf :: ^Visual_Shader_Node_Texture_Sdf_Class
+Visual_Shader_Node_Texture_Sdf_Normal_Class :: struct { using _: Visual_Shader_Node_Class }
+Visual_Shader_Node_Texture_Sdf_Normal :: ^Visual_Shader_Node_Texture_Sdf_Normal_Class
+Visual_Shader_Node_Transform_Compose_Class :: struct { using _: Visual_Shader_Node_Class }
+Visual_Shader_Node_Transform_Compose :: ^Visual_Shader_Node_Transform_Compose_Class
+Visual_Shader_Node_Transform_Constant_Class :: struct { using _: Visual_Shader_Node_Constant_Class }
+Visual_Shader_Node_Transform_Constant :: ^Visual_Shader_Node_Transform_Constant_Class
+Visual_Shader_Node_Transform_Decompose_Class :: struct { using _: Visual_Shader_Node_Class }
+Visual_Shader_Node_Transform_Decompose :: ^Visual_Shader_Node_Transform_Decompose_Class
+Visual_Shader_Node_Transform_Func_Class :: struct { using _: Visual_Shader_Node_Class }
+Visual_Shader_Node_Transform_Func :: ^Visual_Shader_Node_Transform_Func_Class
+Visual_Shader_Node_Transform_Op_Class :: struct { using _: Visual_Shader_Node_Class }
+Visual_Shader_Node_Transform_Op :: ^Visual_Shader_Node_Transform_Op_Class
+Visual_Shader_Node_Transform_Parameter_Class :: struct { using _: Visual_Shader_Node_Parameter_Class }
+Visual_Shader_Node_Transform_Parameter :: ^Visual_Shader_Node_Transform_Parameter_Class
+Visual_Shader_Node_Transform_Vec_Mult_Class :: struct { using _: Visual_Shader_Node_Class }
+Visual_Shader_Node_Transform_Vec_Mult :: ^Visual_Shader_Node_Transform_Vec_Mult_Class
+Visual_Shader_Node_U_Int_Constant_Class :: struct { using _: Visual_Shader_Node_Constant_Class }
+Visual_Shader_Node_U_Int_Constant :: ^Visual_Shader_Node_U_Int_Constant_Class
+Visual_Shader_Node_U_Int_Func_Class :: struct { using _: Visual_Shader_Node_Class }
+Visual_Shader_Node_U_Int_Func :: ^Visual_Shader_Node_U_Int_Func_Class
+Visual_Shader_Node_U_Int_Op_Class :: struct { using _: Visual_Shader_Node_Class }
+Visual_Shader_Node_U_Int_Op :: ^Visual_Shader_Node_U_Int_Op_Class
+Visual_Shader_Node_U_Int_Parameter_Class :: struct { using _: Visual_Shader_Node_Parameter_Class }
+Visual_Shader_Node_U_Int_Parameter :: ^Visual_Shader_Node_U_Int_Parameter_Class
+Visual_Shader_Node_Uv_Func_Class :: struct { using _: Visual_Shader_Node_Class }
+Visual_Shader_Node_Uv_Func :: ^Visual_Shader_Node_Uv_Func_Class
+Visual_Shader_Node_Uv_Polar_Coord_Class :: struct { using _: Visual_Shader_Node_Class }
+Visual_Shader_Node_Uv_Polar_Coord :: ^Visual_Shader_Node_Uv_Polar_Coord_Class
+Visual_Shader_Node_Varying_Class :: struct { using _: Visual_Shader_Node_Class }
+Visual_Shader_Node_Varying :: ^Visual_Shader_Node_Varying_Class
+Visual_Shader_Node_Varying_Getter_Class :: struct { using _: Visual_Shader_Node_Varying_Class }
+Visual_Shader_Node_Varying_Getter :: ^Visual_Shader_Node_Varying_Getter_Class
+Visual_Shader_Node_Varying_Setter_Class :: struct { using _: Visual_Shader_Node_Varying_Class }
+Visual_Shader_Node_Varying_Setter :: ^Visual_Shader_Node_Varying_Setter_Class
+Visual_Shader_Node_Vec2_Constant_Class :: struct { using _: Visual_Shader_Node_Constant_Class }
+Visual_Shader_Node_Vec2_Constant :: ^Visual_Shader_Node_Vec2_Constant_Class
+Visual_Shader_Node_Vec2_Parameter_Class :: struct { using _: Visual_Shader_Node_Parameter_Class }
+Visual_Shader_Node_Vec2_Parameter :: ^Visual_Shader_Node_Vec2_Parameter_Class
+Visual_Shader_Node_Vec3_Constant_Class :: struct { using _: Visual_Shader_Node_Constant_Class }
+Visual_Shader_Node_Vec3_Constant :: ^Visual_Shader_Node_Vec3_Constant_Class
+Visual_Shader_Node_Vec3_Parameter_Class :: struct { using _: Visual_Shader_Node_Parameter_Class }
+Visual_Shader_Node_Vec3_Parameter :: ^Visual_Shader_Node_Vec3_Parameter_Class
+Visual_Shader_Node_Vec4_Constant_Class :: struct { using _: Visual_Shader_Node_Constant_Class }
+Visual_Shader_Node_Vec4_Constant :: ^Visual_Shader_Node_Vec4_Constant_Class
+Visual_Shader_Node_Vec4_Parameter_Class :: struct { using _: Visual_Shader_Node_Parameter_Class }
+Visual_Shader_Node_Vec4_Parameter :: ^Visual_Shader_Node_Vec4_Parameter_Class
+Visual_Shader_Node_Vector_Base_Class :: struct { using _: Visual_Shader_Node_Class }
+Visual_Shader_Node_Vector_Base :: ^Visual_Shader_Node_Vector_Base_Class
+Visual_Shader_Node_Vector_Compose_Class :: struct { using _: Visual_Shader_Node_Vector_Base_Class }
+Visual_Shader_Node_Vector_Compose :: ^Visual_Shader_Node_Vector_Compose_Class
+Visual_Shader_Node_Vector_Decompose_Class :: struct { using _: Visual_Shader_Node_Vector_Base_Class }
+Visual_Shader_Node_Vector_Decompose :: ^Visual_Shader_Node_Vector_Decompose_Class
+Visual_Shader_Node_Vector_Distance_Class :: struct { using _: Visual_Shader_Node_Vector_Base_Class }
+Visual_Shader_Node_Vector_Distance :: ^Visual_Shader_Node_Vector_Distance_Class
+Visual_Shader_Node_Vector_Func_Class :: struct { using _: Visual_Shader_Node_Vector_Base_Class }
+Visual_Shader_Node_Vector_Func :: ^Visual_Shader_Node_Vector_Func_Class
+Visual_Shader_Node_Vector_Len_Class :: struct { using _: Visual_Shader_Node_Vector_Base_Class }
+Visual_Shader_Node_Vector_Len :: ^Visual_Shader_Node_Vector_Len_Class
+Visual_Shader_Node_Vector_Op_Class :: struct { using _: Visual_Shader_Node_Vector_Base_Class }
+Visual_Shader_Node_Vector_Op :: ^Visual_Shader_Node_Vector_Op_Class
+Visual_Shader_Node_Vector_Refract_Class :: struct { using _: Visual_Shader_Node_Vector_Base_Class }
+Visual_Shader_Node_Vector_Refract :: ^Visual_Shader_Node_Vector_Refract_Class
+Visual_Shader_Node_World_Position_From_Depth_Class :: struct { using _: Visual_Shader_Node_Class }
+Visual_Shader_Node_World_Position_From_Depth :: ^Visual_Shader_Node_World_Position_From_Depth_Class
+Voxel_Gi_Class :: struct { using _: Visual_Instance3d_Class }
+Voxel_Gi :: ^Voxel_Gi_Class
+Voxel_Gi_Data_Class :: struct { using _: Resource_Class }
+Voxel_Gi_Data :: ^Voxel_Gi_Data_Class
+Weak_Ref_Class :: struct { using _: Ref_Counted_Class }
+Weak_Ref :: ^Weak_Ref_Class
+Web_Rtc_Data_Channel_Class :: struct { using _: Packet_Peer_Class }
+Web_Rtc_Data_Channel :: ^Web_Rtc_Data_Channel_Class
+Web_Rtc_Data_Channel_Extension_Class :: struct { using _: Web_Rtc_Data_Channel_Class }
+Web_Rtc_Data_Channel_Extension :: ^Web_Rtc_Data_Channel_Extension_Class
+Web_Rtc_Multiplayer_Peer_Class :: struct { using _: Multiplayer_Peer_Class }
+Web_Rtc_Multiplayer_Peer :: ^Web_Rtc_Multiplayer_Peer_Class
+Web_Rtc_Peer_Connection_Class :: struct { using _: Ref_Counted_Class }
+Web_Rtc_Peer_Connection :: ^Web_Rtc_Peer_Connection_Class
+Web_Rtc_Peer_Connection_Extension_Class :: struct { using _: Web_Rtc_Peer_Connection_Class }
+Web_Rtc_Peer_Connection_Extension :: ^Web_Rtc_Peer_Connection_Extension_Class
+Web_Socket_Multiplayer_Peer_Class :: struct { using _: Multiplayer_Peer_Class }
+Web_Socket_Multiplayer_Peer :: ^Web_Socket_Multiplayer_Peer_Class
+Web_Socket_Peer_Class :: struct { using _: Packet_Peer_Class }
+Web_Socket_Peer :: ^Web_Socket_Peer_Class
+Web_Xr_Interface_Class :: struct { using _: Xr_Interface_Class }
+Web_Xr_Interface :: ^Web_Xr_Interface_Class
+Window_Class :: struct { using _: Viewport_Class }
+Window :: ^Window_Class
+Worker_Thread_Pool_Class :: struct { using _: Object_Class }
+Worker_Thread_Pool :: ^Worker_Thread_Pool_Class
+World2d_Class :: struct { using _: Resource_Class }
+World2d :: ^World2d_Class
+World3d_Class :: struct { using _: Resource_Class }
+World3d :: ^World3d_Class
+World_Boundary_Shape2d_Class :: struct { using _: Shape2d_Class }
+World_Boundary_Shape2d :: ^World_Boundary_Shape2d_Class
+World_Boundary_Shape3d_Class :: struct { using _: Shape3d_Class }
+World_Boundary_Shape3d :: ^World_Boundary_Shape3d_Class
+World_Environment_Class :: struct { using _: Node_Class }
+World_Environment :: ^World_Environment_Class
+X509_Certificate_Class :: struct { using _: Resource_Class }
+X509_Certificate :: ^X509_Certificate_Class
+Xml_Parser_Class :: struct { using _: Ref_Counted_Class }
+Xml_Parser :: ^Xml_Parser_Class
+Xr_Anchor3d_Class :: struct { using _: Xr_Node3d_Class }
+Xr_Anchor3d :: ^Xr_Anchor3d_Class
+Xr_Body_Modifier3d_Class :: struct { using _: Skeleton_Modifier3d_Class }
+Xr_Body_Modifier3d :: ^Xr_Body_Modifier3d_Class
+Xr_Body_Tracker_Class :: struct { using _: Xr_Positional_Tracker_Class }
+Xr_Body_Tracker :: ^Xr_Body_Tracker_Class
+Xr_Camera3d_Class :: struct { using _: Camera3d_Class }
+Xr_Camera3d :: ^Xr_Camera3d_Class
+Xr_Controller3d_Class :: struct { using _: Xr_Node3d_Class }
+Xr_Controller3d :: ^Xr_Controller3d_Class
+Xr_Controller_Tracker_Class :: struct { using _: Xr_Positional_Tracker_Class }
+Xr_Controller_Tracker :: ^Xr_Controller_Tracker_Class
+Xr_Face_Modifier3d_Class :: struct { using _: Node3d_Class }
+Xr_Face_Modifier3d :: ^Xr_Face_Modifier3d_Class
+Xr_Face_Tracker_Class :: struct { using _: Xr_Tracker_Class }
+Xr_Face_Tracker :: ^Xr_Face_Tracker_Class
+Xr_Hand_Modifier3d_Class :: struct { using _: Skeleton_Modifier3d_Class }
+Xr_Hand_Modifier3d :: ^Xr_Hand_Modifier3d_Class
+Xr_Hand_Tracker_Class :: struct { using _: Xr_Positional_Tracker_Class }
+Xr_Hand_Tracker :: ^Xr_Hand_Tracker_Class
+Xr_Interface_Class :: struct { using _: Ref_Counted_Class }
+Xr_Interface :: ^Xr_Interface_Class
+Xr_Interface_Extension_Class :: struct { using _: Xr_Interface_Class }
+Xr_Interface_Extension :: ^Xr_Interface_Extension_Class
+Xr_Node3d_Class :: struct { using _: Node3d_Class }
+Xr_Node3d :: ^Xr_Node3d_Class
+Xr_Origin3d_Class :: struct { using _: Node3d_Class }
+Xr_Origin3d :: ^Xr_Origin3d_Class
+Xr_Pose_Class :: struct { using _: Ref_Counted_Class }
+Xr_Pose :: ^Xr_Pose_Class
+Xr_Positional_Tracker_Class :: struct { using _: Xr_Tracker_Class }
+Xr_Positional_Tracker :: ^Xr_Positional_Tracker_Class
+Xr_Server_Class :: struct { using _: Object_Class }
+Xr_Server :: ^Xr_Server_Class
+Xr_Tracker_Class :: struct { using _: Ref_Counted_Class }
+Xr_Tracker :: ^Xr_Tracker_Class
+Xrvrs_Class :: struct { using _: Object_Class }
+Xrvrs :: ^Xrvrs_Class
+Zip_Packer_Class :: struct { using _: Ref_Counted_Class }
+Zip_Packer :: ^Zip_Packer_Class
+Zip_Reader_Class :: struct { using _: Ref_Counted_Class }
+Zip_Reader :: ^Zip_Reader_Class
 Side :: enum int {
     Left = 0,
     Top = 1,
@@ -4649,18 +5692,41 @@ singleton_xr_server :: proc "contextless" () -> Xr_Server {
     return cast(Xr_Server)__ptr
 }
 
+// cast_class asks the engine whether `object` is a `C` (or a class derived from `C`) and
+// returns it as a `C` handle: `(handle, true)` when it is, `(nil, false)` when it is not
+// or `object` is nil. `C` must be a base or a derived class of `object`'s handle type;
+// a cast between unrelated classes (`Label` to `Node2d`) does not compile.
+//
+//     if label, ok := gd.cast_class(node, gd.Label); ok { ... }
 @(require_results)
-cast_class :: proc "contextless" (object: $T, $C: typeid) -> (result: C, ok: bool) {
+cast_class :: proc "contextless" (
+    object: $T,
+    $C: typeid,
+) -> (
+    result: C,
+    ok: bool,
+) where intrinsics.type_is_pointer(T) &&
+    intrinsics.type_is_pointer(C) &&
+    intrinsics.type_is_subtype_of(intrinsics.type_elem_type(T), Object_Class) &&
+    intrinsics.type_is_subtype_of(intrinsics.type_elem_type(C), Object_Class) &&
+    (intrinsics.type_is_subtype_of(intrinsics.type_elem_type(C), intrinsics.type_elem_type(T)) ||
+            intrinsics.type_is_subtype_of(intrinsics.type_elem_type(T), intrinsics.type_elem_type(C))) {
+    if object == nil {
+        return nil, false
+    }
     class_tag := __bindgen_gde.classdb_get_class_tag(class_name_ref(C))
     result_ptr := __bindgen_gde.object_cast_to(object, class_tag)
     if result_ptr != nil {
         return (cast(C)result_ptr), true
     }
-    return C{}, false
+    return nil, false
 }
 
+// class_name_ref returns the engine class name of the class handle type `C`.
 class_name_ref :: proc "contextless" ($C: typeid) -> ^String_Name {
     switch typeid_of(C) {
+    case typeid_of(Object): return object_name_ref()
+    case typeid_of(Ref_Counted): return ref_counted_name_ref()
     case typeid_of(Aes_Context): return aes_context_name_ref()
     case typeid_of(A_Star2d): return a_star2d_name_ref()
     case typeid_of(A_Star3d): return a_star3d_name_ref()

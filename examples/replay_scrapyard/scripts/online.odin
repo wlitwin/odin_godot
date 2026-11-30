@@ -154,13 +154,13 @@ online_frame :: proc(self: ^ReplayScrapyard) {
 
 online_status :: proc(self: ^ReplayScrapyard) {
     o := &self.online
-    gd.canvas_item_set_visible(gd.get_node(self.owner, "UI/Lobby/Scroll/Layout/Party"), o.enabled)
+    gd.canvas_item_set_visible(cast(gd.Canvas_Item)gd.get_node(self.owner, "UI/Lobby/Scroll/Layout/Party"), o.enabled)
     gd.canvas_item_set_visible(
-        gd.get_node(self.owner, "UI/Lobby/Scroll/Layout/Doors/Rejoin"),
+        cast(gd.Canvas_Item)gd.get_node(self.owner, "UI/Lobby/Scroll/Layout/Doors/Rejoin"),
         o.enabled && !self.room.ready && !self.session.ready && o.party.recent_room != 0,
     )
     gd.canvas_item_set_visible(
-        gd.get_node(self.owner, "UI/Menu/Scroll/Column/CopyParty"),
+        cast(gd.Canvas_Item)gd.get_node(self.owner, "UI/Menu/Scroll/Column/CopyParty"),
         o.enabled && o.party.invited,
     )
 
@@ -181,7 +181,10 @@ online_status :: proc(self: ^ReplayScrapyard) {
         cast(gd.Line_Edit)gd.get_node(self.owner, "UI/Lobby/Scroll/Layout/Party/Code"),
         !connected && !o.party.active,
     )
-    gd.canvas_item_set_visible(gd.get_node(self.owner, "UI/Lobby/Scroll/Layout/Party/CopyInvite"), o.party.invited)
+    gd.canvas_item_set_visible(
+        cast(gd.Canvas_Item)gd.get_node(self.owner, "UI/Lobby/Scroll/Layout/Party/CopyInvite"),
+        o.party.invited,
+    )
     message := rgd.party_message(&o.party)
 
     if message != "" {

@@ -2,6 +2,7 @@ package godot
 
 import gd "godot:gdext"
 import "base:intrinsics"
+import "base:runtime"
 import "core:math"
 
 // REAL_PRECISION selects the width of Godot's `real_t` and must match the engine build:
@@ -95,6 +96,7 @@ Array :: distinct Opaque(1)
 Typed_Array :: struct(
     $T: typeid
 ) where intrinsics.type_is_variant_of(Variantable_Type, T) ||
+    (intrinsics.type_is_pointer(T) && intrinsics.type_is_subtype_of(intrinsics.type_elem_type(T), Object_Class)) ||
     intrinsics.type_is_specialization_of(T, Packed_Array)
 {
     using untyped: Array,
@@ -124,14 +126,71 @@ Packed_Vector3_Array :: Packed_Array(Vector3)
 Packed_Vector4_Array :: Packed_Array(Vector4)
 Packed_Color_Array :: Packed_Array(Color)
 
-// distinct: a handle is an ENGINE object, and nothing else may pose as one. Every
-// class handle (Node, Control, ...) is a plain alias of this one distinct type, so
-// handle-to-handle flows stay cast-free — but an arbitrary pointer (above all a
-// `^script_struct`, whose deref the engine would then walk as an Object) no longer
-// converts implicitly. That exact confusion compiled silently and SIGSEGV'd in the
-// engine; now it is a build error. Interop stays rawptr on the gdext side.
-Object :: distinct gd.ObjectPtr
-Ref_Counted :: ^Object
+// Class handles. A handle holds an engine object pointer, and only engine objects can
+// be handles: each class handle is a pointer to that class's opaque, zero-size
+// `<Name>_Class` struct, which embeds its parent's struct with `using` (the generated
+// classes are in godot.gen.odin). A derived handle converts implicitly to every base
+// handle (`Label` -> `Control` -> `Canvas_Item` -> `Node` -> `Object`); an unrelated
+// handle does not convert, and neither does any other pointer, in particular a
+// `^Script_Struct`, which the engine would otherwise read as an Object. Any handle
+// converts implicitly to the gdext `ObjectPtr` (a rawptr); the reverse is an explicit
+// `cast(Handle)ptr`. A downcast is explicit too: `cast(Label)node` is unchecked and
+// `cast_class(node, Label)` asks the engine.
+//
+// The structs are never instantiated or dereferenced; they only carry the class
+// hierarchy for the type checker. `size_of(Handle) == size_of(rawptr)`.
+Object_Class :: struct {}
+
+Object :: ^Object_Class
+
+Ref_Counted_Class :: struct {
+    using _: Object_Class,
+}
+
+Ref_Counted :: ^Ref_Counted_Class
+
+// "T is a class handle" (`Object`, `Node`, `Label`, `Resource`, ...) is written in
+// `where` clauses and `when` tests as follows (a where clause cannot call a proc):
+//
+//     intrinsics.type_is_pointer(T) &&
+//     intrinsics.type_is_subtype_of(intrinsics.type_elem_type(T), Object_Class)
+//
+// `type_is_subtype_of` is reflexive, and `type_elem_type` of a non-pointer is the type
+// itself, so the expression is valid for every T.
+
+// type_info_is_class_handle is the runtime-reflection form of the test above. Class
+// handles and `^Script_Struct` are both pointers to structs, so reflection code that
+// classifies fields asks this instead of "is it a pointer to a struct". It follows the
+// single `using` field of each class struct up to `Object_Class`.
+type_info_is_class_handle :: proc "contextless" (ti: ^runtime.Type_Info) -> bool {
+    if ti == nil {
+        return false
+    }
+
+    p, is_ptr := runtime.type_info_base(ti).variant.(runtime.Type_Info_Pointer)
+
+    if !is_ptr || p.elem == nil {
+        return false
+    }
+
+    cur := p.elem
+
+    for _ in 0 ..< 64 {
+        if cur.id == typeid_of(Object_Class) {
+            return true
+        }
+
+        st, is_st := runtime.type_info_base(cur).variant.(runtime.Type_Info_Struct)
+
+        if !is_st || st.field_count != 1 || !st.usings[0] {
+            return false
+        }
+
+        cur = st.types[0]
+    }
+
+    return false
+}
 
 Some_Packable :: union {
     byte,
@@ -421,7 +480,8 @@ COLOR_YELLOW_GREEN :: Color{0.603922, 0.803922, 0.196078, 1}
 type_is_some_variant :: proc "contextless" (
     $T: typeid,
 ) -> bool where intrinsics.type_is_specialization_of(Packed_Array, T) ||
-    intrinsics.type_is_variant_of(Variantable_Type, T) {
+    intrinsics.type_is_variant_of(Variantable_Type, T) ||
+    (intrinsics.type_is_pointer(T) && intrinsics.type_is_subtype_of(intrinsics.type_elem_type(T), Object_Class)) {
     return true
 }
 
@@ -449,7 +509,7 @@ variant_from :: proc {
     variant_from_string_name,
     variant_from_node_path,
     variant_from_rid,
-    variant_from_object,
+    variant_from_class,
     variant_from_callable,
     variant_from_signal,
     variant_from_dictionary,
@@ -754,6 +814,18 @@ variant_from_object :: proc "contextless" (from: ^Object) -> (ret: Variant) {
     return
 }
 
+// variant_from_class wraps the class handle at `from` (`^Label`, `^Resource`, ...) as an
+// Object Variant. A `^Label` does not convert to `^Object` (pointers to handles are not
+// covariant), so the `variant_from` group uses this member for every class handle.
+variant_from_class :: proc "contextless" (
+    from: ^$T,
+) -> (
+    ret: Variant,
+) where intrinsics.type_is_pointer(T) &&
+    intrinsics.type_is_subtype_of(intrinsics.type_elem_type(T), Object_Class) {
+    return variant_from_object(cast(^Object)from)
+}
+
 variant_from_callable :: proc "contextless" (from: ^Callable) -> (ret: Variant) {
     @(static) constructor: gd.VariantFromTypeConstructorProc
 
@@ -926,7 +998,8 @@ variant_into_ptr :: proc "contextless" (
     value: ^$V,
     ret: ^Variant,
 ) where intrinsics.type_is_specialization_of(Packed_Array, V) ||
-    intrinsics.type_is_variant_of(Variantable_Type, V) {
+    intrinsics.type_is_variant_of(Variantable_Type, V) ||
+    (intrinsics.type_is_pointer(V) && intrinsics.type_is_subtype_of(intrinsics.type_elem_type(V), Object_Class)) {
     constructor := gd.get_variant_from_type_constructor(variant_type(V))
     constructor(cast(gd.UninitializedVariantPtr)ret, cast(gd.TypePtr)value)
 }
@@ -979,7 +1052,8 @@ variant_to :: proc "contextless" (
 ) -> (
     ret: T,
 ) where intrinsics.type_is_specialization_of(Packed_Array, T) ||
-    intrinsics.type_is_variant_of(Variantable_Type, T) {
+    intrinsics.type_is_variant_of(Variantable_Type, T) ||
+    (intrinsics.type_is_pointer(T) && intrinsics.type_is_subtype_of(intrinsics.type_elem_type(T), Object_Class)) {
     when T == bool {
         return variant_to_bool(from)
     } else when T == i64 {
@@ -1026,11 +1100,11 @@ variant_to :: proc "contextless" (
         return variant_to_node_path(from)
     } else when T == Rid {
         return variant_to_rid(from)
-    } else when T == Object {
-        return variant_to_object(from)
-    } else when T == Ref_Counted {
-        // Ref_Counted class aliases are Object handles at the engine boundary.
-        return cast(Ref_Counted)variant_to_object(from)
+    } else when intrinsics.type_is_subtype_of(intrinsics.type_elem_type(T), Object_Class) {
+        // Any class handle (the where clause admits no other pointer type): read as an
+        // Object Variant and downcast to `T` without a class check (use `cast_class` on
+        // the result for a checked downcast).
+        return cast(T)variant_to_object(from)
     } else when T == Callable {
         return variant_to_callable(from)
     } else when T == Signal {
@@ -1346,7 +1420,7 @@ variant_to_object :: proc "contextless" (from: ^Variant) -> (ret: Object) {
         constructor = gd.get_variant_to_type_constructor(.Object)
     }
 
-    ret = Object{}
+    ret = nil
     constructor(&ret, from)
     return
 }
@@ -1522,7 +1596,8 @@ variant_to_packed_vector4_array :: proc "contextless" (from: ^Variant) -> (ret: 
 variant_type :: proc "contextless" (
     $T: typeid,
 ) -> gd.Variant_Type where intrinsics.type_is_specialization_of(Packed_Array, T) ||
-    intrinsics.type_is_variant_of(Variantable_Type, T) {
+    intrinsics.type_is_variant_of(Variantable_Type, T) ||
+    (intrinsics.type_is_pointer(T) && intrinsics.type_is_subtype_of(intrinsics.type_elem_type(T), Object_Class)) {
     when T == bool {
         return .Bool
     } else when T == Int {
@@ -1569,11 +1644,9 @@ variant_type :: proc "contextless" (
         return .Node_Path
     } else when T == Rid {
         return .Rid
-    } else when T == Object {
-        return .Object
-    } else when T == Ref_Counted {
-        // Ref_Counted (and every class alias built on it — Resource, Texture2d, …) is still an
-        // engine Object; a Variant holding one is an Object-typed Variant.
+    } else when intrinsics.type_is_subtype_of(intrinsics.type_elem_type(T), Object_Class) {
+        // Every class handle (Object, Node, Resource, Texture2d, ...) is an engine Object
+        // (the where clause admits no other pointer type).
         return .Object
     } else when T == Callable {
         return .Callable

@@ -1109,7 +1109,7 @@ walk_tagged_field :: proc(s: ^Script, tf: Tagged_Field) {
         // may be declared in a file that hasn't parsed yet, so it is only RECORDED here;
         // resolve_onready_scripts validates the name once every file is in. Both depths
         // ride this (the runtime walk classifies structurally at any depth). `rawptr` is
-        // carved out: `^rawptr` is a hand-spelled refcounted HANDLE, not a struct.
+        // carved out: `^rawptr` is an untyped pointer, not a script struct.
         if strings.has_prefix(t, "^") {
             if pointee := strings.trim_space(t[1:]); pointee != "rawptr" && is_odin_ident(pointee) {
                 append(&s.onready_scripts, Onready_Script_Ref{field = label, target = pointee, loc = tf.loc})
@@ -1430,8 +1430,8 @@ walk_tagged_field :: proc(s: ^Script, tf: Tagged_Field) {
     // stores an UNREFERENCED pointer that dangles once the loader's transient
     // ref drops, a delayed SIGSEGV far from this line. A typed handle
     // (`gd.Packed_Scene`) derives the hint from the ENGINE CLASS INDEX and
-    // ships it to the runtime via Field_Meta.resource_class (reflection can't:
-    // every refcounted handle erases to the same ^rawptr). A type-erased
+    // ships it to the runtime via Field_Meta.resource_class (the registrar does
+    // not map handle types to Godot class names). A type-erased
     // `gd.Object` — or a non-Resource handle, which no Inspector slot can hold —
     // is refused. Index unavailable degrades to silence (classes.odin's rule);
     // the runtime's registration refusal is the backstop there.

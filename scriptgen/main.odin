@@ -271,8 +271,8 @@ Export_Info :: struct {
     // Godot class spelling derived from a TYPED resource handle (`bullet: gd.Packed_Scene`
     // -> "PackedScene") when the tag spells no `resource=` itself. Published via
     // Field_Meta.resource_class so the runtime can synthesize the Resource_Type hint —
-    // reflection can't recover it (every refcounted handle erases to the same ^rawptr),
-    // and WITHOUT the hint inst_set skips the refcount hold and the field dangles.
+    // the registrar does not map handle types to Godot class names, and WITHOUT the
+    // hint inst_set skips the refcount hold and the field dangles.
     res_class: string,
 }
 

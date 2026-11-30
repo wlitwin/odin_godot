@@ -1,9 +1,19 @@
 package godot
 
 import __bindgen_gde "godot:gdext"
+import "base:intrinsics"
 
+// Class handles. Each engine class has an opaque, zero-size `<Name>_Class` struct that
+// embeds its parent's struct with `using`; the handle `<Name>` is a pointer to it and
+// holds the engine object pointer that ptrcall passes. The embedding gives Odin the
+// class hierarchy: a derived handle converts implicitly to any base handle
+// (`Sprite2d` -> `Node2d` -> `Canvas_Item` -> `Node` -> `Object`), an unrelated handle
+// does not (`Label` -> `Node2d` is a compile error), and a downcast is explicit
+// (`cast(Label)node` is unchecked, `cast_class(node, Label)` asks the engine).
+// `Object_Class` and `Ref_Counted_Class` are declared in Variant.odin.
 {% for class in this.classes %}
-{{ class.name }} :: {{ class.derives }}
+{{ class.name }}_Class :: struct { using _: {{ class.derives }}_Class }
+{{ class.name }} :: ^{{ class.name }}_Class
 {% end %}
 
 {% for enum_ in this.enums %}
@@ -78,18 +88,41 @@ singleton_{{ singleton.snake_name }} :: proc "contextless" () -> {{ singleton.ty
 }
 {% end %}
 
+// cast_class asks the engine whether `object` is a `C` (or a class derived from `C`) and
+// returns it as a `C` handle: `(handle, true)` when it is, `(nil, false)` when it is not
+// or `object` is nil. `C` must be a base or a derived class of `object`'s handle type;
+// a cast between unrelated classes (`Label` to `Node2d`) does not compile.
+//
+//     if label, ok := gd.cast_class(node, gd.Label); ok { ... }
 @(require_results)
-cast_class :: proc "contextless" (object: $T, $C: typeid) -> (result: C, ok: bool) {
+cast_class :: proc "contextless" (
+    object: $T,
+    $C: typeid,
+) -> (
+    result: C,
+    ok: bool,
+) where intrinsics.type_is_pointer(T) &&
+    intrinsics.type_is_pointer(C) &&
+    intrinsics.type_is_subtype_of(intrinsics.type_elem_type(T), Object_Class) &&
+    intrinsics.type_is_subtype_of(intrinsics.type_elem_type(C), Object_Class) &&
+    (intrinsics.type_is_subtype_of(intrinsics.type_elem_type(C), intrinsics.type_elem_type(T)) ||
+            intrinsics.type_is_subtype_of(intrinsics.type_elem_type(T), intrinsics.type_elem_type(C))) {
+    if object == nil {
+        return nil, false
+    }
     class_tag := __bindgen_gde.classdb_get_class_tag(class_name_ref(C))
     result_ptr := __bindgen_gde.object_cast_to(object, class_tag)
     if result_ptr != nil {
         return (cast(C)result_ptr), true
     }
-    return C{}, false
+    return nil, false
 }
 
+// class_name_ref returns the engine class name of the class handle type `C`.
 class_name_ref :: proc "contextless" ($C: typeid) -> ^String_Name {
     switch typeid_of(C) {
+    case typeid_of(Object): return object_name_ref()
+    case typeid_of(Ref_Counted): return ref_counted_name_ref()
 {% for class in this.classes %}
     case typeid_of({{ class.name }}): return {{ class.snake_name }}_name_ref()
 {% end %}

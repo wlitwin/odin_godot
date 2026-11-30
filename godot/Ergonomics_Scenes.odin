@@ -16,7 +16,7 @@ load :: proc "contextless" (path: cstring) -> Resource {
     return resource_loader_load(singleton_resource_loader(), p, hint, .Cache_Mode_Reuse)
 }
 
-// load_scene loads a PackedScene by path (Packed_Scene is an alias of Resource):
+// load_scene loads a PackedScene by path (the loaded Resource is downcast without a check):
 //
 //     scene := gd.load_scene("res://enemy.tscn")
 load_scene :: proc "contextless" (path: cstring) -> Packed_Scene {
@@ -35,7 +35,7 @@ instantiate :: proc "contextless" (scene: Packed_Scene) -> Node {
 // PackedScene at `path`, instances it, parents it under `parent`, and returns the instance:
 //
 //     enemy := gd.spawn(self.owner, "res://enemy.tscn")
-spawn :: proc "contextless" (parent: Object, path: cstring) -> Node {
+spawn :: proc "contextless" (parent: Node, path: cstring) -> Node {
     if parent == nil {
         return nil
     }

@@ -39,11 +39,11 @@ Field_Meta :: struct {
     doc:            cstring,
     getter:         proc "c" (self: rawptr, ret: gdext.VariantPtr),
     setter:         proc "c" (self: rawptr, value: gdext.VariantPtr),
-    // Godot class spelling scriptgen derived from a TYPED resource handle
+    // Godot class spelling scriptgen derived from a resource handle type
     // (`gd.Packed_Scene` -> "PackedScene") when the tag spells no `resource=`.
-    // Reflection cannot recover it (every refcounted handle erases to the same
-    // ^rawptr), and the Resource_Type hint it synthesizes is what switches on
-    // inst_set's refcount hold — without it the field would dangle.
+    // The registrar does not map handle types to Godot class names, and the
+    // Resource_Type hint it synthesizes is what switches on inst_set's refcount
+    // hold — without it the field would dangle.
     resource_class: cstring,
 }
 
@@ -119,9 +119,9 @@ type_has_generation_bound_state :: proc "contextless" (
         return true
     }
 
-    // Godot class handles alias gd.Object's distinct rawptr type. Keep that known
-    // engine handle out of the conservative distinct-rawptr branch below.
-    if ti.id == typeid_of(gd.Object) {
+    // Class handles (pointers to the opaque gd.*_Class structs) are stable engine
+    // values. Keep them out of the pointer branch below.
+    if gd.type_info_is_class_handle(ti) {
         return false
     }
 
@@ -513,18 +513,17 @@ walk_field :: proc(info: Class_Info, fname: string, fti: ^runtime.Type_Info, off
 
         // SCRIPT-RESOLVING onready: the (element) type is `^S` where S is a struct — the
         // author wants the target's Odin SCRIPT STRUCT (rt.script_of), not the node
-        // handle. Classified STRUCTURALLY, which is unambiguous: every Godot handle is a
-        // rawptr alias (gd.Node2d, ...) or a pointer-to-rawptr (^gd.Resource and
-        // friends) — never a pointer-to-struct. Whether S is actually a REGISTERED
-        // script class can't be known mid-walk (its own `@(init)` may not have run yet),
-        // so only the typeid is recorded here; fixup_onready_script_targets resolves or
-        // refuses it at manifest time. Without this arm the blanket any-pointer->.Object
-        // rule below accepted `^S` and the core wrote a raw NODE pointer into it — type
-        // confusion wearing a passing build.
+        // handle. Class handles are pointers to structs as well (`gd.Node2d` is
+        // `^Node2d_Class`), so gd.type_info_is_class_handle excludes them first.
+        // Whether S is actually a REGISTERED script class can't be known mid-walk (its
+        // own `@(init)` may not have run yet), so only the typeid is recorded here;
+        // fixup_onready_script_targets resolves or refuses it at manifest time. Without
+        // this arm the any-pointer->.Object rule below would accept `^S` and the core
+        // would write a raw NODE pointer into it.
         script_id: typeid
 
         if pi, is_ptr := runtime.type_info_base(elem_ti).variant.(runtime.Type_Info_Pointer);
-           is_ptr && pi.elem != nil {
+           is_ptr && pi.elem != nil && !gd.type_info_is_class_handle(elem_ti) {
             if _, is_st := runtime.type_info_base(pi.elem).variant.(runtime.Type_Info_Struct); is_st {
                 script_id = pi.elem.id
             }
@@ -1171,10 +1170,10 @@ walk_signal_n_field :: proc(info: Class_Info, fname: string, payload_ti: ^runtim
 // The reflection replacement for scriptgen's text-driven map_variant: which Variant a
 // field of type `id` presents as. Same coverage — the scalar atoms (width-narrowed via
 // Export.size), every math struct, the string family, misc handles, all ten packed
-// arrays — with the handle rule expressed structurally: every Godot object/class handle
-// is an alias of `rawptr` (Object) or a pointer (`^gd.Node2d`, resource handles =
-// `^rawptr`), so `rawptr` + any pointer type map to .Object. ok=false means the type is
-// not exportable (the caller records a registration error).
+// arrays — with the handle rule expressed structurally: every class handle is a
+// pointer (`gd.Node2d` is `^Node2d_Class`), so `rawptr` and any pointer type map to
+// .Object. ok=false means the type is not exportable (the caller records a
+// registration error).
 variant_type_for :: proc "contextless" (id: typeid) -> (gdext.Variant_Type, bool) {
     switch id {
     // ---- scalar atoms (narrowed to the field's real width via Export.size) ----
@@ -1227,8 +1226,8 @@ variant_type_for :: proc "contextless" (id: typeid) -> (gdext.Variant_Type, bool
     // ---- misc handles ----
     case gd.Rid:
         return .Rid, true
-    // gd.Object (a DISTINCT rawptr — its typeid is its own) and every class handle
-    // alias of it (gd.Node2d, ...); bare rawptr kept for hand-spelled interop fields.
+    // gd.Object is the root class handle (the other class handles reach the pointer
+    // rule below); bare rawptr is kept for hand-spelled interop fields.
     case rawptr, gd.Object:
         return .Object, true
     case gd.Callable:
@@ -1268,8 +1267,8 @@ variant_type_for :: proc "contextless" (id: typeid) -> (gdext.Variant_Type, bool
         return kind, true
     }
 
-    // Any pointer is an object handle: `^gd.Node2d`, refcounted/resource handles
-    // (gd.Texture2d = Ref_Counted = ^rawptr), pointers to user resource structs.
+    // Any pointer is an object handle: class handles (`gd.Node2d`, `gd.Texture2d`) and
+    // pointers to user resource structs.
     ti := runtime.type_info_base(type_info_of(id))
 
     if _, is_ptr := ti.variant.(runtime.Type_Info_Pointer); is_ptr {
@@ -1308,10 +1307,10 @@ typed_collection_params :: proc "contextless" (id: typeid) -> (kind: gdext.Varia
 }
 
 // The export hint for a typed-collection field type (`matched` is false when the field
-// is not one). Elements must be BUILTIN Variant types: a class-handle element type is
-// an alias of rawptr, so its class name is unrecoverable by reflection — that case is
-// a registration error pointing at the equivalent `array=`/`dict=` tag form (which
-// carries the class name in the tag and fully works).
+// is not one). Elements must be BUILTIN Variant types: the registrar does not map
+// class-handle element types to Godot class names, so that case is a registration
+// error pointing at the equivalent `array=`/`dict=` tag form (which carries the class
+// name in the tag and fully works).
 @(private = "file")
 derive_typed_collection_hint :: proc(
     cls, field: cstring,

@@ -2171,11 +2171,11 @@ grep -qF -- 'is not a signal name' <<<"$out" || fail "empty-signal error missing
 grep -qF -- 'only valid as ONE mid-name `%d` template' <<<"$out" || fail "double-%d error missing: $out"
 grep -qF -- '"badconn_d"' <<<"$out" || fail "stray mid-name %% in a connect path must be refused: $out"
 
-# ---- distinct-handle refusal: a ^script_struct is NOT an engine handle -------
-# The desert-shooter footgun, pinned: passing a typed onready ref (a SCRIPT STRUCT
-# pointer) where a node handle belongs. gd.Object is a DISTINCT rawptr
-# (godot/Variant.odin), so this must refuse at compile time — it used to convert
-# implicitly (handles were plain rawptr aliases) and SIGSEGV inside the engine.
+# ---- handle refusal: a ^script_struct is NOT an engine handle ----------------
+# Passing a typed onready ref (a SCRIPT STRUCT pointer) where a node handle belongs
+# must refuse at compile time: class handles are pointers to the opaque gd.*_Class
+# structs (godot/Variant.odin), and no other pointer converts to them. If it
+# compiled, the engine would read the struct as an Object and crash.
 hguard="$work/handle_guard"
 mkdir -p "$hguard"
 cat >"$hguard/world.odin" <<'ODIN'
@@ -2206,7 +2206,7 @@ package handle_guard
 import gd "godot:godot"
 
 Menu :: struct {
-	owner: gd.Node,
+	owner: gd.Control,
 }
 
 World :: struct {
@@ -2219,6 +2219,99 @@ hide_menu :: proc (w: ^World) {
 }
 ODIN
 "$ODIN" check "$hguard" -collection:godot="$ROOT" -no-entry-point >/dev/null 2>&1 || fail "the .owner spelling must compile (handle family broke)"
+
+# ---- wrong-class refusal: a handle converts only to its own class or a base ----
+# A base handle (gd.Node) where a derived class (CanvasItem) is required must not
+# compile: a gd.canvas_item_* call on a plain Node reaches into an object that is
+# not a CanvasItem.
+wclass="$work/wrong_class"
+mkdir -p "$wclass"
+cat >"$wclass/world.odin" <<'ODIN'
+package wrong_class
+import gd "godot:godot"
+
+Menu :: struct {
+	owner: gd.Node,
+}
+
+hide_menu :: proc (m: ^Menu) {
+	gd.canvas_item_set_visible(m.owner, false)
+}
+ODIN
+out="$("$ODIN" check "$wclass" -collection:godot="$ROOT" -no-entry-point 2>&1)"
+rc=$?
+[[ $rc -ne 0 ]] || fail "a gd.Node passed where gd.Canvas_Item is required must NOT compile"
+grep -q "Cannot assign value 'm.owner' of type '\^Node_Class' to '\^Canvas_Item_Class'" <<<"$out" || fail "wrong-class refusal shape changed: $out"
+# The positive twin: a derived handle (gd.Control) passes where its base is required.
+sed -i.bak 's/owner: gd.Node,/owner: gd.Control,/' "$wclass/world.odin" && rm -f "$wclass/world.odin.bak"
+"$ODIN" check "$wclass" -collection:godot="$ROOT" -no-entry-point >/dev/null 2>&1 || fail "a derived handle must convert to its base handle"
+
+# ---- cast_class: casts along one branch of the class hierarchy only -----------
+# gd.cast_class downcasts or upcasts between related classes; a cast between
+# unrelated classes (Label and Node2d share only Canvas_Item) does not compile.
+ccast="$work/cast_class"
+mkdir -p "$ccast"
+cat >"$ccast/cast.odin" <<'ODIN'
+package cast_class_pin
+import gd "godot:godot"
+
+along :: proc "contextless" (node: gd.Node, sprite: gd.Sprite2d) -> bool {
+	_, down := gd.cast_class(node, gd.Label)
+	_, up := gd.cast_class(sprite, gd.Node)
+	_, root := gd.cast_class(node, gd.Object)
+	return down && up && root
+}
+ODIN
+"$ODIN" check "$ccast" -collection:godot="$ROOT" -no-entry-point >/dev/null 2>&1 || fail "cast_class along the hierarchy must compile"
+cat >>"$ccast/cast.odin" <<'ODIN'
+
+across :: proc "contextless" (label: gd.Label) -> bool {
+	_, ok := gd.cast_class(label, gd.Node2d)
+	return ok
+}
+ODIN
+out="$("$ODIN" check "$ccast" -collection:godot="$ROOT" -no-entry-point 2>&1)"
+rc=$?
+[[ $rc -ne 0 ]] || fail "cast_class between unrelated classes must NOT compile"
+grep -q "where' clause evaluated to false" <<<"$out" || fail "cast_class refusal shape changed: $out"
+
+# ---- class-handle getters: get= on an exported resource handle ---------------
+# The generated getter wrapper asserts that the getter returns the export's class
+# handle or a derived class handle. A scalar, an unrelated class or a base class
+# (which may hold a different resource) stops the build with the assertion.
+tgetter="$work/typed_getter"
+mkdir -p "$tgetter"
+for ret in "gd.Texture2d|ok" "gd.Image_Texture|ok" "i64|bad" "gd.Mesh|bad" "gd.Resource|bad"; do
+	ret_type="${ret%%|*}"
+	expect="${ret##*|}"
+	ret_value="nil"
+	[[ "$ret_type" == "i64" ]] && ret_value="0"
+	cat >"$tgetter/skin.odin" <<ODIN
+//gd:extends Node
+//gd:class Skin
+package typed_getter
+import gd "godot:godot"
+
+Skin :: struct {
+	owner:   gd.Node,
+	texture: gd.Texture2d \`gd:"export,get=skin_get_texture"\`,
+}
+
+skin_get_texture :: proc(self: ^Skin) -> $ret_type {
+	return $ret_value
+}
+ODIN
+	"$SGEN" "$tgetter" -godot:"$ROOT" >"$work/typed-getter.log" 2>&1 || fail "typed getter fixture generation ($ret_type): $(cat "$work/typed-getter.log")"
+	grep -q '_skin_get_texture' "$tgetter/odin_godot_scripts.gen.odin" || fail "typed getter wrapper missing ($ret_type)"
+	out="$("$ODIN" check "$tgetter" -collection:godot="$ROOT" -no-entry-point -custom-attribute:gd_method 2>&1)"
+	rc=$?
+	if [[ "$expect" == ok ]]; then
+		[[ $rc -eq 0 ]] || fail "getter returning $ret_type for a gd.Texture2d export must compile: $out"
+	else
+		[[ $rc -ne 0 ]] || fail "getter returning $ret_type for a gd.Texture2d export must NOT compile"
+		grep -q "getter must return the export's class handle or a derived class handle" <<<"$out" || fail "typed getter refusal shape changed ($ret_type): $out"
+	fi
+done
 
 # Method value ownership is explicit and survives the composed-method path.
 mv="$work/method_values"

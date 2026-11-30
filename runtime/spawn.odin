@@ -56,7 +56,7 @@ spawn_as :: proc "contextless" (parent: gd.Node, scene: gd.Packed_Scene, $T: typ
         return nil
     }
 
-    gd.add_child(cast(gd.Object)parent, cast(gd.Object)node)
+    gd.add_child(parent, node)
     return s
 }
 
@@ -71,6 +71,6 @@ spawn_as_deferred :: proc "contextless" (parent: gd.Node, scene: gd.Packed_Scene
         return nil
     }
 
-    gd.add_child_deferred(cast(gd.Object)parent, cast(gd.Object)node)
+    gd.add_child_deferred(parent, node)
     return s
 }

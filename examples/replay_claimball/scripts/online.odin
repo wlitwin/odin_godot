@@ -175,9 +175,9 @@ online_frame :: proc(self: ^ReplayClaimball) {
 
 online_status :: proc(self: ^ReplayClaimball) {
     o := &self.online
-    gd.canvas_item_set_visible(gd.get_node(self.owner, "UI/Lobby/Column/Party"), o.enabled)
+    gd.canvas_item_set_visible(cast(gd.Canvas_Item)gd.get_node(self.owner, "UI/Lobby/Column/Party"), o.enabled)
     gd.canvas_item_set_visible(
-        gd.get_node(self.owner, "UI/CopyInvite"),
+        cast(gd.Canvas_Item)gd.get_node(self.owner, "UI/CopyInvite"),
         o.enabled && self.room.ready && o.party.invited,
     )
 
@@ -189,9 +189,9 @@ online_status :: proc(self: ^ReplayClaimball) {
         gd.set_string(self.status, "text", "Choose Solo, create a party or join with an invite.")
     }
 
-    gd.canvas_item_set_visible(gd.get_node(self.owner, "UI/Lobby/Column/Address"), false)
-    gd.canvas_item_set_visible(gd.get_node(self.owner, "UI/Lobby/Column/Saved"), false)
-    gd.canvas_item_set_visible(gd.get_node(self.owner, "UI/Lobby/Column/Resume"), false)
+    gd.canvas_item_set_visible(cast(gd.Canvas_Item)gd.get_node(self.owner, "UI/Lobby/Column/Address"), false)
+    gd.canvas_item_set_visible(cast(gd.Canvas_Item)gd.get_node(self.owner, "UI/Lobby/Column/Saved"), false)
+    gd.canvas_item_set_visible(cast(gd.Canvas_Item)gd.get_node(self.owner, "UI/Lobby/Column/Resume"), false)
     gd.canvas_item_set_visible(self.ui.doors[3], false)
     gd.set_string(self.ui.doors[1], "text", "CREATE PARTY")
     gd.set_string(self.ui.doors[2], "text", "JOIN PARTY")
@@ -206,7 +206,7 @@ online_status :: proc(self: ^ReplayClaimball) {
     rejoin := cast(gd.Base_Button)gd.get_node(self.owner, "UI/Lobby/Column/Party/Choices/Rejoin")
     gd.base_button_set_disabled(rejoin, busy || o.party.recent_room == 0)
     copy := gd.get_node(self.owner, "UI/Lobby/Column/Party/Choices/Copy")
-    gd.canvas_item_set_visible(copy, o.party.invited)
+    gd.canvas_item_set_visible(cast(gd.Canvas_Item)copy, o.party.invited)
 
     if message := rgd.party_message(&o.party); message != "" {
         ui_notice(self, message)

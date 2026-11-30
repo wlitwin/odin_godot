@@ -23,7 +23,7 @@ package godot
 //     children := gd.node_get_children(self.owner, false)
 //     defer gd.free_array(children.untyped)
 //     for child in gd.array_unpack(&children) {
-//         // child is gd.Node — passes to any helper with no cast
+//         // child is gd.Node: Node helpers take it as is, a derived class needs a downcast
 //     }
 array_unpack :: proc(arr: ^Typed_Array($T), allocator := context.temp_allocator) -> []T {
     n := int(array_size(&arr.untyped))

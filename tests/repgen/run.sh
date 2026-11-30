@@ -2699,8 +2699,8 @@ fi
 echo "  ok  typo'd signal method names rejected; \"\" skips stay silent"
 
 # ---- (6): the self-vs-owner lint — bare `self` in a gd.* call is an error ----
-# Engine handles are rawptr aliases, so `gd.add_child(self, node)` COMPILES and
-# segfaults at runtime (a real consumer hit this three times in one feature).
+# `cast(gd.X)self` compiles (Odin casts between pointer types) and segfaults at
+# runtime; `gd.add_child(self, node)` is a type error that does not name self.owner.
 # Covers: a script's own file, a HELPER file's `^<Struct>` param (the struct set
 # is package-wide), and cast(gd.X)self. A clean `self.owner` must still pass.
 LNT="$TMP/lnt"

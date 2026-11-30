@@ -4,7 +4,7 @@ package godot
 // regeneration only rewrites *.gen.odin). They collapse the verbose bits
 // (constructing a Godot String / StringName, multi-arg method calls with defaults) into
 // `gd.<helper>(...)` one-liners. Generic helpers take `Object` (so `self.owner` passes with no
-// cast); the class-specific ones take the class alias for a little type safety.
+// cast); the class-specific ones take that class's handle.
 //
 // Animation names (animation_play / sprite_play) are interned as STATIC StringNames — pass
 // string literals only, never dynamically built cstrings (see the interning note in

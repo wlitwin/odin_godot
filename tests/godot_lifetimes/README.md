@@ -11,6 +11,14 @@ file write/read pairs, and waits for 64 hit-flash tweens to finish. Live-object 
 reference-count growth must be zero, and shutdown must report no leaked objects.
 The same script package is type-checked for WASM.
 
+The probe first checks `gd.cast_class` against live objects. A Sprite2D held
+as a `gd.Node` casts to `gd.Node2d` and `gd.Sprite2d` and returns the same
+handle, while casting to `gd.Label` or `gd.Control` returns `(nil, false)`. An
+ImageTexture held as a `gd.Resource` casts to `gd.Texture2d` but not to
+`gd.Mesh`. A plain Object casts to `gd.Object` but not to `gd.Ref_Counted`, and a
+nil handle returns `(nil, false)`. It then passes a `gd.Node` and a texture handle
+as `gd.vcall` arguments (`set_meta`) and reads both objects back with `get_meta`.
+
 WebRTC signaling is also exercised before any remote handshake: 32 open/close
 pairs, duplicate-start rejection, synchronous URL refusal, asynchronous connection
 refusal, double close, and peer/API replacement. Owned MultiplayerAPI references

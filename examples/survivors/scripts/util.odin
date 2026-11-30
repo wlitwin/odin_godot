@@ -26,12 +26,12 @@ GROUP_GAME :: "game"
 
 // find_player returns the player node (it joins GROUP_PLAYER on _ready), or nil. `from` is
 // any node in the tree — we only use it to reach the SceneTree.
-find_player :: proc "contextless" (from: gd.Object) -> gd.Node2d {
-    return gd.first_in_group(from, GROUP_PLAYER)
+find_player :: proc "contextless" (from: gd.Node) -> gd.Node2d {
+    return cast(gd.Node2d)gd.first_in_group(from, GROUP_PLAYER)
 }
 
 // find_game returns the Game root node (it joins GROUP_GAME on _ready), or nil.
-find_game :: proc "contextless" (from: gd.Object) -> gd.Node {
+find_game :: proc "contextless" (from: gd.Node) -> gd.Node {
     return gd.first_in_group(from, GROUP_GAME)
 }
 
@@ -44,7 +44,7 @@ find_game :: proc "contextless" (from: gd.Object) -> gd.Node {
 // further damage).
 // (a context-using proc — it calls enemy_take_damage, which is an ordinary, non-contextless
 // proc; callers are weapon lifecycle procs, which run with the script context established.)
-damage_enemies_in_radius :: proc(from: gd.Object, center: gd.Vector2, radius: f32, dmg: int) -> int {
+damage_enemies_in_radius :: proc(from: gd.Node, center: gd.Vector2, radius: f32, dmg: int) -> int {
     hit := 0
 
     for n in gd.nodes_in_group_within(from, GROUP_ENEMIES, center, radius) {

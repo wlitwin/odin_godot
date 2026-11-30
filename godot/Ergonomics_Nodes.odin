@@ -3,9 +3,9 @@ package godot
 // Ergonomic helpers for Node tree operations — hand-written and owned here (binding
 // regeneration only rewrites *.gen.odin).
 //
-// Object handles (Node2d, Area2d, …) are all type-aliases up to `Object`, so these helpers
-// take `Object`/`Node` and accept any node handle (e.g. a script's `self.owner`) with no
-// cast, and a returned `Node` assigns to any handle var.
+// These helpers take `Node`, so any node handle (a script's `self.owner`, a `Node2d`, a
+// `Label`) passes without a cast. A returned `Node` converts to a derived class only by
+// an explicit downcast: `cast(Label)n` (unchecked) or `cast_class(n, Label)` (checked).
 //
 // Group names are interned as STATIC StringNames — pass string literals only (see the
 // interning note in Ergonomics.odin). Scene PATHS may be dynamic: they go through refcounted
@@ -15,7 +15,7 @@ package godot
 // `path` may be a dynamically built cstring; the temporary NodePath is freed here:
 //
 //     hud := gd.get_node(self.owner, "Hud")
-get_node :: proc "contextless" (node: Object, path: cstring) -> Node {
+get_node :: proc "contextless" (node: Node, path: cstring) -> Node {
     np := new_node_path_cstring(path)
     defer free_node_path(np)
     return node_get_node(node, np)
@@ -25,7 +25,7 @@ get_node :: proc "contextless" (node: Object, path: cstring) -> Node {
 // args that `node_add_child` exposes:
 //
 //     gd.add_child(self.owner, child)
-add_child :: proc "contextless" (parent: Object, child: Object) {
+add_child :: proc "contextless" (parent: Node, child: Node) {
     node_add_child(parent, child, false, Node_Internal_Mode(0))
 }
 
@@ -37,9 +37,9 @@ add_child :: proc "contextless" (parent: Object, child: Object) {
 //
 //     gd.node2d_set_position(gem, world_pos) // arena is at the origin -> local == world
 //     gd.add_child_deferred(arena, gem)
-add_child_deferred :: proc "contextless" (parent: Object, child: Object) {
+add_child_deferred :: proc "contextless" (parent: Node, child: Node) {
     m := new_string_name_cstring("add_child", true)
-    c := child
+    c := cast(Object)child
     // call_deferred copies its argument Variants, so destroy ours after the call (an Object
     // Variant can hold a reference when the target is RefCounted).
     cv := variant_from_object(&c)
@@ -48,30 +48,30 @@ add_child_deferred :: proc "contextless" (parent: Object, child: Object) {
 }
 
 // get_parent returns `node`'s parent (nil at the scene root).
-get_parent :: proc "contextless" (node: Object) -> Node {
+get_parent :: proc "contextless" (node: Node) -> Node {
     return node_get_parent(node)
 }
 
 // get_tree returns the Scene_Tree `node` belongs to (nil when not in a tree).
-get_tree :: proc "contextless" (node: Object) -> Scene_Tree {
+get_tree :: proc "contextless" (node: Node) -> Scene_Tree {
     return node_get_tree(node)
 }
 
 // add_to_group adds `node` to the named group. `persistent` defaults to false (matches the
 // transient grouping you usually want at runtime).
-add_to_group :: proc "contextless" (node: Object, group: cstring, persistent := false) {
+add_to_group :: proc "contextless" (node: Node, group: cstring, persistent := false) {
     g := new_string_name_cstring(group, true)
     node_add_to_group(node, g, persistent)
 }
 
 // remove_from_group removes `node` from the named group.
-remove_from_group :: proc "contextless" (node: Object, group: cstring) {
+remove_from_group :: proc "contextless" (node: Node, group: cstring) {
     g := new_string_name_cstring(group, true)
     node_remove_from_group(node, g)
 }
 
 // is_in_group reports whether `node` is currently in the named group.
-is_in_group :: proc "contextless" (node: Object, group: cstring) -> bool {
+is_in_group :: proc "contextless" (node: Node, group: cstring) -> bool {
     g := new_string_name_cstring(group, true)
     return node_is_in_group(node, g)
 }
@@ -91,9 +91,9 @@ is_in_group :: proc "contextless" (node: Object, group: cstring) -> bool {
 // `node` is not in a tree:
 //
 //     for n in gd.nodes_in_group(self.owner, "enemies") {
-//         gd.node2d_set_x(n, 0)   // n is gd.Node — passes to any helper with no cast
+//         gd.node2d_set_x(cast(gd.Node2d)n, 0)   // n is gd.Node: Node2D calls need a downcast
 //     }
-nodes_in_group :: proc(node: Object, group: cstring, allocator := context.temp_allocator) -> []Node {
+nodes_in_group :: proc(node: Node, group: cstring, allocator := context.temp_allocator) -> []Node {
     tree := node_get_tree(node)
 
     if tree == nil {
@@ -110,7 +110,7 @@ nodes_in_group :: proc(node: Object, group: cstring, allocator := context.temp_a
         v := array_get(&arr.untyped, Int(i))
 
         if obj := variant_to_object(&v); obj != nil {
-            append(&out, obj)
+            append(&out, cast(Node)obj)
         }
 
         variant_destroy(&v)
@@ -123,7 +123,7 @@ nodes_in_group :: proc(node: Object, group: cstring, allocator := context.temp_a
 // the group is empty or `node` is not in a tree — the single-expected-node query:
 //
 //     game := gd.first_in_group(self.owner, "game")
-first_in_group :: proc "contextless" (node: Object, group: cstring) -> Node {
+first_in_group :: proc "contextless" (node: Node, group: cstring) -> Node {
     tree := node_get_tree(node)
 
     if tree == nil {
@@ -140,7 +140,7 @@ first_in_group :: proc "contextless" (node: Object, group: cstring) -> Node {
 // Members must be CanvasItem-derived (their global position is what's compared).
 //
 //     if target, ok := gd.nearest_in_group(self.owner, "enemies", pos); ok { ... }
-nearest_in_group :: proc(node: Object, group: cstring, origin: Vector2) -> (best: Node2d, ok: bool) {
+nearest_in_group :: proc(node: Node, group: cstring, origin: Vector2) -> (best: Node2d, ok: bool) {
     best_d := max(f32)
 
     for n in nodes_in_group(node, group) {
@@ -163,7 +163,7 @@ nearest_in_group :: proc(node: Object, group: cstring, origin: Vector2) -> (best
 // `origin` — the area-of-effect query (aura/orbit damage, blast waves). Temp-allocated
 // by default, like nodes_in_group; compose with rt.script_of for typed hits.
 nodes_in_group_within :: proc(
-    node: Object,
+    node: Node,
     group: cstring,
     origin: Vector2,
     radius: f32,
@@ -192,14 +192,14 @@ nodes_in_group_within :: proc(
 // no-ops when `node` is not in a tree.
 
 // pause pauses/unpauses the whole tree (menus, game-over screens).
-pause :: proc "contextless" (node: Object, paused: bool) {
+pause :: proc "contextless" (node: Node, paused: bool) {
     if tree := node_get_tree(node); tree != nil {
         scene_tree_set_pause(tree, paused)
     }
 }
 
 // is_paused reports the tree's pause state (false when out of tree).
-is_paused :: proc "contextless" (node: Object) -> bool {
+is_paused :: proc "contextless" (node: Node) -> bool {
     if tree := node_get_tree(node); tree != nil {
         return bool(scene_tree_is_paused(tree))
     }
@@ -210,7 +210,7 @@ is_paused :: proc "contextless" (node: Object) -> bool {
 // change_scene switches to the scene at `path` (deferred by the engine to frame end).
 //
 //     gd.change_scene(self.owner, "res://gameover.tscn")
-change_scene :: proc "contextless" (node: Object, path: cstring) -> Error {
+change_scene :: proc "contextless" (node: Node, path: cstring) -> Error {
     tree := node_get_tree(node)
 
     if tree == nil {
@@ -223,7 +223,7 @@ change_scene :: proc "contextless" (node: Object, path: cstring) -> Error {
 }
 
 // quit exits the game loop with `code` (deferred to frame end, like GDScript quit()).
-quit :: proc "contextless" (node: Object, code := i64(0)) {
+quit :: proc "contextless" (node: Node, code := i64(0)) {
     if tree := node_get_tree(node); tree != nil {
         scene_tree_quit(tree, Int(code))
     }

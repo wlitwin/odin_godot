@@ -1093,9 +1093,12 @@ emit_accessor_wrappers :: proc(b: ^strings.Builder, s: ^Script, ex: Export_Info)
             }
 
             if ex.vi.enum_name == ".Object" {
-                w(
+                // The getter returns the export's class handle or a handle of a class
+                // derived from it (an Object export accepts any class handle).
+                fmt.sbprintf(
                     b,
-                    "\t#assert(_Return_Type == gd.Object || _Return_Type == gd.Ref_Counted, \"getter must return an engine object handle\")\n",
+                    "\t#assert(intrinsics.type_is_pointer(_Return_Type) && intrinsics.type_is_subtype_of(intrinsics.type_elem_type(_Return_Type), gd.Object_Class) && intrinsics.type_is_subtype_of(intrinsics.type_elem_type(_Return_Type), intrinsics.type_elem_type(%s)), \"getter must return the export's class handle or a derived class handle\")\n",
+                    ex.type_text,
                 )
             } else {
                 fmt.sbprintf(

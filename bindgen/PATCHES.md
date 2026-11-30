@@ -629,3 +629,56 @@ actual engine write width with a protected canary and exercise signed/unsigned
 extrema and enum conversion. The generated-file audit is checked against
 `extension_api.json`, with mutation tests for unsafe storage patterns. Regeneration
 continues to leave handwritten Godot files and the owned `gdext` runtime alone.
+
+## Class handle types — 2026-11-29
+
+Each engine class has its own handle type. `bindgen_view_core.temple.twig` emits
+two declarations per class in `godot.gen.odin`:
+
+```odin
+Node2d_Class :: struct { using _: Canvas_Item_Class }
+Node2d :: ^Node2d_Class
+```
+
+The `_Class` structs are opaque and zero-size; the `using` field records the
+parent class. `godot/Variant.odin` declares the two roots, `Object_Class` (with
+`Object :: ^Object_Class`) and `Ref_Counted_Class` (embedding `Object_Class`). A
+derived handle converts implicitly to every base handle, an unrelated handle does
+not convert, and no other pointer converts to a handle. Every handle is a pointer,
+so it converts implicitly to `__bindgen_gde.ObjectPtr` (`rawptr`) and the
+generated method bodies pass `self` to ptrcall unchanged. The handle layout is one
+pointer, as before.
+
+### `upstream/templates/bindgen_view_core.temple.twig`
+- Class declarations: `{{ class.name }}_Class :: struct { using _: {{ class.derives }}_Class }`
+  plus `{{ class.name }} :: ^{{ class.name }}_Class`. The blank `_` field name keeps
+  the embedded parents out of selector completion.
+- `cast_class(object, C)`: a `where` clause requires both types to be class handles
+  on one branch of the hierarchy (`C` is a base or a derived class of `object`'s
+  type). A nil `object` returns `(nil, false)`; the failure result is `nil`.
+- `class_name_ref` gains `Object` and `Ref_Counted` cases; every class has its own
+  typeid, so the switch resolves each class to its own name.
+- `import "base:intrinsics"` for the `where` clause.
+
+### Hand-written code that depends on the handle representation
+- `godot/Variant.odin`: `Typed_Array`, `variant_into_ptr`, `variant_to`,
+  `variant_type` and `type_is_some_variant` accept any class handle; the
+  `variant_from` group uses `variant_from_class(^$T)` for handles;
+  `type_info_is_class_handle` is the reflection test for a class handle.
+- `godot/Ergonomics_Calls.odin`: `vcall` converts an argument of any class handle
+  type to an Object Variant (each class handle has its own typeid).
+- `runtime/register_class.odin` classifies onready and generation-bound fields with
+  `type_info_is_class_handle`, because class handles and `^Script_Struct` are both
+  pointers to structs.
+- `scriptgen/classes.odin` reads the class hierarchy from the `_Class` structs.
+- `scriptgen/generate.odin`: an Object export's getter must return the export's
+  class handle or a derived class handle.
+
+### Verification
+- `odin check godot` → 0 errors; generated size 13,276,706 → 13,365,232 bytes
+  (+0.67%), 395,557 → 396,623 lines.
+- Refusals pinned in `tests/scriptgen/run.sh`: a `^script_struct` passed as a handle,
+  a base handle passed where a derived class is required, `cast_class` across
+  unrelated classes, and getters that return a non-handle, an unrelated class or a
+  base class for a typed export.
+- `cast_class` and `vcall` handle arguments against live objects: `tests/godot_lifetimes`.

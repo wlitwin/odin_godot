@@ -24,7 +24,7 @@ import gd "godot:godot"
 //         p.hp -= 1                                     // direct field access
 //         pos := gd.node2d_get_global_position(p.owner) // engine calls via the owner
 //     }
-scripts_in_group :: proc(node: gd.Object, group: cstring, $S: typeid, allocator := context.temp_allocator) -> []^S {
+scripts_in_group :: proc(node: gd.Node, group: cstring, $S: typeid, allocator := context.temp_allocator) -> []^S {
     members := gd.nodes_in_group(node, group, context.temp_allocator)
     out := make([dynamic]^S, 0, len(members), allocator)
 
@@ -45,7 +45,7 @@ scripts_in_group :: proc(node: gd.Object, group: cstring, $S: typeid, allocator 
 // It scans past members with other scripts, so a mixed group can never hand back a wrong
 // class — contrast with `gd.first_in_group` + `script_of`, which inspects only whichever
 // node the engine lists first. Allocation-free.
-first_script_in_group :: proc "contextless" (node: gd.Object, group: cstring, $S: typeid) -> ^S {
+first_script_in_group :: proc "contextless" (node: gd.Node, group: cstring, $S: typeid) -> ^S {
     tree := gd.node_get_tree(node)
 
     if tree == nil {

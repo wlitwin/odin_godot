@@ -122,11 +122,17 @@ browser_save_status :: proc(self: ^ReplayQuickdraw) {
                 gd.set_string(self.status, "text", "Start solo or resume a saved duel.")
             }
 
-            gd.canvas_item_set_visible(gd.get_node(self.owner, "UI/Lobby/Column/Address"), false)
+            gd.canvas_item_set_visible(cast(gd.Canvas_Item)gd.get_node(self.owner, "UI/Lobby/Column/Address"), false)
             gd.line_edit_set_max_length(self.ui.save_path, 48)
             gd.set_string(gd.get_node(self.owner, "UI/Lobby/Column/Saved/Label"), "text", "SAVE SLOT")
-            gd.canvas_item_set_visible(gd.get_node(self.owner, "UI/Lobby/Column/Saved"), !self.ready)
-            gd.canvas_item_set_visible(gd.get_node(self.owner, "UI/Lobby/Column/Resume"), !self.ready)
+            gd.canvas_item_set_visible(
+                cast(gd.Canvas_Item)gd.get_node(self.owner, "UI/Lobby/Column/Saved"),
+                !self.ready,
+            )
+            gd.canvas_item_set_visible(
+                cast(gd.Canvas_Item)gd.get_node(self.owner, "UI/Lobby/Column/Resume"),
+                !self.ready,
+            )
             gd.canvas_item_set_visible(self.ui.resume[1], false)
             gd.base_button_set_disabled(
                 self.ui.resume[0],

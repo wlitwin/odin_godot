@@ -1,10 +1,9 @@
-// The self-vs-owner lint. Every engine handle (gd.Object and all its class
-// aliases: gd.Node, gd.Node2d, ...) is a rawptr alias, so passing the ODIN
-// SCRIPT STRUCT pointer (`self`) where an engine object belongs COMPILES
-// SILENTLY — Odin converts any pointer to rawptr — and segfaults when the
-// engine dereferences the struct as a godot::Object*. The type system can't
-// catch it; scriptgen already parses every package file, so it names the
-// mistake at build time instead:
+// The self-vs-owner lint. Passing the ODIN SCRIPT STRUCT pointer (`self`) where
+// an engine object belongs is a mistake the engine answers with a segfault when it
+// dereferences the struct as a godot::Object*. A class-handle parameter refuses
+// `self` with a type error that does not mention `self.owner`, and an explicit
+// `cast(gd.Object)self` compiles (Odin casts between any pointer types). Scriptgen
+// already parses every package file, so it names the mistake at build time:
 //
 //     gd.add_child(self, node)        // error: pass self.owner
 //     gd.connect_to(p, "s", self, m)  // error: pass self.owner

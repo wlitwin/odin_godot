@@ -766,10 +766,10 @@ variant_type_matrix :: proc(t: ^testing.T) {
     check(t, gd.Color, .Color)
     // misc handles
     check(t, gd.Rid, .Rid)
-    check(t, gd.Object, .Object) // rawptr alias — every class handle
+    check(t, gd.Object, .Object) // the root class handle
     check(t, gd.Node2d, .Object)
     check(t, ^gd.Node2d, .Object) // pointer-to-handle
-    check(t, gd.Texture2d, .Object) // Ref_Counted = ^rawptr
+    check(t, gd.Texture2d, .Object) // a RefCounted-derived class handle
     check(t, gd.Callable, .Callable)
     check(t, gd.Signal, .Signal)
     check(t, gd.Dictionary, .Dictionary)

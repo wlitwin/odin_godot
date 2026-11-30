@@ -269,7 +269,7 @@ ui_input :: proc(self: ^ReplaySlopball3d) -> bool {
        self.comms.enabled &&
        (!self.comms.local.spectator || self.comms.local.observer_name_allowed) &&
        gd.is_action_just_pressed("rsl_chat") {
-        gd.canvas_item_set_visible(gd.get_node(self.owner, "UI/Chat"), true)
+        gd.canvas_item_set_visible(cast(gd.Canvas_Item)gd.get_node(self.owner, "UI/Chat"), true)
         gd.control_grab_focus(u.chat_input, false)
         return true
     }
@@ -336,14 +336,17 @@ ui_frame :: proc(self: ^ReplaySlopball3d) {
     gd.canvas_item_set_visible(u.lobby, !playing)
 
     for node in ([3]cstring{"Name", "Address", "Buttons"}) {
-        gd.canvas_item_set_visible(gd.get_node(self.owner, fmt.ctprintf("UI/Lobby/Column/%s", node)), !self.ready)
+        gd.canvas_item_set_visible(
+            cast(gd.Canvas_Item)gd.get_node(self.owner, fmt.ctprintf("UI/Lobby/Column/%s", node)),
+            !self.ready,
+        )
     }
 
     gd.canvas_item_set_visible(u.leave, self.ready)
 
     for name in ([2]cstring{"Saved", "Resume"}) {
         gd.canvas_item_set_visible(
-            gd.get_node(self.owner, fmt.ctprintf("UI/Lobby/Column/%s", name)),
+            cast(gd.Canvas_Item)gd.get_node(self.owner, fmt.ctprintf("UI/Lobby/Column/%s", name)),
             !self.ready && !gd.IS_WEB,
         )
     }
@@ -360,7 +363,7 @@ ui_frame :: proc(self: ^ReplaySlopball3d) {
     gd.base_button_set_disabled(u.save, !can_save || self.session.fenced)
     gd.canvas_item_set_visible(u.save_notice, self.ready && !self.room.ready && !gd.IS_WEB)
     gd.canvas_item_set_visible(
-        gd.get_node(self.owner, "UI/Chat"),
+        cast(gd.Canvas_Item)gd.get_node(self.owner, "UI/Chat"),
         self.ready && (self.comms.line_count > 0 || bool(gd.control_has_focus(u.chat_input, false))),
     )
 

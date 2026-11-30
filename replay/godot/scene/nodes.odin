@@ -219,7 +219,7 @@ nodes_present :: proc(n: ^Nodes2, instances: []Instance2) -> bool {
         entry := &n.entries[at]
 
         if !found {
-            entry.node = gd.instantiate(n.scene)
+            entry.node = cast(gd.Node2d)gd.instantiate(n.scene)
 
             if entry.node == nil {
                 return false

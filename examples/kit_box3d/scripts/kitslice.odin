@@ -85,10 +85,10 @@ kit_slice_ready :: proc(self: ^KitSlice) {
     self.label = cast(gd.Label)gd.get_node(self.owner, "HUD/Status")
 
     for &mesh, i in self.meshes {
-        mesh = gd.get_node(self.owner, fmt.ctprintf("Bodies/B%d", i))
-        self.spheres[i] = gd.get_node(mesh, "Sphere")
-        self.crates[i] = gd.get_node(mesh, "Crate")
-        self.capsules[i] = gd.get_node(mesh, "Capsule")
+        mesh = cast(gd.Node3d)gd.get_node(self.owner, fmt.ctprintf("Bodies/B%d", i))
+        self.spheres[i] = cast(gd.Node3d)gd.get_node(mesh, "Sphere")
+        self.crates[i] = cast(gd.Node3d)gd.get_node(mesh, "Crate")
+        self.capsules[i] = cast(gd.Node3d)gd.get_node(mesh, "Capsule")
         gd.node3d_set_visible(mesh, false)
     }
 

@@ -114,12 +114,15 @@ close_session :: proc(self: ^ReplayClaimball) {
 room_ui :: proc(self: ^ReplayClaimball) {
     handoff := gd.get_node(self.owner, "UI/Handoff")
     notice := gd.get_node(self.owner, "UI/Recovery")
-    gd.canvas_item_set_visible(handoff, self.room.ready && self.session.ready && self.session.authority)
+    gd.canvas_item_set_visible(
+        cast(gd.Canvas_Item)handoff,
+        self.room.ready && self.session.ready && self.session.authority,
+    )
     gd.base_button_set_disabled(
         cast(gd.Button)handoff,
         !self.room.ready || self.room.phase != .Hosting || self.room.options.successor_seat == 0,
     )
-    gd.canvas_item_set_visible(notice, self.room.ready)
+    gd.canvas_item_set_visible(cast(gd.Canvas_Item)notice, self.room.ready)
 
     if self.room.ready {
         status := rgd.room_backup_status(&self.room)

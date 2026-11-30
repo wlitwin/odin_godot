@@ -45,7 +45,7 @@ gd.add_child(self.owner, node)     // ✓ the engine node
 gd.add_child(self, node)           // ✗ rejected: this is script data, not a node handle
 ```
 
-Engine handles are distinct types, so the compiler rejects the second form.
+A script struct pointer is not an engine handle, so the compiler rejects the second form.
 Scriptgen also reports the script/node mix-up at build time:
 
 ```

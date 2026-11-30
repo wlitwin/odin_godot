@@ -24,7 +24,79 @@ release :: proc(object: gd.Ref_Counted) {
     }
 }
 
+// gd.cast_class asks the engine for the object's class: a downcast to the object's class
+// or one of its bases returns the same handle and true, a downcast to another class
+// returns (nil, false), and a nil handle returns (nil, false).
+cast_class_checks :: proc() -> bool {
+    sprite := gd.new_sprite2d()
+    defer gdext.object_destroy(sprite)
+    node: gd.Node = sprite
+    as_node2d, node2d_ok := gd.cast_class(node, gd.Node2d)
+    as_sprite, sprite_ok := gd.cast_class(node, gd.Sprite2d)
+    as_label, label_ok := gd.cast_class(node, gd.Label)
+    as_control, control_ok := gd.cast_class(node, gd.Control)
+    up, up_ok := gd.cast_class(sprite, gd.Node)
+    nil_node: gd.Node
+    from_nil, nil_ok := gd.cast_class(nil_node, gd.Node2d)
+
+    texture := gd.new_image_texture()
+    gd.ref_counted_init_ref(texture)
+    defer release(texture)
+    resource: gd.Resource = texture
+    as_texture, texture_ok := gd.cast_class(resource, gd.Texture2d)
+    as_mesh, mesh_ok := gd.cast_class(resource, gd.Mesh)
+
+    object := gd.new_object()
+    defer gdext.object_destroy(object)
+    as_ref, ref_ok := gd.cast_class(object, gd.Ref_Counted)
+    as_object, object_ok := gd.cast_class(object, gd.Object)
+
+    nodes_ok := node2d_ok && as_node2d == sprite && sprite_ok && as_sprite == sprite && up_ok && up == sprite
+    wrong_ok := !label_ok && as_label == nil && !control_ok && as_control == nil && !nil_ok && from_nil == nil
+    resources_ok := texture_ok && as_texture == texture && !mesh_ok && as_mesh == nil
+    objects_ok := !ref_ok && as_ref == nil && object_ok && as_object == object
+    gd.print_str(
+        fmt.tprintf(
+            "GODOT_LIFETIMES cast_class nodes=%v wrong=%v resources=%v objects=%v",
+            nodes_ok,
+            wrong_ok,
+            resources_ok,
+            objects_ok,
+        ),
+    )
+    return nodes_ok && wrong_ok && resources_ok && objects_ok
+}
+
+// gd.vcall passes a class handle argument of any class as an Object Variant: a Sprite2D
+// held as a gd.Node and an ImageTexture round-trip through set_meta/get_meta.
+vcall_handle_checks :: proc() -> bool {
+    holder := gd.new_object()
+    sprite := gd.new_sprite2d()
+    texture := gd.new_image_texture()
+    gd.ref_counted_init_ref(texture)
+    node: gd.Node = sprite
+    gd.vcall_void(holder, "set_meta", "node", node)
+    gd.vcall_void(holder, "set_meta", "texture", texture)
+    node_value := gd.vcall(holder, "get_meta", "node")
+    texture_value := gd.vcall(holder, "get_meta", "texture")
+    got_node := gd.variant_to_object(&node_value)
+    got_texture := gd.variant_to_object(&texture_value)
+    gd.variant_destroy(&node_value)
+    gd.variant_destroy(&texture_value)
+    ok := got_node == sprite && got_texture == texture
+    gdext.object_destroy(holder)
+    gdext.object_destroy(sprite)
+    release(texture)
+    gd.print_str(fmt.tprintf("GODOT_LIFETIMES vcall_handles=%v", ok))
+    return ok
+}
+
 godot_lifetimes_probe_ready :: proc(self: ^GodotLifetimesProbe) {
+    if !cast_class_checks() || !vcall_handle_checks() {
+        gd.scene_tree_quit(gd.get_tree(self.owner), 1)
+        return
+    }
+
     performance := gd.singleton_performance()
     before := gd.performance_get_monitor(performance, .Object_Count)
 

@@ -1203,7 +1203,7 @@ wire_indexed_connection :: proc "contextless" (oi: ^Odin_Instance, c: rt.Connect
 // not "wrong script on the node".
 @(private)
 resolve_onready_slot :: proc "contextless" (oi: ^Odin_Instance, o: rt.Onready, path: cstring, slot: rawptr) {
-    node := godot.get_node(cast(godot.Object)oi.owner, path)
+    node := godot.get_node(cast(godot.Node)oi.owner, path)
 
     if o.script_class == nil {
         (cast(^gdext.ObjectPtr)slot)^ = cast(gdext.ObjectPtr)node
@@ -1276,7 +1276,7 @@ inst_notification :: proc "c" (instance: gdext.ExtensionScriptInstanceDataPtr, w
         // must already see this node grouped. The names are static cstrings from the
         // generated table (dll-lifetime), so the static intern in add_to_group is right.
         for g in rt.desc_groups(oi.desc) {
-            godot.add_to_group(cast(godot.Object)oi.owner, g)
+            godot.add_to_group(cast(godot.Node)oi.owner, g)
         }
 
         // Resolve `@onready`-style node refs (richer-authoring #1) FIRST, so the user's
@@ -1299,7 +1299,7 @@ inst_notification :: proc "c" (instance: gdext.ExtensionScriptInstanceDataPtr, w
                 continue
             }
 
-            emitter := godot.get_node(cast(godot.Object)oi.owner, c.path)
+            emitter := godot.get_node(cast(godot.Node)oi.owner, c.path)
 
             if emitter == nil {
                 // get_node already printed the engine's path error; name the DECLARATION

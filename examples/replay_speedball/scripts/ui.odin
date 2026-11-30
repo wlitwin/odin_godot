@@ -291,8 +291,14 @@ ui_frame :: proc(self: ^ReplaySpeedball) {
 
     playing := ok ? frame.state.started : self.room.ready && u.was_playing
     gd.canvas_item_set_visible(u.lobby, !playing)
-    gd.canvas_item_set_visible(gd.get_node(self.owner, "UI/Lobby/Column/Saved"), !self.ready && !gd.IS_WEB)
-    gd.canvas_item_set_visible(gd.get_node(self.owner, "UI/Lobby/Column/Resume"), !self.ready && !gd.IS_WEB)
+    gd.canvas_item_set_visible(
+        cast(gd.Canvas_Item)gd.get_node(self.owner, "UI/Lobby/Column/Saved"),
+        !self.ready && !gd.IS_WEB,
+    )
+    gd.canvas_item_set_visible(
+        cast(gd.Canvas_Item)gd.get_node(self.owner, "UI/Lobby/Column/Resume"),
+        !self.ready && !gd.IS_WEB,
+    )
 
     for button in u.resume {
         gd.base_button_set_disabled(button, self.ready || speedball_int("RSB_COORD_PORT", 0) != 0)
@@ -337,7 +343,7 @@ ui_frame :: proc(self: ^ReplaySpeedball) {
         rgd.session_seat(self.session) == game.leader(frame.state),
     )
     gd.base_button_set_disabled(u.again, !ok || count < int(frame.state.min_players) || self.session.fenced)
-    gd.canvas_item_set_visible(gd.get_node(self.owner, "UI/Chat"), self.ready)
+    gd.canvas_item_set_visible(cast(gd.Canvas_Item)gd.get_node(self.owner, "UI/Chat"), self.ready)
 
     if self.ready &&
        !self.room.ready &&

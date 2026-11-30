@@ -16,8 +16,8 @@ import "godot:gdext"
 //     gd.vcall_void(spawner, "register_kill")
 //
 // Argument types accepted: integers (any width; become Int), f32/f64 (become Float),
-// bool, cstring/string (become String), gd.String, gd.String_Name, node/object handles
-// (gd.Node, gd.Label, … — any rawptr-alias handle), the math structs Vector2/2i/3/3i/4,
+// bool, cstring/string (become String), gd.String, gd.String_Name, class handles
+// (gd.Object, gd.Node, gd.Label, gd.Texture2d, …), the math structs Vector2/2i/3/3i/4,
 // Color and Rect2, and a prebuilt Variant (passed through UNTOUCHED — the caller keeps
 // ownership). Anything else refuses the WHOLE call loudly (push_error naming the arg)
 // rather than sending a half-converted argument list.
@@ -105,8 +105,6 @@ build_vcall_args :: proc(method: cstring, args: []any) -> (out: Vcall_Args) {
             s := t
             v = variant_from_string_name(&s)
         case Object:
-            // Every non-refcounted class handle (gd.Node, gd.Label, …) aliases the
-            // DISTINCT Object type, so this is the arm a node handle lands in.
             o := t
             v = variant_from_object(&o)
         case rawptr:
@@ -138,6 +136,14 @@ build_vcall_args :: proc(method: cstring, args: []any) -> (out: Vcall_Args) {
             v = t
             own = false
         case:
+            // Every other class handle (gd.Node, gd.Label, gd.Texture2d, …) has its own
+            // typeid; all of them hold one engine object pointer.
+            if type_info_is_class_handle(type_info_of(a.id)) {
+                o := (cast(^Object)a.data)^
+                v = variant_from_object(&o)
+                break
+            }
+
             // Refuse the WHOLE call: a partially-converted argument list dispatched
             // anyway would be a silently-wrong call — the failure this helper exists
             // to prevent.

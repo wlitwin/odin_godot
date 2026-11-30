@@ -165,10 +165,11 @@ Player :: struct { owner: gd.Node2d }   // build error — a NARROWER handle
 ```
 
 A narrower handle lets a script call methods its Godot base does not support.
-Class handles share the distinct `gd.Object` representation, so Odin accepts a
-`gd.Node2d` handle even when the registered class is a plain `Node`. A `gd.node2d_*` call through
-that handle can then crash inside Godot. The build error names the declared
-base, the handle type, and the two ways to make them consistent.
+Odin checks the handle type, not the class Godot instantiates: with
+`//gd:extends Node`, Godot creates a plain `Node`, yet an `owner: gd.Node2d`
+field type-checks every `gd.node2d_*` call through it. Those calls can then
+crash inside Godot. The build error names the declared base, the handle type,
+and the two ways to make them consistent.
 
 Omit the marker to derive the base from the handle type:
 
@@ -181,6 +182,42 @@ Coin :: struct { owner: gd.Area2d }     // registers as Area2D
 The base falls back to `Node` only where the handle can't be placed (no
 `-godot:` root, or a type that isn't a ClassDB class), and the check stays silent
 in exactly those cases.
+
+### Class handles
+
+Each Godot class has its own handle type: `gd.Object`, `gd.Node`, `gd.Node2d`,
+`gd.Label`, `gd.Texture2d`, and so on. A handle holds the engine object pointer.
+The compiler applies these rules:
+
+- A derived handle converts implicitly to any base handle. A `gd.Label` passes
+  where a `gd.Control`, `gd.Canvas_Item`, `gd.Node` or `gd.Object` is expected.
+- A handle does not convert to a class that is not one of its bases. Passing a
+  `gd.Label` to `gd.node2d_set_position` is a compile error, and so is passing a
+  `gd.Node` where a `gd.Canvas_Item` is required.
+- A downcast is explicit. `cast(gd.Label)node` is unchecked; use it when the
+  scene guarantees the class. `gd.cast_class(node, gd.Label)` asks Godot and
+  returns `(handle, true)` or `(nil, false)`. The target class of `cast_class`
+  must be a base or a derived class of the handle's class, so
+  `gd.cast_class(label, gd.Node2d)` does not compile.
+- `handle == nil` tests for a missing object, and two related handles compare
+  as object pointers.
+- Any handle converts implicitly to `gdext.ObjectPtr` (a `rawptr`). Converting a
+  `gdext.ObjectPtr` back to a handle is an explicit cast.
+- A script struct pointer such as `self` converts to no handle; pass
+  `self.owner`.
+
+`gd.get_node`, `gd.get_parent`, `gd.first_in_group` and `gd.instantiate` return
+`gd.Node`. Downcast the result before passing it to a derived class's
+procedures:
+
+```odin
+status := cast(gd.Label)gd.get_node(self.owner, "HUD/Status")
+gd.canvas_item_set_visible(cast(gd.Canvas_Item)gd.get_node(self.owner, "UI/Chat"), false)
+
+if label, ok := gd.cast_class(gd.get_node(self.owner, "HUD/Score"), gd.Label); ok {
+	gd.label_set_uppercase(label, true)
+}
+```
 
 ### The tag vocabulary
 
@@ -1098,11 +1135,11 @@ native checks in `tests/rpc_net`.
 ## Godot helper procedures
 
 The `godot/Ergonomics*.odin` helpers create the StringName and Variant values
-and resolve the method bindings needed for common engine calls. Their
-`Object`/`Node`/`Resource` parameters and results share the representation used
-by object handles such as `Node2d`, `Area2d`, and `Label`. A script's
-`self.owner` therefore passes without a cast, and a returned `Node` assigns
-to another handle type.
+and resolve the method bindings needed for common engine calls. Node helpers
+take `gd.Node` and the generic ones take `gd.Object`, so a handle of any derived
+class, including a script's `self.owner`, passes without a cast. A returned
+`gd.Node` needs an explicit downcast before a derived class's procedures accept
+it; see [Class handles](#class-handles).
 
 | Task | One-liner |
 | --- | --- |

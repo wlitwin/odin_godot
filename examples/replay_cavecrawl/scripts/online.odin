@@ -198,18 +198,18 @@ online_status :: proc(self: ^ReplayCave) {
 
     gd.canvas_item_set_visible(self.online_code, o.enabled)
     gd.line_edit_set_editable(self.online_code, !self.ready && !o.active)
-    gd.canvas_item_set_visible(gd.get_node(self.owner, "Lobby/Panel/Column/PartyHint"), o.enabled)
+    gd.canvas_item_set_visible(cast(gd.Canvas_Item)gd.get_node(self.owner, "Lobby/Panel/Column/PartyHint"), o.enabled)
     gd.set_string(
         gd.get_node(self.owner, "Lobby/Panel/Column/PartyHint"),
         "text",
         o.invite_error != .None ? "The invitation is unavailable. Existing members can still rejoin." : "Friends with the invite can keep the party running if you disconnect.",
     )
     gd.canvas_item_set_visible(
-        gd.get_node(self.owner, "Lobby/Panel/Column/Buttons/Rejoin"),
+        cast(gd.Canvas_Item)gd.get_node(self.owner, "Lobby/Panel/Column/Buttons/Rejoin"),
         o.enabled && !self.ready && o.recent_room != 0,
     )
     gd.canvas_item_set_visible(
-        gd.get_node(self.owner, "Lobby/Panel/Column/Buttons/CopyInvite"),
+        cast(gd.Canvas_Item)gd.get_node(self.owner, "Lobby/Panel/Column/Buttons/CopyInvite"),
         o.enabled && o.invited,
     )
 

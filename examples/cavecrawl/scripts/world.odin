@@ -252,7 +252,7 @@ cave_scatter :: proc(self: ^CaveLobby, depth: int) {
 // loaded scenery.
 @(private = "file")
 marker_pos :: proc(self: ^CaveLobby, name: cstring) -> gd.Vector2 {
-    m := gd.get_node(cast(gd.Object)self.scenery, name)
+    m := gd.get_node(self.scenery, name)
 
     if m == nil {
         return {}

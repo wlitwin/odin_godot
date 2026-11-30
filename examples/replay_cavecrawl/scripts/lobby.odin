@@ -206,7 +206,7 @@ lobby_frame :: proc(self: ^ReplayCave) {
         won ? "THE CAVE IS CONQUERED" : "GATHER THE PARTY",
     )
     gd.control_set_offset(self.lobby_panel, .Top, won ? 530 : 235)
-    gd.canvas_item_set_visible(gd.get_node(self.owner, "Lobby/Panel/Column/NameLabel"), !won)
+    gd.canvas_item_set_visible(cast(gd.Canvas_Item)gd.get_node(self.owner, "Lobby/Panel/Column/NameLabel"), !won)
     gd.canvas_item_set_visible(self.lobby_name, !won)
     gd.canvas_item_set_visible(self.lobby_roster, !won)
 
@@ -215,12 +215,18 @@ lobby_frame :: proc(self: ^ReplayCave) {
     }
 
     gd.canvas_item_set_visible(self.lobby_panel, !playing || self.lobby_menu_open)
-    gd.canvas_item_set_visible(gd.get_node(self.owner, "Lobby/Panel/Column/Buttons/Leave"), self.ready)
+    gd.canvas_item_set_visible(
+        cast(gd.Canvas_Item)gd.get_node(self.owner, "Lobby/Panel/Column/Buttons/Leave"),
+        self.ready,
+    )
     gd.canvas_item_set_visible(self.stage, available && frame.state.lobby.phase == .Playing)
     gd.canvas_item_set_visible(self.inventory, available && frame.state.lobby.phase == .Playing)
     gd.canvas_item_set_visible(self.prompt, available && frame.state.lobby.phase == .Playing)
-    gd.canvas_item_set_visible(gd.get_node(self.owner, "Help"), available && frame.state.lobby.phase == .Playing)
-    gd.canvas_item_set_visible(gd.get_node(self.owner, "Social/Chat"), self.ready)
+    gd.canvas_item_set_visible(
+        cast(gd.Canvas_Item)gd.get_node(self.owner, "Help"),
+        available && frame.state.lobby.phase == .Playing,
+    )
+    gd.canvas_item_set_visible(cast(gd.Canvas_Item)gd.get_node(self.owner, "Social/Chat"), self.ready)
     configured := cave_int("REPLAY_CAVE_COORD_PORT", 0) > 0 || cave_param("REPLAY_CAVE_COORD_URL", "") != ""
 
     for name in ([4]cstring{"Solo", "Host", "Join", "Resume"}) {
@@ -306,7 +312,7 @@ lobby_frame :: proc(self: ^ReplayCave) {
 
     when !gd.IS_WEB {
         gd.canvas_item_set_visible(
-            gd.get_node(self.owner, "Lobby/Panel/Column/Buttons/Save"),
+            cast(gd.Canvas_Item)gd.get_node(self.owner, "Lobby/Panel/Column/Buttons/Save"),
             self.ready && self.session.authority && !self.room.ready,
         )
     }

@@ -2,23 +2,24 @@
 // type IS to Godot, and which class descends from which.
 //
 // WHY IT EXISTS. `//gd:extends Node2D` and `owner: gd.Node2d` are two spellings
-// of the same fact, and NOTHING cross-checked them. The pair that misbehaves is
+// of the same fact, and the compiler cannot cross-check them: Odin sees the
+// handle type, never the class Godot instantiates. The pair that misbehaves is
 // the one where the handle is NARROWER than the base: `//gd:extends Node` with
-// `owner: gd.Node2d` compiles clean (every class handle is a rawptr alias, so
-// Odin has no opinion), registers a plain Node with the engine, and then every
-// `gd.node2d_*` call in the script reaches through that handle into an object
-// that was never a Node2D. It dies at the engine boundary, far from the tag
-// that lied. Meanwhile the WIDER direction is legal and common — `//gd:extends
-// CharacterBody2D` with `owner: gd.Node2d` is how half the examples are written,
-// because the script only ever calls Node2D methods on it.
+// `owner: gd.Node2d` type-checks (the owner field is a Node2d handle), registers
+// a plain Node with the engine, and then every `gd.node2d_*` call in the script
+// reaches through that handle into an object that is not a Node2D. It dies at
+// the engine boundary, far from the tag that is wrong. The WIDER direction is
+// legal and common — `//gd:extends CharacterBody2D` with `owner: gd.Node2d` is
+// how half the examples are written, because the script only ever calls Node2D
+// methods on it.
 //
 // So the rule is ancestry, not equality: the owner handle must BE the declared
 // base or one of its ancestors.
 //
-// WHERE THE FACTS COME FROM. `godot/godot.gen.odin` is the generated alias
-// table, and each alias line IS an inheritance edge — `Node2d :: Canvas_Item`,
-// `Canvas_Item :: Node`, `Node :: Object` — because every non-refcounted class
-// handle is an alias of its parent's handle. `godot/<snake>.gen.odin` carries
+// WHERE THE FACTS COME FROM. `godot/godot.gen.odin` declares one opaque struct
+// per class, and each struct's single `using` field IS an inheritance edge —
+// `Node2d_Class :: struct { using _: Canvas_Item_Class }` — with the handle
+// `Node2d :: ^Node2d_Class` next to it. `godot/<snake>.gen.odin` carries
 // the authoritative Godot spelling on its `__class_name` line (`node2d.gen.odin`
 // -> "Node2D"), which is what core/lookup.odin already reads for goto-definition;
 // no PascalCase round-trip algorithm is invented here, because the acronym
@@ -68,9 +69,9 @@ class_norm :: proc(name: string) -> string {
     return strings.to_string(b)
 }
 
-// Build the parent map from `<root>/godot/godot.gen.odin`'s alias lines. One
-// read of one file; anything unparseable is skipped rather than reported (the
-// gen file is bindgen's output, not the author's).
+// Build the parent map from the class structs in `<root>/godot/godot.gen.odin`
+// and `<root>/godot/Variant.odin`. Anything unparseable is skipped rather than
+// reported (the gen file is bindgen's output, not the author's).
 @(private = "file")
 ensure_class_index :: proc() {
     if g_class_parent_built {
@@ -84,12 +85,11 @@ ensure_class_index :: proc() {
     }
 
     // godot.gen.odin holds the generated class edges; Variant.odin holds the two
-    // hand-written roots they terminate in (`Ref_Counted :: ^Object`, which is
-    // why the parent side tolerates a leading `^`, and `Object :: gd.ObjectPtr`,
-    // which is qualified and so parses as no edge at all — correctly, Object is
-    // the root). Without Variant.odin every RefCounted-descended class dead-ends
-    // one step short of Object and `//gd:extends RefCounted` + `owner: gd.Object`
-    // would read as a mismatch.
+    // hand-written roots they terminate in (`Ref_Counted_Class` embeds
+    // `Object_Class`, and `Object_Class` embeds nothing, so Object is the root).
+    // Without Variant.odin every RefCounted-descended class dead-ends one step
+    // short of Object and `//gd:extends RefCounted` + `owner: gd.Object` would
+    // read as a mismatch.
     for rel in ([]string{"/godot/godot.gen.odin", "/godot/Variant.odin"}) {
         path := strings.concatenate({g_godot_root, rel})
         data, rerr := os.read_entire_file(path, context.allocator)
@@ -99,9 +99,27 @@ ensure_class_index :: proc() {
         }
 
         it := string(data)
+        // The edge is the class struct's single `using` field — one line in the
+        // generated file (`Node2d_Class :: struct { using _: Canvas_Item_Class }`), two
+        // lines in the formatted Variant.odin (`Ref_Counted_Class :: struct {` then
+        // `using _: Object_Class,`). The handle line (`Node2d :: ^Node2d_Class`)
+        // carries no edge.
+        pending := ""
 
         for line in strings.split_lines_iterator(&it) {
             l := strings.trim_space(line)
+
+            if pending != "" {
+                if strings.has_prefix(l, "using ") {
+                    if colon := strings.index(l, ": "); colon > 0 {
+                        class_edge(pending, strings.trim_right(strings.trim_space(l[colon + 2:]), ","))
+                    }
+                }
+
+                pending = ""
+                continue
+            }
+
             sep := strings.index(l, " :: ")
 
             if sep <= 0 {
@@ -109,19 +127,43 @@ ensure_class_index :: proc() {
             }
 
             name := strings.trim_space(l[:sep])
-            parent := strings.trim_space(l[sep + 4:])
-            parent = strings.trim_left(parent, "^")
+            rhs := strings.trim_space(l[sep + 4:])
 
-            // Alias lines only: a bare `A :: B` where both sides are plain idents.
-            if !ident_like(name) || !ident_like(parent) {
+            if !strings.has_suffix(name, "_Class") || !strings.has_prefix(rhs, "struct") {
                 continue
             }
 
-            g_class_parent[name] = parent
-            g_class_by_norm[class_norm(name)] = name
-            g_class_by_norm[class_norm(parent)] = parent
+            if u := strings.index(rhs, "using "); u >= 0 {
+                rest := rhs[u:]
+
+                if colon := strings.index(rest, ": "); colon > 0 {
+                    parent := strings.trim_space(strings.trim_right(rest[colon + 2:], "}"))
+                    class_edge(name, strings.trim_space(strings.trim_right(parent, ",")))
+                }
+            } else if strings.has_suffix(rhs, "{") {
+                pending = name
+            }
         }
     }
+}
+
+// Record `Child_Class` -> `Parent_Class` as the handle edge `Child` -> `Parent`.
+@(private = "file")
+class_edge :: proc(child_class, parent_class: string) {
+    if !strings.has_suffix(child_class, "_Class") || !strings.has_suffix(parent_class, "_Class") {
+        return
+    }
+
+    name := child_class[:len(child_class) - len("_Class")]
+    parent := parent_class[:len(parent_class) - len("_Class")]
+
+    if !ident_like(name) || !ident_like(parent) {
+        return
+    }
+
+    g_class_parent[name] = parent
+    g_class_by_norm[class_norm(name)] = name
+    g_class_by_norm[class_norm(parent)] = parent
 }
 
 @(private = "file")

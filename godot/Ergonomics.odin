@@ -7,8 +7,8 @@ import gdext "godot:gdext"
 // patterns. Hand-written (like Strings.odin / Variant.odin) and owned here: binding
 // regeneration only rewrites `*.gen.odin`, never these files.
 //
-// Object handles (Node2d, Area2d, …) are all type-aliases up to `Object`, so these helpers
-// take `Object` and accept any node handle (e.g. a script's `self.owner`) with no cast.
+// Every class handle (Node2d, Area2d, …) converts implicitly to `Object`, so the helpers
+// that take `Object` accept any handle (e.g. a script's `self.owner`) without a cast.
 //
 // NAME INTERNING: every helper that takes a name cstring (signal / method / action / group /
 // animation / property names) interns it as a STATIC StringName — per the GDExtension
