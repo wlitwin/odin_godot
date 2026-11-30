@@ -13,6 +13,10 @@
 # Usage: build_web.sh [PROJECT_DIR] [SCRIPTS_DIR] [OUT_WASM]
 #   defaults: PROJECT_DIR=tests/web  SCRIPTS_DIR=<proj>/scripts  OUT=<proj>/bin/libodin_godot.wasm
 #
+# PROBES: the generated test probe methods (probe_<kind>_*) are left out of the wasm.
+# ODIN_EXPORT_PROBES=1 (env) keeps them for a test that drives the web export; set it
+# for the Godot export command too, because the export plugin rebuilds this wasm.
+#
 # Run inside the Nix dev shell:
 #   nix develop --command bash -c 'bash build/build_web.sh'
 #
@@ -42,6 +46,9 @@ source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/common.sh"
 PROJ="${1:-$ROOT/tests/web}"
 SCRIPTS="${2:-$PROJ/scripts}"
 OUT="${3:-$PROJ/bin/libodin_godot.wasm}"
+# The wasm is only ever loaded by a web export, so this is an export build: generated
+# test probes stay out unless ODIN_EXPORT_PROBES=1 (see odin_gd_export_probes in common.sh).
+odin_gd_export_probes build_web.sh
 odin_gd_toolchain_resolve "$PROJ" web
 
 # Godot passes the active preset's mode during export. Direct builds use the

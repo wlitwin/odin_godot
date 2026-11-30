@@ -12,6 +12,9 @@
 # BUILD_MODULES=0 (env) opts out, mirroring build_scripts.sh; the export plugin honors
 # the same variable, so the two ends stay consistent.
 #
+# PROBES: the generated test probe methods (probe_<kind>_*) are left out of the exported
+# scripts. ODIN_EXPORT_PROBES=1 (env) keeps them for a test that drives the export.
+#
 # Usage: build_export_scripts.sh <PROJECT_DIR> <TARGET> <OUT_DLL>
 #   TARGET ∈ { macos, linux, windows }   (web uses build_export_wasm.sh)
 #
@@ -58,6 +61,9 @@ case "$TARGET" in
     windows) EXTRA+=(-target:windows_amd64) ;;
     *) echo "build_export_scripts.sh: unsupported target '$TARGET'" >&2; exit 2 ;;
 esac
+# Generated test probes stay out of the exported game unless ODIN_EXPORT_PROBES=1
+# (see odin_gd_export_probes in common.sh).
+odin_gd_export_probes build_export_scripts.sh
 odin_gd_toolchain_resolve "$PROJ" "$TARGET"
 
 # HARD RULE: no imports between script modules — enforced by check_module_isolation,

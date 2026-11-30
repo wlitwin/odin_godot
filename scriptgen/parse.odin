@@ -4083,6 +4083,8 @@ probe_scalar :: proc(type_text: string) -> (float, boolish, ok: bool) {
 // what this peer SEES with no game code. Per `entity=` kind: count, my-id,
 // and one per replicated scalar field. Needs the boot (the census resolves
 // through it); a hand-written proc wearing a probe's name wins, name by name.
+// Not called under -no-probes (export builds), so the methods exist only in
+// development and test builds unless an export opts in.
 resolve_probes :: proc(s: ^Script, by_struct: map[string]^Script, taken: map[string]Proc_Site) {
     if s.boot_field == "" || len(s.entities) == 0 {
         return

@@ -230,17 +230,52 @@ build_scriptgen() {
     echo "common.sh: cached scriptgen ($key)"
 }
 
+# ----------------------------------------------------------------------------
+# Generated test probes. For every game class with a kboot.Boot field and `entity=`
+# kinds, scriptgen adds the methods probe_<kind>_count, probe_my_<kind> and one
+# probe_<kind>_<field> per replicated scalar field, which test drivers call to read
+# replicated state. run_scriptgen generates them while _ODIN_GD_PROBES is 1, the
+# value development and editor builds keep. Export builds (build_export_scripts.sh,
+# build_web.sh) call odin_gd_export_probes, which reads ODIN_EXPORT_PROBES:
+#   unset or 0  leave the probes out of the exported game (passes -no-probes)
+#   1           keep them, for a test that drives an exported build
+# Any other value is an error, so a misspelled opt-in fails the build instead of
+# producing an export the test cannot probe. Hand-written probe_* procs are ordinary
+# @(gd_method)s and are compiled into every build.
+# ----------------------------------------------------------------------------
+_ODIN_GD_PROBES=1
+odin_gd_export_probes() {
+    local caller="$1"
+    case "${ODIN_EXPORT_PROBES:-0}" in
+        0)
+            _ODIN_GD_PROBES=0
+            ;;
+        1)
+            _ODIN_GD_PROBES=1
+            echo "$caller: ODIN_EXPORT_PROBES=1, generated test probes are included in this export build" >&2
+            ;;
+        *)
+            echo "$caller: ODIN_EXPORT_PROBES must be 0 or 1 (got '$ODIN_EXPORT_PROBES')" >&2
+            return 2
+            ;;
+    esac
+}
+
 # run_scriptgen <scripts_dir> [project_dir] — emit the one odin_godot_scripts.gen.odin
 # (plus the guard and boot shims) beside the authored sources. The optional project root
 # gives every generated class its canonical res:// source identity.
 # -godot:<root> lets scriptgen resolve nested `using` bundles imported from godot:kit/*
 # (nested-replicate-fields Phase 2) — the same collection root the binding compiles against.
+# -no-probes is added when the build excludes generated test probes (see above).
 run_scriptgen() {
+    local options=(-godot:"$ROOT")
     if [[ $# -ge 2 && -n "$2" ]]; then
-        "$SGEN" "$1" -godot:"$ROOT" -project:"$2"
-    else
-        "$SGEN" "$1" -godot:"$ROOT"
+        options+=(-project:"$2")
     fi
+    if [[ "$_ODIN_GD_PROBES" == "0" ]]; then
+        options+=(-no-probes)
+    fi
+    "$SGEN" "$1" "${options[@]}"
 }
 
 # authored_sources_fingerprint <scripts_dir> — a deterministic, path-aware digest of

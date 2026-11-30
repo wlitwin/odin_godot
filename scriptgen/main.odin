@@ -43,8 +43,9 @@ package scriptgen
 // ResourceLoader does.
 //
 // Usage:
-//   scriptgen <scripts_dir>
+//   scriptgen <scripts_dir> [-godot:<collection_root>] [-project:<project_root>] [-no-probes]
 //     - emits one odin_godot_scripts.gen.odin (plus the guard and boot shims) in <scripts_dir>
+//     - -no-probes omits the generated test probe methods (export builds pass it)
 // ----------------------------------------------------------------------------
 
 import "core:fmt"
@@ -1245,6 +1246,7 @@ g_wire_codecs: map[string]map[string]Wire_Codec_Def
 g_pkg_loaded: map[string]bool // dirs already parsed (incl. unreadable, so we never retry)
 g_godot_root: string // the `godot:` collection root (-godot: flag / ODIN_GODOT_ROOT); "" disables imported bundles
 g_project_root: string // Godot project root (-project: flag); source identities are relative to this
+g_no_probes: bool // -no-probes flag: skip resolve_probes, so no generated probe_* methods are emitted
 
 // Parse every .odin in `dir` (idempotent) and record its struct decls. Parser diagnostics
 // stay silent — the emit loop / `odin build` report parse errors properly.
@@ -1880,11 +1882,13 @@ dir_of :: proc(path: string) -> string {
 
 // ---- main --------------------------------------------------------------------
 
+SCRIPTGEN_USAGE :: "usage: scriptgen <scripts_dir> [-godot:<collection_root>] [-project:<project_root>] [-no-probes]"
+
 main :: proc() {
     args := os.args[1:]
 
     if len(args) < 1 {
-        fmt.eprintln("usage: scriptgen <scripts_dir>")
+        fmt.eprintln(SCRIPTGEN_USAGE)
         os.exit(2)
     }
 
@@ -1910,6 +1914,22 @@ main :: proc() {
             continue
         }
 
+        // `-no-probes` leaves out the generated test probes (probe_<kind>_count,
+        // probe_my_<kind>, probe_<kind>_<field>). Export builds pass it; hand-written
+        // procs named probe_* are ordinary methods and are not affected.
+        if a == "-no-probes" {
+            g_no_probes = true
+            continue
+        }
+
+        // An unrecognized option is an error rather than a scripts directory, so a
+        // misspelled flag cannot silently replace the directory argument.
+        if strings.has_prefix(a, "-") {
+            fmt.eprintfln("scriptgen: unknown option %q", a)
+            fmt.eprintln(SCRIPTGEN_USAGE)
+            os.exit(2)
+        }
+
         scripts_dir = a
     }
 
@@ -1920,7 +1940,7 @@ main :: proc() {
     }
 
     if scripts_dir == "" {
-        fmt.eprintln("usage: scriptgen <scripts_dir>")
+        fmt.eprintln(SCRIPTGEN_USAGE)
         os.exit(2)
     }
 
@@ -2577,7 +2597,11 @@ resolve_pkg :: proc(ctx: ^Module_Ctx, pkg: ^Parsed_Package) {
         resolve_entities(&pend.script, scope, &ctx.entity_ids, &half_idx, proc_names)
         resolve_onready_scripts(&pend.script, scope)
         resolve_census(&pend.script, proc_names)
-        resolve_probes(&pend.script, scope, proc_names)
+
+        if !g_no_probes {
+            resolve_probes(&pend.script, scope, proc_names)
+        }
+
         resolve_boot_forwards(&pend.script)
         resolve_profile(&pend.script, scripts_dir)
         resolve_messages(&pend.script)

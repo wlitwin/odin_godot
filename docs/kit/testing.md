@@ -5,7 +5,8 @@ processes using the game's network transport. Installed addons include
 `harness.sh` and a `driver.gd` skeleton in
 `addons/odin_godot/template/test/`. Repository examples source the same
 harness from `build/template/test/harness.sh` in `build/template/test/`.
-Scriptgen generates probes that let the driver inspect replicated state.
+Scriptgen generates probes that let the driver inspect replicated state in
+development and test builds; [exported games leave them out](#generated-probes-in-exported-builds).
 
 `examples/cavecrawl/run.sh` demonstrates four scenarios: story progression,
 save/resume, match flow with moderation, and host migration after `kill -9`.
@@ -118,6 +119,32 @@ for presentation; in a simulation game, those fields contain presentation
 values after `lane_present`. Add game-specific probes for derived values such
 as a predicted-hp overlay, a nearest-entity search, or formatted compound data.
 A hand-written procedure with a probe's name suppresses that generated probe.
+
+### Generated probes in exported builds
+
+Generated probes exist in development and test builds: `build_scripts.sh`,
+the editor's rebuild on save, and the harness's `fslp_build` all include them.
+Exported games leave them out. The export plugin's builds
+(`build_export_scripts.sh` for desktop, `build_web.sh` for web) pass
+`-no-probes` to scriptgen, so a shipped game carries no test-only methods.
+Hand-written procedures, including ones named `probe_*`, are ordinary methods
+and are compiled into every build, exports included.
+
+A test that drives an exported build through generated probes, such as a web
+export controlled from a browser, opts in with `ODIN_EXPORT_PROBES=1`. Set it
+in the environment of every command that builds the export: direct
+`build_web.sh` calls and the Godot export command, because the export plugin
+rebuilds the scripts with the environment Godot inherits.
+
+```sh
+export ODIN_EXPORT_PROBES=1
+bash addons/odin_godot/build/build_web.sh .
+$GODOT --headless --path . --export-release "Web" out/index.html
+```
+
+With the opt-in, the build scripts print a line naming `ODIN_EXPORT_PROBES=1`
+and the export plugin logs it in the editor output. Any value other than `0`
+or `1` fails the build. Leave it unset for release exports.
 
 ## Writing assertions
 

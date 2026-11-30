@@ -672,6 +672,16 @@ ep_export_begin :: proc "c" (instance: gdext.ExtensionClassInstancePtr, args: [^
         return
     }
 
+    // The build scripts below inherit this process's environment and leave the
+    // generated test probes out unless ODIN_EXPORT_PROBES=1. Log the opt-in, so an
+    // export that carries test-only methods says so in the editor output.
+    if os.get_env("ODIN_EXPORT_PROBES", context.temp_allocator) == "1" {
+        export_log(
+            "odin export: ODIN_EXPORT_PROBES=1 — generated test probes (probe_*) are " +
+            "compiled into this export; unset it for a release build",
+        )
+    }
+
     if target == "web" {
         self := cast(^OdinExportPlugin)instance
         preset := godot.editor_export_plugin_get_export_preset(cast(godot.Editor_Export_Plugin)self.object)

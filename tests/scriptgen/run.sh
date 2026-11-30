@@ -748,6 +748,61 @@ grep -q "_pr_game_probe_mob_angry" "$gen" || fail "bool fields get a 1/0 probe"
 grep -q "_pr_game_probe_mob_pose_x" "$gen" || fail "nested scalar fields probe under their path"
 grep -q "_pr_game_probe_mob_hp :: proc" "$gen" && fail "a hand-written probe name must suppress the generated one"
 grep -q "_pr_game_probe_mob_tag" "$gen" && fail "compound fields must not probe"
+grep -q "yielded: probe_mob_hp" "$pr/out.log" || fail "the generated probe_mob_hp must announce that it yields"
+cp "$pr/odin_godot_guard.gen.odin" "$work/probes-guard-default"
+
+# ---- fixture: -no-probes, the flag export builds pass ----------------------
+# The same sources generate no probe methods, while the hand-written
+# probe_mob_hp stays registered as an ordinary @(gd_method). The staleness guard
+# and the wire fingerprint do not depend on probes, so they are byte-identical.
+"$SGEN" "$pr" -godot:"$ROOT" -no-probes >"$pr/out-no-probes.log" 2>&1 || fail "the probes fixture must generate under -no-probes"
+grep -q "generated acid probes" "$gen" && fail "-no-probes must not emit the generated probe section"
+for p in probe_mob_count probe_my_mob probe_mob_angry probe_mob_pose_x probe_mob_pose_y; do
+    grep -q "name = \"$p\"" "$gen" && fail "-no-probes must not register the generated $p"
+done
+grep -q 'name = "probe_mob_hp"' "$gen" || fail "-no-probes must keep the hand-written probe_mob_hp method"
+grep -q "yielded:" "$pr/out-no-probes.log" && fail "with no generated probes, nothing yields to the hand-written one"
+cmp -s "$pr/odin_godot_guard.gen.odin" "$work/probes-guard-default" || fail "-no-probes must not change the staleness guard or fingerprint"
+
+# A misspelled option is refused instead of being read as the scripts directory.
+if "$SGEN" "$pr" -godot:"$ROOT" -no-probe >"$pr/out-bad-option.log" 2>&1; then
+    fail "an unknown scriptgen option must fail"
+fi
+grep -q 'unknown option "-no-probe"' "$pr/out-bad-option.log" || fail "an unknown option must be named"
+
+# ---- the build-script plumbing: dev builds keep probes, export builds drop them,
+# ODIN_EXPORT_PROBES=1 restores them, and an unrecognized value fails ----------
+# Runs in a subshell: common.sh installs its own EXIT trap, and ROOT and SGEN are the
+# values run_scriptgen reads.
+probe_build() {
+    (
+        unset ODIN_EXPORT_PROBES
+        source "$ROOT/build/common.sh"
+        if [[ "$1" == "export" ]]; then
+            if [[ -n "$2" ]]; then
+                export ODIN_EXPORT_PROBES="$2"
+            fi
+            odin_gd_export_probes probe-test || exit $?
+        fi
+        run_scriptgen "$pr" "$work"
+    )
+}
+probe_build dev "" >"$pr/out-dev.log" 2>&1 || fail "run_scriptgen in a development build must succeed"
+grep -q 'name = "probe_mob_count"' "$gen" || fail "a development build must generate probes"
+probe_build export "" >"$pr/out-export.log" 2>&1 || fail "run_scriptgen in an export build must succeed"
+grep -q 'name = "probe_mob_count"' "$gen" && fail "an export build must leave out generated probes"
+grep -q 'name = "probe_mob_hp"' "$gen" || fail "an export build must keep the hand-written probe_mob_hp"
+probe_build export 0 >"$pr/out-export-0.log" 2>&1 || fail "ODIN_EXPORT_PROBES=0 must be accepted"
+grep -q 'name = "probe_mob_count"' "$gen" && fail "ODIN_EXPORT_PROBES=0 must leave out generated probes"
+probe_build export 1 >"$pr/out-export-1.log" 2>&1 || fail "ODIN_EXPORT_PROBES=1 must be accepted"
+grep -q 'name = "probe_mob_count"' "$gen" || fail "ODIN_EXPORT_PROBES=1 must restore generated probes in an export build"
+grep -q 'ODIN_EXPORT_PROBES=1, generated test probes are included' "$pr/out-export-1.log" \
+    || fail "an export build that includes probes must say so"
+if probe_build export yes >"$pr/out-export-bad.log" 2>&1; then
+    fail "ODIN_EXPORT_PROBES=yes must fail the build"
+fi
+grep -q "ODIN_EXPORT_PROBES must be 0 or 1 (got 'yes')" "$pr/out-export-bad.log" \
+    || fail "an invalid ODIN_EXPORT_PROBES value must be named"
 
 # ---- fixture: the profile declaration form (gd:"profile=T") -----------------
 # The tag on the Session field IS session_profile_install: the install lands
