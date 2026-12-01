@@ -1,27 +1,25 @@
 package kit_ui
 
-// The CHAT BOX (toolkit phase 2): a bounded scrollback of kit/comms lines and
-// a line to speak into, anchored in the bottom-left corner. Same
-// contract as the lobby — kit/ui builds controls, the GAME wires the input
-// and repaints on events:
+// The CHAT BOX: a bounded scrollback of chat log lines and a line to speak
+// into, anchored in the bottom-left corner. Same contract as the lobby —
+// kit/ui builds controls; the game (or its netcode layer) wires the input,
+// sends what was typed and repaints when the log changes:
 //
 //     self.chat = kui.chat_make(self.owner)
 //     gd.connect_to(cast(gd.Object)self.chat.input, "text_submitted", self.owner, "on_chat")
-//     // on_chat(text): kcomms.comms_say(&self.comms, text); kui.chat_clear_input(&self.chat)
-//     kui.chat_refresh(&self.chat, &self.comms)   // on any Ev_Line
+//     // on_chat(text): say(kui.chat_submit(&self.chat, text))
+//     kui.chat_refresh(&self.chat, lines)   // whenever the log changes
 
 import gd "godot:godot"
 import binding "bindings"
-import "godot:gdext"
-import kcomms "godot:kit/comms"
 import "core:fmt"
 
-// Rows painted; the comms log keeps more (scrollback UI can come later).
+// Rows painted into a container or a Label; a RichTextLabel scrolls the whole log.
 CHAT_SHOW :: 8
 
 Chat :: struct {
     root:      gd.Control, // bottom-left VBox under the owner node
-    lines_box: gd.Control,
+    lines_box: gd.Control, // a container of row Labels, or a text control (list_paint)
     input:     gd.Line_Edit,
     rows:      [dynamic]gd.Label, // reused across refreshes
 }
@@ -79,6 +77,7 @@ chat_bind :: proc(parent: gd.Node, widget: binding.Result) -> Chat {
         lines_box = cast(gd.Control)widget.nodes[.Lines],
         input     = cast(gd.Line_Edit)widget.nodes[.Input],
     }
+    list_literal(ch.lines_box)
     gd.add_child(parent, widget.root)
     return ch
 }
@@ -97,37 +96,23 @@ chat_clear_input :: proc(ch: ^Chat) {
     gd.set_string(cast(gd.Object)ch.input, "text", "")
 }
 
-// Repaint the last CHAT_SHOW lines from the comms log: "name: text" for
-// speech, "* text" for system lines. Rows (Labels) are reused; extras hide.
-chat_refresh :: proc(ch: ^Chat, c: ^kcomms.Comms) {
-    lines := kcomms.comms_lines(c)
-    first := max(0, len(lines) - CHAT_SHOW)
-    shown := lines[first:]
+// Repaint from the log, oldest line first: "name: text" for speech, "* text"
+// for system lines. A RichTextLabel receives every line as plain text (it
+// scrolls); a container or Label shows the last CHAT_SHOW. nil clears it.
+chat_refresh :: proc(ch: ^Chat, lines: []Chat_Line) {
+    shown := lines
+
+    if !binding.is_class(cast(gd.Node)ch.lines_box, "RichTextLabel") {
+        shown = lines[max(0, len(lines) - CHAT_SHOW):]
+    }
+
+    texts := make([]string, len(shown), context.temp_allocator)
 
     for line, i in shown {
-        row: gd.Label
-
-        if i < len(ch.rows) {
-            row = ch.rows[i]
-        } else {
-            row = gd.new_label()
-            gd.add_child(cast(gd.Node)ch.lines_box, cast(gd.Node)row)
-            append(&ch.rows, row)
-        }
-
-        gd.set_bool(cast(gd.Object)row, "visible", true)
-
-        if line.player == kcomms.SYSTEM_LINE {
-            gd.set_string(cast(gd.Object)row, "text", fmt.ctprintf("* %s", line.text))
-        } else {
-            name := kcomms.comms_line_name(c, line)
-            gd.set_string(cast(gd.Object)row, "text", fmt.ctprintf("%s: %s", name, line.text))
-        }
+        texts[i] = line.system ? fmt.tprintf("* %s", line.text) : fmt.tprintf("%s: %s", line.name, line.text)
     }
 
-    for i in len(shown) ..< len(ch.rows) {
-        gd.set_bool(cast(gd.Object)ch.rows[i], "visible", false)
-    }
+    list_paint(ch.lines_box, &ch.rows, texts)
 }
 
 // Is the keyboard IN the chat box right now? The predicate every game (and
@@ -138,24 +123,21 @@ chat_typing :: proc(ch: ^Chat) -> bool {
     return cast(rawptr)ch.input != nil && bool(gd.control_has_focus(cast(gd.Control)ch.input, false))
 }
 
-// The whole text_submitted handler: extract (clamped — the utf8 length
-// report exceeds the buffer on long lines, a bounds-check trap two games
-// hit), say it, clear the box, and PUT THE KEYS BACK ON THE WHEEL. The
-// focus release is the part that gets forgotten: without it a keyboard
+// The whole text_submitted handler, minus the sending: returns the submitted
+// line (temp-allocated; "" when blank) for the caller to hand to its chat
+// channel, and resets the box as chat_sent does.
+chat_submit :: proc(ch: ^Chat, text: gd.String, sent: ^bool = nil) -> string {
+    line := gd.gd_string_to_odin(text, context.temp_allocator)
+    chat_sent(ch, sent)
+    return line
+}
+
+// After a line went out: clear the box and PUT THE KEYS BACK ON THE WHEEL.
+// The focus release is the part that gets forgotten: without it a keyboard
 // player's WASD stays trapped in the chat box after every message. `sent`
 // (the game's latch) stops the submitting Enter from immediately re-opening
 // chat when the game binds Enter to "talk".
-chat_submit :: proc(ch: ^Chat, c: ^kcomms.Comms, text: gd.String, sent: ^bool = nil) {
-    text := text
-    buf: [512]u8
-    // gdext direct: the ergonomics layer has no gd.String→odin-string extractor
-    // yet (gd.get_string reads an Object property, not a signal's String value).
-    n := gdext.string_to_utf8_chars(cast(gdext.StringPtr)&text, cast(cstring)&buf[0], len(buf) - 1)
-
-    if n > 0 {
-        kcomms.comms_say(c, string(buf[:min(int(n), len(buf) - 1)]))
-    }
-
+chat_sent :: proc(ch: ^Chat, sent: ^bool = nil) {
     chat_clear_input(ch)
     gd.control_release_focus(cast(gd.Control)ch.input)
 

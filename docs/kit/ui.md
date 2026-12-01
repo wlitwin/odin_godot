@@ -5,11 +5,14 @@ and hotbar, hp bar, and abilities bar from Godot controls. It uses the stock
 Godot theme and requires no scene assets. Theme the returned nodes or supply
 custom scenes through [scene adoption](#adopting-your-own-scenes).
 
-Widgets read session state such as roster, stats, and chat, plus values the
-game supplies. They work with either replication lane; the netgraph displays
-both coop and simulation statistics. HUD examples use coop fields such as
-kit/combat cooldowns. A simulation game passes its corresponding fields to the
-same widgets.
+Widgets draw plain values the caller supplies. The lobby, chat box and
+scoreboard draw a [view](#views): a `Roster` of players and score cells, and
+a slice of `Chat_Line`s. `kit/ui` imports no session, chat or transport
+package, so the same widgets serve Kit games, which get the views from
+[kit/boot](boot.md), and [Replay games](#replay-games). They work with either
+Kit replication lane; the netgraph displays both coop and simulation
+statistics. HUD examples use coop fields such as kit/combat cooldowns. A
+simulation game passes its corresponding fields to the same widgets.
 
 ```odin
 import kui "godot:kit/ui"
@@ -21,9 +24,10 @@ import kui "godot:kit/ui"
 
 Call `*_make` with a parent node to build controls and receive their handles.
 The game connects buttons and input, then calls `*_refresh` when displayed
-state changes. Lobby, chat, and scoreboard refresh on events; the local HUD
-refreshes during frames to show live values. `*_destroy` releases tracking
-arrays only. The scene owns the nodes and frees them with their parent.
+state changes. Boot refreshes a Kit game's lobby, chat, and scoreboard on
+session and chat events; the local HUD refreshes during frames to show live
+values. `*_destroy` releases tracking arrays only. The scene owns the nodes
+and frees them with their parent.
 
 Refresh procedures reuse row Labels and hide unused rows rather than rebuilding
 them on each update.
@@ -43,55 +47,125 @@ lobby_set_status :: proc(l: ^Lobby, text: string)
 lobby_show_menu :: proc(l: ^Lobby, menu: bool, start: bool)
 lobby_show_code :: proc(l: ^Lobby, show: bool)   // reveal the join-code field
 lobby_code :: proc(l: ^Lobby) -> string          // entered code, trimmed and uppercased; temporary allocation
-lobby_refresh :: proc(l: ^Lobby, s: ^ksess.Session)
+lobby_refresh :: proc(l: ^Lobby, roster: Roster)
 ```
 
 Connect handlers to `Lobby`'s `host_btn`, `join_btn`, and `start_btn`, each a
 `gd.Button`. `start_btn` is initially hidden; the game shows it through
-`lobby_show_menu` when its start conditions are met.
+`lobby_show_menu` when its start conditions are met. The roster's `can_start`
+is the adapter's answer to that question.
 
-`lobby_refresh` reads the [session](session.md) roster in stable `Player_Id`
-join order. It marks the host with a crown, the local player with `(you)`,
-and departed players with dimmed `(away)` text. Measured ping comes from the
-session stat registry. Relay games call `lobby_show_code` in `ready()` to
-reveal the code field above Join. The Join handler reads `lobby_code`;
-`""` selects address-based joining.
+`lobby_refresh` paints one row per `Roster_Row`, in the roster's order. It
+crowns the leader, marks the local player with `(you)`, departed players with
+`(away)` and spectators with `(watching)`, and shows the measured ping, or
+`host` on the authority's own seat. A row whose `ready` is `.Waiting` or
+`.Ready` gets a hollow or filled ready lamp. Relay games call
+`lobby_show_code` in `ready()` to reveal the code field above Join. The Join
+handler reads `lobby_code`; `""` selects address-based joining.
 
-**Chat box** provides a bounded scrollback of [kit/comms](comms.md) lines plus a `Line_Edit`
-(`CHAT_SHOW :: 8` rows painted; the comms log keeps more):
+**Chat box** provides a bounded scrollback of chat log lines plus a `Line_Edit`
+(`CHAT_SHOW :: 8` rows painted; the log keeps more):
 
 ```odin
 chat_make :: proc(parent: gd.Node) -> Chat
 chat_destroy :: proc(ch: ^Chat)
 chat_show :: proc(ch: ^Chat, visible: bool)
 chat_clear_input :: proc(ch: ^Chat)
-chat_refresh :: proc(ch: ^Chat, c: ^kcomms.Comms)
-chat_submit :: proc(ch: ^Chat, c: ^kcomms.Comms, text: gd.String, sent: ^bool = nil)
+chat_refresh :: proc(ch: ^Chat, lines: []Chat_Line)  // nil clears the box
+chat_submit :: proc(ch: ^Chat, text: gd.String, sent: ^bool = nil) -> string
+chat_sent :: proc(ch: ^Chat, sent: ^bool = nil)
+chat_typing :: proc(ch: ^Chat) -> bool
 ```
 
 Chat displays speech as `name: text` and system lines as `* text`. Connect
-`chat.input`'s `text_submitted` signal to a handler that calls `chat_submit`.
-It extracts and clamps the text, sends it, clears the input, and releases focus
-so movement keys such as WASD return to gameplay. The optional `sent` latch
-prevents the submitting Enter key from immediately reopening chat when Enter
-is also bound to "talk".
+`chat.input`'s `text_submitted` signal to a handler that calls `chat_submit`
+and sends the line it returns (`""` when blank) through the game's chat
+channel; `kboot.boot_chat` does both for Kit games. `chat_submit` resets the
+box through `chat_sent`, which a handler that receives an Odin string calls
+after sending: it clears the input and releases focus so movement keys such
+as WASD return to gameplay. The optional `sent` latch prevents the submitting
+Enter key from immediately reopening chat when Enter is also bound to "talk".
 
-**Scoreboard** displays the session stat columns the game registered, including
-measured ping, damage/kills/deaths recorded through [kit/combat](combat.md),
-and game-specific counters. `kit/ui` reads those columns without declaring them:
+**Scoreboard** displays the roster's columns. For a Kit game those are the
+session stat columns the game registered, including measured ping,
+damage/kills/deaths recorded through [kit/combat](combat.md), and
+game-specific counters. `kit/ui` draws the cells without declaring them:
 
 ```odin
 score_make :: proc(parent: gd.Node) -> Score
 score_destroy :: proc(sb: ^Score)
 score_show :: proc(sb: ^Score, visible: bool)          // show while Tab is held
 score_hide :: proc(sb: ^Score, name: string)           // hide a column by name
-score_refresh :: proc(sb: ^Score, s: ^ksess.Session)
+score_refresh :: proc(sb: ^Score, roster: Roster)
 ```
 
-Departed players remain listed with their accumulated stats. Some registered
-columns carry game state that should stay off the scoreboard, such as
-Scrapyard's look/iron loadout choices or the muster's ready bit. Call
-`score_hide` once after declaring those columns. Unknown names are ignored.
+Departed players remain listed with their accumulated stats; spectators have
+no row. Some registered columns carry game state that should stay off the
+scoreboard, such as Scrapyard's look/iron loadout choices or the muster's
+ready bit. Call `score_hide` once after declaring those columns. Unknown names
+are ignored.
+
+<a id="views"></a>
+
+**Views** are the plain values these three widgets draw. Their strings only
+need to live for the refresh call; the adapters allocate them from the temp
+allocator:
+
+```odin
+Ready :: enum u8 {Unknown, Waiting, Ready}  // the muster lamp; Unknown draws none
+
+Roster_Row :: struct {
+    id:       int,      // the framework's player id or seat; the widgets ignore it
+    name:     string,
+    leader:   bool,     // starts the game; wears the crown
+    host:     bool,     // runs the authority; reads "host" where a ping would be
+    local:    bool,     // "(you)"
+    present:  bool,     // false reads "(away)"
+    watching: bool,     // a spectator: listed in the lobby, not on the scoreboard
+    ready:    Ready,
+    ping_ms:  i64,      // 0 = not measured
+    cells:    []string, // one scoreboard cell per Roster.columns entry
+}
+
+Roster :: struct {
+    rows:      []Roster_Row,
+    columns:   []string,
+    can_start: bool,    // the local player may start the game now
+}
+
+Chat_Line :: struct {
+    name:   string,     // the speaker as displayed
+    text:   string,
+    system: bool,       // drawn as "* text"
+}
+```
+
+A Kit game rarely builds one. Boot repaints its widgets from the session and
+comms through these [kit/boot](boot.md) procedures, which games can also call:
+
+```odin
+kboot.session_roster_view :: proc(s: ^ksess.Session, min_players := 2, ready: ksess.Ready_Proc = nil, allocator := context.temp_allocator) -> kui.Roster
+kboot.comms_chat_view :: proc(c: ^kcomms.Comms, allocator := context.temp_allocator) -> []kui.Chat_Line
+kboot.session_ping_ms :: proc(s: ^ksess.Session) -> f64
+kboot.boot_lobby_refresh :: proc(b: ^Boot, ready: ksess.Ready_Proc = nil)
+kboot.boot_score_refresh :: proc(b: ^Boot)
+kboot.boot_chat_refresh :: proc(b: ^Boot)
+```
+
+`session_roster_view` lists every seat but a dedicated server's in
+`Player_Id` join order, crowns the seat holding the authority's transport
+seat, reads ping and the stat columns from the stat registry, and sets
+`can_start` when the host holds at least `min_players` present players. Pass
+the game's ready bit as `ready` (see `ksess.muster_tally`) for ready lamps;
+`can_start` then follows `ksess.muster_can_start`:
+
+```odin
+kboot.boot_lobby_refresh(&self.boot, my_ready)
+kui.lobby_show_menu(&self.boot.ui, false, kboot.session_roster_view(&self.ses, 2, my_ready).can_start)
+```
+
+Call `boot_score_refresh` before showing the scoreboard outside
+`boot_keys_frame`, which refreshes it itself.
 
 **HUD** provides a prompt, inventory/hotbar, hp, and abilities:
 
@@ -156,6 +230,12 @@ An empty Code reference is valid. An assigned Code reference must resolve to a
 LineEdit. Different roles must use different controls. A compatible widget root can fill
 a role too: a GridContainer scoreboard root can bind Grid to `..`.
 
+Players and Lines are list bindings. A container receives one Label per row.
+A Label or RichTextLabel receives the rows as lines of plain text instead: a
+RichTextLabel Lines gets the whole chat log so it can scroll, with BBCode
+turned off at adoption so typed markup stays literal; any other target shows
+the last `CHAT_SHOW` lines.
+
 Assign the PackedScenes to your game's exported fields and pass them through
 Boot's `Options.lobby_scene`, `chat_scene` and `score_scene`; see
 [boot.md](boot.md). Keep the startup guard:
@@ -190,6 +270,42 @@ owners; Boot handles that lifetime for ordinary games.
 Authored scenes control layout. Kit creates roster/scrollback rows and score
 cells, which inherit the scene theme. After successful attach, use each
 widget's `root` to connect game-specific controls.
+
+## Replay games
+
+The lobby, chat box and scoreboard also serve [Replay](../replay/index.md)
+games. `rui "godot:replay/godot/ui"` fills the same views from Replay state and
+imports nothing from Kit's session, chat or transport packages:
+
+```odin
+rui.Seats :: struct {
+    names:   []lb.Name, // seat s is names[s - 1] and bit s - 1 of each mask
+    present: u64,       // connected now
+    listed:  u64,       // departed seats that keep their row
+    ready:   u64,       // ready bits, drawn as lamps when `muster` is set
+    muster:  bool,
+    leader:  u16,       // 0 = none
+}
+rui.lobby_seats :: proc(l: ^lb.Lobby($N)) -> rui.Seats
+rui.lobby_can_start :: proc(l: ^lb.Lobby($N), seat: u16) -> bool
+rui.roster :: proc(seats: rui.Seats, local: u16, host: u16 = 0, pings: ^dg.Diagnostics = nil, allocator := context.temp_allocator) -> kui.Roster
+rui.session_roster :: proc(s: ^rgd.Session($S, $C, $A, $E, $N), seats: rui.Seats, pings: ^dg.Diagnostics = nil, allocator := context.temp_allocator) -> kui.Roster
+rui.chat_lines :: proc(c: ^co.Comms, unnamed := "Observer", allocator := context.temp_allocator) -> []kui.Chat_Line
+```
+
+A game whose World holds a `replay/lobby` value passes `lobby_seats` and puts
+`lobby_can_start` into `can_start`; one with its own seat table builds `Seats`
+from it. `session_roster` reads the local seat from the session and marks it
+`host` on the authority; `pings` adds the telemetry round trip. Columns,
+cells and `can_start` remain the game's. `chat_lines` names a named
+observer's speech `Name (observer)`.
+
+Replay has no roster events, so a Replay game refreshes from its frame, and
+sends chat itself: its `text_submitted` handler calls `co.say` and then
+`kui.chat_sent` on success. Adopt authored scenes with `prepare_scenes` and
+`attach_scenes` from exported `PackedScene` fields. `examples/replay_slopball`
+does all of this; its `ui/` scenes keep the game's own name, address, Solo,
+Watch, save and party controls beside the bound ones.
 
 ## Worked example (cavecrawl)
 
@@ -236,12 +352,14 @@ kui.abilities_refresh(&self.hud_ab, defs[:], self.me_spel.cds[:], self.me_spel.s
   gd.control_set_offset(cast(gd.Control)p.label, .Bottom, -34)                     // tracks resizes
   ```
 
-- **Look up the host id.** `lobby_refresh` crowns `session_host(s)`. A resumed
-  host keeps its old id (see [save.md](save.md)), so do not hardcode player
-  id 1 as the host.
-- **Refresh lists on events.** Call `lobby_refresh` on session events,
-  `chat_refresh` on `Ev_Line`, and `score_refresh` on `Ev_Stats_Updated`.
-  Refresh the local HUD each frame for live cooldowns and host-written state.
+- **Look up the host id.** `kboot.session_roster_view` crowns
+  `session_host(s)`. A resumed host keeps its old id (see [save.md](save.md)),
+  so do not hardcode player id 1 as the host.
+- **Refresh lists on events.** Boot refreshes the lobby on roster changes, the
+  chat box on `Ev_Line`, and the scoreboard on `Ev_Stats_Updated`; a Kit game
+  that shows a widget between those events calls `boot_score_refresh` and the
+  like first. Refresh the local HUD each frame for live cooldowns and
+  host-written state.
 - **Release tracking arrays separately from nodes.** `*_destroy` frees the
   Odin arrays used by `lobby`/`chat`/`score`/`inv`/`abilities` to reuse rows
   stored in a `[dynamic]`. The scene owns their nodes.
@@ -269,7 +387,7 @@ snap full 2% delta 98% rows 428 quiet 2100 defer 3 aoi 900 18.2k
 warn  rclamp 3▲
 ```
 
-The first row shows RTT from the replicated ping stat (`net_ping_ms`) plus
+The first row shows RTT from the replicated ping stat (`kboot.session_ping_ms`) plus
 jitter and loss from [ENet's per-peer statistics](netgd.md#traffic-and-link-stats).
 Clients obtain the host connection's values through `netgd.wire_link_quality`.
 The quality label prioritizes loss, then jitter, then RTT. The rate row reports

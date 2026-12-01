@@ -1,17 +1,14 @@
 package kit_ui
 
-// The SCOREBOARD (toolkit phase 4): players × whatever stat columns the game
-// registered — ping (auto-fed), damage/kills/deaths (kit/combat), a game's
-// own counters — straight from the phase-1 stat registry. kit/ui renders
-// what the registry holds; it declares nothing. The game wires visibility
-// (classically: show while Tab is held).
+// The SCOREBOARD: players × the roster's columns. For a Kit game those are the
+// session's stat registry — ping (auto-fed), damage/kills/deaths (kit/combat),
+// a game's own counters; a Replay game names its own. kit/ui renders the cells
+// it is handed; it declares nothing. The game wires visibility (classically:
+// show while Tab is held).
 
 import gd "godot:godot"
 import binding "bindings"
-import knet "godot:kit/net"
-import ksess "godot:kit/session"
 import "core:fmt"
-import "core:strings"
 
 Score :: struct {
     root:     gd.Control, // centered PanelContainer (background + auto-size)
@@ -105,13 +102,14 @@ score_hidden :: proc(sb: ^Score, name: string) -> bool {
     return false
 }
 
-// Repaint players × columns. Sorted by Player_Id (join order); departed
-// players stay listed — their tallies survive disconnects by design.
-score_refresh :: proc(sb: ^Score, s: ^ksess.Session) {
-    names := ksess.session_stat_names(s)
+// Repaint players × columns in the roster's row order. Spectators have no
+// row; departed players stay listed — their tallies survive disconnects by
+// design. A row with fewer cells than columns pads with blanks.
+score_refresh :: proc(sb: ^Score, roster: Roster) {
+    names := roster.columns
     shown := 0
 
-    for name, _ in names {
+    for name in names {
         if !score_hidden(sb, name) {
             shown += 1
         }
@@ -148,26 +146,19 @@ score_refresh :: proc(sb: ^Score, s: ^ksess.Session) {
         cell(sb, &next, fmt.ctprintf("%s", name), true)
     }
 
-    roster := ksess.session_roster(s)
-
-    for p in roster {
-        if p.dedicated || p.spectator {
+    for row in roster.rows {
+        if row.watching {
             continue
-        } // the server keeps no score; watchers keep none either
+        } // watchers keep no score
 
-        cell(sb, &next, fmt.ctprintf("%s", p.name), false)
+        cell(sb, &next, fmt.ctprintf("%s", row.name), false)
 
-        for name in names {
+        for name, column in names {
             if score_hidden(sb, name) {
                 continue
             }
 
-            // Resolve by NAME, never by position: the registry owns the
-            // index↔handle mapping (the hardcoded col+1 here would silently
-            // mislabel every column if that convention ever moved).
-            if col, has := ksess.session_stat_find(s, name); has {
-                cell(sb, &next, fmt.ctprintf("%d", ksess.session_stat(s, p.id, col)), true)
-            }
+            cell(sb, &next, column < len(row.cells) ? fmt.ctprintf("%s", row.cells[column]) : "", true)
         }
     }
 

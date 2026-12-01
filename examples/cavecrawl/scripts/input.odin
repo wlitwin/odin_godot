@@ -297,7 +297,7 @@ cave_lobby_heal :: proc(self: ^CaveLobby) {
 @(gd_method)
 cave_lobby_show_score :: proc(self: ^CaveLobby, visible: gd.Bool) {
     kui.score_show(&self.boot.score, bool(visible))
-    kui.score_refresh(&self.boot.score, &self.ses)
+    kboot.boot_score_refresh(&self.boot)
 }
 
 // Drop a bag slot at my feet (Q drops the first filled slot; a real game

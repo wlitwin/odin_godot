@@ -749,7 +749,7 @@ boot_pump :: proc(b: ^Boot, delta: f64, now: f64) -> (events: []ksess.Event, mar
     }
 
     if refresh_chat {
-        kui.chat_refresh(&b.chat, b.comms)
+        boot_chat_refresh(b)
     }
 
     // The sim lane's whole frame drive, when one is installed: predict/
@@ -780,15 +780,16 @@ boot_pump :: proc(b: ^Boot, delta: f64, now: f64) -> (events: []ksess.Event, mar
 
 @(private) // forward.odin's table paints through this on both roster edges
 roster_changed :: proc(b: ^Boot) {
-    kui.lobby_refresh(&b.ui, b.ses)
-    kui.score_refresh(&b.score, b.ses)
+    roster := session_roster_view(b.ses, b.min_players)
+    kui.lobby_refresh(&b.ui, roster)
+    kui.score_refresh(&b.score, roster)
 
     if b.ses.is_host {
         // players_only: a dedicated server's own seat is not one of the
         // "%d players ready" (nor does it help reach min_players).
         n := ksess.session_count(b.ses, connected_only = true, players_only = true)
         kui.lobby_set_status(&b.ui, fmt.tprintf("%d players ready", n))
-        kui.lobby_show_menu(&b.ui, false, n >= b.min_players)
+        kui.lobby_show_menu(&b.ui, false, roster.can_start)
     }
 }
 
@@ -915,7 +916,7 @@ boot_open_host :: proc(
     b.world_seen = false
     b.world_pending = false
     kui.lobby_show_menu(&b.ui, false, false)
-    kui.lobby_refresh(&b.ui, b.ses)
+    boot_lobby_refresh(b)
     kui.chat_show(&b.chat, true)
     return true
 }
@@ -1302,7 +1303,7 @@ boot_net_stats :: proc(b: ^Boot) -> kui.Net_Stats {
     rates := netgd.wire_rates(&b.wire)
     ingress := ksess.session_authority_ingress_stats(b.ses)
     ng := kui.Net_Stats {
-        rtt_ms          = kui.net_ping_ms(b.ses),
+        rtt_ms          = session_ping_ms(b.ses),
         drops           = ksess.session_malformed(b.ses) + ingress.by_reason[int(knet.Action_Reject_Reason.Malformed)],
         packets_in      = rates.packets_in,
         packets_out     = rates.packets_out,
@@ -1351,9 +1352,10 @@ boot_net_stats :: proc(b: ^Boot) -> kui.Net_Stats {
     return ng
 }
 
-// Chat's text_submitted, one call (see kui.chat_submit for the trap it fixes).
+// Chat's text_submitted, one call: say the line, then reset the box and hand
+// the keyboard back (see kui.chat_sent for the trap it fixes).
 boot_chat :: proc(b: ^Boot, text: gd.String, sent: ^bool = nil) {
-    kui.chat_submit(&b.chat, b.comms, text, sent != nil ? sent : &b.talk_sent)
+    kcomms.comms_say(b.comms, kui.chat_submit(&b.chat, text, sent != nil ? sent : &b.talk_sent))
 }
 
 // THE FLOW KEYS, once per frame — the trio every game re-rolled in its
@@ -1379,7 +1381,7 @@ boot_keys_frame :: proc(
 
     if board_action != "" {
         if gd.is_action_just_pressed(board_action) && !typing {
-            kui.score_refresh(&b.score, b.ses)
+            boot_score_refresh(b)
             kui.score_show(&b.score, true)
         }
 

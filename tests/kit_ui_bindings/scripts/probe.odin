@@ -9,6 +9,7 @@ import binding "godot:kit/ui/bindings"
 import boot "godot:kit/boot"
 import session "godot:kit/session"
 import comms "godot:kit/comms"
+import "core:fmt"
 
 UIProbe :: struct {
     owner:       gd.Node,
@@ -57,6 +58,66 @@ ui_probe_attach :: proc(self: ^UIProbe, lobby, chat, score: gd.Packed_Scene) -> 
     return(
         b.ses == nil && b.ui_layer == nil && b.wire.node == nil && gd.node_get_child_count(self.owner, false) == before ? 1 : 2 \
     )
+}
+
+// Attach the three widgets (stock for nil scenes) under the probe and paint one
+// fixed roster and chat log; runtime.gd reads the painted controls back. The
+// widget nodes stay in the tree for the caller to inspect and free.
+@(gd_method = "owned_return")
+ui_probe_paint :: proc(self: ^UIProbe, lobby, chat, score: gd.Packed_Scene) -> gd.String {
+    prepared, report := ui.prepare_scenes(lobby, chat, score)
+    defer ui.prepared_destroy(&prepared)
+
+    if report.count > 0 {
+        return gd.new_string_odin(ui.binding_report_text(&report))
+    }
+
+    l, c, s, ok := ui.attach_scenes(&prepared, self.owner, "Probe")
+
+    if !ok {
+        return gd.new_string_odin("attach failed")
+    }
+
+    defer ui.lobby_destroy(&l)
+    defer ui.chat_destroy(&c)
+    defer ui.score_destroy(&s)
+    ann := [?]string{"3", "red"}
+    bo := [?]string{"1", "blue"}
+    rows := [?]ui.Roster_Row {
+        {name = "Ann", leader = true, host = true, local = true, present = true, cells = ann[:]},
+        {name = "Bo", present = true, ping_ms = 42, cells = bo[:]},
+        {name = "Cy"},
+        {name = "Di", present = true, watching = true},
+        {name = "Ed", present = true, ready = .Ready},
+        {name = "Fy", present = true, ready = .Waiting, ping_ms = 7},
+    }
+    columns := [?]string{"kills", "look"}
+    roster := ui.Roster {
+        rows    = rows[:],
+        columns = columns[:],
+    }
+    ui.score_hide(&s, "look")
+    ui.lobby_refresh(&l, roster)
+    ui.score_refresh(&s, roster)
+    lines: [ui.CHAT_SHOW + 2]ui.Chat_Line
+
+    for &line, i in lines {
+        line = {
+            name = "Ann",
+            text = fmt.tprintf("line %d", i),
+        }
+    }
+
+    lines[0] = {
+        text   = "Bo joined",
+        system = true,
+    }
+    lines[len(lines) - 1] = {
+        name = "Bo",
+        text = "[b]literal[/b]",
+    }
+    ui.chat_refresh(&c, lines[:])
+    return gd.new_string_odin("")
 }
 
 @(gd_method)

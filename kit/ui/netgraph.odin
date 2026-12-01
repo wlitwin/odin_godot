@@ -15,17 +15,18 @@ package kit_ui
 // a resim burst "a latency event worth drawing"; this draws it.
 //
 // DECOUPLED BY DESIGN: the widget renders a Net_Stats value and never imports
-// kit/sim or the transport. kboot.boot_net_stats projects both automatically.
+// the session, kit/sim or the transport. kboot.boot_net_stats projects all
+// three automatically. The fields name Kit's counters; the widget itself is
+// plain data in, text out.
 
 import "core:fmt"
 import "core:strings"
 import gd "godot:godot"
-import ksess "godot:kit/session"
 
 // What to draw. The game fills it each frame; every field is optional (a zero
 // value simply reads as "quiet"). rtt/jitter are milliseconds.
 Net_Stats :: struct {
-    rtt_ms:              f64, // round trip; net_ping_ms(s) is the easy fill
+    rtt_ms:              f64, // round trip; kboot.session_ping_ms(s) is the easy fill
     jitter_ms:           f64, // connection-quality wobble; netgd.wire_link_quality fills it on clients (ENet's rtt variance); 0 = unknown, quality falls back to rtt
     loss_pct:            f64, // packet loss percent — wire_link_quality again; drawn (and rated) when > 0
     drops:               u64, // malformed session packets dropped — ksess.session_malformed(s); drawn when > 0 (a moving count = corruption or a build the fingerprint door never saw)
@@ -320,13 +321,4 @@ net_quality :: proc(stats: Net_Stats) -> string {
     case:
         return "rough"
     }
-}
-
-// The shared rtt read: the LOCAL player's ping in ms, straight off the
-// replicated stat column the session auto-feeds — so it answers on the host
-// (from its own per-peer clock) and on every client (the host ships it) alike,
-// on either netcode model. jitter is host-only (session_clock); fill it there
-// if you want the quality word to key off it.
-net_ping_ms :: proc(s: ^ksess.Session) -> f64 {
-    return f64(ksess.session_stat(s, s.me, ksess.STAT_PING))
 }

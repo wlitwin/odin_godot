@@ -1,32 +1,34 @@
 package kit_ui
 
-// kit/ui — the toolkit's stock widgets, built programmatically (no scene
-// assets to install; any script can summon them). Phase 1 ships the LOBBY:
-// a title, a status line, a live player list fed straight from a
-// ksess.Session (names, host marker, you-marker, connection state, and the
-// stat registry's auto-fed ping), and the three buttons a lobby needs. The
-// GAME wires the buttons — kit/ui builds controls, it never owns flow:
+// kit/ui — stock widgets built from Godot controls (no scene assets to
+// install; any script can summon them). The LOBBY is a title, a status line,
+// a player list and the Host/Join/Start buttons. The list paints a Roster
+// (view.odin): names, the leader's crown, the you-marker, away/watching
+// seats, ready lamps and measured ping. The game or its netcode layer wires
+// the buttons and fills the roster; kit/ui builds controls and never owns flow:
 //
 //     self.ui = kui.lobby_make(self.owner, "CAVECRAWL")
 //     gd.connect_to(cast(gd.Object)self.ui.host_btn, "pressed", self.owner, "on_host")
 //     ...
-//     kui.lobby_refresh(&self.ui, &self.ses)   // on any session event
+//     kui.lobby_refresh(&self.ui, roster)   // whenever the roster changes
+//
+// Kit games get the widgets, and their refreshes, through kit/boot. Replay
+// games fill the same views with replay/godot/ui.
 //
 // Styling is deliberately stock Godot theme — friendslop lobbies are for
 // friends, and games that care can theme the returned nodes.
 //
 // FULL REPLACEMENT: the kit provides the implementation, never the final
 // look. A game that wants its own lobby/chat/scoreboard authors a scene in
-// the editor and hands it to boot (Options.lobby_scene / chat_scene /
-// score_scene) — the kit ADOPTS it: resolves the explicit references on its OdinKitUIBindings child
-// (see each widget's *_adopt contract) and pours the same
-// behavior into them. Everything else in the scene is the game's own chrome;
-// the kit never touches what it didn't name.
+// the editor and hands it over (Kit: Options.lobby_scene / chat_scene /
+// score_scene; any game: *_adopt or prepare_scenes + attach_scenes). The
+// widget ADOPTS it: it resolves the explicit references on the scene's
+// OdinKitUIBindings child and pours the same behavior into them. Everything
+// else in the scene is the game's own chrome; the widget never touches what
+// it didn't name.
 
 import gd "godot:godot"
 import binding "bindings"
-import knet "godot:kit/net"
-import ksess "godot:kit/session"
 import "core:fmt"
 import "core:strings"
 
@@ -46,12 +48,72 @@ set_text :: proc(obj: gd.Object, text: string) {
     gd.set_value(obj, "text", sv)
 }
 
+// A list binding (the lobby's Players, the chat's Lines) is a text control or
+// a container. A Label or RichTextLabel receives the lines as plain text, one
+// per row; any other Control receives one Label child per line.
+@(private)
+list_is_text :: proc(target: gd.Control) -> bool {
+    node := cast(gd.Node)target
+    return binding.is_class(node, "Label") || binding.is_class(node, "RichTextLabel")
+}
+
+// User text must never become markup in an authored RichTextLabel.
+@(private)
+list_literal :: proc(target: gd.Control) {
+    if binding.is_class(cast(gd.Node)target, "RichTextLabel") {
+        gd.rich_text_label_set_use_bbcode(cast(gd.Rich_Text_Label)target, false)
+    }
+}
+
+// Paint `lines` into a list binding. Container rows (Labels) are reused across
+// refreshes; extras hide.
+@(private)
+list_paint :: proc(target: gd.Control, rows: ^[dynamic]gd.Label, lines: []string) {
+    if cast(rawptr)target == nil {
+        return
+    }
+
+    if list_is_text(target) {
+        b := strings.builder_make(context.temp_allocator)
+
+        for line, i in lines {
+            if i > 0 {
+                strings.write_byte(&b, '\n')
+            }
+
+            strings.write_string(&b, line)
+        }
+
+        set_text(cast(gd.Object)target, strings.to_string(b))
+        return
+    }
+
+    for line, i in lines {
+        row: gd.Label
+
+        if i < len(rows) {
+            row = rows[i]
+        } else {
+            row = gd.new_label()
+            gd.add_child(cast(gd.Node)target, cast(gd.Node)row)
+            append(rows, row)
+        }
+
+        gd.set_bool(cast(gd.Object)row, "visible", true)
+        set_text(cast(gd.Object)row, line)
+    }
+
+    for i in len(lines) ..< len(rows) {
+        gd.set_bool(cast(gd.Object)rows[i], "visible", false)
+    }
+}
+
 Lobby :: struct {
     root:      gd.Control, // full-rect CenterContainer under the owner node
     panel:     gd.Control, // the VBox column (title/status/rows/buttons)
     title:     gd.Label,
     status:    gd.Label,
-    rows_box:  gd.Control, // player rows live here
+    rows_box:  gd.Control, // the player list: a container of row Labels, or a text control (list_paint)
     host_btn:  gd.Button,
     join_btn:  gd.Button,
     start_btn: gd.Button, // hidden until the game shows it (host, enough players)
@@ -162,6 +224,7 @@ lobby_bind :: proc(parent: gd.Node, widget: binding.Result, title: string) -> Lo
     }
     set_text(cast(gd.Object)l.title, title)
     gd.set_bool(cast(gd.Object)l.start_btn, "visible", false)
+    list_literal(l.rows_box)
     gd.add_child(parent, widget.root)
     return l
 }
@@ -176,8 +239,8 @@ lobby_set_status :: proc(l: ^Lobby, text: string) {
     set_text(cast(gd.Object)l.status, text)
 }
 
-// Once connected/hosting, the menu buttons make no sense; the host may show
-// Start when it likes the roster.
+// Once connected/hosting, the menu buttons make no sense; the player who
+// starts the game sees Start when the roster allows it (Roster.can_start).
 lobby_show_menu :: proc(l: ^Lobby, menu: bool, start: bool) {
     gd.set_bool(cast(gd.Object)l.host_btn, "visible", menu)
     gd.set_bool(cast(gd.Object)l.join_btn, "visible", menu)
@@ -211,110 +274,47 @@ lobby_code :: proc(l: ^Lobby) -> string {
     return strings.to_upper(strings.trim_space(raw), context.temp_allocator)
 }
 
-// Repaint the player list from the session: sorted by Player_Id (join order —
-// stable), with the host crowned, yourself marked, departed players dimmed
-// to "(away)", and the stat registry's ping when it has been measured.
-// Rows (Labels) are reused; extras hide. Call on any session event.
-lobby_refresh :: proc(l: ^Lobby, s: ^ksess.Session) {
-    roster := ksess.session_roster(s)
-    // The crown follows the transport SEAT, not player id 1 — a resumed
-    // host returns under its old id.
-    host := ksess.session_host(s)
+// Repaint the player list from a roster, in its row order: the leader
+// crowned, the local player marked "(you)", departed players "(away)",
+// spectators "(watching)", a ready lamp on present players while the game
+// counts them, and the ping once measured ("host" stands in for the
+// authority's own seat, which has none). Call whenever the roster changes.
+lobby_refresh :: proc(l: ^Lobby, roster: Roster) {
+    lines := make([]string, len(roster.rows), context.temp_allocator)
 
-    next := 0
-
-    for p in roster {
-        if p.dedicated {
-            continue
-        } // infrastructure, not a player — no row
-
-        row: gd.Label
-
-        if next < len(l.rows) {
-            row = l.rows[next]
-        } else {
-            row = gd.new_label()
-            gd.add_child(cast(gd.Node)l.rows_box, cast(gd.Node)row)
-            append(&l.rows, row)
-        }
-
-        next += 1
-        gd.set_bool(cast(gd.Object)row, "visible", true)
-
-        crown := p.id == host ? "\xF0\x9F\x91\x91 " : "" // the host wears it
-        you := p.id == s.me ? "  (you)" : ""
-        suffix := ""
-
-        if p.spectator {
-            suffix = "  (watching)" // a seat in the room, not in the game
-        } else if !p.connected {
-            suffix = "  (away)"
-        } else if ping := ksess.session_stat(s, p.id, ksess.STAT_PING); ping > 0 {
-            suffix = fmt.tprintf("  %dms", ping)
-        } else if p.id == host {
-            suffix = "  host"
-        }
-
-        gd.set_string(cast(gd.Object)row, "text", fmt.ctprintf("%s%s%s%s", crown, p.name, you, suffix))
+    for row, i in roster.rows {
+        lines[i] = lobby_row_text(row)
     }
 
-    for i in next ..< len(l.rows) {
-        gd.set_bool(cast(gd.Object)l.rows[i], "visible", false)
-    }
+    list_paint(l.rows_box, &l.rows, lines)
 }
 
-// The MUSTER refresh: lobby_refresh with a READY LAMP on every player — a filled
-// dot when their ready bit is set, a hollow one when not (the bit is the game's,
-// read through `ready`; see ksess.muster_tally). A watcher shows no lamp. Drives
-// the SAME rows as lobby_refresh; call one or the other while staging. Gate the
-// Start button with ksess.muster_can_start:
-//
-//     kui.muster_refresh(&self.lobby, &self.ses, my_ready)
-//     kui.lobby_show_menu(&self.lobby, false, ksess.muster_can_start(&self.ses, 2, my_ready))
-muster_refresh :: proc(l: ^Lobby, s: ^ksess.Session, ready: ksess.Ready_Proc) {
-    roster := ksess.session_roster(s)
-    host := ksess.session_host(s)
-    next := 0
+@(private = "file")
+lobby_row_text :: proc(row: Roster_Row) -> string {
+    crown := row.leader ? "\xF0\x9F\x91\x91 " : ""
+    you := row.local ? "  (you)" : ""
+    lamp := ""
+    suffix := ""
 
-    for p in roster {
-        if p.dedicated {
-            continue
+    if row.watching {
+        suffix = "  (watching)" // a seat in the room, not in the game
+    } else if !row.present {
+        suffix = "  (away)"
+    } else {
+        switch row.ready {
+        case .Unknown:
+        case .Waiting:
+            lamp = "\xE2\x97\x8B " // hollow: not ready
+        case .Ready:
+            lamp = "\xE2\x97\x8F " // filled: ready
         }
 
-        row: gd.Label
-
-        if next < len(l.rows) {
-            row = l.rows[next]
-        } else {
-            row = gd.new_label()
-            gd.add_child(cast(gd.Node)l.rows_box, cast(gd.Node)row)
-            append(&l.rows, row)
+        if row.ping_ms > 0 {
+            suffix = fmt.tprintf("  %dms", row.ping_ms)
+        } else if row.host {
+            suffix = "  host"
         }
-
-        next += 1
-        gd.set_bool(cast(gd.Object)row, "visible", true)
-
-        crown := p.id == host ? "\xF0\x9F\x91\x91 " : ""
-        you := p.id == s.me ? "  (you)" : ""
-        // The lamp: filled/hollow for a present player, none for a watcher or an
-        // away seat (they are in the room, not the readiness count).
-        lamp := "\xE2\x97\x8B " // ○ hollow — not ready
-        suffix := ""
-
-        if p.spectator {
-            lamp = ""
-            suffix = "  (watching)"
-        } else if !p.connected {
-            lamp = ""
-            suffix = "  (away)"
-        } else if ready(s, p.id) {
-            lamp = "\xE2\x97\x8F " // ● filled — ready
-        }
-
-        gd.set_string(cast(gd.Object)row, "text", fmt.ctprintf("%s%s%s%s%s", lamp, crown, p.name, you, suffix))
     }
 
-    for i in next ..< len(l.rows) {
-        gd.set_bool(cast(gd.Object)l.rows[i], "visible", false)
-    }
+    return fmt.tprintf("%s%s%s%s%s", lamp, crown, row.name, you, suffix)
 }

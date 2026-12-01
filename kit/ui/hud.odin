@@ -7,8 +7,8 @@ package kit_ui
 // and when things repaint (state deltas, cast attempts).
 
 import gd "godot:godot"
-import kcombat "godot:kit/combat"
 import kitems "godot:kit/items"
+import "base:intrinsics"
 import "core:fmt"
 import "core:strings"
 
@@ -165,10 +165,20 @@ abilities_destroy :: proc(bar: ^Abilities_Bar) {
 //
 // (kit/ui can never import play — the arrow points play → kit — and it
 // never needs to: the shared def table IS the flip.)
+// The bar reads only each def's `name: string` and `cost: i32`, so it takes
+// any such row type without importing kit/combat (which would pull Kit's
+// session into every game that uses kit/ui).
 // tick_hz is REQUIRED (pass ksess.session_tick_hz(&ses), or the lane's rate on
 // a sim game): a defaulted 20 here once showed a 60 Hz game's cooldowns 3×
 // too long — seconds-rendering procs never guess the tick rate.
-abilities_refresh :: proc(bar: ^Abilities_Bar, defs: []kcombat.Ability_Def, cds: []u16, resource: i32, tick_hz: int) {
+abilities_refresh :: proc(
+    bar: ^Abilities_Bar,
+    defs: []$Def,
+    cds: []u16,
+    resource: i32,
+    tick_hz: int,
+) where intrinsics.type_has_field(Def, "name"),
+    intrinsics.type_has_field(Def, "cost") {
     for cell, i in bar.cells {
         if i >= len(defs) {
             gd.set_string(cast(gd.Object)cell, "text", "")

@@ -46,8 +46,8 @@ boot_forward :: proc(b: ^Boot, ev: ksess.Event) {
     case ksess.Ev_Welcomed:
         boot_succ_seated(b) // seated means a host EXISTS: any chase window shuts
         // The roster RODE the welcome — paint it now, not at the next change.
-        kui.lobby_refresh(&b.ui, b.ses)
-        kui.score_refresh(&b.score, b.ses)
+        boot_lobby_refresh(b)
+        boot_score_refresh(b)
         kui.lobby_set_status(&b.ui, "Seated — waiting for the host to start")
 
     case ksess.Ev_Player_Joined:
@@ -138,7 +138,7 @@ boot_forward :: proc(b: ^Boot, ev: ksess.Event) {
     // ---- stats, profiles, commands ------------------------------------------
 
     case ksess.Ev_Stats_Updated:
-        kui.score_refresh(&b.score, b.ses)
+        boot_score_refresh(b)
 
     case ksess.Ev_Profile_Changed:
     // GAME-FACING. No kit widget reads profile rows — the stock scoreboard

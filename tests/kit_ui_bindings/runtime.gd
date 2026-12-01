@@ -142,5 +142,74 @@ func run():
 	await process_frame
 	if not check(probe.get_child_count()==0,"boot teardown retained widget nodes"): return
 	probe.free()
+	probe = new_probe()
+	root.add_child(probe)
+	if not paint_checks(lobby, chat, score): return
+	probe.free()
 	print("KIT_UI_RUNTIME_OK")
 	quit()
+
+# The plain-data views: one roster and chat log painted into stock controls,
+# the editable templates, and text-control list bindings.
+const ROWS := ["👑 Ann  (you)  host", "Bo  42ms", "Cy  (away)", "Di  (watching)", "● Ed", "○ Fy  7ms"]
+const CELLS := ["player", "kills", "Ann", "3", "Bo", "1", "Cy", "", "Ed", "", "Fy", ""]
+func shown(node: Node) -> Array:
+	var out := []
+	for child in node.get_children():
+		if child is Label and child.visible:
+			out.append(child.text)
+	return out
+func chat_lines(first: int) -> Array:
+	var out := []
+	for i in range(first, 10):
+		out.append("* Bo joined" if i == 0 else "Bo: [b]literal[/b]" if i == 9 else "Ann: line %d" % i)
+	return out
+func paint(lobby, chat, score, label: String) -> Array:
+	var before := probe.get_child_count()
+	var problem: String = probe.paint(lobby, chat, score)
+	if not check(problem.is_empty() and probe.get_child_count() == before + 3, label + " paint: " + problem): return []
+	return [probe.get_child(before), probe.get_child(before + 1), probe.get_child(before + 2)]
+func paint_checks(lobby: PackedScene, chat: PackedScene, score: PackedScene) -> bool:
+	for set in [[null, null, null, "stock"], [lobby, chat, score, "template"]]:
+		var nodes := paint(set[0], set[1], set[2], set[3])
+		if nodes.is_empty(): return false
+		var players: Node = nodes[0].find_child("Players", true, false)
+		if not check(shown(players) == ROWS, set[3] + " lobby rows: " + str(shown(players))): return false
+		if not check(shown(nodes[1].get_child(0)) == chat_lines(2), set[3] + " chat rows: " + str(shown(nodes[1].get_child(0)))): return false
+		var grid: GridContainer = nodes[2].find_children("*", "GridContainer", true, false)[0]
+		if not check(grid.columns == 2 and shown(grid) == CELLS, set[3] + " score cells: " + str(shown(grid))): return false
+		for node in nodes:
+			node.free()
+	# A Label player list and a RichTextLabel log receive the lines as plain text.
+	var text_lobby: Node = lobby.instantiate()
+	var box: Node = text_lobby.get_node("%Players")
+	var column := box.get_parent()
+	var index := box.get_index()
+	box.free()
+	var list := Label.new()
+	list.name = "Players"
+	list.unique_name_in_owner = true
+	column.add_child(list)
+	column.move_child(list, index)
+	list.owner = text_lobby
+	var text_chat: Node = chat.instantiate()
+	text_chat.get_node("%Lines").free()
+	var log := RichTextLabel.new()
+	log.name = "Lines"
+	log.unique_name_in_owner = true
+	log.bbcode_enabled = true
+	text_chat.add_child(log)
+	text_chat.move_child(log, 0)
+	log.owner = text_chat
+	var nodes := paint(packed(text_lobby), packed(text_chat), null, "text targets")
+	text_lobby.free()
+	text_chat.free()
+	if nodes.is_empty(): return false
+	var roster: Label = nodes[0].get_node("%Players")
+	if not check(roster.text == "\n".join(ROWS) and roster.get_child_count() == 0, "label roster: " + roster.text): return false
+	var lines: RichTextLabel = nodes[1].get_node("%Lines")
+	if not check(not lines.bbcode_enabled and lines.text == "\n".join(chat_lines(0)) and lines.get_child_count() == 0, "rich text log: " + lines.text): return false
+	if not check(lines.get_parsed_text().contains("[b]literal[/b]"), "chat markup was parsed"): return false
+	for node in nodes:
+		node.free()
+	return true

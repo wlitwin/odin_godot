@@ -27,6 +27,9 @@ Browser_Checkpoint :: rgd.Browser_Checkpoint(game.World, game.Control, game.Acti
 
 ReplaySlopball :: struct {
     owner:                                                           gd.Node2d,
+    lobby_scene:                                                     gd.Packed_Scene `gd:"export"`,
+    chat_scene:                                                      gd.Packed_Scene `gd:"export"`,
+    score_scene:                                                     gd.Packed_Scene `gd:"export"`,
     ui:                                                              Slopball_UI,
     comms:                                                           co.Comms,
     diagnostics:                                                     dg.Diagnostics,
@@ -110,7 +113,11 @@ replay_slopball_ready :: proc(self: ^ReplaySlopball) {
     co.init(&self.comms)
     dg.init(&self.diagnostics)
     reset_bodies(self)
-    ui_ready(self)
+
+    if !ui_ready(self) {
+        return
+    }
+
     online_ready(self)
     role := slopball_param("RSL_ROLE", slopball_int("RSL_COORD_PORT", 0) != 0 ? "host" : "")
 
@@ -235,7 +242,7 @@ connect_pitch :: proc(self: ^ReplaySlopball, role: string, manual: bool, resume:
 }
 
 replay_slopball_process :: proc(self: ^ReplaySlopball, dt: f64) {
-    if self.ui.lobby == nil {
+    if self.ui.lobby.root == nil {
         return
     }
 
@@ -621,5 +628,6 @@ replay_slopball_exit_tree :: proc(self: ^ReplaySlopball) {
     co.destroy(&self.comms)
     dg.destroy(&self.diagnostics)
     storagegd.name_profile_close(&self.name_profile)
+    ui_close(self)
     delete(self.bot)
 }
