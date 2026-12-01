@@ -334,6 +334,45 @@ Import_Table :: struct {
     lines:    [dynamic]string,
 }
 
+// The alias a generated file uses for each package it can import by a fixed
+// name. emit_imports writes its fixed imports from this table, and
+// composed_pkg_ref returns these aliases for the same paths, so a type, verb or
+// hook rendered from one of these packages names it exactly as the fixed import
+// beside it does: two requests for one package agree on one alias.
+fixed_import_alias :: proc(path: string) -> (alias: string, ok: bool) {
+    switch path {
+    case "godot:godot":
+        return "gd", true
+    case "godot:gdext":
+        return "gdext", true
+    case "godot:runtime":
+        return "rt", true
+    case "base:intrinsics":
+        return "intrinsics", true
+    case "godot:kit/net":
+        return "knet", true
+    case "godot:kit/sim":
+        return "ksim", true
+    case "godot:kit/session":
+        return "ksess", true
+    case "godot:kit/boot":
+        return "kboot", true
+    case "godot:kit/netgd":
+        return "netgd", true
+    case "godot:replay/godot/scene":
+        return "rview", true
+    }
+
+    return "", false
+}
+
+// One of the fixed imports, under its fixed_import_alias name.
+import_fixed :: proc(t: ^Import_Table, path: string, bare := false) {
+    alias, ok := fixed_import_alias(path)
+    assert(ok, "import_fixed needs a path listed in fixed_import_alias")
+    import_add(t, alias, path, bare)
+}
+
 // `bare` emits `import "<path>"` (the alias IS the package's own name); otherwise
 // `import <alias> "<path>"`. Either way `alias` is the name the bodies write.
 import_add :: proc(t: ^Import_Table, alias, path: string, bare := false) {
@@ -392,36 +431,36 @@ emit_imports :: proc(b: ^strings.Builder, sections: []Gen_Section) {
     t.by_alias = make(map[string]string, context.temp_allocator)
     t.lines = make([dynamic]string, context.temp_allocator)
 
-    import_add(&t, "gd", "godot:godot")
-    import_add(&t, "gdext", "godot:gdext", bare = true)
-    import_add(&t, "rt", "godot:runtime")
+    import_fixed(&t, "godot:godot")
+    import_fixed(&t, "godot:gdext", bare = true)
+    import_fixed(&t, "godot:runtime")
 
     if need.knet {
-        import_add(&t, "knet", "godot:kit/net")
+        import_fixed(&t, "godot:kit/net")
     }
 
     if need.intrinsics {
-        import_add(&t, "intrinsics", "base:intrinsics", bare = true)
+        import_fixed(&t, "base:intrinsics", bare = true)
     }
 
     if need.ksim {
-        import_add(&t, "ksim", "godot:kit/sim")
+        import_fixed(&t, "godot:kit/sim")
     }
 
     if need.ksess {
-        import_add(&t, "ksess", "godot:kit/session")
+        import_fixed(&t, "godot:kit/session")
     }
 
     if need.kboot {
-        import_add(&t, "kboot", "godot:kit/boot")
+        import_fixed(&t, "godot:kit/boot")
     }
 
     if need.netgd {
-        import_add(&t, "netgd", "godot:kit/netgd")
+        import_fixed(&t, "godot:kit/netgd")
     }
 
     if need.replay_view {
-        import_add(&t, "rview", "godot:replay/godot/scene")
+        import_fixed(&t, "godot:replay/godot/scene")
     }
 
     fixed := len(t.lines)
@@ -429,8 +468,10 @@ emit_imports :: proc(b: ^strings.Builder, sections: []Gen_Section) {
     // verb-composition: import each package a COMPOSED command's/method's/block
     // tick's proc lives in, so the routed thunk can name `play.gun_fire`. "" = the
     // entity's own package (no import). The fixed imports above are already in the
-    // table, so a block that unusually lives in one is never double-imported —
-    // it collides loudly instead of emitting an unresolvable qualifier.
+    // table, and composed_pkg_ref names a fixed-import package by its fixed alias,
+    // so a block that lives in one shares that import. Any other second alias for
+    // a package, or an alias claimed by two packages, still fails loudly in
+    // import_add instead of emitting an unresolvable qualifier.
     for sec in sections {
         s := sec.script
 

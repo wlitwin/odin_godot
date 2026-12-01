@@ -2561,4 +2561,234 @@ for bad in 'revision=missing' 'advance' 'origin=reader' 'revision=revision,revis
     mv "$work/valid-use" "$interaction/use.odin"
 done
 
+# ---- generated imports follow generated code --------------------------------
+# Every import in a generated file, other than the gd/gdext/rt lines every file
+# carries, must be referenced by the code below it.
+assert_imports_used() {
+    local gen="$1" line alias
+    while IFS= read -r line; do
+        case "$line" in
+            'import gd "godot:godot"' | 'import "godot:gdext"' | 'import rt "godot:runtime"') continue ;;
+        esac
+        if [[ "$line" =~ ^import\ ([A-Za-z_][A-Za-z0-9_]*)\ \" ]]; then
+            alias="${BASH_REMATCH[1]}"
+        elif [[ "$line" =~ ^import\ \"[^\"]*[/:]([A-Za-z_][A-Za-z0-9_]*)\"$ ]]; then
+            alias="${BASH_REMATCH[1]}"
+        else
+            continue
+        fi
+        grep -v '^import ' "$gen" | grep -qE "(^|[^A-Za-z0-9_])${alias}\\." \
+            || fail "$gen imports $alias but no generated code uses it"
+    done <"$gen"
+}
+
+# A replay view's file imports godot:replay/godot/scene as `rview`. A plain field
+# whose generic type comes from that package emits no code, so it must add no
+# import: neither a second alias for the package nor anything else it mentions.
+import_scope="$work/import_scope"
+mkdir -p "$import_scope"
+cat >"$import_scope/probe.odin" <<'ODIN'
+//gd:extends Node2D
+//gd:replay_view value=value,present=probe_view_present
+package import_scope
+import gd "godot:godot"
+import scenegd "godot:replay/godot/scene"
+Probe_View :: struct {
+    owner: gd.Node2d,
+    value: u8,
+    pool:  scenegd.View_Pool2(u8, u8, ^Probe_View),
+}
+probe_view_present :: proc(self: ^Probe_View, value: u8) {self.value = value}
+ODIN
+"$SGEN" "$import_scope" -godot:"$ROOT" >"$work/import-scope.log" 2>&1 \
+    || { cat "$work/import-scope.log"; fail "a code-free generic field from the replay view package broke generation"; }
+isgen="$import_scope/odin_godot_scripts.gen.odin"
+[[ "$(grep -c '^import .*"godot:replay/godot/scene"' "$isgen")" == 1 ]] || fail "replay view package imported more than once"
+grep -q '^import rview "godot:replay/godot/scene"$' "$isgen" || fail "replay view package lost its rview alias"
+assert_imports_used "$isgen"
+"$ODIN" check "$import_scope" -collection:godot="$ROOT" -no-entry-point -custom-attribute:gd_method -custom-attribute:gd_command \
+    || fail "code-free generic field fixture compilation"
+# A one-element array of the same pool is plain data: View_Pool2 carries no tags.
+sed 's/pool:  scenegd.View_Pool2/pool:  [1]scenegd.View_Pool2/' "$import_scope/probe.odin" >"$work/import-scope-array"
+mv "$work/import-scope-array" "$import_scope/probe.odin"
+"$SGEN" "$import_scope" -godot:"$ROOT" >"$work/import-scope-array.log" 2>&1 \
+    || { cat "$work/import-scope-array.log"; fail "an array of a tag-free pool was refused"; }
+assert_imports_used "$isgen"
+
+# Code that does name a fixed-alias package spells it with the fixed alias, so a
+# composed method from godot:replay/godot/scene shares the replay view's import.
+# The collection overlays the real tree with one extra block in that package.
+alias_collection="$work/alias_collection"
+python3 - "$ROOT" "$alias_collection" replay/godot/scene <<'PY'
+from pathlib import Path
+import sys
+root, overlay, rel = Path(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3])
+source, target = root, overlay
+target.mkdir()
+for part in rel.parts:
+    for entry in source.iterdir():
+        if entry.name != part and not entry.name.startswith('.'):
+            (target/entry.name).symlink_to(entry, target_is_directory=entry.is_dir())
+    source, target = source/part, target/part
+    target.mkdir()
+for entry in source.iterdir():
+    (target/entry.name).symlink_to(entry, target_is_directory=entry.is_dir())
+PY
+cat >"$alias_collection/replay/godot/scene/probe_meter.odin" <<'ODIN'
+package replay_godot_scene
+
+Probe_Meter :: struct {
+    level: i32,
+}
+
+@(gd_method)
+probe_meter_level :: proc(self: ^Probe_Meter) -> i64 {
+    return i64(self.level)
+}
+ODIN
+shared_alias="$work/shared_alias"
+mkdir -p "$shared_alias"
+cat >"$shared_alias/probe.odin" <<'ODIN'
+//gd:extends Node2D
+//gd:replay_view value=value,present=probe_view_present
+package shared_alias
+import gd "godot:godot"
+import scenegd "godot:replay/godot/scene"
+Probe_View :: struct {
+    owner: gd.Node2d,
+    value: u8,
+    meter: scenegd.Probe_Meter,
+}
+probe_view_present :: proc(self: ^Probe_View, value: u8) {self.value = value}
+ODIN
+"$SGEN" "$shared_alias" -godot:"$alias_collection" >"$work/shared-alias.log" 2>&1 \
+    || { cat "$work/shared-alias.log"; fail "a composed method from the replay view package broke generation"; }
+sagen="$shared_alias/odin_godot_scripts.gen.odin"
+[[ "$(grep -c '^import .*"godot:replay/godot/scene"' "$sagen")" == 1 ]] || fail "composed replay view package imported twice"
+grep -qF '_r := rview.probe_meter_level(&self.meter)' "$sagen" || fail "composed method does not use the fixed rview alias"
+assert_imports_used "$sagen"
+"$ODIN" check "$shared_alias" -collection:godot="$alias_collection" -no-entry-point -custom-attribute:gd_method -custom-attribute:gd_command \
+    || fail "shared-alias fixture compilation"
+
+# ---- tags and signals behind a fixed array are refused ----------------------
+# Neither scriptgen nor the runtime registrar walks into an array element, so a
+# tagged or signal member there would silently register nothing.
+array_embed="$work/array_embed"
+mkdir -p "$array_embed"
+cat >"$array_embed/holder.odin" <<'ODIN'
+//gd:extends Node
+//gd:class Holder
+package array_embed
+import gd "godot:godot"
+Part :: struct {
+    speed: f32 `gd:"export"`,
+    hit:   gd.Signal0,
+}
+Holder :: struct {
+    owner: gd.Node,
+    part:  Part,
+}
+ODIN
+"$SGEN" "$array_embed" -godot:"$ROOT" >"$work/array-plain.log" 2>&1 \
+    || { cat "$work/array-plain.log"; fail "plain tagged embed must generate"; }
+grep -q 'holder_emit_part_hit :: proc' "$array_embed/odin_godot_scripts.gen.odin" || fail "plain embed lost its signal helper"
+sed 's/    part:  Part,/    parts: [1]Part,/' "$array_embed/holder.odin" >"$work/array-wrapped"
+mv "$work/array-wrapped" "$array_embed/holder.odin"
+if "$SGEN" "$array_embed" -godot:"$ROOT" >"$work/array-wrapped.log" 2>&1; then
+    fail "a fixed array of a tagged struct was accepted"
+fi
+grep -qF 'Holder.parts: the fixed array "[1]Part" holds Part, whose `gd:"export"` field `speed` never registers' "$work/array-wrapped.log" \
+    || { cat "$work/array-wrapped.log"; fail "array diagnostic must name the field, element type and first tagged member"; }
+grep -qF 'Make it a plain field of type Part (one field per element), or move the tagged and signal members out of Part.' "$work/array-wrapped.log" \
+    || fail "array diagnostic must say how to fix it"
+
+# Inside an embed, through nested arrays, a signal-only element is refused too.
+cat >"$array_embed/holder.odin" <<'ODIN'
+//gd:extends Node
+//gd:class Holder
+package array_embed
+import gd "godot:godot"
+Pulse :: struct {
+    fired: gd.Signal1(i64),
+}
+Rig :: struct {
+    label:  u8,
+    pulses: [2][3]Pulse,
+}
+Holder :: struct {
+    owner: gd.Node,
+    rig:   Rig,
+}
+ODIN
+if "$SGEN" "$array_embed" -godot:"$ROOT" >"$work/array-nested.log" 2>&1; then
+    fail "a nested fixed array of a signal struct was accepted"
+fi
+grep -qF 'Holder.rig.pulses: the fixed array "[2][3]Pulse" holds Pulse, whose signal field `fired` never registers' "$work/array-nested.log" \
+    || { cat "$work/array-nested.log"; fail "nested array diagnostic"; }
+
+# A generic block's `[N]T` resolves T before deciding; the member path is reported.
+cat >"$array_embed/holder.odin" <<'ODIN'
+//gd:extends Node
+//gd:class Holder
+package array_embed
+import gd "godot:godot"
+Deep :: struct {
+    hp: i32 `gd:"backup"`,
+}
+Part :: struct {
+    inner: Deep,
+}
+Pool :: struct($T: typeid) {
+    count: u8,
+    slots: [2]T,
+}
+Holder :: struct {
+    owner: gd.Node,
+    pool:  Pool(Part),
+}
+ODIN
+if "$SGEN" "$array_embed" -godot:"$ROOT" >"$work/array-generic.log" 2>&1; then
+    fail "a generic fixed array of a tagged struct was accepted"
+fi
+grep -qF 'Holder.pool.slots: the fixed array "[2]T" holds Part, whose `gd:"backup"` field `inner.hp` never registers' "$work/array-generic.log" \
+    || { cat "$work/array-generic.log"; fail "generic array diagnostic"; }
+
+# Arrays that declare nothing inside stay legal: plain data (top level and in an
+# embed), an onready node array, replicated arrays, and @(gd_input) rows whose
+# tags are admission rules rather than registrations.
+cat >"$array_embed/holder.odin" <<'ODIN'
+//gd:extends Node
+//gd:class Holder
+package array_embed
+import gd "godot:godot"
+import knet "godot:kit/net"
+Sample :: struct {
+    x, y: f32,
+}
+Bundle :: struct {
+    history: [4]Sample,
+    ring:    [8]f32,
+}
+@(gd_input)
+Pad :: struct {
+    move: [2]f32 `gd:"range=-1:1"`,
+}
+Holder :: struct {
+    owner:   gd.Node,
+    net_id:  knet.Net_Id,
+    samples: [4]Sample,
+    buttons: [3]gd.Button `gd:"onready=Row/Button%d"`,
+    tail:    [4]f32 `gd:"replicate"`,
+    trail:   [2]Sample `gd:"replicate"`,
+    pads:    [8]Pad,
+    nested:  Bundle,
+}
+@(gd_command = knet.ACTION_OWNER_PREDICTED)
+holder_bump :: proc(self: ^Holder, n: i32) -> bool {return true}
+ODIN
+"$SGEN" "$array_embed" -godot:"$ROOT" >"$work/array-legal.log" 2>&1 \
+    || { cat "$work/array-legal.log"; fail "tag-free, onready, replicated and input arrays must generate"; }
+grep -q 'name = "tail"' "$array_embed/odin_godot_scripts.gen.odin" || fail "replicated scalar array missing"
+grep -q 'name = "trail"' "$array_embed/odin_godot_scripts.gen.odin" || fail "replicated struct array missing"
+
 echo "SCRIPTGEN_OK"

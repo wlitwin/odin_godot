@@ -1879,7 +1879,9 @@ parse_script :: proc(path, src: string) -> (Script, bool) {
             // fields carry gd tags. Resolve the field's type (same-package or imported
             // bundle) and recurse so nested `gd:"replicate"` (and, through `using`,
             // export/onready/signal) fields are discovered. Non-struct / unresolved /
-            // typo'd types don't resolve and are skipped (nested-replicate-fields).
+            // typo'd types don't resolve and are skipped (nested-replicate-fields),
+            // except a fixed array whose element carries tags or signals, which
+            // array_embed_check refuses.
             nested := normalize_godot_qualifier(node_text(src, f.type), s.godot_alias)
 
             if def, subst, ok := resolve_type(nest_ctx, nested); ok {
@@ -1918,6 +1920,8 @@ parse_script :: proc(path, src: string) -> (Script, bool) {
                         field_label,
                         nested,
                     )
+                } else {
+                    array_embed_check(floc, s.struct_name, field_label, {nested, nest_ctx, nil})
                 }
 
                 unresolved_embed_check(
@@ -5904,7 +5908,9 @@ compose_member_name :: proc(path: []string, verb: string) -> string {
 // How the entity's generated file must reach a composed command's proc: the import alias +
 // `godot:` path to qualify it with (play.gun_fire). ("","") when the block lives in the
 // entity's OWN package — no qualifier, no import. `def_dir` is the block's package dir;
-// `scripts_dir` the entity's. A `godot:kit/combat` block yields alias "kit_combat".
+// `scripts_dir` the entity's. A `godot:kit/combat` block yields alias "kit_combat"; a
+// package the generated file can also import by a fixed name (fixed_import_alias)
+// yields that name, so both references share one import.
 composed_pkg_ref :: proc(def_dir, scripts_dir: string) -> (alias, path: string) {
     if def_dir == scripts_dir {
         return "", ""
@@ -5925,13 +5931,19 @@ composed_pkg_ref :: proc(def_dir, scripts_dir: string) -> (alias, path: string) 
         return "", ""
     }
 
+    path = strings.concatenate({"godot:", rel})
+
+    if fixed, ok := fixed_import_alias(path); ok {
+        return fixed, path
+    }
+
     a := strings.builder_make()
 
     for i in 0 ..< len(rel) {
         strings.write_byte(&a, rel[i] == '/' ? '_' : rel[i])
     }
 
-    return strings.to_string(a), strings.concatenate({"godot:", rel})
+    return strings.to_string(a), path
 }
 
 // THE SHELF LINT — the namespace contract, enforced where block-ness is
@@ -6143,7 +6155,9 @@ recurse_into :: proc(
     for fld in def.fields {
         fpath := extend_path(path, fld.name)
         // These untagged containers do not expose inline component metadata.
-        // Their element/callback types remain entirely the compiler's concern.
+        // Their element/callback types remain entirely the compiler's concern,
+        // except that a fixed array of a tag- or signal-carrying struct is
+        // refused (array_embed_check): neither walk registers through it.
         _, tagged := tag_gd_value(fld.tag)
         opaque := type_follow({fld.type_text, def, bindings}).text
 
@@ -6153,6 +6167,10 @@ recurse_into :: proc(
                    strings.has_prefix(opaque, "map[") ||
                    strings.has_prefix(opaque, "proc(") ||
                    strings.has_prefix(opaque, "proc ")) {
+            if strings.has_prefix(opaque, "[") {
+                array_embed_check(fld.loc, s.struct_name, join_path(fpath), {fld.type_text, def, bindings})
+            }
+
             continue
         }
 
@@ -6160,17 +6178,13 @@ recurse_into :: proc(
         // concrete args first (`cur: S` -> `cur: Gun_State`) — so interp classification,
         // POD checks, and deeper resolution all see the real type. The OFFSET itself is
         // path-based (type_of at the consumer compile), so it resolves generics regardless.
-        field_use, code_imports, resolved := type_materialize({fld.type_text, def, bindings}, dir_of(s.path))
+        // The materialized scope is for resolution only and adds nothing to the
+        // generated file's imports (see type_materialize).
+        field_use, resolved := type_materialize({fld.type_text, def, bindings}, dir_of(s.path))
 
         if !resolved {
             error_at(fld.loc, "%s: cannot resolve generic component field %s", join_path(fpath), fld.type_text)
             continue
-        }
-
-        for alias, path in code_imports {
-            if alias != "@engine" {
-                s.code_imports[alias] = path
-            }
         }
 
         ftype, field_context := field_use.text, field_use.from
@@ -6428,6 +6442,137 @@ unresolved_embed_check :: proc(
             t,
         )
     }
+}
+
+// An untagged fixed-array field is plain data to both registration walks:
+// recurse_into stops at the array, and so does the runtime's walk_members. A
+// `gd:"…"` tag or signal field inside the element type therefore registers
+// nothing: no export, no signal, no emit helper, no replicated field. Refuse the
+// array when its element carries one, naming the first such member. Elements
+// that carry neither (plain data, engine handles) pass, and so does any tagged
+// array field, because its tag declares the array itself.
+array_embed_check :: proc(loc: Loc, class_name, field_label: string, value: Type_Use) {
+    element, is_array := fixed_array_element(value)
+
+    if !is_array {
+        return
+    }
+
+    def, bindings, found := type_struct(element)
+
+    if !found {
+        return
+    }
+
+    visited := make(map[string]bool, context.temp_allocator)
+    member, tag, is_signal, carries := first_registering_member(def, bindings, &visited)
+
+    if !carries {
+        return
+    }
+
+    kind := is_signal ? "signal field" : fmt.tprintf("`gd:\"%s\"` field", tag)
+    error_at(
+        loc,
+        "%s.%s: the fixed array %q holds %s, whose %s `%s` never registers — gd tags and signal fields register only through plain struct fields, and both scriptgen and the runtime stop at an array, so it would be silently dropped. Make it a plain field of type %s (one field per element), or move the tagged and signal members out of %s.",
+        class_name,
+        field_label,
+        strings.trim_space(value.text),
+        element.text,
+        kind,
+        member,
+        element.text,
+        element.text,
+    )
+}
+
+// The innermost element of a fixed or enumerated array type (`[4]T`, `[2][3]T`,
+// `[Axis]T`), through generic bindings and transparent aliases. Slices, dynamic
+// arrays and multi-pointers are not fixed arrays.
+fixed_array_element :: proc(value: Type_Use) -> (element: Type_Use, is_array: bool) {
+    element = value
+
+    for _ in 0 ..< 64 {
+        element = type_follow(element)
+
+        for _ in 0 ..< 64 {
+            named, found := wire_named_lookup(element.from, element.text)
+
+            if !found || named.kind != .Alias {
+                break
+            }
+
+            element = type_follow({named.underlying, Struct_Def{dir = named.dir, imports = named.imports}, nil})
+        }
+
+        if !strings.has_prefix(element.text, "[") {
+            break
+        }
+
+        end := strings.index_byte(element.text, ']')
+
+        if end < 0 {
+            break
+        }
+
+        switch strings.trim_space(element.text[1:end]) {
+        case "", "dynamic", "^", "?":
+            return element, is_array
+        }
+
+        element = {strings.trim_space(element.text[end + 1:]), element.from, element.bindings}
+        is_array = true
+    }
+
+    return element, is_array
+}
+
+// The first member below `def` that would register with its class: a
+// `gd:"…"`-tagged field or a signal field, searched through untagged struct and
+// fixed-array fields. `path` is the member's access path relative to `def`.
+// An @(gd_input) struct is skipped: its tags are input admission rules.
+first_registering_member :: proc(
+    def: Struct_Def,
+    bindings: ^Type_Bindings,
+    visited: ^map[string]bool,
+    depth: int = 0,
+) -> (
+    path, tag: string,
+    is_signal, found: bool,
+) {
+    if depth >= 64 || def.input_decl {
+        return
+    }
+
+    key, _, ok := type_struct_identity(def, bindings)
+
+    if !ok || visited[key] {
+        return
+    }
+
+    visited[key] = true
+
+    for fld in def.fields {
+        if val, tagged := tag_gd_value(fld.tag); tagged {
+            return fld.name, strings.trim_space(val), false, true
+        }
+
+        use := type_follow({fld.type_text, def, bindings})
+
+        if is_signal_field_type(use.text) {
+            return fld.name, "", true, true
+        }
+
+        element, _ := fixed_array_element(use)
+
+        if sub, sub_bindings, resolved := type_struct(element); resolved {
+            if p, t, sig, hit := first_registering_member(sub, sub_bindings, visited, depth + 1); hit {
+                return fmt.tprintf("%s.%s", fld.name, p), t, sig, true
+            }
+        }
+    }
+
+    return
 }
 
 // The verb's STABLE wire id — the shared hash law's u16 namespace (godot:decl

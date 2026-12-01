@@ -282,6 +282,23 @@ A field selects one lane. The deprecated combined spelling `gd:"replicate,interp
 is refused at build time, with the error naming its replacement, `gd:"owner,wire=f16"`
 (continuous owner fields interpolate automatically).
 
+### Tags inside struct fields
+
+An untagged struct-typed field is walked as part of the script: `gd:"…"` tags
+and signal fields inside it register with the class. A `using` field keeps the
+member names; a plain field prefixes them with its own name, so `aim: Aim`
+registers `Aim.fired` as the signal `aim_fired` with the emit helper
+`<class>_emit_aim_fired`.
+
+The walk does not enter pointers, slices, maps, procedure values or fixed
+arrays. A fixed array whose element struct carries a tag or a signal field is a
+build error that names the first such member, because nothing inside the array
+would register. Declare each element as its own plain field, or move the tagged
+and signal members out of the element type. Arrays of plain data, arrays of
+`@(gd_input)` rows, and tagged arrays such as `` [4]f32 `gd:"replicate"` `` or
+`` [3]gd.Button `gd:"onready=Row/Button%d"` `` are unaffected: a tag on the
+array declares the array itself.
+
 ### Exports
 
 Struct fields tagged `` `gd:"export"` `` become `@export` vars: the field name is

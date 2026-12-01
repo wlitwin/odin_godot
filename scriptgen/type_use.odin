@@ -232,24 +232,6 @@ type_reference :: proc(dir, name, destination: string, imports: ^map[string]stri
         return ""
     }
 
-    switch path {
-    case "godot:kit/net":
-        alias = "knet"
-    case "godot:kit/sim":
-        alias = "ksim"
-    case "godot:kit/session":
-        alias = "ksess"
-    case "godot:kit/boot":
-        alias = "kboot"
-    case "godot:kit/netgd":
-        alias = "netgd"
-    case "godot:runtime":
-        alias = "rt"
-    case "godot:gdext":
-        alias = "gdext"
-    case:
-    }
-
     imports[alias] = path
     return fmt.tprintf("%s.%s", alias, name)
 }
@@ -429,11 +411,15 @@ type_struct_identity :: proc(
 
 // Only contextual parameters require rewriting; ordinary opaque fields retain
 // their original declaring scope and remain the compiler's responsibility.
-type_materialize :: proc(value: Type_Use, destination: string) -> (Type_Use, map[string]string, bool) {
+// A rewritten use is rebased into `destination`, and its `from.imports` is the
+// scope its text resolves in. Those imports serve resolution only: generated
+// code that spells a type renders it with type_expression into the generated
+// file's own import set, so a field that emits no code adds no import.
+type_materialize :: proc(value: Type_Use, destination: string) -> (Type_Use, bool) {
     value := value
 
     if value.bindings == nil {
-        return value, nil, true
+        return value, true
     }
 
     mentions := false
@@ -459,9 +445,8 @@ type_materialize :: proc(value: Type_Use, destination: string) -> (Type_Use, map
 
     if !mentions {
         value.bindings = nil
-        return value, nil, true
+        return value, true
     }
 
-    result, ok := type_rebase(value, destination)
-    return result, result.from.imports, ok
+    return type_rebase(value, destination)
 }
