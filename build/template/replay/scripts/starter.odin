@@ -3,6 +3,7 @@
 package scripts
 
 import "core:fmt"
+import "core:strconv"
 import gd "godot:godot"
 import r "godot:replay"
 import net "godot:replay/net"
@@ -45,8 +46,11 @@ replay_starter_ready :: proc(self: ^ReplayStarter) {
         return
     }
 
+    // gd.launch_param reads each setting from its environment variable, else the
+    // command-line argument (`-- --role=host`), else on web the page URL query
+    // (`?role=host`), else the default.
     options := rgd.SESSION_OPTIONS
-    role := gd.env_string("REPLAY_STARTER_ROLE", "solo")
+    role := gd.launch_param("REPLAY_STARTER_ROLE", "role", "solo")
 
     switch role {
     case "solo":
@@ -58,18 +62,25 @@ replay_starter_ready :: proc(self: ^ReplayStarter) {
     case "observer":
         options.role = .Observer
     case:
+        problem := fmt.tprintf("role %q is not solo, host, client or observer (REPLAY_STARTER_ROLE or --role)", role)
+        replay_starter_emit_status_reported(self, fmt.tprintf("Cannot start: %s.", problem))
+        gd.print_str(fmt.tprintf("REPLAY_STARTER_ERROR %s", problem))
         return
     }
 
-    port := gd.env_int("REPLAY_STARTER_PORT", 49480)
+    port_text := gd.launch_param("REPLAY_STARTER_PORT", "port", "49480")
+    port, port_ok := strconv.parse_int(port_text)
 
-    if port < 1 || port > 65535 {
+    if !port_ok || port < 1 || port > 65535 {
+        problem := fmt.tprintf("port %q is not a number from 1 to 65535 (REPLAY_STARTER_PORT or --port)", port_text)
+        replay_starter_emit_status_reported(self, fmt.tprintf("Cannot start: %s.", problem))
+        gd.print_str(fmt.tprintf("REPLAY_STARTER_ERROR %s", problem))
         return
     }
 
     options.port = u16(port)
     options.network.content = game.content(rules)
-    options.address = fmt.ctprintf("%s", gd.env_string("REPLAY_STARTER_ADDRESS", "127.0.0.1"))
+    options.address = fmt.ctprintf("%s", gd.launch_param("REPLAY_STARTER_ADDRESS", "address", "127.0.0.1"))
 
     if error := rgd.session_open(
         &self.session,

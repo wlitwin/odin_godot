@@ -34,30 +34,61 @@ A successful build lists the compiled libraries. From the game directory, import
 
 The default role is solo. Use the arrow keys to approach the center coin and press Space. The coin disappears and a bag gains one. This starter uses value-only gameplay. Complete native physics has its own [Box3D setup](../box3d/multiplayer.md).
 
+<a id="run-two-roles"></a>
+
 ## 2. Run two roles
 
-Close the solo game. Start host and client in separate terminals, each in the game directory with `GODOT` set.
+Close the solo game. The starter reads its role from a `--role` argument, so
+the editor can start a host and a client together:
+
+1. Open the project in the editor (`"$GODOT" --editor --path .`).
+2. Choose **Debug > Customize Run Instances...**.
+3. Check **Enable Multiple Instances** and set the instance count beside it
+   to `2`.
+4. The list below has one row per instance. Set the first row's **Launch
+   Arguments** to `-- --role=host` and the second row's to `-- --role=client`.
+5. Close the dialog and press **Run Project**.
+
+The editor appends each instance's Launch Arguments to the command line it
+starts the game with. The leading `--` ends Godot's own options: everything
+after it reaches the game unchanged, where `gd.launch_param` reads it. The
+editor remembers the dialog's settings for this project, so later runs only
+need **Run Project**. For an optional observer, set the instance count to `3`
+and the third row's Launch Arguments to `-- --role=observer`. Other settings
+from the table below go on the same line; to use another port, give every row
+the same one, for example `-- --role=host --port=49481` and
+`-- --role=client --port=49481`. The dialog splits arguments at spaces, so
+values cannot contain spaces.
+
+Arrow keys and Space act in the focused window. Both windows should show the
+same players and bag counts after a pickup.
+
+Alternatively, start each role from its own terminal in the game directory with
+`GODOT` set, passing the same arguments after `--`:
 
 ```sh
-REPLAY_STARTER_ROLE=host "$GODOT" --path .
+"$GODOT" --path . -- --role=host
 ```
 
 ```sh
-REPLAY_STARTER_ROLE=client "$GODOT" --path .
+"$GODOT" --path . -- --role=client
 ```
 
-Both windows should show the same players and bag counts after a pickup. An
-optional third process uses `REPLAY_STARTER_ROLE=observer`.
+Each setting can also come from an environment variable, which takes precedence
+over the argument, for example `REPLAY_STARTER_ROLE=host "$GODOT" --path .`.
 
-| Setting | Default | Purpose |
-| --- | --- | --- |
-| `REPLAY_STARTER_ROLE` | `solo` | `solo`, `host`, `client`, or `observer` |
-| `REPLAY_STARTER_PORT` | `49480` | Native ENet port |
-| `REPLAY_STARTER_ADDRESS` | `127.0.0.1` | Client destination |
+| Environment variable | Argument | Default | Purpose |
+| --- | --- | --- | --- |
+| `REPLAY_STARTER_ROLE` | `--role` | `solo` | `solo`, `host`, `client`, or `observer` |
+| `REPLAY_STARTER_PORT` | `--port` | `49480` | Native ENet port |
+| `REPLAY_STARTER_ADDRESS` | `--address` | `127.0.0.1` | Client destination |
 
-If the client waits, check that the host is running, both processes use the same
-build and port, and the port is available. These are direct local connections;
-Internet deployment needs its own reachability and admission configuration.
+An unknown role, or a port that is not a number from 1 to 65535, stops the
+starter before it opens a Session; the status label and Output name the
+rejected value. If the client waits, check that the host is running, both
+processes use the same build and port, and the port is available. These are
+direct local connections; Internet deployment needs its own reachability and
+admission configuration.
 
 ## 3. Find the responsibilities
 
@@ -80,9 +111,10 @@ tools and tests import that package without Godot, so the Godot-facing
 lives in `scripts/starter.odin`. Fields and procedures then say `Session`,
 `game.Model` or `game.Net_Event`.
 
-In `replay_starter_ready`, the script copies `rgd.SESSION_OPTIONS`, chooses a
-role, sets content identity, and calls `rgd.session_open`. Treat a failed open as
-a setup error; do not enter the frame loop.
+In `replay_starter_ready`, the script copies `rgd.SESSION_OPTIONS`, reads the
+role, port and address with `gd.launch_param`, sets content identity, and calls
+`rgd.session_open`. Treat a rejected setting or a failed open as a setup error;
+do not enter the frame loop.
 
 The starter shows the specific setup problem in its status label and Output.
 For your own adapter:

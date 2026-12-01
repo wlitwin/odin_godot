@@ -21,20 +21,44 @@ SKIP_CORE=1 bash addons/odin_godot/build/build_scripts.sh .
 Open the project in Godot and run `main.tscn`. Arrows move; Space takes the center
 coin when close enough. The coin and both bags belong to one World, the value
 that holds mutable simulation state. A step transfers the coin atomically.
-The same model runs offline or with a server:
+The same model runs offline or with a server. To play a host and a client from
+the editor over native ENet on the same machine:
+
+1. Choose **Debug > Customize Run Instances...**.
+2. Check **Enable Multiple Instances** and set the instance count beside it
+   to `2` (or `3` to add an observer).
+3. Set the first row's **Launch Arguments** to `-- --role=host`, the second
+   row's to `-- --role=client` and an optional third row's to
+   `-- --role=observer`.
+4. Close the dialog and press **Run Project**.
+
+The leading `--` ends Godot's own options and passes the rest to the game. The
+editor remembers these settings, so later runs only need **Run Project**.
+Alternatively, start each role from its own terminal:
 
 ```sh
-# Separate terminals, native ENet on the same machine:
-REPLAY_STARTER_ROLE=host godot --path .
-REPLAY_STARTER_ROLE=client godot --path .
-REPLAY_STARTER_ROLE=observer godot --path .
+godot --path . -- --role=host
+godot --path . -- --role=client
+godot --path . -- --role=observer
 ```
 
-`godot` above is your Godot executable. Default role is `solo`, port 49480 and
-address `127.0.0.1`; override `REPLAY_STARTER_PORT` / `REPLAY_STARTER_ADDRESS` for
-other native setups. These commands are a local networking example, not a public
-matchmaking/NAT solution. Browser exports run the default offline model; networked
-browser deployment requires an RTC/Party configuration supplied by your game.
+`godot` above is your Godot executable. Each setting is read from its
+environment variable first, then from its argument:
+
+| Environment variable | Argument | Default |
+| --- | --- | --- |
+| `REPLAY_STARTER_ROLE` | `--role` | `solo` (or `host`, `client`, `observer`) |
+| `REPLAY_STARTER_PORT` | `--port` | `49480` |
+| `REPLAY_STARTER_ADDRESS` | `--address` | `127.0.0.1` |
+
+To use another port, give every instance the same one, for example
+`-- --role=host --port=49481` and `-- --role=client --port=49481`. The dialog
+splits Launch Arguments at spaces, so values cannot contain spaces. An unknown
+role or an invalid port stops the starter, and the status label and Output name
+the rejected value. These commands are a local networking example, not a public
+matchmaking/NAT solution. Browser exports run the default offline model;
+networked browser deployment requires an RTC/Party configuration supplied by
+your game.
 
 Edit `data/pickup.tres` in the Inspector to change pickup reach. The **Replay**
 dock offers **Save & Validate Pickup** and **Open Pickup Preview**. Run the

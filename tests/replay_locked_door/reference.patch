@@ -92,7 +92,7 @@
      for p, i in w.positions {
 --- a/scripts/starter.odin
 +++ b/scripts/starter.odin
-@@ -17,6 +17,7 @@
+@@ -18,6 +18,7 @@
      owner:            gd.Node2d,
      player_presented: gd.Signal3(int, f32, bool) `gd:"args=index,x,connected"`,
      board_presented:  gd.Signal4(u16, u8, u8, bool) `gd:"args=seat,first_bag,second_bag,coin_visible"`,
@@ -100,7 +100,7 @@
      status_reported:  gd.Signal1(string) `gd:"args=message"`,
      pickup_flash:     gd.Packed_Scene `gd:"export"`,
      pickup_sound:     gd.Audio_Stream `gd:"export"`,
-@@ -116,6 +117,8 @@
+@@ -127,6 +128,8 @@
          control.move = (gd.is_action_pressed("ui_right") ? i8(1) : 0) - (gd.is_action_pressed("ui_left") ? i8(1) : 0)
      }
  
@@ -109,7 +109,7 @@
      if gd.is_action_just_pressed("ui_accept") {
          replay_starter_take(self)
      }
-@@ -155,6 +158,7 @@
+@@ -166,6 +169,7 @@
  }
  
  starter_board :: proc(self: ^ReplayStarter, seat: u16, world: game.World) {
@@ -117,7 +117,7 @@
      replay_starter_emit_board_presented(self, seat, world.bags[0], world.bags[1], world.coins != 0)
  }
  
-@@ -182,6 +186,11 @@
+@@ -193,6 +197,11 @@
  }
  
  @(gd_method)
@@ -129,7 +129,7 @@
  replay_starter_probe :: proc(self: ^ReplayStarter, key: string) -> gd.Int {
      frame, ok := rgd.session_authority_state(&self.session)
  
-@@ -198,6 +207,9 @@
+@@ -209,6 +218,9 @@
      switch key {
      case "seat":
          return gd.Int(seat)

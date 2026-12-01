@@ -21,7 +21,7 @@ ShopGame :: struct {
 }
 
 shop_game_ready :: proc(self: ^ShopGame) {
-    role := gd.env_string("SHOP_ROLE", "solo")
+    role := gd.launch_param("SHOP_ROLE", "role", "solo")
     options := rgd.SESSION_OPTIONS
 
     switch role {
@@ -35,7 +35,7 @@ shop_game_ready :: proc(self: ^ShopGame) {
         return
     }
 
-    port := gd.env_int("SHOP_PORT", 49512)
+    port := gd.launch_int("SHOP_PORT", "port", 49512)
 
     if port < 1 || port > 65535 {
         gd.error("Invalid shop port")

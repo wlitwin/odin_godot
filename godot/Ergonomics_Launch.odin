@@ -8,12 +8,14 @@ package godot
 // QUERY STRING (`?role=host&room=abc`, the friend-clicks-a-link front door).
 //
 //     role := gd.launch_param("COOP_ROLE", "role")   // COOP_ROLE, else --role, else ?role=
+//     port := gd.launch_int("COOP_PORT", "port")     // the same lookup, parsed as an int
 //     seat := gd.cmdline_string("seat")              // command line only
 //     url  := gd.web_query("url")                    // web only ("" on native)
 //
 // Results are temp-allocated by default (copy what you keep), like gd.env_string.
 
 import "godot:gdext"
+import "core:strconv"
 import "core:strings"
 
 // IS_WEB — compiled-for-the-browser? (The same test every game spelled itself.)
@@ -45,6 +47,16 @@ launch_param :: proc(
     }
 
     if v := web_query(query_key, allocator); v != "" {
+        return v
+    }
+
+    return fallback
+}
+
+// launch_int is launch_param parsed as an int, `fallback` when unset or
+// unparsable (the same rule as env_int).
+launch_int :: proc(env_key: cstring, query_key: string, fallback := 0) -> int {
+    if v, ok := strconv.parse_int(launch_param(env_key, query_key)); ok {
         return v
     }
 

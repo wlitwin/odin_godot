@@ -116,7 +116,7 @@ Add a method to issue the same unlock action from a hardware press or the checke
 ```diff
 --- a/scripts/starter.odin
 +++ b/scripts/starter.odin
-@@ -17,6 +17,7 @@
+@@ -18,6 +18,7 @@
      owner:            gd.Node2d,
      player_presented: gd.Signal3(int, f32, bool) `gd:"args=index,x,connected"`,
      board_presented:  gd.Signal4(u16, u8, u8, bool) `gd:"args=seat,first_bag,second_bag,coin_visible"`,
@@ -124,7 +124,7 @@ Add a method to issue the same unlock action from a hardware press or the checke
      status_reported:  gd.Signal1(string) `gd:"args=message"`,
      pickup_flash:     gd.Packed_Scene `gd:"export"`,
      pickup_sound:     gd.Audio_Stream `gd:"export"`,
-@@ -116,6 +117,8 @@
+@@ -127,6 +128,8 @@
          control.move = (gd.is_action_pressed("ui_right") ? i8(1) : 0) - (gd.is_action_pressed("ui_left") ? i8(1) : 0)
      }
  
@@ -133,7 +133,7 @@ Add a method to issue the same unlock action from a hardware press or the checke
      if gd.is_action_just_pressed("ui_accept") {
          replay_starter_take(self)
      }
-@@ -155,6 +158,7 @@
+@@ -166,6 +169,7 @@
  }
  
  starter_board :: proc(self: ^ReplayStarter, seat: u16, world: game.World) {
@@ -141,7 +141,7 @@ Add a method to issue the same unlock action from a hardware press or the checke
      replay_starter_emit_board_presented(self, seat, world.bags[0], world.bags[1], world.coins != 0)
  }
  
-@@ -182,6 +186,11 @@
+@@ -193,6 +197,11 @@
  }
  
  @(gd_method)
@@ -153,7 +153,7 @@ Add a method to issue the same unlock action from a hardware press or the checke
  replay_starter_probe :: proc(self: ^ReplayStarter, key: string) -> gd.Int {
      frame, ok := rgd.session_authority_state(&self.session)
  
-@@ -198,6 +207,9 @@
+@@ -209,6 +218,9 @@
      switch key {
      case "seat":
          return gd.Int(seat)
@@ -241,7 +241,7 @@ Rebuild from the game directory with **Project → Tools → Build Odin Scripts*
 SKIP_CORE=1 bash addons/odin_godot/build/build_scripts.sh "$PWD"
 ```
 
-For a checkout-based starter, use the checkout's `bash build/build_scripts.sh /absolute/path/to/game` from its development shell instead. After the build reports success, run the game. Approach the center with the arrow keys and press Up. The label should change to the opener and one sound should play. A second press should leave the same label and stay silent. Space should still collect the coin independently.
+For a checkout-based starter, use the checkout's `bash build/build_scripts.sh /absolute/path/to/game` from its development shell instead. After the build reports success, run the game. Approach the center with the arrow keys and press Up. The label should change to the opener and one sound should play. A second press should leave the same label and stay silent. Space should still collect the coin independently. To try it with two players, start a host and a client from the editor with the Launch Arguments `-- --role=host` and `-- --role=client`, as in [Run two roles](godot.md#run-two-roles). Unlock from either window; both labels should name the same opener.
 
 Run the starter's supplied checker from the game directory, with Python and Godot available:
 
