@@ -39,6 +39,7 @@ export const descriptions = {
   'replay/net': 'Authoritative models, controls, actions, and correction.',
   'replay/godot': 'Godot Session, Party, Room, and presentation integration.',
   'replay/godot/physics': 'Optional copied presentation frames from complete Box3D checkpoints.',
+  'replay/godot/shell': 'Lobby shell: launch settings, player profile, invite parties, and browser saves.',
   'replay/physics': 'Complete Box3D checkpoints and Replay codecs.',
   'replay/play': 'Value-based gameplay helpers for restorable Worlds.',
   box3d: 'Worlds, bodies, shapes, queries, characters, joints, and snapshots.',

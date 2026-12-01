@@ -11,16 +11,21 @@ import game "../shared/duel"
 import debuggd "godot:replay/godot/debug"
 import inputgd "godot:replay/godot/input"
 import scenegd "godot:replay/godot/scene"
+import shellgd "godot:replay/godot/shell"
 
+// The session shell (replay/godot/shell) fills the name, address, port and
+// save fields, drives the party box, and adjusts the entry buttons and the save,
+// resume and recovery controls for parties and browser saves. The game
+// drives the rest of the lobby, the chat, the scoreboard and the HUD.
 Quickdraw_UI :: struct {
     lobby, score_panel:                       gd.Control,
-    name, address, chat_input, save_path:     gd.Line_Edit,
+    name, address, chat_input:                gd.Line_Edit,
     port:                                     gd.Spin_Box,
     notice, roster, chat_notice, save_notice: gd.Label,
     chat_lines:                               gd.Rich_Text_Label,
     start, leave, save:                       gd.Button,
     resume:                                   [2]gd.Button,
-    doors:                                    [4]gd.Button,
+    entries:                                  [4]gd.Button,
     cells:                                    [game.SEATS][5]gd.Label,
     revision:                                 u64,
     submitted, was_playing:                   bool,
@@ -32,7 +37,6 @@ ui_notice :: proc(self: ^ReplayQuickdraw, text: string) {
 
 ui_ready :: proc(self: ^ReplayQuickdraw) {
     u := &self.ui
-    u.save_path = cast(gd.Line_Edit)gd.get_node(self.owner, "UI/Lobby/Column/Saved/Path")
     u.save_notice = cast(gd.Label)gd.get_node(self.owner, "UI/SaveNotice")
     u.save = cast(gd.Button)gd.get_node(self.owner, "UI/Save")
     gd.connect_to(u.save, "pressed", self.owner, "on_save")
@@ -43,14 +47,6 @@ ui_ready :: proc(self: ^ReplayQuickdraw) {
 
     gd.connect_to(u.resume[0], "pressed", self.owner, "on_resume_solo")
     gd.connect_to(u.resume[1], "pressed", self.owner, "on_resume_host")
-    gd.set_string(
-        u.save_path,
-        "text",
-        fmt.ctprintf(
-            "%s",
-            gd.IS_WEB ? quickdraw_param("RQ_SAVE_SLOT", "duel") : quickdraw_param("RQ_SAVE", "user://quickdraw.replay"),
-        ),
-    )
     inputgd.bind_key("rq_save", .F5)
     u.lobby = cast(gd.Control)gd.get_node(self.owner, "UI/Lobby")
     u.name = cast(gd.Line_Edit)gd.get_node(self.owner, "UI/Lobby/Column/Name/Value")
@@ -83,11 +79,11 @@ ui_ready :: proc(self: ^ReplayQuickdraw) {
     }
 
     for label, i in ([4]cstring{"Solo", "Host", "Join", "Watch"}) {
-        u.doors[i] = cast(gd.Button)gd.get_node(self.owner, fmt.ctprintf("UI/Lobby/Column/Buttons/%s", label))
+        u.entries[i] = cast(gd.Button)gd.get_node(self.owner, fmt.ctprintf("UI/Lobby/Column/Buttons/%s", label))
     }
 
     for method, i in ([4]cstring{"on_solo", "on_host", "on_join", "on_watch"}) {
-        gd.connect_to(u.doors[i], "pressed", self.owner, method)
+        gd.connect_to(u.entries[i], "pressed", self.owner, method)
     }
 
     gd.connect_to(u.start, "pressed", self.owner, "on_start")
@@ -95,43 +91,45 @@ ui_ready :: proc(self: ^ReplayQuickdraw) {
     gd.connect_to(u.chat_input, "text_submitted", self.owner, "on_chat")
     inputgd.bind_key("rq_chat", .Enter)
     inputgd.bind_key("rq_scores", .Tab)
-    profile_ready(self)
-    gd.set_string(u.address, "text", fmt.ctprintf("%s", quickdraw_param("RQ_ADDRESS", "127.0.0.1")))
-    gd.range_set_value(u.port, f64(quickdraw_int("RQ_PORT", 49460)))
     gd.rich_text_label_set_use_bbcode(u.chat_lines, false)
-    ui_frame(self)
 }
 
+// An entry button opens a direct session, or begins a party when a party service is
+// configured; the party's run then arrives from shellgd.frame.
 @(gd_method)
 replay_quickdraw_on_solo :: proc(self: ^ReplayQuickdraw) {
-    connect_duel(self, "solo", false)
+    on_entry(self, .Solo)
 }
 
 @(gd_method)
 replay_quickdraw_on_host :: proc(self: ^ReplayQuickdraw) {
-    if self.online.enabled {
-        online_begin(self, .Create)
-    } else {
-        connect_duel(self, "host", true)
-    }
+    on_entry(self, .Host)
 }
 
 @(gd_method)
 replay_quickdraw_on_join :: proc(self: ^ReplayQuickdraw) {
-    if self.online.enabled {
-        online_begin(self, .Join)
-    } else {
-        connect_duel(self, "client", true)
-    }
+    on_entry(self, .Join)
 }
 
 @(gd_method)
 replay_quickdraw_on_watch :: proc(self: ^ReplayQuickdraw) {
-    if self.online.enabled {
-        online_begin(self, .Join, true)
-    } else {
-        connect_duel(self, "observer", true)
+    on_entry(self, .Watch)
+}
+
+on_entry :: proc(self: ^ReplayQuickdraw, entry: shellgd.Entry) {
+    if launch, ok := shellgd.enter(&self.shell, entry, self.ready); ok {
+        connect_duel(self, launch)
     }
+}
+
+@(gd_method)
+replay_quickdraw_on_rejoin_party :: proc(self: ^ReplayQuickdraw) {
+    shellgd.party_rejoin(&self.shell, &self.room, self.ready)
+}
+
+@(gd_method)
+replay_quickdraw_on_copy_party :: proc(self: ^ReplayQuickdraw) {
+    shellgd.party_copy(&self.shell)
 }
 
 @(gd_method)
@@ -149,15 +147,8 @@ replay_quickdraw_on_start :: proc(self: ^ReplayQuickdraw) {
 
 @(gd_method)
 replay_quickdraw_on_leave :: proc(self: ^ReplayQuickdraw) {
-    if !self.ready {
+    if !self.ready || !shellgd.leave(&self.shell) {
         return
-    }
-
-    when gd.IS_WEB {
-        if !self.room.ready && self.browser_save.slot.phase == .Writing {
-            gd.set_string(self.ui.save_notice, "text", "Saving… wait before leaving.")
-            return
-        }
     }
 
     if self.room.ready {
@@ -187,7 +178,7 @@ replay_quickdraw_on_leave :: proc(self: ^ReplayQuickdraw) {
     scenegd.nodes_clear(&self.gunners)
     scenegd.nodes_clear(&self.drones)
     scenegd.nodes_clear(&self.bullets)
-    self.saved_tick, self.saved_hash, self.restored_tick, self.restored_hash = 0, 0, 0, 0
+    self.restored_tick, self.restored_hash = 0, 0
     self.restored_exact = false
     gd.set_string(self.ui.save_notice, "text", "")
     self.ui.revision = 0
@@ -259,13 +250,7 @@ ui_input :: proc(self: ^ReplayQuickdraw) -> bool {
         gd.canvas_item_set_visible(u.score_panel, true)
     }
 
-    return(
-        (self.online.enabled && bool(gd.control_has_focus(self.online.code, false))) ||
-        bool(gd.control_has_focus(u.save_path, false)) ||
-        bool(gd.control_has_focus(u.name, false)) ||
-        bool(gd.control_has_focus(u.address, false)) ||
-        bool(gd.control_has_focus(gd.spin_box_get_line_edit(u.port), false)) \
-    )
+    return shellgd.focused(&self.shell)
 }
 
 ui_frame :: proc(self: ^ReplayQuickdraw) {
@@ -275,10 +260,7 @@ ui_frame :: proc(self: ^ReplayQuickdraw) {
         return
     }
 
-    defer {
-        online_status(self)
-        browser_save_status(self)
-    }
+    defer shellgd.status(&self.shell, self.session, &self.room, self.ready)
 
     frame, ok := rgd.session_authority_state(self.session)
 
@@ -306,7 +288,7 @@ ui_frame :: proc(self: ^ReplayQuickdraw) {
     }
 
     for button in u.resume {
-        gd.base_button_set_disabled(button, self.ready || quickdraw_int("RQ_COORD_PORT", 0) != 0)
+        gd.base_button_set_disabled(button, self.ready || shellgd.setting_int(SHELL, "coord_port", 0) != 0)
     }
 
     can_save := self.ready && self.session.ready && self.session.authority && !self.room.ready && !gd.IS_WEB
@@ -318,8 +300,8 @@ ui_frame :: proc(self: ^ReplayQuickdraw) {
         self.ready && (self.comms.line_count > 0 || bool(gd.control_has_focus(u.chat_input, false))),
     )
 
-    for door in u.doors {
-        gd.base_button_set_disabled(door, self.ready || !self.views_ready || !profile_available(self))
+    for button in u.entries {
+        gd.base_button_set_disabled(button, self.ready || !self.views_ready || !shellgd.profile_available(&self.shell))
     }
 
     gd.line_edit_set_editable(u.name, !self.ready)

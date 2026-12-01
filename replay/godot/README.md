@@ -17,6 +17,7 @@ presentation.
 | [`godot:replay/godot/transport`](transport/README.md) | `transportgd` | Direct ENet, RTC, Steam and WebSocket adapters |
 | [`godot:replay/godot/debug`](debug/README.md) | `debuggd` | Optional overlays, history inspection, recording, playback and telemetry |
 | [`godot:replay/godot/physics`](physics/README.md) | `physicsgd` | Copied presentation frames from complete Box3D checkpoints; requires the backend |
+| [`godot:replay/godot/shell`](shell/README.md) | `shellgd` | The lobby around a Session or Room: launch settings, player profile, invite parties, browser saves and their lobby controls |
 
 Start with the root import for a Session or Room. Its selected transport is
 managed internally; using Session does not require driving a transport adapter.

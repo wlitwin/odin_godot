@@ -9,7 +9,6 @@ import gd "godot:godot"
 import r "godot:replay"
 import history "godot:replay/history"
 import play "godot:replay/play"
-import net "godot:replay/net"
 import v "godot:replay/view"
 import rgd "godot:replay/godot"
 import game "../shared/duel"
@@ -20,67 +19,72 @@ import flow "../shared/feedback"
 import debuggd "godot:replay/godot/debug"
 import inputgd "godot:replay/godot/input"
 import scenegd "godot:replay/godot/scene"
-import storagegd "godot:replay/godot/storage"
+import shellgd "godot:replay/godot/shell"
 
 // This game's Godot-facing Replay instantiations.
 Session :: rgd.Session(game.World, game.Controls, game.Action, game.Event, game.SEATS)
 Room :: rgd.Room(game.World, game.Controls, game.Action, game.Event, game.SEATS)
-Browser_Checkpoint :: rgd.Browser_Checkpoint(game.World, game.Controls, game.Action, game.Event, game.SEATS)
+Shell :: shellgd.Shell(game.World, game.Controls, game.Action, game.Event, game.SEATS)
+
+// The lobby around the session: RQ_* launch settings, the player profile,
+// invite parties and browser saves (see replay/godot/shell).
+SHELL :: shellgd.Config {
+    env     = "RQ",
+    name    = "quickdraw",
+    content = game.CONTENT,
+    port    = 49460,
+    player  = "Gunner",
+    slot    = "duel",
+}
 
 ReplayQuickdraw :: struct {
-    owner:                                                        gd.Node2d,
-    ui:                                                           Quickdraw_UI,
-    comms:                                                        co.Comms,
-    diagnostics:                                                  dg.Diagnostics,
-    contacts:                                                     rgd.Contact_View(2, game.BODY_COUNT),
-    views_ready, keyboard_captured, name_submitted:               bool,
-    display_name:                                                 lb.Name,
-    name_sequence:                                                u64,
-    identity:                                                     net.Token,
-    name_profile:                                                 storagegd.Name_Profile,
-    profile_enabled, profile_name_loaded, profile_identity_ready: bool,
-    browser_identity:                                             storagegd.Browser_Identity,
-    browser_launch:                                               string,
-    browser_save:                                                 Quickdraw_Browser_Save,
-    online:                                                       Quickdraw_Online,
-    saved_tick, saved_hash, restored_tick, restored_hash:         u64,
-    restored_exact:                                               bool,
-    status:                                                       gd.Label `gd:"onready=Status"`,
-    session:                                                      ^Session,
-    standalone:                                                   Session,
-    room:                                                         Room,
-    gunners, drones, bullets, rings:                              scenegd.Nodes2,
-    feedback:                                                     flow.Feedback,
-    drawn:                                                        [game.SEATS]game.Player,
-    local_aim:                                                    u16,
-    beam_origin:                                                  [game.SEATS][2]f32,
-    beam_time:                                                    [game.SEATS]f64,
-    beam_aim:                                                     [game.SEATS]u16,
-    beam_id:                                                      [game.SEATS]r.Event_Id,
-    ready:                                                        bool,
-    bot:                                                          string,
-    capture_shots, cover_course:                                  bool,
-    capture_frame_at, capture_frame_us:                           u64,
-    sample_id:                                                    u32,
-    started, last_receipt, painted_epoch:                         u64,
-    local_shots, watched_shots, local_lobs, speculative_lobs:     u32,
-    last_lob:                                                     u64,
-    lob_held:                                                     bool,
-    lob_cue_ttl:                                                  f64,
-    lob_cue_pending, lob_cue_max_ms:                              u64,
-    lob_cues_drawn:                                               u32,
-    lob_waiting:                                                  bool,
-    lob_requested_ms, lob_pending_key, lob_visible_max_ms:        u64,
-    lob_visible_count:                                            u32,
-    stopping:                                                     bool,
-    seated:                                                       bool,
-    view_epoch:                                                   u64,
-    manual:                                                       bool,
-    manual_move:                                                  [2]i8,
-    manual_drone:                                                 i8,
-    manual_buttons:                                               u8,
-    manual_target:                                                u16,
-    recovery_probe:                                               Recovery_Probe,
+    owner:                                                    gd.Node2d,
+    ui:                                                       Quickdraw_UI,
+    comms:                                                    co.Comms,
+    diagnostics:                                              dg.Diagnostics,
+    contacts:                                                 rgd.Contact_View(2, game.BODY_COUNT),
+    views_ready, keyboard_captured, name_submitted:           bool,
+    display_name:                                             lb.Name,
+    name_sequence:                                            u64,
+    shell:                                                    Shell,
+    restored_tick, restored_hash:                             u64,
+    restored_exact:                                           bool,
+    status:                                                   gd.Label `gd:"onready=Status"`,
+    session:                                                  ^Session,
+    standalone:                                               Session,
+    room:                                                     Room,
+    gunners, drones, bullets, rings:                          scenegd.Nodes2,
+    feedback:                                                 flow.Feedback,
+    drawn:                                                    [game.SEATS]game.Player,
+    local_aim:                                                u16,
+    beam_origin:                                              [game.SEATS][2]f32,
+    beam_time:                                                [game.SEATS]f64,
+    beam_aim:                                                 [game.SEATS]u16,
+    beam_id:                                                  [game.SEATS]r.Event_Id,
+    ready:                                                    bool,
+    bot:                                                      string,
+    capture_shots, cover_course:                              bool,
+    capture_frame_at, capture_frame_us:                       u64,
+    sample_id:                                                u32,
+    started, last_receipt, painted_epoch:                     u64,
+    local_shots, watched_shots, local_lobs, speculative_lobs: u32,
+    last_lob:                                                 u64,
+    lob_held:                                                 bool,
+    lob_cue_ttl:                                              f64,
+    lob_cue_pending, lob_cue_max_ms:                          u64,
+    lob_cues_drawn:                                           u32,
+    lob_waiting:                                              bool,
+    lob_requested_ms, lob_pending_key, lob_visible_max_ms:    u64,
+    lob_visible_count:                                        u32,
+    stopping:                                                 bool,
+    seated:                                                   bool,
+    view_epoch:                                               u64,
+    manual:                                                   bool,
+    manual_move:                                              [2]i8,
+    manual_drone:                                             i8,
+    manual_buttons:                                           u8,
+    manual_target:                                            u16,
+    recovery_probe:                                           Recovery_Probe,
 }
 
 replay_quickdraw_ready :: proc(self: ^ReplayQuickdraw) {
@@ -98,67 +102,39 @@ replay_quickdraw_ready :: proc(self: ^ReplayQuickdraw) {
         return
     }
 
-    self.cover_course = quickdraw_param("RQ_COURSE", "") == "cover"
-    self.capture_shots = quickdraw_int("RQ_CAPTURE", 0) == 1
-    self.bot = strings.clone(quickdraw_param("RQ_BOT", ""))
-    self.identity = storagegd.session_token(quickdraw_param("RQ_TOKEN", ""))
+    self.cover_course = shellgd.setting(SHELL, "course") == "cover"
+    self.capture_shots = shellgd.setting_int(SHELL, "capture", 0) == 1
+    self.bot = strings.clone(shellgd.setting(SHELL, "bot"))
     ui_ready(self)
-    online_ready(self)
-    role := quickdraw_param("RQ_ROLE", "")
 
-    // Existing coordinated launchers select the Room through these credentials.
-    if role == "" && quickdraw_int("RQ_COORD_PORT", 0) != 0 && quickdraw_int("RQ_AUTO", 1) != 0 {
-        role = "solo"
+    // A coordinated test launcher selects its Room through RQ_COORD_PORT and
+    // starts it unless RQ_AUTO=0 or RQ_ROLE says otherwise.
+    auto := shellgd.setting_int(SHELL, "coord_port", 0) != 0 && shellgd.setting_int(SHELL, "auto", 1) != 0
+    role := auto ? "solo" : ""
+
+    if !shellgd.open(
+        &self.shell,
+        SHELL,
+        game.model(),
+        self.owner,
+        self.status,
+        persist = self.bot == "",
+        role = role,
+    ) {
+        return
     }
 
-    if role != "" {
-        when gd.IS_WEB {
-            self.browser_launch = strings.clone(role)
-        } else {
-            connect_duel(self, role, false, quickdraw_int("RQ_RESUME", 0) == 1)
-        }
-    }
-
+    ui_frame(self)
     gd.print_str("REPLAY_QUICKDRAW_UI_READY")
 }
 
-connect_duel :: proc(self: ^ReplayQuickdraw, role: string, manual_start: bool, resume: bool = false) {
-    if self.ready || !self.views_ready || (self.online.party.active && !self.online.launch) {
+connect_duel :: proc(self: ^ReplayQuickdraw, launch: shellgd.Launch) {
+    if self.ready || !self.views_ready || !shellgd.launch_allowed(&self.shell, launch) {
         return
-    }
-
-    if !profile_available(self) {
-        ui_notice(
-            self,
-            self.name_profile.failed ? "Could not load the saved name. Existing profile data was kept." : "Loading the player profile…",
-        )
-        return
-    }
-
-    when gd.IS_WEB {
-        if !self.online.launch && role != "solo" {
-            ui_notice(self, "Browser multiplayer uses a configured party service.")
-            return
-        }
     }
 
     opts := rgd.SESSION_OPTIONS
-
-    switch role {
-    case "solo":
-        opts.role = .Solo
-    case "host":
-        opts.role = .Host
-    case "server":
-        opts.role = .Server
-    case "client":
-        opts.role = .Client
-    case "observer":
-        opts.role = .Observer
-    case:
-        return
-    }
-
+    opts.role = launch.role
     port := int(gd.range_get_value(self.ui.port))
 
     if port < 1 || port > 65535 {
@@ -175,13 +151,12 @@ connect_duel :: proc(self: ^ReplayQuickdraw, role: string, manual_start: bool, r
         return
     }
 
-    token, profile_ok := profile_connect(self, name)
+    token, profile_ok := shellgd.profile_connect(&self.shell, name)
 
     if !profile_ok {
         return
     }
 
-    self.identity = token
     self.display_name = name
     gd.set_string(self.ui.name, "text", fmt.ctprintf("%s", lb.text(&name)))
     address := gd.line_edit_get_text(self.ui.address)
@@ -195,15 +170,15 @@ connect_duel :: proc(self: ^ReplayQuickdraw, role: string, manual_start: bool, r
 
     opts.address = fmt.ctprintf("%s", host)
     opts.port = u16(port)
-    opts.token = self.online.launch ? self.online.party.grant.token : self.identity
+    opts.token = token
     opts.network.hz, opts.network.lead, opts.network.snapshot_every, opts.network.watch_delay = 60, 4, 3, 6
     opts.network.content = game.CONTENT
     opts.remote_observed = true
-    opts.discover_epoch = quickdraw_int("RQ_COORD_PORT", 0) == 0 && !self.online.launch
-    opts.latency_ms = u32(quickdraw_int("RQ_LATENCY", 0))
-    opts.jitter_ms = u32(quickdraw_int("RQ_JITTER", 0))
-    opts.loss_permyriad = u32(quickdraw_int("RQ_LOSS", 0))
-    opts.duplicate_permyriad = u32(quickdraw_int("RQ_DUPLICATE", 0))
+    opts.discover_epoch = shellgd.setting_int(SHELL, "coord_port", 0) == 0
+    opts.latency_ms = u32(shellgd.setting_int(SHELL, "latency", 0))
+    opts.jitter_ms = u32(shellgd.setting_int(SHELL, "jitter", 0))
+    opts.loss_permyriad = u32(shellgd.setting_int(SHELL, "loss", 0))
+    opts.duplicate_permyriad = u32(shellgd.setting_int(SHELL, "duplicate", 0))
 
     if !rgd.session_comms_enable(&opts) || !debuggd.session_diagnostics_enable(&opts) {
         ui_notice(self, "Could not configure social channels.")
@@ -211,15 +186,15 @@ connect_duel :: proc(self: ^ReplayQuickdraw, role: string, manual_start: bool, r
     }
 
     initial := game.initial(
-        quickdraw_int("RQ_NOREWIND", 0) == 0,
+        shellgd.setting_int(SHELL, "norewind", 0) == 0,
         opts.role == .Server,
-        u8(clamp(quickdraw_int("RQ_GOLD", 0), 0, 255)),
-        manual_start,
+        u8(clamp(shellgd.setting_int(SHELL, "gold", 0), 0, 255)),
+        launch.manual,
     )
-    err := resume ? resume_duel(self, opts) : open_session(self, initial, opts)
+    err := launch.resume ? resume_duel(self, opts) : open_session(self, initial, opts, launch.party)
 
     if err != .None {
-        if !resume {
+        if !launch.resume {
             ui_notice(self, fmt.tprintf("Connection failed: %v", err))
         }
 
@@ -234,7 +209,7 @@ connect_duel :: proc(self: ^ReplayQuickdraw, role: string, manual_start: bool, r
     gd.control_release_focus(gd.spin_box_get_line_edit(self.ui.port))
     ui_notice(
         self,
-        resume ? "Saved duel restored." : opts.role == .Client || opts.role == .Observer ? "Joining the duel…" : "Duel open — invite players, then start.",
+        launch.resume ? "Saved duel restored." : opts.role == .Client || opts.role == .Observer ? "Joining the duel…" : "Duel open — invite players, then start.",
     )
     gd.print_str("REPLAY_QUICKDRAW_READY")
 }
@@ -314,7 +289,7 @@ sample :: proc(self: ^ReplayQuickdraw, tick: u64, seat: u16) -> game.Controls {
                 c.buttons |= game.FIRE
             }
 
-            if tick % 54 == 0 && quickdraw_int("RQ_NOLOB", 0) == 0 {
+            if tick % 54 == 0 && shellgd.setting_int(SHELL, "nolob", 0) == 0 {
                 c.buttons |= game.LOB
             }
         }
@@ -453,10 +428,10 @@ replay_quickdraw_process :: proc(self: ^ReplayQuickdraw, dt: f64) {
         return
     }
 
-    profile_frame(self)
-    browser_save_frame(self)
-    browser_launch_frame(self)
-    online_frame(self)
+    if launch, ok := shellgd.frame(&self.shell, self.session, self.ready); ok {
+        connect_duel(self, launch)
+    }
+
     self.keyboard_captured = ui_input(self)
     defer ui_frame(self)
 
@@ -711,7 +686,7 @@ replay_quickdraw_process :: proc(self: ^ReplayQuickdraw, dt: f64) {
     feedback_rings(self)
     social_frame(self)
 
-    if self.room.ready && (self.manual || quickdraw_int("RQ_PROBE", 0) == 1) {
+    if self.room.ready && (self.manual || shellgd.setting_int(SHELL, "probe", 0) == 1) {
         observe_recovery(self)
     }
 
@@ -738,7 +713,7 @@ replay_quickdraw_process :: proc(self: ^ReplayQuickdraw, dt: f64) {
         }
     }
 
-    seconds := quickdraw_int("RQ_TEST_SECONDS", 0)
+    seconds := shellgd.setting_int(SHELL, "test_seconds", 0)
 
     if seconds > 0 {
         if now - self.started > u64(seconds) * 1000 {
@@ -957,7 +932,6 @@ replay_quickdraw_exit_tree :: proc(self: ^ReplayQuickdraw) {
     scenegd.nodes_destroy(&self.rings)
     co.destroy(&self.comms)
     dg.destroy(&self.diagnostics)
-    storagegd.name_profile_close(&self.name_profile)
     scenegd.nodes_destroy(&self.gunners)
     scenegd.nodes_destroy(&self.drones)
     scenegd.nodes_destroy(&self.bullets)
@@ -968,9 +942,6 @@ replay_quickdraw_exit_tree :: proc(self: ^ReplayQuickdraw) {
         rgd.session_close(self.session)
     }
 
-    online_close(self)
-    browser_save_close(self)
-    storagegd.browser_identity_close(&self.browser_identity)
-    delete(self.browser_launch)
+    shellgd.close(&self.shell)
     delete(self.bot)
 }

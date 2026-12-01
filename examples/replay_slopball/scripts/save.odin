@@ -2,7 +2,6 @@ package replay_slopball
 
 import "core:fmt"
 import "core:reflect"
-import "core:strings"
 import gd "godot:godot"
 import r "godot:replay"
 import net "godot:replay/net"
@@ -10,29 +9,22 @@ import own "godot:replay/owned"
 import v "godot:replay/view"
 import rgd "godot:replay/godot"
 import game "../shared/pitch"
+import shellgd "godot:replay/godot/shell"
 import storagegd "godot:replay/godot/storage"
 
-save_path :: proc(self: ^ReplaySlopball) -> string {
-    value := gd.line_edit_get_text(self.ui.save_path)
-    defer gd.free_string(value)
-    return strings.clone(strings.trim_space(gd.gd_string_to_odin(value)), context.temp_allocator)
-}
-
+// Party Rooms and browser builds save through the session shell; a native
+// direct session saves to the file the save field names.
 @(gd_method)
 replay_slopball_on_save :: proc(self: ^ReplaySlopball) -> bool {
     if !self.ready || !self.session.ready || !self.session.authority || self.session.fenced {
         return false
     }
 
-    if self.room.ready {
-        return self.online.enabled && rgd.room_save(&self.room) == .None
+    if self.room.ready || gd.IS_WEB {
+        return shellgd.save(&self.shell, self.session, &self.room)
     }
 
-    when gd.IS_WEB {
-        return browser_save_submit(self)
-    }
-
-    result := rgd.session_save(self.session, save_path(self))
+    result := rgd.session_save(self.session, shellgd.save_path(&self.shell))
 
     if result.error != .None {
         gd.set_string(self.ui.save_notice, "text", "Could not save. Check the file path and write access.")
@@ -40,29 +32,29 @@ replay_slopball_on_save :: proc(self: ^ReplaySlopball) -> bool {
     }
 
     frame, _ := rgd.session_authority_state(self.session)
-    self.saved_tick = frame.tick
-    self.saved_hash = u64(replay_slopball_probe_hash(self, gd.Int(frame.tick)))
+    self.shell.saved_tick = frame.tick
+    self.shell.saved_hash = u64(replay_slopball_probe_hash(self, gd.Int(frame.tick)))
     gd.set_string(
         self.ui.save_notice,
         "text",
         fmt.ctprintf("Saved pitch · LEFT %d — %d RIGHT", frame.state.left, frame.state.right),
     )
-    gd.print_str(fmt.tprintf("RSL_SAVED tick=%d hash=%d", self.saved_tick, self.saved_hash))
+    gd.print_str(fmt.tprintf("RSL_SAVED tick=%d hash=%d", self.shell.saved_tick, self.shell.saved_hash))
     return true
 }
 
 @(gd_method)
 replay_slopball_on_resume_solo :: proc(self: ^ReplaySlopball) {
-    connect_pitch(self, "solo", false, true)
+    connect_pitch(self, {role = .Solo, resume = true})
 }
 
 @(gd_method)
 replay_slopball_on_resume_host :: proc(self: ^ReplaySlopball) {
-    connect_pitch(self, "host", false, true)
+    connect_pitch(self, {role = .Host, resume = true})
 }
 
 resume_pitch :: proc(self: ^ReplaySlopball, opts: rgd.Session_Options) -> net.Error {
-    if self.room.ready || slopball_int("RSL_COORD_PORT", 0) != 0 {
+    if self.room.ready || shellgd.setting_int(SHELL, "coord_port", 0) != 0 {
         ui_notice(self, "File resume is available for direct sessions.")
         return .Wrong_Phase
     }
@@ -73,19 +65,18 @@ resume_pitch :: proc(self: ^ReplaySlopball, opts: rgd.Session_Options) -> net.Er
     }
 
     when gd.IS_WEB {
-        slot := &self.browser_save.slot
-        key, valid := browser_save_key(self)
+        cp, ok := shellgd.saved_checkpoint(&self.shell, opts.role)
 
-        if !valid || key != slot.key || opts.role != .Solo || slot.phase != .Ready || !slot.has_checkpoint {
+        if !ok {
             ui_notice(self, "No readable saved match is available in this slot.")
             return .Invalid_Checkpoint
         }
 
-        return restore_pitch(self, &slot.checkpoint, opts)
+        return restore_pitch(self, cp, opts)
     } else {
         cp: game.Checkpoint
         defer net.checkpoint_destroy(&cp)
-        result := storagegd.checkpoint_read(&cp, game.model(), save_path(self), game.CONTENT)
+        result := storagegd.checkpoint_read(&cp, game.model(), shellgd.save_path(&self.shell), game.CONTENT)
 
         if result.error != .None {
             ui_notice(
@@ -162,9 +153,9 @@ restore_pitch :: proc(self: ^ReplaySlopball, cp: ^game.Checkpoint, opts: rgd.Ses
 replay_slopball_save_probe :: proc(self: ^ReplaySlopball, key: string) -> gd.Int {
     switch key {
     case "saved_tick":
-        return gd.Int(self.saved_tick)
+        return gd.Int(self.shell.saved_tick)
     case "saved_hash":
-        return gd.Int(self.saved_hash)
+        return gd.Int(self.shell.saved_hash)
     case "restored_tick":
         return gd.Int(self.restored_tick)
     case "restored_hash":
@@ -227,6 +218,16 @@ observe_save_seed :: proc(self: ^ReplaySlopball, state: own.State(own.Pose2), ac
     )
 }
 
+@(gd_method)
+replay_slopball_browser_save_probe :: proc(self: ^ReplaySlopball, key: string) -> gd.Int {
+    return shellgd.browser_save_probe(&self.shell, key)
+}
+
+@(gd_method)
+replay_slopball_profile_hash :: proc(self: ^ReplaySlopball) -> gd.String {
+    return shellgd.profile_hash(&self.shell)
+}
+
 // Observation of the committed slot or first actual local restore seed.
 @(gd_method)
 replay_slopball_save_pose :: proc(self: ^ReplaySlopball, which: string) -> gd.String {
@@ -235,7 +236,7 @@ replay_slopball_save_pose :: proc(self: ^ReplaySlopball, which: string) -> gd.St
     }
 
     pose :=
-        which == "seed" ? self.save_seed : which == "saved" ? self.browser_save.slot.checkpoint.frame.state.ball.value : self.restored_ball
+        which == "seed" ? self.save_seed : which == "saved" ? self.shell.slot.checkpoint.frame.state.ball.value : self.restored_ball
     return gd.new_string_odin(
         fmt.tprintf(
             "[%v,%v,%v,%v,%v,%v]",

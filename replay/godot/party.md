@@ -1,9 +1,10 @@
 # Party setup shared by games
 
 `Party` durably stores room enrollment requests and credentials, selects recent
-rooms, issues invites, and configures Room. Cavecrawl, Scrapyard, Speedball, and
-Quickdraw use it. Their scene code supplies menus, game options, and recovery
-prerequisites. The game retains responsibility for simulation, loadouts,
+rooms, issues invites, and configures Room. Cavecrawl and Scrapyard use it
+directly; Slopball, Slopball 3D, Claimball, Speedball and Quickdraw use it
+through the [session shell](shell/README.md), which also supplies their party
+menu. The games supply game options and recovery prerequisites. The game retains responsibility for simulation, loadouts,
 progression, and assets required to prepare a checkpoint.
 
 ## Lifecycle

@@ -9,34 +9,36 @@ import auth "godot:replay/authority"
 import sc "godot:replay/schema"
 import rgd "godot:replay/godot"
 import game "../shared/duel"
+import shellgd "godot:replay/godot/shell"
 
-open_session :: proc(self: ^ReplayQuickdraw, initial: game.World, opts: rgd.Session_Options) -> net.Error {
-    if self.online.launch {
-        options, ok := rgd.party_room_options(&self.online.party, opts)
+// A party launch opens the party's Room; RQ_COORD_PORT opens a Room on a
+// local test coordinator; otherwise the run is a direct Session.
+open_session :: proc(
+    self: ^ReplayQuickdraw,
+    initial: game.World,
+    opts: rgd.Session_Options,
+    party: bool,
+) -> net.Error {
+    if party {
+        options, ok := shellgd.room_options(&self.shell, opts)
 
         if !ok {
             return .Invalid_Config
-        }
-
-        options.session.discover_epoch = false
-
-        if opts.role == .Observer {
-            options.session.replication.accept_checkpoints = false
         }
 
         self.session = &self.room.session
         return rgd.room_open(&self.room, r.Frame(game.World){state = initial}, game.model(), options)
     }
 
-    port := quickdraw_int("RQ_COORD_PORT", 0)
+    port := shellgd.setting_int(SHELL, "coord_port", 0)
 
     if port == 0 {
         return rgd.session_open(self.session, r.Frame(game.World){state = initial}, game.model(), opts)
     }
 
-    member := quickdraw_int("RQ_MEMBER", 0)
-    incarnation := quickdraw_int("RQ_INCARNATION", 101)
-    key, valid := control_key(quickdraw_param("RQ_COORD_KEY", ""))
+    member := shellgd.setting_int(SHELL, "member", 0)
+    incarnation := shellgd.setting_int(SHELL, "incarnation", 101)
+    key, valid := control_key(shellgd.setting(SHELL, "coord_key"))
 
     if port < 1 || port > 65535 || member < 1 || member > 3 || incarnation < 1 || !valid {
         return .Invalid_Config
@@ -190,6 +192,11 @@ replay_quickdraw_purchase :: proc(self: ^ReplayQuickdraw) -> bool {
 @(gd_method)
 replay_quickdraw_handoff :: proc(self: ^ReplayQuickdraw) -> bool {
     return rgd.room_handoff(&self.room) == .None
+}
+
+@(gd_method)
+replay_quickdraw_party_probe :: proc(self: ^ReplayQuickdraw, key: string) -> gd.Int {
+    return shellgd.party_probe(&self.shell, self.session, &self.room, key)
 }
 
 // Fault fixture: exercise the legitimate signed Claim RPC while the current

@@ -13,16 +13,21 @@ import game "../shared/pitch"
 import debuggd "godot:replay/godot/debug"
 import inputgd "godot:replay/godot/input"
 import scenegd "godot:replay/godot/scene"
+import shellgd "godot:replay/godot/shell"
 
+// The session shell (replay/godot/shell) fills the name, address, port and
+// save fields, drives the party box, and adjusts the entry buttons and the save,
+// resume and recovery controls for parties and browser saves. The game
+// drives the rest of the lobby, the chat, the scoreboard and the HUD.
 Slopball3D_UI :: struct {
     lobby, score_panel:                       gd.Control,
     viewport_size:                            gd.Vector2,
-    name, address, chat_input, save_path:     gd.Line_Edit,
+    name, address, chat_input:                gd.Line_Edit,
     port:                                     gd.Spin_Box,
     notice, roster, chat_notice, save_notice: gd.Label,
     chat_lines:                               gd.Rich_Text_Label,
     start, leave, save, again:                gd.Button,
-    doors:                                    [4]gd.Button,
+    entries:                                  [4]gd.Button,
     resume:                                   [2]gd.Button,
     cells:                                    [game.SEATS][3]gd.Label,
     revision, epoch:                          u64,
@@ -37,11 +42,9 @@ ui_notice :: proc(self: ^ReplaySlopball3d, text: string) {
 ui_ready :: proc(self: ^ReplaySlopball3d) {
     u := &self.ui
     u.lobby = cast(gd.Control)gd.get_node(self.owner, "UI/Lobby")
-    u.save_path = cast(gd.Line_Edit)gd.get_node(self.owner, "UI/Lobby/Column/Saved/Path")
     u.save_notice = cast(gd.Label)gd.get_node(self.owner, "UI/SaveNotice")
     u.save = cast(gd.Button)gd.get_node(self.owner, "UI/Save")
     gd.connect_to(u.save, "pressed", self.owner, "on_save")
-    gd.connect_to(gd.get_node(self.owner, "UI/Handoff"), "pressed", self.owner, "handoff")
 
     for label, i in ([2]cstring{"Solo", "Host"}) {
         u.resume[i] = cast(gd.Button)gd.get_node(self.owner, fmt.ctprintf("UI/Lobby/Column/Resume/%s", label))
@@ -49,14 +52,6 @@ ui_ready :: proc(self: ^ReplaySlopball3d) {
 
     gd.connect_to(u.resume[0], "pressed", self.owner, "on_resume_solo")
     gd.connect_to(u.resume[1], "pressed", self.owner, "on_resume_host")
-    gd.set_string(
-        u.save_path,
-        "text",
-        fmt.ctprintf(
-            "%s",
-            gd.IS_WEB ? slopball3d_param("RS3_SAVE_SLOT", "pitch") : slopball3d_param("RS3_SAVE", "user://slopball3d.replay"),
-        ),
-    )
     inputgd.bind_key("rsl_save", .F5)
     u.name = cast(gd.Line_Edit)gd.get_node(self.owner, "UI/Lobby/Column/Name/Value")
     u.address = cast(gd.Line_Edit)gd.get_node(self.owner, "UI/Lobby/Column/Address/Value")
@@ -90,11 +85,11 @@ ui_ready :: proc(self: ^ReplaySlopball3d) {
     }
 
     for label, i in ([4]cstring{"Solo", "Host", "Join", "Watch"}) {
-        u.doors[i] = cast(gd.Button)gd.get_node(self.owner, fmt.ctprintf("UI/Lobby/Column/Buttons/%s", label))
+        u.entries[i] = cast(gd.Button)gd.get_node(self.owner, fmt.ctprintf("UI/Lobby/Column/Buttons/%s", label))
     }
 
     for method, i in ([4]cstring{"on_solo", "on_host", "on_join", "on_watch"}) {
-        gd.connect_to(u.doors[i], "pressed", self.owner, method)
+        gd.connect_to(u.entries[i], "pressed", self.owner, method)
     }
 
     gd.connect_to(u.start, "pressed", self.owner, "on_start")
@@ -102,43 +97,45 @@ ui_ready :: proc(self: ^ReplaySlopball3d) {
     gd.connect_to(u.chat_input, "text_submitted", self.owner, "on_chat")
     inputgd.bind_key("rsl_chat", .Enter)
     inputgd.bind_key("rsl_scores", .Tab)
-    profile_ready(self)
-    gd.set_string(u.address, "text", fmt.ctprintf("%s", slopball3d_param("RS3_ADDRESS", "127.0.0.1")))
-    gd.range_set_value(u.port, f64(slopball3d_int("RS3_PORT", 49580)))
     gd.rich_text_label_set_use_bbcode(u.chat_lines, false)
-    ui_frame(self)
 }
 
+// An entry button opens a direct session, or begins a party when a party service is
+// configured; the party's run then arrives from shellgd.frame.
 @(gd_method)
 replay_slopball3d_on_solo :: proc(self: ^ReplaySlopball3d) {
-    connect_pitch(self, "solo", false)
+    on_entry(self, .Solo)
 }
 
 @(gd_method)
 replay_slopball3d_on_host :: proc(self: ^ReplaySlopball3d) {
-    if self.online.enabled {
-        online_begin(self, .Create)
-    } else {
-        connect_pitch(self, "host", true)
-    }
+    on_entry(self, .Host)
 }
 
 @(gd_method)
 replay_slopball3d_on_join :: proc(self: ^ReplaySlopball3d) {
-    if self.online.enabled {
-        online_begin(self, .Join)
-    } else {
-        connect_pitch(self, "client", true)
-    }
+    on_entry(self, .Join)
 }
 
 @(gd_method)
 replay_slopball3d_on_watch :: proc(self: ^ReplaySlopball3d) {
-    if self.online.enabled {
-        online_begin(self, .Join, true)
-    } else {
-        connect_pitch(self, "observer", true)
+    on_entry(self, .Watch)
+}
+
+on_entry :: proc(self: ^ReplaySlopball3d, entry: shellgd.Entry) {
+    if launch, ok := shellgd.enter(&self.shell, entry, self.ready); ok {
+        connect_pitch(self, launch)
     }
+}
+
+@(gd_method)
+replay_slopball3d_on_rejoin_party :: proc(self: ^ReplaySlopball3d) {
+    shellgd.party_rejoin(&self.shell, &self.room, self.ready)
+}
+
+@(gd_method)
+replay_slopball3d_on_copy_party :: proc(self: ^ReplaySlopball3d) {
+    shellgd.party_copy(&self.shell)
 }
 
 @(gd_method)
@@ -175,14 +172,7 @@ replay_slopball3d_on_again :: proc(self: ^ReplaySlopball3d) {
 
 @(gd_method)
 replay_slopball3d_on_leave :: proc(self: ^ReplaySlopball3d) {
-    when gd.IS_WEB {
-        if !self.room.ready && self.browser_save.slot.phase == .Writing {
-            gd.set_string(self.ui.save_notice, "text", "Saving… wait before leaving.")
-            return
-        }
-    }
-
-    if !self.ready {
+    if !self.ready || !shellgd.leave(&self.shell) {
         return
     }
 
@@ -199,7 +189,7 @@ replay_slopball3d_on_leave :: proc(self: ^ReplaySlopball3d) {
     dg.init(&self.diagnostics)
     self.ready, self.have_world, self.reported, self.name_submitted = false, false, false, false
     self.peak_y, self.peak_spin = 0, 0
-    self.saved_tick, self.saved_hash, self.restored_tick, self.restored_hash = 0, 0, 0, 0
+    self.restored_tick, self.restored_hash = 0, 0
     self.restored_exact, self.save_seeded, self.save_seed_checked = false, false, false
     self.restored_ball = {}
     self.save_seed = {}
@@ -283,13 +273,7 @@ ui_input :: proc(self: ^ReplaySlopball3d) -> bool {
         gd.canvas_item_set_visible(u.score_panel, true)
     }
 
-    return(
-        (self.online.enabled && bool(gd.control_has_focus(self.online.code, false))) ||
-        bool(gd.control_has_focus(u.save_path, false)) ||
-        bool(gd.control_has_focus(u.name, false)) ||
-        bool(gd.control_has_focus(u.address, false)) ||
-        bool(gd.control_has_focus(gd.spin_box_get_line_edit(u.port), false)) \
-    )
+    return shellgd.focused(&self.shell)
 }
 
 ui_frame :: proc(self: ^ReplaySlopball3d) {
@@ -299,11 +283,7 @@ ui_frame :: proc(self: ^ReplaySlopball3d) {
         return
     }
 
-    defer {
-        room_ui(self)
-        online_status(self)
-        browser_save_status(self)
-    }
+    defer shellgd.status(&self.shell, self.session, &self.room, self.ready)
 
     size := gd.viewport_get_visible_rect(gd.node_get_viewport(self.owner)).size
 
@@ -354,7 +334,7 @@ ui_frame :: proc(self: ^ReplaySlopball3d) {
     for button in u.resume {
         gd.base_button_set_disabled(
             button,
-            self.ready || !self.views_ready || slopball3d_int("RS3_COORD_PORT", 0) != 0,
+            self.ready || !self.views_ready || shellgd.setting_int(SHELL, "coord_port", 0) != 0,
         )
     }
 
@@ -367,8 +347,8 @@ ui_frame :: proc(self: ^ReplaySlopball3d) {
         self.ready && (self.comms.line_count > 0 || bool(gd.control_has_focus(u.chat_input, false))),
     )
 
-    for door in u.doors {
-        gd.base_button_set_disabled(door, self.ready || !self.views_ready || !profile_available(self))
+    for button in u.entries {
+        gd.base_button_set_disabled(button, self.ready || !self.views_ready || !shellgd.profile_available(&self.shell))
     }
 
     gd.line_edit_set_editable(u.name, !self.ready)

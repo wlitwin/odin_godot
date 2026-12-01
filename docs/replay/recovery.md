@@ -9,7 +9,11 @@ an authority or recover work accepted after its capture tick.
 Use a direct Session for local or direct host/client play. Add Party for
 invitations and enrollment; open Room after admission when coordinated authority
 recovery is required. Room owns and pumps its Session, so drive `party_frame`
-then `room_frame`, rather than also calling `session_frame` yourself.
+then `room_frame`, rather than also calling `session_frame` yourself. The
+[session shell](https://github.com/wlitwin/odin_godot/blob/main/replay/godot/shell/README.md)
+packages the lobby side of this for a game with Solo, Host, Join and Watch
+buttons: launch settings, the player profile, Party, browser saves and their
+controls. Replay Slopball, Slopball 3D, Claimball, Speedball and Quickdraw use it.
 
 Keep these runtime owners at stable addresses and close the outer owners before
 releasing their transport, storage, catalogs, and callbacks. The

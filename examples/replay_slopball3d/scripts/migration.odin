@@ -11,6 +11,7 @@ import auth "godot:replay/authority"
 import sc "godot:replay/schema"
 import rgd "godot:replay/godot"
 import game "../shared/pitch"
+import shellgd "godot:replay/godot/shell"
 
 Physics_Recovery :: struct {
     point:                                   auth.Point,
@@ -20,33 +21,34 @@ Physics_Recovery :: struct {
     seed, restored_pose:                     own.Pose3,
 }
 
-open_session :: proc(self: ^ReplaySlopball3d, initial: game.World, options: rgd.Session_Options) -> net.Error {
-    if self.online.launch {
-        opts, ok := rgd.party_room_options(&self.online.party, options)
+// A party launch opens the party's Room; RS3_COORD_PORT opens a Room on a
+// local test coordinator; otherwise the run is a direct Session.
+open_session :: proc(
+    self: ^ReplaySlopball3d,
+    initial: game.World,
+    options: rgd.Session_Options,
+    party: bool,
+) -> net.Error {
+    if party {
+        opts, ok := shellgd.room_options(&self.shell, options)
 
         if !ok {
             return .Invalid_Config
-        }
-
-        opts.session.discover_epoch = false
-
-        if options.role == .Observer {
-            opts.session.replication.accept_checkpoints = false
         }
 
         self.session = &self.room.session
         return rgd.room_open(&self.room, r.Frame(game.World){state = initial}, game.model(), opts)
     }
 
-    port := slopball3d_int("RS3_COORD_PORT", 0)
+    port := shellgd.setting_int(SHELL, "coord_port", 0)
 
     if port == 0 {
         self.session = &self.standalone
         return rgd.session_open(self.session, r.Frame(game.World){state = initial}, game.model(), options)
     }
 
-    member := slopball3d_int("RS3_MEMBER", 0)
-    key, ok := control_key(slopball3d_param("RS3_COORD_KEY", ""))
+    member := shellgd.setting_int(SHELL, "member", 0)
+    key, ok := control_key(shellgd.setting(SHELL, "coord_key"))
 
     if port < 1 || port > 65535 || member < 1 || member > 3 || !ok {
         return .Invalid_Config
@@ -101,7 +103,7 @@ moving :: proc(w: game.World) -> bool {
 }
 
 observe_recovery :: proc(self: ^ReplaySlopball3d) {
-    if slopball3d_int("RS3_PROBE", slopball3d_int("RS3_COORD_PORT", 0) != 0 ? 1 : 0) != 1 {
+    if shellgd.setting_int(SHELL, "probe", shellgd.setting_int(SHELL, "coord_port", 0) != 0 ? 1 : 0) != 1 {
         return
     }
 
@@ -202,6 +204,11 @@ replay_slopball3d_set_bot :: proc(self: ^ReplaySlopball3d, value: gd.String) {
 @(gd_method)
 replay_slopball3d_handoff :: proc(self: ^ReplaySlopball3d) -> bool {
     return rgd.room_handoff(&self.room) == .None
+}
+
+@(gd_method)
+replay_slopball3d_party_probe :: proc(self: ^ReplaySlopball3d, key: string) -> gd.Int {
+    return shellgd.party_probe(&self.shell, self.session, &self.room, key)
 }
 
 @(gd_method)
@@ -344,25 +351,6 @@ replay_slopball3d_probe_hash :: proc(self: ^ReplaySlopball3d, tick: gd.Int) -> g
     }
 
     return gd.Int(sc.digest(bytes) & 0x7fff_ffff_ffff_ffff)
-}
-
-room_ui :: proc(self: ^ReplaySlopball3d) {
-    handoff := gd.get_node(self.owner, "UI/Handoff")
-    notice := gd.get_node(self.owner, "UI/Recovery")
-    gd.canvas_item_set_visible(
-        cast(gd.Canvas_Item)handoff,
-        self.room.ready && self.session.ready && self.session.authority,
-    )
-    gd.base_button_set_disabled(
-        cast(gd.Button)handoff,
-        !self.room.ready || self.room.phase != .Hosting || self.room.options.successor_seat == 0,
-    )
-    gd.canvas_item_set_visible(cast(gd.Canvas_Item)notice, self.room.ready)
-
-    if self.room.ready {
-        status := rgd.room_backup_status(&self.room)
-        gd.set_string(notice, "text", fmt.ctprintf("%s", rgd.room_recovery_message(&self.room, status)))
-    }
 }
 
 @(gd_method)

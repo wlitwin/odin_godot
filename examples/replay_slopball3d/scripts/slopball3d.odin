@@ -9,7 +9,6 @@ import gd "godot:godot"
 import "godot:gdext"
 import r "godot:replay"
 import p "godot:replay/play"
-import net "godot:replay/net"
 import own "godot:replay/owned"
 import v "godot:replay/view"
 import rgd "godot:replay/godot"
@@ -20,48 +19,53 @@ import lb "godot:replay/lobby"
 import debuggd "godot:replay/godot/debug"
 import inputgd "godot:replay/godot/input"
 import scenegd "godot:replay/godot/scene"
-import storagegd "godot:replay/godot/storage"
+import shellgd "godot:replay/godot/shell"
 
 // This game's Godot-facing Replay instantiations.
 Session :: rgd.Session(game.World, game.Control, game.Action, game.Event, game.SEATS)
 Room :: rgd.Room(game.World, game.Control, game.Action, game.Event, game.SEATS)
-Browser_Checkpoint :: rgd.Browser_Checkpoint(game.World, game.Control, game.Action, game.Event, game.SEATS)
+Shell :: shellgd.Shell(game.World, game.Control, game.Action, game.Event, game.SEATS)
+
+// The lobby around the session: RS3_* launch settings, the player profile,
+// invite parties and browser saves (see replay/godot/shell).
+SHELL :: shellgd.Config {
+    env     = "RS3",
+    name    = "slopball3d",
+    content = game.CONTENT,
+    port    = 49580,
+    player  = "Kicker",
+    slot    = "pitch",
+}
 
 ReplaySlopball3d :: struct {
-    owner:                                                           gd.Node3d,
-    ui:                                                              Slopball3D_UI,
-    comms:                                                           co.Comms,
-    diagnostics:                                                     dg.Diagnostics,
-    online:                                                          Slopball3D_Online,
-    browser_identity:                                                storagegd.Browser_Identity,
-    profile_identity_ready, profile_name_loaded:                     bool,
-    browser_launch:                                                  string,
-    browser_save:                                                    Slopball3D_Browser_Save,
-    identity:                                                        net.Token,
-    display_name:                                                    lb.Name,
-    name_profile:                                                    storagegd.Name_Profile,
-    views_ready, keyboard_captured, profile_enabled, name_submitted: bool,
-    name_sequence:                                                   u64,
-    saved_tick, saved_hash, restored_tick, restored_hash:            u64,
-    restored_exact, save_seeded, save_seed_checked:                  bool,
-    restored_ball, save_seed:                                        own.Pose3,
-    status:                                                          gd.Label `gd:"onready=HUD/Status"`,
-    session:                                                         ^Session,
-    standalone:                                                      Session,
-    room:                                                            Room,
-    recovery_probe:                                                  Physics_Recovery,
-    bodies:                                                          [game.SEATS + 1]scenegd.Body3,
-    body_layers:                                                     [game.SEATS + 1][2]gd.Int,
-    world:                                                           game.World,
-    intent:                                                          [2]i8,
-    buttons:                                                         r.Buttons,
-    bot:                                                             string,
-    ready, have_world, test, reported, bot_selected:                 bool,
-    started_ms, finished_ms, last_revision, probe_tick:              u64,
-    kick_left:                                                       f64,
-    peak_y, peak_spin:                                               f32,
-    kicks, previews, goals_seen:                                     u32,
-    view_round:                                                      u32,
+    owner:                                              gd.Node3d,
+    ui:                                                 Slopball3D_UI,
+    comms:                                              co.Comms,
+    diagnostics:                                        dg.Diagnostics,
+    shell:                                              Shell,
+    display_name:                                       lb.Name,
+    views_ready, keyboard_captured, name_submitted:     bool,
+    name_sequence:                                      u64,
+    restored_tick, restored_hash:                       u64,
+    restored_exact, save_seeded, save_seed_checked:     bool,
+    restored_ball, save_seed:                           own.Pose3,
+    status:                                             gd.Label `gd:"onready=HUD/Status"`,
+    session:                                            ^Session,
+    standalone:                                         Session,
+    room:                                               Room,
+    recovery_probe:                                     Physics_Recovery,
+    bodies:                                             [game.SEATS + 1]scenegd.Body3,
+    body_layers:                                        [game.SEATS + 1][2]gd.Int,
+    world:                                              game.World,
+    intent:                                             [2]i8,
+    buttons:                                            r.Buttons,
+    bot:                                                string,
+    ready, have_world, test, reported, bot_selected:    bool,
+    started_ms, finished_ms, last_revision, probe_tick: u64,
+    kick_left:                                          f64,
+    peak_y, peak_spin:                                  f32,
+    kicks, previews, goals_seen:                        u32,
+    view_round:                                         u32,
 }
 
 replay_slopball3d_ready :: proc(self: ^ReplaySlopball3d) {
@@ -120,66 +124,41 @@ replay_slopball3d_ready :: proc(self: ^ReplaySlopball3d) {
     }
 
     if !self.bot_selected {
-        self.bot = strings.clone(slopball3d_param("RS3_BOT", ""))
+        self.bot = strings.clone(shellgd.setting(SHELL, "bot"))
     }
 
-    self.identity = storagegd.session_token(slopball3d_param("RS3_TOKEN", ""))
     self.views_ready = true
     co.init(&self.comms)
     dg.init(&self.diagnostics)
     reset_bodies(self)
     ui_ready(self)
-    online_ready(self)
-    role := slopball3d_param("RS3_ROLE", slopball3d_int("RS3_COORD_PORT", 0) != 0 ? "host" : "")
 
-    if role != "" {
-        when gd.IS_WEB {
-            self.browser_launch = strings.clone(role)
-        } else {
-            connect_pitch(self, role, false, slopball3d_int("RS3_RESUME", 0) == 1)
-        }
+    // A coordinated test room hosts on its own unless RS3_ROLE says otherwise.
+    role := shellgd.setting_int(SHELL, "coord_port", 0) != 0 ? "host" : ""
+
+    if !shellgd.open(
+        &self.shell,
+        SHELL,
+        game.model(),
+        self.owner,
+        self.status,
+        persist = self.bot == "",
+        role = role,
+    ) {
+        return
     }
 
+    ui_frame(self)
     gd.print_str("REPLAY_SLOPBALL3D_UI_READY")
 }
 
-connect_pitch :: proc(self: ^ReplaySlopball3d, role: string, manual: bool, resume: bool = false) {
-    if self.ready || !self.views_ready || (self.online.party.active && !self.online.launch) {
+connect_pitch :: proc(self: ^ReplaySlopball3d, launch: shellgd.Launch) {
+    if self.ready || !self.views_ready || !shellgd.launch_allowed(&self.shell, launch) {
         return
-    }
-
-    if !profile_available(self) {
-        ui_notice(
-            self,
-            self.name_profile.failed ? "Could not load your saved name. Existing data was kept." : "Loading the player profile…",
-        )
-        return
-    }
-
-    when gd.IS_WEB {
-        if !self.online.launch && role != "solo" {
-            ui_notice(self, "Browser multiplayer uses a configured party service.")
-            return
-        }
     }
 
     options := rgd.SESSION_OPTIONS
-
-    switch role {
-    case "solo":
-        options.role = .Solo
-    case "host":
-        options.role = .Host
-    case "server":
-        options.role = .Server
-    case "client":
-        options.role = .Client
-    case "observer":
-        options.role = .Observer
-    case:
-        return
-    }
-
+    options.role = launch.role
     port := int(gd.range_get_value(self.ui.port))
 
     if port < 1 || port > 65535 {
@@ -196,13 +175,12 @@ connect_pitch :: proc(self: ^ReplaySlopball3d, role: string, manual: bool, resum
         return
     }
 
-    token, profile_ok := profile_connect(self, name)
+    token, profile_ok := shellgd.profile_connect(&self.shell, name)
 
     if !profile_ok {
         return
     }
 
-    self.identity = token
     self.display_name = name
     address := gd.line_edit_get_text(self.ui.address)
     defer gd.free_string(address)
@@ -215,40 +193,43 @@ connect_pitch :: proc(self: ^ReplaySlopball3d, role: string, manual: bool, resum
 
     options.address = fmt.ctprintf("%s", host)
     options.port = u16(port)
-    options.token = self.online.launch ? self.online.party.grant.token : self.identity
-    options.latency_ms, options.jitter_ms = u32(slopball3d_int("RS3_LATENCY", 0)), u32(slopball3d_int("RS3_JITTER", 0))
-    options.loss_permyriad, options.duplicate_permyriad =
-        u32(slopball3d_int("RS3_LOSS", 0)), u32(slopball3d_int("RS3_DUPLICATE", 0))
+    options.token = token
+    options.latency_ms = u32(shellgd.setting_int(SHELL, "latency", 0))
+    options.jitter_ms = u32(shellgd.setting_int(SHELL, "jitter", 0))
+    options.loss_permyriad = u32(shellgd.setting_int(SHELL, "loss", 0))
+    options.duplicate_permyriad = u32(shellgd.setting_int(SHELL, "duplicate", 0))
     options.network.content, options.network.hz, options.network.lead = game.CONTENT, 60, 4
     options.network.snapshot_every, options.network.watch_delay = 1, 3
-    options.discover_epoch = slopball3d_int("RS3_COORD_PORT", 0) == 0 && !self.online.launch
+    options.discover_epoch = shellgd.setting_int(SHELL, "coord_port", 0) == 0
 
     if !rgd.session_comms_enable(&options) || !debuggd.session_diagnostics_enable(&options) {
         ui_notice(self, "Could not configure social channels.")
         return
     }
 
-    minimum := u8(clamp(slopball3d_int("RS3_PLAYERS", manual || options.role == .Solo ? 1 : 2), 1, game.SEATS))
-    goals := u8(clamp(slopball3d_int("RS3_GOALS", 3), 1, 255))
+    minimum := u8(
+        clamp(shellgd.setting_int(SHELL, "players", launch.manual || options.role == .Solo ? 1 : 2), 1, game.SEATS),
+    )
+    goals := u8(clamp(shellgd.setting_int(SHELL, "goals", 3), 1, 255))
     gd.engine_set_physics_ticks_per_second(gd.singleton_engine(), 60)
     err :=
-        resume ? resume_pitch(self, options) : open_session(self, game.initial(options.role == .Server, minimum, goals, manual), options)
+        launch.resume ? resume_pitch(self, options) : open_session(self, game.initial(options.role == .Server, minimum, goals, launch.manual), options, launch.party)
 
     if err != .None {
-        if !resume {
+        if !launch.resume {
             ui_notice(self, fmt.tprintf("Connection failed: %v", err))
         }
 
         return
     }
 
-    self.test = slopball3d_int("RS3_TEST", 0) == 1
-    self.probe_tick = u64(max(slopball3d_int("RS3_PROBE_TICK", 600), 1))
+    self.test = shellgd.setting_int(SHELL, "test", 0) == 1
+    self.probe_tick = u64(max(shellgd.setting_int(SHELL, "probe_tick", 600), 1))
     self.started_ms, self.ready = gd.time_get_ticks_msec(gd.singleton_time()), true
     gd.control_release_focus(self.ui.name)
     gd.control_release_focus(self.ui.address)
     gd.control_release_focus(gd.spin_box_get_line_edit(self.ui.port))
-    ui_notice(self, resume ? "Saved pitch restored." : "Pitch open — start when everyone is ready.")
+    ui_notice(self, launch.resume ? "Saved pitch restored." : "Pitch open — start when everyone is ready.")
     gd.print_str("REPLAY_SLOPBALL3D_READY")
 }
 
@@ -257,10 +238,10 @@ replay_slopball3d_process :: proc(self: ^ReplaySlopball3d, dt: f64) {
         return
     }
 
-    profile_frame(self)
-    browser_save_frame(self)
-    browser_launch_frame(self)
-    online_frame(self)
+    if launch, ok := shellgd.frame(&self.shell, self.session, self.ready); ok {
+        connect_pitch(self, launch)
+    }
+
     self.keyboard_captured = ui_input(self)
     defer ui_frame(self)
 
@@ -577,7 +558,7 @@ replay_slopball3d_physics_process :: proc(self: ^ReplaySlopball3d, dt: f64) {
        distance <= game.DRIBBLE_R * game.DRIBBLE_R &&
        target.position[1] < 0.6 &&
        game.length_sq_xz(direction) > 0 {
-        if slopball3d_int("RS3_PREVIEW", 1) == 1 && scenegd.body3_preview(ball, self.world.ball) {
+        if shellgd.setting_int(SHELL, "preview", 1) == 1 && scenegd.body3_preview(ball, self.world.ball) {
             self.previews += 1
         }
 
@@ -646,13 +627,9 @@ replay_slopball3d_exit_tree :: proc(self: ^ReplaySlopball3d) {
         rgd.session_close(self.session)
     }
 
-    online_close(self)
-    browser_save_close(self)
-    storagegd.browser_identity_close(&self.browser_identity)
-    delete(self.browser_launch)
+    shellgd.close(&self.shell)
     co.destroy(&self.comms)
     dg.destroy(&self.diagnostics)
-    storagegd.name_profile_close(&self.name_profile)
     delete(self.bot)
 }
 

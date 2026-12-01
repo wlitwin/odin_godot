@@ -10,17 +10,22 @@ import game "../shared/pitch"
 import debuggd "godot:replay/godot/debug"
 import inputgd "godot:replay/godot/input"
 import scenegd "godot:replay/godot/scene"
+import shellgd "godot:replay/godot/shell"
 
+// The session shell (replay/godot/shell) fills the name, address, port and
+// save fields, drives the party box, and adjusts the entry buttons and the save,
+// resume and recovery controls for parties and browser saves. The game
+// drives the rest of the lobby, the chat, the scoreboard and the HUD.
 Speedball_UI :: struct {
     lobby, score_panel:                                  gd.Control,
-    name, address, chat_input, save_path:                gd.Line_Edit,
+    name, address, chat_input:                           gd.Line_Edit,
     port:                                                gd.Spin_Box,
     notice, roster, chat_notice, score:                  gd.Label,
     chat_lines:                                          gd.Rich_Text_Label,
     start, leave, again, save:                           gd.Button,
     resume:                                              [2]gd.Button,
     save_notice:                                         gd.Label,
-    doors:                                               [4]gd.Button,
+    entries:                                             [4]gd.Button,
     cells:                                               [game.SEATS][3]gd.Label,
     revision, joined:                                    u64,
     round_seen:                                          u32,
@@ -34,7 +39,6 @@ ui_notice :: proc(self: ^ReplaySpeedball, text: string) {
 
 ui_ready :: proc(self: ^ReplaySpeedball) {
     u := &self.ui
-    u.save_path = cast(gd.Line_Edit)gd.get_node(self.owner, "UI/Lobby/Column/Saved/Path")
     u.save_notice = cast(gd.Label)gd.get_node(self.owner, "UI/SaveNotice")
     u.save = cast(gd.Button)gd.get_node(self.owner, "UI/Save")
     gd.connect_to(u.save, "pressed", self.owner, "on_save")
@@ -45,14 +49,6 @@ ui_ready :: proc(self: ^ReplaySpeedball) {
 
     gd.connect_to(u.resume[0], "pressed", self.owner, "on_resume_solo")
     gd.connect_to(u.resume[1], "pressed", self.owner, "on_resume_host")
-    gd.set_string(
-        u.save_path,
-        "text",
-        fmt.ctprintf(
-            "%s",
-            gd.IS_WEB ? speedball_param("RSB_SAVE_SLOT", "pitch") : speedball_param("RSB_SAVE", "user://speedball.replay"),
-        ),
-    )
     inputgd.bind_key("rsb_save", .F5)
     u.lobby = cast(gd.Control)gd.get_node(self.owner, "UI/Lobby")
     u.name = cast(gd.Line_Edit)gd.get_node(self.owner, "UI/Lobby/Column/Name/Value")
@@ -87,56 +83,57 @@ ui_ready :: proc(self: ^ReplaySpeedball) {
     }
 
     for label, i in ([4]cstring{"Solo", "Host", "Join", "Watch"}) {
-        u.doors[i] = cast(gd.Button)gd.get_node(self.owner, fmt.ctprintf("UI/Lobby/Column/Buttons/%s", label))
+        u.entries[i] = cast(gd.Button)gd.get_node(self.owner, fmt.ctprintf("UI/Lobby/Column/Buttons/%s", label))
     }
 
     for method, i in ([4]cstring{"on_solo", "on_host", "on_join", "on_watch"}) {
-        gd.connect_to(u.doors[i], "pressed", self.owner, method)
+        gd.connect_to(u.entries[i], "pressed", self.owner, method)
     }
 
-    gd.connect_to(gd.get_node(self.owner, "UI/Handoff"), "pressed", self.owner, "handoff")
     gd.connect_to(u.start, "pressed", self.owner, "on_start")
     gd.connect_to(u.leave, "pressed", self.owner, "on_leave")
     gd.connect_to(u.chat_input, "text_submitted", self.owner, "on_chat")
     inputgd.bind_key("rsb_chat", .Enter)
     inputgd.bind_key("rsb_scores", .Tab)
-    profile_ready(self)
-    gd.set_string(u.address, "text", fmt.ctprintf("%s", speedball_param("RSB_ADDRESS", "127.0.0.1")))
-    gd.range_set_value(u.port, f64(speedball_int("RSB_PORT", 49480)))
     gd.rich_text_label_set_use_bbcode(u.chat_lines, false)
-    ui_frame(self)
 }
 
+// An entry button opens a direct session, or begins a party when a party service is
+// configured; the party's run then arrives from shellgd.frame.
 @(gd_method)
 replay_speedball_on_solo :: proc(self: ^ReplaySpeedball) {
-    connect_pitch(self, "solo", false)
+    on_entry(self, .Solo)
 }
 
 @(gd_method)
 replay_speedball_on_host :: proc(self: ^ReplaySpeedball) {
-    if self.online.enabled {
-        online_begin(self, .Create)
-    } else {
-        connect_pitch(self, "host", true)
-    }
+    on_entry(self, .Host)
 }
 
 @(gd_method)
 replay_speedball_on_join :: proc(self: ^ReplaySpeedball) {
-    if self.online.enabled {
-        online_begin(self, .Join)
-    } else {
-        connect_pitch(self, "client", true)
-    }
+    on_entry(self, .Join)
 }
 
 @(gd_method)
 replay_speedball_on_watch :: proc(self: ^ReplaySpeedball) {
-    if self.online.enabled {
-        online_begin(self, .Join, true)
-    } else {
-        connect_pitch(self, "observer", true)
+    on_entry(self, .Watch)
+}
+
+on_entry :: proc(self: ^ReplaySpeedball, entry: shellgd.Entry) {
+    if launch, ok := shellgd.enter(&self.shell, entry, self.ready); ok {
+        connect_pitch(self, launch)
     }
+}
+
+@(gd_method)
+replay_speedball_on_rejoin_party :: proc(self: ^ReplaySpeedball) {
+    shellgd.party_rejoin(&self.shell, &self.room, self.ready)
+}
+
+@(gd_method)
+replay_speedball_on_copy_party :: proc(self: ^ReplaySpeedball) {
+    shellgd.party_copy(&self.shell)
 }
 
 @(gd_method)
@@ -169,7 +166,7 @@ replay_speedball_on_again :: proc(self: ^ReplaySpeedball) {
 
 @(gd_method)
 replay_speedball_on_leave :: proc(self: ^ReplaySpeedball) {
-    if !self.ready {
+    if !self.ready || !shellgd.leave(&self.shell) {
         return
     }
 
@@ -180,7 +177,7 @@ replay_speedball_on_leave :: proc(self: ^ReplaySpeedball) {
     dg.init(&self.diagnostics)
     self.ready, self.done, self.spiked, self.spike_visible, self.own_spike_seen, self.spike_node_start =
         false, false, false, false, false, false
-    self.save_tick, self.save_hash, self.restored_tick, self.restored_hash = 0, 0, 0, 0
+    self.restored_tick, self.restored_hash = 0, 0
     self.restored_exact = false
     gd.set_string(self.ui.save_notice, "text", "")
     self.view_round, self.paint_round = 0, 0
@@ -263,12 +260,7 @@ ui_input :: proc(self: ^ReplaySpeedball) -> bool {
         gd.canvas_item_set_visible(u.score_panel, true)
     }
 
-    return(
-        bool(gd.control_has_focus(u.name, false)) ||
-        bool(gd.control_has_focus(u.address, false)) ||
-        bool(gd.control_has_focus(u.save_path, false)) ||
-        (self.online.enabled && bool(gd.control_has_focus(self.online.code, false))) \
-    )
+    return shellgd.focused(&self.shell)
 }
 
 ui_frame :: proc(self: ^ReplaySpeedball) {
@@ -278,10 +270,7 @@ ui_frame :: proc(self: ^ReplaySpeedball) {
         return
     }
 
-    defer {
-        online_status(self)
-        browser_save_status(self)
-    }
+    defer shellgd.status(&self.shell, self.session, &self.room, self.ready)
 
     frame, ok := rgd.session_authority_state(self.session)
 
@@ -301,7 +290,7 @@ ui_frame :: proc(self: ^ReplaySpeedball) {
     )
 
     for button in u.resume {
-        gd.base_button_set_disabled(button, self.ready || speedball_int("RSB_COORD_PORT", 0) != 0)
+        gd.base_button_set_disabled(button, self.ready || shellgd.setting_int(SHELL, "coord_port", 0) != 0)
     }
 
     can_save := self.ready && self.session.ready && self.session.authority && !self.room.ready && !gd.IS_WEB
@@ -309,11 +298,11 @@ ui_frame :: proc(self: ^ReplaySpeedball) {
     gd.base_button_set_disabled(u.save, !can_save || self.session.fenced)
     gd.canvas_item_set_visible(u.save_notice, self.ready && !self.room.ready)
 
-    for button in u.doors {
-        gd.base_button_set_disabled(button, self.ready || !profile_available(self))
+    for button in u.entries {
+        gd.base_button_set_disabled(button, self.ready || !shellgd.profile_available(&self.shell))
     }
 
-    gd.line_edit_set_editable(u.name, !self.ready && self.profile_name_loaded)
+    gd.line_edit_set_editable(u.name, !self.ready && self.shell.name_loaded)
     gd.line_edit_set_editable(u.address, !self.ready)
     gd.canvas_item_set_visible(
         u.start,
@@ -351,8 +340,6 @@ ui_frame :: proc(self: ^ReplaySpeedball) {
        (self.session.client.phase == .Disconnected || self.session.client.phase == .Rejected) {
         ui_notice(self, "Connection ended — leave to open another pitch.")
     }
-
-    room_ui(self)
 
     if !self.ready {
         gd.set_string(self.status, "text", "Choose Solo, Host, Join or Watch.")

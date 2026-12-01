@@ -11,6 +11,7 @@ import rgd "godot:replay/godot"
 import co "godot:replay/comms"
 import v "godot:replay/view"
 import game "../shared/pitch"
+import shellgd "godot:replay/godot/shell"
 
 Pitch_Recovery :: struct {
     point:         auth.Point,
@@ -19,34 +20,35 @@ Pitch_Recovery :: struct {
     exact, moving: bool,
 }
 
-open_session :: proc(self: ^ReplaySpeedball, initial: game.World, opts: rgd.Session_Options) -> net.Error {
-    if self.online.launch {
-        options, ok := rgd.party_room_options(&self.online.party, opts)
+// A party launch opens the party's Room; RSB_COORD_PORT opens a Room on a
+// local test coordinator; otherwise the run is a direct Session.
+open_session :: proc(
+    self: ^ReplaySpeedball,
+    initial: game.World,
+    opts: rgd.Session_Options,
+    party: bool,
+) -> net.Error {
+    if party {
+        options, ok := shellgd.room_options(&self.shell, opts)
 
         if !ok {
             return .Invalid_Config
-        }
-
-        options.session.discover_epoch = false
-
-        if opts.role == .Observer {
-            options.session.replication.accept_checkpoints = false
         }
 
         self.session = &self.room.session
         return rgd.room_open(&self.room, r.Frame(game.World){state = initial}, game.model(), options)
     }
 
-    port := speedball_int("RSB_COORD_PORT", 0)
+    port := shellgd.setting_int(SHELL, "coord_port", 0)
 
     if port == 0 {
         self.session = &self.standalone
         return rgd.session_open(self.session, r.Frame(game.World){state = initial}, game.model(), opts)
     }
 
-    member := speedball_int("RSB_MEMBER", 0)
-    incarnation := speedball_int("RSB_INCARNATION", 100 + member)
-    key, ok := control_key(speedball_param("RSB_COORD_KEY", ""))
+    member := shellgd.setting_int(SHELL, "member", 0)
+    incarnation := shellgd.setting_int(SHELL, "incarnation", 100 + member)
+    key, ok := control_key(shellgd.setting(SHELL, "coord_key"))
 
     if port < 1 || port > 65535 || member < 1 || member > 3 || incarnation < 1 || !ok {
         return .Invalid_Config
@@ -111,28 +113,14 @@ close_session :: proc(self: ^ReplaySpeedball) {
     self.recovery_probe = {}
 }
 
-room_ui :: proc(self: ^ReplaySpeedball) {
-    handoff := gd.get_node(self.owner, "UI/Handoff")
-    notice := gd.get_node(self.owner, "UI/Recovery")
-    gd.canvas_item_set_visible(
-        cast(gd.Canvas_Item)handoff,
-        self.room.ready && self.session.ready && self.session.authority,
-    )
-    gd.base_button_set_disabled(
-        cast(gd.Button)handoff,
-        !self.room.ready || self.room.phase != .Hosting || self.room.options.successor_seat == 0,
-    )
-    gd.canvas_item_set_visible(cast(gd.Canvas_Item)notice, self.room.ready)
-
-    if self.room.ready {
-        status := rgd.room_backup_status(&self.room)
-        gd.set_string(notice, "text", fmt.ctprintf("%s", rgd.room_recovery_message(&self.room, status)))
-    }
-}
-
 @(gd_method)
 replay_speedball_handoff :: proc(self: ^ReplaySpeedball) -> bool {
     return self.room.ready && rgd.room_handoff(&self.room) == .None
+}
+
+@(gd_method)
+replay_speedball_party_probe :: proc(self: ^ReplaySpeedball, key: string) -> gd.Int {
+    return shellgd.party_probe(&self.shell, self.session, &self.room, key)
 }
 
 @(gd_method)
