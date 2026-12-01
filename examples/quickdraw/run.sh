@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # ----------------------------------------------------------------------------
-# SOLO gate for quickdraw. Proves the SIM-LANE loop runs headless end to end
-# as host-with-no-peers: the lane anchors nothing (the host IS the timeline),
-# the orbit bot strafes through gunner_tick, fires through the world pass,
-# and the shot adjudicates through lane_rewound (judging live — no acked view
-# to rewind to, exactly the spec). Prints QUICKDRAW_SINGLE_OK.
+# Solo test for quickdraw. Runs the simulation-lane loop headless as a host
+# with no other peers: the host's own clock is the lane's timeline, the orbit
+# bot moves and fires through gunner_tick, and the shot is judged through
+# lane_rewound (live, since there is no acknowledged view to rewind to).
+# Prints QUICKDRAW_SINGLE_OK.
 #
 #   nix develop --command bash -c 'bash examples/quickdraw/run.sh'
 # ----------------------------------------------------------------------------
@@ -28,10 +28,11 @@ if grep -qE "signal 11|must be overridden|Required virtual" "$ELOG"; then
 fi
 echo "quickdraw: editor-open smoke clean"
 
-# ---- (2) the solo loop: one orbiting bot, shots into empty air, and THE
-# SHOP: QD_GOLD seeds a one-boot purse, the bot buys at its first frame (a
-# tick-scheduled verb on the authority's own seat), and a second buy never
-# lands — gear guards it locally, the empty purse guards it after.
+# ---- (2) the solo loop: one orbiting bot, shots into empty air, and the
+# shop: QD_GOLD gives enough gold for one pair of boots, the bot buys on its
+# first frame (a command scheduled on the simulation tick, from the
+# authority's own seat), and a second purchase never happens: the gear check
+# refuses it locally, and the empty purse would refuse it after that.
 SLOG="$(mktemp)"; trap 'rm -f "$ELOG" "$SLOG"' EXIT
 set +e
 QD_ROLE=solo QD_BOT=orbit QD_TOKEN=901 QD_GOLD=1 \

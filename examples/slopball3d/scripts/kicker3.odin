@@ -20,9 +20,9 @@ Kicker3 :: struct {
     net_id:  knet.Net_Id,
     pos:     [3]f32 `gd:"owner,wire=f16"`,
     pid:     u8 `gd:"replicate"`, // the seat this avatar belongs to (color + team)
-    mine:    bool, // set by the factory: this peer drives (and streams) this body
-    hx, hz:  f32, // HOST grant-loop scratch: last sampled pose (intent = displacement)
-    painted: bool, // one-shot: skin color + name tag applied
+    mine:    bool, // set in kicker3_spawned: this peer drives (and streams) this body
+    hx, hz:  f32, // host only: pose at the previous ownership check, to measure movement
+    painted: bool, // one-shot: skin color applied
 }
 
 // Team by seat: odd player ids defend the LEFT goal, even the RIGHT — a stable

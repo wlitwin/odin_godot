@@ -2,17 +2,12 @@
 //gd:class Drone
 package quickdraw
 
-// A DRONE — the companion each duelist steers ALONGSIDE their gunner, and
-// kit/sim's MULTI-INPUT showcase. The same player, on the same tick, drives two
-// entities from two DIFFERENT input structs: the gunner reads Gunner_Input, the
-// drone reads Drone_Input, and each ships its own window on the one upstream
-// packet. The drone predicts locally exactly like the avatar — its steer
-// answers your hand THIS instant at any latency — and its timeline never
-// crosses the gunner's: a resim of one leaves the other untouched.
-//
-// It carries no weapon; it exists to prove that a second input class flows the
-// whole distance — sampled, shipped, de-jittered, routed, predicted, resimmed —
-// in a real game beside a first.
+// A drone: the companion each duelist steers alongside their gunner, showing
+// two input classes. On the same tick one player drives two entities from two
+// input structs (Gunner_Input and Drone_Input), each sent as its own window in
+// one upstream packet. The drone is predicted locally like the avatar, and
+// resimulating one leaves the other untouched. It has no weapon; it shows a
+// second input class working end to end in a real game.
 
 import "core:fmt"
 import gd "godot:godot"
@@ -23,17 +18,17 @@ Drone :: struct {
     skin:    gd.Polygon2d `gd:"onready=Skin"`,
     net_id:  knet.Net_Id,
 
-    // The predicted position — server-simulated from the drone's own input,
-    // client-predicted, reconciled. The same predict/interp story as a gunner.
+    // The predicted position: server-simulated from the drone's own input,
+    // client-predicted and reconciled, like a gunner's.
     x, y:    f32 `gd:"predict,interp"`,
 
-    // Delta lane: whose drone (its color; the acid's ownership).
+    // Delta lane: whose drone (sets its color; the test checks ownership).
     pid:     u8 `gd:"replicate"`,
 
     // Local scratch — never on the wire.
     mine:    bool, // set by the census hook: my drone
     painted: bool,
-    home_x:  f32, // first-shown x, for the acid's moved-under-its-own-input edge
+    home_x:  f32, // first-shown x, so the test can see the drone move under its own input
     moved:   bool,
 }
 
@@ -65,8 +60,8 @@ drone_process :: proc(self: ^Drone, delta: f64) {
 
     gd.node2d_set_position(cast(gd.Node2d)self.owner, {self.x, self.y})
 
-    // The acid's edge: MY drone has visibly moved on MY OWN screen — predicted
-    // from the second input class, no round trip. Fires once.
+    // For the test: my drone has visibly moved on my own screen, predicted
+    // from the second input class with no round trip. Prints once.
     if self.mine && !self.moved && self.painted && abs(self.x - self.home_x) > 30 {
         self.moved = true
         gd.print(fmt.tprintf("QD_DRONE_LOCAL x=%.1f dx=%.1f", self.x, self.x - self.home_x))

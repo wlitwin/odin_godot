@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
 # ----------------------------------------------------------------------------
-# THREE-PEER acid for slopball3d (ENet, headless): the 3D engine-physics
-# replication proof. Host (idle) + a striker client + a watcher client. Must
-# show the same contract the 2D pitch proved — seat transfer to the striker,
-# the striker's LOCAL solver drives the goal, host scores it off the streamed
-# pose, match edge everywhere — with the third axis on: gravity, lofted kicks,
-# and a replicated QUATERNION orientation.
+# Three-peer test for slopball3d (ENet, headless) that checks 3D physics
+# replication with an idle host, a striker client and a watcher client. It
+# checks the same things as slopball's test (the striker takes over the ball,
+# its local physics scores, the host detects the goal from the streamed pose,
+# every peer sees the match end) with gravity, lofted kicks and a replicated
+# quaternion rotation.
 #
-# CONVERGENCE: at the same session tick, all three screens report the ball
-# within a few centimeters (SB3_BALL tick=N, positions in cm — interp + f16
-# tolerance). Plumbing = the kit harness; the receipts stay.
-# Prints SLOPBALL3D_NATIVE_OK.
+# Convergence: at the same session tick, all three screens report the ball
+# within a few centimeters (SB3_BALL tick=N, positions in cm; the tolerance
+# covers interpolation and f16). Process handling comes from the template's
+# test harness. Prints SLOPBALL3D_NATIVE_OK.
 # ----------------------------------------------------------------------------
 set -uo pipefail
 ROOT="${ODIN_GODOT_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}"
@@ -75,21 +75,21 @@ three_peers_3d() {
 		expect_absent "$l" "SCRIPT ERROR|signal 11" "runtime errors in $(basename "$l")"
 	done
 
-	# CONVERGENCE: highest tick reported by all three, positions within 40cm
-	# (x and z; y is gravity-parked and comes along for free in the diff), and
-	# the QUATERNION within tolerance per sampled component — the settled
-	# ball's orientation is the end-to-end receipt for the .Quat wire+nlerp
-	# path (a corrupted rotation cannot show up in the position diff).
+	# Convergence: at common ticks, positions within 40 cm (x, y and z; a
+	# resting ball's y is the same on every peer), and the quaternion within
+	# tolerance per sampled component. The settled ball's orientation checks
+	# the rotation's encoding and interpolation end to end, which the position
+	# comparison cannot see.
 	local hpts="$FSLP_LOGS/h.pts" spts="$FSLP_LOGS/s.pts" wpts="$FSLP_LOGS/w.pts"
 	sed -nE 's/.*SB3_BALL tick=([0-9]+) x=(-?[0-9]+) y=(-?[0-9]+) z=(-?[0-9]+) qx=(-?[0-9]+) qw=(-?[0-9]+).*/\1 \2 \3 \4 \5 \6/p' "$hlog" >"$hpts"
 	sed -nE 's/.*SB3_BALL tick=([0-9]+) x=(-?[0-9]+) y=(-?[0-9]+) z=(-?[0-9]+) qx=(-?[0-9]+) qw=(-?[0-9]+).*/\1 \2 \3 \4 \5 \6/p' "$slog" >"$spts"
 	sed -nE 's/.*SB3_BALL tick=([0-9]+) x=(-?[0-9]+) y=(-?[0-9]+) z=(-?[0-9]+) qx=(-?[0-9]+) qw=(-?[0-9]+).*/\1 \2 \3 \4 \5 \6/p' "$wlog" >"$wpts"
-	# Judge the BEST (min-span) common tick, not the last: two-WORLDS
-	# divergence disagrees at EVERY shared tick by meters, while under
-	# machine load the final samples land mid-flight, where an interp
-	# window's honest spread (~30cm at 60Hz, more when frames stretch)
-	# reads as disagreement. The quat gets its own independent min — its
-	# clean moments (settled spin) need not be the position's.
+	# Judge the common tick with the smallest spread, not the last one: peers
+	# whose worlds have split apart disagree by meters at every shared tick,
+	# while under machine load the final samples land mid-flight, where the
+	# normal interpolation spread (about 30 cm at 60 Hz, more when frames
+	# stretch) would read as disagreement. The quaternion gets its own minimum,
+	# because its quiet moments (settled spin) need not match the position's.
 	local verdict
 	verdict=$(awk '
 		function A(v){return v<0?-v:v}
@@ -129,14 +129,14 @@ three_peers_3d() {
 		read -r tick span qspan <<<"$verdict"
 		echo "  convergence: best common tick=$tick span=${span}cm qspan=$qspan"
 		((span<=40)) || { echo "  FAIL: convergence: screens disagree past tolerance at EVERY shared tick (best span ${span}cm)"; FSLP_OK=0; }
-		# Quat tolerance derives from residual SLOW ROLL, not the wire: a
-		# rolling quat churns ~ω/2 per second and sampling skew spreads
-		# ~10-25 units. Corruption (garbage decode, hemisphere flip) shows as
-		# 70-200 at EVERY tick. 40 splits the two decisively.
+		# The quaternion tolerance comes from the ball's remaining slow roll,
+		# not from the network: a rolling quaternion changes by about ω/2 per
+		# second, and sampling skew spreads it by 10-25 units. Corruption (a bad
+		# decode or a sign flip) shows as 70-200 at every tick. 40 separates them.
 		((qspan<=40)) || { echo "  FAIL: convergence: quaternions disagree past tolerance at EVERY shared tick (wire/nlerp)"; FSLP_OK=0; }
-		# And the decisive receipt that rotation CROSSED the wire at all: every
-		# peer must have seen the ball's quat leave identity during the match
-		# (a dead rot field pins qw at 100 on watchers forever).
+		# Check that rotation replicated at all: every peer must have seen the
+		# ball's quaternion leave identity during the match (if the rot field
+		# never replicated, qw would stay at 100 on watchers).
 		for f in "$hpts" "$spts" "$wpts"; do
 			awk 'BEGIN{m=999} {v=$6; if(v<0)v=-v; if(v<m)m=v} END{exit !(m<=50)}' "$f" \
 				|| { echo "  FAIL: quat receipt: $(basename "$f") never left identity — rotation not replicating"; FSLP_OK=0; }

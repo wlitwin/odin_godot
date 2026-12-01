@@ -1,14 +1,11 @@
 package cavecrawl_scripts
 
-// Peer-owned projectile visuals — the zero-felt-lag machinery. Press fire and
-// YOUR screen's rock flies this frame; the host's authoritative rock (the
-// only kind that hurts, see host.odin) flies a beat later and announces the
-// cast so every OTHER screen draws it too. The flying/reaping/contact
-// mechanics live in kit/fx's tracer pool; this file keeps what is the CAVE's:
-// where a rock comes from (rock_fire), who it may hit (rock_targets), and
-// what an impact means (rock_impact — the predicted hp dip through the
-// kcombat.Predicted_Hp overlay, sparks, flash, hud; truth arrives as
-// ordinary deltas and squares the number).
+// Rock visuals drawn by each peer, so a throw feels instant: your screen's
+// rock flies this frame, and the host's authoritative rock (the only kind that
+// deals damage, see host.odin) is announced so every other screen draws it.
+// kit/fx's tracer pool moves rocks and detects contact; this file supplies the
+// game's part: where a rock starts (rock_fire), what it may hit (rock_targets)
+// and what an impact shows (rock_impact: a predicted hp dip, sparks, a flash).
 
 import gd "godot:godot"
 import kboot "godot:kit/boot"
@@ -29,15 +26,15 @@ rock_fire :: proc(shooter: knet.Player_Id, origin: [2]f32, aim: [2]f32) -> (f: k
 
     return kcombat.Fire {
             shooter   = shooter,
-            // The cast's OWN origin (owner truth, leashed in spelunker_throw,
-            // returned as the verb's payload) — NOT the host's lagged copy of
-            // the shooter: the authoritative rock must fly the same line the
-            // shooter's screen saw hit.
+            // The throw's own origin (the owner's position, leashed in
+            // spelunker_throw and returned as the command's payload), not the
+            // host's delayed copy of the shooter: the authoritative rock must
+            // fly the same line the shooter's screen saw hit.
             origin    = {origin.x, origin.y, 0},
             vel       = {dx / n * ROCK_SPEED, dy / n * ROCK_SPEED, 0},
             ttl       = ROCK_TTL,
             kind      = FIRE_ROCK,
-            predicted = true, // the shooter's screen threw its own at cast — its echo skips
+            predicted = true, // the shooter's screen drew its own at throw time, so the announcement skips it
         }, true
 }
 
@@ -46,10 +43,10 @@ add_visual_rock :: proc(self: ^CaveLobby, f: kcombat.Fire) {
     kfx.tracer_add(&self.tracers, self.boot.world, f, "\xE2\x97\x8F", ksess.session_tick_hz(&self.ses))
 }
 
-// Host: a confirmed throw (spelunker_throw_then) launches the AUTHORITATIVE
-// rock (the only kind that hurts) and announces the fire — the lane reaches
-// every screen from there, the host's own included (the loopback), and the
-// shooter's predicted visual (it flew at cast time) skips its own echo.
+// Host: a confirmed throw (spelunker_throw_then) launches the authoritative
+// rock (the only kind that deals damage) and announces it. The announcement
+// reaches every screen, the host's own included, except the shooter's, whose
+// predicted visual already flew at throw time.
 cave_launch_rock :: proc(self: ^CaveLobby, shooter: knet.Player_Id, origin: [2]f32, aim: [2]f32) {
     f, ok := rock_fire(shooter, origin, aim)
 
@@ -64,8 +61,8 @@ cave_launch_rock :: proc(self: ^CaveLobby, shooter: knet.Player_Id, origin: [2]f
     kcombat.fire_announce(&self.ses, f, TAG_FIRE)
 }
 
-// Every screen — the host's included (the announce loops back into this
-// drain): a rock this screen has not drawn yet.
+// Every screen, the host's included (announcements are delivered locally
+// too): a rock this screen has not drawn yet.
 cave_on_fire :: proc(self: ^CaveLobby, f: kcombat.Fire) {
     add_visual_rock(self, f)
 }
@@ -100,10 +97,10 @@ rock_targets :: proc(user: rawptr, shooter: knet.Player_Id) -> []kcombat.Target 
     return targets[:]
 }
 
-// The impact you SEE is the impact you feel: a predicted hp dip (overlay,
-// never the replicated field), sparks at the victim, a red flash tweening
-// back — same frame as visual contact, no round trip. If the host saw a
-// miss, the dip heals back when truth lands.
+// An impact you see takes effect at once: a predicted hp dip (shown on top of
+// the replicated field, never written to it), sparks at the victim, and a red
+// flash fading back, all on the frame of visual contact with no round trip.
+// If the host saw a miss, the dip disappears when the real hp arrives.
 rock_impact :: proc(user: rawptr, hit: kfx.Tracer_Hit) {
     self := cast(^CaveLobby)user
     now := now_s()

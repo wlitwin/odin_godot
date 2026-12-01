@@ -1,13 +1,13 @@
 package quickdraw
 
 // ----------------------------------------------------------------------------
-// util — the arena's shared math (no //gd:class, scriptgen skips this file).
+// util: the arena's shared math. The file has no //gd:class line, so
+// scriptgen generates nothing for it.
 //
-// EVERYTHING here is pure: walls, crates, and the hitscan ray are plain
-// arithmetic, not PhysicsServer calls — which is precisely what makes the
-// movement resimmable (a replay re-runs the identical collision) and the
-// lag-comp probe re-testable against rewound positions. This is the
-// query-based-kinematics rule from docs/kit/sim.md, practiced.
+// Everything here is pure: walls, crates and the hitscan ray are plain
+// arithmetic, not PhysicsServer calls. That makes movement safe to resimulate
+// (a replay reruns the identical collision) and lets the lag-compensated hit
+// test run against rewound positions, as docs/kit/sim.md recommends.
 // ----------------------------------------------------------------------------
 
 import gd "godot:godot"
@@ -27,9 +27,9 @@ DASH_CD :: u16(45) // full cooldown, burst included (~0.75s)
 FIRE_CD :: u16(18) // ~0.3s between shots
 FIRE_RANGE :: f32(800) // arena-wide; walls and crates are the real limit
 
-// The LOB — the slow predicted-spawn projectile (bullet.odin). Slow enough to
-// read and dodge, which is the whole reason its splash lands on server truth,
-// not a rewind.
+// The lob: the slow, predicted-spawn projectile (bullet.odin). It is slow
+// enough to see and dodge, which is why its splash is judged on current server
+// state rather than a rewind.
 LOB_SPEED :: f32(2.6) // ~156 px/s — a touch faster than a running gunner
 LOB_LIFE :: u16(70) // ~1.2s of flight before it lands (~180 px reach)
 LOB_RADIUS :: f32(26) // splash reach at the landing point
@@ -47,14 +47,15 @@ Crate :: struct {
     x0, y0, x1, y1: f32,
 }
 
-// Two cover crates in the TOP band — the reason a duel has footwork, and the
-// bottom half stays a clear firing lane (the acid duels across it). The
-// scene's visual rectangles copy these numbers; the MATH is the collision.
+// Two cover crates in the top band give a duel some footwork, and the bottom
+// half stays clear for shooting (the network test duels across it). The
+// scene's visual rectangles copy these numbers; this arithmetic is the
+// actual collision.
 CRATES :: [2]Crate{{180, 70, 230, 150}, {410, 70, 460, 150}}
 
-// Seats 2 and 3 (the first two joiners) share the clear bottom lane — the
-// duel acid's strafer and deadeye see each other past the crates. A var:
-// constants can't take runtime indices.
+// Seats 2 and 3 (the first two joiners) start in the clear bottom band, so
+// the duel test's strafer and deadeye see each other past the crates. This is
+// a variable because constants cannot be indexed at runtime.
 SPAWNS := [4][2]f32{{60, 60}, {580, 60}, {60, 300}, {580, 300}}
 
 normalized :: proc "contextless" (v: gd.Vector2) -> gd.Vector2 {

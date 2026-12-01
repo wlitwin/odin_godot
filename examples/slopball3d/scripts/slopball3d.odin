@@ -3,23 +3,12 @@
 package slopball3d
 
 // ----------------------------------------------------------------------------
-// SLOPBALL3D — co-op physics soccer in THREE dimensions: the kit's 3D exercise.
-//
-// The 2D slopball proved engine-physics replication (play.Puppet); this example
-// proves the same contract with the third axis turned on: a RigidBody3D ball
-// under REAL GRAVITY, kicked with loft, tumbling — its orientation a replicated
-// quaternion the stream layer nlerps hemisphere-safely — and CharacterBody3D
-// kickers streaming their pose as one [3]f32 field. Same ownership rule:
-//
-//   - each peer move_and_slides only its OWN kicker (XZ plane) and owner-streams it;
-//   - exactly one peer simulates the ball (play.Puppet3 freezes it everywhere
-//     else), and the HOST hands that seat to the LAST TOUCHER by the same
-//     proximity arbitration the 2D pitch tuned (anticipatory radius, sticky
-//     possession, intent gating, held challenges);
-//   - goals, score, and the match are host-authoritative fields on the ball.
-//
-// The file map mirrors slopball exactly. Acid: run.sh (solo), native_run.sh
-// (3 peers, centimeter convergence).
+// Slopball3d: slopball in 3D. The RigidBody3D ball falls under gravity, is
+// kicked with loft and tumbles; its rotation replicates as a quaternion. Each
+// peer moves its own CharacterBody3D kicker and streams its pose; one peer at a
+// time simulates the ball through play.Puppet3, and the host gives that job to
+// the last player to touch it. The files match slopball's. Tests: run.sh (solo)
+// and native_run.sh (three peers, positions compared in centimeters).
 // ----------------------------------------------------------------------------
 
 import "core:fmt"
@@ -31,27 +20,27 @@ import ksess "godot:kit/session"
 import kui "godot:kit/ui"
 import play "godot:play"
 
-MSG_SESSION :: u8(0) // all kit/session traffic under one game byte
+MSG_SESSION :: u8(0) // the message-kind byte that carries all kit/session traffic
 
-// (KICKER3_TYPE/BALL3_TYPE are GENERATED from the scene fields' entity= tags —
-// each tag declares what its scene bodies and the entity's stable wire id.)
+// KICKER3_TYPE and BALL3_TYPE are generated from the entity= tags on the scene
+// fields below. Each tag names the entity type and its stable wire number.
 
 DEFAULT_PORT :: 4189
 
 // Meters and meters/second — the 2D pitch's pixel numbers divided by 40.
 KICKER_SPEED :: f32(3.75)
-KICK_REACH :: f32(0.65) // boot-kick range
+KICK_REACH :: f32(0.65) // how close the ball must be to kick it
 KICK_POWER :: f32(6.5) // horizontal impulse (ball mass 1: ~its Δv)
-KICK_LOFT :: f32(2.2) // upward component — a 3D kick ARCS (and tests y + tumble)
+KICK_LOFT :: f32(2.2) // upward component: a 3D kick arcs, which also exercises y and rotation
 DRIBBLE_R :: f32(0.55) // contact-nudge range (capsule 0.25 + ball 0.2 + a hair)
 DRIBBLE_NUDGE :: f32(0.35) // per-contact-frame impulse — a push, not a shot
-TOUCH_R :: f32(1.1) // ANTICIPATORY seat radius (see slopball: the grant round trip)
-GRANT_COOL :: 0.45 // seconds between seat grants — no thrash in a scrum
-GRANT_EDGE :: f32(0.3) // a challenger must be this much CLOSER than the sitting owner
-CHALLENGE_HOLD :: 0.3 // a MOVING ball changes hands only after a held advantage
+TOUCH_R :: f32(1.1) // ownership radius, wider than contact on purpose (see slopball: a grant takes a round trip)
+GRANT_COOL :: 0.45 // minimum seconds between ball-ownership grants, so a crowd does not flip it every tick
+GRANT_EDGE :: f32(0.3) // a challenger must be this much closer than the current owner
+CHALLENGE_HOLD :: 0.3 // a moving ball changes owner only after the challenger stays closer this long
 BALL_SLOW :: f32(1.5) // m/s: under this the ball is "at rest" — first touch grants instantly
-INTENT_SPEED :: f32(0.015) // m/tick of challenger motion: statues never claim
-CONTACT_R :: f32(0.55) // true contact: at this range a held claim resolves fast
+INTENT_SPEED :: f32(0.015) // m/tick a challenger must move: a kicker standing still never takes ownership
+CONTACT_R :: f32(0.55) // touching distance: inside it a challenger waits only a third of CHALLENGE_HOLD
 KICKOFF_HOLD :: 1.2 // ball frozen at center after a goal/kickoff
 GOAL_MOUTH_NEAR :: f32(3.25) // the mouth spans this z range on both goal lines
 GOAL_MOUTH_FAR :: f32(5.75)
@@ -69,9 +58,9 @@ Slopball3 :: struct {
     running:         bool, // transport up (hosting or joining)
     started:         bool, // the world reached this peer
 
-    // The authored bodies. Each tag's `entity=Name:id` IS the factory
-    // declaration — scriptgen generates the TYPE consts + the kind table,
-    // and kboot.boot_entities (ready(), below) instantiates/frees them.
+    // The scene for each entity type. Each `entity=Name:id` tag declares a
+    // factory entry: scriptgen generates the type constants and the factory
+    // table, and the generated attach (in ready(), below) creates and frees them.
     kicker_scene:    ^gd.Resource `gd:"entity=Kicker3:1"`,
     ball_scene:      ^gd.Resource `gd:"entity=Ball3:2"`,
     kickers:         map[knet.Net_Id]^Kicker3,
@@ -81,28 +70,27 @@ Slopball3 :: struct {
     ball_id:         knet.Net_Id,
 
     // Host scratch (empty elsewhere).
-    grant_at:        f64, // last seat grant (GRANT_COOL)
+    grant_at:        f64, // earliest time of the next ball-ownership grant (GRANT_COOL)
     challenger:      knet.Player_Id, // who is contesting the moving ball...
     challenge_since: f64, // ...and since when (CHALLENGE_HOLD)
     kickoff_at:      f64, // until when the ball rests at center
     goals_to:        int, // first to N takes the match (SLOP3_GOALS)
 
-    // Presentation + acid. (The old seen_l/seen_r/seen_won mirrors are GONE —
-    // the ball3_score_edge half below receives the net change directly.)
-    netgraph:        kui.Netgraph, // the "is it healthy?" overlay — coop form + the traffic row
+    // Presentation and test state.
+    netgraph:        kui.Netgraph, // network overlay: coop statistics and the traffic row
     auto_peers:      int, // env role: auto-start when this many are seated (0 = lobby UI)
     bot:             string, // SLOP3_BOT: "", "striker", "chaser", "idle"
     kick_cool:       f64,
     report_tick:     u64, // last SB3_BALL print (convergence probe)
-    done:            bool, // acid: SLOPBALL3D_DONE printed
+    done:            bool, // test: SLOPBALL3D_DONE printed
 }
 
 now_s :: knet.now_s
 
 slopball3_ready :: proc(self: ^Slopball3) {
-    // Same pipeline the 2D pitch needed: 60Hz streams, ~3-keyframe interp
-    // window, and the SOLVER stepped at the net rate (a 120Hz session over
-    // 60Hz physics just streams duplicate poses).
+    // The same timing as the 2D slopball: 60 Hz streams, an interpolation
+    // delay of about three samples, and physics stepped at the network rate
+    // (a 120 Hz session over 60 Hz physics would only stream duplicate poses).
     hz := gd.env_int("SLOP3_HZ", 60)
     net_cfg := kboot.network_profile(.Friends_Coop)
     net_cfg.session.tick_hz = hz
@@ -115,7 +103,7 @@ slopball3_ready :: proc(self: ^Slopball3) {
         self,
         kboot.Options {
             msg_kind = MSG_SESSION,
-            env      = "SLOP3", // SLOP3_PORT/_NAME/_TOKEN identity + the SLOP3_LATENCY shim
+            env      = "SLOP3", // launch settings SLOP3_PORT/_NAME/_TOKEN, plus SLOP3_LATENCY link simulation
             spatial  = true, // 3D game: Node3D stage/world containers
         },
         net_cfg,
@@ -123,17 +111,17 @@ slopball3_ready :: proc(self: ^Slopball3) {
         return
     }
 
-    // The factory, written by nobody: the generated table (from the entity=
-    // tags above) makes/frees under boot.world; world.odin's *_spawned/
-    // *_freed hooks keep the kicker/ball census.
+    // The generated factory (from the entity= tags above) creates and frees
+    // the scenes under boot.world; world.odin's *_spawned and *_freed hooks
+    // keep this struct's kicker maps and ball pointer current.
     self.goals_to = gd.env_int("SLOP3_GOALS", 3)
     self.bot = gd.env_string("SLOP3_BOT", "", context.allocator)
     self.netgraph = kui.netgraph_make(self.owner)
     kui.netgraph_show(&self.netgraph, true)
     install_controls()
 
-    // Headless drivers pick a role from the env (the acid path); humans get
-    // the lobby. `solo` is host-with-no-peers: the same code, nobody joins.
+    // Test scripts pick a role through SLOP3_ROLE; without it the player uses
+    // the lobby. `solo` hosts and starts at once: the same code, nobody joins.
     role := gd.env_string("SLOP3_ROLE", "")
 
     switch role {
@@ -147,9 +135,9 @@ slopball3_ready :: proc(self: ^Slopball3) {
         slopball3_on_host(self)
     }
 
-    // Scripted matches auto-start when the pitch fills — checked wherever the
-    // count can change: here (solo seats only me) and on each join's
-    // authority consequence (slopball3_player_joined_then).
+    // A scripted match starts once enough players are seated. The count is
+    // checked wherever it can change: here (a solo host is the only player)
+    // and in slopball3_player_joined_then, which runs on each join.
     slopball3_try_start(self)
     gd.print("SB3_UI_READY")
 }
@@ -160,7 +148,7 @@ slopball3_try_start :: proc(self: ^Slopball3) {
     }
 
     if ksess.session_count(&self.ses, connected_only = true) >= self.auto_peers {
-        slopball3_on_start(self) // self-gating: non-hosts and re-calls no-op
+        slopball3_on_start(self) // does nothing on non-hosts or once the match has started
     }
 }
 
@@ -173,9 +161,9 @@ slopball3_process :: proc(self: ^Slopball3, delta: f64) {
 
     if self.started {
         drive_my_kicker(self, delta)
-        // The authority's fixed steps, role-free at the call site: the
-        // generated slopball3_step holds the host gate (clients no-op) and
-        // runs the same-frame edge pass after the loop.
+        // Run the authority step once per network tick. The generated
+        // slopball3_step does nothing on clients, and runs the same-frame edge
+        // pass after the loop.
         slopball3_step(self, ticks)
         ball_report(self)
     }
@@ -183,21 +171,22 @@ slopball3_process :: proc(self: ^Slopball3, delta: f64) {
     // Complete co-op link, traffic, malformed, policy, and rate telemetry.
     kui.netgraph_refresh(&self.netgraph, kboot.boot_net_stats(&self.boot))
 
-    // The game's event reactions are the name-paired halves below; the
-    // generated slopball3_events holds the switch and every role gate.
+    // The game's session event handlers are the @(gd_half) procedures below,
+    // matched by name. The generated slopball3_events dispatches each event
+    // and applies the role checks.
     slopball3_events(self, events)
 }
 
-// ---- session event halves ---------------------------------------------------
+// ---- session event handlers -------------------------------------------------
 
 @(gd_half)
 slopball3_welcomed :: proc(self: ^Slopball3, me: knet.Player_Id) {
     gd.print(fmt.tprintf("SB3_SEATED me=%d", u64(me)))
 }
 
-// The join's authority consequence: word the arrival, field a drop-in kicker,
-// start the scripted match when the pitch fills — is_host-free (the generated
-// dispatch holds the gate).
+// Runs on the authority when a player joins: announce the arrival, spawn a
+// kicker for a new player who joins mid-match, and start a scripted match once
+// enough players are seated. The generated dispatch calls it only on the host.
 @(gd_half)
 slopball3_player_joined_then :: proc(self: ^Slopball3, id: knet.Player_Id, rejoin: bool) {
     if p, ok := ksess.session_player(&self.ses, id); ok {
@@ -211,9 +200,9 @@ slopball3_player_joined_then :: proc(self: ^Slopball3, id: knet.Player_Id, rejoi
     slopball3_try_start(self)
 }
 
-// The seat outlives the socket, but the SIM must not: a ball owned by the
-// leaver would freeze mid-air on every screen. Authority consequence — the
-// host reclaims the seat.
+// A player who leaves keeps their seat, but must not keep the ball: a ball
+// owned by someone who left would freeze mid-air on every screen. Runs on the
+// authority, which takes ball ownership back.
 @(gd_half)
 slopball3_player_left_then :: proc(self: ^Slopball3, id: knet.Player_Id) {
     if self.ball != nil && ksess.session_owner_of(&self.ses, self.ball_id) == id {
@@ -228,22 +217,23 @@ slopball3_host_left :: proc(self: ^Slopball3) {
     gd.print("SB3_HOST_LEFT")
 }
 
-// The world reached this peer — and the ball's INITIAL dress: adopt the
-// current seat (a late joiner may arrive while a client already simulates)
-// and paint a mid-match score (spawn values seed the edge silently — a
-// baseline, not an edge).
+// Runs on every peer once an entity's spawn fields have arrived. The first
+// spawn means the world has reached this peer. For the ball, apply the current
+// owner (a late joiner may arrive while a client is simulating it) and show a
+// score already in progress: spawn values set the baseline for
+// ball3_score_edge without firing it.
 @(gd_half)
 slopball3_entity_spawned :: proc(self: ^Slopball3, id: knet.Net_Id, type: ksess.Entity_Type, owner: knet.Player_Id) {
     if type == KICKER3_TYPE {
         if k, ok := kicker3_of(&self.boot, id); ok {
-            // BORN = the fields are set: the BODY adopts the spawned pos once
-            // (the scene instanced it at the origin, inside the corner walls).
-            // Same frame as the spawn on every role — the host's fires inside
-            // boot_spawn_send — so nothing ever sees it unplaced.
+            // The spawn fields are set, so move the body to the spawned pos
+            // once (the scene instanced it at the origin, inside the corner
+            // walls). This runs on the spawn frame on every peer (on the host,
+            // from inside boot_spawn_send), so nothing sees the body unplaced.
             gd.node3d_set_position(cast(gd.Node3d)k.owner, k.pos)
 
             if k.mine {
-                self.me_kick = k // MINE from birth (the census set `mine`; this is the dressed body)
+                self.me_kick = k // kicker3_spawned set `mine`; the body is now placed
             }
         }
     }
@@ -256,7 +246,7 @@ slopball3_entity_spawned :: proc(self: ^Slopball3, id: knet.Net_Id, type: ksess.
     }
 
     if id == self.ball_id && self.ball != nil {
-        play.puppet3_born(&self.ball.puppet) // the BODY on the spawned fields, before the seat (see play.puppet_born)
+        play.puppet3_born(&self.ball.puppet) // place the body from the spawned fields before choosing its simulator
         seat_ball(self, ksess.session_owner_of(&self.ses, id))
 
         if self.ball.score.l != 0 || self.ball.score.r != 0 {
@@ -287,8 +277,8 @@ slopball3_join_failed :: proc(self: ^Slopball3) {
     gd.print("SB3_JOIN_FAILED")
 }
 
-// seat_ball — the Puppet3 handoff: whoever the session names, that peer's
-// solver wakes; everyone else's freezes.
+// seat_ball hands the ball's simulation to `owner`: that peer's physics solver
+// runs the body, and every other peer freezes it and follows the stream.
 seat_ball :: proc(self: ^Slopball3, owner: knet.Player_Id) {
     if self.ball == nil {
         return
@@ -301,12 +291,11 @@ seat_ball :: proc(self: ^Slopball3, owner: knet.Player_Id) {
     play.puppet3_seat(&self.ball.puppet, owner == self.ses.me)
 }
 
-// THE SCOREBOARD EDGE — every peer narrates goals and the match end from
-// REPLICATED score bytes (the host never sends a "goal!" message; the state
-// IS the news). Score is ONE co-located field, so a goal that moves l and won
-// together fires ONCE with the whole old/new — the seen_* mirrors are gone,
-// and first sight (a late joiner's 3—2) seeds silently by design (dressed on
-// slopball3_entity_spawned above).
+// Runs on every peer when the replicated score changes, so goals and the match
+// result need no separate message from the host. Score is one field, so a goal
+// that changes both a team's count and `won` fires this once with the whole old
+// and new values. A late joiner's initial score (say 3-2) sets the baseline
+// without firing it; slopball3_entity_spawned above shows it instead.
 @(gd_half)
 ball3_score_edge :: proc(g: ^Slopball3, self: ^Ball3, old, new: Score) {
     if new.l != old.l || new.r != old.r {
@@ -326,9 +315,9 @@ ball3_score_edge :: proc(g: ^Slopball3, self: ^Ball3, old, new: Score) {
     }
 }
 
-// ball_report — the acid's convergence probe: every peer prints the ball's
-// spot in CENTIMETERS (integers keep the harness in plain shell math) at the
-// same session ticks, so the harness can diff screens.
+// ball_report prints the ball's position in centimeters on every peer at the
+// same session ticks, so native_run.sh can check that all screens agree.
+// Whole centimeters keep the test's arithmetic in plain shell integers.
 ball_report :: proc(self: ^Slopball3) {
     if self.ball == nil {
         return
@@ -350,9 +339,9 @@ ball_report :: proc(self: ^Slopball3) {
     }
 
     p := self.ball.puppet.pos
-    q := transmute([4]f32)self.ball.puppet.rot // the quat receipt: a settled ball's
-    // orientation must agree across screens — garbage in the wire round trip or the
-    // nlerp would show here even though the POSITION diff can't see it.
+    q := transmute([4]f32)self.ball.puppet.rot // rotation check: a settled ball's
+    // orientation must agree across screens. An error in the quaternion's encoding
+    // or interpolation shows here even though the position comparison cannot see it.
     bp := gd.node3d_get_position(cast(gd.Node3d)self.ball.owner)
     gd.print(
         fmt.tprintf(

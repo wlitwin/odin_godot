@@ -3,19 +3,12 @@
 package speedball
 
 // ----------------------------------------------------------------------------
-// SPEEDBALL — slopball's contested twin, and the predict-the-contested-object
-// showcase. Same game, the OTHER netcode: where slopball hands the ball's
-// SIMULATION SEAT to the last toucher (peer-authoritative, play.Puppet),
-// speedball keeps one authority and lets EVERY peer predict the ball
-// (`@(gd_tick="contested")`, ball.odin). Your touches and kicks resolve on
-// your own screen the frame you make them at any latency; the server's word
-// reconciles the fights; the glide hides the losses. Read the two games side
-// by side to pick a model — that comparison is the point of this example.
-//
-// The world pass here is PURE SIM (contact + kicks, every peer, resim
-// included) — no role gates: it only touches predicted state, driven by
-// inputs. Consequences stay name-paired: ball_tick_then lands the score on
-// the delta lane; the goal reset itself is predicted (ball.odin).
+// Speedball: slopball's game with a different network model. One authority
+// simulates everything, and every peer predicts the ball (@(gd_tick="contested"),
+// ball.odin) and, through echoed inputs, every kicker, so your touches and kicks
+// show on your own screen at once at any latency. The server settles conflicts
+// and smoothing hides the corrections. Read it beside slopball (owner-simulated
+// physics) and claimball (claims) to choose a model.
 // ----------------------------------------------------------------------------
 
 import "core:fmt"
@@ -46,19 +39,20 @@ Speedball :: struct {
     kicker_scene: ^gd.Resource `gd:"entity=Kicker:1"`,
     ball_scene:   ^gd.Resource `gd:"entity=Ball:2"`,
 
-    // The census is GENERATED (kicker_of / kicker_all / kicker_owned_by) —
-    // what's left is the hot pointers the sample, bots, and probes poke.
+    // The generated census answers entity queries (kicker_of, kicker_all,
+    // kicker_owned_by). These fields cache the pointers that input sampling,
+    // the bots and the test probes read.
     me_kick:      ^Kicker,
     ball:         ^Ball,
     goals_to:     u8,
 
-    // Presentation edges + the acid's probes.
+    // Presentation state and test probes.
     auto_peers:   int,
     bot:          string, // SPB_BOT: "" | "striker" | "spiker" | "idle"
     done:         bool,
-    spiked:       bool, // the spiker's one burst fired (two verbs, one RTT — the chain)
-    spike_seen:   bool, // the acid's local-effect edge landed
-    spike_from:   [2]f32, // where the ball stood at issue — displacement proves the local apply
+    spiked:       bool, // the spiker bot sent its burst (two spikes within one round trip)
+    spike_seen:   bool, // the test saw the spike move the ball locally
+    spike_from:   [2]f32, // ball position when the spike was sent; moving away from it shows the local prediction
 }
 
 now_s :: knet.now_s
@@ -69,27 +63,28 @@ speedball_ready :: proc(self: ^Speedball) {
     net_cfg.lane.echo_inputs = true
     net_cfg.lane.tolerance = 0.5
 
-    // (The wire-contract version gate is on by default — the generated guard
-    // file registers NET_FINGERPRINT as the session default at load.) The
+    // The wire fingerprint check needs no setup: generated code registers
+    // NET_FINGERPRINT as the session default when the library loads. The
     // lobby text and the minimum player count come from the Session group in
     // speedball.tscn.
     if !speedball_net_attach(
         self,
         kboot.Options {
             msg_kind = MSG_SESSION,
-            env      = "SPB", // SPB_PORT/_NAME/_TOKEN identity + the SPB_LATENCY shim
+            env      = "SPB", // launch settings SPB_PORT/_NAME/_TOKEN, plus SPB_LATENCY link simulation
         },
         net_cfg,
     ) {
         return
     }
 
-    // PREDICT-WORLD: batches echo every player's held input, every peer ticks
-    // every kicker AND the ball — one timeline for the whole pitch (the
-    // Rocket League model). No claim dance; constant small glided corrections
-    // on remote avatars instead of delayed-but-accurate ones.
-    // tolerance: sub-half-pixel held-input drift rides uncorrected — the
-    // reconcile fires on real divergence, not float noise.
+    // Predict-world: snapshot batches echo every player's held input, so every
+    // peer ticks every kicker and the ball, one predicted timeline for the
+    // whole pitch (the model Rocket League uses). No claims are needed; in
+    // exchange, remote avatars get frequent small smoothed corrections
+    // instead of being shown late but exactly.
+    // tolerance: held-input drift under half a pixel is left uncorrected, so
+    // reconciliation fires on real divergence, not float noise.
     install_controls()
     self.bot = gd.env_string("SPB_BOT", "", context.allocator)
     self.goals_to = u8(gd.env_int("SPB_GOALS", 3))
@@ -110,9 +105,9 @@ speedball_ready :: proc(self: ^Speedball) {
         speedball_on_serve(self)
     }
 
-    // Scripted matches auto-start when the pitch fills — checked wherever the
-    // count can change: here (solo seats only me) and on each join's
-    // authority consequence (speedball_player_joined_then).
+    // A scripted match starts once enough players are seated. The count is
+    // checked wherever it can change: here (a solo host is the only player)
+    // and in speedball_player_joined_then, which runs on each join.
     speedball_try_start(self)
     gd.print("SPB_UI_READY")
 }
@@ -123,7 +118,7 @@ speedball_try_start :: proc(self: ^Speedball) {
     }
 
     if ksess.session_count(&self.ses, connected_only = true, players_only = true) >= self.auto_peers {
-        speedball_on_start(self) // self-gating: non-hosts and re-calls no-op
+        speedball_on_start(self) // does nothing on non-hosts or once the match has started
     }
 }
 
@@ -134,11 +129,12 @@ speedball_process :: proc(self: ^Speedball, delta: f64) {
 
     events, _, _ := kboot.boot_pump(&self.boot, delta, now_s())
 
-    // THE SPIKE DOOR — a verb on the contested ball, issued like any command
-    // (a key edge, or the spiker bot's one two-verb burst — two schedules
-    // inside one RTT, riding the pending chain). The displacement watch is
-    // the acid's proof that MY screen's ball answered within a tick or two,
-    // a full round trip before the authority's word could return.
+    // The spike: a command on the contested ball, issued like any command,
+    // from a key press or from the spiker bot's single burst of two spikes
+    // within one round trip (the second is scheduled while the first is still
+    // pending). The displacement check below lets the test show that my
+    // screen's ball reacted within a tick or two, a full round trip before the
+    // authority's verdict could arrive.
     if self.me_kick != nil && self.ball != nil {
         b := self.ball
         me := self.me_kick
@@ -154,7 +150,7 @@ speedball_process :: proc(self: ^Speedball, delta: f64) {
             if !self.spiked {
                 self.spiked = true
                 self.spike_from = {b.roll.x, b.roll.y}
-                _ = ball_spike_cmd(&self.boot, b, me.run.x, me.run.y) // the burst's second verb
+                _ = ball_spike_cmd(&self.boot, b, me.run.x, me.run.y) // the burst's second spike
                 gd.print(fmt.tprintf("SPB_SPIKE_SENT tick=%d", ksim.lane_now(&self.lane)))
             }
         }
@@ -170,21 +166,22 @@ speedball_process :: proc(self: ^Speedball, delta: f64) {
         }
     }
 
-    // The event reactions are the name-paired halves below; the generated
-    // speedball_events holds the switch and every role gate.
+    // The session event handlers are the @(gd_half) procedures below, matched
+    // by name. The generated speedball_events dispatches each event and
+    // applies the role checks.
     speedball_events(self, events)
 }
 
-// ---- session event halves ---------------------------------------------------
+// ---- session event handlers -------------------------------------------------
 
 @(gd_half)
 speedball_welcomed :: proc(self: ^Speedball, me: knet.Player_Id) {
     gd.print(fmt.tprintf("SPB_SEATED me=%d", u64(me)))
 }
 
-// The join's authority consequence: word the arrival, field a late joiner,
-// start the scripted match when the pitch fills — is_host-free (the
-// generated dispatch holds the gate).
+// Runs on the authority when a player joins: announce the arrival, spawn a
+// kicker for a new player who joins mid-match, and start a scripted match once
+// enough players are seated. The generated dispatch calls it only on the host.
 @(gd_half)
 speedball_player_joined_then :: proc(self: ^Speedball, id: knet.Player_Id, rejoin: bool) {
     if p, ok := ksess.session_player(&self.ses, id); ok {
@@ -204,20 +201,21 @@ speedball_host_left :: proc(self: ^Speedball) {
     gd.print("SPB_HOST_LEFT")
 }
 
-// The scoreboard's INITIAL dress — a late joiner's 3—2 — rides this half, on
-// the event (fields are set), never in the ball_spawned census hook (it
-// fires before the spawn tuple applies); the edge half stays silent on
-// first sight by design (a baseline, not an edge).
+// Runs on every peer once an entity's spawn fields have arrived. A late
+// joiner's initial score (say 3-2) is shown here, not in the ball_spawned
+// census hook, which runs before the spawn fields are applied; ball_score_edge
+// does not fire for initial values, which are a baseline.
 @(gd_half)
 speedball_entity_spawned :: proc(self: ^Speedball, id: knet.Net_Id, type: ksess.Entity_Type, owner: knet.Player_Id) {
     _ = owner
 
-    // BORN = the fields are set: the node's FIRST placement, here — not in the
-    // entity's _process (Godot runs no _process on a node added mid-_process:
-    // every host-step spawn, every arrival under delay — the spawn frame
-    // would render at the origin). The per-frame _process carries it on; a
-    // predicted entity reads its presented pose (lane_present ran in the
-    // pump, before this dispatch). (docs/kit/boot.md.)
+    // The spawn fields are set, so place the node here for the first time
+    // instead of waiting for the entity's _process. Godot does not call
+    // _process on a node added during another node's _process, which is when
+    // host-step spawns and delayed arrivals happen, so the spawn frame would
+    // otherwise render at the origin. From then on the entity's _process
+    // keeps it placed; a predicted entity reads its presented pose, because
+    // lane_present ran in the pump before this dispatch.
     if node, has := kboot.boot_node(&self.boot, id); has {
         switch type {
         case KICKER_TYPE:
@@ -248,16 +246,13 @@ speedball_join_failed :: proc(self: ^Speedball) {
     gd.print("SPB_JOIN_FAILED")
 }
 
-// THE SCOREBOARD EDGE — every peer narrates goals and the match from
-// REPLICATED state, but the seen_* mirrors and the per-frame compare are
-// gone: Score is ONE field (ball.odin's co-location), so this half receives
-// the whole old/new atomically and fires ONCE per net change even when a
-// goal moves l and won together — where per-field halves would have printed
-// the log twice and dinged a horn twice. Wire-fresh on purpose: a scoreboard
-// is timelines row 4 (no spatial cause) — never delay it. The INITIAL dress
-// (a late joiner's 3—2) rides Ev_Spawned above — the event fires with the
-// tuple's fields SET, unlike the census hook: spawn values are a baseline,
-// not an edge.
+// Runs on every peer when the replicated score changes. Score is one field
+// (see ball.odin), so a goal that changes both a team's count and `won` fires
+// this once with the whole old and new values; separate fields would fire it
+// twice. It runs as soon as the change arrives: the scoreboard has no place in
+// the world, so there is no watched timeline to wait for. A late joiner's
+// initial score is shown by speedball_entity_spawned above, because spawn
+// values set the baseline without firing this.
 @(gd_half)
 ball_score_edge :: proc(g: ^Speedball, self: ^Ball, old, new: Score) {
     if new.l != old.l || new.r != old.r {
@@ -336,14 +331,14 @@ sp_sample :: proc(self: ^Speedball, tick: u64, input: ^Kicker_Input) {
     }
 }
 
-// The striker chases the ball it PREDICTS (its own screen's ball — that is
-// the pattern working): when the ball sits goalward of it, it CHARGES
-// through holding the kick (hold-to-kick, so sample-time and step-time can
-// never anti-phase around the reach edge); otherwise it loops to the far
-// side first. Production sample path, no side doors.
+// The striker chases the ball as its own screen predicts it. When the ball is
+// between it and the goal, it charges through while holding the kick button
+// (holding means sampling and the tick cannot disagree about whether the ball
+// was in reach); otherwise it loops round to the far side first. It fills the
+// same input struct a human player does.
 bot_sample :: proc(g: ^Speedball, tick: u64, input: ^Kicker_Input) {
-    // The spiker: walk at the ball it predicts, never kick — its one move is
-    // the verb burst (speedball_process), fired the moment the ball's in reach.
+    // The spiker walks at the ball as it predicts it and never kicks. Its one
+    // move is the spike burst in speedball_process, sent once the ball is in reach.
     if g.bot == "spiker" && g.me_kick != nil && g.ball != nil && !g.spiked {
         steer := normalized({g.ball.roll.x - g.me_kick.run.x, g.ball.roll.y - g.me_kick.run.y})
 
@@ -382,9 +377,9 @@ bot_sample :: proc(g: ^Speedball, tick: u64, input: ^Kicker_Input) {
             input.buttons |= BTN_KICK // held: the crossing through reach fires it
         }
     } else {
-        // Loop AROUND to the far side — never through the ball: motion-drag
-        // dribble means plowing across it herds it the wrong way (the first
-        // echo-mode acid wedged itself and the ball into a corner this way).
+        // Loop around to the far side, never through the ball: dribbling
+        // pushes the ball along the kicker's motion, so walking across it
+        // herds it the wrong way and can wedge kicker and ball in a corner.
         tx := b.roll.x - to_goal.x * (KICKER_R + BALL_R + 14)
         ty := b.roll.y - to_goal.y * (KICKER_R + BALL_R + 14)
         steer = normalized({tx - me.run.x, ty - me.run.y})
@@ -420,14 +415,15 @@ bot_sample :: proc(g: ^Speedball, tick: u64, input: ^Kicker_Input) {
 
 // ---- the world pass: contact, on every peer, one timeline ----------------------
 //
-// PURE SIM, no role gates: it reads inputs and writes predicted state, so it
-// runs identically live and in replays, on the server and on every
-// predicting client. In PREDICT-WORLD mode every pair has an input here —
-// mine fresh from my ring, remote kickers' HELD from the batch echo — so
-// every peer simulates every touch on its own timeline: a remote tackle
-// plays out beside the remote avatar making it, immediately, and the next
-// batch's truth corrects whatever the held inputs got wrong (the glide
-// hides it). That constant small correction is the model's whole price.
+// Pure simulation with no role checks: it reads inputs and writes predicted
+// state, so it runs the same live and during resimulation, on the server and
+// on every predicting client. With predict-world every kicker has an input
+// here (mine from my own input history, remote kickers' held inputs from the
+// batch echo), so every peer simulates every touch on its own timeline: a
+// remote tackle plays out beside the remote avatar making it, immediately,
+// and the next batch corrects whatever the held inputs got wrong, with
+// smoothing hiding the correction. Those constant small corrections are the
+// cost of this model.
 
 @(gd_step)
 sp_step :: proc(g: ^Speedball, tick: u64) {
@@ -437,7 +433,8 @@ sp_step :: proc(g: ^Speedball, tick: u64) {
         return
     }
 
-    // The acid's convergence probe reports through holds and match end.
+    // Test probes, printed during holds and after the match too: the host
+    // reports the ball position and a client reports its own view.
     if g.ses.is_host && tick % 60 == 0 {
         gd.print(
             fmt.tprintf("SPB_POS tick=%d x=%.1f y=%.1f l=%d r=%d", tick, b.roll.x, b.roll.y, b.score.l, b.score.r),
@@ -481,13 +478,13 @@ sp_step :: proc(g: ^Speedball, tick: u64) {
         dy := b.roll.y - k.run.y
         d2 := dx * dx + dy * dy
 
-        // Dribble: SOFT contact. Resolve half the overlap per tick along a
-        // STABLE direction, and nudge velocity along the KICKER'S MOTION —
-        // not center-to-center, which flips sign frame-to-frame in a deep
-        // overlap and teleported the ball to alternating sides of your feet
-        // (the "erratic bump" of the first playtest). Capped, so contact
-        // never compounds past dribble pace. Cross-entity by nature, so it
-        // stays HERE — the roller owns the flight, not the feet.
+        // Dribble with soft contact: push the ball out by half the overlap per
+        // tick, and nudge its velocity along the kicker's motion rather than
+        // center to center. In a deep overlap the center-to-center direction
+        // flips sign from frame to frame and would throw the ball from one side
+        // of your feet to the other. The nudge is capped, so contact never
+        // builds past dribble pace. Contact involves two entities, so it
+        // belongs in the world pass; the roller handles only the ball's flight.
         reach := KICKER_R + BALL_R
 
         if d2 < reach * reach {
@@ -515,9 +512,9 @@ sp_step :: proc(g: ^Speedball, tick: u64) {
             }
         }
 
-        // The kick: your foot answers on YOUR screen, this tick. (ready()
-        // sits LAST in the guard — it re-arms the cooldown only when the
-        // press and the reach already held.)
+        // The kick takes effect on your own screen, on this tick. psim.ready
+        // comes last in the condition because it re-arms the cooldown, which
+        // should happen only when the press and the reach already hold.
         if input.buttons & BTN_KICK != 0 && d2 < KICK_REACH * KICK_REACH && psim.ready(&k.kick, KICK_CD) {
             aim := normalized({f32(input.move[0]), f32(input.move[1])})
 
@@ -527,9 +524,10 @@ sp_step :: proc(g: ^Speedball, tick: u64) {
 
             b.roll.vx += aim.x * KICK_POWER
             b.roll.vy += aim.y * KICK_POWER
-            // The kick moves ANOTHER entity (the ball), so it can't ride the
-            // kicker's own tick channel — it is a cross-entity event. The door
-            // holds every gate: this call is role-free.
+            // The kick moves another entity (the ball), so it cannot be a
+            // payload of the kicker's own tick; it is a @(gd_event). The
+            // generated ball_kicked helper applies every role and resimulation
+            // check, so this call needs none.
             ball_kicked(&g.boot, k, b.roll.vx, b.roll.vy)
         }
     }
@@ -538,13 +536,13 @@ sp_step :: proc(g: ^Speedball, tick: u64) {
 
 // ---- the kick's presentation: a declared event ----------------------------------
 
-// @(gd_event) — the step discovers the kick (foot meets ball, cross-entity)
-// and announces it through the generated `ball_kicked` door. `k` is the only
-// entity parameter, so scriptgen infers it as the anchor. This proc fires
-// on EVERY screen at its right time: the striker's live pass immediately
-// (mine=true — the touch resolved locally, that tick), the authority live,
-// and watchers when their watch clock reaches the kick's tick, beside the
-// delayed avatar that kicked. A resim replay never re-fires it.
+// A presentation event: the world pass detects the kick (foot meets ball, two
+// entities) and announces it through the generated `ball_kicked` helper. `k`
+// is the only entity parameter, so scriptgen infers it as the anchor. This
+// proc runs on every screen at the right time: immediately on the kicker's
+// live pass (mine=true, since the touch resolved locally on that tick), live
+// on the authority, and on watchers when their watch clock reaches the kick's
+// tick, beside the delayed avatar that kicked. Resimulation never runs it again.
 @(gd_event = "audience=everyone,timing=auto")
 ball_kicked_fx :: proc(g: ^Speedball, k: ^Kicker, mine: bool, bvx, bvy: f32) {
     if mine {
@@ -554,10 +552,10 @@ ball_kicked_fx :: proc(g: ^Speedball, k: ^Kicker, mine: bool, bvx, bvy: f32) {
     }
 }
 
-// ---- the goal's consequence: authority only, name-paired ------------------------
+// ---- authority consequences: the spike and the goal ----------------------------
 
-// The spike's receipt — AUTHORITY only, at the verb's execution tick (the
-// acid counts these on the marshal: the burst must land exactly twice).
+// Runs on the authority only, at the spike's execution tick. native_run.sh
+// counts these lines on the dedicated server: the burst must land exactly twice.
 @(gd_half)
 ball_spike_then :: proc(g: ^Speedball, self: ^Ball, by: knet.Player_Id, px, py: f32) {
     gd.print(fmt.tprintf("SPB_SPIKE by=%d tick=%d", u64(by), ksim.lane_now(&g.lane)))

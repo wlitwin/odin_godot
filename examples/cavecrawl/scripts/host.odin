@@ -4,8 +4,7 @@ package cavecrawl_scripts
 // rescues use immediate authority decisions in chest.odin and spelunker.odin;
 // this file keeps the host helpers those consequences call, the game tick
 // that decays clocks and deals damage, and the dwellers' thinking. Every
-// consequence written to a replicated field travels as a plain delta; no
-// file below kit/ knows any of this exists.
+// consequence written to a replicated field travels as an ordinary delta.
 
 import gd "godot:godot"
 import rt "godot:runtime"
@@ -25,7 +24,7 @@ import "core:fmt"
 // creation path clients run (make, set the per-spawn fields, send).
 @(private = "file")
 cave_mint_pickup_at :: proc(self: ^CaveLobby, item: kitems.Item_Id, count: u16, x, y: f32) {
-    p, id := pickup_spawn(&self.boot) // typed, from the entity tag — no const, no cast
+    p, id := pickup_spawn(&self.boot) // typed spawn generated from the entity tag
     p.x = x
     p.y = y
     p.item = item
@@ -63,10 +62,10 @@ cave_hurt_spelunker :: proc(
     }
 }
 
-// Host: a dweller falls — credit the game's own "slain" column, drop its
-// torch where it died, and tell the director the field thinned. The despawn
-// runs cave_free_entity on EVERY role now (node, maps, death burst) — no
-// host-side cleanup to repeat here.
+// Host: a dweller dies. Credit the game's own "slain" column, drop a torch
+// where it died, and tell the director there is one fewer. The despawn runs
+// dweller_freed on every peer (maps, brain, death burst) and the factory frees
+// the node, so there is no host-side cleanup to repeat here.
 @(private = "file")
 cave_slay_dweller :: proc(self: ^CaveLobby, id: knet.Net_Id, slayer: knet.Player_Id) {
     dw := self.dwellers[id]
@@ -105,8 +104,8 @@ cave_spawn_dweller :: proc(self: ^CaveLobby) {
 // single digits at 20 Hz, against a map already resolved by the caller), and
 // it buys two things the cached alternative cannot:
 //
-//   * NO path state in Dweller_Brain. The brain map is `gd:"backup"` — it
-//     rides the takeover snapshot to whoever inherits the host seat. A cached
+//   * NO path state in Dweller_Brain. The brain map is `gd:"backup"`, so it
+//     travels in the takeover backup to whoever becomes host. A cached
 //     polyline would have to serialize, and a SUCCESSOR would inherit paths
 //     computed against a NavigationServer it never ran. Asking again costs one
 //     tick and is always correct.
@@ -117,12 +116,12 @@ cave_spawn_dweller :: proc(self: ^CaveLobby) {
 cave_dweller_walk :: proc(self: ^CaveLobby, nav_map: gd.Rid, from, to: [3]f32) -> [3]f32 {
     path := knav.path_2d_on(nav_map, from, to, context.temp_allocator)
 
-    // THE RECEIPT, once per process. The fallback below is silent by design —
-    // which means a navmesh that failed to load, or a region that never synced,
-    // would leave every dweller walking the old straight line and every test
-    // still passing. A path with an interior corner can only come from the mesh
-    // (a straight shot returns just its two endpoints), so this line is the
-    // acid's proof that the rift is really being walked around and not through.
+    // A log line, printed once per process. The fallback below is silent by
+    // design, so a navmesh that failed to load, or a region that never synced,
+    // would leave every dweller walking a straight line while every test still
+    // passed. A path with an interior corner can only come from the mesh (a
+    // straight path returns just its two endpoints), so this line shows the
+    // test that dwellers really walk around the rift and not through it.
     if !self.nav_bent && len(path) > 2 {
         self.nav_bent = true
         gd.print(fmt.tprintf("CAVE_NAV_BENT points=%d", len(path)))
@@ -143,31 +142,28 @@ cave_dweller_walk :: proc(self: ^CaveLobby, nav_map: gd.Rid, from, to: [3]f32) -
     // the region has not synced into the map yet — it enters the tree with the
     // floor's scenery a few frames before the first den opens, and kit/nav's
     // header says a query that early comes back empty. "Stand still and ask
-    // again" would freeze a wave mid-cave, so the dweller falls back to the
-    // dumb straight line it walked before this game had a navmesh.
+    // again" would freeze a wave mid-cave, so the dweller falls back to
+    // walking in a straight line.
     p, _ := kai.step_toward(from, to, DWELLER_SPEED)
     return p
 }
 
-// Host: one think-tick for every dweller — the WHOLE brain, written from
-// kit/ai verbs: perceive, then a plain switch. State and position are
-// replicated fields; writing them IS the AI's entire network presence.
+// Host: one think step for every dweller. The whole AI is written with kit/ai
+// procedures: perceive, then a plain switch. State and position are
+// replicated fields; writing them is the AI's entire network presence.
 //
-// THIS IS THE ONLY PASS THAT MAY ASK THE NAVIGATION SERVER ANYTHING, and the
-// claim below is what makes that enforceable rather than aspirational. The
-// server is live engine state that does not rewind, so a pass that replays
-// history would path old ticks across today's mesh — and a wrong path steers,
-// so the error compounds instead of snapping back.
+// This is the only pass allowed to query the navigation server, and the
+// knav.pass_never_resims call below enforces that. The server is live engine
+// state that does not rewind, so a pass that replays history would compute
+// paths for old ticks on the current mesh, and because a wrong path steers,
+// the error would compound instead of being corrected.
 //
-// Today cavecrawl cannot violate that even by accident: it is a delta/stream
-// coop game with NO sim lane at all — grep the scripts and there is not one
-// `@(gd_tick)` and not one bare `@(gd_step)`, only the single
-// `@(gd_step = "authority")` this runs under. Nothing here is ever replayed.
-// But "today's game has no rollback" is exactly the kind of reason that rots
-// silently, so the claim is made in CODE at the query site: give cavecrawl a
-// sim lane later, move the brains into a resimulating pass, and the very first
-// path query asserts instead of quietly steering dwellers off a mesh that
-// time-travelled.
+// Cavecrawl cannot break that rule today: it uses only the delta lane and
+// owner streams, with no simulation lane, so there is no `@(gd_tick)` and no
+// bare `@(gd_step)`, only the `@(gd_step = "authority")` this runs under,
+// and nothing is ever replayed. The check in code keeps it that way: if the
+// AI ever moves into a resimulating pass, the first path query asserts
+// instead of quietly steering dwellers with stale paths.
 @(private = "file")
 cave_dwellers_think :: proc(self: ^CaveLobby) {
     knav.pass_never_resims() // scoped: closes itself when this proc returns
@@ -244,17 +240,15 @@ cave_settle_grab :: proc(self: ^CaveLobby, player: knet.Player_Id, id: knet.Net_
         _ = kitems.add(&self.table, sp.bag[:], grabbed.item, grabbed.count)
     }
 
-    _ = pickup_despawn(&self.boot, id) // the free proc handles node + maps, every role
+    _ = pickup_despawn(&self.boot, id) // the factory and pickup_freed clean up on every peer
 }
 
-// (Client commands used to land in a command hook here — a switch over
-// entity maps and cmd indices reading scratch fields. Each verb's
-// consequence now lives NEXT TO the verb as its `<verb>_then` proc, typed,
-// with the wire args and the verb's payload handed in: see chest.odin,
-// relic.odin, spelunker.odin, pickup.odin.)
+// Each command's consequence lives next to the command as its `<verb>_then`
+// proc, typed, with the wire arguments and the command's payload passed in:
+// see relic.odin, spelunker.odin and pickup.odin.
 
-// Host: death spills the whole bag onto the floor — phase 3's pickups are
-// suddenly a combat mechanic. (Loot the fallen, or guard them.)
+// Host: death spills the whole bag onto the floor, so pickups become part of
+// combat (loot the fallen, or guard them).
 @(private = "file")
 cave_spill_bag :: proc(self: ^CaveLobby, sp: ^Spelunker) {
     for slot in sp.bag {
@@ -271,9 +265,10 @@ cave_spill_bag :: proc(self: ^CaveLobby, sp: ^Spelunker) {
 // The host's game tick (once per 20 Hz net tick): decay ability clocks and
 // effects, regen stamina, fly the rocks, deal the damage, credit the
 // ledger, run the respawn clocks. Deltas carry every consequence. The
-// attribute is the whole wiring: generated `cave_lobby_step(self, ticks)`
-// runs it on the AUTHORITY alone off boot_pump's accumulator, then fires
-// the host's fresh edges same-frame — no is_host, no ritual, in game code.
+// attribute is all the wiring this needs: the generated
+// `cave_lobby_step(self, ticks)` runs it on the authority only, once per
+// network tick, then runs the host's new edges in the same frame, so the
+// game code needs no is_host check.
 @(gd_step = "authority")
 cave_host_tick :: proc(self: ^CaveLobby) {
     self.host_ticks += 1
@@ -355,8 +350,8 @@ cave_host_tick :: proc(self: ^CaveLobby) {
 
     cave_dwellers_think(self)
 
-    // Respawn restores STATE; position is owner-streamed, so each OWNER
-    // walks out of the grave themselves (see the was_dead edge in process).
+    // Respawn restores state; position is owner-streamed, so each owner moves
+    // its own avatar out of the grave (see spelunker_hp_edge in spelunker.odin).
     for id, at in self.respawn_at {
         sp := self.spelunkers[id]
 
@@ -372,12 +367,12 @@ cave_host_tick :: proc(self: ^CaveLobby) {
         }
     }
 
-    // LEVEL MIGRATION trigger: the floor CLEARED (the director is done) and
-    // the whole party, alive, at the open door — the same reach gate the
-    // interact prompt uses. Without the cleared gate, opening the door
-    // (which you do standing at it) would descend the party on the spot.
-    // One check, host only; everything downstream is ordinary despawns,
-    // spawns, and deltas.
+    // Descending to the next floor: the floor is cleared (the director is
+    // done) and the whole party is alive at the open door, using the same
+    // reach check as the interact prompt. Without the cleared check, opening
+    // the door (which you do standing at it) would descend the party on the
+    // spot. One check, host only; everything after it is ordinary despawns,
+    // spawns and deltas.
     if self.level != nil && self.director.done && len(self.spelunkers) > 0 {
         for _, door in self.doors {
             if !door.open {

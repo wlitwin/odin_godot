@@ -1,10 +1,9 @@
 package slopball3d
 
-// Identity + the doors. Note what is NOT here anymore: the four transport
-// forwards are GENERATED (the kboot.Boot field on Slopball3 declares them),
-// and the env-identity trio (SLOP3_PORT / SLOP3_NAME / SLOP3_TOKEN, distinct
-// seats for same-machine tests) rides Options.env = "SLOP3". What's left is
-// the game-shaped doors.
+// The lobby handlers: Host, Join, Start and chat. The four transport forwards
+// are generated from the kboot.Boot field on Slopball3, and the launch
+// settings SLOP3_PORT, SLOP3_NAME and SLOP3_TOKEN (distinct seats for
+// same-machine tests) come from Options.env = "SLOP3".
 
 import gd "godot:godot"
 import kboot "godot:kit/boot"
@@ -15,7 +14,7 @@ port :: proc(self: ^Slopball3) -> int {
     return kboot.boot_port(&self.boot, DEFAULT_PORT)
 }
 
-// ---- the doors ----
+// ---- lobby handlers ----
 
 @(gd_method)
 slopball3_on_host :: proc(self: ^Slopball3) {

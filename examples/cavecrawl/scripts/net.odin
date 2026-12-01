@@ -1,13 +1,13 @@
 package cavecrawl_scripts
 
-// Transport + identity: how packets leave and arrive, who this peer IS, and
-// the Host/Join buttons that bring the wire up. Everything session-shaped
-// stays in kit/session — this file only moves bytes and reads the env.
+// Transport and identity: who this peer is, and the Host/Join handlers that
+// start the connection, plus kicks, migration messages and the Steam lobby
+// signals. Session logic stays in kit/session.
 //
-// Identity: CAVE_NAME / CAVE_TOKEN env override the defaults so tests (and
-// impatient friends sharing a machine) can pick who they are; otherwise the
-// token persists in user://cave_token — reconnects, resumed saves,
-// everything rides on keeping it.
+// Identity: CAVE_NAME and CAVE_TOKEN override the defaults so tests (and
+// friends sharing a machine) can choose who they are; otherwise the token
+// persists in user://cave_token, and reconnects and resumed saves depend on
+// keeping it.
 
 import gd "godot:godot"
 import "godot:gdext"
@@ -46,17 +46,19 @@ my_name :: proc(self: ^CaveLobby) -> string {
 }
 
 my_token :: proc() -> u64 {
-    // No per_instance: this game has saves and successions to reclaim, so the
-    // file token stays pure; same-machine tests pass distinct CAVE_TOKENs.
+    // No per_instance (which mixes in the process id): saves and host
+    // migration reclaim seats by token, so the token must stay the same
+    // across restarts; same-machine tests pass distinct CAVE_TOKEN values.
     return ksave.token({env = "CAVE_TOKEN", path = "user://cave_token"})
 }
 
-// (The four transport forwards — on_packet/on_peer_left/on_net_up/
-// on_net_down — are GENERATED now: the kboot.Boot field on CaveLobby
-// declares them, and netgd.Session_Wire owns everything behind them.)
+// The four transport forwards (on_packet, on_peer_left, on_net_up,
+// on_net_down) are generated from the kboot.Boot field on CaveLobby;
+// netgd.Session_Wire handles everything behind them.
 
-// Host: show a player the door, with a run-scoped ban — the two-call kick:
-// the session unseats (and tells) them; the wire severs their socket.
+// Host: remove a player and ban them for the rest of the run. Two calls: the
+// session removes their seat (and tells them), and the transport closes
+// their connection.
 @(gd_method)
 cave_lobby_kick :: proc(self: ^CaveLobby, player: gd.Int) {
     if !self.ses.is_host {
@@ -81,16 +83,17 @@ cave_lobby_kick :: proc(self: ^CaveLobby, player: gd.Int) {
     gd.print(fmt.tprintf("CAVE_KICKED player=%d", u64(target)))
 }
 
-// Rejoin a run whose host CHANGED under us (takeover): drop the dead
-// transport and our stale world, then join the same address with the same
-// token — the new host's WELCOME + SES_WORLD give us ourselves back.
+// Rejoin a run whose host changed (a takeover): drop the dead connection and
+// our stale world, then join the same address with the same token; the new
+// host's welcome and world snapshot give us our seat and avatar back.
 @(gd_method)
 cave_lobby_on_rejoin :: proc(self: ^CaveLobby) {
     cave_rejoin_to(self, "127.0.0.1", port())
 }
 
-// The dance's words — the kit already acted (the dial, the caps, the heir
-// arms); each arm narrates. The acid pins the chase receipts here.
+// Migration messages. Kit has already acted (the connection attempt, the
+// retry limits, the successor's setup); each case only reports it. run.sh
+// checks the reconnect lines printed here.
 @(gd_half)
 cave_lobby_migrating :: proc(self: ^CaveLobby, step: kboot.Migrate_Step, target: string, try: int) {
     _ = target
@@ -102,7 +105,7 @@ cave_lobby_migrating :: proc(self: ^CaveLobby, step: kboot.Migrate_Step, target:
         gd.print(fmt.tprintf("CAVE_CHASE_TORCH try=%d", try))
         kui.lobby_set_status(&self.boot.ui, "Rejoining the cave...")
         gd.print("CAVE_REJOINING")
-    case .Knocking: // no web build of the cave (yet)
+    case .Knocking: // web-only step; the cave has no web build
     case .No_Torch, .Gave_Up:
         kui.lobby_set_status(&self.boot.ui, "The torch went out — this run is over")
     case .Chase_Failed:
@@ -122,7 +125,7 @@ cave_rejoin_to :: proc(self: ^CaveLobby, addr: string, to_port: int) {
         return
     }
 
-    kboot.boot_entities_wipe(&self.boot) // census-driven: _freed hooks + the wiped half
+    kboot.boot_entities_wipe(&self.boot) // runs every _freed hook, then cave_lobby_wiped
 
     if !kboot.boot_open_join(
         &self.boot,

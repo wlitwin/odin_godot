@@ -2,13 +2,12 @@
 //gd:class Dweller
 package cavecrawl_scripts
 
-// A hostile cave dweller — THE toolkit NPC pattern. There is no NPC
-// machinery anywhere: this is an ordinary entity OWNED BY THE HOST PLAYER,
-// so the host's brain tick (host.odin) writes x/y like any owner writes
-// streamed fields and every client interpolates the motion for free. Its
-// mood is one replicated byte — every peer renders the same 🦇/😈/💨 —
-// and its hp is hit by the same rocks that hit spelunkers.
-// The body is entities/dweller.tscn.
+// A hostile cave dweller, showing Kit's NPC pattern: there is no special NPC
+// machinery. It is an ordinary entity owned by the host player, so the host's
+// AI step (host.odin) writes x/y the way any owner writes streamed fields, and
+// every client interpolates the motion. Its mood is one replicated byte (every
+// peer shows the same 🦇/😈/💨), and the same rocks that hit spelunkers hit
+// it. The body is entities/dweller.tscn.
 
 import gd "godot:godot"
 import kai "godot:kit/ai"
@@ -23,21 +22,22 @@ Dweller :: struct {
     owner:  gd.Node2d,
     glyph:  gd.Label `gd:"onready=Glyph"`,
     net_id: knet.Net_Id,
-    x, y:   f32 `gd:"owner"`, // the HOST owns it: brain writes, clients interp
+    x, y:   f32 `gd:"owner"`, // the host owns it: the AI writes, clients interpolate
     hp:     i32 `gd:"replicate"`,
     state:  u8 `gd:"replicate"`, // its mood, on every screen
-    php:    kcombat.Predicted_Hp, // scratch: impacts SEEN here, pre-truth
+    php:    kcombat.Predicted_Hp, // local only: impacts seen here before the real hp arrives
     rx, ry: f32, // scratch: where THIS screen draws it (see dweller_process)
 }
 
 dweller_process :: proc(self: ^Dweller, delta: f64) {
-    // Interp smooths REMOTE screens; the AUTHORITY's own screen is only as
-    // smooth as the writer — and the brain writes x/y in 20 Hz tick steps.
-    // So every screen GLIDES the node toward the sim at the dweller's own
-    // pace (+slack so it never falls behind): on clients this shadows the
-    // already-smooth stream, on the host it melts the steps. Same cure as
-    // the rocks: sim on ticks, render on the frame clock. No role branch.
-    // (rx/ry were seeded AT the sim when the dweller was born — cave_place.)
+    // Interpolation smooths remote screens, but the authority's own screen is
+    // only as smooth as the writer, and the AI writes x/y in 20 Hz tick steps.
+    // So every screen moves the node toward the simulated position at the
+    // dweller's own speed (plus slack so it never falls behind): on clients
+    // this follows the already-smooth stream, and on the host it smooths out
+    // the steps. Same approach as the rocks: simulate on ticks, draw on the
+    // frame clock, with no role branch. (cave_place set rx/ry to the
+    // simulated position when the dweller spawned.)
     glide := DWELLER_SPEED * f32(knet.DEFAULT_TICK_HZ) * 1.5 * f32(delta)
     p, _ := kai.step_toward({self.rx, self.ry, 0}, {self.x, self.y, 0}, glide)
     self.rx, self.ry = p.x, p.y

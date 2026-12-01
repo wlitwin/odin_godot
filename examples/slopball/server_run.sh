@@ -1,21 +1,19 @@
 #!/usr/bin/env bash
 # ----------------------------------------------------------------------------
-# DEDICATED-SERVER acid for slopball (ENet, headless): the kit's dedicated
-# seat, end to end. An avatarless server (SLOP_ROLE=serve → kboot.boot_serve →
-# session_host_start dedicated=true) referees a match between two real
-# clients. Must show:
+# Dedicated-server test for slopball (ENet, headless). A server with no avatar
+# (SLOP_ROLE=serve, which calls kboot.boot_serve) runs a match between two
+# clients. The test checks that:
 #
-#   - the server opens the pitch the moment both PLAYERS are seated — its own
-#     infrastructure seat never counts toward SLOP_PEERS,
-#   - every screen fields exactly TWO kickers (kick=2 in SB_BALL — the server
-#     spawned none for itself, and the roster flag crossed the wire so this
-#     holds on clients too),
-#   - the seat-grant contract is unchanged: the striker CLIENT takes the
-#     ball's simulation (SB_BALL_OWNER player=2 on all three screens) and its
-#     LOCAL solver drives the goal, scored by the SERVER off the stream,
-#   - the match edge lands everywhere (SLOPBALL_DONE x3).
+#   - the server starts the match as soon as both players are seated; its own
+#     infrastructure seat does not count toward SLOP_PEERS,
+#   - every screen shows exactly two kickers (kick=2 in SB_BALL): the server
+#     spawned none for itself, and clients learn that from the roster,
+#   - ball ownership works as usual: the striker client takes over the ball's
+#     simulation (SB_BALL_OWNER player=2 on all three screens), its local
+#     physics scores the goal, and the server detects it from the stream,
+#   - every peer sees the match end (SLOPBALL_DONE three times).
 #
-# Plumbing = the kit harness; the receipts stay. Prints SLOPBALL_SERVER_OK.
+# Process handling comes from the template's test harness. Prints SLOPBALL_SERVER_OK.
 # ----------------------------------------------------------------------------
 set -uo pipefail
 ROOT="${ODIN_GODOT_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}"
@@ -65,9 +63,9 @@ server_pitch() {
 	expect "$vlog" "SB_WORLD_UP" "server never spawned the world"
 	expect "$slog" "SB_SEATED me=2" "striker not seated as 2"
 	expect "$wlog" "SB_SEATED me=3" "watcher not seated as 3"
-	# THE dedicated-seat receipt: every screen holds exactly the two CLIENT
-	# kickers — the server fielded none, and clients learned the flag off the
-	# welcome roster, not local guesswork.
+	# The main dedicated-server check: every screen holds exactly the two client
+	# kickers. The server spawned none, and clients know its seat is dedicated
+	# from the roster they received when welcomed.
 	for l in "$vlog" "$slog" "$wlog"; do
 		expect "$l" "SB_BALL.* kick=2 " "kicker count wrong in $(basename "$l") (want kick=2)"
 	done

@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # ----------------------------------------------------------------------------
-# SOLO gate for speedball. Proves the contested-object loop runs headless as
-# host-with-no-peers: the striker bot dribbles its PREDICTED ball (contact +
-# kick in the world pass), the goal detects inside the ball's own tick, the
-# score lands via ball_tick_then, and the match edge narrates from replicated
-# bytes. Prints SPEEDBALL_SINGLE_OK.
+# Solo test for speedball. Runs the contested-ball loop headless as a host with
+# no other peers: the striker bot dribbles its predicted ball (contact and kick
+# in the world pass), the goal is detected in the ball's own tick,
+# ball_tick_then records the score, and the match end is announced from
+# replicated state. Prints SPEEDBALL_SINGLE_OK.
 #
 #   nix develop --command bash -c 'bash examples/speedball/run.sh'
 # ----------------------------------------------------------------------------

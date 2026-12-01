@@ -1,11 +1,10 @@
 package slopball3d
 
-// The host's tick: seat arbitration (last toucher owns the ball), goals off
-// the replicated pose, and the match. All of it reads STREAMED state — the
-// host needs no private physics knowledge, which is what lets any peer
-// simulate the ball at any moment. The arbitration is the 2D pitch's tuned
-// ruleset verbatim; distances are GROUND-PLANE (XZ) so a lofted pass sailing
-// over a kicker's head still reads as "near" only when it actually is.
+// The host's authority step: decide who owns the ball (the last player to
+// touch it), detect goals from the replicated ball pose, and end the match.
+// It reads only streamed state and needs no physics of its own, which is why
+// any peer can simulate the ball at any moment. The ownership rules are the
+// same as in the 2D slopball, with distances measured in the ground plane (XZ).
 
 import gd "godot:godot"
 import knet "godot:kit/net"
@@ -14,9 +13,9 @@ import play "godot:play"
 import "core:fmt"
 import "core:math"
 
-// The attribute is the whole wiring: generated `slopball3_step(self, ticks)`
-// runs this on the AUTHORITY alone off boot_pump's accumulator, then fires
-// the host's fresh edges same-frame — no is_host in the shell.
+// The attribute is all the wiring this needs: the generated
+// `slopball3_step(self, ticks)` runs it on the authority only, once per network
+// tick, then runs the host's new edges in the same frame. No is_host check here.
 @(gd_step = "authority")
 slop3_host_tick :: proc(self: ^Slopball3) {
     b := self.ball
@@ -25,8 +24,8 @@ slop3_host_tick :: proc(self: ^Slopball3) {
         return
     }
 
-    // Kickoff hold: the ball rests at center under the HOST's seat until the
-    // whistle. session_teleport made every screen snap it there.
+    // Kickoff hold: the ball rests at center, owned by the host, until the
+    // hold ends. reset_kickoff teleported it there, so every screen cut to it.
     if self.kickoff_at != 0 {
         if now_s() < self.kickoff_at {
             return
@@ -35,18 +34,18 @@ slop3_host_tick :: proc(self: ^Slopball3) {
         self.kickoff_at = 0
     }
 
-    // THE SEAT: the nearest kicker inside TOUCH_R takes the simulation —
-    // granted a step BEFORE contact, so the touch itself resolves on the
-    // toucher's own solver (that pre-grant is what makes kicks feel local).
+    // Ball ownership: the nearest kicker inside TOUCH_R takes over the
+    // simulation. It is granted before contact, so the touch itself runs on
+    // the toucher's own physics solver and kicks feel immediate.
     if now_s() >= self.grant_at {
         cur := ksess.session_owner_of(&self.ses, self.ball_id)
         best: knet.Player_Id = knet.PLAYER_ID_INVALID
         best_d := TOUCH_R * TOUCH_R
-        cur_d := f32(1e9) // the sitting owner's own distance (possession is sticky)
+        cur_d := f32(1e9) // the current owner's distance (possession is sticky)
 
         for _, k in self.kickers {
             pid := knet.Player_Id(k.pid)
-            moved := abs(k.pos.x - k.hx) + abs(k.pos.z - k.hz) // intent: this tick's stride
+            moved := abs(k.pos.x - k.hx) + abs(k.pos.z - k.hz) // distance moved this tick: is this kicker moving?
             k.hx = k.pos.x
             k.hz = k.pos.z
 
@@ -64,7 +63,7 @@ slop3_host_tick :: proc(self: ^Slopball3) {
 
             if moved < INTENT_SPEED && pid != cur {
                 continue
-            } // statues never claim
+            } // a kicker standing still never takes the ball
 
             if d < best_d {
                 best_d = d
@@ -72,8 +71,8 @@ slop3_host_tick :: proc(self: ^Slopball3) {
             }
         }
 
-        // STICKY possession + HELD challenges: the full 2D ruleset (see
-        // slopball's host.odin for the derivation of every clause).
+        // Sticky possession and held challenges, exactly as in the 2D game
+        // (slopball's host.odin explains each rule).
         challenge_at := math.sqrt(cur_d) - GRANT_EDGE
         challenging :=
             best != knet.PLAYER_ID_INVALID &&
@@ -100,9 +99,10 @@ slop3_host_tick :: proc(self: ^Slopball3) {
         }
     }
 
-    // GOALS, off the streamed pose: behind the left line in the mouth = the
-    // RIGHT team scored (and vice versa). The mouth is a z-range on the goal
-    // line; height doesn't gate it (the backstop walls are the crossbar).
+    // Goals, from the streamed pose: past the left line inside the goal mouth
+    // means the right team scored, and the reverse. The mouth is a z range on
+    // the goal line; height is not checked because the backstop walls act as
+    // the crossbar.
     if b.puppet.pos.z >= GOAL_MOUTH_NEAR && b.puppet.pos.z <= GOAL_MOUTH_FAR {
         scored := u8(0)
 
@@ -133,9 +133,9 @@ slop3_host_tick :: proc(self: ^Slopball3) {
     }
 }
 
-// The whistle: host takes the seat back, teleports the ball to center (every
-// screen snaps — session_teleport suppresses the cross-pitch slide), and
-// holds it there for a beat.
+// Kickoff after a goal: the host takes ball ownership back, teleports the ball
+// to center (ball3_teleport makes every screen cut to it instead of sliding
+// across the pitch), and holds it there for KICKOFF_HOLD seconds.
 reset_kickoff :: proc(self: ^Slopball3) {
     ksess.session_set_owner(&self.ses, self.ball_id, self.ses.me)
     seat_ball(self, self.ses.me)

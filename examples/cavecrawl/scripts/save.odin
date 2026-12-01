@@ -1,10 +1,10 @@
 package cavecrawl_scripts
 
-// Save / resume (phase 6). The session snapshot carries identity, stats, and
-// every entity; the GAME BLOB carries what only this game knows — the wave
-// director mid-campaign, each dweller's brain, the resurrection clocks.
-// Forget the blob and a resumed run restarts wave 1 on top of the saved
-// dwellers.
+// Save and resume, plus the backup and takeover parts of host migration. The
+// session snapshot carries identity, stats, and every entity; the GAME BLOB
+// carries what only this game knows: the wave director mid-campaign, each
+// dweller's AI state, the resurrection clocks. Without the blob, a resumed
+// run would restart wave 1 on top of the saved dwellers.
 
 import gd "godot:godot"
 import kboot "godot:kit/boot"
@@ -31,10 +31,9 @@ save_path :: proc() -> string {
     return "user://cave_save.fslp"
 }
 
-// The backup half (kboot.boot_migration's generated table calls it, host
-// only): every backup that ships to the designated holder carries the same
-// campaign bytes a save file does — a takeover resumes the RUN, not a
-// diorama of it.
+// Host only; Kit's migration support calls it for every backup. Each backup
+// sent to the designated holder carries the same campaign bytes a save file
+// does, so a takeover resumes the whole run, not just its entities.
 @(gd_half)
 cave_lobby_backup :: proc(self: ^CaveLobby, w: ^knet.Writer) {
     if !self.started {
@@ -44,12 +43,13 @@ cave_lobby_backup :: proc(self: ^CaveLobby, w: ^knet.Writer) {
     write_game_blob(self, w)
 }
 
-// The campaign bytes are now DECLARED, not hand-serialized: the six gd:"backup"
+// The campaign bytes are declared, not written by hand: the six gd:"backup"
 // fields on CaveLobby (cavecrawl.odin) generate a version-hashed
-// cave_lobby_backup_write/_read pair — POD scalars ride whole, the two maps get
-// a length-prefixed loop, and there is no second hand-kept read list to drift
-// out of order (the bug this shape exists to kill). These two adapters just
-// bridge the generated codec to the blob call sites (a []u8 in, a Writer out).
+// cave_lobby_backup_write/_read pair. Plain-data scalars are written whole,
+// the two maps get a length-prefixed loop, and there is no separate
+// hand-written read list that could fall out of order with the writer. These
+// two adapters connect the generated code to the blob call sites (a []u8 in,
+// a Writer out).
 @(private = "file")
 write_game_blob :: proc(self: ^CaveLobby, w: ^knet.Writer) {
     cave_lobby_backup_write(self, w)
@@ -61,7 +61,7 @@ read_game_blob :: proc(self: ^CaveLobby, blob: []u8) -> bool {
     return cave_lobby_backup_read(self, &r)
 }
 
-// Host: write the run to disk — one call, everything phases 0-5 built.
+// Host: write the whole run to disk in one call.
 @(gd_method)
 cave_lobby_save_run :: proc(self: ^CaveLobby) {
     if !self.ses.is_host || !self.started {
@@ -76,13 +76,12 @@ cave_lobby_save_run :: proc(self: ^CaveLobby) {
     ksave.save_write(&self.ses, &w, GAME_VERSION, knet.writer_bytes(&blob))
     ok := ksave.write_file(save_path(), knet.writer_bytes(&w))
     gd.print(fmt.tprintf("CAVE_SAVED ok=%v bytes=%d", ok, len(knet.writer_bytes(&w))))
-    // #24: the replicated-state fingerprint at the exact moment this snapshot was
-    // taken. session_state_hash walks the DELTA lane (owner-streamed x/y and
-    // interpolation are excluded by construction, so it is stable across the wire
-    // and across a save). The resume prints the same line; the acid asserts they
-    // match, proving the save round-trips the LIVE entity state byte-for-byte —
-    // the desync-forensics probe the game never had, complementing the seed
-    // checksums that only cover procgen.
+    // The replicated-state fingerprint at the moment this snapshot was taken.
+    // session_state_hash covers the delta lane only (owner-streamed x/y and
+    // interpolation are excluded, so it is stable across the network and
+    // across a save). The resume prints the same line and run.sh checks that
+    // they match, which shows the save reproduces the live entity state
+    // exactly; the seed checksums only cover the generated scenery.
     gd.print(fmt.tprintf("CAVE_STATE_HASH h=%d", ksess.session_state_hash(&self.ses)))
     kcomms.comms_system(&self.comms, "the run is etched in stone")
 }
@@ -90,9 +89,9 @@ cave_lobby_save_run :: proc(self: ^CaveLobby) {
 // Host a RESUMED run: the world, the roster (everyone reclaimable), the
 // scoreboard, and this game's own campaign state, back from the file. The
 // original host returns under its saved identity; friends rejoin with their
-// persisted tokens like any reconnect. ksave.resume is the whole
-// file-envelope-restore arc; the transport comes up after (a resume left
-// standing by a failed host is fine — the next *_start re-inits).
+// persisted tokens like any reconnect. ksave.resume reads the file and
+// restores everything; the transport starts after it (if hosting then fails,
+// the restored session is harmless, because the next *_start reinitializes it).
 @(gd_method)
 cave_lobby_on_resume :: proc(self: ^CaveLobby) {
     if self.running {
@@ -121,11 +120,11 @@ cave_lobby_on_resume :: proc(self: ^CaveLobby) {
         return
     }
 
-    // #24: fingerprint the restored delta lane BEFORE the resumed sim ticks —
-    // it must equal the CAVE_STATE_HASH the save printed. ksave.resume restored
-    // exactly the entities save_write serialized, so a match proves nothing was
-    // dropped or misread across the file. (read_game_blob restored only host-local
-    // caches — brains, the director — which are not on the delta lane this hashes.)
+    // Fingerprint the restored delta lane before the resumed game ticks; it
+    // must equal the CAVE_STATE_HASH the save printed. ksave.resume restored
+    // exactly the entities save_write wrote, so a match shows nothing was
+    // dropped or misread. (read_game_blob restored only host-local state, the
+    // dwellers' AI state and the director, which is not on the delta lane.)
     gd.print(fmt.tprintf("CAVE_STATE_HASH h=%d", ksess.session_state_hash(&self.ses)))
 
     if !gd.host(self.owner, port()) {
@@ -166,8 +165,8 @@ cave_lobby_on_resume :: proc(self: ^CaveLobby) {
         fmt.tprintf(
             "CAVE_RESUMED me=%d players=%d entities=%d reg=%d dwellers=%d gems=%d door=%v",
             u64(self.ses.me),
-            // ROSTER size, disconnected rows included — after a resume everyone
-            // starts disconnected; the receipt counts seats, not presence.
+            // ROSTER size, disconnected rows included: after a resume everyone
+            // starts disconnected, so the line counts seats, not presence.
             ksess.session_count(&self.ses, connected_only = false, players_only = false),
             len(self.boot.ent_nodes),
             knet.registry_count(&self.ses.reg),
@@ -182,19 +181,19 @@ cave_lobby_on_resume :: proc(self: ^CaveLobby) {
 }
 
 
-// HOST MIGRATION, the stepping-stone shape: the designated backup holder
-// becomes the new host of the run they were just playing. The MECHANICS —
-// wipe, raise, resume, the window gates — are the kit's (boot_take_over
-// runs them for the button exactly as the auto path does); this button is
-// the manual door the driver presses.
+// Manual host takeover: the designated backup holder becomes the new host of
+// the run they were playing. Kit does the work (clearing the old world,
+// starting the transport, resuming, and checking that a takeover is allowed
+// now); boot_take_over runs the same steps as automatic migration. This
+// method is the manual entry point, for a Resume button.
 @(gd_method)
 cave_lobby_on_takeover :: proc(self: ^CaveLobby) {
     _ = kboot.boot_take_over(&self.boot)
 }
 
-// The heir's half, fired AFTER the kit resumed the run as ours: read the
-// campaign blob back, re-find the columns (idempotent by name — never
-// re-declare), and word the crown. The failure arms word through
+// Runs on the new host after Kit has resumed the run here: read the campaign
+// blob back, look up the stat columns again (by name; never declare them
+// twice), and announce the new host. Failures are reported through
 // cave_lobby_migrating.
 @(gd_half)
 cave_lobby_took_over :: proc(self: ^CaveLobby, r: ^knet.Reader) {
@@ -217,8 +216,8 @@ cave_lobby_took_over :: proc(self: ^CaveLobby, r: ^knet.Reader) {
         fmt.tprintf(
             "CAVE_TAKEOVER me=%d players=%d entities=%d dwellers=%d",
             u64(self.ses.me),
-            // Roster rows, like CAVE_RESUMED — the takeover moment still counts
-            // seats mid-reconnect, not who has knocked yet.
+            // Roster rows, as in CAVE_RESUMED: at takeover the other players
+            // are still reconnecting, so this counts seats, not who is back.
             ksess.session_count(&self.ses, connected_only = false, players_only = false),
             knet.registry_count(&self.ses.reg),
             len(self.dwellers),

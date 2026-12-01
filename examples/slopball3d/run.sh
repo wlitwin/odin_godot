@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # ----------------------------------------------------------------------------
-# SOLO gate for slopball3d. Proves the 3D ENGINE-PHYSICS loop runs headless end
-# to end as host-with-no-peers: a real RigidBody3D ball under gravity
-# (play.Puppet3, quaternion rotation), a real CharacterBody3D striker driven
-# through move_and_slide on the XZ plane, a lofted kick, a goal off the
-# replicated pose, and the match edge. Prints SLOPBALL3D_SINGLE_OK.
+# Solo test for slopball3d. Runs the 3D physics game headless as a host with no
+# other peers and checks the whole loop: the RigidBody3D ball under gravity
+# (play.Puppet3, quaternion rotation), the CharacterBody3D striker moved by
+# move_and_slide in the XZ plane, a lofted kick, a goal detected from the
+# replicated pose, and the end of the match. Prints SLOPBALL3D_SINGLE_OK.
 #
 #   nix develop --command bash -c 'bash examples/slopball3d/run.sh'
 # ----------------------------------------------------------------------------
@@ -17,7 +17,7 @@ bash "$ROOT/build/build_scripts.sh" "$PROJ" >/dev/null
 export ODIN_SCRIPTS_DLL="$PROJ/bin/libodinscripts.${ODIN_GODOT_TEST_LIB_EXT}"
 GODOT="$GODOT" ODIN_GODOT_ROOT="$ROOT" bash "$ROOT/build/import_project.sh" "$PROJ" || exit 1
 
-# ---- (1) editor-open smoke: no missing-virtual / crash from the wiring ----
+# ---- (1) editor smoke test: opening the project must not crash or report a missing virtual ----
 ELOG="$(mktemp)"; trap 'rm -f "$ELOG"' EXIT
 set +e
 "$GODOT" --editor --headless --path "$PROJ" --quit-after 10 >"$ELOG" 2>&1

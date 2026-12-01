@@ -1,10 +1,9 @@
 package slopball
 
 // ----------------------------------------------------------------------------
-// util — shared, owner-less helpers for slopball (no //gd:class, so scriptgen skips this
-// file; plain package Odin compiled into the one scripts dll, shared by every script).
-// The old hand-rolled helpers moved into the library: value-form normalization is
-// gd.normalized, the per-seat tint is gd.peer_color.
+// util: shared constants for slopball. The file has no //gd:class line, so
+// scriptgen generates nothing for it; it is plain package code compiled into
+// the scripts library along with every other file.
 // ----------------------------------------------------------------------------
 
 PITCH_W :: f32(640)

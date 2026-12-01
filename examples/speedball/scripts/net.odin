@@ -1,10 +1,9 @@
 package speedball
 
-// Identity + the doors. Note what is NOT here anymore: the four transport
-// forwards are GENERATED (the kboot.Boot field on Speedball declares them),
-// and the env-identity trio (SPB_PORT / SPB_NAME / SPB_TOKEN, distinct
-// seats for same-machine tests) rides Options.env = "SPB". What's left is
-// the game-shaped doors.
+// The lobby handlers: Host, Join, Start and chat, plus the dedicated-server
+// start. The four transport forwards are generated from the kboot.Boot field
+// on Speedball, and the launch settings SPB_PORT, SPB_NAME and SPB_TOKEN
+// (distinct seats for same-machine tests) come from Options.env = "SPB".
 
 import "core:fmt"
 import gd "godot:godot"
@@ -15,7 +14,7 @@ port :: proc(self: ^Speedball) -> int {
     return kboot.boot_port(&self.boot, DEFAULT_PORT)
 }
 
-// ---- the doors ----
+// ---- lobby handlers ----
 
 @(gd_method)
 speedball_on_host :: proc(self: ^Speedball) {
@@ -54,9 +53,9 @@ speedball_on_join :: proc(self: ^Speedball) {
     gd.print("SPB_JOINING")
 }
 
-// The dedicated-marshal door (env role `serve`): an always-on arena — the
-// server referees, simulates, and rewinds, but draws no iron. The sim lane's
-// native shape.
+// Starts a dedicated server (role `serve`, no button): the server runs and
+// simulates the match but has no kicker. A dedicated authority is the
+// simulation lane's natural setup.
 speedball_on_serve :: proc(self: ^Speedball) {
     if self.running {
         return

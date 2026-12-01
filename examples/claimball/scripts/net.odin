@@ -1,10 +1,9 @@
 package claimball
 
-// Identity + the doors. Note what is NOT here anymore: the four transport
-// forwards are GENERATED (the kboot.Boot field on Claimball declares them),
-// and the env-identity trio (CLB_PORT / CLB_NAME / CLB_TOKEN, distinct
-// seats for same-machine tests) rides Options.env = "CLB". What's left is
-// the game-shaped doors.
+// The lobby handlers: Host, Join, Start and chat, plus the dedicated-server
+// start. The four transport forwards are generated from the kboot.Boot field
+// on Claimball, and the launch settings CLB_PORT, CLB_NAME and CLB_TOKEN
+// (distinct seats for same-machine tests) come from Options.env = "CLB".
 
 import "core:fmt"
 import gd "godot:godot"
@@ -15,7 +14,7 @@ port :: proc(self: ^Claimball) -> int {
     return kboot.boot_port(&self.boot, DEFAULT_PORT)
 }
 
-// ---- the doors ----
+// ---- lobby handlers ----
 
 @(gd_method)
 claimball_on_host :: proc(self: ^Claimball) {
@@ -54,9 +53,9 @@ claimball_on_join :: proc(self: ^Claimball) {
     gd.print("CLB_JOINING")
 }
 
-// The dedicated-marshal door (env role `serve`): an always-on arena — the
-// server referees, simulates, and rewinds, but draws no iron. The sim lane's
-// native shape.
+// Starts a dedicated server (role `serve`, no button): the server runs and
+// simulates the match but has no kicker. A dedicated authority is the
+// simulation lane's natural setup.
 claimball_on_serve :: proc(self: ^Claimball) {
     if self.running {
         return

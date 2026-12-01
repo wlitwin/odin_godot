@@ -1,9 +1,9 @@
 package cavecrawl_scripts
 
-// A human at the wheel: runtime key/mouse bindings and the player verbs they
-// drive. Every verb is a plain @(gd_method), so the SAME surface serves the
-// keyboard, the test drivers, and any future touch UI — keys are just
-// another driver.
+// Keyboard and mouse: runtime key bindings and the player actions they
+// trigger. Every action is a plain @(gd_method), so the same methods serve
+// the keyboard, the test drivers and any other UI; the keys are just one
+// more caller.
 
 import gd "godot:godot"
 import kboot "godot:kit/boot"
@@ -102,9 +102,9 @@ poll_controls :: proc(self: ^CaveLobby) {
     }
 }
 
-// Move MY spelunker: keyboard when a human is at the wheel, walk_to targets
-// when a test drives. Writing x/y is the ENTIRE author surface for motion —
-// they are owner-streamed fields.
+// Move my spelunker: from the keyboard when a person plays, toward walk_to
+// targets when a test drives. Writing x/y is all the motion code needs,
+// because they are owner-streamed fields.
 drive_spelunker :: proc(self: ^CaveLobby, delta: f64) {
     me := self.me_spel
     speed := WALK_SPEED
@@ -215,8 +215,8 @@ cave_purchase :: proc(self: ^CaveLobby, chest: ^Chest, slot: i32) -> bool {
     return true
 }
 
-// Set the relic down where I stand. A verb like any other — the hook checks
-// I am actually the carrier, so a stray G is a harmless no.
+// Set the relic down where I stand. An ordinary command: its consequence
+// (relic_drop_then) checks that I am the carrier, so a stray G does nothing.
 @(gd_method)
 cave_lobby_drop_relic :: proc(self: ^CaveLobby) {
     if !self.started || self.relic == nil {
@@ -231,8 +231,8 @@ cave_lobby_drop_relic :: proc(self: ^CaveLobby) {
     gd.print(fmt.tprintf("CAVE_RELIC_DROP applied=%v", applied))
 }
 
-// Throw a rock toward (dx, dy) — the ONE author-surface call, every peer.
-// The cast bites on this frame's screen; the host's rock flies ~RTT later.
+// Throw a rock toward (dx, dy): the same call on every peer. The throw takes
+// effect on this frame's screen; the host's rock flies about a round trip later.
 @(gd_method)
 cave_lobby_throw :: proc(self: ^CaveLobby, dx: gd.Float, dy: gd.Float) {
     if !self.started || self.me_spel == nil {
@@ -241,10 +241,9 @@ cave_lobby_throw :: proc(self: ^CaveLobby, dx: gd.Float, dy: gd.Float) {
 
     me := self.me_spel
 
-    // Gate BEFORE issuing, like the bandage: a refused prediction still
-    // rides the wire for the authority's verdict, so a spammed fire button
-    // would flood the host with doomed casts (and each rejection is wire
-    // noise the game never needed to make).
+    // Check before issuing, as the bandage does: a prediction that fails
+    // locally is still sent for the authority's verdict, so a held fire
+    // button would flood the host with throws bound to be rejected.
     if me.hp <= 0 || !kcombat.ability_ready(me.cds[:], 0) || me.stamina < ROCK_ABILITY.cost {
         return
     }
@@ -253,11 +252,12 @@ cave_lobby_throw :: proc(self: ^CaveLobby, dx: gd.Float, dy: gd.Float) {
     applied := knet.command_ok(spelunker_throw_cmd(&self.boot, me, f32(dx), f32(dy), me.x, me.y))
 
     if applied {
-        // Press fire, SEE rock — my visual flies this frame, no round trip.
-        // (On the host spelunker_throw_then already launched the authoritative
-        // rock; cave_launch_rock skips the authority's own visual, so this is
-        // the one visual either role adds here. On my own cast the leash is a
-        // no-op, so origin == my position — the same line the payload carries.)
+        // Press fire and see the rock: my visual flies this frame, with no
+        // round trip. (On the host, spelunker_throw_then already launched the
+        // authoritative rock, and its announcement skips the shooter's own
+        // visual, so this is the only visual either role adds for my throw. On
+        // my own throw the leash changes nothing, so the origin is my
+        // position, the same line the payload carries.)
         if f, ok := rock_fire(self.ses.me, {me.x, me.y}, {f32(dx), f32(dy)}); ok {
             add_visual_rock(self, f)
         }
@@ -279,9 +279,9 @@ cave_lobby_heal :: proc(self: ^CaveLobby) {
 
     me := self.me_spel
 
-    // Gate BEFORE issuing: a refused prediction still rides the wire for
-    // the authority's verdict (clients don't self-censor), so a key held
-    // at full hp would otherwise flood the host with doomed commands.
+    // Check before issuing: a prediction that fails locally is still sent
+    // for the authority's verdict, so a key held at full hp would otherwise
+    // flood the host with commands bound to be rejected.
     if me.hp <= 0 || me.hp >= MAX_HP || !kcombat.ability_ready(me.cds[:], 1) || me.stamina < HEAL_ABILITY.cost {
         return
     }

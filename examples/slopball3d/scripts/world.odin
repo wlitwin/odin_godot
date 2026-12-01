@@ -1,10 +1,10 @@
 package slopball3d
 
-// Spawns + the census hooks. The FACTORY is generated: each scene field's
-// `entity=Name:id` tag (slopball3d.odin) declares what the scene bodies and
-// its wire id; kboot.boot_entities instantiates/frees under boot.world and
-// keeps the id→node ledger. What's left here is the game-shaped half — the
-// typed *_spawned/*_freed hooks that keep the by-type maps.
+// Spawning and the census hooks. The entity factory is generated from the
+// `entity=Name:id` tags in slopball3d.odin; Kit creates and frees the scenes
+// under boot.world and tracks which node belongs to which entity. This file
+// holds the game's part: the typed *_spawned and *_freed hooks that keep the
+// kicker maps and ball pointer, and the host's spawn procedures.
 
 import gd "godot:godot"
 import kboot "godot:kit/boot"
@@ -19,10 +19,10 @@ kicker3_spawned :: proc(game: ^Slopball3, self: ^Kicker3, id: knet.Net_Id, owner
         game.avatar_of[owner] = id
 
         if owner == game.ses.me {
-            // Census time: fields NOT set yet. `mine` is role knowledge and
-            // belongs here; `me_kick` is set at BORN (slopball3_entity_spawned),
-            // once the body has adopted its spawned pos — the drive never runs
-            // on an unplaced body, on any role.
+            // This runs before the received spawn fields are applied. `mine`
+            // depends only on the owner, so it is set here. `me_kick` is set
+            // later in slopball3_entity_spawned once the body has moved to its
+            // spawned pos, so input never moves an unplaced body.
             self.mine = true
         }
     }
@@ -56,9 +56,9 @@ ball3_freed :: proc(game: ^Slopball3, self: ^Ball3, id: knet.Net_Id) {
 spawn_world :: proc(self: ^Slopball3) {
     if self.ball != nil {
         return
-    } // the started flag flips on the EVENT; this guard is synchronous
+    } // `started` is set by the spawn event handler; this check works as soon as the ball exists
 
-    ball, bid := ball3_spawn(&self.boot, owner = self.ses.me) // typed, from the entity tag — no const, no cast
+    ball, bid := ball3_spawn(&self.boot, owner = self.ses.me) // typed spawn generated from the entity tag
     ball.puppet.pos = {PITCH_W / 2, BALL_REST_Y, PITCH_D / 2}
     kboot.boot_spawn_send(&self.boot, bid)
     seat_ball(self, self.ses.me)
@@ -72,8 +72,8 @@ spawn_world :: proc(self: ^Slopball3) {
         spawn_kicker(self, p.id)
     }
 
-    // Go live: ship the full world to every seated client and start the
-    // per-tick delta walk (later joiners get it right behind their WELCOME).
+    // Start replication: send the full world to every seated client and then
+    // send per-tick changes. Later joiners receive the world after their welcome.
     ksess.session_start_replicating(&self.ses)
     gd.print("SB3_WORLD_UP")
 }
@@ -89,8 +89,8 @@ spawn_kicker :: proc(self: ^Slopball3, pid: knet.Player_Id) {
     team := kicker3_team(k.pid)
     rank := (int(pid) - int(team)) / 2 // 0,1,2.. within the team
     off := [4]f32{-1.75, 1.75, -3, 3}
-    // Fan the team OFF the center lane: a kickoff shot at the goal mouth must
-    // not thread a parked teammate (the 2D acid learned this as an own-goal).
+    // Keep the team off the pitch's middle row: a kickoff shot at the goal
+    // mouth must not pass through a parked teammate and turn into an own goal.
     k.pos = {team == 1 ? PITCH_W / 2 - 3 : PITCH_W / 2 + 3, 0, PITCH_D / 2 + off[rank % 4]}
     kboot.boot_spawn_send(&self.boot, kid)
 }

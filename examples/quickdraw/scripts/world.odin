@@ -1,10 +1,10 @@
 package quickdraw
 
-// Spawns + the census hooks. The factory is generated from the entity= tag
-// (quickdraw.odin); what's left is the game-shaped half. For a sim-lane game the
-// census hook adds NOTHING for the lane — the kit puts the entity on it itself,
-// from the generated kinds row (each Sim_Set carries its wire class, and
-// boot_lane's factory calls lane_track_set); these hooks only mark ownership.
+// Spawning and the census hooks. The factory is generated from the entity=
+// tags in quickdraw.odin. The hooks need no lane calls: Kit tracks each entity
+// on the simulation lane from the generated factory table (each Sim_Set
+// carries its input class, and the factory calls lane_track_set). These hooks
+// only mark ownership.
 
 import "core:fmt"
 import gd "godot:godot"
@@ -12,11 +12,10 @@ import kboot "godot:kit/boot"
 import knet "godot:kit/net"
 import ksess "godot:kit/session"
 
-// The census hooks, down to the genuinely game-shaped lines: the generated
-// queries (gunner_of / gunner_mine / gunner_all) answer everything the old
-// three maps did, straight from the kit's own ledgers. (The sim lane tracks
-// this spawn ITSELF: the generated kinds row carries gunner_sim_set, and
-// boot_lane's factory does the rest.)
+// Census hooks. The generated queries (gunner_of, gunner_mine, gunner_all)
+// find entities; this hook only marks ownership and caches my avatar. (The
+// simulation lane tracks the spawn by itself from gunner_sim_set in the
+// generated factory table.)
 @(gd_half)
 gunner_spawned :: proc(game: ^Quickdraw, self: ^Gunner, id: knet.Net_Id, owner: knet.Player_Id) {
     if owner != knet.PLAYER_ID_INVALID && owner == game.ses.me {
@@ -34,9 +33,9 @@ gunner_freed :: proc(game: ^Quickdraw, self: ^Gunner, id: knet.Net_Id) {
     }
 }
 
-// The drone's census hook — the SECOND input-driven kind. Its one game line is
-// the same lane_track_set the kit runs from the generated kinds row (drone's
-// Sim_Set carries its wire class); here we only mark ownership for the sample.
+// The drone's census hook, for the second input-driven kind. Kit tracks it on
+// the lane from its generated Sim_Set, which carries its input class; here we
+// only mark ownership.
 @(gd_half)
 drone_spawned :: proc(game: ^Quickdraw, self: ^Drone, id: knet.Net_Id, owner: knet.Player_Id) {
     self.mine = owner != knet.PLAYER_ID_INVALID && owner == game.ses.me
@@ -62,7 +61,7 @@ spawn_world :: proc(self: ^Quickdraw) {
 
         if p.dedicated {
             continue
-        } // the marshal referees; it draws no iron
+        } // the dedicated server runs the duel but has no gunner
 
         spawn_gunner(self, p.id)
     }
@@ -76,10 +75,10 @@ spawn_gunner :: proc(self: ^Quickdraw, pid: knet.Player_Id) {
         return
     }
 
-    g, gid := gunner_spawn(&self.boot, owner = pid) // typed, from the entity tag — no const, no cast
+    g, gid := gunner_spawn(&self.boot, owner = pid) // typed spawn generated from the entity tag
     g.pid = u8(pid)
     g.hp = MAX_HP
-    g.gold = u8(gd.env_int("QD_GOLD", 0)) // the solo gate's starting purse; duels earn theirs
+    g.gold = u8(gd.env_int("QD_GOLD", 0)) // starting gold for the solo test; duels earn theirs
     spot := SPAWNS[int(pid) % len(SPAWNS)]
     g.x = spot[0]
     g.y = spot[1]

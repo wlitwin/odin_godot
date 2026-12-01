@@ -1,7 +1,8 @@
 package speedball
 
-// util — the pitch's shared math (no //gd:class, scriptgen skips this file).
-// All pure, all per-tick: the ball and the kickers are resimmable arithmetic.
+// util: the pitch's shared constants and math. The file has no //gd:class
+// line, so scriptgen generates nothing for it. Everything here is pure
+// arithmetic, safe to run again during resimulation.
 
 import gd "godot:godot"
 import "core:math"
@@ -13,20 +14,20 @@ KICKER_R :: f32(9)
 BALL_R :: f32(8)
 
 RUN_SPEED :: f32(2.2) // px/tick at 60 Hz
-RUN_ACCEL :: f32(0.35) // velocity approach per tick — MOMENTUM is the
-// extrapolation smoother (the Rocket League trick): a kicker that can't
-// stop instantly diverges SLOWLY from its held-input extrapolation, so a
-// remote stop reads as "slowed a beat late", not a 20px pull-back
+RUN_ACCEL :: f32(0.35) // velocity approach per tick. Momentum smooths
+// extrapolation (as in Rocket League): a kicker that cannot stop instantly
+// diverges slowly from a prediction made with its held input, so a remote
+// stop looks like a short delay, not a 20 px pull-back
 KICK_REACH :: f32(30)
 KICK_POWER :: f32(6.5) // px/tick impulse
 KICK_CD :: u16(20)
-SPIKE_REACH :: f32(44) // the verb reaches a little past the dribble scrum
-SPIKE_POWER :: f32(5.5) // per spike; the burst doubles it (BALL_MAX ceilings)
+SPIKE_REACH :: f32(44) // the spike reaches a little past dribbling range
+SPIKE_POWER :: f32(5.5) // per spike; the bot's two-spike burst doubles it (BALL_MAX still caps speed)
 DRIBBLE_PUSH :: f32(1.1) // contact nudge — a push, not a shot
 DRIBBLE_MAX :: f32(3.2) // dribbling never accelerates a ball already at dribble pace
-BALL_MAX :: f32(9.0) // px/tick ceiling — slopball's lesson, ported: an uncapped
-// contact-per-tick push compounds into a wall-ricocheting blur that reads
-// as jitter on every screen (the truth itself thrashes)
+BALL_MAX :: f32(9.0) // px/tick ceiling: without it, a push on every tick of
+// contact compounds into a blur ricocheting off the walls, which looks like
+// jitter on every screen because the authoritative motion itself is erratic
 FRICTION :: f32(0.985) // ball velocity retained per tick
 WALL_BOUNCE :: f32(0.55) // restitution — walls eat energy, so a kicked ball
 // doesn't ping-pong back at full speed into the foot that sent it

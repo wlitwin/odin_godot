@@ -1,19 +1,20 @@
 #!/usr/bin/env bash
 # ----------------------------------------------------------------------------
-# THREE-PEER acid for slopball (ENet, headless): the engine-physics replication
-# proof. Host (idle) + a striker client + a watcher client. Must show:
+# Three-peer test for slopball (ENet, headless) that checks physics
+# replication with an idle host, a striker client and a watcher client:
 #
-#   - the SEAT TRANSFER: the host grants the ball's simulation to the striker
-#     (SB_BALL_OWNER player=2 on ALL THREE screens — a client now runs the
-#     RigidBody2D solver everyone else follows),
-#   - the striker's LOCAL kick drives the ball into the LEFT goal, detected by
-#     the HOST off the streamed pose (SB_GOAL by=2), score replicated to all,
-#   - the match edge lands everywhere (SB_MATCH winner=2, SLOPBALL_DONE x3),
-#   - CONVERGENCE: at the same session tick, all three screens report the ball
-#     within a few pixels (SB_BALL tick=N — interp + f16 tolerance).
+#   - the host gives the ball's simulation to the striker (SB_BALL_OWNER
+#     player=2 on all three screens), so a client runs the RigidBody2D that
+#     everyone else follows,
+#   - the striker's local kick drives the ball into the left goal, the host
+#     detects it from the streamed pose (SB_GOAL by=2), and the score
+#     replicates to everyone,
+#   - every peer sees the match end (SB_MATCH winner=2, SLOPBALL_DONE x3),
+#   - at the same session tick, all three screens report the ball within a few
+#     pixels (SB_BALL tick=N; the tolerance covers interpolation and f16).
 #
-# Plumbing = the kit harness (launch/ready/wait/reap/act); the receipts stay.
-# Prints SLOPBALL_NATIVE_OK.
+# Process handling (launch, ready, wait, reap, act) comes from the template's
+# test harness. Prints SLOPBALL_NATIVE_OK.
 # ----------------------------------------------------------------------------
 set -uo pipefail
 ROOT="${ODIN_GODOT_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}"
@@ -78,14 +79,12 @@ three_peers() {
 		expect_absent "$l" "SCRIPT ERROR|signal 11" "runtime errors in $(basename "$l")"
 	done
 
-	# BORN AT THE SEND: the HOST's own spawns are dressed on the frame they are
-	# spawned. Every kicker here is spawned AFTER the pump — spawn_world runs
-	# from the join's authority consequence (the events dispatch), the watcher's
-	# drop-in from the same half — so SB_SENT (the spawn site, right after
-	# boot_spawn_send) and SB_SPAWN (the dress, slopball_entity_spawned, fired
-	# from INSIDE the send) must carry the same frame for the same id. Before
-	# the fix the dress came from the NEXT pump's batch: frame+1, one rendered
-	# frame with the body at the origin (was=0,0 is that pose, now never shown).
+	# The host's own spawns must be applied on the frame they are sent. Every
+	# kicker here is spawned after the pump, from slopball_player_joined_then
+	# during event dispatch, so SB_SENT (printed right after boot_spawn_send)
+	# and SB_SPAWN (printed by slopball_entity_spawned, which runs inside the
+	# send) must carry the same frame for the same id. A later frame would mean
+	# one rendered frame showed the body at the origin (was=0,0).
 	local sent_n=0 sid sframe
 	while read -r sid sframe; do
 		sent_n=$((sent_n+1))
@@ -97,17 +96,18 @@ three_peers() {
 	if ((sent_n < 2)); then echo "  FAIL: born-at-send — expected >=2 SB_SENT receipts on the host, got ${sent_n}"; return 1; fi
 	echo "  born-at-send: ${sent_n} host spawns dressed on their own frame"
 
-	# CONVERGENCE: highest tick reported by all three, positions within 8px.
-	# (awk/sed only — the nix dev shell carries no python.)
+	# Convergence: compare the ball positions the three peers report at common
+	# ticks. (awk and sed only, since the nix dev shell has no python.)
 	local hpts="$FSLP_LOGS/h.pts" spts="$FSLP_LOGS/s.pts" wpts="$FSLP_LOGS/w.pts"
 	sed -nE 's/.*SB_BALL tick=([0-9]+) x=(-?[0-9]+) y=(-?[0-9]+).*/\1 \2 \3/p' "$hlog" >"$hpts"
 	sed -nE 's/.*SB_BALL tick=([0-9]+) x=(-?[0-9]+) y=(-?[0-9]+).*/\1 \2 \3/p' "$slog" >"$spts"
 	sed -nE 's/.*SB_BALL tick=([0-9]+) x=(-?[0-9]+) y=(-?[0-9]+).*/\1 \2 \3/p' "$wlog" >"$wpts"
-	# The assert exists to catch two-WORLDS divergence, which disagrees at
-	# EVERY shared tick by hundreds of px — so judge the BEST (min-span)
-	# common tick, not the last one: under machine load the match runs long
-	# and the final samples land mid-roll, where an interp window's honest
-	# spread (~12px at 60Hz, more when frames stretch) reads as disagreement.
+	# This check exists to catch peers whose worlds have split apart, which
+	# disagree by hundreds of pixels at every shared tick. So it judges the
+	# common tick with the smallest spread, not the last one: under machine
+	# load the match runs long and the final samples land mid-roll, where the
+	# normal interpolation spread (about 12 px at 60 Hz, more when frames
+	# stretch) would read as disagreement.
 	local verdict
 	verdict=$(awk '
 		FNR==1{f++}

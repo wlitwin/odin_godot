@@ -2,16 +2,12 @@
 //gd:class Relic
 package cavecrawl_scripts
 
-// The CARRYABLE — the ownership-transfer pattern in its smallest form. The
-// relic's position is OWNER-STREAMED: whoever holds it, their writes are
-// what everyone else's screen follows, with the same interpolation that
-// smooths the players themselves. Grab and drop are ordinary predicted
-// commands whose cross-entity half (the actual handoff) is one
-// session_set_owner call in each verb's `_then` consequence below; every
-// peer hears Ev_Owner_Changed and the new carrier starts gluing it to their
-// avatar — role-free, like everything else. Carrying, mounts, possession,
-// dragging a downed friend: all this pattern with different glue.
-// The body is entities/relic.tscn.
+// A carryable relic: ownership transfer in its smallest form. Its position is
+// owner-streamed, so whoever holds it writes the position everyone else
+// follows. Grab and drop are ordinary commands whose handoff is one
+// session_set_owner call in each `_then` consequence below; every peer
+// receives Ev_Owner_Changed and the new carrier keeps it at their avatar.
+// Mounts and dragging a downed friend work the same way. Body: entities/relic.tscn.
 
 import gd "godot:godot"
 import kinter "godot:kit/interact"
@@ -37,9 +33,9 @@ relic_grab :: proc(self: ^Relic, px: f32, py: f32) -> bool {
     return true
 }
 
-// THE HANDOFF ITSELF, host only: first-come — a later grab finds it carried
-// and does nothing (the verb mutates nothing replicated, so the loser's
-// accepted grab is a harmless no-op).
+// The handoff itself, host only, first come first served: a later grab finds
+// it carried and does nothing (the command changes nothing replicated, so the
+// loser's accepted grab is harmless).
 @(gd_half)
 relic_grab_then :: proc(game: ^CaveLobby, self: ^Relic, by: knet.Player_Id, px: f32, py: f32) {
     if ksess.session_owner_of(&game.ses, self.net_id) == knet.PLAYER_ID_INVALID {

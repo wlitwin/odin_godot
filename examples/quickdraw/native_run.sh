@@ -1,23 +1,24 @@
 #!/usr/bin/env bash
 # ----------------------------------------------------------------------------
-# THE DUEL ACID — the shot that lands at 240ms RTT, proved both ways.
+# Duel test for quickdraw: at 240 ms RTT, shots land with lag compensation
+# and miss without it.
 #
-# Three processes over real ENet, every one shimmed with 120ms of receive
-# latency (QD_LATENCY): a dedicated marshal (QD_ROLE=serve), a STRAFER client
-# that patrols at full speed and never fires, and a DEADEYE client that
-# stands still and fires at the strafer exactly where its own screen renders
-# it. At this latency the render lags server truth by ~25-30px — three body
-# widths — so:
+# Three processes over ENet, each with 120 ms of injected receive latency
+# (QD_LATENCY): a dedicated server (QD_ROLE=serve, logged as "marshal"), a
+# strafer client that patrols at full speed and never fires, and a deadeye
+# client that stands still and fires at the strafer exactly where its own
+# screen draws it. At this latency the drawn position trails the server's by
+# about 25-30 px, three body widths, so:
 #
-#   phase A (lag comp ON):   the honest-but-old aim HITS, repeatedly. The
-#                            server rewinds the strafer to what the deadeye's
-#                            screen was drawing (its snap ack minus the watch
-#                            delay) and the ray lands. Kills and respawns
-#                            follow — the delta lane carrying the sim lane's
-#                            consequences.
-#   phase B (QD_NOREWIND=1): the SAME duel judged against the live world —
-#                            the shots all but never land. The gap between
-#                            the two phases IS the feature.
+#   phase A (lag compensation on): the accurate but old aim hits, repeatedly.
+#                            The server rewinds the strafer to what the
+#                            deadeye's screen was drawing (its snapshot
+#                            acknowledgement minus the watch delay) and the
+#                            ray lands. Kills and respawns follow, with the
+#                            delta lane carrying the simulation's results.
+#   phase B (QD_NOREWIND=1): the same duel judged against the live world; the
+#                            shots almost never land. The difference between
+#                            the phases is what lag compensation provides.
 #
 # Prints QUICKDRAW_NATIVE_OK.
 # ----------------------------------------------------------------------------
@@ -31,8 +32,8 @@ LOGDIR="$PROJ/.qdlogs"
 bash "$ROOT/build/build_scripts.sh" "$PROJ" >/dev/null || { echo "QUICKDRAW_NATIVE_FAIL (build)"; exit 1; }
 export ODIN_SCRIPTS_DLL="$PROJ/bin/libodinscripts.${ODIN_GODOT_TEST_LIB_EXT}"
 
-# The launch/ready/reap plumbing is the kit harness; the phase structure and
-# every receipt below stay the acid's own.
+# Launching, waiting and cleanup come from the template's test harness; the
+# phases and checks below are this test's own.
 FSLP_PROJ="$PROJ"
 FSLP_LOGS="$LOGDIR"
 source "$ROOT/build/template/test/harness.sh"
@@ -63,9 +64,9 @@ run_phase() {
     fslp_ready "$slog" "QD_SEATED me=2" 15 "$sp" || { fslp_reap; return 1; }
     dp=$(launch join deadeye deadeye 9103 "$dlog" "$port" 0)
 
-    # 60s of dueling is ~40 deadeye shots — enough statistics that a loaded
-    # machine's low tail stays clear of the thresholds (35s flaked: observed
-    # 6..12 hits against a >=8 bar, clean HEAD included).
+    # 60 s of dueling is about 40 deadeye shots, enough that a loaded
+    # machine's lowest results stay clear of the thresholds (35 s runs were
+    # unreliable: 6 to 12 hits against a bar of 8).
     sleep 60
     fslp_reap
 
@@ -75,12 +76,12 @@ run_phase() {
     grep -q "QD_STARTED" "$dlog" || { echo "[$label] deadeye never saw the world"; return 1; }
     grep -q "QD_FIRE" "$dlog" || { echo "[$label] deadeye never pulled the trigger"; return 1; }
     grep -q "QD_SHOT by=3" "$mlog" || { echo "[$label] the marshal never adjudicated a deadeye shot"; return 1; }
-    # THE EVERY-SCREEN TRACER (the mine-form _fx): the strafer WATCHES the
-    # deadeye — its screen must draw the deadeye's beam, delivered as a
-    # SIM_FACT and fired when its watch clock reaches the shot's tick (the
-    # beam on the delayed barrel). The deadeye's own log must NOT carry a
-    # tracer for its own shots (the owner fired mine=true, live; the
-    # authority excludes it from the broadcast).
+    # The tracer on every screen (the _fx form with `mine`): the strafer
+    # watches the deadeye, so its screen must draw the deadeye's beam,
+    # delivered as a SIM_FACT message and shown when its watch clock reaches
+    # the shot's tick (from the delayed barrel). The deadeye's own log must not
+    # show a QD_TRACER for its own shots: it presented them live with
+    # mine=true, and the authority leaves it out of the broadcast.
     grep -q "QD_TRACER pid=3" "$slog" || { echo "[$label] the strafer never saw the deadeye's tracer (every-screen fx)"; return 1; }
     if grep -q "QD_TRACER pid=3" "$dlog"; then
         echo "[$label] the deadeye's own tracer echoed back (owner exclusion broken)"; return 1
@@ -103,25 +104,26 @@ for port in 4189 4196; do
     ((rc!=0)) && { echo "QUICKDRAW_NATIVE_FAIL (phase B setup)"; tail -20 "$LOGDIR"/live-*.log; exit 1; }
     HITS_B=$PHASE_HITS
 
-    # The claim, both directions: rewound aim lands repeatedly on the
-    # crossing target; live-judged aim (the identical duel) almost never
-    # does. INTERPOLATED rewind reconstructs the exact bracket blend the
-    # shooter's screen drew (the render offset rides the input packet),
-    # so most aimable shots land — the misses left are dead-window shots
-    # after each kill and the strafer's brief direction flips. Observed
-    # across runs at 60s: rewound ~15-20 of ~40, live 0-3; the thresholds
-    # sit under the loaded-machine low tail, not the mean.
+    # Both directions: rewound aim hits the crossing target repeatedly;
+    # live-judged aim in the identical duel almost never does. Interpolated
+    # rewind reconstructs the blend of the two snapshots the shooter's screen
+    # drew (the render offset travels in the input packet), so most aimable
+    # shots land; the remaining misses are shots while the target is dead
+    # after a kill and during the strafer's brief turns. Observed over 60 s
+    # runs: rewound about 15-20 hits of about 40 shots, live 0-3; the
+    # thresholds sit below the lowest results on a loaded machine, not at
+    # the mean.
     if ((HITS_A >= 10)) && ((HITS_B <= 3)) && ((HITS_A > HITS_B + 6)); then
         grep -q "QD_KILL by=3" "$LOGDIR/rewound-marshal.log" || { echo "hits never became a kill"; exit 1; }
         grep -q "QD_RESPAWN" "$LOGDIR/rewound-marshal.log" || { echo "the kill never respawned"; exit 1; }
 
-        # THE EDGE-ORDERING RECEIPT. A SIM game's authority writes hp from
-        # inside the sim tick — inside lane_frame, which runs AFTER the frame's
+        # Edge ordering. A simulation game's authority writes hp from inside
+        # the simulation tick, inside lane_frame, which runs after the frame's
         # session_tick and its edge pass. boot_pump therefore runs the pass
-        # again between lane_frame and lane_present; without that one line
-        # every hp edge here fires a frame behind the tick that caused it
-        # (lag=1 on every line below, and this check goes red). Coop games
-        # were never affected — the generated <snake>_step folds the pass in.
+        # again between lane_frame and lane_present; without that call every
+        # hp edge here would fire a frame after the tick that caused it (lag=1
+        # on every line below, and this check fails). Co-op games are not
+        # affected, because the generated <snake>_step runs the edge pass.
         MLOG="$LOGDIR/rewound-marshal.log"
         EDGE_SAME=$(grep -c "QD_EDGE .* lag=0 " "$MLOG" || true)
         EDGE_LATE=$(grep -c "QD_EDGE .* lag=[1-9]" "$MLOG" || true)
@@ -133,20 +135,18 @@ for port in 4189 4196; do
             echo "$EDGE_LATE hp edge(s) fired a frame late — the sim lane's mutations missed the frame's edge pass"; exit 1
         fi
 
-        # THE LAG-COMP HEADROOM RECEIPT. Lag comp dies SILENTLY: when a
-        # shooter's reconstructed view falls past the authority-observed or
-        # absolute rewind envelope the query is clamped to the floor,
-        # nothing lands, and until kit/sim grew stat_rewind_clamped nothing
-        # anywhere recorded it. That is exactly how the deep-lead-surplus bug
-        # hid — and this acid could not have caught it: with the deep rung
-        # removed it still PASSES (23 hits, comfortably over the >=10 bar) while
-        # clamping 12 queries, the first eleven shots all judged at exactly the
-        # 30-tick floor, ~16 seconds of degraded lag comp. Measured, both ways:
-        #   with the rung:    clamped=1 (the cold-start shot alone), 30 hits
-        #   without the rung: clamped=12, 23 hits — and a GREEN acid
-        # So the hit count is not a proxy for lag-comp health; the clamp count
-        # is. One cold-start clamp is expected (the first shot lands before the
-        # controller has settled); a moving count past that is the pathology.
+        # Lag-compensation headroom. Lag compensation can fail silently: when
+        # a shooter's reconstructed view is older than the rewind envelope
+        # (measured by the authority, or the absolute limit) the query is
+        # clamped and the shot is judged against a later view, and only
+        # stat_rewind_clamped records it. The hit count does not reveal this.
+        # Measured with a client whose input lead is paced correctly: 1 clamp
+        # (the cold-start shot) and 30 hits. With a client that keeps too
+        # much lead: 12 clamps, the first eleven shots judged at the 30-tick
+        # limit, and still 23 hits, above the bar of 10. So the clamp count
+        # is checked directly. One cold-start clamp is expected (the first
+        # shot comes before the lead controller has settled); a count that
+        # keeps rising after that is a fault.
         CLAMPED=$(grep -o "clamped=[0-9]*" "$MLOG" | tail -1 | cut -d= -f2)
         CLAMPED=${CLAMPED:-0}
         DEEPEST=$(grep -o "depth=[0-9]*" "$MLOG" | cut -d= -f2 | sort -n | tail -1)
@@ -155,10 +155,11 @@ for port in 4189 4196; do
             echo "lag comp is being clamped repeatedly (clamped=$CLAMPED) — the shooter's claim is older than the authority-observed/configured envelope can honor. Suspect a deep lead surplus, excess render delay, or a rewind_max too small for this link"; exit 1
         fi
 
-        # THE SHOP, mid-duel: the kill's bounty reaches the deadeye as delta
-        # state, its buy is a tick-scheduled verb — and the boots go on at
-        # the CLIENT'S next tick, ~15 ticks before the server's word can
-        # return at this RTT. That local flip is the whole point.
+        # The shop, mid-duel: the kill's bounty reaches the deadeye as
+        # delta-lane state, and its purchase is a command scheduled on the
+        # simulation tick. The boots go on at the client's next tick, about 15
+        # ticks before the server's answer can return at this RTT; that local
+        # change is what this checks.
         DLOG="$LOGDIR/rewound-deadeye.log"
         grep -q "QD_BUY_SENT" "$DLOG" || { echo "the deadeye never bought"; exit 1; }
         grep -q "QD_GEAR_LOCAL gear=1" "$DLOG" || { echo "the boots never went on locally"; exit 1; }
@@ -173,11 +174,12 @@ for port in 4189 4196; do
             exit 1
         fi
 
-        # THE LOB — a PREDICTED SPAWN. The deadeye's slow projectile leaves its
-        # muzzle on the client's OWN tick (a local predicted entity, born-gated
-        # and reconciled), and the authority spawns the real one at the SAME sim
-        # tick — no round trip. The authority's flight then rekeys the very
-        # bullet the client predicted (no duplicate, no crash) and lands its arc.
+        # The lob, a predicted spawn. The deadeye's slow projectile leaves its
+        # muzzle on the client's own tick (a local predicted entity, with
+        # born-tick gating and reconciliation), and the authority spawns the
+        # real one at the same simulation tick, with no round trip in between.
+        # The authority's spawn then takes over the bullet the client
+        # predicted (no duplicate, no crash) and completes its flight.
         MLOG="$LOGDIR/rewound-marshal.log"
         grep -q "QD_LOB_LOCAL" "$DLOG" || { echo "the deadeye never predicted a lob"; exit 1; }
         grep -q "QD_LOB_HOST" "$MLOG" || { echo "the authority never spawned a lob bullet"; exit 1; }
@@ -196,15 +198,14 @@ for port in 4189 4196; do
             exit 1
         fi
 
-        # THE DRONE — a SECOND INPUT CLASS. Every duelist drives a gunner AND a
-        # drone on the SAME tick from two different input structs; each ships its
-        # own window on the one upstream packet (count=2), the host de-jitters
-        # each into its own buffer, and each entity's tick reads only its own.
-        # The drone is steered on a pure HORIZONTAL sweep, ORTHOGONAL to the
-        # strafer's VERTICAL gunner patrol — so a drone whose x swept wide while
-        # its y never budged is a fingerprint of its OWN input class, a motion
-        # the avatar's stick could not have produced. If the two classes crossed,
-        # the drone would track the gunner instead.
+        # The drone, a second input class. Every duelist drives a gunner and a
+        # drone on the same tick from two different input structs; each is sent
+        # as its own window in one upstream packet (count=2), the host buffers
+        # each separately to absorb jitter, and each entity's tick reads only
+        # its own. The drone sweeps purely horizontally, perpendicular to the
+        # strafer's vertical gunner patrol, so a drone whose x swept wide while
+        # its y never moved can only have followed its own input class. If the
+        # two classes were crossed, the drone would track the gunner instead.
         grep -q "QD_DRONE_LOCAL" "$DLOG" || { echo "the deadeye never predicted its own drone (the second input class never reached the client)"; exit 1; }
         grep -q "QD_DRONE " "$MLOG" || { echo "the authority never tracked a drone"; exit 1; }
         # The horizontal-sweep fingerprint, per drone, on the authority: some

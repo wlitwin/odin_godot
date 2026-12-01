@@ -2,27 +2,12 @@
 //gd:class Ball
 package claimball
 
-// THE CONTESTED OBJECT — the predict-the-contested-object pattern, showcased.
-//
-// `@(gd_tick="contested")` means EVERY peer predicts this ball, owner or
-// not: your dribbles and kicks resolve on YOUR timeline the frame you make
-// them, at any latency — the whole reason the pattern exists. The server's
-// simulation stays the only truth; when two screens disagree (an opponent
-// you render in the past touched it first), the reconcile snaps the sim and
-// the glide hides the loss. The honest costs, documented where they live:
-// resim CPU on every peer, and a mispredict whenever a REMOTE kicker beats
-// you to a touch you already predicted.
-//
-// The FLIGHT is the shelf's now: psim.Roller carries x/y/vx/vy (predicted
-// through the embed) and integrates friction, the BALL_MAX ceiling, and the
-// energy-eating wall bounce — timelines laws #5 and #6, packaged. What this
-// tick keeps is the GAME: the kickoff freeze and the goal. Detection reads
-// the roller's last clamp (block ticks run after this proc, so a crossing
-// landed exactly ON the goal line last tick); even the RESET is predicted —
-// every screen snaps the ball to center the instant ITS simulation sees the
-// line crossed, no round trip. Only the SCORE is authority business: the
-// tick returns `scored` as a fact, and ball_tick_then (claimball.odin)
-// lands it on the delta lane.
+// The ball, a contested entity: @(gd_tick="contested") makes every peer predict
+// it, so your dribbles and kicks take effect on your own screen at any latency.
+// The server's result stays final: if a remote kicker reached it first, your
+// prediction is corrected and smoothed, and every peer pays resimulation work.
+// psim.Roller integrates the flight; this tick adds the kickoff freeze and the
+// goal, whose reset is predicted too. ball_tick_then (claimball.odin) scores it.
 
 import gd "godot:godot"
 import knet "godot:kit/net"
@@ -33,26 +18,26 @@ Ball :: struct {
     skin:   gd.Polygon2d `gd:"onready=Skin"`,
     net_id: knet.Net_Id,
 
-    // The sim lane — contested: predicted on every screen. The physics ride
-    // the embed (config — friction/cap/bounce/walls — is set at spawn).
+    // Simulation lane, contested: predicted on every screen. The motion comes
+    // from the embedded psim.Roller; its configuration (friction, speed cap,
+    // bounce, walls) is set at spawn.
     roll:   psim.Roller,
     hold:   u16 `gd:"predict"`, // kickoff freeze, itself predicted
 
-    // The delta lane beside it — the authority's ledger of consequence, as
-    // ONE field: the scoreboard is one VALUE (l, r, and the match verdict
-    // move together on a goal), so co-locating it makes it dirty as one,
-    // ship as one, and EDGE as one — ball_score_edge (claimball.odin) gets
-    // the whole old/new atomically and fires ONCE even when a goal moves
-    // two members. The co-location idiom: fields that edge together are one
-    // struct; the diff atom is the field.
+    // Delta lane, written by the authority: the score as one field. l, r and
+    // the match result change together on a goal, so keeping them in one
+    // struct makes them change, send and fire their edge together:
+    // ball_score_edge (claimball.odin) gets the whole old and new values and
+    // fires once even when a goal changes two members. Replication compares
+    // whole fields, so values that change together belong in one struct.
     score:  Score `gd:"replicate"`,
 
     // Local scratch.
     placed: bool,
 }
 
-// The scoreboard — one value, edged and shipped atomically through the
-// single tagged field above.
+// The scoreboard: one value, sent and compared as a whole through the tagged
+// field above.
 Score :: struct {
     l, r: u8,
     won:  u8, // 0 = playing; 1/2 = that team took the match
@@ -61,7 +46,7 @@ Score :: struct {
 @(gd_tick = "contested")
 ball_tick :: proc(self: ^Ball) -> (scored: u8) {
     if self.score.won != 0 || self.hold > 0 {
-        // Frozen: zero the intent and the roller integrates a no-op.
+        // Frozen: zero the velocity so the roller leaves the ball in place.
         self.roll.vx = 0
         self.roll.vy = 0
 
@@ -72,11 +57,11 @@ ball_tick :: proc(self: ^Ball) -> (scored: u8) {
         return
     }
 
-    // The goal: the roller clamps a crossing exactly ON the line (walls
-    // bounce, with restitution — full-speed returns made every rally a
-    // ping-pong), so a ball AT the line with its post-move y in the mouth
-    // crossed there last tick. Outside the mouth the bounce already turned
-    // it around — no goal, same as ever.
+    // The goal: the roller clamps a crossing exactly onto the line (walls
+    // bounce with restitution, so the ball does not come back at full
+    // speed), so a ball at the line with its new y inside the mouth crossed
+    // there on the last tick. Outside the mouth the bounce has already
+    // turned it around, so there is no goal.
     in_mouth := self.roll.y > GOAL_TOP && self.roll.y < GOAL_BOT
 
     if in_mouth && self.roll.x <= GOAL_LINE_L {
@@ -88,9 +73,10 @@ ball_tick :: proc(self: ^Ball) -> (scored: u8) {
     }
 
     if scored != 0 {
-        // The reset is SIM, so it predicts: every screen's own simulation
-        // snaps the ball home and starts the freeze the moment IT sees the
-        // goal — the authority's score arrives as ordinary deltas meanwhile.
+        // The reset is part of the simulation, so it is predicted: each
+        // screen's simulation puts the ball back at center and starts the
+        // freeze as soon as it sees the goal, while the authority's score
+        // arrives as an ordinary delta-lane change.
         self.roll.x = PITCH_W / 2
         self.roll.y = PITCH_H / 2
         self.roll.vx = 0
@@ -101,18 +87,19 @@ ball_tick :: proc(self: ^Ball) -> (scored: u8) {
     return
 }
 
-// THE SPIKE — a tick-scheduled verb on a CONTESTED entity, showcased: any
-// kicker in reach slams the ball away from where they stand. Everything the
-// world pass's held-kick contact isn't: DISCRETE (a press), REJECTABLE (out
-// of reach, dead ball — the predicate arbitrates two same-tick spikes by
-// execution order), and RELATIVE — so the impulse lives in the _apply half,
-// which resims re-run with the ledgered args against corrected state. The
-// position args are the issuer's own screen's (the door_toggle pattern);
-// bursts inside one RTT ride the pending chain. `any_seat` is the open-verb
-// DECLARATION: contested widens prediction to every seat, never command
-// authority — without it this spike would be the ball owner's alone
-// (predict-world marks avatars contested too, and their verbs must not
-// open to opponents for free).
+// The spike: a command scheduled on the simulation tick, on a contested
+// entity. Any kicker in reach slams the ball away from where they stand.
+// Unlike the held kick in the world pass, it is discrete (one press), can be
+// rejected (out of reach, or the ball is frozen; the predicate settles two
+// spikes on the same tick by execution order), and relative, so the impulse
+// lives in ball_spike_apply, which resimulation reruns with the recorded
+// arguments against corrected state. The position arguments are the issuer's
+// own view of their kicker (as in cavecrawl's door_toggle), and several spikes
+// within one round trip queue behind each other. ACTION_ANY_SEAT_PREDICTED
+// lets any player issue it: `contested` widens prediction to every peer but
+// never widens who may issue commands, so without it only the ball's owner
+// could spike (predict-world marks avatars contested too, and their commands
+// must not open to opponents).
 @(gd_command = knet.ACTION_ANY_SEAT_PREDICTED)
 ball_spike :: proc(self: ^Ball, px, py: f32) -> bool {
     if self.score.won != 0 || self.hold > 0 {
@@ -134,7 +121,7 @@ ball_spike_apply :: proc(self: ^Ball, px, py: f32) {
     dir := normalized({self.roll.x - px, self.roll.y - py})
 
     if dir.x == 0 && dir.y == 0 {
-        dir = {1, 0} // dead-center spike: pick a lane, deterministically
+        dir = {1, 0} // dead-center spike: pick a fixed direction, the same on every peer
     }
 
     self.roll.vx += dir.x * SPIKE_POWER

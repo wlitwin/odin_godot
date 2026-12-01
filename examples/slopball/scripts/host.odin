@@ -1,9 +1,9 @@
 package slopball
 
-// The host's tick: seat arbitration (last toucher owns the ball), goals off
-// the replicated pose, and the match. All of it reads STREAMED state — the
-// host needs no private physics knowledge, which is what lets any peer
-// simulate the ball at any moment.
+// The host's authority step: decide who owns the ball (the last player to
+// touch it), detect goals from the replicated ball pose, and end the match.
+// It reads only streamed state and needs no physics of its own, which is why
+// any peer can simulate the ball at any moment.
 
 import gd "godot:godot"
 import knet "godot:kit/net"
@@ -12,9 +12,9 @@ import play "godot:play"
 import "core:fmt"
 import "core:math"
 
-// The attribute is the whole wiring: generated `slopball_step(self, ticks)`
-// runs this on the AUTHORITY alone off boot_pump's accumulator, then fires
-// the host's fresh edges same-frame — no is_host in the shell.
+// The attribute is all the wiring this needs: the generated
+// `slopball_step(self, ticks)` runs it on the authority only, once per network
+// tick, then runs the host's new edges in the same frame. No is_host check here.
 @(gd_step = "authority")
 slop_host_tick :: proc(self: ^Slopball) {
     b := self.ball
@@ -23,8 +23,8 @@ slop_host_tick :: proc(self: ^Slopball) {
         return
     }
 
-    // Kickoff hold: the ball rests at center under the HOST's seat until the
-    // whistle. session_teleport made every screen snap it there.
+    // Kickoff hold: the ball rests at center, owned by the host, until the
+    // hold ends. reset_kickoff teleported it there, so every screen cut to it.
     if self.kickoff_at != 0 {
         if now_s() < self.kickoff_at {
             return
@@ -33,19 +33,19 @@ slop_host_tick :: proc(self: ^Slopball) {
         self.kickoff_at = 0
     }
 
-    // THE SEAT: the nearest kicker inside TOUCH_R takes the simulation —
-    // granted a step BEFORE contact, so the touch itself resolves on the
-    // toucher's own solver (that pre-grant is what makes kicks feel local).
+    // Ball ownership: the nearest kicker inside TOUCH_R takes over the
+    // simulation. It is granted before contact, so the touch itself runs on
+    // the toucher's own physics solver and kicks feel immediate.
     if now_s() >= self.grant_at {
         cur := ksess.session_owner_of(&self.ses, self.ball_id)
         best: knet.Player_Id = knet.PLAYER_ID_INVALID
         best_d := TOUCH_R * TOUCH_R
-        cur_d := f32(1e9) // the sitting owner's own distance (possession is sticky)
+        cur_d := f32(1e9) // the current owner's distance (possession is sticky)
 
         for tracked in kicker_all(&self.boot) {
             k := tracked.entity
             pid := knet.Player_Id(k.pid)
-            moved := abs(k.x - k.hx) + abs(k.y - k.hy) // intent: this tick's stride
+            moved := abs(k.x - k.hx) + abs(k.y - k.hy) // distance moved this tick: is this kicker moving?
             k.hx = k.x
             k.hy = k.y
 
@@ -63,7 +63,7 @@ slop_host_tick :: proc(self: ^Slopball) {
 
             if moved < INTENT_SPEED && pid != cur {
                 continue
-            } // statues never claim
+            } // a kicker standing still never takes the ball
 
             if d < best_d {
                 best_d = d
@@ -71,10 +71,11 @@ slop_host_tick :: proc(self: ^Slopball) {
             }
         }
 
-        // STICKY possession: in a scrum both stand inside TOUCH_R and a plain
-        // nearest-wins flips the seat every cooldown — the ball teleports
-        // between two delayed views. A challenger must beat the sitting owner
-        // by a real margin; the owner drifting away on its own loses nothing.
+        // Sticky possession: when two kickers both stand inside TOUCH_R, a
+        // plain nearest-wins rule would flip ownership every cooldown and the
+        // ball would jump between two delayed views. A challenger must beat
+        // the current owner by GRANT_EDGE; an owner who drifts away keeps the
+        // ball until another kicker qualifies.
         challenge_at := math.sqrt(cur_d) - GRANT_EDGE
         challenging :=
             best != knet.PLAYER_ID_INVALID &&
@@ -84,18 +85,19 @@ slop_host_tick :: proc(self: ^Slopball) {
         if !challenging {
             self.challenger = knet.PLAYER_ID_INVALID
         } else {
-            // A MOVING ball demands a HELD claim: a pass rolling by a
-            // bystander clips their radius for a beat — stealing the seat
-            // mid-flight stutters every screen. A resting ball grants on
-            // the first tick (the first touch stays snappy).
+            // A moving ball changes owner only after the challenger holds the
+            // advantage: a pass rolling by a bystander crosses their radius
+            // briefly, and changing owner mid-flight stutters every screen. A
+            // resting ball is granted on the first tick so the first touch
+            // stays responsive.
             if best != self.challenger {
                 self.challenger = best
                 self.challenge_since = now_s()
             }
 
             speed_sq := b.puppet.vx * b.puppet.vx + b.puppet.vy * b.puppet.vy
-            // True contact resolves a held claim fast (a receiver trapping the
-            // pass at their feet); a claim from the anticipation ring waits out
+            // At touching distance the hold is short (a receiver trapping the
+            // pass at their feet); further out in TOUCH_R the challenger waits
             // the full hold (a chaser converging on a through-ball).
             hold := best_d <= CONTACT_R * CONTACT_R ? CHALLENGE_HOLD / 3 : CHALLENGE_HOLD
             held := now_s() - self.challenge_since >= hold
@@ -108,9 +110,9 @@ slop_host_tick :: proc(self: ^Slopball) {
         }
     }
 
-    // GOALS, off the streamed pose: behind the left line in the mouth = the
-    // RIGHT team scored (and vice versa). The detection lags a client
-    // simulator by ~an interp delay — friendslop shrugs, the net bulges.
+    // Goals, from the streamed pose: past the left line inside the goal mouth
+    // means the right team scored, and the reverse. Detection lags a client
+    // simulator by about one interpolation delay, which a co-op game accepts.
     if b.puppet.y >= GOAL_MOUTH_TOP && b.puppet.y <= GOAL_MOUTH_BOT {
         scored := u8(0)
 
@@ -141,9 +143,9 @@ slop_host_tick :: proc(self: ^Slopball) {
     }
 }
 
-// The whistle: host takes the seat back, teleports the ball to center (every
-// screen snaps — session_teleport suppresses the cross-pitch slide), and
-// holds it there for a beat.
+// Kickoff after a goal: the host takes ball ownership back, teleports the ball
+// to center (ball_teleport makes every screen cut to it instead of sliding
+// across the pitch), and holds it there for KICKOFF_HOLD seconds.
 reset_kickoff :: proc(self: ^Slopball) {
     ksess.session_set_owner(&self.ses, self.ball_id, self.ses.me)
     seat_ball(self, self.ses.me)

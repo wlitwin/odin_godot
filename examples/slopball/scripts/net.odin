@@ -1,10 +1,9 @@
 package slopball
 
-// Identity + the doors. Note what is NOT here anymore: the four transport
-// forwards are GENERATED (the kboot.Boot field on Slopball declares them),
-// and the env-identity trio (SLOP_PORT / SLOP_NAME / SLOP_TOKEN, distinct
-// seats for same-machine tests) rides Options.env = "SLOP". What's left is
-// the game-shaped doors.
+// The lobby handlers: Host, Join, Start and chat, plus the dedicated-server
+// start. The four transport forwards are generated from the kboot.Boot field
+// on Slopball, and the launch settings SLOP_PORT, SLOP_NAME and SLOP_TOKEN
+// (distinct seats for same-machine tests) come from Options.env = "SLOP".
 
 import gd "godot:godot"
 import kboot "godot:kit/boot"
@@ -15,13 +14,12 @@ port :: proc(self: ^Slopball) -> int {
     return kboot.boot_port(&self.boot, DEFAULT_PORT)
 }
 
-// ---- the doors ----
+// ---- lobby handlers ----
 
 @(gd_method)
 slopball_on_host :: proc(self: ^Slopball) {
-    // A door is only a door from the menu — and .Menu is now DERIVED (boot_phase
-    // reads the session), so unlike the old `running` bool it comes back after a
-    // join that failed instead of latching this button dead for the run.
+    // Hosting starts only from the menu. boot_phase derives .Menu from the
+    // session, so the button works again after a failed join.
     if kboot.boot_phase(&self.boot) != .Menu {
         return
     }
@@ -55,9 +53,9 @@ slopball_on_join :: proc(self: ^Slopball) {
     gd.print("SB_JOINING")
 }
 
-// The dedicated-server door (env role `serve`, no button): the kit flags the
-// seat as infrastructure — this peer referees and simulates, but fields no
-// kicker, holds no roster row, and never hands anyone the succession torch.
+// Starts a dedicated server (role `serve`, no button). Kit marks its seat as
+// infrastructure: this peer runs the match but has no kicker and no roster
+// row, and host succession is disabled.
 slopball_on_serve :: proc(self: ^Slopball) {
     if kboot.boot_phase(&self.boot) != .Menu {
         return
@@ -74,9 +72,9 @@ slopball_on_serve :: proc(self: ^Slopball) {
 // Host presses Start (or the env role auto-fires it): build the world.
 @(gd_method)
 slopball_on_start :: proc(self: ^Slopball) {
-    // .Playing is "the world already reached this screen" — the old `started`
-    // bool. It still flips on the drained event, which is why spawn_world keeps
-    // its own synchronous `self.ball != nil` guard.
+    // .Playing means the world has already reached this screen. boot_phase
+    // changes only on the next pump, which is why spawn_world also checks
+    // `self.ball != nil`.
     if !self.ses.is_host || kboot.boot_phase(&self.boot) == .Playing {
         return
     }

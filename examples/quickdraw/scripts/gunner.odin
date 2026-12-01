@@ -2,24 +2,12 @@
 //gd:class Gunner
 package quickdraw
 
-// A GUNNER — one duelist, and the sim lane's reference entity. The struct IS
-// the hybrid story in one screen:
-//
-//   x/y/vx/vy/aim/dash_cd  gd:"predict"  the CONTESTED state — the
-//        server simulates it from inputs (gunner_tick below), your own screen
-//        predicts it a few ticks ahead, everyone else's interpolates it. The
-//        tick proc is single-player-looking; the netcode writes itself.
-//   hp/pid/gold            gd:"replicate"          the DISCRETE state — the
-//        coop kit's host-authoritative delta lane, unchanged, in the same
-//        struct. Damage is adjudicated host-side and arrives as ordinary
-//        deltas; the TRACER rides the tick's `fired` fact instead — the
-//        mine-form gunner_tick_fx fires on every screen, each at its own
-//        presentation time (yours at the muzzle instant, watchers when the
-//        watch clock reaches the shot — ON the delayed barrel that fired it).
-//
-// The node half (gunner_process) dresses from the fields every frame, one
-// line for everybody: after lane_present the fields hold presentation truth —
-// your avatar is sim + glide, remote avatars are the watch-clock blend.
+// A gunner: one duelist, combining both replication models in one struct. Its
+// gd:"predict" fields (position, velocity, aim, cooldowns) are simulated by the
+// server from inputs in gunner_tick, predicted a few ticks ahead on the owner's
+// screen and interpolated on the others. Its gd:"replicate" fields (hp, pid,
+// gold) are host-written delta-lane state. gunner_process copies the fields to
+// the node every frame; after lane_present they hold what this frame shows.
 
 import "core:fmt"
 import gd "godot:godot"
@@ -33,25 +21,23 @@ Gunner :: struct {
     beam:      gd.Polygon2d `gd:"onready=Beam"`,
     net_id:    knet.Net_Id,
 
-    // The sim lane (server-simulated, client-predicted, reconciled). The
-    // TRIGGER lives here too: the cadence is a psim.Cool tagged `gd:"manual"`,
-    // so gunner_tick drives its countdown itself (a dead gunner simply skips
-    // the call) — still predicted through the embed, so your revolver answers
-    // the click instantly and replays exactly. Movement stays hand-rolled: with
-    // `manual` a block COULD now run mid-pipeline, but the dash is a locked-
-    // velocity impulse, not psim.Mover's momentum intent — bespoke movement is
-    // the honest fit here, a design choice, not a shelf limitation.
+    // Simulation lane: server-simulated, client-predicted, reconciled. The
+    // trigger is here too: its cadence is a psim.Cool tagged `gd:"manual"`, so
+    // gunner_tick runs the countdown itself (a dead gunner skips the call). It
+    // is still predicted through the embedded block, so the revolver responds
+    // to the click at once and replays exactly. Movement is written by hand
+    // rather than with psim.Mover because the dash is a fixed-velocity burst,
+    // not Mover's momentum toward a target velocity.
     x, y:      f32 `gd:"predict,interp"`,
     vx, vy:    f32 `gd:"predict"`,
-    // interp=angle: watched gunners' aim GLIDES the short arc across ±π —
-    // bare predict used to snap it per tick (the "stepped aim" that existed
-    // only because a raw f32 lerp sweeps the long way around the circle).
+    // interp=angle: a watched gunner's aim interpolates along the short arc
+    // across ±π; a plain float interpolation would sweep the long way around.
     aim:       f32 `gd:"predict,interp=angle"`,
     dash_cd:   u16 `gd:"predict"`,
     fire:      psim.Cool `gd:"manual"`, // driven below — so a dead gunner freezes it by not ticking it
     lob:       psim.Cool `gd:"manual"`, // the slow projectile's cadence (predicted, like the trigger)
 
-    // The delta lane, beside it (host-authoritative, never resimmed).
+    // The delta lane, beside it (host-authoritative, never resimulated).
     hp:        i32 `gd:"replicate"`,
     pid:       u8 `gd:"replicate"`,
     gold:      u8 `gd:"replicate"`, // kill bounty — the shop's purse
@@ -68,28 +54,26 @@ Gunner :: struct {
     hp_frame:  u64, // AUTHORITY: the _process frame its last hp write happened on (the edge-ordering probe)
 }
 
-// The hurt flash — the hp EDGE half. The session's per-frame pass hands every
-// screen the NET change (the host's own adjudications included, zero role
-// branches): no seen_* mirror to keep, no resync re-seed to forget, and a
-// same-frame hit+heal that cancels never flashes. The decay and the dead tint
-// stay continuous dressing in gunner_process below.
+// The hurt flash, from the hp edge. The session's per-frame edge pass gives
+// every screen the net change, including the host's own hits, with no role
+// checks; a hit and a heal in the same frame cancel and never flash. The fade
+// and the dead tint are applied continuously in gunner_process below.
 //
-// AND IT IS THE ACID'S EDGE-ORDERING RECEIPT. A sim game's authority writes
-// hp from INSIDE the sim tick (adjudicate_shot off gunner_tick_then, run_respawns
-// off the authority world pass) — which is inside lane_frame, which runs AFTER
-// session_tick has already made its own edge pass for the frame. Nothing then
-// fires the pass again unless boot_pump does, so every hp edge on the host
-// landed one whole frame behind the tick that caused it: a frame of full-hp,
-// un-teleported host standing where the next tick's world can see it. Coop
-// games never had it — their tick loop lives in the generated <snake>_step,
-// which folds the pass in right after.
+// This is also the network test's edge-ordering check. A simulation game's
+// authority writes hp from inside the simulation tick (adjudicate_shot from
+// gunner_tick_then, run_respawns from the authority world pass), which runs
+// inside lane_frame, after session_tick has already made its edge pass for the
+// frame. Unless boot_pump runs the pass again, every hp edge on the host would
+// arrive a whole frame after the tick that caused it. Co-op games are not
+// affected: their tick loop is the generated <snake>_step, which runs the edge
+// pass right after.
 //
-// The probe is the pair: the authority stamps g.frame where it writes hp, this
-// half compares against the frame it is firing on. lag=0 is the fix (boot_pump's
-// ksess.session_run_edges between lane_frame and lane_present); with that call
-// removed every one of these prints lag=1 and the acid goes red. Clients are
-// excluded on purpose — their hp arrives from the wire, a different path with
-// nothing to be early or late about.
+// The check has two parts: the authority stamps g.frame where it writes hp,
+// and this procedure compares it with the current frame. lag=0 is correct
+// (boot_pump calls ksess.session_run_edges between lane_frame and
+// lane_present); without that call every line would print lag=1 and the test
+// would fail. Clients are excluded on purpose: their hp arrives over the
+// network, a different path with nothing to be early or late about.
 @(gd_half)
 gunner_hp_edge :: proc(g: ^Quickdraw, self: ^Gunner, old, new: i32) {
     if new < old {
@@ -112,8 +96,8 @@ gunner_hp_edge :: proc(g: ^Quickdraw, self: ^Gunner, old, new: i32) {
 }
 
 // Sampled once per predicted tick (quickdraw.odin's qd_sample); discovered by
-// scriptgen from the tick proc's signature. POD, 12 bytes, redundant on the
-// wire — the whole upstream bandwidth of a player.
+// scriptgen from the tick proc's signature. Plain data, 12 bytes, sent
+// redundantly in each input window: a player's whole upstream bandwidth.
 @(gd_input)
 Gunner_Input :: struct {
     sample_id:      u32, // opaque diagnostic correlation only; zero when capture is off
@@ -127,49 +111,49 @@ BTN_FIRE :: u8(1)
 BTN_DASH :: u8(2)
 BTN_LOB :: u8(4)
 
-// The sim-lane step: pure (predicted fields, input) → predicted fields, plus
-// a returned PAYLOAD — the facts this tick learned. Runs authoritatively on
-// the server, speculatively on your screen, and again in replays — the
-// identical proc, which is the whole promise. The payload routes itself:
-// `gunner_tick_then` fires on the AUTHORITY (the shot's consequence),
-// `gunner_tick_fx` on this player's LIVE pass (the muzzle answer) — the
-// generated thunk holds every role gate. No clocks, no nodes, no
-// PhysicsServer: walls and crates are util.odin arithmetic.
+// The simulation-lane tick: (predicted fields, input) to predicted fields,
+// plus returned payload values describing what happened this tick. The same
+// proc runs authoritatively on the server, as a prediction on your screen, and
+// again during resimulation. Generated code routes the payload with every role
+// check: `gunner_tick_then` runs on the authority (the shot's consequence) and
+// `gunner_tick_fx` presents it on every screen (both in quickdraw.odin). No
+// clocks, no nodes, no PhysicsServer: walls and crates are util.odin arithmetic.
 @(gd_tick)
 gunner_tick :: proc(self: ^Gunner, input: Gunner_Input) -> (fired: bool, lobbed: bool, sample_id: u32) {
-    // Reading delta-lane hp here is a KNOWN mispredict source at the death
-    // edge (the client learns you died ~a transit late, predicts a step the
-    // server refused, and reconciles it back — the glide eats the pop). The
-    // alternative is mirroring aliveness into the predict set; the honest
-    // dependency reads better.
+    // Reading delta-lane hp here is a known source of misprediction at death:
+    // the client learns of the death about one transit late, predicts a step
+    // the server refused, and reconciles it back, with smoothing hiding the
+    // jump. The alternative, copying aliveness into a predicted field, would
+    // be harder to follow than this direct dependency.
     if self.hp <= 0 {
         self.vx = 0
         self.vy = 0
-        // Dead men hold the hammer: the cadences are `gd:"manual"`, so a dead
-        // gunner just never reaches the cool_tick calls below — the cooldown
-        // freezes with the body, no prepay arithmetic to cancel an auto-decrement.
+        // The cooldowns are `gd:"manual"`, so a dead gunner never reaches the
+        // cool_tick calls below and its cooldowns stay frozen while it is
+        // dead, with no extra arithmetic to cancel an automatic countdown.
         return
     }
 
     self.aim = angle_of(input.aim)
 
-    // The trigger: hold to fan the hammer at the revolver's cadence. Pure
-    // predicted state — psim.Cool's countdown gates locally with zero round
-    // trips, and a replay re-derives the same shots from the same inputs.
+    // The trigger: hold to fire at the revolver's cadence. psim.Cool's
+    // countdown is predicted state, so it gates shots locally with no round
+    // trip, and a replay derives the same shots from the same inputs.
     if input.buttons & BTN_FIRE != 0 && psim.ready(&self.fire, FIRE_CD) {
         fired = true
         sample_id = input.sample_id
     }
 
-    // The LOB: same predicted cadence, but its FACT spawns a slow projectile —
-    // a client-predicted entity that leaves the muzzle this instant and the
-    // authority's real one rekeys a round trip later (quickdraw.odin's halves).
+    // The lob uses the same predicted cadence, but its payload spawns a slow
+    // projectile: a client-predicted entity that leaves the muzzle at once and
+    // that the authority's real spawn takes over a round trip later
+    // (gunner_tick_then and gunner_tick_fx in quickdraw.odin).
     if input.buttons & BTN_LOB != 0 && psim.ready(&self.lob, LOB_CD) {
         lobbed = true
     }
 
-    // The boots the shop sold you — predicted state read by the predicted
-    // sim, so the speed answers the buy on YOUR timeline.
+    // The boots from the shop are predicted state read by the predicted
+    // simulation, so the speed changes on your own timeline when you buy.
     speed := self.gear == GEAR_BOOTS ? RUN_SPEED * 1.3 : RUN_SPEED
 
     dashing := self.dash_cd > DASH_CD - DASH_LEN
@@ -180,8 +164,8 @@ gunner_tick :: proc(self: ^Gunner, input: Gunner_Input) -> (fired: bool, lobbed:
         self.vy = dir.y * speed
 
         if input.buttons & BTN_DASH != 0 && self.dash_cd == 0 && (dir.x != 0 || dir.y != 0) {
-            // The dash is the twitch-feel demo: an impulse your screen takes
-            // THIS tick, at any latency — locked to its start direction.
+            // The dash shows immediate response: your screen applies the burst
+            // on this tick at any latency, locked to its starting direction.
             self.vx = dir.x * DASH_SPEED
             self.vy = dir.y * DASH_SPEED
             self.dash_cd = DASH_CD
@@ -201,22 +185,23 @@ gunner_tick :: proc(self: ^Gunner, input: Gunner_Input) -> (fired: bool, lobbed:
         crate_pushout(&self.x, &self.y, c)
     }
 
-    // Drive the cadences — manual, so THIS is the decrement the auto-hoist used
-    // to run after the tick. A `ready()` above re-armed to the interval this
-    // same tick, so the next shot still lands exactly `interval` ticks later;
-    // and the dead branch above returned before reaching here, freezing them.
+    // Count down the cooldowns. They are `manual`, so this replaces the
+    // automatic call after the tick. A `ready()` above re-armed to the full
+    // interval on this same tick, so the next shot still comes exactly
+    // `interval` ticks later; the dead branch above returns before reaching
+    // here, which freezes them.
     psim.cool_tick(&self.fire)
     psim.cool_tick(&self.lob)
     return
 }
 
-// THE BOUNTY SHOP — the tick-scheduled verb, showcased. Everything an input
-// bit can't be: an ARGUMENT (which item), a VERDICT (an empty purse says
-// no), a cross-lane read (gold, delta lane), and a predicted effect (gear —
-// your boots answer at your next tick, ~15 ticks before the server's word
-// returns at 240ms RTT). The generated `gunner_buy_cmd(&boot, gun, item)`
-// schedules it; a rejection unwinds the gold and the reconcile scrubs the
-// gear, the same glide as any mispredict.
+// The bounty shop: a command scheduled on the simulation tick. It does what an
+// input bit cannot: it carries an argument (which item), can be refused (an
+// empty purse says no), reads the delta lane (gold), and has a predicted
+// effect (gear: your boots work from your next tick, about 15 ticks before the
+// server's answer returns at 240 ms RTT). The generated
+// `gunner_buy_cmd(&boot, gun, item)` schedules it; a rejection undoes the gold
+// change and reconciliation removes the gear, smoothed like any misprediction.
 GEAR_BOOTS :: u8(1)
 BOOTS_PRICE :: u8(1)
 
@@ -235,9 +220,9 @@ gunner_buy :: proc(self: ^Gunner, item: u8) -> bool {
     return true
 }
 
-// The tracer, one proc for every screen: the mine-form gunner_tick_fx
-// (quickdraw.odin) calls it — the shooter at the muzzle instant, watchers at
-// the watch clock, so the beam leaves the barrel each screen is drawing.
+// The tracer, one proc for every screen: gunner_tick_fx (quickdraw.odin) calls
+// it, for the shooter at the moment of firing and for watchers at their watch
+// clock, so the beam leaves the barrel each screen is drawing.
 gunner_beam :: proc(self: ^Gunner, a: f32) {
     length := shot_wall_limit(self.x, self.y, a)
     gd.node2d_set_rotation(cast(gd.Node2d)self.beam, gd.Float(a))
@@ -252,8 +237,9 @@ gunner_process :: proc(self: ^Gunner, delta: f64) {
         gd.polygon2d_set_color(self.skin, peer_color(int(self.pid)))
     }
 
-    // ONE line places everybody: after lane_present the fields are what this
-    // frame should show — own avatar predicted + glided, the rest blended.
+    // One line places every gunner: after lane_present the fields hold what
+    // this frame should show (my avatar predicted and smoothed, the others
+    // interpolated).
     gd.node2d_set_position(cast(gd.Node2d)self.owner, {self.x, self.y})
     gd.node2d_set_rotation(cast(gd.Node2d)self.gun, gd.Float(self.aim))
 
@@ -265,8 +251,8 @@ gunner_process :: proc(self: ^Gunner, delta: f64) {
         }
     }
 
-    // The hurt flash (poked by gunner_hp_edge above) and the dead fade —
-    // every screen, no messages, no hand-rolled hp mirror.
+    // The hurt flash (set by gunner_hp_edge above) and the dead tint, on every
+    // screen, with no messages.
     if self.flash_ttl > 0 {
         self.flash_ttl -= delta
         gd.polygon2d_set_color(self.skin, {1, 0.25, 0.2, 1})

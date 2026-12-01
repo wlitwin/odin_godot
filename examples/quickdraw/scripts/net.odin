@@ -1,10 +1,10 @@
 package quickdraw
 
-// Identity + the doors. Note what is NOT here anymore: the four transport
-// forwards (on_packet/on_peer_left/on_net_up/on_net_down) are GENERATED —
-// the kboot.Boot field on Quickdraw declares them — and the env-identity
-// trio (QD_PORT / QD_NAME / QD_TOKEN, distinct seats for same-machine
-// tests) rides Options.env = "QD". What's left is the game-shaped doors.
+// The lobby handlers: Host, Join, Start and chat, plus the dedicated-server
+// start. The four transport forwards (on_packet, on_peer_left, on_net_up,
+// on_net_down) are generated from the kboot.Boot field on Quickdraw, and the
+// launch settings QD_PORT, QD_NAME and QD_TOKEN (distinct seats for
+// same-machine tests) come from Options.env = "QD".
 
 import "core:fmt"
 import gd "godot:godot"
@@ -15,7 +15,7 @@ port :: proc(self: ^Quickdraw) -> int {
     return kboot.boot_port(&self.boot, DEFAULT_PORT)
 }
 
-// ---- the doors ----
+// ---- lobby handlers ----
 
 @(gd_method)
 quickdraw_on_host :: proc(self: ^Quickdraw) {
@@ -54,9 +54,9 @@ quickdraw_on_join :: proc(self: ^Quickdraw) {
     gd.print("QD_JOINING")
 }
 
-// The dedicated-marshal door (env role `serve`): an always-on arena — the
-// server referees, simulates, and rewinds, but draws no iron. The sim lane's
-// native shape.
+// Starts a dedicated server (role `serve`, no button): the server runs and
+// simulates the duel and rewinds for lag compensation, but has no gunner. A
+// dedicated authority is the simulation lane's natural setup.
 quickdraw_on_serve :: proc(self: ^Quickdraw) {
     if self.running {
         return

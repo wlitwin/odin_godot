@@ -1,8 +1,8 @@
 package claimball
 
-// Census hooks + spawns. Note what is NOT here: no lane calls at all — the
-// generated kinds rows carry kicker_sim_set and ball_sim_set (the ball's
-// marked contested), and boot_lane's factory does the tracking.
+// Census hooks and spawning. There are no lane calls here: the generated
+// factory table carries kicker_sim_set and ball_sim_set (the ball's marked
+// contested), and the factory tracks the entities on the lane.
 
 import "core:fmt"
 import gd "godot:godot"
@@ -11,15 +11,15 @@ import knet "godot:kit/net"
 import ksess "godot:kit/session"
 import psim "godot:play/sim"
 
-// The census hooks, down to the game-shaped lines — the generated queries
-// (kicker_of / kicker_all / kicker_owned_by, kboot.boot_entity_owner) answer
-// everything the old three maps did.
+// Census hooks. The generated queries (kicker_of, kicker_all, kicker_owned_by,
+// kboot.boot_entity_owner) find entities; these hooks configure each entity on
+// every peer and cache pointers.
 @(gd_half)
 kicker_spawned :: proc(game: ^Claimball, self: ^Kicker, id: knet.Net_Id, owner: knet.Player_Id) {
-    // The mover's LAW half — config is never on the wire, so every peer
-    // stamps the same numbers here, before the first tick. One call names
-    // every field: leave one out and it won't compile (vs a silently-zero
-    // bound that clamps this peer's movement to the origin).
+    // Configure the mover. Its configuration is never sent, so every peer
+    // sets the same values here, before the first tick. mover_arm takes every
+    // field by name, so leaving one out fails to compile instead of leaving a
+    // zero bound that clamps this peer's movement to the origin.
     psim.mover_arm(
         &self.run,
         accel = RUN_ACCEL,
@@ -46,8 +46,8 @@ kicker_freed :: proc(game: ^Claimball, self: ^Kicker, id: knet.Net_Id) {
 
 @(gd_half)
 ball_spawned :: proc(game: ^Claimball, self: ^Ball, id: knet.Net_Id, owner: knet.Player_Id) {
-    // The roller's LAW half — friction, ceiling, restitution, walls: the
-    // same numbers on every peer, stamped before the first tick.
+    // Configure the roller (friction, speed cap, restitution, walls) with the
+    // same values on every peer, before the first tick.
     psim.roller_arm(
         &self.roll,
         friction = FRICTION,
@@ -73,7 +73,7 @@ spawn_world :: proc(self: ^Claimball) {
         return
     }
 
-    b, bid := ball_spawn(&self.boot) // typed, from the entity tag — no const, no cast
+    b, bid := ball_spawn(&self.boot) // typed spawn generated from the entity tag
     b.roll.x = PITCH_W / 2
     b.roll.y = PITCH_H / 2
     b.hold = KICKOFF_HOLD

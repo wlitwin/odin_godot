@@ -2,11 +2,11 @@
 //gd:class Pickup
 package cavecrawl_scripts
 
-// A dropped stack lying on the cave floor — an ordinary entity, minted by
-// the drop consequence (spelunker.odin), reaped by the grab consequence
-// below. The grab is the contended race at its smallest: whoever the host
-// hears first zeroes it; the loser's prediction dissolves with the despawn.
-// The body is entities/pickup.tscn.
+// A dropped stack lying on the cave floor: an ordinary entity, created by the
+// drop consequence (spelunker.odin) and removed by the grab consequence below.
+// The grab is the smallest contested race: whichever grab the host receives
+// first empties it, and the other player's prediction disappears with the
+// despawn. The body is entities/pickup.tscn.
 
 import gd "godot:godot"
 import kinter "godot:kit/interact"

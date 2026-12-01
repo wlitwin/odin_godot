@@ -4,9 +4,9 @@ package cavecrawl_scripts
 
 // One FLOOR of the campaign, as a data asset (.tres): which scene is its
 // stage, what the chest holds, how the waves come. The scene carries the
-// authored HALF the wire never sees — backdrop, decoration, and the spawn
-// MARKERS (ChestSpawn / DoorSpawn / Den1 / Den2) the host reads positions
-// from. Designers add floors by making a scene + a .tres and dropping them
+// authored part that is never sent over the network: backdrop, decoration,
+// and the spawn MARKERS (ChestSpawn / DoorSpawn / Den1 / Den2) the host reads
+// positions from. Designers add floors by making a scene + a .tres and dropping them
 // in cave.tscn's inspector slots; no code changes.
 
 import gd "godot:godot"

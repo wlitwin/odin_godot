@@ -10,8 +10,9 @@ import kitems "godot:kit/items"
 import ksess "godot:kit/session"
 import "core:math"
 
-// What this peer DRAWS for an hp: truth plus any predicted dip from impacts
-// seen on this screen (kcombat.php_display squares it with deltas).
+// What this peer draws for an hp: the replicated value plus any predicted dip
+// from impacts seen on this screen (kcombat.php_display reconciles the two as
+// deltas arrive).
 hp_view :: proc(sp: ^Spelunker) -> i32 {
     return kcombat.php_display(&sp.php, sp.hp, now_s())
 }
@@ -119,8 +120,8 @@ cave_lobby_won :: proc(self: ^CaveLobby) -> gd.Bool {
     return gd.Bool(self.level != nil && self.level.won != 0)
 }
 
-// `was_kicked`, not `kicked`: the bare name is the Ev_Kicked event half now
-// (cavecrawl.odin) — event suffixes are reserved on the game shell.
+// `was_kicked`, not `kicked`: cave_lobby_kicked is the Ev_Kicked event
+// handler (cavecrawl.odin), and event names are reserved on the game class.
 @(gd_method)
 cave_lobby_was_kicked :: proc(self: ^CaveLobby) -> gd.Bool {
     return gd.Bool(self.kicked_out)
@@ -208,7 +209,8 @@ cave_lobby_world_ready :: proc(self: ^CaveLobby) -> gd.Bool {
     )
 }
 
-// 0 none, 1 chest, 2 door — what the prompt points at (drives test walking).
+// What the prompt points at (drives test walking): 0 none, 1 chest, 2 door,
+// 3 pickup, 4 relic, 5 downed spelunker.
 @(gd_method)
 cave_lobby_prompt_kind :: proc(self: ^CaveLobby) -> gd.Int {
     return gd.Int(self.target_kind)

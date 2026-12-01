@@ -2,14 +2,12 @@
 //gd:class Bullet
 package quickdraw
 
-// A BULLET — the lob's slow projectile, and kit/sim's predicted-spawn showcase.
-// You fire it and it leaves your muzzle THIS instant: a client-PREDICTED entity
-// (boot_spawn_predicted, gunner_tick_fx's half), flying its own arc, born-gated
-// and reconciled like your avatar — a full round trip before the authority's
-// real bullet (session_spawn_make, the _then half) arrives and REKEYS the very
-// one you predicted. It carries no inputs; the tick self-integrates, so every
-// peer's between-batch prediction is exact. Splash lands SERVER-SIDE where the
-// bullet actually is (no rewind — a slow lob is meant to be dodged).
+// A bullet: the lob's slow projectile and a predicted spawn. It leaves your
+// muzzle at once as a client-predicted entity created from gunner_tick_fx, and
+// is reconciled like your avatar; a round trip later the authority's spawn
+// (from gunner_tick_then) arrives and takes over that same entity. It has no
+// input and moves itself, so every peer predicts it exactly between batches.
+// Splash is judged on the server where the bullet is, without rewind.
 
 import "core:fmt"
 import gd "godot:godot"
@@ -32,9 +30,9 @@ Bullet :: struct {
     painted: bool,
 }
 
-// The flight: pure predicted state, no input — a straight slow bolt that spends
-// itself when its life runs out or it leaves the arena. `landed` is a FACT the
-// tick learned; it routes to the authority's splash below.
+// The flight: pure predicted state, no input. A straight slow shot that ends
+// when its life runs out or it leaves the arena. `landed` is a tick payload;
+// it routes to the authority's splash below.
 @(gd_tick)
 bullet_tick :: proc(self: ^Bullet) -> (landed: bool) {
     if self.life == 0 {
@@ -57,9 +55,10 @@ bullet_tick :: proc(self: ^Bullet) -> (landed: bool) {
     return
 }
 
-// AUTHORITY: the bullet spent itself — splash any gunner in reach (server truth,
-// no rewind: a slow lob is dodgeable by design) and retire it. The client's own
-// predicted copy just freezes at the landing point until this despawn reaches it.
+// Authority only: the bullet has landed. Splash any gunner in reach (current
+// server state, no rewind: a slow lob is meant to be dodgeable) and despawn it.
+// The client's predicted copy stays at the landing point until the despawn
+// reaches it.
 @(gd_half)
 bullet_tick_then :: proc(g: ^Quickdraw, self: ^Bullet, by: knet.Player_Id, landed: bool) {
     if !landed {

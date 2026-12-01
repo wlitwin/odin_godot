@@ -1,19 +1,12 @@
 extends SceneTree
 
 # ----------------------------------------------------------------------------
-# Cavecrawl test driver (examples/cavecrawl). TWO processes — host and guest —
-# instantiate the REAL cave.tscn and press the same code paths the UI fires.
-#
-# Phase 1: seating over the wire, the live player list read out of the actual
-#   kit/ui Label tree on both peers, the host-only Start button, and the
-#   lobby's title: the one cave.tscn stores in the game node's Session group.
-# Phase 2: chat through the box's own submit path (both directions), the
-#   "guest joined" system line, a positional marker.
-# Phase 3: Start builds the CAVE — both spelunkers WALK to the chest (owner-
-#   streamed motion moving the prompt's range gate into place), the guest
-#   requests the gems (chest and bag settle together), the host loots the
-#   torches (authority path), a second grab is DENIED empty, the door opens
-#   for both, gems are conserved, and the bag shows in the real inventory UI.
+# Cavecrawl test driver, used by run.sh. Each process instantiates the real
+# cave.tscn, takes its ROLE from the environment, calls the same methods the
+# UI calls, and prints log lines that run.sh checks. Roles: host and guest
+# (the main story: lobby, chat, looting, combat, dwellers, descending),
+# resume and rejoin (save and resume), endhost, endguest and endguest2 (match
+# flow and moderation), and mhost, mguest and mguest2 (host migration).
 # ----------------------------------------------------------------------------
 
 var cave: Node = null
@@ -76,7 +69,7 @@ func timed_out(now: int, msg: String) -> bool:
 func _process(_delta: float) -> bool:
 	var now := Time.get_ticks_msec()
 
-	# ---- ACT 2 (phase 6): resume the saved run in fresh processes ----------
+	# ---- ACT 2: resume the saved run in fresh processes --------------------
 	if role == "resume":
 		if phase == "init":
 			if not cave.is_inside_tree():
@@ -129,8 +122,8 @@ func _process(_delta: float) -> bool:
 				quit(1); return true
 			return false
 		if phase == "avenge":
-			# The resumed run is PLAYABLE, not a diorama: rocks still fell
-			# dwellers (wave 2 came back mid-campaign with the game blob).
+			# The resumed run is playable: rocks still kill dwellers (wave 2
+			# came back mid-campaign with the game blob).
 			if int(cave.call("dwellers")) < 3:
 				print("CAVE_RESUME_SLAIN dwellers=", cave.call("dwellers"))
 				print("REJOIN_DONE")
@@ -144,9 +137,9 @@ func _process(_delta: float) -> bool:
 			return false
 		return false
 
-	# ---- ACT 4: HOST MIGRATION (stepping stone) — the host dies without a
-	# goodbye; the designated backup holder RESUMES the run as the new host
-	# on the same port; the third player rejoins and reclaims themselves.
+	# ---- ACT 4: HOST MIGRATION. The host dies without a goodbye; the
+	# designated backup holder resumes the run as the new host on the same
+	# port; the third player rejoins and reclaims their seat.
 	if role == "mhost" or role == "mguest" or role == "mguest2":
 		if phase == "init":
 			if not cave.is_inside_tree():
@@ -170,11 +163,11 @@ func _process(_delta: float) -> bool:
 				quit(1); return true
 			return false
 		if phase == "hold":
-			# The run just... runs. WHICHEVER guest the backup lands on
-			# announces it (the two joins race over the shim, so player ids
-			# are not ours to assume — run.sh keys the host-kill on the line
-			# appearing in either log). Guests move on when the latched
-			# succession count ticks (host_gone flips back within a frame).
+			# The run keeps running. Whichever guest receives the backup
+			# announces it (the two joins race under the simulated latency,
+			# so player ids are not fixed; run.sh kills the host when the line
+			# appears in either log). Guests move on when the succession count
+			# increases (host_gone clears again within a frame).
 			cave.call("heal")
 			if role != "mhost" and not acted and bool(cave.call("has_backup")):
 				acted = true
@@ -186,13 +179,13 @@ func _process(_delta: float) -> bool:
 				t_acted = now # everyone serves until run.sh acts; its outer wait caps the act
 			return false
 		if phase == "torch":
-			# HANDS-FREE from here: the game's Ev_Succession handler runs the
-			# takeover on the torch bearer and the rejoin-chase on everyone
-			# else. The driver only OBSERVES — and branches on what this
-			# process BECAME, not on which role launched it.
+			# Automatic from here: on Ev_Succession, Kit's migration support
+			# runs the takeover on the successor and the rejoin on everyone
+			# else. The driver only observes, and branches on what this
+			# process became, not on which role launched it.
 			cave.call("heal")
 			if bool(cave.call("is_hosting")):
-				if int(cave.call("get_players")) >= 2: # the chaser came home
+				if int(cave.call("get_players")) >= 2: # the other guest has rejoined
 					print("CAVE_TORCH_SHARED players=", cave.call("get_players"))
 					print(role.to_upper(), "_DONE")
 					quit(0); return true
@@ -375,10 +368,11 @@ func _process(_delta: float) -> bool:
 					acted = true
 					set_meta("won_at", now)
 					print("CAVE_END_UI [", label_texts(), "]")
-				# The host DWELLS on the end screen before running it back — a
-				# human reads it, and the won byte must outlive a net tick to
-				# ship at all (a same-tick 1->0 pulse never survives the
-				# shadow diff: deltas carry STATE, not events).
+				# The host waits on the end screen before starting again: a
+				# person reads it, and the won byte must stay set for at least
+				# one network tick to be sent at all (a 1->0 change within one
+				# tick is invisible to the delta comparison: deltas carry
+				# state, not events).
 				if role == "endguest" or now - int(get_meta("won_at")) > 2500:
 					if role == "endhost":
 						cave.call("on_start") # Start on the end screen = ANOTHER RUN
@@ -412,8 +406,8 @@ func _process(_delta: float) -> bool:
 				quit(1); return true
 			return false
 		if phase == "serve":
-			# Keep hosting so the banned token can come bounce off the door;
-			# run.sh reaps this process when the story is over.
+			# Keep hosting so the banned token can try to join and be
+			# refused; run.sh stops this process when the act is over.
 			return false
 		if phase == "limbo": # endguest: the game's handler prints CAVE_KICKED_ME
 			if bool(cave.call("was_kicked")):
@@ -425,8 +419,8 @@ func _process(_delta: float) -> bool:
 		return false
 
 	if role == "endguest2":
-		# The banned identity returns: same token, new process — and the door
-		# says no, with a reason (the game's handler prints CAVE_DENIED).
+		# The banned identity returns: same token, new process, and the join
+		# is refused with a reason (the game's handler prints CAVE_DENIED).
 		if phase == "init":
 			if not cave.is_inside_tree():
 				return false
@@ -471,7 +465,7 @@ func _process(_delta: float) -> bool:
 				if b.text == "Start" and b.visible:
 					starts += 1
 			print("CAVE_START_VISIBLE n=", starts)
-			# Phase 2: speak through the chat box's own submit path.
+			# Chat: speak through the chat box's own submit path.
 			cave.call("on_chat", "found a torch" if role == "host" else "on my way")
 			if role == "guest":
 				cave.call("mark")
@@ -482,7 +476,7 @@ func _process(_delta: float) -> bool:
 		var ui := label_texts()
 		if ui.contains("hosty: found a torch") and ui.contains("guest: on my way"):
 			print("CAVE_CHAT [", ui, "]")
-			# Phase 3: the host presses Start — the same method the button fires.
+			# The host presses Start, calling the same method the button calls.
 			if role == "host":
 				cave.call("on_start")
 			enter("world", now)
@@ -574,7 +568,7 @@ func _process(_delta: float) -> bool:
 			print("CAVE_GRABBED my_gems=", cave.call("my_gems"))
 			# The pre-combat loadout, read from the real inventory UI.
 			print("CAVE_LOADOUT [", label_texts(), "]")
-			# Phase 4: back apart — rock-throwing distance.
+			# Combat: move apart to rock-throwing distance.
 			cave.call("walk_to", 440.0 if role == "host" else 200.0, 180.0)
 			enter("arm", now)
 		elif timed_out(now, "grab never settled, pickups=" + str(cave.call("pickups"))):
@@ -595,12 +589,12 @@ func _process(_delta: float) -> bool:
 		return false
 
 	if phase == "strafe":
-		# THE MOVING CAST: the guest shoots mid-stride, aimed at the host.
-		# Its own screen is the truth for where the rock left from (position
-		# is owner-streamed) — the cast carries that origin, so the host's
-		# authoritative rock flies the SAME line the shooter saw. Without
-		# that, the host launches from its lagged copy (~30px behind at this
-		# latency) and the rock the guest watched connect sails wide.
+		# The throw on the move: the guest shoots mid-stride, aimed at the
+		# host. Its own screen knows where the rock left from (position is
+		# owner-streamed), and the throw carries that origin, so the host's
+		# authoritative rock flies the same line the shooter saw. Without
+		# that, the host would launch from its delayed copy (about 30 px
+		# behind at this latency) and the rock the guest saw connect would miss.
 		if role == "host":
 			enter("fight", now)
 			return false
@@ -669,9 +663,9 @@ func _process(_delta: float) -> bool:
 		return false
 
 	if phase == "hunt":
-		# Phase 5: the dwellers are out (the kit/ai director paced them in).
-		# The host walks toward a den; the guest just watches the REPLICATED
-		# brain: mood byte flips to chase, position streams the pursuit.
+		# Dwellers: the kit/ai director has sent them out. The host walks
+		# toward a den; the guest just watches the replicated AI state: the
+		# mood byte changes to chase, and the streamed position shows the pursuit.
 		if int(cave.call("dwellers")) >= 1:
 			if not acted:
 				acted = true
@@ -703,12 +697,12 @@ func _process(_delta: float) -> bool:
 		return false
 
 	if phase == "mend":
-		# The BANDAGE (ability slot 1): the bitten host heals through the
-		# same predicted-command gate the rock uses. Only the HOST gates on
-		# hp — its own screen is authoritative and instant. The guest just
-		# settles: watching someone else's fluctuating hp for an exact
-		# value is a phase-machine trap (the heal erases the hurt between
-		# samples); the wire-side proof is run.sh's CAVE_HEAL grep.
+		# The bandage (ability slot 1): the bitten host heals through the
+		# same predicted command check the rock uses. Only the host checks
+		# hp, because its own screen is authoritative and immediate. The
+		# guest just waits: waiting for an exact value of someone else's
+		# changing hp is unreliable (the heal can undo the damage between
+		# samples); run.sh checks the network side with its CAVE_HEAL line.
 		if role == "host":
 			cave.call("heal")
 			if int(cave.call("my_hp")) >= 95:
@@ -723,10 +717,10 @@ func _process(_delta: float) -> bool:
 		return false
 
 	if phase == "slay":
-		# Rocks answer teeth: both spelunkers shoot at the nearest dweller
-		# (it flees when hurt — the rocks chase it down the same line).
-		# Exit on the REPLICATED wave byte, not the entity count: counts
-		# race the next wave's spawns; the byte is ordered with them.
+		# Both spelunkers shoot at the nearest dweller (it flees when hurt,
+		# and the rocks follow it down the same line). Move on when the
+		# replicated wave byte changes, not on the entity count: counts race
+		# the next wave's spawns, while the byte arrives in order with them.
 		if int(cave.call("dwellers")) > 0 and bool(cave.call("can_throw")):
 			var dir: Vector2 = cave.call("dweller_dir")
 			if dir != Vector2.ZERO:
@@ -749,8 +743,8 @@ func _process(_delta: float) -> bool:
 		return false
 
 	if phase == "wrap":
-		# Let the last deltas settle, then the final ledger + the real UI —
-		# and the host etches the run to disk for act 2 (BEFORE the party
+		# Let the last deltas settle, then print the final ledger and the
+		# real UI, and the host saves the run for act 2 (before the party
 		# descends: act 2 resumes this floor).
 		if now - t_acted > 800:
 			print("CAVE_GEMS total=", cave.call("world_gems"))
@@ -776,11 +770,11 @@ func _process(_delta: float) -> bool:
 		return false
 
 	if phase == "descend":
-		# LEVEL MIGRATION: the floor is cleared. The guest first rescues
-		# the loot the host's death spilled — the collapse eats anything
-		# left lying on the floor; only BAGS cross floors — then the whole
-		# party walks to the open door, and the host, seeing everyone
-		# standing there alive, moves the run down a level.
+		# Descending: the floor is cleared. The guest first picks up the
+		# loot the host's death spilled (anything left on the floor is lost
+		# when the floor changes; only bags come along), then the whole party
+		# walks to the open door, and the host, seeing everyone standing
+		# there alive, moves the run down a floor.
 		if role == "guest" and int(cave.call("my_gems")) < 3:
 			if not acted:
 				acted = true
@@ -801,8 +795,8 @@ func _process(_delta: float) -> bool:
 		return false
 
 	if phase == "floor2":
-		# The new floor arrived over the wire: closed door, restocked chest,
-		# a cleared field — and the bag walked down the stairs intact.
+		# The new floor arrived over the network: closed door, restocked
+		# chest, a cleared field, and the guest's bag intact.
 		if now - t_acted > 600:
 			print("CAVE_DESCENDED depth=", cave.call("depth"), " door=", cave.call("door_open"),
 				" dwellers=", cave.call("dwellers"), " chest=", cave.call("chest_items"),
@@ -817,9 +811,10 @@ func _process(_delta: float) -> bool:
 		return false
 
 	if phase == "alone":
-		# DISCONNECT DETECTION: the guest's process died without a goodbye.
-		# The peer_disconnected signal -> session_peer_disconnected marks the
-		# roster; without that wiring this phase hangs forever on a ghost.
+		# Disconnect detection: the guest's process exited without a goodbye.
+		# The peer_disconnected signal reaches session_peer_disconnected,
+		# which updates the roster; without that connection this phase would
+		# wait forever for a player who already left.
 		if int(cave.call("get_players")) == 1:
 			print("CAVE_ALONE players=1")
 			print(role.to_upper(), "_DONE")

@@ -1,10 +1,10 @@
 package slopball
 
-// Spawns + the census hooks. The FACTORY is generated: each scene field's
-// `entity=Name:id` tag (slopball.odin) declares what the scene bodies and
-// its wire id; kboot.boot_entities instantiates/frees under boot.world and
-// keeps the id→node ledger. What's left here is the game-shaped half — the
-// typed *_spawned/*_freed hooks that keep the by-type maps.
+// Spawning and the census hooks. The entity factory is generated from the
+// `entity=Name:id` tags in slopball.odin; Kit creates and frees the scenes
+// under boot.world and tracks which node belongs to which entity. This file
+// holds the game's part: the typed *_spawned and *_freed hooks that keep the
+// cached pointers, and the host's spawn procedures.
 
 import gd "godot:godot"
 import kboot "godot:kit/boot"
@@ -12,14 +12,14 @@ import knet "godot:kit/net"
 import ksess "godot:kit/session"
 import "core:fmt"
 
-// The census hooks, down to the game-shaped lines — the generated queries
-// (kicker_of / kicker_all / kicker_owned_by) answer what the old maps did.
+// Census hooks. The generated queries (kicker_of, kicker_all, kicker_owned_by)
+// find entities; these hooks only maintain the pointers the game caches.
 @(gd_half)
 kicker_spawned :: proc(game: ^Slopball, self: ^Kicker, id: knet.Net_Id, owner: knet.Player_Id) {
-    // Census time: fields NOT set yet. `mine` is role knowledge (who drives
-    // this body) and belongs here; `me_kick` — the pointer the drive reads —
-    // is set at BORN (slopball_entity_spawned), once the body has adopted its
-    // spawned x/y. The drive never runs on an unplaced body, on any role.
+    // This runs before the received spawn fields are applied. `mine` depends
+    // only on the owner, so it is set here. `me_kick`, the pointer
+    // drive_my_kicker reads, is set later in slopball_entity_spawned once the
+    // body has moved to its spawned x/y, so input never moves an unplaced body.
     if owner != knet.PLAYER_ID_INVALID && owner == game.ses.me {
         self.mine = true
     }
@@ -51,9 +51,9 @@ ball_freed :: proc(game: ^Slopball, self: ^Ball, id: knet.Net_Id) {
 spawn_world :: proc(self: ^Slopball) {
     if self.ball != nil {
         return
-    } // the started flag flips on the EVENT; this guard is synchronous
+    } // boot_phase reports .Playing only from the next pump; this check works at once
 
-    ball, bid := ball_spawn(&self.boot, owner = self.ses.me) // typed, from the entity tag — no const, no cast
+    ball, bid := ball_spawn(&self.boot, owner = self.ses.me) // typed spawn generated from the entity tag
     ball.puppet.x = PITCH_W / 2
     ball.puppet.y = PITCH_H / 2
     kboot.boot_spawn_send(&self.boot, bid)
@@ -72,8 +72,8 @@ spawn_world :: proc(self: ^Slopball) {
         spawn_kicker(self, p.id)
     }
 
-    // Go live: ship the full world to every seated client and start the
-    // per-tick delta walk (later joiners get it right behind their WELCOME).
+    // Start replication: send the full world to every seated client and then
+    // send per-tick changes. Later joiners receive the world after their welcome.
     ksess.session_start_replicating(&self.ses)
     gd.print("SB_WORLD_UP")
 }
@@ -90,12 +90,12 @@ spawn_kicker :: proc(self: ^Slopball, pid: knet.Player_Id) {
     rank := (int(pid) - int(team)) / 2 // 0,1,2.. within the team
     off := [4]f32{-70, 70, -120, 120}
     k.x = team == 1 ? PITCH_W / 2 - 120 : PITCH_W / 2 + 120
-    // Fan the team OFF the center lane: a kickoff shot at the goal mouth must
-    // not thread a parked teammate (the acid learned this as an own-goal).
+    // Keep the team off the pitch's middle row: a kickoff shot at the goal
+    // mouth must not pass through a parked teammate and turn into an own goal.
     k.y = PITCH_H / 2 + off[rank % 4]
     kboot.boot_spawn_send(&self.boot, kid)
-    // Receipt: the frame this spawn was SENT on. BORN AT THE SEND means the
-    // dress (SB_SPAWN, printed by slopball_entity_spawned — on the host from
-    // INSIDE the send above) carries the same frame number; the acid pins it.
+    // Print the frame this spawn was sent on. On the host,
+    // slopball_entity_spawned runs inside boot_spawn_send above, so its
+    // SB_SPAWN line carries the same frame number; native_run.sh checks that.
     gd.print(fmt.tprintf("SB_SENT id=%d frame=%d", u32(kid), gd.engine_get_process_frames(gd.singleton_engine())))
 }

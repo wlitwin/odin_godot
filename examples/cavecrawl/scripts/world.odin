@@ -1,11 +1,11 @@
 package cavecrawl_scripts
 
-// The world: the entity census and the interact prompt. The session
-// announces WHAT exists; the GENERATED factory table (each scene field's
-// `entity=Name:id` tag in cavecrawl.odin) decides what that looks like —
-// instantiate the scene, free the node, keep the id→node ledger. What's left
-// here is the genuinely game-shaped half: the typed *_spawned/*_freed hooks
-// that keep the by-type maps every other file navigates with.
+// The world: the census hooks, building floors, and the interact prompt. The
+// session announces what exists; the generated factory table (from each scene
+// field's `entity=Name:id` tag in cavecrawl.odin) instantiates the scene,
+// frees the node and tracks which node belongs to which entity. This file
+// holds the game's part: the typed *_spawned and *_freed hooks that keep the
+// per-type maps the other files use, and the host's floor building.
 
 import gd "godot:godot"
 import rt "godot:runtime"
@@ -20,13 +20,13 @@ import ksess "godot:kit/session"
 import kui "godot:kit/ui"
 import "core:fmt"
 
-// BORN = the fields are set: the node's FIRST placement. Here, not in the
-// entity's _process — Godot runs no _process on a node added DURING the
-// _process pass (every host-step spawn, every arrival under an injected
-// delay), so a _process-only placement renders the spawn frame at the
-// origin. The per-frame _process carries it from here. Same frame as the
-// spawn on every role: the host's fires inside boot_spawn_send. (See
-// docs/kit/boot.md, "Where the first placement goes".)
+// Called once the spawn fields are set: the node's first placement. It
+// happens here, not in the entity's _process, because Godot does not call
+// _process on a node added during the _process pass (which is when host-step
+// spawns and arrivals under injected delay happen), so placing it only in
+// _process would render the spawn frame at the origin. The entity's _process
+// keeps it placed from then on. This runs on the spawn frame on every peer;
+// on the host, from inside boot_spawn_send.
 cave_place :: proc(self: ^CaveLobby, id: knet.Net_Id, type: ksess.Entity_Type) {
     node, has := kboot.boot_node(&self.boot, id)
 
@@ -76,7 +76,7 @@ cave_place :: proc(self: ^CaveLobby, id: knet.Net_Id, type: ksess.Entity_Type) {
             return
         }
 
-        e.rx, e.ry = e.x, e.y // seed the render glide AT the sim — never from 0,0
+        e.rx, e.ry = e.x, e.y // start the drawn position at the simulated one, never at 0,0
         at = {e.x, e.y}
     case RELIC_TYPE:
         e, ok := relic_of(&self.boot, id)
@@ -93,8 +93,8 @@ cave_place :: proc(self: ^CaveLobby, id: knet.Net_Id, type: ksess.Entity_Type) {
     gd.node2d_set_position(cast(gd.Node2d)node, at)
 }
 
-// ---- the census: name-paired spawn/free hooks (fired by the kboot driver;
-// ---- spawn-time fields are NOT set yet — dressing belongs on Ev_Spawned) ----
+// ---- the census: spawn and free hooks, matched by name (Kit calls them before
+// ---- the spawn fields are set; initial setup belongs in cave_lobby_entity_spawned) ----
 
 @(gd_half)
 spelunker_spawned :: proc(game: ^CaveLobby, self: ^Spelunker, id: knet.Net_Id, owner: knet.Player_Id) {
@@ -215,8 +215,8 @@ cave_load_scenery :: proc(self: ^CaveLobby, depth: int) {
 // replicated seed, so the same (seed, depth, index) lands on the same pixel
 // on every machine — floats are the classic procgen divergence trap (FMA
 // contraction, libm differences, fast-math flags all vary by platform; keep
-// them out of anything that must agree). The printed checksum is the acid
-// test's proof that two processes grew the same cave.
+// them out of anything that must agree). run.sh compares the printed checksum
+// across processes to check that both grew the same cave.
 @(private = "file")
 splitmix32 :: proc(state: ^u32) -> u32 {
     state^ += 0x9E3779B9
@@ -293,7 +293,7 @@ cave_build_floor :: proc(self: ^CaveLobby, depth: int) {
     chest_at := marker_pos(self, "ChestSpawn")
     door_at := marker_pos(self, "DoorSpawn")
 
-    chest, cid := chest_spawn(&self.boot) // typed, from the entity tag — no const, no cast
+    chest, cid := chest_spawn(&self.boot) // typed spawn generated from the entity tag
     chest.x = chest_at.x
     chest.y = chest_at.y
     chest.torch_price = u16(clamp(def.torch_price, 0, 99))
@@ -373,14 +373,14 @@ cave_inscribe :: proc(self: ^CaveLobby) {
     ksess.session_set_blob(&self.ses, self.level.net_id, transmute([]u8)text)
 }
 
-// The non-entity pools, after the kit's CENSUS-DRIVEN wipe: the `_freed`
-// hooks above emptied every entity map (and nilled level/relic) through the
-// same code that fills them; this half clears what never was an entity. The
-// rebuild comes through the factory right after — a takeover's backup
-// snapshot or a rejoin's SES_WORLD.
+// Clears the non-entity state after Kit wipes the world. The `_freed` hooks
+// above already emptied every entity map (and cleared level and relic)
+// through the same code that fills them; this procedure clears what never was
+// an entity. The world is rebuilt through the factory right after, from a
+// takeover's backup snapshot or a rejoin's world snapshot.
 @(gd_half)
 cave_lobby_wiped :: proc(self: ^CaveLobby) {
-    clear(&self.avatar_of) // spelunker_freed keeps no owner mirror
+    clear(&self.avatar_of) // spelunker_freed does not remove owner entries
     clear(&self.respawn_at)
     clear(&self.flying)
     kfx.tracers_clear(&self.tracers)
@@ -390,13 +390,13 @@ cave_lobby_wiped :: proc(self: ^CaveLobby) {
     self.last_wave = 0
 }
 
-// Host: LEVEL MIGRATION — the whole party stood at the open door, so the
-// run moves down a floor. Despawn everything that belongs to the old floor
-// (spelunkers and the depth marker persist — bags, hp, and cooldowns walk
-// down the stairs), reset the host-side campaign state, bump the replicated
-// depth, and furnish the next def. Clients need NO migration code: the same
-// despawns/spawns/deltas that built floor 1 deliver floor 2, and each owner
-// walks itself to the new floor's mouth on the depth edge (see process).
+// Host: descend. The whole party stood at the open door, so the run moves
+// down a floor. Despawn everything that belongs to the old floor (spelunkers
+// and the depth marker persist, so bags, hp and cooldowns come along), reset
+// the host-side campaign state, increment the replicated depth, and build the
+// next floor from its def. Clients need no extra code: the same despawns,
+// spawns and deltas that built floor 1 deliver floor 2, and each owner moves
+// itself to the new floor's entrance in level_depth_edge (cavecrawl.odin).
 cave_descend :: proc(self: ^CaveLobby) {
     doomed := make([dynamic]knet.Net_Id, context.temp_allocator)
 
@@ -417,7 +417,7 @@ cave_descend :: proc(self: ^CaveLobby) {
     }
 
     for id in doomed {
-        ksess.session_despawn(&self.ses, id) // the free proc handles node + maps, every role
+        ksess.session_despawn(&self.ses, id) // the factory and the _freed hooks clean up on every peer
     }
 
     clear(&self.brains)
@@ -434,10 +434,10 @@ cave_descend :: proc(self: ^CaveLobby) {
     gd.print(fmt.tprintf("CAVE_DESCEND depth=%d", self.level.depth))
 }
 
-// Host: MATCH OVER — the party cleared the LAST floor's door. Flip the
-// replicated byte; every peer (this one included) shows its end screen off
-// the won edge in process. The world stays up behind the scoreboard: the
-// director is done, the floor is clear, nothing bites.
+// Host: the match is over; the party cleared the last floor's door. Set the
+// replicated byte; every peer (this one included) shows its end screen from
+// level_won_edge. The world stays up behind the scoreboard: the director is
+// done, the floor is clear, nothing bites.
 cave_win :: proc(self: ^CaveLobby) {
     if self.level.won != 0 {
         return
@@ -490,7 +490,7 @@ cave_restart :: proc(self: ^CaveLobby) {
         sp.cds = {}
     }
 
-    if self.relic != nil {     // the relic returns to the mouth, uncarried
+    if self.relic != nil {     // nobody carries the relic in the new run
         ksess.session_set_owner(&self.ses, self.relic_id, knet.PLAYER_ID_INVALID)
     }
 

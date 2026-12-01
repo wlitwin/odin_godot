@@ -3,19 +3,12 @@
 package quickdraw
 
 // ----------------------------------------------------------------------------
-// QUICKDRAW — a top-down western duel, and kit/sim's showcase: the game whose
-// PREMISE is lag compensation. A quickdraw is unplayable unless your shots
-// land where YOUR screen aimed — so the revolver is hitscan judged by
-// lane_rewound (the server winds every target back to what the shooter
-// rendered), movement is server-simulated from inputs and client-predicted
-// (strafe and dash answer the stick at any latency), and hp/score stay on
-// the coop kit's delta lane beside it. One game, both netcodes, zero role
-// branches in the entity code.
-//
-// The file map mirrors slopball: net.odin (transport pads + doors),
-// world.odin (census hooks + spawns), gunner.odin (the entity + its
-// @(gd_tick)), this file (lane wiring, the input sample, the world pass —
-// where shots adjudicate). Acid markers print as QD_*.
+// Quickdraw: a top-down western duel built on the simulation lane and lag
+// compensation. The revolver is hitscan, judged with lane_rewound so shots land
+// where the shooter's screen aimed; movement is server-simulated and
+// client-predicted; hp and score stay on the delta lane. Files: net.odin (lobby
+// handlers), world.odin (spawning), gunner.odin, bullet.odin and drone.odin
+// (entities), this file (input, shots, respawns). Test lines start with QD_.
 // ----------------------------------------------------------------------------
 
 import "core:fmt"
@@ -46,16 +39,16 @@ Quickdraw :: struct {
     // control legend, the minimum player count, and the other settings a
     // designer tunes. quickdraw.tscn stores their values.
     session:                             kboot.Settings,
-    netgraph:                            kui.Netgraph, // the drop-in net-health overlay (rtt + resim spikes)
+    netgraph:                            kui.Netgraph, // network overlay (round-trip time, resimulation spikes)
     running:                             bool,
     started:                             bool,
     gunner_scene:                        ^gd.Resource `gd:"entity=Gunner:1"`,
     bullet_scene:                        ^gd.Resource `gd:"entity=Bullet:2"`,
     drone_scene:                         ^gd.Resource `gd:"entity=Drone:3"`,
 
-    // The census is GENERATED (gunner_of / gunner_mine / gunner_owned_by /
-    // gunner_all reads the kit's own ledgers) — the only bookkeeping left is
-    // the hot my-avatar pointer the sample and bots poke every tick.
+    // The generated census answers entity queries (gunner_of, gunner_mine,
+    // gunner_owned_by, gunner_all). The only pointer cached here is my
+    // avatar, which input sampling and the bots read every tick.
     me_gun:                              ^Gunner,
 
     // Host scratch.
@@ -63,23 +56,23 @@ Quickdraw :: struct {
     deaths_col:                          ksess.Stat_Col,
     respawns:                            [dynamic]Respawn,
 
-    // Env roles + the acid's probes.
+    // Launch roles and test probes.
     auto_peers:                          int,
     bot:                                 string, // QD_BOT: "" | "orbit" | "strafer" | "deadeye"
     capture_shots, cover_course, no_lob: bool,
     sample_id:                           u32,
     capture_frame_at, capture_frame_us:  u64,
     shot_count:                          int,
-    gear_seen:                           u8, // my avatar's last shown gear — the local-flip edge the acid times
+    gear_seen:                           u8, // my avatar's last shown gear; the test times how soon a purchase shows locally
 
-    // THE EDGE-ORDERING PROBE (the acid's QD_EDGE receipt). `frame` counts
-    // _process calls; the authority stamps it onto a gunner whenever it writes
-    // hp from inside a tick, and gunner_hp_edge reads it back to say whether
-    // the edge pass saw that write on the frame it happened or a frame later.
-    // See gunner_hp_edge for the bug this exists to catch.
+    // Edge-ordering probe (the QD_EDGE test line). `frame` counts _process
+    // calls; the authority stamps it onto a gunner whenever it writes hp from
+    // inside a tick, and gunner_hp_edge reads it back to report whether the
+    // edge pass saw that write on the same frame or a frame later.
+    // gunner_hp_edge explains what this checks.
     frame:                               u64,
     edge_same:                           int, // hp edges the authority saw on the writing frame
-    edge_late:                           int, // hp edges it saw a frame (or more) behind — the bug
+    edge_late:                           int, // hp edges it saw a frame or more later (a failure)
     lead_ticks:                          int, // client-side frame counter for the once-a-second QD_LEAD trace
 }
 
@@ -87,42 +80,43 @@ now_s :: knet.now_s
 
 quickdraw_ready :: proc(self: ^Quickdraw) {
     net_cfg := kboot.network_profile(.Listen_Server_Action)
-    // A generous half-second ABSOLUTE ceiling is quickdraw's favor-the-shooter
-    // rule; each seat's actual credit is tighter, derived from authority-observed
-    // RTT/jitter and lane timing. Large respawn jumps cut instead of gliding.
-    // These are validated overrides on top of the named complete-stack profile.
+    // rewind_max = 30 ticks is a generous half-second absolute limit on how far
+    // back a shot is judged, because a quickdraw favors the shooter. Each
+    // seat's actual limit is tighter, derived from the RTT and jitter the
+    // authority measures and from lane timing. smooth_cut makes large respawn
+    // jumps cut instead of gliding. Both are validated overrides on top of the
+    // named network profile.
     net_cfg.lane.smooth_cut = 48
     net_cfg.lane.rewind_max = 30
     net_cfg.lane.judge_live = gd.env_int("QD_NOREWIND", 0) != 0
 
-    // The build's wire contract (generated): a version-skewed join is refused
-    // at the door (Deny_Reason.Version) instead of misparsing deltas. The
-    // lobby text and the minimum player count come from the Session group in
-    // quickdraw.tscn.
+    // The generated wire fingerprint makes the handshake refuse a join from a
+    // mismatched build (Deny_Reason.Version) instead of misreading its data.
+    // The lobby text and the minimum player count come from the Session group
+    // in quickdraw.tscn.
     if !quickdraw_net_attach(
         self,
         kboot.Options {
             msg_kind = MSG_SESSION,
-            env      = "QD", // QD_PORT/_NAME/_TOKEN identity + the QD_LATENCY shim
+            env      = "QD", // launch settings QD_PORT/_NAME/_TOKEN, plus QD_LATENCY link simulation
         },
         net_cfg,
     ) {
         return
     }
 
-    // The sim lane beside the session is wired by that generated attach from the
-    // @(gd_sample)/@(gd_step) attributes (typed procs, input size, and the
-    // step's authority gate all come from the declarations). The listen-action
-    // profile supplies 60 Hz ticks and 20 Hz snapshots. Its half-second rewind
-    // override covers a
-    // shooter's view is transit + lead + watch-delay old (~400ms at the
-    // acid's 240ms RTT), and a quickdraw favors the shooter by premise.
-    // Competitive games tighten this knob. judge_live is the acid's control
-    // arm — feel free to feel the difference.
+    // The generated attach also sets up the simulation lane from the
+    // @(gd_sample) and @(gd_step) attributes (typed procs, input size and the
+    // step's authority check all come from the declarations). The listen-server
+    // action profile supplies 60 Hz ticks and 20 Hz snapshots. The half-second
+    // rewind limit covers a shooter's view, which is transit plus lead plus
+    // watch delay old (about 400 ms at the test's 240 ms RTT); competitive
+    // games should lower it. judge_live (QD_NOREWIND) turns rewind off, as the
+    // test's control case; try it to feel the difference.
 
-    // The net-health overlay — a kit/ui drop-in, left on. Its resim sparkline
-    // is the visible proof of the promise: flat when the wire is calm, spiking
-    // exactly when a lost input or a mispredict makes the client rewind.
+    // The network overlay from kit/ui, shown by default. Its resimulation
+    // sparkline stays flat while the connection is calm and spikes when a lost
+    // input or a misprediction makes the client replay.
     self.netgraph = kui.netgraph_make(self.owner)
     kui.netgraph_show(&self.netgraph, true)
 
@@ -148,9 +142,9 @@ quickdraw_ready :: proc(self: ^Quickdraw) {
         quickdraw_on_serve(self)
     }
 
-    // Scripted matches auto-start when the table fills — checked wherever the
-    // count can change: here (solo seats only me) and on each join's
-    // authority consequence (quickdraw_player_joined_then).
+    // A scripted match starts once enough players are seated. The count is
+    // checked wherever it can change: here (a solo host is the only player)
+    // and in quickdraw_player_joined_then, which runs on each join.
     quickdraw_try_start(self)
     gd.print("QD_UI_READY")
 }
@@ -161,7 +155,7 @@ quickdraw_try_start :: proc(self: ^Quickdraw) {
     }
 
     if ksess.session_count(&self.ses, connected_only = true, players_only = true) >= self.auto_peers {
-        quickdraw_on_start(self) // self-gating: non-hosts and re-calls no-op
+        quickdraw_on_start(self) // does nothing on non-hosts or once the match has started
     }
 }
 
@@ -178,24 +172,24 @@ quickdraw_process :: proc(self: ^Quickdraw, delta: f64) {
 
     self.frame += 1 // the edge-ordering probe's clock (gunner_hp_edge)
 
-    // boot_pump drives EVERYTHING now — wire, session, and the sim lane
-    // (predict/simulate, then present) — before this returns.
+    // boot_pump runs the transport, the session and the simulation lane
+    // (simulate or predict, then present) before it returns.
     events, _, _ := kboot.boot_pump(&self.boot, delta, now_s())
 
-    // Boot sees boot_lane and projects the complete link + simulation pipeline:
-    // rates, drops, lead/gaps, ack/rewind, replay cost, commands, snapshots, AOI.
+    // With a lane attached, boot_net_stats also fills the simulation
+    // statistics: rates, drops, input lead and gaps, acknowledgement and
+    // rewind, replay cost, commands, snapshots and AOI.
     ng := kboot.boot_net_stats(&self.boot)
     kui.netgraph_refresh(&self.netgraph, ng)
 
-    // THE LEAD TRACE (a diagnostic, not a game rule — it prints and asserts
-    // nothing). The deep-lead-surplus bug was a CLIENT pacing pathology whose
-    // only symptom on the authority is a rewind clamp, so the two halves of the
-    // evidence live on opposite ends of the wire: the host tallies clamps on
-    // QD_SHOT below, and a client says what its own lead actually settled at.
-    // This overlay datum was already computed every frame and shown only to a
-    // human watching an on-screen graph — which is exactly why sixty seconds of
-    // mispaced lead could ride through an acid without leaving a mark in a log.
-    // Once a second: enough to see a cold start bleed, cheap enough to leave in.
+    // Lead trace: a diagnostic, not a game rule; it only prints. If a client
+    // paces its input lead badly, the only symptom on the authority is clamped
+    // rewinds, so the evidence sits on both ends of the connection: the host
+    // counts clamps in QD_SHOT below, and each client prints the lead it
+    // actually settled at. The overlay computes this value every frame but only
+    // shows it on screen, so without this line a mispaced lead would leave no
+    // trace in a test log. Once a second is enough to watch a cold start
+    // settle and cheap enough to leave in.
     if !ksim.lane_is_authority(&self.lane) {
         self.lead_ticks += 1
 
@@ -212,12 +206,12 @@ quickdraw_process :: proc(self: ^Quickdraw, delta: f64) {
         }
     }
 
-    // THE SHOP DOOR — a tick-scheduled verb, issued like any coop command
-    // (a key edge, or the bots' own hands): your gear flips at your NEXT
-    // TICK, the server's verdict lands a round trip later. The gear edge
-    // below is the acid's watch: QD_GEAR_LOCAL fires the moment MY screen
-    // wears the boots — ~15 ticks before truth can possibly return at the
-    // acid's 240ms RTT.
+    // The shop: a command scheduled on the simulation tick, issued like any
+    // co-op command (from a key press or from the bots). Your gear changes on
+    // your next tick and the server's verdict arrives a round trip later. The
+    // test watches the gear change below: QD_GEAR_LOCAL prints as soon as my
+    // screen shows the boots, about 15 ticks before the authority's answer can
+    // arrive at the test's 240 ms RTT.
     if self.me_gun != nil {
         buy :=
             gd.is_action_just_pressed("qd_buy") ||
@@ -233,21 +227,22 @@ quickdraw_process :: proc(self: ^Quickdraw, delta: f64) {
         }
     }
 
-    // The event reactions are the name-paired halves below; the generated
-    // quickdraw_events holds the switch and every role gate.
+    // The session event handlers are the @(gd_half) procedures below, matched
+    // by name. The generated quickdraw_events dispatches each event and
+    // applies the role checks.
     quickdraw_events(self, events)
 }
 
-// ---- session event halves ---------------------------------------------------
+// ---- session event handlers -------------------------------------------------
 
 @(gd_half)
 quickdraw_welcomed :: proc(self: ^Quickdraw, me: knet.Player_Id) {
     gd.print(fmt.tprintf("QD_SEATED me=%d", u64(me)))
 }
 
-// The join's authority consequence: word the arrival, field a late joiner,
-// and start the scripted match when the table fills — the whole block the
-// shell used to wrap in is_host, now gate-free (the dispatch holds it).
+// Runs on the authority when a player joins: announce the arrival, spawn a
+// gunner for a new player who joins mid-match, and start a scripted match once
+// enough players are seated. The generated dispatch calls it only on the host.
 @(gd_half)
 quickdraw_player_joined_then :: proc(self: ^Quickdraw, id: knet.Player_Id, rejoin: bool) {
     if p, ok := ksess.session_player(&self.ses, id); ok {
@@ -271,12 +266,14 @@ quickdraw_host_left :: proc(self: ^Quickdraw) {
 quickdraw_entity_spawned :: proc(self: ^Quickdraw, id: knet.Net_Id, type: ksess.Entity_Type, owner: knet.Player_Id) {
     _ = owner
 
-    // BORN = the fields are set: the node's FIRST placement, here — not in the
-    // entity's _process (Godot runs no _process on a node added mid-_process:
-    // every host-step spawn, every arrival under delay — the spawn frame
-    // would render at the origin). The per-frame _process carries it on.
-    // A rekeyed PREDICTED bullet reads its presented pose here: lane_present
-    // ran inside boot_pump, before this dispatch. (docs/kit/boot.md.)
+    // The spawn fields are set, so place the node here for the first time
+    // instead of waiting for the entity's _process. Godot does not call
+    // _process on a node added during another node's _process, which is when
+    // host-step spawns and delayed arrivals happen, so the spawn frame would
+    // otherwise render at the origin. From then on the entity's _process keeps
+    // it placed. A predicted bullet that the authority's spawn has just taken
+    // over reads its presented pose here, because lane_present ran inside
+    // boot_pump before this dispatch.
     if node, has := kboot.boot_node(&self.boot, id); has {
         switch type {
         case GUNNER_TYPE:
@@ -465,21 +462,22 @@ drone_sample :: proc(self: ^Quickdraw, tick: u64, input: ^Drone_Input) {
     }
 }
 
-// The acid's hands — deterministic intent through the production sample path:
+// The test bots: deterministic input through the same sample path a player
+// uses.
 //
-//   orbit    circles and takes potshots (the solo gate's all-rounder)
-//   strafer  patrols left-right at full speed, never fires — the moving target
-//   deadeye  stands still and fires at the nearest gunner AS RENDERED — under
-//            latency its aim is honest-but-old, which is exactly the shot lag
-//            compensation exists to honor
+//   orbit    circles and takes potshots (used by the solo test)
+//   strafer  patrols up and down at full speed and never fires: the moving target
+//   deadeye  stands still and fires at the nearest gunner where its own screen
+//            draws it; under latency that aim is accurate but old, which is
+//            exactly the shot lag compensation exists to honor
+//   lobber   stands still and lobs the slow projectile on a fixed cadence
 bot_sample :: proc(g: ^Quickdraw, tick: u64, input: ^Gunner_Input) {
     switch g.bot {
     case "strafer":
-        // VERTICAL patrol: perpendicular to the duel's line of fire, which is
-        // the whole point — lag error on a crossing target is LATERAL, and
-        // lateral error is what makes a hitscan miss. (A target strafing
-        // along its own ray can't miss no matter how stale the aim — the
-        // first version of the acid learned that the hard way.)
+        // Vertical patrol, perpendicular to the duel's line of fire, on
+        // purpose: lag error on a crossing target is sideways, and sideways
+        // error is what makes a hitscan miss. A target moving along the line
+        // of fire is hit however old the aim is, so it would test nothing.
         period := g.cover_course ? u64(150) : 72
         input.move[1] = (tick / period) % 2 == 0 ? 1 : -1
         return
@@ -492,14 +490,15 @@ bot_sample :: proc(g: ^Quickdraw, tick: u64, input: ^Gunner_Input) {
             input.buttons |= BTN_FIRE
         }
 
-        // ...and lobs the slow projectile on its own cadence — the predicted
-        // spawn leaves its muzzle this instant, the authority's rekeys it later.
+        // ...and lobs the slow projectile on its own cadence: the predicted
+        // bullet leaves its muzzle at once, and the authority's spawn takes it
+        // over later.
         if !g.no_lob && tick % 54 == 0 {
             input.buttons |= BTN_LOB
         }
     case "lobber":
-        // Stands its ground and lobs the slow projectile at the nearest gunner
-        // on its own cadence — the predicted-spawn acid's shooter.
+        // Stands still and lobs the slow projectile at the nearest gunner on
+        // its own cadence; the shooter in the predicted-spawn test.
         if tick % 54 == 0 {
             input.buttons |= BTN_LOB
         }
@@ -525,7 +524,7 @@ bot_sample :: proc(g: ^Quickdraw, tick: u64, input: ^Gunner_Input) {
                 continue
             }
 
-            dx := gun.x - g.me_gun.x // presentation truth: where MY SCREEN shows them
+            dx := gun.x - g.me_gun.x // presented position: where my screen shows them
             dy := gun.y - g.me_gun.y
             d := dx * dx + dy * dy
 
@@ -539,18 +538,18 @@ bot_sample :: proc(g: ^Quickdraw, tick: u64, input: ^Gunner_Input) {
     input.aim = angle_to_wire(aim)
 }
 
-// ---- the shot, as two name-paired halves ---------------------------------------
+// ---- the shot: a _then procedure and an _fx procedure ---------------------------
 //
-// gunner_tick returns `fired` — a fact — and the generated thunk routes it,
-// holding every role gate the old world pass hand-wrote: the consequence on
-// the authority, the fx on EVERY screen at its own presentation time (the
-// mine-form — never a resim, never a double fire, watchers on the watch
-// clock). What's left is single-player-looking on both sides.
+// gunner_tick returns `fired` as a tick payload, and generated code routes it
+// with all the role checks: the _then consequence runs on the authority, and
+// the _fx presentation runs on every screen at its own presentation time (the
+// form with `mine`: never during resimulation, never twice, and on watchers at
+// the watch clock). Neither procedure needs a role check of its own.
 
-// AUTHORITY: the shot's consequences. The hitscan shot judges where the
-// shooter's screen aimed (delta-lane damage); the LOB spawns the AUTHORITATIVE
-// bullet — a real net id, announced to every peer — at the same tick the client
-// already predicted its own.
+// Authority only: the shot's consequences. The hitscan shot is judged where
+// the shooter's screen aimed (damage goes on the delta lane); the lob spawns
+// the authoritative bullet, with a real net id announced to every peer, on the
+// same tick the client already predicted its own.
 @(gd_half)
 gunner_tick_then :: proc(g: ^Quickdraw, self: ^Gunner, by: knet.Player_Id, fired: bool, lobbed: bool, sample_id: u32) {
     if fired {
@@ -563,16 +562,14 @@ gunner_tick_then :: proc(g: ^Quickdraw, self: ^Gunner, by: knet.Player_Id, fired
     }
 }
 
-// EVERY SCREEN (the mine-form): the tracer draws where each screen presents
-// the shot — the shooter's at the muzzle instant (mine, the live pass), the
-// authority's live, and watchers when their watch clock reaches the shot's
-// tick, ON the delayed barrel that fired it (the fact tuple rides a reliable
-// SIM_FACT; the lane holds the timing). This deletes the shot_seq/shot_aim
-// replicated scratch and the hand-rolled seen_shot edge the tracer used to
-// need. The LOB's predicted spawn stays mine-gated: speculation is a CLIENT
-// move (the authority's real bullet comes from the _then above — a hosting
-// player's fire is already authoritative, and speculating it too would
-// double the bullet).
+// Every screen (the form with `mine`): each screen draws the tracer when it
+// shows the shot: the shooter's at the moment of firing (mine, live pass), the
+// authority's live, and watchers' when their watch clock reaches the shot's
+// tick, from the delayed barrel that fired it (the payload travels in a
+// reliable SIM_FACT message and the lane handles the timing). The lob's
+// predicted spawn happens only when `mine` is true on a client: the
+// authority's real bullet comes from the _then above, and a hosting player's
+// shot is already authoritative, so predicting it too would make two bullets.
 @(gd_half)
 gunner_tick_fx :: proc(g: ^Quickdraw, self: ^Gunner, mine: bool, fired: bool, lobbed: bool, sample_id: u32) {
     if fired {
@@ -604,11 +601,11 @@ gunner_tick_fx :: proc(g: ^Quickdraw, self: ^Gunner, mine: bool, fired: bool, lo
     }
 }
 
-// Spawn the lob's bullet at the muzzle, aimed. One call, no role branch, no
-// cast: the generated bullet_spawn routes it — the authority (the _then half)
-// gets a real net id it announces; this client (the _fx half) gets a local
-// predicted node, flying now, that the authority's spawn will rekey. Set the
-// flight, then send.
+// Spawn the lob's bullet at the muzzle, aimed. The generated bullet_spawn
+// handles both roles: on the authority (called from the _then) it creates a
+// real net id to announce; on this client (called from the _fx) it creates a
+// local predicted node, flying now, that the authority's spawn will later take
+// over. Set the flight, then send.
 lob_bullet :: proc(g: ^Quickdraw, gun: ^Gunner, owner: knet.Player_Id) {
     b, bid := bullet_spawn(&g.boot, owner)
 
@@ -624,24 +621,24 @@ lob_bullet :: proc(g: ^Quickdraw, gun: ^Gunner, owner: knet.Player_Id) {
     b.life = LOB_LIFE
     b.pid = u8(owner)
     kboot.boot_spawn_send(&g.boot, bid)
-    // The node's FIRST placement, at the fire site: a client's PREDICTED
-    // bullet has no Ev_Spawned until the authority's spawn rekeys it, and its
-    // own _process runs only NEXT frame (added mid-_process) — without this
-    // line it renders one frame at the origin. On the host it is the pose
-    // the born dress just set (quickdraw_entity_spawned, inside the send).
+    // Place the node at the muzzle now. A client's predicted bullet gets no
+    // Ev_Spawned until the authority's spawn takes it over, and its own
+    // _process first runs next frame (it was added during _process), so
+    // without this line it would render one frame at the origin. On the host
+    // this is the position quickdraw_entity_spawned just set from inside
+    // boot_spawn_send.
     gd.node2d_set_position(cast(gd.Node2d)b.owner, {b.x, b.y})
 }
 
-// The buy's consequence — AUTHORITY only, at the verb's execution tick: the
-// receipt every screen can trust (the acid greps it on the marshal).
+// Authority only, at the purchase's execution tick: the confirmed purchase,
+// which the network test looks for in the dedicated server's log.
 @(gd_half)
 gunner_buy_then :: proc(g: ^Quickdraw, self: ^Gunner, by: knet.Player_Id, item: u8) {
     gd.print(fmt.tprintf("QD_BUY by=%d item=%d tick=%d", u64(by), item, ksim.lane_now(&g.lane)))
 }
 
-// The world pass keeps only genuinely WORLD-shaped authority work: respawns
-// and the acid's convergence probe. `authority` holds the role gate the
-// game used to open with — the lane runs this on the host alone.
+// The authority world pass: respawns and the test's position probe.
+// `authority` makes the lane run it on the host only.
 @(gd_step = "authority")
 qd_step :: proc(self: ^Quickdraw, tick: u64) {
     run_respawns(self, tick)
@@ -663,9 +660,9 @@ qd_step :: proc(self: ^Quickdraw, tick: u64) {
             )
         }
 
-        // The drones' authoritative track — the SECOND input class landing
-        // server-side. Each swept its own steer (horizontal, steady y), never
-        // its owner's gunner input.
+        // The drones' authoritative positions, showing the second input class
+        // arriving on the server. Each drone follows its own steer input
+        // (horizontal, steady y), never its owner's gunner input.
         for tracked in drone_all(&self.boot) {
             d := tracked.entity
             gd.print(
@@ -689,10 +686,10 @@ adjudicate_shot :: proc(
     best := shot_wall_limit(sx, sy, a)
     victim := knet.Net_Id(0)
 
-    // Between begin and end every OTHER gunner stands where the SHOOTER's
-    // screen showed them — the hit test is written right here, no context
-    // struct across a rawptr. judge_live (the QD_NOREWIND acid knob) lives
-    // in Lane_Config — one call, no fork, on or off.
+    // Between begin and end every other gunner stands where the shooter's
+    // screen showed them, so the hit test is written inline here. judge_live
+    // (set by QD_NOREWIND for the test) is a Lane_Config setting, so the same
+    // calls work with rewind on or off.
     wall := best
     clamp_before := g.lane.stat_rewind_clamped
     judged := ksim.lane_rewound_begin(&g.lane, pid)
@@ -731,14 +728,14 @@ adjudicate_shot :: proc(
 
     ksim.lane_rewound_end(&g.lane)
 
-    // The VERDICT reaches every screen as state (hp, the delta lane); the
-    // tracer already rode the tick's `fired` fact (the mine-form fx above).
+    // The result reaches every screen as state (hp, on the delta lane); the
+    // tracer already went out with the tick's `fired` payload (gunner_tick_fx).
     g.shot_count += 1
     // `depth` is how far back this shot was actually judged; `clamped` is the
-    // lane's running count of queries pinned by its authority-observed link,
-    // render-hint, or absolute rewind ceiling. A shot at the envelope floor whose
-    // count just moved is lag comp losing claimed history — the exact signature
-    // the old deep-lead bug produced (rewound=0 on every shot, nothing logged).
+    // lane's running count of rewind queries limited by the measured link, the
+    // render hint or the absolute rewind limit. A shallow shot whose clamp
+    // count just rose means lag compensation lost history the client claimed
+    // to have seen; a badly paced client lead shows exactly this on every shot.
     gd.print(
         fmt.tprintf(
             "QD_SHOT by=%d tick=%d judged=%d depth=%d clamped=%d",
@@ -786,9 +783,10 @@ adjudicate_shot :: proc(
     }
 }
 
-// Host: put the fallen back on their feet — an authority write straight onto
-// predicted fields (outside any tick proc: the server IS the truth). Clients
-// learn it from the next batch; the jump clears smooth_cut, so it SNAPS.
+// Host: respawn dead gunners by writing their predicted fields directly,
+// outside any tick proc, since the authority's state is final. Clients learn
+// it from the next batch; the jump exceeds smooth_cut, so it cuts instead of
+// gliding.
 run_respawns :: proc(g: ^Quickdraw, tick: u64) {
     for i := 0; i < len(g.respawns); {
         if g.respawns[i].at > tick {

@@ -1,8 +1,8 @@
 package slopball
 
-// My kicker: WASD -> move_and_slide -> publish the pose onto my owner stream.
-// The autopilot (SLOP_BOT) drives the same path the hands do — the acid tests
-// steer with the production movement code, not a side door.
+// The local kicker: WASD input, then move_and_slide, then the pose goes onto
+// my owner stream. The test bot (SLOP_BOT) drives the same path as the
+// keyboard, so the integration tests exercise the real movement code.
 
 import gd "godot:godot"
 import ksess "godot:kit/session"
@@ -30,7 +30,7 @@ install_controls :: proc "contextless" () {
 }
 
 drive_my_kicker :: proc(self: ^Slopball, delta: f64) {
-    me := self.me_kick // set at BORN (slopball_entity_spawned): a placed body, or nothing to drive
+    me := self.me_kick // set by slopball_entity_spawned once the body is placed; nil = nothing to drive
 
     if me == nil {
         return
@@ -68,10 +68,11 @@ drive_my_kicker :: proc(self: ^Slopball, delta: f64) {
     me.x = pos.x
     me.y = pos.y
 
-    // DRIBBLE: move_and_slide does NOT push rigid bodies — a walking contact
-    // imparts nothing on its own (the classic Godot 4 gotcha). While MY solver
-    // runs the ball — seated OR claimed — nudge it along my motion each
-    // contact frame, capped so a dribbled ball never outruns a kicked one.
+    // Dribbling: move_and_slide does not push rigid bodies, so walking into
+    // the ball does nothing on its own (a common Godot 4 surprise). While this
+    // peer simulates the ball, as owner or through a pending claim, nudge it
+    // along my motion on each frame of contact, capped so a dribbled ball
+    // never outruns a kicked one.
     if self.ball != nil && (dir.x != 0 || dir.y != 0) {
         bp := gd.node2d_get_position(cast(gd.Node2d)self.ball.owner)
         bdx := bp.x - me.x
@@ -81,10 +82,11 @@ drive_my_kicker :: proc(self: ^Slopball, delta: f64) {
             has := ksess.session_owner_of(&self.ses, self.ball_id) == self.ses.me || self.ball.puppet.claimed
 
             if !has && self.ball.score.won == 0 {
-                // PREDICTED POSSESSION: my screen sees the touch NOW; seize
-                // the sim on spec. The host's grant (intent + contact rules,
-                // the same ones we mirror by touching) confirms in ~a
-                // round-trip — or the claim melts away, smoothed.
+                // Predicted possession: my screen sees the touch now, so start
+                // simulating the ball before the host decides. The host's
+                // grant, under the rules in host.odin, arrives about one round
+                // trip later; without it the claim lapses and the ball eases
+                // back to the owner's stream.
                 play.puppet_claim(&self.ball.puppet)
                 has = true
             }
@@ -97,8 +99,9 @@ drive_my_kicker :: proc(self: ^Slopball, delta: f64) {
         }
     }
 
-    // The boot: while MY solver runs the ball and it's in reach, punt it away
-    // from me — all local, all instant (that is the whole point of the seat).
+    // The kick: while this peer simulates the ball and it is in reach, push it
+    // away from me. This is local and immediate, which is why ownership goes
+    // to the player touching the ball.
     want_kick :=
         (self.bot == "striker" && self.ball != nil && self.ball.score.won == 0) ||
         (self.bot == "" && !typing && gd.is_action_just_pressed("slop_kick"))
@@ -138,8 +141,9 @@ bot_steer :: proc(self: ^Slopball) -> gd.Vector2 {
     }
 
     if self.bot == "chaser" {
-        // The repro dog: runs at the ball forever, never kicks — possession
-        // trades by contact, the way humans dribble into each other.
+        // The chaser bot runs at the ball forever and never kicks, so
+        // possession changes hands by contact, the way players dribble into
+        // each other.
         d := gd.Vector2{self.ball.puppet.x - self.me_kick.x, self.ball.puppet.y - self.me_kick.y}
         return gd.normalized(d)
     }

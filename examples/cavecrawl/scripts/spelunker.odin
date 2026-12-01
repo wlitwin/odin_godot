@@ -2,17 +2,12 @@
 //gd:class Spelunker
 package cavecrawl_scripts
 
-// A player's avatar — THE toolkit author surface for a multiplayer entity:
-// tag the fields, done. x/y are owner-streamed (whoever owns this spelunker
-// writes them; everyone else sees interpolated motion), the bag replicates
-// to everyone (co-op transparency: you can see what your friends carry),
-// plus the combat block: hp, stamina, ability cooldowns, status effects —
-// all plain replicated POD the host decays and deltas carry.
-//
-// The BODY is an authored scene (entities/spelunker.tscn): a Node2D this
-// script drives, a Glyph label, and a pre-configured Pyre emitter for the
-// death burst — visuals live in the editor, the struct only tags what
-// replicates. `onready` wires the children by path.
+// A player's avatar: a multiplayer entity is mostly tagged fields. x/y are
+// owner-streamed (whoever owns this spelunker writes them; others see
+// interpolated motion). The bag replicates to everyone, so friends can see
+// what you carry, as do hp, stamina, cooldowns and status effects, which the
+// host decays. The body is an authored scene (entities/spelunker.tscn, with a
+// Glyph label and a Pyre death-burst emitter); `onready` wires its children.
 
 import gd "godot:godot"
 import kcombat "godot:kit/combat"
@@ -26,16 +21,16 @@ Spelunker :: struct {
     glyph:           gd.Label `gd:"onready=Glyph"`,
     pyre:            gd.Cpu_Particles2d `gd:"onready=Pyre"`, // authored death burst
     net_id:          knet.Net_Id, // assigned by the session at spawn
-    x, y:            f32 `gd:"owner,wire=f16"`, // half floats on the wire — cave
-    // coordinates fit f16 to sub-pixel; the struct (and everything local: shadows,
-    // prediction, ring blobs) stays full f32
+    x, y:            f32 `gd:"owner,wire=f16"`, // half floats on the wire: cave
+    // coordinates fit f16 to sub-pixel precision; the struct and every local copy
+    // (comparison copies, prediction, stream buffers) stay full f32
     rescue_revision: u32 `gd:"replicate"`,
     bag:             [6]kitems.Slot `gd:"replicate"`,
     hp:              i32 `gd:"replicate,wire=spelunker_hp_codec"`, // 0..MAX_HP ships as ONE byte
     stamina:         i32 `gd:"replicate"`,
     cds:             [2]u16 `gd:"replicate"`, // ability cooldowns, host-decayed
     fx:              [2]kcombat.Effect `gd:"replicate"`, // status effects, host-decayed
-    php:             kcombat.Predicted_Hp, // scratch: impacts SEEN here, pre-truth
+    php:             kcombat.Predicted_Hp, // local only: impacts seen here before the real hp arrives
 }
 
 // The hp wire codec: an i32 whose whole gameplay range is 0..MAX_HP has no
@@ -70,17 +65,18 @@ spelunker_drop_then :: proc(game: ^CaveLobby, self: ^Spelunker, by: knet.Player_
     cave_mint_pickup(game, self, dropped)
 }
 
-// Throw a rock: the WHOLE cast, zero role branches. The gate (alive +
-// cooldown + stamina) bites instantly on the thrower's screen and refuses
+// Throw a rock: the whole throw, with no role branches. The check (alive,
+// cooldown, stamina) applies at once on the thrower's screen and is repeated
 // identically on the host; the consequence below launches the authoritative
-// rock from the leashed origin the verb returns as payload.
+// rock from the leashed origin this command returns as its payload.
 //
-// The cast carries its ORIGIN (ox, oy): a moving shooter's own screen is
-// the truth for where the rock left from — its position is owner-streamed,
-// so the host's copy lags a stream behind, and launching from the lagged
-// copy makes the authoritative rock fly a different line than the one the
-// shooter SAW hit. Leashed against our copy: honest latency offsets pass,
-// teleports don't (on the caster's own prediction ox,oy == x,y — no-op).
+// The throw carries its origin (ox, oy) because a moving shooter's own screen
+// knows where the rock left from: its position is owner-streamed, so the
+// host's copy lags behind, and launching from that copy would make the
+// authoritative rock fly a different line from the one the shooter saw hit.
+// The origin is leashed against the host's copy, so normal latency offsets
+// pass but teleports do not (on the thrower's own prediction ox,oy equals
+// x,y, so the leash changes nothing).
 @(gd_command = knet.ACTION_OWNER_PREDICTED)
 spelunker_throw :: proc(self: ^Spelunker, dx: f32, dy: f32, ox: f32, oy: f32) -> (ok: bool, fx: f32, fy: f32) {
     if self.hp <= 0 {
@@ -141,9 +137,10 @@ spelunker_revive :: proc(self: ^Spelunker, game: ^CaveLobby, by: knet.Player_Id,
     return true
 }
 
-// Bandage up: the second ability slot. Self-targeted, so this command IS
-// the whole effect — no host hook half at all: the same proc heals
-// instantly on the caster's screen and re-runs authoritatively on the host.
+// Bandage up: the second ability slot. It affects only this entity, so the
+// command is the whole effect and needs no _then consequence: the same proc
+// heals at once on the caster's screen and runs again authoritatively on the
+// host.
 @(gd_command = knet.ACTION_OWNER_PREDICTED)
 spelunker_heal :: proc(self: ^Spelunker) -> bool {
     if self.hp <= 0 || self.hp >= MAX_HP {
@@ -164,17 +161,16 @@ spelunker_process :: proc(self: ^Spelunker, delta: f64) {
     gd.set_text(self.glyph, self.hp > 0 ? "\xE2\x9B\x8F" : "\xF0\x9F\x92\x80") // ⛏ / 💀
 }
 
-// THE HP EDGE — death and return, one half for every screen, no was_dead
-// mirrors. The DOWNWARD crossing fires the pyre everywhere (the corpse
-// persists and carries its own particles) and stops the owner's feet; the
-// UPWARD crossing is owner business — position is owner-streamed, only I can
-// move me — and the value tells a bled-out respawn (full hp: a fresh body at
-// the spawn point) from a revive where I fell. A late joiner seeing an OLD
-// corpse gets the glyph, not a fresh pyre burst: spawn values seed silently —
-// the exact "old wounds present as fresh hits" bug the mirrors used to have.
-// (The host's own restores edge SAME-frame because cavecrawl.odin calls
-// session_run_edges right after its host-tick loop — the walk-out must move
-// the body before the next exchange, the acid's crossfire lesson.)
+// The hp edge: death and return, one procedure for every screen. Going down
+// plays the pyre everywhere (the corpse stays and carries its own particles)
+// and stops the owner's movement. Coming back up is the owner's job, because
+// position is owner-streamed and only I can move my avatar; the new value
+// tells a bled-out respawn (full hp: a fresh body at the spawn point) from a
+// revive where I fell. A late joiner who sees an old corpse gets the glyph
+// but no fresh pyre burst, because initial values do not fire edges. (The
+// host's own respawns fire this edge in the same frame because the generated
+// cave_lobby_step runs session_run_edges right after the host tick, so the
+// respawned body moves before the next network exchange.)
 @(gd_half)
 spelunker_hp_edge :: proc(g: ^CaveLobby, self: ^Spelunker, old, new: i32) {
     if new <= 0 && old > 0 {

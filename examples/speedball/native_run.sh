@@ -1,27 +1,28 @@
 #!/usr/bin/env bash
 # ----------------------------------------------------------------------------
-# THE CONTESTED-BALL ACID — predict-the-contested-object over a real wire.
+# Network test for speedball (ENet, headless): a contested ball predicted on
+# every peer.
 #
-# Three processes, ENet, 120ms injected receive latency on every one: a
-# dedicated marshal, a STRIKER client (bot), and an idle WATCHER client.
-# The striker dribbles and kicks the ball ITS OWN SCREEN predicts:
+# Three processes, each with 120 ms of injected receive latency: a dedicated
+# server (logged as "marshal"), a striker client (bot) and a watcher client
+# that runs the spiker bot. The striker dribbles and kicks the ball its own
+# screen predicts. The test checks that:
 #
-#   - SPB_KICK prints on the STRIKER (mine, live pass) with the ball's
-#     post-impulse velocity — the touch resolved locally, that tick, at
-#     240ms RTT. That is the pattern: the contested object lives on every
-#     peer's predicted timeline.
-#   - the kick is a DECLARED EVENT (@(gd_event) ball_kicked_fx; the sole entity
-#     parameter is its inferred anchor, and the
-#     step announces through the generated ball_kicked door): the WATCHER,
-#     who never simulated the striker's press, presents SPB_KICK_SEEN from
-#     the authority's broadcast on its watch clock — and the striker's own
-#     screen NEVER double-fires (the broadcast skips the causer).
-#   - the GOAL detects inside the ball's own tick and the reset predicts
-#     (every screen snaps the ball home the moment ITS sim crosses the
-#     line); the SCORE is authority-only (ball_tick_then), landing on the
-#     delta lane — SPB_GOAL on the marshal, SPB_SCORE edges on ALL peers.
-#   - the match edge narrates from replicated bytes everywhere
-#     (SPEEDBALL_DONE x3), and the marshal's final ball rests at center.
+#   - SPB_KICK prints on the striker (mine, live pass) with the ball's velocity
+#     after the kick: the touch resolved locally, on that tick, at 240 ms RTT,
+#     because the contested ball is on every peer's predicted timeline.
+#   - The kick is a presentation event (@(gd_event) ball_kicked_fx, anchored on
+#     its only entity parameter and announced through the generated
+#     ball_kicked helper). The watcher, which never simulated the striker's
+#     press, shows SPB_KICK_SEEN from the authority's broadcast on its watch
+#     clock, and the striker never shows its own kick twice (the broadcast
+#     skips the kicker).
+#   - The goal is detected in the ball's own tick and the reset is predicted
+#     (each screen puts the ball back at center when its own simulation sees
+#     the crossing); the score is authority-only (ball_tick_then) on the delta
+#     lane: SPB_GOAL on the server, SPB_SCORE edges on all peers.
+#   - Every peer sees the match end (SPEEDBALL_DONE three times), and the
+#     server's final ball rests at center.
 #
 # Prints SPEEDBALL_NATIVE_OK.
 # ----------------------------------------------------------------------------
@@ -34,8 +35,8 @@ LOGDIR="$PROJ/.spblogs"
 bash "$ROOT/build/build_scripts.sh" "$PROJ" >/dev/null || { echo "SPEEDBALL_NATIVE_FAIL (build)"; exit 1; }
 export ODIN_SCRIPTS_DLL="$PROJ/bin/libodinscripts.${ODIN_GODOT_TEST_LIB_EXT}"
 
-# The launch/ready/reap plumbing is the kit harness; every receipt below
-# stays the acid's own.
+# Launching, waiting and cleanup come from the template's test harness; the
+# checks below are this test's own.
 FSLP_PROJ="$PROJ"
 FSLP_LOGS="$LOGDIR"
 source "$ROOT/build/template/test/harness.sh"
@@ -76,13 +77,13 @@ for port in 4190 4197; do
     ok=1
     grep -q "SPB_SERVING" "$mlog" || { echo "marshal never served"; ok=0; }
     grep -q "SPB_WORLD_UP" "$mlog" || { echo "world never spawned"; ok=0; }
-    # The pattern's proof: the striker's OWN screen kicked its OWN predicted
-    # ball — locally, at 240ms RTT (the print carries post-impulse velocity).
+    # The striker's own screen kicked its own predicted ball locally, at 240 ms
+    # RTT (the line carries the ball's velocity after the kick).
     grep -q "SPB_KICK tick=" "$slog" || { echo "the striker never touched its predicted ball"; ok=0; }
-    # The world-pass fact channel: the WATCHER presents the striker's kick
-    # from the authority's SIM_FACT on its watch clock (it never simulated
-    # the press), the marshal's live truth fires too, and the striker —
-    # skipped by the broadcast — never double-fires its own kick.
+    # Presentation events from the world pass: the watcher shows the striker's
+    # kick from the authority's SIM_FACT message on its watch clock (it never
+    # simulated the press), the server shows it live, and the striker, which
+    # the broadcast skips, never shows its own kick twice.
     grep -q "SPB_KICK_SEEN" "$wlog" || { echo "the watcher never presented the striker's kick (fact channel)"; ok=0; }
     grep -q "SPB_KICK_SEEN" "$mlog" || { echo "the marshal never presented the kick (authority live fire)"; ok=0; }
     if grep -q "SPB_KICK_SEEN" "$slog"; then
@@ -94,10 +95,11 @@ for port in 4190 4197; do
         grep -q "SPB_SCORE l=0 r=1" "$log" || { echo "score edge missing in $(basename "$log")"; ok=0; }
         grep -q "SPEEDBALL_DONE" "$log" || { echo "match edge missing in $(basename "$log")"; ok=0; }
     done
-    # THE SPIKE — a verb on the contested ball from the WATCHER's seat (an
-    # entity nobody owns; owner-only died today): its two-verb burst rides
-    # the pending chain and both land on the authority; the ball answers the
-    # watcher's OWN screen within a couple ticks — a round trip is ~15.
+    # The spike: a command on the contested ball sent from the watcher's seat
+    # (the ball has no player owner, so the command is open to any seat). Its
+    # burst of two queues on the client and both execute on the authority; the
+    # ball reacts on the watcher's own screen within a couple of ticks, while a
+    # round trip takes about 15.
     grep -q "SPB_SPIKE_SENT" "$wlog" || { echo "the spiker never spiked"; ok=0; }
     grep -q "SPB_SPIKE_LOCAL" "$wlog" || { echo "the spike never moved the spiker's own ball"; ok=0; }
     spikes=$(grep -c "SPB_SPIKE by=3" "$mlog" || true)

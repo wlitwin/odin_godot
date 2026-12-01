@@ -3,25 +3,12 @@
 package cavecrawl_scripts
 
 // ----------------------------------------------------------------------------
-// CAVECRAWL — the friendslop toolkit's example game, grown one phase at a
-// time: a working lobby (phase 1), chat (2), a lootable world (3), predicted
-// combat under real latency (4), hostile dwellers (5), and quit-and-resume
-// saves (6).
-//
-// This file is the game's CORE: the vocabulary (constants + types), the
-// CaveLobby state, and the two lifecycle hooks (ready wires everything up,
-// process pumps it). The rest of the class lives in sibling files — one
-// class, many files, split the way a real game is:
-//   * net.odin     — transport packets, identity, the Host/Join buttons.
-//   * world.odin   — entity nodes, the spawn factory, the interact prompt.
-//   * input.odin   — keys/mouse and the player verbs they drive.
-//   * rocks.odin   — peer-owned projectile visuals (the zero-felt-lag story).
-//   * host.odin    — the authority: command hook, game tick, dweller brains.
-//   * save.odin    — the run on disk (session snapshot + game blob).
-//   * queries.odin — read-only windows for HUDs and test drivers.
-//   * The ENTITIES: spelunker.odin / chest.odin / door.odin / pickup.odin /
-//     dweller.odin — a file each, fields tagged gd:"replicate", commands as
-//     plain procs. That is the entire multiplayer author surface.
+// Cavecrawl, Kit's co-op reference game: lobby, chat, a lootable world,
+// predicted combat under latency, hostile dwellers, saves and host migration.
+// This file holds the shared constants and types, the CaveLobby state, and
+// ready/process. CaveLobby continues in net.odin (Host/Join), world.odin
+// (spawning, prompt), input.odin, rocks.odin (rock visuals), host.odin
+// (authority tick, AI), save.odin and queries.odin; each entity has a file.
 // ----------------------------------------------------------------------------
 
 import "core:fmt"
@@ -39,7 +26,7 @@ import steamgd "godot:kit/steamgd"
 import kui "godot:kit/ui"
 
 DEFAULT_PORT :: 4242
-MSG_SESSION :: u8(0) // all kit/session traffic under one game byte
+MSG_SESSION :: u8(0) // the message-kind byte that carries all kit/session traffic
 
 // ---- the cave's vocabulary (shared by every script in this package) ----
 
@@ -48,13 +35,13 @@ REACH :: f32(40) // interaction reach in pixels — prompt AND host gate use it
 GEM :: kitems.Item_Id(1)
 TORCH :: kitems.Item_Id(2)
 
-// (The SPELUNKER_TYPE..RELIC_TYPE wire-id consts are GENERATED now — each
-// scene field below declares its entity and stable id in its tag, and
-// scriptgen emits the consts + the factory table. See world.odin's hooks.)
+// SPELUNKER_TYPE through RELIC_TYPE are generated: each scene field below
+// declares its entity type and stable wire number in its tag, and scriptgen
+// emits the constants and the factory table. See world.odin's hooks.
 
 WALK_SPEED :: f32(120) // px/s
 
-// ---- combat (phase 4) ----
+// ---- combat ----
 
 MAX_HP :: i32(100)
 MAX_STAMINA :: i32(10)
@@ -87,7 +74,7 @@ SPAWN_Y :: f32(120)
 TAG_FIRE :: u8(1)
 FIRE_ROCK :: u8(1)
 
-// ---- cave dwellers (phase 5) ----
+// ---- cave dwellers ----
 
 DWELLER_HP :: i32(70) // two rocks
 DWELLER_SPEED :: f32(4) // px per tick (players outrun them)
@@ -97,25 +84,25 @@ BITE_DMG :: i32(10)
 BITE_CD :: u16(30) // 1.5s between bites
 FLEE_BELOW :: i32(35) // one rock in: it runs
 
-// ---- the floors (level migration) ----
+// ---- the floors ----
 //
-// A LEVEL is a data asset: a CaveLevelDef .tres names the floor's SCENE
-// (backdrop + spawn markers, loaded LOCALLY by every peer — static
-// presentation never touches the wire) plus the chest stock and the wave
-// plan. Descending = despawn the old floor's entities, bump the replicated
-// depth byte, furnish the next def — the same replication that built floor
-// 1 delivers floor 2 to every peer. Depths beyond the table replay the
-// deepest floor (the cave goes on).
+// Each floor is a data asset: a CaveLevelDef .tres names the floor's scene
+// (backdrop and spawn markers, loaded locally by every peer, since static
+// scenery never needs the network) plus the chest stock and the wave plan.
+// Descending despawns the old floor's entities, increments the replicated
+// depth byte and builds the next floor from its def; the same replication
+// that built floor 1 delivers floor 2 to every peer. Depths beyond the table
+// reuse the deepest floor (the cave goes on).
 MAX_WAVES :: 8
 
 
-// The host-side half of a dweller's mind (never on the wire).
+// The host-only part of a dweller's AI state (never replicated).
 Dweller_Brain :: struct {
     home:    [3]f32,
     bite_cd: u16,
 }
 
-// One rock in the HOST's authoritative sim — the only rocks that hurt.
+// One rock in the host's authoritative simulation; only these rocks deal damage.
 Cave_Rock :: struct {
     p:       kcombat.Projectile,
     shooter: knet.Player_Id,
@@ -134,10 +121,10 @@ CaveLobby :: struct {
     running:          bool, // hosting or joining (transport is up)
 
     // The authored entity scenes, assigned in cave.tscn's inspector. Each
-    // tag's `entity=Name:id` IS the factory declaration: the struct this
-    // scene bodies and its stable wire id — scriptgen generates the TYPE
-    // consts, the kind table, and the typed hooks' dispatch from these;
-    // kboot.boot_entities (ready(), below) drives it. Bodies, particles,
+    // `entity=Name:id` tag declares a factory entry: the struct the scene
+    // belongs to and its stable wire number. Scriptgen generates the type
+    // constants, the factory table and the typed hook dispatch from these,
+    // and the generated attach in ready() installs them. Bodies, particles
     // and layout stay in the editor.
     spelunker_scene:  ^gd.Resource `gd:"entity=Spelunker:1"`,
     chest_scene:      ^gd.Resource `gd:"entity=Chest:2"`,
@@ -160,7 +147,7 @@ CaveLobby :: struct {
     waves:            [MAX_WAVES]kai.Wave, // host: the floor's wave plan
     waves_n:          int,
 
-    // ---- the world (phase 3) ----
+    // ---- the world ----
     table:            kitems.Table,
     prompt:           kui.Prompt,
     inv:              kui.Inv,
@@ -188,26 +175,28 @@ CaveLobby :: struct {
     purchasing:       bool,
     refused_chest:    knet.Net_Id,
     refusal_until:    f64,
-    target_kind:      int, // 0 none, 1 chest, 2 door, 3 pickup
+    target_kind:      int, // 0 none, 1 chest, 2 door, 3 pickup, 4 relic, 5 downed spelunker
 
-    // ---- combat (phase 4) ----
+    // ---- combat ----
     cols:             kcombat.Combat_Cols, // host: the auto-published ledger columns
     flying:           [dynamic]Cave_Rock, // host: the authoritative rock sim
     tracers:          kfx.Tracers, // every peer: the rocks on THIS screen (px/tick -> px/s, see rocks.odin)
     fires:            kcombat.Fire_Route, // the announcement listener's registration
-    fx:               kfx.Bursts, // every peer: live particle bursts (fx.odin narrates, kit/fx reaps)
+    fx:               kfx.Bursts, // every peer: live particle bursts (fx.odin prints the test lines, kit/fx frees spent ones)
     respawn_at:       map[knet.Net_Id]int `gd:"backup"`, // host: resurrection clocks
 
-    // ---- dwellers (phase 5, host-side) ----
-    // The host-local campaign state a takeover (and a save) must carry — TAGGED,
-    // not hand-serialized: scriptgen emits the versioned cave_lobby_backup_write/
-    // _read pair over exactly these fields (see save.odin). Maps ride whole.
+    // ---- dwellers (host only) ----
+    // Host-local campaign state that a takeover (and a save) must carry. The
+    // fields are tagged gd:"backup", and scriptgen generates the versioned
+    // cave_lobby_backup_write/_read pair over exactly these fields (see
+    // save.odin). Maps are written whole.
     brains:           map[knet.Net_Id]Dweller_Brain `gd:"backup"`,
     director:         kai.Director `gd:"backup"`,
     slain_col:        ksess.Stat_Col, // the game's own scoreboard column
-    // UNTAGGED on purpose: a print latch, not campaign state. A successor host
-    // re-earns it on its first bent path (host.odin's CAVE_NAV_BENT receipt) —
-    // backing it up would only teach the new host to stay quiet.
+    // Deliberately not backed up: it only gates a log line and is not
+    // campaign state. A new host after migration sets it again on its first
+    // path with a corner (host.odin's CAVE_NAV_BENT line); backing it up would
+    // only keep the new host from printing that line.
     nav_bent:         bool,
     dens_used:        int `gd:"backup"`, // round-robin den picker
     last_wave:        int `gd:"backup"`, // wave-announcement edge
@@ -215,13 +204,13 @@ CaveLobby :: struct {
     hud_hp:           kui.Hp_Bar,
     hud_ab:           kui.Abilities_Bar,
     chat_sent:        bool, // the Enter that submitted a line must not also re-open chat
-    host_gone:        bool, // the driver's poll mirror (the KIT holds the mechanics latch now)
-    greeted:          bool, // @(gd_message) dogfood: the one-time greeting fired (not on migration re-welcomes)
-    succ_seen:        int, // Ev_Succession count (latched; drivers poll it — host_gone flips back within a frame)
-    issue_at:         f64, // when my last command left (confirm latency proof)
+    host_gone:        bool, // polled by the test driver; Kit tracks the actual host-loss state itself
+    greeted:          bool, // the one-time @(gd_message) greeting was sent (not repeated when migration welcomes us again)
+    succ_seen:        int, // Ev_Succession count; the test driver polls it because host_gone clears again within a frame
+    issue_at:         f64, // when my last command was sent (to measure confirmation latency)
 }
 
-now_s :: knet.now_s // the toolkit's monotonic clock, under the game's short name
+now_s :: knet.now_s // Kit's monotonic clock, under a short name
 
 refresh_hud :: proc(self: ^CaveLobby) {
     if self.me_spel == nil {
@@ -237,52 +226,57 @@ refresh_hud :: proc(self: ^CaveLobby) {
         self.me_spel.stamina,
         ksess.session_tick_hz(&self.ses),
     )
-    // The bag too: hosts get no state events, and a verb-only repaint left
-    // the host's grid showing loot its death had long since spilled.
+    // Refresh the bag too: the host gets no state events, so repainting only
+    // after its own commands would leave its grid showing loot that its death
+    // had already spilled.
     kui.inv_refresh(&self.inv, self.me_spel.bag[:], &self.table)
 }
 
 cave_lobby_ready :: proc(self: ^CaveLobby) {
-    // The cave (phase 3): item defs are code — every peer declares the same
-    // table. World hookups install now; entities exist only after Start.
+    // Item definitions are code: every peer declares the same table. World
+    // hookups install now; entities exist only after Start.
     kitems.items_register(&self.table, GEM, "gem", 99)
     kitems.items_register(&self.table, TORCH, "torch", 5)
     kcombat.fire_listen(&self.fires, &self.ses, TAG_FIRE)
 
-    // The wire-contract version gate is on by default (the generated guard file
-    // registers NET_FINGERPRINT as the session default at load) — but that hashes
-    // the wire SHAPES, not the MEANING of our item bytes. GEM=1/TORCH=2 are game
-    // constants that never ship; a build that reordered them keeps a byte-identical
-    // Slot layout, passes the door, and then reads a replicated `item=1` as the
-    // wrong thing. Fold the table's contract onto the shape hash so that skew is
-    // refused at the door instead (see kitems.items_contract / session_mix_fingerprint).
+    // The wire fingerprint check is on by default (generated code registers
+    // NET_FINGERPRINT as the session default when the library loads), but it
+    // hashes the layout of the data, not the meaning of our item numbers.
+    // GEM=1 and TORCH=2 are game constants that are never sent; a build that
+    // reordered them keeps an identical Slot layout, passes the handshake, and
+    // then reads a replicated `item=1` as the wrong item. Mixing the item
+    // table's contract into the fingerprint makes the handshake refuse that
+    // mismatch instead (see kitems.items_contract and session_mix_fingerprint).
     net_cfg := kboot.network_profile(.Friends_Coop)
     net_cfg.session.fingerprint = ksess.session_mix_fingerprint(0, kitems.items_contract(&self.table))
 
-    // The stock stack — lobby, chat+comms, scoreboard, stage/world, wire,
-    // legend — is kit/boot's. Everything below is what makes this CAVECRAWL.
-    // The lobby text comes from the Session group in cave.tscn.
+    // Kit's Boot provides the standard parts (lobby, chat and comms,
+    // scoreboard, stage and world, transport, control legend); everything
+    // below is specific to cavecrawl. The lobby text comes from the Session
+    // group in cave.tscn.
     if !cave_lobby_net_attach(
         self,
         kboot.Options {
             msg_kind    = MSG_SESSION,
-            env         = "CAVE", // the CAVE_* env family — including the shim's _JITTER/_LOSS knobs
+            env         = "CAVE", // the CAVE_* launch settings, including link simulation's _JITTER and _LOSS
             latency_env = "CAVE_LATENCY",
         },
         net_cfg,
     ) {
         return
     }
-    // The factory, written by nobody: the generated table (from the scene
-    // fields' entity= tags) instantiates/frees under boot.world; the typed
-    // *_spawned/*_freed hooks in world.odin keep the census. `self` is also
-    // what every `<verb>_then` consequence receives as its game param.
-    // The migration dance, danced by the kit: the torch, the takeover/chase
-    // fork, the census-driven wipe, the caps. The game's four seams ride the
-    // generated table (backup/took_over/wiped/migrating halves, save.odin +
-    // net.odin) — words and bytes, never mechanics.
-    // @(gd_message): register the typed app-message routes (the emote greeting
-    // below). One line, like fire_listen — routes survive *_start, so once is enough.
+    // The generated factory (from the scene fields' entity= tags) creates and
+    // frees entities under boot.world; the typed *_spawned and *_freed hooks
+    // in world.odin keep the census maps. `self` is also the game parameter
+    // every `<verb>_then` consequence receives.
+    // Kit runs host migration itself: publishing the successor's address, the
+    // takeover on the successor and reconnection everywhere else, clearing
+    // the old world through the census, and the retry limits. The game
+    // supplies four procedures found by name, _backup, _took_over, _wiped and
+    // _migrating (save.odin, world.odin and net.odin), which provide data and
+    // messages, not mechanics.
+    // The generated attach also registers the @(gd_message) routes (the emote
+    // greeting below); routes survive *_start, so once is enough.
 
     self.prompt = kui.prompt_make(self.owner)
     self.inv = kui.inv_make(self.owner, 6)
@@ -331,8 +325,8 @@ cave_lobby_process :: proc(self: ^CaveLobby, delta: f64) {
         return
     }
 
-    // Preamble + boilerplate event reactions live in kit/boot; every event is
-    // re-yielded below, so the game switch stays complete.
+    // boot_pump runs Kit's standard event reactions and returns every event,
+    // so the game's own handlers below still see all of them.
     events, marks, ticks := kboot.boot_pump(&self.boot, delta, now_s())
 
     if self.purchasing {
@@ -347,14 +341,14 @@ cave_lobby_process :: proc(self: ^CaveLobby, delta: f64) {
     }
 
     if self.started {
-        // Visuals fly FIRST, on the frame clock (smooth on any refresh
-        // rate): on the host, the impact you see is noted before the
-        // authority's tick deals the damage in the same frame — the
-        // overlay consumes that truth cleanly instead of double-dipping.
-        cave_visual_frame(self, delta) // every peer flies its own screen's rocks
+        // Rock visuals move first, on the frame clock (smooth at any refresh
+        // rate). On the host, the impact you see is recorded before the
+        // authority's tick deals the damage in the same frame, so the
+        // predicted-hp display does not count the hit twice.
+        cave_visual_frame(self, delta) // every peer moves the rocks on its own screen
 
-        // CARRYING: if the relic is mine, it rides my shoulder — my writes
-        // stream to everyone (the same machinery that streams me).
+        // Carrying: if I own the relic, it follows my avatar, and my writes to
+        // its position stream to everyone just as my own position does.
         if self.relic != nil &&
            self.me_spel != nil &&
            ksess.session_owner_of(&self.ses, self.relic_id) == self.ses.me {
@@ -364,8 +358,8 @@ cave_lobby_process :: proc(self: ^CaveLobby, delta: f64) {
 
         kfx.bursts_frame(&self.fx, delta) // reap spent particle bursts
 
-        // Announced fires, drained on MY stack (events-not-callbacks — the
-        // old on_fire callback ran mid-session-pump).
+        // Announced fires, read here on the game's own stack rather than in a
+        // callback during the session pump.
         for {
             f, has := kcombat.fire_poll(&self.fires)
 
@@ -376,19 +370,20 @@ cave_lobby_process :: proc(self: ^CaveLobby, delta: f64) {
             cave_on_fire(self, f)
         }
 
-        // The authority's fixed steps + the same-frame edge pass, role-free
-        // at the call site: the generated cave_lobby_step holds the host
-        // gate (clients no-op) and runs session_run_edges after the loop —
-        // the respawn walk-out must move the body before the next exchange.
+        // Run the authority step once per network tick. The generated
+        // cave_lobby_step does nothing on clients and runs session_run_edges
+        // after the loop, so the hp edge that moves a respawned body runs
+        // before the next network exchange.
         cave_lobby_step(self, ticks)
     }
 
-    // The game's event reactions are the name-paired halves below — the
-    // generated cave_lobby_events holds the switch AND the role gates.
+    // The game's session event handlers are the procedures below, matched by
+    // name. The generated cave_lobby_events dispatches each event and applies
+    // the role checks.
     cave_lobby_events(self, events)
 
     for m in marks {
-        // No world yet to draw it in — phase 3 gives markers a cave wall.
+        // Markers are only printed; the game does not draw them.
         gd.print(fmt.tprintf("CAVE_MARK player=%d kind=%d x=%.1f", u64(m.player), m.kind, m.pos.x))
     }
 
@@ -406,38 +401,40 @@ cave_lobby_process :: proc(self: ^CaveLobby, delta: f64) {
     }
 }
 
-// ---- session event halves ---------------------------------------------------
-// The old 150-line event-drain switch, as name-paired procs: declare the
-// events you care about, skip the rest — the generated cave_lobby_events
-// dispatches, and every role gate (host-only `_then` consequences, the
-// client-only gate that drops a stale post-takeover re-fire) is generated.
+// ---- session event handlers -------------------------------------------------
+// Declare a procedure for each session event the game cares about and skip
+// the rest. The generated cave_lobby_events dispatches them by name and
+// applies every role check (host-only `_then` consequences, and the
+// client-only check that drops a stale event repeated after a takeover).
 
-// Seated = the host exists, BY DEFINITION — clear the loss latch here, not
-// just at rejoin start: the OLD socket's death signals can land mid-rejoin
-// (after cave_rejoin_to cleared the flag, before this WELCOME) and re-latch
-// it against the LIVE host, blocking every "are we back?" gate forever.
+// Being seated means a host exists, so clear host_gone here, not only when a
+// rejoin starts: the old connection's disconnect signals can arrive mid-rejoin
+// (after cave_rejoin_to cleared the flag, before this welcome) and set it
+// again while the new host is live, which would block every "are we back?"
+// check from then on.
 @(gd_half)
 cave_lobby_welcomed :: proc(self: ^CaveLobby, me: knet.Player_Id) {
     self.host_gone = false
     gd.print(fmt.tprintf("CAVE_SEATED me=%d", u64(me)))
 
-    // A GUEST greets the host on arrival — a @(gd_message), the typed app-message
-    // path (comms carries chat + broadcast pings; THIS is a directed POD payload
-    // decoded for the handler, the sender resolved into `from`). The host greets
-    // back with a SEAT-ADDRESSED reply, so this one arrival exercises both doors.
-    // Once only — not on migration re-welcomes (a greeting is a first-hello, and
-    // the delicate takeover window doesn't want the extra traffic).
+    // A guest greets the host on arrival with a @(gd_message), the typed
+    // app-message path: comms carries chat and broadcast pings, while this is
+    // a directed plain-data payload, decoded for the handler, with the sender
+    // resolved into `from`. The host replies to the guest's seat, so this one
+    // arrival exercises both send procedures. It happens once, not when
+    // migration welcomes us again: a greeting is a first hello, and the
+    // takeover window should not carry extra traffic.
     if !self.ses.is_host && !self.greeted {
         self.greeted = true
         cave_lobby_emote_send(&self.ses, Emote{kind = GREET, spice = 41}, ksess.HOST_PEER)
     }
 }
 
-// ---- @(gd_message): a directed greeting — the typed app-message dogfood -------
-// comms already carries chat and broadcast pings; this is the POINT-TO-POINT typed
-// path a game reaches for when "if you weren't there, you don't get it" is the
-// right behavior. One message type; `kind` tells a greeting from its ack so the
-// host's reply can't loop back into another reply.
+// ---- @(gd_message): a directed greeting using typed app messages -------------
+// comms already carries chat and broadcast pings; this is the point-to-point
+// typed path for messages that should reach only peers present when they are
+// sent. One message type; `kind` tells a greeting from its acknowledgement, so
+// the host's reply cannot trigger another reply.
 Emote :: struct {
     spice:          u16, // an arbitrary value, echoed +1 in the ack — proves the payload decoded intact
     kind:           u8, // GREET (guest→host) or GREET_ACK (host→guest)
@@ -467,9 +464,9 @@ cave_lobby_player_joined :: proc(self: ^CaveLobby, id: knet.Player_Id, rejoin: b
     gd.print(fmt.tprintf("CAVE_PLAYERS n=%d", ksess.session_count(&self.ses, connected_only = true)))
 }
 
-// The host words the flavor lines; comms ships them. Catchup goes FIRST so a
-// fresh joiner's replayed history doesn't duplicate the join line it is
-// about to receive from the broadcast.
+// The host writes the arrival line and comms sends it. comms_welcome sends
+// the chat catch-up first, so a new joiner's replayed history does not repeat
+// the join line the broadcast delivers right after.
 @(gd_half)
 cave_lobby_player_joined_then :: proc(self: ^CaveLobby, id: knet.Player_Id, rejoin: bool) {
     if p, ok := ksess.session_player(&self.ses, id); ok {
@@ -496,8 +493,8 @@ cave_lobby_host_left :: proc(self: ^CaveLobby) {
     self.host_gone = true
 
     if !self.kicked_out {     // the kick already explained this teardown
-        // The designated backup holder can carry the torch; everyone else
-        // rejoins whoever does (cave_lobby_succession / on_rejoin).
+        // The designated backup holder can become the new host; everyone
+        // else rejoins whoever does (cave_lobby_succession and on_rejoin).
         _, _, held := ksess.session_backup_parts(&self.ses)
         kui.lobby_set_status(
             &self.boot.ui,
@@ -507,26 +504,24 @@ cave_lobby_host_left :: proc(self: ^CaveLobby) {
     }
 }
 
-// LIVE MIGRATION, the host's half: WORDS ONLY now — the session named WHO,
-// and the KIT's ceremony (boot_migration) computed WHERE and broadcast it
-// before this half fired. The receipt reads the torch back.
+// Host migration, on the host: a log line only. The session chose the
+// successor, and Kit's boot_migration computed its address and broadcast it
+// before this runs. The line reads that handoff record back.
 @(gd_half)
 cave_lobby_backup_target :: proc(self: ^CaveLobby, player: knet.Player_Id) {
-    // The torch is the kit's STRUCTURED rendezvous, not a printable string —
-    // decode it, then word it. (This line said `string(info)` for a while after
-    // the record went binary, and printed raw bytes into its own receipt; the
-    // blob's type refuses that now, and succession_words is what it points at.)
+    // The handoff record is binary, not a printable string: decode it with
+    // succession_decode and format it with succession_words.
     _, info := ksess.session_successor(&self.ses)
     rv, _ := netgd.succession_decode(info)
     gd.print(fmt.tprintf("CAVE_TORCH_NAMED player=%d addr=%s", u64(player), netgd.succession_words(rv)))
 }
 
-// LIVE MIGRATION, everyone else's half: WORDS ONLY — the kit runs the
-// takeover on the bearer and the capped chase on everyone else AFTER this
-// half returns (the generated events tail drains it), so these words still
-// see the old world. The bearer's own word rides cave_lobby_migrating's
-// .Taking_Over arm (the kit dedupes the double death-signal); the chase
-// receipts live there too.
+// Host migration, on the other peers: bookkeeping only. Kit runs the takeover
+// on the successor and the limited reconnect attempts everywhere else after
+// this returns (at the end of the generated event dispatch), so this still
+// sees the old world. The successor's own log line is in
+// cave_lobby_migrating's .Taking_Over case (Kit drops the duplicate disconnect
+// signal), and so are the reconnect lines.
 @(gd_half)
 cave_lobby_succession :: proc(self: ^CaveLobby, successor: knet.Player_Id) {
     _ = successor
@@ -571,12 +566,12 @@ cave_lobby_join_failed :: proc(self: ^CaveLobby) {
     gd.print("CAVE_JOIN_FAILED")
 }
 
-// The world reached this peer (factory already made the node) — and the
-// level's INITIAL dress: scenery from the replicated seed, the end screen
-// for a joiner landing mid-victory. HERE, not in the level_spawned census
-// hook: the hook fires before the spawn tuple's fields apply (bookkeeping
-// only), and the edge halves seed silently on first sight (a baseline, not
-// an edge).
+// Runs on every peer once an entity's spawn fields have arrived (the factory
+// already made the node). For the level, apply its initial state here:
+// scenery from the replicated seed, and the end screen for a joiner arriving
+// after a win. Not in the level_spawned census hook, which runs before the
+// spawn fields are applied, and not in the edge procedures, which do not fire
+// for initial values.
 @(gd_half)
 cave_lobby_entity_spawned :: proc(self: ^CaveLobby, id: knet.Net_Id, type: ksess.Entity_Type, owner: knet.Player_Id) {
     cave_place(self, id, type) // the node's FIRST placement — world.odin
@@ -596,9 +591,9 @@ cave_lobby_entity_spawned :: proc(self: ^CaveLobby, id: knet.Net_Id, type: ksess
     gd.print(fmt.tprintf("CAVE_SPAWN id=%d mine=%v", u32(id), owner == self.ses.me))
 }
 
-// The relic changed hands — every peer hears; the new carrier's process glue
-// starts moving it (no role branch, no carrier map: ownership IS the
-// carrier record).
+// The relic changed hands. Every peer hears it; the new carrier's process
+// code starts moving it (no role branch and no carrier map: the entity's
+// owner is the carrier).
 @(gd_half)
 cave_lobby_owner_changed :: proc(self: ^CaveLobby, id: knet.Net_Id, owner: knet.Player_Id, prev: knet.Player_Id) {
     _ = prev
@@ -608,7 +603,7 @@ cave_lobby_owner_changed :: proc(self: ^CaveLobby, id: knet.Net_Id, owner: knet.
     }
 }
 
-// The host words the handoff for every chat pane.
+// The host announces the handoff in every chat pane.
 @(gd_half)
 cave_lobby_owner_changed_then :: proc(self: ^CaveLobby, id: knet.Net_Id, owner: knet.Player_Id, prev: knet.Player_Id) {
     _ = prev
@@ -624,9 +619,9 @@ cave_lobby_owner_changed_then :: proc(self: ^CaveLobby, id: knet.Net_Id, owner: 
     }
 }
 
-// The floor's inscription (or any future blob) — variable-length state that
-// arrived with the change, the join snapshot, or a resumed backup; one
-// read, every path.
+// The floor's inscription (or any other blob): variable-length state that
+// arrives with the change, the join snapshot or a resumed backup, and is read
+// the same way on every path.
 @(gd_half)
 cave_lobby_blob_changed :: proc(self: ^CaveLobby, id: knet.Net_Id, size: int) {
     _ = size
@@ -704,13 +699,11 @@ cave_lobby_command_rejected :: proc(
     )
 }
 
-// THE FLOOR EDGE — the descent, minus the seen_depth mirror: the replicated
-// depth ticking over loads the floor's SCENE locally (static presentation
-// never rides the wire) and steps me to its mouth — position is owner-
-// streamed, only I can move me. First sight (fresh start, resumed save,
-// drop-in join) is structurally NOT an edge — the machinery seeds silently —
-// so the initial scenery load rides Ev_Spawned (below), and the old
-// `seen_depth != 0` guard has nothing left to guard.
+// The descent: when the replicated depth changes, load the floor's scene
+// locally (static scenery never needs the network) and move my avatar to the
+// new floor's entrance; position is owner-streamed, so only I can move it.
+// Initial values (a fresh start, a resumed save, a drop-in join) do not fire
+// edges, so the first scenery load happens in cave_lobby_entity_spawned.
 @(gd_half)
 level_depth_edge :: proc(g: ^CaveLobby, self: ^Level, old, new: u8) {
     cave_load_scenery(g, int(new))
@@ -726,11 +719,12 @@ level_depth_edge :: proc(g: ^CaveLobby, self: ^Level, old, new: u8) {
     }
 }
 
-// MATCH FLOW, both directions of one replicated byte: won going 1 is the end
-// screen (the host's Start button reads as "again"), won going 0 is the next
-// run starting — every peer clears its screen off the same delta that rebuilt
-// the floor. A late joiner mid-end-screen is dressed off Ev_Spawned (spawn
-// values seed silently — a baseline, not an edge).
+// Match flow, both directions of one replicated byte: won changing to 1 shows
+// the end screen (the host's Start button then starts another run), and won
+// changing to 0 means the next run has started, so every peer clears its
+// screen with the same update that rebuilt the floor. A late joiner during
+// the end screen gets it from cave_lobby_entity_spawned, because initial
+// values do not fire edges.
 @(gd_half)
 level_won_edge :: proc(g: ^CaveLobby, self: ^Level, old, new: u8) {
     if new != 0 {
@@ -750,7 +744,8 @@ cave_show_won :: proc(g: ^CaveLobby) {
     kui.lobby_show_menu(&g.boot.ui, false, g.ses.is_host)
 }
 
-// Unregister game riders before the generated Session/Boot cleanup.
+// Release the game's own listeners and state before the generated
+// Session/Boot cleanup.
 cave_lobby_finalize :: proc(self: ^CaveLobby) {
     steamgd.unlisten(&self.steam_signals)
 

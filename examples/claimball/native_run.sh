@@ -1,34 +1,34 @@
 #!/usr/bin/env bash
 # ----------------------------------------------------------------------------
-# THE CLAIM-MODE ACID — predict-self + a claimed contested object over a real
-# wire. Same soccer as speedball, the OTHER half of the contested pattern: here
-# echo_inputs is OFF, so each peer predicts only its OWN kicker and the shared
-# ball, and the CLAIM decides how that ball presents.
+# Network test for claimball (ENet, headless): predict-self plus a claimed
+# contested ball. Unlike speedball, echo_inputs is off, so each peer predicts
+# only its own kicker and the shared ball, and the claim decides which pose the
+# ball displays.
 #
-# Three processes, ENet, 120ms injected receive latency on every one: a
-# dedicated marshal, a STRIKER client (bot), and an idle WATCHER client. The
-# striker dribbles and kicks the ball ITS OWN SCREEN predicts:
+# Three processes, each with 120 ms of injected receive latency: a dedicated
+# server (logged as "marshal"), a striker client (bot) and an idle watcher
+# client. The striker dribbles and kicks the ball its own screen predicts. The
+# test checks that:
 #
-#   - CLB_KICK prints on the STRIKER (mine, live pass) with the ball's
-#     post-impulse velocity — the touch resolved locally, that tick, at
-#     240ms RTT. That is the pattern: the contested object lives on every
-#     peer's predicted timeline.
-#   - THE CLAIM: the striker CLAIMS the ball while it drives it, so the ball
-#     presents from the striker's predicted timeline (CLB_CVIEW claim near 1);
-#     the idle watcher never drives it, so the same ball presents WATCHED there
-#     (claim 0). One ball, two timelines, one screen each — claimball's point.
-#   - the kick is a DECLARED EVENT (@(gd_event) ball_kicked_fx; the sole entity
-#     parameter is its inferred anchor, and the
-#     step announces through the generated ball_kicked door): the WATCHER,
-#     who never simulated the striker's press, presents CLB_KICK_SEEN from
-#     the authority's broadcast on its watch clock — and the striker's own
-#     screen NEVER double-fires (the broadcast skips the causer).
-#   - the GOAL detects inside the ball's own tick and the reset predicts
-#     (every screen snaps the ball home the moment ITS sim crosses the
-#     line); the SCORE is authority-only (ball_tick_then), landing on the
-#     delta lane — CLB_GOAL on the marshal, CLB_SCORE edges on ALL peers.
-#   - the match edge narrates from replicated bytes everywhere
-#     (CLAIMBALL_DONE x3), and the marshal's final ball rests at center.
+#   - CLB_KICK prints on the striker (mine, live pass) with the ball's velocity
+#     after the kick: the touch resolved locally, on that tick, at 240 ms RTT,
+#     because the contested ball is on every peer's predicted timeline.
+#   - The striker claims the ball while it drives it, so there the ball
+#     displays from the striker's predicted timeline (CLB_CVIEW claim near 1);
+#     the idle watcher never drives it, so there the same ball displays
+#     watched (claim 0).
+#   - The kick is a presentation event (@(gd_event) ball_kicked_fx, anchored on
+#     its only entity parameter and announced through the generated
+#     ball_kicked helper). The watcher, which never simulated the striker's
+#     press, shows CLB_KICK_SEEN from the authority's broadcast on its watch
+#     clock, and the striker never shows its own kick twice (the broadcast
+#     skips the kicker).
+#   - The goal is detected in the ball's own tick and the reset is predicted
+#     (each screen puts the ball back at center when its own simulation sees
+#     the crossing); the score is authority-only (ball_tick_then) on the delta
+#     lane: CLB_GOAL on the server, CLB_SCORE edges on all peers.
+#   - Every peer sees the match end (CLAIMBALL_DONE three times), and the
+#     server's final ball rests at center.
 #
 # Prints CLAIMBALL_NATIVE_OK.
 # ----------------------------------------------------------------------------
@@ -40,8 +40,8 @@ LOGDIR="$PROJ/.clblogs"
 bash "$ROOT/build/build_scripts.sh" "$PROJ" >/dev/null || { echo "CLAIMBALL_NATIVE_FAIL (build)"; exit 1; }
 export ODIN_SCRIPTS_DLL="$PROJ/bin/libodinscripts.dylib"
 
-# The launch/ready/reap plumbing is the kit harness; every receipt below
-# stays the acid's own.
+# Launching, waiting and cleanup come from the template's test harness; the
+# checks below are this test's own.
 FSLP_PROJ="$PROJ"
 FSLP_LOGS="$LOGDIR"
 source "$ROOT/build/template/test/harness.sh"
@@ -68,12 +68,12 @@ for port in 4190 4197; do
     fi
     sp=$(launch join striker striker 9202 "$slog" "$port")
     fslp_ready "$slog" "CLB_SEATED me=2" 15 "$sp" || true
-    # The watcher is IDLE on purpose: in predict-self only its OWN kicker is
-    # predicted, so a watcher that touched the ball would surprise the striker's
-    # prediction (the striker doesn't simulate the watcher) and drive up resims.
-    # Idle, it is the clean control — it NEVER drives the ball, so it presents
-    # the ball purely WATCHED (claim 0) while the striker claims it. That
-    # contrast is exactly what the acid checks.
+    # The watcher stays idle on purpose. In predict-self each peer predicts only
+    # its own kicker, so a watcher touching the ball would surprise the
+    # striker's prediction (the striker does not simulate the watcher) and
+    # cause more resimulation. Idle, it is a clean control: it never drives the
+    # ball, so it displays the ball purely watched (claim 0) while the striker
+    # claims it. The test checks that contrast.
     wp=$(launch join idle watcher 9203 "$wlog" "$port")
 
     # One goal ends it; give the duel of one a generous minute.
@@ -88,13 +88,13 @@ for port in 4190 4197; do
     ok=1
     grep -q "CLB_SERVING" "$mlog" || { echo "marshal never served"; ok=0; }
     grep -q "CLB_WORLD_UP" "$mlog" || { echo "world never spawned"; ok=0; }
-    # The pattern's proof: the striker's OWN screen kicked its OWN predicted
-    # ball — locally, at 240ms RTT (the print carries post-impulse velocity).
+    # The striker's own screen kicked its own predicted ball locally, at 240 ms
+    # RTT (the line carries the ball's velocity after the kick).
     grep -q "CLB_KICK tick=" "$slog" || { echo "the striker never touched its predicted ball"; ok=0; }
-    # The world-pass fact channel: the WATCHER presents the striker's kick
-    # from the authority's SIM_FACT on its watch clock (it never simulated
-    # the press), the marshal's live truth fires too, and the striker —
-    # skipped by the broadcast — never double-fires its own kick.
+    # Presentation events from the world pass: the watcher shows the striker's
+    # kick from the authority's SIM_FACT message on its watch clock (it never
+    # simulated the press), the server shows it live, and the striker, which
+    # the broadcast skips, never shows its own kick twice.
     grep -q "CLB_KICK_SEEN" "$wlog" || { echo "the watcher never presented the striker's kick (fact channel)"; ok=0; }
     grep -q "CLB_KICK_SEEN" "$mlog" || { echo "the marshal never presented the kick (authority live fire)"; ok=0; }
     if grep -q "CLB_KICK_SEEN" "$slog"; then
@@ -109,16 +109,17 @@ for port in 4190 4197; do
     if grep -qE "SCRIPT ERROR|signal 11|ODIN_SCRIPT_PANIC" "$mlog" "$slog" "$wlog"; then
         echo "runtime errors in the logs"; ok=0
     fi
-    # THE CLAIM — claimball's whole point (speedball, predict-world, has no claim
-    # dance). The STRIKER is constantly on the ball, so it PRESENTS the ball from
-    # its OWN predicted timeline: its claim rides at 1 (lane_claim every tick it is
-    # in reach, held through the flight its kick starts). The WATCHER, which is not
-    # driving the ball, presents the WATCHED view: claim 0. That contrast IS the
-    # model — the shared ball draws predicted for whoever caused its motion, and
-    # watched for everyone else, on one screen at the same time.
-    # claim rides just under 1: the probe samples tr.claim AFTER lane_present's
-    # one-frame decay and BEFORE this tick re-sets it, so a held claim reads
-    # ~0.92-0.95 — "strongly presenting predicted", which is the assertion.
+    # The claim, the main point of claimball (speedball, with predict-world,
+    # needs no claims). The striker is constantly on the ball, so it displays
+    # the ball from its own predicted timeline: its claim stays near 1
+    # (lane_claim on every tick it is in reach, held through the flight its
+    # kick starts). The watcher, which does not drive the ball, displays the
+    # watched pose: claim 0. That contrast is the model: the shared ball
+    # displays predicted for whoever caused its motion and watched for
+    # everyone else, at the same time.
+    # The claim reads just under 1: the probe samples tr.claim after
+    # lane_present's one-frame decay and before this tick sets it again, so a
+    # held claim reads about 0.92-0.95, which still means "strongly predicted".
     grep -qE "CLB_CVIEW .*claim=(1\.00|0\.[5-9][0-9])" "$slog" || { echo "the striker never claimed its predicted ball (the ball never presented from its timeline)"; ok=0; }
     grep -qE "CLB_CVIEW .*claim=0\.00" "$wlog" || { echo "the watcher never presented the ball watched (claim never released to 0)"; ok=0; }
     # Convergence: the match froze the ball at the predicted-reset center.
