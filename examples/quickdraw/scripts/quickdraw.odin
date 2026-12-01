@@ -42,6 +42,10 @@ Quickdraw :: struct {
     comms:                               kcomms.Comms,
     boot:                                kboot.Boot,
     lane:                                ksim.Lane,
+    // The Inspector's Session group: the lobby's title, status line and
+    // control legend, the minimum player count, and the other settings a
+    // designer tunes. quickdraw.tscn stores their values.
+    session:                             kboot.Settings,
     netgraph:                            kui.Netgraph, // the drop-in net-health overlay (rtt + resim spikes)
     running:                             bool,
     started:                             bool,
@@ -92,26 +96,14 @@ quickdraw_ready :: proc(self: ^Quickdraw) {
     net_cfg.lane.judge_live = gd.env_int("QD_NOREWIND", 0) != 0
 
     // The build's wire contract (generated): a version-skewed join is refused
-    // at the door (Deny_Reason.Version) instead of misparsing deltas.
+    // at the door (Deny_Reason.Version) instead of misparsing deltas. The
+    // lobby text and the minimum player count come from the Session group in
+    // quickdraw.tscn.
     if !quickdraw_net_attach(
         self,
         kboot.Options {
-            title       = "Q U I C K D R A W",
-            status      = "Host a duel, or join one at localhost",
-            legend      = "WASD move · Mouse aim · Click fire · Space dash · Tab scores · Enter chat",
-            msg_kind    = MSG_SESSION,
-            env         = "QD", // QD_PORT/_NAME/_TOKEN identity + the QD_LATENCY shim
-            min_players = 1,
-            methods     = {
-                "on_host",
-                "on_join",
-                "on_start",
-                "on_chat",
-                "on_packet",
-                "on_peer_left",
-                "on_net_up",
-                "on_net_down",
-            },
+            msg_kind = MSG_SESSION,
+            env      = "QD", // QD_PORT/_NAME/_TOKEN identity + the QD_LATENCY shim
         },
         net_cfg,
     ) {

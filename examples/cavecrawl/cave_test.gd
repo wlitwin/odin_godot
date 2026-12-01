@@ -5,7 +5,8 @@ extends SceneTree
 # instantiate the REAL cave.tscn and press the same code paths the UI fires.
 #
 # Phase 1: seating over the wire, the live player list read out of the actual
-#   kit/ui Label tree on both peers, the host-only Start button.
+#   kit/ui Label tree on both peers, the host-only Start button, and the
+#   lobby's title: the one cave.tscn stores in the game node's Session group.
 # Phase 2: chat through the box's own submit path (both directions), the
 #   "guest joined" system line, a positional marker.
 # Phase 3: Start builds the CAVE — both spelunkers WALK to the chest (owner-
@@ -20,6 +21,7 @@ var role := ""
 var phase := "init"
 var t_acted := 0
 var acted := false # one-shot action latch per phase
+var scene_title := "" # the lobby title cave.tscn stores
 
 const TIMEOUT_MS := 20000
 
@@ -31,10 +33,27 @@ func _initialize() -> void:
 	if scene == null:
 		print(role.to_upper(), "_FAIL: could not load cave.tscn")
 		quit(1); return
+	scene_title = stored_title(scene)
+	if scene_title == "":
+		print(role.to_upper(), "_FAIL: cave.tscn stores no session_title on the game node")
+		quit(1); return
 	cave = scene.instantiate()
 	get_root().add_child(cave)
 	t_acted = Time.get_ticks_msec()
 	print(role.to_upper(), "_BOOT")
+
+# The Session group's Title as the scene file saves it: the root node's
+# `session_title`, read from the packed scene's stored properties.
+func stored_title(scene: PackedScene) -> String:
+	var state := scene.get_state()
+	for i in state.get_node_property_count(0):
+		if state.get_node_property_name(0, i) == "session_title":
+			return str(state.get_node_property_value(0, i))
+	return ""
+
+# The stock lobby's title label: the first child of BootUi/Lobby's column.
+func lobby_title() -> String:
+	return cave.get_node("BootUi/Lobby").get_child(0).get_child(0).text
 
 func label_texts() -> String:
 	var texts := []
@@ -441,6 +460,11 @@ func _process(_delta: float) -> bool:
 	if phase == "verify":
 		# Give the stats a beat so ping can appear, then read the REAL UI.
 		if now - t_acted > 1500:
+			# The code passes no title, so the lobby shows the scene's.
+			if lobby_title() != scene_title:
+				print(role.to_upper(), "_FAIL: the lobby title '", lobby_title(), "' is not the scene's '", scene_title, "'")
+				quit(1); return true
+			print("CAVE_SETTINGS_TITLE_OK title=", lobby_title())
 			print("CAVE_UI [", label_texts(), "]")
 			var starts := 0
 			for b in cave.find_children("*", "Button", true, false):

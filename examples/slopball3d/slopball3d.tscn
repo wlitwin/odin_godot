@@ -60,6 +60,10 @@ size = Vector3(0.2, 1.5, 3.5)
 
 [node name="Slopball3d" type="Node3D" unique_id=1445814087]
 script = ExtResource("1_slop")
+session_title = "S L O P B A L L  3 D"
+session_status = "Host a pitch, or join one at localhost"
+session_legend = "WASD move · Space kick · Tab scores · Enter chat"
+session_min_players = 1
 kicker_scene = ExtResource("2_kick")
 ball_scene = ExtResource("3_ball")
 

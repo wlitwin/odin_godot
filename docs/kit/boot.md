@@ -114,7 +114,9 @@ scene file stores each under the field's name plus the setting's:
 `session_title`, `session_port`, `session_min_players`. Changing a row changes
 the running game with no code edit. `examples/hello_net` and
 `examples/hello_sim` keep their lobby text, minimum player count and profile
-there.
+there; cavecrawl, quickdraw, claimball, speedball, slopball and slopball3d keep
+their lobby text and minimum player count there and tune their network profile
+in code.
 
 | Row | Same as | Value on a new node |
 | --- | --- | --- |

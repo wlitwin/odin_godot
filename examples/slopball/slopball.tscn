@@ -12,6 +12,10 @@ size = Vector2(8, 122)
 
 [node name="Slopball" type="Node2D" unique_id=90474986]
 script = ExtResource("1_slop")
+session_title = "S L O P B A L L"
+session_status = "Host a pitch, or join one at localhost"
+session_legend = "WASD move · Space kick · Tab scores · Enter chat"
+session_min_players = 1
 kicker_scene = ExtResource("2_kick")
 ball_scene = ExtResource("3_ball")
 

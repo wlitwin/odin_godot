@@ -37,6 +37,10 @@ Speedball :: struct {
     comms:        kcomms.Comms,
     boot:         kboot.Boot,
     lane:         ksim.Lane,
+    // The Inspector's Session group: the lobby's title, status line and
+    // control legend, the minimum player count, and the other settings a
+    // designer tunes. speedball.tscn stores their values.
+    session:      kboot.Settings,
     running:      bool,
     started:      bool,
     kicker_scene: ^gd.Resource `gd:"entity=Kicker:1"`,
@@ -66,26 +70,14 @@ speedball_ready :: proc(self: ^Speedball) {
     net_cfg.lane.tolerance = 0.5
 
     // (The wire-contract version gate is on by default — the generated guard
-    // file registers NET_FINGERPRINT as the session default at load.)
+    // file registers NET_FINGERPRINT as the session default at load.) The
+    // lobby text and the minimum player count come from the Session group in
+    // speedball.tscn.
     if !speedball_net_attach(
         self,
         kboot.Options {
-            title       = "S P E E D B A L L",
-            status      = "Host a pitch, or join one at localhost — the contested twin",
-            legend      = "WASD move · Space kick · Tab scores · Enter chat",
-            msg_kind    = MSG_SESSION,
-            env         = "SPB", // SPB_PORT/_NAME/_TOKEN identity + the SPB_LATENCY shim
-            min_players = 1,
-            methods     = {
-                "on_host",
-                "on_join",
-                "on_start",
-                "on_chat",
-                "on_packet",
-                "on_peer_left",
-                "on_net_up",
-                "on_net_down",
-            },
+            msg_kind = MSG_SESSION,
+            env      = "SPB", // SPB_PORT/_NAME/_TOKEN identity + the SPB_LATENCY shim
         },
         net_cfg,
     ) {

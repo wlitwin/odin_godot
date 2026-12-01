@@ -61,6 +61,11 @@ Slopball3 :: struct {
     ses:             ksess.Session,
     comms:           kcomms.Comms,
     boot:            kboot.Boot,
+    // The Inspector's Session group: the lobby's title, status line and
+    // control legend, the minimum player count (1, so a lone host may start
+    // and kick the ball around), and the other settings a designer tunes.
+    // slopball3d.tscn stores their values.
+    session:         kboot.Settings,
     running:         bool, // transport up (hosting or joining)
     started:         bool, // the world reached this peer
 
@@ -104,26 +109,14 @@ slopball3_ready :: proc(self: ^Slopball3) {
     net_cfg.session.interp_delay = f64(gd.env_int("SLOP3_INTERP_MS", max(3000 / hz, 16))) / 1000.0
     gd.engine_set_physics_ticks_per_second(gd.singleton_engine(), gd.Int(hz))
 
+    // The lobby text and the minimum player count come from the Session group
+    // in slopball3d.tscn.
     if !slopball3_net_attach(
         self,
         kboot.Options {
-            title       = "S L O P B A L L  3 D",
-            status      = "Host a pitch, or join one at localhost",
-            legend      = "WASD move · Space kick · Tab scores · Enter chat",
-            msg_kind    = MSG_SESSION,
-            env         = "SLOP3", // SLOP3_PORT/_NAME/_TOKEN identity + the SLOP3_LATENCY shim
-            min_players = 1, // a lone host may start and kick the ball around
-            spatial     = true, // 3D game: Node3D stage/world containers
-            methods     = {
-                "on_host",
-                "on_join",
-                "on_start",
-                "on_chat",
-                "on_packet",
-                "on_peer_left",
-                "on_net_up",
-                "on_net_down",
-            },
+            msg_kind = MSG_SESSION,
+            env      = "SLOP3", // SLOP3_PORT/_NAME/_TOKEN identity + the SLOP3_LATENCY shim
+            spatial  = true, // 3D game: Node3D stage/world containers
         },
         net_cfg,
     ) {

@@ -68,6 +68,11 @@ Slopball :: struct {
     ses:             ksess.Session,
     comms:           kcomms.Comms,
     boot:            kboot.Boot,
+    // The Inspector's Session group: the lobby's title, status line and
+    // control legend, the minimum player count (1, so a lone host may start
+    // and kick the ball around), and the other settings a designer tunes.
+    // slopball.tscn stores their values.
+    session:         kboot.Settings,
     // (no `running`/`started` pair: kboot.boot_phase answers both, derived from
     // the session rather than latched by hand — see slopball_process.)
 
@@ -119,25 +124,13 @@ slopball_ready :: proc(self: ^Slopball) {
     // session over 60Hz physics just streams duplicate poses.
     gd.engine_set_physics_ticks_per_second(gd.singleton_engine(), gd.Int(hz))
 
+    // The lobby text and the minimum player count come from the Session group
+    // in slopball.tscn.
     if !slopball_net_attach(
         self,
         kboot.Options {
-            title       = "S L O P B A L L",
-            status      = "Host a pitch, or join one at localhost",
-            legend      = "WASD move · Space kick · Tab scores · Enter chat",
-            msg_kind    = MSG_SESSION,
-            env         = "SLOP", // SLOP_PORT/_NAME/_TOKEN identity + the SLOP_LATENCY shim
-            min_players = 1, // a lone host may start and kick the ball around
-            methods     = {
-                "on_host",
-                "on_join",
-                "on_start",
-                "on_chat",
-                "on_packet",
-                "on_peer_left",
-                "on_net_up",
-                "on_net_down",
-            },
+            msg_kind = MSG_SESSION,
+            env      = "SLOP", // SLOP_PORT/_NAME/_TOKEN identity + the SLOP_LATENCY shim
         },
         net_cfg,
     ) {

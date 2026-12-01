@@ -6,6 +6,10 @@
 
 [node name="Claimball" type="Node2D"]
 script = ExtResource("1_clb")
+session_title = "C L A I M B A L L"
+session_status = "Host a pitch, or join one at localhost — predict-self + the claim"
+session_legend = "WASD move · Space kick · Tab scores · Enter chat"
+session_min_players = 1
 kicker_scene = ExtResource("2_kick")
 ball_scene = ExtResource("3_ball")
 

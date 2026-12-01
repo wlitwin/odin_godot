@@ -7,6 +7,10 @@
 
 [node name="Quickdraw" type="Node2D"]
 script = ExtResource("1_qd")
+session_title = "Q U I C K D R A W"
+session_status = "Host a duel, or join one at localhost"
+session_legend = "WASD move · Mouse aim · Click fire · Space dash · Tab scores · Enter chat"
+session_min_players = 1
 gunner_scene = ExtResource("2_gun")
 bullet_scene = ExtResource("3_bul")
 drone_scene = ExtResource("4_drn")

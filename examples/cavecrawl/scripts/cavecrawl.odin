@@ -126,6 +126,10 @@ CaveLobby :: struct {
     ses:              ksess.Session,
     comms:            kcomms.Comms,
     boot:             kboot.Boot, // lobby/chat/score/legend/wire/stage/world — kit-built, game-owned
+    // The Inspector's Session group: the lobby's title, status line and
+    // control legend, and the other settings a designer tunes. cave.tscn
+    // stores their values; cave_lobby_net_attach reads them.
+    session:          kboot.Settings,
     revive_price:     gd.Int `gd:"export,range=0:99:1"`, // gems transferred on a successful rescue
     running:          bool, // hosting or joining (transport is up)
 
@@ -257,25 +261,13 @@ cave_lobby_ready :: proc(self: ^CaveLobby) {
 
     // The stock stack — lobby, chat+comms, scoreboard, stage/world, wire,
     // legend — is kit/boot's. Everything below is what makes this CAVECRAWL.
+    // The lobby text comes from the Session group in cave.tscn.
     if !cave_lobby_net_attach(
         self,
         kboot.Options {
-            title       = "C A V E C R A W L",
-            status      = "Host a cave, or join one at localhost",
-            legend      = "WASD walk · E use · click throw · Q drop · G set down · R heal · Tab scores · Enter chat",
             msg_kind    = MSG_SESSION,
             env         = "CAVE", // the CAVE_* env family — including the shim's _JITTER/_LOSS knobs
             latency_env = "CAVE_LATENCY",
-            methods     = {
-                "on_host",
-                "on_join",
-                "on_start",
-                "on_chat",
-                "on_packet",
-                "on_peer_left",
-                "on_net_up",
-                "on_net_down",
-            },
         },
         net_cfg,
     ) {

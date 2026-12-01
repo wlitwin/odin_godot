@@ -79,6 +79,11 @@ story() {
 	expect "$hlog" "CAVE_HOSTING" "host never hosted"
 	expect "$hlog" "CAVE_PLAYERS n=2" "host never saw 2 spelunkers"
 	expect "$glog" "CAVE_SEATED me=" "guest was never seated"
+	# The lobby's title is the one cave.tscn stores in the Session group; the
+	# code passes none.
+	for log in "$hlog" "$glog"; do
+		expect "$log" "CAVE_SETTINGS_TITLE_OK title=C A V E C R A W L$" "lobby title is not the scene's in $(basename "$log")"
+	done
 	# The REAL UI, on both peers: both names, and the local you-marker.
 	expect "$hlog" "CAVE_UI \[.*hosty.*\]" "host UI missing its own name"
 	expect "$hlog" "CAVE_UI \[.*guest.*\]" "host UI missing the guest"

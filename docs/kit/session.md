@@ -179,13 +179,17 @@ sorted so registration order does not matter. Cavecrawl includes its
 `GEM`/`TORCH` table this way.
 
 In Cavecrawl's `ready`, generated setup installs the declared entity factory,
-attaches the transport, and connects its generated transport callbacks:
+attaches the transport, and connects its generated transport callbacks. The
+lobby's title, status line and legend come from the Session group saved in
+`cave.tscn`, and `net_cfg` is the `.Friends_Coop` profile with the item table
+folded into its fingerprint as described above:
 
 ```odin
 if !cave_lobby_net_attach(self, kboot.Options{
-	title = "C A V E C R A W L",
-	env = "CAVE",
-}, kboot.network_profile(.Friends_Coop)) {return}
+	msg_kind    = MSG_SESSION,
+	env         = "CAVE",
+	latency_env = "CAVE_LATENCY",
+}, net_cfg) {return}
 ```
 
 The lower-level factory and wire procedures are available for custom
