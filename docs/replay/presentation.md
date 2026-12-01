@@ -275,9 +275,9 @@ effects_open :: proc(
             return {scale = {1, 1}, color = {1, 1, 1, 1}, value = event.value.seat}, true
         },
         view = {attach = proc(_: rawptr, node: gd.Node2d) -> (gd.Node2d, bool) {
-                return node, gd.object_has_method(cast(gd.Object)node, gd.sname("present_pickup"))
+                return node, gd.object_has_method(node, gd.sname("present_pickup"))
             }, paint = proc(_: rawptr, node: ^gd.Node2d, state: scene.Effect_State(u16)) {
-                gd.vcall_void(cast(gd.Object)node^, "present_pickup", int(state.value), state.age / state.seconds)
+                gd.vcall_void(node^, "present_pickup", int(state.value), state.age / state.seconds)
             }},
     }
 

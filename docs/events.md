@@ -72,7 +72,7 @@ teardown:
 ```odin
 enemy_exit_tree :: proc(self: ^Enemy) {
 	if sp := find_spawner(self); sp != nil {
-		events.unsubscribe_owner(&sp.slow_changed, u64(gd.object_get_instance_id(cast(gd.Object)self.owner)))
+		events.unsubscribe_owner(&sp.slow_changed, u64(gd.object_get_instance_id(self.owner)))
 	}
 }
 ```
@@ -93,7 +93,7 @@ in which instances are rebound, as with [flow](workflow.md)'s `Action` trees:
 enemy_subscribe_slow :: proc(self: ^Enemy) {
 	sp := find_spawner(self)
 	if sp == nil {return}
-	id := u64(gd.object_get_instance_id(cast(gd.Object)self.owner))
+	id := u64(gd.object_get_instance_id(self.owner))
 	events.unsubscribe_owner(&sp.slow_changed, id) // idempotent
 	events.subscribe(&sp.slow_changed, self, enemy_on_slow, id)
 }

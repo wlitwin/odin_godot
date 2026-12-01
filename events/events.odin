@@ -46,7 +46,7 @@ package events
 //     enemy_subscribe_slow :: proc(self: ^Enemy) {
 //         sp := find_spawner(self)                     // same-module publisher
 //         if sp == nil {return}
-//         id := u64(gd.object_get_instance_id(cast(gd.Object)self.owner))
+//         id := u64(gd.object_get_instance_id(self.owner))
 //         events.unsubscribe_owner(&sp.slow_changed, id)   // idempotent, order-free
 //         events.subscribe(&sp.slow_changed, self, enemy_on_slow, id)
 //     }

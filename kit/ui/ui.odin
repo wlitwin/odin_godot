@@ -8,7 +8,7 @@ package kit_ui
 // the buttons and fills the roster; kit/ui builds controls and never owns flow:
 //
 //     self.ui = kui.lobby_make(self.owner, "CAVECRAWL")
-//     gd.connect_to(cast(gd.Object)self.ui.host_btn, "pressed", self.owner, "on_host")
+//     gd.connect_to(self.ui.host_btn, "pressed", self.owner, "on_host")
 //     ...
 //     kui.lobby_refresh(&self.ui, roster)   // whenever the roster changes
 //

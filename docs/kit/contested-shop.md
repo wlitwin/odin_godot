@@ -293,7 +293,7 @@ shop_game_buy :: proc(self: ^ShopGame) {
     if self.stand == nil || self.watching {return}
     self.receipt = stand_buy_request(&self.boot, self.stand)
     self.watching = true
-    gd.set_text(cast(gd.Object)self.notice, "Buying…")
+    gd.set_text(self.notice, "Buying…")
 }
 
 shop_game_process :: proc(self: ^ShopGame, dt: f64) {
@@ -305,9 +305,9 @@ shop_game_process :: proc(self: ^ShopGame, dt: f64) {
     if !ready {return}
     self.watching = false
     switch verdict.state {
-    case .Accepted:    gd.set_text(cast(gd.Object)self.notice, "Purchase accepted")
-    case .Rejected:    gd.set_text(cast(gd.Object)self.notice, "Purchase declined")
-    case .Unavailable: gd.set_text(cast(gd.Object)self.notice, "Check your bag before trying again")
+    case .Accepted:    gd.set_text(self.notice, "Purchase accepted")
+    case .Rejected:    gd.set_text(self.notice, "Purchase declined")
+    case .Unavailable: gd.set_text(self.notice, "Check your bag before trying again")
     case .Pending:     // An outstanding receipt returned ready=false above.
     }
 }

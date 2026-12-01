@@ -312,13 +312,13 @@ Watch, save and party controls beside the bound ones.
 ```odin
 self.ui = kui.lobby_make(self.owner, "C A V E C R A W L")
 kui.lobby_set_status(&self.ui, "Host a cave, or join one at localhost")
-gd.connect_to(cast(gd.Object)self.ui.host_btn, "pressed", self.owner, "on_host")
-gd.connect_to(cast(gd.Object)self.ui.join_btn, "pressed", self.owner, "on_join")
-gd.connect_to(cast(gd.Object)self.ui.start_btn, "pressed", self.owner, "on_start")
+gd.connect_to(self.ui.host_btn, "pressed", self.owner, "on_host")
+gd.connect_to(self.ui.join_btn, "pressed", self.owner, "on_join")
+gd.connect_to(self.ui.start_btn, "pressed", self.owner, "on_start")
 
 self.chat = kui.chat_make(self.owner)
 kui.chat_show(&self.chat, false)   // hide chat before connecting its input handler
-gd.connect_to(cast(gd.Object)self.chat.input, "text_submitted", self.owner, "on_chat")
+gd.connect_to(self.chat.input, "text_submitted", self.owner, "on_chat")
 
 // Position the status controls at the top-left.
 // Widget creation places them at the anchor origin by default.

@@ -152,7 +152,7 @@ the network:
 ```odin
 opts, net_cfg := kboot.settings_merge(&self.session, kboot.Options{env = "GOLF"}, {})
 _ = kboot.network_configure(&self.ses, net_cfg)
-if !kboot.boot_attach(&self.boot, cast(gd.Node)self.owner, &self.ses, &self.comms, opts) {return}
+if !kboot.boot_attach(&self.boot, self.owner, &self.ses, &self.comms, opts) {return}
 ```
 
 `settings_merge` copies the scene's text into the temp allocator, which
@@ -200,7 +200,7 @@ run for that frame's events, so a `player_joined` listener on the host already
 finds the late joiner's avatar. Nothing is emitted during `_ready`: a listener
 connected in the scene file, or in code in any `_ready`, hears every signal.
 A game that calls `boot_pump` itself calls
-`kboot.boot_emit_signals(&self.boot, &self.signals, cast(gd.Node)self.owner, events)`
+`kboot.boot_emit_signals(&self.boot, &self.signals, self.owner, events)`
 after its own event dispatch; without that call the signals never fire.
 
 Two behaviors surprise a listener:

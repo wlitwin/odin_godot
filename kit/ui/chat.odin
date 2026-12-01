@@ -6,7 +6,7 @@ package kit_ui
 // sends what was typed and repaints when the log changes:
 //
 //     self.chat = kui.chat_make(self.owner)
-//     gd.connect_to(cast(gd.Object)self.chat.input, "text_submitted", self.owner, "on_chat")
+//     gd.connect_to(self.chat.input, "text_submitted", self.owner, "on_chat")
 //     // on_chat(text): say(kui.chat_submit(&self.chat, text))
 //     kui.chat_refresh(&self.chat, lines)   // whenever the log changes
 

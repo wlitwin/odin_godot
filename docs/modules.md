@@ -319,7 +319,7 @@ Player :: struct {
 player_attack :: proc(self: ^Player, target: gd.Node, amount: gd.Int) {
 	amt := amount
 	v := gd.variant_from_int(&amt)
-	_ = gd.object_call(cast(gd.Object)target, gd.sname("take_hit"), v)
+	_ = gd.object_call(target, gd.sname("take_hit"), v)
 }
 ```
 
