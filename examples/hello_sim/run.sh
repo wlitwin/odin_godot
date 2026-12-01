@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # ----------------------------------------------------------------------------
-# HELLO_SIM: the sim quickstart's own acid — two headless windows under 120ms
-# injected latency. The guest's own square moves within half a second of the
-# press (client prediction; an un-predicted square would still be waiting on
-# the server's echo), and the host's walk arrives on the watched clock.
-# Prints HELLO_SIM_OK.
+# HELLO_SIM: the simulation quickstart example's test — two headless windows
+# under 120ms injected latency. The guest's own square moves within half a
+# second of the press (client prediction; an unpredicted square would still be
+# waiting on the server's reply), and the host's walk arrives on the delayed,
+# interpolated view. A third act runs a dedicated authority (`serve`) with two
+# players. Roles come from the HELLO_ROLE launch setting. Prints HELLO_SIM_OK.
 #   nix develop --command bash -c 'bash examples/hello_sim/run.sh'
 # ----------------------------------------------------------------------------
 set -uo pipefail
@@ -42,8 +43,10 @@ two_windows() {
 	gp=$(fslp_launch guest "$glog" HELLO_ROLE=join HELLO_PORT="$port" HELLO_LATENCY=120 HELLO_TOKEN=hello-guest)
 	fslp_wait_all 45 "$hp" "$gp"
 
-	# (No HELLO_SEATED on the host: its own seat emits no welcome.)
+	expect "$hlog" "HELLO_SEATED me=1" "the host never held a seat"
 	expect "$glog" "HELLO_SEATED me=2" "the guest was never seated"
+	expect "$hlog" "HELLO_LOBBY_HIDDEN_OK" "the host's lobby stayed up during play"
+	expect "$glog" "HELLO_LOBBY_HIDDEN_OK" "the guest's lobby stayed up during play"
 	expect "$hlog" "HELLO_TWO_UP me=1" "the host never saw both squares"
 	expect "$glog" "HELLO_TWO_UP" "the guest never saw both squares"
 	expect "$hlog" "HELLO_VARIANTS_OK" "host did not create both scene variants"
@@ -66,6 +69,44 @@ two_windows() {
 	fi
 }
 
+# A DEDICATED AUTHORITY: HELLO_ROLE=serve runs the server with no square of its
+# own and the .Dedicated_Competitive profile; two players join it. Each player
+# gets a square as it arrives (the default late join), so the server sees two
+# squares, one of each scene variant, and each player still predicts its own.
+dedicated() {
+	local port="$1"
+	local slog="$FSLP_LOGS/server.log" alog="$FSLP_LOGS/player_a.log" blog="$FSLP_LOGS/player_b.log"
+	: >"$slog"; : >"$alog"; : >"$blog"
+	local sp ap bp
+	sp=$(fslp_launch server "$slog" HELLO_ROLE=serve HELLO_PORT="$port" HELLO_LATENCY=120)
+	fslp_ready "$slog" "HELLO_SEATED me=1" 10 "$sp" || { echo "  port $port: the server never started"; return 1; }
+	ap=$(fslp_launch player "$alog" HELLO_ROLE=join HELLO_PORT="$port" HELLO_LATENCY=120 HELLO_TOKEN=hello-player-a)
+	bp=$(fslp_launch player "$blog" HELLO_ROLE=join HELLO_PORT="$port" HELLO_LATENCY=120 HELLO_TOKEN=hello-player-b)
+	fslp_wait_all 45 "$sp" "$ap" "$bp"
+
+	expect "$slog" "HELLO_STARTED" "the server never started the game"
+	expect "$slog" "HELLO_VARIANTS_OK" "the server did not create both scene variants"
+	expect "$slog" "HELLO_TWO_UP me=0" "the server saw a square of its own, or not both players'"
+	expect "$slog" "SERVER_DONE" "the server did not finish"
+	for log in "$alog" "$blog"; do
+		expect "$log" "HELLO_SEATED me=[23]" "a player was never seated"
+		expect "$log" "HELLO_PREDICTED d=([4-9][0-9]|[0-9]{3,})" "a player's own square was not predicted"
+		expect "$log" "HELLO_SAW_WALK x=([3-9][0-9]{2})" "a player never saw the other's walk"
+		expect "$log" "PLAYER_DONE" "a player did not finish"
+	done
+	if grep -Eq 'SCRIPT ERROR|ERROR:|leaked at exit|resources still in use' "$slog" "$alog" "$blog"; then
+		echo "  FAIL: runtime errors or retained resources"
+		FSLP_OK=0
+	fi
+
+	if ((!FSLP_OK)); then
+		echo "  --- server ---"; tail -n 10 "$slog" | sed 's/^/    /'
+		echo "  --- player a ---"; tail -n 10 "$alog" | sed 's/^/    /'
+		echo "  --- player b ---"; tail -n 10 "$blog" | sed 's/^/    /'
+		return 1
+	fi
+}
+
 scene_lifecycle() {
 	local log="$FSLP_LOGS/scene_exit.log"
 	if ! bash "$ROOT/tests/kitboot/scene_exit.sh" hello_sim "$1" >"$log" 2>&1; then
@@ -76,4 +117,5 @@ scene_lifecycle() {
 
 fslp_act "scene lifecycle" 1 scene_lifecycle || exit 1
 fslp_act "two predicted windows" 1 two_windows || exit 1
+fslp_act "dedicated authority" 1 dedicated || exit 1
 fslp_verdict HELLO_SIM

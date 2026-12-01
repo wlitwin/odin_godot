@@ -2791,4 +2791,240 @@ ODIN
 grep -q 'name = "tail"' "$array_embed/odin_godot_scripts.gen.odin" || fail "replicated scalar array missing"
 grep -q 'name = "trail"' "$array_embed/odin_godot_scripts.gen.odin" || fail "replicated struct array missing"
 
+# ---- the default session flow ------------------------------------------------
+# A class with the standard stack (one Boot, Session and Comms) that writes no
+# lobby handlers gets on_host, on_join, on_start and on_chat generated, plus a
+# spawn procedure for its one `avatar` kind, a late-join handler, and a role
+# switch in the generated attach. Each hand-written handler replaces only its
+# own default; the role switch exists only while on_host and on_join are both
+# the defaults. Errors name the fix.
+#
+# df_fixture DIR GAME_FIELDS GAME_CODE — a game DfGame with a Pawn entity
+# (tagged by GAME_FIELDS) and a Crate entity, plus GAME_CODE after the struct.
+df_fixture() {
+    local dir="$1"
+    rm -rf "$dir"
+    mkdir -p "$dir"
+    cat >"$dir/pawn.odin" <<'ODIN'
+//gd:extends Node2D
+//gd:class Pawn
+package df
+import gd "godot:godot"
+import knet "godot:kit/net"
+Pawn :: struct {
+    owner:  gd.Node2d,
+    net_id: knet.Net_Id,
+    x:      f32 `gd:"owner"`,
+}
+ODIN
+    cat >"$dir/crate.odin" <<'ODIN'
+//gd:extends Node2D
+//gd:class Crate
+package df
+import gd "godot:godot"
+import knet "godot:kit/net"
+Crate :: struct {
+    owner:  gd.Node2d,
+    net_id: knet.Net_Id,
+    load:   u8 `gd:"replicate"`,
+}
+ODIN
+    {
+        cat <<'ODIN'
+//gd:extends Node2D
+//gd:class DfGame
+package df
+import gd "godot:godot"
+import kboot "godot:kit/boot"
+import kcomms "godot:kit/comms"
+import knet "godot:kit/net"
+import ksess "godot:kit/session"
+DfGame :: struct {
+    owner: gd.Node2d,
+    ses:   ksess.Session,
+    comms: kcomms.Comms,
+    boot:  kboot.Boot,
+ODIN
+        printf '%s\n}\n' "$2"
+        printf '%s\n' "$3"
+    } >"$dir/game.odin"
+}
+DF_FIELDS='    pawn_scene:  ^gd.Resource `gd:"entity=Pawn:1,avatar"`,
+    crate_scene: ^gd.Resource `gd:"entity=Crate:2"`,'
+DF_SEATED='@(gd_half)
+pawn_seated :: proc(game: ^DfGame, self: ^Pawn, seat: knet.Player_Id) {
+    self.x = f32(seat)
+}'
+DF_JOINED='@(gd_half)
+df_game_player_joined_then :: proc(self: ^DfGame, id: knet.Player_Id, rejoin: bool) {}'
+DF_START='@(gd_method)
+df_game_on_start :: proc(self: ^DfGame) {}'
+dfdir="$work/defaultflow"
+dfgen="$dfdir/odin_godot_scripts.gen.odin"
+
+# Defaults generated when absent, and the generated code compiles.
+df_fixture "$dfdir" "$DF_FIELDS" "$DF_SEATED"
+"$SGEN" "$dfdir" -godot:"$ROOT" >"$work/df-defaults.log" 2>&1 \
+    || { cat "$work/df-defaults.log"; fail "a standard stack without lobby handlers must generate the default flow"; }
+for h in on_host on_join on_start on_chat; do
+    grep -q "^df_game_${h} :: proc(self: ^DfGame" "$dfgen" || fail "the default $h handler was not generated"
+    grep -q "{name = \"${h}\", trampoline = _df_game_m_${h}" "$dfgen" || fail "the default $h handler is not registered"
+done
+grep -qF 'if kboot.boot_default_host(&self.boot) && self.boot.min_players <= 1 {' "$dfgen" \
+    || fail "the default on_host must host and start a one-player game at once"
+grep -qF 'kboot.boot_default_join(&self.boot)' "$dfgen" || fail "the default on_join must call kboot.boot_default_join"
+grep -qF 'for seat in kboot.boot_player_seats(&self.boot) {' "$dfgen" || fail "the default on_start must spawn every player seat"
+grep -qF 'kboot.boot_default_chat(&self.boot, text)' "$dfgen" || fail "the default on_chat must call kboot.boot_default_chat"
+grep -q '^df_game_spawn_avatar :: proc(self: ^DfGame, seat: knet.Player_Id) -> bool {' "$dfgen" \
+    || fail "the avatar spawn procedure was not generated"
+grep -qF 'ksess.session_spawn_make(self.boot.ses, PAWN_TYPE, seat)' "$dfgen" || fail "the avatar spawn must make the avatar kind"
+grep -qF 'CRATE_TYPE, seat' "$dfgen" && fail "the avatar spawn must not make a kind without avatar"
+grep -qF 'pawn_seated(self, cast(^Pawn)_e, seat)' "$dfgen" || fail "the avatar spawn must call pawn_seated"
+grep -qF '_df_game_std_player_joined_then(self, e.id, e.rejoin)' "$dfgen" || fail "the default late join is not dispatched"
+grep -qF 'kboot.boot_default_flow(&self.boot)' "$dfgen" || fail "the attach must turn on the default flow's lobby behavior"
+grep -qF 'switch kboot.boot_role(&self.boot) {' "$dfgen" || fail "the attach must start the role launch setting"
+grep -qF 'if kboot.boot_default_serve(&self.boot) {' "$dfgen" || fail "the serve role must start a dedicated authority"
+for p in probe_phase probe_me probe_room_code; do
+    grep -q "{name = \"$p\"" "$dfgen" || fail "the session probe $p was not generated"
+done
+assert_imports_used "$dfgen"
+"$ODIN" check "$dfdir" -collection:godot="$ROOT" -no-entry-point -custom-attribute:gd_method -custom-attribute:gd_half \
+    || fail "the default flow fixture must compile"
+
+# Each hand-written handler wins individually; the role switch needs both
+# connection handlers to be the defaults.
+for h in on_host on_join on_start on_chat; do
+    code="@(gd_method)
+df_game_${h} :: proc(self: ^DfGame) {}"
+    [[ "$h" == on_chat ]] && code="@(gd_method)
+df_game_on_chat :: proc(self: ^DfGame, text: gd.String) {}"
+    [[ "$h" == on_start ]] && code="$code
+$DF_JOINED"
+    df_fixture "$dfdir" "$DF_FIELDS" "$DF_SEATED
+$code"
+    "$SGEN" "$dfdir" -godot:"$ROOT" >"$work/df-$h.log" 2>&1 \
+        || { cat "$work/df-$h.log"; fail "a hand-written $h must be accepted"; }
+    grep -q "scriptgen: yielded: $h" "$work/df-$h.log" && fail "a hand-written $h is the ordinary case and must not be announced"
+    grep -q "^df_game_${h} :: proc" "$dfgen" && fail "a hand-written $h must suppress the generated one"
+    grep -q "{name = \"${h}\", trampoline = _df_game_m_${h}" "$dfgen" || fail "the hand-written $h must stay registered"
+    for other in on_host on_join on_start on_chat; do
+        [[ "$other" == "$h" ]] && continue
+        grep -q "^df_game_${other} :: proc(self: ^DfGame" "$dfgen" || fail "writing $h must keep the default $other"
+    done
+    case "$h" in
+    on_host | on_join)
+        grep -qF 'switch kboot.boot_role' "$dfgen" && fail "a hand-written $h must turn off the role switch"
+        ;;
+    *)
+        grep -qF 'switch kboot.boot_role(&self.boot) {' "$dfgen" || fail "a hand-written $h must keep the role switch"
+        ;;
+    esac
+    grep -qF 'kboot.boot_default_flow(&self.boot)' "$dfgen" || fail "a game with any default handler keeps the default lobby behavior"
+    "$ODIN" check "$dfdir" -collection:godot="$ROOT" -no-entry-point -custom-attribute:gd_method -custom-attribute:gd_half \
+        || fail "the fixture with a hand-written $h must compile"
+done
+# The hand-written start is what the default host and the serve role call, and
+# a declared player_joined_then replaces the default late join.
+df_fixture "$dfdir" "$DF_FIELDS" "$DF_SEATED
+$DF_START
+$DF_JOINED"
+"$SGEN" "$dfdir" -godot:"$ROOT" >"$work/df-start.log" 2>&1 || fail "a hand-written on_start must be accepted"
+grep -A1 -F 'kboot.boot_default_host(&self.boot)' "$dfgen" | grep -qF 'df_game_on_start(self)' \
+    || fail "the default host must call the hand-written on_start"
+grep -A1 -F 'kboot.boot_default_serve(&self.boot)' "$dfgen" | grep -qF 'df_game_on_start(self)' \
+    || fail "the serve role must call the hand-written on_start"
+grep -qF '_df_game_std_player_joined_then' "$dfgen" && fail "a declared player_joined_then must replace the default late join"
+grep -q '^df_game_spawn_avatar :: proc' "$dfgen" || fail "the spawn procedure stays available to a hand-written start"
+
+# All four written: no default flow in the attach.
+df_fixture "$dfdir" "$DF_FIELDS" "$DF_START
+$DF_JOINED
+@(gd_method)
+df_game_on_host :: proc(self: ^DfGame) {}
+@(gd_method)
+df_game_on_join :: proc(self: ^DfGame) {}
+@(gd_method)
+df_game_on_chat :: proc(self: ^DfGame, text: gd.String) {}"
+"$SGEN" "$dfdir" -godot:"$ROOT" >"$work/df-none.log" 2>&1 || fail "a game writing all four handlers must be accepted"
+grep -qF 'kboot.boot_default_flow' "$dfgen" && fail "a game writing all four handlers must not get the default lobby behavior"
+grep -qF 'kboot.boot_role' "$dfgen" && fail "a game writing all four handlers must not get the role switch"
+
+# A hand-written spawn procedure replaces the generated one and is what the
+# default start and late join call.
+df_fixture "$dfdir" "$DF_FIELDS" 'df_game_spawn_avatar :: proc(self: ^DfGame, seat: knet.Player_Id) {}'
+"$SGEN" "$dfdir" -godot:"$ROOT" >"$work/df-spawn.log" 2>&1 \
+    || { cat "$work/df-spawn.log"; fail "a hand-written spawn procedure must be accepted"; }
+grep -q "scriptgen: yielded: df_game_spawn_avatar" "$work/df-spawn.log" || fail "the hand-written spawn procedure must be announced"
+grep -qF 'df_game_spawn_avatar :: proc(self: ^DfGame, seat: knet.Player_Id) -> bool' "$dfgen" \
+    && fail "a hand-written spawn procedure must suppress the generated one"
+grep -qF 'df_game_spawn_avatar(self, seat)' "$dfgen" || fail "the default start must call the hand-written spawn"
+"$ODIN" check "$dfdir" -collection:godot="$ROOT" -no-entry-point -custom-attribute:gd_method -custom-attribute:gd_half \
+    || fail "the fixture with a hand-written spawn procedure must compile"
+
+# No avatar kind: the default start only starts replicating, and there is no
+# spawn procedure or late join.
+df_fixture "$dfdir" '    crate_scene: ^gd.Resource `gd:"entity=Crate:2"`,' ""
+"$SGEN" "$dfdir" -godot:"$ROOT" >"$work/df-noavatar.log" 2>&1 || fail "a game without an avatar kind must get the default flow"
+grep -qF 'ksess.session_start_replicating(self.boot.ses)' "$dfgen" || fail "the default start must start replicating"
+grep -qF 'boot_player_seats' "$dfgen" && fail "with no avatar kind the default start must spawn nothing"
+grep -qF 'spawn_avatar' "$dfgen" && fail "with no avatar kind there is no spawn procedure"
+grep -qF '_df_game_std_player_joined_then' "$dfgen" && fail "with no avatar kind there is no default late join"
+
+# Errors. (1) on_start written, late joiners left to the default spawn.
+df_fixture "$dfdir" "$DF_FIELDS" "$DF_START"
+if "$SGEN" "$dfdir" -godot:"$ROOT" >"$work/df-err-start.log" 2>&1; then
+    fail "a hand-written on_start relying on the default late join must fail the build"
+fi
+grep -qF 'DfGame writes its own on_start (df_game_on_start), so the default late join would spawn players who join mid-game differently' "$work/df-err-start.log" \
+    || { cat "$work/df-err-start.log"; fail "the on_start error must explain the late-join conflict"; }
+grep -qF '@(gd_half) df_game_player_joined_then :: proc(self: ^DfGame, id: knet.Player_Id, rejoin: bool)' "$work/df-err-start.log" \
+    || fail "the on_start error must show the player_joined_then to declare"
+
+# (2) Two avatar kinds.
+df_fixture "$dfdir" '    pawn_scene:  ^gd.Resource `gd:"entity=Pawn:1,avatar"`,
+    crate_scene: ^gd.Resource `gd:"entity=Crate:2,avatar"`,' ""
+if "$SGEN" "$dfdir" -godot:"$ROOT" >"$work/df-err-two.log" 2>&1; then
+    fail "two avatar kinds with the default spawn must fail the build"
+fi
+grep -qF 'DfGame tags 2 entity kinds `avatar` (Pawn, Crate), so the default session flow cannot choose' "$work/df-err-two.log" \
+    || { cat "$work/df-err-two.log"; fail "the two-avatar error must name both kinds"; }
+grep -qF 'Write `df_game_spawn_avatar :: proc(self: ^DfGame, seat: knet.Player_Id)`' "$work/df-err-two.log" \
+    || fail "the two-avatar error must show the spawn procedure to write"
+
+# (3) A seating procedure with the wrong signature.
+df_fixture "$dfdir" "$DF_FIELDS" '@(gd_half)
+pawn_seated :: proc(game: ^DfGame, self: ^Pawn) {}'
+if "$SGEN" "$dfdir" -godot:"$ROOT" >"$work/df-err-shape.log" 2>&1; then
+    fail "a wrong-shape pawn_seated must fail the build"
+fi
+grep -qF 'pawn_seated: expected `proc(game: ^DfGame, self: ^Pawn, seat: knet.Player_Id)`' "$work/df-err-shape.log" \
+    || { cat "$work/df-err-shape.log"; fail "the seating error must spell the expected signature"; }
+
+# (4) A seating procedure for a kind that is not an avatar.
+df_fixture "$dfdir" "$DF_FIELDS" '@(gd_half)
+crate_seated :: proc(game: ^DfGame, self: ^Crate, seat: knet.Player_Id) {}'
+if "$SGEN" "$dfdir" -godot:"$ROOT" >"$work/df-err-kind.log" 2>&1; then
+    fail "crate_seated on a kind without avatar must fail the build"
+fi
+grep -qF 'crate_seated sets an avatar'"'"'s spawn fields, but Crate is not an avatar kind' "$work/df-err-kind.log" \
+    || { cat "$work/df-err-kind.log"; fail "the seating error must say the kind is not an avatar"; }
+grep -qF 'Add `avatar` to the entity tag on DfGame.crate_scene' "$work/df-err-kind.log" \
+    || fail "the seating error must say where to add avatar"
+
+# (5) A handler-named proc that is not a method, and a seating procedure that
+# nothing calls because the game writes its own spawn procedure.
+df_fixture "$dfdir" "$DF_FIELDS" 'df_game_on_join :: proc(self: ^DfGame) {}'
+if "$SGEN" "$dfdir" -godot:"$ROOT" >"$work/df-err-method.log" 2>&1; then
+    fail "a df_game_on_join without @(gd_method) must fail the build"
+fi
+grep -qF "df_game_on_join is the default session flow's on_join handler, but it is not marked @(gd_method)" "$work/df-err-method.log" \
+    || { cat "$work/df-err-method.log"; fail "the handler error must ask for @(gd_method)"; }
+df_fixture "$dfdir" "$DF_FIELDS" "$DF_SEATED
+df_game_spawn_avatar :: proc(self: ^DfGame, seat: knet.Player_Id) {}"
+if "$SGEN" "$dfdir" -godot:"$ROOT" >"$work/df-err-uncalled.log" 2>&1; then
+    fail "pawn_seated beside a hand-written spawn procedure must fail the build"
+fi
+grep -qF 'pawn_seated is called only by the generated df_game_spawn_avatar, and DfGame writes its own df_game_spawn_avatar' "$work/df-err-uncalled.log" \
+    || { cat "$work/df-err-uncalled.log"; fail "the uncalled seating error must say why"; }
+
 echo "SCRIPTGEN_OK"

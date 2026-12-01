@@ -20,7 +20,7 @@ ShopGame :: struct {
 }
 
 shop_game_ready :: proc(self: ^ShopGame) {
-    if !shop_game_net_attach(self, boot.Options{title = "Last Torch", env = "SHOP", msg_kind = 0}) {
+    if !shop_game_net_attach(self, boot.Options{title = "Last Torch", msg_kind = 0}) {
         return
     }
 

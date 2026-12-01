@@ -8,8 +8,9 @@ package kit_boot
 // before a single line of game code. This package absorbs exactly that —
 // and NOTHING game-shaped: every widget stays a public field (restyle,
 // reposition, or ignore them), every session event is RE-YIELDED so the
-// game reacts to whatever it cares about, and Start/spawning/verbs remain
-// entirely yours.
+// game reacts to whatever it cares about, and verbs remain entirely yours.
+// The default session flow (default_flow.odin) supplies a standard Start and
+// per-player spawn that any game replaces by writing its own.
 //
 //     // ready(): the conventional Boot + Session + Comms fields generate this
 //     my_game_net_attach(self, kboot.Options{
@@ -24,9 +25,11 @@ package kit_boot
 //     frame := my_game_net_pump(self, delta, now_s())
 //     my_game_step(self, frame.ticks) // @(gd_step="authority"): host gate + edge pass
 //
-// The eight @(gd_method) names stay the game's to declare — Godot signals
-// must land on the game's script class; their bodies are one-liners (see
-// either example game's net.odin).
+// The eight signal handlers land on the game's script class. scriptgen
+// generates the four transport forwards for any class with a Boot field, and
+// the default session flow (default_flow.odin) generates on_host, on_join,
+// on_start and on_chat for a class with the standard stack; a game that
+// writes one of them replaces just that one.
 //
 // LIFECYCLE — the generated `<game>_net_detach` tears down lane, comms, Boot,
 // and Session in dependency order for a back-to-menu → reattach in one live
@@ -62,11 +65,11 @@ network_configure :: kcfg.network_configure
 
 // The eight signal landing pads, in one fixed order: host/join/start button
 // presses, chat submit, then the four transport forwards. A zero Methods
-// (the field simply not passed) resolves to STANDARD_METHODS — every game
-// wrote these same eight strings; now only a game that DEVIATES writes any
-// (scriptgen validates the defaulted names too, so a missing on_host is
-// still a build error, not a dead button). "" in an explicit list skips
-// that one signal on purpose.
+// (the field simply not passed) resolves to STANDARD_METHODS, and only a game
+// that names its handlers differently passes any. scriptgen generates the
+// standard names a class leaves unwritten (the transport forwards, and the
+// default session flow's four lobby handlers on a standard stack). "" in an
+// explicit list skips that one signal on purpose.
 Methods :: struct {
     host, join, start, chat:             cstring,
     packet, peer_left, net_up, net_down: cstring,
@@ -166,8 +169,15 @@ Options :: struct {
     // and the link shim reads QD_LATENCY/_JITTER/_LOSS/_BURST/_BANDWIDTH.
     // Each setting is also accepted as `--port`, `--name`, `--token`,
     // `--latency`, ... on the command line; the environment variable wins
-    // (see boot_setting). "" = no launch settings.
+    // (see boot_setting). "" = no launch settings, including the default
+    // flow's `role`, `address`, `relay` and `code`.
     env:         string,
+    // The default session flow's connection defaults (default_flow.odin). A
+    // launch setting of the same name wins over each. Strings are kept, not
+    // copied, so pass literals or values that outlive the Boot.
+    port:        int, // the port hosting and joining use when `port` is unset (0 = DEFAULT_PORT)
+    address:     string, // the host a join dials when `address` is unset ("" = DEFAULT_ADDRESS)
+    relay:       string, // the join-code relay URL when `relay` is unset ("" = no join codes)
     latency_env: cstring, // env var for the shim's latency ("" = <ENV>_LATENCY; with no env either, the shim is off)
     min_players: int, // host's Start button appears at this count (default 2)
     spatial:     bool, // 3D game: stage/world become Node3D containers (default Node2D)
@@ -310,6 +320,17 @@ Boot :: struct {
     lane:             ^ksim.Lane, // nil = no sim lane (boot_lane installs one)
     min_players:      int,
     env:              string, // Options.env — the launch-setting prefix ("" = none)
+    // The default session flow (default_flow.odin): Options.port/address/relay,
+    // and the lobby rule. With lobby_follows set, boot_pump hides the
+    // lobby when the phase reaches .Playing and shows it again when the phase
+    // returns to .Menu; the generated attach sets it for a game that uses any
+    // default handler, and any game may set it after attach.
+    default_port:     int,
+    default_address:  string,
+    default_relay:    string,
+    lobby_follows:    bool,
+    lobby_phase:      Boot_Phase, // the phase the lobby rule last acted on
+    code_announced:   string, // the join code last posted to chat (boot-owned clone)
 
     // boot_entities' state (entities.odin): the generated kind table, the
     // game pointer the typed hooks receive, and the per-entity node ledger
@@ -507,6 +528,9 @@ boot_attach :: proc(b: ^Boot, node: gd.Node, ses: ^ksess.Session, comms: ^kcomms
     gd.add_child(node, b.world)
 
     b.env = opts.env
+    b.default_port = opts.port
+    b.default_address = opts.address
+    b.default_relay = opts.relay
     netgd.wire_attach(&b.wire, node, ses, opts.msg_kind)
     netgd.wire_listen(&b.wire, opts.methods.packet, opts.methods.peer_left, opts.methods.net_up, opts.methods.net_down)
 
@@ -607,6 +631,7 @@ boot_detach :: proc(b: ^Boot) {
     delete(b.succ_url)
     delete(b.succ_room)
     delete(b.rdv_name)
+    delete(b.code_announced)
 
     // Only Boot-owned subtrees are detached; external nodes/peers stay owned by
     // their installer. Deferring deletion must not leave stale named children.
@@ -775,6 +800,10 @@ boot_pump :: proc(b: ^Boot, delta: f64, now: f64) -> (events: []ksess.Event, mar
         ksim.lane_present(b.lane, delta)
     }
 
+    if b.lobby_follows {
+        boot_lobby_follow(b) // default_flow.odin
+    }
+
     return evs[:], mks[:], ticks
 }
 
@@ -809,14 +838,21 @@ roster_changed :: proc(b: ^Boot) {
 // Temp-allocated.
 @(private)
 boot_setting :: proc(b: ^Boot, name: string, env_key: cstring = "") -> string {
+    return launch_setting(b.env, name, env_key)
+}
+
+// boot_setting's lookup for a prefix rather than a Boot, so a setting can be
+// read before boot_attach (launch_role). Temp-allocated.
+@(private)
+launch_setting :: proc(env: string, name: string, env_key: cstring = "") -> string {
     key := env_key
 
     if key == "" {
-        if b.env == "" {
+        if env == "" {
             return ""
         }
 
-        key = fmt.ctprintf("%s_%s", b.env, strings.to_upper(name, context.temp_allocator))
+        key = fmt.ctprintf("%s_%s", env, strings.to_upper(name, context.temp_allocator))
     }
 
     return gd.launch_param(key, name)

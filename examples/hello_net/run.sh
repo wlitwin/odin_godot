@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # ----------------------------------------------------------------------------
-# HELLO_NET: the quickstart's own acid — two headless windows under 120ms
-# injected latency; the host walks, the guest watches the walk arrive through
-# the wire, both read through GENERATED probes. Prints HELLO_NET_OK.
+# HELLO_NET: the quickstart example's test — two headless windows under 120ms
+# injected latency; the host walks, the guest watches the walk arrive over
+# the network. Roles come from the HELLO_ROLE launch setting, and the driver
+# (hello_test.gd) reads the game through generated test probes. Prints
+# HELLO_NET_OK.
 #   nix develop --command bash -c 'bash examples/hello_net/run.sh'
 # ----------------------------------------------------------------------------
 set -uo pipefail
@@ -42,13 +44,14 @@ two_windows() {
 	gp=$(fslp_launch guest "$glog" HELLO_ROLE=join HELLO_PORT="$port" HELLO_LATENCY=120 HELLO_TOKEN=hello-guest)
 	fslp_wait_all 45 "$hp" "$gp"
 
-	# (No HELLO_SEATED on the host: its own seat emits no welcome — the
-	# roster receipt below covers it.)
+	expect "$hlog" "HELLO_SEATED me=1" "the host never held a seat"
 	expect "$glog" "HELLO_SEATED me=2" "the guest was never seated"
 	expect "$hlog" "HELLO_TWO_UP me=1" "the host never saw both squares"
 	expect "$glog" "HELLO_TWO_UP" "the guest never saw both squares"
 	expect "$hlog" "HELLO_BORN_PRESENTATION_OK" "host birth presentation was incomplete"
 	expect "$glog" "HELLO_BORN_PRESENTATION_OK" "guest birth presentation was incomplete"
+	expect "$hlog" "HELLO_LOBBY_HIDDEN_OK" "the host's lobby stayed up during play"
+	expect "$glog" "HELLO_LOBBY_HIDDEN_OK" "the guest's lobby stayed up during play"
 	expect "$hlog" "HELLO_WALKED" "the host never walked"
 	expect "$glog" "HELLO_SAW_WALK d=([6-9][0-9]|[0-9]{3,})" "the walk never crossed the wire"
 	expect "$hlog" "HOST_DONE" "host did not finish"
@@ -65,10 +68,13 @@ two_windows() {
 	fi
 }
 
-# JOIN BY CODE: the same two windows, but the guest types a four-letter code
-# instead of an address — the relay (the SAME signaling server the browser
-# build uses, in native room mode) answers with the host's endpoint and the
-# join proceeds as plain ENet. Needs node for the relay; skipped without it.
+# JOIN BY CODE: the same two windows, but the guest joins with the host's
+# four-letter code instead of an address. The relay (the same signaling server
+# the browser build uses, in native room mode) answers with the host's endpoint
+# and the join proceeds as plain ENet. Both windows get the relay through the
+# HELLO_RELAY launch setting and the guest gets the code through HELLO_CODE,
+# the same value a player would type into the lobby's code field. Needs node
+# for the relay; skipped without it.
 join_by_code() {
 	local port="$1"
 	local sigport=$((port + 7))
@@ -85,13 +91,13 @@ join_by_code() {
 		echo "  the code never minted"; return 1
 	fi
 	code=$(grep -m1 -oE "HELLO_CODE room=[A-Z0-9]+" "$hlog" | cut -d= -f2)
-	gp=$(fslp_launch guest "$glog" HELLO_ROLE=code HELLO_CODE="$code" HELLO_RELAY="$relay" HELLO_LATENCY=120 HELLO_TOKEN=hello-code-guest)
+	# The guest's address setting is a reserved, unroutable one (TEST-NET-1)
+	# and it has no port setting, so seating at all proves the relay resolved
+	# the code to the host's real endpoint.
+	gp=$(fslp_launch guest "$glog" HELLO_ROLE=join HELLO_CODE="$code" HELLO_RELAY="$relay" HELLO_ADDRESS=192.0.2.1 HELLO_LATENCY=120 HELLO_TOKEN=hello-code-guest)
 	fslp_wait_all 45 "$hp" "$gp"
 	kill "$sigpid" 2>/dev/null
 
-	# (The guest gets NO address env — seating at all proves the relay
-	# resolved the code to the host's real endpoint.)
-	expect "$glog" "HELLO_CODE_JOIN code=$code" "the guest never opened the code door"
 	expect "$glog" "HELLO_SEATED me=2" "the code-joiner was never seated"
 	expect "$glog" "HELLO_BORN_PRESENTATION_OK" "code-joiner birth presentation was incomplete"
 	expect "$glog" "HELLO_SAW_WALK d=([6-9][0-9]|[0-9]{3,})" "the walk never crossed the code-brokered wire"

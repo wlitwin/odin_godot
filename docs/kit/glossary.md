@@ -13,6 +13,13 @@ authoritative for `predict` fields.
 A listen server is both an authority and a player. A dedicated server is an
 authority without a player avatar.
 
+## Avatar
+
+The entity a player controls, such as their character or square. Tag its scene
+field `avatar` (``gd:"entity=Player:1,avatar"``). The default session flow
+spawns one avatar per player seat, and host succession keeps an absent
+player's avatar with their seat instead of handing it to the new host.
+
 ## Boot
 
 `kboot.Boot` connects the Godot-facing parts of a Kit game: lobby and HUD
@@ -66,6 +73,15 @@ The authority-only half paired with a command, tick, or generated event. A
 predicted command body may mutate only its target entity. Its `<verb>_then` consequence
 performs game-level work such as spawning another entity, crediting a player, or
 transferring ownership after the command succeeds.
+
+## Default session flow
+
+The lobby handlers scriptgen generates for a game script with the standard
+stack: `<game>_on_host`, `<game>_on_join`, `<game>_on_start`, and
+`<game>_on_chat`, plus an avatar spawn per player, late-join handling, the
+`role` launch setting, and a lobby that hides during play. Writing a handler of
+the same name replaces that default alone. See
+[the default session flow](boot.md#the-default-session-flow).
 
 ## Delta lane
 
@@ -131,7 +147,9 @@ examples are:
 - `<verb>_then` for an authority consequence;
 - `<tick>_fx` for simulation presentation;
 - `<class>_<field>_edge` for a replicated change;
-- `<entity>_spawned`, `_born`, and `_freed` for entity lifetime; and
+- `<entity>_spawned`, `_born`, and `_freed` for entity lifetime;
+- `<entity>_seated` and `_variant` for an avatar spawned by the default
+  session flow; and
 - `<game>_<event>` for session events.
 
 The term describes one side of generated code plus game code; it does not imply

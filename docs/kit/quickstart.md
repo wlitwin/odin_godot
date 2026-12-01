@@ -8,12 +8,13 @@ default Kit stack:
 - generated entity spawning and lookup;
 - owner-streamed movement with interpolation on remote peers;
 - reliable replicated fields for shared state; and
-- the stock lobby, chat, transport, and reconnect flow.
+- the default session flow: the stock lobby's Host, Join, Start and chat
+  handlers, one avatar per player, and the lobby hiding during play.
 
-The guide uses focused excerpts. The complete, buildable sources are
-[`hello.odin`](https://github.com/wlitwin/odin_godot/blob/main/examples/hello_net/scripts/hello.odin),
-[`actors/player.odin`](https://github.com/wlitwin/odin_godot/blob/main/examples/hello_net/scripts/actors/player.odin), and
-[`player_hooks.odin`](https://github.com/wlitwin/odin_godot/blob/main/examples/hello_net/scripts/player_hooks.odin).
+The game is two files. The complete, buildable sources are
+[`hello.odin`](https://github.com/wlitwin/odin_godot/blob/main/examples/hello_net/scripts/hello.odin)
+and
+[`actors/player.odin`](https://github.com/wlitwin/odin_godot/blob/main/examples/hello_net/scripts/actors/player.odin).
 
 ## Prerequisite
 
@@ -34,7 +35,7 @@ bash build/build_scripts.sh examples/hello_net
 ### Run two instances from the editor
 
 Godot can start several copies of the game when you press Play and give each
-copy its own command-line arguments. The example reads its role from a
+copy its own command-line arguments. Kit's default session flow reads a
 `--role` argument, so one copy hosts and the other joins:
 
 1. Choose **Debug > Customize Run Instances...**.
@@ -46,7 +47,7 @@ copy its own command-line arguments. The example reads its role from a
 
 The editor appends each instance's Launch Arguments to the command line it
 starts the game with. The leading `--` ends Godot's own options: everything
-after it reaches the game unchanged, where `gd.launch_param` and Kit's
+after it reaches the game unchanged, where Kit's
 [launch settings](boot.md#launch-settings) read it. The editor remembers the
 dialog's settings for this project, so later runs only need **Run Project**.
 Other settings can go on the same line, for example
@@ -64,13 +65,12 @@ lets a fresh project discover the extension and assets. Then start two game
 processes:
 
 ```sh
-$GODOT --path examples/hello_net &
-$GODOT --path examples/hello_net
+$GODOT --path examples/hello_net -- --role=host &
+$GODOT --path examples/hello_net -- --role=join
 ```
 
-Select **Host** in the first window and **Join** in the second, or pass the
-role on the command line as the editor does:
-`$GODOT --path examples/hello_net -- --role=host`.
+Without `--role`, select **Host** in the first window and **Join** in the
+second.
 
 If this checkpoint fails, check the build output first, then confirm that both
 processes use the same build and that port `4242` is available.
@@ -118,34 +118,43 @@ For the owning player, `x` and `y` are the values just written by local input.
 For every other player, Kit has already replaced them with interpolated
 presentation values before `_process` reads them.
 
-## 2. Register the entity scene
+## 2. Declare the game and its avatar
 
-The game script owns the session components and exports the scene used to create
-players:
+The game script, `scripts/hello.odin`, holds the network stack and exports the
+scene each player's square is made from:
 
 ```odin
 import actors "actors"
 
 HelloNet :: struct {
-	owner: gd.Node2d,
-	ses:   ksess.Session,
-	comms: kcomms.Comms,
-	boot:  kboot.Boot,
-
-	player_scene: ^gd.Resource `gd:"entity=actors.Player:1"`,
+	owner:        gd.Node2d,
+	ses:          ksess.Session,
+	comms:        kcomms.Comms,
+	boot:         kboot.Boot,
+	player_scene: ^gd.Resource `gd:"entity=actors.Player:1,avatar"`,
 }
 ```
 
-The `entity=actors.Player:1` tag associates wire type `1` with the imported `Player` and generates:
+The `entity=actors.Player:1` tag associates wire type `1` with the imported
+`Player` and generates:
 
 - `hello_net_entities`, which installs the entity factory;
 - `player_spawn`, `player_of`, `player_owned_by`, and `player_mine`;
 - typed `player_ref` handles and `player_all` iteration over live players;
 - optional typed spawn, birth, and free hooks; and
-- scalar probes used by the integration-test harness.
+- read-only probes used by the integration-test harness.
 
-Assign `player.tscn` to `player_scene` in the Inspector. Entity type numbers are
-part of the wire protocol, so keep them stable once compatible builds may meet.
+`avatar` marks `Player` as the body each player gets. Assign `player.tscn` to
+`player_scene` in the Inspector. Entity type numbers are part of the wire
+protocol, so keep them stable once compatible builds may meet.
+
+Because the struct has exactly one direct `Session`, `Comms`, and `Boot`,
+scriptgen also generates the game-network facade (`hello_net_attach`,
+`hello_net_frame`, `hello_net_detach`) and the
+[default session flow](boot.md#the-default-session-flow): the four lobby
+handlers `hello_net_on_host`, `hello_net_on_join`, `hello_net_on_start`, and
+`hello_net_on_chat`, plus `hello_net_spawn_avatar`. The game writes none of
+them.
 
 ## 3. Attach the standard stack
 
@@ -163,153 +172,89 @@ hello_net_ready :: proc(self: ^HelloNet) {
 			min_players = 1,
 		},
 		kboot.network_profile(.Friends_Coop),
-	) {return}
-}
-```
-
-Because the struct has one direct `Boot`, `Session`, and `Comms`, scriptgen
-creates this game-network facade automatically. `hello_net_attach` creates
-the stock UI, initializes the Godot transport adapter, wires session and chat,
-installs `hello_net_entities`, and connects the standard signal methods.
-`Options.env = "HELLO"` also defines the prefix for launch settings such as
-`HELLO_PORT`, `HELLO_NAME`, `HELLO_TOKEN`, and the link simulator variables used
-later in this guide; each is also accepted on the command line as `--port`,
-`--name`, `--token`, and so on (see [Launch settings](boot.md#launch-settings)). `.Friends_Coop` states the trust model: players may author
-their owner-streamed movement, while the host owns reliable shared state and
-validates commands. Omitting the third argument selects the same profile, but
-naming it makes the game's intent visible.
-
-The individual `boot_attach` and `hello_net_entities` calls remain available
-for a custom shell, but the common path does not need to order them by hand.
-Read [Network profiles](profiles.md) before promoting fast state to a
-server-authoritative simulation or deploying a dedicated authority.
-
-## 4. Host, join, and start
-
-The stock lobby calls these `@(gd_method)` procedures. Authority-specific
-lifecycle work remains explicit: only the host creates the initial entities and
-starts replication.
-
-```odin
-@(gd_method)
-hello_net_on_host :: proc(self: ^HelloNet) {
-	if kboot.boot_phase(&self.boot) != .Menu {return}
-	if !kboot.boot_host(
-		&self.boot,
-		kboot.boot_port(&self.boot, 4242),
-		kboot.boot_name(&self.boot, "player"),
-	) {return}
-	hello_net_on_start(self)
-}
-
-@(gd_method)
-hello_net_on_join :: proc(self: ^HelloNet) {
-	if kboot.boot_phase(&self.boot) != .Menu {return}
-	kboot.boot_join(
-		&self.boot,
-		"127.0.0.1",
-		kboot.boot_port(&self.boot, 4242),
-		kboot.boot_token(&self.boot),
-		kboot.boot_name(&self.boot, "player"),
-	)
-}
-
-@(gd_method)
-hello_net_on_start :: proc(self: ^HelloNet) {
-	if !self.ses.is_host || kboot.boot_phase(&self.boot) == .Playing {return}
-	for _, player in self.ses.players {
-		if player.connected {spawn_player(self, player.id)}
+	) {
+		return
 	}
-	ksess.session_start_replicating(&self.ses)
 }
 ```
 
-The full example also supports relay-backed join codes. Address-based hosting is
-enough for the first run; see [Native ENet join codes](netgd.md#native-enet-join-codes)
-when you need the relay flow.
+`hello_net_attach` creates the stock lobby and chat, initializes the Godot
+transport adapter, wires session and chat, installs `hello_net_entities`, and
+connects the lobby's buttons to the handlers. `Options.env = "HELLO"` turns on
+the [launch settings](boot.md#launch-settings) and names their environment
+variables: `HELLO_ROLE`, `HELLO_PORT`, `HELLO_NAME`, `HELLO_TOKEN`, and the link
+simulator variables used later in this guide. Each is also accepted on the
+command line as `--role`, `--port`, and so on. When `role` is set, the attach
+hosts or joins before it returns, exactly as pressing the button would.
 
-## 5. Spawn one player entity per seat
+`min_players = 1` lets the host start the game as soon as it hosts; players who
+join later get their square when they arrive. With the default of 2, the host
+waits in the lobby and presses **Start** once enough players have joined.
 
-Spawning has two stages: create and initialize the entity locally, then send its
-spawn record.
+`.Friends_Coop` states the trust model: players may author their
+owner-streamed movement, while the host owns reliable shared state and
+validates commands. Omitting the third argument selects the same profile, but
+naming it makes the game's intent visible. Read [Network profiles](profiles.md)
+before promoting fast state to a server-authoritative simulation or deploying a
+dedicated authority.
 
-```odin
-spawn_player :: proc(self: ^HelloNet, pid: knet.Player_Id) {
-	if _, exists := player_owned_by(&self.boot, pid); exists {return}
-	p, id := player_spawn(&self.boot, owner = pid)
-	p.pid = u8(pid)
-	p.x = 120 + f32(u64(pid) % 8) * 56
-	p.y = 180
-	kboot.boot_spawn_send(&self.boot, id)
-}
-```
+## 4. What the default session flow does
 
-`player_spawn` uses the generated factory and returns a typed pointer.
-`boot_spawn_send` serializes the initialized fields. Call it only after all
-spawn-time values have been assigned.
+| Moment | Default behavior |
+| --- | --- |
+| **Host** | From the menu, host on the `port` setting (4242 by default) under the `name` setting, with a join code when a `relay` is configured, then start at once when `min_players` is 1. |
+| **Join** | From the menu, join by code when one was typed in the lobby (or given as the `code` setting) and a relay is configured; otherwise join the `address` setting (127.0.0.1 by default) on the `port` setting. |
+| **Start** | Once, on the host: spawn one avatar for every connected player (not spectators, not a dedicated server), then start replicating. |
+| **Chat** | Send the chat box's text, except from the menu. |
+| A player joins mid-game | The host spawns their avatar unless they are reclaiming a seat they already had. |
+| Play begins / ends | The lobby hides when the world reaches this window and comes back when the session returns to the menu. |
 
-Finish this transaction in the same frame, before pumping the session. If initialization cannot finish,
-call `kboot.boot_spawn_cancel(&self.boot, id)` before returning. Cancellation
-releases the draft locally without announcing an entity or firing its born
-hook. It cannot cancel an already announced authoritative entity; use
-`player_despawn` for that. The explicit pair also lets a game configure values
-from several sources before committing them together. World catch-up and save
-snapshots omit unfinished drafts; their initial ownership and blob data travel
-with the committed spawn.
+Each avatar is spawned by the generated `hello_net_spawn_avatar(self, seat)`,
+which creates a `Player`, calls `player_seated` (next section) to set its
+spawn-time fields, and then sends the spawn.
 
-When a player joins after the game has started, an authority-only generated
-event half creates that player's entity:
+## 5. Set up each player's square
+
+`player_seated` runs on the host for each new square, after the entity is
+created and before its spawn is sent:
 
 ```odin
 @(gd_half)
-hello_net_player_joined_then :: proc(
-	self: ^HelloNet,
-	id: knet.Player_Id,
-	rejoin: bool,
-) {
-	if kboot.boot_phase(&self.boot) == .Playing && !rejoin {
-		spawn_player(self, id)
-	}
+player_seated :: proc(game: ^HelloNet, self: ^actors.Player, seat: knet.Player_Id) {
+	self.pid = u8(seat)
+	self.x = 120 + f32(u64(seat) % 8) * 56
+	self.y = 180
 }
 ```
 
-The `_then` suffix is significant: script generation routes this consequence on
-the authority. The proc still contains the game-specific decision about whether
-this event needs a new entity.
+`seat` is the player the square belongs to. Every window receives these values
+together with the square. Without `player_seated`, an avatar keeps its scene's
+default values.
 
 ## 6. Present an initialized entity
 
-`player_born` receives the typed player after its spawn fields have been applied,
-on both the host and clients. Place and color the node here so its first
-rendered frame already shows the right player:
-
-Put this callback in `scripts/player_hooks.odin`, beside the game, and import
-`actors "actors"`. The reusable entity package then needs no import of its game.
+`player_born` receives the typed player after its spawn fields have been
+applied, on both the host and clients. Place and color the node here so its
+first rendered frame already shows the right player:
 
 ```odin
 @(gd_half)
-player_born :: proc(
-	game: ^HelloNet,
-	self: ^actors.Player,
-	id: knet.Net_Id,
-	owner: knet.Player_Id,
-) {
-	_ = id
-	_ = owner
-	hues := [4]gd.Color{
-		{0.9, 0.5, 0.2, 1}, {0.3, 0.7, 0.9, 1},
-		{0.5, 0.9, 0.4, 1}, {0.9, 0.4, 0.7, 1},
-	}
+player_born :: proc(game: ^HelloNet, self: ^actors.Player, id: knet.Net_Id, owner: knet.Player_Id) {
+	hues := [4]gd.Color{{0.9, 0.5, 0.2, 1}, {0.3, 0.7, 0.9, 1}, {0.5, 0.9, 0.4, 1}, {0.9, 0.4, 0.7, 1}}
 	gd.polygon2d_set_color(self.skin, hues[int(self.pid) % 4])
 	gd.node2d_set_position(cast(gd.Node2d)self.owner, {self.x, self.y})
-	gd.set_bool(cast(gd.Object)game.boot.ui.root, "visible", false)
 }
 ```
 
-On the host, this hook runs inside `boot_spawn_send`, before it returns. On a
-client, it runs when the received spawn is dispatched. Godot `_ready` and the
+Both procedures take the game as their first parameter, so they live in
+`hello.odin` beside it rather than in the `actors` package, which needs no
+import of its game.
+
+On the host, `player_born` runs inside the spawn's send, before it returns. On
+a client, it runs when the received spawn is dispatched. Godot `_ready` and the
 optional `player_spawned` hook run earlier, while the node still has its scene
-defaults; reserve them for work that does not depend on initialized spawn fields.
+defaults; reserve them for work that does not depend on initialized spawn
+fields.
 
 Kit already tracks ownership and live entities. Use `player_mine(&self.boot)`
 to find the local player's body instead of maintaining a `me` pointer and
@@ -318,39 +263,34 @@ an ID or typed reference, and `player_all` to iterate players.
 
 ## 7. Pump the session and move the local player
 
-The generated network pump must run once per active frame. It advances the
+The generated network frame must run once per frame. It advances the
 transport, session, replication clocks, chat, and any attached simulation lane,
 then forwards declared session events to their typed halves.
 
 ```odin
 hello_net_process :: proc(self: ^HelloNet, delta: f64) {
-	was := kboot.boot_phase(&self.boot)
-	if was == .Menu {return}
+	hello_net_frame(self, delta, knet.now_s())
 
-	_ = hello_net_frame(self, delta, knet.now_s())
-	if player, ok := player_mine(&self.boot); ok {
-		dx, dy: f32
-		if gd.is_action_pressed("ui_right") {dx += 1}
-		if gd.is_action_pressed("ui_left")  {dx -= 1}
-		if gd.is_action_pressed("ui_down")  {dy += 1}
-		if gd.is_action_pressed("ui_up")    {dy -= 1}
-		player.x = clamp(player.x + dx * 160 * f32(delta), 8, 632)
-		player.y = clamp(player.y + dy * 160 * f32(delta), 8, 352)
+	player, mine := player_mine(&self.boot)
+
+	if !mine {
+		return
 	}
-	if was != .Playing && kboot.boot_phase(&self.boot) == .Playing {
-		gd.print_str("HELLO_STARTED")
-	}
+
+	move := gd.get_vector("ui_left", "ui_right", "ui_up", "ui_down") * SPEED * f32(delta)
+	player.x = clamp(player.x + move.x, 8, 632)
+	player.y = clamp(player.y + move.y, 8, 352)
 }
 ```
 
-`boot_phase` is derived from session state. Read it before and after the pump
-when you need the frame on which a phase changes; do not maintain a second
-`started` flag for the same state.
+Before the game starts, `player_mine` finds no square and the proc returns
+after the network frame.
 
 `hello_net_frame` returns a `kboot.Net_Frame` when you need comms markers or
 the co-op fixed-step count. Use the lower-level `boot_pump` plus
 `hello_net_events` only when event dispatch must occur at a custom point in the
-frame.
+frame. `kboot.boot_phase(&self.boot)` reports where the session stands
+(`.Menu`, `.Connecting`, `.Lobby`, `.Playing`) when game code needs it.
 
 This movement model is intentionally owner-authoritative: a client writes its
 own position directly. It is appropriate for cooperative play among invited
@@ -358,9 +298,51 @@ peers, but the host cannot use these coordinates as cheat-resistant truth. Use
 the [simulation quickstart](quickstart-sim.md) when the authority must derive
 movement from validated inputs.
 
+## 8. Replace a default handler
+
+Every default is replaced by writing a procedure of the same name. Suppose the
+host should greet everyone in chat when the game starts. Write
+`hello_net_on_start` yourself; the other handlers stay generated:
+
+```odin
+@(gd_method)
+hello_net_on_start :: proc(self: ^HelloNet) {
+	if !kboot.boot_can_start(&self.boot) {
+		return
+	}
+
+	for seat in kboot.boot_player_seats(&self.boot) {
+		hello_net_spawn_avatar(self, seat)
+	}
+
+	ksess.session_start_replicating(&self.ses)
+	kcomms.comms_system(&self.comms, "Go!")
+}
+
+@(gd_half)
+hello_net_player_joined_then :: proc(self: ^HelloNet, id: knet.Player_Id, rejoin: bool) {
+	if kboot.boot_late_joiner(&self.boot, id, rejoin) {
+		hello_net_spawn_avatar(self, id)
+	}
+}
+```
+
+A replacement keeps whatever it needs from the default by calling the same
+procedures the generated code calls: `boot_can_start` makes the handler run
+once on the host, `boot_player_seats` lists the players, and
+`hello_net_spawn_avatar` still uses `player_seated`. Because this start is
+your own, scriptgen asks you to say what happens to players who join mid-game:
+the build fails until `hello_net_player_joined_then` is declared, and the
+version above keeps the default behavior.
+
+A replaced handler is a `@(gd_method)`, because the lobby's button calls it by
+name. Writing `hello_net_on_host` or `hello_net_on_join` yourself also turns
+off the automatic `role` handling; the [default session flow
+reference](boot.md#the-default-session-flow) lists every rule.
+
 <a id="8-release-the-stack-on-scene-exit"></a>
 
-## 8. Let the standard stack clean up
+## 9. Let the standard stack clean up
 
 The generated stack cleans up automatically when its script instance is
 finished, including script removal or replacement. No `_exit_tree` boilerplate
@@ -376,7 +358,7 @@ standard Kit cleanup. See [ownership and teardown](boot.md).
 
 ```sh
 HELLO_LATENCY=120 HELLO_JITTER=20 HELLO_LOSS=5 \
-  $GODOT --path examples/hello_net
+  $GODOT --path examples/hello_net -- --role=join
 ```
 
 The values are one-way latency in milliseconds, jitter in milliseconds, and
@@ -386,7 +368,8 @@ Under latency, the local square should still respond immediately while the
 remote square follows on its interpolation timeline.
 
 The example's automated test launches real headless processes, verifies the
-replicated state, and exercises join codes:
+replicated state through generated probes, and joins by address and by join
+code:
 
 ```sh
 bash examples/hello_net/run.sh

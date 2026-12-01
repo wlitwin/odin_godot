@@ -7,8 +7,11 @@ validated inputs; the owning client runs the same tick code locally before the
 authority replies.
 
 The completed example is `examples/hello_sim`. Its session, lobby, entity
-factory, spawn flow, chat, and reconnect setup follow `examples/hello_net`.
-The steps below change movement state and its input path.
+factory, chat, and reconnect setup follow `examples/hello_net`, including the
+[default session flow](boot.md#the-default-session-flow): the game writes no
+Host, Join, Start, or chat handler, and its `player_seated` and `player_born`
+procedures are the same as hello_net's. The steps below change movement state
+and its input path.
 
 ## What changes
 
@@ -108,11 +111,6 @@ returning `false` then rejects the complete multi-class packet. Use
 
 ## 4. Attach the simulation lane
 
-The complete example also shows [scene variants](boot.md#scene-variants): the
-default square and a diamond share the same `actors.Player` gameplay type.
-Its extra scene field declares `variant=Diamond`; spawning selects it with
-`variant = .Diamond`. The setup below needs only the default scene.
-
 Add a lane beside the existing session components:
 
 ```odin
@@ -123,7 +121,7 @@ HelloSim :: struct {
 	boot:  kboot.Boot,
 	lane:  ksim.Lane,
 
-	player_scene: ^gd.Resource `gd:"entity=actors.Player:1"`,
+	player_scene: ^gd.Resource `gd:"entity=actors.Player:1,avatar"`,
 }
 ```
 
@@ -132,10 +130,13 @@ lane. With the declarations in place, call the generated attach procedure from
 `_ready` to install the entity factory and initialize the lane through Boot:
 
 ```odin
-if !hello_sim_net_attach(self, kboot.Options{
-	title = "HELLO, SERVER AUTHORITY",
-	env = "HELLO",
-}, kboot.network_profile(.Listen_Server_Action)) {return}
+if !hello_sim_net_attach(
+	self,
+	kboot.Options{title = "HELLO, SERVER AUTHORITY", env = "HELLO", min_players = 1},
+	kboot.network_profile(.Listen_Server_Action),
+) {
+	return
+}
 ```
 
 Under that call, `hello_sim_lane_init` is generated from the `@(gd_tick)` and
@@ -169,20 +170,42 @@ and [Simulation tuning](sim.md#tuning).
 ## 5. Remove frame-rate movement
 
 Delete the code that wrote the local player's position from `_process`.
-The generated network pump samples inputs, advances fixed ticks, reconciles
+The generated network frame samples inputs, advances fixed ticks, reconciles
 snapshots, writes presentation values, and forwards declared events before the
 entity's `_process` displays them:
 
 ```odin
 hello_sim_process :: proc(self: ^HelloSim, delta: f64) {
-	if kboot.boot_phase(&self.boot) == .Menu {return}
-	_ = hello_sim_net_frame(self, delta, knet.now_s())
+	hello_sim_net_frame(self, delta, knet.now_s())
 }
 ```
 
-Spawning and reliable state do not require a second code path. The generated
+Spawning and reliable state do not require a second code path. The default
+session flow spawns each player's avatar as in hello_net, and the generated
 factory tracks `Player` entities on the lane because their descriptor contains
 `predict` fields.
+
+## Choose a scene per player
+
+The complete example also shows [scene variants](boot.md#scene-variants): the
+default square and a diamond share the same `actors.Player` gameplay type. A
+second scene field declares the variant:
+
+```odin
+diamond_scene: ^gd.Resource `gd:"entity=actors.Player:1,variant=Diamond"`,
+```
+
+The default flow's avatar spawn asks `player_variant` which scene each player
+gets. It runs on the authority before the avatar is created:
+
+```odin
+@(gd_half)
+player_variant :: proc(game: ^HelloSim, seat: knet.Player_Id) -> Player_Variant {
+	return u64(seat) % 2 == 0 ? .Diamond : .Default
+}
+```
+
+Without `player_variant`, every avatar uses the default scene.
 
 ## Run the example
 
@@ -204,7 +227,8 @@ Run two instances from the editor, as in the
 4. Close the dialog and press **Run Project**.
 
 The `--` ends Godot's own options and passes the rest to the game. `--role`
-picks the door and `--latency=120` gives the joining instance 120 ms of
+makes the instance host or join as the default session flow's Host and Join
+buttons would, and `--latency=120` gives the joining instance 120 ms of
 injected one-way latency through Kit's [launch settings](boot.md#launch-settings).
 
 Alternatively, let the editor finish its initial import, close it, and start the
@@ -234,7 +258,7 @@ Temporary reparenting preserves the existing stack.
 
 ## Run a dedicated authority
 
-The example also exposes a headless server role:
+The default session flow also has a headless server role:
 
 ```sh
 $GODOT --headless --path examples/hello_sim -- --role=serve
@@ -242,13 +266,26 @@ $GODOT --headless --path examples/hello_sim -- --role=serve
 
 `HELLO_ROLE=serve` selects the same role from the environment.
 
-`boot_serve` creates a dedicated infrastructure seat. The seat does not receive
-a player entity and does not participate in host succession. `hello_sim_ready`
-selects `.Dedicated_Competitive` for this role, while ordinary Host uses
-`.Listen_Server_Action`; the dedicated profile also verifies that every input
-class has generated value constraints or an authored validator. A production
-server still needs deployment, discovery, monitoring, restart, and abuse-control
-infrastructure; Kit does not provide a server fleet or matchmaking service.
+The `serve` role starts a dedicated infrastructure seat through `boot_serve`
+and starts the game at once. The seat does not receive a player entity and
+does not participate in host succession; players get their avatars as they
+join. The example runs a stricter network profile for this role, so it reads
+the role before attaching:
+
+```odin
+profile := kboot.Network_Profile.Listen_Server_Action
+
+if kboot.launch_role(ENV) == .Serve {
+	profile = .Dedicated_Competitive
+}
+```
+
+`ENV` is the example's `"HELLO"` launch-setting prefix, the same value it
+passes as `Options.env`. The dedicated profile also verifies that every input
+class has generated value constraints or an authored validator. The example's
+automated test runs this role with two players. A production server still needs
+deployment, discovery, monitoring, restart, and abuse-control infrastructure;
+Kit does not provide a server fleet or matchmaking service.
 
 A listen server uses the same simulation code, but the hosting player controls
 the authority process. Use it for a trust model that permits that player to judge

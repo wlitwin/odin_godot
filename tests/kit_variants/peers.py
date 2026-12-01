@@ -51,11 +51,11 @@ player_test_fire :: proc(self:^Player) -> bool {
 }
 '''
 actor.write_text(source)
-hooks = project / 'scripts/player_hooks.odin'
-source = hooks.read_text()
-needle_hook = '    _ = id'
+game = project / 'scripts/hello.odin'
+source = game.read_text()
+needle_hook = 'player_born :: proc(game: ^HelloSim, self: ^actors.Player, id: knet.Net_Id, owner: knet.Player_Id) {\n'
 assert needle_hook in source
-hooks.write_text(source.replace(needle_hook, '    self.test_boot = &game.boot\n' + needle_hook))
+game.write_text(source.replace(needle_hook, needle_hook + '    self.test_boot = &game.boot\n'))
 driver = project / 'hello_test.gd'
 source = driver.read_text()
 source = source.replace('var phase := "boot"', 'var phase := "boot"\nvar chain_started := false\nvar chain_verified := false\nvar chain_logged := false')

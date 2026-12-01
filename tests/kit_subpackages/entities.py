@@ -37,20 +37,17 @@ def prepare(name):
     project = work / name
     shutil.copytree(root / 'examples' / name, project,
                     ignore=shutil.ignore_patterns('bin', '.godot', '*.gen.odin', '*.dSYM'))
-    # The shipped starters use subpackages. Flatten the isolated copy first
-    # to compare that organization with the equivalent one-package contract.
+    # The shipped starters keep the entity in a subpackage and its avatar and
+    # birth procedures in hello.odin. Flatten the isolated copy first to compare
+    # that organization with the equivalent one-package contract.
     actors = project / 'scripts/actors'
     player = actors / 'player.odin'
-    hooks = project / 'scripts/player_hooks.odin'
     text = player.read_text().replace(f'package {name}_entities', f'package {name}')
-    callback = hooks.read_text()
-    text += '\n' + callback[callback.index('@(gd_half)'):].replace('actors.Player', 'Player')
     (project / 'scripts/player.odin').write_text(text)
     uid = player.with_suffix('.odin.uid')
     if uid.exists():
         uid.rename(project / 'scripts' / uid.name)
     shutil.rmtree(actors)
-    hooks.unlink()
     game = project / 'scripts/hello.odin'
     game.write_text(game.read_text().replace('import actors "actors"\n', '').replace('actors.', ''))
     scene = project / 'player.tscn'
@@ -67,7 +64,7 @@ player_award :: proc(self:^Player, amount:i32) -> (bool, i32) {
 }
 
 '''
-        player.write_text(text.replace('@(gd_half)\nplayer_born', command + '@(gd_half)\nplayer_born'))
+        player.write_text(text + '\n' + command)
         game = project / 'scripts/hello.odin'
         game.write_text(re.sub(r'(?m)^(\s*owner:\s+gd.Node2d[^\n]*\n)',
                               r'\1    command_points: i32,\n', game.read_text(), count=1))
@@ -100,20 +97,25 @@ hello_net_command_points :: proc(self:^HelloNet) -> gd.Int {return gd.Int(self.c
     baseline = generate(project, 'flat')
     source = project / 'scripts/player.odin'
     text = source.read_text()
-    at = text.index('@(gd_half)\nplayer_born')
     actors = project / 'scripts/actors'
     actors.mkdir()
-    (actors / 'player.odin').write_text(text[:at].replace(f'package {name}', f'package {name}_entities'))
+    (actors / 'player.odin').write_text(text.replace(f'package {name}', f'package {name}_entities'))
     uid = source.with_suffix('.odin.uid')
     if uid.exists():
         uid.rename(actors / uid.name)
     source.unlink()
-    hooks = (f'package {name}\nimport gd "godot:godot"\nimport knet "godot:kit/net"\n'
-             'import actors "actors"\n\n' + text[at:].replace('^Player', '^actors.Player'))
-    (project / 'scripts/player_hooks.odin').write_text(hooks)
+    # Move the entity back into its subpackage, and the avatar and birth
+    # procedures into a file of their own beside the game, so the alias check
+    # below sees the entity named from two files.
     game = project / 'scripts/hello.odin'
-    text = game.read_text().replace('import "core:fmt"', 'import "core:fmt"\nimport actors "actors"')
-    game.write_text(re.sub(r'\b(Player|Player_Input)\b', r'actors.\1', text))
+    text = game.read_text().replace('import gd "godot:godot"', 'import actors "actors"\nimport gd "godot:godot"')
+    text = re.sub(r'\b(Player|Player_Input)\b', r'actors.\1', text)
+    # The first avatar procedure and the comment above it start the split.
+    at = text.rindex('\n\n', 0, text.index('@(gd_half)\nplayer_')) + 2
+    game.write_text(text[:at])
+    hooks = (f'package {name}\nimport gd "godot:godot"\nimport knet "godot:kit/net"\n'
+             'import actors "actors"\n\n' + text[at:])
+    (project / 'scripts/player_hooks.odin').write_text(hooks)
     if name == 'hello_net':
         helper = project / 'scripts/commands.odin'
         helper.write_text(helper.read_text().replace('import gd "godot:godot"',

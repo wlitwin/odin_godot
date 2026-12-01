@@ -304,6 +304,11 @@ script_needs :: proc(s: ^Script) -> (n: Gen_Needs) {
         len(s.net_events) > 0
     // The unified `<verb>_cmd` wrappers take the game's one handle (^kboot.Boot)
     // on BOTH models, so any class with commands names kboot.
+    // The default session flow's handlers call kboot and ksess (session
+    // start, the avatar spawn), and its avatar procedures name knet.Player_Id.
+    default_flow := s.flow_host || s.flow_join || s.flow_start || s.flow_chat || s.flow_spawn || s.flow_late_join
+    n.knet |= s.flow_spawn || s.flow_late_join
+    n.ksess |= default_flow
     n.kboot =
         len(s.entities) > 0 ||
         len(s.commands) > 0 ||
@@ -312,7 +317,9 @@ script_needs :: proc(s: ^Script) -> (n: Gen_Needs) {
         s.net_pump ||
         s.net_frame ||
         s.net_detach ||
-        event_boot
+        event_boot ||
+        default_flow ||
+        len(s.probes) > 0 // probe_phase / probe_room_code read the boot
     n.netgd = len(s.std_forwards) > 0
 
     for ex in s.exports {
@@ -2889,6 +2896,10 @@ emit_registration :: proc(b: ^strings.Builder, s: ^Script) {
         }
     }
 
+    // The default session flow's handlers, avatar spawn and late join
+    // (default_flow.odin), for a standard stack that leaves them unwritten.
+    emit_default_flow(b, s, cls, snake)
+
     // ---- generated game-network facade ----------------------------------
     // A conventional shell has one direct Boot, Session, and Comms field; a
     // lane owner has one Lane too. Keep those public (games legitimately read
@@ -2985,6 +2996,9 @@ emit_registration :: proc(b: ^strings.Builder, s: ^Script) {
                 fmt.sbprintf(b, "\tkboot.boot_migration(&self.%s, self, %s_succ_hooks)\n", s.boot_field, snake)
             }
 
+            // Last, with the factory and lane installed: the default flow's
+            // lobby behaviour and the `role` launch setting.
+            emit_default_flow_attach(b, s)
             w(b, "\treturn true\n}\n\n")
         }
 
@@ -3059,6 +3073,35 @@ emit_registration :: proc(b: ^strings.Builder, s: ^Script) {
             upper_t := strings.to_upper(p.tsnake)
 
             switch p.form {
+            case .Phase:
+                fmt.sbprintf(
+                    b,
+                    "@(private = \"file\")\n_%s_%s :: proc(self: ^%s) -> gd.Int {{\n\treturn gd.Int(kboot.boot_phase(&self.%s))\n}}\n\n",
+                    snake,
+                    p.name,
+                    cls,
+                    s.boot_field,
+                )
+            case .Me:
+                fmt.sbprintf(
+                    b,
+                    "@(private = \"file\")\n_%s_%s :: proc(self: ^%s) -> gd.Int {{\n\tif self.%s.ses == nil || !self.%s.ses.joined {{return 0}}\n\treturn gd.Int(self.%s.ses.me)\n}}\n\n",
+                    snake,
+                    p.name,
+                    cls,
+                    s.boot_field,
+                    s.boot_field,
+                    s.boot_field,
+                )
+            case .Room:
+                fmt.sbprintf(
+                    b,
+                    "@(private = \"file\")\n_%s_%s :: proc(self: ^%s) -> string {{\n\treturn kboot.boot_room_code(&self.%s)\n}}\n\n",
+                    snake,
+                    p.name,
+                    cls,
+                    s.boot_field,
+                )
             case .Count:
                 fmt.sbprintf(
                     b,

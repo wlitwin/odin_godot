@@ -555,6 +555,9 @@ Probe_Form :: enum {
     Field, // probe_<kind>_<field>(id) — 0 = my entity of that kind
     Count, // probe_<kind>_count()
     My, // probe_my_<kind>() — my entity's net id, 0 = none
+    Phase, // probe_phase() — kboot.boot_phase as an int (Menu 0 .. Playing 3)
+    Me, // probe_me() — this instance's Player_Id, 0 = no seat
+    Room, // probe_room_code() — kboot.boot_room_code, "" = none
 }
 
 Probe_Info :: struct {
@@ -594,6 +597,10 @@ Entity_Tag :: struct {
     freed:                                         string, // <target_snake>_freed
     born:                                          string, // <target_snake>_born — Ev_Spawned time (fields SET; the dress),
     // dispatched typed from the generated <game>_events
+    // The default flow's avatar procedures (avatar kinds only), called by the
+    // generated `<game>_spawn_avatar` on the authority:
+    seated:                                        string, // <target_snake>_seated(game, self, seat) — spawn fields, before the send
+    variant_hook:                                  string, // <target_snake>_variant(game, seat) -> <Kind>_Variant — the scene, before creation
     has_tick:                                      bool, // the target declares @(gd_tick) — the kinds row carries its Sim_Set
     has_net_id:                                    bool, // pointer lifecycle helpers may address self.net_id
     has_owner_stream:                              bool, // generate typed teleport only for session owner-stream kinds
@@ -819,6 +826,22 @@ Script :: struct {
     probes:                                       [dynamic]Probe_Info, // generated acid probes (resolve_probes; bodies emitted by generate)
     event_halves:                                 [dynamic]Event_Half, // session-event halves (resolve_session_events) — the generated `<snake>_events` dispatch
     embodied:                                     string, // `<snake>_embodied(self, id)` — MY avatar-kind entity was born (resolve_entities; needs an `avatar` kind)
+
+    // The default session flow (resolve_default_flow, standard stacks only).
+    // flow_<handler> = scriptgen generates `<snake>_on_<handler>`; the *_call
+    // fields name the proc the generated code calls, generated or written.
+    flow_host:                                    bool,
+    flow_join:                                    bool,
+    flow_start:                                   bool,
+    flow_chat:                                    bool,
+    flow_role:                                    bool, // the generated attach starts the `role` launch setting
+    flow_host_call:                               string,
+    flow_join_call:                               string,
+    flow_start_call:                              string,
+    flow_spawn:                                   bool, // generate `<snake>_spawn_avatar` for entities[flow_avatar]
+    flow_avatar:                                  int,
+    flow_spawn_call:                              string, // the spawn proc the defaults call ("" = none: no avatar kind)
+    flow_late_join:                               bool, // the generated `_<snake>_std_player_joined_then`
 
     // Migration halves (resolve_migration): the host-migration dance's four
     // name-paired seams — kboot.boot_migration's generated hook table. "" =
@@ -2653,6 +2676,10 @@ resolve_module_kit :: proc(ctx: ^Module_Ctx) {
             // the explicit lower-level API; there is no safe field to guess.)
             for s in all {
                 resolve_net_facade(s, proc_names)
+                // The default session flow needs the facade's verdict (a
+                // standard stack, a generated attach) and runs before the
+                // unpaired-half check, which reads its claims.
+                resolve_default_flow(s, proc_names)
             }
 
             // Last, with every pass's claims in: the halves that paired with

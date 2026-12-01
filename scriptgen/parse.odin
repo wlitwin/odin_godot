@@ -2660,23 +2660,38 @@ check_unpaired_halves :: proc(idx: ^map[string]Half_Candidate, scripts: []^Scrip
         // event, trims to a prefix no script bears).
         hook := false
 
-        for suffix in ([?]string{"_spawned", "_freed"}) {
+        for suffix in ([?]string{"_spawned", "_freed", "_seated", "_variant"}) {
             if !strings.has_suffix(name, suffix) {
                 continue
             }
 
             t, known := by_snake[strings.trim_suffix(name, suffix)]
 
-            if !known {
+            // `<game>_seated` on a game shell is the session-event half, not
+            // an avatar procedure; the general message below covers it.
+            if !known || (suffix == "_seated" && t.boot_field != "") {
                 continue
+            }
+
+            role: string
+
+            switch suffix {
+            case "_spawned":
+                role = "spawn hook"
+            case "_freed":
+                role = "free hook"
+            case "_seated":
+                role = "avatar seating procedure"
+            case:
+                role = "avatar scene choice"
             }
 
             error_at(
                 loc,
-                "@(gd_half) %q is %s's %s hook, but no scene field declares `entity=Name:id` for %s — the entity table is what dispatches it, so it would never fire. Tag the scene export, or rename the proc.",
+                "@(gd_half) %q is %s's %s, but no scene field declares `entity=Name:id` for %s — the entity table is what dispatches it, so it would never fire. Tag the scene export, or rename the proc.",
                 name,
                 t.struct_name,
-                suffix == "_spawned" ? "spawn" : "free",
+                role,
                 t.struct_name,
             )
             hook = true
@@ -2798,24 +2813,25 @@ pairing_surface :: proc(t: ^Script, scripts: []^Script) -> string {
         append(&names, fmt.tprintf("%s_%s_edge", snake, strings.join(r.path, "_", context.temp_allocator)))
     }
 
-    tagged := false
+    tagged, avatar := false, false
 
     for other in scripts {
         for ent in other.entities {
             if ent.target == t.struct_name {
                 tagged = true
-                break
+                avatar |= ent.avatar
             }
-        }
-
-        if tagged {
-            break
         }
     }
 
     if tagged {
         append(&names, fmt.tprintf("%s_spawned", snake))
         append(&names, fmt.tprintf("%s_freed", snake))
+    }
+
+    if avatar {
+        append(&names, fmt.tprintf("%s_seated", snake))
+        append(&names, fmt.tprintf("%s_variant", snake))
     }
 
     if t.boot_field != "" {
@@ -3095,6 +3111,51 @@ resolve_entities :: proc(
                 ),
             )
         }
+
+        // `<t>_seated` and `<t>_variant` — the default flow's avatar
+        // procedures. resolve_default_flow decides later whether a generated
+        // spawn calls them; here they are paired and their shapes checked.
+        st_name := strings.concatenate({tsnake, "_seated"})
+
+        if cand, found := idx[st_name]; found {
+            if validate_avatar_hook(cand, st_name, s, target, e, seated = true) {
+                e.seated = st_name
+            }
+
+            cand.claimed = true
+            idx[st_name] = cand
+        } else {
+            demand_half(
+                procs,
+                st_name,
+                fmt.tprintf(
+                    "%s's avatar seating procedure, called by %s's generated avatar spawn",
+                    e.target,
+                    s.struct_name,
+                ),
+            )
+        }
+
+        va_name := strings.concatenate({tsnake, "_variant"})
+
+        if cand, found := idx[va_name]; found {
+            if validate_avatar_hook(cand, va_name, s, target, e, seated = false) {
+                e.variant_hook = va_name
+            }
+
+            cand.claimed = true
+            idx[va_name] = cand
+        } else {
+            demand_half(
+                procs,
+                va_name,
+                fmt.tprintf(
+                    "%s's avatar scene choice, called by %s's generated avatar spawn",
+                    e.target,
+                    s.struct_name,
+                ),
+            )
+        }
     }
 
     // `<game>_embodied(self, id)` — I inhabit a body now: an AVATAR-kind entity
@@ -3132,6 +3193,120 @@ resolve_entities :: proc(
         cand.claimed = true
         idx[em_name] = cand
     }
+}
+
+// The default flow's two avatar procedures, checked for one entity kind:
+//   <t>_seated  :: proc(game: ^Game, self: ^Kind, seat: knet.Player_Id)
+//   <t>_variant :: proc(game: ^Game, seat: knet.Player_Id) -> <Kind>_Variant
+// Both need an `avatar` kind; `_variant` also needs a kind with scene variants.
+@(private = "file")
+validate_avatar_hook :: proc(
+    cand: Half_Candidate,
+    name: string,
+    game_script, target_script: ^Script,
+    e: Entity_Tag,
+    seated: bool,
+) -> bool {
+    loc := Loc {
+        path = cand.path,
+        line = cand.line,
+    }
+    game, target := game_script.struct_name, target_script.struct_name
+    what := seated ? "sets an avatar's spawn fields" : "chooses an avatar's scene"
+
+    if !e.avatar {
+        error_at(
+            loc,
+            "%s %s, but %s is not an avatar kind, so the default flow never spawns one for a player. Add `avatar` to the entity tag on %s.%s (`gd:\"entity=...:%d,avatar\"`), or rename the procedure if it is not for the default flow.",
+            name,
+            what,
+            target,
+            game,
+            e.field,
+            e.type_id,
+        )
+        return false
+    }
+
+    if !seated && len(e.scenes) < 2 {
+        error_at(
+            loc,
+            "%s chooses between %s's scene variants, but %s has only its default scene. Add a variant scene field (`gd:\"entity=...:%d,variant=Name\"`), or remove %s.",
+            name,
+            target,
+            target,
+            e.type_id,
+            name,
+        )
+        return false
+    }
+
+    if has_attr(cand.vd, "gd_command") || has_attr(cand.vd, "gd_method") || has_attr(cand.vd, "gd_rpc") {
+        error_at(
+            loc,
+            "%s must be a plain proc marked @(gd_half): the generated avatar spawn calls it, and it is never registered with Godot",
+            name,
+        )
+        return false
+    }
+
+    types := make([dynamic]string, context.temp_allocator)
+
+    if cand.pt.params != nil {
+        for f in cand.pt.params.list {
+            t := strings.trim_space(node_text(cand.src, f.type))
+
+            for _ in 0 ..< max(1, len(f.names)) {
+                append(&types, t)
+            }
+        }
+    }
+
+    results := make([dynamic]string, context.temp_allocator)
+
+    if cand.pt.results != nil {
+        for f in cand.pt.results.list {
+            t := strings.trim_space(node_text(cand.src, f.type))
+
+            for _ in 0 ..< max(1, len(f.names)) {
+                append(&results, t)
+            }
+        }
+    }
+
+    ok: bool
+    shape: string
+
+    if seated {
+        shape = fmt.tprintf("proc(game: ^%s, self: ^%s, seat: knet.Player_Id)", game, target)
+        ok =
+            len(types) == 3 &&
+            len(results) == 0 &&
+            module_type_matches(cand.path, cand.imports, types[0], game_script) &&
+            module_type_matches(cand.path, cand.imports, types[1], target_script) &&
+            type_base(types[2]) == "Player_Id"
+    } else {
+        variant := entity_variant_type(e)
+        shape = fmt.tprintf("proc(game: ^%s, seat: knet.Player_Id) -> %s", game, variant)
+        ok =
+            len(types) == 2 &&
+            len(results) == 1 &&
+            module_type_matches(cand.path, cand.imports, types[0], game_script) &&
+            type_base(types[1]) == "Player_Id" &&
+            results[0] == variant
+    }
+
+    if !ok {
+        error_at(
+            loc,
+            "%s: expected `%s` — the game param is the struct carrying the entity= tags, and the generated avatar spawn passes the seat's Player_Id",
+            name,
+            shape,
+        )
+        return false
+    }
+
+    return true
 }
 
 // `<game>_embodied(self: ^Game, id: knet.Net_Id)` — shape check.
@@ -4085,20 +4260,24 @@ probe_scalar :: proc(type_text: string) -> (float, boolish, ok: bool) {
 // The generated acid probes — the mechanical half of every game's hand-written
 // queries.odin, synthesized as real @(gd_method)s so the test driver reads
 // what this peer SEES with no game code. Per `entity=` kind: count, my-id,
-// and one per replicated scalar field. Needs the boot (the census resolves
+// and one per replicated scalar field. Every class with a Boot field also gets
+// three session probes: probe_phase (kboot.boot_phase as 0..3), probe_me (this
+// instance's Player_Id, 0 before it holds a seat) and probe_room_code (the
+// minted join code, "" until one exists). Needs the boot (the census resolves
 // through it); a hand-written proc wearing a probe's name wins, name by name.
 // Not called under -no-probes (export builds), so the methods exist only in
 // development and test builds unless an export opts in.
 resolve_probes :: proc(s: ^Script, by_struct: map[string]^Script, taken: map[string]Proc_Site) {
-    if s.boot_field == "" || len(s.entities) == 0 {
+    if s.boot_field == "" {
         return
     }
 
     vi_int, iok := map_variant("gd.Int")
     vi_float, fok := map_variant("gd.Float")
+    vi_string, sok := map_variant("gd.String")
 
-    if !iok || !fok {
-        return // unreachable: both are core Variant types
+    if !iok || !fok || !sok {
+        return // unreachable: all three are core Variant types
     }
 
     add :: proc(s: ^Script, taken: map[string]Proc_Site, p: Probe_Info, args: ..Arg) -> bool {
@@ -4120,6 +4299,11 @@ resolve_probes :: proc(s: ^Script, by_struct: map[string]^Script, taken: map[str
             ret       = p.form == .Field && p.float ? _probe_vi_float : _probe_vi_int,
         }
 
+        if p.form == .Room {
+            m.ret = _probe_vi_string
+            m.ret_type = "string"
+        }
+
         for a in args {
             append(&m.args, a)
         }
@@ -4131,11 +4315,16 @@ resolve_probes :: proc(s: ^Script, by_struct: map[string]^Script, taken: map[str
 
     _probe_vi_int = vi_int
     _probe_vi_float = vi_float
+    _probe_vi_string = vi_string
     id_arg := Arg {
         name      = "id",
         type_text = "gd.Int",
         vi        = vi_int,
     }
+
+    add(s, taken, Probe_Info{form = .Phase, name = "probe_phase"})
+    add(s, taken, Probe_Info{form = .Me, name = "probe_me"})
+    add(s, taken, Probe_Info{form = .Room, name = "probe_room_code"})
 
     for e in s.entities {
         tsnake := entity_helper(e)
@@ -4195,6 +4384,8 @@ resolve_probes :: proc(s: ^Script, by_struct: map[string]^Script, taken: map[str
 _probe_vi_int: Variant_Info
 @(private = "file")
 _probe_vi_float: Variant_Info
+@(private = "file")
+_probe_vi_string: Variant_Info
 
 // The four standard transport forwards, written by nobody: a kboot.Boot
 // field on the script struct declares them. Every session game wrote the

@@ -90,11 +90,154 @@ and `on_chat`) and four transport-forwarding methods (`on_packet`,
 `on_peer_left`, `on_net_up`, and `on_net_down`). Its zero value selects those
 standard names.
 
-The game implements the UI methods because hosting, joining, starting, and chat
-policy are game-specific. Script generation supplies the four transport
-forwarders from the `boot: kboot.Boot` field. A hand-written method with the
-same name overrides a generated forward. Literal method names are checked at
-build time; use an empty string only when intentionally skipping a signal.
+Script generation supplies the four transport forwarders from the
+`boot: kboot.Boot` field, and the four UI methods through the
+[default session flow](#the-default-session-flow) when the class has the
+standard stack. A hand-written method with the same name overrides the
+generated one. Literal method names are checked at build time; use an empty
+string only when intentionally skipping a signal.
+
+## The default session flow
+
+A game script with the standard stack (one direct `Boot`, `Session`, and
+`Comms`, plus one `Lane` for a simulation game) gets a generated default for
+each lobby handler it does not write, an avatar spawn, late-join handling, the
+`role` launch setting, and a lobby that follows the game's phase.
+`examples/hello_net` writes none of the handlers.
+
+### The handlers
+
+| Handler | Default |
+| --- | --- |
+| `<game>_on_host` (Host button) | `kboot.boot_default_host`: only from `.Menu`, host on the default port under the `name` setting; with a relay configured, host with a join code (`boot_host_coded`). When it hosts and `Options.min_players` is 1, it then calls `<game>_on_start`; otherwise the host waits for **Start**, which the lobby shows once `min_players` players are connected. |
+| `<game>_on_join` (Join button) | `kboot.boot_default_join`: only from `.Menu`. With a join code (the lobby's code field, else the `code` setting) and a relay configured, join by code (`boot_join_code`); otherwise join `boot_address` on the default port (`boot_join`). Both pass the `name` setting and `boot_token`. |
+| `<game>_on_start` (Start button) | Only when `kboot.boot_can_start` (this instance is the authority and has not started replicating): call `<game>_spawn_avatar` for every seat in `kboot.boot_player_seats` (connected players; no spectators, no dedicated server seat; sorted by `Player_Id`), then `ksess.session_start_replicating`. |
+| `<game>_on_chat` (chat box) | `kboot.boot_default_chat`: `boot_chat`, except from `.Menu`. |
+
+The generated handlers are ordinary public procedures, so game code can call
+them, for example `hello_net_on_start(self)`.
+
+**Late join.** When the game declares no `<game>_player_joined_then` and an
+avatar spawn exists, the generated event dispatch runs, on the authority, for
+each joined player: if `kboot.boot_late_joiner(&self.boot, id, rejoin)` (the
+game has started, the player is not reclaiming an earlier seat, and the seat
+is a player), call `<game>_spawn_avatar(self, id)`.
+
+**Role.** When `on_host` and `on_join` are both the defaults and the attach is
+generated, `<game>_net_attach` ends by reading the `role` launch setting
+(`kboot.boot_role`): `host` calls `<game>_on_host`, `join` calls
+`<game>_on_join`, and `serve` runs a dedicated authority
+(`kboot.boot_default_serve`, which calls `boot_serve` on the default port) and
+then calls `<game>_on_start`. Unset does nothing; any other value logs a
+warning. The role starts before attach returns, so set up any game state the
+start depends on before calling attach. A game that reads `role` before attach,
+for example to pick a network profile for `serve`, uses
+`kboot.launch_role(env)`.
+
+**Lobby.** When any of the four handlers is generated, the attach calls
+`kboot.boot_default_flow(&self.boot)`. It sets `Boot.lobby_follows`, so
+`boot_pump` hides the lobby when the phase reaches `.Playing` and shows it
+again when the phase returns to `.Menu` (a failed or refused join, a kick).
+The rule acts on phase changes only; a game may still show or hide the lobby
+in between. While the lobby is hidden, a join code minted for this host is
+posted to chat. `boot_default_flow` also shows the lobby's join-code field
+when a relay is configured. Any game can set `self.boot.lobby_follows = true`
+after attach to get the same lobby behavior.
+
+### The avatar
+
+Tag the scene of the kind each player controls `avatar`:
+
+```odin
+player_scene: ^gd.Resource `gd:"entity=actors.Player:1,avatar"`,
+```
+
+With exactly one avatar kind, scriptgen generates
+`<game>_spawn_avatar(self: ^Game, seat: knet.Player_Id) -> bool`. On the
+authority, when `kboot.boot_needs_avatar` reports that the seat is a connected
+player with no avatar of that kind, it creates the avatar owned by `seat`,
+calls the kind's optional procedures, and sends the spawn. It returns whether
+it spawned one. Two optional `@(gd_half)` procedures customize it:
+
+```odin
+// After creation, before the spawn is sent: set spawn-time fields.
+@(gd_half)
+player_seated :: proc(game: ^My_Game, self: ^actors.Player, seat: knet.Player_Id) {
+	self.x = 120 + f32(u64(seat) % 8) * 56
+}
+
+// Before creation, for a kind with scene variants: choose the scene.
+@(gd_half)
+player_variant :: proc(game: ^My_Game, seat: knet.Player_Id) -> Player_Variant {
+	return u64(seat) % 2 == 0 ? .Diamond : .Default
+}
+```
+
+Both run on the authority only. Without `<kind>_seated`, an avatar keeps its
+scene's default field values; without `<kind>_variant`, it uses the default
+scene. The name follows the kind's entity helpers (`player_spawned`,
+`player_born`, `player_freed`): `_seated` is the moment an avatar is given to
+its seat. It is a different procedure from the game's `<game>_seated` session
+event half, which reports that this instance holds a seat.
+
+With no avatar kind, there is no spawn procedure and no late-join handling,
+and the default start only starts replicating. With two or more avatar kinds,
+write `<game>_spawn_avatar` yourself to choose; the default start and late join
+then call it.
+
+### Replacing a default
+
+Hand-written code always wins, name by name:
+
+- Write `@(gd_method) <game>_on_host` (or `_on_join`, `_on_start`,
+  `_on_chat`) to replace that handler alone. A procedure with one of these
+  names but without `@(gd_method)` is a build error, because the lobby calls
+  handlers by name.
+- Writing `on_host` or `on_join` turns off the `role` handling; the game then
+  reads `role` itself if it wants one.
+- Writing `on_start` while an avatar spawn exists requires declaring
+  `<game>_player_joined_then` as well, so the game decides what happens to
+  players who join mid-game. To keep the default behavior there, call
+  `<game>_spawn_avatar(self, id)` when `kboot.boot_late_joiner` is true.
+- Write `<game>_spawn_avatar(self, seat)` to replace the spawn; the default
+  start and late join call yours, and `<kind>_seated` and `<kind>_variant`
+  are then build errors because nothing would call them.
+- Writing all four handlers turns off the lobby behavior and the `role`
+  handling. With an avatar kind, `<game>_spawn_avatar` is still generated for
+  your handlers to call.
+- A hand-written `<game>_net_attach` gets neither the lobby behavior nor the
+  `role` handling; call `kboot.boot_default_flow` and switch on
+  `kboot.boot_role` in it.
+
+A replacement can call the same Kit procedures as the generated code:
+
+| Procedure | Use |
+| --- | --- |
+| `boot_default_host(b) -> bool` | Host as the default does; true when hosting started. |
+| `boot_default_join(b) -> bool` | Join by code or address as the default does; true when the join started. |
+| `boot_default_serve(b) -> bool` | Run a dedicated authority on the default port. |
+| `boot_default_chat(b, text)` | Send chat outside the menu. |
+| `boot_can_start(b) -> bool` | True on the authority before replication starts. |
+| `boot_player_seats(b) -> []knet.Player_Id` | Connected player seats, sorted; temp-allocated. |
+| `boot_needs_avatar(b, type, seat) -> bool` | The seat is a connected player with no entity of `type`. |
+| `boot_late_joiner(b, id, rejoin) -> bool` | A new player joined after the game started. |
+| `boot_default_flow(b)` | The lobby behavior above. |
+| `boot_role(b)`, `launch_role(env)` | The `role` setting as a `Launch_Role` (`.None`, `.Host`, `.Join`, `.Serve`). |
+
+### Connection settings
+
+The defaults read the [launch settings](#launch-settings) `role`, `port`,
+`name`, `token`, `address`, `relay`, and `code`, so they need `Options.env`.
+Three `Options` fields set the values used when a setting is unset:
+
+| Option | Used when | Zero value |
+| --- | --- | --- |
+| `Options.port` | `port` is unset | `kboot.DEFAULT_PORT` (4242) |
+| `Options.address` | `address` is unset | `kboot.DEFAULT_ADDRESS` (`127.0.0.1`) |
+| `Options.relay` | `relay` is unset | no relay, so no join codes |
+
+`boot_default_port(b)`, `boot_address(b)`, `boot_relay(b)`, and `boot_code(b)`
+return the values the defaults use.
 
 ## Count time in net ticks, not frames
 
@@ -169,7 +312,8 @@ re-seat the player.
 
 `boot_phase` is current state, not an event. To run work once when the world
 arrives, read the phase before `<game>_net_frame` and compare it with the phase
-after the frame call. See `examples/hello_sim`.
+after the frame call. The default session flow's lobby rule works this way
+inside `boot_pump`.
 
 ## Teardown
 
@@ -268,7 +412,9 @@ Its authority holds an infrastructure seat with no avatar or roster row. The
 seat does not count toward player gates, and host migration is disabled; see
 [session.md](session.md). Start the world automatically when
 `session_count(players_only = true)` reaches the game's threshold, as the
-`serve` role in `examples/slopball` does.
+`serve` role in `examples/slopball` does. With the default session flow, the
+`serve` role starts the world at once and players get avatars as they join
+(`examples/hello_sim`).
 
 ### Spectator
 
@@ -276,7 +422,8 @@ seat does not count toward player gates, and host migration is disabled; see
 receives the game state, can join a full room, does not count toward player
 gates, and is receive-only after admission. See
 [session.md's spectator rules](session.md). Skip spectators in avatar spawn
-loops with `!p.spectator`, just as those loops exclude `dedicated` seats.
+loops with `!p.spectator`, just as those loops exclude `dedicated` seats;
+`boot_player_seats` and the default session flow already do.
 
 ## Transport forwards
 
@@ -296,10 +443,21 @@ settings:
 
 | Setting | Read by | Environment variable | Command-line argument |
 | --- | --- | --- | --- |
-| port | `boot_port(b, def)` | `MY_PORT` | `--port` |
+| port | `boot_port(b, def)`, `boot_default_port(b)` | `MY_PORT` | `--port` |
 | player name | `boot_name(b, def)` | `MY_NAME` | `--name` |
 | identity token | `boot_token(b)` | `MY_TOKEN` | `--token` |
+| role: `host`, `join`, or `serve` | `boot_role(b)`, `launch_role(env)` | `MY_ROLE` | `--role` |
+| host address to join | `boot_address(b)` | `MY_ADDRESS` | `--address` |
+| join-code relay URL | `boot_relay(b)` | `MY_RELAY` | `--relay` |
+| join code | `boot_code(b)` | `MY_CODE` | `--code` |
 | [link simulation](netgd.md#link-simulation) | `boot_attach` | `MY_LATENCY`, `MY_JITTER`, `MY_LOSS`, `MY_BURST`, `MY_BANDWIDTH` | `--latency`, `--jitter`, `--loss`, `--burst`, `--bandwidth` |
+
+The [default session flow](#the-default-session-flow) starts `role` when the
+game is attached, joins `address` (default `Options.address`, else
+`127.0.0.1`), hosts and joins with join codes through `relay` (default
+`Options.relay`), and joins by `code` when no code was typed in the lobby.
+`boot_code` returns the code typed into the lobby's code field before the
+`code` setting.
 
 Each setting comes from the first of these sources that gives it a non-empty
 value:
@@ -310,14 +468,14 @@ value:
    it that Godot itself did not consume. When an argument repeats, the last
    one wins;
 3. in a web build, the same name in the page URL's query string (`?name=Ann`);
-4. the default passed by the caller (no link simulation, and a token persisted
-   in `user://my_token`).
+4. the default passed by the caller or set in `Options` (no link simulation, a
+   token persisted in `user://my_token`, and no role).
 
 A game reads its own settings with the same lookup through
-`gd.launch_param(env_key, query_key, fallback)`. `examples/hello_net` picks
-its role with `gd.launch_param("HELLO_ROLE", "role")`; `gd.cmdline_string(key)`
+`gd.launch_param(env_key, query_key, fallback)`; `gd.cmdline_string(key)`
 reads only the command line. With `Options.env` empty, Boot reads none of its
-settings; `Options.latency_env` then names the only latency variable.
+settings, including `role`; `Options.latency_env` then names the only latency
+variable.
 
 `examples/hello_net` sets `Options.env = "HELLO"`. The same join, from the
 environment (test harnesses and launch scripts):

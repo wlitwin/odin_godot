@@ -13,12 +13,15 @@ retains the history needed for correction. The conversion makes five changes, fo
 4. Sample device input with `@(gd_sample)`.
 5. Attach the lane through the generated network facade.
 
-See [docs/kit/quickstart-sim.md](../../docs/kit/quickstart-sim.md) for the walkthrough.
+The lobby handlers, the per-player spawn and late joins come from Kit's
+[default session flow](../../docs/kit/boot.md#the-default-session-flow), as in
+hello_net. See [docs/kit/quickstart-sim.md](../../docs/kit/quickstart-sim.md)
+for the walkthrough.
 
 ```sh
 bash build/build_scripts.sh examples/hello_sim
-$GODOT --path examples/hello_sim &                      # window 1: Host
-HELLO_LATENCY=120 $GODOT --path examples/hello_sim      # window 2: Join and compare prediction
+$GODOT --path examples/hello_sim -- --role=host &
+$GODOT --path examples/hello_sim -- --role=join --latency=120
 ```
 
 From the editor, **Debug > Customize Run Instances...** can start both windows
@@ -27,18 +30,18 @@ on **Run Project**: enable two instances and give them the Launch Arguments
 
 Under the injected latency, your own square responds through local prediction.
 The remote square is displayed from delayed authority history (the watched view).
-`HELLO_ROLE=serve $GODOT --headless --path examples/hello_sim` runs the
-dedicated, avatarless authority. The role selects
-`.Dedicated_Competitive`; the normal Host path uses
-`.Listen_Server_Action`, with the same simulation code. `bash
-examples/hello_sim/run.sh` checks both
-profiles headless through generated read-only probes.
+`$GODOT --headless --path examples/hello_sim -- --role=serve` runs the
+dedicated, avatarless authority. That role selects `.Dedicated_Competitive`
+(`hello_sim_ready` reads it with `kboot.launch_role` before attaching); the
+normal Host path uses `.Listen_Server_Action`, with the same simulation code.
+`bash examples/hello_sim/run.sh` checks both headless through generated
+read-only probes: a host with a guest, and a dedicated server with two players.
 
-The entity lives in `scripts/actors/`. Its game-specific birth callback stays
-in `scripts/player_hooks.odin`, beside the game owner. This package split needs
-no extra build configuration.
+The entity lives in `scripts/actors/`. Its avatar and birth procedures take the
+game as their first parameter, so they stay in `scripts/hello.odin`, beside the
+game. This package split needs no extra build configuration.
 
 The game also demonstrates [scene variants](../../docs/kit/boot.md#scene-variants):
-even-numbered seats use `player_diamond.tscn`, selected with `variant = .Diamond`.
-Both scenes share the same Player script, wire type, movement and callbacks.
-The host/guest test verifies that both screens instantiate one of each scene.
+`player_variant` gives even-numbered players `player_diamond.tscn`. Both scenes
+share the same Player script, wire type, movement and callbacks. The host/guest
+test verifies that both screens instantiate one of each scene.
