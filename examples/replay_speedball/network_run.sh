@@ -16,10 +16,10 @@ if [[ "${REPLAY_PREBUILT:-0}" != 1 ]]; then
   bash "$ROOT/build/build_scripts.sh" "$PROJ"
 fi
 export RSB_PORT=$((40000 + RANDOM % 15000)) RSB_PLAYERS=2 RSB_GOALS=1 RSB_TEST=1 RSB_LATENCY=120
-RSB_ROLE=server RSB_TOKEN=server-gate "$GODOT" --headless --path "$PROJ" >"$work/server.log" 2>&1 & pids+=("$!")
+RSB_ROLE=serve RSB_TOKEN=server-gate "$GODOT" --headless --path "$PROJ" >"$work/server.log" 2>&1 & pids+=("$!")
 for _ in {1..100}; do if rg -q REPLAY_SPEEDBALL_READY "$work/server.log"; then break; fi; sleep 0.05; done
 for role in striker spiker observer; do
-  player_role=client; [[ "$role" == observer ]] && player_role=observer
+  player_role=join; [[ "$role" == observer ]] && player_role=watch
   RSB_ROLE="$player_role" RSB_BOT="$role" RSB_TOKEN="$role" "$GODOT" --headless --path "$PROJ" >"$work/$role.log" 2>&1 & pids+=("$!")
   if [[ "$role" == striker ]]; then
     for _ in {1..150}; do if rg -q 'RSB_SEATED seat=1' "$work/striker.log"; then break; fi; sleep 0.05; done

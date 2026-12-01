@@ -6,7 +6,9 @@
 #     before the engine's argument list, the last occurrence winning;
 #   - an environment variable wins over the command line;
 #   - kit/boot's port/name/token settings follow the same rule, a long value
-#     arrives whole, and `--token` names the same player as <ENV>_TOKEN.
+#     arrives whole, and `--token` names the same player as <ENV>_TOKEN;
+#   - kit/boot's role setting is one of solo, host, join, watch and serve, and
+#     any other word is no role, with a warning that lists the five.
 # Prints LAUNCH_ARGS_OK. Run inside the Nix dev shell:
 #   nix develop --command bash tests/launch_args/run.sh
 set -uo pipefail
@@ -110,6 +112,22 @@ expect "LAUNCH_NAME=$long"
 ARGS=()
 launch "a 300-byte environment value arrives whole" "LAUNCH_NAME=$long"
 expect "LAUNCH_NAME_LEN=300"
+
+for pair in solo:Solo host:Host join:Join watch:Watch serve:Serve; do
+	ARGS=(-- "--role=${pair%%:*}")
+	launch "Kit launch role ${pair%%:*}"
+	expect "LAUNCH_KIT_ROLE=${pair#*:}"
+done
+
+for word in client observer server; do
+	ARGS=()
+	launch "$word is not a Kit launch role" "LAUNCH_ROLE=$word"
+	expect "LAUNCH_KIT_ROLE=None"
+	if ! grep -qF "Unknown role \"$word\": use solo, host, join, watch or serve" "$log"; then
+		echo "  FAIL: no warning names the five launch roles"
+		ok=0
+	fi
+done
 
 ARGS=()
 launch "an environment token" LAUNCH_TOKEN=pilot

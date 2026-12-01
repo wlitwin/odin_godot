@@ -21,6 +21,9 @@ package hello_sim
 // `--role=serve` runs a dedicated authority with no square of its own:
 //
 //   $GODOT --headless --path examples/hello_sim -- --role=serve
+//
+// `--role=watch` joins as a spectator with no square, and `--role=solo` plays
+// alone with no network.
 
 import actors "actors"
 import gd "godot:godot"

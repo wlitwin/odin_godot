@@ -30,7 +30,7 @@ try:
         subprocess.run([args.godot,'--headless','--path',str(project),'--import'],stdout=out,stderr=subprocess.STDOUT,check=True,timeout=30)
     for role,token in [('host','101'),('client','202')]:
         output=args.stage/role;output.mkdir()
-        env=os.environ.copy();env.update(B3_ROLE=role,B3_TOKEN=token,B3_PORT=str(args.port),B3_BODIES=str(args.bodies),B3_SEED='1',B3_TICKS='240',B3_END_TICK='240',B3_SCRIPTED='1',B3_OUTPUT=str(output),B3_LATENCY='0',B3_JITTER='0',B3_LOSS='0',B3_EXIT_AT='0',B3_GENERATION='1',B3_EXPECT_OBSERVERS='0')
+        env=os.environ.copy();env.update(B3_ROLE='host' if role=='host' else 'join',B3_TOKEN=token,B3_PORT=str(args.port),B3_BODIES=str(args.bodies),B3_SEED='1',B3_TICKS='240',B3_END_TICK='240',B3_SCRIPTED='1',B3_OUTPUT=str(output),B3_LATENCY='0',B3_JITTER='0',B3_LOSS='0',B3_EXIT_AT='0',B3_GENERATION='1',B3_EXPECT_OBSERVERS='0')
         streams[role]=(args.stage/(role+'.log')).open('w')
         processes[role]=subprocess.Popen([args.godot,'--headless','--max-fps','60','--path',str(project)],env=env,stdout=streams[role],stderr=subprocess.STDOUT)
     started=time.monotonic()

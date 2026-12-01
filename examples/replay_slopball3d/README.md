@@ -9,8 +9,8 @@ and body scenes have [asset provenance](assets.md).
 ```sh
 nix develop --command bash examples/replay_slopball3d/play.sh
 RS3_ROLE=host nix develop --command bash examples/replay_slopball3d/play.sh
-RS3_ROLE=client nix develop --command bash examples/replay_slopball3d/play.sh
-RS3_ROLE=observer nix develop --command bash examples/replay_slopball3d/play.sh
+RS3_ROLE=join nix develop --command bash examples/replay_slopball3d/play.sh
+RS3_ROLE=watch nix develop --command bash examples/replay_slopball3d/play.sh
 
 nix develop --command bash examples/replay_slopball3d/run.sh
 nix develop --command bash examples/replay_slopball3d/network_run.sh

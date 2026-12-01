@@ -1,11 +1,12 @@
 """Verify the shipped starter's launch settings and setup failure reporting.
 
-An intact copy of the starter runs one host/client pair configured through
+An intact copy of the starter runs one host/join pair configured through
 environment variables and one configured through arguments after `--`, the
 form the editor's Customize Run Instances dialog passes. Both pairs must reach
-the same shared state. Refused roles and ports must appear in the status label
-and Output. A copy with a removed model callback must show that setup failure
-in its status label.
+the same shared state. Refused roles (an unknown word, and `client`, which is
+not one of the starter's roles) and ports must appear in the status label and
+Output. A copy with a removed model callback must show that setup failure in
+its status label.
 """
 from pathlib import Path
 import os
@@ -66,12 +67,12 @@ def free_port():
 
 
 def pair(name, path, peers):
-    """Start the host, wait until it serves, start the client, return both states."""
+    """Start the host, wait until it serves, start the joining peer, return both states."""
     directory = work / name.replace(" ", "-")
     directory.mkdir()
     processes, logs, streams = {}, {}, []
     try:
-        for peer in ("host", "client"):
+        for peer in ("host", "join"):
             extra, arguments = peers[peer]
             logs[peer] = directory.with_name(f"{directory.name}-{peer}.log")
             streams.append(logs[peer].open("w"))
@@ -113,9 +114,11 @@ run("setup failure", [godot, "--headless", "--path", str(broken), "--script", "d
 
 for name, extra, arguments, problem in (
     ("unknown role argument", {}, ["--role=hots"],
-     'role "hots" is not solo, host, client or observer (REPLAY_STARTER_ROLE or --role)'),
+     'role "hots" is not solo, host, join or watch (REPLAY_STARTER_ROLE or --role)'),
     ("unknown role environment", {"REPLAY_STARTER_ROLE": "hots"}, [],
-     'role "hots" is not solo, host, client or observer (REPLAY_STARTER_ROLE or --role)'),
+     'role "hots" is not solo, host, join or watch (REPLAY_STARTER_ROLE or --role)'),
+    ("client role argument", {}, ["--role=client"],
+     'role "client" is not solo, host, join or watch (REPLAY_STARTER_ROLE or --role)'),
     ("port argument", {}, ["--role=host", "--port=70000"],
      'port "70000" is not a number from 1 to 65535 (REPLAY_STARTER_PORT or --port)'),
 ):
@@ -128,13 +131,13 @@ for name, extra, arguments, problem in (
 environment_port, argument_port = free_port(), free_port()
 by_environment = pair("environment pair", intact, {
     "host": ({"REPLAY_STARTER_ROLE": "host", "REPLAY_STARTER_PORT": str(environment_port)}, []),
-    "client": ({"REPLAY_STARTER_ROLE": "client", "REPLAY_STARTER_PORT": str(environment_port)}, []),
+    "join": ({"REPLAY_STARTER_ROLE": "join", "REPLAY_STARTER_PORT": str(environment_port)}, []),
 })
 by_arguments = pair("argument pair", intact, {
     "host": ({}, ["--role=host", f"--port={argument_port}"]),
-    "client": ({}, ["--role=client", f"--port={argument_port}", "--address=127.0.0.1"]),
+    "join": ({}, ["--role=join", f"--port={argument_port}", "--address=127.0.0.1"]),
 })
-expected = {"host": "seat=1 coin=0 bag1=0 bag2=1", "client": "seat=2 coin=0 bag1=0 bag2=1"}
+expected = {"host": "seat=1 coin=0 bag1=0 bag2=1", "join": "seat=2 coin=0 bag1=0 bag2=1"}
 if by_environment != expected or by_arguments != by_environment:
     raise RuntimeError(f"pair states differ: environment {by_environment}, arguments {by_arguments}; {work}")
 print("pairs agree:", by_arguments, flush=True)

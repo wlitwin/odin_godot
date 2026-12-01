@@ -5,10 +5,10 @@ func _ready() -> void:
 	visible = OS.has_feature("web")
 	if visible:
 		provisioned = str(JavaScriptBridge.eval("new URLSearchParams(location.search).get('party') || ''", true)) != ""
-		var role := str(JavaScriptBridge.eval("new URLSearchParams(location.search).get('role') || 'listen'", true))
+		var role := str(JavaScriptBridge.eval("new URLSearchParams(location.search).get('role') || 'host'", true))
 		visible = role != "watch"
-		$Join.visible = role == "listen"
-		$Watch.visible = role == "listen" and str(JavaScriptBridge.eval("new URLSearchParams(location.search).get('auth') || '0'", true)) != "1"
+		$Join.visible = role == "host"
+		$Watch.visible = role == "host" and str(JavaScriptBridge.eval("new URLSearchParams(location.search).get('auth') || '0'", true)) != "1"
 		if provisioned:
 			$Watch.visible = false
 			$Join.text = "Invite player"
@@ -49,7 +49,7 @@ func copy_link(watch: bool) -> void:
 		return
 	var current: String = str(JavaScriptBridge.eval("location.href", true))
 	var relay: String = str(JavaScriptBridge.eval("new URLSearchParams(location.search).get('url') || 'ws://127.0.0.1:9080/rtc'", true))
-	var url := current.split("?")[0].get_base_dir() + "/lobby.html?role=" + ("watch" if watch else "dial") + "&room=" + code.uri_encode() + "&url=" + relay.uri_encode()
+	var url := current.split("?")[0].get_base_dir() + "/lobby.html?role=" + ("watch" if watch else "join") + "&room=" + code.uri_encode() + "&url=" + relay.uri_encode()
 	if not watch and str(JavaScriptBridge.eval("new URLSearchParams(location.search).get('stage') || ''", true)) == "resume": url += "&resume=1"
 	if not watch: url += "&live_rejoin=1"
 	if str(JavaScriptBridge.eval("new URLSearchParams(location.search).get('auth') || '0'", true)) == "1": url += "&auth=1"

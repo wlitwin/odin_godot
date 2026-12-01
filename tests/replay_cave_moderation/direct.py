@@ -7,7 +7,7 @@ for n,h in json.loads((build/'prepared.json').read_text()).items():assert sha(pr
 with socket.socket(socket.AF_INET,socket.SOCK_DGRAM) as s:s.bind(('127.0.0.1',0));port=s.getsockname()[1]
 children=[];logs=[]
 def start(role):
- env=os.environ|{'ODIN_GODOT_ROOT':str(root),'ODIN_SCRIPTS_DLL':str(project/('bin/libodinscripts.'+ext)),'REPLAY_CAVE_ROLE':'host' if role=='host' else 'client','REPLAY_CAVE_PORT':str(port),'REPLAY_CAVE_TOKEN':'moderation-host' if role=='host' else 'moderation-guest','REPLAY_CAVE_NAME':role,'REPLAY_CAVE_PERSIST':'0','REPLAY_CAVE_LATENCY':'120','MODERATION_ROLE':role,'MODERATION_DIR':str(out)}
+ env=os.environ|{'ODIN_GODOT_ROOT':str(root),'ODIN_SCRIPTS_DLL':str(project/('bin/libodinscripts.'+ext)),'REPLAY_CAVE_ROLE':'host' if role=='host' else 'join','REPLAY_CAVE_PORT':str(port),'REPLAY_CAVE_TOKEN':'moderation-host' if role=='host' else 'moderation-guest','REPLAY_CAVE_NAME':role,'REPLAY_CAVE_PERSIST':'0','REPLAY_CAVE_LATENCY':'120','MODERATION_ROLE':role,'MODERATION_DIR':str(out)}
  h=(out/(role+'.log')).open('w');logs.append(h);p=subprocess.Popen([env['GODOT']]+([] if role=='host' and os.environ.get('MODERATION_RENDERED')=='1' else ['--headless'])+['--max-fps','60','--path',str(project),'--script',str(root/'tests/replay_cave_moderation/direct.gd')],env=env,stdout=h,stderr=subprocess.STDOUT);children.append(p);return p
 try:
  host=start('host');time.sleep(.5);client=start('client');deadline=time.monotonic()+20

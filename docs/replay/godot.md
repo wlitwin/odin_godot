@@ -39,25 +39,25 @@ The default role is solo. Use the arrow keys to approach the center coin and pre
 ## 2. Run two roles
 
 Close the solo game. The starter reads its role from a `--role` argument, so
-the editor can start a host and a client together:
+the editor can start a host and a joining player together:
 
 1. Open the project in the editor (`"$GODOT" --editor --path .`).
 2. Choose **Debug > Customize Run Instances...**.
 3. Check **Enable Multiple Instances** and set the instance count beside it
    to `2`.
 4. The list below has one row per instance. Set the first row's **Launch
-   Arguments** to `-- --role=host` and the second row's to `-- --role=client`.
+   Arguments** to `-- --role=host` and the second row's to `-- --role=join`.
 5. Close the dialog and press **Run Project**.
 
 The editor appends each instance's Launch Arguments to the command line it
 starts the game with. The leading `--` ends Godot's own options: everything
 after it reaches the game unchanged, where `gd.launch_param` reads it. The
 editor remembers the dialog's settings for this project, so later runs only
-need **Run Project**. For an optional observer, set the instance count to `3`
-and the third row's Launch Arguments to `-- --role=observer`. Other settings
+need **Run Project**. For an optional spectator, set the instance count to `3`
+and the third row's Launch Arguments to `-- --role=watch`. Other settings
 from the table below go on the same line; to use another port, give every row
 the same one, for example `-- --role=host --port=49481` and
-`-- --role=client --port=49481`. The dialog splits arguments at spaces, so
+`-- --role=join --port=49481`. The dialog splits arguments at spaces, so
 values cannot contain spaces.
 
 Arrow keys and Space act in the focused window. Both windows should show the
@@ -71,7 +71,7 @@ Alternatively, start each role from its own terminal in the game directory with
 ```
 
 ```sh
-"$GODOT" --path . -- --role=client
+"$GODOT" --path . -- --role=join
 ```
 
 Each setting can also come from an environment variable, which takes precedence
@@ -79,7 +79,7 @@ over the argument, for example `REPLAY_STARTER_ROLE=host "$GODOT" --path .`.
 
 | Environment variable | Argument | Default | Purpose |
 | --- | --- | --- | --- |
-| `REPLAY_STARTER_ROLE` | `--role` | `solo` | `solo`, `host`, `client`, or `observer` |
+| `REPLAY_STARTER_ROLE` | `--role` | `solo` | `solo` (play alone), `host` (play and accept players), `join` (connect as a player), or `watch` (connect as a spectator) |
 | `REPLAY_STARTER_PORT` | `--port` | `49480` | Native ENet port |
 | `REPLAY_STARTER_ADDRESS` | `--address` | `127.0.0.1` | Client destination |
 

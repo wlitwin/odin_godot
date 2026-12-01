@@ -38,14 +38,14 @@ launch() { COOP_ROLE="$1" COOP_PORT="$3" COOP_ADDR="127.0.0.1" "$GODOT" --headle
 attempt() {
 	local port="$1" slog="$LOGDIR/server.log" clog="$LOGDIR/client.log"
 	: >"$slog"; : >"$clog"
-	local sp; sp=$(launch server "$slog" "$port")
+	local sp; sp=$(launch host "$slog" "$port")
 	local i=0
 	while ((i<60)); do
 		grep -q "HOST_OK" "$slog" && break
 		grep -q "HOST_FAIL" "$slog" && { kill "$sp" 2>/dev/null; wait "$sp" 2>/dev/null; echo "  port $port HOST_FAIL"; return 2; }
 		kill -0 "$sp" 2>/dev/null || break; sleep 0.1; ((i++))
 	done
-	local cp; cp=$(launch client "$clog" "$port")
+	local cp; cp=$(launch join "$clog" "$port")
 	local waited=0
 	while ((waited<400)); do kill -0 "$sp" 2>/dev/null || kill -0 "$cp" 2>/dev/null || break; sleep 0.1; ((waited++)); done
 	kill "$sp" "$cp" 2>/dev/null; wait "$sp" 2>/dev/null; wait "$cp" 2>/dev/null

@@ -17,7 +17,7 @@ processes = []
 try:
     for role in ['listen', 'dial']:
         with (out / f'{role}.log').open('w') as log:
-            proc = subprocess.Popen([env['GODOT'], '--headless', '--path', str(project)], env=env | {'RDP_ROLE': role}, stdout=log, stderr=subprocess.STDOUT)
+            proc = subprocess.Popen([env['GODOT'], '--headless', '--path', str(project)], env=env | {'RDP_ROLE': 'host' if role == 'listen' else 'join'}, stdout=log, stderr=subprocess.STDOUT)
         processes.append(proc)
         if role == 'listen':
             end = time.monotonic() + 10

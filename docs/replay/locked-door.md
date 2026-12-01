@@ -241,7 +241,7 @@ Rebuild from the game directory with **Project → Tools → Build Odin Scripts*
 SKIP_CORE=1 bash addons/odin_godot/build/build_scripts.sh "$PWD"
 ```
 
-For a checkout-based starter, use the checkout's `bash build/build_scripts.sh /absolute/path/to/game` from its development shell instead. After the build reports success, run the game. Approach the center with the arrow keys and press Up. The label should change to the opener and one sound should play. A second press should leave the same label and stay silent. Space should still collect the coin independently. To try it with two players, start a host and a client from the editor with the Launch Arguments `-- --role=host` and `-- --role=client`, as in [Run two roles](godot.md#run-two-roles). Unlock from either window; both labels should name the same opener.
+For a checkout-based starter, use the checkout's `bash build/build_scripts.sh /absolute/path/to/game` from its development shell instead. After the build reports success, run the game. Approach the center with the arrow keys and press Up. The label should change to the opener and one sound should play. A second press should leave the same label and stay silent. Space should still collect the coin independently. To try it with two players, start a host and a joining player from the editor with the Launch Arguments `-- --role=host` and `-- --role=join`, as in [Run two roles](godot.md#run-two-roles). Unlock from either window; both labels should name the same opener.
 
 Run the starter's supplied checker from the game directory, with Python and Godot available:
 
@@ -249,6 +249,6 @@ Run the starter's supplied checker from the game directory, with Python and Godo
 python3 dev/check_door.py --godot "$GODOT"
 ```
 
-It launches a host, a client and an observer, attempts an unlock from outside reach, then sends competing and repeated requests near the door. The log directory is printed first. A successful run ends with `REPLAY_LOCKED_DOOR_OK opener=1` or `opener=2`. Each peer must report the same accepted opener, a spent key, a single playback start and audible samples.
+It launches a host, a joining player and a spectator (the `host`, `join` and `watch` roles), attempts an unlock from outside reach, then sends competing and repeated requests near the door. The log directory is printed first. A successful run ends with `REPLAY_LOCKED_DOOR_OK opener=1` or `opener=2`. Each peer must report the same accepted opener, a spent key, a single playback start and audible samples.
 
 If a distant player can open the door, check the model's seat membership and distance predicates. If both screens eventually agree but a sound plays twice, inspect the event key, the route filter and the confirmation policy. If the accepted opener is correct while the label sticks to the losing player, make sure the label is refreshed from `starter_board` after correction. Caching the first local press in the label disconnects it from World history.

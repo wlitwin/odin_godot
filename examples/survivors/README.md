@@ -100,7 +100,7 @@ nix develop --command bash -c 'bash examples/survivors/run.sh'   # prints SURVIV
 2. Run `game.tscn` for 600 frames without script/engine errors.
 3. Run `test_survivors.gd` through physics overlaps and frame stepping, checking
    each gameplay milestone below.
-4. Run `coop.tscn` in single mode (`COOP_ROLE=single`, host with no network) and
+4. Run `coop.tscn` in solo mode (`COOP_ROLE=solo`, host with no network) and
    require successful startup and completion (`SINGLE_DONE`).
 
 | Milestone | What it proves |

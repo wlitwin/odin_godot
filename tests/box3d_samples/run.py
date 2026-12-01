@@ -169,7 +169,7 @@ def main():
             folder = output / role
             folder.mkdir()
             env = os.environ.copy()
-            env.update(BOX3D_SAMPLE_ROLE=role, BOX3D_SAMPLE_PORT=str(args.port),
+            env.update(BOX3D_SAMPLE_ROLE="host" if role == "host" else "join", BOX3D_SAMPLE_PORT=str(args.port),
                        BOX3D_SAMPLE_TICKS=str(args.ticks), BOX3D_SAMPLE_SCRIPTED="1",
                        BOX3D_SAMPLE_OUTPUT=str(folder))
             extension = "dylib" if os.uname().sysname == "Darwin" else "so"

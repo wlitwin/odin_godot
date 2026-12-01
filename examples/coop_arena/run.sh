@@ -30,7 +30,7 @@ echo "arena: editor-open smoke clean"
 # ---- (2) single-player full loop (host-with-no-peers) ----
 SLOG="$(mktemp)"; trap 'rm -f "$ELOG" "$SLOG"' EXIT
 set +e
-COOP_ROLE=single "$GODOT" --headless --path "$PROJ" --quit-after 4000 >"$SLOG" 2>&1
+COOP_ROLE=solo "$GODOT" --headless --path "$PROJ" --quit-after 4000 >"$SLOG" 2>&1
 set -e
 cat "$SLOG" | grep -vE "resources still in use at exit|ObjectDB instances leaked"
 

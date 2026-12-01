@@ -14,7 +14,7 @@ for name in ['preview.log','workbench.log']:
 port=free_port()
 peers=[]
 for role in ['host','client','observer']:
- e=env|{'RSY_ROLE':role,'RSY_NAME':role,'RSY_TOKEN':'storm-'+role,'RSY_PORT':str(port),'RSY_RUN':'0','RSY_REQUIRE_STOCK':'1','RSY_LATENCY':'120','RSY_SEED':'1337','RSY_RESULT_DIR':str(out),'RSY_ENCOUNTER':'stormcaller'}
+ e=env|{'RSY_ROLE':{'host':'host','client':'join','observer':'watch'}[role],'RSY_NAME':role,'RSY_TOKEN':'storm-'+role,'RSY_PORT':str(port),'RSY_RUN':'0','RSY_REQUIRE_STOCK':'1','RSY_LATENCY':'120','RSY_SEED':'1337','RSY_RESULT_DIR':str(out),'RSY_ENCOUNTER':'stormcaller'}
  peers.append(Peer(role,[os.environ['GODOT'],'--headless','--max-fps','60','--path',str(project),'--script','storm_peers.gd'],e,('STORMCALLER_PEER_OK','REPLAY_SCRAPYARD_COMBAT_PEER_OK')))
 result=run(peers,out,hash_pattern=r'RSY_COMBAT_HASH role=\w+ tick=(\d+) hash=(\d+)')
 hashes=list(result['hashes'].values())

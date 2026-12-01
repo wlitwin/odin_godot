@@ -34,8 +34,11 @@ The remote square is displayed from delayed authority history (the watched view)
 dedicated, avatarless authority. That role selects `.Dedicated_Competitive`
 (`hello_sim_ready` reads it with `kboot.launch_role` before attaching); the
 normal Host path uses `.Listen_Server_Action`, with the same simulation code.
-`bash examples/hello_sim/run.sh` checks both headless through generated
-read-only probes: a host with a guest, and a dedicated server with two players.
+`--role=solo` plays alone with no network, and `--role=watch` joins as a
+spectator who sees the game but has no square.
+`bash examples/hello_sim/run.sh` checks these headless through generated
+read-only probes: a host with a guest, a dedicated server with two players and
+a spectator, and a solo game.
 
 The entity lives in `scripts/actors/`. Its avatar and birth procedures take the
 game as their first parameter, so they stay in `scripts/hello.odin`, beside the

@@ -20,50 +20,35 @@ ShopGame :: struct {
 }
 
 shop_game_ready :: proc(self: ^ShopGame) {
-    if !shop_game_net_attach(self, boot.Options{title = "Last Torch", msg_kind = 0}) {
+    // The default session flow reads SHOP_ROLE or `--role` (solo, host or
+    // join) and SHOP_PORT or `--port`, then starts that role.
+    _ = shop_game_net_attach(
+        self,
+        boot.Options{title = "Last Torch", msg_kind = 0, env = "SHOP", port = 49512, min_players = 1},
+    )
+}
+
+// The default session flow calls this on the authority when solo play or
+// hosting starts: one torch for sale and a gem for each buyer.
+@(gd_method)
+shop_game_on_start :: proc(self: ^ShopGame) {
+    if !boot.boot_can_start(&self.boot) {
         return
     }
 
-    role := gd.env_string("SHOP_ROLE", "solo")
-    port := int(gd.env_int("SHOP_PORT", 49512))
+    stand, id := stand_spawn(&self.boot)
+    stand.stock = {
+        remaining = 1,
+        price     = 1,
+    }
+    stand.bags[0].gems = 1
 
-    if port < 1 || port > 65535 {
-        gd.error("SHOP_PORT must be in 1..65535")
-        return
+    if boot.boot_role(&self.boot) != .Solo {
+        stand.bags[1].gems = 1
     }
 
-    switch role {
-    case "solo":
-        if !boot.boot_single(&self.boot, "Buyer", 1) {
-            return
-        }
-    case "host":
-        if !boot.boot_host(&self.boot, port, "Host", 2, 1) {
-            return
-        }
-    case "client":
-        _ = boot.boot_join(&self.boot, "127.0.0.1", port, 2, "Guest")
-    case:
-        return
-    }
-
-    gd.set_bool(cast(gd.Object)self.boot.ui.root, "visible", false)
-
-    if self.ses.is_host {
-        stand, id := stand_spawn(&self.boot)
-        stand.stock = {
-            remaining = 1,
-            price     = 1,
-        }
-        stand.bags[0].gems = 1
-
-        if role != "solo" {
-            stand.bags[1].gems = 1
-        }
-
-        boot.boot_spawn_send(&self.boot, id)
-        ses.session_start_replicating(&self.ses)
-    }
+    boot.boot_spawn_send(&self.boot, id)
+    ses.session_start_replicating(&self.ses)
 }
 
 shop_game_process :: proc(self: ^ShopGame, dt: f64) {

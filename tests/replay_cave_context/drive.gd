@@ -19,8 +19,8 @@ func bag()->int:return int(game.campaign_probe("bag_gems",2))
 func run():
  if not await until(func():return game.probe_ready() and game.probe_players()==2,"join"):return
  mark("ready-"+role)
- if not await until(func():return has("ready-host") and has("ready-client") and has("ready-observer"),"admission"):return
- if role=="client":
+ if not await until(func():return has("ready-host") and has("ready-join") and has("ready-watch"),"admission"):return
+ if role=="join":
   game.context_block(true);game.walk_to(300,180)
   if not await until(func():return abs(game.context_local_x()-300)<1,"local walk"):return
   if game.context_dropped()<10 or x()>110:print("CAVE_CONTEXT_FAIL stream not isolated");quit(1);return
@@ -32,11 +32,11 @@ func run():
  if not await until(func():return bag()==3,"contextual loot"):return
  if x()>110 or game.probe_gems()!=3:print("CAVE_CONTEXT_FAIL moved actor or lost items");quit(1);return
  evidence.bag=bag();evidence.position_while_blocked=x();mark("checked-"+role)
- if not await until(func():return has("checked-host") and has("checked-client") and has("checked-observer"),"witnesses"):return
- if role=="client":game.context_block(false)
+ if not await until(func():return has("checked-host") and has("checked-join") and has("checked-watch"),"witnesses"):return
+ if role=="join":game.context_block(false)
  if not await until(func():return abs(x()-300)<2,"stream continuation"):return
  evidence.position_after_unblock=x();evidence.pass=true
  var f:=FileAccess.open(folder.path_join(role+".json"),FileAccess.WRITE);f.store_string(JSON.stringify(evidence));f.close()
  mark("done-"+role)
- if not await until(func():return has("done-host") and has("done-client") and has("done-observer"),"done"):return
+ if not await until(func():return has("done-host") and has("done-join") and has("done-watch"),"done"):return
  print("REPLAY_CAVE_CONTEXT_OK ",role," ",JSON.stringify(evidence));game.queue_free();await process_frame;await process_frame;quit(0)

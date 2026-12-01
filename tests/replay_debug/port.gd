@@ -28,5 +28,5 @@ func run():
 	if port=="cave":
 		var directory:=OS.get_environment("DEBUG_PORT_DIR")
 		var file:=FileAccess.open(directory+"/"+OS.get_environment("REPLAY_CAVE_ROLE")+".done",FileAccess.WRITE);file.store_string("audited");file.close();file=null
-		if not await until(func():return FileAccess.file_exists(directory+"/host.done") and FileAccess.file_exists(directory+"/client.done"),5000):await finish(1,"peer audit barrier");return
+		if not await until(func():return FileAccess.file_exists(directory+"/host.done") and FileAccess.file_exists(directory+"/join.done"),5000):await finish(1,"peer audit barrier");return
 	await finish(0)

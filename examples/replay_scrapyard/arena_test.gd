@@ -12,7 +12,10 @@ var directory := ""
 var captured := false
 
 func _initialize() -> void:
-	mode = OS.get_environment("RSY_ROLE")
+	# The window label from the launch role: join windows are clients and
+	# watch windows observers in this test's files and results.
+	var launch := OS.get_environment("RSY_ROLE")
+	mode = {"join": "client", "watch": "observer"}.get(launch, launch)
 	directory = OS.get_environment("RSY_RESULT_DIR")
 	game = load("res://main.tscn").instantiate()
 	root.add_child(game)

@@ -14,9 +14,10 @@ if [[ "${REPLAY_PREBUILT:-0}" != 1 ]];then
  if rg -q 'SCRIPT ERROR|ERROR:' "$work/import.log";then cat "$work/import.log";exit 1;fi
 fi
 export RDP_TEST=1 RDP_LIVE_REJOIN=1 RDP_LATENCY=120 RDP_JITTER=20 RDP_LOSS=1000 RDP_DUPLICATE=1000 RDP_PORT=$((40000+RANDOM%12000))
-RDP_ROLE=listen RDP_STAGE=save RDP_ARCHIVE="$work/listen.rply" "$GODOT" --headless --max-fps 60 --path "$PROJ" >"$work/saved-listen.log" 2>&1 &pids+=("$!")
+# The listen window hosts and the dial window joins; the labels name the logs.
+RDP_ROLE=host RDP_STAGE=save RDP_ARCHIVE="$work/listen.rply" "$GODOT" --headless --max-fps 60 --path "$PROJ" >"$work/saved-listen.log" 2>&1 &pids+=("$!")
 for _ in {1..100};do rg -q REPLAY_DUEL_LISTENING "$work/saved-listen.log" && break;sleep .05;done
-RDP_ROLE=dial RDP_STAGE= "$GODOT" --headless --max-fps 60 --path "$PROJ" >"$work/dial.log" 2>&1 &pids+=("$!");survivor="${pids[1]}"
+RDP_ROLE=join RDP_STAGE= "$GODOT" --headless --max-fps 60 --path "$PROJ" >"$work/dial.log" 2>&1 &pids+=("$!");survivor="${pids[1]}"
 deadline=$((SECONDS+35))
 while ((SECONDS<deadline));do
  if rg -q 'REPLAY_DUEL_FAIL|SCRIPT ERROR|ERROR:' "$work/"*.log;then cat "$work/"*.log;exit 1;fi
@@ -29,7 +30,7 @@ kill -KILL "${pids[0]}";wait "${pids[0]}" 2>/dev/null || true;pids[0]=""
 deadline=$((SECONDS+10))
 while ((SECONDS<deadline));do rg -q RDP_REJOIN_WAIT "$work/dial.log" && break;kill -0 "$survivor";sleep .1;done
 rg -q RDP_REJOIN_WAIT "$work/dial.log";kill -0 "$survivor"
-RDP_ROLE=listen RDP_STAGE=resume RDP_ARCHIVE="$work/listen.rply" "$GODOT" --headless --max-fps 60 --path "$PROJ" >"$work/listen.log" 2>&1 &pids+=("$!")
+RDP_ROLE=host RDP_STAGE=resume RDP_ARCHIVE="$work/listen.rply" "$GODOT" --headless --max-fps 60 --path "$PROJ" >"$work/listen.log" 2>&1 &pids+=("$!")
 deadline=$((SECONDS+35))
 while ((SECONDS<deadline));do
  if rg -q 'REPLAY_DUEL_FAIL|SCRIPT ERROR|ERROR:' "$work/"*.log;then cat "$work/"*.log;exit 1;fi

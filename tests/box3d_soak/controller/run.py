@@ -496,7 +496,7 @@ class Soak:
                 suffix='.dylib' if sys.platform=='darwin' else '.so'
                 env.update(ROOT=str(ROOT),ODIN_GODOT_ROOT=str(ROOT),
                     ODIN_SCRIPTS_DLL=str(copied/'bin'/('libodinscripts'+suffix)),
-                    B3_FRAMEWORK=self.args.framework,B3_ROLE=role,B3_ACTOR=role,B3_TOKEN=str(token),
+                    B3_FRAMEWORK=self.args.framework,B3_ROLE='host' if role=='host' else 'join',B3_ACTOR=role,B3_TOKEN=str(token),
                     B3_PORT=str(port),B3_ADDRESS='127.0.0.1',B3_SCRIPTED='1',B3_BODIES=str(self.args.bodies),
                     B3_SEED=str(self.args.seed),B3_TICKS=str(self.args.ticks),B3_END_TICK=str(self.args.end_tick),
                     B3_EXPECT_OBSERVERS='0',B3_DEBUG_TIMEOUT_FRAMES=str(self.args.end_tick*3),

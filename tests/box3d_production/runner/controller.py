@@ -116,7 +116,7 @@ def run(args):
  try:
   for role in ['host','client']:
    env={k:v for k,v in os.environ.items() if k not in ['ODIN_SCRIPTS_DLL','ODIN_GODOT_ROOT','BOX3D_NATIVE_LIBRARY'] and not k.startswith(('BOX3D_SAMPLE_','BOX3D_PRODUCTION_'))}
-   folder=out/role;env.update(BOX3D_SAMPLE_ROLE=role,BOX3D_SAMPLE_PORT=str(args.port),BOX3D_SAMPLE_TICKS=str(args.ticks),BOX3D_SAMPLE_SCRIPTED='1',BOX3D_SAMPLE_OUTPUT=str(folder))
+   folder=out/role;env.update(BOX3D_SAMPLE_ROLE='host' if role=='host' else 'join',BOX3D_SAMPLE_PORT=str(args.port),BOX3D_SAMPLE_TICKS=str(args.ticks),BOX3D_SAMPLE_SCRIPTED='1',BOX3D_SAMPLE_OUTPUT=str(folder))
    if args.pause_ms:env.update(BOX3D_PRODUCTION_PAUSE_MS=str(args.pause_ms),BOX3D_PRODUCTION_PAUSE_AT=str(args.pause_at))
    actor=Actor(role,argv,env,folder,{'export_record_sha256':record_hash,'executable_sha256':sha(executable),'overlay':record.get('project_overlay')},wake);actors.append(actor);aggregates[role]=Aggregate(role)
   deadline=time.monotonic()+args.timeout;last_rss=0.0

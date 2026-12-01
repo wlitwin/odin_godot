@@ -22,18 +22,18 @@ launch() {
 }
 launch host host
 sleep 0.3
-launch client client
+launch client join
 # Preserve seat order before the support connection joins.
 for _ in {1..200}; do if rg -q 'REPLAY_SCRAPYARD_READY' "$work/client.log"; then break; fi; sleep 0.02; done
 sleep 0.6
-launch support client
+launch support join
 for _ in {1..1200}; do
   if [[ -f "$work/zone-open.json" ]]; then break; fi
   if rg -q 'RSY_COMBAT_FAIL|REPLAY_SCRAPYARD_FAIL|SCRIPT ERROR|ERROR:' "$work/"*.log; then cat "$work/"*.log; exit 1; fi
   sleep 0.02
 done
 [[ -f "$work/zone-open.json" ]] || { cat "$work/"*.log; exit 1; }
-launch observer observer
+launch observer watch
 deadline=$((SECONDS + 90))
 while ((SECONDS < deadline)); do
   live=0; for pid in "${pids[@]}"; do if kill -0 "$pid" 2>/dev/null; then live=1; fi; done

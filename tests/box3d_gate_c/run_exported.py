@@ -64,7 +64,7 @@ def main():
             env = os.environ.copy()
             for name in ["ODIN_SCRIPTS_DLL", "ODIN_GODOT_ROOT", "BOX3D_NATIVE_LIBRARY"]:
                 env.pop(name, None)
-            env.update(BOX3D_SAMPLE_ROLE=role, BOX3D_SAMPLE_PORT=str(args.port),
+            env.update(BOX3D_SAMPLE_ROLE="host" if role == "host" else "join", BOX3D_SAMPLE_PORT=str(args.port),
                        BOX3D_SAMPLE_TICKS=str(args.ticks), BOX3D_SAMPLE_SCRIPTED="1",
                        BOX3D_SAMPLE_OUTPUT=str(folder))
             actors.append(sample.Actor(role, argv, env, folder))

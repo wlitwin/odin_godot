@@ -54,7 +54,7 @@ PY
   for role in host client;do
    port="$front_port";if [[ "$role" == host ]];then port="$host_port";fi
    COMPARE_REUSE_EQUAL=0 COMPARE_CONDITION=lossy COMPARE_IMPL=replay COMPARE_ROLE="$role" COMPARE_DIR="$folder" COMPARE_PHASES=0 \
-   RSY_TRACE=0 RSY_DEV=1 RSY_ROLE="$role" RSY_NAME="$role" RSY_TOKEN="endurance-$role" RSY_SEED=1337 RSY_RUN=1 RSY_WAVE_BASE=0 RSY_WAVE_GROWTH=0 RSY_WAVES=1 RSY_BARRELS=0 RSY_MOBS=0 RSY_PERSIST=0 RSY_MODS_DIR="$work/no-mods" RSY_SPRAY="$work/no-spray.png" RSY_REQUIRE_STOCK=0 RSY_LATENCY=0 RSY_JITTER=0 RSY_LOSS=0 RSY_DUPLICATE=0 RSY_RESUME=0 RSY_PORT="$port" RSY_AUDIO=0 \
+   RSY_TRACE=0 RSY_DEV=1 RSY_ROLE="${role/client/join}" RSY_NAME="$role" RSY_TOKEN="endurance-$role" RSY_SEED=1337 RSY_RUN=1 RSY_WAVE_BASE=0 RSY_WAVE_GROWTH=0 RSY_WAVES=1 RSY_BARRELS=0 RSY_MOBS=0 RSY_PERSIST=0 RSY_MODS_DIR="$work/no-mods" RSY_SPRAY="$work/no-spray.png" RSY_REQUIRE_STOCK=0 RSY_LATENCY=0 RSY_JITTER=0 RSY_LOSS=0 RSY_DUPLICATE=0 RSY_RESUME=0 RSY_PORT="$port" RSY_AUDIO=0 \
    ODIN_SCRIPTS_DLL="$project/bin/libodinscripts.$ext" "$GODOT" --headless --max-fps 60 --path "$project" --script comparison.gd >"$folder/$role.log" 2>&1 &pids+=("$!")
    sleep 0.3
   done

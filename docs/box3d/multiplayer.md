@@ -51,7 +51,7 @@ BOX3D_SAMPLE_ROLE=host "$GODOT" --path /tmp/first-kit-box3d/project
 ```
 
 ```sh
-BOX3D_SAMPLE_ROLE=client "$GODOT" --path /tmp/first-kit-box3d/project
+BOX3D_SAMPLE_ROLE=join "$GODOT" --path /tmp/first-kit-box3d/project
 ```
 
 For Replay, substitute its prepared path. Both processes must use matching

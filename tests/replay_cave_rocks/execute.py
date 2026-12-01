@@ -10,7 +10,7 @@ with socket.socket(socket.AF_INET,socket.SOCK_DGRAM) as s:s.bind(('127.0.0.1',0)
 children=[];logs=[]
 try:
  for role in ['host','client','observer']:
-  env=os.environ|{'ODIN_GODOT_ROOT':str(root),'ODIN_SCRIPTS_DLL':str(project/('bin/libodinscripts.'+ext)),'REPLAY_CAVE_ROLE':role,'REPLAY_CAVE_PORT':str(port),'REPLAY_CAVE_TOKEN':'rock-'+role,'REPLAY_CAVE_PERSIST':'0','REPLAY_CAVE_LATENCY':'120','CAVE_ROCK_ROLE':role,'CAVE_ROCK_DIR':str(out)}
+  env=os.environ|{'ODIN_GODOT_ROOT':str(root),'ODIN_SCRIPTS_DLL':str(project/('bin/libodinscripts.'+ext)),'REPLAY_CAVE_ROLE':{'host':'host','client':'join','observer':'watch'}[role],'REPLAY_CAVE_PORT':str(port),'REPLAY_CAVE_TOKEN':'rock-'+role,'REPLAY_CAVE_PERSIST':'0','REPLAY_CAVE_LATENCY':'120','CAVE_ROCK_ROLE':role,'CAVE_ROCK_DIR':str(out)}
   h=(out/(role+'.log')).open('w');logs.append(h)
   p=subprocess.Popen([env['GODOT'],'--headless','--max-fps',str(fps),'--path',str(project),'--script',str(driver)],env=env,stdout=h,stderr=subprocess.STDOUT);children.append(p)
   time.sleep(.3)

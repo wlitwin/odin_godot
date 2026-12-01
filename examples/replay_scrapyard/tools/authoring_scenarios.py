@@ -53,7 +53,7 @@ def run(ctx, action, inputs):
         port=free_port();output=job.result.parent/'peers'
         job.progress(f'Running host/client encounter at {latency} ms latency…')
         peers=[]
-        for role in ['host','client']:
+        for role in ['host','join']:
             settings=env|{'RSY_ROLE':role,'RSY_DEV':'1','RSY_PERSIST':'0','RSY_RUN':'0','RSY_MOBS':'0','RSY_PORT':str(port),
                 'RSY_TOKEN':'authoring-'+role,'RSY_LATENCY':str(latency),'RSY_AUTHORING_ABILITY':selected,'RSY_AUTHORING_ID':str(ability),
                 'RSY_AUTHORING_RESULTS':str(output),'RSY_SETTINGS_PATH':str(output/(role+'-settings.json'))}

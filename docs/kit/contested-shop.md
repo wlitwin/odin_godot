@@ -76,6 +76,8 @@ script = ExtResource("script")
 
 Replace `scripts/shop_game.odin` with the file below. The root owns the session, communications, and `Boot`, which connects the session to Godot. Declaring `stand_scene` with `entity=Stand:1` gives that scene a stable type ID and generates `stand_spawn`, its command wrappers, and the game's attach and frame procedures. The numeric type ID belongs to the stand *type*. The spawned stand gets its own runtime `net_id`.
 
+Because the root has the standard stack (one `Boot`, `Session`, and `Comms`), Kit's [default session flow](boot.md#the-default-session-flow) supplies the lobby handlers. With `env = "SHOP"`, the generated attach reads the `role` launch setting from `SHOP_ROLE` or the `--role` command-line argument: `solo` plays alone with no network, `host` hosts on `SHOP_PORT` or `--port` (default 49512 from `Options.port`), and `join` joins the host at `127.0.0.1` on that port. Without a role the lobby opens with its **Host** and **Join** buttons. `min_players = 1` starts the game as soon as hosting begins. The game writes only `shop_game_on_start`, which the flow calls on the authority.
+
 **File `scripts/shop_game.odin`**
 
 ```odin
@@ -101,50 +103,35 @@ ShopGame :: struct {
 }
 
 shop_game_ready :: proc(self: ^ShopGame) {
-    if !shop_game_net_attach(self, boot.Options{title = "Last Torch", msg_kind = 0}) {
+    // The default session flow reads SHOP_ROLE or `--role` (solo, host or
+    // join) and SHOP_PORT or `--port`, then starts that role.
+    _ = shop_game_net_attach(
+        self,
+        boot.Options{title = "Last Torch", msg_kind = 0, env = "SHOP", port = 49512, min_players = 1},
+    )
+}
+
+// The default session flow calls this on the authority when solo play or
+// hosting starts: one torch for sale and a gem for each buyer.
+@(gd_method)
+shop_game_on_start :: proc(self: ^ShopGame) {
+    if !boot.boot_can_start(&self.boot) {
         return
     }
 
-    role := gd.env_string("SHOP_ROLE", "solo")
-    port := int(gd.env_int("SHOP_PORT", 49512))
+    stand, id := stand_spawn(&self.boot)
+    stand.stock = {
+        remaining = 1,
+        price     = 1,
+    }
+    stand.bags[0].gems = 1
 
-    if port < 1 || port > 65535 {
-        gd.error("SHOP_PORT must be in 1..65535")
-        return
+    if boot.boot_role(&self.boot) != .Solo {
+        stand.bags[1].gems = 1
     }
 
-    switch role {
-    case "solo":
-        if !boot.boot_single(&self.boot, "Buyer", 1) {
-            return
-        }
-    case "host":
-        if !boot.boot_host(&self.boot, port, "Host", 2, 1) {
-            return
-        }
-    case "client":
-        _ = boot.boot_join(&self.boot, "127.0.0.1", port, 2, "Guest")
-    case:
-        return
-    }
-
-    gd.set_bool(cast(gd.Object)self.boot.ui.root, "visible", false)
-
-    if self.ses.is_host {
-        stand, id := stand_spawn(&self.boot)
-        stand.stock = {
-            remaining = 1,
-            price     = 1,
-        }
-        stand.bags[0].gems = 1
-
-        if role != "solo" {
-            stand.bags[1].gems = 1
-        }
-
-        boot.boot_spawn_send(&self.boot, id)
-        ses.session_start_replicating(&self.ses)
-    }
+    boot.boot_spawn_send(&self.boot, id)
+    ses.session_start_replicating(&self.ses)
 }
 
 shop_game_process :: proc(self: ^ShopGame, dt: f64) {
@@ -194,7 +181,7 @@ shop_game_read :: proc(self: ^ShopGame, field: string, buyer: gd.Int) -> gd.Int 
 }
 ```
 
-On startup the host fills the new entity's fields, publishes the initialized stand with `boot_spawn_send`, then starts replication. Clients join through the generated factory. `stand_born` receives the initialized stand and stores it where the button and HUD can find it. `stand_freed` clears that pointer on removal. Each frame the root pumps the generated network frame. These declarations also select standard Kit lifecycle cleanup.
+When solo play or hosting starts, `shop_game_on_start` fills the new entity's fields, publishes the initialized stand with `boot_spawn_send`, then starts replication. `boot_can_start` makes it run once, on the authority. A solo game gives only buyer 1 a gem. Clients join through the generated factory. `stand_born` receives the initialized stand and stores it where the button and HUD can find it. `stand_freed` clears that pointer on removal. Each frame the root pumps the generated network frame. These declarations also select standard Kit lifecycle cleanup.
 
 The button now calls `stand_buy_cmd(&self.boot, self.stand)`. A client leaves its displayed wallet intact while the request travels. Kit's host runs the same authority decision for its own button. Keep wallet writes in `shop.buy`. Crediting the bag again from a confirmation callback would award the item twice.
 
@@ -253,7 +240,9 @@ After the build lists the compiled libraries, import the new stand scene and run
 SHOP_ROLE=solo "$GODOT" --path .
 ```
 
-Close solo play. In two terminals with `GODOT` set and the same game directory as the working directory, start the host first, then the client.
+Unlike the solo project, the converted shop does not start a solo round by itself. Run without a role, for example with the editor's **Play** button and no Launch Arguments, it opens Kit's lobby with **Host** and **Join** buttons and waits. To play alone from the editor, choose **Debug > Customize Run Instances...** and set **Main Run Args** to `-- --role=solo`.
+
+Close solo play. In two terminals with `GODOT` set and the same game directory as the working directory, start the host first, then the joining player.
 
 ```sh
 # Host terminal
@@ -261,11 +250,13 @@ SHOP_ROLE=host SHOP_PORT=49512 "$GODOT" --path .
 ```
 
 ```sh
-# Client terminal
-SHOP_ROLE=client SHOP_PORT=49512 "$GODOT" --path .
+# Joining terminal
+SHOP_ROLE=join SHOP_PORT=49512 "$GODOT" --path .
 ```
 
-Wait for both windows to show stock 1. Click **Buy** in the **client** window only. Both screens should show stock 0. The client should see 0 gems and 1 torch. The host should see its own 1 gem and 0 torches. Both should hear the sale. Starting with a remote purchase catches a common wiring error where the host's own click works but the client's command never reaches the authority.
+To start both from the editor instead, choose **Debug > Customize Run Instances...**, check **Enable Multiple Instances**, set the instance count to `2`, and set the two rows' **Launch Arguments** to `-- --role=host` and `-- --role=join`. Then press **Run Project**. The leading `--` passes the rest of the line to the game.
+
+Wait for both windows to show stock 1. Click **Buy** in the **joining** window only. Both screens should show stock 0. The joining player should see 0 gems and 1 torch. The host should see its own 1 gem and 0 torches. Both should hear the sale. Starting with a remote purchase catches a common wiring error where the host's own click works but the client's command never reaches the authority.
 
 Restart both processes and click in both windows. Either buyer can win. Verify one debit, one torch and one sound per peer. For a repeatable race with retries and injected delay, use [Check a conversion under latency](../multiplayer/solo-shop.md#check-a-conversion-under-latency).
 
@@ -324,6 +315,6 @@ A terminal poll releases its watched slot. If a temporary dialog closes while wa
 | Symptom | What to inspect |
 | --- | --- |
 | The generated command or spawn procedure is unknown | Compile the scripts after adding the declaration. Check `//gd:class Stand`, the field's `entity=Stand:1` tag and assignment of the scene on the root. An SDK that predates `gd_interaction` needs the matching compiler helpers and script generator. |
-| Both windows succeed when started separately, but never see each other | Check `SHOP_ROLE` in each terminal. The default is solo. Both processes need the same port and compatible builds. This example joins loopback on the same machine. |
+| Both windows succeed when started separately, but never see each other | Check `SHOP_ROLE` or `--role` in each window: `host` in one and `join` in the other. Without a role the lobby opens and nothing connects until you press **Host** or **Join**. Both processes need the same port and compatible builds. This example joins loopback on the same machine. |
 | A remote request seems to succeed immediately but the wallet stays unchanged | The non-predicting client submitted an in-flight request. Check the receipt and whether the authority's stock rule returned true. Display the authoritative bag when its delta arrives. |
 | An older request spends money on a different item after a restock | Advance a guarded revision when the meaning of that selection changes. For a held confirmation dialog, capture when displaying the offer and submit that same observation after confirmation. |

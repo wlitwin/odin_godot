@@ -53,7 +53,7 @@ func _process(_dt: float) -> bool:
 		if absf(sample.x) + absf(sample.y) > 0.0001: heard = true
 	if game.read("ready",0) != 1: return false
 	var seat := int(game.read("seat",0))
-	if seat != (2 if role == "client" else 1):
+	if seat != (2 if role == "join" else 1):
 		finish("unexpected player seat")
 		return false
 	frames += 1
@@ -77,8 +77,8 @@ func _process(_dt: float) -> bool:
 			mark("ready")
 			phase = "request"
 		"request":
-			if role != "solo" and not (seen("host","ready") and seen("client","ready")): return false
-			if role == "host" and scenario == "race" and not seen("client","issued"): return false
+			if role != "solo" and not (seen("host","ready") and seen("join","ready")): return false
+			if role == "host" and scenario == "race" and not seen("join","issued"): return false
 			if role != "host" or scenario == "race":
 				game.buy()
 				game.buy()
@@ -95,7 +95,7 @@ func _process(_dt: float) -> bool:
 		"settle":
 			if Time.get_ticks_msec() < settle_at: return false
 			mark("settled")
-			if role != "solo" and not (seen("host","settled") and seen("client","settled")): return false
+			if role != "solo" and not (seen("host","settled") and seen("join","settled")): return false
 			if stock != 0 or winner == 0 or starts != 1 or peak_starts != 1 or partial_frames != 0:
 				finish("partial transfer, wrong stock or duplicate feedback")
 				return false
@@ -104,5 +104,5 @@ func _process(_dt: float) -> bool:
 			mark("end")
 			phase = "end"
 		"end":
-			if role == "solo" or (seen("host","end") and seen("client","end")): finish("")
+			if role == "solo" or (seen("host","end") and seen("join","end")): finish("")
 	return false

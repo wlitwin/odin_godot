@@ -68,8 +68,19 @@ ReplayDuel :: struct {
 }
 
 replay_duel_ready :: proc(self: ^ReplayDuel) {
-    self.listening = duel_param("RDP_ROLE", "listen") == "listen"
-    self.spectator = duel_param("RDP_ROLE", "listen") == "watch"
+    // The launch role: `host` opens the match, `join` connects to it as the
+    // second player, and `watch` connects as a spectator.
+    switch role := duel_param("RDP_ROLE", "host"); role {
+    case "host":
+        self.listening = true
+    case "join":
+    case "watch":
+        self.spectator = true
+    case:
+        duel_fail(self, fmt.tprintf("role %q is not host, join or watch", role))
+        return
+    }
+
     self.watch_enabled = duel_int("RDP_WATCH", 0) == 1
     self.watch_failover = duel_int("RDP_WATCH_FAILOVER", 0) == 1
 

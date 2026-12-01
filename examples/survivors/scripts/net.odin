@@ -27,8 +27,9 @@ package survivors_scripts
 //     request_damage, grant_xp / level-up, and the shared score.
 //
 // Transport is auto-selected by platform (compile-time IS_WEB). A headless scripted session
-// (COOP_ROLE env native, or ?role= query on web) drives the deterministic test the harnesses
-// assert; with no role it shows a Single/Host/Join start screen for windowed play.
+// (the COOP_ROLE env native, or the ?role= query on web: solo, host or join) drives the
+// deterministic test the harnesses assert; with no role it shows a Single/Host/Join start
+// screen for windowed play.
 // ----------------------------------------------------------------------------
 
 import gd "godot:godot"
@@ -248,18 +249,18 @@ net_game_ready :: proc(self: ^NetGame) {
     self.spawner = sp
 
     // Resolve the launch mode: env (native headless) or ?role= (web headless), else windowed.
+    // The roles are solo, host and join.
     role := gd.launch_param("COOP_ROLE", "role")
 
-    // accept both the native (server/client) and web URL (host/join) naming.
-    if role == "server" || role == "client" || role == "single" || role == "host" || role == "join" {
+    if role == "solo" || role == "host" || role == "join" {
         self.headless = true
 
         switch role {
-        case "server", "host":
+        case "host":
             self.role = .Server
-        case "client", "join":
+        case "join":
             self.role = .Client
-        case "single":
+        case "solo":
             self.role = .Single
         }
 

@@ -18,7 +18,7 @@ import time
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-TRIAL_VERSION = 1
+TRIAL_VERSION = 2
 PROXY = ROOT / "tests/replay_network_faults/proxy.py"
 
 
@@ -264,7 +264,7 @@ def run_case(project, work, scenario, env):
 
 
 def assess_scenario(scenario, reports):
-    roles = {"solo"} if scenario == "solo" else {"host", "client"}
+    roles = {"solo"} if scenario == "solo" else {"host", "join"}
     if {row["role"] for row in reports} != roles or len(reports) != len(roles):
         raise ValueError(f"{scenario}: missing or duplicate role")
     for row in reports:
@@ -289,7 +289,7 @@ def assess_scenario(scenario, reports):
 
 
 def run_peers(project, folder, scenario, env, port, client_port):
-    roles = ["solo"] if scenario == "solo" else ["host", "client"]
+    roles = ["solo"] if scenario == "solo" else ["host", "join"]
     children = {}
     try:
         for role in roles:
@@ -298,7 +298,7 @@ def run_peers(project, folder, scenario, env, port, client_port):
                 cfg = dict(
                     {k: v for k, v in env.items() if not k.startswith("SHOP_")},
                     SHOP_ROLE=role,
-                    SHOP_PORT=str(client_port if role == "client" else port),
+                    SHOP_PORT=str(client_port if role == "join" else port),
                     SHOP_LATENCY="0",
                     SHOP_CASE=scenario,
                     SHOP_BARRIER=str(folder),
@@ -450,7 +450,7 @@ def compare(left, right, out):
             race_winner_histories=[
                 p["visible_winners"]
                 for p in samples
-                if p["scenario"] == "race" and p["role"] == "client"
+                if p["scenario"] == "race" and p["role"] == "join"
             ],
             wall_seconds_to_first_passing_check=r.get(
                 "elapsed_to_first_pair_check_seconds"

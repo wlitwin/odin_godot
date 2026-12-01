@@ -29,7 +29,7 @@ shop_game_ready :: proc(self: ^ShopGame) {
         options.role = .Solo
     case "host":
         options.role = .Host
-    case "client":
+    case "join":
         options.role = .Client
     case:
         return

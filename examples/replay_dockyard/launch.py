@@ -8,7 +8,7 @@ import shutil
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('mode', choices=['online', 'host', 'client', 'practice'])
+    parser.add_argument('mode', choices=['online', 'host', 'join', 'practice'])
     parser.add_argument('--service', help='Verified WSS room-service URL for online play')
     parser.add_argument('--ca', help='Optional native client CA certificate path')
     parser.add_argument('--local-development', action='store_true')
@@ -35,7 +35,7 @@ def main():
     if not scripts.is_file():
         parser.error('prepared scripts library is missing')
     env = os.environ.copy()
-    env.update(BOX3D_SAMPLE_ROLE='client' if args.mode == 'client' else 'host',
+    env.update(BOX3D_SAMPLE_ROLE='join' if args.mode == 'join' else 'host',
                BOX3D_SAMPLE_SCRIPTED='0', BOX3D_SAMPLE_TICKS='0',
                BOX3D_SAMPLE_PORT=str(args.port), DOCKYARD_HOST=args.address,
                ODIN_SCRIPTS_DLL=str(scripts),

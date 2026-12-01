@@ -32,10 +32,10 @@ func _process(_dt:float)->bool:
 		"join":
 			if game.probe_players()!=2:return false
 			if game.probe_gems()!=7 or game.campaign_probe("torch_total",1)!=9:finish(1,"host stock missing");return false
-			if role=="client":game.walk_to(330,210)
+			if role=="join":game.walk_to(330,210)
 			phase="walk"
 		"walk":
-			if role=="client":
+			if role=="join":
 				if not game.probe_near(330,210):return false
 				game.loot(0)
 			phase="loot"

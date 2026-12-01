@@ -13,7 +13,7 @@ case "$(uname -s)" in Darwin) ext=dylib ;; Linux) ext=so ;; *) ext=dll ;; esac
 export ODIN_SCRIPTS_DLL="$PROJ/bin/libodinscripts.$ext"
 export RSY_PORT=$((40000+RANDOM%10000)) RSY_DEV=1 RSY_RUN=0 RSY_MOBS=0 RSY_BARRELS=0 RSY_PERSIST=0 RSY_RESULT_DIR="$work" RSY_LATENCY=120
 for role in host client;do
- RSY_ROLE="$role" RSY_NAME="$role" RSY_TOKEN="development-$role" "$GODOT" --headless --max-fps 60 --path "$PROJ" --script "$ROOT/tests/replay_scrapyard/development_live.gd" >"$work/$role.log" 2>&1 &pids+=("$!")
+ RSY_ROLE="${role/client/join}" RSY_NAME="$role" RSY_TOKEN="development-$role" "$GODOT" --headless --max-fps 60 --path "$PROJ" --script "$ROOT/tests/replay_scrapyard/development_live.gd" >"$work/$role.log" 2>&1 &pids+=("$!")
  sleep 0.3
 done
 for pid in "${pids[@]}";do wait "$pid";done;pids=()

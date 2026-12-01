@@ -55,13 +55,13 @@ try:
     wait(lambda: 'REPLAY_DUEL_SERVICE_READY' in text('service'), 'TLS service')
     common = {'RDP_SERVICE': f'wss://127.0.0.1:{service_port}', 'RDP_CA': str(out / 'cert.pem'), 'RDP_LOCAL': '0', 'RDP_TEST': '1', 'RDP_UNTIL': '600', 'RDP_LIVE_REJOIN': '1', 'RDP_LATENCY': '100', 'RDP_JITTER': '15', 'RDP_LOSS': '500', 'RDP_DUPLICATE': '500', 'RDP_ADDRESS': '127.0.0.1'}
     if mode == 'outage': common['RDP_UNTIL'] = '1200'
-    creator_env = common | {'RDP_ROLE': 'listen', 'RDP_PARTY': 'create', 'RDP_PORT': str(creator_port), 'RDP_ROOMS_DB': str(out / 'creator.sqlite3'), 'RDP_ARCHIVE': str(out / 'creator.rply'), 'RDP_STAGE': 'save' if mode == 'creator' else '', 'RDP_INVITE_FILE': str(out / 'invitation')}
+    creator_env = common | {'RDP_ROLE': 'host', 'RDP_PARTY': 'create', 'RDP_PORT': str(creator_port), 'RDP_ROOMS_DB': str(out / 'creator.sqlite3'), 'RDP_ARCHIVE': str(out / 'creator.rply'), 'RDP_STAGE': 'save' if mode == 'creator' else '', 'RDP_INVITE_FILE': str(out / 'invitation')}
     if forwarded: creator_env.update(RDP_BIND_ADDRESS='127.0.0.1', RDP_BIND_PORT=str(creator_listen_port))
     creator = spawn('creator', build / 'duel', creator_env)
     wait(lambda: (out / 'invitation').exists(), 'durable creator invitation')
     invitation = (out / 'invitation').read_text()
     assert invitation
-    guest_env = common | {'RDP_ROLE': 'dial', 'RDP_PARTY': 'join', 'RDP_INVITE': invitation, 'RDP_PORT': str(guest_port), 'RDP_ROOMS_DB': str(out / 'guest.sqlite3'), 'RDP_ARCHIVE': str(out / 'guest.rply'), 'RDP_STAGE': 'save' if mode == 'guest' else '', 'RDP_INVITE_FILE': ''}
+    guest_env = common | {'RDP_ROLE': 'join', 'RDP_PARTY': 'join', 'RDP_INVITE': invitation, 'RDP_PORT': str(guest_port), 'RDP_ROOMS_DB': str(out / 'guest.sqlite3'), 'RDP_ARCHIVE': str(out / 'guest.rply'), 'RDP_STAGE': 'save' if mode == 'guest' else '', 'RDP_INVITE_FILE': ''}
     guest = spawn('guest', build / 'duel', guest_env)
     if mode == 'outage':
         wait(lambda: all('encrypted=true' in text(name) for name in ['creator', 'guest']), 'initial admitted links')

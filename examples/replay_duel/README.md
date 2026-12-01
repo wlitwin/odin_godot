@@ -7,7 +7,7 @@ hashes after receiving the same inputs. The original games remain separate.
 
 ```sh
 nix develop --command bash examples/replay_duel/play.sh
-RDP_ROLE=dial nix develop --command bash examples/replay_duel/play.sh
+RDP_ROLE=join nix develop --command bash examples/replay_duel/play.sh
 
 nix develop --command bash examples/replay_duel/run.sh
 nix develop --command bash examples/replay_duel/resume_run.sh
@@ -19,12 +19,14 @@ nix develop --command bash tests/replay_deterministic/run.sh
 ```
 
 Start the two interactive commands in separate terminals. A/D move, Space jumps,
-and J fires. The default role listens; `RDP_ROLE=dial` connects to localhost.
-Port defaults to 49520. This initial launcher admits one remote ENet peer and binds
-the listening/dialing roles to fixed logical IDs 1/2. Fresh ENet connection IDs can
-therefore change during coordinated restore. Production admission/rendezvous is
-not implemented by that native ENet launcher. The browser invitation path below
-uses durable provisioning and authenticated rendezvous.
+and J fires. The default role is `host`; `RDP_ROLE=join` connects to localhost,
+`RDP_ROLE=watch` connects as a spectator (see below), and any other role stops the
+launch with an error. Port defaults to 49520. This initial launcher admits one
+remote ENet peer and binds the `host` and `join` roles to fixed logical IDs 1/2.
+Fresh ENet connection IDs can therefore change during coordinated restore.
+Production admission/rendezvous is not implemented by that native ENet launcher.
+The browser invitation path below uses durable provisioning and authenticated
+rendezvous.
 
 ## Browser match invitations
 
@@ -126,9 +128,9 @@ executes the same verifier on native arm64 and WASM, and requires the changed
 execution to first mismatch at tick 12. This is a bounded retained history, not a
 full-length replay movie. See the [archive contract](../../replay/p2p/README.md).
 
-`rejoin_run.sh` exercises a native live rejoin. Only the dialing participant saves
+`rejoin_run.sh` exercises a native live rejoin. Only the joining participant saves
 at tick 240 and is killed. The listener stays in the same process, stalls at its
-prediction bound and waits through timeout. A fresh dialing process restores its
+prediction bound and waits through timeout. A fresh joining process restores its
 own file; the listener rebinds its logical peer to the new ENet connection and
 calls `p2p.reconnect`. The gate verifies that the listener's current frame, captured
 input frontier, confirmed tick and timeline allocation survive the rebind, then
@@ -144,8 +146,8 @@ fail if survivors have inputs it forgot or required retransmission history was
 evicted. The runner refuses both cases. The same behavior has a browser test
 described below. Authenticated browser creator recovery also has a separate gate.
 
-`creator_rejoin_run.sh` covers the native listening participant returning. The
-creator saves and pauses at tick 240, then is killed. The dialing process retains
+`creator_rejoin_run.sh` covers the native hosting participant returning. The
+creator saves and pauses at tick 240, then is killed. The joining process retains
 its runner through timeout, closes its retired transport and reconnects to the
 restored listener at the same address. Physical server ID 1 is reused, so an
 explicit transport-reopen state triggers the logical rebind. The gate checks the
@@ -164,10 +166,10 @@ requires at least 128 ticks of post-recovery play. It uses the same delay/jitter
 loss profile as the player fixture. Disable the blackout with
 `RDP_WATCH_BLACKOUT_MS=0` to exercise continuous late-join delivery.
 
-For interactive spectating, start the listening player with `RDP_WATCH=1`, start
-the dialing player normally, then start a third `play.sh` with `RDP_ROLE=watch`.
+For interactive spectating, start the host with `RDP_WATCH=1`, start
+the joining player normally, then start a third `play.sh` with `RDP_ROLE=watch`.
 The spectator connects to game port + 1. The current launcher admits one viewer
-and trusts the listening participant as the viewing source. Spectators are
+and trusts the hosting participant as the viewing source. Spectators are
 independent of the player roster; losing their connection cannot stall players.
 `watch_failover_run.sh` closes only that spectator stream during active play,
 then reconnects the viewer to the second participant on game port + 2. A retained
@@ -225,7 +227,7 @@ port. It is outside the player confirmation roster. The full suite covers:
   driver verifies downloaded file lengths and closes both browser processes.
   Fresh browsers import those files through the lobby, open a fresh RTC room and
   restore their different durable input frontiers before continuing to tick 600.
-- `rejoin`: the dialing browser clicks **Save & pause** during play. The driver
+- `rejoin`: the joining browser clicks **Save & pause** during play. The driver
   verifies the downloaded file and that its head and sampled frontier stop, then
   kills that Chrome process. The match creator stays open through timeout. A fresh
   browser imports the file and joins the same room with a new physical RTC ID;
@@ -288,7 +290,7 @@ Duel opens `Rtc_P2P_Auth` using its session/content/epoch and ordered member IDs
 Before initial binding and live rejoin it requires the provider's verified member
 identity for the connected physical RTC peer. The gate rejects a duplicate creator,
 wrong key, wrong role, unknown member and replayed connection proof, then saves and
-kills only the dialing browser. Its authenticated replacement receives a new RTC
+kills only the joining browser. Its authenticated replacement receives a new RTC
 ID, restores its archive and reaches the tick-600 reference with the live survivor.
 
 The fixture uses published test credentials and loopback WS. A deployment must

@@ -10,8 +10,8 @@ if [[ "${REPLAY_PREBUILT:-0}" != 1 ]];then bash "$ROOT/build/build_scripts.sh" "
 if rg -q 'SCRIPT ERROR|ERROR:' "$work/import.log";then cat "$work/import.log";exit 1;fi
 python3 "$ROOT/tests/replay_comparison/wait_builds.py" "$PROJ" "$work/build-wait.json"
 export REPLAY_CAVE_PORT=$((40000+RANDOM%10000)) REPLAY_SOCIAL_DIR="$work" REPLAY_CAVE_LATENCY=120 REPLAY_CAVE_JITTER=20 REPLAY_CAVE_LOSS=500 REPLAY_CAVE_DUPLICATE=500
-for role in host client observer;do
- if [[ "$role" == observer ]];then
+for role in host join watch;do
+ if [[ "$role" == watch ]];then
   for _ in {1..200};do [[ ! -f "$work/late_join" ]] || break;sleep 0.05;done
   [[ -f "$work/late_join" ]]
  fi
@@ -19,7 +19,7 @@ for role in host client observer;do
  sleep 0.3
 done
 for pid in "${pids[@]}";do wait "$pid";done;pids=()
-for role in host client observer;do
+for role in host join watch;do
  cat "$work/$role.log";rg -q "REPLAY_CAVE_SOCIAL_OK role=$role" "$work/$role.log"
  if rg -q 'SCRIPT ERROR|ERROR:|CAVE_SOCIAL_FAIL|instances were leaked|resources still in use' "$work/$role.log";then exit 1;fi
 done

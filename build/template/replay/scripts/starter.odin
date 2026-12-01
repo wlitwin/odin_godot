@@ -57,12 +57,12 @@ replay_starter_ready :: proc(self: ^ReplayStarter) {
         options.role = .Solo
     case "host":
         options.role = .Host
-    case "client":
+    case "join":
         options.role = .Client
-    case "observer":
+    case "watch":
         options.role = .Observer
     case:
-        problem := fmt.tprintf("role %q is not solo, host, client or observer (REPLAY_STARTER_ROLE or --role)", role)
+        problem := fmt.tprintf("role %q is not solo, host, join or watch (REPLAY_STARTER_ROLE or --role)", role)
         replay_starter_emit_status_reported(self, fmt.tprintf("Cannot start: %s.", problem))
         gd.print(fmt.tprintf("REPLAY_STARTER_ERROR %s", problem))
         return

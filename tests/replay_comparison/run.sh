@@ -43,7 +43,7 @@ for ((pair=1;pair<=${REPLAY_COMPARISON_REPETITIONS:-3};pair++));do
   for role in host client;do
    COMPARE_SCENARIO="$scenario" COMPARE_IMPL="$implementation" COMPARE_ROLE="$role" COMPARE_DIR="$folder" ODIN_SCRIPTS_DLL="$project/bin/libodinscripts.$ext" \
     SY_ROLE= SY_NAME="$role" SY_TOKEN="compare-$pair-$role" SY_FRESH=1 SY_MAG=0 SY_NOJAM=0 SY_SEED=1337 SY_HZ=60 SY_MOBS=0 SY_WAVES=1 SY_BARRELS=0 SY_LATENCY=120 SY_PORT="$port" SY_MODS_DIR="$work/no-mods" SY_SPRAY="$work/no-spray.png" \
-    RSY_DEV=1 RSY_ROLE="$role" RSY_NAME="$role" RSY_TOKEN="compare-$pair-$role" RSY_SEED=1337 RSY_RUN=1 RSY_WAVE_BASE=0 RSY_WAVE_GROWTH=0 RSY_WAVES=1 RSY_BARRELS=0 RSY_MOBS=0 RSY_PERSIST=0 RSY_MODS_DIR="$work/no-mods" RSY_SPRAY="$work/no-spray.png" RSY_REQUIRE_STOCK=0 RSY_LATENCY=120 RSY_PORT="$port" RSY_RESULT_DIR="$folder" COMPARE_PHASES="${REPLAY_COMPARISON_PHASES:-0}" \
+    RSY_DEV=1 RSY_ROLE="${role/client/join}" RSY_NAME="$role" RSY_TOKEN="compare-$pair-$role" RSY_SEED=1337 RSY_RUN=1 RSY_WAVE_BASE=0 RSY_WAVE_GROWTH=0 RSY_WAVES=1 RSY_BARRELS=0 RSY_MOBS=0 RSY_PERSIST=0 RSY_MODS_DIR="$work/no-mods" RSY_SPRAY="$work/no-spray.png" RSY_REQUIRE_STOCK=0 RSY_LATENCY=120 RSY_PORT="$port" RSY_RESULT_DIR="$folder" COMPARE_PHASES="${REPLAY_COMPARISON_PHASES:-0}" \
     "$GODOT" --headless --max-fps 60 --path "$project" --script comparison.gd >"$folder/$role.log" 2>&1 &pids+=("$!")
    sleep 0.3
   done

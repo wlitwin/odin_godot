@@ -128,7 +128,7 @@ shop_game_ready :: proc(self: ^ShopGame) {
         options.role = .Solo
     case "host":
         options.role = .Host
-    case "client":
+    case "join":
         options.role = .Client
     case:
         return
@@ -278,7 +278,7 @@ After the build lists the compiled libraries, import and run a solo round. Stock
 "$GODOT" --path .
 ```
 
-Close the solo process. `shop_game_ready` reads the role and port with `gd.launch_param` and `gd.launch_int`, so each setting can come from a command-line argument as well as an environment variable. To start both buyers from the editor, choose **Debug > Customize Run Instances...**, check **Enable Multiple Instances**, set the instance count beside it to `2`, and set the two rows' **Launch Arguments** to `-- --role=host` and `-- --role=client`. Then press **Run Project**. The leading `--` passes the rest of the line to the game. [Run two roles](godot.md#run-two-roles) describes the dialog in more detail.
+Close the solo process. `shop_game_ready` reads the role and port with `gd.launch_param` and `gd.launch_int`, so each setting can come from a command-line argument as well as an environment variable. To start both buyers from the editor, choose **Debug > Customize Run Instances...**, check **Enable Multiple Instances**, set the instance count beside it to `2`, and set the two rows' **Launch Arguments** to `-- --role=host` and `-- --role=join`. Then press **Run Project**. The leading `--` passes the rest of the line to the game. [Run two roles](godot.md#run-two-roles) describes the dialog in more detail.
 
 Alternatively, start the two commands in separate terminals, both in this game directory.
 
@@ -288,13 +288,13 @@ Alternatively, start the two commands in separate terminals, both in this game d
 ```
 
 ```sh
-# Client terminal
-"$GODOT" --path . -- --role=client --port=49512
+# Joining terminal
+"$GODOT" --path . -- --role=join --port=49512
 ```
 
-`SHOP_ROLE` and `SHOP_PORT` set the same values from the environment and take precedence over the arguments. The default role is `solo` and the default port is `49512`.
+`SHOP_ROLE` and `SHOP_PORT` set the same values from the environment and take precedence over the arguments. The roles are `solo`, `host` and `join`; the default role is `solo` and the default port is `49512`.
 
-First let only the client buy. The host should see its original gem and no torch. The client should see one torch and no gem. Both should see an empty shop. Restart both processes and race for the torch. A player who predicts success can see their own wallet debited. If the other buyer wins, correction restores the losing player's gem and removes their torch. Each screen hears one confirmed sale. [Repeat the race with 100 ms one-way delay](../multiplayer/solo-shop.md#check-a-conversion-under-latency).
+First let only the joining player buy. The host should see its original gem and no torch. The joining player should see one torch and no gem. Both should see an empty shop. Restart both processes and race for the torch. A player who predicts success can see their own wallet debited. If the other buyer wins, correction restores the losing player's gem and removes their torch. Each screen hears one confirmed sale. [Repeat the race with 100 ms one-way delay](../multiplayer/solo-shop.md#check-a-conversion-under-latency).
 
 ## 4. Choose feedback for another mechanic
 

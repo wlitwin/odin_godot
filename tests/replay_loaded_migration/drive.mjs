@@ -46,8 +46,8 @@ async function openPeer(member,returning=false){
  if(process.env.REPLAY_RENDER_TRACE==='1')await page.evaluateOnNewDocument(installBufferTrace);
  if(member===1&&process.env.REPLAY_RELIABLE_HOLD==='1')await page.evaluateOnNewDocument(installReliableHold,{milliseconds:holdMs,firstTick:1000,armed:!holdAtKill});
  const peerBase=process.env.REPLAY_LOADED_LEGACY_MEMBER===String(member)?process.env.REPLAY_LOADED_LEGACY_URL:base;assert.ok(peerBase);
- const url=new URL(peerBase);url.search=new URLSearchParams({member:String(member),incarnation:String((returning?200:100)+member),coord_key:(member+20).toString(16).padStart(2,'0')+'00'.repeat(31),coord_url:control,token:`browser-room-${member}`,name:p.role,role:p.role,persist:'0',dev:'1',run:'1',waves:'1',wave_base:'0',wave_growth:'0',barrels:'0',mobs:'0',audio:'0',snapshot_every:'3'});
- if(returning){url.searchParams.set('stress_return','1');url.searchParams.set('role','client');}
+ const url=new URL(peerBase);url.search=new URLSearchParams({member:String(member),incarnation:String((returning?200:100)+member),coord_key:(member+20).toString(16).padStart(2,'0')+'00'.repeat(31),coord_url:control,token:`browser-room-${member}`,name:p.role,role:p.role==='client'?'join':p.role,persist:'0',dev:'1',run:'1',waves:'1',wave_base:'0',wave_growth:'0',barrels:'0',mobs:'0',audio:'0',snapshot_every:'3'});
+ if(returning){url.searchParams.set('stress_return','1');url.searchParams.set('role','join');}
  await page.goto(url.href,{waitUntil:'domcontentloaded',timeout:60000});await page.waitForFunction(()=>globalThis.stressReceipts&&globalThis.stressBarriers,{timeout:90000});
  const renderer=await page.evaluate(()=>{const canvas=document.createElement('canvas'),gl=canvas.getContext('webgl2'),e=gl?.getExtension('WEBGL_debug_renderer_info');return gl?(e?gl.getParameter(e.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER)):'unavailable';});
  fs.writeFileSync(`${out}/renderer-${p.role}.json`,JSON.stringify({renderer,software_requested:process.env.REPLAY_STRESS_SOFTWARE==='1'}));return p;

@@ -9,7 +9,7 @@ with socket.socket(socket.AF_INET,socket.SOCK_DGRAM) as sock:sock.bind(('127.0.0
 children=[];logs=[];codes={}
 try:
  for role in ('host','client','observer'):
-  env=os.environ.copy();env.update(RQ_FEEDBACK_ROLE=role,RQ_FEEDBACK_DIR=str(folder),RQ_ROLE=role,RQ_PORT=str(port),RQ_TOKEN='feedback-'+role,RQ_NAME=role,RQ_PERSIST='0',RQ_GOLD='0',RQ_BOT='',RQ_LATENCY='120',RQ_JITTER='0',RQ_LOSS='0',RQ_DUPLICATE='0',RQ_TEST_SECONDS='0',RQ_COORD_PORT='0',ODIN_SCRIPTS_DLL=str(project/('bin/libodinscripts.'+ext)))
+  env=os.environ.copy();env.update(RQ_FEEDBACK_ROLE=role,RQ_FEEDBACK_DIR=str(folder),RQ_ROLE={'host':'host','client':'join','observer':'watch'}[role],RQ_PORT=str(port),RQ_TOKEN='feedback-'+role,RQ_NAME=role,RQ_PERSIST='0',RQ_GOLD='0',RQ_BOT='',RQ_LATENCY='120',RQ_JITTER='0',RQ_LOSS='0',RQ_DUPLICATE='0',RQ_TEST_SECONDS='0',RQ_COORD_PORT='0',ODIN_SCRIPTS_DLL=str(project/('bin/libodinscripts.'+ext)))
   rendered=role=='host' and os.environ.get('RQ_FEEDBACK_RENDERED')=='1'
   if rendered:env['RQ_FEEDBACK_CAPTURE']=str(folder/'landing.png')
   log=(folder/(role+'.log')).open('w');logs.append(log)

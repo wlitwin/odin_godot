@@ -21,7 +21,7 @@ RSY_ROLE=solo RSY_AUTO_PHASE=create "$GODOT" --headless --path "$PROJ" --script 
 rg -q REPLAY_AUTOMATIC_CREATED "$work/create.log"
 RSY_ROLE=host RSY_TOKEN=automatic-other-host RSY_PERSIST=0 "$GODOT" --headless --path "$PROJ" >"$work/host.log" 2>&1 & host_pid=$!
 for _ in {1..100};do if rg -q REPLAY_SCRAPYARD_READY "$work/host.log";then break;fi;sleep 0.05;done
-RSY_ROLE=client RSY_AUTO_PHASE=client "$GODOT" --headless --path "$PROJ" --script automatic_test.gd >"$work/client.log" 2>&1
+RSY_ROLE=join RSY_AUTO_PHASE=client "$GODOT" --headless --path "$PROJ" --script automatic_test.gd >"$work/client.log" 2>&1
 rg -q REPLAY_AUTOMATIC_RESEATED "$work/client.log";rg -q REPLAY_AUTOMATIC_EXPLICIT_SAVED "$work/client.log"
 kill "$host_pid";wait "$host_pid" 2>/dev/null || true;host_pid=""
 RSY_ROLE=solo RSY_AUTO_PHASE=explicit "$GODOT" --headless --path "$PROJ" --script automatic_test.gd >"$work/explicit.log" 2>&1

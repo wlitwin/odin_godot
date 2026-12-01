@@ -39,26 +39,26 @@ func run() -> void:
 	if m("profile") != 1:
 		print("CAVE_OWNER_FAIL wrong profile"); quit(1); return
 	mark("admitted-" + role)
-	if not await until(func(): return has("admitted-host") and has("admitted-client") and has("admitted-observer"), "party"): return
+	if not await until(func(): return has("admitted-host") and has("admitted-join") and has("admitted-watch"), "party"): return
 	if role == "host": game.walk_to(120.0,80.0)
 	if not await until(func(): return abs(m("avatar_x",1)-120)<3 and abs(m("avatar_y",1)-80)<3, "host approach"): return
 	if role == "host": game.carry()
 	if not await until(func(): return m("prop_owner")==1 and m("prop_sequence")>0, "host possession"): return
 	note("host carrying")
-	if role != "observer": game.walk_to(220.0,80.0)
+	if role != "watch": game.walk_to(220.0,80.0)
 	if not await until(func(): return abs(m("avatar_x",1)-220)<3 and abs(m("avatar_x",2)-220)<3 and m("prop_x")>225, "carried movement"): return
 	note("moved")
 	mark("moved-"+role)
-	if not await until(func(): return has("moved-host") and has("moved-client") and has("moved-observer"), "movement witnesses"): return
+	if not await until(func(): return has("moved-host") and has("moved-join") and has("moved-watch"), "movement witnesses"): return
 	if role == "host": game.set_down()
 	if not await until(func(): return m("prop_owner")==0, "drop"): return
 	note("dropped")
 	mark("dropped-"+role)
-	if not await until(func(): return has("dropped-host") and has("dropped-client") and has("dropped-observer"), "drop witnesses"): return
-	if role == "client": game.carry()
+	if not await until(func(): return has("dropped-host") and has("dropped-join") and has("dropped-watch"), "drop witnesses"): return
+	if role == "join": game.carry()
 	if not await until(func(): return m("prop_owner")==2 and m("prop_sequence")>0, "new owner"): return
 	note("client carrying")
-	if role == "client": game.walk_to(160.0,100.0)
+	if role == "join": game.walk_to(160.0,100.0)
 	if not await until(func(): return abs(m("avatar_x",2)-160)<3 and abs(m("avatar_y",2)-100)<3 and abs(m("prop_x")-170)<3 and abs(m("prop_y")-88)<3, "new owner movement"): return
 	note("continued")
 	if m("avatar_owner",1)!=1 or m("avatar_owner",2)!=2 or game.probe_gems()!=3:
@@ -66,7 +66,7 @@ func run() -> void:
 	var file := FileAccess.open(work.path_join(role+".json"),FileAccess.WRITE)
 	file.store_string(JSON.stringify({"pass":true,"observations":observations,"drops":game.campaign_probe("fault_drops",0),"duplicates":game.campaign_probe("fault_duplicates",0)}));file.close()
 	mark("done-"+role)
-	if not await until(func(): return has("done-host") and has("done-client") and has("done-observer"), "completion"): return
+	if not await until(func(): return has("done-host") and has("done-join") and has("done-watch"), "completion"): return
 	# Keep the authority serving until all observers have recorded continuation.
 	await create_timer(0.25).timeout
 	print("REPLAY_CAVE_OWNER_FLOW_OK ",role)

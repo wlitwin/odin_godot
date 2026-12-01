@@ -28,7 +28,7 @@ echo "claimball: editor-open smoke clean"
 
 SLOG="$(mktemp)"; trap 'rm -f "$ELOG" "$SLOG"' EXIT
 set +e
-CLB_ROLE=single CLB_BOT=striker CLB_GOALS=1 CLB_TOKEN=901 \
+CLB_ROLE=solo CLB_BOT=striker CLB_GOALS=1 CLB_TOKEN=901 \
     "$GODOT" --headless --path "$PROJ" --quit-after 3000 >"$SLOG" 2>&1
 set -e
 

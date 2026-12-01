@@ -338,19 +338,21 @@ focused :: proc(s: ^Shell($S, $C, $A, $E, $N)) -> bool {
     )
 }
 
-// role_parse reads a launch role: solo, host, server, client or observer.
+// role_parse reads a launch role: solo (play alone), host (play and accept
+// players), join (connect as a player), watch (connect as a spectator) or
+// serve (a dedicated authority with no local player).
 role_parse :: proc(text: string) -> (rgd.Session_Role, bool) {
     switch text {
     case "solo":
         return .Solo, true
     case "host":
         return .Host, true
-    case "server":
-        return .Server, true
-    case "client":
+    case "join":
         return .Client, true
-    case "observer":
+    case "watch":
         return .Observer, true
+    case "serve":
+        return .Server, true
     }
 
     return .Solo, false

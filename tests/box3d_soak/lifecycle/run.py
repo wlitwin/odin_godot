@@ -249,7 +249,7 @@ class Lifecycle:
         extension = '.dylib' if sys.platform == 'darwin' else '.so'
         env.update(ROOT=str(ROOT), ODIN_GODOT_ROOT=str(ROOT),
             ODIN_SCRIPTS_DLL=str(project / 'bin' / ('libodinscripts' + extension)),
-            B3_FRAMEWORK=self.args.framework, B3_ROLE=role, B3_ACTOR=role, B3_TOKEN=str(token),
+            B3_FRAMEWORK=self.args.framework, B3_ROLE={'host':'host', 'client':'join', 'observer':'watch'}[role], B3_ACTOR=role, B3_TOKEN=str(token),
             B3_PORT=str(self.port), B3_ADDRESS='127.0.0.1', B3_SCRIPTED='1', B3_BODIES='32',
             B3_SEED=str(self.args.seed), B3_TICKS=str(self.args.ticks), B3_END_TICK=str(self.args.end_tick),
             B3_EXPECT_OBSERVERS='0', B3_GENERATION=str(generation), B3_OUTPUT=str(self.out / name),

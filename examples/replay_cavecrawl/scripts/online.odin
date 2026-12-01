@@ -164,7 +164,7 @@ online_frame :: proc(self: ^ReplayCave) {
     }
 
     o.launch = true
-    replay_cave_connect(self, o.grant.identity.member == 1 ? "host" : "client", false)
+    replay_cave_connect(self, o.grant.identity.member == 1 ? "host" : "join", false)
     o.launch = false
 
     if self.ready {

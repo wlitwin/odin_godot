@@ -19,7 +19,7 @@ nix develop --command bash examples/replay_claimball/stall_run.sh
 
 The default opens a [session menu](session-ui.md) with Solo, Host, Join and Watch.
 For automatic separate windows, set `RCB_ROLE=host` and
-`RCB_ROLE=client`; `server` and `observer` also work. Port defaults to 49490.
+`RCB_ROLE=join`; `serve`, `watch` and `solo` also work. Port defaults to 49490.
 `RCB_PLAYERS` is the start threshold, `RCB_GOALS` the winning score, and
 `RCB_TOKEN` a deterministic test identity label. Normal native menu play persists
 its identity and name in a separate profile. Launchers use localhost. WASD moves,

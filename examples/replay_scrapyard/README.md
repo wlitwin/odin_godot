@@ -112,8 +112,8 @@ continued combat with whole-world state comparison.
 ```sh
 nix develop --command bash examples/replay_scrapyard/play.sh
 RSY_ROLE=host RSY_NAME=Axle nix develop --command bash examples/replay_scrapyard/play.sh
-RSY_ROLE=client RSY_TOKEN=local-bolt RSY_NAME=Bolt nix develop --command bash examples/replay_scrapyard/play.sh
-RSY_ROLE=observer nix develop --command bash examples/replay_scrapyard/play.sh
+RSY_ROLE=join RSY_TOKEN=local-bolt RSY_NAME=Bolt nix develop --command bash examples/replay_scrapyard/play.sh
+RSY_ROLE=watch nix develop --command bash examples/replay_scrapyard/play.sh
 
 nix develop --command bash examples/replay_scrapyard/run.sh
 nix develop --command bash examples/replay_scrapyard/combat_run.sh
@@ -251,4 +251,4 @@ The [network recording guide](../../replay/net/recording.md) explains the headle
 verifier, compatibility and cost. This diagnostic does not pause the live session
 or replace its recovery checkpoint.
 
-Dedicated authorities can run with `RSY_ROLE=server`. The [server-act comparison](../../tests/replay_dedicated_comparison/README.md) checks two clients through combat and floor progression. For coordinator-managed avatarless authorities, see the [Room infrastructure profile](../../replay/godot/dedicated.md).
+Dedicated authorities can run with `RSY_ROLE=serve`. The [server-act comparison](../../tests/replay_dedicated_comparison/README.md) checks two clients through combat and floor progression. For coordinator-managed avatarless authorities, see the [Room infrastructure profile](../../replay/godot/dedicated.md).

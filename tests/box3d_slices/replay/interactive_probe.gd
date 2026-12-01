@@ -15,7 +15,7 @@ func boot():
     root.add_child(scene)
 func motion_key():
     if mode == "outward_host": return KEY_A if role == "host" else 0
-    if mode == "outward_client": return KEY_D if role == "client" else 0
+    if mode == "outward_client": return KEY_D if role == "join" else 0
     return KEY_D if role == "host" else KEY_A
 func key(code: int, pressed: bool):
     var event := InputEventKey.new()

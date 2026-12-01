@@ -18,7 +18,7 @@ export BOX3D_NATIVE_LIBRARY=/absolute/native/build/Release/libogb3.dylib
 bash examples/kit_box3d/run.sh build
 bash examples/kit_box3d/run.sh live-host
 # A second terminal:
-bash examples/kit_box3d/run.sh live-client
+bash examples/kit_box3d/run.sh live-join
 ```
 
 Linux uses `libogb3.so`. The normal SDK build deploys one shared backend and
@@ -35,8 +35,8 @@ quit on a timed gameplay target; a disconnected/error state holds visibly.
 The two non-spectator, non-dedicated Session IDs are frozen as semantic game
 seats before physics attachment. ENet peer IDs are separate. Fixed local Kit
 proxy ownership enables whole-world prediction on each peer; it grants no game
-authority. The observer has no input driver. Server/dedicated mode needs two
-clients with distinct tokens.
+authority. The spectator (`watch`) has no input driver. A dedicated authority
+(`serve`) needs two joining players with distinct tokens.
 
 ## Headless roles and diagnostics
 
@@ -44,14 +44,15 @@ clients with distinct tokens.
 mkdir -p /absolute/case/host /absolute/case/client
 B3_ROLE=host B3_PORT=43123 B3_SEED=1 B3_BODIES=4 B3_TICKS=240 \
  B3_OUTPUT=/absolute/case/host "$GODOT" --headless --max-fps 60 --path examples/kit_box3d
-B3_ROLE=client B3_PORT=43123 B3_ADDRESS=127.0.0.1 B3_TOKEN=202 \
+B3_ROLE=join B3_PORT=43123 B3_ADDRESS=127.0.0.1 B3_TOKEN=202 \
  B3_SEED=1 B3_BODIES=4 B3_TICKS=240 B3_OUTPUT=/absolute/case/client \
  "$GODOT" --headless --max-fps 60 --path examples/kit_box3d
 ```
 
-`B3_ROLE` also accepts `observer` (default token303), `server` and `dedicated`
-(authority without a player driver). Two dedicated clients must have different
-`B3_TOKEN` values. Tokens use full-width Session encoding. For a declared
+`B3_ROLE` also accepts `watch` (a spectator, default token 303) and `serve`
+(a dedicated authority without a player driver). Two players joining a dedicated
+authority must have different `B3_TOKEN` values. Tokens use full-width Session
+encoding. For a declared
 startup observer cohort, set `B3_EXPECT_OBSERVERS=1` on the authority. The Ready
 barrier is on Session app tag4; full Welcome validation is acknowledged before
 the authority sends GO. Waiting in the lobby never burns prediction ticks.

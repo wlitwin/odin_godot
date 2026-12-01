@@ -14,7 +14,7 @@ for impl in ['kit','replay']:
   for index,role in enumerate(['server','client1','client2']):
    env=os.environ.copy();env.update(ODIN_SCRIPTS_DLL=str(project/('bin/libodinscripts.'+ext)),COMPARE_IMPL=impl,COMPARE_ROLE=role,COMPARE_DIR=str(run))
    if impl=='kit':env.update(ROLE='server' if index==0 else 'sclient',SY_SERVER='1' if index==0 else '0',SY_PORT=str(port),SY_NAME=role,SY_TOKEN='dedicated-'+token+'-'+role,SY_FRESH='1',SY_SEED='1337',SY_HZ='60',SY_MOBS='6',SY_WAVES='1',SY_BARRELS='0',SY_MAG='255',SY_NOJAM='1',SY_LATENCY='120',SY_MODS_DIR=str(run/'no-mods'))
-   else:env.update(RSY_ROLE='server' if index==0 else 'client',RSY_PORT=str(port),RSY_NAME=role,RSY_TOKEN='dedicated-'+token+'-'+role,RSY_SEED='1337',RSY_MOBS='6',RSY_RUN='1',RSY_WAVE_BASE='6',RSY_WAVES='1',RSY_BARRELS='0',RSY_LATENCY='120',RSY_DEV='1',RSY_AUDIO='0',RSY_MUTE='1')
+   else:env.update(RSY_ROLE='serve' if index==0 else 'join',RSY_PORT=str(port),RSY_NAME=role,RSY_TOKEN='dedicated-'+token+'-'+role,RSY_SEED='1337',RSY_MOBS='6',RSY_RUN='1',RSY_WAVE_BASE='6',RSY_WAVES='1',RSY_BARRELS='0',RSY_LATENCY='120',RSY_DEV='1',RSY_AUDIO='0',RSY_MUTE='1')
    environments[role]={k:v for k,v in env.items() if k.startswith(('COMPARE_','SY_','RSY_'))}
    log=(run/(role+'.log')).open('w');logs.append(log)
    child=subprocess.Popen([env['GODOT'],'--headless','--max-fps','60','--path',str(project),'--script',str(run/'driver.gd')],env=env,stdout=log,stderr=subprocess.STDOUT);children.append(child)

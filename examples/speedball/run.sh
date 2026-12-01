@@ -29,7 +29,7 @@ echo "speedball: editor-open smoke clean"
 
 SLOG="$(mktemp)"; trap 'rm -f "$ELOG" "$SLOG"' EXIT
 set +e
-SPB_ROLE=single SPB_BOT=striker SPB_GOALS=1 SPB_TOKEN=901 \
+SPB_ROLE=solo SPB_BOT=striker SPB_GOALS=1 SPB_TOKEN=901 \
     "$GODOT" --headless --path "$PROJ" --quit-after 3000 >"$SLOG" 2>&1
 set -e
 

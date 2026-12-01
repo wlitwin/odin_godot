@@ -79,9 +79,9 @@ transferring ownership after the command succeeds.
 The lobby handlers scriptgen generates for a game script with the standard
 stack: `<game>_on_host`, `<game>_on_join`, `<game>_on_start`, and
 `<game>_on_chat`, plus an avatar spawn per player (at the scene's spawn points
-when the game declares them), late-join handling, the `role` launch setting,
-and a lobby that hides during play. Writing a handler of
-the same name replaces that default alone. See
+when the game declares them), late-join handling, the `role` launch setting
+(`solo`, `host`, `join`, `watch` or `serve`), and a lobby that hides during
+play. Writing a handler of the same name replaces that default alone. See
 [the default session flow](boot.md#the-default-session-flow).
 
 ## Delta lane

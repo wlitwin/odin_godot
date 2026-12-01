@@ -9,11 +9,11 @@ ext='dylib' if sys.platform=='darwin' else 'so'
 with socket.socket(socket.AF_INET,socket.SOCK_DGRAM) as s:s.bind(('127.0.0.1',0));port=s.getsockname()[1]
 driver=out/'driver.gd';shutil.copy2(root/'tests/replay_cave_owner/flow.gd' if mode=='flow' else project/'network_test.gd',driver)
 if mode=='fault':
- text=driver.read_text();anchor=next(line for line in text.splitlines() if 'print("REPLAY_CAVE_NETWORK_", role.to_upper(), "_OK")' in line)
+ text=driver.read_text();anchor=next(line for line in text.splitlines() if 'print("REPLAY_CAVE_NETWORK_", "HOST" if role == "host" else "CLIENT", "_OK")' in line)
  indent=anchor[:len(anchor)-len(anchor.lstrip())]
  checks=['var drops := int(game.campaign_probe("fault_drops",0))','var duplicates := int(game.campaign_probe("fault_duplicates",0))','if drops <= 0 or duplicates <= 0: return fail("faults not observed")','print("CAVE_OWNER_FAULTS drops=",drops," duplicates=",duplicates)']
  driver.write_text(text.replace(anchor,'\n'.join(indent+line for line in checks)+'\n'+anchor))
-roles=['host','client','observer'] if mode=='flow' else ['host','client'];children=[];logs=[]
+roles=['host','join','watch'] if mode=='flow' else ['host','join'];children=[];logs=[]
 env=os.environ.copy();env.update(ODIN_GODOT_ROOT=str(root),ODIN_SCRIPTS_DLL=str(project/('bin/libodinscripts.'+ext)),REPLAY_CAVE_PORT=str(port),REPLAY_CAVE_LATENCY='120',CAVE_OWNER_DIR=str(out))
 if mode in {'flow','fault'}:env.update(REPLAY_CAVE_JITTER='20',REPLAY_CAVE_LOSS='1000',REPLAY_CAVE_DUPLICATE='1000')
 try:
@@ -32,7 +32,7 @@ try:
  assert statuses==[0]*len(roles),statuses
  for role in roles:
   text=(out/f'{role}.log').read_text();assert not re.search(r'ERROR:|FAIL|instances were leaked|resources still in use',text),text
-  assert ('REPLAY_CAVE_OWNER_FLOW_OK' if mode=='flow' else f'REPLAY_CAVE_NETWORK_{role.upper()}_OK') in text
+  assert ('REPLAY_CAVE_OWNER_FLOW_OK' if mode=='flow' else f'REPLAY_CAVE_NETWORK_{"HOST" if role=="host" else "CLIENT"}_OK') in text
   if mode=='fault':
    found=re.search(r'CAVE_OWNER_FAULTS drops=(\d+) duplicates=(\d+)',text);assert found and int(found[1])>0 and int(found[2])>0
   if mode=='flow':

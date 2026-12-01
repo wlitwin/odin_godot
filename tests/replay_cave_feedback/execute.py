@@ -8,7 +8,7 @@ for n,h in json.loads((build/'framework.json').read_text()).items():assert sha(r
 ext='dylib' if sys.platform=='darwin' else 'so'
 (out/'inputs.json').write_text(json.dumps({'mode':mode,'binaries':{p.name:sha(p) for p in (project/'bin').glob('*.'+ext)}},indent=2)+'\n')
 with socket.socket(socket.AF_INET,socket.SOCK_DGRAM) as s:s.bind(('127.0.0.1',0));port=s.getsockname()[1]
-roles=['host','client','observer'] if mode in ('campaign','fault') else ['host'];children=[];handles=[]
+roles=['host','join','watch'] if mode in ('campaign','fault') else ['host'];children=[];handles=[]
 fault=mode=='fault'
 (out/'environment.json').write_text(json.dumps({'receive_delay_ms':120,'jitter_ms':20 if fault else 0,'loss_permyriad':1000 if fault else 0,'duplicate_permyriad':1000 if fault else 0,'roles':roles,'hz':20,'frame_cap':60,'seed':1337},indent=2)+'\n')
 try:
@@ -32,7 +32,7 @@ try:
   if len(roles)>1:
    m=re.search(r'CAVE_FEEDBACK_CAMPAIGN died=(\d+) slain=(\d+) hits=(\d+) dweller_hits=(\d+) started=(\d+)',text);assert m,text[-2000:]
    counts=list(map(int,m.groups()));assert counts[0]>=2 and counts[1]>=12 and counts[2]>0 and counts[3]>=24
-   if role in ('host','observer'):assert counts[:2]==[2,12],(role,counts)
+   if role in ('host','watch'):assert counts[:2]==[2,12],(role,counts)
  if len(roles)>1:subprocess.run([sys.executable,str(project/'campaign_verify.py'),str(out)],check=True)
  print('REPLAY_CAVE_FEEDBACK_CASE_OK',mode)
 finally:

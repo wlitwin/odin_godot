@@ -32,12 +32,12 @@ rg -q REPLAY_STARTER_AUTHORING_OK "$work/authoring-runtime.log"
 REPLAY_STARTER_ROLE=solo "$GODOT" --headless --audio-driver Dummy --max-fps 60 --path "$project" --script driver.gd >"$work/solo.log" 2>&1
 rg -q REPLAY_PACKAGE_SOLO_OK "$work/solo.log"
 export REPLAY_STARTER_PORT=$((41000+RANDOM%8000)) REPLAY_STARTER_TEST_DIR="$work"
-for role in host client observer;do
+for role in host join watch;do
  REPLAY_STARTER_ROLE="$role" "$GODOT" --headless --audio-driver Dummy --max-fps 60 --path "$project" --script driver.gd >"$work/$role.log" 2>&1 &pids+=("$!");sleep 0.3
 done
 for pid in "${pids[@]}";do wait "$pid";done;pids=()
-for role in host client observer;do rg -q "REPLAY_PACKAGE_NETWORK_OK role=$role" "$work/$role.log";done
-if rg -q 'REPLAY_PACKAGE_FAIL|REPLAY_STARTER_ERROR|SCRIPT ERROR|ERROR:|instances were leaked|resources still in use' "$work"/solo.log "$work"/host.log "$work"/client.log "$work"/observer.log "$work"/import.log "$work"/authoring-runtime.log;then exit 1;fi
+for role in host join watch;do rg -q "REPLAY_PACKAGE_NETWORK_OK role=$role" "$work/$role.log";done
+if rg -q 'REPLAY_PACKAGE_FAIL|REPLAY_STARTER_ERROR|SCRIPT ERROR|ERROR:|instances were leaked|resources still in use' "$work"/solo.log "$work"/host.log "$work"/join.log "$work"/watch.log "$work"/import.log "$work"/authoring-runtime.log;then exit 1;fi
 odin check "$project/scripts" -collection:godot="$addon" -target:freestanding_wasm32 -no-entry-point -custom-attribute:gd_method
 python3 - "$ROOT" "$project" "$work" <<'PY'
 from pathlib import Path
@@ -56,7 +56,7 @@ source_refs=[]
 for p in project.rglob('*.odin'):
  if str(root) in p.read_text(errors='replace'):source_refs.append(str(p.relative_to(project)))
 assert not source_refs,source_refs
-(out/'result.json').write_text(json.dumps({'addon':str(addon),'solo':True,'pickup_effects':True,'native_mixer_pcm':True,'browser':False,'network_roles':['host','client','observer'],'original_checkout_references':source_refs,'replay_files':len(list((addon/'replay').rglob('*.odin')))},indent=2)+'\n')
+(out/'result.json').write_text(json.dumps({'addon':str(addon),'solo':True,'pickup_effects':True,'native_mixer_pcm':True,'browser':False,'network_roles':['host','join','watch'],'original_checkout_references':source_refs,'replay_files':len(list((addon/'replay').rglob('*.odin')))},indent=2)+'\n')
 print('REPLAY_PACKAGE_ISOLATED_OK')
 PY
 if [[ "${SKIP_WEB:-0}" == 1 ]]; then

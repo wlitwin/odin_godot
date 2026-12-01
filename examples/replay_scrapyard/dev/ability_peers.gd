@@ -45,7 +45,7 @@ func _process(dt:float)->bool:
 		if hash<0:return false
 		captured=true;captured_hash=hash
 		var file:=FileAccess.open(directory+"/done-"+role+".json",FileAccess.WRITE);file.store_string(JSON.stringify({"hash":str(hash)}));file=null
-	if captured and FileAccess.file_exists(directory+"/done-host.json") and FileAccess.file_exists(directory+"/done-client.json"):
+	if captured and FileAccess.file_exists(directory+"/done-host.json") and FileAccess.file_exists(directory+"/done-join.json"):
 		print("REPLAY_AUTHORING_HASH tick=",target_tick," hash=",captured_hash)
 		print("REPLAY_AUTHORING_PEER_OK role=",role," ability=",ability," casts=",p("casts",1))
 		finishing=true;finish.call_deferred()

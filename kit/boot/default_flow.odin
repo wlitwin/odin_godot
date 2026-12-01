@@ -24,10 +24,11 @@ package kit_boot
 //     }
 //
 // The connection procedures read the launch settings described in boot.odin
-// (`port`, `name`, `token`) plus four more: `address` (the host a join dials),
-// `relay` (the join-code relay URL), `code` (a join code to use without the
-// lobby's code field) and `role` (host, join or serve, started by the
-// generated attach). Like every launch setting they need Options.env.
+// (`port`, `name`, `token`) plus four more: `address` (the host a join or a
+// watch dials), `relay` (the join-code relay URL), `code` (a join code to use
+// without the lobby's code field) and `role` (solo, host, join, watch or
+// serve, started by the generated attach). Like every launch setting they
+// need Options.env.
 
 import gd "godot:godot"
 import kcomms "godot:kit/comms"
@@ -56,8 +57,10 @@ DEFAULT_SERVER_NAME :: "server"
 // What the `role` launch setting asks this instance to do at startup.
 Launch_Role :: enum u8 {
     None, // unset: wait for the lobby's buttons
+    Solo, // `solo`: play alone, with no network
     Host, // `host`: host a game, as the Host button does
     Join, // `join`: join a game, as the Join button does
+    Watch, // `watch`: join a game as a spectator, with no avatar
     Serve, // `serve`: run a dedicated authority with no avatar of its own
 }
 
@@ -76,15 +79,19 @@ launch_role :: proc(env: string) -> Launch_Role {
     switch value {
     case "":
         return .None
+    case "solo":
+        return .Solo
     case "host":
         return .Host
     case "join":
         return .Join
+    case "watch":
+        return .Watch
     case "serve":
         return .Serve
     }
 
-    gd.warn(fmt.tprintf("Unknown role %q: use host, join or serve", value))
+    gd.warn(fmt.tprintf("Unknown role %q: use solo, host, join, watch or serve", value))
     return .None
 }
 
@@ -186,6 +193,32 @@ boot_default_serve :: proc(b: ^Boot) -> bool {
     }
 
     return boot_serve(b, boot_default_port(b), boot_name(b, DEFAULT_SERVER_NAME))
+}
+
+// The `solo` role: from the menu only, play alone under the `name` setting:
+// an authority session with no network (boot_single), so nobody can join.
+// Returns whether it started; the generated attach then starts the game at
+// once.
+boot_default_solo :: proc(b: ^Boot) -> bool {
+    if boot_phase(b) != .Menu {
+        return false
+    }
+
+    return boot_single(b, boot_name(b, DEFAULT_PLAYER_NAME))
+}
+
+// The `watch` role: from the menu only, take a spectator seat (boot_spectate)
+// in the game at boot_address on the default port, under the `name` setting
+// and boot_token. A spectator receives the game but sends no input and gets
+// no avatar. Join codes do not apply: a watch dials the address. Returns
+// whether the join started; its outcome arrives later as the phase.
+boot_default_watch :: proc(b: ^Boot) -> bool {
+    if boot_phase(b) != .Menu {
+        return false
+    }
+
+    name := boot_name(b, DEFAULT_PLAYER_NAME)
+    return boot_spectate(b, boot_address(b), boot_default_port(b), boot_token(b), name)
 }
 
 // The default on_chat: send the chat box's text, except from the menu, where

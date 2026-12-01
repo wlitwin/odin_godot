@@ -21,15 +21,15 @@ SKIP_CORE=1 bash addons/odin_godot/build/build_scripts.sh .
 Open the project in Godot and run `main.tscn`. Arrows move; Space takes the center
 coin when close enough. The coin and both bags belong to one World, the value
 that holds mutable simulation state. A step transfers the coin atomically.
-The same model runs offline or with a server. To play a host and a client from
-the editor over native ENet on the same machine:
+The same model runs offline or with a server. To play a host and a joining
+player from the editor over native ENet on the same machine:
 
 1. Choose **Debug > Customize Run Instances...**.
 2. Check **Enable Multiple Instances** and set the instance count beside it
-   to `2` (or `3` to add an observer).
+   to `2` (or `3` to add a spectator).
 3. Set the first row's **Launch Arguments** to `-- --role=host`, the second
-   row's to `-- --role=client` and an optional third row's to
-   `-- --role=observer`.
+   row's to `-- --role=join` and an optional third row's to
+   `-- --role=watch`.
 4. Close the dialog and press **Run Project**.
 
 The leading `--` ends Godot's own options and passes the rest to the game. The
@@ -38,8 +38,8 @@ Alternatively, start each role from its own terminal:
 
 ```sh
 godot --path . -- --role=host
-godot --path . -- --role=client
-godot --path . -- --role=observer
+godot --path . -- --role=join
+godot --path . -- --role=watch
 ```
 
 `godot` above is your Godot executable. Each setting is read from its
@@ -47,12 +47,12 @@ environment variable first, then from its argument:
 
 | Environment variable | Argument | Default |
 | --- | --- | --- |
-| `REPLAY_STARTER_ROLE` | `--role` | `solo` (or `host`, `client`, `observer`) |
+| `REPLAY_STARTER_ROLE` | `--role` | `solo` (or `host`, `join`, `watch`) |
 | `REPLAY_STARTER_PORT` | `--port` | `49480` |
 | `REPLAY_STARTER_ADDRESS` | `--address` | `127.0.0.1` |
 
 To use another port, give every instance the same one, for example
-`-- --role=host --port=49481` and `-- --role=client --port=49481`. The dialog
+`-- --role=host --port=49481` and `-- --role=join --port=49481`. The dialog
 splits Launch Arguments at spaces, so values cannot contain spaces. An unknown
 role or an invalid port stops the starter, and the status label and Output name
 the rejected value. These commands are a local networking example, not a public

@@ -33,7 +33,7 @@ audio_ready :: proc(self: ^ReplayScrapyard) -> bool {
     a.track = -1
     a.volume = 0.8
 
-    if scrap_int("RSY_AUDIO", 1) == 0 || scrap_param("RSY_ROLE", "") == "server" {
+    if scrap_int("RSY_AUDIO", 1) == 0 || scrap_param("RSY_ROLE", "") == "serve" {
         return true
     }
 

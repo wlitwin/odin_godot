@@ -23,13 +23,14 @@ nix develop --command bash examples/replay_hello/network_run.sh
 
 # Interactive network host, then join from another terminal.
 nix develop --command bash examples/replay_hello/play.sh network
-REPLAY_ROLE=client nix develop --command bash examples/replay_hello/play.sh network
+REPLAY_ROLE=join nix develop --command bash examples/replay_hello/play.sh network
 ```
 
-The Network scene accepts `REPLAY_ROLE=host|server|client|observer`, `REPLAY_PORT`,
-`REPLAY_ADDRESS`, and receive-delay `REPLAY_LATENCY` (milliseconds). `server` is an
-avatarless authority; `host` has a local player. `REPLAY_TOKEN` provides a
-deterministic identity label for tests; normal clients generate random credentials.
+The Network scene accepts `REPLAY_ROLE=host|serve|join|watch`, `REPLAY_PORT`,
+`REPLAY_ADDRESS`, and receive-delay `REPLAY_LATENCY` (milliseconds). `serve` is an
+avatarless authority; `host` has a local player; `join` connects as a player and
+`watch` as a spectator. `REPLAY_TOKEN` provides a deterministic identity label
+for tests; normal clients generate random credentials.
 This Network example does not persist identity across app restarts or perform
 host migration.
 

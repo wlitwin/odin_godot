@@ -32,7 +32,7 @@ def main():
             folder=out/role;folder.mkdir()
             env=os.environ.copy()
             for name in ['ODIN_GODOT_ROOT','ROOT','ODIN_SCRIPTS_DLL','BOX3D_NATIVE_LIBRARY','DOCKYARD_ROOM_SERVICE']:env.pop(name,None)
-            env.update(BOX3D_SAMPLE_ROLE=role,BOX3D_SAMPLE_SCRIPTED='1',BOX3D_SAMPLE_TICKS='1200',BOX3D_SAMPLE_PORT=str(port),BOX3D_SAMPLE_OUTPUT=str(folder))
+            env.update(BOX3D_SAMPLE_ROLE='host' if role=='host' else 'join',BOX3D_SAMPLE_SCRIPTED='1',BOX3D_SAMPLE_TICKS='1200',BOX3D_SAMPLE_PORT=str(port),BOX3D_SAMPLE_OUTPUT=str(folder))
             actors.append(shared.Actor(role,argv,env,folder))
         deadline=time.monotonic()+100
         for actor in actors:

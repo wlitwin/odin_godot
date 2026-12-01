@@ -14,7 +14,7 @@ if ! "$GODOT" --headless --path "$PROJ" --editor --quit-after 120 >"$work/import
 if grep -Eq 'SCRIPT ERROR|ERROR:' "$work/import.log"; then cat "$work/import.log"; exit 1; fi
 export REPLAY_PORT=$((40000 + RANDOM % 20000))
 export REPLAY_LATENCY="${REPLAY_LATENCY:-120}"
-REPLAY_ROLE=server "$GODOT" --headless --path "$PROJ" --script network_test.gd >"$work/server.log" 2>&1 &
+REPLAY_ROLE=serve "$GODOT" --headless --path "$PROJ" --script network_test.gd >"$work/server.log" 2>&1 &
 pids+=("$!")
 for _ in {1..100}; do
     if grep -q REPLAY_NETWORK_HOST_READY "$work/server.log"; then break; fi
@@ -22,8 +22,8 @@ for _ in {1..100}; do
 done
 if ! grep -q REPLAY_NETWORK_HOST_READY "$work/server.log"; then cat "$work/server.log"; exit 1; fi
 for label in a b observer; do
-    role=client
-    if [[ "$label" == observer ]]; then role=observer; fi
+    role=join
+    if [[ "$label" == observer ]]; then role=watch; fi
     REPLAY_ROLE="$role" REPLAY_TOKEN="replay-test-$label" "$GODOT" --headless --path "$PROJ" --script network_test.gd >"$work/$label.log" 2>&1 &
     pids+=("$!")
 done

@@ -18,7 +18,7 @@ with the same `BOX3D_SAMPLE_PORT` (default49742):
 
 ```sh
 BOX3D_SAMPLE_ROLE=host "$GODOT" --path /tmp/replay-authoring-sample/project
-BOX3D_SAMPLE_ROLE=client "$GODOT" --path /tmp/replay-authoring-sample/project
+BOX3D_SAMPLE_ROLE=join "$GODOT" --path /tmp/replay-authoring-sample/project
 ```
 
 The shared view supplies camera, visible proxies, keyboard controls and HUD.

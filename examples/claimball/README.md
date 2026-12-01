@@ -67,7 +67,7 @@ bash examples/claimball/native_run.sh   # claim-mode integration test, three pee
 ```
 
 WASD move · Space kick (aim with your movement) · Tab scores · Enter chat.
-Env: `CLB_ROLE` (host/join/single/serve) · `CLB_PORT` · `CLB_NAME` ·
+Env: `CLB_ROLE` (solo/host/join/serve) · `CLB_PORT` · `CLB_NAME` ·
 `CLB_TOKEN` · `CLB_LATENCY` · `CLB_BOT` (striker/idle) · `CLB_GOALS`.
 
 See [docs/onboarding/07-the-competitive-turn.md](../../docs/onboarding/07-the-competitive-turn.md)

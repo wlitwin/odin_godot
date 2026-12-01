@@ -17,10 +17,10 @@ package scriptgen
 // tagged `avatar`, and a late-join handler that spawns an avatar for a player
 // who joins mid-game unless the game declares `<game>_player_joined_then`.
 // When both on_host and on_join are generated, the generated attach starts the
-// `role` launch setting (host, join, serve). Hand-written always wins, name by
-// name. Replacing a lobby handler is what most games do, so it is not
-// announced; a hand-written spawn procedure is, like any other generated
-// helper that yields.
+// `role` launch setting (solo, host, join, watch, serve). Hand-written always
+// wins, name by name. Replacing a lobby handler is what most games do, so it
+// is not announced; a hand-written spawn procedure is, like any other
+// generated helper that yields.
 //
 // The avatar procedures `<kind>_seated` and `<kind>_variant` are paired in
 // resolve_entities; this pass decides whether a generated spawn calls them. An
@@ -114,8 +114,8 @@ resolve_default_flow :: proc(s: ^Script, procs: map[string]Proc_Site) {
     // Both connection handlers generated: the attach may start them itself.
     s.flow_role = s.flow_host && s.flow_join && s.net_attach
 
-    // The default host and the `serve` role start the game through on_start,
-    // whichever one that is.
+    // The default host and the `solo` and `serve` roles start the game through
+    // on_start, whichever one that is.
     if !start.generate && start.args != 0 && (s.flow_host || s.flow_role) {
         error_at(
             start.loc,
@@ -553,13 +553,18 @@ emit_default_flow_attach :: proc(b: ^strings.Builder, s: ^Script) {
         b,
         "\tswitch kboot.boot_role(&self.%s) {{\n" +
         "\tcase .None:\n" +
+        "\tcase .Solo:\n\t\tif kboot.boot_default_solo(&self.%s) {{\n\t\t\t%s(self)\n\t\t}}\n" +
         "\tcase .Host:\n\t\t%s(self)\n" +
         "\tcase .Join:\n\t\t%s(self)\n" +
+        "\tcase .Watch:\n\t\tkboot.boot_default_watch(&self.%s)\n" +
         "\tcase .Serve:\n\t\tif kboot.boot_default_serve(&self.%s) {{\n\t\t\t%s(self)\n\t\t}}\n" +
         "\t}}\n",
         s.boot_field,
+        s.boot_field,
+        s.flow_start_call,
         s.flow_host_call,
         s.flow_join_call,
+        s.boot_field,
         s.boot_field,
         s.flow_start_call,
     )

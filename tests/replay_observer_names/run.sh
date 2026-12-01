@@ -22,7 +22,7 @@ for role in host client observer;do
   for _ in {1..500};do [[ -f "$work/native/allow-observer.json" ]] && break;sleep .05;done
   [[ -f "$work/native/allow-observer.json" ]]
  fi
- RSY_RUN=0 RSY_MOBS=0 RSY_PERSIST=0 RSY_SEED=1337 RSY_RESULT_DIR="$work/native" RSY_PORT="$port" RSY_LATENCY=120 RSY_ROLE="$role" RSY_NAME="$role" RSY_TOKEN="chat-$role" ODIN_SCRIPTS_DLL="$project/bin/libodinscripts.$ext" "$GODOT" --headless --max-fps 60 --path "$project" --script chat_test.gd >"$work/native/$role.log" 2>&1 &pids+=("$!")
+ RSY_RUN=0 RSY_MOBS=0 RSY_PERSIST=0 RSY_SEED=1337 RSY_RESULT_DIR="$work/native" RSY_PORT="$port" RSY_LATENCY=120 RSY_ROLE="$(case "$role" in client) echo join ;; observer) echo watch ;; *) echo "$role" ;; esac)" RSY_NAME="$role" RSY_TOKEN="chat-$role" ODIN_SCRIPTS_DLL="$project/bin/libodinscripts.$ext" "$GODOT" --headless --max-fps 60 --path "$project" --script chat_test.gd >"$work/native/$role.log" 2>&1 &pids+=("$!")
  sleep .3
 done
 for pid in "${pids[@]}";do wait "$pid";done;pids=()

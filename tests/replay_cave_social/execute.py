@@ -15,8 +15,8 @@ with (run/'name-input.log').open('w') as log:
 text=(run/'name-input.log').read_text();assert result.returncode==0 and 'CAVE_NAME_INPUT_OK' in text and not re.search(r'ERROR:|SCRIPT ERROR|FAIL',text),text
 token='cave-social-'+uuid.uuid4().hex;children=[];logs=[];configs={}
 try:
- for role in ('host','client','observer'):
-  env=os.environ.copy();env.update(REPLAY_CAVE_ROLE=role,REPLAY_CAVE_LOBBY='1',REPLAY_CAVE_NAME={'host':'Alpha','client':'Beta','observer':'Watcher'}[role],REPLAY_CAVE_TOKEN=token+'-'+role,REPLAY_CAVE_PERSIST='0',REPLAY_CAVE_LATENCY='120',REPLAY_CAVE_PORT=str(port),CAVE_SOCIAL_OUT=str(run),ODIN_SCRIPTS_DLL=str(project/('bin/libodinscripts.'+ext)))
+ for role in ('host','join','watch'):
+  env=os.environ.copy();env.update(REPLAY_CAVE_ROLE=role,REPLAY_CAVE_LOBBY='1',REPLAY_CAVE_NAME={'host':'Alpha','join':'Beta','watch':'Watcher'}[role],REPLAY_CAVE_TOKEN=token+'-'+role,REPLAY_CAVE_PERSIST='0',REPLAY_CAVE_LATENCY='120',REPLAY_CAVE_PORT=str(port),CAVE_SOCIAL_OUT=str(run),ODIN_SCRIPTS_DLL=str(project/('bin/libodinscripts.'+ext)))
   rendered=role=='host' and os.environ.get('CAVE_SOCIAL_RENDERED')=='1'
   if rendered:env['CAVE_SOCIAL_CAPTURE']=str(run/'scoreboard.png')
   configs[role]={k:v for k,v in env.items() if k.startswith(('REPLAY_CAVE_','CAVE_SOCIAL_'))}
@@ -25,7 +25,7 @@ try:
   time.sleep(.2)
  (run/'environment.json').write_text(json.dumps(configs,indent=2)+'\n')
  for child in children:assert child.wait(timeout=45)==0,'scene failed'
- for role in ('host','client','observer'):
+ for role in ('host','join','watch'):
   text=(run/(role+'.log')).read_text();assert 'REPLAY_CAVE_SOCIAL_DETAIL_OK' in text and not re.search(r'SCRIPT ERROR|ERROR:|FAIL|instances were leaked|resources still in use',text),(role,text[-2000:])
   assert json.loads((run/(role+'-result.json')).read_text())['pass']
  print('REPLAY_CAVE_SOCIAL_DETAIL_OK')

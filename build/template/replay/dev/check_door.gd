@@ -16,7 +16,7 @@ func mark(label: String, value := "") -> void:
 	file.close()
 
 func all_marked(label: String) -> bool:
-	for actor in ["host", "client", "observer"]:
+	for actor in ["host", "join", "watch"]:
 		if not FileAccess.file_exists(directory.path_join(actor + "-" + label)):
 			return false
 	return true
@@ -61,7 +61,7 @@ func _process(_dt: float) -> bool:
 			phase = "far"
 		"far":
 			if not all_marked("ready"): return false
-			if role != "observer": game.unlock()
+			if role != "watch": game.unlock()
 			stage_time = Time.get_ticks_msec()
 			phase = "approach"
 		"approach":
@@ -69,24 +69,24 @@ func _process(_dt: float) -> bool:
 			if opener != 0 or sounds != 0 or audible:
 				finish(1, "DOOR_FAIL out-of-reach request opened door or played audio")
 				return false
-			if role != "observer": game.move(1 if role == "host" else -1)
+			if role != "watch": game.move(1 if role == "host" else -1)
 			phase = "moving"
 		"moving":
-			if role != "observer":
+			if role != "watch":
 				if absi(int(game.probe("x")) - 320) > 17: return false
 				game.move(0)
 			mark("near")
 			phase = "contest"
 		"contest":
 			if not all_marked("near"): return false
-			if role != "observer":
+			if role != "watch":
 				game.unlock()
 				game.unlock()
 			phase = "observe"
 		"observe":
 			if opener == 0 or sounds != 1 or not audible: return false
 			settled_opener = opener
-			if role != "observer": game.unlock()
+			if role != "watch": game.unlock()
 			stage_time = Time.get_ticks_msec()
 			phase = "settle"
 		"settle":

@@ -45,7 +45,7 @@ identity. A host can explicitly resume a saved co-op run with:
 ```sh
 RSY_ROLE=host RSY_RESUME=1 nix develop --command bash examples/replay_scrapyard/play.sh
 # For a save created in epoch one, other processes join the resumed epoch two:
-RSY_ROLE=client RSY_EPOCH=2 nix develop --command bash examples/replay_scrapyard/play.sh
+RSY_ROLE=join RSY_EPOCH=2 nix develop --command bash examples/replay_scrapyard/play.sh
 ```
 
 `RSY_SAVE` overrides the file location. Start a fresh process to resume; this

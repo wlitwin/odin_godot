@@ -13,7 +13,7 @@ children=[];logs=[]
 try:
  for role in ['host','client']:
   h=(out/f'{role}.log').open('w');logs.append(h)
-  local=env|{'CAVE_COMPARE_ROLE':role,'CAVE_NAME':role,'CAVE_TOKEN':'compare-'+role,'REPLAY_CAVE_ROLE':role,'REPLAY_CAVE_NAME':role,'REPLAY_CAVE_TOKEN':'compare-'+role}
+  local=env|{'CAVE_COMPARE_ROLE':role,'CAVE_NAME':role,'CAVE_TOKEN':'compare-'+role,'REPLAY_CAVE_ROLE':'host' if role=='host' else 'join','REPLAY_CAVE_NAME':role,'REPLAY_CAVE_TOKEN':'compare-'+role}
   child=subprocess.Popen([env['GODOT'],'--headless','--max-fps','60','--path',str(project),'--script',str(driver)],env=local,stdout=h,stderr=subprocess.STDOUT);children.append(child)
   if role=='host':
    marker='CAVE_HOSTING' if variant=='kit' else 'REPLAY_CAVE_READY';deadline=time.monotonic()+12

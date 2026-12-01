@@ -12,9 +12,10 @@ export ODIN_SCRIPTS_DLL="$PROJ/bin/libodinscripts.$ext"
 if ! "$GODOT" --headless --path "$PROJ" --editor --quit-after 120 >"$work/import.log" 2>&1; then cat "$work/import.log"; exit 1; fi
 if grep -Eq 'SCRIPT ERROR|ERROR:' "$work/import.log"; then cat "$work/import.log"; exit 1; fi
 export RDP_TEST=1 RDP_PORT=$((40000 + RANDOM % 12000)) RDP_LATENCY=120 RDP_JITTER=20 RDP_LOSS=1000 RDP_DUPLICATE=1000
-RDP_ROLE=listen "$GODOT" --headless --path "$PROJ" >"$work/listen.log" 2>&1 & pids+=("$!")
+# The listen window hosts and the dial window joins; the labels name the logs.
+RDP_ROLE=host "$GODOT" --headless --path "$PROJ" >"$work/listen.log" 2>&1 & pids+=("$!")
 for _ in {1..100}; do if grep -q REPLAY_DUEL_LISTENING "$work/listen.log"; then break; fi; sleep 0.05; done
-RDP_ROLE=dial "$GODOT" --headless --path "$PROJ" >"$work/dial.log" 2>&1 & pids+=("$!")
+RDP_ROLE=join "$GODOT" --headless --path "$PROJ" >"$work/dial.log" 2>&1 & pids+=("$!")
 deadline=$((SECONDS + 40))
 while ((SECONDS < deadline)); do
   alive=0; for pid in "${pids[@]}"; do if kill -0 "$pid" 2>/dev/null; then alive=1; fi; done

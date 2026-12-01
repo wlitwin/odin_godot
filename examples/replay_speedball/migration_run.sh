@@ -24,7 +24,7 @@ for mode in ${RSB_MIGRATION_MODES:-planned crash};do
  for _ in {1..100};do rg -q 'REPLAY_MIGRATION_COORDINATOR_READY room=49 content=5253504545444234' "$folder/coordinator.log" && break;sleep .05;done
  rg -q 'REPLAY_MIGRATION_COORDINATOR_READY room=49 content=5253504545444234' "$folder/coordinator.log"
  for member in 1 2 3;do
-  key="$(printf '%02x%062d' "$((member+20))" 0)";role=client;[[ "$member" == 1 ]] && role=host
+  key="$(printf '%02x%062d' "$((member+20))" 0)";role=join;[[ "$member" == 1 ]] && role=host
   REPLAY_MIGRATION_MODE="$mode" REPLAY_MIGRATION_DIR="$folder" RSB_ROLE="$role" RSB_MEMBER="$member" RSB_INCARNATION="$((100+member))" RSB_COORD_PORT="$port" RSB_COORD_KEY="$key" RSB_TOKEN="migration-$member" RSB_NAME="member-$member" RSB_PLAYERS=3 RSB_GOALS=9 RSB_LATENCY=120 RSB_TEST=0 RSB_BOT=idle ODIN_SCRIPTS_DLL="$PROJ/bin/libodinscripts.$ext" "$GODOT" "${render_args[@]}" --max-fps 60 --path "$PROJ" --script migration_test.gd >"$folder/member-$member.log" 2>&1 &pids+=("$!")
   sleep .4
  done

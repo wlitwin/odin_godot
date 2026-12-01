@@ -1,5 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
+# RSY_ROLE takes the launch role for each window label: client windows join,
+# observer windows watch.
+launch_role() { case "$1" in client) echo join ;; observer) echo watch ;; *) echo "$1" ;; esac; }
 ROOT="${ODIN_GODOT_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}"
 export ODIN_GODOT_ROOT="$ROOT"
 PROJ="$ROOT/examples/replay_scrapyard"; work="$(mktemp -d)"; pids=()
@@ -26,7 +29,7 @@ export RSY_SAVE="$work/run.replay" RSY_RESULT_DIR="$work" RSY_RUN=0 RSY_ENCOUNTE
 launch() {
   local role="$1" phase="$2" restore=0
   if [[ "$role" == host && "$phase" == resume ]]; then restore=1; fi
-  RSY_ROLE="$role" RSY_TOKEN="asset-save-$role" RSY_SPRAY="$work/$role.png" RSY_SAVE_PHASE="$phase" RSY_RESUME="$restore" \
+  RSY_ROLE="$(launch_role "$role")" RSY_TOKEN="asset-save-$role" RSY_SPRAY="$work/$role.png" RSY_SAVE_PHASE="$phase" RSY_RESUME="$restore" \
     "$GODOT" --headless --path "$PROJ" --script save_assets_test.gd >"$work/$phase-$role.log" 2>&1 & pids+=("$!")
 }
 wait_receipt() {

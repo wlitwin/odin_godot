@@ -29,7 +29,7 @@ try:
         subprocess.run([args.godot,'--headless','--path',str(project),'--import'],stdout=out,stderr=subprocess.STDOUT,check=True,timeout=30)
     for role in ('host','client'):
         output=args.stage/role;output.mkdir()
-        env=os.environ.copy();env.update(B3_ROLE=role,B3_PORT=str(args.port),B3_TOKEN='101' if role=='host' else '202',B3_ADDRESS='127.0.0.1',B3_SEED='1',B3_BODIES='4',B3_TICKS='0',B3_END_TICK='0',B3_OUTPUT=str(output),B3_SCRIPTED='0',B3_GUI_DONE=str(args.stage/'done.flag'),B3_EXIT_AT='0',B3_GENERATION='1',B3_EXPECT_OBSERVERS='0')
+        env=os.environ.copy();env.update(B3_ROLE='host' if role=='host' else 'join',B3_PORT=str(args.port),B3_TOKEN='101' if role=='host' else '202',B3_ADDRESS='127.0.0.1',B3_SEED='1',B3_BODIES='4',B3_TICKS='0',B3_END_TICK='0',B3_OUTPUT=str(output),B3_SCRIPTED='0',B3_GUI_DONE=str(args.stage/'done.flag'),B3_EXIT_AT='0',B3_GENERATION='1',B3_EXPECT_OBSERVERS='0')
         cmd=[args.godot,'--max-fps','60','--path',str(project),'--script',str(project/'gui_smoke.gd')]
         if role=='client':cmd.insert(1,'--headless')
         streams[role]=(args.stage/(role+'.log')).open('w')

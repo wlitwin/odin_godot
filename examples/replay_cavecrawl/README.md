@@ -20,7 +20,7 @@ nix develop --command bash examples/replay_cavecrawl/play.sh
 
 # Listen host and a client, from separate terminals.
 REPLAY_CAVE_ROLE=host nix develop --command bash examples/replay_cavecrawl/play.sh
-REPLAY_CAVE_ROLE=client nix develop --command bash examples/replay_cavecrawl/play.sh
+REPLAY_CAVE_ROLE=join nix develop --command bash examples/replay_cavecrawl/play.sh
 
 # Pure gameplay tests, then real Godot solo/co-op acceptance.
 nix develop --command bash tests/replay_cave/run.sh
@@ -35,14 +35,14 @@ nix develop --command bash tests/replay_migration/crash_run.sh
 
 WASD/arrows move, E uses nearby objects, Space/click throws, Q drops the first bag
 slot, R heals, G sets down the relic, F pings your position, Tab holds the scoreboard,
-Enter focuses chat, and F5 saves the authority's game. Roles are `solo`, `host`, `server`,
-`client`, and `observer`. `REPLAY_CAVE_ADDRESS`, `REPLAY_CAVE_PORT`, `REPLAY_CAVE_TOKEN` (test identity),
+Enter focuses chat, and F5 saves the authority's game. Roles are `solo`, `host`, `join`,
+`watch`, and `serve`. `REPLAY_CAVE_ADDRESS`, `REPLAY_CAVE_PORT`, `REPLAY_CAVE_TOKEN` (test identity),
 and receive-delay `REPLAY_CAVE_LATENCY` configure local runs. The co-op test uses
 120 ms receive delay on each process. Opening the project without a role opens the
 connection menu. `REPLAY_CAVE_LOBBY=1` enables staging for explicit launch roles.
 
 Save files default to this project's `user://cave.replay`; set `REPLAY_CAVE_SAVE`
-to use another path. Launch with `REPLAY_CAVE_RESUME=1` to resume as solo/host/server.
+to use another path. Launch with `REPLAY_CAVE_RESUME=1` to resume as `solo`, `host` or `serve`.
 The host/solo profile must be the same one that owns the saved seat. Profiles
 default to `user://<role>.token`, or an explicit `REPLAY_CAVE_PROFILE` path. Give
 each local player a distinct profile when running several clients on one machine.
@@ -179,7 +179,7 @@ for the [local diagnostic overlay](../../replay/godot/debug/debug.md). F8 toggle
 and F9 explicitly audits recent replayable history. It is disabled by default.
 
 
-Run the full host/client/observer campaign with
+Run the full host, join and watch campaign with
 `nix develop --command bash examples/replay_cavecrawl/campaign_run.sh`.
 
 

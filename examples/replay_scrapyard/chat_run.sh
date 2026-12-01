@@ -1,5 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
+# RSY_ROLE takes the launch role for each window label: client windows join,
+# observer windows watch.
+launch_role() { case "$1" in client) echo join ;; observer) echo watch ;; *) echo "$1" ;; esac; }
 ROOT="${ODIN_GODOT_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}"; export ODIN_GODOT_ROOT="$ROOT"
 PROJ="$ROOT/examples/replay_scrapyard"; work="${REPLAY_CHAT_OUT:-$(mktemp -d)}"; mkdir -p "$work"; pids=()
 cleanup() { for pid in "${pids[@]}"; do kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true; done; echo "Chat logs: $work"; }
@@ -24,7 +27,7 @@ for role in host client observer; do
   args=(--headless); capture=""
   if [[ "$role" == client && "${RSY_HEADED_CLIENT:-0}" == 1 ]]; then args=(); capture="${RSY_SCREENSHOT:-}"; fi
   if [[ -n "${RSY_AUDIO_DRIVER:-}" ]]; then args+=(--audio-driver "$RSY_AUDIO_DRIVER"); fi
-  RSY_ROLE="$role" RSY_NAME="$role" RSY_TOKEN="chat-$role" RSY_SCREENSHOT="$capture" "$GODOT" "${args[@]}" --max-fps 60 --path "$PROJ" --script "$script" >"$work/$role.log" 2>&1 & pids+=("$!")
+  RSY_ROLE="$(launch_role "$role")" RSY_NAME="$role" RSY_TOKEN="chat-$role" RSY_SCREENSHOT="$capture" "$GODOT" "${args[@]}" --max-fps 60 --path "$PROJ" --script "$script" >"$work/$role.log" 2>&1 & pids+=("$!")
   sleep 0.3
 done
 for pid in "${pids[@]}"; do wait "$pid"; done; pids=()

@@ -22,7 +22,7 @@ automatic launches in two windows:
 
 ```sh
 RSB_ROLE=host nix develop --command bash examples/replay_speedball/play.sh
-RSB_ROLE=client nix develop --command bash examples/replay_speedball/play.sh
+RSB_ROLE=join nix develop --command bash examples/replay_speedball/play.sh
 ```
 
 WASD moves, Space holds kick, E spikes, Tab holds scores and Enter focuses chat.
@@ -207,7 +207,7 @@ From the menu, **Resume solo** restores offline play; **Resume host** opens the
 restored pitch for friends. Use the same local profile that saved the game. Another
 participant's profile, a damaged/missing file or incompatible content cannot open
 that archive as a player host. Scripted authority launches can use `RSB_RESUME=1`.
-A dedicated archive must be resumed with the `server` role; the visible buttons are
+A dedicated archive must be resumed with the `serve` role; the visible buttons are
 for player-hosted saves.
 
 Resume advances the saved authority epoch, restores the exact frame, retires

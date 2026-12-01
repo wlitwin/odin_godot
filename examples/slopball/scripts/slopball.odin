@@ -154,7 +154,7 @@ slopball_ready :: proc(self: ^Slopball) {
     install_controls()
 
     // Headless drivers pick a role from the env (the acid path); humans get
-    // the lobby. `single` is host-with-no-peers: the same code, nobody joins.
+    // the lobby. `solo` is host-with-no-peers: the same code, nobody joins.
     role := gd.env_string("SLOP_ROLE", "")
 
     switch role {
@@ -163,7 +163,7 @@ slopball_ready :: proc(self: ^Slopball) {
         slopball_on_host(self)
     case "join":
         slopball_on_join(self)
-    case "single":
+    case "solo":
         self.auto_peers = 1
         slopball_on_host(self)
     case "serve":
@@ -174,7 +174,7 @@ slopball_ready :: proc(self: ^Slopball) {
     }
 
     // Scripted matches auto-start when the pitch fills — checked wherever the
-    // count can change: here (single mode seats only me) and on each join's
+    // count can change: here (solo seats only me) and on each join's
     // authority consequence (slopball_player_joined_then).
     slopball_try_start(self)
     gd.print("SB_UI_READY")

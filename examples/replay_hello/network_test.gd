@@ -25,7 +25,7 @@ func _process(_dt: float) -> bool:
 		"join":
 			if game.probe_running() and game.probe_players() == 2:
 				since = now
-				if role == "client":
+				if role == "join":
 					x = game.probe_x()
 					Input.action_press("ui_right")
 					Input.action_press("ui_accept")
@@ -58,7 +58,8 @@ func _process(_dt: float) -> bool:
 				if game.probe_shots() != 2: return fail("observer/authority state")
 				if game.probe_begins() != 2: return fail("observer/authority effects")
 				if game.probe_deltas() < 1: return fail("observer/authority delta stream")
-				print("REPLAY_NETWORK_", role.to_upper(), "_OK")
+				# The result line names the window as the run script expects.
+				print("REPLAY_NETWORK_", {"serve": "SERVER", "watch": "OBSERVER"}.get(role, role.to_upper()), "_OK")
 				quit(0)
 				return true
 	return false

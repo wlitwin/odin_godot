@@ -12,7 +12,7 @@ with socket.socket(socket.AF_INET,socket.SOCK_DGRAM) as sock:sock.bind(('127.0.0
 token='recording-'+uuid.uuid4().hex;children=[];logs=[];environments={}
 try:
  for role in ('host','client'):
-  env=os.environ.copy();env.update(ODIN_SCRIPTS_DLL=str(project/('bin/libodinscripts.'+ext)),RSY_ROLE=role,RSY_PORT=str(port),RSY_NAME=role,RSY_TOKEN=token+'-'+role,RSY_PERSIST='0',RSY_AUDIO='0',RSY_DEV='1',RSY_RUN='0',RSY_ENCOUNTER='migration',RSY_RESUME='0',RSY_LATENCY='120',RSY_JITTER='0',RSY_LOSS='0',RSY_DUPLICATE='0',RSY_MODS_DIR=str(run/'no-mods'),RSY_SPRAY=str(run/'no-spray'),RSY_RESULT_DIR=str(run),RSY_RECORDING_PATH=str(run/(role+'.rplrec')))
+  env=os.environ.copy();env.update(ODIN_SCRIPTS_DLL=str(project/('bin/libodinscripts.'+ext)),RSY_ROLE={'host':'host','client':'join','observer':'watch'}[role],RSY_PORT=str(port),RSY_NAME=role,RSY_TOKEN=token+'-'+role,RSY_PERSIST='0',RSY_AUDIO='0',RSY_DEV='1',RSY_RUN='0',RSY_ENCOUNTER='migration',RSY_RESUME='0',RSY_LATENCY='120',RSY_JITTER='0',RSY_LOSS='0',RSY_DUPLICATE='0',RSY_MODS_DIR=str(run/'no-mods'),RSY_SPRAY=str(run/'no-spray'),RSY_RESULT_DIR=str(run),RSY_RECORDING_PATH=str(run/(role+'.rplrec')))
   environments[role]={k:v for k,v in env.items() if k.startswith('RSY_')}
   log=(run/(role+'.log')).open('w');logs.append(log)
   children.append(subprocess.Popen([env['GODOT'],'--headless','--max-fps','60','--path',str(project),'--script',str(run/'driver.gd')],env=env,stdout=log,stderr=subprocess.STDOUT))

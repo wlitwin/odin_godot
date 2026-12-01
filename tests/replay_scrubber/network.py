@@ -7,7 +7,7 @@ with socket.socket(socket.AF_INET,socket.SOCK_DGRAM) as sock:sock.bind(('127.0.0
 children=[];files=[]
 try:
  for label in ('server','a','b','observer'):
-  scope=env.copy();scope['REPLAY_ROLE']='client' if label in ('a','b') else label;scope['REPLAY_TOKEN']='scrubber-network-'+label
+  scope=env.copy();scope['REPLAY_ROLE']={'server':'serve','a':'join','b':'join','observer':'watch'}[label];scope['REPLAY_TOKEN']='scrubber-network-'+label
   log=(folder/(label+'.log')).open('w');files.append(log)
   children.append(subprocess.Popen([env['GODOT'],'--headless','--max-fps','60','--path',str(project),'--script','network_test.gd'],env=scope,stdout=log,stderr=subprocess.STDOUT))
   if label=='server':

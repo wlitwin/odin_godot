@@ -2884,6 +2884,9 @@ grep -qF '_df_game_std_player_joined_then(self, e.id, e.rejoin)' "$dfgen" || fai
 grep -qF 'kboot.boot_default_flow(&self.boot)' "$dfgen" || fail "the attach must turn on the default flow's lobby behavior"
 grep -qF 'switch kboot.boot_role(&self.boot) {' "$dfgen" || fail "the attach must start the role launch setting"
 grep -qF 'if kboot.boot_default_serve(&self.boot) {' "$dfgen" || fail "the serve role must start a dedicated authority"
+grep -A1 -F 'if kboot.boot_default_solo(&self.boot) {' "$dfgen" | grep -qF 'df_game_on_start(self)' \
+    || fail "the solo role must play alone and start the game at once"
+grep -qF 'kboot.boot_default_watch(&self.boot)' "$dfgen" || fail "the watch role must take a spectator seat"
 for p in probe_phase probe_me probe_room_code; do
     grep -q "{name = \"$p\"" "$dfgen" || fail "the session probe $p was not generated"
 done
@@ -2923,7 +2926,7 @@ $code"
     "$ODIN" check "$dfdir" -collection:godot="$ROOT" -no-entry-point -custom-attribute:gd_method -custom-attribute:gd_half \
         || fail "the fixture with a hand-written $h must compile"
 done
-# The hand-written start is what the default host and the serve role call, and
+# The hand-written start is what the default host and the solo and serve roles call, and
 # a declared player_joined_then replaces the default late join.
 df_fixture "$dfdir" "$DF_FIELDS" "$DF_SEATED
 $DF_START
@@ -2933,6 +2936,8 @@ grep -A1 -F 'kboot.boot_default_host(&self.boot)' "$dfgen" | grep -qF 'df_game_o
     || fail "the default host must call the hand-written on_start"
 grep -A1 -F 'kboot.boot_default_serve(&self.boot)' "$dfgen" | grep -qF 'df_game_on_start(self)' \
     || fail "the serve role must call the hand-written on_start"
+grep -A1 -F 'kboot.boot_default_solo(&self.boot)' "$dfgen" | grep -qF 'df_game_on_start(self)' \
+    || fail "the solo role must call the hand-written on_start"
 grep -qF '_df_game_std_player_joined_then' "$dfgen" && fail "a declared player_joined_then must replace the default late join"
 grep -q '^df_game_spawn_avatar :: proc' "$dfgen" || fail "the spawn procedure stays available to a hand-written start"
 

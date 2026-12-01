@@ -54,7 +54,7 @@ def main():
         folder = out / role
         folder.mkdir()
         env = os.environ.copy()
-        env.update(BOX3D_SAMPLE_ROLE=role, BOX3D_SAMPLE_SCRIPTED='1', BOX3D_SAMPLE_TICKS=str(a.ticks),
+        env.update(BOX3D_SAMPLE_ROLE='host' if role == 'host' else 'join', BOX3D_SAMPLE_SCRIPTED='1', BOX3D_SAMPLE_TICKS=str(a.ticks),
                    BOX3D_SAMPLE_PORT=str(port), DOCKYARD_HOST='127.0.0.1', BOX3D_SAMPLE_OUTPUT=str(folder),
                    ODIN_SCRIPTS_DLL=str(project / 'bin/libodinscripts.dylib'),
                    DOCKYARD_LATENCY=str(a.latency), DOCKYARD_JITTER=str(a.jitter), DOCKYARD_LOSS=str(a.loss),

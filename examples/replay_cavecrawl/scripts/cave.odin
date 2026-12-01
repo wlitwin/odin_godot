@@ -120,7 +120,7 @@ replay_cave_ready :: proc(self: ^ReplayCave) {
     role := cave_param("REPLAY_CAVE_ROLE", "")
 
     if role == "" && (cave_int("REPLAY_CAVE_COORD_PORT", 0) > 0 || cave_param("REPLAY_CAVE_COORD_URL", "") != "") {
-        role = cave_int("REPLAY_CAVE_MEMBER", 1) == 1 ? "host" : "client"
+        role = cave_int("REPLAY_CAVE_MEMBER", 1) == 1 ? "host" : "join"
     }
 
     self.use_lobby = role == "" || cave_int("REPLAY_CAVE_LOBBY", 0) == 1
@@ -161,11 +161,11 @@ replay_cave_connect :: proc(self: ^ReplayCave, role: string, resume: bool) {
     switch role {
     case "host":
         opts.role = .Host
-    case "server":
+    case "serve":
         opts.role = .Server
-    case "client":
+    case "join":
         opts.role = .Client
-    case "observer":
+    case "watch":
         opts.role = .Observer
     }
 

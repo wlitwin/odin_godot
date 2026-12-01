@@ -6,7 +6,7 @@ var _seen := 0
 
 func _ready() -> void:
 	_path = OS.get_environment("B3_LIFECYCLE_UI_FILE")
-	set_process(OS.get_environment("B3_ROLE") == "client" and not _path.is_empty())
+	set_process(OS.get_environment("B3_ROLE") == "join" and not _path.is_empty())
 
 func _process(_delta: float) -> void:
 	if not FileAccess.file_exists(_path):

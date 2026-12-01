@@ -20,7 +20,8 @@ func _process(_delta: float) -> void:
 	if not raw is String or raw.is_empty():return
 	var status: Variant=JSON.parse_string(raw)
 	if not status is Dictionary or status.get("version",0)!=1 or status.get("go",false)!=true or not _integer(status.get("head")) or not _integer(status.get("confirmed")):return
-	var role: String=OS.get_environment("BOX3D_SAMPLE_ROLE")
+	# The launch role (host or join), named as the evidence names the actors.
+	var role: String="client" if OS.get_environment("BOX3D_SAMPLE_ROLE")=="join" else OS.get_environment("BOX3D_SAMPLE_ROLE")
 	var head: int=int(status.head);var confirmed: int=int(status.confirmed)
 	if not _go_seen:
 		_go_seen=true

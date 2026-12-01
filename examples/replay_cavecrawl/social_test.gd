@@ -33,7 +33,7 @@ func _process(_dt:float)->bool:
 	match phase:
 		"join":
 			if game.probe_players()!=2:return false
-			if role=="observer":
+			if role=="watch":
 				if not lines.contains("Seat 1: found a torch") or not lines.contains("Seat 2: on my way"):return false
 				if game.social_probe("marks")!=0:finish(1,"old ping replayed to late join");return false
 				print("REPLAY_CAVE_SOCIAL_LATE_JOIN_OK lines=2 old_marks=0");signal_file("observer_ready");phase="new_marker"
@@ -50,7 +50,7 @@ func _process(_dt:float)->bool:
 		"chat":
 			if not lines.contains("Seat 1: found a torch") or not lines.contains("Seat 2: on my way"):return false
 			if game.social_probe("lines")!=2:finish(1,"duplicate lines");return false
-			if role=="client":game.mark()
+			if role=="join":game.mark()
 			phase="marker"
 		"marker":
 			if game.social_probe("marks")!=1:return false
@@ -58,14 +58,14 @@ func _process(_dt:float)->bool:
 			phase="observer"
 		"observer":
 			if not has_file("observer_ready"):return false
-			if role=="client":game.mark()
+			if role=="join":game.mark()
 			phase="new_marker"
 		"new_marker":
-			if game.social_probe("marks")!=(1 if role=="observer" else 2):return false
-			if role=="client":game.walk_to(300,180)
+			if game.social_probe("marks")!=(1 if role=="watch" else 2):return false
+			if role=="join":game.walk_to(300,180)
 			phase="walk"
 		"walk":
-			if role=="client":
+			if role=="join":
 				if not game.probe_near(300,180):return false
 				game.loot(0)
 			phase="score"
@@ -80,7 +80,7 @@ func _process(_dt:float)->bool:
 			if game.social_probe("active_marks")!=0:return false
 			game.show_score(false);signal_file("done-"+role);acted=now;phase="linger"
 		"linger":
-			for peer in ["host","client","observer"]:
+			for peer in ["host","join","watch"]:
 				if not has_file("done-"+peer):return false
 			if now-acted<(1500 if role=="host" else 500):return false
 			print("REPLAY_CAVE_SOCIAL_OK role=",role," lines=2 marks=",game.social_probe("marks")," expired=true typing_blocked=true scoreboard_gems=3")

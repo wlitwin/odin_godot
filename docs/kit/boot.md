@@ -125,11 +125,18 @@ is a player), call `<game>_spawn_avatar(self, id)`.
 
 **Role.** When `on_host` and `on_join` are both the defaults and the attach is
 generated, `<game>_net_attach` ends by reading the `role` launch setting
-(`kboot.boot_role`): `host` calls `<game>_on_host`, `join` calls
-`<game>_on_join`, and `serve` runs a dedicated authority
-(`kboot.boot_default_serve`, which calls `boot_serve` on the default port) and
-then calls `<game>_on_start`. Unset does nothing; any other value logs a
-warning. The role starts before attach returns, so set up any game state the
+(`kboot.boot_role`):
+
+| Role | What the attach does |
+| --- | --- |
+| `solo` | Plays alone with no network (`kboot.boot_default_solo`, which calls `boot_single`), then calls `<game>_on_start`. |
+| `host` | Calls `<game>_on_host`, as the **Host** button does. |
+| `join` | Calls `<game>_on_join`, as the **Join** button does. |
+| `watch` | Takes a spectator seat (`kboot.boot_default_watch`, which calls `boot_spectate` with `boot_address`, the default port, the `name` setting and `boot_token`). A spectator receives the game and gets no avatar. Join codes do not apply to `watch`. |
+| `serve` | Runs a dedicated authority (`kboot.boot_default_serve`, which calls `boot_serve` on the default port), then calls `<game>_on_start`. |
+
+Unset does nothing; any other value logs a warning that lists the five
+roles. The role starts before attach returns, so set up any game state the
 start depends on before calling attach. A game that reads `role` before attach,
 for example to pick a network profile for `serve`, uses
 `kboot.launch_role(env)`.
@@ -257,6 +264,8 @@ A replacement can call the same Kit procedures as the generated code:
 | --- | --- |
 | `boot_default_host(b) -> bool` | Host as the default does; true when hosting started. |
 | `boot_default_join(b) -> bool` | Join by code or address as the default does; true when the join started. |
+| `boot_default_solo(b) -> bool` | Play alone with no network (`boot_single`) under the `name` setting. |
+| `boot_default_watch(b) -> bool` | Take a spectator seat at `boot_address` on the default port; true when the join started. |
 | `boot_default_serve(b) -> bool` | Run a dedicated authority on the default port. |
 | `boot_default_chat(b, text)` | Send chat outside the menu. |
 | `boot_can_start(b) -> bool` | True on the authority before replication starts. |
@@ -266,7 +275,7 @@ A replacement can call the same Kit procedures as the generated code:
 | `boot_spawn_index(b, seat, count) -> int` | Which of `count` spawn points the seat takes (the rule in [Spawn points](#spawn-points)). |
 | `boot_late_joiner(b, id, rejoin) -> bool` | A new player joined after the game started. |
 | `boot_default_flow(b)` | The lobby behavior above. |
-| `boot_role(b)`, `launch_role(env)` | The `role` setting as a `Launch_Role` (`.None`, `.Host`, `.Join`, `.Serve`). |
+| `boot_role(b)`, `launch_role(env)` | The `role` setting as a `Launch_Role` (`.None`, `.Solo`, `.Host`, `.Join`, `.Watch`, `.Serve`). |
 
 ### Connection settings
 
@@ -490,14 +499,14 @@ settings:
 | port | `boot_port(b, def)`, `boot_default_port(b)` | `MY_PORT` | `--port` |
 | player name | `boot_name(b, def)` | `MY_NAME` | `--name` |
 | identity token | `boot_token(b)` | `MY_TOKEN` | `--token` |
-| role: `host`, `join`, or `serve` | `boot_role(b)`, `launch_role(env)` | `MY_ROLE` | `--role` |
+| role: `solo`, `host`, `join`, `watch`, or `serve` | `boot_role(b)`, `launch_role(env)` | `MY_ROLE` | `--role` |
 | host address to join | `boot_address(b)` | `MY_ADDRESS` | `--address` |
 | join-code relay URL | `boot_relay(b)` | `MY_RELAY` | `--relay` |
 | join code | `boot_code(b)` | `MY_CODE` | `--code` |
 | [link simulation](netgd.md#link-simulation) | `boot_attach` | `MY_LATENCY`, `MY_JITTER`, `MY_LOSS`, `MY_BURST`, `MY_BANDWIDTH` | `--latency`, `--jitter`, `--loss`, `--burst`, `--bandwidth` |
 
 The [default session flow](#the-default-session-flow) starts `role` when the
-game is attached, joins `address` (default `Options.address`, else
+game is attached, joins or watches `address` (default `Options.address`, else
 `127.0.0.1`), hosts and joins with join codes through `relay` (default
 `Options.relay`), and joins by `code` when no code was typed in the lobby.
 `boot_code` returns the code typed into the lobby's code field before the

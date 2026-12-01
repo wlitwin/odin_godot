@@ -7,7 +7,7 @@ env=os.environ|{'ODIN_SCRIPTS_DLL':str(project/f'bin/libodinscripts.{ext}'),'RSY
 peers=[]
 try:
  for role in ['host','client','observer']:
-  log=(out/f'{role}.log').open('w');p=subprocess.Popen([os.environ['GODOT'],'--headless','--max-fps','60','--path',str(project),'--script','revive_test.gd'],env=env|{'RSY_ROLE':role,'RSY_NAME':role,'RSY_TOKEN':'editor-'+role},stdout=log,stderr=subprocess.STDOUT);peers.append((role,p,log));time.sleep(.3)
+  log=(out/f'{role}.log').open('w');p=subprocess.Popen([os.environ['GODOT'],'--headless','--max-fps','60','--path',str(project),'--script','revive_test.gd'],env=env|{'RSY_ROLE':{'host':'host','client':'join','observer':'watch'}[role],'RSY_NAME':role,'RSY_TOKEN':'editor-'+role},stdout=log,stderr=subprocess.STDOUT);peers.append((role,p,log));time.sleep(.3)
  for role,p,log in peers:
   assert p.wait(timeout=70)==0,role;log.close();text=(out/f'{role}.log').read_text()
   assert 'RSY_REVIVE_RESULT' in text,role

@@ -2,7 +2,7 @@ extends SceneTree
 
 # Runs one starter instance for godot.py. REPLAY_SETUP_CASE selects the check:
 # "rejected" prints the status label of a starter whose launch settings are
-# refused, "host" and "client" play one pickup as a pair and print the shared
+# refused, "host" and "join" play one pickup as a pair and print the shared
 # state they reach. The starter reads its own role, port and address; this
 # driver only acts and observes. REPLAY_SETUP_DIR holds the pair's done files.
 
@@ -82,7 +82,7 @@ func _process(_dt: float) -> bool:
 			done.close()
 			phase = "done"
 		"done":
-			for peer in ["host", "client"]:
+			for peer in ["host", "join"]:
 				if not FileAccess.file_exists(directory.path_join(peer + ".done")):
 					return false
 			finish(0)

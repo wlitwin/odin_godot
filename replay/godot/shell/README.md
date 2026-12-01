@@ -148,7 +148,7 @@ The shell reads these settings itself:
 
 | Setting | Default | Meaning |
 | --- | --- | --- |
-| `role` | `open`'s `role` | Launch `solo`, `host`, `server`, `client` or `observer` without the lobby |
+| `role` | `open`'s `role` | Launch without the lobby: `solo` (play alone), `host` (play and accept players), `join` (connect as a player), `watch` (connect as a spectator) or `serve` (a dedicated server with no local player). Any other value is ignored and the lobby shows |
 | `resume` | `0` | `1` resumes the saved run for the launch role |
 | `name` | saved name | Display name for this instance |
 | `token` | none | Explicit identity; keeps the profile in memory only |

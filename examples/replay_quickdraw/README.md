@@ -22,10 +22,10 @@ Explicit roles retain the scripted automatic-start path, for example:
 
 ```sh
 RQ_ROLE=host nix develop --command bash examples/replay_quickdraw/play.sh
-RQ_ROLE=client nix develop --command bash examples/replay_quickdraw/play.sh
+RQ_ROLE=join nix develop --command bash examples/replay_quickdraw/play.sh
 ```
 
-`RQ_ROLE` also accepts `server` (no local avatar) and `observer`. `RQ_PORT` defaults
+`RQ_ROLE` also accepts `serve` (no local avatar), `watch` (a spectator) and `solo`. `RQ_PORT` defaults
 to 49460. Direct native launchers use the configured address. The [party interface](online.md)
 provides service-backed creation/invites/rejoin, native ENet and browser WebRTC;
 public deployment remains unverified. The [Room driver](../../replay/godot/room.md) is enabled by `RQ_COORD_PORT`

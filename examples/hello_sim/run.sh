@@ -6,8 +6,9 @@
 # prediction; an unpredicted square would still be waiting on the server's
 # reply), the host's walk arrives on the delayed, interpolated view, and every
 # square's node stands at its replicated position on every frame. A third act
-# runs a dedicated authority (`serve`) with two players. Roles come from the
-# HELLO_ROLE launch setting. Prints HELLO_SIM_OK.
+# runs a dedicated authority (`serve`) with two players and a spectator
+# (`watch`), and a fourth plays alone (`solo`). Roles come from the HELLO_ROLE
+# launch setting. Prints HELLO_SIM_OK.
 #   nix develop --command bash -c 'bash examples/hello_sim/run.sh'
 # ----------------------------------------------------------------------------
 set -uo pipefail
@@ -79,16 +80,22 @@ two_windows() {
 # own and the .Dedicated_Competitive profile; two players join it. Each player
 # gets a square as it arrives (the default late join), so the server sees two
 # squares, one of each scene variant, and each player still predicts its own.
+# A spectator (HELLO_ROLE=watch) is seated before the players, so it holds
+# seat 2 and the players seats 3 and 4: it sees both squares and their walk,
+# and the server gives it no square.
 dedicated() {
 	local port="$1"
 	local slog="$FSLP_LOGS/server.log" alog="$FSLP_LOGS/player_a.log" blog="$FSLP_LOGS/player_b.log"
-	: >"$slog"; : >"$alog"; : >"$blog"
-	local sp ap bp
+	local wlog="$FSLP_LOGS/watcher.log"
+	: >"$slog"; : >"$alog"; : >"$blog"; : >"$wlog"
+	local sp ap bp wp
 	sp=$(fslp_launch server "$slog" HELLO_ROLE=serve HELLO_PORT="$port" HELLO_LATENCY=120)
 	fslp_ready "$slog" "HELLO_SEATED me=1" 10 "$sp" || { echo "  port $port: the server never started"; return 1; }
+	wp=$(fslp_launch watcher "$wlog" HELLO_ROLE=watch HELLO_PORT="$port" HELLO_LATENCY=120 HELLO_TOKEN=hello-watcher)
+	fslp_ready "$wlog" "HELLO_SEATED me=2" 10 "$wp" || { echo "  the spectator was never seated"; return 1; }
 	ap=$(fslp_launch player "$alog" HELLO_ROLE=join HELLO_PORT="$port" HELLO_LATENCY=120 HELLO_TOKEN=hello-player-a)
 	bp=$(fslp_launch player "$blog" HELLO_ROLE=join HELLO_PORT="$port" HELLO_LATENCY=120 HELLO_TOKEN=hello-player-b)
-	fslp_wait_all 45 "$sp" "$ap" "$bp"
+	fslp_wait_all 45 "$sp" "$ap" "$bp" "$wp"
 
 	expect "$slog" "HELLO_STARTED" "the server never started the game"
 	expect "$slog" "HELLO_VARIANTS_OK" "the server did not create both scene variants"
@@ -97,14 +104,19 @@ dedicated() {
 	expect "$slog" "HELLO_NODES_FOLLOW_OK frames=[1-9]" "the server's square nodes did not follow their positions"
 	expect "$slog" "SERVER_DONE" "the server did not finish"
 	for log in "$alog" "$blog"; do
-		expect "$log" "HELLO_SEATED me=[23]" "a player was never seated"
+		expect "$log" "HELLO_SEATED me=[34]" "a player was never seated"
 		expect "$log" "HELLO_SPAWN_POINTS_OK" "a player's squares did not start at the spawn points"
 		expect "$log" "HELLO_NODES_FOLLOW_OK frames=[1-9]" "a player's square nodes did not follow their positions"
 		expect "$log" "HELLO_PREDICTED d=([4-9][0-9]|[0-9]{3,})" "a player's own square was not predicted"
 		expect "$log" "HELLO_SAW_WALK x=[0-9]+ d=([6-9][0-9]|[0-9]{3,})" "a player never saw the other's walk"
 		expect "$log" "PLAYER_DONE" "a player did not finish"
 	done
-	if grep -Eq 'SCRIPT ERROR|ERROR:|leaked at exit|resources still in use' "$slog" "$alog" "$blog"; then
+	expect "$wlog" "HELLO_SQUARES_UP count=2 mine=0" "the spectator did not see both squares, or got one of its own"
+	expect "$wlog" "HELLO_LOBBY_HIDDEN_OK" "the spectator's lobby stayed up during play"
+	expect "$wlog" "HELLO_WATCHED_WALK d=([4-9][0-9]|[0-9]{3,})" "the players' walk never reached the spectator"
+	expect "$wlog" "HELLO_NODES_FOLLOW_OK frames=[1-9]" "the spectator's square nodes did not follow their positions"
+	expect "$wlog" "WATCHER_DONE" "the spectator did not finish"
+	if grep -Eq 'SCRIPT ERROR|ERROR:|leaked at exit|resources still in use' "$slog" "$alog" "$blog" "$wlog"; then
 		echo "  FAIL: runtime errors or retained resources"
 		FSLP_OK=0
 	fi
@@ -113,6 +125,35 @@ dedicated() {
 		echo "  --- server ---"; tail -n 10 "$slog" | sed 's/^/    /'
 		echo "  --- player a ---"; tail -n 10 "$alog" | sed 's/^/    /'
 		echo "  --- player b ---"; tail -n 10 "$blog" | sed 's/^/    /'
+		echo "  --- spectator ---"; tail -n 10 "$wlog" | sed 's/^/    /'
+		return 1
+	fi
+}
+
+# PLAYING ALONE: HELLO_ROLE=solo plays with no network. The one square starts at
+# the first spawn point and moves when a key goes down.
+solo() {
+	local log="$FSLP_LOGS/solo.log"
+	: >"$log"
+	local op
+	op=$(fslp_launch solo "$log" HELLO_ROLE=solo HELLO_TOKEN=hello-solo)
+	fslp_wait_all 30 "$op"
+
+	expect "$log" "HELLO_SEATED me=1" "the solo window never held a seat"
+	expect "$log" "HELLO_STARTED" "the solo game never started"
+	expect "$log" "HELLO_SPAWN_POINTS_OK" "the solo square did not start at the first spawn point"
+	expect "$log" "HELLO_LOBBY_HIDDEN_OK" "the solo window's lobby stayed up during play"
+	expect "$log" "HELLO_SQUARES_UP count=1 mine=1" "the solo window did not get its one square"
+	expect "$log" "HELLO_SOLO_WALKED d=([4-9][0-9]|[0-9]{3,})" "the solo square did not move"
+	expect "$log" "HELLO_NODES_FOLLOW_OK frames=[1-9]" "the solo square's node did not follow its position"
+	expect "$log" "SOLO_DONE" "the solo window did not finish"
+	if grep -Eq 'SCRIPT ERROR|ERROR:|leaked at exit|resources still in use' "$log"; then
+		echo "  FAIL: runtime errors or retained resources"
+		FSLP_OK=0
+	fi
+
+	if ((!FSLP_OK)); then
+		echo "  --- solo ---"; tail -n 10 "$log" | sed 's/^/    /'
 		return 1
 	fi
 }
@@ -128,4 +169,5 @@ scene_lifecycle() {
 fslp_act "scene lifecycle" 1 scene_lifecycle || exit 1
 fslp_act "two predicted windows" 1 two_windows || exit 1
 fslp_act "dedicated authority" 1 dedicated || exit 1
+fslp_act "solo" 1 solo || exit 1
 fslp_verdict HELLO_SIM

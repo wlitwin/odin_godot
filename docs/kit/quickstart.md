@@ -196,7 +196,9 @@ the [launch settings](boot.md#launch-settings) and names their environment
 variables: `HELLO_ROLE`, `HELLO_PORT`, `HELLO_NAME`, `HELLO_TOKEN`, and the link
 simulator variables used later in this guide. Each is also accepted on the
 command line as `--role`, `--port`, and so on. When `role` is set, the attach
-hosts or joins before it returns, exactly as pressing the button would.
+starts that role before it returns: `host` and `join` act exactly as pressing
+the button would, `solo` plays alone with no network, `watch` takes a
+spectator seat, and `serve` runs a dedicated server.
 
 `min_players = 1` lets the host start the game as soon as it hosts; players who
 join later get their square when they arrive. With the default of 2, the host

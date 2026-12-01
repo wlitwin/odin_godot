@@ -232,6 +232,8 @@ class Run:
                 requested_impairment_environment=requested_impairment,
                 impairment_evidence='Requested environment only; effective settings require endpoint READY/configuration verification.',
                 control_truth_injection=False)
+            # Actor roles name evidence; B3_ROLE takes the matching launch word.
+            launch={'host':'host','client':'join','observer':'watch','server':'serve'}
             actors=(('host','host',101),('client','client',202))
             if self.args.cohort=='observer':actors+= (('observer','observer',303),)
             elif self.args.cohort=='dedicated':actors=(('server','server',101),('client1','client',202),('client2','client',203))
@@ -239,7 +241,7 @@ class Run:
             for label,role,token in actors:
                 output = self.out / label
                 output.mkdir()
-                env = dict(self.env, B3_FRAMEWORK=self.framework, B3_ROLE=role, B3_PORT=str(port), B3_ADDRESS='127.0.0.1',
+                env = dict(self.env, B3_FRAMEWORK=self.framework, B3_ROLE=launch[role], B3_PORT=str(port), B3_ADDRESS='127.0.0.1',
                            B3_SEED=str(self.args.seed), B3_BODIES=str(self.args.bodies), B3_TICKS=str(self.args.ticks), B3_OUTPUT=str(output),B3_TOKEN=str(token),B3_SCRIPTED='1',B3_ACTOR=label)
                 if self.args.cohort!='pair':env.update(B3_EXPECT_OBSERVERS='1' if self.args.cohort=='observer' else '0',B3_END_TICK=str(self.args.end_tick))
                 self.nodes.append(Process(self.args.godot, self.project, label, env, output,app_role=role))

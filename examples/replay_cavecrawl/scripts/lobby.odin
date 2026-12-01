@@ -119,7 +119,7 @@ replay_cave_on_join :: proc(self: ^ReplayCave) {
     if self.online.enabled {
         online_begin(self, false)
     } else {
-        lobby_connect(self, "client")
+        lobby_connect(self, "join")
     }
 }
 

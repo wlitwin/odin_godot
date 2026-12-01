@@ -10,8 +10,8 @@ authority remain server decisions.
 ```sh
 nix develop --command bash examples/replay_cavecrawl_owned/play.sh
 REPLAY_CAVE_ROLE=host nix develop --command bash examples/replay_cavecrawl_owned/play.sh
-REPLAY_CAVE_ROLE=client nix develop --command bash examples/replay_cavecrawl_owned/play.sh
-REPLAY_CAVE_ROLE=observer nix develop --command bash examples/replay_cavecrawl_owned/play.sh
+REPLAY_CAVE_ROLE=join nix develop --command bash examples/replay_cavecrawl_owned/play.sh
+REPLAY_CAVE_ROLE=watch nix develop --command bash examples/replay_cavecrawl_owned/play.sh
 ```
 
 The default port is **49585**. The native user directory is `ReplayCavecrawlOwned`;

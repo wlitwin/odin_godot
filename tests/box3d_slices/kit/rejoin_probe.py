@@ -67,7 +67,7 @@ def main():
         env = os.environ.copy()
         native_ext = '.dylib' if sys.platform == 'darwin' else '.so'
         env['ODIN_SCRIPTS_DLL'] = str(project/'bin'/('libodinscripts'+native_ext))
-        env.update(B3_ROLE=role, B3_PORT=str(args.port), B3_TOKEN='101' if role == 'host' else '202',
+        env.update(B3_ROLE='host' if role == 'host' else 'join', B3_PORT=str(args.port), B3_TOKEN='101' if role == 'host' else '202',
                    B3_ADDRESS='127.0.0.1', B3_SEED='1', B3_BODIES='4', B3_TICKS='240',
                    B3_END_TICK='360', B3_SCRIPTED='1', B3_EXPECT_OBSERVERS='0', B3_OUTPUT=str(output))
         env.update(extra)

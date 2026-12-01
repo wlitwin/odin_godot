@@ -30,7 +30,7 @@ can produce an actual two-process PASS.
 
 Launch contract agreed with both example owners:
 
-- `B3_ROLE=host|client`, `B3_PORT`, `B3_ADDRESS=127.0.0.1`, `B3_SEED=1`,
+- `B3_ROLE=host|join`, `B3_PORT`, `B3_ADDRESS=127.0.0.1`, `B3_SEED=1`,
   `B3_BODIES=4`, `B3_TICKS=240`, `B3_OUTPUT=<absolute endpoint directory>`.
 - `godot --headless --max-fps60 --path <copied example>`; the example's own scene
   and existing Session runner drive all polling, simulation and input sampling.

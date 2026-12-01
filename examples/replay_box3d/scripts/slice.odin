@@ -79,11 +79,11 @@ replay_box3d_ready :: proc(self: ^ReplayBox3d) {
     self.scripted = gd.env_int("B3_SCRIPTED", len(role) == 0 ? 0 : 1) != 0
 
     switch role {
-    case "client":
+    case "join":
         self.role = "client"
-    case "server", "dedicated":
+    case "serve":
         self.role = "server"
-    case "observer":
+    case "watch":
         self.role = "observer"
     }
 

@@ -30,7 +30,7 @@ echo "slopball: editor-open smoke clean"
 # ---- (2) the solo loop: striker bot vs an empty pitch, first goal ends it ----
 SLOG="$(mktemp)"; trap 'rm -f "$ELOG" "$SLOG"' EXIT
 set +e
-SLOP_ROLE=single SLOP_BOT=striker SLOP_GOALS=1 SLOP_TOKEN=901 \
+SLOP_ROLE=solo SLOP_BOT=striker SLOP_GOALS=1 SLOP_TOKEN=901 \
     "$GODOT" --headless --path "$PROJ" --quit-after 3000 >"$SLOG" 2>&1
 set -e
 

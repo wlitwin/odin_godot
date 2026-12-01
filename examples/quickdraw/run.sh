@@ -34,7 +34,7 @@ echo "quickdraw: editor-open smoke clean"
 # lands — gear guards it locally, the empty purse guards it after.
 SLOG="$(mktemp)"; trap 'rm -f "$ELOG" "$SLOG"' EXIT
 set +e
-QD_ROLE=single QD_BOT=orbit QD_TOKEN=901 QD_GOLD=1 \
+QD_ROLE=solo QD_BOT=orbit QD_TOKEN=901 QD_GOLD=1 \
     "$GODOT" --headless --path "$PROJ" --quit-after 900 >"$SLOG" 2>&1
 set -e
 

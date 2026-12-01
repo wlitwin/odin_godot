@@ -222,13 +222,13 @@ def main():
             for case in cases:
                 run_case(project, logs, case, env)
                 if mode == "replay-verdict" and case == "guest":
-                    buyer = (logs / case / "client.log").read_text()
+                    buyer = (logs / case / "join.log").read_text()
                     if (
                         "Purchase accepted" not in buyer
                         or "Purchase declined" not in buyer
                     ):
                         raise ValueError(
-                            f"missing purchase verdict in {logs / case / 'client.log'}"
+                            f"missing purchase verdict in {logs / case / 'join.log'}"
                         )
                 print(f"{mode}: {case} passed", flush=True)
         project = output / "door/game"
@@ -261,7 +261,7 @@ def main():
                 timeout=120,
                 check=True,
             )
-        print("door: host, client and observer passed", flush=True)
+        print("door: host, join and watch passed", flush=True)
     print("SHOP_MANUAL_OK")
 
 

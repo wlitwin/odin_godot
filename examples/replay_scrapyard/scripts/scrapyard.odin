@@ -155,11 +155,11 @@ replay_scrapyard_ready :: proc(self: ^ReplayScrapyard) {
         open(self, .Solo)
     case "host":
         open(self, .Host)
-    case "client":
+    case "join":
         open(self, .Client)
-    case "observer":
+    case "watch":
         open(self, .Observer)
-    case "server":
+    case "serve":
         open(self, .Server)
     }
 

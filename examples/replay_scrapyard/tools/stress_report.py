@@ -9,7 +9,7 @@ for role in ['host','client']:
  assert int(end['peak'])>=30 and (int(end['status_mask'])&6)==6 and (int(end['sampled_status_mask'])&6)==6 and int(meter['dropped'])==0
  assert int(meter['shots'])>0 and int(meter['tx'])>0 and int(meter['rx'])>0
  groups={}
- for row in csv.DictReader((root/('timing-'+role+'.csv')).open()):groups.setdefault(row['metric'],[]).append(int(row['us']))
+ for row in csv.DictReader((root/('timing-'+{'host':'host','client':'join'}[role]+'.csv')).open()):groups.setdefault(row['metric'],[]).append(int(row['us']))
  summary={k:{'samples':len(v),'p50_us':quantile(v,.5),'p95_us':quantile(v,.95),'p99_us':quantile(v,.99),'max_us':max(v),'mean_us':statistics.mean(v)} for k,v in groups.items()}
  for required in ['advance','pump','snapshot','paint','frame']:assert required in summary
  if role=='client':assert 'replay' in summary

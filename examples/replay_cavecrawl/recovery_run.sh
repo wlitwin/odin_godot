@@ -17,7 +17,7 @@ export REPLAY_CAVE_LATENCY="${REPLAY_CAVE_LATENCY:-120}"
 unset REPLAY_CAVE_TOKEN
 start_pair() {
   local stage="$1" epoch="$2" resume="$3"
-  for role in host client; do
+  for role in host join; do
     REPLAY_CAVE_ROLE="$role" REPLAY_CAVE_PROFILE="$work/$role.token" REPLAY_CAVE_RECOVERY_STAGE="$stage" REPLAY_CAVE_EPOCH="$epoch" REPLAY_CAVE_RESUME="$([[ "$role" == host ]] && echo "$resume" || echo 0)" \
       "$GODOT" --headless --path "$PROJ" --script recovery_test.gd >"$work/$stage-$role.log" 2>&1 &
     pids+=("$!")
@@ -51,9 +51,9 @@ if ((SECONDS >= deadline)); then cat "$work"/*.log; exit 1; fi
 result=0
 for pid in "${pids[@]}"; do wait "$pid" || result=1; done
 pids=()
-cat "$work/save-host.log" "$work/save-client.log" "$work/resume-host.log" "$work/resume-client.log"
+cat "$work/save-host.log" "$work/save-join.log" "$work/resume-host.log" "$work/resume-join.log"
 ((result == 0))
 grep -q '^REPLAY_CAVE_RECOVERY_HOST_OK' "$work/resume-host.log"
-grep -q '^REPLAY_CAVE_RECOVERY_CLIENT_OK' "$work/resume-client.log"
+grep -q '^REPLAY_CAVE_RECOVERY_CLIENT_OK' "$work/resume-join.log"
 if grep -Eq 'SCRIPT ERROR|ERROR:|REPLAY_CAVE_FAIL|ObjectDB instances were leaked' "$work"/*.log; then exit 1; fi
 echo REPLAY_CAVE_RECOVERY_OK

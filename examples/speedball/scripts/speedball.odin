@@ -110,7 +110,7 @@ speedball_ready :: proc(self: ^Speedball) {
         speedball_on_host(self)
     case "join":
         speedball_on_join(self)
-    case "single":
+    case "solo":
         self.auto_peers = 1
         speedball_on_host(self)
     case "serve":
@@ -119,7 +119,7 @@ speedball_ready :: proc(self: ^Speedball) {
     }
 
     // Scripted matches auto-start when the pitch fills — checked wherever the
-    // count can change: here (single mode seats only me) and on each join's
+    // count can change: here (solo seats only me) and on each join's
     // authority consequence (speedball_player_joined_then).
     speedball_try_start(self)
     gd.print("SPB_UI_READY")

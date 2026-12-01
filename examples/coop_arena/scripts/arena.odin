@@ -28,9 +28,9 @@ package coop_arena
 //     kill and every peer agrees. The host (node owner) frees the node; the spawner replicates
 //     the despawn.
 //
-// A headless scripted session (COOP_ROLE env on native, ?role= query on web) drives the
-// deterministic proofs the test harnesses assert; with no role it shows a Single/Host/Join
-// start screen for windowed play.
+// A headless scripted session (the COOP_ROLE env on native, the ?role= query on web: solo,
+// host or join) drives the deterministic proofs the test harnesses assert; with no role it
+// shows a Single/Host/Join start screen for windowed play.
 // ----------------------------------------------------------------------------
 
 import gd "godot:godot"
@@ -268,15 +268,15 @@ arena_game_ready :: proc(self: ^ArenaGame) {
 
     role := gd.launch_param("COOP_ROLE", "role")
 
-    if role == "server" || role == "client" || role == "single" || role == "host" || role == "join" {
+    if role == "solo" || role == "host" || role == "join" {
         self.headless = true
 
         switch role {
-        case "server", "host":
+        case "host":
             self.role = .Server
-        case "client", "join":
+        case "join":
             self.role = .Client
-        case "single":
+        case "solo":
             self.role = .Single
         }
 

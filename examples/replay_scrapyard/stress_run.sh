@@ -1,5 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
+# RSY_ROLE takes the launch role for each window label: client windows join,
+# observer windows watch.
+launch_role() { case "$1" in client) echo join ;; observer) echo watch ;; *) echo "$1" ;; esac; }
 ROOT="${ODIN_GODOT_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}"
 export ODIN_GODOT_ROOT="$ROOT"
 PROJ="$ROOT/examples/replay_scrapyard";work="$(mktemp -d)";pids=()
@@ -33,7 +36,7 @@ export RSY_MODS_DIR="$work/mods"
 export RSY_RUN=1 RSY_WAVE_BASE=40 RSY_WAVE_GROWTH=0 RSY_WAVES=1 RSY_REST=300 RSY_BARRELS=0 RSY_PERSIST=0 RSY_RESULT_DIR="$work"
 export RSY_PORT=$((40000+RANDOM%10000)) RSY_LATENCY="${RSY_LATENCY:-120}" RSY_REQUIRE_STOCK=0
 for role in host client;do
- RSY_ROLE="$role" RSY_NAME="$role" RSY_TOKEN="stress-$role" "$GODOT" --headless --path "$PROJ" --script stress_test.gd >"$work/$role.log" 2>&1 & pids+=("$!")
+ RSY_ROLE="$(launch_role "$role")" RSY_NAME="$role" RSY_TOKEN="stress-$role" "$GODOT" --headless --path "$PROJ" --script stress_test.gd >"$work/$role.log" 2>&1 & pids+=("$!")
  sleep 0.5
 done
 printf 'role,measuring,rss_kib\n' >"$work/rss.csv"

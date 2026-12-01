@@ -33,9 +33,9 @@ ReplayNetwork :: struct {
 
 replay_network_ready :: proc(self: ^ReplayNetwork) {
     role := gd.env_string("REPLAY_ROLE", "host")
-    self.hosting = role == "host" || role == "server"
-    self.dedicated = role == "server"
-    self.spectating = role == "observer"
+    self.hosting = role == "host" || role == "serve"
+    self.dedicated = role == "serve"
+    self.spectating = role == "watch"
     port := gd.env_int("REPLAY_PORT", 49421)
     latency := gd.env_int("REPLAY_LATENCY", 0)
     jitter := gd.env_int("REPLAY_JITTER", 0)

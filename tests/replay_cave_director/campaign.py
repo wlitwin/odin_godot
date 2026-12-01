@@ -11,14 +11,14 @@ shutil.copy2(root/'examples/replay_cavecrawl/campaign_test.gd',run/'campaign.gd'
 with socket.socket(socket.AF_INET,socket.SOCK_DGRAM) as sock:sock.bind(('127.0.0.1',0));port=sock.getsockname()[1]
 token=uuid.uuid4().hex;children=[];logs=[];configs={}
 try:
- for role in ('host','client','observer'):
+ for role in ('host','join','watch'):
   env=os.environ.copy();env.update(ODIN_SCRIPTS_DLL=str(project/('bin/libodinscripts.'+ext)),REPLAY_CAVE_ROLE=role,REPLAY_CAVE_PORT=str(port),REPLAY_CAVE_TOKEN='director-'+token+'-'+role,REPLAY_CAVE_PERSIST='0',REPLAY_CAVE_LATENCY='120',REPLAY_CAMPAIGN_DIR=str(run),REPLAY_CAVE_JITTER='20' if mode=='fault' else '0',REPLAY_CAVE_LOSS='1000' if mode=='fault' else '0',REPLAY_CAVE_DUPLICATE='1000' if mode=='fault' else '0')
   configs[role]={k:v for k,v in env.items() if k.startswith(('REPLAY_CAVE_','REPLAY_CAMPAIGN_'))}
   log=(run/(role+'.log')).open('w');logs.append(log)
   children.append(subprocess.Popen([env['GODOT'],'--headless','--max-fps','60','--path',str(project),'--script',str(run/'campaign.gd')],env=env,stdout=log,stderr=subprocess.STDOUT));time.sleep(.2)
  (run/'environment.json').write_text(json.dumps({'loss_permyriad':1000 if mode=='fault' else 0,'duplicate_permyriad':1000 if mode=='fault' else 0,'jitter_ms':20 if mode=='fault' else 0,'receive_delay_ms':120,'hz':20,'processes':configs},indent=2)+'\n')
  for child in children:assert child.wait(timeout=180)==0,'campaign process failed'
- for role in ('host','client','observer'):
+ for role in ('host','join','watch'):
   text=(run/(role+'.log')).read_text();assert 'REPLAY_CAVE_CAMPAIGN_OK' in text and not re.search(r'SCRIPT ERROR|ERROR:|FAIL|instances were leaked|resources still in use',text),(role,text[-2500:])
  subprocess.run([sys.executable,str(project/'campaign_verify.py'),str(run)],check=True)
  print('REPLAY_CAVE_DIRECTOR_CAMPAIGN_OK',mode)

@@ -148,7 +148,7 @@ quickdraw_ready :: proc(self: ^Quickdraw) {
         quickdraw_on_host(self)
     case "join":
         quickdraw_on_join(self)
-    case "single":
+    case "solo":
         self.auto_peers = 1
         quickdraw_on_host(self)
     case "serve":
@@ -157,7 +157,7 @@ quickdraw_ready :: proc(self: ^Quickdraw) {
     }
 
     // Scripted matches auto-start when the table fills — checked wherever the
-    // count can change: here (single mode seats only me) and on each join's
+    // count can change: here (solo seats only me) and on each join's
     // authority consequence (quickdraw_player_joined_then).
     quickdraw_try_start(self)
     gd.print("QD_UI_READY")

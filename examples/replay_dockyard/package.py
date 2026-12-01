@@ -154,7 +154,7 @@ For public hosting, use HTTPS/WSS and the headers in operator/Caddyfile.
 
 Native (when included): requires Godot4.7.1 on macOS ARM64, bundle floor14.0.
 python3 native-macos-arm64/launch.py host --project native-macos-arm64 --godot GODOT_BIN
-python3 native-macos-arm64/launch.py client --project native-macos-arm64 --godot GODOT_BIN
+python3 native-macos-arm64/launch.py join --project native-macos-arm64 --godot GODOT_BIN
 This is a frozen SDK project with its runtime import cache, not a signed app
 or an Intel/universal SDK. Editing/rebuilding needs the source repository/tools.
 

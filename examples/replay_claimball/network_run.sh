@@ -12,12 +12,12 @@ export ODIN_SCRIPTS_DLL="$PROJ/bin/libodinscripts.$ext"
 if ! "$GODOT" --headless --path "$PROJ" --editor --quit-after 120 >"$work/import.log" 2>&1; then cat "$work/import.log"; exit 1; fi
 if grep -Eq 'SCRIPT ERROR|ERROR:' "$work/import.log"; then cat "$work/import.log"; exit 1; fi
 export RCB_PORT=$((40000 + RANDOM % 15000)) RCB_PLAYERS=2 RCB_GOALS="${RCB_TEST_GOALS:-1}" RCB_TEST=1 RCB_LATENCY=120
-RCB_ROLE=server "$GODOT" --headless --path "$PROJ" >"$work/server.log" 2>&1 & pids+=("$!")
+RCB_ROLE=serve "$GODOT" --headless --path "$PROJ" >"$work/server.log" 2>&1 & pids+=("$!")
 for _ in {1..100}; do if grep -q REPLAY_CLAIMBALL_READY "$work/server.log"; then break; fi; sleep 0.05; done
 opponent=idle
 if [[ "${RCB_CONTEST:-0}" == 1 ]]; then opponent=challenger; fi
 for role in striker "$opponent" observer; do
-  player_role=client; [[ "$role" == observer ]] && player_role=observer
+  player_role=join; [[ "$role" == observer ]] && player_role=watch
   bot="$role"; [[ "$role" == challenger ]] && bot=striker
   RCB_ROLE="$player_role" RCB_BOT="$bot" RCB_TOKEN="$role" "$GODOT" --headless --path "$PROJ" >"$work/$role.log" 2>&1 & pids+=("$!")
   if [[ "$role" == striker ]]; then

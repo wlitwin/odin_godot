@@ -33,7 +33,7 @@ Then run two terminals with the same build, seed, initial body count and port:
 ```sh
 B3_ROLE=host B3_PORT=49642 B3_SEED=1 B3_BODIES=4 B3_TICKS=240 \
   nix develop --command bash examples/replay_box3d/play.sh
-B3_ROLE=client B3_PORT=49642 B3_SEED=1 B3_BODIES=4 B3_TICKS=240 \
+B3_ROLE=join B3_PORT=49642 B3_SEED=1 B3_BODIES=4 B3_TICKS=240 \
   nix develop --command bash examples/replay_box3d/play.sh
 ```
 
@@ -46,9 +46,9 @@ B3_ROLE=host B3_TICKS=240 ODIN_SCRIPTS_DLL="$PWD/examples/replay_box3d/bin/libod
 ```
 
 Add `--headless` for automated runs. `B3_ADDRESS` defaults to `127.0.0.1`;
-`B3_ROLE=host` is semantic player 1, `client` joins an admitted player seat,
-`observer` has no driver, and `server` (alias `dedicated`) is a nonplaying authority.
-For two clients, use distinct full-width `B3_TOKEN` values and optional diagnostic
+`B3_ROLE=host` is semantic player 1, `join` joins an admitted player seat,
+`watch` is a spectator with no driver, and `serve` is a nonplaying authority.
+For two joining players, use distinct full-width `B3_TOKEN` values and optional diagnostic
 labels `B3_ACTOR=client1` / `client2`. Admission assigns their seats; tokens and
 ENet peer IDs are transport identities, not gameplay seats. Both use H=128 and an
 eight-tick ordinary prediction/repair bound. Initial counts are 4 or 32; the

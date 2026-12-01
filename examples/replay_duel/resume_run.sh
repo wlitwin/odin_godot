@@ -15,9 +15,11 @@ export RDP_TEST=1 RDP_LATENCY=120 RDP_JITTER=20 RDP_LOSS=1000 RDP_DUPLICATE=1000
 for stage in save resume; do
   export RDP_STAGE="$stage" RDP_PORT=$((40000 + RANDOM % 12000))
   mkdir "$work/$stage"
-  for role in listen dial; do
-    RDP_ROLE="$role" RDP_ARCHIVE="$work/$role.rply" "$GODOT" --headless --path "$PROJ" >"$work/$stage/$role.log" 2>&1 & pids+=("$!")
-    if [[ "$role" == listen ]]; then
+  # The listen window hosts and the dial window joins.
+  for label in listen dial; do
+    role=join; [[ "$label" == listen ]] && role=host
+    RDP_ROLE="$role" RDP_ARCHIVE="$work/$label.rply" "$GODOT" --headless --path "$PROJ" >"$work/$stage/$label.log" 2>&1 & pids+=("$!")
+    if [[ "$label" == listen ]]; then
       for _ in {1..100}; do if grep -q REPLAY_DUEL_LISTENING "$work/$stage/listen.log"; then break; fi; sleep 0.05; done
     fi
   done
@@ -38,7 +40,7 @@ for stage in save resume; do
     for pid in "${pids[@]}"; do kill -KILL "$pid"; wait "$pid" 2>/dev/null || true; done
   else
     for pid in "${pids[@]}"; do wait "$pid"; done
-    for role in listen dial; do grep -q RDP_RESTORED "$work/resume/$role.log"; done
+    for label in listen dial; do grep -q RDP_RESTORED "$work/resume/$label.log"; done
     node "$PROJ/check.mjs" "$work/resume"
   fi
   pids=()

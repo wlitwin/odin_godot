@@ -8,7 +8,7 @@ async function open(member){
  const page=await browser.newPage(),p={member,browser,page,errors:[],dead:false};peers.push(p);
  page.on('console',m=>{const line=m.text();fs.appendFileSync(out+'/member-'+member+'.log',line+'\n');if(/REPLAY_CAVE_FAIL|SCRIPT ERROR|ERROR:/.test(line))p.errors.push(line)});page.on('pageerror',e=>p.errors.push(String(e)));
  await page.evaluateOnNewDocument(()=>{globalThis.modRtc=[];const Base=globalThis.RTCPeerConnection;globalThis.RTCPeerConnection=class extends Base {constructor(...a){super(...a);globalThis.modRtc.push(this)}}});
- const url=new URL(base);url.search=new URLSearchParams({member:String(member),incarnation:String(100+member),coord_key:(20+member).toString(16).padStart(2,'0')+'00'.repeat(31),coord_url:control,token:'browser-room-'+member,role:member===1?'host':'client',persist:'0',latency:'120'});
+ const url=new URL(base);url.search=new URLSearchParams({member:String(member),incarnation:String(100+member),coord_key:(20+member).toString(16).padStart(2,'0')+'00'.repeat(31),coord_url:control,token:'browser-room-'+member,role:member===1?'host':'join',persist:'0',latency:'120'});
  await page.goto(url.href,{waitUntil:'domcontentloaded'});return p;
 }
 async function state(p){assert.equal(p.errors.length,0,p.errors.join('\n'));return p.page.evaluate(()=>globalThis.moderationState||null)}

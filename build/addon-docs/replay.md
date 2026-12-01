@@ -14,10 +14,10 @@ starter needs no Box3D backend. Complete native physics uses a separate
 [backend setup](box3d/building.md) and the optional
 `godot:replay/godot/physics` presentation reader.
 The starter moves two value-owned players and atomically transfers a shared coin
-into one bag. Its default mode is offline; host/client/observer native modes use
-the same simulation model. Start them from the editor through **Debug > Customize
-Run Instances...** with the Launch Arguments `-- --role=host` and
-`-- --role=client`; the template's `README.md` lists the steps and settings.
+into one bag. Its default mode is offline; the native `host`, `join` and `watch`
+roles use the same simulation model. Start them from the editor through **Debug >
+Customize Run Instances...** with the Launch Arguments `-- --role=host` and
+`-- --role=join`; the template's `README.md` lists the steps and settings.
 
 The model is in `shared/game/game.odin`; the Godot adapter is in
 `scripts/starter.odin`. Choose one starter for a new project rather than copying

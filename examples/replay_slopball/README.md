@@ -8,8 +8,8 @@ Kit and all original projects remain intact. Reused scenes and modifications are
 ```sh
 nix develop --command bash examples/replay_slopball/play.sh
 RSL_ROLE=host nix develop --command bash examples/replay_slopball/play.sh
-RSL_ROLE=client nix develop --command bash examples/replay_slopball/play.sh
-RSL_ROLE=observer nix develop --command bash examples/replay_slopball/play.sh
+RSL_ROLE=join nix develop --command bash examples/replay_slopball/play.sh
+RSL_ROLE=watch nix develop --command bash examples/replay_slopball/play.sh
 
 nix develop --command bash examples/replay_slopball/run.sh
 nix develop --command bash examples/replay_slopball/network_run.sh

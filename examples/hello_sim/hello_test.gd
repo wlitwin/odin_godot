@@ -6,9 +6,10 @@ extends SceneTree
 # at the scene's spawn points, and on every frame of play each square's node
 # stands at its replicated position. ROLE names this window: host or
 # guest for a listen server and its guest, server or player for a dedicated
-# server and its players. The HELLO_ROLE launch setting tells the game which
-# session role to take. Everything is read through the generated test probes,
-# which are left out of exported builds.
+# server and its players, watcher for a spectator of the dedicated game, and
+# solo for a window that plays alone. The HELLO_ROLE launch setting tells the
+# game which session role to take. Everything is read through the generated
+# test probes, which are left out of exported builds.
 
 const PLAYING := 3 # kboot.Boot_Phase.Playing
 
@@ -33,6 +34,11 @@ func _player_scenes(node: Node, counts: Dictionary) -> void:
 # watches the other one arrive.
 func joined() -> bool:
 	return role == "guest" or role == "player"
+
+# The net ids of the squares this window expects: its own alone in a solo
+# game, both players' otherwise.
+func squares() -> Array:
+	return [1] if role == "solo" else [1, 2]
 
 func _initialize() -> void:
 	role = OS.get_environment("ROLE")
@@ -66,7 +72,7 @@ func field_position(id: int) -> Vector2:
 # (the other player may already be walking).
 func at_spawn_points() -> bool:
 	var points: Array = game.get_node("Spawns").get_children()
-	for id in [1, 2]:
+	for id in squares():
 		if joined() and id != game.probe_my_player():
 			continue
 		if field_position(id).distance_to(points[id - 1].position) >= 0.01:
@@ -77,7 +83,7 @@ func at_spawn_points() -> bool:
 # has its own body under World standing on it.
 func nodes_show_fields() -> bool:
 	var unmatched: Array = game.get_node("World").get_children()
-	for id in [1, 2]:
+	for id in squares():
 		var hit = null
 		for body in unmatched:
 			if body.position.distance_to(field_position(id)) < 0.01:
@@ -94,6 +100,8 @@ func _process(_delta: float) -> bool:
 		print(role.to_upper(), "_FAIL: timeout in phase ", phase)
 		quit(1); return true
 	report_session()
+	if role == "solo" or role == "watcher":
+		return alone_or_watching(now)
 	if phase != "boot":
 		if not nodes_show_fields():
 			print(role.to_upper(), "_FAIL: a square's node is not at its replicated position")
@@ -150,6 +158,69 @@ func _process(_delta: float) -> bool:
 				var other: int = 2 if game.probe_my_player() == 1 else 1
 				var spawn: Vector2 = game.get_node("Spawns").get_child(other - 1).position
 				print("HELLO_SAW_WALK x=%.0f d=%.0f" % [game.probe_player_x(other), game.probe_player_x(other) - spawn.x])
+			print("HELLO_NODES_FOLLOW_OK frames=%d" % frames_checked)
+			print(role.to_upper(), "_DONE")
+			quit(0); return true
+	return false
+
+# Print a failure for this window and quit.
+func fail(reason: String) -> bool:
+	print(role.to_upper(), "_FAIL: ", reason)
+	quit(1)
+	return true
+
+# The solo and watcher windows. Solo (HELLO_ROLE=solo) plays with no network:
+# its one square starts at the first spawn point and moves when a key goes
+# down. The watcher (HELLO_ROLE=watch) holds a spectator seat: it sees both
+# players' squares and their walk arrive, and has no square of its own.
+func alone_or_watching(now: int) -> bool:
+	var count := squares().size()
+	if phase != "boot":
+		if not nodes_show_fields():
+			return fail("a square's node is not at its replicated position")
+		frames_checked += 1
+	match phase:
+		"boot":
+			if game.probe_player_count() != count or game.probe_phase() != PLAYING:
+				return false
+			var scenes := {}
+			_player_scenes(game, scenes)
+			if scenes.get("res://player.tscn", 0) != 1 or scenes.get("res://player_diamond.tscn", 0) != count - 1:
+				return fail("scene variants %s" % scenes)
+			if role == "solo":
+				if not (at_spawn_points() and nodes_show_fields()):
+					return fail("the square did not start at its spawn point")
+				print("HELLO_SPAWN_POINTS_OK")
+			elif game.probe_my_player() != 0:
+				return fail("the spectator has a square of its own")
+			if game.get_node("BootUi/Lobby").visible:
+				return fail("the lobby is still showing during play")
+			print("HELLO_LOBBY_HIDDEN_OK")
+			print("HELLO_SQUARES_UP count=%d mine=%d" % [count, game.probe_my_player()])
+			phase = "walk"; t0 = now
+			if role == "solo":
+				press_x = game.probe_player_x(0)
+				Input.action_press("ui_right")
+		"walk":
+			if role == "solo":
+				if now - t0 < 1500:
+					return false
+				Input.action_release("ui_right")
+				var d: float = game.probe_player_x(0) - press_x
+				if d < 40.0:
+					return fail("the solo square moved only %.0f" % d)
+				print("HELLO_SOLO_WALKED d=%.0f" % d)
+			else:
+				# How far the players have walked from their spawn points.
+				var points: Array = game.get_node("Spawns").get_children()
+				var walked := 0.0
+				for id in squares():
+					walked = maxf(walked, game.probe_player_x(id) - points[id - 1].position.x)
+				if walked < 40.0:
+					return false
+				print("HELLO_WATCHED_WALK d=%.0f" % walked)
+			phase = "done"
+		"done":
 			print("HELLO_NODES_FOLLOW_OK frames=%d" % frames_checked)
 			print(role.to_upper(), "_DONE")
 			quit(0); return true

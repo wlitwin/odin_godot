@@ -36,8 +36,9 @@ all three modes:
 - **Transport is chosen at compile time by platform**: native builds use ENet (`gd.host` /
   `gd.join`); the web build uses WebRTC (`gd.webrtc_host` / `gd.webrtc_join` / `gd.webrtc_poll`).
   The same `@(gd_rpc)` methods and `gd.rpc` calls work over either, once connected.
-- A scripted session, selected by native `COOP_ROLE` or the web `?role=` query,
-  drives the headless test scenario. With no role, the game shows its start screen.
+- A scripted session, selected by native `COOP_ROLE` or the web `?role=` query
+  (`solo`, `host` or `join`), drives the headless test scenario. With no role, the
+  game shows its start screen.
 
 <a id="the-authority-model-the-whole-point"></a>
 

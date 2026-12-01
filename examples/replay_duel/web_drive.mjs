@@ -34,7 +34,7 @@ async function open(name,room='',stage='',options={}){
  page.on('console',msg=>{const line=msg.text();peer.lines.push(line);fs.appendFileSync(`${directory}/${name}.log`,`${line}\n`);if(/^(RDP_|REPLAY_DUEL)/.test(line))console.log(name,line);if(/REPLAY_DUEL_FAIL|SCRIPT ERROR|ERROR:|Aborted\(|memory access out of bounds/.test(line))peer.errors.push(line);});
  page.on('console',async msg=>{if(msg.type()!=='error')return;for(const arg of msg.args()){try{const error=await arg.evaluate(v=>v instanceof Error?v.stack:null);if(error){fs.appendFileSync(`${directory}/${name}.log`,String(error)+'\n');peer.errors.push(String(error));}}catch{}}});
  page.on('pageerror',error=>peer.errors.push(String(error)));
- const url=new URL(base);url.search=new URLSearchParams({role:name,room,url:signal,stage,auth:authenticated?'1':'0',test:mode==='interactive'?'0':'1',probe:mode==='interactive'||rejoining?'1':'0',live_rejoin:rejoining?'1':'0',until:String(ticks),latency:'120',jitter:'20',loss:'1000',duplicate:'1000',watch:mode==='watch'?'1':'0',blackout_ms:mode==='fault'?'3000':'0',watch_blackout_ms:mode==='watch'?'6000':'0'});
+ const url=new URL(base);url.search=new URLSearchParams({role:{listen:'host',dial:'join'}[name]??name,room,url:signal,stage,auth:authenticated?'1':'0',test:mode==='interactive'?'0':'1',probe:mode==='interactive'||rejoining?'1':'0',live_rejoin:rejoining?'1':'0',until:String(ticks),latency:'120',jitter:'20',loss:'1000',duplicate:'1000',watch:mode==='watch'?'1':'0',blackout_ms:mode==='fault'?'3000':'0',watch_blackout_ms:mode==='watch'?'6000':'0'});
  if(authenticated){
   const member=name==='listen'?1:2,key=Buffer.alloc(32);key[0]=member+20;
   fs.mkdirSync(`${logs}/credentials`,{recursive:true});const credential=`${logs}/credentials/member-${member}.json`;
@@ -112,7 +112,7 @@ try{
   await host.page.mouse.click(145,150);
   await host.page.waitForFunction(async()=> (await navigator.clipboard.readText()).includes('room='),{timeout:10000});
   const link=new URL(await host.page.evaluate(()=>navigator.clipboard.readText()));
-  assert.ok(link.pathname.endsWith('/lobby.html'));assert.equal(link.searchParams.get('room'),room);assert.equal(link.searchParams.get('role'),'dial');
+  assert.ok(link.pathname.endsWith('/lobby.html'));assert.equal(link.searchParams.get('room'),room);assert.equal(link.searchParams.get('role'),'join');
   await host.page.mouse.click(850,500);await host.page.keyboard.down('KeyA');await delay(220);await host.page.keyboard.up('KeyA');
   await Promise.all([host,client].map(p=>p.page.waitForFunction(()=>globalThis.replayDuelState?.x<250*256,{timeout:10000})));
   await host.page.keyboard.down('Space');await delay(100);await host.page.keyboard.up('Space');

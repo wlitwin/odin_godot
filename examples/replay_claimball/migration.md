@@ -37,7 +37,7 @@ For an already prepared build, `tests/replay_claimball_migration/execute.py` tak
   members 1–3, incarnations 101–103, with fixed test credentials.
 - `RCB_TOKEN` must match that member's admitted game identity. Fixture tokens are
   `migration-1`, `migration-2` and `migration-3`. `RCB_ROLE=host` boots member 1;
-  members 2/3 use `client`. The coordinator determines the actual owner/endpoints.
+  members 2/3 use `join`. The coordinator determines the actual owner/endpoints.
 - The fixture trusts members 1/2 to host and receive complete checkpoints. Member 3
   is a normal player without that trust. Automatic nomination selects an eligible
   connected successor from the authenticated roster.

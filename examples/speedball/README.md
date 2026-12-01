@@ -45,5 +45,5 @@ bash examples/speedball/native_run.sh   # contested-ball integration test (three
 ```
 
 WASD move · Space kick (aim with your movement) · Tab scores · Enter chat.
-Env: `SPB_ROLE` (host/join/single/serve) · `SPB_PORT` · `SPB_NAME` ·
+Env: `SPB_ROLE` (solo/host/join/serve) · `SPB_PORT` · `SPB_NAME` ·
 `SPB_TOKEN` · `SPB_LATENCY` · `SPB_BOT` (striker/idle) · `SPB_GOALS`.

@@ -66,7 +66,7 @@ def main():
         for role in ['host','client']:
             folder = out/role;folder.mkdir()
             env = os.environ.copy()
-            env.update(BOX3D_SAMPLE_ROLE=role,BOX3D_SAMPLE_PORT=str(args.port),BOX3D_SAMPLE_TICKS=str(args.ticks),BOX3D_SAMPLE_SCRIPTED='1',BOX3D_SAMPLE_OUTPUT=str(folder))
+            env.update(BOX3D_SAMPLE_ROLE='host' if role=='host' else 'join',BOX3D_SAMPLE_PORT=str(args.port),BOX3D_SAMPLE_TICKS=str(args.ticks),BOX3D_SAMPLE_SCRIPTED='1',BOX3D_SAMPLE_OUTPUT=str(folder))
             suffix = 'dylib' if os.uname().sysname=='Darwin' else 'so'
             env['ODIN_SCRIPTS_DLL']=str(project/'bin'/('libodinscripts.'+suffix))
             actors.append(shared.Actor(role,argv,env,folder))

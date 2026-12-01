@@ -86,7 +86,7 @@ fi
 MLOG="$(mktemp)"
 trap 'rm -f "$ELOG" "$SLOG" "$TLOG" "$MLOG"' EXIT
 set +e
-COOP_ROLE=single "$GODOT" --headless --path "$PROJ" >"$MLOG" 2>&1
+COOP_ROLE=solo "$GODOT" --headless --path "$PROJ" >"$MLOG" 2>&1
 set -e
 if grep -E "ERROR|SCRIPT ERROR|signal 11|must be overridden" "$MLOG" \
     | grep -qvE "resources still in use at exit|ObjectDB instances leaked"; then

@@ -23,7 +23,7 @@ func mark_labels()->Array:
 func write(name:String):
  var file:=FileAccess.open(folder+"/"+name+".json.pending",FileAccess.WRITE);file.store_string("{}");file.close();DirAccess.rename_absolute(folder+"/"+name+".json.pending",folder+"/"+name+".json")
 func seen(name:String)->bool:return FileAccess.file_exists(folder+"/"+name+".json")
-func all_seen(name:String)->bool:return seen(name+"-host") and seen(name+"-client") and seen(name+"-observer")
+func all_seen(name:String)->bool:return seen(name+"-host") and seen(name+"-join") and seen(name+"-watch")
 func record(name:String):
  observations.append({"name":name,"head":game.probe_head(),"epoch":game.probe_epoch(),"names":[cell(0,0).text,cell(1,0).text],"ping":[cell(0,7).text,cell(1,7).text],"visible":[cell(0,7).visible,cell(1,7).visible,cell(2,7).visible],"marks":mark_labels()})
 func finish(code:int,reason:String):
@@ -48,7 +48,7 @@ func _process(_dt:float)->bool:
    record("measured");write("measured-"+role);phase="start"
   "start":
    if not all_seen("measured"):return false
-   if role!="observer":game.on_ready_button()
+   if role!="watch":game.on_ready_button()
    phase="ready"
   "ready":
    if game.lobby_probe("ready",0)!=3:return false
@@ -57,20 +57,20 @@ func _process(_dt:float)->bool:
   "play":
    if game.lobby_probe("phase",0)!=1:return false
    game.show_score(false)
-   if role=="client":game.mark()
+   if role=="join":game.mark()
    phase="old_mark"
   "old_mark":
    if not mark_labels().has("Beta"):return false
    record("old_mark");write("old-mark-"+role);phase="rename"
   "rename":
    if not all_seen("old-mark"):return false
-   if role=="client":
+   if role=="join":
     var name:LineEdit=game.get_node("Lobby/Panel/Column/Name");name.text="Scout [x]";name.text_submitted.emit(name.text)
    phase="renamed"
   "renamed":
    if game.lobby_name(2)!="Scout [x]":return false
    if not mark_labels().has("Beta"):finish(1,"rename changed/expired existing marker before acknowledgement");return false
-   if role=="client":game.mark()
+   if role=="join":game.mark()
    phase="new_mark"
   "new_mark":
    if not mark_labels().has("Scout [x]"):return false
@@ -87,7 +87,7 @@ func _process(_dt:float)->bool:
    write("expire-"+role);phase="leave"
   "leave":
    if not all_seen("expire"):return false
-   if role=="client":game.on_leave();stage_time=now;phase="left"
+   if role=="join":game.on_leave();stage_time=now;phase="left"
    else:phase="gone"
   "left":
    if now-stage_time<500:return false
@@ -97,7 +97,7 @@ func _process(_dt:float)->bool:
    if game.probe_players()!=1 or cell(1,7).visible:return false
    record("departed");write("gone-"+role);phase="rejoined"
   "wait_rejoin":
-   if not seen("gone-host") or not seen("gone-observer"):return false
+   if not seen("gone-host") or not seen("gone-watch"):return false
    game.on_join();phase="rejoined"
   "rejoined":
    if not game.probe_ready() or game.probe_players()!=2:return false

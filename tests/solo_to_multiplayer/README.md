@@ -39,22 +39,22 @@ displayed stock for `stock`, and the displayed `gems` and `torches` of buyer
 1 or 2. `sounds` counts actual playback starts. The checker also observes
 nonzero PCM from each real audio mixer. Read the same values the player sees.
 
-Use `SHOP_ROLE=solo|host|client`, `SHOP_PORT` and `127.0.0.1` to launch the
-three configurations. The checker places the client behind its own raw UDP proxy, adding 100 ms
+Use `SHOP_ROLE=solo|host|join`, `SHOP_PORT` and `127.0.0.1` to launch the
+three configurations. The checker places the joining player behind its own raw UDP proxy, adding 100 ms
 in each direction below ENet. It verifies forwarded packets and observed delay
 from the proxy's receipt. The game only needs the assigned port. The host is buyer
-1 and the client is buyer 2. A solo round has only buyer 1.
+1 and the joining player is buyer 2. A solo round has only buyer 1.
 
 ```sh
 python3 "$trial" check /tmp/buyer-kit
 python3 "$trial" report /tmp/buyer-kit
 ```
 
-For interactive play use the host and client roles in separate windows:
+For interactive play use the `host` and `join` roles in separate windows:
 
 ```sh
 SHOP_ROLE=host SHOP_PORT=49512 "$GODOT" --path /tmp/buyer-kit
-SHOP_ROLE=client SHOP_PORT=49512 "$GODOT" --path /tmp/buyer-kit
+SHOP_ROLE=join SHOP_PORT=49512 "$GODOT" --path /tmp/buyer-kit
 ```
 
 Record active minutes, maintainer help, concepts you had to learn, which rules

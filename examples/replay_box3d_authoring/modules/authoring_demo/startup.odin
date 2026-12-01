@@ -27,12 +27,12 @@ startup :: proc(self: ^ReplayAuthoringDemo) -> bool {
     role := gd.env_string("BOX3D_SAMPLE_ROLE", "host")
 
     switch role {
-    case "host", "Host":
+    case "host":
         self.hosting = true
-    case "client", "Client":
+    case "join":
         self.role = "client"
     case:
-        error_set(self, "config.ROLE must be host or client")
+        error_set(self, "config.ROLE must be host or join")
         return false
     }
 

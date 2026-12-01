@@ -42,7 +42,7 @@ for mode in modes:
   while 'REPLAY_MIGRATION_COORDINATOR_READY room=50 content=52434c41494d4233' not in (folder/'coordinator.log').read_text():
    check_errors();assert service.poll() is None and time.monotonic()<deadline,'coordinator startup';time.sleep(.05)
   for member in (1,2,3):
-   env=os.environ.copy();env.update(REPLAY_MIGRATION_MODE=mode,REPLAY_MIGRATION_DIR=str(folder),RCB_ROLE='host' if member==1 else 'client',RCB_MEMBER=str(member),RCB_INCARNATION=str(100+member),RCB_COORD_PORT=str(port),RCB_COORD_KEY=f'{member+20:02x}'+'0'*62,RCB_TOKEN=f'migration-{member}',RCB_NAME=f'member-{member}',RCB_PERSIST='0',RCB_PLAYERS='3',RCB_GOALS='9',RCB_LATENCY='120',RCB_JITTER='0',RCB_LOSS='0',RCB_DUPLICATE='0',RCB_TEST='0',RCB_BOT='idle',RCB_PROBE='1',RCB_SAVE=str(folder/f'forbidden-member-{member}.replay'))
+   env=os.environ.copy();env.update(REPLAY_MIGRATION_MODE=mode,REPLAY_MIGRATION_DIR=str(folder),RCB_ROLE='host' if member==1 else 'join',RCB_MEMBER=str(member),RCB_INCARNATION=str(100+member),RCB_COORD_PORT=str(port),RCB_COORD_KEY=f'{member+20:02x}'+'0'*62,RCB_TOKEN=f'migration-{member}',RCB_NAME=f'member-{member}',RCB_PERSIST='0',RCB_PLAYERS='3',RCB_GOALS='9',RCB_LATENCY='120',RCB_JITTER='0',RCB_LOSS='0',RCB_DUPLICATE='0',RCB_TEST='0',RCB_BOT='idle',RCB_PROBE='1',RCB_SAVE=str(folder/f'forbidden-member-{member}.replay'))
    launch('member-'+str(member),app,env,driver,os.environ.get('RCB_MIGRATION_RENDER')=='1');time.sleep(.4)
   deadline=time.monotonic()+85
   while any(child.poll() is None for name,child in children if name!='coordinator'):

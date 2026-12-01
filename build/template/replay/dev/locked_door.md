@@ -28,12 +28,13 @@ and the Godot executable available. If needed, pass `--godot /path/to/godot`.
 python3 dev/check_door.py
 ```
 
-It starts a host, client and observer over local ENet. Both players try from
+It starts a host, a joining player and a spectator (the `host`, `join` and
+`watch` roles) over local ENet. Both players try from
 outside reach, approach, issue competing and repeated requests, then try again.
 The check compares accepted state and verifies sound reaches each audio mixer.
 The console prints the location of each peer's log. Play a separate interactive
 round with another person and record the machine, network, result and any help.
-To start a host and a client from the editor, use **Debug > Customize Run
-Instances...** with the Launch Arguments `-- --role=host` and `-- --role=client`,
+To start a host and a joining player from the editor, use **Debug > Customize Run
+Instances...** with the Launch Arguments `-- --role=host` and `-- --role=join`,
 as the project [README](../README.md) describes.
 An automated pass and an independent author's completion are separate results.

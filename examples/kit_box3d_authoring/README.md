@@ -21,14 +21,14 @@ python3 examples/box3d_authoring_shared/prepare.py --framework kit \
   --out "$NEW_KIT_OUT" --native-library "$NATIVE" --native-sha256 "$NATIVE_SHA256" \
   --build --odin "$ODIN" --godot "$GODOT"
 BOX3D_SAMPLE_ROLE=host BOX3D_SAMPLE_PORT=43125 "$GODOT" --path "$NEW_KIT_OUT/project"
-BOX3D_SAMPLE_ROLE=client BOX3D_SAMPLE_PORT=43125 "$GODOT" --path "$NEW_KIT_OUT/project"
+BOX3D_SAMPLE_ROLE=join BOX3D_SAMPLE_PORT=43125 "$GODOT" --path "$NEW_KIT_OUT/project"
 ```
 
 Use separate terminals and an unused common port. WASD/arrows and Space control
 the shared player; R/Reset requests the supported Client Reset. See the
 [desktop CLI](../../tests/box3d_desktop/README.md) for normal exported execution.
 
-Run two instances: `BOX3D_SAMPLE_ROLE=host` and `client`, using the same
+Run two instances: `BOX3D_SAMPLE_ROLE=host` and `join`, using the same
 `BOX3D_SAMPLE_PORT` (default43125). The host waits for the real Session roster,
 the client's content identity and validated complete-Welcome signature ACK
 before sending GO. The UI calls `control(x,z,pulse)`; axes are quantized to -1/0/1

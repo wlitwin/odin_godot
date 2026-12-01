@@ -1,5 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
+# RSY_ROLE takes the launch role for each window label: client windows join,
+# observer windows watch.
+launch_role() { case "$1" in client) echo join ;; observer) echo watch ;; *) echo "$1" ;; esac; }
 ROOT="${ODIN_GODOT_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}"
 export ODIN_GODOT_ROOT="$ROOT"
 source "$ROOT/tests/import_project.sh"
@@ -16,7 +19,7 @@ export RSY_MOBS=0 RSY_REQUIRE_STOCK=1
 export RSY_SEED=1337 RSY_PORT=$((40000 + RANDOM % 12000)) RSY_LATENCY="${RSY_LATENCY:-120}"
 export RSY_RESULT_DIR="$work"
 for role in host client observer; do
-  RSY_ROLE="$role" RSY_NAME="$role" RSY_TOKEN="rsy-$role" "$GODOT" --headless --path "$PROJ" --script arena_test.gd >"$work/$role.log" 2>&1 & pids+=("$!")
+  RSY_ROLE="$(launch_role "$role")" RSY_NAME="$role" RSY_TOKEN="rsy-$role" "$GODOT" --headless --path "$PROJ" --script arena_test.gd >"$work/$role.log" 2>&1 & pids+=("$!")
   sleep 0.3
 done
 deadline=$((SECONDS + 30))

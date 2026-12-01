@@ -161,7 +161,7 @@ demo_create :: proc(node: gd.Node, owner: ^Demo_Owner) -> ^Demo {
     rt.owners_before_observed = owners_observed
     selected := gd.env_string("BOX3D_SAMPLE_ROLE", "host")
 
-    if selected != "host" && selected != "client" {
+    if selected != "host" && selected != "join" {
         fail(rt, "BOX3D_SAMPLE_ROLE", .Unsupported)
         return rt
     }

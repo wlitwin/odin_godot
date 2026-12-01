@@ -2,7 +2,7 @@ from pathlib import Path
 import json,sys
 root=Path(sys.argv[1])
 def read(name):return json.loads((root/(name+'.json')).read_text())
-roles=('host','client','observer')
+roles=('host','join','watch')
 phases=('join','loot','drop','grab','carry','setdown','positions','death','revive','stale','reclaim','heal','respawn_positions','bleedout','regather','fight1','exit1','loot2','fight2','exit2')
 for role in roles:
  for phase in phases:assert (root/(phase+'-'+role+'.json')).is_file(),(role,phase)
@@ -13,7 +13,7 @@ for role in roles:
  witness=read('hash-'+role)
  assert witness==finish,(role,witness,finish)
  assert finish['tick']>=read('exit2-'+role)['head'],('victory comparison preceded completion',role)
-for role in ('host','client'):
+for role in ('host','join'):
  assert read('grab-'+role)['gems']==3
  assert read('death-'+role)['gems']==3
  assert read('reclaim-'+role)['gems']==3

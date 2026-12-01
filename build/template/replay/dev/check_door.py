@@ -25,7 +25,7 @@ with socket.socket(type=socket.SOCK_DGRAM) as sock:
 peers = {}
 try:
     with ExitStack() as files:
-        for role in ("host", "client", "observer"):
+        for role in ("host", "join", "watch"):
             output = files.enter_context((logs / f"{role}.log").open("w"))
             env = dict(
                 os.environ,

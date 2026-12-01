@@ -39,7 +39,7 @@ open separate terminals:
 
 ```sh
 python3 native-macos-arm64/launch.py host --project native-macos-arm64 --godot /PATH/TO/GODOT
-python3 native-macos-arm64/launch.py client --project native-macos-arm64 --godot /PATH/TO/GODOT
+python3 native-macos-arm64/launch.py join --project native-macos-arm64 --godot /PATH/TO/GODOT
 ```
 
 `practice` opens one mint-robot window. A compatible native client on another
@@ -128,7 +128,7 @@ python3 examples/replay_dockyard/prepare.py \
   --native-library /tmp/dockyard-native/build/Release/libogb3.dylib \
   --sqlite-library "$(pkg-config --variable=libdir sqlite3)/libsqlite3.a" --build
 python3 examples/replay_dockyard/launch.py host --project /tmp/dockyard-build/project
-python3 examples/replay_dockyard/launch.py client --project /tmp/dockyard-build/project
+python3 examples/replay_dockyard/launch.py join --project /tmp/dockyard-build/project
 ```
 
 The static SQLite input preserves strict Native dependency admission.
@@ -187,12 +187,12 @@ records its actual engine version; compiled module inventories can vary by targe
 ## Test under real-world network conditions
 
 Simulate a remote connection locally. Each process delays what it receives, so
-set the same values on both roles: `--latency 50` on host and client is a
+set the same values on both roles: `--latency 50` on `host` and `join` is a
 100 ms round trip. Loss applies to unreliable packets.
 
 ```sh
 python3 examples/replay_dockyard/launch.py host --project /tmp/dockyard-build/project --latency 50 --jitter 5 --loss 100
-python3 examples/replay_dockyard/launch.py client --project /tmp/dockyard-build/project --latency 50 --jitter 5 --loss 100
+python3 examples/replay_dockyard/launch.py join --project /tmp/dockyard-build/project --latency 50 --jitter 5 --loss 100
 ```
 
 Browser builds take `latency`, `jitter` and `loss` query parameters. Optional

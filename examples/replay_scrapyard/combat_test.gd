@@ -19,7 +19,10 @@ var participants: Array[String] = ["host", "client", "observer"]
 
 func _initialize() -> void:
 	resource_floor=int(Performance.get_monitor(Performance.OBJECT_RESOURCE_COUNT))
-	mode = OS.get_environment("RSY_ROLE")
+	# The window label from the launch role: join windows are clients and
+	# watch windows observers in this test's files and results.
+	var launch := OS.get_environment("RSY_ROLE")
+	mode = {"join": "client", "watch": "observer"}.get(launch, launch)
 	if OS.get_environment("RSY_ENCOUNTER") != "": encounter = OS.get_environment("RSY_ENCOUNTER")
 	if OS.get_environment("RSY_ARMORY") != "": armory = OS.get_environment("RSY_ARMORY")
 	directory = OS.get_environment("RSY_RESULT_DIR")

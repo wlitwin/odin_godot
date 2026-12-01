@@ -19,12 +19,12 @@ for phase in "${phases[@]}"; do
   norewind=0; [[ "$phase" == live ]] && norewind=1
   seconds=30; attacker=deadeye; nolob=1; gold=0
   if [[ "$phase" == lobs ]]; then seconds=12; attacker=lobber; nolob=0; gold=1; fi
-  RQ_ROLE=server RQ_PORT="$port" RQ_LATENCY=120 RQ_NOREWIND="$norewind" RQ_GOLD="$gold" RQ_TEST_SECONDS="$seconds" \
+  RQ_ROLE=serve RQ_PORT="$port" RQ_LATENCY=120 RQ_NOREWIND="$norewind" RQ_GOLD="$gold" RQ_TEST_SECONDS="$seconds" \
     "$GODOT" --headless --path "$PROJ" >"$work/$phase-server.log" 2>&1 &
   pids+=("$!")
   for _ in {1..100}; do if grep -q REPLAY_QUICKDRAW_READY "$work/$phase-server.log"; then break; fi; sleep 0.05; done
   for bot in strafer "$attacker"; do
-    RQ_ROLE=client RQ_BOT="$bot" RQ_TOKEN="$bot" RQ_PORT="$port" RQ_LATENCY=120 RQ_NOLOB="$nolob" RQ_TEST_SECONDS="$seconds" \
+    RQ_ROLE=join RQ_BOT="$bot" RQ_TOKEN="$bot" RQ_PORT="$port" RQ_LATENCY=120 RQ_NOLOB="$nolob" RQ_TEST_SECONDS="$seconds" \
       "$GODOT" --headless --path "$PROJ" >"$work/$phase-$bot.log" 2>&1 &
     pids+=("$!")
     if [[ "$bot" == strafer ]]; then

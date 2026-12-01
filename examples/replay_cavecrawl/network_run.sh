@@ -14,7 +14,7 @@ if ! "$GODOT" --headless --path "$PROJ" --editor --quit-after 120 >"$work/import
 if grep -Eq 'SCRIPT ERROR|ERROR:' "$work/import.log"; then cat "$work/import.log"; exit 1; fi
 export REPLAY_CAVE_PORT=$((40000 + RANDOM % 20000))
 export REPLAY_CAVE_LATENCY="${REPLAY_CAVE_LATENCY:-120}"
-for role in host client; do
+for role in host join; do
     REPLAY_CAVE_ROLE="$role" REPLAY_CAVE_TOKEN="cave-test-$role" "$GODOT" --headless --path "$PROJ" --script "${REPLAY_CAVE_TEST_SCRIPT:-network_test.gd}" >"$work/$role.log" 2>&1 &
     pids+=("$!")
     if [[ "$role" == host ]]; then
@@ -32,9 +32,9 @@ if ((SECONDS >= deadline)); then cat "$work"/*.log; echo REPLAY_CAVE_NETWORK_FAI
 result=0
 for pid in "${pids[@]}"; do wait "$pid" || result=1; done
 pids=()
-cat "$work/host.log" "$work/client.log"
+cat "$work/host.log" "$work/join.log"
 ((result == 0))
 grep -q '^REPLAY_CAVE_NETWORK_HOST_OK' "$work/host.log"
-grep -q '^REPLAY_CAVE_NETWORK_CLIENT_OK' "$work/client.log"
+grep -q '^REPLAY_CAVE_NETWORK_CLIENT_OK' "$work/join.log"
 if grep -Eq 'SCRIPT ERROR|ERROR:|REPLAY_CAVE.*FAIL|ObjectDB instances were leaked' "$work"/*.log; then exit 1; fi
 echo REPLAY_CAVE_NETWORK_OK

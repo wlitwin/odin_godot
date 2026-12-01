@@ -14,7 +14,7 @@ if r.returncode:raise SystemExit(r.returncode)
 with (stage/'import.log').open('w') as log:subprocess.run([env['GODOT'],'--headless','--path',str(project),'--import'],env=env,stdout=log,stderr=subprocess.STDOUT,timeout=30,check=True)
 env['ODIN_SCRIPTS_DLL']=str(project/'bin/libodinscripts.dylib');jobs=[]
 for role,token in [('host',101),('client',202)]:
- case=env.copy();case.update(B3_FIXTURE_OUTPUT=str(stage),B3_ROLE=role,B3_TOKEN=str(token),B3_PORT='49660',B3_SCRIPTED='0',B3_TICKS='0')
+ case=env.copy();case.update(B3_FIXTURE_OUTPUT=str(stage),B3_ROLE='host' if role=='host' else 'join',B3_TOKEN=str(token),B3_PORT='49660',B3_SCRIPTED='0',B3_TICKS='0')
  log=(stage/(role+'.log')).open('w');cmd=[env['GODOT'],'--headless','--max-fps','60','--path',str(project)]
  cmd+=['--script',str(project/'driver.gd')]
  p=subprocess.Popen(cmd,env=case,stdout=log,stderr=subprocess.STDOUT);jobs.append((role,p,log));time.sleep(.25)

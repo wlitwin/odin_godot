@@ -57,7 +57,7 @@ func _process(_dt:float)->bool:
 	if phase!=requested:
 		phase=requested;acted=false;next_try=0;shots=0;entered=now;reject_before=p("rejected")
 	var seat:=1 if role=="host" else 2
-	if role=="observer" and phase!="hash":done()
+	if role=="watch" and phase!="hash":done()
 	elif read(phase+"-"+role).is_empty() or phase=="hash":
 		match phase:
 			"join":
@@ -75,7 +75,7 @@ func _process(_dt:float)->bool:
 					if not item.is_empty() and p("bag_gems",1)==0:write("original-pickup",item);done()
 				else:done()
 			"grab","reclaim":
-				if role=="client":
+				if role=="join":
 					var item:=gem_pickup()
 					if not item.is_empty():
 						game.walk_to(item.x,item.y)
@@ -109,7 +109,7 @@ func _process(_dt:float)->bool:
 				if p("hp",2)==30 and p("respawn",2)==0:done()
 				elif p("hp",2)==100:fail("respawn happened before revive");return false
 			"stale":
-				if role=="client":
+				if role=="join":
 					var old:=read("original-pickup");var current:=gem_pickup()
 					if current.is_empty():return false
 					if current.index!=old.index or current.generation<=old.generation:fail("pickup slot was not recycled");return false
@@ -119,7 +119,7 @@ func _process(_dt:float)->bool:
 						done()
 				else:done()
 			"heal":
-				if role=="client" and not acted:game.heal();acted=true
+				if role=="join" and not acted:game.heal();acted=true
 				if p("hp",2)==55:done()
 			"bleedout":
 				if p("deaths",2)<2 and role=="host" and p("rock_cd",1)==0 and p("stamina",1)>=3 and now>=next_try:
@@ -130,7 +130,7 @@ func _process(_dt:float)->bool:
 					if deadline.is_empty() or p("clock")<int(deadline.tick) or not near(2,Vector2(80,120),10) or p("bag_gems",2)!=0 or p("gem_total")!=3:fail("bleedout/respawn contract");return false
 					done()
 			"regather":
-				if role=="client":
+				if role=="join":
 					var item:=gem_pickup()
 					if not item.is_empty():
 						game.walk_to(item.x,item.y)
@@ -159,7 +159,7 @@ func _process(_dt:float)->bool:
 					if role=="host" and near(1,target) and not game.probe_door() and not acted:game.door();acted=true
 				if (expected_depth==1 and p("depth")==2) or (expected_depth==2 and p("won")==1):done()
 			"loot2":
-				if role=="client":
+				if role=="join":
 					game.walk_to(200,260)
 					if near(2,Vector2(200,260)) and not acted:game.loot(0);acted=true
 					if p("bag_gems",2)==8:done()
@@ -171,7 +171,7 @@ func _process(_dt:float)->bool:
 				if p("won")!=1 or p("gem_total")!=8 or p("slain",1)+p("slain",2)!=12:fail("victory totals");return false
 				if role=="host":
 					var ready:=proposal!=0;var retry:=proposal==0;var expected:=""
-					for peer in ["host","client","observer"]:
+					for peer in ["host","join","watch"]:
 						var answer:=read("hash-"+peer)
 						if int(answer.get("tick",0))!=proposal:ready=false
 						elif str(answer.get("hash","-1"))=="-1":retry=true
@@ -179,7 +179,7 @@ func _process(_dt:float)->bool:
 						elif expected!=str(answer.hash):fail("whole world mismatch");return false
 					if retry:
 						var minimum:=0
-						for peer in ["host","client","observer"]:minimum=maxi(minimum,int(read("exit2-"+peer).get("head",0)))
+						for peer in ["host","join","watch"]:minimum=maxi(minimum,int(read("exit2-"+peer).get("head",0)))
 						if p("clock")-10>=minimum:proposal=p("clock")-10;write("proposal",{"tick":proposal})
 					elif ready:write("finish",{"tick":proposal,"hash":expected})
 				var tick:=int(read("proposal").get("tick",0))
@@ -188,16 +188,16 @@ func _process(_dt:float)->bool:
 				if not result.is_empty():
 					if read("complete-"+role).is_empty():
 						print("REPLAY_CAVE_CAMPAIGN_OK role=",role," depth=2 slain=12 gems=8 deaths=",p("deaths",2)," hash=",result.hash," tick=",result.tick);write("complete-"+role,{"done":true,"drops":p("fault_drops"),"duplicates":p("fault_duplicates"),"deaths":p("deaths",2),"damage":p("damage",1)+p("damage",2)})
-					if not read("complete-host").is_empty() and not read("complete-client").is_empty() and not read("complete-observer").is_empty():finish(0)
+					if not read("complete-host").is_empty() and not read("complete-join").is_empty() and not read("complete-watch").is_empty():finish(0)
 	if role=="host" and phase!="hash":
 		var complete:=true
-		for peer in ["host","client","observer"]:
+		for peer in ["host","join","watch"]:
 			if read(phase+"-"+peer).is_empty():complete=false
 		if complete:write("phase",{"name":ORDER[ORDER.find(phase)+1]})
 	return false
 
 func restart_frame()->bool:
-	for peer in ["host","client","observer"]:
+	for peer in ["host","join","watch"]:
 		if read("restart-armed-"+peer).is_empty():return false
 	if role=="host" and not restart_sent:
 		var button:Button=game.get_node("Lobby/Panel/Column/Buttons/Start")
@@ -210,6 +210,6 @@ func restart_frame()->bool:
 	if read("restart-done-"+role).is_empty():
 		print("REPLAY_CAVE_RESTART_OK role=",role," run=2 profiles_retained=true slain=12 deaths=2 fresh_gems=3")
 		write("restart-done-"+role,{"run":2,"gems":3,"slain":12,"deaths":2})
-	for peer in ["host","client","observer"]:
+	for peer in ["host","join","watch"]:
 		if read("restart-done-"+peer).is_empty():return false
 	restart_complete=true;finish(0);return false

@@ -37,7 +37,7 @@ launch() {
 }
 launch host host
 sleep 0.5
-launch client client
+launch client join
 for stage in before after; do
   receipt=initial-ready; if [[ "$stage" == after ]]; then receipt=updated-host; fi
   deadline=$((SECONDS+80))
@@ -45,7 +45,7 @@ for stage in before after; do
     if ((SECONDS>=deadline)) || rg -q 'RSY_COMBAT_FAIL|REPLAY_SCRAPYARD_FAIL|SCRIPT ERROR|ERROR:' "$work/"*.log; then cat "$work/"*.log; exit 1; fi
     sleep 0.05
   done
-  if [[ "$stage" == before ]]; then launch observer observer; else launch after observer; fi
+  if [[ "$stage" == before ]]; then launch observer watch; else launch after watch; fi
 done
 deadline=$((SECONDS+100))
 while ((SECONDS<deadline)); do

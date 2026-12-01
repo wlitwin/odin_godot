@@ -121,11 +121,11 @@ kit_slice_ready :: proc(self: ^KitSlice) {
     switch gd.env_string("B3_ROLE", "") {
     case "host":
         kit_slice_open(self, .Host)
-    case "client":
+    case "join":
         kit_slice_open(self, .Client)
-    case "observer":
+    case "watch":
         kit_slice_open(self, .Observer)
-    case "server", "dedicated":
+    case "serve":
         kit_slice_open(self, .Dedicated)
     }
 }

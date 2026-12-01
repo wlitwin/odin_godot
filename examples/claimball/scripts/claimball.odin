@@ -132,7 +132,7 @@ claimball_ready :: proc(self: ^Claimball) {
         claimball_on_host(self)
     case "join":
         claimball_on_join(self)
-    case "single":
+    case "solo":
         self.auto_peers = 1
         claimball_on_host(self)
     case "serve":
@@ -141,7 +141,7 @@ claimball_ready :: proc(self: ^Claimball) {
     }
 
     // Scripted matches auto-start when the pitch fills — checked wherever the
-    // count can change: here (single mode seats only me) and on each join's
+    // count can change: here (solo seats only me) and on each join's
     // authority consequence (claimball_player_joined_then).
     claimball_try_start(self)
     gd.print("CLB_UI_READY")

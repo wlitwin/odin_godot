@@ -15,8 +15,8 @@ python3 "$ROOT/tests/replay_comparison/wait_builds.py" "$PROJ" "$work/build-wait
 bash "$ROOT/build/build_scripts.sh" "$PROJ" >"$work/final-build.log" 2>&1
 export RSL_TEST=1 RSL_PLAYERS=2 RSL_GOALS=1 RSL_PROBE_TICK=600 RSL_PORT=$((40000 + RANDOM % 12000))
 export RSL_LATENCY="${RSL_LATENCY:-120}" RSL_JITTER="${RSL_JITTER:-0}" RSL_LOSS="${RSL_LOSS:-0}" RSL_DUPLICATE="${RSL_DUPLICATE:-0}"
-for role in host client observer; do
-  bot=idle; if [[ "$role" == client ]]; then bot=striker; fi
+for role in host join watch; do
+  bot=idle; if [[ "$role" == join ]]; then bot=striker; fi
   RSL_ROLE="$role" RSL_BOT="$bot" RSL_TOKEN="slop-$role" "$GODOT" --headless --path "$PROJ" >"$work/$role.log" 2>&1 & pids+=("$!")
   sleep 0.3
 done
@@ -27,7 +27,7 @@ while ((SECONDS < deadline)); do
   if rg -q 'REPLAY_SLOPBALL_FAIL|SCRIPT ERROR|ERROR:' "$work/"*.log; then cat "$work/"*.log; exit 1; fi
   sleep 0.05
 done
-cat "$work/host.log" "$work/client.log" "$work/observer.log"
+cat "$work/host.log" "$work/join.log" "$work/watch.log"
 if ((SECONDS >= deadline)); then exit 1; fi
 failed=0; for pid in "${pids[@]}"; do wait "$pid" || failed=1; done; pids=()
 ((failed == 0))

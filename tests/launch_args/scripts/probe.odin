@@ -23,6 +23,7 @@ launch_probe_ready :: proc(self: ^LaunchProbe) {
     }
 
     gd.print(fmt.tprintf("LAUNCH_ROLE=%s", gd.launch_param("LAUNCH_ROLE", "role", "none")))
+    gd.print(fmt.tprintf("LAUNCH_KIT_ROLE=%v", kboot.launch_role("LAUNCH")))
     gd.print(fmt.tprintf("LAUNCH_PORT=%d", kboot.boot_port(&boot, 1)))
     name := kboot.boot_name(&boot, "nobody")
     gd.print(fmt.tprintf("LAUNCH_NAME=%s", name))

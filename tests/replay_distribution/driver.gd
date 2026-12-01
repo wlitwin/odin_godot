@@ -45,7 +45,7 @@ func _process(_dt:float)->bool:
 		"wait":
 			if game.probe("tick")<600:return false
 			if role=="solo":game.move(1);phase="move"
-			elif role=="client":game.move(-1);phase="move"
+			elif role=="join":game.move(-1);phase="move"
 			else:phase="observe"
 		"move":
 			if abs(game.probe("x")-320)>18:return false
@@ -62,7 +62,7 @@ func _process(_dt:float)->bool:
 			else:
 				var f:=FileAccess.open(directory+"/"+role+".done",FileAccess.WRITE);f.store_string("done");f.close();phase="done"
 		"done":
-			for who in ["host","client","observer"]:
+			for who in ["host","join","watch"]:
 				if not FileAccess.file_exists(directory+"/"+who+".done"):return false
 			print("REPLAY_PACKAGE_NETWORK_OK role=",role," coin=0 bag2=1 effects=1 sound=1 pcm=true expired=true");finish(0)
 	return false

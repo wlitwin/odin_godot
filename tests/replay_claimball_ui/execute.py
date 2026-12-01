@@ -18,7 +18,7 @@ with socket.socket(socket.AF_INET,socket.SOCK_DGRAM) as sock:sock.bind(('127.0.0
 children=[];logs=[];codes={}
 try:
  for role in (('server','host','client','observer') if dedicated else ('host','client','observer')):
-  env=os.environ.copy();env.update(RCB_UI_ROLE=role,RCB_UI_DIR=str(folder),RCB_UI_DEDICATED='1' if dedicated else '0',RCB_ROLE='server' if role=='server' else '',RCB_PORT=str(port),RCB_TOKEN='claimball-ui-'+label+'-'+role,RCB_PERSIST='0',RCB_PLAYERS='2',RCB_GOALS='1',RCB_TEST='0',RCB_BOT='',RCB_LATENCY='120',RCB_JITTER='0',RCB_LOSS='0',RCB_DUPLICATE='0',RCB_TEST_SECONDS='0',RCB_COORD_PORT='0',ODIN_SCRIPTS_DLL=str(project/('bin/libodinscripts.'+ext)))
+  env=os.environ.copy();env.update(RCB_UI_ROLE=role,RCB_UI_DIR=str(folder),RCB_UI_DEDICATED='1' if dedicated else '0',RCB_ROLE='serve' if role=='server' else '',RCB_PORT=str(port),RCB_TOKEN='claimball-ui-'+label+'-'+role,RCB_PERSIST='0',RCB_PLAYERS='2',RCB_GOALS='1',RCB_TEST='0',RCB_BOT='',RCB_LATENCY='120',RCB_JITTER='0',RCB_LOSS='0',RCB_DUPLICATE='0',RCB_TEST_SECONDS='0',RCB_COORD_PORT='0',ODIN_SCRIPTS_DLL=str(project/('bin/libodinscripts.'+ext)))
   rendered=role=='host' and os.environ.get('RCB_UI_RENDERED')=='1'
   if rendered:env['RCB_UI_CAPTURE']=str(folder/'scoreboard.png')
   log=(folder/(role+'.log')).open('w');logs.append(log)

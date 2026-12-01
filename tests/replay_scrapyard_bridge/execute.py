@@ -16,7 +16,7 @@ with socket.socket() as s:s.bind(('127.0.0.1',0));port=s.getsockname()[1]
 peers=[]
 try:
  for role in ['host','client','observer']:
-  e=env|{'RSY_ROLE':role,'RSY_NAME':role,'RSY_TOKEN':'bridge-'+role,'RSY_PORT':str(port),'RSY_MOBS':'4','RSY_RUN':'0','RSY_REQUIRE_STOCK':'1','RSY_LATENCY':'120','RSY_SEED':'1337','RSY_RESULT_DIR':str(network)}
+  e=env|{'RSY_ROLE':{'host':'host','client':'join','observer':'watch'}[role],'RSY_NAME':role,'RSY_TOKEN':'bridge-'+role,'RSY_PORT':str(port),'RSY_MOBS':'4','RSY_RUN':'0','RSY_REQUIRE_STOCK':'1','RSY_LATENCY':'120','RSY_SEED':'1337','RSY_RESULT_DIR':str(network)}
   log=(network/f'{role}.log').open('w');p=subprocess.Popen([os.environ['GODOT'],'--headless','--max-fps','60','--path',str(project),'--script','combat_test.gd'],env=e,stdout=log,stderr=subprocess.STDOUT);peers.append((role,p,log));time.sleep(.3)
  for role,p,log in peers:assert p.wait(timeout=65)==0,role;log.close();check(network/f'{role}.log','REPLAY_SCRAPYARD_COMBAT')
  subprocess.run(['node',str(project/'combat_check.mjs'),str(network)],check=True)
