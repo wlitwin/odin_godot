@@ -128,7 +128,8 @@ replay_network_ready :: proc(self: ^ReplayNetwork) {
 }
 
 // Deterministic labels are only for repeatable tests. Normal launches use a
-// fresh cryptographic token. Persistence across application launches is M4 work.
+// fresh cryptographic token. The token is not saved, so a relaunched
+// application joins with a new identity.
 replay_network_token :: proc() -> net.Token {
     if label := gd.env_string("REPLAY_TOKEN", ""); label != "" {
         ctx: sha2.Context_256
@@ -371,68 +372,4 @@ replay_network_exit_tree :: proc(self: ^ReplayNetwork) {
     net.client_destroy(&self.client)
     scenegd.nodes_destroy(&self.views)
     tr.close(&self.wire)
-}
-
-@(gd_method)
-replay_network_probe_running :: proc(self: ^ReplayNetwork) -> bool {
-    return self.ready && !self.failed && (self.hosting || self.client.phase == .Running)
-}
-
-@(gd_method)
-replay_network_probe_players :: proc(self: ^ReplayNetwork) -> gd.Int {
-    frame := replay_network_frame(self)
-    n := 0
-
-    cursor: r.Pool_Cursor
-
-    for actor in r.pool_each(frame.state.actors, &cursor) {
-        if actor.kind == .Player {
-            n += 1
-        }
-    }
-
-    return gd.Int(n)
-}
-
-@(gd_method)
-replay_network_probe_x :: proc(self: ^ReplayNetwork) -> f64 {
-    seat := self.hosting ? self.server.local_seat : self.client.seat
-
-    if seat == 0 {
-        return 0
-    }
-
-    frame := replay_network_frame(self)
-    actor, ok := r.pool_get(&frame.state.actors, frame.state.players[seat - 1])
-    return ok ? f64(actor.body.position[0]) : 0
-}
-
-@(gd_method)
-replay_network_probe_shots :: proc(self: ^ReplayNetwork) -> gd.Int {
-    return gd.Int(replay_network_frame(self).state.shots)
-}
-
-@(gd_method)
-replay_network_probe_begins :: proc(self: ^ReplayNetwork) -> gd.Int {
-    return gd.Int(self.begins)
-}
-
-@(gd_method)
-replay_network_probe_applied :: proc(self: ^ReplayNetwork) -> gd.Int {
-    return gd.Int(self.applied)
-}
-
-@(gd_method)
-replay_network_probe_rejected :: proc(self: ^ReplayNetwork) -> gd.Int {
-    return gd.Int(self.rejected)
-}
-
-@(gd_method)
-replay_network_probe_corrections :: proc(self: ^ReplayNetwork) -> gd.Int {
-    return gd.Int(self.client.stats.corrections)
-}
-
-@(gd_method)
-replay_network_probe_deltas :: proc(self: ^ReplayNetwork) -> gd.Int {
-    return gd.Int(self.hosting ? self.server.stats.delta_snapshots : self.client.stats.delta_snapshots)
 }

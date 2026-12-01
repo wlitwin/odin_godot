@@ -59,7 +59,15 @@ registration stays separate from the pure model package.
 `shared/hello/game.odin` contains the complete simulation, shared with native
 tests: frame-owned actors, static kinematic collision, fire cooldowns, and
 projectile creation/expiry. `scripts/hello.odin` samples devices, advances fixed
-ticks, commits local results, and presents copies through `replay/godot`.
+ticks, commits local results, and presents copies through `replay/godot`. Read it
+top to bottom for the game: the script struct, opening the timeline when the
+node is ready, the per-frame flow (sample input, step, present) and teardown.
+
+Two sibling files extend the same script, and the game runs without either.
+`scripts/hello_debug.odin` holds the optional [debugging tools](#debugging-tools)
+together with the Godot-callable `pause` and `rewind_to` methods.
+`scripts/hello_checks.odin` holds the read-only `probe_*` methods that the test
+drivers call.
 
 The offline Hello scene's second avatar is a stationary reference. Both avatars
 are player-controlled in the separate Network scene.
@@ -78,8 +86,8 @@ gameplay state after presentation.
 
 ## Loot
 
-`scripts/loot.odin` imports the unchanged M1 loot model from
-`godot:examples/replay_loot/game`. This example therefore requires a repository
+`scripts/loot.odin` imports the loot model from
+`godot:examples/replay_loot/game` without changes. This example therefore requires a repository
 checkout rather than only a packaged addon. It shows the blue player's predicted
 inventory transfer, then lets you correct the action to the orange player.
 
@@ -95,10 +103,14 @@ errors, engine errors, and scenario failures. It builds on the engine-free
 `tests/replay` and `tests/replay_view` suites, including a WASM type-check of the
 instantiated view, clock, adapter, and game code. The broader [input/history/recording tests](../../tests/replay_hello_input/README.md)
 also run Chrome workflows. These are technical behavior checks, not a
-network comparison or a claim of human play-feel parity.
+network comparison or a claim of human play-feel parity. The Hello drivers read
+the game through the methods in `scripts/hello_checks.odin`, and the Network
+driver through those in `scripts/network_checks.odin`.
 
+## Debugging tools
 
-Set the scene’s `debug_enabled` inspector property or launch with `REPLAY_DEBUG=1`
+These tools are implemented in `scripts/hello_debug.odin`; the game does not
+need them. Set the scene’s `debug_enabled` inspector property or launch with `REPLAY_DEBUG=1`
 for the [local diagnostic overlay](../../replay/godot/debug/debug.md). F8 toggles the panel
 and F9 explicitly audits recent replayable history. It is disabled by default.
 

@@ -65,6 +65,7 @@ format. The optional field editor below edits a copied local preview; the
 Replay Hello enables the dock alongside `debug_enabled` / `REPLAY_DEBUG=1`.
 F8 controls the older audit panel; the history dock remains available when that
 panel is hidden. Ordinary launches allocate no debugging components.
+The integration code is in [`hello_debug.odin`](../../../examples/replay_hello/scripts/hello_debug.odin).
 
 The example preserves an existing pause on Resume, paints historical entity views,
 and clears transient flashes when leaving inspection. Branching calls its existing

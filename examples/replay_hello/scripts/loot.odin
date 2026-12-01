@@ -2,7 +2,8 @@
 //gd:class ReplayLoot
 package replay_hello
 
-// The existing M1 gameplay model, unchanged, now viewed through Godot.
+// Draws the replay_loot example's gameplay model in Godot; the model package is
+// imported as is.
 import "core:fmt"
 import gd "godot:godot"
 import r "godot:replay"
