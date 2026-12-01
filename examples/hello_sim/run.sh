@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
 # ----------------------------------------------------------------------------
 # HELLO_SIM: the simulation quickstart example's test — two headless windows
-# under 120ms injected latency. The guest's own square moves within half a
-# second of the press (client prediction; an unpredicted square would still be
-# waiting on the server's reply), and the host's walk arrives on the delayed,
-# interpolated view. A third act runs a dedicated authority (`serve`) with two
-# players. Roles come from the HELLO_ROLE launch setting. Prints HELLO_SIM_OK.
+# under 120ms injected latency. Both squares start at the scene's spawn points,
+# the guest's own square moves within half a second of the press (client
+# prediction; an unpredicted square would still be waiting on the server's
+# reply), the host's walk arrives on the delayed, interpolated view, and every
+# square's node stands at its replicated position on every frame. A third act
+# runs a dedicated authority (`serve`) with two players. Roles come from the
+# HELLO_ROLE launch setting. Prints HELLO_SIM_OK.
 #   nix develop --command bash -c 'bash examples/hello_sim/run.sh'
 # ----------------------------------------------------------------------------
 set -uo pipefail
@@ -51,10 +53,14 @@ two_windows() {
 	expect "$glog" "HELLO_TWO_UP" "the guest never saw both squares"
 	expect "$hlog" "HELLO_VARIANTS_OK" "host did not create both scene variants"
 	expect "$glog" "HELLO_VARIANTS_OK" "guest did not receive both scene variants"
+	expect "$hlog" "HELLO_SPAWN_POINTS_OK" "the host's squares did not start at the spawn points"
+	expect "$glog" "HELLO_SPAWN_POINTS_OK" "the guest's squares did not start at the spawn points"
+	expect "$hlog" "HELLO_NODES_FOLLOW_OK frames=[1-9]" "the host's square nodes did not follow their positions"
+	expect "$glog" "HELLO_NODES_FOLLOW_OK frames=[1-9]" "the guest's square nodes did not follow their positions"
 	# THE PROMOTION'S TWO RECEIPTS: my square is instant (predicted)...
 	expect "$glog" "HELLO_PREDICTED d=([4-9][0-9]|[0-9]{3,})" "the guest's own square was not predicted"
 	# ...and the remote walk still crossed the wire (watched clock).
-	expect "$glog" "HELLO_SAW_WALK x=([3-9][0-9]{2})" "the host's walk never arrived on the guest's screen"
+	expect "$glog" "HELLO_SAW_WALK x=[0-9]+ d=([6-9][0-9]|[0-9]{3,})" "the host's walk never arrived on the guest's screen"
 	expect "$hlog" "HOST_DONE" "host did not finish"
 	expect "$glog" "GUEST_DONE" "guest did not finish"
 	if grep -Eq 'SCRIPT ERROR|ERROR:|leaked at exit|resources still in use' "$hlog" "$glog"; then
@@ -87,11 +93,15 @@ dedicated() {
 	expect "$slog" "HELLO_STARTED" "the server never started the game"
 	expect "$slog" "HELLO_VARIANTS_OK" "the server did not create both scene variants"
 	expect "$slog" "HELLO_TWO_UP me=0" "the server saw a square of its own, or not both players'"
+	expect "$slog" "HELLO_SPAWN_POINTS_OK" "the server's squares did not start at the spawn points"
+	expect "$slog" "HELLO_NODES_FOLLOW_OK frames=[1-9]" "the server's square nodes did not follow their positions"
 	expect "$slog" "SERVER_DONE" "the server did not finish"
 	for log in "$alog" "$blog"; do
 		expect "$log" "HELLO_SEATED me=[23]" "a player was never seated"
+		expect "$log" "HELLO_SPAWN_POINTS_OK" "a player's squares did not start at the spawn points"
+		expect "$log" "HELLO_NODES_FOLLOW_OK frames=[1-9]" "a player's square nodes did not follow their positions"
 		expect "$log" "HELLO_PREDICTED d=([4-9][0-9]|[0-9]{3,})" "a player's own square was not predicted"
-		expect "$log" "HELLO_SAW_WALK x=([3-9][0-9]{2})" "a player never saw the other's walk"
+		expect "$log" "HELLO_SAW_WALK x=[0-9]+ d=([6-9][0-9]|[0-9]{3,})" "a player never saw the other's walk"
 		expect "$log" "PLAYER_DONE" "a player did not finish"
 	done
 	if grep -Eq 'SCRIPT ERROR|ERROR:|leaked at exit|resources still in use' "$slog" "$alog" "$blog"; then

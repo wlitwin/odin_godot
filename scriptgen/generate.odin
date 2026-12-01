@@ -812,8 +812,35 @@ emit_script :: proc(b: ^strings.Builder, s: ^Script) {
     }
 
     // ---- lifecycle wrappers (plain proc -> rt.Lifecycle `proc \"c\"`) ----
+    // A `position` field is shown on the node at the end of every _process,
+    // after the script's own process when it writes one.
+    if s.position.dims != 0 {
+        fmt.sbprintf(
+            b,
+            "@(private = \"file\")\n_%s_lc_process :: proc \"c\" (self_raw: rawptr, delta: f64) {{\n",
+            snake,
+        )
+        w(b, "\tcontext = rt.script_context()\n")
+        fmt.sbprintf(b, "\tself := cast(^%s)self_raw\n", cls)
+
+        for lc in s.lifecycles {
+            if lc.keyword != "process" {
+                continue
+            }
+
+            if lc.has_delta {
+                fmt.sbprintf(b, "\t%s(self, delta)\n", lc.proc_name)
+            } else {
+                fmt.sbprintf(b, "\t%s(self)\n", lc.proc_name)
+            }
+        }
+
+        w(b, "\t// gd:\"position\": the node shows the field.\n")
+        fmt.sbprintf(b, "\t%s\n}}\n\n", position_apply(s.position, "self"))
+    }
+
     for lc in s.lifecycles {
-        if lc.keyword == "finalize" {
+        if lc.keyword == "finalize" || (lc.keyword == "process" && s.position.dims != 0) {
             continue
         }
 
@@ -2259,7 +2286,7 @@ emit_registration :: proc(b: ^strings.Builder, s: ^Script) {
     has_born := s.embodied != ""
 
     for e in s.entities {
-        if e.born != "" {
+        if entity_born_arm(e) {
             has_born = true
         }
     }
@@ -2294,7 +2321,7 @@ emit_registration :: proc(b: ^strings.Builder, s: ^Script) {
             emitted_switch := false
 
             for e in s.entities {
-                if e.born == "" {
+                if !entity_born_arm(e) {
                     continue
                 }
 
@@ -2303,6 +2330,27 @@ emit_registration :: proc(b: ^strings.Builder, s: ^Script) {
                 if !emitted_switch {
                     w(b, "\t\t\tswitch e.type {\n")
                     emitted_switch = true
+                }
+
+                // A `position` field: the new node shows it before the born
+                // hook runs and before its first frame renders.
+                if link := entity_position(e); link.dims != 0 {
+                    fmt.sbprintf(
+                        b,
+                        "\t\t\tcase %s_TYPE:\n\t\t\t\tif _e, _ok := kboot.boot_entity(&self.%s, e.id, %s_TYPE); _ok {{\n\t\t\t\t\t_entity := cast(^%s)_e\n\t\t\t\t\t%s\n",
+                        strings.to_upper(tsnake),
+                        s.boot_field,
+                        strings.to_upper(tsnake),
+                        entity_type(e),
+                        position_apply(link, "_entity"),
+                    )
+
+                    if e.born != "" {
+                        fmt.sbprintf(b, "\t\t\t\t\t%s(self, _entity, e.id, e.owner)\n", e.born)
+                    }
+
+                    w(b, "\t\t\t\t}\n")
+                    continue
                 }
 
                 fmt.sbprintf(
@@ -2655,7 +2703,7 @@ emit_registration :: proc(b: ^strings.Builder, s: ^Script) {
             s.embodied != ""
 
         for e in s.entities {
-            if e.born != "" {
+            if entity_born_arm(e) {
                 has_events = true
             }
         }
@@ -2925,7 +2973,7 @@ emit_registration :: proc(b: ^strings.Builder, s: ^Script) {
         has_net_events := len(s.event_halves) > 0 || has_succ || s.embodied != ""
 
         for e in s.entities {
-            if e.born != "" {
+            if entity_born_arm(e) {
                 has_net_events = true
             }
         }
@@ -3183,6 +3231,19 @@ emit_registration :: proc(b: ^strings.Builder, s: ^Script) {
         fmt.sbprintf(&lc_lit, "%s = _%s_lc_%s, ", lc.keyword, snake, lc.keyword)
     }
 
+    // The process a `position` field generates when the script writes none.
+    generated_process := s.position.dims != 0
+
+    for lc in s.lifecycles {
+        if lc.keyword == "process" {
+            generated_process = false
+        }
+    }
+
+    if generated_process {
+        fmt.sbprintf(&lc_lit, "process = _%s_lc_process, ", snake)
+    }
+
     if has_finalizer {
         fmt.sbprintf(&lc_lit, "finalize = _%s_lc_finalize", snake)
     }
@@ -3204,7 +3265,7 @@ emit_registration :: proc(b: ^strings.Builder, s: ^Script) {
 
     fmt.sbprintf(b, "\t\t\tbase = %q,\n", s.base)
 
-    if len(s.lifecycles) > 0 || has_finalizer {
+    if len(s.lifecycles) > 0 || has_finalizer || generated_process {
         fmt.sbprintf(b, "\t\t\tlifecycle = %s,\n", strings.to_string(lc_lit))
     }
 

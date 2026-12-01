@@ -1,7 +1,8 @@
 package kit_boot_test
 
 // Engine-free checks for the default session flow's decisions: which seats get
-// an avatar, when a start handler may run, and which joins are late joins. The
+// an avatar, which spawn point each seat takes, when a start handler may run,
+// and which joins are late joins. The
 // roster rows are written straight into a hosted Session, the way its join
 // handling would leave them.
 
@@ -52,6 +53,22 @@ player_seats_are_connected_players_in_order :: proc(t: ^testing.T) {
         testing.expect_value(t, seats[1], knet.Player_Id(5))
         testing.expect_value(t, seats[2], knet.Player_Id(7))
     }
+}
+
+@(test)
+spawn_points_follow_seat_order_and_wrap :: proc(t: ^testing.T) {
+    s: ksess.Session
+    b: kboot.Boot
+    default_flow_roster(&s, &b)
+    defer boot_census_destroy(&s, &b)
+
+    // The player seats are the host's own (s.me, the lowest), 5 and 7.
+    testing.expect_value(t, kboot.boot_spawn_index(&b, s.me, 4), 0)
+    testing.expect_value(t, kboot.boot_spawn_index(&b, 5, 4), 1)
+    testing.expect_value(t, kboot.boot_spawn_index(&b, 7, 4), 2)
+    testing.expect_value(t, kboot.boot_spawn_index(&b, 7, 2), 0) // more players than points
+    testing.expect_value(t, kboot.boot_spawn_index(&b, 9, 4), 3) // after every seat before it
+    testing.expect_value(t, kboot.boot_spawn_index(&b, 5, 0), -1) // no spawn points
 }
 
 @(test)

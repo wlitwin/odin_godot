@@ -13,3 +13,17 @@ diamond_scene = ExtResource("3_diamond")
 z_index = -10
 color = Color(0.12, 0.13, 0.16, 1)
 polygon = PackedVector2Array(0, 0, 640, 0, 640, 360, 0, 360)
+
+[node name="Spawns" type="Node2D" parent="."]
+
+[node name="Spawn1" type="Marker2D" parent="Spawns"]
+position = Vector2(160, 120)
+
+[node name="Spawn2" type="Marker2D" parent="Spawns"]
+position = Vector2(480, 240)
+
+[node name="Spawn3" type="Marker2D" parent="Spawns"]
+position = Vector2(480, 120)
+
+[node name="Spawn4" type="Marker2D" parent="Spawns"]
+position = Vector2(160, 240)

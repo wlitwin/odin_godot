@@ -111,7 +111,7 @@ each lobby handler it does not write, an avatar spawn, late-join handling, the
 | --- | --- |
 | `<game>_on_host` (Host button) | `kboot.boot_default_host`: only from `.Menu`, host on the default port under the `name` setting; with a relay configured, host with a join code (`boot_host_coded`). When it hosts and `Options.min_players` is 1, it then calls `<game>_on_start`; otherwise the host waits for **Start**, which the lobby shows once `min_players` players are connected. |
 | `<game>_on_join` (Join button) | `kboot.boot_default_join`: only from `.Menu`. With a join code (the lobby's code field, else the `code` setting) and a relay configured, join by code (`boot_join_code`); otherwise join `boot_address` on the default port (`boot_join`). Both pass the `name` setting and `boot_token`. |
-| `<game>_on_start` (Start button) | Only when `kboot.boot_can_start` (this instance is the authority and has not started replicating): call `<game>_spawn_avatar` for every seat in `kboot.boot_player_seats` (connected players; no spectators, no dedicated server seat; sorted by `Player_Id`), then `ksess.session_start_replicating`. |
+| `<game>_on_start` (Start button) | Only when `kboot.boot_can_start` (this instance is the authority and has not started replicating): call `<game>_spawn_avatar` for every seat in `kboot.boot_player_seats` (connected players; no spectators, no dedicated server seat; sorted by `Player_Id`), then `ksess.session_start_replicating`. Each avatar starts at its seat's [spawn point](#spawn-points) when the game declares them. |
 | `<game>_on_chat` (chat box) | `kboot.boot_default_chat`: `boot_chat`, except from `.Menu`. |
 
 The generated handlers are ordinary public procedures, so game code can call
@@ -156,14 +156,15 @@ With exactly one avatar kind, scriptgen generates
 `<game>_spawn_avatar(self: ^Game, seat: knet.Player_Id) -> bool`. On the
 authority, when `kboot.boot_needs_avatar` reports that the seat is a connected
 player with no avatar of that kind, it creates the avatar owned by `seat`,
-calls the kind's optional procedures, and sends the spawn. It returns whether
-it spawned one. Two optional `@(gd_half)` procedures customize it:
+places it at the seat's [spawn point](#spawn-points) when the game declares
+them, calls the kind's optional procedures, and sends the spawn. It returns
+whether it spawned one. Two optional `@(gd_half)` procedures customize it:
 
 ```odin
-// After creation, before the spawn is sent: set spawn-time fields.
+// After creation and placement, before the spawn is sent: set spawn-time fields.
 @(gd_half)
 player_seated :: proc(game: ^My_Game, self: ^actors.Player, seat: knet.Player_Id) {
-	self.x = 120 + f32(u64(seat) % 8) * 56
+	self.team = u8(u64(seat) % 2)
 }
 
 // Before creation, for a kind with scene variants: choose the scene.
@@ -185,6 +186,47 @@ and the default start only starts replicating. With two or more avatar kinds,
 write `<game>_spawn_avatar` yourself to choose; the default start and late join
 then call it.
 
+### Spawn points
+
+Place the spawn points in the game scene: a Node2D with one Marker2D child per
+spawn point (for a 3D game, a Node3D with Marker3D children). Then wire that
+node to the game script with `spawn_points` after its `onready=` path:
+
+```odin
+My_Game :: struct {
+	// ... the standard stack and the avatar's entity tag ...
+	spawns: gd.Node2d `gd:"onready=Spawns,spawn_points"`,
+}
+```
+
+The generated `<game>_spawn_avatar` then copies the seat's spawn point into
+the avatar's `position` field (see
+[`position`](../authoring-guide.md#node-position)) before
+`<kind>_seated` runs and before the spawn is sent, so every window receives the
+avatar already in place, and `<kind>_seated` remains free for other spawn-time
+fields (it may still adjust the position).
+
+| Rule | Behavior |
+| --- | --- |
+| Which point | The seat's place among the connected player seats (`boot_player_seats` order, lowest `Player_Id` first) picks the child, in scene-tree order: at the start the first player gets the first marker, the second player the second. A player who joins later takes the marker after the players seated before it. |
+| More players than points | The count wraps: with two markers, the third player shares the first marker. |
+| Which children | Every Node2D child (Node3D for a 3D avatar) of the node counts; Marker2D is the usual choice because the editor draws it. Other children are skipped. |
+| No points | When the node is missing or has no such child, the avatar keeps its scene's position, exactly as without `spawn_points`. |
+| Coordinates | The marker's global position is converted to Kit's entity container (`Boot.world`), the space every entity's `position` field uses. |
+
+Scriptgen checks the declaration: the game needs the standard stack, one
+avatar kind, and a `position` field on that kind; the node's type must match
+the avatar's (Node2D or a class derived from it for a 2D position, Node3D for a
+3D one); and a hand-written `<game>_spawn_avatar` replaces the use of
+`spawn_points`, so it is a build error to declare both. A hand-written spawn
+procedure places its avatar with the same Kit procedure:
+
+```odin
+if at, ok := kboot.boot_spawn_point(&self.boot, self.spawns, seat); ok {
+	player.x, player.y = at.x, at.y
+}
+```
+
 ### Replacing a default
 
 Hand-written code always wins, name by name:
@@ -200,8 +242,8 @@ Hand-written code always wins, name by name:
   players who join mid-game. To keep the default behavior there, call
   `<game>_spawn_avatar(self, id)` when `kboot.boot_late_joiner` is true.
 - Write `<game>_spawn_avatar(self, seat)` to replace the spawn; the default
-  start and late join call yours, and `<kind>_seated` and `<kind>_variant`
-  are then build errors because nothing would call them.
+  start and late join call yours, and `<kind>_seated`, `<kind>_variant` and
+  `spawn_points` are then build errors because nothing would use them.
 - Writing all four handlers turns off the lobby behavior and the `role`
   handling. With an avatar kind, `<game>_spawn_avatar` is still generated for
   your handlers to call.
@@ -220,6 +262,8 @@ A replacement can call the same Kit procedures as the generated code:
 | `boot_can_start(b) -> bool` | True on the authority before replication starts. |
 | `boot_player_seats(b) -> []knet.Player_Id` | Connected player seats, sorted; temp-allocated. |
 | `boot_needs_avatar(b, type, seat) -> bool` | The seat is a connected player with no entity of `type`. |
+| `boot_spawn_point(b, points, seat) -> (at, ok)` | The seat's spawn point among the Node2D (or Node3D) children of `points`, in entity coordinates; `ok` is false when there is none. |
+| `boot_spawn_index(b, seat, count) -> int` | Which of `count` spawn points the seat takes (the rule in [Spawn points](#spawn-points)). |
 | `boot_late_joiner(b, id, rejoin) -> bool` | A new player joined after the game started. |
 | `boot_default_flow(b)` | The lobby behavior above. |
 | `boot_role(b)`, `launch_role(env)` | The `role` setting as a `Launch_Role` (`.None`, `.Host`, `.Join`, `.Serve`). |
@@ -579,7 +623,7 @@ mob_spawned :: proc(game: ^Scrapyard, self: ^Mob, id: knet.Net_Id, owner: knet.P
 // Optional presentation hook. Spawn fields are now available.
 @(gd_half)
 mob_born :: proc(game: ^Scrapyard, self: ^Mob, id: knet.Net_Id, owner: knet.Player_Id) {
-	gd.node2d_set_position(cast(gd.Node2d)self.owner, {self.x, self.y})
+	gd.canvas_item_set_modulate(cast(gd.Canvas_Item)self.owner, game.palette[self.tier])
 }
 
 // Optional teardown hook. The struct and node are still alive here.
@@ -659,10 +703,13 @@ the entity, before received spawn fields are applied. Use it for bookkeeping
 that only needs the ID and owner.
 
 The generated `<entity>_born` hook is dispatched from `Ev_Spawned` after fields
-are available. Use it for the first node position, tint, nameplate, and other
-presentation derived from replicated state. Godot may not call `_process` on a
-node added during the current process pass, so relying on `_process` alone can
-display one frame at the scene's default transform.
+are available. Use it for the tint, nameplate, and other presentation derived
+from replicated state. Godot may not call `_process` on a node added during the
+current process pass, so relying on `_process` alone can display one frame at
+the scene's default transform. A field tagged
+[`position`](../authoring-guide.md#node-position) avoids that without a hook:
+the same dispatch sets the node's position from it before `<entity>_born`
+runs.
 
 On the authority, `boot_spawn_send` dispatches the born event synchronously
 before returning. On clients it is dispatched as the ordered spawn record is
@@ -672,7 +719,8 @@ slice.
 
 A predicted client-side spawn has no authoritative `Ev_Spawned` until it is
 matched and rekeyed. Initialize its presentation at the prediction site or keep
-the scene hidden until the first authoritative presentation.
+the scene hidden until the first authoritative presentation. Its `position`
+field reaches the node from its first `_process`, not at the prediction site.
 
 `boot_node(b, id)` looks up an entity's node (the `nodes[id]` map).
 `boot_entities_wipe(b)` removes entities when returning to the lobby or taking

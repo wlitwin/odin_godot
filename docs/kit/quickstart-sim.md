@@ -9,9 +9,9 @@ authority replies.
 The completed example is `examples/hello_sim`. Its session, lobby, entity
 factory, chat, and reconnect setup follow `examples/hello_net`, including the
 [default session flow](boot.md#the-default-session-flow): the game writes no
-Host, Join, Start, or chat handler, and its `player_seated` and `player_born`
-procedures are the same as hello_net's. The steps below change movement state
-and its input path.
+Host, Join, Start, or chat handler, players appear at the spawn points placed
+in `hello.tscn`, and its `player_seated` and `player_born` procedures are the
+same as hello_net's. The steps below change movement state and its input path.
 
 ## What changes
 
@@ -29,15 +29,18 @@ In `Player`, replace the owner-stream tags on position:
 
 ```odin
 // Session replication: the entity owner writes position.
-x, y: f32 `gd:"owner,wire=f16"` // owner float fields interpolate by default
+x, y: f32 `gd:"owner,wire=f16,position"` // owner float fields interpolate by default
 
 // Simulation lane: the authority writes position and the owner predicts it.
-x, y: f32 `gd:"predict,interp"`
+x, y: f32 `gd:"predict,interp,position"`
 ```
 
 `interp` still controls presentation. For the local player, it smooths
 reconciliation error after authoritative snapshots arrive. For remote players,
 it interpolates between authoritative snapshots on the watched timeline.
+`position` is unchanged: the node shows whatever the lane leaves in `x` and
+`y` for the frame, the predicted and smoothed value for the local player and
+the interpolated one for the others.
 
 Fields that do not need rollback can remain on the reliable delta lane. The
 example's `pid` field is unchanged:
@@ -122,6 +125,7 @@ HelloSim :: struct {
 	lane:  ksim.Lane,
 
 	player_scene: ^gd.Resource `gd:"entity=actors.Player:1,avatar"`,
+	spawns:       gd.Node2d `gd:"onready=Spawns,spawn_points"`,
 }
 ```
 
@@ -172,7 +176,7 @@ and [Simulation tuning](sim.md#tuning).
 Delete the code that wrote the local player's position from `_process`.
 The generated network frame samples inputs, advances fixed ticks, reconciles
 snapshots, writes presentation values, and forwards declared events before the
-entity's `_process` displays them:
+entity's generated `_process` shows them on its node:
 
 ```odin
 hello_sim_process :: proc(self: ^HelloSim, delta: f64) {

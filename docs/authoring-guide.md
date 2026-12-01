@@ -268,8 +268,8 @@ which options may follow:
 
 | Lane | Tag | Its options |
 | --- | --- | --- |
-| delta | `gd:"replicate"` | `interp`, `interp=angle`, `interp=BLEND_PROC`, `wire=f16`, `wire=CODEC` |
-| owner-streamed | `gd:"owner"` | continuous stock types interpolate by default; `snap` opts out; `interp=angle`, `interp=BLEND_PROC`, `wire=f16`, `wire=CODEC` customize |
+| delta | `gd:"replicate"` | `interp`, `interp=angle`, `interp=BLEND_PROC`, `wire=f16`, `wire=CODEC`, `position` |
+| owner-streamed | `gd:"owner"` | continuous stock types interpolate by default; `snap` opts out; `interp=angle`, `interp=BLEND_PROC`, `wire=f16`, `wire=CODEC` customize; `position` |
 | predicted | `gd:"predict"` | the above, plus `slack=N`, `glide=N`, `cut=N` |
 
 `_edge` halves pair with `gd:"replicate"` fields and discrete owner fields.
@@ -281,6 +281,45 @@ field to the same lane share a session bit for bit regardless of how the tag is 
 A field selects one lane. The deprecated combined spelling `gd:"replicate,interp,owner,wire=f16"`
 is refused at build time, with the error naming its replacement, `gd:"owner,wire=f16"`
 (continuous owner fields interpolate automatically).
+
+<a id="node-position"></a>
+
+#### The node's position: `position`
+
+`position` marks the declaration that holds the node's position. The node then
+shows the field, and the script writes no code to copy it:
+
+```odin
+Player :: struct {
+	owner:  gd.Node2d,
+	net_id: knet.Net_Id,
+	x, y:   f32 `gd:"owner,wire=f16,position"`, // or: pos: [2]f32 `gd:"owner,position"`
+}
+```
+
+| Declaration | Node |
+| --- | --- |
+| one `[2]f32` or `gd.Vector2` field, or two `f32` axes declared together (`x, y: f32`) | Node2D or a class derived from it |
+| one `[3]f32` or `gd.Vector3` field, or three `f32` axes declared together (`x, y, z: f32`) | Node3D or a class derived from it |
+
+The field is the authority on every window; the node only shows it:
+
+- **Every frame**, the generated `_process` sets the node's `position` from the
+  field, after the script's own `<class>_process` when it writes one (scriptgen
+  generates the `_process` when it does not). What it shows is the field's
+  value for the frame: the owner's own writes, the interpolated stream on other
+  windows, or the simulation lane's predicted and smoothed value.
+- **At birth**, the generated event dispatch of the game that spawns the
+  entity sets the node's position before `<kind>_born` runs, so the first
+  rendered frame is already in place.
+- The node's position is never read back into the field. Write the field to
+  move the entity; a position written to the node is replaced on the next
+  frame.
+
+`position` is presentation only: the field replicates exactly as its lane
+says, and the network fingerprint does not change. One declaration per script
+may carry it. The avatar spawn's
+[spawn points](kit/boot.md#spawn-points) write the position into this field.
 
 ### Tags inside struct fields
 
@@ -571,6 +610,22 @@ marker; the array template's `%d` is recognized mid-name only (`Slot%d`), so a u
 name that itself starts with `d` (`%dock`) is never mistaken for a template. Any other
 mid-name `%` is a build error. Unique names resolve through the owning scene's registry,
 so they follow the same scoping rules as GDScript's `%Name`.
+
+One option may follow the path: `spawn_points`, on a game script with Kit's
+standard stack. It makes the node's Marker2D (or Marker3D) children the spawn
+points of the [default session flow's](kit/boot.md#spawn-points) avatar spawn,
+which starts each player's avatar at its seat's marker:
+
+```odin
+My_Game :: struct {
+	// ... the standard stack and an `avatar` entity tag ...
+	spawns: gd.Node2d `gd:"onready=Spawns,spawn_points"`,
+}
+```
+
+The field is one node handle, a Node2D for an avatar with a 2D
+[`position`](#node-position) or a Node3D for a 3D one. Any other trailing
+token after an `onready=` path is a build error.
 
 ### Lifecycle & methods
 

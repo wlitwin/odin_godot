@@ -5,8 +5,9 @@
 This small Kit game opens two windows with one colored square per player; both
 screens display both players' movement. `scripts/hello.odin` declares the game,
 its network stack and how each player's square is set up, and
-`scripts/actors/player.odin` defines the moving player entity. Two 15-line
-scenes provide their Godot nodes. The walkthrough is
+`scripts/actors/player.odin` defines the moving player entity. Two small
+scenes provide their Godot nodes; `hello.tscn` also holds the Marker2D spawn
+points where squares appear. The walkthrough is
 [docs/kit/quickstart.md](../../docs/kit/quickstart.md); the server-authority
 promotion of this exact game is `examples/hello_sim`.
 
@@ -21,9 +22,10 @@ Without `--role`, press **Host** in one window and **Join** in the other.
 The game writes no lobby handlers: Kit's
 [default session flow](../../docs/kit/boot.md#the-default-session-flow)
 hosts, joins, starts the game, spawns one square per player (including players
-who join later), and hides the lobby during play. `player_seated` in
-`hello.odin` sets each new square's seat and position on the host, and
-`player_born` colors and places it on every screen.
+who join later) at the scene's spawn points, and hides the lobby during play.
+`player_seated` in `hello.odin` sets each new square's seat on the host, and
+`player_born` colors it on every screen. The square's `x, y` fields carry
+`position`, so its node shows them with no code in `player.odin`.
 
 From the editor, **Debug > Customize Run Instances...** can start both windows
 on **Run Project**: enable two instances and give them the Launch Arguments

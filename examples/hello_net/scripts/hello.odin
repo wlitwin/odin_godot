@@ -16,8 +16,9 @@ package hello_net
 //
 // Kit's default session flow supplies the rest: the lobby's Host, Join, Start
 // and chat handlers, one square for each player when the game starts and for
-// each player who joins later, and hiding the lobby once play begins. Any of
-// those handlers can be replaced by writing a procedure of the same name.
+// each player who joins later, placed at the spawn points in hello.tscn, and
+// hiding the lobby once play begins. Any of those handlers can be replaced by
+// writing a procedure of the same name.
 
 import actors "actors"
 import gd "godot:godot"
@@ -39,6 +40,9 @@ HelloNet :: struct {
     // registers Player as network entity type 1; `avatar` makes it the body
     // the default flow spawns for each player.
     player_scene: ^gd.Resource `gd:"entity=actors.Player:1,avatar"`,
+    // Where squares appear: the Marker2D children of the Spawns node in
+    // hello.tscn, one per player in seat order.
+    spawns:       gd.Node2d `gd:"onready=Spawns,spawn_points"`,
 }
 
 hello_net_ready :: proc(self: ^HelloNet) {
@@ -63,8 +67,9 @@ hello_net_process :: proc(self: ^HelloNet, delta: f64) {
     // Send and receive this frame's network traffic.
     hello_net_frame(self, delta, knet.now_s())
 
-    // Move this window's own square. x and y are owner-streamed fields, so
-    // writing them is all it takes for every other window to see the move.
+    // Move this window's own square. x and y are owner-streamed fields that
+    // the square's node shows, so writing them is all it takes for this
+    // window and every other window to see the move.
     player, mine := player_mine(&self.boot)
 
     if !mine {
@@ -76,21 +81,19 @@ hello_net_process :: proc(self: ^HelloNet, delta: f64) {
     player.y = clamp(player.y + move.y, 8, 352)
 }
 
-// Runs on the host for each new square, before its spawn is sent, so every
-// window receives these values with the square. `seat` is the player it
-// belongs to.
+// Runs on the host for each new square, after it is placed at its spawn point
+// and before its spawn is sent, so every window receives these values with
+// the square. `seat` is the player it belongs to.
 @(gd_half)
 player_seated :: proc(game: ^HelloNet, self: ^actors.Player, seat: knet.Player_Id) {
     self.pid = u8(seat)
-    self.x = 120 + f32(u64(seat) % 8) * 56
-    self.y = 180
 }
 
-// Runs on every window when a square arrives with its spawn values set.
-// Color and place it here so its first frame already looks right.
+// Runs on every window when a square arrives with its spawn values set, and
+// already standing where they say. Color it here so its first frame already
+// looks right.
 @(gd_half)
 player_born :: proc(game: ^HelloNet, self: ^actors.Player, id: knet.Net_Id, owner: knet.Player_Id) {
     hues := [4]gd.Color{{0.9, 0.5, 0.2, 1}, {0.3, 0.7, 0.9, 1}, {0.5, 0.9, 0.4, 1}, {0.9, 0.4, 0.7, 1}}
     gd.polygon2d_set_color(self.skin, hues[int(self.pid) % 4])
-    gd.node2d_set_position(cast(gd.Node2d)self.owner, {self.x, self.y})
 }

@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # ----------------------------------------------------------------------------
 # HELLO_NET: the quickstart example's test — two headless windows under 120ms
-# injected latency; the host walks, the guest watches the walk arrive over
-# the network. Roles come from the HELLO_ROLE launch setting, and the driver
-# (hello_test.gd) reads the game through generated test probes. Prints
-# HELLO_NET_OK.
+# injected latency; both squares start at the scene's spawn points, the host
+# walks, the guest watches the walk arrive over the network, and every square's
+# node stands at its replicated position on every frame. Roles come from the
+# HELLO_ROLE launch setting, and the driver (hello_test.gd) reads the game
+# through generated test probes. Prints HELLO_NET_OK.
 #   nix develop --command bash -c 'bash examples/hello_net/run.sh'
 # ----------------------------------------------------------------------------
 set -uo pipefail
@@ -50,10 +51,14 @@ two_windows() {
 	expect "$glog" "HELLO_TWO_UP" "the guest never saw both squares"
 	expect "$hlog" "HELLO_BORN_PRESENTATION_OK" "host birth presentation was incomplete"
 	expect "$glog" "HELLO_BORN_PRESENTATION_OK" "guest birth presentation was incomplete"
+	expect "$hlog" "HELLO_SPAWN_POINTS_OK" "the host's squares did not start at the spawn points"
+	expect "$glog" "HELLO_SPAWN_POINTS_OK" "the guest's squares did not start at the spawn points"
 	expect "$hlog" "HELLO_LOBBY_HIDDEN_OK" "the host's lobby stayed up during play"
 	expect "$glog" "HELLO_LOBBY_HIDDEN_OK" "the guest's lobby stayed up during play"
 	expect "$hlog" "HELLO_WALKED" "the host never walked"
 	expect "$glog" "HELLO_SAW_WALK d=([6-9][0-9]|[0-9]{3,})" "the walk never crossed the wire"
+	expect "$hlog" "HELLO_NODES_FOLLOW_OK frames=[1-9]" "the host's square nodes did not follow their positions"
+	expect "$glog" "HELLO_NODES_FOLLOW_OK frames=[1-9]" "the guest's square nodes did not follow their positions"
 	expect "$hlog" "HOST_DONE" "host did not finish"
 	expect "$glog" "GUEST_DONE" "guest did not finish"
 	if grep -Eq 'SCRIPT ERROR|ERROR:|leaked at exit|resources still in use' "$hlog" "$glog"; then
@@ -100,6 +105,8 @@ join_by_code() {
 
 	expect "$glog" "HELLO_SEATED me=2" "the code-joiner was never seated"
 	expect "$glog" "HELLO_BORN_PRESENTATION_OK" "code-joiner birth presentation was incomplete"
+	expect "$glog" "HELLO_SPAWN_POINTS_OK" "the code-joiner's squares did not start at the spawn points"
+	expect "$glog" "HELLO_NODES_FOLLOW_OK frames=[1-9]" "the code-joiner's square nodes did not follow their positions"
 	expect "$glog" "HELLO_SAW_WALK d=([6-9][0-9]|[0-9]{3,})" "the walk never crossed the code-brokered wire"
 	expect "$hlog" "HOST_DONE" "coded host did not finish"
 	expect "$glog" "GUEST_DONE" "code-joiner did not finish"

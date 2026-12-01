@@ -780,6 +780,9 @@ parse_signal_n_field :: proc(s: ^Script, src: string, floc: Loc, fname: string, 
 Tagged_Field :: struct {
     ctx:       decl.Field_Site,
     names:     []string, // every name this declaration binds, in source order
+    // The nested walk hands a declaration over one name at a time; `group` is
+    // then every name of that declaration (nil at top level, where `names` is).
+    group:     []string,
     lines:     []int, // each name's line (parallel to `names`)
     path_base: []string, // access path to the OWNER of these fields ("" at top level)
     type_text: string, // gd.-normalized, generic params already substituted
@@ -1066,6 +1069,28 @@ walk_tagged_field :: proc(s: ^Script, tf: Tagged_Field) {
             return
         }
 
+        // One option may follow the path: `spawn_points`, which makes this
+        // node's children the spawn points of the default flow's avatar spawn.
+        spawn_points := false
+
+        for si in 1 ..< len(specs) {
+            switch spec := strings.trim_space(specs[si]); spec {
+            case "":
+            case "spawn_points":
+                spawn_points = true
+            case:
+                error_at(
+                    tf.loc,
+                    "%s.%s: unknown `onready=` option %q — the only option is `spawn_points` (this node's children are the avatar spawn points). Write `gd:\"onready=%s\"` for a plain node reference.",
+                    s.struct_name,
+                    label,
+                    spec,
+                    path,
+                )
+                return
+            }
+        }
+
         // ARRAY form — `cards: [9]gd.Button `gd:"onready=Shop/Card%d"`` (also `[N]^Script`):
         // strip the `[N]` so the ELEMENT type takes the scalar rules below; the path must
         // then be a `%d` template (exactly one, 0-based at resolve). A template on a
@@ -1102,6 +1127,10 @@ walk_tagged_field :: proc(s: ^Script, tf: Tagged_Field) {
                 label,
             )
             return
+        }
+
+        if spawn_points {
+            record_spawn_points(s, tf, path, t, is_array)
         }
 
         // `^Ident` — the SCRIPT-RESOLVING form (`hud: ^hud`): the field wants the target
@@ -1144,6 +1173,10 @@ walk_tagged_field :: proc(s: ^Script, tf: Tagged_Field) {
 
         if !rok {
             return
+        }
+
+        if rep.position {
+            record_position_link(s, tf)
         }
 
         for nm in tf.names {
@@ -1990,6 +2023,7 @@ parse_script :: proc(path, src: string) -> (Script, bool) {
 
     scan_bound_procs(&s, path, src, &file)
     validate_replay_view_fields(&s, struct_type, src)
+    check_position_link(&s)
 
     return s, true
 }
@@ -6411,6 +6445,7 @@ recurse_into :: proc(
                 Tagged_Field {
                     ctx       = .Nested,
                     names     = {fld.name},
+                    group     = fld.group,
                     lines     = {fld.loc.line},
                     path_base = path, // the embed's own access path; leaf appended by the arms
                     type_text = ftype,
@@ -6889,13 +6924,13 @@ classify_backup :: proc(type_text: string) -> (kind: Backup_Kind, key: string, e
 lane_options :: proc(lane: decl.Lane) -> string {
     switch lane {
     case .Owner:
-        return "`snap`, `interp=angle`, `interp=BLEND_PROC`, `wire=f16`, or `wire=CODEC`"
+        return "`snap`, `interp=angle`, `interp=BLEND_PROC`, `wire=f16`, `wire=CODEC`, or `position`"
     case .Predict:
         return(
-            "`interp`, `interp=angle`, `interp=BLEND_PROC`, `slack=N`, `glide=N`, `cut=N`, `wire=f16`, or `wire=CODEC`" \
+            "`interp`, `interp=angle`, `interp=BLEND_PROC`, `slack=N`, `glide=N`, `cut=N`, `wire=f16`, `wire=CODEC`, or `position`" \
         )
     case .Delta, .None:
-        return "`interp`, `interp=angle`, `interp=BLEND_PROC`, `wire=f16`, or `wire=CODEC`"
+        return "`interp`, `interp=angle`, `interp=BLEND_PROC`, `wire=f16`, `wire=CODEC`, or `position`"
     }
 
     return ""
@@ -7194,6 +7229,10 @@ parse_replicate_info :: proc(
             }
 
             rep.interp = true
+        case "position":
+            // Presentation, not replication: the caller checks the declaration's
+            // shape (it needs every name the declaration binds) and records it.
+            rep.position = true
         case "":
         case:
             error_at(

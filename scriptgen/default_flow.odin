@@ -23,7 +23,9 @@ package scriptgen
 // helper that yields.
 //
 // The avatar procedures `<kind>_seated` and `<kind>_variant` are paired in
-// resolve_entities; this pass decides whether a generated spawn calls them.
+// resolve_entities; this pass decides whether a generated spawn calls them. An
+// `onready=PATH,spawn_points` field makes the generated spawn start each avatar
+// at its seat's spawn point (position.odin, kboot.boot_spawn_point).
 
 import "core:fmt"
 import "core:strings"
@@ -71,6 +73,16 @@ resolve_default_flow :: proc(s: ^Script, procs: map[string]Proc_Site) {
     snake := decl.snake_name(s.struct_name)
 
     if !s.kit_stack {
+        if s.spawn_points.field != "" {
+            error_at(
+                s.spawn_points.loc,
+                "%s.%s: `spawn_points` places the avatars of the default session flow, which only a class with the standard stack gets: one direct kboot.Boot, ksess.Session and kcomms.Comms field (plus one ksim.Lane for a simulation game) on %s. Add them, or remove `spawn_points` and place avatars where your own code spawns them (kboot.boot_spawn_point)",
+                s.struct_name,
+                s.spawn_points.field,
+                s.struct_name,
+            )
+        }
+
         // No standard stack, no default flow, so nothing would ever call a
         // declared avatar procedure.
         for e in s.entities {
@@ -195,6 +207,8 @@ resolve_default_flow :: proc(s: ^Script, procs: map[string]Proc_Site) {
         }
     }
 
+    resolve_spawn_points(s, spawn_name, spawn_hand, len(avatars))
+
     // ---- late join ----
     if !late_hand && s.flow_spawn_call != "" {
         if !s.flow_start {
@@ -251,6 +265,87 @@ resolve_default_flow :: proc(s: ^Script, procs: map[string]Proc_Site) {
         }
 
         append(&s.methods, m)
+    }
+}
+
+// `onready=PATH,spawn_points` places the generated avatar spawn's avatars, so
+// it needs that spawn, an avatar kind with a `position` field, and a node of
+// the avatar's dimension (Node2D for a 2D avatar, Node3D for a 3D one).
+@(private = "file")
+resolve_spawn_points :: proc(s: ^Script, spawn_name: string, spawn_hand: bool, avatars: int) {
+    sp := s.spawn_points
+
+    if sp.field == "" {
+        return
+    }
+
+    if spawn_hand {
+        error_at(
+            sp.loc,
+            "%s.%s: `spawn_points` is read only by the generated %s, and %s writes its own. Call `kboot.boot_spawn_point(&self.%s, self.%s, seat)` in your spawn procedure to place the avatar, and remove `spawn_points`",
+            s.struct_name,
+            sp.field,
+            spawn_name,
+            s.struct_name,
+            s.boot_field,
+            sp.field,
+        )
+        return
+    }
+
+    if avatars == 0 {
+        error_at(
+            sp.loc,
+            "%s.%s: `spawn_points` places each player's avatar, but no entity kind on %s is tagged `avatar`. Add `avatar` to the entity tag of the scene players control (`gd:\"entity=Player:1,avatar\"`)",
+            s.struct_name,
+            sp.field,
+            s.struct_name,
+        )
+        return
+    }
+
+    if !s.flow_spawn {
+        return // two avatar kinds: already reported with the spawn procedure to write
+    }
+
+    e := s.entities[s.flow_avatar]
+    link := entity_position(e)
+
+    if e.symbol == nil {
+        return
+    }
+
+    if link.dims == 0 {
+        error_at(
+            sp.loc,
+            "%s.%s: `spawn_points` sets each avatar's position, but %s declares no position field. Add `position` to the lane tag of the field that holds it, for example `x, y: f32 `gd:\"owner,position\"``",
+            s.struct_name,
+            sp.field,
+            e.target,
+        )
+        return
+    }
+
+    want := link.dims == 2 ? "Node2d" : "Node3d"
+    marker := link.dims == 2 ? "Marker2D" : "Marker3D"
+    handle := strings.trim_prefix(sp.handle, "gd.")
+
+    if covers, known := class_handle_covers(want, handle); known && !covers {
+        error_at(
+            sp.loc,
+            "%s.%s: `spawn_points` is a %s, but the avatar %s has a %dD position, so its spawn points are %s children of a %s. Write `%s: gd.%s `gd:\"onready=%s,spawn_points\"`` and place %s nodes under it",
+            s.struct_name,
+            sp.field,
+            sp.handle,
+            e.target,
+            link.dims,
+            marker,
+            want == "Node2d" ? "Node2D" : "Node3D",
+            sp.field,
+            want,
+            sp.path,
+            marker,
+        )
     }
 }
 
@@ -358,6 +453,14 @@ emit_default_flow :: proc(b: ^strings.Builder, s: ^Script, cls, snake: string) {
             fmt.sbprintf(&steps, "// %s chooses its scene.\n", e.variant_hook)
         }
 
+        if s.spawn_points.field != "" {
+            fmt.sbprintf(
+                &steps,
+                "// It starts at its seat's spawn point under %s (kboot.boot_spawn_point).\n",
+                s.spawn_points.field,
+            )
+        }
+
         if e.seated != "" {
             fmt.sbprintf(&steps, "// %s sets its spawn fields before the spawn is sent.\n", e.seated)
         }
@@ -383,6 +486,28 @@ emit_default_flow :: proc(b: ^strings.Builder, s: ^Script, cls, snake: string) {
             upper,
             variant,
         )
+
+        if s.spawn_points.field != "" {
+            link := entity_position(e)
+            want := link.dims == 2 ? "gd.Node2d" : "gd.Node3d"
+            points := fmt.tprintf("self.%s", s.spawn_points.field)
+
+            if s.spawn_points.handle != want {
+                points = fmt.tprintf("cast(%s)%s", want, points)
+            }
+
+            fmt.sbprintf(
+                b,
+                "\tif _at, _ok := kboot.boot_spawn_point(&self.%s, %s, seat); _ok {{\n" +
+                "\t\t_avatar := cast(^%s)_e\n" +
+                "\t\t%s\n" +
+                "\t}}\n",
+                s.boot_field,
+                points,
+                entity_type(e),
+                position_assign(link, "_avatar", "_at"),
+            )
+        }
 
         if e.seated != "" {
             fmt.sbprintf(b, "\t%s(self, cast(^%s)_e, seat)\n", e.seated, entity_type(e))

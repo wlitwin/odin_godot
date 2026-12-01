@@ -26,7 +26,8 @@ hello_net_test_spawn_transaction :: proc(self: ^HelloNet) -> bool {
     player, id := player_spawn(&self.boot)
     player.pid, player.x, player.y = 3, 196, 140
     kboot.boot_spawn_send(&self.boot, id)
-    // No frame/process call has run: these writes must come from typed born.
+    // No frame/process call has run: these writes must come from birth, the
+    // `position` fields shown on the node and the color from player_born.
     if gd.node2d_get_position(player.owner) != (gd.Vector2{196, 140}) {return false}
     if gd.polygon2d_get_color(player.skin) != (gd.Color{0.9, 0.4, 0.7, 1}) {return false}
     if ksess.session_spawn_pending(&self.ses, id) {return false}

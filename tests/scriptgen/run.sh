@@ -3027,4 +3027,193 @@ fi
 grep -qF 'pawn_seated is called only by the generated df_game_spawn_avatar, and DfGame writes its own df_game_spawn_avatar' "$work/df-err-uncalled.log" \
     || { cat "$work/df-err-uncalled.log"; fail "the uncalled seating error must say why"; }
 
+# ---- the node's position and the avatar spawn points ----------------------
+# `position` on a lane tag links the declaration that holds the position (one
+# vector field, or its f32 axes declared together) to the node: the generated
+# _process shows it on the node after the script's own process, and the game's
+# event dispatch shows it at birth, before <kind>_born. `onready=PATH,
+# spawn_points` on the game names the node whose children are the spawn
+# points; the generated avatar spawn starts each avatar at its seat's point.
+# Without either declaration nothing is generated (the df fixtures above: no
+# _pawn_lc_process).
+df_fixture "$dfdir" "$DF_FIELDS" ""
+"$SGEN" "$dfdir" -godot:"$ROOT" >/dev/null 2>&1 || fail "the plain default flow fixture must build"
+grep -qF '_pawn_lc_process' "$dfgen" && fail "an entity without \`position\` must get no generated process"
+grep -qF 'boot_spawn_point' "$dfgen" && fail "a game without \`spawn_points\` must not place avatars"
+
+# pos_fixture DIR BASE OWNER PAWN_FIELDS PAWN_CODE GAME_FIELDS GAME_CODE — a
+# standard-stack game PosGame whose avatar is Pawn (extends BASE, owner handle
+# OWNER, fields PAWN_FIELDS, code PAWN_CODE).
+pos_fixture() {
+    local dir="$1"
+    rm -rf "$dir"
+    mkdir -p "$dir"
+    {
+        printf '//gd:extends %s\n//gd:class Pawn\npackage pos\n' "$2"
+        printf 'import gd "godot:godot"\nimport knet "godot:kit/net"\n'
+        printf 'Pawn :: struct {\n    owner:  %s,\n    net_id: knet.Net_Id,\n%s\n}\n%s\n' "$3" "$4" "$5"
+    } >"$dir/pawn.odin"
+    {
+        cat <<'ODIN'
+//gd:extends Node2D
+//gd:class PosGame
+package pos
+import gd "godot:godot"
+import kboot "godot:kit/boot"
+import kcomms "godot:kit/comms"
+import knet "godot:kit/net"
+import ksess "godot:kit/session"
+PosGame :: struct {
+    owner:      gd.Node2d,
+    ses:        ksess.Session,
+    comms:      kcomms.Comms,
+    boot:       kboot.Boot,
+    pawn_scene: ^gd.Resource `gd:"entity=Pawn:1,avatar"`,
+ODIN
+        printf '%s\n}\n%s\n' "$6" "$7"
+    } >"$dir/game.odin"
+}
+posdir="$work/position"
+posgen="$posdir/odin_godot_scripts.gen.odin"
+pos_check() {
+    "$ODIN" check "$posdir" -collection:godot="$ROOT" -no-entry-point -custom-attribute:gd_method -custom-attribute:gd_half \
+        || fail "$1 must compile"
+}
+POS_SPAWNS='    spawns:     gd.Node2d `gd:"onready=Spawns,spawn_points"`,'
+
+# Owner-streamed axes, no process written, with spawn points.
+pos_fixture "$posdir" Node2D gd.Node2d '    x, y:   f32 `gd:"owner,wire=f16,position"`,' "" "$POS_SPAWNS" ""
+"$SGEN" "$posdir" -godot:"$ROOT" >"$work/pos-axes.log" 2>&1 \
+    || { cat "$work/pos-axes.log"; fail "owner axes with \`position\` and spawn points must be accepted"; }
+grep -qF '_pawn_lc_process :: proc "c" (self_raw: rawptr, delta: f64) {' "$posgen" || fail "\`position\` must generate a process"
+grep -qF 'gd.node2d_set_position(cast(gd.Node2d)self.owner, {self.x, self.y})' "$posgen" \
+    || fail "the generated process must show the axes on the node"
+grep -qF 'lifecycle = rt.Lifecycle{process = _pawn_lc_process, }' "$posgen" || fail "the generated process must be registered"
+grep -A3 -F 'case PAWN_TYPE:' "$posgen" | grep -qF 'gd.node2d_set_position(cast(gd.Node2d)_entity.owner, {_entity.x, _entity.y})' \
+    || fail "the game's dispatch must show the position at birth"
+grep -qF '_pos_game_events_thunk' "$posgen" || fail "a \`position\` kind needs the event dispatch installed for birth"
+grep -qF 'if _at, _ok := kboot.boot_spawn_point(&self.boot, self.spawns, seat); _ok {' "$posgen" \
+    || fail "the avatar spawn must read the spawn points"
+grep -qF '_avatar.x, _avatar.y = _at.x, _at.y' "$posgen" || fail "the avatar spawn must store the spawn point in the axes"
+grep -qF 'NET_FINGERPRINT ::' "$posdir/odin_godot_guard.gen.odin" || fail "the guard must carry the fingerprint"
+fp_with="$(grep -F 'NET_FINGERPRINT ::' "$posdir/odin_godot_guard.gen.odin")"
+assert_imports_used "$posgen"
+pos_check "the owner-axes fixture"
+# `position` and `spawn_points` are presentation: the wire contract is the same without them.
+pos_fixture "$posdir" Node2D gd.Node2d '    x, y:   f32 `gd:"owner,wire=f16"`,' "" '    spawns:     gd.Node2d `gd:"onready=Spawns"`,' ""
+"$SGEN" "$posdir" -godot:"$ROOT" >/dev/null 2>&1 || fail "the fixture without \`position\` must build"
+[[ "$(grep -F 'NET_FINGERPRINT ::' "$posdir/odin_godot_guard.gen.odin")" == "$fp_with" ]] \
+    || fail "\`position\` and \`spawn_points\` must not change the wire fingerprint"
+
+# A predicted vector with a hand-written process and born hook; the spawn
+# point node is a Marker2D, so the generated spawn casts it to Node2D.
+pos_fixture "$posdir" CharacterBody2D gd.Node2d '    pos:    [2]f32 `gd:"predict,interp,position"`,' 'pawn_process :: proc(self: ^Pawn, delta: f64) {}' \
+    '    spawns:     gd.Marker2d `gd:"onready=%Spawns,spawn_points"`,' '@(gd_half)
+pawn_born :: proc(game: ^PosGame, self: ^Pawn, id: knet.Net_Id, owner: knet.Player_Id) {}'
+"$SGEN" "$posdir" -godot:"$ROOT" >"$work/pos-vector.log" 2>&1 \
+    || { cat "$work/pos-vector.log"; fail "a predicted vector with \`position\` must be accepted"; }
+grep -A4 -F '_pawn_lc_process :: proc "c"' "$posgen" | grep -qF 'pawn_process(self, delta)' \
+    || fail "the generated process must call the script's own process first"
+grep -A5 -F '_pawn_lc_process :: proc "c"' "$posgen" | grep -qF 'gd.node2d_set_position(cast(gd.Node2d)self.owner, self.pos)' \
+    || fail "the generated process must show the vector on the node after the script's process"
+grep -A4 -F 'case PAWN_TYPE:' "$posgen" | grep -qF 'pawn_born(self, _entity, e.id, e.owner)' \
+    || fail "the born hook must run after the position is shown"
+grep -qF 'kboot.boot_spawn_point(&self.boot, cast(gd.Node2d)self.spawns, seat)' "$posgen" \
+    || fail "a Marker2D spawn point node must be cast to Node2D"
+grep -qF '_avatar.pos = _at' "$posgen" || fail "the avatar spawn must store the spawn point in the vector"
+pos_check "the predicted-vector fixture"
+
+# A delta-lane position inside a `using` embed.
+pos_fixture "$posdir" Node2D gd.Node2d '    using m: Motion,' 'Motion :: struct {
+    x, y: f32 `gd:"replicate,interp,position"`,
+}' "" ""
+"$SGEN" "$posdir" -godot:"$ROOT" >"$work/pos-nested.log" 2>&1 \
+    || { cat "$work/pos-nested.log"; fail "a nested delta-lane \`position\` must be accepted"; }
+grep -qF 'gd.node2d_set_position(cast(gd.Node2d)self.owner, {self.m.x, self.m.y})' "$posgen" \
+    || fail "a nested position must be reached through its embed"
+pos_check "the nested fixture"
+
+# 3D: a Node3D avatar, a gd.Vector3 position and Marker3D spawn points.
+pos_fixture "$posdir" Node3D gd.Node3d '    at:     gd.Vector3 `gd:"owner,position"`,' "" '    spawns:     gd.Node3d `gd:"onready=Spawns,spawn_points"`,' ""
+"$SGEN" "$posdir" -godot:"$ROOT" >"$work/pos-3d.log" 2>&1 \
+    || { cat "$work/pos-3d.log"; fail "a Node3D avatar with \`position\` must be accepted"; }
+grep -qF 'gd.node3d_set_position(cast(gd.Node3d)self.owner, self.at)' "$posgen" || fail "a 3D position must use node3d_set_position"
+grep -qF 'kboot.boot_spawn_point(&self.boot, self.spawns, seat)' "$posgen" || fail "3D spawn points must be read"
+pos_check "the 3D fixture"
+pos_fixture "$posdir" Node3D gd.Node3d '    x, y, z: f32 `gd:"owner,position"`,' "" "" ""
+"$SGEN" "$posdir" -godot:"$ROOT" >/dev/null 2>&1 || fail "three f32 axes on a Node3D must be accepted"
+grep -qF 'gd.node3d_set_position(cast(gd.Node3d)self.owner, {self.x, self.y, self.z})' "$posgen" \
+    || fail "three axes must be shown as a Vector3"
+pos_check "the 3D axes fixture"
+
+# pos_error LABEL PAWN_BASE PAWN_OWNER PAWN_FIELDS PAWN_CODE GAME_FIELDS GAME_CODE EXPECTED
+pos_error() {
+    pos_fixture "$posdir" "$2" "$3" "$4" "$5" "$6" "$7"
+    if "$SGEN" "$posdir" -godot:"$ROOT" >"$work/pos-err.log" 2>&1; then
+        fail "$1 must fail the build"
+    fi
+    grep -qF "$8" "$work/pos-err.log" || { cat "$work/pos-err.log"; fail "$1: the error must say: $8"; }
+}
+AXES='    x, y:   f32 `gd:"owner,position"`,'
+pos_error "a non-float position" Node2D gd.Node2d '    hp:     i32 `gd:"owner,position"`,' "" "" "" \
+    'Pawn.hp: `position` needs f32 position data, and "i32" is not: write one vector field (`pos: [2]f32`'
+pos_error "a single axis" Node2D gd.Node2d '    x:      f32 `gd:"owner,position"`,' "" "" "" \
+    'Pawn.x: `position` on f32 fields needs every axis in this one declaration, in order: `x, y: f32` for a Node2D'
+pos_error "two vectors in one declaration" Node2D gd.Node2d '    a, b:   [2]f32 `gd:"owner,position"`,' "" "" "" \
+    'Pawn.a: `position` marks one field as the node'"'"'s position, but this declaration binds 2 vectors (a, b)'
+pos_error "two position declarations" Node2D gd.Node2d "$AXES
+    pos:    [2]f32 \`gd:\"owner,position\"\`," "" "" "" \
+    'Pawn.pos: `position` is already declared on x; one declaration holds the node'"'"'s position'
+pos_error "a node without a position" Control gd.Control "$AXES" "" "" "" \
+    'Pawn.x: `position` shows the field on the node'"'"'s position, but Pawn extends Control, which has none. Extend Node2D or Node3D'
+pos_error "2D axes on a Node3D" Node3D gd.Node3d "$AXES" "" "" "" \
+    'Pawn.x: `position` declares 2 axes, but Pawn extends Node3D, whose position has 3. Declare `x, y, z: f32` or one `[3]f32` field with `position`'
+pos_error "a misspelled lane option" Node2D gd.Node2d '    x, y:   f32 `gd:"owner,postion"`,' "" "" "" \
+    'unknown `owner` option "postion" — the owner lane takes `snap`, `interp=angle`, `interp=BLEND_PROC`, `wire=f16`, `wire=CODEC`, or `position`'
+pos_error "spawn points on a 3D node for a 2D avatar" Node2D gd.Node2d "$AXES" "" '    spawns:     gd.Node3d `gd:"onready=Spawns,spawn_points"`,' "" \
+    'PosGame.spawns: `spawn_points` is a gd.Node3d, but the avatar Pawn has a 2D position, so its spawn points are Marker2D children of a Node2D. Write `spawns: gd.Node2d `gd:"onready=Spawns,spawn_points"``'
+pos_error "spawn points on a Control" Node2D gd.Node2d "$AXES" "" '    spawns:     gd.Control `gd:"onready=Spawns,spawn_points"`,' "" \
+    'PosGame.spawns: `spawn_points` is a gd.Control, but the avatar Pawn has a 2D position'
+pos_error "spawn points as an array" Node2D gd.Node2d "$AXES" "" '    spawns:     [2]gd.Marker2d `gd:"onready=Places/Spawn%d,spawn_points"`,' "" \
+    'PosGame.spawns: `spawn_points` names one node whose children are the spawn points, so the field is that node'"'"'s class handle, not "[2]gd.Marker2d". Write `spawns: gd.Node2d `gd:"onready=Places,spawn_points"``'
+pos_error "spawn points for an avatar without a position" Node2D gd.Node2d '    x, y:   f32 `gd:"owner"`,' "" "$POS_SPAWNS" "" \
+    'PosGame.spawns: `spawn_points` sets each avatar'"'"'s position, but Pawn declares no position field. Add `position` to the lane tag'
+pos_error "spawn points beside a hand-written spawn" Node2D gd.Node2d "$AXES" "" "$POS_SPAWNS" \
+    'pos_game_spawn_avatar :: proc(self: ^PosGame, seat: knet.Player_Id) {}' \
+    'PosGame.spawns: `spawn_points` is read only by the generated pos_game_spawn_avatar, and PosGame writes its own. Call `kboot.boot_spawn_point(&self.boot, self.spawns, seat)`'
+pos_error "two spawn point nodes" Node2D gd.Node2d "$AXES" "" "$POS_SPAWNS
+    more:       gd.Node2d \`gd:\"onready=More,spawn_points\"\`," "" \
+    'PosGame.more: PosGame.spawns already holds the spawn points'
+pos_error "an unknown onready option" Node2D gd.Node2d "$AXES" "" '    spawns:     gd.Node2d `gd:"onready=Spawns,spawn_point"`,' "" \
+    'PosGame.spawns: unknown `onready=` option "spawn_point" — the only option is `spawn_points`'
+pos_error "nested spawn points" Node2D gd.Node2d "$AXES" "" '    using places: Places,' 'Places :: struct {
+    spawns: gd.Node2d `gd:"onready=Spawns,spawn_points"`,
+}' \
+    'PosGame.places.spawns: `spawn_points` belongs on the game'"'"'s own field'
+# No avatar kind: the game tags the pawn scene without `avatar`.
+pos_fixture "$posdir" Node2D gd.Node2d "$AXES" "" "$POS_SPAWNS" ""
+sed -i.bak 's/entity=Pawn:1,avatar/entity=Pawn:1/' "$posdir/game.odin" && rm -f "$posdir/game.odin.bak"
+if "$SGEN" "$posdir" -godot:"$ROOT" >"$work/pos-err.log" 2>&1; then
+    fail "spawn points without an avatar kind must fail the build"
+fi
+grep -qF 'PosGame.spawns: `spawn_points` places each player'"'"'s avatar, but no entity kind on PosGame is tagged `avatar`' "$work/pos-err.log" \
+    || { cat "$work/pos-err.log"; fail "the no-avatar spawn points error must name the missing tag"; }
+# No standard stack: a plain Node2D with spawn points.
+mkdir -p "$work/pos-nostack" && rm -f "$work/pos-nostack"/*.odin
+cat >"$work/pos-nostack/plain.odin" <<'ODIN'
+//gd:extends Node2D
+//gd:class Plain
+package plain
+import gd "godot:godot"
+Plain :: struct {
+    owner:  gd.Node2d,
+    spawns: gd.Node2d `gd:"onready=Spawns,spawn_points"`,
+}
+ODIN
+if "$SGEN" "$work/pos-nostack" -godot:"$ROOT" >"$work/pos-err.log" 2>&1; then
+    fail "spawn points without the standard stack must fail the build"
+fi
+grep -qF 'Plain.spawns: `spawn_points` places the avatars of the default session flow, which only a class with the standard stack gets' "$work/pos-err.log" \
+    || { cat "$work/pos-err.log"; fail "the no-stack spawn points error must name the standard stack"; }
+
 echo "SCRIPTGEN_OK"

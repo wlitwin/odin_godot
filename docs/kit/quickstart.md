@@ -6,10 +6,12 @@ default Kit stack:
 
 - a host-authoritative session and roster;
 - generated entity spawning and lookup;
-- owner-streamed movement with interpolation on remote peers;
+- owner-streamed movement with interpolation on remote peers, shown on the
+  entity's node without code;
 - reliable replicated fields for shared state; and
 - the default session flow: the stock lobby's Host, Join, Start and chat
-  handlers, one avatar per player, and the lobby hiding during play.
+  handlers, one avatar per player at the spawn points placed in the scene, and
+  the lobby hiding during play.
 
 The game is two files. The complete, buildable sources are
 [`hello.odin`](https://github.com/wlitwin/odin_godot/blob/main/examples/hello_net/scripts/hello.odin)
@@ -54,9 +56,10 @@ Other settings can go on the same line, for example
 `-- --role=join --name=Guest --latency=120`. The dialog splits arguments at
 spaces, so values cannot contain spaces.
 
-Arrow keys move the square owned by the focused window. A remote square is
-deliberately rendered slightly behind its owner so that Kit can interpolate
-between received samples.
+The squares start at the spawn points placed in `hello.tscn`. Arrow keys move
+the square owned by the focused window. A remote square is deliberately
+rendered slightly behind its owner so that Kit can interpolate between received
+samples.
 
 ### Run two instances from a terminal
 
@@ -93,7 +96,7 @@ Player :: struct {
 	owner:  gd.Node2d,
 	skin:   gd.Polygon2d `gd:"onready=Skin"`,
 	net_id: knet.Net_Id,
-	x, y:   f32 `gd:"owner,wire=f16"`, // float owner streams interpolate by default
+	x, y:   f32 `gd:"owner,wire=f16,position"`, // float owner streams interpolate by default
 	pid:    u8 `gd:"replicate"`,
 }
 ```
@@ -101,22 +104,23 @@ Player :: struct {
 | Field | Meaning |
 | --- | --- |
 | `net_id` | Stable entity identifier assigned by the session. Generated entity helpers require this field. |
-| `x`, `y` | The entity owner writes these values. Other peers receive the stream and interpolate it. `wire=f16` reduces their encoded size. |
+| `x`, `y` | The entity owner writes these values. Other peers receive the stream and interpolate it. `wire=f16` reduces their encoded size, and `position` makes the node show them. |
 | `pid` | The host writes this value and sends changes reliably on the delta lane. |
 
-The script renders the current presentation values each frame. The same proc
-runs for local and remote entities:
+`position` links the declaration to the node's `position` property, so the
+script needs no procedure at all. The generated `_process` sets the node's
+position from `x` and `y` every frame, on every window, and a new square is
+placed before its first frame is drawn. For the owning player, `x` and `y` are
+the values just written by local input. For every other player, Kit has
+already replaced them with interpolated presentation values.
 
-```odin
-player_process :: proc(self: ^Player, delta: f64) {
-	_ = delta
-	gd.node2d_set_position(cast(gd.Node2d)self.owner, {self.x, self.y})
-}
-```
-
-For the owning player, `x` and `y` are the values just written by local input.
-For every other player, Kit has already replaced them with interpolated
-presentation values before `_process` reads them.
+The field is the authority and the node only shows it. To move a square, write
+`x` and `y`; a position written to the node directly is replaced on the next
+frame. `position` changes nothing on the wire. It takes the axes declared
+together in order, as here, or one vector field such as
+`` pos: [2]f32 `gd:"owner,position"` ``; on a Node3D it takes three axes or a
+`[3]f32`. A script that writes its own `player_process` keeps it, and the
+position is shown after it runs.
 
 ## 2. Declare the game and its avatar
 
@@ -132,6 +136,7 @@ HelloNet :: struct {
 	comms:        kcomms.Comms,
 	boot:         kboot.Boot,
 	player_scene: ^gd.Resource `gd:"entity=actors.Player:1,avatar"`,
+	spawns:       gd.Node2d `gd:"onready=Spawns,spawn_points"`,
 }
 ```
 
@@ -147,6 +152,12 @@ The `entity=actors.Player:1` tag associates wire type `1` with the imported
 `avatar` marks `Player` as the body each player gets. Assign `player.tscn` to
 `player_scene` in the Inspector. Entity type numbers are part of the wire
 protocol, so keep them stable once compatible builds may meet.
+
+`spawns` names the node that holds the spawn points: in `hello.tscn`, a Node2D
+called `Spawns` with four Marker2D children. Move the markers in the editor to
+change where squares appear, or add more of them; the code does not change.
+`onready=Spawns` wires the node when the scene is ready, and `spawn_points`
+tells the default session flow to place avatars there.
 
 Because the struct has exactly one direct `Session`, `Comms`, and `Boot`,
 scriptgen also generates the game-network facade (`hello_net_attach`,
@@ -210,39 +221,45 @@ dedicated authority.
 | Play begins / ends | The lobby hides when the world reaches this window and comes back when the session returns to the menu. |
 
 Each avatar is spawned by the generated `hello_net_spawn_avatar(self, seat)`,
-which creates a `Player`, calls `player_seated` (next section) to set its
-spawn-time fields, and then sends the spawn.
+which creates a `Player`, places it at its seat's spawn point, calls
+`player_seated` (next section) to set its other spawn-time fields, and then
+sends the spawn.
 
 ## 5. Set up each player's square
 
-`player_seated` runs on the host for each new square, after the entity is
-created and before its spawn is sent:
+The spawn points are taken in seat order: the first player (lowest
+`Player_Id`) gets the first Marker2D under `Spawns`, the second player the
+second, and so on, wrapping to the first marker when there are more players
+than markers. A player who joins later takes the marker after the players
+seated before it. The spawn copies the marker's position into `x` and `y`.
+
+`player_seated` runs on the host for each new square, after it is placed and
+before its spawn is sent:
 
 ```odin
 @(gd_half)
 player_seated :: proc(game: ^HelloNet, self: ^actors.Player, seat: knet.Player_Id) {
 	self.pid = u8(seat)
-	self.x = 120 + f32(u64(seat) % 8) * 56
-	self.y = 180
 }
 ```
 
 `seat` is the player the square belongs to. Every window receives these values
 together with the square. Without `player_seated`, an avatar keeps its scene's
-default values.
+default values apart from its position. `player_seated` may also change `x` and
+`y`, for example to offset a team from its marker.
 
 ## 6. Present an initialized entity
 
 `player_born` receives the typed player after its spawn fields have been
-applied, on both the host and clients. Place and color the node here so its
-first rendered frame already shows the right player:
+applied, on both the host and clients. The node already stands at `x`, `y`:
+the `position` link places it just before `player_born` runs. Color it here so
+its first rendered frame already shows the right player:
 
 ```odin
 @(gd_half)
 player_born :: proc(game: ^HelloNet, self: ^actors.Player, id: knet.Net_Id, owner: knet.Player_Id) {
 	hues := [4]gd.Color{{0.9, 0.5, 0.2, 1}, {0.3, 0.7, 0.9, 1}, {0.5, 0.9, 0.4, 1}, {0.9, 0.4, 0.7, 1}}
 	gd.polygon2d_set_color(self.skin, hues[int(self.pid) % 4])
-	gd.node2d_set_position(cast(gd.Node2d)self.owner, {self.x, self.y})
 }
 ```
 
@@ -330,7 +347,8 @@ hello_net_player_joined_then :: proc(self: ^HelloNet, id: knet.Player_Id, rejoin
 A replacement keeps whatever it needs from the default by calling the same
 procedures the generated code calls: `boot_can_start` makes the handler run
 once on the host, `boot_player_seats` lists the players, and
-`hello_net_spawn_avatar` still uses `player_seated`. Because this start is
+`hello_net_spawn_avatar` still places each square at its spawn point and calls
+`player_seated`. Because this start is
 your own, scriptgen asks you to say what happens to players who join mid-game:
 the build fails until `hello_net_player_joined_then` is declared, and the
 version above keeps the default behavior.

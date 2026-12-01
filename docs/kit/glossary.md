@@ -78,8 +78,9 @@ transferring ownership after the command succeeds.
 
 The lobby handlers scriptgen generates for a game script with the standard
 stack: `<game>_on_host`, `<game>_on_join`, `<game>_on_start`, and
-`<game>_on_chat`, plus an avatar spawn per player, late-join handling, the
-`role` launch setting, and a lobby that hides during play. Writing a handler of
+`<game>_on_chat`, plus an avatar spawn per player (at the scene's spawn points
+when the game declares them), late-join handling, the `role` launch setting,
+and a lobby that hides during play. Writing a handler of
 the same name replaces that default alone. See
 [the default session flow](boot.md#the-default-session-flow).
 
@@ -211,6 +212,14 @@ The `kit/sim` fixed-tick path selected by `gd:"predict"`. Clients send input
 windows to one authority. The authority simulates and sends tick-stamped
 snapshots; owning clients predict and reconcile, while watching clients
 interpolate remote authority state.
+
+## Spawn point
+
+A place in the game scene where the default session flow starts a player's
+avatar: a Marker2D (or Marker3D) child of the node a game field tags
+`spawn_points` (``gd:"onready=Spawns,spawn_points"``). Players take them in
+seat order, and the avatar spawn writes the point into the avatar's
+`position` field. See [spawn points](boot.md#spawn-points).
 
 ## Tick
 

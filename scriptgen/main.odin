@@ -434,6 +434,30 @@ Replicate_Info :: struct {
     edge_path:                                          string,
     edge_proc:                                          string,
     edge_game:                                          string, // its optional leading game param type ("" = self-first)
+    // `position`: this declaration holds the node's position (Script.position).
+    // Presentation only; it changes nothing on the wire.
+    position:                                           bool,
+}
+
+// The declaration a lane tag marks `position` (`pos: [2]f32 `gd:"owner,position"``
+// or `x, y: f32 `gd:"owner,position"``). The generated process applies it to the
+// node every frame, after the script's own process, and the game that spawns the
+// entity applies it at birth, before `<kind>_born`. The node's position is never
+// read back: the field is the authority on every window.
+Position_Link :: struct {
+    dims:   int, // 2 (Node2D) or 3 (Node3D); 0 = no link
+    vector: bool, // one [N]f32 / gd.VectorN field; false = N f32 axes declared together
+    paths:  []string, // access paths from the script root: the vector, or each axis in order
+    loc:    Loc,
+}
+
+// The node an `onready=PATH,spawn_points` field names: its Node2D (or Node3D)
+// children are the spawn points of the default flow's avatar spawn.
+Spawn_Points :: struct {
+    field:  string, // "" = none declared
+    handle: string, // the field's class handle type, as written (`gd.Node2d`)
+    path:   string, // the onready node path (diagnostics)
+    loc:    Loc,
 }
 
 // A `gd:"backup"` field — HOST-LOCAL state that rides host migration and
@@ -842,6 +866,11 @@ Script :: struct {
     flow_avatar:                                  int,
     flow_spawn_call:                              string, // the spawn proc the defaults call ("" = none: no avatar kind)
     flow_late_join:                               bool, // the generated `_<snake>_std_player_joined_then`
+    // `onready=PATH,spawn_points`: where the generated avatar spawn places each
+    // avatar (validated by resolve_default_flow).
+    spawn_points:                                 Spawn_Points,
+    // `gd:"…,position"`: the field linked to this script's node position.
+    position:                                     Position_Link,
 
     // Migration halves (resolve_migration): the host-migration dance's four
     // name-paired seams — kboot.boot_migration's generated hook table. "" =
@@ -1175,6 +1204,7 @@ note_yield :: proc(what, name: string) {
 
 Struct_Field :: struct {
     name:      string,
+    group:     []string, // every name its declaration binds, in order (`x, y: f32` -> {"x", "y"})
     type_text: string, // rendered + gd.-normalized (ready for map_variant/POD checks)
     tag:       string, // raw struct-tag text (may be "")
     is_using:  bool,
@@ -1687,6 +1717,13 @@ build_struct_def :: proc(
         type_text := normalize_godot_qualifier(node_text(src, f.type), alias)
         is_using := .Using in f.flags
         tag := f.tag.text
+        group := make([dynamic]string, 0, len(f.names))
+
+        for nm in f.names {
+            if ident, ok := nm.derived.(^ast.Ident); ok && ident != nil {
+                append(&group, ident.name)
+            }
+        }
 
         for nm in f.names {
             ident, ok := nm.derived.(^ast.Ident)
@@ -1699,6 +1736,7 @@ build_struct_def :: proc(
                 &fields,
                 Struct_Field {
                     name = ident.name,
+                    group = group[:],
                     type_text = type_text,
                     tag = tag,
                     is_using = is_using,

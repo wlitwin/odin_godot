@@ -42,6 +42,8 @@ HelloSim :: struct {
     // player's avatar, and the Diamond variant is a second scene for it.
     player_scene:  ^gd.Resource `gd:"entity=actors.Player:1,avatar"`,
     diamond_scene: ^gd.Resource `gd:"entity=actors.Player:1,variant=Diamond"`,
+    // Where squares appear: the Marker2D children of Spawns in hello.tscn.
+    spawns:        gd.Node2d `gd:"onready=Spawns,spawn_points"`,
 }
 
 hello_sim_ready :: proc(self: ^HelloSim) {
@@ -106,18 +108,17 @@ player_variant :: proc(game: ^HelloSim, seat: knet.Player_Id) -> Player_Variant 
     return u64(seat) % 2 == 0 ? .Diamond : .Default
 }
 
-// Runs on the server for each new square, before its spawn is sent.
+// Runs on the server for each new square, after it is placed at its spawn
+// point and before its spawn is sent.
 @(gd_half)
 player_seated :: proc(game: ^HelloSim, self: ^actors.Player, seat: knet.Player_Id) {
     self.pid = u8(seat)
-    self.x = 120 + f32(u64(seat) % 8) * 56
-    self.y = 180
 }
 
-// Runs on every window when a square arrives with its spawn values set.
+// Runs on every window when a square arrives with its spawn values set, and
+// already standing where they say.
 @(gd_half)
 player_born :: proc(game: ^HelloSim, self: ^actors.Player, id: knet.Net_Id, owner: knet.Player_Id) {
     hues := [4]gd.Color{{0.9, 0.5, 0.2, 1}, {0.3, 0.7, 0.9, 1}, {0.5, 0.9, 0.4, 1}, {0.9, 0.4, 0.7, 1}}
     gd.polygon2d_set_color(self.skin, hues[int(self.pid) % 4])
-    gd.node2d_set_position(cast(gd.Node2d)self.owner, {self.x, self.y})
 }

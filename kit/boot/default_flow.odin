@@ -242,6 +242,105 @@ boot_needs_avatar :: proc(b: ^Boot, type: ksess.Entity_Type, seat: knet.Player_I
     return !owned
 }
 
+// Which of `count` spawn points `seat` takes: its place among the connected
+// player seats (boot_player_seats order, lowest Player_Id first), wrapping to
+// the first point when there are more players than points. At the start the
+// k-th player takes the k-th point; a late joiner takes the point after the
+// players seated before it. -1 when `count` is not positive.
+boot_spawn_index :: proc(b: ^Boot, seat: knet.Player_Id, count: int) -> int {
+    if count <= 0 {
+        return -1
+    }
+
+    rank := 0
+
+    for id in boot_player_seats(b) {
+        if id < seat {
+            rank += 1
+        }
+    }
+
+    return rank % count
+}
+
+// The avatar spawn point for `seat`: the Node2D (or Node3D) children of
+// `points`, in scene-tree order, are the spawn points, normally Marker2D (or
+// Marker3D) nodes placed in the editor, and boot_spawn_index picks one. The
+// result is in the coordinates of b.world, where entities live, so it is the
+// value an entity's position field holds. ok is false when `points` is nil or
+// has no such child; the avatar then keeps its scene's position. The generated
+// `<game>_spawn_avatar` calls this for an `onready=PATH,spawn_points` field; a
+// hand-written spawn procedure can call it the same way.
+boot_spawn_point :: proc {
+    boot_spawn_point_2d,
+    boot_spawn_point_3d,
+}
+
+boot_spawn_point_2d :: proc(b: ^Boot, points: gd.Node2d, seat: knet.Player_Id) -> (at: gd.Vector2, ok: bool) {
+    marker := boot_spawn_marker(b, cast(gd.Node)points, gd.sname("Node2D"), seat) or_return
+    at = gd.node2d_get_global_position(cast(gd.Node2d)marker)
+
+    // b.world only ever moves by a translation (a screen shake nudges it), so
+    // its resting frame is its current frame shifted by its position.
+    if b.world != nil && gd.object_is_class(cast(gd.Object)b.world, gd.sname("Node2D")) {
+        world := cast(gd.Node2d)b.world
+        at = gd.node2d_to_local(world, at) + gd.node2d_get_position(world)
+    }
+
+    return at, true
+}
+
+boot_spawn_point_3d :: proc(b: ^Boot, points: gd.Node3d, seat: knet.Player_Id) -> (at: gd.Vector3, ok: bool) {
+    marker := boot_spawn_marker(b, cast(gd.Node)points, gd.sname("Node3D"), seat) or_return
+    at = gd.node3d_get_global_position(cast(gd.Node3d)marker)
+
+    if b.world != nil && gd.object_is_class(cast(gd.Object)b.world, gd.sname("Node3D")) {
+        world := cast(gd.Node3d)b.world
+        at = gd.node3d_to_local(world, at) + gd.node3d_get_position(world)
+    }
+
+    return at, true
+}
+
+// The child of `points` of class `class` that boot_spawn_index picks for `seat`.
+@(private = "file")
+boot_spawn_marker :: proc(b: ^Boot, points: gd.Node, class: gd.String_Name, seat: knet.Player_Id) -> (gd.Node, bool) {
+    if points == nil {
+        return nil, false
+    }
+
+    children := gd.node_get_child_count(points, false)
+    count := 0
+
+    for i in 0 ..< children {
+        if gd.object_is_class(cast(gd.Object)gd.node_get_child(points, gd.Int(i), false), class) {
+            count += 1
+        }
+    }
+
+    pick := boot_spawn_index(b, seat, count)
+
+    if pick < 0 {
+        return nil, false
+    }
+
+    for i in 0 ..< children {
+        child := gd.node_get_child(points, gd.Int(i), false)
+
+        if !gd.object_is_class(cast(gd.Object)child, class) {
+            continue
+        }
+
+        if pick == 0 {
+            return child, true
+        }
+
+        pick -= 1
+    }
+
+    return nil, false
+}
+
 // Whether a joined player arrived after the game started and needs an avatar
 // now: on the authority, once replicating, for a player seat that is not
 // reclaiming one it held before (`rejoin`; a returning player's avatar is
