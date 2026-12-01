@@ -26,12 +26,34 @@ module_import_dir :: proc(from_dir, imp: string) -> (string, bool) {
     return dir, module_contains_dir(dir)
 }
 
+// A relative import inside a godot: collection package that is not part of
+// this module names another package of that collection, the one its `godot:`
+// path would name. Imports from module packages keep the module boundary.
+collection_import_dir :: proc(from_dir, imp: string) -> (string, bool) {
+    if g_godot_root == "" || strings.contains_rune(imp, ':') || module_contains_dir(from_dir) {
+        return "", false
+    }
+
+    root := strings.concatenate({g_godot_root, "/"}, context.temp_allocator)
+
+    if !strings.has_prefix(from_dir, root) {
+        return "", false
+    }
+
+    dir := resolve_lexical(from_dir, imp)
+    return dir, strings.has_prefix(dir, root) && !module_contains_dir(dir)
+}
+
 composition_import_dir :: proc(from_dir, imp: string) -> (string, bool) {
     if dir, ok := resolve_import_dir(imp); ok {
         return dir, true
     }
 
-    return module_import_dir(from_dir, imp)
+    if dir, ok := module_import_dir(from_dir, imp); ok {
+        return dir, true
+    }
+
+    return collection_import_dir(from_dir, imp)
 }
 
 // Both inputs are normalized absolute directories inside this module.

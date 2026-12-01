@@ -1898,8 +1898,9 @@ lookup_struct :: proc(from: Struct_Def, type_text: string) -> (Struct_Def, bool)
 }
 
 // Resolve an indexed type import. The normal collection form goes through the
-// configured godot: root; relative imports are admitted only for the verified
-// read-only shared vocabulary tree (collect_file_imports records those).
+// configured godot: root; relative imports are admitted for this module, for the
+// verified read-only shared vocabulary tree (collect_file_imports records those),
+// and between packages of the godot: collection (collection_import_dir).
 resolve_index_import_dir :: proc(from_dir, imp: string) -> (string, bool) {
     if dir, ok := resolve_import_dir(imp); ok {
         return dir, true
@@ -1915,7 +1916,7 @@ resolve_index_import_dir :: proc(from_dir, imp: string) -> (string, bool) {
         return dir, true
     }
 
-    return "", false
+    return collection_import_dir(from_dir, imp)
 }
 
 // Composition shares contextual generic resolution with wire/input metadata.
