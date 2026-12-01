@@ -24,7 +24,7 @@ News_State :: struct {
 
 NEWS_BATCH :: 16
 
-// Legacy profiles allow some Unicode controls that communications forbids.
+// Saved profiles can contain some Unicode controls that communications forbids.
 // Adapt the display name without changing saved profiles or gameplay schemas.
 news_name :: proc(value: game.Name, seat: int) -> lb.Name {
     value := value

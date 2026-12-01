@@ -4,8 +4,8 @@ package hello_net_entities
 
 // ONE PLAYER'S SQUARE. The struct is the whole netcode: x/y are
 // owner-streamed (this peer writes its own; every other screen interpolates
-// them), pid rides the host's reliable delta lane. `position` makes the node
-// show x/y every frame, so there is no procedure to write.
+// them), and the host replicates pid on the reliable delta lane. `position`
+// makes the node show x/y every frame, so there is no procedure to write.
 
 import gd "godot:godot"
 import knet "godot:kit/net"

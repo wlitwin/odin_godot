@@ -22,7 +22,8 @@ func pair_for(player: int) -> Vector2i:
 	return Vector2i(4, 5)
 
 # The scenario must not consume a transient status before every process has
-# observed it. Receipts coordinate test actions; they never change game state.
+# observed it. The marker files written here coordinate test actions; they never
+# change game state.
 func witnessed(label: String, condition: bool) -> bool:
 	if condition and read(label + "-" + mode).is_empty(): write(label + "-" + mode, {"tick": p("head")})
 	for participant in participants:

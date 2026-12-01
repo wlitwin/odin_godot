@@ -160,7 +160,7 @@ player_process :: proc(self: ^Player, delta: f64) {
 
 // player_add_weapon spawns weapon_scene, assigns it the given WeaponConfig (TYPED), and
 // parents it under the player so it moves with us. Used for the starting weapon and by
-// AddWeapon upgrades. rt.spawn_scripted is the poke-BEFORE-add shape: it resolves the typed
+// AddWeapon upgrades. rt.spawn_scripted sets fields BEFORE add_child: it resolves the typed
 // ref WITHOUT parenting, so the weapon's _ready sees `config` already assigned.
 @(private = "file")
 player_add_weapon :: proc(self: ^Player, cfg: ^gd.Resource) {

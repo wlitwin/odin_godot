@@ -67,7 +67,7 @@ for try in 1 2; do
     fi
 done
 
-# Lobby UX fixes (Bug 1 retry-recovery + Bug 2 web paste): drive the in-page self-test hooks in a
+# Lobby retry after a failed connect, and web paste: drive the in-page self-test hooks in a
 # real browser and require GREEN. These exercise the SAME code paths the Host/Join buttons +
 # Ctrl/Cmd+V trigger (see lobby_drive.mjs for what's auto-verified vs needs-a-human).
 lrc=1

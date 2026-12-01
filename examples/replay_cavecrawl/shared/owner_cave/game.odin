@@ -44,7 +44,8 @@ Control :: struct {
 }
 
 // Cooperative observations are bounded and scoped, not proof of honest motion.
-// The original manual owner movement is not clipped to the viewport or rift.
+// As in the original Cavecrawl, manual owner movement is not clipped to the viewport
+// or rift.
 pose_valid :: proc(_: rawptr, value: o.Pose2) -> bool {
     return o.pose2_valid(value, {{-65536, -65536}, {65536, 65536}, 256, 0}) && value.rotation == 0
 }
@@ -257,7 +258,7 @@ step :: proc(w: ^World, controls: [SEATS]Control, joins, leaves: u64, ctx: ^r.St
         }
 
         // Owners stop their local movement from observed health/stage. Late pose
-        // samples still settle, as in the original owner lane; life/teleport cuts
+        // samples still settle, as in the original Cavecrawl's owner stream; life/teleport cuts
         // prevent an earlier lineage from undoing a reset.
         if control.avatar.sequence != 0 {
             accepted := o.accept(&w.avatars[i], u16(i + 1), control.avatar, ctx.tick, rules())

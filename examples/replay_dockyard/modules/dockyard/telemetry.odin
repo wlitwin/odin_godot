@@ -212,7 +212,7 @@ public_status_json :: proc(self: ^DockyardDuo) -> string {
     }
 
     defer delete(encoded)
-    // Core JSON pointer/any reflection is not used: null means unavailable, not0.
+    // Core JSON pointer/any reflection is not used: null means unavailable, not 0.
     buffer: [4096]u8
     at := copy(buffer[:], encoded[:len(encoded) - 1])
     values := [18]Optional_Number {

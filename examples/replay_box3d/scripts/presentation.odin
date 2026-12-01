@@ -70,8 +70,8 @@ slice_bindings :: proc(game: common.Game, out: []bp.Binding) -> (u32, bp.Error) 
     return count, .None
 }
 
-// The declared fixture has initial lives1..initial, then one reusable extra
-// entity at indexinitial. Retired sensor ends map from their payload alone.
+// The declared fixture has initial lifetimes 1..initial, then one reusable extra
+// entity, numbered initial + 1. Retired sensor ends map from their payload alone.
 slice_effect_identity :: proc(value: adapter.Net_Event, initial: u64) -> (bp.Identity, bool) {
     if value.kind != .Gameplay || value.value.serial == 0 || value.value.lifetime == 0 {
         return {}, false

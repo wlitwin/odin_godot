@@ -100,7 +100,8 @@ func _process(dt:float)->bool:
    if member==2:game.set_bot("spiker");phase="new-action"
    else:game.on_chat("after migration");phase="final"
  return false
-# Parent checks used numeric fixture names. This party uses a named true observer.
+# The parent script's checks expect numbered player names (member-3). This party has
+# a named observer, so the procedures below replace those checks.
 func recovered_ui()->bool:
  var notice:Label=game.get_node("UI/Recovery")
  if not notice.visible or (not returned and not observer_rejoined and not notice.text.begins_with("Host changed")):fail("party recovery notice");return false

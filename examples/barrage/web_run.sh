@@ -48,7 +48,7 @@ if [[ ! -d "$PROJ/node_modules/puppeteer-core" ]]; then
     fi
 fi
 
-# Serve with COOP/COEP (reuse the web milestone's server), then drive a headless browser.
+# Serve with COOP/COEP (reuse the server in tests/web), then drive a headless browser.
 bash "$ROOT/tests/web/serve.sh" "$PROJ/out" "$PORT" >/dev/null 2>&1 &
 SRV=$!
 trap 'kill $SRV 2>/dev/null || true' EXIT

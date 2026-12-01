@@ -1,13 +1,12 @@
 #!/usr/bin/env bash
 # ----------------------------------------------------------------------------
-# The friendslop acid-test harness — source this from your game's run.sh.
+# The multiplayer integration-test harness. Source this from your game's run.sh.
 #
-# The pattern (three shipped games grew it independently, so it's yours free):
-# launch N headless processes under injected latency, drive them with a
-# GDScript SceneTree script (see driver.gd next door) that presses the same
-# code paths the UI fires and PRINTS what it sees, then assert over the LOGS.
-# Verdicts come from log greps, never process exit codes — the launch
-# subshell owns the pids, so `wait` isn't yours to call.
+# The pattern: launch N headless processes under injected latency, drive them
+# with a GDScript SceneTree script (see driver.gd in this directory) that
+# presses the same code paths the UI fires and PRINTS what it sees, then assert
+# over the LOGS. Verdicts come from log greps, never process exit codes: the
+# launch subshell owns the pids, so you cannot `wait` for them.
 #
 #   source addons/odin_godot/template/test/harness.sh   # (in this repo:
 #                                                       #  build/template/test/harness.sh)
@@ -17,7 +16,7 @@
 #       local port="$1" hlog="$FSLP_LOGS/h.log" glog="$FSLP_LOGS/g.log"
 #       local hp gp
 #       hp=$(fslp_launch host  "$hlog" MYGAME_PORT="$port" ROLE=host)
-#       fslp_ready "$hlog" "HOSTING" 15 "$hp" || return 1   # bind receipt, or retry
+#       fslp_ready "$hlog" "HOSTING" 15 "$hp" || return 1   # wait for the bind, or retry
 #       gp=$(fslp_launch guest "$glog" MYGAME_PORT="$port" ROLE=guest MYGAME_LATENCY=120)
 #       fslp_wait_all 90 "$hp" "$gp"
 #       expect      "$hlog" "GAME_STARTED"                  "the round never started"
@@ -27,17 +26,17 @@
 #   fslp_verdict MYGAME                       # prints MYGAME_OK / MYGAME_FAIL
 #
 # Conventions worth copying from the examples (cavecrawl, quickdraw):
-#   * a queries.odin of @(gd_method)s is the driver's window into the game —
-#     and scriptgen GENERATES the mechanical half: per replicated scalar
+#   * a queries.odin of @(gd_method)s is how the driver reads the game, and
+#     scriptgen GENERATES the basic reads: per replicated scalar
 #     field of every `entity=` kind, `probe_<kind>_<field>(id)` (0 = mine),
 #     plus `probe_<kind>_count()` and `probe_my_<kind>()`. Hand-write only
-#     the genuinely game-shaped reads (a derived view, a nearest-scan).
+#     the reads specific to your game (a derived view, a nearest-scan).
 #   * drivers print ROLE_DONE on success and ROLE_FAIL on any timeout
 #   * one grep-able UPPERCASE tag per fact; assert the fact on EVERY peer
 #     that should observe it (and byte-identical where determinism matters)
-#   * inject the bad link through your Options.env knobs (<ENV>_LATENCY /
-#     _JITTER / _LOSS) — feel bugs live above 100ms, and a suite that only
-#     ran on localhost proved nothing about your game
+#   * inject a bad network link through the launch settings your Options.env
+#     prefix enables (<ENV>_LATENCY / _JITTER / _LOSS). Many problems you can
+#     feel in play only appear above 100ms, and localhost hides them.
 # ----------------------------------------------------------------------------
 
 : "${GODOT:=/Applications/Godot.app/Contents/MacOS/Godot}"
@@ -46,18 +45,19 @@
 : "${FSLP_LOGS:=$FSLP_PROJ/.runlogs}"
 
 FSLP_OK=1        # the current act's verdict accumulator (expect* clear it)
-FSLP_RUN_OK=1    # the whole run's verdict (a spent act clears it)
+FSLP_RUN_OK=1    # the whole run's verdict (an act that uses up its tries clears it)
 mkdir -p "$FSLP_LOGS"
-# The pid LEDGER is a FILE, not a shell array, for one hard-won reason:
-# launchers run inside command substitution (`hp=$(fslp_launch ...)`) — a
-# subshell — so an array append there mutates a COPY and the parent reaps
-# nothing (24 leaked headless instances taught this). A custom launcher
-# joins the ledger with:  echo $! >> "$FSLP_PIDS"
+# The list of launched pids is a FILE, not a shell array, because launchers
+# run inside command substitution (`hp=$(fslp_launch ...)`), which is a
+# subshell: an array append there changes a COPY, and the parent would reap
+# nothing and leave headless processes running. A custom launcher adds its
+# pid to the list with:  echo $! >> "$FSLP_PIDS"
 FSLP_PIDS="$FSLP_LOGS/.pids"
 : >"$FSLP_PIDS"
 
-# Build the scripts through the ADDON (the downloader's path) and run the
-# one-time --import pass headless runs need to discover the extension.
+# Build the scripts through the ADDON (the same path a user of the installed
+# addon takes) and run the one-time --import pass headless runs need to
+# discover the extension.
 fslp_build() {
 	ODIN_GODOT_ROOT="$FSLP_PROJ/addons/odin_godot" SKIP_CORE=1 \
 		bash "$FSLP_PROJ/addons/odin_godot/build/build_scripts.sh" "$FSLP_PROJ" || return 1
@@ -65,7 +65,7 @@ fslp_build() {
 }
 
 # fslp_launch NAME LOG [ENV=VAL]... — one headless peer; echoes its pid (and
-# files it in the ledger for fslp_reap).
+# adds it to the pid list for fslp_reap).
 fslp_launch() {
 	local name="$1" log="$2"; shift 2
 	mkdir -p "$(dirname "$log")"
@@ -76,9 +76,10 @@ fslp_launch() {
 	echo $!
 }
 
-# fslp_ready LOG PATTERN SECS PID — wait for a receipt (a bind, a join) before
-# launching the next peer. Fails fast if the process died first — the classic
-# port-in-use race every game re-discovered; pair it with fslp_act's retry.
+# fslp_ready LOG PATTERN SECS PID — wait for the log line that confirms a step
+# (a bind, a join) before launching the next peer. Fails fast if the process
+# died first, for example because its port was already in use; pair it with
+# fslp_act's retry.
 fslp_ready() {
 	local log="$1" pat="$2" secs="$3" pid="$4"
 	local deadline=$((SECONDS + secs))
@@ -108,12 +109,11 @@ fslp_wait_all() {
 	done
 }
 
-# fslp_reap [PID]... — end processes without eating their last words: TERM,
-# a short grace for stdout to flush, then -9 for anything still standing.
-# A raw kill -9 truncates the log buffer, and a log that lies is worse than
-# a hang (three separate "silent hang" hunts bought this lesson). No args =
-# everything this act launched. kill -9 remains YOURS to call when the crash
-# IS the test (host-migration acts kill the host mid-sentence on purpose).
+# fslp_reap [PID]... — end processes without losing their last output: TERM,
+# a short grace for stdout to flush, then -9 for anything still running.
+# A raw kill -9 truncates the log buffer, and a truncated log can hide why a
+# process hung. No args = everything this act launched. Call kill -9 yourself
+# when the crash IS the test (host-migration acts kill the host on purpose).
 fslp_reap() {
 	local pids=("$@")
 	if ((${#pids[@]} == 0)) && [ -s "$FSLP_PIDS" ]; then
@@ -134,9 +134,9 @@ fslp_reap() {
 
 # fslp_act NAME TRIES FN — run one scenario with per-act retries on fresh
 # ports. FN receives a port; it returns nonzero (or lets an expect* fail) to
-# spend a try. First-boot races are real: a bind conflict on a shared CI box
-# should cost a retry, not the run. A spent act marks the RUN failed;
-# later acts still execute (one run, every finding).
+# spend a try. A bind conflict at first boot on a shared CI machine should
+# cost a retry, not the run. An act that uses up its tries marks the RUN
+# failed; later acts still execute, so one run reports every failure.
 : "${FSLP_PORT_BASE:=$((20000 + RANDOM % 20000))}"
 FSLP_ACT_NO=0
 fslp_act() {
@@ -166,7 +166,8 @@ expect() {
 }
 
 # expect_same LOG1 LOG2 PATTERN MSG — capture the first match from LOG1 and
-# demand it BYTE-IDENTICAL in LOG2 (checksums, seeds, plaques).
+# demand it BYTE-IDENTICAL in LOG2 (checksums, seeds, other values that must
+# match exactly).
 expect_same() {
 	local got; got=$(grep -m1 -oE "$3" "$1")
 	if [ -z "$got" ]; then

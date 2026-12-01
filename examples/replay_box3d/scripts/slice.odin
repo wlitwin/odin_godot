@@ -938,7 +938,8 @@ replay_box3d_exit_tree :: proc(self: ^ReplayBox3d) {
 }
 
 // Only authoritative published records enter APPLIED/INPUT diagnostics. Candidate
-// callbacks never print verdicts, so rejection/resimulation cannot fake receipts.
+// callbacks never print verdicts, so a rejected or resimulated candidate cannot
+// produce a false APPLIED or INPUT line.
 slice_accepted :: proc(self: ^ReplayBox3d, confirmed: u64) {
     s := &self.state.session
 

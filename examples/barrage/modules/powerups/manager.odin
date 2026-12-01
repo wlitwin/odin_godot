@@ -9,7 +9,7 @@ package barrage_powerups
 // list of .tres slots) and spawns pickup.tscn on request — `spawn_drop` is called by
 // name (gd.vcall) from the enemies module. Pickup is THIS module's class, so the
 // spawn itself is typed: rt.spawn_as_deferred hands back a ^Pickup and the config is
-// poked as a plain field. Drops cycle round-robin so the suite can predict what falls.
+// set as a plain field. Drops cycle round-robin so the suite can predict what falls.
 // Group membership ("powerup_manager") is declared by the `//gd:group` marker up top.
 // ----------------------------------------------------------------------------
 
@@ -36,7 +36,7 @@ powerup_manager_spawn_drop :: proc(self: ^PowerupManager, pos: gd.Vector2) {
     }
 
     // Typed spawn, deferred: spawn_drop arrives mid-physics, so parenting waits for
-    // idle time — which also makes the pokes below visible to the pickup's _ready.
+    // idle time — which also makes the field writes below visible to the pickup's _ready.
     p := rt.spawn_as_deferred(self.owner, cast(gd.Packed_Scene)self.pickup_scene, Pickup)
 
     if p == nil {
@@ -46,7 +46,7 @@ powerup_manager_spawn_drop :: proc(self: ^PowerupManager, pos: gd.Vector2) {
     gd.node2d_set_position(p.owner, pos)
 
     // Hand the pickup its config (round-robin through the drop table) — a direct typed
-    // field poke: manager and pickup share this dll, no engine call needed.
+    // field write: manager and pickup share this dll, no engine call needed.
     cv := gd.array_get(&self.drop_table, gd.Int(self.next % n))
     defer gd.variant_destroy(&cv)
     self.next += 1

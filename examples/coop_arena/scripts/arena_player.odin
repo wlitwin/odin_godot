@@ -35,7 +35,7 @@ ArenaPlayer :: struct {
     // in the headless co-op test so the CLIENT is the deterministic shooter)
 
     // tuning — Inspector-tunable exports; `default=` applies the value before _ready (and the
-    // Inspector's reset arrow knows it), replacing the old if-zero guard block in _ready.
+    // Inspector's reset arrow knows it), so _ready needs no if-zero guards for them.
     move_speed: f32 `gd:"export,default=180"`,
     fire_cd:    f32 `gd:"export,default=0.3"`,
     range:      f32 `gd:"export,default=240"`,
@@ -63,8 +63,8 @@ approach :: proc(cur, target, max_delta: f32) -> f32 {
 }
 
 arena_player_ready :: proc(self: ^ArenaPlayer) {
-    // hp KEEPS its ready-time guard rather than `default=`: arena_player.tscn stores hp=100
-    // explicitly (the synchronizer spawn-replicates it), so the guard stays as the belt.
+    // hp has a ready-time guard rather than `default=`: arena_player.tscn stores hp=100
+    // explicitly (the synchronizer spawn-replicates it), so the guard is only a safety net.
     if self.hp == 0 {
         self.hp = 100
     }
@@ -122,7 +122,7 @@ arena_player_process :: proc(self: ^ArenaPlayer, delta: f64) {
     }
 
     // --- LOCAL auto-fire: the owner resolves its own shots immediately. ---
-    // fire_timer stays a hand-rolled COOLDOWN (not play.every): it only resets on an actual
+    // fire_timer is a hand-written COOLDOWN (not play.every): it only resets on an actual
     // shot, so a pawn that held fire shoots the INSTANT an enemy enters range — a cadence
     // timer would delay that shot (or burst after a dry spell).
     if !self.armed {

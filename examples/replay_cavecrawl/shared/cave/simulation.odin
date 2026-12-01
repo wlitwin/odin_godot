@@ -58,7 +58,8 @@ enter_floor :: proc(w: ^World, entry: Floor_Entry = .Descent) {
             player.bag = {}
             player.rock_cd, player.heal_cd, player.respawn_at = 0, 0, 0
 
-            // Original restart resets abilities but leaves active status effects.
+            // As in the original Cavecrawl, restart resets abilities but leaves active
+            // status effects.
             if entry == .Initial {
                 player.chill = 0
             }
@@ -357,7 +358,7 @@ step_director :: proc(w: ^World, ctx: ^r.Step(Event)) {
     def := world_floor(w)
 
     if w.director.remaining > 0 {
-        // Explicit conversion from C1–C3 retains an already scheduled deadline.
+        // Keep an already scheduled spawn deadline: wait until it arrives.
         if w.clock < w.director.next_spawn {
             return
         }

@@ -1,6 +1,6 @@
 package loot
 
-// A complete engine-free gameplay model for the first Replay experiment.
+// A complete gameplay model with no engine, the first example of the Replay tutorial.
 // Two players contest one chest and fire short-lived projectiles. Every mutable
 // gameplay value, including allocation and RNG, is inside World.
 import r "godot:replay"
@@ -36,7 +36,7 @@ Controls :: struct {
     seq:  u32,
 }
 
-// Fixed seat order defines conflict resolution for this experiment. A network
+// Fixed seat order defines conflict resolution for this example. A network
 // driver must authenticate and assemble this batch; it is not a packet format.
 Input :: struct {
     players: [2]Controls,

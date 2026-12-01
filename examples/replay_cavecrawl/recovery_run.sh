@@ -33,8 +33,9 @@ for _ in {1..250}; do
   sleep 0.1
 done
 if ! grep -q '^REPLAY_CAVE_RECOVERY_SAVED' "$work/save-host.log"; then cat "$work"/*.log; exit 1; fi
-# Save/resume gate: both runtime processes are replaced. Discovery and seamless
-# reconnect for a surviving guest belong to the later migration driver gate.
+# Save and resume: both runtime processes are replaced. Discovery and seamless
+# reconnect for a surviving guest are checked separately by migration_test.gd
+# (tests/replay_migration).
 kill -KILL "${pids[0]}"
 kill "${pids[1]}" 2>/dev/null || true
 for pid in "${pids[@]}"; do wait "$pid" 2>/dev/null || true; done

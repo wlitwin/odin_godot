@@ -46,7 +46,7 @@ game_ready :: proc(self: ^Game) {
 
     // The player's signals are wired declaratively: @(gd_connect="Player:...") on the
     // handlers below — the path-qualified form reaches another emitter, so no manual
-    // connect_to here anymore.
+    // connect_to is needed here.
 }
 
 game_process :: proc(self: ^Game, delta: f64) {

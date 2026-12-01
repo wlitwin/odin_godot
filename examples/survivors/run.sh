@@ -44,8 +44,8 @@ echo "SURVIVORS: editor-open smoke clean"
 SLOG="$(mktemp)"
 trap 'rm -f "$ELOG" "$SLOG"' EXIT
 set +e
-# main_scene is now the co-op start screen (coop.tscn); run the single-player game.tscn
-# explicitly so this gameplay live-run still exercises the full per-node survivors loop.
+# main_scene is the co-op start screen (coop.tscn); run the single-player game.tscn
+# explicitly so this gameplay live-run exercises the full per-node survivors loop.
 "$GODOT" --headless --path "$PROJ" --quit-after 600 res://game.tscn >"$SLOG" 2>&1
 set -e
 # Ignore the benign engine EXIT-cleanup notices ("ObjectDB instances leaked", "N resources
@@ -60,10 +60,10 @@ fi
 echo "SURVIVORS: live game.tscn run clean (600 frames)"
 
 # ---- (3) headless full-loop test -------------------------------------------------------
-# Capture the run so we can BOTH require SURVIVORS_OK and assert the multishot milestone left
-# NO cross-script type-confusion fallout — specifically the `Can't emit non-existing signal
-# "died"` error the bug produced when an overlapping bullet was mis-resolved as an Enemy and
-# enemy_take_damage's death branch emitted "died" on the Bullet node. Must be ABSENT.
+# Capture the run so we can BOTH require SURVIVORS_OK and check that the multishot milestone
+# logged no `Can't emit non-existing signal "died"` error. That error means an overlapping
+# bullet was resolved as an Enemy and enemy_take_damage's death branch emitted "died" on the
+# Bullet node. Must be ABSENT.
 TLOG="$(mktemp)"
 trap 'rm -f "$ELOG" "$SLOG" "$TLOG"' EXIT
 set +e
@@ -80,9 +80,9 @@ if ! grep -q "SURVIVORS_OK" "$TLOG"; then
     exit 1
 fi
 
-# ---- (4) UNIFIED single-player smoke: the co-op codebase in Single mode (host-with-zero-peers)
+# ---- (4) single-player smoke: the co-op code in Single mode (a host with zero peers)
 #          must boot the SAME coop.tscn, spawn the lone player + an enemy, and run clean. This
-#          proves the "single-player == host-with-no-net" unification path also works headless.
+#          proves that single-player, which runs as a host with no network, also works headless.
 MLOG="$(mktemp)"
 trap 'rm -f "$ELOG" "$SLOG" "$TLOG" "$MLOG"' EXIT
 set +e

@@ -1,11 +1,11 @@
 extends SceneTree
 
 # ----------------------------------------------------------------------------
-# Acid-test driver skeleton. One process = one player; the ROLE env decides
+# Integration-test driver skeleton. One process = one player; the ROLE env decides
 # which script it follows. It instantiates your REAL main scene and presses
 # the same @(gd_method)s your buttons fire — no test doubles, no mock net.
 #
-# The mechanical reads come FREE: scriptgen generates @(gd_method) probes on
+# You do not write the basic reads: scriptgen generates @(gd_method) probes on
 # your game class per `entity=` kind — game.probe_<kind>_count(),
 # game.probe_my_<kind>(), game.probe_<kind>_<field>(id) (0 = mine) for every
 # replicated scalar field. Hand-write a queries.odin only for derived views

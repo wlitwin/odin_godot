@@ -244,14 +244,13 @@ func _run() -> void:
 	milestones.append("difficulty(interval %.2f->%.2f)" % [i_early, i_late])
 
 	# ===== (7.5) MULTISHOT / "Split Shot": fan many bullets from ONE origin so the bullets OVERLAP
-	#          EACH OTHER. This is the survivors repro for the cross-script TYPE-CONFUSION bug: each
-	#          overlapping bullet's `area_entered` fired with `area` = ANOTHER bullet, and the old
-	#          `script_of(bullet, Enemy)` returned the Bullet struct cast to ^Enemy (non-nil garbage)
-	#          instead of nil -> enemy_take_damage ran on Bullet memory -> emitted "died" on a node
-	#          with no such signal (`Can't emit non-existing signal "died"`) -> hard crash. With the
-	#          type-checked resolver (returns nil on class mismatch) AND coherent collision layers
-	#          (bullets no longer detect bullets), this barrage must run CLEAN. Reaching the milestone
-	#          proves no crash; run.sh additionally greps this run's output for the emit error.
+	#          EACH OTHER. A bullet's `area_entered` must never treat ANOTHER bullet as an Enemy:
+	#          `script_of(bullet, Enemy)` returns nil on a class mismatch, and the collision layers
+	#          keep bullets from detecting bullets. If either failed, enemy_take_damage would run on
+	#          Bullet memory and emit "died" on a node with no such signal (`Can't emit
+	#          non-existing signal "died"`), then crash. This barrage must run CLEAN. Reaching the
+	#          milestone proves no crash; run.sh additionally greps this run's output for the emit
+	#          error.
 	player.set("projectile_count", 10)   # huge fan -> many overlapping bullets per volley
 	player.set("fire_rate_mult", 8.0)    # fire as fast as possible
 	player.set("pierce_bonus", 4)        # bullets live longer / pass through -> more overlap
@@ -282,12 +281,11 @@ func _run() -> void:
 	await physics_frame
 	milestones.append("multishot-overlap(no-crash)")
 
-	# ===== (7.6) CONTINUOUS CONTACT DAMAGE — the headline fix: sustained overlap BLEEDS you =====
-	# Regression guard for the one-shot `body_entered` bug. Place several high-HP enemies right on
-	# top of the (stationary) player and step ~1.5s of physics WITHOUT killing them; their contact
-	# damage must land REPEATEDLY (rate-limited, stacking per enemy) via enemy _physics_process, so
-	# the player's HP drops by far MORE than a single contact hit. (Before the fix: one hit total,
-	# then the player stood in the crowd unharmed.)
+	# ===== (7.6) CONTINUOUS CONTACT DAMAGE: sustained overlap keeps hurting the player =====
+	# Place several high-HP enemies right on top of the (stationary) player and step ~1.5s of
+	# physics WITHOUT killing them; their contact damage must land REPEATEDLY (rate-limited,
+	# stacking per enemy) via enemy _physics_process, so the player's HP drops by far MORE than a
+	# single contact hit. Damage dealt once from `body_entered` would land only one hit.
 	player.connect("health_changed", _on_health_changed)
 	hp_events.clear()
 	var hp_start: int = int(player.get("max_health"))   # untouched so far => health == max_health
@@ -307,7 +305,7 @@ func _run() -> void:
 		if is_instance_valid(e):
 			e.queue_free()
 	await physics_frame
-	# Continuous => MANY health_changed events; the one-shot bug would yield exactly one.
+	# Continuous => MANY health_changed events; one-shot damage would yield exactly one.
 	if hp_events.size() < 2:
 		_fail("contact damage was one-shot, not continuous (hp_events=%s)" % str(hp_events)); return
 	var hp_now: int = int(hp_events[hp_events.size() - 1])

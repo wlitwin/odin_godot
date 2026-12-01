@@ -719,7 +719,7 @@ replay_quickdraw_process :: proc(self: ^ReplayQuickdraw, dt: f64) {
         }
 
         // Drain the 70-tick projectile lifetime and network/watch delay before
-        // taking final receipts. The authority stays available for both clients.
+        // printing the final results. The authority stays available for both clients.
         if now - self.started > u64(seconds + (self.session.authority ? 5 : 3)) * 1000 {
             truth, _ := rgd.session_state(self.session)
 

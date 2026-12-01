@@ -156,7 +156,8 @@ func once(key: String, line: String) -> void:
 		said[key] = true
 		print(line)
 
-# The session milestones the game itself no longer prints.
+# Print the session milestones (seated, started, room code), which the game
+# itself does not print.
 func report_session() -> void:
 	if game.probe_me() != 0:
 		once("seated", "HELLO_SEATED me=%d" % game.probe_me())

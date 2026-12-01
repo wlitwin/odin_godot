@@ -15,8 +15,8 @@ package survivors_scripts
 //   * Join   — a client (NATIVE ENet gd.join; WEB WebRTC gd.webrtc_join). Renders the host's
 //              world; requests damage on the host; owns only its own player.
 //
-// REPLICATION (uses Godot's high-level replication nodes for real — proven to work with Odin
-// scripts, see tests/repl_spike):
+// REPLICATION (uses Godot's high-level replication nodes with Odin scripts; tests/repl_spike
+// checks that combination):
 //   * MultiplayerSpawner (child "EnemySpawner", spawn_path -> Enemies) auto-instantiates each
 //     host-spawned coop_enemy.tscn on every client.
 //   * MultiplayerSynchronizer (in coop_player.tscn / coop_enemy.tscn, configured in the .tscn)
@@ -152,8 +152,7 @@ vf :: proc "contextless" (x: f32) -> gd.Variant {
 }
 
 // (Launch configuration — env vars natively, ?query on web — reads through the library:
-// gd.launch_param / gd.env_string / gd.web_query. The hand-rolled read_env/web_query/
-// uri_decode cluster that used to live here was promoted into godot/Ergonomics_Launch.odin.)
+// gd.launch_param / gd.env_string / gd.web_query.)
 
 @(private = "file")
 player_node :: proc(self: ^NetGame, peer_id: int) -> gd.Node {

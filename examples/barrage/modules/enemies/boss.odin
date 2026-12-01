@@ -27,8 +27,9 @@ Boss :: struct {
         }),
     defeated:      gd.Signal0,
 
-    // `default=` replaces the old `if max_hp == 0` ready-guard — safe here because
-    // boss.tscn stores no max_hp (a scene-stored value would override the default).
+    // `default=` sets max_hp before _ready, so no `if max_hp == 0` guard is needed. That is
+    // safe here because boss.tscn stores no max_hp (a scene-stored value would override the
+    // default).
     max_hp:        int `gd:"export,range=50:2000:10,default=300"`,
 
     // The GameState autoload, auto-wired at READY (absolute onready path) — no

@@ -161,8 +161,8 @@ enemy_drop_gem :: proc(self: ^Enemy) {
 
     // DEFERRED typed spawn: a death often happens inside a bullet's area_entered (physics
     // flush), where adding a monitoring Area2D immediately is illegal — rt.spawn_as_deferred
-    // parents at idle time instead, which also makes the pokes below ready-visible by
-    // construction (the gem's _ready runs after this proc returns).
+    // parents at idle time instead, so the field writes below are always visible to the
+    // gem's _ready (which runs after this proc returns).
     gs := rt.spawn_as_deferred(arena, cast(gd.Packed_Scene)self.gem_scene, XpGem)
 
     if gs == nil {

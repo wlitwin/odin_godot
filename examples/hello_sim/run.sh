@@ -58,9 +58,9 @@ two_windows() {
 	expect "$glog" "HELLO_SPAWN_POINTS_OK" "the guest's squares did not start at the spawn points"
 	expect "$hlog" "HELLO_NODES_FOLLOW_OK frames=[1-9]" "the host's square nodes did not follow their positions"
 	expect "$glog" "HELLO_NODES_FOLLOW_OK frames=[1-9]" "the guest's square nodes did not follow their positions"
-	# THE PROMOTION'S TWO RECEIPTS: my square is instant (predicted)...
+	# What the simulation lane adds: the guest's own square moves at once (predicted)...
 	expect "$glog" "HELLO_PREDICTED d=([4-9][0-9]|[0-9]{3,})" "the guest's own square was not predicted"
-	# ...and the remote walk still crossed the wire (watched clock).
+	# ...and the host's walk still arrives over the network (on the delayed, interpolated view).
 	expect "$glog" "HELLO_SAW_WALK x=[0-9]+ d=([6-9][0-9]|[0-9]{3,})" "the host's walk never arrived on the guest's screen"
 	expect "$hlog" "HOST_DONE" "host did not finish"
 	expect "$glog" "GUEST_DONE" "guest did not finish"

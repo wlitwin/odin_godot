@@ -134,8 +134,9 @@ func _process(_delta: float) -> bool:
 				Input.action_press("ui_right") # both roles walk their own square
 		"walk":
 			if joined() and now - t0 > 500 and press_x >= 0.0:
-				# HALF A SECOND in, under 120ms each way: an un-predicted square
-				# would still be waiting on the server's echo. Ours moved.
+				# Half a second after the press, with 120ms of delay each way, a
+				# square without prediction would still be waiting for the
+				# server's reply. This one has already moved.
 				var d: float = game.probe_player_x(0) - press_x
 				if d > 40.0:
 					print("HELLO_PREDICTED d=%.0f" % d)
@@ -146,12 +147,12 @@ func _process(_delta: float) -> bool:
 				phase = "watch"; t0 = now
 		"watch":
 			if not joined():
-				phase = "done" # the joined windows do the cross-wire assert
+				phase = "done" # the joined windows check the other player's walk
 			else:
 				var other: int = 2 if game.probe_my_player() == 1 else 1
 				if start_x < 0.0:
 					start_x = game.probe_player_x(other)
-					phase = "done" # sampled AFTER both walks: motion already crossed
+					phase = "done" # sampled after both walks have arrived
 		"done":
 			if joined():
 				# How far the other square has moved from its spawn point.

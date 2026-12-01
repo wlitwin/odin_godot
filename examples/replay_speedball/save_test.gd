@@ -66,7 +66,7 @@ func run():
    mark("saved-ready")
   else:
    if not check(not node("UI/Save").visible and not game.on_save(),"guest cannot save"):return
-  return # The runner kills both owned processes after the durable receipt.
+  return # The runner kills both owned processes after the saved-ready mark.
  if role=="host":
   if not await until(func():return exists("joined-read-client"),"reader barrier"):return
   game.set_bot("spiker")

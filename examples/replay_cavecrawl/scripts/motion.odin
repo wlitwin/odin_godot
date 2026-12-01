@@ -6,8 +6,8 @@ import rgd "godot:replay/godot"
 import game "../shared/cave"
 
 // Producer cursors/poses are external observations, never hidden reducer state.
-// The owner variant captures them into controls; the original Replay profile
-// keeps its existing scheduled movement and rendering paths.
+// The owner variant captures them into controls; the base Replay profile
+// keeps its scheduled movement and rendering paths.
 Cave_Motion :: struct {
     avatar_driver, prop_driver: o.Driver,
     avatar, prop:               o.Pose2,
@@ -62,8 +62,9 @@ cave_motion_control :: proc(self: ^ReplayCave, dt: f64, control: ^game.Control) 
                     direction /= math.sqrt(direction[0] * direction[0] + direction[1] * direction[1])
                     motion.avatar.position += direction * distance
                 } else if self.walking && !self.lobby_menu_open && !gd.control_has_focus(self.chat_input, false) {
-                    // Original scripted walk_to advances each axis independently and snaps
-                    // only when both remaining components fit inside this frame's step.
+                    // As in the original Cavecrawl's scripted walk_to, each axis advances
+                    // independently and the walk snaps to the target only when both
+                    // remaining components fit inside this frame's step.
                     delta := self.walk_target - motion.avatar.position
 
                     if abs(delta[0]) <= distance && abs(delta[1]) <= distance {

@@ -112,7 +112,7 @@ spawner_physics_process :: proc(self: ^Spawner, delta: f64) {
 // Enemy and Boss are THIS module's classes, so spawning is typed: rt.spawn_as_deferred
 // instantiates, parents via add_child_deferred (waves spawn from _physics_process,
 // where immediate tree adds are illegal), and hands back the script struct — position
-// pokes land before the deferred _ready runs.
+// writes land before the deferred _ready runs.
 
 @(private = "file")
 spawner_spawn_enemy :: proc(self: ^Spawner, pos: gd.Vector2) {
@@ -150,8 +150,8 @@ spawner_on_enemy_hit :: proc(self: ^Spawner, enemy_id: gd.Int, damage: gd.Int) {
 
     // First confirmed kill sentinel: proves the full id round-trip (register -> collide
     // -> enemy_hit signal -> gd_instance_from_id -> take_hit). The web smoke test waits
-    // for it — instance ids are 64-bit, and an `int`-typed registry truncated them on
-    // wasm32 (enemies were unkillable ONLY on web; ids must stay i64 end to end).
+    // for it: instance ids are 64-bit and `int` is 32-bit on wasm32, so ids must stay i64
+    // end to end or enemies cannot be killed in the web build.
     if !self.first_kill {
         self.first_kill = true
         gd.print("BARRAGE_FIRST_KILL")

@@ -199,9 +199,10 @@ weapon_fire_bullet :: proc(self: ^Weapon, origin: gd.Vector2, dir: gd.Vector2, d
         return
     }
 
-    // Typed spawn — a poke-AFTER-add site, on purpose: the bullet's _ready only zero-guards
-    // its exports (against the scene's stored values), and the pokes below then override
-    // them. So parent FIRST, then write through the typed ref rt.spawn_scripted resolved.
+    // Typed spawn that sets fields AFTER add_child, on purpose: the bullet's _ready only
+    // zero-guards its exports (against the scene's stored values), and the writes below
+    // then override them. So parent FIRST, then write through the typed ref
+    // rt.spawn_scripted resolved.
     b, bs := rt.spawn_scripted(cast(gd.Packed_Scene)self.bullet_scene, Bullet)
 
     if b == nil {

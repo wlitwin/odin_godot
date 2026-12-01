@@ -6,7 +6,7 @@ package survivors_scripts
 // CoopPlayer — the root of coop_player.tscn (a replicated player avatar). Each peer OWNS its
 // own player (the node's multiplayer authority = that peer); a sibling MultiplayerSynchronizer
 // (configured in coop_player.tscn) streams the authority's `position` (native) + this script's
-// @export `hp` (the Odin-property-through-the-synchronizer path proven by the spike) to every
+// @export `hp` (an Odin property replicated through the synchronizer) to every
 // other peer. Movement/aim is driven by the net orchestrator on the OWNING peer; everyone else
 // just renders the synchronized transform — so both players are visible + synced on both peers.
 // ----------------------------------------------------------------------------

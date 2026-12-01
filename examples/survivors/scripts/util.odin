@@ -11,8 +11,8 @@ package survivors_scripts
 //   * damage_enemies_in_radius    — area damage for the Orbit / Aura weapons, built on the
 //                                   radius query gd.nodes_in_group_within (typed via
 //                                   rt.script_of).
-// (Auto-aim's closest-member scan is a built-in now — the weapon calls gd.nearest_in_group
-// directly — and so is unit-length math: gd.normalized.)
+// (Auto-aim's closest-member scan is built in: the weapon calls gd.nearest_in_group
+// directly. Unit-length math is built in too: gd.normalized.)
 // ----------------------------------------------------------------------------
 
 import gd "godot:godot"

@@ -334,7 +334,7 @@ spawn_mob :: proc(w: ^World, kind: u8, position: [2]f32, directed: bool = false)
 }
 
 encounter_start :: proc(w: ^World, ctx: ^r.Step(Event)) {
-    // Initial encounter only; full wave/director progression is a separate slice.
+    // Initial encounter only; director_step (run.odin) handles later waves.
     // Spawn flavor is derived from saved run identity, never host wall time.
     rng := r.rng_make(u64(w.seed) << 8 | u64(w.floor))
 
@@ -571,7 +571,8 @@ shot_step :: proc(w: ^World, feedback: ^Notices, ctx: ^r.Step(Event)) {
         nearest, blocked, normal := arena.contact(&w.layout, shot.position, shot.velocity)
         target := -1
 
-        // Census each flight after prior wounds: a corpse cannot absorb another slug.
+        // Check live mobs for each flight after prior wounds: a corpse cannot absorb
+        // another slug.
         mobs: r.Pool_Cursor
 
         for mob, mob_id in r.pool_each(&w.mobs, &mobs) {

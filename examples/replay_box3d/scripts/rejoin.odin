@@ -74,7 +74,7 @@ slice_token_text :: proc(token: net.Token) -> string {
 }
 
 // These are actual Session/network membership scope counters. Authority has no
-// corresponding own remote-peer scope; its diagnostic values are explicitly0.
+// corresponding own remote-peer scope; its diagnostic values are explicitly 0.
 slice_client_scope :: proc(self: ^ReplayBox3d) -> (u64, u64) {
     if self.hosting {
         return 0, 0
@@ -124,7 +124,7 @@ slice_initial_intents :: proc(self: ^ReplayBox3d) -> bool {
     head := self.hosting ? s.server.timeline.head : s.client.timeline.head
     epoch := self.hosting ? s.server.cfg.epoch : s.client.cfg.epoch
     generation, serial := slice_client_scope(self)
-    // Each entry is an exact initial plan index0..5, never an issued sequence.
+    // Each entry is an exact initial plan index 0..5, never an issued sequence.
     buffer: [1024]u8
     used := 0
     entries := 0

@@ -109,7 +109,7 @@ ArenaGame :: struct {
     mode:          Mode,
     headless:      bool,
 
-    // windowed lobby recovery + web clipboard paste (Bug 1 + Bug 2)
+    // windowed lobby recovery + web clipboard paste
     reset_count:   int, // how many times the lobby recovered from a failed attempt
     lobby_test:    Lobby_Test, // headless self-drive of the windowed lobby (web harness)
     lt_phase:      int,
@@ -167,8 +167,7 @@ vi :: proc "contextless" (x: int) -> gd.Variant {
 }
 
 // (Launch configuration — env vars natively, ?query on web — reads through the library:
-// gd.launch_param / gd.env_string / gd.web_query. The hand-rolled read_env/web_query/
-// uri_decode cluster that used to live here was promoted into godot/Ergonomics_Launch.odin.)
+// gd.launch_param / gd.env_string / gd.web_query.)
 
 @(private = "file")
 pawn_start :: proc "contextless" (peer_id: int) -> gd.Vector2 {
@@ -331,7 +330,7 @@ arena_game_ready :: proc(self: ^ArenaGame) {
         // The Single/Host/Join buttons are wired DECLARATIVELY — each handler below carries
         // @(gd_connect = "StartScreen/<Button>:pressed"), connected at READY before this runs.
         when IS_WEB {
-            // Web paste fix (Bug 2): the built-in LineEdit paste reads DisplayServer.clipboard_get,
+            // Web paste: the built-in LineEdit paste reads DisplayServer.clipboard_get,
             // which is empty in the web export (the browser clipboard is async + permissioned). We
             // intercept Ctrl/Cmd+V on the lobby fields and read navigator.clipboard via the JS bridge.
             // TWO emitters feed ONE handler, so this stays manual gd.connect_to (one @(gd_connect)
@@ -428,7 +427,7 @@ arena_game_process :: proc(self: ^ArenaGame, delta: f64) {
                 gd.quit(self.owner, 1)
             }
         } else {
-            // WINDOWED (Bug 1): RECOVER on ANY connect failure — a signaling error (no_room/full),
+            // WINDOWED: RECOVER on ANY connect failure — a signaling error (no_room/full),
             // the peer dropping mid-connect (closed/peer_left -> Failed), or a connect timeout —
             // reset to the connectable start screen so the user can attempt again with no reload.
             failed := false
@@ -584,8 +583,8 @@ spawn_pawn_local :: proc(self: ^ArenaGame, peer_id: int) {
     }
 
     // rt.spawn_scripted = instantiate + resolve the root's TYPED script in one step, without
-    // parenting — we name the node, add it, then poke the script AFTER add_child (this site's
-    // pokes recolor/arm an already-ready pawn on purpose).
+    // parenting — we name the node, add it, then set the script's fields AFTER add_child
+    // (these writes recolor/arm an already-ready pawn on purpose).
     p, cp := rt.spawn_scripted(gd.load_scene("res://arena_player.tscn"), ArenaPlayer)
 
     if p == nil {
@@ -707,9 +706,9 @@ grant_xp :: proc(self: ^ArenaGame, amount: int) {
 
 @(private = "file")
 host_spawn_enemy :: proc(self: ^ArenaGame, id: int, pos: gd.Vector2, hp: int) {
-    // poke-BEFORE-add: rt.spawn_scripted resolves the typed script with the node still
-    // unparented, so id/hp are set before add_child and the enemy's _ready SEES the poked
-    // hp (its default guard must not overwrite SINGLE_ENEMY_HP / SINGLE_TOUGH_HP).
+    // Fields set BEFORE add_child: rt.spawn_scripted resolves the typed script with the node
+    // still unparented, so id/hp are set before add_child and the enemy's _ready SEES the
+    // assigned hp (its default guard must not overwrite SINGLE_ENEMY_HP / SINGLE_TOUGH_HP).
     e, ce := rt.spawn_scripted(gd.load_scene("res://arena_enemy.tscn"), ArenaEnemy)
 
     if e == nil {
@@ -835,7 +834,7 @@ scripted_tick :: proc(self: ^ArenaGame, delta: f64) {
             if self.settle > 0.4 {
                 self.enemy_spawned = true
                 // keep the host's own pawn well clear of the test enemy so the CLIENT is the
-                // only shooter (its pawn is disarmed too — belt and braces).
+                // only shooter (its pawn is also disarmed, as a second safeguard).
                 park_pawn(self, 1, gd.Vector2{40, 40})
                 host_spawn_enemy(self, SCRIPT_ENEMY_ID, gd.Vector2{400, 110}, COOP_ENEMY_HP)
                 log(fmt.tprintf("ENEMY_SPAWN on=%d id=%d", gd.my_peer_id(self.owner), SCRIPT_ENEMY_ID))
@@ -991,8 +990,8 @@ free_play_tick :: proc(self: ^ArenaGame, delta: f64) {
         return
     }
 
-    // play.every — the fixed-cadence drip: accumulate delta, fire once per interval, carry
-    // the remainder. Replaces the hand-rolled add/compare/reset accumulator block.
+    // play.every spawns at a fixed cadence: it accumulates delta, fires once per interval,
+    // and carries the remainder.
     if play.every(&self.spawn_accum, f32(delta), FREE_SPAWN_INTERVAL) {
         id := self.next_id
         self.next_id += 1
@@ -1092,7 +1091,7 @@ begin_join :: proc(self: ^ArenaGame, room: string) {
     }
 }
 
-// lobby_reset — the heart of the retry fix (Bug 1). On ANY failed/aborted connect it tears the
+// lobby_reset — the core of the lobby retry. On ANY failed/aborted connect it tears the
 // half-open transport down (webrtc_close fully clears the WS + WebRTC peer + session state; the
 // native ENet peer is detached too) and returns to the connectable START SCREEN: role/mode back to
 // the boot state, the room/code cleared, Host/Join re-shown + re-enabled, and the failure reason
@@ -1130,7 +1129,7 @@ lobby_reset :: proc(self: ^ArenaGame, reason: string) {
     log(fmt.tprintf("LOBBY_RESET reason=%s count=%d", reason, self.reset_count))
 }
 
-// ---- web clipboard paste (Bug 2) -------------------------------------------
+// ---- web clipboard paste ---------------------------------------------------
 
 // arena_game_on_lobby_input — gui_input handler on the URL + room-code LineEdits (web only). It
 // catches Ctrl/Cmd+V on the focused field, SWALLOWS the event (so Godot's built-in paste — which

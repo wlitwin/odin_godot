@@ -4,7 +4,7 @@ package barrage_powerups
 
 // ----------------------------------------------------------------------------
 // PowerupConfig — a custom Resource data asset (powerups MODULE): one .tres per drop
-// type in res://config/. The `kind` int rides an `enum=` hint so the Inspector shows a
+// type in res://config/. The `kind` int has an `enum=` hint so the Inspector shows a
 // dropdown; the values match Player.apply_powerup's switch (0/1/2) plus SlowEnemies (3),
 // which the pickup applies to every enemy instead of the player.
 //

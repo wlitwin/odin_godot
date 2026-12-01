@@ -6,8 +6,8 @@ package coop_arena
 // arena script). Groups give a decoupled "find that kind of thing" query with no node paths:
 // each script declares its membership with a `//gd:group` marker, and these constants name
 // the same groups for the query side (gd.first_in_group / gd.nearest_in_group /
-// rt.scripts_in_group). Generic spatial queries live in the framework now; only the
-// GAME-SPECIFIC lookups (typed orchestrator handle, id-keyed enemy resolve) remain here.
+// rt.scripts_in_group). Generic spatial queries live in the framework; only the
+// GAME-SPECIFIC lookups (typed orchestrator handle, id-keyed enemy resolve) are here.
 // ----------------------------------------------------------------------------
 
 import gd "godot:godot"

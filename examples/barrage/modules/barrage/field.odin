@@ -96,7 +96,7 @@ bullet_field_ready :: proc(self: ^BulletField) {
     // per-frame instance COUNT is set with multimesh_set_visible_instances.
     rs := gd.singleton_rendering_server()
     self.quad = gd.new_quad_mesh()
-    gd.plane_mesh_set_size(cast(gd.Plane_Mesh)self.quad, gd.Vector2{1, 1}) // unit quad; per-bullet scale rides the transform
+    gd.plane_mesh_set_size(cast(gd.Plane_Mesh)self.quad, gd.Vector2{1, 1}) // unit quad; per-bullet scale is in the transform
     self.multimesh = gd.rendering_server_multimesh_create(rs)
     gd.rendering_server_multimesh_set_mesh(rs, self.multimesh, gd.resource_get_rid(cast(gd.Resource)self.quad))
     gd.rendering_server_multimesh_allocate_data(

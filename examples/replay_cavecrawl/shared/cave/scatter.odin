@@ -1,7 +1,8 @@
 package cave
 
-// Original Cavecrawl's integer-only decoration recipe. Presentation data only;
-// deterministic for a supplied seed/depth and independent of frame RNG/state.
+// The integer-only decoration recipe of the original Cavecrawl (examples/cavecrawl).
+// Presentation data only; deterministic for a supplied seed/depth and independent
+// of frame RNG/state.
 Decoration :: struct {
     x, y: u16,
     kind: u8,

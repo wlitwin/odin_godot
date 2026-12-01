@@ -583,8 +583,9 @@ func magnet_target(value: Dictionary, held: bool) -> String:
 	# The simulation's Native ray still enforces magnet reach and obstruction.
 	return grabbed_cargo
 
-# Preserve the old 60 Hz turn response at any render rate. Below 0.2 m/s
-# (roughly the old 3 mm/frame threshold at 60 Hz), keep the last heading.
+# Turn toward the direction of travel at the same speed at any render rate: each
+# 1/60 s closes a quarter of the remaining angle. Below 0.2 m/s (roughly 3 mm per
+# frame at 60 Hz), keep the last heading.
 static func robot_yaw(yaw: float, planar_velocity: Vector2, dt: float) -> float:
 	if planar_velocity.length_squared() <= 0.2 * 0.2:
 		return yaw

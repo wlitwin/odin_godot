@@ -17,7 +17,7 @@ import rt "godot:runtime"
 Pickup :: struct {
     owner:      gd.Node2d, // base Area2D
     fall_speed: f32 `gd:"export,range=20:300:5"`,
-    config:     ^gd.Resource, // poked TYPED by the manager's rt.spawn_as_deferred (same dll)
+    config:     ^gd.Resource, // set TYPED by the manager after rt.spawn_as_deferred (same dll)
 }
 
 pickup_ready :: proc(self: ^Pickup) {

@@ -11,9 +11,10 @@ succession_policy :: proc() -> net.Authority_Policy(World, Event) {
     return {id = SUCCESSION_POLICY, apply = observe_authority}
 }
 
-// Original succ_fixups rearms these host-local timers at the restored tick.
-// Record the epoch in the world so replay, a second recovery before stepping,
-// and dedicated-to-dedicated takeover all observe the same transition.
+// After a change of authority, rearm these host-local timers at the restored
+// tick, as the original Scrapyard does on host succession. Record the epoch in
+// the world so replay, a second recovery before stepping, and
+// dedicated-to-dedicated takeover all observe the same transition.
 observe_authority :: proc(w: ^World, _: net.Authority_Observation, ctx: ^r.Step(Event)) {
     if ctx.epoch == 0 || ctx.epoch < w.authority_epoch {
         r.abort(ctx)

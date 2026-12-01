@@ -7,8 +7,9 @@ import rgd "godot:replay/godot"
 import game "../shared/game"
 import debuggd "godot:replay/godot/debug"
 
-// Preserve the old callback's deferred order, including on unavailable sessions
-// and frame failures. Re-check readiness between hooks just as each defer did.
+// The end-of-frame hooks, in a fixed order. The caller defers this call, so it
+// also runs when the session is unavailable or the frame failed. Readiness is
+// checked again before each hook because an earlier hook can clear it.
 finish_frame :: proc(self: ^ReplayScrapyard, dt: f64) {
     if self.ready {
         audio_frame(self, dt)

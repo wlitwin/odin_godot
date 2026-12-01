@@ -122,7 +122,7 @@ caller_finite :: proc(x: f64) -> bool {
     return !math.is_nan(x) && !math.is_inf(x)
 }
 
-// World v2 ordinary caller: pure scale-aware math, no legacy Fine machinery.
+// World v2 ordinary caller: pure scale-aware math.
 caller_domain :: proc(dt, scale: f64) -> bool {
     return dt == 1.0 / 60 && caller_finite(scale) && scale >= 0.98 && scale <= 1.02
 }

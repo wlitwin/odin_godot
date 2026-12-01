@@ -11,10 +11,9 @@ package survivors_scripts
 //   * @export PackedScene + four EnemyConfig slots — the spawn template + the type pool.
 //   * difficulty scaling                            — interval_at(t) / weights from game_state's
 //                                                      run_time (the shared module).
-//   * typed spawn (rt.spawn_scripted)                — poke-before-add: assigns the chosen
-//                                                      config onto the fresh enemy BEFORE
-//                                                      add_child, so its _ready reads the
-//                                                      right stats.
+//   * typed spawn (rt.spawn_scripted)                — assigns the chosen config onto the
+//                                                      fresh enemy BEFORE add_child, so its
+//                                                      _ready reads the right stats.
 //   * play.every                                     — the spawn cadence accumulator as one
 //                                                      call (period = the live curve).
 //   * @(gd_method) interval_at                        — exposes the difficulty curve so the test
@@ -62,7 +61,7 @@ spawner_process :: proc(self: ^Spawner, delta: f64) {
 
     t := game_state_get_run_time()
 
-    // play.every collapses the accumulate/compare/reset dance to one call; the period (the
+    // play.every replaces the accumulate/compare/reset steps with one call; the period (the
     // live difficulty curve) may change between calls, and the remainder carries so a long
     // frame doesn't lose spawn time.
     if play.every(&self.accum, f32(delta), f32(spawner_interval_at(self, t))) {
@@ -121,10 +120,10 @@ spawner_spawn_one :: proc(self: ^Spawner, t: f64) {
         return
     }
 
-    // Typed spawn, poke-BEFORE-add: rt.spawn_scripted resolves the typed ref WITHOUT
-    // parenting, so the chosen EnemyConfig is assigned before the enemy enters the tree —
-    // its _ready reads the right stats. The enemy borrows the handle; the spawner's own
-    // exports keep the config alive.
+    // Typed spawn, fields set BEFORE add_child: rt.spawn_scripted resolves the typed ref
+    // WITHOUT parenting, so the chosen EnemyConfig is assigned before the enemy enters the
+    // tree — its _ready reads the right stats. The enemy borrows the handle; the spawner's
+    // own exports keep the config alive.
     enemy, es := rt.spawn_scripted(cast(gd.Packed_Scene)self.enemy_scene, Enemy)
 
     if enemy == nil {
