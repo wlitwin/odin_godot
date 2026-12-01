@@ -12,7 +12,7 @@ for impl,project in [('kit',old),('replay',new)]:
  shutil.copy2(root/'tests/replay_solo_comparison/navigation.gd',project/'solo_navigation.gd')
  shutil.copy2(root/f'tests/replay_solo_comparison/{impl}.odin',project/'scripts/solo_compare.odin')
 # Test-only receipt counter; leave the blast's damage/reaction code intact.
-p=old/'scripts/combat.odin';s=p.read_text();needle='gd.print_str(fmt.tprintf("SY_BARREL_BOOM hits=%d by=%d", hits, u64(attacker)))';assert s.count(needle)==1;p.write_text(s.replace(needle,'solo_blasts += 1\n\t'+needle))
+p=old/'scripts/combat.odin';s=p.read_text();needle='gd.print(fmt.tprintf("SY_BARREL_BOOM hits=%d by=%d", hits, u64(attacker)))';assert s.count(needle)==1;p.write_text(s.replace(needle,'solo_blasts += 1\n\t'+needle))
 shutil.copy2(root/'tests/replay_solo_comparison/contract.json',out/'contract.json')
 sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
 (out/'prepared.json').write_text(json.dumps({str(p.relative_to(out)):sha(p) for folder in [old,new] for p in folder.rglob('*') if p.is_file()},indent=2)+'\n')
