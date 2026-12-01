@@ -35,7 +35,7 @@ game_over_ready :: proc(self: ^GameOver) {
     }
 
     if self.score_label != nil {
-        gd.set_text(self.score_label, fmt.ctprintf("final score %d", score))
+        gd.set_text(self.score_label, fmt.tprintf("final score %d", score))
     }
 
     // The suite's game-over sentinel (only under BARRAGE_TEST — see game_state.odin).

@@ -119,7 +119,7 @@ score_refresh :: proc(sb: ^Score, roster: Roster) {
 
     next := 0
 
-    cell :: proc(sb: ^Score, next: ^int, text: cstring, numeric: bool) {
+    cell :: proc(sb: ^Score, next: ^int, text: string, numeric: bool) {
         l: gd.Label
 
         if next^ < len(sb.cells) {
@@ -132,7 +132,7 @@ score_refresh :: proc(sb: ^Score, roster: Roster) {
 
         next^ += 1
         gd.set_bool(cast(gd.Object)l, "visible", true)
-        gd.set_string(cast(gd.Object)l, "text", text)
+        gd.set_text(l, text)
         gd.label_set_horizontal_alignment(l, numeric ? .Right : .Left)
     }
 
@@ -143,7 +143,7 @@ score_refresh :: proc(sb: ^Score, roster: Roster) {
             continue
         }
 
-        cell(sb, &next, fmt.ctprintf("%s", name), true)
+        cell(sb, &next, name, true)
     }
 
     for row in roster.rows {
@@ -151,14 +151,14 @@ score_refresh :: proc(sb: ^Score, roster: Roster) {
             continue
         } // watchers keep no score
 
-        cell(sb, &next, fmt.ctprintf("%s", row.name), false)
+        cell(sb, &next, row.name, false)
 
         for name, column in names {
             if score_hidden(sb, name) {
                 continue
             }
 
-            cell(sb, &next, column < len(row.cells) ? fmt.ctprintf("%s", row.cells[column]) : "", true)
+            cell(sb, &next, column < len(row.cells) ? row.cells[column] : "", true)
         }
     }
 

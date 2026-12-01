@@ -94,7 +94,7 @@ shop_paint :: proc(self: ^ReplayScrapyard, world: ^game.World, player: game.Play
     gd.set_string(
         self.shop_wallet,
         "text",
-        fmt.ctprintf(
+        fmt.tprintf(
             "THE COUNTER — scrap %d · cores %d   (keys 1–8 buy · 9 swaps iron)",
             player.scrap,
             player.cores,
@@ -132,7 +132,7 @@ shop_paint :: proc(self: ^ReplayScrapyard, world: ^game.World, player: game.Play
     hovered, focused := -1, -1
 
     for button, i in self.shop_cards {
-        gd.set_string(button, "text", faces[i])
+        gd.set_string(button, "text", string(faces[i]))
         gd.base_button_set_disabled(button, self.menu_open || !shop_can(player, i))
 
         if gd.base_button_is_hovered(button) {
@@ -150,7 +150,7 @@ shop_paint :: proc(self: ^ReplayScrapyard, world: ^game.World, player: game.Play
         hint = hints[focused]
     }
 
-    gd.set_string(self.shop_hint, "text", hint)
+    gd.set_string(self.shop_hint, "text", string(hint))
 }
 
 // Keyboard shortcuts retain the shop card order used by the authored UI.
@@ -159,13 +159,13 @@ capture_shop_shortcuts :: proc(self: ^ReplayScrapyard) {
     parts := [4]cstring{"rsy_part0", "rsy_part1", "rsy_part2", "rsy_part3"}
 
     for key, i in buys {
-        if gd.is_action_just_pressed(key) {
+        if gd.is_action_just_pressed(string(key)) {
             shop_submit(self, i < 4 ? i : 8)
         }
     }
 
     for key, i in parts {
-        if gd.is_action_just_pressed(key) {
+        if gd.is_action_just_pressed(string(key)) {
             shop_submit(self, 4 + i)
         }
     }

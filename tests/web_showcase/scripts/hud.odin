@@ -72,5 +72,5 @@ hud_refresh :: proc(self: ^Hud) {
     }
 
     self.shown = s
-    gd.set_text(self.owner, fmt.ctprintf("Score: %d", s))
+    gd.set_text(self.owner, fmt.tprintf("Score: %d", s))
 }

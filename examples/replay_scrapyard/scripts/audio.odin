@@ -50,7 +50,7 @@ audio_ready :: proc(self: ^ReplayScrapyard) -> bool {
     }
 
     for cue in sound.Sfx {
-        a.streams[cue] = cast(gd.Audio_Stream)gd.load(fmt.ctprintf("res://assets/sfx/%s.wav", sound.file_name(cue)))
+        a.streams[cue] = cast(gd.Audio_Stream)gd.load(fmt.tprintf("res://assets/sfx/%s.wav", sound.file_name(cue)))
 
         if a.streams[cue] == nil {
             return false
@@ -238,7 +238,7 @@ audio_frame :: proc(self: ^ReplayScrapyard, dt: f64) {
                 "res://assets/bgm/bgm-combat-3.mp3",
                 "res://assets/bgm/bgm-combat-over.mp3",
             }
-            a.music[want] = cast(gd.Audio_Stream)gd.load(paths[want])
+            a.music[want] = cast(gd.Audio_Stream)gd.load(string(paths[want]))
 
             if a.music[want] != nil {
                 gd.audio_stream_mp3_set_loop(cast(gd.Audio_Stream_Mp3)a.music[want], true)

@@ -116,7 +116,7 @@ hp_refresh :: proc(hb: ^Hp_Bar, current, max_hp: i32) {
     }
 
     fmt.sbprintf(&b, " %d/%d", current, max_hp)
-    gd.set_string(cast(gd.Object)hb.label, "text", fmt.ctprintf("%s", strings.to_string(b)))
+    gd.set_text(hb.label, strings.to_string(b))
 }
 
 // ---- abilities bar ----------------------------------------------------------------
@@ -181,22 +181,22 @@ abilities_refresh :: proc(
     intrinsics.type_has_field(Def, "cost") {
     for cell, i in bar.cells {
         if i >= len(defs) {
-            gd.set_string(cast(gd.Object)cell, "text", "")
+            gd.set_text(cell, "")
             continue
         }
 
-        text: cstring
+        text: string
 
         switch {
         case i < len(cds) && cds[i] > 0:
-            text = fmt.ctprintf("[%s %.1fs]", defs[i].name, f32(cds[i]) / f32(tick_hz))
+            text = fmt.tprintf("[%s %.1fs]", defs[i].name, f32(cds[i]) / f32(tick_hz))
         case resource < defs[i].cost:
-            text = fmt.ctprintf("[%s $]", defs[i].name)
+            text = fmt.tprintf("[%s $]", defs[i].name)
         case:
-            text = fmt.ctprintf("[%s]", defs[i].name)
+            text = fmt.tprintf("[%s]", defs[i].name)
         }
 
-        gd.set_string(cast(gd.Object)cell, "text", text)
+        gd.set_text(cell, text)
     }
 }
 
@@ -212,7 +212,6 @@ inv_refresh :: proc(inv: ^Inv, slots: []kitems.Slot, table: ^kitems.Table, selec
             body = "-"
         }
 
-        text := i == selected ? fmt.ctprintf("[%s]", body) : fmt.ctprintf(" %s ", body)
-        gd.set_string(cast(gd.Object)cell, "text", text)
+        gd.set_text(cell, i == selected ? fmt.tprintf("[%s]", body) : fmt.tprintf(" %s ", body))
     }
 }

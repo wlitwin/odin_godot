@@ -35,7 +35,7 @@ replay_speedball_on_save :: proc(self: ^ReplaySpeedball) -> bool {
     gd.set_string(
         self.ui.save_notice,
         "text",
-        fmt.ctprintf(
+        fmt.tprintf(
             "Saved match %d · LEFT %d — %d RIGHT",
             frame.state.round,
             frame.state.score.left,

@@ -1,7 +1,6 @@
 package godot
 
 import "core:fmt"
-import "godot:gdext"
 
 // ----------------------------------------------------------------------------
 // vcall — the by-name cross-module call in ONE line. Module isolation makes the engine
@@ -22,10 +21,9 @@ import "godot:gdext"
 // ownership). Anything else refuses the WHOLE call loudly (push_error naming the arg)
 // rather than sending a half-converted argument list.
 //
-// `method` must be a string literal (or another program-lifetime cstring) — it is
-// interned statically, like every name the connect/emit helpers take. A nil `obj` is a
-// silent no-op returning the zero value: by-name targets are routinely group/path
-// lookups that legitimately miss (the callers all guard, so the guard is now built in).
+// `method` may be any Odin string, like every name the connect/emit helpers take. A nil
+// `obj` is a silent no-op returning the zero value: by-name targets are routinely
+// group/path lookups that legitimately miss, so every vcall form checks for nil.
 // ----------------------------------------------------------------------------
 
 // The maximum vcall arity — matches object_call's own vararg buffer (minus the method).
@@ -40,9 +38,9 @@ Vcall_Args :: struct {
 }
 
 @(private = "file")
-build_vcall_args :: proc(method: cstring, args: []any) -> (out: Vcall_Args) {
+build_vcall_args :: proc(method: string, args: []any) -> (out: Vcall_Args) {
     if len(args) > VCALL_MAX_ARGS {
-        error_str(fmt.tprintf("vcall %q: %d arguments (max %d) — call refused", method, len(args), VCALL_MAX_ARGS))
+        error(fmt.tprintf("vcall %q: %d arguments (max %d) — call refused", method, len(args), VCALL_MAX_ARGS))
         return
     }
 
@@ -147,7 +145,7 @@ build_vcall_args :: proc(method: cstring, args: []any) -> (out: Vcall_Args) {
             // Refuse the WHOLE call: a partially-converted argument list dispatched
             // anyway would be a silently-wrong call — the failure this helper exists
             // to prevent.
-            error_str(
+            error(
                 fmt.tprintf(
                     "vcall %q: argument %d has unsupported type %v — call refused (see Ergonomics_Calls.odin for the accepted set)",
                     method,
@@ -186,7 +184,7 @@ destroy_vcall_args :: proc(a: ^Vcall_Args) {
 
 // vcall calls `method` on `obj` by name. The returned Variant is OWNED BY THE CALLER
 // (variant_destroy it) — prefer the typed forms below, which unwrap and free it.
-vcall :: proc(obj: Object, method: cstring, args: ..any) -> (ret: Variant) {
+vcall :: proc(obj: Object, method: string, args: ..any) -> (ret: Variant) {
     if obj == nil {
         return
     }
@@ -198,51 +196,44 @@ vcall :: proc(obj: Object, method: cstring, args: ..any) -> (ret: Variant) {
     }
 
     defer destroy_vcall_args(&va)
-    m := sname(method)
+    m := new_string_name_odin(method)
+    defer free_string_name(m)
     return object_call(obj, m, ..va.vals[:va.n])
 }
 
 // vcall_void — call and discard the result.
-vcall_void :: proc(obj: Object, method: cstring, args: ..any) {
+vcall_void :: proc(obj: Object, method: string, args: ..any) {
     v := vcall(obj, method, ..args)
     variant_destroy(&v)
 }
 
 // vcall_int — call and unwrap an integer result (0 on nil obj / refused call).
-vcall_int :: proc(obj: Object, method: cstring, args: ..any) -> i64 {
+vcall_int :: proc(obj: Object, method: string, args: ..any) -> i64 {
     v := vcall(obj, method, ..args)
     defer variant_destroy(&v)
     return i64(variant_to_int(&v))
 }
 
 // vcall_float — call and unwrap a float result.
-vcall_float :: proc(obj: Object, method: cstring, args: ..any) -> f64 {
+vcall_float :: proc(obj: Object, method: string, args: ..any) -> f64 {
     v := vcall(obj, method, ..args)
     defer variant_destroy(&v)
     return f64(variant_to_float(&v))
 }
 
 // vcall_bool — call and unwrap a bool result.
-vcall_bool :: proc(obj: Object, method: cstring, args: ..any) -> bool {
+vcall_bool :: proc(obj: Object, method: string, args: ..any) -> bool {
     v := vcall(obj, method, ..args)
     defer variant_destroy(&v)
     return bool(variant_to_bool(&v))
 }
 
-// vcall_str — call and unwrap a String result into an Odin string ALLOCATED from
-// `allocator` (caller frees, like gd.get_string).
-vcall_str :: proc(obj: Object, method: cstring, args: ..any, allocator := context.allocator) -> string {
+// vcall_str — call and unwrap a String result into an Odin string allocated from
+// `allocator` (`context.temp_allocator` by default, like gd.get_string).
+vcall_str :: proc(obj: Object, method: string, args: ..any, allocator := context.temp_allocator) -> string {
     v := vcall(obj, method, ..args)
     defer variant_destroy(&v)
     s := variant_to_string(&v)
     defer free_string(s)
-    length := gdext.string_to_utf8_chars(cast(gdext.StringPtr)&s, nil, 0)
-
-    if length <= 0 {
-        return ""
-    }
-
-    buf := make([]u8, length, allocator)
-    gdext.string_to_utf8_chars(cast(gdext.StringPtr)&s, cast(cstring)raw_data(buf), length)
-    return string(buf)
+    return gd_string_to_odin(s, allocator)
 }

@@ -123,7 +123,7 @@ replay_network_ready :: proc(self: ^ReplayNetwork) {
     self.ready = true
 
     if self.hosting {
-        gd.print_str("REPLAY_NETWORK_HOST_READY")
+        gd.print("REPLAY_NETWORK_HOST_READY")
     }
 }
 
@@ -348,10 +348,9 @@ replay_network_paint :: proc(self: ^ReplayNetwork) {
 
     assert(scenegd.nodes_present(&self.views, instances[:n]))
     role := self.hosting ? "authority" : self.spectating ? "observer" : "predicted player"
-    gd.set_string(
+    gd.set_text(
         self.status,
-        "text",
-        fmt.ctprintf(
+        fmt.tprintf(
             "REPLAY / NETWORK    %s    tick %d\nArrows move   Space fires\nShots %d   effects %d   accepted %d",
             role,
             frame.tick,
@@ -364,7 +363,7 @@ replay_network_paint :: proc(self: ^ReplayNetwork) {
 
 replay_network_fail :: proc(self: ^ReplayNetwork, message: string) {
     self.failed = true
-    gd.print_str(fmt.tprintf("REPLAY_NETWORK_FAIL %s", message))
+    gd.print(fmt.tprintf("REPLAY_NETWORK_FAIL %s", message))
 }
 
 replay_network_exit_tree :: proc(self: ^ReplayNetwork) {

@@ -564,7 +564,7 @@ boot_attach :: proc(b: ^Boot, node: gd.Node, ses: ^ksess.Session, comms: ^kcomms
         gd.control_set_h_grow_direction(cast(gd.Control)b.legend, .Grow_Direction_Begin)
         gd.control_set_offset(cast(gd.Control)b.legend, .Right, -8)
         gd.control_set_offset(cast(gd.Control)b.legend, .Bottom, -4)
-        gd.set_string(cast(gd.Object)b.legend, "text", fmt.ctprintf("%s", opts.legend))
+        gd.set_string(cast(gd.Object)b.legend, "text", opts.legend)
         gd.set_bool(cast(gd.Object)b.legend, "visible", false)
     }
 
@@ -855,7 +855,7 @@ launch_setting :: proc(env: string, name: string, env_key: cstring = "") -> stri
         key = fmt.ctprintf("%s_%s", env, strings.to_upper(name, context.temp_allocator))
     }
 
-    return gd.launch_param(key, name)
+    return gd.launch_param(string(key), name)
 }
 
 // boot_setting parsed as an int, `def` when unset or unparsable.
@@ -1416,22 +1416,22 @@ boot_keys_frame :: proc(
     typing = kui.chat_typing(&b.chat)
 
     if board_action != "" {
-        if gd.is_action_just_pressed(board_action) && !typing {
+        if gd.is_action_just_pressed(string(board_action)) && !typing {
             boot_score_refresh(b)
             kui.score_show(&b.score, true)
         }
 
-        if gd.is_action_just_released(board_action) {
+        if gd.is_action_just_released(string(board_action)) {
             kui.score_show(&b.score, false)
         }
     }
 
-    if esc_action != "" && typing && gd.is_action_just_pressed(esc_action) {
+    if esc_action != "" && typing && gd.is_action_just_pressed(string(esc_action)) {
         gd.control_release_focus(cast(gd.Control)b.chat.input)
     }
 
     if talk_action != "" {
-        if gd.is_action_just_pressed(talk_action) && !typing && !b.talk_sent {
+        if gd.is_action_just_pressed(string(talk_action)) && !typing && !b.talk_sent {
             gd.control_grab_focus(cast(gd.Control)b.chat.input, false)
         }
 

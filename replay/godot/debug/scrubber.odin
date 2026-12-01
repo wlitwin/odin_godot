@@ -159,7 +159,7 @@ debug_scrubber_frame :: proc(s: ^Debug_Scrubber, t: ^r.Timeline($S, $I, $E)) -> 
         first, last, err := r.history_window(t)
 
         if err != .None {
-            gd.set_string(s.label, "text", fmt.ctprintf("History unavailable: %v", err))
+            gd.set_string(s.label, "text", fmt.tprintf("History unavailable: %v", err))
             return .None
         }
 
@@ -173,7 +173,7 @@ debug_scrubber_frame :: proc(s: ^Debug_Scrubber, t: ^r.Timeline($S, $I, $E)) -> 
         gd.set_string(
             s.label,
             "text",
-            fmt.ctprintf(
+            fmt.tprintf(
                 "Inspecting tick %d | retained %d..%d | original head %d",
                 s.selected,
                 s.first,
@@ -197,7 +197,7 @@ debug_scrubber_frame :: proc(s: ^Debug_Scrubber, t: ^r.Timeline($S, $I, $E)) -> 
             gd.set_string(
                 s.label,
                 "text",
-                fmt.ctprintf(
+                fmt.tprintf(
                     "Inspecting tick %d | retained %d..%d | original head %d",
                     s.selected,
                     s.first,

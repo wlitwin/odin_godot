@@ -117,7 +117,7 @@ authoring_ability_catalog :: proc(catalog: content.Catalog, path: string) -> (co
         return catalog, true
     }
 
-    resource := gd.load(fmt.ctprintf("%s", path))
+    resource := gd.load(path)
 
     if resource == nil {
         return {}, false

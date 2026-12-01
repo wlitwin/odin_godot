@@ -880,7 +880,7 @@ script_panic_report :: proc "c" (msg: cstring) {
     // debugger connection — the file is what the editor-side watcher surfaces. Also
     // ordered before godot.error in case the engine call faults in the dying process.
     crash_file_note_panic(msg)
-    godot.error(msg)
+    godot.error(string(msg))
 }
 
 // Merge a booted module's manifest into the path-identity and optional-global-alias maps.

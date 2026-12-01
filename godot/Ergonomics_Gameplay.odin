@@ -4,30 +4,33 @@ package godot
 // regeneration only rewrites *.gen.odin). They collapse the verbose bits
 // (constructing a Godot String / StringName, multi-arg method calls with defaults) into
 // `gd.<helper>(...)` one-liners. Generic helpers take `Object` (so `self.owner` passes with no
-// cast); the class-specific ones take that class's handle.
-//
-// Animation names (animation_play / sprite_play) are interned as STATIC StringNames — pass
-// string literals only, never dynamically built cstrings (see the interning note in
-// Ergonomics.odin). Text (set_text) may be dynamic.
+// cast); the class-specific ones take that class's handle. Text and animation names may be any
+// Odin string (see the STRINGS note in Ergonomics.odin).
 
 // ---- Text: any Control with a `text` property (Label, Button, LineEdit, RichTextLabel, …) ----
 
-// set_text sets a control's `text` from a plain cstring — no Godot String to construct.
-set_text :: proc "contextless" (obj: Object, text: cstring) {
+// set_text sets a control's `text` from an Odin string:
+//
+//     gd.set_text(self.score, fmt.tprintf("Score: %d", score))
+set_text :: proc "contextless" (obj: Object, text: string) {
     set_string(obj, "text", text)
 }
 
-// get_text reads a control's `text` as an Odin string (allocated in context.allocator).
-get_text :: proc(obj: Object, allocator := context.allocator) -> string {
+// get_text reads a control's `text` as an Odin string allocated from `allocator`
+// (`context.temp_allocator` by default — pass a persistent allocator to keep it):
+//
+//     name := gd.get_text(self.name_edit)
+get_text :: proc(obj: Object, allocator := context.temp_allocator) -> string {
     return get_string(obj, "text", allocator)
 }
 
 // ---- AnimationPlayer ----
 
-// animation_play plays an animation by name (cstring -> StringName), with Godot's default blend
-// and speed. For a non-default blend/speed/from_end use the bound `animation_player_play`.
-animation_play :: proc "contextless" (player: Animation_Player, name: cstring) {
-    n := new_string_name_cstring(name, true)
+// animation_play plays an animation by name, with Godot's default blend and speed. For a
+// non-default blend/speed/from_end use the bound `animation_player_play`.
+animation_play :: proc "contextless" (player: Animation_Player, name: string) {
+    n := new_string_name_odin(name)
+    defer free_string_name(n)
     animation_player_play(player, n, -1.0, 1.0, false)
 }
 
@@ -43,9 +46,10 @@ is_animation_playing :: proc "contextless" (player: Animation_Player) -> bool {
 
 // ---- AnimatedSprite2D ----
 
-// sprite_play plays an AnimatedSprite2D animation by name (cstring -> StringName).
-sprite_play :: proc "contextless" (sprite: Animated_Sprite2d, name: cstring) {
-    n := new_string_name_cstring(name, true)
+// sprite_play plays an AnimatedSprite2D animation by name.
+sprite_play :: proc "contextless" (sprite: Animated_Sprite2d, name: string) {
+    n := new_string_name_odin(name)
+    defer free_string_name(n)
     animated_sprite2d_play(sprite, n, 1.0, false)
 }
 

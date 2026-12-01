@@ -291,7 +291,7 @@ enet_open_host :: proc(wire: ^Session_Wire, at: Endpoint, name: string, token: u
 
 @(private = "file")
 enet_open_join :: proc(wire: ^Session_Wire, at: Endpoint, name: string, token: u64, spectate: bool) -> bool {
-    if !gd.join(wire.node, at.addr, at.port) {
+    if !gd.join(wire.node, string(at.addr), at.port) {
         return false
     }
 
@@ -364,7 +364,7 @@ WEBRTC := Transport {
 
 @(private = "file")
 web_open_host :: proc(wire: ^Session_Wire, at: Endpoint, name: string, token: u64, dedicated: bool) -> bool {
-    if !gd.webrtc_host(wire.node, at.addr, at.room) {
+    if !gd.webrtc_host(wire.node, string(at.addr), string(at.room)) {
         return false
     }
 
@@ -377,7 +377,7 @@ web_open_host :: proc(wire: ^Session_Wire, at: Endpoint, name: string, token: u6
 
 @(private = "file")
 web_open_join :: proc(wire: ^Session_Wire, at: Endpoint, name: string, token: u64, spectate: bool) -> bool {
-    if !gd.webrtc_join(wire.node, at.addr, at.room) {
+    if !gd.webrtc_join(wire.node, string(at.addr), string(at.room)) {
         return false
     }
 

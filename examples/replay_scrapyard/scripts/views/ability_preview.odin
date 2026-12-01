@@ -61,7 +61,7 @@ scrap_ability_preview_preview_refresh :: proc(self: ^ScrapAbilityPreview) -> boo
     self.value, self.color, self.clock, self.ready = value, color, 0, self.area != nil && self.info != nil
     gd.set_text(
         self.info,
-        fmt.ctprintf(
+        fmt.tprintf(
             "%s | radius %.0f | range %.0f\ncooldown %d | duration %d | pulse %d | status %d",
             content.name_string(&self.value.name),
             value.radius,

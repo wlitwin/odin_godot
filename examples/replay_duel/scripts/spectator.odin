@@ -231,7 +231,7 @@ duel_watch_process :: proc(self: ^ReplayDuel, now: u64) {
     gd.set_string(
         cast(gd.Object)self.status,
         "text",
-        fmt.ctprintf("Spectating   Tick %d   Kills %d : %d", frame.tick, frame.state.kills[0], frame.state.kills[1]),
+        fmt.tprintf("Spectating   Tick %d   Kills %d : %d", frame.tick, frame.state.kills[0], frame.state.kills[1]),
     )
     blackout := duel_int("RDP_WATCH_BLACKOUT_MS", 0)
 

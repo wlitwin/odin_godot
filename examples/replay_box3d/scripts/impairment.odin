@@ -35,7 +35,7 @@ slice_impairment_decimal_value :: proc(text: string, maximum: u64) -> (u32, bool
 }
 
 slice_impairment_decimal :: proc(name: cstring, maximum: u64) -> (u32, bool) {
-    return slice_impairment_decimal_value(gd.env_string(name, "0"), maximum)
+    return slice_impairment_decimal_value(gd.env_string(string(name), "0"), maximum)
 }
 
 slice_impairment_parse :: proc(self: ^ReplayBox3d) -> bool {

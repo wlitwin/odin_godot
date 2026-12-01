@@ -45,7 +45,7 @@ scrap_content_export_ready :: proc(self: ^ScrapContentExport) {
             return
         }
 
-        resource := gd.load(fmt.ctprintf("%s", scrap_param("RSY_AUTHORING_ABILITY", "")))
+        resource := gd.load(scrap_param("RSY_AUTHORING_ABILITY", ""))
         defer gd.release_ref(resource)
         ctx: scenegd.Bake_Context
         id, _ := defs.bake_ability(resource, &ctx, "$selection")

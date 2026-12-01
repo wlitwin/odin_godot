@@ -34,7 +34,7 @@ ReplayStarter :: struct {
 replay_starter_ready :: proc(self: ^ReplayStarter) {
     if self.coin == nil {
         replay_starter_emit_status_reported(self, "Cannot start: Coin needs the PickupView script.")
-        gd.print_str("REPLAY_STARTER_ERROR Coin needs the PickupView script.")
+        gd.print("REPLAY_STARTER_ERROR Coin needs the PickupView script.")
         return
     }
 
@@ -42,7 +42,7 @@ replay_starter_ready :: proc(self: ^ReplayStarter) {
 
     if report.error != .None {
         replay_starter_emit_status_reported(self, fmt.tprintf("Cannot start: %s", d.report_message(&report)))
-        gd.print_str(fmt.tprintf("REPLAY_STARTER_ERROR %s: %s", d.report_path(&report), d.report_message(&report)))
+        gd.print(fmt.tprintf("REPLAY_STARTER_ERROR %s: %s", d.report_path(&report), d.report_message(&report)))
         return
     }
 
@@ -64,7 +64,7 @@ replay_starter_ready :: proc(self: ^ReplayStarter) {
     case:
         problem := fmt.tprintf("role %q is not solo, host, client or observer (REPLAY_STARTER_ROLE or --role)", role)
         replay_starter_emit_status_reported(self, fmt.tprintf("Cannot start: %s.", problem))
-        gd.print_str(fmt.tprintf("REPLAY_STARTER_ERROR %s", problem))
+        gd.print(fmt.tprintf("REPLAY_STARTER_ERROR %s", problem))
         return
     }
 
@@ -74,7 +74,7 @@ replay_starter_ready :: proc(self: ^ReplayStarter) {
     if !port_ok || port < 1 || port > 65535 {
         problem := fmt.tprintf("port %q is not a number from 1 to 65535 (REPLAY_STARTER_PORT or --port)", port_text)
         replay_starter_emit_status_reported(self, fmt.tprintf("Cannot start: %s.", problem))
-        gd.print_str(fmt.tprintf("REPLAY_STARTER_ERROR %s", problem))
+        gd.print(fmt.tprintf("REPLAY_STARTER_ERROR %s", problem))
         return
     }
 
@@ -89,7 +89,7 @@ replay_starter_ready :: proc(self: ^ReplayStarter) {
         options,
     ); error != .None {
         detail := rgd.session_setup_message(&self.session)
-        gd.print_str(fmt.tprintf("REPLAY_STARTER_ERROR %v: %s", error, detail))
+        gd.print(fmt.tprintf("REPLAY_STARTER_ERROR %v: %s", error, detail))
         replay_starter_emit_status_reported(self, fmt.tprintf("Cannot start: %s", detail))
         return
     }
@@ -132,7 +132,7 @@ replay_starter_process :: proc(self: ^ReplayStarter, dt: f64) {
     }
 
     if error := rgd.session_frame(&self.session, dt, control); error != .None {
-        gd.print_str(fmt.tprintf("REPLAY_STARTER_ERROR %v", error))
+        gd.print(fmt.tprintf("REPLAY_STARTER_ERROR %v", error))
         return
     }
 

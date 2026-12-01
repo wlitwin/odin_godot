@@ -75,7 +75,7 @@ hud_process :: proc(self: ^Hud, delta: f64) {
             game_state_get_kills(),
             game_state_get_score(),
         )
-        gd.set_string(self.info, "text", text)
+        gd.set_string(self.info, "text", string(text))
     }
 }
 

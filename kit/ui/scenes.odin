@@ -27,9 +27,8 @@ prepare_scenes :: proc(lobby, chat, score: gd.Packed_Scene) -> (prepared: Prepar
         result := &prepared.widgets[kind]
 
         if result.report.count > 0 {
-            path := gd.resource_get_path(cast(gd.Resource)scene)
-            binding.problem(&report, fmt.tprintf("%s\n%s", gd.gd_string_to_odin(path), binding.text(&result.report)))
-            gd.free_string(path)
+            path := gd.get_string(scene, "resource_path")
+            binding.problem(&report, fmt.tprintf("%s\n%s", path, binding.text(&result.report)))
         }
     }
 
@@ -53,11 +52,7 @@ prepared_destroy :: proc(prepared: ^Prepared_Scenes) {
 }
 
 report_binding_error :: proc(report: ^Binding_Report) {
-    message := gd.new_string_odin(binding.text(report))
-    defer gd.free_string(message)
-    value := gd.variant_from_string(&message)
-    defer gd.variant_destroy(&value)
-    gd.gd_push_error(value)
+    gd.error(binding.text(report))
 }
 
 // Consumes a successful preflight. The parent owns the attached nodes afterward.

@@ -92,7 +92,7 @@ settings_labels :: proc(self: ^ReplayScrapyard) {
     gd.set_string(
         gd.get_node(self.owner, "UI/Menu/Scroll/Column/Volume/Value"),
         "text",
-        fmt.ctprintf("Sound %d%%", int(s.value.volume) * 10),
+        fmt.tprintf("Sound %d%%", int(s.value.volume) * 10),
     )
     gd.set_string(
         gd.get_node(self.owner, "UI/Menu/Scroll/Column/Shake"),
@@ -117,7 +117,7 @@ settings_labels :: proc(self: ^ReplayScrapyard) {
     }
 
     for path in paths {
-        gd.base_button_set_disabled(cast(gd.Base_Button)gd.get_node(self.owner, path), s.phase == .Reading)
+        gd.base_button_set_disabled(cast(gd.Base_Button)gd.get_node(self.owner, string(path)), s.phase == .Reading)
     }
 
     status: cstring = s.enabled ? "" : "Changes apply to this session."
@@ -130,7 +130,7 @@ settings_labels :: proc(self: ^ReplayScrapyard) {
         status = "Saving settings…"
     }
 
-    gd.set_string(gd.get_node(self.owner, "UI/Menu/Scroll/Column/SettingsStatus"), "text", status)
+    gd.set_string(gd.get_node(self.owner, "UI/Menu/Scroll/Column/SettingsStatus"), "text", string(status))
 }
 
 settings_save :: proc(self: ^ReplayScrapyard) {

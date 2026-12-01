@@ -392,7 +392,7 @@ replay_slopball3d_process :: proc(self: ^ReplaySlopball3d, dt: f64) {
         gd.set_string(
             cast(gd.Object)self.status,
             "text",
-            fmt.ctprintf(
+            fmt.tprintf(
                 "Slopball3D   %d : %d   Ball owner %d",
                 frame.state.left,
                 frame.state.right,

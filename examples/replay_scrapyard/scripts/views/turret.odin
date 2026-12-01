@@ -31,5 +31,5 @@ turret_view_present :: proc(self: ^ScrapTurretView, value: display.Turret_View) 
     gd.polygon2d_set_color(self.body, value.operator == 0 ? gd.Color{.35, .5, .55, 1} : gd.Color{.3, .8, .65, 1})
     text :=
         value.operator == 0 ? fmt.ctprintf("%d/%d · available", value.ammo, value.capacity) : fmt.ctprintf("%d/%d · runner %d", value.ammo, value.capacity, value.operator)
-    gd.set_text(self.ammo, text)
+    gd.set_text(self.ammo, string(text))
 }

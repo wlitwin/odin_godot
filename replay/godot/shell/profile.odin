@@ -155,5 +155,5 @@ profile_show_name :: proc(s: ^Shell($S, $C, $A, $E, $N)) {
         }
     }
 
-    gd.set_string(s.ui.name, "text", fmt.ctprintf("%s", lb.text(&value)))
+    gd.set_text(s.ui.name, lb.text(&value))
 }

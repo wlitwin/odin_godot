@@ -228,7 +228,7 @@ _conn_count :: proc "contextless" (s: ^Webrtc_Session) -> int {
 // socket could not be set up. Each node owns at most one session; an existing
 // session also returns false. Close it before retrying, including after failure.
 // Pump it with `gd.webrtc_poll(node)` every frame; once connected, use `gd.rpc`.
-webrtc_host :: proc "contextless" (node: Node, url: cstring, room: cstring = "") -> bool {
+webrtc_host :: proc "contextless" (node: Node, url: string, room := "") -> bool {
     return _webrtc_start(node, url, room, true)
 }
 
@@ -236,12 +236,12 @@ webrtc_host :: proc "contextless" (node: Node, url: cstring, room: cstring = "")
 // `join` with `room` (the code the host shared), receives a server-assigned peer id, and answers
 // the host's offer. Returns false on setup failure. Pump it with `gd.webrtc_poll(node)` each
 // frame; once connected, use `gd.rpc`.
-webrtc_join :: proc "contextless" (node: Node, url: cstring, room: cstring) -> bool {
+webrtc_join :: proc "contextless" (node: Node, url: string, room: string) -> bool {
     return _webrtc_start(node, url, room, false)
 }
 
 @(private = "file")
-_webrtc_start :: proc "contextless" (node: Node, url: cstring, room: cstring, is_host: bool) -> bool {
+_webrtc_start :: proc "contextless" (node: Node, url: string, room: string, is_host: bool) -> bool {
     if _find(node) != nil {
         return false
     }
@@ -267,7 +267,7 @@ _webrtc_start :: proc "contextless" (node: Node, url: cstring, room: cstring, is
 
     ref_counted_init_ref(ws)
     tls: Tls_Options
-    u := new_string_cstring(url)
+    u := new_string_odin(url)
     defer free_string(u)
 
     if web_socket_peer_connect_to_url(ws, u, tls) != .Ok {
@@ -286,7 +286,7 @@ _webrtc_start :: proc "contextless" (node: Node, url: cstring, room: cstring, is
     }
     // Stash the code: the client's join target, or the host's RESERVATION
     // (the `created` reply overwrites it with whatever actually opened).
-    s.room_len = _cstr_to_buf(room, s.room_buf[:])
+    s.room_len = copy(s.room_buf[:], room)
     return true
 }
 
@@ -970,18 +970,4 @@ _str_to_buf :: proc "contextless" (str: String, buf: []u8) -> string {
     n := min(int(need), len(buf))
     gdext.string_to_utf8_chars(cast(gdext.StringPtr)&str, cast(cstring)raw_data(buf), i64(n))
     return string(buf[:n])
-}
-
-// _cstr_to_buf copies a cstring into `buf`, returning the length copied.
-@(private = "file")
-_cstr_to_buf :: proc "contextless" (s: cstring, buf: []u8) -> int {
-    p := cast([^]u8)s
-    n := 0
-
-    for n < len(buf) && p[n] != 0 {
-        buf[n] = p[n]
-        n += 1
-    }
-
-    return n
 }

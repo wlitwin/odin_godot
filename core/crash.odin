@@ -446,7 +446,7 @@ crash_handler :: proc "c" (sig: posix.Signal, info: ^posix.siginfo_t, uctx: rawp
     // 5. Best-effort ONE red line into the editor Output (push_error travels the
     //    debugger TCP link to the editor; stderr does not). May silently fail or be
     //    lost in the dying process — steps 1-3 are already on stderr regardless.
-    godot.error(editor_crash_message(sig))
+    godot.error(string(editor_crash_message(sig)))
 
     // 6. Chain: previous (Godot's) handlers are restored; re-raise. The signal is
     //    blocked during this handler, so it is delivered — to Godot's handler — the

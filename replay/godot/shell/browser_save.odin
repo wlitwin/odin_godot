@@ -16,9 +16,7 @@ import rgd "godot:replay/godot"
 // save_path returns the trimmed save field: a file path on native builds, a
 // slot name on web. Temp-allocated.
 save_path :: proc(s: ^Shell($S, $C, $A, $E, $N)) -> string {
-    value := gd.line_edit_get_text(s.ui.save_path)
-    defer gd.free_string(value)
-    return strings.clone(strings.trim_space(gd.gd_string_to_odin(value)), context.temp_allocator)
+    return strings.trim_space(gd.get_text(s.ui.save_path))
 }
 
 // save answers the Save button for the saves the shell owns: a party Room
@@ -187,8 +185,8 @@ slot_frame :: proc(s: ^Shell($S, $C, $A, $E, $N), session: ^rgd.Session(S, C, A,
         if slot.last_success {
             s.saved_tick = slot.saved_tick
             s.saved_hash = world_hash(slot.checkpoint.frame)
-            gd.set_string(s.ui.save_notice, "text", fmt.ctprintf("Saved match at tick %d", slot.saved_tick))
-            gd.print_str(
+            gd.set_text(s.ui.save_notice, fmt.tprintf("Saved match at tick %d", slot.saved_tick))
+            gd.print(
                 fmt.tprintf(
                     "%s_BROWSER_SAVED tick=%d hash=%d revision=%d",
                     s.config.env,
@@ -198,12 +196,11 @@ slot_frame :: proc(s: ^Shell($S, $C, $A, $E, $N), session: ^rgd.Session(S, C, A,
                 ),
             )
         } else {
-            gd.set_string(
+            gd.set_text(
                 s.ui.save_notice,
-                "text",
                 slot.store_error == .Conflict ? "Another tab changed this slot. Reload before saving again." : "Could not save. The previous slot was kept.",
             )
-            gd.print_str(
+            gd.print(
                 fmt.tprintf("%s_BROWSER_SAVE_REJECTED store=%v error=%v", s.config.env, slot.store_error, slot.error),
             )
         }

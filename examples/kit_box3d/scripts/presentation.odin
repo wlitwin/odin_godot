@@ -276,7 +276,7 @@ consumer_paint :: proc(self: ^KitSlice, rt: ^Runtime) {
         text[size] = 0
         gd.set_text(
             self.label,
-            fmt.ctprintf(
+            fmt.tprintf(
                 "%sKIT %s / seat %d / visual rows %d / cuts %d / settled FX %d / view %v / capture %v\n%s",
                 cast(cstring)&text[0],
                 role_name(rt.role),

@@ -328,10 +328,10 @@ install_controls :: proc "contextless" () {
     }
 
     bind :: proc "contextless" (action: cstring, keys: ..i64) {
-        gd.add_action(action)
+        gd.add_action(string(action))
 
         for k in keys {
-            gd.action_add_key(action, k)
+            gd.action_add_key(string(action), k)
         }
     }
 

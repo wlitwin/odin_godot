@@ -80,9 +80,7 @@ game_manager_settings_selftest :: proc(self: ^GameManager) -> int {
         gd.get_setting_float("odin/selftest_f") == 3.5 &&
         gd.get_setting_bool("odin/selftest_b") == true
 
-    s := gd.get_setting_string("odin/selftest_s")
-    defer delete(s)
-    ok = ok && s == "hello"
+    ok = ok && gd.get_setting_string("odin/selftest_s") == "hello"
 
     return ok ? 1 : 0
 }

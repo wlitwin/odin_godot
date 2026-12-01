@@ -331,7 +331,7 @@ replay_cave_connect :: proc(self: ^ReplayCave, role: string, resume: bool) {
             )
 
             if result.error != .None {
-                gd.set_string(self.lobby_status, "text", fmt.ctprintf("Cannot load save: %v", result.error))
+                gd.set_string(self.lobby_status, "text", fmt.tprintf("Cannot load save: %v", result.error))
                 gd.print_str(fmt.tprintf("REPLAY_CAVE_FAIL load=%v", result))
                 return
             }
@@ -378,7 +378,7 @@ replay_cave_connect :: proc(self: ^ReplayCave, role: string, resume: bool) {
     }
 
     if err != .None {
-        gd.set_string(self.lobby_status, "text", fmt.ctprintf("Connection failed: %v", err))
+        gd.set_string(self.lobby_status, "text", fmt.tprintf("Connection failed: %v", err))
         gd.print_str(fmt.tprintf("REPLAY_CAVE_FAIL init=%v", err))
         return
     }
@@ -747,7 +747,7 @@ replay_cave_paint :: proc(self: ^ReplayCave) {
     gd.set_string(
         cast(gd.Object)self.status,
         "text",
-        fmt.ctprintf(
+        fmt.tprintf(
             "Floor %d / 2    Wave %d    Dwellers %d    %s",
             w.depth,
             w.director.wave,
@@ -777,7 +777,7 @@ replay_cave_paint :: proc(self: ^ReplayCave) {
         gd.set_string(
             cast(gd.Object)self.inventory,
             "text",
-            fmt.ctprintf(
+            fmt.tprintf(
                 "SEAT %d\nHP %d / 100\nStamina %d / 10\n\n💎 %d\n🔦 %d\n\nSlain %d\nDeaths %d",
                 seat,
                 player.hp,
@@ -820,7 +820,7 @@ replay_cave_paint :: proc(self: ^ReplayCave) {
             }
         }
 
-        gd.set_text(cast(gd.Object)self.prompt, message)
+        gd.set_text(cast(gd.Object)self.prompt, string(message))
     }
 }
 

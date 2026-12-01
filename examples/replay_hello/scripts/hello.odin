@@ -330,10 +330,9 @@ replay_hello_paint :: proc(self: ^ReplayHello) {
 
     presented := scenegd.view_pool_present(&self.views, {self.epoch, 0}, projected.items[:projected.count])
     assert(presented == .None)
-    gd.set_string(
+    gd.set_text(
         self.status,
-        "text",
-        fmt.ctprintf(
+        fmt.tprintf(
             "REPLAY / HELLO    tick %d    shots %d\nArrows move   Space fires   Esc restarts",
             tick,
             projected.shots,

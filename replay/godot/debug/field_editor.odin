@@ -192,7 +192,7 @@ debug_field_editor_frame :: proc(e: ^Debug_Field_Editor($S), s: ^Debug_Scrubber,
             e.dirty = true
             debug_field_editor_refresh(e)
         } else {
-            gd.set_string(c.label, "text", fmt.ctprintf("Edit rejected: %v — preview unchanged", report.error))
+            gd.set_string(c.label, "text", fmt.tprintf("Edit rejected: %v — preview unchanged", report.error))
         }
     }
 }
@@ -208,7 +208,7 @@ debug_field_editor_refresh :: proc(e: ^Debug_Field_Editor($S)) {
         read_only = e.schema.fields[e.selected].kind == .Union_Tag
     }
 
-    gd.set_string(c.value, "text", fmt.ctprintf("%s", text))
+    gd.set_string(c.value, "text", text)
     gd.line_edit_set_editable(c.value, !read_only)
     gd.base_button_set_disabled(c.apply, read_only)
     status :=
@@ -224,7 +224,7 @@ debug_field_editor_refresh :: proc(e: ^Debug_Field_Editor($S)) {
         status = "First 2048 fields shown — edits affect the preview only"
     }
 
-    gd.set_string(c.label, "text", fmt.ctprintf("%s", status))
+    gd.set_string(c.label, "text", status)
 }
 
 debug_field_editor_read :: proc(e: ^Debug_Field_Editor($S)) -> (r.Frame(S), bool) {

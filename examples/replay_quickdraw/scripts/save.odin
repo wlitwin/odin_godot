@@ -32,7 +32,7 @@ replay_quickdraw_on_save :: proc(self: ^ReplayQuickdraw) -> bool {
     frame, _ := rgd.session_authority_state(self.session)
     self.shell.saved_tick = frame.tick
     self.shell.saved_hash = u64(replay_quickdraw_probe_hash(self, gd.Int(frame.tick)))
-    gd.set_string(self.ui.save_notice, "text", fmt.ctprintf("Saved duel at tick %d", frame.tick))
+    gd.set_string(self.ui.save_notice, "text", fmt.tprintf("Saved duel at tick %d", frame.tick))
     gd.print_str(fmt.tprintf("RQ_SAVED tick=%d hash=%d", self.shell.saved_tick, self.shell.saved_hash))
     return true
 }

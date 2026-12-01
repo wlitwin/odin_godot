@@ -7,16 +7,14 @@ package godot
 // `Label`) passes without a cast. A returned `Node` converts to a derived class only by
 // an explicit downcast: `cast(Label)n` (unchecked) or `cast_class(n, Label)` (checked).
 //
-// Group names are interned as STATIC StringNames — pass string literals only (see the
-// interning note in Ergonomics.odin). Scene PATHS may be dynamic: they go through refcounted
-// String/NodePath temporaries that are freed here.
+// Group names and scene paths may be any Odin string (see the STRINGS note in
+// Ergonomics.odin).
 
-// get_node resolves a child of `node` by scene path (collapses NodePath + node_get_node).
-// `path` may be a dynamically built cstring; the temporary NodePath is freed here:
+// get_node resolves a child of `node` by scene path (collapses NodePath + node_get_node):
 //
 //     hud := gd.get_node(self.owner, "Hud")
-get_node :: proc "contextless" (node: Node, path: cstring) -> Node {
-    np := new_node_path_cstring(path)
+get_node :: proc "contextless" (node: Node, path: string) -> Node {
+    np := new_node_path_odin(path)
     defer free_node_path(np)
     return node_get_node(node, np)
 }
@@ -59,20 +57,23 @@ get_tree :: proc "contextless" (node: Node) -> Scene_Tree {
 
 // add_to_group adds `node` to the named group. `persistent` defaults to false (matches the
 // transient grouping you usually want at runtime).
-add_to_group :: proc "contextless" (node: Node, group: cstring, persistent := false) {
-    g := new_string_name_cstring(group, true)
+add_to_group :: proc "contextless" (node: Node, group: string, persistent := false) {
+    g := new_string_name_odin(group)
+    defer free_string_name(g)
     node_add_to_group(node, g, persistent)
 }
 
 // remove_from_group removes `node` from the named group.
-remove_from_group :: proc "contextless" (node: Node, group: cstring) {
-    g := new_string_name_cstring(group, true)
+remove_from_group :: proc "contextless" (node: Node, group: string) {
+    g := new_string_name_odin(group)
+    defer free_string_name(g)
     node_remove_from_group(node, g)
 }
 
 // is_in_group reports whether `node` is currently in the named group.
-is_in_group :: proc "contextless" (node: Node, group: cstring) -> bool {
-    g := new_string_name_cstring(group, true)
+is_in_group :: proc "contextless" (node: Node, group: string) -> bool {
+    g := new_string_name_odin(group)
+    defer free_string_name(g)
     return node_is_in_group(node, g)
 }
 
@@ -93,14 +94,15 @@ is_in_group :: proc "contextless" (node: Node, group: cstring) -> bool {
 //     for n in gd.nodes_in_group(self.owner, "enemies") {
 //         gd.node2d_set_x(cast(gd.Node2d)n, 0)   // n is gd.Node: Node2D calls need a downcast
 //     }
-nodes_in_group :: proc(node: Node, group: cstring, allocator := context.temp_allocator) -> []Node {
+nodes_in_group :: proc(node: Node, group: string, allocator := context.temp_allocator) -> []Node {
     tree := node_get_tree(node)
 
     if tree == nil {
         return nil
     }
 
-    g := new_string_name_cstring(group, true)
+    g := new_string_name_odin(group)
+    defer free_string_name(g)
     arr := scene_tree_get_nodes_in_group(tree, g)
     defer free_array(arr.untyped)
     n := int(array_size(&arr.untyped))
@@ -123,14 +125,15 @@ nodes_in_group :: proc(node: Node, group: cstring, allocator := context.temp_all
 // the group is empty or `node` is not in a tree — the single-expected-node query:
 //
 //     game := gd.first_in_group(self.owner, "game")
-first_in_group :: proc "contextless" (node: Node, group: cstring) -> Node {
+first_in_group :: proc "contextless" (node: Node, group: string) -> Node {
     tree := node_get_tree(node)
 
     if tree == nil {
         return nil
     }
 
-    g := new_string_name_cstring(group, true)
+    g := new_string_name_odin(group)
+    defer free_string_name(g)
     return scene_tree_get_first_node_in_group(tree, g)
 }
 
@@ -140,7 +143,7 @@ first_in_group :: proc "contextless" (node: Node, group: cstring) -> Node {
 // Members must be CanvasItem-derived (their global position is what's compared).
 //
 //     if target, ok := gd.nearest_in_group(self.owner, "enemies", pos); ok { ... }
-nearest_in_group :: proc(node: Node, group: cstring, origin: Vector2) -> (best: Node2d, ok: bool) {
+nearest_in_group :: proc(node: Node, group: string, origin: Vector2) -> (best: Node2d, ok: bool) {
     best_d := max(f32)
 
     for n in nodes_in_group(node, group) {
@@ -164,7 +167,7 @@ nearest_in_group :: proc(node: Node, group: cstring, origin: Vector2) -> (best: 
 // by default, like nodes_in_group; compose with rt.script_of for typed hits.
 nodes_in_group_within :: proc(
     node: Node,
-    group: cstring,
+    group: string,
     origin: Vector2,
     radius: f32,
     allocator := context.temp_allocator,
@@ -210,14 +213,14 @@ is_paused :: proc "contextless" (node: Node) -> bool {
 // change_scene switches to the scene at `path` (deferred by the engine to frame end).
 //
 //     gd.change_scene(self.owner, "res://gameover.tscn")
-change_scene :: proc "contextless" (node: Node, path: cstring) -> Error {
+change_scene :: proc "contextless" (node: Node, path: string) -> Error {
     tree := node_get_tree(node)
 
     if tree == nil {
         return .Failed
     }
 
-    p := new_string_cstring(path)
+    p := new_string_odin(path)
     defer free_string(p)
     return scene_tree_change_scene_to_file(tree, p)
 }

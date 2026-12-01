@@ -56,7 +56,7 @@ connect_lobby_controls :: proc(self: ^ReplayScrapyard) {
     }
 
     for path, i in buttons {
-        gd.connect_to(gd.get_node(self.owner, path), "pressed", self.owner, methods[i])
+        gd.connect_to(gd.get_node(self.owner, string(path)), "pressed", self.owner, string(methods[i]))
     }
 }
 

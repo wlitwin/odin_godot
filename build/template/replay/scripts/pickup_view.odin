@@ -60,9 +60,7 @@ pickup_view_validation_source :: proc(self: ^PickupView) -> string {
         return "res://entities/pickup.tscn"
     }
 
-    path := gd.resource_get_path(cast(gd.Resource)self.definition)
-    defer gd.free_string(path)
-    return gd.gd_string_to_odin(path)
+    return gd.get_string(cast(gd.Resource)self.definition, "resource_path")
 }
 
 @(gd_method)

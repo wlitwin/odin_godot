@@ -14,7 +14,7 @@ Scene_Impairment :: struct {
 }
 
 scene_decimal :: proc(name: cstring, limit: u32) -> (u32, bool) {
-    value := gd.env_string(name, "0") // existing unset/empty convention, no retained string
+    value := gd.env_string(string(name), "0") // existing unset/empty convention, no retained string
 
     if len(value) == 0 || len(value) > 20 {
         return 0, false
@@ -143,7 +143,7 @@ scene_impairment_reject :: proc(
         stats_ok && ms == bg.OK,
     )
     label := cast(gd.Label)gd.get_node(node, "HUD/Status")
-    gd.set_text(label, fmt.ctprintf("HOLD / impairment %v field %d / no transport or physics opened", error, field))
+    gd.set_text(label, fmt.tprintf("HOLD / impairment %v field %d / no transport or physics opened", error, field))
 
     if gd.env_string("B3_ROLE", "") != "" {
         gd.scene_tree_quit(gd.get_tree(node), 1)

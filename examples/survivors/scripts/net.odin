@@ -193,14 +193,14 @@ first_enemy :: proc(self: ^NetGame) -> gd.Node {
 @(private = "file")
 update_hud :: proc(self: ^NetGame) {
     if self.hud_score != nil {
-        gd.set_string(self.hud_score, "text", fmt.ctprintf("Score: %d", self.score))
+        gd.set_string(self.hud_score, "text", fmt.tprintf("Score: %d", self.score))
     }
 
     if self.hud_info != nil {
         gd.set_string(
             self.hud_info,
             "text",
-            fmt.ctprintf("Lv %d   XP %d/%d   Dmg %.1f", self.my_level, self.my_xp, XP_TO_LEVEL, f64(self.my_damage)),
+            fmt.tprintf("Lv %d   XP %d/%d   Dmg %.1f", self.my_level, self.my_xp, XP_TO_LEVEL, f64(self.my_damage)),
         )
     }
 }
@@ -376,7 +376,7 @@ start_session :: proc(self: ^NetGame) {
 
     when IS_WEB {
         ok :=
-            self.role == .Server ? gd.webrtc_host(self.owner, fmt.ctprintf("%s", self.url)) : gd.webrtc_join(self.owner, fmt.ctprintf("%s", self.url), fmt.ctprintf("%s", self.room))
+            self.role == .Server ? gd.webrtc_host(self.owner, self.url) : gd.webrtc_join(self.owner, self.url, self.room)
 
         if ok {
             log(fmt.tprintf("WEBRTC_%v_STARTED url=%s room=%s", self.role, self.url, self.room))
@@ -395,7 +395,7 @@ start_session :: proc(self: ^NetGame) {
                 quit_now(self, 1)
             }
         } else {
-            if gd.join(self.owner, fmt.ctprintf("%s", self.addr), self.port) {
+            if gd.join(self.owner, self.addr, self.port) {
                 log(fmt.tprintf("CLIENT_STARTED addr=%s port=%d", self.addr, self.port))
             } else {
                 log("CLIENT_FAIL")

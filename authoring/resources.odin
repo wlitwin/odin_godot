@@ -93,7 +93,7 @@ resource_batch_load :: proc(
             return problem(.Capacity, path, "Resource batch capacity exceeded")
         }
 
-        resource := gd.load(fmt.ctprintf("%s", path))
+        resource := gd.load(path)
 
         if resource == nil {
             return problem(.Missing, path, "could not load authored Resource")

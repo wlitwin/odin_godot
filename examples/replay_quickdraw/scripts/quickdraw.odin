@@ -158,7 +158,7 @@ connect_duel :: proc(self: ^ReplayQuickdraw, launch: shellgd.Launch) {
     }
 
     self.display_name = name
-    gd.set_string(self.ui.name, "text", fmt.ctprintf("%s", lb.text(&name)))
+    gd.set_string(self.ui.name, "text", lb.text(&name))
     address := gd.line_edit_get_text(self.ui.address)
     defer gd.free_string(address)
     host := strings.trim_space(gd.gd_string_to_odin(address))
@@ -902,7 +902,7 @@ paint :: proc(self: ^ReplayQuickdraw) {
         gd.set_string(
             cast(gd.Object)self.status,
             "text",
-            fmt.ctprintf(
+            fmt.tprintf(
                 "HP %d   Gold %d   Kills %d   Deaths %d   %s",
                 player.hp,
                 player.gold,

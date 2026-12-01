@@ -220,7 +220,7 @@ update_hud :: proc(self: ^ArenaGame) {
     if self.hud_info != nil {
         gd.set_text(
             self.hud_info,
-            fmt.ctprintf("Lv %d   XP %d/%d   Kills %d", self.my_level, self.my_xp, XP_TO_LEVEL, self.kills),
+            fmt.tprintf("Lv %d   XP %d/%d   Kills %d", self.my_level, self.my_xp, XP_TO_LEVEL, self.kills),
         )
     }
 }
@@ -315,7 +315,7 @@ arena_game_ready :: proc(self: ^ArenaGame) {
         // Default the signaling URL field to the real value so a joiner usually only needs the room
         // code (it stays editable for other deploys).
         if self.url_edit != nil {
-            gd.set_text(self.url_edit, fmt.ctprintf("%s", self.url))
+            gd.set_text(self.url_edit, self.url)
         }
 
         if self.code_label != nil {
@@ -358,7 +358,7 @@ set_lobby_buttons_enabled :: proc(self: ^ArenaGame, enabled: bool) {
     }
 
     for name in ([]cstring{"SingleButton", "HostButton", "JoinButton"}) {
-        if b := gd.get_node(self.start_screen, name); b != nil {
+        if b := gd.get_node(self.start_screen, string(name)); b != nil {
             gd.set_bool(b, "disabled", !enabled)
         }
     }
@@ -488,7 +488,7 @@ start_session :: proc(self: ^ArenaGame) {
 
     when IS_WEB {
         ok :=
-            self.role == .Server ? gd.webrtc_host(self.owner, fmt.ctprintf("%s", self.url)) : gd.webrtc_join(self.owner, fmt.ctprintf("%s", self.url), fmt.ctprintf("%s", self.room))
+            self.role == .Server ? gd.webrtc_host(self.owner, self.url) : gd.webrtc_join(self.owner, self.url, self.room)
 
         if ok {
             log(fmt.tprintf("WEBRTC_%v_STARTED url=%s room=%s", self.role, self.url, self.room))
@@ -507,7 +507,7 @@ start_session :: proc(self: ^ArenaGame) {
                 gd.quit(self.owner, 1)
             }
         } else {
-            if gd.join(self.owner, fmt.ctprintf("%s", self.addr), self.port) {
+            if gd.join(self.owner, self.addr, self.port) {
                 log(fmt.tprintf("CLIENT_STARTED addr=%s port=%d", self.addr, self.port))
             } else {
                 log("CLIENT_FAIL")
@@ -536,7 +536,7 @@ lobby_web_update :: proc(self: ^ArenaGame) {
                 log(fmt.tprintf("ROOM_CODE %s", code)) // headless driver scrapes this
 
                 if !self.headless && self.code_label != nil {
-                    gd.set_text(self.code_label, fmt.ctprintf("ROOM CODE:  %s   (share with a friend)", code))
+                    gd.set_text(self.code_label, fmt.tprintf("ROOM CODE:  %s   (share with a friend)", code))
                 }
             }
         }
@@ -551,7 +551,7 @@ lobby_web_update :: proc(self: ^ArenaGame) {
         }
 
         if reason := gd.webrtc_error_reason(self.owner); reason != "" {
-            gd.set_text(self.status, fmt.ctprintf("Error: %s", reason))
+            gd.set_text(self.status, fmt.tprintf("Error: %s", reason))
             return
         }
 
@@ -564,7 +564,7 @@ lobby_web_update :: proc(self: ^ArenaGame) {
                 gd.set_text(self.status, "Hosting — contacting signaling server...")
             }
         } else {
-            gd.set_text(self.status, fmt.ctprintf("Joining room %s...", self.room))
+            gd.set_text(self.status, fmt.tprintf("Joining room %s...", self.room))
         }
     }
 }
@@ -1001,7 +1001,7 @@ free_play_tick :: proc(self: ^ArenaGame, delta: f64) {
 @(private = "file")
 read_lobby_url :: proc(self: ^ArenaGame) {
     if self.url_edit != nil {
-        if t := gd.get_text(self.url_edit); len(t) > 0 {
+        if t := gd.get_text(self.url_edit, context.allocator); len(t) > 0 {
             self.url = t
         }
     }
@@ -1035,7 +1035,7 @@ arena_game_on_host :: proc(self: ^ArenaGame) {
 @(gd_method, gd_connect = "StartScreen/JoinButton:pressed")
 arena_game_on_join :: proc(self: ^ArenaGame) {
     if self.room_edit != nil {
-        if t := gd.get_text(self.room_edit); len(t) > 0 {
+        if t := gd.get_text(self.room_edit, context.allocator); len(t) > 0 {
             self.room = t
         }
     }
@@ -1118,7 +1118,7 @@ lobby_reset :: proc(self: ^ArenaGame, reason: string) {
     }
 
     if self.status != nil {
-        gd.set_text(self.status, fmt.ctprintf("Connection failed (%s). Pick Host or Join to try again.", reason))
+        gd.set_text(self.status, fmt.tprintf("Connection failed (%s). Pick Host or Join to try again.", reason))
     }
 
     log(fmt.tprintf("LOBBY_RESET reason=%s count=%d", reason, self.reset_count))

@@ -25,7 +25,7 @@ import gd "godot:godot"
 //         pos := gd.node2d_get_global_position(p.owner) // engine calls via the owner
 //     }
 scripts_in_group :: proc(node: gd.Node, group: cstring, $S: typeid, allocator := context.temp_allocator) -> []^S {
-    members := gd.nodes_in_group(node, group, context.temp_allocator)
+    members := gd.nodes_in_group(node, string(group), context.temp_allocator)
     out := make([dynamic]^S, 0, len(members), allocator)
 
     for m in members {

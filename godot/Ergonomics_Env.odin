@@ -14,8 +14,8 @@ import "core:strconv"
 // The environment variable's value, `fallback` when unset/empty. The result
 // is allocated from `allocator` (temp by default — copy it if you keep it)
 // and is never truncated.
-env_string :: proc(name: cstring, fallback := "", allocator := context.temp_allocator) -> string {
-    key := new_string_cstring(name)
+env_string :: proc(name: string, fallback := "", allocator := context.temp_allocator) -> string {
+    key := new_string_odin(name)
     defer free_string(key)
     env := os_get_environment(singleton_os(), key)
     defer free_string(env)
@@ -24,7 +24,7 @@ env_string :: proc(name: cstring, fallback := "", allocator := context.temp_allo
 }
 
 // The environment variable parsed as an int, `fallback` when unset/unparsable.
-env_int :: proc(name: cstring, fallback := 0) -> int {
+env_int :: proc(name: string, fallback := 0) -> int {
     if v, ok := strconv.parse_int(env_string(name, "")); ok {
         return v
     }

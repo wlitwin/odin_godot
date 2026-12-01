@@ -135,7 +135,7 @@ duel_online_frame :: proc(self: ^ReplayDuel) {
     }
 
     if !self.online_launched {
-        gd.set_string(self.status, "text", fmt.ctprintf("%s", rgd.p2p_party_message(o)))
+        gd.set_string(self.status, "text", rgd.p2p_party_message(o))
 
         if o.party.invited {
             gd.set_string(

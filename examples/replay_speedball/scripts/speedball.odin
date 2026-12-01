@@ -645,7 +645,7 @@ paint :: proc(self: ^ReplaySpeedball, frame: r.Frame(game.World), dt: f64) {
     gd.set_string(
         cast(gd.Object)self.status,
         "text",
-        fmt.ctprintf(
+        fmt.tprintf(
             "LEFT %d — %d RIGHT   %s",
             score.left,
             score.right,

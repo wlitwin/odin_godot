@@ -93,8 +93,8 @@ debug_playback_init :: proc(p: ^Debug_Playback($S, $I, $E), parent: gd.Node) -> 
         button := gd.new_button()
         c.buttons[index] = button
         gd.add_child(index == 0 || index == 4 ? cast(gd.Node)bar : cast(gd.Node)row, button)
-        gd.set_string(button, "text", label)
-        gd.set_string(button, "name", names[index])
+        gd.set_string(button, "text", string(label))
+        gd.set_string(button, "name", string(names[index]))
         gd.control_set_focus_mode(button, .Focus_None)
         c.callbacks[index] = {c, index}
         info := gdext.ExtensionCallableCustomInfo2 {
@@ -196,18 +196,18 @@ debug_playback_frame :: proc(
         if result.accepted {
             p.loads += 1
             c.details = p.player.capture.ready
-            gd.set_string(c.report, "text", fmt.ctprintf("%s", p.player.report))
+            gd.set_string(c.report, "text", p.player.report)
             gd.set_string(
                 c.status,
                 "text",
-                p.player.capture.ready ? fmt.ctprintf("Replay mismatch at tick %d", p.player.capture.result.tick) : "Verified recording",
+                p.player.capture.ready ? fmt.tprintf("Replay mismatch at tick %d", p.player.capture.result.tick) : "Verified recording",
             )
             gd.range_set_min(c.slider, 0)
             gd.range_set_max(c.slider, f64(p.player.recording.header.head - p.player.recording.base.tick))
             gd.range_set_value(c.slider, f64(p.player.selected - p.player.recording.base.tick))
         } else {
             p.rejections += 1
-            gd.set_string(c.status, "text", fmt.ctprintf("Open rejected: %v", result.result.error))
+            gd.set_string(c.status, "text", fmt.tprintf("Open rejected: %v", result.result.error))
         }
 
         p.owns_pause = p.player.recording.ready
@@ -262,7 +262,7 @@ debug_playback_frame :: proc(
         gd.set_string(
             c.range_label,
             "text",
-            fmt.ctprintf("Recording tick %d | %d..%d | expected frames", p.player.selected, first, last),
+            fmt.tprintf("Recording tick %d | %d..%d | expected frames", p.player.selected, first, last),
         )
 
         if edges[3] {

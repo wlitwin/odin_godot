@@ -47,7 +47,7 @@ string_call :: proc(world: gd.Object, method: cstring, allocator: mem.Allocator)
         return nil, .Missing_Method
     }
 
-    value := gd.vcall(world, method)
+    value := gd.vcall(world, string(method))
     defer gd.variant_destroy(&value)
 
     if value.type != .String {

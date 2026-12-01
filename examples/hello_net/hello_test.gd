@@ -86,7 +86,10 @@ func _process(_delta: float) -> bool:
 	match phase:
 		"boot":
 			# Both squares up on this screen (the guest's is spawned when it joins).
-			if game.probe_player_count() == 2:
+			# Both squares exist and play has begun. An authority's own first spawn
+			# turns the phase to Playing on its next network frame, so the squares
+			# can exist one frame before the lobby hides.
+			if game.probe_player_count() == 2 and game.probe_phase() == PLAYING:
 				var colors: Array[Color] = []
 				for body in game.get_node("World").get_children():
 					colors.append(body.get_node("Skin").color)

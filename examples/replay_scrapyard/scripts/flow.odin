@@ -16,7 +16,7 @@ flow_ready :: proc(self: ^ReplayScrapyard) {
         for column in 0 ..< 8 {
             self.tally_cells[row][column] = cast(gd.Label)gd.get_node(
                 self.owner,
-                fmt.ctprintf("UI/Tally/Column/Grid/Row%d_%d", row, column),
+                fmt.tprintf("UI/Tally/Column/Grid/Row%d_%d", row, column),
             )
         }
     }
@@ -90,7 +90,7 @@ flow_input :: proc(self: ^ReplayScrapyard, typing: bool) {
 }
 
 flow_note :: proc(self: ^ReplayScrapyard, text: cstring) {
-    gd.set_string(self.notice_label, "text", text)
+    gd.set_string(self.notice_label, "text", string(text))
     self.notice_until = gd.time_get_ticks_msec(gd.singleton_time()) + 4000
     gd.canvas_item_set_visible(self.notice_label, true)
 }
@@ -112,17 +112,17 @@ flow_paint :: proc(self: ^ReplayScrapyard, w: ^game.World) {
             }
 
             p := player
-            gd.set_string(self.tally_cells[row][0], "text", fmt.ctprintf("%s", game.name_string(&p.profile.name)))
+            gd.set_string(self.tally_cells[row][0], "text", game.name_string(&p.profile.name))
             values := [5]u32{p.kills, p.damage, p.healed, p.scrap, p.cores}
 
             for value, column in values {
-                gd.set_string(self.tally_cells[row][column + 1], "text", fmt.ctprintf("%d", value))
+                gd.set_string(self.tally_cells[row][column + 1], "text", fmt.tprintf("%d", value))
             }
 
             // The original registers deaths but never credits player downs as deaths.
             gd.set_string(self.tally_cells[row][6], "text", "0")
             ping := dg.read(&self.diagnostics, u16(row + 1))
-            gd.set_string(self.tally_cells[row][7], "text", ping.known ? fmt.ctprintf("%d", ping.round_trip_ms) : "--")
+            gd.set_string(self.tally_cells[row][7], "text", ping.known ? fmt.tprintf("%d", ping.round_trip_ms) : "--")
         }
     }
 

@@ -786,7 +786,7 @@ wire_listen :: proc "contextless" (
             continue
         }
 
-        callback := gd.callable(cast(gd.Object)wire.node, method)
+        callback := gd.callable(cast(gd.Object)wire.node, string(method))
         signal := gd.sname(signal_names[i])
 
         if gd.object_is_connected(cast(gd.Object)mp, signal, callback) {

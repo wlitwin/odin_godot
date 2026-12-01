@@ -286,7 +286,7 @@ netgraph_refresh :: proc(ng: ^Netgraph, stats: Net_Stats) {
     ng.warn_seen = warn
     ng.warn_primed = true
 
-    gd.set_string(cast(gd.Object)ng.label, "text", fmt.ctprintf("%s", strings.to_string(b)))
+    gd.set_text(ng.label, strings.to_string(b))
 }
 
 // The connection-quality word: loss trumps everything (a lossy link feels

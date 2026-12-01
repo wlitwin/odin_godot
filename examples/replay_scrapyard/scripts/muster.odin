@@ -27,7 +27,7 @@ muster_ready :: proc(self: ^ReplayScrapyard) {
     m := &self.muster
 
     for &row, i in m.rows {
-        row.root = cast(gd.Control)gd.get_node(self.owner, fmt.ctprintf("UI/Lobby/Scroll/Layout/Roster/Row%d", i))
+        row.root = cast(gd.Control)gd.get_node(self.owner, fmt.tprintf("UI/Lobby/Scroll/Layout/Roster/Row%d", i))
         row.body = cast(gd.Sprite2d)gd.get_node(row.root, "Body")
         row.name = cast(gd.Label)gd.get_node(row.root, "Name")
         row.iron = cast(gd.Label)gd.get_node(row.root, "Iron")
@@ -46,14 +46,14 @@ muster_ready :: proc(self: ^ReplayScrapyard) {
     }
 
     for path, i in paths {
-        m.buttons[i] = cast(gd.Button)gd.get_node(self.owner, fmt.ctprintf("UI/Lobby/Scroll/Layout/%s", path))
+        m.buttons[i] = cast(gd.Button)gd.get_node(self.owner, fmt.tprintf("UI/Lobby/Scroll/Layout/%s", path))
         gd.base_button_set_disabled(m.buttons[i], true)
     }
 
     methods := [4]cstring{"on_look_prev", "on_iron_prev", "on_ability0_prev", "on_ability1_prev"}
 
     for method, i in methods {
-        gd.connect_to(m.buttons[i * 2], "pressed", self.owner, method)
+        gd.connect_to(m.buttons[i * 2], "pressed", self.owner, string(method))
     }
 
     m.ready = cast(gd.Button)gd.get_node(self.owner, "UI/Lobby/Scroll/Layout/Actions/Ready")
@@ -63,7 +63,7 @@ muster_ready :: proc(self: ^ReplayScrapyard) {
 
     for section in ([5]cstring{"Roster", "Picks", "Abilities", "Picked", "Actions"}) {
         gd.canvas_item_set_visible(
-            cast(gd.Canvas_Item)gd.get_node(self.owner, fmt.ctprintf("UI/Lobby/Scroll/Layout/%s", section)),
+            cast(gd.Canvas_Item)gd.get_node(self.owner, fmt.tprintf("UI/Lobby/Scroll/Layout/%s", section)),
             false,
         )
     }
@@ -281,7 +281,7 @@ muster_paint :: proc(self: ^ReplayScrapyard, world: ^game.World, seat: u16, insi
         message = "Readying your kit before the drop…"
     }
 
-    gd.set_string(gd.get_node(self.owner, "UI/Lobby/Scroll/Layout/Note"), "text", message)
+    gd.set_string(gd.get_node(self.owner, "UI/Lobby/Scroll/Layout/Note"), "text", string(message))
 }
 
 muster_paint_sections :: proc(self: ^ReplayScrapyard, pickable: bool) {
@@ -292,7 +292,7 @@ muster_paint_sections :: proc(self: ^ReplayScrapyard, pickable: bool) {
 
     for section in ([4]cstring{"Picks", "Abilities", "Picked", "Actions"}) {
         gd.canvas_item_set_visible(
-            cast(gd.Canvas_Item)gd.get_node(self.owner, fmt.ctprintf("UI/Lobby/Scroll/Layout/%s", section)),
+            cast(gd.Canvas_Item)gd.get_node(self.owner, fmt.tprintf("UI/Lobby/Scroll/Layout/%s", section)),
             pickable,
         )
     }
@@ -316,7 +316,7 @@ muster_paint_roster :: proc(self: ^ReplayScrapyard, world: ^game.World, seat: u1
         gd.set_string(
             row.name,
             "text",
-            fmt.ctprintf("%s%s", game.name_string(&player.profile.name), mine ? "  (you)" : ""),
+            fmt.tprintf("%s%s", game.name_string(&player.profile.name), mine ? "  (you)" : ""),
         )
         iron := player.in_yard ? player.gun_id : claim.iron
         first := claim.abilities[0] == 0 ? u8(1) : claim.abilities[0]
@@ -324,7 +324,7 @@ muster_paint_roster :: proc(self: ^ReplayScrapyard, world: ^game.World, seat: u1
         gd.set_string(
             row.iron,
             "text",
-            fmt.ctprintf(
+            fmt.tprintf(
                 "%s · %s / %s",
                 content.name_string(&world.catalog.guns[iron].name),
                 content.name_string(&world.catalog.abilities[first].name),
@@ -371,7 +371,7 @@ muster_paint_choices :: proc(self: ^ReplayScrapyard, world: ^game.World) {
     gd.set_string(
         self.picked_label,
         "text",
-        fmt.ctprintf(
+        fmt.tprintf(
             "%s · %s%s\nQ: %s%s · E: %s%s",
             skin,
             mask & 2 != 0 ? "By seat: " : "",

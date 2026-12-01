@@ -155,7 +155,7 @@ lv_make_function :: proc "c" (instance: gdext.ExtensionClassInstancePtr, args: [
     generated := source.make_function(info, name, parameters, editor_bindings(), context.temp_allocator)
 
     if generated == "" {
-        godot.error(fmt.ctprintf("Cannot create Odin callback %s: %s.", name, source.callback_problem(info, name)))
+        godot.error(fmt.tprintf("Cannot create Odin callback %s: %s.", name, source.callback_problem(info, name)))
     }
 
     ret_string(ret, godot.new_string_odin(generated))

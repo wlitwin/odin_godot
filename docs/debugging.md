@@ -156,8 +156,8 @@ Debugging support depends on the IDE:
 
 Logging helpers live in
 [`godot/Ergonomics_Debug.odin`](https://github.com/wlitwin/odin_godot/blob/main/godot/Ergonomics_Debug.odin), mirrored in
-`bindgen/upstream/godot/` so they survive binding regeneration. They convert
-`cstring -> String -> Variant -> gd_*` in a single call:
+`bindgen/upstream/godot/` so they survive binding regeneration. They take an Odin
+`string` and convert `string -> String -> Variant -> gd_*` in a single call:
 
 ```odin
 import gd "godot:godot"
@@ -186,13 +186,13 @@ output, call Odin's `core:fmt` first, then print:
 import "core:fmt"
 import gd "godot:godot"
 
-gd.print(fmt.ctprintf("score=%d at %v", score, self.owner_pos))  // ctprintf -> cstring (temp-allocated)
-gd.print_str(fmt.tprintf("hp=%d/%d", hp, max_hp))                // tprintf -> string; print_str takes a string
+gd.print(fmt.tprintf("score=%d at %v", score, self.owner_pos))
+gd.error(fmt.tprintf("hp=%d/%d out of range", hp, max_hp))
 ```
 
-`ctprintf` returns a temp-allocated `cstring` (freed at the next `free_all(context.temp_allocator)`),
-which is exactly what `gd.print` wants. `tprintf` returns a temp `string`, which you pass
-to `gd.print_str` / `gd.error_str` / `gd.warn_str`.
+`tprintf` returns a `string` allocated from `context.temp_allocator`, which the core
+resets once per frame. The helpers copy the text into the engine before they
+return, so a temporary string is all they need.
 
 ---
 

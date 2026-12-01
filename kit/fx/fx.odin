@@ -145,7 +145,7 @@ floats_destroy :: proc(fx: ^Floats) {
 // by the engine; temp-allocated text is fine.
 float_text :: proc(fx: ^Floats, parent: gd.Node, x, y: f32, text: cstring, color := gd.Color{1, 1, 1, 1}) {
     l := gd.new_label()
-    gd.set_text(cast(gd.Object)l, text)
+    gd.set_text(cast(gd.Object)l, string(text))
     gd.add_child(parent, cast(gd.Node)l)
     gd.control_set_position(cast(gd.Control)l, {x, y}, false)
     gd.canvas_item_set_modulate(cast(gd.Canvas_Item)l, color)

@@ -17,7 +17,7 @@ get_input_vector :: proc "contextless" (
     static: bool,
 ) -> godot.Vector2 {
     if static {
-        return godot.get_vector(negative_x, positive_x, negative_y, positive_y)
+        return godot.get_vector(string(negative_x), string(positive_x), string(negative_y), string(positive_y))
     }
 
     negative_x_name := godot.new_string_name(negative_x, false)

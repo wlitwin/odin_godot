@@ -32,20 +32,13 @@ import binding "bindings"
 import "core:fmt"
 import "core:strings"
 
-// Set a node's "text" property from an Odin string. The package's PUBLIC API
-// speaks string, not cstring — callers use fmt.tprintf and never think about
-// NUL termination or c-allocator lifetimes.
+// Set a node's "text" property, skipping a nil node: a binding that violates the
+// adopt contract has already been reported, so painting it must not also crash.
 @(private)
 set_text :: proc(obj: gd.Object, text: string) {
-    if cast(rawptr)obj == nil {
-        return
-    } // a violated adopt contract already screamed; don't also crash
-
-    s := gd.new_string_odin(text)
-    defer gd.free_string(s)
-    sv := gd.variant_from_string(&s)
-    defer gd.variant_destroy(&sv)
-    gd.set_value(obj, "text", sv)
+    if cast(rawptr)obj != nil {
+        gd.set_text(obj, text)
+    }
 }
 
 // A list binding (the lobby's Players, the chat's Lines) is a text control or
@@ -270,8 +263,7 @@ lobby_code :: proc(l: ^Lobby) -> string {
         return ""
     }
 
-    raw := gd.get_string(cast(gd.Object)l.code_edit, "text", context.temp_allocator)
-    return strings.to_upper(strings.trim_space(raw), context.temp_allocator)
+    return strings.to_upper(strings.trim_space(gd.get_text(l.code_edit)), context.temp_allocator)
 }
 
 // Repaint the player list from a roster, in its row order: the leader

@@ -44,7 +44,7 @@ effect_route_load :: proc(
     per_tick: int = 40,
     allocator := context.allocator,
 ) -> bool {
-    packed := gd.load_scene(path)
+    packed := gd.load_scene(string(path))
 
     if packed == nil {
         return false

@@ -36,7 +36,7 @@ set_label :: proc(node: gd.Node, text: cstring) {
         return
     }
 
-    gd.set_text(node, text)
+    gd.set_text(node, string(text))
 }
 
 hud_process :: proc(self: ^Hud, delta: f64) {

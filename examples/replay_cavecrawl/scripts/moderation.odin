@@ -59,7 +59,7 @@ replay_cave_kick :: proc(self: ^ReplayCave, seat: gd.Int) {
         self.room.ready ? rgd.room_remove(&self.room, u16(seat)) : net.server_kick(&self.session.server, u16(seat), true)
 
     if error != .None {
-        gd.set_string(self.moderation.notice, "text", fmt.ctprintf("Could not remove player: %v", error))
+        gd.set_string(self.moderation.notice, "text", fmt.tprintf("Could not remove player: %v", error))
         return
     }
 

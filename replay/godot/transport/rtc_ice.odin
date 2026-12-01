@@ -189,7 +189,7 @@ rtc_ice_settings :: proc(environment: cstring) -> (string, Rtc_Ice_Error) {
         defer gd.free_string(text)
         json = gd.gd_string_to_odin(text)
     } else {
-        json = gd.env_string(environment, "")
+        json = gd.env_string(string(environment), "")
     }
 
     error := rtc_ice_validate(json)

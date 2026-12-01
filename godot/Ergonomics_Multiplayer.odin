@@ -2,8 +2,8 @@ package godot
 
 // Ergonomic helpers for ENet-based multiplayer / RPC — hand-written (like the other
 // Ergonomics_*.odin) and owned here (binding regeneration only rewrites *.gen.odin).
-// RPC method names are interned as STATIC StringNames — pass string literals only (see the
-// interning note in Ergonomics.odin). Addresses may be dynamic (freed here).
+// RPC method names and addresses may be any Odin string (see the STRINGS note in
+// Ergonomics.odin).
 //
 // These collapse the host/join + peer-id + sender-id dance into a few readable lines so P2P
 // co-op netcode reads like:
@@ -77,7 +77,7 @@ host :: proc "contextless" (node: Node, port: int, max_peers := 32) -> bool {
 // MultiplayerAPI `connected_to_server` / `connection_failed` signal for the outcome.
 //
 //     if !gd.join(self.owner, "127.0.0.1", 7777) { gd.error("could not start client") }
-join :: proc "contextless" (node: Node, address: cstring, port: int) -> bool {
+join :: proc "contextless" (node: Node, address: string, port: int) -> bool {
     when ODIN_ARCH == .wasm32 || ODIN_ARCH == .wasm64p32 {
         return false // ENet is not in the web export; WebRTC comes later.
     } else {
@@ -89,7 +89,7 @@ join :: proc "contextless" (node: Node, address: cstring, port: int) -> bool {
 
         ref_counted_init_ref(peer)
         defer release_ref(peer)
-        addr := new_string_cstring(address)
+        addr := new_string_odin(address)
         defer free_string(addr)
         err := e_net_multiplayer_peer_create_client(peer, addr, Int(port), 0, 0, 0, 0)
 
@@ -197,7 +197,7 @@ connected_peers :: proc(node: Node) -> []int {
 // Error. Thin sugar over connect_to(gd.multiplayer(node), ...):
 //
 //     gd.on_peer_connected(self.owner, "on_peer_joined")  // -> net_node_on_peer_joined(self, id)
-on_peer_connected :: proc "contextless" (node: Node, method: cstring) -> Error {
+on_peer_connected :: proc "contextless" (node: Node, method: string) -> Error {
     mp := node_get_multiplayer(node)
     defer release_ref(mp)
 
@@ -209,7 +209,7 @@ on_peer_connected :: proc "contextless" (node: Node, method: cstring) -> Error {
 }
 
 // on_peer_disconnected — `on_peer_connected` for the `peer_disconnected(id)` signal.
-on_peer_disconnected :: proc "contextless" (node: Node, method: cstring) -> Error {
+on_peer_disconnected :: proc "contextless" (node: Node, method: string) -> Error {
     mp := node_get_multiplayer(node)
     defer release_ref(mp)
 
@@ -222,19 +222,21 @@ on_peer_disconnected :: proc "contextless" (node: Node, method: cstring) -> Erro
 
 // rpc calls `method` (an `@(gd_rpc)` proc) on `node` across the network per the method's RPC
 // config (broadcast to the configured peers; with `call_local` it also runs locally). Thin
-// sugar over node_rpc that interns the method name for you — pass the payload as Variants:
+// sugar over node_rpc that builds the method name for you — pass the payload as Variants:
 //
 //     v := i64(7); fv := gd.variant_from(&v)
 //     gd.rpc(self.owner, "take_damage", fv)
-rpc :: proc "contextless" (node: Node, method: cstring, args: ..Variant) -> Error {
-    name := new_string_name_cstring(method, true)
+rpc :: proc "contextless" (node: Node, method: string, args: ..Variant) -> Error {
+    name := new_string_name_odin(method)
+    defer free_string_name(name)
     return node_rpc(node, name, ..args)
 }
 
 // rpc_id is `rpc` targeted at a single peer (`peer_id`; the server is always 1). Used for
 // client->server requests (e.g. `gd.rpc_id(self.owner, 1, "request_damage", ...)`):
-rpc_id :: proc "contextless" (node: Node, peer_id: int, method: cstring, args: ..Variant) -> Error {
-    name := new_string_name_cstring(method, true)
+rpc_id :: proc "contextless" (node: Node, peer_id: int, method: string, args: ..Variant) -> Error {
+    name := new_string_name_odin(method)
+    defer free_string_name(name)
     return node_rpc_id(node, Int(peer_id), name, ..args)
 }
 

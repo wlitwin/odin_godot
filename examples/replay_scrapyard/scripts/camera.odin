@@ -44,7 +44,7 @@ camera_paint :: proc(self: ^ReplayScrapyard, world: ^game.World, seat: u16) {
         player := world.players[target.seat - 1]
         name :=
             player.profile.name.count > 0 ? game.name_string(&player.profile.name) : fmt.tprintf("runner %d", target.seat)
-        gd.set_string(self.follow_label, "text", fmt.ctprintf("Watching %s", name))
+        gd.set_string(self.follow_label, "text", fmt.tprintf("Watching %s", name))
         gd.canvas_item_set_visible(self.follow_label, true)
     }
 }

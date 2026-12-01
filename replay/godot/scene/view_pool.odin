@@ -93,7 +93,7 @@ view_pool_load :: proc(
     binding: View_Binding(Value, Rig),
     allocator := context.allocator,
 ) -> bool {
-    scene := gd.load_scene(path)
+    scene := gd.load_scene(string(path))
 
     if scene == nil {
         return false

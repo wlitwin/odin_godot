@@ -138,10 +138,9 @@ replay_loot_paint :: proc(self: ^ReplayLoot) {
     }
 
     assert(scenegd.nodes_present(&self.views, instances[:n]))
-    gd.set_string(
+    gd.set_text(
         self.status,
-        "text",
-        fmt.ctprintf(
+        fmt.tprintf(
             "REPLAY / LOOT\nBlue inventory: %d   Orange inventory: %d\nSpace corrects the winner   Esc restarts\nEffects begun: %d   canceled: %d",
             frame.state.players[0].bag,
             frame.state.players[1].bag,

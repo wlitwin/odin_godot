@@ -85,7 +85,7 @@ kit_slice_ready :: proc(self: ^KitSlice) {
     self.label = cast(gd.Label)gd.get_node(self.owner, "HUD/Status")
 
     for &mesh, i in self.meshes {
-        mesh = cast(gd.Node3d)gd.get_node(self.owner, fmt.ctprintf("Bodies/B%d", i))
+        mesh = cast(gd.Node3d)gd.get_node(self.owner, fmt.tprintf("Bodies/B%d", i))
         self.spheres[i] = cast(gd.Node3d)gd.get_node(mesh, "Sphere")
         self.crates[i] = cast(gd.Node3d)gd.get_node(mesh, "Crate")
         self.capsules[i] = cast(gd.Node3d)gd.get_node(mesh, "Capsule")
@@ -104,7 +104,7 @@ kit_slice_ready :: proc(self: ^KitSlice) {
             "b3_wake",
             "b3_query",
         }) {
-        gd.add_action(action)
+        gd.add_action(string(action))
     }
 
     gd.action_add_key("b3_left", i64(gd.Key.Left))
@@ -338,7 +338,7 @@ kit_slice_process :: proc(self: ^KitSlice, delta: f64) {
     if rt.failed && !rt.scripted && rt.target == 0 {
         gd.set_text(
             self.label,
-            fmt.ctprintf(
+            fmt.tprintf(
                 "HOLD / %s / error %v wire %v — Reconnect or Reset",
                 role_name(rt.role),
                 rt.error,

@@ -125,7 +125,7 @@ debug_recording_frame :: proc(
         gd.set_string(
             debug.button,
             "tooltip_text",
-            fmt.ctprintf("Recording: %v | storage: %v", result.error, result.storage),
+            fmt.tprintf("Recording: %v | storage: %v", result.error, result.storage),
         )
     } else {
         debug.exports += 1
@@ -133,7 +133,7 @@ debug_recording_frame :: proc(
         gd.set_string(
             debug.button,
             "tooltip_text",
-            fmt.ctprintf(
+            fmt.tprintf(
                 "Ticks %d..%d | %d bytes | %s\nExports original recorded history; Apply changes only the preview until Branch.",
                 result.first,
                 result.last,

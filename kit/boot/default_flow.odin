@@ -84,7 +84,7 @@ launch_role :: proc(env: string) -> Launch_Role {
         return .Serve
     }
 
-    gd.warn(fmt.ctprintf("Unknown role %q: use host, join or serve", value))
+    gd.warn(fmt.tprintf("Unknown role %q: use host, join or serve", value))
     return .None
 }
 

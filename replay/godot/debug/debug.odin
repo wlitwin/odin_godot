@@ -100,7 +100,7 @@ debug_overlay_text :: proc(debug: ^Debug_Overlay, status: string) {
         status,
         debug.audit_message,
     )
-    gd.set_string(debug.label, "text", text)
+    gd.set_string(debug.label, "text", string(text))
 }
 
 debug_audit :: proc(debug: ^Debug_Overlay, timeline: ^r.Timeline($S, $I, $E), ticks: int = 120) {

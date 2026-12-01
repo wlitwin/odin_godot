@@ -152,7 +152,7 @@ resolve :: proc(root: gd.Node, expected: Kind) -> (result: Result) {
             continue
         }
 
-        value := gd.get_value(cast(gd.Object)result.component, spec.property)
+        value := gd.get_value(cast(gd.Object)result.component, string(spec.property))
         defer gd.variant_destroy(&value)
         path := gd.variant_to_node_path(&value)
         defer gd.free_node_path(path)

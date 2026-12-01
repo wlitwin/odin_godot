@@ -803,7 +803,7 @@ paint :: proc(self: ^ReplayClaimball, frame: r.Frame(game.World), dt: f64) {
     gd.set_string(
         cast(gd.Object)self.status,
         "text",
-        fmt.ctprintf("LEFT %d — %d RIGHT   %s", score.left, score.right, score.winner == 0 ? "" : "MATCH OVER"),
+        fmt.tprintf("LEFT %d — %d RIGHT   %s", score.left, score.right, score.winner == 0 ? "" : "MATCH OVER"),
     )
 }
 

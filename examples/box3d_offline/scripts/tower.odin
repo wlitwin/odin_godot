@@ -292,7 +292,7 @@ build_world :: proc(self: ^Box_Tower) -> bool {
 destroy_world :: proc(self: ^Box_Tower) {
     if self.world != 0 {
         if status := b.world_destroy(&self.world); status != .Ok {
-            gd.error(fmt.ctprintf("Box3D world_destroy failed: %v", status))
+            gd.error(fmt.tprintf("Box3D world_destroy failed: %v", status))
         }
     }
 
@@ -408,7 +408,7 @@ show_status :: proc(self: ^Box_Tower) {
         self.launched,
     )
     self.text[len(text)] = 0
-    gd.set_text(cast(gd.Object)self.status, cstring(raw_data(self.text[:])))
+    gd.set_text(cast(gd.Object)self.status, text)
 }
 
 // Report once, show the reason on screen and stop stepping.
@@ -421,8 +421,8 @@ fail :: proc(self: ^Box_Tower, what: string, status: b.Status) -> bool {
 
     message := fmt.bprintf(self.text[:len(self.text) - 1], "Box3D %s failed: %v%s", what, status, hint)
     self.text[len(message)] = 0
-    gd.error(cstring(raw_data(self.text[:])))
-    gd.set_text(cast(gd.Object)self.status, cstring(raw_data(self.text[:])))
+    gd.error(message)
+    gd.set_text(cast(gd.Object)self.status, message)
     self.failed = true
     return false
 }

@@ -37,7 +37,7 @@ replay_slopball_on_save :: proc(self: ^ReplaySlopball) -> bool {
     gd.set_string(
         self.ui.save_notice,
         "text",
-        fmt.ctprintf("Saved pitch · LEFT %d — %d RIGHT", frame.state.left, frame.state.right),
+        fmt.tprintf("Saved pitch · LEFT %d — %d RIGHT", frame.state.left, frame.state.right),
     )
     gd.print_str(fmt.tprintf("RSL_SAVED tick=%d hash=%d", self.shell.saved_tick, self.shell.saved_hash))
     return true

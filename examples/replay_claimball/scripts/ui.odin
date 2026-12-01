@@ -34,7 +34,7 @@ Claimball_UI :: struct {
 }
 
 ui_notice :: proc(self: ^ReplayClaimball, text: string) {
-    gd.set_string(self.ui.notice, "text", fmt.ctprintf("%s", text))
+    gd.set_string(self.ui.notice, "text", text)
 }
 
 ui_ready :: proc(self: ^ReplayClaimball) {
@@ -45,7 +45,7 @@ ui_ready :: proc(self: ^ReplayClaimball) {
     gd.connect_to(u.save, "pressed", self.owner, "on_save")
 
     for label, i in ([2]cstring{"Solo", "Host"}) {
-        u.resume[i] = cast(gd.Button)gd.get_node(self.owner, fmt.ctprintf("UI/Lobby/Column/Resume/%s", label))
+        u.resume[i] = cast(gd.Button)gd.get_node(self.owner, fmt.tprintf("UI/Lobby/Column/Resume/%s", label))
     }
 
     gd.connect_to(u.resume[0], "pressed", self.owner, "on_resume_solo")
@@ -69,7 +69,7 @@ ui_ready :: proc(self: ^ReplayClaimball) {
     for title in ([3]cstring{"PLAYER", "TEAM", "PING"}) {
         label := gd.new_label()
         gd.add_child(grid, label)
-        gd.set_string(label, "text", title)
+        gd.set_string(label, "text", string(title))
     }
 
     for row in 0 ..< game.SEATS {
@@ -83,11 +83,11 @@ ui_ready :: proc(self: ^ReplayClaimball) {
     }
 
     for label, i in ([4]cstring{"Solo", "Host", "Join", "Watch"}) {
-        u.entries[i] = cast(gd.Button)gd.get_node(self.owner, fmt.ctprintf("UI/Lobby/Column/Buttons/%s", label))
+        u.entries[i] = cast(gd.Button)gd.get_node(self.owner, fmt.tprintf("UI/Lobby/Column/Buttons/%s", label))
     }
 
     for method, i in ([4]cstring{"on_solo", "on_host", "on_join", "on_watch"}) {
-        gd.connect_to(u.entries[i], "pressed", self.owner, method)
+        gd.connect_to(u.entries[i], "pressed", self.owner, string(method))
     }
 
     gd.connect_to(u.start, "pressed", self.owner, "on_start")
@@ -160,7 +160,7 @@ replay_claimball_on_again :: proc(self: ^ReplayClaimball) {
     _, err := issue(self, game.Action{restart_round = frame.state.round})
 
     if err != .None {
-        gd.set_string(self.ui.chat_notice, "text", fmt.ctprintf("Could not restart: %v", err))
+        gd.set_string(self.ui.chat_notice, "text", fmt.tprintf("Could not restart: %v", err))
     }
 }
 
@@ -230,7 +230,7 @@ replay_claimball_on_chat :: proc(self: ^ReplayClaimball, text: string) {
         gd.control_release_focus(self.ui.chat_input)
         gd.set_string(self.ui.chat_notice, "text", "")
     } else {
-        gd.set_string(self.ui.chat_notice, "text", fmt.ctprintf("Not sent: %v", result))
+        gd.set_string(self.ui.chat_notice, "text", fmt.tprintf("Not sent: %v", result))
     }
 }
 
@@ -295,7 +295,7 @@ ui_frame :: proc(self: ^ReplayClaimball) {
 
     for node in ([3]cstring{"Name", "Address", "Buttons"}) {
         gd.canvas_item_set_visible(
-            cast(gd.Canvas_Item)gd.get_node(self.owner, fmt.ctprintf("UI/Lobby/Column/%s", node)),
+            cast(gd.Canvas_Item)gd.get_node(self.owner, fmt.tprintf("UI/Lobby/Column/%s", node)),
             !self.ready,
         )
     }
@@ -304,7 +304,7 @@ ui_frame :: proc(self: ^ReplayClaimball) {
 
     for node in ([2]cstring{"Saved", "Resume"}) {
         gd.canvas_item_set_visible(
-            cast(gd.Canvas_Item)gd.get_node(self.owner, fmt.ctprintf("UI/Lobby/Column/%s", node)),
+            cast(gd.Canvas_Item)gd.get_node(self.owner, fmt.tprintf("UI/Lobby/Column/%s", node)),
             !self.ready && !gd.IS_WEB,
         )
     }
@@ -406,7 +406,7 @@ ui_frame :: proc(self: ^ReplayClaimball) {
         }
     }
 
-    gd.set_string(u.roster, "text", fmt.ctprintf("%s", strings.to_string(builder)))
+    gd.set_string(u.roster, "text", strings.to_string(builder))
 }
 
 social_frame :: proc(self: ^ReplayClaimball) {
@@ -453,7 +453,7 @@ social_frame :: proc(self: ^ReplayClaimball) {
             }
         }
 
-        gd.set_string(u.chat_lines, "text", fmt.ctprintf("%s", strings.to_string(builder)))
+        gd.set_string(u.chat_lines, "text", strings.to_string(builder))
         u.revision = self.comms.history_serial
     }
 
@@ -465,7 +465,7 @@ social_frame :: proc(self: ^ReplayClaimball) {
         }
 
         if receipt.result != .None {
-            gd.set_string(u.chat_notice, "text", fmt.ctprintf("Message not sent: %v", receipt.result))
+            gd.set_string(u.chat_notice, "text", fmt.tprintf("Message not sent: %v", receipt.result))
         }
     }
 
@@ -480,7 +480,7 @@ social_frame :: proc(self: ^ReplayClaimball) {
     gd.set_string(
         gd.get_node(self.owner, "UI/Scoreboard/Column/Score"),
         "text",
-        fmt.ctprintf("LEFT %d — %d RIGHT", score.left, score.right),
+        fmt.tprintf("LEFT %d — %d RIGHT", score.left, score.right),
     )
 
     for player, i in frame.state.players {
@@ -495,14 +495,14 @@ social_frame :: proc(self: ^ReplayClaimball) {
         gd.set_string(
             u.cells[i][0],
             "text",
-            fmt.ctprintf("%s%s", lb.text(&frame.state.names[i]), player.connected ? "" : " (left)"),
+            fmt.tprintf("%s%s", lb.text(&frame.state.names[i]), player.connected ? "" : " (left)"),
         )
         gd.set_string(u.cells[i][1], "text", player.team == 1 ? "LEFT" : "RIGHT")
         ping := dg.read(&self.diagnostics, u16(i + 1))
         gd.set_string(
             u.cells[i][2],
             "text",
-            ping.known && player.connected ? fmt.ctprintf("%d", ping.round_trip_ms) : "—",
+            ping.known && player.connected ? fmt.tprintf("%d", ping.round_trip_ms) : "—",
         )
     }
 }

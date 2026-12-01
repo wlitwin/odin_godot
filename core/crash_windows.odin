@@ -317,7 +317,7 @@ crash_filter :: proc "system" (info: ^win32.EXCEPTION_POINTERS) -> win32.LONG {
     // Restore the previous filter before push_error: a fault in there goes to Godot's
     // handler, not back here.
     win32.SetUnhandledExceptionFilter(g_prev_filter)
-    godot.error(editor_crash_message(code))
+    godot.error(string(editor_crash_message(code)))
 
     // Chain: Godot's crash handler (or WER) still runs.
     if g_prev_filter != nil {

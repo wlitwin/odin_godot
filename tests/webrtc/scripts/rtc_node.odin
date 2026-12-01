@@ -56,7 +56,7 @@ rtc_node_echo :: proc(self: ^RtcNode, value: gd.Int) {
 // A non-empty `room` RESERVES that code with the relay (the migration handoff rides this).
 @(gd_method)
 rtc_node_start_host :: proc(self: ^RtcNode, url: gd.String, room: gd.String) {
-    if gd.webrtc_host(self.owner, _to_cstr(url), _to_cstr2(room)) {
+    if gd.webrtc_host(self.owner, string(_to_cstr(url)), string(_to_cstr2(room))) {
         gd.print("RTC_HOST_OK")
     } else {
         gd.print("RTC_HOST_FAIL")
@@ -66,7 +66,7 @@ rtc_node_start_host :: proc(self: ^RtcNode, url: gd.String, room: gd.String) {
 // start_join joins the WebRTC lobby (room CODE) as a client, connecting to the signaling URL.
 @(gd_method)
 rtc_node_start_join :: proc(self: ^RtcNode, url: gd.String, room: gd.String) {
-    if gd.webrtc_join(self.owner, _to_cstr(url), _to_cstr2(room)) {
+    if gd.webrtc_join(self.owner, string(_to_cstr(url)), string(_to_cstr2(room))) {
         gd.print("RTC_JOIN_OK")
     } else {
         gd.print("RTC_JOIN_FAIL")

@@ -10,12 +10,11 @@ import gdext "godot:gdext"
 // Every class handle (Node2d, Area2d, …) converts implicitly to `Object`, so the helpers
 // that take `Object` accept any handle (e.g. a script's `self.owner`) without a cast.
 //
-// NAME INTERNING: every helper that takes a name cstring (signal / method / action / group /
-// animation / property names) interns it as a STATIC StringName — per the GDExtension
-// contract the engine may keep that buffer for the lifetime of the program. So those name
-// arguments MUST be string literals (or other program-lifetime, never-freed ASCII cstrings);
-// do NOT pass `fmt.ctprintf`-built or otherwise dynamic strings. For a dynamic name, build it
-// yourself with `new_string_name_cstring(name, false)` and free it with `free_string_name`.
+// STRINGS: the helpers take Odin `string`s — a literal, a `fmt.tprintf` result, or any other
+// slice. Text, paths and names (signal / method / action / group / animation / property) are
+// copied into a temporary Godot String, StringName or NodePath for the engine call and
+// released before the helper returns, so the caller keeps ownership of its string and has
+// nothing to free.
 
 // variant_destroy releases the engine-side resources a Variant may hold (a String / Array /
 // Dictionary / Object reference, …). Variants holding POD content (ints, floats, vectors, …)
@@ -33,29 +32,22 @@ variant_destroy :: proc "contextless" (v: ^Variant) {
 //     gd.connect(self.owner, "body_entered", "collect")
 //
 // `method` must name a method the engine can dispatch (for an Odin script, a `@(gd_method)`).
-// `signal`/`method` must be string literals (they are interned — see the file header).
-connect :: proc "contextless" (obj: Object, signal: cstring, method: cstring, flags := i64(0)) -> Error {
-    s := new_string_name_cstring(signal, true)
-    m := new_string_name_cstring(method, true)
-    // The Callable is a ptrcall argument — the engine copies it into the connection, so our
-    // temporary still owns a Callable reference and must be released after the call.
-    cb := new_callable_object_string_name(obj, m)
-    defer free_callable(cb)
-    return object_connect(obj, s, cb, Int(flags))
+connect :: proc "contextless" (obj: Object, signal: string, method: string, flags := i64(0)) -> Error {
+    return connect_to(obj, signal, obj, method, flags)
 }
 
 // connect_to wires `emitter`'s `signal` to `target`'s method `method` (cross-object).
-// `signal`/`method` must be string literals (they are interned — see the file header).
 connect_to :: proc "contextless" (
     emitter: Object,
-    signal: cstring,
+    signal: string,
     target: Object,
-    method: cstring,
+    method: string,
     flags := i64(0),
 ) -> Error {
-    s := new_string_name_cstring(signal, true)
-    m := new_string_name_cstring(method, true)
-    cb := new_callable_object_string_name(target, m)
+    s := new_string_name_odin(signal)
+    defer free_string_name(s)
+    // The engine copies the Callable into the connection, so ours is released after the call.
+    cb := callable(target, method)
     defer free_callable(cb)
     return object_connect(emitter, s, cb, Int(flags))
 }
@@ -64,19 +56,18 @@ connect_to :: proc "contextless" (
 // callable: the engine passes it AFTER the signal's own args on every dispatch. This is
 // the mechanism behind the indexed `@(gd_connect="Panel/Choice%d:pressed")` form — N
 // sibling emitters share one handler, which tells them apart by the bound index (its
-// trailing parameter). `signal`/`method` must be string literals or otherwise
-// program-lifetime cstrings (interned; see the file header).
+// trailing parameter).
 connect_to_bound :: proc "contextless" (
     emitter: Object,
-    signal: cstring,
+    signal: string,
     target: Object,
-    method: cstring,
+    method: string,
     bound: i64,
     flags := i64(0),
 ) -> Error {
-    s := new_string_name_cstring(signal, true)
-    m := new_string_name_cstring(method, true)
-    cb := new_callable_object_string_name(target, m)
+    s := new_string_name_odin(signal)
+    defer free_string_name(s)
+    cb := callable(target, method)
     defer free_callable(cb)
     // bindv takes the bound args as an engine Array of Variants; every temporary here
     // is released once the engine holds its own copy inside the bound Callable.
@@ -92,11 +83,11 @@ connect_to_bound :: proc "contextless" (
 }
 
 // callable builds a Callable bound to `obj`'s method `method` (for connect/emit/Timer/etc.).
-// `method` must be a string literal (it is interned — see the file header). The returned
-// Callable is OWNED BY THE CALLER: release it with `free_callable` once the engine holds its
-// own copy (e.g. after the object_connect / timer call it was built for).
-callable :: proc "contextless" (obj: Object, method: cstring) -> Callable {
-    m := new_string_name_cstring(method, true)
+// The returned Callable is OWNED BY THE CALLER: release it with `free_callable` once the
+// engine holds its own copy (e.g. after the object_connect / timer call it was built for).
+callable :: proc "contextless" (obj: Object, method: string) -> Callable {
+    m := new_string_name_odin(method)
+    defer free_string_name(m)
     return new_callable_object_string_name(obj, m)
 }
 
@@ -115,30 +106,30 @@ is_editor :: proc "contextless" () -> bool {
     return bool(engine_is_editor_hint(singleton_engine()))
 }
 
-// sname interns a cstring as a Godot StringName — the concise inline form of
-// `new_string_name_cstring(name, true)`. The many bound methods that take a `String_Name`
-// (method / signal / action / animation / property names) almost always want a string LITERAL,
-// and `static = true` interns it once and keeps it. Use this when no higher-level `gd.*` helper
-// exists for the call:
+// sname interns a string literal as a Godot StringName — the concise inline form of
+// `new_string_name_cstring(name, true)` for bound methods that take a `String_Name` and have
+// no `gd.*` helper. The name is interned for the program's lifetime and never freed, so the
+// call needs no cleanup:
 //
 //     gd.animation_player_play(p, gd.sname("run"), -1, 1, false)
 //     gd.object_has_method(obj, gd.sname("attack"))
 //
 // CONTRACT: `name` MUST be a string literal (or another program-lifetime, never-freed cstring)
-// and ASCII — the engine may keep referencing the buffer forever. Do NOT pass a
-// `fmt.ctprintf`-built or otherwise dynamic cstring; for those use
-// `new_string_name_cstring(name, false)` + `free_string_name`.
+// and ASCII — the engine may keep referencing the buffer forever. For a name built at runtime
+// use `new_string_name_odin(name)` + `free_string_name`.
 sname :: proc "contextless" (name: cstring) -> String_Name {
     return new_string_name_cstring(name, true)
 }
 
-// gstr builds a Godot String from a cstring — the inline form of `new_string_cstring`, for the
-// bound methods that take a `String` (rather than a `String_Name`). The returned String is
-// OWNED BY THE CALLER — release it with `free_string` after the call that consumes it.
+// gstr builds a Godot String from an Odin string — the inline form of `new_string_odin`, for
+// bound methods that take a `String` and have no `gd.*` helper. The returned String is OWNED
+// BY THE CALLER — release it with `free_string` after the call that consumes it:
 //
-//     gd.label_set_text(lbl, gd.gstr("Score: 0"))   // or just gd.set_text(lbl, "Score: 0")
-gstr :: proc "contextless" (s: cstring) -> String {
-    return new_string_cstring(s)
+//     text := gd.gstr(name)
+//     defer gd.free_string(text)
+//     gd.option_button_add_item(menu, text, -1)
+gstr :: proc "contextless" (s: string) -> String {
+    return new_string_odin(s)
 }
 
 // normalized — value-form vector normalization (the generated `vector2_normalized`

@@ -719,7 +719,7 @@ paint :: proc(self: ^ReplayDuel, w: game.World) {
     gd.set_string(
         cast(gd.Object)self.status,
         "text",
-        fmt.ctprintf(
+        fmt.tprintf(
             "HP %d : %d   Kills %d : %d   Confirmed %d",
             w.fighters[0].hp,
             w.fighters[1].hp,
@@ -733,7 +733,7 @@ paint :: proc(self: ^ReplayDuel, w: game.World) {
 duel_fail :: proc(self: ^ReplayDuel, message: string) {
     self.failed = true
     gd.print_str(fmt.tprintf("REPLAY_DUEL_FAIL %s", message))
-    gd.set_string(cast(gd.Object)self.status, "text", fmt.ctprintf("Connection stopped: %s", message))
+    gd.set_string(cast(gd.Object)self.status, "text", fmt.tprintf("Connection stopped: %s", message))
 
     when !gd.IS_WEB {
         gd.scene_tree_quit(gd.get_tree(self.owner), 1)

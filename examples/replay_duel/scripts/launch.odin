@@ -14,7 +14,7 @@ import transportgd "godot:replay/godot/transport"
 duel_param :: proc(key: cstring, fallback: string = "") -> string {
     name := string(key)
     query := strings.to_lower(name[4:], context.temp_allocator)
-    return gd.launch_param(key, query, fallback)
+    return gd.launch_param(string(key), query, fallback)
 }
 
 duel_int :: proc(key: cstring, fallback: int) -> int {
@@ -75,7 +75,7 @@ duel_browser_rooms :: proc(self: ^ReplayDuel) {
             gd.set_string(
                 cast(gd.Object)self.room_label,
                 "text",
-                fmt.ctprintf("Room: %s    Watch: %s", self.rtc.room, self.watch_rtc.room),
+                fmt.tprintf("Room: %s    Watch: %s", self.rtc.room, self.watch_rtc.room),
             )
         }
     }

@@ -373,8 +373,8 @@ before calling them:
 
 ```odin
 import "core:fmt"
-gd.print(fmt.ctprintf("score=%d", score))   // ctprintf -> temp cstring, what gd.print wants
-gd.print_str(fmt.tprintf("hp=%d/%d", hp, max_hp))
+gd.print(fmt.tprintf("score=%d", score))          // tprintf -> temp-allocated string
+gd.warn(fmt.tprintf("hp=%d/%d", hp, max_hp))
 ```
 
 ### Native debugging with `lldb`

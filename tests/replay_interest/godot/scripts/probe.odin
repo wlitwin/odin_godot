@@ -153,7 +153,7 @@ interest_probe_process :: proc(self: ^InterestProbe, dt: f64) {
     gd.set_string(
         self.status,
         "text",
-        fmt.ctprintf(
+        fmt.tprintf(
             "%s  tick %d\nVisible objects: %x\nFinal effects: %d",
             self.role,
             frame.tick,

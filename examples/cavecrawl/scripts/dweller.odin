@@ -51,5 +51,5 @@ dweller_process :: proc(self: ^Dweller, delta: f64) {
         glyph = "\xF0\x9F\x92\xA8" // 💨
     }
 
-    gd.set_text(cast(gd.Object)self.glyph, glyph)
+    gd.set_text(cast(gd.Object)self.glyph, string(glyph))
 }

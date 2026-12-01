@@ -116,10 +116,10 @@ Shell :: struct($S, $C, $A, $E: typeid, $N: int) {
 // the config's prefix: <ENV>_<NAME>, then `--<name>`, then `?<name>=` on web.
 // "" counts as unset. Temp-allocated.
 setting :: proc(config: Config, name: string, fallback := "") -> string {
-    key: cstring
+    key: string
 
     if config.env != "" {
-        key = fmt.ctprintf("%s_%s", config.env, strings.to_upper(name, context.temp_allocator))
+        key = fmt.tprintf("%s_%s", config.env, strings.to_upper(name, context.temp_allocator))
     }
 
     return gd.launch_param(key, name, fallback)
@@ -184,8 +184,8 @@ open :: proc(
         path := setting(config, "save", fmt.tprintf("user://%s.replay", config.name))
     }
 
-    gd.set_string(u.save_path, "text", fmt.ctprintf("%s", path))
-    gd.set_string(u.address, "text", fmt.ctprintf("%s", setting(config, "address", "127.0.0.1")))
+    gd.set_text(u.save_path, path)
+    gd.set_text(u.address, setting(config, "address", "127.0.0.1"))
     gd.range_set_value(u.port, f64(setting_int(config, "port", config.port)))
     profile_open(s, persist)
     party_open(s)
@@ -359,7 +359,7 @@ role_parse :: proc(text: string) -> (rgd.Session_Role, bool) {
 // notice writes the lobby notice line.
 @(private)
 notice :: proc(s: ^Shell($S, $C, $A, $E, $N), text: string) {
-    gd.set_string(s.ui.notice, "text", fmt.ctprintf("%s", text))
+    gd.set_text(s.ui.notice, text)
 }
 
 @(private)
@@ -381,20 +381,20 @@ controls_find :: proc(u: ^Controls, owner: gd.Node, status: gd.Label) -> bool {
     missing: [dynamic]string
     missing.allocator = context.temp_allocator
 
-    find :: proc(owner: gd.Node, path: cstring, $T: typeid, missing: ^[dynamic]string) -> T {
-        np := gd.new_node_path_cstring(path)
+    find :: proc(owner: gd.Node, path: string, $T: typeid, missing: ^[dynamic]string) -> T {
+        np := gd.new_node_path_odin(path)
         defer gd.free_node_path(np)
         node := gd.node_get_node_or_null(owner, np)
 
         if node == nil {
-            append(missing, string(path))
+            append(missing, path)
             return nil
         }
 
         value, ok := gd.cast_class(node, T)
 
         if !ok {
-            append(missing, string(path))
+            append(missing, path)
         }
 
         return value
@@ -437,16 +437,12 @@ controls_find :: proc(u: ^Controls, owner: gd.Node, status: gd.Label) -> bool {
         return true
     }
 
-    message := gd.new_string_odin(
+    gd.error(
         fmt.tprintf(
             "Replay shell: missing or mistyped lobby controls: %s",
             strings.join(missing[:], ", ", context.temp_allocator),
         ),
     )
-    defer gd.free_string(message)
-    value := gd.variant_from_string(&message)
-    defer gd.variant_destroy(&value)
-    gd.gd_push_error(value)
     u^ = {}
     return false
 }

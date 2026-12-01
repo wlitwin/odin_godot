@@ -118,6 +118,18 @@ new_string_name_cstring :: proc "contextless" (from: cstring, static: bool) -> (
 
 
 /*
+Clones a UTF8 Odin string into a Godot Node_Path.
+
+Returns a Node_Path OWNED BY THE CALLER — release it with `free_node_path` when done.
+The intermediate Godot String is freed here (the Node_Path constructor copies it).
+*/
+new_node_path_odin :: proc "contextless" (from: string) -> Node_Path {
+    str := new_string_odin(from)
+    defer free_string(str)
+    return new_node_path_string(str)
+}
+
+/*
 Clones a UTF8 cstring into a Godot Node_Path.
 
 Returns a Node_Path OWNED BY THE CALLER — release it with `free_node_path` when done.

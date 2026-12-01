@@ -26,8 +26,8 @@ textures_load :: proc(t: ^Textures) -> bool {
     names := [3]string{"becca", "joe", "unknow"}
 
     for name, i in names {
-        t.idle[i] = cast(gd.Texture2d)gd.load(fmt.ctprintf("res://assets/gz2/runner_%s_idle.png", name))
-        t.run[i] = cast(gd.Texture2d)gd.load(fmt.ctprintf("res://assets/gz2/runner_%s_run.png", name))
+        t.idle[i] = cast(gd.Texture2d)gd.load(fmt.tprintf("res://assets/gz2/runner_%s_idle.png", name))
+        t.run[i] = cast(gd.Texture2d)gd.load(fmt.tprintf("res://assets/gz2/runner_%s_run.png", name))
 
         if t.idle[i] == nil || t.run[i] == nil {
             return false
@@ -199,7 +199,7 @@ paint :: proc(self: ^ReplayScrapyard, predicted, truth: ^r.Frame(game.World), dt
     scenery_gate_paint(self, w, seat, dt)
     transitions_paint(self.transitions, inside ? flow.derive(w, sample.tick, seat) : flow.View{})
     status = session_status(self, w, seat, inside, status)
-    gd.set_string(self.status, "text", status)
+    gd.set_string(self.status, "text", string(status))
     paint_profile_status(self)
     flow_paint(self, w)
 }
@@ -269,7 +269,7 @@ paint_ability_cooldowns :: proc(
         gd.set_string(
             self.ability_label,
             "text",
-            fmt.ctprintf(
+            fmt.tprintf(
                 "Q  %s  %.1fs   |   E  %s  %.1fs",
                 content.name_string(&w.catalog.abilities[first].name),
                 f32(player.ability_cd[0].remaining) / 60,

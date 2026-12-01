@@ -40,7 +40,7 @@ when !LEGACY {
             paint = proc(user: rawptr, rig: ^Typed_Rig, hp: i32) {
                 c := cast(^Typed_Counts)user
                 c.painted += 1
-                gd.set_text(rig.label, fmt.ctprintf("%d", hp))
+                gd.set_text(rig.label, fmt.tprintf("%d", hp))
             },
             frame = proc(user: rawptr, rig: ^Typed_Rig, hp: i32, dt: f64) {
                 (cast(^Typed_Counts)user).animated += 1

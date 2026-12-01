@@ -33,7 +33,7 @@ IS_WEB :: ODIN_ARCH == .wasm32 || ODIN_ARCH == .wasm64p32
 // differ on purpose: environment variables are conventionally UPPER_SNAKE and
 // project-prefixed (`COOP_ROLE`), arguments and query keys short and lower (`role`).
 launch_param :: proc(
-    env_key: cstring,
+    env_key: string,
     query_key: string,
     fallback := "",
     allocator := context.temp_allocator,
@@ -55,7 +55,7 @@ launch_param :: proc(
 
 // launch_int is launch_param parsed as an int, `fallback` when unset or
 // unparsable (the same rule as env_int).
-launch_int :: proc(env_key: cstring, query_key: string, fallback := 0) -> int {
+launch_int :: proc(env_key: string, query_key: string, fallback := 0) -> int {
     if v, ok := strconv.parse_int(launch_param(env_key, query_key)); ok {
         return v
     }

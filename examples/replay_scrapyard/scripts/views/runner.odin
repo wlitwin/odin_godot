@@ -134,7 +134,7 @@ runner_view_present :: proc(self: ^ScrapRunnerView, value: display.Runner_View) 
         text = fmt.ctprintf("Reviving %d%%", value.revive_percent)
     }
 
-    gd.set_string(self.label, "text", text)
+    gd.set_string(self.label, "text", string(text))
 }
 
 scrap_runner_view_process :: proc(self: ^ScrapRunnerView, dt: f64) {

@@ -101,7 +101,10 @@ func _process(_delta: float) -> bool:
 		frames_checked += 1
 	match phase:
 		"boot":
-			if game.probe_player_count() == 2:
+			# Both squares exist and play has begun. An authority's own first spawn
+			# turns the phase to Playing on its next network frame, so the squares
+			# can exist one frame before the lobby hides.
+			if game.probe_player_count() == 2 and game.probe_phase() == PLAYING:
 				var scenes := {}
 				_player_scenes(game, scenes)
 				if scenes.get("res://player.tscn", 0) != 1 or scenes.get("res://player_diamond.tscn", 0) != 1:

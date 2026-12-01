@@ -61,5 +61,5 @@ pickup_process :: proc(self: ^Pickup, delta: f64) {
         glyph = "" // grabbed; the despawn is on its way
     }
 
-    gd.set_text(cast(gd.Object)self.glyph, glyph)
+    gd.set_text(cast(gd.Object)self.glyph, string(glyph))
 }

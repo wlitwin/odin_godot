@@ -28,7 +28,7 @@ param :: proc(key, fallback: string) -> string {
         value := gd.web_query(key)
         return value != "" ? value : fallback
     } else {
-        return gd.env_string(fmt.ctprintf("%s", key), fallback)
+        return gd.env_string(key, fallback)
     }
 }
 

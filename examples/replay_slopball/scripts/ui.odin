@@ -71,7 +71,7 @@ ui_ready :: proc(self: ^ReplaySlopball) -> bool {
     gd.connect_to(u.save, "pressed", self.owner, "on_save")
 
     for label, i in ([2]cstring{"Solo", "Host"}) {
-        u.resume[i] = cast(gd.Button)gd.get_node(lobby, fmt.ctprintf("Column/Resume/%s", label))
+        u.resume[i] = cast(gd.Button)gd.get_node(lobby, fmt.tprintf("Column/Resume/%s", label))
     }
 
     gd.connect_to(u.resume[0], "pressed", self.owner, "on_resume_solo")
@@ -92,7 +92,7 @@ ui_ready :: proc(self: ^ReplaySlopball) -> bool {
     }
 
     for method, i in ([4]cstring{"on_solo", "on_host", "on_join", "on_watch"}) {
-        gd.connect_to(u.entries[i], "pressed", self.owner, method)
+        gd.connect_to(u.entries[i], "pressed", self.owner, string(method))
     }
 
     gd.connect_to(u.lobby.start_btn, "pressed", self.owner, "on_start")
@@ -238,7 +238,7 @@ replay_slopball_on_chat :: proc(self: ^ReplaySlopball, text: string) {
         kui.chat_sent(&self.ui.chat)
         gd.set_string(self.ui.chat_notice, "text", "")
     } else {
-        gd.set_string(self.ui.chat_notice, "text", fmt.ctprintf("Not sent: %v", result))
+        gd.set_string(self.ui.chat_notice, "text", fmt.tprintf("Not sent: %v", result))
     }
 }
 
@@ -357,17 +357,14 @@ ui_frame :: proc(self: ^ReplaySlopball) {
     gd.canvas_item_set_visible(u.lobby.root, !playing)
 
     for node in ([3]cstring{"Name", "Address", "Buttons"}) {
-        gd.canvas_item_set_visible(
-            cast(gd.Canvas_Item)gd.get_node(lobby, fmt.ctprintf("Column/%s", node)),
-            !self.ready,
-        )
+        gd.canvas_item_set_visible(cast(gd.Canvas_Item)gd.get_node(lobby, fmt.tprintf("Column/%s", node)), !self.ready)
     }
 
     gd.canvas_item_set_visible(u.leave, self.ready)
 
     for name in ([2]cstring{"Saved", "Resume"}) {
         gd.canvas_item_set_visible(
-            cast(gd.Canvas_Item)gd.get_node(lobby, fmt.ctprintf("Column/%s", name)),
+            cast(gd.Canvas_Item)gd.get_node(lobby, fmt.tprintf("Column/%s", name)),
             !self.ready && !gd.IS_WEB,
         )
     }
@@ -474,7 +471,7 @@ social_frame :: proc(self: ^ReplaySlopball) {
         }
 
         if receipt.result != .None {
-            gd.set_string(u.chat_notice, "text", fmt.ctprintf("Message not sent: %v", receipt.result))
+            gd.set_string(u.chat_notice, "text", fmt.tprintf("Message not sent: %v", receipt.result))
         }
     }
 
@@ -489,7 +486,7 @@ social_frame :: proc(self: ^ReplaySlopball) {
     gd.set_string(
         gd.get_node(u.score.root, "Column/Score"),
         "text",
-        fmt.ctprintf("LEFT %d — %d RIGHT", score.left, score.right),
+        fmt.tprintf("LEFT %d — %d RIGHT", score.left, score.right),
     )
     kui.score_refresh(&u.score, pitch_roster(self, &frame.state))
 }

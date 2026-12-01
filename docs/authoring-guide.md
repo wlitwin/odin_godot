@@ -1244,9 +1244,9 @@ it; see [Class handles](#class-handles).
 | Poll an action | `gd.is_action_pressed("fire")` · `gd.is_action_just_pressed("jump")` · `gd.is_action_just_released("jump")` · `gd.get_action_strength("accelerate")` |
 | Movement input | `x := gd.get_axis("ui_left", "ui_right")` · `v := gd.get_vector("ui_left", "ui_right", "ui_up", "ui_down")` |
 | Synthesize input | `gd.action_press("fire", 0.8)` · `gd.action_release("fire")` |
-| Intern a name inline | `gd.sname("run")` → `String_Name` · `gd.gstr("text")` → `String` (for raw calls with no `gd.*` wrapper) |
+| Intern a name inline | `gd.sname("run")` → `String_Name` (literals only) · `gd.gstr(text)` → owned `String` (for raw calls with no `gd.*` wrapper) |
 | Running in the editor? | `if gd.is_editor() { ... }` (wraps `Engine.is_editor_hint()`) |
-| Set / get a control's text | `gd.set_text(self.label, "Score: 0")` · `s := gd.get_text(self.label)` (any Control with a `text` property) |
+| Set / get a control's text | `gd.set_text(self.label, fmt.tprintf("Score: %d", score))` · `s := gd.get_text(self.edit)` (any Control with a `text` property; `s` is temp-allocated) |
 | Play / stop an animation | `gd.animation_play(self.anim, "run")` · `gd.animation_stop(self.anim)` · `gd.is_animation_playing(self.anim)` |
 | Play / stop an AnimatedSprite2D | `gd.sprite_play(self.spr, "idle")` · `gd.sprite_stop(self.spr)` · `gd.is_sprite_playing(self.spr)` |
 | Play / stop audio | `gd.audio_play(self.sfx)` · `gd.audio_stop(self.sfx)` (positional: `gd.audio_play2d` / `gd.audio_stop2d`) |
@@ -1258,35 +1258,45 @@ it; see [Class handles](#class-handles).
 GDScript (`ProjectSettings.get_setting`, `InputMap.has_action`, `Input.is_action_pressed`)
 but do not persist to `project.godot`. Register them during an autoload's
 `_ready`, as shown below. `gd.get_setting_string` allocates its returned string
-in `context.allocator`; the other setting and action helpers are
+from `context.temp_allocator`; the other setting and action helpers are
 `proc "contextless"`.
 
-All helpers are `proc "contextless"` except the ones that allocate: `gd.get_string`
-(returned Odin `string`, in `context.allocator` — `delete` it) and the slice-returning
-queries `gd.nodes_in_group` / `gd.array_unpack` / `rt.scripts_in_group` (in
-`context.temp_allocator` by default; iterate before the temporary storage is
-reset, or pass a persistent allocator to retain the slice). Script procedures
+All helpers are `proc "contextless"` except the ones that allocate: the
+string readers `gd.get_string` / `gd.get_text` / `gd.get_setting_string` /
+`gd.vcall_str` and the slice-returning queries `gd.nodes_in_group` /
+`gd.array_unpack` / `rt.scripts_in_group`. They allocate from
+`context.temp_allocator` by default: use the result this frame, or pass a
+persistent allocator to keep it. Script procedures
 run with a context set, so they can call either form. For a script-declared
 signal field, prefer the generated typed `<struct_snake>_emit_<field>` helper.
 Use `gd.emit_args` for by-name dispatch. Both `gd.emit` and `emit_args` use a
 Variant call because Godot's `emit_signal` is a vararg method and cannot use
 the pointer-call path.
 
-The helpers above accept Odin `cstring`s and create the Godot `String` or
-`String_Name` internally. For a raw bound method without a helper, create
-those values with `gd.sname("…")` or `gd.gstr("…")`. Names for methods, signals,
-actions, animations, and properties usually take `String_Name`. The helper
-avoids spelling out `new_string_name_cstring(…, true)`:
+The helpers above take Odin `string`s — literals, `fmt.tprintf` results, or
+slices of your own buffers — and create and release the Godot `String`,
+`String_Name` or `NodePath` internally, so there is nothing to free at the call
+site. The generated bound methods take the engine types directly. For one
+without a helper, build a name with `gd.sname("…")` and a String with
+`gd.gstr(text)`. Names for methods, signals, actions, animations, and
+properties usually take `String_Name`:
 
 ```odin
 // raw call (no dedicated helper): intern the name inline
 if gd.object_has_method(enemy, gd.sname("take_damage")) {
     // ...
 }
+
+// raw call taking a String: the caller owns and frees it
+text := gd.gstr(player_name)
+defer gd.free_string(text)
+gd.option_button_add_item(self.menu, text, -1)
 ```
 
-`gd.sname` uses `static = true` (intern once, keep), correct for the string *literals* these
-calls almost always use.
+`gd.sname` interns the name for the program's lifetime (`static = true`), which
+is correct for the string *literals* these calls almost always use. For a name
+built at runtime, use `gd.new_string_name_odin(name)` and free it with
+`gd.free_string_name`.
 
 <a id="common-2d-transforms--moving--rotating-a-node2d"></a>
 
@@ -1431,9 +1441,11 @@ runtime:
   per frame from the main-thread frame pump, so never stash a temp pointer (including
   `fmt.tprintf`/`fmt.ctprintf` results) across frames. Copy anything you keep into
   `context.allocator` memory.
-- The caller frees strings allocated by `gd.get_string` and helpers
-  like it that return an Odin `string`. They allocate from `context.allocator`; use `delete(s)`
-  when you're done with it.
+- `gd.get_string` and the other helpers that return an Odin `string` allocate it from
+  `context.temp_allocator` unless you pass an allocator. Pass `context.allocator` for a
+  string you keep across frames, and `delete` it when you're done with it.
+- The `gd.*` helpers that take a string copy it into the engine before they return, so
+  temporary strings such as `fmt.tprintf(...)` results are valid arguments.
 - `gd.sname` uses `new_string_name_cstring(name, true)`:
   `static = true` hands Godot the cstring pointer to keep for the program's lifetime.
   Pass only string literals (or otherwise program-lifetime, ASCII) names; never a name

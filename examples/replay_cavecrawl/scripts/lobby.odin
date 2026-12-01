@@ -24,10 +24,10 @@ lobby_ready :: proc(self: ^ReplayCave) {
             {"Save", "on_save_button"},
         }) {
         gd.connect_to(
-            gd.get_node(self.owner, fmt.ctprintf("Lobby/Panel/Column/Buttons/%s", binding[0])),
+            gd.get_node(self.owner, fmt.tprintf("Lobby/Panel/Column/Buttons/%s", binding[0])),
             "pressed",
             self.owner,
-            binding[1],
+            string(binding[1]),
         )
     }
 
@@ -50,7 +50,7 @@ lobby_ready :: proc(self: ^ReplayCave) {
         enabled,
         initial,
     )
-    gd.set_string(self.lobby_address, "text", fmt.ctprintf("%s", cave_param("REPLAY_CAVE_ADDRESS", "127.0.0.1")))
+    gd.set_string(self.lobby_address, "text", cave_param("REPLAY_CAVE_ADDRESS", "127.0.0.1"))
     gd.range_set_value(self.lobby_port, f64(cave_int("REPLAY_CAVE_PORT", 49422)))
     lobby_frame(self)
 }
@@ -190,7 +190,7 @@ lobby_frame :: proc(self: ^ReplayCave) {
         }
 
         self.name_loaded = true
-        gd.set_string(self.lobby_name, "text", fmt.ctprintf("%s", lb.text(&self.profile_name)))
+        gd.set_string(self.lobby_name, "text", lb.text(&self.profile_name))
     }
 
     if self.lobby_panel == nil {
@@ -230,7 +230,7 @@ lobby_frame :: proc(self: ^ReplayCave) {
     configured := cave_int("REPLAY_CAVE_COORD_PORT", 0) > 0 || cave_param("REPLAY_CAVE_COORD_URL", "") != ""
 
     for name in ([4]cstring{"Solo", "Host", "Join", "Resume"}) {
-        button := cast(gd.Base_Button)gd.get_node(self.owner, fmt.ctprintf("Lobby/Panel/Column/Buttons/%s", name))
+        button := cast(gd.Base_Button)gd.get_node(self.owner, fmt.tprintf("Lobby/Panel/Column/Buttons/%s", name))
         visible := !self.ready
 
         if string(name) == "Resume" {
@@ -284,7 +284,7 @@ lobby_frame :: proc(self: ^ReplayCave) {
             )
         }
 
-        gd.set_string(self.lobby_roster, "text", fmt.ctprintf("%s", strings.to_string(builder)))
+        gd.set_string(self.lobby_roster, "text", strings.to_string(builder))
         gd.set_string(
             self.lobby_status,
             "text",

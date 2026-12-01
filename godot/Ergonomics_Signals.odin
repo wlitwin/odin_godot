@@ -18,7 +18,7 @@ import gdext "godot:gdext"
 // NOTE: this goes through the same `emit_signal` MethodBind varcall as `emit_args` (with no
 // payload). The generated `object_emit_signal` can't be used: it ptrcalls, and Godot rejects
 // ptrcall on the vararg `emit_signal` method ("ptrcall can't be used with vararg methods").
-emit :: proc "contextless" (obj: Object, signal: cstring) -> Error {
+emit :: proc "contextless" (obj: Object, signal: string) -> Error {
     return emit_args(obj, signal)
 }
 
@@ -56,11 +56,9 @@ _EMIT_MAX_ARGS :: 32
 //     v := i64(value)
 //     gd.emit_args(self.owner, "collected", gd.variant_from(&v))
 //
-// `signal` must be a string literal (it is interned as a static StringName — the engine may
-// keep the buffer forever; see gd.sname). Returns .Failed when the varcall itself is rejected
-// (bad argument types/count), otherwise Object::emit_signal's own Error (which reports a
-// misspelled/unknown signal name).
-emit_args :: proc "contextless" (obj: Object, signal: cstring, args: ..Variant) -> Error {
+// Returns .Failed when the varcall itself is rejected (bad argument types/count), otherwise
+// Object::emit_signal's own Error (which reports a misspelled/unknown signal name).
+emit_args :: proc "contextless" (obj: Object, signal: string, args: ..Variant) -> Error {
     _ensure_emit_bind()
 
     if _emit_bind == nil {
@@ -73,7 +71,8 @@ emit_args :: proc "contextless" (obj: Object, signal: cstring, args: ..Variant) 
         return .Err_Parameter_Range_Error
     }
 
-    sig_name := new_string_name_cstring(signal, true)
+    sig_name := new_string_name_odin(signal)
+    defer free_string_name(sig_name)
     sig_v := variant_from_string_name(&sig_name)
 
     buf: [_EMIT_MAX_ARGS]gdext.VariantPtr

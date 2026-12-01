@@ -60,7 +60,7 @@ Token_Options :: struct {
 
 token :: proc(opts: Token_Options, pid := u64(0)) -> u64 {
     if opts.env != "" {
-        if v := gd.env_string(opts.env); v != "" {
+        if v := gd.env_string(string(opts.env)); v != "" {
             return token_from_text(v)
         }
     }

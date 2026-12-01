@@ -57,7 +57,7 @@ open :: proc(self: ^ReplayScrapyard, role: rgd.Session_Role) {
         return
     }
 
-    gd.set_string(cast(gd.Object)self.status, "text", fmt.ctprintf("Joining the yard at :%d", options.port))
+    gd.set_string(cast(gd.Object)self.status, "text", fmt.tprintf("Joining the yard at :%d", options.port))
 }
 
 configure_session_options :: proc(

@@ -182,10 +182,7 @@ party_begin :: proc(s: ^Shell($S, $C, $A, $E, $N), action: rgd.Party_Action, obs
         return
     }
 
-    name := gd.line_edit_get_text(s.ui.name)
-    defer gd.free_string(name)
-
-    if _, ok := lb.name(gd.gd_string_to_odin(name)); !ok {
+    if _, ok := lb.name(gd.get_text(s.ui.name)); !ok {
         notice(s, "Enter a display name.")
         return
     }
@@ -193,10 +190,8 @@ party_begin :: proc(s: ^Shell($S, $C, $A, $E, $N), action: rgd.Party_Action, obs
     ticket: p.Ticket
 
     if action == .Join {
-        value := gd.line_edit_get_text(s.ui.code)
-        defer gd.free_string(value)
         valid: bool
-        ticket, valid = p.ticket_parse(gd.gd_string_to_odin(value))
+        ticket, valid = p.ticket_parse(gd.get_text(s.ui.code))
 
         if !valid {
             notice(s, "Paste a complete party invite.")
@@ -223,7 +218,7 @@ party_launch :: proc(s: ^Shell($S, $C, $A, $E, $N), running: bool) -> (Launch, b
     }
 
     if s.party.invited {
-        gd.set_string(s.ui.code, "text", fmt.ctprintf("%s", string(s.party.code[:])))
+        gd.set_text(s.ui.code, string(s.party.code[:]))
     }
 
     s.party_launched = true
@@ -308,6 +303,6 @@ recovery_status :: proc(s: ^Shell($S, $C, $A, $E, $N), room: ^rgd.Room(S, C, A, 
 
     if room.ready {
         status := rgd.room_backup_status(room)
-        gd.set_string(u.recovery, "text", fmt.ctprintf("%s", rgd.room_recovery_message(room, status)))
+        gd.set_text(u.recovery, rgd.room_recovery_message(room, status))
     }
 }

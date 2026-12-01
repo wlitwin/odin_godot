@@ -5,13 +5,13 @@ package godot
 
 // load loads a resource by `res://` (or absolute) path through ResourceLoader, reusing the
 // cache (Cache_Mode_Reuse). Collapses the singleton + two-String + cache-mode dance
-// (`path` may be dynamic; the temporary Strings are freed here):
+// (`path` may be any Odin string; the temporary Strings are freed here):
 //
 //     tex := gd.load("res://icon.png")
-load :: proc "contextless" (path: cstring) -> Resource {
-    p := new_string_cstring(path)
+load :: proc "contextless" (path: string) -> Resource {
+    p := new_string_odin(path)
     defer free_string(p)
-    hint := new_string_cstring("")
+    hint := new_string_odin("")
     defer free_string(hint)
     return resource_loader_load(singleton_resource_loader(), p, hint, .Cache_Mode_Reuse)
 }
@@ -19,7 +19,7 @@ load :: proc "contextless" (path: cstring) -> Resource {
 // load_scene loads a PackedScene by path (the loaded Resource is downcast without a check):
 //
 //     scene := gd.load_scene("res://enemy.tscn")
-load_scene :: proc "contextless" (path: cstring) -> Packed_Scene {
+load_scene :: proc "contextless" (path: string) -> Packed_Scene {
     return cast(Packed_Scene)load(path)
 }
 
@@ -35,7 +35,7 @@ instantiate :: proc "contextless" (scene: Packed_Scene) -> Node {
 // PackedScene at `path`, instances it, parents it under `parent`, and returns the instance:
 //
 //     enemy := gd.spawn(self.owner, "res://enemy.tscn")
-spawn :: proc "contextless" (parent: Node, path: cstring) -> Node {
+spawn :: proc "contextless" (parent: Node, path: string) -> Node {
     if parent == nil {
         return nil
     }

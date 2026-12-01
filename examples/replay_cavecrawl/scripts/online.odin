@@ -38,10 +38,10 @@ online_fail :: proc(self: ^ReplayCave, text: string) {
 online_ready :: proc(self: ^ReplayCave) {
     for binding in ([2][2]cstring{{"Rejoin", "on_rejoin_party"}, {"CopyInvite", "on_copy_invite"}}) {
         gd.connect_to(
-            gd.get_node(self.owner, fmt.ctprintf("Lobby/Panel/Column/Buttons/%s", binding[0])),
+            gd.get_node(self.owner, fmt.tprintf("Lobby/Panel/Column/Buttons/%s", binding[0])),
             "pressed",
             self.owner,
-            binding[1],
+            string(binding[1]),
         )
     }
 
@@ -160,7 +160,7 @@ online_frame :: proc(self: ^ReplayCave) {
     }
 
     if o.invited {
-        gd.set_string(self.online_code, "text", fmt.ctprintf("%s", string(o.code[:])))
+        gd.set_string(self.online_code, "text", string(o.code[:]))
     }
 
     o.launch = true
@@ -179,7 +179,7 @@ online_status :: proc(self: ^ReplayCave) {
         message := rgd.room_restore_message(&self.room.restore)
 
         if message != "" {
-            gd.set_string(self.lobby_status, "text", fmt.ctprintf("%s", message))
+            gd.set_string(self.lobby_status, "text", message)
         }
     }
 
@@ -218,7 +218,7 @@ online_status :: proc(self: ^ReplayCave) {
         gd.canvas_item_set_visible(self.lobby_port, false)
 
         for name in ([5]cstring{"Solo", "Host", "Resume", "Join", "Rejoin"}) {
-            button := cast(gd.Base_Button)gd.get_node(self.owner, fmt.ctprintf("Lobby/Panel/Column/Buttons/%s", name))
+            button := cast(gd.Base_Button)gd.get_node(self.owner, fmt.tprintf("Lobby/Panel/Column/Buttons/%s", name))
             gd.canvas_item_set_visible(button, !self.ready && (string(name) != "Rejoin" || o.recent_room != 0))
             gd.base_button_set_disabled(button, o.active || !o.recent_loaded || !self.name_loaded)
         }
@@ -227,7 +227,7 @@ online_status :: proc(self: ^ReplayCave) {
         gd.set_string(gd.get_node(self.owner, "Lobby/Panel/Column/Buttons/Join"), "text", "Join party")
 
         if (o.active || o.failed || !self.ready) && o.notice != "" {
-            gd.set_string(self.lobby_status, "text", fmt.ctprintf("%s", o.notice))
+            gd.set_string(self.lobby_status, "text", o.notice)
         }
 
         if self.ready && self.room.restore.phase == .Failed && !self.room.session.ready {
