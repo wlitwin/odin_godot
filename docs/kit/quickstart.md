@@ -134,13 +134,14 @@ scene each player's square is made from:
 import actors "actors"
 
 HelloNet :: struct {
-	owner:        gd.Node2d,
-	ses:          ksess.Session,
-	comms:        kcomms.Comms,
-	boot:         kboot.Boot,
-	session:      kboot.Settings,
-	player_scene: ^gd.Resource `gd:"entity=actors.Player:1,avatar"`,
-	spawns:       gd.Node2d `gd:"onready=Spawns,spawn_points"`,
+	owner:         gd.Node2d,
+	ses:           ksess.Session,
+	comms:         kcomms.Comms,
+	boot:          kboot.Boot,
+	session:       kboot.Settings,
+	using signals: kboot.Session_Signals,
+	player_scene:  ^gd.Resource `gd:"entity=actors.Player:1,avatar"`,
+	spawns:        gd.Node2d `gd:"onready=Spawns,spawn_points"`,
 }
 ```
 
@@ -165,6 +166,11 @@ tells the default session flow to place avatars there.
 
 `session` holds the session settings a designer edits in the Inspector; the
 next section covers them.
+
+`signals` gives the game node the session's lifecycle as Godot signals
+(`seated`, `player_joined`, `player_left`, `started` and `phase_changed`),
+which a scene can connect in the editor and a GDScript in code; see
+[Session signals](boot.md#session-signals).
 
 Because the struct has exactly one direct `Session`, `Comms`, and `Boot`,
 scriptgen also generates the game-network facade (`hello_net_attach`,
@@ -328,7 +334,8 @@ after the network frame.
 `hello_net_frame` returns a `kboot.Net_Frame` when you need comms markers or
 the co-op fixed-step count. Use the lower-level `boot_pump` plus
 `hello_net_events` only when event dispatch must occur at a custom point in the
-frame. `kboot.boot_phase(&self.boot)` reports where the session stands
+frame, and then call `kboot.boot_emit_signals` after them so the session
+signals still fire. `kboot.boot_phase(&self.boot)` reports where the session stands
 (`.Menu`, `.Connecting`, `.Lobby`, `.Playing`) when game code needs it.
 
 This movement model is intentionally owner-authoritative: a client writes its

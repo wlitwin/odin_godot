@@ -1,0 +1,54 @@
+//gd:extends Node
+//gd:class HelloSession
+package hello_net
+
+// examples/hello_net's network stack on a node of its own: the recipe in
+// docs/kit/boot.md, "Where the session can live". session_placement.sh copies
+// this file into a copy of hello_net as scripts/session.odin and puts the
+// node on a child of the level ("child") or in a scene autoload
+// ("autoload"). Selecting the node shows the Session group and Player Scene,
+// and its methods (on_host, on_join, on_start, on_chat) and session signals
+// work as they do on a game's root.
+
+import actors "actors"
+import gd "godot:godot"
+import kboot "godot:kit/boot"
+import kcomms "godot:kit/comms"
+import knet "godot:kit/net"
+import ksess "godot:kit/session"
+
+HelloSession :: struct {
+    owner:         gd.Node,
+    ses:           ksess.Session,
+    comms:         kcomms.Comms,
+    boot:          kboot.Boot,
+    session:       kboot.Settings,
+    using signals: kboot.Session_Signals,
+    player_scene:  ^gd.Resource `gd:"entity=actors.Player:1,avatar"`,
+    // The spawn points, found by their unique name in the scene that holds
+    // this node. For an autoload, that is the autoload's own scene.
+    spawns:        gd.Node2d `gd:"onready=%Spawns,spawn_points"`,
+}
+
+hello_session_ready :: proc(self: ^HelloSession) {
+    if !hello_session_net_attach(self, kboot.Options{env = "HELLO"}) {
+        return
+    }
+}
+
+hello_session_process :: proc(self: ^HelloSession, delta: f64) {
+    hello_session_net_frame(self, delta, knet.now_s())
+}
+
+// The avatar procedures take the class that owns the stack, so they move
+// here with it.
+@(gd_half)
+player_seated :: proc(net: ^HelloSession, self: ^actors.Player, seat: knet.Player_Id) {
+    self.pid = u8(seat)
+}
+
+@(gd_half)
+player_born :: proc(net: ^HelloSession, self: ^actors.Player, id: knet.Net_Id, owner: knet.Player_Id) {
+    hues := [4]gd.Color{{0.9, 0.5, 0.2, 1}, {0.3, 0.7, 0.9, 1}, {0.5, 0.9, 0.4, 1}, {0.9, 0.4, 0.7, 1}}
+    gd.polygon2d_set_color(self.skin, hues[int(self.pid) % 4])
+}

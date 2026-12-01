@@ -42,6 +42,17 @@ work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 fail() { echo "FAIL: $1"; exit 1; }
 
+# has GREP_ARGS... — `grep -q GREP_ARGS...` for the end of a pipeline. It reads
+# all of its input before matching. A plain `grep -q` stops at its first match,
+# and a writer that is still writing to the pipe then dies of SIGPIPE, which
+# under pipefail fails the whole pipeline although the text matched. (Sending
+# grep's output to /dev/null does not help: GNU grep then also stops early.)
+has() {
+	local input
+	input="$(cat)"
+	grep -q "$@" <<<"$input"
+}
+
 # ---- fixture 1: same-package `using` + plain, deep --------------------------
 sp="$work/samepkg"
 mkdir -p "$sp"
@@ -161,7 +172,7 @@ ODIN
 out="$("$SGEN" "$bad" -godot:"$ROOT" 2>&1)"
 rc=$?
 [[ $rc -ne 0 ]] || fail "non-POD field in a nested struct must fail the build"
-echo "$out" | grep -q "Nope.i.label" || fail "error must name the offending nested path Nope.i.label"
+echo "$out" | has "Nope.i.label" || fail "error must name the offending nested path Nope.i.label"
 
 # ---- fixture 5: generic structs resolve, with param substitution ------------
 gen="$work/gen"
@@ -668,8 +679,8 @@ ODIN
 out="$("$SGEN" "$fg" -godot:"$ROOT" 2>&1)"
 rc=$?
 [[ $rc -ne 0 ]] || fail "the footgun fixture must fail the build"
-echo "$out" | grep -q "direct call skips the framework" || fail "raw-verb call must error pointing at the _cmd wrapper"
-echo "$out" | grep -q 'namespace "gs" is not' || fail "the gs: namespace typo must be named"
+echo "$out" | has "direct call skips the framework" || fail "raw-verb call must error pointing at the _cmd wrapper"
+echo "$out" | has 'namespace "gs" is not' || fail "the gs: namespace typo must be named"
 
 # `any_seat` is shared by co-op and sim commands: a co-op world interaction
 # accepts it and emits the same explicit access policy.
@@ -988,11 +999,11 @@ ODIN
 out="$("$SGEN" "$es" -godot:"$ROOT" 2>&1)"
 rc=$?
 [[ $rc -ne 0 ]] || fail "a misspelled export spec must fail the BUILD, not wait for boot"
-echo "$out" | grep -q 'unknown export spec "rnage" — did you mean `range`' \
+echo "$out" | has 'unknown export spec "rnage" — did you mean `range`' \
 	|| fail "a one-edit typo must name the spec it meant"
-echo "$out" | grep -q 'unknown export spec "wibble" — the set is:' \
+echo "$out" | has 'unknown export spec "wibble" — the set is:' \
 	|| fail "a spec with no near match must list the whole set"
-echo "$out" | grep -q "global_dir, resource, array, dict" \
+echo "$out" | has "global_dir, resource, array, dict" \
 	|| fail "the listed set must be the EXPORT_SPECS projection, not a hand-kept excerpt"
 # Every real spec still passes — the gate refuses typos, not the language.
 cat >"$es/thing.odin" <<'ODIN'
@@ -1043,16 +1054,16 @@ ODIN
 out="$("$SGEN" "$nt" -godot:"$ROOT" 2>&1)"
 rc=$?
 [[ $rc -ne 0 ]] || fail "a typo'd tag on a NESTED field must fail the build, not vanish"
-echo "$out" | grep -q 'NtThing.o.i.hp: unknown gd tag `replciate`' \
+echo "$out" | has 'NtThing.o.i.hp: unknown gd tag `replciate`' \
 	|| fail "the nested unknown-tag refusal must name the field by its full access path"
-echo "$out" | grep -q 'expected `export`, `onready=PATH`' \
+echo "$out" | has 'expected `export`, `onready=PATH`' \
 	|| fail "the nested refusal must list the vocabulary from decl.field_expected, not a local excerpt"
 # `gd:"manual"` nested is the same silence wearing a KNOWN token: it matched no
 # arm, so the nested walk skipped the sub-block entirely — every predict field,
 # backup and tick under it gone, no error. Loud now; whether it should instead
 # be made to WORK one level down is a shelf-design call, and the message says
 # where to put the embed meanwhile.
-echo "$out" | grep -q 'NtThing.o.sub: `gd:"manual"` only works on the class'"'"'s OWN embed' \
+echo "$out" | has 'NtThing.o.sub: `gd:"manual"` only works on the class'"'"'s OWN embed' \
 	|| fail "a nested gd:\"manual\" must be refused, not silently skip the sub-block"
 # The control: the same shapes with everything spelled right still build.
 cat >"$nt/thing.odin" <<'ODIN'
@@ -1098,8 +1109,8 @@ ODIN
 out="$("$SGEN" "$ar" -godot:"$ROOT" 2>&1)"
 rc=$?
 [[ $rc -ne 0 ]] || fail "a spec in an illegal form must fail the BUILD"
-echo "$out" | grep -q '`multiline` takes no value' || fail "a value on a bare-only spec must say so"
-echo "$out" | grep -q '`range` needs a value' || fail "a bare value-only spec must say so"
+echo "$out" | has '`multiline` takes no value' || fail "a value on a bare-only spec must say so"
+echo "$out" | has '`range` needs a value' || fail "a bare value-only spec must say so"
 # Both legal forms of a both-ways spec still build — `file` is the reason the
 # columns are two bools and not one tri-state enum.
 cat >"$ar/thing.odin" <<'ODIN'
@@ -1150,9 +1161,9 @@ ODIN
 out="$("$SGEN" "$xt" -godot:"$ROOT" 2>&1)"
 rc=$?
 [[ $rc -ne 0 ]] || fail "a handle NARROWER than //gd:extends must fail the build"
-echo "$out" | grep -q '`//gd:extends Node` but `owner: gd.Node2d` is a Node2D handle' \
+echo "$out" | has '`//gd:extends Node` but `owner: gd.Node2d` is a Node2D handle' \
 	|| fail "the extends mismatch must name BOTH the comment and the field type"
-echo "$out" | grep -q "Write \`//gd:extends Node2D\`" || fail "the refusal must name the fix"
+echo "$out" | has "Write \`//gd:extends Node2D\`" || fail "the refusal must name the fix"
 # The widening direction, and the ancestor chains that reach through the
 # hand-written roots (Ref_Counted :: ^Object) — all must stay silent.
 rm "$xt/bad.odin"
@@ -1244,7 +1255,7 @@ ODIN
 out="$("$SGEN" "$mn" -godot:"$ROOT" 2>&1)"
 rc=$?
 [[ $rc -ne 0 ]] || fail "two declarations generating one engine method name must fail the build"
-echo "$out" | grep -q 'two declarations generate the engine method "gun_fire"' \
+echo "$out" | has 'two declarations generate the engine method "gun_fire"' \
 	|| fail "the collision must name the generated method"
 
 # ---- fixture: the yields are announced -------------------------------------
@@ -1269,7 +1280,7 @@ YlGame :: struct {
 on_net_down :: proc(self: ^YlGame) {}
 ODIN
 out="$("$SGEN" "$yl" -godot:"$ROOT" 2>&1)"
-echo "$out" | grep -q "scriptgen: yielded: on_net_down" \
+echo "$out" | has "scriptgen: yielded: on_net_down" \
 	|| fail "a hand-written proc taking a generated name over must be reported"
 
 # ---------------------------------------------------------------------------
@@ -1349,11 +1360,11 @@ ODIN
 out="$("$SGEN" "$gr" -godot:"$ROOT" 2>&1)"
 rc=$?
 [[ $rc -ne 0 ]] || fail "a lane in the option list must fail the build, not be quietly accepted"
-echo "$out" | grep -q 'is a LANE, not an option' \
+echo "$out" | has 'is a LANE, not an option' \
 	|| fail "a second lane token must be named as a LANE, not reported as an unknown option"
-echo "$out" | grep -q 'exactly ONE lane' \
+echo "$out" | has 'exactly ONE lane' \
 	|| fail "the refusal must state the one-lane law (whoever writes the bytes owns them)"
-echo "$out" | grep -q 'the FIRST token' \
+echo "$out" | has 'the FIRST token' \
 	|| fail "the refusal must say where a lane goes — that is the whole fix"
 
 # The lane's option set is CLOSED, which is what replaced the matrix: `slack=`
@@ -1377,9 +1388,9 @@ ODIN
 out="$("$SGEN" "$gr" -godot:"$ROOT" 2>&1)"
 rc=$?
 [[ $rc -ne 0 ]] || fail "a knob outside its lane's option set must fail the build"
-echo "$out" | grep -q 'unknown `replicate` option "slack=0.5" — the replicate lane takes' \
+echo "$out" | has 'unknown `replicate` option "slack=0.5" — the replicate lane takes' \
 	|| fail "an off-lane knob must be answered by the lane's own closed option set"
-echo "$out" | grep -q 'unknown `owner` option "cut=32" — the owner lane takes' \
+echo "$out" | has 'unknown `owner` option "cut=32" — the owner lane takes' \
 	|| fail "the owner lane must name its own options, not predict's"
 
 # One lane per field, said as such: a second lane token is not an unknown
@@ -1399,7 +1410,7 @@ GrMob :: struct {
 ODIN
 out="$("$SGEN" "$gr" -godot:"$ROOT" 2>&1)"
 [[ $? -ne 0 ]] || fail "two lane tokens on one field must fail the build"
-echo "$out" | grep -q 'is a LANE, not an option' \
+echo "$out" | has 'is a LANE, not an option' \
 	|| fail "a second lane token must be diagnosed as a lane, not as a typo'd option"
 
 # All three lanes, spelled the new way, must BUILD — the gate refuses the old
@@ -1457,11 +1468,11 @@ ODIN
 out="$("$SGEN" "$en" -godot:"$ROOT" 2>&1)"
 rc=$?
 [[ $rc -ne 0 ]] || fail "the old trailing entity= spec must fail the build"
-echo "$out" | grep -q 'is a WIRE declaration, not an export spec' \
+echo "$out" | has 'is a WIRE declaration, not an export spec' \
 	|| fail "the old entity= form must be named for WHAT it got wrong, not just refused"
-echo "$out" | grep -q 'write `gd:"entity=EnMob:1"`' \
+echo "$out" | has 'write `gd:"entity=EnMob:1"`' \
 	|| fail "the entity= refusal must spell the replacement tag"
-echo "$out" | grep -q 'are synthesized' \
+echo "$out" | has 'are synthesized' \
 	|| fail "the refusal must say the export and PackedScene hint come for free, or the fix reads like a loss"
 
 # The new form builds, and the synthesis is real: the entity reaches the
@@ -1476,7 +1487,7 @@ grep -q 'NET_FINGERPRINT' "$en/odin_godot_guard.gen.odin" || fail "the entity mu
 perl -pi -e 's/gd:"entity=EnMob:1"/gd:"entity=EnMob:1,resource=Texture2D"/' "$en/game.odin"
 out="$("$SGEN" "$en" -godot:"$ROOT" 2>&1)"
 [[ $? -ne 0 ]] || fail "a resource= beside entity= must fail the build"
-echo "$out" | grep -q 'already fixes the resource hint to PackedScene' \
+echo "$out" | has 'already fixes the resource hint to PackedScene' \
 	|| fail "the redundant-hint refusal must say the hint is already decided"
 
 # ---------------------------------------------------------------------------
@@ -1530,11 +1541,11 @@ ODIN
 perl -pi -e 's/^hf_bump_then ::/hf_bump_after ::/' "$hf/mob.odin"
 out="$("$SGEN" "$hf" -godot:"$ROOT" 2>&1)"
 [[ $? -ne 0 ]] || fail "an @(gd_half) that pairs with nothing must fail the build"
-echo "$out" | grep -q 'pairs with nothing' \
+echo "$out" | has 'pairs with nothing' \
 	|| fail "the unpaired-half refusal must say the half pairs with nothing"
-echo "$out" | grep -q 'silently never fire' \
+echo "$out" | has 'silently never fire' \
 	|| fail "the unpaired-half refusal must name the bug it is preventing"
-echo "$out" | grep -q 'HfMob pairs: hf_bump_then' \
+echo "$out" | has 'HfMob pairs: hf_bump_then' \
 	|| fail "the unpaired-half refusal must name the real pairing targets, not just the problem"
 
 # A wrong PREFIX under a right suffix — the case the deleted ~600 lines of
@@ -1542,14 +1553,14 @@ echo "$out" | grep -q 'HfMob pairs: hf_bump_then' \
 perl -pi -e 's/^hf_bump_after ::/hf_bmp_then ::/' "$hf/mob.odin"
 out="$("$SGEN" "$hf" -godot:"$ROOT" 2>&1)"
 [[ $? -ne 0 ]] || fail "a prefix-typo'd @(gd_half) must fail the build"
-echo "$out" | grep -q 'HfMob pairs: hf_bump_then' \
+echo "$out" | has 'HfMob pairs: hf_bump_then' \
 	|| fail "the prefix-typo refusal must name the real pairing targets"
 
 # The pairing target is read off the ^Struct params, and the leading `game:`
 # handle is the CONTEXT, not what the half pairs on — so the class named is the
 # one the author was writing against, and the shell's thirty-odd session-event
 # names never bury it.
-echo "$out" | grep -q 'HfGame pairs:' \
+echo "$out" | has 'HfGame pairs:' \
 	&& fail "the game handle must not be offered as the pairing class when a second class is named"
 
 # The census hooks are the one mispairing whose fix is not a rename: they key on
@@ -1562,7 +1573,7 @@ hf_game_spawned :: proc(game: ^HfGame, self: ^HfGame, id: knet.Net_Id, owner: kn
 ODIN
 out="$("$SGEN" "$hf" -godot:"$ROOT" 2>&1)"
 [[ $? -ne 0 ]] || fail "a census hook on an untagged struct must fail the build"
-echo "$out" | grep -q 'no scene field declares `entity=Name:id`' \
+echo "$out" | has 'no scene field declares `entity=Name:id`' \
 	|| fail "an untagged census hook must name the TAG as the fix, not a rename"
 
 # @(gd_event) and @(gd_half) are the two sides of one line — an event DECLARES the
@@ -1573,9 +1584,9 @@ perl -0777 -pi -e 's/\n\@\(gd_half\)\nhf_game_spawned[^\n]*\n//' "$hf/mob.odin"
 perl -0777 -pi -e 's/\@\(gd_half\)\nhf_bump_then/\@(gd_event)\n\@(gd_half)\nhf_bump_then/' "$hf/mob.odin"
 out="$("$SGEN" "$hf" -godot:"$ROOT" 2>&1)"
 [[ $? -ne 0 ]] || fail "@(gd_event) plus @(gd_half) on one proc must fail the build"
-echo "$out" | grep -q 'declares the presentation door' \
+echo "$out" | has 'declares the presentation door' \
 	|| fail "the event/half overlap refusal must say which attribute declares and which pairs"
-echo "$out" | grep -q 'Drop @(gd_half)' \
+echo "$out" | has 'Drop @(gd_half)' \
 	|| fail "the event/half overlap refusal must name the fix"
 
 # ---------------------------------------------------------------------------
@@ -1625,18 +1636,18 @@ h2_bump_then :: proc(game: ^H2Game, self: ^H2Mob, by: knet.Player_Id, n: i32) {}
 ODIN
 out="$("$SGEN" "$hf2" -godot:"$ROOT" 2>&1)"
 [[ $? -ne 0 ]] || fail "a correctly named half with no @(gd_half) must fail the build"
-echo "$out" | grep -q 'h2_bump_then exists but never declared itself' \
+echo "$out" | has 'h2_bump_then exists but never declared itself' \
 	|| fail "the forgotten-attribute refusal must say the proc exists and never declared itself"
-echo "$out" | grep -q 'silently never fires' \
+echo "$out" | has 'silently never fires' \
 	|| fail "the forgotten-attribute refusal must name the bug it is preventing"
-echo "$out" | grep -q 'Add @(gd_half)' \
+echo "$out" | has 'Add @(gd_half)' \
 	|| fail "the forgotten-attribute refusal must name the fix, not just the problem"
-echo "$out" | grep -q 'collects halves by ATTRIBUTE' \
+echo "$out" | has 'collects halves by ATTRIBUTE' \
 	|| fail "the forgotten-attribute refusal must say why the name alone was not enough"
 # The weaker diagnostic stands down: "returns a payload but no `_then` consumes
 # it" only SUSPECTS the consequence is missing, and this one KNOWS it was
 # written. Both firing would argue for writing the proc sitting right there.
-echo "$out" | grep -q 'no `h2_bump_then` consequence proc consumes it' \
+echo "$out" | has 'no `h2_bump_then` consequence proc consumes it' \
 	&& fail "the payload warning must not fire beside the refusal that supersedes it"
 
 # The other lookup sites reach the same answer — an entity hook, a delta edge
@@ -1652,11 +1663,11 @@ h2_bump_apply :: proc(self: ^H2Mob, n: i32) {}
 ODIN
 out="$("$SGEN" "$hf2" -godot:"$ROOT" 2>&1)"
 [[ $? -ne 0 ]] || fail "undeclared halves at the hook/edge/apply sites must fail the build"
-echo "$out" | grep -q "h2_mob_spawned exists but never declared itself" \
+echo "$out" | has "h2_mob_spawned exists but never declared itself" \
 	|| fail "the entity spawn-hook site must demand the attribute too"
-echo "$out" | grep -q "h2_mob_hp_edge exists but never declared itself" \
+echo "$out" | has "h2_mob_hp_edge exists but never declared itself" \
 	|| fail "the delta-edge site must demand the attribute too"
-echo "$out" | grep -q "h2_bump_apply exists but never declared itself" \
+echo "$out" | has "h2_bump_apply exists but never declared itself" \
 	|| fail "the sim-lane apply site must demand the attribute too"
 
 # THE NEGATIVE CONTROL. Name shadowing is THE way to take a generated thing over
@@ -1709,10 +1720,10 @@ h2_bump_then :: proc(game: ^H2Game, self: ^H2Mob, by: knet.Player_Id, n: i32) {}
 ODIN
 out="$("$SGEN" "$hf2" -godot:"$ROOT" 2>&1)"
 [[ $? -eq 0 ]] || fail "deliberately shadowed census/probe/forward names must still build: $out"
-echo "$out" | grep -q 'never declared itself' \
+echo "$out" | has 'never declared itself' \
 	&& fail "a yielded proc must never be read as a forgotten half"
 for y in h2_mob_of h2_mob_spawn probe_h2_mob_count on_packet; do
-	echo "$out" | grep -q "yielded: $y" || fail "$y must still yield to the hand-written proc"
+	echo "$out" | has "yielded: $y" || fail "$y must still yield to the hand-written proc"
 done
 
 # ---- fixture 16: ONE dispatch — a nested tag is checked like a top-level one --
@@ -1752,10 +1763,10 @@ ODIN
 	out="$("$SGEN" "$nd" -godot:"$ROOT" 2>&1)"
 	rc=$?
 	[[ $rc -ne 0 ]] || fail "nested gd:\"$tag\" must fail the build (it was silently accepted before the walks merged)"
-	echo "$out" | grep -q "$want" || fail "nested gd:\"$tag\" errored, but not with $want — got: $out"
+	echo "$out" | has "$want" || fail "nested gd:\"$tag\" errored, but not with $want — got: $out"
 	# The diagnostic must name the full ACCESS PATH, not the leaf: the whole
 	# point is that you can find the tag inside the block it lives in.
-	echo "$out" | grep -q "NestedTag.aim.sens" || fail "nested tag error must name the path NestedTag.aim.sens — got: $out"
+	echo "$out" | has "NestedTag.aim.sens" || fail "nested tag error must name the path NestedTag.aim.sens — got: $out"
 }
 nested_tag_must_fail 'export,rnage=0:100' 'did you mean `range`' spell
 nested_tag_must_fail 'export,multiline=true' 'takes no value' arity
@@ -1792,7 +1803,7 @@ ODIN
 	out="$("$SGEN" "$ent" -godot:"$ROOT" 2>&1)"
 	rc=$?
 	[[ $rc -ne 0 ]] || fail "$3: a trailing \`entity=\` must fail the build whatever token leads"
-	echo "$out" | grep -q "$4" || fail "$3: wrong diagnostic — got: $out"
+	echo "$out" | has "$4" || fail "$3: wrong diagnostic — got: $out"
 }
 entity_trailing_must_fail 'hp: i32 `gd:"backup,entity=M:1"`,' 'x: i32,' \
 	'top-level backup' 'is a WIRE declaration'
@@ -1833,8 +1844,8 @@ ODIN
 	out="$("$SGEN" "$pol" -godot:"$ROOT" 2>&1)"
 	rc=$?
 	[[ $rc -ne 0 ]] || fail "$2: a nested \`$3\` must be refused by the policy gate"
-	echo "$out" | grep -q "$4" || fail "$2: wrong diagnostic (the table's reason string drifted?) — got: $out"
-	echo "$out" | grep -q "PolT.blk" || fail "$2: refusal must name the nested path PolT.blk.* — got: $out"
+	echo "$out" | has "$4" || fail "$2: wrong diagnostic (the table's reason string drifted?) — got: $out"
+	echo "$out" | has "PolT.blk" || fail "$2: refusal must name the nested path PolT.blk.* — got: $out"
 }
 policy_nested_must_fail 'p: ksess.Session `gd:"profile=Loadout"`,' \
 	'nested profile=' 'profile=' 'silently never installs'
@@ -1894,7 +1905,7 @@ SeamT :: struct {
 ODIN
 out="$("$SGEN" "$seam" -godot:"$ROOT" 2>&1)"
 [[ $? -ne 0 ]] || fail "a TOP-LEVEL export of an unsupported type must still error — the seam is asymmetric by design"
-echo "$out" | grep -q "unsupported type" || fail "top-level unsupported export must say so — got: $out"
+echo "$out" | has "unsupported type" || fail "top-level unsupported export must say so — got: $out"
 
 # ---- fixture 20: a predicted quat GLIDES its correction, on every lane --------
 # present.odin's render-error glide grew a .Quat arm (error as a rotation delta,
@@ -2577,7 +2588,7 @@ assert_imports_used() {
         else
             continue
         fi
-        grep -v '^import ' "$gen" | grep -qE "(^|[^A-Za-z0-9_])${alias}\\." \
+        grep -v '^import ' "$gen" | has -E "(^|[^A-Za-z0-9_])${alias}\\." \
             || fail "$gen imports $alias but no generated code uses it"
     done <"$gen"
 }
@@ -2884,7 +2895,7 @@ grep -qF '_df_game_std_player_joined_then(self, e.id, e.rejoin)' "$dfgen" || fai
 grep -qF 'kboot.boot_default_flow(&self.boot)' "$dfgen" || fail "the attach must turn on the default flow's lobby behavior"
 grep -qF 'switch kboot.boot_role(&self.boot) {' "$dfgen" || fail "the attach must start the role launch setting"
 grep -qF 'if kboot.boot_default_serve(&self.boot) {' "$dfgen" || fail "the serve role must start a dedicated authority"
-grep -A1 -F 'if kboot.boot_default_solo(&self.boot) {' "$dfgen" | grep -qF 'df_game_on_start(self)' \
+grep -A1 -F 'if kboot.boot_default_solo(&self.boot) {' "$dfgen" | has -F 'df_game_on_start(self)' \
     || fail "the solo role must play alone and start the game at once"
 grep -qF 'kboot.boot_default_watch(&self.boot)' "$dfgen" || fail "the watch role must take a spectator seat"
 for p in probe_phase probe_me probe_room_code; do
@@ -2894,6 +2905,8 @@ assert_imports_used "$dfgen"
 "$ODIN" check "$dfdir" -collection:godot="$ROOT" -no-entry-point -custom-attribute:gd_method -custom-attribute:gd_half \
     || fail "the default flow fixture must compile"
 grep -qF 'settings_merge' "$dfgen" && fail "a class without a kboot.Settings field must not merge one"
+grep -qF '_net_pump :: proc' "$dfgen" || fail "the default flow fixture must generate a pump"
+grep -qF 'boot_emit_signals' "$dfgen" && fail "a class without a kboot.Session_Signals field must not emit session signals"
 
 # ---- the Inspector's Session group (kboot.Settings) ----------------------------
 # One direct kboot.Settings field makes the generated attach merge the scene's
@@ -2925,6 +2938,36 @@ if "$SGEN" "$dfdir" -godot:"$ROOT" >"$work/df-settings-two.log" 2>&1; then
 fi
 grep -qF 'DfGame declares 2 kboot.Settings fields, but the generated df_game_net_attach reads one Session group' "$work/df-settings-two.log" \
     || { cat "$work/df-settings-two.log"; fail "the two-Settings error must name the generated attach"; }
+
+# ---- the session's signals (kboot.Session_Signals) ------------------------------
+# One direct kboot.Session_Signals field makes the generated pump emit the node's
+# session signals (kboot.boot_emit_signals) after the class's own session-event
+# handlers have run for the frame's events. Embedded through `using`, the signals
+# keep their own names, so the typed emit helpers carry them. A class without the
+# field emits nothing (checked on the default flow fixture above), and two are
+# refused.
+df_fixture "$dfdir" "$DF_FIELDS
+    using signals: kboot.Session_Signals," "$DF_SEATED"
+"$SGEN" "$dfdir" -godot:"$ROOT" >"$work/df-signals.log" 2>&1 \
+    || { cat "$work/df-signals.log"; fail "a standard stack with a kboot.Session_Signals field must build"; }
+events_at="$(grep -nF '	df_game_events(self, events)' "$dfgen" | cut -d: -f1)"
+emit_at="$(grep -nF '	kboot.boot_emit_signals(&self.boot, &self.signals, cast(gd.Node)self.owner, events)' "$dfgen" | cut -d: -f1)"
+[[ -n "$events_at" && -n "$emit_at" && "$events_at" -lt "$emit_at" ]] \
+    || fail "the generated pump must emit the session signals after the class's session-event handlers"
+for sig in seated player_joined player_left started phase_changed; do
+    grep -q "^df_game_emit_${sig} :: proc" "$dfgen" || fail "the session signal $sig must keep its own name through using"
+done
+assert_imports_used "$dfgen"
+"$ODIN" check "$dfdir" -collection:godot="$ROOT" -no-entry-point -custom-attribute:gd_method -custom-attribute:gd_half \
+    || fail "the Session_Signals fixture must compile"
+df_fixture "$dfdir" "$DF_FIELDS
+    using signals: kboot.Session_Signals,
+    more:          kboot.Session_Signals," "$DF_SEATED"
+if "$SGEN" "$dfdir" -godot:"$ROOT" >"$work/df-signals-two.log" 2>&1; then
+    fail "two kboot.Session_Signals fields must fail the build while the pump is generated"
+fi
+grep -qF 'DfGame declares 2 kboot.Session_Signals fields, but a node registers each session signal once' "$work/df-signals-two.log" \
+    || { cat "$work/df-signals-two.log"; fail "the two-Session_Signals error must say why"; }
 
 # Each hand-written handler wins individually; the role switch needs both
 # connection handlers to be the defaults.
@@ -2964,11 +3007,11 @@ df_fixture "$dfdir" "$DF_FIELDS" "$DF_SEATED
 $DF_START
 $DF_JOINED"
 "$SGEN" "$dfdir" -godot:"$ROOT" >"$work/df-start.log" 2>&1 || fail "a hand-written on_start must be accepted"
-grep -A1 -F 'kboot.boot_default_host(&self.boot)' "$dfgen" | grep -qF 'df_game_on_start(self)' \
+grep -A1 -F 'kboot.boot_default_host(&self.boot)' "$dfgen" | has -F 'df_game_on_start(self)' \
     || fail "the default host must call the hand-written on_start"
-grep -A1 -F 'kboot.boot_default_serve(&self.boot)' "$dfgen" | grep -qF 'df_game_on_start(self)' \
+grep -A1 -F 'kboot.boot_default_serve(&self.boot)' "$dfgen" | has -F 'df_game_on_start(self)' \
     || fail "the serve role must call the hand-written on_start"
-grep -A1 -F 'kboot.boot_default_solo(&self.boot)' "$dfgen" | grep -qF 'df_game_on_start(self)' \
+grep -A1 -F 'kboot.boot_default_solo(&self.boot)' "$dfgen" | has -F 'df_game_on_start(self)' \
     || fail "the solo role must call the hand-written on_start"
 grep -qF '_df_game_std_player_joined_then' "$dfgen" && fail "a declared player_joined_then must replace the default late join"
 grep -q '^df_game_spawn_avatar :: proc' "$dfgen" || fail "the spawn procedure stays available to a hand-written start"
@@ -3126,7 +3169,7 @@ grep -qF '_pawn_lc_process :: proc "c" (self_raw: rawptr, delta: f64) {' "$posge
 grep -qF 'gd.node2d_set_position(cast(gd.Node2d)self.owner, {self.x, self.y})' "$posgen" \
     || fail "the generated process must show the axes on the node"
 grep -qF 'lifecycle = rt.Lifecycle{process = _pawn_lc_process, }' "$posgen" || fail "the generated process must be registered"
-grep -A3 -F 'case PAWN_TYPE:' "$posgen" | grep -qF 'gd.node2d_set_position(cast(gd.Node2d)_entity.owner, {_entity.x, _entity.y})' \
+grep -A3 -F 'case PAWN_TYPE:' "$posgen" | has -F 'gd.node2d_set_position(cast(gd.Node2d)_entity.owner, {_entity.x, _entity.y})' \
     || fail "the game's dispatch must show the position at birth"
 grep -qF '_pos_game_events_thunk' "$posgen" || fail "a \`position\` kind needs the event dispatch installed for birth"
 grep -qF 'if _at, _ok := kboot.boot_spawn_point(&self.boot, self.spawns, seat); _ok {' "$posgen" \
@@ -3149,11 +3192,11 @@ pos_fixture "$posdir" CharacterBody2D gd.Node2d '    pos:    [2]f32 `gd:"predict
 pawn_born :: proc(game: ^PosGame, self: ^Pawn, id: knet.Net_Id, owner: knet.Player_Id) {}'
 "$SGEN" "$posdir" -godot:"$ROOT" >"$work/pos-vector.log" 2>&1 \
     || { cat "$work/pos-vector.log"; fail "a predicted vector with \`position\` must be accepted"; }
-grep -A4 -F '_pawn_lc_process :: proc "c"' "$posgen" | grep -qF 'pawn_process(self, delta)' \
+grep -A4 -F '_pawn_lc_process :: proc "c"' "$posgen" | has -F 'pawn_process(self, delta)' \
     || fail "the generated process must call the script's own process first"
-grep -A5 -F '_pawn_lc_process :: proc "c"' "$posgen" | grep -qF 'gd.node2d_set_position(cast(gd.Node2d)self.owner, self.pos)' \
+grep -A5 -F '_pawn_lc_process :: proc "c"' "$posgen" | has -F 'gd.node2d_set_position(cast(gd.Node2d)self.owner, self.pos)' \
     || fail "the generated process must show the vector on the node after the script's process"
-grep -A4 -F 'case PAWN_TYPE:' "$posgen" | grep -qF 'pawn_born(self, _entity, e.id, e.owner)' \
+grep -A4 -F 'case PAWN_TYPE:' "$posgen" | has -F 'pawn_born(self, _entity, e.id, e.owner)' \
     || fail "the born hook must run after the position is shown"
 grep -qF 'kboot.boot_spawn_point(&self.boot, cast(gd.Node2d)self.spawns, seat)' "$posgen" \
     || fail "a Marker2D spawn point node must be cast to Node2D"

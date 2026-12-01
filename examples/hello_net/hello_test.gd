@@ -16,9 +16,17 @@ extends SceneTree
 # SCENE names another scene to load, EXPECT_TITLE and EXPECT_MIN_PLAYERS the
 # values it saves, and PRESS_START=1 makes the host wait, alone, for the Start
 # button a Min Players of 2 shows once the guest is seated, then press it.
+#
+# The game node's session signals: the driver checks that its signal list has
+# all five, connects to them from this script, and checks at the end that
+# they agree with the probes: this window's seat, exactly one start, and, on
+# the host, the guest's arrival. PRESS_JOIN=1 presses the scene's own
+# JoinButton, which the scene connects to the game node's on_join, and checks
+# that the scene's `started` connection hid it once play began.
 
 const PLAYING := 3 # kboot.Boot_Phase.Playing
 const TIMEOUT_MS := 30000
+const SIGNALS := ["seated", "player_joined", "player_left", "started", "phase_changed"]
 
 var game: Node = null
 var role := ""
@@ -32,6 +40,13 @@ var expect_title := "HELLO, MULTIPLAYER"
 var expect_min_players := 1
 var press_start := false
 var start_pressed := false
+var press_join := false
+
+# What the game node's session signals reported.
+var heard_seated := -1
+var heard_joined: Array[int] = []
+var heard_started := 0
+var heard_phases: Array[int] = []
 
 func env_or(key: String, fallback: String) -> String:
 	var value := OS.get_environment(key)
@@ -43,6 +58,7 @@ func _initialize() -> void:
 	expect_title = env_or("EXPECT_TITLE", expect_title)
 	expect_min_players = int(env_or("EXPECT_MIN_PLAYERS", str(expect_min_players)))
 	press_start = OS.get_environment("PRESS_START") == "1"
+	press_join = OS.get_environment("PRESS_JOIN") == "1"
 	var scene: PackedScene = load(env_or("SCENE", "res://hello.tscn"))
 	game = scene.instantiate()
 	if not settings_listed():
@@ -55,6 +71,18 @@ func _initialize() -> void:
 		quit(1)
 		return
 	print("HELLO_SETTINGS_INSPECTOR_OK")
+	if not signals_listed():
+		print(role.to_upper(), "_FAIL: the game node does not list the five session signals")
+		game.free()
+		game = null
+		quit(1)
+		return
+	# Connected before the scene enters the tree, as a scene's own connections
+	# are. The game node emits them only from its network frame.
+	game.connect("seated", func(me: int) -> void: heard_seated = me)
+	game.connect("player_joined", func(id: int) -> void: heard_joined.append(id))
+	game.connect("started", func() -> void: heard_started += 1)
+	game.connect("phase_changed", func(p: int) -> void: heard_phases.append(p))
 	get_root().add_child(game)
 	t0 = Time.get_ticks_msec()
 	print(role.to_upper(), "_BOOT")
@@ -85,6 +113,31 @@ func settings_listed() -> bool:
 		elif p.name != "session_" + rows[k]:
 			return false
 	return game.session_title == expect_title and game.session_min_players == expect_min_players
+
+# The five session signals, as the editor's Node dock lists them.
+func signals_listed() -> bool:
+	var names := []
+	for s in game.get_signal_list():
+		names.append(s.name)
+	for name in SIGNALS:
+		if not name in names:
+			return false
+	return true
+
+# What the signals reported against what the probes read: this window's
+# seat, exactly one start, and, on the host, the guest's arrival (the guest
+# is player 2). phase_changed reports the phase once per frame, so a phase
+# passed through within one frame is not reported (a host whose role starts
+# the game at once goes from Menu to Playing in its first frame); the phases
+# it does report only rise, and the last one is Playing.
+func signals_agree() -> bool:
+	var n := heard_phases.size()
+	if heard_seated != game.probe_me() or heard_started != 1 or n == 0 or heard_phases[n - 1] != PLAYING:
+		return false
+	for i in range(1, n):
+		if heard_phases[i] <= heard_phases[i - 1]:
+			return false
+	return role != "host" or 2 in heard_joined
 
 # The stock lobby: BootUi/Lobby holds one column whose first child is the
 # title label and whose Start button appears once Min Players are seated.
@@ -151,6 +204,11 @@ func _process(_delta: float) -> bool:
 			print(role.to_upper(), "_FAIL: the lobby title is not the scene's")
 			quit(1); return true
 		once("title", "HELLO_SETTINGS_TITLE_OK")
+	if press_join and not said.has("join"):
+		# The scene's own button, connected in the scene file to the game
+		# node's on_join: pressing it is the whole join.
+		once("join", "HELLO_SCENE_JOIN_PRESSED")
+		game.get_node("JoinButton").emit_signal("pressed")
 	if press_start and role == "host" and phase == "boot" and not start_pressed:
 		# Min Players is 2: alone, the host waits in the lobby; with the guest
 		# seated, the Start button appears and pressing it starts the game.
@@ -191,6 +249,13 @@ func _process(_delta: float) -> bool:
 					print(role.to_upper(), "_FAIL: the lobby is still showing during play")
 					quit(1); return true
 				print("HELLO_LOBBY_HIDDEN_OK")
+				if press_join:
+					# The scene connects the game node's `started` to the
+					# button's hide.
+					if game.get_node("JoinButton").visible:
+						print(role.to_upper(), "_FAIL: the scene's started connection did not hide its button")
+						quit(1); return true
+					print("HELLO_SCENE_WIRING_OK")
 				print("HELLO_TWO_UP me=", game.probe_my_player())
 				phase = "watch"; t0 = now
 		"watch":
@@ -214,6 +279,11 @@ func _process(_delta: float) -> bool:
 					phase = "done"
 		"done":
 			print("HELLO_NODES_FOLLOW_OK frames=%d" % frames_checked)
+			var heard := "seated=%d joined=%s started=%d phases=%s" % [heard_seated, heard_joined, heard_started, heard_phases]
+			if not signals_agree():
+				print(role.to_upper(), "_FAIL: the session signals disagree with the probes: ", heard)
+				quit(1); return true
+			print("HELLO_SIGNALS_OK ", heard)
 			print(role.to_upper(), "_DONE")
 			quit(0); return true
 	return false

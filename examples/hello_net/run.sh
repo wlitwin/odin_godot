@@ -6,9 +6,13 @@
 # node stands at its replicated position on every frame. Roles come from the
 # HELLO_ROLE launch setting, and the driver (hello_test.gd) reads the game
 # through generated test probes. Every window also checks the Inspector's
-# Session group and the lobby title it saves, and one act runs a host whose
-# role, port, title and minimum player count come only from the scene.
-# Prints HELLO_NET_OK.
+# Session group, the game node's signal list and the lobby title it saves,
+# and that the session signals it heard agree with the probes. One act runs a
+# host whose role, port, title and minimum player count come only from the
+# scene, and one a guest that joins with a button the scene connects to the
+# game node's on_join. Two more run the same game with its network stack on
+# a child node, and in a scene autoload that survives a scene change
+# (tests/kitboot/session_placement.sh). Prints HELLO_NET_OK.
 #   nix develop --command bash -c 'bash examples/hello_net/run.sh'
 # ----------------------------------------------------------------------------
 set -uo pipefail
@@ -66,6 +70,8 @@ two_windows() {
 	expect "$glog" "HELLO_SAW_WALK d=([6-9][0-9]|[0-9]{3,})" "the walk never crossed the wire"
 	expect "$hlog" "HELLO_NODES_FOLLOW_OK frames=[1-9]" "the host's square nodes did not follow their positions"
 	expect "$glog" "HELLO_NODES_FOLLOW_OK frames=[1-9]" "the guest's square nodes did not follow their positions"
+	expect "$hlog" "HELLO_SIGNALS_OK seated=1 " "the host's session signals disagree with its probes"
+	expect "$glog" "HELLO_SIGNALS_OK seated=2 " "the guest's session signals disagree with its probes"
 	expect "$hlog" "HOST_DONE" "host did not finish"
 	expect "$glog" "GUEST_DONE" "guest did not finish"
 	if grep -Eq 'SCRIPT ERROR|ERROR:|leaked at exit|resources still in use' "$hlog" "$glog"; then
@@ -115,6 +121,7 @@ join_by_code() {
 	expect "$glog" "HELLO_SPAWN_POINTS_OK" "the code-joiner's squares did not start at the spawn points"
 	expect "$glog" "HELLO_NODES_FOLLOW_OK frames=[1-9]" "the code-joiner's square nodes did not follow their positions"
 	expect "$glog" "HELLO_SAW_WALK d=([6-9][0-9]|[0-9]{3,})" "the walk never crossed the code-brokered wire"
+	expect "$glog" "HELLO_SIGNALS_OK seated=2 " "the code-joiner's session signals disagree with its probes"
 	expect "$hlog" "HOST_DONE" "coded host did not finish"
 	expect "$glog" "GUEST_DONE" "code-joiner did not finish"
 	if grep -Eq 'SCRIPT ERROR|ERROR:|leaked at exit|resources still in use' "$hlog" "$glog"; then
@@ -193,6 +200,69 @@ scene_settings() {
 	expect "$hlog" "HELLO_TWO_UP me=1" "the host never saw both squares"
 	expect "$glog" "HELLO_TWO_UP" "the guest never saw both squares"
 	expect "$glog" "HELLO_SAW_WALK d=([6-9][0-9]|[0-9]{3,})" "the walk never crossed the wire"
+	expect "$hlog" "HELLO_SIGNALS_OK seated=1 " "the scene host's session signals disagree with its probes"
+	expect "$glog" "HELLO_SIGNALS_OK seated=2 " "the scene guest's session signals disagree with its probes"
+	expect "$hlog" "HOST_DONE" "host did not finish"
+	expect "$glog" "GUEST_DONE" "guest did not finish"
+	if grep -Eq 'SCRIPT ERROR|ERROR:|leaked at exit|resources still in use' "$hlog" "$glog"; then
+		echo "  FAIL: runtime errors or retained resources"
+		FSLP_OK=0
+	fi
+
+	if ((!FSLP_OK)); then
+		echo "  --- host ---"; tail -n 10 "$hlog" | sed 's/^/    /'
+		echo "  --- guest ---"; tail -n 10 "$glog" | sed 's/^/    /'
+		return 1
+	fi
+}
+
+# SCENE WIRING: the game node's method and session signal, connected in a
+# scene file with no code. The guest loads a copy of hello.tscn with one more
+# node, a Button, and two connections: the button's `pressed` to the game
+# node's `on_join`, and the game node's `started` to the button's `hide`. The
+# guest has no role, so it waits in the lobby until the driver presses that
+# button; seating at all proves the button joined, and the driver checks the
+# button is hidden once play begins. The host is an ordinary one.
+wired_scene() {
+	python3 - "$PROJ/hello.tscn" "$1" <<'PY'
+import sys
+from pathlib import Path
+src, out = sys.argv[1:]
+text = Path(src).read_text()
+assert text.count('[node name="HelloNet" type="Node2D"]') == 1, "hello.tscn's root is not the HelloNet node"
+text += '''
+[node name="JoinButton" type="Button" parent="."]
+offset_left = 8.0
+offset_top = 8.0
+text = "Join"
+
+[connection signal="pressed" from="JoinButton" to="." method="on_join"]
+[connection signal="started" from="." to="JoinButton" method="hide"]
+'''
+Path(out).write_text(text)
+PY
+}
+
+scene_wiring() {
+	local port="$1"
+	local hlog="$FSLP_LOGS/whost.log" glog="$FSLP_LOGS/wguest.log"
+	: >"$hlog"; : >"$glog"
+	mkdir -p "$PROJ/.runlogs"
+	wired_scene "$PROJ/.runlogs/wired_guest.tscn" || return 1
+	local hp gp
+	hp=$(fslp_launch host "$hlog" HELLO_ROLE=host HELLO_PORT="$port" HELLO_LATENCY=120)
+	fslp_ready "$hlog" "HELLO_STARTED" 10 "$hp" || { echo "  port $port: host never started"; return 1; }
+	gp=$(fslp_launch guest "$glog" SCENE=res://.runlogs/wired_guest.tscn PRESS_JOIN=1 HELLO_PORT="$port" \
+		HELLO_LATENCY=120 HELLO_TOKEN=hello-wired-guest)
+	fslp_wait_all 45 "$hp" "$gp"
+
+	expect "$glog" "HELLO_SCENE_JOIN_PRESSED" "the guest never pressed the scene's button"
+	expect "$glog" "HELLO_SEATED me=2" "the scene's button, connected to on_join, did not join"
+	expect "$glog" "HELLO_SCENE_WIRING_OK" "the scene's started connection did not hide its button"
+	expect "$glog" "HELLO_TWO_UP" "the wired guest never saw both squares"
+	expect "$glog" "HELLO_SAW_WALK d=([6-9][0-9]|[0-9]{3,})" "the walk never reached the wired guest"
+	expect "$hlog" "HELLO_SIGNALS_OK seated=1 " "the host's session signals disagree with its probes"
+	expect "$glog" "HELLO_SIGNALS_OK seated=2 " "the wired guest's session signals disagree with its probes"
 	expect "$hlog" "HOST_DONE" "host did not finish"
 	expect "$glog" "GUEST_DONE" "guest did not finish"
 	if grep -Eq 'SCRIPT ERROR|ERROR:|leaked at exit|resources still in use' "$hlog" "$glog"; then
@@ -215,9 +285,28 @@ scene_lifecycle() {
 	fi
 }
 
+# SESSION PLACEMENTS: the recipes in docs/kit/boot.md's "Where the session can
+# live", run on copies of this game: the network stack on a child node, and
+# the same child as a scene autoload that survives a scene change (see
+# tests/kitboot/session_placement.sh).
+session_placement() {
+	local mode="$1" port="$2"
+	local log="$FSLP_LOGS/session_$mode.log"
+	if ! bash "$ROOT/tests/kitboot/session_placement.sh" "$mode" "$port" >"$log" 2>&1 \
+		|| ! grep -q "^KIT_SESSION_PLACEMENT_OK mode=$mode\$" "$log"; then
+		tail -35 "$log"
+		return 1
+	fi
+}
+session_child() { session_placement child "$1"; }
+session_autoload() { session_placement autoload "$1"; }
+
 fslp_act "scene lifecycle" 1 scene_lifecycle || exit 1
 fslp_act "two windows" 1 two_windows || exit 1
 fslp_act "scene settings" 1 scene_settings || exit 1
+fslp_act "scene wiring" 1 scene_wiring || exit 1
+fslp_act "session on a child node" 1 session_child || exit 1
+fslp_act "session autoload" 1 session_autoload || exit 1
 if command -v node >/dev/null 2>&1; then
 	fslp_act "join by code" 1 join_by_code || exit 1
 else

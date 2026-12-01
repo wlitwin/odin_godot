@@ -296,8 +296,10 @@ A [kit/boot](boot.md) game can replace the manual event switch with generated
 event halves. Each declared proc pairs by name with a session event. The
 generated `<game>_net_frame` forwards them automatically and runs any declared
 cooperative authority step. The lower-level `<game>_net_pump` and
-`<game>_events(self, events)` remain available for custom frame ordering.
-Undeclared events are ignored.
+`<game>_events(self, events)` remain available for custom frame ordering; a
+game that calls `<game>_events` from its own `boot_pump` loop and declares
+[session signals](boot.md#session-signals) also calls
+`kboot.boot_emit_signals` after it. Undeclared events are ignored.
 
 ```odin
 @(gd_half)

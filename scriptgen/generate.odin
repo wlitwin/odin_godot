@@ -3087,7 +3087,18 @@ emit_registration :: proc(b: ^strings.Builder, s: ^Script) {
 
             if has_net_events {
                 fmt.sbprintf(b, "\t%s_events(self, events)\n", snake)
-            } else {
+            }
+
+            // The node's session signals, after the game's own session-event
+            // handlers have run for this frame's events.
+            if s.signals_fields == 1 {
+                fmt.sbprintf(
+                    b,
+                    "\tkboot.boot_emit_signals(&self.%s, &self.%s, cast(gd.Node)self.owner, events)\n",
+                    s.boot_field,
+                    s.signals_field,
+                )
+            } else if !has_net_events {
                 w(b, "\t_ = events\n")
             }
 

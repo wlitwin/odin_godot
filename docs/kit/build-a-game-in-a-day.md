@@ -92,7 +92,8 @@ frame := my_game_net_frame(self, delta, now_s())
 
 Generated dispatch runs synchronously inside `my_game_net_frame`, applying
 each hook's execution policy. For custom ordering, the component calls
-`boot_attach`/`boot_pump`/`my_game_events` and underlying
+`boot_attach`/`boot_pump`/`my_game_events` (plus `kboot.boot_emit_signals`
+for a game with [session signals](boot.md#session-signals)) and underlying
 `wire_attach`/`wire_pump`, `session_tick`/`session_poll` remain public.
 See [boot](boot.md), [netgd](netgd.md), and [session](session.md).
 

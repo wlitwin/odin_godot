@@ -85,7 +85,10 @@ The lower-level `boot_attach`, `<game>_entities`, `<game>_messages`,
 allow custom frame ordering. Use them when event dispatch or lane installation
 must occur at a particular point outside `<game>_net_frame`. A game script
 with multiple direct sessions or lanes must use these explicit APIs because
-the generator cannot infer which components to connect.
+the generator cannot infer which components to connect. A game with
+[session signals](#session-signals) that calls `boot_pump` itself calls
+`kboot.boot_emit_signals` after its own event dispatch; the generated
+`<game>_net_pump` already does.
 
 ## Session settings in the Inspector
 
@@ -160,6 +163,163 @@ store them in another instance's exported field.
 `kboot.settings_role(&self.session, env)` reads the role before attach, from
 the launch setting or else the scene, for a game that chooses its network
 profile by role (`examples/hello_sim` runs the dedicated profile for `serve`).
+
+## Session signals
+
+Add one `kboot.Session_Signals` field to the game script, and the game node
+gets the session's lifecycle as Godot signals. A scene can connect them in the
+editor's **Node** dock, and any script, Odin or GDScript, can connect to them
+in code:
+
+```odin
+My_Game :: struct {
+	owner:         gd.Node2d,
+	boot:          kboot.Boot,
+	ses:           ksess.Session,
+	comms:         kcomms.Comms,
+	using signals: kboot.Session_Signals, // the session's signals
+}
+```
+
+| Signal | Payload | When it fires |
+| --- | --- | --- |
+| `seated` | `me`: this window's player id | This window took a seat: when hosting starts, or when the host accepts its join. |
+| `player_joined` | `id`: the player's id | A player joined after this window was seated, or took back the seat they held before. The host hears every guest, but not itself. |
+| `player_left` | `id`: the player's id | A player's connection ended. Their seat stays in the roster, and they may reconnect. |
+| `started` | none | The game began on this window: `boot_phase` reached `.Playing`. |
+| `phase_changed` | `phase`: 0 Menu, 1 Connecting, 2 Lobby, 3 Playing (`kboot.Boot_Phase`) | `boot_phase` differs from the phase it last reported. |
+
+Through `using`, the signals keep their own names; a plain field named `net`
+would register `net_started` and so on. A class declares at most one such
+field.
+
+The generated `<game>_net_pump`, and so `<game>_net_frame`, emits the signals
+once per frame, after Boot's stock reactions and the game's own
+[session-event handlers](session.md#event-halves-and-generated-dispatch) have
+run for that frame's events, so a `player_joined` listener on the host already
+finds the late joiner's avatar. Nothing is emitted during `_ready`: a listener
+connected in the scene file, or in code in any `_ready`, hears every signal.
+A game that calls `boot_pump` itself calls
+`kboot.boot_emit_signals(&self.boot, &self.signals, cast(gd.Node)self.owner, events)`
+after its own event dispatch; without that call the signals never fire.
+
+Two behaviors surprise a listener:
+
+- **A phase passed within one frame is not reported.** `phase_changed` reads
+  the phase once per frame. A host whose role starts the game at once goes
+  from Menu straight to Playing and reports only `phase_changed(3)`; a guest
+  typically reports Connecting, then Playing. Listen to `started` for "play
+  began" rather than for a particular sequence of phases.
+- **A window gets `player_joined` only for players who join after it.** The
+  players already seated when this window joins are not announced. Read the
+  roster when `seated` fires (`self.ses.players`, or
+  `ksess.session_count(&self.ses, connected_only = true, players_only = true)`),
+  then follow `player_joined` and `player_left`.
+
+The lobby methods are on the same node (see
+[Standard signal methods](#standard-signal-methods)), so a scene can wire both
+directions with no code. `examples/hello_net` declares the field, and its test
+loads a copy of `hello.tscn` with one extra Button and these two connections:
+
+```ini
+[connection signal="pressed" from="JoinButton" to="." method="on_join"]
+[connection signal="started" from="." to="JoinButton" method="hide"]
+```
+
+## Where the session can live
+
+The script that holds the network stack (one direct `Boot`, `Session` and
+`Comms`) gets the whole generated surface wherever its node sits: the attach
+and frame, the default session flow, the Session group and entity slots in the
+Inspector, the lobby methods and the session signals. Three placements work.
+
+**On the game's root, the default.** One script holds the stack and the game,
+as in `examples/hello_net`. The other two placements differ from it as listed
+below.
+
+**On a child node.** Give the stack a script of its own that extends `Node`
+and put it on a child of the level, here named `Session`. Selecting that node
+shows the Session group and the entity slots. The level's script reaches it
+through a typed pointer:
+
+```odin
+// scripts/session.odin, on the Session child
+My_Session :: struct {
+	owner:         gd.Node,
+	boot:          kboot.Boot,
+	ses:           ksess.Session,
+	comms:         kcomms.Comms,
+	session:       kboot.Settings,
+	using signals: kboot.Session_Signals,
+	player_scene:  ^gd.Resource `gd:"entity=actors.Player:1,avatar"`,
+	spawns:        gd.Node2d `gd:"onready=%Spawns,spawn_points"`, // a unique name in the level
+}
+
+// scripts/game.odin, on the level's root
+My_Game :: struct {
+	owner:   gd.Node2d,
+	session: ^My_Session `gd:"onready=Session"`,
+}
+
+// my_game_process: player, mine := player_mine(&self.session.boot)
+```
+
+What changes with a child node:
+
+- **Typed procedures bind to the class that owns the stack.** `player_seated`,
+  `player_born`, the session-event handlers, the `@(gd_tick)` follow-ups,
+  field-change procedures, `@(gd_sample)` and `@(gd_step)` all take
+  `^My_Session` as their first parameter, so the game state they use must live
+  on the session's script or be reached through a pointer of your own. This
+  placement suits a game whose gameplay is not in those procedures. In a
+  simulation game the `Lane` and `@(gd_sample)` move with the stack, and the
+  session's script becomes the game.
+- **Ready order.** Godot readies children before parents. The session's
+  `_ready` attaches and starts the launch role before the level's `_ready`
+  runs and before the level's typed pointer is set: with `--role=host` and a
+  Min Players of 1, the host spawns its own avatar, and `player_seated` and
+  `player_born` run, inside the child's `_ready`. The signals are unaffected, because they fire
+  from the frame.
+- **Where the pump sits in the frame.** The session node pumps in its own
+  `_process`, which Godot runs after its parent's, so the level's `_process`
+  runs before this frame's network traffic. Give the session node a lower
+  **Process Priority** than the level if the level must act on this frame's
+  events.
+- **Where the containers go.** `boot_attach` adds `BootUi`, `BootFx`, `Stage`
+  and `World` as children of the node that attaches, here the session node.
+  Under a plain `Node`, the `Stage` and `World` containers do not follow the
+  level's transform or visibility; extend `Node2D` (or `Node3D`) instead if
+  the level moves or hides. Entities appear at `Session/World` in the remote
+  scene tree, and the generated test probes are methods of the session node.
+
+**In a scene autoload.** Make the session's node the root of a scene of its
+own, `session.tscn`, and register that scene under **Project Settings >
+Globals > Autoload** (`Session="*res://session.tscn"` in `project.godot`).
+Register the scene, not the script: only a scene saves the Session group's
+values and the entity slots. The session then survives
+`change_scene_to_file`: the seat, the connection, the lobby and the entities
+carry on into the next level, which reaches the session at an absolute path:
+
+```odin
+session: ^My_Session `gd:"onready=/root/Session"`,
+```
+
+What changes with an autoload, beyond the child node's list:
+
+- **Spawn points.** An autoload is ready before the first level is loaded, so
+  its `onready` paths cannot reach a level. The spawn markers live in
+  `session.tscn`, where `%Spawns` resolves, and every level shares them.
+- **The launch role starts before any level exists.** The role starts in the
+  autoload's `_ready`, so a host whose Min Players is 1 spawns its avatar
+  before the first level is loaded.
+- **The lobby and `World` live under `/root/Session`.** Entities outlive
+  levels and draw over whichever level is current; a level cannot move or
+  hide them.
+
+`tests/kitboot/session_placement.sh` keeps both recipes working: it builds
+copies of `examples/hello_net` with the stack on a child node and in a scene
+autoload, and plays a host and a guest in each, with the guest changing scene
+mid-game in the autoload copy.
 
 ## Standard signal methods
 

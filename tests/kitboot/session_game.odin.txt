@@ -1,0 +1,29 @@
+//gd:extends Node2D
+//gd:class HelloNet
+package hello_net
+
+// The level's script when the network stack lives on its own node
+// (session_node.odin.txt). It moves this window's square and reaches the
+// stack through a typed pointer; session_placement.sh replaces SESSION_PATH
+// with `Session` for a child node and `/root/Session` for an autoload.
+
+import gd "godot:godot"
+
+SPEED :: f32(160) // pixels per second
+
+HelloNet :: struct {
+    owner:   gd.Node2d,
+    session: ^HelloSession `gd:"onready=SESSION_PATH"`,
+}
+
+hello_net_process :: proc(self: ^HelloNet, delta: f64) {
+    player, mine := player_mine(&self.session.boot)
+
+    if !mine {
+        return
+    }
+
+    move := gd.get_vector("ui_left", "ui_right", "ui_up", "ui_down") * SPEED * f32(delta)
+    player.x = clamp(player.x + move.x, 8, 632)
+    player.y = clamp(player.y + move.y, 8, 352)
+}

@@ -27,6 +27,14 @@ are saved in `hello.tscn` and the game reads them through its
 `session: kboot.Settings` field. A launch setting such as `--port` or `--role`
 still wins over the Inspector's value.
 
+The `using signals: kboot.Session_Signals` field gives the same node the
+session's lifecycle as Godot signals: `seated(me)`, `player_joined(id)`,
+`player_left(id)`, `started()` and `phase_changed(phase)`. Connect them in the
+editor's **Node** dock or from a GDScript. The lobby's actions are methods of
+the node too (`on_host`, `on_join`, `on_start`, `on_chat`), so a scene can wire
+its own buttons and reactions to the session without code. See
+[Session signals](../../docs/kit/boot.md#session-signals).
+
 The game writes no lobby handlers: Kit's
 [default session flow](../../docs/kit/boot.md#the-default-session-flow)
 hosts, joins, starts the game, spawns one square per player (including players
@@ -45,8 +53,14 @@ shows a code field for joining with it.
 `bash examples/hello_net/run.sh` is the same scenario headless: two processes
 under latency, joining by address and by join code, observed through the
 generated read-only test probes (`probe_phase`, `probe_me`, `probe_room_code`,
-`probe_player_count`, `probe_my_player`, `probe_player_x`). It demonstrates how
-to drive a game through the integration harness and scriptgen's probes.
+`probe_player_count`, `probe_my_player`, `probe_player_x`), with the driver
+also listening to the session signals. One act joins through a Button that a
+copy of `hello.tscn` connects to `on_join` and hides on `started`. Two more run
+copies of this game with its network stack on a child node and in a scene
+autoload that survives a scene change, the placements described in
+[Where the session can live](../../docs/kit/boot.md#where-the-session-can-live).
+It demonstrates how to drive a game through the integration harness and
+scriptgen's probes.
 
 The scene's Session group selects the Friends co-op profile (`.Friends_Coop`):
 each entity owner—the player allowed to write that entity's owner-controlled

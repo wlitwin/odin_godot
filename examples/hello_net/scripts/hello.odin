@@ -30,23 +30,27 @@ import ksess "godot:kit/session"
 SPEED :: f32(160) // pixels per second
 
 HelloNet :: struct {
-    owner:        gd.Node2d,
+    owner:         gd.Node2d,
     // The network stack. With exactly one of each, scriptgen generates
     // hello_net_attach, hello_net_frame and the default session flow.
-    ses:          ksess.Session, // players, entities and replication
-    comms:        kcomms.Comms, // chat
-    boot:         kboot.Boot, // lobby, transport and entity creation
+    ses:           ksess.Session, // players, entities and replication
+    comms:         kcomms.Comms, // chat
+    boot:          kboot.Boot, // lobby, transport and entity creation
     // The Session group in the Inspector: the lobby's title and text, the
     // minimum player count, the port and the other settings a designer
     // tunes. hello.tscn stores their values; hello_net_attach reads them.
-    session:      kboot.Settings,
+    session:       kboot.Settings,
+    // The session's lifecycle as Godot signals on this node (seated,
+    // player_joined, player_left, started, phase_changed), for a scene or a
+    // GDScript to connect to; hello_net_frame emits them.
+    using signals: kboot.Session_Signals,
     // The scene a player's square is made from. `entity=actors.Player:1`
     // registers Player as network entity type 1; `avatar` makes it the body
     // the default flow spawns for each player.
-    player_scene: ^gd.Resource `gd:"entity=actors.Player:1,avatar"`,
+    player_scene:  ^gd.Resource `gd:"entity=actors.Player:1,avatar"`,
     // Where squares appear: the Marker2D children of the Spawns node in
     // hello.tscn, one per player in seat order.
-    spawns:       gd.Node2d `gd:"onready=Spawns,spawn_points"`,
+    spawns:        gd.Node2d `gd:"onready=Spawns,spawn_points"`,
 }
 
 hello_net_ready :: proc(self: ^HelloNet) {

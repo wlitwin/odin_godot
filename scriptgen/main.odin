@@ -842,6 +842,11 @@ Script :: struct {
     settings_field:                               string,
     settings_fields:                              int,
     settings_loc:                                 Loc, // the last one declared (diagnostics)
+    // The session's lifecycle signals: a direct kboot.Session_Signals field,
+    // which the generated pump emits through kboot.boot_emit_signals.
+    signals_field:                                string,
+    signals_fields:                               int,
+    signals_loc:                                  Loc, // the last one declared (diagnostics)
     // A conventional Boot + Session + Comms shell gets the three generated
     // lifecycle doors. A lane owner additionally needs one direct Lane. Each
     // bool yields independently to a hand-written proc of the same name.

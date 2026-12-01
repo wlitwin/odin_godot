@@ -66,8 +66,12 @@ player_award :: proc(self:^Player, amount:i32) -> (bool, i32) {
 '''
         player.write_text(text + '\n' + command)
         game = project / 'scripts/hello.odin'
-        game.write_text(re.sub(r'(?m)^(\s*owner:\s+gd.Node2d[^\n]*\n)',
-                              r'\1    command_points: i32,\n', game.read_text(), count=1))
+        # Each edit below must find its anchor exactly once; otherwise a
+        # reworded source would turn it into a silent no-op.
+        text, added = re.subn(r'(?m)^(\s*owner:\s+gd.Node2d[^\n]*\n)',
+                              r'\1    command_points: i32,\n', game.read_text(), count=1)
+        assert added == 1, game
+        game.write_text(text)
         (project / 'scripts/commands.odin').write_text('''package hello_net
 import gd "godot:godot"
 import knet "godot:kit/net"
@@ -83,7 +87,9 @@ hello_net_award :: proc(self:^HelloNet, amount:gd.Int) {
 hello_net_command_points :: proc(self:^HelloNet) -> gd.Int {return gd.Int(self.command_points)}
 ''')
         driver = project / 'hello_test.gd'
-        text = driver.read_text().replace('phase = "watch"; t0 = now',
+        text = driver.read_text()
+        assert text.count('phase = "watch"; t0 = now') == 1 and text.count('"done":\n') == 1, driver
+        text = text.replace('phase = "watch"; t0 = now',
             'phase = "watch"; t0 = now\n\t\t\t\tif role == "guest": game.award(3)')
         text = text.replace('"done":\n', '''"done":
 			if role == "host" and game.command_points() != 3: return false

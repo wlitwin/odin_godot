@@ -1863,6 +1863,10 @@ parse_script :: proc(path, src: string) -> (Script, bool) {
                             s.settings_fields += 1
                             s.settings_field = ident.name
                             s.settings_loc = floc
+                        case pkg == "godot:kit/boot" && name == "Session_Signals":
+                            s.signals_fields += 1
+                            s.signals_field = ident.name
+                            s.signals_loc = floc
                         }
                     }
                 }
@@ -4593,6 +4597,17 @@ resolve_net_facade :: proc(s: ^Script, procs: map[string]Proc_Site) {
             s.settings_fields,
             net_facade_name(snake, "attach"),
             net_facade_name(snake, "attach"),
+        )
+    }
+
+    // The generated pump emits the signals of one direct kboot.Session_Signals
+    // field; with two, the node would register each signal twice.
+    if s.net_pump && s.signals_fields > 1 {
+        error_at(
+            s.signals_loc,
+            "%s declares %d kboot.Session_Signals fields, but a node registers each session signal once. Keep one",
+            s.struct_name,
+            s.signals_fields,
         )
     }
 }
