@@ -44,7 +44,13 @@ client_present :: proc(
     // A retained contact cannot revive an obsolete interpolation bracket
     // after the watched clock has skipped an oversized gap.
     if available && through != max(u64) && second.tick - first.tick > u64(c.cfg.max_view_span) {
-        first, second, fraction, available = client_observed(c)
+        // Each frame is assigned on its own. One assignment of several values
+        // loads every value whole before it stores any, and LLVM's optimizer
+        // does not finish on whole-value loads of a frame as large as a World.
+        latest_first, latest_second, latest_fraction, latest_available := client_observed(c)
+        first = latest_first
+        second = latest_second
+        fraction, available = latest_fraction, latest_available
     }
 
     a = first

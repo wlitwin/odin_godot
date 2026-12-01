@@ -168,11 +168,19 @@ render_filtered :: proc(
         }
     }
 
+    // Frames are received into their own variables and assigned one at a
+    // time. One assignment of several values loads every value whole before it
+    // stores any, and LLVM's optimizer does not finish on whole-value loads of
+    // a frame as large as a World.
     if s.authority || clock == .Predicted {
         if s.authority && pin != max(u64) {
-            sample.from, ok = r.read_values(&s.server.timeline, pin)
+            frame, found := r.read_values(&s.server.timeline, pin)
+            sample.from = frame
+            ok = found
         } else {
-            sample.from, ok = session_values(s)
+            frame, found := session_values(s)
+            sample.from = frame
+            ok = found
         }
 
         if !ok {
@@ -182,7 +190,11 @@ render_filtered :: proc(
         sample.to = sample.from
         sample.tick = sample.from.tick
     } else {
-        sample.from, sample.to, sample.alpha, ok = net.client_present(&s.client, pin)
+        from, to, alpha, found := net.client_present(&s.client, pin)
+        sample.from = from
+        sample.to = to
+        sample.alpha = alpha
+        ok = found
 
         if !ok {
             return
