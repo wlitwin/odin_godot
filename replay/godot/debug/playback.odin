@@ -92,8 +92,8 @@ debug_playback_init :: proc(p: ^Debug_Playback($S, $I, $E), parent: gd.Node) -> 
     for label, index in labels {
         button := gd.new_button()
         c.buttons[index] = button
-        gd.add_child(index == 0 || index == 4 ? cast(gd.Node)bar : cast(gd.Node)row, button)
-        gd.set_string(button, "text", label)
+        gd.add_child(index == 0 || index == 4 ? bar : row, button)
+        gd.set_text(button, label)
         gd.set_string(button, "name", names[index])
         gd.control_set_focus_mode(button, .Focus_None)
         c.callbacks[index] = {c, index}
@@ -104,7 +104,7 @@ debug_playback_init :: proc(p: ^Debug_Playback($S, $I, $E), parent: gd.Node) -> 
         }
         gdext.callable_custom_create2(&c.calls[index], &info)
         c.count += 1
-        c.connected[index] = gd.object_connect(cast(gd.Object)button, pressed, c.calls[index], 0) == .Ok
+        c.connected[index] = gd.object_connect(button, pressed, c.calls[index], 0) == .Ok
 
         if !c.connected[index] {
             debug_playback_destroy(p)
@@ -114,7 +114,7 @@ debug_playback_init :: proc(p: ^Debug_Playback($S, $I, $E), parent: gd.Node) -> 
 
     gd.add_child(bar, c.status)
     gd.set_string(c.status, "name", "ReplayPlaybackStatus")
-    gd.set_string(c.status, "text", "Open an exported gameplay window")
+    gd.set_text(c.status, "Open an exported gameplay window")
 
     if !storagegd.file_import_init(&c.importer, parent, d.MAX_RECORDING_BYTES) {
         debug_playback_destroy(p)
@@ -142,7 +142,7 @@ debug_playback_end :: proc(p: ^Debug_Playback($S, $I, $E)) {
     gd.canvas_item_set_visible(p.controls.report_panel, false)
     gd.base_button_set_disabled(p.controls.buttons[4], true)
     gd.base_button_set_disabled(p.controls.buttons[0], false)
-    gd.set_string(p.controls.status, "text", "Recording closed")
+    gd.set_text(p.controls.status, "Recording closed")
 
     if gd.node_is_inside_tree(p.controls.slider) {
         gd.control_release_focus(p.controls.slider)
@@ -182,7 +182,7 @@ debug_playback_frame :: proc(
 
         if storagegd.file_import_begin(&c.importer) {
             p.owns_pause = true
-            gd.set_string(c.status, "text", "Choose a recording…")
+            gd.set_text(c.status, "Choose a recording…")
         }
     }
 
@@ -196,10 +196,9 @@ debug_playback_frame :: proc(
         if result.accepted {
             p.loads += 1
             c.details = p.player.capture.ready
-            gd.set_string(c.report, "text", p.player.report)
-            gd.set_string(
+            gd.set_text(c.report, p.player.report)
+            gd.set_text(
                 c.status,
-                "text",
                 p.player.capture.ready ? fmt.tprintf("Replay mismatch at tick %d", p.player.capture.result.tick) : "Verified recording",
             )
             gd.range_set_min(c.slider, 0)
@@ -207,7 +206,7 @@ debug_playback_frame :: proc(
             gd.range_set_value(c.slider, f64(p.player.selected - p.player.recording.base.tick))
         } else {
             p.rejections += 1
-            gd.set_string(c.status, "text", fmt.tprintf("Open rejected: %v", result.result.error))
+            gd.set_text(c.status, fmt.tprintf("Open rejected: %v", result.result.error))
         }
 
         p.owns_pause = p.player.recording.ready
@@ -219,7 +218,7 @@ debug_playback_frame :: proc(
             p.rejections += 1
         }
 
-        gd.set_string(c.status, "text", failed ? "Cannot read recording" : "Open canceled")
+        gd.set_text(c.status, failed ? "Cannot read recording" : "Open canceled")
         p.owns_pause = p.player.recording.ready
     case .Idle, .Pending, .Selected:
     }
@@ -235,7 +234,7 @@ debug_playback_frame :: proc(
     gd.slider_set_editable(c.slider, ready && !picking)
 
     if p.owns_pause && !ready {
-        gd.set_string(c.range_label, "text", "Choosing a recording — Return to game cancels")
+        gd.set_text(c.range_label, "Choosing a recording — Return to game cancels")
     }
 
     if ready && !picking {
@@ -258,10 +257,9 @@ debug_playback_frame :: proc(
 
         d.playback_advance(&p.player, dt)
         gd.range_set_value(c.slider, f64(p.player.selected - first))
-        gd.set_string(c.buttons[1], "text", p.player.playing ? "Pause recording" : "Play recording")
-        gd.set_string(
+        gd.set_text(c.buttons[1], p.player.playing ? "Pause recording" : "Play recording")
+        gd.set_text(
             c.range_label,
-            "text",
             fmt.tprintf("Recording tick %d | %d..%d | expected frames", p.player.selected, first, last),
         )
 
@@ -300,7 +298,7 @@ debug_playback_destroy :: proc(p: ^Debug_Playback($S, $I, $E)) {
 
         for index in 0 ..< c.count {
             if c.connected[index] {
-                gd.object_disconnect(cast(gd.Object)c.buttons[index], pressed, c.calls[index])
+                gd.object_disconnect(c.buttons[index], pressed, c.calls[index])
             }
 
             gd.free_callable(c.calls[index])

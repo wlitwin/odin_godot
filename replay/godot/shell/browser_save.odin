@@ -36,11 +36,11 @@ save :: proc(
     key, valid := slot_key(s)
 
     if !valid || key != s.slot.key || session.role != .Solo || !rgd.browser_checkpoint_save(&s.slot, session) {
-        gd.set_string(s.ui.save_notice, "text", "This slot is unavailable. Choose another slot or reload.")
+        gd.set_text(s.ui.save_notice, "This slot is unavailable. Choose another slot or reload.")
         return false
     }
 
-    gd.set_string(s.ui.save_notice, "text", "Saving…")
+    gd.set_text(s.ui.save_notice, "Saving…")
     return true
 }
 
@@ -228,12 +228,12 @@ slot_status :: proc(
 
         if !s.party_enabled {
             if !running {
-                gd.set_string(u.status, "text", "Start solo or resume a saved match.")
+                gd.set_text(u.status, "Start solo or resume a saved match.")
             }
 
             gd.canvas_item_set_visible(u.address_row, false)
             gd.line_edit_set_max_length(u.save_path, 48)
-            gd.set_string(u.saved_label, "text", "SAVE SLOT")
+            gd.set_text(u.saved_label, "SAVE SLOT")
             gd.canvas_item_set_visible(u.saved_row, !running)
             gd.canvas_item_set_visible(u.resume_row, !running)
             gd.canvas_item_set_visible(u.resume[1], false)

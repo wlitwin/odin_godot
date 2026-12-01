@@ -237,15 +237,15 @@ party_status :: proc(s: ^Shell($S, $C, $A, $E, $N), room: ^rgd.Room(S, C, A, E, 
     }
 
     if !running {
-        gd.set_string(u.status, "text", "Choose Solo, create a party or join with an invite.")
+        gd.set_text(u.status, "Choose Solo, create a party or join with an invite.")
     }
 
     gd.canvas_item_set_visible(u.address_row, false)
     gd.canvas_item_set_visible(u.saved_row, false)
     gd.canvas_item_set_visible(u.resume_row, false)
     gd.canvas_item_set_visible(u.entries[.Watch], false)
-    gd.set_string(u.entries[.Host], "text", "CREATE PARTY")
-    gd.set_string(u.entries[.Join], "text", "JOIN PARTY")
+    gd.set_text(u.entries[.Host], "CREATE PARTY")
+    gd.set_text(u.entries[.Join], "JOIN PARTY")
     busy := running || s.party.active || !s.party.recent_loaded || !profile_available(s)
 
     for button in u.entries {
@@ -270,7 +270,7 @@ party_status :: proc(s: ^Shell($S, $C, $A, $E, $N), room: ^rgd.Room(S, C, A, E, 
 
         if room.restore.phase == .Failed {
             gd.base_button_set_disabled(u.rejoin, false)
-            gd.set_string(u.rejoin, "text", "Retry party recovery")
+            gd.set_text(u.rejoin, "Retry party recovery")
         }
     }
 
@@ -281,13 +281,13 @@ party_status :: proc(s: ^Shell($S, $C, $A, $E, $N), room: ^rgd.Room(S, C, A, E, 
         gd.canvas_item_set_visible(u.save_notice, true)
 
         if writing {
-            gd.set_string(u.save_notice, "text", "Saving party progress…")
+            gd.set_text(u.save_notice, "Saving party progress…")
         } else if room.save.phase == .Failed || room.save.phase == .Interrupted {
-            gd.set_string(u.save_notice, "text", "Party save status is uncertain. Try saving again.")
+            gd.set_text(u.save_notice, "Party save status is uncertain. Try saving again.")
         } else if room.save.completed > s.publication_seen {
             s.publication_seen = room.save.completed
             s.saved_tick = room.save.publication.point.archive.tick
-            gd.set_string(u.save_notice, "text", "Party progress saved.")
+            gd.set_text(u.save_notice, "Party progress saved.")
         }
     }
 }

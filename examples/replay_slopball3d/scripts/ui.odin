@@ -36,7 +36,7 @@ Slopball3D_UI :: struct {
 }
 
 ui_notice :: proc(self: ^ReplaySlopball3d, text: string) {
-    gd.set_string(self.ui.notice, "text", text)
+    gd.set_text(self.ui.notice, text)
 }
 
 ui_ready :: proc(self: ^ReplaySlopball3d) {
@@ -71,7 +71,7 @@ ui_ready :: proc(self: ^ReplaySlopball3d) {
     for title in ([3]string{"PLAYER", "TEAM", "PING"}) {
         label := gd.new_label()
         gd.add_child(grid, label)
-        gd.set_string(label, "text", title)
+        gd.set_text(label, title)
     }
 
     for row in 0 ..< game.SEATS {
@@ -193,7 +193,7 @@ replay_slopball3d_on_leave :: proc(self: ^ReplaySlopball3d) {
     self.restored_exact, self.save_seeded, self.save_seed_checked = false, false, false
     self.restored_ball = {}
     self.save_seed = {}
-    gd.set_string(self.ui.save_notice, "text", "")
+    gd.set_text(self.ui.save_notice, "")
     self.world = {}
     self.intent = {}
     self.buttons = {}
@@ -207,9 +207,9 @@ replay_slopball3d_on_leave :: proc(self: ^ReplaySlopball3d) {
     self.ui.submitted = false
     self.ui.was_playing = false
     reset_bodies(self)
-    gd.set_string(self.ui.chat_lines, "text", "")
-    gd.set_string(self.ui.chat_notice, "text", "")
-    gd.set_string(self.ui.chat_input, "text", "")
+    gd.set_text(self.ui.chat_lines, "")
+    gd.set_text(self.ui.chat_notice, "")
+    gd.set_text(self.ui.chat_input, "")
     gd.control_release_focus(self.ui.chat_input)
     gd.canvas_item_set_visible(self.ui.score_panel, false)
     ui_notice(self, "Host a pitch or join one.")
@@ -219,7 +219,7 @@ replay_slopball3d_on_leave :: proc(self: ^ReplaySlopball3d) {
 @(gd_method)
 replay_slopball3d_on_chat :: proc(self: ^ReplaySlopball3d, text: string) {
     if self.comms.local.spectator && !self.comms.local.observer_name_allowed {
-        gd.set_string(self.ui.chat_notice, "text", "Connecting named observer chat…")
+        gd.set_text(self.ui.chat_notice, "Connecting named observer chat…")
         return
     }
 
@@ -227,11 +227,11 @@ replay_slopball3d_on_chat :: proc(self: ^ReplaySlopball3d, text: string) {
     self.ui.submitted = true
 
     if result == .None {
-        gd.set_string(self.ui.chat_input, "text", "")
+        gd.set_text(self.ui.chat_input, "")
         gd.control_release_focus(self.ui.chat_input)
-        gd.set_string(self.ui.chat_notice, "text", "")
+        gd.set_text(self.ui.chat_notice, "")
     } else {
-        gd.set_string(self.ui.chat_notice, "text", fmt.tprintf("Not sent: %v", result))
+        gd.set_text(self.ui.chat_notice, fmt.tprintf("Not sent: %v", result))
     }
 }
 
@@ -380,8 +380,8 @@ ui_frame :: proc(self: ^ReplaySlopball3d) {
     )
 
     if !self.ready {
-        gd.set_string(self.status, "text", "Choose Solo, Host, Join or Watch.")
-        gd.set_string(u.roster, "text", "")
+        gd.set_text(self.status, "Choose Solo, Host, Join or Watch.")
+        gd.set_text(u.roster, "")
         return
     }
 
@@ -393,7 +393,7 @@ ui_frame :: proc(self: ^ReplaySlopball3d) {
 
     if !ok {
         if self.room.ready && u.was_playing {
-            gd.set_string(self.status, "text", "Host changing… reconnecting to the match.")
+            gd.set_text(self.status, "Host changing… reconnecting to the match.")
         }
 
         return
@@ -425,7 +425,7 @@ ui_frame :: proc(self: ^ReplaySlopball3d) {
         }
     }
 
-    gd.set_string(u.roster, "text", strings.to_string(builder))
+    gd.set_text(u.roster, strings.to_string(builder))
 }
 
 social_frame :: proc(self: ^ReplaySlopball3d) {
@@ -466,7 +466,7 @@ social_frame :: proc(self: ^ReplaySlopball3d) {
             }
         }
 
-        gd.set_string(u.chat_lines, "text", strings.to_string(builder))
+        gd.set_text(u.chat_lines, strings.to_string(builder))
         u.revision = self.comms.history_serial
     }
 
@@ -478,7 +478,7 @@ social_frame :: proc(self: ^ReplaySlopball3d) {
         }
 
         if receipt.result != .None {
-            gd.set_string(u.chat_notice, "text", fmt.tprintf("Message not sent: %v", receipt.result))
+            gd.set_text(u.chat_notice, fmt.tprintf("Message not sent: %v", receipt.result))
         }
     }
 
@@ -490,9 +490,8 @@ social_frame :: proc(self: ^ReplaySlopball3d) {
     }
 
     score := frame.state
-    gd.set_string(
+    gd.set_text(
         gd.get_node(self.owner, "UI/Scoreboard/Column/Score"),
-        "text",
         fmt.tprintf("LEFT %d — %d RIGHT", score.left, score.right),
     )
 
@@ -505,18 +504,13 @@ social_frame :: proc(self: ^ReplaySlopball3d) {
             continue
         }
 
-        gd.set_string(
+        gd.set_text(
             u.cells[i][0],
-            "text",
             fmt.tprintf("%s%s", lb.text(&frame.state.names[i]), player.connected ? "" : " (left)"),
         )
-        gd.set_string(u.cells[i][1], "text", game.team(u16(i + 1)) == 1 ? "LEFT" : "RIGHT")
+        gd.set_text(u.cells[i][1], game.team(u16(i + 1)) == 1 ? "LEFT" : "RIGHT")
         ping := dg.read(&self.diagnostics, u16(i + 1))
-        gd.set_string(
-            u.cells[i][2],
-            "text",
-            ping.known && player.connected ? fmt.tprintf("%d", ping.round_trip_ms) : "—",
-        )
+        gd.set_text(u.cells[i][2], ping.known && player.connected ? fmt.tprintf("%d", ping.round_trip_ms) : "—")
     }
 }
 

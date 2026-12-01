@@ -34,7 +34,7 @@ replay_cave_on_remove_player :: proc(self: ^ReplayCave) {
         connection, live := net.server_seat_connection(&self.session.server, u16(chosen))
 
         if !live || connection != self.moderation.bindings[chosen - 1] {
-            gd.set_string(self.moderation.notice, "text", "The player connection changed. Select the player again.")
+            gd.set_text(self.moderation.notice, "The player connection changed. Select the player again.")
             return
         }
 
@@ -59,14 +59,13 @@ replay_cave_kick :: proc(self: ^ReplayCave, seat: gd.Int) {
         self.room.ready ? rgd.room_remove(&self.room, u16(seat)) : net.server_kick(&self.session.server, u16(seat), true)
 
     if error != .None {
-        gd.set_string(self.moderation.notice, "text", fmt.tprintf("Could not remove player: %v", error))
+        gd.set_text(self.moderation.notice, fmt.tprintf("Could not remove player: %v", error))
         return
     }
 
     self.moderation.pending = self.room.ready
-    gd.set_string(
+    gd.set_text(
         self.moderation.notice,
-        "text",
         self.room.ready ? "Removing player…" : "Player removed. Rejoining this session is blocked.",
     )
 }
@@ -88,7 +87,7 @@ cave_moderation_removed :: proc(self: ^ReplayCave) -> bool {
 
     replay_cave_on_leave(self)
     self.moderation.removed = true
-    gd.set_string(self.lobby_status, "text", "You were removed from this party. Rejoining is blocked.")
+    gd.set_text(self.lobby_status, "You were removed from this party. Rejoining is blocked.")
     gd.print("REPLAY_CAVE_REMOVED")
     return true
 }
@@ -104,9 +103,8 @@ cave_moderation_frame :: proc(self: ^ReplayCave) {
 
     if m.pending && (self.room.removal.phase == .Removed || self.room.removal.phase == .Failed) {
         m.pending = false
-        gd.set_string(
+        gd.set_text(
             m.notice,
-            "text",
             self.room.removal.phase == .Removed ? "Player removed. Rejoining this party is blocked." : "Removal could not be confirmed. Try again after reconnecting.",
         )
     }

@@ -312,7 +312,7 @@ launch_allowed :: proc(s: ^Shell($S, $C, $A, $E, $N), launch: Launch) -> bool {
 leave :: proc(s: ^Shell($S, $C, $A, $E, $N)) -> bool {
     when gd.IS_WEB {
         if s.slot.phase == .Writing {
-            gd.set_string(s.ui.save_notice, "text", "Saving… wait before leaving.")
+            gd.set_text(s.ui.save_notice, "Saving… wait before leaving.")
             return false
         }
     }

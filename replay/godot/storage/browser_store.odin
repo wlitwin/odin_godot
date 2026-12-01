@@ -264,7 +264,7 @@ browser_store_call :: proc(method: cstring, args: ..gd.Variant) -> gd.Variant {
 
     m := gd.new_string_name_cstring(method, false)
     defer gd.free_string_name(m)
-    return gd.object_call(cast(gd.Object)object, m, ..args)
+    return gd.object_call(object, m, ..args)
 }
 
 @(private)

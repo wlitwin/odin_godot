@@ -52,7 +52,7 @@ player_attack :: proc(self: ^Player, target: gd.Node, amount: gd.Int) {
     m := gd.new_string_name_cstring("take_hit", true)
     amt := amount
     v := gd.variant_from_int(&amt)
-    _ = gd.object_call(cast(gd.Object)target, m, v)
+    _ = gd.object_call(target, m, v)
 }
 
 // script_of semantics ACROSS modules: `target` carries the enemies module's Enemy

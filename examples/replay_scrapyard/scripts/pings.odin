@@ -43,7 +43,7 @@ replay_scrapyard_ping :: proc(self: ^ReplayScrapyard, x, y: gd.Float) -> bool {
     result := co.mark(&self.social.comms, payload.tag, payload.position)
 
     if result != .None {
-        gd.set_string(self.chat_notice, "text", fmt.tprintf("Ping not sent: %v", result))
+        gd.set_text(self.chat_notice, fmt.tprintf("Ping not sent: %v", result))
     }
 
     return result == .None
@@ -131,7 +131,7 @@ pings_frame :: proc(self: ^ReplayScrapyard, world: ^game.World) {
         scenery_name(rig.label, "Name")
         gd.add_child(rig.node, rig.label)
         name := entry.name
-        gd.set_string(rig.label, "text", lb.text(&name))
+        gd.set_text(rig.label, lb.text(&name))
         gd.control_set_position(rig.label, {-12, -22}, false)
         gd.control_set_mouse_filter(rig.label, .Mouse_Filter_Ignore)
         gd.canvas_item_set_modulate(rig.label, {1, 0.9, 0.5, 1})

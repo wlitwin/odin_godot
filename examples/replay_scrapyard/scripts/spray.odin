@@ -229,11 +229,11 @@ spray_frame :: proc(self: ^ReplayScrapyard, truth: r.Frame(game.World)) {
     }
 
     if gd.time_get_ticks_msec(gd.singleton_time()) < local.notice_until && local.error {
-        gd.set_string(self.status, "text", "Could not load the spray. Choose a PNG up to 128 KB.")
+        gd.set_text(self.status, "Could not load the spray. Choose a PNG up to 128 KB.")
     }
 
     if local.web.phase == .Checking || local.web.phase == .Writing {
-        gd.set_string(self.status, "text", "Saving spray…")
+        gd.set_text(self.status, "Saving spray…")
     }
 }
 
@@ -251,7 +251,7 @@ replay_scrapyard_on_spray_file :: proc(self: ^ReplayScrapyard, path: string) {
 replay_scrapyard_on_spray_pick :: proc(self: ^ReplayScrapyard) {
     when gd.IS_WEB {
         if self.spray_local.web.phase != .Idle {
-            gd.set_string(self.status, "text", "The spray is still loading or saving.")
+            gd.set_text(self.status, "The spray is still loading or saving.")
             return
         }
 

@@ -31,7 +31,7 @@ pickup_physics_process :: proc(self: ^Pickup, delta: f64) {
     pos.y += self.fall_speed * f32(delta)
 
     if pos.y > 780 {
-        gd.node_queue_free(cast(gd.Node)self.owner)
+        gd.node_queue_free(self.owner)
         return
     }
 
@@ -42,15 +42,15 @@ pickup_physics_process :: proc(self: ^Pickup, delta: f64) {
 @(gd_method, gd_connect = "body_entered")
 pickup_collect :: proc(self: ^Pickup, body: ^gd.Node2d) {
     if self.config == nil {
-        gd.node_queue_free(cast(gd.Node)self.owner)
+        gd.node_queue_free(self.owner)
         return
     }
 
     // The config is OUR package's Resource class — read it TYPED (script_of).
-    cfg := rt.script_of(cast(gd.Object)self.config, PowerupConfig)
+    cfg := rt.script_of(self.config, PowerupConfig)
 
     if cfg == nil {
-        gd.node_queue_free(cast(gd.Node)self.owner)
+        gd.node_queue_free(self.owner)
         return
     }
 
@@ -66,5 +66,5 @@ pickup_collect :: proc(self: ^Pickup, body: ^gd.Node2d) {
         gd.vcall_void(cast(gd.Object)body, "apply_powerup", cfg.kind, f64(cfg.magnitude))
     }
 
-    gd.node_queue_free(cast(gd.Node)self.owner)
+    gd.node_queue_free(self.owner)
 }

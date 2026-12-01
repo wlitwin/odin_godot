@@ -17,7 +17,7 @@ import gd "godot:godot"
 
 // show toggles a marker's visibility.
 show :: proc(node: gd.Node2d, on: bool) {
-    gd.set_bool(cast(gd.Object)node, "visible", on)
+    gd.canvas_item_set_visible(node, on)
 }
 
 // follow moves a marker to a position (local to its parent, or world for a top-level

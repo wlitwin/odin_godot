@@ -50,7 +50,7 @@ title_ready :: proc(self: ^Title) {
     // GameState survives scene switches (autoload) — a fresh title = a fresh run.
     // Cross-module by-name call on the onready-wired handle (nil-quiet if absent).
     gd.vcall_void(self.gs, "reset")
-    self.anim = flowgd.tween(cast(gd.Node)self.owner, configure_pulse)
+    self.anim = flowgd.tween(self.owner, configure_pulse)
     self.built = true
 }
 

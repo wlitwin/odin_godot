@@ -281,11 +281,11 @@ muster_paint :: proc(self: ^ReplayScrapyard, world: ^game.World, seat: u16, insi
         message = "Readying your kit before the drop…"
     }
 
-    gd.set_string(gd.get_node(self.owner, "UI/Lobby/Scroll/Layout/Note"), "text", message)
+    gd.set_text(gd.get_node(self.owner, "UI/Lobby/Scroll/Layout/Note"), message)
 }
 
 muster_paint_sections :: proc(self: ^ReplayScrapyard, pickable: bool) {
-    gd.set_string(gd.get_node(self.owner, "UI/Lobby/Scroll/Layout/Title"), "text", "T H E   M U S T E R")
+    gd.set_text(gd.get_node(self.owner, "UI/Lobby/Scroll/Layout/Title"), "T H E   M U S T E R")
     gd.canvas_item_set_visible(gd.get_node_as(self.owner, "UI/Lobby/Scroll/Layout/Name", gd.Canvas_Item), false)
     gd.canvas_item_set_visible(gd.get_node_as(self.owner, "UI/Lobby/Scroll/Layout/Doors", gd.Canvas_Item), false)
     gd.canvas_item_set_visible(gd.get_node_as(self.owner, "UI/Lobby/Scroll/Layout/Roster", gd.Canvas_Item), true)
@@ -313,17 +313,12 @@ muster_paint_roster :: proc(self: ^ReplayScrapyard, world: ^game.World, seat: u1
         claim := mine && !player.in_yard ? self.choices : player.profile
         gd.sprite2d_set_texture(row.body, self.textures.idle[claim.look])
         gd.sprite2d_set_frame(row.body, 0)
-        gd.set_string(
-            row.name,
-            "text",
-            fmt.tprintf("%s%s", game.name_string(&player.profile.name), mine ? "  (you)" : ""),
-        )
+        gd.set_text(row.name, fmt.tprintf("%s%s", game.name_string(&player.profile.name), mine ? "  (you)" : ""))
         iron := player.in_yard ? player.gun_id : claim.iron
         first := claim.abilities[0] == 0 ? u8(1) : claim.abilities[0]
         second := claim.abilities[1] == 0 ? u8(2) : claim.abilities[1]
-        gd.set_string(
+        gd.set_text(
             row.iron,
-            "text",
             fmt.tprintf(
                 "%s · %s / %s",
                 content.name_string(&world.catalog.guns[iron].name),
@@ -331,7 +326,7 @@ muster_paint_roster :: proc(self: ^ReplayScrapyard, world: ^game.World, seat: u1
                 content.name_string(&world.catalog.abilities[second].name),
             ),
         )
-        gd.set_string(row.lamp, "text", player.in_yard ? "IN THE YARD" : claim.ready ? "READY" : "...")
+        gd.set_text(row.lamp, player.in_yard ? "IN THE YARD" : claim.ready ? "READY" : "...")
         gd.canvas_item_set_modulate(
             row.lamp,
             player.in_yard ? gd.Color{0.6, 0.65, 0.75, 0.8} : claim.ready ? gd.Color{0.5, 1, 0.5, 1} : gd.Color{0.7, 0.7, 0.7, 0.6},
@@ -368,9 +363,8 @@ muster_paint_choices :: proc(self: ^ReplayScrapyard, world: ^game.World) {
     iron := content.name_string(&world.catalog.guns[picks.iron].name)
     q := content.name_string(&world.catalog.abilities[left].name)
     e := content.name_string(&world.catalog.abilities[right].name)
-    gd.set_string(
+    gd.set_text(
         self.picked_label,
-        "text",
         fmt.tprintf(
             "%s · %s%s\nQ: %s%s · E: %s%s",
             skin,
@@ -382,9 +376,8 @@ muster_paint_choices :: proc(self: ^ReplayScrapyard, world: ^game.World) {
             e,
         ),
     )
-    gd.set_string(
+    gd.set_text(
         m.ready,
-        "text",
         world.stage != .Staging ? (picks.ready ? "DROPPING..." : "DROP IN") : (picks.ready ? "UNREADY" : "READY"),
     )
 }

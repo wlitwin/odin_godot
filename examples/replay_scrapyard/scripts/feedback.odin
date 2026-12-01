@@ -221,7 +221,7 @@ feedback_float :: proc(self: ^ReplayScrapyard, id: r.Event_Id, position: [2]f32,
             node := gd.new_label()
             gd.add_child(self.world_node, node)
             gd.control_set_mouse_filter(node, .Mouse_Filter_Ignore)
-            gd.set_string(node, "text", text)
+            gd.set_text(node, text)
             gd.control_set_position(node, position, false)
             gd.canvas_item_set_self_modulate(node, color)
             gd.canvas_item_set_z_index(node, 30)

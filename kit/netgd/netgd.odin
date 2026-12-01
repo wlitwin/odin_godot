@@ -90,7 +90,7 @@ send_to :: proc "contextless" (
     // scene-roster entry can still be present after the endpoint lost its channels.
     if peer > 0 &&
        gd.multiplayer_api_is_server(mp) &&
-       gd.object_is_class(cast(gd.Object)transport, gd.e_net_multiplayer_peer_name()) &&
+       gd.object_is_class(transport, gd.e_net_multiplayer_peer_name()) &&
        !enet_endpoint_live(cast(gd.E_Net_Multiplayer_Peer)transport, peer) {
         return .Err_Unavailable
     }
@@ -135,7 +135,7 @@ listen_packets :: proc "contextless" (node: gd.Node, method: string) -> gd.Error
         return .Failed
     }
 
-    return gd.connect_to(cast(gd.Object)mp, "peer_packet", cast(gd.Object)node, method)
+    return gd.connect_to(mp, "peer_packet", node, method)
 }
 
 // Zero-copy view of a Packed_Byte_Array's contents — the packet-handler alias

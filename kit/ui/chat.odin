@@ -29,8 +29,8 @@ Chat :: struct {
 chat_make :: proc(parent: gd.Node) -> Chat {
     ch: Chat
     ch.root = cast(gd.Control)gd.new_v_box_container()
-    gd.node_set_name(cast(gd.Node)ch.root, gd.new_string_name_cstring("Chat", true))
-    gd.add_child(parent, cast(gd.Node)ch.root)
+    gd.node_set_name(ch.root, gd.new_string_name_cstring("Chat", true))
+    gd.add_child(parent, ch.root)
     // A bottom-LEFT column, not bottom-wide — the bottom edge is shared real
     // estate (prompt, legends). Pinned a strip above the edge; grow=Begin
     // means new lines push the box UP from that pinned bottom, the classic
@@ -42,12 +42,12 @@ chat_make :: proc(parent: gd.Node) -> Chat {
     gd.control_set_offset(ch.root, .Bottom, -30)
 
     ch.lines_box = cast(gd.Control)gd.new_v_box_container()
-    gd.add_child(cast(gd.Node)ch.root, cast(gd.Node)ch.lines_box)
+    gd.add_child(ch.root, ch.lines_box)
 
     ch.input = gd.new_line_edit()
-    gd.set_string(cast(gd.Object)ch.input, "placeholder_text", "say something...")
+    gd.set_string(ch.input, "placeholder_text", "say something...")
     gd.control_set_custom_minimum_size(cast(gd.Control)ch.input, {240, 0})
-    gd.add_child(cast(gd.Node)ch.root, cast(gd.Node)ch.input)
+    gd.add_child(ch.root, ch.input)
     return ch
 }
 
@@ -89,11 +89,11 @@ chat_destroy :: proc(ch: ^Chat) {
 }
 
 chat_show :: proc(ch: ^Chat, visible: bool) {
-    gd.set_bool(cast(gd.Object)ch.root, "visible", visible)
+    gd.canvas_item_set_visible(ch.root, visible)
 }
 
 chat_clear_input :: proc(ch: ^Chat) {
-    gd.set_string(cast(gd.Object)ch.input, "text", "")
+    gd.set_text(ch.input, "")
 }
 
 // Repaint from the log, oldest line first: "name: text" for speech, "* text"
@@ -102,7 +102,7 @@ chat_clear_input :: proc(ch: ^Chat) {
 chat_refresh :: proc(ch: ^Chat, lines: []Chat_Line) {
     shown := lines
 
-    if !binding.is_class(cast(gd.Node)ch.lines_box, "RichTextLabel") {
+    if !binding.is_class(ch.lines_box, "RichTextLabel") {
         shown = lines[max(0, len(lines) - CHAT_SHOW):]
     }
 

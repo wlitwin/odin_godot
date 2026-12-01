@@ -25,14 +25,14 @@ replay_quickdraw_on_save :: proc(self: ^ReplayQuickdraw) -> bool {
     result := rgd.session_save(self.session, shellgd.save_path(&self.shell))
 
     if result.error != .None {
-        gd.set_string(self.ui.save_notice, "text", "Could not save. Check the file path and write access.")
+        gd.set_text(self.ui.save_notice, "Could not save. Check the file path and write access.")
         return false
     }
 
     frame, _ := rgd.session_authority_state(self.session)
     self.shell.saved_tick = frame.tick
     self.shell.saved_hash = u64(replay_quickdraw_probe_hash(self, gd.Int(frame.tick)))
-    gd.set_string(self.ui.save_notice, "text", fmt.tprintf("Saved duel at tick %d", frame.tick))
+    gd.set_text(self.ui.save_notice, fmt.tprintf("Saved duel at tick %d", frame.tick))
     gd.print(fmt.tprintf("RQ_SAVED tick=%d hash=%d", self.shell.saved_tick, self.shell.saved_hash))
     return true
 }
@@ -124,9 +124,8 @@ restore_duel :: proc(self: ^ReplayQuickdraw, cp: ^game.Checkpoint, opts: rgd.Ses
     self.restored_tick = cp.frame.tick
     self.restored_hash = u64(replay_quickdraw_probe_hash(self, gd.Int(cp.frame.tick)))
     self.ui.was_playing = cp.frame.state.started
-    gd.set_string(
+    gd.set_text(
         self.ui.save_notice,
-        "text",
         opts.role == .Solo ? "Saved duel restored for solo play." : "Saved duel restored — players can rejoin.",
     )
     gd.print(

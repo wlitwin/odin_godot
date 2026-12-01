@@ -22,14 +22,14 @@ steam_probe_ready :: proc(self: ^SteamProbe) {
     self.role = strings.clone(gd.env_string("STEAM_TEST_ROLE", "host"))
     fake := gd.get_node(self.owner, "FakeSteam")
 
-    if transportgd.steam_runtime_initialize(&self.runtime, cast(gd.Object)fake, 480) != .None {
+    if transportgd.steam_runtime_initialize(&self.runtime, fake, 480) != .None {
         fail(self, "runtime")
         return
     }
 
     method := gd.new_string_name("new_peer")
     defer gd.free_string_name(method)
-    value := gd.object_call(cast(gd.Object)fake, method)
+    value := gd.object_call(fake, method)
     defer gd.variant_destroy(&value)
     config := transportgd.STEAM_CONFIG
     config.runtime = &self.runtime

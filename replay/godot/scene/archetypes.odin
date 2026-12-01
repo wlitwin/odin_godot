@@ -57,11 +57,11 @@ archetype_assets_publish :: proc(
         values,
         required,
         proc(value: d.Archetype(Definition, Archetype_Visual)) -> d.Report {
-            if !bake_is_class(cast(gd.Object)value.local.scene, "PackedScene") {
+            if !bake_is_class(value.local.scene, "PackedScene") {
                 return d.problem(.Invalid, fmt.tprintf("$archetypes[%d].scene", value.id), "expected PackedScene")
             }
 
-            if value.local.appearance != nil && !bake_is_class(cast(gd.Object)value.local.appearance, "Resource") {
+            if value.local.appearance != nil && !bake_is_class(value.local.appearance, "Resource") {
                 return d.problem(.Invalid, fmt.tprintf("$archetypes[%d].appearance", value.id), "expected Resource")
             }
 

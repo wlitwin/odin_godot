@@ -401,7 +401,7 @@ replay_duel_process :: proc(self: ^ReplayDuel, dt: f64) {
                 )
             }
 
-            gd.set_string(self.status, "text", "Waiting for the peer to rejoin…")
+            gd.set_text(self.status, "Waiting for the peer to rejoin…")
             r.clock_init(&self.clock, 60)
             return
         }
@@ -565,7 +565,7 @@ replay_duel_process :: proc(self: ^ReplayDuel, dt: f64) {
     }
 
     if self.saved {
-        gd.set_string(self.status, "text", "Paused. Keep your downloaded participant file before closing.")
+        gd.set_text(self.status, "Paused. Keep your downloaded participant file before closing.")
     }
 
     if self.test &&
@@ -727,9 +727,8 @@ paint :: proc(self: ^ReplayDuel, w: game.World) {
     }
 
     scenegd.nodes_present(&self.bullets, shots[:count])
-    gd.set_string(
-        cast(gd.Object)self.status,
-        "text",
+    gd.set_text(
+        self.status,
         fmt.tprintf(
             "HP %d : %d   Kills %d : %d   Confirmed %d",
             w.fighters[0].hp,
@@ -744,7 +743,7 @@ paint :: proc(self: ^ReplayDuel, w: game.World) {
 duel_fail :: proc(self: ^ReplayDuel, message: string) {
     self.failed = true
     gd.print(fmt.tprintf("REPLAY_DUEL_FAIL %s", message))
-    gd.set_string(cast(gd.Object)self.status, "text", fmt.tprintf("Connection stopped: %s", message))
+    gd.set_text(self.status, fmt.tprintf("Connection stopped: %s", message))
 
     when !gd.IS_WEB {
         gd.scene_tree_quit(gd.get_tree(self.owner), 1)

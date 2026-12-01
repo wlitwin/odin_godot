@@ -764,8 +764,8 @@ host_enemy_sim :: proc(self: ^ArenaGame, delta: f64) {
         dy := tp.y - epos.y
 
         if dx * dx + dy * dy <= CONTACT_RADIUS * CONTACT_RADIUS && self.contact_cd <= 0 {
-            if bool(gd.node_is_multiplayer_authority(cast(gd.Node)tnode)) {
-                cp := rt.script_of(cast(gd.Object)tnode, ArenaPlayer)
+            if bool(gd.node_is_multiplayer_authority(tnode)) {
+                cp := rt.script_of(tnode, ArenaPlayer)
 
                 if cp != nil && cp.hp > 0 {
                     cp.hp -= CONTACT_DMG
@@ -1143,7 +1143,7 @@ arena_game_on_lobby_input :: proc(self: ^ArenaGame, event: gd.Input_Event) {
             return
         }
 
-        if !bool(gd.object_is_class(cast(gd.Object)event, gd.sname("InputEventKey"))) {
+        if !bool(gd.object_is_class(event, gd.sname("InputEventKey"))) {
             return
         }
 

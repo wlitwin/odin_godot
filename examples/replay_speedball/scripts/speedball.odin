@@ -580,7 +580,7 @@ paint :: proc(self: ^ReplaySpeedball, frame: r.Frame(game.World), dt: f64) {
     }
 
     if !w.started {
-        gd.set_text(cast(gd.Object)self.status, "Waiting for the pitch to fill…")
+        gd.set_text(self.status, "Waiting for the pitch to fill…")
         return
     }
 
@@ -642,9 +642,8 @@ paint :: proc(self: ^ReplaySpeedball, frame: r.Frame(game.World), dt: f64) {
     }
     scenegd.nodes_present(&self.ball, ball[:])
     score := self.session.authority ? w.score : self.session.client.authority_frame.state.score
-    gd.set_string(
-        cast(gd.Object)self.status,
-        "text",
+    gd.set_text(
+        self.status,
         fmt.tprintf(
             "LEFT %d — %d RIGHT   %s",
             score.left,

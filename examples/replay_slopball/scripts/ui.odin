@@ -201,7 +201,7 @@ replay_slopball_on_leave :: proc(self: ^ReplaySlopball) {
     self.restored_exact, self.save_seeded, self.save_seed_checked = false, false, false
     self.restored_ball = {}
     self.save_seed = {}
-    gd.set_string(self.ui.save_notice, "text", "")
+    gd.set_text(self.ui.save_notice, "")
     self.world = {}
     self.intent = {}
     self.buttons = {}
@@ -216,7 +216,7 @@ replay_slopball_on_leave :: proc(self: ^ReplaySlopball) {
     self.ui.was_playing = false
     reset_bodies(self)
     kui.chat_refresh(&self.ui.chat, nil)
-    gd.set_string(self.ui.chat_notice, "text", "")
+    gd.set_text(self.ui.chat_notice, "")
     kui.chat_clear_input(&self.ui.chat)
     gd.control_release_focus(self.ui.chat.input)
     kui.score_show(&self.ui.score, false)
@@ -227,7 +227,7 @@ replay_slopball_on_leave :: proc(self: ^ReplaySlopball) {
 @(gd_method)
 replay_slopball_on_chat :: proc(self: ^ReplaySlopball, text: string) {
     if self.comms.local.spectator && !self.comms.local.observer_name_allowed {
-        gd.set_string(self.ui.chat_notice, "text", "Connecting named observer chat…")
+        gd.set_text(self.ui.chat_notice, "Connecting named observer chat…")
         return
     }
 
@@ -236,9 +236,9 @@ replay_slopball_on_chat :: proc(self: ^ReplaySlopball, text: string) {
 
     if result == .None {
         kui.chat_sent(&self.ui.chat)
-        gd.set_string(self.ui.chat_notice, "text", "")
+        gd.set_text(self.ui.chat_notice, "")
     } else {
-        gd.set_string(self.ui.chat_notice, "text", fmt.tprintf("Not sent: %v", result))
+        gd.set_text(self.ui.chat_notice, fmt.tprintf("Not sent: %v", result))
     }
 }
 
@@ -409,7 +409,7 @@ ui_frame :: proc(self: ^ReplaySlopball) {
     gd.base_button_set_disabled(u.again, !ok || count < int(frame.state.minimum) || self.session.fenced)
 
     if !self.ready {
-        gd.set_string(self.status, "text", "Choose Solo, Host, Join or Watch.")
+        gd.set_text(self.status, "Choose Solo, Host, Join or Watch.")
         kui.lobby_refresh(&u.lobby, {})
         return
     }
@@ -422,7 +422,7 @@ ui_frame :: proc(self: ^ReplaySlopball) {
 
     if !ok {
         if self.room.ready && u.was_playing {
-            gd.set_string(self.status, "text", "Host changing… reconnecting to the match.")
+            gd.set_text(self.status, "Host changing… reconnecting to the match.")
         }
 
         return
@@ -471,7 +471,7 @@ social_frame :: proc(self: ^ReplaySlopball) {
         }
 
         if receipt.result != .None {
-            gd.set_string(u.chat_notice, "text", fmt.tprintf("Message not sent: %v", receipt.result))
+            gd.set_text(u.chat_notice, fmt.tprintf("Message not sent: %v", receipt.result))
         }
     }
 
@@ -483,9 +483,8 @@ social_frame :: proc(self: ^ReplaySlopball) {
     }
 
     score := frame.state
-    gd.set_string(
+    gd.set_text(
         gd.get_node(u.score.root, "Column/Score"),
-        "text",
         fmt.tprintf("LEFT %d — %d RIGHT", score.left, score.right),
     )
     kui.score_refresh(&u.score, pitch_roster(self, &frame.state))

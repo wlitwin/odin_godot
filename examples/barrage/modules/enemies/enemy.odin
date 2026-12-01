@@ -81,7 +81,7 @@ enemy_subscribe_slow :: proc(self: ^Enemy) {
         return
     }
 
-    id := u64(gd.object_get_instance_id(cast(gd.Object)self.owner))
+    id := u64(gd.object_get_instance_id(self.owner))
     events.unsubscribe_owner(&sp.slow_changed, id)
     events.subscribe(&sp.slow_changed, self, enemy_on_slow, id)
 }
@@ -94,7 +94,7 @@ enemy_reload :: proc(self: ^Enemy) {
 // the subscription holds a raw pointer to THIS struct, so it must not outlive it.
 enemy_exit_tree :: proc(self: ^Enemy) {
     if sp := find_spawner(self); sp != nil {
-        events.unsubscribe_owner(&sp.slow_changed, u64(gd.object_get_instance_id(cast(gd.Object)self.owner)))
+        events.unsubscribe_owner(&sp.slow_changed, u64(gd.object_get_instance_id(self.owner)))
     }
 }
 

@@ -51,7 +51,7 @@ nodes_init :: proc(
     if len(n.entries) != 0 ||
        parent == nil ||
        scene == nil ||
-       !bake_is_class(cast(gd.Object)scene, "PackedScene") ||
+       !bake_is_class(scene, "PackedScene") ||
        capacity < 1 ||
        capacity > view.MAX_INDEX_CAPACITY {
         return false
@@ -225,7 +225,7 @@ nodes_present :: proc(n: ^Nodes2, instances: []Instance2) -> bool {
                 return false
             }
 
-            if !bake_is_class(cast(gd.Object)entry.node, "Node2D") {
+            if !bake_is_class(entry.node, "Node2D") {
                 gdext.object_destroy(entry.node)
                 entry.node = nil
                 n.invalid_root_key = inst.key

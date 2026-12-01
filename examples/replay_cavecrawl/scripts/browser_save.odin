@@ -169,7 +169,7 @@ browser_cave_status :: proc(self: ^ReplayCave) {
             message = "Game saved in this browser."
         }
 
-        gd.set_string(status, "text", message)
+        gd.set_text(status, message)
 
         for name in ([4]cstring{"Solo", "Host", "Join", "Resume"}) {
             button := gd.get_node_as(self.owner, fmt.tprintf("Lobby/Panel/Column/Buttons/%s", name), gd.Base_Button)

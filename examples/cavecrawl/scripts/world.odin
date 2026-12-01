@@ -188,7 +188,7 @@ relic_freed :: proc(game: ^CaveLobby, self: ^Relic, id: knet.Net_Id) {
 // deepest def (the cave goes on).
 cave_def :: proc(self: ^CaveLobby, depth: int) -> ^Level_Def {
     res := depth >= 2 ? self.floor2_def : self.floor1_def
-    return rt.script_of(cast(gd.Object)res, Level_Def)
+    return rt.script_of(res, Level_Def)
 }
 
 // Load this floor's SCENE on this peer (idempotent per depth): backdrop,
@@ -240,8 +240,8 @@ cave_scatter :: proc(self: ^CaveLobby, depth: int) {
         y := int(splitmix32(&state) % 230) + 60
         sum = sum * 31 + u32(x) * 7 + u32(y)
         node := gd.new_label()
-        gd.set_text(cast(gd.Object)node, i % 2 == 0 ? "\xF0\x9F\xAA\xA8" : "\xF0\x9F\x8D\x84") // 🪨 / 🍄
-        gd.add_child(self.scenery, cast(gd.Node)node)
+        gd.set_text(node, i % 2 == 0 ? "\xF0\x9F\xAA\xA8" : "\xF0\x9F\x8D\x84") // 🪨 / 🍄
+        gd.add_child(self.scenery, node)
         gd.control_set_position(cast(gd.Control)node, {f32(x), f32(y)}, false)
     }
 

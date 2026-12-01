@@ -62,7 +62,7 @@ tracers_destroy :: proc(t: ^Tracers) {
 // Wipe every tracer (a level change: old rocks die with the old floor).
 tracers_clear :: proc(t: ^Tracers) {
     for v in t.live {
-        gd.node_queue_free(cast(gd.Node)v.node)
+        gd.node_queue_free(v.node)
     }
 
     clear(&t.live)
@@ -78,8 +78,8 @@ tracer_add :: proc(t: ^Tracers, parent: gd.Node, f: kcombat.Fire, glyph: string,
     defer gd.free_string(s)
     sv := gd.variant_from_string(&s)
     defer gd.variant_destroy(&sv)
-    gd.set_value(cast(gd.Object)node, "text", sv)
-    gd.add_child(parent, cast(gd.Node)node)
+    gd.set_value(node, "text", sv)
+    gd.add_child(parent, node)
     // A Label positions by its TOP-LEFT, but a flight position is the slug's
     // CENTER — uncorrected, every glyph hangs half a line-height below (and
     // right of) the true line, which reads as "bullets leave below the
@@ -128,7 +128,7 @@ tracers_frame :: proc(
 
         if hit, hit_ok := kcombat.projectile_hit(from, step_vel, targets(user, v.shooter)); hit_ok {
             on_hit(user, Tracer_Hit{shooter = v.shooter, target = hit.id, pos = hit.pos})
-            gd.node_queue_free(cast(gd.Node)v.node)
+            gd.node_queue_free(v.node)
             unordered_remove(&t.live, i)
             continue
         }
@@ -138,7 +138,7 @@ tracers_frame :: proc(
                 on_expire(user, v.shooter, v.pos)
             }
 
-            gd.node_queue_free(cast(gd.Node)v.node)
+            gd.node_queue_free(v.node)
             unordered_remove(&t.live, i)
             continue
         }

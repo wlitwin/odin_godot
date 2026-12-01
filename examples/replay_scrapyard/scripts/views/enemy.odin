@@ -44,7 +44,7 @@ Enemy_Impact :: struct {
 }
 
 scrap_enemy_view_ready :: proc(self: ^ScrapEnemyView) {
-    self.skin = rt.script_of(cast(gd.Object)self.appearance, ScrapEnemyStyle)
+    self.skin = rt.script_of(self.appearance, ScrapEnemyStyle)
 
     if self.body != nil {
         self.body_scale = gd.node2d_get_scale(self.body)
@@ -309,7 +309,7 @@ scrap_enemy_view_preview_phase :: proc(self: ^ScrapEnemyView) -> gd.Int {
 // Preview owns a validated Resource copy, so a rejected appearance refresh also
 // preserves prior frames/texture/tuning instead of borrowing a mutated candidate.
 enemy_preview_capture_style :: proc(self: ^ScrapEnemyView) -> bool {
-    source := rt.script_of(cast(gd.Object)self.appearance, ScrapEnemyStyle)
+    source := rt.script_of(self.appearance, ScrapEnemyStyle)
 
     if !enemy_style_valid(source) {
         self.preview_error = d.problem(.Invalid, "$appearance", "invalid frame counts, texture or timing")
@@ -317,7 +317,7 @@ enemy_preview_capture_style :: proc(self: ^ScrapEnemyView) -> bool {
     }
 
     candidate := gd.resource_duplicate(cast(gd.Resource)self.appearance, false)
-    style := rt.script_of(cast(gd.Object)candidate, ScrapEnemyStyle)
+    style := rt.script_of(candidate, ScrapEnemyStyle)
 
     if !enemy_style_valid(style) {
         gd.release_ref(candidate)

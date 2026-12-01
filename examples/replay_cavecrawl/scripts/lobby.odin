@@ -50,7 +50,7 @@ lobby_ready :: proc(self: ^ReplayCave) {
         enabled,
         initial,
     )
-    gd.set_string(self.lobby_address, "text", cave_param("REPLAY_CAVE_ADDRESS", "127.0.0.1"))
+    gd.set_text(self.lobby_address, cave_param("REPLAY_CAVE_ADDRESS", "127.0.0.1"))
     gd.range_set_value(self.lobby_port, f64(cave_int("REPLAY_CAVE_PORT", 49422)))
     lobby_frame(self)
 }
@@ -65,7 +65,7 @@ lobby_update_name :: proc(self: ^ReplayCave, text: string) -> bool {
     name, ok := lb.name(text)
 
     if !ok {
-        gd.set_string(self.lobby_status, "text", "Enter a valid name.")
+        gd.set_text(self.lobby_status, "Enter a valid name.")
         return false
     }
 
@@ -190,7 +190,7 @@ lobby_frame :: proc(self: ^ReplayCave) {
         }
 
         self.name_loaded = true
-        gd.set_string(self.lobby_name, "text", lb.text(&self.profile_name))
+        gd.set_text(self.lobby_name, lb.text(&self.profile_name))
     }
 
     if self.lobby_panel == nil {
@@ -200,9 +200,8 @@ lobby_frame :: proc(self: ^ReplayCave) {
     frame, available := rgd.session_authority_state(self.session)
     playing := available && frame.state.lobby.phase == .Playing && !frame.state.won
     won := available && frame.state.won
-    gd.set_string(
+    gd.set_text(
         gd.get_node(self.owner, "Lobby/Panel/Column/Title"),
-        "text",
         won ? "THE CAVE IS CONQUERED" : "GATHER THE PARTY",
     )
     gd.control_set_offset(self.lobby_panel, .Top, won ? 530 : 235)
@@ -249,7 +248,7 @@ lobby_frame :: proc(self: ^ReplayCave) {
     gd.canvas_item_set_visible(self.lobby_port, !self.ready && !gd.IS_WEB)
 
     if gd.IS_WEB && !self.ready && !configured {
-        gd.set_string(self.lobby_status, "text", "Play solo, or open a room invite to play with friends.")
+        gd.set_text(self.lobby_status, "Play solo, or open a room invite to play with friends.")
     }
 
     ready_button := gd.get_node_as(self.owner, "Lobby/Panel/Column/Buttons/Ready", gd.Base_Button)
@@ -259,7 +258,7 @@ lobby_frame :: proc(self: ^ReplayCave) {
     leader := available && seat != 0 && frame.state.lobby.leader == seat
     gd.canvas_item_set_visible(start_button, leader && (frame.state.lobby.phase == .Waiting || frame.state.won))
     gd.base_button_set_disabled(start_button, !leader || (!frame.state.won && !lb.all_ready(&frame.state.lobby)))
-    gd.set_string(start_button, "text", available && frame.state.won ? "Another run" : "Start")
+    gd.set_text(start_button, available && frame.state.won ? "Another run" : "Start")
     gd.line_edit_set_editable(self.lobby_name, self.name_loaded && (!available || frame.state.lobby.phase == .Waiting))
 
     if available {
@@ -284,10 +283,9 @@ lobby_frame :: proc(self: ^ReplayCave) {
             )
         }
 
-        gd.set_string(self.lobby_roster, "text", strings.to_string(builder))
-        gd.set_string(
+        gd.set_text(self.lobby_roster, strings.to_string(builder))
+        gd.set_text(
             self.lobby_status,
-            "text",
             frame.state.won ? "The cave is conquered." : playing ? "Run in progress. Escape returns to the cave." : lobby.automatic ? "The run starts when everyone is ready." : "Ready up. The party leader starts the run.",
         )
         wants_profile := self.use_lobby || lobby.phase == .Waiting || cave_param("REPLAY_CAVE_NAME", "") != ""
@@ -307,7 +305,7 @@ lobby_frame :: proc(self: ^ReplayCave) {
             seat == 0 || (seat > 0 && lobby.names[seat - 1] != self.profile_name),
         )
     } else if self.ready {
-        gd.set_string(self.lobby_status, "text", "Connecting…")
+        gd.set_text(self.lobby_status, "Connecting…")
     }
 
     when !gd.IS_WEB {
@@ -321,13 +319,12 @@ lobby_frame :: proc(self: ^ReplayCave) {
     online_status(self)
 
     if self.moderation.removed {
-        gd.set_string(self.lobby_status, "text", "You were removed from this party. Rejoining is blocked.")
+        gd.set_text(self.lobby_status, "You were removed from this party. Rejoining is blocked.")
     }
 
     if self.name_profile.failed {
-        gd.set_string(
+        gd.set_text(
             gd.get_node(self.owner, "Lobby/Panel/Column/ProfileStatus"),
-            "text",
             "Name preference could not be loaded or saved. Existing data was kept.",
         )
     }
@@ -422,11 +419,11 @@ replay_cave_on_leave :: proc(self: ^ReplayCave) {
     self.contacts = {}
     self.rock_phase = {}
     gd.canvas_item_set_visible(self.score_panel, false)
-    gd.set_string(self.chat_lines, "text", "")
-    gd.set_string(self.chat_notice, "text", "")
+    gd.set_text(self.chat_lines, "")
+    gd.set_text(self.chat_notice, "")
     self.chat_revision, self.profile_retry, self.mark_received = 0, 0, 0
     self.accepted, self.rejected, self.effects, self.last_verdict, self.verdict_epoch = 0, 0, 0, 0, 0
-    gd.set_string(self.lobby_status, "text", "Disconnected. Start or join another party.")
+    gd.set_text(self.lobby_status, "Disconnected. Start or join another party.")
     lobby_frame(self)
 }
 

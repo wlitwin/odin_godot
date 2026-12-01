@@ -91,9 +91,8 @@ shop_paint :: proc(self: ^ReplayScrapyard, world: ^game.World, player: game.Play
         return
     }
 
-    gd.set_string(
+    gd.set_text(
         self.shop_wallet,
-        "text",
         fmt.tprintf(
             "THE COUNTER — scrap %d · cores %d   (keys 1–8 buy · 9 swaps iron)",
             player.scrap,
@@ -132,7 +131,7 @@ shop_paint :: proc(self: ^ReplayScrapyard, world: ^game.World, player: game.Play
     hovered, focused := -1, -1
 
     for button, i in self.shop_cards {
-        gd.set_string(button, "text", faces[i])
+        gd.set_text(button, faces[i])
         gd.base_button_set_disabled(button, self.menu_open || !shop_can(player, i))
 
         if gd.base_button_is_hovered(button) {
@@ -150,7 +149,7 @@ shop_paint :: proc(self: ^ReplayScrapyard, world: ^game.World, player: game.Play
         hint = hints[focused]
     }
 
-    gd.set_string(self.shop_hint, "text", hint)
+    gd.set_text(self.shop_hint, hint)
 }
 
 // Keyboard shortcuts retain the shop card order used by the authored UI.

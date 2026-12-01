@@ -71,7 +71,7 @@ boot_emit_signals :: proc(b: ^Boot, s: ^Session_Signals, node: gd.Node, events: 
     emit_id(node, "phase_changed", u64(phase))
 
     if phase == .Playing {
-        gd.emit(cast(gd.Object)node, "started")
+        gd.emit(node, "started")
     }
 }
 
@@ -79,5 +79,5 @@ boot_emit_signals :: proc(b: ^Boot, s: ^Session_Signals, node: gd.Node, events: 
 emit_id :: proc(node: gd.Node, signal: string, value: u64) {
     v := i64(value)
     arg := gd.variant_from(&v)
-    gd.emit_args(cast(gd.Object)node, signal, arg)
+    gd.emit_args(node, signal, arg)
 }

@@ -65,17 +65,12 @@ duel_browser_rooms :: proc(self: ^ReplayDuel) {
         }
 
         if self.online_enabled {
-            gd.set_string(
+            gd.set_text(
                 self.room_label,
-                "text",
                 "Use Save & pause before closing, then Rejoin recent with your participant file.",
             )
         } else {
-            gd.set_string(
-                cast(gd.Object)self.room_label,
-                "text",
-                fmt.tprintf("Room: %s    Watch: %s", self.rtc.room, self.watch_rtc.room),
-            )
+            gd.set_text(self.room_label, fmt.tprintf("Room: %s    Watch: %s", self.rtc.room, self.watch_rtc.room))
         }
     }
 }

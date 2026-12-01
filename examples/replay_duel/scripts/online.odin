@@ -95,7 +95,7 @@ duel_online_ready :: proc(self: ^ReplayDuel) -> bool {
         return true
     }
 
-    gd.set_string(self.status, "text", "Opening match enrollment…")
+    gd.set_text(self.status, "Opening match enrollment…")
     return true
 }
 
@@ -135,14 +135,10 @@ duel_online_frame :: proc(self: ^ReplayDuel) {
     }
 
     if !self.online_launched {
-        gd.set_string(self.status, "text", rgd.p2p_party_message(o))
+        gd.set_text(self.status, rgd.p2p_party_message(o))
 
         if o.party.invited {
-            gd.set_string(
-                self.room_label,
-                "text",
-                "Invitation ready — use Copy join link to invite the other player.",
-            )
+            gd.set_text(self.room_label, "Invitation ready — use Copy join link to invite the other player.")
         }
 
         if !o.ready {

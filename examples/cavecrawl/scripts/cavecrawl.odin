@@ -323,8 +323,8 @@ cave_lobby_ready :: proc(self: ^CaveLobby) {
 // Both roles flip to game mode the same way (host at Start, client at spawn).
 enter_the_cave :: proc(self: ^CaveLobby) {
     self.started = true
-    gd.set_bool(cast(gd.Object)self.boot.ui.root, "visible", false)
-    gd.set_bool(cast(gd.Object)self.boot.legend, "visible", true)
+    gd.canvas_item_set_visible(self.boot.ui.root, false)
+    gd.canvas_item_set_visible(self.boot.legend, true)
     kui.inv_show(&self.inv, true)
 
     if self.me_spel != nil {
@@ -746,14 +746,14 @@ level_won_edge :: proc(g: ^CaveLobby, self: ^Level, old, new: u8) {
         gd.print(fmt.tprintf("CAVE_WON depth=%d", self.depth))
     } else {
         kui.score_show(&g.boot.score, false)
-        gd.set_bool(cast(gd.Object)g.boot.ui.root, "visible", false)
+        gd.canvas_item_set_visible(g.boot.ui.root, false)
         gd.print("CAVE_RESTARTED")
     }
 }
 
 cave_show_won :: proc(g: ^CaveLobby) {
     kui.score_show(&g.boot.score, true)
-    gd.set_bool(cast(gd.Object)g.boot.ui.root, "visible", true)
+    gd.canvas_item_set_visible(g.boot.ui.root, true)
     kui.lobby_set_status(&g.boot.ui, "The cave is conquered!")
     kui.lobby_show_menu(&g.boot.ui, false, g.ses.is_host)
 }
@@ -768,12 +768,7 @@ cave_lobby_finalize :: proc(self: ^CaveLobby) {
 
     kcombat.fire_route_destroy(&self.fires)
     kitems.table_destroy(&self.table)
-    kboot.retire_nodes(
-        cast(gd.Node)self.prompt.label,
-        cast(gd.Node)self.inv.root,
-        cast(gd.Node)self.hud_hp.label,
-        cast(gd.Node)self.hud_ab.root,
-    )
+    kboot.retire_nodes(self.prompt.label, self.inv.root, self.hud_hp.label, self.hud_ab.root)
     kui.inv_destroy(&self.inv)
     kui.abilities_destroy(&self.hud_ab)
     kfx.bursts_destroy(&self.fx)

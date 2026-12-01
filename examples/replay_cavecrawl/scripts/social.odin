@@ -85,11 +85,11 @@ replay_cave_on_chat :: proc(self: ^ReplayCave, text: string) {
     self.chat_submitted = true
 
     if result == .None {
-        gd.set_string(self.chat_input, "text", "")
+        gd.set_text(self.chat_input, "")
         gd.control_release_focus(self.chat_input)
-        gd.set_string(self.chat_notice, "text", "")
+        gd.set_text(self.chat_notice, "")
     } else {
-        gd.set_string(self.chat_notice, "text", fmt.tprintf("Chat not sent: %v", result))
+        gd.set_text(self.chat_notice, fmt.tprintf("Chat not sent: %v", result))
     }
 }
 
@@ -134,7 +134,7 @@ social_paint :: proc(self: ^ReplayCave) {
             }
         }
 
-        gd.set_string(self.chat_lines, "text", strings.to_string(builder))
+        gd.set_text(self.chat_lines, strings.to_string(builder))
         self.chat_revision = self.comms.history_serial
     }
 
@@ -146,11 +146,7 @@ social_paint :: proc(self: ^ReplayCave) {
         }
 
         if receipt.result != .None {
-            gd.set_string(
-                self.chat_notice,
-                "text",
-                fmt.tprintf("Message %d not sent: %v", receipt.submission, receipt.result),
-            )
+            gd.set_text(self.chat_notice, fmt.tprintf("Message %d not sent: %v", receipt.submission, receipt.result))
         }
     }
 
@@ -220,7 +216,7 @@ social_paint :: proc(self: ^ReplayCave) {
                 gd.add_child(mark.node, label)
                 gd.set_string(label, "name", "CavePingName")
                 name := entry.name.length > 0 ? lb.text(&entry.name) : fmt.tprintf("Seat %d", entry.seat)
-                gd.set_string(label, "text", name)
+                gd.set_text(label, name)
                 gd.control_set_position(label, {8, -24}, false)
                 gd.canvas_item_set_modulate(mark.node, {1, 0.85, 0.2, 1})
                 gd.canvas_item_set_z_index(mark.node, 15)
@@ -239,7 +235,7 @@ social_paint :: proc(self: ^ReplayCave) {
                 continue
             }
 
-            gd.set_string(self.score_cells[row][0], "text", lb.text(&w.lobby.names[row]))
+            gd.set_text(self.score_cells[row][0], lb.text(&w.lobby.names[row]))
             bag := player.bag
             values := [6]u32 {
                 player.kills,
@@ -251,11 +247,11 @@ social_paint :: proc(self: ^ReplayCave) {
             }
 
             for value, column in values {
-                gd.set_string(self.score_cells[row][column + 1], "text", fmt.tprintf("%d", value))
+                gd.set_text(self.score_cells[row][column + 1], fmt.tprintf("%d", value))
             }
 
             ping := dg.read(&self.diagnostics, u16(row + 1))
-            gd.set_string(self.score_cells[row][7], "text", ping.known ? fmt.tprintf("%d", ping.round_trip_ms) : "--")
+            gd.set_text(self.score_cells[row][7], ping.known ? fmt.tprintf("%d", ping.round_trip_ms) : "--")
         }
     }
 }

@@ -70,7 +70,7 @@ body_impose :: proc(body: gd.Rigid_Body2d, x, y, rot: f32) {
 @(private = "file")
 body_cut :: proc(body: gd.Rigid_Body2d, x, y, rot: f32) {
     body_impose(body, x, y, rot)
-    gd.node_reset_physics_interpolation(cast(gd.Node)body)
+    gd.node_reset_physics_interpolation(body)
 }
 
 @(private = "file")

@@ -114,10 +114,10 @@ levelup_menu_present :: proc(self: ^LevelupMenu) {
             self.offered[i] = cfg
             name := gd.get_string(cast(gd.Object)cfg, "name")
             desc := gd.get_string(cast(gd.Object)cfg, "description")
-            gd.set_string(btn, "text", fmt.tprintf("%s\n%s", name, desc))
-            gd.set_bool(btn, "visible", true)
+            gd.set_text(btn, fmt.tprintf("%s\n%s", name, desc))
+            gd.canvas_item_set_visible(btn, true)
         } else {
-            gd.set_bool(btn, "visible", false)
+            gd.canvas_item_set_visible(btn, false)
         }
     }
 

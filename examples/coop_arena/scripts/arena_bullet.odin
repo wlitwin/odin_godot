@@ -63,7 +63,7 @@ arena_bullet_physics_process :: proc(self: ^ArenaBullet, delta: f64) {
         return
     }
 
-    e := rt.script_of(cast(gd.Object)target, ArenaEnemy)
+    e := rt.script_of(target, ArenaEnemy)
 
     if e == nil {
         return

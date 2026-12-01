@@ -34,7 +34,7 @@ Claimball_UI :: struct {
 }
 
 ui_notice :: proc(self: ^ReplayClaimball, text: string) {
-    gd.set_string(self.ui.notice, "text", text)
+    gd.set_text(self.ui.notice, text)
 }
 
 ui_ready :: proc(self: ^ReplayClaimball) {
@@ -69,7 +69,7 @@ ui_ready :: proc(self: ^ReplayClaimball) {
     for title in ([3]string{"PLAYER", "TEAM", "PING"}) {
         label := gd.new_label()
         gd.add_child(grid, label)
-        gd.set_string(label, "text", title)
+        gd.set_text(label, title)
     }
 
     for row in 0 ..< game.SEATS {
@@ -160,7 +160,7 @@ replay_claimball_on_again :: proc(self: ^ReplayClaimball) {
     _, err := issue(self, game.Action{restart_round = frame.state.round})
 
     if err != .None {
-        gd.set_string(self.ui.chat_notice, "text", fmt.tprintf("Could not restart: %v", err))
+        gd.set_text(self.ui.chat_notice, fmt.tprintf("Could not restart: %v", err))
     }
 }
 
@@ -181,7 +181,7 @@ replay_claimball_on_leave :: proc(self: ^ReplayClaimball) {
     self.name_sequence, self.last_verdict, self.reset_seen, self.correction_seen = 0, 0, 0, 0
     self.restored_tick, self.restored_hash = 0, 0
     self.restored_exact = false
-    gd.set_string(self.ui.save_notice, "text", "")
+    gd.set_text(self.ui.save_notice, "")
     self.view_round, self.paint_round, self.ui.round_seen = 0, 0, 0
     self.goal_seen, self.ball_reset = 0, 0
     self.smoothing = {}
@@ -206,9 +206,9 @@ replay_claimball_on_leave :: proc(self: ^ReplayClaimball) {
     self.ui.announce_host = false
     scenegd.nodes_clear(&self.players)
     scenegd.nodes_clear(&self.ball)
-    gd.set_string(self.ui.chat_lines, "text", "")
-    gd.set_string(self.ui.chat_notice, "text", "")
-    gd.set_string(self.ui.chat_input, "text", "")
+    gd.set_text(self.ui.chat_lines, "")
+    gd.set_text(self.ui.chat_notice, "")
+    gd.set_text(self.ui.chat_input, "")
     gd.control_release_focus(self.ui.chat_input)
     gd.canvas_item_set_visible(self.ui.score_panel, false)
     ui_notice(self, "Host a pitch or join one.")
@@ -218,7 +218,7 @@ replay_claimball_on_leave :: proc(self: ^ReplayClaimball) {
 @(gd_method)
 replay_claimball_on_chat :: proc(self: ^ReplayClaimball, text: string) {
     if self.comms.local.spectator && !self.comms.local.observer_name_allowed {
-        gd.set_string(self.ui.chat_notice, "text", "Connecting named observer chat…")
+        gd.set_text(self.ui.chat_notice, "Connecting named observer chat…")
         return
     }
 
@@ -226,11 +226,11 @@ replay_claimball_on_chat :: proc(self: ^ReplayClaimball, text: string) {
     self.ui.submitted = true
 
     if result == .None {
-        gd.set_string(self.ui.chat_input, "text", "")
+        gd.set_text(self.ui.chat_input, "")
         gd.control_release_focus(self.ui.chat_input)
-        gd.set_string(self.ui.chat_notice, "text", "")
+        gd.set_text(self.ui.chat_notice, "")
     } else {
-        gd.set_string(self.ui.chat_notice, "text", fmt.tprintf("Not sent: %v", result))
+        gd.set_text(self.ui.chat_notice, fmt.tprintf("Not sent: %v", result))
     }
 }
 
@@ -361,8 +361,8 @@ ui_frame :: proc(self: ^ReplayClaimball) {
     )
 
     if !self.ready {
-        gd.set_string(self.status, "text", "Choose Solo, Host, Join or Watch.")
-        gd.set_string(u.roster, "text", "")
+        gd.set_text(self.status, "Choose Solo, Host, Join or Watch.")
+        gd.set_text(u.roster, "")
         return
     }
 
@@ -374,7 +374,7 @@ ui_frame :: proc(self: ^ReplayClaimball) {
 
     if !ok {
         if self.room.ready && u.was_playing {
-            gd.set_string(self.status, "text", "Host changing… reconnecting to the match.")
+            gd.set_text(self.status, "Host changing… reconnecting to the match.")
         }
 
         return
@@ -406,7 +406,7 @@ ui_frame :: proc(self: ^ReplayClaimball) {
         }
     }
 
-    gd.set_string(u.roster, "text", strings.to_string(builder))
+    gd.set_text(u.roster, strings.to_string(builder))
 }
 
 social_frame :: proc(self: ^ReplayClaimball) {
@@ -453,7 +453,7 @@ social_frame :: proc(self: ^ReplayClaimball) {
             }
         }
 
-        gd.set_string(u.chat_lines, "text", strings.to_string(builder))
+        gd.set_text(u.chat_lines, strings.to_string(builder))
         u.revision = self.comms.history_serial
     }
 
@@ -465,7 +465,7 @@ social_frame :: proc(self: ^ReplayClaimball) {
         }
 
         if receipt.result != .None {
-            gd.set_string(u.chat_notice, "text", fmt.tprintf("Message not sent: %v", receipt.result))
+            gd.set_text(u.chat_notice, fmt.tprintf("Message not sent: %v", receipt.result))
         }
     }
 
@@ -477,9 +477,8 @@ social_frame :: proc(self: ^ReplayClaimball) {
     }
 
     score := frame.state.score
-    gd.set_string(
+    gd.set_text(
         gd.get_node(self.owner, "UI/Scoreboard/Column/Score"),
-        "text",
         fmt.tprintf("LEFT %d — %d RIGHT", score.left, score.right),
     )
 
@@ -492,18 +491,13 @@ social_frame :: proc(self: ^ReplayClaimball) {
             continue
         }
 
-        gd.set_string(
+        gd.set_text(
             u.cells[i][0],
-            "text",
             fmt.tprintf("%s%s", lb.text(&frame.state.names[i]), player.connected ? "" : " (left)"),
         )
-        gd.set_string(u.cells[i][1], "text", player.team == 1 ? "LEFT" : "RIGHT")
+        gd.set_text(u.cells[i][1], player.team == 1 ? "LEFT" : "RIGHT")
         ping := dg.read(&self.diagnostics, u16(i + 1))
-        gd.set_string(
-            u.cells[i][2],
-            "text",
-            ping.known && player.connected ? fmt.tprintf("%d", ping.round_trip_ms) : "—",
-        )
+        gd.set_text(u.cells[i][2], ping.known && player.connected ? fmt.tprintf("%d", ping.round_trip_ms) : "—")
     }
 }
 

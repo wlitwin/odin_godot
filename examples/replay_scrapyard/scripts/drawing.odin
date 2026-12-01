@@ -199,7 +199,7 @@ paint :: proc(self: ^ReplayScrapyard, predicted, truth: ^r.Frame(game.World), dt
     scenery_gate_paint(self, w, seat, dt)
     transitions_paint(self.transitions, inside ? flow.derive(w, sample.tick, seat) : flow.View{})
     status = session_status(self, w, seat, inside, status)
-    gd.set_string(self.status, "text", status)
+    gd.set_text(self.status, status)
     paint_profile_status(self)
     flow_paint(self, w)
 }
@@ -262,13 +262,12 @@ paint_ability_cooldowns :: proc(
     inside: bool,
 ) {
     player := predicted_player
-    gd.set_string(self.ability_label, "text", "")
+    gd.set_text(self.ability_label, "")
 
     if inside && seat > 0 {
         first, second := game.ability_id(&player, 0), game.ability_id(&player, 1)
-        gd.set_string(
+        gd.set_text(
             self.ability_label,
-            "text",
             fmt.tprintf(
                 "Q  %s  %.1fs   |   E  %s  %.1fs",
                 content.name_string(&w.catalog.abilities[first].name),

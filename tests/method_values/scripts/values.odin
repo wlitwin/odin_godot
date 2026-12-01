@@ -86,7 +86,7 @@ new_payload :: proc(self: ^MethodValues) -> gd.Array {
     array := gd.new_array_default()
     resource := gd.new_resource()
     gd.ref_counted_init_ref(resource)
-    self.last = gd.Int(gd.object_get_instance_id(cast(gd.Object)resource))
+    self.last = gd.Int(gd.object_get_instance_id(resource))
     object := cast(gd.Object)resource
     value := gd.variant_from_object(&object)
     gd.array_push_back(&array, value)
@@ -108,7 +108,7 @@ method_values_echo :: proc(self: ^MethodValues, value: string) -> string {
 method_values_new_resource :: proc(self: ^MethodValues) -> gd.Resource {
     resource := gd.new_resource()
     gd.ref_counted_init_ref(resource)
-    self.last = gd.Int(gd.object_get_instance_id(cast(gd.Object)resource))
+    self.last = gd.Int(gd.object_get_instance_id(resource))
     return resource
 }
 
@@ -163,7 +163,7 @@ method_values_clone_text :: proc(self: ^MethodValues, value: gd.String) -> gd.St
 method_values_new_callable :: proc(self: ^MethodValues) -> gd.Callable {
     resource := gd.new_resource()
     gd.ref_counted_init_ref(resource)
-    self.last = gd.Int(gd.object_get_instance_id(cast(gd.Object)resource))
+    self.last = gd.Int(gd.object_get_instance_id(resource))
     info := gdext.ExtensionCallableCustomInfo2 {
         token             = gdext.library,
         callable_userdata = resource,

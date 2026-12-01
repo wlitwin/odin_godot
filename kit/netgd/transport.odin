@@ -182,7 +182,7 @@ transport_close :: proc(wire: ^Session_Wire) {
             }
         }
 
-        if peer != nil && gd.object_get_instance_id(cast(gd.Object)peer) == installed_id {
+        if peer != nil && gd.object_get_instance_id(peer) == installed_id {
             gd.multiplayer_api_set_multiplayer_peer(mp, nil)
         }
     }
@@ -226,7 +226,7 @@ transport_note_peer :: proc(wire: ^Session_Wire) {
 
     if peer != nil {
         wire.installed_mp = mp
-        wire.installed_peer_id = gd.object_get_instance_id(cast(gd.Object)peer)
+        wire.installed_peer_id = gd.object_get_instance_id(peer)
     } else {
         gd.release_ref(mp)
     }

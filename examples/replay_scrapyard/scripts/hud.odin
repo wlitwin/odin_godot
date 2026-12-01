@@ -90,7 +90,7 @@ hud_paint :: proc(self: ^ReplayScrapyardHud, value: display.Hud_View, dt: f64, c
         fraction := value.maximum > 0 ? clamp(f32(value.hp) / f32(value.maximum), 0, 1) : f32(0)
         gd.control_set_size(self.health_fill, {self.health_size[0] * fraction, self.health_size[1]}, false)
         gd.color_rect_set_color(self.health_fill, {.85 - fraction * .45, .25 + fraction * .55, .3, 1})
-        gd.set_string(self.health_text, "text", fmt.tprintf("%d/%d", value.hp, value.maximum))
+        gd.set_text(self.health_text, fmt.tprintf("%d/%d", value.hp, value.maximum))
 
         for fill, slot in value.pips {
             gd.control_set_size(self.pips[slot], {self.pip_sizes[slot][0] * fill, self.pip_sizes[slot][1]}, false)
@@ -118,12 +118,12 @@ hud_paint :: proc(self: ^ReplayScrapyardHud, value: display.Hud_View, dt: f64, c
         if value.mounted || value.turret_near {
             text :=
                 value.mounted ? "Turret — aim/fire · T to dismount" : value.turret_busy ? "Turret occupied" : "T — operate shared turret"
-            gd.set_string(self.prompt, "text", text)
+            gd.set_text(self.prompt, text)
             gd.canvas_item_set_visible(self.prompt, true)
         } else if value.revive {
             text :=
                 value.revive_percent > 0 ? fmt.tprintf("Reviving %d%% — hold F", value.revive_percent) : "Hold F — revive your friend"
-            gd.set_string(self.prompt, "text", text)
+            gd.set_text(self.prompt, text)
             gd.canvas_item_set_visible(self.prompt, true)
         }
     }
@@ -133,32 +133,32 @@ hud_paint :: proc(self: ^ReplayScrapyardHud, value: display.Hud_View, dt: f64, c
     if value.boss {
         fraction := value.boss_maximum > 0 ? clamp(f32(value.boss_hp) / f32(value.boss_maximum), 0, 1) : f32(0)
         gd.control_set_size(self.boss_fill, {self.boss_size[0] * fraction, self.boss_size[1]}, false)
-        gd.set_string(self.boss_name, "text", fmt.tprintf("SCRAP TITAN  %d/%d", value.boss_hp, value.boss_maximum))
+        gd.set_text(self.boss_name, fmt.tprintf("SCRAP TITAN  %d/%d", value.boss_hp, value.boss_maximum))
     }
 }
 
 hud_magazine :: proc(self: ^ReplayScrapyardHud, value: display.Hud_View) {
     name := value.gun_name
     mag := value.mag
-    gd.set_string(self.ammo_gun, "text", content.name_string(&name))
+    gd.set_text(self.ammo_gun, content.name_string(&name))
 
     switch value.mode {
     case .Reloading:
-        gd.set_string(self.ammo_count, "text", fmt.tprintf("-- / %d", mag))
+        gd.set_text(self.ammo_count, fmt.tprintf("-- / %d", mag))
         gd.canvas_item_set_modulate(self.ammo_count, {0.7, 0.72, 0.8, 0.8})
-        gd.set_string(self.ammo_state, "text", "RELOADING...")
+        gd.set_text(self.ammo_state, "RELOADING...")
         gd.canvas_item_set_modulate(self.ammo_state, {1, 0.8, 0.4, 1})
     case .Jammed:
         flash := 0.5 + 0.5 * math.sin(f32(self.clock) * 10)
-        gd.set_string(self.ammo_count, "text", fmt.tprintf("%d / %d", value.ammo, mag))
+        gd.set_text(self.ammo_count, fmt.tprintf("%d / %d", value.ammo, mag))
         gd.canvas_item_set_modulate(self.ammo_count, {1, 0.35, 0.3, 0.7 + 0.3 * flash})
-        gd.set_string(self.ammo_state, "text", "JAMMED — fire")
+        gd.set_text(self.ammo_state, "JAMMED — fire")
         gd.canvas_item_set_modulate(self.ammo_state, {1, 0.3, 0.25, 0.55 + 0.45 * flash})
     case .Ready:
         low := value.ammo <= max(mag / 4, 1)
-        gd.set_string(self.ammo_count, "text", fmt.tprintf("%d / %d", value.ammo, mag))
+        gd.set_text(self.ammo_count, fmt.tprintf("%d / %d", value.ammo, mag))
         gd.canvas_item_set_modulate(self.ammo_count, low ? gd.Color{1, 0.75, 0.4, 1} : gd.Color{0.92, 0.95, 1, 1})
-        gd.set_string(self.ammo_state, "text", low ? "low" : "")
+        gd.set_text(self.ammo_state, low ? "low" : "")
         gd.canvas_item_set_modulate(self.ammo_state, {1, 0.75, 0.4, 0.8})
     }
 }

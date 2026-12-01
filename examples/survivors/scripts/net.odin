@@ -196,13 +196,12 @@ first_enemy :: proc(self: ^NetGame) -> gd.Node {
 @(private = "file")
 update_hud :: proc(self: ^NetGame) {
     if self.hud_score != nil {
-        gd.set_string(self.hud_score, "text", fmt.tprintf("Score: %d", self.score))
+        gd.set_text(self.hud_score, fmt.tprintf("Score: %d", self.score))
     }
 
     if self.hud_info != nil {
-        gd.set_string(
+        gd.set_text(
             self.hud_info,
-            "text",
             fmt.tprintf("Lv %d   XP %d/%d   Dmg %.1f", self.my_level, self.my_xp, XP_TO_LEVEL, f64(self.my_damage)),
         )
     }
@@ -563,12 +562,12 @@ scripted_tick :: proc(self: ^NetGame, delta: f64) {
 
 @(private = "file")
 rt_script_enemy :: proc(n: gd.Node) -> ^CoopEnemy {
-    return rt.script_of(cast(gd.Object)n, CoopEnemy)
+    return rt.script_of(n, CoopEnemy)
 }
 
 @(private = "file")
 rt_script_player :: proc(n: gd.Node) -> ^CoopPlayer {
-    return rt.script_of(cast(gd.Object)n, CoopPlayer)
+    return rt.script_of(n, CoopPlayer)
 }
 
 // ---- host enemy simulation -------------------------------------------------
@@ -763,7 +762,7 @@ net_game_on_single :: proc(self: ^NetGame) {
     self.role = .Single
 
     if self.status != nil {
-        gd.set_string(self.status, "text", "Single Player")
+        gd.set_text(self.status, "Single Player")
     }
 
     if self.start_screen != nil {
@@ -776,7 +775,7 @@ net_game_on_host :: proc(self: ^NetGame) {
     self.role = .Server
 
     if self.status != nil {
-        gd.set_string(self.status, "text", "Hosting...")
+        gd.set_text(self.status, "Hosting...")
     }
 
     if self.start_screen != nil {
@@ -789,7 +788,7 @@ net_game_on_join :: proc(self: ^NetGame) {
     self.role = .Client
 
     if self.status != nil {
-        gd.set_string(self.status, "text", "Joining...")
+        gd.set_text(self.status, "Joining...")
     }
 
     if self.start_screen != nil {

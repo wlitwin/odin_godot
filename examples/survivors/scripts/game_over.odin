@@ -41,7 +41,7 @@ game_over_present :: proc(self: ^GameOver) {
             game_state_get_kills(),
             game_state_get_score(),
         )
-        gd.set_string(self.stats, "text", text)
+        gd.set_text(self.stats, text)
     }
 
     gd.set_bool(self.owner, "visible", true)

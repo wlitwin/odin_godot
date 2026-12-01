@@ -84,7 +84,7 @@ online_ready :: proc(self: ^ReplayScrapyard) {
 
 online_error :: proc(self: ^ReplayScrapyard, message: string) {
     self.online.party.failed = true
-    gd.set_string(gd.get_node(self.owner, "UI/Lobby/Scroll/Layout/Party/Notice"), "text", message)
+    gd.set_text(gd.get_node(self.owner, "UI/Lobby/Scroll/Layout/Party/Notice"), message)
 }
 
 online_begin :: proc(self: ^ReplayScrapyard, action: rgd.Party_Action, observer: bool = false) {
@@ -108,9 +108,8 @@ online_begin :: proc(self: ^ReplayScrapyard, action: rgd.Party_Action, observer:
         ticket, valid = p.ticket_parse(gd.gd_string_to_odin(value))
 
         if !valid {
-            gd.set_string(
+            gd.set_text(
                 gd.get_node(self.owner, "UI/Lobby/Scroll/Layout/Party/Notice"),
-                "text",
                 "Paste a complete party invite.",
             )
             return
@@ -141,9 +140,8 @@ online_frame :: proc(self: ^ReplayScrapyard) {
     }
 
     if o.party.invited {
-        gd.set_string(
+        gd.set_text(
             gd.get_node(self.owner, "UI/Lobby/Scroll/Layout/Party/Code"),
-            "text",
             string(o.party.code[:o.party.code_count]),
         )
     }
@@ -175,8 +173,8 @@ online_status :: proc(self: ^ReplayScrapyard) {
         gd.base_button_set_disabled(button, connected || o.party.active || !o.party.recent_loaded || self.pending_open)
     }
 
-    gd.set_string(gd.get_node(self.owner, "UI/Lobby/Scroll/Layout/Doors/Host"), "text", "Create party")
-    gd.set_string(gd.get_node(self.owner, "UI/Lobby/Scroll/Layout/Doors/Join"), "text", "Join party")
+    gd.set_text(gd.get_node(self.owner, "UI/Lobby/Scroll/Layout/Doors/Host"), "Create party")
+    gd.set_text(gd.get_node(self.owner, "UI/Lobby/Scroll/Layout/Doors/Join"), "Join party")
     gd.line_edit_set_editable(
         gd.get_node_as(self.owner, "UI/Lobby/Scroll/Layout/Party/Code", gd.Line_Edit),
         !connected && !o.party.active,
@@ -188,11 +186,10 @@ online_status :: proc(self: ^ReplayScrapyard) {
     message := rgd.party_message(&o.party)
 
     if message != "" {
-        gd.set_string(gd.get_node(self.owner, "UI/Lobby/Scroll/Layout/Party/Notice"), "text", message)
+        gd.set_text(gd.get_node(self.owner, "UI/Lobby/Scroll/Layout/Party/Notice"), message)
     } else if connected {
-        gd.set_string(
+        gd.set_text(
             gd.get_node(self.owner, "UI/Lobby/Scroll/Layout/Party/Notice"),
-            "text",
             "Party connected. Ready up to enter the yard.",
         )
     }
@@ -201,7 +198,7 @@ online_status :: proc(self: ^ReplayScrapyard) {
         message = rgd.room_restore_message(&self.room.restore)
 
         if message != "" {
-            gd.set_string(gd.get_node(self.owner, "UI/Lobby/Scroll/Layout/Party/Notice"), "text", message)
+            gd.set_text(gd.get_node(self.owner, "UI/Lobby/Scroll/Layout/Party/Notice"), message)
         }
     }
 }

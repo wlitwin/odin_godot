@@ -86,11 +86,11 @@ replay_scrapyard_on_chat :: proc(self: ^ReplayScrapyard, text: string) {
     s.submitted = true
 
     if result == .None {
-        gd.set_string(self.chat_input, "text", "")
+        gd.set_text(self.chat_input, "")
         gd.control_release_focus(self.chat_input)
-        gd.set_string(self.chat_notice, "text", "")
+        gd.set_text(self.chat_notice, "")
     } else {
-        gd.set_string(self.chat_notice, "text", fmt.tprintf("Chat not sent: %v", result))
+        gd.set_text(self.chat_notice, fmt.tprintf("Chat not sent: %v", result))
     }
 }
 
@@ -201,9 +201,8 @@ social_frame :: proc(self: ^ReplayScrapyard) {
         }
 
         if receipt.result != .None {
-            gd.set_string(
+            gd.set_text(
                 self.chat_notice,
-                "text",
                 fmt.tprintf("%s not sent: %v", receipt.value.kind == .Marker ? "Ping" : "Message", receipt.result),
             )
             // Restore the failed text when the user has not begun another message.
@@ -211,7 +210,7 @@ social_frame :: proc(self: ^ReplayScrapyard) {
             defer gd.free_string(value)
 
             if receipt.value.kind == .Say && gd.string_length(&value) == 0 {
-                gd.set_string(self.chat_input, "text", string(receipt.value.text[:receipt.value.length]))
+                gd.set_text(self.chat_input, string(receipt.value.text[:receipt.value.length]))
             }
         }
     }
@@ -256,7 +255,7 @@ social_frame :: proc(self: ^ReplayScrapyard) {
             }
         }
 
-        gd.set_string(self.chat_lines, "text", strings.to_string(builder))
+        gd.set_text(self.chat_lines, strings.to_string(builder))
         s.revision = s.comms.history_serial
     }
 }

@@ -102,7 +102,7 @@ replay_scrapyard_editor_registry_count :: proc(self: ^ReplayScrapyard) -> gd.Int
 
             gd.add_child(self.world_node, node)
             script := rt.script_of(node, views.ScrapEnemyView)
-            style := rt.script_of(cast(gd.Object)slot.value.local.appearance, views.ScrapEnemyStyle)
+            style := rt.script_of(slot.value.local.appearance, views.ScrapEnemyStyle)
             valid := script != nil && views.enemy_view_configure(script, style).error == .None
             gdext.object_destroy(node)
 

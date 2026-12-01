@@ -84,7 +84,7 @@ flame_rig_paint :: proc(
             label = gd.new_label()
             scenery_name(label, fmt.tprintf("Flame%d_%d_%d", int(!local_pass), index, tongue))
             gd.add_child(self.world_node, label)
-            gd.set_string(label, "text", "*")
+            gd.set_text(label, "*")
             gd.control_set_mouse_filter(label, .Mouse_Filter_Ignore)
         }
 

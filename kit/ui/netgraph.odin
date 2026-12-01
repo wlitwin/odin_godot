@@ -117,13 +117,13 @@ SPARK_ROWS := [9]string {
 netgraph_make :: proc(parent: gd.Node) -> Netgraph {
     ng: Netgraph
     ng.label = gd.new_label()
-    gd.node_set_name(cast(gd.Node)ng.label, gd.new_string_name_cstring("Netgraph", true))
-    gd.add_child(parent, cast(gd.Node)ng.label)
+    gd.node_set_name(ng.label, gd.new_string_name_cstring("Netgraph", true))
+    gd.add_child(parent, ng.label)
     // Top-left, lifted off the corner, and on TOP of the HUD — a diagnostic
     // reads over whatever it covers (scoreboard.odin makes the same call).
     gd.canvas_item_set_z_index(cast(gd.Canvas_Item)ng.label, 11)
     gd.control_set_position(cast(gd.Control)ng.label, {8, 8}, false)
-    gd.set_bool(cast(gd.Object)ng.label, "visible", false)
+    gd.canvas_item_set_visible(ng.label, false)
     return ng
 }
 
@@ -133,7 +133,7 @@ netgraph_destroy :: proc(ng: ^Netgraph) {
 }
 
 netgraph_show :: proc(ng: ^Netgraph, visible: bool) {
-    gd.set_bool(cast(gd.Object)ng.label, "visible", visible)
+    gd.canvas_item_set_visible(ng.label, visible)
 }
 
 // Roll the sparkline and repaint. Call once per frame with a freshly-filled

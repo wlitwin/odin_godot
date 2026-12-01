@@ -131,7 +131,7 @@ quickdraw_ready :: proc(self: ^Quickdraw) {
     // The net-health overlay — a kit/ui drop-in, left on. Its resim sparkline
     // is the visible proof of the promise: flat when the wire is calm, spiking
     // exactly when a lost input or a mispredict makes the client rewind.
-    self.netgraph = kui.netgraph_make(cast(gd.Node)self.owner)
+    self.netgraph = kui.netgraph_make(self.owner)
     kui.netgraph_show(&self.netgraph, true)
 
     install_controls()
@@ -304,8 +304,8 @@ quickdraw_entity_spawned :: proc(self: ^Quickdraw, id: knet.Net_Id, type: ksess.
 
     if !self.started {
         self.started = true
-        gd.set_bool(cast(gd.Object)self.boot.ui.root, "visible", false)
-        gd.set_bool(cast(gd.Object)self.boot.legend, "visible", true)
+        gd.canvas_item_set_visible(self.boot.ui.root, false)
+        gd.canvas_item_set_visible(self.boot.legend, true)
         gd.print("QD_STARTED")
     }
 }
@@ -825,7 +825,7 @@ run_respawns :: proc(g: ^Quickdraw, tick: u64) {
 
 // Game-owned state; the generated finalizer releases the standard Kit stack afterward.
 quickdraw_finalize :: proc(self: ^Quickdraw) {
-    kboot.retire_nodes(cast(gd.Node)self.netgraph.label)
+    kboot.retire_nodes(self.netgraph.label)
     delete(self.respawns)
     delete(self.bot)
 }

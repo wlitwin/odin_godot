@@ -614,7 +614,7 @@ rtc_peer_try_close :: proc(peer: ^Rtc_Peer) -> bg.Status {
 
     for call, i in peer.calls {
         if peer.watching[i] {
-            gd.object_disconnect(cast(gd.Object)peer.conn, gd.new_string_name_cstring(names[i], true), call)
+            gd.object_disconnect(peer.conn, gd.new_string_name_cstring(names[i], true), call)
             peer.watching[i] = false
         }
 

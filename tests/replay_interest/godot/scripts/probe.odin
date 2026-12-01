@@ -150,9 +150,8 @@ interest_probe_process :: proc(self: ^InterestProbe, dt: f64) {
         self.checked += 1
     }
 
-    gd.set_string(
+    gd.set_text(
         self.status,
-        "text",
         fmt.tprintf(
             "%s  tick %d\nVisible objects: %x\nFinal effects: %d",
             self.role,

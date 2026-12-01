@@ -51,7 +51,7 @@ debug_overlay_init :: proc(debug: ^Debug_Overlay, parent: gd.Node, visible: bool
     gd.add_child(panel, scroll)
     debug.label = gd.new_label()
     gd.add_child(scroll, debug.label)
-    gd.set_string(debug.label, "text", "Replay diagnostics")
+    gd.set_text(debug.label, "Replay diagnostics")
     inputgd.bind_key("replay_debug_toggle", .F8)
     inputgd.bind_key("replay_debug_audit", .F9)
     debug.visible = visible
@@ -100,7 +100,7 @@ debug_overlay_text :: proc(debug: ^Debug_Overlay, status: string) {
         status,
         debug.audit_message,
     )
-    gd.set_string(debug.label, "text", text)
+    gd.set_text(debug.label, text)
 }
 
 debug_audit :: proc(debug: ^Debug_Overlay, timeline: ^r.Timeline($S, $I, $E), ticks: int = 120) {

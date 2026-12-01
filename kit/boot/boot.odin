@@ -258,7 +258,7 @@ boot_connect_ui :: proc(b: ^Boot, slot: int, emitter: gd.Object, target: gd.Node
         return
     }
 
-    callback := gd.callable(cast(gd.Object)target, method)
+    callback := gd.callable(target, method)
     signal := gd.sname(UI_SIGNAL_NAMES[slot])
 
     if gd.object_is_connected(emitter, signal, callback) || gd.object_connect(emitter, signal, callback, 0) != .Ok {
@@ -489,13 +489,13 @@ boot_attach :: proc(b: ^Boot, node: gd.Node, ses: ^ksess.Session, comms: ^kcomms
     // The FX layer first (screen fades/vignettes ride above the field but
     // under every widget — layers stack in add order at the same layer index).
     fxl := gd.new_canvas_layer()
-    gd.node_set_name(cast(gd.Node)fxl, gd.new_string_name_cstring("BootFx", true))
-    gd.add_child(node, cast(gd.Node)fxl)
-    b.fx_layer = cast(gd.Node)fxl
+    gd.node_set_name(fxl, gd.new_string_name_cstring("BootFx", true))
+    gd.add_child(node, fxl)
+    b.fx_layer = fxl
     layer := gd.new_canvas_layer()
-    gd.node_set_name(cast(gd.Node)layer, gd.new_string_name_cstring("BootUi", true))
-    gd.add_child(node, cast(gd.Node)layer)
-    b.ui_layer = cast(gd.Node)layer
+    gd.node_set_name(layer, gd.new_string_name_cstring("BootUi", true))
+    gd.add_child(node, layer)
+    b.ui_layer = layer
 
     attached: bool
     b.ui, b.chat, b.score, attached = kui.attach_scenes(&prepared, b.ui_layer, opts.title)
@@ -509,26 +509,26 @@ boot_attach :: proc(b: ^Boot, node: gd.Node, ses: ^ksess.Session, comms: ^kcomms
         kui.lobby_set_status(&b.ui, opts.status)
     }
 
-    boot_connect_ui(b, 0, cast(gd.Object)b.ui.host_btn, node, opts.methods.host)
+    boot_connect_ui(b, 0, b.ui.host_btn, node, opts.methods.host)
 
-    boot_connect_ui(b, 1, cast(gd.Object)b.ui.join_btn, node, opts.methods.join)
+    boot_connect_ui(b, 1, b.ui.join_btn, node, opts.methods.join)
 
-    boot_connect_ui(b, 2, cast(gd.Object)b.ui.start_btn, node, opts.methods.start)
+    boot_connect_ui(b, 2, b.ui.start_btn, node, opts.methods.start)
 
     kcomms.comms_init(comms, ses)
 
     kui.chat_show(&b.chat, false)
 
-    boot_connect_ui(b, 3, cast(gd.Object)b.chat.input, node, opts.methods.chat)
+    boot_connect_ui(b, 3, b.chat.input, node, opts.methods.chat)
 
     // Node2D containers (not plain Nodes) so games can offset them together —
     // screen shake (kfx.Shake) nudges stage+world as one. Children unaffected.
     // A SPATIAL game gets Node3D containers instead: 3D children then inherit
     // a real 3D parent (and the same nudge-together trick works in meters).
-    b.stage = opts.spatial ? cast(gd.Node)gd.new_node3d() : cast(gd.Node)gd.new_node2d()
+    b.stage = opts.spatial ? gd.new_node3d() : gd.new_node2d()
     gd.node_set_name(b.stage, gd.new_string_name_cstring("Stage", true))
     gd.add_child(node, b.stage)
-    b.world = opts.spatial ? cast(gd.Node)gd.new_node3d() : cast(gd.Node)gd.new_node2d()
+    b.world = opts.spatial ? gd.new_node3d() : gd.new_node2d()
     gd.node_set_name(b.world, gd.new_string_name_cstring("World", true))
     gd.add_child(node, b.world)
 
@@ -564,14 +564,14 @@ boot_attach :: proc(b: ^Boot, node: gd.Node, ses: ^ksess.Session, comms: ^kcomms
 
     if opts.legend != "" {
         b.legend = gd.new_label()
-        gd.add_child(b.ui_layer, cast(gd.Node)b.legend)
+        gd.add_child(b.ui_layer, b.legend)
         gd.control_set_anchors_preset(cast(gd.Control)b.legend, .Preset_Bottom_Right, false)
         gd.control_set_v_grow_direction(cast(gd.Control)b.legend, .Grow_Direction_Begin)
         gd.control_set_h_grow_direction(cast(gd.Control)b.legend, .Grow_Direction_Begin)
         gd.control_set_offset(cast(gd.Control)b.legend, .Right, -8)
         gd.control_set_offset(cast(gd.Control)b.legend, .Bottom, -4)
-        gd.set_string(cast(gd.Object)b.legend, "text", opts.legend)
-        gd.set_bool(cast(gd.Object)b.legend, "visible", false)
+        gd.set_text(b.legend, opts.legend)
+        gd.canvas_item_set_visible(b.legend, false)
     }
 
     return true

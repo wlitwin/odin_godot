@@ -53,7 +53,7 @@ list_is_text :: proc(target: gd.Control) -> bool {
 // User text must never become markup in an authored RichTextLabel.
 @(private)
 list_literal :: proc(target: gd.Control) {
-    if binding.is_class(cast(gd.Node)target, "RichTextLabel") {
+    if binding.is_class(target, "RichTextLabel") {
         gd.rich_text_label_set_use_bbcode(cast(gd.Rich_Text_Label)target, false)
     }
 }
@@ -77,7 +77,7 @@ list_paint :: proc(target: gd.Control, rows: ^[dynamic]gd.Label, lines: []string
             strings.write_string(&b, line)
         }
 
-        set_text(cast(gd.Object)target, strings.to_string(b))
+        set_text(target, strings.to_string(b))
         return
     }
 
@@ -88,16 +88,16 @@ list_paint :: proc(target: gd.Control, rows: ^[dynamic]gd.Label, lines: []string
             row = rows[i]
         } else {
             row = gd.new_label()
-            gd.add_child(cast(gd.Node)target, cast(gd.Node)row)
+            gd.add_child(target, row)
             append(rows, row)
         }
 
-        gd.set_bool(cast(gd.Object)row, "visible", true)
-        set_text(cast(gd.Object)row, line)
+        gd.canvas_item_set_visible(row, true)
+        set_text(row, line)
     }
 
     for i in len(lines) ..< len(rows) {
-        gd.set_bool(cast(gd.Object)rows[i], "visible", false)
+        gd.canvas_item_set_visible(rows[i], false)
     }
 }
 
@@ -125,7 +125,7 @@ Lobby :: struct {
 overlay_attach :: proc(layer: gd.Node, node: gd.Control) {
     gd.control_set_mouse_filter(node, .Mouse_Filter_Ignore)
     gd.canvas_item_set_modulate(cast(gd.Canvas_Item)node, {1, 1, 1, 0})
-    gd.add_child(layer, cast(gd.Node)node)
+    gd.add_child(layer, node)
     gd.control_set_anchors_and_offsets_preset(node, .Preset_Full_Rect, .Preset_Mode_Minsize, 0)
 }
 
@@ -134,8 +134,8 @@ lobby_make :: proc(parent: gd.Node, title: string) -> Lobby {
     l: Lobby
 
     l.root = cast(gd.Control)gd.new_center_container()
-    gd.node_set_name(cast(gd.Node)l.root, gd.new_string_name_cstring("Lobby", true))
-    gd.add_child(parent, cast(gd.Node)l.root)
+    gd.node_set_name(l.root, gd.new_string_name_cstring("Lobby", true))
+    gd.add_child(parent, l.root)
     gd.control_set_anchors_preset(l.root, .Preset_Full_Rect, false)
 
     // Full-rect anchors bind to a Control parent — under a plain Node (the
@@ -148,37 +148,37 @@ lobby_make :: proc(parent: gd.Node, title: string) -> Lobby {
     }
 
     l.panel = cast(gd.Control)gd.new_v_box_container()
-    gd.add_child(cast(gd.Node)l.root, cast(gd.Node)l.panel)
+    gd.add_child(l.root, l.panel)
 
     l.title = gd.new_label()
-    set_text(cast(gd.Object)l.title, title)
-    gd.add_child(cast(gd.Node)l.panel, cast(gd.Node)l.title)
+    set_text(l.title, title)
+    gd.add_child(l.panel, l.title)
 
     l.status = gd.new_label()
-    gd.set_string(cast(gd.Object)l.status, "text", "")
-    gd.add_child(cast(gd.Node)l.panel, cast(gd.Node)l.status)
+    gd.set_text(l.status, "")
+    gd.add_child(l.panel, l.status)
 
     l.rows_box = cast(gd.Control)gd.new_v_box_container()
-    gd.node_set_name(cast(gd.Node)l.rows_box, gd.new_string_name_cstring("Players", true))
-    gd.add_child(cast(gd.Node)l.panel, cast(gd.Node)l.rows_box)
+    gd.node_set_name(l.rows_box, gd.new_string_name_cstring("Players", true))
+    gd.add_child(l.panel, l.rows_box)
 
     l.host_btn = gd.new_button()
-    gd.set_string(cast(gd.Object)l.host_btn, "text", "Host")
-    gd.add_child(cast(gd.Node)l.panel, cast(gd.Node)l.host_btn)
+    gd.set_text(l.host_btn, "Host")
+    gd.add_child(l.panel, l.host_btn)
 
     l.code_edit = gd.new_line_edit()
-    gd.set_string(cast(gd.Object)l.code_edit, "placeholder_text", "join code")
-    gd.add_child(cast(gd.Node)l.panel, cast(gd.Node)l.code_edit)
-    gd.set_bool(cast(gd.Object)l.code_edit, "visible", false)
+    gd.set_string(l.code_edit, "placeholder_text", "join code")
+    gd.add_child(l.panel, l.code_edit)
+    gd.canvas_item_set_visible(l.code_edit, false)
 
     l.join_btn = gd.new_button()
-    gd.set_string(cast(gd.Object)l.join_btn, "text", "Join")
-    gd.add_child(cast(gd.Node)l.panel, cast(gd.Node)l.join_btn)
+    gd.set_text(l.join_btn, "Join")
+    gd.add_child(l.panel, l.join_btn)
 
     l.start_btn = gd.new_button()
-    gd.set_string(cast(gd.Object)l.start_btn, "text", "Start")
-    gd.add_child(cast(gd.Node)l.panel, cast(gd.Node)l.start_btn)
-    gd.set_bool(cast(gd.Object)l.start_btn, "visible", false)
+    gd.set_text(l.start_btn, "Start")
+    gd.add_child(l.panel, l.start_btn)
+    gd.canvas_item_set_visible(l.start_btn, false)
 
     return l
 }
@@ -215,8 +215,8 @@ lobby_bind :: proc(parent: gd.Node, widget: binding.Result, title: string) -> Lo
         start_btn = cast(gd.Button)widget.nodes[.Start],
         code_edit = cast(gd.Line_Edit)widget.nodes[.Code],
     }
-    set_text(cast(gd.Object)l.title, title)
-    gd.set_bool(cast(gd.Object)l.start_btn, "visible", false)
+    set_text(l.title, title)
+    gd.canvas_item_set_visible(l.start_btn, false)
     list_literal(l.rows_box)
     gd.add_child(parent, widget.root)
     return l
@@ -229,18 +229,18 @@ lobby_destroy :: proc(l: ^Lobby) {
 }
 
 lobby_set_status :: proc(l: ^Lobby, text: string) {
-    set_text(cast(gd.Object)l.status, text)
+    set_text(l.status, text)
 }
 
 // Once connected/hosting, the menu buttons make no sense; the player who
 // starts the game sees Start when the roster allows it (Roster.can_start).
 lobby_show_menu :: proc(l: ^Lobby, menu: bool, start: bool) {
-    gd.set_bool(cast(gd.Object)l.host_btn, "visible", menu)
-    gd.set_bool(cast(gd.Object)l.join_btn, "visible", menu)
-    gd.set_bool(cast(gd.Object)l.start_btn, "visible", start)
+    gd.canvas_item_set_visible(l.host_btn, menu)
+    gd.canvas_item_set_visible(l.join_btn, menu)
+    gd.canvas_item_set_visible(l.start_btn, start)
 
     if cast(rawptr)l.code_edit != nil {
-        gd.set_bool(cast(gd.Object)l.code_edit, "visible", menu && l.code_on)
+        gd.canvas_item_set_visible(l.code_edit, menu && l.code_on)
     }
 }
 
@@ -251,7 +251,7 @@ lobby_show_code :: proc(l: ^Lobby, show: bool) {
     l.code_on = show
 
     if cast(rawptr)l.code_edit != nil {
-        gd.set_bool(cast(gd.Object)l.code_edit, "visible", show)
+        gd.canvas_item_set_visible(l.code_edit, show)
     }
 }
 

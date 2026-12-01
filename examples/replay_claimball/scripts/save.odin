@@ -26,16 +26,15 @@ replay_claimball_on_save :: proc(self: ^ReplayClaimball) -> bool {
     result := rgd.session_save(self.session, shellgd.save_path(&self.shell))
 
     if result.error != .None {
-        gd.set_string(self.ui.save_notice, "text", "Could not save. Check the file path and write access.")
+        gd.set_text(self.ui.save_notice, "Could not save. Check the file path and write access.")
         return false
     }
 
     frame, _ := rgd.session_authority_state(self.session)
     self.shell.saved_tick = frame.tick
     self.shell.saved_hash = u64(replay_claimball_world_hash(self, gd.Int(frame.tick)))
-    gd.set_string(
+    gd.set_text(
         self.ui.save_notice,
-        "text",
         fmt.tprintf(
             "Saved match %d · LEFT %d — %d RIGHT",
             frame.state.round,
@@ -135,9 +134,8 @@ restore_pitch :: proc(self: ^ReplayClaimball, cp: ^game.Checkpoint, opts: rgd.Se
     self.restored_hash = u64(replay_claimball_world_hash(self, gd.Int(cp.frame.tick)))
     self.ui.was_playing = cp.frame.state.started
     self.ui.round_seen = cp.frame.state.round
-    gd.set_string(
+    gd.set_text(
         self.ui.save_notice,
-        "text",
         opts.role == .Solo ? "Saved pitch restored for solo play." : "Saved pitch restored — players can rejoin.",
     )
     gd.print(

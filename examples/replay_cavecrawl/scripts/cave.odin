@@ -142,7 +142,7 @@ replay_cave_connect :: proc(self: ^ReplayCave, role: string, resume: bool) {
     }
 
     if !definitions_load(self) {
-        gd.set_string(self.lobby_status, "text", "Floor definition is invalid.")
+        gd.set_text(self.lobby_status, "Floor definition is invalid.")
         return
     }
 
@@ -242,7 +242,7 @@ replay_cave_connect :: proc(self: ^ReplayCave, role: string, resume: bool) {
         options, valid := rgd.party_room_options(&self.online.party, opts)
 
         if !valid {
-            gd.set_string(self.lobby_status, "text", "The party credential does not match this game.")
+            gd.set_text(self.lobby_status, "The party credential does not match this game.")
             return
         }
 
@@ -316,7 +316,7 @@ replay_cave_connect :: proc(self: ^ReplayCave, role: string, resume: bool) {
 
         when gd.IS_WEB {
             if self.browser.save.phase != .Ready || !self.browser.save.has_checkpoint {
-                gd.set_string(self.lobby_status, "text", "No readable browser save is available.")
+                gd.set_text(self.lobby_status, "No readable browser save is available.")
                 return
             }
 
@@ -331,7 +331,7 @@ replay_cave_connect :: proc(self: ^ReplayCave, role: string, resume: bool) {
             )
 
             if result.error != .None {
-                gd.set_string(self.lobby_status, "text", fmt.tprintf("Cannot load save: %v", result.error))
+                gd.set_text(self.lobby_status, fmt.tprintf("Cannot load save: %v", result.error))
                 gd.print(fmt.tprintf("REPLAY_CAVE_FAIL load=%v", result))
                 return
             }
@@ -378,7 +378,7 @@ replay_cave_connect :: proc(self: ^ReplayCave, role: string, resume: bool) {
     }
 
     if err != .None {
-        gd.set_string(self.lobby_status, "text", fmt.tprintf("Connection failed: %v", err))
+        gd.set_text(self.lobby_status, fmt.tprintf("Connection failed: %v", err))
         gd.print(fmt.tprintf("REPLAY_CAVE_FAIL init=%v", err))
         return
     }
@@ -595,7 +595,7 @@ replay_cave_paint :: proc(self: ^ReplayCave) {
     sample, ok := rgd.session_render_sample(self.session, &self.contacts, game.CONTACTS)
 
     if !ok {
-        gd.set_text(cast(gd.Object)self.status, "Joining the cave…")
+        gd.set_text(self.status, "Joining the cave…")
         return
     }
 
@@ -620,7 +620,7 @@ replay_cave_paint :: proc(self: ^ReplayCave) {
     }
 
     if w.lobby.phase == .Waiting {
-        gd.set_string(self.status, "text", "Waiting for the party")
+        gd.set_text(self.status, "Waiting for the party")
         return
     }
 
@@ -639,7 +639,7 @@ replay_cave_paint :: proc(self: ^ReplayCave) {
         for item in decoration.items[:decoration.count] {
             label := gd.new_label()
             gd.add_child(self.scenery, label)
-            gd.set_string(label, "text", item.kind == 0 ? "🪨" : "🍄")
+            gd.set_text(label, item.kind == 0 ? "🪨" : "🍄")
             gd.control_set_position(label, {f32(item.x), f32(item.y)}, false)
         }
 
@@ -741,9 +741,8 @@ replay_cave_paint :: proc(self: ^ReplayCave) {
     }
 
     seat := rgd.session_seat(self.session)
-    gd.set_string(
-        cast(gd.Object)self.status,
-        "text",
+    gd.set_text(
+        self.status,
         fmt.tprintf(
             "Floor %d / 2    Wave %d    Dwellers %d    %s",
             w.depth,
@@ -758,12 +757,12 @@ replay_cave_paint :: proc(self: ^ReplayCave) {
            self.room.phase == .Releasing ||
            self.room.phase == .Claiming ||
            self.room.phase == .Recovering {
-            gd.set_text(cast(gd.Object)self.status, "Changing host…")
+            gd.set_text(self.status, "Changing host…")
         } else if self.session.fenced || (!self.session.authority && self.session.client.phase != .Running) {
-            gd.set_text(cast(gd.Object)self.status, "Reconnecting to the cave…")
+            gd.set_text(self.status, "Reconnecting to the cave…")
         } else if gd.time_get_ticks_msec(gd.singleton_time()) < self.recovery_notice_until {
             gd.set_text(
-                cast(gd.Object)self.status,
+                self.status,
                 self.room.recovery.known_lost_ticks > 0 ? "Reconnected. Some recent progress was rolled back." : "Host changed. Back in the cave.",
             )
         }
@@ -771,9 +770,8 @@ replay_cave_paint :: proc(self: ^ReplayCave) {
 
     if seat != 0 {
         player := w.players[seat - 1]
-        gd.set_string(
-            cast(gd.Object)self.inventory,
-            "text",
+        gd.set_text(
+            self.inventory,
             fmt.tprintf(
                 "SEAT %d\nHP %d / 100\nStamina %d / 10\n\n💎 %d\n🔦 %d\n\nSlain %d\nDeaths %d",
                 seat,
@@ -817,7 +815,7 @@ replay_cave_paint :: proc(self: ^ReplayCave) {
             }
         }
 
-        gd.set_text(cast(gd.Object)self.prompt, message)
+        gd.set_text(self.prompt, message)
     }
 }
 

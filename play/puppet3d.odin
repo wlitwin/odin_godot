@@ -54,7 +54,7 @@ body3_impose :: proc(body: gd.Rigid_Body3d, pos: [3]f32, rot: gd.Quaternion) {
 @(private = "file")
 body3_cut :: proc(body: gd.Rigid_Body3d, pos: [3]f32, rot: gd.Quaternion) {
     body3_impose(body, pos, rot)
-    gd.node_reset_physics_interpolation(cast(gd.Node)body)
+    gd.node_reset_physics_interpolation(body)
 }
 
 @(private = "file")

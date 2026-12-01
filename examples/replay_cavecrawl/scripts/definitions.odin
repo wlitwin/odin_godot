@@ -37,7 +37,7 @@ definitions_load :: proc(self: ^ReplayCave) -> bool {
     scenes: [2]gd.Packed_Scene
 
     for resource, i in resources {
-        definition := rt.script_of(cast(gd.Object)resource, defs.ReplayCaveLevelDef)
+        definition := rt.script_of(resource, defs.ReplayCaveLevelDef)
         scenes[i] = cast(gd.Packed_Scene)definition.scene
         gd.ref_counted_reference(scenes[i])
     }
@@ -86,7 +86,7 @@ definition_extract :: proc(resource: ^gd.Resource, ctx: ^scenegd.Bake_Context) -
         return {}
     }
 
-    definition := rt.script_of(cast(gd.Object)resource, defs.ReplayCaveLevelDef)
+    definition := rt.script_of(resource, defs.ReplayCaveLevelDef)
 
     if definition == nil {
         scenegd.bake_fail(ctx, "", "expected ReplayCaveLevelDef")

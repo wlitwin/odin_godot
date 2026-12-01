@@ -26,7 +26,7 @@ script_view_resolve :: proc(config: ^Script_View($Value, $Script), node: gd.Node
         return nil, d.problem(.Invalid, "$binding.present", "missing presentation callback")
     }
 
-    script := rt.script_of(cast(gd.Object)node, Script)
+    script := rt.script_of(node, Script)
 
     if script == nil {
         return nil, d.problem(.Invalid, "$script", fmt.tprintf("expected scene script %v", typeid_of(Script)))

@@ -421,8 +421,7 @@ rtc_peer_open :: proc(r: ^Rtc, id: tr.Peer_Id) -> bool {
             gdext.callable_custom_create2(&peer.calls[i], &info)
         }
 
-        if gd.object_connect(cast(gd.Object)conn, gd.new_string_name_cstring(names[i], true), peer.calls[i], 0) !=
-           .Ok {
+        if gd.object_connect(conn, gd.new_string_name_cstring(names[i], true), peer.calls[i], 0) != .Ok {
             return false
         }
 

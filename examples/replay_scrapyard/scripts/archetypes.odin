@@ -52,13 +52,13 @@ enemy_archetypes_load :: proc(owner: ^scenegd.Archetype_Assets(content.Mob)) -> 
             return content_report(&problem)
         }
 
-        definition := rt.script_of(cast(gd.Object)authored.definition, defs.MobDef)
+        definition := rt.script_of(authored.definition, defs.MobDef)
 
         if definition == nil ||
            definition.id < 0 ||
            definition.id >= content.MAX_MOBS ||
            !content.mob_present(&catalog, u8(definition.id)) ||
-           !views.enemy_style_valid(rt.script_of(cast(gd.Object)authored.appearance, views.ScrapEnemyStyle)) {
+           !views.enemy_style_valid(rt.script_of(authored.appearance, views.ScrapEnemyStyle)) {
             gd.print(fmt.tprintf("RSY_ARCHETYPE_INVALID %s: missing/invalid MobDef or ScrapEnemyStyle", path))
             return false
         }

@@ -43,11 +43,7 @@ open :: proc(self: ^ReplayScrapyard, role: rgd.Session_Role) {
         when gd.IS_WEB {
             if self.resume_requested {
                 self.saved_run.phase = .Failed
-                gd.set_string(
-                    cast(gd.Object)self.status,
-                    "text",
-                    "Could not resume this run. Saved data has not been changed.",
-                )
+                gd.set_text(self.status, "Could not resume this run. Saved data has not been changed.")
                 gd.print(fmt.tprintf("RSY_SAVE_ERROR resume=%v", err))
                 return
             }
@@ -57,7 +53,7 @@ open :: proc(self: ^ReplayScrapyard, role: rgd.Session_Role) {
         return
     }
 
-    gd.set_string(cast(gd.Object)self.status, "text", fmt.tprintf("Joining the yard at :%d", options.port))
+    gd.set_text(self.status, fmt.tprintf("Joining the yard at :%d", options.port))
 }
 
 configure_session_options :: proc(
@@ -114,9 +110,8 @@ prepare_session_identity :: proc(
     if !identity_ok {
         when gd.IS_WEB {
             self.pending_open, self.pending_role = self.local_profile.waiting, role
-            gd.set_string(
-                cast(gd.Object)self.status,
-                "text",
+            gd.set_text(
+                self.status,
                 self.pending_open ? "Loading saved profile…" : "Could not load your saved profile. Existing progress has not been changed.",
             )
             return false
@@ -131,9 +126,8 @@ prepare_session_identity :: proc(
     when gd.IS_WEB {
         if self.resume_requested && !browser_run_load_ready(self) {
             self.pending_open, self.pending_role = self.saved_run.phase != .Failed, role
-            gd.set_string(
-                cast(gd.Object)self.status,
-                "text",
+            gd.set_text(
+                self.status,
                 self.pending_open ? "Loading saved run…" : "Could not resume this run. Saved data has not been changed.",
             )
             return false

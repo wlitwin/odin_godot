@@ -21,8 +21,8 @@ Prompt :: struct {
 prompt_make :: proc(parent: gd.Node) -> Prompt {
     p: Prompt
     p.label = gd.new_label()
-    gd.node_set_name(cast(gd.Node)p.label, gd.new_string_name_cstring("Prompt", true))
-    gd.add_child(parent, cast(gd.Node)p.label)
+    gd.node_set_name(p.label, gd.new_string_name_cstring("Prompt", true))
+    gd.add_child(parent, p.label)
     gd.control_set_anchors_preset(cast(gd.Control)p.label, .Preset_Center_Bottom, false)
     // Presets set ANCHORS only — an auto-sizing label at the exact bottom
     // edge otherwise grows DOWN, off screen. Grow up from a lifted baseline
@@ -32,14 +32,14 @@ prompt_make :: proc(parent: gd.Node) -> Prompt {
     gd.control_set_h_grow_direction(cast(gd.Control)p.label, .Grow_Direction_Both)
     gd.control_set_offset(cast(gd.Control)p.label, .Top, -34)
     gd.control_set_offset(cast(gd.Control)p.label, .Bottom, -34)
-    gd.set_bool(cast(gd.Object)p.label, "visible", false)
+    gd.canvas_item_set_visible(p.label, false)
     return p
 }
 
 // What the player could use right now; "" hides the prompt.
 prompt_set :: proc(p: ^Prompt, text: string) {
-    set_text(cast(gd.Object)p.label, text)
-    gd.set_bool(cast(gd.Object)p.label, "visible", text != "")
+    set_text(p.label, text)
+    gd.canvas_item_set_visible(p.label, text != "")
 }
 
 // ---- inventory grid / hotbar -------------------------------------------------------
@@ -54,12 +54,12 @@ Inv :: struct {
 inv_make :: proc(parent: gd.Node, capacity: int) -> Inv {
     inv: Inv
     inv.root = cast(gd.Control)gd.new_h_box_container()
-    gd.node_set_name(cast(gd.Node)inv.root, gd.new_string_name_cstring("Inventory", true))
-    gd.add_child(parent, cast(gd.Node)inv.root)
+    gd.node_set_name(inv.root, gd.new_string_name_cstring("Inventory", true))
+    gd.add_child(parent, inv.root)
 
     for _ in 0 ..< capacity {
         cell := gd.new_label()
-        gd.add_child(cast(gd.Node)inv.root, cast(gd.Node)cell)
+        gd.add_child(inv.root, cell)
         append(&inv.cells, cell)
     }
 
@@ -73,7 +73,7 @@ inv_destroy :: proc(inv: ^Inv) {
 }
 
 inv_show :: proc(inv: ^Inv, visible: bool) {
-    gd.set_bool(cast(gd.Object)inv.root, "visible", visible)
+    gd.canvas_item_set_visible(inv.root, visible)
 }
 
 // ---- hp bar ---------------------------------------------------------------
@@ -90,8 +90,8 @@ Hp_Bar :: struct {
 hp_make :: proc(parent: gd.Node) -> Hp_Bar {
     hb: Hp_Bar
     hb.label = gd.new_label()
-    gd.node_set_name(cast(gd.Node)hb.label, gd.new_string_name_cstring("Health", true))
-    gd.add_child(parent, cast(gd.Node)hb.label)
+    gd.node_set_name(hb.label, gd.new_string_name_cstring("Health", true))
+    gd.add_child(parent, hb.label)
     return hb
 }
 
@@ -133,12 +133,12 @@ Abilities_Bar :: struct {
 abilities_make :: proc(parent: gd.Node, capacity: int) -> Abilities_Bar {
     bar: Abilities_Bar
     bar.root = cast(gd.Control)gd.new_h_box_container()
-    gd.node_set_name(cast(gd.Node)bar.root, gd.new_string_name_cstring("Abilities", true))
-    gd.add_child(parent, cast(gd.Node)bar.root)
+    gd.node_set_name(bar.root, gd.new_string_name_cstring("Abilities", true))
+    gd.add_child(parent, bar.root)
 
     for _ in 0 ..< capacity {
         cell := gd.new_label()
-        gd.add_child(cast(gd.Node)bar.root, cast(gd.Node)cell)
+        gd.add_child(bar.root, cell)
         append(&bar.cells, cell)
     }
 

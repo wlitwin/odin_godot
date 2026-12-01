@@ -676,7 +676,7 @@ wire_send :: proc(user: rawptr, to_peer: ksess.Peer_Id, bytes: []u8, channel: ks
         transport := gd.multiplayer_api_get_multiplayer_peer(mp)
         defer gd.release_ref(transport)
 
-        if transport == nil || !gd.object_is_class(cast(gd.Object)transport, gd.e_net_multiplayer_peer_name()) {
+        if transport == nil || !gd.object_is_class(transport, gd.e_net_multiplayer_peer_name()) {
             _ = wire_fail(wire, .Unsupported, to_peer, channel)
             return
         }
@@ -786,16 +786,16 @@ wire_listen :: proc "contextless" (
             continue
         }
 
-        callback := gd.callable(cast(gd.Object)wire.node, method)
+        callback := gd.callable(wire.node, method)
         signal := gd.sname(signal_names[i])
 
-        if gd.object_is_connected(cast(gd.Object)mp, signal, callback) {
+        if gd.object_is_connected(mp, signal, callback) {
             // A pre-existing connection belongs to its installer.
             gd.free_callable(callback)
             continue
         }
 
-        if err := gd.object_connect(cast(gd.Object)mp, signal, callback, 0); err != .Ok {
+        if err := gd.object_connect(mp, signal, callback, 0); err != .Ok {
             gd.free_callable(callback)
             wire_unlisten(wire)
             return err
@@ -1398,7 +1398,7 @@ enet_peer_stats :: proc(node: gd.Node, peer: ksess.Peer_Id) -> (rtt_ms, jitter_m
         return
     }
 
-    if !bool(gd.object_is_class(cast(gd.Object)p, gd.sname("ENetMultiplayerPeer"))) {
+    if !bool(gd.object_is_class(p, gd.sname("ENetMultiplayerPeer"))) {
         return
     }
 
@@ -1448,7 +1448,7 @@ peer_address :: proc(
         return "", false
     }
 
-    if !bool(gd.object_is_class(cast(gd.Object)p, gd.sname("ENetMultiplayerPeer"))) {
+    if !bool(gd.object_is_class(p, gd.sname("ENetMultiplayerPeer"))) {
         return "", false
     }
 
@@ -1588,7 +1588,7 @@ wire_punch :: proc(wire: ^Session_Wire, ip: string, port: int) {
         return
     }
 
-    if !gd.object_is_class(cast(gd.Object)peer, gd.sname("ENetMultiplayerPeer")) {
+    if !gd.object_is_class(peer, gd.sname("ENetMultiplayerPeer")) {
         return
     }
 

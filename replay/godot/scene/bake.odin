@@ -85,7 +85,7 @@ bake_scene2 :: proc(ctx: ^Bake_Context, scene: gd.Packed_Scene, path: string) ->
         return nil
     }
 
-    if !bake_is_class(cast(gd.Object)scene, "PackedScene") {
+    if !bake_is_class(scene, "PackedScene") {
         bake_fail(ctx, path, "expected PackedScene")
         return nil
     }

@@ -164,9 +164,9 @@ tester_ready :: proc(self: ^Tester) {
             r |= BIT_BOOL
         }
 
-        gd.set_string(target, "text", "hello")
+        gd.set_text(target, "hello")
 
-        if gd.get_string(target, "text") == "hello" {
+        if gd.get_text(target) == "hello" {
             r |= BIT_STRING
         }
     }

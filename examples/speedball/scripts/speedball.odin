@@ -241,8 +241,8 @@ speedball_entity_spawned :: proc(self: ^Speedball, id: knet.Net_Id, type: ksess.
 
     if !self.started {
         self.started = true
-        gd.set_bool(cast(gd.Object)self.boot.ui.root, "visible", false)
-        gd.set_bool(cast(gd.Object)self.boot.legend, "visible", true)
+        gd.canvas_item_set_visible(self.boot.ui.root, false)
+        gd.canvas_item_set_visible(self.boot.legend, true)
         gd.print("SPB_STARTED")
     }
 

@@ -149,7 +149,7 @@ slopball_ready :: proc(self: ^Slopball) {
     // *_freed hooks keep the kicker/ball census.
     self.goals_to = gd.env_int("SLOP_GOALS", 3)
     self.bot = gd.env_string("SLOP_BOT", "", context.allocator)
-    self.netgraph = kui.netgraph_make(cast(gd.Node)self.owner)
+    self.netgraph = kui.netgraph_make(self.owner)
     kui.netgraph_show(&self.netgraph, true)
     install_controls()
 
@@ -282,8 +282,8 @@ slopball_host_left :: proc(self: ^Slopball) {
 // edge needed keeping — it rides boot_phase in process(), with the receipt.
 @(gd_half)
 slopball_entity_spawned :: proc(self: ^Slopball, id: knet.Net_Id, type: ksess.Entity_Type, owner: knet.Player_Id) {
-    gd.set_bool(cast(gd.Object)self.boot.ui.root, "visible", false)
-    gd.set_bool(cast(gd.Object)self.boot.legend, "visible", true)
+    gd.canvas_item_set_visible(self.boot.ui.root, false)
+    gd.canvas_item_set_visible(self.boot.legend, true)
     was := gd.Vector2{} // where the body sat until this dress (the scene default)
 
     if type == KICKER_TYPE {
@@ -434,6 +434,6 @@ ball_report :: proc(self: ^Slopball) {
 
 // Game-owned state; the generated finalizer releases the standard Kit stack afterward.
 slopball_finalize :: proc(self: ^Slopball) {
-    kboot.retire_nodes(cast(gd.Node)self.netgraph.label)
+    kboot.retire_nodes(self.netgraph.label)
     delete(self.bot)
 }

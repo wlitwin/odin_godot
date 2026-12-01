@@ -112,5 +112,5 @@ paint_profile_status :: proc(self: ^ReplayScrapyard) {
         }
     }
 
-    gd.set_string(self.profile_status, "text", profile_notice)
+    gd.set_text(self.profile_status, profile_notice)
 }

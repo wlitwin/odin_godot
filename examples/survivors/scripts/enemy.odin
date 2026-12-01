@@ -63,7 +63,7 @@ enemy_ready :: proc(self: ^Enemy) {
     self.points = 1
     self.radius = 13
 
-    cfg := rt.script_of(cast(gd.Object)self.config, EnemyConfig)
+    cfg := rt.script_of(self.config, EnemyConfig)
 
     if cfg != nil {
         self.hp = int(cfg.hp)
@@ -118,7 +118,7 @@ enemy_physics_process :: proc(self: ^Enemy, delta: f64) {
     reach := self.radius + PLAYER_CONTACT_SLACK
 
     if dx * dx + dy * dy <= reach * reach && self.attack_cd <= 0 {
-        ps := rt.script_of(cast(gd.Object)player, Player)
+        ps := rt.script_of(player, Player)
 
         if ps != nil {
             player_take_damage(ps, self.damage)

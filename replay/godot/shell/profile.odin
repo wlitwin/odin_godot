@@ -135,7 +135,7 @@ profile_frame :: proc(s: ^Shell($S, $C, $A, $E, $N), running: bool) {
 
         if s.name.failed || s.identity.phase == .Failed {
             if running {
-                gd.set_string(s.ui.chat_notice, "text", "Could not save or load the browser profile.")
+                gd.set_text(s.ui.chat_notice, "Could not save or load the browser profile.")
             } else {
                 notice(s, "Could not save or load the browser profile. Existing data was kept.")
             }

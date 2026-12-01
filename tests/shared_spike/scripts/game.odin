@@ -69,7 +69,7 @@ game_attack :: proc(self: ^Game, target: gd.Node, amount: gd.Int) {
     m := gd.new_string_name_cstring("take_hit", true)
     amt := amount
     v := gd.variant_from_int(&amt)
-    _ = gd.object_call(cast(gd.Object)target, m, v)
+    _ = gd.object_call(target, m, v)
 }
 
 // Hot-reload hook: fires when THIS module's dll is swapped (the reload phase asserts

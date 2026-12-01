@@ -30,14 +30,14 @@ score_make :: proc(parent: gd.Node) -> Score {
     // sits in the top-left corner (puttputt found it live). High z-index: an
     // on-demand overlay reads on TOP of the HUD it happens to cover.
     sb.root = cast(gd.Control)gd.new_panel_container()
-    gd.node_set_name(cast(gd.Node)sb.root, gd.new_string_name_cstring("Scoreboard", true))
-    gd.add_child(parent, cast(gd.Node)sb.root)
+    gd.node_set_name(sb.root, gd.new_string_name_cstring("Scoreboard", true))
+    gd.add_child(parent, sb.root)
     gd.canvas_item_set_z_index(cast(gd.Canvas_Item)sb.root, 10)
     grid := gd.new_grid_container()
     gd.control_add_theme_constant_override(cast(gd.Control)grid, gd.new_string_name_cstring("h_separation", true), 22)
     sb.grid = cast(gd.Control)grid
-    gd.add_child(cast(gd.Node)sb.root, cast(gd.Node)sb.grid)
-    gd.set_bool(cast(gd.Object)sb.root, "visible", false)
+    gd.add_child(sb.root, sb.grid)
+    gd.canvas_item_set_visible(sb.root, false)
     return sb
 }
 
@@ -67,7 +67,7 @@ score_bind :: proc(parent: gd.Node, widget: binding.Result) -> Score {
         grid = cast(gd.Control)widget.nodes[.Grid],
     }
     sb.authored = true
-    gd.set_bool(cast(gd.Object)sb.root, "visible", false)
+    gd.canvas_item_set_visible(sb.root, false)
     gd.add_child(parent, widget.root)
     return sb
 }
@@ -80,7 +80,7 @@ score_destroy :: proc(sb: ^Score) {
 }
 
 score_show :: proc(sb: ^Score, visible: bool) {
-    gd.set_bool(cast(gd.Object)sb.root, "visible", visible)
+    gd.canvas_item_set_visible(sb.root, visible)
 }
 
 // Hide a column by NAME. Some stat columns are PLUMBING, not score — a
@@ -126,12 +126,12 @@ score_refresh :: proc(sb: ^Score, roster: Roster) {
             l = sb.cells[next^]
         } else {
             l = gd.new_label()
-            gd.add_child(cast(gd.Node)sb.grid, cast(gd.Node)l)
+            gd.add_child(sb.grid, l)
             append(&sb.cells, l)
         }
 
         next^ += 1
-        gd.set_bool(cast(gd.Object)l, "visible", true)
+        gd.canvas_item_set_visible(l, true)
         gd.set_text(l, text)
         gd.label_set_horizontal_alignment(l, numeric ? .Right : .Left)
     }
@@ -163,7 +163,7 @@ score_refresh :: proc(sb: ^Score, roster: Roster) {
     }
 
     for i in next ..< len(sb.cells) {
-        gd.set_bool(cast(gd.Object)sb.cells[i], "visible", false)
+        gd.canvas_item_set_visible(sb.cells[i], false)
     }
 
     // Center in the viewport by hand (see score_make): position from the
@@ -172,7 +172,7 @@ score_refresh :: proc(sb: ^Score, roster: Roster) {
     // itself — the kit must not fight the game's layout.
     if !sb.authored {
         need := gd.control_get_combined_minimum_size(sb.root)
-        vp := gd.viewport_get_visible_rect(gd.node_get_viewport(cast(gd.Node)sb.root))
+        vp := gd.viewport_get_visible_rect(gd.node_get_viewport(sb.root))
         gd.control_set_position(sb.root, {(vp.size.x - need.x) * 0.5, (vp.size.y - need.y) * 0.5}, false)
     }
 }

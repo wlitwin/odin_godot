@@ -85,7 +85,7 @@ debug_recording_init :: proc(debug: ^Debug_Recording, parent: gd.Node) -> bool {
     debug.button = gd.new_button()
     gd.add_child(parent, debug.button)
     gd.set_string(debug.button, "name", "ReplayRecordingExport")
-    gd.set_string(debug.button, "text", "Export recording")
+    gd.set_text(debug.button, "Export recording")
     gd.control_set_focus_mode(debug.button, .Focus_None)
     info := gdext.ExtensionCallableCustomInfo2 {
         token             = gdext.library,
@@ -95,7 +95,7 @@ debug_recording_init :: proc(debug: ^Debug_Recording, parent: gd.Node) -> bool {
     gdext.callable_custom_create2(&debug.call, &info)
     pressed := gd.new_string_name("pressed")
     defer gd.free_string_name(pressed)
-    debug.connected = gd.object_connect(cast(gd.Object)debug.button, pressed, debug.call, 0) == .Ok
+    debug.connected = gd.object_connect(debug.button, pressed, debug.call, 0) == .Ok
 
     if !debug.connected {
         debug_recording_destroy(debug)
@@ -121,7 +121,7 @@ debug_recording_frame :: proc(
     result := debug.last
 
     if result.error != .None || result.storage != .None {
-        gd.set_string(debug.button, "text", "Export failed")
+        gd.set_text(debug.button, "Export failed")
         gd.set_string(
             debug.button,
             "tooltip_text",
@@ -129,7 +129,7 @@ debug_recording_frame :: proc(
         )
     } else {
         debug.exports += 1
-        gd.set_string(debug.button, "text", result.download_requested ? "Download requested" : "Recording saved")
+        gd.set_text(debug.button, result.download_requested ? "Download requested" : "Recording saved")
         gd.set_string(
             debug.button,
             "tooltip_text",
@@ -151,7 +151,7 @@ debug_recording_destroy :: proc(debug: ^Debug_Recording) {
 
     if debug.connected {
         pressed := gd.new_string_name("pressed")
-        gd.object_disconnect(cast(gd.Object)debug.button, pressed, debug.call)
+        gd.object_disconnect(debug.button, pressed, debug.call)
         gd.free_string_name(pressed)
     }
 

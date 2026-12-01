@@ -73,7 +73,7 @@ problem :: proc(report: ^Report, message: string) {
 }
 
 is_class :: proc(node: gd.Node, name: cstring) -> bool {
-    return node != nil && gd.object_is_class(cast(gd.Object)node, gd.sname(name))
+    return node != nil && gd.object_is_class(node, gd.sname(name))
 }
 
 kind_valid :: proc(kind: i64) -> bool {
@@ -138,7 +138,7 @@ resolve :: proc(root: gd.Node, expected: Kind) -> (result: Result) {
         return
     }
 
-    kind := gd.get_int(cast(gd.Object)result.component, "widget")
+    kind := gd.get_int(result.component, "widget")
 
     if !kind_valid(kind) || Kind(kind) != expected {
         problem(
@@ -153,7 +153,7 @@ resolve :: proc(root: gd.Node, expected: Kind) -> (result: Result) {
             continue
         }
 
-        value := gd.get_value(cast(gd.Object)result.component, spec.property)
+        value := gd.get_value(result.component, spec.property)
         defer gd.variant_destroy(&value)
         path := gd.variant_to_node_path(&value)
         defer gd.free_node_path(path)
@@ -240,7 +240,7 @@ resolve :: proc(root: gd.Node, expected: Kind) -> (result: Result) {
         }
 
         if !is_class(target, spec.class_name) {
-            actual := gd.object_get_class(cast(gd.Object)target)
+            actual := gd.object_get_class(target)
             defer gd.free_string(actual)
             problem(
                 &result.report,

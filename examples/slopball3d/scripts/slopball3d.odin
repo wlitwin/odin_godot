@@ -135,7 +135,7 @@ slopball3_ready :: proc(self: ^Slopball3) {
     // *_freed hooks keep the kicker/ball census.
     self.goals_to = gd.env_int("SLOP3_GOALS", 3)
     self.bot = gd.env_string("SLOP3_BOT", "", context.allocator)
-    self.netgraph = kui.netgraph_make(cast(gd.Node)self.owner)
+    self.netgraph = kui.netgraph_make(self.owner)
     kui.netgraph_show(&self.netgraph, true)
     install_controls()
 
@@ -257,8 +257,8 @@ slopball3_entity_spawned :: proc(self: ^Slopball3, id: knet.Net_Id, type: ksess.
 
     if !self.started {
         self.started = true
-        gd.set_bool(cast(gd.Object)self.boot.ui.root, "visible", false)
-        gd.set_bool(cast(gd.Object)self.boot.legend, "visible", true)
+        gd.canvas_item_set_visible(self.boot.ui.root, false)
+        gd.canvas_item_set_visible(self.boot.legend, true)
         gd.print("SB3_STARTED")
     }
 
@@ -383,7 +383,7 @@ ball_report :: proc(self: ^Slopball3) {
 
 // Game-owned state; the generated finalizer releases the standard Kit stack afterward.
 slopball3_finalize :: proc(self: ^Slopball3) {
-    kboot.retire_nodes(cast(gd.Node)self.netgraph.label)
+    kboot.retire_nodes(self.netgraph.label)
     delete(self.kickers)
     delete(self.avatar_of)
     delete(self.bot)

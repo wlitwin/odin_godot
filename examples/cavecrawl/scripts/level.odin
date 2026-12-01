@@ -26,5 +26,5 @@ Level :: struct {
 }
 
 level_process :: proc(self: ^Level, delta: f64) {
-    gd.set_text(cast(gd.Object)self.glyph, fmt.tprintf("depth %d", self.depth))
+    gd.set_text(self.glyph, fmt.tprintf("depth %d", self.depth))
 }

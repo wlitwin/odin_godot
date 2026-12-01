@@ -408,7 +408,7 @@ show_status :: proc(self: ^Box_Tower) {
         self.launched,
     )
     self.text[len(text)] = 0
-    gd.set_text(cast(gd.Object)self.status, text)
+    gd.set_text(self.status, text)
 }
 
 // Report once, show the reason on screen and stop stepping.
@@ -422,7 +422,7 @@ fail :: proc(self: ^Box_Tower, what: string, status: b.Status) -> bool {
     message := fmt.bprintf(self.text[:len(self.text) - 1], "Box3D %s failed: %v%s", what, status, hint)
     self.text[len(message)] = 0
     gd.error(message)
-    gd.set_text(cast(gd.Object)self.status, message)
+    gd.set_text(self.status, message)
     self.failed = true
     return false
 }

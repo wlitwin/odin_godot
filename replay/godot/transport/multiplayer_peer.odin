@@ -58,7 +58,7 @@ multiplayer_attach :: proc(
     }
 
     kind := gd.new_string_name("MultiplayerPeer")
-    valid := gd.object_is_class(cast(gd.Object)peer, kind)
+    valid := gd.object_is_class(peer, kind)
     gd.free_string_name(kind)
 
     if !valid {
@@ -122,8 +122,8 @@ multiplayer_attach :: proc(
     disconnected := gd.new_string_name("peer_disconnected")
     defer gd.free_string_name(connected)
     defer gd.free_string_name(disconnected)
-    m.watching_connected = gd.object_connect(cast(gd.Object)peer, connected, m.connected_call, 0) == .Ok
-    m.watching_disconnected = gd.object_connect(cast(gd.Object)peer, disconnected, m.disconnected_call, 0) == .Ok
+    m.watching_connected = gd.object_connect(peer, connected, m.connected_call, 0) == .Ok
+    m.watching_disconnected = gd.object_connect(peer, disconnected, m.disconnected_call, 0) == .Ok
 
     if !m.watching_connected || !m.watching_disconnected {
         multiplayer_close(m)
@@ -390,12 +390,12 @@ multiplayer_try_close :: proc(m: ^Multiplayer_Transport) -> bg.Status {
         defer gd.free_string_name(disconnected)
 
         if m.watching_connected {
-            gd.object_disconnect(cast(gd.Object)m.peer, connected, m.connected_call)
+            gd.object_disconnect(m.peer, connected, m.connected_call)
             m.watching_connected = false
         }
 
         if m.watching_disconnected {
-            gd.object_disconnect(cast(gd.Object)m.peer, disconnected, m.disconnected_call)
+            gd.object_disconnect(m.peer, disconnected, m.disconnected_call)
             m.watching_disconnected = false
         }
 

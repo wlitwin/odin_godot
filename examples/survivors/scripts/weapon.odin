@@ -66,7 +66,7 @@ weapon_ready :: proc(self: ^Weapon) {
     self.range = 220
     self.color = gd.Color{1, 0.95, 0.4, 1}
 
-    cfg := rt.script_of(cast(gd.Object)self.config, WeaponConfig)
+    cfg := rt.script_of(self.config, WeaponConfig)
 
     if cfg != nil {
         self.kind = Weapon_Kind(cfg.kind)

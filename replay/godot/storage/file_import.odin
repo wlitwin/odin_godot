@@ -59,7 +59,7 @@ file_import_init :: proc(f: ^File_Import, parent: gd.Node, limit: int = STORAGE_
             gdext.callable_custom_create2(&f.calls[index], &info)
             f.count += 1
             name := gd.new_string_name_cstring(signal, false)
-            f.connected[index] = gd.object_connect(cast(gd.Object)f.dialog, name, f.calls[index], 0) == .Ok
+            f.connected[index] = gd.object_connect(f.dialog, name, f.calls[index], 0) == .Ok
             gd.free_string_name(name)
 
             if !f.connected[index] {
@@ -213,7 +213,7 @@ file_import_destroy :: proc(f: ^File_Import) {
         for index in 0 ..< f.count {
             if f.connected[index] {
                 name := gd.new_string_name_cstring(signals[index], false)
-                gd.object_disconnect(cast(gd.Object)f.dialog, name, f.calls[index])
+                gd.object_disconnect(f.dialog, name, f.calls[index])
                 gd.free_string_name(name)
             }
 
@@ -286,7 +286,7 @@ file_import_call :: proc(method: cstring, args: ..gd.Variant) -> gd.Variant {
 
     m := gd.new_string_name_cstring(method, false)
     defer gd.free_string_name(m)
-    return gd.object_call(cast(gd.Object)object, m, ..args)
+    return gd.object_call(object, m, ..args)
 }
 
 @(private)

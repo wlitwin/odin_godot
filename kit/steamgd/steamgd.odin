@@ -164,7 +164,7 @@ listen :: proc "contextless" (
         }
 
         name := gd.new_string_name_cstring(method, false)
-        callback := gd.new_callable_object_string_name(cast(gd.Object)node, name)
+        callback := gd.new_callable_object_string_name(node, name)
         gd.free_string_name(name)
         signal := gd.sname(LOBBY_SIGNALS[index])
 

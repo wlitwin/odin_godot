@@ -32,7 +32,7 @@ Quickdraw_UI :: struct {
 }
 
 ui_notice :: proc(self: ^ReplayQuickdraw, text: string) {
-    gd.set_string(self.ui.notice, "text", text)
+    gd.set_text(self.ui.notice, text)
 }
 
 ui_ready :: proc(self: ^ReplayQuickdraw) {
@@ -65,7 +65,7 @@ ui_ready :: proc(self: ^ReplayQuickdraw) {
     for title in ([5]string{"PLAYER", "KILLS", "DEATHS", "GOLD", "PING"}) {
         label := gd.new_label()
         gd.add_child(grid, label)
-        gd.set_string(label, "text", title)
+        gd.set_text(label, title)
     }
 
     for row in 0 ..< game.SEATS {
@@ -180,13 +180,13 @@ replay_quickdraw_on_leave :: proc(self: ^ReplayQuickdraw) {
     scenegd.nodes_clear(&self.bullets)
     self.restored_tick, self.restored_hash = 0, 0
     self.restored_exact = false
-    gd.set_string(self.ui.save_notice, "text", "")
+    gd.set_text(self.ui.save_notice, "")
     self.ui.revision = 0
     self.ui.submitted = false
     self.ui.was_playing = false
-    gd.set_string(self.ui.chat_lines, "text", "")
-    gd.set_string(self.ui.chat_notice, "text", "")
-    gd.set_string(self.ui.chat_input, "text", "")
+    gd.set_text(self.ui.chat_lines, "")
+    gd.set_text(self.ui.chat_notice, "")
+    gd.set_text(self.ui.chat_input, "")
     gd.control_release_focus(self.ui.chat_input)
     gd.canvas_item_set_visible(self.ui.score_panel, false)
     ui_notice(self, "Host a duel or join one.")
@@ -196,7 +196,7 @@ replay_quickdraw_on_leave :: proc(self: ^ReplayQuickdraw) {
 @(gd_method)
 replay_quickdraw_on_chat :: proc(self: ^ReplayQuickdraw, text: string) {
     if self.comms.local.spectator && !self.comms.local.observer_name_allowed {
-        gd.set_string(self.ui.chat_notice, "text", "Connecting named observer chat…")
+        gd.set_text(self.ui.chat_notice, "Connecting named observer chat…")
         return
     }
 
@@ -204,11 +204,11 @@ replay_quickdraw_on_chat :: proc(self: ^ReplayQuickdraw, text: string) {
     self.ui.submitted = true
 
     if result == .None {
-        gd.set_string(self.ui.chat_input, "text", "")
+        gd.set_text(self.ui.chat_input, "")
         gd.control_release_focus(self.ui.chat_input)
-        gd.set_string(self.ui.chat_notice, "text", "")
+        gd.set_text(self.ui.chat_notice, "")
     } else {
-        gd.set_string(self.ui.chat_notice, "text", fmt.tprintf("Not sent: %v", result))
+        gd.set_text(self.ui.chat_notice, fmt.tprintf("Not sent: %v", result))
     }
 }
 
@@ -320,8 +320,8 @@ ui_frame :: proc(self: ^ReplayQuickdraw) {
     )
 
     if !self.ready {
-        gd.set_string(self.status, "text", "Choose Solo, Host, Join or Watch.")
-        gd.set_string(u.roster, "text", "")
+        gd.set_text(self.status, "Choose Solo, Host, Join or Watch.")
+        gd.set_text(u.roster, "")
         return
     }
 
@@ -333,7 +333,7 @@ ui_frame :: proc(self: ^ReplayQuickdraw) {
 
     if !ok {
         if self.room.ready && u.was_playing {
-            gd.set_string(self.status, "text", "Host changing… reconnecting to the match.")
+            gd.set_text(self.status, "Host changing… reconnecting to the match.")
         }
 
         return
@@ -365,7 +365,7 @@ ui_frame :: proc(self: ^ReplayQuickdraw) {
         }
     }
 
-    gd.set_string(u.roster, "text", strings.to_string(builder))
+    gd.set_text(u.roster, strings.to_string(builder))
 }
 
 social_frame :: proc(self: ^ReplayQuickdraw) {
@@ -398,7 +398,7 @@ social_frame :: proc(self: ^ReplayQuickdraw) {
             }
         }
 
-        gd.set_string(u.chat_lines, "text", strings.to_string(builder))
+        gd.set_text(u.chat_lines, strings.to_string(builder))
         u.revision = self.comms.history_serial
     }
 
@@ -410,7 +410,7 @@ social_frame :: proc(self: ^ReplayQuickdraw) {
         }
 
         if receipt.result != .None {
-            gd.set_string(u.chat_notice, "text", fmt.tprintf("Message not sent: %v", receipt.result))
+            gd.set_text(u.chat_notice, fmt.tprintf("Message not sent: %v", receipt.result))
         }
     }
 
@@ -430,20 +430,15 @@ social_frame :: proc(self: ^ReplayQuickdraw) {
             continue
         }
 
-        gd.set_string(
+        gd.set_text(
             u.cells[i][0],
-            "text",
             fmt.tprintf("%s%s", lb.text(&frame.state.names[i]), player.connected ? "" : " (left)"),
         )
-        gd.set_string(u.cells[i][1], "text", fmt.tprintf("%d", player.kills))
-        gd.set_string(u.cells[i][2], "text", fmt.tprintf("%d", player.deaths))
-        gd.set_string(u.cells[i][3], "text", fmt.tprintf("%d", player.gold))
+        gd.set_text(u.cells[i][1], fmt.tprintf("%d", player.kills))
+        gd.set_text(u.cells[i][2], fmt.tprintf("%d", player.deaths))
+        gd.set_text(u.cells[i][3], fmt.tprintf("%d", player.gold))
         ping := dg.read(&self.diagnostics, u16(i + 1))
-        gd.set_string(
-            u.cells[i][4],
-            "text",
-            ping.known && player.connected ? fmt.tprintf("%d", ping.round_trip_ms) : "—",
-        )
+        gd.set_text(u.cells[i][4], ping.known && player.connected ? fmt.tprintf("%d", ping.round_trip_ms) : "—")
     }
 }
 

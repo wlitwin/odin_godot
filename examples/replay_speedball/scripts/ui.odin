@@ -34,7 +34,7 @@ Speedball_UI :: struct {
 }
 
 ui_notice :: proc(self: ^ReplaySpeedball, text: string) {
-    gd.set_string(self.ui.notice, "text", text)
+    gd.set_text(self.ui.notice, text)
 }
 
 ui_ready :: proc(self: ^ReplaySpeedball) {
@@ -70,7 +70,7 @@ ui_ready :: proc(self: ^ReplaySpeedball) {
     for title in ([3]string{"PLAYER", "TEAM", "PING"}) {
         label := gd.new_label()
         gd.add_child(grid, label)
-        gd.set_string(label, "text", title)
+        gd.set_text(label, title)
     }
 
     for row in 0 ..< game.SEATS {
@@ -160,7 +160,7 @@ replay_speedball_on_again :: proc(self: ^ReplaySpeedball) {
     _, err := issue(self, game.Action{restart_round = frame.state.round})
 
     if err != .None {
-        gd.set_string(self.ui.chat_notice, "text", fmt.tprintf("Could not restart: %v", err))
+        gd.set_text(self.ui.chat_notice, fmt.tprintf("Could not restart: %v", err))
     }
 }
 
@@ -179,7 +179,7 @@ replay_speedball_on_leave :: proc(self: ^ReplaySpeedball) {
         false, false, false, false, false, false
     self.restored_tick, self.restored_hash = 0, 0
     self.restored_exact = false
-    gd.set_string(self.ui.save_notice, "text", "")
+    gd.set_text(self.ui.save_notice, "")
     self.view_round, self.paint_round = 0, 0
     self.ui.round_seen = 0
     self.name_submitted = false
@@ -201,9 +201,9 @@ replay_speedball_on_leave :: proc(self: ^ReplaySpeedball) {
     self.ui.score_seen = {}
     scenegd.nodes_present(&self.players, nil)
     scenegd.nodes_present(&self.ball, nil)
-    gd.set_string(self.ui.chat_lines, "text", "")
-    gd.set_string(self.ui.chat_notice, "text", "")
-    gd.set_string(self.ui.chat_input, "text", "")
+    gd.set_text(self.ui.chat_lines, "")
+    gd.set_text(self.ui.chat_notice, "")
+    gd.set_text(self.ui.chat_input, "")
     gd.control_release_focus(self.ui.chat_input)
     gd.canvas_item_set_visible(self.ui.score_panel, false)
     ui_notice(self, "Host a pitch or join one.")
@@ -216,11 +216,11 @@ replay_speedball_on_chat :: proc(self: ^ReplaySpeedball, text: string) {
     self.ui.submitted = true
 
     if result == .None {
-        gd.set_string(self.ui.chat_input, "text", "")
+        gd.set_text(self.ui.chat_input, "")
         gd.control_release_focus(self.ui.chat_input)
-        gd.set_string(self.ui.chat_notice, "text", "")
+        gd.set_text(self.ui.chat_notice, "")
     } else {
-        gd.set_string(self.ui.chat_notice, "text", fmt.tprintf("Not sent: %v", result))
+        gd.set_text(self.ui.chat_notice, fmt.tprintf("Not sent: %v", result))
     }
 }
 
@@ -342,7 +342,7 @@ ui_frame :: proc(self: ^ReplaySpeedball) {
     }
 
     if !self.ready {
-        gd.set_string(self.status, "text", "Choose Solo, Host, Join or Watch.")
+        gd.set_text(self.status, "Choose Solo, Host, Join or Watch.")
     }
 
     if !ok {
@@ -371,7 +371,7 @@ ui_frame :: proc(self: ^ReplaySpeedball) {
         }
     }
 
-    gd.set_string(u.roster, "text", strings.to_string(builder))
+    gd.set_text(u.roster, strings.to_string(builder))
 }
 
 social_frame :: proc(self: ^ReplaySpeedball) {
@@ -452,7 +452,7 @@ social_frame :: proc(self: ^ReplaySpeedball) {
             }
         }
 
-        gd.set_string(u.chat_lines, "text", strings.to_string(builder))
+        gd.set_text(u.chat_lines, strings.to_string(builder))
         u.revision = self.comms.history_serial
     }
 
@@ -464,7 +464,7 @@ social_frame :: proc(self: ^ReplaySpeedball) {
         }
 
         if receipt.result != .None {
-            gd.set_string(u.chat_notice, "text", fmt.tprintf("Message not sent: %v", receipt.result))
+            gd.set_text(u.chat_notice, fmt.tprintf("Message not sent: %v", receipt.result))
         }
     }
 
@@ -472,7 +472,7 @@ social_frame :: proc(self: ^ReplaySpeedball) {
 
     if ok {
         score := frame.state.score
-        gd.set_string(u.score, "text", fmt.tprintf("LEFT %d — %d RIGHT", score.left, score.right))
+        gd.set_text(u.score, fmt.tprintf("LEFT %d — %d RIGHT", score.left, score.right))
 
         for player, i in frame.state.players {
             for cell in u.cells[i] {
@@ -483,18 +483,13 @@ social_frame :: proc(self: ^ReplaySpeedball) {
                 continue
             }
 
-            gd.set_string(
+            gd.set_text(
                 u.cells[i][0],
-                "text",
                 fmt.tprintf("%s%s", lb.text(&frame.state.names[i]), player.connected ? "" : " (left)"),
             )
-            gd.set_string(u.cells[i][1], "text", player.team == 1 ? "LEFT" : "RIGHT")
+            gd.set_text(u.cells[i][1], player.team == 1 ? "LEFT" : "RIGHT")
             ping := dg.read(&self.diagnostics, u16(i + 1))
-            gd.set_string(
-                u.cells[i][2],
-                "text",
-                ping.known && player.connected ? fmt.tprintf("%d", ping.round_trip_ms) : "—",
-            )
+            gd.set_text(u.cells[i][2], ping.known && player.connected ? fmt.tprintf("%d", ping.round_trip_ms) : "—")
         }
     }
 }

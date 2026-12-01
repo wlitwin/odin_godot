@@ -100,7 +100,7 @@ lifetime_probe_ticks :: proc(self: ^LifetimeProbe) -> i64 {
 
 lifetime_probe_get_value :: proc(self: ^LifetimeProbe) -> i64 {
     if self.case_id == 5 {
-        gd.object_set_script(cast(gd.Object)self.owner, {})
+        gd.object_set_script(self.owner, {})
         self.value = 42
         accessor_after[5] = self.value
     }
@@ -112,7 +112,7 @@ lifetime_probe_set_payload :: proc(self: ^LifetimeProbe, value: ^gd.Resource) {
     self.payload = value
 
     if self.case_id == 6 {
-        gd.object_set_script(cast(gd.Object)self.owner, {})
+        gd.object_set_script(self.owner, {})
         accessor_after[6] = i64(
             gd.get_string(cast(gd.Object)self.payload, "resource_name", context.temp_allocator) == "retained",
         )

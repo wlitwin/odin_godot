@@ -194,7 +194,7 @@ player_gain_xp :: proc(self: ^Player, value: int) {
 // read the mults each shot) and to the test.
 @(gd_method)
 player_apply_upgrade :: proc(self: ^Player, upgrade: ^gd.Resource) {
-    cfg := rt.script_of(cast(gd.Object)upgrade, UpgradeConfig)
+    cfg := rt.script_of(upgrade, UpgradeConfig)
 
     if cfg == nil {
         return

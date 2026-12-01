@@ -242,7 +242,7 @@ gunner_beam :: proc(self: ^Gunner, a: f32) {
     length := shot_wall_limit(self.x, self.y, a)
     gd.node2d_set_rotation(cast(gd.Node2d)self.beam, gd.Float(a))
     gd.node2d_set_scale(cast(gd.Node2d)self.beam, {length / 100.0, 1})
-    gd.set_bool(cast(gd.Object)self.beam, "visible", true)
+    gd.canvas_item_set_visible(self.beam, true)
     self.beam_ttl = 0.09
 }
 
@@ -261,7 +261,7 @@ gunner_process :: proc(self: ^Gunner, delta: f64) {
         self.beam_ttl -= delta
 
         if self.beam_ttl <= 0 {
-            gd.set_bool(cast(gd.Object)self.beam, "visible", false)
+            gd.canvas_item_set_visible(self.beam, false)
         }
     }
 

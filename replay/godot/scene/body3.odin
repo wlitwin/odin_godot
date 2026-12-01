@@ -153,7 +153,7 @@ body3_place :: proc(p: ^Body3, pose: own.Pose3, cut: bool = false) {
     }
 
     if cut {
-        gd.node_reset_physics_interpolation(cast(gd.Node)p.body)
+        gd.node_reset_physics_interpolation(p.body)
     }
 }
 

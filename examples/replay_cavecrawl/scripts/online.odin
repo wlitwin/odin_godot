@@ -160,7 +160,7 @@ online_frame :: proc(self: ^ReplayCave) {
     }
 
     if o.invited {
-        gd.set_string(self.online_code, "text", string(o.code[:o.code_count]))
+        gd.set_text(self.online_code, string(o.code[:o.code_count]))
     }
 
     o.launch = true
@@ -179,29 +179,28 @@ online_status :: proc(self: ^ReplayCave) {
         message := rgd.room_restore_message(&self.room.restore)
 
         if message != "" {
-            gd.set_string(self.lobby_status, "text", message)
+            gd.set_text(self.lobby_status, message)
         }
     }
 
     if o.enabled && self.ready && self.room.ready {
         button := gd.get_node_as(self.owner, "Lobby/Panel/Column/Buttons/Save", gd.Base_Button)
         gd.canvas_item_set_visible(button, self.session.authority)
-        gd.set_string(button, "text", "Store party checkpoint")
+        gd.set_text(button, "Store party checkpoint")
         gd.base_button_set_disabled(button, self.room.save.phase == .Checking || self.room.save.phase == .Uploading)
 
         if self.room.save.phase == .Checking || self.room.save.phase == .Uploading {
-            gd.set_text(cast(gd.Object)self.prompt, "Storing party checkpoint…")
+            gd.set_text(self.prompt, "Storing party checkpoint…")
         } else if self.room.save.phase == .Failed || self.room.save.phase == .Interrupted {
-            gd.set_text(cast(gd.Object)self.prompt, "Checkpoint status is uncertain. Try storing it again.")
+            gd.set_text(self.prompt, "Checkpoint status is uncertain. Try storing it again.")
         }
     }
 
     gd.canvas_item_set_visible(self.online_code, o.enabled)
     gd.line_edit_set_editable(self.online_code, !self.ready && !o.active)
     gd.canvas_item_set_visible(gd.get_node_as(self.owner, "Lobby/Panel/Column/PartyHint", gd.Canvas_Item), o.enabled)
-    gd.set_string(
+    gd.set_text(
         gd.get_node(self.owner, "Lobby/Panel/Column/PartyHint"),
-        "text",
         o.invite_error != .None ? "The invitation is unavailable. Existing members can still rejoin." : "Friends with the invite can keep the party running if you disconnect.",
     )
     gd.canvas_item_set_visible(
@@ -223,18 +222,18 @@ online_status :: proc(self: ^ReplayCave) {
             gd.base_button_set_disabled(button, o.active || !o.recent_loaded || !self.name_loaded)
         }
 
-        gd.set_string(gd.get_node(self.owner, "Lobby/Panel/Column/Buttons/Host"), "text", "Create party")
-        gd.set_string(gd.get_node(self.owner, "Lobby/Panel/Column/Buttons/Join"), "text", "Join party")
+        gd.set_text(gd.get_node(self.owner, "Lobby/Panel/Column/Buttons/Host"), "Create party")
+        gd.set_text(gd.get_node(self.owner, "Lobby/Panel/Column/Buttons/Join"), "Join party")
 
         if (o.active || o.failed || !self.ready) && o.notice != "" {
-            gd.set_string(self.lobby_status, "text", o.notice)
+            gd.set_text(self.lobby_status, o.notice)
         }
 
         if self.ready && self.room.restore.phase == .Failed && !self.room.session.ready {
             button := gd.get_node_as(self.owner, "Lobby/Panel/Column/Buttons/Resume", gd.Base_Button)
             gd.canvas_item_set_visible(button, true)
             gd.base_button_set_disabled(button, false)
-            gd.set_string(button, "text", "Retry party recovery")
+            gd.set_text(button, "Retry party recovery")
         }
     }
 }

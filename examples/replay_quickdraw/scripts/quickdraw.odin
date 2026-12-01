@@ -158,7 +158,7 @@ connect_duel :: proc(self: ^ReplayQuickdraw, launch: shellgd.Launch) {
     }
 
     self.display_name = name
-    gd.set_string(self.ui.name, "text", lb.text(&name))
+    gd.set_text(self.ui.name, lb.text(&name))
     address := gd.line_edit_get_text(self.ui.address)
     defer gd.free_string(address)
     host := strings.trim_space(gd.gd_string_to_odin(address))
@@ -770,7 +770,7 @@ paint :: proc(self: ^ReplayQuickdraw) {
     sample, ok := rgd.session_render_sample(self.session, &self.contacts, game.CONTACTS)
 
     if !ok {
-        gd.set_text(cast(gd.Object)self.status, "Riding into town…")
+        gd.set_text(self.status, "Riding into town…")
         return
     }
 
@@ -781,7 +781,7 @@ paint :: proc(self: ^ReplayQuickdraw) {
         scenegd.nodes_clear(&self.gunners)
         scenegd.nodes_clear(&self.drones)
         scenegd.nodes_clear(&self.bullets)
-        gd.set_string(self.status, "text", "Waiting for the match leader to start.")
+        gd.set_text(self.status, "Waiting for the match leader to start.")
         return
     }
 
@@ -897,9 +897,8 @@ paint :: proc(self: ^ReplayQuickdraw) {
 
     if seat != 0 {
         player := w.players[seat - 1]
-        gd.set_string(
-            cast(gd.Object)self.status,
-            "text",
+        gd.set_text(
+            self.status,
             fmt.tprintf(
                 "HP %d   Gold %d   Kills %d   Deaths %d   %s",
                 player.hp,
@@ -912,7 +911,7 @@ paint :: proc(self: ^ReplayQuickdraw) {
     }
 
     if seat == 0 {
-        gd.set_string(self.status, "text", "Watching the duel · Enter chat · Tab scores")
+        gd.set_text(self.status, "Watching the duel · Enter chat · Tab scores")
     }
 
     if self.room.ready &&
@@ -921,7 +920,7 @@ paint :: proc(self: ^ReplayQuickdraw) {
                self.room.phase == .Releasing ||
                self.room.phase == .Claiming ||
                self.room.phase == .Recovering) {
-        gd.set_text(cast(gd.Object)self.status, "Host changing… reconnecting to the match.")
+        gd.set_text(self.status, "Host changing… reconnecting to the match.")
     }
 }
 

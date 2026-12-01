@@ -80,10 +80,10 @@ debug_field_editor_init :: proc(e: ^Debug_Field_Editor($S), parent: gd.Node, val
     gd.control_set_custom_minimum_size(c.value, {220, 0})
     c.apply = gd.new_button()
     gd.add_child(row, c.apply)
-    gd.set_string(c.apply, "text", "Apply to preview")
+    gd.set_text(c.apply, "Apply to preview")
     c.reset = gd.new_button()
     gd.add_child(row, c.reset)
-    gd.set_string(c.reset, "text", "Reset preview")
+    gd.set_text(c.reset, "Reset preview")
     pressed := gd.new_string_name("pressed")
     defer gd.free_string_name(pressed)
     buttons := [2]gd.Button{c.apply, c.reset}
@@ -98,7 +98,7 @@ debug_field_editor_init :: proc(e: ^Debug_Field_Editor($S), parent: gd.Node, val
         }
         gdext.callable_custom_create2(&c.calls[index], &info)
         c.call_count += 1
-        c.connected[index] = gd.object_connect(cast(gd.Object)button, pressed, c.calls[index], 0) == .Ok
+        c.connected[index] = gd.object_connect(button, pressed, c.calls[index], 0) == .Ok
 
         if !c.connected[index] {
             debug_field_editor_destroy(e)
@@ -192,7 +192,7 @@ debug_field_editor_frame :: proc(e: ^Debug_Field_Editor($S), s: ^Debug_Scrubber,
             e.dirty = true
             debug_field_editor_refresh(e)
         } else {
-            gd.set_string(c.label, "text", fmt.tprintf("Edit rejected: %v — preview unchanged", report.error))
+            gd.set_text(c.label, fmt.tprintf("Edit rejected: %v — preview unchanged", report.error))
         }
     }
 }
@@ -208,7 +208,7 @@ debug_field_editor_refresh :: proc(e: ^Debug_Field_Editor($S)) {
         read_only = e.schema.fields[e.selected].kind == .Union_Tag
     }
 
-    gd.set_string(c.value, "text", text)
+    gd.set_text(c.value, text)
     gd.line_edit_set_editable(c.value, !read_only)
     gd.base_button_set_disabled(c.apply, read_only)
     status :=
@@ -224,7 +224,7 @@ debug_field_editor_refresh :: proc(e: ^Debug_Field_Editor($S)) {
         status = "First 2048 fields shown — edits affect the preview only"
     }
 
-    gd.set_string(c.label, "text", status)
+    gd.set_text(c.label, status)
 }
 
 debug_field_editor_read :: proc(e: ^Debug_Field_Editor($S)) -> (r.Frame(S), bool) {
@@ -241,7 +241,7 @@ debug_field_editor_destroy :: proc(e: ^Debug_Field_Editor($S)) {
 
         for index in 0 ..< c.call_count {
             if c.connected[index] {
-                gd.object_disconnect(cast(gd.Object)buttons[index], pressed, c.calls[index])
+                gd.object_disconnect(buttons[index], pressed, c.calls[index])
             }
 
             gd.free_callable(c.calls[index])

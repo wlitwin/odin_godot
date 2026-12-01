@@ -302,7 +302,7 @@ steam_remote_id :: proc(s: ^Steam, peer: tr.Peer_Id) -> (u64, bool) {
     id := gd.Int(peer)
     arg := gd.variant_from_int(&id)
     defer gd.variant_destroy(&arg)
-    value, ok := steam_integer(cast(gd.Object)s.packets.peer, "get_steam_id_for_peer_id", arg)
+    value, ok := steam_integer(s.packets.peer, "get_steam_id_for_peer_id", arg)
     return u64(value), ok && value != 0
 }
 

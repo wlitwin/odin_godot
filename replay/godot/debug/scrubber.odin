@@ -64,10 +64,10 @@ debug_scrubber_init :: proc(s: ^Debug_Scrubber, parent: gd.Node) -> bool {
     s.branch = gd.new_button()
     gd.add_child(row, s.branch)
     gd.control_set_focus_mode(s.branch, .Focus_None)
-    gd.set_string(s.toggle, "text", "Pause & inspect (F10)")
-    gd.set_string(s.branch, "text", "Branch from this frame")
+    gd.set_text(s.toggle, "Pause & inspect (F10)")
+    gd.set_text(s.branch, "Branch from this frame")
     gd.base_button_set_disabled(s.branch, true)
-    gd.set_string(s.label, "text", "Local history — inspect frames without changing the running world")
+    gd.set_text(s.label, "Local history — inspect frames without changing the running world")
     buttons := [2]gd.Button{s.toggle, s.branch}
     pressed := gd.new_string_name("pressed")
     defer gd.free_string_name(pressed)
@@ -81,7 +81,7 @@ debug_scrubber_init :: proc(s: ^Debug_Scrubber, parent: gd.Node) -> bool {
         }
         gdext.callable_custom_create2(&s.calls[i], &info)
         s.call_count += 1
-        s.connected[i] = gd.object_connect(cast(gd.Object)button, pressed, s.calls[i], 0) == .Ok
+        s.connected[i] = gd.object_connect(button, pressed, s.calls[i], 0) == .Ok
 
         if !s.connected[i] {
             debug_scrubber_destroy(s)
@@ -101,7 +101,7 @@ debug_scrubber_destroy :: proc(s: ^Debug_Scrubber) {
 
         for i in 0 ..< s.call_count {
             if s.connected[i] {
-                gd.object_disconnect(cast(gd.Object)buttons[i], pressed, s.calls[i])
+                gd.object_disconnect(buttons[i], pressed, s.calls[i])
             }
 
             gd.free_callable(s.calls[i])
@@ -126,8 +126,8 @@ debug_scrubber_end :: proc(s: ^Debug_Scrubber) {
     gd.slider_set_editable(s.slider, false)
     gd.base_button_set_disabled(s.branch, true)
     gd.control_release_focus(s.slider)
-    gd.set_string(s.toggle, "text", "Pause & inspect (F10)")
-    gd.set_string(s.label, "text", "Local history — inspect frames without changing the running world")
+    gd.set_text(s.toggle, "Pause & inspect (F10)")
+    gd.set_text(s.label, "Local history — inspect frames without changing the running world")
 }
 
 // Relative slider offsets stay exact even when absolute ticks exceed f64's
@@ -146,7 +146,7 @@ debug_scrubber_frame :: proc(s: ^Debug_Scrubber, t: ^r.Timeline($S, $I, $E)) -> 
 
     if s.active && (t == nil || t.epoch != s.epoch || t.head != s.last) {
         debug_scrubber_end(s)
-        gd.set_string(s.label, "text", "History changed — inspection ended")
+        gd.set_text(s.label, "History changed — inspection ended")
         return .Invalidated
     }
 
@@ -159,7 +159,7 @@ debug_scrubber_frame :: proc(s: ^Debug_Scrubber, t: ^r.Timeline($S, $I, $E)) -> 
         first, last, err := r.history_window(t)
 
         if err != .None {
-            gd.set_string(s.label, "text", fmt.tprintf("History unavailable: %v", err))
+            gd.set_text(s.label, fmt.tprintf("History unavailable: %v", err))
             return .None
         }
 
@@ -169,10 +169,9 @@ debug_scrubber_frame :: proc(s: ^Debug_Scrubber, t: ^r.Timeline($S, $I, $E)) -> 
         gd.range_set_value(s.slider, f64(last - first))
         gd.slider_set_editable(s.slider, true)
         gd.base_button_set_disabled(s.branch, false)
-        gd.set_string(s.toggle, "text", "Resume original (F10)")
-        gd.set_string(
+        gd.set_text(s.toggle, "Resume original (F10)")
+        gd.set_text(
             s.label,
-            "text",
             fmt.tprintf(
                 "Inspecting tick %d | retained %d..%d | original head %d",
                 s.selected,
@@ -194,9 +193,8 @@ debug_scrubber_frame :: proc(s: ^Debug_Scrubber, t: ^r.Timeline($S, $I, $E)) -> 
             }
 
             s.selected = selected
-            gd.set_string(
+            gd.set_text(
                 s.label,
-                "text",
                 fmt.tprintf(
                     "Inspecting tick %d | retained %d..%d | original head %d",
                     s.selected,

@@ -36,7 +36,7 @@ transitions_paint :: proc(self: ^ReplayScrapyardTransitions, view: flow.View) {
     case .Clear:
         text = fmt.tprintf("FLOOR %d CLEAR · regroup at the east gate", view.floor)
     case .Depart:
-        gd.set_string(self.depart, "text", fmt.tprintf("DESCENDING  %d", view.seconds))
+        gd.set_text(self.depart, fmt.tprintf("DESCENDING  %d", view.seconds))
         fraction := f32(u32(view.depart_left) % game.HZ) / f32(game.HZ)
         gd.canvas_item_set_modulate(
             self.depart,
@@ -44,9 +44,8 @@ transitions_paint :: proc(self: ^ReplayScrapyardTransitions, view: flow.View) {
         )
     case .Over:
         if view.personal {
-            gd.set_string(
+            gd.set_text(
                 self.over_text,
-                "text",
                 fmt.tprintf(
                     "T H E   Y A R D   T A K E S   Y O U\n\nfloor reached  %d\nkills  %d      scrap lost  %d\ncores kept  %d\n\n...dragged back to the surface",
                     view.floor,
@@ -56,9 +55,8 @@ transitions_paint :: proc(self: ^ReplayScrapyardTransitions, view: flow.View) {
                 ),
             )
         } else {
-            gd.set_string(
+            gd.set_text(
                 self.over_text,
-                "text",
                 fmt.tprintf(
                     "T H E   Y A R D   T A K E S   T H E M\n\nfloor reached  %d\nthe crew has fallen\n\n...dragged back to the surface",
                     view.floor,
@@ -69,7 +67,7 @@ transitions_paint :: proc(self: ^ReplayScrapyardTransitions, view: flow.View) {
     }
 
     if text != "" {
-        gd.set_string(self.wave_text, "text", text)
+        gd.set_text(self.wave_text, text)
     }
 }
 
@@ -105,7 +103,7 @@ transitions_recovery :: proc(self: ^ReplayScrapyard) {
     gd.canvas_item_set_visible(self.transitions.recovery, text != "")
 
     if text != "" {
-        gd.set_string(self.transitions.recovery_text, "text", text)
+        gd.set_text(self.transitions.recovery_text, text)
         gd.canvas_item_set_visible(self.transitions.wave, false)
         gd.canvas_item_set_visible(self.transitions.depart, false)
     }

@@ -53,7 +53,7 @@ bursts_destroy :: proc(fx: ^Bursts) {
 // a home of their own.
 burst_node :: proc(parent: gd.Node, x, y: f32, color: gd.Color) -> gd.Cpu_Particles2d {
     p := gd.new_cpu_particles2d()
-    gd.add_child(parent, cast(gd.Node)p)
+    gd.add_child(parent, p)
     gd.node2d_set_position(cast(gd.Node2d)p, {x, y})
     gd.cpu_particles2d_set_amount(p, 12)
     gd.cpu_particles2d_set_lifetime(p, 0.4)
@@ -82,7 +82,7 @@ bursts_frame :: proc(fx: ^Bursts, delta: f64) {
         b.left -= f32(delta)
 
         if b.left <= 0 {
-            gd.node_queue_free(cast(gd.Node)b.node)
+            gd.node_queue_free(b.node)
             unordered_remove(&fx.live, i)
             continue
         }
@@ -112,7 +112,7 @@ flash :: proc(node: gd.Node, color: gd.Color) {
     defer gd.free_string(s)
     np := gd.new_node_path_string(s)
     defer gd.free_node_path(np)
-    tweener := gd.tween_tween_property(tw, cast(gd.Object)node, np, v, 0.3)
+    tweener := gd.tween_tween_property(tw, node, np, v, 0.3)
     gd.release_ref(tweener)
 }
 
@@ -145,8 +145,8 @@ floats_destroy :: proc(fx: ^Floats) {
 // by the engine; temp-allocated text is fine.
 float_text :: proc(fx: ^Floats, parent: gd.Node, x, y: f32, text: string, color := gd.Color{1, 1, 1, 1}) {
     l := gd.new_label()
-    gd.set_text(cast(gd.Object)l, text)
-    gd.add_child(parent, cast(gd.Node)l)
+    gd.set_text(l, text)
+    gd.add_child(parent, l)
     gd.control_set_position(cast(gd.Control)l, {x, y}, false)
     gd.canvas_item_set_modulate(cast(gd.Canvas_Item)l, color)
     append(&fx.live, Float{node = l, left = FLOAT_TTL})
@@ -158,7 +158,7 @@ floats_frame :: proc(fx: ^Floats, delta: f64) {
         f.left -= f32(delta)
 
         if f.left <= 0 {
-            gd.node_queue_free(cast(gd.Node)f.node)
+            gd.node_queue_free(f.node)
             unordered_remove(&fx.live, i)
             continue
         }

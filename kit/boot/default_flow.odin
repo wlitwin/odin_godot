@@ -318,12 +318,12 @@ boot_spawn_point :: proc {
 }
 
 boot_spawn_point_2d :: proc(b: ^Boot, points: gd.Node2d, seat: knet.Player_Id) -> (at: gd.Vector2, ok: bool) {
-    marker := boot_spawn_marker(b, cast(gd.Node)points, gd.sname("Node2D"), seat) or_return
+    marker := boot_spawn_marker(b, points, gd.sname("Node2D"), seat) or_return
     at = gd.node2d_get_global_position(cast(gd.Node2d)marker)
 
     // b.world only ever moves by a translation (a screen shake nudges it), so
     // its resting frame is its current frame shifted by its position.
-    if b.world != nil && gd.object_is_class(cast(gd.Object)b.world, gd.sname("Node2D")) {
+    if b.world != nil && gd.object_is_class(b.world, gd.sname("Node2D")) {
         world := cast(gd.Node2d)b.world
         at = gd.node2d_to_local(world, at) + gd.node2d_get_position(world)
     }
@@ -332,10 +332,10 @@ boot_spawn_point_2d :: proc(b: ^Boot, points: gd.Node2d, seat: knet.Player_Id) -
 }
 
 boot_spawn_point_3d :: proc(b: ^Boot, points: gd.Node3d, seat: knet.Player_Id) -> (at: gd.Vector3, ok: bool) {
-    marker := boot_spawn_marker(b, cast(gd.Node)points, gd.sname("Node3D"), seat) or_return
+    marker := boot_spawn_marker(b, points, gd.sname("Node3D"), seat) or_return
     at = gd.node3d_get_global_position(cast(gd.Node3d)marker)
 
-    if b.world != nil && gd.object_is_class(cast(gd.Object)b.world, gd.sname("Node3D")) {
+    if b.world != nil && gd.object_is_class(b.world, gd.sname("Node3D")) {
         world := cast(gd.Node3d)b.world
         at = gd.node3d_to_local(world, at) + gd.node3d_get_position(world)
     }
@@ -354,7 +354,7 @@ boot_spawn_marker :: proc(b: ^Boot, points: gd.Node, class: gd.String_Name, seat
     count := 0
 
     for i in 0 ..< children {
-        if gd.object_is_class(cast(gd.Object)gd.node_get_child(points, gd.Int(i), false), class) {
+        if gd.object_is_class(gd.node_get_child(points, gd.Int(i), false), class) {
             count += 1
         }
     }
@@ -368,7 +368,7 @@ boot_spawn_marker :: proc(b: ^Boot, points: gd.Node, class: gd.String_Name, seat
     for i in 0 ..< children {
         child := gd.node_get_child(points, gd.Int(i), false)
 
-        if !gd.object_is_class(cast(gd.Object)child, class) {
+        if !gd.object_is_class(child, class) {
             continue
         }
 

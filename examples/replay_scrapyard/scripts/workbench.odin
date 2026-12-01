@@ -309,7 +309,7 @@ workbench_update_encounter :: proc(
 
 @(gd_method)
 replay_workbench_game_node :: proc(self: ^ReplayWorkbench) -> gd.Node {
-    return self.game != nil ? cast(gd.Node)self.game.owner : nil
+    return self.game != nil ? self.game.owner : nil
 }
 
 @(gd_method)

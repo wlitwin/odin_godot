@@ -318,10 +318,10 @@ replay_box3d_ready :: proc(self: ^ReplayBox3d) {
     for index in 0 ..< 33 {
         node := gd.new_mesh_instance3d()
         name := gd.new_string_name(fmt.tprintf("Body%d", index))
-        gd.node_set_name(cast(gd.Node)node, name)
+        gd.node_set_name(node, name)
         gd.free_string_name(name)
         group := gd.new_string_name("box3d_proxy")
-        gd.node_add_to_group(cast(gd.Node)node, group, false)
+        gd.node_add_to_group(node, group, false)
         gd.free_string_name(group)
         gd.add_child(self.owner, node)
         gd.node3d_set_visible(cast(gd.Node3d)node, false)
