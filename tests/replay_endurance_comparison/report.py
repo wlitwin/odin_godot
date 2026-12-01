@@ -1,5 +1,5 @@
 from pathlib import Path
-import argparse,csv,hashlib,json,math,statistics,sys
+import argparse,csv,hashlib,json,math,re,statistics,sys
 from provenance import validate
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"replay_network_faults"))
 from proxy_report import verify as verify_proxy
@@ -22,7 +22,9 @@ framework=json.loads((root/'framework-source.json').read_text())
 assert framework['sha256']
 original_model=(Path(framework['root'])/'examples/replay_scrapyard/shared/game/game.odin').read_bytes()
 assert hashlib.sha256(original_model).hexdigest()==policy_proof['before_sha256']
-expected_model=original_model.replace(b'return {step_view = step_view, action = action,',b'return {action_timing = .Receipt, step_view = step_view, action = action,',1)
+# Derive the expected model the way prepare.py edits it, and require each edit to apply.
+expected_model,edits=re.subn(rb'(?m)^([ \t]*)step_view = step_view,',rb'\1action_timing = .Receipt,\n\1step_view = step_view,',original_model,count=1);assert edits==1
+assert b'action_schedule = dash_schedule(),' in expected_model
 expected_model=expected_model.replace(b'action_schedule = dash_schedule(),',b'action_schedule = {},',1)
 assert expected_model!=original_model and (root/'replay/project/shared/game/game.odin').read_bytes()==expected_model
 for name,digest in framework['sha256'].items():assert hashlib.sha256((Path(framework['root'])/name).read_bytes()).hexdigest()==digest,('framework',name)
