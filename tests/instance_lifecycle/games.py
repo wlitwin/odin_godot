@@ -57,7 +57,7 @@ for index, (name, env_prefix, cls, proc_prefix) in enumerate(GAMES):
     probe = PROBE.replace("$PACKAGE", package).replace("$PREFIX", proc_prefix).replace("$CLASS", cls)
     (project / "scripts/lifecycle_probe.odin").write_text(probe)
     env = dict(base_env, **{
-        env_prefix + "_ROLE": "single",
+        env_prefix + "_ROLE": "solo",
         env_prefix + "_PORT": str(46200 + index),
         env_prefix + "_BOT": "lifecycle-owned",
         env_prefix + "_TOKEN": "lifecycle-" + name,
