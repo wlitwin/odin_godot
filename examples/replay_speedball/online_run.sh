@@ -16,7 +16,7 @@ if [[ "${REPLAY_PREBUILT:-0}" != 1 ]];then
   if rg -q 'SCRIPT ERROR|ERROR:' "$work/$label-import.log";then cat "$work/$label-import.log";exit 1;fi
  done
 fi
-openssl req -x509 -newkey rsa:2048 -nodes -keyout "$work/key.pem" -out "$work/cert.pem" -days 1 -subj /CN=localhost -addext subjectAltName=DNS:localhost >"$work/cert.log" 2>&1
+openssl req -x509 -newkey rsa:2048 -nodes -keyout "$work/key.pem" -out "$work/cert.pem" -days 1 -subj /CN=localhost -addext subjectAltName=DNS:localhost,IP:127.0.0.1 >"$work/cert.log" 2>&1
 for mode in ${RSB_PARTY_MODES:-planned crash};do
  [[ "$mode" == planned || "$mode" == crash ]] || exit 2
  folder="$work/$mode";mkdir -p "$folder";control=$((30000+RANDOM%9000));gameport=$((41000+RANDOM%8000));pids=()
@@ -26,7 +26,7 @@ for mode in ${RSB_PARTY_MODES:-planned crash};do
  launch() {
   local role="$1" slot="$2";local args=(--headless)
   if [[ "${RSB_PARTY_RENDER:-0}" == 1 ]];then args=(--rendering-method gl_compatibility --audio-driver Dummy);fi
-  RSB_MIGRATION_RENDER="${RSB_PARTY_RENDER:-0}" RSB_ROLE= RSB_TOKEN= RSB_NAME= RSB_BOT=idle RSB_TEST=0 RSB_PLAYERS=2 RSB_GOALS=9 RSB_LATENCY=120 RSB_PARTY_ROLE="$role" RSB_PARTY_MODE="$mode" RSB_PARTY_DIR="$folder" RSB_ROOM_SERVICE="wss://localhost:$control" RSB_ROOM_CA="$work/cert.pem" RSB_PORT=$((gameport+slot)) RSB_PROFILE="$folder/identity-$slot" RSB_ROOMS_DB="$folder/rooms-$slot.sqlite3" ODIN_SCRIPTS_DLL="$PROJ/bin/libodinscripts.$ext" "$GODOT" "${args[@]}" --max-fps 60 --path "$PROJ" --script online_test.gd >"$folder/$role.log" 2>&1 &pids+=("$!")
+  RSB_MIGRATION_RENDER="${RSB_PARTY_RENDER:-0}" RSB_ROLE= RSB_TOKEN= RSB_NAME= RSB_BOT=idle RSB_TEST=0 RSB_PLAYERS=2 RSB_GOALS=9 RSB_LATENCY=120 RSB_PARTY_ROLE="$role" RSB_PARTY_MODE="$mode" RSB_PARTY_DIR="$folder" RSB_ROOM_SERVICE="wss://127.0.0.1:$control" RSB_ROOM_CA="$work/cert.pem" RSB_PORT=$((gameport+slot)) RSB_PROFILE="$folder/identity-$slot" RSB_ROOMS_DB="$folder/rooms-$slot.sqlite3" ODIN_SCRIPTS_DLL="$PROJ/bin/libodinscripts.$ext" "$GODOT" "${args[@]}" --max-fps 60 --path "$PROJ" --script online_test.gd >"$folder/$role.log" 2>&1 &pids+=("$!")
  }
  launch host 0;launch guest 1;launch watcher 2
  deadline=$((SECONDS+115));rejoined=0;killed=0

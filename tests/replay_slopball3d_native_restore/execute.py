@@ -6,7 +6,7 @@ restoring_role=os.environ.get('RS3_RESTORE_OWNER','host');assert restoring_role 
 subprocess.run([sys.executable,str(root/'tests/replay_slopball3d_native_restore/prepare_bridge.py'),str(out/'bridge.gd')],check=True)
 verifier=out/'verify-publication'
 subprocess.run(['odin','build',str(root/'tests/replay_slopball3d_party_restore/verify'),'-collection:godot='+str(root),'-out:'+str(verifier)],check=True)
-with (out/'certificate.log').open('w') as log:subprocess.run(['openssl','req','-x509','-newkey','rsa:2048','-nodes','-keyout',str(out/'key.pem'),'-out',str(out/'cert.pem'),'-days','1','-subj','/CN=localhost','-addext','subjectAltName=DNS:localhost'],stdout=log,stderr=subprocess.STDOUT,check=True)
+with (out/'certificate.log').open('w') as log:subprocess.run(['openssl','req','-x509','-newkey','rsa:2048','-nodes','-keyout',str(out/'key.pem'),'-out',str(out/'cert.pem'),'-days','1','-subj','/CN=localhost','-addext','subjectAltName=DNS:localhost,IP:127.0.0.1'],stdout=log,stderr=subprocess.STDOUT,check=True)
 os.chmod(out/'key.pem',0o600)
 def port(kind=socket.SOCK_STREAM):
  with socket.socket(socket.AF_INET,kind) as s:s.bind(('127.0.0.1',0));return s.getsockname()[1]
@@ -20,7 +20,7 @@ def service_start(create):
  assert 'tls=true' in (out/('service-'+str(create)+'.log')).read_text();return p
 
 def launch(role,phase):
- label=phase+'-'+role;env=os.environ.copy();env.update(RS3_NATIVE_RESTORE_DIR=str(out),RS3_NATIVE_RESTORE_ROLE=label,RS3_ROOM_SERVICE='wss://localhost:'+str(control),RS3_ROOM_CA=str(out/'cert.pem'),RS3_ROOM_LOCAL='0',RS3_ROOMS_DB=str(out/(role+'-rooms.sqlite3')),RS3_PROFILE=str(out/(role+'-profile')),RS3_ROLE='',RS3_TOKEN='',RS3_NAME='',RS3_PERSIST='1',RS3_BOT='',RS3_GOALS='9',RS3_PLAYERS='3',RS3_PORT=str(ports[role]),RS3_LATENCY='120',RS3_COORD_PORT='0',RS3_PROBE='1',ODIN_SCRIPTS_DLL=str(game/('bin/libodinscripts.'+ext)))
+ label=phase+'-'+role;env=os.environ.copy();env.update(RS3_NATIVE_RESTORE_DIR=str(out),RS3_NATIVE_RESTORE_ROLE=label,RS3_ROOM_SERVICE='wss://127.0.0.1:'+str(control),RS3_ROOM_CA=str(out/'cert.pem'),RS3_ROOM_LOCAL='0',RS3_ROOMS_DB=str(out/(role+'-rooms.sqlite3')),RS3_PROFILE=str(out/(role+'-profile')),RS3_ROLE='',RS3_TOKEN='',RS3_NAME='',RS3_PERSIST='1',RS3_BOT='',RS3_GOALS='9',RS3_PLAYERS='3',RS3_PORT=str(ports[role]),RS3_LATENCY='120',RS3_COORD_PORT='0',RS3_PROBE='1',ODIN_SCRIPTS_DLL=str(game/('bin/libodinscripts.'+ext)))
  log=(out/(label+'.log')).open('w');files.append(log);p=subprocess.Popen([env['GODOT'],'--headless','--max-fps','60','--path',str(game),'--script',str(out/'bridge.gd')],env=env,stdout=log,stderr=subprocess.STDOUT);children.append(p)
  a={'label':label,'process':p};until(a,lambda s:s['profile_ready']==1 and s['recent']==1,'menu');return a
 
