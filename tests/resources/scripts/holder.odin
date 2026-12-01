@@ -11,8 +11,20 @@ package resources_scripts
 // ----------------------------------------------------------------------------
 
 import gd "godot:godot"
+import rt "godot:runtime"
 
 Holder :: struct {
     owner: gd.Node,
     data:  ^gd.Resource `gd:"export,resource=ItemData"`,
+}
+
+// lend stores this holder's resource in another holder's field by plain assignment, the
+// way one script configures another before adding it to the tree.
+@(gd_method)
+holder_lend :: proc(self: ^Holder, to: gd.Node) {
+    other := rt.script_of(to, Holder)
+
+    if other != nil {
+        other.data = self.data
+    }
 }

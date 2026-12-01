@@ -52,6 +52,10 @@ Odin_Instance :: struct {
     final_phase:       Final_Phase,
     owned_connections: [dynamic]Instance_Connection,
     retired:           bool,
+    // The object each resource export holds a reference on, by index into
+    // cache.exports. Allocated by the first non-nil assignment; see
+    // resource_export_hold.
+    held_resources:    []gdext.ObjectPtr,
 }
 
 @(private)
@@ -1029,6 +1033,52 @@ refcounted_release :: proc "contextless" (obj: gdext.ObjectPtr) {
     }
 }
 
+@(private)
+is_resource_export :: proc "contextless" (ex: ^Export_Cache) -> bool {
+    return ex.type == .Object && ex.hint == i64(godot.Property_Hint.Resource_Type)
+}
+
+// A resource export keeps alive the object the engine last assigned to it (from a scene,
+// the Inspector or `set`) by holding one reference. resource_export_hold moves that
+// reference to `obj`, which may be nil.
+//
+// The held object is recorded per export instead of being read back from the field,
+// because script code can store another handle in the field by plain assignment. Such a
+// handle is borrowed: the instance takes no reference to it and releases none, so
+// whoever lent it must keep it alive.
+@(private)
+resource_export_hold :: proc(oi: ^Odin_Instance, ex: ^Export_Cache, obj: gdext.ObjectPtr) {
+    index := (uintptr(ex) - uintptr(raw_data(oi.cache.exports))) / size_of(Export_Cache)
+    held: gdext.ObjectPtr
+
+    if oi.held_resources != nil {
+        held = oi.held_resources[index]
+    }
+
+    if obj == held {
+        return
+    }
+
+    if oi.held_resources == nil {
+        oi.held_resources = make([]gdext.ObjectPtr, len(oi.cache.exports), core_allocator())
+    }
+
+    refcounted_hold(obj)
+    oi.held_resources[index] = obj
+    refcounted_release(held)
+}
+
+// Release every reference the instance's resource exports hold.
+@(private)
+resource_exports_release :: proc(oi: ^Odin_Instance) {
+    for obj in oi.held_resources {
+        refcounted_release(obj)
+    }
+
+    delete(oi.held_resources, core_allocator())
+    oi.held_resources = nil
+}
+
 // Lazily-resolved Node::set_process / set_physics_process binds (hash 2586408642 for
 // both in 4.6.2). Resolved on first use, when classdb method binds are ready.
 @(private)
@@ -1720,17 +1770,14 @@ destroy_odin_instance :: proc(oi: ^Odin_Instance) {
     context = gdext.godot_context()
     refcounted_release(oi.script) // release the ref taken in odin_make_script_instance
 
-    // Release any resource references retained by RESOURCE-typed @export fields (inst_set),
-    // and destruct every engine-value export field with heap internals (String, packed
+    // Release the references held by resource exports (resource_export_hold), and
+    // destruct every engine-value export field with heap internals (String, packed
     // arrays, Array, Dictionary, ...) — otherwise each instance leaks those allocations
     // (and everything they hold, e.g. Resources inside an Array) for the process lifetime.
+    resource_exports_release(oi)
+
     if oi.cache != nil && oi.user != nil {
         for &ex in oi.cache.exports {
-            if ex.type == .Object && ex.hint == i64(godot.Property_Hint.Resource_Type) {
-                fld := rawptr(uintptr(oi.user) + ex.offset)
-                refcounted_release((cast(^gdext.ObjectPtr)fld)^)
-            }
-
             destruct_export_field(oi.user, &ex)
         }
     }
@@ -1838,22 +1885,12 @@ inst_set :: proc "c" (
 
     // Getter/setter routing (richer-authoring #4): a setter validates/transforms the write.
     if ex.setter != nil {
-        // A RESOURCE-typed export needs the same hold/release bookkeeping as the plain
-        // field path below even when the write routes through a setter — inst_free
-        // unconditionally releases every Resource_Type field's final value, so a
-        // setter-written resource that was never held would underflow its refcount.
-        if ex.type == .Object && ex.hint == i64(godot.Property_Hint.Resource_Type) {
-            fld := cast(^gdext.ObjectPtr)(uintptr(oi.user) + ex.offset)
-            old := fld^
-            ex.setter(oi.user, value)
-            newp := fld^
+        // A resource export holds a reference to what the setter stored, exactly as
+        // the plain field path below does for what the engine assigned.
+        ex.setter(oi.user, value)
 
-            if newp != old {
-                refcounted_hold(newp)
-                refcounted_release(old)
-            }
-        } else {
-            ex.setter(oi.user, value)
+        if is_resource_export(ex) {
+            resource_export_hold(oi, ex, (cast(^gdext.ObjectPtr)(uintptr(oi.user) + ex.offset))^)
         }
 
         return true
@@ -1897,23 +1934,14 @@ inst_set :: proc "c" (
         // its own reference to the value.
         destruct_export_field(oi.user, ex)
 
-        // A RESOURCE-typed Object export (hint Resource_Type) holds a RefCounted; we must
-        // take a reference so the assigned resource stays alive for as long as this instance
-        // references it (a `Ref<Resource>` would do this in godot-cpp). Without it, a resource
-        // assigned from a scene/.tres is freed once the loader's transient ref drops, leaving
-        // the field dangling. We release the previously-held resource (if any) on overwrite,
-        // and release the final one in inst_free.
-        if ex.type == .Object && ex.hint == i64(godot.Property_Hint.Resource_Type) {
-            old := (cast(^gdext.ObjectPtr)dst)^
-            ex.to_type(dst, value)
-            newp := (cast(^gdext.ObjectPtr)dst)^
+        ex.to_type(dst, value)
 
-            if newp != old {
-                refcounted_hold(newp)
-                refcounted_release(old)
-            }
-        } else {
-            ex.to_type(dst, value)
+        // A resource export holds a RefCounted; take a reference so the assigned resource
+        // stays alive for as long as this instance holds it (a `Ref<Resource>` would do
+        // this in godot-cpp). Without it, a resource assigned from a scene/.tres is freed
+        // once the loader's transient ref drops, leaving the field dangling.
+        if is_resource_export(ex) {
+            resource_export_hold(oi, ex, (cast(^gdext.ObjectPtr)dst)^)
         }
     }
 
@@ -2579,6 +2607,41 @@ migrate_instance :: proc(oi: ^Odin_Instance, new_desc: rt.Class_Desc, new_cache:
 
     for &ex in oi.cache.exports {
         append(&saved, Saved{ex.name, read_export_variant(oi.user, &ex)})
+    }
+
+    // References held by resource exports follow their export by name into the new
+    // layout. One whose export is gone, or no longer holds a resource, is released.
+    old_held := oi.held_resources
+    oi.held_resources = nil
+
+    if old_held != nil {
+        for &ex, i in oi.cache.exports {
+            obj := old_held[i]
+
+            if obj == nil {
+                continue
+            }
+
+            carried := false
+
+            for &nex, n in new_cache.exports {
+                if nex.name == ex.name && is_resource_export(&nex) {
+                    if oi.held_resources == nil {
+                        oi.held_resources = make([]gdext.ObjectPtr, len(new_cache.exports), core_allocator())
+                    }
+
+                    oi.held_resources[n] = obj
+                    carried = true
+                    break
+                }
+            }
+
+            if !carried {
+                refcounted_release(obj)
+            }
+        }
+
+        delete(old_held, core_allocator())
     }
 
     // Free/realloc the script struct on the allocator odin_make_script_instance used

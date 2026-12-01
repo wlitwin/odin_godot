@@ -21,6 +21,11 @@ func _fail(msg: String) -> void:
 	print("RESOURCES_FAIL: ", msg)
 	quit(1)
 
+# Compares in its own call frame, so the Variant read from the property is released
+# before the caller counts references.
+func _data_is(holder: Object, resource: Resource) -> bool:
+	return holder.get("data") == resource
+
 func _initialize() -> void:
 	var script: Script = load("res://scripts/item_data.odin")
 	if script == null:
@@ -123,6 +128,43 @@ func _initialize() -> void:
 	if is_instance_id_valid(lifetime_id):
 		_fail("Odin resource remained in ObjectDB at reference count zero"); return
 	print("  ok  Odin resource lifetime follows its owning references")
+
+	# A handle that script code assigns to the field is borrowed: the instance holds a
+	# reference only to what the engine assigned. Freeing the borrower releases that
+	# resource and leaves the lender's reference alone.
+	var lender := Node.new()
+	lender.set_script(holder_script)
+	var borrower := Node.new()
+	borrower.set_script(holder_script)
+	var lent := Resource.new()
+	lent.set_script(script)
+	var replaced := Resource.new()
+	replaced.set_script(script)
+	var replaced_ref: WeakRef = weakref(replaced)
+	lender.set("data", lent)
+	borrower.set("data", replaced)
+	replaced = null
+	if replaced_ref.get_ref() == null:
+		_fail("the borrower did not keep its engine-assigned resource alive"); return
+	var held := lent.get_reference_count()
+	lender.call("lend", borrower)
+	if not _data_is(borrower, lent):
+		_fail("assignment from script code did not reach the borrower's field"); return
+	if lent.get_reference_count() != held:
+		_fail("assignment from script code changed the reference count: %d want %d"
+			% [lent.get_reference_count(), held]); return
+	borrower.free()
+	if lent.get_reference_count() != held:
+		_fail("freeing the borrower released the lender's reference: %d want %d"
+			% [lent.get_reference_count(), held]); return
+	if replaced_ref.get_ref() != null:
+		_fail("the borrower's engine-assigned resource outlived the borrower"); return
+	if not _data_is(lender, lent):
+		_fail("the lender lost its resource"); return
+	lender.free()
+	if lent.get_reference_count() != 1:
+		_fail("the lender's reference outlived the lender: %d want 1" % lent.get_reference_count()); return
+	print("  ok  a resource assigned from script code is borrowed, not owned")
 
 	node.free()
 	print("RESOURCES_OK")

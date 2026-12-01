@@ -123,7 +123,8 @@ spawner_spawn_one :: proc(self: ^Spawner, t: f64) {
 
     // Typed spawn, poke-BEFORE-add: rt.spawn_scripted resolves the typed ref WITHOUT
     // parenting, so the chosen EnemyConfig is assigned before the enemy enters the tree —
-    // its _ready reads the right stats.
+    // its _ready reads the right stats. The enemy borrows the handle; the spawner's own
+    // exports keep the config alive.
     enemy, es := rt.spawn_scripted(cast(gd.Packed_Scene)self.enemy_scene, Enemy)
 
     if enemy == nil {

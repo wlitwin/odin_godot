@@ -392,6 +392,13 @@ Write `resource=` explicitly only for a type-erased `gd.Object` field. Object
 exports require a resource hint, whether derived or explicit, so the runtime
 can retain the assigned resource. Without a hint, the scene loader could drop
 its reference and leave a dangling pointer; the build rejects that declaration.
+
+The instance holds one reference to the resource the engine assigns to the
+field, whether from a scene, the Inspector or `set`, and releases it when the
+engine assigns another or the instance is freed. A handle your own code stores
+in the field by plain assignment (`enemy.config = cfg`) is borrowed: the
+instance takes no reference to it and releases none, so whatever lent the
+handle must keep the resource alive while the field is in use.
 Node handles such as `gd.Node2d` or `^gd.Node2d` cannot be exported. Use
 `onready=` to reference scene nodes.
 **`array=ELEM`** (on a `gd.Array` field) and

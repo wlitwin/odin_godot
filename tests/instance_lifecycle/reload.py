@@ -34,5 +34,6 @@ for name,args,marker in [('build',['bash',ROOT/'build/build_scripts.sh',PROJECT]
   before=text.split('INSTANCE_SAME_LAYOUT_PRESERVED',1)[0]
   if 'RELOAD_FINAL_' in before:raise RuntimeError('body reload finalized retained state')
   if 'ODIN_RELOAD_OWNED_LAYOUT_PINNED' not in text or 'RELOAD_FINAL_2' not in text or 'RELOAD_FINAL_3' not in text:raise RuntimeError('missing owned layout evidence')
+  if 'INSTANCE_MIGRATED_RESOURCES_FOLLOW' not in text:raise RuntimeError('missing resource migration evidence')
  print(name,'PASS',flush=True)
 print('INSTANCE_RELOAD_OK',WORK)
