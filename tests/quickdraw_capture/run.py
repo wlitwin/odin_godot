@@ -127,7 +127,7 @@ def play(project, kit, course):
     try:
         launched["authority"] = time.monotonic()
         host = actors["authority"] = start_game(
-            "authority", "serve" if kit else "server", "", port
+            "authority", "serve", "", port
         )
         wait_for(
             case / "authority.log",
@@ -174,7 +174,7 @@ def play(project, kit, course):
             launched[role] = time.monotonic()
             peer = actors[role] = start_game(
                 role,
-                "join" if kit else "client",
+                "join",
                 bot,
                 json.loads((folder / "ready.json").read_text())["listen"],
             )
