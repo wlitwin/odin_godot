@@ -27,11 +27,11 @@ muster_ready :: proc(self: ^ReplayScrapyard) {
     m := &self.muster
 
     for &row, i in m.rows {
-        row.root = cast(gd.Control)gd.get_node(self.owner, fmt.tprintf("UI/Lobby/Scroll/Layout/Roster/Row%d", i))
-        row.body = cast(gd.Sprite2d)gd.get_node(row.root, "Body")
-        row.name = cast(gd.Label)gd.get_node(row.root, "Name")
-        row.iron = cast(gd.Label)gd.get_node(row.root, "Iron")
-        row.lamp = cast(gd.Label)gd.get_node(row.root, "Lamp")
+        row.root = gd.get_node_as(self.owner, fmt.tprintf("UI/Lobby/Scroll/Layout/Roster/Row%d", i), gd.Control)
+        row.body = gd.get_node_as(row.root, "Body", gd.Sprite2d)
+        row.name = gd.get_node_as(row.root, "Name", gd.Label)
+        row.iron = gd.get_node_as(row.root, "Iron", gd.Label)
+        row.lamp = gd.get_node_as(row.root, "Lamp", gd.Label)
     }
 
     paths := [8]cstring {
@@ -46,7 +46,7 @@ muster_ready :: proc(self: ^ReplayScrapyard) {
     }
 
     for path, i in paths {
-        m.buttons[i] = cast(gd.Button)gd.get_node(self.owner, fmt.tprintf("UI/Lobby/Scroll/Layout/%s", path))
+        m.buttons[i] = gd.get_node_as(self.owner, fmt.tprintf("UI/Lobby/Scroll/Layout/%s", path), gd.Button)
         gd.base_button_set_disabled(m.buttons[i], true)
     }
 
@@ -56,14 +56,14 @@ muster_ready :: proc(self: ^ReplayScrapyard) {
         gd.connect_to(m.buttons[i * 2], "pressed", self.owner, method)
     }
 
-    m.ready = cast(gd.Button)gd.get_node(self.owner, "UI/Lobby/Scroll/Layout/Actions/Ready")
-    m.start = cast(gd.Button)gd.get_node(self.owner, "UI/Lobby/Scroll/Layout/Actions/Start")
+    m.ready = gd.get_node_as(self.owner, "UI/Lobby/Scroll/Layout/Actions/Ready", gd.Button)
+    m.start = gd.get_node_as(self.owner, "UI/Lobby/Scroll/Layout/Actions/Start", gd.Button)
     gd.base_button_set_disabled(m.ready, true)
     gd.base_button_set_disabled(m.start, true)
 
     for section in ([5]cstring{"Roster", "Picks", "Abilities", "Picked", "Actions"}) {
         gd.canvas_item_set_visible(
-            cast(gd.Canvas_Item)gd.get_node(self.owner, fmt.tprintf("UI/Lobby/Scroll/Layout/%s", section)),
+            gd.get_node_as(self.owner, fmt.tprintf("UI/Lobby/Scroll/Layout/%s", section), gd.Canvas_Item),
             false,
         )
     }
@@ -286,13 +286,13 @@ muster_paint :: proc(self: ^ReplayScrapyard, world: ^game.World, seat: u16, insi
 
 muster_paint_sections :: proc(self: ^ReplayScrapyard, pickable: bool) {
     gd.set_string(gd.get_node(self.owner, "UI/Lobby/Scroll/Layout/Title"), "text", "T H E   M U S T E R")
-    gd.canvas_item_set_visible(cast(gd.Canvas_Item)gd.get_node(self.owner, "UI/Lobby/Scroll/Layout/Name"), false)
-    gd.canvas_item_set_visible(cast(gd.Canvas_Item)gd.get_node(self.owner, "UI/Lobby/Scroll/Layout/Doors"), false)
-    gd.canvas_item_set_visible(cast(gd.Canvas_Item)gd.get_node(self.owner, "UI/Lobby/Scroll/Layout/Roster"), true)
+    gd.canvas_item_set_visible(gd.get_node_as(self.owner, "UI/Lobby/Scroll/Layout/Name", gd.Canvas_Item), false)
+    gd.canvas_item_set_visible(gd.get_node_as(self.owner, "UI/Lobby/Scroll/Layout/Doors", gd.Canvas_Item), false)
+    gd.canvas_item_set_visible(gd.get_node_as(self.owner, "UI/Lobby/Scroll/Layout/Roster", gd.Canvas_Item), true)
 
     for section in ([4]cstring{"Picks", "Abilities", "Picked", "Actions"}) {
         gd.canvas_item_set_visible(
-            cast(gd.Canvas_Item)gd.get_node(self.owner, fmt.tprintf("UI/Lobby/Scroll/Layout/%s", section)),
+            gd.get_node_as(self.owner, fmt.tprintf("UI/Lobby/Scroll/Layout/%s", section), gd.Canvas_Item),
             pickable,
         )
     }

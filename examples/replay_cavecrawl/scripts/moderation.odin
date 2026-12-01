@@ -19,10 +19,10 @@ Cave_Moderation :: struct {
 
 cave_moderation_ready :: proc(self: ^ReplayCave) {
     m := &self.moderation
-    m.panel = cast(gd.Control)gd.get_node(self.owner, "Lobby/Panel/Column/Moderation")
-    m.players = cast(gd.Option_Button)gd.get_node(m.panel, "Players")
-    m.button = cast(gd.Base_Button)gd.get_node(m.panel, "Remove")
-    m.notice = cast(gd.Label)gd.get_node(m.panel, "Notice")
+    m.panel = gd.get_node_as(self.owner, "Lobby/Panel/Column/Moderation", gd.Control)
+    m.players = gd.get_node_as(m.panel, "Players", gd.Option_Button)
+    m.button = gd.get_node_as(m.panel, "Remove", gd.Base_Button)
+    m.notice = gd.get_node_as(m.panel, "Notice", gd.Label)
     gd.connect_to(m.button, "pressed", self.owner, "on_remove_player")
 }
 

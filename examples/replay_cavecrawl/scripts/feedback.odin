@@ -227,7 +227,7 @@ cave_feedback_paint :: proc(self: ^ReplayCave) {
                 continue
             }
 
-            emitter := cast(gd.Cpu_Particles2d)gd.get_node(node, "Particles")
+            emitter := gd.get_node_as(node, "Particles", gd.Cpu_Particles2d)
             gd.cpu_particles2d_set_color(emitter, gd.Color(cue.value.color))
 
             for key in starts[:start_count] {

@@ -9,7 +9,7 @@ SteamFailureProbe :: struct {
 }
 
 steam_failure_probe_ready :: proc(self: ^SteamFailureProbe) {
-    fake := cast(gd.Object)gd.get_node(self.owner, "FakeSteam")
+    fake := gd.get_node(self.owner, "FakeSteam")
 
     for behavior in 1 ..= 3 {
         gd.set_int(fake, "behavior", gd.Int(behavior))

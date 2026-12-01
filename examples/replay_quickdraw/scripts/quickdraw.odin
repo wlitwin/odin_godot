@@ -690,7 +690,7 @@ replay_quickdraw_process :: proc(self: ^ReplayQuickdraw, dt: f64) {
 
     if self.lob_cue_pending != 0 && seat > 0 {
         if node, exists := scenegd.nodes_get(&self.gunners, u64(seat));
-           exists && gd.canvas_item_is_visible(cast(gd.Canvas_Item)gd.get_node(node, "Gun/LobCue")) {
+           exists && gd.canvas_item_is_visible(gd.get_node_as(node, "Gun/LobCue", gd.Canvas_Item)) {
             self.lob_cues_drawn += 1
             self.lob_cue_max_ms = max(self.lob_cue_max_ms, now - self.lob_requested_ms)
             self.lob_cue_pending = 0
@@ -824,9 +824,9 @@ paint :: proc(self: ^ReplayQuickdraw) {
 
         if node, present := scenegd.nodes_get(&self.gunners, u64(i + 1)); present {
             aim := i + 1 == int(seat) ? self.local_aim : player.aim
-            gd.node2d_set_rotation(cast(gd.Node2d)gd.get_node(node, "Gun"), f64(game.angle(aim)))
+            gd.node2d_set_rotation(gd.get_node_as(node, "Gun", gd.Node2d), f64(game.angle(aim)))
             gd.canvas_item_set_visible(
-                cast(gd.Canvas_Item)gd.get_node(node, "Gun/LobCue"),
+                gd.get_node_as(node, "Gun/LobCue", gd.Canvas_Item),
                 i + 1 == int(seat) && self.lob_cue_ttl > 0,
             )
             beam := gd.get_node(node, "Beam")
@@ -858,7 +858,7 @@ paint :: proc(self: ^ReplayQuickdraw) {
 
     for player, i in self.drawn {
         if node, present := scenegd.nodes_get(&self.drones, u64(i + 1)); present {
-            gd.canvas_item_set_self_modulate(cast(gd.Canvas_Item)gd.get_node(node, "Skin"), colors[i])
+            gd.canvas_item_set_self_modulate(gd.get_node_as(node, "Skin", gd.Canvas_Item), colors[i])
         }
     }
 
@@ -891,7 +891,7 @@ paint :: proc(self: ^ReplayQuickdraw) {
 
     for instance, i in instances[:n] {
         if node, present := scenegd.nodes_get(&self.bullets, instance.key); present {
-            gd.canvas_item_set_self_modulate(cast(gd.Canvas_Item)gd.get_node(node, "Skin"), bullet_colors[i])
+            gd.canvas_item_set_self_modulate(gd.get_node_as(node, "Skin", gd.Canvas_Item), bullet_colors[i])
         }
     }
 

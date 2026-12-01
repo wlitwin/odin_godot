@@ -207,14 +207,22 @@ The compiler applies these rules:
   `self.owner`.
 
 `gd.get_node`, `gd.get_parent`, `gd.first_in_group` and `gd.instantiate` return
-`gd.Node`. Downcast the result before passing it to a derived class's
-procedures:
+`gd.Node`. To look a node up as a derived class, use
+`gd.get_node_as(node, path, Class)`. It returns nil when no node is at the path,
+which the engine reports, and when the node is not a `Class`, which it reports
+with the path and both class names. An `onready=` field is still the first
+choice for a node that is looked up once.
 
 ```odin
-status := cast(gd.Label)gd.get_node(self.owner, "HUD/Status")
-gd.canvas_item_set_visible(cast(gd.Canvas_Item)gd.get_node(self.owner, "UI/Chat"), false)
+status := gd.get_node_as(self.owner, "HUD/Status", gd.Label)
+gd.canvas_item_set_visible(gd.get_node_as(self.owner, "UI/Chat", gd.Canvas_Item), false)
+```
 
-if label, ok := gd.cast_class(gd.get_node(self.owner, "HUD/Score"), gd.Label); ok {
+Downcast any other `gd.Node` result with `gd.cast_class`, which checks the class
+and returns the handle and whether it matched:
+
+```odin
+if label, ok := gd.cast_class(gd.get_parent(self.owner), gd.Label); ok {
 	gd.label_set_uppercase(label, true)
 }
 ```
@@ -1233,6 +1241,7 @@ it; see [Class handles](#class-handles).
 | Task | One-liner |
 | --- | --- |
 | Resolve a child by path | `child := gd.get_node(self.owner, "Hud")` |
+| Resolve a child as a derived class | `score := gd.get_node_as(self.owner, "Hud/Score", gd.Label)` (nil, with an error, when the node is another class) |
 | Get the parent node | `p := gd.get_parent(self.owner)` |
 | Get the SceneTree | `tree := gd.get_tree(self.owner)` |
 | Parent a node | `gd.add_child(self.owner, child)` |

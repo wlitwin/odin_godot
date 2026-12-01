@@ -146,7 +146,7 @@ replay_scrapyard_weapon_name :: proc(self: ^ReplayScrapyard) -> gd.String {
 
 @(gd_method)
 replay_scrapyard_weapon_label :: proc(self: ^ReplayScrapyard) -> gd.String {
-    return gd.label_get_text(cast(gd.Label)gd.get_node(self.owner, "UI/CombatHUD/Ammo/Gun"))
+    return gd.label_get_text(gd.get_node_as(self.owner, "UI/CombatHUD/Ammo/Gun", gd.Label))
 }
 
 @(gd_method)

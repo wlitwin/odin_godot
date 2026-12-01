@@ -13,7 +13,7 @@ SteamRoomFailureProbe :: struct {
 }
 
 steam_room_failure_probe_ready :: proc(self: ^SteamRoomFailureProbe) {
-    fake := cast(gd.Object)gd.get_node(self.owner, "FakeSteam")
+    fake := gd.get_node(self.owner, "FakeSteam")
     runtime: transportgd.Steam_Runtime
     assert(transportgd.steam_runtime_initialize(&runtime, fake, 480) == .None)
     defer transportgd.steam_runtime_release(&runtime)

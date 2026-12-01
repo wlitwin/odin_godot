@@ -66,29 +66,29 @@ ui_ready :: proc(self: ^ReplaySlopball) -> bool {
     gd.node_move_child(layer, u.chat.root, 2)
     gd.node_move_child(layer, u.score.root, 3)
     lobby := cast(gd.Node)u.lobby.root
-    u.save_notice = cast(gd.Label)gd.get_node(self.owner, "UI/SaveNotice")
-    u.save = cast(gd.Button)gd.get_node(self.owner, "UI/Save")
+    u.save_notice = gd.get_node_as(self.owner, "UI/SaveNotice", gd.Label)
+    u.save = gd.get_node_as(self.owner, "UI/Save", gd.Button)
     gd.connect_to(u.save, "pressed", self.owner, "on_save")
 
     for label, i in ([2]cstring{"Solo", "Host"}) {
-        u.resume[i] = cast(gd.Button)gd.get_node(lobby, fmt.tprintf("Column/Resume/%s", label))
+        u.resume[i] = gd.get_node_as(lobby, fmt.tprintf("Column/Resume/%s", label), gd.Button)
     }
 
     gd.connect_to(u.resume[0], "pressed", self.owner, "on_resume_solo")
     gd.connect_to(u.resume[1], "pressed", self.owner, "on_resume_host")
     inputgd.bind_key("rsl_save", .F5)
-    u.name = cast(gd.Line_Edit)gd.get_node(lobby, "Column/Name/Value")
-    u.address = cast(gd.Line_Edit)gd.get_node(lobby, "Column/Address/Value")
-    u.port = cast(gd.Spin_Box)gd.get_node(lobby, "Column/Address/Port")
-    u.leave = cast(gd.Button)gd.get_node(self.owner, "UI/Leave")
-    u.again = cast(gd.Button)gd.get_node(self.owner, "UI/Again")
+    u.name = gd.get_node_as(lobby, "Column/Name/Value", gd.Line_Edit)
+    u.address = gd.get_node_as(lobby, "Column/Address/Value", gd.Line_Edit)
+    u.port = gd.get_node_as(lobby, "Column/Address/Port", gd.Spin_Box)
+    u.leave = gd.get_node_as(self.owner, "UI/Leave", gd.Button)
+    u.again = gd.get_node_as(self.owner, "UI/Again", gd.Button)
     gd.connect_to(u.again, "pressed", self.owner, "on_again")
-    u.chat_notice = cast(gd.Label)gd.get_node(u.chat.root, "Column/Notice")
+    u.chat_notice = gd.get_node_as(u.chat.root, "Column/Notice", gd.Label)
     u.entries = {
-        cast(gd.Button)gd.get_node(lobby, "Column/Buttons/Solo"),
+        gd.get_node_as(lobby, "Column/Buttons/Solo", gd.Button),
         u.lobby.host_btn,
         u.lobby.join_btn,
-        cast(gd.Button)gd.get_node(lobby, "Column/Buttons/Watch"),
+        gd.get_node_as(lobby, "Column/Buttons/Watch", gd.Button),
     }
 
     for method, i in ([4]string{"on_solo", "on_host", "on_join", "on_watch"}) {
@@ -357,14 +357,14 @@ ui_frame :: proc(self: ^ReplaySlopball) {
     gd.canvas_item_set_visible(u.lobby.root, !playing)
 
     for node in ([3]cstring{"Name", "Address", "Buttons"}) {
-        gd.canvas_item_set_visible(cast(gd.Canvas_Item)gd.get_node(lobby, fmt.tprintf("Column/%s", node)), !self.ready)
+        gd.canvas_item_set_visible(gd.get_node_as(lobby, fmt.tprintf("Column/%s", node), gd.Canvas_Item), !self.ready)
     }
 
     gd.canvas_item_set_visible(u.leave, self.ready)
 
     for name in ([2]cstring{"Saved", "Resume"}) {
         gd.canvas_item_set_visible(
-            cast(gd.Canvas_Item)gd.get_node(lobby, fmt.tprintf("Column/%s", name)),
+            gd.get_node_as(lobby, fmt.tprintf("Column/%s", name), gd.Canvas_Item),
             !self.ready && !gd.IS_WEB,
         )
     }

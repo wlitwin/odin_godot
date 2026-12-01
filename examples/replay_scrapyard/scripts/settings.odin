@@ -107,7 +107,7 @@ settings_labels :: proc(self: ^ReplayScrapyard) {
         fullscreen ? "Fullscreen: on" : "Fullscreen: off",
     )
     gd.base_button_set_disabled(
-        cast(gd.Base_Button)gd.get_node(self.owner, "UI/Menu/Scroll/Column/Fullscreen"),
+        gd.get_node_as(self.owner, "UI/Menu/Scroll/Column/Fullscreen", gd.Base_Button),
         s.headless || s.phase == .Reading,
     )
     paths := [?]string {
@@ -117,7 +117,7 @@ settings_labels :: proc(self: ^ReplayScrapyard) {
     }
 
     for path in paths {
-        gd.base_button_set_disabled(cast(gd.Base_Button)gd.get_node(self.owner, path), s.phase == .Reading)
+        gd.base_button_set_disabled(gd.get_node_as(self.owner, path, gd.Base_Button), s.phase == .Reading)
     }
 
     status := s.enabled ? "" : "Changes apply to this session."

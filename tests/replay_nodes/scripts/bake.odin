@@ -22,7 +22,7 @@ when !LEGACY {
             root := scenegd.bake_scene2(ctx, source.scene, "$.scene")
 
             if source.top && root != nil {
-                gd.canvas_item_set_as_top_level(cast(gd.Canvas_Item)gd.get_node(root, "Offset"), true)
+                gd.canvas_item_set_as_top_level(gd.get_node_as(root, "Offset", gd.Canvas_Item), true)
             }
 
             path := source.fail ? "Missing" : "Offset/Spawn"

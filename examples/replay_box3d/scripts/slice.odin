@@ -310,7 +310,7 @@ replay_box3d_ready :: proc(self: ^ReplayBox3d) {
     slice_flow(self, "opened")
 
     if initial == 4 {
-        camera := cast(gd.Node3d)gd.get_node(self.owner, "Camera")
+        camera := gd.get_node_as(self.owner, "Camera", gd.Node3d)
         gd.node3d_set_position(camera, {3.5, 5, 6})
         gd.node3d_look_at(camera, {0, .5, 0}, {0, 1, 0}, false)
     }

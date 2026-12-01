@@ -88,7 +88,7 @@ Actor_Rig :: struct { label: gd.Label }
 views: scenegd.View_Pool2(Actor, Actor_UI, Actor_Rig)
 binding := scenegd.View_Binding(Actor_UI, Actor_Rig){
     attach = proc(_: rawptr, node: gd.Node2d) -> (Actor_Rig, bool) {
-        label := cast(gd.Label)gd.get_node(node, "Health")
+        label := gd.get_node_as(node, "Health", gd.Label)
         return {label}, label != nil
     },
     paint = proc(_: rawptr, rig: ^Actor_Rig, ui: Actor_UI) {

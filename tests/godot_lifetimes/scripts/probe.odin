@@ -67,6 +67,36 @@ cast_class_checks :: proc() -> bool {
     return nodes_ok && wrong_ok && resources_ok && objects_ok
 }
 
+// gd.get_node_as looks a node up by path and checks its class: the node's own class or a
+// base returns the handle, a missing path returns nil (the engine reports it), and another
+// class returns nil and pushes one error naming the path and both classes. The run
+// script expects exactly those two error lines.
+get_node_as_checks :: proc() -> bool {
+    root := gd.new_node()
+    defer gdext.object_destroy(root)
+    hud := gd.new_node()
+    score := gd.new_label()
+    name := gd.new_string_name_odin("Hud")
+    gd.node_set_name(hud, name)
+    gd.free_string_name(name)
+    name = gd.new_string_name_odin("Score")
+    gd.node_set_name(score, name)
+    gd.free_string_name(name)
+    gd.add_child(root, hud)
+    gd.add_child(hud, score)
+
+    as_label := gd.get_node_as(root, "Hud/Score", gd.Label)
+    as_control := gd.get_node_as(root, "Hud/Score", gd.Control)
+    as_node := gd.get_node_as(root, "Hud/Score", gd.Node)
+    as_node2d := gd.get_node_as(root, "Hud/Score", gd.Node2d)
+    as_missing := gd.get_node_as(root, "Hud/Missing", gd.Label)
+
+    found_ok := as_label == score && as_control == gd.Control(score) && as_node == gd.Node(score)
+    refused_ok := as_node2d == nil && as_missing == nil
+    gd.print(fmt.tprintf("GODOT_LIFETIMES get_node_as found=%v refused=%v", found_ok, refused_ok))
+    return found_ok && refused_ok
+}
+
 // gd.vcall passes a class handle argument of any class as an Object Variant: a Sprite2D
 // held as a gd.Node and an ImageTexture round-trip through set_meta/get_meta.
 vcall_handle_checks :: proc() -> bool {
@@ -92,7 +122,7 @@ vcall_handle_checks :: proc() -> bool {
 }
 
 godot_lifetimes_probe_ready :: proc(self: ^GodotLifetimesProbe) {
-    if !cast_class_checks() || !vcall_handle_checks() {
+    if !cast_class_checks() || !get_node_as_checks() || !vcall_handle_checks() {
         gd.scene_tree_quit(gd.get_tree(self.owner), 1)
         return
     }

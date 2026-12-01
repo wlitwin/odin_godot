@@ -34,8 +34,8 @@ paint :: proc(nodes: [2]gd.Node3d, changes: []p.Change) -> bool {
 @(gd_method)
 presentation_values_verify :: proc(self: ^PresentationValues) -> gd.Int {
     nodes := [2]gd.Node3d {
-        cast(gd.Node3d)gd.get_node(self.owner, "Proxy0"),
-        cast(gd.Node3d)gd.get_node(self.owner, "Proxy1"),
+        gd.get_node_as(self.owner, "Proxy0", gd.Node3d),
+        gd.get_node_as(self.owner, "Proxy1", gd.Node3d),
     }
 
     if nodes[0] == nil || nodes[1] == nil {
@@ -105,7 +105,7 @@ presentation_values_verify :: proc(self: ^PresentationValues) -> gd.Int {
         return 9
     }
 
-    overlay := cast(gd.Label)gd.get_node(self.owner, "Overlay")
+    overlay := gd.get_node_as(self.owner, "Overlay", gd.Label)
     buffer: [2048]u8
     written, oe := p.status_text({epoch = 2, head = 0, confirmed = 0, ready = true}, buffer[:])
 

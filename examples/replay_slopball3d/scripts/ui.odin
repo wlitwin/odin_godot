@@ -41,31 +41,31 @@ ui_notice :: proc(self: ^ReplaySlopball3d, text: string) {
 
 ui_ready :: proc(self: ^ReplaySlopball3d) {
     u := &self.ui
-    u.lobby = cast(gd.Control)gd.get_node(self.owner, "UI/Lobby")
-    u.save_notice = cast(gd.Label)gd.get_node(self.owner, "UI/SaveNotice")
-    u.save = cast(gd.Button)gd.get_node(self.owner, "UI/Save")
+    u.lobby = gd.get_node_as(self.owner, "UI/Lobby", gd.Control)
+    u.save_notice = gd.get_node_as(self.owner, "UI/SaveNotice", gd.Label)
+    u.save = gd.get_node_as(self.owner, "UI/Save", gd.Button)
     gd.connect_to(u.save, "pressed", self.owner, "on_save")
 
     for label, i in ([2]cstring{"Solo", "Host"}) {
-        u.resume[i] = cast(gd.Button)gd.get_node(self.owner, fmt.tprintf("UI/Lobby/Column/Resume/%s", label))
+        u.resume[i] = gd.get_node_as(self.owner, fmt.tprintf("UI/Lobby/Column/Resume/%s", label), gd.Button)
     }
 
     gd.connect_to(u.resume[0], "pressed", self.owner, "on_resume_solo")
     gd.connect_to(u.resume[1], "pressed", self.owner, "on_resume_host")
     inputgd.bind_key("rsl_save", .F5)
-    u.name = cast(gd.Line_Edit)gd.get_node(self.owner, "UI/Lobby/Column/Name/Value")
-    u.address = cast(gd.Line_Edit)gd.get_node(self.owner, "UI/Lobby/Column/Address/Value")
-    u.port = cast(gd.Spin_Box)gd.get_node(self.owner, "UI/Lobby/Column/Address/Port")
-    u.notice = cast(gd.Label)gd.get_node(self.owner, "UI/Lobby/Column/Notice")
-    u.roster = cast(gd.Label)gd.get_node(self.owner, "UI/Lobby/Column/Roster")
-    u.start = cast(gd.Button)gd.get_node(self.owner, "UI/Lobby/Column/Start")
-    u.leave = cast(gd.Button)gd.get_node(self.owner, "UI/Leave")
-    u.again = cast(gd.Button)gd.get_node(self.owner, "UI/Again")
+    u.name = gd.get_node_as(self.owner, "UI/Lobby/Column/Name/Value", gd.Line_Edit)
+    u.address = gd.get_node_as(self.owner, "UI/Lobby/Column/Address/Value", gd.Line_Edit)
+    u.port = gd.get_node_as(self.owner, "UI/Lobby/Column/Address/Port", gd.Spin_Box)
+    u.notice = gd.get_node_as(self.owner, "UI/Lobby/Column/Notice", gd.Label)
+    u.roster = gd.get_node_as(self.owner, "UI/Lobby/Column/Roster", gd.Label)
+    u.start = gd.get_node_as(self.owner, "UI/Lobby/Column/Start", gd.Button)
+    u.leave = gd.get_node_as(self.owner, "UI/Leave", gd.Button)
+    u.again = gd.get_node_as(self.owner, "UI/Again", gd.Button)
     gd.connect_to(u.again, "pressed", self.owner, "on_again")
-    u.chat_input = cast(gd.Line_Edit)gd.get_node(self.owner, "UI/Chat/Column/Input")
-    u.chat_lines = cast(gd.Rich_Text_Label)gd.get_node(self.owner, "UI/Chat/Column/Lines")
-    u.chat_notice = cast(gd.Label)gd.get_node(self.owner, "UI/Chat/Column/Notice")
-    u.score_panel = cast(gd.Control)gd.get_node(self.owner, "UI/Scoreboard")
+    u.chat_input = gd.get_node_as(self.owner, "UI/Chat/Column/Input", gd.Line_Edit)
+    u.chat_lines = gd.get_node_as(self.owner, "UI/Chat/Column/Lines", gd.Rich_Text_Label)
+    u.chat_notice = gd.get_node_as(self.owner, "UI/Chat/Column/Notice", gd.Label)
+    u.score_panel = gd.get_node_as(self.owner, "UI/Scoreboard", gd.Control)
     grid := gd.get_node(self.owner, "UI/Scoreboard/Column/Grid")
 
     for title in ([3]string{"PLAYER", "TEAM", "PING"}) {
@@ -85,7 +85,7 @@ ui_ready :: proc(self: ^ReplaySlopball3d) {
     }
 
     for label, i in ([4]cstring{"Solo", "Host", "Join", "Watch"}) {
-        u.entries[i] = cast(gd.Button)gd.get_node(self.owner, fmt.tprintf("UI/Lobby/Column/Buttons/%s", label))
+        u.entries[i] = gd.get_node_as(self.owner, fmt.tprintf("UI/Lobby/Column/Buttons/%s", label), gd.Button)
     }
 
     for method, i in ([4]string{"on_solo", "on_host", "on_join", "on_watch"}) {
@@ -259,7 +259,7 @@ ui_input :: proc(self: ^ReplaySlopball3d) -> bool {
        self.comms.enabled &&
        (!self.comms.local.spectator || self.comms.local.observer_name_allowed) &&
        gd.is_action_just_pressed("rsl_chat") {
-        gd.canvas_item_set_visible(cast(gd.Canvas_Item)gd.get_node(self.owner, "UI/Chat"), true)
+        gd.canvas_item_set_visible(gd.get_node_as(self.owner, "UI/Chat", gd.Canvas_Item), true)
         gd.control_grab_focus(u.chat_input, false)
         return true
     }
@@ -292,7 +292,7 @@ ui_frame :: proc(self: ^ReplaySlopball3d) {
         scale := min(size.x / 640, size.y / 360)
 
         for path in ([2]string{"UI", "HUD"}) {
-            layer := cast(gd.Canvas_Layer)gd.get_node(self.owner, path)
+            layer := gd.get_node_as(self.owner, path, gd.Canvas_Layer)
             gd.canvas_layer_set_scale(layer, {scale, scale})
             gd.canvas_layer_set_offset(layer, {(size.x - 640 * scale) / 2, (size.y - 360 * scale) / 2})
         }
@@ -317,7 +317,7 @@ ui_frame :: proc(self: ^ReplaySlopball3d) {
 
     for node in ([3]cstring{"Name", "Address", "Buttons"}) {
         gd.canvas_item_set_visible(
-            cast(gd.Canvas_Item)gd.get_node(self.owner, fmt.tprintf("UI/Lobby/Column/%s", node)),
+            gd.get_node_as(self.owner, fmt.tprintf("UI/Lobby/Column/%s", node), gd.Canvas_Item),
             !self.ready,
         )
     }
@@ -326,7 +326,7 @@ ui_frame :: proc(self: ^ReplaySlopball3d) {
 
     for name in ([2]cstring{"Saved", "Resume"}) {
         gd.canvas_item_set_visible(
-            cast(gd.Canvas_Item)gd.get_node(self.owner, fmt.tprintf("UI/Lobby/Column/%s", name)),
+            gd.get_node_as(self.owner, fmt.tprintf("UI/Lobby/Column/%s", name), gd.Canvas_Item),
             !self.ready && !gd.IS_WEB,
         )
     }
@@ -343,7 +343,7 @@ ui_frame :: proc(self: ^ReplaySlopball3d) {
     gd.base_button_set_disabled(u.save, !can_save || self.session.fenced)
     gd.canvas_item_set_visible(u.save_notice, self.ready && !self.room.ready && !gd.IS_WEB)
     gd.canvas_item_set_visible(
-        cast(gd.Canvas_Item)gd.get_node(self.owner, "UI/Chat"),
+        gd.get_node_as(self.owner, "UI/Chat", gd.Canvas_Item),
         self.ready && (self.comms.line_count > 0 || bool(gd.control_has_focus(u.chat_input, false))),
     )
 

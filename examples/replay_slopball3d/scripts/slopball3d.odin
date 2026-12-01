@@ -88,7 +88,7 @@ replay_slopball3d_ready :: proc(self: ^ReplaySlopball3d) {
             return
         }
 
-        skin := cast(gd.Node3d)gd.get_node(node, i == game.SEATS ? "Look" : "Skin")
+        skin := gd.get_node_as(node, i == game.SEATS ? "Look" : "Skin", gd.Node3d)
 
         if !scenegd.body3_attach(&body, cast(gd.Physics_Body3d)node, i == game.SEATS ? .Rigid : .Character, skin) {
             slop_fail(self, "body")

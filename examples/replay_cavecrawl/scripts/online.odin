@@ -184,7 +184,7 @@ online_status :: proc(self: ^ReplayCave) {
     }
 
     if o.enabled && self.ready && self.room.ready {
-        button := cast(gd.Base_Button)gd.get_node(self.owner, "Lobby/Panel/Column/Buttons/Save")
+        button := gd.get_node_as(self.owner, "Lobby/Panel/Column/Buttons/Save", gd.Base_Button)
         gd.canvas_item_set_visible(button, self.session.authority)
         gd.set_string(button, "text", "Store party checkpoint")
         gd.base_button_set_disabled(button, self.room.save.phase == .Checking || self.room.save.phase == .Uploading)
@@ -198,18 +198,18 @@ online_status :: proc(self: ^ReplayCave) {
 
     gd.canvas_item_set_visible(self.online_code, o.enabled)
     gd.line_edit_set_editable(self.online_code, !self.ready && !o.active)
-    gd.canvas_item_set_visible(cast(gd.Canvas_Item)gd.get_node(self.owner, "Lobby/Panel/Column/PartyHint"), o.enabled)
+    gd.canvas_item_set_visible(gd.get_node_as(self.owner, "Lobby/Panel/Column/PartyHint", gd.Canvas_Item), o.enabled)
     gd.set_string(
         gd.get_node(self.owner, "Lobby/Panel/Column/PartyHint"),
         "text",
         o.invite_error != .None ? "The invitation is unavailable. Existing members can still rejoin." : "Friends with the invite can keep the party running if you disconnect.",
     )
     gd.canvas_item_set_visible(
-        cast(gd.Canvas_Item)gd.get_node(self.owner, "Lobby/Panel/Column/Buttons/Rejoin"),
+        gd.get_node_as(self.owner, "Lobby/Panel/Column/Buttons/Rejoin", gd.Canvas_Item),
         o.enabled && !self.ready && o.recent_room != 0,
     )
     gd.canvas_item_set_visible(
-        cast(gd.Canvas_Item)gd.get_node(self.owner, "Lobby/Panel/Column/Buttons/CopyInvite"),
+        gd.get_node_as(self.owner, "Lobby/Panel/Column/Buttons/CopyInvite", gd.Canvas_Item),
         o.enabled && o.invited,
     )
 
@@ -218,7 +218,7 @@ online_status :: proc(self: ^ReplayCave) {
         gd.canvas_item_set_visible(self.lobby_port, false)
 
         for name in ([5]cstring{"Solo", "Host", "Resume", "Join", "Rejoin"}) {
-            button := cast(gd.Base_Button)gd.get_node(self.owner, fmt.tprintf("Lobby/Panel/Column/Buttons/%s", name))
+            button := gd.get_node_as(self.owner, fmt.tprintf("Lobby/Panel/Column/Buttons/%s", name), gd.Base_Button)
             gd.canvas_item_set_visible(button, !self.ready && (string(name) != "Rejoin" || o.recent_room != 0))
             gd.base_button_set_disabled(button, o.active || !o.recent_loaded || !self.name_loaded)
         }
@@ -231,7 +231,7 @@ online_status :: proc(self: ^ReplayCave) {
         }
 
         if self.ready && self.room.restore.phase == .Failed && !self.room.session.ready {
-            button := cast(gd.Base_Button)gd.get_node(self.owner, "Lobby/Panel/Column/Buttons/Resume")
+            button := gd.get_node_as(self.owner, "Lobby/Panel/Column/Buttons/Resume", gd.Base_Button)
             gd.canvas_item_set_visible(button, true)
             gd.base_button_set_disabled(button, false)
             gd.set_string(button, "text", "Retry party recovery")

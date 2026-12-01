@@ -146,7 +146,7 @@ drawn_rock_value :: proc(self: ^ReplayCave, key: string, identity: u64) -> gd.Fl
     case "draw_y":
         return gd.Float(position[1])
     case "center_x", "center_y":
-        glyph := cast(gd.Control)gd.get_node(node, "Glyph")
+        glyph := gd.get_node_as(node, "Glyph", gd.Control)
         center := gd.control_get_position(glyph) + gd.control_get_size(glyph) * .5
         return gd.Float(key == "center_x" ? center[0] : center[1])
     }

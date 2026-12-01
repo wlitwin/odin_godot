@@ -55,7 +55,7 @@ steam_session_probe_ready :: proc(self: ^SteamSessionProbe) {
 
         gd.print(fmt.tprintf("REPLAY_STEAM_LIVE_ID %d", self.runtime.steam_id))
     } else {
-        fake := cast(gd.Object)gd.get_node(self.owner, "FakeSteam")
+        fake := gd.get_node(self.owner, "FakeSteam")
 
         if transportgd.steam_runtime_initialize(&self.runtime, fake, 480) != .None {
             session_fail(self, "runtime")

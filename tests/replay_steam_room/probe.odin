@@ -4,7 +4,7 @@ import rgd "godot:replay/godot"
 import transportgd "godot:replay/godot/transport"
 
 steam_room_configure :: proc(self: ^ReplayCave, options: ^rgd.Session_Options) -> bool {
-    fake := cast(gd.Object)gd.get_node(self.owner, "FakeSteam")
+    fake := gd.get_node(self.owner, "FakeSteam")
 
     if !self.test_steam.ready && transportgd.steam_runtime_initialize(&self.test_steam, fake, 480) != .None {
         return false
@@ -17,7 +17,7 @@ steam_room_configure :: proc(self: ^ReplayCave, options: ^rgd.Session_Options) -
     options.steam.factory_user = self
     options.steam.peer_factory = proc(raw: rawptr) -> gd.Variant {
         self := cast(^ReplayCave)raw
-        fake := cast(gd.Object)gd.get_node(self.owner, "FakeSteam")
+        fake := gd.get_node(self.owner, "FakeSteam")
         method := gd.new_string_name("new_peer")
         defer gd.free_string_name(method)
         return gd.object_call(fake, method)

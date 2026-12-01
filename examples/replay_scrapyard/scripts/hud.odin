@@ -41,7 +41,7 @@ replay_scrapyard_hud_ready :: proc(self: ^ReplayScrapyardHud) {
     self.ammo_offsets = {f32(gd.control_get_offset(self.ammo, .Top)), f32(gd.control_get_offset(self.ammo, .Bottom))}
 
     for i in 0 ..< 3 {
-        background := cast(gd.Control)gd.get_node(self.owner, fmt.tprintf("Vitals/Pip%d/Bg", i))
+        background := gd.get_node_as(self.owner, fmt.tprintf("Vitals/Pip%d/Bg", i), gd.Control)
         self.pip_sizes[i] = gd.control_get_size(background)
     }
 

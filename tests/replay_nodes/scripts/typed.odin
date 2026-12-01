@@ -35,7 +35,7 @@ when !LEGACY {
             attach = proc(user: rawptr, node: gd.Node2d) -> (Typed_Rig, bool) {
                 c := cast(^Typed_Counts)user
                 c.attached += 1
-                return {label = cast(gd.Label)gd.get_node(node, "Value")}, !c.refuse
+                return {label = gd.get_node_as(node, "Value", gd.Label)}, !c.refuse
             },
             paint = proc(user: rawptr, rig: ^Typed_Rig, hp: i32) {
                 c := cast(^Typed_Counts)user
@@ -63,7 +63,7 @@ when !LEGACY {
         node, found := scenegd.view_pool_get(&views, first)
         assert(found)
         assert(counts.attached == 1 && counts.painted == 1 && counts.detached == 0)
-        label := cast(gd.Label)gd.get_node(node, "Value")
+        label := gd.get_node_as(node, "Value", gd.Label)
         text := gd.label_get_text(label)
         assert(gd.gd_string_to_odin(text) == "7")
         gd.free_string(text)

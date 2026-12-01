@@ -172,18 +172,18 @@ browser_cave_status :: proc(self: ^ReplayCave) {
         gd.set_string(status, "text", message)
 
         for name in ([4]cstring{"Solo", "Host", "Join", "Resume"}) {
-            button := cast(gd.Base_Button)gd.get_node(self.owner, fmt.tprintf("Lobby/Panel/Column/Buttons/%s", name))
+            button := gd.get_node_as(self.owner, fmt.tprintf("Lobby/Panel/Column/Buttons/%s", name), gd.Base_Button)
 
             if !browser_cave_prepared(self) {
                 gd.base_button_set_disabled(button, true)
             }
         }
 
-        resume := cast(gd.Base_Button)gd.get_node(self.owner, "Lobby/Panel/Column/Buttons/Resume")
+        resume := gd.get_node_as(self.owner, "Lobby/Panel/Column/Buttons/Resume", gd.Base_Button)
         gd.base_button_set_disabled(resume, !self.name_loaded || io.save.phase != .Ready || !io.save.has_checkpoint)
-        leave := cast(gd.Base_Button)gd.get_node(self.owner, "Lobby/Panel/Column/Buttons/Leave")
+        leave := gd.get_node_as(self.owner, "Lobby/Panel/Column/Buttons/Leave", gd.Base_Button)
         gd.base_button_set_disabled(leave, io.save.phase == .Writing)
-        save := cast(gd.Base_Button)gd.get_node(self.owner, "Lobby/Panel/Column/Buttons/Save")
+        save := gd.get_node_as(self.owner, "Lobby/Panel/Column/Buttons/Save", gd.Base_Button)
         gd.canvas_item_set_visible(save, self.ready && self.session.authority && !self.room.ready)
         gd.base_button_set_disabled(save, io.save.phase != .Ready || self.session.fenced)
     }

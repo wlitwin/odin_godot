@@ -82,13 +82,13 @@ kit_slice_ready :: proc(self: ^KitSlice) {
     }
 
     // SERVICE_CADENCE49_END
-    self.label = cast(gd.Label)gd.get_node(self.owner, "HUD/Status")
+    self.label = gd.get_node_as(self.owner, "HUD/Status", gd.Label)
 
     for &mesh, i in self.meshes {
-        mesh = cast(gd.Node3d)gd.get_node(self.owner, fmt.tprintf("Bodies/B%d", i))
-        self.spheres[i] = cast(gd.Node3d)gd.get_node(mesh, "Sphere")
-        self.crates[i] = cast(gd.Node3d)gd.get_node(mesh, "Crate")
-        self.capsules[i] = cast(gd.Node3d)gd.get_node(mesh, "Capsule")
+        mesh = gd.get_node_as(self.owner, fmt.tprintf("Bodies/B%d", i), gd.Node3d)
+        self.spheres[i] = gd.get_node_as(mesh, "Sphere", gd.Node3d)
+        self.crates[i] = gd.get_node_as(mesh, "Crate", gd.Node3d)
+        self.capsules[i] = gd.get_node_as(mesh, "Capsule", gd.Node3d)
         gd.node3d_set_visible(mesh, false)
     }
 

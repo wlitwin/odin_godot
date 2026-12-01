@@ -663,7 +663,7 @@ replay_cave_paint :: proc(self: ^ReplayCave) {
 
     for player, i in w.players {
         if node, found := scenegd.nodes_get(&self.players, u64(i + 1)); found {
-            gd.set_text(cast(gd.Object)gd.get_node(node, "Glyph"), player.hp > 0 ? "⛏" : "💀")
+            gd.set_text(gd.get_node(node, "Glyph"), player.hp > 0 ? "⛏" : "💀")
         }
     }
 
@@ -673,7 +673,7 @@ replay_cave_paint :: proc(self: ^ReplayCave) {
     scenegd.nodes_present(&self.door, instances[:1])
 
     if node, found := scenegd.nodes_get(&self.door, 1); found {
-        gd.set_text(cast(gd.Object)gd.get_node(node, "Glyph"), w.door_open ? "🕳" : "🚪")
+        gd.set_text(gd.get_node(node, "Glyph"), w.door_open ? "🕳" : "🚪")
     }
 
     instances[0] = instance(1, w.relic.position, {1, 1, 1, 1})
@@ -692,10 +692,7 @@ replay_cave_paint :: proc(self: ^ReplayCave) {
 
     for entity, id in r.pool_each(w.dwellers, &dweller_glyphs) {
         if node, found := scenegd.nodes_get(&self.dwellers, u64(id.generation) << 32 | u64(id.index + 1)); found {
-            gd.set_text(
-                cast(gd.Object)gd.get_node(node, "Glyph"),
-                entity.mood == 1 ? "😈" : entity.mood == 2 ? "💨" : "🦇",
-            )
+            gd.set_text(gd.get_node(node, "Glyph"), entity.mood == 1 ? "😈" : entity.mood == 2 ? "💨" : "🦇")
         }
     }
 
@@ -713,7 +710,7 @@ replay_cave_paint :: proc(self: ^ReplayCave) {
 
     for entity, id in r.pool_each(w.pickups, &pickup_glyphs) {
         if node, found := scenegd.nodes_get(&self.pickups, u64(id.generation) << 32 | u64(id.index + 1)); found {
-            gd.set_text(cast(gd.Object)gd.get_node(node, "Glyph"), entity.stack.item == game.GEM ? "💎" : "🔦")
+            gd.set_text(gd.get_node(node, "Glyph"), entity.stack.item == game.GEM ? "💎" : "🔦")
         }
     }
 
@@ -738,7 +735,7 @@ replay_cave_paint :: proc(self: ^ReplayCave) {
 
     for inst in instances[:n] {
         if node, exists := scenegd.nodes_get(&self.rocks, inst.key); exists {
-            glyph := cast(gd.Control)gd.get_node(node, "Glyph")
+            glyph := gd.get_node_as(node, "Glyph", gd.Control)
             gd.control_set_position(glyph, -gd.control_get_combined_minimum_size(glyph) * .5, false)
         }
     }

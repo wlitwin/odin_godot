@@ -102,7 +102,7 @@ online_begin :: proc(self: ^ReplayScrapyard, action: rgd.Party_Action, observer:
     ticket: p.Ticket
 
     if action == .Join {
-        value := gd.line_edit_get_text(cast(gd.Line_Edit)gd.get_node(self.owner, "UI/Lobby/Scroll/Layout/Party/Code"))
+        value := gd.line_edit_get_text(gd.get_node_as(self.owner, "UI/Lobby/Scroll/Layout/Party/Code", gd.Line_Edit))
         defer gd.free_string(value)
         valid: bool
         ticket, valid = p.ticket_parse(gd.gd_string_to_odin(value))
@@ -154,13 +154,13 @@ online_frame :: proc(self: ^ReplayScrapyard) {
 
 online_status :: proc(self: ^ReplayScrapyard) {
     o := &self.online
-    gd.canvas_item_set_visible(cast(gd.Canvas_Item)gd.get_node(self.owner, "UI/Lobby/Scroll/Layout/Party"), o.enabled)
+    gd.canvas_item_set_visible(gd.get_node_as(self.owner, "UI/Lobby/Scroll/Layout/Party", gd.Canvas_Item), o.enabled)
     gd.canvas_item_set_visible(
-        cast(gd.Canvas_Item)gd.get_node(self.owner, "UI/Lobby/Scroll/Layout/Doors/Rejoin"),
+        gd.get_node_as(self.owner, "UI/Lobby/Scroll/Layout/Doors/Rejoin", gd.Canvas_Item),
         o.enabled && !self.room.ready && !self.session.ready && o.party.recent_room != 0,
     )
     gd.canvas_item_set_visible(
-        cast(gd.Canvas_Item)gd.get_node(self.owner, "UI/Menu/Scroll/Column/CopyParty"),
+        gd.get_node_as(self.owner, "UI/Menu/Scroll/Column/CopyParty", gd.Canvas_Item),
         o.enabled && o.party.invited,
     )
 
@@ -171,18 +171,18 @@ online_status :: proc(self: ^ReplayScrapyard) {
     connected := self.session.ready || self.room.ready
 
     for name in ([6]cstring{"Solo", "Host", "Resume", "Join", "Watch", "Rejoin"}) {
-        button := cast(gd.Base_Button)gd.get_node(self.owner, fmt.tprintf("UI/Lobby/Scroll/Layout/Doors/%s", name))
+        button := gd.get_node_as(self.owner, fmt.tprintf("UI/Lobby/Scroll/Layout/Doors/%s", name), gd.Base_Button)
         gd.base_button_set_disabled(button, connected || o.party.active || !o.party.recent_loaded || self.pending_open)
     }
 
     gd.set_string(gd.get_node(self.owner, "UI/Lobby/Scroll/Layout/Doors/Host"), "text", "Create party")
     gd.set_string(gd.get_node(self.owner, "UI/Lobby/Scroll/Layout/Doors/Join"), "text", "Join party")
     gd.line_edit_set_editable(
-        cast(gd.Line_Edit)gd.get_node(self.owner, "UI/Lobby/Scroll/Layout/Party/Code"),
+        gd.get_node_as(self.owner, "UI/Lobby/Scroll/Layout/Party/Code", gd.Line_Edit),
         !connected && !o.party.active,
     )
     gd.canvas_item_set_visible(
-        cast(gd.Canvas_Item)gd.get_node(self.owner, "UI/Lobby/Scroll/Layout/Party/CopyInvite"),
+        gd.get_node_as(self.owner, "UI/Lobby/Scroll/Layout/Party/CopyInvite", gd.Canvas_Item),
         o.party.invited,
     )
     message := rgd.party_message(&o.party)

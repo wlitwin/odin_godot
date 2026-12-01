@@ -51,7 +51,7 @@ exercise2 :: proc(self: ^RotationProbe) -> bool {
         return false
     }
 
-    skin := cast(gd.Node2d)gd.get_node(node, "Look")
+    skin := gd.get_node_as(node, "Look", gd.Node2d)
     gd.node2d_set_position(skin, {3, 4})
     gd.node2d_set_rotation(skin, 0.2)
     body := &self.body2[0]
@@ -147,7 +147,7 @@ exercise3 :: proc(self: ^RotationProbe) -> bool {
         return false
     }
 
-    skin := cast(gd.Node3d)gd.get_node(node, "Look")
+    skin := gd.get_node_as(node, "Look", gd.Node3d)
     origin := [3]f32{0.3, 0.4, 0.2}
     rest := transmute(gd.Quaternion)yaw(0.2)
     gd.node3d_set_position(skin, origin)

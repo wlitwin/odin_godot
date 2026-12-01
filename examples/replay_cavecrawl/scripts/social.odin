@@ -26,9 +26,10 @@ social_ready :: proc(self: ^ReplayCave) {
 
     for row in 0 ..< game.SEATS {
         for column in 0 ..< 8 {
-            self.score_cells[row][column] = cast(gd.Label)gd.get_node(
+            self.score_cells[row][column] = gd.get_node_as(
                 self.owner,
                 fmt.tprintf("Social/Scoreboard/Column/Grid/Row%d_%d", row, column),
+                gd.Label,
             )
         }
     }

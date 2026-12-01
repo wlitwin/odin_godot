@@ -46,7 +46,7 @@ feedback_rings :: proc(self: ^ReplayQuickdraw) {
             h := self.feedback.health[i]
             flashing := h.left > 0 && h.life == player.life
             color := flashing ? gd.Color{1, 0.25, 0.2, 1} : player.hp > 0 ? colors[i] : gd.Color{0.35, 0.32, 0.3, 0.55}
-            gd.canvas_item_set_self_modulate(cast(gd.Canvas_Item)gd.get_node(node, "Skin"), color)
+            gd.canvas_item_set_self_modulate(gd.get_node_as(node, "Skin", gd.Canvas_Item), color)
         }
     }
 

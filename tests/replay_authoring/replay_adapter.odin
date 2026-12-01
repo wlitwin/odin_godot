@@ -71,7 +71,7 @@ replay_scrapyard_authoring_down :: proc(self: ^ReplayScrapyard, seat: gd.Int) ->
 
 @(gd_method)
 replay_scrapyard_authoring_prompt :: proc(self: ^ReplayScrapyard) -> string {
-    value := gd.label_get_text(cast(gd.Label)gd.get_node(self.owner, "UI/CombatHUD/Prompt"))
+    value := gd.label_get_text(gd.get_node_as(self.owner, "UI/CombatHUD/Prompt", gd.Label))
     defer gd.free_string(value)
     return gd.gd_string_to_odin(value)
 }

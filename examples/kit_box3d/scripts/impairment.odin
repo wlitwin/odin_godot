@@ -142,7 +142,7 @@ scene_impairment_reject :: proc(
         meter.live_bytes,
         stats_ok && ms == bg.OK,
     )
-    label := cast(gd.Label)gd.get_node(node, "HUD/Status")
+    label := gd.get_node_as(node, "HUD/Status", gd.Label)
     gd.set_text(label, fmt.tprintf("HOLD / impairment %v field %d / no transport or physics opened", error, field))
 
     if gd.env_string("B3_ROLE", "") != "" {

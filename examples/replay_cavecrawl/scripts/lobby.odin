@@ -206,7 +206,7 @@ lobby_frame :: proc(self: ^ReplayCave) {
         won ? "THE CAVE IS CONQUERED" : "GATHER THE PARTY",
     )
     gd.control_set_offset(self.lobby_panel, .Top, won ? 530 : 235)
-    gd.canvas_item_set_visible(cast(gd.Canvas_Item)gd.get_node(self.owner, "Lobby/Panel/Column/NameLabel"), !won)
+    gd.canvas_item_set_visible(gd.get_node_as(self.owner, "Lobby/Panel/Column/NameLabel", gd.Canvas_Item), !won)
     gd.canvas_item_set_visible(self.lobby_name, !won)
     gd.canvas_item_set_visible(self.lobby_roster, !won)
 
@@ -216,21 +216,21 @@ lobby_frame :: proc(self: ^ReplayCave) {
 
     gd.canvas_item_set_visible(self.lobby_panel, !playing || self.lobby_menu_open)
     gd.canvas_item_set_visible(
-        cast(gd.Canvas_Item)gd.get_node(self.owner, "Lobby/Panel/Column/Buttons/Leave"),
+        gd.get_node_as(self.owner, "Lobby/Panel/Column/Buttons/Leave", gd.Canvas_Item),
         self.ready,
     )
     gd.canvas_item_set_visible(self.stage, available && frame.state.lobby.phase == .Playing)
     gd.canvas_item_set_visible(self.inventory, available && frame.state.lobby.phase == .Playing)
     gd.canvas_item_set_visible(self.prompt, available && frame.state.lobby.phase == .Playing)
     gd.canvas_item_set_visible(
-        cast(gd.Canvas_Item)gd.get_node(self.owner, "Help"),
+        gd.get_node_as(self.owner, "Help", gd.Canvas_Item),
         available && frame.state.lobby.phase == .Playing,
     )
-    gd.canvas_item_set_visible(cast(gd.Canvas_Item)gd.get_node(self.owner, "Social/Chat"), self.ready)
+    gd.canvas_item_set_visible(gd.get_node_as(self.owner, "Social/Chat", gd.Canvas_Item), self.ready)
     configured := cave_int("REPLAY_CAVE_COORD_PORT", 0) > 0 || cave_param("REPLAY_CAVE_COORD_URL", "") != ""
 
     for name in ([4]cstring{"Solo", "Host", "Join", "Resume"}) {
-        button := cast(gd.Base_Button)gd.get_node(self.owner, fmt.tprintf("Lobby/Panel/Column/Buttons/%s", name))
+        button := gd.get_node_as(self.owner, fmt.tprintf("Lobby/Panel/Column/Buttons/%s", name), gd.Base_Button)
         visible := !self.ready
 
         if string(name) == "Resume" {
@@ -252,8 +252,8 @@ lobby_frame :: proc(self: ^ReplayCave) {
         gd.set_string(self.lobby_status, "text", "Play solo, or open a room invite to play with friends.")
     }
 
-    ready_button := cast(gd.Base_Button)gd.get_node(self.owner, "Lobby/Panel/Column/Buttons/Ready")
-    start_button := cast(gd.Button)gd.get_node(self.owner, "Lobby/Panel/Column/Buttons/Start")
+    ready_button := gd.get_node_as(self.owner, "Lobby/Panel/Column/Buttons/Ready", gd.Base_Button)
+    start_button := gd.get_node_as(self.owner, "Lobby/Panel/Column/Buttons/Start", gd.Button)
     gd.canvas_item_set_visible(ready_button, available && frame.state.lobby.phase == .Waiting)
     seat := rgd.session_seat(self.session)
     leader := available && seat != 0 && frame.state.lobby.leader == seat
@@ -312,7 +312,7 @@ lobby_frame :: proc(self: ^ReplayCave) {
 
     when !gd.IS_WEB {
         gd.canvas_item_set_visible(
-            cast(gd.Canvas_Item)gd.get_node(self.owner, "Lobby/Panel/Column/Buttons/Save"),
+            gd.get_node_as(self.owner, "Lobby/Panel/Column/Buttons/Save", gd.Canvas_Item),
             self.ready && self.session.authority && !self.room.ready,
         )
     }

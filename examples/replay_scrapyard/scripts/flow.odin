@@ -14,9 +14,10 @@ flow_ready :: proc(self: ^ReplayScrapyard) {
 
     for row in 0 ..< game.SEATS {
         for column in 0 ..< 8 {
-            self.tally_cells[row][column] = cast(gd.Label)gd.get_node(
+            self.tally_cells[row][column] = gd.get_node_as(
                 self.owner,
                 fmt.tprintf("UI/Tally/Column/Grid/Row%d_%d", row, column),
+                gd.Label,
             )
         }
     }
@@ -38,7 +39,7 @@ flow_menu_set :: proc(self: ^ReplayScrapyard, open: bool) {
     gd.canvas_item_set_visible(self.menu_veil, open)
 
     if open {
-        gd.control_grab_focus(cast(gd.Control)gd.get_node(self.owner, "UI/Menu/Scroll/Column/Resume"), false)
+        gd.control_grab_focus(gd.get_node_as(self.owner, "UI/Menu/Scroll/Column/Resume", gd.Control), false)
     } else {
         gd.viewport_gui_release_focus(gd.node_get_viewport(self.owner))
         self.menu_input_guard = true
@@ -129,7 +130,7 @@ flow_paint :: proc(self: ^ReplayScrapyard, w: ^game.World) {
     if self.menu_open {
         seat := rgd.session_seat(self.session)
         gd.texture_rect_set_texture(self.spray_preview, seat > 0 ? self.spray_rigs[seat - 1].texture : nil)
-        button := cast(gd.Base_Button)gd.get_node(self.owner, "UI/Menu/Scroll/Column/Save")
+        button := gd.get_node_as(self.owner, "UI/Menu/Scroll/Column/Save", gd.Base_Button)
         gd.base_button_set_disabled(
             button,
             !self.session.ready ||

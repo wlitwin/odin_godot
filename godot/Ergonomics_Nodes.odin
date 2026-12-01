@@ -1,11 +1,15 @@
 package godot
 
+import "base:intrinsics"
+import "core:fmt"
+
 // Ergonomic helpers for Node tree operations — hand-written and owned here (binding
 // regeneration only rewrites *.gen.odin).
 //
 // These helpers take `Node`, so any node handle (a script's `self.owner`, a `Node2d`, a
 // `Label`) passes without a cast. A returned `Node` converts to a derived class only by
-// an explicit downcast: `cast(Label)n` (unchecked) or `cast_class(n, Label)` (checked).
+// an explicit downcast: `cast(Label)n` (unchecked), `cast_class(n, Label)` (checked), or
+// `get_node_as(node, path, Label)` to look a node up and check its class in one step.
 //
 // Group names and scene paths may be any Odin string (see the STRINGS note in
 // Ergonomics.odin).
@@ -17,6 +21,38 @@ get_node :: proc "contextless" (node: Node, path: string) -> Node {
     np := new_node_path_odin(path)
     defer free_node_path(np)
     return node_get_node(node, np)
+}
+
+// get_node_as returns the node at `path` as a `C` handle. It returns nil when no node is
+// there, which the engine reports, or when the node is not a `C`, which this reports with
+// the path and both class names.
+//
+//     score := gd.get_node_as(self.owner, "Hud/Score", gd.Label)
+get_node_as :: proc(node: Node, path: string, $C: typeid) -> C where intrinsics.type_is_pointer(C),
+    intrinsics.type_is_subtype_of(intrinsics.type_elem_type(C), Node_Class) {
+    found := get_node(node, path)
+
+    if found == nil {
+        return nil
+    }
+
+    if result, ok := cast_class(found, C); ok {
+        return result
+    }
+
+    actual := object_get_class(found)
+    wanted := new_string_string_name(class_name_ref(C)^)
+    defer free_string(actual)
+    defer free_string(wanted)
+    error(
+        fmt.tprintf(
+            "get_node_as %q: the node is a %v, not a %v",
+            path,
+            gd_string_to_odin(actual),
+            gd_string_to_odin(wanted),
+        ),
+    )
+    return nil
 }
 
 // add_child parents `child` under `parent`, hiding the force_readable_name + internal-mode
