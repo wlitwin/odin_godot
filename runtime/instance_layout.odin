@@ -44,7 +44,7 @@ layout_type :: proc "contextless" (walk: ^Layout_Walk, ti: ^runtime.Type_Info) {
     cursor := ti
 
     for {
-        named, ok := cursor.variant.(runtime.Type_Info_Named)
+        named, ok := cursor.variant.(^runtime.Type_Info_Named)
 
         if !ok {
             break
@@ -88,47 +88,47 @@ layout_type :: proc "contextless" (walk: ^Layout_Walk, ti: ^runtime.Type_Info) {
     defer walk.depth -= 1
 
     #partial switch value in base.variant {
-    case runtime.Type_Info_Integer:
+    case ^runtime.Type_Info_Integer:
         layout_word(walk, 10)
         layout_word(walk, u64(value.signed))
         layout_word(walk, u64(value.endianness))
-    case runtime.Type_Info_Rune:
+    case ^runtime.Type_Info_Rune:
         layout_word(walk, 11)
-    case runtime.Type_Info_Float:
+    case ^runtime.Type_Info_Float:
         layout_word(walk, 12)
         layout_word(walk, u64(value.endianness))
-    case runtime.Type_Info_Complex:
+    case ^runtime.Type_Info_Complex:
         layout_word(walk, 13)
-    case runtime.Type_Info_Quaternion:
+    case ^runtime.Type_Info_Quaternion:
         layout_word(walk, 14)
-    case runtime.Type_Info_String:
+    case ^runtime.Type_Info_String:
         layout_word(walk, 15)
         layout_word(walk, u64(value.is_cstring))
         layout_word(walk, u64(value.encoding))
-    case runtime.Type_Info_Boolean:
+    case ^runtime.Type_Info_Boolean:
         layout_word(walk, 16)
-    case runtime.Type_Info_Any:
+    case ^runtime.Type_Info_Any:
         layout_word(walk, 17)
-    case runtime.Type_Info_Type_Id:
+    case ^runtime.Type_Info_Type_Id:
         layout_word(walk, 18)
-    case runtime.Type_Info_Pointer:
+    case ^runtime.Type_Info_Pointer:
         layout_word(walk, 19)
         layout_type(walk, value.elem)
-    case runtime.Type_Info_Multi_Pointer:
+    case ^runtime.Type_Info_Multi_Pointer:
         layout_word(walk, 20)
         layout_type(walk, value.elem)
-    case runtime.Type_Info_Procedure:
+    case ^runtime.Type_Info_Procedure:
         layout_word(walk, 21)
         layout_word(walk, u64(value.variadic))
         layout_word(walk, u64(value.convention))
         layout_type(walk, value.params)
         layout_type(walk, value.results)
-    case runtime.Type_Info_Array:
+    case ^runtime.Type_Info_Array:
         layout_word(walk, 22)
         layout_word(walk, u64(value.count))
         layout_word(walk, u64(value.elem_size))
         layout_type(walk, value.elem)
-    case runtime.Type_Info_Enumerated_Array:
+    case ^runtime.Type_Info_Enumerated_Array:
         layout_word(walk, 23)
         layout_word(walk, u64(value.count))
         layout_word(walk, u64(value.elem_size))
@@ -137,22 +137,22 @@ layout_type :: proc "contextless" (walk: ^Layout_Walk, ti: ^runtime.Type_Info) {
         layout_word(walk, u64(value.is_sparse))
         layout_type(walk, value.index)
         layout_type(walk, value.elem)
-    case runtime.Type_Info_Dynamic_Array:
+    case ^runtime.Type_Info_Dynamic_Array:
         layout_word(walk, 24)
         layout_word(walk, u64(value.elem_size))
         layout_type(walk, value.elem)
-    case runtime.Type_Info_Slice:
+    case ^runtime.Type_Info_Slice:
         layout_word(walk, 25)
         layout_word(walk, u64(value.elem_size))
         layout_type(walk, value.elem)
-    case runtime.Type_Info_Parameters:
+    case ^runtime.Type_Info_Parameters:
         layout_word(walk, 26)
         layout_word(walk, u64(len(value.types)))
 
         for element in value.types {
             layout_type(walk, element)
         }
-    case runtime.Type_Info_Struct:
+    case ^runtime.Type_Info_Struct:
         layout_word(walk, 27)
         layout_word(walk, u64(value.field_count))
         layout_word(walk, u64(transmute(u8)value.flags))
@@ -168,7 +168,7 @@ layout_type :: proc "contextless" (walk: ^Layout_Walk, ti: ^runtime.Type_Info) {
             layout_word(walk, u64(value.offsets[index]))
             layout_type(walk, value.types[index])
         }
-    case runtime.Type_Info_Union:
+    case ^runtime.Type_Info_Union:
         layout_word(walk, 28)
         layout_word(walk, u64(value.tag_offset))
         layout_word(walk, u64(value.custom_align))
@@ -180,7 +180,7 @@ layout_type :: proc "contextless" (walk: ^Layout_Walk, ti: ^runtime.Type_Info) {
         for element in value.variants {
             layout_type(walk, element)
         }
-    case runtime.Type_Info_Enum:
+    case ^runtime.Type_Info_Enum:
         layout_word(walk, 29)
         layout_type(walk, value.base)
         layout_word(walk, u64(len(value.names)))
@@ -189,23 +189,23 @@ layout_type :: proc "contextless" (walk: ^Layout_Walk, ti: ^runtime.Type_Info) {
             layout_string(walk, name)
             layout_word(walk, transmute(u64)value.values[index])
         }
-    case runtime.Type_Info_Map:
+    case ^runtime.Type_Info_Map:
         layout_word(walk, 30)
         layout_type(walk, value.key)
         layout_type(walk, value.value)
-    case runtime.Type_Info_Bit_Set:
+    case ^runtime.Type_Info_Bit_Set:
         layout_word(walk, 31)
         layout_word(walk, u64(value.explicit_underlying))
         layout_word(walk, transmute(u64)value.lower)
         layout_word(walk, transmute(u64)value.upper)
         layout_type(walk, value.elem)
         layout_type(walk, value.underlying)
-    case runtime.Type_Info_Simd_Vector:
+    case ^runtime.Type_Info_Simd_Vector:
         layout_word(walk, 32)
         layout_word(walk, u64(value.elem_size))
         layout_word(walk, u64(value.count))
         layout_type(walk, value.elem)
-    case runtime.Type_Info_Matrix:
+    case ^runtime.Type_Info_Matrix:
         layout_word(walk, 33)
         layout_word(walk, u64(value.elem_size))
         layout_word(walk, u64(value.elem_stride))
@@ -213,10 +213,10 @@ layout_type :: proc "contextless" (walk: ^Layout_Walk, ti: ^runtime.Type_Info) {
         layout_word(walk, u64(value.column_count))
         layout_word(walk, u64(value.layout))
         layout_type(walk, value.elem)
-    case runtime.Type_Info_Soa_Pointer:
+    case ^runtime.Type_Info_Soa_Pointer:
         layout_word(walk, 34)
         layout_type(walk, value.elem)
-    case runtime.Type_Info_Bit_Field:
+    case ^runtime.Type_Info_Bit_Field:
         layout_word(walk, 35)
         layout_type(walk, value.backing_type)
         layout_word(walk, u64(value.field_count))
@@ -227,7 +227,7 @@ layout_type :: proc "contextless" (walk: ^Layout_Walk, ti: ^runtime.Type_Info) {
             layout_word(walk, u64(value.bit_offsets[index]))
             layout_type(walk, value.types[index])
         }
-    case runtime.Type_Info_Fixed_Capacity_Dynamic_Array:
+    case ^runtime.Type_Info_Fixed_Capacity_Dynamic_Array:
         layout_word(walk, 36)
         layout_word(walk, u64(value.elem_size))
         layout_word(walk, u64(value.capacity))

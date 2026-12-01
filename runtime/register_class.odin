@@ -129,15 +129,15 @@ type_has_generation_bound_state :: proc "contextless" (
 
     // These values can retain metadata allocated in the scripts DLL, even
     // though their headers have the same physical layout in another image.
-    if _, ok := base.variant.(runtime.Type_Info_Any); ok {
+    if _, ok := base.variant.(^runtime.Type_Info_Any); ok {
         return true
     }
 
-    if _, ok := base.variant.(runtime.Type_Info_Type_Id); ok {
+    if _, ok := base.variant.(^runtime.Type_Info_Type_Id); ok {
         return true
     }
 
-    if p, ok := base.variant.(runtime.Type_Info_Pointer); ok {
+    if p, ok := base.variant.(^runtime.Type_Info_Pointer); ok {
         // `distinct rawptr` reaches this branch with a nil element. A pointer directly
         // to a procedure can likewise preserve an old entry point; ordinary typed
         // pointers are borrowed data/script references whose target owns its lease.
@@ -145,16 +145,16 @@ type_has_generation_bound_state :: proc "contextless" (
             return true
         }
 
-        _, points_to_proc := runtime.type_info_base(p.elem).variant.(runtime.Type_Info_Procedure)
+        _, points_to_proc := runtime.type_info_base(p.elem).variant.(^runtime.Type_Info_Procedure)
         return points_to_proc
     }
 
-    if p, ok := base.variant.(runtime.Type_Info_Multi_Pointer); ok {
+    if p, ok := base.variant.(^runtime.Type_Info_Multi_Pointer); ok {
         if p.elem == nil {
             return true
         }
 
-        _, points_to_proc := runtime.type_info_base(p.elem).variant.(runtime.Type_Info_Procedure)
+        _, points_to_proc := runtime.type_info_base(p.elem).variant.(^runtime.Type_Info_Procedure)
         return points_to_proc
     }
 
@@ -175,38 +175,38 @@ type_has_generation_bound_state :: proc "contextless" (
     seen[seen_count^] = base
     seen_count^ += 1
 
-    if _, ok := base.variant.(runtime.Type_Info_Procedure); ok {
+    if _, ok := base.variant.(^runtime.Type_Info_Procedure); ok {
         return true
     }
 
-    if a, ok := base.variant.(runtime.Type_Info_Array); ok {
+    if a, ok := base.variant.(^runtime.Type_Info_Array); ok {
         return type_has_generation_bound_state(a.elem, seen, seen_count)
     }
 
-    if a, ok := base.variant.(runtime.Type_Info_Enumerated_Array); ok {
+    if a, ok := base.variant.(^runtime.Type_Info_Enumerated_Array); ok {
         return type_has_generation_bound_state(a.elem, seen, seen_count)
     }
 
-    if a, ok := base.variant.(runtime.Type_Info_Dynamic_Array); ok {
+    if a, ok := base.variant.(^runtime.Type_Info_Dynamic_Array); ok {
         return type_has_generation_bound_state(a.elem, seen, seen_count)
     }
 
-    if a, ok := base.variant.(runtime.Type_Info_Fixed_Capacity_Dynamic_Array); ok {
+    if a, ok := base.variant.(^runtime.Type_Info_Fixed_Capacity_Dynamic_Array); ok {
         return type_has_generation_bound_state(a.elem, seen, seen_count)
     }
 
-    if s, ok := base.variant.(runtime.Type_Info_Slice); ok {
+    if s, ok := base.variant.(^runtime.Type_Info_Slice); ok {
         return type_has_generation_bound_state(s.elem, seen, seen_count)
     }
 
-    if m, ok := base.variant.(runtime.Type_Info_Map); ok {
+    if m, ok := base.variant.(^runtime.Type_Info_Map); ok {
         return(
             type_has_generation_bound_state(m.key, seen, seen_count) ||
             type_has_generation_bound_state(m.value, seen, seen_count) \
         )
     }
 
-    if st, ok := base.variant.(runtime.Type_Info_Struct); ok {
+    if st, ok := base.variant.(^runtime.Type_Info_Struct); ok {
         for i in 0 ..< int(st.field_count) {
             if type_has_generation_bound_state(st.types[i], seen, seen_count) {
                 return true
@@ -216,7 +216,7 @@ type_has_generation_bound_state :: proc "contextless" (
         return false
     }
 
-    if u, ok := base.variant.(runtime.Type_Info_Union); ok {
+    if u, ok := base.variant.(^runtime.Type_Info_Union); ok {
         for v in u.variants {
             if type_has_generation_bound_state(v, seen, seen_count) {
                 return true
@@ -262,7 +262,7 @@ reflect_class_desc :: proc "contextless" (id: typeid, info: Class_Info) -> Class
     seen: [128]^runtime.Type_Info
     seen_count := 0
     desc.generation_bound_state = b8(type_has_generation_bound_state(ti, &seen, &seen_count))
-    st, is_struct := runtime.type_info_base(ti).variant.(runtime.Type_Info_Struct)
+    st, is_struct := runtime.type_info_base(ti).variant.(^runtime.Type_Info_Struct)
 
     if !is_struct {
         record_error(info.name, nil, "registered type is not a struct")
@@ -324,7 +324,13 @@ reflect_class_desc :: proc "contextless" (id: typeid, info: Class_Info) -> Class
 // by scriptgen's Entity_Desc — walk_field returns early for them — so nesting them changes
 // nothing at runtime.)
 @(private = "file")
-walk_members :: proc(info: Class_Info, st: runtime.Type_Info_Struct, base: uintptr, prefix: string, skip_owner: bool) {
+walk_members :: proc(
+    info: Class_Info,
+    st: ^runtime.Type_Info_Struct,
+    base: uintptr,
+    prefix: string,
+    skip_owner: bool,
+) {
     for i in 0 ..< int(st.field_count) {
         if skip_owner && i == 0 {
             continue
@@ -359,8 +365,8 @@ walk_members :: proc(info: Class_Info, st: runtime.Type_Info_Struct, base: uintp
             continue
         }
 
-        if sub, ok := runtime.type_info_base(st.types[i]).variant.(runtime.Type_Info_Struct); ok {
-            sub_prefix := st.usings[i] ? prefix : strings.concatenate({prefix, st.names[i], "_"})
+        if sub, ok := runtime.type_info_base(st.types[i]).variant.(^runtime.Type_Info_Struct); ok {
+            sub_prefix := .Subtype in st.field_flags[i] ? prefix : strings.concatenate({prefix, st.names[i], "_"})
             walk_members(info, sub, base + st.offsets[i], sub_prefix, false)
         }
     }
@@ -477,7 +483,7 @@ walk_field :: proc(info: Class_Info, fname: string, fti: ^runtime.Type_Info, off
         elem_ti := fti
         count := 0
 
-        if ai, is_arr := runtime.type_info_base(fti).variant.(runtime.Type_Info_Array); is_arr && ai.elem != nil {
+        if ai, is_arr := runtime.type_info_base(fti).variant.(^runtime.Type_Info_Array); is_arr && ai.elem != nil {
             elem_ti = ai.elem
             count = ai.count
 
@@ -523,9 +529,9 @@ walk_field :: proc(info: Class_Info, fname: string, fti: ^runtime.Type_Info, off
         // confusion wearing a passing build.
         script_id: typeid
 
-        if pi, is_ptr := runtime.type_info_base(elem_ti).variant.(runtime.Type_Info_Pointer);
+        if pi, is_ptr := runtime.type_info_base(elem_ti).variant.(^runtime.Type_Info_Pointer);
            is_ptr && pi.elem != nil {
-            if _, is_st := runtime.type_info_base(pi.elem).variant.(runtime.Type_Info_Struct); is_st {
+            if _, is_st := runtime.type_info_base(pi.elem).variant.(^runtime.Type_Info_Struct); is_st {
                 script_id = pi.elem.id
             }
         }
@@ -853,7 +859,7 @@ walk_field :: proc(info: Class_Info, fname: string, fti: ^runtime.Type_Info, off
 // through the same variant_type_for every export uses (no rendered-name parsing).
 @(private = "file")
 signal_field_args :: proc(fti: ^runtime.Type_Info) -> (arg_tis: []^runtime.Type_Info, is_signal: bool) {
-    named, is_named := fti.variant.(runtime.Type_Info_Named)
+    named, is_named := fti.variant.(^runtime.Type_Info_Named)
 
     if !is_named {
         return nil, false
@@ -875,19 +881,19 @@ signal_field_args :: proc(fti: ^runtime.Type_Info) -> (arg_tis: []^runtime.Type_
         return nil, false
     }
 
-    st, sok := runtime.type_info_base(fti).variant.(runtime.Type_Info_Struct)
+    st, sok := runtime.type_info_base(fti).variant.(^runtime.Type_Info_Struct)
 
     if !sok || st.field_count != 1 || st.names[0] != "_marker" {
         return nil, false
     }
 
-    ptr, pok := runtime.type_info_base(st.types[0]).variant.(runtime.Type_Info_Pointer)
+    ptr, pok := runtime.type_info_base(st.types[0]).variant.(^runtime.Type_Info_Pointer)
 
     if !pok {
         return nil, false
     }
 
-    inner, iok := runtime.type_info_base(ptr.elem).variant.(runtime.Type_Info_Struct)
+    inner, iok := runtime.type_info_base(ptr.elem).variant.(^runtime.Type_Info_Struct)
 
     if !iok {
         return nil, false
@@ -904,19 +910,19 @@ signal_field_args :: proc(fti: ^runtime.Type_Info) -> (arg_tis: []^runtime.Type_
 // registration error, never a silently skipped field.
 @(private = "file")
 signal_n_payload :: proc(fti: ^runtime.Type_Info) -> (payload: ^runtime.Type_Info, is_signal_n: bool) {
-    named, is_named := fti.variant.(runtime.Type_Info_Named)
+    named, is_named := fti.variant.(^runtime.Type_Info_Named)
 
     if !is_named || !strings.has_prefix(named.name, "SignalN($P=") {
         return nil, false
     }
 
-    st, sok := runtime.type_info_base(fti).variant.(runtime.Type_Info_Struct)
+    st, sok := runtime.type_info_base(fti).variant.(^runtime.Type_Info_Struct)
 
     if !sok || st.field_count != 1 || st.names[0] != "_marker" {
         return nil, false
     }
 
-    ptr, pok := runtime.type_info_base(st.types[0]).variant.(runtime.Type_Info_Pointer)
+    ptr, pok := runtime.type_info_base(st.types[0]).variant.(^runtime.Type_Info_Pointer)
 
     if !pok {
         return nil, false
@@ -1099,7 +1105,7 @@ walk_signal_n_field :: proc(info: Class_Info, fname: string, payload_ti: ^runtim
         return
     }
 
-    inner, iok := runtime.type_info_base(payload_ti).variant.(runtime.Type_Info_Struct)
+    inner, iok := runtime.type_info_base(payload_ti).variant.(^runtime.Type_Info_Struct)
 
     if !iok || .raw_union in inner.flags {
         record_error(
@@ -1272,7 +1278,7 @@ variant_type_for :: proc "contextless" (id: typeid) -> (gdext.Variant_Type, bool
     // (gd.Texture2d = Ref_Counted = ^rawptr), pointers to user resource structs.
     ti := runtime.type_info_base(type_info_of(id))
 
-    if _, is_ptr := ti.variant.(runtime.Type_Info_Pointer); is_ptr {
+    if _, is_ptr := ti.variant.(^runtime.Type_Info_Pointer); is_ptr {
         return .Object, true
     }
 
@@ -1286,7 +1292,7 @@ variant_type_for :: proc "contextless" (id: typeid) -> (gdext.Variant_Type, bool
 // are recovered from that spelling ("i64" / "String, $V=i64", one trailing ')' cut).
 @(private = "file")
 typed_collection_params :: proc "contextless" (id: typeid) -> (kind: gdext.Variant_Type, params: string, ok: bool) {
-    named, is_named := type_info_of(id).variant.(runtime.Type_Info_Named)
+    named, is_named := type_info_of(id).variant.(^runtime.Type_Info_Named)
 
     if !is_named || len(named.name) == 0 || named.name[len(named.name) - 1] != ')' {
         return .Nil, "", false
@@ -1920,7 +1926,7 @@ fixup_onready_script_targets :: proc "contextless" () {
     }
 }
 
-// TEST-ONLY: reset the walk's pools + error table + the CLASS REGISTRY (runtime.odin —
+// TEST-ONLY: reset the walk's pools + error table + the CLASS REGISTRY (^runtime.odin —
 // same package) so `odin test` cases (which share one process) can exercise exhaustion
 // and duplicate-registration without poisoning later cases. Never called in
 // production — a dll's pools/registry live exactly as long as the dll.
