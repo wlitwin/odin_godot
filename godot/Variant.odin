@@ -817,11 +817,7 @@ variant_from_object :: proc "contextless" (from: ^Object) -> (ret: Variant) {
 // variant_from_class wraps the class handle at `from` (`^Label`, `^Resource`, ...) as an
 // Object Variant. A `^Label` does not convert to `^Object` (pointers to handles are not
 // covariant), so the `variant_from` group uses this member for every class handle.
-variant_from_class :: proc "contextless" (
-    from: ^$T,
-) -> (
-    ret: Variant,
-) where intrinsics.type_is_pointer(T) &&
+variant_from_class :: proc "contextless" (from: ^$T) -> (ret: Variant) where intrinsics.type_is_pointer(T),
     intrinsics.type_is_subtype_of(intrinsics.type_elem_type(T), Object_Class) {
     return variant_from_object(cast(^Object)from)
 }
