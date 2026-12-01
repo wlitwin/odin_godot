@@ -32,8 +32,10 @@ Under the injected latency, your own square responds through local prediction.
 The remote square is displayed from delayed authority history (the watched view).
 `$GODOT --headless --path examples/hello_sim -- --role=serve` runs the
 dedicated, avatarless authority. That role selects `.Dedicated_Competitive`
-(`hello_sim_ready` reads it with `kboot.launch_role` before attaching); the
-normal Host path uses `.Listen_Server_Action`, with the same simulation code.
+(`hello_sim_ready` reads it with `kboot.settings_role` before attaching); the
+other roles use the profile chosen in the Inspector's **Session** group,
+Listen-server action, with the same simulation code. The group also holds the
+lobby text and **Min Players**; `hello.tscn` stores their values.
 `--role=solo` plays alone with no network, and `--role=watch` joins as a
 spectator who sees the game but has no square.
 `bash examples/hello_sim/run.sh` checks these headless through generated

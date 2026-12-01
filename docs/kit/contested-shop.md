@@ -74,9 +74,9 @@ script = ExtResource("script")
 
 ## 2. Attach the session and spawn one stand
 
-Replace `scripts/shop_game.odin` with the file below. The root owns the session, communications, and `Boot`, which connects the session to Godot. Declaring `stand_scene` with `entity=Stand:1` gives that scene a stable type ID and generates `stand_spawn`, its command wrappers, and the game's attach and frame procedures. The numeric type ID belongs to the stand *type*. The spawned stand gets its own runtime `net_id`.
+Replace `scripts/shop_game.odin` with the file below. The root owns the session, communications, and `Boot`, which connects the session to Godot. Declaring `stand_scene` with `entity=Stand:1` gives that scene a stable type ID and generates `stand_spawn`, its command wrappers, and the game's attach and frame procedures. The numeric type ID belongs to the stand *type*. The spawned stand gets its own runtime `net_id`. The `session: boot.Settings` field adds a **Session** group to the root's Inspector; the next section saves the lobby title, port and minimum player count there, and the generated attach reads them. Declare it above the `boot` field: in the fields after `boot: boot.Boot`, the name `boot` means that field rather than the imported package, so `boot.Settings` would not compile there.
 
-Because the root has the standard stack (one `Boot`, `Session`, and `Comms`), Kit's [default session flow](boot.md#the-default-session-flow) supplies the lobby handlers. With `env = "SHOP"`, the generated attach reads the `role` launch setting from `SHOP_ROLE` or the `--role` command-line argument: `solo` plays alone with no network, `host` hosts on `SHOP_PORT` or `--port` (default 49512 from `Options.port`), and `join` joins the host at `127.0.0.1` on that port. Without a role the lobby opens with its **Host** and **Join** buttons. `min_players = 1` starts the game as soon as hosting begins. The game writes only `shop_game_on_start`, which the flow calls on the authority.
+Because the root has the standard stack (one `Boot`, `Session`, and `Comms`), Kit's [default session flow](boot.md#the-default-session-flow) supplies the lobby handlers. With `env = "SHOP"`, the generated attach reads the `role` launch setting from `SHOP_ROLE` or the `--role` command-line argument: `solo` plays alone with no network, `host` hosts on `SHOP_PORT` or `--port` (default 49512, the scene's **Port**), and `join` joins the host at `127.0.0.1` on that port. Without a role the lobby opens with its **Host** and **Join** buttons. The scene's **Min Players** of 1 starts the game as soon as hosting begins. The game writes only `shop_game_on_start`, which the flow calls on the authority.
 
 **File `scripts/shop_game.odin`**
 
@@ -93,6 +93,7 @@ import ses "godot:kit/session"
 
 ShopGame :: struct {
     owner:       gd.Node2d,
+    session:     boot.Settings, // above the `boot` field, whose name hides the package below it
     boot:        boot.Boot,
     ses:         ses.Session,
     comms:       com.Comms,
@@ -103,12 +104,11 @@ ShopGame :: struct {
 }
 
 shop_game_ready :: proc(self: ^ShopGame) {
-    // The default session flow reads SHOP_ROLE or `--role` (solo, host or
-    // join) and SHOP_PORT or `--port`, then starts that role.
-    _ = shop_game_net_attach(
-        self,
-        boot.Options{title = "Last Torch", msg_kind = 0, env = "SHOP", port = 49512, min_players = 1},
-    )
+    // The title, port and minimum player count come from the Session group
+    // saved in main.tscn. The default session flow reads SHOP_ROLE or
+    // `--role` (solo, host or join) and SHOP_PORT or `--port`, then starts
+    // that role.
+    _ = shop_game_net_attach(self, boot.Options{msg_kind = 0, env = "SHOP"})
 }
 
 // The default session flow calls this on the authority when solo play or
@@ -187,7 +187,7 @@ The button now calls `stand_buy_cmd(&self.boot, self.stand)`. A client leaves it
 
 ## 3. Assign the factory scene
 
-Replace `main.tscn` below. The two additions are the `PackedScene` resource and the `stand_scene` assignment on the root. In the editor this corresponds to assigning `stand.tscn` in the root's **Stand Scene** property. The authority spawns the instance at runtime. Keep the solo project's `project.godot`, `shared/shop/rule.odin`, `view.gd`, and `purchase.wav`.
+Replace `main.tscn` below. The additions are the `PackedScene` resource, the `stand_scene` assignment and three Session values on the root. In the editor this corresponds to assigning `stand.tscn` in the root's **Stand Scene** property and, in its **Session** group, setting **Title** to `Last Torch`, **Min Players** to 1 and **Port** to 49512. The authority spawns the instance at runtime. Keep the solo project's `project.godot`, `shared/shop/rule.odin`, `view.gd`, and `purchase.wav`.
 
 **File `main.tscn`**
 
@@ -202,6 +202,9 @@ Replace `main.tscn` below. The two additions are the `PackedScene` resource and 
 
 [node name="Shop" type="Node2D"]
 script = ExtResource("game")
+session_title = "Last Torch"
+session_min_players = 1
+session_port = 49512
 stand_scene = ExtResource("stand")
 
 [node name="Sound" type="AudioStreamPlayer" parent="."]

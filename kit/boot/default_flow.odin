@@ -28,7 +28,8 @@ package kit_boot
 // watch dials), `relay` (the join-code relay URL), `code` (a join code to use
 // without the lobby's code field) and `role` (solo, host, join, watch or
 // serve, started by the generated attach). Like every launch setting they
-// need Options.env.
+// need Options.env. When one is unset, Options.port, address, relay and role
+// give the value, and settings_merge fills those from the scene.
 
 import gd "godot:godot"
 import kcomms "godot:kit/comms"
@@ -54,7 +55,8 @@ DEFAULT_PLAYER_NAME :: "player"
 // The seat name of a dedicated authority started by boot_default_serve.
 DEFAULT_SERVER_NAME :: "server"
 
-// What the `role` launch setting asks this instance to do at startup.
+// What the `role` launch setting (or Options.role) asks this instance to do at
+// startup.
 Launch_Role :: enum u8 {
     None, // unset: wait for the lobby's buttons
     Solo, // `solo`: play alone, with no network
@@ -64,15 +66,21 @@ Launch_Role :: enum u8 {
     Serve, // `serve`: run a dedicated authority with no avatar of its own
 }
 
-// The `role` setting of the Boot's launch-setting prefix. An unrecognized
-// value is reported with a warning and reads as .None.
+// The `role` setting of the Boot's launch-setting prefix, else Options.role
+// (which the scene's Session group fills, see settings_merge). An unrecognized
+// setting is reported with a warning and reads as unset.
 boot_role :: proc(b: ^Boot) -> Launch_Role {
-    return launch_role(b.env)
+    if role := launch_role(b.env); role != .None {
+        return role
+    }
+
+    return b.default_role
 }
 
 // The `role` setting for the launch-setting prefix `env` (Options.env),
 // readable before attach: a game that runs a different network profile as a
-// dedicated authority picks it with this before calling its attach.
+// dedicated authority picks it with this before calling its attach. A game
+// with a Settings field uses settings_role, which falls back to the scene's.
 launch_role :: proc(env: string) -> Launch_Role {
     value := launch_setting(env, "role")
 

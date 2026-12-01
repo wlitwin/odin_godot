@@ -43,19 +43,24 @@ godot --path . -- --role=watch
 ```
 
 `godot` above is your Godot executable. Each setting is read from its
-environment variable first, then from its argument:
+environment variable first, then from its argument, then from the **Session**
+group of the root `ReplayStarter` node in the Inspector:
 
-| Environment variable | Argument | Default |
-| --- | --- | --- |
-| `REPLAY_STARTER_ROLE` | `--role` | `solo` (or `host`, `join`, `watch`) |
-| `REPLAY_STARTER_PORT` | `--port` | `49480` |
-| `REPLAY_STARTER_ADDRESS` | `--address` | `127.0.0.1` |
+| Environment variable | Argument | Inspector (Session group) | Initial value |
+| --- | --- | --- | --- |
+| `REPLAY_STARTER_ROLE` | `--role` | **Role** | Solo (or Host, Join, Watch) |
+| `REPLAY_STARTER_PORT` | `--port` | **Port** | `49480` |
+| `REPLAY_STARTER_ADDRESS` | `--address` | **Address** | `127.0.0.1` |
 
-To use another port, give every instance the same one, for example
+The Inspector values are saved in `main.tscn`, so they decide what a plain
+**Run Project** does: set **Role** to Host, for example, and pressing Play
+hosts with no Launch Arguments. A launch setting still wins, which is how the
+two-instance run above gives each window its own role. To use another port,
+change **Port**, or give every instance the same argument, for example
 `-- --role=host --port=49481` and `-- --role=join --port=49481`. The dialog
 splits Launch Arguments at spaces, so values cannot contain spaces. An unknown
-role or an invalid port stops the starter, and the status label and Output name
-the rejected value. These commands are a local networking example, not a public
+role, an invalid port or an empty address to join stops the starter, and the
+status label and Output name the rejected value and where it came from. These commands are a local networking example, not a public
 matchmaking/NAT solution. Browser exports run the default offline model;
 networked browser deployment requires an RTC/Party configuration supplied by
 your game.

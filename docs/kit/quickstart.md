@@ -11,7 +11,9 @@ default Kit stack:
 - reliable replicated fields for shared state; and
 - the default session flow: the stock lobby's Host, Join, Start and chat
   handlers, one avatar per player at the spawn points placed in the scene, and
-  the lobby hiding during play.
+  the lobby hiding during play; and
+- session settings, such as the lobby's title and the minimum player count,
+  edited in the Inspector and saved in the scene.
 
 The game is two files. The complete, buildable sources are
 [`hello.odin`](https://github.com/wlitwin/odin_godot/blob/main/examples/hello_net/scripts/hello.odin)
@@ -73,7 +75,8 @@ $GODOT --path examples/hello_net -- --role=join
 ```
 
 Without `--role`, select **Host** in the first window and **Join** in the
-second.
+second. The **Role** in the game's Session group (section 3) decides what a
+plain run without `--role` does.
 
 If this checkpoint fails, check the build output first, then confirm that both
 processes use the same build and that port `4242` is available.
@@ -135,6 +138,7 @@ HelloNet :: struct {
 	ses:          ksess.Session,
 	comms:        kcomms.Comms,
 	boot:         kboot.Boot,
+	session:      kboot.Settings,
 	player_scene: ^gd.Resource `gd:"entity=actors.Player:1,avatar"`,
 	spawns:       gd.Node2d `gd:"onready=Spawns,spawn_points"`,
 }
@@ -159,6 +163,9 @@ change where squares appear, or add more of them; the code does not change.
 `onready=Spawns` wires the node when the scene is ready, and `spawn_points`
 tells the default session flow to place avatars there.
 
+`session` holds the session settings a designer edits in the Inspector; the
+next section covers them.
+
 Because the struct has exactly one direct `Session`, `Comms`, and `Boot`,
 scriptgen also generates the game-network facade (`hello_net_attach`,
 `hello_net_frame`, `hello_net_detach`) and the
@@ -173,17 +180,7 @@ Set up Kit from the game's `_ready` proc:
 
 ```odin
 hello_net_ready :: proc(self: ^HelloNet) {
-	if !hello_net_attach(
-		self,
-		kboot.Options{
-			title = "HELLO, MULTIPLAYER",
-			status = "Host a room, or join one at localhost",
-			legend = "Arrows move · Enter chat",
-			env = "HELLO",
-			min_players = 1,
-		},
-		kboot.network_profile(.Friends_Coop),
-	) {
+	if !hello_net_attach(self, kboot.Options{env = "HELLO"}) {
 		return
 	}
 }
@@ -195,19 +192,42 @@ connects the lobby's buttons to the handlers. `Options.env = "HELLO"` turns on
 the [launch settings](boot.md#launch-settings) and names their environment
 variables: `HELLO_ROLE`, `HELLO_PORT`, `HELLO_NAME`, `HELLO_TOKEN`, and the link
 simulator variables used later in this guide. Each is also accepted on the
-command line as `--role`, `--port`, and so on. When `role` is set, the attach
-starts that role before it returns: `host` and `join` act exactly as pressing
+command line as `--role`, `--port`, and so on. When `role` is set, or the
+Session group's **Role** below names one, the attach starts that role before
+it returns: `host` and `join` act exactly as pressing
 the button would, `solo` plays alone with no network, `watch` takes a
 spectator seat, and `serve` runs a dedicated server.
 
-`min_players = 1` lets the host start the game as soon as it hosts; players who
-join later get their square when they arrive. With the default of 2, the host
-waits in the lobby and presses **Start** once enough players have joined.
+### Edit the session in the Inspector
 
-`.Friends_Coop` states the trust model: players may author their
-owner-streamed movement, while the host owns reliable shared state and
-validates commands. Omitting the third argument selects the same profile, but
-naming it makes the game's intent visible. Read [Network profiles](profiles.md)
+The `session: kboot.Settings` field gives the root node a **Session** group in
+the Inspector. Open `hello.tscn`, select the root `HelloNet` node, and expand
+the group:
+
+| Row | hello_net's value | Meaning |
+| --- | --- | --- |
+| **Title**, **Status**, **Legend** | `HELLO, MULTIPLAYER`, `Host a room, or join one at localhost`, `Arrows move · Enter chat` | The lobby's title, its first status line, and the control hints shown during play. |
+| **Role** | Lobby | What pressing Play does without a `role` launch setting: show the lobby, or start solo, host, join, watch or serve. |
+| **Min Players** | 1 | The player count at which the host's **Start** button appears. |
+| **Port**, **Address**, **Relay** | 0, empty, empty | Where hosting listens and a join dials (0 and empty mean 4242 and `127.0.0.1`), and the join-code relay. |
+| **Profile**, **Tick Rate** | Friends co-op, 0 | The network profile, and its network ticks per second (0 keeps the profile's). |
+| **Max FPS**, **Keep V-Sync** | 0, off | The development build's frame cap and vsync choice. |
+| **Scenes** | empty | Editor-authored replacements for the stock lobby, chat and scoreboard. |
+
+The values are saved in `hello.tscn` as `session_title`, `session_min_players`
+and so on, and `hello_net_attach` reads them, so changing a row changes the
+game with no code edit. A launch setting wins over the row of the same name:
+`--port` (or `HELLO_PORT`) over **Port**, `--role` over **Role**. A field set
+in code, such as `kboot.Options{env = "HELLO", min_players = 2}`, wins over the
+Inspector too; see [Session settings in the Inspector](boot.md#session-settings-in-the-inspector).
+
+**Min Players** of 1 lets the host start the game as soon as it hosts; players
+who join later get their square when they arrive. With the default of 2, the
+host waits in the lobby and presses **Start** once enough players have joined.
+
+The **Profile** row's Friends co-op (`.Friends_Coop`) states the trust model:
+players may author their owner-streamed movement, while the host owns reliable
+shared state and validates commands. Read [Network profiles](profiles.md)
 before promoting fast state to a server-authoritative simulation or deploying a
 dedicated authority.
 
@@ -215,8 +235,8 @@ dedicated authority.
 
 | Moment | Default behavior |
 | --- | --- |
-| **Host** | From the menu, host on the `port` setting (4242 by default) under the `name` setting, with a join code when a `relay` is configured, then start at once when `min_players` is 1. |
-| **Join** | From the menu, join by code when one was typed in the lobby (or given as the `code` setting) and a relay is configured; otherwise join the `address` setting (127.0.0.1 by default) on the `port` setting. |
+| **Host** | From the menu, host on the `port` setting (else the Session group's **Port**, else 4242) under the `name` setting, with a join code when a `relay` is configured, then start at once when **Min Players** is 1. |
+| **Join** | From the menu, join by code when one was typed in the lobby (or given as the `code` setting) and a relay is configured; otherwise join the `address` setting (else **Address**, else 127.0.0.1) on the same port. |
 | **Start** | Once, on the host: spawn one avatar for every connected player (not spectators, not a dedicated server), then start replicating. |
 | **Chat** | Send the chat box's text, except from the menu. |
 | A player joins mid-game | The host spawns their avatar unless they are reclaiming a seat they already had. |

@@ -8,6 +8,9 @@
 
 [node name="Shop" type="Node2D"]
 script = ExtResource("game")
+session_title = "Last Torch"
+session_min_players = 1
+session_port = 49512
 stand_scene = ExtResource("stand")
 
 [node name="Sound" type="AudioStreamPlayer" parent="."]

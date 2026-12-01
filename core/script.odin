@@ -496,16 +496,16 @@ default_variant_for :: proc "contextless" (ex: rt.Export) -> godot.Variant {
 }
 
 // Build a GROUP/SUBGROUP marker Dictionary (richer-authoring #2) for the script-level /
-// placeholder property lists. NIL type, the group label as `name`, empty `hint_string`
-// prefix, and the GROUP or SUBGROUP usage flag.
+// placeholder property lists. NIL type, the group label as `name`, the property-name
+// prefix as `hint_string` ("" for a top-level group), and the GROUP or SUBGROUP usage flag.
 @(private = "file")
-make_group_info :: proc "contextless" (name: cstring, usage: i64) -> godot.Dictionary {
+make_group_info :: proc "contextless" (name: cstring, prefix: cstring, usage: i64) -> godot.Dictionary {
     d := godot.new_dictionary_default()
     dict_set(&d, "name", v_str(name))
     dict_set(&d, "class_name", v_sn(""))
     dict_set(&d, "type", v_i64(0)) // Variant type NIL
     dict_set(&d, "hint", v_i64(0))
-    dict_set(&d, "hint_string", v_str(""))
+    dict_set(&d, "hint_string", v_str(prefix == nil ? "" : prefix))
     dict_set(&d, "usage", v_i64(usage))
     return d
 }
@@ -515,13 +515,13 @@ make_group_info :: proc "contextless" (name: cstring, usage: i64) -> godot.Dicti
 @(private = "file")
 push_group_markers :: proc "contextless" (arr: ^godot.Array, ex: rt.Export) {
     if ex.group != nil {
-        gi := make_group_info(ex.group, PROPERTY_USAGE_GROUP)
+        gi := make_group_info(ex.group, ex.group_prefix, PROPERTY_USAGE_GROUP)
         gv := godot.variant_from_dictionary(&gi)
         godot.array_push_back(arr, gv)
     }
 
     if ex.subgroup != nil {
-        si := make_group_info(ex.subgroup, PROPERTY_USAGE_SUBGROUP)
+        si := make_group_info(ex.subgroup, ex.group_prefix, PROPERTY_USAGE_SUBGROUP)
         sv := godot.variant_from_dictionary(&si)
         godot.array_push_back(arr, sv)
     }

@@ -349,7 +349,7 @@ walk_members :: proc(info: Class_Info, st: runtime.Type_Info_Struct, base: uintp
         }
 
         if has {
-            walk_field(info, name, st.types[i], base + st.offsets[i], tag)
+            walk_field(info, name, prefix, st.types[i], base + st.offsets[i], tag)
             continue
         }
 
@@ -438,9 +438,17 @@ scan_onready_template :: proc "contextless" (path: string) -> (tmpl_at: int, tmp
 // One tagged field -> an Export or Onready pool entry (or a recorded error). Ports
 // scriptgen's tag grammar verbatim: the first comma-separated token selects the kind
 // (`export` / `onready=PATH`), the rest are group/subgroup/default/get/set plus at
-// most one hint spec.
+// most one hint spec. `prefix` is the nesting prefix `fname` already carries (""
+// at the top level); a group or subgroup declared here carries it as its prefix.
 @(private = "file")
-walk_field :: proc(info: Class_Info, fname: string, fti: ^runtime.Type_Info, offset: uintptr, tag: string) {
+walk_field :: proc(
+    info: Class_Info,
+    fname: string,
+    prefix: string,
+    fti: ^runtime.Type_Info,
+    offset: uintptr,
+    tag: string,
+) {
     cls := info.name
     name_c, name_ok := pool_cstr(fname)
 
@@ -760,6 +768,17 @@ walk_field :: proc(info: Class_Info, fname: string, fti: ^runtime.Type_Info, off
                 ex.hint = h
                 ex.hint_string = hs
             }
+        }
+    }
+
+    // A group opened inside a plain-embedded struct (`session: Settings` with
+    // `group=Session` on a member) names its members `session_<leaf>`. The marker
+    // carries that prefix so the Inspector rows read "Title", not "Session Title".
+    if prefix != "" && (ex.group != nil || ex.subgroup != nil) {
+        if p, pok := pool_cstr(prefix); pok {
+            ex.group_prefix = p
+        } else {
+            record_error(cls, name_c, "registration name pool exhausted — group prefix dropped")
         }
     }
 

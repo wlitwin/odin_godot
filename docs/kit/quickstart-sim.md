@@ -118,11 +118,12 @@ Add a lane beside the existing session components:
 
 ```odin
 HelloSim :: struct {
-	owner: gd.Node2d,
-	ses:   ksess.Session,
-	comms: kcomms.Comms,
-	boot:  kboot.Boot,
-	lane:  ksim.Lane,
+	owner:   gd.Node2d,
+	ses:     ksess.Session,
+	comms:   kcomms.Comms,
+	boot:    kboot.Boot,
+	lane:    ksim.Lane,
+	session: kboot.Settings,
 
 	player_scene: ^gd.Resource `gd:"entity=actors.Player:1,avatar"`,
 	spawns:       gd.Node2d `gd:"onready=Spawns,spawn_points"`,
@@ -130,15 +131,16 @@ HelloSim :: struct {
 ```
 
 These fields let script generation identify the session, Boot, and simulation
-lane. With the declarations in place, call the generated attach procedure from
-`_ready` to install the entity factory and initialize the lane through Boot:
+lane. `session` is the Inspector's **Session** group, as in hello_net. Select
+the root node of `hello.tscn` and set **Profile** to *Listen-server action*:
+the server simulates movement from the inputs players send, and the host is a
+player. The example's scene also sets **Title** to `HELLO, SERVER AUTHORITY`
+and **Min Players** to 1. With the declarations in place, call the generated
+attach procedure from `_ready` to install the entity factory and initialize the
+lane through Boot:
 
 ```odin
-if !hello_sim_net_attach(
-	self,
-	kboot.Options{title = "HELLO, SERVER AUTHORITY", env = "HELLO", min_players = 1},
-	kboot.network_profile(.Listen_Server_Action),
-) {
+if !hello_sim_net_attach(self, kboot.Options{env = "HELLO"}) {
 	return
 }
 ```
@@ -148,8 +150,10 @@ Under that call, `hello_sim_lane_init` is generated from the `@(gd_tick)` and
 wrappers, entity descriptors, and optional world passes. `boot_lane` makes the network
 pump drive simulation and presentation each frame.
 
-The third argument configures the session and lane together. To tune a profile,
-change fields on the value returned by `network_profile`:
+The optional third argument configures the session and lane together. A
+`Network_Config` passed there replaces the scene's **Profile** and
+**Tick Rate**. To tune a profile, change fields on the value returned by
+`network_profile`:
 
 ```odin
 if !hello_sim_net_attach(
@@ -274,16 +278,23 @@ The `serve` role starts a dedicated infrastructure seat through `boot_serve`
 and starts the game at once. The seat does not receive a player entity and
 does not participate in host succession; players get their avatars as they
 join. The example runs a stricter network profile for this role, so it reads
-the role before attaching:
+the role before attaching and passes that profile in code, which replaces the
+scene's:
 
 ```odin
-profile := kboot.Network_Profile.Listen_Server_Action
+net_cfg: kboot.Network_Config
 
-if kboot.launch_role(ENV) == .Serve {
-	profile = .Dedicated_Competitive
+if kboot.settings_role(&self.session, ENV) == .Serve {
+	net_cfg = kboot.network_profile(.Dedicated_Competitive)
+}
+
+if !hello_sim_net_attach(self, kboot.Options{env = ENV}, net_cfg) {
+	return
 }
 ```
 
+`settings_role` answers the `role` launch setting, else the **Role** chosen in
+the Inspector, so a scene whose Role is Serve also runs the dedicated profile.
 `ENV` is the example's `"HELLO"` launch-setting prefix, the same value it
 passes as `Options.env`. The dedicated profile also verifies that every input
 class has generated value constraints or an authored validator. The example's

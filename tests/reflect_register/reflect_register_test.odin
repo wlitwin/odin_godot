@@ -1344,6 +1344,57 @@ nested_plain_members_register :: proc(t: ^testing.T) {
     testing.expect_value(t, string(rt.signal_arg_names(sigs[0])[0]), "dir")
 }
 
+// ---- group prefixes: a group opened inside a plain embed carries the prefix -------
+//
+// `session: Session_Group` registers `session_title`, `session_port`, ..., and the group
+// and subgroup markers it declares carry `session_` as their prefix, so the Inspector
+// strips it from the rows (Godot's ADD_GROUP prefix). Top-level and `using` groups, whose
+// members keep their own names, carry none.
+
+Session_Group :: struct {
+    title: gd.String `gd:"export,group=Session"`,
+    port:  i32 `gd:"export,range=0:65535"`,
+    lobby: gd.Object `gd:"export,resource=PackedScene,subgroup=Scenes"`,
+}
+
+Grouped_Using :: struct {
+    volume: f32 `gd:"export,group=Audio"`,
+}
+
+Grouped :: struct {
+    owner:       gd.Node,
+    speed:       f32 `gd:"export,group=Movement"`,
+    session:     Session_Group,
+    using audio: Grouped_Using,
+}
+
+@(test)
+nested_group_carries_prefix :: proc(t: ^testing.T) {
+    before := len(rt.registration_errors())
+    desc := rt.reflect_class_desc(Grouped, info("Grouped"))
+    testing.expect_value(t, len(new_errors_since(before)), 0)
+
+    speed, _ := find_export(desc, "speed")
+    testing.expect_value(t, string(speed.group), "Movement")
+    testing.expect(t, speed.group_prefix == nil, "a top-level group has no prefix")
+
+    title, tok := find_export(desc, "session_title")
+    testing.expect(t, tok, "the nested export keeps its prefixed name")
+    testing.expect_value(t, string(title.group), "Session")
+    testing.expect_value(t, string(title.group_prefix), "session_")
+
+    port, _ := find_export(desc, "session_port")
+    testing.expect(t, port.group == nil && port.group_prefix == nil, "an export without a marker carries no prefix")
+
+    lobby, _ := find_export(desc, "session_lobby")
+    testing.expect_value(t, string(lobby.subgroup), "Scenes")
+    testing.expect_value(t, string(lobby.group_prefix), "session_")
+
+    volume, _ := find_export(desc, "volume")
+    testing.expect_value(t, string(volume.group), "Audio")
+    testing.expect(t, volume.group_prefix == nil, "a `using` group's members keep their names, so it has no prefix")
+}
+
 Clash_Inner :: struct {
     x: i32 `gd:"export"`,
 }

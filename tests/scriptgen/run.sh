@@ -2893,6 +2893,38 @@ done
 assert_imports_used "$dfgen"
 "$ODIN" check "$dfdir" -collection:godot="$ROOT" -no-entry-point -custom-attribute:gd_method -custom-attribute:gd_half \
     || fail "the default flow fixture must compile"
+grep -qF 'settings_merge' "$dfgen" && fail "a class without a kboot.Settings field must not merge one"
+
+# ---- the Inspector's Session group (kboot.Settings) ----------------------------
+# One direct kboot.Settings field makes the generated attach merge the scene's
+# Session group into its arguments (kboot.settings_merge) before configuring the
+# network or attaching Boot. The framework struct's typed scene slots derive their
+# resource hint under their registered `session_*` names, as a top-level typed
+# handle does. Two Settings fields are refused while the attach is generated.
+df_fixture "$dfdir" "$DF_FIELDS
+    session:     kboot.Settings," "$DF_SEATED"
+"$SGEN" "$dfdir" -godot:"$ROOT" >"$work/df-settings.log" 2>&1 \
+    || { cat "$work/df-settings.log"; fail "a standard stack with a kboot.Settings field must build"; }
+merge_at="$(grep -nF 'opts, net_cfg := kboot.settings_merge(&self.session, opts, net_cfg)' "$dfgen" | cut -d: -f1)"
+configure_at="$(grep -nF 'kboot.network_configure(&self.ses, net_cfg)' "$dfgen" | cut -d: -f1)"
+[[ -n "$merge_at" && -n "$configure_at" && "$merge_at" -lt "$configure_at" ]] \
+    || fail "the generated attach must merge the Settings field before it configures the network"
+for slot in lobby chat score; do
+    grep -qF "{field = \"session_${slot}_scene\", line = 0, resource_class = \"PackedScene\"}" "$dfgen" \
+        || fail "the Settings slot session_${slot}_scene must derive its PackedScene hint"
+done
+grep -qF 'field = "session_title"' "$dfgen" && fail "a nested export with no build-time metadata must not get a Field_Meta row"
+assert_imports_used "$dfgen"
+"$ODIN" check "$dfdir" -collection:godot="$ROOT" -no-entry-point -custom-attribute:gd_method -custom-attribute:gd_half \
+    || fail "the Settings fixture must compile"
+df_fixture "$dfdir" "$DF_FIELDS
+    session:     kboot.Settings,
+    lobby:       kboot.Settings," "$DF_SEATED"
+if "$SGEN" "$dfdir" -godot:"$ROOT" >"$work/df-settings-two.log" 2>&1; then
+    fail "two kboot.Settings fields must fail the build while the attach is generated"
+fi
+grep -qF 'DfGame declares 2 kboot.Settings fields, but the generated df_game_net_attach reads one Session group' "$work/df-settings-two.log" \
+    || { cat "$work/df-settings-two.log"; fail "the two-Settings error must name the generated attach"; }
 
 # Each hand-written handler wins individually; the role switch needs both
 # connection handlers to be the defaults.

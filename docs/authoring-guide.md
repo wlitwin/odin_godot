@@ -327,7 +327,10 @@ An untagged struct-typed field is walked as part of the script: `gd:"…"` tags
 and signal fields inside it register with the class. A `using` field keeps the
 member names; a plain field prefixes them with its own name, so `aim: Aim`
 registers `Aim.fired` as the signal `aim_fired` with the emit helper
-`<class>_emit_aim_fired`.
+`<class>_emit_aim_fired`, and an exported `Aim.sensitivity` as the property
+`aim_sensitivity`. The struct may come from another package: Kit's
+`kboot.Settings` is such a bundle of exports (see
+[Session settings in the Inspector](kit/boot.md#session-settings-in-the-inspector)).
 
 The walk does not enter pointers, slices, maps, procedure values or fixed
 arrays. A fixed array whose element struct carries a tag or a signal field is a
@@ -384,7 +387,8 @@ Godot's comma-joined `hint_string` form:
 
 `resource=` is for an `Object`/resource-handle field; `range`/`enum` for an int or
 float; `multiline` for a `gd.String`. A typed resource handle derives its own
-`resource=` hint. Prefer `bullet_scene: gd.Packed_Scene `` `gd:"export"` ``:
+`resource=` hint, on the script struct or inside a struct field. Prefer
+`bullet_scene: gd.Packed_Scene `` `gd:"export"` ``:
 the build reads the class from the type, the Inspector shows a PackedScene
 picker, and `gd.instantiate(self.bullet_scene)` needs no cast.
 
@@ -461,9 +465,15 @@ Player :: struct {
 
 The marker is emitted as a `PROPERTY_USAGE_GROUP` (or `…_SUBGROUP`) entry immediately
 before the field's own property entry, so the engine renders the header in both the live
-property list and the editor placeholder. The group's name-prefix is empty (property names
-are not auto-prefixed). `group=` and `subgroup=` combine with any hint/default/getter on
-the same field.
+property list and the editor placeholder. `group=` and `subgroup=` combine with any
+hint/default/getter on the same field.
+
+A group declared on the script's own fields has no name prefix. A group declared inside a
+plain struct field carries that field's prefix, the way Godot's
+`ADD_GROUP("Session", "session_")` does: with `session: Settings` and `group=Session` on
+`Settings.title`, the property is still named `session_title`, but the Inspector row under
+the **Session** header reads **Title**, and the group ends at the first property that does
+not start with `session_`. A `subgroup=` inside the struct carries the same prefix.
 
 ### Export default values
 

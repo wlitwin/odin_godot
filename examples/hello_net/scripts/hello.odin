@@ -36,6 +36,10 @@ HelloNet :: struct {
     ses:          ksess.Session, // players, entities and replication
     comms:        kcomms.Comms, // chat
     boot:         kboot.Boot, // lobby, transport and entity creation
+    // The Session group in the Inspector: the lobby's title and text, the
+    // minimum player count, the port and the other settings a designer
+    // tunes. hello.tscn stores their values; hello_net_attach reads them.
+    session:      kboot.Settings,
     // The scene a player's square is made from. `entity=actors.Player:1`
     // registers Player as network entity type 1; `avatar` makes it the body
     // the default flow spawns for each player.
@@ -46,19 +50,10 @@ HelloNet :: struct {
 }
 
 hello_net_ready :: proc(self: ^HelloNet) {
-    // Build the lobby, chat and network stack. `env = "HELLO"` turns on the
-    // launch settings: HELLO_ROLE or --role, HELLO_PORT or --port, and so on.
-    if !hello_net_attach(
-        self,
-        kboot.Options {
-            title       = "HELLO, MULTIPLAYER",
-            status      = "Host a room, or join one at localhost",
-            legend      = "Arrows move · Enter chat",
-            env         = "HELLO",
-            min_players = 1, // the host starts at once; others join a running game
-        },
-        kboot.network_profile(.Friends_Coop),
-    ) {
+    // Build the lobby, chat and network stack from the Session group's
+    // values. `env = "HELLO"` turns on the launch settings, which win over
+    // the scene: HELLO_ROLE or --role, HELLO_PORT or --port, and so on.
+    if !hello_net_attach(self, kboot.Options{env = "HELLO"}) {
         return
     }
 }

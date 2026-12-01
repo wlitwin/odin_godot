@@ -2,11 +2,15 @@
 
 An intact copy of the starter runs one host/join pair configured through
 environment variables and one configured through arguments after `--`, the
-form the editor's Customize Run Instances dialog passes. Both pairs must reach
-the same shared state. Refused roles (an unknown word, and `client`, which is
-not one of the starter's roles) and ports must appear in the status label and
-Output. A copy with a removed model callback must show that setup failure in
-its status label.
+form the editor's Customize Run Instances dialog passes. A third pair takes
+its role and port from the Session group saved in the scene: the host has no
+launch settings at all, and the joining peer's `--role` and `--port` win over
+its scene's Host role and wrong port. All pairs must reach the same shared
+state. The Session group must list Role, Port and Address with their initial
+values. Refused roles (an unknown word, and `client`, which is not one of the
+starter's roles) and ports, from launch settings or from the scene, must
+appear in the status label and Output. A copy with a removed model callback
+must show that setup failure in its status label.
 """
 from pathlib import Path
 import os
@@ -58,6 +62,15 @@ def play(path, arguments):
     command = [godot, "--headless", "--audio-driver", "Dummy", "--max-fps", "60",
                "--path", str(path), "--script", "launch.gd"]
     return command + (["--", *arguments] if arguments else [])
+
+
+def scene_with(path, name, rows):
+    """Save a copy of main.tscn whose root sets `rows` of the Session group."""
+    text = (path / "main.tscn").read_text()
+    anchor = 'pickup_sound = ExtResource("sound")\n'
+    assert text.count(anchor) == 1
+    (path / name).write_text(text.replace(anchor, anchor + "".join(f"{k} = {v}\n" for k, v in rows.items())))
+    return "res://" + name
 
 
 def free_port():
@@ -112,6 +125,13 @@ for path in (intact, broken):
 run("setup failure", [godot, "--headless", "--path", str(broken), "--script", "driver.gd"],
     {"REPLAY_STARTER_ROLE": "solo"}, "REPLAY_SETUP_UI_OK")
 
+output = run("inspector rows", play(intact, []), {"REPLAY_SETUP_CASE": "inspector"})
+for expected in ("REPLAY_SETUP_SESSION prefix= first=role\n", "REPLAY_SETUP_ROW role|Solo,Host,Join,Watch|0\n",
+                 "REPLAY_SETUP_ROW port|1,65535|49480\n", "REPLAY_SETUP_ROW address||127.0.0.1\n"):
+    if expected not in output:
+        print(output[-5000:])
+        raise RuntimeError(f"inspector rows: missing {expected!r}; {work}")
+
 for name, extra, arguments, problem in (
     ("unknown role argument", {}, ["--role=hots"],
      'role "hots" is not solo, host, join or watch (REPLAY_STARTER_ROLE or --role)'),
@@ -121,6 +141,8 @@ for name, extra, arguments, problem in (
      'role "client" is not solo, host, join or watch (REPLAY_STARTER_ROLE or --role)'),
     ("port argument", {}, ["--role=host", "--port=70000"],
      'port "70000" is not a number from 1 to 65535 (REPLAY_STARTER_PORT or --port)'),
+    ("inspector port", {"REPLAY_SETUP_SCENE": scene_with(intact, "inspector_port.tscn", {"port": 70000})}, [],
+     'port "70000" is not a number from 1 to 65535 (the Inspector\'s Port)'),
 ):
     output = run(name, play(intact, arguments), extra | {"REPLAY_SETUP_CASE": "rejected"})
     for expected in (f"REPLAY_STARTER_ERROR {problem}\n", f"REPLAY_SETUP_STATUS Cannot start: {problem}.\n"):
@@ -137,8 +159,15 @@ by_arguments = pair("argument pair", intact, {
     "host": ({}, ["--role=host", f"--port={argument_port}"]),
     "join": ({}, ["--role=join", f"--port={argument_port}", "--address=127.0.0.1"]),
 })
+inspector_port, wrong_port = free_port(), free_port()
+by_inspector = pair("inspector pair", intact, {
+    "host": ({"REPLAY_SETUP_SCENE": scene_with(intact, "inspector_host.tscn", {"role": 1, "port": inspector_port})}, []),
+    "join": ({"REPLAY_SETUP_SCENE": scene_with(intact, "inspector_join.tscn", {"role": 1, "port": wrong_port})},
+             ["--role=join", f"--port={inspector_port}"]),
+})
 expected = {"host": "seat=1 coin=0 bag1=0 bag2=1", "join": "seat=2 coin=0 bag1=0 bag2=1"}
-if by_environment != expected or by_arguments != by_environment:
-    raise RuntimeError(f"pair states differ: environment {by_environment}, arguments {by_arguments}; {work}")
+if by_environment != expected or by_arguments != by_environment or by_inspector != by_environment:
+    raise RuntimeError(f"pair states differ: environment {by_environment}, arguments {by_arguments}, "
+                       f"inspector {by_inspector}; {work}")
 print("pairs agree:", by_arguments, flush=True)
 print("REPLAY_SETUP_GODOT_OK", work)

@@ -2979,11 +2979,26 @@ emit_registration :: proc(b: ^strings.Builder, s: ^Script) {
         }
 
         if s.net_attach {
+            if s.settings_fields == 1 {
+                fmt.sbprintf(
+                    b,
+                    "// Attach the complete generated stack. `net_cfg` is a named, validated\n" +
+                    "// network profile plus any explicit field overrides. Fields left zero in\n" +
+                    "// `opts`, and a zero `net_cfg`, take the scene's Session settings in\n" +
+                    "// self.%s (kboot.settings_merge). Call once from ready.\n",
+                    s.settings_field,
+                )
+            } else {
+                w(
+                    b,
+                    "// Attach the complete generated stack. `net_cfg` is a named, validated\n" +
+                    "// network profile plus any explicit field overrides; zero is Friends_Coop.\n" +
+                    "// Call once from ready.\n",
+                )
+            }
+
             fmt.sbprintf(
                 b,
-                "// Attach the complete generated stack. `net_cfg` is a named, validated\n" +
-                "// network profile plus any explicit field overrides; zero is Friends_Coop.\n" +
-                "// Call once from ready.\n" +
                 "@(require_results)\n%s :: proc(self: ^%s, opts: kboot.Options, net_cfg := kboot.Network_Config{{}}) -> bool {{\n",
                 net_attach_name,
                 cls,
@@ -2995,6 +3010,10 @@ emit_registration :: proc(b: ^strings.Builder, s: ^Script) {
                 net_attach_name,
                 net_detach_name,
             )
+
+            if s.settings_fields == 1 {
+                fmt.sbprintf(b, "\topts, net_cfg := kboot.settings_merge(&self.%s, opts, net_cfg)\n", s.settings_field)
+            }
 
             if has_net_lane {
                 fmt.sbprintf(

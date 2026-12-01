@@ -124,7 +124,7 @@ Add a method to issue the same unlock action from a hardware press or the checke
      status_reported:  gd.Signal1(string) `gd:"args=message"`,
      pickup_flash:     gd.Packed_Scene `gd:"export"`,
      pickup_sound:     gd.Audio_Stream `gd:"export"`,
-@@ -127,6 +128,8 @@
+@@ -159,6 +160,8 @@
          control.move = (gd.is_action_pressed("ui_right") ? i8(1) : 0) - (gd.is_action_pressed("ui_left") ? i8(1) : 0)
      }
  
@@ -133,7 +133,7 @@ Add a method to issue the same unlock action from a hardware press or the checke
      if gd.is_action_just_pressed("ui_accept") {
          replay_starter_take(self)
      }
-@@ -166,6 +169,7 @@
+@@ -198,6 +201,7 @@
  }
  
  starter_board :: proc(self: ^ReplayStarter, seat: u16, world: game.World) {
@@ -141,7 +141,7 @@ Add a method to issue the same unlock action from a hardware press or the checke
      replay_starter_emit_board_presented(self, seat, world.bags[0], world.bags[1], world.coins != 0)
  }
  
-@@ -193,6 +197,11 @@
+@@ -225,6 +229,11 @@
  }
  
  @(gd_method)
@@ -153,7 +153,7 @@ Add a method to issue the same unlock action from a hardware press or the checke
  replay_starter_probe :: proc(self: ^ReplayStarter, key: string) -> gd.Int {
      frame, ok := rgd.session_authority_state(&self.session)
  
-@@ -209,6 +218,9 @@
+@@ -241,6 +250,9 @@
      switch key {
      case "seat":
          return gd.Int(seat)

@@ -3,8 +3,10 @@ extends SceneTree
 # Runs one starter instance for godot.py. REPLAY_SETUP_CASE selects the check:
 # "rejected" prints the status label of a starter whose launch settings are
 # refused, "host" and "join" play one pickup as a pair and print the shared
-# state they reach. The starter reads its own role, port and address; this
-# driver only acts and observes. REPLAY_SETUP_DIR holds the pair's done files.
+# state they reach, and "inspector" prints the Session group as the Inspector
+# lists it. The starter reads its own role, port and address; this driver only
+# acts and observes. REPLAY_SETUP_DIR holds the pair's done files, and
+# REPLAY_SETUP_SCENE names a scene to load instead of main.tscn.
 
 var game: Node
 var check := ""
@@ -16,9 +18,28 @@ var closing := false
 func _initialize() -> void:
 	check = OS.get_environment("REPLAY_SETUP_CASE")
 	directory = OS.get_environment("REPLAY_SETUP_DIR")
-	game = load("res://main.tscn").instantiate()
+	var scene := OS.get_environment("REPLAY_SETUP_SCENE")
+	game = load(scene if scene != "" else "res://main.tscn").instantiate()
+	if check == "inspector":
+		print_session_group()
+		game.free()
+		game = null
+		closing = true # _process may still run once before quit takes effect
+		quit(0)
+		return
 	root.add_child(game)
 	started = Time.get_ticks_msec()
+
+# The Session group header with its name prefix and first row, then each of the
+# group's rows with its hint string and the value the scene saves.
+func print_session_group() -> void:
+	var props := game.get_property_list()
+	for i in props.size():
+		var p: Dictionary = props[i]
+		if p.usage & PROPERTY_USAGE_GROUP and p.name == "Session" and i + 1 < props.size():
+			print("REPLAY_SETUP_SESSION prefix=%s first=%s" % [p.hint_string, props[i + 1].name])
+		if p.name in ["role", "port", "address"]:
+			print("REPLAY_SETUP_ROW %s|%s|%s" % [p.name, p.hint_string, str(game.get(p.name))])
 
 func finish(code: int, reason := "") -> void:
 	if closing:

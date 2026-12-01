@@ -274,11 +274,13 @@ Export_Cache :: struct {
     // Destructor for the field's engine value (nil for POD types and .Object — see
     // destruct_export_field). Cached here: inst_set is a hot vtable path.
     dtor:         gdext.PtrDestructor,
-    // group/subgroup header to emit before this property (richer-authoring #2).
+    // group/subgroup header to emit before this property (richer-authoring #2), and
+    // the property-name prefix both headers carry as their hint string (rt.Export).
     group:        godot.String_Name,
     has_group:    bool,
     subgroup:     godot.String_Name,
     has_subgroup: bool,
+    group_prefix: godot.String,
     // default value (richer-authoring #3): interned once per class as a Variant.
     has_default:  bool,
     default:      godot.Variant,
@@ -338,6 +340,7 @@ destroy_class_cache :: proc(cache: ^Class_Cache) {
 
     for &ex in cache.exports {
         godot.free_string(ex.hint_string)
+        godot.free_string(ex.group_prefix)
 
         if ex.elem_class != cache.empty_string_name {
             godot.free_string_name(ex.elem_class)
@@ -505,6 +508,7 @@ ensure_class_cache :: proc(desc: rt.Class_Desc) -> ^Class_Cache {
             group        = godot.new_string_name_cstring(ex.group == nil ? "" : ex.group, true),
             has_subgroup = ex.subgroup != nil,
             subgroup     = godot.new_string_name_cstring(ex.subgroup == nil ? "" : ex.subgroup, true),
+            group_prefix = godot.new_string_cstring(ex.group_prefix == nil ? "" : ex.group_prefix),
             has_default  = bool(ex.has_default),
             default      = export_default_variant(ex),
             getter       = ex.getter,
@@ -2079,7 +2083,7 @@ inst_get_property_list :: proc "c" (
                     name = cast(gdext.StringNamePtr)&ex.group,
                     class_name = cast(gdext.StringNamePtr)&oi.cache.empty_string_name,
                     hint = 0,
-                    hint_string = cast(gdext.StringPtr)&oi.cache.empty_string,
+                    hint_string = cast(gdext.StringPtr)&ex.group_prefix,
                     usage = PROPERTY_USAGE_GROUP,
                 },
             )
@@ -2093,7 +2097,7 @@ inst_get_property_list :: proc "c" (
                     name = cast(gdext.StringNamePtr)&ex.subgroup,
                     class_name = cast(gdext.StringNamePtr)&oi.cache.empty_string_name,
                     hint = 0,
-                    hint_string = cast(gdext.StringPtr)&oi.cache.empty_string,
+                    hint_string = cast(gdext.StringPtr)&ex.group_prefix,
                     usage = PROPERTY_USAGE_SUBGROUP,
                 },
             )

@@ -53,34 +53,40 @@ Lifecycle :: struct {
 //     string (e.g. "0,100,5" for a Range, "A,B,C" for an Enum). They are reported
 //     verbatim in every PropertyInfo the core builds for this export.
 Export :: struct {
-    name:        cstring,
-    type:        gdext.Variant_Type,
-    offset:      uintptr,
-    size:        uintptr,
-    hint:        i64,
-    hint_string: cstring,
+    name:         cstring,
+    type:         gdext.Variant_Type,
+    offset:       uintptr,
+    size:         uintptr,
+    hint:         i64,
+    hint_string:  cstring,
     // `@export` group/subgroup markers (richer-authoring #2). When non-nil, the Inspector
     // renders a collapsible GROUP (or SUBGROUP) header immediately BEFORE this property; it
-    // applies to subsequent exports until the next marker. (`group`/`subgroup` hold the
-    // header label; the group's property-name prefix is "" — we don't auto-prefix names.)
-    group:       cstring,
-    subgroup:    cstring,
+    // applies to subsequent exports until the next marker. `group`/`subgroup` hold the
+    // header label.
+    group:        cstring,
+    subgroup:     cstring,
+    // The property-name prefix both markers carry (the prefix of Godot's
+    // `ADD_GROUP("Session", "session_")`): the nesting prefix (`session_`) of an export
+    // declared inside a plain-embedded struct, nil for a top-level or `using` export. The
+    // Inspector strips it from the rows of the group, so `session_title` reads "Title",
+    // and ends the group at the first property without it. Registered names keep it.
+    group_prefix: cstring,
     // `@export` default value (richer-authoring #3). `has_default` => apply on instance
     // create (after zeroing, before _ready) AND report via _get/_has_property_default_value.
     // Scalars only: Int/Float/Bool live in `default_num` (bool as 0/1), String in `default_str`.
-    has_default: b8,
-    default_num: f64,
-    default_str: cstring,
+    has_default:  b8,
+    default_num:  f64,
+    default_str:  cstring,
     // Getter/setter routing (richer-authoring #4). When non-nil, the core's inst_get/inst_set
     // call these generated wrappers (which marshal Variant<->typed + call the author's proc)
     // instead of reading/writing the raw field. nil => plain offset-based field access.
-    getter:      proc "c" (self: rawptr, ret: gdext.VariantPtr),
-    setter:      proc "c" (self: rawptr, value: gdext.VariantPtr),
+    getter:       proc "c" (self: rawptr, ret: gdext.VariantPtr),
+    setter:       proc "c" (self: rawptr, value: gdext.VariantPtr),
     // 1-based source line of the field in the authored `.odin`, for `_get_member_line`
     // (editor jump-to-member / member outline). 0 == unknown.
-    line:        i32,
+    line:         i32,
     // `///` doc comment above the field (property description in the editor doc panel). nil/"" == none.
-    doc:         cstring,
+    doc:          cstring,
 }
 
 // An `@onready`-style auto-wired node reference (richer-authoring #1). On the node's
@@ -502,6 +508,7 @@ abi_layout_fingerprint :: proc "contextless" () -> u64 {
         offset_of(Export, hint_string),
         offset_of(Export, group),
         offset_of(Export, subgroup),
+        offset_of(Export, group_prefix),
         offset_of(Export, has_default),
         offset_of(Export, default_num),
         offset_of(Export, default_str),

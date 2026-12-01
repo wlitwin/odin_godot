@@ -21,6 +21,10 @@ package kit_boot
 //         latency_env = "GOLF_LATENCY",
 //     })
 //
+//     // or, with a `session: kboot.Settings` field, title, status, legend and
+//     // the other designer settings live in the scene (settings.odin):
+//     my_game_net_attach(self, kboot.Options{msg_kind = MSG_SESSION, latency_env = "GOLF_LATENCY"})
+//
 //     // process(): network pump + event dispatch in one generated call
 //     frame := my_game_net_pump(self, delta, now_s())
 //     my_game_step(self, frame.ticks) // @(gd_step="authority"): host gate + edge pass
@@ -173,11 +177,12 @@ Options :: struct {
     // flow's `role`, `address`, `relay` and `code`.
     env:         string,
     // The default session flow's connection defaults (default_flow.odin). A
-    // launch setting of the same name wins over each. Strings are kept, not
-    // copied, so pass literals or values that outlive the Boot.
+    // launch setting of the same name wins over each. boot_attach copies the
+    // strings it keeps, so a temporary string is fine here.
     port:        int, // the port hosting and joining use when `port` is unset (0 = DEFAULT_PORT)
     address:     string, // the host a join dials when `address` is unset ("" = DEFAULT_ADDRESS)
     relay:       string, // the join-code relay URL when `relay` is unset ("" = no join codes)
+    role:        Launch_Role, // the role boot_role answers, and the generated attach starts, when `role` is unset (.None = the lobby)
     latency_env: string, // env var for the shim's latency ("" = <ENV>_LATENCY; with no env either, the shim is off)
     min_players: int, // host's Start button appears at this count (default 2)
     spatial:     bool, // 3D game: stage/world become Node3D containers (default Node2D)
@@ -317,15 +322,17 @@ Boot :: struct {
     comms:            ^kcomms.Comms,
     lane:             ^ksim.Lane, // nil = no sim lane (boot_lane installs one)
     min_players:      int,
-    env:              string, // Options.env — the launch-setting prefix ("" = none)
-    // The default session flow (default_flow.odin): Options.port/address/relay,
-    // and the lobby rule. With lobby_follows set, boot_pump hides the
-    // lobby when the phase reaches .Playing and shows it again when the phase
-    // returns to .Menu; the generated attach sets it for a game that uses any
-    // default handler, and any game may set it after attach.
+    env:              string, // Options.env — the launch-setting prefix ("" = none); a boot-owned copy
+    // The default session flow (default_flow.odin): Options.port, address,
+    // relay and role (the two strings are boot-owned copies), and the lobby
+    // rule. With lobby_follows set, boot_pump hides the lobby when the phase
+    // reaches .Playing and shows it again when the phase returns to .Menu; the
+    // generated attach sets it for a game that uses any default handler, and
+    // any game may set it after attach.
     default_port:     int,
     default_address:  string,
     default_relay:    string,
+    default_role:     Launch_Role,
     lobby_follows:    bool,
     lobby_phase:      Boot_Phase, // the phase the lobby rule last acted on
     code_announced:   string, // the join code last posted to chat (boot-owned clone)
@@ -525,10 +532,11 @@ boot_attach :: proc(b: ^Boot, node: gd.Node, ses: ^ksess.Session, comms: ^kcomms
     gd.node_set_name(b.world, gd.new_string_name_cstring("World", true))
     gd.add_child(node, b.world)
 
-    b.env = opts.env
+    b.env = strings.clone(opts.env)
     b.default_port = opts.port
-    b.default_address = opts.address
-    b.default_relay = opts.relay
+    b.default_address = strings.clone(opts.address)
+    b.default_relay = strings.clone(opts.relay)
+    b.default_role = opts.role
     netgd.wire_attach(&b.wire, node, ses, opts.msg_kind)
     netgd.wire_listen(&b.wire, opts.methods.packet, opts.methods.peer_left, opts.methods.net_up, opts.methods.net_down)
 
@@ -573,7 +581,7 @@ boot_attach :: proc(b: ^Boot, node: gd.Node, ses: ^ksess.Session, comms: ^kcomms
 // keeps the process alive across it: back to menu, then re-host/re-join in the
 // same run. boot_attach's slice is boot-owned, and without this it LEAKED on
 // every return (the widget tracking arrays, the wire's gauge + shim containers,
-// the entity ledgers, the succession clones) and DOUBLED on every
+// the entity ledgers, the Options and succession clones) and DOUBLED on every
 // re-host (a second ui_layer/stage/world forest piled onto the first, Godot
 // auto-renaming the collisions). boot_detach frees exactly what boot_attach and
 // the doors allocated, queue-frees the container nodes boot itself created (see
@@ -630,13 +638,17 @@ boot_detach :: proc(b: ^Boot) {
     delete(b.succ_room)
     delete(b.rdv_name)
     delete(b.code_announced)
+    // boot_attach's copies of the Options strings it keeps.
+    delete(b.env)
+    delete(b.default_address)
+    delete(b.default_relay)
 
     // Only Boot-owned subtrees are detached; external nodes/peers stay owned by
     // their installer. Deferring deletion must not leave stale named children.
     retire_nodes(b.ui_layer, b.fx_layer, b.stage, b.world)
 
     b^ = {} // back to pre-attach — the ses/comms/lane pointers included (a fresh
-    // boot_attach re-supplies them); env / ent_kinds were the game's, never ours.
+    // boot_attach re-supplies them); ent_kinds was the game's, never ours.
 }
 
 // The whole network stack's symmetric teardown, used by the generated

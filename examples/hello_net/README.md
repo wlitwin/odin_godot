@@ -19,6 +19,14 @@ $GODOT --path examples/hello_net -- --role=join
 
 Without `--role`, press **Host** in one window and **Join** in the other.
 
+Select the root `HelloNet` node of `hello.tscn` to edit the session in the
+Inspector's **Session** group: the lobby's title, status line and control
+hints, **Min Players** (1, so the host starts at once), the port, the relay,
+the network profile and what pressing Play does without `--role`. The values
+are saved in `hello.tscn` and the game reads them through its
+`session: kboot.Settings` field. A launch setting such as `--port` or `--role`
+still wins over the Inspector's value.
+
 The game writes no lobby handlers: Kit's
 [default session flow](../../docs/kit/boot.md#the-default-session-flow)
 hosts, joins, starts the game, spawns one square per player (including players
@@ -40,8 +48,9 @@ generated read-only test probes (`probe_phase`, `probe_me`, `probe_room_code`,
 `probe_player_count`, `probe_my_player`, `probe_player_x`). It demonstrates how
 to drive a game through the integration harness and scriptgen's probes.
 
-The generated attach selects `.Friends_Coop`: each entity owner—the player
-allowed to write that entity's owner-controlled fields—streams their movement.
+The scene's Session group selects the Friends co-op profile (`.Friends_Coop`):
+each entity owner—the player allowed to write that entity's owner-controlled
+fields—streams their movement.
 The host controls shared state and validates Kit commands, the generated requests
 that change entity state.
 

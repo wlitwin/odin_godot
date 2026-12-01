@@ -12,7 +12,8 @@ package hello_sim
 // @(gd_tick) in actors/player.odin, the @(gd_sample) below, a `lane` field,
 // a choice of network profile, and a second scene for even-numbered players.
 // The lobby handlers, the per-player spawn and late joins are the same
-// default session flow. To run it:
+// default session flow, and the Session group in the Inspector holds the
+// lobby text, the minimum player count and the profile. To run it:
 //
 //   bash build/build_scripts.sh examples/hello_sim
 //   $GODOT --path examples/hello_sim -- --role=host &
@@ -41,6 +42,9 @@ HelloSim :: struct {
     comms:         kcomms.Comms,
     boot:          kboot.Boot,
     lane:          ksim.Lane, // fixed ticks, prediction and correction
+    // The Session group in the Inspector, saved in hello.tscn: the lobby
+    // text, the minimum player count and the Listen-server action profile.
+    session:       kboot.Settings,
     // One gameplay type, two scenes: Player is entity type 1 and each
     // player's avatar, and the Diamond variant is a second scene for it.
     player_scene:  ^gd.Resource `gd:"entity=actors.Player:1,avatar"`,
@@ -50,26 +54,17 @@ HelloSim :: struct {
 }
 
 hello_sim_ready :: proc(self: ^HelloSim) {
-    // A dedicated authority (`--role=serve`) runs the stricter competitive
-    // profile; a player who hosts runs the listen-server profile. The
-    // simulation code is the same for both.
-    profile := kboot.Network_Profile.Listen_Server_Action
+    // A dedicated authority (`--role=serve`, or Serve as the Inspector's
+    // role) runs the stricter competitive profile. Every other role runs the
+    // scene's profile, the listen-server one. The simulation code is the same
+    // for both.
+    net_cfg: kboot.Network_Config
 
-    if kboot.launch_role(ENV) == .Serve {
-        profile = .Dedicated_Competitive
+    if kboot.settings_role(&self.session, ENV) == .Serve {
+        net_cfg = kboot.network_profile(.Dedicated_Competitive)
     }
 
-    if !hello_sim_net_attach(
-        self,
-        kboot.Options {
-            title = "HELLO, SERVER AUTHORITY",
-            status = "Host a room, or join one at localhost",
-            legend = "Arrows move · Enter chat",
-            env = ENV,
-            min_players = 1,
-        },
-        kboot.network_profile(profile),
-    ) {
+    if !hello_sim_net_attach(self, kboot.Options{env = ENV}, net_cfg) {
         return
     }
 }

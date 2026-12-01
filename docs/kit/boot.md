@@ -58,6 +58,10 @@ Start with `kboot.network_profile`, then override ordinary `session` or `lane`
 fields. The whole pair is validated before either layer starts. See
 [Network profiles](profiles.md).
 
+To edit the title, the port and the other session settings in the Inspector
+instead of in this `Options` literal, add a `kboot.Settings` field; see
+[Session settings in the Inspector](#session-settings-in-the-inspector).
+
 Use `my_game_net_frame` for the standard frame loop. It pumps the network and
 dispatches events, then runs the generated cooperative authority step and
 same-frame field-change checks when declared. It returns a `kboot.Net_Frame`: `marks`
@@ -82,6 +86,80 @@ allow custom frame ordering. Use them when event dispatch or lane installation
 must occur at a particular point outside `<game>_net_frame`. A game script
 with multiple direct sessions or lanes must use these explicit APIs because
 the generator cannot infer which components to connect.
+
+## Session settings in the Inspector
+
+Add one `kboot.Settings` field to the game script, and the settings a designer
+tunes move out of code into the scene:
+
+```odin
+My_Game :: struct {
+	owner:   gd.Node2d,
+	boot:    kboot.Boot,
+	ses:     ksess.Session,
+	comms:   kcomms.Comms,
+	session: kboot.Settings, // the Inspector's Session group
+}
+
+// _ready
+if !my_game_net_attach(self, kboot.Options{env = "GOLF"}) {return}
+```
+
+Selecting the game node shows one collapsible **Session** group in the
+Inspector. Its rows read **Title**, **Port**, **Min Players** and so on, and the
+scene file stores each under the field's name plus the setting's:
+`session_title`, `session_port`, `session_min_players`. Changing a row changes
+the running game with no code edit. `examples/hello_net` and
+`examples/hello_sim` keep their lobby text, minimum player count and profile
+there.
+
+| Row | Same as | Value on a new node |
+| --- | --- | --- |
+| **Title**, **Status**, **Legend** | `Options.title`, `status`, `legend` | empty: no title text, status line or legend |
+| **Role** | `Options.role` | Lobby: wait for the lobby's buttons; or Solo, Host, Join, Watch, Serve |
+| **Min Players** | `Options.min_players` | 2 |
+| **Port** | `Options.port` | 0, meaning `DEFAULT_PORT` (4242) |
+| **Address** | `Options.address` | empty, meaning `DEFAULT_ADDRESS` (`127.0.0.1`) |
+| **Relay** | `Options.relay` | empty: no join codes |
+| **Profile** | the profile of the attach's `Network_Config` | Friends co-op; or Listen-server action, Dedicated competitive |
+| **Tick Rate** | `Network_Config.session.tick_hz` | 0: the profile's rate |
+| **Max FPS**, **Keep V-Sync** | `Options.max_fps`, `keep_vsync` | 0 (a cap of 120), off |
+| **Scenes**: **Lobby Scene**, **Chat Scene**, **Score Scene** | `Options.lobby_scene`, `chat_scene`, `score_scene` | empty: the stock widget |
+
+The wiring a programmer sets, `env`, `msg_kind`, `methods`, `spatial` and
+`latency_env`, stays in `Options`.
+
+With one direct `Settings` field, the generated attach first passes its
+arguments through `kboot.settings_merge`. Each value comes from the first of:
+
+1. the launch setting of the same name (`role`, `port`, `address`, `relay`),
+   so `--port` or `GOLF_PORT` wins over **Port** and `--role` over **Role**;
+2. a non-zero value in code: an `Options` field, or a `Network_Config` passed
+   as the attach's third argument, which replaces **Profile** and **Tick Rate**
+   together;
+3. the value saved in the scene;
+4. the framework default.
+
+Zero means unset on both sides, so once the scene sets **Min Players** or
+**Keep V-Sync**, code cannot force it back to zero or off. A class with two
+`Settings` fields is a build error when its attach is generated. A game that
+writes its own `<game>_net_attach` calls the same procedure before configuring
+the network:
+
+```odin
+opts, net_cfg := kboot.settings_merge(&self.session, kboot.Options{env = "GOLF"}, {})
+_ = kboot.network_configure(&self.ses, net_cfg)
+if !kboot.boot_attach(&self.boot, cast(gd.Node)self.owner, &self.ses, &self.comms, opts) {return}
+```
+
+`settings_merge` copies the scene's text into the temp allocator, which
+outlasts the attach; `boot_attach` keeps its own copies of the address and
+relay. The scene slots are borrowed: the `Settings` field holds the engine's
+reference to each scene while the node lives, so do not release the handles or
+store them in another instance's exported field.
+`kboot.settings_role(&self.session, env)` reads the role before attach, from
+the launch setting or else the scene, for a game that chooses its network
+profile by role (`examples/hello_sim` runs the dedicated profile for `serve`).
 
 ## Standard signal methods
 
@@ -124,8 +202,8 @@ game has started, the player is not reclaiming an earlier seat, and the seat
 is a player), call `<game>_spawn_avatar(self, id)`.
 
 **Role.** When `on_host` and `on_join` are both the defaults and the attach is
-generated, `<game>_net_attach` ends by reading the `role` launch setting
-(`kboot.boot_role`):
+generated, `<game>_net_attach` ends by reading the `role` launch setting, else
+`Options.role`, which the Session group's **Role** fills (`kboot.boot_role`):
 
 | Role | What the attach does |
 | --- | --- |
@@ -135,11 +213,13 @@ generated, `<game>_net_attach` ends by reading the `role` launch setting
 | `watch` | Takes a spectator seat (`kboot.boot_default_watch`, which calls `boot_spectate` with `boot_address`, the default port, the `name` setting and `boot_token`). A spectator receives the game and gets no avatar. Join codes do not apply to `watch`. |
 | `serve` | Runs a dedicated authority (`kboot.boot_default_serve`, which calls `boot_serve` on the default port), then calls `<game>_on_start`. |
 
-Unset does nothing; any other value logs a warning that lists the five
-roles. The role starts before attach returns, so set up any game state the
-start depends on before calling attach. A game that reads `role` before attach,
-for example to pick a network profile for `serve`, uses
-`kboot.launch_role(env)`.
+With neither set, the lobby waits for its buttons; any other launch setting
+logs a warning that lists the five roles. The role starts before attach
+returns, so set up any game state the start depends on before calling attach.
+A game that reads `role` before attach, for example to pick a network profile
+for `serve`, uses `kboot.launch_role(env)`, or
+`kboot.settings_role(&self.session, env)` to fall back to the scene's
+**Role**.
 
 **Lobby.** When any of the four handlers is generated, the attach calls
 `kboot.boot_default_flow(&self.boot)`. It sets `Boot.lobby_follows`, so
@@ -255,8 +335,8 @@ Hand-written code always wins, name by name:
   handling. With an avatar kind, `<game>_spawn_avatar` is still generated for
   your handlers to call.
 - A hand-written `<game>_net_attach` gets neither the lobby behavior nor the
-  `role` handling; call `kboot.boot_default_flow` and switch on
-  `kboot.boot_role` in it.
+  `role` handling nor the Session group; call `kboot.settings_merge`,
+  `kboot.boot_default_flow` and switch on `kboot.boot_role` in it.
 
 A replacement can call the same Kit procedures as the generated code:
 
@@ -275,19 +355,23 @@ A replacement can call the same Kit procedures as the generated code:
 | `boot_spawn_index(b, seat, count) -> int` | Which of `count` spawn points the seat takes (the rule in [Spawn points](#spawn-points)). |
 | `boot_late_joiner(b, id, rejoin) -> bool` | A new player joined after the game started. |
 | `boot_default_flow(b)` | The lobby behavior above. |
-| `boot_role(b)`, `launch_role(env)` | The `role` setting as a `Launch_Role` (`.None`, `.Solo`, `.Host`, `.Join`, `.Watch`, `.Serve`). |
+| `boot_role(b)`, `launch_role(env)`, `settings_role(s, env)` | The `role` setting as a `Launch_Role` (`.None`, `.Solo`, `.Host`, `.Join`, `.Watch`, `.Serve`); `boot_role` falls back to `Options.role` and `settings_role` to the scene's **Role**. |
 
 ### Connection settings
 
 The defaults read the [launch settings](#launch-settings) `role`, `port`,
 `name`, `token`, `address`, `relay`, and `code`, so they need `Options.env`.
-Three `Options` fields set the values used when a setting is unset:
+Four `Options` fields, which the [Session group](#session-settings-in-the-inspector)
+fills from the scene, set the values used when a setting is unset:
 
 | Option | Used when | Zero value |
 | --- | --- | --- |
 | `Options.port` | `port` is unset | `kboot.DEFAULT_PORT` (4242) |
 | `Options.address` | `address` is unset | `kboot.DEFAULT_ADDRESS` (`127.0.0.1`) |
 | `Options.relay` | `relay` is unset | no relay, so no join codes |
+| `Options.role` | `role` is unset | `.None`: the lobby waits for its buttons |
+
+`boot_attach` copies the strings it keeps, so these may be temporary.
 
 `boot_default_port(b)`, `boot_address(b)`, `boot_relay(b)`, and `boot_code(b)`
 return the values the defaults use.
@@ -321,8 +405,9 @@ screen shake ([kfx.Shake](fx.md)) can nudge them both as one. A 3D game sets
 
 ### Adopting your own scenes
 
-Set `Options.lobby_scene` / `chat_scene` / `score_scene` to use a game-authored
-scene; `nil` builds the stock widget. Boot finds the nodes it controls by name
+Set `Options.lobby_scene` / `chat_scene` / `score_scene`, or the Session
+group's **Scenes** slots, to use a game-authored scene; `nil` builds the stock
+widget. Boot finds the nodes it controls by name
 and connects the standard widget behavior. The game controls the rest of the
 scene's layout and appearance. Required node names are listed in
 [ui.md's scene requirements](ui.md#adopting-your-own-scenes).
@@ -421,8 +506,9 @@ paced by the compositor while two peers run on one machine.
 This setting applies only to development builds, identified by the absence of
 `-disable-assert`. Boot leaves rendering policy unchanged in headless, web,
 and release builds, so it does not impose a 120 fps cap on a 240 Hz display in
-release. Set `Options.keep_vsync = true` to retain the engine's normal vsync
-policy in development, or use `Options.max_fps` for a different development cap.
+release. Set `Options.keep_vsync = true` (the Session group's **Keep V-Sync**)
+to retain the engine's normal vsync policy in development, or use
+`Options.max_fps` (**Max FPS**) for a different development cap.
 
 <a id="connecting-the-doors"></a>
 
@@ -499,7 +585,7 @@ settings:
 | port | `boot_port(b, def)`, `boot_default_port(b)` | `MY_PORT` | `--port` |
 | player name | `boot_name(b, def)` | `MY_NAME` | `--name` |
 | identity token | `boot_token(b)` | `MY_TOKEN` | `--token` |
-| role: `solo`, `host`, `join`, `watch`, or `serve` | `boot_role(b)`, `launch_role(env)` | `MY_ROLE` | `--role` |
+| role: `solo`, `host`, `join`, `watch`, or `serve` | `boot_role(b)`, `launch_role(env)`, `settings_role(s, env)` | `MY_ROLE` | `--role` |
 | host address to join | `boot_address(b)` | `MY_ADDRESS` | `--address` |
 | join-code relay URL | `boot_relay(b)` | `MY_RELAY` | `--relay` |
 | join code | `boot_code(b)` | `MY_CODE` | `--code` |
@@ -521,8 +607,9 @@ value:
    it that Godot itself did not consume. When an argument repeats, the last
    one wins;
 3. in a web build, the same name in the page URL's query string (`?name=Ann`);
-4. the default passed by the caller or set in `Options` (no link simulation, a
-   token persisted in `user://my_token`, and no role).
+4. the default passed by the caller or set in `Options` or the scene's
+   [Session group](#session-settings-in-the-inspector) (no link simulation, a
+   token persisted in `user://my_token`, and the lobby when no role is given).
 
 A game reads its own settings with the same lookup through
 `gd.launch_param(env_key, query_key, fallback)`; `gd.cmdline_string(key)`

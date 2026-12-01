@@ -76,16 +76,24 @@ Alternatively, start each role from its own terminal in the game directory with
 
 Each setting can also come from an environment variable, which takes precedence
 over the argument, for example `REPLAY_STARTER_ROLE=host "$GODOT" --path .`.
+When neither is set, the starter uses the **Session** group of the root
+`ReplayStarter` node, which you edit in the Inspector and which is saved in
+`main.tscn`:
 
-| Environment variable | Argument | Default | Purpose |
-| --- | --- | --- | --- |
-| `REPLAY_STARTER_ROLE` | `--role` | `solo` | `solo` (play alone), `host` (play and accept players), `join` (connect as a player), or `watch` (connect as a spectator) |
-| `REPLAY_STARTER_PORT` | `--port` | `49480` | Native ENet port |
-| `REPLAY_STARTER_ADDRESS` | `--address` | `127.0.0.1` | Client destination |
+| Environment variable | Argument | Inspector (Session group) | Initial value | Purpose |
+| --- | --- | --- | --- | --- |
+| `REPLAY_STARTER_ROLE` | `--role` | **Role** | Solo | `solo` (play alone), `host` (play and accept players), `join` (connect as a player), or `watch` (connect as a spectator) |
+| `REPLAY_STARTER_PORT` | `--port` | **Port** | `49480` | Native ENet port |
+| `REPLAY_STARTER_ADDRESS` | `--address` | **Address** | `127.0.0.1` | Client destination |
 
-An unknown role, or a port that is not a number from 1 to 65535, stops the
-starter before it opens a Session; the status label and Output name the
-rejected value. If the client waits, check that the host is running, both
+The Inspector values decide what **Run Project** does without Launch
+Arguments: set **Role** to Host and pressing Play hosts. A launch setting
+wins over the Inspector, so the two-instance run above still gives each
+window its own role.
+
+An unknown role, a port that is not a number from 1 to 65535, or an empty
+address to join stops the starter before it opens a Session; the status label
+and Output name the rejected value and where it came from. If the client waits, check that the host is running, both
 processes use the same build and port, and the port is available. These are
 direct local connections; Internet deployment needs its own reachability and
 admission configuration.
@@ -112,8 +120,9 @@ lives in `scripts/starter.odin`. Fields and procedures then say `Session`,
 `game.Model` or `game.Net_Event`.
 
 In `replay_starter_ready`, the script copies `rgd.SESSION_OPTIONS`, reads the
-role, port and address with `gd.launch_param`, sets content identity, and calls
-`rgd.session_open`. Treat a rejected setting or a failed open as a setup error;
+role, port and address with `gd.launch_param`, falls back to the exported
+`role`, `port` and `address` fields of its Session group for any that are unset,
+sets content identity, and calls `rgd.session_open`. Treat a rejected setting or a failed open as a setup error;
 do not enter the frame loop.
 
 The starter shows the specific setup problem in its status label and Output.

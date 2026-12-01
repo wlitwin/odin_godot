@@ -837,6 +837,11 @@ Script :: struct {
     comms_fields:                                 int,
     lane_field:                                   string, // the direct ksim.Lane field, when unique
     lane_fields:                                  int,
+    // The Inspector's Session group: a direct kboot.Settings field, which the
+    // generated attach reads through kboot.settings_merge when there is one.
+    settings_field:                               string,
+    settings_fields:                              int,
+    settings_loc:                                 Loc, // the last one declared (diagnostics)
     // A conventional Boot + Session + Comms shell gets the three generated
     // lifecycle doors. A lane owner additionally needs one direct Lane. Each
     // bool yields independently to a hand-written proc of the same name.

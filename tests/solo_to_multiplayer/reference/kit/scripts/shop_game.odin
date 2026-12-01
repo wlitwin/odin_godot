@@ -10,6 +10,7 @@ import ses "godot:kit/session"
 
 ShopGame :: struct {
     owner:       gd.Node2d,
+    session:     boot.Settings, // above the `boot` field, whose name hides the package below it
     boot:        boot.Boot,
     ses:         ses.Session,
     comms:       com.Comms,
@@ -20,12 +21,11 @@ ShopGame :: struct {
 }
 
 shop_game_ready :: proc(self: ^ShopGame) {
-    // The default session flow reads SHOP_ROLE or `--role` (solo, host or
-    // join) and SHOP_PORT or `--port`, then starts that role.
-    _ = shop_game_net_attach(
-        self,
-        boot.Options{title = "Last Torch", msg_kind = 0, env = "SHOP", port = 49512, min_players = 1},
-    )
+    // The title, port and minimum player count come from the Session group
+    // saved in main.tscn. The default session flow reads SHOP_ROLE or
+    // `--role` (solo, host or join) and SHOP_PORT or `--port`, then starts
+    // that role.
+    _ = shop_game_net_attach(self, boot.Options{msg_kind = 0, env = "SHOP"})
 }
 
 // The default session flow calls this on the authority when solo play or

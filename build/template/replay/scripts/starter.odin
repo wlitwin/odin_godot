@@ -22,6 +22,11 @@ ReplayStarter :: struct {
     pickup_flash:     gd.Packed_Scene `gd:"export"`,
     pickup_sound:     gd.Audio_Stream `gd:"export"`,
     flash_seconds:    f64 `gd:"export,range=0.05:4:0.05,default=0.45"`,
+    // The Session group: what pressing Play does when the matching launch
+    // setting (`role`, `port`, `address`) is unset.
+    role:             i32 `gd:"export,enum=Solo:Host:Join:Watch,group=Session"`,
+    port:             i32 `gd:"export,range=1:65535,default=49480"`,
+    address:          gd.String `gd:"export,default=127.0.0.1"`,
     effect_anchor:    gd.Node2d `gd:"onready=Effects"`,
     coin:             ^PickupView `gd:"onready=Coin"`,
     effects:          Starter_Effects,
@@ -48,9 +53,22 @@ replay_starter_ready :: proc(self: ^ReplayStarter) {
 
     // gd.launch_param reads each setting from its environment variable, else the
     // command-line argument (`-- --role=host`), else on web the page URL query
-    // (`?role=host`), else the default.
+    // (`?role=host`). An unset setting takes the Session group's value from the
+    // Inspector.
     options := rgd.SESSION_OPTIONS
-    role := gd.launch_param("REPLAY_STARTER_ROLE", "role", "solo")
+    role := gd.launch_param("REPLAY_STARTER_ROLE", "role")
+    role_source := "REPLAY_STARTER_ROLE or --role"
+
+    if role == "" {
+        roles := [4]string{"solo", "host", "join", "watch"}
+        role_source = "the Inspector's Role"
+
+        if self.role >= 0 && int(self.role) < len(roles) {
+            role = roles[self.role]
+        } else {
+            role = fmt.tprint(self.role)
+        }
+    }
 
     switch role {
     case "solo":
@@ -62,17 +80,24 @@ replay_starter_ready :: proc(self: ^ReplayStarter) {
     case "watch":
         options.role = .Observer
     case:
-        problem := fmt.tprintf("role %q is not solo, host, join or watch (REPLAY_STARTER_ROLE or --role)", role)
+        problem := fmt.tprintf("role %q is not solo, host, join or watch (%s)", role, role_source)
         replay_starter_emit_status_reported(self, fmt.tprintf("Cannot start: %s.", problem))
         gd.print(fmt.tprintf("REPLAY_STARTER_ERROR %s", problem))
         return
     }
 
-    port_text := gd.launch_param("REPLAY_STARTER_PORT", "port", "49480")
+    port_text := gd.launch_param("REPLAY_STARTER_PORT", "port")
+    port_source := "REPLAY_STARTER_PORT or --port"
+
+    if port_text == "" {
+        port_text = fmt.tprint(self.port)
+        port_source = "the Inspector's Port"
+    }
+
     port, port_ok := strconv.parse_int(port_text)
 
     if !port_ok || port < 1 || port > 65535 {
-        problem := fmt.tprintf("port %q is not a number from 1 to 65535 (REPLAY_STARTER_PORT or --port)", port_text)
+        problem := fmt.tprintf("port %q is not a number from 1 to 65535 (%s)", port_text, port_source)
         replay_starter_emit_status_reported(self, fmt.tprintf("Cannot start: %s.", problem))
         gd.print(fmt.tprintf("REPLAY_STARTER_ERROR %s", problem))
         return
@@ -80,7 +105,14 @@ replay_starter_ready :: proc(self: ^ReplayStarter) {
 
     options.port = u16(port)
     options.network.content = game.content(rules)
-    options.address = gd.launch_param("REPLAY_STARTER_ADDRESS", "address", "127.0.0.1")
+    options.address = gd.launch_param("REPLAY_STARTER_ADDRESS", "address", gd.gd_string_to_odin(self.address))
+
+    if options.address == "" && (options.role == .Client || options.role == .Observer) {
+        problem := "the address to join is empty (REPLAY_STARTER_ADDRESS, --address or the Inspector's Address)"
+        replay_starter_emit_status_reported(self, fmt.tprintf("Cannot start: %s.", problem))
+        gd.print(fmt.tprintf("REPLAY_STARTER_ERROR %s", problem))
+        return
+    }
 
     if error := rgd.session_open(
         &self.session,

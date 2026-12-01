@@ -9,6 +9,13 @@ extends SceneTree
 # at the scene's spawn points; the host then walks right and the guest
 # watches the walk arrive over the network. On every frame of play, each
 # square's node stands at its replicated position.
+#
+# The scene's Session group drives the session: the driver checks that the
+# Inspector lists it (a "Session" header carrying the `session_` prefix, its
+# rows, and a "Scenes" subheader) and that the lobby shows the scene's title.
+# SCENE names another scene to load, EXPECT_TITLE and EXPECT_MIN_PLAYERS the
+# values it saves, and PRESS_START=1 makes the host wait, alone, for the Start
+# button a Min Players of 2 shows once the guest is seated, then press it.
 
 const PLAYING := 3 # kboot.Boot_Phase.Playing
 const TIMEOUT_MS := 30000
@@ -21,15 +28,74 @@ var start_x := -1.0
 var walking := false
 var frames_checked := 0
 var said := {}
+var expect_title := "HELLO, MULTIPLAYER"
+var expect_min_players := 1
+var press_start := false
+var start_pressed := false
+
+func env_or(key: String, fallback: String) -> String:
+	var value := OS.get_environment(key)
+	return fallback if value == "" else value
 
 func _initialize() -> void:
 	role = OS.get_environment("ROLE")
 	if role == "": role = "host"
-	var scene: PackedScene = load("res://hello.tscn")
+	expect_title = env_or("EXPECT_TITLE", expect_title)
+	expect_min_players = int(env_or("EXPECT_MIN_PLAYERS", str(expect_min_players)))
+	press_start = OS.get_environment("PRESS_START") == "1"
+	var scene: PackedScene = load(env_or("SCENE", "res://hello.tscn"))
 	game = scene.instantiate()
+	if not settings_listed():
+		print(role.to_upper(), "_FAIL: the Session group is not listed as the Inspector shows it")
+		for p in game.get_property_list():
+			if str(p.name).begins_with("session") or p.name in ["Session", "Scenes"]:
+				print("  ", p)
+		game.free()
+		game = null
+		quit(1)
+		return
+	print("HELLO_SETTINGS_INSPECTOR_OK")
 	get_root().add_child(game)
 	t0 = Time.get_ticks_msec()
 	print(role.to_upper(), "_BOOT")
+
+# The Session group in the property list the Inspector reads: a group header
+# whose hint string is the prefix the Inspector strips from its rows (so
+# `session_title` reads "Title"), the settings in order, then a "Scenes"
+# subheader with the same prefix over the three scene slots. The values are
+# the ones the scene file saves.
+func settings_listed() -> bool:
+	var props: Array = game.get_property_list()
+	var at := -1
+	for i in props.size():
+		if props[i].usage & PROPERTY_USAGE_GROUP and props[i].name == "Session":
+			at = i
+			break
+	if at < 0 or props[at].hint_string != "session_":
+		return false
+	var rows := ["title", "status", "legend", "role", "min_players", "port", "address", "relay",
+		"profile", "tick_rate", "max_fps", "keep_vsync", "", "lobby_scene", "chat_scene", "score_scene"]
+	if at + rows.size() >= props.size():
+		return false
+	for k in rows.size():
+		var p: Dictionary = props[at + 1 + k]
+		if rows[k] == "":
+			if not (p.usage & PROPERTY_USAGE_SUBGROUP and p.name == "Scenes" and p.hint_string == "session_"):
+				return false
+		elif p.name != "session_" + rows[k]:
+			return false
+	return game.session_title == expect_title and game.session_min_players == expect_min_players
+
+# The stock lobby: BootUi/Lobby holds one column whose first child is the
+# title label and whose Start button appears once Min Players are seated.
+func lobby_column() -> Node:
+	return game.get_node("BootUi/Lobby").get_child(0)
+
+func start_button() -> Button:
+	for child in lobby_column().get_children():
+		if child is Button and child.text == "Start":
+			return child
+	return null
 
 # Print `line` the first time `key` is reported.
 func once(key: String, line: String) -> void:
@@ -73,11 +139,30 @@ func nodes_show_fields() -> bool:
 	return true
 
 func _process(_delta: float) -> bool:
+	if game == null:
+		return true
 	var now := Time.get_ticks_msec()
 	if now - t0 > TIMEOUT_MS:
 		print(role.to_upper(), "_FAIL: timeout in phase ", phase)
 		quit(1); return true
 	report_session()
+	if not said.has("title"):
+		if lobby_column().get_child(0).text != expect_title:
+			print(role.to_upper(), "_FAIL: the lobby title is not the scene's")
+			quit(1); return true
+		once("title", "HELLO_SETTINGS_TITLE_OK")
+	if press_start and role == "host" and phase == "boot" and not start_pressed:
+		# Min Players is 2: alone, the host waits in the lobby; with the guest
+		# seated, the Start button appears and pressing it starts the game.
+		if game.probe_phase() == PLAYING:
+			print("HOST_FAIL: the game started before Min Players were seated")
+			quit(1); return true
+		if game.probe_me() != 0 and not start_button().visible:
+			once("waiting", "HELLO_START_WAITING")
+		elif said.has("waiting") and start_button().visible:
+			print("HELLO_START_PRESSED")
+			start_pressed = true
+			start_button().emit_signal("pressed")
 	if phase != "boot":
 		if not nodes_show_fields():
 			print(role.to_upper(), "_FAIL: a square's node is not at its replicated position")

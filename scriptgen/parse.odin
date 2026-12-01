@@ -734,8 +734,10 @@ parse_signal_n_field :: proc(s: ^Script, src: string, floc: Loc, fname: string, 
 //   ------------   -----------------------------   ------------------------------
 //   replicate/…    handle (record + type-check)    handle (record + type-check)
 //   backup         handle (record + type-check)    handle (record + type-check)
-//   export         handle (spec+type-validate,     handle (spec-validate only;
-//                    record)                          type deferred to runtime)
+//   export         handle (spec+type-validate,     handle (spec-validate, plus
+//                    record)                          a typed handle's resource
+//                                                     class; type deferred to
+//                                                     runtime)
 //   onready=       handle (path+type-validate)     handle (path-validate only;
 //                                                     type deferred to runtime)
 //   profile=       handle (one per session)        refuse — never installs nested
@@ -761,9 +763,9 @@ parse_signal_n_field :: proc(s: ^Script, src: string, floc: Loc, fname: string, 
 // imported bundles (kcombat.Effect, kitems.*). Such a type comes back ok=false
 // from map_variant ("unsupported") though the runtime's typeid-based
 // variant_type_for resolves it fine — so a naive widening turns a correct
-// runtime registration into a FALSE build error on legitimate bundle code. No
-// game uses a nested export/onready at all today, so the widening would guard
-// nothing while risking that. The rule the seam follows is the Home column:
+// runtime registration into a FALSE build error on legitimate bundle code, so
+// the widening would guard nothing the registrar does not already refuse while
+// risking that. The rule the seam follows is the Home column:
 // scriptgen validates the TYPE of Scriptgen-home tokens (replicate/owner/
 // predict/backup — no runtime fallback) at every depth, and defers the type of
 // Reflect-home tokens to the runtime that owns them. Pinned by fixture 19.
@@ -778,19 +780,23 @@ parse_signal_n_field :: proc(s: ^Script, src: string, floc: Loc, fname: string, 
 // the arms that RECORD loop `names`, and the arms that merely diagnose report
 // once, which is why this is a whole declaration and not one name.
 Tagged_Field :: struct {
-    ctx:       decl.Field_Site,
-    names:     []string, // every name this declaration binds, in source order
+    ctx:         decl.Field_Site,
+    names:       []string, // every name this declaration binds, in source order
     // The nested walk hands a declaration over one name at a time; `group` is
     // then every name of that declaration (nil at top level, where `names` is).
-    group:     []string,
-    lines:     []int, // each name's line (parallel to `names`)
-    path_base: []string, // access path to the OWNER of these fields ("" at top level)
-    type_text: string, // gd.-normalized, generic params already substituted
-    type_ctx:  Struct_Def, // package/import context for recursive wire ABI resolution
-    specs:     []string, // the tag's comma-split tokens (specs[0] selects the kind)
-    tok0:      string, // specs[0], trimmed
-    loc:       Loc,
-    doc:       string, // `///` above the field — export descriptions (top level)
+    group:       []string,
+    lines:       []int, // each name's line (parallel to `names`)
+    path_base:   []string, // access path to the OWNER of these fields ("" at top level)
+    // The registration-name prefix of a nested field (`session_` inside a plain
+    // `session: Settings` embed): the name the registrar gives it is this plus
+    // the leaf. "" at the top level and through `using`.
+    name_prefix: string,
+    type_text:   string, // gd.-normalized, generic params already substituted
+    type_ctx:    Struct_Def, // package/import context for recursive wire ABI resolution
+    specs:       []string, // the tag's comma-split tokens (specs[0] selects the kind)
+    tok0:        string, // specs[0], trimmed
+    loc:         Loc,
+    doc:         string, // `///` above the field — export descriptions (top level)
 }
 
 // How a diagnostic NAMES this field: the bare name at top level, the full
@@ -934,6 +940,37 @@ check_export_specs :: proc(
     }
 
     return
+}
+
+// The engine class a nested export's typed handle implies for its Resource_Type
+// hint (`gd.Packed_Scene` -> "PackedScene"), or "" when the tag spells
+// `resource=` itself, the type is not a `gd.` handle, or the handle is not a
+// Resource (the registrar reports that one, as it reports every nested type).
+// The top-level export arm derives the same class with its type checks.
+nested_resource_class :: proc(type_text: string, specs: []string) -> string {
+    for sp in specs[1:] {
+        if strings.has_prefix(strings.trim_space(sp), "resource=") {
+            return ""
+        }
+    }
+
+    handle := strings.trim_space(type_text)
+
+    if strings.has_prefix(handle, "^") {
+        handle = strings.trim_space(handle[1:])
+    }
+
+    if !strings.has_prefix(handle, "gd.") {
+        return ""
+    }
+
+    handle = handle[len("gd."):]
+
+    if is_resource, known := class_handle_covers("Resource", handle); known && is_resource {
+        return godot_class_name(handle)
+    }
+
+    return ""
 }
 
 // Classify the '%' characters in an onready/@(gd_connect) node path. A '%' at a
@@ -1434,9 +1471,9 @@ walk_tagged_field :: proc(s: ^Script, tf: Tagged_Field) {
     spec_tf.specs = specs
     getter, setter, _ := check_export_specs(s, spec_tf, entity_first)
 
-    // Past here is RECORDING, and recording is top-level-only: an embed's
-    // exports are registered by the runtime reflection walk under their
-    // namespaced (`aim_sensitivity`) names, not by this table.
+    // Past here is RECORDING. An embed's exports are registered by the runtime
+    // reflection walk under their namespaced (`aim_sensitivity`) names; this
+    // table records only the resource class a nested typed handle implies.
     if strings.trim_space(tf.type_text) == "string" {
         error_at(
             tf.loc,
@@ -1448,6 +1485,25 @@ walk_tagged_field :: proc(s: ^Script, tf: Tagged_Field) {
     }
 
     if nested {
+        // One piece of metadata does reach the registrar from here: the
+        // resource class a typed handle implies. Without it the registrar
+        // refuses the export (it needs a Resource_Type hint and cannot map a
+        // handle type to a class name), so a `gd.Packed_Scene` inside an
+        // embedded struct, such as kboot.Settings' scene slots, would need a
+        // `resource=` the same field at the top level does not.
+        if class := nested_resource_class(tf.type_text, specs); class != "" {
+            for nm in tf.names {
+                append(
+                    &s.exports,
+                    Export_Info {
+                        name = strings.concatenate({tf.name_prefix, nm}),
+                        type_text = tf.type_text,
+                        res_class = class,
+                    },
+                )
+            }
+        }
+
         return
     }
 
@@ -1803,6 +1859,10 @@ parse_script :: proc(path, src: string) -> (Script, bool) {
                         case pkg == "godot:kit/sim" && name == "Lane":
                             s.lane_fields += 1
                             s.lane_field = ident.name
+                        case pkg == "godot:kit/boot" && name == "Settings":
+                            s.settings_fields += 1
+                            s.settings_field = ident.name
+                            s.settings_loc = floc
                         }
                     }
                 }
@@ -4522,6 +4582,19 @@ resolve_net_facade :: proc(s: ^Script, procs: map[string]Proc_Site) {
     add(&s.net_pump, procs, net_facade_name(snake, "pump"))
     add(&s.net_frame, procs, net_facade_name(snake, "frame"))
     add(&s.net_detach, procs, net_facade_name(snake, "detach"))
+
+    // The generated attach reads the Inspector's Session group from one direct
+    // kboot.Settings field; with two it cannot tell which one the designer edits.
+    if s.net_attach && s.settings_fields > 1 {
+        error_at(
+            s.settings_loc,
+            "%s declares %d kboot.Settings fields, but the generated %s reads one Session group. Keep one, or write %s yourself and pass the one you mean to kboot.settings_merge",
+            s.struct_name,
+            s.settings_fields,
+            net_facade_name(snake, "attach"),
+            net_facade_name(snake, "attach"),
+        )
+    }
 }
 
 input_integer_type :: proc(t: string) -> bool {
@@ -6256,7 +6329,8 @@ is_signal_field_type :: proc(type_text: string) -> bool {
 //   * replicate — scanned through ANY nesting (using or plain, same-package or imported);
 //     the wire keys fields by offset+order, so the name is irrelevant. scriptgen owns the descriptor.
 //   * export/onready — registered (and validated) by the RUNTIME reflection walk; scriptgen
-//     leaves them alone here (no line/doc/accessor metadata for nested exports yet).
+//     checks their specs and records only the resource class a typed handle implies (no
+//     line/doc/accessor metadata for nested exports).
 //   * signal — registered by the runtime walk; scriptgen generates the typed `*_emit_*`
 //     helper (arity family only — SignalN needs its AST payload node, which the index
 //     doesn't carry, so it registers at runtime without a typed helper).
@@ -6443,16 +6517,17 @@ recurse_into :: proc(
             walk_tagged_field(
                 s,
                 Tagged_Field {
-                    ctx       = .Nested,
-                    names     = {fld.name},
-                    group     = fld.group,
-                    lines     = {fld.loc.line},
-                    path_base = path, // the embed's own access path; leaf appended by the arms
-                    type_text = ftype,
-                    type_ctx  = field_context,
-                    specs     = specs,
-                    tok0      = strings.trim_space(specs[0]),
-                    loc       = fld.loc,
+                    ctx         = .Nested,
+                    names       = {fld.name},
+                    group       = fld.group,
+                    lines       = {fld.loc.line},
+                    path_base   = path, // the embed's own access path; leaf appended by the arms
+                    name_prefix = name_prefix,
+                    type_text   = ftype,
+                    type_ctx    = field_context,
+                    specs       = specs,
+                    tok0        = strings.trim_space(specs[0]),
+                    loc         = fld.loc,
                 },
             )
             continue
