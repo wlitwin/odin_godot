@@ -5,6 +5,40 @@ extends SceneTree
 # script to the filesystem") for both Ctrl+S and the Create-Script wizard. We save to a
 # THROWAWAY res:// path (never touching the real scripts) and confirm it persisted.
 
+# Format-on-save style probe. Unsorted imports, flat indentation and a 107-column line
+# (once indented by 8) tell the styles apart: the SDK style keeps the import order and the
+# line, odinfmt's built-in style sorts the imports, indents with tabs and wraps at 100.
+const STYLE_SOURCE := "package probe\n\nimport \"core:strings\"\nimport \"core:fmt\"\n\nprobe :: proc() {\nx := 1\nif x > 0 {\n_ = strings.concatenate({fmt.tprintf(\"%d\", x), \"second_argument_value\", \"third_argument_value_here\"})\n}\n}\n"
+const STYLE_HEAD := "package probe\n\nimport \"core:strings\"\nimport \"core:fmt\"\n\nprobe :: proc() {\n"
+const STYLE_CALL := "_ = strings.concatenate({fmt.tprintf(\"%d\", x), \"second_argument_value\", \"third_argument_value_here\"})\n"
+const SDK_STYLE_OUTPUT := STYLE_HEAD + "    x := 1\n    if x > 0 {\n        " + STYLE_CALL + "    }\n}\n"
+const TWO_SPACE_OUTPUT := STYLE_HEAD + "  x := 1\n  if x > 0 {\n    " + STYLE_CALL + "  }\n}\n"
+const TAB_OUTPUT := STYLE_HEAD + "\tx := 1\n\tif x > 0 {\n\t\t" + STYLE_CALL + "\t}\n}\n"
+
+func write_text(path: String, text: String) -> void:
+	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	file.store_string(text)
+	file.close()
+
+# Save STYLE_SOURCE to `path` (res:// or absolute) and compare the bytes on disk.
+func style_case(src: Script, label: String, path: String, expected: String) -> bool:
+	var probe = src.duplicate()
+	probe.source_code = STYLE_SOURCE
+	var os_path := ProjectSettings.globalize_path(path)
+	DirAccess.make_dir_recursive_absolute(os_path.get_base_dir())
+	var err = ResourceSaver.save(probe, path)
+	var text := ""
+	if FileAccess.file_exists(os_path):
+		text = FileAccess.get_file_as_string(os_path)
+		DirAccess.remove_absolute(os_path)
+	if FileAccess.file_exists(os_path + ".uid"):
+		DirAccess.remove_absolute(os_path + ".uid")
+	if err == OK and text == expected:
+		return true
+	print("SAVE_TEST_FMT_DEBUG: %s: err=%d text=<%s>" % [label, err, text.replace("\t", "<TAB>")])
+	return false
+
 func _initialize() -> void:
 	var src = load("res://scripts/hud.odin")    # any real OdinScript provides source text
 	var probe := "res://__save_probe.odin"
@@ -93,29 +127,26 @@ package scripts
 		if not fixup_ok:
 			print("SAVE_TEST_FIXUP_DEBUG: err=%d text=<%s>" % [fx_err, fx_text])
 
-	# Format on save (core/format.odin): with the setting EXPLICITLY on (the headless
-	# override — the default only applies inside the editor) and odinfmt reachable, the
-	# BYTES ON DISK must come out formatted. Gated: run.sh sets SAVE_TEST_EXPECT_FMT only
-	# when odinfmt is on PATH, so environments without ols still pass.
+	# Format on save (core/format.odin): with the setting EXPLICITLY on (outside the editor
+	# the default never formats) and odinfmt reachable, the BYTES ON DISK must come out
+	# formatted in the style of the nearest odinfmt.json at or above the saved file, or the
+	# SDK style when there is none. Gated: run.sh sets SAVE_TEST_EXPECT_FMT (and the
+	# SAVE_TEST_STYLE_DIR scratch directory) only when odinfmt is on PATH, so environments
+	# without ols still pass.
 	var fmt_ok := true
 	if OS.get_environment("SAVE_TEST_EXPECT_FMT") == "1":
 		ProjectSettings.set_setting("odin_godot/format_on_save", true)
-		var ugly = src.duplicate()
-		ugly.source_code = "package showcase_scripts\nfmt_probe::proc(){x:=1\n_=x}\n"
-		var fmt_probe := "res://__save_fmt_probe.odin"
-		var fmt_os := ProjectSettings.globalize_path(fmt_probe)
-		var fmt_err = ResourceSaver.save(ugly, fmt_probe)
-		var fmt_text := ""
-		if FileAccess.file_exists(fmt_os):
-			fmt_text = FileAccess.get_file_as_string(fmt_os)
-			DirAccess.remove_absolute(fmt_os)
-		var fmt_uid := fmt_os + ".uid"
-		if FileAccess.file_exists(fmt_uid):
-			DirAccess.remove_absolute(fmt_uid)
-		# odinfmt normalizes `fmt_probe::proc(){` to spaced form — proof it ran.
-		fmt_ok = fmt_err == OK and fmt_text.contains("fmt_probe :: proc()") and fmt_text.contains("x := 1")
-		if not fmt_ok:
-			print("SAVE_TEST_FMT_DEBUG: err=%d text=<%s>" % [fmt_err, fmt_text])
+		var style_dir := OS.get_environment("SAVE_TEST_STYLE_DIR")
+		# tests/showcase has no odinfmt.json; the repository root's is the nearest.
+		fmt_ok = style_case(src, "repository odinfmt.json", "res://__save_style_probe.odin", SDK_STYLE_OUTPUT) and fmt_ok
+		# Nothing at or above the file: the SDK style, not odinfmt's built-in tabs/100 columns.
+		fmt_ok = style_case(src, "no odinfmt.json", style_dir + "/none/probe.odin", SDK_STYLE_OUTPUT) and fmt_ok
+		# A config two directories up applies.
+		write_text(style_dir + "/two/odinfmt.json", "{\"tabs\": false, \"spaces\": 2, \"character_width\": 120, \"sort_imports\": false}\n")
+		fmt_ok = style_case(src, "parent odinfmt.json", style_dir + "/two/a/b/probe.odin", TWO_SPACE_OUTPUT) and fmt_ok
+		# The nearest config wins over one further up.
+		write_text(style_dir + "/two/nested/odinfmt.json", "{\"tabs\": true, \"tabs_width\": 4, \"character_width\": 120, \"sort_imports\": false}\n")
+		fmt_ok = style_case(src, "nearest odinfmt.json", style_dir + "/two/nested/probe.odin", TAB_OUTPUT) and fmt_ok
 
 	var ok = err == OK and on_disk and scene_rejected and scene_exts_ok and fresh_ok and fixup_ok and fmt_ok
 	if ok:

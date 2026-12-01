@@ -41,6 +41,7 @@ initialize_odin_module :: proc "c" (user_data: rawptr, level: gdext.Initializati
     when !WEB {
         if level == .Editor {
             odin_export_register()
+            editor_main_loop_register()
             return
         }
     }

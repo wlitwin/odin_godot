@@ -355,13 +355,63 @@ setup_scripts_from_template :: proc() {
         }
     }
 
+    // The template's odinfmt.json (the SDK style) goes to the project root, where it
+    // covers every script folder, unless the project already has one there.
+    style := ""
+    style_src := strings.concatenate({strings.trim_suffix(src, "/scripts"), "/odinfmt.json"}, context.temp_allocator)
+    gstyle := godot.new_string_cstring("res://odinfmt.json")
+    style_dest := string_to_odin(
+        godot.project_settings_globalize_path(godot.singleton_project_settings(), gstyle),
+        context.temp_allocator,
+    )
+
+    if os.is_file(style_src) && !os.exists(style_dest) {
+        if data, rerr := os.read_entire_file(style_src, context.temp_allocator); rerr == nil {
+            if werr := os.write_entire_file(style_dest, data); werr == nil {
+                style = " and res://odinfmt.json"
+            }
+        }
+    }
+
+    indent := setup_project_indent_override() ? " (script editor indentation: 4 spaces)" : ""
+
     rescan_editor_filesystem()
     godot.print_str(
         fmt.tprintf(
-            "odin_godot: created res://scripts/ (%d file(s)) from the template. Next: Project > Tools > Build Odin Scripts, then Play.",
+            "odin_godot: created res://scripts/ (%d file(s))%s from the template%s. Next: Project > Tools > Build Odin Scripts, then Play.",
             copied,
+            style,
+            indent,
         ),
     )
+}
+
+// Godot converts indentation to its `text_editor/behavior/indent/type` editor setting (tabs
+// by default) every time the script editor saves. The starter templates' project.godot
+// sets project-level overrides for 4-space indentation; this writes the same two
+// overrides to the current project.godot. Returns true when it saved them; a project that
+// already sets the indent type keeps its own values.
+@(private = "file")
+setup_project_indent_override :: proc() -> bool {
+    ps := godot.singleton_project_settings()
+    type_key := godot.new_string_cstring("editor_overrides/text_editor/behavior/indent/type")
+    size_key := godot.new_string_cstring("editor_overrides/text_editor/behavior/indent/size")
+    defer godot.free_string(type_key)
+    defer godot.free_string(size_key)
+
+    if bool(godot.project_settings_has_setting(ps, type_key)) {
+        return false
+    }
+
+    spaces := godot.Int(1)
+    size := godot.Int(4)
+    godot.project_settings_set_setting(ps, type_key, godot.variant_from_int(&spaces))
+
+    if !bool(godot.project_settings_has_setting(ps, size_key)) {
+        godot.project_settings_set_setting(ps, size_key, godot.variant_from_int(&size))
+    }
+
+    return godot.project_settings_save(ps) == .Ok
 }
 
 @(private = "file")

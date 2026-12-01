@@ -133,6 +133,155 @@ sv_set_uid :: proc "c" (instance: gdext.ExtensionClassInstancePtr, args: [^]gdex
     ret_int(ret, 0)
 }
 
+// ---- editor sessions without a user ----
+//
+// When the editor's scene tree is torn down without the editor's own quit command
+// (`--import`, `--quit`, `--quit-after`, a SceneTree.quit() from code), EditorNode's exit
+// notification asks the script editor to save every open tab. Before saving, the script
+// editor applies its on-save text settings (indentation converted to
+// `text_editor/behavior/indent/type`, and trailing whitespace or final newlines trimmed
+// when those are enabled). That marks untouched tabs unsaved, so every tab reopened from
+// `.godot/editor/` would be written back. The editor's quit command skips this flush.
+//
+// During this flush the saver writes a script only when it holds a real change: if its
+// source matches the file on disk once whitespace is ignored, the save reports success
+// and leaves the file alone. A tab with any other difference holds unsaved edits and is
+// saved through the normal path, so a headless editor writes it unformatted and an
+// editor with windows formats it as on any other save.
+
+// True while the editor tears its scene tree down: frames have run and the ScriptEditor
+// has already left the tree. The frame check keeps saves from a `--editor --script`
+// driver's `_initialize` working: that runs before the first frame, while the root is
+// not in the tree yet.
+@(private)
+editor_tearing_down :: proc() -> bool {
+    engine := godot.singleton_engine()
+
+    if !bool(godot.engine_is_editor_hint(engine)) || godot.engine_get_process_frames(engine) == 0 {
+        return false
+    }
+
+    ei := godot.singleton_editor_interface()
+
+    if ei == nil {
+        return false
+    }
+
+    se := godot.editor_interface_get_script_editor(ei)
+
+    if se == nil {
+        return false
+    }
+
+    return !bool(godot.node_is_inside_tree(cast(godot.Node)se))
+}
+
+@(private = "file")
+is_whitespace_byte :: proc(c: u8) -> bool {
+    return c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\v' || c == '\f'
+}
+
+// True when `a` and `b` hold the same sequence of non-whitespace bytes.
+@(private = "file")
+equal_ignoring_whitespace :: proc(a, b: string) -> bool {
+    i, j := 0, 0
+
+    for {
+        for i < len(a) && is_whitespace_byte(a[i]) {
+            i += 1
+        }
+
+        for j < len(b) && is_whitespace_byte(b[j]) {
+            j += 1
+        }
+
+        if i == len(a) || j == len(b) {
+            return i == len(a) && j == len(b)
+        }
+
+        if a[i] != b[j] {
+            return false
+        }
+
+        i += 1
+        j += 1
+    }
+}
+
+// True when the file at `os_path` exists and differs from `source` only in whitespace.
+@(private = "file")
+disk_matches_ignoring_whitespace :: proc(os_path: string, source: string) -> bool {
+    data, err := os.read_entire_file(os_path, context.temp_allocator)
+
+    if err != nil {
+        return false
+    }
+
+    return equal_ignoring_whitespace(string(data), source)
+}
+
+// True when Godot runs with the headless display server (`--headless`), so no window
+// exists and nobody is at the editor. The DisplayServer singleton is registered at the
+// end of engine setup, after extension initialization; before that this returns false.
+@(private)
+display_is_headless :: proc() -> bool {
+    ds := godot.singleton_display_server()
+
+    if ds == nil {
+        return false
+    }
+
+    name := godot.display_server_get_name(ds)
+    defer godot.free_string(name)
+    return string_to_odin(name, context.temp_allocator) == "headless"
+}
+
+@(private = "file")
+editor_main_loop_callbacks := gdext.ExtensionMainLoopCallbacks {
+    startup_func = editor_main_loop_startup,
+}
+
+// Godot calls this once engine setup is complete and the editor's nodes exist, before the
+// scene tree is entered. The ScriptEditor reads the external-editor setting when it
+// enters the tree, and the saved tabs are reopened after that, so the override has to
+// be in place by now.
+@(private = "file")
+editor_main_loop_startup :: proc "c" () {
+    context = gdext.godot_context()
+    headless_editor_use_builtin_script_editor()
+}
+
+// Called at `.Editor` initialization.
+@(private)
+editor_main_loop_register :: proc() {
+    gdext.register_main_loop_callbacks(gdext.library, &editor_main_loop_callbacks)
+}
+
+// In a headless editor, open scripts in the built-in editor instead of launching the
+// external one: restoring the saved tabs would otherwise start the external program once
+// per tab, or, when it is enabled with no executable, log one error per tab. The value is
+// set in memory as a project-level editor override with an equal initial value, so it is
+// never written to project.godot, and a project that sets the override itself keeps it.
+@(private = "file")
+headless_editor_use_builtin_script_editor :: proc() {
+    if !display_is_headless() {
+        return
+    }
+
+    ps := godot.singleton_project_settings()
+    key := godot.new_string_cstring("editor_overrides/text_editor/external/use_external_editor")
+    defer godot.free_string(key)
+
+    if bool(godot.project_settings_has_setting(ps, key)) {
+        return
+    }
+
+    off := false
+    value := godot.variant_from_bool(&off)
+    godot.project_settings_set_setting(ps, key, value)
+    godot.project_settings_set_initial_value(ps, key, value)
+}
+
 // `_save(resource, path, flags) -> Error`. Write the script's source to the globalized path.
 @(private = "file")
 sv_save :: proc "c" (instance: gdext.ExtensionClassInstancePtr, args: [^]gdext.TypePtr, ret: gdext.TypePtr) {
@@ -164,6 +313,13 @@ sv_save :: proc "c" (instance: gdext.ExtensionClassInstancePtr, args: [^]gdext.T
         return
     }
 
+    // The editor's exit flush of a tab nobody edited (see "editor sessions without a
+    // user" above): report success so the editor stays quiet, and leave the file as is.
+    if editor_tearing_down() && disk_matches_ignoring_whitespace(os_path, odin_src) {
+        ret_int(ret, 0)
+        return
+    }
+
     // TEMPLATE PACKAGE FIXUP: the Create-Script dialog builds its template
     // before a path exists, so a fresh script lands with `package scripts` —
     // and saved into a directory whose siblings declare another package, that
@@ -186,7 +342,7 @@ sv_save :: proc "c" (instance: gdext.ExtensionClassInstancePtr, args: [^]gdext.T
     // Format on save (core/format.odin): odinfmt the text hitting disk, keep the resource
     // + the open editor buffer in sync. Falls back to the original bytes on any problem
     // (no odinfmt, mid-edit syntax errors) — saving must never fail because of formatting.
-    final_src := format_for_save(cast(godot.Script)resource, path, fixed_src)
+    final_src := format_for_save(cast(godot.Script)resource, path, os_path, fixed_src)
 
     defer if raw_data(final_src) != raw_data(fixed_src) {
         delete(final_src)

@@ -81,7 +81,10 @@ Odin uses Godot's built-in script editor. If reopening saved tabs reports that a
 external editor could not be opened, check **Editor Settings → Text Editor →
 External**: either supply its executable or turn off external-editor mode. An
 enabled external editor with an empty executable is an invalid Godot preference,
-not an Odin toolchain requirement.
+not an Odin toolchain requirement. A headless editor, such as this import, reopens
+saved tabs in the built-in editor and never starts the external one; a project
+that sets `editor_overrides/text_editor/external/use_external_editor` itself keeps
+its value.
 
 ## Live editing (show-on-save)
 
@@ -98,11 +101,44 @@ editor runs that sequence when you save:
    conditions listed below.
 
 **Format on save.** When `odinfmt` is reachable (it ships with ols; also the
-`odin_godot/odinfmt_bin` setting), saving a script writes **formatted** code to disk and
-updates the open buffer in place. The change is a single undo step, the caret position is
-preserved, and no unsaved dot appears. A project-root `odinfmt.json` is honored. Sources that
-don't parse yet save unformatted (never blocked); disable with the `odin_godot/format_on_save`
-project setting.
+`odin_godot/odinfmt_bin` setting), saving a script in the editor writes **formatted** code
+to disk and updates the open buffer in place. The change is a single undo step, the caret
+position is preserved, and no unsaved dot appears. Sources that don't parse yet save
+unformatted (never blocked); disable with the `odin_godot/format_on_save` project setting.
+
+The style comes from the nearest `odinfmt.json` in the script's folder or one of its
+parent folders, the same file `odinfmt` itself and the repository's formatter use. Without
+one, the SDK style applies: 4 spaces, 120 columns, imports kept in the order written. The
+script starter, the Replay starter and the Box3D starter ship that `odinfmt.json`, and
+**Project → Tools → Set Up Odin Scripts** copies it to the project root when the project
+has none.
+
+Before every save, Godot's script editor converts indentation to the **Text Editor →
+Behavior → Indent** type, which is tabs unless changed. The Replay and Box3D starters'
+`project.godot` override it for the project:
+
+```ini
+[editor_overrides]
+
+text_editor/behavior/indent/type=1
+text_editor/behavior/indent/size=4
+```
+
+**Set Up Odin Scripts** adds the same two settings to `project.godot` unless the project
+already sets an indent type. With them, scripts keep 4-space indentation even when
+`odinfmt` is unavailable; without them, a save converts the file to tabs and only the
+formatter restores the style. Script tabs that were open before the settings changed may
+keep the old indentation until the project is reopened.
+
+Only an editor with a window formats. A headless editor (`--headless`: imports, exports,
+CI, `--editor --script` tools) saves scripts unformatted. When the editor's scene tree
+shuts down without the user quitting the editor (`--import`, `--quit`, `--quit-after`,
+`SceneTree.quit()` from code), Godot saves every open script tab after converting its
+indentation. A tab whose text differs from the file only in whitespace is not written
+then, so tabs reopened from `.godot/editor/` stay as they are on disk. A tab with any
+other unsaved change is written as on a normal save: unformatted in a headless editor,
+formatted in an editor with a window. Outside the editor, a process formats only when it
+has set `odin_godot/format_on_save` to `true` itself.
 
 A top-toolbar status badge shows *Odin: building…* during a rebuild and
 flashes green *live ✓ (X.Xs)* after a swap. A failed build leaves a red

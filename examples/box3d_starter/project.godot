@@ -29,3 +29,8 @@ textures/vram_compression/import_etc2_astc=true
 
 [editor_plugins]
 enabled=PackedStringArray("res://addons/box3d_authoring/plugin.cfg")
+
+[editor_overrides]
+
+text_editor/behavior/indent/type=1
+text_editor/behavior/indent/size=4

@@ -573,6 +573,10 @@ TESTS=(
     "lsp|LSP_HARNESS_OK|tests/lsp/run.sh||native"
     "save|SAVE_TEST_OK|tests/save/run.sh||native"
     "editor|EDITOR_SMOKE_OK|tests/editor_smoke/run.sh||native"
+    # Headless editors (import, --quit-after, --script tools) reopen saved script tabs
+    # without rewriting any source, launching the external editor, or persisting the
+    # headless override; Set Up Odin Scripts adds the template's odinfmt.json.
+    "editorreopen|EDITOR_REOPEN_OK|tests/editor_reopen/run.sh||native"
     "editortools|EDITORTOOLS_OK|tests/editortools/run.sh||native"
     "debug|DEBUG_OK|tests/debug/run.sh||native"
     # Crash/panic REPORTING: a script panic prints ODIN_SCRIPT_PANIC (msg + file:line)

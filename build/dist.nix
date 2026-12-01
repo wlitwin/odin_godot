@@ -149,7 +149,8 @@ stdenvNoCC.mkDerivation ({
        replay/editor/saved_data.gd $A/template/replay/addons/replay_authoring/
     mkdir -p $A/template/box3d
     cp examples/box3d_starter/README.md examples/box3d_starter/project.godot \
-       examples/box3d_starter/main.tscn examples/box3d_starter/export_presets.cfg $A/template/box3d/
+       examples/box3d_starter/main.tscn examples/box3d_starter/export_presets.cfg \
+       examples/box3d_starter/odinfmt.json $A/template/box3d/
     cp -r examples/box3d_starter/scripts examples/box3d_starter/content $A/template/box3d/
 
     # Onboarding docs for someone who DOWNLOADED the addon (vs. cloned the repo): the
