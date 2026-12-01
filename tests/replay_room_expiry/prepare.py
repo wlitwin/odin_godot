@@ -24,7 +24,7 @@ s,n=re.subn(needle,''' if !self.room.ready {return rgd.session_frame(self.sessio
   new_head:=self.session.authority ? self.session.server.timeline.head : self.session.client.timeline.head
   assert(err==.None && self.room.phase!=.Failed && self.session.fenced && !self.room.lease.poisoned)
   assert(self.session.ready && old_epoch==new_epoch && old_head==new_head)
-  gd.print_str(fmt.tprintf("ROOM_EXPIRY_PRESERVED member=%d epoch=%d head=%d phase=%v",self.room.options.identity.member,old_epoch,old_head,self.room.phase))
+  gd.print(fmt.tprintf("ROOM_EXPIRY_PRESERVED member=%d epoch=%d head=%d phase=%v",self.room.options.identity.member,old_epoch,old_head,self.room.phase))
  }
  return err''',s)
 assert n==1,'expected one frame_session call for the expiry fixture'
@@ -43,7 +43,7 @@ expiry_lease_clock :: proc(user:rawptr)->(u64,bool) {
   if self.expiry_reads==2 {
    if self.room.lease.deadline>now {self.expiry_offset+=self.room.lease.deadline-now;now=self.room.lease.deadline}
    self.expiry_fired=true
-   gd.print_str(fmt.tprintf("ROOM_EXPIRY_INJECTED member=%d deadline=%d",self.room.options.identity.member,self.room.lease.deadline))
+   gd.print(fmt.tprintf("ROOM_EXPIRY_INJECTED member=%d deadline=%d",self.room.options.identity.member,self.room.lease.deadline))
   }
  }
  return now,true

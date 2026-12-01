@@ -10,7 +10,7 @@ p=project/'scripts/cave.odin';s=p.read_text()
 s,n=re.subn(r'(?m)^([ \t]*)owner[ \t]*:[ \t]*gd\.Node2d[ \t]*,',r'\1owner: gd.Node2d,\n\1test_steam:transportgd.Steam_Runtime,',s)
 assert n==1,'expected one owner field for the Steam runtime fixture'
 needle='opts.network.content = game.CONTENT';assert s.count(needle)==1
-s=s.replace(needle,needle+'\n if !steam_room_configure(self,&opts) {gd.print_str("STEAM_ROOM_FAIL runtime");return}')
+s=s.replace(needle,needle+'\n if !steam_room_configure(self,&opts) {gd.print("STEAM_ROOM_FAIL runtime");return}')
 needle='replay_cave_exit_tree :: proc(self: ^ReplayCave) {';assert s.count(needle)==1
 s=s.replace(needle,needle+'\n defer transportgd.steam_runtime_release(&self.test_steam)');p.write_text(s)
 p=project/'cave.tscn';s=p.read_text().replace('[gd_scene load_steps=7 format=3]','[gd_scene load_steps=8 format=3]\n[ext_resource type="Script" path="res://fake_steam.gd" id="steam_fixture"]',1);s+='\n[node name="FakeSteam" type="Node" parent="."]\nscript = ExtResource("steam_fixture")\n';p.write_text(s)

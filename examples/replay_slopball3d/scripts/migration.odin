@@ -136,7 +136,7 @@ observe_recovery :: proc(self: ^ReplaySlopball3d) {
             p.restored_pose = frame.state.ball.value
         }
 
-        gd.print_str(
+        gd.print(
             fmt.tprintf(
                 "RS3_PHYSICS_RESTORED exact=%v moving=%v tick=%d owner=%d sequence=%d vx=%.6f vy=%.6f vz=%.6f",
                 p.restored_exact,
@@ -178,7 +178,7 @@ observe_physics_seed :: proc(self: ^ReplaySlopball3d, state: own.State(own.Pose3
     }
 
     p.seeded = position_error < 0.0001 && velocity_error < 0.0001 && abs(rotation_dot) > 0.99999 && speed > 0.1
-    gd.print_str(
+    gd.print(
         fmt.tprintf(
             "RS3_RECOVERY_SEED epoch=%d exact=%v position_error=%.9f velocity_error=%.9f rotation_dot=%.9f vx=%.6f vy=%.6f vz=%.6f",
             state.epoch,

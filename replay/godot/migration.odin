@@ -3,7 +3,6 @@ import gd "godot:godot"
 import rt "godot:runtime"
 import bg "godot:box3d/godot"
 
-import "core:fmt"
 import "core:mem"
 import r "godot:replay"
 import net "godot:replay/net"
@@ -50,7 +49,7 @@ session_redirect :: proc(
         return err
     }
 
-    options.address = fmt.ctprintf("%s", string(cast(cstring)&lease.view.endpoint.host[0]))
+    options.address = string(cast(cstring)&lease.view.endpoint.host[0])
     options.port, options.permit = lease.view.endpoint.port, auth.lease_permit(lease)
 
     if permit != nil {
@@ -310,7 +309,7 @@ session_rejoin :: proc(
             history.seat == 0 ? .Observer : .Client, s.token, lease.view.endpoint.port
         options.network = s.server.cfg
         options.permit = auth.lease_permit(lease)
-        options.address = fmt.ctprintf("%s", string(cast(cstring)&lease.view.endpoint.host[0]))
+        options.address = string(cast(cstring)&lease.view.endpoint.host[0])
         return session_rejoin_owned(s, model, options, history, &complete_history, lease.view.epoch, permit_context)
     }
 
@@ -324,7 +323,7 @@ session_rejoin :: proc(
         history.seat == 0 ? .Observer : .Client, s.token, lease.view.endpoint.port
     options.network = s.server.cfg
     options.permit = auth.lease_permit(lease)
-    options.address = fmt.ctprintf("%s", string(cast(cstring)&lease.view.endpoint.host[0]))
+    options.address = string(cast(cstring)&lease.view.endpoint.host[0])
     allocator := s.allocator
     serial := s.recovery_serial
     session_close(s)
@@ -503,7 +502,7 @@ session_redirect_owned :: proc(
     s.retained = next_retains
     s.ownership.permit = permit_context
     s.options = options
-    s.options.address = nil
+    s.options.address = ""
     s.options.rtc = {}
     s.options.steam.peer = nil
     r.clock_init(&s.clock, s.client.cfg.hz)

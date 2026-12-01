@@ -210,7 +210,7 @@ session_schema_and_complete_startup_reports :: proc(t: ^testing.T) {
 transport_options_can_be_checked_without_opening_a_socket :: proc(t: ^testing.T) {
     options := rgd.SESSION_OPTIONS
     options.role = .Client
-    options.address = nil
+    options.address = ""
     report := rgd.session_options_check(options)
     expect_problem(t, &report, .Invalid_Config, "options.address")
     options.address = "localhost"

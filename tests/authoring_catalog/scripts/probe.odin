@@ -61,5 +61,5 @@ catalog_probe_ready :: proc(self: ^CatalogProbe) {
         }
     }
 
-    gd.print_str("AUTHORING_CATALOG_OK")
+    gd.print("AUTHORING_CATALOG_OK")
 }

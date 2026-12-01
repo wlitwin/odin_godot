@@ -154,7 +154,7 @@ spawner_on_enemy_hit :: proc(self: ^Spawner, enemy_id: gd.Int, damage: gd.Int) {
     // wasm32 (enemies were unkillable ONLY on web; ids must stay i64 end to end).
     if !self.first_kill {
         self.first_kill = true
-        gd.print_str("BARRAGE_FIRST_KILL")
+        gd.print("BARRAGE_FIRST_KILL")
     }
 
     // Score through the autoload (onready-cached handle; vcall is nil-quiet).

@@ -47,7 +47,7 @@ browser_run_close :: proc(record: ^Saved_Run) {
 
 browser_run_error :: proc(self: ^ReplayScrapyard, loading: bool) {
     record := &self.saved_run
-    gd.print_str(fmt.tprintf("RSY_SAVE_ERROR browser=%v loading=%v", record.op.error, loading))
+    gd.print(fmt.tprintf("RSY_SAVE_ERROR browser=%v loading=%v", record.op.error, loading))
     browser_run_close(record)
     record.phase = loading ? .Failed : .Idle
     record.ok = false
@@ -126,7 +126,7 @@ browser_run_poll :: proc(self: ^ReplayScrapyard) {
         record.phase = .Idle
         record.notice_until = gd.time_get_ticks_msec(gd.singleton_time()) + 3000
         storagegd.browser_store_close(&record.op)
-        gd.print_str(
+        gd.print(
             fmt.tprintf(
                 "RSY_RUN_SAVED tick=%d hash=%d revision=%d",
                 record.saved_tick,

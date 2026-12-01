@@ -141,7 +141,11 @@ online_frame :: proc(self: ^ReplayScrapyard) {
     }
 
     if o.party.invited {
-        gd.set_string(gd.get_node(self.owner, "UI/Lobby/Scroll/Layout/Party/Code"), "text", string(o.party.code[:]))
+        gd.set_string(
+            gd.get_node(self.owner, "UI/Lobby/Scroll/Layout/Party/Code"),
+            "text",
+            string(o.party.code[:o.party.code_count]),
+        )
     }
 
     o.launch, o.launching = true, true

@@ -105,7 +105,7 @@ Browser_Spray :: struct {
 web_spray_error :: proc(self: ^ReplayScrapyard) {
     local := &self.spray_local
     web := &local.web
-    gd.print_str(fmt.tprintf("RSY_SPRAY_BAD storage=%v", web.op.error))
+    gd.print(fmt.tprintf("RSY_SPRAY_BAD storage=%v", web.op.error))
     storagegd.browser_store_close(&web.op)
     delete(web.bytes)
     web.bytes = nil
@@ -272,6 +272,6 @@ web_spray_store_poll :: proc(self: ^ReplayScrapyard) {
             web.pinned = {}
         }
 
-        gd.print_str(fmt.tprintf("RSY_SPRAY_SAVED revision=%d bytes=%d", web.revision, local.ref.bytes))
+        gd.print(fmt.tprintf("RSY_SPRAY_SAVED revision=%d bytes=%d", web.revision, local.ref.bytes))
     }
 }

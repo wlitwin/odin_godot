@@ -121,7 +121,7 @@ For your own adapter:
 
 ```odin
 if error := rgd.session_open(&self.session, initial, model, options); error != .None {
-    gd.print_str(rgd.session_setup_message(&self.session))
+    gd.print(rgd.session_setup_message(&self.session))
     return
 }
 ```

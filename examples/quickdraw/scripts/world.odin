@@ -24,7 +24,7 @@ gunner_spawned :: proc(game: ^Quickdraw, self: ^Gunner, id: knet.Net_Id, owner: 
         game.me_gun = self
     }
 
-    gd.print_str(fmt.tprintf("QD_SPAWN id=%d mine=%v", u32(id), owner == game.ses.me))
+    gd.print(fmt.tprintf("QD_SPAWN id=%d mine=%v", u32(id), owner == game.ses.me))
 }
 
 @(gd_half)
@@ -68,7 +68,7 @@ spawn_world :: proc(self: ^Quickdraw) {
     }
 
     ksess.session_start_replicating(&self.ses)
-    gd.print_str("QD_WORLD_UP")
+    gd.print("QD_WORLD_UP")
 }
 
 spawn_gunner :: proc(self: ^Quickdraw, pid: knet.Player_Id) {

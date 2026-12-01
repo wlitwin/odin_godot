@@ -35,7 +35,7 @@ run :: proc() {
         }
     }
 
-    gd.print_str(
+    gd.print(
         fmt.tprintf(
             "PTRCALL_ABI_OBSERVED public_i32_bytes=%d engine_return_bytes=%d tail_intact=%v",
             size_of(i32),
@@ -72,7 +72,7 @@ run :: proc() {
         storage[8] == 0xa5 &&
         storage[15] == 0xa5,
     )
-    gd.print_str(
+    gd.print(
         fmt.tprintf(
             "PTRCALL_ABI_ENUM_OK public_enum_bytes=%d engine_return_bytes=%d",
             size_of(gd.Node_Process_Mode),
@@ -98,5 +98,5 @@ run :: proc() {
     require(gd.stream_peer_get_8(buffer) == -128 && gd.stream_peer_get_u8(buffer) == 255)
     require(gd.stream_peer_get_16(buffer) == -32768 && gd.stream_peer_get_u16(buffer) == 65535)
     require(gd.stream_peer_get_32(buffer) == -2147483648 && gd.stream_peer_get_u32(buffer) == 4294967295)
-    gd.print_str("PTRCALL_ABI_VALUES_OK signed_unsigned_8_16_32")
+    gd.print("PTRCALL_ABI_VALUES_OK signed_unsigned_8_16_32")
 }

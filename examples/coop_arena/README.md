@@ -131,7 +131,7 @@ client -> server                                  server -> client
 
 The server relays `data` (the SDP offer/answer + trickled ICE) **verbatim** — it never parses it.
 The host (id 1) creates the offer; the joiner answers. Implemented client-side in
-`godot/Ergonomics_WebRtc.odin` (mirrored in `bindgen/upstream/godot/`) via Godot's `WebSocketPeer`
+`godot/Ergonomics_WebRtc.odin` via Godot's `WebSocketPeer`
 + JSON; the same `@(gd_rpc)` layer then runs over the resulting `WebRTCMultiplayerPeer`.
 
 ### STUN / TURN

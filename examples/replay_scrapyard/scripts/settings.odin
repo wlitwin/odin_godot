@@ -110,17 +110,17 @@ settings_labels :: proc(self: ^ReplayScrapyard) {
         cast(gd.Base_Button)gd.get_node(self.owner, "UI/Menu/Scroll/Column/Fullscreen"),
         s.headless || s.phase == .Reading,
     )
-    paths := [?]cstring {
+    paths := [?]string {
         "UI/Menu/Scroll/Column/Volume/Down",
         "UI/Menu/Scroll/Column/Volume/Up",
         "UI/Menu/Scroll/Column/Shake",
     }
 
     for path in paths {
-        gd.base_button_set_disabled(cast(gd.Base_Button)gd.get_node(self.owner, string(path)), s.phase == .Reading)
+        gd.base_button_set_disabled(cast(gd.Base_Button)gd.get_node(self.owner, path), s.phase == .Reading)
     }
 
-    status: cstring = s.enabled ? "" : "Changes apply to this session."
+    status := s.enabled ? "" : "Changes apply to this session."
 
     if s.phase == .Reading {
         status = "Loading settings…"
@@ -130,7 +130,7 @@ settings_labels :: proc(self: ^ReplayScrapyard) {
         status = "Saving settings…"
     }
 
-    gd.set_string(gd.get_node(self.owner, "UI/Menu/Scroll/Column/SettingsStatus"), "text", string(status))
+    gd.set_string(gd.get_node(self.owner, "UI/Menu/Scroll/Column/SettingsStatus"), "text", status)
 }
 
 settings_save :: proc(self: ^ReplayScrapyard) {

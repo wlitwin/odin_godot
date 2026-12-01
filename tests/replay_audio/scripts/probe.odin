@@ -27,7 +27,7 @@ replay_audio_probe_ready :: proc(self: ^ReplayAudioProbe) {
     }
 
     if !exercise(self) {
-        gd.print_str("REPLAY_AUDIO_FAIL playback contract")
+        gd.print("REPLAY_AUDIO_FAIL playback contract")
         gd.scene_tree_quit(gd.get_tree(self.owner), 1)
         return
     }
@@ -131,7 +131,7 @@ exercise :: proc(self: ^ReplayAudioProbe) -> bool {
         return false
     }
 
-    gd.print_str(
+    gd.print(
         fmt.tprintf(
             "REPLAY_AUDIO_CONTRACT played=%d duplicates=%d stopped=%d",
             pool.played,
@@ -165,13 +165,13 @@ replay_audio_probe_process :: proc(self: ^ReplayAudioProbe, dt: f64) {
         }
 
         if self.mixed {
-            gd.print_str("REPLAY_AUDIO_PCM_OK")
+            gd.print("REPLAY_AUDIO_PCM_OK")
             scenegd.audio_pool_destroy(&self.held)
             gd.audio_server_remove_bus_effect(gd.singleton_audio_server(), 0, 0)
             gd.release_ref(self.capture)
             self.capture = nil
         } else if gd.time_get_ticks_msec(gd.singleton_time()) > self.until {
-            gd.print_str("REPLAY_AUDIO_FAIL silent mixer")
+            gd.print("REPLAY_AUDIO_FAIL silent mixer")
             gd.scene_tree_quit(gd.get_tree(self.owner), 1)
         }
 
@@ -182,10 +182,10 @@ replay_audio_probe_process :: proc(self: ^ReplayAudioProbe, dt: f64) {
         gd.release_ref(self.tone)
         self.tone = nil
         self.done = true
-        gd.print_str("REPLAY_AUDIO_OK")
+        gd.print("REPLAY_AUDIO_OK")
         gd.scene_tree_quit(gd.get_tree(self.owner), 0)
     } else if gd.time_get_ticks_msec(gd.singleton_time()) > self.until {
-        gd.print_str("REPLAY_AUDIO_FAIL retained stream")
+        gd.print("REPLAY_AUDIO_FAIL retained stream")
         gd.scene_tree_quit(gd.get_tree(self.owner), 1)
     }
 }

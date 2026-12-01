@@ -350,7 +350,7 @@ box3d_host_shutdown :: proc() -> bg.Status {
 
         if status != bg.OK {
             stats := bh.registry_stats()
-            gd.print_str(
+            gd.print(
                 fmt.tprintf(
                     "ODIN_BOX3D_WEB_SHUTDOWN_REFUSED status=%d producers=%d owners=%d capsules=%d contexts=%d marks=%d",
                     i32(status),

@@ -111,14 +111,14 @@ uninitialize_odin_module :: proc "c" (user_data: rawptr, level: gdext.Initializa
         had_backend := box3d_web_image.alive
 
         if status := managed_callable_shutdown(); status != bg.OK {
-            godot.print_str("ODIN_MANAGED_CALLABLE_SHUTDOWN_NOT_EMPTY web callbacks must be closed")
+            godot.print("ODIN_MANAGED_CALLABLE_SHUTDOWN_NOT_EMPTY web callbacks must be closed")
         } else if status := box3d_host_shutdown(); status != bg.OK {
-            godot.print_str("ODIN_BOX3D_SHUTDOWN_NOT_EMPTY web physics owners must be closed")
+            godot.print("ODIN_BOX3D_SHUTDOWN_NOT_EMPTY web physics owners must be closed")
         } else {
             web_temporary_shutdown()
 
             if had_backend {
-                godot.print_str("ODIN_BOX3D_WEB_SHUTDOWN_OK")
+                godot.print("ODIN_BOX3D_WEB_SHUTDOWN_OK")
             }
         }
     } else {

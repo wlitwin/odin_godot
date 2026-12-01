@@ -245,7 +245,7 @@ shop_game_read :: proc(self: ^ShopGame, field: string, buyer: gd.Int) -> gd.Int 
 For example, put the following inside the failed `session_open` branch above, before its `return`:
 
 ```odin
-gd.print_str(rgd.session_setup_message(&self.session))
+gd.print(rgd.session_setup_message(&self.session))
 ```
 
 The frame loop and the input handler have four responsibilities.

@@ -16,7 +16,7 @@ import "core:time"
 // session_client_start every run. (Tests and shared machines that need to
 // CHOOSE an identity can bypass this with their own token source — see
 // cavecrawl's CAVE_TOKEN env override.)
-persistent_token :: proc(path: cstring) -> u64 {
+persistent_token :: proc(path: string) -> u64 {
     if bytes, ok := read_file(path, context.temp_allocator); ok && len(bytes) == 8 {
         return (cast(^u64)raw_data(bytes))^
     }
@@ -53,14 +53,14 @@ persistent_token :: proc(path: cstring) -> u64 {
 //      score-only sessions); keep it OFF when saves/succession matter and
 //      hand same-machine testers distinct env tokens instead.
 Token_Options :: struct {
-    env:          cstring, // env var naming an explicit token ("" = skip)
-    path:         cstring, // user:// file for the persisted token
+    env:          string, // env var naming an explicit token ("" = skip)
+    path:         string, // user:// file for the persisted token
     per_instance: bool, // fold the pid in (see above — a deliberate trade)
 }
 
 token :: proc(opts: Token_Options, pid := u64(0)) -> u64 {
     if opts.env != "" {
-        if v := gd.env_string(string(opts.env)); v != "" {
+        if v := gd.env_string(opts.env); v != "" {
             return token_from_text(v)
         }
     }

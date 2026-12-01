@@ -170,7 +170,7 @@ rtc_ice_validate :: proc(json: string) -> Rtc_Ice_Error {
 // Deployment data never comes from URL query parameters. Native embeddings use
 // an environment value; browser hosts set replayIceConfig before starting Godot.
 // The returned string borrows the current temporary allocator; opening copies it.
-rtc_ice_settings :: proc(environment: cstring) -> (string, Rtc_Ice_Error) {
+rtc_ice_settings :: proc(environment: string) -> (string, Rtc_Ice_Error) {
     json := ""
 
     when gd.IS_WEB {
@@ -189,7 +189,7 @@ rtc_ice_settings :: proc(environment: cstring) -> (string, Rtc_Ice_Error) {
         defer gd.free_string(text)
         json = gd.gd_string_to_odin(text)
     } else {
-        json = gd.env_string(string(environment), "")
+        json = gd.env_string(environment, "")
     }
 
     error := rtc_ice_validate(json)

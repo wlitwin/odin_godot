@@ -9,13 +9,7 @@ Enet :: struct {
     using packets: Multiplayer_Transport,
 }
 
-enet_host :: proc(
-    e: ^Enet,
-    port: u16,
-    max_clients: u16 = 32,
-    bind_ip: cstring = "*",
-    allocator := context.allocator,
-) -> bool {
+enet_host :: proc(e: ^Enet, port: u16, max_clients: u16 = 32, bind_ip := "*", allocator := context.allocator) -> bool {
     when gd.IS_WEB {
         return false
     } else {
@@ -36,7 +30,7 @@ enet_host :: proc(
             return false
         }
 
-        ip := gd.new_string_cstring(bind_ip)
+        ip := gd.new_string_odin(bind_ip)
         gd.e_net_multiplayer_peer_set_bind_ip(peer, ip)
         gd.free_string(ip)
 
@@ -49,7 +43,7 @@ enet_host :: proc(
     }
 }
 
-enet_join :: proc(e: ^Enet, address: cstring, port: u16, allocator := context.allocator) -> bool {
+enet_join :: proc(e: ^Enet, address: string, port: u16, allocator := context.allocator) -> bool {
     when gd.IS_WEB {
         return false
     } else {
@@ -70,7 +64,7 @@ enet_join :: proc(e: ^Enet, address: cstring, port: u16, allocator := context.al
             return false
         }
 
-        addr := gd.new_string_cstring(address)
+        addr := gd.new_string_odin(address)
         err := gd.e_net_multiplayer_peer_create_client(peer, addr, gd.Int(port), 0, 0, 0, 0)
         gd.free_string(addr)
 

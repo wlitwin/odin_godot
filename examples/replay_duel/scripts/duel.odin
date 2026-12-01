@@ -237,7 +237,7 @@ duel_start :: proc(self: ^ReplayDuel) {
     r.clock_init(&self.clock, 60)
 
     if self.listening {
-        gd.print_str("REPLAY_DUEL_LISTENING")
+        gd.print("REPLAY_DUEL_LISTENING")
     }
 }
 
@@ -326,7 +326,7 @@ replay_duel_process :: proc(self: ^ReplayDuel, dt: f64) {
 
             baseline, _ := r.read(&self.peer.timeline, self.peer.timeline.confirmed)
             self.baseline_shots = baseline.state.shots
-            gd.print_str(
+            gd.print(
                 fmt.tprintf(
                     "RDP_RESTORED seat=%d head=%d confirmed=%d sampled=%d",
                     self.peer.local,
@@ -380,7 +380,7 @@ replay_duel_process :: proc(self: ^ReplayDuel, dt: f64) {
         if self.live_rejoin && self.peer.phase == .Disconnected && err == .Transport {
             if !self.rejoin_wait_reported {
                 self.rejoin_wait_reported = true
-                gd.print_str(
+                gd.print(
                     fmt.tprintf(
                         "RDP_REJOIN_WAIT head=%d confirmed=%d sampled=%d",
                         self.peer.timeline.head,
@@ -541,7 +541,7 @@ replay_duel_process :: proc(self: ^ReplayDuel, dt: f64) {
         }
 
         self.saved, self.save_requested = true, false
-        gd.print_str(
+        gd.print(
             fmt.tprintf(
                 "RDP_SAVED seat=%d head=%d confirmed=%d sampled=%d bytes=%d",
                 self.peer.local,
@@ -573,7 +573,7 @@ replay_duel_process :: proc(self: ^ReplayDuel, dt: f64) {
                 return
             }
 
-            gd.print_str(
+            gd.print(
                 fmt.tprintf(
                     "RDP_RESULT seat=%d tick=%d hash=%d shots=%d hits=%d kills=%d,%d rollbacks=%d replayed=%d stalls=%d rx=%d tx=%d dropped=%d duplicated=%d",
                     self.peer.local,
@@ -592,7 +592,7 @@ replay_duel_process :: proc(self: ^ReplayDuel, dt: f64) {
                     self.delay.duplicated,
                 ),
             )
-            gd.print_str("REPLAY_DUEL_PEER_OK")
+            gd.print("REPLAY_DUEL_PEER_OK")
             duel_profile_report(self, now)
             self.done_at = now + (self.watch_enabled ? u64(3000) : u64(750))
         }
@@ -629,7 +629,7 @@ duel_profile_report :: proc(self: ^ReplayDuel, now: u64) {
         return
     }
 
-    gd.print_str(
+    gd.print(
         fmt.tprintf(
             "RDP_PROFILE_CONFIG delay=%d prediction=%d neutral=%d elapsed_ms=%d dropped_clock_ms=%d max_replay_depth=%d",
             self.peer.cfg.delay,
@@ -643,7 +643,7 @@ duel_profile_report :: proc(self: ^ReplayDuel, now: u64) {
 
     for metric in rb.Profile_Metric {
         t := self.peer.profile.metrics[metric]
-        gd.print_str(
+        gd.print(
             fmt.tprintf(
                 "RDP_PROFILE metric=%v samples=%d total_us=%d max_us=%d p95_upper_us=%d p99_upper_us=%d errors=%d",
                 metric,
@@ -732,7 +732,7 @@ paint :: proc(self: ^ReplayDuel, w: game.World) {
 
 duel_fail :: proc(self: ^ReplayDuel, message: string) {
     self.failed = true
-    gd.print_str(fmt.tprintf("REPLAY_DUEL_FAIL %s", message))
+    gd.print(fmt.tprintf("REPLAY_DUEL_FAIL %s", message))
     gd.set_string(cast(gd.Object)self.status, "text", fmt.tprintf("Connection stopped: %s", message))
 
     when !gd.IS_WEB {
@@ -841,7 +841,7 @@ duel_live_rejoin :: proc(self: ^ReplayDuel, now: u64) {
     self.rejoin_count += 1
     self.rejoin_wait_reported = false
     r.clock_init(&self.clock, 60)
-    gd.print_str(
+    gd.print(
         fmt.tprintf(
             "RDP_LIVE_REBOUND count=%d old=%d new=%d head=%d confirmed=%d sampled=%d retained=true old_generation=%d generation=%d",
             self.rejoin_count,
@@ -856,7 +856,7 @@ duel_live_rejoin :: proc(self: ^ReplayDuel, now: u64) {
     )
 
     if reopened {
-        gd.print_str(
+        gd.print(
             fmt.tprintf(
                 "RDP_NATIVE_CREATOR_REBOUND local=%d physical_local=%d retired_transport=true frontiers_retained=true",
                 self.peer.local,

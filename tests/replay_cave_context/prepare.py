@@ -8,7 +8,7 @@ def patch(pattern,replacement,label):
  s,count=re.subn(pattern,replacement,s,flags=re.M)
  if count!=1:raise RuntimeError(f'{label}: expected one source anchor, found {count}')
 patch(r'^([ \t]*owner:[ \t]*gd\.Node2d,)[ \t]*$',r'\1\n    context_gate: [1]Context_Gate,','context storage')
-patch(r'^([ \t]*)gd\.print_str\("REPLAY_CAVE_READY"\)$',r'\1context_gate_open(self)\n\1gd.print_str("REPLAY_CAVE_READY")','context start')
+patch(r'^([ \t]*)gd\.print\("REPLAY_CAVE_READY"\)$',r'\1context_gate_open(self)\n\1gd.print("REPLAY_CAVE_READY")','context start')
 patch(r'(replay_cave_exit_tree\s*::\s*proc\(self:\s*\^ReplayCave\)\s*\{)',r'\1\n    context_gate_close(self)','context close')
 p.write_text(s);shutil.copy2(root/'tests/replay_cave_context/gate.odin',project/'scripts/context_gate.odin')
 manifest=json.loads((out/'prepared.json').read_text())

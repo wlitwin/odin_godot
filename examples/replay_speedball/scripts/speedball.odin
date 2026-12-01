@@ -81,7 +81,7 @@ replay_speedball_ready :: proc(self: ^ReplaySpeedball) {
         scenegd.nodes_load(&self.ball, self.owner, "res://views/ball.tscn", 1)
 
     if !self.views_ready || !co.init(&self.comms) || !dg.init(&self.diagnostics) {
-        gd.print_str("REPLAY_SPEEDBALL_FAIL views/social")
+        gd.print("REPLAY_SPEEDBALL_FAIL views/social")
         return
     }
 
@@ -94,7 +94,7 @@ replay_speedball_ready :: proc(self: ^ReplaySpeedball) {
     }
 
     ui_frame(self)
-    gd.print_str("REPLAY_SPEEDBALL_UI_READY")
+    gd.print("REPLAY_SPEEDBALL_UI_READY")
 }
 
 connect_pitch :: proc(self: ^ReplaySpeedball, launch: shellgd.Launch) {
@@ -130,7 +130,7 @@ connect_pitch :: proc(self: ^ReplaySpeedball, launch: shellgd.Launch) {
         return
     }
 
-    opts.address = fmt.ctprintf("%s", address_text)
+    opts.address = address_text
     opts.port = u16(port)
     token, profile_ok := shellgd.profile_connect(&self.shell, name)
 
@@ -170,7 +170,7 @@ connect_pitch :: proc(self: ^ReplaySpeedball, launch: shellgd.Launch) {
             ui_notice(self, fmt.tprintf("Connection failed: %v", err))
         }
 
-        gd.print_str(fmt.tprintf("RSB_CONNECT_FAILED %v", err))
+        gd.print(fmt.tprintf("RSB_CONNECT_FAILED %v", err))
         return
     }
 
@@ -185,7 +185,7 @@ connect_pitch :: proc(self: ^ReplaySpeedball, launch: shellgd.Launch) {
         self,
         launch.resume ? "Saved pitch restored." : opts.role == .Client ? "Joining the pitch…" : "Pitch open — invite players, then start.",
     )
-    gd.print_str("REPLAY_SPEEDBALL_READY")
+    gd.print("REPLAY_SPEEDBALL_READY")
 }
 
 effect_policy :: proc(e: game.Net_Event) -> v.Policy {
@@ -342,13 +342,13 @@ replay_speedball_process :: proc(self: ^ReplaySpeedball, dt: f64) {
                 }
 
                 _, second := issue(self, game.Action{spike = true})
-                gd.print_str(fmt.tprintf("RSB_SPIKE_SENT tick=%d sequence=%d second=%v", f.tick, seq, second))
+                gd.print(fmt.tprintf("RSB_SPIKE_SENT tick=%d sequence=%d second=%v", f.tick, seq, second))
             }
         }
     }
 
     if err := frame_session(self, dt, control); err != .None {
-        gd.print_str(fmt.tprintf("REPLAY_SPEEDBALL_FAIL frame=%v", err))
+        gd.print(fmt.tprintf("REPLAY_SPEEDBALL_FAIL frame=%v", err))
         return
     }
 
@@ -363,7 +363,7 @@ replay_speedball_process :: proc(self: ^ReplaySpeedball, dt: f64) {
             v.journal_set_policy(&self.session.client.journal, effect_policy)
         }
 
-        gd.print_str(fmt.tprintf("RSB_SEATED seat=%d reset=%d", self.session.client.seat, self.reset_seen))
+        gd.print(fmt.tprintf("RSB_SEATED seat=%d reset=%d", self.session.client.seat, self.reset_seen))
     }
 
     if !self.session.authority && self.session.client.correction.serial > self.correction_seen {
@@ -423,7 +423,7 @@ replay_speedball_process :: proc(self: ^ReplaySpeedball, dt: f64) {
                 self.name_submitted = false
             }
 
-            gd.print_str(fmt.tprintf("RSB_ACTION sequence=%d applied=%v reason=%v", e.sequence, e.applied, e.reason))
+            gd.print(fmt.tprintf("RSB_ACTION sequence=%d applied=%v reason=%v", e.sequence, e.applied, e.reason))
         }
 
         if e.kind != .Gameplay {
@@ -463,7 +463,7 @@ replay_speedball_process :: proc(self: ^ReplaySpeedball, dt: f64) {
                 self.remote_kicks += 1
             }
 
-            gd.print_str(
+            gd.print(
                 fmt.tprintf(
                     "RSB_KICK seat=%d tick=%d local=%v confirmed=%v",
                     e.seat,
@@ -475,7 +475,7 @@ replay_speedball_process :: proc(self: ^ReplaySpeedball, dt: f64) {
         }
 
         if e.value.kind == .Spike && self.session.authority {
-            gd.print_str(fmt.tprintf("RSB_SPIKE seat=%d tick=%d", e.seat, change.occurrence.id.tick))
+            gd.print(fmt.tprintf("RSB_SPIKE seat=%d tick=%d", e.seat, change.occurrence.id.tick))
         }
 
         if e.value.kind == .Spike && e.seat == seat {
@@ -492,7 +492,7 @@ replay_speedball_process :: proc(self: ^ReplaySpeedball, dt: f64) {
             if node, found := scenegd.nodes_get(&self.ball, 1);
                found && p.length_sq2(gd.node2d_get_position(node) - self.spike_from) > 12 * 12 {
                 self.spike_visible = true
-                gd.print_str(
+                gd.print(
                     fmt.tprintf(
                         "RSB_SPIKE_LOCAL ticks=%d ms=%d acknowledged=%v",
                         f.tick - self.spike_at_tick,
@@ -509,7 +509,7 @@ replay_speedball_process :: proc(self: ^ReplaySpeedball, dt: f64) {
 
         if count > self.goal_seen {
             self.goal_seen = count
-            gd.print_str(fmt.tprintf("RSB_SCORE left=%d right=%d winner=%d", score.left, score.right, score.winner))
+            gd.print(fmt.tprintf("RSB_SCORE left=%d right=%d winner=%d", score.left, score.right, score.winner))
         }
 
         if score.winner == 0 {
@@ -524,7 +524,7 @@ replay_speedball_process :: proc(self: ^ReplaySpeedball, dt: f64) {
            now - self.done_ms > (self.session.authority ? 4000 : 2500) &&
            shellgd.setting_int(SHELL, "test", 0) == 1 {
             stats := self.session.authority ? self.session.server.stats : self.session.client.stats
-            gd.print_str(
+            gd.print(
                 fmt.tprintf(
                     "RSB_RESULT authority=%v left=%d right=%d winner=%d x=%.3f y=%.3f kicks=%d spikes=%d local_kicks=%d speculative_kicks=%d remote_kicks=%d local_canceled=%d remote_canceled=%d accepted=%d rejected=%d",
                     self.session.authority,
@@ -544,7 +544,7 @@ replay_speedball_process :: proc(self: ^ReplaySpeedball, dt: f64) {
                     self.spike_rejected,
                 ),
             )
-            gd.print_str(
+            gd.print(
                 fmt.tprintf(
                     "RSB_METRICS corrections=%d replayed=%d ball_corrections=%d ball_error_sum=%.3f ball_error_max=%.3f rx_bytes=%d tx_bytes=%d resyncs=%d",
                     stats.corrections,
@@ -557,7 +557,7 @@ replay_speedball_process :: proc(self: ^ReplaySpeedball, dt: f64) {
                     stats.resyncs,
                 ),
             )
-            gd.print_str("REPLAY_SPEEDBALL_PROCESS_OK")
+            gd.print("REPLAY_SPEEDBALL_PROCESS_OK")
             gd.scene_tree_quit(gd.get_tree(self.owner), 0)
         }
     }
@@ -565,7 +565,7 @@ replay_speedball_process :: proc(self: ^ReplaySpeedball, dt: f64) {
     self.flash_left = max(self.flash_left - dt, 0)
 
     if shellgd.setting_int(SHELL, "test", 0) == 1 && now - self.started_ms > 55000 {
-        gd.print_str("REPLAY_SPEEDBALL_FAIL timeout")
+        gd.print("REPLAY_SPEEDBALL_FAIL timeout")
         gd.scene_tree_quit(gd.get_tree(self.owner), 1)
     }
 }

@@ -92,7 +92,7 @@ kit_slice_ready :: proc(self: ^KitSlice) {
         gd.node3d_set_visible(mesh, false)
     }
 
-    for action in ([]cstring {
+    for action in ([]string {
             "b3_left",
             "b3_right",
             "b3_up",
@@ -104,7 +104,7 @@ kit_slice_ready :: proc(self: ^KitSlice) {
             "b3_wake",
             "b3_query",
         }) {
-        gd.add_action(string(action))
+        gd.add_action(action)
     }
 
     gd.action_add_key("b3_left", i64(gd.Key.Left))

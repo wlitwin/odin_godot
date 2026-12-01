@@ -78,8 +78,8 @@ debug_playback_init :: proc(p: ^Debug_Playback($S, $I, $E), parent: gd.Node) -> 
     c.report = gd.new_label()
     gd.add_child(scroll, c.report)
     gd.set_string(c.report, "name", "ReplayPlaybackReport")
-    labels := [5]cstring{"Open recording", "Play recording", "Return to game", "Continue from recording", "Details"}
-    names := [5]cstring {
+    labels := [5]string{"Open recording", "Play recording", "Return to game", "Continue from recording", "Details"}
+    names := [5]string {
         "ReplayPlaybackOpen",
         "ReplayPlaybackPlay",
         "ReplayPlaybackClose",
@@ -93,8 +93,8 @@ debug_playback_init :: proc(p: ^Debug_Playback($S, $I, $E), parent: gd.Node) -> 
         button := gd.new_button()
         c.buttons[index] = button
         gd.add_child(index == 0 || index == 4 ? cast(gd.Node)bar : cast(gd.Node)row, button)
-        gd.set_string(button, "text", string(label))
-        gd.set_string(button, "name", string(names[index]))
+        gd.set_string(button, "text", label)
+        gd.set_string(button, "name", names[index])
         gd.control_set_focus_mode(button, .Focus_None)
         c.callbacks[index] = {c, index}
         info := gdext.ExtensionCallableCustomInfo2 {

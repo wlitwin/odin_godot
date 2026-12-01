@@ -130,7 +130,7 @@ web_authority_client_process :: proc(self: ^WebAuthorityClient, dt: f64) {
             return
         }
 
-        gd.print_str("WEB_AUTHORITY_TRANSPORT_OK")
+        gd.print("WEB_AUTHORITY_TRANSPORT_OK")
     }
 
     if err := auth.rpc_client_pump(&self.rpc); err != .None && err != .Busy {
@@ -156,7 +156,7 @@ web_authority_client_process :: proc(self: ^WebAuthorityClient, dt: f64) {
 
             self.wire = transportgd.websocket_transport(&self.socket)
             self.rpc.wire = self.wire
-            gd.print_str("WEB_AUTHORITY_RECONNECTED")
+            gd.print("WEB_AUTHORITY_RECONNECTED")
         }
 
         if self.stage == 2 {
@@ -184,7 +184,7 @@ web_authority_client_process :: proc(self: ^WebAuthorityClient, dt: f64) {
                 return
             }
 
-            gd.print_str(
+            gd.print(
                 fmt.tprintf("WEB_AUTHORITY_CLIENT_OK epoch=%d revision=%d", reply.view.epoch, reply.view.revision),
             )
             self.done = true
@@ -226,5 +226,5 @@ web_authority_client_exit_tree :: proc(self: ^WebAuthorityClient) {
 
 fail :: proc(self: ^WebAuthorityClient, reason: string) {
     self.failed = true
-    gd.print_str(fmt.tprintf("WEB_AUTHORITY_FAIL %s", reason))
+    gd.print(fmt.tprintf("WEB_AUTHORITY_FAIL %s", reason))
 }

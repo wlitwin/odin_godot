@@ -20,7 +20,7 @@ trace_start :: proc(self: ^ReplayClaimball) {
     if seed > 0 && self.session.delay.packets != nil {
         delay := &self.session.delay
         assert(tr.delay_faults(delay, delay.jitter_ms, delay.loss_permyriad, delay.duplicate_permyriad, u64(seed)))
-        gd.print_str(fmt.tprintf("RCB_TRACE_FAULT_SEED seed=%d", seed))
+        gd.print(fmt.tprintf("RCB_TRACE_FAULT_SEED seed=%d", seed))
     }
 
     if self.session.authority || !self.session.client.spectator || gd.env_string("RCB_TRACE", "") == "" {
@@ -79,7 +79,7 @@ trace_frame :: proc(self: ^ReplayClaimball) {
     if pause > 0 && !t.paused && frame.confirmed >= 174 {
         assert(pause <= 2000)
         t.paused = true
-        gd.print_str(fmt.tprintf("RCB_TRACE_PAUSE tick=%d ms=%d", frame.confirmed, pause))
+        gd.print(fmt.tprintf("RCB_TRACE_PAUSE tick=%d ms=%d", frame.confirmed, pause))
         gd.os_delay_msec(gd.singleton_os(), gd.Int(pause))
     }
 }
@@ -95,7 +95,7 @@ trace_close :: proc(self: ^ReplayClaimball) {
     defer delete(data)
     path := gd.env_string("RCB_TRACE", "")
     assert(error == .None && os.write_entire_file(path, data) == nil)
-    gd.print_str(
+    gd.print(
         fmt.tprintf("RCB_TRACE_WRITTEN frames=%d operations=%d bytes=%d", t.frames, len(t.log.entries), len(data)),
     )
     self.session.client.wire = t.capture.base

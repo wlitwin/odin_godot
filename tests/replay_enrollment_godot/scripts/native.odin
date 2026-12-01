@@ -43,7 +43,7 @@ native_commit :: proc(user: rawptr, expected: u64, next: p.Enrollment_Record) ->
         hash := grant_hash(next.grant)
         defer delete(hash)
         assert(os.write_entire_file(gd.env_string("ENROLLMENT_FINGERPRINT", ""), hash) == nil)
-        gd.print_str(fmt.tprintf("ENROLLMENT_GRANT_RECEIVED fingerprint=%s", hash))
+        gd.print(fmt.tprintf("ENROLLMENT_GRANT_RECEIVED fingerprint=%s", hash))
 
         for {
             time.sleep(100 * time.Millisecond)

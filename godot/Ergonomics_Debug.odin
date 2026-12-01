@@ -33,11 +33,6 @@ print :: proc "contextless" (s: string) {
     gd_print(v)
 }
 
-// print_str logs an Odin string exactly like `print`.
-print_str :: proc "contextless" (s: string) {
-    print(s)
-}
-
 // print_value logs any Variant directly (the engine stringifies it the same way GDScript
 // `print(var)` does). Use when you already hold a Variant.
 print_value :: proc "contextless" (v: Variant) {
@@ -71,11 +66,6 @@ error :: proc "contextless" (s: string) {
     gd_push_error(v)
 }
 
-// error_str pushes a Godot error exactly like `error`.
-error_str :: proc "contextless" (s: string) {
-    error(s)
-}
-
 // warn pushes a Godot warning (yellow, non-fatal — GDScript `push_warning`).
 warn :: proc "contextless" (s: string) {
     str := new_string_odin(s)
@@ -83,9 +73,4 @@ warn :: proc "contextless" (s: string) {
     v := variant_from_string(&str)
     defer variant_destroy(&v)
     gd_push_warning(v)
-}
-
-// warn_str pushes a Godot warning exactly like `warn`.
-warn_str :: proc "contextless" (s: string) {
-    warn(s)
 }

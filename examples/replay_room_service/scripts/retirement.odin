@@ -46,7 +46,7 @@ reclaim_room :: proc(user: rawptr, hub: ^p.Hub) -> p.Error {
             }
         }
 
-        gd.print_str(
+        gd.print(
             fmt.tprintf(
                 "REPLAY_ROOM_ARCHIVED active=%d capacity=%d private_history_retained=true",
                 active,

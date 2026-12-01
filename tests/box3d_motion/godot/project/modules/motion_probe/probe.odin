@@ -205,7 +205,7 @@ motion_probe_native_images :: proc(self: ^MotionProbe) -> gd.Int {
 
 motion_probe_exit_tree :: proc(self: ^MotionProbe) {
     if !probe_close(self) {
-        gd.print_str("BOX3D_MOTION_PROBE_CLEANUP_FAIL")
+        gd.print("BOX3D_MOTION_PROBE_CLEANUP_FAIL")
     }
 }
 

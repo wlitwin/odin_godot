@@ -47,7 +47,7 @@ duel_native_rejoin_transport :: proc(self: ^ReplayDuel, now: u64) {
         self.native_rejoining = true
         self.native_retry_at = now + 1000
         self.native_rejoin_attempts += 1
-        gd.print_str(
+        gd.print(
             fmt.tprintf(
                 "RDP_NATIVE_TRANSPORT_REOPEN attempt=%d head=%d confirmed=%d",
                 self.native_rejoin_attempts,

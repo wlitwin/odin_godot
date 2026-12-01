@@ -207,7 +207,7 @@ room_open :: proc(
     room.initial = initial
     room.model = model
     room.options.coordinator = strings.clone(options.coordinator, room.allocator)
-    room.options.session.address = nil
+    room.options.session.address = ""
     room.options.session.rtc.url = strings.clone(options.session.rtc.url, room.allocator)
     room.options.session.rtc.ice_json = strings.clone(options.session.rtc.ice_json, room.allocator)
     room.options.session.rtc.room = ""
@@ -233,7 +233,7 @@ room_open :: proc(
         room.clock,
         false,
     ); error != .None {
-        gd.print_str(fmt.tprintf("REPLAY_ROOM_OPEN_FAIL stage=lease error=%v", error))
+        gd.print(fmt.tprintf("REPLAY_ROOM_OPEN_FAIL stage=lease error=%v", error))
         room_close(room)
         return .Invalid_Config
     }
@@ -261,7 +261,7 @@ room_open :: proc(
                room.control_wire,
                allocator = room_managed(room) ? room.rpc_allocator : room.allocator,
            ) {
-        gd.print_str(
+        gd.print(
             fmt.tprintf(
                 "REPLAY_ROOM_OPEN_FAIL stage=rpc entropy_ok=%v nonce_present=%v key_present=%v lease_ready=%v",
                 ok,
@@ -539,7 +539,7 @@ room_frame :: proc(room: ^Room($S, $C, $A, $E, $N), dt: f64, control: C) -> net.
                     options.role, options.port =
                         room.options.session.role == .Observer || room.options.session.role == .Server ? .Observer : .Client,
                         grant.endpoint.port
-                    options.address = fmt.ctprintf("%s", string(cast(cstring)&grant.endpoint.host[0]))
+                    options.address = string(cast(cstring)&grant.endpoint.host[0])
                     options.network.epoch, options.network.require_permit, options.permit =
                         grant.epoch, true, room_permit(room)
                     options.replication.room = room.options.room
@@ -1062,11 +1062,7 @@ room_recovered :: proc(room: ^Room($S, $C, $A, $E, $N), old_epoch, confirmed: u6
 room_control_connect :: proc(room: ^Room($S, $C, $A, $E, $N)) -> bool {
     switch room.options.control_backend {
     case .Enet:
-        if !transportgd.enet_join(
-            &room.control,
-            fmt.ctprintf("%s", room.options.coordinator),
-            room.options.control_port,
-        ) {
+        if !transportgd.enet_join(&room.control, room.options.coordinator, room.options.control_port) {
             return false
         }
 

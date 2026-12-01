@@ -12,7 +12,6 @@ package barrage_main
 // @(gd_method)s called cross-module by name, exports for Inspector debugging.
 // ----------------------------------------------------------------------------
 
-import gdext "godot:gdext"
 import gd "godot:godot"
 
 GameState :: struct {
@@ -94,10 +93,7 @@ game_state_is_cleared :: proc(self: ^GameState) -> gd.Bool {
 // one place. @(gd_method) so the ISOLATED modules can ask through the engine too.
 @(gd_method)
 game_state_is_test :: proc(self: ^GameState) -> gd.Bool {
-    // Engine OS singleton, not core:os — portable to the web export (no env in the
-    // browser, so this correctly reads as "not a test" there).
-    env := gd.os_get_environment(gd.singleton_os(), gd.new_string_cstring("BARRAGE_TEST"))
-    buf: [8]u8
-    n := gdext.string_to_utf8_chars(cast(gdext.StringPtr)&env, cast(cstring)&buf[0], len(buf))
-    return gd.Bool(n == 1 && buf[0] == '1')
+    // gd.env_string reads the engine OS singleton, not core:os — portable to the web export
+    // (no env in the browser, so this correctly reads as "not a test" there).
+    return gd.Bool(gd.env_string("BARRAGE_TEST") == "1")
 }

@@ -138,7 +138,7 @@ party_open :: proc(s: ^Shell($S, $C, $A, $E, $N)) {
     }
 
     storage, ok := party_store_open(s, local)
-    ice, ice_error := transportgd.rtc_ice_settings(fmt.ctprintf("%s_ICE_JSON", config.env))
+    ice, ice_error := transportgd.rtc_ice_settings(fmt.tprintf("%s_ICE_JSON", config.env))
 
     if ice_error != .None {
         party_error(s, "The relay configuration is invalid.")
@@ -218,7 +218,7 @@ party_launch :: proc(s: ^Shell($S, $C, $A, $E, $N), running: bool) -> (Launch, b
     }
 
     if s.party.invited {
-        gd.set_text(s.ui.code, string(s.party.code[:]))
+        gd.set_text(s.ui.code, string(s.party.code[:s.party.code_count]))
     }
 
     s.party_launched = true

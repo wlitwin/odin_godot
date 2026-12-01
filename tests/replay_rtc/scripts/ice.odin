@@ -49,7 +49,7 @@ ice_validation_ready :: proc(self: ^IceValidation) {
         got := transportgd.rtc_ice_validate(item.json)
 
         if got != item.expected {
-            gd.print_str(fmt.tprintf("RTC_ICE_FAIL case=%d expected=%v got=%v", index, item.expected, got))
+            gd.print(fmt.tprintf("RTC_ICE_FAIL case=%d expected=%v got=%v", index, item.expected, got))
             gd.scene_tree_quit(gd.get_tree(self.owner), 1)
             return
         }
@@ -125,6 +125,6 @@ ice_validation_ready :: proc(self: ^IceValidation) {
         return
     }
 
-    gd.print_str(fmt.tprintf("RTC_ICE_CONFIG_OK cases=%d owned=true room_propagation=true", len(cases) + 1))
+    gd.print(fmt.tprintf("RTC_ICE_CONFIG_OK cases=%d owned=true room_propagation=true", len(cases) + 1))
     gd.scene_tree_quit(gd.get_tree(self.owner), 0)
 }

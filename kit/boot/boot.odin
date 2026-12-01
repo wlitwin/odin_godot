@@ -71,8 +71,8 @@ network_configure :: kcfg.network_configure
 // default session flow's four lobby handlers on a standard stack). "" in an
 // explicit list skips that one signal on purpose.
 Methods :: struct {
-    host, join, start, chat:             cstring,
-    packet, peer_left, net_up, net_down: cstring,
+    host, join, start, chat:             string,
+    packet, peer_left, net_up, net_down: string,
 }
 
 STANDARD_METHODS :: Methods {
@@ -178,7 +178,7 @@ Options :: struct {
     port:        int, // the port hosting and joining use when `port` is unset (0 = DEFAULT_PORT)
     address:     string, // the host a join dials when `address` is unset ("" = DEFAULT_ADDRESS)
     relay:       string, // the join-code relay URL when `relay` is unset ("" = no join codes)
-    latency_env: cstring, // env var for the shim's latency ("" = <ENV>_LATENCY; with no env either, the shim is off)
+    latency_env: string, // env var for the shim's latency ("" = <ENV>_LATENCY; with no env either, the shim is off)
     min_players: int, // host's Start button appears at this count (default 2)
     spatial:     bool, // 3D game: stage/world become Node3D containers (default Node2D)
     keep_vsync:  bool, // opt OUT of the desktop playtest unthrottle (see unthrottle_desktop)
@@ -248,14 +248,12 @@ UI_Connection :: struct {
 UI_SIGNAL_NAMES := [4]cstring{"pressed", "pressed", "pressed", "text_submitted"}
 
 @(private)
-boot_connect_ui :: proc(b: ^Boot, slot: int, emitter: gd.Object, target: gd.Node, method: cstring) {
+boot_connect_ui :: proc(b: ^Boot, slot: int, emitter: gd.Object, target: gd.Node, method: string) {
     if method == "" {
         return
     }
 
-    name := gd.new_string_name_cstring(method, false)
-    callback := gd.new_callable_object_string_name(cast(gd.Object)target, name)
-    gd.free_string_name(name)
+    callback := gd.callable(cast(gd.Object)target, method)
     signal := gd.sname(UI_SIGNAL_NAMES[slot])
 
     if gd.object_is_connected(emitter, signal, callback) || gd.object_connect(emitter, signal, callback, 0) != .Ok {
@@ -459,7 +457,7 @@ boot_attach :: proc(b: ^Boot, node: gd.Node, ses: ^ksess.Session, comms: ^kcomms
         // again; failed startup does not install an in-process retry owner.
         gd.node_set_process_mode(node, .Process_Mode_Disabled)
         kui.report_binding_error(&report)
-        gd.print_str("Kit UI setup failed: fix the scene bindings and run again.")
+        gd.print("Kit UI setup failed: fix the scene bindings and run again.")
         return false
     }
 
@@ -837,14 +835,14 @@ roster_changed :: proc(b: ^Boot) {
 // unset, and always "" for a boot with neither Options.env nor `env_key`.
 // Temp-allocated.
 @(private)
-boot_setting :: proc(b: ^Boot, name: string, env_key: cstring = "") -> string {
+boot_setting :: proc(b: ^Boot, name: string, env_key := "") -> string {
     return launch_setting(b.env, name, env_key)
 }
 
 // boot_setting's lookup for a prefix rather than a Boot, so a setting can be
 // read before boot_attach (launch_role). Temp-allocated.
 @(private)
-launch_setting :: proc(env: string, name: string, env_key: cstring = "") -> string {
+launch_setting :: proc(env: string, name: string, env_key := "") -> string {
     key := env_key
 
     if key == "" {
@@ -852,15 +850,15 @@ launch_setting :: proc(env: string, name: string, env_key: cstring = "") -> stri
             return ""
         }
 
-        key = fmt.ctprintf("%s_%s", env, strings.to_upper(name, context.temp_allocator))
+        key = fmt.tprintf("%s_%s", env, strings.to_upper(name, context.temp_allocator))
     }
 
-    return gd.launch_param(string(key), name)
+    return gd.launch_param(key, name)
 }
 
 // boot_setting parsed as an int, `def` when unset or unparsable.
 @(private)
-boot_setting_int :: proc(b: ^Boot, name: string, def: int, env_key: cstring = "") -> int {
+boot_setting_int :: proc(b: ^Boot, name: string, def: int, env_key := "") -> int {
     if v, ok := strconv.parse_int(boot_setting(b, name, env_key)); ok {
         return v
     }
@@ -889,7 +887,7 @@ boot_token :: proc(b: ^Boot) -> u64 {
     }
 
     lower := strings.to_lower(b.env, context.temp_allocator)
-    return ksave.token({path = fmt.ctprintf("user://%s_token", lower)})
+    return ksave.token({path = fmt.tprintf("user://%s_token", lower)})
 }
 
 // ---- the two doors, once per direction -------------------------------------
@@ -1066,7 +1064,7 @@ boot_kick :: proc(b: ^Boot, player: knet.Player_Id, ban := false) -> bool {
 }
 
 // The Join button. An unreachable host resolves later as Ev_Join_Failed.
-boot_join :: proc(b: ^Boot, addr: cstring, port: int, token: u64, name: string, status := "Joining...") -> bool {
+boot_join :: proc(b: ^Boot, addr: string, port: int, token: u64, name: string, status := "Joining...") -> bool {
     if !boot_open_join(b, &netgd.ENET, {addr = addr, port = port}, name, token, status = status) {
         kui.lobby_set_status(&b.ui, "Could not start joining")
         return false
@@ -1081,7 +1079,7 @@ boot_join :: proc(b: ^Boot, addr: cstring, port: int, token: u64, name: string, 
 // the torch, and games field it no avatar (its rows read spectator on every
 // roster — the spawn loops' `!p.spectator` guard is the game's half). It
 // still chases the torch on a migration — as a spectator of the resumed run.
-boot_spectate :: proc(b: ^Boot, addr: cstring, port: int, token: u64, name: string, status := "Watching...") -> bool {
+boot_spectate :: proc(b: ^Boot, addr: string, port: int, token: u64, name: string, status := "Watching...") -> bool {
     if !boot_open_join(b, &netgd.ENET, {addr = addr, port = port}, name, token, spectate = true, status = status) {
         kui.lobby_set_status(&b.ui, "Could not start joining")
         return false
@@ -1095,7 +1093,7 @@ boot_spectate :: proc(b: ^Boot, addr: cstring, port: int, token: u64, name: stri
 // handshake, then read gd.webrtc_room_code), chat shown. A non-empty `room` RESERVES that
 // code (host migration pre-arranges tomorrow's room; the relay honors a free
 // valid code, else assigns). false = the relay socket refused.
-boot_host_web :: proc(b: ^Boot, url: cstring, name: string, token: u64 = 0, room: cstring = "") -> bool {
+boot_host_web :: proc(b: ^Boot, url: string, name: string, token: u64 = 0, room := "") -> bool {
     if !boot_open_host(b, &netgd.WEBRTC, {addr = url, room = room}, name, token) {
         kui.lobby_set_status(&b.ui, "Could not reach the relay")
         return false
@@ -1107,7 +1105,7 @@ boot_host_web :: proc(b: ^Boot, url: cstring, name: string, token: u64 = 0, room
 
 // The Join button, WebRTC flavor. A dead room resolves later through
 // gd.webrtc_session_state/.Failed (the relay answers no_room / full).
-boot_join_web :: proc(b: ^Boot, url: cstring, room: cstring, token: u64, name: string) -> bool {
+boot_join_web :: proc(b: ^Boot, url: string, room: string, token: u64, name: string) -> bool {
     status := fmt.tprintf("Joining room %s…", room)
 
     if !boot_open_join(b, &netgd.WEBRTC, {addr = url, room = room}, name, token, status = status) {
@@ -1128,7 +1126,7 @@ boot_join_web :: proc(b: ^Boot, url: cstring, room: cstring, token: u64, name: s
 // A non-empty `room` RESERVES that code when free (succession pre-arranges).
 boot_host_coded :: proc(
     b: ^Boot,
-    url: cstring,
+    url: string,
     port: int,
     name: string,
     max_peers := 32,
@@ -1157,7 +1155,7 @@ boot_host_coded :: proc(
 // later in the lobby status (no such room / full / relay gone) with the menu
 // restored; an unreachable host after that as Ev_Join_Failed. false = the
 // relay socket refused outright.
-boot_join_code :: proc(b: ^Boot, url: cstring, code: string, token: u64, name: string) -> bool {
+boot_join_code :: proc(b: ^Boot, url: string, code: string, token: u64, name: string) -> bool {
     if !netgd.code_join_open(&b.rdv, url, code) {
         kui.lobby_set_status(&b.ui, "Could not reach the relay")
         return false
@@ -1227,7 +1225,7 @@ boot_web_pulse :: proc(b: ^Boot) {
     if b.web_room == "" {
         if code := gd.webrtc_room_code(node); len(code) > 0 {
             b.web_room = strings.clone(code)
-            gd.print_str(fmt.tprintf("BOOT_ROOM_CODE %s", code))
+            gd.print(fmt.tprintf("BOOT_ROOM_CODE %s", code))
 
             if b.world_seen {
                 if b.comms != nil && b.ses != nil && b.ses.is_host {
@@ -1405,33 +1403,26 @@ boot_chat :: proc(b: ^Boot, text: gd.String, sent: ^bool = nil) {
 // your own hotkeys (movement, abilities, the menu's other ESC meaning) on
 // it: `typing := kboot.boot_keys_frame(&b, "sy_talk", "sy_board", "sy_menu")`.
 // "" skips a binding (a game with no scoreboard passes no board action).
-boot_keys_frame :: proc(
-    b: ^Boot,
-    talk_action: cstring = "",
-    board_action: cstring = "",
-    esc_action: cstring = "",
-) -> (
-    typing: bool,
-) {
+boot_keys_frame :: proc(b: ^Boot, talk_action := "", board_action := "", esc_action := "") -> (typing: bool) {
     typing = kui.chat_typing(&b.chat)
 
     if board_action != "" {
-        if gd.is_action_just_pressed(string(board_action)) && !typing {
+        if gd.is_action_just_pressed(board_action) && !typing {
             boot_score_refresh(b)
             kui.score_show(&b.score, true)
         }
 
-        if gd.is_action_just_released(string(board_action)) {
+        if gd.is_action_just_released(board_action) {
             kui.score_show(&b.score, false)
         }
     }
 
-    if esc_action != "" && typing && gd.is_action_just_pressed(string(esc_action)) {
+    if esc_action != "" && typing && gd.is_action_just_pressed(esc_action) {
         gd.control_release_focus(cast(gd.Control)b.chat.input)
     }
 
     if talk_action != "" {
-        if gd.is_action_just_pressed(string(talk_action)) && !typing && !b.talk_sent {
+        if gd.is_action_just_pressed(talk_action) && !typing && !b.talk_sent {
             gd.control_grab_focus(cast(gd.Control)b.chat.input, false)
         }
 

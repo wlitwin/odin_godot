@@ -42,7 +42,7 @@ owned_probe_ready :: proc(self: ^OwnedProbe) {
     }
 
     self.ready, self.started = true, gd.time_get_ticks_msec(gd.singleton_time())
-    gd.print_str("OWNED_PROBE_READY")
+    gd.print("OWNED_PROBE_READY")
 }
 
 owned_probe_process :: proc(self: ^OwnedProbe, dt: f64) {
@@ -103,7 +103,7 @@ owned_probe_process :: proc(self: ^OwnedProbe, dt: f64) {
         }
 
         self.seeded = true
-        gd.print_str(
+        gd.print(
             fmt.tprintf(
                 "OWNED_PROBE_SEED vx=%.6f vy=%.6f spin=%.6f linear_error=%.9f angular_error=%.9f",
                 actual.linear[0],
@@ -127,7 +127,7 @@ owned_probe_process :: proc(self: ^OwnedProbe, dt: f64) {
         }
 
         self.reported, self.done_at = true, now + 1000
-        gd.print_str(
+        gd.print(
             fmt.tprintf(
                 "OWNED_PROBE_OK seat=%d owner=%d revision=%d transfers=%d",
                 rgd.session_seat(&self.session),
@@ -144,7 +144,7 @@ owned_probe_process :: proc(self: ^OwnedProbe, dt: f64) {
 }
 
 probe_fail :: proc(self: ^OwnedProbe, message: string) {
-    gd.print_str(fmt.tprintf("OWNED_PROBE_FAIL %s", message))
+    gd.print(fmt.tprintf("OWNED_PROBE_FAIL %s", message))
     gd.scene_tree_quit(gd.get_tree(self.owner), 1)
 }
 

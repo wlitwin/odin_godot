@@ -1250,7 +1250,7 @@ runtime_create :: proc(node: gd.Node, role: Role, generation: u32 = 1, rejoin: R
         opened = ng.transport_join(
             &rt.wire,
             &ng.ENET,
-            {addr = fmt.ctprintf("%s", address), port = port},
+            {addr = address, port = port},
             "Kit peer",
             token,
             spectate = role == .Observer,

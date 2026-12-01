@@ -68,7 +68,7 @@ def apply(source, browser=False):
         f'            {return_statement}\n'
         '        }\n'
         '        self.restored_shots, self.restored_casts, self.restored_kills, _ = combat_counts(&restored.state)\n'
-        '        gd.print_str(fmt.tprintf("DEDICATED_COMBAT_RESTORED epoch=%d tick=%d shots=%d casts=%d kills=%d living=%d projectiles=%d lobs=%d zones=%d", '
+        '        gd.print(fmt.tprintf("DEDICATED_COMBAT_RESTORED epoch=%d tick=%d shots=%d casts=%d kills=%d living=%d projectiles=%d lobs=%d zones=%d", '
         'epoch, restored.tick, self.restored_shots, self.restored_casts, self.restored_kills, '
         'game.living_enemies(&restored.state), restored.state.shots.count, restored.state.lobs.count, restored.state.zones.count))\n'
         '        self.checked_epoch = epoch',

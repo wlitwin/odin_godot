@@ -613,6 +613,6 @@ production_quota_probe_exercise :: proc(self: ^ProductionQuotaProbe) -> gd.Strin
 
 production_quota_probe_exit_tree :: proc(self: ^ProductionQuotaProbe) {
     if !close_all(self) {
-        gd.print_str("PRODUCTION_PUBLIC_QUOTA_CLEANUP_FAIL")
+        gd.print("PRODUCTION_PUBLIC_QUOTA_CLEANUP_FAIL")
     }
 }

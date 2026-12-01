@@ -80,7 +80,7 @@ replay_starter_ready :: proc(self: ^ReplayStarter) {
 
     options.port = u16(port)
     options.network.content = game.content(rules)
-    options.address = fmt.ctprintf("%s", gd.launch_param("REPLAY_STARTER_ADDRESS", "address", "127.0.0.1"))
+    options.address = gd.launch_param("REPLAY_STARTER_ADDRESS", "address", "127.0.0.1")
 
     if error := rgd.session_open(
         &self.session,

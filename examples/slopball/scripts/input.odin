@@ -14,11 +14,11 @@ install_controls :: proc "contextless" () {
         return
     } // scene reloads re-run ready
 
-    bind :: proc "contextless" (action: cstring, keys: ..i64) {
-        gd.add_action(string(action))
+    bind :: proc "contextless" (action: string, keys: ..i64) {
+        gd.add_action(action)
 
         for k in keys {
-            gd.action_add_key(string(action), k)
+            gd.action_add_key(action, k)
         }
     }
 
@@ -115,7 +115,7 @@ drive_my_kicker :: proc(self: ^Slopball, delta: f64) {
             aim := kick_aim(self, {dx, dy})
             play.puppet_shove(&self.ball.puppet, aim.x * KICK_POWER, aim.y * KICK_POWER)
             self.kick_cool = now_s() + 0.25
-            gd.print_str("SB_KICK")
+            gd.print("SB_KICK")
         }
     }
 }

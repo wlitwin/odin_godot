@@ -62,7 +62,7 @@ replay_network_ready :: proc(self: ^ReplayNetwork) {
         ok = transportgd.enet_host(&self.enet, u16(port), 16)
     } else {
         address := gd.env_string("REPLAY_ADDRESS", "127.0.0.1")
-        ok = transportgd.enet_join(&self.enet, fmt.ctprintf("%s", address), u16(port))
+        ok = transportgd.enet_join(&self.enet, address, u16(port))
     }
 
     if !ok {

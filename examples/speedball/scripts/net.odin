@@ -24,13 +24,13 @@ speedball_on_host :: proc(self: ^Speedball) {
     }
 
     if !kboot.boot_host(&self.boot, port(self), kboot.boot_name(&self.boot, "kicker")) {
-        gd.print_str("SPB_HOST_FAIL")
+        gd.print("SPB_HOST_FAIL")
         return
     }
 
     self.running = true
     kui.lobby_set_status(&self.boot.ui, fmt.tprintf("Hosting on :%d — waiting for kickers", port(self)))
-    gd.print_str("SPB_HOSTING")
+    gd.print("SPB_HOSTING")
 }
 
 @(gd_method)
@@ -51,7 +51,7 @@ speedball_on_join :: proc(self: ^Speedball) {
     }
 
     self.running = true
-    gd.print_str("SPB_JOINING")
+    gd.print("SPB_JOINING")
 }
 
 // The dedicated-marshal door (env role `serve`): an always-on arena — the
@@ -63,12 +63,12 @@ speedball_on_serve :: proc(self: ^Speedball) {
     }
 
     if !kboot.boot_serve(&self.boot, port(self), kboot.boot_name(&self.boot, "kicker")) {
-        gd.print_str("SPB_HOST_FAIL")
+        gd.print("SPB_HOST_FAIL")
         return
     }
 
     self.running = true
-    gd.print_str("SPB_SERVING")
+    gd.print("SPB_SERVING")
 }
 
 @(gd_method)

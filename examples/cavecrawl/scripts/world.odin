@@ -245,14 +245,14 @@ cave_scatter :: proc(self: ^CaveLobby, depth: int) {
         gd.control_set_position(cast(gd.Control)node, {f32(x), f32(y)}, false)
     }
 
-    gd.print_str(fmt.tprintf("CAVE_SCATTER depth=%d sum=%d", depth, sum))
+    gd.print(fmt.tprintf("CAVE_SCATTER depth=%d sum=%d", depth, sum))
 }
 
 // Where the floor's authoring says a thing goes: a Marker2D by name in the
 // loaded scenery.
 @(private = "file")
-marker_pos :: proc(self: ^CaveLobby, name: cstring) -> gd.Vector2 {
-    m := gd.get_node(self.scenery, string(name))
+marker_pos :: proc(self: ^CaveLobby, name: string) -> gd.Vector2 {
+    m := gd.get_node(self.scenery, name)
 
     if m == nil {
         return {}
@@ -359,7 +359,7 @@ cave_lobby_on_start :: proc(self: ^CaveLobby) {
     ksess.session_start_replicating(&self.ses)
     enter_the_cave(self)
     kcomms.comms_system(&self.comms, "the descent begins")
-    gd.print_str(fmt.tprintf("CAVE_STARTED spel=%d", i))
+    gd.print(fmt.tprintf("CAVE_STARTED spel=%d", i))
 }
 
 // Host: carve this floor's INSCRIPTION into the level entity — the entity-blob
@@ -431,7 +431,7 @@ cave_descend :: proc(self: ^CaveLobby) {
     cave_build_floor(self, int(self.level.depth))
     cave_inscribe(self)
     kcomms.comms_system(&self.comms, fmt.tprintf("the party descends to depth %d", self.level.depth))
-    gd.print_str(fmt.tprintf("CAVE_DESCEND depth=%d", self.level.depth))
+    gd.print(fmt.tprintf("CAVE_DESCEND depth=%d", self.level.depth))
 }
 
 // Host: MATCH OVER — the party cleared the LAST floor's door. Flip the
@@ -500,7 +500,7 @@ cave_restart :: proc(self: ^CaveLobby) {
     cave_build_floor(self, 1)
     cave_inscribe(self)
     kcomms.comms_system(&self.comms, "the descent begins anew")
-    gd.print_str("CAVE_RESTART")
+    gd.print("CAVE_RESTART")
 }
 
 // What can I use from here? The prompt and the host's command gate share

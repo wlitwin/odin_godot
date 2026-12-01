@@ -129,6 +129,6 @@ when !LEGACY {
         gd.free_array(connections)
         gd.object_emit_signal(button, pressed)
         assert(!binding.intent.captured)
-        gd.print_str("REPLAY_INPUT_BINDINGS_OK copied=7 retry=true epoch_fenced=true disconnect=true")
+        gd.print("REPLAY_INPUT_BINDINGS_OK copied=7 retry=true epoch_fenced=true disconnect=true")
     }
 }

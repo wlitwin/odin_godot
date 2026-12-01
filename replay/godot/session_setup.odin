@@ -54,8 +54,7 @@ session_options_check :: proc(options: Session_Options) -> net.Setup_Report {
             return net.setup_problem(.Invalid_Config, "options.port", "ENet needs a port in 1..65535")
         }
 
-        if (options.role == .Client || options.role == .Observer) &&
-           (options.address == nil || string(options.address) == "") {
+        if (options.role == .Client || options.role == .Observer) && options.address == "" {
             return net.setup_problem(
                 .Invalid_Config,
                 "options.address",

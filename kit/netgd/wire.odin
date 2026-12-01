@@ -761,10 +761,10 @@ wire_send :: proc(user: rawptr, to_peer: ksess.Peer_Id, bytes: []u8, channel: ks
 // Call after the node is in the tree (ready() qualifies).
 wire_listen :: proc "contextless" (
     wire: ^Session_Wire,
-    on_packet: cstring,
-    on_peer_left: cstring = "",
-    on_net_up: cstring = "",
-    on_net_down: cstring = "",
+    on_packet: string,
+    on_peer_left := "",
+    on_net_up := "",
+    on_net_down := "",
 ) -> gd.Error {
     if wire_access(wire, bg.EXECUTE) != .Ok {
         return .Failed
@@ -778,7 +778,7 @@ wire_listen :: proc "contextless" (
     }
 
     wire.signals.mp = mp
-    methods := [5]cstring{on_packet, on_peer_left, on_net_up, on_net_down, on_net_down}
+    methods := [5]string{on_packet, on_peer_left, on_net_up, on_net_down, on_net_down}
     signal_names := WIRE_SIGNAL_NAMES
 
     for method, i in methods {
@@ -786,7 +786,7 @@ wire_listen :: proc "contextless" (
             continue
         }
 
-        callback := gd.callable(cast(gd.Object)wire.node, string(method))
+        callback := gd.callable(cast(gd.Object)wire.node, method)
         signal := gd.sname(signal_names[i])
 
         if gd.object_is_connected(cast(gd.Object)mp, signal, callback) {
@@ -1528,14 +1528,7 @@ begin_host :: proc(
 // Join `addr:port` as `token`/`name`. false = the transport refused outright;
 // an unreachable host surfaces later as Ev_Join_Failed (the join timeout).
 // `spectate` joins to WATCH (a receive-only seat — see ksess.Player.spectator).
-begin_join :: proc(
-    wire: ^Session_Wire,
-    addr: cstring,
-    port: int,
-    token: u64,
-    name: string,
-    spectate := false,
-) -> bool {
+begin_join :: proc(wire: ^Session_Wire, addr: string, port: int, token: u64, name: string, spectate := false) -> bool {
     return transport_join(wire, &ENET, {addr = addr, port = port}, name, token, spectate)
 }
 
@@ -1551,12 +1544,12 @@ begin_join :: proc(
 // Host a room on the relay at `url` and start the session AT ONCE —
 // authoritative from the first tick; peers drop in when their channel comes
 // up. `token` is the host's reconnect identity, exactly as in begin_host.
-begin_host_web :: proc(wire: ^Session_Wire, url: cstring, name: string, token: u64 = 0, room: cstring = "") -> bool {
+begin_host_web :: proc(wire: ^Session_Wire, url: string, name: string, token: u64 = 0, room := "") -> bool {
     return transport_host(wire, &WEBRTC, {addr = url, room = room}, name, token)
 }
 
 // Join `room` (the code the host shared) through the relay at `url`.
-begin_join_web :: proc(wire: ^Session_Wire, url: cstring, room: cstring, token: u64, name: string) -> bool {
+begin_join_web :: proc(wire: ^Session_Wire, url: string, room: string, token: u64, name: string) -> bool {
     return transport_join(wire, &WEBRTC, {addr = url, room = room}, name, token)
 }
 
@@ -1580,7 +1573,7 @@ web_close :: proc(wire: ^Session_Wire) {
 // garbage to ENet, gold to the NAT — the joiner's inbound connect then meets
 // a warm outbound mapping. ENet-transport hosts only (the code door is an
 // ENet feature; begin_host installed the peer this reaches).
-wire_punch :: proc(wire: ^Session_Wire, ip: cstring, port: int) {
+wire_punch :: proc(wire: ^Session_Wire, ip: string, port: int) {
     mp := gd.node_get_multiplayer(wire.node)
     defer gd.release_ref(mp)
 
@@ -1606,7 +1599,7 @@ wire_punch :: proc(wire: ^Session_Wire, ip: cstring, port: int) {
         return
     }
 
-    addr := gd.new_string_cstring(ip)
+    addr := gd.new_string_odin(ip)
     defer gd.free_string(addr)
     pkt := gd.new_packed_byte_array()
     defer gd.free_packed_byte_array(pkt)

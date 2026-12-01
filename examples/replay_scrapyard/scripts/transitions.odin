@@ -22,25 +22,19 @@ transitions_paint :: proc(self: ^ReplayScrapyardTransitions, view: flow.View) {
     gd.canvas_item_set_visible(self.wave, view.kind != .None && view.kind != .Depart && view.kind != .Over)
     gd.canvas_item_set_visible(self.depart, view.kind == .Depart)
     gd.canvas_item_set_visible(self.over, view.kind == .Over)
-    text: cstring
+    text: string
 
     switch view.kind {
     case .Wave:
-        text = fmt.ctprintf(
-            "WAVE %d OF %d · %d incoming · %d alive",
-            view.wave,
-            view.total,
-            view.pending,
-            view.alive,
-        )
+        text = fmt.tprintf("WAVE %d OF %d · %d incoming · %d alive", view.wave, view.total, view.pending, view.alive)
     case .Rest:
-        text = fmt.ctprintf("WAVE %d OF %d IN %ds", view.wave, view.total, view.seconds)
+        text = fmt.tprintf("WAVE %d OF %d IN %ds", view.wave, view.total, view.seconds)
     case .Securing:
-        text = fmt.ctprintf("SECURING FLOOR %d · %ds", view.floor, view.seconds)
+        text = fmt.tprintf("SECURING FLOOR %d · %ds", view.floor, view.seconds)
     case .Remaining:
-        text = fmt.ctprintf("CLEAR THE REMAINING ENEMIES · %d alive", view.alive)
+        text = fmt.tprintf("CLEAR THE REMAINING ENEMIES · %d alive", view.alive)
     case .Clear:
-        text = fmt.ctprintf("FLOOR %d CLEAR · regroup at the east gate", view.floor)
+        text = fmt.tprintf("FLOOR %d CLEAR · regroup at the east gate", view.floor)
     case .Depart:
         gd.set_string(self.depart, "text", fmt.tprintf("DESCENDING  %d", view.seconds))
         fraction := f32(u32(view.depart_left) % game.HZ) / f32(game.HZ)
@@ -74,8 +68,8 @@ transitions_paint :: proc(self: ^ReplayScrapyardTransitions, view: flow.View) {
     case .None:
     }
 
-    if text != nil {
-        gd.set_string(self.wave_text, "text", string(text))
+    if text != "" {
+        gd.set_string(self.wave_text, "text", text)
     }
 }
 
@@ -86,7 +80,7 @@ transitions_recovery :: proc(self: ^ReplayScrapyard) {
         return
     }
 
-    text: cstring
+    text: string
 
     if self.room.ready {
         switch self.room.phase {
@@ -108,10 +102,10 @@ transitions_recovery :: proc(self: ^ReplayScrapyard) {
         }
     }
 
-    gd.canvas_item_set_visible(self.transitions.recovery, text != nil)
+    gd.canvas_item_set_visible(self.transitions.recovery, text != "")
 
-    if text != nil {
-        gd.set_string(self.transitions.recovery_text, "text", string(text))
+    if text != "" {
+        gd.set_string(self.transitions.recovery_text, "text", text)
         gd.canvas_item_set_visible(self.transitions.wave, false)
         gd.canvas_item_set_visible(self.transitions.depart, false)
     }

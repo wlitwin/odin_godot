@@ -30,7 +30,7 @@ content_load :: proc() -> (content.Catalog, bool) {
 }
 
 content_report :: proc(report: ^d.Report) -> bool {
-    gd.print_str(fmt.tprintf("RSY_CONTENT_INVALID %s: %s", d.report_path(report), d.report_message(report)))
+    gd.print(fmt.tprintf("RSY_CONTENT_INVALID %s: %s", d.report_path(report), d.report_message(report)))
     return false
 }
 

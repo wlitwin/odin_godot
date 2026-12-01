@@ -298,7 +298,7 @@ room_checkpoint_probe_process :: proc(self: ^RoomCheckpointProbe, dt: f64) {
     }
 
     if self.phase == 20 {
-        gd.print_str(
+        gd.print(
             fmt.tprintf(
                 "ROOM_CHECKPOINT_RESTORE_GRANT epoch=%d live=%v remaining=%d request_age=%d",
                 self.lease.view.epoch,
@@ -340,7 +340,7 @@ room_checkpoint_probe_process :: proc(self: ^RoomCheckpointProbe, dt: f64) {
             return
         }
 
-        gd.print_str(
+        gd.print(
             fmt.tprintf(
                 "ROOM_CHECKPOINT_RESTORE_REFRESH epoch=%d remaining=%d",
                 self.lease.view.epoch,
@@ -371,7 +371,7 @@ room_checkpoint_probe_process :: proc(self: ^RoomCheckpointProbe, dt: f64) {
     }
 
     if !self.resume && self.phase == 10 {
-        gd.print_str(
+        gd.print(
             fmt.tprintf(
                 "ROOM_CHECKPOINT_UPLOAD_OK game=%s bytes=%d revision=%d tick=1",
                 gd.env_string("CHECKPOINT_GAME", ""),
@@ -424,7 +424,7 @@ room_checkpoint_probe_process :: proc(self: ^RoomCheckpointProbe, dt: f64) {
         return
     }
 
-    gd.print_str(
+    gd.print(
         fmt.tprintf(
             "ROOM_CHECKPOINT_DOWNLOAD_OK game=%s resume=%t revision=1 tick=1 bytes=%d incarnation=%d remaining_ms=%d hash=%s",
             gd.env_string("CHECKPOINT_GAME", ""),
@@ -487,7 +487,7 @@ delayed_restore_send :: proc(user: rawptr, to: tr.Peer_Id, channel: tr.Channel, 
     }
 
     if self.restore_send_at != 0 {
-        gd.print_str(
+        gd.print(
             fmt.tprintf(
                 "ROOM_CHECKPOINT_RESTORE_DELAY ms=%d deferred=%d",
                 self.restore_delay_ms,
@@ -609,7 +609,7 @@ continue_restore :: proc(self: ^RoomCheckpointProbe, model: net.Model($S, $C, $A
        self.lease.identity.incarnation != 2 ||
        !self.lease.require_owner ||
        !auth.lease_live(&self.lease, 2) {
-        gd.print_str(
+        gd.print(
             fmt.tprintf(
                 "ROOM_CHECKPOINT_RESTORE_DETAIL stage=lease epoch=%d incarnation=%d require_owner=%v live=%v",
                 self.lease.view.epoch,
@@ -634,7 +634,7 @@ continue_restore :: proc(self: ^RoomCheckpointProbe, model: net.Model($S, $C, $A
         1,
         options = {local_incarnation = self.lease.identity.incarnation},
     ); error != .None {
-        gd.print_str(
+        gd.print(
             fmt.tprintf(
                 "ROOM_CHECKPOINT_RESTORE_DETAIL stage=restore error=%v live=%v",
                 error,
@@ -648,7 +648,7 @@ continue_restore :: proc(self: ^RoomCheckpointProbe, model: net.Model($S, $C, $A
         net.server_local(server, C{})
 
         if error := net.server_step(server); error != .None {
-            gd.print_str(
+            gd.print(
                 fmt.tprintf(
                     "ROOM_CHECKPOINT_RESTORE_DETAIL stage=step index=%d error=%v frame=%v live=%v",
                     index,
@@ -667,7 +667,7 @@ continue_restore :: proc(self: ^RoomCheckpointProbe, model: net.Model($S, $C, $A
         return false
     }
 
-    gd.print_str(
+    gd.print(
         fmt.tprintf(
             "ROOM_CHECKPOINT_RESTORE_OK game=%s epoch=2 incarnation=2 tick=%d owner=%d",
             gd.env_string("CHECKPOINT_GAME", ""),
@@ -679,7 +679,7 @@ continue_restore :: proc(self: ^RoomCheckpointProbe, model: net.Model($S, $C, $A
 }
 
 fail :: proc(self: ^RoomCheckpointProbe, reason: string) {
-    gd.print_str(fmt.tprintf("ROOM_CHECKPOINT_FAIL %s", reason))
+    gd.print(fmt.tprintf("ROOM_CHECKPOINT_FAIL %s", reason))
     self.done = true
     gd.scene_tree_quit(gd.get_tree(self.owner), 1)
 }

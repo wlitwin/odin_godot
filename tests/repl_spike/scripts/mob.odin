@@ -16,7 +16,7 @@ Mob :: struct {
 }
 
 mob_ready :: proc(self: ^Mob) {
-    gd.print_str(fmt.tprintf("MOB_READY on=%d hp=%d", gd.my_peer_id(self.owner), self.hp))
+    gd.print(fmt.tprintf("MOB_READY on=%d hp=%d", gd.my_peer_id(self.owner), self.hp))
 }
 
 // host-only mover, called by the orchestrator each frame to prove position sync.

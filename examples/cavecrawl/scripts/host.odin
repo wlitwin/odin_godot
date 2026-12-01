@@ -78,7 +78,7 @@ cave_slay_dweller :: proc(self: ^CaveLobby, id: knet.Net_Id, slayer: knet.Player
 
     _ = dweller_despawn(&self.boot, id)
     kai.director_note_death(&self.director, u64(self.host_ticks), self.waves[:self.waves_n])
-    gd.print_str(fmt.tprintf("CAVE_SLAIN left=%d", len(self.dwellers)))
+    gd.print(fmt.tprintf("CAVE_SLAIN left=%d", len(self.dwellers)))
 }
 
 // Host: a dweller crawls out of a den (the kit/ai director said when).
@@ -94,7 +94,7 @@ cave_spawn_dweller :: proc(self: ^CaveLobby) {
     self.brains[id] = Dweller_Brain {
         home = den,
     }
-    gd.print_str(fmt.tprintf("CAVE_DEN id=%d at=%.0f,%.0f", u32(id), den.x, den.y))
+    gd.print(fmt.tprintf("CAVE_DEN id=%d at=%.0f,%.0f", u32(id), den.x, den.y))
 }
 
 // Host: one dweller's step toward a point, AROUND the rift instead of through
@@ -125,7 +125,7 @@ cave_dweller_walk :: proc(self: ^CaveLobby, nav_map: gd.Rid, from, to: [3]f32) -
     // acid's proof that the rift is really being walked around and not through.
     if !self.nav_bent && len(path) > 2 {
         self.nav_bent = true
-        gd.print_str(fmt.tprintf("CAVE_NAV_BENT points=%d", len(path)))
+        gd.print(fmt.tprintf("CAVE_NAV_BENT points=%d", len(path)))
     }
 
     idx := 0
@@ -346,7 +346,7 @@ cave_host_tick :: proc(self: ^CaveLobby) {
     if w := kai.director_wave(&self.director); w > self.last_wave {
         self.last_wave = w
         kcomms.comms_system(&self.comms, "the dwellers stir")
-        gd.print_str(fmt.tprintf("CAVE_WAVE n=%d", w))
+        gd.print(fmt.tprintf("CAVE_WAVE n=%d", w))
     }
 
     if self.level != nil {

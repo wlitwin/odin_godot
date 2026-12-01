@@ -120,9 +120,9 @@ startup :: proc(self: ^DockyardDuo) -> bool {
     }
 
     state.output = gd.env_string("BOX3D_SAMPLE_OUTPUT", "", allocator = allocator)
-    state.address = strings.clone_to_cstring(gd.env_string("DOCKYARD_HOST", "127.0.0.1"), allocator)
+    state.address = strings.clone(gd.env_string("DOCKYARD_HOST", "127.0.0.1"), allocator)
 
-    if state.address == nil {
+    if len(state.address) == 0 {
         error_set(self, "config.HOST address")
         return false
     }

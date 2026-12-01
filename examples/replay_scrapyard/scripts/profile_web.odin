@@ -138,7 +138,7 @@ profile_web_open :: proc(local: ^Local_Profile, label: string) -> bool {
             record, result := profile.decode(bytes, local.record.identity)
 
             if result != .None {
-                gd.print_str(fmt.tprintf("RSY_PROFILE_ERROR decode=%v", result))
+                gd.print(fmt.tprintf("RSY_PROFILE_ERROR decode=%v", result))
                 profile_web_error(local, .Corrupt)
                 return false
             }
@@ -152,7 +152,7 @@ profile_web_open :: proc(local: ^Local_Profile, label: string) -> bool {
 
         storagegd.browser_store_close(&local.op)
         local.loaded, local.waiting = true, false
-        gd.print_str(
+        gd.print(
             fmt.tprintf(
                 "RSY_PROFILE_LOADED cores=%d parts=%d revision=%d",
                 local.record.profile.meta.cores,
@@ -182,7 +182,7 @@ profile_web_error :: proc(local: ^Local_Profile, error: storagegd.Browser_Store_
     }
 
     local.error, local.waiting, local.writing = true, false, false
-    gd.print_str(fmt.tprintf("RSY_PROFILE_ERROR browser=%v", local.op.error))
+    gd.print(fmt.tprintf("RSY_PROFILE_ERROR browser=%v", local.op.error))
     storagegd.browser_store_close(&local.op)
 }
 
@@ -204,7 +204,7 @@ profile_web_finish_write :: proc(local: ^Local_Profile) -> bool {
     local.writing = false
     local.writes += 1
     storagegd.browser_store_close(&local.op)
-    gd.print_str(
+    gd.print(
         fmt.tprintf(
             "RSY_PROFILE_SAVED cores=%d parts=%d epoch=%d tick=%d revision=%d",
             local.record.profile.meta.cores,

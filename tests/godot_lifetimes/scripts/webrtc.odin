@@ -110,7 +110,7 @@ webrtc_helper_lifetimes :: proc(owner: gd.Node) -> bool {
     failed := gd.webrtc_session_state(owner) == .Failed
     gd.webrtc_close(owner)
     gd.webrtc_close(owner)
-    gd.print_str(
+    gd.print(
         fmt.tprintf(
             "GODOT_WEBRTC_LIFETIMES failed=%v multiplayer_growth=%d",
             failed,

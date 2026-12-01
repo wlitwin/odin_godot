@@ -369,7 +369,7 @@ replay_room_service_ready :: proc(self: ^ReplayRoomService) {
 
     if !self.routed {
         game := self.games[0]
-        gd.print_str(
+        gd.print(
             fmt.tprintf(
                 "REPLAY_ROOM_SERVICE_READY rooms=%d content=%x tls=%t port=%d checkpoints=%s",
                 game.loaded,
@@ -383,7 +383,7 @@ replay_room_service_ready :: proc(self: ^ReplayRoomService) {
     }
 
     for game in self.games {
-        gd.print_str(
+        gd.print(
             fmt.tprintf(
                 "REPLAY_ROOM_GAME slug=%s content=%x rooms=%d checkpoints=%s",
                 game.slug,
@@ -394,9 +394,7 @@ replay_room_service_ready :: proc(self: ^ReplayRoomService) {
         )
     }
 
-    gd.print_str(
-        fmt.tprintf("REPLAY_ROOM_SERVICE_READY games=%d tls=%t port=%d", len(self.games), self.tls != nil, port),
-    )
+    gd.print(fmt.tprintf("REPLAY_ROOM_SERVICE_READY games=%d tls=%t port=%d", len(self.games), self.tls != nil, port))
 }
 
 // Single-game mode keeps REPLAY_ROOM_DB as the database file and its explicit
@@ -652,7 +650,7 @@ envelope_content :: proc(bytes: []u8) -> (u64, bool) {
 }
 
 fail :: proc(self: ^ReplayRoomService, reason: string) {
-    gd.print_str(fmt.tprintf("REPLAY_ROOM_SERVICE_FAIL %s", reason))
+    gd.print(fmt.tprintf("REPLAY_ROOM_SERVICE_FAIL %s", reason))
     gd.scene_tree_quit(gd.get_tree(self.owner), 1)
 }
 

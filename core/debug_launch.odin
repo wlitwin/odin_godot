@@ -198,7 +198,7 @@ launch_debug_session :: proc(break_spec: string) {
             msg = fmt.tprintf("odin_godot: lldb session opened — breakpoint at %s.", break_spec)
         }
 
-        godot.print_str(msg)
+        godot.print(msg)
     } else {
         editor_msg_error("odin_godot: couldn't open a terminal for the lldb session.")
     }
@@ -437,7 +437,7 @@ vscode_menu_call :: proc "c" (
     }
 
     if wrote > 0 {
-        godot.print_str(
+        godot.print(
             fmt.tprintf(
                 "odin_godot: wrote %d file(s) into %s — install the CodeLLDB extension, open the project in VS Code, set breakpoints in .odin files, F5.",
                 wrote,

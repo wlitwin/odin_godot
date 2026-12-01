@@ -24,13 +24,13 @@ slopball3_on_host :: proc(self: ^Slopball3) {
     }
 
     if !kboot.boot_host(&self.boot, port(self), kboot.boot_name(&self.boot, "kicker")) {
-        gd.print_str("SB3_HOST_FAIL")
+        gd.print("SB3_HOST_FAIL")
         return
     }
 
     self.running = true
     kui.lobby_set_status(&self.boot.ui, fmt.tprintf("Hosting on :%d — waiting for kickers", port(self)))
-    gd.print_str("SB3_HOSTING")
+    gd.print("SB3_HOSTING")
 }
 
 @(gd_method)
@@ -51,7 +51,7 @@ slopball3_on_join :: proc(self: ^Slopball3) {
     }
 
     self.running = true
-    gd.print_str("SB3_JOINING")
+    gd.print("SB3_JOINING")
 }
 
 // Host presses Start (or the env role auto-fires it): build the world.

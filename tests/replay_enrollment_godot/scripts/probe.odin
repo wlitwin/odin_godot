@@ -80,7 +80,7 @@ announce :: proc(self: ^EnrollmentProbe, label: string) {
 
     hash := request_hash(self)
     defer delete(hash)
-    gd.print_str(fmt.tprintf("ENROLLMENT_%s revision=%d request=%s", label, self.profile.value.revision, hash))
+    gd.print(fmt.tprintf("ENROLLMENT_%s revision=%d request=%s", label, self.profile.value.revision, hash))
     self.announced = true
 }
 
@@ -185,7 +185,7 @@ enrollment_probe_process :: proc(self: ^EnrollmentProbe, dt: f64) {
         hash := grant_hash(grant)
         defer delete(hash)
         announce(self, "READY")
-        gd.print_str(fmt.tprintf("ENROLLMENT_CREDENTIAL fingerprint=%s", hash))
+        gd.print(fmt.tprintf("ENROLLMENT_CREDENTIAL fingerprint=%s", hash))
 
         if self.stage == 3 {
             self.done = true
@@ -197,7 +197,7 @@ enrollment_probe_process :: proc(self: ^EnrollmentProbe, dt: f64) {
             return
         }
 
-        gd.print_str(fmt.tprintf("ENROLLMENT_OK revision=%d connected=%t", e.revision, self.connected))
+        gd.print(fmt.tprintf("ENROLLMENT_OK revision=%d connected=%t", e.revision, self.connected))
         self.done = true
 
         when !gd.IS_WEB {
@@ -227,7 +227,7 @@ enrollment_probe_process :: proc(self: ^EnrollmentProbe, dt: f64) {
 }
 
 fail :: proc(self: ^EnrollmentProbe, reason: string) {
-    gd.print_str(fmt.tprintf("ENROLLMENT_FAIL %s connected=%t", reason, self.connected))
+    gd.print(fmt.tprintf("ENROLLMENT_FAIL %s connected=%t", reason, self.connected))
     self.done = true
 
     when !gd.IS_WEB {

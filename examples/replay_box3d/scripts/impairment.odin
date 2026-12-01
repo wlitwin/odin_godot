@@ -34,13 +34,13 @@ slice_impairment_decimal_value :: proc(text: string, maximum: u64) -> (u32, bool
     return u32(value), true
 }
 
-slice_impairment_decimal :: proc(name: cstring, maximum: u64) -> (u32, bool) {
-    return slice_impairment_decimal_value(gd.env_string(string(name), "0"), maximum)
+slice_impairment_decimal :: proc(name: string, maximum: u64) -> (u32, bool) {
+    return slice_impairment_decimal_value(gd.env_string(name, "0"), maximum)
 }
 
 slice_impairment_parse :: proc(self: ^ReplayBox3d) -> bool {
     fields := [?]struct {
-        name:    cstring,
+        name:    string,
         maximum: u64,
     }{{"B3_LATENCY", 10000}, {"B3_JITTER", 10000}, {"B3_LOSS", 100}, {"B3_DUPLICATE", 100}, {"B3_REORDER", 1}}
     values: [5]u32
@@ -67,7 +67,7 @@ slice_impairment_parse :: proc(self: ^ReplayBox3d) -> bool {
 
 slice_impairment_reject :: proc(self: ^ReplayBox3d, error: bp.Error) {
     self.failed = true
-    gd.print_str(
+    gd.print(
         fmt.tprintf(
             "BOX3D_SLICE_ERROR {{\"where\":\"impairment_preflight\",\"status\":\"%v\",\"before_transport\":true,\"before_physics\":true}}",
             error,

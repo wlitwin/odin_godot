@@ -95,12 +95,12 @@ debug_overlay_text :: proc(debug: ^Debug_Overlay, status: string) {
     }
 
     debug.next_refresh = now + 250
-    text := fmt.ctprintf(
+    text := fmt.tprintf(
         "REPLAY DIAGNOSTICS  |  F8 hide  |  F9 audit recent history\n%s\n\n%s",
         status,
         debug.audit_message,
     )
-    gd.set_string(debug.label, "text", string(text))
+    gd.set_string(debug.label, "text", text)
 }
 
 debug_audit :: proc(debug: ^Debug_Overlay, timeline: ^r.Timeline($S, $I, $E), ticks: int = 120) {

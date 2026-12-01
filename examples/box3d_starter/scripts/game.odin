@@ -52,7 +52,7 @@ starter_physics_process :: proc(self: ^Starter, _delta: f64) {
 // including script removal or node destruction while outside the tree.
 starter_finalize :: proc(self: ^Starter) {
     if status := physics.destroy(&self.scene); status != .Ok {
-        gd.error_str(physics.describe({error = .Native, native_status = status}))
+        gd.error(physics.describe({error = .Native, native_status = status}))
     }
 }
 
@@ -69,7 +69,7 @@ check :: proc(self: ^Starter, diagnostic: physics.Diagnostic) -> bool {
     }
 
     message := physics.describe(diagnostic)
-    gd.error_str(message)
+    gd.error(message)
     text := gd.new_string_odin(message)
     defer gd.free_string(text)
     gd.label_set_text(self.help, text)

@@ -33,7 +33,7 @@ game_over_present :: proc(self: ^GameOver) {
         t := int(game_state_get_run_time())
         mm := t / 60
         ss := t % 60
-        text := fmt.ctprintf(
+        text := fmt.tprintf(
             "GAME OVER\n\nTime  %02d:%02d\nLevel %d\nKills %d\nScore %d",
             mm,
             ss,
@@ -41,7 +41,7 @@ game_over_present :: proc(self: ^GameOver) {
             game_state_get_kills(),
             game_state_get_score(),
         )
-        gd.set_string(self.stats, "text", string(text))
+        gd.set_string(self.stats, "text", text)
     }
 
     gd.set_bool(self.owner, "visible", true)

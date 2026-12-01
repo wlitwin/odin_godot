@@ -114,12 +114,12 @@ physics_lifetime_finalize :: proc(self: ^PhysicsLifetime) {
     finals += 1
 
     if capsule.invoke(capsule.user, 3, nil) != bg.OK {
-        gd.print_str("PHYSICS_FINALIZE_BAD_CONTEXT")
+        gd.print("PHYSICS_FINALIZE_BAD_CONTEXT")
         return
     }
 
     if b.snapshot_destroy(&self.snapshot) != .Ok || b.world_destroy(&self.world) != .Ok {
-        gd.print_str("PHYSICS_FINALIZE_BAD_CLOSE")
+        gd.print("PHYSICS_FINALIZE_BAD_CLOSE")
         return
     }
 

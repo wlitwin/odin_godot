@@ -70,7 +70,7 @@ spray_adopt :: proc(self: ^ReplayScrapyard, bytes: []u8, persist: bool) -> bool 
 
     if !scenegd.asset_png_valid(nil, {}, bytes) {
         local.error = true
-        gd.print_str("RSY_SPRAY_BAD image")
+        gd.print("RSY_SPRAY_BAD image")
         return false
     }
 
@@ -78,7 +78,7 @@ spray_adopt :: proc(self: ^ReplayScrapyard, bytes: []u8, persist: bool) -> bool 
 
     if err != .None {
         local.error = true
-        gd.print_str(fmt.tprintf("RSY_SPRAY_BAD cache=%v", err))
+        gd.print(fmt.tprintf("RSY_SPRAY_BAD cache=%v", err))
         return false
     }
 
@@ -86,7 +86,7 @@ spray_adopt :: proc(self: ^ReplayScrapyard, bytes: []u8, persist: bool) -> bool 
         if err := storagegd.storage_write(scrap_param("RSY_SPRAY_STORE", "user://spray.png"), bytes, game.SPRAY_MAX);
            err != .None {
             local.error = true
-            gd.print_str(fmt.tprintf("RSY_SPRAY_BAD write=%v", err))
+            gd.print(fmt.tprintf("RSY_SPRAY_BAD write=%v", err))
             return false
         }
     }
@@ -103,7 +103,7 @@ spray_adopt :: proc(self: ^ReplayScrapyard, bytes: []u8, persist: bool) -> bool 
     }
 
     local.ref, local.loaded, local.error, local.last_declare = ref, true, false, 0
-    gd.print_str(fmt.tprintf("RSY_SPRAY_ADOPTED bytes=%d", ref.bytes))
+    gd.print(fmt.tprintf("RSY_SPRAY_ADOPTED bytes=%d", ref.bytes))
     return true
 }
 
@@ -112,7 +112,7 @@ spray_load :: proc(self: ^ReplayScrapyard, path: string, persist: bool) -> bool 
     defer delete(bytes)
 
     if err != .None {
-        gd.print_str(fmt.tprintf("RSY_SPRAY_BAD read=%v", err))
+        gd.print(fmt.tprintf("RSY_SPRAY_BAD read=%v", err))
         return false
     }
 
@@ -208,7 +208,7 @@ spray_frame :: proc(self: ^ReplayScrapyard, truth: r.Frame(game.World)) {
                         rig.texture, rig.ref = texture, spray.image
                         scale := f32(26) / f32(gd.texture2d_get_width(texture))
                         gd.node2d_set_scale(rig.sprite, {scale, scale})
-                        gd.print_str(fmt.tprintf("RSY_SPRAY_TEXTURE seat=%d bytes=%d", i + 1, spray.image.bytes))
+                        gd.print(fmt.tprintf("RSY_SPRAY_TEXTURE seat=%d bytes=%d", i + 1, spray.image.bytes))
                     }
 
                     if gd.ref_counted_unreference(image) {

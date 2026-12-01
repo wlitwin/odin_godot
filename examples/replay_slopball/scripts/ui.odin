@@ -91,8 +91,8 @@ ui_ready :: proc(self: ^ReplaySlopball) -> bool {
         cast(gd.Button)gd.get_node(lobby, "Column/Buttons/Watch"),
     }
 
-    for method, i in ([4]cstring{"on_solo", "on_host", "on_join", "on_watch"}) {
-        gd.connect_to(u.entries[i], "pressed", self.owner, string(method))
+    for method, i in ([4]string{"on_solo", "on_host", "on_join", "on_watch"}) {
+        gd.connect_to(u.entries[i], "pressed", self.owner, method)
     }
 
     gd.connect_to(u.lobby.start_btn, "pressed", self.owner, "on_start")

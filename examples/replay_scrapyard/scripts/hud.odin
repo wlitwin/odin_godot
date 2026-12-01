@@ -117,13 +117,13 @@ hud_paint :: proc(self: ^ReplayScrapyardHud, value: display.Hud_View, dt: f64, c
 
         if value.mounted || value.turret_near {
             text :=
-                value.mounted ? cstring("Turret — aim/fire · T to dismount") : value.turret_busy ? cstring("Turret occupied") : cstring("T — operate shared turret")
-            gd.set_string(self.prompt, "text", string(text))
+                value.mounted ? "Turret — aim/fire · T to dismount" : value.turret_busy ? "Turret occupied" : "T — operate shared turret"
+            gd.set_string(self.prompt, "text", text)
             gd.canvas_item_set_visible(self.prompt, true)
         } else if value.revive {
             text :=
-                value.revive_percent > 0 ? fmt.ctprintf("Reviving %d%% — hold F", value.revive_percent) : cstring("Hold F — revive your friend")
-            gd.set_string(self.prompt, "text", string(text))
+                value.revive_percent > 0 ? fmt.tprintf("Reviving %d%% — hold F", value.revive_percent) : "Hold F — revive your friend"
+            gd.set_string(self.prompt, "text", text)
             gd.canvas_item_set_visible(self.prompt, true)
         }
     }

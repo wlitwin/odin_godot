@@ -4,13 +4,12 @@ import "core:strings"
 import "core:strconv"
 import gd "godot:godot"
 
-cave_param :: proc(key: cstring, fallback: string = "") -> string {
-    name := string(key)
-    query := strings.to_lower(name[len("REPLAY_CAVE_"):], context.temp_allocator)
-    return gd.launch_param(string(key), query, fallback)
+cave_param :: proc(key: string, fallback: string = "") -> string {
+    query := strings.to_lower(key[len("REPLAY_CAVE_"):], context.temp_allocator)
+    return gd.launch_param(key, query, fallback)
 }
 
-cave_int :: proc(key: cstring, fallback: int) -> int {
+cave_int :: proc(key: string, fallback: int) -> int {
     text := cave_param(key, "")
 
     if text == "" {

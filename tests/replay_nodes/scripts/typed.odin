@@ -115,8 +115,8 @@ when !LEGACY {
             strings.contains(d.report_message(&report), "expected Node2D"),
         )
         assert(invalid_root.nodes.count == 0 && counts.attached == 4)
-        gd.print_str("REPLAY_VIEW_ROOT_VALIDATION_OK")
-        gd.print_str(
+        gd.print("REPLAY_VIEW_ROOT_VALIDATION_OK")
+        gd.print(
             fmt.tprintf(
                 "REPLAY_TYPED_VIEWS_OK attach=%d detach=%d paints=%d",
                 counts.attached,

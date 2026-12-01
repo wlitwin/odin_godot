@@ -114,7 +114,7 @@ session_send :: proc(user: rawptr, to_peer: ksess.Peer_Id, bytes: []u8, channel:
     }
 
     if err != .Ok {
-        gd.print_str(fmt.tprintf("ACID_ERR session send err=%v", err))
+        gd.print(fmt.tprintf("ACID_ERR session send err=%v", err))
     }
 }
 
@@ -125,24 +125,24 @@ acid_session_setup :: proc(self: ^AcidSession, latency_ms: gd.Int, orb_node: gd.
     self.orb = rt.script_of(orb_node, Orb)
 
     if self.orb == nil {
-        gd.print_str("ACID_ERR adopt failed")
+        gd.print("ACID_ERR adopt failed")
     }
 }
 
 @(gd_method)
 acid_session_start_host :: proc(self: ^AcidSession, port: gd.Int) {
     if !gd.host(self.owner, int(port)) {
-        gd.print_str("HOST_FAIL")
+        gd.print("HOST_FAIL")
         return
     }
 
     if err := netgd.listen_packets(self.owner, "on_packet"); err != .Ok {
-        gd.print_str(fmt.tprintf("LISTEN_FAIL err=%v", err))
+        gd.print(fmt.tprintf("LISTEN_FAIL err=%v", err))
         return
     }
 
     if gd.on_peer_disconnected(self.owner, "peer_left") != .Ok {
-        gd.print_str("LISTEN_FAIL peer_left")
+        gd.print("LISTEN_FAIL peer_left")
         return
     }
 
@@ -153,23 +153,23 @@ acid_session_start_host :: proc(self: ^AcidSession, port: gd.Int) {
     self.ses.backup_every = 40 // refresh the backup snapshot every 2s in-test
     self.strikes_col = ksess.session_stat_column(&self.ses, "strikes")
     self.started = true
-    gd.print_str("ACID_HOST_OK")
+    gd.print("ACID_HOST_OK")
 }
 
 @(private = "file")
 start_client :: proc(self: ^AcidSession, port: int, token: u64, name: string) {
     if !gd.join(self.owner, "127.0.0.1", port) {
-        gd.print_str("JOIN_FAIL")
+        gd.print("JOIN_FAIL")
         return
     }
 
     if err := netgd.listen_packets(self.owner, "on_packet"); err != .Ok {
-        gd.print_str(fmt.tprintf("LISTEN_FAIL err=%v", err))
+        gd.print(fmt.tprintf("LISTEN_FAIL err=%v", err))
         return
     }
 
     if gd.on_peer_disconnected(self.owner, "peer_left") != .Ok {
-        gd.print_str("LISTEN_FAIL peer_left")
+        gd.print("LISTEN_FAIL peer_left")
         return
     }
 
@@ -179,7 +179,7 @@ start_client :: proc(self: ^AcidSession, port: int, token: u64, name: string) {
     ksess.session_set_factory(&self.ses, self, acid_make_entity, acid_free_entity)
     ksess.session_client_start(&self.ses, token, name)
     self.started = true
-    gd.print_str("JOIN_OK")
+    gd.print("JOIN_OK")
 }
 
 // A released ENet peer now sends its normal disconnect during shutdown. Keep
@@ -219,7 +219,7 @@ acid_session_announce_world :: proc(self: ^AcidSession) {
     }
 
     if owner_pid == knet.PLAYER_ID_INVALID {
-        gd.print_str("ACID_ERR no seated player named owner")
+        gd.print("ACID_ERR no seated player named owner")
         return
     }
 
@@ -228,7 +228,7 @@ acid_session_announce_world :: proc(self: ^AcidSession) {
     self.orb.stamina = 10
     self.orb.net_id = ksess.session_spawn(&self.ses, ORB_TYPE, self.orb, &orb_command_set, owner_pid)
     ksess.session_start_replicating(&self.ses)
-    gd.print_str(
+    gd.print(
         fmt.tprintf(
             "ACID_WORLD id=%d seated=%d",
             u32(self.orb.net_id),
@@ -319,7 +319,7 @@ acid_session_tick :: proc(self: ^AcidSession, dt: gd.Float) {
 
         if ready == 2 {
             self.ping_ok = 1
-            gd.print_str("ACID_PING ok=true")
+            gd.print("ACID_PING ok=true")
         }
     }
 
@@ -329,7 +329,7 @@ acid_session_tick :: proc(self: ^AcidSession, dt: gd.Float) {
         self.clock_reported = true
         c := ksess.session_clock(&self.ses, ksess.HOST_PEER)
         ok := c.rtt >= self.min_rtt && abs(c.offset) < 0.1
-        gd.print_str(fmt.tprintf("ACID_CLOCK ok=%v rtt_ms=%d off_ms=%d", ok, int(c.rtt * 1000), int(c.offset * 1000)))
+        gd.print(fmt.tprintf("ACID_CLOCK ok=%v rtt_ms=%d off_ms=%d", ok, int(c.rtt * 1000), int(c.offset * 1000)))
     }
 }
 
@@ -344,10 +344,10 @@ drain_events :: proc(self: ^AcidSession, now: f64) {
 
         #partial switch e in ev {
         case ksess.Ev_Welcomed:
-            gd.print_str(fmt.tprintf("ACID_SEATED me=%d", u64(e.me)))
+            gd.print(fmt.tprintf("ACID_SEATED me=%d", u64(e.me)))
         case ksess.Ev_Spawned:
             self.got += 1
-            gd.print_str(
+            gd.print(
                 fmt.tprintf(
                     "ACID_SPAWN ok=true id=%d mine=%v hp=%d st=%d",
                     u32(e.id),
@@ -357,10 +357,10 @@ drain_events :: proc(self: ^AcidSession, now: f64) {
                 ),
             )
         case ksess.Ev_Despawned:
-            gd.print_str(fmt.tprintf("ACID_DESPAWN id=%d", u32(e.id)))
+            gd.print(fmt.tprintf("ACID_DESPAWN id=%d", u32(e.id)))
         case ksess.Ev_Backup_Received:
             // Exactly ONE client is the designated backup host (the eldest).
-            gd.print_str(fmt.tprintf("ACID_BACKUP bytes=%d", e.size))
+            gd.print(fmt.tprintf("ACID_BACKUP bytes=%d", e.size))
         case ksess.Ev_Stats_Updated:
             // Verify the scoreboard once the owner's 2 confirmed strikes show:
             // schema by name, values by player, our own ping measured BY the
@@ -391,18 +391,18 @@ drain_events :: proc(self: ^AcidSession, now: f64) {
             // wait for one that carries BOTH proofs: the strike tally and our
             // own host-measured ping reflecting the injected latency.
             if n >= 2 && f64(my_ping) >= self.min_rtt * 1000 {
-                gd.print_str(fmt.tprintf("ACID_STATS strikes=%d ping_ok=true ping_ms=%d", n, my_ping))
+                gd.print(fmt.tprintf("ACID_STATS strikes=%d ping_ok=true ping_ms=%d", n, my_ping))
                 self.stats_seen = 1
             }
         case ksess.Ev_Player_Joined:
             p, _ := ksess.session_player(&self.ses, e.id)
-            gd.print_str(fmt.tprintf("ACID_PLAYER name=%s rejoin=%v", p.name, e.rejoin))
+            gd.print(fmt.tprintf("ACID_PLAYER name=%s rejoin=%v", p.name, e.rejoin))
         case ksess.Ev_Player_Left:
-            gd.print_str(fmt.tprintf("ACID_PLAYER_LEFT id=%d", u64(e.id)))
+            gd.print(fmt.tprintf("ACID_PLAYER_LEFT id=%d", u64(e.id)))
         case ksess.Ev_Host_Left:
-            gd.print_str("ACID_HOST_LEFT")
+            gd.print("ACID_HOST_LEFT")
         case ksess.Ev_State_Applied:
-            gd.print_str(fmt.tprintf("ACID_DELTA ok=true n=%d hp=%d st=%d", e.entities, self.orb.hp, self.orb.stamina))
+            gd.print(fmt.tprintf("ACID_DELTA ok=true n=%d hp=%d st=%d", e.entities, self.orb.hp, self.orb.stamina))
         case ksess.Ev_Command_Executed:
             self.cmds += 1
             accepted := e.reason == .None
@@ -412,11 +412,11 @@ drain_events :: proc(self: ^AcidSession, now: f64) {
                 ksess.session_stat_add(&self.ses, self.owner_pid, self.strikes_col, 1)
             }
 
-            gd.print_str(fmt.tprintf("ACID_EXEC ok=%v hp=%d st=%d", accepted, self.orb.hp, self.orb.stamina))
+            gd.print(fmt.tprintf("ACID_EXEC ok=%v hp=%d st=%d", accepted, self.orb.hp, self.orb.stamina))
         case ksess.Ev_Command_Confirmed:
             self.got += 1
             dt_ms := int((now - self.issue_at) * 1000)
-            gd.print_str(
+            gd.print(
                 fmt.tprintf(
                     "ACID_CONFIRM n=%d ok=true hp=%d st=%d pending=%d lat_ok=%v dt_ms=%d",
                     self.issues,
@@ -429,13 +429,13 @@ drain_events :: proc(self: ^AcidSession, now: f64) {
             )
         case ksess.Ev_Command_Rejected:
             if e.seq == 0 {
-                gd.print_str("ACID_EXPIRED") // pending timeout — must never fire here
+                gd.print("ACID_EXPIRED") // pending timeout — must never fire here
                 continue
             }
 
             self.got += 1
             dt_ms := int((now - self.issue_at) * 1000)
-            gd.print_str(
+            gd.print(
                 fmt.tprintf(
                     "ACID_REJECT n=%d ok=true hp=%d st=%d pending=%d lat_ok=%v dt_ms=%d",
                     self.issues,
@@ -476,7 +476,7 @@ stream_stats :: proc(self: ^AcidSession) {
     if self.stream_state == 0 && x >= 30 {
         y_ok := abs(self.orb.y + 0.5 * self.orb.x) < 0.01
         ok := self.mono_bad == 0 && self.incs >= 25 && f64(self.big_steps) < 0.5 * f64(self.incs) && y_ok
-        gd.print_str(
+        gd.print(
             fmt.tprintf(
                 "ACID_STREAM ok=%v x=%.1f incs=%d big=%d mono_bad=%d y_ok=%v",
                 ok,
@@ -511,7 +511,7 @@ route_packet :: proc(self: ^AcidSession, from: int, data: []u8) {
     case MSG_DONE:
         self.dones += 1
     case:
-        gd.print_str("ACID_ERR unknown msg")
+        gd.print("ACID_ERR unknown msg")
     }
 }
 
@@ -521,7 +521,7 @@ acid_session_issue_strike :: proc(self: ^AcidSession, cost: gd.Int) {
     self.issues += 1
     self.issue_at = now_s()
     applied := orb_strike_cmd(&self.boot, self.orb, i32(cost))
-    gd.print_str(
+    gd.print(
         fmt.tprintf(
             "ACID_ISSUE n=%d predicted=%v hp=%d st=%d pending=%d",
             self.issues,
@@ -537,7 +537,7 @@ acid_session_issue_strike :: proc(self: ^AcidSession, cost: gd.Int) {
 acid_session_start_moving :: proc(self: ^AcidSession) {
     self.moving = true
     self.move_start = now_s()
-    gd.print_str("ACID_MOVING")
+    gd.print("ACID_MOVING")
 }
 
 @(gd_method)

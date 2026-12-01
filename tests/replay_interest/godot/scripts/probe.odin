@@ -48,15 +48,15 @@ interest_probe_ready :: proc(self: ^InterestProbe) {
         game.player_model(),
         options,
     ); err != .None {
-        fail(self, fmt.ctprintf("open %v", err))
+        fail(self, fmt.tprintf("open %v", err))
         return
     }
 
     self.started = gd.time_get_ticks_msec(gd.singleton_time())
 }
 
-fail :: proc(self: ^InterestProbe, why: cstring) {
-    gd.print_str(fmt.tprintf("REPLAY_INTEREST_GODOT_FAIL role=%s %s", self.role, why))
+fail :: proc(self: ^InterestProbe, why: string) {
+    gd.print(fmt.tprintf("REPLAY_INTEREST_GODOT_FAIL role=%s %s", self.role, why))
     self.done = true
     gd.scene_tree_quit(gd.get_tree(self.owner), 1)
 }
@@ -78,7 +78,7 @@ interest_probe_process :: proc(self: ^InterestProbe, dt: f64) {
     }
 
     if err := rgd.session_frame(&self.session, dt, control); err != .None {
-        fail(self, fmt.ctprintf("frame %v", err))
+        fail(self, fmt.tprintf("frame %v", err))
         return
     }
 
@@ -193,7 +193,7 @@ interest_probe_process :: proc(self: ^InterestProbe, dt: f64) {
         }
     }
 
-    gd.print_str(
+    gd.print(
         fmt.tprintf(
             "REPLAY_INTEREST_GODOT_OK role=%s checked=%d events=%d verdicts=%d changed=%t",
             self.role,

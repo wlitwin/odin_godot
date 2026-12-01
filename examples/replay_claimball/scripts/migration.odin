@@ -206,7 +206,7 @@ observe_room :: proc(self: ^ReplayClaimball) {
         probe.moving = probe.exact && moving_pitch(frame.state)
         probe.complete =
             probe.exact && game.state_valid(frame.state) && frame.state.group_seat == 0 && !frame.state.outside.valid
-        gd.print_str(
+        gd.print(
             fmt.tprintf(
                 "RCB_PITCH_RESTORED exact=%v moving=%v complete=%v tick=%d left=%d right=%d vx=%.6f vy=%.6f",
                 probe.exact,

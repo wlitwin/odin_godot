@@ -16,7 +16,7 @@ ScrapContentExport :: struct {
 }
 
 scrap_content_export_ready :: proc(self: ^ScrapContentExport) {
-    gd.print_str(
+    gd.print(
         fmt.tprintf(
             "RSY_BAKE_CODE guard=%d catalog=%d",
             u32(#load_hash("odin_godot_guard.gen.odin", "crc32")),
@@ -54,7 +54,7 @@ scrap_content_export_ready :: proc(self: ^ScrapContentExport) {
             return
         }
 
-        gd.print_str(fmt.tprintf("RSY_AUTHORING_SELECTED id=%d", id))
+        gd.print(fmt.tprintf("RSY_AUTHORING_SELECTED id=%d", id))
         d.remove(&store, ref)
         ref, report = d.publish(&store, candidate, content.SEMANTIC)
     }
@@ -75,11 +75,11 @@ scrap_content_export_ready :: proc(self: ^ScrapContentExport) {
     defer delete(bytes)
 
     if storagegd.storage_write(scrap_param("RSY_BAKE_OUTPUT", "user://catalog.rpldef"), bytes, 1024 * 1024) != .None {
-        gd.print_str("RSY_BAKE_WRITE_FAILED")
+        gd.print("RSY_BAKE_WRITE_FAILED")
         return
     }
 
-    gd.print_str(
+    gd.print(
         fmt.tprintf(
             "RSY_BAKE_OK semantic=%d schema=%d content=%d bytes=%d",
             ref.semantic,

@@ -68,10 +68,10 @@ ui_ready :: proc(self: ^ReplaySlopball3d) {
     u.score_panel = cast(gd.Control)gd.get_node(self.owner, "UI/Scoreboard")
     grid := gd.get_node(self.owner, "UI/Scoreboard/Column/Grid")
 
-    for title in ([3]cstring{"PLAYER", "TEAM", "PING"}) {
+    for title in ([3]string{"PLAYER", "TEAM", "PING"}) {
         label := gd.new_label()
         gd.add_child(grid, label)
-        gd.set_string(label, "text", string(title))
+        gd.set_string(label, "text", title)
     }
 
     for row in 0 ..< game.SEATS {
@@ -88,8 +88,8 @@ ui_ready :: proc(self: ^ReplaySlopball3d) {
         u.entries[i] = cast(gd.Button)gd.get_node(self.owner, fmt.tprintf("UI/Lobby/Column/Buttons/%s", label))
     }
 
-    for method, i in ([4]cstring{"on_solo", "on_host", "on_join", "on_watch"}) {
-        gd.connect_to(u.entries[i], "pressed", self.owner, string(method))
+    for method, i in ([4]string{"on_solo", "on_host", "on_join", "on_watch"}) {
+        gd.connect_to(u.entries[i], "pressed", self.owner, method)
     }
 
     gd.connect_to(u.start, "pressed", self.owner, "on_start")
@@ -291,8 +291,8 @@ ui_frame :: proc(self: ^ReplaySlopball3d) {
         u.viewport_size = size
         scale := min(size.x / 640, size.y / 360)
 
-        for path in ([2]cstring{"UI", "HUD"}) {
-            layer := cast(gd.Canvas_Layer)gd.get_node(self.owner, string(path))
+        for path in ([2]string{"UI", "HUD"}) {
+            layer := cast(gd.Canvas_Layer)gd.get_node(self.owner, path)
             gd.canvas_layer_set_scale(layer, {scale, scale})
             gd.canvas_layer_set_offset(layer, {(size.x - 640 * scale) / 2, (size.y - 360 * scale) / 2})
         }

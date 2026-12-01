@@ -195,7 +195,7 @@ dockyard_duo_process :: proc(self: ^DockyardDuo, dt: f64) {
         observe_memory(self)
 
         if self.scripted {
-            gd.print_str(fmt.tprintf("SAMPLE_STATUS %s", public_status_json(self)))
+            gd.print(fmt.tprintf("SAMPLE_STATUS %s", public_status_json(self)))
         }
 
         when gd.IS_WEB {
@@ -283,7 +283,7 @@ announce_go :: proc(self: ^DockyardDuo) {
     if self.scripted && self.go && !self.announced {
         self.announced = true
         self.status_elapsed = 0
-        gd.print_str(fmt.tprintf("SAMPLE_STATUS %s", public_status_json(self)))
+        gd.print(fmt.tprintf("SAMPLE_STATUS %s", public_status_json(self)))
     }
 }
 

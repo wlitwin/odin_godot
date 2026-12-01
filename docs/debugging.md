@@ -155,9 +155,10 @@ Debugging support depends on the IDE:
 ## 1. Logging and errors: `gd.print` / `gd.error` / `gd.warn`
 
 Logging helpers live in
-[`godot/Ergonomics_Debug.odin`](https://github.com/wlitwin/odin_godot/blob/main/godot/Ergonomics_Debug.odin), mirrored in
-`bindgen/upstream/godot/` so they survive binding regeneration. They take an Odin
-`string` and convert `string -> String -> Variant -> gd_*` in a single call:
+[`godot/Ergonomics_Debug.odin`](https://github.com/wlitwin/odin_godot/blob/main/godot/Ergonomics_Debug.odin), one of the
+hand-written files in `godot/` that binding regeneration never touches (it writes only
+`*.gen.odin`). They take an Odin `string` and convert `string -> String -> Variant -> gd_*`
+in a single call:
 
 ```odin
 import gd "godot:godot"

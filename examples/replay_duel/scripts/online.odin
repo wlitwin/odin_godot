@@ -154,7 +154,7 @@ duel_online_frame :: proc(self: ^ReplayDuel) {
         self.listening = self.admission.identity.member == self.admission.match.members[0]
         self.online_launched = true
         self.started = gd.time_get_ticks_msec(gd.singleton_time())
-        gd.print_str(
+        gd.print(
             fmt.tprintf(
                 "RDP_PROVISIONED session=%d member=%d incarnation=%d",
                 self.admission.match.session,

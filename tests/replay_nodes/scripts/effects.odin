@@ -143,7 +143,7 @@ when !LEGACY {
         change.kind = .Cancel
         scenegd.audio_route_change(&contextual, change)
         assert(contextual.pool.stopped == 1)
-        gd.print_str(
+        gd.print(
             "REPLAY_EFFECT_ROUTES_OK update_confirm_no_restart=true cancel=true lifetime_reuse=true audio_epoch=true",
         )
     }

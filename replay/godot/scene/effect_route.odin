@@ -33,7 +33,7 @@ Effect_Route2 :: struct($Event, $Value, $Rig: typeid) {
 effect_route_load :: proc(
     p: ^Effect_Route2($Event, $Value, $Rig),
     parent: gd.Node,
-    path: cstring,
+    path: string,
     epoch: u64,
     seconds: f64,
     binding: Effect_Binding(Event, Value, Rig),
@@ -44,7 +44,7 @@ effect_route_load :: proc(
     per_tick: int = 40,
     allocator := context.allocator,
 ) -> bool {
-    packed := gd.load_scene(string(path))
+    packed := gd.load_scene(path)
 
     if packed == nil {
         return false

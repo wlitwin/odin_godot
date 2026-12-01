@@ -17,7 +17,7 @@ reload_owner_ready :: proc(self: ^ReloadOwner) {
 }
 
 reload_owner_finalize :: proc(self: ^ReloadOwner) {
-    gd.print_str(fmt.tprintf("RELOAD_FINAL_%d", reload_owner_version(self)))
+    gd.print(fmt.tprintf("RELOAD_FINAL_%d", reload_owner_version(self)))
 }
 
 @(gd_method)

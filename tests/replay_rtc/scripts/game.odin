@@ -48,7 +48,7 @@ replay_rtc_game_start :: proc(self: ^ReplayRtcGame, role, url, room: gd.String) 
 
     self.started = u64(gd.time_get_ticks_msec(gd.singleton_time()))
     self.ready = true
-    gd.print_str("REPLAY_RTC_GAME_BOOT")
+    gd.print("REPLAY_RTC_GAME_BOOT")
 }
 
 replay_rtc_game_process :: proc(self: ^ReplayRtcGame, dt: f64) {
@@ -73,7 +73,7 @@ replay_rtc_game_process :: proc(self: ^ReplayRtcGame, dt: f64) {
 
     if s.rtc.registered && !self.room_reported {
         self.room_reported = true
-        gd.print_str(fmt.tprintf("REPLAY_RTC_GAME_ROOM %s id=%d", s.rtc.room, s.rtc.id))
+        gd.print(fmt.tprintf("REPLAY_RTC_GAME_ROOM %s id=%d", s.rtc.room, s.rtc.id))
     }
 
     if s.rtc.error != .None {
@@ -104,7 +104,7 @@ replay_rtc_game_process :: proc(self: ^ReplayRtcGame, dt: f64) {
             }
 
             self.done = true
-            gd.print_str(
+            gd.print(
                 fmt.tprintf(
                     "REPLAY_RTC_GAME_STATE id=%d hash=%d tick=%d shots=%d x=%.2f",
                     s.rtc.id,
@@ -129,5 +129,5 @@ replay_rtc_game_exit_tree :: proc(self: ^ReplayRtcGame) {
 
 game_fail :: proc(self: ^ReplayRtcGame, reason: string) {
     self.failed = true
-    gd.print_str(fmt.tprintf("REPLAY_RTC_FAIL game %s", reason))
+    gd.print(fmt.tprintf("REPLAY_RTC_FAIL game %s", reason))
 }

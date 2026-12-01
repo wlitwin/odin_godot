@@ -53,7 +53,7 @@ steam_session_probe_ready :: proc(self: ^SteamSessionProbe) {
             return
         }
 
-        gd.print_str(fmt.tprintf("REPLAY_STEAM_LIVE_ID %d", self.runtime.steam_id))
+        gd.print(fmt.tprintf("REPLAY_STEAM_LIVE_ID %d", self.runtime.steam_id))
     } else {
         fake := cast(gd.Object)gd.get_node(self.owner, "FakeSteam")
 
@@ -124,15 +124,15 @@ steam_session_probe_ready :: proc(self: ^SteamSessionProbe) {
     }
 
     if err := rgd.session_open(&self.session, r.Frame(Test_World){state = {chest = 5}}, model, options); err != .None {
-        session_fail(self, fmt.ctprintf("open %v", err))
+        session_fail(self, fmt.tprintf("open %v", err))
         return
     }
 
     self.started = gd.time_get_ticks_msec(gd.singleton_time())
 }
 
-session_fail :: proc(self: ^SteamSessionProbe, text: cstring) {
-    gd.print_str(fmt.tprintf("REPLAY_STEAM_SESSION_FAIL role=%s %s", self.role, text))
+session_fail :: proc(self: ^SteamSessionProbe, text: string) {
+    gd.print(fmt.tprintf("REPLAY_STEAM_SESSION_FAIL role=%s %s", self.role, text))
     self.done = true
     gd.scene_tree_quit(gd.get_tree(self.owner), 1)
 }
@@ -186,7 +186,7 @@ steam_session_probe_process :: proc(self: ^SteamSessionProbe, dt: f64) {
             }
         }
 
-        gd.print_str(
+        gd.print(
             fmt.tprintf(
                 "%s role=%s retained=5",
                 self.live ? "REPLAY_STEAM_LIVE_OK" : "REPLAY_STEAM_SESSION_OK",

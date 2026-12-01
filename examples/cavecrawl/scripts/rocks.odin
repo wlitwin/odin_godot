@@ -123,5 +123,5 @@ rock_impact :: proc(user: rawptr, hit: kfx.Tracer_Hit) {
     victim_node, _ := kboot.boot_node(&self.boot, knet.Net_Id(hit.target))
     fx_flash(victim_node, {1, 0.35, 0.35, 1})
     refresh_hud(self)
-    gd.print_str(fmt.tprintf("CAVE_IMPACT mine=%v view=%d truth=%d", hit.shooter == self.ses.me, view, truth))
+    gd.print(fmt.tprintf("CAVE_IMPACT mine=%v view=%d truth=%d", hit.shooter == self.ses.me, view, truth))
 }

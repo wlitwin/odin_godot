@@ -103,10 +103,7 @@ p2p_direct_open :: proc(d: ^P2P_Direct, party: ^P2P_Party, options: P2P_Direct_O
                 return false
             }
 
-            name := strings.clone_to_cstring(host)
-            defer delete(name)
-
-            if !transportgd.enet_host(&d.socket, ep.port, 8, bind_ip = name) {
+            if !transportgd.enet_host(&d.socket, ep.port, 8, bind_ip = host) {
                 d.error = .Transport
                 return false
             }
@@ -240,10 +237,7 @@ p2p_direct_frame :: proc(d: ^P2P_Direct) {
                 return
             }
 
-            name := strings.clone_to_cstring(host)
-            defer delete(name)
-
-            if !transportgd.enet_join(&d.socket, name, d.endpoint.port) {
+            if !transportgd.enet_join(&d.socket, host, d.endpoint.port) {
                 d.error = .Transport
                 return
             }

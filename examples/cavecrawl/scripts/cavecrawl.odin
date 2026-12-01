@@ -313,11 +313,11 @@ cave_lobby_ready :: proc(self: ^CaveLobby) {
         }
     }
 
-    gd.print_str(fmt.tprintf("CAVE_STEAM %s", self.steam_on ? "on" : "off"))
+    gd.print(fmt.tprintf("CAVE_STEAM %s", self.steam_on ? "on" : "off"))
     self.floors_n = gd.env_int("CAVE_FLOORS", 2)
     self.deny_reason = -1
     install_controls()
-    gd.print_str("CAVE_UI_READY")
+    gd.print("CAVE_UI_READY")
 }
 
 // Both roles flip to game mode the same way (host at Start, client at spawn).
@@ -346,7 +346,7 @@ cave_lobby_process :: proc(self: ^CaveLobby, delta: f64) {
     if self.purchasing {
         if result, ready := ksess.session_action_poll(&self.ses, self.purchase_receipt); ready {
             self.purchasing = false
-            gd.print_str(fmt.tprintf("CAVE_BUY_RESULT state=%v reason=%v", result.state, result.reason))
+            gd.print(fmt.tprintf("CAVE_BUY_RESULT state=%v reason=%v", result.state, result.reason))
 
             if result.state == .Rejected {
                 self.refusal_until = now_s() + 1
@@ -397,7 +397,7 @@ cave_lobby_process :: proc(self: ^CaveLobby, delta: f64) {
 
     for m in marks {
         // No world yet to draw it in — phase 3 gives markers a cave wall.
-        gd.print_str(fmt.tprintf("CAVE_MARK player=%d kind=%d x=%.1f", u64(m.player), m.kind, m.pos.x))
+        gd.print(fmt.tprintf("CAVE_MARK player=%d kind=%d x=%.1f", u64(m.player), m.kind, m.pos.x))
     }
 
     if self.started {
@@ -427,7 +427,7 @@ cave_lobby_process :: proc(self: ^CaveLobby, delta: f64) {
 @(gd_half)
 cave_lobby_welcomed :: proc(self: ^CaveLobby, me: knet.Player_Id) {
     self.host_gone = false
-    gd.print_str(fmt.tprintf("CAVE_SEATED me=%d", u64(me)))
+    gd.print(fmt.tprintf("CAVE_SEATED me=%d", u64(me)))
 
     // A GUEST greets the host on arrival — a @(gd_message), the typed app-message
     // path (comms carries chat + broadcast pings; THIS is a directed POD payload
@@ -458,7 +458,7 @@ GREET_ACK :: u8(8)
 
 @(gd_message = "TAG_EMOTE")
 cave_lobby_emote :: proc(self: ^CaveLobby, from: knet.Player_Id, msg: Emote) {
-    gd.print_str(fmt.tprintf("CAVE_WHISPER from=%d kind=%d spice=%d", u64(from), msg.kind, msg.spice))
+    gd.print(fmt.tprintf("CAVE_WHISPER from=%d kind=%d spice=%d", u64(from), msg.kind, msg.spice))
 
     // The host answers a greeting with a directed, seat-addressed reply
     // (cave_lobby_emote_send_to → the authority resolves `from`'s peer). The ack
@@ -472,7 +472,7 @@ cave_lobby_emote :: proc(self: ^CaveLobby, from: knet.Player_Id, msg: Emote) {
 cave_lobby_player_joined :: proc(self: ^CaveLobby, id: knet.Player_Id, rejoin: bool) {
     _ = id
     _ = rejoin
-    gd.print_str(fmt.tprintf("CAVE_PLAYERS n=%d", ksess.session_count(&self.ses, connected_only = true)))
+    gd.print(fmt.tprintf("CAVE_PLAYERS n=%d", ksess.session_count(&self.ses, connected_only = true)))
 }
 
 // The host words the flavor lines; comms ships them. Catchup goes FIRST so a
@@ -489,7 +489,7 @@ cave_lobby_player_joined_then :: proc(self: ^CaveLobby, id: knet.Player_Id, rejo
 @(gd_half)
 cave_lobby_player_left :: proc(self: ^CaveLobby, id: knet.Player_Id) {
     _ = id
-    gd.print_str(fmt.tprintf("CAVE_PLAYERS n=%d", ksess.session_count(&self.ses, connected_only = true)))
+    gd.print(fmt.tprintf("CAVE_PLAYERS n=%d", ksess.session_count(&self.ses, connected_only = true)))
 }
 
 @(gd_half)
@@ -511,7 +511,7 @@ cave_lobby_host_left :: proc(self: ^CaveLobby) {
             &self.boot.ui,
             held ? "The host left — you hold the backup. Resume?" : "The host left — this run is over",
         )
-        gd.print_str("CAVE_HOST_LEFT")
+        gd.print("CAVE_HOST_LEFT")
     }
 }
 
@@ -526,7 +526,7 @@ cave_lobby_backup_target :: proc(self: ^CaveLobby, player: knet.Player_Id) {
     // blob's type refuses that now, and succession_words is what it points at.)
     _, info := ksess.session_successor(&self.ses)
     rv, _ := netgd.succession_decode(info)
-    gd.print_str(fmt.tprintf("CAVE_TORCH_NAMED player=%d addr=%s", u64(player), netgd.succession_words(rv)))
+    gd.print(fmt.tprintf("CAVE_TORCH_NAMED player=%d addr=%s", u64(player), netgd.succession_words(rv)))
 }
 
 // LIVE MIGRATION, everyone else's half: WORDS ONLY — the kit runs the
@@ -544,14 +544,14 @@ cave_lobby_succession :: proc(self: ^CaveLobby, successor: knet.Player_Id) {
 // We are the designated backup host from this moment on.
 @(gd_half)
 cave_lobby_backup_received :: proc(self: ^CaveLobby, size: int) {
-    gd.print_str(fmt.tprintf("CAVE_BACKUP size=%d", size))
+    gd.print(fmt.tprintf("CAVE_BACKUP size=%d", size))
 }
 
 @(gd_half)
 cave_lobby_kicked :: proc(self: ^CaveLobby) {
     self.kicked_out = true
     kui.lobby_set_status(&self.boot.ui, "You were shown the door")
-    gd.print_str("CAVE_KICKED_ME")
+    gd.print("CAVE_KICKED_ME")
 }
 
 @(gd_half)
@@ -571,12 +571,12 @@ cave_lobby_join_denied :: proc(self: ^CaveLobby, reason: ksess.Deny_Reason) {
 
     kui.lobby_set_status(&self.boot.ui, line)
     self.deny_reason = int(reason)
-    gd.print_str(fmt.tprintf("CAVE_DENIED reason=%v", reason))
+    gd.print(fmt.tprintf("CAVE_DENIED reason=%v", reason))
 }
 
 @(gd_half)
 cave_lobby_join_failed :: proc(self: ^CaveLobby) {
-    gd.print_str("CAVE_JOIN_FAILED")
+    gd.print("CAVE_JOIN_FAILED")
 }
 
 // The world reached this peer (factory already made the node) — and the
@@ -601,7 +601,7 @@ cave_lobby_entity_spawned :: proc(self: ^CaveLobby, id: knet.Net_Id, type: ksess
         }
     }
 
-    gd.print_str(fmt.tprintf("CAVE_SPAWN id=%d mine=%v", u32(id), owner == self.ses.me))
+    gd.print(fmt.tprintf("CAVE_SPAWN id=%d mine=%v", u32(id), owner == self.ses.me))
 }
 
 // The relic changed hands — every peer hears; the new carrier's process glue
@@ -612,7 +612,7 @@ cave_lobby_owner_changed :: proc(self: ^CaveLobby, id: knet.Net_Id, owner: knet.
     _ = prev
 
     if id == self.relic_id {
-        gd.print_str(fmt.tprintf("CAVE_RELIC owner=%d", u64(owner)))
+        gd.print(fmt.tprintf("CAVE_RELIC owner=%d", u64(owner)))
     }
 }
 
@@ -640,7 +640,7 @@ cave_lobby_blob_changed :: proc(self: ^CaveLobby, id: knet.Net_Id, size: int) {
     _ = size
 
     if self.level != nil && id == self.level.net_id {
-        gd.print_str(fmt.tprintf("CAVE_INSCRIPTION %s", string(ksess.session_blob(&self.ses, id))))
+        gd.print(fmt.tprintf("CAVE_INSCRIPTION %s", string(ksess.session_blob(&self.ses, id))))
     }
 }
 
@@ -664,7 +664,7 @@ cave_lobby_command_executed :: proc(
     seq: knet.Intent_Seq,
     model: knet.Action_Model,
 ) {
-    gd.print_str(
+    gd.print(
         fmt.tprintf(
             "CAVE_EXEC ok=%v reason=%v entity=%d cmd=%d by=%d seq=%d model=%v",
             reason == .None,
@@ -688,7 +688,7 @@ cave_lobby_command_confirmed :: proc(
 ) {
     _, _, _, _ = seq, entity, cmd, model
     dt_ms := self.issue_at > 0 ? int((now_s() - self.issue_at) * 1000) : 0
-    gd.print_str(fmt.tprintf("CAVE_CONFIRM dt_ms=%d", dt_ms))
+    gd.print(fmt.tprintf("CAVE_CONFIRM dt_ms=%d", dt_ms))
 }
 
 @(gd_half)
@@ -700,7 +700,7 @@ cave_lobby_command_rejected :: proc(
     reason: knet.Action_Reject_Reason,
     model: knet.Action_Model,
 ) {
-    gd.print_str(
+    gd.print(
         fmt.tprintf(
             "CAVE_REJECT reason=%v entity=%d cmd=%d seq=%d model=%v",
             reason,
@@ -730,7 +730,7 @@ level_depth_edge :: proc(g: ^CaveLobby, self: ^Level, old, new: u8) {
         // A jump, not a walk: remote screens snap instead of sliding my
         // avatar across the whole map.
         _ = spelunker_teleport(&g.boot, g.me_spel)
-        gd.print_str(fmt.tprintf("CAVE_FLOOR depth=%d", new))
+        gd.print(fmt.tprintf("CAVE_FLOOR depth=%d", new))
     }
 }
 
@@ -743,11 +743,11 @@ level_depth_edge :: proc(g: ^CaveLobby, self: ^Level, old, new: u8) {
 level_won_edge :: proc(g: ^CaveLobby, self: ^Level, old, new: u8) {
     if new != 0 {
         cave_show_won(g)
-        gd.print_str(fmt.tprintf("CAVE_WON depth=%d", self.depth))
+        gd.print(fmt.tprintf("CAVE_WON depth=%d", self.depth))
     } else {
         kui.score_show(&g.boot.score, false)
         gd.set_bool(cast(gd.Object)g.boot.ui.root, "visible", false)
-        gd.print_str("CAVE_RESTARTED")
+        gd.print("CAVE_RESTARTED")
     }
 }
 

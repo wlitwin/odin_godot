@@ -48,7 +48,7 @@ Runtime :: struct {
     built:                                   ar.Built_Scene,
     image_owner, codec_owner, session_owner: ph.Owner_Context,
     output:                                  string,
-    address:                                 cstring,
+    address:                                 string,
     delivery_route:                          Cue_Route,
     delivery_route_ready:                    bool,
     boost_route:                             Cue_Route,
@@ -197,7 +197,7 @@ dockyard_duo_exit_tree :: proc(self: ^DockyardDuo) {
 
     if self.state != nil {
         if !close_runtime(self) {
-            gd.print_str("SAMPLE_CLOSE_ERROR Replay owner remains retained")
+            gd.print("SAMPLE_CLOSE_ERROR Replay owner remains retained")
         }
     }
 }
@@ -276,7 +276,7 @@ close_runtime :: proc(self: ^DockyardDuo) -> bool {
             delete(state.output, allocator)
         }
 
-        if state.address != nil {
+        if len(state.address) > 0 {
             delete(state.address, allocator)
         }
 

@@ -157,7 +157,7 @@ ArenaGame :: struct {
 
 @(private = "file")
 log :: proc(s: string) {
-    gd.print_str(s)
+    gd.print(s)
 }
 
 @(private = "file")
@@ -185,7 +185,9 @@ pawn_node :: proc(self: ^ArenaGame, peer_id: int) -> gd.Node {
         return nil
     }
 
-    return gd.node_get_node_or_null(self.players, gd.new_node_path_cstring(fmt.ctprintf("P%d", peer_id)))
+    path := gd.new_node_path_odin(fmt.tprintf("P%d", peer_id))
+    defer gd.free_node_path(path)
+    return gd.node_get_node_or_null(self.players, path)
 }
 
 @(private = "file")
@@ -256,8 +258,12 @@ arena_game_ready :: proc(self: ^ArenaGame) {
     sp := gd.new_multiplayer_spawner()
     gd.node_set_name(sp, gd.new_string_name_cstring("EnemySpawner", false))
     gd.add_child(self.owner, sp)
-    gd.multiplayer_spawner_add_spawnable_scene(sp, gd.new_string_cstring("res://arena_enemy.tscn"))
-    gd.multiplayer_spawner_set_spawn_path(sp, gd.new_node_path_cstring("../Enemies"))
+    spawnable := gd.gstr("res://arena_enemy.tscn")
+    defer gd.free_string(spawnable)
+    gd.multiplayer_spawner_add_spawnable_scene(sp, spawnable)
+    spawn_path := gd.new_node_path_odin("../Enemies")
+    defer gd.free_node_path(spawn_path)
+    gd.multiplayer_spawner_set_spawn_path(sp, spawn_path)
     self.spawner = sp
 
     role := gd.launch_param("COOP_ROLE", "role")
@@ -357,8 +363,8 @@ set_lobby_buttons_enabled :: proc(self: ^ArenaGame, enabled: bool) {
         return
     }
 
-    for name in ([]cstring{"SingleButton", "HostButton", "JoinButton"}) {
-        if b := gd.get_node(self.start_screen, string(name)); b != nil {
+    for name in ([]string{"SingleButton", "HostButton", "JoinButton"}) {
+        if b := gd.get_node(self.start_screen, name); b != nil {
             gd.set_bool(b, "disabled", !enabled)
         }
     }
@@ -1195,6 +1201,7 @@ start_clipboard_paste :: proc(self: ^ArenaGame, target: gd.Node) {
             ".catch(function(e){window.__gdClip='';window.__gdClipDone=2;});}" +
             "catch(e){window.__gdClip='';window.__gdClipDone=2;}''",
         )
+        defer gd.free_string(code)
         gd.java_script_bridge_eval(js, code, true)
         self.paste_pending = true
         self.paste_target = target
@@ -1214,15 +1221,15 @@ lobby_paste_poll :: proc(self: ^ArenaGame, delta: f64) {
 
         self.paste_t += delta
         js := gd.singleton_java_script_bridge()
-        dv := gd.java_script_bridge_eval(js, gd.new_string_cstring("String(window.__gdClipDone||0)"), true)
+        done_query := gd.gstr("String(window.__gdClipDone||0)")
+        defer gd.free_string(done_query)
+        dv := gd.java_script_bridge_eval(js, done_query, true)
         done := gd.gd_string_to_odin(gd.variant_to_string(&dv))
 
         if done == "1" {
-            tv := gd.java_script_bridge_eval(
-                js,
-                gd.new_string_cstring("(window.__gdClip==null?'':String(window.__gdClip))"),
-                true,
-            )
+            clip_query := gd.gstr("(window.__gdClip==null?'':String(window.__gdClip))")
+            defer gd.free_string(clip_query)
+            tv := gd.java_script_bridge_eval(js, clip_query, true)
             text := gd.gd_string_to_odin(gd.variant_to_string(&tv))
             apply_paste(self, sanitize_line(text))
             self.paste_pending = false
@@ -1239,7 +1246,9 @@ apply_paste :: proc(self: ^ArenaGame, text: string) {
         return
     }
 
-    gd.line_edit_insert_text_at_caret(cast(gd.Line_Edit)self.paste_target, gd.new_string_odin(text))
+    value := gd.gstr(text)
+    defer gd.free_string(value)
+    gd.line_edit_insert_text_at_caret(cast(gd.Line_Edit)self.paste_target, value)
     field := self.paste_target == self.room_edit ? "room" : "url"
     log(fmt.tprintf("LOBBY_PASTE_APPLIED field=%s text=%s", field, text))
 }
@@ -1307,19 +1316,19 @@ lobby_test_drive :: proc(self: ^ArenaGame, delta: f64) {
                 }
 
                 js := gd.singleton_java_script_bridge()
-                gd.java_script_bridge_eval(
-                    js,
-                    gd.new_string_cstring(
-                        "window.__gdWrote=0;navigator.clipboard.writeText('WXYZ')" +
-                        ".then(function(){window.__gdWrote=1;}).catch(function(){window.__gdWrote=2;});''",
-                    ),
-                    true,
+                write := gd.gstr(
+                    "window.__gdWrote=0;navigator.clipboard.writeText('WXYZ')" +
+                    ".then(function(){window.__gdWrote=1;}).catch(function(){window.__gdWrote=2;});''",
                 )
+                defer gd.free_string(write)
+                gd.java_script_bridge_eval(js, write, true)
                 self.lt_phase = 1
                 self.lt_t = 0
             case 1:
                 js := gd.singleton_java_script_bridge()
-                wv := gd.java_script_bridge_eval(js, gd.new_string_cstring("String(window.__gdWrote||0)"), true)
+                wrote_query := gd.gstr("String(window.__gdWrote||0)")
+                defer gd.free_string(wrote_query)
+                wv := gd.java_script_bridge_eval(js, wrote_query, true)
                 w := gd.gd_string_to_odin(gd.variant_to_string(&wv))
 
                 if w == "1" {

@@ -167,8 +167,8 @@ replay_scrapyard_ready :: proc(self: ^ReplayScrapyard) {
         return
     }
 
-    gd.print_str(fmt.tprintf("RSY_PROTOCOL content=%x protocol=%d", game.CONTENT, net.PROTOCOL_VERSION))
-    gd.print_str("REPLAY_SCRAPYARD_READY")
+    gd.print(fmt.tprintf("RSY_PROTOCOL content=%x protocol=%d", game.CONTENT, net.PROTOCOL_VERSION))
+    gd.print("REPLAY_SCRAPYARD_READY")
 }
 
 // Input is captured before advancing the session. Corrections and event changes
@@ -207,7 +207,7 @@ fail :: proc(self: ^ReplayScrapyard, message: string) {
     self.failing = true
     self.ready = false
     gd.node_set_process(self.owner, false)
-    gd.print_str(fmt.tprintf("REPLAY_SCRAPYARD_FAIL %s", message))
+    gd.print(fmt.tprintf("REPLAY_SCRAPYARD_FAIL %s", message))
     scene := gd.load_scene("res://failure_exit.tscn")
     defer gd.release_ref(scene)
     exit := gd.instantiate(scene)

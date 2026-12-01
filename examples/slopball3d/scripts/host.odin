@@ -121,7 +121,7 @@ slop3_host_tick :: proc(self: ^Slopball3) {
                 b.score.r += 1
             }
 
-            gd.print_str(fmt.tprintf("SB3_GOAL by=%d l=%d r=%d", scored, b.score.l, b.score.r))
+            gd.print(fmt.tprintf("SB3_GOAL by=%d l=%d r=%d", scored, b.score.l, b.score.r))
 
             if int(b.score.l) >= self.goals_to || int(b.score.r) >= self.goals_to {
                 b.score.won = scored

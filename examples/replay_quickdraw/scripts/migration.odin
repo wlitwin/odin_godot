@@ -147,7 +147,7 @@ observe_recovery :: proc(self: ^ReplayQuickdraw) {
         frame, found := r.read(&self.session.server.timeline, self.room.recovery.checkpoint_tick)
         p.restored_exact = found && p.point == self.room.lease.view.recovered && reflect.equal(frame, p.frame)
         p.restored_combat = p.restored_exact && combat_frame(frame.state)
-        gd.print_str(
+        gd.print(
             fmt.tprintf(
                 "RQ_COMBAT_RESTORED exact=%v combat=%v tick=%d bullets=%d fire_cd=%d respawn=%d buys=%d history=%v",
                 p.restored_exact,

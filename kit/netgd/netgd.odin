@@ -127,7 +127,7 @@ send_stream :: proc "contextless" (node: gd.Node, peer: int, bytes: []u8) -> gd.
 //     }
 //
 // Call it once, after the node is inside the tree (get_multiplayer needs that).
-listen_packets :: proc "contextless" (node: gd.Node, method: cstring) -> gd.Error {
+listen_packets :: proc "contextless" (node: gd.Node, method: string) -> gd.Error {
     mp := gd.node_get_multiplayer(node)
     defer gd.release_ref(mp)
 
@@ -135,7 +135,7 @@ listen_packets :: proc "contextless" (node: gd.Node, method: cstring) -> gd.Erro
         return .Failed
     }
 
-    return gd.connect_to(cast(gd.Object)mp, "peer_packet", cast(gd.Object)node, string(method))
+    return gd.connect_to(cast(gd.Object)mp, "peer_packet", cast(gd.Object)node, method)
 }
 
 // Zero-copy view of a Packed_Byte_Array's contents — the packet-handler alias

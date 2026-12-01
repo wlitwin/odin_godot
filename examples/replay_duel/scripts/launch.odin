@@ -11,13 +11,12 @@ import transportgd "godot:replay/godot/transport"
 
 // Reuse the binding's platform-neutral launch parser. Native RDP_FOO maps to
 // ?foo= in the browser. Values used beyond this call are explicitly cloned.
-duel_param :: proc(key: cstring, fallback: string = "") -> string {
-    name := string(key)
-    query := strings.to_lower(name[4:], context.temp_allocator)
-    return gd.launch_param(string(key), query, fallback)
+duel_param :: proc(key: string, fallback: string = "") -> string {
+    query := strings.to_lower(key[4:], context.temp_allocator)
+    return gd.launch_param(key, query, fallback)
 }
 
-duel_int :: proc(key: cstring, fallback: int) -> int {
+duel_int :: proc(key: string, fallback: int) -> int {
     text := duel_param(key, "")
 
     if len(text) == 0 {
@@ -57,12 +56,12 @@ duel_browser_rooms :: proc(self: ^ReplayDuel) {
 
         if self.listening && len(self.rtc.room) > 0 && !self.room_reported {
             self.room_reported = true
-            gd.print_str(fmt.tprintf("RDP_ROOM %s", self.rtc.room))
+            gd.print(fmt.tprintf("RDP_ROOM %s", self.rtc.room))
         }
 
         if self.listening && len(self.watch_rtc.room) > 0 && !self.watch_room_reported {
             self.watch_room_reported = true
-            gd.print_str(fmt.tprintf("RDP_WATCH_ROOM %s", self.watch_rtc.room))
+            gd.print(fmt.tprintf("RDP_WATCH_ROOM %s", self.watch_rtc.room))
         }
 
         if self.online_enabled {
@@ -95,14 +94,14 @@ duel_player_blackout :: proc(self: ^ReplayDuel, now: u64) {
         self.player_pause_start = now
         self.player_pause_until = now + u64(duration)
         tr.delay_faults(&self.delay, 0, 10000, 0, 99)
-        gd.print_str(fmt.tprintf("RDP_PLAYER_BLACKOUT tick=%d duration_ms=%d", self.peer.timeline.head, duration))
+        gd.print(fmt.tprintf("RDP_PLAYER_BLACKOUT tick=%d duration_ms=%d", self.peer.timeline.head, duration))
     }
 
     if self.player_paused && !self.player_resumed {
         if now - self.player_pause_start >= 1000 && !self.player_stall_reported {
             self.player_stall_reported = true
             self.player_stall_head = self.peer.timeline.head
-            gd.print_str(
+            gd.print(
                 fmt.tprintf(
                     "RDP_PLAYER_STALL head=%d confirmed=%d",
                     self.player_stall_head,
@@ -125,7 +124,7 @@ duel_player_blackout :: proc(self: ^ReplayDuel, now: u64) {
                 u32(duel_int("RDP_DUPLICATE", 0)),
                 42,
             )
-            gd.print_str(
+            gd.print(
                 fmt.tprintf(
                     "RDP_PLAYER_RESTORED head=%d elapsed_ms=%d",
                     self.peer.timeline.head,

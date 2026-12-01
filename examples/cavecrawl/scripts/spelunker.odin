@@ -182,7 +182,7 @@ spelunker_hp_edge :: proc(g: ^CaveLobby, self: ^Spelunker, old, new: i32) {
 
         if self == g.me_spel {
             g.walking = false
-            gd.print_str("CAVE_DIED")
+            gd.print("CAVE_DIED")
         }
     }
 
@@ -192,10 +192,10 @@ spelunker_hp_edge :: proc(g: ^CaveLobby, self: ^Spelunker, old, new: i32) {
             self.x = SPAWN_X
             self.y = SPAWN_Y
             _ = spelunker_teleport(&g.boot, self) // out of the grave in one step, on every screen
-            gd.print_str("CAVE_RESPAWNED")
+            gd.print("CAVE_RESPAWNED")
         } else {
             // REVIVED where I fell — a friend got there before the clock.
-            gd.print_str("CAVE_REVIVED")
+            gd.print("CAVE_REVIVED")
         }
     }
 }

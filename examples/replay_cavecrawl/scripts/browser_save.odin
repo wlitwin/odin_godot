@@ -119,7 +119,7 @@ browser_cave_frame :: proc(self: ^ReplayCave) {
 
             if self.save_ok {
                 self.saved_tick, self.saved_hash = io.save.saved_tick, io.save.saved_hash
-                gd.print_str(
+                gd.print(
                     fmt.tprintf(
                         "REPLAY_CAVE_BROWSER_SAVED tick=%d hash=%d revision=%d",
                         self.saved_tick,
@@ -128,7 +128,7 @@ browser_cave_frame :: proc(self: ^ReplayCave) {
                     ),
                 )
             } else {
-                gd.print_str(
+                gd.print(
                     fmt.tprintf(
                         "REPLAY_CAVE_BROWSER_SAVE_FAILED error=%v store=%v network=%v",
                         io.save.error,
@@ -152,7 +152,7 @@ browser_cave_status :: proc(self: ^ReplayCave) {
     when gd.IS_WEB {
         io := &self.browser
         status := gd.get_node(self.owner, "Lobby/Panel/Column/SaveStatus")
-        message: cstring = ""
+        message := ""
 
         if io.identity.phase == .Failed {
             message = "Browser identity could not be loaded. Existing data was kept."
@@ -169,7 +169,7 @@ browser_cave_status :: proc(self: ^ReplayCave) {
             message = "Game saved in this browser."
         }
 
-        gd.set_string(status, "text", string(message))
+        gd.set_string(status, "text", message)
 
         for name in ([4]cstring{"Solo", "Host", "Join", "Resume"}) {
             button := cast(gd.Base_Button)gd.get_node(self.owner, fmt.tprintf("Lobby/Panel/Column/Buttons/%s", name))

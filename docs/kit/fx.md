@@ -175,7 +175,7 @@ Floating text displays a label such as "+2 wood" or "-14", moves it upward,
 and fades it out. The game owns a `Floats` pool and calls
 `floats_frame(&fx, delta)` once per frame to animate and remove labels. Parent
 labels to the world so they can outlive the triggering entity. The engine
-copies the text, so temporary strings from `fmt.ctprintf` are valid inputs.
+copies the text, so temporary strings from `fmt.tprintf` are valid inputs.
 
 ```odin
 kfx.float_text(&self.floats, self.boot.world, x - 16, y - 34, "+1 wood")

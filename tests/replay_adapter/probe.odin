@@ -161,7 +161,7 @@ replay_scrapyard_adapter_check :: proc(self: ^ReplayScrapyard) -> bool {
         return false
     }
 
-    gd.print_str(fmt.tprintf("REPLAY_ADAPTER_DIAGNOSTIC %s: %s", text, d.report_message(&report)))
+    gd.print(fmt.tprintf("REPLAY_ADAPTER_DIAGNOSTIC %s: %s", text, d.report_message(&report)))
 
     node := scenegd.scene_instance(self.world_node, "res://entities/runner.tscn")
 
@@ -214,7 +214,7 @@ replay_scrapyard_adapter_check :: proc(self: ^ReplayScrapyard) -> bool {
         return false
     }
 
-    gd.print_str(
+    gd.print(
         "REPLAY_ADAPTER_BINDINGS_OK generated=true retained=true scope=true duplicate=true iteration=true fixed_runner=true batch=true",
     )
     return true

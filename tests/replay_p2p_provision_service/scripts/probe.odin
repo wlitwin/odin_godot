@@ -77,7 +77,7 @@ replay_provision_peer_ready :: proc(self: ^ReplayProvisionPeer) {
             return
         }
 
-        gd.print_str(fmt.tprintf("P2P_PROVISION_SERVICE_READY rooms=%d", count))
+        gd.print(fmt.tprintf("P2P_PROVISION_SERVICE_READY rooms=%d", count))
     } else {
         if rgd.provision_connect(
                &self.connection,
@@ -176,7 +176,7 @@ replay_provision_peer_process :: proc(self: ^ReplayProvisionPeer, dt: f64) {
                 return
             }
 
-            gd.print_str(
+            gd.print(
                 fmt.tprintf(
                     "P2P_PROVISION_SERVICE_OK resume=%t players=3 epoch=0 generation=%d",
                     self.resume,
@@ -332,7 +332,7 @@ replay_provision_peer_process :: proc(self: ^ReplayProvisionPeer, dt: f64) {
         return
     }
 
-    gd.print_str(
+    gd.print(
         fmt.tprintf(
             "P2P_PROVISION_CLIENT_OK resume=%t players=3 session=%d incarnation=%d stable_keys=true",
             self.resume,
@@ -354,7 +354,7 @@ replay_provision_peer_exit_tree :: proc(self: ^ReplayProvisionPeer) {
 }
 
 fail :: proc(self: ^ReplayProvisionPeer, reason: string) {
-    gd.print_str(fmt.tprintf("P2P_PROVISION_FAIL %s", reason))
+    gd.print(fmt.tprintf("P2P_PROVISION_FAIL %s", reason))
     self.done = true
     gd.scene_tree_quit(gd.get_tree(self.owner), 1)
 }

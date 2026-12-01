@@ -51,14 +51,14 @@ replay_scrapyard_bridge_benchmark :: proc(self: ^ReplayScrapyard, wanted: gd.Int
         elapsed := gd.time_get_ticks_usec(gd.singleton_time()) - began
 
         if batch > 0 {
-            gd.print_str(fmt.tprintf("SCRAP_BRIDGE_RENDER count=%d batch=%d frames=120 us=%d", wanted, batch, elapsed))
+            gd.print(fmt.tprintf("SCRAP_BRIDGE_RENDER count=%d batch=%d frames=120 us=%d", wanted, batch, elapsed))
         }
     }
 
     // Presentation must leave the authoritative simulation untouched.
     current, _ := rgd.session_authority_state(self.session)
     same := game.state_valid(current.state) && reflect.equal(current, original)
-    gd.print_str(
+    gd.print(
         fmt.tprintf("SCRAP_BRIDGE_RENDER_OK count=%d unchanged=%t world_bytes=%d", wanted, same, size_of(game.World)),
     )
     return same

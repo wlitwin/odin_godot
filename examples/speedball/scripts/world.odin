@@ -34,7 +34,7 @@ kicker_spawned :: proc(game: ^Speedball, self: ^Kicker, id: knet.Net_Id, owner: 
         game.me_kick = self
     }
 
-    gd.print_str(fmt.tprintf("SPB_SPAWN id=%d mine=%v", u32(id), owner == game.ses.me))
+    gd.print(fmt.tprintf("SPB_SPAWN id=%d mine=%v", u32(id), owner == game.ses.me))
 }
 
 @(gd_half)
@@ -92,7 +92,7 @@ spawn_world :: proc(self: ^Speedball) {
     }
 
     ksess.session_start_replicating(&self.ses)
-    gd.print_str("SPB_WORLD_UP")
+    gd.print("SPB_WORLD_UP")
 }
 
 spawn_kicker :: proc(self: ^Speedball, pid: knet.Player_Id) {

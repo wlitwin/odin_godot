@@ -59,7 +59,7 @@ enemy_archetypes_load :: proc(owner: ^scenegd.Archetype_Assets(content.Mob)) -> 
            definition.id >= content.MAX_MOBS ||
            !content.mob_present(&catalog, u8(definition.id)) ||
            !views.enemy_style_valid(rt.script_of(cast(gd.Object)authored.appearance, views.ScrapEnemyStyle)) {
-            gd.print_str(fmt.tprintf("RSY_ARCHETYPE_INVALID %s: missing/invalid MobDef or ScrapEnemyStyle", path))
+            gd.print(fmt.tprintf("RSY_ARCHETYPE_INVALID %s: missing/invalid MobDef or ScrapEnemyStyle", path))
             return false
         }
 
@@ -71,7 +71,7 @@ enemy_archetypes_load :: proc(owner: ^scenegd.Archetype_Assets(content.Mob)) -> 
 
         if !strings.has_prefix(source_path, "res://data/mobs/") ||
            strings.contains(strings.trim_prefix(source_path, "res://data/mobs/"), "/") {
-            gd.print_str(fmt.tprintf("RSY_ARCHETYPE_INVALID %s: definition must reference data/mobs", path))
+            gd.print(fmt.tprintf("RSY_ARCHETYPE_INVALID %s: definition must reference data/mobs", path))
             return false
         }
 

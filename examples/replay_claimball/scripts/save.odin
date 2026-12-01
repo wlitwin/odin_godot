@@ -43,7 +43,7 @@ replay_claimball_on_save :: proc(self: ^ReplayClaimball) -> bool {
             frame.state.score.right,
         ),
     )
-    gd.print_str(fmt.tprintf("RCB_SAVED tick=%d hash=%d", self.shell.saved_tick, self.shell.saved_hash))
+    gd.print(fmt.tprintf("RCB_SAVED tick=%d hash=%d", self.shell.saved_tick, self.shell.saved_hash))
     return true
 }
 
@@ -140,7 +140,7 @@ restore_pitch :: proc(self: ^ReplayClaimball, cp: ^game.Checkpoint, opts: rgd.Se
         "text",
         opts.role == .Solo ? "Saved pitch restored for solo play." : "Saved pitch restored — players can rejoin.",
     )
-    gd.print_str(
+    gd.print(
         fmt.tprintf(
             "RCB_RESTORED tick=%d hash=%d exact=%v epoch=%d",
             self.restored_tick,

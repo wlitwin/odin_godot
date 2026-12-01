@@ -104,7 +104,7 @@ web_authority_server_ready :: proc(self: ^WebAuthorityServer) {
     }
 
     self.ready = true
-    gd.print_str("WEB_AUTHORITY_SERVER_READY")
+    gd.print("WEB_AUTHORITY_SERVER_READY")
 }
 
 web_authority_server_process :: proc(self: ^WebAuthorityServer, dt: f64) {
@@ -126,7 +126,7 @@ web_authority_server_process :: proc(self: ^WebAuthorityServer, dt: f64) {
         }
 
         if self.signal_mode {
-            gd.print_str(
+            gd.print(
                 fmt.tprintf(
                     "RZA_SERVER_OK admitted=%d rejected=%d relayed=%d expired=%d resumed=%d",
                     self.signal.stats.admitted,
@@ -138,7 +138,7 @@ web_authority_server_process :: proc(self: ^WebAuthorityServer, dt: f64) {
             )
         }
 
-        gd.print_str(
+        gd.print(
             fmt.tprintf(
                 "WEB_AUTHORITY_SERVER_OK epoch=%d rejected=%d",
                 self.service.coordinator.record.epoch,
@@ -196,7 +196,7 @@ web_authority_server_process :: proc(self: ^WebAuthorityServer, dt: f64) {
 
     if self.service.coordinator.record.revision != self.last_revision {
         self.last_revision = self.service.coordinator.record.revision
-        gd.print_str(
+        gd.print(
             fmt.tprintf(
                 "WEB_AUTHORITY_COMMIT revision=%d epoch=%d rejected=%d",
                 self.last_revision,
@@ -215,6 +215,6 @@ web_authority_server_exit_tree :: proc(self: ^WebAuthorityServer) {
 }
 
 fail :: proc(self: ^WebAuthorityServer, reason: string) {
-    gd.print_str(fmt.tprintf("WEB_AUTHORITY_FAIL %s", reason))
+    gd.print(fmt.tprintf("WEB_AUTHORITY_FAIL %s", reason))
     gd.scene_tree_quit(gd.get_tree(self.owner), 1)
 }

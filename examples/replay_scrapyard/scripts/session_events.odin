@@ -63,7 +63,7 @@ observe_action_results :: proc(self: ^ReplayScrapyard, change: v.Change(game.Net
     if event.kind == .Action_Result &&
        (gd.env_int("REPLAY_MIGRATION_TRACE", 0) == 1 || scrap_int("RSY_TRACE", 0) == 1) &&
        change.kind == .Begin {
-        gd.print_str(
+        gd.print(
             fmt.tprintf(
                 "RSY_ACTION seat=%d sequence=%d applied=%v reason=%v",
                 event.seat,
@@ -122,7 +122,7 @@ trace_shot_query :: proc(self: ^ReplayScrapyard, change: v.Change(game.Net_Event
                 }
             }
 
-            gd.print_str(
+            gd.print(
                 fmt.tprintf(
                     "RSY_QUERY tick=%d seat=%d from=%d to=%d fraction=%d input=%v result=%v rtt_floor=%d rejected_views=%d expired_views=%d",
                     tick,

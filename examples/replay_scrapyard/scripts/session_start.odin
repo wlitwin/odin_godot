@@ -36,7 +36,7 @@ open :: proc(self: ^ReplayScrapyard, role: rgd.Session_Role) {
     if err := open_session(self, world, options); err != .None {
         if self.session != nil {
             if detail := rgd.session_setup_message(self.session); detail != "" {
-                gd.print_str(fmt.tprintf("REPLAY_SCRAPYARD_SETUP %s", detail))
+                gd.print(fmt.tprintf("REPLAY_SCRAPYARD_SETUP %s", detail))
             }
         }
 
@@ -48,7 +48,7 @@ open :: proc(self: ^ReplayScrapyard, role: rgd.Session_Role) {
                     "text",
                     "Could not resume this run. Saved data has not been changed.",
                 )
-                gd.print_str(fmt.tprintf("RSY_SAVE_ERROR resume=%v", err))
+                gd.print(fmt.tprintf("RSY_SAVE_ERROR resume=%v", err))
                 return
             }
         }
@@ -187,7 +187,7 @@ initialize_session_world :: proc(self: ^ReplayScrapyard, role: rgd.Session_Role,
         return false
     }
 
-    gd.print_str(
+    gd.print(
         fmt.tprintf(
             "RSY_CONTENT_LOADED guns=%d mobs=%d sum=%d",
             catalog.gun_count,
@@ -261,7 +261,5 @@ configure_encounter :: proc(world: ^game.World) {
         world.encounter_positions = {{1050, 544}, {1110, 544}, {1170, 544}, {0, 0}}
     }
 
-    gd.print_str(
-        fmt.tprintf("RSY_ENCOUNTER kind=%s count=%d boss_hp=%d", encounter, world.encounter_count, world.boss_hp),
-    )
+    gd.print(fmt.tprintf("RSY_ENCOUNTER kind=%s count=%d boss_hp=%d", encounter, world.encounter_count, world.boss_hp))
 }

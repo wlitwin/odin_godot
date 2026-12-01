@@ -35,7 +35,7 @@ Session_Options :: struct {
     steam:                                                      transportgd.Steam_Config,
     rtc:                                                        transportgd.Rtc_Config, // strings are borrowed only during open/resume
     port:                                                       u16,
-    address:                                                    cstring,
+    address:                                                    string, // borrowed only during open/resume
     token:                                                      net.Token,
     latency_ms, jitter_ms, loss_permyriad, duplicate_permyriad: u32,
     network:                                                    net.Config,
@@ -149,7 +149,7 @@ session_open :: proc(
     }
 
     s.options = options
-    s.options.address = nil
+    s.options.address = ""
     s.options.rtc = {}
     s.options.steam.peer = nil // transient caller strings are not retained
 
@@ -293,7 +293,7 @@ session_resume :: proc(
     }
 
     s.options = options
-    s.options.address = nil
+    s.options.address = ""
     s.options.rtc = {}
     s.options.steam.peer = nil
 

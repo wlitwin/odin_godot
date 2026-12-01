@@ -135,7 +135,7 @@ NetGame :: struct {
 
 @(private = "file")
 log :: proc(s: string) {
-    gd.print_str(s)
+    gd.print(s)
 }
 
 @(private = "file")
@@ -160,7 +160,9 @@ player_node :: proc(self: ^NetGame, peer_id: int) -> gd.Node {
         return nil
     }
 
-    return gd.node_get_node_or_null(self.players, gd.new_node_path_cstring(fmt.ctprintf("P%d", peer_id)))
+    path := gd.new_node_path_odin(fmt.tprintf("P%d", peer_id))
+    defer gd.free_node_path(path)
+    return gd.node_get_node_or_null(self.players, path)
 }
 
 @(private = "file")
@@ -237,8 +239,12 @@ net_game_ready :: proc(self: ^NetGame) {
     sp := gd.new_multiplayer_spawner()
     gd.node_set_name(sp, gd.new_string_name_cstring("EnemySpawner", false))
     gd.add_child(self.owner, sp)
-    gd.multiplayer_spawner_add_spawnable_scene(sp, gd.new_string_cstring("res://coop_enemy.tscn"))
-    gd.multiplayer_spawner_set_spawn_path(sp, gd.new_node_path_cstring("../Enemies"))
+    spawnable := gd.gstr("res://coop_enemy.tscn")
+    defer gd.free_string(spawnable)
+    gd.multiplayer_spawner_add_spawnable_scene(sp, spawnable)
+    spawn_path := gd.new_node_path_odin("../Enemies")
+    defer gd.free_node_path(spawn_path)
+    gd.multiplayer_spawner_set_spawn_path(sp, spawn_path)
     self.spawner = sp
 
     // Resolve the launch mode: env (native headless) or ?role= (web headless), else windowed.

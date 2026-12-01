@@ -39,7 +39,7 @@ replay_slopball_on_save :: proc(self: ^ReplaySlopball) -> bool {
         "text",
         fmt.tprintf("Saved pitch · LEFT %d — %d RIGHT", frame.state.left, frame.state.right),
     )
-    gd.print_str(fmt.tprintf("RSL_SAVED tick=%d hash=%d", self.shell.saved_tick, self.shell.saved_hash))
+    gd.print(fmt.tprintf("RSL_SAVED tick=%d hash=%d", self.shell.saved_tick, self.shell.saved_hash))
     return true
 }
 
@@ -137,7 +137,7 @@ restore_pitch :: proc(self: ^ReplaySlopball, cp: ^game.Checkpoint, opts: rgd.Ses
         "text",
         opts.role == .Solo ? "Saved pitch restored for solo play." : "Saved pitch restored — players can rejoin.",
     )
-    gd.print_str(
+    gd.print(
         fmt.tprintf(
             "RSL_RESTORED tick=%d hash=%d exact=%v epoch=%d",
             self.restored_tick,
@@ -207,7 +207,7 @@ observe_save_seed :: proc(self: ^ReplaySlopball, state: own.State(own.Pose2), ac
         position_error < 0.001 &&
         velocity_error < 0.001 &&
         abs(v.angle_delta(self.restored_ball.rotation, actual.rotation)) < 0.001
-    gd.print_str(
+    gd.print(
         fmt.tprintf(
             "RSL_FILE_SEED exact=%v epoch=%d position_error=%.9f velocity_error=%.9f",
             self.save_seeded,

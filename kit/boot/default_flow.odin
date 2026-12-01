@@ -150,7 +150,7 @@ boot_default_host :: proc(b: ^Boot) -> bool {
     name := boot_name(b, DEFAULT_PLAYER_NAME)
 
     if relay := boot_relay(b); relay != "" {
-        return boot_host_coded(b, fmt.ctprintf("%s", relay), port, name)
+        return boot_host_coded(b, relay, port, name)
     }
 
     return boot_host(b, port, name)
@@ -171,10 +171,10 @@ boot_default_join :: proc(b: ^Boot) -> bool {
     relay := boot_relay(b)
 
     if code != "" && relay != "" {
-        return boot_join_code(b, fmt.ctprintf("%s", relay), code, token, name)
+        return boot_join_code(b, relay, code, token, name)
     }
 
-    return boot_join(b, fmt.ctprintf("%s", boot_address(b)), boot_default_port(b), token, name)
+    return boot_join(b, boot_address(b), boot_default_port(b), token, name)
 }
 
 // The `serve` role: from the menu only, run a dedicated authority on the

@@ -148,7 +148,7 @@ ui_bindings_set :: proc "c" (instance: rawptr, name: gdext.StringNamePtr, value:
     }
 
     for spec, field in ui.SPECS {
-        if key == string(spec.property) {
+        if key == spec.property {
             if gdext.variant_get_type(cast(gdext.VariantPtr)v) != .Node_Path {
                 return false
             }
@@ -177,7 +177,7 @@ ui_bindings_get :: proc "c" (instance: rawptr, name: gdext.StringNamePtr, ret: g
     }
 
     for spec, field in ui.SPECS {
-        if key == string(spec.property) {
+        if key == spec.property {
             gdext.get_variant_from_type_constructor(.Node_Path)(ret, &self.paths[field])
             return true
         }
@@ -340,7 +340,7 @@ ui_bindings_register :: proc() {
 
     for spec, field in ui.SPECS {
         index := int(field) + 1
-        ui_property_names[index] = gd.new_string_name_cstring(spec.property, false)
+        ui_property_names[index] = gd.new_string_name_odin(spec.property)
         ui_property_hints[index] = gd.new_string_cstring(spec.class_name)
     }
 

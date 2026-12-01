@@ -66,7 +66,7 @@ scrap_enemy_view_ready :: proc(self: ^ScrapEnemyView) {
     }
 
     if !self.ready {
-        gd.print_str("SCRAP_ENEMY_VIEW_INVALID Body/Telegraph or appearance Resource")
+        gd.print("SCRAP_ENEMY_VIEW_INVALID Body/Telegraph or appearance Resource")
         return
     }
 }

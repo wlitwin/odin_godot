@@ -376,7 +376,7 @@ setup_scripts_from_template :: proc() {
     indent := setup_project_indent_override() ? " (script editor indentation: 4 spaces)" : ""
 
     rescan_editor_filesystem()
-    godot.print_str(
+    godot.print(
         fmt.tprintf(
             "odin_godot: created res://scripts/ (%d file(s))%s from the template%s. Next: Project > Tools > Build Odin Scripts, then Play.",
             copied,
@@ -585,7 +585,7 @@ ols_menu_call :: proc "c" (
         return
     }
 
-    godot.print_str(
+    godot.print(
         fmt.tprintf(
             "odin_godot: wrote %s — ols-based editors pick it up automatically; in JetBrains IDEs right-click it and choose the Odin plugin's import action.",
             path,

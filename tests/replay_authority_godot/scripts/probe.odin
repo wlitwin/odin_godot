@@ -119,7 +119,7 @@ replay_lease_probe_process :: proc(self: ^ReplayLeaseProbe, dt: f64) {
                 return
             }
 
-            gd.print_str(
+            gd.print(
                 fmt.tprintf("REPLAY_LEASE_GODOT_OK stopped_tick=%d elapsed_ms=%d", frame.tick, now - self.started),
             )
             self.ready = false
@@ -130,7 +130,7 @@ replay_lease_probe_process :: proc(self: ^ReplayLeaseProbe, dt: f64) {
 
 replay_lease_probe_fail :: proc(self: ^ReplayLeaseProbe, message: string) {
     self.ready = false
-    gd.print_str(fmt.tprintf("REPLAY_LEASE_FAIL %s", message))
+    gd.print(fmt.tprintf("REPLAY_LEASE_FAIL %s", message))
     gd.scene_tree_quit(gd.get_tree(self.owner), 1)
 }
 

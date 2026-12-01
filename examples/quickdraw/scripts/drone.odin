@@ -69,6 +69,6 @@ drone_process :: proc(self: ^Drone, delta: f64) {
     // from the second input class, no round trip. Fires once.
     if self.mine && !self.moved && self.painted && abs(self.x - self.home_x) > 30 {
         self.moved = true
-        gd.print_str(fmt.tprintf("QD_DRONE_LOCAL x=%.1f dx=%.1f", self.x, self.x - self.home_x))
+        gd.print(fmt.tprintf("QD_DRONE_LOCAL x=%.1f dx=%.1f", self.x, self.x - self.home_x))
     }
 }

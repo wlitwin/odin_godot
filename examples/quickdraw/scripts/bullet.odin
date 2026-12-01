@@ -66,9 +66,7 @@ bullet_tick_then :: proc(g: ^Quickdraw, self: ^Bullet, by: knet.Player_Id, lande
         return
     }
 
-    gd.print_str(
-        fmt.tprintf("QD_LOB_LAND by=%d tick=%d x=%.1f y=%.1f", u64(by), ksim.lane_now(&g.lane), self.x, self.y),
-    )
+    gd.print(fmt.tprintf("QD_LOB_LAND by=%d tick=%d x=%.1f y=%.1f", u64(by), ksim.lane_now(&g.lane), self.x, self.y))
 
     for tracked in gunner_all(&g.boot) {
         gun := tracked.entity
@@ -86,13 +84,13 @@ bullet_tick_then :: proc(g: ^Quickdraw, self: ^Bullet, by: knet.Player_Id, lande
         }
 
         gun.hp -= 1
-        gd.print_str(fmt.tprintf("QD_LOB_HIT by=%d on=%d hp=%d", u64(by), u64(vpid), gun.hp))
+        gd.print(fmt.tprintf("QD_LOB_HIT by=%d on=%d hp=%d", u64(by), u64(vpid), gun.hp))
 
         if gun.hp <= 0 {
             ksess.session_stat_add(&g.ses, by, g.kills_col, 1)
             ksess.session_stat_add(&g.ses, vpid, g.deaths_col, 1)
             append(&g.respawns, Respawn{id = tracked.id, at = ksim.lane_now(&g.lane) + RESPAWN_TICKS})
-            gd.print_str(fmt.tprintf("QD_LOB_KILL by=%d on=%d", u64(by), u64(vpid)))
+            gd.print(fmt.tprintf("QD_LOB_KILL by=%d on=%d", u64(by), u64(vpid)))
         }
     }
 

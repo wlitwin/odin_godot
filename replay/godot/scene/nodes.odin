@@ -70,8 +70,8 @@ nodes_init :: proc(
     return true
 }
 
-nodes_load :: proc(n: ^Nodes2, parent: gd.Node, path: cstring, capacity: int, allocator := context.allocator) -> bool {
-    scene := gd.load_scene(string(path))
+nodes_load :: proc(n: ^Nodes2, parent: gd.Node, path: string, capacity: int, allocator := context.allocator) -> bool {
+    scene := gd.load_scene(path)
 
     if scene == nil {
         return false
@@ -81,8 +81,8 @@ nodes_load :: proc(n: ^Nodes2, parent: gd.Node, path: cstring, capacity: int, al
     return nodes_init(n, parent, scene, capacity, allocator)
 }
 
-scene_instance :: proc(parent: gd.Node, path: cstring) -> gd.Node {
-    scene := gd.load_scene(string(path))
+scene_instance :: proc(parent: gd.Node, path: string) -> gd.Node {
+    scene := gd.load_scene(path)
 
     if scene == nil {
         return nil

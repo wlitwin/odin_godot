@@ -101,23 +101,23 @@ shop_paint :: proc(self: ^ReplayScrapyard, world: ^game.World, player: game.Play
         ),
     )
     prices := game.SHOP_PRICES
-    faces := [9]cstring {
-        0 = fmt.ctprintf("+1 DMG\n%d scrap\nlv %d", prices[1], player.boost_damage),
-        1 = fmt.ctprintf("+RATE\n%d scrap\nlv %d", prices[2], player.boost_rate),
-        2 = fmt.ctprintf("+SPEED\n%d scrap\nlv %d", prices[3], player.boost_speed),
-        3 = fmt.ctprintf("PATCH UP\n%d scrap\nhp %d/%d", prices[4], player.hp, game.max_health(player.parts)),
+    faces := [9]string {
+        0 = fmt.tprintf("+1 DMG\n%d scrap\nlv %d", prices[1], player.boost_damage),
+        1 = fmt.tprintf("+RATE\n%d scrap\nlv %d", prices[2], player.boost_rate),
+        2 = fmt.tprintf("+SPEED\n%d scrap\nlv %d", prices[3], player.boost_speed),
+        3 = fmt.tprintf("PATCH UP\n%d scrap\nhp %d/%d", prices[4], player.hp, game.max_health(player.parts)),
     }
     names := [4]string{"BELT", "PLATE", "CATALYST", "MAGNET"}
     part_prices := game.PART_PRICES
 
     for name, i in names {
         faces[4 + i] =
-            game.has_part(player.parts, u8(i)) ? fmt.ctprintf("%s\nOWNED", name) : fmt.ctprintf("%s\n%d cores", name, part_prices[i])
+            game.has_part(player.parts, u8(i)) ? fmt.tprintf("%s\nOWNED", name) : fmt.tprintf("%s\n%d cores", name, part_prices[i])
     }
 
     next := content.next_gun(&world.catalog, player.gun_id)
-    faces[8] = fmt.ctprintf("SWAP IRON\n> %s\nfree", content.name_string(&world.catalog.guns[next].name))
-    hints := [9]cstring {
+    faces[8] = fmt.tprintf("SWAP IRON\n> %s\nfree", content.name_string(&world.catalog.guns[next].name))
+    hints := [9]string {
         "+1 damage on every slug you fire — this run only",
         "a faster trigger — this run only",
         "faster legs — this run only",
@@ -128,11 +128,11 @@ shop_paint :: proc(self: ^ReplayScrapyard, world: ^game.World, player: game.Play
         "MAGNET: scrap leaps to you from farther out",
         "trade your iron for the next on the rack — free",
     }
-    hint: cstring = "point at a card to see what it does · gather at the east gate to descend"
+    hint := "point at a card to see what it does · gather at the east gate to descend"
     hovered, focused := -1, -1
 
     for button, i in self.shop_cards {
-        gd.set_string(button, "text", string(faces[i]))
+        gd.set_string(button, "text", faces[i])
         gd.base_button_set_disabled(button, self.menu_open || !shop_can(player, i))
 
         if gd.base_button_is_hovered(button) {
@@ -150,22 +150,22 @@ shop_paint :: proc(self: ^ReplayScrapyard, world: ^game.World, player: game.Play
         hint = hints[focused]
     }
 
-    gd.set_string(self.shop_hint, "text", string(hint))
+    gd.set_string(self.shop_hint, "text", hint)
 }
 
 // Keyboard shortcuts retain the shop card order used by the authored UI.
 capture_shop_shortcuts :: proc(self: ^ReplayScrapyard) {
-    buys := [5]cstring{"rsy_buy1", "rsy_buy2", "rsy_buy3", "rsy_buy4", "rsy_buy5"}
-    parts := [4]cstring{"rsy_part0", "rsy_part1", "rsy_part2", "rsy_part3"}
+    buys := [5]string{"rsy_buy1", "rsy_buy2", "rsy_buy3", "rsy_buy4", "rsy_buy5"}
+    parts := [4]string{"rsy_part0", "rsy_part1", "rsy_part2", "rsy_part3"}
 
     for key, i in buys {
-        if gd.is_action_just_pressed(string(key)) {
+        if gd.is_action_just_pressed(key) {
             shop_submit(self, i < 4 ? i : 8)
         }
     }
 
     for key, i in parts {
-        if gd.is_action_just_pressed(string(key)) {
+        if gd.is_action_just_pressed(key) {
             shop_submit(self, 4 + i)
         }
     }

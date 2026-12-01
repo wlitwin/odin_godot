@@ -88,7 +88,7 @@ sampling_controls :: proc(self: ^SamplingProbe) {
         }
 
         if self.window == 32 {
-            gd.print_str(
+            gd.print(
                 fmt.tprintf(
                     "REPLAY_SAMPLING_CONTROL no_catchup head_before=%d head_after=%d catchup_delta=%d bounded=%v",
                     self.start_head,
@@ -134,7 +134,7 @@ sampling_controls :: proc(self: ^SamplingProbe) {
     }
 
     if self.stage == 2 {
-        gd.print_str(
+        gd.print(
             fmt.tprintf(
                 "REPLAY_SAMPLING_CONTROL before_hello hosthead=%d clienthead=%d cf=%d queued_rx=%d",
                 self.host.session.server.timeline.head,
@@ -155,7 +155,7 @@ sampling_controls :: proc(self: ^SamplingProbe) {
     }
 
     before_catchups, before_serial := c.stats.snapshot_catchups, c.serial
-    gd.print_str(
+    gd.print(
         fmt.tprintf(
             "REPLAY_SAMPLING_CONTROL queued hosthead=%d clienthead=%d cf=%d queued_rx=%d rejected=%d peerphase=%v peerserial=%d",
             self.host.session.server.timeline.head,
@@ -179,7 +179,7 @@ sampling_controls :: proc(self: ^SamplingProbe) {
         c.serial > before_serial &&
         depth == u64(c.lead_ticks) &&
         depth <= u64(c.cfg.max_prediction)
-    gd.print_str(
+    gd.print(
         fmt.tprintf(
             "REPLAY_SAMPLING_CONTROL later_welcome catchup_delta=%d serial_before=%d serial_after=%d depth=%d configured_lead=%d bounded=%v rejected=%d",
             c.stats.snapshot_catchups - before_catchups,

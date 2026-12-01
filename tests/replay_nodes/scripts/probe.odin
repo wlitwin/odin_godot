@@ -35,7 +35,7 @@ replay_nodes_probe_process :: proc(self: ^ReplayNodesProbe, dt: f64) {
     self.frames += 1
 
     if self.frames == 6 {
-        gd.print_str("REPLAY_NODES_OK")
+        gd.print("REPLAY_NODES_OK")
         gd.scene_tree_quit(gd.get_tree(self.owner), 0)
     }
 }
@@ -97,7 +97,7 @@ when !LEGACY {
         }
 
         assert(scenegd.nodes_present(&self.nodes, nil) && self.nodes.count == 0)
-        gd.print_str(
+        gd.print(
             fmt.tprintf(
                 "REPLAY_NODES_CONTRACT_OK created=%d retired=%d writes=%d skips=%d",
                 self.nodes.stats.created,
@@ -154,7 +154,7 @@ bench :: proc(self: ^ReplayNodesProbe) {
 
         // First cohort is warm-up; no allocation/scene construction in timings.
         if sample > 0 {
-            gd.print_str(
+            gd.print(
                 fmt.tprintf(
                     "REPLAY_NODES_BENCH legacy=%t cached=%t count=%d frames=120 us=%d",
                     LEGACY,
@@ -167,7 +167,7 @@ bench :: proc(self: ^ReplayNodesProbe) {
     }
 
     when !LEGACY {
-        gd.print_str(
+        gd.print(
             fmt.tprintf(
                 "REPLAY_NODES_OPS writes=%d skips=%d probes=%d",
                 self.nodes.stats.property_writes,

@@ -24,13 +24,13 @@ quickdraw_on_host :: proc(self: ^Quickdraw) {
     }
 
     if !kboot.boot_host(&self.boot, port(self), kboot.boot_name(&self.boot, "gunslinger")) {
-        gd.print_str("QD_HOST_FAIL")
+        gd.print("QD_HOST_FAIL")
         return
     }
 
     self.running = true
     kui.lobby_set_status(&self.boot.ui, fmt.tprintf("Hosting on :%d — waiting for gunslingers", port(self)))
-    gd.print_str("QD_HOSTING")
+    gd.print("QD_HOSTING")
 }
 
 @(gd_method)
@@ -51,7 +51,7 @@ quickdraw_on_join :: proc(self: ^Quickdraw) {
     }
 
     self.running = true
-    gd.print_str("QD_JOINING")
+    gd.print("QD_JOINING")
 }
 
 // The dedicated-marshal door (env role `serve`): an always-on arena — the
@@ -63,12 +63,12 @@ quickdraw_on_serve :: proc(self: ^Quickdraw) {
     }
 
     if !kboot.boot_serve(&self.boot, port(self), kboot.boot_name(&self.boot, "gunslinger")) {
-        gd.print_str("QD_HOST_FAIL")
+        gd.print("QD_HOST_FAIL")
         return
     }
 
     self.running = true
-    gd.print_str("QD_SERVING")
+    gd.print("QD_SERVING")
 }
 
 @(gd_method)

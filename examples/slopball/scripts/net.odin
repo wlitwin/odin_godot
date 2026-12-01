@@ -27,12 +27,12 @@ slopball_on_host :: proc(self: ^Slopball) {
     }
 
     if !kboot.boot_host(&self.boot, port(self), kboot.boot_name(&self.boot, "kicker")) {
-        gd.print_str("SB_HOST_FAIL")
+        gd.print("SB_HOST_FAIL")
         return
     }
 
     kui.lobby_set_status(&self.boot.ui, fmt.tprintf("Hosting on :%d — waiting for kickers", port(self)))
-    gd.print_str("SB_HOSTING")
+    gd.print("SB_HOSTING")
 }
 
 @(gd_method)
@@ -52,7 +52,7 @@ slopball_on_join :: proc(self: ^Slopball) {
         return
     }
 
-    gd.print_str("SB_JOINING")
+    gd.print("SB_JOINING")
 }
 
 // The dedicated-server door (env role `serve`, no button): the kit flags the
@@ -64,11 +64,11 @@ slopball_on_serve :: proc(self: ^Slopball) {
     }
 
     if !kboot.boot_serve(&self.boot, port(self), kboot.boot_name(&self.boot, "kicker")) {
-        gd.print_str("SB_HOST_FAIL")
+        gd.print("SB_HOST_FAIL")
         return
     }
 
-    gd.print_str("SB_SERVING")
+    gd.print("SB_SERVING")
 }
 
 // Host presses Start (or the env role auto-fires it): build the world.

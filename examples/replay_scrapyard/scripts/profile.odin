@@ -54,7 +54,7 @@ profile_open :: proc(local: ^Local_Profile) -> (net.Token, bool) {
         var_token, err := storagegd.session_profile(fmt.tprintf("%s/replay_identity", directory))
 
         if err != .None {
-            gd.print_str(fmt.tprintf("RSY_PROFILE_ERROR identity=%v", err))
+            gd.print(fmt.tprintf("RSY_PROFILE_ERROR identity=%v", err))
             return {}, false
         }
 
@@ -78,14 +78,14 @@ profile_open :: proc(local: ^Local_Profile) -> (net.Token, bool) {
         defer delete(bytes)
 
         if storage != .None {
-            gd.print_str(fmt.tprintf("RSY_PROFILE_ERROR read=%v", storage))
+            gd.print(fmt.tprintf("RSY_PROFILE_ERROR read=%v", storage))
             return {}, false
         }
 
         record, result := profile.decode(bytes, identity)
 
         if result != .None {
-            gd.print_str(fmt.tprintf("RSY_PROFILE_ERROR decode=%v", result))
+            gd.print(fmt.tprintf("RSY_PROFILE_ERROR decode=%v", result))
             return {}, false
         }
 
@@ -100,7 +100,7 @@ profile_open :: proc(local: ^Local_Profile) -> (net.Token, bool) {
     }
 
     local.loaded = true
-    gd.print_str(
+    gd.print(
         fmt.tprintf(
             "RSY_PROFILE_LOADED cores=%d parts=%d",
             local.record.profile.meta.cores,
@@ -134,7 +134,7 @@ profile_sync :: proc(self: ^ReplayScrapyard, truth: ^r.Frame(game.World)) {
 
         if !valid || !profile.matching_choices(wanted, fresh) {
             if scrap_int("RSY_TRACE", 0) == 1 && local.automatic != local.confirmed_automatic {
-                gd.print_str(
+                gd.print(
                     fmt.tprintf(
                         "RSY_AUTO_WAIT mode=%d confirmed=%d q=%d want_q=%d",
                         local.automatic,
@@ -150,7 +150,7 @@ profile_sync :: proc(self: ^ReplayScrapyard, truth: ^r.Frame(game.World)) {
     }
 
     if scrap_int("RSY_TRACE", 0) == 1 && local.automatic != local.confirmed_automatic {
-        gd.print_str(fmt.tprintf("RSY_AUTO_CONFIRMED mode=%d q=%d", local.automatic, fresh.abilities[0]))
+        gd.print(fmt.tprintf("RSY_AUTO_CONFIRMED mode=%d q=%d", local.automatic, fresh.abilities[0]))
     }
 
     local.confirmed_automatic = local.automatic
@@ -185,7 +185,7 @@ profile_sync :: proc(self: ^ReplayScrapyard, truth: ^r.Frame(game.World)) {
 
     if err != .None {
         local.error = true
-        gd.print_str(fmt.tprintf("RSY_PROFILE_ERROR encode=%v", err))
+        gd.print(fmt.tprintf("RSY_PROFILE_ERROR encode=%v", err))
         return
     }
 
@@ -201,13 +201,13 @@ profile_sync :: proc(self: ^ReplayScrapyard, truth: ^r.Frame(game.World)) {
 
     if storage := storagegd.storage_write(local.path, bytes, 4096); storage != .None {
         local.error = true
-        gd.print_str(fmt.tprintf("RSY_PROFILE_ERROR write=%v", storage))
+        gd.print(fmt.tprintf("RSY_PROFILE_ERROR write=%v", storage))
         return
     }
 
     local.record, local.has_record = record, true
     local.writes += 1
-    gd.print_str(
+    gd.print(
         fmt.tprintf(
             "RSY_PROFILE_SAVED cores=%d parts=%d epoch=%d tick=%d",
             fresh.meta.cores,

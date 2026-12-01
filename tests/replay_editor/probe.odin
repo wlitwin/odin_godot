@@ -1,5 +1,4 @@
 package replay_scrapyard
-import "core:fmt"
 import "core:reflect"
 import gd "godot:godot"
 import rt "godot:runtime"
@@ -35,13 +34,7 @@ replay_scrapyard_editor_binding_check :: proc(self: ^ReplayScrapyard, path: stri
     }
     pool: scenegd.View_Pool2(game.Mob, display.Mob_View, ^views.ScrapEnemyView)
 
-    if !scenegd.view_pool_load(
-        &pool,
-        self.world_node,
-        fmt.ctprintf("%s", path),
-        1,
-        scenegd.script_view_binding(&config),
-    ) {
+    if !scenegd.view_pool_load(&pool, self.world_node, path, 1, scenegd.script_view_binding(&config)) {
         return false
     }
 

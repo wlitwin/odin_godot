@@ -76,7 +76,7 @@ sync_node_bump :: proc(self: ^SyncNode, amount: i32) -> bool {
 @(gd_method)
 sync_node_start_host :: proc(self: ^SyncNode, port: gd.Int) {
     if !gd.host(self.owner, int(port)) {
-        gd.print_str("HOST_FAIL")
+        gd.print("HOST_FAIL")
         return
     }
 
@@ -84,28 +84,28 @@ sync_node_start_host :: proc(self: ^SyncNode, port: gd.Int) {
 
     // The host receives commands on the same raw-bytes path the client uses.
     if err := netgd.listen_packets(self.owner, "on_packet"); err != .Ok {
-        gd.print_str(fmt.tprintf("LISTEN_FAIL err=%v", err))
+        gd.print(fmt.tprintf("LISTEN_FAIL err=%v", err))
         return
     }
 
-    gd.print_str("HOST_OK")
+    gd.print("HOST_OK")
 }
 
 @(gd_method)
 sync_node_start_client :: proc(self: ^SyncNode, port: gd.Int) {
     if !gd.join(self.owner, "127.0.0.1", int(port)) {
-        gd.print_str("JOIN_FAIL")
+        gd.print("JOIN_FAIL")
         return
     }
 
     if err := netgd.listen_packets(self.owner, "on_packet"); err != .Ok {
-        gd.print_str(fmt.tprintf("LISTEN_FAIL err=%v", err))
+        gd.print(fmt.tprintf("LISTEN_FAIL err=%v", err))
         return
     }
 
     self.ses.ctx.send = send_command_bytes
     self.ses.ctx.send_user = self
-    gd.print_str("JOIN_OK")
+    gd.print("JOIN_OK")
 }
 
 // The session-layer glue the toolkit's ctx delegates sending to: frame the raw
@@ -119,7 +119,7 @@ send_command_bytes :: proc(user: rawptr, bytes: []u8) {
     append(&w.buf, ..bytes)
 
     if err := netgd.send_reliable(self.owner, 1, knet.writer_bytes(&w)); err != .Ok {
-        gd.print_str(fmt.tprintf("SYNC_CMD_SEND_FAIL err=%v", err))
+        gd.print(fmt.tprintf("SYNC_CMD_SEND_FAIL err=%v", err))
     }
 }
 
@@ -139,7 +139,7 @@ sync_node_send_full :: proc(self: ^SyncNode, peer: gd.Int) {
     knet.shadow_capture(self, self.shadow, &sync_node_net_desc)
 
     err := netgd.send_reliable(self.owner, int(peer), knet.writer_bytes(&w))
-    gd.print_str(err == .Ok ? "SYNC_SENT_FULL" : fmt.tprintf("SYNC_SEND_FAIL err=%v", err))
+    gd.print(err == .Ok ? "SYNC_SENT_FULL" : fmt.tprintf("SYNC_SEND_FAIL err=%v", err))
 }
 
 // SERVER: mutate a SUBSET of fields — the delta must carry exactly those.
@@ -156,9 +156,9 @@ sync_node_send_delta :: proc(self: ^SyncNode, peer: gd.Int) {
     err := netgd.send_reliable(self.owner, int(peer), knet.writer_bytes(&w))
 
     if err == .Ok {
-        gd.print_str(fmt.tprintf("SYNC_SENT_DELTA mask=%d", mask))
+        gd.print(fmt.tprintf("SYNC_SENT_DELTA mask=%d", mask))
     } else {
-        gd.print_str(fmt.tprintf("SYNC_SEND_FAIL err=%v", err))
+        gd.print(fmt.tprintf("SYNC_SEND_FAIL err=%v", err))
     }
 }
 
@@ -167,7 +167,7 @@ sync_node_send_delta :: proc(self: ^SyncNode, peer: gd.Int) {
 @(gd_method)
 sync_node_issue_bump :: proc(self: ^SyncNode) {
     applied := sync_node_bump_cmd(&self.boot, self, 5)
-    gd.print_str(
+    gd.print(
         fmt.tprintf(
             "SYNC_CMD_ISSUED predicted=%v hp=%d pending=%d",
             applied.state,
@@ -188,7 +188,7 @@ sync_node_on_packet :: proc(self: ^SyncNode, id: gd.Int, packet: gd.Packed_Byte_
     case MSG_FULL:
         knet.apply_full(&r, self, &sync_node_net_desc)
         ok := !r.err && self.hp == 42 && self.x == 3.5 && self.y == -1.25 && self.state == 7
-        gd.print_str(
+        gd.print(
             fmt.tprintf(
                 "SYNC_GOT_FULL ok=%v hp=%d x=%v y=%v state=%d from=%d",
                 ok,
@@ -207,7 +207,7 @@ sync_node_on_packet :: proc(self: ^SyncNode, id: gd.Int, packet: gd.Packed_Byte_
         mask := knet.apply_delta(&r, self, &sync_node_net_desc)
         // hp + x changed; y and state must have survived untouched.
         ok := !r.err && mask == 0b0011 && self.hp == 43 && self.x == 4.0 && self.y == -1.25 && self.state == 7
-        gd.print_str(fmt.tprintf("SYNC_GOT_DELTA ok=%v mask=%d hp=%d x=%v", ok, mask, self.hp, self.x))
+        gd.print(fmt.tprintf("SYNC_GOT_DELTA ok=%v mask=%d hp=%d x=%v", ok, mask, self.hp, self.x))
 
         if ok {
             self.got += 1
@@ -218,7 +218,7 @@ sync_node_on_packet :: proc(self: ^SyncNode, id: gd.Int, packet: gd.Packed_Byte_
         h := knet.command_read_header(&r)
 
         if !knet.command_dedup(&self.ses.ctx, u64(id), h.seq) {
-            gd.print_str(fmt.tprintf("SYNC_CMD_DUP seq=%d", u32(h.seq)))
+            gd.print(fmt.tprintf("SYNC_CMD_DUP seq=%d", u32(h.seq)))
             return
         }
 
@@ -232,7 +232,7 @@ sync_node_on_packet :: proc(self: ^SyncNode, id: gd.Int, packet: gd.Packed_Byte_
         knet.write_u8(&w, MSG_RESULT)
         knet.command_result_write(&w, h, reason, self, &sync_node_command_set, truth = reason == .Predicate)
         _ = netgd.send_reliable(self.owner, int(id), knet.writer_bytes(&w))
-        gd.print_str(fmt.tprintf("SYNC_CMD_EXEC ok=%v hp=%d", reason == .None, self.hp))
+        gd.print(fmt.tprintf("SYNC_CMD_EXEC ok=%v hp=%d", reason == .None, self.hp))
         self.cmds += 1
 
         if self.cmds == 1 {
@@ -246,7 +246,7 @@ sync_node_on_packet :: proc(self: ^SyncNode, id: gd.Int, packet: gd.Packed_Byte_
         if res.reason == .None {
             knet.command_confirm(&self.ses.ctx, res.seq)
             ok := self.hp == 48 && knet.pending_count(&self.ses.ctx.pending) == 0
-            gd.print_str(
+            gd.print(
                 fmt.tprintf(
                     "SYNC_CMD_CONFIRM ok=%v hp=%d pending=%d",
                     ok,
@@ -262,7 +262,7 @@ sync_node_on_packet :: proc(self: ^SyncNode, id: gd.Int, packet: gd.Packed_Byte_
             // res.entity names the entity; this test has exactly one.
             knet.command_reject(&self.ses.ctx, res, &r, self, &sync_node_command_set)
             ok := !r.err && self.hp == 48 && self.locked == 1 && knet.pending_count(&self.ses.ctx.pending) == 0
-            gd.print_str(
+            gd.print(
                 fmt.tprintf(
                     "SYNC_CMD_REJECT ok=%v hp=%d locked=%d pending=%d",
                     ok,
@@ -277,7 +277,7 @@ sync_node_on_packet :: proc(self: ^SyncNode, id: gd.Int, packet: gd.Packed_Byte_
             }
         }
     case:
-        gd.print_str(fmt.tprintf("SYNC_GOT_UNKNOWN msg=%d", msg))
+        gd.print(fmt.tprintf("SYNC_GOT_UNKNOWN msg=%d", msg))
     }
 }
 

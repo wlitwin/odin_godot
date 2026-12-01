@@ -55,7 +55,7 @@ replay_wire_probe_ready :: proc(self: ^ReplayWireProbe) {
     self.ready = true
 
     if self.server {
-        gd.print_str("REPLAY_ENET_HOST_READY")
+        gd.print("REPLAY_ENET_HOST_READY")
     }
 }
 
@@ -236,7 +236,7 @@ replay_wire_probe_process :: proc(self: ^ReplayWireProbe, dt: f64) {
     }
 
     if self.server && self.acked[0] && self.acked[1] {
-        gd.print_str("REPLAY_ENET_SERVER_OK")
+        gd.print("REPLAY_ENET_SERVER_OK")
         self.done_at = now + 250
     }
 
@@ -248,7 +248,7 @@ replay_wire_probe_process :: proc(self: ^ReplayWireProbe, dt: f64) {
 
         ack := [1]u8{2}
         tr.send(&self.transport, 1, .Reliable, ack[:])
-        gd.print_str(
+        gd.print(
             fmt.tprintf(
                 "REPLAY_ENET_CLIENT_OK id=%d retained=%d",
                 transportgd.enet_id(&self.enet),
@@ -261,7 +261,7 @@ replay_wire_probe_process :: proc(self: ^ReplayWireProbe, dt: f64) {
 
 replay_wire_probe_fail :: proc(self: ^ReplayWireProbe, reason: string) {
     self.failed = true
-    gd.print_str(fmt.tprintf("REPLAY_ENET_FAIL %s", reason))
+    gd.print(fmt.tprintf("REPLAY_ENET_FAIL %s", reason))
     gd.scene_tree_quit(gd.get_tree(self.owner), 1)
 }
 

@@ -40,7 +40,7 @@ sequence, err := rgd.session_issue(&self.session, true)
 if err == .None {
     self.last_request = sequence
 } else {
-    gd.print_str("Purchase could not be queued")
+    gd.print("Purchase could not be queued")
 }
 ```
 
@@ -69,9 +69,9 @@ shop_result :: proc(owner: rawptr, change: v.Change(net.Net_Event(u16))) {
     }
     g.last_request = 0
     if result.applied {
-        gd.print_str("Purchase accepted")
+        gd.print("Purchase accepted")
     } else {
-        gd.print_str("Purchase declined")
+        gd.print("Purchase declined")
     }
 }
 ```

@@ -21,7 +21,7 @@ trace_maybe_refresh :: proc(self:^ReplayClaimball) {
    e:=item.occurrence.value
    if item.begun || e.kind!=.Gameplay || e.value.kind!=.Kick {continue}
    t.requested=true
-   gd.print_str(fmt.tprintf("RCB_TRACE_REFRESH target=%d seat=%d serial=%d confirmed=%d watched=%d",batch.tick,e.seat,c.serial,c.journal.confirmed,c.journal.watch_tick))
+   gd.print(fmt.tprintf("RCB_TRACE_REFRESH target=%d seat=%d serial=%d confirmed=%d watched=%d",batch.tick,e.seat,c.serial,c.journal.confirmed,c.journal.watch_tick))
    tape.mark(&t.log,3,batch.tick)
    trace.request_refresh(c)
    return

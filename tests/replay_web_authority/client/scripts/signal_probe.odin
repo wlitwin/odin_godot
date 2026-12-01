@@ -126,7 +126,7 @@ authorized_rtc_probe_process :: proc(self: ^AuthorizedRtcProbe, dt: f64) {
         if self.attacker.error == .Authentication {
             self.denied = true
             transportgd.rtc_close(&self.attacker)
-            gd.print_str("RZA_NONOWNER_REJECTED")
+            gd.print("RZA_NONOWNER_REJECTED")
         } else if self.attacker.error != .None {
             signal_fail(self, "unexpected rejection")
             return
@@ -157,7 +157,7 @@ authorized_rtc_probe_process :: proc(self: ^AuthorizedRtcProbe, dt: f64) {
 
     if self.member == 1 && self.rtc.registered && !self.reported {
         self.reported = true
-        gd.print_str(fmt.tprintf("RZA_ROOM %s", self.rtc.room))
+        gd.print(fmt.tprintf("RZA_ROOM %s", self.rtc.room))
     }
 
     if self.member != 1 && tr.peer_connected(&self.data, 1) && !self.sent {
@@ -238,7 +238,7 @@ authorized_rtc_probe_process :: proc(self: ^AuthorizedRtcProbe, dt: f64) {
         self.received += 1
 
         if self.received == (self.member == 1 ? 2 : 1) {
-            gd.print_str(fmt.tprintf("RZA_DATA_OK member=%d received=%d", self.member, self.received))
+            gd.print(fmt.tprintf("RZA_DATA_OK member=%d received=%d", self.member, self.received))
         }
     }
 }
@@ -252,7 +252,7 @@ authorized_rtc_probe_exit_tree :: proc(self: ^AuthorizedRtcProbe) {
 
 signal_fail :: proc(self: ^AuthorizedRtcProbe, reason: string) {
     self.failed = true
-    gd.print_str(fmt.tprintf("RZA_FAIL %s", reason))
+    gd.print(fmt.tprintf("RZA_FAIL %s", reason))
 }
 
 

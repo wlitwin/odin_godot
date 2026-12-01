@@ -55,7 +55,7 @@ log_json :: proc(tag: string, value: $T) {
     }
 
     defer delete(bytes)
-    gd.print_str(fmt.tprintf("%s %s", tag, string(bytes)))
+    gd.print(fmt.tprintf("%s %s", tag, string(bytes)))
 }
 
 File_Part :: struct {
@@ -369,7 +369,7 @@ finish :: proc(self: ^ReplayAuthoringDemo) {
     bytes, error := json.marshal(result)
 
     if error == nil {
-        gd.print_str(fmt.tprintf("SAMPLE_RESULT %s", string(bytes)))
+        gd.print(fmt.tprintf("SAMPLE_RESULT %s", string(bytes)))
         delete(bytes)
     }
 

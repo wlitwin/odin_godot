@@ -36,12 +36,12 @@ online_fail :: proc(self: ^ReplayCave, text: string) {
 }
 
 online_ready :: proc(self: ^ReplayCave) {
-    for binding in ([2][2]cstring{{"Rejoin", "on_rejoin_party"}, {"CopyInvite", "on_copy_invite"}}) {
+    for binding in ([2][2]string{{"Rejoin", "on_rejoin_party"}, {"CopyInvite", "on_copy_invite"}}) {
         gd.connect_to(
             gd.get_node(self.owner, fmt.tprintf("Lobby/Panel/Column/Buttons/%s", binding[0])),
             "pressed",
             self.owner,
-            string(binding[1]),
+            binding[1],
         )
     }
 
@@ -160,7 +160,7 @@ online_frame :: proc(self: ^ReplayCave) {
     }
 
     if o.invited {
-        gd.set_string(self.online_code, "text", string(o.code[:]))
+        gd.set_string(self.online_code, "text", string(o.code[:o.code_count]))
     }
 
     o.launch = true
@@ -250,7 +250,7 @@ replay_cave_on_copy_invite :: proc(self: ^ReplayCave) {
         return
     }
 
-    text := gd.new_string_odin(string(self.online.code[:]))
+    text := gd.new_string_odin(string(self.online.code[:self.online.code_count]))
     defer gd.free_string(text)
     gd.display_server_clipboard_set(gd.singleton_display_server(), text)
 }

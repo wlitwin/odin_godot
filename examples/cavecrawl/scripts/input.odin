@@ -23,11 +23,11 @@ install_controls :: proc "contextless" () {
         return
     } // scene reloads re-run ready
 
-    bind :: proc "contextless" (action: cstring, keys: ..i64) {
-        gd.add_action(string(action))
+    bind :: proc "contextless" (action: string, keys: ..i64) {
+        gd.add_action(action)
 
         for k in keys {
-            gd.action_add_key(string(action), k)
+            gd.action_add_key(action, k)
         }
     }
 
@@ -164,7 +164,7 @@ cave_lobby_interact :: proc(self: ^CaveLobby) {
         slot, price := chest_offer(chest)
 
         if slot < 0 {
-            gd.print_str("CAVE_LOOT_DENIED empty")
+            gd.print("CAVE_LOOT_DENIED empty")
             return
         }
 
@@ -178,20 +178,20 @@ cave_lobby_interact :: proc(self: ^CaveLobby) {
         }
 
         outcome := chest_take_cmd(&self.boot, chest, slot)
-        gd.print_str(fmt.tprintf("CAVE_LOOT state=%v slot=%d", outcome.state, slot))
+        gd.print(fmt.tprintf("CAVE_LOOT state=%v slot=%d", outcome.state, slot))
     case 2:
         door := self.doors[self.target_id]
         applied := knet.command_ok(door_toggle_cmd(&self.boot, door, me.x, me.y))
-        gd.print_str(fmt.tprintf("CAVE_TOGGLE applied=%v open=%v", applied, door.open))
+        gd.print(fmt.tprintf("CAVE_TOGGLE applied=%v open=%v", applied, door.open))
     case 3:
         id := self.target_id
         p := self.pickups[id]
         applied := knet.command_ok(pickup_grab_cmd(&self.boot, p, me.x, me.y))
         kui.inv_refresh(&self.inv, me.bag[:], &self.table)
-        gd.print_str(fmt.tprintf("CAVE_GRAB applied=%v", applied))
+        gd.print(fmt.tprintf("CAVE_GRAB applied=%v", applied))
     case 4:
         applied := knet.command_ok(relic_grab_cmd(&self.boot, self.relic, me.x, me.y))
-        gd.print_str(fmt.tprintf("CAVE_RELIC_GRAB applied=%v", applied))
+        gd.print(fmt.tprintf("CAVE_RELIC_GRAB applied=%v", applied))
     case 5:
         sp := self.spelunkers[self.target_id]
 
@@ -200,7 +200,7 @@ cave_lobby_interact :: proc(self: ^CaveLobby) {
         }
 
         outcome := spelunker_revive_cmd(&self.boot, sp)
-        gd.print_str(fmt.tprintf("CAVE_REVIVE state=%v", outcome.state))
+        gd.print(fmt.tprintf("CAVE_REVIVE state=%v", outcome.state))
     }
 }
 
@@ -228,7 +228,7 @@ cave_lobby_drop_relic :: proc(self: ^CaveLobby) {
     }
 
     applied := knet.command_ok(relic_drop_cmd(&self.boot, self.relic))
-    gd.print_str(fmt.tprintf("CAVE_RELIC_DROP applied=%v", applied))
+    gd.print(fmt.tprintf("CAVE_RELIC_DROP applied=%v", applied))
 }
 
 // Throw a rock toward (dx, dy) — the ONE author-surface call, every peer.
@@ -264,7 +264,7 @@ cave_lobby_throw :: proc(self: ^CaveLobby, dx: gd.Float, dy: gd.Float) {
     }
 
     refresh_hud(self)
-    gd.print_str(
+    gd.print(
         fmt.tprintf("CAVE_THROW predicted=%v stamina=%d cd=%d", applied, self.me_spel.stamina, self.me_spel.cds[0]),
     )
 }
@@ -290,7 +290,7 @@ cave_lobby_heal :: proc(self: ^CaveLobby) {
     refresh_hud(self)
 
     if applied {
-        gd.print_str(fmt.tprintf("CAVE_HEAL applied=true hp=%d stamina=%d", self.me_spel.hp, self.me_spel.stamina))
+        gd.print(fmt.tprintf("CAVE_HEAL applied=true hp=%d stamina=%d", self.me_spel.hp, self.me_spel.stamina))
     }
 }
 
@@ -310,7 +310,7 @@ cave_lobby_drop :: proc(self: ^CaveLobby, slot: gd.Int) {
 
     applied := knet.command_ok(spelunker_drop_cmd(&self.boot, self.me_spel, i32(slot)))
     kui.inv_refresh(&self.inv, self.me_spel.bag[:], &self.table)
-    gd.print_str(fmt.tprintf("CAVE_DROP applied=%v", applied))
+    gd.print(fmt.tprintf("CAVE_DROP applied=%v", applied))
 }
 
 @(gd_method)

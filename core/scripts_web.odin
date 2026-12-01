@@ -160,8 +160,8 @@ web_assertion_failure_proc :: proc(prefix, message: string, loc: runtime.Source_
         loc.line,
         loc.column,
     )
-    gd.error_str(msg) // -> push_error -> console.error
-    gd.print_str(msg) // -> print     -> console.log (guarantees the message is captured)
+    gd.error(msg) // -> push_error -> console.error
+    gd.print(msg) // -> print     -> console.log (guarantees the message is captured)
     runtime.trap()
 }
 
@@ -177,9 +177,9 @@ web_logger_proc :: proc(
     location := #caller_location,
 ) {
     if level >= .Error {
-        gd.error_str(text)
+        gd.error(text)
     } else {
-        gd.print_str(text)
+        gd.print(text)
     }
 }
 
@@ -212,7 +212,7 @@ web_startup :: proc "contextless" () {
 @(private)
 odin_scripts_load :: proc() {
     if !box3d_web_initialize() {
-        gd.print_str("ODIN_BOX3D_WEB_SERVICE_REJECTED one-domain service/identity/origin validation failed")
+        gd.print("ODIN_BOX3D_WEB_SERVICE_REJECTED one-domain service/identity/origin validation failed")
         return
     }
 

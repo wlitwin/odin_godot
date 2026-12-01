@@ -50,10 +50,10 @@ muster_ready :: proc(self: ^ReplayScrapyard) {
         gd.base_button_set_disabled(m.buttons[i], true)
     }
 
-    methods := [4]cstring{"on_look_prev", "on_iron_prev", "on_ability0_prev", "on_ability1_prev"}
+    methods := [4]string{"on_look_prev", "on_iron_prev", "on_ability0_prev", "on_ability1_prev"}
 
     for method, i in methods {
-        gd.connect_to(m.buttons[i * 2], "pressed", self.owner, string(method))
+        gd.connect_to(m.buttons[i * 2], "pressed", self.owner, method)
     }
 
     m.ready = cast(gd.Button)gd.get_node(self.owner, "UI/Lobby/Scroll/Layout/Actions/Ready")
@@ -105,7 +105,7 @@ muster_scope :: proc(self: ^ReplayScrapyard, world: ^game.World, seat: u16) {
         }
 
         if scrap_int("RSY_TRACE", 0) == 1 {
-            gd.print_str(
+            gd.print(
                 fmt.tprintf(
                     "RSY_AUTO_SCOPE epoch=%d->%d mode=%d confirmed=%d q=%d",
                     m.epoch,
@@ -274,14 +274,14 @@ muster_paint :: proc(self: ^ReplayScrapyard, world: ^game.World, seat: u16, insi
         muster_paint_choices(self, world)
     }
 
-    message: cstring =
+    message :=
         seat == 0 ? "Watching the muster — the keeper starts the yard." : world.stage != .Staging ? "The yard is live — pick your kit, then drop in." : seat == world.host ? "START when your crew is ready — it readies you too." : "Pick your kit — the keeper starts the drop."
 
     if m.starting {
         message = "Readying your kit before the drop…"
     }
 
-    gd.set_string(gd.get_node(self.owner, "UI/Lobby/Scroll/Layout/Note"), "text", string(message))
+    gd.set_string(gd.get_node(self.owner, "UI/Lobby/Scroll/Layout/Note"), "text", message)
 }
 
 muster_paint_sections :: proc(self: ^ReplayScrapyard, pickable: bool) {

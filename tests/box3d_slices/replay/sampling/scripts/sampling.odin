@@ -203,7 +203,7 @@ actor_open :: proc(host: bool, observer: bool = false, delayed: bool = false) ->
     }
 
     if result != .None {
-        gd.print_str(fmt.tprintf("SAMPLING_SETUP failed=%v", result))
+        gd.print(fmt.tprintf("SAMPLING_SETUP failed=%v", result))
         return nil, false
     }
 
@@ -245,7 +245,7 @@ frame :: proc(a: ^Actor, dt: f64, control: common.Control) -> bool {
     rg.session_changes(&a.session, events[:])
 
     if error != .None {
-        gd.print_str(fmt.tprintf("SAMPLING_FRAME failed=%v", error))
+        gd.print(fmt.tprintf("SAMPLING_FRAME failed=%v", error))
         return false
     }
 
@@ -426,7 +426,7 @@ sampling_probe_process :: proc(self: ^SamplingProbe, dt: f64) {
         }
     }
 
-    gd.print_str(
+    gd.print(
         fmt.tprintf(
             "REPLAY_SAMPLING_SAMPLE window=%d input=100 prehead=%d precf=%d posthead=%d postcf=%d seen=%d catchups=%d consumed=%v committed_x=%d published100=%d phase=%v facts=%d stalls=%d target=%d",
             self.window,
@@ -492,7 +492,7 @@ finish :: proc(self: ^SamplingProbe, ran: bool) {
         passed = ran && self.control_ok && zero
     }
 
-    gd.print_str(
+    gd.print(
         fmt.tprintf(
             "REPLAY_SAMPLING_RESULT case=%v ran=%v window=%d catchups=%d sampled100=%d published100=%d cleanup_zero=%v PASS=%v",
             self.mode,

@@ -29,7 +29,7 @@ NetNode :: struct {
 _log :: proc(self: ^NetNode, tag: string, value: gd.Int) {
     on := gd.my_peer_id(self.owner)
     from := gd.rpc_sender_id(self.owner)
-    gd.print_str(fmt.tprintf("RPC_RECV %s on=%d from=%d value=%d", tag, on, from, i64(value)))
+    gd.print(fmt.tprintf("RPC_RECV %s on=%d from=%d value=%d", tag, on, from, i64(value)))
 }
 
 // any_peer, reliable, NO call_local — exercised BOTH directions (server->client, client->server)
@@ -57,7 +57,7 @@ net_node_echo :: proc(self: ^NetNode, value: gd.Int) {
 // prints when a peer joins so the harness can observe the join from the Odin side too.
 @(gd_method)
 net_node_on_peer :: proc(self: ^NetNode, id: gd.Int) {
-    gd.print_str(fmt.tprintf("PEER_JOIN on=%d id=%d", gd.my_peer_id(self.owner), i64(id)))
+    gd.print(fmt.tprintf("PEER_JOIN on=%d id=%d", gd.my_peer_id(self.owner), i64(id)))
 }
 
 // start_host hosts an ENet server on `port` using the gd.host ergonomic helper, wires the
@@ -66,7 +66,7 @@ net_node_on_peer :: proc(self: ^NetNode, id: gd.Int) {
 net_node_start_host :: proc(self: ^NetNode, port: gd.Int) {
     if gd.host(self.owner, int(port)) {
         gd.on_peer_connected(self.owner, "on_peer")
-        gd.print_str(fmt.tprintf("HOST_OK MY_ID=%d is_server=%v", gd.my_peer_id(self.owner), gd.is_server(self.owner)))
+        gd.print(fmt.tprintf("HOST_OK MY_ID=%d is_server=%v", gd.my_peer_id(self.owner), gd.is_server(self.owner)))
     } else {
         gd.print("HOST_FAIL")
     }
@@ -87,7 +87,7 @@ net_node_start_client :: proc(self: ^NetNode, port: gd.Int) {
 @(gd_method)
 net_node_report :: proc(self: ^NetNode) {
     peers := gd.connected_peers(self.owner)
-    gd.print_str(
+    gd.print(
         fmt.tprintf(
             "REPORT my_id=%d is_server=%v peers=%v",
             gd.my_peer_id(self.owner),

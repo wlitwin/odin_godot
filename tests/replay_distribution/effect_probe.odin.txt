@@ -148,6 +148,6 @@ replay_starter_effect_contract :: proc(self: ^ReplayStarter) -> bool {
     probe.accept = true
     assert(scene.presentation_frame(&router,s,0))
     assert(probe.delivered == 2 && s.change_count == 0 && router.epoch == 2)
-    gd.print_str("REPLAY_STARTER_EFFECT_CONTRACT_OK cancel=true confirm_once=true retirement=true epoch=true")
+    gd.print("REPLAY_STARTER_EFFECT_CONTRACT_OK cancel=true confirm_once=true retirement=true epoch=true")
     return true
 }

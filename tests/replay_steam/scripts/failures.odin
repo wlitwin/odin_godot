@@ -18,7 +18,7 @@ steam_failure_probe_ready :: proc(self: ^SteamFailureProbe) {
 
         if runtime.ready ||
            error != (behavior == 1 ? transportgd.Steam_Error.Interface : transportgd.Steam_Error.Initialization) {
-            gd.print_str("REPLAY_STEAM_FAILURE_FAIL runtime")
+            gd.print("REPLAY_STEAM_FAILURE_FAIL runtime")
             gd.scene_tree_quit(gd.get_tree(self.owner), 1)
             return
         }
@@ -45,7 +45,7 @@ steam_failure_probe_ready :: proc(self: ^SteamFailureProbe) {
     if transportgd.steam_open_peer(&s, cast(gd.Multiplayer_Peer)peer, config, true) != .Create ||
        s.packets.peer != nil ||
        s.packets.buffer != nil {
-        gd.print_str("REPLAY_STEAM_FAILURE_FAIL cleanup")
+        gd.print("REPLAY_STEAM_FAILURE_FAIL cleanup")
         gd.scene_tree_quit(gd.get_tree(self.owner), 1)
         return
     }
@@ -53,6 +53,6 @@ steam_failure_probe_ready :: proc(self: ^SteamFailureProbe) {
     transportgd.steam_close(&s)
     transportgd.steam_close(&s)
     transportgd.steam_runtime_release(&runtime)
-    gd.print_str("REPLAY_STEAM_FAILURES_OK malformed_status=true failed_init=true failed_create_cleanup=true")
+    gd.print("REPLAY_STEAM_FAILURES_OK malformed_status=true failed_init=true failed_create_cleanup=true")
     gd.scene_tree_quit(gd.get_tree(self.owner), 0)
 }

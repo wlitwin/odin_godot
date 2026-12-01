@@ -145,7 +145,7 @@ save_write :: proc(s: ^ksess.Session, w: ^knet.Writer, game_version: u16, game_b
 the run. It returns a temporary game-blob slice; parse it immediately:
 
 ```odin
-resume :: proc(s: ^ksess.Session, name: string, path: cstring, game_version: u16) -> (game_blob: []u8, err: Resume_Error)
+resume :: proc(s: ^ksess.Session, name: string, path: string, game_version: u16) -> (game_blob: []u8, err: Resume_Error)
 
 Resume_Error :: enum {
 	Ok,
@@ -173,7 +173,7 @@ factory installed.
 reclamation:
 
 ```odin
-persistent_token :: proc(path: cstring) -> u64
+persistent_token :: proc(path: string) -> u64
 ```
 
 This loads the 8-byte token at `path`, or generates and persists one if needed.
@@ -184,9 +184,9 @@ cryptographic authentication credential.
 **Files** (`user://` on every platform):
 
 ```odin
-write_file :: proc(path: cstring, bytes: []u8) -> bool
-file_exists :: proc(path: cstring) -> bool
-read_file :: proc(path: cstring, allocator := context.allocator) -> (bytes: []u8, ok: bool)
+write_file :: proc(path: string, bytes: []u8) -> bool
+file_exists :: proc(path: string) -> bool
+read_file :: proc(path: string, allocator := context.allocator) -> (bytes: []u8, ok: bool)
 ```
 
 ## Worked excerpt (cavecrawl)

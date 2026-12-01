@@ -13,8 +13,8 @@ Scene_Impairment :: struct {
     latency_ms, jitter_ms, loss_percent: int,
 }
 
-scene_decimal :: proc(name: cstring, limit: u32) -> (u32, bool) {
-    value := gd.env_string(string(name), "0") // existing unset/empty convention, no retained string
+scene_decimal :: proc(name: string, limit: u32) -> (u32, bool) {
+    value := gd.env_string(name, "0")
 
     if len(value) == 0 || len(value) > 20 {
         return 0, false
@@ -40,7 +40,7 @@ scene_decimal :: proc(name: cstring, limit: u32) -> (u32, bool) {
 }
 
 scene_impairment :: proc() -> (Scene_Impairment, bp.Error, u8) {
-    fields := ([5]cstring{"B3_LATENCY", "B3_JITTER", "B3_LOSS", "B3_DUPLICATE", "B3_REORDER"})
+    fields := ([5]string{"B3_LATENCY", "B3_JITTER", "B3_LOSS", "B3_DUPLICATE", "B3_REORDER"})
     limits := ([5]u32{10000, 10000, 100, 100, 1})
     values: [5]u32
 
@@ -89,9 +89,9 @@ scene_impairment_json :: proc(value: Scene_Impairment, applied := true) -> strin
     )
 }
 
-scene_impairment_text :: proc(value: Scene_Impairment) -> cstring {
+scene_impairment_text :: proc(value: Scene_Impairment) -> string {
     r := value.requested
-    return fmt.ctprintf(
+    return fmt.tprintf(
         "Local receive request %d/%d ms loss %d%% dup %d%% reorder %v | effective %d/%d ms loss %d%%\nStream loss may drop; jitter may reorder. Reliable FIFO; loss adds retransmit delay. Above ENet.",
         r.latency_ms,
         r.jitter_ms,

@@ -159,7 +159,7 @@ replay_scrapyard_bench_finish :: proc(self: ^ReplayScrapyard) -> bool {
         shots += u64(player.shots)
     }
 
-    gd.print_str(
+    gd.print(
         fmt.tprintf(
             "RSY_BENCH role=%s start_tick=%d end_tick=%d us=%d samples=%d dropped=%d tx=%d rx=%d corrections=%d replayed=%d shots=%d history=%d timeline_bytes=%d",
             role,

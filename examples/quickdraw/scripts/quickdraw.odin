@@ -160,7 +160,7 @@ quickdraw_ready :: proc(self: ^Quickdraw) {
     // count can change: here (single mode seats only me) and on each join's
     // authority consequence (quickdraw_player_joined_then).
     quickdraw_try_start(self)
-    gd.print_str("QD_UI_READY")
+    gd.print("QD_UI_READY")
 }
 
 quickdraw_try_start :: proc(self: ^Quickdraw) {
@@ -208,7 +208,7 @@ quickdraw_process :: proc(self: ^Quickdraw, delta: f64) {
         self.lead_ticks += 1
 
         if self.lead_ticks % 60 == 0 {
-            gd.print_str(
+            gd.print(
                 fmt.tprintf(
                     "QD_LEAD tick=%d lead=%d resims=%d rendersat=%d",
                     ksim.lane_now(&self.lane),
@@ -232,12 +232,12 @@ quickdraw_process :: proc(self: ^Quickdraw, delta: f64) {
             (self.bot != "" && self.me_gun.gear == 0 && self.me_gun.gold >= BOOTS_PRICE)
 
         if buy && knet.command_ok(gunner_buy_cmd(&self.boot, self.me_gun, GEAR_BOOTS)) {
-            gd.print_str(fmt.tprintf("QD_BUY_SENT tick=%d", ksim.lane_now(&self.lane)))
+            gd.print(fmt.tprintf("QD_BUY_SENT tick=%d", ksim.lane_now(&self.lane)))
         }
 
         if self.me_gun.gear != self.gear_seen {
             self.gear_seen = self.me_gun.gear
-            gd.print_str(fmt.tprintf("QD_GEAR_LOCAL gear=%d tick=%d", self.me_gun.gear, ksim.lane_now(&self.lane)))
+            gd.print(fmt.tprintf("QD_GEAR_LOCAL gear=%d tick=%d", self.me_gun.gear, ksim.lane_now(&self.lane)))
         }
     }
 
@@ -250,7 +250,7 @@ quickdraw_process :: proc(self: ^Quickdraw, delta: f64) {
 
 @(gd_half)
 quickdraw_welcomed :: proc(self: ^Quickdraw, me: knet.Player_Id) {
-    gd.print_str(fmt.tprintf("QD_SEATED me=%d", u64(me)))
+    gd.print(fmt.tprintf("QD_SEATED me=%d", u64(me)))
 }
 
 // The join's authority consequence: word the arrival, field a late joiner,
@@ -272,7 +272,7 @@ quickdraw_player_joined_then :: proc(self: ^Quickdraw, id: knet.Player_Id, rejoi
 @(gd_half)
 quickdraw_host_left :: proc(self: ^Quickdraw) {
     kui.lobby_set_status(&self.boot.ui, "The marshal left — duel's off")
-    gd.print_str("QD_HOST_LEFT")
+    gd.print("QD_HOST_LEFT")
 }
 
 @(gd_half)
@@ -306,18 +306,18 @@ quickdraw_entity_spawned :: proc(self: ^Quickdraw, id: knet.Net_Id, type: ksess.
         self.started = true
         gd.set_bool(cast(gd.Object)self.boot.ui.root, "visible", false)
         gd.set_bool(cast(gd.Object)self.boot.legend, "visible", true)
-        gd.print_str("QD_STARTED")
+        gd.print("QD_STARTED")
     }
 }
 
 @(gd_half)
 quickdraw_join_denied :: proc(self: ^Quickdraw, reason: ksess.Deny_Reason) {
-    gd.print_str(fmt.tprintf("QD_DENIED reason=%v", reason))
+    gd.print(fmt.tprintf("QD_DENIED reason=%v", reason))
 }
 
 @(gd_half)
 quickdraw_join_failed :: proc(self: ^Quickdraw) {
-    gd.print_str("QD_JOIN_FAILED")
+    gd.print("QD_JOIN_FAILED")
 }
 
 // ---- the input sample: the ONE place that touches hardware -------------------
@@ -327,11 +327,11 @@ install_controls :: proc "contextless" () {
         return
     }
 
-    bind :: proc "contextless" (action: cstring, keys: ..i64) {
-        gd.add_action(string(action))
+    bind :: proc "contextless" (action: string, keys: ..i64) {
+        gd.add_action(action)
 
         for k in keys {
-            gd.action_add_key(string(action), k)
+            gd.action_add_key(action, k)
         }
     }
 
@@ -370,7 +370,7 @@ capture_fire_input :: proc(g: ^Quickdraw, tick: u64, input: ^Gunner_Input) {
         }
 
         drawn := gd.node2d_get_position(gun.owner)
-        gd.print_str(
+        gd.print(
             fmt.tprintf(
                 "SHOT_INPUT shooter=%d sample=%d tick=%d frame=%d ms=%d target=%d x=%.3f y=%.3f aim=%d",
                 u64(g.ses.me),
@@ -567,7 +567,7 @@ gunner_tick_then :: proc(g: ^Quickdraw, self: ^Gunner, by: knet.Player_Id, fired
 
     if lobbed {
         lob_bullet(g, self, by)
-        gd.print_str(fmt.tprintf("QD_LOB_HOST by=%d tick=%d", u64(by), ksim.lane_now(&g.lane)))
+        gd.print(fmt.tprintf("QD_LOB_HOST by=%d tick=%d", u64(by), ksim.lane_now(&g.lane)))
     }
 }
 
@@ -587,7 +587,7 @@ gunner_tick_fx :: proc(g: ^Quickdraw, self: ^Gunner, mine: bool, fired: bool, lo
         gunner_beam(self, self.aim)
 
         if g.capture_shots && sample_id != 0 {
-            gd.print_str(
+            gd.print(
                 fmt.tprintf(
                     "SHOT_FEEDBACK shooter=%d sample=%d frame=%d ms=%d frame_us=%d",
                     self.pid,
@@ -600,15 +600,15 @@ gunner_tick_fx :: proc(g: ^Quickdraw, self: ^Gunner, mine: bool, fired: bool, lo
         }
 
         if mine {
-            gd.print_str("QD_FIRE")
+            gd.print("QD_FIRE")
         } else {
-            gd.print_str(fmt.tprintf("QD_TRACER pid=%d", self.pid))
+            gd.print(fmt.tprintf("QD_TRACER pid=%d", self.pid))
         }
     }
 
     if lobbed && mine && !ksim.lane_is_authority(&g.lane) {
         lob_bullet(g, self, g.ses.me)
-        gd.print_str(fmt.tprintf("QD_LOB_LOCAL tick=%d", ksim.lane_now(&g.lane)))
+        gd.print(fmt.tprintf("QD_LOB_LOCAL tick=%d", ksim.lane_now(&g.lane)))
     }
 }
 
@@ -644,7 +644,7 @@ lob_bullet :: proc(g: ^Quickdraw, gun: ^Gunner, owner: knet.Player_Id) {
 // receipt every screen can trust (the acid greps it on the marshal).
 @(gd_half)
 gunner_buy_then :: proc(g: ^Quickdraw, self: ^Gunner, by: knet.Player_Id, item: u8) {
-    gd.print_str(fmt.tprintf("QD_BUY by=%d item=%d tick=%d", u64(by), item, ksim.lane_now(&g.lane)))
+    gd.print(fmt.tprintf("QD_BUY by=%d item=%d tick=%d", u64(by), item, ksim.lane_now(&g.lane)))
 }
 
 // The world pass keeps only genuinely WORLD-shaped authority work: respawns
@@ -657,7 +657,7 @@ qd_step :: proc(self: ^Quickdraw, tick: u64) {
     if tick % 60 == 0 {
         for tracked in gunner_all(&self.boot) {
             gun := tracked.entity
-            gd.print_str(
+            gd.print(
                 fmt.tprintf(
                     "QD_POS tick=%d id=%d x=%.1f y=%.1f hp=%d gear=%d gold=%d",
                     tick,
@@ -676,7 +676,7 @@ qd_step :: proc(self: ^Quickdraw, tick: u64) {
         // its owner's gunner input.
         for tracked in drone_all(&self.boot) {
             d := tracked.entity
-            gd.print_str(
+            gd.print(
                 fmt.tprintf("QD_DRONE tick=%d id=%d pid=%d x=%.1f y=%.1f", tick, u32(tracked.id), d.pid, d.x, d.y),
             )
         }
@@ -714,7 +714,7 @@ adjudicate_shot :: proc(
 
         if g.capture_shots && sample_id != 0 {
             ray := ray_body(sx, sy, dx, dy, target.x, target.y, FIRE_RANGE)
-            gd.print_str(
+            gd.print(
                 fmt.tprintf(
                     "SHOT_TARGET shooter=%d sample=%d tick=%d target=%d x=%.3f y=%.3f ray=%.3f wall=%.3f",
                     u64(pid),
@@ -747,7 +747,7 @@ adjudicate_shot :: proc(
     // render-hint, or absolute rewind ceiling. A shot at the envelope floor whose
     // count just moved is lag comp losing claimed history — the exact signature
     // the old deep-lead bug produced (rewound=0 on every shot, nothing logged).
-    gd.print_str(
+    gd.print(
         fmt.tprintf(
             "QD_SHOT by=%d tick=%d judged=%d depth=%d clamped=%d",
             u64(pid),
@@ -761,7 +761,7 @@ adjudicate_shot :: proc(
     if g.capture_shots && sample_id != 0 {
         target_seat := victim != 0 ? u64(kboot.boot_entity_owner(&g.boot, victim)) : u64(0)
         status := g.lane.judge_live || judged == tick ? "Live" : "Historical"
-        gd.print_str(
+        gd.print(
             fmt.tprintf(
                 "SHOT_DECISION shooter=%d sample=%d tick=%d judged=%d status=%s clamped=%v hit=%d",
                 u64(pid),
@@ -783,14 +783,14 @@ adjudicate_shot :: proc(
     vpid := kboot.boot_entity_owner(&g.boot, victim)
     hit.hp -= 1
     hit.hp_frame = g.frame // the edge-ordering probe: WHEN the authority wrote it
-    gd.print_str(fmt.tprintf("QD_HIT by=%d on=%d hp=%d", u64(pid), u64(vpid), hit.hp))
+    gd.print(fmt.tprintf("QD_HIT by=%d on=%d hp=%d", u64(pid), u64(vpid), hit.hp))
 
     if hit.hp <= 0 {
         ksess.session_stat_add(&g.ses, pid, g.kills_col, 1)
         ksess.session_stat_add(&g.ses, vpid, g.deaths_col, 1)
         gun.gold += 1 // the bounty — the shop's purse fills authority-side
         append(&g.respawns, Respawn{id = victim, at = tick + RESPAWN_TICKS})
-        gd.print_str(fmt.tprintf("QD_KILL by=%d on=%d", u64(pid), u64(vpid)))
+        gd.print(fmt.tprintf("QD_KILL by=%d on=%d", u64(pid), u64(vpid)))
     }
 }
 
@@ -819,7 +819,7 @@ run_respawns :: proc(g: ^Quickdraw, tick: u64) {
         gun.vy = 0
         gun.hp = MAX_HP
         gun.hp_frame = g.frame // same stamp, from the AUTHORITY world pass
-        gd.print_str(fmt.tprintf("QD_RESPAWN pid=%d", gun.pid))
+        gd.print(fmt.tprintf("QD_RESPAWN pid=%d", gun.pid))
     }
 }
 

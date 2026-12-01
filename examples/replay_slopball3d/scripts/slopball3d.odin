@@ -80,7 +80,7 @@ replay_slopball3d_ready :: proc(self: ^ReplaySlopball3d) {
     }
 
     for &body, i in self.bodies {
-        path: cstring = i == game.SEATS ? "res://views/ball.tscn" : "res://views/kicker.tscn"
+        path := i == game.SEATS ? "res://views/ball.tscn" : "res://views/kicker.tscn"
         node := scenegd.scene_instance(self.owner, path)
 
         if node == nil {
@@ -149,7 +149,7 @@ replay_slopball3d_ready :: proc(self: ^ReplaySlopball3d) {
     }
 
     ui_frame(self)
-    gd.print_str("REPLAY_SLOPBALL3D_UI_READY")
+    gd.print("REPLAY_SLOPBALL3D_UI_READY")
 }
 
 connect_pitch :: proc(self: ^ReplaySlopball3d, launch: shellgd.Launch) {
@@ -191,7 +191,7 @@ connect_pitch :: proc(self: ^ReplaySlopball3d, launch: shellgd.Launch) {
         return
     }
 
-    options.address = fmt.ctprintf("%s", host)
+    options.address = host
     options.port = u16(port)
     options.token = token
     options.latency_ms = u32(shellgd.setting_int(SHELL, "latency", 0))
@@ -230,7 +230,7 @@ connect_pitch :: proc(self: ^ReplaySlopball3d, launch: shellgd.Launch) {
     gd.control_release_focus(self.ui.address)
     gd.control_release_focus(gd.spin_box_get_line_edit(self.ui.port))
     ui_notice(self, launch.resume ? "Saved pitch restored." : "Pitch open — start when everyone is ready.")
-    gd.print_str("REPLAY_SLOPBALL3D_READY")
+    gd.print("REPLAY_SLOPBALL3D_READY")
 }
 
 replay_slopball3d_process :: proc(self: ^ReplaySlopball3d, dt: f64) {
@@ -376,7 +376,7 @@ replay_slopball3d_process :: proc(self: ^ReplaySlopball3d, dt: f64) {
 
         if frame.state.ball.revision != self.last_revision {
             self.last_revision = frame.state.ball.revision
-            gd.print_str(
+            gd.print(
                 fmt.tprintf(
                     "RS3_OWNER tick=%d owner=%d revision=%d vx=%.3f vy=%.3f vz=%.3f",
                     frame.tick,
@@ -430,7 +430,7 @@ replay_slopball3d_process :: proc(self: ^ReplaySlopball3d, dt: f64) {
                e.value.round == self.view_round &&
                e.value.kind == .Goal {
                 self.goals_seen += 1
-                gd.print_str(
+                gd.print(
                     fmt.tprintf(
                         "RS3_GOAL tick=%d left=%d right=%d",
                         change.occurrence.id.tick,
@@ -454,7 +454,7 @@ replay_slopball3d_process :: proc(self: ^ReplaySlopball3d, dt: f64) {
         }
 
         self.reported, self.finished_ms = true, now + 1800
-        gd.print_str(
+        gd.print(
             fmt.tprintf(
                 "RS3_RESULT seat=%d tick=%d owner=%d revision=%d left=%d right=%d won=%d x=%.4f y=%.4f z=%.4f peak_y=%.4f peak_spin=%.4f handoffs=%d kicks=%d previews=%d goals=%d",
                 seat,
@@ -475,7 +475,7 @@ replay_slopball3d_process :: proc(self: ^ReplaySlopball3d, dt: f64) {
                 self.goals_seen,
             ),
         )
-        gd.print_str("REPLAY_SLOPBALL3D_PEER_OK")
+        gd.print("REPLAY_SLOPBALL3D_PEER_OK")
     }
 
     if self.finished_ms != 0 && now >= self.finished_ms {
@@ -592,7 +592,7 @@ replay_slopball3d_physics_process :: proc(self: ^ReplaySlopball3d, dt: f64) {
         )
         self.kick_left = 0.25
         self.kicks += 1
-        gd.print_str("RS3_KICK")
+        gd.print("RS3_KICK")
     }
 
     r.buttons_consume(&self.buttons)
@@ -612,7 +612,7 @@ blended :: proc(a, b: own.State(own.Pose3), alpha: f32) -> own.State(own.Pose3) 
 }
 
 slop_fail :: proc(self: ^ReplaySlopball3d, message: string) {
-    gd.print_str(fmt.tprintf("REPLAY_SLOPBALL3D_FAIL %s", message))
+    gd.print(fmt.tprintf("REPLAY_SLOPBALL3D_FAIL %s", message))
     gd.scene_tree_quit(gd.get_tree(self.owner), 1)
 }
 

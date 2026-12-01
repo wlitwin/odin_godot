@@ -66,7 +66,7 @@ replay_box3d_probe_redirect :: proc(self:^ReplayBox3d)->gd.Int{
  same_events:=len(initial.events)==len(unchanged.events)
  if same_events{for event,index in initial.events{if !reflect.equal(event,unchanged.events[index]){same_events=false}}}
  if before!=after || !reflect.equal(initial.frame,unchanged.frame) || !same_events{
-  gd.print_str(fmt.tprintf("REDIRECT_PRESERVE solver=%v game=%v events=%v",before==after,reflect.equal(initial.frame,unchanged.frame),same_events));return -13
+  gd.print(fmt.tprintf("REDIRECT_PRESERVE solver=%v game=%v events=%v",before==after,reflect.equal(initial.frame,unchanged.frame),same_events));return -13
  }
  new_input,new_input_found:=r.read_input(&s.client.timeline,head)
  if old_input_found!=new_input_found || (old_input_found && !reflect.equal(old_input,new_input)){return -16}
@@ -87,7 +87,7 @@ replay_box3d_probe_redirect :: proc(self:^ReplayBox3d)->gd.Int{
  ph.owner_context_destroy(&binding)
  // This is a real requested free; exact retained Lease data owns the block.
  mem.free(data,alloc);source_released=true
- gd.print_str("REDIRECT_FIXTURE candidate_context_failed=true allocation_failed=true connection_allocation_failed_after_metadata=true self_owner_capacity_failed=true old_pair_preserved=true same_authority_committed=true source_free_requested=true")
+ gd.print("REDIRECT_FIXTURE candidate_context_failed=true allocation_failed=true connection_allocation_failed_after_metadata=true self_owner_capacity_failed=true old_pair_preserved=true same_authority_committed=true source_free_requested=true")
  return 0
 }
 @(gd_method)
@@ -108,7 +108,7 @@ replay_box3d_probe_close :: proc(self:^ReplayBox3d)->gd.Int{
  if slice_close(self)!=.None{return -6}
  native,_:=b.engine_allocation_stats();wrapper,_:=b.snapshot_allocation_stats();a,_:=meter.category_stats(bg.CATEGORY_REPLAY_CORE);z,_:=meter.category_stats(bg.CATEGORY_REPLAY_PROVIDER)
  if native.live_bytes!=0 || wrapper.live_bytes!=0 || a.live_bytes+z.live_bytes!=0{return -7}
- gd.print_str("REDIRECT_FIXTURE source_retained_until_teardown=true declined_drop_tombstone=true retry_exactly_once=true native0=true wrapper0=true meter0=true")
+ gd.print("REDIRECT_FIXTURE source_retained_until_teardown=true declined_drop_tombstone=true retry_exactly_once=true native0=true wrapper0=true meter0=true")
  return 0
 }
 
@@ -130,14 +130,14 @@ replay_box3d_probe_archive :: proc(self:^ReplayBox3d)->gd.Int{
  if !unchanged{return -35}
  ledger_after,after_status:=b.host_ledger_get(contract.cookie);if after_status!=.Ok{return -36}
  balanced:=ledger_before.engine_live_bytes==ledger_after.engine_live_bytes && ledger_before.snapshot_live_bytes==ledger_after.snapshot_live_bytes && ledger_before.host_live_bytes==ledger_after.host_live_bytes && ledger_before.host_reserved_bytes==ledger_after.host_reserved_bytes && ledger_before.owner_count==ledger_after.owner_count
- gd.print_str(fmt.tprintf("REDIRECT_ARCHIVE_BALANCE balanced=%v source_pair_preserved=%v before=%v after=%v",balanced,unchanged,ledger_before,ledger_after))
+ gd.print(fmt.tprintf("REDIRECT_ARCHIVE_BALANCE balanced=%v source_pair_preserved=%v before=%v after=%v",balanced,unchanged,ledger_before,ledger_after))
  return balanced?0:-37
 }
 probe_archive_owned :: proc(self:^ReplayBox3d)->gd.Int{
  source:=&self.state.session
  prepared:auth.Prepared;unsupported_lease:auth.Lease
  if rgd.session_takeover(source,&prepared,&unsupported_lease)!=.Invalid_Config || rgd.session_rejoin(source,&unsupported_lease)!=.Invalid_Config{return -38}
- gd.print_str("REDIRECT_FIXTURE sdk_takeover_unsupported=true sdk_authority_rejoin_unsupported=true")
+ gd.print("REDIRECT_FIXTURE sdk_takeover_unsupported=true sdk_authority_rejoin_unsupported=true")
  // Each simultaneously live runner has its own bounded allocation-entry table;
  // every context remains charged to the same process-wide Native ledger.
  scope,scope_status:=meter.create(bg.service_get(),bg.CATEGORY_REPLAY_PROVIDER);if scope_status!=bg.OK{return -20}
@@ -161,21 +161,21 @@ probe_archive_owned :: proc(self:^ReplayBox3d)->gd.Int{
  defer rgd.session_close(resumed)
  owned:=rgd.Session_Ownership{allocator={allocator_owner.owner,alloc.data},container={context_owner.owner,resumed},allocation_base=resumed,allocation_bytes=size_of(resumed^)}
  options:=rgd.SESSION_OPTIONS;options.role=.Server;options.port=u16(gd.env_int("B3_PORT",49660)+1);options.network=source.server.cfg
- gd.print_str(fmt.tprintf("REDIRECT_ARCHIVE_PRE cp_ready=%v cp_content=%d opt_content=%d cp_hz=%d opt_hz=%d contract=%d timing=%v",cp.ready,cp.header.content,options.network.content,cp.settings.hz,options.network.hz,cp.header.contract,source.server.model.action_timing))
+ gd.print(fmt.tprintf("REDIRECT_ARCHIVE_PRE cp_ready=%v cp_content=%d opt_content=%d cp_hz=%d opt_hz=%d contract=%d timing=%v",cp.ready,cp.header.content,options.network.content,cp.settings.hz,options.network.hz,cp.header.contract,source.server.model.action_timing))
  resume_error:=rgd.session_resume(resumed,&cp,model,options,{epoch=source.server.cfg.epoch+1,local_seat=0},allocator=alloc,ownership=owned)
  if resume_error!=.None{
-  gd.print_str(fmt.tprintf("REDIRECT_ARCHIVE_ERROR resume=%v frame=%v native=%v",resume_error,resumed.server.frame_error,self.state.codec.last_native_status))
+  gd.print(fmt.tprintf("REDIRECT_ARCHIVE_ERROR resume=%v frame=%v native=%v",resume_error,resumed.server.frame_error,self.state.codec.last_native_status))
   return -5
  }
  path:=fmt.tprintf("%s/archive.rpl",gd.env_string("B3_FIXTURE_OUTPUT","/tmp"))
- saved:=rgd.session_save(resumed,path);if saved.error!=.None{gd.print_str(fmt.tprintf("REDIRECT_ARCHIVE_SAVE error=%v",saved));return -6}
+ saved:=rgd.session_save(resumed,path);if saved.error!=.None{gd.print(fmt.tprintf("REDIRECT_ARCHIVE_SAVE error=%v",saved));return -6}
  // The durable codec retains its own context after the source runtime closes.
  if rgd.session_close(resumed)!=.None{return -9}
  decoded:net.Checkpoint(common.Game,common.Control,common.Action,2)
  read:=storage.checkpoint_read(&decoded,model,path,source.server.cfg.content,allocator=alloc)
- if read.error!=.None{gd.print_str(fmt.tprintf("REDIRECT_ARCHIVE_READ error=%v",read));return -7}
+ if read.error!=.None{gd.print(fmt.tprintf("REDIRECT_ARCHIVE_READ error=%v",read));return -7}
  if !reflect.equal(decoded.frame,cp.frame){return -8};net.checkpoint_destroy(&decoded)
  if rgd.session_close(resumed)!=.None{return -9}
- gd.print_str("REDIRECT_FIXTURE owned_archive_capture_resume_save_read=true source_model_and_cache_preserved=true")
+ gd.print("REDIRECT_FIXTURE owned_archive_capture_resume_save_read=true source_model_and_cache_preserved=true")
  return 0
 }

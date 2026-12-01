@@ -177,7 +177,7 @@ slopball_ready :: proc(self: ^Slopball) {
     // count can change: here (single mode seats only me) and on each join's
     // authority consequence (slopball_player_joined_then).
     slopball_try_start(self)
-    gd.print_str("SB_UI_READY")
+    gd.print("SB_UI_READY")
 }
 
 slopball_try_start :: proc(self: ^Slopball) {
@@ -228,7 +228,7 @@ slopball_process :: proc(self: ^Slopball, delta: f64) {
     // LEVEL and the spawn half below fires per entity, so the edge is computed
     // here, from two reads of the level, and needs no bool on this struct.
     if was != .Playing && phase == .Playing {
-        gd.print_str("SB_STARTED")
+        gd.print("SB_STARTED")
     }
 }
 
@@ -236,7 +236,7 @@ slopball_process :: proc(self: ^Slopball, delta: f64) {
 
 @(gd_half)
 slopball_welcomed :: proc(self: ^Slopball, me: knet.Player_Id) {
-    gd.print_str(fmt.tprintf("SB_SEATED me=%d", u64(me)))
+    gd.print(fmt.tprintf("SB_SEATED me=%d", u64(me)))
 }
 
 // The join's authority consequence: word the arrival, field a drop-in kicker,
@@ -262,14 +262,14 @@ slopball_player_joined_then :: proc(self: ^Slopball, id: knet.Player_Id, rejoin:
 slopball_player_left_then :: proc(self: ^Slopball, id: knet.Player_Id) {
     if self.ball != nil && ksess.session_owner_of(&self.ses, self.ball_id) == id {
         ksess.session_set_owner(&self.ses, self.ball_id, self.ses.me)
-        gd.print_str("SB_BALL_RECLAIMED")
+        gd.print("SB_BALL_RECLAIMED")
     }
 }
 
 @(gd_half)
 slopball_host_left :: proc(self: ^Slopball) {
     kui.lobby_set_status(&self.boot.ui, "The host left — this match is over")
-    gd.print_str("SB_HOST_LEFT")
+    gd.print("SB_HOST_LEFT")
 }
 
 // The world reached this peer — and the ball's INITIAL dress: adopt the
@@ -314,7 +314,7 @@ slopball_entity_spawned :: proc(self: ^Slopball, id: knet.Net_Id, type: ksess.En
     // frame= pairs with SB_SENT (the spawn site's receipt): on the host they
     // are EQUAL — born at the send, not the next pump. was= is the pose the
     // body held until now (the scene default), the proof the dress mattered.
-    gd.print_str(
+    gd.print(
         fmt.tprintf(
             "SB_SPAWN id=%d mine=%v frame=%d was=%.0f,%.0f",
             u32(id),
@@ -332,18 +332,18 @@ slopball_owner_changed :: proc(self: ^Slopball, id: knet.Net_Id, owner: knet.Pla
 
     if id == self.ball_id {
         seat_ball(self, owner)
-        gd.print_str(fmt.tprintf("SB_BALL_OWNER player=%d", u64(owner)))
+        gd.print(fmt.tprintf("SB_BALL_OWNER player=%d", u64(owner)))
     }
 }
 
 @(gd_half)
 slopball_join_denied :: proc(self: ^Slopball, reason: ksess.Deny_Reason) {
-    gd.print_str(fmt.tprintf("SB_DENIED reason=%v", reason))
+    gd.print(fmt.tprintf("SB_DENIED reason=%v", reason))
 }
 
 @(gd_half)
 slopball_join_failed :: proc(self: ^Slopball) {
-    gd.print_str("SB_JOIN_FAILED")
+    gd.print("SB_JOIN_FAILED")
 }
 
 // seat_ball — the Puppet handoff: whoever the session names, that peer's
@@ -355,7 +355,7 @@ seat_ball :: proc(self: ^Slopball, owner: knet.Player_Id) {
 
     // The seed pose the new simulator wakes with IS this peer's current view —
     // print it at every handoff so a stale view is visible in any log.
-    gd.print_str(
+    gd.print(
         fmt.tprintf(
             "SB_SEAT owner=%d mine=%v x=%.0f y=%.0f",
             u64(owner),
@@ -377,17 +377,17 @@ seat_ball :: proc(self: ^Slopball, owner: knet.Player_Id) {
 ball_score_edge :: proc(g: ^Slopball, self: ^Ball, old, new: Score) {
     if new.l != old.l || new.r != old.r {
         kui.lobby_set_status(&g.boot.ui, fmt.tprintf("%d — %d", new.l, new.r))
-        gd.print_str(fmt.tprintf("SB_SCORE l=%d r=%d", new.l, new.r))
+        gd.print(fmt.tprintf("SB_SCORE l=%d r=%d", new.l, new.r))
     }
 
     if new.won != 0 && old.won == 0 {
         side := new.won == 1 ? "LEFT" : "RIGHT"
         kui.lobby_set_status(&g.boot.ui, fmt.tprintf("%s takes the match %d—%d", side, new.l, new.r))
-        gd.print_str(fmt.tprintf("SB_MATCH winner=%d", new.won))
+        gd.print(fmt.tprintf("SB_MATCH winner=%d", new.won))
 
         if !g.done {
             g.done = true
-            gd.print_str("SLOPBALL_DONE")
+            gd.print("SLOPBALL_DONE")
         }
     }
 }
@@ -415,7 +415,7 @@ ball_report :: proc(self: ^Slopball) {
     }
 
     bp := gd.node2d_get_position(cast(gd.Node2d)self.ball.owner)
-    gd.print_str(
+    gd.print(
         fmt.tprintf(
             "SB_BALL tick=%d x=%.0f y=%.0f kick=%d own=%d warp=%d ring=%d mine=%v body=%.0f,%.0f",
             t,

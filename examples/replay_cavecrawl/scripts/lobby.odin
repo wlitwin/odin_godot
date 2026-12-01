@@ -13,7 +13,7 @@ import storagegd "godot:replay/godot/storage"
 lobby_ready :: proc(self: ^ReplayCave) {
     gd.connect_to(self.lobby_name, "text_submitted", self.owner, "on_name_submit")
 
-    for binding in ([8][2]cstring {
+    for binding in ([8][2]string {
             {"Solo", "on_solo"},
             {"Host", "on_host"},
             {"Join", "on_join"},
@@ -27,7 +27,7 @@ lobby_ready :: proc(self: ^ReplayCave) {
             gd.get_node(self.owner, fmt.tprintf("Lobby/Panel/Column/Buttons/%s", binding[0])),
             "pressed",
             self.owner,
-            string(binding[1]),
+            binding[1],
         )
     }
 

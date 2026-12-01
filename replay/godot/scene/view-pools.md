@@ -92,7 +92,7 @@ binding := scenegd.View_Binding(Actor_UI, Actor_Rig){
         return {label}, label != nil
     },
     paint = proc(_: rawptr, rig: ^Actor_Rig, ui: Actor_UI) {
-        gd.set_text(rig.label, fmt.ctprintf("%d", ui.health))
+        gd.set_text(rig.label, fmt.tprintf("%d", ui.health))
     },
 }
 ok := scenegd.view_pool_load(&views, parent, "res://actor.tscn", 128, binding)

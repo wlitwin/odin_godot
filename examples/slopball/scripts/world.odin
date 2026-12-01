@@ -75,7 +75,7 @@ spawn_world :: proc(self: ^Slopball) {
     // Go live: ship the full world to every seated client and start the
     // per-tick delta walk (later joiners get it right behind their WELCOME).
     ksess.session_start_replicating(&self.ses)
-    gd.print_str("SB_WORLD_UP")
+    gd.print("SB_WORLD_UP")
 }
 
 // Host: one avatar for `pid`, placed on its team's side of the center line.
@@ -97,5 +97,5 @@ spawn_kicker :: proc(self: ^Slopball, pid: knet.Player_Id) {
     // Receipt: the frame this spawn was SENT on. BORN AT THE SEND means the
     // dress (SB_SPAWN, printed by slopball_entity_spawned — on the host from
     // INSIDE the send above) carries the same frame number; the acid pins it.
-    gd.print_str(fmt.tprintf("SB_SENT id=%d frame=%d", u32(kid), gd.engine_get_process_frames(gd.singleton_engine())))
+    gd.print(fmt.tprintf("SB_SENT id=%d frame=%d", u32(kid), gd.engine_get_process_frames(gd.singleton_engine())))
 }

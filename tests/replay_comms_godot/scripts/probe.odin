@@ -169,7 +169,7 @@ exercise :: proc() -> bool {
     }
 
     if !f.client.enabled || f.client.pending_count != 0 || f.client.line_count != 3 || f.client.scope_drops != 0 {
-        gd.print_str(
+        gd.print(
             fmt.tprintf(
                 "REPLAY_COMMS_RESYNC_FAIL enabled=%v pending=%d lines=%d rejected=%d retired=%d",
                 f.client.enabled,
@@ -252,8 +252,8 @@ exercise :: proc() -> bool {
         return false
     }
 
-    gd.print_str("REPLAY_COMMS_OBSERVER_ADAPTER_OK name=true identity=true no_seat=true marker_denied=true")
-    gd.print_str(
+    gd.print("REPLAY_COMMS_OBSERVER_ADAPTER_OK name=true identity=true no_seat=true marker_denied=true")
+    gd.print(
         "REPLAY_COMMS_GODOT_OK resync_delivery=true queued_echo=true next_request=true fencing=true admission=true",
     )
     return true

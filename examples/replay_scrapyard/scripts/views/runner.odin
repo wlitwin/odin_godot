@@ -47,7 +47,7 @@ scrap_runner_view_ready :: proc(self: ^ScrapRunnerView) {
         gd.variant_destroy(&value)
 
         if report.error != .None || style.id < 0 || style.id >= len(seen) || seen[style.id] {
-            gd.print_str("SCRAP_RUNNER_STYLE_INVALID duplicate/missing/out-of-range style ID")
+            gd.print("SCRAP_RUNNER_STYLE_INVALID duplicate/missing/out-of-range style ID")
             return
         }
 
@@ -74,7 +74,7 @@ scrap_runner_view_ready :: proc(self: ^ScrapRunnerView) {
     }
 
     if !self.ready {
-        gd.print_str("SCRAP_RUNNER_VIEW_INVALID required component/appearance")
+        gd.print("SCRAP_RUNNER_VIEW_INVALID required component/appearance")
         return
     }
 }
@@ -127,14 +127,13 @@ runner_view_present :: proc(self: ^ScrapRunnerView, value: display.Runner_View) 
     equipment_view_present(self.reload_view, value.reloading, reset)
     equipment_view_present(self.beacon_view, !value.alive, reset)
     name := value.name
-    text :=
-        value.name.count > 0 ? fmt.ctprintf("%s", transmute(string)name.bytes[:name.count]) : fmt.ctprintf("runner %d", value.seat)
+    text := value.name.count > 0 ? transmute(string)name.bytes[:name.count] : fmt.tprintf("runner %d", value.seat)
 
     if value.revive_percent > 0 {
-        text = fmt.ctprintf("Reviving %d%%", value.revive_percent)
+        text = fmt.tprintf("Reviving %d%%", value.revive_percent)
     }
 
-    gd.set_string(self.label, "text", string(text))
+    gd.set_string(self.label, "text", text)
 }
 
 scrap_runner_view_process :: proc(self: ^ScrapRunnerView, dt: f64) {

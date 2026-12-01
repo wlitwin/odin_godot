@@ -231,14 +231,14 @@ audio_frame :: proc(self: ^ReplayScrapyard, dt: f64) {
 
     if want != a.track {
         if a.music[want] == nil {
-            paths := [5]cstring {
+            paths := [5]string {
                 "res://assets/bgm/bgm-menu.mp3",
                 "res://assets/bgm/bgm-combat-1.mp3",
                 "res://assets/bgm/bgm-combat-2.mp3",
                 "res://assets/bgm/bgm-combat-3.mp3",
                 "res://assets/bgm/bgm-combat-over.mp3",
             }
-            a.music[want] = cast(gd.Audio_Stream)gd.load(string(paths[want]))
+            a.music[want] = cast(gd.Audio_Stream)gd.load(paths[want])
 
             if a.music[want] != nil {
                 gd.audio_stream_mp3_set_loop(cast(gd.Audio_Stream_Mp3)a.music[want], true)
@@ -252,7 +252,7 @@ audio_frame :: proc(self: ^ReplayScrapyard, dt: f64) {
             gd.audio_stream_player_set_stream(a.deck[a.active], a.music[want])
             gd.audio_stream_player_set_volume_db(a.deck[a.active], -80)
             gd.audio_stream_player_play(a.deck[a.active], 0)
-            gd.print_str(fmt.tprintf("RSY_MUSIC track=%d", want))
+            gd.print(fmt.tprintf("RSY_MUSIC track=%d", want))
         }
     }
 

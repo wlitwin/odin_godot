@@ -52,7 +52,7 @@ steam_probe_ready :: proc(self: ^SteamProbe) {
 }
 
 fail :: proc(self: ^SteamProbe, why: cstring) {
-    gd.print_str(fmt.tprintf("REPLAY_STEAM_CONTRACT_FAIL role=%s %s", self.role, why))
+    gd.print(fmt.tprintf("REPLAY_STEAM_CONTRACT_FAIL role=%s %s", self.role, why))
     self.done = true
     gd.scene_tree_quit(gd.get_tree(self.owner), 1)
 }
@@ -161,7 +161,7 @@ steam_probe_process :: proc(self: ^SteamProbe, dt: f64) {
     }
 
     if self.received == 3 && elapsed > (self.role == "host" ? 3200 : 2000) {
-        gd.print_str(fmt.tprintf("REPLAY_STEAM_CONTRACT_OK role=%s large=65536 modes=2 pending_copy=true", self.role))
+        gd.print(fmt.tprintf("REPLAY_STEAM_CONTRACT_OK role=%s large=65536 modes=2 pending_copy=true", self.role))
         self.done = true
         gd.scene_tree_quit(gd.get_tree(self.owner), 0)
     }

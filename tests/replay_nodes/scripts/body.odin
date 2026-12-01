@@ -223,7 +223,7 @@ when !LEGACY {
             assert(error == .None && empty.sequence == 0 && gd.rigid_body3d_is_freeze_enabled(node))
         }
 
-        gd.print_str(
+        gd.print(
             "REPLAY_BODY_BINDINGS_OK dimensions=2,3 authored_offset=true transfer=true cuts=true fence=true epoch=true pause=true",
         )
     }

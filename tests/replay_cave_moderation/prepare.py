@@ -32,7 +32,7 @@ patch(r'if\s+auth\.service_init\(\s*&self\.service,\s*record,\s*db\.commit,\s*&s
   control_wire.send=proc(raw:rawptr,to:tr.Peer_Id,channel:tr.Channel,bytes:[]u8)->tr.Send_Result {
    self:=cast(^ReplayMigrationCoordinator)raw
    meta,_,report:=sc.inspect(bytes[:len(bytes)-32])
-   if report.error==.None && meta.kind==auth.RPC_REMOVE_REPLY {gd.print_str("MODERATION_REPLY_DROPPED");return .Sent}
+   if report.error==.None && meta.kind==auth.RPC_REMOVE_REPLY {gd.print("MODERATION_REPLY_DROPPED");return .Sent}
    return tr.send(&self.wire,to,channel,bytes)
   }
   control_wire.receive=proc(raw:rawptr,dst:[]u8)->tr.Received {return tr.receive(&(cast(^ReplayMigrationCoordinator)raw).wire,dst)}

@@ -51,7 +51,7 @@ mods_load :: proc(catalog: ^content.Catalog) {
     dir := gd.dir_access_open(path)
 
     if dir == nil {
-        gd.print_str("RSY_MODS_SKIP directory")
+        gd.print("RSY_MODS_SKIP directory")
         return
     }
 
@@ -76,7 +76,7 @@ mods_load :: proc(catalog: ^content.Catalog) {
         count += 1
 
         if count > 32 {
-            gd.print_str("RSY_MODS_SKIP file limit")
+            gd.print("RSY_MODS_SKIP file limit")
             break
         }
 
@@ -84,19 +84,19 @@ mods_load :: proc(catalog: ^content.Catalog) {
         defer delete(bytes)
 
         if err != .None {
-            gd.print_str(fmt.tprintf("RSY_MODS_SKIP file=%s read=%v", name, err))
+            gd.print(fmt.tprintf("RSY_MODS_SKIP file=%s read=%v", name, err))
             continue
         }
 
         applied := mods.apply(catalog, bytes)
 
         if applied.error != .None {
-            gd.print_str(fmt.tprintf("RSY_MODS_SKIP file=%s reason=%v", name, applied.error))
+            gd.print(fmt.tprintf("RSY_MODS_SKIP file=%s reason=%v", name, applied.error))
             continue
         }
 
         n := applied.counts
-        gd.print_str(
+        gd.print(
             fmt.tprintf(
                 "RSY_MODS file=%s guns=%d mobs=%d st=%d co=%d ab=%d",
                 name,

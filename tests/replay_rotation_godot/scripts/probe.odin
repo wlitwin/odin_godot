@@ -85,13 +85,13 @@ exercise2 :: proc(self: ^RotationProbe) -> bool {
     physical := scenegd.body2_read(body)
 
     if !near2(physical.linear, {5, 7}) || abs(physical.angular - 0.8) > 0.001 {
-        gd.print_str("ROTATION_FAIL 2d velocity write")
+        gd.print("ROTATION_FAIL 2d velocity write")
         return false
     }
 
     if !near2(gd.node2d_get_global_position(skin), first) ||
        abs(f32(gd.node2d_get_global_rotation(skin)) - angle) > 0.001 {
-        gd.print_str("ROTATION_FAIL 2d skin continuity")
+        gd.print("ROTATION_FAIL 2d skin continuity")
         return false
     }
 
@@ -103,7 +103,7 @@ exercise2 :: proc(self: ^RotationProbe) -> bool {
 
     if !near2(gd.node2d_get_global_position(skin), expected) ||
        abs(f32(gd.node2d_get_global_rotation(skin)) - 0.4) > 0.001 {
-        gd.print_str("ROTATION_FAIL 2d half-life")
+        gd.print("ROTATION_FAIL 2d half-life")
         return false
     }
 
@@ -112,7 +112,7 @@ exercise2 :: proc(self: ^RotationProbe) -> bool {
     }
 
     if scenegd.body2_read(body) != physical {
-        gd.print_str("ROTATION_FAIL 2d presentation changed solver")
+        gd.print("ROTATION_FAIL 2d presentation changed solver")
         return false
     }
 
@@ -123,7 +123,7 @@ exercise2 :: proc(self: ^RotationProbe) -> bool {
     }
 
     if !near2(gd.node2d_get_position(skin), {3, 4}) || abs(f32(gd.node2d_get_rotation(skin)) - 0.2) > 0.001 {
-        gd.print_str("ROTATION_FAIL 2d epoch cut")
+        gd.print("ROTATION_FAIL 2d epoch cut")
         return false
     }
 
@@ -133,7 +133,7 @@ exercise2 :: proc(self: ^RotationProbe) -> bool {
         return false
     }
 
-    gd.print_str(
+    gd.print(
         "ROTATION_BODY2_OK continuity=true offset=true half_life=true physics_unchanged=true epoch_cut=true observer_not_publishing=true",
     )
     return true
@@ -183,12 +183,12 @@ exercise3 :: proc(self: ^RotationProbe) -> bool {
     physical := scenegd.body3_read(body)
 
     if !near3(physical.linear, {0.2, 0.3, 0.4}) || !near3(physical.angular, {0, 0.8, 0}) {
-        gd.print_str("ROTATION_FAIL 3d velocity write")
+        gd.print("ROTATION_FAIL 3d velocity write")
         return false
     }
 
     if !near3(gd.node3d_get_global_position(skin), first) || !orientation(global_rotation(skin), angle) {
-        gd.print_str("ROTATION_FAIL 3d skin continuity")
+        gd.print("ROTATION_FAIL 3d skin continuity")
         return false
     }
 
@@ -199,7 +199,7 @@ exercise3 :: proc(self: ^RotationProbe) -> bool {
     expected := [3]f32{1.1, 2, 3} + gd.quaternion_multiply(transmute(gd.Quaternion)yaw(0.2), origin)
 
     if !near3(gd.node3d_get_global_position(skin), expected) || !orientation(global_rotation(skin), yaw(0.4)) {
-        gd.print_str(
+        gd.print(
             fmt.tprintf(
                 "ROTATION_FAIL 3d half-life actual=%v expected=%v",
                 gd.node3d_get_global_position(skin),
@@ -214,7 +214,7 @@ exercise3 :: proc(self: ^RotationProbe) -> bool {
     }
 
     if scenegd.body3_read(body) != physical {
-        gd.print_str("ROTATION_FAIL 3d presentation changed solver")
+        gd.print("ROTATION_FAIL 3d presentation changed solver")
         return false
     }
 
@@ -226,7 +226,7 @@ exercise3 :: proc(self: ^RotationProbe) -> bool {
 
     if !near3(gd.node3d_get_position(skin), origin) ||
        !orientation(transmute([4]f32)gd.node3d_get_quaternion(skin), yaw(0.2)) {
-        gd.print_str("ROTATION_FAIL 3d epoch cut")
+        gd.print("ROTATION_FAIL 3d epoch cut")
         return false
     }
 
@@ -236,7 +236,7 @@ exercise3 :: proc(self: ^RotationProbe) -> bool {
         return false
     }
 
-    gd.print_str(
+    gd.print(
         "ROTATION_BODY3_OK continuity=true offset=true half_life=true physics_unchanged=true epoch_cut=true observer_not_publishing=true",
     )
     return true
@@ -263,9 +263,9 @@ rotation_probe_process :: proc(self: ^RotationProbe, _: f64) {
             orientation(p3.rotation, yaw(0.4))
 
         if self.ok {
-            gd.print_str("REPLAY_ROTATION_GODOT_OK solver_caught_up=true")
+            gd.print("REPLAY_ROTATION_GODOT_OK solver_caught_up=true")
         } else {
-            gd.print_str("ROTATION_FAIL deferred solver pose")
+            gd.print("ROTATION_FAIL deferred solver pose")
         }
     }
 

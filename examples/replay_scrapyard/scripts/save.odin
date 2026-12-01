@@ -65,7 +65,7 @@ resume_run :: proc(self: ^ReplayScrapyard, options: rgd.Session_Options) -> net.
     defer delete(bytes)
 
     if result.error != .None {
-        gd.print_str(fmt.tprintf("RSY_SAVE_ERROR load=%v network=%v", result.error, result.network))
+        gd.print(fmt.tprintf("RSY_SAVE_ERROR load=%v network=%v", result.error, result.network))
         return .Invalid_Checkpoint
     }
 
@@ -79,19 +79,19 @@ resume_run :: proc(self: ^ReplayScrapyard, options: rgd.Session_Options) -> net.
     if options.role == .Server {
         seat = 0
     } else if !found || seat == 0 {
-        gd.print_str("RSY_SAVE_ERROR identity")
+        gd.print("RSY_SAVE_ERROR identity")
         return .Invalid_Input
     }
 
     for player in cp.frame.state.players {
         if !a.bundle_has(&bundle, player.spray.image) {
-            gd.print_str("RSY_SAVE_ERROR load=Codec missing asset")
+            gd.print("RSY_SAVE_ERROR load=Codec missing asset")
             return .Invalid_Checkpoint
         }
     }
 
     if installed := a.bundle_install(&bundle, &self.assets.cache, scenegd.asset_png_valid); installed != .None {
-        gd.print_str(fmt.tprintf("RSY_SAVE_ERROR load=Codec assets=%v", installed))
+        gd.print(fmt.tprintf("RSY_SAVE_ERROR load=Codec assets=%v", installed))
         return .Invalid_Checkpoint
     }
 
@@ -130,8 +130,8 @@ resume_run :: proc(self: ^ReplayScrapyard, options: rgd.Session_Options) -> net.
         }
     }
 
-    gd.print_str(fmt.tprintf("RSY_RUN_ASSETS_RESTORED count=%d bytes=%d", bundle.count, self.assets.cache.bytes))
-    gd.print_str(
+    gd.print(fmt.tprintf("RSY_RUN_ASSETS_RESTORED count=%d bytes=%d", bundle.count, self.assets.cache.bytes))
+    gd.print(
         fmt.tprintf(
             "RSY_RUN_RESTORED tick=%d epoch=%d hash=%d",
             installed.tick,
@@ -190,9 +190,7 @@ replay_scrapyard_save_run :: proc(self: ^ReplayScrapyard) -> bool {
         )
 
         if encoded_result.error != .None {
-            gd.print_str(
-                fmt.tprintf("RSY_SAVE_ERROR encode=%v network=%v", encoded_result.error, encoded_result.network),
-            )
+            gd.print(fmt.tprintf("RSY_SAVE_ERROR encode=%v network=%v", encoded_result.error, encoded_result.network))
             return false
         }
 
@@ -211,13 +209,13 @@ replay_scrapyard_save_run :: proc(self: ^ReplayScrapyard) -> bool {
     )
 
     if result.error != .None {
-        gd.print_str(fmt.tprintf("RSY_SAVE_ERROR write=%v network=%v", result.error, result.network))
+        gd.print(fmt.tprintf("RSY_SAVE_ERROR write=%v network=%v", result.error, result.network))
         return false
     }
 
     record.saved_tick, record.saved_hash, record.ok =
         frame.tick, replay_scrapyard_probe_hash(self, gd.Int(frame.tick)), true
-    gd.print_str(fmt.tprintf("RSY_RUN_SAVED tick=%d hash=%d", record.saved_tick, record.saved_hash))
+    gd.print(fmt.tprintf("RSY_RUN_SAVED tick=%d hash=%d", record.saved_tick, record.saved_hash))
     return true
 }
 

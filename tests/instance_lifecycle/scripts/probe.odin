@@ -25,7 +25,7 @@ accessor_after: [16]i64
 signal_calls: [16]i64
 
 lifetime_probe_ready :: proc(self: ^LifetimeProbe) {
-    gd.print_str(fmt.tprintf("LIFETIME_READY %d", self.case_id))
+    gd.print(fmt.tprintf("LIFETIME_READY %d", self.case_id))
 }
 
 lifetime_probe_exit_tree :: proc(self: ^LifetimeProbe) {
@@ -52,7 +52,7 @@ lifetime_probe_finalize :: proc(self: ^LifetimeProbe) {
         self.payload != nil &&
         gd.get_string(cast(gd.Object)self.payload, "resource_name", context.temp_allocator) == "retained",
     )
-    gd.print_str(
+    gd.print(
         fmt.tprintf(
             "LIFETIME_FINAL %d exits=%d unregisters=%d child=%d resource=%d",
             self.case_id,

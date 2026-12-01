@@ -75,18 +75,18 @@ Code_Rendezvous :: struct {
 // Host side: register the ALREADY-BOUND ENet port under a fresh code. Call
 // after begin_host succeeded; poll until .Ready, then show code_room to the
 // humans. `room` reserves a code when free (succession pre-arranges).
-code_host_open :: proc(cr: ^Code_Rendezvous, url: cstring, udp_port: int, room: string = "") -> bool {
+code_host_open :: proc(cr: ^Code_Rendezvous, url: string, udp_port: int, room: string = "") -> bool {
     return _code_open(cr, url, udp_port, room, true)
 }
 
 // Joiner side: trade `code` for the host's endpoint. Poll until .Ready, then
 // code_endpoint feeds begin_join — the rest is a normal ENet join.
-code_join_open :: proc(cr: ^Code_Rendezvous, url: cstring, code: string) -> bool {
+code_join_open :: proc(cr: ^Code_Rendezvous, url: string, code: string) -> bool {
     return _code_open(cr, url, 0, code, false)
 }
 
 @(private = "file")
-_code_open :: proc(cr: ^Code_Rendezvous, url: cstring, udp_port: int, room: string, is_host: bool) -> bool {
+_code_open :: proc(cr: ^Code_Rendezvous, url: string, udp_port: int, room: string, is_host: bool) -> bool {
     code_close(cr)
     ws := gd.new_web_socket_peer()
 
@@ -95,7 +95,7 @@ _code_open :: proc(cr: ^Code_Rendezvous, url: cstring, udp_port: int, room: stri
     }
 
     gd.ref_counted_init_ref(ws)
-    gurl := gd.new_string_odin(string(url))
+    gurl := gd.new_string_odin(url)
     defer gd.free_string(gurl)
     tls: gd.Tls_Options // zero = defaults (system CAs for wss://; ws:// ignores it)
 
@@ -122,9 +122,10 @@ code_room :: proc(cr: ^Code_Rendezvous) -> string {
     return string(cr.code[:cr.code_len])
 }
 
-// Joiner, at .Ready: where the host lives — hand it to begin_join.
-code_endpoint :: proc(cr: ^Code_Rendezvous) -> (ip: cstring, port: int) {
-    return fmt.ctprintf("%s", string(cr.host_ip[:cr.ip_len])), cr.host_port
+// Joiner, at .Ready: where the host lives — hand it to begin_join. `ip` views
+// `cr`'s own buffer, which stays valid until the next code_host_open/code_join_open.
+code_endpoint :: proc(cr: ^Code_Rendezvous) -> (ip: string, port: int) {
+    return string(cr.host_ip[:cr.ip_len]), cr.host_port
 }
 
 // Pump the rendezvous. `wire` lets the HOST punch a joiner's observed
@@ -264,7 +265,7 @@ _code_packet :: proc(cr: ^Code_Rendezvous, wire: ^Session_Wire) {
             return // joiner claimed no port: LAN/direct case, nothing to punch
         }
 
-        wire_punch(wire, fmt.ctprintf("%s", ip), udp)
+        wire_punch(wire, ip, udp)
     case "error":
         rbuf: [16]u8
         reason := _dict_str(&d, "reason", rbuf[:])

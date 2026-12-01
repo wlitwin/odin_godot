@@ -243,9 +243,9 @@ succession_raise :: proc(sc: ^Succession, wire: ^Session_Wire) -> bool {
     case .Web_Room:
         // Copy the reservation OUT before touching the transport — raising
         // re-inits the session, which frees successor_info under the slice.
-        room := fmt.ctprintf("%s", rv.code)
+        room := strings.clone(rv.code, context.temp_allocator)
         web_close(wire)
-        return begin_host_web(wire, fmt.ctprintf("%s", sc.signal_url), sc.name, room = room)
+        return begin_host_web(wire, sc.signal_url, sc.name, room = room)
     case .Native_Addr:
         return begin_host(wire, succ_port(sc.base_port, wire.ses.me), sc.name, 32)
     case .None:
@@ -263,9 +263,9 @@ succession_dial :: proc(sc: ^Succession, wire: ^Session_Wire, rv: Rendezvous) ->
     switch rv.kind {
     case .Web_Room:
         web_close(wire) // fold the previous knock (idempotent on a cold wire)
-        return begin_join_web(wire, fmt.ctprintf("%s", sc.signal_url), fmt.ctprintf("%s", rv.code), sc.token, sc.name)
+        return begin_join_web(wire, sc.signal_url, rv.code, sc.token, sc.name)
     case .Native_Addr:
-        return begin_join(wire, fmt.ctprintf("%s", rv.addr), rv.port, sc.token, sc.name)
+        return begin_join(wire, rv.addr, rv.port, sc.token, sc.name)
     case .None:
     }
 

@@ -90,7 +90,7 @@ replay_claimball_ready :: proc(self: ^ReplayClaimball) {
         scenegd.nodes_load(&self.ball, self.owner, "res://views/ball.tscn", 1)
 
     if !self.views_ready || !co.init(&self.comms) || !dg.init(&self.diagnostics) {
-        gd.print_str("REPLAY_CLAIMBALL_FAIL views/social")
+        gd.print("REPLAY_CLAIMBALL_FAIL views/social")
         return
     }
 
@@ -107,7 +107,7 @@ replay_claimball_ready :: proc(self: ^ReplayClaimball) {
     }
 
     ui_frame(self)
-    gd.print_str("REPLAY_CLAIMBALL_UI_READY")
+    gd.print("REPLAY_CLAIMBALL_UI_READY")
 }
 
 connect_pitch :: proc(self: ^ReplayClaimball, launch: shellgd.Launch) {
@@ -149,7 +149,7 @@ connect_pitch :: proc(self: ^ReplayClaimball, launch: shellgd.Launch) {
         return
     }
 
-    opts.address = fmt.ctprintf("%s", host)
+    opts.address = host
     opts.port = u16(port)
     opts.token = token
     opts.latency_ms = u32(shellgd.setting_int(SHELL, "latency", 0))
@@ -191,7 +191,7 @@ connect_pitch :: proc(self: ^ReplayClaimball, launch: shellgd.Launch) {
         self,
         launch.resume ? "Saved match restored." : opts.role == .Client || opts.role == .Observer ? "Joining the pitch…" : "Pitch open — invite players, then start.",
     )
-    gd.print_str("REPLAY_CLAIMBALL_READY")
+    gd.print("REPLAY_CLAIMBALL_READY")
 }
 
 effect_policy :: proc(e: game.Net_Event) -> v.Policy {
@@ -336,13 +336,13 @@ replay_claimball_process :: proc(self: ^ReplayClaimball, dt: f64) {
                 }
 
                 _, second := issue(self, game.Action{spike = true})
-                gd.print_str(fmt.tprintf("RCB_SPIKE_SENT tick=%d sequence=%d second=%v", f.tick, seq, second))
+                gd.print(fmt.tprintf("RCB_SPIKE_SENT tick=%d sequence=%d second=%v", f.tick, seq, second))
             }
         }
     }
 
     if err := frame_session(self, dt, control); err != .None {
-        gd.print_str(
+        gd.print(
             fmt.tprintf(
                 "REPLAY_CLAIMBALL_FAIL frame=%v room=%v clock_poisoned=%v lease_poisoned=%v lease_now=%d deadline=%d client=%v head=%d confirmed=%d control=%v",
                 err,
@@ -366,7 +366,7 @@ replay_claimball_process :: proc(self: ^ReplayClaimball, dt: f64) {
     if !self.session.authority && self.session.client.resync_notice.serial > self.resync_seen {
         notice := self.session.client.resync_notice
         self.resync_seen = notice.serial
-        gd.print_str(
+        gd.print(
             fmt.tprintf(
                 "RCB_RESYNC reason=%v head=%d confirmed=%d facts=%d incoming=%d dropped_seconds=%.6f",
                 notice.reason,
@@ -384,7 +384,7 @@ replay_claimball_process :: proc(self: ^ReplayClaimball, dt: f64) {
         self.smoothing, self.claim = {}, {}
         self.name_submitted = false
         self.name_sequence = 0
-        gd.print_str(fmt.tprintf("RCB_SEATED seat=%d reset=%d", self.session.client.seat, self.reset_seen))
+        gd.print(fmt.tprintf("RCB_SEATED seat=%d reset=%d", self.session.client.seat, self.reset_seen))
     }
 
     if !self.session.authority && self.session.client.correction.serial > self.correction_seen {
@@ -443,7 +443,7 @@ replay_claimball_process :: proc(self: ^ReplayClaimball, dt: f64) {
                 self.name_submitted = false
             }
 
-            gd.print_str(fmt.tprintf("RCB_ACTION sequence=%d applied=%v reason=%v", e.sequence, e.applied, e.reason))
+            gd.print(fmt.tprintf("RCB_ACTION sequence=%d applied=%v reason=%v", e.sequence, e.applied, e.reason))
         }
 
         if e.kind != .Gameplay || e.value.round != self.view_round || change.occurrence.id.epoch != self.view_epoch {
@@ -487,7 +487,7 @@ replay_claimball_process :: proc(self: ^ReplayClaimball, dt: f64) {
                 self.remote_kicks += 1
             }
 
-            gd.print_str(
+            gd.print(
                 fmt.tprintf(
                     "RCB_KICK seat=%d tick=%d local=%v confirmed=%v",
                     e.seat,
@@ -499,7 +499,7 @@ replay_claimball_process :: proc(self: ^ReplayClaimball, dt: f64) {
         }
 
         if e.value.kind == .Spike && self.session.authority {
-            gd.print_str(fmt.tprintf("RCB_SPIKE seat=%d tick=%d", e.seat, change.occurrence.id.tick))
+            gd.print(fmt.tprintf("RCB_SPIKE seat=%d tick=%d", e.seat, change.occurrence.id.tick))
         }
 
         if e.value.kind == .Spike && e.seat == seat {
@@ -517,7 +517,7 @@ replay_claimball_process :: proc(self: ^ReplayClaimball, dt: f64) {
             if node, found := scenegd.nodes_get(&self.ball, 1);
                found && p.length_sq2(gd.node2d_get_position(node) - self.spike_from) > 12 * 12 {
                 self.spike_visible = true
-                gd.print_str(
+                gd.print(
                     fmt.tprintf(
                         "RCB_SPIKE_LOCAL ticks=%d ms=%d acknowledged=%v",
                         f.tick - self.spike_at_tick,
@@ -534,7 +534,7 @@ replay_claimball_process :: proc(self: ^ReplayClaimball, dt: f64) {
 
         if count > self.goal_seen {
             self.goal_seen = count
-            gd.print_str(fmt.tprintf("RCB_SCORE left=%d right=%d winner=%d", score.left, score.right, score.winner))
+            gd.print(fmt.tprintf("RCB_SCORE left=%d right=%d winner=%d", score.left, score.right, score.winner))
         }
 
         if score.winner != 0 && !self.done {
@@ -549,7 +549,7 @@ replay_claimball_process :: proc(self: ^ReplayClaimball, dt: f64) {
 
         if finish && shellgd.setting_int(SHELL, "test", 0) == 1 {
             stats := self.session.authority ? self.session.server.stats : self.session.client.stats
-            gd.print_str(
+            gd.print(
                 fmt.tprintf(
                     "RCB_RESULT authority=%v left=%d right=%d winner=%d x=%.3f y=%.3f vx=%.6f vy=%.6f tick=%d kicks=%d spikes=%d local_kicks=%d speculative_kicks=%d remote_kicks=%d local_canceled=%d remote_canceled=%d accepted=%d rejected=%d",
                     self.session.authority,
@@ -572,7 +572,7 @@ replay_claimball_process :: proc(self: ^ReplayClaimball, dt: f64) {
                     self.spike_rejected,
                 ),
             )
-            gd.print_str(
+            gd.print(
                 fmt.tprintf(
                     "RCB_METRICS corrections=%d replayed=%d ball_corrections=%d ball_error_sum=%.3f ball_error_max=%.3f rx_bytes=%d tx_bytes=%d resyncs=%d catchups=%d",
                     stats.corrections,
@@ -586,7 +586,7 @@ replay_claimball_process :: proc(self: ^ReplayClaimball, dt: f64) {
                     stats.snapshot_catchups,
                 ),
             )
-            gd.print_str(
+            gd.print(
                 fmt.tprintf(
                     "RCB_GROUP predicted_members=%d max_claim=%.3f fast_far=%d watched_samples=%d watched_error=%.6f predicted_samples=%d predicted_error=%.6f",
                     self.predicted_members,
@@ -598,7 +598,7 @@ replay_claimball_process :: proc(self: ^ReplayClaimball, dt: f64) {
                     self.predicted_error_max,
                 ),
             )
-            gd.print_str(
+            gd.print(
                 fmt.tprintf(
                     "RCB_CONTEST remote_kicks_while_claimed=%d dropped=%d duplicated=%d",
                     self.remote_kicks_while_claimed,
@@ -606,7 +606,7 @@ replay_claimball_process :: proc(self: ^ReplayClaimball, dt: f64) {
                     self.session.delay.duplicated,
                 ),
             )
-            gd.print_str(
+            gd.print(
                 fmt.tprintf(
                     "RCB_PROFILE samples=%d total_us=%d max_us=%d max_depth=%d p95_upper_us=%d p99_upper_us=%d clock_errors=%d",
                     stats.replay_samples,
@@ -618,7 +618,7 @@ replay_claimball_process :: proc(self: ^ReplayClaimball, dt: f64) {
                     stats.profile_errors,
                 ),
             )
-            gd.print_str("REPLAY_CLAIMBALL_PROCESS_OK")
+            gd.print("REPLAY_CLAIMBALL_PROCESS_OK")
             gd.scene_tree_quit(gd.get_tree(self.owner), 0)
         }
     }
@@ -630,13 +630,13 @@ replay_claimball_process :: proc(self: ^ReplayClaimball, dt: f64) {
 
         if stall > 0 {
             self.stall_injected = true
-            gd.print_str(fmt.tprintf("RCB_STALL tick=%d ms=%d", f.tick, stall))
+            gd.print(fmt.tprintf("RCB_STALL tick=%d ms=%d", f.tick, stall))
             gd.os_delay_msec(gd.singleton_os(), gd.Int(stall))
         }
     }
 
     if shellgd.setting_int(SHELL, "test", 0) == 1 && now - self.started_ms > 55000 {
-        gd.print_str("REPLAY_CLAIMBALL_FAIL timeout")
+        gd.print("REPLAY_CLAIMBALL_FAIL timeout")
         gd.scene_tree_quit(gd.get_tree(self.owner), 1)
     }
 }

@@ -81,7 +81,7 @@ advance_gameplay_session :: proc(self: ^ReplayScrapyard, dt: f64, control: game.
 
     if err := frame_session(self, dt, control); err != .None {
         if err == .Presentation && !self.session.authority {
-            gd.print_str(
+            gd.print(
                 fmt.tprintf(
                     "RSY_PRESENTATION_FAILURE %v pending_changes=%d",
                     self.session.client.presentation_failure,

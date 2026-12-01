@@ -103,7 +103,7 @@ vscode_menu_call_windows :: proc "c" (
     )
 
     if write_if_absent_w(fmt.tprintf("%s/launch.json", vsdir), launch) {
-        godot.print_str(
+        godot.print(
             fmt.tprintf(
                 "odin_godot: wrote %s/launch.json — install the C/C++ extension (ms-vscode.cpptools), open the project in VS Code, set breakpoints in .odin files, F5.",
                 vsdir,

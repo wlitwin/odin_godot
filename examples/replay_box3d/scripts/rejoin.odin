@@ -169,7 +169,7 @@ slice_initial_intents :: proc(self: ^ReplayBox3d) -> bool {
         self.planned_original[index] = next
     }
 
-    gd.print_str(
+    gd.print(
         fmt.tprintf(
             "BOX3D_SLICE_INTENT_BASELINE {{\"role\":\"%s\",\"process_generation\":%d,\"epoch\":%d,\"generation\":%d,\"serial\":%d,\"initial_baseline\":%d,\"initial_head\":%d,\"seat\":%d,\"retired\":[%s]}}",
             self.actor,
@@ -189,7 +189,7 @@ slice_initial_intents :: proc(self: ^ReplayBox3d) -> bool {
 slice_ready_log :: proc(self: ^ReplayBox3d) {
     s := &self.state.session
     generation, serial := slice_client_scope(self)
-    gd.print_str(
+    gd.print(
         fmt.tprintf(
             "BOX3D_SLICE_READY {{\"role\":\"%s\",\"epoch\":%d,\"seat\":%d,\"token_hex\":\"%s\",\"stage\":\"complete_welcome\",\"baseline\":%d,\"target\":%d,\"snapshot_every\":1,\"action_timing\":\"Receipt\",\"contract\":%d,\"game_rules\":\"%s\",\"game_schema\":\"%s\",\"process_generation\":%d,\"generation\":%d,\"serial\":%d,\"impairment\":%s}}",
             self.actor,
@@ -227,7 +227,7 @@ slice_member_running :: proc(self: ^ReplayBox3d, index: int) {
 slice_member_log :: proc(self: ^ReplayBox3d, index: int, stage: string, peer_id, generation, serial: u64) {
     s := &self.state.session
     peer := s.server.peers[index]
-    gd.print_str(
+    gd.print(
         fmt.tprintf(
             "BOX3D_SLICE_MEMBER {{\"role\":\"%s\",\"stage\":\"%s\",\"epoch\":%d,\"tick\":%d,\"seat\":%d,\"token_hex\":\"%s\",\"generation\":%d,\"serial\":%d,\"peer\":%d}}",
             self.actor,
@@ -311,7 +311,7 @@ slice_interim_exit :: proc(self: ^ReplayBox3d) -> bool {
         callbacks.pending_records == 0 &&
         callbacks.open_records == 0 &&
         callbacks.inflight_calls == 0
-    gd.print_str(
+    gd.print(
         fmt.tprintf(
             "BOX3D_SLICE_SESSION_EXIT {{\"role\":\"%s\",\"process_generation\":%d,\"epoch\":%d,\"head\":%d,\"confirmed\":%d,\"seat\":%d,\"token_hex\":\"%s\",\"generation\":%d,\"serial\":%d,\"exit_at\":%d,\"cleanup\":\"%v\",\"engine_live\":%d,\"wrapper_live\":%d,\"meter_live\":%d,\"owners_live\":%d,\"managed_callbacks_live\":%d,\"callback_status\":%d,\"ok\":%v}}",
             self.actor,

@@ -21,11 +21,11 @@ GAME_VERSION :: u16(11) // stamped into saves; bump when cave content shifts
 
 // Where the save lives; tests point it somewhere disposable via env.
 @(private = "file")
-save_path :: proc() -> cstring {
+save_path :: proc() -> string {
     p := gd.env_string("CAVE_SAVE")
 
     if p != "" {
-        return fmt.ctprintf("%s", p)
+        return p
     }
 
     return "user://cave_save.fslp"
@@ -75,7 +75,7 @@ cave_lobby_save_run :: proc(self: ^CaveLobby) {
     defer knet.writer_destroy(&w)
     ksave.save_write(&self.ses, &w, GAME_VERSION, knet.writer_bytes(&blob))
     ok := ksave.write_file(save_path(), knet.writer_bytes(&w))
-    gd.print_str(fmt.tprintf("CAVE_SAVED ok=%v bytes=%d", ok, len(knet.writer_bytes(&w))))
+    gd.print(fmt.tprintf("CAVE_SAVED ok=%v bytes=%d", ok, len(knet.writer_bytes(&w))))
     // #24: the replicated-state fingerprint at the exact moment this snapshot was
     // taken. session_state_hash walks the DELTA lane (owner-streamed x/y and
     // interpolation are excluded by construction, so it is stable across the wire
@@ -83,7 +83,7 @@ cave_lobby_save_run :: proc(self: ^CaveLobby) {
     // match, proving the save round-trips the LIVE entity state byte-for-byte —
     // the desync-forensics probe the game never had, complementing the seed
     // checksums that only cover procgen.
-    gd.print_str(fmt.tprintf("CAVE_STATE_HASH h=%d", ksess.session_state_hash(&self.ses)))
+    gd.print(fmt.tprintf("CAVE_STATE_HASH h=%d", ksess.session_state_hash(&self.ses)))
     kcomms.comms_system(&self.comms, "the run is etched in stone")
 }
 
@@ -104,20 +104,20 @@ cave_lobby_on_resume :: proc(self: ^CaveLobby) {
     switch err {
     case .No_File:
         kui.lobby_set_status(&self.boot.ui, "No saved run to resume")
-        gd.print_str("CAVE_RESUME_FAIL no-file")
+        gd.print("CAVE_RESUME_FAIL no-file")
         return
     case .Bad_Envelope, .Wrong_Version:
         kui.lobby_set_status(&self.boot.ui, "That save is from another cave")
-        gd.print_str("CAVE_RESUME_FAIL header")
+        gd.print("CAVE_RESUME_FAIL header")
         return
     case .Corrupt:
-        gd.print_str("CAVE_RESUME_FAIL snapshot")
+        gd.print("CAVE_RESUME_FAIL snapshot")
         return
     case .Ok:
     }
 
     if !read_game_blob(self, blob) {
-        gd.print_str("CAVE_RESUME_FAIL blob")
+        gd.print("CAVE_RESUME_FAIL blob")
         return
     }
 
@@ -126,10 +126,10 @@ cave_lobby_on_resume :: proc(self: ^CaveLobby) {
     // exactly the entities save_write serialized, so a match proves nothing was
     // dropped or misread across the file. (read_game_blob restored only host-local
     // caches — brains, the director — which are not on the delta lane this hashes.)
-    gd.print_str(fmt.tprintf("CAVE_STATE_HASH h=%d", ksess.session_state_hash(&self.ses)))
+    gd.print(fmt.tprintf("CAVE_STATE_HASH h=%d", ksess.session_state_hash(&self.ses)))
 
     if !gd.host(self.owner, port()) {
-        gd.print_str("CAVE_HOST_FAIL")
+        gd.print("CAVE_HOST_FAIL")
         return
     }
 
@@ -137,7 +137,7 @@ cave_lobby_on_resume :: proc(self: ^CaveLobby) {
     // to Kit explicitly so finalization can close it without starting over.
     if !netgd.transport_adopt_peer(&self.boot.wire, &netgd.ENET) {
         gd.multiplayer_clear_peer(self.owner)
-        gd.print_str("CAVE_HOST_FAIL ownership")
+        gd.print("CAVE_HOST_FAIL ownership")
         return
     }
 
@@ -162,7 +162,7 @@ cave_lobby_on_resume :: proc(self: ^CaveLobby) {
         door_open = d.open
     }
 
-    gd.print_str(
+    gd.print(
         fmt.tprintf(
             "CAVE_RESUMED me=%d players=%d entities=%d reg=%d dwellers=%d gems=%d door=%v",
             u64(self.ses.me),
@@ -176,7 +176,7 @@ cave_lobby_on_resume :: proc(self: ^CaveLobby) {
             door_open,
         ),
     )
-    gd.print_str(
+    gd.print(
         fmt.tprintf("CAVE_BLOB wave=%d ticks=%d brains=%d", self.director.wave, self.host_ticks, len(self.brains)),
     )
 }
@@ -199,7 +199,7 @@ cave_lobby_on_takeover :: proc(self: ^CaveLobby) {
 @(gd_half)
 cave_lobby_took_over :: proc(self: ^CaveLobby, r: ^knet.Reader) {
     if !cave_lobby_backup_read(self, r) {
-        gd.print_str("CAVE_TAKEOVER_FAIL blob")
+        gd.print("CAVE_TAKEOVER_FAIL blob")
         return
     }
 
@@ -213,7 +213,7 @@ cave_lobby_took_over :: proc(self: ^CaveLobby, r: ^knet.Reader) {
     self.host_gone = false
     kui.lobby_set_status(&self.boot.ui, "You carry the torch now")
     kcomms.comms_system(&self.comms, "the torch passes")
-    gd.print_str(
+    gd.print(
         fmt.tprintf(
             "CAVE_TAKEOVER me=%d players=%d entities=%d dwellers=%d",
             u64(self.ses.me),

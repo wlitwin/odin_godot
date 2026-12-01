@@ -195,6 +195,6 @@ authoring_probe_native_images :: proc(self: ^AuthoringProbe) -> gd.Int {
 
 authoring_probe_exit_tree :: proc(self: ^AuthoringProbe) {
     if !probe_close(self) {
-        gd.print_str("BOX3D_AUTHORING_PROBE_CLEANUP_FAIL")
+        gd.print("BOX3D_AUTHORING_PROBE_CLEANUP_FAIL")
     }
 }

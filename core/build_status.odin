@@ -207,7 +207,7 @@ build_gate_before_play :: proc() -> bool {
             }
 
             if announced {
-                godot.print_str("odin_godot: scripts build finished — starting the game.")
+                godot.print("odin_godot: scripts build finished — starting the game.")
             }
 
             return true
@@ -215,7 +215,7 @@ build_gate_before_play :: proc() -> bool {
 
         if !announced {
             announced = true
-            godot.print_str("odin_godot: waiting for the scripts build to finish before Play…")
+            godot.print("odin_godot: waiting for the scripts build to finish before Play…")
         }
 
         if time.tick_since(start) > PLAY_GATE_CAP {

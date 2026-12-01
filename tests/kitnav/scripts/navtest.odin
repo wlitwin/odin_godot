@@ -53,12 +53,12 @@ nav_test_process :: proc(self: ^NavTest, delta: f64) {
             return // the map may still be syncing; ask again next frame
         }
 
-        gd.print_str(fmt.tprintf("NAVTEST_FAIL path_len=%d max_y=%.0f", len(path), max_y))
+        gd.print(fmt.tprintf("NAVTEST_FAIL path_len=%d max_y=%.0f", len(path), max_y))
         self.state = -1
         return
     }
 
-    gd.print_str(fmt.tprintf("NAVTEST bent=true path_len=%d max_y=%.0f", len(path), max_y))
+    gd.print(fmt.tprintf("NAVTEST bent=true path_len=%d max_y=%.0f", len(path), max_y))
 
     // A brain following it: kit/ai steps + the kit/nav cursor.
     pos := FROM
@@ -75,7 +75,7 @@ nav_test_process :: proc(self: ^NavTest, delta: f64) {
     }
 
     walked := kai.in_reach(pos, TO, 10)
-    gd.print_str(fmt.tprintf("NAVTEST_WALKED ok=%v x=%.0f y=%.0f", walked, pos.x, pos.y))
+    gd.print(fmt.tprintf("NAVTEST_WALKED ok=%v x=%.0f y=%.0f", walked, pos.x, pos.y))
     self.state = walked ? 1 : -1
 }
 

@@ -114,7 +114,7 @@ init :: proc(app_id := TEST_APP_ID) -> bool {
     status := dict_int(&d, "status")
 
     if status != 0 {
-        gd.print_str(
+        gd.print(
             fmt.tprintf("kit/steamgd: steamInitEx status=%d (is Steam running? steam_appid.txt present?)", status),
         )
     }
@@ -351,7 +351,7 @@ make_peer :: proc(node: gd.Node, method: cstring, steam_id: u64) -> bool {
     peer := gd.variant_to_object(&pv)
 
     if cast(rawptr)peer == nil {
-        gd.print_str(
+        gd.print(
             "kit/steamgd: SteamMultiplayerPeer is not registered (install the MultiplayerPeer build of GodotSteam)",
         )
         return false
@@ -374,7 +374,7 @@ make_peer :: proc(node: gd.Node, method: cstring, steam_id: u64) -> bool {
     defer gd.variant_destroy(&err)
 
     if gd.variant_to_int(&err) != 0 {
-        gd.print_str(fmt.tprintf("kit/steamgd: %s failed (%d)", method, gd.variant_to_int(&err)))
+        gd.print(fmt.tprintf("kit/steamgd: %s failed (%d)", method, gd.variant_to_int(&err)))
         return false
     }
 

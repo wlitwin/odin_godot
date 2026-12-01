@@ -62,10 +62,10 @@ ui_ready :: proc(self: ^ReplayQuickdraw) {
     u.score_panel = cast(gd.Control)gd.get_node(self.owner, "UI/Scoreboard")
     grid := gd.get_node(self.owner, "UI/Scoreboard/Column/Grid")
 
-    for title in ([5]cstring{"PLAYER", "KILLS", "DEATHS", "GOLD", "PING"}) {
+    for title in ([5]string{"PLAYER", "KILLS", "DEATHS", "GOLD", "PING"}) {
         label := gd.new_label()
         gd.add_child(grid, label)
-        gd.set_string(label, "text", string(title))
+        gd.set_string(label, "text", title)
     }
 
     for row in 0 ..< game.SEATS {
@@ -82,8 +82,8 @@ ui_ready :: proc(self: ^ReplayQuickdraw) {
         u.entries[i] = cast(gd.Button)gd.get_node(self.owner, fmt.tprintf("UI/Lobby/Column/Buttons/%s", label))
     }
 
-    for method, i in ([4]cstring{"on_solo", "on_host", "on_join", "on_watch"}) {
-        gd.connect_to(u.entries[i], "pressed", self.owner, string(method))
+    for method, i in ([4]string{"on_solo", "on_host", "on_join", "on_watch"}) {
+        gd.connect_to(u.entries[i], "pressed", self.owner, method)
     }
 
     gd.connect_to(u.start, "pressed", self.owner, "on_start")

@@ -104,7 +104,7 @@ replay_authoring_demo_process :: proc(self: ^ReplayAuthoringDemo, dt: f64) {
         observe_memory(self)
 
         if self.scripted {
-            gd.print_str(fmt.tprintf("SAMPLE_STATUS %s", public_status_json(self)))
+            gd.print(fmt.tprintf("SAMPLE_STATUS %s", public_status_json(self)))
         }
     }
 
@@ -141,7 +141,7 @@ announce_go :: proc(self: ^ReplayAuthoringDemo) {
     if self.scripted && self.go && !self.announced {
         self.announced = true
         self.status_elapsed = 0
-        gd.print_str(fmt.tprintf("SAMPLE_STATUS %s", public_status_json(self)))
+        gd.print(fmt.tprintf("SAMPLE_STATUS %s", public_status_json(self)))
     }
 }
 

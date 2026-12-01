@@ -108,7 +108,7 @@ gunner_hp_edge :: proc(g: ^Quickdraw, self: ^Gunner, old, new: i32) {
         g.edge_late += 1
     }
 
-    gd.print_str(fmt.tprintf("QD_EDGE hp=%d lag=%d same=%d late=%d", new, lag, g.edge_same, g.edge_late))
+    gd.print(fmt.tprintf("QD_EDGE hp=%d lag=%d same=%d late=%d", new, lag, g.edge_same, g.edge_late))
 }
 
 // Sampled once per predicted tick (quickdraw.odin's qd_sample); discovered by

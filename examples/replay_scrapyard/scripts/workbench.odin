@@ -101,7 +101,7 @@ replay_workbench_ready :: proc(self: ^ReplayWorkbench) {
 
     if self.game_scene == nil {
         self.failed = true
-        gd.print_str("RSY_WORKBENCH_FAIL missing game scene")
+        gd.print("RSY_WORKBENCH_FAIL missing game scene")
         return
     }
 
@@ -111,17 +111,17 @@ replay_workbench_ready :: proc(self: ^ReplayWorkbench) {
 
     if self.game == nil {
         self.failed = true
-        gd.print_str("RSY_WORKBENCH_FAIL wrong game scene")
+        gd.print("RSY_WORKBENCH_FAIL wrong game scene")
         return
     }
 
-    gd.print_str("RSY_WORKBENCH_BOOT")
+    gd.print("RSY_WORKBENCH_BOOT")
 }
 
 workbench_issued :: proc(self: ^ReplayWorkbench, sequence: gd.Int) {
     if sequence <= 0 {
         self.failed = true
-        gd.print_str("RSY_WORKBENCH_FAIL development submission")
+        gd.print("RSY_WORKBENCH_FAIL development submission")
         return
     }
 
@@ -249,7 +249,7 @@ workbench_stage_encounter :: proc(self: ^ReplayWorkbench, seat: u16, player: gam
     }
 
     self.staged = true
-    gd.print_str("RSY_WORKBENCH_STAGED")
+    gd.print("RSY_WORKBENCH_STAGED")
 }
 
 workbench_confirm_encounter :: proc(self: ^ReplayWorkbench, tick: u64) -> bool {
@@ -262,12 +262,12 @@ workbench_confirm_encounter :: proc(self: ^ReplayWorkbench, tick: u64) -> bool {
 
         if self.last_sequence != 0 && sy.development_result < 0 {
             self.failed = true
-            gd.print_str("RSY_WORKBENCH_FAIL authority refused preview")
+            gd.print("RSY_WORKBENCH_FAIL authority refused preview")
             return false
         }
 
         self.confirmed = true
-        gd.print_str(fmt.tprintf("RSY_WORKBENCH_CONFIRMED tick=%d", tick))
+        gd.print(fmt.tprintf("RSY_WORKBENCH_CONFIRMED tick=%d", tick))
     }
 
     return true

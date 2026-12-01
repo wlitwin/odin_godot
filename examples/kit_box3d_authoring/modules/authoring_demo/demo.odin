@@ -288,6 +288,6 @@ kit_authoring_demo_finalize :: proc(self: ^KitAuthoringDemo) {
     _ = kit_authoring_demo_close(self)
 
     if self.owned.storage.memory != nil {
-        gd.print_str("SAMPLE_CLOSE_ERROR Kit owner remains retained")
+        gd.print("SAMPLE_CLOSE_ERROR Kit owner remains retained")
     }
 }

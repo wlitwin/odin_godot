@@ -100,7 +100,7 @@ for {
     case kcomms.Ev_Line:
         refresh_chat = true
     case kcomms.Ev_Marker:
-        gd.print_str(fmt.tprintf("CAVE_MARK player=%d kind=%d x=%.1f", u64(e.player), e.kind, e.pos.x))
+        gd.print(fmt.tprintf("CAVE_MARK player=%d kind=%d x=%.1f", u64(e.player), e.kind, e.pos.x))
     }
 }
 if refresh_chat {

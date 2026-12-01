@@ -47,7 +47,7 @@ revive_step :: proc(''')
             w.players[target].scrap += PAID_REVIVE_COST
 \t\t\tw.players[target].hp = 4;''')
         edit('scripts/hud.odin','Reviving %d%% — hold F','Reviving %d%% — hold F, give 3 scrap')
-        edit('scripts/hud.odin','cstring("Hold F — revive your friend")', 'cstring("Hold F — revive and give 3 scrap")')
+        edit('scripts/hud.odin','"Hold F — revive your friend"', '"Hold F — revive and give 3 scrap"')
         edit('scripts/hud.odin','\t\t\t\t\tgd.set_string(self.prompt, "text", text);','                    if !game.paid_revive_can(player.scrap, other.scrap) {text = "Revive needs 3 scrap or wallet space"}\n\t\t\t\t\tgd.set_string(self.prompt, "text", text);')
         edit('shared/game/game.odin','0x5253435241503046',hex(CONTRACT))
         roles={'shared/game/run.odin':'gameplay','scripts/hud.odin':'presentation','shared/game/game.odin':'compatibility'}

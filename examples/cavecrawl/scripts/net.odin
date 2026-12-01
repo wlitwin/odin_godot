@@ -78,7 +78,7 @@ cave_lobby_kick :: proc(self: ^CaveLobby, player: gd.Int) {
 
     netgd.wire_drop(&self.boot.wire, was) // deferred: the KICKED message flushes first
     kcomms.comms_system(&self.comms, fmt.tprintf("%s was shown the door", name))
-    gd.print_str(fmt.tprintf("CAVE_KICKED player=%d", u64(target)))
+    gd.print(fmt.tprintf("CAVE_KICKED player=%d", u64(target)))
 }
 
 // Rejoin a run whose host CHANGED under us (takeover): drop the dead
@@ -97,11 +97,11 @@ cave_lobby_migrating :: proc(self: ^CaveLobby, step: kboot.Migrate_Step, target:
 
     switch step {
     case .Taking_Over:
-        gd.print_str("CAVE_TORCH_MINE")
+        gd.print("CAVE_TORCH_MINE")
     case .Chasing:
-        gd.print_str(fmt.tprintf("CAVE_CHASE_TORCH try=%d", try))
+        gd.print(fmt.tprintf("CAVE_CHASE_TORCH try=%d", try))
         kui.lobby_set_status(&self.boot.ui, "Rejoining the cave...")
-        gd.print_str("CAVE_REJOINING")
+        gd.print("CAVE_REJOINING")
     case .Knocking: // no web build of the cave (yet)
     case .No_Torch, .Gave_Up:
         kui.lobby_set_status(&self.boot.ui, "The torch went out — this run is over")
@@ -109,11 +109,11 @@ cave_lobby_migrating :: proc(self: ^CaveLobby, step: kboot.Migrate_Step, target:
         kui.lobby_set_status(&self.boot.ui, "Could not start rejoining")
     case .No_Backup:
         kui.lobby_set_status(&self.boot.ui, "No backup to carry")
-        gd.print_str("CAVE_TAKEOVER_FAIL no-backup")
+        gd.print("CAVE_TAKEOVER_FAIL no-backup")
     case .Raise_Failed:
-        gd.print_str("CAVE_HOST_FAIL")
+        gd.print("CAVE_HOST_FAIL")
     case .Resume_Corrupt:
-        gd.print_str("CAVE_TAKEOVER_FAIL snapshot")
+        gd.print("CAVE_TAKEOVER_FAIL snapshot")
     }
 }
 
@@ -127,7 +127,7 @@ cave_rejoin_to :: proc(self: ^CaveLobby, addr: string, to_port: int) {
     if !kboot.boot_open_join(
         &self.boot,
         &netgd.ENET,
-        {addr = fmt.ctprintf("%s", addr), port = to_port},
+        {addr = addr, port = to_port},
         my_name(self),
         my_token(),
         status = "Rejoining the cave...",
@@ -137,7 +137,7 @@ cave_rejoin_to :: proc(self: ^CaveLobby, addr: string, to_port: int) {
     }
 
     self.host_gone = false
-    gd.print_str("CAVE_REJOINING")
+    gd.print("CAVE_REJOINING")
 }
 
 @(gd_method)
@@ -150,13 +150,13 @@ cave_lobby_on_host :: proc(self: ^CaveLobby) {
         // Hosting completes on the lobby_created signal.
         steamgd.create_lobby(4)
         kui.lobby_set_status(&self.boot.ui, "Creating a Steam lobby...")
-        gd.print_str("CAVE_STEAM_LOBBY_PENDING")
+        gd.print("CAVE_STEAM_LOBBY_PENDING")
         return
     }
 
     if !kboot.boot_open_host(&self.boot, &netgd.ENET, {port = port()}, my_name(self), my_token()) {
         kui.lobby_set_status(&self.boot.ui, "Could not host (port taken?)")
-        gd.print_str("CAVE_HOST_FAIL")
+        gd.print("CAVE_HOST_FAIL")
         return
     }
 
@@ -172,7 +172,7 @@ host_ready :: proc(self: ^CaveLobby) {
         &self.boot.ui,
         self.steam_on ? "Hosting a Steam lobby — invite friends via the overlay" : fmt.tprintf("Hosting on :%d — waiting for friends", port()),
     )
-    gd.print_str("CAVE_HOSTING")
+    gd.print("CAVE_HOSTING")
 }
 
 @(gd_method)
@@ -204,7 +204,7 @@ cave_lobby_on_join :: proc(self: ^CaveLobby) {
 
 join_ready :: proc(self: ^CaveLobby) {
     self.running = true
-    gd.print_str("CAVE_JOINING")
+    gd.print("CAVE_JOINING")
 }
 
 // ---- the Steam lobby signals (see kit/steamgd's header for the flow) ----
@@ -213,7 +213,7 @@ join_ready :: proc(self: ^CaveLobby) {
 cave_lobby_on_lobby_created :: proc(self: ^CaveLobby, result: gd.Int, lobby_id: gd.Int) {
     if int(result) != 1 {
         kui.lobby_set_status(&self.boot.ui, "Steam could not make the lobby")
-        gd.print_str("CAVE_STEAM_LOBBY_FAIL")
+        gd.print("CAVE_STEAM_LOBBY_FAIL")
         return
     }
 

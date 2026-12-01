@@ -55,7 +55,7 @@ cast_class_checks :: proc() -> bool {
     wrong_ok := !label_ok && as_label == nil && !control_ok && as_control == nil && !nil_ok && from_nil == nil
     resources_ok := texture_ok && as_texture == texture && !mesh_ok && as_mesh == nil
     objects_ok := !ref_ok && as_ref == nil && object_ok && as_object == object
-    gd.print_str(
+    gd.print(
         fmt.tprintf(
             "GODOT_LIFETIMES cast_class nodes=%v wrong=%v resources=%v objects=%v",
             nodes_ok,
@@ -87,7 +87,7 @@ vcall_handle_checks :: proc() -> bool {
     gdext.object_destroy(holder)
     gdext.object_destroy(sprite)
     release(texture)
-    gd.print_str(fmt.tprintf("GODOT_LIFETIMES vcall_handles=%v", ok))
+    gd.print(fmt.tprintf("GODOT_LIFETIMES vcall_handles=%v", ok))
     return ok
 }
 
@@ -125,7 +125,7 @@ godot_lifetimes_probe_ready :: proc(self: ^GodotLifetimesProbe) {
 
     mp_growth := gd.ref_counted_get_reference_count(mp) - mp_before
     peer_growth := gd.ref_counted_get_reference_count(peer) - peer_before
-    gd.print_str(
+    gd.print(
         fmt.tprintf(
             "GODOT_LIFETIMES input_growth=%.0f multiplayer_growth=%d peer_growth=%d",
             input_growth,
@@ -163,7 +163,7 @@ godot_lifetimes_probe_ready :: proc(self: ^GodotLifetimesProbe) {
         release(current)
 
         if refs != 2 {
-            gd.print_str(fmt.tprintf("GODOT_LIFETIMES offline_refs=%d", refs))
+            gd.print(fmt.tprintf("GODOT_LIFETIMES offline_refs=%d", refs))
             gd.scene_tree_quit(gd.get_tree(self.owner), 1)
             return
         }
@@ -203,7 +203,7 @@ godot_lifetimes_probe_ready :: proc(self: ^GodotLifetimesProbe) {
     }
 
     growth := gd.performance_get_monitor(performance, .Object_Count) - file_before
-    gd.print_str(fmt.tprintf("GODOT_LIFETIMES file_growth=%.0f", growth))
+    gd.print(fmt.tprintf("GODOT_LIFETIMES file_growth=%.0f", growth))
 
     if growth != 0 {
         gd.scene_tree_quit(gd.get_tree(self.owner), 1)
@@ -227,7 +227,7 @@ godot_lifetimes_probe_process :: proc(self: ^GodotLifetimesProbe, dt: f64) {
         self.stage = 2
     } else if self.stage == 2 && gd.time_get_ticks_msec(gd.singleton_time()) >= self.until {
         growth := gd.performance_get_monitor(gd.singleton_performance(), .Object_Count) - self.before
-        gd.print_str(fmt.tprintf("GODOT_LIFETIMES tween_growth=%.0f", growth))
+        gd.print(fmt.tprintf("GODOT_LIFETIMES tween_growth=%.0f", growth))
         self.stage = 3
 
         if growth != 0 {
@@ -235,7 +235,7 @@ godot_lifetimes_probe_process :: proc(self: ^GodotLifetimesProbe, dt: f64) {
             return
         }
 
-        gd.print_str("GODOT_LIFETIMES_OK")
+        gd.print("GODOT_LIFETIMES_OK")
         gd.scene_tree_quit(gd.get_tree(self.owner), 0)
     }
 }

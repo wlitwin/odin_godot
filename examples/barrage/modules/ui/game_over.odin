@@ -40,7 +40,7 @@ game_over_ready :: proc(self: ^GameOver) {
 
     // The suite's game-over sentinel (only under BARRAGE_TEST — see game_state.odin).
     if gd.vcall_bool(self.gs, "is_test") {
-        gd.print_str(fmt.tprintf("BARRAGE_GAMEOVER cleared=%v score=%d", cleared, score))
+        gd.print(fmt.tprintf("BARRAGE_GAMEOVER cleared=%v score=%d", cleared, score))
     }
 }
 

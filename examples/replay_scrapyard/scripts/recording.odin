@@ -57,7 +57,7 @@ recording_frame :: proc(self: ^ReplayScrapyard) {
     }
 
     result := self.recording.last
-    gd.print_str(
+    gd.print(
         fmt.tprintf(
             "RSY_RECORDING exports=%d first=%d head=%d bytes=%d error=%v storage=%v authority=%v usec=%d",
             self.recording.exports,

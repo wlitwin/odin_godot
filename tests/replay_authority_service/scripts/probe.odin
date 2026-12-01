@@ -137,7 +137,7 @@ replay_service_probe_ready :: proc(self: ^ReplayServiceProbe) {
             return
         }
 
-        gd.print_str(
+        gd.print(
             fmt.tprintf(
                 "REPLAY_SERVICE_READY generation=%d epoch=%d",
                 self.service.coordinator.record.coordinator_generation,
@@ -305,7 +305,7 @@ replay_service_probe_process :: proc(self: ^ReplayServiceProbe, dt: f64) {
 
                     r.clock_init(&self.game_clock, self.server.cfg.hz)
                     self.phase = .Running
-                    gd.print_str(fmt.tprintf("REPLAY_SERVICE_TRANSFER_READY epoch=2 tick=%d", frame.tick))
+                    gd.print(fmt.tprintf("REPLAY_SERVICE_TRANSFER_READY epoch=2 tick=%d", frame.tick))
                 }
             case .Recover:
                 if reply.view.owner == SUCCESSOR && reply.view.epoch == 3 {
@@ -322,7 +322,7 @@ replay_service_probe_process :: proc(self: ^ReplayServiceProbe, dt: f64) {
                         return
                     }
 
-                    gd.print_str(
+                    gd.print(
                         fmt.tprintf(
                             "REPLAY_SERVICE_RESTART_OK epoch=3 generation=%d tick=%d",
                             reply.view.coordinator_generation,
@@ -422,7 +422,7 @@ replay_service_probe_process :: proc(self: ^ReplayServiceProbe, dt: f64) {
         }
 
         if self.lease.view.epoch == 2 {
-            gd.print_str("REPLAY_SERVICE_OLD_OWNER_FENCED")
+            gd.print("REPLAY_SERVICE_OLD_OWNER_FENCED")
             self.ready = false
             gd.scene_tree_quit(gd.get_tree(self.owner), 0)
             return
@@ -478,7 +478,7 @@ replay_service_probe_process :: proc(self: ^ReplayServiceProbe, dt: f64) {
 
 fail :: proc(self: ^ReplayServiceProbe, message: string) {
     self.ready = false
-    gd.print_str(fmt.tprintf("REPLAY_SERVICE_FAIL %s", message))
+    gd.print(fmt.tprintf("REPLAY_SERVICE_FAIL %s", message))
     gd.scene_tree_quit(gd.get_tree(self.owner), 1)
 }
 

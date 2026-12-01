@@ -18,7 +18,6 @@ package webrtc_scripts
 // ----------------------------------------------------------------------------
 
 import gd "godot:godot"
-import gdext "godot:gdext"
 import "core:fmt"
 
 RtcNode :: struct {
@@ -36,7 +35,7 @@ rtc_node_process :: proc(self: ^RtcNode, _delta: f64) {
 _log :: proc(self: ^RtcNode, tag: string, value: gd.Int) {
     on := gd.my_peer_id(self.owner)
     from := gd.rpc_sender_id(self.owner)
-    gd.print_str(fmt.tprintf("RPC_RECV %s on=%d from=%d value=%d", tag, on, from, i64(value)))
+    gd.print(fmt.tprintf("RPC_RECV %s on=%d from=%d value=%d", tag, on, from, i64(value)))
 }
 
 // any_peer, reliable, NO call_local — fired BOTH directions (host->client, client->host) to
@@ -56,7 +55,7 @@ rtc_node_echo :: proc(self: ^RtcNode, value: gd.Int) {
 // A non-empty `room` RESERVES that code with the relay (the migration handoff rides this).
 @(gd_method)
 rtc_node_start_host :: proc(self: ^RtcNode, url: gd.String, room: gd.String) {
-    if gd.webrtc_host(self.owner, string(_to_cstr(url)), string(_to_cstr2(room))) {
+    if gd.webrtc_host(self.owner, gd.gd_string_to_odin(url), gd.gd_string_to_odin(room)) {
         gd.print("RTC_HOST_OK")
     } else {
         gd.print("RTC_HOST_FAIL")
@@ -66,7 +65,7 @@ rtc_node_start_host :: proc(self: ^RtcNode, url: gd.String, room: gd.String) {
 // start_join joins the WebRTC lobby (room CODE) as a client, connecting to the signaling URL.
 @(gd_method)
 rtc_node_start_join :: proc(self: ^RtcNode, url: gd.String, room: gd.String) {
-    if gd.webrtc_join(self.owner, string(_to_cstr(url)), string(_to_cstr2(room))) {
+    if gd.webrtc_join(self.owner, gd.gd_string_to_odin(url), gd.gd_string_to_odin(room)) {
         gd.print("RTC_JOIN_OK")
     } else {
         gd.print("RTC_JOIN_FAIL")
@@ -84,7 +83,7 @@ rtc_node_room_code :: proc(self: ^RtcNode) -> gd.String {
 @(gd_method)
 rtc_node_report :: proc(self: ^RtcNode) {
     peers := gd.connected_peers(self.owner)
-    gd.print_str(
+    gd.print(
         fmt.tprintf(
             "REPORT my_id=%d is_server=%v peers=%v",
             gd.my_peer_id(self.owner),
@@ -92,42 +91,4 @@ rtc_node_report :: proc(self: ^RtcNode) {
             peers,
         ),
     )
-}
-
-// _to_cstr copies a Godot String's UTF-8 into a package-local buffer and null-terminates it,
-// so the URL String the driver passes can feed the cstring-based webrtc_host/join helpers.
-@(private = "file")
-_urlbuf: [512]u8
-
-@(private = "file")
-_to_cstr :: proc(s: gd.String) -> cstring {
-    return _copy_cstr(s, _urlbuf[:])
-}
-
-// Separate buffer so start_join can convert BOTH url and room without one clobbering the other.
-@(private = "file")
-_roombuf: [64]u8
-
-@(private = "file")
-_to_cstr2 :: proc(s: gd.String) -> cstring {
-    return _copy_cstr(s, _roombuf[:])
-}
-
-@(private = "file")
-_copy_cstr :: proc(s: gd.String, buf: []u8) -> cstring {
-    s := s
-    need := gdext.string_to_utf8_chars(cast(gdext.StringPtr)&s, nil, 0)
-
-    if need < 0 {
-        need = 0
-    }
-
-    n := min(int(need), len(buf) - 1)
-
-    if n > 0 {
-        gdext.string_to_utf8_chars(cast(gdext.StringPtr)&s, cast(cstring)raw_data(buf), i64(n))
-    }
-
-    buf[n] = 0
-    return cstring(raw_data(buf))
 }

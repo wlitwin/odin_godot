@@ -36,7 +36,7 @@ replay_union_peer_ready :: proc(self: ^ReplayUnionPeer) {
     self.ready = err == .None
 
     if !self.ready {
-        gd.print_str(fmt.tprintf("UNION_NET_FAIL open=%v", err))
+        gd.print(fmt.tprintf("UNION_NET_FAIL open=%v", err))
         gd.scene_tree_quit(gd.get_tree(self.owner), 1)
     }
 }
@@ -47,7 +47,7 @@ replay_union_peer_process :: proc(self: ^ReplayUnionPeer, dt: f64) {
     }
 
     if gd.time_get_ticks_msec(gd.singleton_time()) - self.started > 20000 {
-        gd.print_str(
+        gd.print(
             fmt.tprintf(
                 "UNION_NET_FAIL timeout stage=%d events=%d verdicts=%d phase=%v",
                 self.stage,
@@ -67,7 +67,7 @@ replay_union_peer_process :: proc(self: ^ReplayUnionPeer, dt: f64) {
     }
 
     if err := rgd.session_frame(&self.session, dt, control); err != .None {
-        gd.print_str(fmt.tprintf("UNION_NET_FAIL frame=%v", err))
+        gd.print(fmt.tprintf("UNION_NET_FAIL frame=%v", err))
         gd.scene_tree_quit(gd.get_tree(self.owner), 1)
         return
     }
@@ -161,7 +161,7 @@ replay_union_peer_process :: proc(self: ^ReplayUnionPeer, dt: f64) {
         }
 
         self.reported = true
-        gd.print_str(
+        gd.print(
             fmt.tprintf(
                 "UNION_NET_RESULT role=%s hash=%s events=%d verdicts=%d",
                 role,
@@ -179,7 +179,7 @@ replay_union_peer_process :: proc(self: ^ReplayUnionPeer, dt: f64) {
         gd.free_string(path)
 
         if found {
-            gd.print_str("REPLAY_UNION_ENET_OK")
+            gd.print("REPLAY_UNION_ENET_OK")
             gd.scene_tree_quit(gd.get_tree(self.owner), 0)
         }
     }

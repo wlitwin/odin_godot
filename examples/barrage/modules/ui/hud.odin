@@ -31,12 +31,12 @@ Hud :: struct {
 }
 
 @(private = "file")
-set_label :: proc(node: gd.Node, text: cstring) {
+set_label :: proc(node: gd.Node, text: string) {
     if node == nil {
         return
     }
 
-    gd.set_text(node, string(text))
+    gd.set_text(node, text)
 }
 
 hud_process :: proc(self: ^Hud, delta: f64) {
@@ -47,8 +47,8 @@ hud_process :: proc(self: ^Hud, delta: f64) {
     score := gd.vcall_int(self.gs, "get_score")
     hp := gd.vcall_int(self.gs, "get_hp")
     max_hp := gd.vcall_int(self.gs, "get_max_hp")
-    set_label(self.score_label, fmt.ctprintf("SCORE %d", score))
-    set_label(self.hp_label, fmt.ctprintf("HP %d/%d", hp, max_hp))
+    set_label(self.score_label, fmt.tprintf("SCORE %d", score))
+    set_label(self.hp_label, fmt.tprintf("HP %d/%d", hp, max_hp))
 
     // vcall on a nil handle is a quiet zero, so a not-yet-found field/spawner reads 0.
     if self.field == nil {
@@ -62,7 +62,7 @@ hud_process :: proc(self: ^Hud, delta: f64) {
     }
 
     phase := gd.vcall_int(self.spawner, "get_boss_phase")
-    set_label(self.stats_label, fmt.ctprintf("bullets %d   boss phase %d", bullets, phase))
+    set_label(self.stats_label, fmt.tprintf("bullets %d   boss phase %d", bullets, phase))
 
     // Run over? (dead OR cleared) -> the game-over scene. One-shot.
     if !self.ended && (hp <= 0 || gd.vcall_bool(self.gs, "is_cleared")) {

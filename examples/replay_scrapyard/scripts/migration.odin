@@ -183,7 +183,7 @@ observe_recovery :: proc(self: ^ReplayScrapyard) {
         frame, found := r.read(&self.session.server.timeline, self.room.recovery.checkpoint_tick)
         probe.exact = found && probe.point == self.room.lease.view.recovered && reflect.equal(frame, probe.frame)
         probe.active = probe.exact && active_combat(frame.state)
-        gd.print_str(
+        gd.print(
             fmt.tprintf(
                 "RSY_COMBAT_RESTORED exact=%v active=%v tick=%d zones=%d casts=%d mobs=%d lobs=%d cooldown=%d",
                 probe.exact,

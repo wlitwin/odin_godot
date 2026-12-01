@@ -43,6 +43,6 @@ when !LEGACY {
         assert(report.error == .Invalid && d.report_path(&report) == "Offset/Spawn")
         unchanged, _ := d.get(&store, ref)
         assert(unchanged == value)
-        gd.print_str(fmt.tprintf("REPLAY_BAKE_OK point=%v retained_after_failure=true", value))
+        gd.print(fmt.tprintf("REPLAY_BAKE_OK point=%v retained_after_failure=true", value))
     }
 }

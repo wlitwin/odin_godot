@@ -57,7 +57,7 @@ kit_ui_templates_call :: proc "c" (
     }
 
     rescan_editor_filesystem()
-    gd.print_str(
+    gd.print(
         "Kit UI scenes are in res://ui. Open a scene and select Bindings to assign controls; use the scenes in kboot.Options.",
     )
 }

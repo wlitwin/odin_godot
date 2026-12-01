@@ -24,8 +24,8 @@ import gd "godot:godot"
 //         p.hp -= 1                                     // direct field access
 //         pos := gd.node2d_get_global_position(p.owner) // engine calls via the owner
 //     }
-scripts_in_group :: proc(node: gd.Node, group: cstring, $S: typeid, allocator := context.temp_allocator) -> []^S {
-    members := gd.nodes_in_group(node, string(group), context.temp_allocator)
+scripts_in_group :: proc(node: gd.Node, group: string, $S: typeid, allocator := context.temp_allocator) -> []^S {
+    members := gd.nodes_in_group(node, group, context.temp_allocator)
     out := make([dynamic]^S, 0, len(members), allocator)
 
     for m in members {
@@ -45,14 +45,15 @@ scripts_in_group :: proc(node: gd.Node, group: cstring, $S: typeid, allocator :=
 // It scans past members with other scripts, so a mixed group can never hand back a wrong
 // class — contrast with `gd.first_in_group` + `script_of`, which inspects only whichever
 // node the engine lists first. Allocation-free.
-first_script_in_group :: proc "contextless" (node: gd.Node, group: cstring, $S: typeid) -> ^S {
+first_script_in_group :: proc "contextless" (node: gd.Node, group: string, $S: typeid) -> ^S {
     tree := gd.node_get_tree(node)
 
     if tree == nil {
         return nil
     }
 
-    g := gd.new_string_name_cstring(group, true)
+    g := gd.new_string_name_odin(group)
+    defer gd.free_string_name(g)
     arr := gd.scene_tree_get_nodes_in_group(tree, g)
     defer gd.free_array(arr.untyped)
     n := gd.array_size(&arr.untyped)

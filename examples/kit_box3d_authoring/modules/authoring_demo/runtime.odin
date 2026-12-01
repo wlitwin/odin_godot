@@ -149,7 +149,7 @@ demo_create :: proc(node: gd.Node, owner: ^Demo_Owner) -> ^Demo {
     )
 
     if report.error != .Ok {
-        gd.error_str(owned.describe(&report))
+        gd.error(owned.describe(&report))
         return nil
     }
 

@@ -152,7 +152,7 @@ gen_filter_announce :: proc(hidden: int) {
     }
 
     gf.announced = true
-    godot.print_str(
+    godot.print(
         fmt.tprintf(
             "odin_godot: hid %d generated %s file(s) in the FileSystem dock " +
             "(build artifacts; set the odin_godot/show_generated_files project setting to true to show them)",

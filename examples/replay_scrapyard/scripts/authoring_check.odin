@@ -221,12 +221,12 @@ scrap_authoring_check_ready :: proc(self: ^ScrapAuthoringCheck) {
            1024 * 1024,
        ) !=
            .None {
-        gd.print_str("RSY_AUTHORING_WRITE_FAILED")
+        gd.print("RSY_AUTHORING_WRITE_FAILED")
         gd.scene_tree_quit(gd.get_tree(self.owner), 2)
         return
     }
 
-    gd.print_str(
+    gd.print(
         fmt.tprintf(
             "RSY_AUTHORING_CHECK ok=%v issues=%d definitions=%d",
             result.ok,

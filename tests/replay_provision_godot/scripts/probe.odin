@@ -140,7 +140,7 @@ provision_probe_ready :: proc(self: ^ProvisionProbe) {
             return
         }
 
-        gd.print_str("PROVISION_TLS_REJECT_OK")
+        gd.print("PROVISION_TLS_REJECT_OK")
         self.done = true
         gd.scene_tree_quit(gd.get_tree(self.owner), 0)
         return
@@ -175,7 +175,7 @@ provision_probe_ready :: proc(self: ^ProvisionProbe) {
             return
         }
 
-        gd.print_str(fmt.tprintf("PROVISION_TLS_SERVER_READY rooms=%d", count))
+        gd.print(fmt.tprintf("PROVISION_TLS_SERVER_READY rooms=%d", count))
     } else {
         if !connect(self) {
             fail(self, "TLS connect")
@@ -246,7 +246,7 @@ finish_client :: proc(self: ^ProvisionProbe) {
         return
     }
 
-    gd.print_str(
+    gd.print(
         fmt.tprintf("PROVISION_TLS_CLIENT_OK resume=%t member=2 trusted=true stable_credentials=true", self.resume),
     )
     self.done = true
@@ -259,7 +259,7 @@ provision_probe_process :: proc(self: ^ProvisionProbe, dt: f64) {
     }
 
     if self.checkpoint_mode && !self.server && self.phase != self.checkpoint_trace_phase {
-        gd.print_str(fmt.tprintf("PROVISION_CHECKPOINT_PHASE %d", self.phase))
+        gd.print(fmt.tprintf("PROVISION_CHECKPOINT_PHASE %d", self.phase))
         self.checkpoint_trace_phase = self.phase
     }
 
@@ -335,7 +335,7 @@ provision_probe_process :: proc(self: ^ProvisionProbe, dt: f64) {
                     }
                 }
 
-                gd.print_str(fmt.tprintf("ENROLLMENT_SERVER_OK rooms=%d members=%d", rooms, members))
+                gd.print(fmt.tprintf("ENROLLMENT_SERVER_OK rooms=%d members=%d", rooms, members))
                 self.done = true
                 gd.scene_tree_quit(gd.get_tree(self.owner), 0)
                 return
@@ -363,10 +363,10 @@ provision_probe_process :: proc(self: ^ProvisionProbe, dt: f64) {
                     return
                 }
 
-                gd.print_str(fmt.tprintf("PROVISION_CHECKPOINT_SERVER_OK resume=%t publication=1 tick=1", self.resume))
+                gd.print(fmt.tprintf("PROVISION_CHECKPOINT_SERVER_OK resume=%t publication=1 tick=1", self.resume))
             }
 
-            gd.print_str(
+            gd.print(
                 fmt.tprintf(
                     "PROVISION_TLS_SERVER_OK resume=%t epoch=1 generation=%d members=2 invite_remaining=0",
                     self.resume,
@@ -393,7 +393,7 @@ provision_probe_process :: proc(self: ^ProvisionProbe, dt: f64) {
         }
 
         if tr.status(&self.wire) == .Disconnected && elapsed > 100 {
-            gd.print_str("PROVISION_TLS_REJECT_OK")
+            gd.print("PROVISION_TLS_REJECT_OK")
             self.done = true
             gd.scene_tree_quit(gd.get_tree(self.owner), 0)
         }
@@ -553,7 +553,7 @@ provision_probe_process :: proc(self: ^ProvisionProbe, dt: f64) {
 }
 
 fail :: proc(self: ^ProvisionProbe, reason: string) {
-    gd.print_str(fmt.tprintf("PROVISION_TLS_FAIL %s", reason))
+    gd.print(fmt.tprintf("PROVISION_TLS_FAIL %s", reason))
     self.done = true
     gd.scene_tree_quit(gd.get_tree(self.owner), 1)
 }
@@ -658,7 +658,7 @@ checkpoint_frame :: proc(self: ^ProvisionProbe) {
     }
 
     if !self.resume && self.phase == 10 {
-        gd.print_str("PROVISION_CHECKPOINT_UPLOAD_OK publication=1 tick=1")
+        gd.print("PROVISION_CHECKPOINT_UPLOAD_OK publication=1 tick=1")
         q := self.checkpoint_client.lane.request
         q.verb, q.sequence, q.revision, q.point = .Download, 2, 1, {}
 
@@ -687,7 +687,7 @@ checkpoint_frame :: proc(self: ^ProvisionProbe) {
         return
     }
 
-    gd.print_str(
+    gd.print(
         fmt.tprintf(
             "PROVISION_CHECKPOINT_DOWNLOAD_OK resume=%t publication=1 tick=1 value=8 incarnation=%d remaining_ms=%d",
             self.resume,

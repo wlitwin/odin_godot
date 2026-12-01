@@ -131,7 +131,7 @@ observe_recovery :: proc(self: ^ReplaySlopball) {
         frame, found := r.read(&self.session.server.timeline, self.room.recovery.checkpoint_tick)
         p.restored_exact = found && p.point == self.room.lease.view.recovered && reflect.equal(frame, p.frame)
         p.restored_moving = p.restored_exact && moving(frame.state)
-        gd.print_str(
+        gd.print(
             fmt.tprintf(
                 "RSL_PHYSICS_RESTORED exact=%v moving=%v tick=%d owner=%d sequence=%d vx=%.6f vy=%.6f spin=%.6f",
                 p.restored_exact,
@@ -166,7 +166,7 @@ observe_physics_seed :: proc(self: ^ReplaySlopball, state: own.State(own.Pose2),
         abs(actual.linear[1] - state.value.linear[1]) +
         abs(actual.angular - state.value.angular)
     p.seeded = position_error < 0.001 && velocity_error < 0.001 && (abs(actual.linear[0]) + abs(actual.linear[1]) > 1)
-    gd.print_str(
+    gd.print(
         fmt.tprintf(
             "RSL_RECOVERY_SEED epoch=%d exact=%v position_error=%.9f velocity_error=%.9f vx=%.6f vy=%.6f spin=%.6f",
             state.epoch,

@@ -62,13 +62,12 @@ import "core:mem"
 // and the same nouns the succession torch carries, so a survivor's decoded
 // Rendezvous becomes an Endpoint by hand-off rather than by translation.
 //
-// The string fields are cstrings because everything downstream of them is an
-// engine call; they are VIEWS of the caller's storage and the doors consume
-// them synchronously (nothing here outlives the call).
+// The string fields are VIEWS of the caller's storage; the doors consume them
+// synchronously (nothing here outlives the call).
 Endpoint :: struct {
-    addr:      cstring, // native: the host's address (join) · web: the relay url (both)
+    addr:      string, // native: the host's address (join) · web: the relay url (both)
     port:      int, // native: the port to bind or dial
-    room:      cstring, // web: the room code — RESERVED on host (empty = let the relay assign), knocked on join
+    room:      string, // web: the room code — RESERVED on host (empty = let the relay assign), knocked on join
     peer_id:   u64, // steam: the host's steam id (join) — the lobby ceremony hands it over
     max_peers: int, // host: the seat cap (0 = the transport's own default)
 }
@@ -291,7 +290,7 @@ enet_open_host :: proc(wire: ^Session_Wire, at: Endpoint, name: string, token: u
 
 @(private = "file")
 enet_open_join :: proc(wire: ^Session_Wire, at: Endpoint, name: string, token: u64, spectate: bool) -> bool {
-    if !gd.join(wire.node, string(at.addr), at.port) {
+    if !gd.join(wire.node, at.addr, at.port) {
         return false
     }
 
@@ -364,7 +363,7 @@ WEBRTC := Transport {
 
 @(private = "file")
 web_open_host :: proc(wire: ^Session_Wire, at: Endpoint, name: string, token: u64, dedicated: bool) -> bool {
-    if !gd.webrtc_host(wire.node, string(at.addr), string(at.room)) {
+    if !gd.webrtc_host(wire.node, at.addr, at.room) {
         return false
     }
 
@@ -377,7 +376,7 @@ web_open_host :: proc(wire: ^Session_Wire, at: Endpoint, name: string, token: u6
 
 @(private = "file")
 web_open_join :: proc(wire: ^Session_Wire, at: Endpoint, name: string, token: u64, spectate: bool) -> bool {
-    if !gd.webrtc_join(wire.node, string(at.addr), string(at.room)) {
+    if !gd.webrtc_join(wire.node, at.addr, at.room) {
         return false
     }
 

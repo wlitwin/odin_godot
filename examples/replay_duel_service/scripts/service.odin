@@ -104,7 +104,7 @@ replay_duel_service_ready :: proc(self: ^ReplayDuelService) {
     }
 
     self.ready = true
-    gd.print_str(fmt.tprintf("REPLAY_DUEL_SERVICE_READY port=%d rooms=%d tls=%t", port, count, !local))
+    gd.print(fmt.tprintf("REPLAY_DUEL_SERVICE_READY port=%d rooms=%d tls=%t", port, count, !local))
 }
 
 replay_duel_service_process :: proc(self: ^ReplayDuelService, dt: f64) {
@@ -142,7 +142,7 @@ replay_duel_service_process :: proc(self: ^ReplayDuelService, dt: f64) {
         defer gd.free_string(path)
 
         if gd.file_access_file_exists(path) {
-            gd.print_str("REPLAY_DUEL_SERVICE_STOPPED")
+            gd.print("REPLAY_DUEL_SERVICE_STOPPED")
             gd.scene_tree_quit(gd.get_tree(self.owner), 0)
         }
     }
@@ -164,7 +164,7 @@ unref :: proc(o: gd.Ref_Counted) {
 }
 
 fail :: proc(self: ^ReplayDuelService, message: string) {
-    gd.print_str(fmt.tprintf("REPLAY_DUEL_SERVICE_FAIL %s", message))
+    gd.print(fmt.tprintf("REPLAY_DUEL_SERVICE_FAIL %s", message))
     self.ready = false
     gd.scene_tree_quit(gd.get_tree(self.owner), 1)
 }

@@ -85,7 +85,7 @@ session_open_complete :: proc(
     }
 
     s.options = options
-    s.options.address = nil
+    s.options.address = ""
     s.options.rtc = {}
     s.options.steam.peer = nil
 

@@ -96,7 +96,7 @@ replay_replica_probe_ready :: proc(self: ^ReplayReplicaProbe) {
     self.ready = true
 
     if self.host {
-        gd.print_str("REPLAY_REPLICA_HOST_READY")
+        gd.print("REPLAY_REPLICA_HOST_READY")
     }
 }
 
@@ -170,7 +170,7 @@ replay_replica_probe_process :: proc(self: ^ReplayReplicaProbe, dt: f64) {
                     return
                 }
 
-                gd.print_str(
+                gd.print(
                     fmt.tprintf(
                         "REPLAY_REPLICA_CAPTURE bytes=%d tick=%d cpu_us=%d",
                         self.sender.archive.bytes,
@@ -222,7 +222,7 @@ replay_replica_probe_process :: proc(self: ^ReplayReplicaProbe, dt: f64) {
                 }
 
                 self.restored = true
-                gd.print_str(
+                gd.print(
                     fmt.tprintf(
                         "REPLAY_REPLICA_SUCCESSOR_OK bytes=%d tick=%d validation_us=%d restore_us=%d",
                         receipt.archive.bytes,
@@ -250,7 +250,7 @@ replay_replica_probe_process :: proc(self: ^ReplayReplicaProbe, dt: f64) {
             done := [2]u8{'O', 'K'}
 
             if tr.send(&self.wire, self.sender.target, .Reliable, done[:]) == .Sent {
-                gd.print_str(
+                gd.print(
                     fmt.tprintf(
                         "REPLAY_REPLICA_SENDER_OK tick=%d elapsed_ms=%d tx_bytes=%d retries=%d",
                         self.sender.acknowledged.archive.tick,
@@ -272,7 +272,7 @@ replay_replica_probe_process :: proc(self: ^ReplayReplicaProbe, dt: f64) {
 
 replay_replica_probe_fail :: proc(self: ^ReplayReplicaProbe, message: string) {
     self.ready = false
-    gd.print_str(fmt.tprintf("REPLAY_REPLICA_FAIL %s", message))
+    gd.print(fmt.tprintf("REPLAY_REPLICA_FAIL %s", message))
     gd.scene_tree_quit(gd.get_tree(self.owner), 1)
 }
 

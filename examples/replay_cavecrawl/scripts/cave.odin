@@ -173,7 +173,7 @@ replay_cave_connect :: proc(self: ^ReplayCave, role: string, resume: bool) {
     latency := cave_int("REPLAY_CAVE_LATENCY", 0)
 
     if port < 1 || port > 65535 || latency < 0 || latency > 10000 {
-        gd.print_str("REPLAY_CAVE_FAIL configuration")
+        gd.print("REPLAY_CAVE_FAIL configuration")
         return
     }
 
@@ -186,7 +186,7 @@ replay_cave_connect :: proc(self: ^ReplayCave, role: string, resume: bool) {
         gd.free_string(value)
     }
 
-    opts.address = fmt.ctprintf("%s", address)
+    opts.address = address
     label := cave_param("REPLAY_CAVE_TOKEN", "")
 
     if self.online.launch {
@@ -204,7 +204,7 @@ replay_cave_connect :: proc(self: ^ReplayCave, role: string, resume: bool) {
             token, err := storagegd.session_profile(profile)
 
             if err != .None {
-                gd.print_str(fmt.tprintf("REPLAY_CAVE_FAIL profile=%v", err))
+                gd.print(fmt.tprintf("REPLAY_CAVE_FAIL profile=%v", err))
                 return
             }
 
@@ -218,7 +218,7 @@ replay_cave_connect :: proc(self: ^ReplayCave, role: string, resume: bool) {
     duplicate := cave_int("REPLAY_CAVE_DUPLICATE", 0)
 
     if jit < 0 || jit > 10000 || loss < 0 || loss > 10000 || duplicate < 0 || duplicate > 10000 {
-        gd.print_str("REPLAY_CAVE_FAIL faults")
+        gd.print("REPLAY_CAVE_FAIL faults")
         return
     }
 
@@ -230,7 +230,7 @@ replay_cave_connect :: proc(self: ^ReplayCave, role: string, resume: bool) {
     epoch := cave_int("REPLAY_CAVE_EPOCH", 1)
 
     if epoch < 1 {
-        gd.print_str("REPLAY_CAVE_FAIL epoch")
+        gd.print("REPLAY_CAVE_FAIL epoch")
         return
     }
 
@@ -259,7 +259,7 @@ replay_cave_connect :: proc(self: ^ReplayCave, role: string, resume: bool) {
         key, valid := cave_control_key(cave_param("REPLAY_CAVE_COORD_KEY", ""))
 
         if !valid || coordinator_port > 65535 || member < 1 || incarnation < 1 {
-            gd.print_str("REPLAY_CAVE_FAIL coordinator config")
+            gd.print("REPLAY_CAVE_FAIL coordinator config")
             return
         }
 
@@ -332,7 +332,7 @@ replay_cave_connect :: proc(self: ^ReplayCave, role: string, resume: bool) {
 
             if result.error != .None {
                 gd.set_string(self.lobby_status, "text", fmt.tprintf("Cannot load save: %v", result.error))
-                gd.print_str(fmt.tprintf("REPLAY_CAVE_FAIL load=%v", result))
+                gd.print(fmt.tprintf("REPLAY_CAVE_FAIL load=%v", result))
                 return
             }
         }
@@ -353,7 +353,7 @@ replay_cave_connect :: proc(self: ^ReplayCave, role: string, resume: bool) {
 
         if err == .None {
             self.restored_tick, self.restored_hash = cp.frame.tick, replay_cave_hash(cp.frame)
-            gd.print_str(
+            gd.print(
                 fmt.tprintf(
                     "REPLAY_CAVE_RESTORED tick=%d epoch=%d hash=%d",
                     self.restored_tick,
@@ -379,7 +379,7 @@ replay_cave_connect :: proc(self: ^ReplayCave, role: string, resume: bool) {
 
     if err != .None {
         gd.set_string(self.lobby_status, "text", fmt.tprintf("Connection failed: %v", err))
-        gd.print_str(fmt.tprintf("REPLAY_CAVE_FAIL init=%v", err))
+        gd.print(fmt.tprintf("REPLAY_CAVE_FAIL init=%v", err))
         return
     }
 
@@ -393,7 +393,7 @@ replay_cave_connect :: proc(self: ^ReplayCave, role: string, resume: bool) {
         scenegd.nodes_load(&self.rocks, self.stage, "res://views/rock.tscn", 64)
 
     if self.ready {
-        gd.print_str("REPLAY_CAVE_READY")
+        gd.print("REPLAY_CAVE_READY")
     }
 }
 
@@ -402,7 +402,7 @@ install_controls :: proc() {
         return
     }
 
-    names := [7]cstring{"rc_left", "rc_right", "rc_up", "rc_down", "rc_use", "rc_drop", "rc_heal"}
+    names := [7]string{"rc_left", "rc_right", "rc_up", "rc_down", "rc_use", "rc_drop", "rc_heal"}
     keys := [7]i64{i64('A'), i64('D'), i64('W'), i64('S'), i64('E'), i64('Q'), i64('R')}
 
     for name, i in names {
@@ -512,7 +512,7 @@ replay_cave_process :: proc(self: ^ReplayCave, dt: f64) {
     }
 
     if err != .None {
-        gd.print_str(fmt.tprintf("REPLAY_CAVE_FAIL frame=%v", err))
+        gd.print(fmt.tprintf("REPLAY_CAVE_FAIL frame=%v", err))
         return
     }
 
@@ -587,7 +587,7 @@ replay_cave_issue :: proc(self: ^ReplayCave, action: game.Action) {
     }
 
     if err != .None {
-        gd.print_str(fmt.tprintf("REPLAY_CAVE_ACTION %v", err))
+        gd.print(fmt.tprintf("REPLAY_CAVE_ACTION %v", err))
     }
 }
 
@@ -643,7 +643,7 @@ replay_cave_paint :: proc(self: ^ReplayCave) {
             gd.control_set_position(label, {f32(item.x), f32(item.y)}, false)
         }
 
-        gd.print_str(fmt.tprintf("REPLAY_CAVE_SCATTER depth=%d sum=%d", w.depth, decoration.checksum))
+        gd.print(fmt.tprintf("REPLAY_CAVE_SCATTER depth=%d sum=%d", w.depth, decoration.checksum))
         self.scenery_depth, self.scenery_seed = w.depth, w.seed
     }
 
@@ -788,7 +788,7 @@ replay_cave_paint :: proc(self: ^ReplayCave) {
                 player.deaths,
             ),
         )
-        message: cstring = "Explore the cave and clear the waves."
+        message := "Explore the cave and clear the waves."
 
         if p.in_reach(player.position, def.chest, game.REACH) {
             message = "E: take chest loot"
@@ -820,7 +820,7 @@ replay_cave_paint :: proc(self: ^ReplayCave) {
             }
         }
 
-        gd.set_text(cast(gd.Object)self.prompt, string(message))
+        gd.set_text(cast(gd.Object)self.prompt, message)
     }
 }
 
@@ -1033,12 +1033,12 @@ replay_cave_save :: proc(self: ^ReplayCave) -> bool {
     self.save_notice_until = gd.time_get_ticks_msec(gd.singleton_time()) + 3000
 
     if result.error != .None {
-        gd.print_str(fmt.tprintf("REPLAY_CAVE_SAVE_ERROR %v", result))
+        gd.print(fmt.tprintf("REPLAY_CAVE_SAVE_ERROR %v", result))
         return false
     }
 
     self.saved_tick, self.saved_hash = frame.tick, replay_cave_hash(frame)
-    gd.print_str(fmt.tprintf("REPLAY_CAVE_SAVED tick=%d hash=%d", self.saved_tick, self.saved_hash))
+    gd.print(fmt.tprintf("REPLAY_CAVE_SAVED tick=%d hash=%d", self.saved_tick, self.saved_hash))
     return true
 }
 

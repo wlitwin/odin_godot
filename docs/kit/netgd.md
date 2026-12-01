@@ -348,9 +348,9 @@ Transport :: struct {
 }
 
 Endpoint :: struct {   // Connection details interpreted by the selected transport
-    addr: cstring,     // native: the host's address (join) · web: the relay url
+    addr: string,      // native: the host's address (join) · web: the relay url
     port: int,         // native: the port to bind or dial
-    room: cstring,     // web: the room code to reserve or join
+    room: string,      // web: the room code to reserve or join
     peer_id: u64,      // steam: the host's steam id (join)
     max_peers: int,    // host: seat cap (0 = the transport's default)
 }

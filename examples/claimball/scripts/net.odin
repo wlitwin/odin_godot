@@ -24,13 +24,13 @@ claimball_on_host :: proc(self: ^Claimball) {
     }
 
     if !kboot.boot_host(&self.boot, port(self), kboot.boot_name(&self.boot, "kicker")) {
-        gd.print_str("CLB_HOST_FAIL")
+        gd.print("CLB_HOST_FAIL")
         return
     }
 
     self.running = true
     kui.lobby_set_status(&self.boot.ui, fmt.tprintf("Hosting on :%d — waiting for kickers", port(self)))
-    gd.print_str("CLB_HOSTING")
+    gd.print("CLB_HOSTING")
 }
 
 @(gd_method)
@@ -51,7 +51,7 @@ claimball_on_join :: proc(self: ^Claimball) {
     }
 
     self.running = true
-    gd.print_str("CLB_JOINING")
+    gd.print("CLB_JOINING")
 }
 
 // The dedicated-marshal door (env role `serve`): an always-on arena — the
@@ -63,12 +63,12 @@ claimball_on_serve :: proc(self: ^Claimball) {
     }
 
     if !kboot.boot_serve(&self.boot, port(self), kboot.boot_name(&self.boot, "kicker")) {
-        gd.print_str("CLB_HOST_FAIL")
+        gd.print("CLB_HOST_FAIL")
         return
     }
 
     self.running = true
-    gd.print_str("CLB_SERVING")
+    gd.print("CLB_SERVING")
 }
 
 @(gd_method)

@@ -30,7 +30,7 @@ bind_gameplay_actions :: proc() {
 }
 
 connect_lobby_controls :: proc(self: ^ReplayScrapyard) {
-    buttons := [10]cstring {
+    buttons := [10]string {
         "UI/Lobby/Scroll/Layout/Doors/Solo",
         "UI/Lobby/Scroll/Layout/Doors/Host",
         "UI/Lobby/Scroll/Layout/Doors/Join",
@@ -42,7 +42,7 @@ connect_lobby_controls :: proc(self: ^ReplayScrapyard) {
         "UI/Lobby/Scroll/Layout/Abilities/Left",
         "UI/Lobby/Scroll/Layout/Abilities/Right",
     }
-    methods := [10]cstring {
+    methods := [10]string {
         "on_solo",
         "on_host",
         "on_join",
@@ -56,7 +56,7 @@ connect_lobby_controls :: proc(self: ^ReplayScrapyard) {
     }
 
     for path, i in buttons {
-        gd.connect_to(gd.get_node(self.owner, string(path)), "pressed", self.owner, string(methods[i]))
+        gd.connect_to(gd.get_node(self.owner, path), "pressed", self.owner, methods[i])
     }
 }
 

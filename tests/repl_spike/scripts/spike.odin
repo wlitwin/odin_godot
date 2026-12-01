@@ -69,10 +69,14 @@ spike_ready :: proc(self: ^Spike) {
     sp := gd.new_multiplayer_spawner()
     gd.node_set_name(sp, gd.new_string_name_cstring("Spawner", false))
     gd.add_child(self.owner, sp)
-    gd.multiplayer_spawner_add_spawnable_scene(sp, gd.new_string_cstring("res://mob.tscn"))
-    gd.multiplayer_spawner_set_spawn_path(sp, gd.new_node_path_cstring("../World"))
+    spawnable := gd.gstr("res://mob.tscn")
+    defer gd.free_string(spawnable)
+    gd.multiplayer_spawner_add_spawnable_scene(sp, spawnable)
+    spawn_path := gd.new_node_path_odin("../World")
+    defer gd.free_node_path(spawn_path)
+    gd.multiplayer_spawner_set_spawn_path(sp, spawn_path)
     self.spawner = sp
-    gd.print_str(fmt.tprintf("SPIKE_BOOT role=%s port=%d", self.role, self.port))
+    gd.print(fmt.tprintf("SPIKE_BOOT role=%s port=%d", self.role, self.port))
 }
 
 spike_process :: proc(self: ^Spike, delta: f64) {
@@ -82,9 +86,9 @@ spike_process :: proc(self: ^Spike, delta: f64) {
     case 0:
         if self.role == "server" {
             if gd.host(self.owner, self.port) {
-                gd.print_str("HOST_OK")
+                gd.print("HOST_OK")
             } else {
-                gd.print_str("HOST_FAIL")
+                gd.print("HOST_FAIL")
                 quit(self, 1)
             }
         } else {
@@ -100,9 +104,9 @@ spike_process :: proc(self: ^Spike, delta: f64) {
         if my != 0 && len(peers) >= 1 {
             self.mode = 2
             self.t = 0
-            gd.print_str(fmt.tprintf("CONNECTED role=%s my_id=%d", self.role, my))
+            gd.print(fmt.tprintf("CONNECTED role=%s my_id=%d", self.role, my))
         } else if self.t > 15 {
-            gd.print_str("TIMEOUT_CONNECT")
+            gd.print("TIMEOUT_CONNECT")
             quit(self, 1)
         }
     case 2:
@@ -113,7 +117,7 @@ spike_process :: proc(self: ^Spike, delta: f64) {
         }
 
         if self.t > 20 && !self.done {
-            gd.print_str("TIMEOUT_PLAY")
+            gd.print("TIMEOUT_PLAY")
             quit(self, 1)
         }
     }
@@ -139,7 +143,7 @@ server_tick :: proc(self: ^Spike) {
         mob := gd.instantiate(gd.load_scene("res://mob.tscn"))
 
         if mob == nil {
-            gd.print_str("SPAWN_FAIL")
+            gd.print("SPAWN_FAIL")
             quit(self, 1)
             return
         }
@@ -153,7 +157,7 @@ server_tick :: proc(self: ^Spike) {
         gd.node2d_set_position(cast(gd.Node2d)mob, gd.Vector2{100, 100})
         gd.add_child(self.world, mob)
         self.spawned = true
-        gd.print_str("SPIKE_HOST_SPAWNED hp=42")
+        gd.print("SPIKE_HOST_SPAWNED hp=42")
     } else {
         if n := mob_node(self); n != nil {
             ms := rt.script_of(n, Mob)
@@ -165,7 +169,7 @@ server_tick :: proc(self: ^Spike) {
 
         if self.t > 4 && !self.done {
             self.done = true
-            gd.print_str("SERVER_DONE")
+            gd.print("SERVER_DONE")
             quit(self, 0)
         }
     }
@@ -188,7 +192,7 @@ client_tick :: proc(self: ^Spike) {
     if !self.saw_mob {
         self.saw_mob = true
         self.first_x = mob_x(ms)
-        gd.print_str(fmt.tprintf("SPIKE_CLIENT_SAW_MOB hp=%d x=%.1f", ms.hp, f64(self.first_x)))
+        gd.print(fmt.tprintf("SPIKE_CLIENT_SAW_MOB hp=%d x=%.1f", ms.hp, f64(self.first_x)))
     }
 
     if self.saw_mob && !self.checked && self.t > 3 {
@@ -196,14 +200,14 @@ client_tick :: proc(self: ^Spike) {
         x := mob_x(ms)
         moved := x > self.first_x + 5
         hp_ok := ms.hp == 42
-        gd.print_str(fmt.tprintf("SPIKE_CLIENT_CHECK hp=%d x=%.1f moved=%v hp_ok=%v", ms.hp, f64(x), moved, hp_ok))
+        gd.print(fmt.tprintf("SPIKE_CLIENT_CHECK hp=%d x=%.1f moved=%v hp_ok=%v", ms.hp, f64(x), moved, hp_ok))
 
         if moved && hp_ok {
-            gd.print_str("SPIKE_SYNC_OK")
+            gd.print("SPIKE_SYNC_OK")
         }
 
         self.done = true
-        gd.print_str("CLIENT_DONE")
+        gd.print("CLIENT_DONE")
         quit(self, 0)
     }
 }

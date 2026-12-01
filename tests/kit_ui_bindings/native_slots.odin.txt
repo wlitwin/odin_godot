@@ -62,5 +62,5 @@ variant_slots_probe :: proc() {
         for byte in guard.after { if byte != 0x5a { panic("Core UI getter suffix overwritten") } }
         gdext.variant_destroy(target)
     }
-    gd.print_str("KIT_UI_NATIVE_VARIANT_SLOTS_OK")
+    gd.print("KIT_UI_NATIVE_VARIANT_SLOTS_OK")
 }

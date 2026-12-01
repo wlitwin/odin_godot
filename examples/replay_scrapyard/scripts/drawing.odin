@@ -166,7 +166,7 @@ paint :: proc(self: ^ReplayScrapyard, predicted, truth: ^r.Frame(game.World), dt
 
     if !self.arena_built || self.built_key != w.layout.key {
         build_arena(self, w.layout)
-        gd.print_str(fmt.tprintf("RSY_ARENA seed=%d floor=%d sum=%d", w.seed, w.floor, w.layout.checksum))
+        gd.print(fmt.tprintf("RSY_ARENA seed=%d floor=%d sum=%d", w.seed, w.floor, w.layout.checksum))
     }
 
     seat := rgd.session_seat(self.session)
@@ -199,7 +199,7 @@ paint :: proc(self: ^ReplayScrapyard, predicted, truth: ^r.Frame(game.World), dt
     scenery_gate_paint(self, w, seat, dt)
     transitions_paint(self.transitions, inside ? flow.derive(w, sample.tick, seat) : flow.View{})
     status = session_status(self, w, seat, inside, status)
-    gd.set_string(self.status, "text", string(status))
+    gd.set_string(self.status, "text", status)
     paint_profile_status(self)
     flow_paint(self, w)
 }

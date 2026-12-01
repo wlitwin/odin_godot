@@ -68,7 +68,7 @@ replay_admission_server_ready :: proc(self: ^ReplayAdmissionServer) {
 
     self.ready = true
     code := adm.code(self.registry.match)
-    gd.print_str(
+    gd.print(
         fmt.tprintf(
             "P2P_ADMISSION_SCOPE session=123 content=%d epoch=1 count=%d code=%s",
             game.CONTENT,
@@ -76,7 +76,7 @@ replay_admission_server_ready :: proc(self: ^ReplayAdmissionServer) {
             string(code[:]),
         ),
     )
-    gd.print_str("REPLAY_SIGNAL_READY authenticated_p2p")
+    gd.print("REPLAY_SIGNAL_READY authenticated_p2p")
 }
 
 replay_admission_server_process :: proc(self: ^ReplayAdmissionServer, dt: f64) {
@@ -107,7 +107,7 @@ replay_admission_server_process :: proc(self: ^ReplayAdmissionServer, dt: f64) {
     defer gd.free_string(done)
 
     if gd.file_access_file_exists(done) {
-        gd.print_str(
+        gd.print(
             fmt.tprintf(
                 "P2P_ADMISSION_SERVICE_OK admitted=%d rejected=%d relayed=%d",
                 self.signal.stats.admitted,
@@ -125,6 +125,6 @@ replay_admission_server_exit_tree :: proc(self: ^ReplayAdmissionServer) {
 }
 
 fail :: proc(self: ^ReplayAdmissionServer, reason: string) {
-    gd.print_str(fmt.tprintf("P2P_ADMISSION_SERVICE_FAIL %s", reason))
+    gd.print(fmt.tprintf("P2P_ADMISSION_SERVICE_FAIL %s", reason))
     gd.scene_tree_quit(gd.get_tree(self.owner), 1)
 }

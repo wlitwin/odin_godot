@@ -131,7 +131,7 @@ replay_box3d_ready :: proc(self: ^ReplayBox3d) {
     }
 
     options.port = u16(gd.env_int("B3_PORT", 49642))
-    options.address = fmt.ctprintf("%s", gd.env_string("B3_ADDRESS", "127.0.0.1"))
+    options.address = gd.env_string("B3_ADDRESS", "127.0.0.1")
     options.network = net.physics_config_default()
     options.network.snapshot_every = 1
     options.replication.transport.egress_per_second = 8 * 1024 * 1024
@@ -240,7 +240,7 @@ replay_box3d_ready :: proc(self: ^ReplayBox3d) {
     )
 
     if codec_error != .None {
-        gd.print_str(fmt.tprintf("BOX3D_SLICE_ERROR codec=%v", codec_error))
+        gd.print(fmt.tprintf("BOX3D_SLICE_ERROR codec=%v", codec_error))
         slice_fail(self, "codec init")
         return
     }
@@ -300,7 +300,7 @@ replay_box3d_ready :: proc(self: ^ReplayBox3d) {
     }
 
     if result != .None {
-        gd.print_str(fmt.tprintf("BOX3D_SLICE_ERROR init=%v", result))
+        gd.print(fmt.tprintf("BOX3D_SLICE_ERROR init=%v", result))
         slice_fail(self, "session open")
         return
     }
@@ -328,7 +328,7 @@ replay_box3d_ready :: proc(self: ^ReplayBox3d) {
         self.meshes[index] = node
     }
 
-    gd.print_str(fmt.tprintf("BOX3D_SLICE_STAGE {{\"role\":\"%s\",\"stage\":\"session_open\"}}", self.actor))
+    gd.print(fmt.tprintf("BOX3D_SLICE_STAGE {{\"role\":\"%s\",\"stage\":\"session_open\"}}", self.actor))
 }
 
 slice_announce :: proc(self: ^ReplayBox3d, ready: bool) -> bool {
@@ -397,7 +397,7 @@ replay_box3d_process :: proc(self: ^ReplayBox3d, dt: f64) {
             }
         }
 
-        gd.print_str(
+        gd.print(
             fmt.tprintf(
                 "BOX3D_SLICE_WAIT role=%s phase=%v peers=%d head=%d rx=%d tx=%d rejected=%d client_fields_available=%v client_confirmed=%d authority_tick_seen=%d lead_ticks=%d clock_scale_bits=%d stalls=%d snapshot_catchups=%d timing_samples=%d timing_rejected=%d lead_updates=%d control_consumed_last=%v remote_found=%v remote_seat=%d remote_input_newest=%d host_fields_available=%v host_held_inputs_aggregate=%d host_rejected_inputs_aggregate=%d",
                 self.actor,
@@ -472,7 +472,7 @@ replay_box3d_process :: proc(self: ^ReplayBox3d, dt: f64) {
     }
 
     if !self.scripted && self.wall_frames % 30 == 0 {
-        gd.print_str(fmt.tprintf("REPLAY_LIVE_CONTROL seat=%d x=%d z=%d", seat, control.x, control.z))
+        gd.print(fmt.tprintf("REPLAY_LIVE_CONTROL seat=%d x=%d z=%d", seat, control.x, control.z))
     }
 
     if seat == 0 {
@@ -520,7 +520,7 @@ replay_box3d_process :: proc(self: ^ReplayBox3d, dt: f64) {
                 }
 
                 issued_generation, issued_serial := slice_client_scope(self)
-                gd.print_str(
+                gd.print(
                     fmt.tprintf(
                         "BOX3D_SLICE_ISSUED {{\"epoch\":%d,\"requested_tick\":%d,\"original_requested_tick\":%d,\"sampled_head\":%d,\"sampled_tick\":%d,\"submitted_tick\":%d,\"seat\":%d,\"kind\":\"%v\",\"sequence\":%d,\"rebased_before_sampling\":%v,\"recovery_serial\":%d,\"action_timing\":\"Receipt\",\"process_generation\":%d,\"generation\":%d,\"serial\":%d,\"sampled_authority_tick_seen\":%d,\"sampled_authority_tick_seen_available\":%v}}",
                         self.hosting ? s.server.cfg.epoch : s.client.cfg.epoch,
@@ -561,7 +561,7 @@ replay_box3d_process :: proc(self: ^ReplayBox3d, dt: f64) {
         notice := s.client.resync_notice
 
         if notice.serial != 0 && notice.serial != old_notice_serial {
-            gd.print_str(
+            gd.print(
                 fmt.tprintf(
                     "BOX3D_SLICE_STATUS {{\"role\":\"client\",\"where\":\"resync_notice\",\"observed_after\":\"session_frame\",\"notice_fields_source\":\"latest_retained_client_resync_notice\",\"notice_serial\":%d,\"prior_notice_serial\":%d,\"notice_serial_advanced\":%v,\"notice_serial_jump\":%v,\"latest_only\":true,\"per_trigger_observation_complete\":false,\"reason_code\":%d,\"reason\":\"%v\",\"head\":%d,\"confirmed\":%d,\"facts\":%d,\"incoming_tick\":%d,\"at_ms\":%d,\"observation_epoch\":%d,\"observation_generation\":%d,\"observation_driver_serial\":%d,\"observation_phase\":\"%v\"}}",
                     notice.serial,
@@ -590,7 +590,7 @@ replay_box3d_process :: proc(self: ^ReplayBox3d, dt: f64) {
     }
 
     if error != .None {
-        gd.print_str(fmt.tprintf("BOX3D_SLICE_ERROR frame=%v", error))
+        gd.print(fmt.tprintf("BOX3D_SLICE_ERROR frame=%v", error))
         slice_fail(self, "session frame")
         return
     }
@@ -608,7 +608,7 @@ replay_box3d_process :: proc(self: ^ReplayBox3d, dt: f64) {
        s.client.serial > old_serial &&
        s.client.baseline > old_baseline {
         self.intent_recovery_serial = s.client.serial
-        gd.print_str(
+        gd.print(
             fmt.tprintf(
                 "BOX3D_SLICE_RECOVERY {{\"epoch\":%d,\"cause\":\"canonical_welcome\",\"old_serial\":%d,\"new_serial\":%d,\"old_baseline\":%d,\"new_baseline\":%d,\"old_head\":%d,\"new_head\":%d,\"view_reset\":%d,\"resyncs\":%d,\"snapshot_catchups\":%d}}",
                 s.client.cfg.epoch,
@@ -645,7 +645,7 @@ replay_box3d_process :: proc(self: ^ReplayBox3d, dt: f64) {
         }
 
         self.fx += 1
-        gd.print_str(
+        gd.print(
             fmt.tprintf(
                 "BOX3D_SLICE_FX {{\"epoch\":%d,\"tick\":%d,\"source\":%d,\"key\":%d,\"phase\":\"%v\",\"confirmed\":%v,\"serial\":%d,\"lifetime\":%d,\"seat\":%d,\"kind\":\"%v\"}}",
                 event.id.epoch,
@@ -677,7 +677,7 @@ replay_box3d_process :: proc(self: ^ReplayBox3d, dt: f64) {
         }
 
         if found {
-            gd.print_str(
+            gd.print(
                 fmt.tprintf(
                     "REPLAY_LIVE_ACCEPTED role=%s tick=%d seat1x=%d seat2x=%d origin2=%v head=%d confirmed=%d seen=%d stalls=%d",
                     self.actor,
@@ -750,7 +750,7 @@ slice_frame :: proc(self: ^ReplayBox3d, tick: u64) {
     }
 
     if error != .None {
-        gd.print_str(fmt.tprintf("BOX3D_SLICE_CAPTURE_ERROR tick=%d exact=%v", tick, error))
+        gd.print(fmt.tprintf("BOX3D_SLICE_CAPTURE_ERROR tick=%d exact=%v", tick, error))
         slice_fail(self, "confirmed checkpoint")
         return
     }
@@ -791,7 +791,7 @@ slice_frame :: proc(self: ^ReplayBox3d, tick: u64) {
 
     if !self.initial_cache_logged {
         self.initial_cache_logged = true
-        gd.print_str(
+        gd.print(
             fmt.tprintf(
                 "BOX3D_SLICE_LIMITS {{\"role\":\"%s\",\"initial_cached_dynamic_bodies\":%d,\"initial_cached_body_count\":%d,\"history\":128,\"hz\":60,\"substeps\":4,\"max_prediction\":8,\"max_repair\":8,\"process_limit_bytes\":67108864}}",
                 self.actor,
@@ -802,7 +802,7 @@ slice_frame :: proc(self: ^ReplayBox3d, tick: u64) {
     }
 
     d := process_observations
-    gd.print_str(
+    gd.print(
         fmt.tprintf(
             "BOX3D_SLICE_ENVELOPE {{\"role\":\"%s\",\"epoch\":%d,\"tick\":%d,\"phase\":\"published_cache_and_local_candidate_observation\",\"cached_body_count\":%d,\"cached_dynamic_bodies\":%d,\"native_body_count\":%d,\"native_shape_count\":%d,\"native_contact_count\":%d,\"native_joint_count\":%d,\"peak_body_count\":%d,\"peak_shape_count\":%d,\"peak_contact_count\":%d,\"peak_joint_count\":%d,\"observe_calls\":%d,\"observe_error\":\"%v\"}}",
             self.actor,
@@ -848,7 +848,7 @@ slice_frame :: proc(self: ^ReplayBox3d, tick: u64) {
         }
     }
 
-    gd.print_str(
+    gd.print(
         fmt.tprintf(
             "BOX3D_SLICE_FRAME {{\"role\":\"%s\",\"epoch\":%d,\"tick\":%d,\"head\":%d,\"confirmed\":%d,\"basePath\":\"%s\"}}",
             self.actor,
@@ -873,7 +873,7 @@ slice_finish :: proc(self: ^ReplayBox3d) {
     stats, _ := meter.category_stats(bg.CATEGORY_REPLAY_PROVIDER)
     core, _ := meter.category_stats(bg.CATEGORY_REPLAY_CORE)
     callbacks, callback_status := rt.managed_callable_stats()
-    gd.print_str(
+    gd.print(
         fmt.tprintf(
             "BOX3D_SLICE_RESULT {{\"role\":\"%s\",\"cleanup\":\"%v\",\"engine_live\":%d,\"wrapper_live\":%d,\"meter_live\":%d,\"owners_live\":%d,\"managed_callbacks_live\":%d,\"callback_status\":%d,\"ok\":%v,\"tick\":%d,\"fx\":%d}}",
             self.actor,
@@ -927,7 +927,7 @@ slice_close :: proc(self: ^ReplayBox3d) -> net.Error {
 
 slice_fail :: proc(self: ^ReplayBox3d, reason: string) {
     self.failed = true
-    gd.print_str(fmt.tprintf("BOX3D_SLICE_ERROR %s", reason))
+    gd.print(fmt.tprintf("BOX3D_SLICE_ERROR %s", reason))
     slice_finish(self)
 }
 
@@ -958,7 +958,7 @@ slice_accepted :: proc(self: ^ReplayBox3d, confirmed: u64) {
 
         for control, seat in entry.batch.controls {
             driver := entry.decisions.drivers[seat]
-            gd.print_str(
+            gd.print(
                 fmt.tprintf(
                     "BOX3D_SLICE_INPUT {{\"epoch\":%d,\"tick\":%d,\"seat\":%d,\"x\":%d,\"z\":%d,\"origin\":\"%v\",\"generation\":%d,\"serial\":%d,\"incarnation\":%d}}",
                     entry.epoch,
@@ -977,7 +977,7 @@ slice_accepted :: proc(self: ^ReplayBox3d, confirmed: u64) {
                 continue
             }
 
-            gd.print_str(
+            gd.print(
                 fmt.tprintf(
                     "BOX3D_SLICE_APPLIED {{\"epoch\":%d,\"tick\":%d,\"seat\":%d,\"kind\":\"%v\",\"applied\":%v,\"sequence\":%d,\"reason\":\"%v\",\"origin\":\"%v\",\"generation\":%d,\"serial\":%d,\"incarnation\":%d,\"accepted\":true,\"action_timing\":\"Receipt\"}}",
                     entry.epoch,
@@ -1158,7 +1158,7 @@ slice_tail :: proc(self: ^ReplayBox3d) {
 
             if !self.go {
                 self.go = true
-                gd.print_str(
+                gd.print(
                     fmt.tprintf(
                         "BOX3D_SLICE_GO {{\"role\":\"%s\",\"epoch\":%d,\"baseline\":%d,\"ready_drivers\":2,\"ready_observers\":%d}}",
                         self.actor,
@@ -1211,7 +1211,7 @@ slice_tail :: proc(self: ^ReplayBox3d) {
                     hex[i * 2 + 1] = digits[byte & 15]
                 }
 
-                gd.print_str(
+                gd.print(
                     fmt.tprintf(
                         "BOX3D_SLICE_TAIL {{\"role\":\"%s\",\"tick\":%d,\"from_role\":\"%s\",\"from_token_hex\":\"%s\",\"from_peer\":%d,\"from_generation\":%d,\"from_seat\":%d,\"matched\":true,\"confirmed\":true,\"stage\":\"final_received\"}}",
                         self.actor,
@@ -1257,7 +1257,7 @@ slice_tail :: proc(self: ^ReplayBox3d) {
 
         if cohort && all_ready && !self.go {
             self.go = true
-            gd.print_str(
+            gd.print(
                 fmt.tprintf(
                     "BOX3D_SLICE_GO {{\"role\":\"%s\",\"epoch\":%d,\"baseline\":%d,\"ready_drivers\":%d,\"ready_observers\":%d}}",
                     self.actor,
@@ -1375,7 +1375,7 @@ slice_live_input :: proc(self: ^ReplayBox3d, ready: bool, seat: u16) -> common.C
             _, error := rgd.session_issue(&self.state.session, common.Action{kind = kinds[index]})
 
             if error != .None {
-                gd.print_str(fmt.tprintf("Replay input held: %v", error))
+                gd.print(fmt.tprintf("Replay input held: %v", error))
             }
         }
 
@@ -1403,7 +1403,7 @@ slice_flow :: proc(self: ^ReplayBox3d, stage: string) {
     s := &self.state.session
     link := rgd.session_link(s)
     router := &link.router
-    gd.print_str(
+    gd.print(
         fmt.tprintf(
             "BOX3D_SLICE_FLOW {{\"role\":\"%s\",\"stage\":\"%s\",\"snapshot_every\":%d,\"egress_per_second\":%d,\"egress_per_pump\":%d,\"burst_bytes\":%d,\"bytes_per_lane\":%d,\"packets_per_lane\":%d,\"router_tx_bytes\":%d,\"router_deferred\":%d,\"router_backpressure\":%d,\"net_egress_deferred\":%d,\"received\":%d,\"retired\":%d}}",
             self.actor,
@@ -1490,7 +1490,7 @@ slice_ledger :: proc(self: ^ReplayBox3d, stage: string) {
     }
 
     ledger, status := b.host_ledger_get(contract.cookie)
-    gd.print_str(
+    gd.print(
         fmt.tprintf(
             "BOX3D_SLICE_LEDGER {{\"role\":\"%s\",\"stage\":\"%s\",\"status\":%d,\"engine_live_bytes\":%d,\"snapshot_live_bytes\":%d,\"host_live_bytes\":%d,\"host_reserved_bytes\":%d,\"live_bytes\":%d,\"admitted_bytes\":%d,\"limit_bytes\":%d,\"committed_peak_bytes\":%d,\"ledger_storage_bytes\":%d}}",
             self.actor,

@@ -216,12 +216,12 @@ cave_motion_defer :: proc(self: ^ReplayCave, action: game.Action) {
     motion := &self.motion
 
     if !self.ready || !self.session.ready || rgd.session_seat(self.session) == 0 {
-        gd.print_str("REPLAY_CAVE_ACTION owner context unavailable")
+        gd.print("REPLAY_CAVE_ACTION owner context unavailable")
         return
     }
 
     if motion.pending_count == len(motion.pending) {
-        gd.print_str("REPLAY_CAVE_ACTION pending input capacity")
+        gd.print("REPLAY_CAVE_ACTION pending input capacity")
         return
     }
 

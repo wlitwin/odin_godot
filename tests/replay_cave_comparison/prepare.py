@@ -19,7 +19,7 @@ for variant in ['kit','server','owner']:
   p=project/'scripts/host.odin';before=p.read_text();old='nav_map := knav.map_2d(self.owner)';assert before.count(old)==1
   after=before.replace(old,'nav_world := gd.viewport_find_world_2d(gd.node_get_viewport(self.owner))\n\tdefer gd.release_ref(nav_world)\n\tnav_map := gd.world2d_get_navigation_map(nav_world)');p.write_text(after)
   (out/variant/'ownership-overlay.json').write_text(json.dumps({'reason':'release the owned World2D reference returned by the same viewport lookup','path':'scripts/host.odin','before_sha256':hashlib.sha256(before.encode()).hexdigest(),'after_sha256':sha(p),'changes_gameplay':False},indent=2)+'\n')
-  p=project/'scripts/cavecrawl.odin';s=p.read_text().replace('gd.print_str("CAVE_UI_READY")','bench_install(self);gd.print_str("CAVE_UI_READY")')
+  p=project/'scripts/cavecrawl.odin';s=p.read_text().replace('gd.print("CAVE_UI_READY")','bench_install(self);gd.print("CAVE_UI_READY")')
   hook=s.index(') {',s.index('cave_lobby_command_confirmed :: proc('))+3
   s=s[:hook]+'\n if bench_active {bench_confirmed+=1}'+s[hook:]
   marker='cave_lobby_process :: proc(self: ^CaveLobby, delta: f64) {'

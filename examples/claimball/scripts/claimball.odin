@@ -144,7 +144,7 @@ claimball_ready :: proc(self: ^Claimball) {
     // count can change: here (single mode seats only me) and on each join's
     // authority consequence (claimball_player_joined_then).
     claimball_try_start(self)
-    gd.print_str("CLB_UI_READY")
+    gd.print("CLB_UI_READY")
 }
 
 claimball_try_start :: proc(self: ^Claimball) {
@@ -185,7 +185,7 @@ claimball_process :: proc(self: ^Claimball, delta: f64) {
                 self.spiked = true
                 self.spike_from = {b.roll.x, b.roll.y}
                 _ = ball_spike_cmd(&self.boot, b, me.run.x, me.run.y) // the burst's second verb
-                gd.print_str(fmt.tprintf("CLB_SPIKE_SENT tick=%d", ksim.lane_now(&self.lane)))
+                gd.print(fmt.tprintf("CLB_SPIKE_SENT tick=%d", ksim.lane_now(&self.lane)))
             }
         }
 
@@ -195,7 +195,7 @@ claimball_process :: proc(self: ^Claimball, delta: f64) {
 
             if dx * dx + dy * dy > 12 * 12 {
                 self.spike_seen = true
-                gd.print_str(fmt.tprintf("CLB_SPIKE_LOCAL tick=%d", ksim.lane_now(&self.lane)))
+                gd.print(fmt.tprintf("CLB_SPIKE_LOCAL tick=%d", ksim.lane_now(&self.lane)))
             }
         }
     }
@@ -209,7 +209,7 @@ claimball_process :: proc(self: ^Claimball, delta: f64) {
 
 @(gd_half)
 claimball_welcomed :: proc(self: ^Claimball, me: knet.Player_Id) {
-    gd.print_str(fmt.tprintf("CLB_SEATED me=%d", u64(me)))
+    gd.print(fmt.tprintf("CLB_SEATED me=%d", u64(me)))
 }
 
 // The join's authority consequence: word the arrival, field a late joiner,
@@ -231,7 +231,7 @@ claimball_player_joined_then :: proc(self: ^Claimball, id: knet.Player_Id, rejoi
 @(gd_half)
 claimball_host_left :: proc(self: ^Claimball) {
     kui.lobby_set_status(&self.boot.ui, "The host left — this match is over")
-    gd.print_str("CLB_HOST_LEFT")
+    gd.print("CLB_HOST_LEFT")
 }
 
 // The scoreboard's INITIAL dress — a late joiner's 3—2 — rides this half, on
@@ -265,7 +265,7 @@ claimball_entity_spawned :: proc(self: ^Claimball, id: knet.Net_Id, type: ksess.
         self.started = true
         gd.set_bool(cast(gd.Object)self.boot.ui.root, "visible", false)
         gd.set_bool(cast(gd.Object)self.boot.legend, "visible", true)
-        gd.print_str("CLB_STARTED")
+        gd.print("CLB_STARTED")
     }
 
     if type == BALL_TYPE && self.ball != nil && (self.ball.score.l != 0 || self.ball.score.r != 0) {
@@ -275,7 +275,7 @@ claimball_entity_spawned :: proc(self: ^Claimball, id: knet.Net_Id, type: ksess.
 
 @(gd_half)
 claimball_join_failed :: proc(self: ^Claimball) {
-    gd.print_str("CLB_JOIN_FAILED")
+    gd.print("CLB_JOIN_FAILED")
 }
 
 // THE SCOREBOARD EDGE — every peer narrates goals and the match from
@@ -292,17 +292,17 @@ claimball_join_failed :: proc(self: ^Claimball) {
 ball_score_edge :: proc(g: ^Claimball, self: ^Ball, old, new: Score) {
     if new.l != old.l || new.r != old.r {
         kui.lobby_set_status(&g.boot.ui, fmt.tprintf("%d — %d", new.l, new.r))
-        gd.print_str(fmt.tprintf("CLB_SCORE l=%d r=%d", new.l, new.r))
+        gd.print(fmt.tprintf("CLB_SCORE l=%d r=%d", new.l, new.r))
     }
 
     if new.won != old.won && new.won != 0 {
         side := new.won == 1 ? "LEFT" : "RIGHT"
         kui.lobby_set_status(&g.boot.ui, fmt.tprintf("%s takes the match %d—%d", side, new.l, new.r))
-        gd.print_str(fmt.tprintf("CLB_MATCH winner=%d", new.won))
+        gd.print(fmt.tprintf("CLB_MATCH winner=%d", new.won))
 
         if !g.done {
             g.done = true
-            gd.print_str("CLAIMBALL_DONE")
+            gd.print("CLAIMBALL_DONE")
         }
     }
 }
@@ -314,11 +314,11 @@ install_controls :: proc "contextless" () {
         return
     }
 
-    bind :: proc "contextless" (action: cstring, keys: ..i64) {
-        gd.add_action(string(action))
+    bind :: proc "contextless" (action: string, keys: ..i64) {
+        gd.add_action(action)
 
         for k in keys {
-            gd.action_add_key(string(action), k)
+            gd.action_add_key(action, k)
         }
     }
 
@@ -468,7 +468,7 @@ sp_step :: proc(g: ^Claimball, tick: u64) {
     // The acid's convergence probe reports through holds and match end — and, on
     // the client, the CLAIM weight the ball is presenting at (0 watched, 1 mine).
     if g.ses.is_host && tick % 60 == 0 {
-        gd.print_str(
+        gd.print(
             fmt.tprintf("CLB_POS tick=%d x=%.1f y=%.1f l=%d r=%d", tick, b.roll.x, b.roll.y, b.score.l, b.score.r),
         )
     }
@@ -481,7 +481,7 @@ sp_step :: proc(g: ^Claimball, tick: u64) {
             my = g.me_kick.run.y
         }
 
-        gd.print_str(
+        gd.print(
             fmt.tprintf(
                 "CLB_CVIEW tick=%d bx=%.1f by=%.1f mex=%.1f mey=%.1f claim=%.2f resims=%d",
                 tick,
@@ -609,9 +609,9 @@ sp_step :: proc(g: ^Claimball, tick: u64) {
 @(gd_event = "audience=everyone,timing=auto")
 ball_kicked_fx :: proc(g: ^Claimball, k: ^Kicker, mine: bool, bvx, bvy: f32) {
     if mine {
-        gd.print_str(fmt.tprintf("CLB_KICK tick=%d bvx=%.1f bvy=%.1f", ksim.lane_now(&g.lane), bvx, bvy))
+        gd.print(fmt.tprintf("CLB_KICK tick=%d bvx=%.1f bvy=%.1f", ksim.lane_now(&g.lane), bvx, bvy))
     } else {
-        gd.print_str(fmt.tprintf("CLB_KICK_SEEN bvx=%.1f bvy=%.1f", bvx, bvy))
+        gd.print(fmt.tprintf("CLB_KICK_SEEN bvx=%.1f bvy=%.1f", bvx, bvy))
     }
 }
 
@@ -621,7 +621,7 @@ ball_kicked_fx :: proc(g: ^Claimball, k: ^Kicker, mine: bool, bvx, bvy: f32) {
 // acid counts these on the marshal: the burst must land exactly twice).
 @(gd_half)
 ball_spike_then :: proc(g: ^Claimball, self: ^Ball, by: knet.Player_Id, px, py: f32) {
-    gd.print_str(fmt.tprintf("CLB_SPIKE by=%d tick=%d", u64(by), ksim.lane_now(&g.lane)))
+    gd.print(fmt.tprintf("CLB_SPIKE by=%d tick=%d", u64(by), ksim.lane_now(&g.lane)))
 }
 
 @(gd_half)
@@ -636,7 +636,7 @@ ball_tick_then :: proc(g: ^Claimball, self: ^Ball, by: knet.Player_Id, scored: u
         self.score.r += 1
     }
 
-    gd.print_str(fmt.tprintf("CLB_GOAL team=%d l=%d r=%d", scored, self.score.l, self.score.r))
+    gd.print(fmt.tprintf("CLB_GOAL team=%d l=%d r=%d", scored, self.score.l, self.score.r))
 
     if self.score.l >= g.goals_to || self.score.r >= g.goals_to {
         self.score.won = scored

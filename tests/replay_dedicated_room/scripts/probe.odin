@@ -56,7 +56,7 @@ fail :: proc(self: ^DedicatedRoomProbe, why: string) {
     }
 
     self.done = true
-    gd.print_str(fmt.tprintf("DEDICATED_ROOM_FAIL member=%d %s", self.member, why))
+    gd.print(fmt.tprintf("DEDICATED_ROOM_FAIL member=%d %s", self.member, why))
     gd.scene_tree_quit(gd.get_tree(self.owner), 1)
 }
 
@@ -111,7 +111,7 @@ dedicated_room_probe_ready :: proc(self: ^DedicatedRoomProbe) {
             return
         }
 
-        gd.print_str("DEDICATED_ROOM_COORDINATOR_READY")
+        gd.print("DEDICATED_ROOM_COORDINATOR_READY")
         return
     }
 
@@ -245,7 +245,7 @@ dedicated_room_probe_process :: proc(self: ^DedicatedRoomProbe, dt: f64) {
     if s.authority && frame.tick >= self.diagnostic_at {
         status := rgd.room_backup_status(&self.room)
         self.diagnostic_at = frame.tick + 60
-        gd.print_str(
+        gd.print(
             fmt.tprintf(
                 "DEDICATED_ROOM_PROGRESS member=%d epoch=%d avatars=%d phase=%v backup=%v nominee=%d age=%d point=%d head=%d sent=%d ack=%d link=%v",
                 self.member,
@@ -288,7 +288,7 @@ dedicated_room_probe_process :: proc(self: ^DedicatedRoomProbe, dt: f64) {
         }
 
         self.checked_epoch = epoch
-        gd.print_str(
+        gd.print(
             fmt.tprintf(
                 "DEDICATED_ROOM_RESTORED member=%d epoch=%d seat=0 tick=%d",
                 self.member,
@@ -310,7 +310,7 @@ dedicated_room_probe_process :: proc(self: ^DedicatedRoomProbe, dt: f64) {
 
             if status.phase == .Ready && self.room.backup_observation.point.archive.tick >= self.durable_after {
                 self.triggered = true
-                gd.print_str(
+                gd.print(
                     fmt.tprintf(
                         "DEDICATED_ROOM_TRIGGER member=%d epoch=%d avatars=%d seat=%d nominee=%d",
                         self.member,
@@ -362,7 +362,7 @@ dedicated_room_probe_process :: proc(self: ^DedicatedRoomProbe, dt: f64) {
     }
 
     if !self.finishing && epoch == (self.mode == "repeat" ? u64(3) : u64(2)) && seen(self, "complete") {
-        gd.print_str(
+        gd.print(
             fmt.tprintf(
                 "DEDICATED_ROOM_OK member=%d epoch=%d seat=%d authority=%v role=%v avatars=%d",
                 self.member,

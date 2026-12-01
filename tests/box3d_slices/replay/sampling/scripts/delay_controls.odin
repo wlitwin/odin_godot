@@ -44,7 +44,7 @@ delay_legacy_frame :: proc(self: ^SamplingProbe) {
     }
 
     self.control_ok = self.legacy.connection == nil && self.legacy.delay.packets != nil && self.legacy.delay.now > 0
-    gd.print_str(
+    gd.print(
         fmt.tprintf(
             "REPLAY_DELAY_CLOCK legacy active_owned=false now=%d progressed=%v",
             self.legacy.delay.now,
@@ -78,7 +78,7 @@ delay_owned_frame :: proc(self: ^SamplingProbe) {
 
     if self.mode == .Delay_Zero {
         self.control_ok = s.connection != nil && s.connection.delay.packets == nil && s.delay.packets == nil
-        gd.print_str(fmt.tprintf("REPLAY_DELAY_CLOCK default_zero delay_unallocated=%v", self.control_ok))
+        gd.print(fmt.tprintf("REPLAY_DELAY_CLOCK default_zero delay_unallocated=%v", self.control_ok))
         finish(self, true)
         return
     }
@@ -91,7 +91,7 @@ delay_owned_frame :: proc(self: ^SamplingProbe) {
             s.client.phase == .Running &&
             s.client.stats.rx_packets > 0 &&
             s.delay.packets == nil
-        gd.print_str(
+        gd.print(
             fmt.tprintf(
                 "REPLAY_DELAY_CLOCK owned now=%d received=%d running=%v progressed=%v",
                 s.connection.delay.now,
@@ -203,7 +203,7 @@ delay_owned_frame :: proc(self: ^SamplingProbe) {
         s.retired_connection.delay.now == self.retired_now &&
         s.connection.delay.packets != nil &&
         s.connection.delay.now > 0
-    gd.print_str(
+    gd.print(
         fmt.tprintf(
             "REPLAY_DELAY_CLOCK retired now_before=%d now_after=%d active_now=%d only_active_progressed=%v",
             self.retired_now,

@@ -107,7 +107,7 @@ Resume_Error :: enum {
 resume :: proc(
     s: ^ksess.Session,
     name: string,
-    path: cstring,
+    path: string,
     game_version: u16,
 ) -> (
     game_blob: []u8,
@@ -139,8 +139,8 @@ resume :: proc(
 
 // ---- file helpers (FileAccess: user:// works everywhere, web included) ---------
 
-write_file :: proc(path: cstring, bytes: []u8) -> bool {
-    gpath := gd.new_string_cstring(path) // caller-owned engine String (Ergonomics rule)
+write_file :: proc(path: string, bytes: []u8) -> bool {
+    gpath := gd.new_string_odin(path) // caller-owned engine String (Ergonomics rule)
     defer gd.free_string(gpath)
     f := gd.file_access_open(gpath, .Write)
     defer gd.release_ref(f)
@@ -163,15 +163,15 @@ write_file :: proc(path: cstring, bytes: []u8) -> bool {
     return true
 }
 
-file_exists :: proc(path: cstring) -> bool {
-    gpath := gd.new_string_cstring(path)
+file_exists :: proc(path: string) -> bool {
+    gpath := gd.new_string_odin(path)
     defer gd.free_string(gpath)
     return bool(gd.file_access_file_exists(gpath))
 }
 
 // The whole file; the caller owns the slice. ok=false when absent/unreadable.
-read_file :: proc(path: cstring, allocator := context.allocator) -> (bytes: []u8, ok: bool) {
-    gpath := gd.new_string_cstring(path)
+read_file :: proc(path: string, allocator := context.allocator) -> (bytes: []u8, ok: bool) {
+    gpath := gd.new_string_odin(path)
     defer gd.free_string(gpath)
 
     if !gd.file_access_file_exists(gpath) {
@@ -269,7 +269,7 @@ record_decode :: proc($T: typeid, bytes: []u8, version: u16) -> (value: T, resul
 }
 
 // Save a POD record to `path` (a user:// file). false = the disk refused.
-record_write :: proc(value: $T, path: cstring, version: u16) -> bool {
+record_write :: proc(value: $T, path: string, version: u16) -> bool {
     bytes := record_encode(value, version, context.temp_allocator)
     return write_file(path, bytes)
 }
@@ -277,7 +277,7 @@ record_write :: proc(value: $T, path: cstring, version: u16) -> bool {
 // Load a POD record from `path`. .Missing = no file yet (a fresh start); .Skew /
 // .Corrupt = there was one but this build cannot use it (start fresh, and say so
 // — a silently-dropped save is a worse bug than a loud one).
-record_read :: proc($T: typeid, path: cstring, version: u16) -> (value: T, result: Record_Result) {
+record_read :: proc($T: typeid, path: string, version: u16) -> (value: T, result: Record_Result) {
     bytes, ok := read_file(path, context.temp_allocator)
 
     if !ok {

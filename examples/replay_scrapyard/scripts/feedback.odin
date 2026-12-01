@@ -213,7 +213,7 @@ feedback_burst :: proc(self: ^ReplayScrapyard, id: r.Event_Id, position: [2]f32,
     f.dropped += 1
 }
 
-feedback_float :: proc(self: ^ReplayScrapyard, id: r.Event_Id, position: [2]f32, text: cstring, color: gd.Color) {
+feedback_float :: proc(self: ^ReplayScrapyard, id: r.Event_Id, position: [2]f32, text: string, color: gd.Color) {
     f := &self.feedback
 
     for &slot in f.floats {
@@ -221,7 +221,7 @@ feedback_float :: proc(self: ^ReplayScrapyard, id: r.Event_Id, position: [2]f32,
             node := gd.new_label()
             gd.add_child(self.world_node, node)
             gd.control_set_mouse_filter(node, .Mouse_Filter_Ignore)
-            gd.set_string(node, "text", string(text))
+            gd.set_string(node, "text", text)
             gd.control_set_position(node, position, false)
             gd.canvas_item_set_self_modulate(node, color)
             gd.canvas_item_set_z_index(node, 30)
@@ -384,19 +384,13 @@ feedback_event :: proc(self: ^ReplayScrapyard, change: v.Change(game.Net_Event))
         }
     case .Pickup:
         feedback_burst(self, id, event.position, {0.95, 0.85, 0.4, 1})
-        feedback_float(
-            self,
-            id,
-            event.position + [2]f32{-6, -16},
-            fmt.ctprintf("+%d", event.serial),
-            {1, 0.9, 0.45, 1},
-        )
+        feedback_float(self, id, event.position + [2]f32{-6, -16}, fmt.tprintf("+%d", event.serial), {1, 0.9, 0.45, 1})
     case .Healed:
         feedback_float(
             self,
             id,
             event.position + [2]f32{-6, -20},
-            fmt.ctprintf("+%d HP", event.serial),
+            fmt.tprintf("+%d HP", event.serial),
             {0.5, 1, 0.6, 1},
         )
     case .Blast:
@@ -528,7 +522,7 @@ feedback_mob :: proc(self: ^ReplayScrapyard, id: r.Event_Id, mob: game.Mob, dama
     }
 
     if !prop {
-        feedback_float(self, id, mob.position + [2]f32{-6, -24}, fmt.ctprintf("%d", damage), {1, 0.95, 0.6, 1})
+        feedback_float(self, id, mob.position + [2]f32{-6, -24}, fmt.tprintf("%d", damage), {1, 0.95, 0.6, 1})
     }
 }
 

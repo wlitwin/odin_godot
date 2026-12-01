@@ -1103,13 +1103,13 @@ resolve_onready_refs :: proc "contextless" (oi: ^Odin_Instance, pass := Onready_
         }
 
         if o.count == 0 {
-            resolve_onready_slot(oi, o, o.path, rawptr(uintptr(oi.user) + o.offset))
+            resolve_onready_slot(oi, o, string(o.path), rawptr(uintptr(oi.user) + o.offset))
             continue
         }
 
         // ARRAY form (`cards: [9]gd.Button `gd:"onready=Shop/Card%d"``): substitute
         // 0-based indices into the walk-validated `%d` template; elements are
-        // pointer-sized, contiguous from offset. The ctprintf path is temp-arena
+        // pointer-sized, contiguous from offset. The tprintf path is temp-arena
         // memory, consumed by get_node inside the call. scan_onready_template (not a
         // naive index) finds the substitution point: a scene-unique segment may itself
         // start with 'd' (`%dock/Card%d`) and must pass through to get_node intact.
@@ -1120,7 +1120,7 @@ resolve_onready_refs :: proc "contextless" (oi: ^Odin_Instance, pass := Onready_
         if di < 0 {
             // Unreachable via the walk (it refuses template-less array paths); guards
             // hand-authored descs from substituting into a unique-name marker.
-            godot.error_str(
+            godot.error(
                 fmt.tprintf(
                     "%s.%s: onready array path %q has no `%%d` template — nothing resolved",
                     oi.script_identity,
@@ -1132,7 +1132,7 @@ resolve_onready_refs :: proc "contextless" (oi: ^Odin_Instance, pass := Onready_
         }
 
         for i in 0 ..< int(o.count) {
-            ip := fmt.ctprintf("%s%d%s", tmpl[:di], i, tmpl[di + 2:])
+            ip := fmt.tprintf("%s%d%s", tmpl[:di], i, tmpl[di + 2:])
             resolve_onready_slot(oi, o, ip, rawptr(uintptr(oi.user) + o.offset + uintptr(i) * size_of(rawptr)))
         }
     }
@@ -1156,7 +1156,7 @@ wire_indexed_connection :: proc "contextless" (oi: ^Odin_Instance, c: rt.Connect
     if di < 0 {
         // Unreachable via scriptgen (indexed is only set when a template exists);
         // guards hand-authored descs from substituting into a unique-name marker.
-        godot.error_str(
+        godot.error(
             fmt.tprintf(
                 "%s.%s: indexed @(gd_connect) path %q has no `%%d` template — nothing wired",
                 oi.script_identity,
@@ -1170,8 +1170,8 @@ wire_indexed_connection :: proc "contextless" (oi: ^Odin_Instance, c: rt.Connect
     wired := 0
 
     for i in 0 ..< INDEXED_CONNECT_MAX {
-        ip := fmt.ctprintf("%s%d%s", tmpl[:di], i, tmpl[di + 2:])
-        np := godot.new_node_path_cstring(ip)
+        ip := fmt.tprintf("%s%d%s", tmpl[:di], i, tmpl[di + 2:])
+        np := godot.new_node_path_odin(ip)
         node := godot.node_get_node_or_null(cast(godot.Node)oi.owner, np)
         godot.free_node_path(np)
 
@@ -1184,7 +1184,7 @@ wire_indexed_connection :: proc "contextless" (oi: ^Odin_Instance, c: rt.Connect
     }
 
     if wired == 0 {
-        godot.error_str(
+        godot.error(
             fmt.tprintf(
                 "%s.%s: @(gd_connect=\"%s:%s\") matched no node at index 0 — nothing wired",
                 oi.script_identity,
@@ -1202,8 +1202,8 @@ wire_indexed_connection :: proc "contextless" (oi: ^Odin_Instance, c: rt.Connect
 // the path resolved, so a silently-nil typed ref would read as "onready didn't run",
 // not "wrong script on the node".
 @(private)
-resolve_onready_slot :: proc "contextless" (oi: ^Odin_Instance, o: rt.Onready, path: cstring, slot: rawptr) {
-    node := godot.get_node(cast(godot.Node)oi.owner, string(path))
+resolve_onready_slot :: proc "contextless" (oi: ^Odin_Instance, o: rt.Onready, path: string, slot: rawptr) {
+    node := godot.get_node(cast(godot.Node)oi.owner, path)
 
     if o.script_class == nil {
         (cast(^gdext.ObjectPtr)slot)^ = cast(gdext.ObjectPtr)node
@@ -1215,12 +1215,12 @@ resolve_onready_slot :: proc "contextless" (oi: ^Odin_Instance, o: rt.Onready, p
 
     if node != nil && p == nil {
         context = gdext.godot_context()
-        godot.error_str(
+        godot.error(
             fmt.tprintf(
                 "%s.%s: onready script ref %q found the node, but it carries no %s Odin script — field left nil",
                 oi.script_identity,
                 string(o.field),
-                string(path),
+                path,
                 string(o.script_class),
             ),
         )
@@ -1273,8 +1273,8 @@ inst_notification :: proc "c" (instance: gdext.ExtensionScriptInstanceDataPtr, w
     case NOTIFICATION_READY:
         // `//gd:group` memberships first of all: group-based lookups running from ANY
         // sibling's onready/connections/ready (rt.first_script_in_group and friends)
-        // must already see this node grouped. The names are static cstrings from the
-        // generated table (dll-lifetime), so the static intern in add_to_group is right.
+        // must already see this node grouped. The names are the generated table's cstrings,
+        // which cross the scripts-dll boundary C-shaped; add_to_group copies each one.
         for g in rt.desc_groups(oi.desc) {
             godot.add_to_group(cast(godot.Node)oi.owner, string(g))
         }
@@ -1306,7 +1306,7 @@ inst_notification :: proc "c" (instance: gdext.ExtensionScriptInstanceDataPtr, w
                 // too, or the red line points at a path with no hint of which class/method
                 // asked for it.
                 context = gdext.godot_context()
-                godot.error_str(
+                godot.error(
                     fmt.tprintf(
                         "%s.%s: @(gd_connect=\"%s:%s\") found no node at %q — connection skipped",
                         oi.script_identity,
@@ -1688,7 +1688,7 @@ quarantine_odin_instance :: proc(oi: ^Odin_Instance) {
     _ = retire_live_instance(oi)
 
     if fresh {
-        godot.error_str(
+        godot.error(
             fmt.tprintf(
                 "ODIN_FINALIZE_QUARANTINED: %s was removed outside its cleanup context; weak execution is revoked and instance storage/code are retained. Remove/replace owning scripts on the main thread and restart this run.",
                 oi.script_identity,
@@ -2330,7 +2330,7 @@ rebind_all_instances :: proc(only: map[string]bool = nil) {
                    new_desc.lifecycle.finalize != nil) {
             if !(oi.script_identity in warned_owned_state) {
                 warned_owned_state[oi.script_identity] = true
-                godot.print_str(
+                godot.print(
                     fmt.tprintf(
                         "ODIN_RELOAD_OWNED_LAYOUT_PINNED: %s changed private layout while an instance owns state; recreate the instance to use the new layout. Its old code and state remain live.",
                         oi.script_identity,

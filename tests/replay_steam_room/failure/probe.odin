@@ -97,6 +97,6 @@ steam_room_failure_probe_ready :: proc(self: ^SteamRoomFailureProbe) {
         session.ready &&
         session.client.cfg.epoch == 1,
     )
-    gd.print_str("REPLAY_STEAM_ROOM_FAILURES_OK")
+    gd.print("REPLAY_STEAM_ROOM_FAILURES_OK")
     gd.scene_tree_quit(gd.get_tree(self.owner), 0)
 }

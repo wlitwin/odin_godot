@@ -44,7 +44,7 @@ definitions_load :: proc(self: ^ReplayCave) -> bool {
 
     definitions_close(self)
     self.definitions, self.floor_scenes = values, scenes
-    gd.print_str(
+    gd.print(
         fmt.tprintf(
             "REPLAY_CAVE_DEFINITIONS floors=2 waves=%d/%d gems=%d/%d content=%d",
             values[0].wave_count,
@@ -152,7 +152,7 @@ definition_extract :: proc(resource: ^gd.Resource, ctx: ^scenegd.Bake_Context) -
 }
 
 definitions_error :: proc(report: ^d.Report) -> bool {
-    gd.print_str(fmt.tprintf("REPLAY_CAVE_DEFINITION_FAIL %s: %s", d.report_path(report), d.report_message(report)))
+    gd.print(fmt.tprintf("REPLAY_CAVE_DEFINITION_FAIL %s: %s", d.report_path(report), d.report_message(report)))
     return false
 }
 

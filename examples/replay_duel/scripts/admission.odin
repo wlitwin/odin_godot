@@ -91,7 +91,7 @@ duel_admitted_remote :: proc(self: ^ReplayDuel, physical: tr.Peer_Id) -> bool {
             return false
         }
 
-        gd.print_str(
+        gd.print(
             fmt.tprintf(
                 "RDP_ADMITTED physical=%d member=%d incarnation=%d encrypted=true",
                 self.direct.peer,
@@ -108,7 +108,7 @@ duel_admitted_remote :: proc(self: ^ReplayDuel, physical: tr.Peer_Id) -> bool {
             return false
         }
 
-        gd.print_str(
+        gd.print(
             fmt.tprintf(
                 "RDP_ADMITTED physical=%d member=%d incarnation=%d",
                 physical,

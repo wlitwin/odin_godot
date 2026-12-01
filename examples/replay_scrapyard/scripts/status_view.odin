@@ -8,16 +8,16 @@ import content "../shared/content"
 
 // Base gameplay status is derived from the world. Local save/recovery notices
 // override it afterwards, in the same priority order as the HUD.
-gameplay_status :: proc(w: ^game.World, player: game.Player, seat: u16, inside: bool) -> cstring {
+gameplay_status :: proc(w: ^game.World, player: game.Player, seat: u16, inside: bool) -> string {
     guns := w.catalog.guns
-    status := fmt.ctprintf(
+    status := fmt.tprintf(
         "Observing · floor %d · mobs %d · Enter chat · Tab tally · Esc menu",
         w.floor,
         w.mobs.count,
     )
 
     if inside && seat > 0 {
-        status = fmt.ctprintf(
+        status = fmt.tprintf(
             "HP %d · %s %d/%d %v · scrap %d · kills %d · WASD / Shift / mouse",
             player.hp,
             content.name_string(&guns[player.in_yard ? player.gun_id : player.profile.iron].name),
@@ -33,7 +33,7 @@ gameplay_status :: proc(w: ^game.World, player: game.Player, seat: u16, inside: 
 
     for mob in r.pool_each(w.mobs, &cursor) {
         if mob.kind == 4 && mob.hp > 0 {
-            status = fmt.ctprintf("%s | TITAN %d/%d", status, mob.hp, mob.max_hp)
+            status = fmt.tprintf("%s | TITAN %d/%d", status, mob.hp, mob.max_hp)
             break
         }
     }
@@ -41,15 +41,15 @@ gameplay_status :: proc(w: ^game.World, player: game.Player, seat: u16, inside: 
     if w.rules.enabled && inside {
         if w.stage == .Clear {
             status =
-                seat == 0 ? fmt.ctprintf("Observing · FLOOR %d CLEAR · waiting for the crew to depart", w.floor) : fmt.ctprintf("FLOOR %d CLEAR · shop below · gather alive on the east gate", w.floor)
+                seat == 0 ? fmt.tprintf("Observing · FLOOR %d CLEAR · waiting for the crew to depart", w.floor) : fmt.tprintf("FLOOR %d CLEAR · shop below · gather alive on the east gate", w.floor)
         }
 
         if w.stage == .Clear && w.depart.left > 0 {
-            status = fmt.ctprintf("%s · departing in %ds", status, (u32(w.depart.left) + game.HZ - 1) / game.HZ)
+            status = fmt.tprintf("%s · departing in %ds", status, (u32(w.depart.left) + game.HZ - 1) / game.HZ)
         } else if w.stage == .Over {
             status = "WIPED · returning to the surface"
         } else if w.stage == .Yard {
-            status = fmt.ctprintf(
+            status = fmt.tprintf(
                 "%s | floor %d wave %d/%d%s",
                 status,
                 w.floor,
@@ -63,7 +63,7 @@ gameplay_status :: proc(w: ^game.World, player: game.Player, seat: u16, inside: 
     return status
 }
 
-session_status :: proc(self: ^ReplayScrapyard, w: ^game.World, seat: u16, inside: bool, gameplay: cstring) -> cstring {
+session_status :: proc(self: ^ReplayScrapyard, w: ^game.World, seat: u16, inside: bool, gameplay: string) -> string {
     status := gameplay
 
     if !inside && w.stage != .Staging {
@@ -72,7 +72,7 @@ session_status :: proc(self: ^ReplayScrapyard, w: ^game.World, seat: u16, inside
         status = "Observing staging · waiting for players"
     } else if !inside {
         status =
-            w.host == 0 ? "Scrapyard staging · ready players start together" : fmt.ctprintf("Scrapyard staging · mark ready · runner %d starts", w.host)
+            w.host == 0 ? "Scrapyard staging · ready players start together" : fmt.tprintf("Scrapyard staging · mark ready · runner %d starts", w.host)
     }
 
     if gd.time_get_ticks_msec(gd.singleton_time()) < self.saved_run.notice_until {
@@ -100,7 +100,7 @@ session_status :: proc(self: ^ReplayScrapyard, w: ^game.World, seat: u16, inside
 
 paint_profile_status :: proc(self: ^ReplayScrapyard) {
     local := &self.local_profile
-    profile_notice: cstring = ""
+    profile_notice := ""
 
     if local.enabled && local.loaded {
         if local.error {
@@ -112,5 +112,5 @@ paint_profile_status :: proc(self: ^ReplayScrapyard) {
         }
     }
 
-    gd.set_string(self.profile_status, "text", string(profile_notice))
+    gd.set_string(self.profile_status, "text", profile_notice)
 }

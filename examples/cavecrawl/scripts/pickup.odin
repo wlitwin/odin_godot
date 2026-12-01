@@ -50,7 +50,7 @@ pickup_grab_then :: proc(game: ^CaveLobby, self: ^Pickup, by: knet.Player_Id, px
 
 pickup_process :: proc(self: ^Pickup, delta: f64) {
     gd.node2d_set_position(self.owner, {self.x, self.y})
-    glyph: cstring = "\xE2\x9C\xA8" // ✨ whatever it is, it sparkles
+    glyph := "\xE2\x9C\xA8" // ✨ whatever it is, it sparkles
 
     switch self.item {
     case GEM:
@@ -61,5 +61,5 @@ pickup_process :: proc(self: ^Pickup, delta: f64) {
         glyph = "" // grabbed; the despawn is on its way
     }
 
-    gd.set_text(cast(gd.Object)self.glyph, string(glyph))
+    gd.set_text(cast(gd.Object)self.glyph, glyph)
 }

@@ -98,7 +98,7 @@ replay_quickdraw_ready :: proc(self: ^ReplayQuickdraw) {
         flow.init(&self.feedback)
 
     if !self.views_ready || !co.init(&self.comms) || !dg.init(&self.diagnostics) {
-        gd.print_str("REPLAY_QUICKDRAW_FAIL views/social")
+        gd.print("REPLAY_QUICKDRAW_FAIL views/social")
         return
     }
 
@@ -125,7 +125,7 @@ replay_quickdraw_ready :: proc(self: ^ReplayQuickdraw) {
     }
 
     ui_frame(self)
-    gd.print_str("REPLAY_QUICKDRAW_UI_READY")
+    gd.print("REPLAY_QUICKDRAW_UI_READY")
 }
 
 connect_duel :: proc(self: ^ReplayQuickdraw, launch: shellgd.Launch) {
@@ -168,7 +168,7 @@ connect_duel :: proc(self: ^ReplayQuickdraw, launch: shellgd.Launch) {
         return
     }
 
-    opts.address = fmt.ctprintf("%s", host)
+    opts.address = host
     opts.port = u16(port)
     opts.token = token
     opts.network.hz, opts.network.lead, opts.network.snapshot_every, opts.network.watch_delay = 60, 4, 3, 6
@@ -198,7 +198,7 @@ connect_duel :: proc(self: ^ReplayQuickdraw, launch: shellgd.Launch) {
             ui_notice(self, fmt.tprintf("Connection failed: %v", err))
         }
 
-        gd.print_str(fmt.tprintf("RQ_CONNECT_FAILED %v", err))
+        gd.print(fmt.tprintf("RQ_CONNECT_FAILED %v", err))
         return
     }
 
@@ -211,7 +211,7 @@ connect_duel :: proc(self: ^ReplayQuickdraw, launch: shellgd.Launch) {
         self,
         launch.resume ? "Saved duel restored." : opts.role == .Client || opts.role == .Observer ? "Joining the duel…" : "Duel open — invite players, then start.",
     )
-    gd.print_str("REPLAY_QUICKDRAW_READY")
+    gd.print("REPLAY_QUICKDRAW_READY")
 }
 
 controls :: proc() {
@@ -219,7 +219,7 @@ controls :: proc() {
         return
     }
 
-    names := [9]cstring {
+    names := [9]string {
         "rq_left",
         "rq_right",
         "rq_up",
@@ -370,7 +370,7 @@ capture_shot_decision :: proc(self: ^ReplayQuickdraw, event: game.Event, tick: u
     tl := &self.session.server.timeline
     frame, has_frame := r.read(tl, tick)
     batch, has_input := r.read_input(tl, tick)
-    gd.print_str(
+    gd.print(
         fmt.tprintf(
             "SHOT_DECISION shooter=%d sample=%d tick=%d judged=%d status=%v hit=%d",
             event.seat,
@@ -407,7 +407,7 @@ capture_shot_decision :: proc(self: ^ReplayQuickdraw, event: game.Event, tick: u
         }
 
         ray := play.ray_circle(event.position, dir, box.position, box.radius, 800)
-        gd.print_str(
+        gd.print(
             fmt.tprintf(
                 "SHOT_TARGET shooter=%d sample=%d tick=%d target=%d x=%.3f y=%.3f ray=%.3f wall=%.3f",
                 event.seat,
@@ -451,7 +451,7 @@ replay_quickdraw_process :: proc(self: ^ReplayQuickdraw, dt: f64) {
 
     if available && !self.seated {
         self.seated = true
-        gd.print_str(fmt.tprintf("RQ_SEATED seat=%d", seat))
+        gd.print(fmt.tprintf("RQ_SEATED seat=%d", seat))
     }
 
     if available && frame.state.started && seat != 0 && !self.stopping && !self.keyboard_captured {
@@ -473,7 +473,7 @@ replay_quickdraw_process :: proc(self: ^ReplayQuickdraw, dt: f64) {
                 continue
             }
 
-            gd.print_str(
+            gd.print(
                 fmt.tprintf(
                     "SHOT_INPUT shooter=%d sample=%d tick=%d frame=%d ms=%d target=%d x=%.3f y=%.3f aim=%d",
                     seat,
@@ -510,7 +510,7 @@ replay_quickdraw_process :: proc(self: ^ReplayQuickdraw, dt: f64) {
     err := self.room.ready ? rgd.room_frame(&self.room, dt, control) : rgd.session_frame(self.session, dt, control)
 
     if err != .None {
-        gd.print_str(fmt.tprintf("REPLAY_QUICKDRAW_FAIL frame %v", err))
+        gd.print(fmt.tprintf("REPLAY_QUICKDRAW_FAIL frame %v", err))
         return
     }
 
@@ -532,9 +532,7 @@ replay_quickdraw_process :: proc(self: ^ReplayQuickdraw, dt: f64) {
 
     if !self.session.authority && self.painted_epoch != self.session.client.view_reset {
         self.painted_epoch = self.session.client.view_reset
-        gd.print_str(
-            fmt.tprintf("RQ_VIEW_RESET count=%d baseline=%d", self.painted_epoch, self.session.client.baseline),
-        )
+        gd.print(fmt.tprintf("RQ_VIEW_RESET count=%d baseline=%d", self.painted_epoch, self.session.client.baseline))
     }
 
     feedback_prepare(self, dt)
@@ -572,7 +570,7 @@ replay_quickdraw_process :: proc(self: ^ReplayQuickdraw, dt: f64) {
 
         if event.kind == .Shot && event.seat > 0 {
             if self.capture_shots && event.key != 0 && change.kind != .Begin {
-                gd.print_str(
+                gd.print(
                     fmt.tprintf(
                         "SHOT_CHANGE shooter=%d sample=%d tick=%d kind=%v frame=%d ms=%d",
                         event.seat,
@@ -611,7 +609,7 @@ replay_quickdraw_process :: proc(self: ^ReplayQuickdraw, dt: f64) {
             self.beam_id[event.seat - 1] = change.occurrence.id
 
             if self.capture_shots && event.key != 0 {
-                gd.print_str(
+                gd.print(
                     fmt.tprintf(
                         "SHOT_FEEDBACK shooter=%d sample=%d frame=%d ms=%d frame_us=%d",
                         event.seat,
@@ -634,7 +632,7 @@ replay_quickdraw_process :: proc(self: ^ReplayQuickdraw, dt: f64) {
             }
 
             if !self.session.authority {
-                gd.print_str(
+                gd.print(
                     fmt.tprintf(
                         "RQ_SHOT_EFFECT from=%d tick=%d local=%v",
                         event.seat,
@@ -645,7 +643,7 @@ replay_quickdraw_process :: proc(self: ^ReplayQuickdraw, dt: f64) {
             }
 
             if self.session.authority {
-                gd.print_str(
+                gd.print(
                     fmt.tprintf(
                         "RQ_SHOT seat=%d tick=%d judged=%d status=%v",
                         event.seat,
@@ -658,7 +656,7 @@ replay_quickdraw_process :: proc(self: ^ReplayQuickdraw, dt: f64) {
         }
 
         if event.kind == .Hit && change.kind == .Begin && self.session.authority {
-            gd.print_str(fmt.tprintf("RQ_HIT by=%d on=%d", event.seat, event.target))
+            gd.print(fmt.tprintf("RQ_HIT by=%d on=%d", event.seat, event.target))
         }
 
         if event.kind == .Lobbed && change.kind == .Cancel && event.key == self.last_lob {
@@ -729,7 +727,7 @@ replay_quickdraw_process :: proc(self: ^ReplayQuickdraw, dt: f64) {
                 truth = self.session.client.authority_frame
             }
 
-            gd.print_str(
+            gd.print(
                 fmt.tprintf(
                     "RQ_RESULT authority=%v shots=%d hits=%d lobs=%d lands=%d buys=%d invalid=%d local=%d watched=%d predicted_lobs=%d",
                     self.session.authority,
@@ -745,7 +743,7 @@ replay_quickdraw_process :: proc(self: ^ReplayQuickdraw, dt: f64) {
                 ),
             )
             stats := self.session.authority ? self.session.server.stats : self.session.client.stats
-            gd.print_str(
+            gd.print(
                 fmt.tprintf(
                     "RQ_METRICS throw_cues=%d throw_cue_max_ms=%d visible_lobs=%d lob_visible_max_ms=%d corrections=%d replay_ticks=%d rx_bytes=%d tx_bytes=%d rejected_views=%d expired_views=%d resyncs=%d stalls=%d",
                     self.lob_cues_drawn,
@@ -762,7 +760,7 @@ replay_quickdraw_process :: proc(self: ^ReplayQuickdraw, dt: f64) {
                     stats.stalls,
                 ),
             )
-            gd.print_str("REPLAY_QUICKDRAW_PROCESS_OK")
+            gd.print("REPLAY_QUICKDRAW_PROCESS_OK")
             gd.scene_tree_quit(gd.get_tree(self.owner), 0)
         }
     }

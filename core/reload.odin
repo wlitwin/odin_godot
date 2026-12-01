@@ -896,7 +896,7 @@ build_worker_entry :: proc(data: rawptr) {
 
 // Print the meaningful lines of a failed build's captured output into Godot's Output, dropping
 // the benign linker dead-strip warnings (from scriptgen's own build) and scriptgen progress
-// lines so the actual `path(line:col) Error: …` stands out. print_str -> Output dock + stdout.
+// lines so the actual `path(line:col) Error: …` stands out. godot.print -> Output dock + stdout.
 @(private = "file")
 print_build_errors :: proc(output: string) {
     b := strings.builder_make(context.temp_allocator)
@@ -929,7 +929,7 @@ print_build_errors :: proc(output: string) {
         return
     }
 
-    godot.print_str(strings.concatenate({"── odin_godot build errors ──\n", text}, context.temp_allocator))
+    godot.print(strings.concatenate({"── odin_godot build errors ──\n", text}, context.temp_allocator))
 }
 
 // `reload_pump_main_thread` — drive a completed build's swap on the MAIN thread.
@@ -1171,13 +1171,13 @@ reload_pump_main_thread :: proc() {
     sync.unlock(&g_reload.mutex)
 
     if probe_notice == .Orphaned_Generated_Code {
-        godot.print_str("odin_godot: generated code for a deleted script on disk — rebuilding to sweep")
+        godot.print("odin_godot: generated code for a deleted script on disk — rebuilding to sweep")
     } else if probe_notice == .Script_Set_Changed {
-        godot.print_str("odin_godot: script set changed on disk — rebuilding (stale gen files sweep with it)")
+        godot.print("odin_godot: script set changed on disk — rebuilding (stale gen files sweep with it)")
     }
 
     if build_started {
-        godot.print_str("odin_godot: rebuilding scripts…")
+        godot.print("odin_godot: rebuilding scripts…")
     }
 
     // A finished build failed: print the ACTUAL compiler error into Godot's Output (the build
@@ -1245,11 +1245,9 @@ reload_pump_main_thread :: proc() {
         sync.unlock(&g_reload.mutex)
 
         if fully_live {
-            godot.print_str(
-                fmt.tprintf("odin_godot: scripts reloaded — your change is live (%.1fs)", build_ms / 1000),
-            )
+            godot.print(fmt.tprintf("odin_godot: scripts reloaded — your change is live (%.1fs)", build_ms / 1000))
         } else {
-            godot.print_str("odin_godot: some scripts reloaded; unresolved errors remain in Output.")
+            godot.print("odin_godot: some scripts reloaded; unresolved errors remain in Output.")
         }
     }
 }

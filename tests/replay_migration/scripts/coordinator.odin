@@ -113,18 +113,18 @@ replay_migration_coordinator_ready :: proc(self: ^ReplayMigrationCoordinator) {
     }
 
     self.ready = true
-    gd.print_str(fmt.tprintf("REPLAY_MIGRATION_COORDINATOR_READY room=%d content=%x", room, content))
+    gd.print(fmt.tprintf("REPLAY_MIGRATION_COORDINATOR_READY room=%d content=%x", room, content))
 }
 
 replay_migration_coordinator_process :: proc(self: ^ReplayMigrationCoordinator, dt: f64) {
     if !self.ready {
-        gd.print_str("REPLAY_MIGRATION_FAIL coordinator setup")
+        gd.print("REPLAY_MIGRATION_FAIL coordinator setup")
         gd.scene_tree_quit(gd.get_tree(self.owner), 1)
         return
     }
 
     if auth.service_pump(&self.service) != .None {
-        gd.print_str("REPLAY_MIGRATION_FAIL coordinator storage")
+        gd.print("REPLAY_MIGRATION_FAIL coordinator storage")
         gd.scene_tree_quit(gd.get_tree(self.owner), 1)
     }
 
@@ -132,7 +132,7 @@ replay_migration_coordinator_process :: proc(self: ^ReplayMigrationCoordinator, 
        self.trace_revision != self.service.coordinator.record.revision {
         r := self.service.coordinator.record
         self.trace_revision = r.revision
-        gd.print_str(
+        gd.print(
             fmt.tprintf(
                 "COORD_TRACE revision=%d epoch=%d tick=%d point=%d/%d owner=%d nominee=%d successor_result=%v",
                 r.revision,

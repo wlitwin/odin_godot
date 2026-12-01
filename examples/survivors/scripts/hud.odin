@@ -67,7 +67,7 @@ hud_process :: proc(self: ^Hud, delta: f64) {
         t := int(game_state_get_run_time())
         mm := t / 60
         ss := t % 60
-        text := fmt.ctprintf(
+        text := fmt.tprintf(
             "Lv %d   %02d:%02d\nKills %d   Score %d",
             game_state_get_level(),
             mm,
@@ -75,7 +75,7 @@ hud_process :: proc(self: ^Hud, delta: f64) {
             game_state_get_kills(),
             game_state_get_score(),
         )
-        gd.set_string(self.info, "text", string(text))
+        gd.set_string(self.info, "text", text)
     }
 }
 

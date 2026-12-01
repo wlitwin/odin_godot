@@ -32,6 +32,7 @@ configure_pulse :: proc(t: gd.Tween, ctx: rawptr) {
 
     obj := cast(gd.Object)self.heading
     prop := gd.new_node_path_cstring("scale")
+    defer gd.free_node_path(prop)
     up := gd.Vector2{1.06, 1.06}
     upv := gd.variant_from(&up)
     down := gd.Vector2{1, 1}
@@ -44,8 +45,8 @@ configure_pulse :: proc(t: gd.Tween, ctx: rawptr) {
 
 title_ready :: proc(self: ^Title) {
     // Scene-entry sentinel: proves the ui module booted (the web smoke test greps the
-    // browser console for it; on web, print_str lands in console.log).
-    gd.print_str("BARRAGE_TITLE_READY")
+    // browser console for it; on web, gd.print lands in console.log).
+    gd.print("BARRAGE_TITLE_READY")
     // GameState survives scene switches (autoload) — a fresh title = a fresh run.
     // Cross-module by-name call on the onready-wired handle (nil-quiet if absent).
     gd.vcall_void(self.gs, "reset")

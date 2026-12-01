@@ -42,7 +42,7 @@ dweller_process :: proc(self: ^Dweller, delta: f64) {
     p, _ := kai.step_toward({self.rx, self.ry, 0}, {self.x, self.y, 0}, glide)
     self.rx, self.ry = p.x, p.y
     gd.node2d_set_position(self.owner, {self.rx, self.ry})
-    glyph: cstring = "\xF0\x9F\xA6\x87" // 🦇
+    glyph := "\xF0\x9F\xA6\x87" // 🦇
 
     switch self.state {
     case DWELLER_CHASE:
@@ -51,5 +51,5 @@ dweller_process :: proc(self: ^Dweller, delta: f64) {
         glyph = "\xF0\x9F\x92\xA8" // 💨
     }
 
-    gd.set_text(cast(gd.Object)self.glyph, string(glyph))
+    gd.set_text(cast(gd.Object)self.glyph, glyph)
 }

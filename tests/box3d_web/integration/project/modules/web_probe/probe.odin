@@ -109,7 +109,7 @@ web_probe_ready :: proc(self: ^WebProbe) {
     assert(service.owner_create(service.user, 1, nil, &weak_owner) == bg.OK)
     gd.node_queue_free(source)
     self.ready = true
-    gd.print_str("WEBBOX_READY actual Core service, Meter callbacks and C/Odin ABI admitted")
+    gd.print("WEBBOX_READY actual Core service, Meter callbacks and C/Odin ABI admitted")
 }
 
 Row :: struct {

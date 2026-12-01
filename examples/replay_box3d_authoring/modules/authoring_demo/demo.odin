@@ -108,7 +108,7 @@ replay_authoring_demo_finalize :: proc(self: ^ReplayAuthoringDemo) {
     defer runtime.default_temp_allocator_temp_end(temp)
 
     if !close_runtime(self) {
-        gd.print_str("SAMPLE_CLOSE_ERROR Replay owner remains retained")
+        gd.print("SAMPLE_CLOSE_ERROR Replay owner remains retained")
     }
 }
 

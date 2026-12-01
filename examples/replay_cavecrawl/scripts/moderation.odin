@@ -89,7 +89,7 @@ cave_moderation_removed :: proc(self: ^ReplayCave) -> bool {
     replay_cave_on_leave(self)
     self.moderation.removed = true
     gd.set_string(self.lobby_status, "text", "You were removed from this party. Rejoining is blocked.")
-    gd.print_str("REPLAY_CAVE_REMOVED")
+    gd.print("REPLAY_CAVE_REMOVED")
     return true
 }
 

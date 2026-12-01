@@ -97,14 +97,14 @@ exercise :: proc() -> bool {
     }
 
     if !debuggd.session_diagnostics_frame(&d, &s) || !dg.read(&d, 2).known || dg.read(&d, 2).round_trip_ms != 42 {
-        gd.print_str("TELEMETRY_FAIL resync")
+        gd.print("TELEMETRY_FAIL resync")
         return false
     }
 
     s.fenced = true
 
     if !debuggd.session_diagnostics_frame(&d, &s) || dg.read(&d, 2).known {
-        gd.print_str("TELEMETRY_FAIL fence")
+        gd.print("TELEMETRY_FAIL fence")
         return false
     }
 
@@ -118,11 +118,11 @@ exercise :: proc() -> bool {
     s.ready = false
 
     if debuggd.session_diagnostics_frame(&d, &s) || d.enabled {
-        gd.print_str("TELEMETRY_FAIL closed session retains enabled telemetry")
+        gd.print("TELEMETRY_FAIL closed session retains enabled telemetry")
         return false
     }
 
-    gd.print_str("REPLAY_TELEMETRY_GODOT_OK routed_report=true resync=true fencing=true closed=true")
+    gd.print("REPLAY_TELEMETRY_GODOT_OK routed_report=true resync=true fencing=true closed=true")
     return true
 }
 

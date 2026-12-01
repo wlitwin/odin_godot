@@ -52,7 +52,7 @@ replay_scrapyard_on_resume_menu :: proc(self: ^ReplayScrapyard) {
 
 @(gd_method)
 replay_scrapyard_on_quit_menu :: proc(self: ^ReplayScrapyard) {
-    gd.print_str("RSY_MENU_QUIT")
+    gd.print("RSY_MENU_QUIT")
     path := gd.new_string_cstring("res://closed.tscn")
     defer gd.free_string(path)
 
@@ -89,8 +89,8 @@ flow_input :: proc(self: ^ReplayScrapyard, typing: bool) {
     }
 }
 
-flow_note :: proc(self: ^ReplayScrapyard, text: cstring) {
-    gd.set_string(self.notice_label, "text", string(text))
+flow_note :: proc(self: ^ReplayScrapyard, text: string) {
+    gd.set_string(self.notice_label, "text", text)
     self.notice_until = gd.time_get_ticks_msec(gd.singleton_time()) + 4000
     gd.canvas_item_set_visible(self.notice_label, true)
 }

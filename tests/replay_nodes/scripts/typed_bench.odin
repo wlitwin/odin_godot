@@ -44,11 +44,11 @@ when !LEGACY {
             elapsed := gd.time_get_ticks_usec(gd.singleton_time()) - before
 
             if sample > 0 {
-                gd.print_str(fmt.tprintf("REPLAY_NODES_BENCH typed=true count=%d frames=120 us=%d", count, elapsed))
+                gd.print(fmt.tprintf("REPLAY_NODES_BENCH typed=true count=%d frames=120 us=%d", count, elapsed))
             }
         }
 
-        gd.print_str(
+        gd.print(
             fmt.tprintf(
                 "REPLAY_NODES_OPS writes=%d skips=%d probes=%d",
                 views.nodes.stats.property_writes,
@@ -56,6 +56,6 @@ when !LEGACY {
                 views.nodes.index.probes + views.nodes.desired.probes,
             ),
         )
-        gd.print_str(fmt.tprintf("REPLAY_TYPED_OPS paints=%d skips=%d", views.paints, views.skipped_paints))
+        gd.print(fmt.tprintf("REPLAY_TYPED_OPS paints=%d skips=%d", views.paints, views.skipped_paints))
     }
 }

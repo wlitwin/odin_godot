@@ -212,7 +212,7 @@ combat_observe :: #force_no_inline proc(self: ^DedicatedRoomProbe, w: ^game.Worl
 
     if self.room.session.authority && w.clock >= self.combat_sample {
         self.combat_sample = w.clock + 60
-        gd.print_str(
+        gd.print(
             fmt.tprintf(
                 "DEDICATED_COMBAT_SAMPLE epoch=%d tick=%d living=%d peak=%d shots=%d casts=%d kills=%d projectiles=%d lobs=%d zones=%d cooldowns=%d hp=%d/%d",
                 epoch,
@@ -240,7 +240,7 @@ combat_observe :: #force_no_inline proc(self: ^DedicatedRoomProbe, w: ^game.Worl
 
         if shots >= self.restored_shots + 10 && casts >= self.restored_casts + 2 && kills > self.restored_kills {
             self.continued = true
-            gd.print_str(
+            gd.print(
                 fmt.tprintf(
                     "DEDICATED_COMBAT_CONTINUED epoch=%d shots=%d casts=%d kills=%d",
                     epoch,

@@ -37,7 +37,7 @@ replay_rtc_probe_start :: proc(self: ^ReplayRtcProbe, role, url, room: gd.String
     self.wire = transportgd.rtc_transport(&self.rtc)
     self.ready = true
     self.started = u64(gd.time_get_ticks_msec(gd.singleton_time()))
-    gd.print_str("REPLAY_RTC_BOOT")
+    gd.print("REPLAY_RTC_BOOT")
 }
 
 replay_rtc_probe_process :: proc(self: ^ReplayRtcProbe, dt: f64) {
@@ -55,7 +55,7 @@ replay_rtc_probe_process :: proc(self: ^ReplayRtcProbe, dt: f64) {
 
     if self.rtc.registered && !self.room_reported {
         self.room_reported = true
-        gd.print_str(fmt.tprintf("REPLAY_RTC_ROOM %s id=%d", self.rtc.room, self.rtc.id))
+        gd.print(fmt.tprintf("REPLAY_RTC_ROOM %s id=%d", self.rtc.room, self.rtc.id))
     }
 
     if self.expect_rejection {
@@ -68,7 +68,7 @@ replay_rtc_probe_process :: proc(self: ^ReplayRtcProbe, dt: f64) {
 
         if self.rtc.failed_peers > 0 && !self.done {
             self.done = true
-            gd.print_str("REPLAY_RTC_CONTROL_REJECTED")
+            gd.print("REPLAY_RTC_CONTROL_REJECTED")
         }
 
         if !self.done && now - self.started > 10000 {
@@ -82,7 +82,7 @@ replay_rtc_probe_process :: proc(self: ^ReplayRtcProbe, dt: f64) {
         if tr.peer_connected(&self.wire, tr.Peer_Id(id)) {
             if !self.seen[id] {
                 self.seen[id] = true
-                gd.print_str(fmt.tprintf("REPLAY_RTC_CONNECTED id=%d from=%d", self.rtc.id, id))
+                gd.print(fmt.tprintf("REPLAY_RTC_CONNECTED id=%d from=%d", self.rtc.id, id))
             }
 
             if !self.sent[id] {
@@ -111,7 +111,7 @@ replay_rtc_probe_process :: proc(self: ^ReplayRtcProbe, dt: f64) {
             }
         } else if self.seen[id] && !self.gone[id] {
             self.gone[id] = true
-            gd.print_str(fmt.tprintf("REPLAY_RTC_GONE id=%d from=%d", self.rtc.id, id))
+            gd.print(fmt.tprintf("REPLAY_RTC_GONE id=%d from=%d", self.rtc.id, id))
         }
     }
 
@@ -180,7 +180,7 @@ replay_rtc_probe_process :: proc(self: ^ReplayRtcProbe, dt: f64) {
 
             if !self.verified[i] {
                 self.verified[i] = true
-                gd.print_str(fmt.tprintf("REPLAY_RTC_VERIFIED id=%d from=%d", self.rtc.id, i))
+                gd.print(fmt.tprintf("REPLAY_RTC_VERIFIED id=%d from=%d", self.rtc.id, i))
             }
         }
     }
@@ -192,9 +192,7 @@ replay_rtc_probe_process :: proc(self: ^ReplayRtcProbe, dt: f64) {
         }
 
         self.done = true
-        gd.print_str(
-            fmt.tprintf("REPLAY_RTC_DONE id=%d peers=%d retained=%d", self.rtc.id, count, self.budget_deferrals),
-        )
+        gd.print(fmt.tprintf("REPLAY_RTC_DONE id=%d peers=%d retained=%d", self.rtc.id, count, self.budget_deferrals))
     }
 
     if !self.done && now - self.started > 45000 {
@@ -208,7 +206,7 @@ replay_rtc_probe_exit_tree :: proc(self: ^ReplayRtcProbe) {
 
 probe_fail :: proc(self: ^ReplayRtcProbe, reason: string) {
     self.failed = true
-    gd.print_str(fmt.tprintf("REPLAY_RTC_FAIL %s", reason))
+    gd.print(fmt.tprintf("REPLAY_RTC_FAIL %s", reason))
 }
 
 probe_string :: proc(value: gd.String) -> string {
@@ -243,5 +241,5 @@ replay_rtc_probe_restart :: proc(self: ^ReplayRtcProbe) {
         owner = owner,
     }
     replay_rtc_probe_start(self, role, url, room)
-    gd.print_str("REPLAY_RTC_RESTARTED")
+    gd.print("REPLAY_RTC_RESTARTED")
 }

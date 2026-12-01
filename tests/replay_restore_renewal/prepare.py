@@ -25,12 +25,12 @@ s,n=re.subn(needle,''' if !self.room.ready {return rgd.session_frame(self.sessio
  if self.restore_delayed && !self.restore_old_grant && self.room.restore.phase==.Granted && !auth.lease_live(&self.room.lease,self.room.lease.view.epoch) {
   assert(!self.session.ready && self.room.restore.prepared.ready && self.room.restore.renewed_epoch==0)
   self.restore_old_grant=true
-  gd.print_str(fmt.tprintf("RESTORE_OLD_GRANT_PARKED epoch=%d head=0 ready=false",self.room.lease.view.epoch))
+  gd.print(fmt.tprintf("RESTORE_OLD_GRANT_PARKED epoch=%d head=0 ready=false",self.room.lease.view.epoch))
  }
  if self.restore_old_grant && !self.restore_refreshed && self.room.restore.phase==.Complete {
   assert(error==.None && self.session.ready && self.session.authority && self.session.server.cfg.epoch==2 && self.room.restore.renewed_epoch==2)
   self.restore_refreshed=true
-  gd.print_str(fmt.tprintf("RESTORE_RENEWED_INSTALL epoch=2 checkpoint=%d",self.room.recovery.checkpoint_tick))
+  gd.print(fmt.tprintf("RESTORE_RENEWED_INSTALL epoch=2 checkpoint=%d",self.room.recovery.checkpoint_tick))
  }
  return error''',s)
 assert n==1,'expected one frame_session call for the renewal fixture'
@@ -44,7 +44,7 @@ restore_delay_send :: proc(user:rawptr,to:tr.Peer_Id,channel:tr.Channel,bytes:[]
   if self.restore_due==0 {self.restore_due=now+2400}
   if now<self.restore_due {self.restore_deferred+=1;return .Backpressure}
   self.restore_delayed=true
-  gd.print_str(fmt.tprintf("RESTORE_REQUEST_DELAYED ms=2400 deferred=%d",self.restore_deferred))
+  gd.print(fmt.tprintf("RESTORE_REQUEST_DELAYED ms=2400 deferred=%d",self.restore_deferred))
  }
  return tr.send(&self.restore_base,to,channel,bytes)
 }

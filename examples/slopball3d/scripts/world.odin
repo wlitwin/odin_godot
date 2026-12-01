@@ -75,7 +75,7 @@ spawn_world :: proc(self: ^Slopball3) {
     // Go live: ship the full world to every seated client and start the
     // per-tick delta walk (later joiners get it right behind their WELCOME).
     ksess.session_start_replicating(&self.ses)
-    gd.print_str("SB3_WORLD_UP")
+    gd.print("SB3_WORLD_UP")
 }
 
 // Host: one avatar for `pid`, placed on its team's side of the center line.

@@ -26,7 +26,7 @@ duel_watch_source :: proc(self: ^ReplayDuel, now: u64) {
         self.watch_retired, self.watch_source_failed = true, true
         rb.watch_source_destroy(&self.watch_source)
         tr.close(&self.watch_wire)
-        gd.print_str(
+        gd.print(
             fmt.tprintf("RDP_WATCH_SOURCE_RETIRED confirmed=%d player_continues=true", self.peer.timeline.confirmed),
         )
         return
@@ -37,7 +37,7 @@ duel_watch_source :: proc(self: ^ReplayDuel, now: u64) {
 
     if self.peer.timeline.confirmed >= 150 && !self.watch_join_reported {
         self.watch_join_reported = true
-        gd.print_str(fmt.tprintf("RDP_WATCH_JOIN_READY tick=%d", self.peer.timeline.confirmed))
+        gd.print(fmt.tprintf("RDP_WATCH_JOIN_READY tick=%d", self.peer.timeline.confirmed))
     }
 
     if !self.watch_source.ready {
@@ -87,7 +87,7 @@ duel_watch_source :: proc(self: ^ReplayDuel, now: u64) {
         }
 
         if resume != nil {
-            gd.print_str(
+            gd.print(
                 fmt.tprintf(
                     "RDP_WATCH_SOURCE_RESUMED local=%d anchor=%d confirmed=%d",
                     self.peer.local,
@@ -104,7 +104,7 @@ duel_watch_source :: proc(self: ^ReplayDuel, now: u64) {
 }
 
 duel_watch_source_stop :: proc(self: ^ReplayDuel, error: rb.Error) {
-    gd.print_str(fmt.tprintf("RDP_WATCH_SOURCE_STOP error=%v", error))
+    gd.print(fmt.tprintf("RDP_WATCH_SOURCE_STOP error=%v", error))
     self.watch_source_failed = true
     rb.watch_source_destroy(&self.watch_source)
     tr.close(&self.watch_wire)
@@ -158,7 +158,7 @@ duel_watch_process :: proc(self: ^ReplayDuel, now: u64) {
             u32(duel_int("RDP_DUPLICATE", 0)),
             77,
         )
-        gd.print_str("RDP_WATCH_LINK_RESTORED")
+        gd.print("RDP_WATCH_LINK_RESTORED")
     }
 
     if err := rb.watch_pump(&self.watch, now); err != .None && err != .Transport {
@@ -180,7 +180,7 @@ duel_watch_process :: proc(self: ^ReplayDuel, now: u64) {
         v.journal_init(&self.journal, baseline = self.watch.reset.baseline_tick, cfg = {128, 32, 8192})
         base, _ := r.read(timeline, self.watch.reset.baseline_tick)
         self.baseline_shots, self.shots_begun, self.shots_canceled = base.state.shots, 0, 0
-        gd.print_str(
+        gd.print(
             fmt.tprintf(
                 "RDP_WATCH_RESET sequence=%d previous=%d baseline=%d",
                 self.watch_reset,
@@ -238,7 +238,7 @@ duel_watch_process :: proc(self: ^ReplayDuel, now: u64) {
     if self.test && blackout > 0 && !self.watch_paused && frame.tick >= 220 {
         self.watch_paused, self.watch_pause_until = true, now + u64(blackout)
         tr.delay_faults(&self.delay, 0, 10000, 0, 77)
-        gd.print_str(fmt.tprintf("RDP_WATCH_BLACKOUT tick=%d duration_ms=%d", frame.tick, blackout))
+        gd.print(fmt.tprintf("RDP_WATCH_BLACKOUT tick=%d duration_ms=%d", frame.tick, blackout))
     }
 
     if self.test && frame.tick == self.test_until && !self.reported {
@@ -262,7 +262,7 @@ duel_watch_process :: proc(self: ^ReplayDuel, now: u64) {
             return
         }
 
-        gd.print_str(
+        gd.print(
             fmt.tprintf(
                 "RDP_WATCH_RESULT tick=%d hash=%d shots=%d hits=%d kills=%d,%d installs=%d replayed=%d resets=%d skipped=%d bytes=%d visible_shots=%d",
                 frame.tick,
@@ -279,10 +279,10 @@ duel_watch_process :: proc(self: ^ReplayDuel, now: u64) {
                 self.shots_begun,
             ),
         )
-        gd.print_str("REPLAY_DUEL_WATCH_OK")
+        gd.print("REPLAY_DUEL_WATCH_OK")
 
         if self.watch_failover {
-            gd.print_str("REPLAY_DUEL_WATCH_FAILOVER_OK rebinds=1 extra_resets=0")
+            gd.print("REPLAY_DUEL_WATCH_FAILOVER_OK rebinds=1 extra_resets=0")
         }
 
         self.reported, self.done_at = true, now + 1000
@@ -397,9 +397,7 @@ duel_watch_switch :: proc(self: ^ReplayDuel, now: u64) -> bool {
         }
 
         self.watch_rebound = true
-        gd.print_str(
-            fmt.tprintf("RDP_WATCH_REBOUND tick=%d chain=%d binding=78 retained=true", point.tick, point.chain),
-        )
+        gd.print(fmt.tprintf("RDP_WATCH_REBOUND tick=%d chain=%d binding=78 retained=true", point.tick, point.chain))
         return true
     }
 }

@@ -30,6 +30,6 @@ turret_view_present :: proc(self: ^ScrapTurretView, value: display.Turret_View) 
     gd.node2d_set_rotation(self.barrel, gd.Float(math.atan2(value.aim[1], value.aim[0])))
     gd.polygon2d_set_color(self.body, value.operator == 0 ? gd.Color{.35, .5, .55, 1} : gd.Color{.3, .8, .65, 1})
     text :=
-        value.operator == 0 ? fmt.ctprintf("%d/%d · available", value.ammo, value.capacity) : fmt.ctprintf("%d/%d · runner %d", value.ammo, value.capacity, value.operator)
-    gd.set_text(self.ammo, string(text))
+        value.operator == 0 ? fmt.tprintf("%d/%d · available", value.ammo, value.capacity) : fmt.tprintf("%d/%d · runner %d", value.ammo, value.capacity, value.operator)
+    gd.set_text(self.ammo, text)
 }

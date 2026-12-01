@@ -88,12 +88,12 @@ view_pool_init :: proc(
 view_pool_load :: proc(
     p: ^View_Pool2($Entity, $Value, $Rig),
     parent: gd.Node,
-    path: cstring,
+    path: string,
     capacity: int,
     binding: View_Binding(Value, Rig),
     allocator := context.allocator,
 ) -> bool {
-    scene := gd.load_scene(string(path))
+    scene := gd.load_scene(path)
 
     if scene == nil {
         return false

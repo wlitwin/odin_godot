@@ -390,7 +390,7 @@ boot_succ_word :: proc(b: ^Boot, step: Migrate_Step, target: string, try: int) {
 // names the flavor this run's torch will carry (.Native_Addr for ENet doors,
 // .Web_Room for relay doors; a Steam lobby kind arrives with the
 // Transport-record refactor). The name is cloned: door callers pass temps.
-boot_succ_config :: proc(b: ^Boot, kind: netgd.Rendezvous_Kind, port: int, url: cstring, token: u64, name: string) {
+boot_succ_config :: proc(b: ^Boot, kind: netgd.Rendezvous_Kind, port: int, url: string, token: u64, name: string) {
     b.succ.kind = kind
     b.succ.base_port = port
     b.succ.token = token
@@ -407,7 +407,7 @@ boot_succ_config :: proc(b: ^Boot, kind: netgd.Rendezvous_Kind, port: int, url: 
             delete(b.succ_url)
         }
 
-        b.succ_url = strings.clone(fmt.tprintf("%s", url))
+        b.succ_url = strings.clone(url)
         b.succ.signal_url = b.succ_url
     }
 

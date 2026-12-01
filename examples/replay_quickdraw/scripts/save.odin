@@ -33,7 +33,7 @@ replay_quickdraw_on_save :: proc(self: ^ReplayQuickdraw) -> bool {
     self.shell.saved_tick = frame.tick
     self.shell.saved_hash = u64(replay_quickdraw_probe_hash(self, gd.Int(frame.tick)))
     gd.set_string(self.ui.save_notice, "text", fmt.tprintf("Saved duel at tick %d", frame.tick))
-    gd.print_str(fmt.tprintf("RQ_SAVED tick=%d hash=%d", self.shell.saved_tick, self.shell.saved_hash))
+    gd.print(fmt.tprintf("RQ_SAVED tick=%d hash=%d", self.shell.saved_tick, self.shell.saved_hash))
     return true
 }
 
@@ -129,7 +129,7 @@ restore_duel :: proc(self: ^ReplayQuickdraw, cp: ^game.Checkpoint, opts: rgd.Ses
         "text",
         opts.role == .Solo ? "Saved duel restored for solo play." : "Saved duel restored — players can rejoin.",
     )
-    gd.print_str(
+    gd.print(
         fmt.tprintf(
             "RQ_RESTORED tick=%d hash=%d exact=%v epoch=%d",
             self.restored_tick,

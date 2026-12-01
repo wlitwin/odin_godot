@@ -218,7 +218,7 @@ observe_room :: proc(self: ^ReplaySpeedball) {
         frame, found := r.read(&self.session.server.timeline, self.room.recovery.checkpoint_tick)
         probe.exact = found && probe.point == self.room.lease.view.recovered && reflect.equal(frame, probe.frame)
         probe.moving = probe.exact && moving_pitch(frame.state)
-        gd.print_str(
+        gd.print(
             fmt.tprintf(
                 "RSB_PITCH_RESTORED exact=%v moving=%v tick=%d left=%d right=%d vx=%.6f vy=%.6f",
                 probe.exact,
