@@ -15,7 +15,7 @@ for project in "$SERVICE" "$PROJ";do
  python3 "$ROOT/tests/replay_comparison/wait_builds.py" "$project" "$work/$label-wait.json"
  bash "$ROOT/build/build_scripts.sh" "$project" >"$work/$label-final-build.log" 2>&1
 done
-openssl req -x509 -newkey rsa:2048 -nodes -keyout "$work/key.pem" -out "$work/cert.pem" -days 1 -subj /CN=localhost -addext subjectAltName=DNS:localhost >"$work/cert.log" 2>&1
+openssl req -x509 -newkey rsa:2048 -nodes -keyout "$work/key.pem" -out "$work/cert.pem" -days 1 -subj /CN=localhost -addext subjectAltName=DNS:localhost,IP:127.0.0.1 >"$work/cert.log" 2>&1
 odin build "$ROOT/tests/replay_restore_contention_verify" -collection:godot="$ROOT" -out:"$work/verify"
 for mode in simultaneous guest_first;do
  folder="$work/$mode";mkdir -p "$folder"
@@ -36,7 +36,7 @@ for mode in simultaneous guest_first;do
    sleep .1
   done;return 1
  }
- export REPLAY_CAVE_ROLE='' REPLAY_CAVE_ROOM_SERVICE="wss://localhost:$control" REPLAY_CAVE_ROOM_CA="$work/cert.pem" REPLAY_CAVE_PERSIST=0 REPLAY_CAVE_ROOM_CHECKPOINT_MS=0
+ export REPLAY_CAVE_ROLE='' REPLAY_CAVE_ROOM_SERVICE="wss://127.0.0.1:$control" REPLAY_CAVE_ROOM_CA="$work/cert.pem" REPLAY_CAVE_PERSIST=0 REPLAY_CAVE_ROOM_CHECKPOINT_MS=0
  start_service 1
  launch source 1;one=$launched;launch source 2;two=$launched
  wait "$one";one="";wait "$two";two=""

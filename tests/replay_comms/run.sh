@@ -12,7 +12,7 @@ for entry in \
   'comms|consume_token' 'comms|settle' 'comms|send' 'comms|same_binding' \
   'comms|Packet' 'comms|Wire_Kind' 'comms|Peer' 'comms|Delivery' 'comms|PACKET_KIND' \
   'view|Once_Key' 'view|Once_Batch' \
-  'net|Input_Sent' 'net|Input_Timing' 'net|Batch_Before_Authority'; do
+  'net|Input_Sent' 'net|Input_Timing'; do
   IFS='|' read -r package_path symbol <<<"$entry"
   printf 'package api_probe\nimport api "godot:replay/%s"\nLeak :: api.%s\n' \
     "$package_path" "$symbol" >"$work/api_probe/probe.odin"

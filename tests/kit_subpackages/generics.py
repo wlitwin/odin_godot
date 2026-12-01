@@ -18,6 +18,13 @@ def prepare(name):
     return project
 
 
+def once(text, pattern, replacement):
+    """Replace one declaration; the anchor tolerates formatting and must match once."""
+    text, count = re.subn(pattern, replacement, text)
+    assert count == 1, (pattern, count)
+    return text
+
+
 def generate(project, error=None):
     result = subprocess.run([sgen, str(project / 'scripts'), f'-godot:{root}', f'-project:{project}'],
                             capture_output=True, text=True, timeout=15)
@@ -76,7 +83,9 @@ common.mkdir(parents=True)
 (common / 'types.odin').write_text('package shared_values\nLocal_Type :: struct {axis:i32}\nNumber :: i16\nMode :: enum u16 {First, Second}\n')
 path = shared / 'scripts/values/types.odin'
 text = path.read_text().replace('import containers "../containers"', 'import containers "../containers"\nimport shared "../../shared/value_types"')
-text = text.replace('Local_Type :: struct { axis: i32 }', 'Local_Type :: shared.Local_Type').replace('Number :: i16', 'Number :: shared.Number').replace('Mode :: enum u16 { First, Second }', 'Mode :: shared.Mode')
+text = once(text, r'Local_Type :: struct \{\s*axis: i32,?\s*\}', 'Local_Type :: shared.Local_Type')
+text = once(text, r'Number :: i16\b', 'Number :: shared.Number')
+text = once(text, r'Mode :: enum u16 \{\s*First,\s*Second,?\s*\}', 'Mode :: shared.Mode')
 path.write_text(text)
 path = shared / 'scripts/game.odin'
 path.write_text(path.read_text().replace('import values "values"', 'import values "values"\nimport shared "../shared/value_types"').replace('values.Local_Type', 'shared.Local_Type'))
@@ -84,7 +93,8 @@ assert generate(shared) == baseline, 'external shared vocabulary changed the con
 
 distinct = prepare('distinct_instantiations')
 path = distinct / 'scripts/actors/numeric.odin'
-text = path.read_text().replace('Numeric', 'Wide').replace('numeric_tick', 'wide_tick').replace('value: i16', 'value: i32')
+text = path.read_text().replace('Numeric', 'Wide').replace('numeric_tick', 'wide_tick')
+text = once(text, r'value:\s*i16', 'value: i32')
 text = text.replace('import values "../values"', 'import values "../values"\nimport c "../containers"').replace('values.Sample_Input', 'c.Numeric_Input(i32, 2, values.Mode)')
 (path.parent / 'wide.odin').write_text(text)
 path = distinct / 'scripts/game.odin'

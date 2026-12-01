@@ -14,8 +14,8 @@ if rg -q 'SCRIPT ERROR|ERROR:' "$work/import.log"; then cat "$work/import.log"; 
 python3 "$ROOT/tests/replay_comparison/wait_builds.py" "$PROJ" "$work/build-wait.json"
 # Resolve any import-triggered compiler before the final fixture binary is used.
 bash "$ROOT/build/build_scripts.sh" "$PROJ" >"$work/final-build.log" 2>&1
-openssl req -x509 -newkey rsa:2048 -nodes -keyout "$work/key.pem" -out "$work/cert.pem" -days 1 -subj /CN=localhost -addext subjectAltName=DNS:localhost >"$work/certificate.log" 2>&1
-openssl req -x509 -newkey rsa:2048 -nodes -keyout "$work/wrong-key.pem" -out "$work/wrong-cert.pem" -days 1 -subj /CN=localhost -addext subjectAltName=DNS:localhost >>"$work/certificate.log" 2>&1
+openssl req -x509 -newkey rsa:2048 -nodes -keyout "$work/key.pem" -out "$work/cert.pem" -days 1 -subj /CN=localhost -addext subjectAltName=DNS:localhost,IP:127.0.0.1 >"$work/certificate.log" 2>&1
+openssl req -x509 -newkey rsa:2048 -nodes -keyout "$work/wrong-key.pem" -out "$work/wrong-cert.pem" -days 1 -subj /CN=localhost -addext subjectAltName=DNS:localhost,IP:127.0.0.1 >>"$work/certificate.log" 2>&1
 export PROVISION_CERT="$work/cert.pem" PROVISION_KEY="$work/key.pem" PROVISION_WRONG_CERT="$work/wrong-cert.pem"
 export PROVISION_DB="$work/rooms.sqlite3" PROVISION_FINGERPRINT="$work/credentials.sha256" PROVISION_PORT=$((40000+RANDOM%10000))
 wait_marker() {

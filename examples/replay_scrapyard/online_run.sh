@@ -24,12 +24,12 @@ for project in "$SERVICE" "$PROJ";do
 done
 odin build "$ROOT/tests/replay_scrapyard/online_seed" -collection:godot="$ROOT" -out:"$work/seed"
 for role in host guest;do "$work/seed" "$work/$role" "$role";done
-openssl req -x509 -newkey rsa:2048 -nodes -keyout "$work/key.pem" -out "$work/cert.pem" -days 1 -subj /CN=localhost -addext subjectAltName=DNS:localhost >"$work/cert.log" 2>&1
+openssl req -x509 -newkey rsa:2048 -nodes -keyout "$work/key.pem" -out "$work/cert.pem" -days 1 -subj /CN=localhost -addext subjectAltName=DNS:localhost,IP:127.0.0.1 >"$work/cert.log" 2>&1
 control=$((30000+RANDOM%9000));gameport=$((41000+RANDOM%8000))
 REPLAY_ROOM_CONTENT="$room_content" REPLAY_ROOM_PORT="$control" REPLAY_ROOM_DB="$work/service.sqlite3" REPLAY_ROOM_CREATE_DB=1 REPLAY_ROOM_CERT="$work/cert.pem" REPLAY_ROOM_KEY="$work/key.pem" ODIN_SCRIPTS_DLL="$SERVICE/bin/libodinscripts.$ext" "$GODOT" --headless --max-fps 120 --path "$SERVICE" >"$work/service.log" 2>&1 &pids+=("$!")
 for _ in {1..100};do if rg -q REPLAY_ROOM_SERVICE_READY "$work/service.log";then break;fi;sleep 0.1;done
 rg -q REPLAY_ROOM_SERVICE_READY "$work/service.log"
-export RSY_ROLE='' RSY_ROOM_SERVICE="wss://localhost:$control" RSY_ROOM_CA="$work/cert.pem" RSY_PERSIST=1 RSY_ONLINE_WORK="$work" RSY_RUN=0 RSY_ENCOUNTER=migration RSY_AUDIO=0 RSY_SETTINGS_PATH="$work/settings" RSY_MODS_DIR="$work/no-mods"
+export RSY_ROLE='' RSY_ROOM_SERVICE="wss://127.0.0.1:$control" RSY_ROOM_CA="$work/cert.pem" RSY_PERSIST=1 RSY_ONLINE_WORK="$work" RSY_RUN=0 RSY_ENCOUNTER=migration RSY_AUDIO=0 RSY_SETTINGS_PATH="$work/settings" RSY_MODS_DIR="$work/no-mods"
 export ODIN_SCRIPTS_DLL="$PROJ/bin/libodinscripts.$ext"
 RSY_ONLINE_ROLE=host RSY_PORT="$gameport" RSY_ROOMS_DB="$work/host/rooms.sqlite3" RSY_PROFILE_DIR="$work/host" RSY_SPRAY="$PROJ/assets/gz2/bg_floor.png" "$GODOT" --headless --max-fps 60 --path "$PROJ" --script online_test.gd >"$work/host.log" 2>&1 &host=$!;pids+=("$host")
 RSY_ONLINE_ROLE=guest RSY_PORT=$((gameport+1)) RSY_ROOMS_DB="$work/guest/rooms.sqlite3" RSY_PROFILE_DIR="$work/guest" RSY_SPRAY="$work/absent.png" "$GODOT" --headless --max-fps 60 --path "$PROJ" --script online_test.gd >"$work/guest.log" 2>&1 &guest=$!;pids+=("$guest")

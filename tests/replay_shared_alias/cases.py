@@ -62,10 +62,12 @@ for p in [scripts,a,b]:p.mkdir(parents=True)
 result=subprocess.run([str(generator),str(scripts),'-godot:'+str(root)],capture_output=True,text=True,timeout=20);(case/'generator.log').write_text(result.stdout+result.stderr)
 assert result.returncode!=0 and 'comes from the SHARED package' in result.stderr+result.stdout
 results.append({'name':case.name,'accepted':False,'pass':True})
+# A bare import binds the last component of its path ("data"), not the package
+# clause (shared_data), as the Odin compiler does.
 for name,declaration,field,accepted in [
- ('bare-import','Plain :: struct {x:i32}\n','shared_data.Plain',True),
- ('bare-tagged','Plain :: struct {x:i32 `gd:"replicate"`}\n','shared_data.Plain',False),
- ('bounded-cycle','A :: B\nB :: A\n','shared_data.A',False),
+ ('bare-import','Plain :: struct {x:i32}\n','data.Plain',True),
+ ('bare-tagged','Plain :: struct {x:i32 `gd:"replicate"`}\n','data.Plain',False),
+ ('bounded-cycle','A :: B\nB :: A\n','data.A',False),
 ]:
  case=out/name;scripts=case/'scripts';shared=case/'shared/data';scripts.mkdir(parents=True);shared.mkdir(parents=True)
  (shared/'types.odin').write_text('package shared_data\n'+declaration)

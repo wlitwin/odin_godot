@@ -14,12 +14,12 @@ for project in "$SERVICE" "$PROJ"; do
  python3 "$ROOT/tests/replay_comparison/wait_builds.py" "$project" "$work/$name-wait.json"
  bash "$ROOT/build/build_scripts.sh" "$project" >"$work/$name-final-build.log" 2>&1
 done
-openssl req -x509 -newkey rsa:2048 -nodes -keyout "$work/key.pem" -out "$work/cert.pem" -days 1 -subj /CN=localhost -addext subjectAltName=DNS:localhost >"$work/cert.log" 2>&1
+openssl req -x509 -newkey rsa:2048 -nodes -keyout "$work/key.pem" -out "$work/cert.pem" -days 1 -subj /CN=localhost -addext subjectAltName=DNS:localhost,IP:127.0.0.1 >"$work/cert.log" 2>&1
 control=$((30000+RANDOM%9000)); gameport=$((41000+RANDOM%8000))
 REPLAY_ROOM_CONTENT=0x4341564552504c3a REPLAY_ROOM_PORT="$control" REPLAY_ROOM_DB="$work/service.sqlite3" REPLAY_ROOM_CREATE_DB=1 REPLAY_ROOM_CERT="$work/cert.pem" REPLAY_ROOM_KEY="$work/key.pem" ODIN_SCRIPTS_DLL="$SERVICE/bin/libodinscripts.$ext" "$GODOT" --headless --max-fps 120 --path "$SERVICE" >"$work/service.log" 2>&1 & server=$!;pids+=("$server")
 for _ in {1..100};do if rg -q REPLAY_ROOM_SERVICE_READY "$work/service.log";then break;fi;sleep 0.1;done
 rg -q REPLAY_ROOM_SERVICE_READY "$work/service.log"
-export REPLAY_CAVE_ROLE='' REPLAY_CAVE_ROOM_SERVICE="wss://localhost:$control" REPLAY_CAVE_ROOM_CA="$work/cert.pem" REPLAY_CAVE_PERSIST=0 CAVE_ONLINE_WORK="$work"
+export REPLAY_CAVE_ROLE='' REPLAY_CAVE_ROOM_SERVICE="wss://127.0.0.1:$control" REPLAY_CAVE_ROOM_CA="$work/cert.pem" REPLAY_CAVE_PERSIST=0 CAVE_ONLINE_WORK="$work"
 export ODIN_SCRIPTS_DLL="$PROJ/bin/libodinscripts.$ext"
 CAVE_ONLINE_ROLE=host REPLAY_CAVE_PORT="$gameport" REPLAY_CAVE_ROOMS_DB="$work/host.sqlite3" "$GODOT" --headless --max-fps 60 --path "$PROJ" --script online_test.gd >"$work/host.log" 2>&1 & host=$!;pids+=("$host")
 CAVE_ONLINE_ROLE=guest REPLAY_CAVE_PORT=$((gameport+1)) REPLAY_CAVE_ROOMS_DB="$work/guest.sqlite3" "$GODOT" --headless --max-fps 60 --path "$PROJ" --script online_test.gd >"$work/guest.log" 2>&1 & guest=$!;pids+=("$guest")

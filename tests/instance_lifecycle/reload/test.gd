@@ -15,6 +15,12 @@ func create_node() -> Node:
 	result.set_script(owner_script)
 	root.add_child(result)
 	return result
+# Fixture edits must change the source; a missing anchor fails the check.
+func edited(text: String, anchor: String, replacement: String) -> String:
+	if text.count(anchor)!=1:
+		fail("fixture anchor not found exactly once: "+anchor.c_escape())
+		return ""
+	return text.replace(anchor,replacement)
 func update_source(text: String):
 	var file := FileAccess.open("res://scripts/owner.odin",FileAccess.WRITE)
 	file.store_string(text)
@@ -43,12 +49,18 @@ func run():
 	if node.value()!=1122:
 		fail("initial state")
 		return
-	update_source(source.replace("return 1} // BODY_VERSION","return 2} // BODY_VERSION"))
+	var body_only := edited(source,"return 1\n} // BODY_VERSION","return 2\n} // BODY_VERSION")
+	if body_only=="": return
+	update_source(body_only)
 	if not await wait_live(2) or node.value()!=1122:
 		fail("body-only reload lost state")
 		return
 	print("INSTANCE_SAME_LAYOUT_PRESERVED")
-	update_source(source.replace("return 1} // BODY_VERSION","return 3} // BODY_VERSION").replace("left, right: i64","right, left: i64"))
+	var relayout := edited(source,"return 1\n} // BODY_VERSION","return 3\n} // BODY_VERSION")
+	if relayout=="": return
+	relayout=edited(relayout,"left, right: i64","right, left: i64")
+	if relayout=="": return
+	update_source(relayout)
 	var candidate = await wait_candidate(3)
 	if candidate==null or node.version()!=2 or node.value()!=1122 or candidate.value()!=1122:
 		fail("owned private-layout pinning")

@@ -18,7 +18,7 @@ bash "$ROOT/build/build_scripts.sh" "$PROJ" >"$work/build.log" 2>&1
 python3 "$ROOT/tests/replay_comparison/wait_builds.py" "$PROJ" "$work/wait.json"
 bash "$ROOT/build/build_scripts.sh" "$PROJ" >"$work/final-build.log" 2>&1
 if rg -q 'SCRIPT ERROR|ERROR:' "$work/import.log"; then cat "$work/import.log"; exit 1; fi
-openssl req -x509 -newkey rsa:2048 -nodes -keyout "$work/key.pem" -out "$work/cert.pem" -days 1 -subj /CN=localhost -addext subjectAltName=DNS:localhost >"$work/certificate.log" 2>&1
+openssl req -x509 -newkey rsa:2048 -nodes -keyout "$work/key.pem" -out "$work/cert.pem" -days 1 -subj /CN=localhost -addext subjectAltName=DNS:localhost,IP:127.0.0.1 >"$work/certificate.log" 2>&1
 export RPP_CERT="$work/cert.pem" RPP_KEY="$work/key.pem" RPP_DB="$work/rooms.sqlite3" RPP_FINGERPRINT="$work/credentials.sha256" RPP_PORT=$((30000+RANDOM%10000))
 for resume in 0 1; do
     export RPP_RESUME="$resume" RPP_DONE="$work/done-$resume"

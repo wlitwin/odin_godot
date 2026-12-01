@@ -81,7 +81,7 @@ replay_provision_peer_ready :: proc(self: ^ReplayProvisionPeer) {
     } else {
         if rgd.provision_connect(
                &self.connection,
-               fmt.tprintf("wss://localhost:%d", gd.env_int("RPP_PORT", 49740)),
+               fmt.tprintf("wss://127.0.0.1:%d", gd.env_int("RPP_PORT", 49740)),
                tls = self.tls,
            ) !=
            .None {

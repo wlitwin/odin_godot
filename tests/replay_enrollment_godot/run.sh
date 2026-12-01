@@ -15,10 +15,10 @@ for proj in "$SERVER" "$PROJ"; do
     python3 "$ROOT/tests/replay_comparison/wait_builds.py" "$proj" "$work/$label-wait.json"
     bash "$ROOT/build/build_scripts.sh" "$proj" >"$work/$label-final-build.log" 2>&1
 done
-openssl req -x509 -newkey rsa:2048 -nodes -keyout "$work/key.pem" -out "$work/cert.pem" -days 1 -subj /CN=localhost -addext subjectAltName=DNS:localhost >"$work/certificate.log" 2>&1
+openssl req -x509 -newkey rsa:2048 -nodes -keyout "$work/key.pem" -out "$work/cert.pem" -days 1 -subj /CN=localhost -addext subjectAltName=DNS:localhost,IP:127.0.0.1 >"$work/certificate.log" 2>&1
 export PROVISION_CERT="$work/cert.pem" PROVISION_KEY="$work/key.pem" PROVISION_PORT=$((40000+RANDOM%10000))
 export PROVISION_DB="$work/server.sqlite3" PROVISION_DONE="$work/done" PROVISION_ENROLLMENT=1
-export ENROLLMENT_DB="$work/client.sqlite3" ENROLLMENT_FINGERPRINT="$work/credential.sha256" ENROLLMENT_URL="wss://localhost:$PROVISION_PORT"
+export ENROLLMENT_DB="$work/client.sqlite3" ENROLLMENT_FINGERPRINT="$work/credential.sha256" ENROLLMENT_URL="wss://127.0.0.1:$PROVISION_PORT"
 wait_marker() {
     for _ in {1..300}; do
         if rg -q "$2" "$1"; then return; fi

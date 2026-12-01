@@ -53,7 +53,9 @@ destination.parent.mkdir()
 destination.write_text(source.read_text().replace('package callback_actors', 'package callback_blocks'))
 source.unlink()
 source = helper / 'scripts/actors/actor.odin'
-source.write_text(source.read_text().replace('import gd "godot:godot"', 'import gd "godot:godot"\nimport blocks "../blocks"').replace('counter: Counter(i32)', 'counter: blocks.Counter(i32)'))
+text, count = re.subn(r'\bcounter:\s*Counter\(i32\)', 'counter: blocks.Counter(i32)', source.read_text())
+assert count == 1, 'counter field anchor'
+source.write_text(text.replace('import gd "godot:godot"', 'import gd "godot:godot"\nimport blocks "../blocks"'))
 assert check(helper) == flat, 'private helper package changed the wire contract'
 bridge = helper / 'scripts/blocks/odin_godot_scripts.gen.odin'
 assert '_kit_proc_counter_gain :: proc {counter_gain}' in bridge.read_text()

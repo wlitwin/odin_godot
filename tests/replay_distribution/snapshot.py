@@ -27,7 +27,7 @@ for tree in trees:
         if path.name.startswith('odin_godot_') and path.name.endswith('.gen.odin'):continue
         backend_input=(tree=='box3d' or tree.startswith('tests/box3d')) and (path.suffix in ['.json','.c','.h','.patch'] or path.name in ['CMakeLists.txt','THIRD_PARTY_NOTICES.txt'])
         template_manifest=relative.parts[:2]==('build','template') and path.suffix=='.json'
-        if path.suffix not in suffixes and path.name not in ['.gdignore','LICENSE','NOTICE'] and not backend_input and not template_manifest:continue
+        if path.suffix not in suffixes and path.name not in ['.gdignore','LICENSE','NOTICE','odinfmt.json'] and not backend_input and not template_manifest:continue
         files.append(path)
 for name in ['flake.nix','flake.lock','LICENSE','NOTICE']:
     files.append(root/name)

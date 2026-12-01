@@ -3,7 +3,10 @@ import os, shutil, subprocess, tempfile
 ROOT=Path(__file__).resolve().parents[2]
 WORK=Path(tempfile.mkdtemp(prefix='odin-instance-lifecycle-')).resolve()
 PROJECT=WORK/'project'
-shutil.copytree(Path(__file__).parent,PROJECT,ignore=shutil.ignore_patterns('__pycache__','bin','.godot','*.gen.odin'))
+generated=shutil.ignore_patterns('__pycache__','bin','.godot','*.gen.odin')
+# physics/ and reload/ are separate projects with their own extension files.
+def ignore(directory,names):return generated(directory,names)|{n for n in names if (Path(directory)/n/'project.godot').is_file()}
+shutil.copytree(Path(__file__).parent,PROJECT,ignore=ignore)
 env={k:v for k,v in os.environ.items() if k not in ['ODIN_SCRIPTS_DLL','ODIN_GODOT_ROOT'] and not k.startswith('BOX3D_')}
 godot=env.get('GODOT','/Applications/Godot.app/Contents/MacOS/Godot')
 print('Instance lifecycle evidence:',WORK,flush=True)

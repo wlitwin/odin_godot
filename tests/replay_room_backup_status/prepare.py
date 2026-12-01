@@ -7,10 +7,10 @@ s,count=re.subn(r'^([ \t]*owner:[ \t]*gd\.Node2d,)[ \t]*$',r'\1\n    test_prepar
 if count!=1:raise RuntimeError(f'backup storage: expected one source anchor, found {count}')
 p.write_text(s)
 p=out/'project/scripts/migration.odin';s=p.read_text()
-s,count=re.subn(r'^([ \t]*opts\.session\.discover_epoch\s*=\s*false)[ \t]*$',r'\1'+'''
-  opts.preparation_user=self
-  opts.preparation_ready=proc(user:rawptr,point:auth.Point,bytes:[]u8)->bool {return (cast(^ReplaySlopball)user).test_prepare_allowed}
-''',s,flags=re.M)
+# The party Room's options, after the shell builds them and before room_open.
+s,count=re.subn(r'^([ \t]*)(opts, ok := shellgd\.room_options\(&self\.shell, options\)\n\s*if !ok \{\n\s*return \.Invalid_Config\n\s*\})[ \t]*$',r'\1\2'+'''
+\\1opts.preparation_user = self
+\\1opts.preparation_ready = proc(user: rawptr, point: auth.Point, bytes: []u8) -> bool {return (cast(^ReplaySlopball)user).test_prepare_allowed}''',s,flags=re.M)
 if count!=1:raise RuntimeError(f'backup preparation callback: expected one source anchor, found {count}')
 s+='''
 @(gd_method)

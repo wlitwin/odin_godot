@@ -8,7 +8,7 @@ OBSERVATION_COMPACT_KIND :: u16(26)
 import tr "godot:replay/transport"
 import sc "godot:replay/schema"
 import rgd "godot:replay/godot"
-import game "godot:examples/replay_cavecrawl/shared/owner_cave"
+import game "../shared/owner_cave"
 
 Context_Gate :: struct {
     base:            tr.Transport,

@@ -63,7 +63,9 @@ unref :: proc(object: gd.Ref_Counted) {
     }
 }
 
-tls_options :: proc(server: bool, cert_path: string) -> gd.Tls_Options {
+// A client verifies the server certificate against `name` when it is set,
+// and against the host in the URL otherwise.
+tls_options :: proc(server: bool, cert_path: string, name := "") -> gd.Tls_Options {
     certificate := gd.new_x509_certificate()
     gd.ref_counted_init_ref(certificate)
     defer unref(certificate)
@@ -88,12 +90,13 @@ tls_options :: proc(server: bool, cert_path: string) -> gd.Tls_Options {
         return gd.tls_options_server(key, certificate)
     }
 
-    return gd.tls_options_client(certificate, gd.string_empty())
+    override := gd.new_string_odin(name)
+    defer gd.free_string(override)
+    return gd.tls_options_client(certificate, override)
 }
 
 connect :: proc(self: ^ProvisionProbe) -> bool {
-    name := self.negative && gd.env_string("PROVISION_NEGATIVE", "") == "hostname" ? "127.0.0.1" : "localhost"
-    url := fmt.tprintf("wss://%s:%d", name, gd.env_int("PROVISION_PORT", 49740))
+    url := fmt.tprintf("wss://127.0.0.1:%d", gd.env_int("PROVISION_PORT", 49740))
 
     if self.negative {
         return transportgd.websocket_join(&self.socket, url, tls = self.tls)
@@ -119,7 +122,9 @@ provision_probe_ready :: proc(self: ^ProvisionProbe) {
     plain := self.server && self.enrollment_mode && gd.env_int("PROVISION_PLAIN", 0) == 1
 
     if !plain {
-        self.tls = tls_options(self.server, cert)
+        // The hostname negative verifies a name the certificate does not hold.
+        name := self.negative && gd.env_string("PROVISION_NEGATIVE", "") == "hostname" ? "wrong.invalid" : ""
+        self.tls = tls_options(self.server, cert, name)
 
         if self.tls == nil {
             fail(self, "TLS options")
@@ -132,7 +137,7 @@ provision_probe_ready :: proc(self: ^ProvisionProbe) {
         defer unref(unsafe)
         probe: transportgd.Websocket
 
-        if transportgd.websocket_join(&probe, "wss://localhost:49740", tls = unsafe) ||
+        if transportgd.websocket_join(&probe, "wss://127.0.0.1:49740", tls = unsafe) ||
            probe.ready ||
            transportgd.websocket_host(&probe, 49740, tls = self.tls) ||
            probe.ready {

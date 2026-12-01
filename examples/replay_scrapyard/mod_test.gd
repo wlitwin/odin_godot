@@ -29,9 +29,11 @@ func _process(dt: float) -> bool:
             if seat == 0:
                 write("observer-catalog", {"catalog": str(game.catalog_hash())}); phase = "fight"
             else:
-                game.dev_loadout(seat, 6); game.dev_abilities(6, 6); phase = "cycle"
+                # Gun 6 and ability 7 are the last stock entries, so one press of
+                # each selects the next present ids: the mod's spare gun 9 and focus ability 11.
+                game.dev_loadout(seat, 6); game.dev_abilities(7, 6); phase = "cycle"
         "cycle":
-            if p("iron", seat) == 6 and p("ability0", seat) == 6:
+            if p("iron", seat) == 6 and p("ability0", seat) == 7:
                 game.on_iron(); game.on_ability0(); phase = "loadout"
         "loadout":
             if p("iron", seat) == 9 and p("ability0", seat) == 11:

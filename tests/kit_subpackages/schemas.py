@@ -16,6 +16,13 @@ def prepare(name):
     return project
 
 
+def edit(path, pattern, replacement):
+    """Apply one fixture edit; the anchor tolerates whitespace and must match exactly once."""
+    text, count = re.subn(pattern, replacement, path.read_text())
+    assert count == 1, (path, pattern, count)
+    path.write_text(text)
+
+
 def check(project, error=None):
     result = subprocess.run([sgen, str(project / 'scripts'), f'-godot:{root}', f'-project:{project}'], capture_output=True, text=True)
     (project / 'generate.log').write_text(result.stdout + result.stderr)
@@ -40,28 +47,29 @@ baseline = check(prepare('original'))
 renamed = prepare('renamed')
 for filename in ['game.odin', 'messages.odin', 'blocks/block.odin']:
     path = renamed / 'scripts' / filename
-    text = path.read_text().replace('import rows ', 'import profiles ').replace('rows.Row', 'profiles.Row')
+    original = path.read_text()
+    text = original.replace('import rows ', 'import profiles ').replace('rows.Row', 'profiles.Row')
     if filename == 'messages.odin':
         text = text.replace('import data ', 'import payloads ').replace('data.Payload', 'payloads.Payload')
         text = text.replace('import routes ', 'import codes ').replace('routes.PING', 'codes.PING')
     elif filename == 'blocks/block.odin':
         text = text.replace('import values ', 'import encodings ').replace('values.SIGNED_V1', 'encodings.SIGNED_V1')
+    assert text != original, filename
     path.write_text(text)
 assert check(renamed) == baseline
 
 moved = prepare('moved_codec')
 (moved / 'scripts/wireformats').rename(moved / 'scripts/encodings')
 path = moved / 'scripts/blocks/block.odin'
-path.write_text(path.read_text().replace('"../wireformats"', '"../encodings"'))
+edit(path, r'"\.\./wireformats"', '"../encodings"')
 assert check(moved) == baseline
 
-for name, filename, old, new in [('profile', 'profiles/row.odin', 'u32', 'f32'),
-                                ('payload', 'packets/payload.odin', 'u32', 'f32'),
-                                ('tag', 'tags/tags.odin', 'u8(4)', 'u8(5)'),
-                                ('codec', 'wireformats/codec.odin', 'size = 4', 'size = 8')]:
+for name, filename, old, new in [('profile', 'profiles/row.odin', r'\bu32\b', 'f32'),
+                                ('payload', 'packets/payload.odin', r'\bu32\b', 'f32'),
+                                ('tag', 'tags/tags.odin', r'u8\(4\)', 'u8(5)'),
+                                ('codec', 'wireformats/codec.odin', r'\bsize\s*=\s*4\b', 'size = 8')]:
     changed = prepare(name)
-    path = changed / 'scripts' / filename
-    path.write_text(path.read_text().replace(old, new))
+    edit(changed / 'scripts' / filename, old, new)
     result = check(changed)
     assert result[0] != baseline[0] and result[1] != baseline[1], name
 
@@ -72,7 +80,7 @@ check(duplicate, 'tag 4 is already used')
 
 ambiguous = prepare('ambiguous_codec')
 path = ambiguous / 'scripts/game.odin'
-path.write_text(path.read_text().replace('block: blocks.Block(i32),', 'block: blocks.Block(i32),\n    other:i32 `gd:"replicate,wire=values.SIGNED_V1"`,'))
+edit(path, r'(\bblock:\s*blocks\.Block\(i32\),)', '\\1\n    other:i32 `gd:"replicate,wire=values.SIGNED_V1"`,')
 check(ambiguous, 'codec identity SIGNED_V1 also names')
 (work / 'report.json').write_text(json.dumps({'profile_install': True, 'message_scope': True,
     'per_instance_routes': True, 'exact_payload_bounds': True, 'alias_invariance': True,

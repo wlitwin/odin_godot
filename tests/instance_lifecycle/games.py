@@ -65,7 +65,7 @@ for index, (name, env_prefix, cls, proc_prefix) in enumerate(GAMES):
         "CAVE_SAVE": str(WORK / "cave-save.fslp"),
         "LIFECYCLE_CAVE": "1" if name == "cavecrawl" else "0",
     })
-    for step, args, marker in [
+    for step, command, marker in [
         ("build", ["bash", ROOT / "build/build_scripts.sh", project], "Built:"),
         # Exercise ordinary editor startup. The separate fast --import shutdown
         # race in Godot's deferred extension docs is tracked in P3-06.
@@ -75,7 +75,7 @@ for index, (name, env_prefix, cls, proc_prefix) in enumerate(GAMES):
         log = WORK / (name + "-" + step + ".log")
         with log.open("w") as stream:
             result = subprocess.run(
-                [str(arg) for arg in args], cwd=ROOT, env=env, stdout=stream,
+                [str(arg) for arg in command], cwd=ROOT, env=env, stdout=stream,
                 stderr=subprocess.STDOUT, timeout=180,
             )
         text = log.read_text(errors="replace")
