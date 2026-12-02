@@ -64,8 +64,8 @@ echo ==========================================
 echo             BUILD SUCCESSFUL
 echo ==========================================
 echo.
-dir "%PROJECT%bin\libodin_godot.dll"
-dir "%PROJECT%bin\libodinscripts.dll"
+dir "%PROJECT%\bin\libodin_godot.dll"
+dir "%PROJECT%\bin\libodinscripts.dll"
 exit /b 0
 
 :missing_sdk_root
