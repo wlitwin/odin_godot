@@ -1,0 +1,11 @@
+# Godot editor/import cache
+.godot/
+
+# Compiled core/scripts DLLs, PDBs, reload snapshots, and generation markers
+/bin/
+
+# scriptgen output (registration, boot shim, and staleness guard)
+**/*.gen.odin
+
+/build/
+/.export_build/

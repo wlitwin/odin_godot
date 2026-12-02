@@ -933,8 +933,18 @@ v_get_global_name :: proc "c" (instance: gdext.ExtensionClassInstancePtr, args: 
     context = gdext.godot_context()
     script_access_enter()
     defer script_access_leave()
+
     self := cast(^OdinScript)instance
     name := self != nil ? self.class_name : ""
+
+    // Exported scripts may contain only a newline placeholder.
+    // Recover the global class name from the compiled descriptor.
+    if name == "" {
+        if desc, ok := odin_script_resolve_desc(self); ok && desc.global_name != nil {
+            name = string(desc.global_name)
+        }
+    }
+
     ret_string_name(ret, godot.new_string_name_odin(name))
 }
 
@@ -1146,8 +1156,9 @@ v_reload :: proc "c" (instance: gdext.ExtensionClassInstancePtr, args: [^]gdext.
     }
 
     if bool(godot.engine_is_editor_hint(godot.singleton_engine())) {
-        reload_request(source_path = path)
-        ret_int(ret, 0) // 0 == OK; the rebuild+swap happens asynchronously
+        // Automatic builds are driven by on-disk source fingerprints.
+        // Resource reload/focus callbacks must never start compilation.
+        ret_int(ret, 0)
         return
     }
 

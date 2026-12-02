@@ -1,71 +1,71 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3 uid="uid://b7nv0bbya7fvy"]
 
-[ext_resource type="Script" path="res://scripts/net.odin" id="1_net"]
+[ext_resource type="Script" uid="uid://douhuwcliw5bj" path="res://scripts/net.odin" id="1_net"]
 
-[node name="CoopGame" type="Node2D"]
+[node name="CoopGame" type="Node2D" unique_id=1856855171]
 script = ExtResource("1_net")
 
-[node name="Background" type="Polygon2D" parent="."]
+[node name="Background" type="Polygon2D" parent="." unique_id=113270893]
 z_index = -10
 color = Color(0.08, 0.09, 0.12, 1)
 polygon = PackedVector2Array(0, 0, 640, 0, 640, 360, 0, 360)
 
-[node name="Players" type="Node2D" parent="."]
+[node name="Players" type="Node2D" parent="." unique_id=673202812]
 
-[node name="Enemies" type="Node2D" parent="."]
+[node name="Enemies" type="Node2D" parent="." unique_id=1045098108]
 
-[node name="StartScreen" type="CanvasLayer" parent="."]
+[node name="StartScreen" type="CanvasLayer" parent="." unique_id=723178]
 
-[node name="Panel" type="ColorRect" parent="StartScreen"]
+[node name="Panel" type="ColorRect" parent="StartScreen" unique_id=1970648515]
 offset_right = 640.0
 offset_bottom = 360.0
 color = Color(0.05, 0.06, 0.09, 0.92)
 
-[node name="Title" type="Label" parent="StartScreen"]
+[node name="Title" type="Label" parent="StartScreen" unique_id=155396289]
 offset_left = 180.0
 offset_top = 30.0
 offset_right = 600.0
 offset_bottom = 60.0
 text = "ODIN CO-OP SURVIVORS"
 
-[node name="SingleButton" type="Button" parent="StartScreen"]
+[node name="SingleButton" type="Button" parent="StartScreen" unique_id=1083017159]
 offset_left = 180.0
 offset_top = 80.0
 offset_right = 460.0
 offset_bottom = 118.0
 text = "Single Player"
 
-[node name="HostButton" type="Button" parent="StartScreen"]
+[node name="HostButton" type="Button" parent="StartScreen" unique_id=243683151]
 offset_left = 180.0
 offset_top = 126.0
 offset_right = 460.0
 offset_bottom = 164.0
 text = "Host"
 
-[node name="JoinButton" type="Button" parent="StartScreen"]
+[node name="JoinButton" type="Button" parent="StartScreen" unique_id=306777857]
 offset_left = 180.0
 offset_top = 172.0
 offset_right = 460.0
 offset_bottom = 210.0
 text = "Join"
 
-[node name="Status" type="Label" parent="StartScreen"]
+[node name="Status" type="Label" parent="StartScreen" unique_id=736816053]
 offset_left = 180.0
 offset_top = 230.0
 offset_right = 600.0
 offset_bottom = 260.0
 text = "Single Player, Host on one instance, Join on the other."
 
-[node name="Hud" type="CanvasLayer" parent="."]
+[node name="Hud" type="CanvasLayer" parent="." unique_id=56123247]
 
-[node name="Score" type="Label" parent="Hud"]
+[node name="Score" type="Label" parent="Hud" unique_id=963192583]
 offset_left = 8.0
 offset_top = 8.0
 offset_right = 400.0
 offset_bottom = 30.0
 text = "Score: 0"
 
-[node name="Info" type="Label" parent="Hud"]
+[node name="Info" type="Label" parent="Hud" unique_id=1299820862]
 offset_left = 8.0
 offset_top = 30.0
 offset_right = 400.0

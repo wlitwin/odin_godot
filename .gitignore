@@ -104,3 +104,5 @@ examples/claimball/.clblogs/
 
 # Per-machine paths written by the Replay editor installer.
 /examples/replay_scrapyard/addons/replay_authoring/toolchain.json
+
+.vscode

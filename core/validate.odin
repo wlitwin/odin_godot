@@ -142,65 +142,30 @@ lv_validate :: proc "c" (instance: gdext.ExtensionClassInstancePtr, args: [^]gde
     defer delete(abs_path)
 
     n := 0
-    odin_bin, found := resolve_odin_bin()
-
-    defer if found {
-        delete(odin_bin)
-    }
-
-    if !found {
-        // `odin` is unreachable from the editor process — validation can't run. Do NOT
-        // fail silently (that just looks like "validation does nothing"): warn ONCE, with
-        // an actionable fix, then return valid so the editor is never blocked. Common cause:
-        // launching the editor outside the toolchain shell (e.g. the macOS app from Finder),
-        // so the nix-store `odin` isn't on PATH.
-        if !warned_no_odin {
-            warned_no_odin = true
-            msg := godot.new_string_cstring(
-                "odin_godot: `odin` not found — Odin script validation is OFF. Fix: set the " +
-                "`odin_godot/odin_bin` project setting to your odin binary (absolute path), or " +
-                "launch the editor from a shell where `odin` is on PATH.",
-            )
-            godot.gd_push_warning(godot.variant_from_string(&msg))
-        }
-    } else if abs_path != "" {
-        root := odin_collection_root()
-        defer delete(root)
-        // NON-BLOCKING: returns the last-known diagnostics instantly and (re)schedules a
-        // single background worker to run the slow `odin check` off the main thread. The
-        // editor re-validates on its debounce timer, so a freshly-computed result is picked
-        // up on a later call — the UI never freezes waiting on the check. See core/diag/async.
-        ds, _ := diag.validate_async(&diag.g_validate, source, abs_path, root, odin_bin)
+    if abs_path != "" {
+        // Only parse the live buffer. Do not launch an external compiler
+        // while the user is editing.
+        ds := diag.parse_syntax(source, abs_path, context.allocator)
 
         defer {
             for d in ds {
                 delete(d.message)
             }
-
             delete(ds)
         }
 
         source_path := string_to_odin(path)
         defer delete(source_path)
-        // CLAMP every diagnostic into the CURRENT document's valid caret range before it
-        // reaches the engine — Godot 4.7's error-position consumer crashes the editor on
-        // out-of-range columns (odin's EOF errors carry column 0). Full rationale on
-        // diag.clamp_all, pinned by the tests/validate harness.
-        diag.clamp_all(ds, source)
+
+        diag.clamp_all(ds[:], source)
 
         for d in ds {
             ed := godot.new_dictionary_default()
             vd_set_int(&ed, "line", i64(d.line))
             vd_set_int(&ed, "column", i64(d.column))
             vd_set_str(&ed, "message", d.message)
-            // LOAD-BEARING: `path` must echo the script's own path (args[1], VERBATIM — the
-            // editor compares it against script->get_path() by string equality). An error
-            // with an EMPTY path is reclassified by ScriptTextEditor::_validate_script as a
-            // "depended error" belonging to some OTHER file and ERASED from the same-file
-            // list — which is the only list that drives the status alert, the error-count
-            // badge, and the red line background. Without this key, every diagnostic we
-            // return is silently invisible. (GDScript fills ScriptError.path natively.)
             vd_set_str(&ed, "path", source_path)
+
             ev := godot.variant_from_dictionary(&ed)
             godot.array_push_back(&errors, ev)
             n += 1

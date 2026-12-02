@@ -1,0 +1,6 @@
+[gd_resource type="AnimationLibrary" format=3]
+
+[ext_resource type="Animation" path="res://animations/compatibility_probe.tres" id="1_animation"]
+
+[resource]
+_data = {"compat_probe": ExtResource("1_animation")}

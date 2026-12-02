@@ -642,6 +642,150 @@ export_opt_level :: proc() -> string {
     return "speed"
 }
 
+// export setting helper procedure
+@(private = "file")
+ep_option_dictionary_set :: proc(dict: ^godot.Dictionary, key_text: string, value: godot.Variant) {
+    key_string := godot.new_string_odin(key_text)
+    defer godot.free_string(key_string)
+
+    key_variant := godot.variant_from_string(&key_string)
+    defer godot.variant_destroy(&key_variant)
+
+    _ = godot.dictionary_set(dict, key_variant, value)
+}
+
+// export setting getter helper procedure
+@(private = "file")
+ep_get_export_options :: proc "c" (
+    instance: gdext.ExtensionClassInstancePtr,
+    args: [^]gdext.TypePtr,
+    ret: gdext.TypePtr,
+) {
+    context = gdext.godot_context()
+
+    // Create a typed Array[Dictionary].
+    options_base := godot.new_array_default()
+
+    options := godot.new_array_array_int_string_name_variant(
+        options_base,
+        godot.Int(gdext.Variant_Type.Dictionary),
+        godot.String_Name{},
+        godot.Variant{},
+    )
+
+    godot.free_array(options_base)
+
+    // Define the option's property metadata.
+    option_info := godot.new_dictionary_default()
+
+    name_string := godot.new_string_odin("odin/include_scripts_content")
+    name_variant := godot.variant_from_string(&name_string)
+
+    ep_option_dictionary_set(&option_info, "name", name_variant)
+
+    godot.variant_destroy(&name_variant)
+    godot.free_string(name_string)
+
+    option_type := godot.Int(gdext.Variant_Type.Bool)
+    type_variant := godot.variant_from_int(&option_type)
+
+    ep_option_dictionary_set(&option_info, "type", type_variant)
+
+    godot.variant_destroy(&type_variant)
+
+    // Create the export option entry.
+    option_entry := godot.new_dictionary_default()
+
+    option_info_variant := godot.variant_from_dictionary(&option_info)
+
+    ep_option_dictionary_set(&option_entry, "option", option_info_variant)
+
+    godot.variant_destroy(&option_info_variant)
+    godot.free_dictionary(option_info)
+
+    // Source inclusion is disabled by default.
+    default_value := false
+    default_variant := godot.variant_from_bool(&default_value)
+
+    ep_option_dictionary_set(&option_entry, "default_value", default_variant)
+
+    godot.variant_destroy(&default_variant)
+
+    // Add the option entry to the typed array.
+    entry_variant := godot.variant_from_dictionary(&option_entry)
+
+    godot.array_push_back(&options, entry_variant)
+
+    godot.variant_destroy(&entry_variant)
+    godot.free_dictionary(option_entry)
+
+    // Transfer the resulting typed array to Godot.
+    result := godot.Typed_Array(godot.Dictionary) {
+        untyped = options,
+    }
+
+    ret_options := cast(^godot.Typed_Array(godot.Dictionary))ret
+    ret_options^ = result
+}
+
+// OdinExportPlugin._export_file — Strip all the odin scripts on export (same approach .net version does)
+@(private = "file")
+ep_export_file :: proc "c" (instance: gdext.ExtensionClassInstancePtr, args: [^]gdext.TypePtr, ret: gdext.TypePtr) {
+    context = gdext.godot_context()
+
+    path_value := cast(^godot.String)args[0]
+    path := string_to_odin(path_value^, context.temp_allocator)
+
+    if strings.has_suffix(path, ".odin") {
+        if instance == nil {
+            return
+        }
+
+        self := cast(^OdinExportPlugin)instance
+        plugin := cast(godot.Editor_Export_Plugin)self.object
+
+        // Read the export preset option.
+        option_name := godot.sname("odin/include_scripts_content")
+        option_value := godot.editor_export_plugin_get_option(plugin, option_name)
+
+        include_scripts_content := godot.variant_to_bool(&option_value)
+        godot.variant_destroy(&option_value)
+
+        // Preserve original source when explicitly requested.
+        if include_scripts_content {
+            godot.print_str(fmt.tprintf("odin export: including source: %s", path))
+            return
+        }
+
+        // Create the newline placeholder through Godot's String API.
+        newline_string := godot.string_chr(10)
+        placeholder := godot.string_to_utf8_buffer(&newline_string)
+        godot.free_string(newline_string)
+
+        // Verify that the UTF-8 conversion produced exactly one newline byte.
+        placeholder_size := godot.packed_byte_array_size(&placeholder)
+
+        placeholder_ok := placeholder_size == 1 && godot.packed_byte_array_get(&placeholder, 0) == 10
+
+        if !placeholder_ok {
+            godot.free_packed_byte_array(placeholder)
+
+            export_error(fmt.tprintf("odin export: invalid source placeholder for %s", path))
+            return
+        }
+
+        // Replace the original source at exactly the same resource path.
+        godot.editor_export_plugin_add_file(plugin, path_value^, placeholder, false)
+
+        // Tell Godot to skip packaging the original source.
+        godot.editor_export_plugin_skip(plugin)
+
+        godot.free_packed_byte_array(placeholder)
+
+        godot.print_str(fmt.tprintf("odin export: stripped source: %s", path))
+    }
+}
+
 // OdinExportPlugin._export_begin — compile scripts for the target, bundle the dll.
 @(private = "file")
 ep_export_begin :: proc "c" (instance: gdext.ExtensionClassInstancePtr, args: [^]gdext.TypePtr, ret: gdext.TypePtr) {
@@ -805,6 +949,25 @@ ep_export_begin :: proc "c" (instance: gdext.ExtensionClassInstancePtr, args: [^
         shell_quote(target, context.temp_allocator),
         shell_quote(outdll, context.temp_allocator),
     )
+
+    // Native Windows export: use the PowerShell/MSVC builder.
+    // ODIN_OS describes the platform on which this extension runs,
+    // not merely the export target.
+    when ODIN_OS == .Windows {
+        if target == "windows" {
+            ps_script := fmt.tprintf("%s/build/build_scripts.ps1", root)
+
+            cmd = fmt.ctprintf(
+                "pwsh.exe -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File \"%s\" -Root \"%s\" -Project \"%s\" -Odin \"%s\" -SkipCore -ScriptsOutputDir \".export_build\" -Optimization \"%s\" 1>&2",
+                ps_script,
+                root,
+                proj,
+                odin_bin,
+                opt,
+            )
+        }
+    }
+
     export_log(fmt.tprintf("odin export: compiling scripts for %s (-o:%s) -> %s", target, opt, outdll))
     rc := libc.system(cmd)
 
@@ -979,6 +1142,8 @@ odin_export_register :: proc() {
     export_virtuals = make([dynamic]Virtual_Entry, 0, 16)
     append(&export_virtuals, Virtual_Entry{name = "_get_name", fn = ep_get_name})
     append(&export_virtuals, Virtual_Entry{name = "_export_begin", fn = ep_export_begin})
+    append(&export_virtuals, Virtual_Entry{name = "_export_file", fn = ep_export_file})
+    append(&export_virtuals, Virtual_Entry{name = "_get_export_options", fn = ep_get_export_options})
 
     export_info := gdext.ExtensionClassCreationInfo2 {
         is_virtual                  = false,

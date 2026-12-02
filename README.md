@@ -65,10 +65,103 @@ mover_process :: proc(self: ^Mover, delta: f64) {
 `self` addresses script state; `self.owner` is the engine node. Generated
 registration connects this script to Godot's lifecycle callbacks.
 
+## Develop on Windows
+
+### Requirements
+
+- Windows x64
+- Godot 4.7.x
+- Odin compiler (`odin.exe`) available in PATH
+- PowerShell 7 (`pwsh.exe`) available in PATH
+- `ODIN_GODOT_ROOT` pointing to this SDK checkout
+- Visual Studio C++ Build Tools (x64) and Windows SDK
+
+The PowerShell build script initializes the Visual Studio
+development environment when needed.
+
+### Create a new project
+
+```bat
+tools\new_project.bat "<path-to>\MyGame" --reveal
+```
+
+This copies the SDK template, configures the project name,
+performs an initial build, and reveals the project directory.
+
+### Integrate an existing Godot project
+
+Already have a Godot project? You can add Odin-Godot support without replacing your existing scenes, assets, or project configuration.
+
+```bat
+tools\new_project.bat "<path-to>\MyGame" --existing
+```
+
+Optionally reveal the project directory after setup:
+
+```bat
+tools\new_project.bat "<path-to>\MyGame" --existing --reveal
+```
+
+The setup process:
+
+- Installs `odin_godot.gdextension` and the Odin build script.
+- Updates `project.godot` to recognize `.odin` scripts while preserving existing search extensions and project settings.
+- Merges the required Odin-Godot generated-file rules into `.gitignore`.
+- Adds a starter `scripts/main.odin` only when no authored top-level Odin scripts already exist.
+- Runs an initial build to verify the integration.
+
+Existing project files are preserved. If an existing `build.bat` conflicts with the SDK version, a separate `build_odin.bat` is installed instead.
+
+**Requirements:** Odin compiler and PowerShell 7 (`pwsh.exe`) available in PATH, with `ODIN_GODOT_ROOT` pointing to the SDK checkout. The target directory must already contain a valid `project.godot` file.
+
+### Build an existing project
+
+Run `build.bat` from the project directory.
+
+The script builds the SDK core and project scripts,
+then copies the required Windows DLLs into the project.
+
+### Run
+
+Open the generated project in Godot and run its main scene.
+
+### Export
+
+Use Godot's normal Windows export workflow.
+
+The export plugin uses the native PowerShell build pipeline
+to compile the project's Odin scripts for Windows.
+
+**Note**: By default the exporter will strip the odin scripts content (same as .net version does), you still have the option to include sources if for some reason that's what you want. the option is available in the exporter screen under the `Odin` section.
+
+## API Compatibility Testing
+
+The repository includes a dedicated Godot project:
+
+[`examples/godot_api_compat`](examples/godot_api_compat)
+
+It verifies generated bindings and actual Godot runtime
+behavior independently of gameplay projects.
+
+Coverage includes:
+
+- Scene nodes, groups and transforms
+- InputMap and physical-key polling
+- CharacterBody3D, RigidBody3D and VehicleBody3D
+- Collision queries and signals
+- Procedural meshes and collision shapes
+- Materials, resources and deferred properties
+- Camera and animation APIs
+
+The project has been tested on Windows, including
+a successful standalone Windows export.
+
+Use this project when investigating SDK compatibility
+problems before attributing them to gameplay code.
+
 ## Platform support
 
-macOS is the bridge's main development platform. Windows has prebuilt cores and
-a PowerShell script builder with limited runtime coverage. Linux cores are
+macOS is the bridge's main development platform. Linux cores are
 build-verified. Browser export uses WebAssembly and requires the serving headers
 described in [Exporting](docs/exporting.md).
 
