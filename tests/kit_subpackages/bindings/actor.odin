@@ -19,7 +19,7 @@ binding_actor_add :: proc(self: ^BindingActor, amount: i32) -> bool {
     return amount >= 0
 }
 
-@(gd_half)
+@(gd_hook)
 binding_actor_add_then :: proc(game: ^Binding_Game, self: ^BindingActor, by: knet.Player_Id, amount: i32) {
     game.defaults += 1
 }

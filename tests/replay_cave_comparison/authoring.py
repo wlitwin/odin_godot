@@ -13,7 +13,7 @@ for name,locations in groups.items():
  for p in sorted(set(files)):
   if p.name.endswith('.gen.odin'):continue
   lines=p.read_text().splitlines()
-  rows.append({'path':str(p.relative_to(root)),'sha256':hashlib.sha256(p.read_bytes()).hexdigest(),'lines':len(lines),'nonblank_non_line_comment_lines':sum(bool(line.strip()) and not line.lstrip().startswith('//') for line in lines),'imports':sum(line.startswith('import ') for line in lines),'gd_methods':sum('@(gd_method)' in line for line in lines),'gd_commands':sum('@(gd_command' in line for line in lines),'gd_halves':sum('@(gd_half)' in line for line in lines)})
- result[name]={'files':rows,'totals':{k:sum(r[k] for r in rows) for k in ['lines','nonblank_non_line_comment_lines','imports','gd_methods','gd_commands','gd_halves']}}
+  rows.append({'path':str(p.relative_to(root)),'sha256':hashlib.sha256(p.read_bytes()).hexdigest(),'lines':len(lines),'nonblank_non_line_comment_lines':sum(bool(line.strip()) and not line.lstrip().startswith('//') for line in lines),'imports':sum(line.startswith('import ') for line in lines),'gd_methods':sum('@(gd_method)' in line for line in lines),'gd_commands':sum('@(gd_command' in line for line in lines),'gd_hooks':sum('@(gd_hook)' in line for line in lines)})
+ result[name]={'files':rows,'totals':{k:sum(r[k] for r in rows) for k in ['lines','nonblank_non_line_comment_lines','imports','gd_methods','gd_commands','gd_hooks']}}
 output.write_text(json.dumps({'groups':result,'counting_policy':'authored files; generated code excluded; nonblank/non-// count is lexical, not semantic LOC','limits':['feature sets differ','common Godot source contains both profiles, including the owner producer','framework implementation excluded','no elapsed human authoring/debugging time measured']},indent=2)+'\n')
 print('CAVE_COMPARISON_AUTHORING_INVENTORY_OK')

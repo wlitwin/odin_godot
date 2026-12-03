@@ -101,21 +101,21 @@ hello_sample :: proc(self: ^HelloSim, tick: u64, input: ^actors.Player_Input) {
 
 // Runs on the server before each player's square is created: even-numbered
 // players get the diamond scene.
-@(gd_half)
+@(gd_hook)
 player_variant :: proc(game: ^HelloSim, seat: knet.Player_Id) -> Player_Variant {
     return u64(seat) % 2 == 0 ? .Diamond : .Default
 }
 
 // Runs on the server for each new square, after it is placed at its spawn
 // point and before its spawn is sent.
-@(gd_half)
+@(gd_hook)
 player_seated :: proc(game: ^HelloSim, self: ^actors.Player, seat: knet.Player_Id) {
     self.pid = u8(seat)
 }
 
 // Runs on every window when a square arrives with its spawn values set, and
 // already standing where they say.
-@(gd_half)
+@(gd_hook)
 player_born :: proc(game: ^HelloSim, self: ^actors.Player, id: knet.Net_Id, owner: knet.Player_Id) {
     hues := [4]gd.Color{{0.9, 0.5, 0.2, 1}, {0.3, 0.7, 0.9, 1}, {0.5, 0.9, 0.4, 1}, {0.9, 0.4, 0.7, 1}}
     gd.polygon2d_set_color(self.skin, hues[int(self.pid) % 4])

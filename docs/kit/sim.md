@@ -62,7 +62,7 @@ procedure's signature. Return values carry tick events to two optional
 procedures paired by name: `<tick>_then` handles authority consequences and
 `<tick>_fx` handles presentation. The generated thunk, which adapts the typed
 procedure to the lane's raw-pointer callback, checks which role and simulation
-pass may call each half.
+pass may call each hook.
 
 Here `Runner` is the game's character type. Its `owner` field holds the Godot
 node; the network entity owner is the player whose input drives it.
@@ -95,13 +95,13 @@ runner_tick :: proc(self: ^Runner, input: Runner_Input) -> (fired: bool) {
 }
 
 // Authority only; not called during resimulation.
-@(gd_half)
+@(gd_hook)
 runner_tick_then :: proc(g: ^Game, self: ^Runner, by: knet.Player_Id, fired: bool) {
 	if fired { adjudicate_shot(g, self, by) } // lane_rewound lives here
 }
 
 // The owning player's live pass only; not called during resimulation.
-@(gd_half)
+@(gd_hook)
 runner_tick_fx :: proc(g: ^Game, self: ^Runner, fired: bool) {
 	if fired { muzzle_flash(self) } // local feedback before the authority reply
 }
@@ -110,12 +110,12 @@ runner_tick_fx :: proc(g: ^Game, self: ^Runner, fired: bool) {
 Script generation emits the raw-pointer thunk, role and resimulation checks,
 `runner_sim_set`, and recursive input-layout checks. Those checks compare the
 canonical ABI with the target layout and reject platform-sensitive or padded
-inputs. Generation also rejects invalid halves and a tick procedure whose
+inputs. Generation also rejects invalid hooks and a tick procedure whose
 entity has no `predict` fields.
 
 Supported tick signatures are `(self)`, `(self, input)`, `(self, lane)`, and
 `(self, input, lane)`: a pointer parameter is the lane, and a value parameter
-is the input. Both halves also accept signatures that omit the game parameter
+is the input. Both hooks also accept signatures that omit the game parameter
 and start with `self`.
 
 ### Presenting a tick payload on every screen
@@ -125,7 +125,7 @@ same occurrence on every screen, add `mine: bool` immediately after `self` (the
 parameter name is significant):
 
 ```odin
-@(gd_half)
+@(gd_hook)
 runner_tick_fx :: proc(g: ^Game, self: ^Runner, mine: bool, fired: bool) {
 	if fired {
 		muzzle_flash(self)        // every screen
@@ -209,7 +209,7 @@ For a local diagnostic such as a debug print in a tick body, gate on
 directly.
 
 For a `mine`-form tick event, at least one returned value must be `bool`; the
-half runs on ticks where any boolean payload is true. All returned payloads
+hook runs on ticks where any boolean payload is true. All returned payloads
 must be wire primitives. Scriptgen reports either violation at build time. Use a plain
 owner-only `_fx` (without `mine`) for continuous local presentation such as an
 engine hum, or for an effect that should not appear on every screen.
@@ -630,8 +630,8 @@ local access/rate/malformed/stale refusal, `.seq` correlates the final callback,
 and `.model` is `.Scheduled`.
 
 The authority verdict reaches the ordinary generated session callbacks. A
-client's `<game>_command_rejected` half receives the addressed command and an
-`Action_Reject_Reason`; the host's `<game>_command_executed` half receives the
+client's `<game>_command_rejected` hook receives the addressed command and an
+`Action_Reject_Reason`; the host's `<game>_command_executed` hook receives the
 same reason for diagnostics. Predicate failure and timeout are therefore
 distinct without a lane-specific event API. Scheduled timeouts use an
 independent lane-frame clock, so authority loss still expires actions when the
@@ -647,10 +647,10 @@ The name is reserved: a wire argument called `by` is a build error.
 Replay normally reapplies a command's recorded bytes, so prefer absolute
 mutations such as `gear = item`. For relative effects such as an impulse or
 knockback, declare `<verb>_apply(self, <wire args>)` to implement the
-predicted-field mutation. Resimulation reruns this `_apply` half with the
+predicted-field mutation. Resimulation reruns this `_apply` hook with the
 recorded arguments against corrected state. An additive impulse then applies
 to the corrected velocity rather than restoring the old resulting velocity.
-When an `_apply` half exists, the main command must not write predicted fields;
+When an `_apply` hook exists, the main command must not write predicted fields;
 its predicate and delta-lane writes still execute once.
 
 ```odin
@@ -658,7 +658,7 @@ its predicate and delta-lane writes still execute once.
 ball_spike :: proc(self: ^Ball, px, py: f32) -> bool {
 	return self.hold == 0 && in_reach(self, px, py) // verdict + (any) delta writes
 }
-@(gd_half)
+@(gd_hook)
 ball_spike_apply :: proc(self: ^Ball, px, py: f32) {
 	self.vx += ... // relative mutation, recomputed on each resimulation
 }
@@ -674,20 +674,20 @@ entity instead of creating a second bullet.
 
 Declare the projectile as an inputless `@(gd_tick)` entity that integrates its
 own motion, with an `entity=Bullet:id` scene. The authority spawns it in the
-firing tick's `_then` half. The `_fx` half creates the local prediction only
+firing tick's `_then` hook. The `_fx` hook creates the local prediction only
 when `mine` is true and this peer is not the authority. This check prevents a
 hosting player, whose `_then` already created the bullet, from spawning it twice.
-Both halves call the same helper:
+Both hooks call the same helper:
 
 ```odin
 @(gd_tick) // the flight: pure predicted state, `landed` routes to the splash
 bullet_tick :: proc(self: ^Bullet) -> (landed: bool) { ...self.x += self.vx... }
 
-@(gd_half)
+@(gd_hook)
 gunner_tick_then :: proc(g: ^Game, self: ^Gunner, by: knet.Player_Id, lobbed: bool) {
 	if lobbed { lob_bullet(g, self, by) } // AUTHORITY: the real spawn
 }
-@(gd_half)
+@(gd_hook)
 gunner_tick_fx :: proc(g: ^Game, self: ^Gunner, mine: bool, lobbed: bool) {
 	// The hosting player's authority callback already spawned the bullet.
 	// Predict a local bullet only on a non-authority owner client.

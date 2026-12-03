@@ -287,7 +287,7 @@ echo "  ok  tick thunk + sim set generated (POD-asserted input, coast-on-nil, im
 # (the event trigger), the authority broadcasts the tuple (lane_fact), the
 # live pass fires inline with _mine computed (owner=true, authority's view of
 # everyone else=false), and the decode thunk + `fx =` wiring hand watchers
-# the same half at watch-clock time. Pawn's old-form fx (asserted above) must
+# the same hook at watch-clock time. Pawn's old-form fx (asserted above) must
 # keep its owner-live shape untouched.
 SCOUT_GEN="$GEN" # scout.odin rides the same consolidated artifact
 for needle in \
@@ -327,7 +327,7 @@ for stale in 'lane_fact' '_pawn_fx' 'fx = _pawn_fx'; do
 done
 echo "  ok  tick-return _fx: event gate, authority broadcast, inline _mine call, decode thunk, Sim_Set fx wiring"
 
-# The `<field>_edge` half (pawn_hp_edge): the thunk casts and derefs old, the
+# The `<field>_edge` hook (pawn_hp_edge): the thunk casts and derefs old, the
 # Edge_Desc table indexes the descriptor FIELD, and the command set carries it
 # — the session's per-frame pass does the rest.
 for needle in \
@@ -344,7 +344,7 @@ for needle in \
 		exit 1
 	fi
 done
-echo "  ok  edge half generated (thunk, field-indexed Edge_Desc, command-set wiring; a discrete owner-lane field edges too)"
+echo "  ok  edge hook generated (thunk, field-indexed Edge_Desc, command-set wiring; a discrete owner-lane field edges too)"
 
 # gd:"backup" — the host-local migration/save codec. All three kinds (POD scalar,
 # map[POD]POD, [dynamic]POD) plus a NESTED field (pace.beat, proving the walk
@@ -426,7 +426,7 @@ if grep -qF 'pawn_ids :: proc' "$BGEN"; then
 fi
 echo "  ok  entity table generated (TYPE const, kinds row, typed census hooks, <game>_entities wrapper)"
 
-# @(gd_sample)/@(gd_step) artifacts (board.odin's lane game half): a rawptr
+# @(gd_sample)/@(gd_step) artifacts (board.odin's lane procs): a rawptr
 # thunk PER input class holding the typed cast, and `board_lane_init` carrying
 # the primary class's size + sample and registering the extra class (the
 # turret) with lane_add_input_class — the wiring nobody writes. Types sort
@@ -836,7 +836,7 @@ fi
 FPW="$TMP/fpw"
 mkdir -p "$FPW"
 cp "$ROOT/tests/repgen/fixture/"*.odin "$FPW/"
-# state, not hp: hp carries an _edge half whose (old, new) types would then
+# state, not hp: hp carries an _edge hook whose (old, new) types would then
 # mismatch — a different (also-correct) failure that would mask this one.
 sed -E -i.bak 's/(state:)[[:space:]]+u8([[:space:]]+`gd:"replicate"`)/\1 u16\2/' "$FPW/pawn.odin" && rm -f "$FPW/pawn.odin.bak"
 grep -q 'state: u16 `gd:"replicate"`' "$FPW/pawn.odin" || {
@@ -1246,10 +1246,10 @@ if ! echo "$BYR_OUT" | grep -q 'spoof_late.*reserved issuer param' || \
 fi
 echo "  ok  reserved issuer name: a wire arg named \`by\` rejected (misplaced and mistyped)"
 
-# ---- (4a1e): the COOP game shell — boot-routed authority step + event halves ----
+# ---- (4a1e): the COOP game shell — boot-routed authority step + event hooks ----
 # A tickless package's @(gd_step="authority") rides the boot accumulator:
 # generated `<snake>_step` holds the role gate + the same-frame edge pass (the
-# crossfire lesson, encoded). Session event halves pair by name; the generated
+# crossfire lesson, encoded). Session event hooks pair by name; the generated
 # `<snake>_events` dispatch holds the switch AND every role gate (authority
 # `_then`, the client-only gate that kills a stale post-takeover re-fire).
 SHELL_FIX="$TMP/coopshell"
@@ -1278,21 +1278,21 @@ camp_host_tick :: proc(self: ^Camp) {
 	self.fires += 1
 }
 
-@(gd_half)
+@(gd_hook)
 camp_player_joined :: proc(self: ^Camp, id: knet.Player_Id, rejoin: bool) {
 	_ = id; _ = rejoin
 }
 
-@(gd_half)
+@(gd_hook)
 camp_player_joined_then :: proc(self: ^Camp, id: knet.Player_Id, rejoin: bool) {
 	_ = id; _ = rejoin
 }
 
-@(gd_half)
+@(gd_hook)
 camp_kicked :: proc(self: ^Camp) {
 }
 
-@(gd_half)
+@(gd_hook)
 camp_entity_spawned :: proc(self: ^Camp, id: knet.Net_Id, type: ksess.Entity_Type, owner: knet.Player_Id) {
 	_ = id; _ = type; _ = owner
 }
@@ -1305,7 +1305,7 @@ camp_bell_fx :: proc(self: ^Camp, mine: bool, pitch: u8) {
 // NEGATIVE CONTROL: shares the `_kicked` tail but is a genuinely different
 // name (a query, cavecrawl's real case). It used to survive on a heuristic —
 // its prefix was more than one edit from the shell's snake, so the unclaimed
-// sweep let it pass; now it is silent because it never claimed to be a half.
+// sweep let it pass; now it is silent because it never claimed to be a hook.
 camp_was_kicked :: proc(self: ^Camp) -> bool {
 	return false
 }
@@ -1348,7 +1348,7 @@ echo "  ok  coop shell generated: boot-routed authority step (role gate + edge p
 
 # The contract violations, each with its fix spelled out: a lane-tick param on
 # the boot-routed step, `_then` on a client-only and on a host-only event, a
-# one-edit-typo'd half prefix, and a wrong-shaped half.
+# one-edit-typo'd hook prefix, and a wrong-shaped hook.
 SHELL_BAD="$TMP/coopshellbad"
 mkdir -p "$SHELL_BAD"
 cat > "$SHELL_BAD/camp.odin" <<'EOF'
@@ -1375,21 +1375,21 @@ camp_host_tick :: proc(self: ^Camp, tick: u64) { // boot-routed: no lane tick ex
 	self.fires = i32(tick)
 }
 
-@(gd_half)
-camp_kicked_then :: proc(self: ^Camp) { // client-only event: no authority half
+@(gd_hook)
+camp_kicked_then :: proc(self: ^Camp) { // client-only event: no authority hook
 }
 
-@(gd_half)
+@(gd_hook)
 camp_backup_target_then :: proc(self: ^Camp, player: knet.Player_Id) { // already authority-only
 	_ = player
 }
 
-@(gd_half)
+@(gd_hook)
 cmp_player_joined :: proc(self: ^Camp, id: knet.Player_Id, rejoin: bool) { // prefix typo — declared, so the distance no longer decides
 	_ = id; _ = rejoin
 }
 
-@(gd_half)
+@(gd_hook)
 camp_owner_changed :: proc(self: ^Camp, id: knet.Net_Id) { // wrong shape (missing owner, prev)
 	_ = id
 }
@@ -1474,7 +1474,7 @@ spinny_tick :: proc(self: ^Spinny) -> (spun: bool) {
 	return true
 }
 
-@(gd_half)
+@(gd_hook)
 spinny_tick_then :: proc(self: ^Spinny, spun: bool) { // missing `by` — the driving seat
 	_ = spun
 }
@@ -1550,7 +1550,7 @@ blip_tick :: proc(self: ^Blip) -> (hit: bool, spot: [2]f32) {
 	return true, {self.x, 0}
 }
 
-@(gd_half)
+@(gd_hook)
 blip_tick_fx :: proc(self: ^Blip, mine: bool, hit: bool, spot: [2]f32) {
 	_ = mine; _ = hit; _ = spot
 }
@@ -1588,7 +1588,7 @@ hum_tick :: proc(self: ^Hum) -> (level: f32) {
 	return self.x
 }
 
-@(gd_half)
+@(gd_hook)
 hum_tick_fx :: proc(self: ^Hum, mine: bool, level: f32) {
 	_ = mine; _ = level
 }
@@ -1633,12 +1633,12 @@ comet_tick :: proc(self: ^Comet) {
 	self.x += 1
 }
 
-@(gd_half)
+@(gd_hook)
 comet_x_edge :: proc(self: ^Comet, old, new: f32) { // predicted: resims scrub it
 	_ = old; _ = new
 }
 
-@(gd_half)
+@(gd_hook)
 comet_tail_edge :: proc(self: ^Comet, old, new: f32) { // owner stream + interp: the sampler rewrites it every frame
 	_ = old; _ = new
 }
@@ -1663,7 +1663,7 @@ if ! echo "$EDG_OUT" | grep -q 'is an INTERPOLATED `gd:"owner"` field'; then
 fi
 echo "  ok  edge lane contract: predict and interpolated-owner fields rejected, each pointing at its lane's tool"
 
-# ---- (4a2d): @(gd_half) — a half that pairs with NOTHING is an ERROR ----
+# ---- (4a2d): @(gd_hook) — a hook that pairs with NOTHING is an ERROR ----
 # A typo'd pairing name used to be a proc that silently never fired (_fx and
 # _apply didn't even warn). Now: a suffix-named proc TOUCHING a script struct
 # must pair or the build fails, with the expected name spelled out. A helper
@@ -1688,7 +1688,7 @@ wisp_tick :: proc(self: ^Wisp) -> (blinked: bool) {
 	return true
 }
 
-@(gd_half)
+@(gd_hook)
 wisp_tikc_fx :: proc(self: ^Wisp, mine: bool, blinked: bool) { // typo'd tick prefix
 	_ = mine; _ = blinked
 }
@@ -1728,12 +1728,12 @@ gate_toggle :: proc(self: ^Gate) -> bool {
 	return true
 }
 
-@(gd_half)
+@(gd_hook)
 gate_togle_then :: proc(self: ^Gate, by: knet.Player_Id) { // typo'd verb
 	_ = by
 }
 
-@(gd_half)
+@(gd_hook)
 gate_opn_edge :: proc(self: ^Gate, old, new: u8) { // typo'd field
 	_ = old; _ = new
 }
@@ -1784,7 +1784,7 @@ Mob :: struct {
 	hp:    i32 `gd:"replicate"`,
 }
 
-@(gd_half)
+@(gd_hook)
 mbo_spawned :: proc(game: ^Den, self: ^Mob, id: knet.Net_Id, owner: knet.Player_Id) { // typo'd prefix
 }
 EOF
@@ -1805,7 +1805,7 @@ fi
 # list to keep. `_then` used to be RESERVED on any proc touching a script
 # struct, so an innocent helper that merely ended in one had to be let through
 # by a heuristic (no ^Struct param => a warning instead of an error), and the
-# warning was noise on a proc that was never a half. A name means nothing now:
+# warning was noise on a proc that was never a hook. A name means nothing now:
 # undeclared is silent, full stop.
 UNW="$TMP/unw"
 mkdir -p "$UNW"
@@ -1838,23 +1838,23 @@ if echo "$UNW_OUT" | grep -qE "never fire|pairs with nothing"; then
 	echo "$UNW_OUT" | tail -3
 	exit 1
 fi
-# ...and the same proc, once it CLAIMS to be a half, is an error rather than a
+# ...and the same proc, once it CLAIMS to be a hook, is an error rather than a
 # warning — a declared intent that pairs with nothing is never "probably fine".
-perl -0777 -pi -e 's/^load_then :: proc/\@(gd_half)\nload_then :: proc/m' "$UNW/plain.odin"
+perl -0777 -pi -e 's/^load_then :: proc/\@(gd_hook)\nload_then :: proc/m' "$UNW/plain.odin"
 set +e
 UNW2_OUT="$(run_scriptgen "$UNW" 2>&1)"
 UNW2_RC=$?
 set -e
 if [ "$UNW2_RC" -eq 0 ]; then
-	echo "REPGEN_FAIL: an @(gd_half) pairing with nothing was accepted"
+	echo "REPGEN_FAIL: an @(gd_hook) pairing with nothing was accepted"
 	exit 1
 fi
 if ! echo "$UNW2_OUT" | grep -q "pairs with nothing"; then
-	echo "REPGEN_FAIL: the unpaired-half refusal is missing:"
+	echo "REPGEN_FAIL: the unpaired-hook refusal is missing:"
 	echo "$UNW2_OUT" | tail -3
 	exit 1
 fi
-echo "  ok  @(gd_half): typo'd _fx/_then/_spawned error with the fix named; undeclared look-alikes are silent"
+echo "  ok  @(gd_hook): typo'd _fx/_then/_spawned error with the fix named; undeclared look-alikes are silent"
 
 # ---- (4a2b): @(gd_sample)/@(gd_step) contract violations ----
 # A sample writing a struct the lane's ticks don't read is the silent-desync
@@ -2032,7 +2032,7 @@ fi
 echo "  ok  lane-wiring violations rejected: orphan sample, duplicate sample per class, unknown step token"
 
 # ---- (4a2c): a <verb>_apply on a class that doesn't tick ----
-# The apply half is the resim's property; a coop-loop verb reverts whole.
+# The apply hook is the resim's property; a coop-loop verb reverts whole.
 APL="$TMP/apl"
 mkdir -p "$APL"
 cat > "$APL/still.odin" <<'EOF'
@@ -2056,7 +2056,7 @@ still_poke :: proc(self: ^Still, amount: i32) -> bool {
 	return true
 }
 
-@(gd_half)
+@(gd_hook)
 still_poke_apply :: proc(self: ^Still, amount: i32) {
 }
 EOF
@@ -2065,7 +2065,7 @@ APL_OUT="$(run_scriptgen "$APL" 2>&1)"
 APL_RC=$?
 set -e
 if [ "$APL_RC" -eq 0 ]; then
-	echo "REPGEN_FAIL: a _apply half on a non-ticking class was accepted by scriptgen"
+	echo "REPGEN_FAIL: a _apply hook on a non-ticking class was accepted by scriptgen"
 	exit 1
 fi
 if ! echo "$APL_OUT" | grep -q "doesn't tick"; then
@@ -2073,7 +2073,7 @@ if ! echo "$APL_OUT" | grep -q "doesn't tick"; then
 	echo "$APL_OUT" | tail -3
 	exit 1
 fi
-echo "  ok  a _apply half on a non-ticking class rejected at scriptgen time"
+echo "  ok  a _apply hook on a non-ticking class rejected at scriptgen time"
 
 # ---- (4a2d): slack= misuse, in the TWO shapes the lane-first grammar leaves ----
 # On a DISCRETE predicted field slack would be silently ignored (discrete state
@@ -2568,7 +2568,7 @@ odd_hit :: proc(self: ^Odd, amount: i32) -> bool {
 	return true
 }
 
-@(gd_half)
+@(gd_hook)
 odd_hit_then :: proc(self: ^Odd, amount: i32) { // missing the issuer param
 }
 EOF
@@ -2619,7 +2619,7 @@ Den :: struct {
 	b_scene: ^gd.Resource `gd:"entity=Imp:6"`,
 }
 
-@(gd_half)
+@(gd_hook)
 gremlin_spawned :: proc(game: ^Den, self: ^Gremlin, id: knet.Net_Id, owner: knet.Player_Id) {
 }
 

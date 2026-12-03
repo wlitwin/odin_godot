@@ -3,7 +3,7 @@ package kit_session
 // backup — migration-readiness and host succession, a session SUBSYSTEM like
 // interest/profile/stats: its own wire kinds (SES_BACKUP, SES_SUCCESSOR), its
 // own net_tick slot (backup_slot: target election + refresh cadence), welcome
-// participation (the join parade re-sends the torch), resume participation
+// participation (the join parade re-sends the successor announcement), resume participation
 // (session_host_resume IS this subsystem's biggest verb), and its run state
 // (backup_*/succ_*/successor*) in Session_Run. session.md's "adding a
 // subsystem" checklist names those touchpoints; this file is one of the four
@@ -11,10 +11,10 @@ package kit_session
 //
 // The shape: the host periodically ships a complete re-hostable snapshot to
 // the ELDEST connected client (the designated backup host), and separately
-// broadcasts WHO would carry the torch and HOW to reach them (the transport
-// rendezvous blob, opaque to the session). When the lights go out, every
-// peer already holds the answer: the designee resumes from its backup, the
-// rest chase the rendezvous. Saving a run to disk and surviving a dead host
+// broadcasts WHO would become the successor and HOW to reach them (the
+// transport rendezvous blob, opaque to the session). When the host goes away,
+// every peer already holds the answer: the designee resumes from its backup,
+// the rest reconnect to the rendezvous. Saving a run to disk and surviving a dead host
 // are the SAME snapshot contract — kit/save wraps session_snapshot in a
 // versioned envelope.
 
@@ -32,7 +32,7 @@ backup_target :: proc(s: ^Session) -> knet.Player_Id {
 
     for _, p in s.players {
         if !p.connected || p.id == s.me || p.spectator {
-            continue // a watcher can never hold the torch
+            continue // a watcher can never become the successor
         }
 
         if best == knet.PLAYER_ID_INVALID || p.id < best {
@@ -62,7 +62,7 @@ backup_slot :: proc(s: ^Session, t: u64) {
 
     if target != s.backup_target || t - s.backup_tick >= s.backup_every {
         if target != s.backup_target {
-            // The torch-bearer changed: tell the game (it computes the
+            // The successor changed: tell the game (it computes the
             // rendezvous info) — the successor broadcast follows from
             // session_set_successor_info.
             append(&s.events, Ev_Backup_Target{player = target})
@@ -206,10 +206,10 @@ session_set_successor_info :: proc(s: ^Session, info: []u8) {
     send_successor(s, BROADCAST_PEER)
 }
 
-// The torch's bytes, in a shape you cannot print by accident.
+// The successor announcement's bytes, in a shape you cannot print by accident.
 //
 // This used to be a plain []u8, and for most of the kit's life it happened to
-// hold a human-readable "addr:port" — so a game logging its torch wrote
+// hold a human-readable "addr:port" — so a game logging its successor wrote
 // `string(info)` and it read fine. The day the rendezvous became a typed
 // binary record (a kind byte, a length-prefixed address, a u16 port) that line
 // kept COMPILING — []u8 converts to string, and so does a `distinct []u8`,
@@ -219,16 +219,16 @@ session_set_successor_info :: proc(s: ^Session, info: []u8) {
 //
 // A struct is the smallest thing the compiler actually refuses to stringify.
 // The bytes are still right there for anyone who means it (`info.bytes`); what
-// is gone is the accident. To render a torch for a human, decode it —
-// netgd.succession_decode, then netgd.succession_words.
+// is gone is the accident. To render one for a human, decode it —
+// netgd.succession_decode, then netgd.succession_describe.
 Successor_Info :: struct {
     bytes: []u8,
 }
 
-// Who carries the torch, and the rendezvous blob. Answers on BOTH roles:
+// Who the successor is, and the rendezvous blob. Answers on BOTH roles:
 // a client reads what the wire delivered; the HOST reads what it authored
-// (it wrote the torch — an empty answer to its own question was a wart the
-// backup_target words halves fell into).
+// (it wrote the announcement — an empty answer to its own question was a wart
+// the `_backup_target` hooks fell into).
 session_successor :: proc(s: ^Session) -> (knet.Player_Id, Successor_Info) {
     if s.is_host {
         return s.backup_target, {bytes = s.succ_info}
@@ -237,7 +237,7 @@ session_successor :: proc(s: ^Session) -> (knet.Player_Id, Successor_Info) {
     return s.successor, {bytes = s.successor_info}
 }
 
-// Called here and by the join parade (a late joiner hears the standing torch).
+// Called here and by the join parade (a late joiner hears the standing announcement).
 @(private)
 send_successor :: proc(s: ^Session, to: Peer_Id) {
     if len(s.succ_info) == 0 {
@@ -293,7 +293,7 @@ backup_recv :: proc(s: ^Session, r: ^knet.Reader) {
     append(&s.events, Ev_Backup_Received{size = len(blob)})
 }
 
-// Client: who carries the torch, and how to find them. (Role-gated by the
+// Client: who the successor is, and how to find them. (Role-gated by the
 // packet switch; sticky r.err rides back for the malformed counter.)
 @(private)
 successor_recv :: proc(s: ^Session, r: ^knet.Reader) {

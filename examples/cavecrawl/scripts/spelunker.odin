@@ -60,7 +60,7 @@ spelunker_drop :: proc(self: ^Spelunker, slot: i32) -> (ok: bool, dropped: kitem
 }
 
 // Host only: what left the bag becomes a Pickup on the floor.
-@(gd_half)
+@(gd_hook)
 spelunker_drop_then :: proc(game: ^CaveLobby, self: ^Spelunker, by: knet.Player_Id, slot: i32, dropped: kitems.Slot) {
     cave_mint_pickup(game, self, dropped)
 }
@@ -96,7 +96,7 @@ spelunker_throw :: proc(self: ^Spelunker, dx: f32, dy: f32, ox: f32, oy: f32) ->
 }
 
 // Host only: the confirmed cast launches the one rock that hurts.
-@(gd_half)
+@(gd_hook)
 spelunker_throw_then :: proc(
     game: ^CaveLobby,
     self: ^Spelunker,
@@ -171,7 +171,7 @@ spelunker_process :: proc(self: ^Spelunker, delta: f64) {
 // host's own respawns fire this edge in the same frame because the generated
 // cave_lobby_step runs session_run_edges right after the host tick, so the
 // respawned body moves before the next network exchange.)
-@(gd_half)
+@(gd_hook)
 spelunker_hp_edge :: proc(g: ^CaveLobby, self: ^Spelunker, old, new: i32) {
     if new <= 0 && old > 0 {
         gd.cpu_particles2d_restart(self.pyre, false)

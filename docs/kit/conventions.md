@@ -67,15 +67,15 @@ queue-and-poll storage for application messages.
 The full session-specific classification is in
 [Three tiers of entry into your code](session.md#three-tiers-of-entry-into-your-code).
 
-### Generated halves
+### Generated hooks
 
-A generated half is a name-paired proc containing game-specific behavior. The
-generator supplies routing and calls it from the appropriate role or timeline.
+A hook is a procedure you write and mark with `@(gd_hook)`; generated code
+calls it by name from the appropriate role or timeline.
 For example, `<verb>_then` is the authority consequence of a command and
 `<tick>_fx` is presentation associated with a simulation tick.
 
 Generated routing removes many repeated `is_host` checks, but it does not make
-authority-specific work disappear. Keep work in an explicit authority half or
+authority-specific work disappear. Keep work in an explicit authority hook or
 `@(gd_step = "authority")` when only the authority can perform it.
 
 ### Godot signals

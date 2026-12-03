@@ -16,7 +16,7 @@ import ksess "godot:kit/session"
 // find entities; this hook only marks ownership and caches my avatar. (The
 // simulation lane tracks the spawn by itself from gunner_sim_set in the
 // generated factory table.)
-@(gd_half)
+@(gd_hook)
 gunner_spawned :: proc(game: ^Quickdraw, self: ^Gunner, id: knet.Net_Id, owner: knet.Player_Id) {
     if owner != knet.PLAYER_ID_INVALID && owner == game.ses.me {
         self.mine = true
@@ -26,7 +26,7 @@ gunner_spawned :: proc(game: ^Quickdraw, self: ^Gunner, id: knet.Net_Id, owner: 
     gd.print(fmt.tprintf("QD_SPAWN id=%d mine=%v", u32(id), owner == game.ses.me))
 }
 
-@(gd_half)
+@(gd_hook)
 gunner_freed :: proc(game: ^Quickdraw, self: ^Gunner, id: knet.Net_Id) {
     if self == game.me_gun {
         game.me_gun = nil
@@ -36,12 +36,12 @@ gunner_freed :: proc(game: ^Quickdraw, self: ^Gunner, id: knet.Net_Id) {
 // The drone's census hook, for the second input-driven kind. Kit tracks it on
 // the lane from its generated Sim_Set, which carries its input class; here we
 // only mark ownership.
-@(gd_half)
+@(gd_hook)
 drone_spawned :: proc(game: ^Quickdraw, self: ^Drone, id: knet.Net_Id, owner: knet.Player_Id) {
     self.mine = owner != knet.PLAYER_ID_INVALID && owner == game.ses.me
 }
 
-@(gd_half)
+@(gd_hook)
 drone_freed :: proc(game: ^Quickdraw, self: ^Drone, id: knet.Net_Id) {
 }
 

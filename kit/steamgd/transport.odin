@@ -40,9 +40,9 @@ import netgd "godot:kit/netgd"
 //            instead of printing a confident zero. (The session's own ping
 //            column still works — it is measured, not asked for.)
 //   address— THE ONE THAT MATTERS: with no verified way to ask which steam id
-//            is behind a multiplayer peer, no torch can name an heir, so
+//            is behind a multiplayer peer, no announcement can name an heir, so
 //            `rendezvous` is .None and host migration is honestly OFF on
-//            Steam rather than armed-and-silently-absent (succession_torch
+//            Steam rather than armed-and-silently-absent (succession_announce
 //            says so once, naming this transport). Filling it is a small
 //            change — GodotSteam's SteamMultiplayerPeer exposes the mapping on
 //            builds that have it — but it cannot be verified from this repo

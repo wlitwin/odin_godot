@@ -6,7 +6,7 @@ created by scripts. Keep persistent emitters, such as a flaming torch or pyre,
 in the entity's authored scene.
 
 Bursts, flashes, and tweens can run from presentation code in either replication
-model: cooperative `_edge` halves and announcements, or simulation `_fx` halves
+model: cooperative `_edge` hooks and announcements, or simulation `_fx` hooks
 and [declared events](sim.md). The tracer pool and `fire_announce` provide
 cooperative projectile visuals. In a simulation game, projectiles are predicted
 entities with their own visuals (see [sim.md](sim.md)).

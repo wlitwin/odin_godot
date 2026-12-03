@@ -94,7 +94,7 @@ STANDARD_METHODS :: Methods {
 // declared and threaded by hand (`running`, `started`), without the hand.
 //   .Menu       — no seat and none coming; the Host/Join doors are showing
 //   .Connecting — a join is in flight, no seat yet (a join code at the
-//                 phonebook counts, and so does a survivor's chase: the dial
+//                 phonebook counts, and so does a survivor's reconnect: the dial
 //                 restarts the session as a client, which IS connecting)
 //   .Lobby      — seated (hosting counts), the world not yet on this screen
 //   .Playing    — the world reached this peer (first spawn/state/resync)
@@ -108,7 +108,7 @@ Boot_Phase :: enum u8 {
 }
 
 // The game-facing residue of one generated `<game>_net_pump`: declared
-// session events have already reached their typed halves, while chat markers
+// session events have already reached their typed hooks, while chat markers
 // and the co-op fixed-step count remain game-shaped work. Both slices are
 // frame-temporary, exactly like boot_pump's results; consume them this frame.
 Net_Frame :: struct {
@@ -360,7 +360,7 @@ Boot :: struct {
     // over, both load-bearing. (1) LIFETIME: both despawn paths delete the
     // session's row BEFORE calling the factory free (session_despawn and the
     // SES_DESPAWN handler, in that order), so at the moment boot_free_entity
-    // must resolve the kind to fire the game's `_freed` half, the session has
+    // must resolve the kind to fire the game's `_freed` hook, the session has
     // already forgotten it. (2) SCOPE: a PREDICTED spawn (kit/sim, a fired
     // projectile flying under a provisional id) has no session registry entry
     // at all until the authority's spawn rekeys it — this ledger is the only
@@ -390,14 +390,14 @@ Boot :: struct {
     succ_hooks:       Succ_Hooks,
     succ_game:        rawptr,
     succ_armed:       bool,
-    succ_kicked:      bool, // a kicked player never chases the torch
-    succ_phase:       Succ_Phase, // THE window record — one owner (was: latches here + chase state in netgd)
-    succ_tries:       int, // THE chase counter, both flavors (was: a native counter here and a web twin in netgd)
-    succ_next:        f64, // web: when the next knock may go (heir headstart, then the retry gap)
-    succ_room:        string, // web: the room being knocked on (owned; "" = no live web chase)
+    succ_kicked:      bool, // a kicked player never reconnects to a successor
+    succ_phase:       Succ_Phase, // THE window record — one owner (was: latches here + reconnect state in netgd)
+    succ_tries:       int, // THE reconnect-attempt counter, both flavors (was: a native counter here and a web twin in netgd)
+    succ_next:        f64, // web: when the next join attempt may go (heir headstart, then the retry gap)
+    succ_room:        string, // web: the room being joined (owned; "" = no live web attempts)
     succ_pending:     knet.Player_Id, // a noted succession, mechanics deferred
     succ_has_pending: bool,
-    succ_now:         f64, // boot_pump's clock, for the deferred chase
+    succ_now:         f64, // boot_pump's clock, for the deferred reconnect
     succ_name:        string, // boot-owned clones (door callers pass temps)
     succ_url:         string,
 
@@ -430,7 +430,7 @@ Boot :: struct {
 // the generated entity table's rows carry each class's Sim_Set, so the
 // factory tracks/untracks entities on the lane automatically. After this
 // call a sim-lane game's remaining surface is its @(gd_tick) procs, their
-// `_then`/`_fx` halves, and lane_init's config.
+// `_then`/`_fx` hooks, and lane_init's config.
 //
 //     ksim.lane_init(&self.lane, &self.ses, size_of(Runner_Input))
 //     ksim.lane_set_sim(&self.lane, self, game_sample, nil)
@@ -735,7 +735,7 @@ boot_pump :: proc(b: ^Boot, delta: f64, now: f64) -> (events: []ksess.Event, mar
 
     netgd.wire_pump(&b.wire, now)
     b.succ_now = now
-    boot_succ_pulse(b, now) // the web chase's knock pump (no-op native / idle)
+    boot_succ_pulse(b, now) // the web join-attempt pump (no-op native / idle)
     ticks, _ = ksess.session_tick(b.ses, delta, now)
 
     if b.album != nil {
@@ -795,7 +795,7 @@ boot_pump :: proc(b: ^Boot, delta: f64, now: f64) -> (events: []ksess.Event, mar
         ksim.lane_frame(b.lane, delta)
         // The authority's SIM ticks just mutated delta-lane state, and
         // session_tick's own edge pass is already behind us — so without this
-        // line a sim game's `<field>_edge` halves see this frame's mutations
+        // line a sim game's `<field>_edge` hooks see this frame's mutations
         // only NEXT frame. Coop games never had the bug: their tick loop lives
         // in the generated <snake>_step, which fires the pass right after it,
         // for exactly this reason. Lane-routed ticks had no equivalent, so the
@@ -945,7 +945,7 @@ boot_open_host :: proc(
         return false
     }
 
-    // The torch flavor comes from the TRANSPORT (it is the one that knows how
+    // The rendezvous flavor comes from the TRANSPORT (it is the one that knows how
     // it addresses a peer) — a door never has to be told twice, and a
     // transport that cannot migrate says .None once, in its own record.
     // Dedicated servers arm nothing: a dead server restarts, it does not
@@ -1087,10 +1087,11 @@ boot_join :: proc(b: ^Boot, addr: string, port: int, token: u64, name: string, s
 
 // The WATCHING door: join a run to see it, not to play it. The seat is
 // receive-only past the join (the host refuses its commands, streams, and
-// inputs), bypasses max_players (a full room can be watched), never holds
-// the torch, and games field it no avatar (its rows read spectator on every
-// roster — the spawn loops' `!p.spectator` guard is the game's half). It
-// still chases the torch on a migration — as a spectator of the resumed run.
+// inputs), bypasses max_players (a full room can be watched), never becomes
+// the successor, and games field it no avatar (its rows read spectator on
+// every roster — the spawn loops' `!p.spectator` guard is the game's half).
+// It still reconnects to the successor on a migration — as a spectator of the
+// resumed run.
 boot_spectate :: proc(b: ^Boot, addr: string, port: int, token: u64, name: string, status := "Watching...") -> bool {
     if !boot_open_join(b, &netgd.ENET, {addr = addr, port = port}, name, token, spectate = true, status = status) {
         kui.lobby_set_status(&b.ui, "Could not start joining")

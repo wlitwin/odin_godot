@@ -412,7 +412,7 @@ cave_lobby_process :: proc(self: ^CaveLobby, delta: f64) {
 // (after cave_rejoin_to cleared the flag, before this welcome) and set it
 // again while the new host is live, which would block every "are we back?"
 // check from then on.
-@(gd_half)
+@(gd_hook)
 cave_lobby_welcomed :: proc(self: ^CaveLobby, me: knet.Player_Id) {
     self.host_gone = false
     gd.print(fmt.tprintf("CAVE_SEATED me=%d", u64(me)))
@@ -457,7 +457,7 @@ cave_lobby_emote :: proc(self: ^CaveLobby, from: knet.Player_Id, msg: Emote) {
     }
 }
 
-@(gd_half)
+@(gd_hook)
 cave_lobby_player_joined :: proc(self: ^CaveLobby, id: knet.Player_Id, rejoin: bool) {
     _ = id
     _ = rejoin
@@ -467,7 +467,7 @@ cave_lobby_player_joined :: proc(self: ^CaveLobby, id: knet.Player_Id, rejoin: b
 // The host writes the arrival line and comms sends it. comms_welcome sends
 // the chat catch-up first, so a new joiner's replayed history does not repeat
 // the join line the broadcast delivers right after.
-@(gd_half)
+@(gd_hook)
 cave_lobby_player_joined_then :: proc(self: ^CaveLobby, id: knet.Player_Id, rejoin: bool) {
     if p, ok := ksess.session_player(&self.ses, id); ok {
         verb := rejoin ? "returned to" : "joined"
@@ -475,20 +475,20 @@ cave_lobby_player_joined_then :: proc(self: ^CaveLobby, id: knet.Player_Id, rejo
     }
 }
 
-@(gd_half)
+@(gd_hook)
 cave_lobby_player_left :: proc(self: ^CaveLobby, id: knet.Player_Id) {
     _ = id
     gd.print(fmt.tprintf("CAVE_PLAYERS n=%d", ksess.session_count(&self.ses, connected_only = true)))
 }
 
-@(gd_half)
+@(gd_hook)
 cave_lobby_player_left_then :: proc(self: ^CaveLobby, id: knet.Player_Id) {
     if p, ok := ksess.session_player(&self.ses, id); ok {
         kcomms.comms_system(&self.comms, fmt.tprintf("%s wandered off", p.name))
     }
 }
 
-@(gd_half)
+@(gd_hook)
 cave_lobby_host_left :: proc(self: ^CaveLobby) {
     self.host_gone = true
 
@@ -507,13 +507,13 @@ cave_lobby_host_left :: proc(self: ^CaveLobby) {
 // Host migration, on the host: a log line only. The session chose the
 // successor, and Kit's boot_migration computed its address and broadcast it
 // before this runs. The line reads that handoff record back.
-@(gd_half)
+@(gd_hook)
 cave_lobby_backup_target :: proc(self: ^CaveLobby, player: knet.Player_Id) {
     // The handoff record is binary, not a printable string: decode it with
-    // succession_decode and format it with succession_words.
+    // succession_decode and format it with succession_describe.
     _, info := ksess.session_successor(&self.ses)
     rv, _ := netgd.succession_decode(info)
-    gd.print(fmt.tprintf("CAVE_TORCH_NAMED player=%d addr=%s", u64(player), netgd.succession_words(rv)))
+    gd.print(fmt.tprintf("CAVE_SUCCESSOR_NAMED player=%d addr=%s", u64(player), netgd.succession_describe(rv)))
 }
 
 // Host migration, on the other peers: bookkeeping only. Kit runs the takeover
@@ -522,26 +522,26 @@ cave_lobby_backup_target :: proc(self: ^CaveLobby, player: knet.Player_Id) {
 // sees the old world. The successor's own log line is in
 // cave_lobby_migrating's .Taking_Over case (Kit drops the duplicate disconnect
 // signal), and so are the reconnect lines.
-@(gd_half)
+@(gd_hook)
 cave_lobby_succession :: proc(self: ^CaveLobby, successor: knet.Player_Id) {
     _ = successor
     self.succ_seen += 1
 }
 
 // We are the designated backup host from this moment on.
-@(gd_half)
+@(gd_hook)
 cave_lobby_backup_received :: proc(self: ^CaveLobby, size: int) {
     gd.print(fmt.tprintf("CAVE_BACKUP size=%d", size))
 }
 
-@(gd_half)
+@(gd_hook)
 cave_lobby_kicked :: proc(self: ^CaveLobby) {
     self.kicked_out = true
     kui.lobby_set_status(&self.boot.ui, "You were shown the door")
     gd.print("CAVE_KICKED_ME")
 }
 
-@(gd_half)
+@(gd_hook)
 cave_lobby_join_denied :: proc(self: ^CaveLobby, reason: ksess.Deny_Reason) {
     line: string
 
@@ -561,7 +561,7 @@ cave_lobby_join_denied :: proc(self: ^CaveLobby, reason: ksess.Deny_Reason) {
     gd.print(fmt.tprintf("CAVE_DENIED reason=%v", reason))
 }
 
-@(gd_half)
+@(gd_hook)
 cave_lobby_join_failed :: proc(self: ^CaveLobby) {
     gd.print("CAVE_JOIN_FAILED")
 }
@@ -572,7 +572,7 @@ cave_lobby_join_failed :: proc(self: ^CaveLobby) {
 // after a win. Not in the level_spawned census hook, which runs before the
 // spawn fields are applied, and not in the edge procedures, which do not fire
 // for initial values.
-@(gd_half)
+@(gd_hook)
 cave_lobby_entity_spawned :: proc(self: ^CaveLobby, id: knet.Net_Id, type: ksess.Entity_Type, owner: knet.Player_Id) {
     cave_place(self, id, type) // the node's FIRST placement — world.odin
 
@@ -594,7 +594,7 @@ cave_lobby_entity_spawned :: proc(self: ^CaveLobby, id: knet.Net_Id, type: ksess
 // The relic changed hands. Every peer hears it; the new carrier's process
 // code starts moving it (no role branch and no carrier map: the entity's
 // owner is the carrier).
-@(gd_half)
+@(gd_hook)
 cave_lobby_owner_changed :: proc(self: ^CaveLobby, id: knet.Net_Id, owner: knet.Player_Id, prev: knet.Player_Id) {
     _ = prev
 
@@ -604,7 +604,7 @@ cave_lobby_owner_changed :: proc(self: ^CaveLobby, id: knet.Net_Id, owner: knet.
 }
 
 // The host announces the handoff in every chat pane.
-@(gd_half)
+@(gd_hook)
 cave_lobby_owner_changed_then :: proc(self: ^CaveLobby, id: knet.Net_Id, owner: knet.Player_Id, prev: knet.Player_Id) {
     _ = prev
 
@@ -622,7 +622,7 @@ cave_lobby_owner_changed_then :: proc(self: ^CaveLobby, id: knet.Net_Id, owner: 
 // The floor's inscription (or any other blob): variable-length state that
 // arrives with the change, the join snapshot or a resumed backup, and is read
 // the same way on every path.
-@(gd_half)
+@(gd_hook)
 cave_lobby_blob_changed :: proc(self: ^CaveLobby, id: knet.Net_Id, size: int) {
     _ = size
 
@@ -631,7 +631,7 @@ cave_lobby_blob_changed :: proc(self: ^CaveLobby, id: knet.Net_Id, size: int) {
     }
 }
 
-@(gd_half)
+@(gd_hook)
 cave_lobby_state_applied :: proc(self: ^CaveLobby, entities: int) {
     _ = entities
 
@@ -641,7 +641,7 @@ cave_lobby_state_applied :: proc(self: ^CaveLobby, entities: int) {
     }
 }
 
-@(gd_half)
+@(gd_hook)
 cave_lobby_command_executed :: proc(
     self: ^CaveLobby,
     player: knet.Player_Id,
@@ -665,7 +665,7 @@ cave_lobby_command_executed :: proc(
     )
 }
 
-@(gd_half)
+@(gd_hook)
 cave_lobby_command_confirmed :: proc(
     self: ^CaveLobby,
     seq: knet.Intent_Seq,
@@ -678,7 +678,7 @@ cave_lobby_command_confirmed :: proc(
     gd.print(fmt.tprintf("CAVE_CONFIRM dt_ms=%d", dt_ms))
 }
 
-@(gd_half)
+@(gd_hook)
 cave_lobby_command_rejected :: proc(
     self: ^CaveLobby,
     seq: knet.Intent_Seq,
@@ -704,7 +704,7 @@ cave_lobby_command_rejected :: proc(
 // new floor's entrance; position is owner-streamed, so only I can move it.
 // Initial values (a fresh start, a resumed save, a drop-in join) do not fire
 // edges, so the first scenery load happens in cave_lobby_entity_spawned.
-@(gd_half)
+@(gd_hook)
 level_depth_edge :: proc(g: ^CaveLobby, self: ^Level, old, new: u8) {
     cave_load_scenery(g, int(new))
 
@@ -725,7 +725,7 @@ level_depth_edge :: proc(g: ^CaveLobby, self: ^Level, old, new: u8) {
 // screen with the same update that rebuilt the floor. A late joiner during
 // the end screen gets it from cave_lobby_entity_spawned, because initial
 // values do not fire edges.
-@(gd_half)
+@(gd_hook)
 level_won_edge :: proc(g: ^CaveLobby, self: ^Level, old, new: u8) {
     if new != 0 {
         cave_show_won(g)

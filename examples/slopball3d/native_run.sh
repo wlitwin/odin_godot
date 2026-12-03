@@ -20,8 +20,8 @@ PROJ="$ROOT/examples/slopball3d"
 bash "$ROOT/build/build_scripts.sh" "$PROJ" >/dev/null || { echo "SLOPBALL3D_NATIVE_FAIL (build)"; exit 1; }
 export ODIN_SCRIPTS_DLL="$PROJ/bin/libodinscripts.${ODIN_GODOT_TEST_LIB_EXT}"
 
-FSLP_PROJ="$PROJ"
-FSLP_LOGS="$PROJ/.sloplogs"
+HARNESS_PROJ="$PROJ"
+HARNESS_LOGS="$PROJ/.sloplogs"
 source "$ROOT/build/template/test/harness.sh"
 
 GODOT="$GODOT" ODIN_GODOT_ROOT="$ROOT" bash "$ROOT/build/import_project.sh" "$PROJ" || exit 1
@@ -31,21 +31,21 @@ slop3_launch() { # slop3_launch <role> <bot> <name> <token> <log> <port>
 	SLOP3_ROLE="$role" SLOP3_BOT="$bot" SLOP3_NAME="$name" SLOP3_TOKEN="$token" \
 	SLOP3_PORT="$port" SLOP3_GOALS=1 SLOP3_PEERS=3 \
 		"$GODOT" --headless --path "$PROJ" >"$log" 2>&1 &
-	echo $! >>"$FSLP_PIDS"
+	echo $! >>"$HARNESS_PIDS"
 	echo $!
 }
 
 three_peers_3d() {
 	local port="$1"
-	local hlog="$FSLP_LOGS/host.log" slog="$FSLP_LOGS/striker.log" wlog="$FSLP_LOGS/watcher.log"
+	local hlog="$HARNESS_LOGS/host.log" slog="$HARNESS_LOGS/striker.log" wlog="$HARNESS_LOGS/watcher.log"
 	: >"$hlog"; : >"$slog"; : >"$wlog"
 	local hp sp wp
 	hp=$(slop3_launch host idle hosty 9301 "$hlog" "$port")
-	fslp_ready "$hlog" "SB3_HOSTING" 8 "$hp" || { echo "  port $port: host never bound"; return 1; }
+	harness_ready "$hlog" "SB3_HOSTING" 8 "$hp" || { echo "  port $port: host never bound"; return 1; }
 	sp=$(slop3_launch join striker striker 9302 "$slog" "$port")
 	# Seat order is arrival order — hold the watcher until the striker sits in
 	# seat 2, or the two joins race and the assertions point at the wrong logs.
-	fslp_ready "$slog" "SB3_SEATED me=2" 15 "$sp" || { echo "  striker never seated"; return 1; }
+	harness_ready "$slog" "SB3_SEATED me=2" 15 "$sp" || { echo "  striker never seated"; return 1; }
 	wp=$(slop3_launch join idle watcher 9303 "$wlog" "$port")
 
 	# The whole match should land inside 40s; then a beat of REST so the last
@@ -58,7 +58,7 @@ three_peers_3d() {
 		sleep 0.5
 	done
 	sleep 4 # the last kick's roll must settle, or interp lag reads as disagreement
-	fslp_reap
+	harness_reap
 
 	expect "$hlog" "SB3_WORLD_UP" "host never spawned the world"
 	expect "$slog" "SB3_SEATED me=2" "striker not seated as 2"
@@ -80,7 +80,7 @@ three_peers_3d() {
 	# tolerance per sampled component. The settled ball's orientation checks
 	# the rotation's encoding and interpolation end to end, which the position
 	# comparison cannot see.
-	local hpts="$FSLP_LOGS/h.pts" spts="$FSLP_LOGS/s.pts" wpts="$FSLP_LOGS/w.pts"
+	local hpts="$HARNESS_LOGS/h.pts" spts="$HARNESS_LOGS/s.pts" wpts="$HARNESS_LOGS/w.pts"
 	sed -nE 's/.*SB3_BALL tick=([0-9]+) x=(-?[0-9]+) y=(-?[0-9]+) z=(-?[0-9]+) qx=(-?[0-9]+) qw=(-?[0-9]+).*/\1 \2 \3 \4 \5 \6/p' "$hlog" >"$hpts"
 	sed -nE 's/.*SB3_BALL tick=([0-9]+) x=(-?[0-9]+) y=(-?[0-9]+) z=(-?[0-9]+) qx=(-?[0-9]+) qw=(-?[0-9]+).*/\1 \2 \3 \4 \5 \6/p' "$slog" >"$spts"
 	sed -nE 's/.*SB3_BALL tick=([0-9]+) x=(-?[0-9]+) y=(-?[0-9]+) z=(-?[0-9]+) qx=(-?[0-9]+) qw=(-?[0-9]+).*/\1 \2 \3 \4 \5 \6/p' "$wlog" >"$wpts"
@@ -123,27 +123,27 @@ three_peers_3d() {
 		}
 	' "$hpts" "$spts" "$wpts")
 	if [ "$verdict" = "none" ]; then
-		echo "  FAIL: convergence: no common SB3_BALL tick across the three logs"; FSLP_OK=0
+		echo "  FAIL: convergence: no common SB3_BALL tick across the three logs"; HARNESS_OK=0
 	else
 		local tick span qspan
 		read -r tick span qspan <<<"$verdict"
 		echo "  convergence: best common tick=$tick span=${span}cm qspan=$qspan"
-		((span<=40)) || { echo "  FAIL: convergence: screens disagree past tolerance at EVERY shared tick (best span ${span}cm)"; FSLP_OK=0; }
+		((span<=40)) || { echo "  FAIL: convergence: screens disagree past tolerance at EVERY shared tick (best span ${span}cm)"; HARNESS_OK=0; }
 		# The quaternion tolerance comes from the ball's remaining slow roll,
 		# not from the network: a rolling quaternion changes by about ω/2 per
 		# second, and sampling skew spreads it by 10-25 units. Corruption (a bad
 		# decode or a sign flip) shows as 70-200 at every tick. 40 separates them.
-		((qspan<=40)) || { echo "  FAIL: convergence: quaternions disagree past tolerance at EVERY shared tick (wire/nlerp)"; FSLP_OK=0; }
+		((qspan<=40)) || { echo "  FAIL: convergence: quaternions disagree past tolerance at EVERY shared tick (wire/nlerp)"; HARNESS_OK=0; }
 		# Check that rotation replicated at all: every peer must have seen the
 		# ball's quaternion leave identity during the match (if the rot field
 		# never replicated, qw would stay at 100 on watchers).
 		for f in "$hpts" "$spts" "$wpts"; do
 			awk 'BEGIN{m=999} {v=$6; if(v<0)v=-v; if(v<m)m=v} END{exit !(m<=50)}' "$f" \
-				|| { echo "  FAIL: quat receipt: $(basename "$f") never left identity — rotation not replicating"; FSLP_OK=0; }
+				|| { echo "  FAIL: quat receipt: $(basename "$f") never left identity — rotation not replicating"; HARNESS_OK=0; }
 		done
 	fi
 
-	if ((!FSLP_OK)); then
+	if ((!HARNESS_OK)); then
 		for l in "$hlog" "$slog" "$wlog"; do
 			echo "  ==== $(basename "$l") ===="; tail -n 20 "$l" | sed 's/^/    /'
 		done
@@ -151,8 +151,8 @@ three_peers_3d() {
 	fi
 }
 
-fslp_act "three peers, third axis" 4 three_peers_3d
-if fslp_verdict SLOPBALL3D_NATIVE; then
+harness_act "three peers, third axis" 4 three_peers_3d
+if harness_verdict SLOPBALL3D_NATIVE; then
 	echo "SLOPBALL3D_NATIVE_OK proved: client-simulated RigidBody3D under gravity, quaternion stream, host seat grants, goal off the stream, 3-screen convergence"
 	exit 0
 fi

@@ -14,7 +14,7 @@ import "core:fmt"
 
 // Census hooks. The generated queries (kicker_of, kicker_all, kicker_owned_by)
 // find entities; these hooks only maintain the pointers the game caches.
-@(gd_half)
+@(gd_hook)
 kicker_spawned :: proc(game: ^Slopball, self: ^Kicker, id: knet.Net_Id, owner: knet.Player_Id) {
     // This runs before the received spawn fields are applied. `mine` depends
     // only on the owner, so it is set here. `me_kick`, the pointer
@@ -25,20 +25,20 @@ kicker_spawned :: proc(game: ^Slopball, self: ^Kicker, id: knet.Net_Id, owner: k
     }
 }
 
-@(gd_half)
+@(gd_hook)
 kicker_freed :: proc(game: ^Slopball, self: ^Kicker, id: knet.Net_Id) {
     if self == game.me_kick {
         game.me_kick = nil
     }
 }
 
-@(gd_half)
+@(gd_hook)
 ball_spawned :: proc(game: ^Slopball, self: ^Ball, id: knet.Net_Id, owner: knet.Player_Id) {
     game.ball = self
     game.ball_id = id
 }
 
-@(gd_half)
+@(gd_hook)
 ball_freed :: proc(game: ^Slopball, self: ^Ball, id: knet.Net_Id) {
     if game.ball_id == id {
         game.ball = nil
@@ -57,7 +57,7 @@ spawn_world :: proc(self: ^Slopball) {
     ball.puppet.x = PITCH_W / 2
     ball.puppet.y = PITCH_H / 2
     kboot.boot_spawn_send(&self.boot, bid)
-    seat_ball(self, self.ses.me)
+    set_ball_owner(self, self.ses.me)
     self.kickoff_at = now_s() + KICKOFF_HOLD
 
     for _, p in self.ses.players {

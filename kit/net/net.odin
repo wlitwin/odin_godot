@@ -59,7 +59,7 @@ package kit_net
 //   intent.odin   — intent ids, per-peer dedup windows, the pending-prediction
 //                   table with timeout → automatic revert.
 //   command.odin  — the intent→command→result runtime loop.
-//   edge.odin     — delta-lane change presentation (the <class>_<field>_edge halves).
+//   edge.odin     — delta-lane change presentation (the <class>_<field>_edge hooks).
 //   later.odin    — the render-timeline delay queue (present on the eye's clock).
 //
 // The line isn't perfectly clean: kit/sim borrows quat_nlerp and the INTERP_CAP

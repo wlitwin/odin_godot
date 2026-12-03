@@ -280,7 +280,7 @@ which options may follow:
 | owner-streamed | `gd:"owner"` | continuous stock types interpolate by default; `snap` opts out; `interp=angle`, `interp=BLEND_PROC`, `wire=f16`, `wire=CODEC` customize; `position` |
 | predicted | `gd:"predict"` | the above, plus `slack=N`, `glide=N`, `cut=N` |
 
-`_edge` halves pair with `gd:"replicate"` fields and discrete owner fields.
+`_edge` hooks pair with `gd:"replicate"` fields and discrete owner fields.
 Predicted state uses resimulation, and continuous owner-streamed state uses
 interpolation, so those fields have separate presentation paths.
 
@@ -898,7 +898,7 @@ these declarations and the result of changing them.
 | a pointer param immediately after the receiver | `@(gd_command)` / `@(gd_method)` on an embedded block | identifies the containing entity, called the wielder; scriptgen supplies `self` so the block can access it. The pointer is never a wire argument | a pointer there on a direct command is a build error ("un-wire-able arg") |
 | `by: knet.Player_Id` (after the receiver/wielder) | `@(gd_command)` | identifies the issuer; the framework supplies the resolved sender so the predicate does not need to trust a client-supplied identity | under another name, the parameter is ordinary client-controlled wire data. Both the name and type are required; other wire args named `by` are refused |
 | typed entity params before `mine` | an `@(gd_event)` `_fx` proc | concrete entities used by presentation; one is the inferred anchor, while several require `anchor=PARAM`. The anchor chooses the session or sim clock | an unknown/non-entity anchor, ambiguous list, or entity outside the selected runtime is a build error |
-| `mine: bool` | an `@(gd_event)` body's `_fx` proc, and a tick's `_fx` half | `true` on the anchor owner/source timeline, `false` on observers; audience policy can omit either side | position and name are both checked; the error names the slot |
+| `mine: bool` | an `@(gd_event)` body's `_fx` proc, and a tick's `_fx` hook | `true` on the anchor owner/source timeline, `false` on observers; audience policy can omit either side | position and name are both checked; the error names the slot |
 | `tick: u64` | `@(gd_sample)` (required, second), `@(gd_step)` (optional, second) | the lane's tick number | on a sample, a build error; on a step, the parameter is omitted |
 | `l: ^ksim.Lane` | generated fact announcement procedures reserve `l` for the lane parameter | — | an author arg named `l` is refused because the generated parameter would shadow it |
 | a `kit/boot` `Boot` field on the script struct | the game shell | declares the four standard transport forwards (`on_packet` / `on_peer_left` / `on_net_up` / `on_net_down`) | see the note below |
@@ -963,7 +963,7 @@ Every generated command wrapper returns `knet.Action_Outcome`. Most call sites u
 `knet.command_ok(outcome)` to test whether the action applied or was predicted.
 UI that needs the cause of an immediate refusal can inspect `outcome.reason`;
 the generated game-shell
-`<game>_command_rejected` half receives the final authority reason (`Access`, `Rate`,
+`<game>_command_rejected` hook receives the final authority reason (`Access`, `Rate`,
 `Malformed`, `Stale`, `Predicate`, or `Timeout`) for both co-op and tick-scheduled verbs.
 Its `model` parameter distinguishes `.Immediate` from `.Scheduled`; no packet or pending
 table is required in game code.
@@ -1490,14 +1490,14 @@ runtime:
    -custom-attribute:gd_method -custom-attribute:gd_connect -custom-attribute:gd_rpc
    -custom-attribute:gd_command -custom-attribute:gd_interaction -custom-attribute:gd_tick
    -custom-attribute:gd_input -custom-attribute:gd_sample -custom-attribute:gd_step
-   -custom-attribute:gd_event -custom-attribute:gd_half
+   -custom-attribute:gd_event -custom-attribute:gd_hook
    -custom-attribute:gd_message`
    (the `.gen.odin` are in the same package and compile together),
 4. builds the core dll.
 
 The eleven `-custom-attribute:` flags are required so the Odin compiler accepts the
 `@(gd_method)` / `@(gd_connect)` / `@(gd_rpc)` / `@(gd_command)` / `@(gd_interaction)` / `@(gd_tick)` /
-`@(gd_input)` / `@(gd_sample)` / `@(gd_step)` / `@(gd_event)` / `@(gd_half)` /
+`@(gd_input)` / `@(gd_sample)` / `@(gd_step)` / `@(gd_event)` / `@(gd_hook)` /
 `@(gd_message)` marker attributes; the
 build script passes them for you. The set lives in `decl/decl.odin`'s `ATTRS`, and
 `tests/scriptgen` checks that the build scripts pass those attributes. Odin

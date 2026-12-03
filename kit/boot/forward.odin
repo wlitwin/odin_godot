@@ -39,12 +39,12 @@ boot_forward :: proc(b: ^Boot, ev: ksess.Event) {
     // ---- seats -------------------------------------------------------------
 
     case ksess.Ev_Seated:
-    // Every role's "I hold a seat now" — the game's `_seated` half is the
+    // Every role's "I hold a seat now" — the game's `_seated` hook is the
     // place for per-seat declares; boot's own seat-time work rides the
     // client's Ev_Welcomed below (the host never had a welcome to wait for).
 
     case ksess.Ev_Welcomed:
-        boot_succ_seated(b) // seated means a host EXISTS: any chase window shuts
+        boot_succ_seated(b) // seated means a host EXISTS: any reconnect window shuts
         // The roster RODE the welcome — paint it now, not at the next change.
         boot_lobby_refresh(b)
         boot_score_refresh(b)
@@ -87,16 +87,16 @@ boot_forward :: proc(b: ^Boot, ev: ksess.Event) {
         boot_doors_again(b, deny_words(e.reason))
 
     case ksess.Ev_Kicked:
-        boot_succ_shown_door(b) // a kicked player never chases the torch
+        boot_succ_shown_door(b) // a kicked player never reconnects to a successor
         boot_doors_again(b, "Removed from the room")
 
     // ---- migration ----------------------------------------------------------
 
     case ksess.Ev_Backup_Target:
-        boot_succ_torch(b, e.player) // host: light the torch for this holder
+        boot_succ_announce(b, e.player) // host: announce this successor's address
 
     case ksess.Ev_Succession:
-        boot_succ_noted(b, e.successor) // NOTED only — mechanics wait for the words halves
+        boot_succ_noted(b, e.successor) // NOTED only — mechanics wait for the event hooks
 
     case ksess.Ev_Backup_Received:
     // STORAGE. The session already holds the blob (opaque until a resume

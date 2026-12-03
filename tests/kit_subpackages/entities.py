@@ -14,7 +14,7 @@ odin, godot, sgen = sys.argv[3:6]
 work.mkdir(parents=True, exist_ok=True)
 attributes = [f'-custom-attribute:{name}' for name in (
     'gd_method', 'gd_connect', 'gd_rpc', 'gd_command', 'gd_tick', 'gd_input',
-    'gd_sample', 'gd_step', 'gd_event', 'gd_half', 'gd_message')]
+    'gd_sample', 'gd_step', 'gd_event', 'gd_hook', 'gd_message')]
 errors = re.compile(r'SCRIPT ERROR|ERROR:|leaked at exit|resources still in use')
 
 
@@ -75,7 +75,7 @@ player_award :: proc(self:^Player, amount:i32) -> (bool, i32) {
         (project / 'scripts/commands.odin').write_text('''package hello_net
 import gd "godot:godot"
 import knet "godot:kit/net"
-@(gd_half)
+@(gd_hook)
 player_award_then :: proc(game:^HelloNet, self:^Player, by:knet.Player_Id, amount, awarded:i32) {
     game.command_points += awarded
 }
@@ -117,7 +117,7 @@ hello_net_command_points :: proc(self:^HelloNet) -> gd.Int {return gd.Int(self.c
     text = game.read_text().replace('import gd "godot:godot"', 'import actors "actors"\nimport gd "godot:godot"')
     text = re.sub(r'\b(Player|Player_Input)\b', r'actors.\1', text)
     # The first avatar procedure and the comment above it start the split.
-    at = text.rindex('\n\n', 0, text.index('@(gd_half)\nplayer_')) + 2
+    at = text.rindex('\n\n', 0, text.index('@(gd_hook)\nplayer_')) + 2
     game.write_text(text[:at])
     hooks = (f'package {name}\nimport gd "godot:godot"\nimport knet "godot:kit/net"\n'
              'import actors "actors"\n\n' + text[at:])

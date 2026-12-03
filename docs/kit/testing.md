@@ -64,42 +64,42 @@ and check its logs:
 
 ```sh
 source addons/odin_godot/template/test/harness.sh
-fslp_build
+harness_build
 
 duel() {                                  # one act: a self-contained scenario
     local port="$1"
-    local hlog="$FSLP_LOGS/h.log" glog="$FSLP_LOGS/g.log"
+    local hlog="$HARNESS_LOGS/h.log" glog="$HARNESS_LOGS/g.log"
     local hp gp
-    hp=$(fslp_launch host "$hlog" MYGAME_PORT="$port")
-    fslp_ready "$hlog" "HOSTING" 10 "$hp" || return 1     # bind receipt or retry
-    gp=$(fslp_launch guest "$glog" MYGAME_PORT="$port" MYGAME_LATENCY=120)
-    fslp_wait_all 90 "$hp" "$gp"
+    hp=$(harness_launch host "$hlog" MYGAME_PORT="$port")
+    harness_ready "$hlog" "HOSTING" 10 "$hp" || return 1     # bind receipt or retry
+    gp=$(harness_launch guest "$glog" MYGAME_PORT="$port" MYGAME_LATENCY=120)
+    harness_wait_all 90 "$hp" "$gp"
     expect       "$hlog" "GAME_STARTED"                "the round never started"
     expect_same  "$hlog" "$glog" "SCATTER sum=[0-9]+"  "the worlds diverged"
     expect_count "$glog" "WAVE_CLEARED" 2              "the guest cleared both waves"
     expect_absent "$hlog" "_FAIL"                      "the host driver failed"
 }
 
-fslp_act "the duel" 3 duel     # 3 tries, fresh port each — bind races retry
-fslp_verdict MYGAME            # MYGAME_OK / MYGAME_FAIL
+harness_act "the duel" 3 duel     # 3 tries, fresh port each — bind races retry
+harness_verdict MYGAME            # MYGAME_OK / MYGAME_FAIL
 ```
 
 ## Harness reference
 
-- `fslp_act NAME TRIES FN` retries an act on fresh ports. A bind conflict
+- `harness_act NAME TRIES FN` retries an act on fresh ports. A bind conflict
   consumes one try. Exhausting retries fails the run, but later acts still
   execute so their results are also reported.
-- `fslp_ready LOG PATTERN SECS PID` waits for the expected log receipt before
+- `harness_ready LOG PATTERN SECS PID` waits for the expected log receipt before
   launching the next peer. It fails early if the process exits, such as when
   its port is already in use.
-- `fslp_wait_all SECS PIDS...` waits for drivers to print
+- `harness_wait_all SECS PIDS...` waits for drivers to print
   `ROLE_DONE`/`ROLE_FAIL` and exit, then reaps any remaining processes after
   the deadline.
-- `fslp_reap [PIDS...]` sends TERM, allows stdout to flush, then sends `-9`.
+- `harness_reap [PIDS...]` sends TERM, allows stdout to flush, then sends `-9`.
   An immediate `kill -9` can truncate buffered logs. Use `kill -9` directly
   when testing a crash, as Cavecrawl's migration act does to its host.
 - `expect` / `expect_same` / `expect_absent` / `expect_count` update
-  `FSLP_OK` with assertion results. Custom `grep` checks can update the same
+  `HARNESS_OK` with assertion results. Custom `grep` checks can update the same
   value for assertions spanning logs or requiring other count rules.
 
 ## Generated probes
@@ -123,7 +123,7 @@ A hand-written procedure with a probe's name suppresses that generated probe.
 ### Generated probes in exported builds
 
 Generated probes exist in development and test builds: `build_scripts.sh`,
-the editor's rebuild on save, and the harness's `fslp_build` all include them.
+the editor's rebuild on save, and the harness's `harness_build` all include them.
 Exported games leave them out. The export plugin's builds
 (`build_export_scripts.sh` for desktop, `build_web.sh` for web) pass
 `-no-probes` to scriptgen, so a shipped game carries no test-only methods.

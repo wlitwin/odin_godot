@@ -11,7 +11,7 @@ package play
 // every screen's HUD and gates read the same replicated hp/max. A block doesn't need verbs to
 // be worth being a block.
 //
-// THE PRESENTATION EDGE IS THE GAME'S HALF, generated: declare the name-paired half on the
+// THE PRESENTATION EDGE IS THE GAME'S HOOK, generated: declare the name-paired hook on the
 // embedding entity and the session's per-frame pass hands you the net change — a hit
 // (new < old, the delta is the damage number), a death (new == 0), a revive (old == 0) —
 // with first sight and resyncs seeding SILENTLY, so there is no birth guard and no
@@ -19,7 +19,7 @@ package play
 //
 //   mob_health_hp_edge :: proc(g: ^Game, self: ^Mob, old, new: i32) { ... }
 //
-// (This block used to carry its own shadow + health_step/health_sync — the kit's edge halves
+// (This block used to carry its own shadow + health_step/health_sync — the kit's edge hooks
 // made that whole mechanism the framework's; a block never shadows a replicated field now.)
 //
 // WHAT STAYS YOURS: the MEANING. Who takes damage, what a death pays out (credit, loot, reaping),
@@ -33,7 +33,7 @@ package play
 // works in differences, and differences are signed. kcombat.Predicted_Hp's overlay
 // subtracts (`basis - hp_now`, `hp_now - pending`) and MUST be able to land below zero —
 // predicted damage outrunning the real hp is the whole point of it, clamped at the end.
-// The edge half above hands you `old, new` to subtract. kui.hp_refresh takes plain ints
+// The edge hook above hands you `old, new` to subtract. kui.hp_refresh takes plain ints
 // on purpose. This block was the one u16 in that chain, so every pairing it advertised
 // needed a cast at the seam — and the cast is the dangerous kind: a u16 difference wraps
 // to a huge positive instead of going negative, which reads as valid. One signed type
@@ -46,7 +46,7 @@ package play
 // games, so a block game and a bare-i32 game can never disagree on what a death is. The
 // SEEN-before-confirmed overlay (dip the displayed hp at visual contact, reconcile when
 // the wire agrees) is kit mechanism too: kcombat.Predicted_Hp — pair it with this block
-// in the game's presentation half, never inside the replicated fields. That pairing now
+// in the game's presentation hook, never inside the replicated fields. That pairing now
 // type-checks literally: php_note_hit/php_display speak i32, and so does h.hp.
 
 import kcombat "godot:kit/combat"

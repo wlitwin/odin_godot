@@ -94,21 +94,21 @@ cave_lobby_on_rejoin :: proc(self: ^CaveLobby) {
 // Migration messages. Kit has already acted (the connection attempt, the
 // retry limits, the successor's setup); each case only reports it. run.sh
 // checks the reconnect lines printed here.
-@(gd_half)
+@(gd_hook)
 cave_lobby_migrating :: proc(self: ^CaveLobby, step: kboot.Migrate_Step, target: string, try: int) {
     _ = target
 
     switch step {
     case .Taking_Over:
-        gd.print("CAVE_TORCH_MINE")
-    case .Chasing:
-        gd.print(fmt.tprintf("CAVE_CHASE_TORCH try=%d", try))
+        gd.print("CAVE_TAKING_OVER")
+    case .Reconnecting:
+        gd.print(fmt.tprintf("CAVE_RECONNECTING try=%d", try))
         kui.lobby_set_status(&self.boot.ui, "Rejoining the cave...")
         gd.print("CAVE_REJOINING")
-    case .Knocking: // web-only step; the cave has no web build
-    case .No_Torch, .Gave_Up:
+    case .Joining_Room: // web-only step; the cave has no web build
+    case .No_Successor, .Gave_Up:
         kui.lobby_set_status(&self.boot.ui, "The torch went out — this run is over")
-    case .Chase_Failed:
+    case .Reconnect_Failed:
         kui.lobby_set_status(&self.boot.ui, "Could not start rejoining")
     case .No_Backup:
         kui.lobby_set_status(&self.boot.ui, "No backup to carry")

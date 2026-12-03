@@ -214,7 +214,7 @@ lookup and a corresponding rendezvous encoding; a Steam lobby’s owner is not
 necessarily the successor chosen by the Kit session.
 
 Configure `Succession{kind, signal_url, base_port, token, name}` once, normally
-through `boot_succ_config`. On `Ev_Backup_Target`, the host’s `succession_torch`
+through `boot_succ_config`. On `Ev_Backup_Target`, the host’s `succession_announce`
 publishes the handoff. The successor calls `succession_raise`; a survivor calls
 `succession_dial` for one connection attempt. Boot owns the retries.
 `succession_named` checks whether a successor is present. The game supplies its

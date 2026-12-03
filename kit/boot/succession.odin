@@ -2,13 +2,14 @@ package kit_boot
 
 // boot_migration — the host-migration dance, danced by nobody.
 //
-// Every migrating game wrote the same file: the torch on Ev_Backup_Target,
-// the `if successor == me` fork on Ev_Succession, the census wipe, the
-// transport raise, session_host_resume, the capped chase with its retry
-// pulse, `succession_done` on the welcome, and the kicked latch. The
-// rendezvous itself was already kit (netgd.Succession); this driver absorbs
-// the ORCHESTRATION, and the genuinely game-shaped pieces stay yours as
-// name-paired halves scriptgen wires into the table:
+// Every migrating game wrote the same file: the successor announcement on
+// Ev_Backup_Target, the `if successor == me` fork on Ev_Succession, the
+// census wipe, the transport raise, session_host_resume, the limited
+// reconnect attempts with their retry pulse, `succession_done` on the
+// welcome, and the kicked latch. The rendezvous itself was already kit
+// (netgd.Succession); this driver absorbs the ORCHESTRATION, and the
+// genuinely game-shaped pieces stay yours as @(gd_hook) procs, which
+// scriptgen wires into the table by name:
 //
 //     my_game_backup    :: proc(self: ^G, w: ^knet.Writer)  // host: the blob
 //     my_game_took_over :: proc(self: ^G, r: ^knet.Reader)  // heir: read blob, mend, word it
@@ -25,11 +26,11 @@ package kit_boot
 //
 // Ordering contract: boot_pump only NOTES a succession; the mechanics run in
 // boot_migrate_pending, which the generated `<snake>_events` calls after the
-// words halves — so `<game>_succession` words a world that still exists, and
+// game's event hooks — so `<game>_succession` words a world that still exists, and
 // `<game>_took_over` words the one that was just resumed.
 //
 // Arming follows the SESSION's backup config (it names the targets); the
-// halves only supply bytes and words. No session backups = nothing here runs.
+// hooks only supply bytes and words. No session backups = nothing here runs.
 
 import knet "godot:kit/net"
 import netgd "godot:kit/netgd"
@@ -38,12 +39,13 @@ import "core:fmt"
 import "core:strings"
 
 // THE STATE MACHINE — one owner for the window that used to be latches here
-// (host_gone) plus live-chase state in netgd (chase_code/tries/next). Boot
-// holds the whole record now; netgd is stateless per-transport verbs.
+// (host_gone) plus live reconnect state in netgd (room code, tries, next
+// attempt time). Boot holds the whole record now; netgd is stateless
+// per-transport verbs.
 //
-//   Idle ──Ev_Host_Left/Ev_Succession──▶ Host_Gone ──chase arms──▶ Chasing
-//     ▲                                      │  ▲                     │
-//     └────────── Ev_Welcomed ◀──────────────┘  └───── give-up ◀──────┘
+//   Idle ──Ev_Host_Left/Ev_Succession──▶ Host_Gone ──first dial──▶ Reconnecting
+//     ▲                                      │  ▲                       │
+//     └────────── Ev_Welcomed ◀──────────────┘  └───── give-up ◀────────┘
 //
 // A takeover collapses Host_Gone → Idle directly (the crown sits). The
 // kicked latch is orthogonal — a permanent no that outlives phases until the
@@ -51,7 +53,7 @@ import "core:strings"
 Succ_Phase :: enum u8 {
     Idle, // no window: host alive (or we ARE the host)
     Host_Gone, // the takeover/rejoin window is open; no mechanics running
-    Chasing, // a chase is live (native: dials ride Ev_Succession refires; web: the knock pump owns it)
+    Reconnecting, // reconnect attempts are live (native: dials ride Ev_Succession refires; web: the join-attempt pump owns them)
 }
 
 // The generated thunk table — pure data, like Entity_Kind (state lives on
@@ -64,15 +66,15 @@ Succ_Hooks :: struct {
 }
 
 // Every arm the dance can land on — words, never mechanics (the kit already
-// acted; the half narrates). The frozen world stays on screen for the human
+// acted; the hook narrates). The frozen world stays on screen for the human
 // arms: the kit never tears down a scene it cannot rebuild.
 Migrate_Step :: enum u8 {
-    Taking_Over, // heir: the torch named ME — the takeover starts now (worded ONCE,
+    Taking_Over, // heir: the successor announcement named ME — the takeover starts now (worded ONCE,
     // even when a double death-signal queues the succession twice in one batch)
-    Chasing, // native: the rendezvous is being dialed (target = "addr:port")
-    Knocking, // web: a knock went out at the reserved room (target = the code)
-    No_Torch, // no usable successor info — the human flow is all there is
-    Chase_Failed, // the dial itself refused (ENet create / relay socket)
+    Reconnecting, // native: the rendezvous is being dialed (target = "addr:port")
+    Joining_Room, // web: a join request went out to the reserved room (target = the code)
+    No_Successor, // no usable successor info — the human flow is all there is
+    Reconnect_Failed, // the dial itself refused (ENet create / relay socket)
     Gave_Up, // out of tries — the human flow takes over
     No_Backup, // heir: designated but never fed (host died inside the refresh window)
     Raise_Failed, // heir: the crown's transport refused (port taken / relay)
@@ -80,8 +82,8 @@ Migrate_Step :: enum u8 {
 }
 
 // Wire the migration dance. Call once in ready, after boot_attach. `game` is
-// the shell struct the halves receive. The dance still ARMS off the session's
-// backup config — a game that declares halves but never enables backups just
+// the shell struct the hooks receive. The dance still ARMS off the session's
+// backup config — a game that declares hooks but never enables backups just
 // carries an unused table.
 boot_migration :: proc(b: ^Boot, game: rawptr, hooks: Succ_Hooks) {
     assert(b.ses != nil, "boot_migration comes AFTER boot_attach — it registers on the attached session")
@@ -98,7 +100,7 @@ boot_migration :: proc(b: ^Boot, game: rawptr, hooks: Succ_Hooks) {
     }
 }
 
-// The session's blob hook, adapted to the typed half.
+// The session's blob callback, adapted to the typed `_backup` hook.
 @(private = "file")
 boot_succ_blob :: proc(user: rawptr, w: ^knet.Writer) {
     b := cast(^Boot)user
@@ -114,18 +116,20 @@ boot_succ_blob :: proc(user: rawptr, w: ^knet.Writer) {
 // table reads as one line per event and a game that never called
 // boot_migration still has no dance to run.
 
-// The host designated a new backup holder — light the torch NOW (there is
-// nothing to wipe), so survivors already hold the answer when the lights go out.
+// The host designated a new backup holder — announce the successor's address
+// NOW (there is nothing to wipe), so survivors already hold it when the host
+// goes away.
 @(private)
-boot_succ_torch :: proc(b: ^Boot, holder: knet.Player_Id) {
+boot_succ_announce :: proc(b: ^Boot, holder: knet.Player_Id) {
     if !b.succ_armed || !b.ses.is_host {
         return
     }
 
-    _, _ = netgd.succession_torch(&b.succ, &b.wire, holder)
+    _, _ = netgd.succession_announce(&b.succ, &b.wire, holder)
 }
 
-// The host is gone: open the takeover/rejoin window. Never demotes a live chase.
+// The host is gone: open the takeover/rejoin window. Never demotes live
+// reconnect attempts.
 @(private)
 boot_succ_lost :: proc(b: ^Boot) {
     if !b.succ_armed {
@@ -139,7 +143,7 @@ boot_succ_lost :: proc(b: ^Boot) {
 
 // A succession is only NOTED here — the mechanics wait for
 // boot_migrate_pending, which the generated `<snake>_events` calls AFTER the
-// game's words halves, so `<game>_succession` words a world that still exists.
+// game's event hooks, so `<game>_succession` words a world that still exists.
 @(private)
 boot_succ_noted :: proc(b: ^Boot, successor: knet.Player_Id) {
     if !b.succ_armed || b.ses.is_host {
@@ -166,7 +170,7 @@ boot_succ_seated :: proc(b: ^Boot) {
     boot_succ_end(b)
 }
 
-// A kicked player never chases a session that showed them the door — a
+// A kicked player never reconnects to a session that showed them the door — a
 // permanent no that outlives the phases until the next door re-arms the config.
 @(private)
 boot_succ_shown_door :: proc(b: ^Boot) {
@@ -178,7 +182,7 @@ boot_succ_shown_door :: proc(b: ^Boot) {
 }
 
 // The window closes (a seat arrived, a takeover crowned, a give-up ended the
-// hunt): back to Idle, counter zeroed, any live web room released.
+// attempts): back to Idle, counter zeroed, any live web room released.
 @(private = "file")
 boot_succ_end :: proc(b: ^Boot) {
     b.succ_phase = .Idle
@@ -190,13 +194,14 @@ boot_succ_end :: proc(b: ^Boot) {
     }
 }
 
-// The web knock pump, one pulse per frame (no-op native / idle). The retry
-// POLICY lives here now — netgd only dials; the machine decides when. The
-// heir needs a moment to open the reserved room and a browser cannot block,
-// so each knock folds the failed socket and dials fresh on the gap timer.
+// The web join-attempt pump, one pulse per frame (no-op native / idle). The
+// retry POLICY lives here now — netgd only dials; the machine decides when.
+// The heir needs a moment to open the reserved room and a browser cannot
+// block, so each attempt folds the failed socket and dials fresh on the gap
+// timer.
 @(private)
 boot_succ_pulse :: proc(b: ^Boot, now: f64) {
-    if !b.succ_armed || b.succ_phase != .Chasing || b.succ_room == "" {
+    if !b.succ_armed || b.succ_phase != .Reconnecting || b.succ_room == "" {
         return
     }
 
@@ -204,31 +209,31 @@ boot_succ_pulse :: proc(b: ^Boot, now: f64) {
         return
     }
 
-    if b.succ_tries >= netgd.SUCC_CHASE_TRIES {
+    if b.succ_tries >= netgd.SUCC_RECONNECT_TRIES {
         room := strings.clone(b.succ_room, context.temp_allocator)
         tries := b.succ_tries
-        netgd.web_close(&b.wire) // release the half-open knock with the hunt
+        netgd.web_close(&b.wire) // release the half-open join attempt as we give up
         boot_succ_end(b)
         b.succ_phase = .Host_Gone // the window stays open for the human flow
-        boot_succ_word(b, .Gave_Up, room, tries)
+        boot_succ_report(b, .Gave_Up, room, tries)
         return
     }
 
     b.succ_tries += 1
-    b.succ_next = now + netgd.SUCC_CHASE_GAP
+    b.succ_next = now + netgd.SUCC_RECONNECT_GAP
     rv := netgd.Rendezvous {
         kind = .Web_Room,
         code = b.succ_room,
     }
 
     if netgd.succession_dial(&b.succ, &b.wire, rv) {
-        boot_succ_word(b, .Knocking, b.succ_room, b.succ_tries)
+        boot_succ_report(b, .Joining_Room, b.succ_room, b.succ_tries)
     }
-    // A refused relay socket just waits for the next gap — the timer knocks again.
+    // A refused relay socket just waits for the next gap — the timer tries again.
 }
 
 // The deferred mechanics — the generated `<snake>_events` calls this after
-// dispatching the frame's words halves. The fork every game wrote by hand.
+// dispatching the frame's event hooks. The fork every game wrote by hand.
 boot_migrate_pending :: proc(b: ^Boot) {
     if !b.succ_armed || !b.succ_has_pending {
         return
@@ -242,13 +247,13 @@ boot_migrate_pending :: proc(b: ^Boot) {
     }
 
     if successor == b.ses.me {
-        // The bearer's word rides the DRAIN, not the raw event: a double
+        // The successor's report rides the DRAIN, not the raw event: a double
         // death-signal queues Ev_Succession twice in one batch, and the bare
-        // words half hears both — this arm fires exactly once.
-        boot_succ_word(b, .Taking_Over, "", 0)
+        // `_succession` event hook hears both — this arm fires exactly once.
+        boot_succ_report(b, .Taking_Over, "", 0)
         _ = boot_take_over(b)
     } else {
-        boot_chase(b)
+        boot_reconnect(b)
     }
 }
 
@@ -264,7 +269,7 @@ boot_take_over :: proc(b: ^Boot) -> bool {
     blob, snapshot, ok := ksess.session_backup_parts(b.ses)
 
     if !ok {
-        boot_succ_word(b, .No_Backup, "", 0)
+        boot_succ_report(b, .No_Backup, "", 0)
         return false
     }
 
@@ -272,12 +277,12 @@ boot_take_over :: proc(b: ^Boot) -> bool {
     boot_entities_wipe(b)
 
     if !netgd.succession_raise(&b.succ, &b.wire) {
-        boot_succ_word(b, .Raise_Failed, "", 0)
+        boot_succ_report(b, .Raise_Failed, "", 0)
         return false
     }
 
     if !ksess.session_host_resume(b.ses, me, b.succ.name, snapshot) {
-        boot_succ_word(b, .Resume_Corrupt, "", 0)
+        boot_succ_report(b, .Resume_Corrupt, "", 0)
         return false
     }
 
@@ -291,61 +296,64 @@ boot_take_over :: proc(b: ^Boot) -> bool {
     return true
 }
 
-// A SURVIVOR: decode the torch (no torch = no wipe — the frozen world stays
-// worded, not torn down), then wipe and go find the heir. Public — the
-// manual rejoin button. Ev_Succession re-fires on every failed native
-// reconnect; the ONE tries counter turns that pulse into a bounded chase
-// (web knocks count against the same counter, via the pump).
-boot_chase :: proc(b: ^Boot) {
+// A SURVIVOR: decode the successor's address (none = no wipe — the frozen
+// world stays worded, not torn down), then wipe and go find the heir.
+// Public — the manual rejoin button. Ev_Succession re-fires on every failed
+// native reconnect; the ONE tries counter turns that pulse into a bounded
+// number of reconnect attempts (web join attempts count against the same
+// counter, via the pump).
+boot_reconnect :: proc(b: ^Boot) {
     if !b.succ_armed || b.ses == nil || b.ses.is_host || b.succ_phase == .Idle {
         return
     }
 
     if b.succ_room != "" {
-        return // the pump owns a live web chase — a stale refire
+        return // the pump owns the live web attempts — a stale refire
     }
 
-    // Decode + COPY the torch out before anything restarts the session —
-    // the record's strings view successor_info, which a dial frees (temp:
-    // the words half fires this frame; the room clone below is owned).
+    // Decode + COPY the successor's address out before anything restarts the
+    // session — the record's strings view successor_info, which a dial frees
+    // (temp: the `_migrating` hook fires this frame; the room clone below is
+    // owned).
     _, sinfo := ksess.session_successor(b.ses)
     rv, named := netgd.succession_decode(sinfo)
 
     if !named {
-        boot_succ_word(b, .No_Torch, "", 0)
+        boot_succ_report(b, .No_Successor, "", 0)
         return
     }
 
     switch rv.kind {
     case .Native_Addr:
-        if b.succ_tries >= netgd.SUCC_CHASE_TRIES {
-            boot_succ_word(b, .Gave_Up, "", b.succ_tries)
+        if b.succ_tries >= netgd.SUCC_RECONNECT_TRIES {
+            boot_succ_report(b, .Gave_Up, "", b.succ_tries)
             return
         }
 
         b.succ_tries += 1
-        b.succ_phase = .Chasing
+        b.succ_phase = .Reconnecting
         target := fmt.tprintf("%s:%d", rv.addr, rv.port)
         rv.addr = strings.clone(rv.addr, context.temp_allocator)
         boot_entities_wipe(b)
 
         if netgd.succession_dial(&b.succ, &b.wire, rv) {
-            boot_succ_word(b, .Chasing, target, b.succ_tries)
+            boot_succ_report(b, .Reconnecting, target, b.succ_tries)
         } else {
-            boot_succ_word(b, .Chase_Failed, target, b.succ_tries)
+            boot_succ_report(b, .Reconnect_Failed, target, b.succ_tries)
         }
     case .Web_Room:
-        // Arm the knock pump: own the room (every knock restarts the session,
-        // which frees the torch under the view) and give the heir a breath.
+        // Arm the join-attempt pump: own the room (every attempt restarts the
+        // session, which frees the successor record under the view) and give
+        // the heir a breath.
         b.succ_room = strings.clone(rv.code)
         b.succ_tries = 0
-        b.succ_next = b.succ_now + netgd.SUCC_CHASE_HEADSTART
-        b.succ_phase = .Chasing
+        b.succ_next = b.succ_now + netgd.SUCC_RECONNECT_HEADSTART
+        b.succ_phase = .Reconnecting
         boot_entities_wipe(b)
         netgd.web_close(&b.wire) // fold the dead run's socket; the pump dials fresh
-        boot_succ_word(b, .Knocking, b.succ_room, 0)
+        boot_succ_report(b, .Joining_Room, b.succ_room, 0)
     case .None:
-        boot_succ_word(b, .No_Torch, "", 0)
+        boot_succ_report(b, .No_Successor, "", 0)
     }
 }
 
@@ -379,7 +387,7 @@ boot_entities_wipe :: proc(b: ^Boot) {
 }
 
 @(private = "file")
-boot_succ_word :: proc(b: ^Boot, step: Migrate_Step, target: string, try: int) {
+boot_succ_report :: proc(b: ^Boot, step: Migrate_Step, target: string, try: int) {
     if b.succ_hooks.migrating != nil {
         b.succ_hooks.migrating(b.succ_game, step, target, try)
     }
@@ -387,7 +395,7 @@ boot_succ_word :: proc(b: ^Boot, step: Migrate_Step, target: string, try: int) {
 
 // Succession config capture — the transport doors call this so the ceremony
 // knows the run's shape without a line of game config. The rendezvous KIND
-// names the flavor this run's torch will carry (.Native_Addr for ENet doors,
+// names the flavor this run's successor announcement will carry (.Native_Addr for ENet doors,
 // .Web_Room for relay doors; a Steam lobby kind arrives with the
 // Transport-record refactor). The name is cloned: door callers pass temps.
 boot_succ_config :: proc(b: ^Boot, kind: netgd.Rendezvous_Kind, port: int, url: string, token: u64, name: string) {

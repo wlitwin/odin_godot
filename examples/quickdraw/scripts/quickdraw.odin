@@ -227,7 +227,7 @@ quickdraw_process :: proc(self: ^Quickdraw, delta: f64) {
         }
     }
 
-    // The session event handlers are the @(gd_half) procedures below, matched
+    // The session event handlers are the @(gd_hook) procedures below, matched
     // by name. The generated quickdraw_events dispatches each event and
     // applies the role checks.
     quickdraw_events(self, events)
@@ -235,7 +235,7 @@ quickdraw_process :: proc(self: ^Quickdraw, delta: f64) {
 
 // ---- session event handlers -------------------------------------------------
 
-@(gd_half)
+@(gd_hook)
 quickdraw_welcomed :: proc(self: ^Quickdraw, me: knet.Player_Id) {
     gd.print(fmt.tprintf("QD_SEATED me=%d", u64(me)))
 }
@@ -243,7 +243,7 @@ quickdraw_welcomed :: proc(self: ^Quickdraw, me: knet.Player_Id) {
 // Runs on the authority when a player joins: announce the arrival, spawn a
 // gunner for a new player who joins mid-match, and start a scripted match once
 // enough players are seated. The generated dispatch calls it only on the host.
-@(gd_half)
+@(gd_hook)
 quickdraw_player_joined_then :: proc(self: ^Quickdraw, id: knet.Player_Id, rejoin: bool) {
     if p, ok := ksess.session_player(&self.ses, id); ok {
         kcomms.comms_welcome(&self.comms, id, rejoin, fmt.tprintf("%s steps into the dust", p.name))
@@ -256,13 +256,13 @@ quickdraw_player_joined_then :: proc(self: ^Quickdraw, id: knet.Player_Id, rejoi
     quickdraw_try_start(self)
 }
 
-@(gd_half)
+@(gd_hook)
 quickdraw_host_left :: proc(self: ^Quickdraw) {
     kui.lobby_set_status(&self.boot.ui, "The marshal left — duel's off")
     gd.print("QD_HOST_LEFT")
 }
 
-@(gd_half)
+@(gd_hook)
 quickdraw_entity_spawned :: proc(self: ^Quickdraw, id: knet.Net_Id, type: ksess.Entity_Type, owner: knet.Player_Id) {
     _ = owner
 
@@ -299,12 +299,12 @@ quickdraw_entity_spawned :: proc(self: ^Quickdraw, id: knet.Net_Id, type: ksess.
     }
 }
 
-@(gd_half)
+@(gd_hook)
 quickdraw_join_denied :: proc(self: ^Quickdraw, reason: ksess.Deny_Reason) {
     gd.print(fmt.tprintf("QD_DENIED reason=%v", reason))
 }
 
-@(gd_half)
+@(gd_hook)
 quickdraw_join_failed :: proc(self: ^Quickdraw) {
     gd.print("QD_JOIN_FAILED")
 }
@@ -550,7 +550,7 @@ bot_sample :: proc(g: ^Quickdraw, tick: u64, input: ^Gunner_Input) {
 // the shooter's screen aimed (damage goes on the delta lane); the lob spawns
 // the authoritative bullet, with a real net id announced to every peer, on the
 // same tick the client already predicted its own.
-@(gd_half)
+@(gd_hook)
 gunner_tick_then :: proc(g: ^Quickdraw, self: ^Gunner, by: knet.Player_Id, fired: bool, lobbed: bool, sample_id: u32) {
     if fired {
         adjudicate_shot(g, self.net_id, self, by, self.aim, ksim.lane_now(&g.lane), sample_id)
@@ -570,7 +570,7 @@ gunner_tick_then :: proc(g: ^Quickdraw, self: ^Gunner, by: knet.Player_Id, fired
 // predicted spawn happens only when `mine` is true on a client: the
 // authority's real bullet comes from the _then above, and a hosting player's
 // shot is already authoritative, so predicting it too would make two bullets.
-@(gd_half)
+@(gd_hook)
 gunner_tick_fx :: proc(g: ^Quickdraw, self: ^Gunner, mine: bool, fired: bool, lobbed: bool, sample_id: u32) {
     if fired {
         gunner_beam(self, self.aim)
@@ -632,7 +632,7 @@ lob_bullet :: proc(g: ^Quickdraw, gun: ^Gunner, owner: knet.Player_Id) {
 
 // Authority only, at the purchase's execution tick: the confirmed purchase,
 // which the network test looks for in the dedicated server's log.
-@(gd_half)
+@(gd_hook)
 gunner_buy_then :: proc(g: ^Quickdraw, self: ^Gunner, by: knet.Player_Id, item: u8) {
     gd.print(fmt.tprintf("QD_BUY by=%d item=%d tick=%d", u64(by), item, ksim.lane_now(&g.lane)))
 }

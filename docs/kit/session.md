@@ -55,7 +55,7 @@ Three connections keep the session transport-independent:
 Generated command wrappers, entity factories, and queued events provide common
 call sites on hosts and clients. Presentation code can normally react to the
 same spawn, state, and command events on every peer. Authority-specific work is
-still explicit in `_then` halves, authority steps, host lifecycle methods, and
+still explicit in `_then` hooks, authority steps, host lifecycle methods, and
 other places where only the authority can mutate shared gameplay state.
 
 ### Entity factory and late join
@@ -294,10 +294,10 @@ queued so a welcome and its world snapshot retain their ordered batch behavior.
 [kit/boot](boot.md) installs this hook through the generated entity table;
 low-level integrations may install it before starting the session.
 
-### Event halves and generated dispatch
+### Event hooks and generated dispatch
 
 A [kit/boot](boot.md) game can replace the manual event switch with generated
-event halves. Each declared proc pairs by name with a session event. The
+event hooks. Each declared proc pairs by name with a session event. The
 generated `<game>_net_frame` forwards them automatically and runs any declared
 cooperative authority step. The lower-level `<game>_net_pump` and
 `<game>_events(self, events)` remain available for custom frame ordering; a
@@ -306,20 +306,20 @@ game that calls `<game>_events` from its own `boot_pump` loop and declares
 `kboot.boot_emit_signals` after it. Undeclared events are ignored.
 
 ```odin
-@(gd_half)
+@(gd_hook)
 cave_lobby_player_joined :: proc(self: ^CaveLobby, id: knet.Player_Id, rejoin: bool) {
 	// every peer: repaint, log
 }
 
 // Authority consequence: announce and spawn for a late joiner.
-@(gd_half)
+@(gd_hook)
 cave_lobby_player_joined_then :: proc(self: ^CaveLobby, id: knet.Player_Id, rejoin: bool) { ... }
 
 // _process
 _ = cave_lobby_net_frame(self, delta, now_s())
 ```
 
-The half names are the event names (`_seated`, `_welcomed`, `_player_joined`,
+The hook names are the event names (`_seated`, `_welcomed`, `_player_joined`,
 `_player_left`, `_host_left`, `_join_failed`, `_join_denied`, `_kicked`,
 `_backup_target`, `_succession`, `_backup_received`, `_owner_changed`,
 `_blob_changed`, `_stats_updated`, `_profile_changed`, `_state_applied`, `_command_executed`,
@@ -330,21 +330,21 @@ which uses an `entity_` prefix (`_entity_spawned`, `_entity_resynced`,
 while `<game>_entity_spawned` and the typed `<entity>_born` hook run after the
 fields are available. Use `_spawned` for bookkeeping and `_born` for initial
 presentation. On the authority, `kboot.boot_spawn_send` dispatches the born
-event before returning. Each half's parameters correspond positionally to the
+event before returning. Each hook's parameters correspond positionally to the
 event fields; invalid names or signatures are build errors.
 
-An optional `<game>_embodied(self, id)` half runs when an entity type tagged
+An optional `<game>_embodied(self, id)` hook runs when an entity type tagged
 `avatar` is born with the local player's ownership. It covers initial spawn,
 late join, and reconnect reclaim with one typed event.
 
 Generated dispatch checks the role required by each event. An event delivered
 to every role (`player_joined`, `player_left`, `entity_spawned`, `owner_changed`,
-`blob_changed`) may declare a `_then` half for authority-only consequences.
+`blob_changed`) may declare a `_then` hook for authority-only consequences.
 An event restricted to one role is dispatched only while the process has that
 role. For example, a host disconnect can produce two transport signals and
 queue `Ev_Succession` twice in one batch. After the first event changes
 `is_host`, generated dispatch skips the second client-only event. The
-succession half therefore needs no `is_host` check. Declaring `_then` for a
+succession hook therefore needs no `is_host` check. Declaring `_then` for a
 client-only event such as `Ev_Kicked`, or a host-only event such as
 `Ev_Backup_Target`, is a build error.
 
@@ -365,7 +365,7 @@ refusal to the player.
 
 `Ev_Resynced` reports that a known entity received a complete field update,
 such as on interest re-entry or when a snapshot is applied over live state.
-Generated [`<field>_edge` halves](net.md#field-change-edges) reset their stored
+Generated [`<field>_edge` hooks](net.md#field-change-edges) reset their stored
 comparison values without emitting edges. Games with custom edge detection
 can use this event to reset those values or present missed changes as new events.
 
@@ -378,7 +378,7 @@ immediate co-op and tick-scheduled actions:
 - executed: `player`, the addressed fields, `reason`, `seq`, and `model`.
 
 The generated `_command_confirmed`, `_command_rejected`, and
-`_command_executed` halves receive those fields positionally. Reasons are
+`_command_executed` hooks receive those fields positionally. Reasons are
 `Access`, `Rate`, `Malformed`, `Stale`, `Predicate`, or `Timeout`; timeout
 callbacks retain the real sequence, entity, and command. `model` is
 `.Immediate` or `.Scheduled`, identifying the action model directly for games
@@ -630,7 +630,7 @@ fingerprint check.
 
 `Ev_Profile_Changed{player}` fires when a peer's view of another player's row
 changes; local writes do not emit it. The generated
-`<game>_profile_changed(self, player)` half receives those changes, and
+`<game>_profile_changed(self, player)` hook receives those changes, and
 `<game>_profile_changed_then` handles their authority-only consequences. To
 populate the local row from saved game data, use `<game>_seated(self, me)`,
 which runs on every role once per seat taken. `_welcomed` runs only on clients
@@ -691,7 +691,7 @@ The session applies filtering as follows:
   delivery. When an entity enters a peer's interest, the host sends a full
   spawn tuple through the rejoin reconciliation path, updating its fields and
   blob together. This emits `Ev_Resynced`, since the entity already exists on
-  that peer. Generated `<field>_edge` halves reset their comparison values
+  that peer. Generated `<field>_edge` hooks reset their comparison values
   without emitting edges. Custom `seen_*` values should also reset on this
   event; otherwise, earlier damage may appear as new hits on re-entry.
   `hysteresis` widens the exit boundary: entities enter at `radius` and leave
@@ -867,16 +867,16 @@ procedures for POD, `map[POD]POD`, and `[dynamic]POD` data. See
 the callback above.
 
 `kboot.boot_migration` coordinates host migration. The game declares four
-name-paired halves and installs them in `ready`; Kit schedules takeover,
+name-paired hooks and installs them in `ready`; Kit schedules takeover,
 clears the old world, and limits reconnect attempts:
 
 ```odin
-// Declare each callback with @(gd_half); unmatched callbacks fail generation.
-@(gd_half) my_game_backup    :: proc(self: ^G, w: ^knet.Writer)  // host: the campaign blob (wire
+// Declare each callback with @(gd_hook); unmatched callbacks fail generation.
+@(gd_hook) my_game_backup    :: proc(self: ^G, w: ^knet.Writer)  // host: the campaign blob (wire
                                                                  // the generated gd:"backup" writer in)
-@(gd_half) my_game_took_over :: proc(self: ^G, r: ^knet.Reader)  // successor: read the backup and restore game state
-@(gd_half) my_game_wiped     :: proc(self: ^G)                   // every peer: clear pools not managed as entities
-@(gd_half) my_game_migrating :: proc(self: ^G, step: kboot.Migrate_Step, target: string, try: int)
+@(gd_hook) my_game_took_over :: proc(self: ^G, r: ^knet.Reader)  // successor: read the backup and restore game state
+@(gd_hook) my_game_wiped     :: proc(self: ^G)                   // every peer: clear pools not managed as entities
+@(gd_hook) my_game_migrating :: proc(self: ^G, step: kboot.Migrate_Step, target: string, try: int)
 
 // The generated my_game_net_attach installs my_game_succ_hooks.
 // A custom shell may call this after boot_attach:
@@ -887,7 +887,7 @@ On `Ev_Backup_Target`, Kit computes and broadcasts the successor's connection ad
 ([`netgd.Succession`](netgd.md#host-migration):
 `addr:port` on native, a reserved room code on web, allocated once per run).
 On `Ev_Succession`, Kit schedules migration at the end of the generated
-`<snake>_events` call, allowing ordinary event halves to finish against the old
+`<snake>_events` call, allowing ordinary event hooks to finish against the old
 world. The successor then clears that world: the entity table's `_freed` hooks
 empty the per-type maps, and `_wiped` clears the remaining pools. It starts the
 announced transport, calls `session_host_resume`, and passes the game blob to
@@ -898,7 +898,7 @@ the succession event again to trigger another attempt; web connection requests
 are driven by `boot_pump`. `_migrating` reports each connection attempt and
 failure, including a missing successor or exhausted retries. The successor's
 `.Taking_Over` notification is deduplicated when `kill -9` produces two
-disconnect signals. `kboot.boot_take_over`/`boot_chase` remain public for a
+disconnect signals. `kboot.boot_take_over`/`boot_reconnect` remain public for a
 manual Resume button, but refuse to run while the process has a live seat.
 Games managing their own transports, such as Steam, call
 `kboot.boot_succ_config` once to supply the transport configuration.
@@ -1042,8 +1042,8 @@ Presentation runs from `session_tick` or the game's pump after the state
 updates it depends on have completed. The game may drain an event queue or
 receive a scheduled callback:
 
-- **Drained**: `session_poll`'s `Event` union and the generated [event halves](#event-halves-and-generated-dispatch); the SES_APP packages' polls (`comms_poll`, `xfer_poll`, `fire_poll`, `album_poll`), which use [`App_Queue`](#the-riders-queue-appq).
-- **Kit-driven**: generated [`@(gd_event)` presentation](net.md#reliable-presentation-events), generated [`<field>_edge` halves](net.md#field-change-edges) (fired by the presentation pass inside `session_tick`), and `session_present`'s `Later_Proc` (drained on the same clock, interp-delayed).
+- **Drained**: `session_poll`'s `Event` union and the generated [event hooks](#event-hooks-and-generated-dispatch); the SES_APP packages' polls (`comms_poll`, `xfer_poll`, `fire_poll`, `album_poll`), which use [`App_Queue`](#the-riders-queue-appq).
+- **Kit-driven**: generated [`@(gd_event)` presentation](net.md#reliable-presentation-events), generated [`<field>_edge` hooks](net.md#field-change-edges) (fired by the presentation pass inside `session_tick`), and `session_present`'s `Later_Proc` (drained on the same clock, interp-delayed).
 
 Use tier 3 for new features unless they need a required callback result
 (tier 1) or operation-local state (tier 2). Document the specific requirement
@@ -1093,7 +1093,7 @@ when adding a synchronous entry point.
   commands directly and receives neither `Ev_Welcomed` nor
   `Ev_Command_Confirmed`. It does receive `Ev_State_Applied`,
   `Ev_Spawned`/`Ev_Despawned`, and `Ev_Command_Executed`, which presentation
-  code can handle on the host. Use `Ev_Seated` or its `_seated` half to
+  code can handle on the host. Use `Ev_Seated` or its `_seated` hook to
   initialize per-seat metadata on every role. `_welcomed` would initialize
   only clients and require a separate call when the host starts.
 
@@ -1231,7 +1231,7 @@ trade_confirm :: proc(self: ^Trade, by: knet.Player_Id) -> (ok: bool, sealed: bo
 // offered items; an item may have left a bag since the offer was made.
 // Record success or failure in authority state for normal replication.
 // Client prediction changes the trade table, not either inventory.
-@(gd_half)
+@(gd_hook)
 trade_confirm_then :: proc(game: ^MyGame, self: ^Trade, by: knet.Player_Id, sealed: bool) {
 	if !sealed {return}
 	if game_move_offers(game, self) { // validate both bags, then swap
@@ -1303,7 +1303,7 @@ touchpoints:
 6. **Departure cleanup**: remove per-player state through `mark_left`, where
    deduplication windows and interest pairs are also pruned.
 7. **Event union, or the tier above it.** New game-facing events join `Event`, and
-   scriptgen's `SESSION_EVENTS` table if games should get generated halves. If your
+   scriptgen's `SESSION_EVENTS` table if games should get generated hooks. If your
    subsystem instead calls game code, determine which of the
    [three tiers](#three-tiers-of-entry-into-your-code) it belongs to before writing the
    proc type. For `SES_APP` messages, reuse the [relay](#host-relay)

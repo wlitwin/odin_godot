@@ -19,7 +19,7 @@ actor_add :: proc(self: ^Actor, amount: i32) -> (bool, i32) {
     return amount >= 0, amount * 2
 }
 
-@(gd_half)
+@(gd_hook)
 actor_add_then :: proc(self: ^Actor, by: knet.Player_Id, amount, payload: i32) {
     self.local_calls += 1
 }

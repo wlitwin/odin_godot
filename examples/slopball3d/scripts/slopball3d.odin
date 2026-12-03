@@ -171,7 +171,7 @@ slopball3_process :: proc(self: ^Slopball3, delta: f64) {
     // Complete co-op link, traffic, malformed, policy, and rate telemetry.
     kui.netgraph_refresh(&self.netgraph, kboot.boot_net_stats(&self.boot))
 
-    // The game's session event handlers are the @(gd_half) procedures below,
+    // The game's session event handlers are the @(gd_hook) procedures below,
     // matched by name. The generated slopball3_events dispatches each event
     // and applies the role checks.
     slopball3_events(self, events)
@@ -179,7 +179,7 @@ slopball3_process :: proc(self: ^Slopball3, delta: f64) {
 
 // ---- session event handlers -------------------------------------------------
 
-@(gd_half)
+@(gd_hook)
 slopball3_welcomed :: proc(self: ^Slopball3, me: knet.Player_Id) {
     gd.print(fmt.tprintf("SB3_SEATED me=%d", u64(me)))
 }
@@ -187,7 +187,7 @@ slopball3_welcomed :: proc(self: ^Slopball3, me: knet.Player_Id) {
 // Runs on the authority when a player joins: announce the arrival, spawn a
 // kicker for a new player who joins mid-match, and start a scripted match once
 // enough players are seated. The generated dispatch calls it only on the host.
-@(gd_half)
+@(gd_hook)
 slopball3_player_joined_then :: proc(self: ^Slopball3, id: knet.Player_Id, rejoin: bool) {
     if p, ok := ksess.session_player(&self.ses, id); ok {
         kcomms.comms_welcome(&self.comms, id, rejoin, fmt.tprintf("%s takes the pitch", p.name))
@@ -203,7 +203,7 @@ slopball3_player_joined_then :: proc(self: ^Slopball3, id: knet.Player_Id, rejoi
 // A player who leaves keeps their seat, but must not keep the ball: a ball
 // owned by someone who left would freeze mid-air on every screen. Runs on the
 // authority, which takes ball ownership back.
-@(gd_half)
+@(gd_hook)
 slopball3_player_left_then :: proc(self: ^Slopball3, id: knet.Player_Id) {
     if self.ball != nil && ksess.session_owner_of(&self.ses, self.ball_id) == id {
         ksess.session_set_owner(&self.ses, self.ball_id, self.ses.me)
@@ -211,7 +211,7 @@ slopball3_player_left_then :: proc(self: ^Slopball3, id: knet.Player_Id) {
     }
 }
 
-@(gd_half)
+@(gd_hook)
 slopball3_host_left :: proc(self: ^Slopball3) {
     kui.lobby_set_status(&self.boot.ui, "The host left — this match is over")
     gd.print("SB3_HOST_LEFT")
@@ -222,7 +222,7 @@ slopball3_host_left :: proc(self: ^Slopball3) {
 // owner (a late joiner may arrive while a client is simulating it) and show a
 // score already in progress: spawn values set the baseline for
 // ball3_score_edge without firing it.
-@(gd_half)
+@(gd_hook)
 slopball3_entity_spawned :: proc(self: ^Slopball3, id: knet.Net_Id, type: ksess.Entity_Type, owner: knet.Player_Id) {
     if type == KICKER3_TYPE {
         if k, ok := kicker3_of(&self.boot, id); ok {
@@ -247,7 +247,7 @@ slopball3_entity_spawned :: proc(self: ^Slopball3, id: knet.Net_Id, type: ksess.
 
     if id == self.ball_id && self.ball != nil {
         play.puppet3_born(&self.ball.puppet) // place the body from the spawned fields before choosing its simulator
-        seat_ball(self, ksess.session_owner_of(&self.ses, id))
+        set_ball_owner(self, ksess.session_owner_of(&self.ses, id))
 
         if self.ball.score.l != 0 || self.ball.score.r != 0 {
             kui.lobby_set_status(&self.boot.ui, fmt.tprintf("%d — %d", self.ball.score.l, self.ball.score.r))
@@ -257,38 +257,45 @@ slopball3_entity_spawned :: proc(self: ^Slopball3, id: knet.Net_Id, type: ksess.
     gd.print(fmt.tprintf("SB3_SPAWN id=%d mine=%v", u32(id), owner == self.ses.me))
 }
 
-@(gd_half)
+@(gd_hook)
 slopball3_owner_changed :: proc(self: ^Slopball3, id: knet.Net_Id, owner: knet.Player_Id, prev: knet.Player_Id) {
     _ = prev
 
     if id == self.ball_id {
-        seat_ball(self, owner)
+        set_ball_owner(self, owner)
         gd.print(fmt.tprintf("SB3_BALL_OWNER player=%d", u64(owner)))
     }
 }
 
-@(gd_half)
+@(gd_hook)
 slopball3_join_denied :: proc(self: ^Slopball3, reason: ksess.Deny_Reason) {
     gd.print(fmt.tprintf("SB3_DENIED reason=%v", reason))
 }
 
-@(gd_half)
+@(gd_hook)
 slopball3_join_failed :: proc(self: ^Slopball3) {
     gd.print("SB3_JOIN_FAILED")
 }
 
-// seat_ball hands the ball's simulation to `owner`: that peer's physics solver
+// set_ball_owner hands the ball's simulation to `owner`: that peer's physics solver
 // runs the body, and every other peer freezes it and follows the stream.
-seat_ball :: proc(self: ^Slopball3, owner: knet.Player_Id) {
+set_ball_owner :: proc(self: ^Slopball3, owner: knet.Player_Id) {
     if self.ball == nil {
         return
     }
 
     p := self.ball.puppet.pos
     gd.print(
-        fmt.tprintf("SB3_SEAT owner=%d mine=%v x=%.2f y=%.2f z=%.2f", u64(owner), owner == self.ses.me, p.x, p.y, p.z),
+        fmt.tprintf(
+            "SB3_BALL_OWNER owner=%d mine=%v x=%.2f y=%.2f z=%.2f",
+            u64(owner),
+            owner == self.ses.me,
+            p.x,
+            p.y,
+            p.z,
+        ),
     )
-    play.puppet3_seat(&self.ball.puppet, owner == self.ses.me)
+    play.puppet3_set_owned(&self.ball.puppet, owner == self.ses.me)
 }
 
 // Runs on every peer when the replicated score changes, so goals and the match
@@ -296,7 +303,7 @@ seat_ball :: proc(self: ^Slopball3, owner: knet.Player_Id) {
 // that changes both a team's count and `won` fires this once with the whole old
 // and new values. A late joiner's initial score (say 3-2) sets the baseline
 // without firing it; slopball3_entity_spawned above shows it instead.
-@(gd_half)
+@(gd_hook)
 ball3_score_edge :: proc(g: ^Slopball3, self: ^Ball3, old, new: Score) {
     if new.l != old.l || new.r != old.r {
         kui.lobby_set_status(&g.boot.ui, fmt.tprintf("%d — %d", new.l, new.r))

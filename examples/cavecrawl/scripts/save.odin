@@ -28,13 +28,13 @@ save_path :: proc() -> string {
         return p
     }
 
-    return "user://cave_save.fslp"
+    return "user://cave.save"
 }
 
 // Host only; Kit's migration support calls it for every backup. Each backup
 // sent to the designated holder carries the same campaign bytes a save file
 // does, so a takeover resumes the whole run, not just its entities.
-@(gd_half)
+@(gd_hook)
 cave_lobby_backup :: proc(self: ^CaveLobby, w: ^knet.Writer) {
     if !self.started {
         return
@@ -195,7 +195,7 @@ cave_lobby_on_takeover :: proc(self: ^CaveLobby) {
 // blob back, look up the stat columns again (by name; never declare them
 // twice), and announce the new host. Failures are reported through
 // cave_lobby_migrating.
-@(gd_half)
+@(gd_hook)
 cave_lobby_took_over :: proc(self: ^CaveLobby, r: ^knet.Reader) {
     if !cave_lobby_backup_read(self, r) {
         gd.print("CAVE_TAKEOVER_FAIL blob")

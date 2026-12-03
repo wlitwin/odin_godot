@@ -281,7 +281,7 @@ script_needs :: proc(s: ^Script) -> (n: Gen_Needs) {
     has_lane_wiring :=
         len(s.input_classes) > 0 || s.step.proc_name != "" || (s.step_auth.proc_name != "" && !s.step_boot)
     n.ksim = s.tick.proc_name != "" || len(s.block_ticks) > 0 || ticked_entities || has_lane_wiring
-    // Any declared migration half pulls kboot (the hooks table + the events-tail
+    // Any declared migration hook pulls kboot (the hooks table + the events-tail
     // drain) and ksess (the events proc's signature).
     has_succ := s.succ_backup != "" || s.succ_took_over != "" || s.succ_wiped != "" || s.succ_migrating != ""
     coop_commands := len(s.commands) > 0 && s.tick.proc_name == "" && len(s.block_ticks) == 0
@@ -296,7 +296,7 @@ script_needs :: proc(s: ^Script) -> (n: Gen_Needs) {
         has_lane_wiring ||
         len(s.std_forwards) > 0 ||
         s.step_boot ||
-        len(s.event_halves) > 0 ||
+        len(s.event_hooks) > 0 ||
         has_succ ||
         s.profile_code != "" ||
         len(s.messages) > 0 ||
@@ -2006,7 +2006,7 @@ emit_registration :: proc(b: ^strings.Builder, s: ^Script) {
 
             for f in s.facts {
                 fmt.sbprintf(b, "// Announce %q — call it where the sim discovers the event (the world\n", f.name)
-                w(b, "// pass, or an authority-only half). The door holds every gate: the\n")
+                w(b, "// pass, or an authority-only hook). The door holds every gate: the\n")
                 w(b, "// authority broadcasts to watching screens (they fire on the watch\n")
                 w(b, "// clock, beside the delayed avatar), the causer's live pass fires now\n")
                 w(b, "// (mine=true), a resim replay never re-fires, and screens with no part\n")
@@ -2138,7 +2138,7 @@ emit_registration :: proc(b: ^strings.Builder, s: ^Script) {
 
                 w(b, "}\n\n")
                 // The decode thunk (the lane's fact table): SIM_FACT bytes →
-                // typed args → the half, fired when the watch clock arrives.
+                // typed args → the hook, fired when the watch clock arrives.
                 fmt.sbprintf(
                     b,
                     "@(private = \"file\")\n_%s_fact_%s :: proc(entity: rawptr, lane: ^ksim.Lane, mine: bool, args: []u8) {{\n",
@@ -2242,7 +2242,7 @@ emit_registration :: proc(b: ^strings.Builder, s: ^Script) {
     // pass in ONE generated proc — the call site is role-free (`<snake>_step(self,
     // ticks)` with boot_pump's ticks, every peer; clients no-op). The edge pass
     // runs HERE because the authored pass mutates after boot_pump's automatic
-    // one — a half that MOVES something the next tick reads must not land a
+    // one — a hook that MOVES something the next tick reads must not land a
     // frame late (the pass is idempotent: everyone else pays a memcmp).
     if s.step_boot {
         fmt.sbprintf(
@@ -2272,10 +2272,10 @@ emit_registration :: proc(b: ^strings.Builder, s: ^Script) {
         )
     }
 
-    // ---- session-event dispatch: the declared halves, switched by nobody ----
+    // ---- session-event dispatch: the declared hooks, switched by nobody ----
     // One generated proc replaces the game shell's event-drain switch: each
-    // declared `<game>_<event>` half fires wherever the event fires, and each
-    // `_then` half fires on the AUTHORITY alone — the role gates live here,
+    // declared `<game>_<event>` hook fires wherever the event fires, and each
+    // `_then` hook fires on the AUTHORITY alone — the role gates live here,
     // never in game code. Single-role events get their annotation enforced at
     // dispatch too: a (client) event queued just BEFORE a takeover flipped
     // is_host dies at the gate instead of re-running takeover code (the double
@@ -2291,19 +2291,19 @@ emit_registration :: proc(b: ^strings.Builder, s: ^Script) {
         }
     }
 
-    if len(s.event_halves) > 0 || has_succ || has_born {
+    if len(s.event_hooks) > 0 || has_succ || has_born {
         fmt.sbprintf(
             b,
-            "// Dispatch this frame's session events to the class's declared halves\n" +
+            "// Dispatch this frame's session events to the class's declared hooks\n" +
             "// (role gates generated: client-only events skip a host — a takeover\n" +
-            "// mid-batch kills the stale re-fire — and `_then` halves fire on the\n" +
+            "// mid-batch kills the stale re-fire — and `_then` hooks fire on the\n" +
             "// authority alone).\n" +
             "%s_events :: proc(self: ^%s, events: []ksess.Event) {{\n",
             snake,
             cls,
         )
 
-        if len(s.event_halves) == 0 && !has_born {
+        if len(s.event_hooks) == 0 && !has_born {
             w(b, "\t_ = events\n")
         } else {
             w(b, "\tfor ev in events {\n\t\t#partial switch e in ev {\n")
@@ -2313,9 +2313,9 @@ emit_registration :: proc(b: ^strings.Builder, s: ^Script) {
             // THE BORN ARM, typed: Ev_Spawned means the fields are SET — resolve
             // the entity through the census and hand it to its kind's `<t>_born`
             // (the dress every game used to write as a type-switch in its
-            // untyped entity_spawned half), then the embodied latch: an AVATAR
+            // untyped entity_spawned hook), then the embodied latch: an AVATAR
             // kind of MINE was born — my spawn, my drop-in, my reconnect
-            // reclaiming its standing body. A declared untyped half still runs,
+            // reclaiming its standing body. A declared untyped hook still runs,
             // after the typed dispatch (merged below into this same arm).
             w(b, "\t\tcase ksess.Ev_Spawned:\n")
             emitted_switch := false
@@ -2393,9 +2393,9 @@ emit_registration :: proc(b: ^strings.Builder, s: ^Script) {
                 )
             }
 
-            // The declared untyped half, folded into this arm (two case arms on
+            // The declared untyped hook, folded into this arm (two case arms on
             // one variant would not compile).
-            for h in s.event_halves {
+            for h in s.event_hooks {
                 if SESSION_EVENTS[h.ev].variant != "Ev_Spawned" {
                     continue
                 }
@@ -2423,7 +2423,7 @@ emit_registration :: proc(b: ^strings.Builder, s: ^Script) {
             }
         }
 
-        for h in s.event_halves {
+        for h in s.event_hooks {
             if has_born && SESSION_EVENTS[h.ev].variant == "Ev_Spawned" {
                 continue
             } // folded into the born arm above
@@ -2478,25 +2478,26 @@ emit_registration :: proc(b: ^strings.Builder, s: ^Script) {
             }
         }
 
-        if len(s.event_halves) > 0 || has_born {
+        if len(s.event_hooks) > 0 || has_born {
             w(b, "\t\t}\n\t}\n")
         }
 
         if has_succ {
             // The migration drain: boot_pump only NOTED a succession; the
-            // mechanics run here, AFTER the words halves saw the old world.
+            // mechanics run here, AFTER the game's hooks saw the old world.
             fmt.sbprintf(b, "\tkboot.boot_migrate_pending(&self.%s)\n", s.boot_field)
         }
 
         w(b, "}\n\n")
     }
 
-    // ---- host migration: the declared halves -> kboot.boot_migration's table ----
-    // The dance itself is the kit's (kit/boot/succession.odin): the torch on
-    // Ev_Backup_Target, the takeover/chase fork, the census-driven wipe, the
-    // chase caps and latches. These thunks are the game's four seams.
+    // ---- host migration: the declared hooks -> kboot.boot_migration's table ----
+    // The dance itself is the kit's (kit/boot/succession.odin): the successor
+    // announcement on Ev_Backup_Target, the takeover/reconnect fork, the
+    // census-driven wipe, the reconnect limits and latches. These thunks are
+    // the game's four seams.
     if has_succ {
-        w(b, "// ---- host migration (the `_backup`/`_took_over`/`_wiped`/`_migrating` halves) ----\n\n")
+        w(b, "// ---- host migration (the `_backup`/`_took_over`/`_wiped`/`_migrating` hooks) ----\n\n")
 
         if s.succ_backup != "" {
             fmt.sbprintf(
@@ -2543,7 +2544,7 @@ emit_registration :: proc(b: ^strings.Builder, s: ^Script) {
             "// The migration hook table — the generated net facade installs it. A custom\n" +
             "// shell passes it to kboot.boot_migration(&self.%s, self, %s_succ_hooks)\n" +
             "// in ready, after boot_attach. Arms off the SESSION's backup\n" +
-            "// config; the halves only supply bytes and words.\n",
+            "// config; the hooks only supply bytes and words.\n",
             s.boot_field,
             snake,
         )
@@ -2692,10 +2693,10 @@ emit_registration :: proc(b: ^strings.Builder, s: ^Script) {
         // to boot in one typed call — the dispatcher is what lets the AUTHORITY's
         // own spawns be born at the send (boot_born: `<game>_entity_spawned`
         // fires inside boot_spawn_send, not from the next pump's batch). A class
-        // that declares no session-event halves has no dispatcher to hand over;
+        // that declares no session-event hooks has no dispatcher to hand over;
         // it passes nil and keeps the queue path (nothing to dress at born).
         has_events :=
-            len(s.event_halves) > 0 ||
+            len(s.event_hooks) > 0 ||
             s.succ_backup != "" ||
             s.succ_took_over != "" ||
             s.succ_wiped != "" ||
@@ -2970,7 +2971,7 @@ emit_registration :: proc(b: ^strings.Builder, s: ^Script) {
             }
         }
 
-        has_net_events := len(s.event_halves) > 0 || has_succ || s.embodied != ""
+        has_net_events := len(s.event_hooks) > 0 || has_succ || s.embodied != ""
 
         for e in s.entities {
             if entity_born_arm(e) {
@@ -3139,13 +3140,13 @@ emit_registration :: proc(b: ^strings.Builder, s: ^Script) {
         }
     }
 
-    // Generated acid probes — the driver's window into replicated state
+    // Generated test probes — the driver's window into replicated state
     // (resolve_probes): probe_<kind>_<field>(id) with 0 = mine, plus
     // probe_<kind>_count() / probe_my_<kind>(). Registered @(gd_method)s, so
     // driver.gd reads what this peer SEES with no hand-written queries file;
     // a hand-written proc wearing a probe's name suppressed it upstream.
     if len(s.probes) > 0 {
-        w(b, "// ---- generated acid probes (the test driver's replicated-state window) ----\n\n")
+        w(b, "// ---- generated test probes (the test driver's replicated-state window) ----\n\n")
 
         for p in s.probes {
             upper_t := strings.to_upper(p.tsnake)

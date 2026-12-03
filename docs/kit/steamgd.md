@@ -112,7 +112,7 @@ Three `Transport` callbacks are nil in the current Steam integration:
 - `address`: there is no verified way to ask which steam id is behind a multiplayer peer.
   Without a verified mapping, host migration cannot identify a successor.
   `rendezvous` is therefore `.None`, and host migration is disabled on Steam;
-  `succession_torch` reports this once with the transport name. Some GodotSteam
+  `succession_announce` reports this once with the transport name. Some GodotSteam
   builds expose peer-to-Steam-id mapping, but this repository has not verified
   it against a running Steam client and extension. Enabling migration requires
   implementing `address` against a real build, adding the `Rendezvous_Kind`

@@ -13,7 +13,7 @@ def sources():
     return dict(sorted((str(p.relative_to(repo)),sha(p)) for root in roots for p in (repo/root).rglob('*') if p.is_file() and p.suffix in ('.odin','.py') and '__pycache__' not in p.parts))
 before=sources();(out/'sources-before.json').write_text(json.dumps(before,sort_keys=True)+'\n')
 argv=['nix','develop',str(repo),'--command','odin','test',str(repo/'tests/box3d_soak/kit/input_admission/confirmed_controls'),'-collection:godot='+str(repo),'-define:ODIN_TEST_THREADS=1','-define:BOX3D_LIBRARY='+str(native),'-o:speed','-debug','-extra-linker-flags:-lc++','-keep-executable','-out:'+str(out/'confirmed-controls')]
-argv+=['-custom-attribute:'+n for n in ['gd_method','gd_connect','gd_rpc','gd_command','gd_tick','gd_input','gd_sample','gd_step','gd_event','gd_half','gd_message']]
+argv+=['-custom-attribute:'+n for n in ['gd_method','gd_connect','gd_rpc','gd_command','gd_tick','gd_input','gd_sample','gd_step','gd_event','gd_hook','gd_message']]
 with (out/'test.log').open('x') as log:run=subprocess.run(argv,cwd=out,stdout=log,stderr=subprocess.STDOUT)
 after=sources();(out/'sources-after.json').write_text(json.dumps(after,sort_keys=True)+'\n')
 validation=dict(ran=False,passed=False)

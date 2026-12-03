@@ -74,7 +74,7 @@ Gunner :: struct {
 // lane_present); without that call every line would print lag=1 and the test
 // would fail. Clients are excluded on purpose: their hp arrives over the
 // network, a different path with nothing to be early or late about.
-@(gd_half)
+@(gd_hook)
 gunner_hp_edge :: proc(g: ^Quickdraw, self: ^Gunner, old, new: i32) {
     if new < old {
         self.flash_ttl = 0.25

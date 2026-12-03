@@ -1,10 +1,10 @@
 package kit_net
 
 // edge — delta-lane CHANGE presentation: the machinery behind the generated
-// `<class>_<field>_edge` halves. Deltas carry state; one-shot reactions (the
+// `<class>_<field>_edge` hooks. Deltas carry state; one-shot reactions (the
 // hurt flash, the goal horn, the floor fanfare) need the TRANSITION — and
 // every game used to hand-roll it: a `seen_*` scratch mirror, a compare in
-// some per-frame proc, and the re-seed-on-resync footgun beside it. The half
+// some per-frame proc, and the re-seed-on-resync footgun beside it. The hook
 // replaces all three: declare a plain proc named for the field and the
 // machinery owns the mirror, the compare, and the resync rule.
 //
@@ -13,12 +13,12 @@ package kit_net
 //   * NET CHANGE PER FRAME, never per apply. A predicting client legitimately
 //     writes a delta-lane field several times inside one frame (optimistic
 //     apply, reject-truth, the replay reconcile's unwind→apply→replay) — the
-//     half fires once, on what actually changed since the last frame, or not
+//     hook fires once, on what actually changed since the last frame, or not
 //     at all when the churn cancels out.
 //   * THE DIFF ATOM IS THE FIELD. A tagged POD struct or fixed array is one
 //     field (one dirty bit, one wire unit) — so fields that must edge
 //     TOGETHER (a scoreboard's l/r/won) are co-located into one struct and
-//     receive one half with the whole old/new value: the grouping knob is the
+//     receive one hook with the whole old/new value: the grouping knob is the
 //     data model, not a framework mode.
 //   * FIRST SIGHT SEEDS, RESYNC RE-SEEDS — silently. Spawn-time values are a
 //     baseline, not an edge; a wholesale catch-up (interest re-entry, a
@@ -35,7 +35,7 @@ package kit_net
 
 import "core:mem"
 
-// One generated edge half: cast, deref old, call the author's proc with the
+// One generated edge hook: cast, deref old, call the author's proc with the
 // game pointer (the factory's user — the same `game` every `_then` receives).
 Edge_Thunk :: proc(entity: rawptr, game: rawptr, old: rawptr)
 
@@ -68,7 +68,7 @@ edge_capture :: proc(e: ^Registry_Entry) {
     }
 }
 
-// A deferred fire: game code runs AFTER the walk — a half may spawn or
+// A deferred fire: game code runs AFTER the walk — a hook may spawn or
 // despawn entities, and firing mid-iteration would mutate the map under us.
 @(private = "file")
 Edge_Fire :: struct {
@@ -78,7 +78,7 @@ Edge_Fire :: struct {
 }
 
 // The per-frame pass: diff every edge-declaring entity against its mirror,
-// commit, then fire the halves for what changed — in descriptor order per
+// commit, then fire the hooks for what changed — in descriptor order per
 // entity. Call once per frame with the game pointer (the session drives this
 // at the end of session_tick, host and client alike: the authority's own
 // mutations edge the same way, zero role branches). Returns fires.
@@ -107,7 +107,7 @@ registry_edges_tick :: proc(reg: ^Registry, game: rawptr) -> int {
                 old := make([]u8, f.size, context.temp_allocator)
                 copy(old, e.edge_shadow[off:off + f.size])
                 append(&fires, Edge_Fire{id = e.id, edge = i, old = old})
-                // Commit BEFORE firing: a half that mutates its own field
+                // Commit BEFORE firing: a hook that mutates its own field
                 // simply edges again next frame, never re-enters this one.
                 copy(e.edge_shadow[off:off + f.size], cur[:f.size])
             }
@@ -120,7 +120,7 @@ registry_edges_tick :: proc(reg: ^Registry, game: rawptr) -> int {
         e, ok := &reg.entries[fr.id]
 
         if !ok || fr.edge >= len(e.set.edges) {
-            continue // an earlier half despawned it: nothing left to present on
+            continue // an earlier hook despawned it: nothing left to present on
         }
 
         e.set.edges[fr.edge].fire(e.entity, game, raw_data(fr.old))

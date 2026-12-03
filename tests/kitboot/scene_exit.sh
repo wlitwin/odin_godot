@@ -118,5 +118,5 @@ if rg -q 'SCRIPT ERROR|ERROR:|instances were leaked|resources still in use' "$wo
 	exit 1
 fi
 odin check "$project/scripts" -collection:godot="$ROOT" -target:freestanding_wasm32 -no-entry-point \
-	-custom-attribute:gd_method -custom-attribute:gd_half \
+	-custom-attribute:gd_method -custom-attribute:gd_hook \
 	-custom-attribute:gd_input -custom-attribute:gd_tick -custom-attribute:gd_sample

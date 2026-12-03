@@ -11,7 +11,7 @@ import kboot "godot:kit/boot"
 import knet "godot:kit/net"
 import ksess "godot:kit/session"
 
-@(gd_half)
+@(gd_hook)
 kicker3_spawned :: proc(game: ^Slopball3, self: ^Kicker3, id: knet.Net_Id, owner: knet.Player_Id) {
     game.kickers[id] = self
 
@@ -28,7 +28,7 @@ kicker3_spawned :: proc(game: ^Slopball3, self: ^Kicker3, id: knet.Net_Id, owner
     }
 }
 
-@(gd_half)
+@(gd_hook)
 kicker3_freed :: proc(game: ^Slopball3, self: ^Kicker3, id: knet.Net_Id) {
     if self == game.me_kick {
         game.me_kick = nil
@@ -37,13 +37,13 @@ kicker3_freed :: proc(game: ^Slopball3, self: ^Kicker3, id: knet.Net_Id) {
     delete_key(&game.kickers, id)
 }
 
-@(gd_half)
+@(gd_hook)
 ball3_spawned :: proc(game: ^Slopball3, self: ^Ball3, id: knet.Net_Id, owner: knet.Player_Id) {
     game.ball = self
     game.ball_id = id
 }
 
-@(gd_half)
+@(gd_hook)
 ball3_freed :: proc(game: ^Slopball3, self: ^Ball3, id: knet.Net_Id) {
     if game.ball_id == id {
         game.ball = nil
@@ -61,7 +61,7 @@ spawn_world :: proc(self: ^Slopball3) {
     ball, bid := ball3_spawn(&self.boot, owner = self.ses.me) // typed spawn generated from the entity tag
     ball.puppet.pos = {PITCH_W / 2, BALL_REST_Y, PITCH_D / 2}
     kboot.boot_spawn_send(&self.boot, bid)
-    seat_ball(self, self.ses.me)
+    set_ball_owner(self, self.ses.me)
     self.kickoff_at = now_s() + KICKOFF_HOLD
 
     for _, p in self.ses.players {

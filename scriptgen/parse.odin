@@ -2146,7 +2146,7 @@ scan_bound_procs :: proc(s: ^Script, path, src: string, file: ^ast.File) {
         // below: that chain takes the FIRST matching attribute and stops, so
         // a second primary would be silently inert — @(gd_tick) riding a
         // @(gd_command) parsed as just a command, its tick never scheduled.
-        // The paired halves already refuse double claims (one owner per
+        // The paired hooks already refuse double claims (one owner per
         // name); primaries follow the same rule.
         kit_primaries := [?]string{"gd_command", "gd_tick", "gd_sample", "gd_step"}
         worn_count := 0
@@ -2232,7 +2232,7 @@ scan_bound_procs :: proc(s: ^Script, path, src: string, file: ^ast.File) {
             continue
         }
 
-        // `@(gd_sample)` / `@(gd_step[="authority"])` — the lane's GAME half:
+        // `@(gd_sample)` / `@(gd_step[="authority"])` — the procs the game writes for the lane:
         // the device read and the world pass. Never Godot methods: the
         // generated `<snake>_lane_init` wiring is their only caller.
         if has_attr(vd, "gd_sample") {
@@ -2444,7 +2444,7 @@ validate_script :: proc(s: ^Script) {
 // ---------------------------------------------------------------------------
 // Consequence pairing: `<wrapper>_then` (verbs-and-consequences)
 //
-// A command's cross-entity half used to live in the untyped command hook —
+// A command's cross-entity work used to live in the untyped command hook —
 // a switch on (entity type, cmd index) reading scratch fields the verb left
 // behind. The name-paired consequence replaces that: declare a plain proc
 // named after the command's WRAPPER plus `_then` and scriptgen threads it the
@@ -2458,7 +2458,7 @@ validate_script :: proc(s: ^Script) {
 // Composed commands pair on the hoisted name (`runner_weapon_fire_then`), so
 // a block ships the verb and the game keeps the consequence — no index keying.
 
-Half_Candidate :: struct {
+Hook_Candidate :: struct {
     name:    string,
     path:    string,
     line:    int,
@@ -2469,10 +2469,10 @@ Half_Candidate :: struct {
     claimed: bool, // some resolve_* pass wired it — an unclaimed survivor is a build error
 }
 
-// Collect every `@(gd_half)` in one parsed file. Pairing happens in the
+// Collect every `@(gd_hook)` in one parsed file. Pairing happens in the
 // resolve_* passes once every script's command table, replicate lanes and
 // entity tags are known; each claims the names it actually wires, and
-// check_unpaired_halves turns every survivor into an error.
+// check_unpaired_hooks turns every survivor into an error.
 //
 // THE ATTRIBUTE DECLARES PRESENCE; THE NAME STILL DECIDES THE PAIRING.
 // `gunner_buy_then` pairs with `gunner_buy`'s wrapper and `spelunker_hp_edge`
@@ -2484,10 +2484,10 @@ Half_Candidate :: struct {
 // the unclaimed sweep saw it and guessed; a bad SUFFIX (`gunner_buy_after` for
 // `gunner_buy_then`) wore nothing, so NOTHING looked at it — not scriptgen,
 // and not Odin, which does not flag an unused package-level proc — and the
-// half silently never fired. Defending the first case cost ~600 lines of
+// hook silently never fired. Defending the first case cost ~600 lines of
 // heuristics, and it still could not reach the second. A DECLARED intent can
 // be checked against nothing at all: claimed, or a build error.
-scan_half_procs :: proc(idx: ^map[string]Half_Candidate, path, src: string, file: ^ast.File) {
+scan_hook_procs :: proc(idx: ^map[string]Hook_Candidate, path, src: string, file: ^ast.File) {
     for decl in file.decls {
         vd, ok := decl.derived.(^ast.Value_Decl)
 
@@ -2511,14 +2511,14 @@ scan_half_procs :: proc(idx: ^map[string]Half_Candidate, path, src: string, file
             continue
         }
 
-        if !has_attr(vd, "gd_half") {
+        if !has_attr(vd, "gd_hook") {
             continue
         }
 
-        if v, _ := attr_value(vd, "gd_half"); v != "" {
+        if v, _ := attr_value(vd, "gd_hook"); v != "" {
             error_at(
                 Loc{path, name_ident.pos.line},
-                "%s: @(gd_half) takes no config — the NAME says what it pairs with, which is the only thing there is to configure",
+                "%s: @(gd_hook) takes no config — the NAME says what it pairs with, which is the only thing there is to configure",
                 name_ident.name,
             )
             continue
@@ -2526,14 +2526,14 @@ scan_half_procs :: proc(idx: ^map[string]Half_Candidate, path, src: string, file
 
         // @(gd_event) is the other side of the line: it DECLARES a presentation
         // door (scriptgen generates its announce proc and claims a wire id) and
-        // merely requires its bearer be named `<event>_fx`. A half
+        // merely requires its bearer be named `<event>_fx`. A hook
         // declares nothing and generates nothing. Wearing both would ask
         // event resolution to build a door and the unpaired sweep to demand a
         // partner for the same proc, so it is refused rather than resolved.
         if has_attr(vd, "gd_event") {
             error_at(
                 Loc{path, name_ident.pos.line},
-                "%s: @(gd_event) declares the presentation door, while @(gd_half) pairs with a declaration made elsewhere. Drop @(gd_half): the `_fx` name is gd_event's own shape rule",
+                "%s: @(gd_event) declares the presentation door, while @(gd_hook) pairs with a declaration made elsewhere. Drop @(gd_hook): the `_fx` name is gd_event's own shape rule",
                 name_ident.name,
             )
             continue
@@ -2543,7 +2543,7 @@ scan_half_procs :: proc(idx: ^map[string]Half_Candidate, path, src: string, file
             continue
         }
 
-        idx[name_ident.name] = Half_Candidate {
+        idx[name_ident.name] = Hook_Candidate {
             name    = name_ident.name,
             path    = path,
             line    = name_ident.pos.line,
@@ -2560,7 +2560,7 @@ scan_half_procs :: proc(idx: ^map[string]Half_Candidate, path, src: string, file
 // not a proc that silently never fires (the exact bug class the pairing kills).
 resolve_then :: proc(
     s: ^Script,
-    idx: ^map[string]Half_Candidate,
+    idx: ^map[string]Hook_Candidate,
     procs: map[string]Proc_Site,
     warn_missing: bool = true,
 ) {
@@ -2573,7 +2573,7 @@ resolve_then :: proc(
             // The consequence was WRITTEN and never declared — a stronger
             // statement than the payload warning below, which only suspects a
             // consequence is missing. Suppresses it: they are the same proc.
-            if demand_half(
+            if demand_hook(
                 procs,
                 then_name,
                 fmt.tprintf("%s's consequence, run on the authority right after the verb applies", wrapper),
@@ -2715,14 +2715,14 @@ resolve_then :: proc(
     }
 }
 
-// After every script resolved: a `@(gd_half)` that nothing claimed. The
+// After every script resolved: a `@(gd_hook)` that nothing claimed. The
 // attribute is a PROMISE that this proc pairs with a declaration somewhere, so
-// a survivor of the resolve_* passes is a half that would silently never fire
+// a survivor of the resolve_* passes is a hook that would silently never fire
 // — the exact bug class the pairing exists to kill — and it is an error with
 // the real names spelled out beside it.
 //
 // WHAT THIS REPLACED, and why the replacement is smaller AND stronger. When
-// halves were collected by SUFFIX, "did the author mean to pair?" had to be
+// hooks were collected by SUFFIX, "did the author mean to pair?" had to be
 // GUESSED: ~600 lines that indexed every proc wearing one of ~30 reserved
 // suffixes, walked its ^Struct params, asked whether its prefix was within one
 // edit of a script's snake, and only then spoke — four per-family hint
@@ -2733,7 +2733,7 @@ resolve_then :: proc(
 // suffix was indexed by nothing and Odin does not flag an unused package-level
 // proc. The gate is now arithmetic — claimed, or not — so the message spends
 // its whole budget on the FIX instead of on deciding whether to speak.
-check_unpaired_halves :: proc(idx: ^map[string]Half_Candidate, scripts: []^Script, by_struct: map[string]^Script) {
+check_unpaired_hooks :: proc(idx: ^map[string]Hook_Candidate, scripts: []^Script, by_struct: map[string]^Script) {
     by_snake := make(map[string]^Script, context.temp_allocator)
 
     for s in scripts {
@@ -2753,7 +2753,7 @@ check_unpaired_halves :: proc(idx: ^map[string]Half_Candidate, scripts: []^Scrip
         // The census hooks are the one mispairing whose fix is not a rename:
         // `<target>_spawned`/`_freed` key on the ENTITY-TAGGED struct, so a
         // hook beside an untagged target is a missing `entity=Name:id`, not a
-        // typo. Matched on the exact snake, so it never fires on a half that
+        // typo. Matched on the exact snake, so it never fires on a hook that
         // merely resembles one (`cave_lobby_entity_spawned`, the session
         // event, trims to a prefix no script bears).
         hook := false
@@ -2765,7 +2765,7 @@ check_unpaired_halves :: proc(idx: ^map[string]Half_Candidate, scripts: []^Scrip
 
             t, known := by_snake[strings.trim_suffix(name, suffix)]
 
-            // `<game>_seated` on a game shell is the session-event half, not
+            // `<game>_seated` on a game shell is the session-event hook, not
             // an avatar procedure; the general message below covers it.
             if !known || (suffix == "_seated" && t.boot_field != "") {
                 continue
@@ -2786,7 +2786,7 @@ check_unpaired_halves :: proc(idx: ^map[string]Half_Candidate, scripts: []^Scrip
 
             error_at(
                 loc,
-                "@(gd_half) %q is %s's %s, but no scene field declares `entity=Name:id` for %s — the entity table is what dispatches it, so it would never fire. Tag the scene export, or rename the proc.",
+                "@(gd_hook) %q is %s's %s, but no scene field declares `entity=Name:id` for %s — the entity table is what dispatches it, so it would never fire. Tag the scene export, or rename the proc.",
                 name,
                 t.struct_name,
                 role,
@@ -2800,10 +2800,10 @@ check_unpaired_halves :: proc(idx: ^map[string]Half_Candidate, scripts: []^Scrip
             continue
         }
 
-        // The classes this half actually touches (its ^Struct params). This is
+        // The classes this hook actually touches (its ^Struct params). This is
         // the deleted hints' target-listing kept whole — it is EXACT (a param
         // type, not a spelling guess), and only the edit-distance gate that
-        // used to sit in front of it is gone. A declared half always speaks;
+        // used to sit in front of it is gone. A declared hook always speaks;
         // the params only decide what it is shown.
         targets := make([dynamic]^Script, context.temp_allocator)
 
@@ -2839,15 +2839,15 @@ check_unpaired_halves :: proc(idx: ^map[string]Half_Candidate, scripts: []^Scrip
         if len(targets) == 0 {
             error_at(
                 loc,
-                "@(gd_half) %q pairs with nothing, and it names no script class — every half is written against the class it pairs on (`self: ^Gunner`, or `game: ^Quickdraw, self: ^Gunner`). Give it that parameter and the name that class expects, or drop @(gd_half) if this proc is not a half.",
+                "@(gd_hook) %q pairs with nothing, and it names no script class — every hook is written against the class it pairs on (`self: ^Gunner`, or `game: ^Quickdraw, self: ^Gunner`). Give it that parameter and the name that class expects, or drop @(gd_hook) if this proc is not a hook.",
                 name,
             )
             continue
         }
 
-        // Every half's shape is `(game: ^Shell, self: ^Class, …)` or the
+        // Every hook's shape is `(game: ^Shell, self: ^Class, …)` or the
         // game-less `(self: ^Class, …)` — so when two classes are named, the
-        // LEADING one is the context handle and the rest is what the half pairs
+        // LEADING one is the context handle and the rest is what the hook pairs
         // on. Dropping it is positional, not a guess, and it is the difference
         // between "Gunner pairs: gunner_buy_then, …" and that same answer
         // buried under the shell's thirty-odd session-event names.
@@ -2865,7 +2865,7 @@ check_unpaired_halves :: proc(idx: ^map[string]Half_Candidate, scripts: []^Scrip
 
         error_at(
             loc,
-            "@(gd_half) %q pairs with nothing — it would silently never fire. %s. Rename it to the half you meant, or drop @(gd_half) if this proc is not a half.",
+            "@(gd_hook) %q pairs with nothing — it would silently never fire. %s. Rename it to the hook you meant, or drop @(gd_hook) if this proc is not a hook.",
             name,
             strings.join(surfaces[:], "; ", context.temp_allocator),
         )
@@ -2873,13 +2873,13 @@ check_unpaired_halves :: proc(idx: ^map[string]Half_Candidate, scripts: []^Scrip
 }
 
 // Every pairing name `t` really offers, comma-joined — the fix material an
-// unpaired half is shown. Nothing here is a guess: each entry is a name some
+// unpaired hook is shown. Nothing here is a guess: each entry is a name some
 // resolve_* pass would claim TODAY, read off the same declarations that pass
 // reads (the command table, the tick, the delta lane, the entity tags, the
 // shell's session and migration seams). The four per-family hint builders this
 // replaces each listed ONE family, so the help an author got was only ever as
 // good as the suffix they happened to type — which is precisely the assumption
-// `@(gd_half)` retires.
+// `@(gd_hook)` retires.
 @(private = "file")
 pairing_surface :: proc(t: ^Script, scripts: []^Script) -> string {
     names := make([dynamic]string, context.temp_allocator)
@@ -2890,7 +2890,7 @@ pairing_surface :: proc(t: ^Script, scripts: []^Script) -> string {
         wrapper := len(cmd.path) > 0 ? fmt.tprintf("%s_%s", snake, cmd.name) : cmd.proc_name
         append(&names, fmt.tprintf("%s_then", wrapper))
 
-        // `_apply` is the SIM lane's predicted-effect half — resolve_command_applies
+        // `_apply` is the SIM lane's predicted-effect hook — resolve_command_applies
         // refuses one on a class that doesn't tick, so offering it there would
         // name a fix that is itself an error.
         if ticks {
@@ -2936,20 +2936,20 @@ pairing_surface :: proc(t: ^Script, scripts: []^Script) -> string {
         for ev in SESSION_EVENTS {
             append(&names, fmt.tprintf("%s_%s", snake, ev.suffix))
 
-            // A `_then` narrows a half to the authority, which only means
+            // A `_then` narrows a hook to the authority, which only means
             // something on an event both roles hear.
             if ev.role == .Every {
                 append(&names, fmt.tprintf("%s_%s_then", snake, ev.suffix))
             }
         }
 
-        for spec in MIGRATION_HALVES {
+        for spec in MIGRATION_HOOKS {
             append(&names, fmt.tprintf("%s_%s", snake, spec.suffix))
         }
     }
 
     if len(names) == 0 {
-        return fmt.tprintf("%s declares nothing that pairs a half", t.struct_name)
+        return fmt.tprintf("%s declares nothing that pairs a hook", t.struct_name)
     }
 
     return fmt.tprintf("%s pairs: %s", t.struct_name, strings.join(names[:], ", ", context.temp_allocator))
@@ -2969,7 +2969,7 @@ pairing_surface :: proc(t: ^Script, scripts: []^Script) -> string {
 //   <t>_freed   :: proc(game: ^Game, self: ^Target, id: knet.Net_Id)
 @(private = "file")
 validate_entity_hook :: proc(
-    cand: Half_Candidate,
+    cand: Hook_Candidate,
     name: string,
     game_script, target_script: ^Script,
     want_owner: bool,
@@ -3066,7 +3066,7 @@ resolve_entities :: proc(
     s: ^Script,
     by_struct: map[string]^Script,
     seen_ids: ^map[int]Entity_Claim,
-    idx: ^map[string]Half_Candidate,
+    idx: ^map[string]Hook_Candidate,
     procs: map[string]Proc_Site,
 ) {
     // Scene declarations were grouped by resolved gameplay type before this
@@ -3159,7 +3159,7 @@ resolve_entities :: proc(
             cand.claimed = true
             idx[sp_name] = cand
         } else {
-            demand_half(
+            demand_hook(
                 procs,
                 sp_name,
                 fmt.tprintf("%s's spawn hook, dispatched from %s's entity table", e.target, s.struct_name),
@@ -3176,7 +3176,7 @@ resolve_entities :: proc(
             cand.claimed = true
             idx[fr_name] = cand
         } else {
-            demand_half(
+            demand_hook(
                 procs,
                 fr_name,
                 fmt.tprintf("%s's free hook, dispatched from %s's entity table", e.target, s.struct_name),
@@ -3199,7 +3199,7 @@ resolve_entities :: proc(
             cand.claimed = true
             idx[bn_name] = cand
         } else {
-            demand_half(
+            demand_hook(
                 procs,
                 bn_name,
                 fmt.tprintf(
@@ -3223,7 +3223,7 @@ resolve_entities :: proc(
             cand.claimed = true
             idx[st_name] = cand
         } else {
-            demand_half(
+            demand_hook(
                 procs,
                 st_name,
                 fmt.tprintf(
@@ -3244,7 +3244,7 @@ resolve_entities :: proc(
             cand.claimed = true
             idx[va_name] = cand
         } else {
-            demand_half(
+            demand_hook(
                 procs,
                 va_name,
                 fmt.tprintf(
@@ -3279,7 +3279,7 @@ resolve_entities :: proc(
         if !has_avatar {
             error_at(
                 loc,
-                "%s: no entity kind declares `avatar` — the embodied moment IS an avatar kind of mine being born; tag the body's scene (gd:\"entity=Runner:2,avatar\") or drop the half",
+                "%s: no entity kind declares `avatar` — the embodied moment IS an avatar kind of mine being born; tag the body's scene (gd:\"entity=Runner:2,avatar\") or drop the hook",
                 em_name,
             )
         } else if !validate_embodied_hook(cand, em_name, s.struct_name) {
@@ -3299,7 +3299,7 @@ resolve_entities :: proc(
 // Both need an `avatar` kind; `_variant` also needs a kind with scene variants.
 @(private = "file")
 validate_avatar_hook :: proc(
-    cand: Half_Candidate,
+    cand: Hook_Candidate,
     name: string,
     game_script, target_script: ^Script,
     e: Entity_Tag,
@@ -3342,7 +3342,7 @@ validate_avatar_hook :: proc(
     if has_attr(cand.vd, "gd_command") || has_attr(cand.vd, "gd_method") || has_attr(cand.vd, "gd_rpc") {
         error_at(
             loc,
-            "%s must be a plain proc marked @(gd_half): the generated avatar spawn calls it, and it is never registered with Godot",
+            "%s must be a plain proc marked @(gd_hook): the generated avatar spawn calls it, and it is never registered with Godot",
             name,
         )
         return false
@@ -3409,7 +3409,7 @@ validate_avatar_hook :: proc(
 
 // `<game>_embodied(self: ^Game, id: knet.Net_Id)` — shape check.
 @(private = "file")
-validate_embodied_hook :: proc(cand: Half_Candidate, name, game_struct: string) -> bool {
+validate_embodied_hook :: proc(cand: Hook_Candidate, name, game_struct: string) -> bool {
     loc := Loc {
         path = cand.path,
         line = cand.line,
@@ -4215,20 +4215,20 @@ flatten_param_types :: proc(src: string, pt: ^ast.Proc_Type) -> []string {
 // lets generated conveniences (census accessors) yield to hand-written
 // procs name by name instead of colliding.
 // One top-level proc as the name index sees it: where it was written, and
-// whether it DECLARED itself a half. Two passes ask this index questions that
+// whether it DECLARED itself a hook. Two passes ask this index questions that
 // are the same question from opposite sides. The yield paths (census
-// accessors, acid probes, transport forwards, and the event door that refuses
+// accessors, test probes, transport forwards, and the event door that refuses
 // instead of yielding) ask "is this generated name already a real proc?" — the
-// answer is presence alone, which is why `half` is ignored there and a
-// deliberate override still yields in silence. The half passes ask "is the
-// name I just failed to find in the half index a real proc that simply never
-// said so?" — see demand_half. `half` is what keeps that second question
-// honest: a proc that DID wear @(gd_half) and was refused during collection
+// answer is presence alone, which is why `hook` is ignored there and a
+// deliberate override still yields in silence. The hook passes ask "is the
+// name I just failed to find in the hook index a real proc that simply never
+// said so?" — see demand_hook. `hook` is what keeps that second question
+// honest: a proc that DID wear @(gd_hook) and was refused during collection
 // (a config value on the attribute, an @(gd_event) beside it) must never be
 // told to add the attribute it already has.
 Proc_Site :: struct {
     loc:  Loc,
-    half: bool, // wore @(gd_half) — declared, whether or not collection accepted it
+    hook: bool, // wore @(gd_hook) — declared, whether or not collection accepted it
 }
 
 scan_proc_names :: proc(taken: ^map[string]Proc_Site, path: string, file: ^ast.File) {
@@ -4246,18 +4246,18 @@ scan_proc_names :: proc(taken: ^map[string]Proc_Site, path: string, file: ^ast.F
         if ident, iok := vd.names[0].derived.(^ast.Ident); iok && ident != nil {
             taken[ident.name] = Proc_Site {
                 loc  = Loc{path, ident.pos.line},
-                half = has_attr(vd, "gd_half"),
+                hook = has_attr(vd, "gd_hook"),
             }
         }
     }
 }
 
 // THE FORGOTTEN ATTRIBUTE — the last silent hole the pairing had.
-// check_unpaired_halves catches the MISNAMED half: it declared itself and
+// check_unpaired_hooks catches the MISNAMED hook: it declared itself and
 // claimed nothing, so the sweep sees it and names the real pairing surface.
 // This catches the step before, which nothing has ever caught. Write
-// `gunner_buy_then` with exactly the right name and no @(gd_half), and NOTHING
-// looks at it — not scriptgen, which collects halves by ATTRIBUTE, and not
+// `gunner_buy_then` with exactly the right name and no @(gd_hook), and NOTHING
+// looks at it — not scriptgen, which collects hooks by ATTRIBUTE, and not
 // Odin, which does not flag an unused package-level proc. It compiles, it
 // reads correctly at the call site it isn't called from, and the consequence
 // never fires. That is the same bug as a typo'd suffix, one step earlier, and
@@ -4265,13 +4265,13 @@ scan_proc_names :: proc(taken: ^map[string]Proc_Site, path: string, file: ^ast.F
 //
 // Every resolve_* pass already COMPUTES the name it wants before looking it
 // up, so the check costs one map probe on the path that was about to give up:
-// when the half index has no such name, ask the package's proc index whether a
-// proc by exactly that name exists anyway. If it does, this is not "no half
-// was written" — it is "a half was written and never said so", and the fix is
+// when the hook index has no such name, ask the package's proc index whether a
+// proc by exactly that name exists anyway. If it does, this is not "no hook
+// was written" — it is "a hook was written and never said so", and the fix is
 // exact.
 //
-// WHERE IT IS NOT CALLED, and why. The refusal names @(gd_half) as the fix, so
-// it may only fire where adding @(gd_half) is in fact the fix. Two computed
+// WHERE IT IS NOT CALLED, and why. The refusal names @(gd_hook) as the fix, so
+// it may only fire where adding @(gd_hook) is in fact the fix. Two computed
 // names are refused OUTRIGHT when declared — a `_then` on a one-role session
 // event (that role never hears it) and a `_then` on a migration seam (the
 // seams have no `_then`) — and those sites keep their own refusals, which
@@ -4285,16 +4285,16 @@ scan_proc_names :: proc(taken: ^map[string]Proc_Site, path: string, file: ^ast.F
 // consumes it" warning is a guess that the consequence is missing, and this
 // knows it was written.
 @(private = "file")
-demand_half :: proc(procs: map[string]Proc_Site, name, is_the: string) -> bool {
+demand_hook :: proc(procs: map[string]Proc_Site, name, is_the: string) -> bool {
     site, exists := procs[name]
 
-    if !exists || site.half {
+    if !exists || site.hook {
         return false
     }
 
     error_at(
         site.loc,
-        "%s exists but never declared itself — by name it is %s, but scriptgen collects halves by ATTRIBUTE (the name only decides WHAT they pair with), so with no @(gd_half) above it this is an ordinary proc nothing ever calls and the pairing silently never fires. Add @(gd_half), or rename it if it was never meant to pair.",
+        "%s exists but never declared itself — by name it is %s, but scriptgen collects hooks by ATTRIBUTE (the name only decides WHAT they pair with), so with no @(gd_hook) above it this is an ordinary proc nothing ever calls and the pairing silently never fires. Add @(gd_hook), or rename it if it was never meant to pair.",
         name,
         is_the,
     )
@@ -4309,7 +4309,7 @@ demand_half :: proc(procs: map[string]Proc_Site, name, is_the: string) -> bool {
 resolve_census :: proc(s: ^Script, taken: map[string]Proc_Site) {
     // Presence alone decides a yield — a hand-written override wins whether or
     // not it wears anything, and none of these census names is a pairing shape,
-    // so demand_half never looks at them and a yield stays silent.
+    // so demand_hook never looks at them and a yield stays silent.
     yield :: proc(taken: map[string]Proc_Site, name: string) -> bool {
         if _, hand := taken[name]; !hand {
             return true
@@ -4355,7 +4355,7 @@ probe_scalar :: proc(type_text: string) -> (float, boolish, ok: bool) {
     return false, false, false
 }
 
-// The generated acid probes — the mechanical half of every game's hand-written
+// The generated test probes — the mechanical half of every game's hand-written
 // queries.odin, synthesized as real @(gd_method)s so the test driver reads
 // what this peer SEES with no game code. Per `entity=` kind: count, my-id,
 // and one per replicated scalar field. Every class with a Boot field also gets
@@ -4380,13 +4380,13 @@ resolve_probes :: proc(s: ^Script, by_struct: map[string]^Script, taken: map[str
 
     add :: proc(s: ^Script, taken: map[string]Proc_Site, p: Probe_Info, args: ..Arg) -> bool {
         if _, hand := taken[p.name]; hand {
-            note_yield("acid probe", p.name) // hand-written wins
+            note_yield("test probe", p.name) // hand-written wins
             return false
         }
 
         for m in s.methods {
             if m.gd_name == p.name {
-                note_yield("acid probe", p.name)
+                note_yield("test probe", p.name)
                 return false
             }
         }
@@ -5150,19 +5150,19 @@ scan_fact_procs :: proc(out: ^[dynamic]Fact_Candidate, path, src: string, file: 
 }
 
 
-// Pair a game shell's SESSION EVENT halves — the name-paired replacement for
+// Pair a game shell's SESSION EVENT hooks — the name-paired replacement for
 // the event-drain switch. For each SESSION_EVENTS row the game may declare:
 //
 //   <game>_<suffix>      :: proc(self: ^Game, <the event's fields>)  // fires wherever the event fires
 //   <game>_<suffix>_then :: proc(self: ^Game, <the event's fields>)  // AUTHORITY only (two-role events)
 //
 // The generated `<snake>_events(self, events)` dispatch holds the switch AND
-// the role gate, so neither survives in game code. Halves live on the game
+// the role gate, so neither survives in game code. Hooks live on the game
 // SHELL — the class with the kboot.Boot field, whose session the gate reads;
 // a bootless class resolves nothing here (it has no generated dispatch to
-// call, so a stray half surfaces as an undeclared-name error at the call
+// call, so a stray hook surfaces as an undeclared-name error at the call
 // site, never a silent no-fire).
-resolve_session_events :: proc(s: ^Script, idx: ^map[string]Half_Candidate, procs: map[string]Proc_Site) {
+resolve_session_events :: proc(s: ^Script, idx: ^map[string]Hook_Candidate, procs: map[string]Proc_Site) {
     if s.boot_field == "" {
         return
     }
@@ -5172,19 +5172,19 @@ resolve_session_events :: proc(s: ^Script, idx: ^map[string]Half_Candidate, proc
     for ev, ei in SESSION_EVENTS {
         bare_name := fmt.tprintf("%s_%s", snake, ev.suffix)
         then_name := fmt.tprintf("%s_then", bare_name)
-        half := Event_Half {
+        hook := Event_Hook {
             ev = ei,
         }
 
         // The `_then` is only DEMANDED on a two-role event. On a one-role one
         // the declared form is refused outright below (that role never hears
-        // it), so @(gd_half) is not the fix there and naming it would send the
+        // it), so @(gd_hook) is not the fix there and naming it would send the
         // author into a different error to learn the real answer.
         if ev.role == .Every {
-            demand_half(
+            demand_hook(
                 procs,
                 then_name,
-                fmt.tprintf("the %s shell's authority-only ksess.%s half", s.struct_name, ev.variant),
+                fmt.tprintf("the %s shell's authority-only ksess.%s hook", s.struct_name, ev.variant),
             )
         }
 
@@ -5192,17 +5192,17 @@ resolve_session_events :: proc(s: ^Script, idx: ^map[string]Half_Candidate, proc
             cand.claimed = true
             idx[bare_name] = cand
 
-            if check_event_half(s, ev, bare_name, cand) {
-                half.bare = bare_name
+            if check_event_hook(s, ev, bare_name, cand) {
+                hook.bare = bare_name
             }
         } else {
-            demand_half(procs, bare_name, fmt.tprintf("the %s shell's ksess.%s half", s.struct_name, ev.variant))
+            demand_hook(procs, bare_name, fmt.tprintf("the %s shell's ksess.%s hook", s.struct_name, ev.variant))
         }
 
         if cand, found := idx[then_name]; found {
             // Claimed either way — a `_then` on a one-role event is a REAL
-            // pairing attempt at a half that cannot exist, and saying which
-            // role never hears it beats the unpaired-half fallback listing
+            // pairing attempt at a hook that cannot exist, and saying which
+            // role never hears it beats the unpaired-hook fallback listing
             // every other name on the shell.
             cand.claimed = true
             idx[then_name] = cand
@@ -5215,7 +5215,7 @@ resolve_session_events :: proc(s: ^Script, idx: ^map[string]Half_Candidate, proc
             case .Client:
                 error_at(
                     loc,
-                    "%s: ksess.%s never reaches the authority — there is no `_then` half; react in %s",
+                    "%s: ksess.%s never reaches the authority — there is no `_then` hook; react in %s",
                     then_name,
                     ev.variant,
                     bare_name,
@@ -5223,29 +5223,29 @@ resolve_session_events :: proc(s: ^Script, idx: ^map[string]Half_Candidate, proc
             case .Host:
                 error_at(
                     loc,
-                    "%s: ksess.%s is already authority-only — declare %s (the bare half) instead",
+                    "%s: ksess.%s is already authority-only — declare %s (the bare hook) instead",
                     then_name,
                     ev.variant,
                     bare_name,
                 )
             case .Every:
-                if check_event_half(s, ev, then_name, cand) {
-                    half.then_proc = then_name
+                if check_event_hook(s, ev, then_name, cand) {
+                    hook.then_proc = then_name
                 }
             }
         }
 
-        if half.bare != "" || half.then_proc != "" {
-            append(&s.event_halves, half)
+        if hook.bare != "" || hook.then_proc != "" {
+            append(&s.event_hooks, hook)
         }
     }
 }
 
-// One event half's contract: a plain proc, `(self: ^Game, <the event's
+// One event hook's contract: a plain proc, `(self: ^Game, <the event's
 // fields>)` exactly, no results — the generated dispatch passes the Ev
 // struct's fields through positionally.
 @(private = "file")
-check_event_half :: proc(s: ^Script, ev: Session_Ev, name: string, cand: Half_Candidate) -> bool {
+check_event_hook :: proc(s: ^Script, ev: Session_Ev, name: string, cand: Hook_Candidate) -> bool {
     loc := Loc {
         path = cand.path,
         line = cand.line,
@@ -5316,13 +5316,13 @@ check_event_half :: proc(s: ^Script, ev: Session_Ev, name: string, cand: Half_Ca
     return true
 }
 
-// Pair a game shell's MIGRATION halves — kboot.boot_migration's four seams
+// Pair a game shell's MIGRATION hooks — kboot.boot_migration's four seams
 // (the blob writer, the heir's read+mend, the non-entity pool wipe, the
 // words). They pair on the SHELL by exact name, like session events; the
 // generated `<snake>_succ_hooks` table carries them and the generated
 // `<snake>_events` tail drains the kit's noted succession, so no fork, no
-// wipe, no chase cap survives in game code.
-resolve_migration :: proc(s: ^Script, idx: ^map[string]Half_Candidate, procs: map[string]Proc_Site) {
+// wipe, no reconnect limit survives in game code.
+resolve_migration :: proc(s: ^Script, idx: ^map[string]Hook_Candidate, procs: map[string]Proc_Site) {
     if s.boot_field == "" {
         return
     }
@@ -5330,22 +5330,22 @@ resolve_migration :: proc(s: ^Script, idx: ^map[string]Half_Candidate, procs: ma
     snake := decl.snake_name(s.struct_name)
     slots := [?]^string{&s.succ_backup, &s.succ_took_over, &s.succ_wiped, &s.succ_migrating}
 
-    for spec, i in MIGRATION_HALVES {
+    for spec, i in MIGRATION_HOOKS {
         name := fmt.tprintf("%s_%s", snake, spec.suffix)
 
         if cand, found := idx[name]; found {
             cand.claimed = true
             idx[name] = cand
 
-            if check_migration_half(s, spec, name, cand) {
+            if check_migration_hook(s, spec, name, cand) {
                 slots[i]^ = strings.clone(name)
             }
         } else {
-            demand_half(procs, name, fmt.tprintf("the %s shell's %q migration seam", s.struct_name, spec.suffix))
+            demand_hook(procs, name, fmt.tprintf("the %s shell's %q migration seam", s.struct_name, spec.suffix))
         }
 
         // No demand on the `_then`: migration seams have no two-role form, so
-        // the declared version is refused below and @(gd_half) is never its fix.
+        // the declared version is refused below and @(gd_hook) is never its fix.
         then_name := fmt.tprintf("%s_then", name)
 
         if cand, found := idx[then_name]; found {
@@ -5353,7 +5353,7 @@ resolve_migration :: proc(s: ^Script, idx: ^map[string]Half_Candidate, procs: ma
             idx[then_name] = cand
             error_at(
                 Loc{path = cand.path, line = cand.line},
-                "%s: migration halves have no `_then` — %s already runs on its fixed role (backup/took_over on the authority, wiped/migrating wherever the dance lands)",
+                "%s: migration hooks have no `_then` — %s already runs on its fixed role (backup/took_over on the authority, wiped/migrating wherever the dance lands)",
                 then_name,
                 name,
             )
@@ -5361,10 +5361,10 @@ resolve_migration :: proc(s: ^Script, idx: ^map[string]Half_Candidate, procs: ma
     }
 }
 
-// One migration half's contract: a plain proc, `(self: ^Game, <the seam's
+// One migration hook's contract: a plain proc, `(self: ^Game, <the seam's
 // params>)` exactly, no results — kboot calls it through the generated table.
 @(private = "file")
-check_migration_half :: proc(s: ^Script, spec: Migration_Half_Spec, name: string, cand: Half_Candidate) -> bool {
+check_migration_hook :: proc(s: ^Script, spec: Migration_Hook_Spec, name: string, cand: Hook_Candidate) -> bool {
     loc := Loc {
         path = cand.path,
         line = cand.line,
@@ -5428,14 +5428,14 @@ check_migration_half :: proc(s: ^Script, spec: Migration_Half_Spec, name: string
     return true
 }
 
-// Pair a SIM-lane verb with its `<verb>_apply` half: the predicted-effect
+// Pair a SIM-lane verb with its `<verb>_apply` hook: the predicted-effect
 // proc resims RE-RUN with the ledgered wire args (exact relative effects —
 // an impulse — where the recorded-bytes patch would re-pin stale
 // absolutes). Shape: (self: ^T, <the verb's wire args>), no results, no
 // game param — it replays inside the tick pipeline, where only sim state
 // exists. Declaring one on a class that doesn't tick is a build error: the
-// half IS the resim's property.
-resolve_command_applies :: proc(s: ^Script, idx: ^map[string]Half_Candidate, procs: map[string]Proc_Site) {
+// hook IS the resim's property.
+resolve_command_applies :: proc(s: ^Script, idx: ^map[string]Hook_Candidate, procs: map[string]Proc_Site) {
     ticks := s.tick.proc_name != "" || len(s.block_ticks) > 0
 
     for &c in s.commands {
@@ -5443,7 +5443,7 @@ resolve_command_applies :: proc(s: ^Script, idx: ^map[string]Half_Candidate, pro
         cand, found := idx[name]
 
         if !found {
-            demand_half(
+            demand_hook(
                 procs,
                 name,
                 fmt.tprintf("%s's predicted effect, replayed by the sim lane's resim", c.proc_name),
@@ -5522,7 +5522,7 @@ resolve_command_applies :: proc(s: ^Script, idx: ^map[string]Half_Candidate, pro
     }
 }
 
-// Pair a script's @(gd_tick) with its name-paired halves and validate the
+// Pair a script's @(gd_tick) with its name-paired hooks and validate the
 // shapes at build time — the tick-domain mirror of resolve_then. The
 // generated THUNK holds the role gates game code used to hand-write:
 //
@@ -5538,7 +5538,7 @@ resolve_command_applies :: proc(s: ^Script, idx: ^map[string]Half_Candidate, pro
 // returned values straight through.
 resolve_tick_then :: proc(
     s: ^Script,
-    idx: ^map[string]Half_Candidate,
+    idx: ^map[string]Hook_Candidate,
     procs: map[string]Proc_Site,
     warn_missing: bool = true,
 ) {
@@ -5548,22 +5548,22 @@ resolve_tick_then :: proc(
 
     then_name := fmt.tprintf("%s_then", s.tick.proc_name)
     fx_name := fmt.tprintf("%s_fx", s.tick.proc_name)
-    // Both asked, never short-circuited: forgetting the attribute on one half
+    // Both asked, never short-circuited: forgetting the attribute on one hook
     // says nothing about the other, and hearing about only one would cost a
     // second build to learn the rest.
-    undeclared := demand_half(procs, then_name, fmt.tprintf("%s's authority consequence", s.tick.proc_name))
+    undeclared := demand_hook(procs, then_name, fmt.tprintf("%s's authority consequence", s.tick.proc_name))
 
-    if demand_half(procs, fx_name, fmt.tprintf("%s's owning-peer presentation", s.tick.proc_name)) {
+    if demand_hook(procs, fx_name, fmt.tprintf("%s's owning-peer presentation", s.tick.proc_name)) {
         undeclared = true
     }
 
-    if game, _, ok := claim_tick_half(s, idx, then_name, true); ok {
+    if game, _, ok := claim_tick_hook(s, idx, then_name, true); ok {
         s.tick.then_proc = idx[then_name].name
         s.tick.then_path = idx[then_name].path
         s.tick.then_game = game
     }
 
-    if game, mine, ok := claim_tick_half(s, idx, fx_name, false); ok {
+    if game, mine, ok := claim_tick_hook(s, idx, fx_name, false); ok {
         s.tick.fx_proc = idx[fx_name].name
         s.tick.fx_path = idx[fx_name].path
         s.tick.fx_game = game
@@ -5611,7 +5611,7 @@ resolve_tick_then :: proc(
         }
     }
 
-    // `undeclared` stands the warning down: a half that exists and forgot to say
+    // `undeclared` stands the warning down: a hook that exists and forgot to say
     // so is already an error naming the same proc, and "nothing consumes the
     // payload" would only argue for writing what is sitting right there.
     if warn_missing && s.tick.payload_count > 0 && !undeclared && s.tick.then_proc == "" && s.tick.fx_proc == "" {
@@ -5625,15 +5625,15 @@ resolve_tick_then :: proc(
     }
 }
 
-// Pair each replicated field with its `<class>_<path>_edge` half — delta-lane
+// Pair each replicated field with its `<class>_<path>_edge` hook — delta-lane
 // change presentation, where THE PROC IS THE SUBSCRIPTION (no tag): declare it
 // and the field's NET change per frame fires it with (old, new); don't, and
 // the field costs nothing. The diff atom is the FIELD, so fields that must
-// edge together are co-located into one POD struct (one field, one half, one
+// edge together are co-located into one POD struct (one field, one hook, one
 // atomic old/new). Delta lane only, held here: predicted state resims and
 // owner-streamed state interpolates — each lane has its own presentation
 // answer, and an edge on either would misfire by construction.
-resolve_edges :: proc(s: ^Script, idx: ^map[string]Half_Candidate, procs: map[string]Proc_Site) {
+resolve_edges :: proc(s: ^Script, idx: ^map[string]Hook_Candidate, procs: map[string]Proc_Site) {
     snake := decl.snake_name(s.struct_name)
 
     for &r in s.replicates {
@@ -5641,7 +5641,7 @@ resolve_edges :: proc(s: ^Script, idx: ^map[string]Half_Candidate, procs: map[st
         cand, found := idx[name]
 
         if !found {
-            demand_half(
+            demand_hook(
                 procs,
                 name,
                 fmt.tprintf(
@@ -5701,7 +5701,7 @@ resolve_edges :: proc(s: ^Script, idx: ^map[string]Half_Candidate, procs: map[st
         if cand.pt.results != nil {
             error_at(
                 loc,
-                "%s: an edge half presents, it decides nothing — no results (consequences belong to verbs and ticks)",
+                "%s: an edge hook presents, it decides nothing — no results (consequences belong to verbs and ticks)",
                 name,
             )
             continue
@@ -5752,12 +5752,12 @@ resolve_edges :: proc(s: ^Script, idx: ^map[string]Half_Candidate, procs: map[st
         old_ok, new_ok: bool
 
         if len(types) - at == 2 {
-            half_context := Struct_Def {
+            hook_context := Struct_Def {
                 dir     = dir_of(cand.path),
                 imports = cand.imports,
             }
-            old_key, _, old_ok = type_identity({types[at], half_context, nil})
-            new_key, _, new_ok = type_identity({types[at + 1], half_context, nil})
+            old_key, _, old_ok = type_identity({types[at], hook_context, nil})
+            new_key, _, new_ok = type_identity({types[at + 1], hook_context, nil})
         }
 
         if !field_ok || !old_ok || !new_ok || old_key != field_key || new_key != field_key {
@@ -5779,9 +5779,9 @@ resolve_edges :: proc(s: ^Script, idx: ^map[string]Half_Candidate, procs: map[st
 }
 
 @(private = "file")
-claim_tick_half :: proc(
+claim_tick_hook :: proc(
     s: ^Script,
-    idx: ^map[string]Half_Candidate,
+    idx: ^map[string]Hook_Candidate,
     name: string,
     wants_by: bool,
 ) -> (
@@ -5878,7 +5878,7 @@ claim_tick_half :: proc(
         at += 1
     }
 
-    // The presentation half may declare `mine: bool` right after `self` —
+    // The presentation hook may declare `mine: bool` right after `self` —
     // the EVERY-SCREEN form: the live pass fires it inline (mine=true), the
     // authority broadcasts the fact tuple, and watching screens fire it when
     // their watch clock reaches the fact's tick (mine=false). Detected by
@@ -6195,7 +6195,7 @@ join_path :: proc(path: []string) -> string {
     return strings.join(path, ".")
 }
 
-// The identifier-safe join: {"weapon","ammo"} -> "weapon_ammo" — edge half
+// The identifier-safe join: {"weapon","ammo"} -> "weapon_ammo" — edge hook
 // names and their generated thunks, matching the hoisted-name convention.
 join_snake :: proc(path: []string) -> string {
     return strings.join(path, "_")

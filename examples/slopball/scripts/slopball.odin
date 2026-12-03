@@ -198,7 +198,7 @@ slopball_process :: proc(self: ^Slopball, delta: f64) {
     // game has no simulation lane.
     kui.netgraph_refresh(&self.netgraph, kboot.boot_net_stats(&self.boot))
 
-    // The game's session event handlers are the @(gd_half) procedures below,
+    // The game's session event handlers are the @(gd_hook) procedures below,
     // matched by name. The generated slopball_events dispatches each event and
     // applies the role checks.
     slopball_events(self, events)
@@ -213,7 +213,7 @@ slopball_process :: proc(self: ^Slopball, delta: f64) {
 
 // ---- session event handlers -------------------------------------------------
 
-@(gd_half)
+@(gd_hook)
 slopball_welcomed :: proc(self: ^Slopball, me: knet.Player_Id) {
     gd.print(fmt.tprintf("SB_SEATED me=%d", u64(me)))
 }
@@ -221,7 +221,7 @@ slopball_welcomed :: proc(self: ^Slopball, me: knet.Player_Id) {
 // Runs on the authority when a player joins: announce the arrival, spawn a
 // kicker for a new player who joins mid-match, and start a scripted match once
 // enough players are seated. The generated dispatch calls it only on the host.
-@(gd_half)
+@(gd_hook)
 slopball_player_joined_then :: proc(self: ^Slopball, id: knet.Player_Id, rejoin: bool) {
     if p, ok := ksess.session_player(&self.ses, id); ok {
         kcomms.comms_welcome(&self.comms, id, rejoin, fmt.tprintf("%s takes the pitch", p.name))
@@ -237,7 +237,7 @@ slopball_player_joined_then :: proc(self: ^Slopball, id: knet.Player_Id, rejoin:
 // A player who leaves keeps their seat, but must not keep the ball: a ball
 // owned by someone who left would freeze on every screen. Runs on the
 // authority, which takes ball ownership back.
-@(gd_half)
+@(gd_hook)
 slopball_player_left_then :: proc(self: ^Slopball, id: knet.Player_Id) {
     if self.ball != nil && ksess.session_owner_of(&self.ses, self.ball_id) == id {
         ksess.session_set_owner(&self.ses, self.ball_id, self.ses.me)
@@ -245,7 +245,7 @@ slopball_player_left_then :: proc(self: ^Slopball, id: knet.Player_Id) {
     }
 }
 
-@(gd_half)
+@(gd_hook)
 slopball_host_left :: proc(self: ^Slopball) {
     kui.lobby_set_status(&self.boot.ui, "The host left — this match is over")
     gd.print("SB_HOST_LEFT")
@@ -258,7 +258,7 @@ slopball_host_left :: proc(self: ^Slopball) {
 //
 // Hiding the lobby and showing the control legend repeats on every spawn,
 // which is harmless.
-@(gd_half)
+@(gd_hook)
 slopball_entity_spawned :: proc(self: ^Slopball, id: knet.Net_Id, type: ksess.Entity_Type, owner: knet.Player_Id) {
     gd.canvas_item_set_visible(self.boot.ui.root, false)
     gd.canvas_item_set_visible(self.boot.legend, true)
@@ -283,7 +283,7 @@ slopball_entity_spawned :: proc(self: ^Slopball, id: knet.Net_Id, type: ksess.En
 
     if id == self.ball_id && self.ball != nil {
         play.puppet_born(&self.ball.puppet) // place the body from the spawned fields before choosing its simulator
-        seat_ball(self, ksess.session_owner_of(&self.ses, id))
+        set_ball_owner(self, ksess.session_owner_of(&self.ses, id))
 
         if self.ball.score.l != 0 || self.ball.score.r != 0 {
             kui.lobby_set_status(&self.boot.ui, fmt.tprintf("%d — %d", self.ball.score.l, self.ball.score.r))
@@ -306,29 +306,29 @@ slopball_entity_spawned :: proc(self: ^Slopball, id: knet.Net_Id, type: ksess.En
     )
 }
 
-@(gd_half)
+@(gd_hook)
 slopball_owner_changed :: proc(self: ^Slopball, id: knet.Net_Id, owner: knet.Player_Id, prev: knet.Player_Id) {
     _ = prev
 
     if id == self.ball_id {
-        seat_ball(self, owner)
+        set_ball_owner(self, owner)
         gd.print(fmt.tprintf("SB_BALL_OWNER player=%d", u64(owner)))
     }
 }
 
-@(gd_half)
+@(gd_hook)
 slopball_join_denied :: proc(self: ^Slopball, reason: ksess.Deny_Reason) {
     gd.print(fmt.tprintf("SB_DENIED reason=%v", reason))
 }
 
-@(gd_half)
+@(gd_hook)
 slopball_join_failed :: proc(self: ^Slopball) {
     gd.print("SB_JOIN_FAILED")
 }
 
-// seat_ball hands the ball's simulation to `owner`: that peer's physics solver
+// set_ball_owner hands the ball's simulation to `owner`: that peer's physics solver
 // runs the body, and every other peer freezes it and follows the stream.
-seat_ball :: proc(self: ^Slopball, owner: knet.Player_Id) {
+set_ball_owner :: proc(self: ^Slopball, owner: knet.Player_Id) {
     if self.ball == nil {
         return
     }
@@ -337,14 +337,14 @@ seat_ball :: proc(self: ^Slopball, owner: knet.Player_Id) {
     // Print it at every handoff so a stale view shows up in the logs.
     gd.print(
         fmt.tprintf(
-            "SB_SEAT owner=%d mine=%v x=%.0f y=%.0f",
+            "SB_BALL_OWNER owner=%d mine=%v x=%.0f y=%.0f",
             u64(owner),
             owner == self.ses.me,
             self.ball.puppet.x,
             self.ball.puppet.y,
         ),
     )
-    play.puppet_seat(&self.ball.puppet, owner == self.ses.me)
+    play.puppet_set_owned(&self.ball.puppet, owner == self.ses.me)
 }
 
 // Runs on every peer when the replicated score changes, so goals and the match
@@ -352,7 +352,7 @@ seat_ball :: proc(self: ^Slopball, owner: knet.Player_Id) {
 // that changes both a team's count and `won` fires this once with the whole old
 // and new values. A late joiner's initial score (say 3-2) sets the baseline
 // without firing it; slopball_entity_spawned above shows it instead.
-@(gd_half)
+@(gd_hook)
 ball_score_edge :: proc(g: ^Slopball, self: ^Ball, old, new: Score) {
     if new.l != old.l || new.r != old.r {
         kui.lobby_set_status(&g.boot.ui, fmt.tprintf("%d — %d", new.l, new.r))

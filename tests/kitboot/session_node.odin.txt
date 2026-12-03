@@ -42,12 +42,12 @@ hello_session_process :: proc(self: ^HelloSession, delta: f64) {
 
 // The avatar procedures take the class that owns the stack, so they move
 // here with it.
-@(gd_half)
+@(gd_hook)
 player_seated :: proc(net: ^HelloSession, self: ^actors.Player, seat: knet.Player_Id) {
     self.pid = u8(seat)
 }
 
-@(gd_half)
+@(gd_hook)
 player_born :: proc(net: ^HelloSession, self: ^actors.Player, id: knet.Net_Id, owner: knet.Player_Id) {
     hues := [4]gd.Color{{0.9, 0.5, 0.2, 1}, {0.3, 0.7, 0.9, 1}, {0.5, 0.9, 0.4, 1}, {0.9, 0.4, 0.7, 1}}
     gd.polygon2d_set_color(self.skin, hues[int(self.pid) % 4])

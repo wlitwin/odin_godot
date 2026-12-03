@@ -10,7 +10,7 @@ if [[ -z "${SGEN_BIN:-}" ]]; then
     "$ODIN" build "$ROOT/scriptgen" -collection:godot="$ROOT" -out:"$sgen"
 fi
 "$sgen" "$work/scripts" -godot:"$ROOT" -project:"$work"
-"$ODIN" test "$work/scripts" -collection:godot="$ROOT" -out:"$work/bindings.test" -custom-attribute:gd_command -custom-attribute:gd_half -custom-attribute:gd_method
-"$ODIN" check "$work/scripts" -collection:godot="$ROOT" -target:freestanding_wasm32 -no-entry-point -custom-attribute:gd_command -custom-attribute:gd_half -custom-attribute:gd_method
+"$ODIN" test "$work/scripts" -collection:godot="$ROOT" -out:"$work/bindings.test" -custom-attribute:gd_command -custom-attribute:gd_hook -custom-attribute:gd_method
+"$ODIN" check "$work/scripts" -collection:godot="$ROOT" -target:freestanding_wasm32 -no-entry-point -custom-attribute:gd_command -custom-attribute:gd_hook -custom-attribute:gd_method
 python3 "$ROOT/tests/kit_subpackages/composition.py" "$ROOT" "$work" "$sgen" "$ODIN"
 echo KIT_COMMAND_BINDINGS_OK

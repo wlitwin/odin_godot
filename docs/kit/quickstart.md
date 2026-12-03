@@ -265,7 +265,7 @@ seated before it. The spawn copies the marker's position into `x` and `y`.
 before its spawn is sent:
 
 ```odin
-@(gd_half)
+@(gd_hook)
 player_seated :: proc(game: ^HelloNet, self: ^actors.Player, seat: knet.Player_Id) {
 	self.pid = u8(seat)
 }
@@ -284,7 +284,7 @@ the `position` link places it just before `player_born` runs. Color it here so
 its first rendered frame already shows the right player:
 
 ```odin
-@(gd_half)
+@(gd_hook)
 player_born :: proc(game: ^HelloNet, self: ^actors.Player, id: knet.Net_Id, owner: knet.Player_Id) {
 	hues := [4]gd.Color{{0.9, 0.5, 0.2, 1}, {0.3, 0.7, 0.9, 1}, {0.5, 0.9, 0.4, 1}, {0.9, 0.4, 0.7, 1}}
 	gd.polygon2d_set_color(self.skin, hues[int(self.pid) % 4])
@@ -310,7 +310,7 @@ an ID or typed reference, and `player_all` to iterate players.
 
 The generated network frame must run once per frame. It advances the
 transport, session, replication clocks, chat, and any attached simulation lane,
-then forwards declared session events to their typed halves.
+then forwards declared session events to their typed hooks.
 
 ```odin
 hello_net_process :: proc(self: ^HelloNet, delta: f64) {
@@ -365,7 +365,7 @@ hello_net_on_start :: proc(self: ^HelloNet) {
 	kcomms.comms_system(&self.comms, "Go!")
 }
 
-@(gd_half)
+@(gd_hook)
 hello_net_player_joined_then :: proc(self: ^HelloNet, id: knet.Player_Id, rejoin: bool) {
 	if kboot.boot_late_joiner(&self.boot, id, rejoin) {
 		hello_net_spawn_avatar(self, id)

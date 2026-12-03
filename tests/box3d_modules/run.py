@@ -19,7 +19,7 @@ import time
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = Path(__file__).resolve().parent / "project"
 ATTRS = ("gd_method", "gd_connect", "gd_rpc", "gd_command", "gd_tick", "gd_input",
-         "gd_sample", "gd_step", "gd_event", "gd_half", "gd_message")
+         "gd_sample", "gd_step", "gd_event", "gd_hook", "gd_message")
 BAD_SOURCE = '''//gd:extends Node
 //gd:class BadProducer
 package box3d_bad_producer

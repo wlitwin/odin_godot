@@ -83,7 +83,7 @@ hello_net_process :: proc(self: ^HelloNet, delta: f64) {
 // Runs on the host for each new square, after it is placed at its spawn point
 // and before its spawn is sent, so every window receives these values with
 // the square. `seat` is the player it belongs to.
-@(gd_half)
+@(gd_hook)
 player_seated :: proc(game: ^HelloNet, self: ^actors.Player, seat: knet.Player_Id) {
     self.pid = u8(seat)
 }
@@ -91,7 +91,7 @@ player_seated :: proc(game: ^HelloNet, self: ^actors.Player, seat: knet.Player_I
 // Runs on every window when a square arrives with its spawn values set, and
 // already standing where they say. Color it here so its first frame already
 // looks right.
-@(gd_half)
+@(gd_hook)
 player_born :: proc(game: ^HelloNet, self: ^actors.Player, id: knet.Net_Id, owner: knet.Player_Id) {
     hues := [4]gd.Color{{0.9, 0.5, 0.2, 1}, {0.3, 0.7, 0.9, 1}, {0.5, 0.9, 0.4, 1}, {0.9, 0.4, 0.7, 1}}
     gd.polygon2d_set_color(self.skin, hues[int(self.pid) % 4])

@@ -226,7 +226,7 @@ kit_bridge :: proc(s: ^Script, category: string, member: string = "") -> string 
     )
 }
 
-owner_half_matches :: proc(cand: Half_Candidate, owner, entity: ^Script, strict_owner: bool) -> bool {
+owner_hook_matches :: proc(cand: Hook_Candidate, owner, entity: ^Script, strict_owner: bool) -> bool {
     if cand.pt.params == nil || len(cand.pt.params.list) == 0 {
         return false
     }
@@ -259,7 +259,7 @@ binding_game_valid :: proc(owner: ^Script, path, game, callback: string) -> bool
 
     error_at(
         Loc{path = owner.path},
-        "%s: callback %s expects ^%s; declare an owner-specific half for ^%s",
+        "%s: callback %s expects ^%s; declare an owner-specific hook for ^%s",
         owner.struct_name,
         callback,
         game,
@@ -303,7 +303,7 @@ resolve_owner_bindings :: proc(ctx: ^Module_Ctx) {
                     )
                 }
 
-                selected := make(map[string]Half_Candidate, context.temp_allocator)
+                selected := make(map[string]Hook_Candidate, context.temp_allocator)
                 sites := make(map[string]Proc_Site, context.temp_allocator)
                 explicit_owner := false
 
@@ -328,18 +328,18 @@ resolve_owner_bindings :: proc(ctx: ^Module_Ctx) {
                         explicit_owner = true
                     }
 
-                    if cand, found := pkg.halves[actual]; found {
-                        if owner_half_matches(cand, owner, source, actual == slot) {
+                    if cand, found := pkg.hooks[actual]; found {
+                        if owner_hook_matches(cand, owner, source, actual == slot) {
                             selected[slot] = cand
                             sites[slot] = pkg.procs[actual]
                         }
-                    } else if site, found := pkg.procs[actual]; found && !site.half {
+                    } else if site, found := pkg.procs[actual]; found && !site.hook {
                         sites[slot] = site
                     }
                 }
 
                 // Existing same-package callbacks already belong to the default
-                // descriptor. An explicitly owner-prefixed half selects a new one.
+                // descriptor. An explicitly owner-prefixed hook selects a new one.
                 specialize :=
                     (dir_of(source.path) != pkg.dir || explicit_owner) && (len(selected) > 0 || len(sites) > 0)
                 bound := source
@@ -361,7 +361,7 @@ resolve_owner_bindings :: proc(ctx: ^Module_Ctx) {
 
                     for _, cand in selected {
                         if cand.claimed {
-                            pkg.halves[cand.name] = cand
+                            pkg.hooks[cand.name] = cand
                         }
                     }
                 }

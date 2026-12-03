@@ -14,7 +14,7 @@ import psim "godot:play/sim"
 // Census hooks. The generated queries (kicker_of, kicker_all, kicker_owned_by,
 // kboot.boot_entity_owner) find entities; these hooks configure each entity on
 // every peer and cache pointers.
-@(gd_half)
+@(gd_hook)
 kicker_spawned :: proc(game: ^Speedball, self: ^Kicker, id: knet.Net_Id, owner: knet.Player_Id) {
     // Configure the mover. Its configuration is never sent, so every peer
     // sets the same values here, before the first tick. mover_arm takes every
@@ -37,14 +37,14 @@ kicker_spawned :: proc(game: ^Speedball, self: ^Kicker, id: knet.Net_Id, owner: 
     gd.print(fmt.tprintf("SPB_SPAWN id=%d mine=%v", u32(id), owner == game.ses.me))
 }
 
-@(gd_half)
+@(gd_hook)
 kicker_freed :: proc(game: ^Speedball, self: ^Kicker, id: knet.Net_Id) {
     if self == game.me_kick {
         game.me_kick = nil
     }
 }
 
-@(gd_half)
+@(gd_hook)
 ball_spawned :: proc(game: ^Speedball, self: ^Ball, id: knet.Net_Id, owner: knet.Player_Id) {
     // Configure the roller (friction, speed cap, restitution, walls) with the
     // same values on every peer, before the first tick.
@@ -61,7 +61,7 @@ ball_spawned :: proc(game: ^Speedball, self: ^Ball, id: knet.Net_Id, owner: knet
     game.ball = self
 }
 
-@(gd_half)
+@(gd_hook)
 ball_freed :: proc(game: ^Speedball, self: ^Ball, id: knet.Net_Id) {
     if game.ball == self {
         game.ball = nil

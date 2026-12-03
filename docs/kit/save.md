@@ -69,12 +69,12 @@ CaveLobby :: struct {
 	// ...
 }
 
-// the migration half (kboot.boot_migration's table calls it, host only):
-@(gd_half)
+// the migration hook (kboot.boot_migration's table calls it, host only):
+@(gd_hook)
 cave_lobby_backup :: proc(self: ^CaveLobby, w: ^knet.Writer) {
 	if self.started {cave_lobby_backup_write(self, w)}
 }
-// Read from a save file or the successor's `<game>_took_over(r)` half:
+// Read from a save file or the successor's `<game>_took_over(r)` hook:
 if !cave_lobby_backup_read(self, &r) { /* abort restore for incompatible or truncated data */ }
 ```
 

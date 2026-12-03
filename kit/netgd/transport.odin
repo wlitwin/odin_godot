@@ -33,9 +33,9 @@ package kit_netgd
 //     address                 optional — the rendezvous handle for a peer, as
 //                             this transport addresses it. This is the slot
 //                             host migration stands on: a transport with no
-//                             address story cannot light a torch, and the
-//                             torch says so once (succession.odin).
-//     rendezvous              which torch kind `address` feeds. .None = this
+//                             address story cannot name a successor, and
+//                             succession says so once (succession.odin).
+//     rendezvous              which rendezvous kind `address` feeds. .None = this
 //                             transport cannot migrate, stated in the record
 //                             rather than discovered at 2am.
 //
@@ -59,7 +59,7 @@ import "core:mem"
 
 // WHERE a run lives, in whatever flavor its transport understands. One record
 // for both doors — the host fills what it BINDS, the joiner what it DIALS —
-// and the same nouns the succession torch carries, so a survivor's decoded
+// and the same nouns the successor announcement carries, so a survivor's decoded
 // Rendezvous becomes an Endpoint by hand-off rather than by translation.
 //
 // The string fields are VIEWS of the caller's storage; the doors consume them
@@ -67,14 +67,14 @@ import "core:mem"
 Endpoint :: struct {
     addr:      string, // native: the host's address (join) · web: the relay url (both)
     port:      int, // native: the port to bind or dial
-    room:      string, // web: the room code — RESERVED on host (empty = let the relay assign), knocked on join
+    room:      string, // web: the room code — RESERVED on host (empty = let the relay assign), requested on join
     peer_id:   u64, // steam: the host's steam id (join) — the lobby ceremony hands it over
     max_peers: int, // host: the seat cap (0 = the transport's own default)
 }
 
 Transport :: struct {
     name:       string, // "enet" / "webrtc" / "steam" — status lines and logs
-    rendezvous: Rendezvous_Kind, // the torch flavor `address` feeds (.None = no migration on this transport)
+    rendezvous: Rendezvous_Kind, // the rendezvous flavor `address` feeds (.None = no migration on this transport)
     open_host:  proc(wire: ^Session_Wire, at: Endpoint, name: string, token: u64, dedicated: bool) -> bool,
     open_join:  proc(wire: ^Session_Wire, at: Endpoint, name: string, token: u64, spectate: bool) -> bool,
     pump:       proc(wire: ^Session_Wire),
@@ -86,7 +86,7 @@ Transport :: struct {
 // ---- the doors -------------------------------------------------------------
 
 // Host over `t`. The wire REMEMBERS the transport, which is how every later
-// verb (pump, close, link, address, the torch) stops needing to be told again
+// verb (pump, close, link, address, the successor announcement) stops needing to be told again
 // — the single fact that dissolved the per-transport smear.
 transport_host :: proc(
     wire: ^Session_Wire,
@@ -245,7 +245,7 @@ transport_link :: proc(wire: ^Session_Wire, peer: ksess.Peer_Id) -> (rtt_ms, jit
 }
 
 // The rendezvous handle for `peer`, as THIS transport addresses it — what a
-// torch carries so survivors can find the heir. ok=false means this transport
+// successor announcement carries so survivors can find the heir. ok=false means this transport
 // has no address story (succession says so once and leaves migration honestly
 // absent) or the peer is unknown.
 transport_address :: proc(
@@ -356,9 +356,9 @@ WEBRTC := Transport {
     // link: the browser's RTCPeerConnection stats are not plumbed through the
     // engine's peer — nil, so the netgraph blanks its link row instead of
     // showing an ENet-shaped zero.
-    // address: a room code is the run's rendezvous, not a peer's — the torch's
+    // address: a room code is the run's rendezvous, not a peer's — the announcement's
     // .Web_Room arm carries the reservation the HOST minted, and needs no
-    // per-peer answer. (succession_torch's web arm never calls this.)
+    // per-peer answer. (succession_announce's web arm never calls this.)
 }
 
 @(private = "file")

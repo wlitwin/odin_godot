@@ -4,7 +4,7 @@ package play
 // wire CANNOT see.
 //
 // A REPLICATED field never needs this: declare the generated `<field>_edge`
-// half (kit/net) and the session's per-frame pass hands you the net change,
+// hook (kit/net) and the session's per-frame pass hands you the net change,
 // with first sight and resyncs seeding silently — no shadow, no scan, no
 // re-baseline ritual. This primitive is for everything ELSE that moves:
 //
@@ -23,7 +23,7 @@ package play
 //   Delta:          p, moved := play.see(&e, v);  if moved { d := p - v }
 //
 // For DERIVED-from-replicated values one discipline carries over from the
-// kit's halves: a snapshot catch-up (late join, interest re-entry) lands the
+// kit's hooks: a snapshot catch-up (late join, interest re-entry) lands the
 // SOURCE fields wholesale, so re-baseline the shadow with `sync` on
 // Ev_Resynced — the derivation jump is history, not gameplay. (Purely local
 // state never needs it.)

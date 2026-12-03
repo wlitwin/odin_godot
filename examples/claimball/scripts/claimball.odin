@@ -174,7 +174,7 @@ claimball_process :: proc(self: ^Claimball, delta: f64) {
         }
     }
 
-    // The session event handlers are the @(gd_half) procedures below, matched
+    // The session event handlers are the @(gd_hook) procedures below, matched
     // by name. The generated claimball_events dispatches each event and
     // applies the role checks.
     claimball_events(self, events)
@@ -182,7 +182,7 @@ claimball_process :: proc(self: ^Claimball, delta: f64) {
 
 // ---- session event handlers -------------------------------------------------
 
-@(gd_half)
+@(gd_hook)
 claimball_welcomed :: proc(self: ^Claimball, me: knet.Player_Id) {
     gd.print(fmt.tprintf("CLB_SEATED me=%d", u64(me)))
 }
@@ -190,7 +190,7 @@ claimball_welcomed :: proc(self: ^Claimball, me: knet.Player_Id) {
 // Runs on the authority when a player joins: announce the arrival, spawn a
 // kicker for a new player who joins mid-match, and start a scripted match once
 // enough players are seated. The generated dispatch calls it only on the host.
-@(gd_half)
+@(gd_hook)
 claimball_player_joined_then :: proc(self: ^Claimball, id: knet.Player_Id, rejoin: bool) {
     if p, ok := ksess.session_player(&self.ses, id); ok {
         kcomms.comms_welcome(&self.comms, id, rejoin, fmt.tprintf("%s takes the pitch", p.name))
@@ -203,7 +203,7 @@ claimball_player_joined_then :: proc(self: ^Claimball, id: knet.Player_Id, rejoi
     claimball_try_start(self)
 }
 
-@(gd_half)
+@(gd_hook)
 claimball_host_left :: proc(self: ^Claimball) {
     kui.lobby_set_status(&self.boot.ui, "The host left — this match is over")
     gd.print("CLB_HOST_LEFT")
@@ -213,7 +213,7 @@ claimball_host_left :: proc(self: ^Claimball) {
 // joiner's initial score (say 3-2) is shown here, not in the ball_spawned
 // census hook, which runs before the spawn fields are applied; ball_score_edge
 // does not fire for initial values, which are a baseline.
-@(gd_half)
+@(gd_hook)
 claimball_entity_spawned :: proc(self: ^Claimball, id: knet.Net_Id, type: ksess.Entity_Type, owner: knet.Player_Id) {
     _ = owner
 
@@ -249,7 +249,7 @@ claimball_entity_spawned :: proc(self: ^Claimball, id: knet.Net_Id, type: ksess.
     }
 }
 
-@(gd_half)
+@(gd_hook)
 claimball_join_failed :: proc(self: ^Claimball) {
     gd.print("CLB_JOIN_FAILED")
 }
@@ -261,7 +261,7 @@ claimball_join_failed :: proc(self: ^Claimball) {
 // the world, so there is no watched timeline to wait for. A late joiner's
 // initial score is shown by claimball_entity_spawned above, because spawn
 // values set the baseline without firing this.
-@(gd_half)
+@(gd_hook)
 ball_score_edge :: proc(g: ^Claimball, self: ^Ball, old, new: Score) {
     if new.l != old.l || new.r != old.r {
         kui.lobby_set_status(&g.boot.ui, fmt.tprintf("%d — %d", new.l, new.r))
@@ -595,12 +595,12 @@ ball_kicked_fx :: proc(g: ^Claimball, k: ^Kicker, mine: bool, bvx, bvy: f32) {
 
 // Runs on the authority only, at the spike's execution tick. The spiker bot's
 // burst must produce exactly two of these lines on the server.
-@(gd_half)
+@(gd_hook)
 ball_spike_then :: proc(g: ^Claimball, self: ^Ball, by: knet.Player_Id, px, py: f32) {
     gd.print(fmt.tprintf("CLB_SPIKE by=%d tick=%d", u64(by), ksim.lane_now(&g.lane)))
 }
 
-@(gd_half)
+@(gd_hook)
 ball_tick_then :: proc(g: ^Claimball, self: ^Ball, by: knet.Player_Id, scored: u8) {
     if scored == 0 {
         return

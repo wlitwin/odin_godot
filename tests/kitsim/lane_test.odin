@@ -1395,7 +1395,7 @@ mover_dash_exec :: proc(
 }
 
 // Apply-mode pair: the verb keeps the predicate + the delta write (execute
-// once); the apply half carries the RELATIVE predicted effect and is what
+// once); the apply hook carries the RELATIVE predicted effect and is what
 // resims re-run. The exec calls the apply on success — the generated
 // thunks' contract, mimicked by hand here.
 mover_boost_exec :: proc(
@@ -1603,7 +1603,7 @@ lane_apply_verbs_ride_resims :: proc(t: ^testing.T) {
     // (reliable = delayed, never lost — the pipe has no retransmit to model
     // loss with) while alice keeps simulating. The server executes the late
     // verb at ITS next tick — the reschedule path — and every replay re-RUNS
-    // the apply half against corrected state instead of re-pinning bytes.
+    // the apply hook against corrected state instead of re-pinning bytes.
     testing.expect(t, ksim.lane_command(&alice.lane, 20, 0, nil).scheduled, "the boost schedules")
 
     for _ in 0 ..< 10 {

@@ -20,7 +20,7 @@ package kit_boot
 //     scrapyard_entities(self, &self.boot)
 //     // the raw door: kboot.boot_entities(&self.boot, self, <table>[:], <events or nil>)
 //
-// The genuinely game-shaped halves stay yours, as name-paired TYPED hooks
+// The genuinely game-shaped pieces stay yours, as name-paired TYPED hooks
 // scriptgen wires into the table (both optional, per entity):
 //
 //     mob_spawned :: proc(game: ^Scrapyard, self: ^Mob, id: knet.Net_Id, owner: knet.Player_Id) {

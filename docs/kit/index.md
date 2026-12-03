@@ -158,7 +158,7 @@ engine-facing integration.
 
 The [testing guide](testing.md) documents the multi-process harness used by the
 examples. The [glossary](glossary.md) defines generated API terms such as
-*command half*, *census*, *edge*, and *watched entity*. The
+*hook*, *census*, *edge*, and *watched entity*. The
 [conventions](conventions.md) page is intended for Kit contributors rather than
 as required reading for game authors.
 

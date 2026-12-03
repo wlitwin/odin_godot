@@ -7,7 +7,7 @@ sys.dont_write_bytecode = True
 ROOT = Path(__file__).resolve().parents[2]
 HERE = Path(__file__).resolve().parent
 ATTRIBUTES = ('gd_method', 'gd_connect', 'gd_rpc', 'gd_command', 'gd_tick',
-              'gd_input', 'gd_sample', 'gd_step', 'gd_event', 'gd_half', 'gd_message')
+              'gd_input', 'gd_sample', 'gd_step', 'gd_event', 'gd_hook', 'gd_message')
 
 
 def sha(path):

@@ -40,16 +40,16 @@ import "core:mem"
 import knet "godot:kit/net"
 import ksess "godot:kit/session"
 
-// Generated per verb: decode args, run the verb (and its `_apply` half when
+// Generated per verb: decode args, run the verb (and its `_apply` hook when
 // declared), fire its `_then` on the authority at execution time. The typed
 // rejection reason keeps decode and gameplay failures distinct.
 Cmd_Exec :: proc(entity: rawptr, args: []u8, lane: ^Lane, by: knet.Player_Id) -> knet.Action_Reject_Reason
 
-// The verb's PREDICTED-EFFECT half, when the game declares `<verb>_apply`:
+// The verb's PREDICTED-EFFECT hook, when the game declares `<verb>_apply`:
 // pure (ledgered args, predicted fields), re-run by every resim with the
 // CORRECTED pre-state — which makes relative effects (an impulse) exact
 // where the recorded-bytes patch would re-pin stale absolutes. With an
-// apply half, the verb itself keeps its hands off predicted fields: the
+// apply hook, the verb itself keeps its hands off predicted fields: the
 // predicate and the delta-lane writes stay execute-once.
 Cmd_Apply :: proc(entity: rawptr, args: []u8, lane: ^Lane)
 
@@ -553,7 +553,7 @@ run_cmds :: proc(l: ^Lane, t: u64) {
         if !l.resimming && !c.executed {
             // The live pass: run the verb ONCE, bracketed by captures — the
             // delta-lane revert for a rejection, the predicted-field patch
-            // (or the apply half) for every replay after this one.
+            // (or the apply hook) for every replay after this one.
             c.executed = true
             cmd_exec_local(l, &c, tr, l.ses.me)
         } else if l.resimming && c.executed && c.verdict != .Rejected {

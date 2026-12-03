@@ -42,8 +42,8 @@ export ODIN_SCRIPTS_DLL="$PROJ/bin/libodinscripts.dylib"
 
 # Launching, waiting and cleanup come from the template's test harness; the
 # checks below are this test's own.
-FSLP_PROJ="$PROJ"
-FSLP_LOGS="$LOGDIR"
+HARNESS_PROJ="$PROJ"
+HARNESS_LOGS="$LOGDIR"
 source "$ROOT/build/template/test/harness.sh"
 
 GODOT="$GODOT" ODIN_GODOT_ROOT="$ROOT" bash "$ROOT/build/import_project.sh" "$PROJ" || exit 1
@@ -53,7 +53,7 @@ launch() { # launch <role> <bot> <name> <token> <log> <port>
     CLB_ROLE="$role" CLB_BOT="$bot" CLB_NAME="$name" CLB_TOKEN="$token" \
     CLB_PORT="$port" CLB_PEERS=2 CLB_GOALS=1 CLB_LATENCY=120 \
         "$GODOT" --headless --path "$PROJ" >"$log" 2>&1 &
-    echo $! >>"$FSLP_PIDS"
+    echo $! >>"$HARNESS_PIDS"
     echo $!
 }
 
@@ -61,13 +61,13 @@ for port in 4190 4197; do
     mlog="$LOGDIR/marshal.log"; slog="$LOGDIR/striker.log"; wlog="$LOGDIR/watcher.log"
     : >"$mlog"; : >"$slog"; : >"$wlog"
 
-    : >"$FSLP_PIDS"
+    : >"$HARNESS_PIDS"
     mp=$(launch serve none marshal 9201 "$mlog" "$port")
-    if ! fslp_ready "$mlog" "CLB_SERVING" 8 "$mp"; then
-        fslp_reap; continue
+    if ! harness_ready "$mlog" "CLB_SERVING" 8 "$mp"; then
+        harness_reap; continue
     fi
     sp=$(launch join striker striker 9202 "$slog" "$port")
-    fslp_ready "$slog" "CLB_SEATED me=2" 15 "$sp" || true
+    harness_ready "$slog" "CLB_SEATED me=2" 15 "$sp" || true
     # The watcher stays idle on purpose. In predict-self each peer predicts only
     # its own kicker, so a watcher touching the ball would surprise the
     # striker's prediction (the striker does not simulate the watcher) and
@@ -83,7 +83,7 @@ for port in 4190 4197; do
         sleep 0.1; ((i++))
     done
     sleep 2 # a beat of REST so the post-goal probes show the ball at its predicted center
-    fslp_reap
+    harness_reap
 
     ok=1
     grep -q "CLB_SERVING" "$mlog" || { echo "marshal never served"; ok=0; }

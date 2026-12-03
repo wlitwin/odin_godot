@@ -148,7 +148,7 @@ slop_host_tick :: proc(self: ^Slopball) {
 // across the pitch), and holds it there for KICKOFF_HOLD seconds.
 reset_kickoff :: proc(self: ^Slopball) {
     ksess.session_set_owner(&self.ses, self.ball_id, self.ses.me)
-    seat_ball(self, self.ses.me)
+    set_ball_owner(self, self.ses.me)
     play.puppet_place(&self.ball.puppet, PITCH_W / 2, PITCH_H / 2)
     _ = ball_teleport(&self.boot, self.ball_id)
     self.kickoff_at = now_s() + KICKOFF_HOLD

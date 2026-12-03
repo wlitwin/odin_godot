@@ -96,7 +96,7 @@ cave_place :: proc(self: ^CaveLobby, id: knet.Net_Id, type: ksess.Entity_Type) {
 // ---- the census: spawn and free hooks, matched by name (Kit calls them before
 // ---- the spawn fields are set; initial setup belongs in cave_lobby_entity_spawned) ----
 
-@(gd_half)
+@(gd_hook)
 spelunker_spawned :: proc(game: ^CaveLobby, self: ^Spelunker, id: knet.Net_Id, owner: knet.Player_Id) {
     game.spelunkers[id] = self
 
@@ -109,74 +109,74 @@ spelunker_spawned :: proc(game: ^CaveLobby, self: ^Spelunker, id: knet.Net_Id, o
     }
 }
 
-@(gd_half)
+@(gd_hook)
 spelunker_freed :: proc(game: ^CaveLobby, self: ^Spelunker, id: knet.Net_Id) {
     delete_key(&game.spelunkers, id)
 }
 
-@(gd_half)
+@(gd_hook)
 chest_spawned :: proc(game: ^CaveLobby, self: ^Chest, id: knet.Net_Id, owner: knet.Player_Id) {
     game.chests[id] = self
 }
 
-@(gd_half)
+@(gd_hook)
 chest_freed :: proc(game: ^CaveLobby, self: ^Chest, id: knet.Net_Id) {
     delete_key(&game.chests, id)
 }
 
-@(gd_half)
+@(gd_hook)
 door_spawned :: proc(game: ^CaveLobby, self: ^Door, id: knet.Net_Id, owner: knet.Player_Id) {
     game.doors[id] = self
 }
 
-@(gd_half)
+@(gd_hook)
 door_freed :: proc(game: ^CaveLobby, self: ^Door, id: knet.Net_Id) {
     delete_key(&game.doors, id)
 }
 
-@(gd_half)
+@(gd_hook)
 pickup_spawned :: proc(game: ^CaveLobby, self: ^Pickup, id: knet.Net_Id, owner: knet.Player_Id) {
     game.pickups[id] = self
 }
 
-@(gd_half)
+@(gd_hook)
 pickup_freed :: proc(game: ^CaveLobby, self: ^Pickup, id: knet.Net_Id) {
     delete_key(&game.pickups, id)
 }
 
-@(gd_half)
+@(gd_hook)
 dweller_spawned :: proc(game: ^CaveLobby, self: ^Dweller, id: knet.Net_Id, owner: knet.Player_Id) {
     game.dwellers[id] = self
 }
 
 // A despawned dweller was slain — the hook runs BEFORE the node dies, so the
 // death burst still reads the corpse's position (parented to the world).
-@(gd_half)
+@(gd_hook)
 dweller_freed :: proc(game: ^CaveLobby, self: ^Dweller, id: knet.Net_Id) {
     fx_burst_at(game, self.x, self.y, {0.8, 0.4, 1, 1})
     delete_key(&game.dwellers, id)
     delete_key(&game.brains, id) // host-side mind (empty map on clients)
 }
 
-@(gd_half)
+@(gd_hook)
 level_spawned :: proc(game: ^CaveLobby, self: ^Level, id: knet.Net_Id, owner: knet.Player_Id) {
     game.level = self
 }
 
-@(gd_half)
+@(gd_hook)
 level_freed :: proc(game: ^CaveLobby, self: ^Level, id: knet.Net_Id) {
     if game.level == self {
         game.level = nil
     }
 }
 
-@(gd_half)
+@(gd_hook)
 relic_spawned :: proc(game: ^CaveLobby, self: ^Relic, id: knet.Net_Id, owner: knet.Player_Id) {
     game.relic = self
     game.relic_id = id
 }
 
-@(gd_half)
+@(gd_hook)
 relic_freed :: proc(game: ^CaveLobby, self: ^Relic, id: knet.Net_Id) {
     if game.relic_id == id {
         game.relic = nil
@@ -378,7 +378,7 @@ cave_inscribe :: proc(self: ^CaveLobby) {
 // through the same code that fills them; this procedure clears what never was
 // an entity. The world is rebuilt through the factory right after, from a
 // takeover's backup snapshot or a rejoin's world snapshot.
-@(gd_half)
+@(gd_hook)
 cave_lobby_wiped :: proc(self: ^CaveLobby) {
     clear(&self.avatar_of) // spelunker_freed does not remove owner entries
     clear(&self.respawn_at)

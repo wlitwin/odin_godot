@@ -121,7 +121,7 @@ prof_row :: proc(s: ^Session, pid: knet.Player_Id, make_missing: bool) -> []u8 {
 // copy of you on a rejoin.) Unseated = no seat id yet, or the seat gone
 // (kicked); a row written between two runs under a stale seat id is wiped
 // with that run like every other row — keep persistent meta in your own
-// record and declare it from the `_seated` half.
+// record and declare it from the `_seated` hook.
 session_profile_mine :: proc(s: ^Session, $T: typeid) -> ^T {
     assert(s.prof.size == size_of(T), "session_profile_mine before session_profile_install (or with a different T)")
     context.allocator = ses_allocator(s) // a first read MAKES my row (prof_row) — owned run state, freed in prof_destroy

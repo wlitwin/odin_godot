@@ -1,7 +1,7 @@
 package play
 
 // play/puppet3d — play.Puppet's 3D sibling: ONE OWNER SIMULATES, EVERY OTHER
-// SCREEN OBEYS, for a RigidBody3D. Same contract, same feel ledger (seat
+// SCREEN OBEYS, for a RigidBody3D. Same contract, same feel ledger (simulator
 // seeding, render-error smoothing, cuts, predicted possession) — see
 // puppet.odin for the full design story; this file only documents where the
 // third dimension changes something.
@@ -14,7 +14,7 @@ package play
 //
 //   ball_ready:    play.puppet3_attach(&self.puppet, self.owner, {x, y, z})
 //   ball_process:  play.puppet3_frame(&self.puppet)          // every peer, every frame
-//   Ev_Owner_Changed(id == ball): play.puppet3_seat(&b.puppet, e.owner == ses.me)
+//   Ev_Owner_Changed(id == ball): play.puppet3_set_owned(&b.puppet, e.owner == ses.me)
 //
 // What 3D changes:
 //   * ROTATION IS A QUATERNION, and unlike the 2D block it CAN interp: the
@@ -82,7 +82,7 @@ Puppet3 :: struct {
     body:       gd.Rigid_Body3d, // the wrapped node — attach-time, never on the wire
     skin:       gd.Node3d, // optional visual child — render-error smoothing rides on it
     off:        [3]f32, // the render error: TRUTH minus what was drawn, decaying to zero
-    mine:       bool, // is THIS peer the simulator right now? (puppet3_seat's latch)
+    mine:       bool, // is THIS peer the simulator right now? (puppet3_set_owned's latch)
     claimed:    bool, // PREDICTED possession: simulating on spec, awaiting the referee
     claim_left: f32, // seconds until an unconfirmed claim reverts
 }
@@ -140,7 +140,7 @@ puppet3_skin_frame :: proc(p: ^Puppet3, dt: f32) {
 
 // puppet3_attach — every peer, at spawn: wrap the body. Everyone starts as a
 // watcher (frozen kinematic — solid to the local scene, moved by the stream);
-// the first puppet3_seat(true) wakes the simulator's solver.
+// the first puppet3_set_owned(true) wakes the simulator's solver.
 puppet3_attach :: proc(p: ^Puppet3, body: gd.Rigid_Body3d, pos: [3]f32, skin: gd.Node3d = nil) {
     p.body = body
     p.skin = skin
@@ -175,11 +175,11 @@ puppet3_claim_revert :: proc(p: ^Puppet3) {
     // absorbed by the skin offset — the wrong guess melts away.
 }
 
-// puppet3_seat — the handoff: call with `owner == ses.me` on Ev_Owner_Changed
+// puppet3_set_owned — the handoff: call with `owner == ses.me` on Ev_Owner_Changed
 // (and once after spawn/resync). The new simulator unfreezes and seeds the
 // solver from the streamed pose and BOTH velocities — momentum and tumble
 // cross the seam; a demoted simulator freezes and goes back to gliding.
-puppet3_seat :: proc(p: ^Puppet3, mine: bool) {
+puppet3_set_owned :: proc(p: ^Puppet3, mine: bool) {
     if p.mine == mine {
         if !mine && p.claimed {
             puppet3_claim_revert(p)
@@ -198,7 +198,7 @@ puppet3_seat :: proc(p: ^Puppet3, mine: bool) {
         if p.claimed {
             // The prediction CONFIRMED: the provisional flight is already
             // the freshest truth there is — re-seeding from the (older)
-            // streamed fields would yank it backward. Just take the seat.
+            // streamed fields would yank it backward. Just become the simulator.
             p.claimed = false
             return
         }
@@ -218,7 +218,7 @@ puppet3_seat :: proc(p: ^Puppet3, mine: bool) {
 
 // puppet3_born — the body was just instanced (the scene's default pose) and
 // the fields just landed (Ev_Spawned): put the body ON the fields, no glide
-// (see puppet_born). Call from `<game>_entity_spawned`, before puppet3_seat.
+// (see puppet_born). Call from `<game>_entity_spawned`, before puppet3_set_owned.
 puppet3_born :: proc(p: ^Puppet3) {
     if cast(rawptr)p.body == nil {
         return

@@ -62,7 +62,7 @@ for index, (name, env_prefix, cls, proc_prefix) in enumerate(GAMES):
         env_prefix + "_BOT": "lifecycle-owned",
         env_prefix + "_TOKEN": "lifecycle-" + name,
         "CAVE_STEAM": "0",
-        "CAVE_SAVE": str(WORK / "cave-save.fslp"),
+        "CAVE_SAVE": str(WORK / "cave.save"),
         "LIFECYCLE_CAVE": "1" if name == "cavecrawl" else "0",
     })
     for step, command, marker in [

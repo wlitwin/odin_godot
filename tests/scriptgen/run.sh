@@ -497,10 +497,10 @@ ODIN
 if "$SGEN" "$mt" -godot:"$ROOT" >"$mt/out.log" 2>&1; then fail "a ^Game @(gd_method) in Panel's home file must FAIL the build"; fi
 grep -q "binds to NOTHING" "$mt/out.log" || fail "the method-trap error must name the fix (move to a non-script helper file)"
 
-# ---- fixture 15: HOST MIGRATION halves -> kboot.boot_migration's table ---------
+# ---- fixture 15: HOST MIGRATION hooks -> kboot.boot_migration's table ---------
 # The four seams pair on the shell by exact name: thunks + the Succ_Hooks table
 # are generated, and the events dispatch grows the boot_migrate_pending tail
-# (mechanics AFTER the words halves). Wrong shape, `_then`, and a prefix typo
+# (mechanics AFTER the event hooks). Wrong shape, `_then`, and a prefix typo
 # are all teaching errors, never silent no-fires.
 sc="$work/succession"
 mkdir -p "$sc"
@@ -517,18 +517,18 @@ Depot :: struct {
 	boot:  kboot.Boot,
 }
 
-@(gd_half)
+@(gd_hook)
 depot_backup :: proc(self: ^Depot, w: ^knet.Writer) {}
-@(gd_half)
+@(gd_hook)
 depot_took_over :: proc(self: ^Depot, r: ^knet.Reader) {}
-@(gd_half)
+@(gd_hook)
 depot_wiped :: proc(self: ^Depot) {}
-@(gd_half)
+@(gd_hook)
 depot_migrating :: proc(self: ^Depot, step: kboot.Migrate_Step, target: string, try: int) {}
-@(gd_half)
+@(gd_hook)
 depot_welcomed :: proc(self: ^Depot, me: knet.Player_Id) {}
 ODIN
-if ! "$SGEN" "$sc" -godot:"$ROOT" >/dev/null 2>&1; then fail "migration halves must resolve, not error"; fi
+if ! "$SGEN" "$sc" -godot:"$ROOT" >/dev/null 2>&1; then fail "migration hooks must resolve, not error"; fi
 sgen="$sc/odin_godot_scripts.gen.odin"
 grep -q "_depot_succ_backup :: proc(game: rawptr, w: ^knet.Writer)" "$sgen" || fail "backup thunk not generated"
 grep -q "depot_succ_hooks := kboot.Succ_Hooks" "$sgen" || fail "the Succ_Hooks table not generated"
@@ -537,7 +537,7 @@ grep -q "migrating = _depot_succ_migrating" "$sgen" || fail "migrating not wired
 grep -q "kboot.boot_migrate_pending(&self.boot)" "$sgen" || fail "the events tail must drain the kit's noted succession"
 grep -q "depot_events :: proc" "$sgen" || fail "declaring migration must emit the events proc (the drain rides it)"
 
-# a migration-only shell (no event halves) still gets the events proc + drain
+# a migration-only shell (no event hooks) still gets the events proc + drain
 so="$work/succonly"
 mkdir -p "$so"
 cat >"$so/vault.odin" <<'ODIN'
@@ -553,7 +553,7 @@ Vault :: struct {
 	boot:  kboot.Boot,
 }
 
-@(gd_half)
+@(gd_hook)
 vault_backup :: proc(self: ^Vault, w: ^knet.Writer) {}
 ODIN
 if ! "$SGEN" "$so" -godot:"$ROOT" >/dev/null 2>&1; then fail "a migration-only shell must resolve"; fi
@@ -576,13 +576,13 @@ Depot :: struct {
 	boot:  kboot.Boot,
 }
 
-@(gd_half)
+@(gd_hook)
 depot_backup :: proc(self: ^Depot, blob: []u8) {}
 ODIN
-if "$SGEN" "$sb" -godot:"$ROOT" >"$sb/out.log" 2>&1; then fail "a wrong-shape migration half must FAIL the build"; fi
+if "$SGEN" "$sb" -godot:"$ROOT" >"$sb/out.log" 2>&1; then fail "a wrong-shape migration hook must FAIL the build"; fi
 grep -q "knet.Writer" "$sb/out.log" || fail "the shape error must spell the expected ^knet.Writer param"
 
-# `_then` on a migration half = a teaching error (fixed roles, no authority narrowing)
+# `_then` on a migration hook = a teaching error (fixed roles, no authority narrowing)
 st="$work/succthen"
 mkdir -p "$st"
 cat >"$st/depot.odin" <<'ODIN'
@@ -598,14 +598,14 @@ Depot :: struct {
 	boot:  kboot.Boot,
 }
 
-@(gd_half)
+@(gd_hook)
 depot_took_over_then :: proc(self: ^Depot, r: ^knet.Reader) {}
 ODIN
 if "$SGEN" "$st" -godot:"$ROOT" >"$st/out.log" 2>&1; then fail "a migration _then must FAIL the build"; fi
-grep -q "migration halves have no" "$st/out.log" || fail "the _then error must teach the fixed-role rule"
+grep -q "migration hooks have no" "$st/out.log" || fail "the _then error must teach the fixed-role rule"
 
 # A prefix typo. It used to need an EDIT-DISTANCE gate to be noticed at all
-# (one edit from the shell's snake, or silence); a declared half is noticed
+# (one edit from the shell's snake, or silence); a declared hook is noticed
 # because it is declared, however far the spelling drifted.
 sn="$work/succnear"
 mkdir -p "$sn"
@@ -622,11 +622,11 @@ Depot :: struct {
 	boot:  kboot.Boot,
 }
 
-@(gd_half)
+@(gd_hook)
 depo_backup :: proc(self: ^Depot, w: ^knet.Writer) {}
 ODIN
 if "$SGEN" "$sn" -godot:"$ROOT" >"$sn/out.log" 2>&1; then fail "a near-miss migration prefix must FAIL the build"; fi
-grep -q "pairs with nothing" "$sn/out.log" || fail "a typo'd migration half must be refused, not silently dropped"
+grep -q "pairs with nothing" "$sn/out.log" || fail "a typo'd migration hook must be refused, not silently dropped"
 grep -q "depot_backup" "$sn/out.log" || fail "the refusal must name the migration half the author meant"
 
 # ---- fixture: the silent-footgun lints (raw-verb call, tag namespace typo,
@@ -710,7 +710,7 @@ ODIN
 grep -q 'DOOR_POLICY_TOGGLE :: knet.ACTION_ANY_SEAT' "$as/odin_godot_scripts.gen.odin" \
 	|| fail "a typed co-op Any_Seat policy must survive generation"
 
-# ---- fixture: generated acid probes — per entity kind, count/my/field
+# ---- fixture: generated test probes — per entity kind, count/my/field
 # @(gd_method)s the test driver reads replicated state through; a
 # hand-written proc wearing a probe's name suppresses it (census-style). ----
 pr="$work/probes"
@@ -760,6 +760,7 @@ grep -q "_pr_game_probe_mob_pose_x" "$gen" || fail "nested scalar fields probe u
 grep -q "_pr_game_probe_mob_hp :: proc" "$gen" && fail "a hand-written probe name must suppress the generated one"
 grep -q "_pr_game_probe_mob_tag" "$gen" && fail "compound fields must not probe"
 grep -q "yielded: probe_mob_hp" "$pr/out.log" || fail "the generated probe_mob_hp must announce that it yields"
+grep -q "generated test probes" "$gen" || fail "the default build must emit the generated probe section"
 cp "$pr/odin_godot_guard.gen.odin" "$work/probes-guard-default"
 
 # ---- fixture: -no-probes, the flag export builds pass ----------------------
@@ -767,7 +768,7 @@ cp "$pr/odin_godot_guard.gen.odin" "$work/probes-guard-default"
 # probe_mob_hp stays registered as an ordinary @(gd_method). The staleness guard
 # and the wire fingerprint do not depend on probes, so they are byte-identical.
 "$SGEN" "$pr" -godot:"$ROOT" -no-probes >"$pr/out-no-probes.log" 2>&1 || fail "the probes fixture must generate under -no-probes"
-grep -q "generated acid probes" "$gen" && fail "-no-probes must not emit the generated probe section"
+grep -q "generated test probes" "$gen" && fail "-no-probes must not emit the generated probe section"
 for p in probe_mob_count probe_my_mob probe_mob_angry probe_mob_pose_x probe_mob_pose_y; do
     grep -q "name = \"$p\"" "$gen" && fail "-no-probes must not register the generated $p"
 done
@@ -1313,7 +1314,7 @@ done
 #      so a new Event does not COMPILE in kit/boot until someone decides what the
 #      kit does about it. (That guard is the compiler's; nothing here to check.)
 #   2. This: the scriptgen table names every variant, so a new Event is also a
-#      pairable half in every game, not a thing only the kit can hear.
+#      pairable hook in every game, not a thing only the kit can hear.
 #
 # Without #2 a variant added with a forward in #1 is invisible to game code and
 # fails in the quietest possible way — the game writes `<snake>_thing_happened`,
@@ -1491,17 +1492,17 @@ echo "$out" | has 'already fixes the resource hint to PackedScene' \
 	|| fail "the redundant-hint refusal must say the hint is already decided"
 
 # ---------------------------------------------------------------------------
-# @(gd_half): PRESENCE IS DECLARED, THE NAME STILL DECIDES THE PAIRING.
+# @(gd_hook): PRESENCE IS DECLARED, THE NAME STILL DECIDES THE PAIRING.
 #
-# Halves used to be collected by SUFFIX, which could only ever catch half the
+# Hooks used to be collected by SUFFIX, which could only ever catch half the
 # typos. A bad PREFIX (`hf_bump_thn`) still wore `_then`, so the unclaimed sweep
 # saw it and guessed; a bad SUFFIX (`hf_bump_after`) wore nothing anyone
 # indexed, so scriptgen never looked at it and Odin does not flag an unused
-# package-level proc — the half silently never fired, which is the one failure
+# package-level proc — the hook silently never fired, which is the one failure
 # this whole language is built to make impossible. The attribute turns "did the
 # author mean to pair?" from a heuristic into a fact, so the check is arithmetic
 # (claimed, or not) and both typos land in the same error.
-hf="$work/half"
+hf="$work/hook"
 mkdir -p "$hf"
 cat >"$hf/game.odin" <<'ODIN'
 //gd:extends Node
@@ -1531,33 +1532,33 @@ HfMob :: struct {
 @(gd_command)
 hf_bump :: proc(self: ^HfMob, n: i32) -> bool { self.hp += n; return true }
 
-@(gd_half)
+@(gd_hook)
 hf_bump_then :: proc(game: ^HfGame, self: ^HfMob, by: knet.Player_Id, n: i32) {}
 ODIN
-"$SGEN" "$hf" -godot:"$ROOT" >/dev/null 2>&1 || fail "a correctly named @(gd_half) must build"
+"$SGEN" "$hf" -godot:"$ROOT" >/dev/null 2>&1 || fail "a correctly named @(gd_hook) must build"
 
 # THE BUG THAT HAD NO NET: a wrong suffix. Nothing wore `_then`, so nothing
 # looked, and the consequence never fired.
 perl -pi -e 's/^hf_bump_then ::/hf_bump_after ::/' "$hf/mob.odin"
 out="$("$SGEN" "$hf" -godot:"$ROOT" 2>&1)"
-[[ $? -ne 0 ]] || fail "an @(gd_half) that pairs with nothing must fail the build"
+[[ $? -ne 0 ]] || fail "an @(gd_hook) that pairs with nothing must fail the build"
 echo "$out" | has 'pairs with nothing' \
-	|| fail "the unpaired-half refusal must say the half pairs with nothing"
+	|| fail "the unpaired-hook refusal must say the hook pairs with nothing"
 echo "$out" | has 'silently never fire' \
-	|| fail "the unpaired-half refusal must name the bug it is preventing"
+	|| fail "the unpaired-hook refusal must name the bug it is preventing"
 echo "$out" | has 'HfMob pairs: hf_bump_then' \
-	|| fail "the unpaired-half refusal must name the real pairing targets, not just the problem"
+	|| fail "the unpaired-hook refusal must name the real pairing targets, not just the problem"
 
 # A wrong PREFIX under a right suffix — the case the deleted ~600 lines of
 # edit-distance guessing existed for — lands in the same one check.
 perl -pi -e 's/^hf_bump_after ::/hf_bmp_then ::/' "$hf/mob.odin"
 out="$("$SGEN" "$hf" -godot:"$ROOT" 2>&1)"
-[[ $? -ne 0 ]] || fail "a prefix-typo'd @(gd_half) must fail the build"
+[[ $? -ne 0 ]] || fail "a prefix-typo'd @(gd_hook) must fail the build"
 echo "$out" | has 'HfMob pairs: hf_bump_then' \
 	|| fail "the prefix-typo refusal must name the real pairing targets"
 
 # The pairing target is read off the ^Struct params, and the leading `game:`
-# handle is the CONTEXT, not what the half pairs on — so the class named is the
+# handle is the CONTEXT, not what the hook pairs on — so the class named is the
 # one the author was writing against, and the shell's thirty-odd session-event
 # names never bury it.
 echo "$out" | has 'HfGame pairs:' \
@@ -1568,7 +1569,7 @@ echo "$out" | has 'HfGame pairs:' \
 perl -pi -e 's/^hf_bmp_then ::/hf_bump_then ::/' "$hf/mob.odin"
 cat >>"$hf/mob.odin" <<'ODIN'
 
-@(gd_half)
+@(gd_hook)
 hf_game_spawned :: proc(game: ^HfGame, self: ^HfGame, id: knet.Net_Id, owner: knet.Player_Id) {}
 ODIN
 out="$("$SGEN" "$hf" -godot:"$ROOT" 2>&1)"
@@ -1576,31 +1577,31 @@ out="$("$SGEN" "$hf" -godot:"$ROOT" 2>&1)"
 echo "$out" | has 'no scene field declares `entity=Name:id`' \
 	|| fail "an untagged census hook must name the TAG as the fix, not a rename"
 
-# @(gd_event) and @(gd_half) are the two sides of one line — an event DECLARES the
-# door scriptgen generates, a half PAIRS with a declaration made elsewhere — so
+# @(gd_event) and @(gd_hook) are the two sides of one line — an event DECLARES the
+# door scriptgen generates, a hook PAIRS with a declaration made elsewhere — so
 # wearing both is refused rather than resolved into a proc that is somehow each.
-perl -pi -e 's/^\@\(gd_half\)\nhf_game_spawned.*\n//' "$hf/mob.odin"
-perl -0777 -pi -e 's/\n\@\(gd_half\)\nhf_game_spawned[^\n]*\n//' "$hf/mob.odin"
-perl -0777 -pi -e 's/\@\(gd_half\)\nhf_bump_then/\@(gd_event)\n\@(gd_half)\nhf_bump_then/' "$hf/mob.odin"
+perl -pi -e 's/^\@\(gd_hook\)\nhf_game_spawned.*\n//' "$hf/mob.odin"
+perl -0777 -pi -e 's/\n\@\(gd_hook\)\nhf_game_spawned[^\n]*\n//' "$hf/mob.odin"
+perl -0777 -pi -e 's/\@\(gd_hook\)\nhf_bump_then/\@(gd_event)\n\@(gd_hook)\nhf_bump_then/' "$hf/mob.odin"
 out="$("$SGEN" "$hf" -godot:"$ROOT" 2>&1)"
-[[ $? -ne 0 ]] || fail "@(gd_event) plus @(gd_half) on one proc must fail the build"
+[[ $? -ne 0 ]] || fail "@(gd_event) plus @(gd_hook) on one proc must fail the build"
 echo "$out" | has 'declares the presentation door' \
-	|| fail "the event/half overlap refusal must say which attribute declares and which pairs"
-echo "$out" | has 'Drop @(gd_half)' \
-	|| fail "the event/half overlap refusal must name the fix"
+	|| fail "the event/hook overlap refusal must say which attribute declares and which pairs"
+echo "$out" | has 'Drop @(gd_hook)' \
+	|| fail "the event/hook overlap refusal must name the fix"
 
 # ---------------------------------------------------------------------------
 # THE FORGOTTEN ATTRIBUTE — the same bug one step earlier than the sweep above.
-# `check_unpaired_halves` catches a half that DECLARED itself and paired with
+# `check_unpaired_hooks` catches a hook that DECLARED itself and paired with
 # nothing. This is the case nothing ever caught: exactly the right name, no
-# @(gd_half) at all. Scriptgen collects by attribute so it never looked; Odin
+# @(gd_hook) at all. Scriptgen collects by attribute so it never looked; Odin
 # does not flag an unused package-level proc so it never looked either; the
 # consequence compiled, read correctly, and never fired. Every resolve_* pass
 # already computes the name before looking it up, so on a miss it asks the
 # package's proc index whether that exact name exists anyway — and when it
-# does, the answer is not "no half was written" but "one was, and never said
+# does, the answer is not "no hook was written" but "one was, and never said
 # so".
-hf2="$work/half_undeclared"
+hf2="$work/hook_undeclared"
 mkdir -p "$hf2"
 cat >"$hf2/game.odin" <<'ODIN'
 //gd:extends Node
@@ -1635,14 +1636,14 @@ h2_bump :: proc(self: ^H2Mob, n: i32) -> bool { self.hp += n; return true }
 h2_bump_then :: proc(game: ^H2Game, self: ^H2Mob, by: knet.Player_Id, n: i32) {}
 ODIN
 out="$("$SGEN" "$hf2" -godot:"$ROOT" 2>&1)"
-[[ $? -ne 0 ]] || fail "a correctly named half with no @(gd_half) must fail the build"
+[[ $? -ne 0 ]] || fail "a correctly named hook with no @(gd_hook) must fail the build"
 echo "$out" | has 'h2_bump_then exists but never declared itself' \
 	|| fail "the forgotten-attribute refusal must say the proc exists and never declared itself"
 echo "$out" | has 'silently never fires' \
 	|| fail "the forgotten-attribute refusal must name the bug it is preventing"
-echo "$out" | has 'Add @(gd_half)' \
+echo "$out" | has 'Add @(gd_hook)' \
 	|| fail "the forgotten-attribute refusal must name the fix, not just the problem"
-echo "$out" | has 'collects halves by ATTRIBUTE' \
+echo "$out" | has 'collects hooks by ATTRIBUTE' \
 	|| fail "the forgotten-attribute refusal must say why the name alone was not enough"
 # The weaker diagnostic stands down: "returns a payload but no `_then` consumes
 # it" only SUSPECTS the consequence is missing, and this one KNOWS it was
@@ -1662,7 +1663,7 @@ h2_mob_hp_edge :: proc(self: ^H2Mob, old, new: i32) {}
 h2_bump_apply :: proc(self: ^H2Mob, n: i32) {}
 ODIN
 out="$("$SGEN" "$hf2" -godot:"$ROOT" 2>&1)"
-[[ $? -ne 0 ]] || fail "undeclared halves at the hook/edge/apply sites must fail the build"
+[[ $? -ne 0 ]] || fail "undeclared hooks at the hook/edge/apply sites must fail the build"
 echo "$out" | has "h2_mob_spawned exists but never declared itself" \
 	|| fail "the entity spawn-hook site must demand the attribute too"
 echo "$out" | has "h2_mob_hp_edge exists but never declared itself" \
@@ -1671,9 +1672,9 @@ echo "$out" | has "h2_bump_apply exists but never declared itself" \
 	|| fail "the sim-lane apply site must demand the attribute too"
 
 # THE NEGATIVE CONTROL. Name shadowing is THE way to take a generated thing over
-# by hand — census accessors, acid probes and the four transport forwards all
+# by hand — census accessors, test probes and the four transport forwards all
 # yield to a proc of their name, and every yield is ANNOUNCED, never refused.
-# The new demand keys on names the HALF passes compute, and no generated-yield
+# The new demand keys on names the HOOK passes compute, and no generated-yield
 # name is one of those, so a deliberate override must still land in `yielded:`
 # with a zero exit. A yield turning into an error would break the only override
 # mechanism the language has.
@@ -1715,13 +1716,13 @@ H2Mob :: struct {
 @(gd_command)
 h2_bump :: proc(self: ^H2Mob, n: i32) -> bool { self.hp += n; return true }
 
-@(gd_half)
+@(gd_hook)
 h2_bump_then :: proc(game: ^H2Game, self: ^H2Mob, by: knet.Player_Id, n: i32) {}
 ODIN
 out="$("$SGEN" "$hf2" -godot:"$ROOT" 2>&1)"
 [[ $? -eq 0 ]] || fail "deliberately shadowed census/probe/forward names must still build: $out"
 echo "$out" | has 'never declared itself' \
-	&& fail "a yielded proc must never be read as a forgotten half"
+	&& fail "a yielded proc must never be read as a forgotten hook"
 for y in h2_mob_of h2_mob_spawn probe_h2_mob_count on_packet; do
 	echo "$out" | has "yielded: $y" || fail "$y must still yield to the hand-written proc"
 done
@@ -2862,11 +2863,11 @@ ODIN
 }
 DF_FIELDS='    pawn_scene:  ^gd.Resource `gd:"entity=Pawn:1,avatar"`,
     crate_scene: ^gd.Resource `gd:"entity=Crate:2"`,'
-DF_SEATED='@(gd_half)
+DF_SEATED='@(gd_hook)
 pawn_seated :: proc(game: ^DfGame, self: ^Pawn, seat: knet.Player_Id) {
     self.x = f32(seat)
 }'
-DF_JOINED='@(gd_half)
+DF_JOINED='@(gd_hook)
 df_game_player_joined_then :: proc(self: ^DfGame, id: knet.Player_Id, rejoin: bool) {}'
 DF_START='@(gd_method)
 df_game_on_start :: proc(self: ^DfGame) {}'
@@ -2902,7 +2903,7 @@ for p in probe_phase probe_me probe_room_code; do
     grep -q "{name = \"$p\"" "$dfgen" || fail "the session probe $p was not generated"
 done
 assert_imports_used "$dfgen"
-"$ODIN" check "$dfdir" -collection:godot="$ROOT" -no-entry-point -custom-attribute:gd_method -custom-attribute:gd_half \
+"$ODIN" check "$dfdir" -collection:godot="$ROOT" -no-entry-point -custom-attribute:gd_method -custom-attribute:gd_hook \
     || fail "the default flow fixture must compile"
 grep -qF 'settings_merge' "$dfgen" && fail "a class without a kboot.Settings field must not merge one"
 grep -qF '_net_pump :: proc' "$dfgen" || fail "the default flow fixture must generate a pump"
@@ -2928,7 +2929,7 @@ for slot in lobby chat score; do
 done
 grep -qF 'field = "session_title"' "$dfgen" && fail "a nested export with no build-time metadata must not get a Field_Meta row"
 assert_imports_used "$dfgen"
-"$ODIN" check "$dfdir" -collection:godot="$ROOT" -no-entry-point -custom-attribute:gd_method -custom-attribute:gd_half \
+"$ODIN" check "$dfdir" -collection:godot="$ROOT" -no-entry-point -custom-attribute:gd_method -custom-attribute:gd_hook \
     || fail "the Settings fixture must compile"
 df_fixture "$dfdir" "$DF_FIELDS
     session:     kboot.Settings,
@@ -2958,7 +2959,7 @@ for sig in seated player_joined player_left started phase_changed; do
     grep -q "^df_game_emit_${sig} :: proc" "$dfgen" || fail "the session signal $sig must keep its own name through using"
 done
 assert_imports_used "$dfgen"
-"$ODIN" check "$dfdir" -collection:godot="$ROOT" -no-entry-point -custom-attribute:gd_method -custom-attribute:gd_half \
+"$ODIN" check "$dfdir" -collection:godot="$ROOT" -no-entry-point -custom-attribute:gd_method -custom-attribute:gd_hook \
     || fail "the Session_Signals fixture must compile"
 df_fixture "$dfdir" "$DF_FIELDS
     using signals: kboot.Session_Signals,
@@ -2998,7 +2999,7 @@ $code"
         ;;
     esac
     grep -qF 'kboot.boot_default_flow(&self.boot)' "$dfgen" || fail "a game with any default handler keeps the default lobby behavior"
-    "$ODIN" check "$dfdir" -collection:godot="$ROOT" -no-entry-point -custom-attribute:gd_method -custom-attribute:gd_half \
+    "$ODIN" check "$dfdir" -collection:godot="$ROOT" -no-entry-point -custom-attribute:gd_method -custom-attribute:gd_hook \
         || fail "the fixture with a hand-written $h must compile"
 done
 # The hand-written start is what the default host and the solo and serve roles call, and
@@ -3038,7 +3039,7 @@ grep -q "scriptgen: yielded: df_game_spawn_avatar" "$work/df-spawn.log" || fail 
 grep -qF 'df_game_spawn_avatar :: proc(self: ^DfGame, seat: knet.Player_Id) -> bool' "$dfgen" \
     && fail "a hand-written spawn procedure must suppress the generated one"
 grep -qF 'df_game_spawn_avatar(self, seat)' "$dfgen" || fail "the default start must call the hand-written spawn"
-"$ODIN" check "$dfdir" -collection:godot="$ROOT" -no-entry-point -custom-attribute:gd_method -custom-attribute:gd_half \
+"$ODIN" check "$dfdir" -collection:godot="$ROOT" -no-entry-point -custom-attribute:gd_method -custom-attribute:gd_hook \
     || fail "the fixture with a hand-written spawn procedure must compile"
 
 # No avatar kind: the default start only starts replicating, and there is no
@@ -3057,7 +3058,7 @@ if "$SGEN" "$dfdir" -godot:"$ROOT" >"$work/df-err-start.log" 2>&1; then
 fi
 grep -qF 'DfGame writes its own on_start (df_game_on_start), so the default late join would spawn players who join mid-game differently' "$work/df-err-start.log" \
     || { cat "$work/df-err-start.log"; fail "the on_start error must explain the late-join conflict"; }
-grep -qF '@(gd_half) df_game_player_joined_then :: proc(self: ^DfGame, id: knet.Player_Id, rejoin: bool)' "$work/df-err-start.log" \
+grep -qF '@(gd_hook) df_game_player_joined_then :: proc(self: ^DfGame, id: knet.Player_Id, rejoin: bool)' "$work/df-err-start.log" \
     || fail "the on_start error must show the player_joined_then to declare"
 
 # (2) Two avatar kinds.
@@ -3072,7 +3073,7 @@ grep -qF 'Write `df_game_spawn_avatar :: proc(self: ^DfGame, seat: knet.Player_I
     || fail "the two-avatar error must show the spawn procedure to write"
 
 # (3) A seating procedure with the wrong signature.
-df_fixture "$dfdir" "$DF_FIELDS" '@(gd_half)
+df_fixture "$dfdir" "$DF_FIELDS" '@(gd_hook)
 pawn_seated :: proc(game: ^DfGame, self: ^Pawn) {}'
 if "$SGEN" "$dfdir" -godot:"$ROOT" >"$work/df-err-shape.log" 2>&1; then
     fail "a wrong-shape pawn_seated must fail the build"
@@ -3081,7 +3082,7 @@ grep -qF 'pawn_seated: expected `proc(game: ^DfGame, self: ^Pawn, seat: knet.Pla
     || { cat "$work/df-err-shape.log"; fail "the seating error must spell the expected signature"; }
 
 # (4) A seating procedure for a kind that is not an avatar.
-df_fixture "$dfdir" "$DF_FIELDS" '@(gd_half)
+df_fixture "$dfdir" "$DF_FIELDS" '@(gd_hook)
 crate_seated :: proc(game: ^DfGame, self: ^Crate, seat: knet.Player_Id) {}'
 if "$SGEN" "$dfdir" -godot:"$ROOT" >"$work/df-err-kind.log" 2>&1; then
     fail "crate_seated on a kind without avatar must fail the build"
@@ -3156,7 +3157,7 @@ ODIN
 posdir="$work/position"
 posgen="$posdir/odin_godot_scripts.gen.odin"
 pos_check() {
-    "$ODIN" check "$posdir" -collection:godot="$ROOT" -no-entry-point -custom-attribute:gd_method -custom-attribute:gd_half \
+    "$ODIN" check "$posdir" -collection:godot="$ROOT" -no-entry-point -custom-attribute:gd_method -custom-attribute:gd_hook \
         || fail "$1 must compile"
 }
 POS_SPAWNS='    spawns:     gd.Node2d `gd:"onready=Spawns,spawn_points"`,'
@@ -3188,7 +3189,7 @@ pos_fixture "$posdir" Node2D gd.Node2d '    x, y:   f32 `gd:"owner,wire=f16"`,' 
 # A predicted vector with a hand-written process and born hook; the spawn
 # point node is a Marker2D, so the generated spawn casts it to Node2D.
 pos_fixture "$posdir" CharacterBody2D gd.Node2d '    pos:    [2]f32 `gd:"predict,interp,position"`,' 'pawn_process :: proc(self: ^Pawn, delta: f64) {}' \
-    '    spawns:     gd.Marker2d `gd:"onready=%Spawns,spawn_points"`,' '@(gd_half)
+    '    spawns:     gd.Marker2d `gd:"onready=%Spawns,spawn_points"`,' '@(gd_hook)
 pawn_born :: proc(game: ^PosGame, self: ^Pawn, id: knet.Net_Id, owner: knet.Player_Id) {}'
 "$SGEN" "$posdir" -godot:"$ROOT" >"$work/pos-vector.log" 2>&1 \
     || { cat "$work/pos-vector.log"; fail "a predicted vector with \`position\` must be accepted"; }

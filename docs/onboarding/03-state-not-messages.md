@@ -54,7 +54,7 @@ Golf :: struct {
 }
 
 // Optional, typed, name-paired: your bookkeeping when one is born or freed.
-@(gd_half)
+@(gd_hook)
 hole_spawned :: proc(game: ^Golf, self: ^Hole, id: knet.Net_Id, owner: knet.Player_Id) {
 	game.holes[id] = self
 }
@@ -93,8 +93,8 @@ golf_process :: proc(self: ^Golf, delta: f64) {
 With the declared scenes, containers, and handlers in place, these generated
 procedures drive the lobby UI, chat, scoreboard, host/join controls
 (`kboot.boot_host` / `boot_join`), and connection lifecycle. The game receives
-events through name-paired procedures called event halves, marked
-`@(gd_half)`. Examples include `golf_player_joined`, `golf_entity_spawned`, and
+events through name-paired procedures called event hooks, marked
+`@(gd_hook)`. Examples include `golf_player_joined`, `golf_entity_spawned`, and
 the authority-only `golf_player_joined_then` for consequences.
 `golf_net_frame` dispatches these synchronously after attachment, once the
 script is initialized. Lower-level component calls remain available for

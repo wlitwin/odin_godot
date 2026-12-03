@@ -164,7 +164,7 @@ again at authority ingress:
 Quoted command-policy strings are rejected. Use a typed preset or literal so
 the compiler can check policy members.
 
-A successful command may invoke a name-paired `<verb>_then` half for
+A successful command may invoke a name-paired `<verb>_then` hook for
 authority-only cross-entity work such as spawning, crediting a player, or
 transferring ownership.
 
@@ -209,10 +209,10 @@ Read the settled receipt for the verdict and the replicated fields for the
 actual result.
 
 The authority's eventual answer is delivered through the generated session
-halves. Both immediate and tick-scheduled actions use these same callbacks:
+hooks. Both immediate and tick-scheduled actions use these same callbacks:
 
 ```odin
-@(gd_half)
+@(gd_hook)
 game_command_rejected :: proc(
 	self: ^Game,
 	seq: knet.Intent_Seq,
@@ -502,7 +502,7 @@ declared `` heading: f32 `gd:"owner,interp=angle"` ``; a raw lerp from `+3.1` to
 An optimistic command can change its target entity because Kit retains that target's fields for correction. Use a name-paired `<verb>_then` for work that follows acceptance on the authority. In Cavecrawl, grabbing a loose pickup returns a Slot payload. Its consequence credits the collecting player and removes the pickup. Here the game pointer is the registered factory owner:
 
 ```odin
-@(gd_half)
+@(gd_hook)
 pickup_grab_then :: proc(game: ^CaveLobby, self: ^Pickup, by: knet.Player_Id, px, py: f32, grabbed: kitems.Slot) {
     cave_settle_grab(game, by, self.net_id, grabbed)
 }
@@ -551,15 +551,15 @@ return a payload describing its result, such as a round being fired. A game
 that does not consume the payload declares no `_then`.
 
 Scriptgen validates a consequence's parameters (`[game,] self, by, wire args…,
-payload…`) against the command. Every half must carry `@(gd_half)` to declare
+payload…`) against the command. Every hook must carry `@(gd_hook)` to declare
 that it is intended to pair. If it has no matching command, scriptgen reports
 an error and lists the class's valid pairing names. Rename the procedure, or
-remove the attribute if it is not intended as a half.
+remove the attribute if it is not intended as a hook.
 
-The name decides *what* a half pairs with; the attribute declares only that
+The name decides *what* a hook pairs with; the attribute declares only that
 pairing was intended. Both a wrong prefix (`chest_taek_then`) and a wrong suffix
 (`chest_take_after`) are build errors. A proc that merely *ends* in `_then` and
-never claimed to be a half is nothing special. A direct verb whose payload
+never claimed to be a hook is nothing special. A direct verb whose payload
 nobody consumes still produces a warning. For handlers that apply to commands
 regardless of their type, such as metrics, receipts, or replays, use the untyped
 [command hook](session.md#command-hooks). The generated `_then` dispatch runs
@@ -588,7 +588,7 @@ Declare the verb on the block, embed the block, and the entity gets the command:
 ```odin
 Gun :: struct {
 	ammo:      u8 `gd:"replicate"`,
-	state:     Gun_State `gd:"replicate"`, // a replicated FSM is a plain enum field + an edge half
+	state:     Gun_State `gd:"replicate"`, // a replicated FSM is a plain enum field + an edge hook
 	reload_cd: u16 `gd:"replicate"`,
 }
 
@@ -712,12 +712,12 @@ peer; it never diffs across the wire.)
 
 Deltas carry current values. To react to a change with a hurt flash, goal
 horn, or floor fanfare, declare a procedure named for the field and mark it
-`@(gd_half)`. The session's per-frame change comparison passes it the old and
+`@(gd_hook)`. The session's per-frame change comparison passes it the old and
 new values:
 
 ```odin
 // ([game,] self, old, new: <the field's declared type>) — no results
-@(gd_half)
+@(gd_hook)
 gunner_hp_edge :: proc(self: ^Gunner, old, new: i32) {
 	if new < old {self.flash_ttl = 0.25}
 }
@@ -725,9 +725,9 @@ gunner_hp_edge :: proc(self: ^Gunner, old, new: i32) {
 
 The change comparison follows these rules:
 
-- A half runs at most once per frame for the net change. A predicting client
+- A hook runs at most once per frame for the net change. A predicting client
   may write a reliable-delta field several times through optimistic execution,
-  authoritative rejection state, and reconciliation replay. The half runs
+  authoritative rejection state, and reconciliation replay. The hook runs
   only if the final value differs from the previous frame's value.
 - A tagged POD struct or fixed array counts as one field. Group values in one
   struct when the callback must receive them together. Speedball's
@@ -1004,7 +1004,7 @@ Choose a presentation method according to the consequence's cause:
 | **Local owner simulation** (a local claim or strike) | now | `session_present(mine = true)`, or present directly |
 | **A remote moving cause** (a streamed avatar/ball reaching a thing) | at the render clock | `session_present(mine = false)` |
 | **A per-peer local visual** (each screen flies its own projectile) | at *my* visual's moment | fx hooks ([kit/fx](fx.md) `On_Hit_Proc`) |
-| **No spatial cause** (scoreboards, inventories, objectives) | on arrival | a [`<field>_edge` half](#field-change-edges) |
+| **No spatial cause** (scoreboards, inventories, objectives) | on arrival | a [`<field>_edge` hook](#field-change-edges) |
 | **A global transition** (the won byte, the hole index) | after a dwell | edge-outlives-observers: hold state ≥ `interp_delay` |
 
 Classify each consequence independently. A looted chest can update the
@@ -1117,7 +1117,7 @@ and error-correction math used by that update.
   pulsed `1 → 0` within one tick can equal its shadow when the comparison runs,
   so no change is sent. Hold state for at least a tick, as cavecrawl does with
   `level.won` staying 1 until the next run, or use an explicit reliable message.
-  A [`<field>_edge` half](#field-change-edges) reacts to received changes; it
+  A [`<field>_edge` hook](#field-change-edges) reacts to received changes; it
   cannot recover a pulse that replication did not send.
 - **Owner-streamed fields are never written by network input on the owner's peer.**
   `registry_apply_streams` skips entities owned by `me`; reject-truth, prediction reverts,

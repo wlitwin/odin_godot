@@ -245,7 +245,7 @@ Action_Outcome_Value_Desc :: struct {
 }
 
 Action_Consequence_Desc :: struct {
-    name:           string, // empty when the action has no `<verb>_then` half
+    name:           string, // empty when the action has no `<verb>_then` hook
     authority_only: bool,
     takes_game:     bool, // consequence receives the generated game facade first
 }
@@ -348,7 +348,7 @@ Command_Set :: struct {
     // 0 is safely "none": in script structs the owner handle occupies offset
     // 0, so a real net_id field can never live there. scriptgen emits this.
     net_id_offset: int,
-    // The class's `<field>_edge` halves (edge.odin) — delta-lane change
+    // The class's `<field>_edge` hooks (edge.odin) — delta-lane change
     // presentation, fired by the per-frame registry_edges_tick walk. nil =
     // the class declares none (and pays nothing: no mirror, no diff).
     edges:         []Edge_Desc,

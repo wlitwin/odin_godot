@@ -58,7 +58,7 @@ def main():
             argv += ["-minimum-os-version:15.0", "-extra-linker-flags:-lc++"]
         argv += ["-custom-attribute:" + attribute for attribute in
                  ["gd_method", "gd_connect", "gd_rpc", "gd_command", "gd_tick",
-                  "gd_input", "gd_step", "gd_event", "gd_sample", "gd_half", "gd_message"]]
+                  "gd_input", "gd_step", "gd_event", "gd_sample", "gd_hook", "gd_message"]]
         (folder / "command.json").write_text(json.dumps(argv, indent=2) + "\n")
         error = None
         exit_code = None

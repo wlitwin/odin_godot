@@ -9,7 +9,7 @@ import sys
 root, work = map(Path, sys.argv[1:3])
 sgen, odin = sys.argv[3:5]
 attributes = [f'-custom-attribute:{name}' for name in
-              ['gd_command', 'gd_half', 'gd_tick', 'gd_step', 'gd_input']]
+              ['gd_command', 'gd_hook', 'gd_tick', 'gd_step', 'gd_input']]
 
 
 def prepare(name, flat=False):

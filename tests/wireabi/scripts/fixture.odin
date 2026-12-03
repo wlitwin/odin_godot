@@ -41,7 +41,7 @@ wire_abi_fixture_set :: proc(self: ^WireAbiFixture, sample: i16) -> (applied: bo
     return true, sample
 }
 
-@(gd_half)
+@(gd_hook)
 wire_abi_fixture_set_then :: proc(self: ^WireAbiFixture, by: knet.Player_Id, sample: i16, accepted: i16) {
     _ = self
     _ = by

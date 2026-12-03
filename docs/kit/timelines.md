@@ -139,7 +139,7 @@ These rules apply across the models:
    geometry if needed, but test moving entities against their simulated fields,
    not the physics server's current-frame transforms.
 
-`kit/net` exposes edge halves for reliable replicated changes. `kit/sim` exposes
+`kit/net` exposes edge hooks for reliable replicated changes. `kit/sim` exposes
 tick payloads and declared events so presentation can run once on the appropriate
 clock without firing during resimulation.
 

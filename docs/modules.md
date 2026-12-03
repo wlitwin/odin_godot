@@ -176,7 +176,7 @@ import its owner. For example, `game_player_hit_then` can specialize
 `player_hit_then` for that game. Another game may bind the same entity with
 different consequences; a callback taking the wrong game's type is rejected.
 Self-only defaults on the entity remain available when an owner supplies no
-override. Declare callback halves with `@(gd_half)` as usual.
+override. Declare callback hooks with `@(gd_hook)` as usual.
 
 If separate packages both declare `Actor`, give them distinct entity kind IDs.
 The wire schema distinguishes them as `Actor#11` and `Actor#22`. Generated

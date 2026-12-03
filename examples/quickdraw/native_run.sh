@@ -34,8 +34,8 @@ export ODIN_SCRIPTS_DLL="$PROJ/bin/libodinscripts.${ODIN_GODOT_TEST_LIB_EXT}"
 
 # Launching, waiting and cleanup come from the template's test harness; the
 # phases and checks below are this test's own.
-FSLP_PROJ="$PROJ"
-FSLP_LOGS="$LOGDIR"
+HARNESS_PROJ="$PROJ"
+HARNESS_LOGS="$LOGDIR"
 source "$ROOT/build/template/test/harness.sh"
 
 odin_godot_test_import "$PROJ" "$ODIN_SCRIPTS_DLL" "$LOGDIR/import.log" || exit 1
@@ -45,7 +45,7 @@ launch() { # launch <role> <bot> <name> <token> <log> <port> <norewind>
     QD_ROLE="$role" QD_BOT="$bot" QD_NAME="$name" QD_TOKEN="$token" \
     QD_PORT="$port" QD_PEERS=2 QD_LATENCY=120 QD_NOREWIND="$norewind" \
         "$GODOT" --headless --path "$PROJ" >"$log" 2>&1 &
-    echo $! >>"$FSLP_PIDS"
+    echo $! >>"$HARNESS_PIDS"
     echo $!
 }
 
@@ -57,18 +57,18 @@ run_phase() {
     PHASE_HITS=99
 
     local mp sp dp
-    : >"$FSLP_PIDS"
+    : >"$HARNESS_PIDS"
     mp=$(launch serve none marshal 9101 "$mlog" "$port" "$norewind")
-    fslp_ready "$mlog" "QD_SERVING" 8 "$mp" || { fslp_reap; return 2; }
+    harness_ready "$mlog" "QD_SERVING" 8 "$mp" || { harness_reap; return 2; }
     sp=$(launch join strafer strafer 9102 "$slog" "$port" 0)
-    fslp_ready "$slog" "QD_SEATED me=2" 15 "$sp" || { fslp_reap; return 1; }
+    harness_ready "$slog" "QD_SEATED me=2" 15 "$sp" || { harness_reap; return 1; }
     dp=$(launch join deadeye deadeye 9103 "$dlog" "$port" 0)
 
     # 60 s of dueling is about 40 deadeye shots, enough that a loaded
     # machine's lowest results stay clear of the thresholds (35 s runs were
     # unreliable: 6 to 12 hits against a bar of 8).
     sleep 60
-    fslp_reap
+    harness_reap
 
     for want in "QD_SERVING" "QD_WORLD_UP"; do
         grep -q "$want" "$mlog" || { echo "[$label] missing on marshal: $want"; return 1; }

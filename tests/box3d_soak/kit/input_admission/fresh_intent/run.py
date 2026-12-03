@@ -27,7 +27,7 @@ command=['nix','develop',str(repo),'--command','odin','test',
 # Match the ordinary SDK annotation declarations; no ignore-all attribute flag.
 command += ['-custom-attribute:'+name for name in
             ['gd_method','gd_connect','gd_rpc','gd_command','gd_tick','gd_input',
-             'gd_sample','gd_step','gd_event','gd_half','gd_message']]
+             'gd_sample','gd_step','gd_event','gd_hook','gd_message']]
 with (out/'test.log').open('x') as log:
     completed=subprocess.run(command,cwd=out,stdout=log,stderr=subprocess.STDOUT)
 after=sources();(out/'sources-after.json').write_text(json.dumps(after,sort_keys=True)+'\n')

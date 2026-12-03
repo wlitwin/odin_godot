@@ -59,7 +59,7 @@ bullet_tick :: proc(self: ^Bullet) -> (landed: bool) {
 // server state, no rewind: a slow lob is meant to be dodgeable) and despawn it.
 // The client's predicted copy stays at the landing point until the despawn
 // reaches it.
-@(gd_half)
+@(gd_hook)
 bullet_tick_then :: proc(g: ^Quickdraw, self: ^Bullet, by: knet.Player_Id, landed: bool) {
     if !landed {
         return

@@ -173,12 +173,12 @@ func _process(_delta: float) -> bool:
 				acted = true
 				print("CAVE_BACKUP_HELD")
 			if role != "mhost" and int(cave.call("successions")) > 0:
-				enter("torch", now)
+				enter("migrated", now)
 				return false
 			if now - t_acted > TIMEOUT_MS:
 				t_acted = now # everyone serves until run.sh acts; its outer wait caps the act
 			return false
-		if phase == "torch":
+		if phase == "migrated":
 			# Automatic from here: on Ev_Succession, Kit's migration support
 			# runs the takeover on the successor and the rejoin on everyone
 			# else. The driver only observes, and branches on what this
@@ -186,10 +186,10 @@ func _process(_delta: float) -> bool:
 			cave.call("heal")
 			if bool(cave.call("is_hosting")):
 				if int(cave.call("get_players")) >= 2: # the other guest has rejoined
-					print("CAVE_TORCH_SHARED players=", cave.call("get_players"))
+					print("CAVE_REJOINED players=", cave.call("get_players"))
 					print(role.to_upper(), "_DONE")
 					quit(0); return true
-				elif timed_out(now, "the torch lit but nobody rejoined"):
+				elif timed_out(now, "the successor took over but nobody rejoined"):
 					quit(1); return true
 			else:
 				if not bool(cave.call("host_gone")) and bool(cave.call("is_seated")) and bool(cave.call("world_ready")) and int(cave.call("get_players")) >= 2:

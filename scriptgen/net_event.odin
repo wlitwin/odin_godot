@@ -124,7 +124,7 @@ resolve_net_events :: proc(scripts: []^Script, decls: []Fact_Candidate, taken: m
            has_attr(cand.vd, "gd_tick") ||
            has_attr(cand.vd, "gd_step") ||
            has_attr(cand.vd, "gd_sample") ||
-           has_attr(cand.vd, "gd_half") {
+           has_attr(cand.vd, "gd_hook") {
             error_at(loc, "%s: @(gd_event) is a presentation declaration; drop the other proc attribute", cand.name)
             continue
         }

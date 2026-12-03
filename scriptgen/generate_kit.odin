@@ -269,8 +269,8 @@ emit_entity_commands :: proc(
         w(b, "}\n\n")
     }
 
-    // ---- `<field>_edge` halves: delta-lane change presentation ----
-    // One thunk per declared half (cast, deref old, call the author's proc —
+    // ---- `<field>_edge` hooks: delta-lane change presentation ----
+    // One thunk per declared hook (cast, deref old, call the author's proc —
     // the new value is the field itself at fire time) plus the Edge_Desc
     // table wired into the command set; the session's per-frame edge pass
     // (knet.registry_edges_tick) does the rest — mirror, net diff, resync
@@ -305,7 +305,7 @@ emit_entity_commands :: proc(
             if r.edge_game != "" {
                 fmt.sbprintf(
                     b,
-                    "\tassert(game != nil, \"%s needs the game pointer — session_set_factory's user is what edge halves receive\")\n",
+                    "\tassert(game != nil, \"%s needs the game pointer — session_set_factory's user is what edge hooks receive\")\n",
                     r.edge_proc,
                 )
                 fmt.sbprintf(
@@ -577,7 +577,7 @@ emit_entity_sim :: proc(
         if s.tick.then_proc != "" {
             // in_auth marks the authority-only context for lane_fact's
             // provenance-aware owner skip: a fact door announced from a `_then`
-            // must INCLUDE the anchor's owner — their screen never ran this half.
+            // must INCLUDE the anchor's owner — their screen never ran this hook.
             w(b, "\tif ksim.lane_is_authority(lane) {\n\t\tlane.in_auth = true\n\t\t")
 
             if s.tick.then_game != "" {
@@ -667,9 +667,9 @@ emit_entity_sim :: proc(
 
         if s.tick.fx_proc != "" && s.tick.fx_mine {
             // The fx DECODE thunk (Sim_Set.fx): SIM_FACT bytes → typed facts →
-            // the presentation half. The lane fires it on WATCHING screens when
+            // the presentation hook. The lane fires it on WATCHING screens when
             // the watch clock reaches the fact's tick; the live pass above
-            // called the half directly.
+            // called the hook directly.
             fmt.sbprintf(
                 b,
                 "@(private = \"file\")\n_%s_fx :: proc(entity: rawptr, lane: ^ksim.Lane, mine: bool, args: []u8) {{\n",
@@ -767,7 +767,7 @@ emit_entity_sim :: proc(
                 w(b, ")\n")
 
                 if c.apply_proc != "" {
-                    // The predicted-effect half, on the live pass — resims
+                    // The predicted-effect hook, on the live pass — resims
                     // re-run it alone, with the ledgered args.
                     fmt.sbprintf(b, "\tif _ok {{%s(self", c.apply_proc)
 
@@ -780,7 +780,7 @@ emit_entity_sim :: proc(
 
                 if c.then_proc != "" {
                     // in_auth: a fact door announced from this authority-only
-                    // half must include the anchor's owner in the broadcast.
+                    // hook must include the anchor's owner in the broadcast.
                     w(b, "\tif _ok && ksim.lane_is_authority(lane) {\n\t\tlane.in_auth = true\n")
 
                     if c.then_game != "" {
@@ -808,7 +808,7 @@ emit_entity_sim :: proc(
                 w(b, "\treturn _ok ? .None : .Predicate\n}\n\n")
 
                 if c.apply_proc != "" {
-                    // The resim's door into the apply half: decode the
+                    // The resim's door into the apply hook: decode the
                     // LEDGERED args, re-run the effect against corrected
                     // pre-state — never the verb, never its delta writes.
                     fmt.sbprintf(

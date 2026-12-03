@@ -28,9 +28,9 @@ if ! bash "$ROOT/build/build_scripts.sh" "$PROJ"; then
 fi
 export ODIN_SCRIPTS_DLL="$PROJ/bin/libodinscripts.${ODIN_GODOT_TEST_LIB_EXT}"
 
-FSLP_PROJ="$PROJ"
-FSLP_DRIVER="cave_test.gd"
-FSLP_PORT_BASE=$(((RANDOM % 12000) + 50000))
+HARNESS_PROJ="$PROJ"
+HARNESS_DRIVER="cave_test.gd"
+HARNESS_PORT_BASE=$(((RANDOM % 12000) + 50000))
 source "$ROOT/build/template/test/harness.sh"
 
 GODOT="$GODOT" ODIN_GODOT_ROOT="$ROOT" bash "$ROOT/build/import_project.sh" "$PROJ" || exit 1
@@ -40,22 +40,22 @@ GODOT="$GODOT" ODIN_GODOT_ROOT="$ROOT" bash "$ROOT/build/import_project.sh" "$PR
 # confirmations measurably take the slow round trip, which shows the game
 # stays responsive under latency.
 LATENCY_MS=120
-SAVE="$FSLP_LOGS/save.fslp"
-mkdir -p "$FSLP_LOGS"
+SAVE="$HARNESS_LOGS/cave.save"
+mkdir -p "$HARNESS_LOGS"
 
 # cave_launch ROLE LOG PORT NAME TOKEN [ENV=VAL]...: the harness launcher with
 # the game's environment variable names.
 cave_launch() {
 	local role="$1" log="$2" port="$3" name="$4" token="$5"; shift 5
-	ROLE="$role" fslp_launch "$role" "$log" \
+	ROLE="$role" harness_launch "$role" "$log" \
 		CAVE_PORT="$port" CAVE_NAME="$name" CAVE_TOKEN="$token" \
 		CAVE_LATENCY="$LATENCY_MS" CAVE_SAVE="$SAVE" "$@"
 }
 
 # ---- ACT 1: the main story ---------------------------------------------------
 # Its logs and save feed act 2 (resume reads the world act 1 wrote).
-HLOG="$FSLP_LOGS/host.log"
-GLOG="$FSLP_LOGS/guest.log"
+HLOG="$HARNESS_LOGS/host.log"
+GLOG="$HARNESS_LOGS/guest.log"
 
 story() {
 	local port="$1" hlog="$HLOG" glog="$GLOG"
@@ -64,9 +64,9 @@ story() {
 
 	local hp gp
 	hp=$(cave_launch host "$hlog" "$port" hosty "")
-	fslp_ready "$hlog" "CAVE_HOSTING" 8 "$hp" || { echo "  port $port: host never bound"; return 1; }
+	harness_ready "$hlog" "CAVE_HOSTING" 8 "$hp" || { echo "  port $port: host never bound"; return 1; }
 	gp=$(cave_launch guest "$glog" "$port" guest cave-guest-token)
-	fslp_wait_all 60 "$hp" "$gp"
+	harness_wait_all 60 "$hp" "$gp"
 
 	expect "$hlog" "CAVE_UI_READY" "host lobby UI never built"
 	# kit/steamgd is in every build: with no GodotSteam installed it must
@@ -238,7 +238,7 @@ story() {
 	expect "$hlog" "HOST_DONE" "host did not finish"
 	expect "$glog" "GUEST_DONE" "guest did not finish"
 
-	if ((!FSLP_OK)); then
+	if ((!HARNESS_OK)); then
 		echo "  --- host log tail ---"; tail -n 15 "$hlog" | sed 's/^/    /'
 		echo "  --- guest log tail ---"; tail -n 15 "$glog" | sed 's/^/    /'
 		return 1
@@ -250,15 +250,15 @@ story() {
 # by token) and keep playing it.
 resume_act() {
 	local port="$1"
-	local h2log="$FSLP_LOGS/resume.log" g2log="$FSLP_LOGS/rejoin.log"
+	local h2log="$HARNESS_LOGS/resume.log" g2log="$HARNESS_LOGS/rejoin.log"
 	: >"$h2log"; : >"$g2log"
 	[ -f "$SAVE" ] || { echo "  FAIL: no save file was written"; return 1; }
 
 	local h2 g2
 	h2=$(cave_launch resume "$h2log" "$port" hosty "")
-	fslp_ready "$h2log" "CAVE_RESUMED" 12 "$h2" || true
+	harness_ready "$h2log" "CAVE_RESUMED" 12 "$h2" || true
 	g2=$(cave_launch rejoin "$g2log" "$port" guest cave-guest-token)
-	fslp_wait_all 40 "$h2" "$g2"
+	harness_wait_all 40 "$h2" "$g2"
 
 	expect "$HLOG" "CAVE_SAVED ok=true" "the run was never saved"
 	# The whole world back from disk, under the identity that saved it.
@@ -289,7 +289,7 @@ resume_act() {
 	expect "$h2log" "RESUME_DONE" "resume host did not finish"
 	expect "$g2log" "REJOIN_DONE" "rejoiner did not finish"
 
-	if ((!FSLP_OK)); then
+	if ((!HARNESS_OK)); then
 		echo "  --- resume log tail ---"; tail -n 15 "$h2log" | sed 's/^/    /'
 		echo "  --- rejoin log tail ---"; tail -n 15 "$g2log" | sed 's/^/    /'
 		return 1
@@ -302,17 +302,17 @@ resume_act() {
 # same token is refused when it tries to join again.
 endgame() {
 	local port="$1"
-	local h3log="$FSLP_LOGS/endhost.log" g3log="$FSLP_LOGS/endguest.log" g4log="$FSLP_LOGS/endguest2.log"
+	local h3log="$HARNESS_LOGS/endhost.log" g3log="$HARNESS_LOGS/endguest.log" g4log="$HARNESS_LOGS/endguest2.log"
 	: >"$h3log"; : >"$g3log"; : >"$g4log"
 
 	local h3 g3 g4
 	h3=$(cave_launch endhost "$h3log" "$port" hosty "" CAVE_FLOORS=1)
-	fslp_ready "$h3log" "CAVE_HOSTING" 8 "$h3" || { echo "  port $port: endhost never bound"; return 1; }
+	harness_ready "$h3log" "CAVE_HOSTING" 8 "$h3" || { echo "  port $port: endhost never bound"; return 1; }
 	g3=$(cave_launch endguest "$g3log" "$port" guest cave-end-token)
-	fslp_wait_all 90 "$g3"
+	harness_wait_all 90 "$g3"
 	g4=$(cave_launch endguest2 "$g4log" "$port" guest cave-end-token)
-	fslp_wait_all 20 "$g4"
-	fslp_reap
+	harness_wait_all 20 "$g4"
+	harness_reap
 
 	# OWNERSHIP TRANSFER: the relic changes hands guest -> rests -> host, and
 	# the HOST'S screen watched it ride the guest (owner-streamed motion).
@@ -351,7 +351,7 @@ endgame() {
 	expect "$g4log" "CAVE_DENIED reason=Banned" "the ban did not hold"
 	expect "$g4log" "ENDGUEST2_DONE" "banned guest did not finish"
 
-	if ((!FSLP_OK)); then
+	if ((!HARNESS_OK)); then
 		echo "  --- endhost log tail ---"; tail -n 15 "$h3log" | sed 's/^/    /'
 		echo "  --- endguest log tail ---"; tail -n 15 "$g3log" | sed 's/^/    /'
 		echo "  --- endguest2 log tail ---"; tail -n 15 "$g4log" | sed 's/^/    /'
@@ -365,12 +365,12 @@ endgame() {
 # identity, end to end.
 migration() {
 	local port="$1"
-	local h4log="$FSLP_LOGS/mhost.log" g5log="$FSLP_LOGS/mguest.log" g6log="$FSLP_LOGS/mguest2.log"
+	local h4log="$HARNESS_LOGS/mhost.log" g5log="$HARNESS_LOGS/mguest.log" g6log="$HARNESS_LOGS/mguest2.log"
 	: >"$h4log"; : >"$g5log"; : >"$g6log"
 
 	local h4 g5 g6
 	h4=$(cave_launch mhost "$h4log" "$port" hosty "")
-	fslp_ready "$h4log" "CAVE_HOSTING" 8 "$h4" || { echo "  port $port: mhost never bound"; return 1; }
+	harness_ready "$h4log" "CAVE_HOSTING" 8 "$h4" || { echo "  port $port: mhost never bound"; return 1; }
 	g5=$(cave_launch mguest "$g5log" "$port" guest cave-m-a)
 	g6=$(cave_launch mguest2 "$g6log" "$port" walker cave-m-b)
 	local w5=0
@@ -379,26 +379,26 @@ migration() {
 		sleep 0.1; ((w5++))
 	done
 	kill -9 "$h4" 2>/dev/null # no goodbye, no FIN: a real crash is what this act tests
-	fslp_wait_all 90 "$g5" "$g6"
+	harness_wait_all 90 "$g5" "$g6"
 
 	# The two guests' joins race under the simulated latency, so either
 	# process may be player 2, and the checks look across both logs: exactly
 	# one successor (named in advance, receives the succession, takes over,
 	# is rejoined) and exactly one other guest (reconnects, reclaims its
 	# seat, sees the world).
-	grep -q "CAVE_BACKUP size=" "$g5log" "$g6log" || { echo "  FAIL: the backup never shipped"; FSLP_OK=0; }
-	expect "$h4log" "CAVE_TORCH_NAMED player=2 addr=" "the successor was never named"
-	local mine; mine=$(cat "$g5log" "$g6log" | grep -c "CAVE_TORCH_MINE")
-	((mine == 1)) || { echo "  FAIL: torch bearers heard: $mine (want exactly 1)"; FSLP_OK=0; }
-	grep -qE "CAVE_TAKEOVER me=[0-9]+ players=3 entities=[0-9]+ dwellers=[0-9]+" "$g5log" "$g6log" || { echo "  FAIL: the takeover failed"; FSLP_OK=0; }
-	grep -q "CAVE_TORCH_SHARED players=2" "$g5log" "$g6log" || { echo "  FAIL: nobody rejoined the new host"; FSLP_OK=0; }
-	grep -qE "CAVE_CHASE_TORCH try=[0-9]+" "$g5log" "$g6log" || { echo "  FAIL: nobody chased the torch"; FSLP_OK=0; }
-	grep -q "CAVE_REJOINING" "$g5log" "$g6log" || { echo "  FAIL: the chaser never rejoined"; FSLP_OK=0; }
-	grep -qE "CAVE_RETURNED players=[2-3] dwellers=[0-9]+" "$g5log" "$g6log" || { echo "  FAIL: the chaser's world is wrong"; FSLP_OK=0; }
+	grep -q "CAVE_BACKUP size=" "$g5log" "$g6log" || { echo "  FAIL: the backup never shipped"; HARNESS_OK=0; }
+	expect "$h4log" "CAVE_SUCCESSOR_NAMED player=2 addr=" "the successor was never named"
+	local mine; mine=$(cat "$g5log" "$g6log" | grep -c "CAVE_TAKING_OVER")
+	((mine == 1)) || { echo "  FAIL: successors that took over: $mine (want exactly 1)"; HARNESS_OK=0; }
+	grep -qE "CAVE_TAKEOVER me=[0-9]+ players=3 entities=[0-9]+ dwellers=[0-9]+" "$g5log" "$g6log" || { echo "  FAIL: the takeover failed"; HARNESS_OK=0; }
+	grep -q "CAVE_REJOINED players=2" "$g5log" "$g6log" || { echo "  FAIL: nobody rejoined the new host"; HARNESS_OK=0; }
+	grep -qE "CAVE_RECONNECTING try=[0-9]+" "$g5log" "$g6log" || { echo "  FAIL: nobody reconnected to the successor"; HARNESS_OK=0; }
+	grep -q "CAVE_REJOINING" "$g5log" "$g6log" || { echo "  FAIL: the reconnecting guest never rejoined"; HARNESS_OK=0; }
+	grep -qE "CAVE_RETURNED players=[2-3] dwellers=[0-9]+" "$g5log" "$g6log" || { echo "  FAIL: the reconnecting guest's world is wrong"; HARNESS_OK=0; }
 	expect "$g5log" "MGUEST_DONE" "mguest did not finish"
 	expect "$g6log" "MGUEST2_DONE" "mguest2 did not finish"
 
-	if ((!FSLP_OK)); then
+	if ((!HARNESS_OK)); then
 		echo "  --- mhost log tail ---"; tail -n 12 "$h4log" | sed 's/^/    /'
 		echo "  --- mguest log tail ---"; tail -n 12 "$g5log" | sed 's/^/    /'
 		echo "  --- mguest2 log tail ---"; tail -n 12 "$g6log" | sed 's/^/    /'
@@ -406,11 +406,11 @@ migration() {
 	fi
 }
 
-fslp_act "the story" 5 story && fslp_act "resume + rejoin" 3 resume_act
-fslp_act "match flow + moderation" 3 endgame
-fslp_act "host migration" 3 migration
+harness_act "the story" 5 story && harness_act "resume + rejoin" 3 resume_act
+harness_act "match flow + moderation" 3 endgame
+harness_act "host migration" 3 migration
 
-if fslp_verdict CAVECRAWL; then
+if harness_verdict CAVECRAWL; then
 	echo "  --- host ---"; grep -E "CAVE_" "$HLOG" | sed 's/^/    /'
 	echo "  --- guest ---"; grep -E "CAVE_" "$GLOG" | sed 's/^/    /'
 	exit 0

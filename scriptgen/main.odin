@@ -429,7 +429,7 @@ Replicate_Info :: struct {
     // spliced as f32 ("" = inherit the lane default). predict floats only.
     glide:                                              string, // `glide=N`: per-field render-error half-life (seconds). predict+interp floats.
     cut:                                                string, // `cut=N`: per-field snap threshold (world units). predict+interp floats.
-    // The field's `<class>_<path>_edge` half (resolve_edges): delta-lane
+    // The field's `<class>_<path>_edge` hook (resolve_edges): delta-lane
     // change presentation — the PROC is the subscription, no tag. "" = none.
     edge_path:                                          string,
     edge_proc:                                          string,
@@ -557,7 +557,7 @@ Command_Info :: struct {
     then_proc:       string,
     then_path:       string,
     then_game:       string,
-    // `<proc>_apply` (SIM-lane verbs only): the predicted-effect half resims
+    // `<proc>_apply` (SIM-lane verbs only): the predicted-effect hook resims
     // RE-RUN with the ledgered wire args — exact relative effects where the
     // recorded-bytes patch would re-pin stale absolutes. "" = patch mode.
     apply_path:      string,
@@ -569,7 +569,7 @@ Command_Info :: struct {
 // editor-wired export; the tag names the entity struct it bodies and its
 // STABLE wire id (explicit on purpose — auto-numbering would silently
 // renumber saves/rejoins/backups on any edit).
-// One generated acid probe — the mechanical half of every game's hand-written
+// One generated test probe — the mechanical half of every game's hand-written
 // queries.odin: a @(gd_method) window the test driver (driver.gd) reads
 // replicated state through. Per `entity=` kind: a count, a my-id, and one
 // per replicated SCALAR field (compound fields stay hand-written — a derived
@@ -635,7 +635,7 @@ Entity_Tag :: struct {
     gen_despawn, gen_teleport:                     bool,
 }
 
-// The class's @(gd_sample)/@(gd_step) procs — the lane's GAME half (kit/sim).
+// The class's @(gd_sample)/@(gd_step) procs — the procs the game writes for the lane (kit/sim).
 // scriptgen generates the rawptr thunks and a `<snake>_lane_init` wiring proc
 // that carries the input size, the typed sample destination, and the step's
 // authority gate — game code never casts a rawptr or repeats size_of, and
@@ -700,7 +700,7 @@ Tick_Info :: struct {
     line:                                   int,
     contested:                              bool, // @(gd_tick="contested"): every peer predicts this entity
     payload_count:                          int, // results = FACTS the tick learned (fired, dashed, landed) —
-    // threaded to the name-paired halves below
+    // threaded to the name-paired hooks below
     payload_types:                          [dynamic]string, // each fact's declared type text, in result order
     then_path, fx_path:                     string,
     then_proc:                              string, // `<proc>_then`: AUTHORITY-only consequence ("" = none)
@@ -716,7 +716,7 @@ Tick_Info :: struct {
 }
 
 // One sim-routed `@(gd_event)` on a `<event>_fx` proc. Scriptgen generates the
-// announce DOOR under the bare event name: the step (or an authority half)
+// announce DOOR under the bare event name: the step (or an authority hook)
 // calls `<event>(&boot, anchor?, args…)` and the door
 // holds every gate — the authority broadcasts (SIM_FACT, watchers fire on the
 // watch clock), the causer's live pass fires now (mine=true), a resim replay
@@ -731,7 +731,7 @@ Event_Entity_Ref :: struct {
 
 Fact_Info :: struct {
     name:         string, // the bare event name — the generated door (fx name minus `_fx`)
-    fx_proc:      string, // the author's half: `<name>_fx`
+    fx_proc:      string, // the author's hook: `<name>_fx`
     game:         string, // the leading game param's struct name (the lane owner)
     anchor_param: string, // the author's name for the anchor param (the door mirrors it)
     entity_refs:  [dynamic]Event_Entity_Ref,
@@ -857,8 +857,8 @@ Script :: struct {
     net_frame:                                    bool,
     net_detach:                                   bool,
     std_forwards:                                 [dynamic]string, // which standard forwards were synthesized (bodies emitted by generate)
-    probes:                                       [dynamic]Probe_Info, // generated acid probes (resolve_probes; bodies emitted by generate)
-    event_halves:                                 [dynamic]Event_Half, // session-event halves (resolve_session_events) — the generated `<snake>_events` dispatch
+    probes:                                       [dynamic]Probe_Info, // generated test probes (resolve_probes; bodies emitted by generate)
+    event_hooks:                                  [dynamic]Event_Hook, // session-event hooks (resolve_session_events) — the generated `<snake>_events` dispatch
     embodied:                                     string, // `<snake>_embodied(self, id)` — MY avatar-kind entity was born (resolve_entities; needs an `avatar` kind)
 
     // The default session flow (resolve_default_flow, standard stacks only).
@@ -882,7 +882,7 @@ Script :: struct {
     // `gd:"…,position"`: the field linked to this script's node position.
     position:                                     Position_Link,
 
-    // Migration halves (resolve_migration): the host-migration dance's four
+    // Migration hooks (resolve_migration): the host-migration dance's four
     // name-paired seams — kboot.boot_migration's generated hook table. "" =
     // undeclared; any declared = the table + the events-tail drain are emitted.
     succ_backup:                                  string, // `<snake>_backup(self, w)` — host: the campaign blob
@@ -910,11 +910,11 @@ Onready_Script_Ref :: struct {
     loc:    Loc,
 }
 
-// One session event a game shell paired a half with. The BARE half fires
-// wherever the event fires on this peer; the `_then` half fires on the
+// One session event a game shell paired a hook with. The BARE hook fires
+// wherever the event fires on this peer; the `_then` hook fires on the
 // AUTHORITY alone — the generated dispatch holds the role gate, so no
 // event-drain switch (or is_host inside it) survives in game code.
-Event_Half :: struct {
+Event_Hook :: struct {
     ev:        int, // index into SESSION_EVENTS
     bare:      string, // "" = undeclared
     then_proc: string, // "" = undeclared (legal only on .Every events)
@@ -933,13 +933,13 @@ Session_Ev_Param :: struct {
 }
 
 Session_Ev :: struct {
-    suffix:  string, // half name = <game snake> + "_" + suffix
+    suffix:  string, // hook name = <game snake> + "_" + suffix
     variant: string, // the ksess.Event union variant ("Ev_Player_Joined")
     role:    Session_Ev_Role,
     params:  []Session_Ev_Param,
 }
 
-// The session's event surface as pairable halves — kit/session's Event union,
+// The session's event surface as pairable hooks — kit/session's Event union,
 // one row per variant, roles from the (client)/(host) annotations there. The
 // entity-cluster suffixes carry an `entity_` prefix so they never collide with
 // the census `<entity>_spawned`/`_freed` hooks (which fire BEFORE the spawn
@@ -954,7 +954,7 @@ Session_Ev :: struct {
 // is the other direction and no better: every game build would then depend on
 // text-scraping a kit file, and the failure mode of a scrape that silently
 // matches nothing is an EMPTY event table, which generates a game where no
-// session half fires at all. Neither is worth it for a union that changes a few
+// session hook fires at all. Neither is worth it for a union that changes a few
 // times a year.
 //
 // So the mirror stays and TWO guards make a forgotten variant unshippable, one
@@ -963,7 +963,7 @@ Session_Ev :: struct {
 //   * kit/boot/forward.odin holds one non-`#partial` switch over every variant,
 //     so a new Event does not COMPILE until the kit has decided about it.
 //   * tests/scriptgen asserts this table's `variant` column equals the union,
-//     so a new Event is also a pairable half in every GAME. Without that half
+//     so a new Event is also a pairable hook in every GAME. Without that hook
 //     the failure is the quietest one available: the author writes the proc,
 //     nothing generates a call, and it simply never runs.
 //
@@ -1096,16 +1096,16 @@ SESSION_EVENTS := [?]Session_Ev {
     },
 }
 
-// The host-migration halves — kboot.boot_migration's seams, pairable like
+// The host-migration hooks — kboot.boot_migration's seams, pairable like
 // session events (on the SHELL, by exact name). Session_Ev_Param reused for
 // the shape hints; `field` is unused (the kit calls these, not a dispatch).
-Migration_Half_Spec :: struct {
+Migration_Hook_Spec :: struct {
     suffix: string,
     params: []Session_Ev_Param,
     what:   string, // one line of role, for the shape error
 }
 
-MIGRATION_HALVES := [?]Migration_Half_Spec {
+MIGRATION_HOOKS := [?]Migration_Hook_Spec {
     {
         suffix = "backup",
         params = {{"w", "^knet.Writer", ""}},
@@ -1176,7 +1176,7 @@ warn_at :: proc(loc: Loc, format: string, args: ..any) {
 // ---- yields: the manual-override pattern, said out loud ----------------------
 //
 // NAME SHADOWING is THE way to take a generated thing over by hand: write a proc
-// with the generated name and it wins. Census accessors, acid probes and the
+// with the generated name and it wins. Census accessors, test probes and the
 // four standard transport forwards all work that way — and all three did it in
 // COMPLETE SILENCE, so a typo'd override (`runner_of` where the entity is
 // `Runner_Bot`) read as "the generation just didn't happen" and a deliberate one
@@ -1189,7 +1189,7 @@ warn_at :: proc(loc: Loc, format: string, args: ..any) {
 @(private = "file")
 g_yielded: map[string]bool
 
-// `what` names the family ("census accessor", "acid probe", ...). Once per run
+// `what` names the family ("census accessor", "test probe", ...). Once per run
 // per name: the census resolves per script, so a shared module-wide name would
 // otherwise print once per file that reaches it.
 note_yield :: proc(what, name: string) {
@@ -1655,7 +1655,7 @@ build_block_tick :: proc(src: string, pt: ^ast.Proc_Type, proc_name, config: str
 
     if pt.results != nil && len(pt.results.list) > 0 {
         bt.bad = fmt.tprintf(
-            "%s returns a value — payloads and their _then/_fx halves belong to the entity's own tick",
+            "%s returns a value — payloads and their _then/_fx hooks belong to the entity's own tick",
             proc_name,
         )
         return bt
@@ -2382,7 +2382,7 @@ Parsed_Package :: struct {
     is_root:       bool,
     pending:       [dynamic]Pending_Script,
     lintable:      [dynamic]Helper,
-    halves:        map[string]Half_Candidate,
+    hooks:         map[string]Hook_Candidate,
     procs:         map[string]Proc_Site,
     facts:         [dynamic]Fact_Candidate,
     claims:        [dynamic]Method_Claim,
@@ -2420,7 +2420,7 @@ parse_pkg_dir :: proc(ctx: ^Module_Ctx, scripts_dir: string, is_root: bool) -> P
     // Pass 1: parse every file in THIS dir. Script files (owner-struct) become pending
     // gen output; the rest are HELPERS, remembered for pass 2 — a class may spread its
     // bound procs across sibling files, so generation can't happen until every file
-    // has been seen. Census scoping is per-package on purpose: halves, method claims and
+    // has been seen. Census scoping is per-package on purpose: hooks, method claims and
     // bound procs for a subpackage's classes resolve against that subpackage alone.
     pending := make([dynamic]Pending_Script)
     script_prefixes := make(map[string]string)
@@ -2618,7 +2618,7 @@ resolve_pkg :: proc(ctx: ^Module_Ctx, pkg: ^Parsed_Package) {
     // first param is the GAME struct, so the per-class bound-proc scan never
     // claims them), then pair each script's commands with their consequences
     // and each entity tag with its hooks, validating every shape.
-    half_idx := make(map[string]Half_Candidate)
+    hook_idx := make(map[string]Hook_Candidate)
     method_claims := make([dynamic]Method_Claim)
     cmd_calls := make([dynamic]Cmd_Call)
     proc_names := make(map[string]Proc_Site)
@@ -2637,7 +2637,7 @@ resolve_pkg :: proc(ctx: ^Module_Ctx, pkg: ^Parsed_Package) {
             continue
         }
 
-        scan_half_procs(&half_idx, l.path, l.src, &file)
+        scan_hook_procs(&hook_idx, l.path, l.src, &file)
         scan_method_claims(&method_claims, l.path, l.src, &file, script_structs)
         scan_command_calls(&cmd_calls, l.path, l.src, &file)
         scan_proc_names(&proc_names, l.path, &file)
@@ -2653,20 +2653,20 @@ resolve_pkg :: proc(ctx: ^Module_Ctx, pkg: ^Parsed_Package) {
 
 
     for &pend in pending {
-        // `proc_names` rides along beside the half index: each pass looks a
-        // computed name up in the halves, and on a miss asks whether a proc by
-        // that exact name exists anyway — a half that was written and never
-        // declared itself (demand_half). Threaded, never a package global, so
+        // `proc_names` rides along beside the hook index: each pass looks a
+        // computed name up in the hooks, and on a miss asks whether a proc by
+        // that exact name exists anyway — a hook that was written and never
+        // declared itself (demand_hook). Threaded, never a package global, so
         // the passes stay callable in any order and testable one at a time.
-        resolve_then(&pend.script, &half_idx, proc_names, false)
-        resolve_tick_then(&pend.script, &half_idx, proc_names, false)
-        resolve_edges(&pend.script, &half_idx, proc_names)
-        resolve_session_events(&pend.script, &half_idx, proc_names)
-        resolve_migration(&pend.script, &half_idx, proc_names)
-        resolve_command_applies(&pend.script, &half_idx, proc_names)
+        resolve_then(&pend.script, &hook_idx, proc_names, false)
+        resolve_tick_then(&pend.script, &hook_idx, proc_names, false)
+        resolve_edges(&pend.script, &hook_idx, proc_names)
+        resolve_session_events(&pend.script, &hook_idx, proc_names)
+        resolve_migration(&pend.script, &hook_idx, proc_names)
+        resolve_command_applies(&pend.script, &hook_idx, proc_names)
         validate_command_ids(&pend.script)
         scope := module_script_scope(ctx, &pend.script)
-        resolve_entities(&pend.script, scope, &ctx.entity_ids, &half_idx, proc_names)
+        resolve_entities(&pend.script, scope, &ctx.entity_ids, &hook_idx, proc_names)
         resolve_onready_scripts(&pend.script, scope)
         resolve_census(&pend.script, proc_names)
 
@@ -2685,7 +2685,7 @@ resolve_pkg :: proc(ctx: ^Module_Ctx, pkg: ^Parsed_Package) {
         validate_method_names(&pend.script)
     }
 
-    pkg.halves, pkg.procs, pkg.facts = half_idx, proc_names, fact_decls
+    pkg.hooks, pkg.procs, pkg.facts = hook_idx, proc_names, fact_decls
     pkg.claims, pkg.calls, pkg.by_struct = method_claims, cmd_calls, by_struct
 }
 
@@ -2705,7 +2705,7 @@ resolve_module_kit :: proc(ctx: ^Module_Ctx) {
 
     for &pkg in ctx.packages {
         pending, scripts_dir, rel, is_root := pkg.pending, pkg.dir, pkg.rel, pkg.is_root
-        half_idx, proc_names, fact_decls := pkg.halves, pkg.procs, pkg.facts
+        hook_idx, proc_names, fact_decls := pkg.hooks, pkg.procs, pkg.facts
         method_claims, cmd_calls, by_struct := pkg.claims, pkg.calls, pkg.by_struct
 
         {
@@ -2727,16 +2727,16 @@ resolve_module_kit :: proc(ctx: ^Module_Ctx) {
                 resolve_net_facade(s, proc_names)
                 // The default session flow needs the facade's verdict (a
                 // standard stack, a generated attach) and runs before the
-                // unpaired-half check, which reads its claims.
+                // unpaired-hook check, which reads its claims.
                 resolve_default_flow(s, proc_names)
             }
 
-            // Last, with every pass's claims in: the halves that paired with
+            // Last, with every pass's claims in: the hooks that paired with
             // nothing. Needs the whole script list, not just by_struct — the fix
             // it prints is each target class's real pairing surface, and an
             // entity's `_spawned`/`_freed` names are declared on a DIFFERENT class
             // (whichever one carries the scene's `entity=` tag).
-            check_unpaired_halves(&half_idx, all[:], by_struct)
+            check_unpaired_hooks(&hook_idx, all[:], by_struct)
         }
 
         lint_method_claims(method_claims[:], by_struct)

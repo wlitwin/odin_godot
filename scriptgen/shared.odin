@@ -414,7 +414,7 @@ GD_ATTRS := [?]string {
     "gd_sample",
     "gd_step",
     "gd_event",
-    "gd_half",
+    "gd_hook",
     "gd_message",
 }
 

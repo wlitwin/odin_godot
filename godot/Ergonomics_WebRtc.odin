@@ -222,7 +222,7 @@ _conn_count :: proc "contextless" (s: ^Webrtc_Session) -> int {
 // at `url` (e.g. "wss://relay.example.com/rtc"), sends `create`, and on `created` captures the
 // ROOM CODE (read it back with `gd.webrtc_room_code(node)` to share with a friend). A non-empty
 // `room` RESERVES that code — the relay honors it when free and valid, else assigns fresh (host
-// migration pre-arranges tomorrow's room this way, so survivors can chase a code they already
+// migration pre-arranges tomorrow's room this way, so survivors can reconnect to a code they already
 // know; webrtc_room_code always reports the code that actually opened). The handshake begins
 // when the joining peer appears. Returns false if a session slot / the MultiplayerAPI / the
 // socket could not be set up. Each node owns at most one session; an existing

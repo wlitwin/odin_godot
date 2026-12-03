@@ -76,7 +76,7 @@ the generated facade, and the pump advances that lane itself.
 ### Advanced: custom frame composition
 
 `my_game_net_pump` advances the network stack and dispatches every declared
-session-event half without running the generated cooperative step. Use it with
+session-event hook without running the generated cooperative step. Use it with
 `my_game_step` only when visuals or authority work must sit on a different side
 of event dispatch.
 
@@ -197,7 +197,7 @@ field.
 
 The generated `<game>_net_pump`, and so `<game>_net_frame`, emits the signals
 once per frame, after Boot's stock reactions and the game's own
-[session-event handlers](session.md#event-halves-and-generated-dispatch) have
+[session-event handlers](session.md#event-hooks-and-generated-dispatch) have
 run for that frame's events, so a `player_joined` listener on the host already
 finds the late joiner's avatar. Nothing is emitted during `_ready`: a listener
 connected in the scene file, or in code in any `_ready`, hears every signal.
@@ -407,17 +407,17 @@ authority, when `kboot.boot_needs_avatar` reports that the seat is a connected
 player with no avatar of that kind, it creates the avatar owned by `seat`,
 places it at the seat's [spawn point](#spawn-points) when the game declares
 them, calls the kind's optional procedures, and sends the spawn. It returns
-whether it spawned one. Two optional `@(gd_half)` procedures customize it:
+whether it spawned one. Two optional `@(gd_hook)` procedures customize it:
 
 ```odin
 // After creation and placement, before the spawn is sent: set spawn-time fields.
-@(gd_half)
+@(gd_hook)
 player_seated :: proc(game: ^My_Game, self: ^actors.Player, seat: knet.Player_Id) {
 	self.team = u8(u64(seat) % 2)
 }
 
 // Before creation, for a kind with scene variants: choose the scene.
-@(gd_half)
+@(gd_hook)
 player_variant :: proc(game: ^My_Game, seat: knet.Player_Id) -> Player_Variant {
 	return u64(seat) % 2 == 0 ? .Diamond : .Default
 }
@@ -428,7 +428,7 @@ scene's default field values; without `<kind>_variant`, it uses the default
 scene. The name follows the kind's entity helpers (`player_spawned`,
 `player_born`, `player_freed`): `_seated` is the moment an avatar is given to
 its seat. It is a different procedure from the game's `<game>_seated` session
-event half, which reports that this instance holds a seat.
+event hook, which reports that this instance holds a seat.
 
 With no avatar kind, there is no spawn procedure and no late-join handling,
 and the default start only starts replicating. With two or more avatar kinds,
@@ -579,7 +579,7 @@ scene's layout and appearance. Required node names are listed in
 `<game>_net_frame` is the normal loop: it runs the generated pump, passes its
 event slice to `<game>_events`, and then runs any generated cooperative
 authority step and same-frame edge pass. Boot applies stock reactions before
-the game's declared [event halves](session.md#event-halves-and-generated-dispatch).
+the game's declared [event hooks](session.md#event-hooks-and-generated-dispatch).
 The lower-level `<game>_net_pump` and `boot_pump` remain available when a custom
 frame graph must choose exactly where dispatch or stepping occurs.
 
@@ -873,19 +873,19 @@ mob_scene: ^gd.Resource `gd:"entity=Mob:3"`,
 scrapyard_entities(self, &self.boot)
 
 // Optional bookkeeping hook. Spawn fields have not been applied yet.
-@(gd_half)
+@(gd_hook)
 mob_spawned :: proc(game: ^Scrapyard, self: ^Mob, id: knet.Net_Id, owner: knet.Player_Id) {
 	game.mobs[id] = self
 }
 
 // Optional presentation hook. Spawn fields are now available.
-@(gd_half)
+@(gd_hook)
 mob_born :: proc(game: ^Scrapyard, self: ^Mob, id: knet.Net_Id, owner: knet.Player_Id) {
 	gd.canvas_item_set_modulate(cast(gd.Canvas_Item)self.owner, game.palette[self.tier])
 }
 
 // Optional teardown hook. The struct and node are still alive here.
-@(gd_half)
+@(gd_hook)
 mob_freed :: proc(game: ^Scrapyard, self: ^Mob, id: knet.Net_Id) {
 	delete_key(&game.mobs, id)
 }
@@ -1040,16 +1040,16 @@ for deliberately mixed-kind batches.
 
 ## Host migration
 
-Declare up to four name-paired halves and wire the generated table in `ready()`:
+Declare up to four name-paired hooks and wire the generated table in `ready()`:
 
 ```odin
 kboot.boot_migration(&self.boot, self, <snake>_succ_hooks)
 ```
 
-The halves are `<game>_backup(self, w)`, `<game>_took_over(self, r)`,
+The hooks are `<game>_backup(self, w)`, `<game>_took_over(self, r)`,
 `<game>_wiped(self)`, and `<game>_migrating(self, step, target, try)`. Boot
 coordinates backup transfer, takeover or reconnect, entity cleanup, retries,
-and UI state. `boot_take_over` and `boot_chase` remain available for a manual
+and UI state. `boot_take_over` and `boot_reconnect` remain available for a manual
 Resume flow, and a game that creates its own transports calls `boot_succ_config`
 once. The detailed hook contract is in
 [session.md](session.md#backup-hosting-and-resume).

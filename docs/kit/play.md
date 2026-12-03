@@ -40,10 +40,10 @@ commands such as `runner_weapon_fire_cmd` and `runner_lob_cast_cmd`. See
 for naming and override rules.
 
 Use a generated field-change callback, named `<entity>_<field>_edge` and declared
-with `@(gd_half)`, to update presentation when replicated state changes:
+with `@(gd_hook)`, to update presentation when replicated state changes:
 
 ```odin
-@(gd_half)
+@(gd_hook)
 runner_health_hp_edge :: proc(
 	game: ^Game,
 	self: ^Runner,
@@ -143,7 +143,7 @@ Call `puppet_born` from the typed born hook after spawn fields have arrived, the
 select whether this peer currently owns the body:
 
 ```odin
-@(gd_half)
+@(gd_hook)
 ball_born :: proc(
 	game: ^Game,
 	self: ^Ball,
@@ -152,7 +152,7 @@ ball_born :: proc(
 ) {
 	_ = id
 	play.puppet_born(&self.puppet)
-	play.puppet_seat(&self.puppet, owner == game.ses.me)
+	play.puppet_set_owned(&self.puppet, owner == game.ses.me)
 }
 ```
 
@@ -160,7 +160,7 @@ ball_born :: proc(
 spawn frame. This avoids displaying the scene's default transform before its
 first `_process` callback.
 
-When `Ev_Owner_Changed` names this entity, call `puppet_seat` with whether the
+When `Ev_Owner_Changed` names this entity, call `puppet_set_owned` with whether the
 new owner is the local player. The new simulator is seeded from streamed pose
 and velocity so momentum crosses the handoff. Remote peers cut to the new
 ownership baseline before continuing interpolation.

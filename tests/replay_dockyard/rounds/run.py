@@ -57,7 +57,7 @@ def main():
                 '-define:BOX3D_LIBRARY=' + str(args.native_library.resolve()),
                 '-define:DOCKYARD_DEFINITION=' + str(definition), '-define:ODIN_TEST_THREADS=1',
                 '-o:speed', '-debug', '-keep-executable', '-out:' + str(output / 'round-tests')]
-        argv += ['-custom-attribute:' + name for name in ('gd_method', 'gd_connect', 'gd_rpc', 'gd_command', 'gd_tick', 'gd_input', 'gd_sample', 'gd_step', 'gd_event', 'gd_half', 'gd_message')]
+        argv += ['-custom-attribute:' + name for name in ('gd_method', 'gd_connect', 'gd_rpc', 'gd_command', 'gd_tick', 'gd_input', 'gd_sample', 'gd_step', 'gd_event', 'gd_hook', 'gd_message')]
         # The selected shared backend has its normal relocatable install name.
         # Stage those exact bytes beside the standalone test executable.
         shutil.copyfile(args.native_library, output / args.native_library.name)

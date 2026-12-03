@@ -116,7 +116,7 @@ ball_spike :: proc(self: ^Ball, px, py: f32) -> bool {
     return true
 }
 
-@(gd_half)
+@(gd_hook)
 ball_spike_apply :: proc(self: ^Ball, px, py: f32) {
     dir := normalized({self.roll.x - px, self.roll.y - py})
 

@@ -27,30 +27,30 @@ if ! bash "$ROOT/build/build_scripts.sh" "$PROJ"; then
 fi
 export ODIN_SCRIPTS_DLL="$PROJ/bin/libodinscripts.${ODIN_GODOT_TEST_LIB_EXT}"
 
-FSLP_PROJ="$PROJ"
-FSLP_DRIVER="hello_test.gd"
+HARNESS_PROJ="$PROJ"
+HARNESS_DRIVER="hello_test.gd"
 source "$ROOT/build/template/test/harness.sh"
 
 # Use ordinary editor startup. Fast --import shutdown currently races Godot's
 # deferred extension documentation; never hide an importer failure here.
-if ! "$GODOT" --headless --path "$PROJ" --editor --quit-after 120 >"$FSLP_LOGS/editor.log" 2>&1; then
-	cat "$FSLP_LOGS/editor.log"
+if ! "$GODOT" --headless --path "$PROJ" --editor --quit-after 120 >"$HARNESS_LOGS/editor.log" 2>&1; then
+	cat "$HARNESS_LOGS/editor.log"
 	exit 1
 fi
-if grep -Eq 'SCRIPT ERROR|ERROR:|leaked at exit|resources still in use' "$FSLP_LOGS/editor.log"; then
-	cat "$FSLP_LOGS/editor.log"
+if grep -Eq 'SCRIPT ERROR|ERROR:|leaked at exit|resources still in use' "$HARNESS_LOGS/editor.log"; then
+	cat "$HARNESS_LOGS/editor.log"
 	exit 1
 fi
 
 two_windows() {
 	local port="$1"
-	local hlog="$FSLP_LOGS/host.log" glog="$FSLP_LOGS/guest.log"
+	local hlog="$HARNESS_LOGS/host.log" glog="$HARNESS_LOGS/guest.log"
 	: >"$hlog"; : >"$glog"
 	local hp gp
-	hp=$(fslp_launch host "$hlog" HELLO_ROLE=host HELLO_PORT="$port" HELLO_LATENCY=120)
-	fslp_ready "$hlog" "HELLO_STARTED" 10 "$hp" || { echo "  port $port: host never started"; return 1; }
-	gp=$(fslp_launch guest "$glog" HELLO_ROLE=join HELLO_PORT="$port" HELLO_LATENCY=120 HELLO_TOKEN=hello-guest)
-	fslp_wait_all 45 "$hp" "$gp"
+	hp=$(harness_launch host "$hlog" HELLO_ROLE=host HELLO_PORT="$port" HELLO_LATENCY=120)
+	harness_ready "$hlog" "HELLO_STARTED" 10 "$hp" || { echo "  port $port: host never started"; return 1; }
+	gp=$(harness_launch guest "$glog" HELLO_ROLE=join HELLO_PORT="$port" HELLO_LATENCY=120 HELLO_TOKEN=hello-guest)
+	harness_wait_all 45 "$hp" "$gp"
 
 	expect "$hlog" "HELLO_SEATED me=1" "the host never held a seat"
 	expect "$glog" "HELLO_SEATED me=2" "the guest was never seated"
@@ -76,10 +76,10 @@ two_windows() {
 	expect "$glog" "GUEST_DONE" "guest did not finish"
 	if grep -Eq 'SCRIPT ERROR|ERROR:|leaked at exit|resources still in use' "$hlog" "$glog"; then
 		echo "  FAIL: runtime errors or retained resources"
-		FSLP_OK=0
+		HARNESS_OK=0
 	fi
 
-	if ((!FSLP_OK)); then
+	if ((!HARNESS_OK)); then
 		echo "  --- host ---"; tail -n 10 "$hlog" | sed 's/^/    /'
 		echo "  --- guest ---"; tail -n 10 "$glog" | sed 's/^/    /'
 		return 1
@@ -96,15 +96,15 @@ two_windows() {
 join_by_code() {
 	local port="$1"
 	local sigport=$((port + 7))
-	node "$ROOT/tests/webrtc/signal_server.mjs" "$sigport" >"$FSLP_LOGS/signal.log" 2>&1 &
+	node "$ROOT/tests/webrtc/signal_server.mjs" "$sigport" >"$HARNESS_LOGS/signal.log" 2>&1 &
 	local sigpid=$!
-	fslp_ready "$FSLP_LOGS/signal.log" "signal: listening" 10 "$sigpid" || { kill "$sigpid" 2>/dev/null; echo "  the relay never listened"; return 1; }
+	harness_ready "$HARNESS_LOGS/signal.log" "signal: listening" 10 "$sigpid" || { kill "$sigpid" 2>/dev/null; echo "  the relay never listened"; return 1; }
 	local relay="ws://127.0.0.1:$sigport/rtc"
-	local hlog="$FSLP_LOGS/chost.log" glog="$FSLP_LOGS/cguest.log"
+	local hlog="$HARNESS_LOGS/chost.log" glog="$HARNESS_LOGS/cguest.log"
 	: >"$hlog"; : >"$glog"
 	local hp gp code
-	hp=$(fslp_launch host "$hlog" HELLO_ROLE=host HELLO_PORT="$port" HELLO_RELAY="$relay" HELLO_LATENCY=120)
-	if ! fslp_ready "$hlog" "HELLO_CODE room=" 15 "$hp"; then
+	hp=$(harness_launch host "$hlog" HELLO_ROLE=host HELLO_PORT="$port" HELLO_RELAY="$relay" HELLO_LATENCY=120)
+	if ! harness_ready "$hlog" "HELLO_CODE room=" 15 "$hp"; then
 		kill "$sigpid" 2>/dev/null
 		echo "  the code never minted"; return 1
 	fi
@@ -112,8 +112,8 @@ join_by_code() {
 	# The guest's address setting is a reserved, unroutable one (TEST-NET-1)
 	# and it has no port setting, so seating at all proves the relay resolved
 	# the code to the host's real endpoint.
-	gp=$(fslp_launch guest "$glog" HELLO_ROLE=join HELLO_CODE="$code" HELLO_RELAY="$relay" HELLO_ADDRESS=192.0.2.1 HELLO_LATENCY=120 HELLO_TOKEN=hello-code-guest)
-	fslp_wait_all 45 "$hp" "$gp"
+	gp=$(harness_launch guest "$glog" HELLO_ROLE=join HELLO_CODE="$code" HELLO_RELAY="$relay" HELLO_ADDRESS=192.0.2.1 HELLO_LATENCY=120 HELLO_TOKEN=hello-code-guest)
+	harness_wait_all 45 "$hp" "$gp"
 	kill "$sigpid" 2>/dev/null
 
 	expect "$glog" "HELLO_SEATED me=2" "the code-joiner was never seated"
@@ -126,11 +126,11 @@ join_by_code() {
 	expect "$glog" "GUEST_DONE" "code-joiner did not finish"
 	if grep -Eq 'SCRIPT ERROR|ERROR:|leaked at exit|resources still in use' "$hlog" "$glog"; then
 		echo "  FAIL: runtime errors or retained resources"
-		FSLP_OK=0
+		HARNESS_OK=0
 	fi
 
-	if ((!FSLP_OK)); then
-		echo "  --- signal ---"; tail -n 6 "$FSLP_LOGS/signal.log" | sed 's/^/    /'
+	if ((!HARNESS_OK)); then
+		echo "  --- signal ---"; tail -n 6 "$HARNESS_LOGS/signal.log" | sed 's/^/    /'
 		echo "  --- host ---"; tail -n 10 "$hlog" | sed 's/^/    /'
 		echo "  --- guest ---"; tail -n 10 "$glog" | sed 's/^/    /'
 		return 1
@@ -162,20 +162,20 @@ Path(out).write_text(text)
 PY
 }
 
-# fslp_launch with game arguments: NAME LOG [ENV=VAL]... -- [ARGUMENT]...
+# harness_launch with game arguments: NAME LOG [ENV=VAL]... -- [ARGUMENT]...
 launch_with_args() {
 	local name="$1" log="$2"; shift 2
 	local vars=()
 	while (($#)) && [[ "$1" != "--" ]]; do vars+=("$1"); shift; done
 	shift
-	env "${vars[@]}" ROLE="$name" "$GODOT" --headless --path "$FSLP_PROJ" --script "$FSLP_DRIVER" -- "$@" >"$log" 2>&1 &
-	echo $! >>"$FSLP_PIDS"
+	env "${vars[@]}" ROLE="$name" "$GODOT" --headless --path "$HARNESS_PROJ" --script "$HARNESS_DRIVER" -- "$@" >"$log" 2>&1 &
+	echo $! >>"$HARNESS_PIDS"
 	echo $!
 }
 
 scene_settings() {
 	local port="$1"
-	local hlog="$FSLP_LOGS/shost.log" glog="$FSLP_LOGS/sguest.log"
+	local hlog="$HARNESS_LOGS/shost.log" glog="$HARNESS_LOGS/sguest.log"
 	: >"$hlog"; : >"$glog"
 	# Inside the project, so the game loads them as res:// scenes.
 	mkdir -p "$PROJ/.runlogs"
@@ -183,11 +183,11 @@ scene_settings() {
 	settings_scene "$PROJ/.runlogs/settings_guest.tscn" "$((port + 3))" || return 1
 	local settings=(EXPECT_TITLE="SCENE SETTINGS" EXPECT_MIN_PLAYERS=2 HELLO_LATENCY=120)
 	local hp gp
-	hp=$(fslp_launch host "$hlog" SCENE=res://.runlogs/settings_host.tscn PRESS_START=1 "${settings[@]}")
-	fslp_ready "$hlog" "HELLO_START_WAITING" 10 "$hp" || { echo "  port $port: the scene's host never waited for players"; return 1; }
+	hp=$(harness_launch host "$hlog" SCENE=res://.runlogs/settings_host.tscn PRESS_START=1 "${settings[@]}")
+	harness_ready "$hlog" "HELLO_START_WAITING" 10 "$hp" || { echo "  port $port: the scene's host never waited for players"; return 1; }
 	gp=$(launch_with_args guest "$glog" SCENE=res://.runlogs/settings_guest.tscn HELLO_TOKEN=hello-settings-guest "${settings[@]}" \
 		-- --role=join --port="$port")
-	fslp_wait_all 45 "$hp" "$gp"
+	harness_wait_all 45 "$hp" "$gp"
 
 	expect "$hlog" "HELLO_SETTINGS_INSPECTOR_OK" "the host's scene values were not loaded"
 	expect "$glog" "HELLO_SETTINGS_INSPECTOR_OK" "the guest's scene values were not loaded"
@@ -206,10 +206,10 @@ scene_settings() {
 	expect "$glog" "GUEST_DONE" "guest did not finish"
 	if grep -Eq 'SCRIPT ERROR|ERROR:|leaked at exit|resources still in use' "$hlog" "$glog"; then
 		echo "  FAIL: runtime errors or retained resources"
-		FSLP_OK=0
+		HARNESS_OK=0
 	fi
 
-	if ((!FSLP_OK)); then
+	if ((!HARNESS_OK)); then
 		echo "  --- host ---"; tail -n 10 "$hlog" | sed 's/^/    /'
 		echo "  --- guest ---"; tail -n 10 "$glog" | sed 's/^/    /'
 		return 1
@@ -245,16 +245,16 @@ PY
 
 scene_wiring() {
 	local port="$1"
-	local hlog="$FSLP_LOGS/whost.log" glog="$FSLP_LOGS/wguest.log"
+	local hlog="$HARNESS_LOGS/whost.log" glog="$HARNESS_LOGS/wguest.log"
 	: >"$hlog"; : >"$glog"
 	mkdir -p "$PROJ/.runlogs"
 	wired_scene "$PROJ/.runlogs/wired_guest.tscn" || return 1
 	local hp gp
-	hp=$(fslp_launch host "$hlog" HELLO_ROLE=host HELLO_PORT="$port" HELLO_LATENCY=120)
-	fslp_ready "$hlog" "HELLO_STARTED" 10 "$hp" || { echo "  port $port: host never started"; return 1; }
-	gp=$(fslp_launch guest "$glog" SCENE=res://.runlogs/wired_guest.tscn PRESS_JOIN=1 HELLO_PORT="$port" \
+	hp=$(harness_launch host "$hlog" HELLO_ROLE=host HELLO_PORT="$port" HELLO_LATENCY=120)
+	harness_ready "$hlog" "HELLO_STARTED" 10 "$hp" || { echo "  port $port: host never started"; return 1; }
+	gp=$(harness_launch guest "$glog" SCENE=res://.runlogs/wired_guest.tscn PRESS_JOIN=1 HELLO_PORT="$port" \
 		HELLO_LATENCY=120 HELLO_TOKEN=hello-wired-guest)
-	fslp_wait_all 45 "$hp" "$gp"
+	harness_wait_all 45 "$hp" "$gp"
 
 	expect "$glog" "HELLO_SCENE_JOIN_PRESSED" "the guest never pressed the scene's button"
 	expect "$glog" "HELLO_SEATED me=2" "the scene's button, connected to on_join, did not join"
@@ -267,10 +267,10 @@ scene_wiring() {
 	expect "$glog" "GUEST_DONE" "guest did not finish"
 	if grep -Eq 'SCRIPT ERROR|ERROR:|leaked at exit|resources still in use' "$hlog" "$glog"; then
 		echo "  FAIL: runtime errors or retained resources"
-		FSLP_OK=0
+		HARNESS_OK=0
 	fi
 
-	if ((!FSLP_OK)); then
+	if ((!HARNESS_OK)); then
 		echo "  --- host ---"; tail -n 10 "$hlog" | sed 's/^/    /'
 		echo "  --- guest ---"; tail -n 10 "$glog" | sed 's/^/    /'
 		return 1
@@ -278,7 +278,7 @@ scene_wiring() {
 }
 
 scene_lifecycle() {
-	local log="$FSLP_LOGS/scene_exit.log"
+	local log="$HARNESS_LOGS/scene_exit.log"
 	if ! bash "$ROOT/tests/kitboot/scene_exit.sh" hello_net "$1" >"$log" 2>&1; then
 		tail -35 "$log"
 		return 1
@@ -291,7 +291,7 @@ scene_lifecycle() {
 # tests/kitboot/session_placement.sh).
 session_placement() {
 	local mode="$1" port="$2"
-	local log="$FSLP_LOGS/session_$mode.log"
+	local log="$HARNESS_LOGS/session_$mode.log"
 	if ! bash "$ROOT/tests/kitboot/session_placement.sh" "$mode" "$port" >"$log" 2>&1 \
 		|| ! grep -q "^KIT_SESSION_PLACEMENT_OK mode=$mode\$" "$log"; then
 		tail -35 "$log"
@@ -301,15 +301,15 @@ session_placement() {
 session_child() { session_placement child "$1"; }
 session_autoload() { session_placement autoload "$1"; }
 
-fslp_act "scene lifecycle" 1 scene_lifecycle || exit 1
-fslp_act "two windows" 1 two_windows || exit 1
-fslp_act "scene settings" 1 scene_settings || exit 1
-fslp_act "scene wiring" 1 scene_wiring || exit 1
-fslp_act "session on a child node" 1 session_child || exit 1
-fslp_act "session autoload" 1 session_autoload || exit 1
+harness_act "scene lifecycle" 1 scene_lifecycle || exit 1
+harness_act "two windows" 1 two_windows || exit 1
+harness_act "scene settings" 1 scene_settings || exit 1
+harness_act "scene wiring" 1 scene_wiring || exit 1
+harness_act "session on a child node" 1 session_child || exit 1
+harness_act "session autoload" 1 session_autoload || exit 1
 if command -v node >/dev/null 2>&1; then
-	fslp_act "join by code" 1 join_by_code || exit 1
+	harness_act "join by code" 1 join_by_code || exit 1
 else
 	echo "  (join-by-code act skipped: no node for the relay)"
 fi
-fslp_verdict HELLO_NET
+harness_verdict HELLO_NET

@@ -180,7 +180,7 @@ gun_tick :: proc(g: ^Gun) {
     }
 }
 
-// THE MODE'S PRESENTATION is the game's edge half on the embedding entity —
+// THE MODE'S PRESENTATION is the game's edge hook on the embedding entity —
 // branch on (old, new) for enter/exit cues (a JAM burst, a reload click, a
 // Ready pop), fired on every screen by the session's edge pass, no per-frame
 // scan and no coordination:

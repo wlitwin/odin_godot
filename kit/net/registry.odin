@@ -57,7 +57,7 @@ Registry_Entry :: struct {
     blob:          []u8, // the entity's opaque payload (registry_set_blob) — nil = never set
     blob_ver:      u32, // bumped per set; receivers use it to drop re-received duplicates
     // The edge mirror (edge.odin): last-presented bytes of the class's
-    // edge-declared fields. nil for classes without edge halves; seeded on
+    // edge-declared fields. nil for classes without edge hooks; seeded on
     // first sight and on resync — silently, both times.
     edge_shadow:   []u8,
     edge_seeded:   bool,

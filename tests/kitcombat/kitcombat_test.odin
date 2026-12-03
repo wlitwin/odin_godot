@@ -128,7 +128,7 @@ effects_refresh_and_expire :: proc(t: ^testing.T) {
     testing.expect(t, bok && b.left == 15)
 }
 
-// The status EDGE helpers read the (old, new) pair an `<entity>_fx_edge` half
+// The status EDGE helpers read the (old, new) pair an `<entity>_fx_edge` hook
 // receives: landed = the kind appeared, faded = it left, a same-kind refresh is
 // neither — no shadow bool beside the entity, no first-sight/resync rule to
 // re-roll (the edge machinery owns both).

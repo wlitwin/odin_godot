@@ -207,7 +207,7 @@ The default flow's avatar spawn asks `player_variant` which scene each player
 gets. It runs on the authority before the avatar is created:
 
 ```odin
-@(gd_half)
+@(gd_hook)
 player_variant :: proc(game: ^HelloSim, seat: knet.Player_Id) -> Player_Variant {
 	return u64(seat) % 2 == 0 ? .Diamond : .Default
 }

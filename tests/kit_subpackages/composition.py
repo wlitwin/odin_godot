@@ -38,7 +38,7 @@ for variant in ['renamed', 'bare', 'flat']:
     with (project / 'check.log').open('w') as log:
         subprocess.run([sgen, str(project / 'scripts'), f'-godot:{root}', f'-project:{project}'], stdout=log, stderr=subprocess.STDOUT, check=True)
         assert contract(project) == baseline, variant
-        flags = [f'-collection:godot={root}', '-custom-attribute:gd_command', '-custom-attribute:gd_half', '-custom-attribute:gd_method']
+        flags = [f'-collection:godot={root}', '-custom-attribute:gd_command', '-custom-attribute:gd_hook', '-custom-attribute:gd_method']
         subprocess.run([odin, 'test', str(project / 'scripts'), *flags, f'-out:{project / "bindings.test"}'], stdout=log, stderr=subprocess.STDOUT, check=True)
         subprocess.run([odin, 'check', str(project / 'scripts'), *flags, '-target:freestanding_wasm32', '-no-entry-point'], stdout=log, stderr=subprocess.STDOUT, check=True)
     results.append({'variant': variant, 'same_wire_contract': True, 'native': True, 'wasm_check': True})

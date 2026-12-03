@@ -26,7 +26,7 @@ def main():
  names=[name for p in sorted(package.glob('*.odin')) for name in re.findall(r'@\(test\)\s*(\w+)\s*::\s*proc',p.read_text())];assert len(names)==8
  out.mkdir(parents=True,exist_ok=False);before=sources();(out/'sources-before.json').write_text(json.dumps(before,sort_keys=True,indent=2)+'\n');(out/'appgen-record.json').write_bytes(appgen_path.read_bytes())
  argv=['nix','develop',str(REPO),'--command','odin','test',str(package),'-collection:godot='+str(REPO),'-define:ODIN_TEST_THREADS=1','-define:BOX3D_LIBRARY='+str(NATIVE),'-o:speed','-debug','-extra-linker-flags:-lc++','-keep-executable','-out:'+str(out/'current-capacity-pure')]
- argv+=['-custom-attribute:'+x for x in ['gd_method','gd_connect','gd_rpc','gd_command','gd_tick','gd_input','gd_sample','gd_step','gd_event','gd_half','gd_message']]
+ argv+=['-custom-attribute:'+x for x in ['gd_method','gd_connect','gd_rpc','gd_command','gd_tick','gd_input','gd_sample','gd_step','gd_event','gd_hook','gd_message']]
  (out/'command.json').write_text(json.dumps(argv,indent=2)+'\n')
  with (out/'test.log').open('x') as log:result=subprocess.run(argv,cwd=out,env={**os.environ,'PYTHONDONTWRITEBYTECODE':'1'},stdout=log,stderr=subprocess.STDOUT)
  after=sources();(out/'sources-after.json').write_text(json.dumps(after,sort_keys=True,indent=2)+'\n');log=(out/'test.log').read_text()

@@ -14,7 +14,7 @@ package play
 // presentation draws that ring half-grown from the start — replicating the denominator is the
 // point).
 //
-// THE LANDING is the game's edge half on `left`, generated — declare it on the embedding
+// THE LANDING is the game's edge hook on `left`, generated — declare it on the embedding
 // entity and ask telegraph_landed whether THIS change is the eruption (it holds the cancel
 // contract; a late joiner's first sight seeds silently, so no phantom landing exists):
 //
@@ -67,12 +67,12 @@ telegraph_frac :: proc "contextless" (t: ^Telegraph) -> f32 {
     return t.wind > 0 ? 1 - f32(t.left) / f32(t.wind) : 0
 }
 
-// telegraph_landed — the landing test for the game's `<entity>_tele_left_edge` half: did THIS
+// telegraph_landed — the landing test for the game's `<entity>_tele_left_edge` hook: did THIS
 // net change land the wind-up? Holds the cancel contract — telegraph_cancel zeroes `wind` in
 // the same host mutation, so the delta that drops `left` to 0 arrives with `wind` already 0
 // and stays quiet; a real landing arrives with the wind still stamped. (First sight seeds the
 // edge silently, so a late joiner who never saw the wind-up gets no phantom eruption — that
-// used to be this block's own shadow + sync ritual; the kit's edge halves absorbed it.)
+// used to be this block's own shadow + sync ritual; the kit's edge hooks absorbed it.)
 telegraph_landed :: proc "contextless" (t: ^Telegraph, old_left, new_left: u16) -> bool {
     return old_left > 0 && new_left == 0 && t.wind > 0
 }

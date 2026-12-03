@@ -135,7 +135,7 @@ resolve_default_flow :: proc(s: ^Script, procs: map[string]Proc_Site) {
         }
     }
 
-    for h in s.event_halves {
+    for h in s.event_hooks {
         if h.ev == joined_ev && h.then_proc != "" {
             late_hand = true
         }
@@ -214,7 +214,7 @@ resolve_default_flow :: proc(s: ^Script, procs: map[string]Proc_Site) {
         if !s.flow_start {
             error_at(
                 start.loc,
-                "%s writes its own on_start (%s), so the default late join would spawn players who join mid-game differently from the ones your start spawns. Declare `@(gd_half) %s_player_joined_then :: proc(self: ^%s, id: knet.Player_Id, rejoin: bool)` to handle them (call `%s(self, id)` when `kboot.boot_late_joiner(&self.boot, id, rejoin)` to keep the default spawn), or remove %s to use the default start.",
+                "%s writes its own on_start (%s), so the default late join would spawn players who join mid-game differently from the ones your start spawns. Declare `@(gd_hook) %s_player_joined_then :: proc(self: ^%s, id: knet.Player_Id, rejoin: bool)` to handle them (call `%s(self, id)` when `kboot.boot_late_joiner(&self.boot, id, rejoin)` to keep the default spawn), or remove %s to use the default start.",
                 s.struct_name,
                 start.call,
                 snake,
@@ -227,7 +227,7 @@ resolve_default_flow :: proc(s: ^Script, procs: map[string]Proc_Site) {
             std := fmt.tprintf("_%s_std_player_joined_then", snake)
             paired := false
 
-            for &h in s.event_halves {
+            for &h in s.event_hooks {
                 if h.ev == joined_ev {
                     h.then_proc = std
                     paired = true
@@ -235,7 +235,7 @@ resolve_default_flow :: proc(s: ^Script, procs: map[string]Proc_Site) {
             }
 
             if !paired {
-                append(&s.event_halves, Event_Half{ev = joined_ev, then_proc = std})
+                append(&s.event_hooks, Event_Hook{ev = joined_ev, then_proc = std})
             }
         }
     }

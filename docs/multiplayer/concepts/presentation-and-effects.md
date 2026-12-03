@@ -72,7 +72,7 @@ local response may play immediately while a shared victory announcement waits.
 Kit uses its own presentation surfaces. Reliable field edges, generated events,
 and simulation tick payloads have different schedules. Keep the authoritative
 mutation in the command or simulation path and put audiovisual work in the
-corresponding presentation half. The
+corresponding presentation hook. The
 [Kit timeline rules](../../kit/timelines.md) explain how to align an effect with
 its cause. Replay occurrence changes are not a common API imposed on Kit.
 

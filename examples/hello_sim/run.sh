@@ -23,28 +23,28 @@ if ! bash "$ROOT/build/build_scripts.sh" "$PROJ"; then
 fi
 export ODIN_SCRIPTS_DLL="$PROJ/bin/libodinscripts.${ODIN_GODOT_TEST_LIB_EXT}"
 
-FSLP_PROJ="$PROJ"
-FSLP_DRIVER="hello_test.gd"
+HARNESS_PROJ="$PROJ"
+HARNESS_DRIVER="hello_test.gd"
 source "$ROOT/build/template/test/harness.sh"
 
-if ! "$GODOT" --headless --path "$PROJ" --editor --quit-after 120 >"$FSLP_LOGS/editor.log" 2>&1; then
-	cat "$FSLP_LOGS/editor.log"
+if ! "$GODOT" --headless --path "$PROJ" --editor --quit-after 120 >"$HARNESS_LOGS/editor.log" 2>&1; then
+	cat "$HARNESS_LOGS/editor.log"
 	exit 1
 fi
-if grep -Eq 'SCRIPT ERROR|ERROR:|leaked at exit|resources still in use' "$FSLP_LOGS/editor.log"; then
-	cat "$FSLP_LOGS/editor.log"
+if grep -Eq 'SCRIPT ERROR|ERROR:|leaked at exit|resources still in use' "$HARNESS_LOGS/editor.log"; then
+	cat "$HARNESS_LOGS/editor.log"
 	exit 1
 fi
 
 two_windows() {
 	local port="$1"
-	local hlog="$FSLP_LOGS/host.log" glog="$FSLP_LOGS/guest.log"
+	local hlog="$HARNESS_LOGS/host.log" glog="$HARNESS_LOGS/guest.log"
 	: >"$hlog"; : >"$glog"
 	local hp gp
-	hp=$(fslp_launch host "$hlog" HELLO_ROLE=host HELLO_PORT="$port" HELLO_LATENCY=120)
-	fslp_ready "$hlog" "HELLO_STARTED" 10 "$hp" || { echo "  port $port: host never started"; return 1; }
-	gp=$(fslp_launch guest "$glog" HELLO_ROLE=join HELLO_PORT="$port" HELLO_LATENCY=120 HELLO_TOKEN=hello-guest)
-	fslp_wait_all 45 "$hp" "$gp"
+	hp=$(harness_launch host "$hlog" HELLO_ROLE=host HELLO_PORT="$port" HELLO_LATENCY=120)
+	harness_ready "$hlog" "HELLO_STARTED" 10 "$hp" || { echo "  port $port: host never started"; return 1; }
+	gp=$(harness_launch guest "$glog" HELLO_ROLE=join HELLO_PORT="$port" HELLO_LATENCY=120 HELLO_TOKEN=hello-guest)
+	harness_wait_all 45 "$hp" "$gp"
 
 	expect "$hlog" "HELLO_SEATED me=1" "the host never held a seat"
 	expect "$glog" "HELLO_SEATED me=2" "the guest was never seated"
@@ -66,10 +66,10 @@ two_windows() {
 	expect "$glog" "GUEST_DONE" "guest did not finish"
 	if grep -Eq 'SCRIPT ERROR|ERROR:|leaked at exit|resources still in use' "$hlog" "$glog"; then
 		echo "  FAIL: runtime errors or retained resources"
-		FSLP_OK=0
+		HARNESS_OK=0
 	fi
 
-	if ((!FSLP_OK)); then
+	if ((!HARNESS_OK)); then
 		echo "  --- host ---"; tail -n 10 "$hlog" | sed 's/^/    /'
 		echo "  --- guest ---"; tail -n 10 "$glog" | sed 's/^/    /'
 		return 1
@@ -85,17 +85,17 @@ two_windows() {
 # and the server gives it no square.
 dedicated() {
 	local port="$1"
-	local slog="$FSLP_LOGS/server.log" alog="$FSLP_LOGS/player_a.log" blog="$FSLP_LOGS/player_b.log"
-	local wlog="$FSLP_LOGS/watcher.log"
+	local slog="$HARNESS_LOGS/server.log" alog="$HARNESS_LOGS/player_a.log" blog="$HARNESS_LOGS/player_b.log"
+	local wlog="$HARNESS_LOGS/watcher.log"
 	: >"$slog"; : >"$alog"; : >"$blog"; : >"$wlog"
 	local sp ap bp wp
-	sp=$(fslp_launch server "$slog" HELLO_ROLE=serve HELLO_PORT="$port" HELLO_LATENCY=120)
-	fslp_ready "$slog" "HELLO_SEATED me=1" 10 "$sp" || { echo "  port $port: the server never started"; return 1; }
-	wp=$(fslp_launch watcher "$wlog" HELLO_ROLE=watch HELLO_PORT="$port" HELLO_LATENCY=120 HELLO_TOKEN=hello-watcher)
-	fslp_ready "$wlog" "HELLO_SEATED me=2" 10 "$wp" || { echo "  the spectator was never seated"; return 1; }
-	ap=$(fslp_launch player "$alog" HELLO_ROLE=join HELLO_PORT="$port" HELLO_LATENCY=120 HELLO_TOKEN=hello-player-a)
-	bp=$(fslp_launch player "$blog" HELLO_ROLE=join HELLO_PORT="$port" HELLO_LATENCY=120 HELLO_TOKEN=hello-player-b)
-	fslp_wait_all 45 "$sp" "$ap" "$bp" "$wp"
+	sp=$(harness_launch server "$slog" HELLO_ROLE=serve HELLO_PORT="$port" HELLO_LATENCY=120)
+	harness_ready "$slog" "HELLO_SEATED me=1" 10 "$sp" || { echo "  port $port: the server never started"; return 1; }
+	wp=$(harness_launch watcher "$wlog" HELLO_ROLE=watch HELLO_PORT="$port" HELLO_LATENCY=120 HELLO_TOKEN=hello-watcher)
+	harness_ready "$wlog" "HELLO_SEATED me=2" 10 "$wp" || { echo "  the spectator was never seated"; return 1; }
+	ap=$(harness_launch player "$alog" HELLO_ROLE=join HELLO_PORT="$port" HELLO_LATENCY=120 HELLO_TOKEN=hello-player-a)
+	bp=$(harness_launch player "$blog" HELLO_ROLE=join HELLO_PORT="$port" HELLO_LATENCY=120 HELLO_TOKEN=hello-player-b)
+	harness_wait_all 45 "$sp" "$ap" "$bp" "$wp"
 
 	expect "$slog" "HELLO_STARTED" "the server never started the game"
 	expect "$slog" "HELLO_VARIANTS_OK" "the server did not create both scene variants"
@@ -118,10 +118,10 @@ dedicated() {
 	expect "$wlog" "WATCHER_DONE" "the spectator did not finish"
 	if grep -Eq 'SCRIPT ERROR|ERROR:|leaked at exit|resources still in use' "$slog" "$alog" "$blog" "$wlog"; then
 		echo "  FAIL: runtime errors or retained resources"
-		FSLP_OK=0
+		HARNESS_OK=0
 	fi
 
-	if ((!FSLP_OK)); then
+	if ((!HARNESS_OK)); then
 		echo "  --- server ---"; tail -n 10 "$slog" | sed 's/^/    /'
 		echo "  --- player a ---"; tail -n 10 "$alog" | sed 's/^/    /'
 		echo "  --- player b ---"; tail -n 10 "$blog" | sed 's/^/    /'
@@ -133,11 +133,11 @@ dedicated() {
 # PLAYING ALONE: HELLO_ROLE=solo plays with no network. The one square starts at
 # the first spawn point and moves when a key goes down.
 solo() {
-	local log="$FSLP_LOGS/solo.log"
+	local log="$HARNESS_LOGS/solo.log"
 	: >"$log"
 	local op
-	op=$(fslp_launch solo "$log" HELLO_ROLE=solo HELLO_TOKEN=hello-solo)
-	fslp_wait_all 30 "$op"
+	op=$(harness_launch solo "$log" HELLO_ROLE=solo HELLO_TOKEN=hello-solo)
+	harness_wait_all 30 "$op"
 
 	expect "$log" "HELLO_SEATED me=1" "the solo window never held a seat"
 	expect "$log" "HELLO_STARTED" "the solo game never started"
@@ -149,25 +149,25 @@ solo() {
 	expect "$log" "SOLO_DONE" "the solo window did not finish"
 	if grep -Eq 'SCRIPT ERROR|ERROR:|leaked at exit|resources still in use' "$log"; then
 		echo "  FAIL: runtime errors or retained resources"
-		FSLP_OK=0
+		HARNESS_OK=0
 	fi
 
-	if ((!FSLP_OK)); then
+	if ((!HARNESS_OK)); then
 		echo "  --- solo ---"; tail -n 10 "$log" | sed 's/^/    /'
 		return 1
 	fi
 }
 
 scene_lifecycle() {
-	local log="$FSLP_LOGS/scene_exit.log"
+	local log="$HARNESS_LOGS/scene_exit.log"
 	if ! bash "$ROOT/tests/kitboot/scene_exit.sh" hello_sim "$1" >"$log" 2>&1; then
 		tail -35 "$log"
 		return 1
 	fi
 }
 
-fslp_act "scene lifecycle" 1 scene_lifecycle || exit 1
-fslp_act "two predicted windows" 1 two_windows || exit 1
-fslp_act "dedicated authority" 1 dedicated || exit 1
-fslp_act "solo" 1 solo || exit 1
-fslp_verdict HELLO_SIM
+harness_act "scene lifecycle" 1 scene_lifecycle || exit 1
+harness_act "two predicted windows" 1 two_windows || exit 1
+harness_act "dedicated authority" 1 dedicated || exit 1
+harness_act "solo" 1 solo || exit 1
+harness_verdict HELLO_SIM

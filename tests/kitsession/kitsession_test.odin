@@ -47,7 +47,7 @@ Peer_Box :: struct {
     made_variants: map[knet.Net_Id]ksess.Scene_Variant, // factory-observed scene choices
     freed:         int, // factory frees observed
 
-    // the `<field>_edge` probe: what the hp edge half saw on this peer
+    // the `<field>_edge` probe: what the hp edge hook saw on this peer
     edge_fires:    int,
     edge_old:      i32,
     edge_new:      i32,
@@ -518,7 +518,7 @@ bot_cmds := [?]knet.Command_Desc {
     {name = "hit", id = BOT_HIT, policy = knet.ACTION_ANY_SEAT_PREDICTED, invoke = bot_cmd_hit},
 }
 
-// The hp edge half, hand-built like generated code would be: cast, deref old,
+// The hp edge hook, hand-built like generated code would be: cast, deref old,
 // record. Living on the SHARED set means every kitsession scenario (spawns,
 // reconnects, migration, interest) exercises the edge machinery incidentally.
 bot_hp_edge_thunk :: proc(entity: rawptr, game: rawptr, old: rawptr) {
@@ -1660,7 +1660,7 @@ dedicated_server_seat :: proc(t: ^testing.T) {
     testing.expect_value(t, ksess.session_count(&host.s), 2)
 
     // SUCCESSION NEVER ARMS: replicate and run well past the first backup
-    // window — no torch-bearer is named, no blob ships to anyone. (A dead
+    // window — no successor is named, no blob ships to anyone. (A dead
     // server restarts; migration answers a PLAYER-host leaving.)
     ksess.session_start_replicating(&host.s)
     now := 50.0
@@ -2634,7 +2634,7 @@ ownership_transfer_hands_the_stream_over :: proc(t: ^testing.T) {
 
 
 @(test)
-succession_names_the_torch_bearer_ahead_of_need :: proc(t: ^testing.T) {
+succession_names_the_successor_ahead_of_need :: proc(t: ^testing.T) {
     host, alice, bob: Peer_Box
     box_make(&host, 1)
     box_make(&alice, 100)
@@ -2675,12 +2675,12 @@ succession_names_the_torch_bearer_ahead_of_need :: proc(t: ^testing.T) {
     ksess.session_set_successor_info(&host.s, {1, 2, 7})
     pump(boxes)
 
-    // EVERY peer holds the answer before the lights go out.
+    // EVERY peer holds the answer before the host goes away.
     for b in ([]^Peer_Box{&alice, &bob}) {
         succ, info := ksess.session_successor(&b.s)
         testing.expect_value(t, succ, alice.s.me)
         // .bytes, not the value itself: Successor_Info is a struct precisely so
-        // the torch cannot be stringified (or indexed) by accident — reaching
+        // the successor record cannot be stringified (or indexed) by accident — reaching
         // for the bytes is allowed, it just has to be meant.
         testing.expect_value(t, len(info.bytes), 3)
         testing.expect_value(t, info.bytes[2], u8(7))
@@ -3588,11 +3588,11 @@ profiles_declare_echo_and_catchup :: proc(t: ^testing.T) {
 
 // THE SEATED MOMENT, every role, and the PRE-SEAT row. Ev_Seated fires for
 // the host at host_start and for a client at its welcome (beside the client's
-// Ev_Welcomed) — one role-free half for per-seat declares. And a profile row
+// Ev_Welcomed) — one role-free hook for per-seat declares. And a profile row
 // written BEFORE any seat exists (a lobby pick ahead of hosting/joining) is a
 // PENDING row that lands under the seat the moment it is taken and ships from
 // there: no "am I joined yet" guard, no re-declare on seat. TEETH: without the
-// host's append the host's `_seated` half never runs; without prof_seat a
+// host's append the host's `_seated` hook never runs; without prof_seat a
 // pre-seat write sits under seat 0 forever (prof_tick skips me == 0) and the
 // peers see a zero row.
 @(test)
@@ -3620,7 +3620,7 @@ seated_fires_every_role_and_preseat_rows_land :: proc(t: ^testing.T) {
     testing.expect_value(t, ksess.session_profile_mine(&host.s, Pick).look, u8(4)) // the local echo holds pre-seat too
 
     ksess.session_host_start(&host.s, "hosty")
-    // The HOST is seated: its `_seated` half runs, with its id.
+    // The HOST is seated: its `_seated` hook runs, with its id.
     host_seated := false
 
     for ev in drain(&host.s) {
@@ -3822,13 +3822,13 @@ write_guard_names_a_client_rogue_write :: proc(t: ^testing.T) {
 }
 
 // ---------------------------------------------------------------------------
-// The `<field>_edge` halves: NET delta-lane change per frame, on every peer —
+// The `<field>_edge` hooks: NET delta-lane change per frame, on every peer —
 // the machinery that replaces hand-rolled seen_* mirrors. Spawn seeds
 // silently, coalesced writes fire once, cancelled pulses never fire, and a
 // resync (the caught-up spawn tuple) re-seeds without firing.
 
 @(test)
-edge_halves_fire_on_net_change :: proc(t: ^testing.T) {
+edge_hooks_fire_on_net_change :: proc(t: ^testing.T) {
     host, alice: Peer_Box
     box_make(&host, 1)
     box_make(&alice, 100)
@@ -3878,7 +3878,7 @@ edge_halves_fire_on_net_change :: proc(t: ^testing.T) {
 
     // RESYNC IS SILENT: mutate and send the current world before any
     // net tick ships the delta — alice catches up wholesale (Ev_Resynced),
-    // her mirror re-seeds, and her half stays quiet. The HOST's own screen
+    // her mirror re-seeds, and her hook stays quiet. The HOST's own screen
     // still edges (its mutation was real gameplay there).
     drain(&alice.s)
     hbot.hp = 3
@@ -3980,7 +3980,7 @@ owner_lane_discrete_field_edges :: proc(t: ^testing.T) {
 }
 
 // session_run_edges: the authority's SAME-FRAME pass — a game tick that
-// mutates after the frame's session_tick calls it and the halves fire NOW,
+// mutates after the frame's session_tick calls it and the hooks fire NOW,
 // not next frame; the pass is idempotent, so the automatic one that follows
 // re-fires nothing.
 @(test)
@@ -4122,7 +4122,7 @@ scale_32_seats :: proc(t: ^testing.T) {
 }
 
 // The WATCHING seat, end to end: joins a full room, counts toward nothing,
-// sees the whole world, can never hold the torch, and the host refuses its
+// sees the whole world, can never become the successor, and the host refuses its
 // verbs — receive-only past the join, marked spectator on every roster.
 @(test)
 spectator_watches_and_is_nobody :: proc(t: ^testing.T) {
@@ -4140,7 +4140,7 @@ spectator_watches_and_is_nobody :: proc(t: ^testing.T) {
     ksess.session_configure(&host.s, {max_players = 2}) // host + one player fill it
     ksess.session_host_start(&host.s, "hosty")
 
-    // The watcher seats FIRST (lowest client id — the torch test below needs
+    // The watcher seats FIRST (lowest client id — the successor test below needs
     // it to be the tempting-but-wrong heir) and never eats a player slot.
     ksess.session_client_start(&watcher.s, u64(0xCA3E7A), "cam", spectate = true)
     ksess.session_client_join(&watcher.s)
@@ -4188,7 +4188,7 @@ spectator_watches_and_is_nobody :: proc(t: ^testing.T) {
     pump(boxes)
     testing.expect_value(t, abot.hp, i32(42))
 
-    // The torch skips the watcher: past the backup cadence the designated
+    // The succession skips the watcher: past the backup cadence the designated
     // heir is ALICE (id 3), never the lower-seated watching seat (id 2).
     for _ in 0 ..< 110 {
         step(boxes, &now)

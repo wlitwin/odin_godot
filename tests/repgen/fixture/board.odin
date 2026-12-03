@@ -40,18 +40,18 @@ board_on_net_down :: proc(self: ^Board) {
 
 // The census hooks — typed, fired by the kboot driver (spawn-time fields are
 // not set yet; presentation waits for Ev_Spawned).
-@(gd_half)
+@(gd_hook)
 pawn_spawned :: proc(game: ^Board, self: ^Pawn, id: knet.Net_Id, owner: knet.Player_Id) {
 }
 
-@(gd_half)
+@(gd_hook)
 pawn_freed :: proc(game: ^Board, self: ^Pawn, id: knet.Net_Id) {
 }
 
 // The BORN moment, typed: Ev_Spawned's arm in the generated board_events
 // resolves the pawn through the census and calls this with the fields SET —
-// the dress that used to be a type-switch in an untyped entity_spawned half.
-@(gd_half)
+// the dress that used to be a type-switch in an untyped entity_spawned hook.
+@(gd_hook)
 pawn_born :: proc(game: ^Board, self: ^Pawn, id: knet.Net_Id, owner: knet.Player_Id) {
     _ = game
     _ = self
@@ -61,14 +61,14 @@ pawn_born :: proc(game: ^Board, self: ^Pawn, id: knet.Net_Id, owner: knet.Player
 
 // MY avatar-kind entity (the pawn — `avatar` on its tag) was born: my spawn,
 // my drop-in, my reconnect reclaiming its standing body.
-@(gd_half)
+@(gd_hook)
 board_embodied :: proc(self: ^Board, id: knet.Net_Id) {
     _ = self
     _ = id
 }
 
 
-// The lane's GAME half — typed device read + up to TWO world passes; scriptgen
+// The game's lane procs — typed device read + up to TWO world passes; scriptgen
 // emits the rawptr thunks and `board_lane_init` (input size from Pawn_Input,
 // each pass wired to its slot from the attribute token). Both passes here:
 // the everywhere contact pass and the host-only adjudication pass.

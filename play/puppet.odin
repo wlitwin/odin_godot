@@ -16,7 +16,7 @@ package play
 //
 //   ball_ready:    play.puppet_attach(&self.puppet, self.owner, x, y)
 //   ball_process:  play.puppet_frame(&self.puppet)          // every peer, every frame
-//   Ev_Owner_Changed(id == ball): play.puppet_seat(&b.puppet, e.owner == ses.me)
+//   Ev_Owner_Changed(id == ball): play.puppet_set_owned(&b.puppet, e.owner == ses.me)
 //
 // WHO OWNS IT is the game's call, made with ksess.session_set_owner from host
 // code or a command hook — last-toucher-owns (a ball), the carrier (a crate),
@@ -40,7 +40,7 @@ import "core:math"
 // transform writes — live ones are stomped by the server's next sync, and
 // writes made while frozen vanish when the freeze lifts (the server restores
 // its own state; slopball's ball snapped back to wherever THIS peer last
-// simulated it, one possession stale, every time it took the seat). Every
+// simulated it, one possession stale, every time it became the simulator). Every
 // pose the puppet imposes goes through PhysicsServer2D.body_set_state; the
 // node is written too, but only because the node is what gets drawn.
 @(private = "file")
@@ -95,12 +95,12 @@ Puppet :: struct {
     body:       gd.Rigid_Body2d, // the wrapped node — attach-time, never on the wire
     skin:       gd.Node2d, // optional visual child — render-error smoothing rides on it
     ox, oy:     f32, // the render error: TRUTH minus what was drawn, decaying to zero
-    mine:       bool, // is THIS peer the simulator right now? (puppet_seat's latch)
+    mine:       bool, // is THIS peer the simulator right now? (puppet_set_owned's latch)
     claimed:    bool, // PREDICTED possession: simulating on spec, awaiting the referee
     claim_left: f32, // seconds until an unconfirmed claim reverts
 }
 
-// RENDER-ERROR SMOOTHING: authority snaps (a seat seed, a handoff re-anchor)
+// RENDER-ERROR SMOOTHING: authority snaps (a new simulator's seed, a handoff re-anchor)
 // move the BODY instantly — physics must live at the truth — but the drawn
 // skin holds its ground and glides in over ~100ms: the error offset decays
 // while the skin counter-translates by it. Small hops vanish; deliberate CUTS
@@ -152,7 +152,7 @@ puppet_skin_frame :: proc(p: ^Puppet, dt: f32) {
 
 // puppet_attach — every peer, at spawn: wrap the body. Everyone starts as a
 // watcher (frozen kinematic — solid to the local scene, moved by the stream);
-// the first puppet_seat(true) wakes the simulator's solver.
+// the first puppet_set_owned(true) wakes the simulator's solver.
 puppet_attach :: proc(p: ^Puppet, body: gd.Rigid_Body2d, x, y: f32, skin: gd.Node2d = nil) {
     p.body = body
     p.skin = skin
@@ -170,7 +170,7 @@ puppet_attach :: proc(p: ^Puppet, body: gd.Rigid_Body2d, x, y: f32, skin: gd.Nod
 // entity's registered owner is unchanged, so this peer does NOT stream —
 // the flight is private until the grant confirms it. Three endings:
 //   confirmed — Ev_Owner_Changed names you; the provisional flight becomes
-//               canon seamlessly (puppet_seat skips the re-seed);
+//               canon seamlessly (puppet_set_owned skips the re-seed);
 //   denied    — someone else is named; you freeze and snap back to their
 //               stream (render-error smoothing glides the correction);
 //   timed out — no ruling within `hold`: revert quietly the same way.
@@ -194,11 +194,11 @@ puppet_claim_revert :: proc(p: ^Puppet) {
     // absorbed by the skin offset — the wrong guess melts away.
 }
 
-// puppet_seat — the handoff: call with `owner == ses.me` on Ev_Owner_Changed
+// puppet_set_owned — the handoff: call with `owner == ses.me` on Ev_Owner_Changed
 // (and once after spawn/resync). The new simulator unfreezes and seeds the
 // solver from the streamed pose and velocity — momentum crosses the seam; a
 // demoted simulator freezes and goes back to gliding.
-puppet_seat :: proc(p: ^Puppet, mine: bool) {
+puppet_set_owned :: proc(p: ^Puppet, mine: bool) {
     if p.mine == mine {
         if !mine && p.claimed {
             puppet_claim_revert(p)
@@ -217,7 +217,7 @@ puppet_seat :: proc(p: ^Puppet, mine: bool) {
         if p.claimed {
             // The prediction CONFIRMED: the provisional flight is already
             // the freshest truth there is — re-seeding from the (older)
-            // streamed fields would yank it backward. Just take the seat.
+            // streamed fields would yank it backward. Just become the simulator.
             p.claimed = false
             return
         }
@@ -279,7 +279,7 @@ puppet_frame :: proc(p: ^Puppet, dt: f32 = 1.0 / 60) {
 
 // puppet_born — the body was just instanced (the scene's default pose) and
 // the fields just landed (Ev_Spawned): put the body ON the fields, no glide.
-// Call from `<game>_entity_spawned`, before puppet_seat. Without it a
+// Call from `<game>_entity_spawned`, before puppet_set_owned. Without it a
 // watcher's body sits at the origin until its first puppet_frame — which is
 // the NEXT frame for a body born mid-frame (a host-step spawn, an arrival
 // under an injected delay; Godot runs no _process on a node added during

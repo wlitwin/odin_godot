@@ -24,8 +24,8 @@ PROJ="$ROOT/examples/slopball"
 bash "$ROOT/build/build_scripts.sh" "$PROJ" >/dev/null || { echo "SLOPBALL_NATIVE_FAIL (build)"; exit 1; }
 export ODIN_SCRIPTS_DLL="$PROJ/bin/libodinscripts.${ODIN_GODOT_TEST_LIB_EXT}"
 
-FSLP_PROJ="$PROJ"
-FSLP_LOGS="$PROJ/.sloplogs"
+HARNESS_PROJ="$PROJ"
+HARNESS_LOGS="$PROJ/.sloplogs"
 source "$ROOT/build/template/test/harness.sh"
 
 GODOT="$GODOT" ODIN_GODOT_ROOT="$ROOT" bash "$ROOT/build/import_project.sh" "$PROJ" || exit 1
@@ -35,21 +35,21 @@ slop_launch() { # slop_launch <role> <bot> <name> <token> <log> <port>
 	SLOP_ROLE="$role" SLOP_BOT="$bot" SLOP_NAME="$name" SLOP_TOKEN="$token" \
 	SLOP_PORT="$port" SLOP_GOALS=1 SLOP_PEERS=3 \
 		"$GODOT" --headless --path "$PROJ" >"$log" 2>&1 &
-	echo $! >>"$FSLP_PIDS"
+	echo $! >>"$HARNESS_PIDS"
 	echo $!
 }
 
 three_peers() {
 	local port="$1"
-	local hlog="$FSLP_LOGS/host.log" slog="$FSLP_LOGS/striker.log" wlog="$FSLP_LOGS/watcher.log"
+	local hlog="$HARNESS_LOGS/host.log" slog="$HARNESS_LOGS/striker.log" wlog="$HARNESS_LOGS/watcher.log"
 	: >"$hlog"; : >"$slog"; : >"$wlog"
 	local hp sp wp
 	hp=$(slop_launch host idle hosty 9001 "$hlog" "$port")
-	fslp_ready "$hlog" "SB_HOSTING" 8 "$hp" || { echo "  port $port: host never bound"; return 1; }
+	harness_ready "$hlog" "SB_HOSTING" 8 "$hp" || { echo "  port $port: host never bound"; return 1; }
 	sp=$(slop_launch join striker striker 9002 "$slog" "$port")
 	# Seat order is arrival order — hold the watcher until the striker sits in
 	# seat 2, or the two joins race and the assertions point at the wrong logs.
-	fslp_ready "$slog" "SB_SEATED me=2" 15 "$sp" || { echo "  striker never seated"; return 1; }
+	harness_ready "$slog" "SB_SEATED me=2" 15 "$sp" || { echo "  striker never seated"; return 1; }
 	wp=$(slop_launch join idle watcher 9003 "$wlog" "$port")
 
 	# The whole match should land inside 40s; then a beat of REST so the last
@@ -62,7 +62,7 @@ three_peers() {
 		sleep 0.5
 	done
 	sleep 4 # the last kick's roll must settle, or interp lag reads as disagreement
-	fslp_reap
+	harness_reap
 
 	expect "$hlog" "SB_WORLD_UP" "host never spawned the world"
 	expect "$slog" "SB_SEATED me=2" "striker not seated as 2"
@@ -98,7 +98,7 @@ three_peers() {
 
 	# Convergence: compare the ball positions the three peers report at common
 	# ticks. (awk and sed only, since the nix dev shell has no python.)
-	local hpts="$FSLP_LOGS/h.pts" spts="$FSLP_LOGS/s.pts" wpts="$FSLP_LOGS/w.pts"
+	local hpts="$HARNESS_LOGS/h.pts" spts="$HARNESS_LOGS/s.pts" wpts="$HARNESS_LOGS/w.pts"
 	sed -nE 's/.*SB_BALL tick=([0-9]+) x=(-?[0-9]+) y=(-?[0-9]+).*/\1 \2 \3/p' "$hlog" >"$hpts"
 	sed -nE 's/.*SB_BALL tick=([0-9]+) x=(-?[0-9]+) y=(-?[0-9]+).*/\1 \2 \3/p' "$slog" >"$spts"
 	sed -nE 's/.*SB_BALL tick=([0-9]+) x=(-?[0-9]+) y=(-?[0-9]+).*/\1 \2 \3/p' "$wlog" >"$wpts"
@@ -137,15 +137,15 @@ three_peers() {
 		}
 	' "$hpts" "$spts" "$wpts")
 	if [ "$verdict" = "none" ]; then
-		echo "  FAIL: convergence: no common SB_BALL tick across the three logs"; FSLP_OK=0
+		echo "  FAIL: convergence: no common SB_BALL tick across the three logs"; HARNESS_OK=0
 	else
 		local tick span
 		read -r tick span <<<"$verdict"
 		echo "  convergence: best common tick=$tick span=${span}px"
-		((span<=15)) || { echo "  FAIL: convergence: screens disagree past tolerance at EVERY shared tick (best span ${span}px)"; FSLP_OK=0; }
+		((span<=15)) || { echo "  FAIL: convergence: screens disagree past tolerance at EVERY shared tick (best span ${span}px)"; HARNESS_OK=0; }
 	fi
 
-	if ((!FSLP_OK)); then
+	if ((!HARNESS_OK)); then
 		for l in "$hlog" "$slog" "$wlog"; do
 			echo "  ==== $(basename "$l") ===="; tail -n 20 "$l" | sed 's/^/    /'
 		done
@@ -153,8 +153,8 @@ three_peers() {
 	fi
 }
 
-fslp_act "three peers" 4 three_peers
-if fslp_verdict SLOPBALL_NATIVE; then
+harness_act "three peers" 4 three_peers
+if harness_verdict SLOPBALL_NATIVE; then
 	echo "SLOPBALL_NATIVE_OK proved: client-simulated RigidBody2D, host seat grants, goal off the stream, 3-screen convergence"
 	exit 0
 fi

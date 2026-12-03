@@ -32,7 +32,7 @@ walker_push :: proc(self: ^Walker, amount: i32) -> (bool, i32) {
 }
 
 @(private)
-@(gd_half)
+@(gd_hook)
 walker_push_apply :: proc(self: ^Walker, amount: i32) {
     self.value += amount
 }

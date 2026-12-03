@@ -111,7 +111,7 @@ Player :: struct {
     connected: bool,
     // A WATCHING seat: sees the whole world, owns nothing, counts toward
     // nothing. Player gates skip it (session_count's players_only), it can
-    // never hold the torch (backup_target), and the host drops its commands
+    // never become the successor (backup_target), and the host drops its commands
     // and streams outright — a spectator's wire is receive-only past the
     // join. It bypasses max_players on purpose: a full room can be watched.
     spectator: bool,
@@ -125,7 +125,7 @@ Player :: struct {
 // I HOLD A SEAT NOW — every role, once per seat taken: the host at
 // session_host_start, a client at its WELCOME (just before Ev_Welcomed). The
 // role-free "seated" moment: per-seat declares (your profile row, your
-// cosmetics, a greeting) belong in its half and run the same way on either
+// cosmetics, a greeting) belong in its hook and run the same way on either
 // side — the host no longer hand-calls them at its own start because
 // Ev_Welcomed is the client's alone. Not re-fired by a host takeover: the
 // heir's seat is the seat it already held (its profile row rode across).
@@ -151,7 +151,7 @@ Ev_Host_Left :: struct {
     reason: Disconnect_Reason,
 } // (client) the host is gone. Alone it ends the run; with
 // succession armed, Ev_Succession fires BESIDE it and the run survives — the
-// named bearer runs the takeover recipe, everyone else rejoins the successor
+// named successor runs the takeover recipe, everyone else rejoins the successor
 // info (see "Backup hosting and resume" in session.md).
 
 Ev_Join_Failed :: struct {
@@ -449,7 +449,7 @@ SES_KICKED :: u8(18) // host -> one     [Disconnect_Reason u8]
 @(private)
 SES_SETOWNER :: u8(19) // host -> all   [id][owner] — ownership transfer (carry/mount/possess)
 @(private)
-SES_SUCCESSOR :: u8(20) // host -> all  [player][info] — who carries the torch if I die, and how to find them
+SES_SUCCESSOR :: u8(20) // host -> all  [player][info] — who succeeds me if I die, and how to find them
 @(private)
 SES_BLOB :: u8(21) // host -> all  [id][ver u32][len u32][bytes] — an entity blob changed
 
@@ -1019,7 +1019,7 @@ Session_Run :: struct {
     // to reach them BEFORE dying; every peer holds the answer when the
     // lights go out.
     succ_info:             []u8, // host: the game's transport rendezvous blob (owned)
-    successor:             knet.Player_Id, // client: who carries the torch
+    successor:             knet.Player_Id, // client: who succeeds the host
     successor_info:        []u8, // client: how to find them (owned; see session_successor)
 
     // host bookkeeping
@@ -1535,7 +1535,7 @@ ctx_hook_dispatch :: proc(user: rawptr, player: knet.Player_Id, entity: knet.Net
 // One game-facing result vocabulary for immediate and scheduled actions.
 // kit/sim calls these after its frame-safe settle; the immediate session loop
 // calls them after truth/revert application. Games consume the ordinary
-// generated `_command_confirmed` / `_command_rejected` halves and never need to
+// generated `_command_confirmed` / `_command_rejected` hooks and never need to
 // know which packet lane carried the action.
 @(private = "file")
 action_verdict_from_reason :: proc(reason: knet.Action_Reject_Reason) -> Action_Verdict {
@@ -2436,7 +2436,7 @@ session_tick :: proc(s: ^Session, dt: f64, now: f64) -> (ticks: int, sampled: in
                         "WRITE GUARD: %s.%s (net id %d) changed on a CLIENT outside the framework — " +
                         "host-lane replicated fields are the authority's to write; a client's local write never replicates (it silently diverges). " +
                         "Route the change through a verb (`<verb>_cmd`) or compute it on the authority (`_then` / an authority step); " +
-                        "presentation belongs in halves, not in replicated fields.",
+                        "presentation belongs in hooks, not in replicated fields.",
                         cls,
                         field,
                         u32(id),
@@ -2467,7 +2467,7 @@ session_tick :: proc(s: ^Session, dt: f64, now: f64) -> (ticks: int, sampled: in
     // AFTER sampling — the rendered world they align with is current.
     knet.later_drain(&s.later, now)
     net_event_drain(s, now)
-    // The `<field>_edge` halves: NET delta-lane changes since last frame —
+    // The `<field>_edge` hooks: NET delta-lane changes since last frame —
     // this frame's applies, reverts, and the host's own mutations alike (one
     // pass, zero role branches). Runs on the game's stack like everything
     // else in this proc; the game pointer is the `_then` contract's.
@@ -2476,18 +2476,18 @@ session_tick :: proc(s: ^Session, dt: f64, now: f64) -> (ticks: int, sampled: in
 }
 
 // Run the `<field>_edge` pass NOW — diff every edge-declaring entity against
-// its mirror, fire the halves for what changed, commit. session_tick already
+// its mirror, fire the hooks for what changed, commit. session_tick already
 // runs it once per frame, and the pass is IDEMPOTENT (diff-then-commit), so
 // extra calls cost a memcmp and fire nothing new. The one caller that needs
 // it: an AUTHORITY whose game tick mutates delta-lane state AFTER the frame's
 // session_tick (the classic `for ticks {my_game_tick}` loop) — call this
 // right after that loop and the host's own edges fire the SAME frame its
 // mutations happened, exactly like the hand-rolled polls they replaced (one
-// frame matters when the half moves something the next tick's world reads —
+// frame matters when the hook moves something the next tick's world reads —
 // cavecrawl's respawn walk-out was the worked lesson: a frame of un-teleported
 // full-hp host at point-blank range is one more rock through a friend).
 session_run_edges :: proc(s: ^Session) {
-    context.allocator = ses_allocator(s) // a standalone edge pass rebinds like session_tick (the halves are game code on the session's stack)
+    context.allocator = ses_allocator(s) // a standalone edge pass rebinds like session_tick (the hooks are game code on the session's stack)
     _ = knet.registry_edges_tick(&s.reg, s.game_user != nil ? s.game_user : s.factory_user)
 }
 
@@ -3100,7 +3100,7 @@ session_host_start :: proc(s: ^Session, name: string, token: u64 = 0, dedicated 
 
     s.joined = true
     prof_seat(s) // a row written before the seat existed lands under it now
-    append(&s.events, Ev_Seated{me = s.me}) // the host is seated too — the same half a client gets
+    append(&s.events, Ev_Seated{me = s.me}) // the host is seated too — the same hook a client gets
 }
 
 // Host: close (or reopen) the door. Locked = NEW joins are refused with
@@ -3187,9 +3187,9 @@ session_peer_disconnected :: proc(s: ^Session, peer: Peer_Id, reason := Disconne
             session_production_log(s, Production_Log_Record{kind = .Disconnected, disconnect = reason, peer = peer})
 
             if s.successor != knet.PLAYER_ID_INVALID {
-                // LIVE MIGRATION: everyone already knows who carries the
-                // torch. Fires again on every failed reconnect — the retry
-                // pulse for peers chasing a successor that isn't up yet.
+                // LIVE MIGRATION: everyone already knows who the successor
+                // is. Fires again on every failed reconnect — the retry
+                // pulse for peers reconnecting to a successor that isn't up yet.
                 append(&s.events, Ev_Succession{successor = s.successor})
             }
         }
@@ -3325,7 +3325,7 @@ host_handle_join :: proc(s: ^Session, peer: Peer_Id, r: ^knet.Reader) {
             // a NEW player instead of hijacking the live one: the transport
             // reaps real zombies within seconds, and a genuinely dead seat
             // (its row disconnected — the crashed client, the old host on a
-            // resumed session) reclaims as ever; the revenant and the chase
+            // resumed session) reclaims as ever; the revenant and the reconnect
             // both ride that path. The shared hash then maps to the newest
             // seat; same-file identities stay ambiguous by nature — distinct
             // tokens (SY_TOKEN-style) are the real answer for deliberate
@@ -3453,7 +3453,7 @@ host_handle_join :: proc(s: ^Session, peer: Peer_Id, r: ^knet.Reader) {
 // Remember who we are; the JOIN goes out when the game confirms the transport
 // is up (session_client_join). `token` is the persistent reconnect secret.
 // `spectate` joins to WATCH: the seat sees everything and is nobody — no
-// avatar to field, no vote in player gates, no torch, and the host refuses
+// avatar to field, no vote in player gates, never the successor, and the host refuses
 // its commands and streams. It bypasses max_players (a full room can be
 // watched). Promotion to a playing seat is deliberately NOT a flag flip —
 // leave and rejoin as a player.

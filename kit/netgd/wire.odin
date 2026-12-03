@@ -308,10 +308,10 @@ WIRE_SIGNAL_NAMES :: [5]cstring {
 // wire_traffic format the netgraph line. Cost: a few adds per packet.
 
 // This package's wire revision — the FRAME formats only (the leading kind
-// byte's stream-channel bit, the succession torch record). Registered into
+// byte's stream-channel bit, the successor announcement record). Registered into
 // the session's fingerprint salt at load; a frame change bumps THIS
 // constant, in the same commit.
-WIRE_REV :: u64(3) // 1: the framed wire · 2: the frame byte carries the stream-channel bit · 3: the succession torch is a typed rendezvous record
+WIRE_REV :: u64(3) // 1: the framed wire · 2: the frame byte carries the stream-channel bit · 3: the successor announcement is a typed rendezvous record
 
 @(init, private = "file")
 wire_load_init :: proc "contextless" () {

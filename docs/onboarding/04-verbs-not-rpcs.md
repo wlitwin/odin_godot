@@ -65,7 +65,7 @@ call. The attribute generates `chest_take_cmd`, which handles each role:
   gone, the result includes authoritative entity state to correct the
   prediction. Admission failures restore the client's local capture while
   ordinary replication supplies newer state. The generated
-  `<game>_command_rejected` half receives a typed reason such as `.Predicate`,
+  `<game>_command_rejected` hook receives a typed reason such as `.Predicate`,
   `.Stale`, or `.Timeout`; game code does not decode reply packets.
 
 If two players request the last item at the same time, both may predict
@@ -107,7 +107,7 @@ game_command_hook :: proc(user: rawptr, player: knet.Player_Id,
 
 The hook runs on the authority for commands issued by clients and by the host.
 The `ok` check restricts the bag mutation to accepted commands. A typed
-`<verb>_then` half can handle the same accepted consequence without the command
+`<verb>_then` hook can handle the same accepted consequence without the command
 ID switch; see [command consequences](../kit/net.md#command-consequences).
 
 **Gate before you issue.** A predicted command that local state already rules out (no

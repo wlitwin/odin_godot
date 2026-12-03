@@ -83,7 +83,7 @@ The attach call is generated from the shell's direct Boot, Session, and Comms
 fields. It also installs generated entity/message/migration wiring. In
 `process()`, one generated call pumps the wire, ticks the session, applies the
 stock reactions, and dispatches your [event
-halves](session.md#event-halves-and-generated-dispatch). A co-op authority step
+hooks](session.md#event-hooks-and-generated-dispatch). A co-op authority step
 remains an explicit game decision because it commonly runs only while playing:
 
 ```odin
@@ -288,7 +288,7 @@ rescue. Both bags and the restored health settle in one reliable state update.
 ## 9c. Host migration (30 minutes)
 
 Periodic authority backups let another player resume hosting after the host
-disconnects. Declare four halves and pass their generated table to
+disconnects. Declare four hooks and pass their generated table to
 `kboot.boot_migration` in `ready`:
 
 - `<game>_backup` writes game-specific campaign bytes into each backup.

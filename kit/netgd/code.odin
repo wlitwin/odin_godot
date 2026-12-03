@@ -63,7 +63,7 @@ Code_Rendezvous :: struct {
     err:       Code_Error,
     udp:       int, // my declared ENet port (host: the bound server port)
     sent:      bool, // create/join dispatched once the socket opened
-    want:      [12]u8, // joiner: the code being chased
+    want:      [12]u8, // joiner: the code being joined
     want_len:  int,
     code:      [12]u8, // the room code that actually opened
     code_len:  int,
@@ -117,7 +117,7 @@ _code_open :: proc(cr: ^Code_Rendezvous, url: string, udp_port: int, room: strin
 }
 
 // The room code that actually opened ("" until .Ready on the host side;
-// joiners echo the code they chased).
+// joiners echo the code they joined).
 code_room :: proc(cr: ^Code_Rendezvous) -> string {
     return string(cr.code[:cr.code_len])
 }

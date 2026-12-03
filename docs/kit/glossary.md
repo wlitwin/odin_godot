@@ -65,11 +65,11 @@ The generated call returns `Action_Outcome`: its state is
 its sequence correlates the later callback. Immediate and scheduled actions
 share `Action_Reject_Reason` (`Access`, `Rate`, `Malformed`, `Stale`,
 `Predicate`, `Timeout`) and the session's command-confirmed/rejected/executed
-halves.
+hooks.
 
 ## Consequence (`_then`)
 
-The authority-only half paired with a command, tick, or generated event. A
+The authority-only hook paired with a command, tick, or generated event. A
 predicted command body may mutate only its target entity. Its `<verb>_then` consequence
 performs game-level work such as spawning another entity, crediting a player, or
 transferring ownership after the command succeeds.
@@ -94,7 +94,7 @@ baseline for spawning, late join, and resynchronization.
 ## Edge
 
 A transition in a replicated field. A generated
-`<class>_<field>_edge(game, entity, old, new)` half runs when an applied network
+`<class>_<field>_edge(game, entity, old, new)` hook runs when an applied network
 change updates that field. Initial state and full resynchronization establish a
 baseline without replaying historical edge effects.
 
@@ -125,7 +125,7 @@ another interpolation delay, and schedules observers on the anchor's clock.
 ## Tick payload event
 
 A one-shot simulation-lane presentation occurrence associated with a tick. A
-tick proc can return payload values to a name-paired `_fx` half. Cross-entity
+tick proc can return payload values to a name-paired `_fx` hook. Cross-entity
 or world occurrences use `@(gd_event)` instead.
 
 Tick payloads do not mutate authoritative state. Kit suppresses them during
@@ -139,11 +139,12 @@ set, simulation set, and create/free functions needed on every peer. A field tag
 such as ``gd:"entity=Player:1"`` lets script generation build this table and its
 typed spawn/query helpers.
 
-## Half
+## Hook
 
-A user-written proc whose name and signature pair with a generated mechanism.
-Script generation supplies routing and calls the game-specific half. Common
-examples are:
+A procedure you write and mark with `@(gd_hook)`, which generated code calls by
+name. Its name says what it pairs with, such as a command, a tick, a replicated
+field, an entity type, or a session event, and script generation checks its
+signature and calls it at the right moment. Common examples are:
 
 - `<verb>_then` for an authority consequence;
 - `<tick>_fx` for simulation presentation;
@@ -153,8 +154,8 @@ examples are:
   session flow; and
 - `<game>_<event>` for session events.
 
-The term describes one side of generated code plus game code; it does not imply
-that the proc runs on every role.
+A hook runs only where its pairing fires; declaring one does not make it run
+on every role.
 
 ## Owner stream
 

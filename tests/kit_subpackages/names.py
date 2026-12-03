@@ -45,9 +45,9 @@ write(project, 'hooks.odin', '''package names_game
 import knet "godot:kit/net"
 import a "a"
 import b "b"
-@(gd_half)
+@(gd_hook)
 game_first_add_then :: proc(game:^Game, self:^a.Actor, by:knet.Player_Id, amount:i32, result:i32) {game.first_points += i64(result)}
-@(gd_half)
+@(gd_hook)
 game_second_add_then :: proc(game:^Game, self:^b.Actor, by:knet.Player_Id, amount:i32, result:i64) {game.second_points += 10*result}
 ''')
 write(project, 'names_test.odin', '''#+build !freestanding
@@ -100,7 +100,7 @@ def check(project, expected=None):
     assert 'field entity.Actor#11.value lane=delta encoding=raw struct-width=4' in schema
     assert 'field entity.Actor#22.value lane=delta encoding=raw struct-width=8' in schema
     with (project / 'compile.log').open('w') as output:
-        flags = [f'-collection:godot={root}', '-custom-attribute:gd_command', '-custom-attribute:gd_half']
+        flags = [f'-collection:godot={root}', '-custom-attribute:gd_command', '-custom-attribute:gd_hook']
         subprocess.run([odin, 'test', str(project / 'scripts'), *flags, f'-out:{project / "names.test"}'], stdout=output, stderr=subprocess.STDOUT, check=True)
         subprocess.run([odin, 'check', str(project / 'scripts'), *flags, '-no-entry-point', '-target:freestanding_wasm32'], stdout=output, stderr=subprocess.STDOUT, check=True)
     return re.findall(r'^NET_(?:ABI_)?FINGERPRINT :: .*$', text, re.M), schema

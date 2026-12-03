@@ -40,7 +40,7 @@ stand_buy :: proc(self: ^Stand, game: ^ShopGame, by: knet.Player_Id) -> bool {
     return shop.buy(&self.stock, &self.bags[int(by) - 1])
 }
 
-@(gd_half)
+@(gd_hook)
 stand_stock_edge :: proc(game: ^ShopGame, self: ^Stand, old, current: shop.Stock) {
     if current.remaining < old.remaining {
         gd.audio_stream_player_play(game.sound, 0)
@@ -48,12 +48,12 @@ stand_stock_edge :: proc(game: ^ShopGame, self: ^Stand, old, current: shop.Stock
     }
 }
 
-@(gd_half)
+@(gd_hook)
 stand_born :: proc(game: ^ShopGame, self: ^Stand, id: knet.Net_Id, owner: knet.Player_Id) {
     game.stand = self
 }
 
-@(gd_half)
+@(gd_hook)
 stand_freed :: proc(game: ^ShopGame, self: ^Stand, id: knet.Net_Id) {
     game.stand = nil
 }

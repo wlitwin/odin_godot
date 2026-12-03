@@ -20,13 +20,13 @@ package gd_decl
 //   * build/common.sh's ODIN_GD_ATTRS and build_scripts.ps1's twin — the
 //     attribute allowlist, without which a `@(gd_*)` proc is a COMPILE ERROR.
 //
-// The repo's own table-driven parts (SESSION_EVENTS, MIGRATION_HALVES) are
+// The repo's own table-driven parts (SESSION_EVENTS, MIGRATION_HOOKS) are
 // where the fewest bugs have lived: each drives pairing, shape, roles,
 // dispatch and hints from ONE row. This is that shape applied to the
 // vocabulary itself — the table is the source, everything else is a
 // PROJECTION of it.
 //
-// DELIBERATELY NOT HERE: the shape grammars (a tick's signature, a half's
+// DELIBERATELY NOT HERE: the shape grammars (a tick's signature, a hook's
 // parameter order, the by/mine/pointer-after-receiver conventions). Those stay
 // as code in scriptgen. A table of shapes would recreate the same problem as a
 // worse DSL — the point of a schema is that it is small enough to read.
@@ -158,7 +158,7 @@ FIELD_TOKENS :: []Field_Token {
 // FIRST token; `replicate_lane` answers "is this token a lane, and which".
 Lane :: enum u8 {
     None,
-    Delta, // `replicate` — host-authoritative, byte-diffed, `_edge` halves pair here
+    Delta, // `replicate` — host-authoritative, byte-diffed, `_edge` hooks pair here
     Owner, // `owner`     — streamed from the owning peer, interpolated
     Predict, // `predict`   — sim-predicted, reconciled against server truth
 }
@@ -494,18 +494,18 @@ export_specs_list :: proc(allocator := context.allocator) -> string {
 // shares a proc with a method-family attribute (the kit verbs never join the
 // engine's method tables).
 //
-// THE LINE BETWEEN Kit_Primary AND Half: a PRIMARY makes a declaration —
+// THE LINE BETWEEN Kit_Primary AND Hook: a PRIMARY makes a declaration —
 // something downstream is generated FROM it (a verb's wrapper, a tick's thunk,
-// an event's announce door and its wire id). A HALF pairs with a declaration made
-// elsewhere and generates nothing; the name says which declaration, the
-// attribute says only that pairing is INTENDED. `gd_event` generates a door and
-// claims a wire id; `gd_half` is the one member of Half, and pairing with
-// nothing is its error.
+// an event's announce door and its wire id). A HOOK is a proc the game writes
+// and generated code calls; it pairs with a declaration made elsewhere and
+// generates nothing. The name says which declaration, the attribute says only
+// that pairing is INTENDED. `gd_event` generates a door and claims a wire id;
+// `gd_hook` is the one member of Hook, and pairing with nothing is its error.
 Attr_Family :: enum u8 {
     Kit_Primary, // the toolkit verbs: the proc IS a command / tick / sample / step / fact door
     Kit_Declaration, // a toolkit type declaration (currently @(gd_input) on an input struct)
     Method, // engine-facing: it joins a method, rpc, or signal table
-    Half, // it pairs with a declaration made elsewhere
+    Hook, // it pairs with a declaration made elsewhere
     Kit_Modifier, // augments an existing kit primary
 }
 
@@ -533,7 +533,7 @@ ATTRS :: []Attr {
     {"gd_step", .Kit_Primary, "a sim step"},
     {"gd_event", .Kit_Primary, "a reliable presentation event with declared audience and timing"},
     {"gd_message", .Kit_Primary, "a typed app-message handler (kit/session app route)"},
-    {"gd_half", .Half, "a pairing half; the NAME says what it pairs with"},
+    {"gd_hook", .Hook, "a hook that generated code calls; the NAME says what it pairs with"},
 }
 
 attr :: proc(name: string) -> (Attr, bool) {

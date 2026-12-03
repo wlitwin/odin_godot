@@ -397,7 +397,7 @@ $scriptAttributes = @(
     "-custom-attribute:gd_tick", "-custom-attribute:gd_input",
     "-custom-attribute:gd_sample", "-custom-attribute:gd_step",
     "-custom-attribute:gd_event",
-    "-custom-attribute:gd_half", "-custom-attribute:gd_message"
+    "-custom-attribute:gd_hook", "-custom-attribute:gd_message"
 )
 $scriptBuildFlags = @()
 if ($env:SCRIPT_BUILD_FLAGS) {
