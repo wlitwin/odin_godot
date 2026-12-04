@@ -89,7 +89,9 @@ func _process(_dt:float)->bool:
     if answer.hash=="-1":retry=true
     elif answer.hash!=expected.hash:fail("common world hash");return true
    if retry and (complete or proposal_tick==0):
+    # Clients install only snapshot ticks (every third tick), so propose only those.
     var tick:=p("tick")-30
+    tick-=tick%3
     if tick>proposal_tick and tick>=minimum_hash_tick:
      proposals+=1
      if proposals>128:fail("no common retained snapshot");return true
@@ -100,8 +102,12 @@ func _process(_dt:float)->bool:
    if exists("proposal"):
     var proposal:=read("proposal")
     if int(proposal.tick)!=answered_tick:
+     # Answer once frames up to the proposed tick are installed. A missing older
+     # tick is a snapshot this client skipped, so ask for another tick.
+     var digest:=int(game.world_hash(int(proposal.tick)))
+     if digest<0 and r("observed_tick")<int(proposal.tick):return false
      answered_tick=int(proposal.tick)
-     put("hash-"+str(member),{"tick":answered_tick,"hash":str(game.world_hash(answered_tick))})
+     put("hash-"+str(member),{"tick":answered_tick,"hash":str(digest)})
    if exists("final"):
     var expected:=read("final");var digest:=int(game.world_hash(int(expected.tick)))
     if digest<0:return false

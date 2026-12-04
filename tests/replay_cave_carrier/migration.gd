@@ -34,6 +34,13 @@ func finish(code:int,reason:String):
  print("CAVE_CARRIER_MIGRATION_","OK" if code==0 else "FAIL"," member=",member," carrier=",carrier," mode=",mode," phase=",phase," reason=",reason," observations=",observations)
  game.queue_free();game=null;await process_frame;await process_frame;quit(code)
 func attached()->bool:return value("x")==value("player_x")+10 and value("y")==value("player_y")-12
+# The game refuses an action while its session is paused (Fenced, for example
+# while a lease is renewed after a host change) and does not queue it. Like a
+# player, press again when the action has had no effect for a second.
+var issued_at:=0
+func issue(action:String):issued_at=Time.get_ticks_msec();game.call(action)
+func issue_again(action:String):
+ if Time.get_ticks_msec()-issued_at>1000:issue(action)
 func _process(_dt:float)->bool:
  if closing:return false
  if Time.get_ticks_msec()-started>35000:finish(1,"timeout");return false
@@ -45,9 +52,11 @@ func _process(_dt:float)->bool:
    if member==carrier:game.walk_to(120,80)
    phase="take" if member==carrier else "carried"
   "take":
-   if game.probe_near(120,80):game.carry();phase="carried"
+   if game.probe_near(120,80):issue("carry");phase="carried"
   "carried":
-   if value("carrier")!=carrier_seat:return false
+   if value("carrier")!=carrier_seat:
+    if member==carrier:issue_again("carry")
+    return false
    version=value("version")
    if member==carrier:game.walk_to(180,80)
    phase="durable"
@@ -78,10 +87,12 @@ func _process(_dt:float)->bool:
    record("continued carrying");signal_file("continued-%d"%member);phase="drop"
   "drop":
    if not seen("continued-2") or not seen("continued-3") or (mode=="planned" and not seen("continued-1")):return false
-   if member==carrier:accepted=int(game.probe_accepted());game.set_down()
+   if member==carrier:accepted=int(game.probe_accepted());issue("set_down")
    phase="released"
   "released":
-   if value("carrier")!=0 or value("version")!=version+1:return false
+   if value("carrier")!=0 or value("version")!=version+1:
+    if member==carrier and value("carrier")==carrier_seat:issue_again("set_down")
+    return false
    if member==carrier and game.probe_accepted()<=accepted:return false
    record("released in new epoch");signal_file("released-%d"%member);phase="done"
   "done":

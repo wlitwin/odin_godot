@@ -49,10 +49,11 @@ replay_union_peer_process :: proc(self: ^ReplayUnionPeer, dt: f64) {
     if gd.time_get_ticks_msec(gd.singleton_time()) - self.started > 20000 {
         gd.print(
             fmt.tprintf(
-                "UNION_NET_FAIL timeout stage=%d events=%d verdicts=%d phase=%v",
+                "UNION_NET_FAIL timeout stage=%d events=%d verdicts=%d reported=%v phase=%v",
                 self.stage,
                 self.events,
                 self.verdicts,
+                self.reported,
                 self.session.client.phase,
             ),
         )
@@ -94,6 +95,23 @@ replay_union_peer_process :: proc(self: ^ReplayUnionPeer, dt: f64) {
                 }
             }
         }
+    }
+
+    // A peer quits once both reports exist, so the peer that reported first may
+    // already see the other player leave. Wait for the other report without
+    // requiring both players to be present.
+    if self.reported {
+        other := self.host ? "client" : "host"
+        path := gd.new_string_odin(fmt.tprintf("%s/%s.txt", gd.env_string("UNION_DIR", ""), other))
+        found := gd.file_access_file_exists(path)
+        gd.free_string(path)
+
+        if found {
+            gd.print("REPLAY_UNION_ENET_OK")
+            gd.scene_tree_quit(gd.get_tree(self.owner), 0)
+        }
+
+        return
     }
 
     frame, ok := rgd.session_authority_state(&self.session)
@@ -170,18 +188,6 @@ replay_union_peer_process :: proc(self: ^ReplayUnionPeer, dt: f64) {
                 self.verdicts,
             ),
         )
-    }
-
-    if self.reported {
-        other := self.host ? "client" : "host"
-        path := gd.new_string_odin(fmt.tprintf("%s/%s.txt", gd.env_string("UNION_DIR", ""), other))
-        found := gd.file_access_file_exists(path)
-        gd.free_string(path)
-
-        if found {
-            gd.print("REPLAY_UNION_ENET_OK")
-            gd.scene_tree_quit(gd.get_tree(self.owner), 0)
-        }
     }
 }
 

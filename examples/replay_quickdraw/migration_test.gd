@@ -6,13 +6,14 @@ var mode := ""
 var directory := ""
 var phase := "join"
 var started := 0
-var armed := false
 var trigger_to_ready_ms := 0
 var checkpoint_age_ticks := 0
 var next_trace_ms := 0
 var early_claim_sent := false
 var early_backup := 0
 var early_refreshed := false
+var final_tick := 0
+var missed_tick := 0
 
 func _initialize() -> void:
 	member = int(OS.get_environment("RQ_MEMBER"))
@@ -29,10 +30,13 @@ func p(field: String, seat: int = 1) -> int:
 func exists(name: String) -> bool:
 	return FileAccess.file_exists(directory + "/" + name)
 
+# Records are replaced while other members poll them, so publish each one whole.
 func put(name: String, value: Dictionary = {}) -> void:
-	var file := FileAccess.open(directory + "/" + name, FileAccess.WRITE)
+	var file := FileAccess.open(directory + "/" + name + ".pending", FileAccess.WRITE)
 	file.store_string(JSON.stringify(value))
 	file.close()
+	var moved := DirAccess.rename_absolute(directory + "/" + name + ".pending", directory + "/" + name)
+	assert(moved == OK)
 
 func get_record(name: String) -> Dictionary:
 	return JSON.parse_string(FileAccess.get_file_as_string(directory + "/" + name))
@@ -71,17 +75,18 @@ func _process(_dt: float) -> bool:
 				early_refreshed = true
 				put("early_refreshed")
 				print("RQ_EARLY_CLAIM_RECOVERED backup=", p("backup_sequence"), " busy=", p("busy_claims"), " rejected=", p("claim_rejections"))
-			if member == 2 and p("combat_backup") and not armed:
-				armed = true
-				put("combat_backup", {"tick": p("head"), "sequence": p("backup_sequence")})
 			if member == 1 and p("steady") and p("boots", 3) and p("hp", 2) == 0 and p("bullets") > 0 and p("backup_sequence") >= 2:
 				if mode == "planned":
 					put("trigger", {"tick": p("head"), "at_ms": int(Time.get_unix_time_from_system() * 1000.0)})
 					if not game.handoff(): return fail("handoff request")
 					print("RQ_COMBAT_TRIGGER mode=planned tick=", p("head"), " bullets=", p("bullets"))
 					phase = "migrating"
-				elif exists("combat_backup") and p("head") >= int(OS.get_environment("RQ_CRASH_AFTER")):
+				# A crash restores the successor's newest backup. Crash while every
+				# backup the successor can hold is a combat frame, and stop the host at
+				# once so it cannot send a newer one before it is killed.
+				elif p("backups_combat") and p("head") >= int(OS.get_environment("RQ_CRASH_AFTER")):
 					if OS.get_environment("RQ_EARLY_CLAIM") == "1" and not exists("early_refreshed"): return false
+					game.set_process(false)
 					put("trigger", {"tick": p("head"), "at_ms": int(Time.get_unix_time_from_system() * 1000.0)})
 					print("RQ_COMBAT_TRIGGER mode=crash tick=", p("head"), " bullets=", p("bullets"))
 					put("kill_owner")
@@ -116,18 +121,21 @@ func _process(_dt: float) -> bool:
 					phase = "final"
 		"settle":
 			if exists("continued_combat") and p("bullets") == 0 and p("steady") and p("players") == (3 if mode == "planned" else 2):
-				var tick := p("head")
-				if tick % 3 != 0: return false
-				var digest: int = game.probe_hash(tick)
-				if digest < 0: return fail("authority history missing")
-				# Strings preserve all 63 hash bits across JSON's floating-point numbers.
-				put("final", {"tick": tick, "hash": str(digest), "hits": p("hits"), "lobs": p("lobs"), "lands": p("lands"), "buys": p("buys")})
-				phase = "wait_clients"
+				return publish_final()
+		"refinal":
+			return publish_final()
 		"final":
 			if exists("final"):
 				var expected := get_record("final")
 				var digest: int = game.probe_hash(int(expected.tick))
-				if digest < 0: return false
+				if digest < 0:
+					# A client keeps only the snapshots it applied. When newer frames are
+					# already installed, the chosen tick will not arrive: ask for another.
+					if p("observed_tick") > int(expected.tick) and missed_tick != int(expected.tick):
+						missed_tick = int(expected.tick)
+						print("RQ_FINAL_TICK_MISSED member=", member, " tick=", expected.tick, " observed=", p("observed_tick"))
+						put("missed_%d" % member, {"tick": expected.tick})
+					return false
 				if str(digest) != expected.hash: return fail("canonical world mismatch at common tick")
 				if p("buys") != 2 or not p("boots", 2) or not p("boots", 3): return fail("purchase convergence")
 				put("done_%d" % member)
@@ -143,4 +151,20 @@ func _process(_dt: float) -> bool:
 					" trigger_to_ready_ms=", trigger_to_ready_ms, " checkpoint_age_ticks=", checkpoint_age_ticks)
 				quit(0)
 				return true
+			for peer in [1, 3]:
+				if exists("missed_%d" % peer) and int(get_record("missed_%d" % peer).tick) == final_tick:
+					phase = "refinal"
+	return false
+
+# Publish the common tick every client compares with the authority. Only ticks the
+# authority sends as snapshots (every third tick) can be installed by a client.
+func publish_final() -> bool:
+	var tick := p("head")
+	if tick % 3 != 0 or tick <= final_tick: return false
+	var digest: int = game.probe_hash(tick)
+	if digest < 0: return fail("authority history missing")
+	# Strings preserve all 63 hash bits across JSON's floating-point numbers.
+	put("final", {"tick": tick, "hash": str(digest), "hits": p("hits"), "lobs": p("lobs"), "lands": p("lands"), "buys": p("buys")})
+	final_tick = tick
+	phase = "wait_clients"
 	return false

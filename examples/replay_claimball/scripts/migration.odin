@@ -304,6 +304,23 @@ replay_claimball_recovery_probe :: proc(self: ^ReplayClaimball, key: string) -> 
         return gd.Int(self.room.lease.view.recovery)
     case "phase":
         return gd.Int(self.room.phase)
+    case "observed_tick":
+        // The newest tick world_hash can answer: the authority's head, or the newest
+        // authoritative frame this client installed. A client installs only the
+        // snapshots it applies, so an older tick without a frame will not arrive.
+        if self.session.authority {
+            return gd.Int(self.session.server.timeline.head)
+        }
+
+        newest := u64(0)
+
+        for valid, i in self.session.client.observed_valid {
+            if valid {
+                newest = max(newest, self.session.client.observed[i].tick)
+            }
+        }
+
+        return gd.Int(newest)
     }
 
     return -1

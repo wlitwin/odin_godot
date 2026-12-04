@@ -139,8 +139,12 @@ func _process(_delta:float)->bool:
 		"warmup":
 			# The receive-side world must have caught up before measuring steady
 			# work. A valid scene can otherwise still be displaying queued snapshots.
+			# The client's inputs must also reach the host before their ticks run:
+			# after a stall they arrive late until its clock catches up, and a
+			# trigger held then fires seconds late, past the measured window.
 			if not baseline and role=="client":
 				if p("prediction_depth")>p("lead_ticks")+4 or p("facts_head")-p("tick")>4:since=now
+				if p("arrival_lead_milli")<0:since=now
 			if combat and not c("stats_ready"):since=now
 			if now-since>=500:
 				if not invariant():fail("initial world mismatch");return false

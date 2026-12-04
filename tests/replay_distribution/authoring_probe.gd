@@ -6,6 +6,14 @@ func _initialize() -> void:
 func frames(count: int) -> void:
 	for _frame in count: await process_frame
 
+# Freeing a node that is still playing a sound hands the sound's playback to the
+# audio thread, which releases it and its stream a mix step later. Quitting before
+# then reports both as leaked, so wait (briefly) until the stream is unloaded.
+func sound_released(path: String) -> void:
+	var until := Time.get_ticks_msec() + 2000
+	while ResourceLoader.has_cached(path) and Time.get_ticks_msec() < until:
+		await process_frame
+
 func new_game() -> Node:
 	var game = load("res://main.tscn").instantiate()
 	root.add_child(game)
@@ -60,5 +68,7 @@ func run() -> void:
 	definition.reach = 24
 	game.queue_free()
 	await frames(4)
+	await sound_released("res://effects/pickup.wav")
+	assert(not ResourceLoader.has_cached("res://effects/pickup.wav"), "the pickup sound was released")
 	print("REPLAY_STARTER_AUTHORING_OK preview=true invalid=true copied=true gameplay=true")
 	quit()

@@ -250,6 +250,8 @@ replay_quickdraw_probe :: proc(self: ^ReplayQuickdraw, name: gd.String, seat: gd
         return gd.Int(self.session.authority ? self.session.server.cfg.epoch : self.session.client.cfg.epoch)
     case "head":
         return gd.Int(f.tick)
+    case "observed_tick":
+        return gd.Int(observed_tick(self))
     case "shots":
         return gd.Int(w.shots)
     case "hits":
@@ -298,6 +300,29 @@ replay_quickdraw_probe :: proc(self: ^ReplayQuickdraw, name: gd.String, seat: gd
         return gd.Int(self.session.link.outgoing.phase)
     case "transfer_failure":
         return gd.Int(self.session.link.incoming.failure)
+    case "backups_combat":
+        // Authority only: the backup the successor acknowledged and the one still
+        // being sent to it both hold combat frames, so whichever of them the
+        // successor holds when this host stops is a combat checkpoint.
+        if !self.session.authority {
+            return 0
+        }
+
+        outgoing := &self.session.link.outgoing
+
+        if outgoing.acknowledged.archive.sequence == 0 {
+            return 0
+        }
+
+        for tick in ([2]u64{outgoing.acknowledged.archive.tick, outgoing.archive.tick}) {
+            frame, found := r.read(&self.session.server.timeline, tick)
+
+            if !found || !combat_frame(frame.state) {
+                return 0
+            }
+        }
+
+        return 1
     case "restored_exact":
         return gd.Int(p.restored_exact)
     case "restored_combat":
@@ -329,6 +354,30 @@ replay_quickdraw_probe :: proc(self: ^ReplayQuickdraw, name: gd.String, seat: gd
     case:
         return -1
     }
+}
+
+// The newest tick probe_hash can answer: the authority's head, or the newest
+// authoritative frame this client installed. A client installs only the snapshots
+// it applies, so an older tick without a frame was skipped and will not arrive.
+observed_tick :: proc(self: ^ReplayQuickdraw) -> u64 {
+    if self.session == nil || !self.session.ready {
+        return 0
+    }
+
+    if self.session.authority {
+        return self.session.server.timeline.head
+    }
+
+    c := &self.session.client
+    newest := u64(0)
+
+    for valid, i in c.observed_valid {
+        if valid {
+            newest = max(newest, c.observed[i].tick)
+        }
+    }
+
+    return newest
 }
 
 @(gd_method)
