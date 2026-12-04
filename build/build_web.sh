@@ -49,7 +49,7 @@ OUT="${3:-$PROJ/bin/libodin_godot.wasm}"
 # The wasm is only ever loaded by a web export, so this is an export build: generated
 # test probes stay out unless ODIN_EXPORT_PROBES=1 (see odin_gd_export_probes in common.sh).
 odin_gd_export_probes build_web.sh
-odin_gd_toolchain_resolve "$PROJ" web
+odin_gd_toolchain_resolve "$PROJ" web "$SCRIPTS"
 
 # Godot passes the active preset's mode during export. Direct builds use the
 # project's Web preset(s), so a normal thread toggle needs no second setting.
@@ -254,4 +254,4 @@ rm -rf "$WASM_STAGE"
 
 echo "build_web.sh: built $OUT (thread support=$WEB_THREADS)"
 file "$OUT" || true
-odin_gd_toolchain_remember "$PROJ" web
+odin_gd_toolchain_remember "$PROJ" web "$SCRIPTS"

@@ -84,9 +84,9 @@ def main(driver=None,max_ticks=3600,case_timeout=240):
     if not a.service_url:
         service_record=json.loads(a.service_record.read_text()) if a.service_record else record
         service=Path(service_record['service'])
-        deployment=json.loads((service/'bin/box3d-runtime.json').read_text())
+        service_env.pop('BOX3D_NATIVE_LIBRARY',None)
         service_env.update(ODIN_GODOT_ROOT=str(ROOT),ROOT=str(ROOT),GODOT=a.godot,ODIN=shutil.which('odin') or 'odin',
-          BOX3D_NATIVE_LIBRARY=deployment['source_library'],SCRIPT_BUILD_FLAGS='-define:REPLAY_SQLITE_LIBRARY='+service_record['sqlite_library'])
+          SCRIPT_BUILD_FLAGS='-define:REPLAY_SQLITE_LIBRARY='+service_record['sqlite_library'])
     handler=shared.Handler
     if a.case=='no-isolation':
         from http.server import SimpleHTTPRequestHandler

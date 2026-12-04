@@ -10,8 +10,6 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[3]
 TOPS = ['build', 'core', 'godot', 'gdext', 'libgd', 'runtime', 'decl', 'flow',
         'flowgd', 'events', 'kit', 'play', 'replay', 'box3d', 'scriptgen', 'examples']
-TESTS = ['box3d_native', 'box3d_recovery', 'box3d_modules', 'box3d_authoring',
-         'box3d_motion', 'box3d_upgrade', 'box3d_soak/native_observe']
 SKIP = {'bin', '.godot', 'node_modules', '.git', '__pycache__', 'addons', 'out', 'dist'}
 
 def sha(path):
@@ -19,7 +17,7 @@ def sha(path):
 
 def sources(root):
     result = {}
-    for directory in [*(root/x for x in TOPS), *(root/'tests'/x for x in TESTS)]:
+    for directory in (root/x for x in TOPS):
         if not directory.is_dir():
             continue
         for p in directory.rglob('*'):
@@ -36,15 +34,11 @@ def sources(root):
         result[relative] = sha(root/relative)
     return result
 
-def stage(root, archive, out):
+def stage(root, out):
     if out.exists() or out.is_symlink():
         raise ValueError('choose a new output directory')
     if out.resolve().is_relative_to(root.resolve()):
         raise ValueError('stage outside the source repository')
-    manifest = json.loads((root/'box3d/dependency.json').read_text())
-    archive_hash = manifest['dependencies']['box3d']['git_archive_sha256']
-    if archive.is_symlink() or sha(archive) != archive_hash:
-        raise ValueError('engine archive identity differs')
     before = sources(root)
     if len(before) > 16384 or sum((root/p).stat().st_size for p in before) > 128*1024*1024:
         raise ValueError('source snapshot bounds exceeded')
@@ -59,10 +53,8 @@ def stage(root, archive, out):
             shutil.copy2(root/relative, target)
             if sha(target) != digest:
                 raise ValueError('source changed while copying: '+relative)
-        (temp/'vendor').mkdir()
-        shutil.copy2(archive, temp/'vendor/box3d.tar')
-        if sources(root) != before or sha(archive) != archive_hash:
-            raise ValueError('source/archive changed while staging')
+        if sources(root) != before:
+            raise ValueError('source changed while staging')
         (temp/'flake.nix').write_text('''{
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
   outputs = { self, nixpkgs }: let
@@ -73,8 +65,7 @@ def stage(root, archive, out):
 ''')
         (temp/'flake.lock').write_text(json.dumps({'version': 7, 'root': 'root', 'nodes': {
             'root': {'inputs': {'nixpkgs': 'nixpkgs'}}, 'nixpkgs': nixpkgs}}, indent=2)+'\n')
-        record = {'schema_version': 1, 'result': 'FROZEN_WORKING_SOURCE',
-                  'files': before, 'engine_archive_sha256': archive_hash,
+        record = {'schema_version': 2, 'result': 'FROZEN_WORKING_SOURCE', 'files': before,
                   'nixpkgs': nixpkgs['locked'], 'target': 'aarch64-linux',
                   'scope': 'Room/control service only; client artifact and performance unchanged.'}
         (temp/'source-manifest.json').write_text(json.dumps(record, indent=2)+'\n')
@@ -86,10 +77,9 @@ def stage(root, archive, out):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument('--engine-archive', type=Path, required=True)
     p.add_argument('--out', type=Path, required=True)
     a = p.parse_args()
-    r = stage(ROOT, a.engine_archive, a.out.absolute())
+    r = stage(ROOT, a.out.absolute())
     print(json.dumps({'result': r['result'], 'source': str(a.out.absolute()),
                       'files': len(r['files']), 'manifest_sha256': sha(a.out/'source-manifest.json')}))
 

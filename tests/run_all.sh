@@ -410,6 +410,11 @@ TESTS=(
     "box3didentity|BOX3D_IDENTITY_OK|tests/box3d_editor/identity/run.sh||native"
     "completephysicsowner|COMPLETE_PHYSICS_OWNER_OK|tests/complete_physics_owner/run.sh||native"
     "box3dstarter|BOX3D_STARTER_OK|tests/box3d_starter/run.sh||native"
+    # A Box3D backend left by an earlier build is ignored for a project that does not
+    # import godot:box3d, and a Box3D project's script library that links a library
+    # the Box3D host refuses fails at build time. Both refresh the cached backend.
+    "box3dstalerecord|BOX3D_STALE_RECORD_OK|tests/box3d_build_policy/stale_record.sh||native"
+    "box3dlinkrefusal|BOX3D_LINK_REFUSAL_OK|tests/box3d_build_policy/link_refusal.sh||native"
     "box3dsetup|BOX3D_SETUP_OK|tests/box3d_editor/setup/run.sh||native"
     "box3djoints|BOX3D_JOINTS_OK|tests/box3d_editor/joints/run.sh||native"
     # Real editor: named 3D physics layer fields, viewport shape handles, and

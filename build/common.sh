@@ -16,8 +16,19 @@ _ODIN_GD_BUILD_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 # A successful project build remembers local tools/backends under .godot so
 # later editor/CLI/export invocations need no inherited development-shell PATH.
+# Optional arguments after the target name are script folders the build compiles
+# besides res://scripts and res://modules/*. A Box3D backend applies only when one
+# of the project's script folders imports godot:box3d.
+_odin_gd_toolchain_scripts() {
+    local folder
+    _ODIN_GD_TOOLCHAIN_SCRIPTS=()
+    for folder in "$@"; do _ODIN_GD_TOOLCHAIN_SCRIPTS+=(--scripts "$folder"); done
+}
+
 odin_gd_toolchain_resolve() {
     local project="$1" target="$2" resolved value fields=()
+    shift 2
+    _odin_gd_toolchain_scripts "$@"
     _ODIN_GD_PYTHON="${ODIN_GODOT_PYTHON:-}"
     if [[ -z "$_ODIN_GD_PYTHON" && -f "$project/.godot/odin_godot/toolchain/python3" ]]; then
         IFS= read -r _ODIN_GD_PYTHON < "$project/.godot/odin_godot/toolchain/python3" || true
@@ -29,7 +40,9 @@ odin_gd_toolchain_resolve() {
         return 1
     fi
     export PATH="$(dirname "$_ODIN_GD_PYTHON"):$PATH"
-    resolved="$(ODIN="$ODIN" EMCC="${EMCC:-}" "$_ODIN_GD_PYTHON" "$_ODIN_GD_BUILD_DIR/toolchain.py" "$project" --target "$target")" || return $?
+    resolved="$(ODIN="$ODIN" EMCC="${EMCC:-}" "$_ODIN_GD_PYTHON" "$_ODIN_GD_BUILD_DIR/toolchain.py" "$project" \
+        --target "$target" --root "$ROOT" \
+        ${_ODIN_GD_TOOLCHAIN_SCRIPTS[@]+"${_ODIN_GD_TOOLCHAIN_SCRIPTS[@]}"})" || return $?
     while IFS= read -r value; do fields+=("$value"); done <<< "$resolved"
     ODIN="${fields[0]}"
     if [[ -n "${fields[1]:-}" ]]; then EMCC="${fields[1]}"; fi
@@ -41,9 +54,13 @@ odin_gd_toolchain_resolve() {
 }
 
 odin_gd_toolchain_remember() {
+    local project="$1" target="$2"
+    shift 2
+    _odin_gd_toolchain_scripts "$@"
     ODIN="$ODIN" EMCC="${EMCC:-}" BOX3D_NATIVE_LIBRARY="${BOX3D_NATIVE_LIBRARY:-}" \
         BOX3D_WEB_ARCHIVE="${BOX3D_WEB_ARCHIVE:-}" \
-        "$_ODIN_GD_PYTHON" "$_ODIN_GD_BUILD_DIR/toolchain.py" "$1" --target "$2" --remember --root "$ROOT"
+        "$_ODIN_GD_PYTHON" "$_ODIN_GD_BUILD_DIR/toolchain.py" "$project" --target "$target" --remember --root "$ROOT" \
+        ${_ODIN_GD_TOOLCHAIN_SCRIPTS[@]+"${_ODIN_GD_TOOLCHAIN_SCRIPTS[@]}"}
 }
 
 # The custom-attribute flags EVERY scripts build (native dll, wasm object, cross object)

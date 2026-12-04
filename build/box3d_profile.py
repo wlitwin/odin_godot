@@ -34,7 +34,110 @@ def sha(path):
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
+# The dynamic libraries a Box3D host admits in a script library, mirroring
+# b3a_dep in core/box3d_admission_parser.odin. The canonical backend comes first.
+# tests/box3d_build_policy runs both checks on the same libraries.
+ADMITTED_DEPENDENCIES = {
+    "macos": ("@rpath/libogb3.dylib", "/usr/lib/libSystem.B.dylib",
+              "/System/Library/Frameworks/Cocoa.framework/Versions/A/Cocoa"),
+    "linux-x86_64": ("libogb3.so", "libc.so.6", "libm.so.6", "ld-linux-x86-64.so.2"),
+    "linux-arm64": ("libogb3.so", "libc.so.6", "libm.so.6", "ld-linux-aarch64.so.1"),
+}
+MACHO_LOAD, MACHO_WEAK = 0xc, 0x80000018
+# Re-exported, lazy and upward dependencies, which the host refuses whatever their name.
+MACHO_OTHER = {0x8000001f: "re-exported", 0x20: "lazily loaded", 0x80000023: "upward"}
+
+
+def macho_dependencies(data, base=0):
+    """(kind, name) for each library a Mach-O image or every slice of a universal file loads."""
+    magic = int.from_bytes(data[base:base + 4], "big")
+    if magic in (0xcafebabe, 0xcafebabf):
+        wide = magic == 0xcafebabf
+        count = int.from_bytes(data[4:8], "big")
+        entry = 32 if wide else 20
+        found = []
+        for i in range(count):
+            at = 8 + i * entry
+            offset = int.from_bytes(data[at + 8:at + 16], "big") if wide else int.from_bytes(data[at + 8:at + 12], "big")
+            found += macho_dependencies(data, offset)
+        return found
+    require(int.from_bytes(data[base:base + 4], "little") == 0xfeedfacf, "script library is not a 64-bit Mach-O image")
+    count = int.from_bytes(data[base + 16:base + 20], "little")
+    position = base + 32
+    found = []
+    for _ in range(count):
+        command = int.from_bytes(data[position:position + 4], "little")
+        size = int.from_bytes(data[position + 4:position + 8], "little")
+        require(size >= 8, "malformed Mach-O load command")
+        if command in (MACHO_LOAD, MACHO_WEAK) or command in MACHO_OTHER:
+            start = position + int.from_bytes(data[position + 8:position + 12], "little")
+            name = data[start:position + size].split(b"\0", 1)[0].decode(errors="replace")
+            found.append((command, name))
+        position += size
+    return found
+
+
+def elf_dependencies(data):
+    """(machine, needed names, filter tags) from a 64-bit little-endian ELF image's dynamic section."""
+    require(data[:4] == b"\x7fELF" and data[4] == 2 and data[5] == 1, "script library is not a 64-bit little-endian ELF image")
+    number = lambda offset, size: int.from_bytes(data[offset:offset + size], "little")
+    machine = number(18, 2)
+    sections, entry, count = number(40, 8), number(58, 2), number(60, 2)
+    needed, filters = [], []
+    for i in range(count):
+        header = sections + i * entry
+        if number(header + 4, 4) != 6:  # SHT_DYNAMIC
+            continue
+        offset, size = number(header + 24, 8), number(header + 32, 8)
+        strings = number(sections + number(header + 40, 4) * entry + 24, 8)
+        for at in range(offset, offset + size, 16):
+            tag, value = number(at, 8), number(at + 8, 8)
+            if tag == 0:
+                break
+            if tag == 1:  # DT_NEEDED
+                needed.append(data[strings + value:].split(b"\0", 1)[0].decode(errors="replace"))
+            elif tag in (0x7ffffffd, 0x7fffffff, 0x6ffffefb, 0x6ffffefc):  # filters and audit libraries
+                filters.append(tag)
+    return machine, needed, filters
+
+
+def refused_dependencies(path, target):
+    """The dependencies of a script library that a Box3D host refuses, and the admitted names."""
+    data = Path(path).read_bytes()
+    if target == "macos":
+        allowed = ADMITTED_DEPENDENCIES["macos"]
+        refused = []
+        for command, name in macho_dependencies(data):
+            if command in MACHO_OTHER:
+                refused.append(f"{name} ({MACHO_OTHER[command]})")
+            elif name not in allowed or (command == MACHO_WEAK and name == allowed[0]):
+                refused.append(name + (" (weak)" if command == MACHO_WEAK else ""))
+        return refused, allowed
+    machine, needed, filters = elf_dependencies(data)
+    allowed = ADMITTED_DEPENDENCIES["linux-arm64" if machine == 183 else "linux-x86_64"]
+    refused = [name for name in needed if name not in allowed]
+    refused += [f"dynamic tag {tag:#x} (filter or audit library)" for tag in filters]
+    return refused, allowed
+
+
+def check_consumer_dependencies(path, target):
+    if target not in ("macos", "linux"):
+        return
+    refused, allowed = refused_dependencies(path, target)
+    if not refused:
+        return
+    hint = ""
+    if any("sqlite" in name for name in refused):
+        hint = (" For SQLite, add -define:REPLAY_SQLITE_LIBRARY=/absolute/path/to/libsqlite3.a"
+                " to SCRIPT_BUILD_FLAGS.")
+    raise ProfileError(
+        f"{Path(path).name} links {', '.join(refused)}, which the Box3D host refuses to load. "
+        f"A Box3D project's script libraries may link only {', '.join(allowed)}. "
+        f"Link other libraries statically.{hint}")
+
+
 def inspect_consumer(path, target):
+    check_consumer_dependencies(path, target)
     # SDK consumers import the shared backend. Defining these raw C symbols in
     # an Odin module means an engine copy was embedded, even if ELF interposition
     # happened to route one tested call to the shared image.

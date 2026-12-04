@@ -65,9 +65,8 @@ def main():
     if a.live_game:
         report['game_sdk_record']=str(out/'sdk/report.json');report['game_sdk_record_sha256']=shared.sha(out/'sdk/report.json')
     try:
-        # Replay's aggregate native package imports the Box3D adapter. Select
-        # the exact supplied shared artifact rather than an absent default .a.
-        service_env=env.copy();service_env.pop('BOX3D_WEB_ARCHIVE',None)
+        # The room service does not import godot:box3d, so it builds without a backend.
+        service_env=env.copy();service_env.pop('BOX3D_WEB_ARCHIVE',None);service_env.pop('BOX3D_NATIVE_LIBRARY',None)
         service_env['SCRIPT_BUILD_FLAGS']='-define:REPLAY_SQLITE_LIBRARY='+str(sqlite)
         if prior_service is None:
             shared.command(out,'service-build',['bash',str(ROOT/'build/build_scripts.sh'),str(service)],service_env,report)

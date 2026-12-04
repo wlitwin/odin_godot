@@ -6,6 +6,7 @@ set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 python3 "$REPO_ROOT/tests/build_helpers/toolchain_test.py"
+python3 "$REPO_ROOT/tests/build_helpers/box3d_dependency_test.py"
 python3 "$REPO_ROOT/tests/build_helpers/web_memory_test.py"
 WORK="$(mktemp -d)"
 

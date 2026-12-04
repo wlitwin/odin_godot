@@ -37,6 +37,20 @@ one shared image beside the core. All gameplay modules in the process must use
 that image. The ordinary bridge and native-free framework packages can build
 without selecting Box3D.
 
+The backend applies only when a script in `scripts/` or `modules/` imports
+`godot:box3d`, directly or through a package such as `godot:kit/physics` or
+`godot:replay/physics`. Other projects build as ordinary projects: the builder
+prints one line saying it ignored the selected or remembered backend, and leaves
+any files an earlier Box3D build deployed in place.
+
+In a Box3D project, every script library may link only the backend and a few
+system libraries: `/usr/lib/libSystem.B.dylib` and Cocoa on macOS, or
+`libc.so.6`, `libm.so.6` and the dynamic loader on Linux. The core refuses to
+load a script library with any other dynamic dependency, so the build fails and
+names it. Link such libraries statically; for SQLite, add
+`-define:REPLAY_SQLITE_LIBRARY=/absolute/path/to/libsqlite3.a` to
+`SCRIPT_BUILD_FLAGS`.
+
 The successful build remembers this backend selection locally for its target.
 You can reopen from Project Manager: save-time builds reuse it without needing
 `BOX3D_NATIVE_LIBRARY` in the editor's environment. Existing deployments also

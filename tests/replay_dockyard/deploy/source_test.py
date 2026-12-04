@@ -1,5 +1,4 @@
 """Snapshot input/lifetime checks; no Linux or game qualification inference."""
-import hashlib
 import importlib.util
 import json
 from pathlib import Path
@@ -23,12 +22,6 @@ class SourceTests(unittest.TestCase):
             p = self.root/relative
             p.parent.mkdir(parents=True, exist_ok=True)
             p.write_text('synthetic current working source\n')
-        self.archive = self.base/'engine.tar'
-        self.archive.write_bytes(b'synthetic engine bytes')
-        dependency = self.root/'box3d/dependency.json'
-        dependency.parent.mkdir()
-        dependency.write_text(json.dumps({'dependencies': {'box3d': {
-            'git_archive_sha256': hashlib.sha256(self.archive.read_bytes()).hexdigest()}}}))
         (self.root/'flake.lock').write_text(json.dumps({'nodes': {'nixpkgs': {
             'locked': {'rev': 'synthetic'}, 'original': {'ref': 'nixos-unstable'}}}}))
         self.out = self.base/'staged'
@@ -41,31 +34,30 @@ class SourceTests(unittest.TestCase):
             p = self.root/relative
             p.parent.mkdir(parents=True, exist_ok=True)
             p.write_text('must not ship')
-        record = tool.stage(self.root, self.archive, self.out)
+        record = tool.stage(self.root, self.out)
         self.assertEqual((self.out/'core/current.odin').read_bytes(), (self.root/'core/current.odin').read_bytes())
         self.assertFalse((self.out/'examples/game/bin').exists())
         self.assertFalse((self.out/'examples/game/.env').exists())
-        self.assertEqual(tool.sha(self.out/'vendor/box3d.tar'), record['engine_archive_sha256'])
-
-    def test_wrong_engine_archive_never_publishes(self):
-        self.archive.write_bytes(b'wrong engine')
-        with self.assertRaisesRegex(ValueError, 'archive identity'):
-            tool.stage(self.root, self.archive, self.out)
-        self.assertFalse(self.out.exists())
+        self.assertEqual(record['files']['core/current.odin'], tool.sha(self.out/'core/current.odin'))
+        self.assertEqual(json.loads((self.out/'source-manifest.json').read_text()), record)
 
     def test_external_source_symlink_is_refused(self):
-        (self.root/'core/borrowed.odin').symlink_to(self.archive)
+        outside = self.base/'outside.odin'
+        outside.write_text('package outside\n')
+        (self.root/'core/borrowed.odin').symlink_to(outside)
         with self.assertRaisesRegex(ValueError, 'source symlink'):
-            tool.stage(self.root, self.archive, self.out)
+            tool.stage(self.root, self.out)
         self.assertFalse(self.out.exists())
 
     def test_prior_snapshot_and_source_tree_are_preserved(self):
-        tool.stage(self.root, self.archive, self.out)
+        tool.stage(self.root, self.out)
         before = tool.sha(self.out/'source-manifest.json')
         with self.assertRaisesRegex(ValueError, 'new output'):
-            tool.stage(self.root, self.archive, self.out)
+            tool.stage(self.root, self.out)
         self.assertEqual(tool.sha(self.out/'source-manifest.json'), before)
-        self.assertFalse((self.root/'vendor').exists())
+        self.assertEqual(sorted(p.name for p in self.root.iterdir()),
+                         ['LICENSE', 'NOTICE', 'core', 'extension_api.json', 'flake.lock',
+                          'gdextension_interface.h', 'tests'])
 
 if __name__ == '__main__':
     unittest.main()

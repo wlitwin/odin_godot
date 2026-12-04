@@ -104,6 +104,8 @@ b3a_native :: proc "contextless" (name: string) -> bool {
     return (len(name) >= 5 && name[:5] == "ogb3_") || (len(name) >= 6 && name[:6] == "_ogb3_")
 }
 
+// build/box3d_profile.py (ADMITTED_DEPENDENCIES) repeats these names so a Box3D
+// build refuses such a script library before it is ever loaded.
 @(private)
 b3a_dep :: proc "contextless" (p: ^B3A, name: string, macho: bool, off: u64) -> bool {
     if p.diag.dependencies >= 256 {

@@ -9,6 +9,7 @@ import b "godot:box3d"
 import bg "godot:box3d/godot"
 import bm "godot:box3d/godot/meter"
 import bd "godot:box3d/diagnostics"
+import bcap "godot:box3d/limits"
 import common "godot:examples/box3d_common"
 import p "godot:kit/physics"
 import k "godot:kit/sim"
@@ -115,7 +116,7 @@ Caller_Boundary :: struct {
     transfer_sequence, transfer_epoch, transfer_tick:                    u64,
     transfer_mode:                                                       k.World_Transfer_Mode,
     transfer_chunks, transfer_received, transfer_bytes:                  int,
-    transfer_seen:                                                       [32]bool,
+    transfer_seen:                                                       [bcap.NETWORK_PARTS]bool,
 }
 
 caller_finite :: proc(x: f64) -> bool {

@@ -17,7 +17,8 @@ enrollment. Its syntax follows Caddy's [header](https://caddyserver.com/docs/cad
 and [TLS](https://caddyserver.com/docs/caddyfile/directives/tls) directives.
 
 Use the existing [Replay room service](../../replay_room_service/README.md), built
-with the selected Native library and explicit static SQLite input. It owns
+with explicit static SQLite input. It does not import Box3D, so it builds without
+a physics backend. It owns
 enrollment, authority leases, signaling and relay credential issuance. It does
 not simulate Dockyard. Set `REPLAY_ROOM_CHECKPOINT_MODEL=disabled`; this release
 does not supply durable-world publication or host takeover. Use the selected

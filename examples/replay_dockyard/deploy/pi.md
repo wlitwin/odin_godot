@@ -27,14 +27,13 @@ acceptance and human co-op feedback are still required.
 ## Reproduce the service build
 
 Use the deployment helper to snapshot current intended working sources into a
-new persistent directory outside the repository. It verifies the pinned engine
-archive, records every selected source hash and refuses overwriting a snapshot.
+new persistent directory outside the repository. It records every selected
+source hash and refuses overwriting a snapshot.
 The snapshot retains the existing compiler/nixpkgs lock and uses the exact
 Godot4.7.1 Linux ARM64 archive. A service build does not rebuild the client game.
 
 ```sh
 python3 examples/replay_dockyard/deploy/stage_room_source.py \
-  --engine-archive /ABSOLUTE/VERIFIED/CACHE/box3d.tar \
   --out /PERSISTENT/NEW/SERVICE/SOURCE
 ```
 
@@ -51,7 +50,7 @@ NIX_SSHOPTS='-p 82 -o BatchMode=yes -o StrictHostKeyChecking=yes' \
   --max-jobs 1 --cores 1 --no-link --print-out-paths -L
 ```
 
-Check the actual native build, private service startup, authenticated Room flow,
+Check the service build, private service startup, authenticated Room flow,
 complete-state agreement and shutdown before activation. The existing deploy-rs
 workflow supports a remote build and automatic rollback:
 

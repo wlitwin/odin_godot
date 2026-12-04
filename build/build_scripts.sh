@@ -68,7 +68,7 @@ if [ ! -d "$SCRIPTS" ] || [ -z "$(ls "$SCRIPTS"/*.odin 2>/dev/null)" ]; then
     exit 1
 fi
 
-odin_gd_toolchain_resolve "$PROJ" "$BUILD_TARGET"
+odin_gd_toolchain_resolve "$PROJ" "$BUILD_TARGET" "$SCRIPTS"
 
 # 1. Build the codegen preprocessor itself — to a writable TEMP dir, NOT into the addon
 #    (see build_scriptgen in build/common.sh; SGEN_BIN env reuses a prebuilt one).
@@ -167,7 +167,7 @@ fi
 
 if [[ "${SKIP_CORE:-0}" == "1" ]]; then
     python3 "$ROOT/build/box3d_profile.py" --prepare-import "$PROJ"
-    odin_gd_toolchain_remember "$PROJ" "$BUILD_TARGET"
+    odin_gd_toolchain_remember "$PROJ" "$BUILD_TARGET" "$SCRIPTS"
     echo "Built (scripts only):"
     for d in "${BUILT_DLLS[@]}"; do echo "  $d"; done
     exit 0
@@ -186,4 +186,4 @@ echo "Built:"
 echo "  $CORE_DLL"
 for d in "${BUILT_DLLS[@]}"; do echo "  $d"; done
 
-odin_gd_toolchain_remember "$PROJ" "$BUILD_TARGET"
+odin_gd_toolchain_remember "$PROJ" "$BUILD_TARGET" "$SCRIPTS"
