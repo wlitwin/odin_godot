@@ -817,6 +817,58 @@ fi
 grep -q "ODIN_EXPORT_PROBES must be 0 or 1 (got 'yes')" "$pr/out-export-bad.log" \
     || fail "an invalid ODIN_EXPORT_PROBES value must be named"
 
+# ---- build_cross.sh prebuilds the scripts library of a Linux or Windows export, so it
+# leaves out generated probes the same way, with the same opt-in. Stand-in compiler and
+# linker commands write empty outputs: no cross toolchain is needed, and what is checked
+# is the source scriptgen generated for the cross build. ----------------------------------
+cx="$work/cross"
+mkdir -p "$cx/project/scripts" "$cx/tools"
+cp "$pr/game.odin" "$pr/mob.odin" "$cx/project/scripts/"
+cat >"$cx/tools/odin" <<'SH'
+#!/bin/sh
+# Stands in for `odin build`: creates the -out: file.
+for arg in "$@"; do
+    case "$arg" in
+        -out:*) : >"${arg#-out:}" ;;
+    esac
+done
+SH
+cat >"$cx/tools/cc" <<'SH'
+#!/bin/sh
+# Stands in for the cross C compiler: creates the -o file.
+while [ $# -gt 0 ]; do
+    if [ "$1" = "-o" ]; then
+        : >"$2"
+    fi
+    shift
+done
+SH
+chmod +x "$cx/tools/odin" "$cx/tools/cc"
+cross_build() {
+    (
+        unset ODIN_EXPORT_PROBES BOX3D_NATIVE_LIBRARY CORE_ONLY
+        if [[ -n "$1" ]]; then
+            export ODIN_EXPORT_PROBES="$1"
+        fi
+        ODIN="$cx/tools/odin" ODIN_CROSS_LINUX_CC="$cx/tools/cc" SGEN_BIN="$SGEN" \
+            bash "$ROOT/build/build_cross.sh" linux "$cx/project" "$cx/out"
+    )
+}
+cxgen="$cx/project/scripts/odin_godot_scripts.gen.odin"
+cross_build "" >"$cx/out-default.log" 2>&1 || fail "build_cross.sh with stand-in tools must succeed (log: $cx/out-default.log)"
+[[ -f "$cxgen" ]] || fail "build_cross.sh must run scriptgen over the project's scripts"
+grep -q 'name = "probe_mob_count"' "$cxgen" && fail "build_cross.sh must leave out generated probes"
+grep -q 'name = "probe_mob_hp"' "$cxgen" || fail "build_cross.sh must keep the hand-written probe_mob_hp"
+cross_build 1 >"$cx/out-probes.log" 2>&1 || fail "build_cross.sh with ODIN_EXPORT_PROBES=1 must succeed"
+grep -q 'name = "probe_mob_count"' "$cxgen" || fail "ODIN_EXPORT_PROBES=1 must keep generated probes in build_cross.sh"
+grep -q 'build_cross.sh: ODIN_EXPORT_PROBES=1, generated test probes are included' "$cx/out-probes.log" \
+    || fail "build_cross.sh must say that its build includes probes"
+if cross_build yes >"$cx/out-bad.log" 2>&1; then
+    fail "build_cross.sh must refuse ODIN_EXPORT_PROBES=yes"
+fi
+grep -q "build_cross.sh: ODIN_EXPORT_PROBES must be 0 or 1 (got 'yes')" "$cx/out-bad.log" \
+    || fail "build_cross.sh must name an invalid ODIN_EXPORT_PROBES value"
+
 # ---- fixture: the profile declaration form (gd:"profile=T") -----------------
 # The tag on the Session field IS session_profile_install: the install lands
 # in the generated ready thunk, the row's field-by-field shape folds into

@@ -236,7 +236,7 @@ build_scriptgen() {
 # probe_<kind>_<field> per replicated scalar field, which test drivers call to read
 # replicated state. run_scriptgen generates them while _ODIN_GD_PROBES is 1, the
 # value development and editor builds keep. Export builds (build_export_scripts.sh,
-# build_web.sh) call odin_gd_export_probes, which reads ODIN_EXPORT_PROBES:
+# build_web.sh, build_cross.sh) call odin_gd_export_probes, which reads ODIN_EXPORT_PROBES:
 #   unset or 0  leave the probes out of the exported game (passes -no-probes)
 #   1           keep them, for a test that drives an exported build
 # Any other value is an error, so a misspelled opt-in fails the build instead of

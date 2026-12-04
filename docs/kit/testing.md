@@ -125,7 +125,8 @@ A hand-written procedure with a probe's name suppresses that generated probe.
 Generated probes exist in development and test builds: `build_scripts.sh`,
 the editor's rebuild on save, and the harness's `harness_build` all include them.
 Exported games leave them out. The export plugin's builds
-(`build_export_scripts.sh` for desktop, `build_web.sh` for web) pass
+(`build_export_scripts.sh` for desktop, `build_web.sh` for web) and
+`build_cross.sh`, which prebuilds Linux and Windows scripts libraries, pass
 `-no-probes` to scriptgen, so a shipped game carries no test-only methods.
 Hand-written procedures, including ones named `probe_*`, are ordinary methods
 and are compiled into every build, exports included.
@@ -133,7 +134,7 @@ and are compiled into every build, exports included.
 A test that drives an exported build through generated probes, such as a web
 export controlled from a browser, opts in with `ODIN_EXPORT_PROBES=1`. Set it
 in the environment of every command that builds the export: direct
-`build_web.sh` calls and the Godot export command, because the export plugin
+`build_web.sh` and `build_cross.sh` calls and the Godot export command, because the export plugin
 rebuilds the scripts with the environment Godot inherits.
 
 ```sh

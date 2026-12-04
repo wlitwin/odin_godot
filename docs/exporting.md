@@ -50,11 +50,12 @@ together. See [Box3D build and export](box3d/building.md) and
 
 **Test probes.** Development builds give Kit game classes generated
 `probe_*` methods that test drivers use to read replicated state. Desktop and
-web exports leave them out, so the shipped game has no test-only methods.
+web exports, and scripts libraries cross-built with `build_cross.sh`, leave
+them out, so the shipped game has no test-only methods.
 Hand-written `probe_*` procedures are ordinary methods and are exported as
 usual. A test that drives an exported build through the generated probes sets
 `ODIN_EXPORT_PROBES=1` for the Godot export command and for any direct
-`build_web.sh` call; see
+`build_web.sh` or `build_cross.sh` call; see
 [generated probes in exported builds](kit/testing.md#generated-probes-in-exported-builds).
 
 ## Native desktop on macOS

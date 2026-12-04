@@ -18,6 +18,10 @@
 # SKIPS (exit 3) with a clear message when the toolchain is unavailable — so callers /
 # tests can gate on it exactly like the browser-gated web tests.
 #
+# PROBES: the generated test probe methods (probe_<kind>_*) are left out of the scripts
+# library, as in every export build. ODIN_EXPORT_PROBES=1 (env) keeps them for a test that
+# drives the exported game.
+#
 # Usage:
 #   build_cross.sh <linux|windows> [PROJECT_DIR] [OUT_DIR]
 #     PROJECT_DIR defaults to tests/phase35 (a project with a scripts/ dir).
@@ -80,6 +84,10 @@ case "$TARGET" in
         exit 2
         ;;
 esac
+# The scripts library built here ships in a Linux or Windows export, so generated test
+# probes stay out unless ODIN_EXPORT_PROBES=1 (see odin_gd_export_probes in common.sh).
+# A CORE_ONLY build compiles no scripts.
+if [[ "${CORE_ONLY:-0}" != 1 ]]; then odin_gd_export_probes build_cross.sh; fi
 
 OUT_DIR="${3:-$PROJ/bin/$TARGET}"
 mkdir -p "$OUT_DIR"
