@@ -34,6 +34,13 @@ so editor reopen uses its newly remembered compiler path.
 with normal compiler threading, natively and in WASM type checking. Compiler
 failures stop the gate; they are not retried or treated as game-test failures.
 
+Other races remain in the compiler's worker threads: now and then, most often on
+a loaded machine, a parse, check or code-generation step ends with SIGSEGV or
+SIGBUS. Every other check in `tests/run_all.sh` runs such a crashed `odin build`,
+`check` or `test` once more, prints a warning in that check's log and lists the
+crash in `compiler-crashes.log` beside the suite report. Ordinary compile errors
+are never retried.
+
 Enter `nix develop` and run the [component core](testing.md) for the behavior you
 changed. For example:
 

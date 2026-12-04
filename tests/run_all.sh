@@ -740,6 +740,31 @@ if ! ulimit -S -c 0; then
     exit 2
 fi
 export ODIN_GODOT_ROOT="$ROOT"
+# The pinned Odin compiler occasionally crashes inside its own worker threads.
+# Every compile goes through tests/compiler_retry.py: a `build`, `check` or `test`
+# that the compiler itself ends with SIGSEGV or SIGBUS runs once more, with a
+# warning in the check's log and a line in compiler-crashes.log. The wrapper comes
+# first on PATH (and replaces an explicit ODIN). Nothing a project records may name
+# it: build/toolchain.py remembers ODIN_GODOT_COMPILER_REAL in its place, and
+# ODIN_SHARE names the real core collection for tools that would otherwise look
+# for it beside the compiler.
+COMPILER_CRASH_LOG="$LOGDIR/compiler-crashes.log"
+COMPILER_REAL="$(command -v "${ODIN:-odin}")"
+if ! grep -q compiler_retry.py "$COMPILER_REAL" 2>/dev/null; then
+    compiler_dir="$LOGDIR/compiler"
+    mkdir -p "$compiler_dir/bin"
+    printf '#!/usr/bin/env bash\nexec %q %q %q "$@"\n' "$(command -v python3)" \
+        "$ROOT/tests/compiler_retry.py" "$COMPILER_REAL" >"$compiler_dir/bin/odin"
+    chmod +x "$compiler_dir/bin/odin"
+    compiler_share="$(dirname "$COMPILER_REAL")/../share"
+    if [[ -z "${ODIN_SHARE:-}" && -d "$compiler_share" ]]; then
+        export ODIN_SHARE="$(cd "$compiler_share" && pwd)"
+    fi
+    export PATH="$compiler_dir/bin:$PATH" ODIN_GODOT_COMPILER_CRASH_LOG="$COMPILER_CRASH_LOG" \
+        ODIN_GODOT_COMPILER_WRAPPER="$compiler_dir/bin/odin" ODIN_GODOT_COMPILER_REAL="$COMPILER_REAL"
+    if [[ -n "${ODIN:-}" ]]; then export ODIN="$compiler_dir/bin/odin"; fi
+    : >"$COMPILER_CRASH_LOG"
+fi
 # Engine suites share a preprocessor cache. Engine-free checks build codegen
 # through their own wrappers when needed; utilities must not depend on scriptgen.
 if [[ "$needs_engine" == 1 ]]; then
@@ -810,6 +835,9 @@ done
 echo '=========================================================='
 for line in "${SUMMARY[@]}"; do echo "  $line"; done
 echo "Selected $SELECTED_COUNT/${#TESTS[@]}; passed $PASSED; skipped $SKIPPED; failed $FAILED_COUNT"
+if [[ -s "$COMPILER_CRASH_LOG" ]]; then
+    echo "Odin compiler crashes retried: $(wc -l <"$COMPILER_CRASH_LOG" | tr -d ' ') (see $COMPILER_CRASH_LOG)"
+fi
 echo "Results: $REPORT"
 SUITE_COMPLETED=1
 if [[ "$FAILED" == 0 ]]; then

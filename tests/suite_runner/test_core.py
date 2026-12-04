@@ -38,7 +38,7 @@ class CoreSelectionTests(unittest.TestCase):
         self.root = Path(self.temporary.name)
         tests = self.root / 'tests'
         tests.mkdir()
-        for name in ('run_core.sh', 'core.tsv', 'suite_report.py'):
+        for name in ('run_core.sh', 'core.tsv', 'suite_report.py', 'compiler_retry.py'):
             shutil.copy2(ROOT / 'tests' / name, tests / name)
         source = (ROOT / 'tests/run_all.sh').read_text()
         entries = []

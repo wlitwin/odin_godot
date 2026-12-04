@@ -19,6 +19,7 @@ class SuiteRunnerTests(unittest.TestCase):
         tests = self.root / 'tests'
         tests.mkdir()
         shutil.copy2(ROOT / 'tests/suite_report.py', tests)
+        shutil.copy2(ROOT / 'tests/compiler_retry.py', tests)
         source = (ROOT / 'tests/run_all.sh').read_text()
         start = source.index('TESTS=(')
         end = source.index('\n)\n', start) + len('\n)\n')

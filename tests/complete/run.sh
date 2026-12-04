@@ -30,8 +30,9 @@ if [[ -z "$OLS" ]]; then
     exit 1
 fi
 export OLS
+# The suite names the real share directory; otherwise find it beside the compiler.
 ODIN_BIN="$(command -v odin || true)"
-if [[ -n "$ODIN_BIN" ]]; then
+if [[ -z "${ODIN_SHARE:-}" && -n "$ODIN_BIN" ]]; then
     REAL_ODIN="$(readlink -f "$ODIN_BIN" 2>/dev/null || echo "$ODIN_BIN")"
     export ODIN_SHARE="$(cd "$(dirname "$REAL_ODIN")/.." && pwd)/share"
 fi

@@ -77,6 +77,23 @@ def resolved(project, target, env):
     return values
 
 
+def recorded(values, env):
+    """The values a project keeps: the compiler a temporary wrapper runs, not the wrapper.
+
+    The test suite puts an `odin` wrapper first on PATH that retries crashed
+    compiles. It names itself in ODIN_GODOT_COMPILER_WRAPPER and the compiler it
+    runs in ODIN_GODOT_COMPILER_REAL; a project must not remember the wrapper,
+    which disappears with the suite's logs.
+    """
+    wrapper = executable(env.get("ODIN_GODOT_COMPILER_WRAPPER", ""))
+    if not wrapper or values.get("odin") != wrapper:
+        return values
+    real = executable(env.get("ODIN_GODOT_COMPILER_REAL", ""))
+    if not real:
+        raise ValueError("ODIN_GODOT_COMPILER_REAL must name the compiler that ODIN_GODOT_COMPILER_WRAPPER runs")
+    return dict(values, odin=real)
+
+
 def remember(project, root, values):
     directory = cache_path(project)
     directory.mkdir(parents=True, exist_ok=True)
@@ -111,7 +128,7 @@ def main():
     if args.remember:
         if args.root is None:
             parser.error("--remember requires --root")
-        remember(args.project, args.root, values)
+        remember(args.project, args.root, recorded(values, os.environ))
     else:
         for key in ("odin", "emcc", "box3d_web" if args.target == "web" else "box3d_native_" + args.target):
             print(values[key])
