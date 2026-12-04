@@ -52,6 +52,31 @@ codegen_godot :: proc(task: thread.Task) {
     free_all(allocator)
 }
 
+// The class table `godot/class_table.gen.json` lists each engine class with its Godot
+// name and its parent, for tools that need the class hierarchy without parsing the
+// generated Odin source (scriptgen reads it).
+codegen_class_table :: proc(task: thread.Task) {
+    graph := cast(^g.Graph)task.data
+
+    tracking_alloc: mem.Tracking_Allocator
+    mem.tracking_allocator_init(&tracking_alloc, context.allocator)
+
+    allocator := mem.tracking_allocator(&tracking_alloc)
+
+    text, ok := views.class_table_json(views.class_table(graph, allocator), allocator)
+    if !ok {
+        fmt.eprintln("Error writing godot/class_table.gen.json: a class name is not an identifier")
+        os.exit(1)
+    }
+
+    if werr := os.write_entire_file("godot/class_table.gen.json", text); werr != nil {
+        fmt.eprintfln("Error writing godot/class_table.gen.json: %v", werr)
+        os.exit(1)
+    }
+
+    free_all(allocator)
+}
+
 codegen_engine_class :: proc(task: thread.Task) {
     class := cast(^g.Engine_Class)task.data
 
@@ -103,6 +128,7 @@ generate_bindings :: proc(graph: g.Graph, options: Options) {
 
     if options.job_count == 1 {
         codegen_godot(thread.Task{data = &graph})
+        codegen_class_table(thread.Task{data = &graph})
         codegen_native_structs(thread.Task{data = &graph})
         for &builtin_class in graph.builtin_classes {
             codegen_variant(thread.Task{data = &builtin_class})
@@ -118,6 +144,7 @@ generate_bindings :: proc(graph: g.Graph, options: Options) {
     thread_pool: thread.Pool
     thread.pool_init(&thread_pool, context.allocator, options.job_count)
     thread.pool_add_task(&thread_pool, context.allocator, codegen_godot, &graph)
+    thread.pool_add_task(&thread_pool, context.allocator, codegen_class_table, &graph)
     thread.pool_add_task(&thread_pool, context.allocator, codegen_native_structs, &graph)
     for &builtin_class in graph.builtin_classes {
         thread.pool_add_task(&thread_pool, context.allocator, codegen_variant, &builtin_class)

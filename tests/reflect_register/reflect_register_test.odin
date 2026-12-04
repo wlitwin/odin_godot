@@ -1163,6 +1163,58 @@ walk_accepts_unique_name_paths :: proc(t: ^testing.T) {
     testing.expect_value(t, int(bad.onready_count), 0)
 }
 
+// A struct that embeds an engine class marker struct (`gd.<Class>_Class`) converts to
+// that class handle although it is no engine object. The registrar refuses a field
+// that holds a marker by value or reaches such a struct through a pointer or an array.
+Fake_Sprite :: struct {
+    using _: gd.Sprite2d_Class,
+}
+
+Embeds_Marker :: struct {
+    owner:        gd.Node,
+    sprite:       ^Fake_Sprite `gd:"onready=Sprite"`,
+    sprites:      [2]^Fake_Sprite `gd:"onready=Sprite%d"`,
+    using marker: gd.Node2d_Class,
+    real:         gd.Sprite2d `gd:"onready=Real"`, // control: a class handle beside them
+}
+
+@(test)
+embedded_class_structs_are_refused :: proc(t: ^testing.T) {
+    testing.expect(t, gd.type_info_is_class_handle(type_info_of(gd.Object)), "Object is a class handle")
+    testing.expect(t, gd.type_info_is_class_handle(type_info_of(gd.Ref_Counted)), "RefCounted is a class handle")
+    testing.expect(t, gd.type_info_is_class_handle(type_info_of(gd.Sprite2d)), "Sprite2D is a class handle")
+    testing.expect(t, !gd.type_info_is_class_handle(type_info_of(^Fake_Sprite)), "a struct embedding a marker is not")
+    testing.expect(t, !gd.type_info_is_class_handle(type_info_of(^Ally)), "a script struct pointer is not")
+
+    before := len(rt.registration_errors())
+    desc := rt.reflect_class_desc(Embeds_Marker, info("EmbedsMarker"))
+    errs := new_errors_since(before)
+    testing.expect_value(t, len(errs), 3)
+
+    want := [3][2]string {
+        {"sprite", "embeds gd.Sprite2d_Class"},
+        {"sprites", "embeds gd.Sprite2d_Class"},
+        {"marker", "has the type gd.Node2d_Class"},
+    }
+
+    for w, i in want {
+        if i >= len(errs) {
+            break
+        }
+
+        testing.expect_value(t, string(errs[i].class), "EmbedsMarker")
+        testing.expect_value(t, string(errs[i].field), w[0])
+        testing.expectf(t, strings.contains(string(errs[i].msg), w[1]), "%s: %q must say %q", w[0], errs[i].msg, w[1])
+    }
+
+    // Only the class handle registers.
+    testing.expect_value(t, int(desc.onready_count), 1)
+
+    if desc.onready_count == 1 {
+        testing.expect_value(t, string(rt.desc_onready(desc)[0].field), "real")
+    }
+}
+
 @(test)
 onready_script_fixup :: proc(t: ^testing.T) {
     rt.reflect_register_reset_for_tests()

@@ -85,7 +85,8 @@ grep -q "size_of(type_of(Thing{}.hp))" "$gen" || fail "top-level hp missing"
 
 # ---- fixture 2: imported bundle (Phase 2) ----------------------------------
 coll="$work/coll"                       # a throwaway godot: collection root
-mkdir -p "$coll/kit/testbundle"
+mkdir -p "$coll/kit/testbundle" "$coll/godot"
+cp "$ROOT/godot/class_table.gen.json" "$coll/godot/" # every collection carries the class table
 cat >"$coll/kit/testbundle/bundle.odin" <<'ODIN'
 package kit_testbundle
 Effect :: struct { kind: u8 `gd:"replicate"`, power: i16 `gd:"replicate"` }
@@ -1201,6 +1202,122 @@ XtDerived :: struct {
 ODIN
 "$SGEN" "$xt" -godot:"$ROOT" >/dev/null 2>&1 || fail "a WIDER owner handle (and an ancestor chain through Object) must stay silent"
 grep -q 'base = "Area2D"' "$xt/odin_godot_scripts.gen.odin" || fail "a marker-less script must derive its base from the owner handle"
+
+# ---- fixture: the class index reads the class table and never guesses --------
+# scriptgen learns the engine classes from godot/class_table.gen.json, which
+# bindgen writes beside the bindings. A root whose table is missing, malformed,
+# of another format or inconsistent stops the run with a message naming the
+# table, and nothing is generated with a guessed base class.
+ctab="$work/class_table"
+mkdir -p "$ctab/scripts" "$ctab/root/godot"
+cat >"$ctab/scripts/coin.odin" <<'ODIN'
+//gd:class CtCoin
+package ctab
+import gd "godot:godot"
+
+CtCoin :: struct {
+	owner: gd.Area2d,
+}
+ODIN
+ctab_file="$ctab/root/godot/class_table.gen.json"
+class_table_refused() { # <what> <reason the message must give>
+	local out rc
+	out="$("$SGEN" "$ctab/scripts" -godot:"$ctab/root" 2>&1)"
+	rc=$?
+	[[ $rc -ne 0 ]] || fail "a class table that is $1 must fail the run"
+	has -F "scriptgen: cannot use the engine class table $ctab_file: $2" <<<"$out" \
+		|| fail "a class table that is $1 must be named with the reason: $out"
+	[[ ! -e "$ctab/scripts/odin_godot_scripts.gen.odin" ]] || fail "a class table that is $1 still generated code"
+}
+class_table_refused "missing" "cannot read it (file does not exist)"
+printf '{"format": 1, "classes": [' >"$ctab_file"
+class_table_refused "truncated" "it is not valid JSON"
+printf '{"format": 2, "classes": [{"name": "Object", "godot": "Object", "parent": ""}]}\n' >"$ctab_file"
+class_table_refused "of another format" "its format is 2, and this scriptgen reads format 1"
+printf '{"format": 1, "classes": [{"name": "Object", "godot": "Object", "parent": ""}, {"name": "Area2d", "godot": "Area2D", "parent": "Collision_Object2d"}]}\n' >"$ctab_file"
+class_table_refused "missing a parent" 'class "Area2d" has the parent "Collision_Object2d", which is not listed'
+printf '{"format": 1, "classes": [{"name": "Object", "godot": "Object", "parent": ""}, {"name": "Area2d", "godot": "Area2D"}]}\n' >"$ctab_file"
+class_table_refused "without the root" "2 classes have no parent; exactly one (Object) must"
+out="$(env -u ODIN_GODOT_ROOT "$SGEN" "$ctab/scripts" 2>&1)" && fail "a run without a godot: root must fail"
+has -F 'cannot use the engine class table godot/class_table.gen.json: no `godot:` collection root was given' <<<"$out" \
+	|| fail "a run without a godot: root must say the table needs one: $out"
+# The checked-in table drives the same script.
+cp "$ROOT/godot/class_table.gen.json" "$ctab_file"
+"$SGEN" "$ctab/scripts" -godot:"$ctab/root" >/dev/null 2>&1 || fail "the checked-in class table must be read"
+grep -q 'base = "Area2D"' "$ctab/scripts/odin_godot_scripts.gen.odin" || fail "the base must come from the class table"
+
+# ---- fixture: an engine class marker struct is never embedded ----------------
+# The gd.<Class>_Class structs only give the type checker the class hierarchy. A
+# struct that embeds one with `using` converts to that class handle although it
+# is script memory, which the engine would read as an object; a plain field of a
+# marker type holds nothing. Both are refused, in a module and in res://shared/.
+emb="$work/embedded_class"
+mkdir -p "$emb/scripts" "$emb/shared/vocab"
+cat >"$emb/scripts/hero.odin" <<'ODIN'
+//gd:class EmbHero
+package emb
+import gd "godot:godot"
+
+Fake_Sprite :: struct {
+	using _: gd.Sprite2d_Class,
+}
+
+EmbHero :: struct {
+	owner:      gd.Node2d,
+	using node: gd.Node2d_Class,
+	plain:      gd.Object_Class,
+	sprite:     gd.Sprite2d `gd:"onready=Sprite"`,
+}
+ODIN
+out="$("$SGEN" "$emb/scripts" -godot:"$ROOT" 2>&1)"
+rc=$?
+[[ $rc -ne 0 ]] || fail "a struct embedding an engine class marker struct must fail the build"
+has -F 'Fake_Sprite: the field `_` embeds gd.Sprite2d_Class, the marker struct of the engine class Sprite2D' <<<"$out" \
+	|| fail "the refusal must name the struct, the field and the marker: $out"
+has -F 'embedding one makes a pointer to Fake_Sprite convert to the handle gd.Sprite2d' <<<"$out" \
+	|| fail "the refusal must say what the embedding does: $out"
+has -F 'EmbHero: the field `node` embeds gd.Node2d_Class' <<<"$out" || fail "a script struct embedding a marker must be refused: $out"
+has -F 'Hold the object in a handle field instead (`node2d: gd.Node2d`)' <<<"$out" || fail "the refusal must name the fix: $out"
+has -F 'EmbHero: the field `plain` has the type gd.Object_Class, the marker struct of the engine class Object' <<<"$out" \
+	|| fail "a plain marker-typed field must be refused: $out"
+# A shared vocabulary package is checked the same way.
+cat >"$emb/scripts/hero.odin" <<'ODIN'
+//gd:class EmbHero
+package emb
+import gd "godot:godot"
+import vocab "../shared/vocab"
+
+EmbHero :: struct {
+	owner: gd.Node2d,
+	tag:   vocab.Tag,
+}
+ODIN
+cat >"$emb/shared/vocab/vocab.odin" <<'ODIN'
+package emb_vocab
+import gd "godot:godot"
+
+Tag :: struct {
+	using _: gd.Label_Class,
+	id:      i32,
+}
+ODIN
+out="$("$SGEN" "$emb/scripts" -godot:"$ROOT" 2>&1)"
+rc=$?
+[[ $rc -ne 0 ]] || fail "a shared struct embedding an engine class marker struct must fail the build"
+has -F 'Tag: the field `_` embeds gd.Label_Class' <<<"$out" || fail "the shared-tree refusal must name the struct: $out"
+# Handles stay legal, including ^gd.Label_Class, which is the type gd.Label.
+cat >"$emb/scripts/hero.odin" <<'ODIN'
+//gd:class EmbHero
+package emb
+import gd "godot:godot"
+
+EmbHero :: struct {
+	owner:  gd.Node2d,
+	sprite: gd.Sprite2d `gd:"onready=Sprite"`,
+	label:  ^gd.Label_Class,
+}
+ODIN
+"$SGEN" "$emb/scripts" -godot:"$ROOT" >/dev/null 2>&1 || fail "class handle fields must stay legal"
 
 # ---- fixture: the .Boot match is a package, not a suffix -------------------
 # `strings.has_suffix(ftype, ".Boot")` was the loosest match in the language:

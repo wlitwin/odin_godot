@@ -2309,7 +2309,8 @@ echo "  ok  block ticks are inputless — a value param is a build error"
 # block on the root shelf errors toward play/sim, and a sim-shelf block with
 # no predict fields errors back. Game-local blocks stay out of scope.
 SHF="$TMP/shf"
-mkdir -p "$SHF/root/play/sim" "$SHF/hot" "$SHF/flat"
+mkdir -p "$SHF/root/play/sim" "$SHF/root/godot" "$SHF/hot" "$SHF/flat"
+cp "$ROOT/godot/class_table.gen.json" "$SHF/root/godot/" # every collection carries the class table
 cat > "$SHF/root/play/heat.odin" <<'EOF'
 package play
 

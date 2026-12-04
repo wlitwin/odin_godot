@@ -1,6 +1,7 @@
 .vscode/
 
 *.gen.odin
+godot/class_table.gen.json
 !libgd/classdb/bind.gen.odin
 bindgen/templates.odin
 

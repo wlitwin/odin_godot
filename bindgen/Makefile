@@ -13,18 +13,24 @@
 #   2. transpile templates/*.temple.twig -> bindgen/templates.odin
 #   3. build the bindgen generator
 #   4. run bindgen on ../extension_api.json (Godot 4.6.2) -> upstream/godot/*.gen.odin
-#   5. copy the generated `godot` package to ../godot
+#      and the class table upstream/godot/class_table.gen.json
+#   5. copy the generated `godot` package and the class table to ../godot
 #
 # NOTE: the `gdext`/`libgd` runtimes are NOT regenerated — they are owned, hand-edited
 # source in the repo top level. The generator only produces the `godot` package, so
 # `generate` must NOT copy over ../gdext (doing so clobbered hand fixes like the
 # allocator .Resize bug). Edit ../gdext in place.
 #
-# CONTRACT: `generate` only writes `*.gen.odin` files into ../godot. The hand-written
-# files in ../godot (Strings.odin, Variant.odin, Ergonomics*.odin — see HAND_WRITTEN
-# below) are the single source of truth, live ONLY in ../godot, and are never copied,
-# overwritten, or deleted by any target here. The generator itself emits only
-# `*.gen.odin`, and the publish step below copies only `*.gen.odin`.
+# CONTRACT: `generate` only writes `*.gen.odin` files and `class_table.gen.json` into
+# ../godot. The hand-written files in ../godot (Strings.odin, Variant.odin,
+# Ergonomics*.odin — see HAND_WRITTEN below) are the single source of truth, live ONLY
+# in ../godot, and are never copied, overwritten, or deleted by any target here. The
+# generator itself emits only `*.gen.odin` and `class_table.gen.json`, and the publish
+# step below copies only those.
+#
+# class_table.gen.json lists every engine class (handle name, Godot name, parent) for
+# tools that need the class hierarchy; scriptgen reads it instead of parsing the
+# generated Odin source. It is checked in with the bindings.
 #
 # HAND_WRITTEN (owned in ../godot, NOT touched by regen):
 #   Strings.odin Variant.odin Ergonomics.odin Ergonomics_Debug.odin
@@ -67,12 +73,12 @@ bindgen $(BINDGEN): $(UPSTREAM)/bindgen/templates.odin $(BINDGEN_SRC)
 
 # 4 + 5. run the generator and publish the package to the repo top level
 generate: $(BINDGEN)
-	cd $(UPSTREAM) && rm -f godot/*.gen.odin && ./bin/bindgen $(API) -jobs:$(JOBS)
+	cd $(UPSTREAM) && rm -f godot/*.gen.odin godot/class_table.gen.json && ./bin/bindgen $(API) -jobs:$(JOBS)
 	mkdir -p $(GODOT_OUT)
-	rm -f $(GODOT_OUT)/*.gen.odin
-	cp $(UPSTREAM)/godot/*.gen.odin $(GODOT_OUT)/
-	@echo "Generated $$(ls $(GODOT_OUT)/*.gen.odin | wc -l) files into $(GODOT_OUT)"
-	@echo "NOTE: only *.gen.odin published; hand-written godot/*.odin are owned in $(GODOT_OUT)."
+	rm -f $(GODOT_OUT)/*.gen.odin $(GODOT_OUT)/class_table.gen.json
+	cp $(UPSTREAM)/godot/*.gen.odin $(UPSTREAM)/godot/class_table.gen.json $(GODOT_OUT)/
+	@echo "Generated $$(ls $(GODOT_OUT)/*.gen.odin | wc -l) files and class_table.gen.json into $(GODOT_OUT)"
+	@echo "NOTE: only *.gen.odin and class_table.gen.json published; hand-written godot/*.odin are owned in $(GODOT_OUT)."
 	@echo "NOTE: ../gdext and ../libgd are owned runtime (not regenerated/copied)."
 
 # Type-check the published package (collection `godot` = repo root).
@@ -82,4 +88,4 @@ check:
 clean:
 	rm -f $(UPSTREAM)/bin/temple_cli $(UPSTREAM)/bin/bindgen
 	rm -f $(UPSTREAM)/bindgen/templates.odin
-	rm -f $(UPSTREAM)/godot/*.gen.odin
+	rm -f $(UPSTREAM)/godot/*.gen.odin $(UPSTREAM)/godot/class_table.gen.json

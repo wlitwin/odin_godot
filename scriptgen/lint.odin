@@ -17,6 +17,7 @@ package scriptgen
 
 import decl "godot:decl"
 
+import "core:fmt"
 import "core:odin/ast"
 import "core:odin/parser"
 import "core:odin/tokenizer"
@@ -52,6 +53,8 @@ lint_handles :: proc(path, src: string, script_structs: map[string]bool) {
     if alias == "" {
         return
     } // no godot import — no engine calls to misuse
+
+    lint_embedded_class_structs(path, &file, alias)
 
     st := Lint_State {
         path   = path,
@@ -179,6 +182,129 @@ lint_visit :: proc(node: ^ast.Node) -> bool {
                 id.name,
                 sname,
                 id.name,
+            )
+        }
+    }
+
+    return true
+}
+
+// The `gd.<Class>_Class` structs are opaque markers that give the type checker the
+// engine class hierarchy; a class handle is a pointer to one. A struct that embeds
+// a marker with `using` (or `#subtype`) becomes a subtype of it, so a pointer to
+// that struct converts implicitly to the class handle although it points at script
+// memory, which the engine would then read as an object. A plain field of a marker
+// type holds nothing. Both are refused; a pointer to a marker is the handle itself.
+@(private = "file")
+Embed_Lint :: struct {
+    path:  string,
+    alias: string,
+    names: map[^ast.Struct_Type]string, // top-level struct literal -> declared name
+}
+
+lint_embedded_class_structs :: proc(path: string, file: ^ast.File, alias: string) {
+    st := Embed_Lint {
+        path  = path,
+        alias = alias,
+        names = make(map[^ast.Struct_Type]string, context.temp_allocator),
+    }
+
+    for d in file.decls {
+        vd, ok := d.derived.(^ast.Value_Decl)
+
+        if !ok || len(vd.names) != 1 || len(vd.values) != 1 {
+            continue
+        }
+
+        lit, is_struct := vd.values[0].derived.(^ast.Struct_Type)
+        id, named := vd.names[0].derived.(^ast.Ident)
+
+        if is_struct && named {
+            st.names[lit] = id.name
+        }
+    }
+
+    context.user_ptr = &st
+
+    for d in file.decls {
+        ast.inspect(d, embed_lint_visit)
+    }
+
+    context.user_ptr = nil
+}
+
+@(private = "file")
+embed_lint_visit :: proc(node: ^ast.Node) -> bool {
+    if node == nil {
+        return false
+    }
+
+    lit, is_struct := node.derived.(^ast.Struct_Type)
+
+    if !is_struct || lit.fields == nil {
+        return true
+    }
+
+    st := cast(^Embed_Lint)context.user_ptr
+
+    for field in lit.fields.list {
+        if field.type == nil {
+            continue
+        }
+
+        sel, is_sel := field.type.derived.(^ast.Selector_Expr)
+
+        if !is_sel || sel.field == nil {
+            continue
+        }
+
+        pkg, is_pkg := sel.expr.derived.(^ast.Ident)
+
+        if !is_pkg || pkg.name != st.alias || !engine_class_struct(sel.field.name) {
+            continue
+        }
+
+        owner := st.names[lit] or_else "an anonymous struct"
+        field_name := "_"
+
+        if len(field.names) > 0 {
+            if id, named := field.names[0].derived.(^ast.Ident); named {
+                field_name = id.name
+            }
+        }
+
+        class := sel.field.name[:len(sel.field.name) - len("_Class")]
+        suggestion := fmt.tprintf(
+            "Hold the object in a handle field instead (`%s: %s.%s`)",
+            strings.to_lower(class, context.temp_allocator),
+            st.alias,
+            class,
+        )
+
+        if .Using in field.flags || .Subtype in field.flags {
+            error_at(
+                Loc{st.path, field.pos.line},
+                "%s: the field `%s` embeds %s.%s, the marker struct of the engine class %s. Marker structs only carry the class hierarchy for the type checker: embedding one makes a pointer to %s convert to the handle %s.%s although it does not point at an engine object. %s",
+                owner,
+                field_name,
+                st.alias,
+                sel.field.name,
+                godot_class_name(class),
+                owner,
+                st.alias,
+                class,
+                suggestion,
+            )
+        } else {
+            error_at(
+                Loc{st.path, field.pos.line},
+                "%s: the field `%s` has the type %s.%s, the marker struct of the engine class %s. Marker structs only carry the class hierarchy for the type checker and hold no object. %s",
+                owner,
+                field_name,
+                st.alias,
+                sel.field.name,
+                godot_class_name(class),
+                suggestion,
             )
         }
     }

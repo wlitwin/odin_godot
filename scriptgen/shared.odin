@@ -289,6 +289,11 @@ verify_shared_file :: proc(path, src: string, queue: ^[dynamic]string) {
         return // unparseable — `odin build` reports it properly; don't double-print
     }
 
+    // A shared struct that embeds an engine class marker struct is refused as in a module.
+    if alias := godot_import_alias(&file); alias != "" {
+        lint_embedded_class_structs(path, &file, alias)
+    }
+
     // 3. Imports: collections and other shared packages only.
     file_dir := dir_of(path)
 

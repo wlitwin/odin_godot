@@ -682,3 +682,49 @@ pointer, as before.
   unrelated classes, and getters that return a non-handle, an unrelated class or a
   base class for a typed export.
 - `cast_class` and `vcall` handle arguments against live objects: `tests/godot_lifetimes`.
+
+## Class table — 2026-12-03
+
+bindgen writes `godot/class_table.gen.json` beside the generated package. It lists
+every engine class, Object and RefCounted included, sorted by handle name, one
+class per line:
+
+```json
+{"name": "Node2d", "godot": "Node2D", "parent": "Canvas_Item"},
+```
+
+`name` is the handle in the `godot` package, `godot` is the engine's class name,
+and `parent` is the parent's handle name (`""` for Object only). A top-level
+`"format": 1` versions the shape; a reader refuses a format it does not know.
+
+scriptgen's class index (`scriptgen/classes.odin`) reads this table instead of
+parsing `godot.gen.odin`, `Variant.odin` and each class file's `__class_name` line
+as text. A missing root, an unreadable or malformed table, an unknown format, a
+duplicate or case-folded duplicate class, an unlisted parent, a parent cycle, or a
+root count other than one stops scriptgen with a message naming the table; it
+does not fall back to a guessed base class.
+
+### `upstream/bindgen/views/class_table.odin` (new)
+- `class_table` builds the sorted rows from `graph.engine_classes`. The graph
+  resolves Object's missing parent to Object itself; the table writes `""`.
+- `class_table_json` writes the JSON. Every name must be an identifier, so no
+  name needs escaping; bindgen exits with an error otherwise.
+
+### `upstream/bindgen/gen.odin`
+- `codegen_class_table` writes `godot/class_table.gen.json` in both the
+  single-job and the thread-pool paths.
+
+### `Makefile`
+- `generate` removes and publishes `class_table.gen.json` with the `*.gen.odin`
+  files; `clean` removes the upstream copy. `upstream/.gitignore` ignores the
+  upstream copy like the generated Odin files.
+
+### Verification
+- Regenerating from the Godot 4.7.1 `extension_api.json` leaves every
+  `godot/*.gen.odin` byte-identical and adds the table: 1,036 classes, 103,783
+  bytes. Each row's parent matches the `using` edge of its `_Class` struct in
+  `godot.gen.odin` (Object and RefCounted in `Variant.odin`), and each Godot name
+  matches the class file's `__class_name` line (1,036 of 1,036).
+- `tests/scriptgen/run.sh` pins the failures: a missing table, truncated JSON,
+  another format, an unlisted parent, two roots, and no `godot:` root at all;
+  and that the checked-in table derives `Area2D` from `owner: gd.Area2d`.

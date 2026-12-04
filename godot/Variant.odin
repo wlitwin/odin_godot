@@ -158,26 +158,40 @@ Ref_Counted :: ^Ref_Counted_Class
 // `type_is_subtype_of` is reflexive, and `type_elem_type` of a non-pointer is the type
 // itself, so the expression is valid for every T.
 
-// type_info_is_class_handle is the runtime-reflection form of the test above. Class
+// type_info_is_class_handle is the runtime-reflection form of the test above, made
+// exact: the pointer's element must be one of this package's class structs. Class
 // handles and `^Script_Struct` are both pointers to structs, so reflection code that
-// classifies fields asks this instead of "is it a pointer to a struct". It follows the
-// single `using` field of each class struct up to `Object_Class`.
+// classifies fields asks this instead of "is it a pointer to a struct". A pointer to a
+// struct declared elsewhere that embeds a class struct passes the `where` test above
+// but is not a handle; see type_info_embedded_class_struct.
 type_info_is_class_handle :: proc "contextless" (ti: ^runtime.Type_Info) -> bool {
     if ti == nil {
         return false
     }
 
     p, is_ptr := runtime.type_info_base(ti).variant.(runtime.Type_Info_Pointer)
+    return is_ptr && type_info_is_class_struct(p.elem)
+}
 
-    if !is_ptr || p.elem == nil {
-        return false
-    }
-
-    cur := p.elem
+// type_info_is_class_struct reports whether `ti` is `Object_Class` or a `<Name>_Class`
+// struct of this package, following the single `using` field of each class struct up
+// to `Object_Class`.
+type_info_is_class_struct :: proc "contextless" (ti: ^runtime.Type_Info) -> bool {
+    cur := ti
 
     for _ in 0 ..< 64 {
+        if cur == nil {
+            return false
+        }
+
         if cur.id == typeid_of(Object_Class) {
             return true
+        }
+
+        named, is_named := cur.variant.(runtime.Type_Info_Named)
+
+        if !is_named || named.pkg != "godot" || !type_name_has_class_suffix(named.name) {
+            return false
         }
 
         st, is_st := runtime.type_info_base(cur).variant.(runtime.Type_Info_Struct)
@@ -190,6 +204,65 @@ type_info_is_class_handle :: proc "contextless" (ti: ^runtime.Type_Info) -> bool
     }
 
     return false
+}
+
+// type_info_embedded_class_struct finds a class struct that the struct `ti` (declared
+// outside this package) embeds with `using`, directly or through a `using` field of
+// its own. Such a struct converts implicitly to that class handle although it is no
+// engine object, so registration refuses it. `ti` may also be a pointer to, or a
+// fixed array of, such a struct. Returns the embedded class struct's type info.
+type_info_embedded_class_struct :: proc "contextless" (ti: ^runtime.Type_Info) -> (^runtime.Type_Info, bool) {
+    cur := ti
+
+    for _ in 0 ..< 2 {
+        if cur == nil {
+            return nil, false
+        }
+
+        #partial switch v in runtime.type_info_base(cur).variant {
+        case runtime.Type_Info_Array:
+            cur = v.elem
+        case runtime.Type_Info_Pointer:
+            cur = v.elem
+        }
+    }
+
+    return embedded_class_struct_of(cur, 0)
+}
+
+@(private = "file")
+embedded_class_struct_of :: proc "contextless" (ti: ^runtime.Type_Info, depth: int) -> (^runtime.Type_Info, bool) {
+    if ti == nil || depth >= 16 || type_info_is_class_struct(ti) {
+        return nil, false
+    }
+
+    st, is_st := runtime.type_info_base(ti).variant.(runtime.Type_Info_Struct)
+
+    if !is_st {
+        return nil, false
+    }
+
+    for i in 0 ..< int(st.field_count) {
+        if !st.usings[i] {
+            continue
+        }
+
+        if type_info_is_class_struct(st.types[i]) {
+            return st.types[i], true
+        }
+
+        if found, ok := embedded_class_struct_of(st.types[i], depth + 1); ok {
+            return found, true
+        }
+    }
+
+    return nil, false
+}
+
+@(private = "file")
+type_name_has_class_suffix :: proc "contextless" (name: string) -> bool {
+    SUFFIX :: "_Class"
+    return len(name) > len(SUFFIX) && name[len(name) - len(SUFFIX):] == SUFFIX
 }
 
 Some_Packable :: union {

@@ -179,9 +179,11 @@ package scripts
 Coin :: struct { owner: gd.Area2d }     // registers as Area2D
 ```
 
-The base falls back to `Node` only where the handle can't be placed (no
-`-godot:` root, or a type that isn't a ClassDB class), and the check stays silent
-in exactly those cases.
+scriptgen reads the engine classes from `godot/class_table.gen.json`, the class
+table generated with the bindings, under the `-godot:` root the build scripts
+pass. If it cannot read that table, the build stops with an error that names it.
+The base falls back to `Node` only for an owner type that isn't a ClassDB class,
+and the check stays silent in that case.
 
 ### Class handles
 
@@ -205,6 +207,16 @@ The compiler applies these rules:
   `gdext.ObjectPtr` back to a handle is an explicit cast.
 - A script struct pointer such as `self` converts to no handle; pass
   `self.owner`.
+
+A handle is a pointer to an opaque marker struct: `gd.Label` is
+`^gd.Label_Class`. The marker structs only carry the class hierarchy for the
+compiler, so a message about a wrong handle names them:
+`Cannot assign value 'l' of type '^Label_Class' to '^Node2d_Class'` means a
+`gd.Label` was passed where a `gd.Node2d` is required. Never embed a marker
+struct in your own struct. With `using`, a pointer to that struct would convert
+to the handle although it points at script memory. scriptgen refuses any struct
+field whose type is a marker struct, and script registration refuses a field
+that holds one or points at a struct that embeds one.
 
 `gd.get_node`, `gd.get_parent`, `gd.first_in_group` and `gd.instantiate` return
 `gd.Node`. To look a node up as a derived class, use

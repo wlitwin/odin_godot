@@ -1746,9 +1746,9 @@ parse_script :: proc(path, src: string) -> (Script, bool) {
     // calls Node2D methods), so the rule is ancestry, not equality.
     //
     // With no marker the base is DERIVED from the handle instead of defaulting to
-    // "Node": one declaration, not two. The "Node" fallback survives for a handle
-    // the engine class index can't place (no -godot: root, a non-ClassDB type),
-    // which is exactly the pre-existing behaviour for those files.
+    // "Node": one declaration, not two. The "Node" fallback remains for an owner
+    // type the class table doesn't list (a non-ClassDB type); a missing or broken
+    // class table stops scriptgen instead (classes.odin).
     {
         owner_handle := ""
 

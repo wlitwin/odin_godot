@@ -335,6 +335,10 @@ walk_members :: proc(info: Class_Info, st: runtime.Type_Info_Struct, base: uintp
         name := prefix == "" ? st.names[i] : strings.concatenate({prefix, st.names[i]})
         tag, has := reflect.struct_tag_lookup(reflect.Struct_Tag(st.tags[i]), "gd")
 
+        if refuse_class_struct_field(info.name, name, st.types[i]) {
+            continue
+        }
+
         // A signal field declares itself by TYPE (gd.Signal0 … Signal4, or the general
         // gd.SignalN) — the tag is OPTIONAL for the arity family and FORBIDDEN for
         // SignalN, so these checks precede the tagged-fields-only skip below.
@@ -364,6 +368,65 @@ walk_members :: proc(info: Class_Info, st: runtime.Type_Info_Struct, base: uintp
             walk_members(info, sub, base + st.offsets[i], sub_prefix, false)
         }
     }
+}
+
+// The `gd.<Class>_Class` structs are opaque markers for the type checker; a class
+// handle is a pointer to one. A field that holds a marker by value, or whose type (or
+// the struct its pointer or array element points at) embeds one with `using`, would
+// make script memory convert to a class handle, so it is refused here as scriptgen
+// refuses it. True when the field was refused.
+@(private = "file")
+refuse_class_struct_field :: proc(cls: cstring, fname: string, fti: ^runtime.Type_Info) -> bool {
+    class_ti := fti
+    by_value := gd.type_info_is_class_struct(fti)
+
+    if !by_value {
+        embedded, embeds := gd.type_info_embedded_class_struct(fti)
+
+        if !embeds {
+            return false
+        }
+
+        class_ti = embedded
+    }
+
+    class_name := "Object_Class"
+
+    if named, is_named := class_ti.variant.(runtime.Type_Info_Named); is_named {
+        class_name = named.name
+    }
+
+    handle := class_name[:len(class_name) - len("_Class")]
+    name_c, _ := pool_cstr(fname)
+    msg: cstring
+    ok: bool
+
+    if by_value {
+        msg, ok = pool_cstr(
+            "the field has the type gd.",
+            class_name,
+            ", the marker struct of an engine class. Marker structs only carry the class hierarchy for the type checker and are never embedded; hold the object in a handle field (gd.",
+            handle,
+            ") instead",
+        )
+    } else {
+        msg, ok = pool_cstr(
+            "the field's type embeds gd.",
+            class_name,
+            ", the marker struct of an engine class, so script memory would pass as a gd.",
+            handle,
+            " handle. Marker structs are never embedded; hold the object in a handle field (gd.",
+            handle,
+            ") instead",
+        )
+    }
+
+    if !ok {
+        msg = "the field's type embeds a gd.*_Class marker struct of an engine class; hold the object in a handle field instead"
+    }
+
+    record_error(cls, name_c, msg)
+    return true
 }
 
 // A plain embed can produce two members with the same registered name (a top-level
