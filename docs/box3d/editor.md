@@ -45,17 +45,26 @@ stable ID when created in the editor. Godot saves it in the scene or Resource.
 Renaming, reordering, or reparenting a node keeps its ID. Loaded IDs are preserved;
 runtime code that constructs authoring data still supplies explicit keys.
 
-Select objects in the Scene tree and choose **Duplicate Box3D selection** from
-the right-click menu, the Inspector, or **Project > Tools > Box3D: duplicate
-selection**. Include connected bodies and their joints or characters in the same
-selection. The copies get new identities, and their internal body references
-follow the copied bodies. References to bodies outside the selection keep their
-original targets. A whole-World copy gets a new namespace and retains its local
-keys. Godot's generic Duplicate command copies stored IDs unchanged; use the
-Box3D action for these authoring graphs.
+Use Godot's own **Duplicate** (Ctrl+D, Cmd+D on macOS), **Copy** and **Paste**,
+or instance a scene again. When a node enters the edited scene with an ID that
+its World already uses, the plugin gives the new node its own ID; the node that
+was already there keeps its ID and every reference to it. Include connected
+bodies and their joints or characters in the same duplicate, and the copied
+joints and characters follow the copied bodies. References to bodies outside the
+selection keep their original targets. A whole-World copy gets a new namespace
+and retains its local keys. Undo removes the copies; redo restores them with the
+same new IDs.
 
-Body copies keep shared shape Resources. Shapes marked **Local To Scene** retain
-private copies, with sharing preserved inside the copied World graph. To copy a
+Cut and paste moves a node without copying it, so it keeps its ID. Opening,
+switching to, or reloading a scene never changes saved IDs, even when the saved
+scene repeats one; validation reports the repeat instead. A copied scene instance
+whose children repeat IDs, such as a second copy of a group scene inside one
+World, can store new IDs only with **Editable Children**: the Output panel names
+the instance, and its copies get new IDs as soon as you enable it.
+
+Body copies keep shared shape Resources. Shapes marked **Local To Scene** become
+private to the copies, with sharing preserved inside one copied group; copies
+inside a closed scene instance keep the Resources that instance provides. To copy a
 shape within one body, use **Duplicate shape** in that body's Inspector. This
 creates a separate Resource and ID for the new slot. Equivalent geometry still
 deduplicates in the shared baker.
@@ -66,15 +75,62 @@ its World or standalone component scene. Colliding or ambiguous IDs are refused
 before anything changes. IDs are stored separately from ordinary Inspector
 parameters so native reset/paste cannot bypass this reference update.
 
-Undo restores the exact IDs, references, Resource assignments, and hierarchy;
-redo reuses the same generated identities. Instanced and inherited scenes retain
-their overrides when saved. Enable **Editable Children** before editing internal
-instance IDs, or edit the source scene. The scene root itself cannot be duplicated;
-instance it beneath a parent scene to copy the whole World. Unowned authoring
-children must become part of the saved scene before duplication.
+Undo restores the exact IDs and references of a rekey. Instanced and inherited
+scenes retain their overrides when saved. Enable **Editable Children** before
+editing internal instance IDs, or edit the source scene. Godot cannot duplicate
+the scene root; instance the scene beneath a parent scene to copy the whole
+World. Nodes added without an owner are not saved, so they keep the IDs they
+were given.
 
 These identity controls work before the Odin tool module is built. The tool
 bridge is needed for shared baking and geometry previews.
+
+## Drag shapes in the viewport
+
+Select a body to show handles for its shapes, as Godot shows them for a
+collision shape:
+
+- A box has a handle on each face. Dragging a face moves that face and keeps
+  the opposite one in place; hold **Alt** to resize both sides about the center.
+- A sphere has a radius handle.
+- A capsule has a radius handle beside its middle and a handle at each end.
+  Dragging an end moves that end only; hold **Alt** to lengthen both ends.
+- A shape placed away from its body's origin has a center handle that moves it
+  within the body, in the plane facing the camera. A shape centered on the
+  origin has none, so clicks there still select and move the body; offset it
+  with a one-sided face drag or its **Local Pose** first.
+
+Each drag is one undoable edit of the shape Resource's **Local Pose** and size
+fields, the same fields the Inspector shows. A Resource shared by several bodies
+changes for all of them. Rotate a shape and set its **Scale** in the Inspector.
+Handles appear without the Odin tool module; the collision outline needs it.
+Bodies inside a closed scene instance show no handles.
+
+## Keep visuals and collision the same size
+
+A body's Inspector compares its box, sphere and capsule shapes with its
+**BoxMesh**, **SphereMesh** and **CapsuleMesh** visuals. Shapes pair with visuals
+in order: the first such shape slot with the first such `MeshInstance3D` below
+the body in the Scene tree. Visuals below another body or World, below a plain
+`Node`, or set to **Top Level** do not follow the body and are not paired.
+
+The Inspector says whether each pair matches. **Fit visual to shape** resizes each
+visual's mesh and places the visual on its shape, keeping the visual's own scale.
+**Fit shape to visual** resizes and places each shape to match its visual. Both
+are single undoable edits. A mesh or shape Resource shared with other bodies
+changes for them too. Nothing is kept in step automatically, so a visual can
+differ from its collision on purpose. Mirrored or skewed visual transforms, and
+spheres or capsules with non-uniform scale, cannot be fitted and are reported.
+
+## Name collision layers
+
+A shape's **Category Bits** (the layers it is on) and **Mask Bits** (the layers it
+collides with) use Godot's 3D physics layer checkboxes, as Godot's own physics
+bodies do. Name the layers in **Project Settings → Layer Names → 3D Physics**; the
+checkboxes and their menu show those names. A character configuration's filter
+uses the same checkboxes. Layer 1 is bit 1, layer 2 is bit 2, layer 3 is bit 4,
+and so on. Values outside the 32 layers are reported rather than truncated; the
+Odin definitions can still use Box3D's full 64-bit filters.
 
 ## Keep editing through validation errors
 

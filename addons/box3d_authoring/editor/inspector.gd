@@ -25,12 +25,7 @@ func _parse_begin(object: Object) -> void:
 	if object is Box3DJoint3D: panel.add_child(Box3DJointControl.new(controller, object))
 	panel.add_child(Box3DSetupControl.new(controller))
 	var output:=Box3DResultView.new();panel.add_child(output)
-	if object is Node and not Box3DEditorIdentity.kind(object).is_empty():
-		var duplicate := Button.new();duplicate.text="Duplicate Box3D selection";panel.add_child(duplicate)
-		duplicate.tooltip_text="Duplicate the selected nodes with new identities and matching internal references. Shared shape Resources stay shared."
-		duplicate.pressed.connect(func():
-			var result: Dictionary = controller.duplicate_selection()
-			output.show_result(result, "Duplicated selection."))
+	if object is Box3DBody3D: panel.add_child(Box3DVisualFitControl.new(controller, object))
 	if object is Box3DBody3D and not object.shapes.is_empty():
 		var row := HBoxContainer.new();panel.add_child(row)
 		var slots := OptionButton.new();slots.size_flags_horizontal=Control.SIZE_EXPAND_FILL;row.add_child(slots)

@@ -27,17 +27,19 @@ launches use **Build Odin Scripts** and normal save-time rebuilding.
 
 Open `content/world.tscn` and select **Crate**. Move it higher or rotate it.
 In its shape Resource, change friction, restitution or density. Its **Visual**
-child supplies appearance; its shape Resource supplies collision. Keep their
-dimensions consistent.
+child supplies appearance; its shape Resource supplies collision. Drag the
+shape's face handles in the viewport to resize the collision box, then choose
+**Fit visual to shape** in the Inspector to resize the visual to match. The
+Inspector reports whether they match; they may also differ on purpose.
 
 Select a body and choose **Install tools and build** to enable collision
 previews and **Validate physics**. Runtime physics does not require this editor
 module.
 
-Use **Duplicate Box3D selection** to add another crate, move it apart from the
-first, then play. The new crate receives a saved ID and automatically gets a
-physics body and visual binding. The Space action still targets the original
-Crate node.
+Press **Ctrl+D** (**Cmd+D** on macOS) to add another crate, move it apart from
+the first, then play. The new crate receives its own saved ID and automatically
+gets a physics body and visual binding. The Space action still targets the
+original Crate node.
 
 ## 3. Read the game loop
 

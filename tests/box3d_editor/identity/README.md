@@ -4,10 +4,14 @@ Run `nix develop --command bash tests/box3d_editor/identity/run.sh` from the
 repository root. The runner preserves an isolated project and its logs.
 
 The real editor creates objects, saves/reloads their generated IDs, duplicates
-connected selections, rekeys references, copies shape slots, and exercises
-undo/redo across plugin disable/re-enable. It verifies shared and local-to-scene
-Resources, instanced and inherited scene overrides, Inspector controls, collision
-rejection, unowned-child refusal, standalone components, and external Resource
+connected selections with Godot's own Duplicate shortcut, rekeys references,
+copies shape slots, and exercises undo/redo across plugin disable/re-enable. It
+verifies that copies get new IDs while originals keep theirs, that cut and paste
+keeps an ID and a second paste does not, and that opening, switching to and
+reloading a scene with repeated saved IDs changes nothing. It covers shared and
+local-to-scene Resources, instanced and inherited scene overrides, closed
+instances that get new IDs once Editable Children is on, Inspector controls,
+collision rejection, unowned nodes, standalone components, and external Resource
 saving. A separate runtime process reloads the saved results.
 
 The shared Odin baker then consumes the actual before/after editor definitions.

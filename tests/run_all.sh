@@ -412,6 +412,9 @@ TESTS=(
     "box3dstarter|BOX3D_STARTER_OK|tests/box3d_starter/run.sh||native"
     "box3dsetup|BOX3D_SETUP_OK|tests/box3d_editor/setup/run.sh||native"
     "box3djoints|BOX3D_JOINTS_OK|tests/box3d_editor/joints/run.sh||native"
+    # Real editor: named 3D physics layer fields, viewport shape handles, and
+    # fitting primitive visuals and shapes to each other, with reload and bake.
+    "box3dshapes|BOX3D_SHAPES_OK|tests/box3d_editor/shapes/run.sh||native"
     "box3dpreviewpure|BOX3D_PREVIEW_PURE_OK|tests/box3d_editor/preview/pure.sh||native"
     "kitboot|KITBOOT_OK|tests/kitboot/run.sh||native"
     # The kit's SCALE benchmark — delta/join/save CPU+bytes+memory at

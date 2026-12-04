@@ -8,6 +8,7 @@ var redraw_count := 0
 var last_status: Dictionary = {}
 var _frame := -1
 var _contexts: Dictionary = {}
+var _drags: Dictionary = {} # gizmo -> shape values when its current drag started
 
 func _init(value: Box3DEditorServices = null, owner: EditorPlugin = null) -> void:
 	services = value
@@ -32,6 +33,10 @@ func _redraw(gizmo: EditorNode3DGizmo) -> void:
 	gizmo.clear()
 	redraw_count += 1
 	var node := gizmo.get_node_3d()
+	_draw_preview(gizmo, node)
+	if node is Box3DBody3D: _add_shape_handles(gizmo, node)
+
+func _draw_preview(gizmo: EditorNode3DGizmo, node: Node3D) -> void:
 	var world := world_of(node)
 	if world == null:
 		last_status = {"ok": false, "error": "MissingWorld"}
@@ -68,10 +73,20 @@ func _redraw(gizmo: EditorNode3DGizmo) -> void:
 			handles.insert(0, anchors.a); ids.insert(0, 0)
 		gizmo.add_handles(handles, get_material("box3d_anchor_handles", gizmo), ids)
 
-func _get_handle_name(_gizmo: EditorNode3DGizmo, id: int, _secondary: bool) -> String:
+# Shape handles do not need the preview tools: they edit authored values only.
+func _add_shape_handles(gizmo: EditorNode3DGizmo, body: Box3DBody3D) -> void:
+	if not is_instance_valid(controller): return
+	if not Box3DEditorIdentity.editable(body, controller.get_editor_interface().get_edited_scene_root()): return
+	var handles := Box3DEditorShapeHandles.handles(body)
+	if not handles.points.is_empty(): gizmo.add_handles(handles.points, get_material("box3d_anchor_handles", gizmo), handles.ids)
+
+func _get_handle_name(gizmo: EditorNode3DGizmo, id: int, _secondary: bool) -> String:
+	if gizmo.get_node_3d() is Box3DBody3D: return Box3DEditorShapeHandles.handle_name(id)
 	return "Anchor A" if id == 0 else "Anchor B"
 
 func _get_handle_value(gizmo: EditorNode3DGizmo, id: int, _secondary: bool) -> Variant:
+	var body := gizmo.get_node_3d() as Box3DBody3D
+	if body != null: return Box3DEditorShapeHandles.snapshot(body, id)
 	var joint := gizmo.get_node_3d() as Box3DJoint3D
 	if joint == null: return null
 	var property := Box3DEditorJoints.handle_property(joint, id)
@@ -79,9 +94,19 @@ func _get_handle_value(gizmo: EditorNode3DGizmo, id: int, _secondary: bool) -> V
 	return {"mode": joint.frame_mode, "property": property, "value": joint.get(property)}
 
 func _set_handle(gizmo: EditorNode3DGizmo, id: int, _secondary: bool, camera: Camera3D, screen_pos: Vector2) -> void:
-	var joint := gizmo.get_node_3d() as Box3DJoint3D
-	if joint == null or not is_instance_valid(controller): return
+	if not is_instance_valid(controller): return
 	var root := controller.get_editor_interface().get_edited_scene_root()
+	var body := gizmo.get_node_3d() as Box3DBody3D
+	if body != null:
+		if not Box3DEditorIdentity.editable(body, root): return
+		if not _drags.has(gizmo): _drags[gizmo] = Box3DEditorShapeHandles.snapshot(body, id)
+		var values := Box3DEditorShapeHandles.drag(body, id, camera, screen_pos, _drags[gizmo], Input.is_key_pressed(KEY_ALT))
+		if values.is_empty(): return
+		Box3DEditorShapeHandles.apply(_drags[gizmo].shape, values)
+		_refresh_shape(body, _drags[gizmo].shape)
+		return
+	var joint := gizmo.get_node_3d() as Box3DJoint3D
+	if joint == null: return
 	if not Box3DEditorIdentity.editable(joint, root): return
 	var change := Box3DEditorJoints.drag_value(joint, id, camera, screen_pos, root)
 	if change.is_empty(): return
@@ -94,9 +119,27 @@ func _refresh_anchor(joint: Box3DJoint3D) -> void:
 	var world := world_of(joint)
 	if world != null: world.update_gizmos()
 
+# Redraws every body that uses the edited Resource, and its World.
+func _refresh_shape(body: Box3DBody3D, shape: Box3DShape3D) -> void:
+	invalidate()
+	body.update_gizmos()
+	var world := world_of(body)
+	if world == null: return
+	world.update_gizmos()
+	for node in Box3DEditorIdentity._nodes(world, true):
+		if node != body and node is Box3DBody3D and node.shapes.has(shape): node.update_gizmos()
+
 func _commit_handle(gizmo: EditorNode3DGizmo, _id: int, _secondary: bool, restore: Variant, cancel: bool) -> void:
+	if not is_instance_valid(controller): return
+	var body := gizmo.get_node_3d() as Box3DBody3D
+	if body != null:
+		_drags.erase(gizmo)
+		if not restore is Dictionary or restore.is_empty(): return
+		Box3DEditorShapeHandles.commit(body, restore, cancel, controller.get_undo_redo(), controller.get_editor_interface().get_edited_scene_root())
+		_refresh_shape(body, restore.shape)
+		return
 	var joint := gizmo.get_node_3d() as Box3DJoint3D
-	if joint == null or not restore is Dictionary or not is_instance_valid(controller): return
+	if joint == null or not restore is Dictionary: return
 	if joint.frame_mode != restore.mode: return
 	if cancel:
 		joint.set(restore.property, restore.value)

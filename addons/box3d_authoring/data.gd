@@ -19,6 +19,7 @@ const MAX_BYTES: int = CAPACITY.PROFILE["dto_bytes"]
 const MAX_LINES: int = CAPACITY.PROFILE["debug_lines"]
 const MAX_JSON_BYTES: int = CAPACITY.PROFILE["network_bytes"]
 const MAX_ERRORS := 64
+const MAX_LAYER_BITS := 0xFFFFFFFF
 const EPS := 0.00001
 
 static func issue(errors: Array, path: String, code: String, message: String) -> void:
@@ -33,6 +34,12 @@ static func key(value: String, path: String, errors: Array) -> void:
 		if byte < 32 or byte == 127:
 			issue(errors, path, "Key", "Stable keys cannot contain control characters.")
 			return
+
+# Layer and mask fields use Godot's 32 named 3D physics layers. Values outside
+# them are reported, never truncated or reinterpreted as unsigned bits.
+static func layers(category_bits: int, mask_bits: int, path: String, errors: Array) -> void:
+	if category_bits < 0 or category_bits > MAX_LAYER_BITS or mask_bits < 0 or mask_bits > MAX_LAYER_BITS:
+		issue(errors, path, "Dimension", "Collision layers and masks use the 32 3D physics layers (0 to 4294967295).")
 
 static func scalar(value: float, path: String, errors: Array, nonnegative := false) -> void:
 	if not is_finite(value):

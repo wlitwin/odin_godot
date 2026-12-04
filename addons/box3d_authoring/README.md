@@ -18,12 +18,33 @@ Box3DBoxShape3D, Box3DSphereShape3D, Box3DCapsuleShape3D, Box3DHullShape3D,
 Box3DMeshShape3D and Box3DHeightfieldShape3D. Ordinary .tres/.tscn serialization
 stores exported values/scripts. Nodes never step physics or become rollback state.
 
-Use **Duplicate Box3D selection** in the Scene tree context menu or Inspector to
-copy connected authoring objects. It remaps references to copied bodies, preserves
-shared shape Resources, and supports exact undo/redo. **Duplicate shape** gives a
-body-local shape copy its own Resource and ID. **Stable ID** / **New ID** updates
-incoming references when rekeying a body. These controls do not need the compiled
-Odin tools. Runtime data extraction does not require the editor plugin.
+Godot's own **Duplicate** (Ctrl+D, Cmd+D on macOS), copy/paste and repeated
+instancing are safe: a node that enters the edited scene with an ID already used
+in its World gets a new ID, and the node that was there keeps its ID and its
+references. Joints and characters copied together with their bodies follow the
+copies; a copied World keeps its contents' IDs in its new namespace. Shared shape
+Resources stay shared; Local To Scene shapes become private to the copies. Cut
+and paste keeps IDs, and opening or reloading a scene never changes saved IDs.
+Copies inside a closed scene instance get new IDs once Editable Children is on.
+**Duplicate shape** gives a body-local shape copy its own Resource and ID.
+**Stable ID** / **New ID** updates incoming references when rekeying a body. These
+controls do not need the compiled Odin tools. Runtime data extraction does not
+require the editor plugin.
+
+Select a body to drag its shapes in the viewport: face handles resize a box from
+one side (hold Alt to resize both sides), and sphere, capsule radius and capsule
+end handles resize those shapes; a shape placed away from the body's origin has a
+center handle that moves it within its body.
+Handles edit the shape Resource, so a shared Resource changes for every body that
+uses it, and every drag is one undoable edit. The body's Inspector compares its
+box, sphere and capsule shapes with its BoxMesh, SphereMesh and CapsuleMesh visuals
+(paired in order) and offers **Fit shape to visual** and **Fit visual to shape**.
+Nothing is kept in step automatically, so a visual may differ on purpose.
+
+Shape `category_bits`/`mask_bits` (and a character configuration's) are Godot's
+3D physics layer checkboxes, named in Project Settings → Layer Names → 3D Physics.
+Layer 1 is bit 1, layer 2 is bit 2, layer 3 is bit 4, and so on; scenes store and
+bake the same integer bit fields.
 
 World `box3d_definition()` returns a detached Dictionary; `box3d_definition_json()`
 returns exact Scene_Input JSON using full float precision. Invalid input returns
@@ -48,6 +69,7 @@ velocity, contact creation on add, speculative contacts). See box3d/README.md.
 
 Same resource key on different bodies denotes the same immutable geometry;
 per-instance sensor/material/filter definitions stay separate. Duplicate body or
-per-body resource keys fail. Engine integer filter fields accept nonnegative
-signed64 values; negative mask shortcuts are rejected rather than reinterpreted.
-The Odin definitions can express their full u64 domain directly.
+per-body resource keys fail. Layer and mask fields accept the 32 layers Godot
+names (0 to 4294967295); other values, including negative mask shortcuts, are
+rejected rather than truncated or reinterpreted. The Odin definitions can
+express Box3D's full u64 filter domain directly.

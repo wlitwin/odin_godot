@@ -5,36 +5,40 @@ var services: Box3DEditorServices
 var inspector: Box3DAuthoringInspectorPlugin
 var gizmos: Box3DAuthoringGizmoPlugin
 var importer: Box3DAuthoringArtifactImporter
-var identity_menu: Box3DIdentityContextMenu
 var _preview_history: UndoRedo
+# Authoring nodes that entered the edited scene this frame, checked for copied
+# IDs once the edit that added them has finished.
+var _entered: Array[Node] = []
+var _scene_entered := false
+var _copies_queued := false
+# Copied scene instances whose repeated IDs wait for Editable Children.
+var _closed_copies: Array[WeakRef] = []
 var _setup_elapsed: float = 0.0
 var _tools_ready: bool = false
 func _enter_tree() -> void:
 	services=Box3DEditorServices.new(self)
 	inspector=Box3DAuthoringInspectorPlugin.new(self);gizmos=Box3DAuthoringGizmoPlugin.new(services,self);importer=Box3DAuthoringArtifactImporter.new(services)
 	add_inspector_plugin(inspector);add_node_3d_gizmo_plugin(gizmos);add_import_plugin(importer)
-	identity_menu=Box3DIdentityContextMenu.new(self)
-	add_context_menu_plugin(EditorContextMenuPlugin.CONTEXT_SLOT_SCENE_TREE,identity_menu)
 	add_tool_menu_item("Box3D: setup and status",_install)
-	add_tool_menu_item("Box3D: duplicate selection",_duplicate_selection)
 	add_to_group("box3d_authoring_editor_plugin")
 	get_editor_interface().get_inspector().property_edited.connect(_property_edited)
 	get_undo_redo().version_changed.connect(_refresh_previews)
 	get_tree().tree_changed.connect(_invalidate_previews)
+	get_tree().node_added.connect(_node_added)
 	scene_changed.connect(_preview_scene_changed)
 	call_deferred("_refresh_previews")
 func _exit_tree() -> void:
 	get_editor_interface().get_inspector().property_edited.disconnect(_property_edited)
 	get_undo_redo().version_changed.disconnect(_refresh_previews)
 	get_tree().tree_changed.disconnect(_invalidate_previews)
+	get_tree().node_added.disconnect(_node_added)
 	scene_changed.disconnect(_preview_scene_changed)
 	if is_instance_valid(_preview_history) and _preview_history.version_changed.is_connected(_refresh_previews):
 		_preview_history.version_changed.disconnect(_refresh_previews)
 	_preview_history=null
 	remove_tool_menu_item("Box3D: setup and status")
-	remove_tool_menu_item("Box3D: duplicate selection")
-	remove_context_menu_plugin(identity_menu)
-	identity_menu=null
+	_entered.clear()
+	_closed_copies.clear()
 	remove_import_plugin(importer);remove_node_3d_gizmo_plugin(gizmos);remove_inspector_plugin(inspector)
 	if services!=null:services.dispose()
 	importer=null;gizmos=null;inspector=null;services=null
@@ -64,26 +68,61 @@ func rekey_object(object: Object, key: String) -> Dictionary:
 	var plan := Box3DEditorIdentity.plan_rekey(object, key, get_editor_interface().get_edited_scene_root())
 	return Box3DEditorIdentity.apply_plan(plan, get_undo_redo())
 
-func duplicate_selection() -> Dictionary:
-	return duplicate_nodes(get_editor_interface().get_selection().get_selected_nodes())
+# Godot's Duplicate, paste and instancing add nodes whose stored IDs repeat
+# the originals'. Opening, switching or reloading a scene adds its root as well;
+# those IDs are the saved ones and are left alone.
+func _node_added(node: Node) -> void:
+	if node == get_editor_interface().get_edited_scene_root(): _scene_entered = true
+	elif not Box3DEditorIdentity.kind(node).is_empty(): _entered.append(node)
+	else: return
+	if not _copies_queued:
+		_copies_queued = true
+		call_deferred("_check_copies")
 
-func duplicate_nodes(nodes: Array) -> Dictionary:
-	var selected: Array[Node] = []
-	for node in nodes:
-		if not node is Node or not is_instance_valid(node):
-			return {"ok": false, "error": "Select live nodes from the edited scene."}
-		selected.append(node)
-	var selection := get_editor_interface().get_selection()
-	var plan := Box3DEditorIdentity.plan_duplicate(selected, get_editor_interface().get_edited_scene_root())
-	var result := Box3DEditorIdentity.apply_plan(plan, get_undo_redo())
-	if result.get("ok", false) and result.get("changed", false):
-		selection.clear()
-		for node in result.nodes: selection.add_node(node)
-	return result
+func _check_copies() -> void:
+	_copies_queued = false
+	var nodes := _entered.duplicate()
+	_entered.clear()
+	var opened := _scene_entered
+	_scene_entered = false
+	if not opened: give_copies_new_ids(nodes)
 
-func _duplicate_selection() -> void:
-	var result := duplicate_selection()
-	if not result.get("ok", false): push_warning(String(result.error))
+func give_copies_new_ids(nodes: Array) -> Dictionary:
+	var root := get_editor_interface().get_edited_scene_root()
+	var plan := Box3DEditorIdentity.plan_copies(nodes, root)
+	if not plan.get("ok", false):
+		push_warning("Box3D: " + String(plan.error))
+		return plan
+	Box3DEditorIdentity.apply_copies(plan)
+	var instances: Array[Node] = []
+	for node in plan.closed:
+		var instance: Node = node.owner
+		while instance.owner != root and instance.owner != null: instance = instance.owner
+		if not instances.has(instance): instances.append(instance)
+	for instance in instances:
+		_closed_copies.append(weakref(instance))
+		push_warning("Box3D: '%s' repeats IDs that are already used in its World. Enable Editable Children on it to give its copies new IDs." % root.get_path_to(instance))
+	return plan
+
+# Gives the copies inside an instance new IDs once Editable Children is on.
+func _check_closed_copies() -> void:
+	if _closed_copies.is_empty(): return
+	var root := get_editor_interface().get_edited_scene_root()
+	var waiting: Array[WeakRef] = []
+	var ready: Array[Node] = []
+	for reference in _closed_copies:
+		var instance: Node = reference.get_ref()
+		if instance == null or root == null or not root.is_ancestor_of(instance): continue
+		if root.is_editable_instance(instance): ready.append(instance)
+		else: waiting.append(reference)
+	_closed_copies = waiting
+	for instance in ready: give_copies_new_ids(Box3DEditorIdentity._nodes(instance))
+
+func fit_shapes_to_visuals(body: Box3DBody3D) -> Dictionary:
+	return Box3DEditorIdentity.apply_plan(Box3DEditorVisualFit.plan_fit_shapes(body, get_editor_interface().get_edited_scene_root()), get_undo_redo())
+
+func fit_visuals_to_shapes(body: Box3DBody3D) -> Dictionary:
+	return Box3DEditorIdentity.apply_plan(Box3DEditorVisualFit.plan_fit_visuals(body, get_editor_interface().get_edited_scene_root()), get_undo_redo())
 
 func duplicate_shape(body: Box3DBody3D, index: int) -> Dictionary:
 	var plan := Box3DEditorIdentity.plan_duplicate_shape(body, index, get_editor_interface().get_edited_scene_root())
@@ -97,6 +136,9 @@ func _preview_scene_changed(_root: Node) -> void:
 	_refresh_previews()
 func _refresh_previews() -> void:
 	_invalidate_previews()
+	if is_inside_tree():
+		_check_closed_copies()
+		get_tree().call_group("box3d_visual_fit", "refresh")
 	var root:=get_editor_interface().get_edited_scene_root()
 	if root==null:
 		if is_instance_valid(_preview_history) and _preview_history.version_changed.is_connected(_refresh_previews):

@@ -9,8 +9,11 @@ extends Resource
 @export var density: float = 1.0
 @export var friction: float = 0.5
 @export var restitution: float = 0.0
-@export var category_bits: int = 1
-@export var mask_bits: int = 4294967295
+## Layers this shape is on (Box3D category bits). Names come from Project
+## Settings → Layer Names → 3D Physics.
+@export_flags_3d_physics var category_bits: int = 1
+## Layers this shape collides with (Box3D mask bits).
+@export_flags_3d_physics var mask_bits: int = 4294967295
 @export var group_index: int = 0
 @export var is_sensor: bool = false
 @export var enable_sensor_events: bool = true
@@ -48,8 +51,7 @@ func box3d_shape_definition(path: String, errors: Array, body_type: String, body
 	for field in ["density", "friction", "restitution", "rolling_resistance"]:
 		d.scalar(get(field), path+"."+field, errors, true)
 	var tangent_data := d.vector(tangent_velocity, path+".tangent_velocity", errors)
-	if category_bits < 0 or mask_bits < 0:
-		d.issue(errors, path+".filter", "Dimension", "Godot integer filter fields must be nonnegative; negative values are not reinterpreted as unsigned bits.")
+	d.layers(category_bits, mask_bits, path+".filter", errors)
 	if group_index < -2147483648 or group_index > 2147483647:
 		d.issue(errors, path+".group_index", "Dimension", "Group index must fit signed32.")
 	if kind in ["mesh", "heightfield"]:

@@ -52,7 +52,9 @@ For example, a game could assign the following categories:
 Cargo might accept World, Player, Cargo, and Delivery zone. A delivery sensor
 can accept Cargo while ignoring player bodies. The category names are game
 definitions; Box3D supplies the bit fields rather than a built-in warehouse
-layer scheme.
+layer scheme. In the Godot editor these are 3D physics layers 1 to 4: name them
+in Project Settings → Layer Names → 3D Physics, and a shape's **Category Bits**
+and **Mask Bits** show them as named checkboxes.
 
 Equal nonzero shape group indices override the category/mask decision: a
 positive shared index enables the shape-filter match and a negative shared

@@ -9,7 +9,9 @@ construct the runtime world. This guide assumes you have run
 1. Copy `addons/box3d_authoring` from the SDK into your project's `addons/` directory.
 2. Add a `Box3DWorld3D` node. The editor generates its saved stable ID.
 3. Add `Box3DBody3D` or `Box3DSensor3D` descendants; they also receive IDs.
-4. Assign shape Resources and set rigid poses, dimensions, materials, and filters.
+4. Assign shape Resources and set rigid poses, dimensions, materials, and
+   collision layers. Selected bodies show viewport handles for their shapes, and
+   the Inspector can fit primitive shapes and visuals to each other.
 5. Validate the complete definition before constructing a runtime world. The
    optional [editor tools](editor.md) report field-specific diagnostics.
 
@@ -34,9 +36,10 @@ disabled. Unsupported geometry is rejected rather than approximated silently.
 
 ## Keep identity stable
 
-The editor creates saved keys for worlds, bodies, shapes, characters, and joints;
-use the [identity controls](editor.md#create-and-duplicate-authoring-objects) for
-rekeying and duplication. Runtime construction supplies explicit keys. Renaming a
+The editor creates saved keys for worlds, bodies, shapes, characters, and joints.
+Godot's Duplicate, Copy and Paste give copies their own keys; use the
+[identity controls](editor.md#create-and-duplicate-authoring-objects) for
+rekeying. Runtime construction supplies explicit keys. Renaming a
 presentation node or reordering Resources must not change the logical object ID.
 Duplicate keys, conflicting reused Resource keys, unresolved references, and
 identity collisions fail validation.

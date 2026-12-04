@@ -41,7 +41,7 @@ static func _fail(message: String) -> Dictionary:
 	return {"ok": false, "error": message}
 
 static func _plan(label: String, root: Node, context: Object = null) -> Dictionary:
-	return {"ok": true, "label": label, "root": root, "context": root if context == null else context, "changes": [], "additions": []}
+	return {"ok": true, "label": label, "root": root, "context": root if context == null else context, "changes": []}
 
 static func _change(plan: Dictionary, object: Object, property: StringName, value: Variant) -> void:
 	if object.get(property) != value:
@@ -80,7 +80,7 @@ static func plan_rekey(target: Object, requested: String, root: Node) -> Diction
 			if node != target and node.stable_key == requested: return _fail("That ID is already in use by another " + target_kind + ".")
 			if node.stable_key == old: old_matches += 1
 	if target is Box3DBody3D and not old.is_empty() and old_matches != 1:
-		return _fail("Multiple bodies have the existing ID, so references are ambiguous. Undo the accidental copy and use Duplicate Box3D selection.")
+		return _fail("Multiple bodies have this ID, so references to it are ambiguous. Delete the extra copies, then duplicate the body again with Ctrl+D; new copies get their own IDs.")
 	_change(plan, target, &"stable_key", requested)
 	if target is Box3DBody3D and not old.is_empty():
 		for node in scope:
@@ -105,106 +105,93 @@ static func plan_duplicate_shape(body: Box3DBody3D, index: int, root: Node) -> D
 	_change(plan, body, &"shapes", shapes)
 	return plan
 
-static func discard(plan: Dictionary) -> void:
-	for entry in plan.get("additions", []):
-		if is_instance_valid(entry.node) and entry.node.get_parent() == null: entry.node.free()
-	plan["additions"] = []
+# The namespace an ID must be unique in: Worlds across the edited scene, and
+# bodies, joints and characters within their World (or the scene root when a
+# reusable component is authored without one).
+static func _scope(node: Node, root: Node) -> Node:
+	if node is Box3DWorld3D: return root
+	var world := world_of(node)
+	return world if world != null else root
 
-static func _duplicate_failure(plan: Dictionary, message: String) -> Dictionary:
-	discard(plan)
-	return _fail(message)
+static func _scope_keys(used: Dictionary, node: Node, root: Node) -> Dictionary:
+	var scope := _scope(node, root)
+	if not used.has(scope): used[scope] = {}
+	var object_kind := kind(node)
+	if not used[scope].has(object_kind): used[scope][object_kind] = {}
+	return used[scope][object_kind]
 
-static func plan_duplicate(selected: Array[Node], root: Node) -> Dictionary:
-	if root == null or selected.is_empty(): return _fail("Select the Box3D objects or groups to duplicate in the Scene tree.")
-	var roots: Array[Node] = []
-	for node in selected:
-		if node == root: return _fail("The scene root cannot be duplicated. Instance this scene beneath a parent scene to duplicate the whole World.")
-		if not editable(node, root): return _fail("Edit the selected object's source scene or enable Editable Children first.")
-		var covered := false
-		for other in selected:
-			if other != node and other.is_ancestor_of(node): covered = true; break
-		if not covered and not roots.has(node): roots.append(node)
-	roots.sort_custom(func(a: Node, b: Node): return a.is_greater_than(b) == false)
-	var plan := _plan("Duplicate Box3D selection", root)
-	var pairs: Dictionary = {}
-	var namespaces: Dictionary = {}
-	var world_indexes: Dictionary = {}
-	var body_keys: Dictionary = {}
-	var local_shapes: Dictionary = {}
-	var all_nodes := _nodes(root)
-	if all_nodes.is_empty(): return _fail("The authoring scene exceeds 4096 nodes.")
-	for node in all_nodes:
-		if node is Box3DWorld3D: namespaces[node.stable_key] = true
-	for source in roots:
-		var clone: Node = source.duplicate()
-		if clone == null: return _duplicate_failure(plan, "Godot could not duplicate the selected subtree.")
-		var entry := {"node": clone, "parent": source.get_parent(), "index": source.get_index() + 1, "owners": []}
-		plan.additions.append(entry)
-		var originals := _nodes(source)
-		for original in originals:
-			var copy: Node = clone if original == source else clone.get_node_or_null(source.get_path_to(original))
-			if copy == null: return _duplicate_failure(plan, "The duplicated subtree does not match its source.")
-			pairs[original] = copy
-		clone.name = String(source.name) + "Copy"
-	var found := false
-	for original in pairs:
-		var copy: Node = pairs[original]
-		var object_kind := kind(original)
-		if object_kind.is_empty(): continue
-		found = true
-		if original.owner == null:
-			return _duplicate_failure(plan, "An authoring child has no scene owner and would disappear on save. Make it part of the edited scene before duplicating.")
-		if original is Box3DWorld3D:
-			copy.stable_key = _fresh_unused("world", namespaces)
+# Nodes that just entered the edited scene through an edit (Godot's Duplicate,
+# paste, or another instance of the same scene) and repeat an ID already used in
+# their namespace are copies. Each copy gets a new ID; the node that was already
+# there keeps its ID and every reference to it. Joint and character references
+# follow a copied body only when it was copied in the same edit. Copied Worlds
+# start a new namespace, so their contents keep their IDs. Local-to-scene shapes
+# become private to the copies, still shared among the copies of one edit.
+# Copies inside closed scene instances cannot store new IDs; they are returned
+# in "closed" instead of being changed.
+static func plan_copies(entered: Array, root: Node) -> Dictionary:
+	var plan := _plan("Give copied Box3D objects new IDs", root)
+	plan["closed"] = []
+	if root == null: return plan
+	var copies: Dictionary = {}
+	for node in entered:
+		if not is_instance_valid(node) or not node is Node or kind(node).is_empty(): continue
+		if node.is_queued_for_deletion() or node.owner == null or not root.is_ancestor_of(node): continue
+		copies[node] = true
+	if copies.is_empty(): return plan
+	var all := _nodes(root)
+	if all.is_empty(): return _fail("The authoring scene exceeds 4096 nodes; copied Box3D objects keep their IDs.")
+	var used: Dictionary = {}
+	var users: Dictionary = {}
+	for node in all:
+		if copies.has(node) or node.is_queued_for_deletion() or kind(node).is_empty(): continue
+		_scope_keys(used, node, root)[node.stable_key] = true
+		if node is Box3DBody3D:
+			for shape in node.shapes:
+				if shape != null: users[shape] = true
+	var renamed: Dictionary = {}
+	for node in all:
+		if not copies.has(node): continue
+		var keys := _scope_keys(used, node, root)
+		var key: String = node.stable_key
+		if key.is_empty() or not keys.has(key):
+			keys[key] = true
 			continue
-		var world := world_of(original)
-		if world == null: return _duplicate_failure(plan, "Every duplicated body, joint and character must belong to a World.")
-		if original is Box3DBody3D:
-			# Preserve shared Resources. Local-to-scene Resources instead keep
-			# a private copy, shared consistently within the cloned World graph.
-			if not local_shapes.has(world): local_shapes[world] = {}
-			var copies: Dictionary = local_shapes[world]
+		if not editable(node, root):
+			plan.closed.append(node)
+			continue
+		var value := _fresh_unused(kind(node), keys)
+		_change(plan, node, &"stable_key", value)
+		if node is Box3DBody3D:
+			var scope := _scope(node, root)
+			if not renamed.has(scope): renamed[scope] = {}
+			# Two copies of one body in the same edit leave references alone.
+			renamed[scope][key] = "" if renamed[scope].has(key) else value
+	var private_shapes: Dictionary = {}
+	for node in all:
+		if not copies.has(node) or not editable(node, root): continue
+		var scope := _scope(node, root)
+		var fields: Array[StringName] = []
+		if node is Box3DJoint3D: fields = [&"body_a", &"body_b"]
+		elif node is Box3DCharacterMover3D: fields = [&"exclude_body"]
+		for field in fields:
+			var target: String = renamed.get(scope, {}).get(node.get(field), "")
+			if not target.is_empty(): _change(plan, node, field, target)
+		if node is Box3DBody3D:
+			if not private_shapes.has(scope): private_shapes[scope] = {}
+			var made: Dictionary = private_shapes[scope]
 			var shapes: Array[Box3DShape3D] = []
-			for i in range(original.shapes.size()):
-				var shape: Box3DShape3D = original.shapes[i]
-				if shape == null or not shape.resource_local_to_scene:
+			for shape in node.shapes:
+				if shape == null or not shape.resource_local_to_scene or not users.has(shape):
 					shapes.append(shape)
 					continue
-				if not copies.has(shape):
-					var private_shape: Box3DShape3D = copy.shapes[i]
-					if private_shape == shape: private_shape = shape.duplicate(false)
-					if not pairs.has(world): private_shape.stable_key = Box3DIdentityKey.fresh("shape")
-					copies[shape] = private_shape
-				shapes.append(copies[shape])
-			copy.shapes = shapes
-		if pairs.has(world): continue # a new namespace preserves the local graph
-		if not editable(original, root): return _duplicate_failure(plan, "The selection contains authoring children whose ID overrides cannot be saved. Enable Editable Children or duplicate their whole World.")
-		if not world_indexes.has(world):
-			var index := _index_world(world)
-			if not index.ok: return _duplicate_failure(plan, index.error)
-			world_indexes[world] = index.keys
-			body_keys[world] = {}
-		var keys: Dictionary = world_indexes[world][object_kind]
-		copy.stable_key = _fresh_unused(object_kind, keys)
-		if original is Box3DBody3D: body_keys[world][original.stable_key] = copy.stable_key
-	if not found: return _duplicate_failure(plan, "The selection contains no Box3D authoring objects.")
-	for original in pairs:
-		var copy: Node = pairs[original]
-		var world := world_of(original)
-		if not pairs.has(world) and body_keys.has(world):
-			var remap: Dictionary = body_keys[world]
-			if original is Box3DJoint3D:
-				copy.body_a = remap.get(original.body_a, original.body_a)
-				copy.body_b = remap.get(original.body_b, original.body_b)
-			elif original is Box3DCharacterMover3D:
-				copy.exclude_body = remap.get(original.exclude_body, original.exclude_body)
-	for entry in plan.additions:
-		for original in pairs:
-			var copy: Node = pairs[original]
-			if copy != entry.node and not entry.node.is_ancestor_of(copy): continue
-			var owner: Node = pairs.get(original.owner, root) if original.owner != null else null
-			if copy == entry.node: owner = root
-			if owner != null: entry.owners.append({"node": copy, "owner": owner})
+				if not made.has(shape):
+					var private_shape: Box3DShape3D = shape.duplicate(false)
+					# A copied World is a new namespace, so its shapes keep their IDs.
+					if not copies.has(scope): private_shape.stable_key = Box3DIdentityKey.fresh("shape")
+					made[shape] = private_shape
+				shapes.append(made[shape])
+			_change(plan, node, &"shapes", shapes)
 	return plan
 
 static func _fresh_unused(prefix: String, used: Dictionary) -> String:
@@ -213,40 +200,33 @@ static func _fresh_unused(prefix: String, used: Dictionary) -> String:
 	used[value] = true
 	return value
 
-static func _index_world(world: Box3DWorld3D) -> Dictionary:
-	var keys := {"body": {}, "joint": {}, "character": {}}
-	var nodes := _nodes(world, true)
-	if nodes.is_empty(): return _fail("The World exceeds 4096 nodes.")
-	for node in nodes:
-		var object_kind := kind(node)
-		if not keys.has(object_kind): continue
-		var key: String = node.stable_key
-		if key.is_empty() or keys[object_kind].has(key):
-			return _fail("Give each " + object_kind + " in this World a nonempty, unique ID before duplicating connected objects.")
-		keys[object_kind][key] = true
-	return {"ok": true, "keys": keys}
+# Applies a plan for objects that are new to the scene. Their new values become
+# part of the copies themselves, so undoing the edit that created them removes
+# them and redoing it restores them with the same IDs.
+static func apply_copies(plan: Dictionary) -> void:
+	for change in plan.changes:
+		if is_instance_valid(change.object): change.object.set(change.property, change.new)
+	var action := Box3DEditorIdentityAction.new()
+	action.changes = plan.changes
+	action.scene_root = plan.root
+	action.refresh()
 
 static func apply_plan(plan: Dictionary, history: EditorUndoRedoManager) -> Dictionary:
 	if not plan.get("ok", false): return plan
 	for change in plan.changes:
 		if not is_instance_valid(change.object) or change.object.get(change.property) != change.old:
-			discard(plan)
 			return _fail("The object changed while this operation was being prepared. Try again.")
-	if plan.changes.is_empty() and plan.additions.is_empty(): return {"ok": true, "changed": false}
+	if plan.changes.is_empty(): return {"ok": true, "changed": false}
 	var action := Box3DEditorIdentityAction.new()
 	action.changes = plan.changes
-	action.additions = plan.additions
 	action.scene_root = plan.root
 	history.create_action(plan.label, UndoRedo.MERGE_DISABLE, plan.context)
-	history.add_do_method(action, "apply_nodes", false)
-	history.add_undo_method(action, "apply_nodes", true)
 	# Native property operations mark external Resources edited, so normal
-	# editor saves persist their IDs as well as the scene's graph changes.
+	# editor saves persist their IDs as well as the scene's changes.
 	for change in plan.changes:
 		history.add_do_property(change.object, change.property, change.new)
 		history.add_undo_property(change.object, change.property, change.old)
 	history.add_do_method(action, "refresh")
 	history.add_undo_method(action, "refresh")
-	for entry in plan.additions: history.add_do_reference(entry.node)
 	history.commit_action()
-	return {"ok": true, "changed": true, "nodes": plan.additions.map(func(entry): return entry.node)}
+	return {"ok": true, "changed": true}

@@ -18,6 +18,41 @@ func own(root: Node, node: Node) -> void:
 		child.owner = root
 		own(root, child)
 
+func frames(count: int) -> void:
+	for _frame in count: await get_tree().process_frame
+
+func select(nodes: Array) -> void:
+	get_editor_interface().get_base_control().get_viewport().gui_release_focus()
+	var selection := get_editor_interface().get_selection()
+	selection.clear()
+	for node in nodes: selection.add_node(node)
+	await frames(2)
+
+# Presses a Scene tree shortcut (Ctrl, or Cmd on macOS, plus `code`) the way a
+# person does, so Godot's own Duplicate, Cut and Paste commands run.
+func press(code: Key) -> void:
+	var event := InputEventKey.new()
+	event.keycode = code
+	event.physical_keycode = code
+	event.command_or_control_autoremap = true
+	event.pressed = true
+	Input.parse_input_event(event)
+	var release: InputEventKey = event.duplicate()
+	release.pressed = false
+	Input.parse_input_event(release)
+	await frames(4)
+
+# Duplicates the selection with Godot's Duplicate command and returns the new
+# nodes below `parent`, in order.
+func duplicate_with_godot(nodes: Array, parent: Node) -> Array[Node]:
+	var before := parent.get_children()
+	await select(nodes)
+	await press(KEY_D)
+	var added: Array[Node] = []
+	for child in parent.get_children():
+		if not before.has(child): added.append(child)
+	return added
+
 func body(parent: Node, name_: String, shape: Box3DShape3D) -> Box3DBody3D:
 	var result := Box3DBody3D.new()
 	result.name = name_
@@ -101,23 +136,25 @@ func check_instances(addon: EditorPlugin, scene: Node, world: Box3DWorld3D) -> b
 	body_source.shapes = [local]
 	if not save_prefab(body_source, "res://body-prefab.tscn"): return false
 	var instance: Box3DBody3D = instantiate_prefab("res://body-prefab.tscn", world, scene, "BodyInstance")
-	var result: Dictionary = addon.duplicate_nodes([instance])
-	if not need(result.get("ok", false), "duplicate body instance: " + str(result)): return false
-	var copy: Box3DBody3D = result.nodes[0]
-	if not need(copy.scene_file_path == instance.scene_file_path and copy.stable_key != instance.stable_key, "body instance keeps source with distinct ID"): return false
+	var instance_key := instance.stable_key
+	await frames(2)
+	var added := await duplicate_with_godot([instance], world)
+	if not need(added.size() == 1 and added[0] is Box3DBody3D, "duplicate body instance: " + str(added)): return false
+	var copy: Box3DBody3D = added[0]
+	if not need(copy.scene_file_path == instance.scene_file_path and copy.stable_key != instance.stable_key and instance.stable_key == instance_key, "body instance keeps source with distinct ID"): return false
 	if not need(copy.shapes[0] != instance.shapes[0] and copy.shapes[0].resource_local_to_scene, "local-to-scene shape stays private"): return false
 	copy.shapes[0].friction = 0.75
 	if not need(instance.shapes[0].friction == 0.5, "private shape edits do not mutate source"): return false
 	if not save_prefab(prefab_graph(true), "res://world-prefab.tscn"): return false
 	var wi: Box3DWorld3D = instantiate_prefab("res://world-prefab.tscn", scene, scene, "WorldInstance")
-	result = addon.duplicate_nodes([wi])
-	if not need(result.get("ok", false), "duplicate closed World instance: " + str(result)): return false
-	var wc: Box3DWorld3D = result.nodes[0]
+	await frames(2)
+	added = await duplicate_with_godot([wi], scene)
+	if not need(added.size() == 1 and added[0] is Box3DWorld3D, "duplicate closed World instance: " + str(added)): return false
+	var wc: Box3DWorld3D = added[0]
 	if not need(wi.stable_key != wc.stable_key and wi.get_node("P").stable_key == wc.get_node("P").stable_key, "whole-World duplicate changes only namespace"): return false
 	if not need(wc.get_node("Link").body_a == wc.get_node("P").stable_key, "whole-World references retain local keys"): return false
-	if not need(wc.get_node("P").shapes[0] != wi.get_node("P").shapes[0] and wc.get_node("P").shapes[0] == wc.get_node("Q").shapes[0], "private World geometry isolation and internal sharing"): return false
 	var old_key: String = wi.get_node("P").stable_key
-	result = addon.rekey_object(wi.get_node("P"), "instance.body")
+	var result: Dictionary = addon.rekey_object(wi.get_node("P"), "instance.body")
 	if not need(not result.get("ok", true) and wi.get_node("P").stable_key == old_key, "closed instance child edit refused without mutation"): return false
 	scene.set_editable_instance(wi, true)
 	result = addon.rekey_object(wi.get_node("P"), "instance.body")
@@ -125,10 +162,24 @@ func check_instances(addon: EditorPlugin, scene: Node, world: Box3DWorld3D) -> b
 	if not save_prefab(prefab_graph(false), "res://group-prefab.tscn"): return false
 	var group := instantiate_prefab("res://group-prefab.tscn", world, scene, "GroupInstance")
 	scene.set_editable_instance(group, true)
-	result = addon.duplicate_nodes([group])
-	if not need(result.get("ok", false), "duplicate editable non-World instance: " + str(result)): return false
-	var group_copy: Node = result.nodes[0]
+	await frames(2)
+	added = await duplicate_with_godot([group], world)
+	if not need(added.size() == 1 and scene.is_editable_instance(added[0]), "duplicate editable non-World instance: " + str(added)): return false
+	var group_copy: Node = added[0]
 	if not need(group_copy.get_node("P").stable_key != group.get_node("P").stable_key and group_copy.get_node("Link").body_a == group_copy.get_node("P").stable_key, "editable instance child IDs and references"): return false
+	if not need(group_copy.get_node("P").shapes[0] != group.get_node("P").shapes[0] and group_copy.get_node("P").shapes[0] == group_copy.get_node("Q").shapes[0], "private copied geometry isolation and internal sharing"): return false
+	# A closed instance cannot store new IDs for its children; they get them
+	# once Editable Children is turned on.
+	var closed := instantiate_prefab("res://group-prefab.tscn", world, scene, "ClosedGroup")
+	await frames(3)
+	if not need(closed.get_node("P").stable_key == group.get_node("P").stable_key, "closed instance children keep their stored IDs"): return false
+	get_undo_redo().create_action("Toggle Editable Children", UndoRedo.MERGE_DISABLE, scene)
+	get_undo_redo().add_do_method(scene, "set_editable_instance", closed, true)
+	get_undo_redo().add_undo_method(scene, "set_editable_instance", closed, false)
+	get_undo_redo().commit_action()
+	await frames(2)
+	if not need(closed.get_node("P").stable_key != group.get_node("P").stable_key and closed.get_node("Link").body_a == closed.get_node("P").stable_key and closed.get_node("Link").body_b == closed.get_node("Q").stable_key, "Editable Children gives the copies new IDs"): return false
+	closed.free()
 	print("BOX3D_IDENTITY_INSTANCES_OK")
 	return true
 
@@ -142,8 +193,9 @@ func check_inherited(addon: EditorPlugin) -> bool:
 	var b: Box3DBody3D = scene.get_node("World/B")
 	var result: Dictionary = addon.rekey_object(b, "inherited.body")
 	if not need(result.get("ok", false) and scene.get_node("World/Inside").body_b == "inherited.body" and scene.get_node("World/Character").exclude_body == "inherited.body", "inherited scene reference overrides"): return false
-	result = addon.duplicate_nodes([scene.get_node("World/A")])
-	if not need(result.get("ok", false), "duplicate inherited body"): return false
+	var original_key: String = scene.get_node("World/A").stable_key
+	var added := await duplicate_with_godot([scene.get_node("World/A")], scene.get_node("World"))
+	if not need(added.size() == 1 and added[0].stable_key != original_key and scene.get_node("World/A").stable_key == original_key, "duplicate inherited body"): return false
 	get_editor_interface().save_scene_as("res://identity-inherited-final.tscn", false)
 	var text := FileAccess.get_file_as_string("res://identity-inherited-final.tscn")
 	if not need('identity-seed.tscn' in text and 'instance=ExtResource' in text, "saved scene keeps its inheritance link"): return false
@@ -188,6 +240,68 @@ func check_standalone(addon: EditorPlugin) -> bool:
 	var file := FileAccess.open("res://expected-standalone.json", FileAccess.WRITE)
 	file.store_string(JSON.stringify(load("res://snapshot.gd").read(scene)))
 	file.close()
+	return true
+
+func check_paste() -> bool:
+	var source := Node3D.new()
+	source.name = "PasteScene"
+	var world := Box3DWorld3D.new()
+	world.name = "World"
+	source.add_child(world)
+	var shape := Box3DSphereShape3D.new()
+	var keep := body(world, "Keep", shape)
+	var moved := body(world, "Moved", shape)
+	var joint := Box3DPinJoint3D.new()
+	joint.name = "Joint"
+	joint.frame_mode = Box3DJoint3D.FrameMode.BODY_LOCAL
+	joint.body_a = keep.stable_key
+	joint.body_b = moved.stable_key
+	world.add_child(joint)
+	var key: String = moved.stable_key
+	if not save_prefab(source, "res://identity-paste.tscn"): return false
+	get_editor_interface().open_scene_from_path("res://identity-paste.tscn")
+	await frames(6)
+	var scene := get_editor_interface().get_edited_scene_root()
+	world = scene.get_node("World")
+	# Cut and paste moves a body: nothing else holds its ID, so it keeps it.
+	await select([world.get_node("Moved")])
+	await press(KEY_X)
+	if not need(world.get_node_or_null("Moved") == null, "cut removes the body"): return false
+	await select([world])
+	await press(KEY_V)
+	var pasted: Node = world.get_node_or_null("Moved")
+	if not need(pasted != null and pasted.stable_key == key and world.get_node("Joint").body_b == key, "a pasted body that was cut keeps its ID and references"): return false
+	# Pasting again makes a copy, which gets its own ID.
+	await select([world])
+	await press(KEY_V)
+	var copies := world.get_children().filter(func(node): return node is Box3DBody3D and node != pasted and node.name != "Keep")
+	if not need(copies.size() == 1 and copies[0].stable_key != key and pasted.stable_key == key and world.box3d_diagnostics().is_empty(), "a second paste is a copy with its own ID: " + str(world.box3d_diagnostics())): return false
+	print("BOX3D_IDENTITY_PASTE_OK")
+	return true
+
+# A scene saved with repeated IDs (for example by a copy made without this
+# plugin) opens, reopens and reloads with exactly its saved IDs.
+func check_opening() -> bool:
+	var source := Node3D.new()
+	source.name = "Repeated"
+	var world := Box3DWorld3D.new()
+	world.name = "World"
+	source.add_child(world)
+	var first := body(world, "First", Box3DSphereShape3D.new())
+	var second := body(world, "Second", Box3DSphereShape3D.new())
+	second.stable_key = first.stable_key
+	var key: String = first.stable_key
+	if not save_prefab(source, "res://identity-repeated.tscn"): return false
+	for step in ["open", "switch", "reload"]:
+		if step == "switch":
+			get_editor_interface().open_scene_from_path("res://identity-paste.tscn")
+			await frames(4)
+		if step == "reload": get_editor_interface().reload_scene_from_path("res://identity-repeated.tscn")
+		else: get_editor_interface().open_scene_from_path("res://identity-repeated.tscn")
+		await frames(6)
+		var scene := get_editor_interface().get_edited_scene_root()
+		if not need(scene.get_node("World/First").stable_key == key and scene.get_node("World/Second").stable_key == key, "saved IDs are kept on " + step): return false
+	print("BOX3D_IDENTITY_OPENING_OK")
 	return true
 
 func run() -> void:
@@ -247,16 +361,13 @@ func run() -> void:
 	a.reparent(world)
 	a.name = "A"
 	group.free()
-	var selection := get_editor_interface().get_selection()
-	selection.clear()
-	for node in [a, b, inside, outside, character]: selection.add_node(node)
-	var result: Dictionary = addon.duplicate_selection()
-	if not need(result.get("ok", false) and result.nodes.size() == 5, "duplicate selection: " + str(result)): return
-	var ac: Box3DBody3D = world.get_node("ACopy")
-	var bc: Box3DBody3D = world.get_node("BCopy")
-	var ic: Box3DPinJoint3D = world.get_node("InsideCopy")
-	var oc: Box3DPinJoint3D = world.get_node("OutsideCopy")
-	var cc: Box3DCharacterMover3D = world.get_node("CharacterCopy")
+	var added := await duplicate_with_godot([a, b, inside, outside, character], world)
+	if not need(added.size() == 5, "Godot duplicates the selection: " + str(added)): return
+	var ac: Box3DBody3D = added.filter(func(node): return node.name.begins_with("A"))[0]
+	var bc: Box3DBody3D = added.filter(func(node): return node.name.begins_with("B"))[0]
+	var ic: Box3DPinJoint3D = added.filter(func(node): return node.name.begins_with("Inside"))[0]
+	var oc: Box3DPinJoint3D = added.filter(func(node): return node.name.begins_with("Outside"))[0]
+	var cc: Box3DCharacterMover3D = added.filter(func(node): return node.name.begins_with("Character"))[0]
 	if not need(ac.stable_key != a.stable_key and bc.stable_key != b.stable_key, "distinct cloned bodies"): return
 	if not need(ic.body_a == ac.stable_key and ic.body_b == bc.stable_key and cc.exclude_body == bc.stable_key, "internal cloned references"): return
 	if not need(oc.body_a == ac.stable_key and oc.body_b == external.stable_key, "external cloned reference stays external"): return
@@ -265,10 +376,12 @@ func run() -> void:
 	var history := get_undo_redo().get_history_undo_redo(get_undo_redo().get_object_history_id(scene))
 	for _cycle in 2:
 		history.undo()
-		if not need(ac.get_parent() == null and world.get_node_or_null("InsideCopy") == null, "duplicate undo removes exact graph"): return
+		if not need(ac.get_parent() == null and ic.get_parent() == null, "duplicate undo removes exact graph"): return
 		history.redo()
 		if not need(ac.get_parent() == world and ac.stable_key == cloned_key and ac.shapes[0] == shared, "redo reuses objects, keys and shared resources"): return
-	result = addon.rekey_object(a, "renamed.body")
+	await frames(2)
+	if not need(ac.stable_key == cloned_key and ic.body_a == cloned_key, "redo keeps the copies' new IDs"): return
+	var result: Dictionary = addon.rekey_object(a, "renamed.body")
 	if not need(result.get("ok", false), "rekey body"): return
 	if not need(inside.body_a == "renamed.body" and outside.body_a == "renamed.body", "all incoming references rekeyed"): return
 	if not need(world.get_node("Nested/Joint").body_a == original_key and oc.body_a == cloned_key, "nested and cloned namespaces remain unchanged"): return
@@ -299,10 +412,12 @@ func run() -> void:
 	result = addon.rekey_object(a, b.stable_key)
 	if not need(not result.get("ok", true) and load("res://snapshot.gd").read(scene) == unchanged, "collision fails without partial edits"): return
 	var transient := Box3DBody3D.new()
+	transient.stable_key = a.stable_key
 	world.add_child(transient) # intentionally unowned, so it cannot survive saving
-	result = addon.duplicate_nodes([world])
+	await frames(2)
+	var kept := transient.stable_key == a.stable_key
 	transient.free()
-	if not need(not result.get("ok", true) and load("res://snapshot.gd").read(scene) == unchanged, "unowned authoring subtree refused atomically"): return
+	if not need(kept and load("res://snapshot.gd").read(scene) == unchanged, "unowned nodes are not given new IDs"): return
 	var ambiguous := Box3DBody3D.new()
 	ambiguous.stable_key = a.stable_key
 	world.add_child(ambiguous)
@@ -310,8 +425,8 @@ func run() -> void:
 	var conflict_snapshot: Dictionary = load("res://snapshot.gd").read(scene)
 	result = addon.rekey_object(a, "ambiguous.body")
 	if not need(not result.get("ok", true) and load("res://snapshot.gd").read(scene) == conflict_snapshot, "ambiguous reference repair does not guess"): return
-	result = addon.duplicate_nodes([a])
-	if not need(not result.get("ok", true) and load("res://snapshot.gd").read(scene) == conflict_snapshot, "ambiguous duplicate refused atomically"): return
+	await frames(2)
+	if not need(ambiguous.stable_key != a.stable_key and a.stable_key == conflict_snapshot["World/A"].key and inside.body_a == a.stable_key, "an added copy gets a new ID and the original keeps its references"): return
 	ambiguous.free()
 	# Undo and redo the last identity action while the plugin is disabled.
 	get_editor_interface().set_plugin_enabled("box3d_authoring", false)
@@ -323,7 +438,7 @@ func run() -> void:
 	for _frame in 3: await get_tree().process_frame
 	if not need(load("res://snapshot.gd").read(scene) == unchanged, "reenable does not rekey"): return
 	addon = get_tree().get_nodes_in_group("box3d_authoring_editor_plugin")[0]
-	if not check_instances(addon, scene, world): return
+	if not await check_instances(addon, scene, world): return
 	# Exercise the actual replacement Inspector property editor.
 	get_editor_interface().edit_node(a)
 	for _frame in 4: await get_tree().process_frame
@@ -352,5 +467,7 @@ func run() -> void:
 	if not await check_inherited(addon): return
 	if not check_external_resource(addon): return
 	if not await check_standalone(addon): return
+	if not await check_paste(): return
+	if not await check_opening(): return
 	print("BOX3D_IDENTITY_EDITOR_OK")
 	get_tree().quit()

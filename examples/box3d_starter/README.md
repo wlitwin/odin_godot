@@ -37,11 +37,18 @@ replace its addon directories explicitly when upgrading the framework.
 
 Open `content/world.tscn`. Move **Crate** higher, rotate it, or edit its shape's
 friction, restitution and density. Its **Visual** child supplies appearance;
-the shape Resource supplies collision. Keep their dimensions consistent.
+the shape Resource supplies collision. With **Crate** selected, drag the shape's
+face handles in the viewport to resize the collision box, then choose **Fit visual
+to shape** in its Inspector so the visual follows in one click (or **Fit shape to
+visual** after resizing the BoxMesh). The Inspector says whether the two match;
+they may differ on purpose, for example a forgiving pickup area.
 
-Use **Duplicate Box3D selection** to add more crates with new saved IDs, then
-move them apart. All authored bodies get physics and visual bindings without
-adding code. The Space action targets the original **Crate** node.
+Press **Ctrl+D** (**Cmd+D** on macOS) to add more crates, then move them apart.
+Each copy gets its own saved ID and shares the crate's shape and mesh Resources,
+so resizing one crate resizes them all. All authored bodies get physics and visual
+bindings without adding code. The Space action targets the original **Crate**
+node. A shape's **Category Bits** and **Mask Bits** are Godot's 3D physics layer
+checkboxes; name the layers in Project Settings → Layer Names → 3D Physics.
 
 `scripts/game.odin` is the whole game loop. `physics.open(World)` captures the
 initial content, `physics.step_fixed` advances and presents it, and

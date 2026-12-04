@@ -5,26 +5,11 @@ extends RefCounted
 # UndoRedo retains RefCounted method targets. Actions remain usable after the
 # plugin is disabled; no history operation calls back into the plugin itself.
 var changes: Array = []
-var additions: Array = []
 var scene_root: Node
-
-func apply_nodes(backwards: bool) -> void:
-	if backwards:
-		for entry in additions:
-			if is_instance_valid(entry.node) and entry.node.get_parent() != null:
-				entry.node.get_parent().remove_child(entry.node)
-	else:
-		# Insert from the last original sibling toward the first, so original
-		# indices remain valid. Undo/redo reuses the same objects and keys.
-		for i in range(additions.size() - 1, -1, -1):
-			var entry: Dictionary = additions[i]
-			entry.parent.add_child(entry.node, true)
-			entry.parent.move_child(entry.node, entry.index)
-			for relation in entry.owners:
-				relation.node.owner = relation.owner
 
 func refresh() -> void:
 	for change in changes:
+		if not is_instance_valid(change.object): continue
 		if change.object is Resource:
 			change.object.emit_changed()
 		change.object.notify_property_list_changed()
