@@ -102,7 +102,7 @@ World :: struct {
     depart: p.Telegraph,
     over_until: u64,
     clears, descents, wipes: u32,
-    host: u16,
+    host: r.Seat,
     spawn_placed: bool,
     spawn_positions: [SEATS][2]f32,
     starting_hp: u8,
@@ -180,7 +180,7 @@ Event_Kind :: enum u8 {
 
 Event :: struct {
     kind: Event_Kind,
-    seat: u16,
+    seat: r.Seat,
     generation: u32,
     serial: u32,
     position: [2]f32,
@@ -242,15 +242,15 @@ spray_ref_valid :: proc(ref: assets.Ref) -> bool {
     return ref == (assets.Ref{}) || assets.ref_valid(ref) && ref.bytes <= SPRAY_MAX
 }
 
-spawn :: proc(seat: u16) -> [2]f32 {
-    return {arena.WIDTH / 2 + f32(int(seat) % 8) * 40 - 160, arena.HEIGHT / 2}
+spawn :: proc(seat: r.Seat) -> [2]f32 {
+    return {arena.WIDTH / 2 + f32(r.seat_number(seat) % 8) * 40 - 160, arena.HEIGHT / 2}
 }
 
 initial :: proc(seed: u32 = 1337, dedicated: bool = false, encounter_count: u8 = 8) -> World {
     w := World {
         seed = seed,
         floor = 1,
-        host = dedicated ? 0 : 1,
+        host = dedicated ? r.NO_SEAT : 0,
         layout = arena.generate(seed, 1),
         catalog = content.stock(),
         encounter_count = encounter_count,
@@ -259,21 +259,22 @@ initial :: proc(seed: u32 = 1337, dedicated: bool = false, encounter_count: u8 =
     }
 
     for &player, i in w.players {
-        player = fresh_player(u16(i + 1), 1)
+        player = fresh_player(r.Seat(i), 1)
         p.gun_equip(&player.gun, w.catalog.guns[player.gun_id].mechanism)
     }
 
     return w
 }
 
-fresh_player :: proc(seat: u16, generation: u32) -> Player {
+fresh_player :: proc(seat: r.Seat, generation: u32) -> Player {
     return {
         generation = generation,
-        profile = {look = u8(seat) % LOOKS, iron = u8(seat - 1) % GUNS, abilities = {1, 2}},
+        profile = {look = u8(r.seat_number(seat)) % LOOKS, iron = u8(seat) % GUNS, abilities = {1, 2}},
         position = spawn(seat),
         aim = {1, 0},
         hp = 10,
-        gun_id = u8(seat - 1) % GUNS,
+        gun_id = u8(seat) % GUNS,
+        fx_credit = NO_CREDITS,
     }
 }
 
@@ -305,7 +306,7 @@ state_valid_borrowed :: proc(w: ^World) -> bool {
        w.starting_hp > 10 ||
        w.floor == 0 ||
        w.stage > .Over ||
-       w.host > SEATS ||
+       !seat_valid(w.host) ||
        !arena.valid(w.layout, w.seed, w.floor) ||
        !content.valid(w.catalog) ||
        w.encounter_count > MAX_MOBS {
@@ -391,13 +392,13 @@ model :: proc() -> Model {
         authority = succession_policy(),
         action_valid = action_valid,
         state_valid = state_valid,
-        action_admit = proc(user: rawptr, seat: u16, a: Action) -> bool {
-            return development_allowed(false, 0, seat, a)
+        action_admit = proc(user: rawptr, seat: r.Seat, a: Action) -> bool {
+            return development_allowed(false, r.NO_SEAT, seat, a)
         },
         hold = proc(c: Control) -> Control {
             return {move = c.move, aim = c.aim, fire = c.fire, revive = c.revive}
         },
-        event_owner = proc(e: Event) -> u16 {
+        event_owner = proc(e: Event) -> r.Seat {
             return e.seat
         },
         event_policy = proc(e: Event) -> view.Policy {
@@ -412,8 +413,8 @@ dash_schedule :: proc() -> net.Action_Schedule(Action) {
         }}
 }
 
-dash_start :: proc(w: ^World, seat: u16, direction: [2]f32, ctx: ^r.Step(Event)) -> bool {
-    player := &w.players[seat - 1]
+dash_start :: proc(w: ^World, seat: r.Seat, direction: [2]f32, ctx: ^r.Step(Event)) -> bool {
+    player := &w.players[seat]
 
     if !player.connected ||
        !player.in_yard ||
@@ -446,15 +447,15 @@ dash_start :: proc(w: ^World, seat: u16, direction: [2]f32, ctx: ^r.Step(Event))
     player.dashes += 1
     r.emit(
         ctx,
-        u64(player.generation) << 32 | u64(seat),
+        u64(player.generation) << 32 | r.seat_source(seat),
         u64(Event_Kind.Dash),
         Event{.Dash, seat, player.generation, player.dashes, player.position, 0},
     )
     return true
 }
 
-reset_player :: proc(w: ^World, seat: u16, ctx: ^r.Step(Event)) {
-    generation := w.players[seat - 1].generation
+reset_player :: proc(w: ^World, seat: r.Seat, ctx: ^r.Step(Event)) {
+    generation := w.players[seat].generation
     turret_release_player(w, seat)
 
     if generation == max(u32) {
@@ -462,11 +463,11 @@ reset_player :: proc(w: ^World, seat: u16, ctx: ^r.Step(Event)) {
         return
     }
 
-    w.players[seat - 1] = fresh_player(seat, generation + 1)
+    w.players[seat] = fresh_player(seat, generation + 1)
 }
 
-enter :: proc(w: ^World, seat: u16, ctx: ^r.Step(Event)) {
-    player := &w.players[seat - 1]
+enter :: proc(w: ^World, seat: r.Seat, ctx: ^r.Step(Event)) {
+    player := &w.players[seat]
 
     if player.in_yard {
         return
@@ -480,14 +481,14 @@ enter :: proc(w: ^World, seat: u16, ctx: ^r.Step(Event)) {
     player.warp += 1
     player.in_yard, player.position, player.hp =
         true,
-        w.spawn_placed ? w.spawn_positions[seat - 1] : spawn(seat),
+        w.spawn_placed ? w.spawn_positions[seat] : spawn(seat),
         max_health(player.parts) == 10 ? w.starting_hp : max_health(player.parts)
     player.gun_id = player.profile.iron
 
     if p.gun_equip(
            &player.gun,
            w.catalog.guns[player.gun_id].mechanism,
-           u32(seat) * 2654435761 + u32(w.floor) * 2246822519,
+           u32(r.seat_number(seat)) * 2654435761 + u32(w.floor) * 2246822519,
        ) !=
        .None {
         r.abort(ctx)
@@ -496,7 +497,7 @@ enter :: proc(w: ^World, seat: u16, ctx: ^r.Step(Event)) {
 
     r.emit(
         ctx,
-        u64(player.generation) << 32 | u64(seat),
+        u64(player.generation) << 32 | r.seat_source(seat),
         u64(Event_Kind.Entered),
         Event{.Entered, seat, player.generation, 0, player.position, 0},
     )
@@ -520,11 +521,11 @@ all_ready :: proc(w: ^World) -> bool {
 
 start :: proc(w: ^World, ctx: ^r.Step(Event)) {
     w.stage, w.started_at = .Yard, ctx.tick
-    r.emit(ctx, 100, u64(Event_Kind.Started), Event{kind = .Started})
+    r.emit(ctx, 100, u64(Event_Kind.Started), Event{kind = .Started, seat = r.NO_SEAT})
 
     for player, i in w.players {
         if player.connected && player.profile.ready {
-            enter(w, u16(i + 1), ctx)
+            enter(w, r.Seat(i), ctx)
         }
     }
 
@@ -535,8 +536,8 @@ start :: proc(w: ^World, ctx: ^r.Step(Event)) {
     }
 }
 
-action :: proc(w: ^World, seat: u16, a: Action, ctx: ^r.Step(Event)) -> bool {
-    player := &w.players[seat - 1]
+action :: proc(w: ^World, seat: r.Seat, a: Action, ctx: ^r.Step(Event)) -> bool {
+    player := &w.players[seat]
 
     if !player.connected {
         return false
@@ -629,7 +630,7 @@ action :: proc(w: ^World, seat: u16, a: Action, ctx: ^r.Step(Event)) -> bool {
     return true
 }
 
-step :: proc(w: ^World, controls: [SEATS]Control, joins, leaves: u64, ctx: ^r.Step(Event)) {
+step :: proc(w: ^World, controls: [SEATS]Control, joins, leaves: r.Seats, ctx: ^r.Step(Event)) {
     views: [SEATS]net.View_Time
 
     for &view in views {
@@ -643,7 +644,7 @@ step_view :: proc(
     w: ^World,
     controls: [SEATS]Control,
     views: [SEATS]net.View_Time,
-    joins, leaves: u64,
+    joins, leaves: r.Seats,
     ctx: ^r.Step(Event),
 ) {
     if ctx.tick > max(u64) - 65536 {
@@ -658,7 +659,7 @@ step_view :: proc(
     player_upkeep(w, &feedback, ctx)
     move_players(w, controls, ctx)
 
-    if w.host == 0 && w.stage == .Staging && all_ready(w) {
+    if w.host == r.NO_SEAT && w.stage == .Staging && all_ready(w) {
         start(w, ctx)
     }
 
@@ -680,24 +681,22 @@ step_view :: proc(
     h.record(&w.hit_history, ctx.tick, proxies(w))
 }
 
-update_roster :: proc(w: ^World, joins, leaves: u64) {
-    for &player, i in w.players {
-        if joins & (u64(1) << uint(i)) != 0 {
-            player.connected = true
-        }
+update_roster :: proc(w: ^World, joins, leaves: r.Seats) {
+    for seat in joins {
+        w.players[seat].connected = true
+    }
 
-        if leaves & (u64(1) << uint(i)) != 0 {
-            player.connected, player.profile.ready = false, false
-        }
+    for seat in leaves {
+        w.players[seat].connected, w.players[seat].profile.ready = false, false
     }
 
     // Lobby permission is replayable roster state, independent of transport
     // authority. Keep a connected leader; replace a departed leader in seat
-    // order. Zero remains the dedicated server's automatic-start policy.
-    if w.host != 0 && !w.players[w.host - 1].connected {
+    // order. NO_SEAT remains the dedicated server's automatic-start policy.
+    if w.host != r.NO_SEAT && !w.players[w.host].connected {
         for player, i in w.players {
             if player.connected {
-                w.host = u16(i + 1)
+                w.host = r.Seat(i)
                 break
             }
         }
@@ -720,7 +719,7 @@ move_players :: proc(w: ^World, controls: [SEATS]Control, ctx: ^r.Step(Event)) {
             }
         }
 
-        if handle, mounted := turret_for(w, u16(i + 1)); mounted {
+        if handle, mounted := turret_for(w, r.Seat(i)); mounted {
             t, _ := r.pool_get(&w.turrets, handle)
             t.aim = player.aim
             continue

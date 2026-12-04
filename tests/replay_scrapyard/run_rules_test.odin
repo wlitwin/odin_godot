@@ -42,6 +42,6 @@ ghosts_do_not_block_gate_and_are_reaped_on_the_turn :: proc(t: ^testing.T) {
     testing.expect_value(t, w.players[1].cores, u32(5))
     testing.expect_value(t, w.players[1].parts, u8(1))
     w.players[1].connected = true
-    game.enter(&w, 2, &ctx)
+    game.enter(&w, 1, &ctx)
     testing.expect(t, w.players[1].in_yard && w.players[1].warp > 1)
 }

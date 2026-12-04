@@ -1,28 +1,33 @@
 package scrapyard_flow
 
+import r "godot:replay"
 import game "../game"
 
 Camera_Target :: struct {
-    seat: u16,
+    seat: r.Seat,
     generation: u32,
+}
+
+NO_CAMERA_TARGET :: Camera_Target {
+    seat = r.NO_SEAT,
 }
 
 // Keep a living connected teammate until it becomes ineligible. Identity
 // includes generation, so a reused seat never silently retains an old body.
-camera_target :: proc(w: ^game.World, me: u16, previous: Camera_Target) -> Camera_Target {
-    if me == 0 || me > game.SEATS || !w.players[me - 1].in_yard {
-        return {}
+camera_target :: proc(w: ^game.World, me: r.Seat, previous: Camera_Target) -> Camera_Target {
+    if me == r.NO_SEAT || !w.players[me].in_yard {
+        return NO_CAMERA_TARGET
     }
 
-    local := w.players[me - 1]
+    local := w.players[me]
     home := Camera_Target{me, local.generation}
 
     if local.hp > 0 {
         return home
     }
 
-    if previous.seat > 0 && previous.seat <= game.SEATS && previous.seat != me {
-        p := w.players[previous.seat - 1]
+    if previous.seat != r.NO_SEAT && previous.seat != me {
+        p := w.players[previous.seat]
 
         if p.generation == previous.generation && p.connected && p.in_yard && p.hp > 0 {
             return previous
@@ -30,8 +35,8 @@ camera_target :: proc(w: ^game.World, me: u16, previous: Camera_Target) -> Camer
     }
 
     for p, i in w.players {
-        if u16(i + 1) != me && p.connected && p.in_yard && p.hp > 0 {
-            return {u16(i + 1), p.generation}
+        if r.Seat(i) != me && p.connected && p.in_yard && p.hp > 0 {
+            return {r.Seat(i), p.generation}
         }
     }
 

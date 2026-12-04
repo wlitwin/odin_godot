@@ -5,7 +5,7 @@ choices. Skin and iron display **By seat**; Q/E display **Auto**. New profiles u
 all four automatic choices. Both directions traverse the automatic entry and skip
 catalog holes. Choosing any entry still clears readiness.
 
-An automatic skin resolves from the current seat modulo the three skins. An
+An automatic skin resolves from the current player number modulo the three skins. An
 automatic iron resolves from the seat's position in the current gun catalog,
 skipping an absent entry. Automatic abilities use the classic Q/E defaults (1/2),
 falling back to the first loaded ability if needed. Explicit choices remain fixed.

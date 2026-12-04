@@ -6,7 +6,8 @@ defaults to rejecting it, including when used without the Godot adapter. A remot
 client cannot grant itself permission by enabling its own flag or constructing an
 action packet. Dedicated servers without a local player seat do not admit it.
 
-`dev_spawn(kind, relative_seat, dx, dy)` returns an action sequence when submitted.
+`dev_spawn(kind, player, dx, dy)`, with `player` counted from 1, returns an action
+sequence when submitted.
 The final verdict arrives through normal action results; submission is not proof
 of acceptance. Spawn is an ordinary replayable reducer operation, using the entity
 pool and updating query history. Relative positions clamp to the original 40-pixel

@@ -12,7 +12,7 @@ wound_bearing_uses_recorded_victim_and_rejects_missing_or_reused_history :: proc
     h.record(&w.hit_history, 10, game.proxies(&w))
     event := game.Event {
         kind       = .Hurt,
-        seat       = 1,
+        seat       = 0,
         generation = 1,
         position   = {200, 100},
         serial     = 2,

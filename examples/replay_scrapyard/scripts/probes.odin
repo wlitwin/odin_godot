@@ -52,7 +52,7 @@ replay_scrapyard_probe :: proc(self: ^ReplayScrapyard, name: string, wanted: gd.
     case "stage":
         return gd.Int(frame.state.stage)
     case "leader":
-        return gd.Int(frame.state.host)
+        return gd.Int(r.seat_number(frame.state.host))
     case "head":
         return gd.Int(frame.tick)
     case "seed":
@@ -320,9 +320,9 @@ replay_scrapyard_probe_hash :: proc(self: ^ReplayScrapyard, tick: gd.Int) -> gd.
 probe_network :: proc(self: ^ReplayScrapyard, field: string, wanted: gd.Int) -> (gd.Int, bool) {
     switch field {
     case "ping_known":
-        return gd.Int(wanted > 0 && wanted <= game.SEATS && dg.read(&self.diagnostics, u16(wanted)).known), true
+        return gd.Int(wanted > 0 && wanted <= game.SEATS && dg.read(&self.diagnostics, r.Seat(wanted - 1)).known), true
     case "ping_ms":
-        return (wanted > 0 && wanted <= game.SEATS ? gd.Int(dg.read(&self.diagnostics, u16(wanted)).round_trip_ms) : -1),
+        return (wanted > 0 && wanted <= game.SEATS ? gd.Int(dg.read(&self.diagnostics, r.Seat(wanted - 1)).round_trip_ms) : -1),
             true
     case "ping_epoch":
         return gd.Int(self.diagnostics.scope.epoch), true
@@ -595,7 +595,7 @@ probe_recovery :: proc(self: ^ReplayScrapyard, field: string) -> (gd.Int, bool) 
     case "authority_head":
         return gd.Int(self.session.server.timeline.head), true
     case "seat":
-        return gd.Int(rgd.session_seat(self.session)), true
+        return gd.Int(r.seat_number(rgd.session_seat(self.session))), true
     }
 
     return -1, false
@@ -604,7 +604,7 @@ probe_recovery :: proc(self: ^ReplayScrapyard, field: string) -> (gd.Int, bool) 
 probe_presentation :: proc(self: ^ReplayScrapyard, field: string) -> (gd.Int, bool) {
     switch field {
     case "camera_seat":
-        return self.camera_follow.active ? gd.Int(self.camera_follow.seat) : 0, true
+        return self.camera_follow.active ? gd.Int(r.seat_number(self.camera_follow.seat)) : 0, true
     case "shown_tick":
         // The tick of the observed view the last paint drew from. Banners and
         // other presentation lag the authority by the interpolation delay.

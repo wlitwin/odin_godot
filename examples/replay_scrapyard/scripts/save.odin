@@ -3,6 +3,7 @@ package replay_scrapyard
 import "core:fmt"
 import "core:reflect"
 import gd "godot:godot"
+import r "godot:replay"
 import net "godot:replay/net"
 import rgd "godot:replay/godot"
 import game "../shared/game"
@@ -77,8 +78,8 @@ resume_run :: proc(self: ^ReplayScrapyard, options: rgd.Session_Options) -> net.
     seat, found := net.checkpoint_seat(&cp, options.token)
 
     if options.role == .Server {
-        seat = 0
-    } else if !found || seat == 0 {
+        seat = r.NO_SEAT
+    } else if !found {
         gd.print("RSY_SAVE_ERROR identity")
         return .Invalid_Input
     }
@@ -95,13 +96,15 @@ resume_run :: proc(self: ^ReplayScrapyard, options: rgd.Session_Options) -> net.
         return .Invalid_Checkpoint
     }
 
-    err := rgd.session_resume(
-        self.session,
-        &cp,
-        session_model(self),
-        options,
-        {epoch = cp.header.epoch + 1, local_seat = seat},
-    )
+    resume := net.Resume_Options {
+        epoch = cp.header.epoch + 1,
+    }
+
+    if seat != r.NO_SEAT {
+        resume.host_seat = seat
+    }
+
+    err := rgd.session_resume(self.session, &cp, session_model(self), options, resume)
 
     if err != .None {
         return err
@@ -120,8 +123,8 @@ resume_run :: proc(self: ^ReplayScrapyard, options: rgd.Session_Options) -> net.
     // separately stored spray preference changed after this checkpoint.
     self.spray_local.loaded = true
 
-    if seat > 0 && cp.frame.state.players[seat - 1].spray.image != (a.Ref{}) {
-        image, available := a.cache_copy(&self.assets.cache, cp.frame.state.players[seat - 1].spray.image)
+    if seat != r.NO_SEAT && cp.frame.state.players[seat].spray.image != (a.Ref{}) {
+        image, available := a.cache_copy(&self.assets.cache, cp.frame.state.players[seat].spray.image)
         defer delete(image)
 
         if available != .None || !spray_adopt(self, image, false) {

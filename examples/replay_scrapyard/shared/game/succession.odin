@@ -15,7 +15,7 @@ succession_policy :: proc() -> net.Authority_Policy(World, Event) {
 // tick, as the original Scrapyard does on host succession. Record the epoch in
 // the world so replay, a second recovery before stepping, and
 // dedicated-to-dedicated takeover all observe the same transition.
-observe_authority :: proc(w: ^World, _: net.Authority_Observation, ctx: ^r.Step(Event)) {
+observe_authority :: proc(w: ^World, _: r.Seat, ctx: ^r.Step(Event)) {
     if ctx.epoch == 0 || ctx.epoch < w.authority_epoch {
         r.abort(ctx)
         return

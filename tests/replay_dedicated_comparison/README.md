@@ -24,6 +24,6 @@ results. Original `run.sh` is not executed because it deletes baseline profiles.
 This gate proves that the named dedicated-server act works in both implementations.
 It does not establish matching movement streams, damage distribution, elapsed
 combat times, broader mode parity or a performance advantage. Kit's client player
-IDs are 2/3 because its authority identity is reserved; Replay's playable seats
-are 1/2. Those IDs also affect authored spawn positions. The comparison records
+IDs are 2/3 because its authority identity is reserved; Replay's players are
+numbered 1/2 (seats 0/1). Those IDs also affect authored spawn positions. The comparison records
 these boundaries rather than treating one run as full gameplay equivalence.

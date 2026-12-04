@@ -175,9 +175,9 @@ paint :: proc(self: ^ReplayScrapyard, predicted, truth: ^r.Frame(game.World), dt
     turret_bridge_paint(self, observed)
     paint_runner_views(self, &observed, epoch)
     camera_paint(self, &observed, seat)
-    inside := seat > 0 && w.players[seat - 1].in_yard
+    inside := seat != r.NO_SEAT && w.players[seat].in_yard
 
-    if seat == 0 {
+    if seat == r.NO_SEAT {
         for player in w.players {
             inside = inside || player.in_yard
         }
@@ -188,14 +188,14 @@ paint :: proc(self: ^ReplayScrapyard, predicted, truth: ^r.Frame(game.World), dt
     muster_paint(self, w, seat, inside)
     combat_paint(self, observed, predicted.state, seat, dt)
     abilities_paint(self, &observed, seat, dt)
-    paint_ability_cooldowns(self, w, predicted.state.players[seat > 0 ? seat - 1 : 0], seat, inside)
+    paint_ability_cooldowns(self, w, predicted.state.players[seat != r.NO_SEAT ? seat : 0], seat, inside)
     hud_present(
         self.hud,
-        display.hud(observed, predicted.state.players[seat > 0 ? seat - 1 : 0], predicted.tick, seat, inside),
+        display.hud(observed, predicted.state.players[seat != r.NO_SEAT ? seat : 0], predicted.tick, seat, inside),
         gd.control_get_size(self.shop).y,
     )
-    status := gameplay_status(w, predicted.state.players[seat > 0 ? seat - 1 : 0], seat, inside)
-    shop_paint(self, &truth.state, predicted.state.players[seat > 0 ? seat - 1 : 0], inside && seat > 0)
+    status := gameplay_status(w, predicted.state.players[seat != r.NO_SEAT ? seat : 0], seat, inside)
+    shop_paint(self, &truth.state, predicted.state.players[seat != r.NO_SEAT ? seat : 0], inside && seat != r.NO_SEAT)
     scenery_gate_paint(self, w, seat, dt)
     transitions_paint(self.transitions, inside ? flow.derive(w, sample.tick, seat) : flow.View{})
     status = session_status(self, w, seat, inside, status)
@@ -251,7 +251,7 @@ paint_runner_views :: proc(self: ^ReplayScrapyard, world: ^game.World, epoch: u6
     for player, i in world.players {
         scenegd.script_present(
             &self.runner_bindings[i],
-            display.runner(world^, player, player.position, epoch, u16(i + 1)),
+            display.runner(world^, player, player.position, epoch, r.Seat(i)),
         )
     }
 }
@@ -260,13 +260,13 @@ paint_ability_cooldowns :: proc(
     self: ^ReplayScrapyard,
     w: ^game.World,
     predicted_player: game.Player,
-    seat: u16,
+    seat: r.Seat,
     inside: bool,
 ) {
     player := predicted_player
     gd.set_text(self.ability_label, "")
 
-    if inside && seat > 0 {
+    if inside && seat != r.NO_SEAT {
         first, second := game.ability_id(&player, 0), game.ability_id(&player, 1)
         gd.set_text(
             self.ability_label,

@@ -244,12 +244,12 @@ social_frame :: proc(self: ^ReplayScrapyard) {
                 fmt.sbprintf(&builder, "* %s", string(line.value.text[:line.value.length]))
             } else {
                 name :=
-                    line.name.length > 0 ? lb.text(&line.name) : line.seat == 0 ? "Observer" : fmt.tprintf("runner %d", line.seat)
+                    line.name.length > 0 ? lb.text(&line.name) : line.seat == r.NO_SEAT ? "Observer" : fmt.tprintf("runner %d", r.seat_number(line.seat))
                 fmt.sbprintf(
                     &builder,
                     "%s%s: %s",
                     name,
-                    line.seat == 0 && line.name.length > 0 ? " (observer)" : "",
+                    line.seat == r.NO_SEAT && line.name.length > 0 ? " (observer)" : "",
                     string(line.value.text[:line.value.length]),
                 )
             }

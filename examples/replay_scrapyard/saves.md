@@ -54,7 +54,7 @@ which resolve the saved seats. Uncoordinated clients/observers must be given the
 resumed epoch with `RSY_EPOCH`; their default is one. Room handles this discovery
 and redirect automatically. This manual co-op resume path still needs integrated
 connection UX. Without a matching local token a player-hosted
-resume fails. A dedicated server may use seat zero. The archive must match current
+resume fails. A dedicated server resumes without a seat. The archive must match current
 content and schema; this experiment does not silently convert old versions.
 
 The save bundle contains the checkpoint and all PNG payloads referenced by its

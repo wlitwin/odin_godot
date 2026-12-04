@@ -24,10 +24,10 @@ Hud_View :: struct {
     boss_hp, boss_maximum: u16,
 }
 
-hud :: proc(world: game.World, player: game.Player, tick: u64, seat: u16, inside: bool) -> Hud_View {
+hud :: proc(world: game.World, player: game.Player, tick: u64, seat: r.Seat, inside: bool) -> Hud_View {
     result := Hud_View {
         inside = inside,
-        personal = seat > 0 && player.in_yard,
+        personal = seat != r.NO_SEAT && player.in_yard,
         clear = world.stage == .Clear,
         hp = player.hp,
         maximum = game.max_health(player.parts),
@@ -49,7 +49,7 @@ hud :: proc(world: game.World, player: game.Player, tick: u64, seat: u16, inside
     } else if handle, near := game.turret_nearest(&world, seat); near {
         t, _ := r.pool_get(&world.turrets, handle)
         result.turret_near = true
-        result.turret_busy = t.operator.seat != 0
+        result.turret_busy = t.operator.seat != r.NO_SEAT
     }
 
     player := player
@@ -76,7 +76,7 @@ hud :: proc(world: game.World, player: game.Player, tick: u64, seat: u16, inside
 
     if result.personal && player.hp > 0 && !result.mounted {
         for other, i in world.players {
-            if u16(i + 1) == seat || !other.connected || !other.in_yard || other.hp > 0 {
+            if r.Seat(i) == seat || !other.connected || !other.in_yard || other.hp > 0 {
                 continue
             }
 

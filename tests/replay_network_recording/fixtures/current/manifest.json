@@ -1,17 +1,15 @@
 {
   "browser.rplrec.gz": {
-    "sha256": "b0f0a70f92d7a52d949cfce3ccc9ec8394499ed4aef3ef2a0c64e8d1ca3dfeb0",
-    "bytes": 5152616,
-    "source_sha256": "92fc79b4a054440c9c9b9f0c731174210dca6a74ef497ce33ea5d9aa99cbf750"
+    "sha256": "cdbb2153c10c9c4e8d0e59f50e4180a12d4098bbe41774cdd2d129886e1e89f0",
+    "bytes": 5097389,
+    "source_sha256": "b0f0a70f92d7a52d949cfce3ccc9ec8394499ed4aef3ef2a0c64e8d1ca3dfeb0"
   },
   "client.rplrec.gz": {
-    "sha256": "ce88c70246465bb9ac071229fdba7f0b617ec5818e544bb28718259729f6f8d1",
-    "bytes": 1301033,
-    "source_sha256": "ef1a8cf605da1ead2fbf31640eec369d74592b3eea6055502a230bfb24ef526a"
+    "sha256": "aac7488e2dd69ae4de27d29fcb0d9798de27dcd2a98281e219dc21cfb8f86a56",
+    "bytes": 1287089
   },
   "host.rplrec.gz": {
-    "sha256": "9a3930143f00d199b10362950fc423ec8e72ca05012647e82623ea1e500801a1",
-    "bytes": 6562999,
-    "source_sha256": "b6828b3d73952ae9b37ecbef041a017c51e87ae0c156a70e814009e57eea5d07"
+    "sha256": "4fe8a0ac9fd614672c58039e4f89144399ab587e4f6f554fff4d8fd2e87c262c",
+    "bytes": 6492656
   }
 }

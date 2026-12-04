@@ -72,7 +72,7 @@ sweeps_skip_new_corpses_and_cover_wins_over_targets :: proc(t: ^testing.T) {
         r.pool_insert(
             &w.shots,
             game.Shot {
-                seat = 1,
+                seat = 0,
                 generation = 1,
                 serial = u32(i + 1),
                 position = {550, 1040},
@@ -105,7 +105,7 @@ sweeps_skip_new_corpses_and_cover_wins_over_targets :: proc(t: ^testing.T) {
     r.pool_insert(
         &w.shots,
         game.Shot {
-            seat = 1,
+            seat = 0,
             generation = 1,
             serial = 1,
             position = {540, 1040},
@@ -133,7 +133,7 @@ capacity_preserves_ammo_and_scrap_and_feedback_stays_bounded :: proc(t: ^testing
         r.pool_insert(
             &w.shots,
             game.Shot {
-                seat = 1,
+                seat = 0,
                 generation = 1,
                 serial = u32(i + 1),
                 position = {24, 1040},
@@ -144,7 +144,7 @@ capacity_preserves_ammo_and_scrap_and_feedback_stays_bounded :: proc(t: ^testing
     }
 
     before := w.players[0].gun
-    game.fire(&w, 1, &ctx)
+    game.fire(&w, 0, &ctx)
     testing.expect(t, reflect.equal(before, w.players[0].gun))
     testing.expect_value(t, w.players[0].shots, u32(0))
 
@@ -173,7 +173,7 @@ dense_simultaneous_deaths_fit_the_network_event_budget :: proc(t: ^testing.T) {
         r.pool_insert(
             &w.shots,
             game.Shot {
-                seat = 1,
+                seat = 0,
                 generation = 1,
                 serial = u32(i + 1),
                 position = position,
@@ -249,7 +249,7 @@ active_combat_authority_archive_restores_projectiles_reload_brains_and_drops :: 
     config.content = game.CONTENT
     testing.expect_value(
         t,
-        net.server_init(&s, r.Frame(game.World){state = w}, model, {}, config, local_seat = 1),
+        net.server_init(&s, r.Frame(game.World){state = w}, model, {}, config, host_seat = 0),
         net.Error.None,
     )
     net.server_set_local_token(&s, net.Token{0 = 7})
@@ -267,7 +267,7 @@ active_combat_authority_archive_restores_projectiles_reload_brains_and_drops :: 
     testing.expect_value(t, net.checkpoint_decode(&decoded, bytes, model, game.CONTENT), net.Error.None)
     testing.expect_value(
         t,
-        net.server_restore(&resumed, &decoded, model, {}, {epoch = 2, local_seat = 1}),
+        net.server_restore(&resumed, &decoded, model, {}, {epoch = 2, host_seat = 0}),
         net.Error.None,
     )
     before, _ := r.current(&resumed.timeline)

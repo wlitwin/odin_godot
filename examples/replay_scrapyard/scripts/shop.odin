@@ -2,6 +2,7 @@ package replay_scrapyard
 
 import "core:fmt"
 import gd "godot:godot"
+import r "godot:replay"
 import rgd "godot:replay/godot"
 import game "../shared/game"
 import content "../shared/content"
@@ -52,7 +53,7 @@ shop_submit :: proc(self: ^ReplayScrapyard, card: int) {
     seat := rgd.session_seat(self.session)
     state, ok := rgd.session_state(self.session)
 
-    if !ok || seat == 0 || state.state.stage != .Clear || !shop_can(state.state.players[seat - 1], card) {
+    if !ok || seat == r.NO_SEAT || state.state.stage != .Clear || !shop_can(state.state.players[seat], card) {
         return
     }
 

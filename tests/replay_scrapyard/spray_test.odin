@@ -18,10 +18,10 @@ spray_reference_and_placement_are_ordinary_checkpoint_values :: proc(t: ^testing
         tick   = 1,
         events = storage[:],
     }
-    game.step(&w, [game.SEATS]game.Control{}, 0, 0, &ctx)
+    game.step(&w, [game.SEATS]game.Control{}, {}, {}, &ctx)
     testing.expect(t, game.action_valid(game.Action{kind = .Set_Spray, image = ref}))
-    testing.expect(t, game.action(&w, 1, game.Action{kind = .Set_Spray, image = ref}, &ctx))
-    testing.expect(t, game.action(&w, 1, game.Action{kind = .Stamp}, &ctx))
+    testing.expect(t, game.action(&w, 0, game.Action{kind = .Set_Spray, image = ref}, &ctx))
+    testing.expect(t, game.action(&w, 0, game.Action{kind = .Stamp}, &ctx))
     testing.expect_value(t, w.players[0].spray.image, ref)
     testing.expect_value(t, w.players[0].spray.position, [2]f32{700, 1040})
     snapshot := r.Frame(game.World) {
@@ -31,14 +31,14 @@ spray_reference_and_placement_are_ordinary_checkpoint_values :: proc(t: ^testing
     ctx.tick, ctx.count = 2, 0
     controls: [game.SEATS]game.Control
     controls[0].move = {1, 0}
-    game.step(&w, controls, 0, 0, &ctx)
-    game.action(&w, 1, game.Action{kind = .Stamp}, &ctx)
+    game.step(&w, controls, {}, {}, &ctx)
+    game.action(&w, 0, game.Action{kind = .Stamp}, &ctx)
     testing.expect_value(t, w.players[0].spray.stamp, u32(2))
     testing.expect_value(t, snapshot.state.players[0].spray.stamp, u32(1))
     bytes[0] = 9
     next := a.reference(bytes[:])
     position := w.players[0].spray.position
-    game.action(&w, 1, game.Action{kind = .Set_Spray, image = next}, &ctx)
+    game.action(&w, 0, game.Action{kind = .Set_Spray, image = next}, &ctx)
     testing.expect_value(t, w.players[0].spray.position, position)
     testing.expect(t, game.state_valid(w))
     ref.bytes = game.SPRAY_MAX + 1

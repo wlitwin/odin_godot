@@ -46,7 +46,7 @@ borrowed_validation_matches_original_for_every_scalar_field :: proc(t: ^testing.
             epoch  = 1,
             events = events[:],
         }
-        step(&world, [SEATS]Control{}, 0, 0, &ctx)
+        step(&world, [SEATS]Control{}, {}, {}, &ctx)
         assert(ctx.error == .None)
     }
 

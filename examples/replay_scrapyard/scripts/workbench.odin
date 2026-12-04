@@ -5,6 +5,7 @@ package replay_scrapyard
 import "core:fmt"
 import gd "godot:godot"
 import rt "godot:runtime"
+import r "godot:replay"
 import rgd "godot:replay/godot"
 import game "../shared/game"
 import "defs"
@@ -142,11 +143,11 @@ replay_workbench_process :: proc(self: ^ReplayWorkbench, dt: f64) {
 
     seat := rgd.session_seat(sy.session)
 
-    if seat == 0 {
+    if seat == r.NO_SEAT {
         return
     }
 
-    player := frame.state.players[seat - 1]
+    player := frame.state.players[seat]
 
     if !self.staged {
         if !workbench_enter_yard(self, player) {
@@ -201,40 +202,41 @@ workbench_enter_yard :: proc(self: ^ReplayWorkbench, player: game.Player) -> boo
     return true
 }
 
-workbench_stage_encounter :: proc(self: ^ReplayWorkbench, seat: u16, player: game.Player) {
+workbench_stage_encounter :: proc(self: ^ReplayWorkbench, seat: r.Seat, player: game.Player) {
     sy := self.game
+    number := gd.Int(r.seat_number(seat))
 
     if self.stormcaller {
-        workbench_issued(self, replay_scrapyard_dev_spawn(sy, 6, gd.Int(seat), 110, 0))
+        workbench_issued(self, replay_scrapyard_dev_spawn(sy, 6, number, 110, 0))
     }
 
     if self.boss {
-        workbench_issued(self, replay_scrapyard_dev_spawn(sy, 4, gd.Int(seat), 260, -40))
+        workbench_issued(self, replay_scrapyard_dev_spawn(sy, 4, number, 260, -40))
     }
 
     for k in 0 ..< clamp(int(self.kegs), 0, 12) {
         workbench_issued(
             self,
-            replay_scrapyard_dev_spawn(sy, 5, gd.Int(seat), gd.Float(120 + k % 4 * 60), gd.Float(-90 + k / 4 * 70)),
+            replay_scrapyard_dev_spawn(sy, 5, number, gd.Float(120 + k % 4 * 60), gd.Float(-90 + k / 4 * 70)),
         )
     }
 
     if self.open_shop {
-        workbench_issued(self, replay_scrapyard_dev_grant_scrap(sy, gd.Int(seat), 500))
-        workbench_issued(self, replay_scrapyard_dev_grant_cores(sy, gd.Int(seat), 20))
+        workbench_issued(self, replay_scrapyard_dev_grant_scrap(sy, number, 500))
+        workbench_issued(self, replay_scrapyard_dev_grant_cores(sy, number, 20))
     }
 
     if self.hurt {
-        workbench_issued(self, replay_scrapyard_dev_hurt(sy, gd.Int(seat), gd.Int(game.max_health(player.parts) / 2)))
+        workbench_issued(self, replay_scrapyard_dev_hurt(sy, number, gd.Int(game.max_health(player.parts) / 2)))
     }
 
     if self.jam {
-        workbench_issued(self, replay_scrapyard_dev_jam(sy, gd.Int(seat)))
+        workbench_issued(self, replay_scrapyard_dev_jam(sy, number))
     }
 
     if self.statuses {
-        workbench_issued(self, replay_scrapyard_dev_status(sy, gd.Int(seat), 4))
-        workbench_issued(self, replay_scrapyard_dev_status(sy, gd.Int(seat), 3))
+        workbench_issued(self, replay_scrapyard_dev_status(sy, number, 4))
+        workbench_issued(self, replay_scrapyard_dev_status(sy, number, 3))
         self.st_clock = 2
     }
 
@@ -245,7 +247,7 @@ workbench_stage_encounter :: proc(self: ^ReplayWorkbench, seat: u16, player: gam
     }
 
     if self.wipe {
-        workbench_issued(self, replay_scrapyard_dev_hurt(sy, gd.Int(seat), 255))
+        workbench_issued(self, replay_scrapyard_dev_hurt(sy, number, 255))
     }
 
     self.staged = true
@@ -275,12 +277,13 @@ workbench_confirm_encounter :: proc(self: ^ReplayWorkbench, tick: u64) -> bool {
 
 workbench_update_encounter :: proc(
     self: ^ReplayWorkbench,
-    seat: u16,
+    seat: r.Seat,
     player: game.Player,
     stage: game.Stage,
     dt: f64,
 ) {
     sy := self.game
+    number := gd.Int(r.seat_number(seat))
 
     if self.cast_on_start && !self.cast_sent && self.confirmed && player.hp > 0 {
         self.cast_sent = replay_scrapyard_dev_cast(
@@ -297,13 +300,13 @@ workbench_update_encounter :: proc(
 
     if self.statuses && player.hp > 0 && self.st_clock <= 0 {
         self.st_clock = 2
-        workbench_issued(self, replay_scrapyard_dev_status(sy, gd.Int(seat), 4))
-        workbench_issued(self, replay_scrapyard_dev_status(sy, gd.Int(seat), 3))
+        workbench_issued(self, replay_scrapyard_dev_status(sy, number, 4))
+        workbench_issued(self, replay_scrapyard_dev_status(sy, number, 3))
     }
 
     if self.open_shop && stage == .Yard && self.smite_clock <= 0 {
         self.smite_clock = 0.2
-        workbench_issued(self, replay_scrapyard_dev_smite(sy, gd.Int(seat)))
+        workbench_issued(self, replay_scrapyard_dev_smite(sy, number))
     }
 }
 

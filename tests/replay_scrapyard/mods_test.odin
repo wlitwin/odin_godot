@@ -98,12 +98,12 @@ sparse_guns_and_abilities_are_selectable_but_holes_are_not :: proc(t: ^testing.T
     }
     testing.expect(
         t,
-        game.profile_valid(profile) && game.action(&w, 1, game.Action{kind = .Profile, profile = profile}, &ctx),
+        game.profile_valid(profile) && game.action(&w, 0, game.Action{kind = .Profile, profile = profile}, &ctx),
     )
     profile.iron = 7
-    testing.expect(t, !game.action(&w, 1, game.Action{kind = .Profile, profile = profile}, &ctx))
+    testing.expect(t, !game.action(&w, 0, game.Action{kind = .Profile, profile = profile}, &ctx))
     w.stage = .Yard
-    game.enter(&w, 1, &ctx)
+    game.enter(&w, 0, &ctx)
     testing.expect_value(t, w.players[0].gun.ammo, u16(8))
     testing.expect(t, game.state_valid(w))
 }
@@ -126,14 +126,14 @@ parsed_chain_delivery_and_zone_mods_execute_their_authored_effects :: proc(t: ^t
     w.catalog.mobs[1].hp, w.catalog.mobs[1].speed = 100, 0
     game.spawn_mob(&w, 1, {700, 1040})
     notices: game.Notices
-    game.apply_status(&w, game.mob_target(&w, 0), 2, game.Credit{1, 1}, &notices, &ctx)
-    game.apply_status(&w, game.mob_target(&w, 0), 1, game.Credit{1, 1}, &notices, &ctx)
+    game.apply_status(&w, game.mob_target(&w, 0), 2, game.Credit{0, 1}, &notices, &ctx)
+    game.apply_status(&w, game.mob_target(&w, 0), 1, game.Credit{0, 1}, &notices, &ctx)
     testing.expect_value(t, w.mobs.values[0].fx[0].kind, u8(3))
     testing.expect_value(t, w.reactions, u32(1))
 
     for tick in 2 ..= 21 {
         ctx.tick, ctx.count = u64(tick), 0
-        game.step(&w, [game.SEATS]game.Control{}, 0, 0, &ctx)
+        game.step(&w, [game.SEATS]game.Control{}, {}, {}, &ctx)
     }
 
     testing.expect_value(t, w.mobs.values[0].hp, u16(98))
@@ -149,8 +149,8 @@ parsed_chain_delivery_and_zone_mods_execute_their_authored_effects :: proc(t: ^t
     )
     w.catalog.mobs[1].hp, w.catalog.mobs[1].speed = 100, 0
     game.spawn_mob(&w, 1, {600, 1040})
-    testing.expect(t, game.cast_ability(&w, 1, 0, {}, false, &ctx))
-    testing.expect(t, game.cast_ability(&w, 1, 1, {}, false, &ctx))
+    testing.expect(t, game.cast_ability(&w, 0, 0, {}, false, &ctx))
+    testing.expect(t, game.cast_ability(&w, 0, 1, {}, false, &ctx))
     testing.expect_value(t, w.players[0].damage, u32(6))
     testing.expect_value(t, w.mobs.values[0].hp, u16(94))
     testing.expect(t, game.state_valid(w))
@@ -165,11 +165,11 @@ parsed_chain_delivery_and_zone_mods_execute_their_authored_effects :: proc(t: ^t
     )
     w.catalog.mobs[1].hp, w.catalog.mobs[1].speed = 30, 0
     game.spawn_mob(&w, 1, {600, 1040})
-    testing.expect(t, game.cast_ability(&w, 1, 1, {650, 1040}, true, &ctx))
+    testing.expect(t, game.cast_ability(&w, 0, 1, {650, 1040}, true, &ctx))
 
     for tick in 2 ..= 301 {
         ctx.tick, ctx.count = u64(tick), 0
-        game.step(&w, [game.SEATS]game.Control{}, 0, 0, &ctx)
+        game.step(&w, [game.SEATS]game.Control{}, {}, {}, &ctx)
     }
 
     testing.expect_value(t, w.players[0].kills, u32(1))
@@ -179,7 +179,7 @@ parsed_chain_delivery_and_zone_mods_execute_their_authored_effects :: proc(t: ^t
 
     for tick in 302 ..= 317 {
         ctx.tick, ctx.count = u64(tick), 0
-        game.step(&w, [game.SEATS]game.Control{}, 0, 0, &ctx)
+        game.step(&w, [game.SEATS]game.Control{}, {}, {}, &ctx)
     }
 
     testing.expect(t, w.players[0].hp < 10 && game.state_valid(w))

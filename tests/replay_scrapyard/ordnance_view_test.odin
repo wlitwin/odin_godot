@@ -19,7 +19,7 @@ rail_contacts_preserve_piercing_and_do_not_alias_terminal_slugs :: proc(t: ^test
         w.players[1].position = {570, 1040}
         w.players[1].hp = 5
         shot := game.Shot {
-            seat       = 1,
+            seat       = 0,
             generation = 1,
             serial     = 1,
             position   = {540, 1040},
@@ -88,7 +88,7 @@ rail_walls_describe_the_beam_even_when_historical_body_query_is_unavailable :: p
         feedback: game.Notices
         game.rail_land(
             &w,
-            {seat = 1, generation = 1, serial = 1, position = {540, 1040}, velocity = {100, 0}, ttl = 3, damage = 1},
+            {seat = 0, generation = 1, serial = 1, position = {540, 1040}, velocity = {100, 0}, ttl = 3, damage = 1},
             false,
             net.View_Time{status = .Unavailable},
             &feedback,
@@ -108,7 +108,7 @@ grenade_trails_sample_confirmed_ticks_without_replaying_history :: proc(t: ^test
     w.clock = 10
     shot := game.Shot {
         kind       = .Grenade,
-        seat       = 1,
+        seat       = 0,
         generation = 1,
         serial     = 1,
         position   = {500, 1040},

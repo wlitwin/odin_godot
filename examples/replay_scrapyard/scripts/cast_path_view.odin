@@ -16,12 +16,12 @@ Flame_Rig :: struct {
     track: flow.Flame_Track,
 }
 
-cast_paths_paint :: proc(self: ^ReplayScrapyard, observed: ^game.World, seat: u16) {
+cast_paths_paint :: proc(self: ^ReplayScrapyard, observed: ^game.World, seat: r.Seat) {
     flame_paths_paint(self, observed, seat)
     arc_paths_paint(self, observed)
 }
 
-flame_paths_paint :: proc(self: ^ReplayScrapyard, observed: ^game.World, seat: u16) {
+flame_paths_paint :: proc(self: ^ReplayScrapyard, observed: ^game.World, seat: r.Seat) {
     scope_info, scope_ready := rgd.session_presentation(self.session)
 
     if !scope_ready {
@@ -44,12 +44,12 @@ flame_rig_paint :: proc(
     rig: ^Flame_Rig,
     index: int,
     world: ^game.World,
-    seat: u16,
+    seat: r.Seat,
     epoch: u64,
     local_pass: bool,
 ) {
     f := &world.flashes.values[index]
-    local := seat != 0 && f.seat == seat
+    local := seat != r.NO_SEAT && f.seat == seat
     active :=
         world.flashes.alive[index] &&
         f.kind == .Cast &&
@@ -59,7 +59,7 @@ flame_rig_paint :: proc(
     key := flow.Flame_Key {
         epoch,
         f.until,
-        u64(f.generation) << 32 | u64(f.seat),
+        u64(f.generation) << 32 | r.seat_source(f.seat),
         world.flashes.generations[index],
         f.serial,
         f.origin,

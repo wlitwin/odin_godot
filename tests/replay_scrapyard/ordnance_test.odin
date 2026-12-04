@@ -29,7 +29,7 @@ rail_queries_past_positions_but_wounds_current_lifetimes :: proc(t: ^testing.T) 
         events = storage[:],
     }
     shot := game.Shot {
-        seat       = 1,
+        seat       = 0,
         generation = 1,
         serial     = 1,
         position   = {524, 1040},
@@ -77,7 +77,7 @@ unavailable_and_expired_rails_never_fall_back_to_live_targets :: proc(t: ^testin
             events = storage[:],
         }
         feedback: game.Notices
-        game.fire_view(&w, 1, net.View_Time{1, 1, 0, status}, &feedback, &ctx)
+        game.fire_view(&w, 0, net.View_Time{1, 1, 0, status}, &feedback, &ctx)
         testing.expect_value(t, w.mobs.values[0].hp, u16(3))
         testing.expect_value(t, w.players[0].rejected_queries, u32(1))
         testing.expect_value(t, w.players[0].gun.ammo, u16(4))
@@ -104,7 +104,7 @@ mend_hits_first_living_friend_including_a_full_health_blocker :: proc(t: ^testin
         events = storage[:],
     }
     shot := game.Shot {
-        seat       = 1,
+        seat       = 0,
         generation = 1,
         serial     = 1,
         position   = {524, 1040},
@@ -133,7 +133,7 @@ grenade_contacts_flesh_blasts_mobs_and_spares_the_crew :: proc(t: ^testing.T) {
     game.spawn_mob(&w, 0, {560, 1040})
     shot := game.Shot {
         kind       = .Grenade,
-        seat       = 1,
+        seat       = 0,
         generation = 1,
         serial     = 1,
         position   = {500, 1040},
@@ -202,7 +202,7 @@ grenade_and_query_history_survive_authority_archive_restore :: proc(t: ^testing.
     config.content = game.CONTENT
     testing.expect_value(
         t,
-        net.server_init(&s, r.Frame(game.World){state = w}, model, {}, config, local_seat = 1),
+        net.server_init(&s, r.Frame(game.World){state = w}, model, {}, config, host_seat = 0),
         net.Error.None,
     )
     net.server_set_local_token(&s, net.Token{0 = 11})
@@ -223,7 +223,7 @@ grenade_and_query_history_survive_authority_archive_restore :: proc(t: ^testing.
     testing.expect(t, reflect.equal(cp.frame.state.hit_history, decoded.frame.state.hit_history))
     testing.expect_value(
         t,
-        net.server_restore(&resumed, &decoded, model, {}, {epoch = 2, local_seat = 1}),
+        net.server_restore(&resumed, &decoded, model, {}, {epoch = 2, host_seat = 0}),
         net.Error.None,
     )
     before, _ := r.current(&resumed.timeline)

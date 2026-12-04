@@ -123,7 +123,7 @@ spray_frame :: proc(self: ^ReplayScrapyard, truth: r.Frame(game.World)) {
     local := &self.spray_local
     seat := rgd.session_seat(self.session)
 
-    if seat > 0 && truth.state.players[seat - 1].in_yard {
+    if seat != r.NO_SEAT && truth.state.players[seat].in_yard {
         if !local.loaded {
             local.loaded = true
 
@@ -153,7 +153,7 @@ spray_frame :: proc(self: ^ReplayScrapyard, truth: r.Frame(game.World)) {
         now := gd.time_get_ticks_msec(gd.singleton_time())
 
         if local.ref != (a.Ref{}) &&
-           truth.state.players[seat - 1].spray.image != local.ref &&
+           truth.state.players[seat].spray.image != local.ref &&
            (local.last_declare == 0 || now - local.last_declare >= 500) {
             if issue(self, game.Action{kind = .Set_Spray, image = local.ref}) {
                 local.last_declare = now
@@ -357,12 +357,12 @@ spray_preparation_ready :: proc(user: rawptr, point: auth.Point, bytes: []u8) ->
 session_model :: proc(self: ^ReplayScrapyard) -> game.Model {
     model := game.model()
     model.action_admission_user = self
-    model.action_admit = proc(user: rawptr, seat: u16, action: game.Action) -> bool {
+    model.action_admit = proc(user: rawptr, seat: r.Seat, action: game.Action) -> bool {
         self := cast(^ReplayScrapyard)user
         return(
             game.development_allowed(
                 self.development,
-                self.session.authority ? rgd.session_seat(self.session) : 0,
+                self.session.authority ? rgd.session_seat(self.session) : r.NO_SEAT,
                 seat,
                 action,
             ) &&

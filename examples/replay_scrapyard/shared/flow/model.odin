@@ -1,5 +1,6 @@
 package scrapyard_flow
 
+import r "godot:replay"
 import game "../game"
 
 Kind :: enum {
@@ -25,15 +26,15 @@ View :: struct {
 
 // A current-state display: reconstruction, late join and migration need no
 // remembered transition edge or local wall-clock deadline.
-derive :: proc(w: ^game.World, tick: u64, seat: u16) -> (view: View) {
+derive :: proc(w: ^game.World, tick: u64, seat: r.Seat) -> (view: View) {
     view.floor, view.wave, view.total = w.floor, w.director.wave, u16(w.wave_count)
 
     if w.stage == .Staging {
         return
     }
 
-    if seat > 0 && seat <= game.SEATS {
-        player := w.players[seat - 1]
+    if seat != r.NO_SEAT {
+        player := w.players[seat]
         view.personal = player.in_yard
         view.kills, view.scrap, view.cores = player.kills, player.scrap, player.cores
     }

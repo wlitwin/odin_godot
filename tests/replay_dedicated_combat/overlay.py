@@ -49,7 +49,7 @@ def apply(source, browser=False):
         raise ValueError('combat browser fixture lost its extended timeout')
     s = _replace(s, 'rgd.room_frame(&self.room,dt,game.Control{})',
                  'rgd.room_frame(&self.room, dt, combat_input(self))')
-    s = _replace_block(s, 'if !self.ready_sent && frame.state.players[seat-1].connected {',
+    s = _replace_block(s, 'if !self.ready_sent && frame.state.players[seat].connected {',
                        'combat_actions(self, &frame.state, seat, epoch)')
     s = _replace(s, 'avatars:=0', 'combat_observe(self, &frame.state, epoch)\n    avatars := 0')
     if not browser:

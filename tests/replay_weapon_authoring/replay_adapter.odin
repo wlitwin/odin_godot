@@ -1,12 +1,14 @@
 package replay_scrapyard
 import gd "godot:godot"
+import r "godot:replay"
 import rgd "godot:replay/godot"
 import c "../shared/content"
 
 @(gd_method)
-replay_scrapyard_weapon_probe :: proc(self: ^ReplayScrapyard, key: string, seat: gd.Int) -> gd.Int {
+// `player` and the "seat" result are player numbers: 1 and 2, 0 for none.
+replay_scrapyard_weapon_probe :: proc(self: ^ReplayScrapyard, key: string, player: gd.Int) -> gd.Int {
     if key == "seat" {
-        return gd.Int(rgd.session_seat(self.session))
+        return gd.Int(r.seat_number(rgd.session_seat(self.session)))
     }
 
     frame, ok := rgd.session_authority_state(self.session)
@@ -79,14 +81,15 @@ replay_scrapyard_weapon_probe :: proc(self: ^ReplayScrapyard, key: string, seat:
         return gd.Int(g.ttl)
     }
 
-    if seat < 1 || seat > 2 {
+    if player < 1 || player > 2 {
         return -1
     }
 
-    player := frame.state.players[seat - 1]
+    seat := r.Seat(player - 1)
+    runner := frame.state.players[seat]
 
     if key == "declared" {
-        return gd.Int(player.meta_claimed && player.profile.look == 0 && player.profile.iron == 0)
+        return gd.Int(runner.meta_claimed && runner.profile.look == 0 && runner.profile.iron == 0)
     }
 
     if key == "local_spent" || key == "local_mode" {
@@ -96,27 +99,27 @@ replay_scrapyard_weapon_probe :: proc(self: ^ReplayScrapyard, key: string, seat:
             return -1
         }
 
-        gun := predicted.state.players[seat - 1].gun
+        gun := predicted.state.players[seat].gun
         return key == "local_spent" ? gd.Int(gun.spent) : gd.Int(gun.mode)
     }
 
     switch key {
     case "iron":
-        return gd.Int(player.gun_id)
+        return gd.Int(runner.gun_id)
     case "hp":
-        return gd.Int(player.hp)
+        return gd.Int(runner.hp)
     case "spent":
-        return gd.Int(player.gun.spent)
+        return gd.Int(runner.gun.spent)
     case "ammo":
-        return gd.Int(player.gun.ammo)
+        return gd.Int(runner.gun.ammo)
     case "mode":
-        return gd.Int(player.gun.mode)
+        return gd.Int(runner.gun.mode)
     case "marked_ready":
-        return gd.Int(player.profile.ready)
+        return gd.Int(runner.profile.ready)
     }
 
-    if self.rigs[seat - 1] != nil && self.rigs[seat - 1].weapon != nil && self.rigs[seat - 1].weapon.owner != nil {
-        rect := gd.sprite2d_get_region_rect(self.rigs[seat - 1].weapon.owner)
+    if self.rigs[seat] != nil && self.rigs[seat].weapon != nil && self.rigs[seat].weapon.owner != nil {
+        rect := gd.sprite2d_get_region_rect(self.rigs[seat].weapon.owner)
 
         switch key {
         case "region_x":

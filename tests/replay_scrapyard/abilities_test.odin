@@ -18,28 +18,28 @@ ability_gate_capacity_and_aim_conventions_are_explicit :: proc(t: ^testing.T) {
         events = storage[:],
     }
     before := w
-    testing.expect(t, !game.cast_ability(&w, 1, 2, {1, 0}, false, &ctx) && reflect.equal(w, before))
-    testing.expect(t, !game.cast_ability(&w, 1, 0, {2, 0}, false, &ctx) && reflect.equal(w, before))
-    testing.expect(t, game.cast_ability(&w, 1, 0, {1, 0}, false, &ctx))
+    testing.expect(t, !game.cast_ability(&w, 0, 2, {1, 0}, false, &ctx) && reflect.equal(w, before))
+    testing.expect(t, !game.cast_ability(&w, 0, 0, {2, 0}, false, &ctx) && reflect.equal(w, before))
+    testing.expect(t, game.cast_ability(&w, 0, 0, {1, 0}, false, &ctx))
     testing.expect_value(t, w.lobs.values[0].position, [2]f32{514, 1040})
     testing.expect_value(t, w.lobs.values[0].left, u16(21))
     testing.expect_value(t, w.players[0].ability_cd[0].remaining, u32(300))
     accepted := w
-    testing.expect(t, !game.cast_ability(&w, 1, 0, {1, 0}, false, &ctx) && reflect.equal(w, accepted))
+    testing.expect(t, !game.cast_ability(&w, 0, 0, {1, 0}, false, &ctx) && reflect.equal(w, accepted))
     w = before
-    testing.expect(t, game.cast_ability(&w, 1, 0, {65000, 1040}, true, &ctx))
+    testing.expect(t, game.cast_ability(&w, 0, 0, {65000, 1040}, true, &ctx))
     testing.expect(t, reflect.equal(w.lobs, accepted.lobs))
     w = before
 
     for _ in 0 ..< game.MAX_LOBS {
         r.pool_insert(
             &w.lobs,
-            game.Lob{position = {600, 1040}, velocity = {1, 0}, left = 10, ability = 1, credit = {1, 1}, serial = 1},
+            game.Lob{position = {600, 1040}, velocity = {1, 0}, left = 10, ability = 1, credit = {0, 1}, serial = 1},
         )
     }
 
     full := w
-    testing.expect(t, !game.cast_ability(&w, 1, 0, {1, 0}, false, &ctx) && reflect.equal(w, full))
+    testing.expect(t, !game.cast_ability(&w, 0, 0, {1, 0}, false, &ctx) && reflect.equal(w, full))
 }
 
 @(test)
@@ -53,16 +53,16 @@ lob_and_cone_form_a_credited_cross_player_reaction :: proc(t: ^testing.T) {
         epoch  = 1,
         events = storage[:],
     }
-    testing.expect(t, game.cast_ability(&w, 1, 0, {560, 1040}, true, &ctx))
+    testing.expect(t, game.cast_ability(&w, 0, 0, {560, 1040}, true, &ctx))
 
     for tick in 1 ..= 3 {
         ctx.tick, ctx.count = u64(tick), 0
-        game.step(&w, [game.SEATS]game.Control{}, 0, 0, &ctx)
+        game.step(&w, [game.SEATS]game.Control{}, {}, {}, &ctx)
     }
 
     testing.expect_value(t, w.lobs_landed, u32(1))
     testing.expect_value(t, w.mobs.values[0].fx[0].kind, u8(1))
-    testing.expect(t, game.cast_ability(&w, 2, 1, {-1, 0}, false, &ctx))
+    testing.expect(t, game.cast_ability(&w, 1, 1, {-1, 0}, false, &ctx))
     testing.expect_value(t, ctx.error, r.Error.None)
     testing.expect_value(t, w.reactions, u32(1))
     testing.expect_value(t, w.mobs.values[0].hp, u16(4))
@@ -82,10 +82,10 @@ nova_and_buff_use_the_authored_targeting_rules :: proc(t: ^testing.T) {
         epoch  = 1,
         events = storage[:],
     }
-    testing.expect(t, game.cast_ability(&w, 1, 0, {0, 0}, false, &ctx))
+    testing.expect(t, game.cast_ability(&w, 0, 0, {0, 0}, false, &ctx))
     testing.expect_value(t, w.mobs.values[0].fx[0].kind, u8(3))
     testing.expect_value(t, w.mobs.values[1].fx[0].kind, u8(0))
-    testing.expect(t, game.cast_ability(&w, 1, 1, {0, 0}, false, &ctx))
+    testing.expect(t, game.cast_ability(&w, 0, 1, {0, 0}, false, &ctx))
     testing.expect_value(t, game.status_multiplier(&w, w.players[0].fx[:], .Dealt), f32(1.5))
     // A modified Buff row targets the nearest living friend, retaining self fallback.
     w = yard()
@@ -97,7 +97,7 @@ nova_and_buff_use_the_authored_targeting_rules :: proc(t: ^testing.T) {
         w.players[i].position = {500 + f32(i) * 30, 1040}
     }
 
-    testing.expect(t, game.cast_ability(&w, 1, 0, {1, 0}, false, &ctx))
+    testing.expect(t, game.cast_ability(&w, 0, 0, {1, 0}, false, &ctx))
     testing.expect_value(t, w.players[0].fx[0].kind, u8(0))
     testing.expect_value(t, w.players[1].fx[0].kind, u8(4))
     testing.expect_value(t, w.players[2].fx[0].kind, u8(0))
@@ -114,11 +114,11 @@ cast_feedback_folds_into_the_same_ticks_projectile_feedback :: proc(t: ^testing.
         events = storage[:],
     }
     feedback: game.Notices
-    game.apply_status(&w, game.mob_target(&w, 0), 1, game.Credit{1, 1}, &feedback, &ctx)
+    game.apply_status(&w, game.mob_target(&w, 0), 1, game.Credit{0, 1}, &feedback, &ctx)
     r.pool_insert(
         &w.shots,
         game.Shot {
-            seat = 1,
+            seat = 0,
             generation = 1,
             serial = 1,
             position = {610, 1040},
@@ -134,7 +134,7 @@ cast_feedback_folds_into_the_same_ticks_projectile_feedback :: proc(t: ^testing.
     model.reset_player = nil
     testing.expect_value(
         t,
-        net.server_init(&s, r.Frame(game.World){state = w}, model, {}, local_seat = 1),
+        net.server_init(&s, r.Frame(game.World){state = w}, model, {}, host_seat = 0),
         net.Error.None,
     )
     net.server_issue(&s, game.Action{kind = .Cast, slot = 1, aim = {1, 0}})
@@ -173,7 +173,7 @@ zone_and_lob_survive_an_actual_authority_archive :: proc(t: ^testing.T) {
     config.content = game.CONTENT
     testing.expect_value(
         t,
-        net.server_init(&s, r.Frame(game.World){state = w}, model, {}, config, local_seat = 1),
+        net.server_init(&s, r.Frame(game.World){state = w}, model, {}, config, host_seat = 0),
         net.Error.None,
     )
     net.server_set_local_token(&s, net.Token{0 = 43})
@@ -193,7 +193,7 @@ zone_and_lob_survive_an_actual_authority_archive :: proc(t: ^testing.T) {
     testing.expect_value(t, net.checkpoint_decode(&decoded, bytes, model, game.CONTENT), net.Error.None)
     testing.expect_value(
         t,
-        net.server_restore(&resumed, &decoded, model, {}, {epoch = 2, local_seat = 1}),
+        net.server_restore(&resumed, &decoded, model, {}, {epoch = 2, host_seat = 0}),
         net.Error.None,
     )
     before, _ := r.current(&resumed.timeline)
@@ -221,10 +221,10 @@ Cast_Input :: struct {
 }
 
 cast_step :: proc(w: ^game.World, input: Cast_Input, ctx: ^r.Step(game.Event)) {
-    game.step(w, [game.SEATS]game.Control{}, 0, 0, ctx)
+    game.step(w, [game.SEATS]game.Control{}, {}, {}, ctx)
 
     if input.request {
-        game.action(w, 1, game.Action{kind = .Cast, slot = input.slot, aim = input.aim, aim_is_point = true}, ctx)
+        game.action(w, 0, game.Action{kind = .Cast, slot = input.slot, aim = input.aim, aim_is_point = true}, ctx)
     }
 }
 

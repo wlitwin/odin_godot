@@ -1,6 +1,7 @@
 package replay_scrapyard
 
 import gd "godot:godot"
+import r "godot:replay"
 import net "godot:replay/net"
 import rgd "godot:replay/godot"
 import game "../shared/game"
@@ -39,11 +40,11 @@ declare :: proc(self: ^ReplayScrapyard) {
     frame, ok := rgd.session_authority_state(self.session)
     seat := rgd.session_seat(self.session)
 
-    if !ok || seat == 0 || frame.state.players[seat - 1].in_yard {
+    if !ok || seat == r.NO_SEAT || frame.state.players[seat].in_yard {
         return
     }
 
-    select_profile(self, frame.state.players[seat - 1].profile)
+    select_profile(self, frame.state.players[seat].profile)
     resolved, resolved_ok := profile.resolve(self.choices, self.local_profile.automatic, seat, &frame.state.catalog)
 
     if resolved_ok {
@@ -134,12 +135,12 @@ replay_scrapyard_on_ready :: proc(self: ^ReplayScrapyard) {
     frame, ok := rgd.session_authority_state(self.session)
     seat := rgd.session_seat(self.session)
 
-    if !ok || seat == 0 {
+    if !ok || seat == r.NO_SEAT {
         return
     }
 
     muster_scope(self, &frame.state, seat)
-    select_profile(self, frame.state.players[seat - 1].profile)
+    select_profile(self, frame.state.players[seat].profile)
     muster_set_ready(self, !self.choices.ready)
 }
 

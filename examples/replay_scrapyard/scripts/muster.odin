@@ -2,6 +2,7 @@ package replay_scrapyard
 
 import "core:fmt"
 import gd "godot:godot"
+import r "godot:replay"
 import rgd "godot:replay/godot"
 import game "../shared/game"
 import content "../shared/content"
@@ -71,14 +72,14 @@ muster_ready :: proc(self: ^ReplayScrapyard) {
 
 // A restored/rejoined player gets the confirmed staging baseline. Optimistic
 // choices from an earlier connection must not turn a new Ready click into Unready.
-muster_scope :: proc(self: ^ReplayScrapyard, world: ^game.World, seat: u16) {
-    if seat == 0 {
+muster_scope :: proc(self: ^ReplayScrapyard, world: ^game.World, seat: r.Seat) {
+    if seat == r.NO_SEAT {
         return
     }
 
     m := &self.muster
 
-    if !m.scoped && !world.players[seat - 1].meta_claimed {
+    if !m.scoped && !world.players[seat].meta_claimed {
         return
     }
 
@@ -90,7 +91,7 @@ muster_scope :: proc(self: ^ReplayScrapyard, world: ^game.World, seat: u16) {
 
     epoch := scope_info.epoch
     connection := self.session.authority ? u64(0) : self.session.client.generation
-    generation := world.players[seat - 1].generation
+    generation := world.players[seat].generation
 
     if m.scoped && (m.epoch != epoch || m.connection != connection || m.generation != generation) {
         // Admission can replace the player generation in the same tick that accepts
@@ -98,9 +99,7 @@ muster_scope :: proc(self: ^ReplayScrapyard, world: ^game.World, seat: u16) {
         local := &self.local_profile
         wanted, valid := profile.resolve(self.choices, local.automatic, seat, &world.catalog)
 
-        if world.players[seat - 1].meta_claimed &&
-           valid &&
-           profile.matching_choices(wanted, world.players[seat - 1].profile) {
+        if world.players[seat].meta_claimed && valid && profile.matching_choices(wanted, world.players[seat].profile) {
             local.confirmed_automatic = local.automatic
         }
 
@@ -112,12 +111,12 @@ muster_scope :: proc(self: ^ReplayScrapyard, world: ^game.World, seat: u16) {
                     epoch,
                     self.local_profile.automatic,
                     self.local_profile.confirmed_automatic,
-                    world.players[seat - 1].profile.abilities[0],
+                    world.players[seat].profile.abilities[0],
                 ),
             )
         }
 
-        self.choices = world.players[seat - 1].profile
+        self.choices = world.players[seat].profile
         self.selected = true
         self.local_profile.automatic = self.local_profile.confirmed_automatic
         self.ready_retry = false
@@ -136,12 +135,12 @@ muster_choose :: proc(self: ^ReplayScrapyard, field, direction: int) {
     frame, ok := rgd.session_authority_state(self.session)
     seat := rgd.session_seat(self.session)
 
-    if !ok || seat == 0 || frame.state.players[seat - 1].in_yard {
+    if !ok || seat == r.NO_SEAT || frame.state.players[seat].in_yard {
         return
     }
 
     muster_scope(self, &frame.state, seat)
-    select_profile(self, frame.state.players[seat - 1].profile)
+    select_profile(self, frame.state.players[seat].profile)
     choice, mask := flow.muster_pick(
         &frame.state.catalog,
         self.choices,
@@ -192,12 +191,12 @@ muster_set_ready :: proc(self: ^ReplayScrapyard, wanted: bool) {
     frame, ok := rgd.session_authority_state(self.session)
     seat := rgd.session_seat(self.session)
 
-    if !ok || seat == 0 {
+    if !ok || seat == r.NO_SEAT {
         return
     }
 
     muster_scope(self, &frame.state, seat)
-    select_profile(self, frame.state.players[seat - 1].profile)
+    select_profile(self, frame.state.players[seat].profile)
     self.ready_wanted = wanted
     self.choices.ready = wanted
     declare(self)
@@ -225,7 +224,7 @@ muster_start :: proc(self: ^ReplayScrapyard) {
 
     muster_scope(self, &frame.state, seat)
 
-    if frame.state.players[seat - 1].profile.ready {
+    if frame.state.players[seat].profile.ready {
         issue(self, {kind = .Start})
         return
     }
@@ -253,17 +252,17 @@ muster_pending :: proc(self: ^ReplayScrapyard, world: ^game.World) {
     }
 }
 
-muster_paint :: proc(self: ^ReplayScrapyard, world: ^game.World, seat: u16, inside: bool) {
+muster_paint :: proc(self: ^ReplayScrapyard, world: ^game.World, seat: r.Seat, inside: bool) {
     if inside {
         return
     }
 
     m := &self.muster
-    pickable := seat > 0 && world.players[seat - 1].connected && !world.players[seat - 1].in_yard
+    pickable := seat != r.NO_SEAT && world.players[seat].connected && !world.players[seat].in_yard
 
     if pickable {
         muster_scope(self, world, seat)
-        select_profile(self, world.players[seat - 1].profile)
+        select_profile(self, world.players[seat].profile)
     }
 
     muster_paint_sections(self, pickable)
@@ -275,7 +274,7 @@ muster_paint :: proc(self: ^ReplayScrapyard, world: ^game.World, seat: u16, insi
     }
 
     message :=
-        seat == 0 ? "Watching the muster — the keeper starts the yard." : world.stage != .Staging ? "The yard is live — pick your kit, then drop in." : seat == world.host ? "START when your crew is ready — it readies you too." : "Pick your kit — the keeper starts the drop."
+        seat == r.NO_SEAT ? "Watching the muster — the keeper starts the yard." : world.stage != .Staging ? "The yard is live — pick your kit, then drop in." : seat == world.host ? "START when your crew is ready — it readies you too." : "Pick your kit — the keeper starts the drop."
 
     if m.starting {
         message = "Readying your kit before the drop…"
@@ -298,7 +297,7 @@ muster_paint_sections :: proc(self: ^ReplayScrapyard, pickable: bool) {
     }
 }
 
-muster_paint_roster :: proc(self: ^ReplayScrapyard, world: ^game.World, seat: u16) {
+muster_paint_roster :: proc(self: ^ReplayScrapyard, world: ^game.World, seat: r.Seat) {
     m := &self.muster
 
     for row, i in m.rows {
@@ -309,7 +308,7 @@ muster_paint_roster :: proc(self: ^ReplayScrapyard, world: ^game.World, seat: u1
             continue
         }
 
-        mine := seat == u16(i + 1)
+        mine := seat == r.Seat(i)
         claim := mine && !player.in_yard ? self.choices : player.profile
         gd.sprite2d_set_texture(row.body, self.textures.idle[claim.look])
         gd.sprite2d_set_frame(row.body, 0)
@@ -338,7 +337,7 @@ muster_paint_roster :: proc(self: ^ReplayScrapyard, world: ^game.World, seat: u1
     }
 }
 
-muster_paint_actions :: proc(self: ^ReplayScrapyard, world: ^game.World, seat: u16, pickable: bool) {
+muster_paint_actions :: proc(self: ^ReplayScrapyard, world: ^game.World, seat: r.Seat, pickable: bool) {
     m := &self.muster
 
     for button in m.buttons {

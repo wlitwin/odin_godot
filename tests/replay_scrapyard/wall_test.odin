@@ -47,7 +47,7 @@ wall_facts_distinguish_cover_body_and_expiry_and_pool_reuse :: proc(t: ^testing.
         w.layout.covers[0] = {600, 1000, 20, 60, 0}
         shot := game.Shot {
             kind       = kind,
-            seat       = kind == .Spit ? 0 : 1,
+            seat       = kind == .Spit ? r.NO_SEAT : 0,
             generation = 1,
             serial     = 1,
             position   = {550, 1040},
@@ -117,7 +117,7 @@ dense_wall_contacts_reserve_later_action_feedback :: proc(t: ^testing.T) {
         r.pool_insert(
             &w.shots,
             game.Shot {
-                seat = 1,
+                seat = 0,
                 generation = 1,
                 serial = u32(i + 1),
                 position = {550, 1040},
@@ -145,21 +145,21 @@ dense_wall_contacts_reserve_later_action_feedback :: proc(t: ^testing.T) {
 
     // Fill the complete conservative future-action envelope, then fold actual
     // admitted damage into that existing identity. Neither can be crowded out.
-    for seat in u16(1) ..= game.SEATS {
+    for seat in r.Seat(0) ..< game.SEATS {
         for kind in ([6]game.Event_Kind{.Hit, .Killed, .Hurt, .Healed, .Blast, .Entered}) {
             r.emit(
                 &ctx,
-                u64(w.players[seat - 1].generation) << 32 | u64(seat),
+                u64(w.players[seat].generation) << 32 | r.seat_source(seat),
                 u64(kind),
-                game.Event{kind = kind, seat = seat, generation = w.players[seat - 1].generation},
+                game.Event{kind = kind, seat = seat, generation = w.players[seat].generation},
             )
         }
     }
 
-    r.emit(&ctx, 100, u64(game.Event_Kind.Started), game.Event{kind = .Started})
+    r.emit(&ctx, 100, u64(game.Event_Kind.Started), game.Event{kind = .Started, seat = r.NO_SEAT})
     testing.expect_value(t, ctx.count, net.GAME_EVENTS)
     testing.expect_value(t, ctx.error, r.Error.None)
-    testing.expect(t, game.development_apply(&w, 1, {kind = .Hurt, seat = 1, amount = 1}, &ctx))
+    testing.expect(t, game.development_apply(&w, 0, {kind = .Hurt, seat = 0, amount = 1}, &ctx))
     testing.expect_value(t, ctx.error, r.Error.None)
     testing.expect_value(t, w.players[0].hp, before.players[0].hp - 1)
     testing.expect(t, !reflect.equal(w, before))

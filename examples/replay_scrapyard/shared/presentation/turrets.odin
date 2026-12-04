@@ -7,7 +7,7 @@ import game "../game"
 Turret_View :: struct {
     aim: [2]f32,
     ammo, capacity: u16,
-    operator: u16,
+    operator: r.Seat,
     last_shot, tick: u64,
 }
 

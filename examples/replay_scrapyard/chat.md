@@ -70,6 +70,6 @@ not unique account identities.
 
 The observer recovery test includes abrupt host loss, fresh-process return of
 the old host, and a fresh observer process with a new name. Existing history keeps
-its stamped labels; the reconnecting observer remains seat zero and cannot ping.
+its stamped labels; the reconnecting observer still has no seat and cannot ping.
 The observer status line lists chat/tally/menu controls and waiting information,
 rather than advertising player-only combat controls.

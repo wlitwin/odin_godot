@@ -65,7 +65,7 @@ turret_bridge_paint :: proc(self: ^ReplayScrapyard, world: game.World) {
     }
 }
 
-turret_intent_capture :: proc(self: ^ReplayScrapyard, world: ^game.World, seat: u16) -> bool {
+turret_intent_capture :: proc(self: ^ReplayScrapyard, world: ^game.World, seat: r.Seat) -> bool {
     if self.turret_intent.captured {
         return false
     }
@@ -102,15 +102,16 @@ replay_scrapyard_dev_turret_use :: proc(self: ^ReplayScrapyard) -> bool {
     frame, ok := rgd.session_state(self.session)
     seat := rgd.session_seat(self.session)
 
-    if !ok || seat == 0 {
+    if !ok || seat == r.NO_SEAT {
         return false
     }
 
     return turret_intent_capture(self, &frame.state, seat)
 }
 
+// `player` and the "operator" result are player numbers: 1 ..= SEATS, 0 for none.
 @(gd_method)
-replay_scrapyard_turret_probe :: proc(self: ^ReplayScrapyard, key: string, seat: gd.Int) -> gd.Int {
+replay_scrapyard_turret_probe :: proc(self: ^ReplayScrapyard, key: string, player: gd.Int) -> gd.Int {
     frame, ok := rgd.session_authority_state(self.session)
 
     if !ok {
@@ -127,11 +128,11 @@ replay_scrapyard_turret_probe :: proc(self: ^ReplayScrapyard, key: string, seat:
     case "refused":
         return gd.Int(self.turret_intent.refused)
     case "mounted":
-        if seat < 1 || seat > game.SEATS {
+        if player < 1 || player > game.SEATS {
             return -1
         }
 
-        return gd.Int(game.turret_operator(&frame.state, u16(seat)))
+        return gd.Int(game.turret_operator(&frame.state, r.Seat(player - 1)))
     }
 
     cursor: r.Pool_Cursor
@@ -141,7 +142,7 @@ replay_scrapyard_turret_probe :: proc(self: ^ReplayScrapyard, key: string, seat:
         case "ammo":
             return gd.Int(t.ammo)
         case "operator":
-            return gd.Int(t.operator.seat)
+            return gd.Int(r.seat_number(t.operator.seat))
         case "generation":
             return gd.Int(id.generation)
         case "x":

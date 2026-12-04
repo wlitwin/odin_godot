@@ -27,8 +27,10 @@ plus Emscripten linking supplies the math library and normal WASM optimization.
 
 `fixtures.sh` checks the compressed current recordings under `fixtures/current`,
 verifies their hashes, then runs native/WASM replay and corruption/divergence
-checks. These recordings were migrated by copying their expected frames and
-events and independently replaying them under the target model. Historical bytes
+checks. The host and client recordings were made by `run.sh`. The browser
+recording keeps an earlier Chrome session: its expected frames and events were
+mapped to the current World and Event layouts and independently replayed under the
+current model, and `source_sha256` names the recording it was mapped from. Historical bytes
 and [migration receipts](../../docs/replay/results/usability-legacy-2026-11-16/scrapyard/receipt.json)
 remain separate evidence; the active gate requires no old decoder.
 

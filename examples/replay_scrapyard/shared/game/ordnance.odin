@@ -27,10 +27,11 @@ Flash_Kind :: enum u8 {
     Arc,
 }
 
+// Reactions and arcs credited to nobody have seat NO_SEAT.
 Flash :: struct {
     kind: Flash_Kind,
     status, ability: u8,
-    seat: u16,
+    seat: r.Seat,
     generation, serial: u32,
     origin, end: [2]f32,
     radius: f32,
@@ -105,9 +106,9 @@ ordnance_valid_borrowed :: proc(w: ^World) -> bool {
 
     for f in r.pool_each(&w.flashes, &flashes) {
         if f.kind > .Arc ||
-           (f.seat == 0 && f.kind != .Reaction && f.kind != .Arc) ||
+           (f.seat == r.NO_SEAT && f.kind != .Reaction && f.kind != .Arc) ||
            (f.status != 0 && !content.status_present(&w.catalog, f.status)) ||
-           f.seat > SEATS ||
+           !seat_valid(f.seat) ||
            f.generation == 0 ||
            f.serial == 0 ||
            !point_valid(f.origin) ||
@@ -176,7 +177,7 @@ flash_add :: proc(w: ^World, flash: Flash, ctx: ^r.Step(Event)) {
 }
 
 rail_land :: proc(w: ^World, shot: Shot, mend: bool, view: net.View_Time, feedback: ^Notices, ctx: ^r.Step(Event)) {
-    player := &w.players[shot.seat - 1]
+    player := &w.players[shot.seat]
 
     if player.rail_queries == max(u32) {
         r.abort(ctx)
@@ -236,7 +237,7 @@ rail_land :: proc(w: ^World, shot: Shot, mend: bool, view: net.View_Time, feedba
             },
             normal,
             false,
-            u64(shot.generation) << 32 | u64(shot.seat),
+            u64(shot.generation) << 32 | r.seat_source(shot.seat),
             WALL_RAIL_KEY,
         )
     }
@@ -287,7 +288,7 @@ rail_land :: proc(w: ^World, shot: Shot, mend: bool, view: net.View_Time, feedba
 
         proxy := judged[i]
 
-        if i == int(shot.seat - 1) || !current.active || !proxy.active || current.generation != proxy.generation {
+        if i == int(shot.seat) || !current.active || !proxy.active || current.generation != proxy.generation {
             continue
         }
 
@@ -310,7 +311,7 @@ rail_land :: proc(w: ^World, shot: Shot, mend: bool, view: net.View_Time, feedba
 
     friend.hp += amount
     player.healed += u32(amount)
-    notice(feedback, 4, int(shot.seat - 1), u32(amount), friend.position, ctx)
+    notice(feedback, 4, int(shot.seat), u32(amount), friend.position, ctx)
 }
 
 grenade_step :: proc(w: ^World, shot: ^Shot, feedback: ^Notices, ctx: ^r.Step(Event)) -> bool {
@@ -357,7 +358,7 @@ grenade_step :: proc(w: ^World, shot: ^Shot, feedback: ^Notices, ctx: ^r.Step(Ev
         },
         ctx,
     )
-    player := &w.players[shot.seat - 1]
+    player := &w.players[shot.seat]
 
     if player.generation == shot.generation {
         if player.blasts == max(u32) {
@@ -366,7 +367,7 @@ grenade_step :: proc(w: ^World, shot: ^Shot, feedback: ^Notices, ctx: ^r.Step(Ev
         }
 
         player.blasts += 1
-        notice(feedback, 5, int(shot.seat - 1), 1, shot.position, ctx)
+        notice(feedback, 5, int(shot.seat), 1, shot.position, ctx)
     }
 
     caught: r.Pool_Cursor

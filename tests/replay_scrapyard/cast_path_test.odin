@@ -20,8 +20,8 @@ spread_records_actual_hops_credit_and_payload_before_reentry :: proc(t: ^testing
         epoch = 1,
     }
     notices: game.Notices
-    game.apply_status(&w, game.mob_target(&w, 0), 1, {1, 1}, &notices, &ctx)
-    game.apply_status(&w, game.mob_target(&w, 0), 6, {1, 1}, &notices, &ctx)
+    game.apply_status(&w, game.mob_target(&w, 0), 1, {0, 1}, &notices, &ctx)
+    game.apply_status(&w, game.mob_target(&w, 0), 6, {0, 1}, &notices, &ctx)
     count := 0
     found := false
 
@@ -31,7 +31,7 @@ spread_records_actual_hops_credit_and_payload_before_reentry :: proc(t: ^testing
             count += 1
             testing.expect_value(t, f.origin, ([2]f32{700, 900}))
             testing.expect_value(t, f.status, u8(6))
-            testing.expect_value(t, f.seat, u16(1))
+            testing.expect_value(t, f.seat, r.Seat(0))
             testing.expect_value(t, f.generation, u32(1))
             testing.expect_value(t, f.until, u64(27))
 
@@ -83,8 +83,8 @@ spread_hops_survive_checkpoint_restore_and_expire_without_changing_targets :: pr
         epoch = 1,
     }
     notices: game.Notices
-    game.apply_status(&w, game.mob_target(&w, 0), 1, {1, 1}, &notices, &ctx)
-    game.apply_status(&w, game.mob_target(&w, 0), 6, {1, 1}, &notices, &ctx)
+    game.apply_status(&w, game.mob_target(&w, 0), 1, {0, 1}, &notices, &ctx)
+    game.apply_status(&w, game.mob_target(&w, 0), 6, {0, 1}, &notices, &ctx)
     s, resumed: net.Server(game.World, game.Control, game.Action, game.Event, game.SEATS)
     defer net.server_destroy(&s)
     defer net.server_destroy(&resumed)
@@ -94,7 +94,7 @@ spread_hops_survive_checkpoint_restore_and_expire_without_changing_targets :: pr
     cfg.content = game.CONTENT
     testing.expect_value(
         t,
-        net.server_init(&s, r.Frame(game.World){state = w}, model, {}, cfg, local_seat = 1),
+        net.server_init(&s, r.Frame(game.World){state = w}, model, {}, cfg, host_seat = 0),
         net.Error.None,
     )
     net.server_set_local_token(&s, net.Token{0 = 55})
@@ -109,7 +109,7 @@ spread_hops_survive_checkpoint_restore_and_expire_without_changing_targets :: pr
     testing.expect(t, reflect.equal(decoded.frame.state.flashes, w.flashes))
     testing.expect_value(
         t,
-        net.server_restore(&resumed, &decoded, model, {}, {epoch = 2, local_seat = 1}),
+        net.server_restore(&resumed, &decoded, model, {}, {epoch = 2, host_seat = 0}),
         net.Error.None,
     )
     before, _ := r.current(&resumed.timeline)

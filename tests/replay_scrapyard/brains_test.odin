@@ -20,19 +20,19 @@ spitter_spawn_grace_and_projectile_wound_are_tick_owned :: proc(t: ^testing.T) {
 
     for tick in 1 ..< 90 {
         ctx.tick, ctx.count = u64(tick), 0
-        game.step(&w, [game.SEATS]game.Control{}, 0, 0, &ctx)
+        game.step(&w, [game.SEATS]game.Control{}, {}, {}, &ctx)
     }
 
     testing.expect_value(t, w.spits, u32(0))
     ctx.tick, ctx.count = 90, 0
-    game.step(&w, [game.SEATS]game.Control{}, 0, 0, &ctx)
+    game.step(&w, [game.SEATS]game.Control{}, {}, {}, &ctx)
     testing.expect_value(t, w.spits, u32(1))
     testing.expect_value(t, w.shots.values[0].kind, game.Shot_Kind.Spit)
     testing.expect_value(t, w.shots.values[0].position, [2]f32{678, 1040})
 
     for tick in 91 ..< 240 {
         ctx.tick, ctx.count = u64(tick), 0
-        game.step(&w, [game.SEATS]game.Control{}, 0, 0, &ctx)
+        game.step(&w, [game.SEATS]game.Control{}, {}, {}, &ctx)
     }
 
     testing.expect_value(t, w.players[0].hp, u8(9))
@@ -87,33 +87,33 @@ titan_wind_adds_enrage_and_payout_follow_saved_state :: proc(t: ^testing.T) {
 
     for tick in 1 ..= 60 {
         ctx.tick, ctx.count = u64(tick), 0
-        game.step(&w, [game.SEATS]game.Control{}, 0, 0, &ctx)
+        game.step(&w, [game.SEATS]game.Control{}, {}, {}, &ctx)
     }
 
     testing.expect_value(t, w.mobs.values[0].tele.left, u16(48))
 
     for tick in 61 ..= 108 {
         ctx.tick, ctx.count = u64(tick), 0
-        game.step(&w, [game.SEATS]game.Control{}, 0, 0, &ctx)
+        game.step(&w, [game.SEATS]game.Control{}, {}, {}, &ctx)
     }
 
     testing.expect_value(t, w.slams, u32(1))
     testing.expect_value(t, w.players[0].hp, u8(8))
     w.mobs.values[0].hp, w.mobs.values[0].next_act = 11, 0
     ctx.tick, ctx.count = 109, 0
-    game.step(&w, [game.SEATS]game.Control{}, 0, 0, &ctx)
+    game.step(&w, [game.SEATS]game.Control{}, {}, {}, &ctx)
     testing.expect_value(t, w.adds, u32(2))
     testing.expect_value(t, w.mobs.values[0].tele.left, u16(24))
 
     for tick in 110 ..= 133 {
         ctx.tick, ctx.count = u64(tick), 0
-        game.step(&w, [game.SEATS]game.Control{}, 0, 0, &ctx)
+        game.step(&w, [game.SEATS]game.Control{}, {}, {}, &ctx)
     }
 
     testing.expect_value(t, w.slams, u32(2))
     testing.expect_value(t, w.mobs.values[0].next_act, u64(223))
     feedback: game.Notices
-    game.wound_mob(&w, 0, 255, game.Credit{1, 1}, &feedback, &ctx)
+    game.wound_mob(&w, 0, 255, game.Credit{0, 1}, &feedback, &ctx)
     testing.expect_value(t, w.players[0].cores, u32(3))
     testing.expect_value(t, w.drops.count, u32(5))
     testing.expect_value(t, w.mobs.values[0].tele, p.Telegraph{})
@@ -136,7 +136,7 @@ boss_wind_spit_and_status_credit_continue_after_checkpoint_restore :: proc(t: ^t
         events = storage[:],
     }
     feedback: game.Notices
-    game.apply_status(&w, game.mob_target(&w, 0), 6, game.Credit{1, 1}, &feedback, &ctx)
+    game.apply_status(&w, game.mob_target(&w, 0), 6, game.Credit{0, 1}, &feedback, &ctx)
     Server :: net.Server(game.World, game.Control, game.Action, game.Event, game.SEATS)
     Checkpoint :: net.Checkpoint(game.World, game.Control, game.Action, game.SEATS)
     s, resumed: Server
@@ -148,7 +148,7 @@ boss_wind_spit_and_status_credit_continue_after_checkpoint_restore :: proc(t: ^t
     config.content = game.CONTENT
     testing.expect_value(
         t,
-        net.server_init(&s, r.Frame(game.World){tick = 60, state = w}, model, {}, config, local_seat = 1),
+        net.server_init(&s, r.Frame(game.World){tick = 60, state = w}, model, {}, config, host_seat = 0),
         net.Error.None,
     )
     net.server_set_local_token(&s, net.Token{0 = 31})
@@ -165,7 +165,7 @@ boss_wind_spit_and_status_credit_continue_after_checkpoint_restore :: proc(t: ^t
         t,
         cp.frame.state.mobs.values[0].tele.left > 0 &&
         cp.frame.state.shots.count > 0 &&
-        cp.frame.state.mobs.values[0].fx_credit[0].seat == 1,
+        cp.frame.state.mobs.values[0].fx_credit[0].seat == 0,
     )
     bytes, err := net.checkpoint_encode(&cp, model)
     defer delete(bytes)
@@ -173,7 +173,7 @@ boss_wind_spit_and_status_credit_continue_after_checkpoint_restore :: proc(t: ^t
     testing.expect_value(t, net.checkpoint_decode(&decoded, bytes, model, game.CONTENT), net.Error.None)
     testing.expect_value(
         t,
-        net.server_restore(&resumed, &decoded, model, {}, {epoch = 2, local_seat = 1}),
+        net.server_restore(&resumed, &decoded, model, {}, {epoch = 2, host_seat = 0}),
         net.Error.None,
     )
     before, _ := r.current(&resumed.timeline)

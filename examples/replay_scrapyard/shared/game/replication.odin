@@ -52,9 +52,9 @@ public_replication :: proc() -> net.Replication(World, Control, Event, SEATS) {
 // controls are neutral; their displayed poses still use authority observations.
 // Historical ray outcomes unavailable here remain unjudged until confirmation.
 public_prediction :: proc() -> net.Prediction_Group(World) {
-    return {id = PUBLIC_PREDICTION, project = proc(frame: r.Frame(World), seat: u16) -> World {
+    return {id = PUBLIC_PREDICTION, project = proc(frame: r.Frame(World), seat: r.Seat) -> World {
             return public_world(frame.state)
-        }, valid = proc(w: World, seat: u16) -> bool {
-            return seat > 0 && seat <= SEATS && state_valid(w)
+        }, valid = proc(w: World, seat: r.Seat) -> bool {
+            return state_valid(w)
         }}
 }

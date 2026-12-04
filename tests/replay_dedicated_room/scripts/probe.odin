@@ -199,8 +199,8 @@ dedicated_room_probe_process :: proc(self: ^DedicatedRoomProbe, dt: f64) {
     seat := rgd.session_seat(s)
     epoch := s.authority ? s.server.cfg.epoch : s.client.cfg.epoch
 
-    if self.member <= 2 && seat != 0 {
-        fail(self, fmt.tprintf("infrastructure consumed player seat %d role=%v", seat, s.role))
+    if self.member <= 2 && seat != r.NO_SEAT {
+        fail(self, fmt.tprintf("infrastructure consumed player seat %d role=%v", r.seat_number(seat), s.role))
         return
     }
 
@@ -214,13 +214,14 @@ dedicated_room_probe_process :: proc(self: ^DedicatedRoomProbe, dt: f64) {
         mark(self, fmt.tprintf("admitted-%d", self.member))
     }
 
+    // Members 1 and 2 are the dedicated authorities; member 3 plays seat 0.
     if self.member >= 3 {
-        if seat != u16(self.member - 2) {
+        if seat != r.Seat(self.member - 3) {
             fail(self, "player seat changed")
             return
         }
 
-        if !self.ready_sent && frame.state.players[seat - 1].connected {
+        if !self.ready_sent && frame.state.players[seat].connected {
             _, e := rgd.room_issue(&self.room, game.Action{kind = .Ready, ready = true})
 
             if e == .None {
@@ -316,7 +317,7 @@ dedicated_room_probe_process :: proc(self: ^DedicatedRoomProbe, dt: f64) {
                         self.member,
                         epoch,
                         avatars,
-                        seat,
+                        r.seat_number(seat),
                         status.nominee.member,
                     ),
                 )
@@ -367,7 +368,7 @@ dedicated_room_probe_process :: proc(self: ^DedicatedRoomProbe, dt: f64) {
                 "DEDICATED_ROOM_OK member=%d epoch=%d seat=%d authority=%v role=%v avatars=%d",
                 self.member,
                 epoch,
-                seat,
+                r.seat_number(seat),
                 s.authority,
                 s.role,
                 avatars,

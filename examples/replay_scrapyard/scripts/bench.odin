@@ -187,11 +187,11 @@ replay_scrapyard_dev_stress_cast :: proc(self: ^ReplayScrapyard, slot: gd.Int) -
     frame, ok := rgd.session_authority_state(self.session)
     seat := rgd.session_seat(self.session)
 
-    if !ok || seat == 0 || slot < 0 || slot > 1 {
+    if !ok || seat == r.NO_SEAT || slot < 0 || slot > 1 {
         return false
     }
 
-    player := frame.state.players[seat - 1]
+    player := frame.state.players[seat]
     best := f32(1e30)
     target := [2]f32{}
     found := false
@@ -230,7 +230,7 @@ replay_scrapyard_dev_stress_fire :: proc(self: ^ReplayScrapyard) {
     frame, ok := rgd.session_authority_state(self.session)
     seat := rgd.session_seat(self.session)
 
-    if !ok || seat == 0 {
+    if !ok || seat == r.NO_SEAT {
         return
     }
 
@@ -244,7 +244,7 @@ replay_scrapyard_dev_stress_fire :: proc(self: ^ReplayScrapyard) {
     // Target membership/positions still come from the same authority observation.
     best := f32(1e30)
     aim := [2]f32{1, 0}
-    origin := local.state.players[seat - 1].position
+    origin := local.state.players[seat].position
 
     cursor: r.Pool_Cursor
 

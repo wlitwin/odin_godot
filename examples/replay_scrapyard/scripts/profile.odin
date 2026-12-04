@@ -114,11 +114,11 @@ profile_sync :: proc(self: ^ReplayScrapyard, truth: ^r.Frame(game.World)) {
     local := &self.local_profile
     seat := rgd.session_seat(self.session)
 
-    if seat == 0 || !local.loaded {
+    if seat == r.NO_SEAT || !local.loaded {
         return
     }
 
-    player := truth.state.players[seat - 1]
+    player := truth.state.players[seat]
 
     if !player.meta_claimed {
         return

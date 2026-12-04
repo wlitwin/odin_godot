@@ -27,7 +27,7 @@ buff_bursts_are_once_per_new_cast_and_do_not_replay_after_rewind :: proc(t: ^tes
     flash := game.Flash {
         kind       = .Cast,
         ability    = 4,
-        seat       = 1,
+        seat       = 0,
         generation = 2,
         serial     = 3,
         origin     = {100, 200},
@@ -62,7 +62,7 @@ buff_restore_stale_epoch_and_capacity_do_not_invent_launches :: proc(t: ^testing
     flash := game.Flash {
         kind       = .Cast,
         ability    = 4,
-        seat       = 1,
+        seat       = 0,
         generation = 1,
         serial     = 1,
         origin     = {100, 200},

@@ -11,7 +11,10 @@ detached_mob_and_drop_views_preserve_values_and_entity_lifetimes :: proc(t: ^tes
     world.clock = 12
     world.players[0].connected, world.players[0].in_yard, world.players[0].hp = true, true, 10
     world.players[0].position = {95, 100}
-    handle, ok := r.pool_insert(&world.mobs, game.Mob{kind = 1, hp = 7, position = {100, 100}})
+    handle, ok := r.pool_insert(
+        &world.mobs,
+        game.Mob{kind = 1, hp = 7, position = {100, 100}, fx_credit = game.NO_CREDITS},
+    )
     assert(ok)
     drop, _ := r.pool_insert(&world.drops, game.Drop{position = {20, 30}, amount = 5})
     before := world
@@ -30,7 +33,7 @@ detached_mob_and_drop_views_preserve_values_and_entity_lifetimes :: proc(t: ^tes
     world.mobs.values[handle.index].hp = 1
     testing.expect(t, mobs.items[0].view.value.hp == 7 && mobs.items[0].view.value.scale != 9)
     assert(r.pool_remove(&world.mobs, handle))
-    next, _ := r.pool_insert(&world.mobs, game.Mob{kind = 5, hp = 1})
+    next, _ := r.pool_insert(&world.mobs, game.Mob{kind = 5, hp = 1, fx_credit = game.NO_CREDITS})
     replacement := display.mobs(world, 2)
     testing.expect(t, replacement.items[0].handle == next && next != handle && replacement.items[0].view.value.prop)
     testing.expect(t, size_of(display.Mob_Batch) < size_of(game.World))

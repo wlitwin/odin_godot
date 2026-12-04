@@ -54,7 +54,7 @@ private_rewind_history_preserves_authority_hits_and_client_beam_preview :: proc(
     replica := w
     replica.hit_history = {}
     shot := game.Shot {
-        seat       = 1,
+        seat       = 0,
         generation = 1,
         serial     = 1,
         position   = {540, 1040},

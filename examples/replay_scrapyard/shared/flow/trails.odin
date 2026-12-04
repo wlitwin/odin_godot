@@ -1,10 +1,11 @@
 package scrapyard_flow
 
+import r "godot:replay"
 import game "../game"
 
 Trail_Track :: struct {
     pool_generation, owner_generation, serial: u32,
-    seat: u16,
+    seat: r.Seat,
     tick: u64,
 }
 

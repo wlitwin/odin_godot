@@ -1,5 +1,6 @@
 package replay_scrapyard
 
+import r "godot:replay"
 import v "godot:replay/view"
 import game "../shared/game"
 import views "views"
@@ -12,7 +13,7 @@ runner_effect :: proc(self: ^ReplayScrapyard, change: v.Change(game.Net_Event)) 
 
     event := change.occurrence.value.value
 
-    if event.seat == 0 || event.seat > game.SEATS {
+    if event.seat == r.NO_SEAT {
         return
     }
 
@@ -25,7 +26,7 @@ runner_effect :: proc(self: ^ReplayScrapyard, change: v.Change(game.Net_Event)) 
     }
 
     views.runner_view_cue(
-        self.rigs[event.seat - 1],
+        self.rigs[event.seat],
         event.kind == .Shot,
         change.kind,
         change.occurrence.id,

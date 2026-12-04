@@ -74,7 +74,7 @@ step :: proc(w: ^game.World, input: Input, ctx: ^r.Step(game.Event)) {
             assert(
                 game.action(
                     w,
-                    1,
+                    0,
                     game.Action {
                         kind = .Dev_Spawn,
                         item = 0,

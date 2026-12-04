@@ -134,6 +134,7 @@ spitter_brain :: proc(w: ^World, index: int, pursuit: Mob_Pursuit, ctx: ^r.Step(
         direction := delta / distance
         shot := Shot {
             kind = .Spit,
+            seat = r.NO_SEAT,
             generation = w.mobs.generations[index],
             serial = mob.shots + 1,
             position = mob.position + direction * min(f32(14), distance * 0.5),
@@ -176,7 +177,7 @@ popper_brain :: proc(w: ^World, index: int, pursuit: Mob_Pursuit, feedback: ^Not
         r.abort(ctx)
     }
 
-    world_flash(w, mob.position, 100, 0, Credit{}, ctx)
+    world_flash(w, mob.position, 100, 0, NO_CREDIT, ctx)
 }
 
 titan_brain :: proc(w: ^World, index: int, pursuit: Mob_Pursuit, feedback: ^Notices, ctx: ^r.Step(Event)) {
@@ -201,7 +202,7 @@ titan_brain :: proc(w: ^World, index: int, pursuit: Mob_Pursuit, feedback: ^Noti
 
             mob.next_act = ctx.tick + (enraged ? 90 : 180)
             add_count(&w.slams, 1, ctx)
-            world_flash(w, mob.position, 180, 0, Credit{}, ctx)
+            world_flash(w, mob.position, 180, 0, NO_CREDIT, ctx)
         }
 
         return
@@ -246,6 +247,7 @@ titan_spawn_adds :: proc(w: ^World, index: int, ctx: ^r.Step(Event)) {
         hp = w.catalog.mobs[0].hp,
         max_hp = w.catalog.mobs[0].hp,
         position = {clamp(mob.position[0] - 40, arena.MARGIN, arena.WIDTH - arena.MARGIN), mob.position[1]},
+        fx_credit = NO_CREDITS,
     }
     right := left
     right.position[0] = clamp(mob.position[0] + 40, arena.MARGIN, arena.WIDTH - arena.MARGIN)

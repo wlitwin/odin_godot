@@ -9,7 +9,7 @@ import display "../shared/presentation"
 presentation_wound :: proc(self: ^ReplayScrapyard, event: game.Event, id: r.Event_Id) -> (flow.Wound_View, bool) {
     s := self.session
 
-    if !s.ready || event.seat == 0 || event.seat > game.SEATS {
+    if !s.ready || event.seat == r.NO_SEAT {
         return {}, false
     }
 
@@ -42,5 +42,5 @@ presentation_wound :: proc(self: ^ReplayScrapyard, event: game.Event, id: r.Even
         return {}, false
     }
 
-    return display.wound(frame.state.players[event.seat - 1], event)
+    return display.wound(frame.state.players[event.seat], event)
 }

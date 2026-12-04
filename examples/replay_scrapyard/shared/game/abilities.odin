@@ -117,7 +117,7 @@ abilities_valid_borrowed :: proc(w: ^World) -> bool {
            lob.left == 0 ||
            !point_valid(lob.position) ||
            !credit_valid(lob.credit) ||
-           lob.credit.seat == 0 ||
+           lob.credit.seat == r.NO_SEAT ||
            lob.serial == 0 {
             return false
         }
@@ -138,7 +138,7 @@ abilities_valid_borrowed :: proc(w: ^World) -> bool {
            zone.left > w.catalog.abilities[zone.ability].duration ||
            !point_valid(zone.position) ||
            !credit_valid(zone.credit) ||
-           zone.credit.seat == 0 ||
+           zone.credit.seat == r.NO_SEAT ||
            zone.serial == 0 {
             return false
         }
@@ -160,14 +160,12 @@ leash :: proc(claimed, anchor: [2]f32, radius: f32) -> [2]f32 {
 
 // Action admission owns identity/reliability. This ordinary reducer owns the
 // slot gate and all cross-entity consequences; no claimed caster origin is needed.
-cast_ability :: proc(w: ^World, seat: u16, slot: u8, aim: [2]f32, aim_is_point: bool, ctx: ^r.Step(Event)) -> bool {
-    if seat == 0 ||
-       seat > SEATS ||
-       !action_valid(Action{kind = .Cast, slot = slot, aim = aim, aim_is_point = aim_is_point}) {
+cast_ability :: proc(w: ^World, seat: r.Seat, slot: u8, aim: [2]f32, aim_is_point: bool, ctx: ^r.Step(Event)) -> bool {
+    if !action_valid(Action{kind = .Cast, slot = slot, aim = aim, aim_is_point = aim_is_point}) {
         return false
     }
 
-    player := &w.players[seat - 1]
+    player := &w.players[seat]
 
     if !player.connected ||
        !player.in_yard ||

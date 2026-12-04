@@ -11,8 +11,8 @@ Server role and opt into complete checkpoint receipt. The standby follows as an
 observer; it never occupies a playable seat.
 
 Planned handoff, crash/returned-process recovery and repeated handoff check exact
-checkpoint restoration, two retained playable seats, and seat zero for both
-infrastructure processes through all role changes. Completion also requires a
+checkpoint restoration, two retained playable seats, and no seat for either
+infrastructure process through all role changes. Completion also requires a
 prepared backup to the returned/demoted server. Ordinary player/observer metadata
 cannot substitute for infrastructure hosting trust.
 

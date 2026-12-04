@@ -1,5 +1,6 @@
 package scrap_presentation
 
+import r "godot:replay"
 import game "../game"
 
 Weapon_View :: struct {
@@ -16,14 +17,14 @@ Runner_View :: struct {
     name: game.Name,
     generation, warp: u32,
     epoch: u64,
-    seat: u16,
+    seat: r.Seat,
     look: u8,
     visible, alive, reloading: bool,
     revive_percent: u8,
     weapon: Weapon_View,
 }
 
-runner :: proc(world: game.World, player: game.Player, position: [2]f32, epoch: u64, seat: u16) -> Runner_View {
+runner :: proc(world: game.World, player: game.Player, position: [2]f32, epoch: u64, seat: r.Seat) -> Runner_View {
     value := Runner_View {
         position = position,
         tint = {1, 1, 1, 1},

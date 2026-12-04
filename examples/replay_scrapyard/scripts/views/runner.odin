@@ -127,7 +127,8 @@ runner_view_present :: proc(self: ^ScrapRunnerView, value: display.Runner_View) 
     equipment_view_present(self.reload_view, value.reloading, reset)
     equipment_view_present(self.beacon_view, !value.alive, reset)
     name := value.name
-    text := value.name.count > 0 ? transmute(string)name.bytes[:name.count] : fmt.tprintf("runner %d", value.seat)
+    text :=
+        value.name.count > 0 ? transmute(string)name.bytes[:name.count] : fmt.tprintf("runner %d", r.seat_number(value.seat))
 
     if value.revive_percent > 0 {
         text = fmt.tprintf("Reviving %d%%", value.revive_percent)
@@ -148,7 +149,7 @@ scrap_runner_view_process :: proc(self: ^ScrapRunnerView, dt: f64) {
             {
                 position = position,
                 tint = {1, 1, 1, self.preview_down ? f32(.45) : f32(1)},
-                seat = 1,
+                seat = 0,
                 visible = true,
                 alive = !self.preview_down,
                 reloading = self.preview_reload && !self.preview_down,

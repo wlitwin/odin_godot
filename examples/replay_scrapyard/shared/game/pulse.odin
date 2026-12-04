@@ -64,7 +64,7 @@ stormcaller_brain :: proc(
             }
         }
 
-        world_flash(w, mob.position, def.radius, 6, Credit{}, ctx)
+        world_flash(w, mob.position, def.radius, 6, NO_CREDIT, ctx)
     case .Waiting:
         // Commit to the warning while charging. Between attacks, close the gap.
         mob_move(w, mob, w.players[target].position, speed, w.catalog.mobs[mob.kind].radius)

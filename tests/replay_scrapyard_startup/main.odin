@@ -45,8 +45,8 @@ run :: proc(seed: u64) -> bool {
     w.catalog.guns[0].mechanism.mag = 255
     w.catalog.guns[0].mechanism.jam_per_mille = 0
     model := game.model()
-    model.action_admit = proc(user: rawptr, seat: u16, a: game.Action) -> bool {
-        return game.development_allowed(true, 1, seat, a)
+    model.action_admit = proc(user: rawptr, seat: r.Seat, a: game.Action) -> bool {
+        return game.development_allowed(true, 0, seat, a)
     }
     assert(
         net.server_init(
@@ -55,7 +55,7 @@ run :: proc(seed: u64) -> bool {
             model,
             tr.memory_transport(&endpoints[0]),
             cfg,
-            local_seat = 1,
+            host_seat = 0,
         ) ==
         .None,
     )

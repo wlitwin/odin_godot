@@ -5,6 +5,7 @@ import rgd "godot:replay/godot"
 
 import "core:math"
 import gd "godot:godot"
+import r "godot:replay"
 import game "../shared/game"
 import flow "../shared/flow"
 import scenegd "godot:replay/godot/scene"
@@ -47,11 +48,11 @@ area_flash :: proc(world: ^game.World, flash: ^game.Flash) -> bool {
     )
 }
 
-area_paint :: proc(self: ^ReplayScrapyard, world: ^game.World, seat: u16) {
+area_paint :: proc(self: ^ReplayScrapyard, world: ^game.World, seat: r.Seat) {
     for pass in 0 ..< 2 {
         for node, i in self.disc_rigs[pass] {
             f := &world.flashes.values[i]
-            local := f.kind == .Boom && seat != 0 && f.seat == seat
+            local := f.kind == .Boom && seat != r.NO_SEAT && f.seat == seat
 
             if !world.flashes.alive[i] || !area_flash(world, f) || local != (pass == 0) {
                 gd.canvas_item_set_visible(node, false)

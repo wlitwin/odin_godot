@@ -19,15 +19,16 @@ Turret :: struct {
     next_shot, last_shot: u64,
 }
 
-turret_for :: proc(w: ^World, seat: u16) -> (r.Handle(Turret), bool) {
-    if seat < 1 || seat > SEATS {
+// NO_SEAT (an observer) operates no turret.
+turret_for :: proc(w: ^World, seat: r.Seat) -> (r.Handle(Turret), bool) {
+    if seat == r.NO_SEAT {
         return {}, false
     }
 
     cursor: r.Pool_Cursor
 
     for turret, id in r.pool_each(w.turrets, &cursor) {
-        if turret.operator == (Credit{seat, w.players[seat - 1].generation}) {
+        if turret.operator == (Credit{seat, w.players[seat].generation}) {
             return id, true
         }
     }
@@ -35,17 +36,17 @@ turret_for :: proc(w: ^World, seat: u16) -> (r.Handle(Turret), bool) {
     return {}, false
 }
 
-turret_operator :: proc(w: ^World, seat: u16) -> bool {
+turret_operator :: proc(w: ^World, seat: r.Seat) -> bool {
     _, found := turret_for(w, seat)
     return found
 }
 
-turret_release_player :: proc(w: ^World, seat: u16) {
+turret_release_player :: proc(w: ^World, seat: r.Seat) {
     cursor: r.Pool_Cursor
 
     for turret in r.pool_each(&w.turrets, &cursor) {
         if turret.operator.seat == seat {
-            turret.operator = {}
+            turret.operator = NO_CREDIT
             turret.operator_warp = 0
         }
     }
@@ -55,11 +56,11 @@ turret_cleanup :: proc(w: ^World) {
     cursor: r.Pool_Cursor
 
     for t in r.pool_each(&w.turrets, &cursor) {
-        if t.operator.seat == 0 {
+        if t.operator.seat == r.NO_SEAT {
             continue
         }
 
-        player := &w.players[t.operator.seat - 1]
+        player := &w.players[t.operator.seat]
         radius := w.catalog.abilities[t.ability].turret.use_radius
 
         if !player.connected ||
@@ -68,7 +69,7 @@ turret_cleanup :: proc(w: ^World) {
            player.generation != t.operator.generation ||
            player.warp != t.operator_warp ||
            !p.in_reach(player.position, t.position, radius) {
-            t.operator = {}
+            t.operator = NO_CREDIT
             t.operator_warp = 0
         }
     }
@@ -87,7 +88,7 @@ turret_deploy :: proc(w: ^World, point: [2]f32, ability: u8, credit: Credit, ctx
         return false
     }
 
-    if !credit_valid(credit) || credit.seat == 0 || w.players[credit.seat - 1].generation != credit.generation {
+    if !credit_valid(credit) || credit.seat == r.NO_SEAT || w.players[credit.seat].generation != credit.generation {
         return false
     }
 
@@ -100,7 +101,7 @@ turret_deploy :: proc(w: ^World, point: [2]f32, ability: u8, credit: Credit, ctx
         }
     }
 
-    origin := w.players[credit.seat - 1].position
+    origin := w.players[credit.seat].position
 
     if _, hit := arena.clip(&w.layout, origin, point - origin); hit {
         return false
@@ -122,13 +123,20 @@ turret_deploy :: proc(w: ^World, point: [2]f32, ability: u8, credit: Credit, ctx
 
     _, ok := r.pool_insert(
         &w.turrets,
-        Turret{position = point, aim = {1, 0}, ability = ability, ammo = row.turret.ammo, deployed_by = credit},
+        Turret {
+            position = point,
+            aim = {1, 0},
+            ability = ability,
+            ammo = row.turret.ammo,
+            deployed_by = credit,
+            operator = NO_CREDIT,
+        },
     )
     return ok
 }
 
-turret_mount :: proc(w: ^World, seat: u16, handle: r.Handle(Turret)) -> bool {
-    if seat < 1 || seat > SEATS || w.stage == .Staging || w.stage == .Over || turret_operator(w, seat) {
+turret_mount :: proc(w: ^World, seat: r.Seat, handle: r.Handle(Turret)) -> bool {
+    if w.stage == .Staging || w.stage == .Over || turret_operator(w, seat) {
         return false
     }
 
@@ -138,12 +146,12 @@ turret_mount :: proc(w: ^World, seat: u16, handle: r.Handle(Turret)) -> bool {
         return false
     }
 
-    player := &w.players[seat - 1]
+    player := &w.players[seat]
 
     if !player.connected ||
        !player.in_yard ||
        player.hp == 0 ||
-       t.operator.seat != 0 ||
+       t.operator.seat != r.NO_SEAT ||
        t.ammo == 0 ||
        !p.in_reach(player.position, t.position, w.catalog.abilities[t.ability].turret.use_radius) {
         return false
@@ -162,20 +170,21 @@ turret_mount :: proc(w: ^World, seat: u16, handle: r.Handle(Turret)) -> bool {
     return true
 }
 
-turret_dismount :: proc(w: ^World, seat: u16, handle: r.Handle(Turret)) -> bool {
+turret_dismount :: proc(w: ^World, seat: r.Seat, handle: r.Handle(Turret)) -> bool {
     t, ok := r.pool_get(&w.turrets, handle)
 
-    if !ok || seat < 1 || seat > SEATS || t.operator != (Credit{seat, w.players[seat - 1].generation}) {
+    if !ok || t.operator != (Credit{seat, w.players[seat].generation}) {
         return false
     }
 
-    t.operator = {}
+    t.operator = NO_CREDIT
     t.operator_warp = 0
     return true
 }
 
-turret_nearest :: proc(w: ^World, seat: u16) -> (r.Handle(Turret), bool) {
-    if seat < 1 || seat > SEATS {
+// NO_SEAT (an observer) is near no turret.
+turret_nearest :: proc(w: ^World, seat: r.Seat) -> (r.Handle(Turret), bool) {
+    if seat == r.NO_SEAT {
         return {}, false
     }
 
@@ -186,7 +195,7 @@ turret_nearest :: proc(w: ^World, seat: u16) -> (r.Handle(Turret), bool) {
     cursor: r.Pool_Cursor
 
     for t, id in r.pool_each(w.turrets, &cursor) {
-        delta := t.position - w.players[seat - 1].position
+        delta := t.position - w.players[seat].position
         distance := delta[0] * delta[0] + delta[1] * delta[1]
         radius := w.catalog.abilities[t.ability].turret.use_radius
 
@@ -200,7 +209,7 @@ turret_nearest :: proc(w: ^World, seat: u16) -> (r.Handle(Turret), bool) {
     return result, found
 }
 
-turret_fire :: proc(w: ^World, seat: u16, ctx: ^r.Step(Event)) {
+turret_fire :: proc(w: ^World, seat: r.Seat, ctx: ^r.Step(Event)) {
     handle, found := turret_for(w, seat)
 
     if !found {
@@ -208,7 +217,7 @@ turret_fire :: proc(w: ^World, seat: u16, ctx: ^r.Step(Event)) {
     }
 
     t, _ := r.pool_get(&w.turrets, handle)
-    player := &w.players[seat - 1]
+    player := &w.players[seat]
     t.aim = player.aim
 
     if ctx.tick < t.next_shot {
@@ -244,7 +253,7 @@ turret_fire :: proc(w: ^World, seat: u16, ctx: ^r.Step(Event)) {
     t.last_shot = ctx.tick
     r.emit(
         ctx,
-        u64(player.generation) << 32 | u64(seat),
+        u64(player.generation) << 32 | r.seat_source(seat),
         TURRET_SHOT_KEY,
         Event{.Shot, seat, player.generation, player.shots, shot.position, 0},
     )
@@ -259,7 +268,7 @@ turrets_valid :: proc(w: ^World) -> bool {
         return false
     }
 
-    occupied: [SEATS]bool
+    occupied: r.Seats
 
     cursor: r.Pool_Cursor
 
@@ -268,7 +277,7 @@ turrets_valid :: proc(w: ^World) -> bool {
            w.catalog.abilities[t.ability].family != .Turret ||
            !position_valid(t.position) ||
            !credit_valid(t.deployed_by) ||
-           t.deployed_by.seat == 0 {
+           t.deployed_by.seat == r.NO_SEAT {
             return false
         }
 
@@ -284,7 +293,7 @@ turrets_valid :: proc(w: ^World) -> bool {
             }
         }
 
-        if t.operator.seat == 0 {
+        if t.operator.seat == r.NO_SEAT {
             if t.operator_warp != 0 {
                 return false
             }
@@ -292,9 +301,9 @@ turrets_valid :: proc(w: ^World) -> bool {
             continue
         }
 
-        player := w.players[t.operator.seat - 1]
+        player := w.players[t.operator.seat]
 
-        if occupied[t.operator.seat - 1] ||
+        if t.operator.seat in occupied ||
            !player.connected ||
            !player.in_yard ||
            player.hp == 0 ||
@@ -304,7 +313,7 @@ turrets_valid :: proc(w: ^World) -> bool {
             return false
         }
 
-        occupied[t.operator.seat - 1] = true
+        occupied += {t.operator.seat}
     }
 
     return true

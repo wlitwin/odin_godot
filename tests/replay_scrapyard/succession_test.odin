@@ -47,16 +47,12 @@ takeover_rearms_once_and_replays_even_between_dedicated_authorities :: proc(t: ^
     defer net.checkpoint_destroy(&cp)
     defer net.checkpoint_destroy(&pending)
     testing.expect_value(t, net.checkpoint_capture(&s, &cp), net.Error.None)
-    testing.expect_value(t, net.server_restore(&resumed, &cp, model, {}, {epoch = 2, local_seat = 0}), net.Error.None)
+    testing.expect_value(t, net.server_restore(&resumed, &cp, model, {}, {epoch = 2}), net.Error.None)
     restored, _ := r.current(&resumed.timeline)
     testing.expect(t, reflect.equal(restored, cp.frame))
     // Recovery again before any committed tick must not lose the pending reset.
     testing.expect_value(t, net.checkpoint_capture(&resumed, &pending), net.Error.None)
-    testing.expect_value(
-        t,
-        net.server_restore(&again, &pending, model, {}, {epoch = 3, local_seat = 0}),
-        net.Error.None,
-    )
+    testing.expect_value(t, net.server_restore(&again, &pending, model, {}, {epoch = 3}), net.Error.None)
 
     for _ in 0 ..< 3 {
         testing.expect_value(t, net.server_step(&resumed), net.Error.None)
@@ -115,7 +111,7 @@ takeover_grace_does_not_cancel_boss_telegraph_or_popper_damage :: proc(t: ^testi
         defer net.server_destroy(&s)
         testing.expect_value(
             t,
-            net.server_init(&s, r.Frame(game.World){state = w, tick = 100}, model, {}, cfg, local_seat = 1),
+            net.server_init(&s, r.Frame(game.World){state = w, tick = 100}, model, {}, cfg, host_seat = 0),
             net.Error.None,
         )
         testing.expect_value(t, net.server_step(&s), net.Error.None)
@@ -151,7 +147,7 @@ takeover_over_dwell_and_failed_tick_are_transactional :: proc(t: ^testing.T) {
         _: ^game.World,
         _: [game.SEATS]game.Control,
         _: [game.SEATS]net.View_Time,
-        _, _: u64,
+        _, _: r.Seats,
         ctx: ^r.Step(game.Event),
     ) {
         r.abort(ctx)
@@ -180,11 +176,7 @@ saved_dedicated_frame_is_unchanged_until_takeover_commits :: proc(t: ^testing.T)
     testing.expect_value(t, current.frame.state.authority_epoch, u64(1))
     s: net.Server(game.World, game.Control, game.Action, game.Event, game.SEATS)
     defer net.server_destroy(&s)
-    testing.expect_value(
-        t,
-        net.server_restore(&s, &current, game.model(), {}, {epoch = 2, local_seat = 0}),
-        net.Error.None,
-    )
+    testing.expect_value(t, net.server_restore(&s, &current, game.model(), {}, {epoch = 2}), net.Error.None)
     before, _ := r.current(&s.timeline)
     testing.expect(t, reflect.equal(before, current.frame))
     testing.expect_value(t, net.server_step(&s), net.Error.None)
@@ -208,7 +200,7 @@ takeover_attack_grace_ends_at_the_original_deadline :: proc(t: ^testing.T) {
     defer net.server_destroy(&s)
     testing.expect_value(
         t,
-        net.server_init(&s, r.Frame(game.World){state = w, tick = 100}, model, {}, cfg, local_seat = 1),
+        net.server_init(&s, r.Frame(game.World){state = w, tick = 100}, model, {}, cfg, host_seat = 0),
         net.Error.None,
     )
 
@@ -238,7 +230,7 @@ takeover_invalid_epoch_or_timer_overflow_cannot_change_the_world :: proc(t: ^tes
             epoch = pair[0],
             tick  = pair[1],
         }
-        game.observe_authority(&candidate, {known = true, seat = 0}, &ctx)
+        game.observe_authority(&candidate, r.NO_SEAT, &ctx)
         testing.expect(t, ctx.error != .None && reflect.equal(candidate, w))
     }
 }

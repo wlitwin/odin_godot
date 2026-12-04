@@ -1,6 +1,7 @@
 package scrapyard_flow
 
 import "core:math"
+import r "godot:replay"
 import h "godot:replay/history"
 import game "../game"
 
@@ -13,11 +14,11 @@ Wound_View :: struct {
 // victim's position at that tick, including a now-downed victim. Never borrow
 // a newer occupant or infer a direction from today's positions.
 wound_view :: proc(world: ^game.World, event: game.Event, tick: u64) -> (view: Wound_View, ok: bool) {
-    if event.kind != .Hurt || event.seat == 0 || event.seat > game.SEATS {
+    if event.kind != .Hurt || event.seat == r.NO_SEAT {
         return
     }
 
-    if world.players[event.seat - 1].generation != event.generation {
+    if world.players[event.seat].generation != event.generation {
         return
     }
 
@@ -27,7 +28,7 @@ wound_view :: proc(world: ^game.World, event: game.Event, tick: u64) -> (view: W
         return
     }
 
-    proxy := proxies[event.seat - 1]
+    proxy := proxies[event.seat]
 
     if proxy.generation != event.generation {
         return

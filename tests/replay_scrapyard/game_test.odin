@@ -16,29 +16,29 @@ staging_requires_ready_players_and_host_start_and_preserves_loadouts :: proc(t: 
         epoch  = 1,
         events = storage[:],
     }
-    game.step(&w, [game.SEATS]game.Control{}, 3, 0, &ctx)
+    game.step(&w, [game.SEATS]game.Control{}, {0, 1}, {}, &ctx)
     before := w
-    testing.expect(t, !game.action(&w, 1, game.Action{kind = .Start}, &ctx))
+    testing.expect(t, !game.action(&w, 0, game.Action{kind = .Start}, &ctx))
     testing.expect(t, reflect.equal(before, w))
     profile := game.Profile {
         name = game.name("axle"),
         look = 2,
         iron = 1,
     }
-    testing.expect(t, game.action(&w, 1, game.Action{kind = .Profile, profile = profile}, &ctx))
+    testing.expect(t, game.action(&w, 0, game.Action{kind = .Profile, profile = profile}, &ctx))
 
-    for seat in u16(1) ..= 2 {
+    for seat in r.Seat(0) ..< 2 {
         testing.expect(t, game.action(&w, seat, game.Action{kind = .Ready, ready = true}, &ctx))
     }
 
-    testing.expect(t, !game.action(&w, 2, game.Action{kind = .Start}, &ctx))
-    testing.expect(t, game.action(&w, 1, game.Action{kind = .Start}, &ctx))
+    testing.expect(t, !game.action(&w, 1, game.Action{kind = .Start}, &ctx))
+    testing.expect(t, game.action(&w, 0, game.Action{kind = .Start}, &ctx))
     testing.expect_value(t, w.stage, game.Stage.Yard)
     testing.expect(t, w.players[0].in_yard && w.players[1].in_yard)
     testing.expect_value(t, w.players[0].profile.look, u8(2))
     testing.expect_value(t, w.players[0].profile.iron, u8(1))
     testing.expect_value(t, ctx.count, 3)
-    testing.expect(t, !game.action(&w, 1, game.Action{kind = .Profile, profile = profile}, &ctx))
+    testing.expect(t, !game.action(&w, 0, game.Action{kind = .Profile, profile = profile}, &ctx))
     testing.expect(t, game.state_valid(w))
 }
 
@@ -48,10 +48,10 @@ Input :: struct {
 }
 
 step :: proc(w: ^game.World, input: Input, ctx: ^r.Step(game.Event)) {
-    game.step(w, input.controls, 0, 0, ctx)
+    game.step(w, input.controls, {}, {}, ctx)
 
     if input.dash {
-        game.action(w, 1, game.Action{kind = .Dash, aim = input.controls[0].move}, ctx)
+        game.action(w, 0, game.Action{kind = .Dash, aim = input.controls[0].move}, ctx)
     }
 }
 
@@ -102,14 +102,7 @@ mid_dash_authority_checkpoint_resumes_the_same_movement :: proc(t: ^testing.T) {
     config.content = game.CONTENT
     testing.expect_value(
         t,
-        net.server_init(
-            &server,
-            r.Frame(game.World){state = game.initial()},
-            game.model(),
-            {},
-            config,
-            local_seat = 1,
-        ),
+        net.server_init(&server, r.Frame(game.World){state = game.initial()}, game.model(), {}, config, host_seat = 0),
         net.Error.None,
     )
     net.server_set_local_token(&server, net.Token{0 = 9})
@@ -131,7 +124,7 @@ mid_dash_authority_checkpoint_resumes_the_same_movement :: proc(t: ^testing.T) {
     testing.expect_value(t, net.checkpoint_decode(&decoded, bytes, game.model(), game.CONTENT), net.Error.None)
     testing.expect_value(
         t,
-        net.server_restore(&resumed, &decoded, game.model(), {}, {epoch = 2, local_seat = 1}),
+        net.server_restore(&resumed, &decoded, game.model(), {}, {epoch = 2, host_seat = 0}),
         net.Error.None,
     )
     before, _ := r.current(&resumed.timeline)

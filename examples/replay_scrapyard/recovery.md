@@ -57,7 +57,7 @@ on the first committed tick after a takeover: director rest and every existing
 mob's attack/reinforcement deadline become restored tick + 150. An Over-stage
 world also receives a fresh 150-tick dwell. Initial startup does not apply grace;
 repeated ticks in the same epoch do not extend it. Dedicated authorities work the
-same way even though both have playable seat zero.
+same way even though neither plays a seat.
 
 Checkpoint installation remains exact. A second recovery before any resumed tick
 retains the pending reset, and an aborted simulation tick commits neither the

@@ -18,10 +18,17 @@ verify :: proc() -> (u64, bool) {
     w.catalog.abilities[7].turret.cadence = 10
     h, ok := r.pool_insert(
         &w.turrets,
-        game.Turret{position = {630, 1040}, aim = {1, 0}, ability = 7, ammo = 5, deployed_by = {2, 1}},
+        game.Turret {
+            position = {630, 1040},
+            aim = {1, 0},
+            ability = 7,
+            ammo = 5,
+            deployed_by = {1, 1},
+            operator = game.NO_CREDIT,
+        },
     )
 
-    if !ok || !game.turret_mount(&w, 1, h) {
+    if !ok || !game.turret_mount(&w, 0, h) {
         return 0, false
     }
 
@@ -40,7 +47,7 @@ verify :: proc() -> (u64, bool) {
     result := scenario.takeover(r.Frame(game.World){state = w}, model, cfg, 5, 60, drive)
     return result.report.hash,
         result.report.phase == .Complete &&
-        result.before.state.turrets.values[0].operator.seat == 1 &&
+        result.before.state.turrets.values[0].operator.seat == 0 &&
         result.before.state.turrets.values[0].ammo == 4 &&
         result.after.state.turrets.count == 0 &&
         result.after.state.players[0].shots == 5

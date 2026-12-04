@@ -26,12 +26,12 @@ Result :: struct {
 }
 
 step :: proc(w: ^game.World, input: Input, ctx: ^r.Step(game.Event)) {
-    if input.cast_requested && !game.cast_ability(w, 1, 0, w.players[0].position, true, ctx) {
+    if input.cast_requested && !game.cast_ability(w, 0, 0, w.players[0].position, true, ctx) {
         r.abort(ctx)
         return
     }
 
-    game.step(w, [game.SEATS]game.Control{}, 0, 0, ctx)
+    game.step(w, [game.SEATS]game.Control{}, {}, {}, ctx)
 }
 
 drive :: proc(server: ^game.Server, tick: u64) -> net.Error {

@@ -42,21 +42,14 @@ flush :: proc(w: ^World, n: ^Notices, ctx: ^r.Step(Event)) {
     kinds := [6]Event_Kind{.Hit, .Killed, .Hurt, .Pickup, .Healed, .Blast}
 
     for kind in 0 ..< 6 {
-        for seat in 0 ..< SEATS {
+        for seat in r.Seat(0) ..< SEATS {
             if n.amount[kind][seat] > 0 {
                 player := w.players[seat]
                 r.emit_fold(
                     ctx,
-                    u64(player.generation) << 32 | u64(seat + 1),
+                    u64(player.generation) << 32 | r.seat_source(seat),
                     u64(kinds[kind]),
-                    Event {
-                        kinds[kind],
-                        u16(seat + 1),
-                        player.generation,
-                        n.amount[kind][seat],
-                        n.position[kind][seat],
-                        0,
-                    },
+                    Event{kinds[kind], seat, player.generation, n.amount[kind][seat], n.position[kind][seat], 0},
                     proc(a, b: Event) -> (Event, bool) {
                         if a.kind != b.kind ||
                            a.seat != b.seat ||
@@ -92,7 +85,7 @@ flush :: proc(w: ^World, n: ^Notices, ctx: ^r.Step(Event)) {
             continue
         }
 
-        if event.seat == 0 || event.seat > SEATS || event.generation != w.players[event.seat - 1].generation {
+        if event.seat == r.NO_SEAT || event.generation != w.players[event.seat].generation {
             continue
         }
 
@@ -192,9 +185,10 @@ Shot_Kind :: enum u8 {
     Spit,
 }
 
+// A spit's seat is NO_SEAT; every other shot belongs to a player's seat.
 Shot :: struct {
     kind: Shot_Kind,
-    seat: u16,
+    seat: r.Seat,
     generation, serial: u32,
     position, velocity: [2]f32,
     ttl: u16,
@@ -275,8 +269,8 @@ combat_valid_borrowed :: proc(w: ^World) -> bool {
 
     for s in r.pool_each(&w.shots, &shots) {
         if s.kind > .Spit ||
-           (s.kind == .Spit) != (s.seat == 0) ||
-           s.seat > SEATS ||
+           (s.kind == .Spit) != (s.seat == r.NO_SEAT) ||
+           !seat_valid(s.seat) ||
            s.generation == 0 ||
            s.serial == 0 ||
            s.ttl == 0 ||
@@ -315,6 +309,7 @@ spawn_mob :: proc(w: ^World, kind: u8, position: [2]f32, directed: bool = false)
         hp = hp,
         max_hp = hp,
         position = position,
+        fx_credit = NO_CREDITS,
     }
 
     if w.catalog.mobs[kind].pulse.windup > 0 {
@@ -354,14 +349,14 @@ encounter_start :: proc(w: ^World, ctx: ^r.Step(Event)) {
 }
 
 // At capacity defer this pull, consuming neither ammo nor the jam sequence.
-fire :: proc(w: ^World, seat: u16, ctx: ^r.Step(Event)) {
+fire :: proc(w: ^World, seat: r.Seat, ctx: ^r.Step(Event)) {
     feedback: Notices
     fire_view(w, seat, net.View_Time{ctx.tick, ctx.tick, 0, .Live}, &feedback, ctx)
     flush(w, &feedback, ctx)
 }
 
-fire_view :: proc(w: ^World, seat: u16, view: net.View_Time, feedback: ^Notices, ctx: ^r.Step(Event)) {
-    player := &w.players[seat - 1]
+fire_view :: proc(w: ^World, seat: r.Seat, view: net.View_Time, feedback: ^Notices, ctx: ^r.Step(Event)) {
+    player := &w.players[seat]
     def := w.catalog.guns[player.gun_id]
 
     if ctx.tick < player.next_pull {
@@ -407,14 +402,14 @@ fire_view :: proc(w: ^World, seat: u16, view: net.View_Time, feedback: ^Notices,
 
         r.emit(
             ctx,
-            u64(player.generation) << 32 | u64(seat),
+            u64(player.generation) << 32 | r.seat_source(seat),
             u64(Event_Kind.Shot),
             Event{.Shot, seat, player.generation, player.shots, shot.position, def.family},
         )
     } else if result.pull == .Jammed {
         r.emit(
             ctx,
-            u64(player.generation) << 32 | u64(seat),
+            u64(player.generation) << 32 | r.seat_source(seat),
             u64(Event_Kind.Jam),
             Event{.Jam, seat, player.generation, gun.spent, player.position, player.gun_id},
         )
@@ -663,16 +658,18 @@ combat_step :: proc(
             continue
         }
 
-        if turret_operator(w, u16(i + 1)) {
-            if controls[i].fire {
-                turret_fire(w, u16(i + 1), ctx)
+        seat := r.Seat(i)
+
+        if turret_operator(w, seat) {
+            if controls[seat].fire {
+                turret_fire(w, seat, ctx)
             }
 
             continue
         }
 
-        if controls[i].fire {
-            fire_view(w, u16(i + 1), views[i], feedback, ctx)
+        if controls[seat].fire {
+            fire_view(w, seat, views[seat], feedback, ctx)
         }
     }
 

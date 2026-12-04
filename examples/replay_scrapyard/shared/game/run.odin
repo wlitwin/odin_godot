@@ -388,7 +388,7 @@ turn_floor :: proc(w: ^World, reset: bool, ctx: ^r.Step(Event)) {
 
         if !player.connected {
             player.in_yard = false
-            player.fx, player.fx_credit = {}, {}
+            player.fx, player.fx_credit = {}, NO_CREDITS
             continue
         }
 
@@ -397,7 +397,7 @@ turn_floor :: proc(w: ^World, reset: bool, ctx: ^r.Step(Event)) {
         if reset {
             player.hp, player.scrap = max_health(player.parts), 0
             player.boost_damage, player.boost_rate, player.boost_speed = 0, 0, 0
-            player.fx, player.fx_credit, player.ability_cd = {}, {}, {}
+            player.fx, player.fx_credit, player.ability_cd = {}, NO_CREDITS, {}
             player.next_pull = 0
             p.gun_equip(&player.gun, w.catalog.guns[player.gun_id].mechanism, u32(i + 1) * 2654435761 + 2246822519)
         } else {
@@ -409,12 +409,12 @@ turn_floor :: proc(w: ^World, reset: bool, ctx: ^r.Step(Event)) {
     arm_floor(w, ctx, reset)
 }
 
-buy :: proc(w: ^World, seat: u16, item: u8, ctx: ^r.Step(Event)) -> bool {
+buy :: proc(w: ^World, seat: r.Seat, item: u8, ctx: ^r.Step(Event)) -> bool {
     if w.stage != .Clear || item < 1 || item > 5 {
         return false
     }
 
-    player := &w.players[seat - 1]
+    player := &w.players[seat]
 
     if !player.in_yard {
         return false
@@ -449,7 +449,7 @@ buy :: proc(w: ^World, seat: u16, item: u8, ctx: ^r.Step(Event)) -> bool {
         p.gun_equip(
             &player.gun,
             w.catalog.guns[player.gun_id].mechanism,
-            u32(seat) * 2654435761 + u32(w.floor) * 2246822519,
+            u32(r.seat_number(seat)) * 2654435761 + u32(w.floor) * 2246822519,
         )
         player.next_pull = 0
     case:
@@ -459,12 +459,12 @@ buy :: proc(w: ^World, seat: u16, item: u8, ctx: ^r.Step(Event)) -> bool {
     return true
 }
 
-workshop :: proc(w: ^World, seat: u16, part: u8) -> bool {
+workshop :: proc(w: ^World, seat: r.Seat, part: u8) -> bool {
     if w.stage != .Clear || part >= 4 {
         return false
     }
 
-    player := &w.players[seat - 1]
+    player := &w.players[seat]
     prices := PART_PRICES
 
     if !player.in_yard || has_part(player.parts, part) || player.cores < prices[part] {
@@ -486,7 +486,7 @@ revive_step :: proc(w: ^World, controls: [SEATS]Control, feedback: ^Notices, ctx
         if !player.connected ||
            !player.in_yard ||
            player.hp == 0 ||
-           turret_operator(w, u16(seat + 1)) ||
+           turret_operator(w, r.Seat(seat)) ||
            !controls[seat].revive {
             player.revive = {}
             continue

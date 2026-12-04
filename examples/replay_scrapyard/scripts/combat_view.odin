@@ -72,7 +72,7 @@ combat_rigs_make :: proc(self: ^ReplayScrapyard) {
 
 }
 
-combat_paint :: proc(self: ^ReplayScrapyard, observed, predicted: game.World, seat: u16, dt: f64) {
+combat_paint :: proc(self: ^ReplayScrapyard, observed, predicted: game.World, seat: r.Seat, dt: f64) {
     shown := observed
     forecast := predicted
     scope_info, scope_ready := rgd.session_presentation(self.session)
@@ -151,7 +151,7 @@ combat_paint :: proc(self: ^ReplayScrapyard, observed, predicted: game.World, se
                 continue
             }
 
-            local := seat != 0 && flash.seat == seat
+            local := seat != r.NO_SEAT && flash.seat == seat
 
             if flash.kind == .Cast && world.catalog.abilities[flash.ability].family != .Cone {
                 local = false
@@ -183,9 +183,9 @@ combat_paint :: proc(self: ^ReplayScrapyard, observed, predicted: game.World, se
 
 // Test driver supplies ordinary controls through Session, including prediction
 // and unreliable input delivery. It never changes simulation state directly.
-combat_intent :: proc(w: game.World, seat: u16) -> game.Control {
+combat_intent :: proc(w: game.World, seat: r.Seat) -> game.Control {
     w := w
-    player := w.players[seat - 1]
+    player := w.players[seat]
     input: game.Control
     best := f32(1e30)
     target: ^game.Mob
@@ -336,7 +336,7 @@ status_tint :: proc(w: game.World, effects: []p.Effect) -> gd.Color {
     return color
 }
 
-abilities_paint :: proc(self: ^ReplayScrapyard, shown: ^game.World, seat: u16, dt: f64) {
+abilities_paint :: proc(self: ^ReplayScrapyard, shown: ^game.World, seat: r.Seat, dt: f64) {
     scope_info, scope_ready := rgd.session_presentation(self.session)
 
     if !scope_ready {
@@ -351,7 +351,7 @@ abilities_paint :: proc(self: ^ReplayScrapyard, shown: ^game.World, seat: u16, d
         for &rig, i in self.lob_rigs[pass] {
             lob := world.lobs.values[i]
 
-            if !world.lobs.alive[i] || (seat != 0 && lob.credit.seat == seat) != (pass == 0) {
+            if !world.lobs.alive[i] || (seat != r.NO_SEAT && lob.credit.seat == seat) != (pass == 0) {
                 glob_hide(&rig)
                 continue
             }
@@ -373,7 +373,7 @@ abilities_paint :: proc(self: ^ReplayScrapyard, shown: ^game.World, seat: u16, d
                 color,
                 epoch,
                 world.clock,
-                u64(lob.credit.generation) << 32 | u64(lob.credit.seat),
+                u64(lob.credit.generation) << 32 | r.seat_source(lob.credit.seat),
                 world.lobs.generations[i],
                 lob.serial,
                 dt,

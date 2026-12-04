@@ -1,6 +1,7 @@
 package replay_scrapyard
 
 import gd "godot:godot"
+import r "godot:replay"
 import game "../shared/game"
 import content "../shared/content"
 import rgd "godot:replay/godot"
@@ -64,58 +65,59 @@ development_issue :: proc(self: ^ReplayScrapyard, command: game.Development) -> 
     return gd.Int(sequence)
 }
 
+// The development methods below name a runner by player number, 1 ..= SEATS.
 @(gd_method)
-replay_scrapyard_dev_hurt :: proc(self: ^ReplayScrapyard, seat, amount: gd.Int) -> gd.Int {
-    if seat < 1 || seat > game.SEATS || amount < 1 || amount > 255 {
+replay_scrapyard_dev_hurt :: proc(self: ^ReplayScrapyard, player, amount: gd.Int) -> gd.Int {
+    if player < 1 || player > game.SEATS || amount < 1 || amount > 255 {
         return 0
     }
 
-    return development_issue(self, {kind = .Hurt, seat = u16(seat), amount = u32(amount)})
+    return development_issue(self, {kind = .Hurt, seat = r.Seat(player - 1), amount = u32(amount)})
 }
 
 @(gd_method)
-replay_scrapyard_dev_jam :: proc(self: ^ReplayScrapyard, seat: gd.Int) -> gd.Int {
-    if seat < 1 || seat > game.SEATS {
+replay_scrapyard_dev_jam :: proc(self: ^ReplayScrapyard, player: gd.Int) -> gd.Int {
+    if player < 1 || player > game.SEATS {
         return 0
     }
 
-    return development_issue(self, {kind = .Jam, seat = u16(seat)})
+    return development_issue(self, {kind = .Jam, seat = r.Seat(player - 1)})
 }
 
 @(gd_method)
-replay_scrapyard_dev_status :: proc(self: ^ReplayScrapyard, seat, status: gd.Int) -> gd.Int {
-    if seat < 1 || seat > game.SEATS || status < 1 || status >= content.MAX_STATUS {
+replay_scrapyard_dev_status :: proc(self: ^ReplayScrapyard, player, status: gd.Int) -> gd.Int {
+    if player < 1 || player > game.SEATS || status < 1 || status >= content.MAX_STATUS {
         return 0
     }
 
-    return development_issue(self, {kind = .Status, seat = u16(seat), status = u8(status)})
+    return development_issue(self, {kind = .Status, seat = r.Seat(player - 1), status = u8(status)})
 }
 
 @(gd_method)
-replay_scrapyard_dev_grant_scrap :: proc(self: ^ReplayScrapyard, seat, amount: gd.Int) -> gd.Int {
-    if seat < 1 || seat > game.SEATS || amount < 1 || amount > 1000000 {
+replay_scrapyard_dev_grant_scrap :: proc(self: ^ReplayScrapyard, player, amount: gd.Int) -> gd.Int {
+    if player < 1 || player > game.SEATS || amount < 1 || amount > 1000000 {
         return 0
     }
 
-    return development_issue(self, {kind = .Grant_Scrap, seat = u16(seat), amount = u32(amount)})
+    return development_issue(self, {kind = .Grant_Scrap, seat = r.Seat(player - 1), amount = u32(amount)})
 }
 
 @(gd_method)
-replay_scrapyard_dev_grant_cores :: proc(self: ^ReplayScrapyard, seat, amount: gd.Int) -> gd.Int {
-    if seat < 1 || seat > game.SEATS || amount < 1 || amount > 1000000 {
+replay_scrapyard_dev_grant_cores :: proc(self: ^ReplayScrapyard, player, amount: gd.Int) -> gd.Int {
+    if player < 1 || player > game.SEATS || amount < 1 || amount > 1000000 {
         return 0
     }
 
-    return development_issue(self, {kind = .Grant_Cores, seat = u16(seat), amount = u32(amount)})
+    return development_issue(self, {kind = .Grant_Cores, seat = r.Seat(player - 1), amount = u32(amount)})
 }
 
 @(gd_method)
-replay_scrapyard_dev_smite :: proc(self: ^ReplayScrapyard, seat: gd.Int) -> gd.Int {
-    if seat < 1 || seat > game.SEATS {
+replay_scrapyard_dev_smite :: proc(self: ^ReplayScrapyard, player: gd.Int) -> gd.Int {
+    if player < 1 || player > game.SEATS {
         return 0
     }
 
-    return development_issue(self, {kind = .Smite, seat = u16(seat)})
+    return development_issue(self, {kind = .Smite, seat = r.Seat(player - 1)})
 }
 
 // Authoring convenience over the normal Profile action/admission path.
@@ -129,13 +131,13 @@ replay_scrapyard_authoring_equip :: proc(self: ^ReplayScrapyard, wanted: gd.Int)
     seat := rgd.session_seat(self.session)
 
     if !ok ||
-       seat == 0 ||
-       frame.state.players[seat - 1].in_yard ||
+       seat == r.NO_SEAT ||
+       frame.state.players[seat].in_yard ||
        !content.ability_present(&frame.state.catalog, u8(wanted)) {
         return false
     }
 
-    select_profile(self, frame.state.players[seat - 1].profile)
+    select_profile(self, frame.state.players[seat].profile)
     self.choices.abilities[0] = u8(wanted)
     self.local_profile.automatic = self.local_profile.automatic & ~u8(4)
     self.selected = true

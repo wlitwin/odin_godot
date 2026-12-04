@@ -2,6 +2,7 @@ package replay_scrapyard
 
 import "core:fmt"
 import gd "godot:godot"
+import r "godot:replay"
 import game "../shared/game"
 import rgd "godot:replay/godot"
 import dg "godot:replay/telemetry"
@@ -122,14 +123,14 @@ flow_paint :: proc(self: ^ReplayScrapyard, w: ^game.World) {
 
             // The original registers deaths but never credits player downs as deaths.
             gd.set_text(self.tally_cells[row][6], "0")
-            ping := dg.read(&self.diagnostics, u16(row + 1))
+            ping := dg.read(&self.diagnostics, r.Seat(row))
             gd.set_text(self.tally_cells[row][7], ping.known ? fmt.tprintf("%d", ping.round_trip_ms) : "--")
         }
     }
 
     if self.menu_open {
         seat := rgd.session_seat(self.session)
-        gd.texture_rect_set_texture(self.spray_preview, seat > 0 ? self.spray_rigs[seat - 1].texture : nil)
+        gd.texture_rect_set_texture(self.spray_preview, seat != r.NO_SEAT ? self.spray_rigs[seat].texture : nil)
         button := gd.get_node_as(self.owner, "UI/Menu/Scroll/Column/Save", gd.Base_Button)
         gd.base_button_set_disabled(
             button,

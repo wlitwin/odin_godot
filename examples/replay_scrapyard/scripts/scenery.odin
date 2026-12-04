@@ -3,6 +3,7 @@ package replay_scrapyard
 
 import "core:math"
 import gd "godot:godot"
+import r "godot:replay"
 import arena "../shared/arena"
 import game "../shared/game"
 import scenegd "godot:replay/godot/scene"
@@ -101,7 +102,7 @@ scenery_gate :: proc(self: ^ReplayScrapyard) -> (art: Gate_Art) {
     return
 }
 
-scenery_gate_paint :: proc(self: ^ReplayScrapyard, world: ^game.World, seat: u16, dt: f64) {
+scenery_gate_paint :: proc(self: ^ReplayScrapyard, world: ^game.World, seat: r.Seat, dt: f64) {
     art := &self.gate
     open := world.rules.enabled && world.stage == .Clear
     gd.canvas_item_set_visible(art.root, world.rules.enabled)
@@ -119,12 +120,12 @@ scenery_gate_paint :: proc(self: ^ReplayScrapyard, world: ^game.World, seat: u16
     gd.canvas_item_set_modulate(art.pad, tint)
     show := false
 
-    if open && seat > 0 {
-        player := &world.players[seat - 1]
+    if open && seat != r.NO_SEAT {
+        player := &world.players[seat]
 
         if player.in_yard && player.hp > 0 {
             // Anchor to the same smoothed pose that the camera and runner display.
-            position := self.rigs[seat - 1].previous
+            position := self.rigs[seat].previous
             delta := game.GATE - position
             distance := math.sqrt(delta[0] * delta[0] + delta[1] * delta[1])
 

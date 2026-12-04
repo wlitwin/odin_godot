@@ -32,7 +32,7 @@ saved_hit_history_and_current_pending_state_survive_checkpoint_roundtrip :: proc
             &saved,
             game.model(),
             {},
-            {epoch = 2, local_seat = 1, preserve_pending = true, retain_membership = true},
+            {epoch = 2, host_seat = 0, preserve_pending = true, retain_membership = true},
         ),
         net.Error.None,
     )

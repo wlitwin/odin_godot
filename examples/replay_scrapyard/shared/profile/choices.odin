@@ -1,20 +1,21 @@
 package scrapyard_profile
 
+import r "godot:replay"
 import game "../game"
 import content "../content"
 
 AUTOMATIC_ALL :: u8(15) // skin, iron, Q, E
 
 // Automatic is local intent. The network/game only receives resolved choices.
-resolve :: proc(value: game.Profile, automatic: u8, seat: u16, catalog: ^content.Catalog) -> (game.Profile, bool) {
-    if seat == 0 || seat > game.SEATS || automatic & ~AUTOMATIC_ALL != 0 {
+resolve :: proc(value: game.Profile, automatic: u8, seat: r.Seat, catalog: ^content.Catalog) -> (game.Profile, bool) {
+    if seat == r.NO_SEAT || automatic & ~AUTOMATIC_ALL != 0 {
         return {}, false
     }
 
     next := value
 
     if automatic & 1 != 0 {
-        next.look = u8(seat) % game.LOOKS
+        next.look = u8(r.seat_number(seat)) % game.LOOKS
     }
 
     if automatic & 2 != 0 {
@@ -22,7 +23,7 @@ resolve :: proc(value: game.Profile, automatic: u8, seat: u16, catalog: ^content
             return {}, false
         }
 
-        id := u8((int(seat) - 1) % int(catalog.gun_count))
+        id := u8(int(seat) % int(catalog.gun_count))
         next.iron = content.gun_present(catalog, id) ? id : content.next_gun(catalog, id)
     }
 

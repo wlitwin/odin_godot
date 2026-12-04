@@ -19,14 +19,14 @@ dash_action_preserves_ten_movement_ticks_and_predicate_failure :: proc(t: ^testi
         epoch  = 1,
         events = storage[:],
     }
-    game.step(&w, [game.SEATS]game.Control{}, 0, 0, &ctx)
-    testing.expect(t, game.action(&w, 1, game.Action{kind = .Dash, aim = {1, 0}}, &ctx))
+    game.step(&w, [game.SEATS]game.Control{}, {}, {}, &ctx)
+    testing.expect(t, game.action(&w, 0, game.Action{kind = .Dash, aim = {1, 0}}, &ctx))
     before := w
-    testing.expect(t, !game.action(&w, 1, game.Action{kind = .Dash, aim = {0, 1}}, &ctx) && reflect.equal(w, before))
+    testing.expect(t, !game.action(&w, 0, game.Action{kind = .Dash, aim = {0, 1}}, &ctx) && reflect.equal(w, before))
 
     for tick in 2 ..= 12 {
         ctx.tick, ctx.count = u64(tick), 0
-        game.step(&w, [game.SEATS]game.Control{}, 0, 0, &ctx)
+        game.step(&w, [game.SEATS]game.Control{}, {}, {}, &ctx)
     }
 
     testing.expect(
@@ -49,7 +49,7 @@ dash_action_preserves_ten_movement_ticks_and_predicate_failure :: proc(t: ^testi
     w.players[0].hp = 0
     ctx.tick = 100
     before = w
-    testing.expect(t, !game.action(&w, 1, game.Action{kind = .Dash}, &ctx) && reflect.equal(w, before))
+    testing.expect(t, !game.action(&w, 0, game.Action{kind = .Dash}, &ctx) && reflect.equal(w, before))
 }
 
 @(test)
@@ -66,7 +66,7 @@ active_dash_and_pending_action_continue_once_after_restore :: proc(t: ^testing.T
     cfg.content = game.CONTENT
     testing.expect_value(
         t,
-        net.server_init(&server, r.Frame(game.World){state = w}, model, {}, cfg, local_seat = 1),
+        net.server_init(&server, r.Frame(game.World){state = w}, model, {}, cfg, host_seat = 0),
         net.Error.None,
     )
     server.fresh, server.joins = 0, 0
@@ -110,7 +110,7 @@ active_dash_and_pending_action_continue_once_after_restore :: proc(t: ^testing.T
             &saved,
             model,
             {},
-            {epoch = 2, local_seat = 1, preserve_pending = true, retain_membership = true},
+            {epoch = 2, host_seat = 0, preserve_pending = true, retain_membership = true},
         ),
         net.Error.None,
     )
@@ -139,7 +139,7 @@ active_dash_and_pending_action_continue_once_after_restore :: proc(t: ^testing.T
             testing.expect_value(t, copied, r.Error.None)
 
             for event in events[:count] {
-                if event.value.kind == .Action_Result && event.value.seat == 1 && event.value.sequence == sequence {
+                if event.value.kind == .Action_Result && event.value.seat == 0 && event.value.sequence == sequence {
                     testing.expect(t, event.value.applied && event.value.reason == .None)
                     verdicts[index] += 1
                 }

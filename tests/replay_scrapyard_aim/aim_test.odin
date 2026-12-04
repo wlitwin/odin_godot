@@ -14,8 +14,9 @@ stress_aim_uses_predicted_local_origin_and_observed_enemy :: proc(t: ^testing.T)
     self.session = &self.standalone
     s := self.session
     s.ready = true
-    s.client.phase = .Running
-    s.client.seat = 1
+    // A welcomed client in the first seat; session_seat reads only an initialized client.
+    s.client.initialized, s.client.phase = true, .Running
+    s.client.seat_number = 1
     observed := game.initial(encounter_count = 0)
     observed.players[0].position = {100, 100}
     testing.expect(t, game.spawn_mob(&observed, 0, {200, 100}))
@@ -48,7 +49,7 @@ stress_aim_uses_predicted_local_origin_and_observed_enemy :: proc(t: ^testing.T)
     testing.expect(t, reflect.equal(frame.state, predicted) && reflect.equal(s.client.authority_frame.state, observed))
     // A host reads its current authoritative body, never the unused client view.
     s.authority = true
-    s.server.local_seat = 1
+    s.server.initialized, s.server.host_number = true, 1
     testing.expect_value(
         t,
         r.init(

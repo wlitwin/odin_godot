@@ -7,8 +7,8 @@ REPLAY_DEDICATED_BROWSER_OUT=/absolute/fresh/output nix develop --command bash t
 A native coordinator with authenticated WebSocket signaling serves four
 separate Chrome processes running the Scrapyard model in a quiet arena. Two
 processes use infrastructure identities: they request Server, follow as
-Observer, opt into complete checkpoints, and must always have seat zero. The
-two player processes must retain seats 1/2.
+Observer, opt into complete checkpoints, and must never hold a seat. The two
+player processes must retain player numbers 1/2 (seats 0/1).
 
 The isolated fixture derives from `tests/replay_dedicated_room`. It replaces native
 file barriers with browser-controller barriers and ENet with authenticated RTC.

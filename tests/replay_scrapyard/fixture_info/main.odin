@@ -26,7 +26,7 @@ main :: proc() {
     token: net.Token
     copy(token[:], digest[:16])
     seat, found := net.checkpoint_seat(&cp, token)
-    assert(found && seat == 1)
+    assert(found && seat == 0)
     options := sc.DEFAULT_OPTIONS
     options.projection = .Public
     schema: sc.Schema

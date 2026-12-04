@@ -18,7 +18,7 @@ Input :: struct {
 step :: proc(w: ^game.World, input: Input, ctx: ^r.Step(game.Event)) {
     controls: [game.SEATS]game.Control
     controls[0].move = input.move
-    game.step(w, controls, 0, 0, ctx)
+    game.step(w, controls, {}, {}, ctx)
 
     if input.kill {
         n: game.Notices

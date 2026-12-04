@@ -5,10 +5,18 @@ import r "godot:replay"
 import p "godot:replay/play"
 import content "../content"
 
+// The player incarnation a consequence is credited to. NO_CREDIT credits
+// nobody: hazards, mobs and empty effect slots.
 Credit :: struct {
-    seat: u16,
+    seat: r.Seat,
     generation: u32,
 }
+
+NO_CREDIT :: Credit {
+    seat = r.NO_SEAT,
+}
+
+NO_CREDITS :: [4]Credit{NO_CREDIT, NO_CREDIT, NO_CREDIT, NO_CREDIT}
 
 Target_Kind :: enum u8 {
     Player,
@@ -51,16 +59,21 @@ spend_work :: proc(feedback: ^Notices, ctx: ^r.Step(Event)) -> bool {
     return true
 }
 
+// A stored seat is NO_SEAT or one of the game's seats.
+seat_valid :: proc(seat: r.Seat) -> bool {
+    return seat == r.NO_SEAT || (seat >= 0 && int(seat) < SEATS)
+}
+
 credit_valid :: proc(c: Credit) -> bool {
-    return c.seat == 0 ? c.generation == 0 : c.seat <= SEATS && c.generation > 0
+    return c.seat == r.NO_SEAT ? c.generation == 0 : seat_valid(c.seat) && c.generation > 0
 }
 
 credited :: proc(w: ^World, c: Credit) -> ^Player {
-    if c.seat == 0 || c.seat > SEATS || w.players[c.seat - 1].generation != c.generation {
+    if c.seat == r.NO_SEAT || w.players[c.seat].generation != c.generation {
         return nil
     }
 
-    return &w.players[c.seat - 1]
+    return &w.players[c.seat]
 }
 
 player_target :: proc(w: ^World, index: int) -> Target {
@@ -106,7 +119,7 @@ effects_valid_borrowed :: proc(w: ^World) -> bool {
             }
 
             if e.kind == 0 {
-                if !reflect.equal(e, p.Effect{}) || !reflect.equal(credits[i], Credit{}) {
+                if !reflect.equal(e, p.Effect{}) || credits[i] != NO_CREDIT {
                     return false
                 }
 
@@ -226,7 +239,7 @@ apply_status :: proc(
                 for &effect, i in fx {
                     if effect.kind == e.kind {
                         effect = {}
-                        credits[i] = {}
+                        credits[i] = NO_CREDIT
                     }
                 }
             }
@@ -297,7 +310,7 @@ hurt_player :: proc(w: ^World, index: int, damage: u8, origin: [2]f32, feedback:
     player.hp -= dealt
 
     if player.hp == 0 {
-        turret_release_player(w, u16(index + 1))
+        turret_release_player(w, r.Seat(index))
     }
 
     notice(feedback, 2, index, u32(dealt), origin, ctx)
@@ -320,7 +333,7 @@ wound_mob :: proc(w: ^World, index: int, damage: u8, credit: Credit, feedback: ^
 
     if player != nil {
         add_count(&player.damage, u32(dealt), ctx)
-        notice(feedback, 0, int(credit.seat - 1), u32(dealt), mob.position, ctx)
+        notice(feedback, 0, int(credit.seat), u32(dealt), mob.position, ctx)
     }
 
     if mob.hp > 0 {
@@ -346,7 +359,7 @@ wound_mob :: proc(w: ^World, index: int, damage: u8, credit: Credit, feedback: ^
 
     if player != nil {
         add_count(&player.kills, 1, ctx)
-        notice(feedback, 1, int(credit.seat - 1), 1, mob.position, ctx)
+        notice(feedback, 1, int(credit.seat), 1, mob.position, ctx)
     }
 
     mob.reap_at = ctx.tick + (mob.kind == 4 ? 72 : 42)
@@ -411,7 +424,7 @@ decay_effects :: proc(effects: []p.Effect, credits: []Credit) {
 
     for e, i in effects {
         if e.kind == 0 {
-            credits[i] = {}
+            credits[i] = NO_CREDIT
         }
     }
 }

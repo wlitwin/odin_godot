@@ -16,8 +16,8 @@ runner_display_and_hud_derive_owned_values_without_changing_world :: proc(t: ^te
     player.profile.name = game.name("Editor")
     world.players[0] = player
     before := world
-    view := display.runner(world, player, {20, 30}, 4, 1)
-    hud := display.hud(world, player, 80, 1, true)
+    view := display.runner(world, player, {20, 30}, 4, 0)
+    hud := display.hud(world, player, 80, 0, true)
     testing.expect(t, reflect.equal(before, world))
     testing.expect(
         t,
@@ -34,7 +34,7 @@ runner_display_and_hud_derive_owned_values_without_changing_world :: proc(t: ^te
     world.catalog.guns[player.gun_id].mechanism.mag = 99
     testing.expect(t, hud.mag != 99)
     player.hp = 0
-    down := display.runner(world, player, {20, 30}, 4, 1)
+    down := display.runner(world, player, {20, 30}, 4, 0)
     testing.expect(t, !down.alive && !down.weapon.visible && !down.reloading && down.tint[3] == .45)
     testing.expect(
         t,

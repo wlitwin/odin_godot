@@ -153,13 +153,13 @@ ability_buff :: proc(
     feedback: ^Notices,
     ctx: ^r.Step(Event),
 ) {
-    target := int(resolved.credit.seat - 1)
+    target := int(resolved.credit.seat)
 
     if !row.self_buff {
         best := row.range * row.range
 
         for other, index in w.players {
-            if index == int(resolved.credit.seat - 1) || !other.connected || !other.in_yard || other.hp == 0 {
+            if index == int(resolved.credit.seat) || !other.connected || !other.in_yard || other.hp == 0 {
                 continue
             }
 

@@ -41,15 +41,15 @@ opening_meta_claim_is_applied_once_and_cannot_refund_a_purchase :: proc(t: ^test
         name      = game.name("axle"),
         abilities = {1, 2},
     }
-    testing.expect(t, game.action(&w, 1, game.Action{kind = .Profile, profile = claim}, &ctx))
+    testing.expect(t, game.action(&w, 0, game.Action{kind = .Profile, profile = claim}, &ctx))
     testing.expect_value(t, w.players[0].cores, u32(7))
     testing.expect_value(t, w.players[0].parts, u8(2))
     w.players[0].cores = 2 // authority expenditure after the opening claim
     claim.name = game.name("renamed")
-    testing.expect(t, game.action(&w, 1, game.Action{kind = .Profile, profile = claim}, &ctx))
+    testing.expect(t, game.action(&w, 0, game.Action{kind = .Profile, profile = claim}, &ctx))
     testing.expect_value(t, w.players[0].cores, u32(2))
     testing.expect_value(t, w.players[0].profile.meta.cores, u32(2))
-    game.enter(&w, 1, &ctx)
+    game.enter(&w, 0, &ctx)
     testing.expect_value(t, w.players[0].hp, u8(14))
-    testing.expect(t, !game.action(&w, 1, game.Action{kind = .Profile, profile = claim}, &ctx))
+    testing.expect(t, !game.action(&w, 0, game.Action{kind = .Profile, profile = claim}, &ctx))
 }

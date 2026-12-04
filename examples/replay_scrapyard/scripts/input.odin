@@ -16,7 +16,7 @@ sample_gameplay_input :: proc(self: ^ReplayScrapyard, typing: bool) -> game.Cont
         (gd.is_action_pressed("rsy_dash") ? u64(1) : 0) | (gd.is_action_pressed("rsy_fire") ? u64(2) : 0),
     )
 
-    outside_yard := available && (seat == 0 || !prior.state.players[seat - 1].in_yard)
+    outside_yard := available && (seat == r.NO_SEAT || !prior.state.players[seat].in_yard)
     blocked := typing || self.menu_open || self.menu_input_guard || outside_yard
 
     if blocked {
@@ -26,7 +26,7 @@ sample_gameplay_input :: proc(self: ^ReplayScrapyard, typing: bool) -> game.Cont
         net.intent_cancel(&self.turret_intent)
     }
 
-    if blocked || !available || seat == 0 || !prior.state.players[seat - 1].in_yard {
+    if blocked || !available || seat == r.NO_SEAT || !prior.state.players[seat].in_yard {
         return {}
     }
 
@@ -50,7 +50,7 @@ sample_gameplay_input :: proc(self: ^ReplayScrapyard, typing: bool) -> game.Cont
 sample_player_controls :: proc(
     self: ^ReplayScrapyard,
     world: ^game.World,
-    seat: u16,
+    seat: r.Seat,
     mouse: gd.Vector2,
 ) -> (
     control: game.Control,
@@ -76,7 +76,7 @@ sample_player_controls :: proc(
         }
     }
 
-    aim_origin := world.players[seat - 1].position
+    aim_origin := world.players[seat].position
 
     if handle, mounted := game.turret_for(world, seat); mounted {
         turret, _ := r.pool_get(&world.turrets, handle)
@@ -98,20 +98,20 @@ sample_player_controls :: proc(
 
 // Development drivers override the same sampled control used by normal play.
 // Navigation wins over combat movement; auto_walk wins over auto_gate.
-apply_automated_controls :: proc(self: ^ReplayScrapyard, world: ^game.World, seat: u16, control: ^game.Control) {
+apply_automated_controls :: proc(self: ^ReplayScrapyard, world: ^game.World, seat: r.Seat, control: ^game.Control) {
     if self.auto_combat {
         scene := self.bot_scene
-        scene.players[seat - 1] = world.players[seat - 1]
+        scene.players[seat] = world.players[seat]
         control^ = combat_intent(scene, seat)
     }
 
     if self.auto_gate {
-        control.move = bot_path(&world.layout, world.players[seat - 1].position, game.GATE)
+        control.move = bot_path(&world.layout, world.players[seat].position, game.GATE)
         control.fire = false
     }
 
     if self.auto_walk {
-        control.move = bot_path(&world.layout, world.players[seat - 1].position, self.walk_target)
+        control.move = bot_path(&world.layout, world.players[seat].position, self.walk_target)
         control.fire = false
     }
 }
@@ -119,7 +119,7 @@ apply_automated_controls :: proc(self: ^ReplayScrapyard, world: ^game.World, sea
 capture_gameplay_actions :: proc(
     self: ^ReplayScrapyard,
     world: ^game.World,
-    seat: u16,
+    seat: r.Seat,
     mouse: gd.Vector2,
     aim: [2]f32,
     mouse_blocked: bool,

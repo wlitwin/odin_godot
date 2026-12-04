@@ -8,7 +8,7 @@ import content "../shared/content"
 
 // Base gameplay status is derived from the world. Local save/recovery notices
 // override it afterwards, in the same priority order as the HUD.
-gameplay_status :: proc(w: ^game.World, player: game.Player, seat: u16, inside: bool) -> string {
+gameplay_status :: proc(w: ^game.World, player: game.Player, seat: r.Seat, inside: bool) -> string {
     guns := w.catalog.guns
     status := fmt.tprintf(
         "Observing · floor %d · mobs %d · Enter chat · Tab tally · Esc menu",
@@ -16,7 +16,7 @@ gameplay_status :: proc(w: ^game.World, player: game.Player, seat: u16, inside: 
         w.mobs.count,
     )
 
-    if inside && seat > 0 {
+    if inside && seat != r.NO_SEAT {
         status = fmt.tprintf(
             "HP %d · %s %d/%d %v · scrap %d · kills %d · WASD / Shift / mouse",
             player.hp,
@@ -41,7 +41,7 @@ gameplay_status :: proc(w: ^game.World, player: game.Player, seat: u16, inside: 
     if w.rules.enabled && inside {
         if w.stage == .Clear {
             status =
-                seat == 0 ? fmt.tprintf("Observing · FLOOR %d CLEAR · waiting for the crew to depart", w.floor) : fmt.tprintf("FLOOR %d CLEAR · shop below · gather alive on the east gate", w.floor)
+                seat == r.NO_SEAT ? fmt.tprintf("Observing · FLOOR %d CLEAR · waiting for the crew to depart", w.floor) : fmt.tprintf("FLOOR %d CLEAR · shop below · gather alive on the east gate", w.floor)
         }
 
         if w.stage == .Clear && w.depart.left > 0 {
@@ -55,7 +55,7 @@ gameplay_status :: proc(w: ^game.World, player: game.Player, seat: u16, inside: 
                 w.floor,
                 w.director.wave,
                 w.wave_count,
-                seat == 0 ? "" : " · hold F to revive",
+                seat == r.NO_SEAT ? "" : " · hold F to revive",
             )
         }
     }
@@ -63,16 +63,22 @@ gameplay_status :: proc(w: ^game.World, player: game.Player, seat: u16, inside: 
     return status
 }
 
-session_status :: proc(self: ^ReplayScrapyard, w: ^game.World, seat: u16, inside: bool, gameplay: string) -> string {
+session_status :: proc(
+    self: ^ReplayScrapyard,
+    w: ^game.World,
+    seat: r.Seat,
+    inside: bool,
+    gameplay: string,
+) -> string {
     status := gameplay
 
     if !inside && w.stage != .Staging {
         status = "The yard is live — choose a loadout and drop in."
-    } else if !inside && seat == 0 && self.session.role == .Observer {
+    } else if !inside && seat == r.NO_SEAT && self.session.role == .Observer {
         status = "Observing staging · waiting for players"
     } else if !inside {
         status =
-            w.host == 0 ? "Scrapyard staging · ready players start together" : fmt.tprintf("Scrapyard staging · mark ready · runner %d starts", w.host)
+            w.host == r.NO_SEAT ? "Scrapyard staging · ready players start together" : fmt.tprintf("Scrapyard staging · mark ready · runner %d starts", r.seat_number(w.host))
     }
 
     if gd.time_get_ticks_msec(gd.singleton_time()) < self.saved_run.notice_until {

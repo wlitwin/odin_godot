@@ -80,7 +80,7 @@ buff_points :: proc(o: ^Buff_Observer, w: ^game.World, epoch: u64, out: []Buff_P
             {
                 epoch = epoch,
                 tick = born,
-                source = u64(f.generation) << 32 | u64(f.seat),
+                source = u64(f.generation) << 32 | r.seat_source(f.seat),
                 key = u64(1) << 40 | u64(f.serial),
             },
             f.origin,

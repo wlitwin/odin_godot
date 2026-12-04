@@ -17,7 +17,7 @@ checkpoint_dependencies_include_executable_pending_spray_declarations :: proc(t:
     defer net.server_destroy(server)
     cfg := net.DEFAULT_CONFIG
     cfg.content = game.CONTENT
-    assert(net.server_init(server, r.Frame(game.World){state = world}, game.model(), {}, cfg, local_seat = 1) == .None)
+    assert(net.server_init(server, r.Frame(game.World){state = world}, game.model(), {}, cfg, host_seat = 0) == .None)
     assert(net.server_set_local_token(server, net.Token{0 = 7}) == .None)
     _, issued := net.server_issue(server, game.Action{kind = .Set_Spray, image = second})
     assert(issued == .None)

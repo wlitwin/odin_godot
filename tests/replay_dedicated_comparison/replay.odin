@@ -1,5 +1,6 @@
 package replay_scrapyard
 import gd "godot:godot"
+import r "godot:replay"
 import rgd "godot:replay/godot"
 import game "../shared/game"
 
@@ -23,7 +24,7 @@ replay_scrapyard_dedicated_position :: proc(self: ^ReplayScrapyard) -> gd.Vector
     frame, ok := rgd.session_state(self.session)
     seat := rgd.session_seat(self.session)
     return(
-        ok && seat > 0 ? gd.Vector2{frame.state.players[seat - 1].position[0], frame.state.players[seat - 1].position[1]} : gd.Vector2{} \
+        ok && seat != r.NO_SEAT ? gd.Vector2{frame.state.players[seat].position[0], frame.state.players[seat].position[1]} : gd.Vector2{} \
     )
 }
 
@@ -46,7 +47,7 @@ replay_scrapyard_dedicated_probe :: proc(self: ^ReplayScrapyard, key: string) ->
     case "authority":
         return gd.Int(self.session.authority)
     case "seat":
-        return gd.Int(seat)
+        return gd.Int(r.seat_number(seat))
     case "avatars":
         n := 0
 
@@ -58,13 +59,13 @@ replay_scrapyard_dedicated_probe :: proc(self: ^ReplayScrapyard, key: string) ->
 
         return gd.Int(n)
     case "hp":
-        return seat > 0 ? gd.Int(w.players[seat - 1].hp) : -1
+        return seat != r.NO_SEAT ? gd.Int(w.players[seat].hp) : -1
     case "iron":
-        return seat > 0 ? gd.Int(w.players[seat - 1].gun_id) : -1
+        return seat != r.NO_SEAT ? gd.Int(w.players[seat].gun_id) : -1
     case "cores":
-        return seat > 0 ? gd.Int(w.players[seat - 1].cores) : -1
+        return seat != r.NO_SEAT ? gd.Int(w.players[seat].cores) : -1
     case "kills":
-        return seat > 0 ? gd.Int(w.players[seat - 1].kills) : 0
+        return seat != r.NO_SEAT ? gd.Int(w.players[seat].kills) : 0
     case "stage":
         return gd.Int(w.stage)
     case "floor":

@@ -34,7 +34,7 @@ replay_scrapyard_bridge_benchmark :: proc(self: ^ReplayScrapyard, wanted: gd.Int
         position := [2]f32{f32(220 + i % 8 * 40), f32(180 + i / 8 * 40)}
         _, alive := r.pool_insert(
             &frame.state.mobs,
-            game.Mob{kind = u8(i % 5), hp = 20, max_hp = 20, position = position},
+            game.Mob{kind = u8(i % 5), hp = 20, max_hp = 20, position = position, fx_credit = game.NO_CREDITS},
         )
         assert(alive)
         _, dropped := r.pool_insert(&frame.state.drops, game.Drop{position = position + [2]f32{8, 8}, amount = 3})

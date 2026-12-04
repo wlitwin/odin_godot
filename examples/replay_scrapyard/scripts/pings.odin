@@ -3,6 +3,7 @@ package replay_scrapyard
 import "core:fmt"
 import "core:math"
 import gd "godot:godot"
+import r "godot:replay"
 import rgd "godot:replay/godot"
 import co "godot:replay/comms"
 import lb "godot:replay/lobby"
@@ -30,7 +31,7 @@ replay_scrapyard_ping :: proc(self: ^ReplayScrapyard, x, y: gd.Float) -> bool {
     frame, ok := rgd.session_authority_state(self.session)
     seat := rgd.session_seat(self.session)
 
-    if !ok || seat == 0 || !frame.state.players[seat - 1].in_yard {
+    if !ok || seat == r.NO_SEAT || !frame.state.players[seat].in_yard {
         return false
     }
 
@@ -90,7 +91,7 @@ pings_frame :: proc(self: ^ReplayScrapyard, world: ^game.World) {
             break
         }
 
-        if world == nil || entry.seat == 0 || !flow.ping_valid(world, entry.value) {
+        if world == nil || entry.seat == r.NO_SEAT || !flow.ping_valid(world, entry.value) {
             s.ping_rejected += 1
             continue
         }

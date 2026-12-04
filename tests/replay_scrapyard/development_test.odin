@@ -15,15 +15,15 @@ development_actions_require_explicit_local_authority_admission :: proc(t: ^testi
     }
     model := game.model()
     testing.expect(t, game.action_valid(a))
-    testing.expect(t, !model.action_admit(nil, 1, a))
-    testing.expect(t, !game.development_allowed(false, 1, 1, a))
+    testing.expect(t, !model.action_admit(nil, 0, a))
+    testing.expect(t, !game.development_allowed(false, 0, 0, a))
+    testing.expect(t, !game.development_allowed(true, r.NO_SEAT, 0, a))
     testing.expect(t, !game.development_allowed(true, 0, 1, a))
-    testing.expect(t, !game.development_allowed(true, 1, 2, a))
-    testing.expect(t, !game.development_allowed(true, game.SEATS + 1, game.SEATS + 1, a))
-    testing.expect(t, game.development_allowed(true, 1, 1, a))
+    testing.expect(t, !game.development_allowed(true, r.NO_SEAT, r.NO_SEAT, a))
+    testing.expect(t, game.development_allowed(true, 0, 0, a))
     a.slot = game.SEATS
     testing.expect(t, !game.action_valid(a))
-    testing.expect(t, game.development_allowed(false, 0, 2, game.Action{kind = .Ready}))
+    testing.expect(t, game.development_allowed(false, r.NO_SEAT, 1, game.Action{kind = .Ready}))
 }
 
 Dev_Input :: struct {
@@ -33,13 +33,13 @@ Dev_Input :: struct {
 
 dev_step :: proc(w: ^game.World, input: Dev_Input, ctx: ^r.Step(game.Event)) {
     if input.spawn {
-        if !game.action(w, 1, game.Action{kind = .Dev_Spawn, item = 5, aim = input.offset}, ctx) {
+        if !game.action(w, 0, game.Action{kind = .Dev_Spawn, item = 5, aim = input.offset}, ctx) {
             r.abort(ctx)
             return
         }
     }
 
-    game.step(w, [game.SEATS]game.Control{}, 0, 0, ctx)
+    game.step(w, [game.SEATS]game.Control{}, {}, {}, ctx)
 }
 
 @(test)
@@ -83,7 +83,7 @@ development_spawn_capacity_refusal_preserves_the_world :: proc(t: ^testing.T) {
         epoch  = 1,
         events = events[:],
     }
-    testing.expect(t, !game.action(&w, 1, game.Action{kind = .Dev_Spawn, item = 5, aim = {150, 0}}, &ctx))
+    testing.expect(t, !game.action(&w, 0, game.Action{kind = .Dev_Spawn, item = 5, aim = {150, 0}}, &ctx))
     testing.expect(t, reflect.equal(before, w))
     testing.expect_value(t, ctx.count, 0)
 }
@@ -98,12 +98,12 @@ workbench_edits_use_real_status_damage_grant_and_jam_rules :: proc(t: ^testing.T
         events = events[:],
     }
     commands := [?]game.Development {
-        {.Hurt, 1, 5, 0},
-        {.Jam, 1, 0, 0},
-        {.Status, 1, 0, 4},
-        {.Status, 1, 0, 3},
-        {.Grant_Scrap, 1, 500, 0},
-        {.Grant_Cores, 1, 20, 0},
+        {.Hurt, 0, 5, 0},
+        {.Jam, 0, 0, 0},
+        {.Status, 0, 0, 4},
+        {.Status, 0, 0, 3},
+        {.Grant_Scrap, 0, 500, 0},
+        {.Grant_Cores, 0, 20, 0},
     }
 
     for command in commands {
@@ -112,10 +112,10 @@ workbench_edits_use_real_status_damage_grant_and_jam_rules :: proc(t: ^testing.T
             development = command,
         }
         testing.expect(t, game.action_valid(a))
-        testing.expect(t, !game.model().action_admit(nil, 1, a))
-        testing.expect(t, !game.development_allowed(true, 1, 2, a))
-        testing.expect(t, game.development_allowed(true, 1, 1, a))
-        testing.expect(t, game.action(&w, 1, a, &ctx))
+        testing.expect(t, !game.model().action_admit(nil, 0, a))
+        testing.expect(t, !game.development_allowed(true, 0, 1, a))
+        testing.expect(t, game.development_allowed(true, 0, 0, a))
+        testing.expect(t, game.action(&w, 0, a, &ctx))
     }
 
     testing.expect_value(t, w.players[0].hp, u8(5))
@@ -124,10 +124,10 @@ workbench_edits_use_real_status_damage_grant_and_jam_rules :: proc(t: ^testing.T
     testing.expect(t, w.players[0].gun.mode == .Jammed && w.players[0].gun.taps > 0)
     testing.expect_value(t, w.status_applied, u32(2))
     testing.expect(t, game.state_valid(w))
-    bad := game.Development{.Hurt, 1, 256, 0}
+    bad := game.Development{.Hurt, 0, 256, 0}
     testing.expect(t, !game.development_valid(bad))
     before := w
-    testing.expect(t, !game.development_apply(&w, 1, bad, &ctx))
+    testing.expect(t, !game.development_apply(&w, 0, bad, &ctx))
     testing.expect(t, reflect.equal(before, w))
 }
 
@@ -143,7 +143,7 @@ workbench_smite_preserves_bosses_props_and_normal_death_credit :: proc(t: ^testi
         epoch  = 1,
         events = events[:],
     }
-    testing.expect(t, game.action(&w, 1, game.Action{kind = .Dev_Edit, development = {kind = .Smite, seat = 1}}, &ctx))
+    testing.expect(t, game.action(&w, 0, game.Action{kind = .Dev_Edit, development = {kind = .Smite, seat = 0}}, &ctx))
     testing.expect_value(t, w.players[0].kills, u32(1))
     testing.expect_value(t, w.drops.count, u32(1))
     testing.expect_value(t, w.mobs.values[0].hp, u16(0))
@@ -158,10 +158,10 @@ Edit_Input :: struct {
 
 edit_step :: proc(w: ^game.World, input: Edit_Input, ctx: ^r.Step(game.Event)) {
     if input.edit {
-        game.action(w, 1, game.Action{kind = .Dev_Edit, development = input.command}, ctx)
+        game.action(w, 0, game.Action{kind = .Dev_Edit, development = input.command}, ctx)
     }
 
-    game.step(w, [game.SEATS]game.Control{}, 0, 0, ctx)
+    game.step(w, [game.SEATS]game.Control{}, {}, {}, ctx)
 }
 
 @(test)
@@ -172,7 +172,7 @@ workbench_edit_correction_replays_without_duplicating_grants :: proc(t: ^testing
     defer r.destroy(&a)
     r.init(&b, r.Frame(game.World){state = w}, edit_step)
     defer r.destroy(&b)
-    grant := Edit_Input{true, {kind = .Grant_Scrap, seat = 1, amount = 500}}
+    grant := Edit_Input{true, {kind = .Grant_Scrap, seat = 0, amount = 500}}
     testing.expect_value(t, r.advance(&a, grant).error, r.Error.None)
     testing.expect_value(t, r.advance(&a, grant).error, r.Error.None)
     testing.expect_value(t, r.revise_input(&a, 1, Edit_Input{}).error, r.Error.None)

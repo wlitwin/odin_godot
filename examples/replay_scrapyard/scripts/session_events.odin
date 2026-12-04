@@ -66,7 +66,7 @@ observe_action_results :: proc(self: ^ReplayScrapyard, change: v.Change(game.Net
         gd.print(
             fmt.tprintf(
                 "RSY_ACTION seat=%d sequence=%d applied=%v reason=%v",
-                event.seat,
+                r.seat_number(event.seat),
                 event.sequence,
                 event.applied,
                 event.reason,
@@ -108,15 +108,16 @@ trace_shot_query :: proc(self: ^ReplayScrapyard, change: v.Change(game.Net_Event
         tick := change.occurrence.id.tick
         record, recorded := r.read(&self.session.server.timeline, tick)
         input, sampled := r.read_input(&self.session.server.timeline, tick)
-        at := int(event.value.seat - 1)
+        seat := event.value.seat
 
-        if recorded && sampled && record.state.catalog.guns[record.state.players[at].gun_id].family >= 3 {
-            v := input.views[at]
-            player := record.state.players[at]
+        if recorded && sampled && record.state.catalog.guns[record.state.players[seat].gun_id].family >= 3 {
+            v := input.views[seat]
+            player := record.state.players[seat]
             floor := u64(0)
 
+            // Server peers number their seats from 1.
             for peer in self.session.server.peers {
-                if peer.seat == u16(at + 1) {
+                if peer.seat == u16(r.seat_number(seat)) {
                     floor = peer.rtt_floor_ms
                     break
                 }
@@ -126,7 +127,7 @@ trace_shot_query :: proc(self: ^ReplayScrapyard, change: v.Change(game.Net_Event
                 fmt.tprintf(
                     "RSY_QUERY tick=%d seat=%d from=%d to=%d fraction=%d input=%v result=%v rtt_floor=%d rejected_views=%d expired_views=%d",
                     tick,
-                    at + 1,
+                    r.seat_number(seat),
                     v.from,
                     v.to,
                     v.fraction,

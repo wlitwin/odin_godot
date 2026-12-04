@@ -42,8 +42,8 @@ screen_frame :: proc(self: ^ReplayScrapyard, dt: f64) {
 
     epoch := scope_info.epoch
     seat := rgd.session_seat(self.session)
-    active := seat > 0 && frame.state.players[seat - 1].in_yard
-    hp := active ? frame.state.players[seat - 1].hp : u8(0)
+    active := seat != r.NO_SEAT && frame.state.players[seat].in_yard
+    hp := active ? frame.state.players[seat].hp : u8(0)
     boss := false
 
     cursor: r.Pool_Cursor
@@ -77,11 +77,11 @@ screen_death :: proc(self: ^ReplayScrapyard, position: [2]f32, boss: bool) {
     frame, ok := rgd.session_authority_state(self.session)
     seat := rgd.session_seat(self.session)
 
-    if !ok || seat == 0 {
+    if !ok || seat == r.NO_SEAT {
         return
     }
 
-    delta := position - frame.state.players[seat - 1].position
+    delta := position - frame.state.players[seat].position
 
     if boss || math.sqrt(delta[0] * delta[0] + delta[1] * delta[1]) < 260 {
         flow.screen_kick(&self.screen_fx.state, boss ? 0.1 : 0.035, self.settings.value.shake_off)

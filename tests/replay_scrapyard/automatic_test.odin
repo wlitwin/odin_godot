@@ -3,6 +3,7 @@ package replay_scrapyard_test
 import "core:testing"
 import "core:encoding/json"
 import "core:reflect"
+import r "godot:replay"
 import sc "godot:replay/schema"
 import game "../../examples/replay_scrapyard/shared/game"
 import profile "../../examples/replay_scrapyard/shared/profile"
@@ -17,9 +18,9 @@ automatic_loadout_resolves_again_for_a_new_seat :: proc(t: ^testing.T) {
         meta      = {7, 2},
         name      = game.name("axle"),
     }
-    first, ok := profile.resolve(value, profile.AUTOMATIC_ALL, 1, &w.catalog)
+    first, ok := profile.resolve(value, profile.AUTOMATIC_ALL, 0, &w.catalog)
     testing.expect(t, ok)
-    second, valid := profile.resolve(value, profile.AUTOMATIC_ALL, 2, &w.catalog)
+    second, valid := profile.resolve(value, profile.AUTOMATIC_ALL, 1, &w.catalog)
     testing.expect(t, valid)
     testing.expect_value(t, first.look, u8(1))
     testing.expect_value(t, first.iron, u8(0))
@@ -27,16 +28,16 @@ automatic_loadout_resolves_again_for_a_new_seat :: proc(t: ^testing.T) {
     testing.expect_value(t, second.iron, u8(1))
     testing.expect_value(t, first.abilities, [2]u8{1, 2})
     testing.expect_value(t, first.meta, value.meta)
-    mixed, mixed_ok := profile.resolve(value, 3, 3, &w.catalog)
+    mixed, mixed_ok := profile.resolve(value, 3, 2, &w.catalog)
     testing.expect(t, mixed_ok)
     testing.expect_value(t, mixed.look, u8(0))
     testing.expect_value(t, mixed.iron, u8(2))
     testing.expect_value(t, mixed.abilities, value.abilities)
-    explicit, explicit_ok := profile.resolve(value, 0, 4, &w.catalog)
+    explicit, explicit_ok := profile.resolve(value, 0, 3, &w.catalog)
     testing.expect(t, explicit_ok && reflect.equal(explicit, value))
-    _, bad := profile.resolve(value, 16, 1, &w.catalog)
+    _, bad := profile.resolve(value, 16, 0, &w.catalog)
     testing.expect(t, !bad)
-    _, observer := profile.resolve(value, 15, 0, &w.catalog)
+    _, observer := profile.resolve(value, 15, r.NO_SEAT, &w.catalog)
     testing.expect(t, !observer)
 }
 
@@ -69,7 +70,7 @@ every_picker_can_enter_and_leave_auto_without_exposing_sparse_holes :: proc(t: ^
         testing.expect_value(t, wrapped, u8(15))
     }
 
-    resolved, ok := profile.resolve(value, 15, 2, &w.catalog)
+    resolved, ok := profile.resolve(value, 15, 1, &w.catalog)
     testing.expect(t, ok)
     testing.expect_value(t, resolved.iron, u8(3))
     testing.expect_value(t, resolved.abilities, [2]u8{3, 3})

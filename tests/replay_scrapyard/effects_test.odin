@@ -18,7 +18,7 @@ reaction_priority_transmute_and_shatter_preserve_actual_rules :: proc(t: ^testin
         events = storage[:],
     }
     feedback: game.Notices
-    credit := game.Credit{1, 1}
+    credit := game.Credit{0, 1}
     target := game.mob_target(&w, 0)
     game.apply_status(&w, target, 1, credit, &feedback, &ctx)
     game.apply_status(&w, target, 3, credit, &feedback, &ctx)
@@ -55,30 +55,29 @@ stacked_dot_refresh_credit_cannot_transfer_to_a_new_occupant :: proc(t: ^testing
     }
     feedback: game.Notices
 
-    for seat in ([3]u16{1, 1, 2}) {
+    for seat in ([3]r.Seat{0, 0, 1}) {
         game.apply_status(&w, game.mob_target(&w, 0), 6, game.Credit{seat, 1}, &feedback, &ctx)
     }
 
     for tick in 1 ..= 30 {
         ctx.tick, ctx.count = u64(tick), 0
-        game.step(&w, [game.SEATS]game.Control{}, 0, 0, &ctx)
+        game.step(&w, [game.SEATS]game.Control{}, {}, {}, &ctx)
     }
 
     testing.expect_value(t, w.mobs.values[0].hp, u16(97))
     testing.expect_value(t, w.players[1].damage, u32(3))
-    w.players[1] = game.fresh_player(2, 2)
+    w.players[1] = game.fresh_player(1, 2)
 
     for tick in 31 ..= 240 {
         ctx.tick, ctx.count = u64(tick), 0
-        game.step(&w, [game.SEATS]game.Control{}, 0, 0, &ctx)
+        game.step(&w, [game.SEATS]game.Control{}, {}, {}, &ctx)
     }
 
     testing.expect_value(t, w.mobs.values[0].hp, u16(79))
     testing.expect_value(t, w.players[1].damage, u32(0))
     testing.expect(
         t,
-        reflect.equal(w.mobs.values[0].fx[0], p.Effect{}) &&
-        reflect.equal(w.mobs.values[0].fx_credit[0], game.Credit{}),
+        reflect.equal(w.mobs.values[0].fx[0], p.Effect{}) && w.mobs.values[0].fx_credit[0] == game.NO_CREDIT,
     )
     testing.expect_value(t, w.dot_pulses, u32(7))
     testing.expect(t, game.state_valid(w))
@@ -98,7 +97,7 @@ barrel_chain_counts_each_death_once_and_preserves_dot_credit :: proc(t: ^testing
         events = storage[:],
     }
     feedback: game.Notices
-    game.wound_mob(&w, 0, 4, game.Credit{1, 1}, &feedback, &ctx)
+    game.wound_mob(&w, 0, 4, game.Credit{0, 1}, &feedback, &ctx)
     testing.expect_value(t, w.barrel_blasts, u32(2))
     testing.expect_value(t, w.players[0].kills, u32(0))
     testing.expect_value(t, w.mobs.values[2].hp, u16(1))
@@ -108,7 +107,7 @@ barrel_chain_counts_each_death_once_and_preserves_dot_credit :: proc(t: ^testing
 
     for tick in 1 ..= 90 {
         ctx.tick, ctx.count = u64(tick), 0
-        game.step(&w, [game.SEATS]game.Control{}, 0, 0, &ctx)
+        game.step(&w, [game.SEATS]game.Control{}, {}, {}, &ctx)
     }
 
     testing.expect_value(t, w.players[0].kills, u32(1))
@@ -123,7 +122,7 @@ budget_step :: proc(w: ^game.World, input: u8, ctx: ^r.Step(game.Event)) {
     feedback := game.Notices {
         work = game.REACTION_WORK - 1,
     }
-    game.apply_status(w, game.mob_target(w, 0), 2, game.Credit{1, 1}, &feedback, ctx)
+    game.apply_status(w, game.mob_target(w, 0), 2, game.Credit{0, 1}, &feedback, ctx)
 }
 
 @(test)
@@ -139,10 +138,10 @@ dense_spread_consumes_primers_and_keeps_credit_within_work_budget :: proc(t: ^te
 
     for i in 0 ..< game.MAX_MOBS {
         game.spawn_mob(&w, 1, {700 + f32(i % 8) * 3, 950 + f32(i / 8) * 3})
-        game.apply_status(&w, game.mob_target(&w, i), 1, game.Credit{1, 1}, &feedback, &ctx)
+        game.apply_status(&w, game.mob_target(&w, i), 1, game.Credit{0, 1}, &feedback, &ctx)
     }
 
-    game.apply_status(&w, game.mob_target(&w, 0), 6, game.Credit{2, 1}, &feedback, &ctx)
+    game.apply_status(&w, game.mob_target(&w, 0), 6, game.Credit{1, 1}, &feedback, &ctx)
     testing.expect_value(t, ctx.error, r.Error.None)
     testing.expect(t, feedback.work < game.REACTION_WORK)
     testing.expect_value(t, w.reactions, u32(game.MAX_MOBS))
@@ -155,7 +154,7 @@ dense_spread_consumes_primers_and_keeps_credit_within_work_budget :: proc(t: ^te
                 active += 1
                 testing.expect_value(t, effect.kind, u8(6))
                 testing.expect(t, effect.power <= 3)
-                testing.expect_value(t, mob.fx_credit[slot].seat, u16(2))
+                testing.expect_value(t, mob.fx_credit[slot].seat, r.Seat(1))
             }
         }
 
@@ -174,30 +173,30 @@ runner_modifiers_and_remaining_clock_pulses_match_the_rulebook :: proc(t: ^testi
         events = storage[:],
     }
     feedback: game.Notices
-    game.apply_status(&w, game.player_target(&w, 0), 7, game.Credit{1, 1}, &feedback, &ctx)
+    game.apply_status(&w, game.player_target(&w, 0), 7, game.Credit{0, 1}, &feedback, &ctx)
     before := w.players[0].position
     controls: [game.SEATS]game.Control
     controls[0].move = {1, 0}
     ctx.tick = 1
-    game.step(&w, controls, 0, 0, &ctx)
+    game.step(&w, controls, {}, {}, &ctx)
     testing.expect_value(t, w.players[0].position, before)
-    testing.expect(t, game.action(&w, 1, game.Action{kind = .Dash, aim = {1, 0}}, &ctx))
+    testing.expect(t, game.action(&w, 0, game.Action{kind = .Dash, aim = {1, 0}}, &ctx))
     ctx.tick, ctx.count = 2, 0
-    game.step(&w, controls, 0, 0, &ctx)
+    game.step(&w, controls, {}, {}, &ctx)
     testing.expect(t, w.players[0].position[0] > before[0]) // the action-started dash bypasses move modifiers
     w = yard()
     w.players[0].hp = 8
     feedback = {}
-    game.apply_status(&w, game.player_target(&w, 0), 8, game.Credit{1, 1}, &feedback, &ctx)
+    game.apply_status(&w, game.player_target(&w, 0), 8, game.Credit{0, 1}, &feedback, &ctx)
 
     for tick in 1 ..< 15 {
         ctx.tick, ctx.count = u64(tick), 0
-        game.step(&w, [game.SEATS]game.Control{}, 0, 0, &ctx)
+        game.step(&w, [game.SEATS]game.Control{}, {}, {}, &ctx)
     }
 
     testing.expect_value(t, w.players[0].hp, u8(8))
     ctx.tick, ctx.count = 15, 0
-    game.step(&w, [game.SEATS]game.Control{}, 0, 0, &ctx)
+    game.step(&w, [game.SEATS]game.Control{}, {}, {}, &ctx)
     testing.expect_value(t, w.players[0].hp, u8(9)) // 600 remaining ticks first reaches a multiple of 45 after 15 ticks
     testing.expect_value(t, game.status_multiplier(&w, w.players[0].fx[:], .Dealt), f32(1.5))
     testing.expect(t, game.state_valid(w))
@@ -220,9 +219,9 @@ authored_cycles_stop_at_depth_and_work_exhaustion_rolls_back :: proc(t: ^testing
         events = storage[:],
     }
     feedback: game.Notices
-    game.apply_status(&w, game.mob_target(&w, 0), 1, game.Credit{1, 1}, &feedback, &ctx)
+    game.apply_status(&w, game.mob_target(&w, 0), 1, game.Credit{0, 1}, &feedback, &ctx)
     before := w
-    game.apply_status(&w, game.mob_target(&w, 0), 2, game.Credit{1, 1}, &feedback, &ctx)
+    game.apply_status(&w, game.mob_target(&w, 0), 2, game.Credit{0, 1}, &feedback, &ctx)
     testing.expect_value(t, w.reactions, u32(game.CHAIN_DEPTH))
     testing.expect_value(t, w.mobs.values[0].fx[1].kind, u8(2))
     testing.expect_value(t, ctx.error, r.Error.None)

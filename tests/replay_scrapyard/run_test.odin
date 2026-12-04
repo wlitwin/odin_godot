@@ -44,7 +44,7 @@ director_membership_rest_and_clear_reward_are_consistent :: proc(t: ^testing.T) 
 
     for tick in 1 ..= 3 {
         ctx.tick, ctx.count = u64(tick), 0
-        game.step(&w, [game.SEATS]game.Control{}, 0, 0, &ctx)
+        game.step(&w, [game.SEATS]game.Control{}, {}, {}, &ctx)
     }
 
     testing.expect_value(t, w.director.alive, u32(2))
@@ -52,7 +52,7 @@ director_membership_rest_and_clear_reward_are_consistent :: proc(t: ^testing.T) 
     feedback: game.Notices
 
     for i in 0 ..< 2 {
-        game.wound_mob(&w, i, 255, game.Credit{1, 1}, &feedback, &ctx)
+        game.wound_mob(&w, i, 255, game.Credit{0, 1}, &feedback, &ctx)
     }
 
     testing.expect_value(t, w.director.alive, u32(0))
@@ -60,16 +60,16 @@ director_membership_rest_and_clear_reward_are_consistent :: proc(t: ^testing.T) 
 
     for tick in 4 ..= 5 {
         ctx.tick, ctx.count = u64(tick), 0
-        game.step(&w, [game.SEATS]game.Control{}, 0, 0, &ctx)
+        game.step(&w, [game.SEATS]game.Control{}, {}, {}, &ctx)
         testing.expect_value(t, w.stage, game.Stage.Yard)
     }
 
     ctx.tick, ctx.count = 6, 0
-    game.step(&w, [game.SEATS]game.Control{}, 0, 0, &ctx)
+    game.step(&w, [game.SEATS]game.Control{}, {}, {}, &ctx)
     testing.expect_value(t, w.stage, game.Stage.Clear)
     testing.expect_value(t, w.players[0].cores, u32(1))
     ctx.tick, ctx.count = 7, 0
-    game.step(&w, [game.SEATS]game.Control{}, 0, 0, &ctx)
+    game.step(&w, [game.SEATS]game.Control{}, {}, {}, &ctx)
     testing.expect_value(t, w.clears, u32(1))
     testing.expect(t, game.state_valid(w))
 }
@@ -90,7 +90,7 @@ empty_single_wave_clears_without_an_invented_death_or_rest :: proc(t: ^testing.T
     for tick in 1 ..= 4 {
         ctx.tick = u64(tick)
         ctx.count = 0
-        game.step(&w, [game.SEATS]game.Control{}, 0, 0, &ctx)
+        game.step(&w, [game.SEATS]game.Control{}, {}, {}, &ctx)
     }
 
     testing.expect_value(t, w.stage, game.Stage.Clear)
@@ -113,18 +113,18 @@ gate_cancel_and_floor_turn_preserve_run_resources_and_rebase_history :: proc(t: 
         epoch  = 1,
         events = storage[:],
     }
-    game.step(&w, [game.SEATS]game.Control{}, 0, 0, &ctx)
+    game.step(&w, [game.SEATS]game.Control{}, {}, {}, &ctx)
     testing.expect_value(t, w.depart.left, game.DEPART_TICKS)
     w.players[0].position = {500, 1040}
     ctx.tick, ctx.count = 2, 0
-    game.step(&w, [game.SEATS]game.Control{}, 0, 0, &ctx)
+    game.step(&w, [game.SEATS]game.Control{}, {}, {}, &ctx)
     testing.expect_value(t, w.depart.wind, u16(0))
     testing.expect_value(t, w.floor, u8(1))
     w.players[0].position = game.GATE
 
     for tick in 3 ..= 183 {
         ctx.tick, ctx.count = u64(tick), 0
-        game.step(&w, [game.SEATS]game.Control{}, 0, 0, &ctx)
+        game.step(&w, [game.SEATS]game.Control{}, {}, {}, &ctx)
     }
 
     testing.expect_value(t, w.floor, u8(2))
@@ -155,27 +155,27 @@ shop_and_parts_are_atomic_and_active_iron_is_separate_from_claim :: proc(t: ^tes
     claim := w.players[0].profile.iron
 
     for item in u8(1) ..= 3 {
-        testing.expect(t, game.action(&w, 1, game.Action{kind = .Buy, item = item}, &ctx))
+        testing.expect(t, game.action(&w, 0, game.Action{kind = .Buy, item = item}, &ctx))
     }
 
     testing.expect_value(t, w.players[0].scrap, u32(7))
     testing.expect_value(t, w.players[0].boost_damage, u8(1))
-    testing.expect(t, game.action(&w, 1, game.Action{kind = .Buy, item = 5}, &ctx))
+    testing.expect(t, game.action(&w, 0, game.Action{kind = .Buy, item = 5}, &ctx))
     testing.expect_value(t, w.players[0].profile.iron, claim)
     testing.expect_value(t, w.players[0].gun_id, u8((claim + 1) % 7))
 
     for part in u8(0) ..< 4 {
-        testing.expect(t, game.action(&w, 1, game.Action{kind = .Workshop, item = part}, &ctx))
+        testing.expect(t, game.action(&w, 0, game.Action{kind = .Workshop, item = part}, &ctx))
     }
 
     testing.expect_value(t, w.players[0].cores, u32(0))
     testing.expect_value(t, w.players[0].parts, u8(15))
     testing.expect_value(t, w.players[0].hp, u8(14))
     before := w
-    testing.expect(t, !game.action(&w, 1, game.Action{kind = .Workshop, item = 1}, &ctx) && reflect.equal(w, before))
+    testing.expect(t, !game.action(&w, 0, game.Action{kind = .Workshop, item = 1}, &ctx) && reflect.equal(w, before))
     w.players[0].scrap = 0
     before = w
-    testing.expect(t, !game.action(&w, 1, game.Action{kind = .Buy, item = 1}, &ctx) && reflect.equal(w, before))
+    testing.expect(t, !game.action(&w, 0, game.Action{kind = .Buy, item = 1}, &ctx) && reflect.equal(w, before))
     testing.expect_value(t, game.gun_cadence(&w, &w.players[0]), u16(4))
     testing.expect(t, game.state_valid(w))
 }
@@ -194,13 +194,13 @@ wipe_reset_clears_floor_state_but_preserves_parts_cores_and_current_iron :: proc
         epoch  = 1,
         events = storage[:],
     }
-    game.step(&w, [game.SEATS]game.Control{}, 0, 0, &ctx)
+    game.step(&w, [game.SEATS]game.Control{}, {}, {}, &ctx)
     testing.expect_value(t, w.stage, game.Stage.Over)
     testing.expect_value(t, w.over_until, u64(151))
 
     for tick in 2 ..= 151 {
         ctx.tick, ctx.count = u64(tick), 0
-        game.step(&w, [game.SEATS]game.Control{}, 0, 0, &ctx)
+        game.step(&w, [game.SEATS]game.Control{}, {}, {}, &ctx)
     }
 
     testing.expect_value(t, w.run, u32(1))
@@ -230,19 +230,19 @@ revive_requires_continued_authority_validated_hold :: proc(t: ^testing.T) {
 
     for tick in 1 ..= 60 {
         ctx.tick, ctx.count = u64(tick), 0
-        game.step(&w, controls, 0, 0, &ctx)
+        game.step(&w, controls, {}, {}, &ctx)
     }
 
     testing.expect_value(t, w.players[1].revive.elapsed, u16(60))
     controls[1].revive = false
     ctx.tick, ctx.count = 61, 0
-    game.step(&w, controls, 0, 0, &ctx)
+    game.step(&w, controls, {}, {}, &ctx)
     testing.expect_value(t, w.players[1].revive, p.Channel{})
     controls[1].revive = true
 
     for tick in 62 ..= 181 {
         ctx.tick, ctx.count = u64(tick), 0
-        game.step(&w, controls, 0, 0, &ctx)
+        game.step(&w, controls, {}, {}, &ctx)
     }
 
     testing.expect_value(t, w.players[0].hp, u8(4))
@@ -265,7 +265,7 @@ departure_checkpoint_continues_to_the_same_next_floor :: proc(t: ^testing.T) {
     config.content = game.CONTENT
     testing.expect_value(
         t,
-        net.server_init(&s, r.Frame(game.World){state = w}, model, {}, config, local_seat = 1),
+        net.server_init(&s, r.Frame(game.World){state = w}, model, {}, config, host_seat = 0),
         net.Error.None,
     )
     net.server_set_local_token(&s, net.Token{0 = 47})
@@ -285,7 +285,7 @@ departure_checkpoint_continues_to_the_same_next_floor :: proc(t: ^testing.T) {
     testing.expect_value(t, net.checkpoint_decode(&decoded, bytes, model, game.CONTENT), net.Error.None)
     testing.expect_value(
         t,
-        net.server_restore(&resumed, &decoded, model, {}, {epoch = 2, local_seat = 1}),
+        net.server_restore(&resumed, &decoded, model, {}, {epoch = 2, host_seat = 0}),
         net.Error.None,
     )
     before, _ := r.current(&resumed.timeline)

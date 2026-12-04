@@ -6,10 +6,10 @@ import content "../content"
 // Admission is outside replay. The default model refuses development commands;
 // a player-hosted tool session may explicitly authorize only its local seat.
 // Once admitted, the ordinary action/fact/checkpoint machinery records it.
-development_allowed :: proc(enabled: bool, authority_seat, request_seat: u16, action: Action) -> bool {
+development_allowed :: proc(enabled: bool, authority_seat, request_seat: r.Seat, action: Action) -> bool {
     return(
         (action.kind != .Dev_Spawn && action.kind != .Dev_Edit) ||
-        enabled && authority_seat != 0 && authority_seat <= SEATS && authority_seat == request_seat \
+        enabled && authority_seat != r.NO_SEAT && authority_seat == request_seat \
     )
 }
 
@@ -26,13 +26,13 @@ Development_Kind :: enum u8 {
 
 Development :: struct {
     kind: Development_Kind,
-    seat: u16,
+    seat: r.Seat,
     amount: u32,
     status: u8,
 }
 
 development_valid :: proc(command: Development) -> bool {
-    if command.seat == 0 || command.seat > SEATS || command.kind > .Smite {
+    if command.seat < 0 || int(command.seat) >= SEATS || command.kind > .Smite {
         return false
     }
 
@@ -50,12 +50,12 @@ development_valid :: proc(command: Development) -> bool {
     return false
 }
 
-development_apply :: proc(w: ^World, by: u16, command: Development, ctx: ^r.Step(Event)) -> bool {
+development_apply :: proc(w: ^World, by: r.Seat, command: Development, ctx: ^r.Step(Event)) -> bool {
     if !development_valid(command) || w.stage == .Staging {
         return false
     }
 
-    index := int(command.seat - 1)
+    index := int(command.seat)
     player := &w.players[index]
 
     if !player.connected || !player.in_yard {
@@ -63,7 +63,7 @@ development_apply :: proc(w: ^World, by: u16, command: Development, ctx: ^r.Step
     }
 
     feedback: Notices
-    credit := Credit{by, w.players[by - 1].generation}
+    credit := Credit{by, w.players[by].generation}
 
     switch command.kind {
     case .Hurt:

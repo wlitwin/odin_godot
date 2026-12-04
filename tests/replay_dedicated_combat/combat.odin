@@ -82,7 +82,7 @@ combat_input :: #force_no_inline proc(self: ^DedicatedRoomProbe) -> game.Control
 
     seat := rgd.session_seat(&self.room.session)
 
-    if seat == 0 {
+    if seat == r.NO_SEAT {
         return {}
     }
 
@@ -98,16 +98,16 @@ combat_input :: #force_no_inline proc(self: ^DedicatedRoomProbe) -> game.Control
         return {}
     }
 
-    position := predicted.state.players[seat - 1].position
+    position := predicted.state.players[seat].position
 
-    if !observed.state.players[seat - 1].in_yard || observed.state.players[seat - 1].hp == 0 {
+    if !observed.state.players[seat].in_yard || observed.state.players[seat].hp == 0 {
         return {}
     }
 
     return combat_drive(&observed.state, seat, position)
 }
 
-combat_drive :: #force_no_inline proc(w: ^game.World, seat: u16, position: [2]f32) -> game.Control {
+combat_drive :: #force_no_inline proc(w: ^game.World, seat: r.Seat, position: [2]f32) -> game.Control {
     control := game.Control {
         fire   = true,
         revive = true,
@@ -148,7 +148,7 @@ combat_drive :: #force_no_inline proc(w: ^game.World, seat: u16, position: [2]f3
     return control
 }
 
-combat_actions :: #force_no_inline proc(self: ^DedicatedRoomProbe, w: ^game.World, seat: u16, epoch: u64) {
+combat_actions :: #force_no_inline proc(self: ^DedicatedRoomProbe, w: ^game.World, seat: r.Seat, epoch: u64) {
     connected := 0
 
     for p in w.players {
@@ -157,8 +157,8 @@ combat_actions :: #force_no_inline proc(self: ^DedicatedRoomProbe, w: ^game.Worl
         }
     }
 
-    if !self.profile_sent && !w.players[seat - 1].in_yard {
-        profile := w.players[seat - 1].profile
+    if !self.profile_sent && !w.players[seat].in_yard {
+        profile := w.players[seat].profile
         profile.iron = 1
         profile.abilities = {1, 2}
         _, e := rgd.room_issue(&self.room, game.Action{kind = .Profile, profile = profile})
@@ -170,7 +170,7 @@ combat_actions :: #force_no_inline proc(self: ^DedicatedRoomProbe, w: ^game.Worl
         return
     }
 
-    if !self.ready_sent && connected == 2 && w.players[seat - 1].profile.iron == 1 {
+    if !self.ready_sent && connected == 2 && w.players[seat].profile.iron == 1 {
         _, e := rgd.room_issue(&self.room, game.Action{kind = .Ready, ready = true})
 
         if e == .None {
@@ -178,7 +178,7 @@ combat_actions :: #force_no_inline proc(self: ^DedicatedRoomProbe, w: ^game.Worl
         }
     }
 
-    if !seen(self, "combat-start") || !w.players[seat - 1].in_yard || w.players[seat - 1].hp == 0 {
+    if !seen(self, "combat-start") || !w.players[seat].in_yard || w.players[seat].hp == 0 {
         return
     }
 
@@ -189,7 +189,7 @@ combat_actions :: #force_no_inline proc(self: ^DedicatedRoomProbe, w: ^game.Worl
     }
 
     for slot in 0 ..< 2 {
-        if w.players[seat - 1].ability_cd[slot].remaining == 0 {
+        if w.players[seat].ability_cd[slot].remaining == 0 {
             control := combat_input(self)
             _, e := rgd.room_issue(&self.room, game.Action{kind = .Cast, slot = u8(slot), aim = control.aim})
 

@@ -22,7 +22,7 @@ current_checkpoint_preserves_admitted_and_refused_pending_actions :: proc(t: ^te
             model,
             {},
             cfg,
-            local_seat = 1,
+            host_seat = 0,
         ),
         net.Error.None,
     )
