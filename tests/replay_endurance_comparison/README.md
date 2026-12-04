@@ -89,8 +89,15 @@ python3 tests/replay_endurance_comparison/plot.py /path/to/run /path/to/figures 
 
 For the retained rejected cohort, `assessment.json` labels the full matrix
 rejected and keeps failed-condition observations separate. `summary-delay.json` contains only the independently
-verified condition. The input audit fixes a proven obsolete-tick capture path.
-Validation of broader timing configurations remains open. The earlier Kit
+verified condition. A diagnostic run that traced each dash press through instrumented
+copies found a lost press: it stayed latched through a 450 ms prediction stall, was
+captured for tick 869 and reached the authority after tick 904, because a small
+correction had freed an input step just before a newer snapshot advanced the
+client. Fresh input now waits while validated authority progress exceeds its
+proposed tick. The report guards that path: every Replay peer must submit and
+confirm all ten dashes, with none refused, pending or captured, in both
+conditions. `REPLAY_ENDURANCE_TRACE=1` prints each action's settled result; a
+traced run is partial. Validation of broader timing configurations remains open. The earlier Kit
 submission-refusal classification was a measurement error. Implementation-scoped report
 selection requires `--allow-partial` and cannot produce full-matrix acceptance.
 
