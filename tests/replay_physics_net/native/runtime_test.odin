@@ -40,14 +40,7 @@ pair_open :: proc(t: ^testing.T, p: ^Native_Pair, count: u32 = 4) {
     cfg := net.physics_config_default()
     testing.expect_value(
         t,
-        net.server_init_complete(
-            &p.server,
-            &initial,
-            model,
-            tr.memory_transport(&p.endpoints[0]),
-            cfg,
-            local_seat = 1,
-        ),
+        net.server_init_complete(&p.server, &initial, model, tr.memory_transport(&p.endpoints[0]), cfg, host_seat = 0),
         net.Error.None,
     )
     testing.expect_value(t, net.server_set_local_token(&p.server, net.Token{0 = 1}), net.Error.None)
@@ -150,7 +143,12 @@ network_contract_binds_provider_parameters_and_prepublication_scalar_profile :: 
     before, error := r.capture_complete(&pair.server.timeline, pair.server.timeline.head)
     testing.expect_value(t, error, r.Error.None)
     defer r.complete_checkpoint_destroy(&before)
-    pair.server.model.step = proc(game: ^f.Game, controls: [2]f.Control, joins, leaves: u64, ctx: ^r.Step(f.Event)) {
+    pair.server.model.step = proc(
+        game: ^f.Game,
+        controls: [2]f.Control,
+        joins, leaves: r.Seats,
+        ctx: ^r.Step(f.Event),
+    ) {
         model_step(game, controls, joins, leaves, ctx)
         ph.body_velocity(ctx.execution, game.bodies[0], {1e13, 0, 0}, {})
     }
@@ -372,7 +370,12 @@ actual_checked_prefix_then_later_predicted_failure_aborts_entire_client_suffix :
     }
 
     planned := head - first + 1
-    pair.client.model.step = proc(game: ^f.Game, controls: [2]f.Control, joins, leaves: u64, ctx: ^r.Step(f.Event)) {
+    pair.client.model.step = proc(
+        game: ^f.Game,
+        controls: [2]f.Control,
+        joins, leaves: r.Seats,
+        ctx: ^r.Step(f.Event),
+    ) {
         model_step(game, controls, joins, leaves, ctx)
 
         if ctx.tick == 3 {

@@ -58,7 +58,7 @@ ledger :: proc() -> u32 {
     return value.owner_count
 }
 
-step :: proc(game: ^Game, controls: [2]i16, _, _: u64, ctx: ^r.Step(u8)) {
+step :: proc(game: ^Game, controls: [2]i16, _, _: r.Seats, ctx: ^r.Step(u8)) {
     for control in controls {
         if ph.body_impulse(ctx.execution, game.key, {f32(control) * .001, 0, 0}) != .None {
             r.abort(ctx)
@@ -206,7 +206,7 @@ replay_window_probe_exercise :: proc(self: ^ReplayWindowProbe) -> gd.String {
             model,
             tr.memory_transport(&state.endpoints[0]),
             network,
-            local_seat = 1,
+            host_seat = 0,
             allocator = allocator,
             ownership = server_ownership,
         ),

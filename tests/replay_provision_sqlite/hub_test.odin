@@ -227,7 +227,7 @@ two_checkpoint_rooms_publish_independently_on_one_registered_transport :: proc(t
                 f.model(),
                 {},
                 cfg,
-                local_seat = 1,
+                host_seat = 0,
                 permit = auth.lease_permit(&x.leases[i]),
             ) ==
             .None,

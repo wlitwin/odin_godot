@@ -593,7 +593,7 @@ checkpoint_start :: proc(self: ^ProvisionProbe) {
            fixture.model(),
            {},
            cfg,
-           local_seat = 1,
+           host_seat = 0,
            permit = auth.lease_permit(&self.lease),
        ) !=
        .None {

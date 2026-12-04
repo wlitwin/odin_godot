@@ -183,7 +183,7 @@ open_spectator :: proc(t: ^testing.T, c: ^a.Case, o: ^Observation) -> bool {
             model,
             rec.link_game_transport(&c.links[0]),
             network,
-            local_seat = 1,
+            host_seat = 0,
         ),
         "real Server",
     ) {

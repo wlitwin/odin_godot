@@ -3,6 +3,7 @@ package replay_provision_sqlite_test
 import "core:fmt"
 import "core:mem"
 import "core:testing"
+import r "godot:replay"
 import auth "godot:replay/authority"
 import ck "godot:replay/provision/checkpoint"
 import db "godot:replay/provision/sqlite"
@@ -181,7 +182,7 @@ room_waits_for_asset_preparation_before_requesting_published_authority :: proc(t
         auth.lease_live(&room.lease, 2) &&
         !room.session.ready,
     )
-    testing.expect(t, room.restore.prepared.point == point && room.restore.local_seat == 1)
+    testing.expect(t, room.restore.prepared.point == point && (room.restore.host_seat.? or_else r.NO_SEAT) == 0)
     testing.expect_value(t, room.restore.renewed_epoch, u64(0))
     assert(auth.rpc_begin(&room.rpc, {verb = .Renew, epoch = 2, tick = point.archive.tick}) == .None)
 

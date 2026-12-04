@@ -13,9 +13,9 @@ World :: struct {
 Server :: net.Server(World, u8, u8, u8, 1)
 
 model :: proc() -> net.Model(World, u8, u8, u8, 1) {
-    return {step = proc(w: ^World, c: [1]u8, _: u64, _: u64, _: ^r.Step(u8)) {
+    return {step = proc(w: ^World, c: [1]u8, _: r.Seats, _: r.Seats, _: ^r.Step(u8)) {
             w.value += u32(c[0])
-        }, action = proc(w: ^World, _: u16, a: u8, _: ^r.Step(u8)) -> bool {
+        }, action = proc(w: ^World, _: r.Seat, a: u8, _: ^r.Step(u8)) -> bool {
             w.value += u32(a)
             return true
         }, control_valid = proc(c: u8) -> bool {

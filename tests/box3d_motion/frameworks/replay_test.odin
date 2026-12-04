@@ -191,11 +191,11 @@ Action :: struct {
     replace, accept, abort: bool,
 }
 
-net_step :: proc(value: ^State, inputs: [1]Input, _, _: u64, ctx: ^r.Step(u8)) {
+net_step :: proc(value: ^State, inputs: [1]Input, _, _: r.Seats, ctx: ^r.Step(u8)) {
     replay_step(value, inputs[0], ctx)
 }
 
-net_action :: proc(value: ^State, _: u16, action: Action, ctx: ^r.Step(u8)) -> bool {
+net_action :: proc(value: ^State, _: r.Seat, action: Action, ctx: ^r.Step(u8)) -> bool {
     if action.replace {
         if rp.motion_joint_destroy(ctx.execution, value.joint) != .None {
             return false

@@ -31,7 +31,7 @@ large_step :: proc(w: ^scrap.World, input: u8, ctx: ^r.Step(scrap.Event)) {
         aim  = {1, 0},
         fire = true,
     }
-    scrap.step(w, controls, 0, 0, ctx)
+    scrap.step(w, controls, {}, {}, ctx)
 }
 
 large_display :: proc(w: scrap.World) -> Display {
@@ -171,9 +171,9 @@ main :: proc() {
         tick   = 0,
         events = events[:],
     }
-    scrap.step(&world, [scrap.SEATS]scrap.Control{}, 3, 0, &ctx)
+    scrap.step(&world, [scrap.SEATS]scrap.Control{}, r.Seats{0, 1}, {}, &ctx)
 
-    for seat in u16(1) ..= 2 {
+    for seat in r.Seat(0) ..= 1 {
         assert(
             scrap.action(
                 &world,
@@ -185,14 +185,14 @@ main :: proc() {
         assert(scrap.action(&world, seat, scrap.Action{kind = .Ready, ready = true}, &ctx))
     }
 
-    assert(scrap.action(&world, 1, scrap.Action{kind = .Start}, &ctx))
+    assert(scrap.action(&world, 0, scrap.Action{kind = .Start}, &ctx))
 
     for i in 0 ..< 40 {
         ctx.count = 0
         assert(
             scrap.action(
                 &world,
-                1,
+                0,
                 scrap.Action {
                     kind = .Dev_Spawn,
                     item = 0,

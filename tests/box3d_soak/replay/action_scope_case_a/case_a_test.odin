@@ -538,7 +538,7 @@ open :: proc(t: ^testing.T, c: ^Case) -> bool {
             model,
             rec.link_game_transport(&c.links[0]),
             network,
-            local_seat = 1,
+            host_seat = 0,
         ),
         "server",
     ) {
@@ -688,7 +688,7 @@ case_a_new_scope_resend_first_admission_then_old_scope_reject :: proc(t: ^testin
     report.generation = p.client.generation
     report.old_serial = p.client.serial
     report.player = p.client.token
-    report.seat = p.client.seat
+    report.seat = p.client.seat_number // the server's peer records number seats the same way
     report.stage = "hold old snapshots and advance authority20"
     c.gates[1].hold_snapshots = true
 

@@ -22,8 +22,8 @@ Action :: struct {
 
 model :: proc() -> net.Model(State, Control, Action, u8, 2) {
     return {
-        step = proc(_: ^State, _: [2]Control, _: u64, _: u64, _: ^r.Step(u8)) {},
-        action = proc(_: ^State, _: u16, _: Action, _: ^r.Step(u8)) -> bool {
+        step = proc(_: ^State, _: [2]Control, _: r.Seats, _: r.Seats, _: ^r.Step(u8)) {},
+        action = proc(_: ^State, _: r.Seat, _: Action, _: ^r.Step(u8)) -> bool {
             return true
         },
         control_valid = proc(c: Control) -> bool {

@@ -48,7 +48,7 @@ operations :: proc(execution: ^r.Execution) -> common.Operations {
         }}
 }
 
-step :: proc(game: ^common.Game, controls: [2]common.Control, joins, leaves: u64, ctx: ^r.Step(common.Event)) {
+step :: proc(game: ^common.Game, controls: [2]common.Control, joins, leaves: r.Seats, ctx: ^r.Step(common.Event)) {
     execution := ctx.execution
     ops := operations(&execution)
 
@@ -89,9 +89,11 @@ step :: proc(game: ^common.Game, controls: [2]common.Control, joins, leaves: u64
     }
 }
 
-action :: proc(game: ^common.Game, seat: u16, value: common.Action, ctx: ^r.Step(common.Event)) -> bool {
+// The shared rules number players from 1, as Kit seats do: Replay's seat 0 is
+// player 1.
+action :: proc(game: ^common.Game, seat: r.Seat, value: common.Action, ctx: ^r.Step(common.Event)) -> bool {
     execution := ctx.execution
-    event, applied := common.apply_action(game, seat, value, operations(&execution))
+    event, applied := common.apply_action(game, u16(r.seat_number(seat)), value, operations(&execution))
 
     if r.execution_status(execution) != .None {
         return false
@@ -117,10 +119,14 @@ model :: proc(codec: ^Codec) -> Model {
         hold = proc(value: common.Control) -> common.Control {
             return value
         },
-        event_owner = proc(event: common.Event) -> u16 {
-            return event.seat
-        },
+        event_owner = event_seat,
     }
+}
+
+// The seat that caused an event, from the shared rules' player number;
+// NO_SEAT for an event no player caused.
+event_seat :: proc(event: common.Event) -> r.Seat {
+    return event.seat == 0 ? r.NO_SEAT : r.Seat(event.seat - 1)
 }
 
 config :: proc(catalog: ^b.Recovery_Catalog, initial: u32) -> ph.Config {

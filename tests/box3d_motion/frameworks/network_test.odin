@@ -204,7 +204,7 @@ kit_each_joint_family_and_character_survive_canonical_welcome_reset :: proc(t: ^
     }
 }
 
-replay_net_step :: proc(value: ^State, inputs: [2]Input, _, _: u64, ctx: ^r.Step(u8)) {
+replay_net_step :: proc(value: ^State, inputs: [2]Input, _, _: r.Seats, ctx: ^r.Step(u8)) {
     replay_step(value, inputs[0], ctx)
 }
 
@@ -361,7 +361,7 @@ replay_network_family :: proc(t: ^testing.T, kind: string) {
     cfg.snapshot_every = 1
     testing.expect_value(
         t,
-        rn.server_init_complete(server, &initial, model, tr.memory_transport(&endpoints[0]), cfg, local_seat = 1),
+        rn.server_init_complete(server, &initial, model, tr.memory_transport(&endpoints[0]), cfg, host_seat = 0),
         rn.Error.None,
     )
     testing.expect_value(t, rn.server_set_local_token(server, rn.Token{0 = 1}), rn.Error.None)

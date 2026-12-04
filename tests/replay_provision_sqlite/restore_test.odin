@@ -126,8 +126,7 @@ fresh_owner_registration_does_not_grant_but_published_restore_advances_epoch_and
             f.model(),
             {},
             &x.lease,
-            1,
-            options = {local_incarnation = x.lease.identity.incarnation},
+            options = {host_seat = 0, local_incarnation = x.lease.identity.incarnation},
         ),
         net.Error.None,
     )
@@ -149,7 +148,7 @@ fresh_owner_registration_does_not_grant_but_published_restore_advances_epoch_and
             &current,
             f.model(),
             {},
-            {epoch = 3, local_seat = 1, local_incarnation = 1, permit = auth.lease_permit(&x.lease)},
+            {epoch = 3, host_seat = 0, local_incarnation = 1, permit = auth.lease_permit(&x.lease)},
         ),
         net.Error.Invalid_Config,
     )

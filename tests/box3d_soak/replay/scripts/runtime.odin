@@ -550,7 +550,7 @@ actor_server :: proc(
            model,
            capture_wire(&a.capture),
            cfg,
-           local_seat = 1,
+           host_seat = 0,
            allocator = a.allocator,
            ownership = owned,
        ) !=

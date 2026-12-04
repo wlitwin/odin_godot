@@ -86,7 +86,7 @@ capture_transport :: proc(capture: ^Capture_Wire) -> tr.Transport {
 
 profile_max_counts: b.World_Counters
 
-profile_step :: proc(game: ^f.Game, controls: [2]f.Control, joins, leaves: u64, ctx: ^r.Step(f.Event)) {
+profile_step :: proc(game: ^f.Game, controls: [2]f.Control, joins, leaves: r.Seats, ctx: ^r.Step(f.Event)) {
     model_step(game, controls, joins, leaves, ctx)
     observation, error := ph.observe(ctx.execution)
 
@@ -146,7 +146,7 @@ full32_single_runtime_history_and_eight_tick_canonical_repair_profile :: proc(t:
     source: net.Server(f.Game, f.Control, f.Action, f.Event, 2)
     testing.expect_value(
         t,
-        net.server_init_complete(&source, &initial, model, capture_transport(capture), cfg, local_seat = 1),
+        net.server_init_complete(&source, &initial, model, capture_transport(capture), cfg, host_seat = 0),
         net.Error.None,
     )
     testing.expect_value(t, net.server_set_local_token(&source, net.Token{0 = 1}), net.Error.None)

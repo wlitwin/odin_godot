@@ -12,7 +12,7 @@ import storagegd "godot:replay/godot/storage"
 import transportgd "godot:replay/godot/transport"
 
 Test_World :: struct {
-    present: u8,
+    present: r.Seats,
     chest:   u16,
     bags:    [2]u16,
 }
@@ -26,7 +26,7 @@ Test_Action :: struct {
 }
 
 Test_Event :: struct {
-    seat:   u16,
+    seat:   r.Seat,
     amount: u16,
 }
 
@@ -96,7 +96,7 @@ steam_session_probe_ready :: proc(self: ^SteamSessionProbe) {
     options.latency_ms = 120
     model := net.Model(Test_World, Test_Control, Test_Action, Test_Event, 2) {
         state_valid = proc(w: Test_World) -> bool {
-            return w.chest + w.bags[0] + w.bags[1] == 5
+            return w.chest + w.bags[0] + w.bags[1] == 5 && w.present - r.seats_below(2) == {}
         },
         control_valid = proc(_: Test_Control) -> bool {
             return true
@@ -107,18 +107,19 @@ steam_session_probe_ready :: proc(self: ^SteamSessionProbe) {
         hold = proc(c: Test_Control) -> Test_Control {
             return c
         },
-        step = proc(w: ^Test_World, _: [2]Test_Control, joins, leaves: u64, _: ^r.Step(Test_Event)) {
-            w.present = (w.present & ~u8(leaves)) | u8(joins)
+        step = proc(w: ^Test_World, _: [2]Test_Control, joins, leaves: r.Seats, _: ^r.Step(Test_Event)) {
+            w.present -= leaves
+            w.present += joins
         },
-        action = proc(w: ^Test_World, seat: u16, a: Test_Action, ctx: ^r.Step(Test_Event)) -> bool {
+        action = proc(w: ^Test_World, seat: r.Seat, a: Test_Action, ctx: ^r.Step(Test_Event)) -> bool {
             if !a.take || w.chest == 0 {
                 return false
             }
 
             amount := w.chest
-            w.bags[seat - 1] += amount
+            w.bags[seat] += amount
             w.chest = 0
-            r.emit(ctx, u64(seat), 1, Test_Event{seat, amount})
+            r.emit(ctx, r.seat_source(seat), 1, Test_Event{seat, amount})
             return true
         },
     }
@@ -162,7 +163,7 @@ steam_session_probe_process :: proc(self: ^SteamSessionProbe, dt: f64) {
         return
     }
 
-    if self.role == "client" && frame.state.present == 3 && !self.issued {
+    if self.role == "client" && frame.state.present == r.seats_below(2) && !self.issued {
         _, err := rgd.session_issue(&self.session, Test_Action{take = true})
         self.issued = err == .None
     }

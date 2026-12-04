@@ -116,7 +116,7 @@ kit_step :: proc(user: rawptr, tick: u64) {
     state.tick = tick
 }
 
-replay_step :: proc(game: ^Game, _: [1]Control, _, _: u64, ctx: ^r.Step(u8)) {
+replay_step :: proc(game: ^Game, _: [1]Control, _, _: r.Seats, ctx: ^r.Step(u8)) {
     if rp.body_impulse(ctx.execution, game.key, {.01, 0, 0}) != .None || rp.step(ctx.execution) != .None {
         r.abort(ctx)
         return

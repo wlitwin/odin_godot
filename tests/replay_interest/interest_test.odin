@@ -160,7 +160,7 @@ tap_send :: proc(raw: rawptr, to: tr.Peer_Id, channel: tr.Channel, bytes: []u8) 
 
                 if found {
                     who := net.Recipient {
-                        seat      = to == 4 ? 0 : u16(to - 1),
+                        seat      = to == 4 ? r.NO_SEAT : r.Seat(to - 2),
                         spectator = to == 4,
                     }
                     entry := body[cursor + 3:cursor + size]
@@ -187,7 +187,7 @@ tap_send :: proc(raw: rawptr, to: tr.Peer_Id, channel: tr.Channel, bytes: []u8) 
 
             if found {
                 who := net.Recipient {
-                    seat      = to == 4 ? 0 : u16(to - 1),
+                    seat      = to == 4 ? r.NO_SEAT : r.Seat(to - 2),
                     spectator = to == 4,
                 }
 
@@ -261,13 +261,13 @@ check_views :: proc(t: ^testing.T, f: ^Fixture) {
             continue
         }
 
-        who := net.Recipient{client.seat, client.spectator}
+        who := net.Recipient{net.client_seat(&client), client.spectator}
         expected, ok := game.model().replication.project(source, f.server.held, who)
         expected.state.secret = 0
         testing.expect(t, ok && reflect.equal(frame.state, expected.state))
 
         for control, j in client.held {
-            if j + 1 != int(client.seat) {
+            if r.Seat(j) != who.seat {
                 testing.expect_value(t, control, game.Control{})
             }
         }
@@ -287,7 +287,7 @@ check_views :: proc(t: ^testing.T, f: ^Fixture) {
 
             for event in fact.events[:fact.count] {
                 if event.value.kind == .Action_Result {
-                    testing.expect(t, !client.spectator && event.value.seat == client.seat)
+                    testing.expect(t, !client.spectator && event.value.seat == who.seat)
                 } else {
                     testing.expect(t, game.visible(past.state, who, int(event.value.value.object)))
                     testing.expect_value(t, event.value.value.value, u64(0))
@@ -454,7 +454,7 @@ departing_host_is_sanitized_before_becoming_a_predicting_client :: proc(t: ^test
             game.player_model(),
             {},
             cfg,
-            local_seat = 1,
+            host_seat = 0,
         ),
         net.Error.None,
     )

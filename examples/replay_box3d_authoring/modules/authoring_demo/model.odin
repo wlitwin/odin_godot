@@ -22,7 +22,7 @@ Action :: struct {
 }
 
 Event :: struct {
-    seat:  u16,
+    seat:  r.Seat, // NO_SEAT for a sensor event
     kind:  u8,
     count: u32,
 }
@@ -88,12 +88,12 @@ control_valid :: proc(value: Control) -> bool {
     return value.x >= -1 && value.x <= 1 && value.z >= -1 && value.z <= 1
 }
 
-scripted_control :: proc(tick: u64, seat: u16) -> Control {
+scripted_control :: proc(tick: u64, seat: r.Seat) -> Control {
     sign := i16((tick / 60) % 2 == 0 ? 1 : -1)
-    return {x = seat == 1 ? sign : 0, z = seat == 2 ? sign : 0, pulse = tick % 45 == 0}
+    return {x = seat == 0 ? sign : 0, z = seat == 1 ? sign : 0, pulse = tick % 45 == 0}
 }
 
-model_step :: proc(game: ^Game, controls: [2]Control, _, _: u64, ctx: ^r.Step(Event)) {
+model_step :: proc(game: ^Game, controls: [2]Control, _, _: r.Seats, ctx: ^r.Step(Event)) {
     for value, seat in controls {
         if !control_valid(value) {
             r.abort(ctx)
@@ -109,7 +109,7 @@ model_step :: proc(game: ^Game, controls: [2]Control, _, _: u64, ctx: ^r.Step(Ev
 
         if value.pulse {
             game.pulses += 1
-            r.emit(ctx, 1, u64(seat + 1), Event{u16(seat + 1), 1, 1})
+            r.emit(ctx, 1, u64(seat + 1), Event{r.Seat(seat), 1, 1})
         }
     }
 
@@ -152,7 +152,7 @@ model_step :: proc(game: ^Game, controls: [2]Control, _, _: u64, ctx: ^r.Step(Ev
     game.sensor_events += u64(sensor_count)
 
     for event, index in events[:sensor_count] {
-        r.emit(ctx, 2, u64(index + 1), Event{0, event.began ? u8(2) : u8(3), 1})
+        r.emit(ctx, 2, u64(index + 1), Event{r.NO_SEAT, event.began ? u8(2) : u8(3), 1})
     }
 
     game.tick = ctx.tick
@@ -162,7 +162,7 @@ model :: proc() -> Model {
     return {
         complete_state = true,
         step = model_step,
-        action = proc(_: ^Game, _: u16, _: Action, _: ^r.Step(Event)) -> bool {
+        action = proc(_: ^Game, _: r.Seat, _: Action, _: ^r.Step(Event)) -> bool {
             return false
         },
         control_valid = control_valid,
@@ -181,7 +181,7 @@ model :: proc() -> Model {
         hold = proc(_: Control) -> Control {
             return {}
         }, // missing/Held never reissues pulse
-        event_owner = proc(value: Event) -> u16 {
+        event_owner = proc(value: Event) -> r.Seat {
             return value.seat
         },
     }

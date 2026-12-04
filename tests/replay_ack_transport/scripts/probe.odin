@@ -27,9 +27,9 @@ ReplayAckProbe :: struct {
 }
 
 model :: proc() -> net.Model(World, u8, u8, u8, 1) {
-    return {action_timing = .Receipt, step = proc(w: ^World, _: [1]u8, _: u64, _: u64, ctx: ^r.Step(u8)) {
+    return {action_timing = .Receipt, step = proc(w: ^World, _: [1]u8, _: r.Seats, _: r.Seats, ctx: ^r.Step(u8)) {
             w.tick = ctx.tick
-        }, action = proc(w: ^World, _: u16, a: u8, ctx: ^r.Step(u8)) -> bool {
+        }, action = proc(w: ^World, _: r.Seat, a: u8, ctx: ^r.Step(u8)) -> bool {
             if a != 1 {
                 return false
             }

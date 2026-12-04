@@ -18,7 +18,7 @@ import auth "godot:replay/authority"
 delay_legacy_open :: proc(self: ^SamplingProbe) {
     self.legacy = new(rg.Session(u32, u8, u8, u8, 1))
     model := net.Model(u32, u8, u8, u8, 1) {
-        step = proc(state: ^u32, input: [1]u8, joins, leaves: u64, ctx: ^r.Step(u8)) {
+        step = proc(state: ^u32, input: [1]u8, joins, leaves: r.Seats, ctx: ^r.Step(u8)) {
             state^ += 1
         },
         control_valid = proc(_: u8) -> bool {

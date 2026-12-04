@@ -49,7 +49,8 @@ when !LEGACY {
             session: rgd.Session(Body_World, u8, u8, u8, 1)
             session.ready = true
             session.client.phase = .Running
-            session.client.seat = 1
+            session.client.initialized = true
+            session.client.seat_number = 1 // welcomed into seat 0
             session.client.cfg.epoch = 1
             state := &session.client.authority_frame.state.two
             rules := own.Rules(own.Pose2) {
@@ -158,7 +159,8 @@ when !LEGACY {
             session: rgd.Session(Body_World, u8, u8, u8, 1)
             session.ready = true
             session.client.phase = .Running
-            session.client.seat = 1
+            session.client.initialized = true
+            session.client.seat_number = 1 // welcomed into seat 0
             session.client.cfg.epoch = 1
             state := &session.client.authority_frame.state.three
             rules := own.Rules(own.Pose3) {

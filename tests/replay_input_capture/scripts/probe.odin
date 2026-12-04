@@ -36,12 +36,12 @@ ReplayInputCapture :: struct {
 model :: proc() -> net.Model(World, Control, u8, u8, 1) {
     return {action_schedule = {id = 0x4341505455524531, timing = proc(amount: u8) -> net.Action_Timing {
                 return amount == 3 ? .Receipt : .Scheduled
-            }}, action = proc(w: ^World, seat: u16, amount: u8, ctx: ^r.Step(u8)) -> bool {
+            }}, action = proc(w: ^World, seat: r.Seat, amount: u8, ctx: ^r.Step(u8)) -> bool {
             w.presses += u32(amount)
             return true
         }, action_valid = proc(amount: u8) -> bool {
             return amount > 0 && amount <= 3
-        }, step = proc(w: ^World, controls: [1]Control, joins, leaves: u64, ctx: ^r.Step(u8)) {
+        }, step = proc(w: ^World, controls: [1]Control, joins, leaves: r.Seats, ctx: ^r.Step(u8)) {
             if controls[0].pulse {
                 w.presses += 1
                 r.emit(ctx, 1, 1, 1)
@@ -204,7 +204,17 @@ replay_input_capture_ready :: proc(self: ^ReplayInputCapture) {
     fact.generation, fact.serial = c.generation, c.serial
     assert(fact.count == 0)
     body, packet: [8192]u8
-    assert(sc.encode(&c.codecs.facts, fact, body[:]).error == .None)
+    // The facts schema is built over the wire's event type, so encode the
+    // event-free fact as its canonical header, which is then the whole payload.
+    header := struct {
+        generation, serial, tick: u64,
+        count:                    u16,
+    }{fact.generation, fact.serial, fact.tick, fact.count}
+    header_schema: sc.Schema
+    assert(sc.init(&header_schema, type_of(header)).error == .None)
+    defer sc.destroy(&header_schema)
+    assert(header_schema.fingerprint == c.codecs.fact_header.fingerprint)
+    assert(sc.encode(&header_schema, header, body[:]).error == .None)
     size := c.codecs.fact_header.wire_size
     assert(
         sc.pack_bytes(c.codecs.facts.fingerprint, {kind = 6, epoch = c.cfg.epoch, tick = fact.tick, content = c.cfg.content}, body[:size], packet[:]).error ==
@@ -233,7 +243,7 @@ replay_input_capture_ready :: proc(self: ^ReplayInputCapture) {
         kind = .Begin,
         occurrence = {
             id = {epoch = c.cfg.epoch, tick = 1},
-            value = {kind = .Action_Result, seat = c.seat, sequence = sequence, applied = true},
+            value = {kind = .Action_Result, seat = net.client_seat(c), sequence = sequence, applied = true},
         },
     }
     assert(!inputgd.intent_observe(&self.intent[0], s, fake))
@@ -243,7 +253,7 @@ replay_input_capture_ready :: proc(self: ^ReplayInputCapture) {
     fake.kind = .Begin
     fake.occurrence.value.seat += 1
     assert(!inputgd.intent_observe(&self.intent[0], s, fake))
-    fake.occurrence.value.seat = c.seat
+    fake.occurrence.value.seat = net.client_seat(c)
     fake.occurrence.id.epoch += 1
     assert(!inputgd.intent_observe(&self.intent[0], s, fake))
     assert(self.intent[0].pending_count == 1 && self.intent[0].confirmed == 0)
@@ -315,7 +325,7 @@ intent_room_recovery :: proc(self: ^ReplayInputCapture) {
             &cp,
             model(),
             {},
-            {epoch = 2, local_seat = 1, preserve_pending = true, retain_membership = true},
+            {epoch = 2, host_seat = 0, preserve_pending = true, retain_membership = true},
         ) ==
         .None,
     )
@@ -331,7 +341,7 @@ intent_room_recovery :: proc(self: ^ReplayInputCapture) {
         confirmed = true,
         occurrence = {
             id = {epoch = 1, tick = cp.frame.tick + 1},
-            value = {kind = .Action_Result, seat = 1, sequence = fresh, applied = true},
+            value = {kind = .Action_Result, seat = 0, sequence = fresh, applied = true},
         },
     }
     assert(!inputgd.intent_observe(&intent, &room.session, old))

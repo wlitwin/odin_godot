@@ -28,7 +28,10 @@ progressed_shared_game_late_join_adopts_complete5_and_future_controls :: proc(t:
 
     if !check(
         t,
-        c.p.client.baseline >= before && c.p.client.generation > 0 && c.p.client.serial > 0 && c.p.client.seat == 2,
+        c.p.client.baseline >= before &&
+        c.p.client.generation > 0 &&
+        c.p.client.serial > 0 &&
+        net.client_seat(&c.p.client) == 1,
         "actual late Welcome scope and seat",
     ) {
         return
@@ -58,7 +61,7 @@ late_observer_adopts_complete5_without_input_prediction_or_spurious_fx :: proc(t
     if !enroll(t, c, true) ||
        !check(
                t,
-               c.observer.baseline >= before && c.observer.spectator && c.observer.seat == 0,
+               c.observer.baseline >= before && c.observer.spectator && net.client_seat(&c.observer) == r.NO_SEAT,
                "real late observer Welcome",
            ) {
         return
@@ -111,7 +114,7 @@ same_token_replacement_isolates_real_old_peer_scope_and_ack :: proc(t: ^testing.
         return
     }
 
-    token, seat, generation := c.p.client.token, c.p.client.seat, c.p.client.generation
+    token, seat, generation := c.p.client.token, c.p.client.seat_number, c.p.client.generation
     old_wire := c.p.client.wire
     tr.close(&old_wire)
     now := c.p.memory.now
@@ -144,7 +147,7 @@ same_token_replacement_isolates_real_old_peer_scope_and_ack :: proc(t: ^testing.
 
     if !check(
         t,
-        c.p.client.token == token && c.p.client.seat == seat && c.p.client.generation > generation,
+        c.p.client.token == token && c.p.client.seat_number == seat && c.p.client.generation > generation,
         "same logical identity real fresh generation",
     ) {
         return

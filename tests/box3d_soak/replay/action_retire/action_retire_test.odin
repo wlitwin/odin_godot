@@ -54,7 +54,7 @@ ops :: proc(execution: ^r.Execution) -> f.Operations {
         }}
 }
 
-step :: proc(game: ^f.Game, controls: [2]f.Control, joins, leaves: u64, ctx: ^r.Step(f.Event)) {
+step :: proc(game: ^f.Game, controls: [2]f.Control, joins, leaves: r.Seats, ctx: ^r.Step(f.Event)) {
     execution := ctx.execution
     events: [70]f.Event
     count, ok := f.advance(game, controls, ops(&execution), events[:])
@@ -69,9 +69,10 @@ step :: proc(game: ^f.Game, controls: [2]f.Control, joins, leaves: u64, ctx: ^r.
     }
 }
 
-action :: proc(game: ^f.Game, seat: u16, value: f.Action, ctx: ^r.Step(f.Event)) -> bool {
+// The shared fixture numbers players from 1: Replay's seat 0 is player 1.
+action :: proc(game: ^f.Game, seat: r.Seat, value: f.Action, ctx: ^r.Step(f.Event)) -> bool {
     execution := ctx.execution
-    return f.apply_action(game, seat, value, ops(&execution))
+    return f.apply_action(game, u16(r.seat_number(seat)), value, ops(&execution))
 }
 
 rules :: proc() -> bd.Digest {
@@ -190,7 +191,7 @@ open :: proc(t: ^testing.T, p: ^Pair) -> bool {
             model,
             tr.memory_transport(&p.endpoints[0]),
             network,
-            local_seat = 1,
+            host_seat = 0,
         ),
         "server",
     ) {

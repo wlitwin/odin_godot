@@ -57,7 +57,7 @@ open :: proc(f: ^Fixture, path: string, images: [2]a.Ref = {}) {
             model(),
             {},
             cfg,
-            local_seat = 1,
+            host_seat = 0,
             permit = {allow = proc(_: rawptr, epoch: u64) -> bool {
                     return epoch == 1
                 }},

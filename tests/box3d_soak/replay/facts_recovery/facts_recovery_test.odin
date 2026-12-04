@@ -251,7 +251,7 @@ exercise :: proc(t: ^testing.T, c: ^a.Case, o: ^Observation) -> bool {
         o.final_ACK_pumped = true
 
         for peer in p.server.peers {
-            if !peer.local && peer.seat == p.client.seat {
+            if !peer.local && peer.seat == p.client.seat_number {
                 o.same_server_scope = peer.serial == o.serial && peer.generation == o.generation
             }
         }

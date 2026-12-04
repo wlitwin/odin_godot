@@ -53,7 +53,7 @@ ahead_snapshot_then_later_welcome_in_one_pump_does_not_double_bootstrap :: proc(
             adapter.model(&codec),
             tr.memory_transport(&endpoints[0]),
             cfg,
-            local_seat = 1,
+            host_seat = 0,
         ) ==
         .None,
     )

@@ -46,7 +46,7 @@ dense_ops :: proc(execution: ^r.Execution) -> dense.Operations {
         }}
 }
 
-dense_step :: proc(game: ^dense.Game, controls: [2]dense.Control, joins, leaves: u64, ctx: ^r.Step(dense.Event)) {
+dense_step :: proc(game: ^dense.Game, controls: [2]dense.Control, joins, leaves: r.Seats, ctx: ^r.Step(dense.Event)) {
     execution := ctx.execution
     events: [70]dense.Event
     count, ok := dense.advance(game, controls, dense_ops(&execution), events[:])
@@ -61,9 +61,10 @@ dense_step :: proc(game: ^dense.Game, controls: [2]dense.Control, joins, leaves:
     }
 }
 
-dense_action :: proc(game: ^dense.Game, seat: u16, value: dense.Action, ctx: ^r.Step(dense.Event)) -> bool {
+// The shared fixture numbers players from 1: Replay's seat 0 is player 1.
+dense_action :: proc(game: ^dense.Game, seat: r.Seat, value: dense.Action, ctx: ^r.Step(dense.Event)) -> bool {
     execution := ctx.execution
-    return dense.apply_action(game, seat, value, dense_ops(&execution))
+    return dense.apply_action(game, u16(r.seat_number(seat)), value, dense_ops(&execution))
 }
 
 dense_model :: proc(
@@ -153,7 +154,12 @@ observe_step :: proc(execution: r.Execution) {
     observed_peak.joint_count = max(observed_peak.joint_count, value.counts.joint_count)
 }
 
-dense_observed :: proc(game: ^dense.Game, controls: [2]dense.Control, joins, leaves: u64, ctx: ^r.Step(dense.Event)) {
+dense_observed :: proc(
+    game: ^dense.Game,
+    controls: [2]dense.Control,
+    joins, leaves: r.Seats,
+    ctx: ^r.Step(dense.Event),
+) {
     dense_step(game, controls, joins, leaves, ctx)
     observe_step(ctx.execution)
 }
@@ -161,7 +167,7 @@ dense_observed :: proc(game: ^dense.Game, controls: [2]dense.Control, joins, lea
 common_observed :: proc(
     game: ^common.Game,
     controls: [2]common.Control,
-    joins, leaves: u64,
+    joins, leaves: r.Seats,
     ctx: ^r.Step(common.Event),
 ) {
     adapter.step(game, controls, joins, leaves, ctx)
@@ -184,7 +190,8 @@ common_stimulus :: proc(
     s: ^net.Server(common.Game, common.Control, common.Action, common.Event, 2),
     tick: u64,
 ) -> bool {
-    // Explicit offline local-seat trajectory; remote held0 is part of descriptor.
+    // Explicit offline trajectory of the host's seat 0, which the shared rules
+    // call player 1; remote held0 is part of descriptor.
     // The independent live two-player ENet soak remains Root-owned.
     action := common.scripted_action(tick, 1)
 

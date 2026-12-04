@@ -69,7 +69,7 @@ ops :: proc(execution: ^r.Execution) -> f.Operations {
         }}
 }
 
-model_step :: proc(game: ^f.Game, controls: [2]f.Control, joins, leaves: u64, ctx: ^r.Step(f.Event)) {
+model_step :: proc(game: ^f.Game, controls: [2]f.Control, joins, leaves: r.Seats, ctx: ^r.Step(f.Event)) {
     execution := ctx.execution
     events: [70]f.Event
     count, success := f.advance(game, controls, ops(&execution), events[:])
@@ -84,9 +84,10 @@ model_step :: proc(game: ^f.Game, controls: [2]f.Control, joins, leaves: u64, ct
     }
 }
 
-model_action :: proc(game: ^f.Game, seat: u16, action: f.Action, ctx: ^r.Step(f.Event)) -> bool {
+// The shared fixture numbers players from 1: Replay's seat 0 is player 1.
+model_action :: proc(game: ^f.Game, seat: r.Seat, action: f.Action, ctx: ^r.Step(f.Event)) -> bool {
     execution := ctx.execution
-    return f.apply_action(game, seat, action, ops(&execution))
+    return f.apply_action(game, u16(r.seat_number(seat)), action, ops(&execution))
 }
 
 network_model :: proc(
@@ -252,7 +253,7 @@ actual_existing_server_client_join_and_accepted_history_converge :: proc(t: ^tes
     client: net.Client(f.Game, f.Control, f.Action, f.Event, 2)
     testing.expect_value(
         t,
-        net.server_init_complete(&server, &checkpoint, m, tr.memory_transport(&a), cfg, local_seat = 1),
+        net.server_init_complete(&server, &checkpoint, m, tr.memory_transport(&a), cfg, host_seat = 0),
         net.Error.None,
     )
     defer net.server_destroy(&server)
@@ -344,11 +345,7 @@ complete_archive_detaches_and_resumes_existing_authority :: proc(t: ^testing.T) 
     model := network_model(&codec)
     cfg := net.physics_config_default()
     source, resumed: net.Server(f.Game, f.Control, f.Action, f.Event, 2)
-    testing.expect_value(
-        t,
-        net.server_init_complete(&source, &initial, model, {}, cfg, local_seat = 1),
-        net.Error.None,
-    )
+    testing.expect_value(t, net.server_init_complete(&source, &initial, model, {}, cfg, host_seat = 0), net.Error.None)
     defer net.server_destroy(&source)
     defer net.server_destroy(&resumed)
     testing.expect_value(t, net.server_set_local_token(&source, net.Token{0 = 9}), net.Error.None)
@@ -372,7 +369,7 @@ complete_archive_detaches_and_resumes_existing_authority :: proc(t: ^testing.T) 
             &decoded,
             model,
             {},
-            {epoch = cfg.epoch + 1, local_seat = 1, retain_membership = true, preserve_pending = true},
+            {epoch = cfg.epoch + 1, host_seat = 0, retain_membership = true, preserve_pending = true},
         ),
         net.Error.None,
     )
@@ -424,7 +421,7 @@ eight_body_late_join_replays_shared_actions_under_bounded_network_faults :: proc
     client: net.Client(f.Game, f.Control, f.Action, f.Event, 2)
     testing.expect_value(
         t,
-        net.server_init_complete(&server, &initial, model, tr.memory_transport(&a), cfg, local_seat = 1),
+        net.server_init_complete(&server, &initial, model, tr.memory_transport(&a), cfg, host_seat = 0),
         net.Error.None,
     )
     defer net.server_destroy(&server)
@@ -570,7 +567,7 @@ true_same_history_solver_divergence_retains_first_full_trace :: proc(t: ^testing
     // Only solver state changes: Game/events/completed observations remain equal.
     fault := false
     server_model.user = &fault
-    server_model.step = proc(game: ^f.Game, controls: [2]f.Control, joins, leaves: u64, ctx: ^r.Step(f.Event)) {
+    server_model.step = proc(game: ^f.Game, controls: [2]f.Control, joins, leaves: r.Seats, ctx: ^r.Step(f.Event)) {
         model_step(game, controls, joins, leaves, ctx)
 
         if (cast(^bool)ctx.user)^ {
@@ -589,7 +586,7 @@ true_same_history_solver_divergence_retains_first_full_trace :: proc(t: ^testing
     client: net.Client(f.Game, f.Control, f.Action, f.Event, 2)
     testing.expect_value(
         t,
-        net.server_init_complete(&server, &initial, server_model, tr.memory_transport(&a), cfg, local_seat = 1),
+        net.server_init_complete(&server, &initial, server_model, tr.memory_transport(&a), cfg, host_seat = 0),
         net.Error.None,
     )
     defer net.server_destroy(&server)

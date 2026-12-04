@@ -16,7 +16,7 @@ local_slot_requires_owning_profile_and_rejects_coordinated_policy :: proc(t: ^te
     }
     testing.expect_value(
         t,
-        net.server_init(&server, r.Frame(game.World){state = game.initial()}, game.model(), {}, cfg, local_seat = 1),
+        net.server_init(&server, r.Frame(game.World){state = game.initial()}, game.model(), {}, cfg, host_seat = 0),
         net.Error.None,
     )
     defer net.server_destroy(&server)

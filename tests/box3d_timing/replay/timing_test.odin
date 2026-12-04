@@ -76,7 +76,7 @@ local_step :: proc(state: ^State, input: u8, ctx: ^r.Step(u8)) {
     advance_game(state, input, ctx)
 }
 
-network_step :: proc(state: ^State, controls: [2]u8, _, _: u64, ctx: ^r.Step(u8)) {
+network_step :: proc(state: ^State, controls: [2]u8, _, _: r.Seats, ctx: ^r.Step(u8)) {
     advance_game(state, controls[0], ctx)
 }
 

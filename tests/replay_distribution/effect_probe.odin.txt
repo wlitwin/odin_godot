@@ -54,7 +54,7 @@ replay_starter_effect_contract :: proc(self: ^ReplayStarter) -> bool {
     scene.audio_pool_destroy(&world_only)
     change := v.Change(net.Net_Event(game.Event)) {
         kind = .Begin,
-        occurrence = {id = {1, 1, 1, 1}, value = {kind = .Gameplay, value = {seat = 1}}},
+        occurrence = {id = {1, 1, 1, 1}, value = {kind = .Gameplay, value = {seat = 0}}},
     }
     deliver(test,change)
     assert(present(test, 0))

@@ -54,7 +54,7 @@ network_model :: proc(codec: ^ph.Network_Codec(u64, i64, i64, i64, 1)) -> Model 
     return {
         complete_state = true,
         complete_codec = codec.value,
-        step = proc(game: ^u64, controls: [1]i64, joins, leaves: u64, ctx: ^r.Step(i64)) {
+        step = proc(game: ^u64, controls: [1]i64, joins, leaves: r.Seats, ctx: ^r.Step(i64)) {
             if ph.step(ctx.execution) != .None {
                 r.abort(ctx)
                 return

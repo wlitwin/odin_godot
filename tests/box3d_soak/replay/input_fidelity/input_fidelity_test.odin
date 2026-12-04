@@ -161,7 +161,7 @@ complete_snapshot_existing_input_feedback_is_active :: proc(t: ^testing.T) {
     found_peer := false
 
     for peer in pair.server.peers {
-        if peer.seat == pair.client.seat && !peer.local {
+        if peer.seat == pair.client.seat_number && !peer.local {
             o.server_input_newest = peer.input_newest
             found_peer = true
             break
@@ -204,7 +204,7 @@ complete_snapshot_existing_input_feedback_is_active :: proc(t: ^testing.T) {
 
     accepted, found := net.server_accepted_input(&pair.server, o.target)
 
-    if !gate(t, found && pair.client.seat == 2, &o, "actual_published_authority_input") {
+    if !gate(t, found && net.client_seat(&pair.client) == 1, &o, "actual_published_authority_input") {
         return
     }
 

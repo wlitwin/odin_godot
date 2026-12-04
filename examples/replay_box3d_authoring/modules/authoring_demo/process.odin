@@ -57,7 +57,7 @@ replay_authoring_demo_process :: proc(self: ^ReplayAuthoringDemo, dt: f64) {
         control = scripted_control(head + 1, seat)
     }
 
-    if !self.go || !running || seat == 0 {
+    if !self.go || !running || seat == r.NO_SEAT {
         control = {}
     }
 

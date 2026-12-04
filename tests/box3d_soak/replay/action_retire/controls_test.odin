@@ -383,7 +383,7 @@ revision_native_compare_and_presentation_failures_cannot_retire :: proc(t: ^test
             p.client.model.step = proc(
                 game: ^f.Game,
                 controls: [2]f.Control,
-                joins, leaves: u64,
+                joins, leaves: r.Seats,
                 ctx: ^r.Step(f.Event),
             ) {
                 step(game, controls, joins, leaves, ctx)
@@ -395,7 +395,7 @@ revision_native_compare_and_presentation_failures_cannot_retire :: proc(t: ^test
             p.client.model.step = proc(
                 game: ^f.Game,
                 controls: [2]f.Control,
-                joins, leaves: u64,
+                joins, leaves: r.Seats,
                 ctx: ^r.Step(f.Event),
             ) {
                 step(game, controls, joins, leaves, ctx)
@@ -407,7 +407,7 @@ revision_native_compare_and_presentation_failures_cannot_retire :: proc(t: ^test
             p.client.model.step = proc(
                 game: ^f.Game,
                 controls: [2]f.Control,
-                joins, leaves: u64,
+                joins, leaves: r.Seats,
                 ctx: ^r.Step(f.Event),
             ) {
                 step(game, controls, joins, leaves, ctx)

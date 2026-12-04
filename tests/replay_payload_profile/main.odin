@@ -40,9 +40,9 @@ step :: proc(w: ^game.World, input: Input, ctx: ^r.Step(game.Event)) {
     controls: [game.SEATS]game.Control
 
     if ctx.tick == 1 {
-        game.step(w, controls, 3, 0, ctx)
+        game.step(w, controls, r.Seats{0, 1}, {}, ctx)
 
-        for seat in u16(1) ..= 2 {
+        for seat in r.Seat(0) ..= 1 {
             assert(
                 game.action(
                     w,
@@ -57,7 +57,7 @@ step :: proc(w: ^game.World, input: Input, ctx: ^r.Step(game.Event)) {
             assert(game.action(w, seat, game.Action{kind = .Ready, ready = true}, ctx))
         }
 
-        assert(game.action(w, 1, game.Action{kind = .Start}, ctx))
+        assert(game.action(w, 0, game.Action{kind = .Start}, ctx))
     }
 
     if ctx.tick % 6 == 0 && w.mobs.count < 60 {
@@ -111,7 +111,7 @@ step :: proc(w: ^game.World, input: Input, ctx: ^r.Step(game.Event)) {
         }
     }
 
-    game.step(w, controls, 0, 0, ctx)
+    game.step(w, controls, {}, {}, ctx)
 }
 
 group :: proc(path: string) -> Group {

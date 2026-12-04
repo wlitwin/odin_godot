@@ -100,7 +100,7 @@ actual_recovery_transfer_imports_complete_archive_then_resumes_native_authority 
             decoded,
             pair.server.model,
             {},
-            {epoch = 2, local_seat = 1, retain_membership = true, preserve_pending = true},
+            {epoch = 2, host_seat = 0, retain_membership = true, preserve_pending = true},
         ),
         net.Error.None,
     )

@@ -220,7 +220,7 @@ kit_authored_six_shapes_and_sensor_canonical_welcome_and_reset :: proc(t: ^testi
     kit_same(t, host, client, 3)
 }
 
-replay_step :: proc(game: ^State, _: [2]u8, _, _: u64, ctx: ^r.Step(u8)) {
+replay_step :: proc(game: ^State, _: [2]u8, _, _: r.Seats, ctx: ^r.Step(u8)) {
     if rp.step(ctx.execution) != .None {
         r.abort(ctx)
         return
@@ -377,7 +377,7 @@ replay_network_scene :: proc(t: ^testing.T, scene: ^ba.Baked_Scene, minimum_part
     network.snapshot_every = 1
     testing.expect_value(
         t,
-        rn.server_init_complete(server, &initial, model, tr.memory_transport(&endpoints[0]), network, local_seat = 1),
+        rn.server_init_complete(server, &initial, model, tr.memory_transport(&endpoints[0]), network, host_seat = 0),
         rn.Error.None,
     )
     testing.expect_value(t, rn.server_set_local_token(server, rn.Token{0 = 1}), rn.Error.None)

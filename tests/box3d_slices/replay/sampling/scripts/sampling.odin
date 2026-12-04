@@ -371,6 +371,7 @@ sampling_probe_process :: proc(self: ^SamplingProbe, dt: f64) {
     }
 
     before, confirmed, catchups := c.timeline.head, c.timeline.confirmed, c.stats.snapshot_catchups
+    seat := net.client_seat(c)
     control := common.Control{}
 
     if self.stage == 4 {
@@ -408,7 +409,7 @@ sampling_probe_process :: proc(self: ^SamplingProbe, dt: f64) {
             return
         }
 
-        actual_x = input.controls[c.seat - 1].x
+        actual_x = input.controls[seat].x
 
         if actual_x == 100 {
             self.sampled += 1
@@ -418,10 +419,10 @@ sampling_probe_process :: proc(self: ^SamplingProbe, dt: f64) {
     for tick := self.target; tick <= self.target; tick += 1 {
         accepted, found := net.server_accepted_input(&self.host.session.server, tick)
 
-        if c.seat != 0 &&
+        if seat != r.NO_SEAT &&
            found &&
-           accepted.batch.controls[c.seat - 1].x == 100 &&
-           accepted.decisions.origins[c.seat - 1] == .Sample {
+           accepted.batch.controls[seat].x == 100 &&
+           accepted.decisions.origins[seat] == .Sample {
             self.published += 1
         }
     }

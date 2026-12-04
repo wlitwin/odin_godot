@@ -162,7 +162,7 @@ probe_archive_owned :: proc(self:^ReplayBox3d)->gd.Int{
  owned:=rgd.Session_Ownership{allocator={allocator_owner.owner,alloc.data},container={context_owner.owner,resumed},allocation_base=resumed,allocation_bytes=size_of(resumed^)}
  options:=rgd.SESSION_OPTIONS;options.role=.Server;options.port=u16(gd.env_int("B3_PORT",49660)+1);options.network=source.server.cfg
  gd.print(fmt.tprintf("REDIRECT_ARCHIVE_PRE cp_ready=%v cp_content=%d opt_content=%d cp_hz=%d opt_hz=%d contract=%d timing=%v",cp.ready,cp.header.content,options.network.content,cp.settings.hz,options.network.hz,cp.header.contract,source.server.model.action_timing))
- resume_error:=rgd.session_resume(resumed,&cp,model,options,{epoch=source.server.cfg.epoch+1,local_seat=0},allocator=alloc,ownership=owned)
+ resume_error:=rgd.session_resume(resumed,&cp,model,options,{epoch=source.server.cfg.epoch+1},allocator=alloc,ownership=owned)
  if resume_error!=.None{
   gd.print(fmt.tprintf("REDIRECT_ARCHIVE_ERROR resume=%v frame=%v native=%v",resume_error,resumed.server.frame_error,self.state.codec.last_native_status))
   return -5

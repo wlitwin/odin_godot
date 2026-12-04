@@ -91,7 +91,7 @@ complete_physics_welcome_uses_existing_zero_rtt_lead_seed :: proc(t: ^testing.T)
     o.epoch = c.cfg.epoch
     o.generation = c.generation
     o.serial = c.serial
-    o.seat = u64(c.seat)
+    o.seat = u64(c.seat_number)
     o.server_head = pair.server.timeline.head
     o.head = c.timeline.head
     o.confirmed = c.timeline.confirmed
@@ -130,7 +130,7 @@ complete_physics_welcome_uses_existing_zero_rtt_lead_seed :: proc(t: ^testing.T)
     for peer in pair.server.peers {
         if !peer.local &&
            peer.phase == .Running &&
-           peer.seat == c.seat &&
+           peer.seat == c.seat_number &&
            peer.generation == c.generation &&
            peer.serial == c.serial {
             peer_matches = true

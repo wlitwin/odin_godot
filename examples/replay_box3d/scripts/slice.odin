@@ -459,10 +459,11 @@ replay_box3d_process :: proc(self: ^ReplayBox3d, dt: f64) {
 
     head := self.hosting ? s.server.timeline.head : s.client.timeline.head
     seat := rgd.session_seat(s)
+    player := u16(r.seat_number(seat)) // the shared rules number players from 1
     control: common.Control
 
     if self.scripted {
-        control = common.scripted_control(head + 1, seat)
+        control = common.scripted_control(head + 1, player)
     } else {
         control = slice_live_input(self, ready && self.go, seat)
     }
@@ -472,20 +473,20 @@ replay_box3d_process :: proc(self: ^ReplayBox3d, dt: f64) {
     }
 
     if !self.scripted && self.wall_frames % 30 == 0 {
-        gd.print(fmt.tprintf("REPLAY_LIVE_CONTROL seat=%d x=%d z=%d", seat, control.x, control.z))
+        gd.print(fmt.tprintf("REPLAY_LIVE_CONTROL seat=%d x=%d z=%d", player, control.x, control.z))
     }
 
-    if seat == 0 {
+    if seat == r.NO_SEAT {
         control = {}
     }
 
-    if self.scripted && self.go && ready && (self.target == 0 || head < self.target) && seat != 0 {
+    if self.scripted && self.go && ready && (self.target == 0 || head < self.target) && seat != r.NO_SEAT {
         for due, index in self.planned {
             if self.sent[index] || head + 1 < due {
                 continue
             }
 
-            action := common.scripted_action(self.planned_original[index], seat)
+            action := common.scripted_action(self.planned_original[index], player)
 
             if action.kind == .None {
                 self.planned_original[index] += 240
@@ -529,7 +530,7 @@ replay_box3d_process :: proc(self: ^ReplayBox3d, dt: f64) {
                         head,
                         head + 1,
                         submitted,
-                        seat,
+                        player,
                         action.kind,
                         sequence,
                         self.rebased[index],
@@ -656,7 +657,7 @@ replay_box3d_process :: proc(self: ^ReplayBox3d, dt: f64) {
                 change.confirmed,
                 value.value.serial,
                 value.value.lifetime,
-                value.seat,
+                r.seat_number(value.seat),
                 value.value.kind,
             ),
         )
@@ -1337,7 +1338,7 @@ slice_tail_send :: proc(self: ^ReplayBox3d, wire: ^tr.Transport, peer: tr.Peer_I
     }
 }
 
-slice_live_input :: proc(self: ^ReplayBox3d, ready: bool, seat: u16) -> common.Control {
+slice_live_input :: proc(self: ^ReplayBox3d, ready: bool, seat: r.Seat) -> common.Control {
     input := gd.singleton_input()
     result: common.Control
 
@@ -1346,7 +1347,7 @@ slice_live_input :: proc(self: ^ReplayBox3d, ready: bool, seat: u16) -> common.C
         return {}
     }
 
-    if !ready || seat == 0 {
+    if !ready || seat == r.NO_SEAT {
         return {}
     }
 
@@ -1452,14 +1453,14 @@ process_observations: Process_Observations
 observed_step :: proc(
     game: ^common.Game,
     controls: [2]common.Control,
-    joins, leaves: u64,
+    joins, leaves: r.Seats,
     ctx: ^r.Step(common.Event),
 ) {
     adapter.step(game, controls, joins, leaves, ctx)
     sample_observe(ctx.execution)
 }
 
-observed_action :: proc(game: ^common.Game, seat: u16, action: common.Action, ctx: ^r.Step(common.Event)) -> bool {
+observed_action :: proc(game: ^common.Game, seat: r.Seat, action: common.Action, ctx: ^r.Step(common.Event)) -> bool {
     result := adapter.action(game, seat, action, ctx)
     sample_observe(ctx.execution)
     return result

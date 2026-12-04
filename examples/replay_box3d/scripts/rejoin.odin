@@ -7,6 +7,7 @@ import gd "godot:godot"
 import b "godot:box3d"
 import bg "godot:box3d/godot"
 import meter "godot:box3d/godot/meter"
+import r "godot:replay"
 import net "godot:replay/net"
 import rt "godot:runtime"
 import rgd "godot:replay/godot"
@@ -15,7 +16,7 @@ SLICE_INITIAL_PHASES :: [6]u64{40, 56, 80, 120, 136, 160}
 
 Rejoin_Sample :: struct {
     process_generation, exit_at, expected_epoch:   u64,
-    expected_seat:                                 u16,
+    expected_seat:                                 r.Seat,
     expected_token:                                net.Token,
     expect_token, initial_intents_done:            bool,
     member_connected:                              [16]bool,
@@ -51,7 +52,8 @@ slice_rejoin_options :: proc(self: ^ReplayBox3d) -> bool {
     p.process_generation = generation
     p.exit_at = exit_at
     p.expected_epoch = epoch
-    p.expected_seat = u16(seat)
+    // B3_EXPECT_SEAT is a player number counted from 1; 0 expects no particular seat.
+    p.expected_seat = seat == 0 ? r.NO_SEAT : r.Seat(seat - 1)
     p.expect_token = token != 0
 
     for i in 0 ..< 8 {
@@ -92,7 +94,7 @@ slice_initial_identity :: proc(self: ^ReplayBox3d) -> bool {
         return false
     }
 
-    if p.expected_seat != 0 && rgd.session_seat(s) != p.expected_seat {
+    if p.expected_seat != r.NO_SEAT && rgd.session_seat(s) != p.expected_seat {
         return false
     }
 
@@ -179,7 +181,7 @@ slice_initial_intents :: proc(self: ^ReplayBox3d) -> bool {
             serial,
             self.baseline,
             head,
-            rgd.session_seat(s),
+            r.seat_number(rgd.session_seat(s)),
             string(buffer[:used]),
         ),
     )
@@ -194,7 +196,7 @@ slice_ready_log :: proc(self: ^ReplayBox3d) {
             "BOX3D_SLICE_READY {{\"role\":\"%s\",\"epoch\":%d,\"seat\":%d,\"token_hex\":\"%s\",\"stage\":\"complete_welcome\",\"baseline\":%d,\"target\":%d,\"snapshot_every\":1,\"action_timing\":\"Receipt\",\"contract\":%d,\"game_rules\":\"%s\",\"game_schema\":\"%s\",\"process_generation\":%d,\"generation\":%d,\"serial\":%d,\"impairment\":%s}}",
             self.actor,
             self.hosting ? s.server.cfg.epoch : s.client.cfg.epoch,
-            rgd.session_seat(s),
+            r.seat_number(rgd.session_seat(s)),
             slice_token_text(s.token),
             self.baseline,
             self.target,
@@ -279,7 +281,7 @@ slice_interim_exit :: proc(self: ^ReplayBox3d) -> bool {
     }
 
     epoch, head, confirmed := s.client.cfg.epoch, s.client.timeline.head, s.client.timeline.confirmed
-    generation, serial, seat, token := s.client.generation, s.client.serial, s.client.seat, s.token
+    generation, serial, seat, token := s.client.generation, s.client.serial, net.client_seat(&s.client), s.token
     self.finished = true
     self.ready = false
     slice_flow(self, "before_close")
@@ -319,7 +321,7 @@ slice_interim_exit :: proc(self: ^ReplayBox3d) -> bool {
             epoch,
             head,
             confirmed,
-            seat,
+            r.seat_number(seat),
             slice_token_text(token),
             generation,
             serial,

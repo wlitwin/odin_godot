@@ -152,7 +152,7 @@ start :: proc(runner: ^Runner, args: comm.Args) {
         cp, error := ph.checkpoint_make(r.Frame(Game){state = {base = base}}, net.Net_Event(Event), world, config)
         assert(error == .None)
         assert(b.world_destroy(&world) == .Ok)
-        assert(net.server_init_complete(&runner.server, &cp, m, transport(runner), netcfg, local_seat = 1) == .None)
+        assert(net.server_init_complete(&runner.server, &cp, m, transport(runner), netcfg, host_seat = 0) == .None)
         r.complete_checkpoint_destroy(&cp)
         assert(net.server_set_local_token(&runner.server, net.Token{0 = 1}) == .None)
     } else {
@@ -187,8 +187,8 @@ step :: proc(runner: ^Runner) -> (int, net.Error) {
 
     if runner.args.role == 1 {
         tick := runner.server.timeline.head + 1
-        assert(net.server_local(&runner.server, script_control(tick, 1)) == .None)
-        action := script_action(tick, 1)
+        assert(net.server_local(&runner.server, script_control(tick, 0)) == .None)
+        action := script_action(tick, 0)
 
         if action.kind != .None {
             _, error := net.server_issue(&runner.server, action)
@@ -208,7 +208,7 @@ step :: proc(runner: ^Runner) -> (int, net.Error) {
         return 0, .None
     }
 
-    error := net.client_step(&runner.client, script_control(runner.client.timeline.head + 1, 2))
+    error := net.client_step(&runner.client, script_control(runner.client.timeline.head + 1, 1))
 
     if error == .Capacity {
         return 0, .None
@@ -708,7 +708,7 @@ main :: proc() {
                             &archive,
                             m,
                             transport(runner),
-                            {epoch = epoch, local_seat = 1, retain_membership = true, preserve_pending = true},
+                            {epoch = epoch, host_seat = 0, retain_membership = true, preserve_pending = true},
                         ) ==
                         .None,
                     )

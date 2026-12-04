@@ -212,7 +212,7 @@ authority :: proc(t: ^testing.T, c: ^Flow, initial: u32 = 4) -> bool {
             adapter.model(&c.p.codec),
             tr.memory_transport(&c.p.endpoints[0]),
             network,
-            local_seat = 1,
+            host_seat = 0,
         ),
         "complete authority",
     ) {

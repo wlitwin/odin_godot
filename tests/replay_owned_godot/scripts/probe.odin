@@ -82,7 +82,15 @@ owned_probe_process :: proc(self: ^OwnedProbe, dt: f64) {
 
     before := self.body[0].driver.role
 
-    if scenegd.body2_sync(&self.body[0], frame.state.body, rgd.session_seat(&self.session), 1, frame.tick, true, dt) !=
+    if scenegd.body2_sync(
+           &self.body[0],
+           frame.state.body,
+           u16(r.seat_number(rgd.session_seat(&self.session))),
+           1,
+           frame.tick,
+           true,
+           dt,
+       ) !=
        .None {
         probe_fail(self, "sync")
         return
@@ -130,7 +138,7 @@ owned_probe_process :: proc(self: ^OwnedProbe, dt: f64) {
         gd.print(
             fmt.tprintf(
                 "OWNED_PROBE_OK seat=%d owner=%d revision=%d transfers=%d",
-                rgd.session_seat(&self.session),
+                r.seat_number(rgd.session_seat(&self.session)),
                 frame.state.body.owner,
                 frame.state.body.revision,
                 frame.state.transfers,

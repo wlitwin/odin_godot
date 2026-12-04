@@ -35,6 +35,12 @@ Semantic game seats are independent of ENet/Session peer IDs. Freeze the two
 non-spectator players and their mapping before physics attachment and the full
 Welcome. Observers have no input driver; a dedicated server has no player driver.
 
+These rules number players from 1 (seats 1 and 2, and `Event.seat` 0 for an
+event no player caused), as Kit's seats do. A Replay `r.Seat` counts from 0, so
+the Replay adapter passes `r.seat_number(seat)` to `apply_action` and the
+scripted intent, and its `event_seat` turns `Event.seat` back into an `r.Seat`
+(`r.NO_SEAT` for 0) for `event_owner`.
+
 `scripted_control`/`scripted_action` supply reproducible intent outside simulation.
 Both players request Spawn together, exercising one accepted and one rejected
 game predicate, followed by Remove, Motor, Sleep, Wake and Query. Live input is

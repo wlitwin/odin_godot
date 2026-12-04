@@ -141,7 +141,7 @@ open :: proc(t: ^testing.T, p: ^Pair) -> bool {
             model,
             tr.memory_transport(&p.endpoints[0]),
             network,
-            local_seat = 1,
+            host_seat = 0,
         ),
         "server",
     ) {

@@ -40,9 +40,9 @@ run :: proc() -> Result {
             0 = {move = tick < 120 ? 1 : -1, private_hint = u32(tick) + 0xa0b0c0},
         }
         ctx.tick, ctx.count = tick, 0
-        game.step(&w, controls, tick == 1 ? 3 : 0, 0, &ctx)
+        game.step(&w, controls, tick == 1 ? r.seats_below(game.SEATS) : {}, {}, &ctx)
 
-        for who in ([3]net.Recipient{{1, false}, {2, false}, {0, true}}) {
+        for who in ([3]net.Recipient{{0, false}, {1, false}, {r.NO_SEAT, true}}) {
             value, ok := m.replication.project({tick, w}, controls, who)
 
             if !ok {

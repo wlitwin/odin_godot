@@ -39,7 +39,7 @@ initial :: proc() -> World {
 model :: proc() -> net.Model(World, Control, u8, u8, 2) {
     return {
         control_timing = .Latest_Observation,
-        step = proc(w: ^World, controls: [2]Control, joins, leaves: u64, ctx: ^r.Step(u8)) {
+        step = proc(w: ^World, controls: [2]Control, joins, leaves: r.Seats, ctx: ^r.Step(u8)) {
             if own.bind_epoch(&w.body, ctx.epoch, ctx.tick) != .None {
                 r.abort(ctx)
                 return
@@ -47,7 +47,7 @@ model :: proc() -> net.Model(World, Control, u8, u8, 2) {
 
             for control, i in controls {
                 if control.sequence != 0 {
-                    if own.accept(&w.body, u16(i + 1), control, ctx.tick, rules()).transferred {
+                    if own.accept(&w.body, u16(r.seat_number(r.Seat(i))), control, ctx.tick, rules()).transferred {
                         w.transfers += 1
                     }
                 }

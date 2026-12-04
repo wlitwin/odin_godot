@@ -63,19 +63,19 @@ state_valid :: proc(w: World) -> bool {
     return w.complete && w.visible == (u64(1) << OBJECTS) - 1 && w.secret == SECRET
 }
 
-step :: proc(w: ^World, controls: [SEATS]Control, joins, leaves: u64, ctx: ^r.Step(Event)) {
+step :: proc(w: ^World, controls: [SEATS]Control, joins, leaves: r.Seats, ctx: ^r.Step(Event)) {
     for &player, i in w.players {
-        bit := u64(1) << uint(i)
+        seat := r.Seat(i)
 
-        if joins & bit != 0 {
+        if seat in joins {
             player.present = true
 
-            if i == 1 && player.x == 0 {
+            if seat == 1 && player.x == 0 {
                 player.x = 1200
             }
         }
 
-        if leaves & bit != 0 {
+        if seat in leaves {
             player.present = false
         }
 
@@ -98,17 +98,17 @@ step :: proc(w: ^World, controls: [SEATS]Control, joins, leaves: u64, ctx: ^r.St
     r.emit(ctx, u64(index + 100), 1, Event{u16(index), w.objects[index].x, w.objects[index].nonce})
 }
 
-act :: proc(w: ^World, seat: u16, a: Action, ctx: ^r.Step(Event)) -> bool {
-    if !a.claim || !w.players[seat - 1].present {
+act :: proc(w: ^World, seat: r.Seat, a: Action, ctx: ^r.Step(Event)) -> bool {
+    if !a.claim || !w.players[seat].present {
         return false
     }
 
-    w.players[seat - 1].score += 1
+    w.players[seat].score += 1
     return true
 }
 
 center :: proc(w: World, who: net.Recipient) -> i32 {
-    return who.spectator ? 600 : w.players[who.seat - 1].x
+    return who.spectator ? 600 : w.players[who.seat].x
 }
 
 visible :: proc(w: World, who: net.Recipient, index: int) -> bool {
@@ -141,7 +141,7 @@ replica_valid :: proc(v: net.Replica(World, Control, SEATS), who: net.Recipient)
             return false
         }
 
-        if i + 1 != int(who.seat) && control != (Control{}) {
+        if r.Seat(i) != who.seat && control != (Control{}) {
             return false
         }
     }
@@ -191,7 +191,7 @@ model :: proc(filtered: bool = true) -> net.Model(World, Control, Action, Event,
                 controls := held
 
                 for &control, i in controls {
-                    if i + 1 != int(who.seat) {
+                    if r.Seat(i) != who.seat {
                         control = {}
                     }
                 }
@@ -218,20 +218,20 @@ player_model :: proc() -> net.Model(World, Control, Action, Event, SEATS) {
     m := model()
     m.group = {
         id = 1,
-        project = proc(frame: r.Frame(World), seat: u16) -> World {
+        project = proc(frame: r.Frame(World), seat: r.Seat) -> World {
             w := frame.state
             w.visible = 0
             w.objects = {}
 
             for &player, i in w.players {
-                if i + 1 != int(seat) {
+                if r.Seat(i) != seat {
                     player = {}
                 }
             }
 
             return w
         },
-        valid = proc(w: World, seat: u16) -> bool {
+        valid = proc(w: World, seat: r.Seat) -> bool {
             if w.complete || w.secret != 0 || w.visible != 0 {
                 return false
             }
@@ -243,7 +243,7 @@ player_model :: proc() -> net.Model(World, Control, Action, Event, SEATS) {
             }
 
             for player, i in w.players {
-                if i + 1 != int(seat) && player != (Player{}) {
+                if r.Seat(i) != seat && player != (Player{}) {
                     return false
                 }
             }

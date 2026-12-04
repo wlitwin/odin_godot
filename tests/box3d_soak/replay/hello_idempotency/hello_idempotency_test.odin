@@ -83,7 +83,7 @@ scope_state :: proc(c: ^ca.Case, index: int) -> Scope {
         client_phase = client.phase,
         peer_phase = i32(peer.phase),
         connection = peer.connection,
-        seat = client.seat,
+        seat = client.seat_number,
         token = client.token,
         peer_token_hash = peer.token_hash,
     }
@@ -149,7 +149,7 @@ exact_hello_retry_after_real_welcome_ack_preserves_admitted_scope :: proc(t: ^te
     for peer, index in p.server.peers {
         if !peer.local &&
            peer.phase == .Running &&
-           peer.seat == p.client.seat &&
+           peer.seat == p.client.seat_number &&
            peer.connection == p.endpoints[1].id {
             peer_index = index
             break

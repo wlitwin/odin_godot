@@ -95,6 +95,9 @@ Solver, Game, Side, completed Observations and Occurrences. Files are written
 before their log record. Empty Side is valid. Comparisons are within the same
 build and target; process-local domain cookies are not compared across processes.
 
+Records report a seat as its player number, counted from 1 (`r.seat_number`), with
+0 for none; `B3_EXPECT_SEAT` takes the same number.
+
 `BOX3D_SLICE_INPUT` and `APPLIED` read published accepted history. No candidate
 callback prints a successful verdict. `FX` records come from actual
 `session_changes` deliveries, with stable epoch/tick/source/key, phase, confirmed flag and

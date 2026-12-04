@@ -63,10 +63,10 @@ Parameters :: struct {
     observer: ^Process_Observation,
 }
 
-script_control :: proc(tick: u64, seat: u16) -> Control {
+script_control :: proc(tick: u64, seat: r.Seat) -> Control {
     value := Control {
-        x = i16(i32((tick / u64(7 + seat)) % 5) - 2),
-        z = i16(i32((tick / u64(11 + seat)) % 3) - 1),
+        x = i16(i32((tick / (8 + u64(seat))) % 5) - 2),
+        z = i16(i32((tick / (12 + u64(seat))) % 3) - 1),
     }
 
     when SCHEMA_VARIANT {
@@ -76,8 +76,8 @@ script_control :: proc(tick: u64, seat: u16) -> Control {
     return value
 }
 
-script_action :: proc(tick: u64, seat: u16) -> Action {
-    if seat != 1 {
+script_action :: proc(tick: u64, seat: r.Seat) -> Action {
+    if seat != 0 {
         return {}
     }
 
@@ -113,7 +113,7 @@ action_valid :: proc(a: Action) -> bool {
     return a.kind <= .Wake
 }
 
-model_step :: proc(game: ^Game, controls: [2]Control, joins, leaves: u64, ctx: ^r.Step(Event)) {
+model_step :: proc(game: ^Game, controls: [2]Control, joins, leaves: r.Seats, ctx: ^r.Step(Event)) {
     parameters := cast(^Parameters)ctx.user
     assert(parameters != nil)
 
@@ -204,11 +204,11 @@ model_step :: proc(game: ^Game, controls: [2]Control, joins, leaves: u64, ctx: ^
     }
 }
 
-model_action :: proc(game: ^Game, seat: u16, action: Action, ctx: ^r.Step(Event)) -> bool {
+model_action :: proc(game: ^Game, seat: r.Seat, action: Action, ctx: ^r.Step(Event)) -> bool {
     parameters := cast(^Parameters)ctx.user
     assert(parameters != nil)
 
-    if seat < 1 || seat > 2 || !action_valid(action) {
+    if !action_valid(action) {
         return false
     }
 

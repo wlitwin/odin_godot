@@ -29,7 +29,7 @@ expiry_clock :: proc(user: rawptr) -> (u64, bool) {
 }
 
 expiry_model :: proc() -> net.Model(u32, u8, u8, u8, 1) {
-    return {step = proc(w: ^u32, c: [1]u8, joins, leaves: u64, ctx: ^r.Step(u8)) {
+    return {step = proc(w: ^u32, c: [1]u8, joins, leaves: r.Seats, ctx: ^r.Step(u8)) {
             w^ += 1
         }, control_valid = proc(c: u8) -> bool {
             return c == 0
@@ -185,7 +185,7 @@ published_restore_expiry_preserves_the_prepared_checkpoint_and_clock_faults_fail
                 expiry_model(),
                 {},
                 cfg,
-                local_seat = 1,
+                host_seat = 0,
                 permit = permit,
             ),
             net.Error.None,

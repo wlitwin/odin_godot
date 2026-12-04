@@ -142,7 +142,7 @@ host_backup_status_checks_the_actual_nominee_connection_and_local_progress :: pr
     room.options.identity = {1, 11}
     room.lease.identity = {1, 11}
     room.options.successor = {2, 22}
-    room.options.successor_seat = 2
+    room.options.successor_in_seat = 1
     alive := true
     room.session.server.wire = {
         user = &alive,
@@ -220,7 +220,6 @@ infrastructure_standby_can_hold_a_backup_without_a_playable_seat :: proc(t: ^tes
     room.options.identity = {1, 11}
     room.lease.identity = {1, 11}
     room.options.successor = {2, 22}
-    room.options.successor_seat = 0
     room.lease.view.policy.mode = .Dedicated
     room.backup_observation.view.policy.mode = .Dedicated
     room.members[0].infrastructure = true
@@ -281,9 +280,9 @@ explicit_successor_identity_resolves_independently_of_playable_seat :: proc(t: ^
         token_hash  = hash,
     }
     testing.expect_value(t, rgd.room_backup_status(room, 1100).phase, rgd.Room_Backup_Phase.Ready)
-    room.options.successor_seat = 1 // Explicit nonzero constraints still apply.
+    room.options.successor_in_seat = 0 // An explicit seat constraint still applies.
     testing.expect_value(t, rgd.room_backup_status(room, 1100).phase, rgd.Room_Backup_Phase.Waiting_Peer)
-    room.options.successor_seat = 0
+    room.options.successor_in_seat = nil
     room.members[0].game_token_hash = {}
     testing.expect_value(t, rgd.room_backup_status(room, 1100).phase, rgd.Room_Backup_Phase.Waiting_Peer)
 }

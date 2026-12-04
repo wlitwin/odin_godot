@@ -73,14 +73,14 @@ invalid_initial :: proc(_: ^a.Baked_Scene, _: ^ar.Built_Scene) -> (Game, bool) {
 }
 
 model :: proc() -> rn.Model(Game, Control, Action, Event, 2) {
-    return {step = proc(game: ^Game, _: [2]Control, _, _: u64, ctx: ^r.Step(Event)) {
+    return {step = proc(game: ^Game, _: [2]Control, _, _: r.Seats, ctx: ^r.Step(Event)) {
             if rp.step(ctx.execution) != .None {
                 r.abort(ctx)
                 return
             }
 
             game.tick = ctx.tick
-        }, action = proc(_: ^Game, _: u16, _: Action, _: ^r.Step(Event)) -> bool {
+        }, action = proc(_: ^Game, _: r.Seat, _: Action, _: ^r.Step(Event)) -> bool {
             return false
         }, control_valid = proc(_: Control) -> bool {
             return true

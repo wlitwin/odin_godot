@@ -290,8 +290,7 @@ replay_service_probe_process :: proc(self: ^ReplayServiceProbe, dt: f64) {
                 if reply.view.owner == SUCCESSOR && reply.view.epoch == 2 {
                     self.lease.require_owner = true
 
-                    if auth.prepared_restore(&self.prepared, &self.server, sample.model(), {}, &self.lease, 0) !=
-                       .None {
+                    if auth.prepared_restore(&self.prepared, &self.server, sample.model(), {}, &self.lease) != .None {
                         fail(self, "planned restore")
                         return
                     }
@@ -311,8 +310,7 @@ replay_service_probe_process :: proc(self: ^ReplayServiceProbe, dt: f64) {
                 if reply.view.owner == SUCCESSOR && reply.view.epoch == 3 {
                     net.server_destroy(&self.server)
 
-                    if auth.prepared_restore(&self.prepared, &self.server, sample.model(), {}, &self.lease, 0) !=
-                       .None {
+                    if auth.prepared_restore(&self.prepared, &self.server, sample.model(), {}, &self.lease) != .None {
                         fail(self, "restart restore")
                         return
                     }
