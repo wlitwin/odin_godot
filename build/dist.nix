@@ -145,8 +145,7 @@ stdenvNoCC.mkDerivation ({
     # The first editor open precedes gameplay compilation. Include the declared
     # dock immediately so Godot does not remove a missing plugin from settings.
     mkdir -p $A/template/replay/addons/replay_authoring
-    cp replay/editor/plugin.cfg replay/editor/plugin.gd replay/editor/preview_controls.gd \
-       replay/editor/saved_data.gd $A/template/replay/addons/replay_authoring/
+    cp replay/editor/plugin.cfg replay/editor/*.gd $A/template/replay/addons/replay_authoring/
     mkdir -p $A/template/box3d
     cp examples/box3d_starter/README.md examples/box3d_starter/project.godot \
        examples/box3d_starter/main.tscn examples/box3d_starter/export_presets.cfg \

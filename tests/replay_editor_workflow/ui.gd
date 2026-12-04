@@ -18,7 +18,7 @@ func run():
 	await ui.stop_encounter()
 	assert(ui.preview!=null and ui.encounter==null)
 	ui.run_job("correction")
-	assert(await until(func():return ui.pid<0,240))
+	assert(await until(func():return ui.job==null,240))
 	var report:Dictionary=JSON.parse_string(FileAccess.get_file_as_string(ui.result_path))
 	assert(report.ok and report.after_casts==0)
 	print("REPLAY_WORKFLOW_UI_OK preview=true encounter=true reproduction=true correction=true")

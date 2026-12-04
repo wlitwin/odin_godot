@@ -12,8 +12,8 @@ func wait_job()->Dictionary:
 	var deadline:=Time.get_ticks_msec()+240000
 	# Actions may wait for the editor's filesystem import before saving inputs.
 	await get_tree().process_frame
-	while (plugin.pid>0 or not plugin.pending_request.is_empty()) and Time.get_ticks_msec()<deadline:await get_tree().create_timer(.1).timeout
-	assert(plugin.pid<0 and plugin.pending_request.is_empty(),"editor job deadline")
+	while (plugin.busy() or not plugin.pending_request.is_empty()) and Time.get_ticks_msec()<deadline:await get_tree().create_timer(.1).timeout
+	assert(not plugin.busy() and plugin.pending_request.is_empty(),"editor job deadline")
 	return plugin.last_report
 func edit_resource_property(resource:Resource,property:StringName,value:Variant):
 	var history:=get_undo_redo()

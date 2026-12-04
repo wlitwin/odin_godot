@@ -2,6 +2,8 @@
 extends EditorPlugin
 
 const SavedData = preload("saved_data.gd")
+const Manifest = preload("manifest.gd")
+const Job = preload("job.gd")
 var saved_data := SavedData.new()
 var dock: ScrollContainer
 var panel: VBoxContainer
@@ -14,8 +16,8 @@ var controls: Dictionary = {}
 var buttons: Dictionary = {}
 var menus: Array[String] = []
 var config: Dictionary = {}
-var toolchain: Dictionary = {}
-var pid: int = -1
+# The running action, or null when the dock is idle.
+var job: Job = null
 var result_path: String = ""
 var action: String = ""
 var last_report: Dictionary = {}
@@ -26,7 +28,6 @@ var edits_clock: float = 0
 var had_unsaved: bool = false
 
 func _enter_tree() -> void:
-	toolchain = _json("res://addons/replay_authoring/toolchain.json")
 	var inspector := get_editor_interface().get_inspector()
 	inspector.edited_object_changed.connect(_observe_selected)
 	inspector.resource_selected.connect(_observe_resource)
@@ -60,10 +61,11 @@ func _enter_tree() -> void:
 	panel.add_child(outputs)
 	add_control_to_dock(DOCK_SLOT_RIGHT_BL, dock)
 	set_process(true)
-	_launch.call_deferred({}, true)
+	_reload()
 
 func _exit_tree() -> void:
 	_cancel()
+	job = null
 	var inspector := get_editor_interface().get_inspector()
 	if inspector.edited_object_changed.is_connected(_observe_selected): inspector.edited_object_changed.disconnect(_observe_selected)
 	if inspector.resource_selected.is_connected(_observe_resource): inspector.resource_selected.disconnect(_observe_resource)
@@ -71,11 +73,6 @@ func _exit_tree() -> void:
 	if is_instance_valid(dock):
 		remove_control_from_docks(dock)
 		dock.queue_free()
-
-func _json(path: String) -> Dictionary:
-	if not FileAccess.file_exists(path): return {}
-	var value: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
-	return value if value is Dictionary else {}
 
 func _button(parent: Node, label: String, callback: Callable) -> Button:
 	var button := Button.new()
@@ -93,14 +90,29 @@ func _clear_actions() -> void:
 	controls.clear()
 	buttons.clear()
 
+func busy() -> bool:
+	return job != null
+
 func _reload() -> void:
-	if pid > 0:
+	if busy():
 		detail.text = "Finish or cancel the current job before reloading actions."
 		return
 	pending_request = {}
 	config = {}
 	_clear_actions()
-	_launch({}, true)
+	action = ""
+	var loaded := Manifest.load_manifest()
+	last_report = loaded.duplicate(true) if not loaded.ok else {"ok": true, "running": false, "message": "Authoring actions loaded.", "issues": []}
+	last_report_action = action
+	if not loaded.ok:
+		status.text = "Authoring setup needs attention"
+		detail.text = str(loaded.message)
+		_show_issues(loaded)
+		return
+	issues.clear()
+	outputs.clear()
+	outputs.hide()
+	_configure(loaded.manifest)
 
 func _configure(manifest: Dictionary) -> void:
 	_clear_actions()
@@ -121,8 +133,8 @@ func _configure(manifest: Dictionary) -> void:
 			for option in spec.choices:
 				choice.add_item(str(option.label))
 				var index := choice.item_count - 1
-				choice.set_item_metadata(index, int(option.value) if option.value is float else option.value)
-				if option.value == spec.default: choice.select(index)
+				choice.set_item_metadata(index, option.value)
+				if typeof(option.value) == typeof(spec.default) and option.value == spec.default: choice.select(index)
 			action_panel.add_child(choice)
 			controls[key] = choice
 		else:
@@ -170,7 +182,7 @@ func _start(wanted: String) -> void:
 
 func _dispatch(request: Dictionary) -> void:
 	var spec := _action(str(request.action))
-	if pid > 0:
+	if busy():
 		if action == _status_action() and request.action != action:
 			pending_request = request.duplicate(true)
 		return
@@ -193,47 +205,31 @@ func _dispatch(request: Dictionary) -> void:
 		return
 	_launch(request)
 
-func _launch(request: Dictionary, describe: bool = false) -> void:
-	action = "@describe" if describe else str(request.action)
-	toolchain = _json("res://addons/replay_authoring/toolchain.json")
-	var framework := str(toolchain.get("framework", ""))
-	var python := str(toolchain.get("python", ""))
-	var runner := framework.path_join("replay/editor/worker.py")
-	if python.is_empty() or not FileAccess.file_exists(runner):
-		_show_failure("Build the project once to install its authoring toolchain.")
-		return
-	var relative := "res://.godot/replay_authoring/jobs/%s-%s" % [action.replace("@", ""), Time.get_ticks_usec()]
-	var base := ProjectSettings.globalize_path(relative)
-	if DirAccess.make_dir_recursive_absolute(base) != OK:
-		_show_failure("Cannot create the authoring job directory.")
-		return
-	result_path = base.path_join("result.json")
-	var args := PackedStringArray([runner, "--project", ProjectSettings.globalize_path("res://"), "--framework", framework, "--godot", OS.get_executable_path(), "--result", result_path])
-	if describe:
-		args.append("--describe")
-	else:
-		var request_path := base.path_join("request.json")
-		var file := FileAccess.open(request_path, FileAccess.WRITE)
-		if file == null:
-			_show_failure("Cannot save the authoring request.")
-			return
-		file.store_string(JSON.stringify(request))
-		file.close()
-		args.append_array(["--request", request_path])
-	pid = OS.create_process(python, args)
-	if pid <= 0:
-		pid = -1
-		_show_failure("Could not start the authoring worker. Check the configured Python executable.")
+func _launch(request: Dictionary) -> void:
+	action = str(request.action)
+	job = Job.new()
+	job.begin(request)
+	result_path = job.result_path
+	if job.done:
+		_complete()
 		return
 	if action != _status_action():
-		status.text = "Loading actions…" if describe else "Checking saved inputs…"
-		detail.text = "Starting " + action.replace("@", "") + "…"
+		status.text = "Checking saved inputs…"
+		detail.text = job.message
 		issues.clear()
 	_refresh_buttons()
 
+func _complete() -> void:
+	var report: Dictionary = job.report
+	job = null
+	_finish(report)
+	status_clock = 0
+	_refresh_buttons()
+	if not pending_request.is_empty(): _run_pending.call_deferred()
+
 func _refresh_buttons() -> void:
 	for key in buttons:
-		buttons[key].disabled = pid > 0 and action != _status_action()
+		buttons[key].disabled = busy() and action != _status_action()
 
 func _process(dt: float) -> void:
 	edits_clock += dt
@@ -241,23 +237,13 @@ func _process(dt: float) -> void:
 		edits_clock = 0
 		var unsaved := saved_data.has_pending(get_editor_interface())
 		if unsaved: status.text = "Content: unsaved edits — save before validating"
-		elif had_unsaved and pid < 0 and _status_action().is_empty(): status.text = "Saved changes — run validation"
+		elif had_unsaved and not busy() and _status_action().is_empty(): status.text = "Saved changes — run validation"
 		had_unsaved = unsaved
-		# A packaged starter has its dock before its first build. Pick up the
-		# build's local tool paths without requiring a plugin toggle or restart.
-		if config.is_empty() and pid < 0:
-			var installed := _json("res://addons/replay_authoring/toolchain.json")
-			if not installed.is_empty() and installed != toolchain:
-				_launch({}, true)
-	if pid > 0:
-		var report := _json(result_path)
-		if not report.is_empty() and action != _status_action(): detail.text = str(report.get("message", action))
-		if not OS.is_process_running(pid):
-			pid = -1
-			_finish(report)
-			status_clock = 0
-			_refresh_buttons()
-			if not pending_request.is_empty(): _run_pending.call_deferred()
+	if busy():
+		if job.poll():
+			if action != _status_action(): detail.text = job.message
+		else:
+			_complete()
 	else:
 		if not pending_request.is_empty() and not get_editor_interface().get_resource_filesystem().is_scanning():
 			_run_pending.call_deferred()
@@ -268,29 +254,12 @@ func _process(dt: float) -> void:
 			status_clock = 0
 
 func _run_pending() -> void:
-	if pid > 0 or pending_request.is_empty(): return
+	if busy() or pending_request.is_empty(): return
 	var request := pending_request
 	pending_request = {}
 	_dispatch(request)
 
 func _finish(report: Dictionary) -> void:
-	if report.is_empty() or report.get("running", false):
-		_show_failure("Worker stopped without a completed report. See the authoring job logs.")
-		return
-	if action == "@describe":
-		if report.get("ok", false) and report.get("manifest") is Dictionary:
-			last_report = report.duplicate(true)
-			last_report_action = action
-			issues.clear()
-			outputs.clear()
-			outputs.hide()
-			_configure(report.manifest)
-		else:
-			last_report = report
-			status.text = "Authoring setup needs attention"
-			detail.text = str(report.get("message", "Invalid authoring manifest."))
-			_show_issues(report)
-		return
 	var unsaved := saved_data.has_pending(get_editor_interface())
 	var visible_report: bool = action != _status_action() or not report.get("ok", false) or last_report_action == _status_action()
 	if visible_report:
@@ -390,7 +359,6 @@ func _open_path(path: String, line: int = 1) -> void:
 
 func _cancel() -> void:
 	pending_request = {}
-	if pid > 0 and not result_path.is_empty():
-		var file := FileAccess.open(result_path.get_basename() + ".cancel", FileAccess.WRITE)
-		if file != null: file.store_string("cancel")
+	if busy():
+		job.cancel()
 		detail.text = "Cancelling…"

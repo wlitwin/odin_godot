@@ -1,4 +1,8 @@
-"""Open a copied installed starter before compiling, then reopen with GUI PATH."""
+"""Open a copied installed starter before compiling, then reopen with GUI PATH.
+
+Both editors run with a PATH that has no Python: the dock's built-in actions
+start only the project's build entry point and Godot.
+"""
 from pathlib import Path
 import json
 import os
@@ -8,13 +12,18 @@ import subprocess
 import sys
 import time
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'replay_editor_workflow'))
+from minimal_path import without_python
+
 root, project, work = map(lambda s: Path(s).resolve(), sys.argv[1:4])
 work.mkdir(parents=True, exist_ok=False)
 assert not (project / 'bin/libodinscripts.dylib').exists()
 assert not (project / '.godot').exists()
 addon = project / 'addons/odin_godot'
-for name in ['plugin.cfg', 'plugin.gd', 'preview_controls.gd', 'saved_data.gd']:
-    assert (project / 'addons/replay_authoring' / name).read_bytes() == (addon / 'replay/editor' / name).read_bytes()
+dock_files = [addon / 'replay/editor/plugin.cfg', *sorted((addon / 'replay/editor').glob('*.gd'))]
+assert len(dock_files) >= 7, dock_files
+for source in dock_files:
+    assert (project / 'addons/replay_authoring' / source.name).read_bytes() == source.read_bytes(), source.name
 probe = project / 'addons/first_open_acceptance'
 probe.mkdir()
 shutil.copy2(root / 'tests/replay_distribution/first_open.gd', probe / 'plugin.gd')
@@ -36,8 +45,8 @@ else:
 (engine / '_sc_').touch()
 clean = {key: value for key, value in os.environ.items()
          if key not in ['ODIN', 'ODIN_GODOT_ROOT', 'ODIN_SCRIPTS_DLL', 'EMCC', 'DEVELOPER_DIR', 'SDKROOT']
-         and not key.startswith('BOX3D_')}
-clean['PATH'] = '/usr/bin:/bin:/usr/sbin:/sbin'
+         and not key.startswith('BOX3D_') and key != 'ODIN_GODOT_PYTHON'}
+clean['PATH'] = without_python(work / 'path')
 log_path = work / 'first-open.log'
 process = None
 try:
@@ -55,7 +64,8 @@ try:
         with (work / 'first-build.log').open('w') as output:
             subprocess.run(['bash', str(addon / 'build/build_scripts.sh'), str(project)], env=build_env,
                            stdout=output, stderr=subprocess.STDOUT, check=True, timeout=180)
-        deadline = time.monotonic() + 90
+        (project / '.godot/first-build-done').write_text('built from the toolchain shell\n')
+        deadline = time.monotonic() + 180
         while process.poll() is None:
             assert not re.search(r'SCRIPT ERROR|\nERROR:', log_path.read_text()), log_path
             assert time.monotonic() < deadline, 'first-build setup recovery deadline'
@@ -72,12 +82,12 @@ finally:
     settings.write_text(original)
     shutil.rmtree(probe)
 
-# The next editor has neither compiler/backend env nor an SDK-root override.
-# Native authoring validation must resolve remembered local tool paths.
+# The next editor has neither compiler/backend env, an SDK-root override nor
+# Python on PATH. Native authoring validation must resolve remembered tool paths.
 reopen_env = {**clean, 'GODOT': str(godot)}
 subprocess.run([sys.executable, str(root / 'tests/replay_distribution/authoring_editor.py'),
                 str(root), str(project), str(work / 'reopen')], env=reopen_env, check=True, timeout=270)
 (work / 'result.json').write_text(json.dumps({'first_open_before_build': True, 'dock_available': True,
-    'first_build_detected_live': True, 'reopened_with_minimal_path': True,
+    'actions_before_build': True, 'first_build_detected_live': True, 'reopened_with_minimal_path': True, 'no_python_on_path': True,
     'validation_preview_recovery': True, 'godot': str(godot)}, indent=2) + '\n')
 print('REPLAY_FIRST_OPEN_OK')

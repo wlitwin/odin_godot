@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Run a declared authoring action using the same request contract as the dock."""
+"""Run a project's own Python authoring worker for a declared `worker` action.
+
+The dock and run_action.gd start this entry point with a checked request; built-in
+open_scene and run_scene actions run in Godot and never reach it.
+"""
 from pathlib import Path
 import argparse
 import importlib.util
@@ -96,23 +100,14 @@ def run(args):
     project, framework = Path(args.project).resolve(), Path(args.framework).resolve()
     try:
         manifest = load_manifest(project)
-        if args.describe:
-            job.publish(ok=True, running=False, message='Authoring actions loaded.', issues=[], manifest=manifest)
-            return 0
-        raw = {'action': args.action} if getattr(args, 'action', None) else json.loads(Path(args.request).read_text())
-        action, request = normalize_request(project, manifest, raw)
+        action, request = normalize_request(project, manifest, json.loads(Path(args.request).read_text()))
+        if action['kind'] != 'worker':
+            raise ContractError('$request.action', 'Only worker actions run in Python. Run built-in actions from the dock or with run_action.gd.')
         ctx = WorkerContext(project, framework, args.godot, job, request)
-        if action['kind'] == 'run_scene':
-            ctx.build()
-            report = ctx.run_scene(action['scene'], timeout=action['timeout'])
-        elif action['kind'] == 'worker':
-            worker_path = project_file(project, manifest['worker'], 'worker', suffixes=('.py',))
-            sys.path.insert(0, str(worker_path.parent))
-            handler = module_at('_project_authoring', worker_path)
-            report = handler.run(ctx, action['id'], request['inputs'])
-        else:
-            raise ContractError('$request.action', 'Open-scene actions run in the editor.')
-        report = report_value(report)
+        worker_path = project_file(project, manifest['worker'], 'worker', suffixes=('.py',))
+        sys.path.insert(0, str(worker_path.parent))
+        handler = module_at('_project_authoring', worker_path)
+        report = report_value(handler.run(ctx, action['id'], request['inputs']))
         report['running'] = False
         report.setdefault('message', 'Completed.' if report['ok'] else 'Validation failed.')
         job.publish(**report)
@@ -137,10 +132,7 @@ def main():
     parser.add_argument('--framework', default=str(Path(__file__).resolve().parents[2]))
     parser.add_argument('--godot', default=os.environ.get('GODOT') or shutil.which('godot') or '')
     parser.add_argument('--result')
-    mode = parser.add_mutually_exclusive_group(required=True)
-    mode.add_argument('--describe', action='store_true')
-    mode.add_argument('--request')
-    mode.add_argument('--action', help='Run a declared action with its default inputs.')
+    parser.add_argument('--request', required=True, help='JSON such as {"action": "bake", "inputs": {}}.')
     args = parser.parse_args()
     if not args.result:
         args.result = str(Path(args.project) / '.godot/replay_authoring/jobs' / str(time.time_ns()) / 'result.json')

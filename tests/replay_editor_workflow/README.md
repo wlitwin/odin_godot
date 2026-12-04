@@ -14,3 +14,13 @@ and preservation, and run model/native/WASM regressions. Logs survive failures.
 recording → preview → correction command. Recording files are development artifacts
 under the project's user data directory; verification uses the existing recording
 CLI. This does not claim browser execution of native editor/Python jobs.
+
+`generic.sh` (the `replayauthoringeditor` check) covers the dock's built-in
+actions in a second project. `contracts_test.py` runs the dock's GDScript
+manifest and report checks and `replay/editor/manifest.py` over the same files
+and requests and requires the same answers. `generic_editor.py` then opens an
+editor whose PATH has no Python (`minimal_path.py`) and checks declared actions,
+validation, clickable issues, preview, a scene timeout and cancellation. It
+asserts that the dock started only the build entry point and Godot.
+`save_inputs.sh` (the `replaysaveinputs` check) covers saving and a project
+Python worker.

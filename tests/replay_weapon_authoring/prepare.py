@@ -13,9 +13,11 @@ for impl in implementations:
    subprocess.run([sys.executable,str(root/'tests/replay_scrapyard/prepare_baseline.py'),str(root.parent/'scrapyard'),str(project),str(root)],check=True)
   else:shutil.copytree(root/'examples/replay_scrapyard',project,ignore=shutil.ignore_patterns('.godot','bin','out','node_modules','*.gen.odin','*.uid','*.import','__pycache__'))
   p=project/'project.godot';text=p.read_text();text=re.sub(r'config/name="[^"]+"',f'config/name="weapon_authoring_{out.name}_{impl}_{variant}"',text);text=text.replace('config/custom_user_dir_name="replay_scrapyard"',f'config/custom_user_dir_name="weapon_authoring_{out.name}_{impl}_{variant}"');p.write_text(text)
-  # Framework installation is setup, before measuring the authored feature.
-  # Keep the installed sources in the snapshot so later unexpected edits fail.
-  subprocess.run([sys.executable,str(root/'replay/editor/install.py'),str(project)],check=True)
+  # Install the Replay authoring dock as the build does, before measuring the
+  # authored feature. Keep it in the snapshot so later unexpected edits fail.
+  if (project/'replay_authoring.json').is_file():
+   dock=project/'addons/replay_authoring';dock.mkdir(parents=True,exist_ok=True)
+   for source in [root/'replay/editor/plugin.cfg',*sorted((root/'replay/editor').glob('*.gd'))]:shutil.copy2(source,dock/source.name)
   before=snapshot(project);(base/'before.json').write_text(json.dumps(before,indent=2)+'\n')
   feature=base/'feature';feature.mkdir()
   if variant=='new':

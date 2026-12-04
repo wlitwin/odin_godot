@@ -101,6 +101,3 @@ examples/claimball/.clblogs/
 # Installed SDK and local exports for the offline starter.
 /examples/box3d_starter/addons/
 /examples/box3d_starter/exports/
-
-# Per-machine paths written by the Replay editor installer.
-/examples/replay_scrapyard/addons/replay_authoring/toolchain.json

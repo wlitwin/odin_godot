@@ -14,9 +14,9 @@ func find_plugin(node: Node) -> Node:
 func wait_job(plugin: Node) -> Dictionary:
 	await get_tree().process_frame
 	var deadline := Time.get_ticks_msec() + 180000
-	while (plugin.pid > 0 or not plugin.pending_request.is_empty()) and Time.get_ticks_msec() < deadline:
+	while (plugin.busy() or not plugin.pending_request.is_empty()) and Time.get_ticks_msec() < deadline:
 		await get_tree().create_timer(.05).timeout
-	assert(plugin.pid < 0 and plugin.pending_request.is_empty())
+	assert(not plugin.busy() and plugin.pending_request.is_empty())
 	return plugin.last_report
 
 func run() -> void:

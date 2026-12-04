@@ -11,11 +11,18 @@ Copy this directory's contents into a **new** project root containing the instal
 `addons/odin_godot` folder. The project includes its scene and pure gameplay model.
 
 You can open the copied installed starter before its first build. Its authoring
-dock is included, and reports that the first build is needed. Build through
+dock is included and lists its actions at once. Build through
 **Project → Tools → Build Odin Scripts**, or with the packaged helpers:
 
 ```sh
 SKIP_CORE=1 bash addons/odin_godot/build/build_scripts.sh .
+```
+
+On Windows, from a "x64 Native Tools Command Prompt for VS":
+
+```powershell
+powershell -ExecutionPolicy Bypass -File addons\odin_godot\build\build_scripts.ps1 `
+  -Root addons\odin_godot -Project . -SkipCore
 ```
 
 Open the project in Godot and run `main.tscn`. Arrows move; Space takes the center
@@ -68,12 +75,17 @@ your game.
 Edit `data/pickup.tres` in the Inspector to change pickup reach. The **Replay**
 dock offers **Save & Validate Pickup** and **Open Pickup Preview**. Run the
 preview scene with F6; its reach guide updates when you refresh the saved
-definition, and invalid edits leave the last valid preview visible. The first
-build supplies local tool paths to the included dock; it becomes usable without
-toggling the plugin or restarting the editor. No project-specific Python worker
-is needed. Checkout-based projects install the dock through the normal build.
-The authoring process tools currently target macOS/Linux with Python; the
-gameplay model and its exports remain platform-independent.
+definition, and invalid edits leave the last valid preview visible. Validation
+builds the scripts with the same helper as above, so it works as soon as the
+editor can find the Odin compiler: on PATH, or recorded by one build from your
+toolchain shell. Until then the dock shows the build's setup message. The dock
+runs inside the editor with Godot's own process APIs and starts no Python and
+no project-specific worker on any operating system. (On macOS and Linux the
+`build_scripts.sh` helper itself uses the Python 3 that its first run found.)
+Checkout-based projects install the dock through the normal build. To validate
+from a terminal or CI, run
+`godot --headless --path . --script res://addons/replay_authoring/run_action.gd -- --action validate`.
+See `addons/odin_godot/replay/editor/README.md` for the dock's contract.
 
 `entities/pickup.tscn` is the authored coin. Its `PickupDef` Resource is checked
 by one extractor in `scripts/pickup_def.odin`, shared by preview, validation and

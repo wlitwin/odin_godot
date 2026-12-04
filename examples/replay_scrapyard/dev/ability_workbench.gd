@@ -1,5 +1,7 @@
 extends Node
 
+const AuthoringJob=preload("res://addons/replay_authoring/job.gd")
+
 @export var ability:Resource
 var preview:Node
 var encounter:Node
@@ -7,13 +9,11 @@ var layer:CanvasLayer
 var message:Label
 var latency:OptionButton
 var selected:LineEdit
-var pid:int=-1
+# The running authoring action, or null. It runs the same declared actions as the Replay dock.
+var job:AuthoringJob
 var result_path:String=""
-var toolchain:Dictionary={}
-var clock:float=0
 
 func _ready():
-	toolchain=JSON.parse_string(FileAccess.get_file_as_string("res://addons/replay_authoring/toolchain.json"))
 	layer=CanvasLayer.new();layer.layer=5;add_child(layer)
 	var box:=VBoxContainer.new();box.position=Vector2(990,12);box.custom_minimum_size=Vector2(278,0);layer.add_child(box)
 	var title:=Label.new();title.text="Ability Authoring Workbench";box.add_child(title)
@@ -54,24 +54,17 @@ func export_recording():
 	if encounter==null or not encounter.export_recording():message.text="Start and stage an encounter first.";return
 	message.text="Export requested: user://workbench.rplrec"
 func run_job(action:String):
-	if pid>0:return
-	var base:=ProjectSettings.globalize_path("res://.godot/replay_authoring/jobs/workbench-%s"%Time.get_ticks_usec())
-	DirAccess.make_dir_recursive_absolute(base);result_path=base+"/result.json"
+	if job!=null:return
 	var inputs:Dictionary={"recording":ProjectSettings.globalize_path("user://workbench.rplrec")} if action=="verify" else {"definition":selected.text}
 	if action=="network":inputs["latency"]=latency.get_selected_id()
-	var request_path:=base+"/request.json"
-	var request:=FileAccess.open(request_path,FileAccess.WRITE)
-	request.store_string(JSON.stringify({"action":action,"inputs":inputs}));request.close()
-	var args:=PackedStringArray([str(toolchain.framework).path_join("replay/editor/worker.py"),"--project",ProjectSettings.globalize_path("res://"),"--framework",toolchain.framework,"--godot",OS.get_executable_path(),"--result",result_path,"--request",request_path])
-	pid=OS.create_process(toolchain.python,args);message.text="Starting "+action+"…"
+	job=AuthoringJob.new();job.begin({"action":action,"inputs":inputs});result_path=job.result_path
+	message.text=job.message
 func _process(_dt:float):
-	if pid>0 and FileAccess.file_exists(result_path):
-		var report:Dictionary=JSON.parse_string(FileAccess.get_file_as_string(result_path))
-		message.text=str(report.get("message","Working…"))
-		if report.has("details"):message.text+="\n"+str(report.details)
-		if not OS.is_process_running(pid):pid=-1
-	elif pid>0 and not OS.is_process_running(pid):pid=-1;message.text="Job stopped without a report. Inspect .godot/replay_authoring/jobs."
+	if job==null:return
+	if job.poll():message.text=job.message;return
+	message.text=str(job.report.message)
+	if job.report.has("details"):message.text+="\n"+str(job.report.details)
+	job=null
 func cancel_job():
-	if pid>0:
-		var file:=FileAccess.open(result_path.get_basename()+".cancel",FileAccess.WRITE);file.store_string("cancel")
+	if job!=null:job.cancel()
 func _exit_tree():cancel_job()

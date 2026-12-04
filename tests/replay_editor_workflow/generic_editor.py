@@ -1,4 +1,9 @@
-"""A second game uses only declared actions and the framework scene worker."""
+"""A second game uses only declared actions and the dock's built-in actions.
+
+The editor runs with a PATH that has no Python. The dock builds through
+build/build_scripts.sh, which reuses the interpreter its first build recorded,
+and runs validation scenes with Godot; it never starts Python itself.
+"""
 from pathlib import Path
 import json
 import os
@@ -7,6 +12,8 @@ import shutil
 import subprocess
 import sys
 import tempfile
+
+from minimal_path import without_python
 
 ROOT = Path(__file__).resolve().parents[2]
 work = Path(os.environ.get('REPLAY_GENERIC_OUT') or tempfile.mkdtemp(prefix='replay-generic-editor-')).resolve()
@@ -42,9 +49,23 @@ func _ready():
     await get_tree().process_frame
     get_tree().quit(0 if good else 1)
 ''')
+# A scene that never finishes exercises the scene timeout and cancellation.
+(project / 'stall.tscn').write_text('''[gd_scene load_steps=2 format=3]
+[ext_resource type="Script" path="res://stall.gd" id="1"]
+[node name="Stall" type="Node"]
+script=ExtResource("1")
+''')
+(project / 'stall.gd').write_text('''extends Node
+func _ready():
+    var record = FileAccess.open(OS.get_environment("REPLAY_AUTHORING_REPORT").get_base_dir().path_join("stall.pid"), FileAccess.WRITE)
+    record.store_string(str(OS.get_process_id()))
+    record.close()
+''')
 (project / 'replay_authoring.json').write_text(json.dumps({'version': 1, 'title': 'Orbit tools', 'actions': [
     {'id': 'check-orbit', 'label': 'Validate orbit', 'kind': 'run_scene', 'scene': 'res://validate.tscn'},
-    {'id': 'preview-orbit', 'label': 'Open orbit preview', 'kind': 'open_scene', 'scene': 'res://preview.tscn'}]}, indent=2))
+    {'id': 'preview-orbit', 'label': 'Open orbit preview', 'kind': 'open_scene', 'scene': 'res://preview.tscn'},
+    {'id': 'stall-briefly', 'label': 'Stall for two seconds', 'kind': 'run_scene', 'scene': 'res://stall.tscn', 'timeout': 2},
+    {'id': 'stall', 'label': 'Stall', 'kind': 'run_scene', 'scene': 'res://stall.tscn', 'timeout': 600}]}, indent=2))
 (project / 'project.godot').write_text('''config_version=5
 [application]
 config/name="Orbit authoring"
@@ -75,15 +96,25 @@ def run(name, command, environment):
 run('build', ['bash', ROOT / 'build/build_scripts.sh', project], env)
 run('import', [godot, '--headless', '--editor', '--path', project, '--quit-after', '120'], env)
 run('wait', [sys.executable, ROOT / 'tests/replay_comparison/wait_builds.py', project, work / 'wait.json'], env)
-# A GUI launch need not inherit the development shell. The worker must use
-# the saved compiler selection rather than introducing its own Nix fallback.
-gui_env = {k: v for k, v in env.items() if k not in ['ODIN', 'OLS', 'ODINFMT', 'EMCC', 'SGEN_BIN']}
-gui_env.update({'PATH': '/usr/bin:/bin:/usr/sbin:/sbin', 'GENERIC_AUTHORING_CHECK': '1'})
+# A GUI launch need not inherit the development shell, and the dock must not
+# need Python: the editor's PATH has neither Odin nor Python. The build uses
+# the compiler and interpreter its first build recorded.
+gui_env = {k: v for k, v in env.items() if k not in ['ODIN', 'OLS', 'ODINFMT', 'EMCC', 'SGEN_BIN', 'ODIN_GODOT_PYTHON']}
+gui_env.update({'PATH': without_python(work / 'path'), 'GENERIC_AUTHORING_CHECK': '1'})
 assert shutil.which('odin', path=gui_env['PATH']) is None
 text = run('editor', [godot, '--headless', '--editor', '--path', project], gui_env)
 assert 'REPLAY_GENERIC_AUTHORING_OK' in text
+# Timed-out and cancelled validation processes are gone, not left running.
+stopped = sorted((project / '.godot/replay_authoring/jobs').glob('stall*/stall.pid'))
+assert len(stopped) == 2, stopped
+for record in stopped:
+    try:
+        os.kill(int(record.read_text()), 0)
+    except ProcessLookupError:
+        continue
+    raise AssertionError('validation process survived: ' + str(record))
 (work / 'report.json').write_text(json.dumps({'declared_actions_only': True, 'no_status_poll': True,
-    'default_scene_worker': True, 'saved_toolchain': True, 'clickable_issue': True,
+    'built_in_scene_action': True, 'saved_toolchain': True, 'no_python_on_path': True, 'clickable_issue': True,
     'validation_without_baked_status': True, 'preview_without_worker': True,
-    'unsaved_tracking': True}, indent=2) + '\n')
+    'scene_timeout': True, 'cancellation': True, 'unsaved_tracking': True}, indent=2) + '\n')
 print('REPLAY_GENERIC_AUTHORING_OK')

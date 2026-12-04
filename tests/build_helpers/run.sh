@@ -154,6 +154,50 @@ if find "$OUT_DIR" -type d -name '.libfixture.build.*' -print -quit | grep -q .;
 fi
 echo "  ok  Bash cache invalidation, failure recovery, stale cleanup, and concurrent publish"
 
+# A project that declares replay_authoring.json receives the Replay authoring
+# dock's plugin.cfg and GDScript files. A rebuild leaves unchanged files alone,
+# so an open editor keeps its plugin, and refreshes changed ones.
+dock_fixture() {
+    mkdir -p "$1/replay/editor" "$2"
+    printf '[plugin]\n' >"$1/replay/editor/plugin.cfg"
+    printf 'extends EditorPlugin\n' >"$1/replay/editor/plugin.gd"
+    printf 'extends RefCounted\n' >"$1/replay/editor/job.gd"
+    printf 'not part of the dock\n' >"$1/replay/editor/worker.py"
+    printf '{"version": 1}\n' >"$2/replay_authoring.json"
+}
+dock_installed() {
+    local name
+    for name in plugin.cfg plugin.gd job.gd; do
+        cmp -s "$1/replay/editor/$name" "$2/addons/replay_authoring/$name" || fail "$3 did not install $name"
+    done
+    [[ ! -e "$2/addons/replay_authoring/worker.py" ]] || fail "$3 installed a Python file into the dock"
+}
+dock_age() {
+    touch -t 200001010000 "$1/addons/replay_authoring/plugin.gd"
+    touch -t 200101010000 "$WORK/dock-reference"
+    printf 'extends RefCounted # changed\n' >"$2/replay/editor/job.gd"
+}
+dock_refreshed() {
+    [[ "$1/addons/replay_authoring/plugin.gd" -ot "$WORK/dock-reference" ]] || fail "$3 rewrote an unchanged dock file"
+    cmp -s "$2/replay/editor/job.gd" "$1/addons/replay_authoring/job.gd" || fail "$3 did not refresh a changed dock file"
+}
+DOCK_ROOT="$WORK/dock-root"
+DOCK_PROJ="$WORK/dock-project"
+dock_fixture "$DOCK_ROOT" "$DOCK_PROJ"
+# The project has no scripts, so each build stops after installing the dock.
+dock_build() {
+    if ODIN_GODOT_ROOT="$DOCK_ROOT" bash "$REPO_ROOT/build/build_scripts.sh" "$DOCK_PROJ" >"$WORK/dock-build.log" 2>&1; then
+        fail "a project without scripts built"
+    fi
+    grep -q 'no Odin scripts found' "$WORK/dock-build.log" || fail "Bash dock install did not reach the scripts check"
+}
+dock_build
+dock_installed "$DOCK_ROOT" "$DOCK_PROJ" Bash
+dock_age "$DOCK_PROJ" "$DOCK_ROOT"
+dock_build
+dock_refreshed "$DOCK_PROJ" "$DOCK_ROOT" Bash
+echo "  ok  Bash Replay authoring dock install"
+
 # PowerShell Core runs cross-platform, so this drives the real Windows helper rather
 # than asserting textual similarity. Set POWERSHELL explicitly in CI if its command has
 # a nonstandard name. A host without PowerShell reports a skip but keeps the Bash gate.
@@ -182,6 +226,7 @@ printf 'package decl\n' >"$PS_ROOT/decl/schema.odin"
 printf 'package core\n' >"$PS_ROOT/core/main.odin"
 printf 'package game\n' >"$PS_PROJ/scripts/main.odin"
 printf 'package zeta\n' >"$PS_PROJ/modules/zeta/main.odin"
+dock_fixture "$PS_ROOT" "$PS_PROJ"
 PS_SCRIPT="$REPO_ROOT/build/build_scripts.ps1"
 export ODIN_GODOT_TOOL_CACHE_DIR="$PS_CACHE"
 unset SGEN_BIN
@@ -209,7 +254,10 @@ if [[ ! -f "$PS_PROJ/bin/libodinscripts.dll" ]]; then
 fi
 [[ ! -e "$PS_PROJ/bin/libodinscripts.pdb" ]] || fail "PowerShell retained stale PDB symbols"
 [[ "$(grep -c 'scriptgen|' "$LOG")" == "1" ]] || fail "PowerShell first run did not build scriptgen once"
+dock_installed "$PS_ROOT" "$PS_PROJ" PowerShell
+dock_age "$PS_PROJ" "$PS_ROOT"
 run_ps_ok "$WORK/ps-hit.log" -SkipCore -SkipModules
+dock_refreshed "$PS_PROJ" "$PS_ROOT" PowerShell
 [[ "$(grep -c 'scriptgen|' "$LOG")" == "1" ]] || fail "PowerShell identical inputs rebuilt scriptgen"
 grep -q 'scriptgen cache hit' "$WORK/ps-hit.log" || fail "PowerShell cache hit was not reported"
 
@@ -286,5 +334,5 @@ if find "$PS_PROJ/bin" -type d -name '.libodinscripts.build.*' -print -quit | gr
     fail "PowerShell concurrent publish left stages"
 fi
 
-echo "  ok  PowerShell cache invalidation, failure recovery, modules, flags, stale cleanup, and concurrent publish"
+echo "  ok  PowerShell cache invalidation, failure recovery, modules, flags, stale cleanup, concurrent publish, and dock install"
 echo "BUILD_HELPERS_OK"

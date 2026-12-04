@@ -1,6 +1,13 @@
-"""Bounded, cancellable local authoring jobs. No shell command interpolation."""
+"""Bounded, cancellable local authoring jobs. No shell command interpolation.
+
+Project Python workers use these jobs. Ending a job ends its whole POSIX process
+group, so workers that start processes run on macOS and Linux only; the dock's
+built-in actions run in Godot on every platform.
+"""
 from pathlib import Path
 import json,os,signal,subprocess,time
+
+UNSUPPORTED='Project Python workers start processes in POSIX process groups, which Windows does not provide. Use run_scene actions there; they run in Godot.'
 
 class Cancelled(RuntimeError):pass
 class Job:
@@ -12,6 +19,7 @@ class Job:
         temp=self.result.with_suffix('.pending');temp.write_text(json.dumps(values,indent=2)+'\n');temp.replace(self.result)
     def progress(self,message):self.publish(ok=False,running=True,message=message,issues=[])
     def run(self,argv,*,cwd=None,env=None,timeout=120,check=True,label='job'):
+        if os.name!='posix':raise RuntimeError(UNSUPPORTED)
         if self.cancel.exists():raise Cancelled('Cancelled')
         path=self.result.parent/f'{len(self.logs):02d}-{label}.log';self.logs.append(str(path))
         started=time.monotonic()

@@ -24,6 +24,16 @@ builds an actual browser export; Chrome executes the offline starter and capture
 a screenshot. A WASM type-check is additional evidence, not a replacement for that
 browser run.
 
+The starter's authoring dock is checked without Python on PATH: `first_open.py`
+opens the copied starter before any build and requires its declared actions at
+once and a setup failure from validation, builds once from the toolchain shell
+while that editor stays open, then requires validation to pass. It reopens the
+editor for the invalid/clickable/recovery/preview workflow, and runs the same
+validate action from the command line with `run_action.gd`. The editors and that
+command get a PATH made by `tests/replay_editor_workflow/minimal_path.py`: the
+system tool directories without any Python. The build helper still uses the
+Python 3 its first build recorded.
+
 The gate verifies every packaged Replay source against its snapshot, checks source
 directories' `.gdignore` files, and rejects original-checkout paths in consumer Odin
 sources. The source repository is used only by the external test driver/reporting,

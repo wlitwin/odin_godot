@@ -13,15 +13,20 @@ func find_plugin(node: Node) -> EditorPlugin:
 		if found != null:return found
 	return null
 
+func report_at(path: String) -> Dictionary:
+	if not FileAccess.file_exists(path):return {}
+	var value: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	return value if value is Dictionary else {}
+
 func settle() -> void:
 	for frame in 3:await get_tree().process_frame
 
 func wait_job() -> Dictionary:
 	var deadline := Time.get_ticks_msec() + 30000
 	await settle()
-	while (plugin.pid > 0 or not plugin.pending_request.is_empty()) and Time.get_ticks_msec() < deadline:
+	while (plugin.busy() or not plugin.pending_request.is_empty()) and Time.get_ticks_msec() < deadline:
 		await get_tree().create_timer(.05).timeout
-	assert(plugin.pid < 0 and plugin.pending_request.is_empty(), "editor job deadline")
+	assert(not plugin.busy() and plugin.pending_request.is_empty(), "editor job deadline")
 	while EditorInterface.get_resource_filesystem().is_scanning() and Time.get_ticks_msec() < deadline:
 		await get_tree().create_timer(.05).timeout
 	assert(not EditorInterface.get_resource_filesystem().is_scanning(), "filesystem deadline")
@@ -140,7 +145,7 @@ func run() -> void:
 	assert(DirAccess.make_dir_absolute("res://closed.tscn") == OK)
 	print("EXPECTED_CLOSED_SCENE_SAVE_FAILURE_BEGIN")
 	plugin._start("bake")
-	assert(plugin.pid < 0 and plugin.pending_request.is_empty())
+	assert(not plugin.busy() and plugin.pending_request.is_empty())
 	var closed_failure: Dictionary = plugin.last_report
 	assert(DirAccess.remove_absolute("res://closed.tscn") == OK)
 	assert(DirAccess.rename_absolute("res://closed.tscn.saved", "res://closed.tscn") == OK)
@@ -220,7 +225,7 @@ func run() -> void:
 	edit(second, "amount", 23)
 	print("EXPECTED_RESOURCE_SAVE_FAILURE_BEGIN")
 	plugin._start("bake")
-	assert(plugin.pid < 0 and plugin.pending_request.is_empty())
+	assert(not plugin.busy() and plugin.pending_request.is_empty())
 	var failed: Dictionary = plugin.last_report
 	assert(DirAccess.remove_absolute(second.resource_path) == OK)
 	assert(DirAccess.rename_absolute(second.resource_path + ".saved", second.resource_path) == OK)
@@ -251,7 +256,7 @@ func run() -> void:
 	assert(DirAccess.make_dir_absolute("res://main.tscn") == OK)
 	print("EXPECTED_SCENE_SAVE_FAILURE_BEGIN")
 	plugin._start("bake")
-	assert(plugin.pid < 0 and plugin.pending_request.is_empty())
+	assert(not plugin.busy() and plugin.pending_request.is_empty())
 	var scene_failed: Dictionary = plugin.last_report
 	assert(DirAccess.remove_absolute("res://main.tscn") == OK)
 	assert(DirAccess.rename_absolute("res://main.tscn.saved", "res://main.tscn") == OK)
@@ -316,9 +321,9 @@ func run() -> void:
 	FileAccess.open("res://.godot/hold_worker", FileAccess.WRITE).store_string("hold")
 	plugin._start("bake")
 	var deadline := Time.get_ticks_msec() + 10000
-	while not plugin._json(plugin.result_path).get("running", false) and Time.get_ticks_msec() < deadline:
+	while not report_at(plugin.result_path).get("running", false) and Time.get_ticks_msec() < deadline:
 		await get_tree().create_timer(.05).timeout
-	assert(plugin._json(plugin.result_path).get("running", false), "worker read snapshot")
+	assert(report_at(plugin.result_path).get("running", false), "worker read snapshot")
 	assert(plugin.status.text != "Content: current", "running work is labelled as checking saved inputs")
 	edit(second, "amount", 24)
 	DirAccess.remove_absolute("res://.godot/hold_worker")
@@ -347,7 +352,7 @@ func run() -> void:
 	assert(plugin.pending_request.get("action") == "bake")
 	plugin._cancel()
 	await wait_job()
-	assert(plugin.pending_request.is_empty() and plugin.pid < 0)
+	assert(plugin.pending_request.is_empty() and not plugin.busy())
 	assert("amount = 25" in FileAccess.get_file_as_string("res://second.tres"))
 	assert(EditorInterface.is_object_edited(second))
 	plugin._start("bake")
@@ -366,11 +371,11 @@ func run() -> void:
 	plugin.controls["latency"].select(1)
 	plugin.controls["name"].text = "later edit"
 	var captured := await wait_job()
-	# Godot's JSON reader represents numbers as floats; the request writer and
-	# Python worker still validate the declared integer choice value (80, not 0).
+	# Godot's JSON reader represents numbers as floats; the dock and the Python
+	# worker both check the declared integer choice value (80, not index 0).
 	var expected := {"definition": "res://first.tres", "latency": 80.0, "name": "first draft"}
 	assert(captured.ok and captured.request.inputs == expected, str(captured))
-	assert(plugin._json(plugin.result_path.get_base_dir() + "/request.json").inputs == expected)
+	assert(report_at(plugin.result_path.get_base_dir() + "/request.json").inputs == expected)
 	var calls: Array = JSON.parse_string(FileAccess.get_file_as_string("res://.godot/invocations.json"))
 	var before_calls := calls.size()
 	FileAccess.open("res://.godot/hold_status", FileAccess.WRITE).store_string("hold")

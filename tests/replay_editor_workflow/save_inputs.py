@@ -33,7 +33,11 @@ enabled=PackedStringArray("res://addons/replay_authoring/plugin.cfg", "res://add
         {"id": "validate", "label": "Validate", "kind": "worker", "inputs": ["definition", "latency", "name"]},
         {"id": "bake", "label": "Bake", "kind": "worker", "inputs": ["definition", "latency", "name"]},
         {"id": "status", "label": "Status", "kind": "worker", "save": False}]}))
-subprocess.run([sys.executable, str(ROOT / "replay/editor/install.py"), str(work)], check=True)
+# The project has no Odin scripts to build, so install the dock directly.
+installed = work / "addons/replay_authoring"
+installed.mkdir(parents=True)
+for source in [ROOT / "replay/editor/plugin.cfg", *sorted((ROOT / "replay/editor").glob("*.gd"))]:
+    shutil.copy2(source, installed / source.name)
 (work / "value.gd").write_text('''@tool
 extends Resource
 @export var amount: int = 0
@@ -104,7 +108,7 @@ for phase in ("import", "editor"):
     log_path = work / (phase + ".log")
     with log_path.open("w") as log:
         try:
-            result = subprocess.run(command, env=os.environ | {"REPLAY_SAVE_CHECK": "1" if phase == "editor" else "0"},
+            result = subprocess.run(command, env=os.environ | {"REPLAY_SAVE_CHECK": "1" if phase == "editor" else "0", "ODIN_GODOT_ROOT": str(ROOT)},
                                     stdout=log, stderr=subprocess.STDOUT, timeout=120)
         except subprocess.TimeoutExpired:
             print(log_path.read_text(errors="replace")[-8000:])

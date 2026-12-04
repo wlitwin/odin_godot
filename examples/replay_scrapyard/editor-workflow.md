@@ -11,10 +11,15 @@ their gameplay values into the catalog used by runs and headless tests.
 
 Build/import the project normally. `replay_authoring.json` opts into installation
 of the Replay Authoring addon, enabled in this project's `project.godot`.
-The worker needs Python plus the Odin development toolchain; Nix is a fallback
-when Odin is not on PATH. The editor shows job progress while remaining responsive.
-Native authoring/testing jobs target macOS/Linux; they are development tools, not
-browser gameplay services.
+Scrapyard's actions, apart from opening the workbench, run its own Python worker,
+`tools/authoring.py`, so they need Python 3 and the Odin development toolchain.
+The dock uses the compiler and interpreter recorded by the last build from your
+toolchain shell when the editor's PATH lacks them. The editor shows job progress
+while remaining responsive. These jobs start processes in POSIX process groups,
+so they run on macOS and Linux; they are development tools, not browser gameplay
+services. A project that needs only validation scenes can declare `run_scene`
+actions instead, which run in Godot without Python on every platform; see the
+[authoring tools reference](../../replay/editor/README.md).
 
 <a id="the-accepted-first-milestone"></a>
 
@@ -100,14 +105,17 @@ starting check, not evidence for rules that have not been implemented.
 
 ## Commands and boundaries
 
-`replay_authoring.json` declares the dock's actions and inputs. The framework's
-`replay/editor/worker.py` entry point runs them, using `tools/authoring.py` for
-Scrapyard-specific policy. Results/logs stay under `.godot/replay_authoring/jobs`.
-From the project directory, run the shared worker with `--action validate` or
-`--request request.json`, plus `--godot` when Godot is not on PATH. A request such
-as `{"action":"network","inputs":{"latency":150}}` uses the manifest's default
-definition. `--project`, `--framework` and `--result` remain available for CI.
-Generated draft `scenario.py` scripts use this same request contract. Direct catalog
+`replay_authoring.json` declares the dock's actions and inputs. The dock, the F6
+workbench and the command line share one runner, which checks each request and
+starts the framework's `replay/editor/worker.py`; that entry point loads
+`tools/authoring.py` for Scrapyard-specific policy. Results/logs stay under
+`.godot/replay_authoring/jobs`. From the project directory, run an action with
+`"$GODOT" --headless --path . --script res://addons/replay_authoring/run_action.gd -- --action validate`,
+or pass `--request request.json` instead of `--action`. A request such as
+`{"action":"network","inputs":{"latency":150}}` uses the manifest's default
+definition, and `--result` chooses the report path. Generated draft `scenario.py`
+scripts call `worker.py --request` directly with this same request contract;
+`worker.py` checks it again before loading the policy. Direct catalog
 checks remain `python3 tools/stock.py --check`; rebaking requires Godot and a current
 compiled extractor.
 

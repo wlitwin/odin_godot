@@ -40,6 +40,18 @@ fi
 BOX3D_RUNTIME_DIR="$(dirname "$CORE_DLL")"
 case "$DLL_EXT" in dylib) BUILD_TARGET=macos ;; so) BUILD_TARGET=linux ;; dll) BUILD_TARGET=windows ;; esac
 
+# A project that declares replay_authoring.json gets the Replay authoring dock,
+# copied before compilation so a broken first script cannot hide its actions.
+# Unchanged files are left alone so an open editor keeps its loaded plugin.
+# (Mirrored in build/build_scripts.ps1.)
+if [[ -f "$PROJ/replay_authoring.json" ]]; then
+    mkdir -p "$PROJ/addons/replay_authoring"
+    for authoring_file in "$ROOT/replay/editor/plugin.cfg" "$ROOT/replay/editor/"*.gd; do
+        authoring_target="$PROJ/addons/replay_authoring/$(basename "$authoring_file")"
+        cmp -s "$authoring_file" "$authoring_target" || cp -f "$authoring_file" "$authoring_target"
+    done
+fi
+
 # Actionable failure when there are no scripts to compile (the #1 first-run snag): odin_godot
 # ships the engine CORE prebuilt — your .odin gameplay scripts are YOURS and live in a
 # scripts/ folder you create. Point the user at the bundled starter (which also carries the
@@ -55,13 +67,8 @@ if [ ! -d "$SCRIPTS" ] || [ -z "$(ls "$SCRIPTS"/*.odin 2>/dev/null)" ]; then
     echo "  (in the addon, the template is at addons/odin_godot/template/ — see its README.md)" >&2
     exit 1
 fi
-odin_gd_toolchain_resolve "$PROJ" "$BUILD_TARGET"
 
-# Install authoring support before compilation so a broken first script does not
-# prevent the editor from discovering its validation actions and toolchain.
-if [[ -f "$PROJ/replay_authoring.json" ]]; then
-    python3 "$ROOT/replay/editor/install.py" "$PROJ"
-fi
+odin_gd_toolchain_resolve "$PROJ" "$BUILD_TARGET"
 
 # 1. Build the codegen preprocessor itself — to a writable TEMP dir, NOT into the addon
 #    (see build_scriptgen in build/common.sh; SGEN_BIN env reuses a prebuilt one).

@@ -25,8 +25,11 @@ SKIP_CORE=1 bash "$addon/build/build_scripts.sh" "$project" >"$work/consumer-bui
 python3 "$ROOT/tests/replay_comparison/wait_builds.py" "$project" "$work/wait.json"
 SKIP_CORE=1 bash "$addon/build/build_scripts.sh" "$project" >"$work/consumer-final-build.log" 2>&1
 python3 "$ROOT/tests/replay_distribution/authoring_editor.py" "$ROOT" "$project" "$work/authoring-editor"
-[[ -f "$addon/replay/editor/worker.py" && -f "$project/replay_authoring.json" && -f "$project/data/pickup.tres" ]]
-python3 "$addon/replay/editor/worker.py" --project "$project" --framework "$addon" --godot "$GODOT" --result "$work/authoring-validation/result.json" --action validate >"$work/authoring-validation.log" 2>&1
+[[ -f "$project/addons/replay_authoring/run_action.gd" && -f "$project/replay_authoring.json" && -f "$project/data/pickup.tres" ]]
+# The command-line form of the dock's validate action needs no Python on PATH.
+no_python_path="$(python3 "$ROOT/tests/replay_editor_workflow/minimal_path.py" "$work/no-python-path")"
+PATH="$no_python_path" "$GODOT" --headless --path "$project" --script res://addons/replay_authoring/run_action.gd -- --action validate --result "$work/authoring-validation/result.json" >"$work/authoring-validation.log" 2>&1
+python3 -c 'import json,sys; report=json.load(open(sys.argv[1])); assert report["ok"] and len(report["logs"]) == 2, report' "$work/authoring-validation/result.json"
 REPLAY_STARTER_ROLE=solo "$GODOT" --headless --audio-driver Dummy --max-fps 60 --quit-after 600 --path "$project" --script authoring_probe.gd >"$work/authoring-runtime.log" 2>&1
 rg -q REPLAY_STARTER_AUTHORING_OK "$work/authoring-runtime.log"
 REPLAY_STARTER_ROLE=solo "$GODOT" --headless --audio-driver Dummy --max-fps 60 --path "$project" --script driver.gd >"$work/solo.log" 2>&1

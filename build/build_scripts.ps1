@@ -55,6 +55,25 @@ $projAbs = (Resolve-Path $Project).Path
 $rootAbs = (Resolve-Path $Root).Path
 Set-Location -LiteralPath $projAbs
 
+# A project that declares replay_authoring.json gets the Replay authoring dock,
+# copied before compilation so a broken first script cannot hide its actions.
+# Unchanged files are left alone so an open editor keeps its loaded plugin.
+# (Mirrors build/build_scripts.sh.)
+if (Test-Path -LiteralPath (Join-Path $projAbs "replay_authoring.json") -PathType Leaf) {
+    $authoringSource = Join-Path $rootAbs "replay/editor"
+    $authoringTarget = Join-Path $projAbs "addons/replay_authoring"
+    New-Item -ItemType Directory -Force -Path $authoringTarget | Out-Null
+    $authoringFiles = @(Get-Item -LiteralPath (Join-Path $authoringSource "plugin.cfg")) +
+        @(Get-ChildItem -LiteralPath $authoringSource -Filter "*.gd" -File)
+    foreach ($authoringFile in $authoringFiles) {
+        $authoringCopy = Join-Path $authoringTarget $authoringFile.Name
+        if (-not (Test-Path -LiteralPath $authoringCopy -PathType Leaf) -or
+            (Get-FileHash -LiteralPath $authoringFile.FullName).Hash -ne (Get-FileHash -LiteralPath $authoringCopy).Hash) {
+            Copy-Item -LiteralPath $authoringFile.FullName -Destination $authoringCopy -Force
+        }
+    }
+}
+
 # Same disposable local cache as the Bash build and editor resolver. Native
 # Windows setup does not need Python just to remember the compiler.
 $toolchainDirectory = Join-Path $projAbs ".godot/odin_godot/toolchain"
