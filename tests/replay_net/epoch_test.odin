@@ -1,6 +1,7 @@
 package replay_net_test
 
 import "core:testing"
+import r "godot:replay"
 import net "godot:replay/net"
 import tr "godot:replay/transport"
 import sc "godot:replay/schema"
@@ -35,7 +36,7 @@ opt_in_epoch_query_joins_newer_direct_host_without_relaxing_running_epoch :: pro
     testing.expect_value(t, c.cfg.epoch, u64(9))
     testing.expect_value(t, c.timeline.epoch, u64(9))
     testing.expect_value(t, c.journal.epoch, u64(9))
-    testing.expect(t, c.has_world && c.seat > 0 && !c.epoch_query_pending)
+    testing.expect(t, c.has_world && net.client_seat(c) != r.NO_SEAT && !c.epoch_query_pending)
     testing.expect_value(t, net.client_discover_epoch(c, {0 = 92}), net.Error.Wrong_Phase)
     // Ordinary gameplay remains scoped to the admitted epoch.
     packet: [1024]u8

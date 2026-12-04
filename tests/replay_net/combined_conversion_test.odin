@@ -16,7 +16,7 @@ combined_model :: proc() -> net.Model(Expanded_World, Control, Combined_Action, 
             return w.definition == 7 && state_valid(w.original)
         }, action_valid = proc(a: Combined_Action) -> bool {
             return a.tag == 9 && action_valid(a.old)
-        }, action = proc(_: ^Expanded_World, _: u16, _: Combined_Action, _: ^r.Step(Event)) -> bool {
+        }, action = proc(_: ^Expanded_World, _: r.Seat, _: Combined_Action, _: ^r.Step(Event)) -> bool {
             panic("archive only")
         }}
 }

@@ -306,7 +306,7 @@ receive :: proc(c: ^Comms, from: tr.Peer_Id, channel: tr.Channel, bytes: []u8) {
     } else {
         #partial switch p.kind {
         case .Ack:
-            if p.delivery != (Delivery{}) || p.request == 0 || p.result > .Scope_Changed {
+            if p.delivery != (Wire_Delivery{}) || p.request == 0 || p.result > .Scope_Changed {
                 c.rejected += 1
                 return
             }
@@ -334,7 +334,14 @@ receive :: proc(c: ^Comms, from: tr.Peer_Id, channel: tr.Channel, bytes: []u8) {
                 return
             }
 
-            record(c, p.delivery)
+            delivery, known := delivery_from_wire(p.delivery)
+
+            if !known {
+                c.rejected += 1
+                return
+            }
+
+            record(c, delivery)
         case:
             c.rejected += 1
         }
@@ -388,7 +395,8 @@ frame :: proc(c: ^Comms) {
                     break
                 }
 
-                if send(c, &peer, Packet{kind = .Deliver, delivery = peer.queue[peer.head]}) != .Sent {
+                if send(c, &peer, Packet{kind = .Deliver, delivery = delivery_to_wire(peer.queue[peer.head])}) !=
+                   .Sent {
                     break
                 }
 

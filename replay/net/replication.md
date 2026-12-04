@@ -28,7 +28,8 @@ model.replication = net.Replication(World, Control, Event, SEATS){
 ok)`. Remove absent members from active storage and clear their payload, presence
 and lifetime fields according to the game's representation. The callback controls
 which held inputs are public too; filtering only entity state can still reveal
-hidden controls. A recipient has a validated seat or spectator status, never a
+hidden controls. A recipient has a validated `r.Seat` below the model's seat
+count, or spectator status with `r.NO_SEAT`, never a
 client-supplied visibility mask. Store team/visibility permissions in replayable
 state if they affect historical decisions.
 

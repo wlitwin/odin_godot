@@ -1,6 +1,7 @@
 package replay_comms_test
 import "core:testing"
 import "core:reflect"
+import r "godot:replay"
 import co "godot:replay/comms"
 import tr "godot:replay/transport"
 import sc "godot:replay/schema"
@@ -17,8 +18,17 @@ Wire_Kind :: enum u8 {
     Deliver,
 }
 
+// The wire numbers an entry's seat from 1, with 0 for none.
+Wire_Entry :: struct {
+    id:       co.Id,
+    seat:     u16,
+    identity: [32]u8,
+    name:     lb.Name,
+    value:    co.Payload,
+}
+
 Wire_Delivery :: struct {
-    entry:      co.Entry,
+    entry:      Wire_Entry,
     historical: bool,
 }
 
@@ -49,18 +59,19 @@ Fixture :: struct {
 HOST :: co.Binding {
     peer = 1,
     generation = 11,
-    seat = 1,
+    seat = 0,
     identity = {0 = 1},
 }
 GUEST :: co.Binding {
     peer = 2,
     generation = 22,
-    seat = 2,
+    seat = 1,
     identity = {0 = 2},
 }
 OBSERVER :: co.Binding {
     peer = 3,
     generation = 33,
+    seat = r.NO_SEAT,
     identity = {0 = 3},
     spectator = true,
 }
@@ -155,7 +166,7 @@ ordered_echo_markers_and_generation_rebinding :: proc(t: ^testing.T) {
         testing.expect_value(t, chat.line_count, 2)
         testing.expect(t, reflect.equal(chat.lines[:2], f.chat[0].lines[:2], true))
         marker, ok := co.poll_marker(&chat)
-        testing.expect(t, ok && marker.seat == 2 && marker.value.position == ([3]f32{330, 210, 0}))
+        testing.expect(t, ok && marker.seat == 1 && marker.value.position == ([3]f32{330, 210, 0}))
         _, again := co.poll_marker(&chat)
         testing.expect(t, !again)
     }
@@ -277,7 +288,7 @@ backpressure_is_atomic_and_rate_limit_is_per_sender :: proc(t: ^testing.T) {
         step(&f)
     }
 
-    testing.expect(t, f.chat[0].lines[f.chat[0].line_count - 1].seat == 2)
+    testing.expect(t, f.chat[0].lines[f.chat[0].line_count - 1].seat == 1)
 }
 
 @(test)
@@ -390,7 +401,7 @@ observer_names_are_captured_per_submission_without_changing_identity_or_permissi
     for &chat in f.chat {
         testing.expect_value(t, chat.line_count, 1)
         entry := chat.lines[0]
-        testing.expect(t, entry.name == first && entry.identity == OBSERVER.identity && entry.seat == 0)
+        testing.expect(t, entry.name == first && entry.identity == OBSERVER.identity && entry.seat == r.NO_SEAT)
     }
 
     testing.expect_value(t, co.mark(&f.chat[2], 1, {1, 2, 0}), co.Result.Permission)

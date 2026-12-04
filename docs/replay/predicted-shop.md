@@ -16,9 +16,10 @@ import net "godot:replay/net"
 import shop "../shop"
 
 World :: struct {
-    stock:             shop.Stock,
-    bags:              [2]shop.Bag,
-    connected, buyers: u8,
+    stock:     shop.Stock,
+    bags:      [2]shop.Bag,
+    connected: r.Seats,
+    buyers:    u8,
 }
 
 initial :: proc(solo: bool) -> World {
@@ -34,7 +35,7 @@ initial :: proc(solo: bool) -> World {
     return w
 }
 
-model :: proc() -> net.Model(World, u8, bool, u16, 2) {
+model :: proc() -> net.Model(World, u8, bool, r.Seat, 2) {
     return {step = step, action = purchase, action_valid = proc(a: bool) -> bool {
             return a
         }, control_valid = proc(c: u8) -> bool {
@@ -44,29 +45,30 @@ model :: proc() -> net.Model(World, u8, bool, u16, 2) {
         }, state_valid = valid}
 }
 
-step :: proc(w: ^World, _: [2]u8, joins, leaves: u64, _: ^r.Step(u16)) {
-    w.connected = (w.connected | u8(joins)) & ~u8(leaves)
+step :: proc(w: ^World, _: [2]u8, joins, leaves: r.Seats, _: ^r.Step(r.Seat)) {
+    w.connected += joins
+    w.connected -= leaves
 }
 
 // Event key of a sale. The buying seat is the event source, and one accepted
 // request sells at most one torch.
 SALE_KEY :: 1
 
-purchase :: proc(w: ^World, seat: u16, use: bool, ctx: ^r.Step(u16)) -> bool {
-    if !use || seat < 1 || seat > u16(w.buyers) || w.connected & (1 << uint(seat - 1)) == 0 {
+purchase :: proc(w: ^World, seat: r.Seat, use: bool, ctx: ^r.Step(r.Seat)) -> bool {
+    if !use || seat not_in w.connected {
         return false
     }
 
-    if !shop.buy(&w.stock, &w.bags[seat - 1]) {
+    if !shop.buy(&w.stock, &w.bags[seat]) {
         return false
     }
 
-    r.emit(ctx, source = u64(seat), key = SALE_KEY, value = seat)
+    r.emit(ctx, source = r.seat_source(seat), key = SALE_KEY, value = seat)
     return true
 }
 
 valid :: proc(w: World) -> bool {
-    if w.buyers < 1 || w.buyers > 2 || w.stock.price != 1 || w.connected >= (1 << uint(w.buyers)) {
+    if w.buyers < 1 || w.buyers > 2 || w.stock.price != 1 || w.connected - r.seats_below(int(w.buyers)) != {} {
         return false
     }
 
@@ -84,9 +86,9 @@ valid :: proc(w: World) -> bool {
 }
 ```
 
-Read the model's type arguments from left to right. The state is `World`, the tick control is a `u8`, the discrete action is a `bool`, the event payload is a `u16` buyer seat, and the model has two seat slots. The shop has no continuous movement, so zero is its only valid tick control. A click is a discrete action. Holding the last control between ticks can never buy another torch.
+Read the model's type arguments from left to right. The state is `World`, the tick control is a `u8`, the discrete action is a `bool`, the event payload is the buyer's `r.Seat`, and the model has two seats. The shop has no continuous movement, so zero is its only valid tick control. A click is a discrete action. Holding the last control between ticks can never buy another torch.
 
-When the session seats or removes players, `step` updates their membership bits. `purchase` checks that the request is valid and the issuing seat can act. A successful `shop.buy` changes stock and bag in the same World. Only then does `r.emit` record a sale occurrence. The `source` (the buying seat) and `key` (`SALE_KEY`) supplied to `emit` identify the occurrence within its simulation tick. They stay reproducible when the tick runs again.
+Seats count from 0: the first buyer is seat 0 and indexes `bags[0]`. The session passes `step` the seats that joined and left this tick as `r.Seats` sets, and `step` adds and removes them from `connected`. `purchase` receives the issuing seat, which the framework guarantees is one of the model's two seats, so it only checks that the request is valid and the seat is connected. A successful `shop.buy` changes stock and bag in the same World. Only then does `r.emit` record a sale occurrence. The `source` (`r.seat_source(seat)`, the buying seat's event source, which is never the 0 the framework reserves) and `key` (`SALE_KEY`) supplied to `emit` identify the occurrence within its simulation tick. They stay reproducible when the tick runs again.
 
 `valid` describes the accounts you expect to restore or accept. Each active buyer's gems plus torches must total one. Stock plus **both** buyers' torches must also total one. If you change the price or add a second torch, update the starting funds, validation rules and content identity together.
 
@@ -111,11 +113,11 @@ import sim "../shared/sim"
 ShopGame :: struct {
     owner:        gd.Node2d,
     sound:        gd.Audio_Stream_Player `gd:"onready=Sound"`,
-    session:      rgd.Session(sim.World, u8, bool, u16, 2),
-    sale:         scene.Audio_Route(net.Net_Event(u16)),
-    presentation: scene.Presentation(net.Net_Event(u16), 1),
+    session:      rgd.Session(sim.World, u8, bool, r.Seat, 2),
+    sale:         scene.Audio_Route(net.Net_Event(r.Seat)),
+    presentation: scene.Presentation(net.Net_Event(r.Seat), 1),
     drawn:        sim.World,
-    seat:         u16,
+    seat:         r.Seat,
     ready:        bool,
 }
 
@@ -162,7 +164,7 @@ shop_game_ready :: proc(self: ^ShopGame) {
         self.owner,
         options.network.epoch,
         {stream = sound, pitch = 1},
-        proc(e: net.Net_Event(u16)) -> bool {
+        proc(e: net.Net_Event(r.Seat)) -> bool {
             return e.kind == .Gameplay
         },
         .Confirmed,
@@ -192,7 +194,7 @@ shop_game_process :: proc(self: ^ShopGame, dt: f64) {
         &self.session,
         .Predicted,
         self,
-        proc(g: ^ShopGame, seat: u16, world: sim.World) {
+        proc(g: ^ShopGame, seat: r.Seat, world: sim.World) {
             g.drawn, g.seat = world, seat
         },
     )
@@ -216,13 +218,14 @@ shop_game_read :: proc(self: ^ShopGame, field: string, buyer: gd.Int) -> gd.Int 
     case "ready":
         return gd.Int(self.ready)
     case "seat":
-        return gd.Int(self.seat)
+        return gd.Int(r.seat_number(self.seat))
     case "stock":
         return gd.Int(self.drawn.stock.remaining)
     case "sounds":
         return gd.Int(self.sale.pool.played)
     }
 
+    // The view counts buyers from 1, as people do: buyer 1 is seat 0.
     if buyer < 1 || buyer > 2 {
         return -1
     }
@@ -253,7 +256,7 @@ The frame loop and the input handler have four responsibilities.
 1. `session_issue` submits a click. Its return values identify submission and local errors. The authority still has to decide which purchase is accepted.
 2. `session_frame` receives network traffic and advances the simulation. The root supplies zero as the tick control.
 3. `scene.presentation_frame` drains the delivered event changes into the registered sound route. The route accepts only gameplay events and waits for confirmation. In this model a sale is the only gameplay event. A second event type would need a more selective predicate.
-4. `scene.present_values` copies one World from the chosen clock and passes it to the draw callback. The HUD gets stock, gems and torches from that same value. That keeps the display coherent even for a buyer whose predicted purchase later loses.
+4. `scene.present_values` copies one World from the chosen clock and passes it to the draw callback. The HUD gets stock, gems and torches from that same value. That keeps the display coherent even for a buyer whose predicted purchase later loses. The callback also receives the local seat. The view counts buyers from 1, as people do, so `shop_game_read` reports `r.seat_number(seat)` and reads buyer 1 from `bags[0]`.
 
 The fixed sound route retains its stream and owns its playback pool. The temporary reference returned by the Godot getter is released after setup. Keep the route and its presenter in stable script fields until `finalize`. Destroy the route and close the session there.
 

@@ -7,6 +7,7 @@ package replay_hello
 
 import gd "godot:godot"
 import r "godot:replay"
+import net "godot:replay/net"
 
 @(gd_method)
 replay_network_probe_running :: proc(self: ^ReplayNetwork) -> bool {
@@ -31,14 +32,14 @@ replay_network_probe_players :: proc(self: ^ReplayNetwork) -> gd.Int {
 
 @(gd_method)
 replay_network_probe_x :: proc(self: ^ReplayNetwork) -> f64 {
-    seat := self.hosting ? self.server.local_seat : self.client.seat
+    seat := self.hosting ? net.server_seat(&self.server) : net.client_seat(&self.client)
 
-    if seat == 0 {
+    if seat == r.NO_SEAT {
         return 0
     }
 
     frame := replay_network_frame(self)
-    actor, ok := r.pool_get(&frame.state.actors, frame.state.players[seat - 1])
+    actor, ok := r.pool_get(&frame.state.actors, frame.state.players[seat])
     return ok ? f64(actor.body.position[0]) : 0
 }
 

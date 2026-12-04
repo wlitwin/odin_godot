@@ -371,7 +371,7 @@ complete_decode_image :: proc(
     for &event, index in events {
         at := 4 + index * occurrence.wire_size
 
-        if sc.decode(occurrence, &event, event_bytes[at:at + occurrence.wire_size]).error != .None ||
+        if occurrence_decode(occurrence, &event, event_bytes[at:at + occurrence.wire_size]).error != .None ||
            event.id.epoch != inspection.signature.epoch ||
            event.id.tick != frame.tick {
             return {}, .Invalid_Frame

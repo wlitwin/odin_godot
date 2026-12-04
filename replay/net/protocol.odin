@@ -158,6 +158,14 @@ Facts_Packet :: struct($Event: typeid) {
     events:                   [WIRE_EVENTS]r.Occurrence(Net_Event(Event)),
 }
 
+// The facts schema's type: Facts_Packet with the events as the wire carries them.
+@(private)
+Wire_Facts_Packet :: struct($Event: typeid) {
+    generation, serial, tick: u64,
+    count:                    u16,
+    events:                   [WIRE_EVENTS]r.Occurrence(Wire_Event(Event)),
+}
+
 @(private)
 Codecs :: struct {
     hello, reject, request, controls, action_value, event_value, state, replica:   sc.Schema,
@@ -245,7 +253,7 @@ codecs_init :: proc(
         return report
     }
 
-    if report := schema_setup(&c.facts, Facts_Packet(Event), "protocol.facts", sc.DEFAULT_OPTIONS, allocator);
+    if report := schema_setup(&c.facts, Wire_Facts_Packet(Event), "protocol.facts", sc.DEFAULT_OPTIONS, allocator);
        report.error != .None {
         return report
     }
@@ -262,7 +270,7 @@ codecs_init :: proc(
 
     if report := schema_setup(
         &c.occurrence,
-        r.Occurrence(Net_Event(Event)),
+        r.Occurrence(Wire_Event(Event)),
         "protocol.occurrence",
         sc.DEFAULT_OPTIONS,
         allocator,

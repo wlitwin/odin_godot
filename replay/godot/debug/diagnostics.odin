@@ -1,5 +1,6 @@
 package replay_godot_debug
 
+import r "godot:replay"
 import replaygd "godot:replay/godot"
 
 import c "godot:replay/telemetry"
@@ -100,6 +101,7 @@ session_diagnostics_frame :: proc(owner: ^c.Diagnostics, s: ^replaygd.Session($S
             bindings[0] = {
                 peer       = s.client.authority,
                 generation = s.client.generation,
+                seat       = r.NO_SEAT,
             }
             count = 1
         }

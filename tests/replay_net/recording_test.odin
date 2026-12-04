@@ -9,7 +9,7 @@ Recording :: d.Recording(World, net.Batch(Control, Action, 2), net.Net_Event(Eve
 Capture :: r.Audit_Capture(World, net.Batch(Control, Action, 2), net.Net_Event(Event))
 RECORDING_ID :: d.Recording_Context{0x54455354, 1, 60}
 
-recording_no_admission :: proc(user: rawptr, seat: u16, action: Action) -> bool {
+recording_no_admission :: proc(user: rawptr, seat: r.Seat, action: Action) -> bool {
     counter := cast(^int)user
     counter^ += 1
     return false
@@ -91,7 +91,7 @@ network_recording_replays_control_actions_and_decisions_after_transport_destruct
     testing.expect_value(t, admissions, 1)
 }
 
-recording_count_step :: proc(w: ^World, controls: [2]Control, joins, leaves: u64, ctx: ^r.Step(Event)) {
+recording_count_step :: proc(w: ^World, controls: [2]Control, joins, leaves: r.Seats, ctx: ^r.Step(Event)) {
     counter := cast(^int)ctx.user
     counter^ += 1
     model_step(w, controls, joins, leaves, ctx)

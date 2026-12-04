@@ -18,7 +18,7 @@ catchup_matures_old_watched_events_before_prediction_reuses_their_slots :: proc(
     fixture_init(&f, config = cfg)
     defer fixture_destroy(&f)
 
-    events_step := proc(w: ^World, controls: [2]Control, joins, leaves: u64, ctx: ^r.Step(Event)) {
+    events_step := proc(w: ^World, controls: [2]Control, joins, leaves: r.Seats, ctx: ^r.Step(Event)) {
         model_step(w, controls, joins, leaves, ctx)
         r.emit(ctx, 100, 1, Event{seat = 1, value = u32(ctx.tick)})
     }

@@ -298,7 +298,10 @@ party_status :: proc(s: ^Shell($S, $C, $A, $E, $N), room: ^rgd.Room(S, C, A, E, 
 recovery_status :: proc(s: ^Shell($S, $C, $A, $E, $N), room: ^rgd.Room(S, C, A, E, N)) {
     u := &s.ui
     gd.canvas_item_set_visible(u.handoff, room.ready && room.session.ready && room.session.authority)
-    gd.base_button_set_disabled(u.handoff, !room.ready || room.phase != .Hosting || room.options.successor_seat == 0)
+    gd.base_button_set_disabled(
+        u.handoff,
+        !room.ready || room.phase != .Hosting || room.options.successor_in_seat == nil,
+    )
     gd.canvas_item_set_visible(u.recovery, room.ready)
 
     if room.ready {

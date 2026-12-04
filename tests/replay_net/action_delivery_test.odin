@@ -206,7 +206,7 @@ action_bundle_preserves_order_predicate_atomicity_admission_and_duplicate_result
         packet := copy_bundle_capture(&f)
 
         if denied {
-            f.server.model.action_admit = proc(_: rawptr, _: u16, _: Action) -> bool {
+            f.server.model.action_admit = proc(_: rawptr, _: r.Seat, _: Action) -> bool {
                 return false
             }
         }
@@ -414,8 +414,8 @@ large_actions_retain_reliable_fallback_without_oversized_copy_packets :: proc(t:
 
     model := net.Model(u32, u8, Wide_Copy_Action, u8, 1) {
         action_timing = .Receipt,
-        step = proc(_: ^u32, _: [1]u8, _: u64, _: u64, _: ^r.Step(u8)) {},
-        action = proc(w: ^u32, _: u16, a: Wide_Copy_Action, _: ^r.Step(u8)) -> bool {
+        step = proc(_: ^u32, _: [1]u8, _: r.Seats, _: r.Seats, _: ^r.Step(u8)) {},
+        action = proc(w: ^u32, _: r.Seat, a: Wide_Copy_Action, _: ^r.Step(u8)) -> bool {
             w^ += u32(a.value)
             return true
         },

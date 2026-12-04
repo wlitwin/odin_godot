@@ -1,6 +1,7 @@
 package replay_play
 
 import "core:math"
+import r "godot:replay"
 
 Hurtbox2 :: struct {
     id:       u64,
@@ -87,10 +88,12 @@ circle_pushout :: proc(position: ^[2]f32, radius: f32, box: Aabb2) {
 }
 
 // Tick-owned semantic identity; independent of which pool slot prediction used.
-spawn_key :: proc(tick: u64, seat, ordinal: u8) -> (u64, bool) {
-    if tick == 0 || tick > max(u64) >> 8 || seat == 0 || seat > 15 || ordinal > 15 {
+// The key packs the tick above bit 8, seat + 1 in bits 4..7 (so seats 0..14
+// fit) and the ordinal in bits 0..3.
+spawn_key :: proc(tick: u64, seat: r.Seat, ordinal: u8) -> (u64, bool) {
+    if tick == 0 || tick > max(u64) >> 8 || seat < 0 || seat > 14 || ordinal > 15 {
         return 0, false
     }
 
-    return tick << 8 | u64(seat) << 4 | u64(ordinal), true
+    return tick << 8 | (u64(seat) + 1) << 4 | u64(ordinal), true
 }

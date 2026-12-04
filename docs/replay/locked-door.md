@@ -6,7 +6,7 @@ This guide assumes a fresh copy of the starter with working pickup audio and the
 
 ## Put shared ownership in the World
 
-Use `keys = 1` and `opened_by = 0` to represent a locked door. When it opens, `keys` becomes zero and `opened_by` records the winning seat. Both values live in the same restorable World as player positions, so the reach check uses the position for the tick being simulated. The shared rule rejects requests when the seat is absent, the player is outside pickup reach, or the key has already been spent.
+Use `keys = 1` and `opened_by = r.NO_SEAT` to represent a locked door. When it opens, `keys` becomes zero and `opened_by` records the winning `r.Seat`. Both values live in the same restorable World as player positions, so the reach check uses the position for the tick being simulated. The framework only calls `action` with one of the game's seats, counted from 0, so the seat indexes `positions` directly. The shared rule rejects requests when the seat is not connected, the player is outside pickup reach, or the key has already been spent. `state_valid` accepts a stored opener only when it is `r.NO_SEAT` or one of the game's seats.
 
 Give unlock its own action bit. `a.take != a.unlock` accepts exactly one of the two operations. Give the door occurrence its own event key, `DOOR_KEY`, because the coin already uses `PICKUP_KEY`. Naming the `source` and `key` arguments of `r.emit` keeps the two occurrences readable. A change of winner can now revise or cancel the appropriate presentation. The updated content identity makes the new mechanic explicit when builds meet.
 
@@ -29,7 +29,7 @@ Give unlock its own action bit. `a.take != a.unlock` accepts exactly one of the 
      bags:      [SEATS]u8,
      pickup:    Pickup_Rules,
 +    keys:      u8,
-+    opened_by: u16,
++    opened_by: r.Seat,
  }
  
  Control :: struct {
@@ -42,7 +42,7 @@ Give unlock its own action bit. `a.take != a.unlock` accepts exactly one of the 
  }
  
  Event :: struct {
-     seat: u16,
+     seat: r.Seat,
 +    door: bool,
  }
  
@@ -57,37 +57,35 @@ Give unlock its own action bit. `a.take != a.unlock` accepts exactly one of the 
 +
  initial :: proc(pickup := DEFAULT_PICKUP) -> World {
 -    return {positions = {220, 420}, coins = 1, pickup = pickup}
-+    return {positions = {220, 420}, coins = 1, keys = 1, pickup = pickup}
++    return {positions = {220, 420}, coins = 1, keys = 1, opened_by = r.NO_SEAT, pickup = pickup}
  }
  
  model :: proc() -> Model {
-@@ -79,6 +86,16 @@
+@@ -78,13 +85,22 @@
  }
  
- action :: proc(w: ^World, seat: u16, value: Action, ctx: ^r.Step(Event)) -> bool {
+ action :: proc(w: ^World, seat: r.Seat, value: Action, ctx: ^r.Step(Event)) -> bool {
 +    if value.unlock {
-+        if !action_valid(value) || seat == 0 || seat > SEATS ||
-+           w.connected & (u8(1) << uint(seat - 1)) == 0 ||
-+           abs(w.positions[seat - 1] - 320) > w.pickup.reach ||
-+           w.keys != 1 || w.opened_by != 0 {return false}
++        if !action_valid(value) || seat not_in w.connected ||
++           abs(w.positions[seat] - 320) > w.pickup.reach ||
++           w.keys != 1 || w.opened_by != r.NO_SEAT {return false}
 +        w.keys = 0
 +        w.opened_by = seat
-+        r.emit(ctx, source = u64(seat), key = DOOR_KEY, value = Event{seat = seat, door = true})
++        r.emit(ctx, source = r.seat_source(seat), key = DOOR_KEY, value = Event{seat = seat, door = true})
 +        return true
 +    }
-     if !value.take ||
-        seat == 0 ||
-        seat > SEATS ||
-@@ -90,7 +107,7 @@
+     if !value.take || seat not_in w.connected || w.coins == 0 || abs(w.positions[seat] - 320) > w.pickup.reach {
+         return false
+     }
  
      w.coins -= 1
-     w.bags[seat - 1] += 1
--    r.emit(ctx, source = u64(seat), key = PICKUP_KEY, value = Event{seat})
-+    r.emit(ctx, source = u64(seat), key = PICKUP_KEY, value = Event{seat = seat})
+     w.bags[seat] += 1
+-    r.emit(ctx, source = r.seat_source(seat), key = PICKUP_KEY, value = Event{seat})
++    r.emit(ctx, source = r.seat_source(seat), key = PICKUP_KEY, value = Event{seat = seat})
      return true
  }
  
-@@ -99,7 +116,7 @@
+@@ -93,7 +109,7 @@
  }
  
  action_valid :: proc(a: Action) -> bool {
@@ -96,11 +94,11 @@ Give unlock its own action bit. `a.take != a.unlock` accepts exactly one of the 
  }
  
  hold :: proc(c: Control) -> Control {
-@@ -111,6 +128,8 @@
+@@ -105,6 +121,8 @@
          return false
      }
  
-+    if w.opened_by > SEATS || w.keys != u8(w.opened_by == 0) {return false}
++    if w.opened_by < r.NO_SEAT || w.opened_by >= SEATS || w.keys != u8(w.opened_by == r.NO_SEAT) {return false}
 +
      total := u32(w.coins)
  
@@ -109,7 +107,7 @@ Give unlock its own action bit. `a.take != a.unlock` accepts exactly one of the 
 
 ## Connect Up and expose the result
 
-Add a method to issue the same unlock action from a hardware press or the checker. Emit the door's display signal inside `starter_board` so the opener uses the group's selected World. The three additional probe cases are how the checker reads accepted key ownership and actual starts in the sound pool. Those checks can observe the authority even while the player sees a provisional result.
+Add a method to issue the same unlock action from a hardware press or the checker. Emit the door's display signal inside `starter_board` so the opener uses the group's selected World. The label and the checker count players from 1, as people do, so the signal and the `opener` probe pass `r.seat_number(world.opened_by)`: 0 while the door is locked, otherwise the opener's seat plus one. The three additional probe cases are how the checker reads accepted key ownership and actual starts in the sound pool. Those checks can observe the authority even while the player sees a provisional result.
 
 **Edits to `scripts/starter.odin`**
 
@@ -119,8 +117,8 @@ Add a method to issue the same unlock action from a hardware press or the checke
 @@ -18,6 +18,7 @@
      owner:            gd.Node2d,
      player_presented: gd.Signal3(int, f32, bool) `gd:"args=index,x,connected"`,
-     board_presented:  gd.Signal4(u16, u8, u8, bool) `gd:"args=seat,first_bag,second_bag,coin_visible"`,
-+    door_presented:   gd.Signal1(u16) `gd:"args=opener"`,
+     board_presented:  gd.Signal4(int, u8, u8, bool) `gd:"args=player,first_bag,second_bag,coin_visible"`,
++    door_presented:   gd.Signal1(int) `gd:"args=opener"`,
      status_reported:  gd.Signal1(string) `gd:"args=message"`,
      pickup_flash:     gd.Packed_Scene `gd:"export"`,
      pickup_sound:     gd.Audio_Stream `gd:"export"`,
@@ -133,32 +131,32 @@ Add a method to issue the same unlock action from a hardware press or the checke
      if gd.is_action_just_pressed("ui_accept") {
          replay_starter_take(self)
      }
-@@ -198,6 +201,7 @@
+@@ -199,6 +202,7 @@
+ // The status line names the local player as people count, from 1 (0 while
+ // watching).
+ starter_board :: proc(self: ^ReplayStarter, seat: r.Seat, world: game.World) {
++    replay_starter_emit_door_presented(self, r.seat_number(world.opened_by))
+     replay_starter_emit_board_presented(self, r.seat_number(seat), world.bags[0], world.bags[1], world.coins != 0)
  }
  
- starter_board :: proc(self: ^ReplayStarter, seat: u16, world: game.World) {
-+    replay_starter_emit_door_presented(self, world.opened_by)
-     replay_starter_emit_board_presented(self, seat, world.bags[0], world.bags[1], world.coins != 0)
- }
- 
-@@ -225,6 +229,11 @@
- }
- 
- @(gd_method)
-+replay_starter_unlock :: proc(self: ^ReplayStarter) {
-+    if self.ready {rgd.session_issue(&self.session, game.Action{unlock = true})}
+@@ -223,6 +227,11 @@
+     if self.ready {
+         rgd.session_issue(&self.session, game.Action{take = true})
+     }
 +}
 +
 +@(gd_method)
- replay_starter_probe :: proc(self: ^ReplayStarter, key: string) -> gd.Int {
-     frame, ok := rgd.session_authority_state(&self.session)
++replay_starter_unlock :: proc(self: ^ReplayStarter) {
++    if self.ready {rgd.session_issue(&self.session, game.Action{unlock = true})}
+ }
  
-@@ -241,6 +250,9 @@
+ // Observations for automated checks. "seat" counts players from 1, as the
+@@ -244,6 +253,9 @@
      switch key {
      case "seat":
-         return gd.Int(seat)
+         return gd.Int(r.seat_number(seat))
 +    case "keys": return gd.Int(frame.state.keys)
-+    case "opener": return gd.Int(frame.state.opened_by)
++    case "opener": return gd.Int(r.seat_number(frame.state.opened_by))
 +    case "sounds": return gd.Int(self.effects.sound.pool.played)
      case "coin":
          return gd.Int(frame.state.coins)
@@ -174,10 +172,10 @@ The starter's confirmed sound accepts gameplay occurrences, so it already covers
 ```diff
 --- a/scripts/effects.odin
 +++ b/scripts/effects.odin
-@@ -26,7 +26,7 @@
+@@ -27,7 +27,7 @@
  
-     binding := scene.Effect_Binding(game.Net_Event, u16, gd.Node2d) {
-         project = proc(event: game.Net_Event) -> (v.Entity_View(u16), bool) {
+     binding := scene.Effect_Binding(game.Net_Event, r.Seat, gd.Node2d) {
+         project = proc(event: game.Net_Event) -> (v.Entity_View(r.Seat), bool) {
 -            if event.kind != .Gameplay {
 +            if event.kind != .Gameplay || event.value.door {
                  return {}, false
@@ -187,7 +185,7 @@ The starter's confirmed sound accepts gameplay occurrences, so it already covers
 
 ## Show who opened the door
 
-Connect the new signal on the presentation node. The label shows a prompt while `opener == 0`, then shows the seat from the selected World. The label never spends the key. This lets a correction repaint the winner using the same code as the initial prediction.
+Connect the new signal on the presentation node. The label shows a prompt while `opener == 0`, then shows the opening player's number from the selected World. The label never spends the key. This lets a correction repaint the winner using the same code as the initial prediction.
 
 **Edits to `presentation.gd`**
 
@@ -202,9 +200,9 @@ Connect the new signal on the presentation node. The label shows a prompt while 
  	session.status_reported.connect(show_status)
  
  func present_player(index: int, x: float, connected: bool) -> void:
-@@ -23,5 +24,9 @@
- 	coin.visible = coin_visible
- 	status.text = "REPLAY STARTER · seat %d · bags %d / %d\nArrows move · Space takes the coin near the center" % [seat, first_bag, second_bag]
+@@ -24,5 +25,9 @@
+ 	var who := "watching" if player == 0 else "player %d" % player
+ 	status.text = "REPLAY STARTER · %s · bags %d / %d\nArrows move · Space takes the coin near the center" % [who, first_bag, second_bag]
  
 +func present_door(opener: int) -> void:
 +	var door: Label = get_node("../Door")

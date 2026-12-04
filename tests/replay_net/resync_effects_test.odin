@@ -14,7 +14,7 @@ same_epoch_welcome_preserves_confirmed_observer_effects :: proc(t: ^testing.T) {
         f: Fixture
         fixture_init(&f)
         defer fixture_destroy(&f)
-        f.server.model.step = proc(w: ^World, c: [2]Control, j, l: u64, ctx: ^r.Step(Event)) {
+        f.server.model.step = proc(w: ^World, c: [2]Control, j, l: r.Seats, ctx: ^r.Step(Event)) {
             model_step(w, c, j, l, ctx)
 
             if ctx.tick == 55 {

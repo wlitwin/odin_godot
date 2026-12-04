@@ -112,7 +112,7 @@ verify_case :: proc(seed: u64) -> u64 {
     for &peer, i in f.peers {
         assert(tr.memory_open(&f.network, &f.endpoints[i], roster[i]))
         assert(
-            rb.init(&peer, r.Frame(World){}, model(), ROSTER, u16(i), tr.memory_transport(&f.endpoints[i]), cfg) ==
+            rb.init(&peer, r.Frame(World){}, model(), ROSTER, r.Seat(i), tr.memory_transport(&f.endpoints[i]), cfg) ==
             .None,
         )
     }
@@ -144,7 +144,7 @@ verify_case :: proc(seed: u64) -> u64 {
                 &archive,
                 model(),
                 ROSTER,
-                u16(absent),
+                r.Seat(absent),
                 tr.memory_transport(&f.endpoints[absent]),
             ) ==
             .None,

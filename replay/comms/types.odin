@@ -1,6 +1,7 @@
 package replay_comms
 
 import "core:mem"
+import r "godot:replay"
 import sc "godot:replay/schema"
 import lb "godot:replay/lobby"
 import tr "godot:replay/transport"
@@ -42,9 +43,11 @@ Id :: struct {
     epoch, sequence: u64,
 }
 
+// One chat line or marker. `seat` is the author's seat, NO_SEAT for an
+// observer or a system line.
 Entry :: struct {
     id:       Id,
-    seat:     u16,
+    seat:     r.Seat,
     identity: [32]u8,
     name:     lb.Name,
     value:    Payload,
@@ -57,7 +60,7 @@ Scope :: struct {
 Binding :: struct {
     peer:                  tr.Peer_Id,
     generation:            u64,
-    seat:                  u16,
+    seat:                  r.Seat, // NO_SEAT for a spectator
     identity:              [32]u8,
     spectator:             bool,
     name:                  lb.Name,
@@ -76,6 +79,55 @@ Delivery :: struct {
     historical: bool,
 }
 
+// Entry and Delivery as packets carry them: the wire numbers seats from 1 and
+// uses 0 for none.
+@(private)
+Wire_Entry :: struct {
+    id:       Id,
+    seat:     u16,
+    identity: [32]u8,
+    name:     lb.Name,
+    value:    Payload,
+}
+
+@(private)
+Wire_Delivery :: struct {
+    entry:      Wire_Entry,
+    historical: bool,
+}
+
+@(private)
+delivery_to_wire :: proc(d: Delivery) -> Wire_Delivery {
+    e := d.entry
+    return {
+        entry = {
+            id = e.id,
+            seat = e.seat < 0 ? 0 : u16(e.seat) + 1,
+            identity = e.identity,
+            name = e.name,
+            value = e.value,
+        },
+        historical = d.historical,
+    }
+}
+
+// False when the seat number names no seat.
+@(private)
+delivery_from_wire :: proc(d: Wire_Delivery) -> (Delivery, bool) {
+    e := d.entry
+
+    if e.seat > r.MAX_SEATS {
+        return {}, false
+    }
+
+    seat := e.seat == 0 ? r.NO_SEAT : r.Seat(e.seat - 1)
+    return {
+            entry = {id = e.id, seat = seat, identity = e.identity, name = e.name, value = e.value},
+            historical = d.historical,
+        },
+        true
+}
+
 @(private)
 Wire_Kind :: enum u8 {
     None,
@@ -90,7 +142,7 @@ Packet :: struct {
     room, binding, request: u64,
     kind:                   Wire_Kind,
     result:                 Result,
-    delivery:               Delivery,
+    delivery:               Wire_Delivery,
 }
 
 @(private)

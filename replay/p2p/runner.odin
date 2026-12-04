@@ -5,12 +5,13 @@ import r "godot:replay"
 import sc "godot:replay/schema"
 import tr "godot:replay/transport"
 
+// `local` is this peer's seat: its index in the roster.
 init :: proc(
     p: ^Runner($S, $I, $E, $N),
     initial: r.Frame(S),
     model: Model(S, I, E, N),
     roster: [N]tr.Peer_Id,
-    local: u16,
+    local: r.Seat,
     wire: tr.Transport,
     cfg := DEFAULT_CONFIG,
     allocator := context.allocator,
@@ -18,7 +19,7 @@ init :: proc(
     #assert(N >= 2 && N <= 8)
     roster := roster
 
-    if p.ready || int(local) >= N || !config_valid(cfg, initial.tick) {
+    if p.ready || local < 0 || int(local) >= N || !config_valid(cfg, initial.tick) {
         return .Invalid_Config
     }
 
@@ -52,7 +53,7 @@ init :: proc(
         return .Invalid_Model
     }
 
-    p.allocator, p.cfg, p.model, p.roster, p.local, p.wire = allocator, cfg, model, roster, local, wire
+    p.allocator, p.cfg, p.model, p.roster, p.local, p.wire = allocator, cfg, model, roster, u16(local), wire
 
     if sc.init(&p.state_codec, S, allocator = allocator).error != .None ||
        sc.init(&p.input_codec, I, allocator = allocator).error != .None ||

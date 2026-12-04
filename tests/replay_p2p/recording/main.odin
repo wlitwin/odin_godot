@@ -64,7 +64,7 @@ make_record :: proc(directory: string, faulty: bool) {
                 r.Frame(game.World){state = game.initial(42)},
                 m,
                 [2]tr.Peer_Id{1, 2},
-                u16(i),
+                r.Seat(i),
                 tr.memory_transport(&endpoints[i]),
                 cfg,
             ) ==

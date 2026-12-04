@@ -1,5 +1,6 @@
 package replay_godot
 
+import r "godot:replay"
 import c "godot:replay/comms"
 import net "godot:replay/net"
 import lb "godot:replay/lobby"
@@ -78,8 +79,8 @@ session_comms_frame :: proc(
                 observer_name_allowed = net.server_observer_names(&s.server, connection.peer),
             }
 
-            if connection.seat > 0 && len(names) > 0 {
-                bindings[i].name = names[connection.seat - 1]
+            if connection.seat != r.NO_SEAT && len(names) > 0 {
+                bindings[i].name = names[connection.seat]
             }
         }
     } else {
@@ -104,13 +105,14 @@ session_comms_frame :: proc(
             bindings[0] = {
                 peer       = s.client.authority,
                 generation = s.client.generation,
+                seat       = r.NO_SEAT,
             }
             count = 1
         }
     }
 
-    if local.seat > 0 && len(names) > 0 {
-        local.name = names[local.seat - 1]
+    if local.seat != r.NO_SEAT && len(names) > 0 {
+        local.name = names[local.seat]
     } else if local.spectator {
         local.name = observer_name
     }

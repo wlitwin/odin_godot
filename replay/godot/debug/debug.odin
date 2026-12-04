@@ -169,7 +169,7 @@ debug_session_status :: proc(s: ^replaygd.Session($S, $C, $A, $E, $N)) -> string
         c.phase,
         c.rejection,
         c.cfg.epoch,
-        c.seat,
+        net.client_seat(c),
         c.timeline.head,
         c.timeline.confirmed,
         c.facts_contiguous,

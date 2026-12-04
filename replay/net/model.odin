@@ -55,6 +55,13 @@ network_step :: proc(state: ^$State, input: Batch($Control, $Action, $Seats), ct
         return
     }
 
+    // Callbacks receive only seats below Seats. Batch masks use the r.Seats bit
+    // layout, so a batch naming any other seat is refused before a callback runs.
+    if !batch_seats_valid(input) {
+        r.abort(ctx)
+        return
+    }
+
     if (input.prediction_group == 0) != (input.prediction_seat == 0) {
         r.abort(ctx)
         return
@@ -89,15 +96,13 @@ network_step :: proc(state: ^$State, input: Batch($Control, $Action, $Seats), ct
     }
 
     if model.reset_player != nil {
-        for i in 0 ..< Seats {
-            if input.fresh & (u64(1) << uint(i)) != 0 {
-                model.reset_player(state, u16(i + 1), &game_ctx)
-            }
+        for seat in transmute(r.Seats)input.fresh {
+            model.reset_player(state, seat, &game_ctx)
         }
     }
 
     if input.authority.known {
-        model.authority.apply(state, input.authority, &game_ctx)
+        model.authority.apply(state, seat_from_number(input.authority.seat), &game_ctx)
     }
 
     if game_ctx.error != .None {
@@ -105,10 +110,12 @@ network_step :: proc(state: ^$State, input: Batch($Control, $Action, $Seats), ct
         return
     }
 
+    joins, leaves := transmute(r.Seats)input.joins, transmute(r.Seats)input.leaves
+
     if model.step_view != nil {
-        model.step_view(state, input.controls, input.views, input.joins, input.leaves, &game_ctx)
+        model.step_view(state, input.controls, input.views, joins, leaves, &game_ctx)
     } else {
-        model.step(state, input.controls, input.joins, input.leaves, &game_ctx)
+        model.step(state, input.controls, joins, leaves, &game_ctx)
     }
 
     if managed {
@@ -147,7 +154,7 @@ network_step :: proc(state: ^$State, input: Batch($Control, $Action, $Seats), ct
                 }
             }
 
-            applied = model.action(state, u16(i + 1), input.actions[i], &game_ctx)
+            applied = model.action(state, r.Seat(i), input.actions[i], &game_ctx)
 
             if !applied {
                 if managed {
@@ -183,7 +190,7 @@ network_step :: proc(state: ^$State, input: Batch($Control, $Action, $Seats), ct
             input.sequences[i] << 8 | u64(i + 1),
             Net_Event(Event) {
                 kind = .Action_Result,
-                seat = u16(i + 1),
+                seat = r.Seat(i),
                 sequence = input.sequences[i],
                 applied = applied,
                 reason = reason,
@@ -196,7 +203,7 @@ network_step :: proc(state: ^$State, input: Batch($Control, $Action, $Seats), ct
         return
     }
 
-    if input.prediction_group != 0 && !model.group.valid(state^, input.prediction_seat) {
+    if input.prediction_group != 0 && !model.group.valid(state^, seat_from_number(input.prediction_seat)) {
         r.abort(ctx)
         return
     }
@@ -207,9 +214,23 @@ network_step :: proc(state: ^$State, input: Batch($Control, $Action, $Seats), ct
             return
         }
 
-        seat := model.event_owner != nil ? model.event_owner(event.value) : 0
+        seat := model.event_owner != nil ? model.event_owner(event.value) : r.NO_SEAT
+
+        if seat != r.NO_SEAT && (seat < 0 || int(seat) >= Seats) {
+            ctx.error = .Invalid_Event
+            return
+        }
+
         r.emit(ctx, event.id.source, event.id.key, Net_Event(Event){value = event.value, seat = seat})
     }
+}
+
+// True when every seat a batch names is below Seats: the masks hold no higher
+// bit and the prediction seat number is at most Seats.
+@(private)
+batch_seats_valid :: proc "contextless" (input: Batch($C, $A, $Seats)) -> bool {
+    seats := transmute(u64)r.seats_below(Seats)
+    return (input.joins | input.leaves | input.fresh) & ~seats == 0 && int(input.prediction_seat) <= Seats
 }
 
 @(private)

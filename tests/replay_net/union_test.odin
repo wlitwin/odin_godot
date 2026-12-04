@@ -121,7 +121,7 @@ unions_flow_through_prediction_actions_events_and_checkpoint_restore :: proc(t: 
 
     truth, _ := r.current(&server.timeline)
     testing.expect_value(t, truth.state.chest, u32(3))
-    coins, ok := truth.state.players[clients[0].seat - 1].pocket.(Coins)
+    coins, ok := truth.state.players[net.client_seat(&clients[0])].pocket.(Coins)
     testing.expect(t, ok && coins.amount == 2)
 
     for &client in clients {

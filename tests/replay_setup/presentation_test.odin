@@ -21,7 +21,7 @@ presentation_context_requires_live_admitted_storage :: proc(t: ^testing.T) {
     }
     testing.expect(t, rgd.session_open(session, r.Frame(State){}, model(State), options) == .None)
     first, admitted := rgd.session_presentation(session)
-    testing.expect(t, admitted && first.authority && !first.observer && first.seat == 1 && first.epoch == 1)
+    testing.expect(t, admitted && first.authority && !first.observer && first.seat == 0 && first.epoch == 1)
     testing.expect_value(t, first.reset, u64(0))
     testing.expect_value(t, first.correction_serial, u64(0))
     testing.expect(t, net.server_step(&session.server) == .None)
@@ -47,21 +47,21 @@ presentation_context_requires_live_admitted_storage :: proc(t: ^testing.T) {
 
 @(test)
 authority_roles_preserve_actual_seat_and_epoch :: proc(t: ^testing.T) {
-    for seat in 0 ..= 1 {
+    for seat in ([2]r.Seat{r.NO_SEAT, 0}) {
         session := new(rgd.Session(State, Control, u8, u8, 1))
         defer free(session)
         session.ready, session.authority = true, true
-        session.role = seat == 0 ? .Server : .Host
+        session.role = seat == r.NO_SEAT ? .Server : .Host
         cfg := net.DEFAULT_CONFIG
         cfg.epoch = 17
         testing.expect(
             t,
-            net.server_init(&session.server, r.Frame(State){}, model(State), {}, cfg, local_seat = u16(seat)) == .None,
+            net.server_init(&session.server, r.Frame(State){}, model(State), {}, cfg, host_seat = seat) == .None,
         )
         defer rgd.session_close(session)
         info, ok := rgd.session_presentation(session)
         testing.expect(t, ok && info.authority && !info.observer)
-        testing.expect_value(t, info.seat, u16(seat))
+        testing.expect_value(t, info.seat, seat)
         testing.expect_value(t, info.epoch, u64(17))
     }
 }

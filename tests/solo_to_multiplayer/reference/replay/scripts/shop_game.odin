@@ -12,11 +12,11 @@ import sim "../shared/sim"
 ShopGame :: struct {
     owner:        gd.Node2d,
     sound:        gd.Audio_Stream_Player `gd:"onready=Sound"`,
-    session:      rgd.Session(sim.World, u8, bool, u16, 2),
-    sale:         scene.Audio_Route(net.Net_Event(u16)),
-    presentation: scene.Presentation(net.Net_Event(u16), 1),
+    session:      rgd.Session(sim.World, u8, bool, r.Seat, 2),
+    sale:         scene.Audio_Route(net.Net_Event(r.Seat)),
+    presentation: scene.Presentation(net.Net_Event(r.Seat), 1),
     drawn:        sim.World,
-    seat:         u16,
+    seat:         r.Seat,
     ready:        bool,
 }
 
@@ -63,7 +63,7 @@ shop_game_ready :: proc(self: ^ShopGame) {
         self.owner,
         options.network.epoch,
         {stream = sound, pitch = 1},
-        proc(e: net.Net_Event(u16)) -> bool {
+        proc(e: net.Net_Event(r.Seat)) -> bool {
             return e.kind == .Gameplay
         },
         .Confirmed,
@@ -93,7 +93,7 @@ shop_game_process :: proc(self: ^ShopGame, dt: f64) {
         &self.session,
         .Predicted,
         self,
-        proc(g: ^ShopGame, seat: u16, world: sim.World) {
+        proc(g: ^ShopGame, seat: r.Seat, world: sim.World) {
             g.drawn, g.seat = world, seat
         },
     )
@@ -117,13 +117,14 @@ shop_game_read :: proc(self: ^ShopGame, field: string, buyer: gd.Int) -> gd.Int 
     case "ready":
         return gd.Int(self.ready)
     case "seat":
-        return gd.Int(self.seat)
+        return gd.Int(r.seat_number(self.seat))
     case "stock":
         return gd.Int(self.drawn.stock.remaining)
     case "sounds":
         return gd.Int(self.sale.pool.played)
     }
 
+    // The view counts buyers from 1, as people do: buyer 1 is seat 0.
     if buyer < 1 || buyer > 2 {
         return -1
     }

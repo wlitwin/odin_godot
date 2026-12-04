@@ -223,7 +223,7 @@ machine; malformed existing profiles fail instead of silently changing identity.
 
 `session_save(session, path)` captures and writes a complete authority archive.
 `storagegd.checkpoint_read` validates one against the game's model/content, and
-`session_resume` opens a fresh authority using explicit newer-epoch/local-seat
+`session_resume` opens a fresh authority using explicit newer-epoch/host-seat
 options. Host/solo resume verifies that the profile token owns the selected seat.
 Writes close a flushed staging file before replacing the destination. Existing
 archives survive an interrupted next write; power-loss durability and browser

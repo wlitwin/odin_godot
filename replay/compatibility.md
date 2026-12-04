@@ -37,6 +37,20 @@ These are source constants, not a single library release number:
 | Fixed-roster provisioning / pair-key RPC / native link | `VERSION = 1` / `PAIR_VERSION = 1` / link `VERSION = 1` |
 | Local diagnostic recording | `diagnostic.RECORDING_VERSION = 1` |
 
+Seats are typed `r.Seat` values counted from 0 in the model callbacks and the
+public API, while packets, checkpoints, recorded batches and the canonical
+`Net_Event` encoding (`Wire_Event`) number seats from 1 with 0 for none. The
+runner converts at that boundary, so no constant above changed when the callbacks
+moved to typed seats: the negotiated contract of a model whose World, Control,
+Action and Event layouts did not change is the same, and so is its checkpoint
+format. A game that stores seats in its World with a new type gets a new schema
+fingerprint, and therefore a new contract, from that layout change. A game that
+keeps an old field type but changes what its stored seat numbers mean must change
+its content identifier. Diagnostic recordings of a network timeline store
+`Net_Event` values directly, so their event schema now holds an `r.Seat`; the
+recording header fingerprint refuses recordings made with the earlier
+`Net_Event` layout, and they must be recorded again.
+
 Matching version numbers alone are insufficient. Content, schema, model policy,
 seat counts, timing and scope checks still apply. The shared envelope checksum
 detects corruption; it does not authenticate the sender. TLS, authenticated control

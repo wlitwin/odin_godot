@@ -103,7 +103,7 @@ byte_budget_defers_reliable_facts_without_losing_observer_effects :: proc(t: ^te
     client := new(net.Client(u32, u8, u8, Budget_Event, 1))
     defer free(client)
     model := net.Model(u32, u8, u8, Budget_Event, 1) {
-        step = proc(w: ^u32, c: [1]u8, j, l: u64, ctx: ^r.Step(Budget_Event)) {
+        step = proc(w: ^u32, c: [1]u8, j, l: r.Seats, ctx: ^r.Step(Budget_Event)) {
             w^ += 1
 
             if ctx.tick >= 20 {
@@ -229,8 +229,8 @@ byte_budget_defers_large_actions_without_waiting_for_retry :: proc(t: ^testing.T
     defer free(client)
     model := net.Model(u32, u8, Budget_Action, u32, 1) {
         action_timing = .Receipt,
-        step = proc(w: ^u32, c: [1]u8, j, l: u64, ctx: ^r.Step(u32)) {},
-        action = proc(w: ^u32, seat: u16, a: Budget_Action, ctx: ^r.Step(u32)) -> bool {
+        step = proc(w: ^u32, c: [1]u8, j, l: r.Seats, ctx: ^r.Step(u32)) {},
+        action = proc(w: ^u32, seat: r.Seat, a: Budget_Action, ctx: ^r.Step(u32)) -> bool {
             w^ += a.amount
             return true
         },

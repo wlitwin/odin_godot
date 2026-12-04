@@ -13,7 +13,7 @@ short_client_stall_uses_complete_ahead_snapshot_without_discarding_facts :: proc
     fixture_init(&f)
     defer fixture_destroy(&f)
 
-    events_step := proc(w: ^World, controls: [2]Control, joins, leaves: u64, ctx: ^r.Step(Event)) {
+    events_step := proc(w: ^World, controls: [2]Control, joins, leaves: r.Seats, ctx: ^r.Step(Event)) {
         model_step(w, controls, joins, leaves, ctx)
 
         if ctx.tick % 10 == 0 {
@@ -169,7 +169,7 @@ released_fact_burst_applies_the_newest_already_cached_snapshot :: proc(t: ^testi
     fixture_init(&f)
     defer fixture_destroy(&f)
 
-    step := proc(w: ^World, c: [2]Control, j, l: u64, ctx: ^r.Step(Event)) {
+    step := proc(w: ^World, c: [2]Control, j, l: r.Seats, ctx: ^r.Step(Event)) {
         model_step(w, c, j, l, ctx)
 
         if ctx.tick % 5 == 0 {

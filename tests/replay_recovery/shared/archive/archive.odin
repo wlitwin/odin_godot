@@ -31,16 +31,17 @@ model :: proc() -> net.Model(World, Control, Action, Event, SEATS) {
     }
 }
 
-step :: proc(w: ^World, controls: [SEATS]Control, joins, leaves: u64, ctx: ^r.Step(Event)) {
-    cave.step(&w.cave, controls, joins, leaves, ctx)
+// The cave package still takes seat masks and seat numbers counted from 1.
+step :: proc(w: ^World, controls: [SEATS]Control, joins, leaves: r.Seats, ctx: ^r.Step(Event)) {
+    cave.step(&w.cave, controls, transmute(u64)joins, transmute(u64)leaves, ctx)
 }
 
-action :: proc(w: ^World, seat: u16, a: Action, ctx: ^r.Step(Event)) -> bool {
-    return cave.act(&w.cave, seat, a, ctx)
+action :: proc(w: ^World, seat: r.Seat, a: Action, ctx: ^r.Step(Event)) -> bool {
+    return cave.act(&w.cave, u16(r.seat_number(seat)), a, ctx)
 }
 
-reset_player :: proc(w: ^World, seat: u16, ctx: ^r.Step(Event)) {
-    cave.reset_player(&w.cave, seat, ctx)
+reset_player :: proc(w: ^World, seat: r.Seat, ctx: ^r.Step(Event)) {
+    cave.reset_player(&w.cave, u16(r.seat_number(seat)), ctx)
 }
 
 valid :: proc(w: World) -> bool {
@@ -61,7 +62,7 @@ authority :: proc(s: ^Server, permit: net.Permit = {}) -> net.Error {
     cfg.history, cfg.max_future, cfg.max_prediction, cfg.snapshot_history = 32, 16, 24, 2
     cfg.require_permit = permit.allow != nil
 
-    if err := net.server_init(s, r.Frame(World){state = w}, model(), {}, cfg, local_seat = 1, permit = permit);
+    if err := net.server_init(s, r.Frame(World){state = w}, model(), {}, cfg, host_seat = 0, permit = permit);
        err != .None {
         return err
     }

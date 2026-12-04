@@ -5,9 +5,9 @@ import r "godot:replay"
 import net "godot:replay/net"
 import tr "godot:replay/transport"
 
-fresh_player :: proc(w: ^World, seat: u16, ctx: ^r.Step(Event)) {
-    w.chest += w.players[seat - 1].bag
-    w.players[seat - 1] = {}
+fresh_player :: proc(w: ^World, seat: r.Seat, ctx: ^r.Step(Event)) {
+    w.chest += w.players[seat].bag
+    w.players[seat] = {}
 }
 
 @(test)
@@ -51,7 +51,7 @@ locked_rooms_reject_unknown_tokens_but_keep_reserved_reconnects :: proc(t: ^test
         fixture_step(&f)
     }
 
-    seat, generation := f.clients[0].seat, f.clients[0].generation
+    seat, generation := net.client_seat(&f.clients[0]), f.clients[0].generation
     net.server_set_locked(&f.server, true)
     tr.close(&f.clients[0].wire)
 
@@ -67,10 +67,10 @@ locked_rooms_reject_unknown_tokens_but_keep_reserved_reconnects :: proc(t: ^test
     }
 
     testing.expect_value(t, f.clients[0].phase, net.Phase.Running)
-    testing.expect_value(t, f.clients[0].seat, seat)
+    testing.expect_value(t, net.client_seat(&f.clients[0]), seat)
     testing.expect(t, f.clients[0].generation > generation)
     frame, _ := r.current(&f.server.timeline)
-    testing.expect_value(t, frame.state.players[seat - 1].bag, u32(5))
+    testing.expect_value(t, frame.state.players[seat].bag, u32(5))
 }
 
 @(test)
@@ -147,7 +147,7 @@ custom_admission_and_ban_unban_apply_to_actual_handshakes :: proc(t: ^testing.T)
     }
 
     testing.expect_value(t, f.clients[0].phase, net.Phase.Running)
-    testing.expect_value(t, f.clients[0].seat, u16(1))
+    testing.expect_value(t, net.client_seat(&f.clients[0]), r.Seat(0))
 }
 
 @(test)
@@ -155,7 +155,7 @@ released_reservation_resets_a_new_occupant_inside_the_joining_tick :: proc(t: ^t
     f: Fixture
     fixture_init(&f)
     defer fixture_destroy(&f)
-    testing.expect_value(t, net.server_release_seat(&f.server, 1), net.Error.Invalid_Model)
+    testing.expect_value(t, net.server_release_seat(&f.server, 0), net.Error.Invalid_Model)
     f.server.model.reset_player = fresh_player
 
     for &client in f.clients {
@@ -166,7 +166,7 @@ released_reservation_resets_a_new_occupant_inside_the_joining_tick :: proc(t: ^t
         fixture_step(&f)
     }
 
-    testing.expect_value(t, net.server_release_seat(&f.server, 1), net.Error.Wrong_Phase)
+    testing.expect_value(t, net.server_release_seat(&f.server, 0), net.Error.Wrong_Phase)
     net.client_issue(&f.clients[0], Action{take = true})
 
     for _ in 0 ..< 40 {
@@ -174,14 +174,14 @@ released_reservation_resets_a_new_occupant_inside_the_joining_tick :: proc(t: ^t
     }
 
     generation := f.clients[0].generation
-    testing.expect_value(t, net.server_kick(&f.server, 1), net.Error.None)
+    testing.expect_value(t, net.server_kick(&f.server, 0), net.Error.None)
 
     for _ in 0 ..< 20 {
         fixture_step(&f)
     }
 
     testing.expect_value(t, f.clients[0].rejection, net.Reject.Removed)
-    testing.expect_value(t, net.server_release_seat(&f.server, 1), net.Error.None)
+    testing.expect_value(t, net.server_release_seat(&f.server, 0), net.Error.None)
     before, _ := r.current(&f.server.timeline)
     testing.expect_value(t, before.state.players[0].bag, u32(5))
     net.client_destroy(&f.clients[0])
@@ -200,7 +200,7 @@ released_reservation_resets_a_new_occupant_inside_the_joining_tick :: proc(t: ^t
     }
 
     testing.expect_value(t, f.clients[0].phase, net.Phase.Running)
-    testing.expect_value(t, f.clients[0].seat, u16(1))
+    testing.expect_value(t, net.client_seat(&f.clients[0]), r.Seat(0))
     testing.expect(t, f.clients[0].generation > generation)
     after, _ := r.current(&f.server.timeline)
     testing.expect_value(t, after.state.players[0].bag, u32(0))

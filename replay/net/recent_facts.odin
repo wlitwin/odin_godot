@@ -45,7 +45,7 @@ server_recent_facts :: proc(s: ^Server($S, $C, $A, $E, $N), index: int) {
                 continue
             }
 
-            fact = replica_facts(s.model, historical, Recipient{peer.seat, peer.spectator}, fact)
+            fact = replica_facts(s.model, historical, recipient_of(peer.seat, peer.spectator), fact)
         }
 
         if cursor + 2 >= limit {

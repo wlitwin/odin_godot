@@ -165,7 +165,7 @@ accepted_unexecuted_commands_follow_the_authoritys_explicit_resume_policy :: pro
 departing_host_preserves_its_local_pending_actions_for_rejoin_reconciliation :: proc(t: ^testing.T) {
     s: Server
     defer net.server_destroy(&s)
-    net.server_init(&s, r.Frame(World){state = {chest = 5}}, model(), {}, local_seat = 1)
+    net.server_init(&s, r.Frame(World){state = {chest = 5}}, model(), {}, host_seat = 0)
     token := net.Token {
         0 = 31,
     }

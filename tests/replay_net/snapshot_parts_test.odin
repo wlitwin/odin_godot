@@ -27,19 +27,19 @@ Parts_Fixture :: struct {
 }
 
 parts_model :: proc() -> Parts_Model {
-    return {step = proc(w: ^Parts_World, controls: [2]Control, joins, leaves: u64, ctx: ^r.Step(Event)) {
+    return {step = proc(w: ^Parts_World, controls: [2]Control, joins, leaves: r.Seats, ctx: ^r.Step(Event)) {
             w.tick = ctx.tick
 
             for &value, i in w.payload {
                 value = u32(ctx.tick * 1234567) ~ u32(i * 65537)
             }
-        }, action = proc(w: ^Parts_World, seat: u16, a: Action, ctx: ^r.Step(Event)) -> bool {
+        }, action = proc(w: ^Parts_World, seat: r.Seat, a: Action, ctx: ^r.Step(Event)) -> bool {
             if !a.take {
                 return false
             }
 
             w.total += 1
-            r.emit(ctx, u64(seat), 1, Event{seat, w.total})
+            r.emit(ctx, r.seat_source(seat), 1, Event{seat, w.total})
             return true
         }, control_valid = control_valid, action_valid = action_valid, hold = hold, state_valid = proc(w: Parts_World) -> bool {
             if w.tick == 0 {
@@ -72,7 +72,7 @@ parts_init :: proc(f: ^Parts_Fixture, enabled: bool = true, faults := tr.Faults{
             parts_model(),
             tr.memory_transport(&f.ends[0]),
             cfg,
-            local_seat = 1,
+            host_seat = 0,
         ) ==
         .None,
     )

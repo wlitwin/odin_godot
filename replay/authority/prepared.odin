@@ -217,13 +217,14 @@ prepared_copy :: proc(
     return .None
 }
 
+// options.host_seat names the restored authority's own seat (nil when it is
+// dedicated); the lease supplies the epoch and permit.
 prepared_restore :: proc(
     p: ^Prepared,
     server: ^net.Server($S, $C, $A, $E, $N),
     model: net.Model(S, C, A, E, N),
     wire: tr.Transport,
     lease: ^Lease,
-    local_seat: u16,
     preserve_pending: bool = false,
     options: net.Resume_Options = {},
     allocator := context.allocator,
@@ -238,8 +239,7 @@ prepared_restore :: proc(
     }
 
     resume := options
-    resume.epoch, resume.local_seat, resume.preserve_pending, resume.permit =
-        lease.view.epoch, local_seat, preserve_pending, lease_permit(lease)
+    resume.epoch, resume.preserve_pending, resume.permit = lease.view.epoch, preserve_pending, lease_permit(lease)
 
     if !cp.settings.require_permit {
         return .Invalid_Config

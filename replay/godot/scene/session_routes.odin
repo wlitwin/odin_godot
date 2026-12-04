@@ -177,7 +177,7 @@ present_values :: proc(
     s: ^rgd.Session($S, $C, $A, $E, $N),
     clock: rgd.Render_Clock,
     owner: ^$T,
-    draw: proc(_: ^T, _: u16, _: S),
+    draw: proc(_: ^T, _: r.Seat, _: S),
 ) -> bool {
     if s == nil || owner == nil || draw == nil {
         return false

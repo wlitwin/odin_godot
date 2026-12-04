@@ -44,12 +44,12 @@ Union_Action :: union {
 }
 
 Taken :: struct {
-    seat:   u16,
+    seat:   r.Seat,
     amount: u32,
 }
 
 Returned :: struct {
-    seat:   u16,
+    seat:   r.Seat,
     amount: u32,
 }
 
@@ -59,13 +59,14 @@ Union_Event :: union {
 }
 
 union_model :: proc() -> net.Model(Union_World, Union_Control, Union_Action, Union_Event, 2) {
-    return {step = proc(w: ^Union_World, controls: [2]Union_Control, joins, leaves: u64, ctx: ^r.Step(Union_Event)) {
+    return {
+        step = proc(w: ^Union_World, controls: [2]Union_Control, joins, leaves: r.Seats, ctx: ^r.Step(Union_Event)) {
             for &player, i in w.players {
-                if joins & (u64(1) << uint(i)) != 0 {
+                if r.Seat(i) in joins {
                     player.active = true
                 }
 
-                if leaves & (u64(1) << uint(i)) != 0 {
+                if r.Seat(i) in leaves {
                     player.active = false
                 }
 
@@ -73,12 +74,15 @@ union_model :: proc() -> net.Model(Union_World, Union_Control, Union_Action, Uni
                     player.x += i32(move.dx)
                 }
             }
-        }, control_valid = proc(c: Union_Control) -> bool {
+        },
+        control_valid = proc(c: Union_Control) -> bool {
             move, ok := c.(Move)
             return !ok || move.dx >= -1 && move.dx <= 1
-        }, hold = proc(c: Union_Control) -> Union_Control {
+        },
+        hold = proc(c: Union_Control) -> Union_Control {
             return c
-        }, action_valid = proc(a: Union_Action) -> bool {
+        },
+        action_valid = proc(a: Union_Action) -> bool {
             switch value in a {
             case Take:
                 return value.amount > 0 && value.amount <= 5
@@ -87,7 +91,8 @@ union_model :: proc() -> net.Model(Union_World, Union_Control, Union_Action, Uni
             case:
                 return false
             }
-        }, state_valid = proc(w: Union_World) -> bool {
+        },
+        state_valid = proc(w: Union_World) -> bool {
             total := w.chest
 
             for player in w.players {
@@ -101,8 +106,9 @@ union_model :: proc() -> net.Model(Union_World, Union_Control, Union_Action, Uni
             }
 
             return total == 5
-        }, action = proc(w: ^Union_World, seat: u16, a: Union_Action, ctx: ^r.Step(Union_Event)) -> bool {
-            player := &w.players[seat - 1]
+        },
+        action = proc(w: ^Union_World, seat: r.Seat, a: Union_Action, ctx: ^r.Step(Union_Event)) -> bool {
+            player := &w.players[seat]
             coins, _ := player.pocket.(Coins)
 
             switch value in a {
@@ -114,7 +120,7 @@ union_model :: proc() -> net.Model(Union_World, Union_Control, Union_Action, Uni
                 w.chest -= value.amount
                 coins.amount += value.amount
                 player.pocket = coins
-                r.emit(ctx, u64(seat), 1, Union_Event(Taken{seat, value.amount}))
+                r.emit(ctx, r.seat_source(seat), 1, Union_Event(Taken{seat, value.amount}))
             case Put:
                 if coins.amount < value.amount {
                     return false
@@ -123,11 +129,12 @@ union_model :: proc() -> net.Model(Union_World, Union_Control, Union_Action, Uni
                 w.chest += value.amount
                 coins.amount -= value.amount
                 player.pocket = coins.amount == 0 ? Pocket(nil) : Pocket(coins)
-                r.emit(ctx, u64(seat), 1, Union_Event(Returned{seat, value.amount}))
+                r.emit(ctx, r.seat_source(seat), 1, Union_Event(Returned{seat, value.amount}))
             case:
                 return false
             }
 
             return true
-        }}
+        },
+    }
 }

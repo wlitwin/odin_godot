@@ -87,7 +87,7 @@ step_motion :: proc(
     simulated_motion: bool,
 ) {
     w.clock = ctx.tick
-    lb.roster(&w.lobby, joins, leaves)
+    lb.roster(&w.lobby, transmute(r.Seats)joins, transmute(r.Seats)leaves)
 
     if lb.auto_start(&w.lobby) {
         enter_floor(w, .Initial)

@@ -42,7 +42,7 @@ link_fixture_init :: proc(f: ^Link_Fixture) {
             r.Frame(game.World){},
             game.network_model(),
             rec.link_game_transport(&f.links[0]),
-            local_seat = 1,
+            host_seat = 0,
         ) ==
         .None,
     )
@@ -133,8 +133,8 @@ gameplay_and_periodic_archives_share_a_connection_without_cross_protocol_rejecti
     }
 
     testing.expect_value(t, f.clients[0].phase, net.Phase.Running)
-    testing.expect_value(t, f.clients[0].seat, u16(2))
-    connection, live := net.server_seat_connection(&f.server, 2)
+    testing.expect_value(t, net.client_seat(&f.clients[0]), r.Seat(1))
+    connection, live := net.server_seat_connection(&f.server, 1)
     testing.expect(t, live)
     testing.expect_value(t, rec.link_target(&f.links[0], &f.server, connection.peer, 15), net.Error.None)
 
@@ -193,7 +193,7 @@ gameplay_and_periodic_archives_share_a_connection_without_cross_protocol_rejecti
     receipt = f.links[0].outgoing.acknowledged
     // Revocation stops new backup work. Its previous receipt remains observable
     // and the driver reports that the selected connection is unavailable.
-    net.server_kick(&f.server, 2)
+    net.server_kick(&f.server, 1)
 
     for _ in 0 ..< 20 {
         link_fixture_step(&f)
@@ -280,7 +280,7 @@ checkpoint_channel_falls_back_for_a_peer_without_capability_advertisement :: pro
         link_fixture_step(f)
     }
 
-    connection, live := net.server_seat_connection(&f.server, 2)
+    connection, live := net.server_seat_connection(&f.server, 1)
     testing.expect(t, live)
     testing.expect_value(t, rec.link_target(&f.links[0], &f.server, connection.peer, 30), net.Error.None)
 

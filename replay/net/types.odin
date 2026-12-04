@@ -94,7 +94,22 @@ Action_Timing :: enum u8 {
     Receipt,
 }
 
+// A simulation event as presentation receives it. `seat` is the acting seat
+// of an Action_Result, and for a gameplay event the owner `event_owner` names
+// (NO_SEAT when the event belongs to no player).
 Net_Event :: struct($Event: typeid) {
+    kind:     Event_Kind,
+    value:    Event,
+    seat:     r.Seat,
+    sequence: u64,
+    applied:  bool,
+    reason:   Action_Reason,
+}
+
+// Net_Event as packets, complete checkpoints and the codecs for them carry it:
+// the wire numbers seats from 1 and uses 0 for none. Codecs encode this type,
+// never Net_Event; event_to_wire and event_from_wire convert.
+Wire_Event :: struct($Event: typeid) {
     kind:     Event_Kind,
     value:    Event,
     seat:     u16,
@@ -103,7 +118,11 @@ Net_Event :: struct($Event: typeid) {
     reason:   Action_Reason,
 }
 
-// Seat order is stable. Joins/leaves occur once at their simulation tick.
+// One tick's input to the network timeline. Recordings and Box3D accepted-input
+// packets encode it, so it keeps the wire numbering: `prediction_seat` counts
+// from 1 (0 = none), and bit i of `joins`, `leaves` and `fresh` is seat i, the
+// bit `r.Seats` uses. Seat order is stable. Joins/leaves occur once at their
+// simulation tick.
 Batch :: struct($Control, $Action: typeid, $Seats: int) {
     authority:        Authority_Observation,
     prediction_group: u64, // runtime metadata; never supplied in a gameplay packet
@@ -139,22 +158,24 @@ Model :: struct($State, $Control, $Action, $Event: typeid, $Seats: int) {
     action_schedule:                        Action_Schedule(Action), // optional versioned per-payload override
     group:                                  Prediction_Group(State),
     replication:                            Replication(State, Control, Event, Seats),
+    // Every seat a callback receives is below Seats, and `joins` and `leaves`
+    // hold only such seats, so callbacks index per-seat arrays directly.
     step:                                   proc(
         state: ^State,
         controls: [Seats]Control,
-        joins, leaves: u64,
+        joins, leaves: r.Seats,
         ctx: ^r.Step(Event),
     ),
     step_view:                              proc(
         state: ^State,
         controls: [Seats]Control,
         views: [Seats]View_Time,
-        joins, leaves: u64,
+        joins, leaves: r.Seats,
         ctx: ^r.Step(Event),
     ),
     action:                                 proc(
         state: ^State,
-        seat: u16,
+        seat: r.Seat,
         action: Action,
         ctx: ^r.Step(Event),
     ) -> bool,
@@ -163,13 +184,13 @@ Model :: struct($State, $Control, $Action, $Event: typeid, $Seats: int) {
     // Authority admission only, never called by prediction or replay. Query
     // local infrastructure here; the accepted/rejected decision enters Batch.
     action_admission_user:                  rawptr,
-    action_admit:                           proc(user: rawptr, seat: u16, action: Action) -> bool,
+    action_admit:                           proc(user: rawptr, seat: r.Seat, action: Action) -> bool,
     state_valid:                            proc(state: State) -> bool,
-    event_owner:                            proc(event: Event) -> u16,
+    event_owner:                            proc(event: Event) -> r.Seat, // NO_SEAT: every recipient may see it
     event_policy:                           proc(event: Event) -> view.Policy, // presentation only; survives journal reconstruction
     hold:                                   proc(control: Control) -> Control,
     neutral:                                Control,
-    reset_player:                           proc(state: ^State, seat: u16, ctx: ^r.Step(Event)),
+    reset_player:                           proc(state: ^State, seat: r.Seat, ctx: ^r.Step(Event)),
     user:                                   rawptr, // immutable assets/configuration, never role or live scene state
     user_context, action_admission_context: Owned_Context, // optional runtime ownership only
 }
@@ -302,7 +323,7 @@ Recovered_Action :: struct {
 
 Client_Recovery :: struct {
     from_epoch, to_epoch, previous_confirmed, previous_head, recovered_tick: u64,
-    old_seat, new_seat:                                                      u16,
+    old_seat, new_seat:                                                      r.Seat,
     received, settled:                                                       u64,
     count:                                                                   u8,
     actions:                                                                 [ACTION_CAPACITY]Recovered_Action,
@@ -400,7 +421,7 @@ Server :: struct($State, $Control, $Action, $Event: typeid, $Seats: int) {
     admission_user:                 rawptr,
     admission:                      proc(user: rawptr, token_hash: [32]u8, spectator: bool) -> bool,
     time_set:                       bool,
-    local_seat:                     u16,
+    host_number:                    u16, // the host's seat counted from 1, 0 when dedicated; server_seat gives the r.Seat
     stats:                          Stats,
     rxb, txb:                       []u8,
     snapshot_tx:                    [MAX_PEERS]Snapshot_Tx,
@@ -493,7 +514,7 @@ Client :: struct($State, $Control, $Action, $Event: typeid, $Seats: int) {
     spectator:                                                                                                        bool,
     phase:                                                                                                            Phase,
     rejection:                                                                                                        Reject,
-    seat:                                                                                                             u16,
+    seat_number:                                                                                                      u16, // counted from 1, 0 for a spectator; client_seat gives the r.Seat
     generation,
     serial,
     now,

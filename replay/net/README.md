@@ -32,12 +32,18 @@ on a temporary journal, it must reinstall that policy after reset.
 
 Instantiate `Model(State, Control, Action, Event, Seats)` and supply:
 
-- `step(state, controls, joins, leaves, ctx)`: fixed-tick gameplay. Joins/leaves are
-  bitmasks delivered exactly at their simulation tick. They are not reads of a
-  mutable current roster during replay.
+- `step(state, controls, joins, leaves, ctx)`: fixed-tick gameplay. `joins` and
+  `leaves` are `r.Seats` sets delivered exactly at their simulation tick. They are
+  not reads of a mutable current roster during replay.
 - `action(state, seat, action, ctx) -> bool`: a discrete mutation over the complete
-  world. Returning false restores all state and gameplay events produced by that
-  action, while the rest of the tick continues.
+  world by the `r.Seat` that issued it. Returning false restores all state and
+  gameplay events produced by that action, while the rest of the tick continues.
+- Seats count from 0 and every callback receives only seats below `Seats`; a
+  batch naming another seat is refused before any callback runs. `r.NO_SEAT`
+  means none (an observer, a dedicated authority, an unowned event). Packets,
+  checkpoints and recorded batches number seats from 1 with 0 for none, and the
+  runner converts at that boundary. See
+  [Replay seats](../../docs/replay/architecture.md#seats).
 - `control_valid`, `action_valid`, and `state_valid`: game-defined rules for
   acceptable controls, actions, and state. Before these callbacks, schema
   validation checks structure, finite values, enums, and bit masks.
@@ -101,8 +107,9 @@ passed into core stepping via `Step.user`; it is not part of frame state.
 
 On the authority:
 
-1. `server_init` supplies the initial frame and model. A nonzero `local_seat`
-   creates a listen-host player; zero is a dedicated authority.
+1. `server_init` supplies the initial frame and model. A `host_seat` other than
+   `r.NO_SEAT` creates a listen-host player in that seat; the default is a
+   dedicated authority.
 2. Call `server_pump(now_ms)` each render/service frame.
 3. For fixed simulation ticks, set local controls if applicable, then call
    `server_step`. `server_issue` queues the host player's discrete action.

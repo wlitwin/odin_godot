@@ -92,7 +92,7 @@ open_p2p_after_native_admission :: proc(
         transport.Peer_Id(party.authorization.match.members[0]),
         transport.Peer_Id(party.authorization.match.members[1]),
     }
-    local := u16(party.authorization.identity.member == u64(roster[0]) ? 0 : 1)
+    local := replay.Seat(party.authorization.identity.member == u64(roster[0]) ? 0 : 1)
     return p2p.init(
         peer,
         replay.Frame(duel.World){state = duel.initial(42)},

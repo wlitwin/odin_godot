@@ -174,7 +174,7 @@ session_open :: proc(
             model,
             s.wire,
             options.network,
-            local_seat = options.role == .Server ? 0 : 1,
+            host_seat = options.role == .Server ? r.NO_SEAT : 0,
             permit = options.permit,
             incarnation = options.incarnation,
             allocator = s.allocator,
@@ -188,7 +188,7 @@ session_open :: proc(
             s.server.compact_recent_facts_disabled = options.disable_compact_recent_facts
         }
 
-        if err == .None && s.server.local_seat != 0 {
+        if err == .None && s.server.host_number != 0 {
             stage = "options.token"
             err = net.server_set_local_token(&s.server, s.token)
         }
@@ -315,23 +315,25 @@ session_resume :: proc(
         )
     }
 
+    host_seat, hosted := resume.host_seat.?
+
     if options.role == .Server {
-        if resume.local_seat != 0 {
+        if hosted {
             return session_setup_fail(
                 &report,
                 .Invalid_Config,
-                "resume.local_seat",
-                "a dedicated Server resumes with seat 0",
+                "resume.host_seat",
+                "a dedicated Server resumes with no host seat (nil)",
             )
         }
     } else {
         seat, found := net.checkpoint_seat(cp, options.token)
 
-        if !found || seat != resume.local_seat {
+        if !found || !hosted || seat != host_seat {
             return session_setup_fail(
                 &report,
                 .Invalid_Input,
-                "resume.local_seat",
+                "resume.host_seat",
                 "must match the checkpoint seat belonging to options.token",
             )
         }
@@ -400,7 +402,7 @@ session_save :: proc(
 // checkpoints. Automatic takeover remains a separate coordinator/fencing policy.
 session_backup_seat :: proc(
     s: ^Session($State, $Control, $Action, $Event, $Seats),
-    seat: u16,
+    seat: r.Seat,
     interval_ticks: u32 = 0,
     policy_id: u64 = 0,
     policy_data: []u8 = nil,
@@ -736,7 +738,7 @@ session_frame :: proc(s: ^Session($State, $Control, $Action, $Event, $Seats), dt
 
     for _ in 0 ..< steps {
         if s.authority {
-            if s.server.local_seat != 0 {
+            if s.server.host_number != 0 {
                 if err := net.server_local(&s.server, control); err != .None {
                     return err
                 }
@@ -752,7 +754,7 @@ session_frame :: proc(s: ^Session($State, $Control, $Action, $Event, $Seats), dt
                 return err
             }
 
-            s.control_consumed = s.server.local_seat != 0
+            s.control_consumed = s.server.host_number != 0
             events: [net.WIRE_EVENTS]r.Occurrence(net.Net_Event(Event))
             n, _ := r.copy_events(&s.server.timeline, s.server.timeline.head, events[:])
 
@@ -804,7 +806,7 @@ session_frame :: proc(s: ^Session($State, $Control, $Action, $Event, $Seats), dt
             if recovered[i] {
                 event := net.Net_Event(Event) {
                     kind     = .Action_Result,
-                    seat     = s.client.seat,
+                    seat     = net.client_seat(&s.client),
                     sequence = outcome.sequence,
                     applied  = outcome.applied,
                     reason   = outcome.reason,
@@ -813,7 +815,7 @@ session_frame :: proc(s: ^Session($State, $Control, $Action, $Event, $Seats), dt
                     kind = .Begin,
                     confirmed = true,
                     occurrence = {
-                        id = {s.client.cfg.epoch, outcome.tick, 0, outcome.sequence << 8 | u64(s.client.seat)},
+                        id = {s.client.cfg.epoch, outcome.tick, 0, outcome.sequence << 8 | u64(s.client.seat_number)},
                         value = event,
                     },
                 }
@@ -877,8 +879,10 @@ session_state :: proc(s: ^Session($State, $Control, $Action, $Event, $Seats)) ->
     return r.current(&s.client.timeline)
 }
 
-session_seat :: proc(s: ^Session($State, $Control, $Action, $Event, $Seats)) -> u16 {
-    return s.authority ? s.server.local_seat : s.client.seat
+// This peer's seat: the authority's own seat when it plays, the client's seat,
+// or NO_SEAT for an observer, a dedicated server or a client still joining.
+session_seat :: proc(s: ^Session($State, $Control, $Action, $Event, $Seats)) -> r.Seat {
+    return s.authority ? net.server_seat(&s.server) : net.client_seat(&s.client)
 }
 
 // Authority observations for permissions and external engine adapters. Client

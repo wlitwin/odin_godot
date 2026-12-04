@@ -18,7 +18,7 @@ queued_complete_snapshots_allow_fact_history_to_advance_during_a_receive_burst :
             fixture_init(&f, config = cfg)
             defer fixture_destroy(&f)
 
-            step := proc(w: ^World, controls: [2]Control, joins, leaves: u64, ctx: ^r.Step(Event)) {
+            step := proc(w: ^World, controls: [2]Control, joins, leaves: r.Seats, ctx: ^r.Step(Event)) {
                 model_step(w, controls, joins, leaves, ctx)
 
                 if ctx.tick % 10 == 0 {

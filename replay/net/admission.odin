@@ -1,5 +1,6 @@
 package replay_net
 
+import r "godot:replay"
 import sc "godot:replay/schema"
 
 // These are authority-side session operations, not speculative game actions.
@@ -54,13 +55,13 @@ server_unban :: proc(s: ^Server($S, $C, $A, $E, $N), token: Token) -> bool {
     return false
 }
 
-server_kick :: proc(s: ^Server($S, $C, $A, $E, $N), seat: u16, ban: bool = false) -> Error {
-    if !s.initialized || seat == 0 {
+server_kick :: proc(s: ^Server($S, $C, $A, $E, $N), seat: r.Seat, ban: bool = false) -> Error {
+    if !s.initialized || seat < 0 || int(seat) >= N {
         return .Invalid_Input
     }
 
     for &peer in s.peers {
-        if peer.seat != seat || peer.phase == .Vacant {
+        if peer.seat != seat_to_number(seat) || peer.phase == .Vacant {
             continue
         }
 
@@ -81,13 +82,13 @@ server_kick :: proc(s: ^Server($S, $C, $A, $E, $N), seat: u16, ban: bool = false
 // Explicitly release a disconnected reservation. The model must define how a
 // fresh occupant's data is initialized; reset_player runs inside the joining tick.
 // Old connection generations remain invalid, and bans survive reservation release.
-server_release_seat :: proc(s: ^Server($S, $C, $A, $E, $N), seat: u16) -> Error {
-    if !s.initialized || seat == 0 || s.model.reset_player == nil {
+server_release_seat :: proc(s: ^Server($S, $C, $A, $E, $N), seat: r.Seat) -> Error {
+    if !s.initialized || seat < 0 || int(seat) >= N || s.model.reset_player == nil {
         return .Invalid_Model
     }
 
     for &peer, i in s.peers {
-        if peer.phase == .Vacant || peer.seat != seat {
+        if peer.phase == .Vacant || peer.seat != seat_to_number(seat) {
             continue
         }
 

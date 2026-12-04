@@ -222,14 +222,14 @@ Action :: struct {
     accepted, abort: bool,
 }
 
-network_step :: proc(game: ^f.Game, controls: [1]i64, joins, leaves: u64, ctx: ^r.Step(i64)) {
+network_step :: proc(game: ^f.Game, controls: [1]i64, joins, leaves: r.Seats, ctx: ^r.Step(i64)) {
     f.add(ctx.execution, controls[0])
     game.sum += controls[0]
     game.ticks += 1
     r.emit(ctx, 1, ctx.tick, game.sum)
 }
 
-network_action :: proc(game: ^f.Game, seat: u16, action: Action, ctx: ^r.Step(i64)) -> bool {
+network_action :: proc(game: ^f.Game, seat: r.Seat, action: Action, ctx: ^r.Step(i64)) -> bool {
     f.add(ctx.execution, action.delta)
     game.sum += action.delta
     r.emit(ctx, 2, 1, game.sum)

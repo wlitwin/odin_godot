@@ -113,7 +113,7 @@ server_physics_send_fact :: proc(s: ^Server($S, $C, $A, $E, $N), index: int, tic
     at += FACT_DIGEST_BYTES
 
     for event in fact.events[:fact.count] {
-        if sc.encode(&s.physics.schemas.occurrence, event, body[at:at + s.physics.schemas.occurrence.wire_size]).error !=
+        if event_encode(&s.physics.schemas.occurrence, event, body[at:at + s.physics.schemas.occurrence.wire_size]).error !=
            .None {
             return false
         }
@@ -240,11 +240,11 @@ physics_verdicts_valid :: proc(entry: Accepted_Input($C, $A, $N), events: []r.Oc
             continue
         }
 
-        if event.seat == 0 || int(event.seat) > N {
+        if event.seat < 0 || int(event.seat) >= N {
             return false
         }
 
-        seat := int(event.seat - 1)
+        seat := int(event.seat)
 
         if seen[seat] ||
            !entry.batch.has_action[seat] ||

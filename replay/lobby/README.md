@@ -2,15 +2,15 @@
 
 Use `Lobby(N)` for replayable readiness, leader and run-start rules. It is a
 value inside the game's `World`. It contains bounded display names,
-present/ready masks, a party leader, Waiting/Playing phase and a run counter.
+present/ready `r.Seats` sets, a party leader seat, Waiting/Playing phase and a run counter.
 Transport ownership and credentials stay in Session/Room. A party leader is a
 game permission; becoming a network authority does not itself execute Start.
 
 ```odin
 import lb "godot:replay/lobby"
 
-party := lb.initial(4) // waiting; leader seat 1
-lb.roster(&party, joins, leaves) // recorded simulation roster changes
+party := lb.initial(4) // waiting; seat 0 leads
+lb.roster(&party, joins, leaves) // the step's r.Seats roster changes
 name, ok := lb.name("Torch keeper")
 result := lb.apply(&party, seat, {verb=.Ready, name=name, ready=true})
 result = lb.apply(&party, seat, {verb=.Start})
@@ -34,7 +34,7 @@ is no out-of-band election of game permissions. `reset_member` clears a freshly
 assigned seat's profile/readiness; it should accompany the game's existing fresh
 player reset callback, not every reconnect.
 
-`initial(N, automatic=true)` uses leader zero and lets `auto_start` transition once
+`initial(N, automatic=true)` uses leader `r.NO_SEAT` and lets `auto_start` transition once
 all present players are ready. This suits dedicated-server staging. Automatic
 restart is an application policy. `Restart` requires the party leader and explicit
 `can_restart=true` from the game's completed-run condition. It increments the run
@@ -43,7 +43,7 @@ clocks and cumulative statistics to reset. Check `Result` before applying those
 consequences. Observers do not occupy these player seats.
 
 `valid` checks bounds and name representations. The caller supplies valid roster
-masks/seat counts and integrates the lobby with its own gameplay predicates. The
+sets/seat counts and integrates the lobby with its own gameplay predicates. The
 component allocates no heap storage in roster/command processing. Its name helpers
 use borrowed views over fixed value storage; do not retain `text(&name)` after that
 value moves or dies.

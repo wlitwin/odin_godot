@@ -110,7 +110,7 @@ step :: proc(w: ^World, input: Input, ctx: ^r.Step(Event)) {
             if spawned {
                 w.shots += 1
                 p.cooldown_arm(&w.fire[i], 12)
-                r.emit(ctx, source = u64(i + 1), key = SHOT_KEY, value = Event{position, u8(i)})
+                r.emit(ctx, source = r.seat_source(r.Seat(i)), key = SHOT_KEY, value = Event{position, u8(i)})
             }
         }
     }

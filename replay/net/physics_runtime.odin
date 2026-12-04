@@ -244,7 +244,7 @@ physics_schemas_init :: proc(
 
     if report := schema_setup(
         &s.occurrence,
-        r.Occurrence(Net_Event(E)),
+        r.Occurrence(Wire_Event(E)),
         "physics.occurrence",
         sc.DEFAULT_OPTIONS,
         allocator,

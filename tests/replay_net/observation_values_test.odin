@@ -23,7 +23,7 @@ value_fixture_init :: proc(f: ^Value_Fixture($C)) {
 
     m := net.Model(C, C, u8, u8, 2) {
         control_timing = .Latest_Observation,
-        step = proc(w: ^C, inputs: [2]C, _, _: u64, _: ^r.Step(u8)) {
+        step = proc(w: ^C, inputs: [2]C, _, _: r.Seats, _: ^r.Step(u8)) {
             w^ = inputs[1]
         },
         control_valid = proc(_: C) -> bool {
@@ -36,7 +36,7 @@ value_fixture_init :: proc(f: ^Value_Fixture($C)) {
             return c
         },
     }
-    assert(net.server_init(&f.server, r.Frame(C){}, m, tr.memory_transport(&f.endpoints[0]), local_seat = 1) == .None)
+    assert(net.server_init(&f.server, r.Frame(C){}, m, tr.memory_transport(&f.endpoints[0]), host_seat = 0) == .None)
     assert(net.client_init(&f.client, m, tr.memory_transport(&f.endpoints[1]), net.Token{0 = 2}) == .None)
 
     for _ in 0 ..< 16 {

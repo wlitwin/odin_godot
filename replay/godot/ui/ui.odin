@@ -8,7 +8,7 @@ package replay_godot_ui
 //     import kui "godot:kit/ui"
 //     import rui "godot:replay/godot/ui"
 //
-//     roster := rui.session_roster(self.session, rui.lobby_seats(&world.lobby), &self.diagnostics)
+//     roster := rui.session_roster(self.session, rui.lobby_seating(&world.lobby), &self.diagnostics)
 //     kui.lobby_refresh(&self.lobby, roster)
 //     kui.chat_refresh(&self.chat, rui.chat_lines(&self.comms))
 //
@@ -18,65 +18,66 @@ package replay_godot_ui
 import "core:fmt"
 import "core:strings"
 import kui "godot:kit/ui"
+import r "godot:replay"
 import co "godot:replay/comms"
 import lb "godot:replay/lobby"
 import dg "godot:replay/telemetry"
 import rgd "godot:replay/godot"
 
-// Who sits where. Seat s is names[s - 1] and bit s - 1 of each mask.
-Seats :: struct {
+// Who sits where. Seat s is names[s].
+Seating :: struct {
     names:   []lb.Name,
-    present: u64, // seats connected now
-    listed:  u64, // departed seats that keep their row (present seats are always listed)
-    ready:   u64, // ready bits, drawn as lamps when `muster` is set
+    present: r.Seats, // seats connected now
+    listed:  r.Seats, // departed seats that keep their row (present seats are always listed)
+    ready:   r.Seats, // drawn as lamps when `muster` is set
     muster:  bool, // the game is counting ready players
-    leader:  u16, // the seat that starts the game; 0 = none
+    leader:  r.Seat, // the seat that starts the game; NO_SEAT = none
 }
 
-// A replay/lobby value's seats: its present members, with ready lamps while
+// A replay/lobby value's seating: its present members, with ready lamps while
 // it waits to start. A member that leaves is reset, so it has no away row.
-lobby_seats :: proc(l: ^lb.Lobby($N)) -> Seats {
+lobby_seating :: proc(l: ^lb.Lobby($N)) -> Seating {
     return {names = l.names[:], present = l.present, ready = l.ready, muster = l.phase == .Waiting, leader = l.leader}
 }
 
 // Would the lobby accept a Start command from `seat` now? The same rule as
 // lb.apply's Start verb; put it in Roster.can_start.
-lobby_can_start :: proc(l: ^lb.Lobby($N), seat: u16) -> bool {
-    return l.phase == .Waiting && seat != 0 && seat == l.leader && lb.all_ready(l) && l.run != max(u32)
+lobby_can_start :: proc(l: ^lb.Lobby($N), seat: r.Seat) -> bool {
+    return l.phase == .Waiting && seat != r.NO_SEAT && seat == l.leader && lb.all_ready(l) && l.run != max(u32)
 }
 
-// The roster of `seats` in seat order, as seen from `local` (0 = an observer).
-// `host` is the authority's seat when a player runs it (0 = none or unknown).
-// `pings` adds the measured round trip of present seats. Columns, cells and
-// can_start are the game's to fill.
+// The roster of `seating` in seat order, as seen from `local` (NO_SEAT = an
+// observer). `host` is the authority's seat when a player runs it (NO_SEAT =
+// none or unknown). `pings` adds the measured round trip of present seats.
+// Row ids are seat numbers counted from 1. Columns, cells and can_start are
+// the game's to fill.
 roster :: proc(
-    seats: Seats,
-    local: u16,
-    host: u16 = 0,
+    seating: Seating,
+    local: r.Seat,
+    host: r.Seat = r.NO_SEAT,
     pings: ^dg.Diagnostics = nil,
     allocator := context.temp_allocator,
 ) -> kui.Roster {
-    rows := make([dynamic]kui.Roster_Row, 0, len(seats.names), allocator)
+    rows := make([dynamic]kui.Roster_Row, 0, len(seating.names), allocator)
 
-    for &name, i in seats.names {
-        seat := u16(i + 1)
-        bit := u64(1) << uint(i)
+    for &name, i in seating.names {
+        seat := r.Seat(i)
 
-        if (seats.present | seats.listed) & bit == 0 {
+        if seat not_in seating.present + seating.listed {
             continue
         }
 
         row := kui.Roster_Row {
-            id      = int(seat),
+            id      = r.seat_number(seat),
             name    = strings.clone(lb.text(&name), allocator),
-            leader  = seat == seats.leader,
-            host    = host != 0 && seat == host,
-            local   = local != 0 && seat == local,
-            present = seats.present & bit != 0,
+            leader  = seat == seating.leader,
+            host    = seat == host,
+            local   = seat == local,
+            present = seat in seating.present,
         }
 
-        if seats.muster && row.present {
-            row.ready = seats.ready & bit != 0 ? .Ready : .Waiting
+        if seating.muster && row.present {
+            row.ready = seat in seating.ready ? .Ready : .Waiting
         }
 
         if pings != nil && row.present {
@@ -95,12 +96,12 @@ roster :: proc(
 // seat when this peer is the authority.
 session_roster :: proc(
     s: ^rgd.Session($S, $C, $A, $E, $N),
-    seats: Seats,
+    seating: Seating,
     pings: ^dg.Diagnostics = nil,
     allocator := context.temp_allocator,
 ) -> kui.Roster {
     seat := rgd.session_seat(s)
-    return roster(seats, seat, s.authority ? seat : 0, pings, allocator)
+    return roster(seating, seat, s.authority ? seat : r.NO_SEAT, pings, allocator)
 }
 
 // The comms history as the chat box draws it, oldest first. A named
@@ -126,7 +127,7 @@ chat_lines :: proc(c: ^co.Comms, unnamed := "Observer", allocator := context.tem
             name = fmt.aprintf(
                 "%s%s",
                 lb.text(&entry.name),
-                entry.seat == 0 ? " (observer)" : "",
+                entry.seat == r.NO_SEAT ? " (observer)" : "",
                 allocator = allocator,
             )
         }

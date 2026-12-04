@@ -397,7 +397,7 @@ restore :: proc(
     a: ^Archive(S, I, E, N),
     model: Model(S, I, E, N),
     roster: [N]tr.Peer_Id,
-    local: u16,
+    local: r.Seat,
     wire: tr.Transport,
     allocator := context.allocator,
     report: ^Replay_Report = nil,
@@ -416,7 +416,7 @@ restore :: proc(
         return .Not_Ready
     }
 
-    if a.header.local != local || a.peers.roster != roster || !archive_valid(a, model) {
+    if local < 0 || a.header.local != u16(local) || a.peers.roster != roster || !archive_valid(a, model) {
         return .Invalid_Archive
     }
 

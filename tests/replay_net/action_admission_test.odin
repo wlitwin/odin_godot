@@ -17,7 +17,7 @@ authority_admission_is_recorded_and_not_reconsulted_during_replay :: proc(t: ^te
     rules := model()
     admission: Admission
     rules.action_admission_user = &admission
-    rules.action_admit = proc(user: rawptr, seat: u16, action: Action) -> bool {
+    rules.action_admit = proc(user: rawptr, seat: r.Seat, action: Action) -> bool {
         a := cast(^Admission)user
         a.calls += 1
         return a.allowed
@@ -26,7 +26,7 @@ authority_admission_is_recorded_and_not_reconsulted_during_replay :: proc(t: ^te
     defer net.server_destroy(&server)
     testing.expect_value(
         t,
-        net.server_init(&server, r.Frame(World){state = state}, rules, {}, local_seat = 1),
+        net.server_init(&server, r.Frame(World){state = state}, rules, {}, host_seat = 0),
         net.Error.None,
     )
     net.server_set_local_token(&server, net.Token{0 = 7})

@@ -27,7 +27,7 @@ The private Bundle/Record and gameplay/checkpoint formats remain unchanged.
 4. A successful correlated reply installs a lease for the new epoch and sets its
    `require_owner` flag. Check `lease_live` before restoring: a delayed successful
    decision can arrive with no usable lease time. Use `prepared_restore` or the
-   equivalent Session path with that lease/permit and the correct local seat.
+   equivalent Session path with that lease/permit and the correct host seat.
    Supply `Resume_Options.local_incarnation` for a fresh process; Session forwards
    a nonzero `Session_Options.incarnation`. Zero retains legacy saved incarnation
    behavior, and a supplied older incarnation is rejected before runtime creation.
@@ -39,8 +39,8 @@ error := checkpoint.client_prepare(&client, &prepared, game_model)
 error = checkpoint.client_restore(&client, &lease, publication, &prepared)
 // Pump the shared control connection. After a successful reply and live lease:
 restore_error := authority.prepared_restore(
-    &prepared, &server, game_model, gameplay_wire, &lease, local_seat,
-    options = {local_incarnation = lease.identity.incarnation},
+    &prepared, &server, game_model, gameplay_wire, &lease,
+    options = {host_seat = host_seat, local_incarnation = lease.identity.incarnation},
 )
 ```
 
@@ -68,7 +68,7 @@ Restore requires:
 - An enabled trusted host. Dedicated policy additionally requires infrastructure.
 - A current playable reservation for the actor's stable token in a cooperative
   checkpoint, with no matching game ban. A merely enrolled peer cannot take another
-  player's local seat. Dedicated infrastructure uses the dedicated local-seat path.
+  player's seat. Dedicated infrastructure restores with no host seat.
 - An expired owner lease and elapsed restart quarantine. A concurrent live owner
   renewal or a different coordinator process is fenced by the durable Record CAS.
 - The exact latest publication revision, model contract and Point. A checkpoint in

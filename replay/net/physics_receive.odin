@@ -162,7 +162,7 @@ client_physics_part :: proc(c: ^Client($S, $C, $A, $E, $N), bytes: []u8, expecte
            packet.completed_count > ACTION_CAPACITY ||
            int(packet.seat) > N ||
            (packet.seat == 0) != c.spectator ||
-           !replica_valid(c.model, packet.frame.state, packet.held, Recipient{packet.seat, c.spectator}) ||
+           !replica_valid(c.model, packet.frame.state, packet.held, recipient_of(packet.seat, c.spectator)) ||
            !welcome_valid(packet) {
             c.stats.rejected_packets += 1
             return .None
@@ -251,7 +251,7 @@ client_physics_part :: proc(c: ^Client($S, $C, $A, $E, $N), bytes: []u8, expecte
        packet.serial != c.serial ||
        packet.frame.tick != meta.tick ||
        packet.snapshot_id != header.id ||
-       !replica_valid(c.model, packet.frame.state, packet.held, Recipient{c.seat, c.spectator}) {
+       !replica_valid(c.model, packet.frame.state, packet.held, recipient_of(c.seat_number, c.spectator)) {
         c.stats.rejected_packets += 1
         return .None
     }

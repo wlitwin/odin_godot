@@ -296,7 +296,7 @@ strict_complete_link_cannot_start_backup_in_an_unmanaged_value_container :: proc
             link_fixture_step(&f)
         }
 
-        connection, live := net.server_seat_connection(&f.server, 2)
+        connection, live := net.server_seat_connection(&f.server, 1)
         assert(live)
         // No step/capture uses this marker: admission must reject before any
         // complete-state operation can run in the unmanaged value-only fixture.

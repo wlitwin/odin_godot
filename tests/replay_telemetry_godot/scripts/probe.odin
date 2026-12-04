@@ -55,7 +55,7 @@ exercise :: proc() -> bool {
     s.client.cfg = options.network
     s.client.authority = 1
     s.client.generation = 22
-    s.client.seat = 2
+    s.client.seat_number = 2
     s.client.phase = .Resyncing
     s.client.has_world = true
 
@@ -96,14 +96,14 @@ exercise :: proc() -> bool {
         return false
     }
 
-    if !debuggd.session_diagnostics_frame(&d, &s) || !dg.read(&d, 2).known || dg.read(&d, 2).round_trip_ms != 42 {
+    if !debuggd.session_diagnostics_frame(&d, &s) || !dg.read(&d, 1).known || dg.read(&d, 1).round_trip_ms != 42 {
         gd.print("TELEMETRY_FAIL resync")
         return false
     }
 
     s.fenced = true
 
-    if !debuggd.session_diagnostics_frame(&d, &s) || dg.read(&d, 2).known {
+    if !debuggd.session_diagnostics_frame(&d, &s) || dg.read(&d, 1).known {
         gd.print("TELEMETRY_FAIL fence")
         return false
     }

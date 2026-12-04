@@ -196,17 +196,18 @@ Model :: net.Model(World, Control, Action, Event, SEATS)
 Checkpoint :: net.Checkpoint(World, Control, Action, SEATS)
 Net_Event :: net.Net_Event(Event)
 
+// The cave rules below still take seat masks and seats numbered from 1; these
+// adapters convert from the framework's r.Seat and r.Seats.
 model :: proc() -> Model {
-    return {
-        authority = {id = 1, apply = observe_authority},
-        step = step,
-        action = act,
-        control_valid = control_valid,
-        action_valid = action_valid,
-        state_valid = state_valid,
-        hold = hold,
-        reset_player = reset_player,
-    }
+    return {authority = {id = 1, apply = proc(w: ^World, authority: r.Seat, ctx: ^r.Step(Event)) {
+                observe_authority(w, {known = true, seat = u16(r.seat_number(authority))}, ctx)
+            }}, step = proc(w: ^World, controls: [SEATS]Control, joins, leaves: r.Seats, ctx: ^r.Step(Event)) {
+            step(w, controls, transmute(u64)joins, transmute(u64)leaves, ctx)
+        }, action = proc(w: ^World, seat: r.Seat, action: Action, ctx: ^r.Step(Event)) -> bool {
+            return act(w, u16(r.seat_number(seat)), action, ctx)
+        }, control_valid = control_valid, action_valid = action_valid, state_valid = state_valid, hold = hold, reset_player = proc(w: ^World, seat: r.Seat, ctx: ^r.Step(Event)) {
+            reset_player(w, u16(r.seat_number(seat)), ctx)
+        }}
 }
 
 control_valid :: proc(c: Control) -> bool {
@@ -238,7 +239,7 @@ action_valid :: proc(a: Action) -> bool {
 }
 
 reset_player :: proc(w: ^World, seat: u16, ctx: ^r.Step(Event)) {
-    lb.reset_member(&w.lobby, seat)
+    lb.reset_member(&w.lobby, r.Seat(seat - 1))
     player := &w.players[seat - 1]
     spill(w, player)
 

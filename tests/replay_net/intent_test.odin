@@ -165,7 +165,7 @@ server_intent_uses_the_existing_authority_action_path :: proc(t: ^testing.T) {
     defer net.server_destroy(&s)
     testing.expect_value(
         t,
-        net.server_init(&s, r.Frame(World){state = {chest = 5}}, model(), {}, local_seat = 1),
+        net.server_init(&s, r.Frame(World){state = {chest = 5}}, model(), {}, host_seat = 0),
         net.Error.None,
     )
     net.server_step(&s)
@@ -213,8 +213,8 @@ intent_recovery_preserves_dispositions_and_fences_reused_sequences_by_epoch :: p
     report := net.Client_Recovery {
         from_epoch     = 1,
         to_epoch       = 2,
-        old_seat       = 1,
-        new_seat       = 1,
+        old_seat       = 0,
+        new_seat       = 0,
         recovered_tick = 50,
         received       = 4,
         settled        = 3,

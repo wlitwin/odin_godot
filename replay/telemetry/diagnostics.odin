@@ -1,5 +1,6 @@
 package replay_telemetry
 
+import r "godot:replay"
 import sc "godot:replay/schema"
 import tr "godot:replay/transport"
 
@@ -18,7 +19,7 @@ Scope :: struct {
 Binding :: struct {
     peer:       tr.Peer_Id,
     generation: u64,
-    seat:       u16,
+    seat:       r.Seat, // NO_SEAT for a spectator or a dedicated authority
 }
 
 Row :: struct {
@@ -104,7 +105,8 @@ configure :: proc(
     if !d.ready ||
        len(bindings) > MAX_PEERS ||
        (!authority && len(bindings) > 1) ||
-       local.seat > MAX_SEATS ||
+       local.seat >= MAX_SEATS ||
+       local.seat < r.NO_SEAT ||
        scope.epoch == 0 ||
        scope.content == 0 ||
        (d.time_set && now < d.now) {
@@ -112,16 +114,16 @@ configure :: proc(
     }
 
     for b, i in bindings {
-        if b.peer == 0 || b.generation == 0 || b.seat > MAX_SEATS {
+        if b.peer == 0 || b.generation == 0 || b.seat >= MAX_SEATS || b.seat < r.NO_SEAT {
             return false
         }
 
-        if authority && b.seat != 0 && b.seat == local.seat {
+        if authority && b.seat != r.NO_SEAT && b.seat == local.seat {
             return false
         }
 
         for prior in bindings[:i] {
-            if prior.peer == b.peer || (authority && b.seat != 0 && prior.seat == b.seat) {
+            if prior.peer == b.peer || (authority && b.seat != r.NO_SEAT && prior.seat == b.seat) {
                 return false
             }
         }
@@ -188,8 +190,8 @@ send_packet :: proc(d: ^Diagnostics, peer: ^Peer, packet: Packet) -> bool {
     return tr.send(&d.wire, peer.binding.peer, .Unreliable, d.txb[:d.codec.wire_size + sc.HEADER_BYTES]) == .Sent
 }
 
-read :: proc(d: ^Diagnostics, seat: u16) -> (row: Row) {
-    if !d.ready || !d.enabled || seat == 0 || seat > MAX_SEATS {
+read :: proc(d: ^Diagnostics, seat: r.Seat) -> (row: Row) {
+    if !d.ready || !d.enabled || seat < 0 || seat >= MAX_SEATS {
         return
     }
 
@@ -214,7 +216,7 @@ read :: proc(d: ^Diagnostics, seat: u16) -> (row: Row) {
             return
         }
     } else if d.report_seen != 0 && d.now - d.report_at < STALE_MS {
-        row = d.rows[seat - 1]
+        row = d.rows[seat]
         age := u64(row.age_ms) + d.now - d.report_at
 
         if age >= STALE_MS {
@@ -355,7 +357,7 @@ frame :: proc(d: ^Diagnostics) {
     }
 
     for &row, i in packet.rows {
-        row = read(d, u16(i + 1))
+        row = read(d, r.Seat(i))
     }
 
     for &peer in d.peers[:d.count] {

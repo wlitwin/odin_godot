@@ -7,14 +7,14 @@ import r "godot:replay"
 // time. Outside dependencies must be explicit timestamped boundary values.
 Prediction_Group :: struct($State: typeid) {
     id:      u64,
-    project: proc(authority: r.Frame(State), seat: u16) -> State,
-    valid:   proc(group: State, seat: u16) -> bool,
+    project: proc(authority: r.Frame(State), seat: r.Seat) -> State,
+    valid:   proc(group: State, seat: r.Seat) -> bool,
 }
 
 Prediction_View :: struct($State: typeid) {
     frame: r.Frame(State),
     group: u64,
-    seat:  u16,
+    seat:  r.Seat,
 }
 
 client_prediction :: proc(c: ^Client($S, $C, $A, $E, $N)) -> (Prediction_View(S), bool) {
@@ -23,7 +23,7 @@ client_prediction :: proc(c: ^Client($S, $C, $A, $E, $N)) -> (Prediction_View(S)
     }
 
     f, ok := r.current(&c.timeline)
-    return {f, c.model.group.id, c.seat}, ok
+    return {f, c.model.group.id, seat_from_number(c.seat_number)}, ok
 }
 
 @(private)
@@ -35,7 +35,7 @@ group_config_valid :: proc(g: Prediction_Group($S)) -> bool {
 group_frame :: proc(
     model: Model($S, $C, $A, $E, $N),
     authority: r.Frame(S),
-    seat: u16,
+    number: u16,
     spectator: bool,
 ) -> (
     r.Frame(S),
@@ -45,10 +45,11 @@ group_frame :: proc(
         return authority, true
     }
 
-    if seat == 0 || int(seat) > N {
+    if number == 0 || int(number) > N {
         return {}, false
     }
 
+    seat := seat_from_number(number)
     state := model.group.project(authority, seat)
     return {tick = authority.tick, state = state}, model.group.valid(state, seat)
 }

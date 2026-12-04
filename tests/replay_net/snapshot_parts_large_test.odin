@@ -37,7 +37,7 @@ large_parts_check :: proc(t: ^testing.T, erase: bool) {
     }
 
     model := net.Model(Large_Parts_World, Control, Action, Event, 2) {
-        step = proc(w: ^Large_Parts_World, controls: [2]Control, joins, leaves: u64, ctx: ^r.Step(Event)) {
+        step = proc(w: ^Large_Parts_World, controls: [2]Control, joins, leaves: r.Seats, ctx: ^r.Step(Event)) {
             w.tick = ctx.tick
 
             for &b, i in w.data {
@@ -65,7 +65,7 @@ large_parts_check :: proc(t: ^testing.T, erase: bool) {
             model,
             tr.memory_transport(&ends[0]),
             cfg,
-            local_seat = 1,
+            host_seat = 0,
         ) ==
         .None,
     )

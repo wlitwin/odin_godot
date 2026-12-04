@@ -17,8 +17,9 @@ The acceptance driver uses the starter's existing movement and observation
 methods. Expose an `unlock()` method that issues the same action as Up.
 Extend `probe(key)` with three observations. For `keys`, return the shared key
 count from the authority frame. For `opener`, return zero while the door is
-closed and the accepted seat once open. For `sounds`, return the number of
-sounds actually started by the effect player or pool. The driver leaves the
+closed and, once open, the opening player's number as people count it:
+`r.seat_number(seat)`, which is 1 for seat 0. For `sounds`, return the number
+of sounds actually started by the effect player or pool. The driver leaves the
 coin untouched and can count the existing pool's total starts.
 
 After building the project, run this from the project directory with Python

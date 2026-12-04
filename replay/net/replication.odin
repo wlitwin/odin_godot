@@ -3,8 +3,10 @@ package replay_net
 import r "godot:replay"
 import sc "godot:replay/schema"
 
+// Who receives a projected value: a player's seat, or a spectator with
+// NO_SEAT.
 Recipient :: struct {
-    seat:      u16,
+    seat:      r.Seat,
     spectator: bool,
 }
 
@@ -31,7 +33,7 @@ replication_config_valid :: proc(policy: Replication($S, $C, $E, $N)) -> bool {
 
 @(private)
 replica_valid :: proc(model: Model($S, $C, $A, $E, $N), state: S, held: [N]C, who: Recipient) -> bool {
-    if int(who.seat) > N || (who.seat == 0) != who.spectator {
+    if who.spectator ? who.seat != r.NO_SEAT : who.seat < 0 || int(who.seat) >= N {
         return false
     }
 
@@ -122,7 +124,7 @@ replica_facts :: proc(
             event = Net_Event(E) {
                 kind  = .Gameplay,
                 value = value,
-                seat  = model.event_owner != nil ? model.event_owner(value) : 0,
+                seat  = model.event_owner != nil ? model.event_owner(value) : r.NO_SEAT,
             }
         }
 

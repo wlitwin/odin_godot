@@ -17,7 +17,7 @@ Session :: rgd.Session(game.World, game.Control, game.Action, game.Event, game.S
 ReplayStarter :: struct {
     owner:            gd.Node2d,
     player_presented: gd.Signal3(int, f32, bool) `gd:"args=index,x,connected"`,
-    board_presented:  gd.Signal4(u16, u8, u8, bool) `gd:"args=seat,first_bag,second_bag,coin_visible"`,
+    board_presented:  gd.Signal4(int, u8, u8, bool) `gd:"args=player,first_bag,second_bag,coin_visible"`,
     status_reported:  gd.Signal1(string) `gd:"args=message"`,
     pickup_flash:     gd.Packed_Scene `gd:"export"`,
     pickup_sound:     gd.Audio_Stream `gd:"export"`,
@@ -182,23 +182,24 @@ replay_starter_process :: proc(self: ^ReplayStarter, dt: f64) {
 
     frame := sample.alpha >= 1 ? sample.to : sample.from
 
-    for i in 0 ..< game.SEATS {
-        bit := u8(1) << uint(i)
-        x := f32(frame.state.positions[i])
+    for seat in r.Seat(0) ..< game.SEATS {
+        x := f32(frame.state.positions[seat])
 
-        if sample.from.state.connected & sample.to.state.connected & bit != 0 {
-            from, to := f32(sample.from.state.positions[i]), f32(sample.to.state.positions[i])
+        if seat in sample.from.state.connected & sample.to.state.connected {
+            from, to := f32(sample.from.state.positions[seat]), f32(sample.to.state.positions[seat])
             x = from + (to - from) * sample.alpha
         }
 
-        replay_starter_emit_player_presented(self, i, x, frame.state.connected & bit != 0)
+        replay_starter_emit_player_presented(self, int(seat), x, seat in frame.state.connected)
     }
 
     _ = scene.present_values(&self.session, .Predicted, self, starter_board)
 }
 
-starter_board :: proc(self: ^ReplayStarter, seat: u16, world: game.World) {
-    replay_starter_emit_board_presented(self, seat, world.bags[0], world.bags[1], world.coins != 0)
+// The status line names the local player as people count, from 1 (0 while
+// watching).
+starter_board :: proc(self: ^ReplayStarter, seat: r.Seat, world: game.World) {
+    replay_starter_emit_board_presented(self, r.seat_number(seat), world.bags[0], world.bags[1], world.coins != 0)
 }
 
 replay_starter_finalize :: proc(self: ^ReplayStarter) {
@@ -224,6 +225,8 @@ replay_starter_take :: proc(self: ^ReplayStarter) {
     }
 }
 
+// Observations for automated checks. "seat" counts players from 1, as the
+// status label does (0 for none); "x" reads the local player's position.
 @(gd_method)
 replay_starter_probe :: proc(self: ^ReplayStarter, key: string) -> gd.Int {
     frame, ok := rgd.session_authority_state(&self.session)
@@ -240,7 +243,7 @@ replay_starter_probe :: proc(self: ^ReplayStarter, key: string) -> gd.Int {
 
     switch key {
     case "seat":
-        return gd.Int(seat)
+        return gd.Int(r.seat_number(seat))
     case "coin":
         return gd.Int(frame.state.coins)
     case "bag1":
@@ -248,7 +251,7 @@ replay_starter_probe :: proc(self: ^ReplayStarter, key: string) -> gd.Int {
     case "bag2":
         return gd.Int(frame.state.bags[1])
     case "x":
-        return seat == 0 ? -1 : gd.Int(frame.state.positions[seat - 1])
+        return seat == r.NO_SEAT ? -1 : gd.Int(frame.state.positions[seat])
     case "tick":
         return gd.Int(frame.tick)
     }

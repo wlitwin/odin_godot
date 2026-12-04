@@ -90,9 +90,10 @@ overwrites an initialized server.
 - `epoch` must be strictly newer than the archive epoch. Packet envelopes use it
   to reject delayed old-authority traffic. It does not itself establish legitimate
   leadership or prevent another process from continuing independently.
-- `local_seat` is zero for a dedicated authority or an existing playable seat for
-  the new listen host. The Godot facade verifies its profile token against that
-  reservation. Promoting a guest preserves their previous action sequence.
+- `host_seat` is `nil` for a dedicated authority, or the existing playable
+  `r.Seat` the new listen host takes over. The Godot facade verifies its profile
+  token against that reservation. Promoting a guest preserves their previous
+  action sequence.
 - `preserve_pending=true` retains accepted action values, sequence IDs, scheduling,
   and rejection reasons. The caller must choose an appropriate membership policy
   and resume schedule. `false` explicitly settles those actions as `Disconnected`

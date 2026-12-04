@@ -115,7 +115,7 @@ server_snapshot :: proc(s: ^Server($State, $Control, $Action, $Event, $Seats), i
         s.model,
         frame,
         s.held,
-        Recipient{peer.seat, peer.spectator},
+        recipient_of(peer.seat, peer.spectator),
         &s.codecs.replica,
         s.txb,
     )
@@ -538,7 +538,7 @@ client_snapshot :: proc(
        packet.serial != c.serial ||
        packet.frame.tick != meta.tick ||
        packet.snapshot_id == 0 ||
-       !replica_valid(c.model, packet.frame.state, packet.held, Recipient{c.seat, c.spectator}) {
+       !replica_valid(c.model, packet.frame.state, packet.held, recipient_of(c.seat_number, c.spectator)) {
         c.stats.rejected_packets += 1
         return
     }
@@ -665,7 +665,7 @@ pack_facts :: proc(
     for event, i in packet.events[:packet.count] {
         offset := c.fact_header.wire_size + i * c.occurrence.wire_size
 
-        if sc.encode(&c.occurrence, event, body[offset:offset + c.occurrence.wire_size]).error != .None {
+        if event_encode(&c.occurrence, event, body[offset:offset + c.occurrence.wire_size]).error != .None {
             return
         }
     }
@@ -707,7 +707,8 @@ unpack_facts :: proc(c: ^Codecs, dst: ^Facts_Packet($Event), bytes: []u8, expect
     for i in 0 ..< int(header.count) {
         offset := c.fact_header.wire_size + i * c.occurrence.wire_size
 
-        if sc.decode(&c.occurrence, &packet.events[i], body[offset:offset + c.occurrence.wire_size]).error != .None {
+        if event_decode(&c.occurrence, &packet.events[i], body[offset:offset + c.occurrence.wire_size]).error !=
+           .None {
             return false
         }
     }

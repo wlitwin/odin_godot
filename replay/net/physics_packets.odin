@@ -113,7 +113,7 @@ physics_metadata_encode :: proc(
         at += 4
 
         for event in window.events[i][:window.event_counts[i]] {
-            if sc.encode(&s.physics.schemas.occurrence, event, data[at:at + s.physics.schemas.occurrence.wire_size]).error !=
+            if event_encode(&s.physics.schemas.occurrence, event, data[at:at + s.physics.schemas.occurrence.wire_size]).error !=
                .None {
                 error = .Invalid_Frame
                 break
@@ -192,7 +192,7 @@ physics_window_decode :: proc(
         for &event, index in window.events[i][:count] {
             n := c.physics.schemas.occurrence.wire_size
 
-            if sc.decode(&c.physics.schemas.occurrence, &event, bytes[at:at + n]).error != .None ||
+            if event_decode(&c.physics.schemas.occurrence, &event, bytes[at:at + n]).error != .None ||
                event.id.epoch != epoch ||
                event.id.tick != entry.tick {
                 return {}, .Invalid_Frame

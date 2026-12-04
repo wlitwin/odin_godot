@@ -1,6 +1,7 @@
 package replay_godot
 
 import gd "godot:godot"
+import r "godot:replay"
 import auth "godot:replay/authority"
 import ck "godot:replay/provision/checkpoint"
 import net "godot:replay/net"
@@ -25,7 +26,7 @@ Room_Restore :: struct {
     publication:                                                      ck.Publication,
     serial, contract, started, retry_at, from_epoch, last_known_tick: u64,
     grant_epoch, refresh_after, renewed_epoch:                        u64,
-    local_seat:                                                       u16,
+    host_seat:                                                        Maybe(r.Seat),
 }
 
 @(private)
@@ -285,7 +286,7 @@ room_restore_frame :: proc(room: ^Room($S, $C, $A, $E, $N), now: u64) {
         }
 
         if room.options.session.role == .Server {
-            s.local_seat = 0
+            s.host_seat = nil
         } else {
             seat, found := net.checkpoint_seat(&cp, room.options.session.token)
 
@@ -294,7 +295,7 @@ room_restore_frame :: proc(room: ^Room($S, $C, $A, $E, $N), now: u64) {
                 return
             }
 
-            s.local_seat = seat
+            s.host_seat = seat
         }
 
         if e := ck.client_prepare(&s.client, &s.prepared, room.model, room.allocator, codec = &room.checkpoint_codec);
@@ -342,7 +343,7 @@ room_restore_install :: proc(room: ^Room($S, $C, $A, $E, $N), options: Session_O
         &cp,
         room.model,
         opts,
-        {epoch = room.lease.view.epoch, local_seat = s.local_seat, permit = opts.permit},
+        {epoch = room.lease.view.epoch, host_seat = s.host_seat, permit = opts.permit},
     ); e != .None {
         return e
     }
@@ -356,7 +357,7 @@ room_restore_install :: proc(room: ^Room($S, $C, $A, $E, $N), options: Session_O
         from_epoch     = cp.header.epoch,
         to_epoch       = room.lease.view.epoch,
         recovered_tick = cp.frame.tick,
-        new_seat       = s.local_seat,
+        new_seat       = s.host_seat.? or_else r.NO_SEAT,
     }
     room.session.recovery_serial += 1
     s.phase, s.error, s.authority_error = .Complete, .None, .None

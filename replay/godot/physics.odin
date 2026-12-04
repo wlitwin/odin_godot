@@ -106,7 +106,7 @@ session_open_complete :: proc(
         model,
         s.wire,
         options.network,
-        local_seat = options.role == .Server ? 0 : 1,
+        host_seat = options.role == .Server ? r.NO_SEAT : 0,
         permit = options.permit,
         incarnation = options.incarnation,
         allocator = s.allocator,
@@ -119,7 +119,7 @@ session_open_complete :: proc(
 
     s.server.epoch_discovery = options.discover_epoch
 
-    if s.server.local_seat != 0 {
+    if s.server.host_number != 0 {
         stage = "options.token"
 
         if error := net.server_set_local_token(&s.server, s.token); error != .None {

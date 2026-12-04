@@ -28,7 +28,7 @@ import tr "godot:replay/transport"
     rx: rec.Receiver(sample.World, sample.Control, sample.Action, sample.Event, sample.SEATS)
     auth.prepared_copy(&prepared, &rx, rec.Archive{})
     s: sample.Server
-    auth.prepared_restore(&prepared, &s, sample.model(), {}, &l, 1)
+    auth.prepared_restore(&prepared, &s, sample.model(), {}, &l, options = {host_seat = 0})
     auth.prepared_capture(&prepared, &s, 1, 1)
     service: auth.Service
     keys := [1]auth.Credential{{identity = {1, 1}, key = {0 = 1}}}

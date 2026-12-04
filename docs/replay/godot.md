@@ -111,6 +111,13 @@ admission configuration.
 | `effects/pickup.tscn`, `effects/pickup.wav` | Inspector-assigned flash scene and pickup sound. The flash’s GDScript paints its child. |
 | `main.tscn` | Nodes that display the players, coin, and status |
 
+Seats count from 0. `step` receives the seats that joined and left as `r.Seats`
+sets and `action` receives the acting `r.Seat`, always one of the game's seats,
+so both index per-seat arrays directly. The World keeps connected players in an
+`r.Seats` set, and the pickup's event source is `r.seat_source(seat)`. The
+status label counts players from 1, as people do, with `r.seat_number`; [World
+and history](architecture.md#seats) describes the seat types.
+
 Each Replay generic the game uses is named once. `shared/game/game.odin`
 declares `Model :: net.Model(World, Control, Action, Event, SEATS)` and
 `Net_Event :: net.Net_Event(Event)` beside the types they combine. Headless

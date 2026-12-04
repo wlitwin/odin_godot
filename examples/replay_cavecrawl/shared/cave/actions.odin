@@ -26,7 +26,7 @@ act_at :: proc(w: ^World, seat: u16, action: Action, origin: [2]f32, ctx: ^r.Ste
             return false
         }
 
-        result := lb.apply(&w.lobby, seat, action.lobby, can_restart = w.won)
+        result := lb.apply(&w.lobby, r.Seat(seat - 1), action.lobby, can_restart = w.won)
 
         if result == .Started {
             enter_floor(w, .Initial)

@@ -141,7 +141,7 @@ network_codec_init :: proc(
     c.owned_bytes = owned_bytes
 
     if sc.init(&c.state, S, allocator = allocator).error != .None ||
-       sc.init(&c.occurrence, r.Occurrence(net.Net_Event(E)), allocator = allocator).error != .None ||
+       sc.init(&c.occurrence, r.Occurrence(net.Wire_Event(E)), allocator = allocator).error != .None ||
        sc.init(&c.accepted, net.Accepted_Input(C, A, N), allocator = allocator).error != .None ||
        sc.init(&c.controls, C, allocator = allocator).error != .None ||
        sc.init(&c.actions, A, allocator = allocator).error != .None ||

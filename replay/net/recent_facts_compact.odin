@@ -29,7 +29,7 @@ server_recent_facts_compact :: proc(s: ^Server($S, $C, $A, $E, $N), index: int) 
                 continue
             }
 
-            fact = replica_facts(s.model, historical, Recipient{peer.seat, peer.spectator}, fact)
+            fact = replica_facts(s.model, historical, recipient_of(peer.seat, peer.spectator), fact)
         }
 
         if fact.count > WIRE_EVENTS {
@@ -47,7 +47,7 @@ server_recent_facts_compact :: proc(s: ^Server($S, $C, $A, $E, $N), index: int) 
         cursor += 3
 
         for occurrence in fact.events[:fact.count] {
-            if sc.encode(&s.codecs.occurrence, occurrence, s.txb[cursor:cursor + s.codecs.occurrence.wire_size]).error !=
+            if event_encode(&s.codecs.occurrence, occurrence, s.txb[cursor:cursor + s.codecs.occurrence.wire_size]).error !=
                .None {
                 return
             }
@@ -116,7 +116,7 @@ compact_fact_read :: proc(
     cursor := 3
 
     for &occurrence in packet.events[:count] {
-        if sc.decode(&codecs.occurrence, &occurrence, bytes[cursor:cursor + codecs.occurrence.wire_size]).error !=
+        if event_decode(&codecs.occurrence, &occurrence, bytes[cursor:cursor + codecs.occurrence.wire_size]).error !=
            .None {
             return false
         }

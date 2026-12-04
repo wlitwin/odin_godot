@@ -1,5 +1,6 @@
 package replay_godot
 
+import r "godot:replay"
 import auth "godot:replay/authority"
 import net "godot:replay/net"
 
@@ -25,10 +26,10 @@ room_successor_eligible :: proc(
 // standby is selected by authenticated member identity and admitted connection.
 @(private)
 room_select_successor :: proc(room: ^Room($S, $C, $A, $E, $N)) {
-    room.options.successor, room.options.successor_seat = {}, 0
+    room.options.successor, room.options.successor_in_seat = {}, nil
 
-    for seat in 1 ..= N {
-        connection, live := net.server_seat_connection(&room.session.server, u16(seat))
+    for seat in r.Seat(0) ..< r.Seat(N) {
+        connection, live := net.server_seat_connection(&room.session.server, seat)
 
         if !live {
             continue
@@ -36,7 +37,7 @@ room_select_successor :: proc(room: ^Room($S, $C, $A, $E, $N)) {
 
         for member in room.members {
             if room_successor_eligible(room, member, connection) {
-                room.options.successor, room.options.successor_seat = member.identity, u16(seat)
+                room.options.successor, room.options.successor_in_seat = member.identity, seat
                 return
             }
         }
@@ -69,8 +70,9 @@ room_successor_connection :: proc(room: ^Room($S, $C, $A, $E, $N)) -> (net.Conne
     for member in room.members {
         if member.identity.member == room.options.successor.member {
             for connection in connections[:count] {
-                if (room.options.successor_seat == 0 || connection.seat == room.options.successor_seat) &&
-                   room_successor_eligible(room, member, connection) {
+                required, constrained := room.options.successor_in_seat.?
+
+                if (!constrained || connection.seat == required) && room_successor_eligible(room, member, connection) {
                     return connection, true
                 }
             }

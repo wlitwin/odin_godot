@@ -125,7 +125,7 @@ shop_game_read :: proc(self: ^ShopGame, field: string, buyer: gd.Int) -> gd.Int 
 
 ## 4. Build the screen
 
-The button calls the root's `buy()` method. During each rendered frame, the panel asks the root for the local seat and displays that buyer's bag. Solo uses seat 1. Retaining this small interface lets you change state ownership later while keeping the button and display code.
+The button calls the root's `buy()` method. During each rendered frame, the panel asks the root for the local seat and displays that buyer's bag. The view numbers buyers from 1, as people count, so a solo game shows buyer 1. Retaining this small interface lets you change state ownership later while keeping the button and display code.
 
 **File `view.gd`**
 

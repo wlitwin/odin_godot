@@ -39,7 +39,7 @@ duel_projectile_lifetimes_and_deaths_converge_through_peer_rollback :: proc(t: ^
                 r.Frame(game.World){state = game.initial(42)},
                 game.model(),
                 roster,
-                u16(i),
+                r.Seat(i),
                 tr.memory_transport(&endpoints[i]),
             ),
             rb.Error.None,

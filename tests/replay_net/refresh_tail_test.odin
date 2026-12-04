@@ -49,7 +49,10 @@ refresh_tail_fact :: proc(
 
     for event, i in events {
         at := schema.wire_size + i * c.codecs.occurrence.wire_size
-        assert(sc.encode(&c.codecs.occurrence, event, body[at:at + c.codecs.occurrence.wire_size]).error == .None)
+        assert(
+            sc.encode(&c.codecs.occurrence, wire_occurrence(event), body[at:at + c.codecs.occurrence.wire_size]).error ==
+            .None,
+        )
     }
 
     assert(
@@ -67,7 +70,7 @@ refresh_tail_welcome :: proc(
     outcome: ^net.Action_Outcome = nil,
 ) {
     packet := f.server.checkpoints[0]
-    packet.generation, packet.serial, packet.seat = generation, serial, c.seat
+    packet.generation, packet.serial, packet.seat = generation, serial, c.seat_number
     packet.frame, _ = r.current(&f.server.timeline)
     packet.frame.tick, packet.echo_ms = tick, c.now
     packet.action_received, packet.action_settled, packet.completed_count = 0, 0, 0
@@ -253,7 +256,7 @@ refresh_tail_only_action_verdict_uses_one_journal_route_without_synthetic_recove
     event := [1]r.Occurrence(net.Net_Event(Event)) {
         {
             id = {epoch = c.cfg.epoch, tick = tick, source = 1, key = sequence},
-            value = {kind = .Action_Result, seat = c.seat, sequence = sequence, applied = true},
+            value = {kind = .Action_Result, seat = net.client_seat(c), sequence = sequence, applied = true},
         },
     }
     refresh_tail_fact(&f, c, 2, tick, c.cfg.epoch, c.generation, c.serial, event[:])

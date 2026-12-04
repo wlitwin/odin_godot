@@ -5,6 +5,7 @@ package replay_comms_probe
 import "core:fmt"
 import "core:reflect"
 import gd "godot:godot"
+import r "godot:replay"
 import rgd "godot:replay/godot"
 import co "godot:replay/comms"
 import net "godot:replay/net"
@@ -29,13 +30,13 @@ Fixture :: struct {
 HOST :: co.Binding {
     peer = 1,
     generation = 11,
-    seat = 1,
+    seat = 0,
     identity = {0 = 1},
 }
 GUEST :: co.Binding {
     peer = 2,
     generation = 22,
-    seat = 2,
+    seat = 1,
     identity = {0 = 2},
 }
 
@@ -50,7 +51,7 @@ pump :: proc(f: ^Fixture) -> bool {
     guest.identity = net.token_hash(f.session.token)
 
     if f.observer {
-        guest.seat = 0
+        guest.seat = r.NO_SEAT
         guest.spectator = true
         guest.observer_name_allowed = true
     }
@@ -126,7 +127,7 @@ exercise :: proc() -> bool {
     s.client.cfg = options.network
     s.client.authority = 1
     s.client.generation = 22
-    s.client.seat = 2
+    s.client.seat_number = 2
     s.client.phase = .Running
     s.client.has_world = true
 
@@ -228,7 +229,7 @@ exercise :: proc() -> bool {
     s.role = .Observer
     s.client.phase = .Running
     s.client.generation = 22
-    s.client.seat = 0
+    s.client.seat_number = 0
     s.client.spectator = true
     s.client.has_world = true
     s.client.observer_names_negotiated = true
@@ -246,7 +247,7 @@ exercise :: proc() -> bool {
     entry := f.host.lines[f.host.line_count - 1]
 
     if entry.name != f.display ||
-       entry.seat != 0 ||
+       entry.seat != r.NO_SEAT ||
        entry.identity != net.token_hash(s.token) ||
        co.mark(&f.client, 1, {1, 2, 0}) != .Permission {
         return false

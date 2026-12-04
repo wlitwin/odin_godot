@@ -1,5 +1,6 @@
 package replay_godot_scene
 
+import r "godot:replay"
 import replaygd "godot:replay/godot"
 
 import "core:math"
@@ -108,7 +109,7 @@ session_body2_frame :: proc(
     error := body2_sync(
         p,
         state,
-        replaygd.session_seat(s),
+        u16(r.seat_number(replaygd.session_seat(s))), // owner streams identify a seat by its number
         epoch,
         frame.tick,
         eligible && !s.clock.paused,
@@ -250,7 +251,7 @@ session_body3_frame :: proc(
     error := body3_sync(
         p,
         state,
-        replaygd.session_seat(s),
+        u16(r.seat_number(replaygd.session_seat(s))), // owner streams identify a seat by its number
         epoch,
         frame.tick,
         eligible && !s.clock.paused,

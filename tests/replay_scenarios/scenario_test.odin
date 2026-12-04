@@ -38,7 +38,7 @@ correction_compares_frames_and_events_and_reports_invalid_ranges :: proc(t: ^tes
     testing.expect_value(t, result.report.phase, s.Phase.Invalid)
 }
 
-net_step :: proc(w: ^State, controls: [1]i32, joins, leaves: u64, ctx: ^r.Step(i32)) {
+net_step :: proc(w: ^State, controls: [1]i32, joins, leaves: r.Seats, ctx: ^r.Step(i32)) {
     step(w, 1, ctx)
 }
 

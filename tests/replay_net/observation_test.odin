@@ -32,7 +32,7 @@ Observation_Fixture :: struct {
 observation_model :: proc(timing: net.Control_Timing) -> Observation_Model {
     return {
         control_timing = timing,
-        step = proc(w: ^Observed_World, values: [2]Observation, joins, leaves: u64, ctx: ^r.Step(u8)) {
+        step = proc(w: ^Observed_World, values: [2]Observation, joins, leaves: r.Seats, ctx: ^r.Step(u8)) {
             if values[1].sequence > w.sequence {
                 w^ = {values[1].sequence, ctx.tick, values[1].value}
             }
@@ -62,7 +62,7 @@ observation_setup :: proc(f: ^Observation_Fixture, timing: net.Control_Timing, c
             r.Frame(Observed_World){},
             observation_model(timing),
             tr.memory_transport(&f.endpoints[0]),
-            local_seat = 1,
+            host_seat = 0,
         ) ==
         .None,
     )
@@ -223,13 +223,7 @@ observation_archives_preserve_admitted_values_pending_samples_and_capability_con
     defer net.server_destroy(&resumed)
     testing.expect_value(
         t,
-        net.server_restore(
-            &resumed,
-            &decoded,
-            observation_model(.Latest_Observation),
-            {},
-            {epoch = 2, local_seat = 1},
-        ),
+        net.server_restore(&resumed, &decoded, observation_model(.Latest_Observation), {}, {epoch = 2, host_seat = 0}),
         net.Error.None,
     )
     frame, _ := r.current(&resumed.timeline)

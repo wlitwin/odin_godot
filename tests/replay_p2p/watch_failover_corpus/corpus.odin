@@ -41,7 +41,7 @@ verify_case :: proc(seed: u64) -> u64 {
                 r.Frame(c.World){},
                 c.model(),
                 c.ROSTER,
-                u16(i),
+                r.Seat(i),
                 tr.memory_transport(&f.endpoints[i]),
                 cfg,
             ) ==

@@ -20,7 +20,7 @@ shuffle_fixture :: proc(f: ^Parts_Fixture, enabled: bool = true, fragmented: boo
     f.client.lz4_snapshots_enabled = true
     f.client.snapshot_shuffle_enabled = enabled
 
-    step := proc(w: ^Parts_World, controls: [2]Control, joins, leaves: u64, ctx: ^r.Step(Event)) {
+    step := proc(w: ^Parts_World, controls: [2]Control, joins, leaves: r.Seats, ctx: ^r.Step(Event)) {
         w.tick = ctx.tick
 
         for &value, i in w.payload {

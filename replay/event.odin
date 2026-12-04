@@ -59,8 +59,18 @@ Step :: struct($Event: typeid) {
     execution: Execution, // borrowed managed state; separate from immutable user
 }
 
+// Record an occurrence identified by (epoch, tick, source, key). Source 0 is
+// reserved: networked models use it for the framework's action results and fail
+// a tick whose gameplay emits it. A seat's occurrences use seat_source(seat).
+// NOT_A_SOURCE, which seat_source gives for NO_SEAT, fails the tick with
+// Invalid_Event; a duplicate identity fails it with Duplicate_Event.
 emit :: proc(s: ^Step($Event), source, key: u64, value: Event) -> bool {
     if s.error != .None {
+        return false
+    }
+
+    if source == NOT_A_SOURCE {
+        s.error = .Invalid_Event
         return false
     }
 

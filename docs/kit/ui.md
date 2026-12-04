@@ -278,27 +278,28 @@ games. `rui "godot:replay/godot/ui"` fills the same views from Replay state and
 imports nothing from Kit's session, chat or transport packages:
 
 ```odin
-rui.Seats :: struct {
-    names:   []lb.Name, // seat s is names[s - 1] and bit s - 1 of each mask
-    present: u64,       // connected now
-    listed:  u64,       // departed seats that keep their row
-    ready:   u64,       // ready bits, drawn as lamps when `muster` is set
+rui.Seating :: struct {
+    names:   []lb.Name, // seat s is names[s]
+    present: r.Seats,   // connected now
+    listed:  r.Seats,   // departed seats that keep their row
+    ready:   r.Seats,   // drawn as lamps when `muster` is set
     muster:  bool,
-    leader:  u16,       // 0 = none
+    leader:  r.Seat,    // r.NO_SEAT = none
 }
-rui.lobby_seats :: proc(l: ^lb.Lobby($N)) -> rui.Seats
-rui.lobby_can_start :: proc(l: ^lb.Lobby($N), seat: u16) -> bool
-rui.roster :: proc(seats: rui.Seats, local: u16, host: u16 = 0, pings: ^dg.Diagnostics = nil, allocator := context.temp_allocator) -> kui.Roster
-rui.session_roster :: proc(s: ^rgd.Session($S, $C, $A, $E, $N), seats: rui.Seats, pings: ^dg.Diagnostics = nil, allocator := context.temp_allocator) -> kui.Roster
+rui.lobby_seating :: proc(l: ^lb.Lobby($N)) -> rui.Seating
+rui.lobby_can_start :: proc(l: ^lb.Lobby($N), seat: r.Seat) -> bool
+rui.roster :: proc(seating: rui.Seating, local: r.Seat, host: r.Seat = r.NO_SEAT, pings: ^dg.Diagnostics = nil, allocator := context.temp_allocator) -> kui.Roster
+rui.session_roster :: proc(s: ^rgd.Session($S, $C, $A, $E, $N), seating: rui.Seating, pings: ^dg.Diagnostics = nil, allocator := context.temp_allocator) -> kui.Roster
 rui.chat_lines :: proc(c: ^co.Comms, unnamed := "Observer", allocator := context.temp_allocator) -> []kui.Chat_Line
 ```
 
-A game whose World holds a `replay/lobby` value passes `lobby_seats` and puts
-`lobby_can_start` into `can_start`; one with its own seat table builds `Seats`
-from it. `session_roster` reads the local seat from the session and marks it
-`host` on the authority; `pings` adds the telemetry round trip. Columns,
-cells and `can_start` remain the game's. `chat_lines` names a named
-observer's speech `Name (observer)`.
+Seats are `r.Seat` values counted from 0 ([Replay seats](../replay/architecture.md#seats)).
+A game whose World holds a `replay/lobby` value passes `lobby_seating` and puts
+`lobby_can_start` into `can_start`; one with its own seat table builds a
+`Seating` from it. `session_roster` reads the local seat from the session and
+marks it `host` on the authority; `pings` adds the telemetry round trip. Roster
+row ids count seats from 1. Columns, cells and `can_start` remain the game's.
+`chat_lines` names a named observer's speech `Name (observer)`.
 
 Replay has no roster events, so a Replay game refreshes from its frame, and
 sends chat itself: its `text_submitted` handler calls `co.say` and then

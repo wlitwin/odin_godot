@@ -94,6 +94,10 @@ Resource edits do not change a running match; a new run admits the new value.
 The content fingerprint includes those rules so incompatible peers are refused.
 
 Edit `shared/game/game.odin` for simulation rules. It has no Godot objects or I/O.
+Seats count from 0: `step` receives the seats that joined and left as `r.Seats`
+sets, and `action` receives the acting `r.Seat`, always one of the game's seats,
+so it indexes per-seat arrays directly. The status label counts players from 1
+with `r.seat_number`.
 `scripts/starter.odin` owns Session, samples input, and emits typed display signals. The sibling
 `Presentation` node uses `presentation.gd` for player transforms, coin visibility
 and HUD text. The coin and both bags come from one discrete presentation group. Players use local prediction and observers use observed state. Edit node references in the Inspector.

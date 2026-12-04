@@ -1,29 +1,34 @@
 package replay_lobby_test
 import "core:testing"
+import r "godot:replay"
 import lb "godot:replay/lobby"
 import sc "godot:replay/schema"
 
 @(test)
 ready_start_rename_and_replayable_leader_succession :: proc(t: ^testing.T) {
     l := lb.initial(4)
-    lb.roster(&l, 3, 0)
+    testing.expect_value(t, l.leader, r.Seat(0))
+    testing.expect_value(t, lb.text(&l.names[0]), "Seat 1")
+    lb.roster(&l, {0, 1}, {})
     guest, _ := lb.name("Mushroom Scout 🍄")
-    testing.expect_value(t, lb.apply(&l, 2, {verb = .Profile, name = guest}), lb.Result.Changed)
-    testing.expect_value(t, lb.apply(&l, 2, {verb = .Start}), lb.Result.Rejected)
+    testing.expect_value(t, lb.apply(&l, 1, {verb = .Profile, name = guest}), lb.Result.Changed)
+    testing.expect_value(t, lb.apply(&l, 1, {verb = .Start}), lb.Result.Rejected)
+    testing.expect_value(t, lb.apply(&l, 3, {verb = .Ready, ready = true}), lb.Result.Rejected) // not present
+    testing.expect_value(t, lb.apply(&l, r.NO_SEAT, {verb = .Ready, ready = true}), lb.Result.Rejected)
+    lb.apply(&l, 0, {verb = .Ready, ready = true})
     lb.apply(&l, 1, {verb = .Ready, ready = true})
-    lb.apply(&l, 2, {verb = .Ready, ready = true})
     testing.expect(t, lb.all_ready(&l))
     renamed, _ := lb.name("Renamed Scout")
-    lb.apply(&l, 2, {verb = .Profile, name = renamed})
+    lb.apply(&l, 1, {verb = .Profile, name = renamed})
     testing.expect(t, !lb.all_ready(&l))
-    lb.apply(&l, 2, {verb = .Ready, ready = true})
-    lb.roster(&l, 0, 1)
-    testing.expect_value(t, l.leader, u16(2))
+    lb.apply(&l, 1, {verb = .Ready, ready = true})
+    lb.roster(&l, {}, {0})
+    testing.expect_value(t, l.leader, r.Seat(1))
     testing.expect(t, lb.all_ready(&l))
-    testing.expect_value(t, lb.apply(&l, 1, {verb = .Start}), lb.Result.Rejected)
-    testing.expect_value(t, lb.apply(&l, 2, {verb = .Start}), lb.Result.Started)
-    testing.expect_value(t, lb.apply(&l, 2, {verb = .Restart}), lb.Result.Rejected)
-    testing.expect_value(t, lb.apply(&l, 2, {verb = .Restart}, can_restart = true), lb.Result.Restarted)
+    testing.expect_value(t, lb.apply(&l, 0, {verb = .Start}), lb.Result.Rejected)
+    testing.expect_value(t, lb.apply(&l, 1, {verb = .Start}), lb.Result.Started)
+    testing.expect_value(t, lb.apply(&l, 1, {verb = .Restart}), lb.Result.Rejected)
+    testing.expect_value(t, lb.apply(&l, 1, {verb = .Restart}, can_restart = true), lb.Result.Restarted)
     testing.expect_value(t, l.run, u32(2))
     testing.expect(t, lb.valid(l))
     codec: sc.Schema
@@ -40,18 +45,22 @@ ready_start_rename_and_replayable_leader_succession :: proc(t: ^testing.T) {
 @(test)
 automatic_start_and_connection_reset_have_explicit_rules :: proc(t: ^testing.T) {
     l := lb.initial(2, automatic = true)
+    testing.expect_value(t, l.leader, r.NO_SEAT)
     testing.expect(t, !lb.auto_start(&l))
-    lb.roster(&l, 3, 0)
+    lb.roster(&l, {0, 1}, {})
+    lb.apply(&l, 0, {verb = .Ready, ready = true})
     lb.apply(&l, 1, {verb = .Ready, ready = true})
-    lb.apply(&l, 2, {verb = .Ready, ready = true})
-    lb.roster(&l, 0, 2)
-    lb.roster(&l, 2, 0)
+    lb.roster(&l, {}, {1})
+    lb.roster(&l, {1}, {})
     testing.expect(t, !lb.all_ready(&l))
-    lb.apply(&l, 2, {verb = .Ready, ready = true})
+    lb.apply(&l, 1, {verb = .Ready, ready = true})
     testing.expect(t, lb.auto_start(&l))
     testing.expect(t, !lb.auto_start(&l))
     testing.expect(t, lb.valid(l))
-    l.ready = 8
+    l.ready = {3}
+    testing.expect(t, !lb.valid(l))
+    l.ready = {}
+    l.present += {2} // beyond the lobby's two seats
     testing.expect(t, !lb.valid(l))
 }
 
@@ -88,9 +97,9 @@ profile_encoding_is_versioned_and_ready_can_assign_a_name_atomically :: proc(t: 
     _, accepted := lb.profile_decode(bytes[:])
     testing.expect(t, !accepted)
     l := lb.initial(2)
-    lb.roster(&l, 3, 0)
-    testing.expect_value(t, lb.apply(&l, 2, {verb = .Ready, name = chosen, ready = true}), lb.Result.Changed)
-    testing.expect(t, l.names[1] == chosen && l.ready == 2)
-    lb.apply(&l, 2, {verb = .Profile, name = chosen})
-    testing.expect_value(t, l.ready, u64(2))
+    lb.roster(&l, {0, 1}, {})
+    testing.expect_value(t, lb.apply(&l, 1, {verb = .Ready, name = chosen, ready = true}), lb.Result.Changed)
+    testing.expect(t, l.names[1] == chosen && l.ready == {1})
+    lb.apply(&l, 1, {verb = .Profile, name = chosen})
+    testing.expect_value(t, l.ready, r.Seats{1})
 }

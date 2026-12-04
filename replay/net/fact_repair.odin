@@ -198,7 +198,7 @@ server_repair_facts :: proc(s: ^Server($S, $C, $A, $E, $N), index: int, bytes: [
                 continue
             }
 
-            fact = replica_facts(s.model, historical, Recipient{peer.seat, peer.spectator}, fact)
+            fact = replica_facts(s.model, historical, recipient_of(peer.seat, peer.spectator), fact)
         }
 
         meta := sc.Envelope_Meta {

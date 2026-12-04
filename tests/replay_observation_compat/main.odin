@@ -17,18 +17,38 @@ Control :: struct {
     spare:    [64]u8,
 }
 
+observe :: proc(w: ^World, c: [2]Control) {
+    if c[1].sequence > w.sequence {
+        w^ = {c[1].sequence, c[1].value}
+    }
+}
+
+// The reference runner's step takes seat masks; the current one takes seat sets.
 model :: proc($M: typeid) -> M {
-    return {control_timing = .Latest_Observation, step = proc(w: ^World, c: [2]Control, _, _: u64, _: ^r.Step(u8)) {
-            if c[1].sequence > w.sequence {
-                w^ = {c[1].sequence, c[1].value}
-            }
-        }, control_valid = proc(c: Control) -> bool {
+    m := M {
+        control_timing = .Latest_Observation,
+        control_valid = proc(c: Control) -> bool {
             return c.value < 200
-        }, state_valid = proc(w: World) -> bool {
+        },
+        state_valid = proc(w: World) -> bool {
             return w.value < 200
-        }, hold = proc(c: Control) -> Control {
+        },
+        hold = proc(c: Control) -> Control {
             return c
-        }}
+        },
+    }
+
+    when M == net.Model(World, Control, u8, u8, 2) {
+        m.step = proc(w: ^World, c: [2]Control, _, _: r.Seats, _: ^r.Step(u8)) {
+            observe(w, c)
+        }
+    } else {
+        m.step = proc(w: ^World, c: [2]Control, _, _: u64, _: ^r.Step(u8)) {
+            observe(w, c)
+        }
+    }
+
+    return m
 }
 
 run :: proc(old_server, old_client: bool) {
@@ -73,7 +93,7 @@ run :: proc(old_server, old_client: bool) {
                 r.Frame(World){},
                 model(net.Model(World, Control, u8, u8, 2)),
                 tr.memory_transport(&ends[0]),
-                local_seat = 1,
+                host_seat = 0,
             ) ==
             .None,
         )

@@ -1,7 +1,7 @@
 package replay_godot_input
 
+import r "godot:replay"
 import replaygd "godot:replay/godot"
-
 import net "godot:replay/net"
 import view "godot:replay/view"
 
@@ -45,7 +45,7 @@ intent_observe :: proc(
     seat := replaygd.session_seat(s)
     event := change.occurrence.value
 
-    if seat == 0 ||
+    if seat == r.NO_SEAT ||
        event.kind != .Action_Result ||
        event.seat != seat ||
        change.kind == .Cancel ||

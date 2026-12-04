@@ -7,19 +7,19 @@ import net "godot:replay/net"
 import tr "godot:replay/transport"
 
 self_group :: proc() -> net.Prediction_Group(World) {
-    return {id = 7, project = proc(frame: r.Frame(World), seat: u16) -> World {
+    return {id = 7, project = proc(frame: r.Frame(World), seat: r.Seat) -> World {
             w := frame.state
 
             for &player, i in w.players {
-                if i + 1 != int(seat) {
+                if r.Seat(i) != seat {
                     player = {}
                 }
             }
 
             return w
-        }, valid = proc(w: World, seat: u16) -> bool {
+        }, valid = proc(w: World, seat: r.Seat) -> bool {
             for player, i in w.players {
-                if i + 1 != int(seat) && player != (Player{}) {
+                if r.Seat(i) != seat && player != (Player{}) {
                     return false
                 }
             }
@@ -85,7 +85,7 @@ group_footprint_violation_aborts_without_publishing_outside_mutation :: proc(t: 
 
     c := &f.clients[0]
     before, _ := r.current(&c.timeline)
-    c.model.step = proc(w: ^World, controls: [2]Control, joins, leaves: u64, ctx: ^r.Step(Event)) {
+    c.model.step = proc(w: ^World, controls: [2]Control, joins, leaves: r.Seats, ctx: ^r.Step(Event)) {
         w.players[1].x = 99 // an accidentally reintroduced out-of-group dependency
     }
     testing.expect_value(t, net.client_step(c, Control{}), net.Error.Simulation)

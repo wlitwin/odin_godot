@@ -107,8 +107,8 @@ def with_replay_results(replay, docs):
     )
     script = script[:fields_at] + "    last_request: u64,\n" + script[fields_at:]
     script = script.replace(
-        "scene.Presentation(net.Net_Event(u16), 1)",
-        "scene.Presentation(net.Net_Event(u16), 2)",
+        "scene.Presentation(net.Net_Event(r.Seat), 1)",
+        "scene.Presentation(net.Net_Event(r.Seat), 2)",
     )
     start = script.index("    self.presentation =")
     end = script.index("\n}", start)

@@ -68,7 +68,7 @@ setup :: proc(f: ^Fixture, faults := tr.DEFAULT_FAULTS) {
 
     for &peer, i in f.peers {
         assert(
-            rb.init(&peer, r.Frame(World){}, model(), roster, u16(i), tr.memory_transport(&f.endpoints[i]), cfg) ==
+            rb.init(&peer, r.Frame(World){}, model(), roster, r.Seat(i), tr.memory_transport(&f.endpoints[i]), cfg) ==
             .None,
         )
     }
@@ -359,7 +359,7 @@ three_peer_mesh_confirms_all_input_streams :: proc(t: ^testing.T) {
         tr.memory_open(&network, &endpoints[i], roster[i])
         testing.expect_value(
             t,
-            rb.init(&peer, r.Frame(Mesh_World){}, m, roster, u16(i), tr.memory_transport(&endpoints[i])),
+            rb.init(&peer, r.Frame(Mesh_World){}, m, roster, r.Seat(i), tr.memory_transport(&endpoints[i])),
             rb.Error.None,
         )
     }

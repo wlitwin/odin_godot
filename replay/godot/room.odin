@@ -52,7 +52,7 @@ Room_Options :: struct {
     provisioned_incarnation:      bool, // true only when a trusted provider already assigned this process identity
     registration_endpoint:        auth.Endpoint, // empty retains the provisioned endpoint
     successor:                    auth.Identity,
-    successor_seat:               u16, // optional playable-seat constraint; zero resolves by authenticated identity
+    successor_in_seat:            Maybe(r.Seat), // optional: the seat the successor must play; nil resolves by authenticated identity
     automatic_successor:          bool, // select a connected trusted member from the authenticated roster
     session:                      Session_Options,
     preparation_user:             rawptr,

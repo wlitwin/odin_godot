@@ -12,10 +12,10 @@ event_fold :: proc(a, b: Event) -> (Event, bool) {
 @(test)
 rejected_action_restores_prior_folded_events :: proc(t: ^testing.T) {
     m := model()
-    m.step = proc(w: ^World, controls: [2]Control, joins, leaves: u64, ctx: ^r.Step(Event)) {
+    m.step = proc(w: ^World, controls: [2]Control, joins, leaves: r.Seats, ctx: ^r.Step(Event)) {
         r.emit(ctx, 1, 9, Event{1, 3})
     }
-    m.action = proc(w: ^World, seat: u16, action: Action, ctx: ^r.Step(Event)) -> bool {
+    m.action = proc(w: ^World, seat: r.Seat, action: Action, ctx: ^r.Step(Event)) -> bool {
         w.players[0].x = 99
         r.emit_fold(ctx, 1, 9, Event{1, 7}, event_fold)
         return !action.fail_after_mutation
@@ -24,7 +24,7 @@ rejected_action_restores_prior_folded_events :: proc(t: ^testing.T) {
     defer net.server_destroy(&s)
     testing.expect_value(
         t,
-        net.server_init(&s, r.Frame(World){state = {chest = 5}}, m, {}, local_seat = 1),
+        net.server_init(&s, r.Frame(World){state = {chest = 5}}, m, {}, host_seat = 0),
         net.Error.None,
     )
     net.server_issue(&s, Action{fail_after_mutation = true})

@@ -20,7 +20,7 @@ prepared_archive_outlives_replica_storage_and_requires_the_exact_grant_to_restor
     defer net.server_destroy(&resumed)
     cfg := net.DEFAULT_CONFIG
     cfg.content, cfg.require_permit = 55, true
-    net.server_init(&source, r.Frame(World){}, model(), {}, cfg, local_seat = 1, permit = auth.lease_permit(&old))
+    net.server_init(&source, r.Frame(World){}, model(), {}, cfg, host_seat = 0, permit = auth.lease_permit(&old))
     net.server_set_local_token(&source, net.Token{0 = 7})
     net.server_issue(&source, Action{4})
     net.server_step(&source)
@@ -97,7 +97,7 @@ prepared_archive_outlives_replica_storage_and_requires_the_exact_grant_to_restor
     request, _ := auth.lease_request(&lease)
     testing.expect_value(
         t,
-        auth.prepared_restore(&prepared, &resumed, model(), {}, &lease, 0, codec = &codec),
+        auth.prepared_restore(&prepared, &resumed, model(), {}, &lease, codec = &codec),
         net.Error.Fenced,
     )
     testing.expect_value(t, auth.coordinator_claim(&c, B, 1, request, prepared.point, 100), auth.Error.None)
@@ -105,7 +105,7 @@ prepared_archive_outlives_replica_storage_and_requires_the_exact_grant_to_restor
     auth.lease_accept(&lease, request, view)
     testing.expect_value(
         t,
-        auth.prepared_restore(&prepared, &resumed, model(), {}, &lease, 0, codec = &codec),
+        auth.prepared_restore(&prepared, &resumed, model(), {}, &lease, codec = &codec),
         net.Error.None,
     )
     net.checkpoint_codec_destroy(&codec) // the new runtime must not borrow decoding metadata

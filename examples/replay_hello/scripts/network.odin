@@ -95,7 +95,7 @@ replay_network_ready :: proc(self: ^ReplayNetwork) {
             game.network_model(),
             self.wire,
             cfg,
-            local_seat = self.dedicated ? 0 : 1,
+            host_seat = self.dedicated ? r.NO_SEAT : 0,
         )
     } else {
         token := replay_network_token()

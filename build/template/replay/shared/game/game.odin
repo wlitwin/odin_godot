@@ -27,7 +27,7 @@ content :: proc(rules: Pickup_Rules) -> u64 {
 
 World :: struct {
     positions: [SEATS]i32,
-    connected: u8,
+    connected: r.Seats,
     coins:     u8,
     bags:      [SEATS]u8,
     pickup:    Pickup_Rules,
@@ -42,7 +42,7 @@ Action :: struct {
 }
 
 Event :: struct {
-    seat: u16,
+    seat: r.Seat,
 }
 
 // This game's Replay instantiations. The Godot-facing ones live in scripts/.
@@ -68,29 +68,23 @@ model :: proc() -> Model {
     }
 }
 
-step :: proc(w: ^World, inputs: [SEATS]Control, joins, leaves: u64, ctx: ^r.Step(Event)) {
-    w.connected = (w.connected | u8(joins)) & ~u8(leaves)
+step :: proc(w: ^World, inputs: [SEATS]Control, joins, leaves: r.Seats, ctx: ^r.Step(Event)) {
+    w.connected += joins
+    w.connected -= leaves
 
-    for input, i in inputs {
-        if w.connected & (u8(1) << uint(i)) != 0 {
-            w.positions[i] = clamp(w.positions[i] + i32(input.move) * 3, 40, 600)
-        }
+    for seat in w.connected {
+        w.positions[seat] = clamp(w.positions[seat] + i32(inputs[seat].move) * 3, 40, 600)
     }
 }
 
-action :: proc(w: ^World, seat: u16, value: Action, ctx: ^r.Step(Event)) -> bool {
-    if !value.take ||
-       seat == 0 ||
-       seat > SEATS ||
-       w.connected & (u8(1) << uint(seat - 1)) == 0 ||
-       w.coins == 0 ||
-       abs(w.positions[seat - 1] - 320) > w.pickup.reach {
+action :: proc(w: ^World, seat: r.Seat, value: Action, ctx: ^r.Step(Event)) -> bool {
+    if !value.take || seat not_in w.connected || w.coins == 0 || abs(w.positions[seat] - 320) > w.pickup.reach {
         return false
     }
 
     w.coins -= 1
-    w.bags[seat - 1] += 1
-    r.emit(ctx, source = u64(seat), key = PICKUP_KEY, value = Event{seat})
+    w.bags[seat] += 1
+    r.emit(ctx, source = r.seat_source(seat), key = PICKUP_KEY, value = Event{seat})
     return true
 }
 
@@ -107,7 +101,7 @@ hold :: proc(c: Control) -> Control {
 }
 
 state_valid :: proc(w: World) -> bool {
-    if w.connected & ~u8(3) != 0 || w.coins > 1 || !pickup_valid(w.pickup) {
+    if w.connected - r.seats_below(SEATS) != {} || w.coins > 1 || !pickup_valid(w.pickup) {
         return false
     }
 

@@ -8,7 +8,7 @@ Departing_Host :: struct($S, $C, $A: typeid, $N: int) {
     frame:                              r.Frame(S),
     held:                               [N]C,
     epoch, received, settled, contract: u64,
-    seat:                               u16,
+    seat:                               r.Seat, // the departing host's seat; NO_SEAT when it was dedicated
     count:                              int,
     complete_required:                  bool,
     actions:                            [ACTION_CAPACITY]Queued_Action(A),
@@ -18,7 +18,7 @@ server_departing :: proc(s: ^Server($S, $C, $A, $E, $N)) -> Departing_Host(S, C,
     h: Departing_Host(S, C, A, N)
     h.complete_required = s.model.complete_state
     h.frame, _ = r.current_values(&s.timeline)
-    h.epoch, h.seat, h.held = s.cfg.epoch, s.local_seat, s.held
+    h.epoch, h.seat, h.held = s.cfg.epoch, seat_from_number(s.host_number), s.held
     h.contract = s.contract
 
     for peer in s.peers {
@@ -47,13 +47,14 @@ client_seed_departing :: proc(c: ^Client($S, $C, $A, $E, $N), h: Departing_Host(
 
     if h.count < 0 ||
        h.count > ACTION_CAPACITY ||
-       int(h.seat) > N ||
-       (h.seat == 0) != c.spectator ||
+       int(h.seat) >= N ||
+       (h.seat < 0) != c.spectator ||
        h.settled > h.received ||
        h.received - h.settled != u64(h.count) {
         return .Invalid_Input
     }
 
+    number := seat_to_number(h.seat)
     value, valid := replica_project(c.model, h.frame, h.held, Recipient{h.seat, c.spectator}, &c.codecs.replica, c.txb)
 
     if !valid {
@@ -61,7 +62,7 @@ client_seed_departing :: proc(c: ^Client($S, $C, $A, $E, $N), h: Departing_Host(
     }
 
     frame := r.Frame(S){h.frame.tick, value.state}
-    prediction, projected := group_frame(c.model, frame, h.seat, c.spectator)
+    prediction, projected := group_frame(c.model, frame, number, c.spectator)
 
     if !projected {
         return .Invalid_Model
@@ -72,7 +73,7 @@ client_seed_departing :: proc(c: ^Client($S, $C, $A, $E, $N), h: Departing_Host(
     }
 
     c.actions, c.action_count, c.next_action, c.last_outcome = h.actions, h.count, h.received, h.settled
-    c.seat, c.held, c.has_world = h.seat, value.held, true
+    c.seat_number, c.held, c.has_world = number, value.held, true
     v.journal_destroy(&c.journal)
 
     if v.journal_init(
@@ -128,7 +129,7 @@ client_authority :: proc(
             from_epoch         = c.cfg.epoch,
             previous_confirmed = c.timeline.confirmed,
             previous_head      = c.timeline.head,
-            old_seat           = c.seat,
+            old_seat           = seat_from_number(c.seat_number),
         }
     }
 
@@ -239,7 +240,7 @@ client_checkpoint_recovery :: proc(
             to_epoch           = epoch,
             previous_confirmed = c.timeline.confirmed,
             previous_head      = c.timeline.head,
-            old_seat           = c.seat,
+            old_seat           = seat_from_number(c.seat_number),
         }
         return recovery_actions(report, c.actions[:c.action_count], packet), true
     }
@@ -256,7 +257,7 @@ recovery_actions :: proc(
     packet := packet
     report := initial
     report.recovered_tick, report.new_seat, report.received, report.settled =
-        packet.frame.tick, packet.seat, packet.action_received, packet.action_settled
+        packet.frame.tick, seat_from_number(packet.seat), packet.action_received, packet.action_settled
     report.count = u8(len(actions))
 
     for action, i in actions {
@@ -336,8 +337,8 @@ client_seed_departing_complete :: proc(
        !c.model.state_valid(h.frame.state) ||
        h.count < 0 ||
        h.count > ACTION_CAPACITY ||
-       int(h.seat) > N ||
-       (h.seat == 0) != c.spectator ||
+       int(h.seat) >= N ||
+       (h.seat < 0) != c.spectator ||
        h.settled > h.received ||
        h.received - h.settled != u64(h.count) ||
        owner.checkpoint.epoch != h.epoch ||
@@ -361,7 +362,7 @@ client_seed_departing_complete :: proc(
     }
 
     c.actions, c.action_count, c.next_action, c.last_outcome = h.actions, h.count, h.received, h.settled
-    c.seat, c.held, c.has_world = h.seat, h.held, true
+    c.seat_number, c.held, c.has_world = seat_to_number(h.seat), h.held, true
     v.journal_destroy(&c.journal)
 
     if v.journal_init(

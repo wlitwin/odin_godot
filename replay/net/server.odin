@@ -8,13 +8,15 @@ import bd "godot:box3d/diagnostics"
 import sc "godot:replay/schema"
 import tr "godot:replay/transport"
 
+// host_seat is the seat this authority process plays, or NO_SEAT for a
+// dedicated authority with no local player.
 server_init :: proc(
     s: ^Server($State, $Control, $Action, $Event, $Seats),
     initial: r.Frame(State),
     model: Model(State, Control, Action, Event, Seats),
     wire: tr.Transport,
     cfg := DEFAULT_CONFIG,
-    local_seat: u16 = 0,
+    host_seat: r.Seat = r.NO_SEAT,
     allocator := context.allocator,
     permit: Permit = {},
     incarnation: u64 = 0,
@@ -41,7 +43,7 @@ server_init :: proc(
         model,
         wire,
         cfg,
-        local_seat,
+        host_seat,
         allocator,
         permit,
         incarnation,
@@ -57,7 +59,7 @@ server_init_complete :: proc(
     model: Model(State, Control, Action, Event, Seats),
     wire: tr.Transport,
     cfg := DEFAULT_CONFIG,
-    local_seat: u16 = 0,
+    host_seat: r.Seat = r.NO_SEAT,
     allocator := context.allocator,
     permit: Permit = {},
     incarnation: u64 = 0,
@@ -104,7 +106,7 @@ server_init_complete :: proc(
         model,
         wire,
         cfg,
-        local_seat,
+        host_seat,
         allocator,
         permit,
         incarnation,
@@ -121,7 +123,7 @@ server_init_core :: proc(
     model: Model(State, Control, Action, Event, Seats),
     wire: tr.Transport,
     cfg: Config,
-    local_seat: u16,
+    host_seat: r.Seat,
     allocator: mem.Allocator,
     permit: Permit,
     incarnation: u64,
@@ -159,14 +161,16 @@ server_init_core :: proc(
         return setup_assign(setup, report)
     }
 
-    if int(local_seat) > Seats {
+    if host_seat != r.NO_SEAT && (host_seat < 0 || int(host_seat) >= Seats) {
         return setup_fail(
             setup,
             .Invalid_Config,
-            "local_seat",
-            fmt.tprintf("expected 0..%d, got %d", Seats, local_seat),
+            "host_seat",
+            fmt.tprintf("expected NO_SEAT or a seat from 0 to %d, got %d", Seats - 1, host_seat),
         )
     }
+
+    host_number := seat_to_number(host_seat)
 
     if cfg.require_permit && permit.allow == nil {
         return setup_fail(setup, .Fenced, "permit.allow", "required when network.require_permit is true")
@@ -248,7 +252,7 @@ server_init_core :: proc(
         )
     }
 
-    s.allocator, s.model, s.cfg, s.wire, s.local_seat = allocator, model, cfg, wire, local_seat
+    s.allocator, s.model, s.cfg, s.wire, s.host_number = allocator, model, cfg, wire, host_number
     s.permit = permit
 
     stage = "model.complete_codec"
@@ -416,15 +420,15 @@ server_init_core :: proc(
         held = model.neutral
     }
 
-    if local_seat != 0 {
+    if host_number != 0 {
         s.peers[0] = {
             phase       = .Running,
             local       = true,
-            seat        = local_seat,
+            seat        = host_number,
             incarnation = incarnation,
         }
-        s.joins |= u64(1) << uint(local_seat - 1)
-        s.fresh |= u64(1) << uint(local_seat - 1)
+        s.joins |= u64(1) << uint(host_number - 1)
+        s.fresh |= u64(1) << uint(host_number - 1)
     }
 
     s.initialized = true
@@ -493,7 +497,7 @@ server_local :: proc(s: ^Server($State, $Control, $Action, $Event, $Seats), cont
         return error
     }
 
-    if !s.initialized || s.local_seat == 0 {
+    if !s.initialized || s.host_number == 0 {
         return .Wrong_Phase
     }
 
@@ -505,7 +509,7 @@ server_local :: proc(s: ^Server($State, $Control, $Action, $Event, $Seats), cont
         return .Invalid_Input
     }
 
-    s.held[s.local_seat - 1] = control
+    s.held[s.host_number - 1] = control
     return .None
 }
 
@@ -520,7 +524,7 @@ server_issue :: proc(
         return 0, error
     }
 
-    if !s.initialized || s.local_seat == 0 {
+    if !s.initialized || s.host_number == 0 {
         return 0, .Wrong_Phase
     }
 
@@ -539,7 +543,7 @@ server_issue :: proc(
     peer: ^Peer(Action)
 
     for &candidate in s.peers {
-        if candidate.local && candidate.seat == s.local_seat {
+        if candidate.local && candidate.seat == s.host_number {
             peer = &candidate
             break
         }
@@ -559,7 +563,8 @@ server_issue :: proc(
 
     reason := Action_Reason.None
 
-    if s.model.action_admit != nil && !s.model.action_admit(s.model.action_admission_user, s.local_seat, action) {
+    if s.model.action_admit != nil &&
+       !s.model.action_admit(s.model.action_admission_user, seat_from_number(s.host_number), action) {
         reason = .Invalid
     }
 
@@ -729,7 +734,7 @@ server_step :: proc(s: ^Server($State, $Control, $Action, $Event, $Seats)) -> Er
     if s.model.authority.id != 0 {
         batch.authority = {
             known = true,
-            seat  = s.local_seat,
+            seat  = s.host_number,
         }
     }
 
@@ -852,13 +857,13 @@ server_step :: proc(s: ^Server($State, $Control, $Action, $Event, $Seats)) -> Er
             continue
         }
 
-        if event.seat > 0 && int(event.seat) <= Seats {
-            decisions.applied[event.seat - 1] = event.applied
-            decisions.verdicts[event.seat - 1] = event.reason
+        if event.seat >= 0 && int(event.seat) < Seats {
+            decisions.applied[event.seat] = event.applied
+            decisions.verdicts[event.seat] = event.reason
         }
 
         for &peer in s.peers {
-            if peer.seat != event.seat || peer.action_count == 0 {
+            if peer.seat != seat_to_number(event.seat) || peer.action_count == 0 {
                 continue
             }
 
@@ -1458,7 +1463,7 @@ server_checkpoint :: proc(s: ^Server($State, $Control, $Action, $Event, $Seats),
         s.model,
         frame,
         s.held,
-        Recipient{peer.seat, peer.spectator},
+        recipient_of(peer.seat, peer.spectator),
         &s.codecs.replica,
         s.txb,
     )
@@ -1579,7 +1584,7 @@ server_flush :: proc(s: ^Server($State, $Control, $Action, $Event, $Seats)) {
                 }
 
                 count := fact.count
-                fact = replica_facts(s.model, historical, Recipient{peer.seat, peer.spectator}, fact)
+                fact = replica_facts(s.model, historical, recipient_of(peer.seat, peer.spectator), fact)
                 s.stats.filtered_events += u64(count - fact.count)
             }
 
@@ -1791,7 +1796,7 @@ server_action :: proc(
 
     if reason == .None &&
        s.model.action_admit != nil &&
-       !s.model.action_admit(s.model.action_admission_user, peer.seat, packet.value) {
+       !s.model.action_admit(s.model.action_admission_user, seat_from_number(peer.seat), packet.value) {
         reason = .Invalid
     }
 

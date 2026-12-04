@@ -52,7 +52,7 @@ receipt_policy_still_requires_authority_admission :: proc(t: ^testing.T) {
     f: Fixture
     fixture_init(&f, action_timing = .Receipt)
     defer fixture_destroy(&f)
-    f.server.model.action_admit = proc(user: rawptr, seat: u16, action: Action) -> bool {
+    f.server.model.action_admit = proc(user: rawptr, seat: r.Seat, action: Action) -> bool {
         return false
     }
 
@@ -176,7 +176,7 @@ receipt_checkpoint_requires_matching_policy_and_preserves_pending_action :: proc
             &decoded,
             m,
             {},
-            {epoch = 2, local_seat = 1, preserve_pending = true, retain_membership = true},
+            {epoch = 2, host_seat = 0, preserve_pending = true, retain_membership = true},
         ),
         net.Error.None,
     )

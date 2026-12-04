@@ -413,7 +413,7 @@ complete_view :: proc(
     for event, index in checkpoint.events {
         start := 4 + index * occurrence.wire_size
 
-        if sc.encode(occurrence, event, events[start:start + occurrence.wire_size]).error != .None {
+        if occurrence_encode(occurrence, event, events[start:start + occurrence.wire_size]).error != .None {
             return {}, .Invalid_Frame
         }
     }

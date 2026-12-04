@@ -7,7 +7,7 @@ import net "godot:replay/net"
 // not permission to mutate authority state. It remains usable while fenced.
 // Keep tracking per Session and reset it when that Session closes/reopens.
 Presentation_Context :: struct {
-    seat:                u16,
+    seat:                r.Seat, // NO_SEAT for an observer or a dedicated authority
     epoch, reset:        u64,
     authority, observer: bool,
     correction_serial:   u64,
@@ -43,7 +43,7 @@ session_presentation :: proc(
             return
         }
 
-        return {seat = s.server.local_seat, epoch = s.server.timeline.epoch, authority = true}, true
+        return {seat = net.server_seat(&s.server), epoch = s.server.timeline.epoch, authority = true}, true
     }
 
     if !s.client.has_world || (s.client.phase != .Running && !s.client.recovering) {
@@ -55,7 +55,7 @@ session_presentation :: proc(
     }
 
     return {
-            seat = s.client.seat,
+            seat = net.client_seat(&s.client),
             epoch = s.client.timeline.epoch,
             reset = s.client.view_reset,
             observer = s.client.spectator,

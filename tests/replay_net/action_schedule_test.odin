@@ -187,7 +187,7 @@ invalid_action_schedule_result_is_rejected_without_admission :: proc(t: ^testing
     f.server.model.action_schedule.timing = proc(a: Action) -> net.Action_Timing {
         return net.Action_Timing(255)
     }
-    f.server.model.action_admit = proc(_: rawptr, _: u16, _: Action) -> bool {
+    f.server.model.action_admit = proc(_: rawptr, _: r.Seat, _: Action) -> bool {
         panic("invalid policy must not reach admission")
     }
     _, issued := net.client_issue(c, Action{take = true})
@@ -249,7 +249,7 @@ mixed_schedule_checkpoint_keeps_admitted_ticks_without_reclassification :: proc(
             &decoded,
             m,
             {},
-            {epoch = 2, local_seat = 1, preserve_pending = true, retain_membership = true},
+            {epoch = 2, host_seat = 0, preserve_pending = true, retain_membership = true},
         ),
         net.Error.None,
     )

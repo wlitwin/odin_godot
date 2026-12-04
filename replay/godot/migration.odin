@@ -199,22 +199,23 @@ session_takeover :: proc(
     }
 
     authority_role := dedicated || s.role == .Server ? Session_Role.Server : .Host
-    seat := u16(0)
+    seat: Maybe(r.Seat)
 
     if authority_role != .Server {
-        found: bool
-        seat, found = net.checkpoint_seat(&cp, s.token)
+        held, found := net.checkpoint_seat(&cp, s.token)
 
         if !found {
             return .Invalid_Input
         }
+
+        seat = held
     }
 
     report := net.Client_Recovery {
         from_epoch     = cp.header.epoch,
         to_epoch       = lease.view.epoch,
         recovered_tick = cp.frame.tick,
-        new_seat       = seat,
+        new_seat       = seat.? or_else r.NO_SEAT,
     }
 
     if !s.authority && authority_role != .Server {
@@ -247,7 +248,7 @@ session_takeover :: proc(
         &cp,
         model,
         options,
-        {epoch = lease.view.epoch, local_seat = seat, permit = options.permit},
+        {epoch = lease.view.epoch, host_seat = seat, permit = options.permit},
     ); err != .None {
         delete(changes, allocator)
         return err
@@ -306,7 +307,7 @@ session_rejoin :: proc(
 
     if !r.owner_is_nil(s.ownership.container.owner) {
         options.role, options.token, options.port =
-            history.seat == 0 ? .Observer : .Client, s.token, lease.view.endpoint.port
+            history.seat == r.NO_SEAT ? .Observer : .Client, s.token, lease.view.endpoint.port
         options.network = s.server.cfg
         options.permit = auth.lease_permit(lease)
         options.address = string(cast(cstring)&lease.view.endpoint.host[0])
@@ -320,7 +321,7 @@ session_rejoin :: proc(
     }
 
     options.role, options.token, options.port =
-        history.seat == 0 ? .Observer : .Client, s.token, lease.view.endpoint.port
+        history.seat == r.NO_SEAT ? .Observer : .Client, s.token, lease.view.endpoint.port
     options.network = s.server.cfg
     options.permit = auth.lease_permit(lease)
     options.address = string(cast(cstring)&lease.view.endpoint.host[0])
@@ -598,7 +599,7 @@ session_takeover_owned :: proc(
     model: net.Model(S, C, A, E, N),
     options: Session_Options,
     report: net.Client_Recovery,
-    seat: u16,
+    seat: Maybe(r.Seat),
     permit_context: r.Owned_Context,
 ) -> net.Error {
     stage, error := session_role_stage(s, model, options, permit_context)
@@ -630,7 +631,7 @@ session_takeover_owned :: proc(
         cp,
         model,
         options,
-        {epoch = options.network.epoch, local_seat = seat, permit = options.permit},
+        {epoch = options.network.epoch, host_seat = seat, permit = options.permit},
         allocator = stage.allocator,
         ownership = stage.ownership,
     ); error != .None {

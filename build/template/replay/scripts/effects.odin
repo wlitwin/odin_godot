@@ -1,12 +1,13 @@
 package scripts
 
 import gd "godot:godot"
+import r "godot:replay"
 import v "godot:replay/view"
 import scene "godot:replay/godot/scene"
 import game "../shared/game"
 
 Starter_Effects :: struct {
-    flash:        scene.Effect_Route2(game.Net_Event, u16, gd.Node2d),
+    flash:        scene.Effect_Route2(game.Net_Event, r.Seat, gd.Node2d),
     sound:        scene.Audio_Route(game.Net_Event),
     presentation: scene.Presentation(game.Net_Event, 2),
     ready:        bool,
@@ -24,8 +25,8 @@ effects_open :: proc(
         return false
     }
 
-    binding := scene.Effect_Binding(game.Net_Event, u16, gd.Node2d) {
-        project = proc(event: game.Net_Event) -> (v.Entity_View(u16), bool) {
+    binding := scene.Effect_Binding(game.Net_Event, r.Seat, gd.Node2d) {
+        project = proc(event: game.Net_Event) -> (v.Entity_View(r.Seat), bool) {
             if event.kind != .Gameplay {
                 return {}, false
             }
@@ -34,7 +35,7 @@ effects_open :: proc(
         },
         view = {attach = proc(_: rawptr, node: gd.Node2d) -> (gd.Node2d, bool) {
                 return node, gd.object_has_method(node, gd.sname("present_pickup"))
-            }, paint = proc(_: rawptr, node: ^gd.Node2d, state: scene.Effect_State(u16)) {
+            }, paint = proc(_: rawptr, node: ^gd.Node2d, state: scene.Effect_State(r.Seat)) {
                 gd.vcall_void(node^, "present_pickup", int(state.value), state.age / state.seconds)
             }},
     }

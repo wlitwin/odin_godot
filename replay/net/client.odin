@@ -503,7 +503,7 @@ client_issue :: proc(
     // A receipt-time request has no authority execution tick to miss. During a
     // same-epoch resync, retain it in the existing bounded action queue and wait
     // for Welcome to rebind delivery. Joining/migration still need a new identity.
-    resync_queue := c.phase == .Resyncing && !c.recovering && c.seat != 0 && c.generation != 0 && c.serial != 0
+    resync_queue := c.phase == .Resyncing && !c.recovering && c.seat_number != 0 && c.generation != 0 && c.serial != 0
 
     if !c.initialized || (c.phase != .Running && !resync_queue) || c.spectator {
         return 0, .Wrong_Phase
@@ -602,11 +602,11 @@ client_step :: proc(c: ^Client($State, $Control, $Action, $Event, $Seats), contr
     }
 
     if c.model.group.id != 0 {
-        batch.prediction_group, batch.prediction_seat = c.model.group.id, c.seat
+        batch.prediction_group, batch.prediction_seat = c.model.group.id, c.seat_number
     }
 
     for &value, i in batch.controls {
-        if i + 1 != int(c.seat) {
+        if i + 1 != int(c.seat_number) {
             value = c.model.group.id != 0 ? c.model.neutral : c.model.hold(value)
         }
     }
@@ -622,24 +622,24 @@ client_step :: proc(c: ^Client($State, $Control, $Action, $Event, $Seats), contr
         if slot.valid && slot.tick == tick {
             own, stamp = slot.value, slot.stamp
         } else {
-            own, stamp = c.model.hold(c.held[c.seat - 1]), {}
+            own, stamp = c.model.hold(c.held[c.seat_number - 1]), {}
         }
     }
 
-    batch.controls[c.seat - 1] = own
-    batch.stamps[c.seat - 1] = stamp
+    batch.controls[c.seat_number - 1] = own
+    batch.stamps[c.seat_number - 1] = stamp
 
     if stamp.valid {
-        batch.views[c.seat - 1] = {stamp.from_tick, stamp.to_tick, stamp.fraction, .Historical}
+        batch.views[c.seat_number - 1] = {stamp.from_tick, stamp.to_tick, stamp.fraction, .Historical}
     }
 
     predicted_index := -1
 
     for &action, i in c.actions[:c.action_count] {
         if !action.predicted && action.tick <= tick {
-            batch.has_action[c.seat - 1] = true
-            batch.actions[c.seat - 1] = action.value
-            batch.sequences[c.seat - 1] = action.sequence
+            batch.has_action[c.seat_number - 1] = true
+            batch.actions[c.seat_number - 1] = action.value
+            batch.sequences[c.seat_number - 1] = action.sequence
             action.predicted = true
             predicted_index = i
             break
@@ -1066,7 +1066,7 @@ client_receive :: proc(c: ^Client($State, $Control, $Action, $Event, $Seats), by
            (packet.seat == 0) != c.spectator ||
            packet.frame.tick != meta.tick ||
            packet.completed_count > ACTION_CAPACITY ||
-           !replica_valid(c.model, packet.frame.state, packet.held, Recipient{packet.seat, c.spectator}) ||
+           !replica_valid(c.model, packet.frame.state, packet.held, recipient_of(packet.seat, c.spectator)) ||
            !welcome_valid(packet) {
             c.stats.rejected_packets += 1
             return
@@ -1223,7 +1223,9 @@ welcome_tail_outcome :: proc(
         for occurrence in events {
             event := occurrence.value
 
-            if event.kind != .Action_Result || event.seat != seat || event.sequence != outcome.sequence {
+            if event.kind != .Action_Result ||
+               event.seat != seat_from_number(seat) ||
+               event.sequence != outcome.sequence {
                 continue
             }
 
@@ -1281,7 +1283,7 @@ client_welcome_core :: proc(
     recovered: [ACTION_CAPACITY]bool
 
     for outcome, i in packet.completed[:packet.completed_count] {
-        found, valid := welcome_tail_outcome(&tail, outcome, c.seat)
+        found, valid := welcome_tail_outcome(&tail, outcome, c.seat_number)
 
         if !valid {
             c.stats.rejected_packets += 1
@@ -1404,7 +1406,7 @@ client_welcome_core :: proc(
     c.action_copies_negotiated, c.action_copies_sent, c.action_copies_last = false, false, 0
     c.observer_names_negotiated = false
     c.compact_observations_negotiated = false
-    c.generation, c.serial, c.seat = packet.generation, packet.serial, packet.seat
+    c.generation, c.serial, c.seat_number = packet.generation, packet.serial, packet.seat
     c.baseline, c.facts_contiguous, c.authority_tick_seen = packet.frame.tick, packet.frame.tick, packet.frame.tick
     c.authority_frame = packet.frame
     c.held = packet.held
@@ -1480,11 +1482,11 @@ client_bootstrap :: proc(c: ^Client($State, $Control, $Action, $Event, $Seats)) 
         }
 
         if c.model.group.id != 0 {
-            batch.prediction_group, batch.prediction_seat = c.model.group.id, c.seat
+            batch.prediction_group, batch.prediction_seat = c.model.group.id, c.seat_number
         }
 
         for &control, i in batch.controls {
-            control = c.model.group.id != 0 && i + 1 != int(c.seat) ? c.model.neutral : c.model.hold(control)
+            control = c.model.group.id != 0 && i + 1 != int(c.seat_number) ? c.model.neutral : c.model.hold(control)
         }
 
         gate: r.Commit_Gate
@@ -1563,14 +1565,14 @@ client_apply_snapshot :: proc(c: ^Client($State, $Control, $Action, $Event, $Sea
     ahead := !c.spectator && truth.tick > c.timeline.head
     forecast := Remote_Forecast(Control, Seats) {
         held    = c.pending.held,
-        seat    = c.seat,
+        seat    = c.seat_number,
         hold    = c.model.hold,
         grouped = c.model.group.id != 0,
         neutral = c.model.neutral,
     }
 
     if !c.spectator && truth.tick > c.timeline.confirmed {
-        prediction, projected := group_frame(c.model, truth, c.seat, false)
+        prediction, projected := group_frame(c.model, truth, c.seat_number, false)
 
         if !projected {
             c.phase = .Failed
@@ -1668,7 +1670,7 @@ client_apply_snapshot :: proc(c: ^Client($State, $Control, $Action, $Event, $Sea
         for occurrence in fact.events[:fact.count] {
             e := occurrence.value
 
-            if e.kind == .Action_Result && e.seat == c.seat {
+            if e.kind == .Action_Result && e.seat == seat_from_number(c.seat_number) {
                 client_outcome(c, Action_Outcome{e.sequence, tick, e.applied, e.reason})
             }
         }
@@ -1735,7 +1737,7 @@ client_send_inputs :: proc(c: ^Client($State, $Control, $Action, $Event, $Seats)
             packet := Observation_Packet(Control) {
                 c.generation,
                 c.serial,
-                {c.timeline.head, input.controls[c.seat - 1], input.stamps[c.seat - 1]},
+                {c.timeline.head, input.controls[c.seat_number - 1], input.stamps[c.seat_number - 1]},
             }
             client_send_observation(c, packet)
         }
@@ -1765,7 +1767,7 @@ client_send_inputs :: proc(c: ^Client($State, $Control, $Action, $Event, $Seats)
                 packet.count += 1
             }
         } else if input, ok := r.read_input(&c.timeline, tick); ok {
-            packet.samples[packet.count] = {tick, input.controls[c.seat - 1], input.stamps[c.seat - 1]}
+            packet.samples[packet.count] = {tick, input.controls[c.seat_number - 1], input.stamps[c.seat_number - 1]}
             packet.count += 1
         }
     }
@@ -2035,7 +2037,7 @@ client_install_policy :: proc(c: ^Client($S, $C, $A, $E, $N)) {
             policy = client.model.event_policy(event.value)
         }
 
-        if policy == .Speculative && client.mixed_presentation && event.seat != client.seat {
+        if policy == .Speculative && client.mixed_presentation && event.seat != seat_from_number(client.seat_number) {
             return .Watched
         }
 

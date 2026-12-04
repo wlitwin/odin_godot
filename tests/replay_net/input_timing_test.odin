@@ -349,7 +349,7 @@ input_delay_run :: proc(t: ^testing.T, delay_max: u32) -> (lead: u64, chosen: u3
         theirs, accepted := r.read_input(&f.server.timeline, tick)
 
         if found && accepted {
-            testing.expect_value(t, mine.controls[c.seat - 1], theirs.controls[c.seat - 1])
+            testing.expect_value(t, mine.controls[net.client_seat(c)], theirs.controls[net.client_seat(c)])
         }
     }
 

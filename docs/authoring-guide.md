@@ -37,6 +37,7 @@ the whole-word prefix, such as `http_server_*` for `HTTPServer`.
 | Gameplay mutation | Tagged fields and generated command wrappers | A typed value World and model step/action callbacks |
 | Presentation | Generated event handlers and typed entity queries | Drain all presentation changes, then present copied state |
 | Additional mechanisms | Raw session/lane/transport APIs for custom integrations | Raw net/P2P/transport APIs for custom policies |
+| Players | `knet.Player_Id`, a stable player identity | `r.Seat`, counted from 0 (`r.NO_SEAT` for none), and `r.Seats` sets; callbacks receive only the game's seats |
 
 Choose one top-level runtime to drive the game. Kit's generated network
 callbacks, Replay Session, and Replay Room each advance their lower layers;

@@ -17,7 +17,7 @@ Control :: struct {
 
 model :: proc($S: typeid) -> net.Model(S, Control, u8, u8, 1) {
     return {
-        step = proc(state: ^S, controls: [1]Control, joins, leaves: u64, step: ^r.Step(u8)) {},
+        step = proc(state: ^S, controls: [1]Control, joins, leaves: r.Seats, step: ^r.Step(u8)) {},
         state_valid = proc(state: S) -> bool {
             return true
         },
@@ -244,7 +244,7 @@ restore_checks_report_model_and_epoch_before_generic_checkpoint_failure :: proc(
     defer net.server_destroy(&restored)
     testing.expect_value(
         t,
-        net.server_init(&server, r.Frame(State){}, model(State), {}, local_seat = 1),
+        net.server_init(&server, r.Frame(State){}, model(State), {}, host_seat = 0),
         net.Error.None,
     )
     token := net.Token {
@@ -256,8 +256,8 @@ restore_checks_report_model_and_epoch_before_generic_checkpoint_failure :: proc(
     testing.expect_value(t, net.checkpoint_capture(&server, &point), net.Error.None)
     report: net.Setup_Report
     resume := net.Resume_Options {
-        epoch      = 2,
-        local_seat = 1,
+        epoch     = 2,
+        host_seat = 0,
     }
     bad := model(State)
     bad.state_valid = nil

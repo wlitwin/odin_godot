@@ -4,18 +4,21 @@ import r "godot:replay"
 
 // Recorded simulation metadata supplied by the authority runner. Clients do not
 // predict this observation; they receive its consequences in replicated state.
-// Seat zero represents a dedicated authority with no local player.
+// Batches record it, so `seat` keeps the wire numbering: the authority's own
+// seat counted from 1, or 0 for a dedicated authority with no local player.
 Authority_Observation :: struct {
     known: bool,
     seat:  u16,
 }
 
 // Apply is pure simulation code, called every authority tick after fresh-player
-// resets and before ordinary gameplay. Keep previous authority identity in State
-// if the game needs a transition. Changing policy semantics requires a new id.
+// resets and before ordinary gameplay. `authority` is the seat the authority
+// process plays, or NO_SEAT for a dedicated authority. Keep previous authority
+// identity in State if the game needs a transition. Changing policy semantics
+// requires a new id.
 Authority_Policy :: struct($State, $Event: typeid) {
     id:    u64,
-    apply: proc(state: ^State, authority: Authority_Observation, ctx: ^r.Step(Event)),
+    apply: proc(state: ^State, authority: r.Seat, ctx: ^r.Step(Event)),
 }
 
 @(private)

@@ -60,7 +60,7 @@ options.session.network = game_network_config
 options.session.token = player_game_token
 options.session.replication.accept_checkpoints = true // trusted successor opt-in
 options.successor = provision.successor
-options.successor_seat = provision.successor_game_seat
+options.successor_in_seat = provision.successor_game_seat // an r.Seat, or nil
 
 error := replaygd.room_open(&room, initial_frame, model, options)
 // Every frame: room_frame, then consume changes from room.session.

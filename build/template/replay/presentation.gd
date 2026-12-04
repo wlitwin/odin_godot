@@ -19,9 +19,10 @@ func present_player(index: int, x: float, connected: bool) -> void:
 	player.position.x = x
 	player.visible = connected
 
-func present_board(seat: int, first_bag: int, second_bag: int, coin_visible: bool) -> void:
+func present_board(player: int, first_bag: int, second_bag: int, coin_visible: bool) -> void:
 	coin.visible = coin_visible
-	status.text = "REPLAY STARTER · seat %d · bags %d / %d\nArrows move · Space takes the coin near the center" % [seat, first_bag, second_bag]
+	var who := "watching" if player == 0 else "player %d" % player
+	status.text = "REPLAY STARTER · %s · bags %d / %d\nArrows move · Space takes the coin near the center" % [who, first_bag, second_bag]
 
 func show_status(message: String) -> void:
 	status.text = message

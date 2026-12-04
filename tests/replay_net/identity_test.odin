@@ -34,7 +34,7 @@ new_validated_incarnation_reclaims_its_reserved_seat_and_fences_old_packets :: p
         fixture_step(&f)
     }
 
-    before, _ := net.server_seat_connection(&f.server, 1)
+    before, _ := net.server_seat_connection(&f.server, 0)
     testing.expect_value(t, before.incarnation, u64(5))
     check.incarnation = 6
     // A different still-live connection returns with the same player token and
@@ -57,7 +57,7 @@ new_validated_incarnation_reclaims_its_reserved_seat_and_fences_old_packets :: p
         fixture_step(&f)
     }
 
-    connection, live := net.server_seat_connection(&f.server, 1)
+    connection, live := net.server_seat_connection(&f.server, 0)
     testing.expect(t, live)
     testing.expect_value(t, connection.peer, tr.Peer_Id(4))
     testing.expect_value(t, connection.incarnation, u64(6))

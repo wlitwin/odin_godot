@@ -24,7 +24,7 @@ Action :: struct {
 }
 
 Event :: struct {
-    seat: u16,
+    seat: r.Seat,
 }
 
 Model :: net.Model(World, Control, Action, Event, 2)
@@ -33,16 +33,16 @@ Receiver :: rec.Receiver(World, Control, Action, Event, 2)
 SCOPE :: rec.Scope{11, 1, 22, 1}
 
 model :: proc() -> Model {
-    return {step = proc(w: ^World, controls: [2]Control, joins, leaves: u64, ctx: ^r.Step(Event)) {
+    return {step = proc(w: ^World, controls: [2]Control, joins, leaves: r.Seats, ctx: ^r.Step(Event)) {
             w.ticks += 1
-        }, action = proc(w: ^World, seat: u16, a: Action, ctx: ^r.Step(Event)) -> bool {
+        }, action = proc(w: ^World, seat: r.Seat, a: Action, ctx: ^r.Step(Event)) -> bool {
             if !a.take || w.coins == 0 {
                 return false
             }
 
-            w.bags[seat - 1] += w.coins
+            w.bags[seat] += w.coins
             w.coins = 0
-            r.emit(ctx, u64(seat), 1, Event{seat})
+            r.emit(ctx, r.seat_source(seat), 1, Event{seat})
             return true
         }, control_valid = proc(c: Control) -> bool {
             return c.axis >= -1 && c.axis <= 1
@@ -80,7 +80,7 @@ init :: proc(f: ^Fixture, faults := tr.DEFAULT_FAULTS) {
             r.Frame(World){state = {coins = 5, secret = 0x123456789}},
             model(),
             {},
-            local_seat = 1,
+            host_seat = 0,
         ) ==
         .None,
     )
@@ -190,11 +190,7 @@ validated_receipt_restores_private_state_and_action_dedup_frontier :: proc(t: ^t
     testing.expect(t, usable)
     restored: net.Server(World, Control, Action, Event, 2)
     defer net.server_destroy(&restored)
-    testing.expect_value(
-        t,
-        net.server_restore(&restored, cp, model(), {}, {epoch = 2, local_seat = 1}),
-        net.Error.None,
-    )
+    testing.expect_value(t, net.server_restore(&restored, cp, model(), {}, {epoch = 2, host_seat = 0}), net.Error.None)
     frame, _ := r.current(&restored.timeline)
     truth, _ := r.current(&f.server.timeline)
     testing.expect(t, reflect.equal(frame, truth))

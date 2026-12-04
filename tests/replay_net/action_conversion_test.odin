@@ -21,7 +21,7 @@ action_v2_model :: proc() -> net.Model(World, Control, Action_V2, Event, 2) {
         action_valid = proc(a: Action_V2) -> bool {
             return a.amount == 1 && a.slot == 7
         },
-        action = proc(w: ^World, seat: u16, a: Action_V2, ctx: ^r.Step(Event)) -> bool {
+        action = proc(w: ^World, seat: r.Seat, a: Action_V2, ctx: ^r.Step(Event)) -> bool {
             return model_action(w, seat, Action{take = true}, ctx)
         },
     }

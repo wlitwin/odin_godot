@@ -8,21 +8,21 @@ import d "godot:replay/diagnostic"
 
 Authority_World :: struct {
     known:          bool,
-    seat:           u16,
+    seat:           r.Seat,
     changes, steps: u32,
 }
 
 authority_test_model :: proc() -> net.Model(Authority_World, Control, Action, Event, 2) {
-    return {authority = {id = 1, apply = proc(w: ^Authority_World, a: net.Authority_Observation, ctx: ^r.Step(Event)) {
-                if w.known && w.seat != a.seat {
+    return {authority = {id = 1, apply = proc(w: ^Authority_World, authority: r.Seat, ctx: ^r.Step(Event)) {
+                if w.known && w.seat != authority {
                     w.changes += 1
                 }
 
-                w.known, w.seat = true, a.seat
-            }}, step = proc(w: ^Authority_World, _: [2]Control, _, _: u64, _: ^r.Step(Event)) {
+                w.known, w.seat = true, authority
+            }}, step = proc(w: ^Authority_World, _: [2]Control, _, _: r.Seats, _: ^r.Step(Event)) {
             w.steps += 1
         }, control_valid = control_valid, hold = hold, state_valid = proc(w: Authority_World) -> bool {
-            return w.seat <= 2
+            return w.seat >= r.NO_SEAT && w.seat < 2
         }}
 }
 
@@ -30,7 +30,7 @@ authority_test_model :: proc() -> net.Model(Authority_World, Control, Action, Ev
 authority_observation_is_recorded_replayed_and_not_inferred_from_replay_process :: proc(t: ^testing.T) {
     m := authority_test_model()
     s: net.Server(Authority_World, Control, Action, Event, 2)
-    testing.expect_value(t, net.server_init(&s, r.Frame(Authority_World){}, m, {}, local_seat = 1), net.Error.None)
+    testing.expect_value(t, net.server_init(&s, r.Frame(Authority_World){}, m, {}, host_seat = 0), net.Error.None)
     defer net.server_destroy(&s)
     testing.expect_value(t, net.server_set_local_token(&s, net.Token{0 = 1}), net.Error.None)
     testing.expect_value(t, net.server_step(&s), net.Error.None)
@@ -43,11 +43,7 @@ authority_observation_is_recorded_replayed_and_not_inferred_from_replay_process 
     // The same captured player-host state resumes under a dedicated authority.
     restored: net.Server(Authority_World, Control, Action, Event, 2)
     defer net.server_destroy(&restored)
-    testing.expect_value(
-        t,
-        net.server_restore(&restored, &cp, m, {}, net.Resume_Options{epoch = 2, local_seat = 0}),
-        net.Error.None,
-    )
+    testing.expect_value(t, net.server_restore(&restored, &cp, m, {}, net.Resume_Options{epoch = 2}), net.Error.None)
     before, _ := r.current(&restored.timeline)
     testing.expect(t, reflect.equal(before, cp.frame))
     // Capture before any resumed tick, then recover again. The pending change
@@ -57,22 +53,18 @@ authority_observation_is_recorded_replayed_and_not_inferred_from_replay_process 
     testing.expect_value(t, net.checkpoint_capture(&restored, &pending), net.Error.None)
     again: net.Server(Authority_World, Control, Action, Event, 2)
     defer net.server_destroy(&again)
-    testing.expect_value(
-        t,
-        net.server_restore(&again, &pending, m, {}, net.Resume_Options{epoch = 3, local_seat = 0}),
-        net.Error.None,
-    )
+    testing.expect_value(t, net.server_restore(&again, &pending, m, {}, net.Resume_Options{epoch = 3}), net.Error.None)
     testing.expect_value(t, net.server_step(&again), net.Error.None)
     resumed, _ := r.current(&again.timeline)
     testing.expect_value(t, resumed.state.changes, u32(1))
-    testing.expect_value(t, resumed.state.seat, u16(0))
+    testing.expect_value(t, resumed.state.seat, r.NO_SEAT)
 
     for _ in 0 ..< 3 {
         testing.expect_value(t, net.server_step(&restored), net.Error.None)
     }
 
     current, _ := r.current(&restored.timeline)
-    testing.expect_value(t, current.state.seat, u16(0))
+    testing.expect_value(t, current.state.seat, r.NO_SEAT)
     testing.expect_value(t, current.state.changes, u32(1))
     testing.expect_value(t, r.audit(&restored.timeline, 2).error, r.Error.None)
     recording: d.Recording(Authority_World, net.Batch(Control, Action, 2), net.Net_Event(Event))
@@ -95,7 +87,7 @@ authority_observation_is_recorded_replayed_and_not_inferred_from_replay_process 
     input := net.Batch(Control, Action, 2){}
     state := Authority_World {
         known = true,
-        seat  = 1,
+        seat  = 0,
     }
     events: [net.WIRE_EVENTS]r.Occurrence(net.Net_Event(Event))
     ctx := r.Step(net.Net_Event(Event)) {
@@ -105,7 +97,7 @@ authority_observation_is_recorded_replayed_and_not_inferred_from_replay_process 
         user   = runner.user,
     }
     runner.step(&state, input, &ctx)
-    testing.expect_value(t, state.seat, u16(1))
+    testing.expect_value(t, state.seat, r.Seat(0))
     testing.expect_value(t, state.changes, u32(0))
     input.authority = {
         known = true,
@@ -147,13 +139,13 @@ authority_policy_is_optional_negotiated_and_rejected_when_misconfigured :: proc(
 @(test)
 authority_policy_abort_leaves_the_tick_and_roster_uncommitted :: proc(t: ^testing.T) {
     m := authority_test_model()
-    m.authority.apply = proc(w: ^Authority_World, _: net.Authority_Observation, ctx: ^r.Step(Event)) {
+    m.authority.apply = proc(w: ^Authority_World, _: r.Seat, ctx: ^r.Step(Event)) {
         w.changes = 999
         r.abort(ctx)
     }
     s: net.Server(Authority_World, Control, Action, Event, 2)
     defer net.server_destroy(&s)
-    testing.expect_value(t, net.server_init(&s, r.Frame(Authority_World){}, m, {}, local_seat = 1), net.Error.None)
+    testing.expect_value(t, net.server_init(&s, r.Frame(Authority_World){}, m, {}, host_seat = 0), net.Error.None)
 
     for _ in 0 ..< 2 {
         testing.expect_value(t, net.server_step(&s), net.Error.Simulation)

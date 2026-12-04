@@ -1,6 +1,7 @@
 package replay_comms
 
 import "core:unicode/utf8"
+import r "godot:replay"
 
 // Text is one bounded UTF-8 line. Never split a rune; reject controls and malformed
 // input rather than allow an injected second speaker line in a plain-label view.
@@ -95,7 +96,7 @@ system :: proc(c: ^Comms, text: string) -> Result {
         return .Invalid
     }
 
-    return broadcast(c, p, Binding{})
+    return broadcast(c, p, Binding{seat = r.NO_SEAT})
 }
 
 @(private)

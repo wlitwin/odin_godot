@@ -26,11 +26,11 @@ Event :: struct {
 Server :: net.Server(World, Control, Action, Event, 2)
 
 model :: proc() -> net.Model(World, Control, Action, Event, 2) {
-    return {step = proc(w: ^World, controls: [2]Control, joins, leaves: u64, ctx: ^r.Step(Event)) {
+    return {step = proc(w: ^World, controls: [2]Control, joins, leaves: r.Seats, ctx: ^r.Step(Event)) {
             w.value += u32(controls[0].axis)
-        }, action = proc(w: ^World, seat: u16, a: Action, ctx: ^r.Step(Event)) -> bool {
+        }, action = proc(w: ^World, seat: r.Seat, a: Action, ctx: ^r.Step(Event)) -> bool {
             w.value += a.add
-            r.emit(ctx, u64(seat), 1, Event{w.value})
+            r.emit(ctx, r.seat_source(seat), 1, Event{w.value})
             return true
         }, control_valid = proc(c: Control) -> bool {
             return c.axis <= 1
@@ -56,10 +56,10 @@ expiry_during_a_step_rolls_back_before_confirmation_and_preserves_action_identit
     cfg := net.DEFAULT_CONFIG
     cfg.content = 55
     cfg.require_permit = true
-    testing.expect_value(t, net.server_init(&s, r.Frame(World){}, model(), {}, cfg, local_seat = 1), net.Error.Fenced)
+    testing.expect_value(t, net.server_init(&s, r.Frame(World){}, model(), {}, cfg, host_seat = 0), net.Error.Fenced)
     testing.expect_value(
         t,
-        net.server_init(&s, r.Frame(World){}, model(), {}, cfg, local_seat = 1, permit = auth.lease_permit(&lease)),
+        net.server_init(&s, r.Frame(World){}, model(), {}, cfg, host_seat = 0, permit = auth.lease_permit(&lease)),
         net.Error.None,
     )
     net.server_set_local_token(&s, net.Token{0 = 12})
@@ -108,7 +108,7 @@ expiry_during_a_step_rolls_back_before_confirmation_and_preserves_action_identit
     testing.expect(t, cp.settings.require_permit)
     testing.expect_value(
         t,
-        net.server_restore(&resumed, &cp, model(), {}, {epoch = 2, local_seat = 1}),
+        net.server_restore(&resumed, &cp, model(), {}, {epoch = 2, host_seat = 0}),
         net.Error.Fenced,
     )
     clock.now = 3000
@@ -147,7 +147,7 @@ client_prediction_and_action_flags_are_not_published_after_its_view_lease_expire
         model(),
         wa,
         cfg,
-        local_seat = 1,
+        host_seat = 0,
         permit = {allow = proc(user: rawptr, epoch: u64) -> bool {
                 return epoch == 1
             }},

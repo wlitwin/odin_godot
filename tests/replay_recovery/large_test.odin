@@ -120,7 +120,7 @@ large_private_cave_archive_repairs_loss_and_reordering_with_bounded_traffic :: p
     testing.expect(t, reflect.equal(decoded.frame, cp.frame))
     testing.expect_value(
         t,
-        net.server_restore(&resumed, decoded, sample.model(), {}, {epoch = 2, local_seat = 1}),
+        net.server_restore(&resumed, decoded, sample.model(), {}, {epoch = 2, host_seat = 0}),
         net.Error.None,
     )
     frame, _ := r.current(&resumed.timeline)

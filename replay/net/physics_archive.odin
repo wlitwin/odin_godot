@@ -303,7 +303,7 @@ checkpoint_complete_image :: proc(
     defer sc.destroy(&occurrence)
 
     if sc.init(&state, S, allocator = allocator).error != .None ||
-       sc.init(&occurrence, r.Occurrence(Net_Event(E)), allocator = allocator).error != .None {
+       sc.init(&occurrence, r.Occurrence(Wire_Event(E)), allocator = allocator).error != .None {
         return {}, .Invalid_Schema
     }
 

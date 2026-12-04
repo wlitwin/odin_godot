@@ -1,5 +1,6 @@
 package replay_net
 
+import "core:fmt"
 import "core:mem"
 import r "godot:replay"
 import tr "godot:replay/transport"
@@ -87,7 +88,7 @@ Checkpoint_Outcome :: struct {
 Resume_Options :: struct {
     permit:            Permit,
     epoch:             u64, // must be newer: old authority traffic is never admitted after restore
-    local_seat:        u16, // zero for a dedicated authority, otherwise an existing seat
+    host_seat:         Maybe(r.Seat), // the restored authority's own existing seat; nil for a dedicated authority
     local_incarnation: u64, // zero retains saved identity; fresh processes supply their granted incarnation
     preserve_pending:  bool, // false explicitly retires accepted-but-unexecuted actions
     retain_membership: bool, // true for a driver that pauses simulation until peers rejoin
@@ -97,7 +98,7 @@ Resume_Options :: struct {
 }
 
 server_set_local_token :: proc(s: ^Server($S, $C, $A, $E, $N), token: Token) -> Error {
-    if !s.initialized || !token_valid(token) || s.local_seat == 0 {
+    if !s.initialized || !token_valid(token) || s.host_number == 0 {
         return .Invalid_Input
     }
 
@@ -121,24 +122,25 @@ server_set_local_token :: proc(s: ^Server($S, $C, $A, $E, $N), token: Token) -> 
 
 // Looks up an existing playable reservation. The archive stores a digest, never
 // the bearer token; a local save keeps that credential in a separate profile file.
-checkpoint_seat :: proc(cp: ^Checkpoint($S, $C, $A, $N), token: Token) -> (seat: u16, found: bool) {
+checkpoint_seat :: proc(cp: ^Checkpoint($S, $C, $A, $N), token: Token) -> (seat: r.Seat, found: bool) {
     if container_access(&cp.lifetime) != .None {
-        return 0, false
+        return r.NO_SEAT, false
     }
 
     if !cp.ready || !token_valid(token) {
-        return 0, false
+        return r.NO_SEAT, false
     }
 
     hash := token_digest(token)
 
     for peer in cp.peers {
         if !peer.spectator && peer.token_hash == hash {
-            return peer.seat, true
+            seat := seat_from_number(peer.seat)
+            return seat, seat != r.NO_SEAT
         }
     }
 
-    return 0, false
+    return r.NO_SEAT, false
 }
 
 checkpoint_destroy :: proc(cp: ^Checkpoint($S, $C, $A, $N)) -> Error {
@@ -280,7 +282,7 @@ checkpoint_capture :: proc(
         contract   = s.contract,
         generation = s.generation,
         tick       = cp.frame.tick,
-        local_seat = s.local_seat,
+        local_seat = s.host_number,
         joins      = s.joins,
         leaves     = s.leaves,
         fresh      = s.fresh,
@@ -466,8 +468,19 @@ server_restore :: proc(
         return setup_fail(setup, .Invalid_Config, "resume.epoch", "must be newer than the checkpoint epoch")
     }
 
-    if int(options.local_seat) > N {
-        return setup_fail(setup, .Invalid_Config, "resume.local_seat", "seat exceeds this model's player capacity")
+    host_number := u16(0)
+
+    if seat, hosted := options.host_seat.?; hosted {
+        if seat < 0 || int(seat) >= N {
+            return setup_fail(
+                setup,
+                .Invalid_Config,
+                "resume.host_seat",
+                fmt.tprintf("expected nil or a seat from 0 to %d, got %d", N - 1, seat),
+            )
+        }
+
+        host_number = seat_to_number(seat)
     }
 
     if cp.header.policy_id != options.policy_id {
@@ -488,10 +501,10 @@ server_restore :: proc(
         )
     }
 
-    found_local := options.local_seat == 0
+    found_local := host_number == 0
 
     for peer in cp.peers {
-        if !peer.spectator && peer.seat == options.local_seat {
+        if !peer.spectator && peer.seat == host_number {
             if options.local_incarnation != 0 && options.local_incarnation < peer.incarnation {
                 return setup_fail(
                     setup,
@@ -509,8 +522,8 @@ server_restore :: proc(
         return setup_fail(
             setup,
             .Invalid_Input,
-            "resume.local_seat",
-            "must name a non-spectator checkpoint seat, or be 0 for a dedicated authority",
+            "resume.host_seat",
+            "must name a non-spectator checkpoint seat, or be nil for a dedicated authority",
         )
     }
 
@@ -570,7 +583,7 @@ server_restore :: proc(
         return .Checkpoint_Contract
     }
 
-    s.local_seat, s.generation = options.local_seat, cp.header.generation
+    s.host_number, s.generation = host_number, cp.header.generation
     s.locked, s.banned_count = cp.header.locked, len(cp.banned)
     copy(s.banned[:], cp.banned[:])
     s.admission_user, s.admission = options.admission_user, options.admission
@@ -592,7 +605,7 @@ server_restore :: proc(
             incarnation     = saved.incarnation,
         }
 
-        if !saved.spectator && saved.seat == options.local_seat {
+        if !saved.spectator && saved.seat == host_number {
             peer.local, peer.phase = true, .Running
 
             if options.local_incarnation != 0 {

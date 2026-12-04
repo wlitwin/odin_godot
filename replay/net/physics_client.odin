@@ -68,7 +68,7 @@ client_physics_fact :: proc(c: ^Client($S, $C, $A, $E, $N), bytes: []u8, expecte
     for &event, index in fact.events[:header.count] {
         n := c.physics.schemas.occurrence.wire_size
 
-        if sc.decode(&c.physics.schemas.occurrence, &event, body[at:at + n]).error != .None ||
+        if event_decode(&c.physics.schemas.occurrence, &event, body[at:at + n]).error != .None ||
            event.id.epoch != c.cfg.epoch ||
            event.id.tick != entry.tick {
             c.stats.rejected_packets += 1
@@ -355,7 +355,7 @@ client_physics_apply_accepted :: proc(c: ^Client($S, $C, $A, $E, $N), verified: 
             input := original
 
             for &control, seat in input.controls {
-                if seat + 1 != int(c.seat) {
+                if seat + 1 != int(c.seat_number) {
                     context_value.held[seat] = c.model.hold(context_value.held[seat])
                     control = context_value.held[seat]
                     input.has_action[seat] = false
@@ -493,7 +493,7 @@ client_physics_confirm :: proc(c: ^Client($S, $C, $A, $E, $N), target: u64) -> E
         for occurrence in fact.events[:fact.count] {
             event := occurrence.value
 
-            if event.kind == .Action_Result && event.seat == c.seat {
+            if event.kind == .Action_Result && event.seat == seat_from_number(c.seat_number) {
                 client_outcome(c, Action_Outcome{event.sequence, tick, event.applied, event.reason})
             }
         }

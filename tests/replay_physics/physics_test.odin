@@ -219,11 +219,11 @@ Action :: struct {
     spawn, accepted, abort, destroy_sensor: bool,
 }
 
-network_step :: proc(game: ^f.Game, controls: [1]f.Input, joins, leaves: u64, ctx: ^r.Step(f.Event)) {
+network_step :: proc(game: ^f.Game, controls: [1]f.Input, joins, leaves: r.Seats, ctx: ^r.Step(f.Event)) {
     f.step(game, controls[0], ctx)
 }
 
-network_action :: proc(game: ^f.Game, seat: u16, action: Action, ctx: ^r.Step(f.Event)) -> bool {
+network_action :: proc(game: ^f.Game, seat: r.Seat, action: Action, ctx: ^r.Step(f.Event)) -> bool {
     if action.destroy_sensor {
         if error := ph.body_destroy(ctx.execution, game.sensor); error != .None {
             ctx.error = error

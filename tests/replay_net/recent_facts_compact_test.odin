@@ -113,7 +113,10 @@ compact_recent_facts_decode_without_prior_bundles_and_accept_reliable_duplicates
 
         for event, i in fact.events[:fact.count] {
             at := c.codecs.fact_header.wire_size + i * c.codecs.occurrence.wire_size
-            assert(sc.encode(&c.codecs.occurrence, event, body[at:at + c.codecs.occurrence.wire_size]).error == .None)
+            assert(
+                sc.encode(&c.codecs.occurrence, wire_occurrence(event), body[at:at + c.codecs.occurrence.wire_size]).error ==
+                .None,
+            )
         }
 
         assert(
@@ -132,7 +135,7 @@ compact_recent_facts_decode_without_prior_bundles_and_accept_reliable_duplicates
 
     testing.expect_value(t, c.stats.rejected_packets, u64(0))
     testing.expect_value(t, c.stats.resyncs, u64(0))
-    testing.expect_value(t, c.authority_frame.state.players[f.clients[0].seat - 1].bag, u32(5))
+    testing.expect_value(t, c.authority_frame.state.players[net.client_seat(&f.clients[0])].bag, u32(5))
     testing.expect(t, f.server.stats.compact_recent_facts > 0 && f.server.stats.recent_fact_bytes_saved > 0)
 }
 
@@ -253,7 +256,7 @@ compact_recent_facts_are_optional_and_converge_under_faults :: proc(t: ^testing.
         testing.expect(t, (f.server.stats.compact_recent_facts > 0) == (mode == 2))
 
         for &c in f.clients {
-            testing.expect_value(t, c.authority_frame.state.players[f.clients[0].seat - 1].bag, u32(5))
+            testing.expect_value(t, c.authority_frame.state.players[net.client_seat(&f.clients[0])].bag, u32(5))
             testing.expect_value(t, c.stats.rejected_packets, u64(0))
             testing.expect_value(t, c.stats.resyncs, u64(0))
         }
@@ -326,7 +329,7 @@ compact_recent_facts_honor_the_recipients_smaller_datagram_limit :: proc(t: ^tes
     defer fixture_destroy(&f)
 
     // Emit a fact that fits the server limit but not this recipient's limit.
-    step := proc(w: ^World, controls: [2]Control, joins, leaves: u64, ctx: ^r.Step(Event)) {
+    step := proc(w: ^World, controls: [2]Control, joins, leaves: r.Seats, ctx: ^r.Step(Event)) {
         model_step(w, controls, joins, leaves, ctx)
 
         if ctx.tick % 5 == 0 {

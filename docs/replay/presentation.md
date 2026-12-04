@@ -11,14 +11,14 @@ In the packaged starter, the pickup and both inventories describe one transactio
 ```odin
 _ = scene.present_values(&self.session, .Predicted, self, starter_board)
 
-starter_board :: proc(self: ^ReplayStarter, seat: u16, world: game.World) {
+starter_board :: proc(self: ^ReplayStarter, seat: r.Seat, world: game.World) {
     replay_starter_emit_board_presented(
-        self, seat, world.bags[0], world.bags[1], world.coins != 0,
+        self, r.seat_number(seat), world.bags[0], world.bags[1], world.coins != 0,
     )
 }
 ```
 
-The draw procedure receives the local seat and one copied World. A `false` return means it received no frame. Show a connecting or recovering state until a frame is available. Keep decisions about animation and labels in the view. Updating a field of this copied World cannot update the game.
+The draw procedure receives the local seat (`r.NO_SEAT` for an observer) and one copied World. The starter's label counts players from 1, as people do, so it passes `r.seat_number(seat)`: 1 for seat 0, and 0 while watching. A `false` return means it received no frame. Show a connecting or recovering state until a frame is available. Keep decisions about animation and labels in the view. Updating a field of this copied World cannot update the game.
 
 | Display decision | Read | Consequence |
 | --- | --- | --- |
@@ -196,7 +196,7 @@ Start from [the Godot Session starter](godot.md). Its pickup action emits a `gam
 
 ### Author the visual
 
-The scene below defines one flash. Its root must implement `present_pickup(seat, progress)`. The adapter calls that method with normalized age on each presentation frame. Changing the spark's rotation, tint or size belongs here.
+The scene below defines one flash. Its root must implement `present_pickup(seat, progress)`, where `seat` is the buyer's seat counted from 0. The adapter calls that method with normalized age on each presentation frame. Changing the spark's rotation, tint or size belongs here.
 
 **File `effects/pickup.gd`**
 
@@ -210,7 +210,7 @@ extends Node2D
 
 func present_pickup(seat: int, progress: float) -> void:
 	var t := clampf(progress, 0.0, 1.0)
-	var tint := first_color if seat == 1 else second_color
+	var tint := first_color if seat == 0 else second_color
 	tint.a *= 1.0 - t
 	$Spark.position.y = -rise * t
 	$Spark.scale = Vector2.ONE * lerpf(1.0, final_scale, t)
@@ -243,12 +243,13 @@ Place a `Node2D` named `Effects` under the starter root at the coin's position. 
 package scripts
 
 import gd "godot:godot"
+import r "godot:replay"
 import v "godot:replay/view"
 import scene "godot:replay/godot/scene"
 import game "../shared/game"
 
 Starter_Effects :: struct {
-    flash:        scene.Effect_Route2(game.Net_Event, u16, gd.Node2d),
+    flash:        scene.Effect_Route2(game.Net_Event, r.Seat, gd.Node2d),
     sound:        scene.Audio_Route(game.Net_Event),
     presentation: scene.Presentation(game.Net_Event, 2),
     ready:        bool,
@@ -266,8 +267,8 @@ effects_open :: proc(
         return false
     }
 
-    binding := scene.Effect_Binding(game.Net_Event, u16, gd.Node2d) {
-        project = proc(event: game.Net_Event) -> (v.Entity_View(u16), bool) {
+    binding := scene.Effect_Binding(game.Net_Event, r.Seat, gd.Node2d) {
+        project = proc(event: game.Net_Event) -> (v.Entity_View(r.Seat), bool) {
             if event.kind != .Gameplay {
                 return {}, false
             }
@@ -276,7 +277,7 @@ effects_open :: proc(
         },
         view = {attach = proc(_: rawptr, node: gd.Node2d) -> (gd.Node2d, bool) {
                 return node, gd.object_has_method(node, gd.sname("present_pickup"))
-            }, paint = proc(_: rawptr, node: ^gd.Node2d, state: scene.Effect_State(u16)) {
+            }, paint = proc(_: rawptr, node: ^gd.Node2d, state: scene.Effect_State(r.Seat)) {
                 gd.vcall_void(node^, "present_pickup", int(state.value), state.age / state.seconds)
             }},
     }

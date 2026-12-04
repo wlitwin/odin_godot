@@ -1,5 +1,6 @@
 package duel_recording
 
+import r "godot:replay"
 import rb "godot:replay/p2p"
 import game "../duel"
 
@@ -30,6 +31,14 @@ verify :: proc(bytes: []u8) -> Report {
     }
     p: game.Runner
     defer rb.destroy(&p)
-    result.error = rb.restore(&p, &a, game.model(), a.peers.roster, a.header.local, {}, report = &result.replay)
+    result.error = rb.restore(
+        &p,
+        &a,
+        game.model(),
+        a.peers.roster,
+        r.Seat(a.header.local),
+        {},
+        report = &result.replay,
+    )
     return result
 }

@@ -145,7 +145,7 @@ takeover :: proc(
     defer net.server_destroy(&s)
     defer net.server_destroy(&resumed)
 
-    if error := net.server_init(&s, initial, model, {}, cfg, local_seat = 1); error != .None {
+    if error := net.server_init(&s, initial, model, {}, cfg, host_seat = 0); error != .None {
         result.report = {
             phase         = .Initialize,
             network_error = error,
@@ -215,7 +215,7 @@ takeover :: proc(
 
     epoch := cfg.epoch + 1
 
-    if error := net.server_restore(&resumed, &decoded, model, {}, {epoch = epoch, local_seat = 1}); error != .None {
+    if error := net.server_restore(&resumed, &decoded, model, {}, {epoch = epoch, host_seat = 0}); error != .None {
         result.report = {
             phase         = .Restore,
             network_error = error,

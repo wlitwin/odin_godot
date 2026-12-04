@@ -1,5 +1,6 @@
 package replay_godot
 
+import r "godot:replay"
 import auth "godot:replay/authority"
 import net "godot:replay/net"
 import rec "godot:replay/recovery"
@@ -15,7 +16,7 @@ Removal_Phase :: enum {
 Room_Removal :: struct {
     phase:           Removal_Phase,
     target:          auth.Identity,
-    seat:            u16,
+    seat:            r.Seat,
     epoch, sequence: u64,
     error:           auth.Error,
     attempts:        u8,
@@ -25,7 +26,7 @@ Room_Removal :: struct {
 
 // A successful call queues work; Removed means coordinator-durable exclusion.
 // Target the authenticated identity behind the seat, never a mutable display name.
-room_remove :: proc(room: ^Room($S, $C, $A, $E, $N), seat: u16) -> net.Error {
+room_remove :: proc(room: ^Room($S, $C, $A, $E, $N), seat: r.Seat) -> net.Error {
     if !room.ready || room.phase != .Hosting || !room.session.authority || room.handoff_requested || room.removed {
         return .Wrong_Phase
     }
@@ -135,7 +136,7 @@ room_moderation_roster :: proc(room: ^Room($S, $C, $A, $E, $N)) {
 
             if room.options.successor.member == member.identity.member {
                 room.options.successor = {}
-                room.options.successor_seat = 0
+                room.options.successor_in_seat = nil
             }
         }
     }

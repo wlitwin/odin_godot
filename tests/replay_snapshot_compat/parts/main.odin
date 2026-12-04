@@ -23,14 +23,33 @@ Event :: struct {
     value: u8,
 }
 
-model :: proc($M: typeid) -> M {
-    return {step = proc(w: ^World, controls: [2]Control, joins, leaves: u64, ctx: ^r.Step(Event)) {
-            w.tick = ctx.tick
+advance :: proc(w: ^World, ctx: ^r.Step(Event)) {
+    w.tick = ctx.tick
 
-            for &value, i in w.values {
-                value = u32(ctx.tick * 1234567) ~ u32(i * 65537)
-            }
-        }, control_valid = proc(c: Control) -> bool {
+    for &value, i in w.values {
+        value = u32(ctx.tick * 1234567) ~ u32(i * 65537)
+    }
+}
+
+// The reference runner's step takes seat masks; the current one takes seat sets.
+model :: proc($M: typeid) -> M {
+    m := model_rules(M)
+
+    when M == net.Model(World, Control, Action, Event, 2) {
+        m.step = proc(w: ^World, _: [2]Control, _, _: r.Seats, ctx: ^r.Step(Event)) {
+            advance(w, ctx)
+        }
+    } else {
+        m.step = proc(w: ^World, _: [2]Control, _, _: u64, ctx: ^r.Step(Event)) {
+            advance(w, ctx)
+        }
+    }
+
+    return m
+}
+
+model_rules :: proc($M: typeid) -> M {
+    return {control_valid = proc(c: Control) -> bool {
             return true
         }, hold = proc(c: Control) -> Control {
             return c
@@ -99,7 +118,7 @@ run :: proc(old_server, old_client: bool) {
                 model(net.Model(World, Control, Action, Event, 2)),
                 tr.memory_transport(&ends[0]),
                 cfg,
-                local_seat = 1,
+                host_seat = 0,
             ) ==
             .None,
         )

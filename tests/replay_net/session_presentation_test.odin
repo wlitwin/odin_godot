@@ -134,7 +134,7 @@ session_context_and_corrections_follow_admission_and_resets :: proc(t: ^testing.
             continue
         }
 
-        testing.expect(t, info.epoch == 7 && info.seat == 1 && !info.authority && !info.observer)
+        testing.expect(t, info.epoch == 7 && info.seat == 0 && !info.authority && !info.observer)
 
         if info.correction_serial == 0 {
             continue
@@ -162,7 +162,10 @@ session_context_and_corrections_follow_admission_and_resets :: proc(t: ^testing.
 
     testing.expect(t, observed_difference && stale_rejected)
     observer, ok := rgd.session_presentation(&f.sessions[3])
-    testing.expect(t, ok && observer.observer && !observer.authority && observer.seat == 0 && observer.epoch == 7)
+    testing.expect(
+        t,
+        ok && observer.observer && !observer.authority && observer.seat == r.NO_SEAT && observer.epoch == 7,
+    )
     s := &f.sessions[1]
     old, _ := rgd.session_presentation(s)
     s.fenced = true
@@ -184,7 +187,7 @@ session_context_and_corrections_follow_admission_and_resets :: proc(t: ^testing.
     begin_test_resync(c)
     generation := c.generation
     packet := f.sessions[0].server.checkpoints[0]
-    packet.generation, packet.serial, packet.seat = generation, c.serial + 1, c.seat
+    packet.generation, packet.serial, packet.seat = generation, c.serial + 1, c.seat_number
     packet.frame, _ = r.current(&f.sessions[0].server.timeline)
     packet.action_received, packet.action_settled, packet.completed_count = 0, 0, 0
     bytes: [8192]u8
@@ -317,7 +320,7 @@ render_sample_defaults_to_one_observed_clock_and_preserves_a_contact_tick :: pro
         rgd.session_render_events(s, &contact, &var_seen, proc(dst: ^Event, _: u64, e: Event) {
             dst^ = e
         })
-        testing.expect_value(t, var_seen.seat, s.client.seat)
+        testing.expect_value(t, var_seen.seat, net.client_seat(&s.client))
 
         // The ordinary body-aware read pins the same contact without a separate
         // event filter, event replay loop, or special case for either participant.
@@ -353,7 +356,7 @@ render_sample_defaults_to_one_observed_clock_and_preserves_a_contact_tick :: pro
         needed, short := rgd.session_render_events(s, &contact, at, batch[:0])
         testing.expect(t, !short && needed == 1)
         count, has := rgd.session_render_events(s, &contact, at, batch[:])
-        testing.expect(t, has && count == 1 && batch[0].seat == s.client.seat)
+        testing.expect(t, has && count == 1 && batch[0].seat == net.client_seat(&s.client))
         next, advanced := rgd.session_render_sample(s, .Observed, &cursor, all_events)
         testing.expect(t, advanced && next.tick > at)
         invalid := contact
@@ -397,7 +400,7 @@ contact_model_reads_require_no_event_adapter :: proc(t: ^testing.T) {
         control_valid = control_valid,
         hold = hold,
         state_valid = state_valid,
-        step = proc(_: ^World, _: [2]Control, _, _: u64, step: ^r.Step(Strike)) {
+        step = proc(_: ^World, _: [2]Control, _, _: r.Seats, step: ^r.Step(Strike)) {
             if step.tick == 2 {
                 hit := Strike {
                     damage = 1,

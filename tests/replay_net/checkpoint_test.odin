@@ -13,7 +13,7 @@ Checkpoint :: net.Checkpoint(World, Control, Action, 2)
 cached_archive_codecs_preserve_bytes_validation_and_owned_lifetimes :: proc(t: ^testing.T) {
     s: Server
     defer net.server_destroy(&s)
-    net.server_init(&s, r.Frame(World){state = {chest = 5}}, model(), {}, local_seat = 1)
+    net.server_init(&s, r.Frame(World){state = {chest = 5}}, model(), {}, host_seat = 0)
     net.server_set_local_token(&s, net.Token{0 = 14})
     codec: net.Checkpoint_Codec
     defer net.checkpoint_codec_destroy(&codec)
@@ -97,7 +97,7 @@ checkpoint_roundtrip_promotes_existing_seat_and_preserves_action_frontiers :: pr
             &decoded,
             model(),
             {},
-            {epoch = 2, local_seat = 2, preserve_pending = true, retain_membership = true},
+            {epoch = 2, host_seat = 1, preserve_pending = true, retain_membership = true},
         ),
         net.Error.None,
     )
@@ -125,7 +125,7 @@ checkpoint_resume_explicitly_preserves_or_retires_unexecuted_actions :: proc(t: 
     defer net.server_destroy(&s)
     testing.expect_value(
         t,
-        net.server_init(&s, r.Frame(World){state = {chest = 5}}, model(), {}, local_seat = 1),
+        net.server_init(&s, r.Frame(World){state = {chest = 5}}, model(), {}, host_seat = 0),
         net.Error.None,
     )
     testing.expect_value(t, net.server_set_local_token(&s, net.Token{0 = 42}), net.Error.None)
@@ -141,7 +141,7 @@ checkpoint_resume_explicitly_preserves_or_retires_unexecuted_actions :: proc(t: 
         defer net.server_destroy(&resumed)
         testing.expect_value(
             t,
-            net.server_restore(&resumed, &cp, model(), {}, {epoch = 2, local_seat = 1, preserve_pending = preserve}),
+            net.server_restore(&resumed, &cp, model(), {}, {epoch = 2, host_seat = 0, preserve_pending = preserve}),
             net.Error.None,
         )
         testing.expect_value(t, net.server_step(&resumed), net.Error.None)
@@ -236,7 +236,7 @@ checkpoint_restores_bans_policy_and_requires_a_new_authority_epoch :: proc(t: ^t
         fixture_step(&f)
     }
 
-    net.server_kick(&f.server, 1, true)
+    net.server_kick(&f.server, 0, true)
     f.server.admission = proc(user: rawptr, hash: [32]u8, spectator: bool) -> bool {
         return true
     }
@@ -324,7 +324,7 @@ checkpoint_fresh_clients_reclaim_seats_without_resetting_loot_or_accepting_old_t
 
     for &client, i in f.clients {
         testing.expect_value(t, client.phase, net.Phase.Running)
-        testing.expect_value(t, client.seat, i == 2 ? u16(0) : u16(i + 1))
+        testing.expect_value(t, net.client_seat(&client), i == 2 ? r.NO_SEAT : r.Seat(i))
         testing.expect(t, client.generation > cp.header.generation)
         observed, _ := r.current(&client.timeline)
         testing.expect(t, reflect.equal(observed.state, frame.state))
@@ -356,7 +356,7 @@ checkpoint_host_token_cannot_reserve_a_second_seat :: proc(t: ^testing.T) {
             model(),
             tr.memory_transport(&f.endpoints[0]),
             f.clients[0].cfg,
-            local_seat = 1,
+            host_seat = 0,
         ),
         net.Error.None,
     )
@@ -367,7 +367,7 @@ checkpoint_host_token_cannot_reserve_a_second_seat :: proc(t: ^testing.T) {
     }
 
     testing.expect_value(t, f.clients[0].rejection, net.Reject.Token_In_Use)
-    testing.expect_value(t, f.clients[1].seat, u16(2))
+    testing.expect_value(t, net.client_seat(&f.clients[1]), r.Seat(1))
 }
 
 Private_World :: struct {
@@ -377,7 +377,7 @@ Private_World :: struct {
 }
 
 private_model :: proc() -> net.Model(Private_World, Control, Action, Event, 2) {
-    return {step = proc(w: ^Private_World, controls: [2]Control, joins, leaves: u64, ctx: ^r.Step(Event)) {
+    return {step = proc(w: ^Private_World, controls: [2]Control, joins, leaves: r.Seats, ctx: ^r.Step(Event)) {
             w.secret += 1
         }, control_valid = control_valid, hold = hold, state_valid = proc(w: Private_World) -> bool {
             return w.secret > 0

@@ -133,7 +133,7 @@ lz4_snapshots_survive_fragmentation_loss_and_reordering :: proc(t: ^testing.T) {
     defer parts_destroy(&f)
     f.client.lz4_snapshots_enabled = true
 
-    step := proc(w: ^Parts_World, controls: [2]Control, joins, leaves: u64, ctx: ^r.Step(Event)) {
+    step := proc(w: ^Parts_World, controls: [2]Control, joins, leaves: r.Seats, ctx: ^r.Step(Event)) {
         w.tick = ctx.tick
 
         for &v, i in w.payload {

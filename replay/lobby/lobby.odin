@@ -2,6 +2,7 @@ package replay_lobby
 
 import "core:unicode/utf8"
 import "core:strings"
+import r "godot:replay"
 
 NAME_BYTES :: 48
 
@@ -38,8 +39,8 @@ Result :: enum u8 {
 
 Lobby :: struct($N: int) {
     names:          [N]Name,
-    present, ready: u64,
-    leader:         u16,
+    present, ready: r.Seats,
+    leader:         r.Seat, // the seat that starts the game; NO_SEAT when the lobby starts automatically
     automatic:      bool,
     phase:          Phase,
     run:            u32,
@@ -98,22 +99,23 @@ text :: proc(value: ^Name) -> string {
     return string(value.bytes[:value.length])
 }
 
-seat_name :: proc(seat: u16) -> Name {
-    assert(seat >= 1 && seat <= 8)
-    return {bytes = {0 = 'S', 1 = 'e', 2 = 'a', 3 = 't', 4 = ' ', 5 = u8('0') + u8(seat)}, length = 6}
+// The default name of a seat, numbered from 1 for people: seat 0 is "Seat 1".
+seat_name :: proc(seat: r.Seat) -> Name {
+    assert(seat >= 0 && seat < 8)
+    return {bytes = {0 = 'S', 1 = 'e', 2 = 'a', 3 = 't', 4 = ' ', 5 = u8('0') + u8(r.seat_number(seat))}, length = 6}
 }
 
 initial :: proc($N: int, automatic: bool = false, playing: bool = false) -> Lobby(N) {
     #assert(N >= 1 && N <= 8)
     l := Lobby(N) {
-        leader    = automatic ? 0 : 1,
+        leader    = automatic ? r.NO_SEAT : 0,
         automatic = automatic,
         phase     = playing ? .Playing : .Waiting,
         run       = playing ? 1 : 0,
     }
 
     for &value, i in l.names {
-        value = seat_name(u16(i + 1))
+        value = seat_name(r.Seat(i))
     }
 
     return l
@@ -124,13 +126,12 @@ valid :: proc(l: Lobby($N)) -> bool {
         return false
     }
 
-    mask := (u64(1) << uint(N)) - 1
-
-    if l.present & ~mask != 0 ||
-       l.ready & ~l.present != 0 ||
-       int(l.leader) > N ||
+    if l.present - r.seats_below(N) != {} ||
+       l.ready - l.present != {} ||
+       int(l.leader) >= N ||
+       l.leader < r.NO_SEAT ||
        l.phase > .Playing ||
-       l.automatic != (l.leader == 0) {
+       l.automatic != (l.leader == r.NO_SEAT) {
         return false
     }
 
@@ -143,30 +144,29 @@ valid :: proc(l: Lobby($N)) -> bool {
     return true
 }
 
-reset_member :: proc(l: ^Lobby($N), seat: u16) {
-    assert(seat >= 1 && int(seat) <= N)
-    l.names[seat - 1] = seat_name(seat)
-    l.ready &~= u64(1) << uint(seat - 1)
+reset_member :: proc(l: ^Lobby($N), seat: r.Seat) {
+    assert(seat >= 0 && int(seat) < N)
+    l.names[seat] = seat_name(seat)
+    l.ready -= {seat}
 }
 
-roster :: proc(l: ^Lobby($N), joins, leaves: u64) {
-    mask := (u64(1) << uint(N)) - 1
+// Apply a step's joins and leaves. A seat that joins starts not ready; when
+// the leader leaves, the lowest present seat leads.
+roster :: proc(l: ^Lobby($N), joins, leaves: r.Seats) {
     old := l.present
-    l.present = (l.present & ~leaves | joins) & mask
-    l.ready &= l.present & ~(joins & ~old)
+    l.present = (l.present - leaves + joins) & r.seats_below(N)
+    l.ready &= l.present - (joins - old)
 
-    if !l.automatic && l.present != 0 && l.present & (u64(1) << uint(l.leader - 1)) == 0 {
-        for i in 0 ..< N {
-            if l.present & (u64(1) << uint(i)) != 0 {
-                l.leader = u16(i + 1)
-                break
-            }
+    if !l.automatic && l.present != {} && l.leader not_in l.present {
+        for seat in l.present {
+            l.leader = seat
+            break
         }
     }
 }
 
 all_ready :: proc(l: ^Lobby($N)) -> bool {
-    return l.present != 0 && l.ready == l.present
+    return l.present != {} && l.ready == l.present
 }
 
 command_valid :: proc(c: Command) -> bool {
@@ -184,22 +184,20 @@ command_valid :: proc(c: Command) -> bool {
     return false
 }
 
-apply :: proc(l: ^Lobby($N), seat: u16, command: Command, can_restart: bool = false) -> Result {
-    if seat < 1 || int(seat) > N || !command_valid(command) {
+apply :: proc(l: ^Lobby($N), seat: r.Seat, command: Command, can_restart: bool = false) -> Result {
+    if seat < 0 || int(seat) >= N || !command_valid(command) {
         return .Rejected
     }
 
-    bit := u64(1) << uint(seat - 1)
-
-    if l.present & bit == 0 {
+    if seat not_in l.present {
         return .Rejected
     }
 
     switch command.verb {
     case .Profile:
-        if l.names[seat - 1] != command.name {
-            l.names[seat - 1] = command.name
-            l.ready &~= bit
+        if l.names[seat] != command.name {
+            l.names[seat] = command.name
+            l.ready -= {seat}
         }
 
         return .Changed
@@ -209,17 +207,17 @@ apply :: proc(l: ^Lobby($N), seat: u16, command: Command, can_restart: bool = fa
         }
 
         if command.name.length != 0 {
-            l.names[seat - 1] = command.name
+            l.names[seat] = command.name
         }
 
-        if !name_valid(l.names[seat - 1], false) {
+        if !name_valid(l.names[seat], false) {
             return .Rejected
         }
 
         if command.ready {
-            l.ready |= bit
+            l.ready += {seat}
         } else {
-            l.ready &~= bit
+            l.ready -= {seat}
         }
 
         return .Changed

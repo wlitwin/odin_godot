@@ -9,8 +9,10 @@ policy applies that observation during a step:
 authority = {id = 1, apply = observe_authority}
 ```
 
-The server records `Authority_Observation{known=true, seat=local_seat}` in each
-`Batch`. Seat zero identifies a dedicated authority with no local player. The
+The server records `Authority_Observation{known=true, seat=...}` in each
+`Batch`, numbering the host's seat from 1 like the rest of the batch; 0
+identifies a dedicated authority with no local player. `apply` receives that
+seat as an `r.Seat`, or `r.NO_SEAT` for a dedicated authority. The
 policy runs after fresh-player resets and before the ordinary model step, under
 the same commit gate and rollback transaction. It may change state and emit game
 events, or abort the entire tick. The policy's nonzero identifier participates in
@@ -26,7 +28,7 @@ preserving avatars' returning player identities.
 Clients record an unknown observation and do not predict authority-policy calls.
 They receive the resulting world through authority snapshots and gameplay
 occurrences through facts. Gameplay packets expose no client-supplied authority observation. An
-unknown observation must have seat zero; known observations require an enabled
+unknown observation must have seat number zero; known observations require an enabled
 policy and an in-range seat. Recording preflight checks these rules before any
 simulation. Other simulation inputs continue predicting normally.
 

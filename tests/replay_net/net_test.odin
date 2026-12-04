@@ -30,35 +30,35 @@ Action :: struct {
 }
 
 Event :: struct {
-    seat:  u16,
+    seat:  r.Seat,
     value: u32,
 }
 
 Server :: net.Server(World, Control, Action, Event, 2)
 Client :: net.Client(World, Control, Action, Event, 2)
 
-model_step :: proc(w: ^World, controls: [2]Control, joins, leaves: u64, ctx: ^r.Step(Event)) {
+model_step :: proc(w: ^World, controls: [2]Control, joins, leaves: r.Seats, ctx: ^r.Step(Event)) {
+    for seat in joins {
+        w.players[seat].active = true
+    }
+
+    for seat in leaves {
+        w.players[seat].active = false
+    }
+
     for &player, i in w.players {
-        if joins & (u64(1) << uint(i)) != 0 {
-            player.active = true
-        }
-
-        if leaves & (u64(1) << uint(i)) != 0 {
-            player.active = false
-        }
-
         if player.active {
             player.x += i32(controls[i].move)
         }
     }
 }
 
-model_action :: proc(w: ^World, seat: u16, action: Action, ctx: ^r.Step(Event)) -> bool {
-    player := &w.players[seat - 1]
+model_action :: proc(w: ^World, seat: r.Seat, action: Action, ctx: ^r.Step(Event)) -> bool {
+    player := &w.players[seat]
 
     if action.fail_after_mutation {
         player.x += 999
-        r.emit(ctx, u64(seat), 1, Event{seat, 999})
+        r.emit(ctx, r.seat_source(seat), 1, Event{seat, 999})
         return false
     }
 
@@ -68,7 +68,7 @@ model_action :: proc(w: ^World, seat: u16, action: Action, ctx: ^r.Step(Event)) 
 
     player.bag += w.chest
     w.chest = 0
-    r.emit(ctx, u64(seat), 1, Event{seat, player.bag})
+    r.emit(ctx, r.seat_source(seat), 1, Event{seat, player.bag})
     return true
 }
 
@@ -86,6 +86,12 @@ state_valid :: proc(w: World) -> bool {
 
 hold :: proc(c: Control) -> Control {
     return c
+}
+
+// An occurrence as packets carry it, for tests that write packets by hand.
+wire_occurrence :: proc(o: r.Occurrence(net.Net_Event(Event))) -> r.Occurrence(net.Wire_Event(Event)) {
+    e := o.value
+    return {o.id, {e.kind, e.value, u16(r.seat_number(e.seat)), e.sequence, e.applied, e.reason}}
 }
 
 model :: proc() -> net.Model(World, Control, Action, Event, 2) {
@@ -205,9 +211,9 @@ server_clients_and_observer_join_move_and_converge :: proc(t: ^testing.T) {
         fixture_step(&f, true)
     }
 
-    for client, i in f.clients {
+    for &client, i in f.clients {
         testing.expect_value(t, client.phase, net.Phase.Running)
-        testing.expect_value(t, client.seat, i == 2 ? u16(0) : u16(i + 1))
+        testing.expect_value(t, net.client_seat(&client), i == 2 ? r.NO_SEAT : r.Seat(i))
     }
 
     for _ in 0 ..< 100 {
@@ -246,7 +252,7 @@ contested_actions_predict_then_settle_once :: proc(t: ^testing.T) {
 
     for &client in f.clients[:2] {
         frame, _ := r.current(&client.timeline)
-        testing.expect_value(t, frame.state.players[client.seat - 1].bag, u32(5))
+        testing.expect_value(t, frame.state.players[net.client_seat(&client)].bag, u32(5))
     }
 
     for _ in 0 ..< 100 {
@@ -359,7 +365,7 @@ reconnect_preserves_seat_state_and_action_sequence :: proc(t: ^testing.T) {
         fixture_step(&f)
     }
 
-    seat, generation := f.clients[0].seat, f.clients[0].generation
+    seat, generation := net.client_seat(&f.clients[0]), f.clients[0].generation
     tr.close(&f.clients[0].wire)
 
     for _ in 0 ..< 620 {
@@ -367,7 +373,7 @@ reconnect_preserves_seat_state_and_action_sequence :: proc(t: ^testing.T) {
     }
 
     truth, _ := r.current(&f.server.timeline)
-    testing.expect(t, !truth.state.players[seat - 1].active)
+    testing.expect(t, !truth.state.players[seat].active)
     testing.expect(t, tr.memory_open(&f.network, &f.endpoints[1], 2))
     testing.expect_value(t, net.client_reconnect(&f.clients[0], tr.memory_transport(&f.endpoints[1])), net.Error.None)
 
@@ -376,10 +382,10 @@ reconnect_preserves_seat_state_and_action_sequence :: proc(t: ^testing.T) {
     }
 
     testing.expect_value(t, f.clients[0].phase, net.Phase.Running)
-    testing.expect_value(t, f.clients[0].seat, seat)
+    testing.expect_value(t, net.client_seat(&f.clients[0]), seat)
     testing.expect(t, f.clients[0].generation > generation)
     frame, _ := r.current(&f.clients[0].timeline)
-    testing.expect_value(t, frame.state.players[seat - 1].bag, u32(5))
+    testing.expect_value(t, frame.state.players[seat].bag, u32(5))
     next, err := net.client_issue(&f.clients[0], Action{take = true})
     testing.expect_value(t, err, net.Error.None)
     testing.expect_value(t, next, seq + 1)

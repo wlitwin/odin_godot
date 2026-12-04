@@ -103,7 +103,7 @@ step :: proc(w: ^World, input: Input, ctx: ^r.Step(Event)) {
                 r.pool_remove(&w.entities, w.chest)
                 r.emit(
                     ctx,
-                    source = u64(i + 1),
+                    source = r.seat_source(r.Seat(i)),
                     key = effect_key(control.seq, .Take),
                     value = Event{.Item_Taken, u8(i), p.x, amount},
                 )
@@ -116,7 +116,7 @@ step :: proc(w: ^World, input: Input, ctx: ^r.Step(Event)) {
             if _, spawned := r.pool_insert(&w.entities, Entity{kind = .Projectile, x = p.x, ttl = ttl}); spawned {
                 r.emit(
                     ctx,
-                    source = u64(i + 1),
+                    source = r.seat_source(r.Seat(i)),
                     key = effect_key(control.seq, .Fire),
                     value = Event{.Fired, u8(i), p.x, 1},
                 )

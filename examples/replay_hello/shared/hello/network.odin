@@ -25,41 +25,36 @@ network_model :: proc() -> Model {
     }
 }
 
-network_step :: proc(w: ^World, controls: [2]Controls, joins, leaves: u64, ctx: ^r.Step(Event)) {
-    for i in 0 ..< 2 {
-        bit := u64(1) << uint(i)
+network_step :: proc(w: ^World, controls: [2]Controls, joins, leaves: r.Seats, ctx: ^r.Step(Event)) {
+    for seat in leaves {
+        r.pool_remove(&w.actors, w.players[seat])
+        w.players[seat] = {}
+        w.fire[seat] = {}
+    }
 
-        if leaves & bit != 0 {
-            r.pool_remove(&w.actors, w.players[i])
-            w.players[i] = {}
-            w.fire[i] = {}
-        }
-
-        if joins & bit != 0 {
-            if _, exists := r.pool_get(&w.actors, w.players[i]); !exists {
-                w.players[i], _ = r.pool_insert(
-                    &w.actors,
-                    Actor{body = {position = {120 + f32(i) * 72, 180}, half_size = {8, 8}}, owner = u8(i)},
-                )
-            }
+    for seat in joins {
+        if _, exists := r.pool_get(&w.actors, w.players[seat]); !exists {
+            w.players[seat], _ = r.pool_insert(
+                &w.actors,
+                Actor{body = {position = {120 + f32(seat) * 72, 180}, half_size = {8, 8}}, owner = u8(seat)},
+            )
         }
     }
 
     step(w, Input{players = controls}, ctx)
 }
 
-network_action :: proc(w: ^World, seat: u16, action: Action, ctx: ^r.Step(Event)) -> bool {
-    i := int(seat - 1)
-    actor, exists := r.pool_get(&w.actors, w.players[i])
+network_action :: proc(w: ^World, seat: r.Seat, action: Action, ctx: ^r.Step(Event)) -> bool {
+    actor, exists := r.pool_get(&w.actors, w.players[seat])
 
-    if !exists || !action.fire || !p.cooldown_ready(&w.fire[i]) {
+    if !exists || !action.fire || !p.cooldown_ready(&w.fire[seat]) {
         return false
     }
 
     position := actor.body.position
     _, spawned := r.pool_insert(
         &w.actors,
-        Actor{kind = .Projectile, owner = u8(i), life = 60, body = {position = position, half_size = {3, 6}}},
+        Actor{kind = .Projectile, owner = u8(seat), life = 60, body = {position = position, half_size = {3, 6}}},
     )
 
     if !spawned {
@@ -67,8 +62,8 @@ network_action :: proc(w: ^World, seat: u16, action: Action, ctx: ^r.Step(Event)
     }
 
     w.shots += 1
-    p.cooldown_arm(&w.fire[i], 12)
-    r.emit(ctx, source = u64(seat), key = SHOT_KEY, value = Event{position, u8(i)})
+    p.cooldown_arm(&w.fire[seat], 12)
+    r.emit(ctx, source = r.seat_source(seat), key = SHOT_KEY, value = Event{position, u8(seat)})
     return true
 }
 

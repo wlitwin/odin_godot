@@ -139,7 +139,15 @@ receipt_request_after_wire_fact_overflow_survives_the_actual_resync_path :: proc
     fact := f.server.facts[f.server.timeline.head % u64(f.server.cfg.history)]
     fact.generation, fact.serial = c.generation, c.serial
     body, packet: [8192]u8
-    testing.expect_value(t, sc.encode(&c.codecs.facts, fact, body[:]).error, sc.Error.None)
+    header := struct {
+        generation, serial, tick: u64,
+        count:                    u16,
+    }{fact.generation, fact.serial, fact.tick, fact.count}
+    header_schema: sc.Schema
+    testing.expect_value(t, sc.init(&header_schema, type_of(header)).error, sc.Error.None)
+    defer sc.destroy(&header_schema)
+    testing.expect_value(t, header_schema.fingerprint, c.codecs.fact_header.fingerprint)
+    testing.expect_value(t, sc.encode(&header_schema, header, body[:]).error, sc.Error.None)
     size := c.codecs.fact_header.wire_size + int(fact.count) * c.codecs.occurrence.wire_size
     // No gameplay events occur in this stationary interval, so the canonical
     // header is also the complete variable-length fact payload.

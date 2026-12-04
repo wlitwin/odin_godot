@@ -159,6 +159,74 @@ for inability to simulate the tick safely, not as the default response to a
 player trying an unavailable item. The Loot example ignores an invalid
 take and continues with the other player's input.
 
+## Seats
+
+A **seat** is a player's place in a networked session. `r.Seat` counts seats
+from 0, so a game with `SEATS :: 2` has seats 0 and 1, and a seat indexes
+per-seat arrays directly: `w.positions[seat]`. `r.NO_SEAT` means no seat: an
+observer, a dedicated authority, or an event that belongs to no player. An
+`r.Seats` value is a set of seats; `seat in set` tests one seat, `for seat in
+set` visits members in ascending order, and `+`, `-` and `&` combine sets.
+
+The networked model callbacks speak these types. `step` receives the seats that
+joined and left at its tick as two `r.Seats` sets, and `action` receives the
+acting `r.Seat`:
+
+```odin
+World :: struct {
+    connected: r.Seats,
+    bags:      [SEATS]u8,
+}
+
+step :: proc(w: ^World, controls: [SEATS]Control, joins, leaves: r.Seats, ctx: ^r.Step(Event)) {
+    w.connected += joins
+    w.connected -= leaves
+}
+
+action :: proc(w: ^World, seat: r.Seat, value: Action, ctx: ^r.Step(Event)) -> bool {
+    if seat not_in w.connected {
+        return false
+    }
+
+    w.bags[seat] += 1
+    r.emit(ctx, source = r.seat_source(seat), key = BAG_KEY, value = Event{seat})
+    return true
+}
+
+state_valid :: proc(w: World) -> bool {
+    return w.connected - r.seats_below(SEATS) == {}
+}
+```
+
+Every seat a callback receives is below the model's seat count. That holds for
+`step`, `step_view`, `action`, `action_admit`, `reset_player`, prediction-group
+and replication callbacks, and the authority observation, on live, replayed and
+recorded ticks; a batch naming any other seat is refused before a callback runs.
+Callbacks therefore need no range test. A stored seat or seat set in the World
+still needs validation in `state_valid` when its type allows other values, as
+the `r.seats_below(SEATS)` test above does for `connected`; `r.seats_below(n)`
+is the set of seats `0 ..< n`.
+
+A game that wants a smaller World can store a narrower set instead of the
+eight-byte `r.Seats`. Its canonical codec refuses any seat outside the set's
+range, and `r.seats_as` converts in either direction, dropping seats the
+destination cannot hold:
+
+```odin
+Players :: bit_set[r.Seat(0) ..< r.Seat(SEATS); u8]
+
+w.connected += r.seats_as(Players, joins) // connected: Players
+w.connected -= r.seats_as(Players, leaves)
+```
+
+An occurrence source of 0 is reserved for the framework's action results, so a
+seat's occurrences use `r.seat_source(seat)` as their source: the seat plus one.
+For `r.NO_SEAT` it gives `r.NOT_A_SOURCE`, which `emit` refuses by failing the
+tick with `Invalid_Event`. For text people read, `r.seat_number(seat)` counts
+from 1 and gives 0 for `r.NO_SEAT`. Packets, saved checkpoints and recorded
+batches keep numbering seats from 1 with 0 for none; the framework converts at
+that boundary, so the wire is the same for either numbering.
+
 ## Entity identity and lifetime
 
 `Pool(T, N)` stores entities and allocation metadata inside the frame. Insertion
@@ -208,7 +276,7 @@ combines the action sequence and an effect slot:
 ```odin
 r.emit(
     ctx,
-    source = u64(i + 1),
+    source = r.seat_source(r.Seat(i)),
     key = effect_key(control.seq, .Take),
     value = Event{.Item_Taken, u8(i), p.x, amount},
 )
