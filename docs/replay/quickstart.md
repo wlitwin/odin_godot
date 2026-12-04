@@ -108,6 +108,11 @@ Local `revise_input` demonstrates history restoration. Network games obtain
 accepted input and state from their selected authority or peer protocol;
 changing a local input does not grant network authority.
 
+A networked model also checks every control, action and state it receives.
+Mark the model's package `//gd:replay_model`, put rules on its fields such as
+`replay:"range=-1:1"`, and the script build writes the validators;
+[Connect a Godot session](godot.md#generated-model) shows the starter's.
+
 ## Next
 
 - [Connect a Godot session](godot.md) to build a small solo and host/client game.

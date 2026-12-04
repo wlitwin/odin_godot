@@ -205,7 +205,9 @@ recorded ticks; a batch naming any other seat is refused before a callback runs.
 Callbacks therefore need no range test. A stored seat or seat set in the World
 still needs validation in `state_valid` when its type allows other values, as
 the `r.seats_below(SEATS)` test above does for `connected`; `r.seats_below(n)`
-is the set of seats `0 ..< n`.
+is the set of seats `0 ..< n`. In a package marked `//gd:replay_model` the build
+generates that test for every `r.Seats` and `r.Seat` field ([generated
+validators](godot.md#generated-model)).
 
 A game that wants a smaller World can store a narrower set instead of the
 eight-byte `r.Seats`. Its canonical codec refuses any seat outside the set's

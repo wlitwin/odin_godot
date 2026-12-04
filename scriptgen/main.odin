@@ -1369,7 +1369,9 @@ index_pkg_dir :: proc(dir: string) {
             continue
         }
 
-        if strings.has_suffix(fi.name, ".gen.odin") {
+        // A Replay model package's generated file declares Model and Net_Event, which
+        // the package's importers name; it is written before modules are indexed.
+        if strings.has_suffix(fi.name, ".gen.odin") && fi.name != REPLAY_MODEL_GEN_NAME {
             continue
         }
 
@@ -1962,7 +1964,7 @@ dir_of :: proc(path: string) -> string {
 
 // ---- main --------------------------------------------------------------------
 
-SCRIPTGEN_USAGE :: "usage: scriptgen <scripts_dir> [-godot:<collection_root>] [-project:<project_root>] [-no-probes]"
+SCRIPTGEN_USAGE :: "usage: scriptgen <scripts_dir> [-godot:<collection_root>] [-project:<project_root>] [-no-probes]\n       scriptgen -replay-model [-check] <package_dir>... [-godot:<collection_root>]"
 
 main :: proc() {
     args := os.args[1:]
@@ -1973,8 +1975,22 @@ main :: proc() {
     }
 
     scripts_dir := ""
+    replay_model_mode, replay_model_check := false, false
+    positional := make([dynamic]string)
 
     for a in args {
+        // `-replay-model <dir>...` generates the Replay model packages named, and
+        // `-check` with it only reports whether their generated files are current.
+        if a == "-replay-model" {
+            replay_model_mode = true
+            continue
+        }
+
+        if a == "-check" {
+            replay_model_check = true
+            continue
+        }
+
         if strings.has_prefix(a, "-res:") {
             fmt.eprintln("scriptgen: -res was removed; authored Odin source is the attached resource")
             os.exit(2)
@@ -2011,12 +2027,28 @@ main :: proc() {
         }
 
         scripts_dir = a
+        append(&positional, a)
     }
 
     // Fallback to the env every test/build already exports; "" leaves imported bundles
     // unresolved (same as same-package-only), never a silent wrong result.
     if g_godot_root == "" {
         g_godot_root = os.get_env("ODIN_GODOT_ROOT", context.allocator)
+    }
+
+    if replay_model_check && !replay_model_mode {
+        fmt.eprintln("scriptgen: -check applies to -replay-model")
+        fmt.eprintln(SCRIPTGEN_USAGE)
+        os.exit(2)
+    }
+
+    if replay_model_mode {
+        if len(positional) == 0 {
+            fmt.eprintln(SCRIPTGEN_USAGE)
+            os.exit(2)
+        }
+
+        os.exit(replay_model_main(positional[:], replay_model_check))
     }
 
     if scripts_dir == "" {
@@ -2082,6 +2114,18 @@ main :: proc() {
     // on. Transitive: a shared package importing a sibling shared package is checked
     // too. See scriptgen/shared.odin.
     verify_shared_tree()
+
+    // A shared package marked //gd:replay_model gets its generated validators, model
+    // table and content identity (scriptgen/replay_model.odin). The file depends only
+    // on the shared package, and the module's scripts name what it declares (Model,
+    // Net_Event), so it is written now, before the module is indexed.
+    if !had_error {
+        for out in replay_models_for_shared(g_shared_checked) {
+            if !had_error {
+                replay_model_write(out)
+            }
+        }
+    }
 
     // THE MODULE TREE. The root dir is a package; so is every subdirectory holding
     // authored `.odin` sources (Odin: one directory, one package). Each is run through

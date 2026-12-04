@@ -15,7 +15,7 @@ import game "../../examples/replay_quickdraw/shared/duel"
 @(test)
 cold_authority_restore_budget :: proc(t: ^testing.T) {
     model := game.model()
-    source: net.Server(game.World, game.Controls, game.Action, game.Event, game.SEATS)
+    source: net.Server(game.World, game.Control, game.Action, game.Event, game.SEATS)
     testing.expect_value(
         t,
         net.server_init(&source, r.Frame(game.World){state = joined()}, model, {}, host_seat = 0),
@@ -25,11 +25,11 @@ cold_authority_restore_budget :: proc(t: ^testing.T) {
     net.server_set_local_token(&source, net.Token{0 = 55})
 
     for i in 0 ..< 30 {
-        net.server_local(&source, game.Controls{buttons = i == 15 ? game.LOB : 0})
+        net.server_local(&source, game.Control{buttons = i == 15 ? game.LOB : 0})
         testing.expect_value(t, net.server_step(&source), net.Error.None)
     }
 
-    cp: net.Checkpoint(game.World, game.Controls, game.Action, game.SEATS)
+    cp: net.Checkpoint(game.World, game.Control, game.Action, game.SEATS)
     defer net.checkpoint_destroy(&cp)
     testing.expect_value(t, net.checkpoint_capture(&source, &cp), net.Error.None)
     bytes, encoded := net.checkpoint_encode(&cp, model)
@@ -37,8 +37,8 @@ cold_authority_restore_budget :: proc(t: ^testing.T) {
     testing.expect_value(t, encoded, net.Error.None)
 
     restore :: proc(t: ^testing.T, archive: []u8, expected: game.World) -> f64 {
-        dest: net.Server(game.World, game.Controls, game.Action, game.Event, game.SEATS)
-        decoded: net.Checkpoint(game.World, game.Controls, game.Action, game.SEATS)
+        dest: net.Server(game.World, game.Control, game.Action, game.Event, game.SEATS)
+        decoded: net.Checkpoint(game.World, game.Control, game.Action, game.SEATS)
         defer net.server_destroy(&dest)
         defer net.checkpoint_destroy(&decoded)
         start := time.tick_now()

@@ -95,7 +95,7 @@ that disagrees with its live slots.
 
 ```odin
 editor: debuggd.Debug_Field_Editor(game.World)
-debuggd.debug_field_editor_init(&editor, owner, game.network_state_valid)
+debuggd.debug_field_editor_init(&editor, owner, game.state_valid)
 
 // Before handling the scrubber action, including Branch:
 action := debuggd.debug_scrubber_frame(&scrubber, &timeline)

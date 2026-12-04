@@ -1,3 +1,4 @@
+//gd:replay_model
 package slop_pitch3
 
 import "core:math"
@@ -38,10 +39,13 @@ World :: struct {
     manual_start:                                      bool,
     ball:                                              own.State(own.Pose3),
     tick, kickoff_until, grant_after, challenge_since: u64,
-    challenger:                                        u16, // the owner id closing in on the ball; 0 for nobody
+    challenger:                                        u16 `replay:"range=0:SEATS"`, // the owner id closing in on the ball; 0 for nobody
     started:                                           bool,
     round:                                             u32,
-    minimum, goals_to, left, right, won:               u8,
+    minimum:                                           u8 `replay:"range=1:SEATS"`,
+    goals_to:                                          u8 `replay:"range=1:255"`,
+    left, right:                                       u8,
+    won:                                               u8 `replay:"range=0:2"`,
     handoffs, rejected:                                u32,
 }
 
@@ -53,7 +57,7 @@ Action :: struct {
 
 Control :: struct {
     player, ball: own.Sample(own.Pose3),
-    intent:       [2]i8,
+    intent:       [2]i8 `replay:"range=-1:1"`,
 }
 
 Event_Kind :: enum u8 {
@@ -146,18 +150,14 @@ initial :: proc(dedicated: bool = false, minimum: u8 = 1, goals_to: u8 = 3, manu
     return w
 }
 
-control_valid :: proc(c: Control) -> bool {
-    return(
-        c.intent[0] >= -1 &&
-        c.intent[0] <= 1 &&
-        c.intent[1] >= -1 &&
-        c.intent[1] <= 1 &&
-        own.sample_valid(c.player, rules()) &&
-        own.sample_valid(c.ball, rules()) \
-    )
+// Owned samples stay within the pose rules.
+control_invariant :: proc(c: Control) -> bool {
+    return own.sample_valid(c.player, rules()) && own.sample_valid(c.ball, rules())
 }
 
-state_valid :: proc(w: World) -> bool {
+// The rules the field tags cannot state: the round, names, the score against
+// its target and the owned ball and player streams.
+world_invariant :: proc(w: World) -> bool {
     if w.round == 0 {
         return false
     }
@@ -174,19 +174,12 @@ state_valid :: proc(w: World) -> bool {
         }
     }
 
-    if w.minimum < 1 ||
-       w.minimum > SEATS ||
-       w.goals_to == 0 ||
-       w.won > 2 ||
-       w.left > w.goals_to ||
-       w.right > w.goals_to ||
-       !own.valid(w.ball, rules()) {
+    if w.left > w.goals_to || w.right > w.goals_to || !own.valid(w.ball, rules()) {
         return false
     }
 
     if w.ball.owner > SEATS ||
        w.ball.pending.owner > SEATS ||
-       w.challenger > SEATS ||
        w.ball.key.kind != 2 ||
        w.ball.key.index != 0 ||
        w.ball.changed_at > w.tick {
@@ -220,28 +213,20 @@ state_valid :: proc(w: World) -> bool {
     return true
 }
 
-// This game's engine-free Replay instantiations. The Godot-facing ones are
-// declared beside the main script in scripts/.
-Model :: net.Model(World, Control, Action, Event, SEATS)
+// This game's other engine-free Replay instantiation. Model and Net_Event are
+// generated beside the validators in replay_model.gen.odin; the Godot-facing
+// ones are declared beside the main script in scripts/.
 Checkpoint :: net.Checkpoint(World, Control, Action, SEATS)
-Net_Event :: net.Net_Event(Event)
 
 model :: proc() -> Model {
-    return {
-        control_timing = .Latest_Observation,
-        step = step,
-        reset_player = reset_player,
-        action = action,
-        action_valid = action_valid,
-        control_valid = control_valid,
-        state_valid = state_valid,
-        hold = proc(c: Control) -> Control {
-            return c
-        },
-        event_policy = proc(event: Event) -> v.Policy {
-            return .Confirmed
-        },
-    }
+    m := model_callbacks()
+    m.control_timing = .Latest_Observation
+    return m
+}
+
+// Every event waits for confirmation before it is presented.
+event_policy :: proc(event: Event) -> v.Policy {
+    return .Confirmed
 }
 
 reset_player :: proc(w: ^World, seat: r.Seat, ctx: ^r.Step(Event)) {
@@ -490,7 +475,8 @@ leader :: proc(w: ^World) -> r.Seat {
     return r.NO_SEAT
 }
 
-action_valid :: proc(a: Action) -> bool {
+// An action does one thing: starts, names the player or restarts a round.
+action_invariant :: proc(a: Action) -> bool {
     return int(a.start) + int(a.name.length > 0) + int(a.restart_round > 0) == 1 && lb.name_valid(a.name)
 }
 

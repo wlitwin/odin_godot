@@ -34,7 +34,7 @@ carrier_death_revive_and_respawn_retain_relic_ownership :: proc(t: ^testing.T) {
     testing.expect_value(t, w.players[0].hp, i32(0))
     testing.expect_value(t, w.relic.carrier, r.Seat(0))
     testing.expect_value(t, w.relic.version, u32(7))
-    testing.expect(t, cave.act(&w, 1, cave.Action{verb = .Revive, index = 0}, &ctx))
+    testing.expect(t, cave.action(&w, 1, cave.Action{verb = .Revive, index = 0}, &ctx))
     testing.expect_value(t, w.relic.carrier, r.Seat(0))
     cave.hurt_player(&w, 0, 100, 1, false, 11, &ctx)
     ctx = context_for(events[:], w.players[0].respawn_at)
@@ -54,8 +54,8 @@ disconnected_carrier_keeps_relic_until_rejoin_or_explicit_identity_replacement :
     ctx := context_for(events[:], 101)
     cave.step(&w, [cave.SEATS]cave.Control{}, {}, r.Seats{0}, &ctx)
     testing.expect(t, reflect.equal(w.relic, before))
-    testing.expect(t, !cave.act(&w, 1, cave.Action{verb = .Carry}, &ctx))
-    testing.expect(t, !cave.act(&w, 0, cave.Action{verb = .Set_Down}, &ctx))
+    testing.expect(t, !cave.action(&w, 1, cave.Action{verb = .Carry}, &ctx))
+    testing.expect(t, !cave.action(&w, 0, cave.Action{verb = .Set_Down}, &ctx))
     // Descent may move a reserved avatar, but an absent owner cannot stream a prop.
     w.players[1].position = cave.floor(1).door
     w.door_open = true

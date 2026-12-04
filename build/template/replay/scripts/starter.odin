@@ -104,7 +104,7 @@ replay_starter_ready :: proc(self: ^ReplayStarter) {
     }
 
     options.port = u16(port)
-    options.network.content = game.content(rules)
+    options.network.content = game.content(game.initial(rules))
     options.address = gd.launch_param("REPLAY_STARTER_ADDRESS", "address", gd.gd_string_to_odin(self.address))
 
     if options.address == "" && (options.role == .Client || options.role == .Observer) {

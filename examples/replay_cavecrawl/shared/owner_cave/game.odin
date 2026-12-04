@@ -1,3 +1,4 @@
+//gd:replay_model
 package owner_cave
 
 import "core:reflect"
@@ -32,14 +33,14 @@ scatter :: base.scatter
 floor_valid :: base.floor_valid
 
 World :: struct {
-    using cave: base.World,
+    using cave: base.World `replay:"unchecked"`,
     epoch:      u64,
     avatars:    [SEATS]o.State(o.Pose2),
     prop:       o.State(o.Pose2),
 }
 
 Control :: struct {
-    move:         [2]i8,
+    move:         [2]i8 `replay:"range=-1:1"`,
     avatar, prop: o.Sample(o.Pose2),
 }
 
@@ -76,11 +77,14 @@ initial :: proc(
     return w
 }
 
-control_valid :: proc(c: Control) -> bool {
-    return base.control_valid({move = c.move}) && o.sample_valid(c.avatar, rules()) && o.sample_valid(c.prop, rules())
+// Owned samples stay within the pose rules.
+control_invariant :: proc(c: Control) -> bool {
+    return o.sample_valid(c.avatar, rules()) && o.sample_valid(c.prop, rules())
 }
 
-state_valid :: proc(w: World) -> bool {
+// The base cave's rules, then the owned prop and avatar streams, which follow
+// the relic and the players.
+world_invariant :: proc(w: World) -> bool {
     if !base.state_valid(w.cave) ||
        w.epoch == 0 ||
        !o.valid(w.prop, rules()) ||
@@ -121,27 +125,20 @@ owner_id :: proc(seat: r.Seat) -> u16 {
     return u16(r.seat_number(seat))
 }
 
-// This profile's Replay instantiations, under the names the shared Cavecrawl
-// scripts use for the base game.
-Model :: net.Model(World, Control, Action, Event, SEATS)
+// This profile's other Replay instantiation, under the name the shared
+// Cavecrawl scripts use for the base game. Model and Net_Event are generated in
+// replay_model.gen.odin.
 Checkpoint :: net.Checkpoint(World, Control, Action, SEATS)
-Net_Event :: base.Net_Event
 
 model :: proc() -> Model {
-    return {
-        control_timing = .Latest_Observation,
-        action_timing = .Receipt,
-        step = step,
-        action = act,
-        reset_player = reset_player,
-        control_valid = control_valid,
-        action_valid = action_valid,
-        state_valid = state_valid,
-        hold = proc(c: Control) -> Control {
-            return c
-        },
-        authority = {id = 1, apply = observe_authority},
+    m := model_callbacks()
+    m.control_timing = .Latest_Observation
+    m.action_timing = .Receipt
+    m.authority = {
+        id    = 1,
+        apply = observe_authority,
     }
+    return m
 }
 
 reset_player :: proc(w: ^World, seat: r.Seat, ctx: ^r.Step(Event)) {
@@ -287,7 +284,7 @@ step :: proc(w: ^World, controls: [SEATS]Control, joins, leaves: r.Seats, ctx: ^
     reconcile(w, ctx, w.depth != depth || w.lobby.run != run || w.lobby.phase != phase, dead - dead_seats(w))
 }
 
-act :: proc(w: ^World, seat: r.Seat, a: Action, ctx: ^r.Step(Event)) -> bool {
+action :: proc(w: ^World, seat: r.Seat, a: Action, ctx: ^r.Step(Event)) -> bool {
     depth, run, phase := w.depth, w.lobby.run, w.lobby.phase
     dead := dead_seats(w)
 

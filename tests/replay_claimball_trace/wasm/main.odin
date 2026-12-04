@@ -14,7 +14,7 @@ input: [16 * 1024 * 1024]u8
 backing: [96 * 1024 * 1024]u8
 scratch_backing: [16 * 1024 * 1024]u8
 report: [8]u64
-Client :: net.Client(game.World, game.Controls, game.Action, game.Event, game.SEATS)
+Client :: net.Client(game.World, game.Control, game.Action, game.Event, game.SEATS)
 
 @(export)
 input_address :: proc "c" () -> u32 {

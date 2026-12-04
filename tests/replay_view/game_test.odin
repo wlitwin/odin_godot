@@ -9,7 +9,7 @@ import game "../../examples/replay_hello/shared/hello"
 @(test)
 actual_hello_game_correction_cancels_the_projectile_effect :: proc(t: ^testing.T) {
     tl: game.Timeline
-    r.init(&tl, r.Frame(game.World){state = game.initial()}, game.step)
+    r.init(&tl, r.Frame(game.World){state = game.initial()}, game.timeline_step)
     defer r.destroy(&tl)
     j: v.Journal(game.Event)
     v.journal_init(&j)
@@ -48,7 +48,7 @@ actual_hello_game_correction_cancels_the_projectile_effect :: proc(t: ^testing.T
 @(test)
 historical_frame_sampling_is_detached_and_never_extrapolates :: proc(t: ^testing.T) {
     tl: game.Timeline
-    r.init(&tl, r.Frame(game.World){state = game.initial()}, game.step)
+    r.init(&tl, r.Frame(game.World){state = game.initial()}, game.timeline_step)
     defer r.destroy(&tl)
     input: game.Input
     input.players[0].move[0] = 1

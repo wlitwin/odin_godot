@@ -72,7 +72,7 @@ restart_restores_run_fields_but_preserves_status_and_ledger :: proc(t: ^testing.
     names := w.lobby.names
     events: [32]r.Occurrence(cave.Event)
     ctx := context_for(events[:], 41)
-    testing.expect(t, cave.act(&w, 0, cave.Action{verb = .Lobby, lobby = {verb = .Restart}}, &ctx))
+    testing.expect(t, cave.action(&w, 0, cave.Action{verb = .Lobby, lobby = {verb = .Restart}}, &ctx))
     testing.expect_value(t, w.depth, u8(1))
     testing.expect(t, !w.won)
 
@@ -176,7 +176,7 @@ current_floor_checkpoints_preserve_descent_and_restart_state :: proc(t: ^testing
         } // Already-lost injury is not fabricated.
 
         if name == "before_restart" {
-            testing.expect(t, cave.act(&w, 0, cave.Action{verb = .Lobby, lobby = {verb = .Restart}}, &ctx))
+            testing.expect(t, cave.action(&w, 0, cave.Action{verb = .Lobby, lobby = {verb = .Restart}}, &ctx))
             testing.expect_value(t, w.players[0].chill, u16(13))
             testing.expect_value(t, w.players[0].hp, cave.MAX_HP)
         }

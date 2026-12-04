@@ -39,7 +39,7 @@ replay_hello_debug_open :: proc(self: ^ReplayHello) {
 
     debuggd.debug_overlay_init(&self.debug.overlay, self.owner, true)
     debuggd.debug_scrubber_init(&self.debug.scrubber, self.owner)
-    debuggd.debug_field_editor_init(&self.debug.field_editor, self.owner, game.network_state_valid)
+    debuggd.debug_field_editor_init(&self.debug.field_editor, self.owner, game.state_valid)
     debuggd.debug_recording_init(&self.debug.recording, gd.node_get_parent(self.debug.scrubber.branch))
     debuggd.debug_playback_init(&self.debug.playback, self.owner)
 }

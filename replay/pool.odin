@@ -66,6 +66,27 @@ pool_clear :: proc(p: ^Pool($T, $N)) {
     p.values, p.alive, p.count = {}, {}, 0
 }
 
+// A received or restored pool is consistent when its count equals the number of
+// live slots and every live slot has a nonzero generation. Generated model
+// validators call this for each r.Pool field before checking its live values.
+pool_valid :: proc(p: Pool($T, $N)) -> bool {
+    live := u32(0)
+
+    for alive, i in p.alive {
+        if !alive {
+            continue
+        }
+
+        if p.generations[i] == 0 {
+            return false
+        }
+
+        live += 1
+    }
+
+    return live == p.count
+}
+
 // Position of one pool_each loop. The zero value starts at the lowest slot, so
 // declare a new cursor for every loop. next is the first slot the loop examines;
 // starting an inner loop after the outer handle visits each pair once:

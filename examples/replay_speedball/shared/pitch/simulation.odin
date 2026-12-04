@@ -3,7 +3,7 @@ package pitch
 import r "godot:replay"
 import p "godot:replay/play"
 
-step :: proc(w: ^World, controls: [SEATS]Controls, joins, leaves: r.Seats, ctx: ^r.Step(Event)) {
+step :: proc(w: ^World, controls: [SEATS]Control, joins, leaves: r.Seats, ctx: ^r.Step(Event)) {
     w.clock = ctx.tick
 
     for seat in leaves {

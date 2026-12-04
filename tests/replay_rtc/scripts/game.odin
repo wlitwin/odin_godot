@@ -14,7 +14,7 @@ import storagegd "godot:replay/godot/storage"
 
 ReplayRtcGame :: struct {
     owner:                                      gd.Node,
-    session:                                    rgd.Session(game.World, game.Controls, game.Action, game.Event, 2),
+    session:                                    rgd.Session(game.World, game.Control, game.Action, game.Event, 2),
     schema:                                     sc.Schema,
     ready, failed, room_reported, issued, done: bool,
     started:                                    u64,
@@ -41,7 +41,7 @@ replay_rtc_game_start :: proc(self: ^ReplayRtcGame, role, url, room: gd.String) 
         return
     }
 
-    if err := rgd.session_open(&self.session, r.Frame(game.World){}, game.network_model(), options); err != .None {
+    if err := rgd.session_open(&self.session, r.Frame(game.World){}, game.model(), options); err != .None {
         game_fail(self, fmt.tprintf("open %v", err))
         return
     }
@@ -57,7 +57,7 @@ replay_rtc_game_process :: proc(self: ^ReplayRtcGame, dt: f64) {
     }
 
     s := &self.session
-    control: game.Controls
+    control: game.Control
 
     if s.role == .Client {
         control.move[0] = 1

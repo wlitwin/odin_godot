@@ -8,24 +8,12 @@ Action :: struct {
     fire: bool,
 }
 
-// This game's networked Replay instantiations.
-Model :: net.Model(World, Controls, Action, Event, 2)
-Server :: net.Server(World, Controls, Action, Event, 2)
-Client :: net.Client(World, Controls, Action, Event, 2)
-Net_Event :: net.Net_Event(Event)
+// This game's other networked Replay instantiations. Model and Net_Event are
+// generated beside the validators in replay_model.gen.odin.
+Server :: net.Server(World, Control, Action, Event, SEATS)
+Client :: net.Client(World, Control, Action, Event, SEATS)
 
-network_model :: proc() -> Model {
-    return {
-        step = network_step,
-        action = network_action,
-        control_valid = network_controls_valid,
-        action_valid = network_action_valid,
-        state_valid = network_state_valid,
-        hold = network_hold,
-    }
-}
-
-network_step :: proc(w: ^World, controls: [2]Controls, joins, leaves: r.Seats, ctx: ^r.Step(Event)) {
+step :: proc(w: ^World, controls: [SEATS]Control, joins, leaves: r.Seats, ctx: ^r.Step(Event)) {
     for seat in leaves {
         r.pool_remove(&w.actors, w.players[seat])
         w.players[seat] = {}
@@ -41,10 +29,10 @@ network_step :: proc(w: ^World, controls: [2]Controls, joins, leaves: r.Seats, c
         }
     }
 
-    step(w, Input{players = controls}, ctx)
+    timeline_step(w, Input{players = controls}, ctx)
 }
 
-network_action :: proc(w: ^World, seat: r.Seat, action: Action, ctx: ^r.Step(Event)) -> bool {
+action :: proc(w: ^World, seat: r.Seat, action: Action, ctx: ^r.Step(Event)) -> bool {
     actor, exists := r.pool_get(&w.actors, w.players[seat])
 
     if !exists || !action.fire || !p.cooldown_ready(&w.fire[seat]) {
@@ -67,45 +55,29 @@ network_action :: proc(w: ^World, seat: r.Seat, action: Action, ctx: ^r.Step(Eve
     return true
 }
 
-network_controls_valid :: proc(control: Controls) -> bool {
-    return control.move[0] >= -1 && control.move[0] <= 1 && control.move[1] >= -1 && control.move[1] <= 1
+// The only action is a shot.
+action_invariant :: proc(a: Action) -> bool {
+    return a.fire
 }
 
-network_action_valid :: proc(action: Action) -> bool {
-    return action.fire
-}
-
-network_hold :: proc(control: Controls) -> Controls {
-    return control
-}
-
-network_state_valid :: proc(w: World) -> bool {
-    count := u32(0)
-
+// A live projectile has life left, and each player's handle names that
+// player's own actor or nothing.
+world_invariant :: proc(w: World) -> bool {
     cursor: r.Pool_Cursor
 
-    for actor, id in r.pool_each(w.actors, &cursor) {
-        count += 1
-
-        if actor.owner >= 2 || id.generation == 0 {
-            return false
-        }
-
-        if actor.kind == .Projectile && (actor.life == 0 || actor.life > 60) {
+    for actor in r.pool_each(w.actors, &cursor) {
+        if actor.kind == .Projectile && actor.life == 0 {
             return false
         }
     }
 
-    if count != w.actors.count {
-        return false
-    }
+    world := w
 
     for id, i in w.players {
         if id.generation == 0 {
             continue
         }
 
-        world := w
         actor, ok := r.pool_get(&world.actors, id)
 
         if !ok || actor.kind != .Player || actor.owner != u8(i) {

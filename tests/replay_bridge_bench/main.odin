@@ -17,7 +17,7 @@ sink: u64
 small_step :: proc(w: ^hello.World, input: u8, ctx: ^r.Step(hello.Event)) {
     control: hello.Input
     control.players[0].move[0] = i8(input)
-    hello.step(w, control, ctx)
+    hello.timeline_step(w, control, ctx)
 }
 
 small_display :: proc(w: hello.World) -> Display {

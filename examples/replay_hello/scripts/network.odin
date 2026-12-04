@@ -92,21 +92,14 @@ replay_network_ready :: proc(self: ^ReplayNetwork) {
         err = net.server_init(
             &self.server,
             r.Frame(game.World){},
-            game.network_model(),
+            game.model(),
             self.wire,
             cfg,
             host_seat = self.dedicated ? r.NO_SEAT : 0,
         )
     } else {
         token := replay_network_token()
-        err = net.client_init(
-            &self.client,
-            game.network_model(),
-            self.wire,
-            token,
-            spectator = self.spectating,
-            cfg = cfg,
-        )
+        err = net.client_init(&self.client, game.model(), self.wire, token, spectator = self.spectating, cfg = cfg)
     }
 
     if err != .None {
@@ -198,7 +191,7 @@ replay_network_process :: proc(self: ^ReplayNetwork, dt: f64) {
     steps, _ := r.clock_add(&self.clock, dt * scale)
 
     for _ in 0 ..< steps {
-        control: game.Controls
+        control: game.Control
 
         if gd.is_action_pressed("ui_left") {
             control.move[0] -= 1

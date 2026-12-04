@@ -25,7 +25,7 @@ projection_removes_remote_simulation_but_keeps_timestamped_boundary_values :: pr
     testing.expect_value(t, projected.players[1], game.Player{})
     testing.expect_value(t, projected.outside.tick, u64(20))
     testing.expect(t, reflect.equal(projected.outside.value[1], w.players[1]))
-    input: [game.SEATS]game.Controls
+    input: [game.SEATS]game.Control
     input[0].move[0], input[1].move[0] = 1, -1
     ctx.tick = 21
     game.step(&projected, input, {}, {}, &ctx)

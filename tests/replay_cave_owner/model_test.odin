@@ -219,7 +219,7 @@ respawn_at_the_same_position_still_retires_previous_life_samples :: proc(t: ^tes
     w.players[1].respawn_at = ctx.tick + 60
     old_friend := sample(w.avatars[1], {500, 300})
     friend_revision := w.avatars[1].revision
-    testing.expect(t, game.act(&w, 0, game.Action{verb = .Revive, index = 1}, &ctx))
+    testing.expect(t, game.action(&w, 0, game.Action{verb = .Revive, index = 1}, &ctx))
     testing.expect(t, w.players[1].hp == 30 && w.avatars[1].revision > friend_revision)
     control = {}
     control[1].avatar = old_friend

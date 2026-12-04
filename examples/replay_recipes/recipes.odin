@@ -10,8 +10,8 @@ import storagegd "godot:replay/godot/storage"
 import hello "godot:examples/replay_hello/shared/hello"
 import duel "godot:examples/replay_duel/shared/duel"
 
-Hello_Session :: replaygd.Session(hello.World, hello.Controls, hello.Action, hello.Event, 2)
-Hello_Room :: replaygd.Room(hello.World, hello.Controls, hello.Action, hello.Event, 2)
+Hello_Session :: replaygd.Session(hello.World, hello.Control, hello.Action, hello.Event, 2)
+Hello_Room :: replaygd.Room(hello.World, hello.Control, hello.Action, hello.Event, 2)
 
 // Keep the destination owner stable and close it on every failed/successful
 // lifetime. These examples return errors to the caller instead of hiding them.
@@ -19,18 +19,13 @@ open_session :: proc(session: ^Hello_Session, role: replaygd.Session_Role, token
     options := replaygd.SESSION_OPTIONS
     options.role, options.token = role, token
     options.network.content = 1 // Replace with the game's versioned content ID.
-    return replaygd.session_open(
-        session,
-        replay.Frame(hello.World){state = hello.initial()},
-        hello.network_model(),
-        options,
-    )
+    return replaygd.session_open(session, replay.Frame(hello.World){state = hello.initial()}, hello.model(), options)
 }
 
 session_frame :: proc(
     session: ^Hello_Session,
     dt: f64,
-    controls: hello.Controls,
+    controls: hello.Control,
     consume: proc(_: view.Change(hello.Net_Event)),
 ) -> net.Error {
     if error := replaygd.session_frame(session, dt, controls); error != .None {
@@ -68,7 +63,7 @@ open_room_after_enrollment :: proc(room: ^Hello_Room, party: ^replaygd.Party) ->
         return .Not_Initialized
     }
 
-    return replaygd.room_open(room, replay.Frame(hello.World){state = hello.initial()}, hello.network_model(), options)
+    return replaygd.room_open(room, replay.Frame(hello.World){state = hello.initial()}, hello.model(), options)
 }
 
 // The native Direct transport exposes stable member IDs only after admission.

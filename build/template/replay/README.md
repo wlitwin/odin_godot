@@ -94,6 +94,11 @@ Resource edits do not change a running match; a new run admits the new value.
 The content fingerprint includes those rules so incompatible peers are refused.
 
 Edit `shared/game/game.odin` for simulation rules. It has no Godot objects or I/O.
+Its first line, `//gd:replay_model`, lets the build write
+`shared/game/replay_model.gen.odin`: the validators for received controls, actions
+and states, from the `replay:"range=…"` field tags and the `world_invariant` and
+`action_invariant` procedures, the content identity of the `replay:"content"` pickup rules, and the
+`model()` table. Do not edit the generated file; rebuild after changing the model.
 Seats count from 0: `step` receives the seats that joined and left as `r.Seats`
 sets, and `action` receives the acting `r.Seat`, always one of the game's seats,
 so it indexes per-seat arrays directly. The status label counts players from 1

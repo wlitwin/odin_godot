@@ -67,7 +67,7 @@ replay_hello_reset_to :: proc(self: ^ReplayHello, frame: r.Frame(game.World)) {
     r.destroy(&self.timeline)
     v.journal_destroy(&self.journal)
     self.epoch += 1
-    err := r.init(&self.timeline, frame, game.step, epoch = self.epoch)
+    err := r.init(&self.timeline, frame, game.timeline_step, epoch = self.epoch)
     assert(err == .None)
     jerr := v.journal_init(&self.journal, epoch = self.epoch, baseline = frame.tick)
     assert(jerr == .None)

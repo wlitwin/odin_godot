@@ -22,7 +22,7 @@ main :: proc() {
         saved, found, loaded := db.checkpoint_load(&store, room.record.room, game.CONTENT, game.model())
         defer db.stored_checkpoint_destroy(&saved)
         assert(found && loaded == .None && saved.publication.revision >= 2 && saved.publication.point.scope.epoch == 2)
-        cp: net.Checkpoint(game.World, game.Controls, game.Action, game.SEATS)
+        cp: net.Checkpoint(game.World, game.Control, game.Action, game.SEATS)
         defer net.checkpoint_destroy(&cp)
         assert(net.checkpoint_decode(&cp, saved.bytes, game.model(), game.CONTENT) == .None)
         w := &cp.frame.state

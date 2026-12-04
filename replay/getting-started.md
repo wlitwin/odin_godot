@@ -121,7 +121,9 @@ step, and do not play sounds or write files there.
 
 Start with `examples/replay_loot/main.odin` for the complete local lifecycle. For
 authoritative networking, expose a `net.Model` with step/action callbacks, input
-and state validators, and held-input behavior. Hello's
+and state validators, and held-input behavior. Mark the package that holds the
+model `//gd:replay_model` and the script build generates the validators, held
+input and the `model()` table from its declarations. Hello's
 `shared/hello/network.odin` is a compact complete implementation. The model defines
 how scheduled controls and reliable actions affect the world; choose that
 distinction explicitly.

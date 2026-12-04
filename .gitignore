@@ -23,6 +23,11 @@
 #    script codegen + the wasm compose file are build artifacts.
 tests/**/*.gen.odin
 examples/**/*.gen.odin
+#    A Replay model package's replay_model.gen.odin is checked in: tests and
+#    headless tools compile those packages directly, without a script build.
+#    The scriptgen check (tests/scriptgen/replay_model.sh) fails when one is stale.
+!tests/**/replay_model.gen.odin
+!examples/**/replay_model.gen.odin
 **/odin_godot_web_wasm32.odin
 
 # ── Godot project caches / generated metadata ───────────────────────

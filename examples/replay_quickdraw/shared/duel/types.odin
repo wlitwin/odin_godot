@@ -1,3 +1,4 @@
+//gd:replay_model
 package duel
 
 import "core:math"
@@ -25,20 +26,23 @@ CRATES :: [2]p.Aabb2{{{180, 70}, {230, 150}}, {{410, 70}, {460, 150}}}
 SPAWNS :: [4][2]f32{{580, 60}, {60, 300}, {580, 300}, {60, 60}} // seat order; a dedicated server shifts them by one
 
 Player :: struct {
-    initialized, connected:        bool,
-    position, velocity, drone:     [2]f32,
-    aim, dash_cd, fire_cd, lob_cd: u16,
-    hp:                            i32,
-    gold:                          u8,
-    boots:                         bool,
-    respawn_at:                    u64,
-    kills, deaths, life:           u32,
+    initialized, connected:    bool,
+    position, velocity, drone: [2]f32,
+    aim:                       u16,
+    dash_cd:                   u16 `replay:"range=0:DASH_CD"`,
+    fire_cd:                   u16 `replay:"range=0:FIRE_CD"`,
+    lob_cd:                    u16 `replay:"range=0:LOB_CD"`,
+    hp:                        i32 `replay:"range=0:3"`,
+    gold:                      u8,
+    boots:                     bool,
+    respawn_at:                u64,
+    kills, deaths, life:       u32,
 }
 
 Bullet :: struct {
     key:                u64,
     position, velocity: [2]f32,
-    life:               u16,
+    life:               u16 `replay:"range=1:LOB_LIFE"`,
     owner:              r.Seat,
 }
 
@@ -51,19 +55,19 @@ World :: struct {
     clock:                                           u64,
     shots, hits, lobs, lands, buys, expired_queries: u32,
     rewind:                                          bool,
-    spawn_offset:                                    u8,
+    spawn_offset:                                    u8 `replay:"range=0:1"`,
     starting_gold:                                   u8,
 }
 
-Controls :: struct {
+Control :: struct {
     sample_id:   u32, // opaque shot capture ID; unused by game rules
-    move, drone: [2]i8,
+    move, drone: [2]i8 `replay:"range=-1:1"`,
     aim:         u16,
-    buttons:     u8,
+    buttons:     u8 `replay:"range=0:7"`, // FIRE, DASH and LOB
 }
 
 Action :: struct {
-    item:  u8,
+    item:  u8 `replay:"range=0:1"`,
     name:  lb.Name,
     start: bool,
 }
@@ -123,45 +127,21 @@ normalize :: proc(v: [2]f32) -> [2]f32 {
     return length <= 0.00001 ? [2]f32{} : v / length
 }
 
-// This game's engine-free Replay instantiations. The Godot-facing ones are
-// declared beside the main script in scripts/.
-Model :: net.Model(World, Controls, Action, Event, SEATS)
-Checkpoint :: net.Checkpoint(World, Controls, Action, SEATS)
-Net_Event :: net.Net_Event(Event)
+// This game's other engine-free Replay instantiation. Model and Net_Event are
+// generated beside the validators in replay_model.gen.odin; the Godot-facing
+// ones are declared beside the main script in scripts/.
+Checkpoint :: net.Checkpoint(World, Control, Action, SEATS)
 
-model :: proc() -> Model {
-    return {
-        step_view = step,
-        action = buy,
-        reset_player = reset_player,
-        control_valid = control_valid,
-        action_valid = action_valid,
-        state_valid = state_valid,
-        hold = proc(c: Controls) -> Controls {
-            return c
-        },
-        event_owner = proc(e: Event) -> r.Seat {
-            return e.kind == .Hit || e.kind == .Killed ? e.target : e.seat
-        },
-    }
+// A hit or a kill belongs to the player it struck; every other event to the
+// acting seat.
+event_owner :: proc(e: Event) -> r.Seat {
+    return e.kind == .Hit || e.kind == .Killed ? e.target : e.seat
 }
 
-control_valid :: proc(c: Controls) -> bool {
-    return(
-        c.move[0] >= -1 &&
-        c.move[0] <= 1 &&
-        c.move[1] >= -1 &&
-        c.move[1] <= 1 &&
-        c.drone[0] >= -1 &&
-        c.drone[0] <= 1 &&
-        c.drone[1] >= -1 &&
-        c.drone[1] <= 1 &&
-        c.buttons & ~u8(7) == 0 \
-    )
-}
-
-state_valid :: proc(w: World) -> bool {
-    if w.spawn_offset > 1 || (!w.manual_start && !w.started) {
+// The rules the field tags cannot state: names, the start flag, live players
+// and the bullets in flight.
+world_invariant :: proc(w: World) -> bool {
+    if !w.manual_start && !w.started {
         return false
     }
 
@@ -172,34 +152,20 @@ state_valid :: proc(w: World) -> bool {
     }
 
     for player in w.players {
-        if player.hp < 0 ||
-           player.hp > 3 ||
-           (player.initialized && player.life == 0) ||
-           player.dash_cd > DASH_CD ||
-           player.fire_cd > FIRE_CD ||
-           player.lob_cd > LOB_CD {
+        if player.initialized && player.life == 0 {
             return false
         }
     }
-
-    count := u32(0)
 
     cursor: r.Pool_Cursor
 
-    for bullet, id in r.pool_each(w.bullets, &cursor) {
-        count += 1
-
-        if bullet.key == 0 ||
-           bullet.owner < 0 ||
-           int(bullet.owner) >= SEATS ||
-           bullet.life == 0 ||
-           bullet.life > LOB_LIFE ||
-           id.generation == 0 {
+    for bullet in r.pool_each(w.bullets, &cursor) {
+        if bullet.key == 0 || bullet.owner == r.NO_SEAT {
             return false
         }
     }
 
-    return count == w.bullets.count
+    return true
 }
 
 leader :: proc(w: ^World) -> r.Seat {
@@ -212,10 +178,7 @@ leader :: proc(w: ^World) -> r.Seat {
     return r.NO_SEAT
 }
 
-action_valid :: proc(a: Action) -> bool {
-    if !lb.name_valid(a.name) || a.item > 1 {
-        return false
-    }
-
-    return int(a.item == 1) + int(a.name.length > 0) + int(a.start) == 1
+// An action does one thing: buys, names the player or starts the match.
+action_invariant :: proc(a: Action) -> bool {
+    return lb.name_valid(a.name) && int(a.item == 1) + int(a.name.length > 0) + int(a.start) == 1
 }

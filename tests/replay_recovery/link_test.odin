@@ -8,14 +8,14 @@ import tr "godot:replay/transport"
 import view "godot:replay/view"
 import game "godot:examples/replay_hello/shared/hello"
 
-Game_Link :: rec.Link(game.World, game.Controls, game.Action, game.Event, 2)
+Game_Link :: rec.Link(game.World, game.Control, game.Action, game.Event, 2)
 
 Link_Fixture :: struct {
     memory:    tr.Memory,
     endpoints: [3]tr.Memory_Endpoint,
     links:     [3]Game_Link,
-    server:    net.Server(game.World, game.Controls, game.Action, game.Event, 2),
-    clients:   [2]net.Client(game.World, game.Controls, game.Action, game.Event, 2),
+    server:    net.Server(game.World, game.Control, game.Action, game.Event, 2),
+    clients:   [2]net.Client(game.World, game.Control, game.Action, game.Event, 2),
     tick:      u64,
 }
 
@@ -40,7 +40,7 @@ link_fixture_init :: proc(f: ^Link_Fixture) {
         net.server_init(
             &f.server,
             r.Frame(game.World){},
-            game.network_model(),
+            game.model(),
             rec.link_game_transport(&f.links[0]),
             host_seat = 0,
         ) ==
@@ -54,7 +54,7 @@ link_fixture_init :: proc(f: ^Link_Fixture) {
         assert(
             net.client_init(
                 &client,
-                game.network_model(),
+                game.model(),
                 rec.link_game_transport(&f.links[i + 1]),
                 token,
                 spectator = i == 1,
@@ -98,12 +98,12 @@ link_fixture_step :: proc(f: ^Link_Fixture, moving: bool = false) {
         net.client_pump(&client, now)
     }
 
-    net.server_local(&f.server, game.Controls{})
+    net.server_local(&f.server, game.Control{})
     assert(net.server_step(&f.server) == .None)
 
     for &client in f.clients {
         if client.phase == .Running && !client.spectator {
-            err := net.client_step(&client, game.Controls{move = moving ? [2]i8{1, 0} : [2]i8{}})
+            err := net.client_step(&client, game.Control{move = moving ? [2]i8{1, 0} : [2]i8{}})
             assert(err == .None || err == .Capacity)
         }
 

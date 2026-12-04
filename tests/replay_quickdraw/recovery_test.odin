@@ -11,7 +11,7 @@ archive_resumes_projectiles_respawn_history_and_queued_purchase :: proc(t: ^test
     w := joined()
     w.players[1].hp, w.players[1].respawn_at = 0, 60
     w.players[1].fire_cd = 7
-    s, restored: net.Server(game.World, game.Controls, game.Action, game.Event, game.SEATS)
+    s, restored: net.Server(game.World, game.Control, game.Action, game.Event, game.SEATS)
     defer net.server_destroy(&s)
     defer net.server_destroy(&restored)
     testing.expect_value(
@@ -22,12 +22,12 @@ archive_resumes_projectiles_respawn_history_and_queued_purchase :: proc(t: ^test
     net.server_set_local_token(&s, net.Token{0 = 55})
 
     for tick in 1 ..= 20 {
-        net.server_local(&s, game.Controls{drone = {1, 0}, buttons = tick == 1 ? game.LOB : 0})
+        net.server_local(&s, game.Control{drone = {1, 0}, buttons = tick == 1 ? game.LOB : 0})
         testing.expect_value(t, net.server_step(&s), net.Error.None)
     }
 
     net.server_issue(&s, game.Action{item = 1})
-    cp, decoded: net.Checkpoint(game.World, game.Controls, game.Action, game.SEATS)
+    cp, decoded: net.Checkpoint(game.World, game.Control, game.Action, game.SEATS)
     defer net.checkpoint_destroy(&cp)
     defer net.checkpoint_destroy(&decoded)
     testing.expect_value(t, net.checkpoint_capture(&s, &cp), net.Error.None)
@@ -50,7 +50,7 @@ archive_resumes_projectiles_respawn_history_and_queued_purchase :: proc(t: ^test
     )
 
     for tick in 21 ..= 150 {
-        control := game.Controls {
+        control := game.Control {
             move    = {1, 0},
             drone   = {-1, 0},
             buttons = tick % 60 == 0 ? game.LOB : 0,
@@ -84,7 +84,7 @@ waiting_names_and_pending_start_survive_checkpoint :: proc(t: ^testing.T) {
     w.names[0].bytes[0] = 'M' // Valid alternate display name, not a default rebuilt at restore.
     cfg := net.DEFAULT_CONFIG
     cfg.content = game.CONTENT
-    a, b: net.Server(game.World, game.Controls, game.Action, game.Event, game.SEATS)
+    a, b: net.Server(game.World, game.Control, game.Action, game.Event, game.SEATS)
     defer net.server_destroy(&a)
     defer net.server_destroy(&b)
     testing.expect_value(
@@ -107,7 +107,7 @@ waiting_names_and_pending_start_survive_checkpoint :: proc(t: ^testing.T) {
     testing.expect_value(t, named_frame.state.names[0], w.names[0])
     _, submitted := net.server_issue(&a, game.Action{start = true})
     testing.expect_value(t, submitted, net.Error.None)
-    cp, decoded: net.Checkpoint(game.World, game.Controls, game.Action, game.SEATS)
+    cp, decoded: net.Checkpoint(game.World, game.Control, game.Action, game.SEATS)
     defer net.checkpoint_destroy(&cp)
     defer net.checkpoint_destroy(&decoded)
     testing.expect_value(t, net.checkpoint_capture(&a, &cp), net.Error.None)

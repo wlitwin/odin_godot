@@ -81,7 +81,7 @@ history_miss_and_cover_never_fall_back_to_a_phantom_hit :: proc(t: ^testing.T) {
 dash_drone_cadence_boots_and_death_cooldowns_follow_authored_rules :: proc(t: ^testing.T) {
     w := joined()
     storage: [32]r.Occurrence(game.Event)
-    input: [game.SEATS]game.Controls
+    input: [game.SEATS]game.Control
     views: [game.SEATS]net.View_Time
     input[0] = {
         move    = {1, 0},
@@ -95,23 +95,23 @@ dash_drone_cadence_boots_and_death_cooldowns_follow_authored_rules :: proc(t: ^t
     }
     views[0] = {2, 2, 0, .Live}
     x, dx := w.players[0].position[0], w.players[0].drone[0]
-    game.step(&w, input, views, {}, {}, &ctx)
+    game.step_view(&w, input, views, {}, {}, &ctx)
     testing.expect_value(t, w.players[0].position[0], x + 7)
     testing.expect_value(t, w.players[0].drone[0], dx - 1.6)
     testing.expect_value(t, w.players[0].fire_cd, game.FIRE_CD - 1)
     input[0].move = {-1, 0}
     input[0].buttons = 0
     ctx.tick, ctx.count = 3, 0
-    game.step(&w, input, views, {}, {}, &ctx)
+    game.step_view(&w, input, views, {}, {}, &ctx)
     testing.expect_value(t, w.players[0].velocity[0], f32(7))
     ctx.count = 0
-    testing.expect(t, game.buy(&w, 0, {item = 1}, &ctx))
-    testing.expect(t, !game.buy(&w, 0, {item = 1}, &ctx))
+    testing.expect(t, game.action(&w, 0, {item = 1}, &ctx))
+    testing.expect(t, !game.action(&w, 0, {item = 1}, &ctx))
     testing.expect_value(t, w.players[0].gold, u8(0))
     w.players[0].hp = 0
     remaining := w.players[0].fire_cd
     ctx.tick, ctx.count = 4, 0
-    game.step(&w, input, views, {}, {}, &ctx)
+    game.step_view(&w, input, views, {}, {}, &ctx)
     testing.expect_value(t, w.players[0].fire_cd, remaining)
 }
 
@@ -120,7 +120,7 @@ projectile_identity_is_independent_of_prediction_pool_slot :: proc(t: ^testing.T
     a := joined()
     b := a
     r.pool_insert(&b.bullets, game.Bullet{key = 99, position = {100, 100}, life = 70, owner = 1})
-    input: [game.SEATS]game.Controls
+    input: [game.SEATS]game.Control
     input[0].buttons = game.LOB
     storage: [32]r.Occurrence(game.Event)
     ctx := r.Step(game.Event) {
@@ -128,9 +128,9 @@ projectile_identity_is_independent_of_prediction_pool_slot :: proc(t: ^testing.T
         epoch  = 1,
         events = storage[:],
     }
-    game.step(&a, input, {}, {}, {}, &ctx)
+    game.step_view(&a, input, {}, {}, {}, &ctx)
     ctx.count = 0
-    game.step(&b, input, {}, {}, {}, &ctx)
+    game.step_view(&b, input, {}, {}, {}, &ctx)
     testing.expect_value(t, a.bullets.values[0].key, b.bullets.values[1].key)
     testing.expect(t, reflect.equal(a.bullets.values[0], b.bullets.values[1]))
 }

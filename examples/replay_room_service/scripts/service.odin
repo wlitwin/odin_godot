@@ -51,7 +51,7 @@ Game :: struct {
         cave_owned.Event,
         cave_owned.SEATS,
     ),
-    duel_backend:       db.Checkpoint_Backend(duel.World, duel.Controls, duel.Action, duel.Event, duel.SEATS),
+    duel_backend:       db.Checkpoint_Backend(duel.World, duel.Control, duel.Action, duel.Event, duel.SEATS),
     slopball3d_backend: db.Checkpoint_Backend(
         slopball3d.World,
         slopball3d.Control,
@@ -68,12 +68,12 @@ Game :: struct {
     ),
     claimball_backend:  db.Checkpoint_Backend(
         claimball.World,
-        claimball.Controls,
+        claimball.Control,
         claimball.Action,
         claimball.Event,
         claimball.SEATS,
     ),
-    pitch_backend:      db.Checkpoint_Backend(pitch.World, pitch.Controls, pitch.Action, pitch.Event, pitch.SEATS),
+    pitch_backend:      db.Checkpoint_Backend(pitch.World, pitch.Control, pitch.Action, pitch.Event, pitch.SEATS),
     scrapyard_backend:  db.Checkpoint_Backend(
         scrapyard.World,
         scrapyard.Control,

@@ -35,7 +35,7 @@ authored_values_remain_owned_and_support_more_than_two_waves :: proc(t: ^testing
 
     testing.expect(t, w.director.done && w.director.wave == 3)
     w.players[0].position = cave.world_floor(&w).chest
-    testing.expect(t, cave.act(&w, 0, cave.Action{verb = .Take, index = 1}, &ctx))
+    testing.expect(t, cave.action(&w, 0, cave.Action{verb = .Take, index = 1}, &ctx))
     testing.expect_value(t, w.chest[1].count, u16(1))
     testing.expect_value(t, cave.world_items(&w, cave.TORCH), u32(31))
     testing.expect(t, cave.state_valid(w))

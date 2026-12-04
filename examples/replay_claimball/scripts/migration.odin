@@ -97,7 +97,7 @@ issue :: proc(self: ^ReplayClaimball, a: game.Action) -> (u64, net.Error) {
     return rgd.session_issue(self.session, a)
 }
 
-frame_session :: proc(self: ^ReplayClaimball, dt: f64, c: game.Controls) -> net.Error {
+frame_session :: proc(self: ^ReplayClaimball, dt: f64, c: game.Control) -> net.Error {
     return self.room.ready ? rgd.room_frame(&self.room, dt, c) : rgd.session_frame(self.session, dt, c)
 }
 

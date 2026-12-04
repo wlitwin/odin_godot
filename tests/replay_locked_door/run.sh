@@ -6,9 +6,11 @@ echo "Testing in $work"
 cp -R "$root/build/template/replay/." "$work/"
 cp "$root/examples/survivors/odin_godot.gdextension" "$work/"
 (cd "$work" && patch -s -p1 < "$root/tests/replay_locked_door/reference.patch")
+export ODIN_GODOT_ROOT="$root"
+# The build regenerates shared/game/replay_model.gen.odin from the patched model.
+bash "$root/build/build_scripts.sh" "$work"
 cp "$root/tests/replay_locked_door/correction.odin.txt" "$work/shared/game/correction_test.odin"
 odin test "$work/shared/game" -collection:godot="$root"
-export ODIN_GODOT_ROOT="$root"
-bash "$root/build/build_scripts.sh" "$work"
+rm "$work/shared/game/correction_test.odin"
 bash "$root/build/import_project.sh" "$work"
 python3 "$work/dev/check_door.py"

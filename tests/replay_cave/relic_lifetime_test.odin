@@ -58,13 +58,13 @@ resting_relic_survives_descent_and_restart_releases_without_repositioning :: pro
     testing.expect_value(t, w.depth, u8(2))
     testing.expect(t, reflect.equal(w.relic, before))
     w.won = true
-    testing.expect(t, cave.act(&w, 0, cave.Action{verb = .Lobby, lobby = {verb = .Restart}}, &ctx))
+    testing.expect(t, cave.action(&w, 0, cave.Action{verb = .Lobby, lobby = {verb = .Restart}}, &ctx))
     testing.expect(t, reflect.equal(w.relic, before))
     w.won = true
     w.depth = 2
     w.relic.carrier = 0
     w.relic.position = {250, 150}
-    testing.expect(t, cave.act(&w, 0, cave.Action{verb = .Lobby, lobby = {verb = .Restart}}, &ctx))
+    testing.expect(t, cave.action(&w, 0, cave.Action{verb = .Lobby, lobby = {verb = .Restart}}, &ctx))
     testing.expect_value(t, w.relic.carrier, r.NO_SEAT)
     testing.expect_value(t, w.relic.position, ([2]f32{250, 150}))
     testing.expect_value(t, w.relic.version, u32(8))
@@ -117,7 +117,7 @@ current_relic_checkpoints_preserve_lifetime_through_transitions :: proc(t: ^test
         ctx := context_for(events[:], 101)
 
         if name == "restart" {
-            testing.expect(t, cave.act(&w, 0, cave.Action{verb = .Lobby, lobby = {verb = .Restart}}, &ctx))
+            testing.expect(t, cave.action(&w, 0, cave.Action{verb = .Lobby, lobby = {verb = .Restart}}, &ctx))
             testing.expect_value(t, w.relic.carrier, r.NO_SEAT)
             testing.expect_value(t, w.relic.version, u32(8))
             testing.expect_value(t, w.relic.position, current.frame.state.relic.position)

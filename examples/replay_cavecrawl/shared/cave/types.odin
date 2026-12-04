@@ -1,3 +1,4 @@
+//gd:replay_model
 package cave
 
 import r "godot:replay"
@@ -26,7 +27,8 @@ Player :: struct {
     connected, initialized:       bool,
     position:                     [2]f32,
     bag:                          [6]p.Stack,
-    hp, stamina:                  i32,
+    hp:                           i32 `replay:"range=0:MAX_HP"`,
+    stamina:                      i32 `replay:"range=0:MAX_STAMINA"`,
     rock_cd, heal_cd, chill:      u16,
     respawn_at:                   u64,
     kills, deaths, damage, slain: u32,
@@ -34,14 +36,14 @@ Player :: struct {
 
 Dweller :: struct {
     position, home: [2]f32,
-    hp:             i32,
+    hp:             i32 `replay:"range=1:70"`,
     bite_cd:        u16,
     mood:           u8,
 }
 
 Rock :: struct {
     position, velocity: [2]f32,
-    left:               u16,
+    left:               u16 `replay:"range=1:ROCK_TTL"`,
     shooter:            r.Seat,
 }
 
@@ -74,7 +76,7 @@ World :: struct {
     rocks:           r.Pool(Rock, 64),
     pickups:         r.Pool(Pickup, 48),
     director:        Director,
-    depth:           u8,
+    depth:           u8 `replay:"range=1:2"`,
     won:             bool,
     dens_used:       u32,
     seed:            u32,
@@ -84,7 +86,7 @@ World :: struct {
 }
 
 Control :: struct {
-    move: [2]i8,
+    move: [2]i8 `replay:"range=-1:1"`,
 }
 
 Verb :: enum u8 {
@@ -103,9 +105,9 @@ Verb :: enum u8 {
 
 Action :: struct {
     verb:       Verb,
-    index:      u16,
+    index:      u16 `replay:"range=0:63"`,
     generation: u32,
-    aim:        [2]f32,
+    aim:        [2]f32 `replay:"range=-1:1"`,
     lobby:      lb.Command,
 }
 
@@ -191,51 +193,18 @@ initial :: proc(seed: u32 = 1337, floors: [2]Floor = FLOORS, staging: bool = fal
     return w
 }
 
-// This game's engine-free Replay instantiations. The Godot-facing ones are
-// declared beside the main script in scripts/.
-Model :: net.Model(World, Control, Action, Event, SEATS)
+// This game's other engine-free Replay instantiation. Model and Net_Event are
+// generated beside the validators in replay_model.gen.odin; the Godot-facing
+// ones are declared beside the main script in scripts/.
 Checkpoint :: net.Checkpoint(World, Control, Action, SEATS)
-Net_Event :: net.Net_Event(Event)
 
 model :: proc() -> Model {
-    return {
-        authority = {id = 1, apply = observe_authority},
-        step = step,
-        action = act,
-        control_valid = control_valid,
-        action_valid = action_valid,
-        state_valid = state_valid,
-        hold = hold,
-        reset_player = reset_player,
+    m := model_callbacks()
+    m.authority = {
+        id    = 1,
+        apply = observe_authority,
     }
-}
-
-control_valid :: proc(c: Control) -> bool {
-    return c.move[0] >= -1 && c.move[0] <= 1 && c.move[1] >= -1 && c.move[1] <= 1
-}
-
-hold :: proc(c: Control) -> Control {
-    return c
-}
-
-action_valid :: proc(a: Action) -> bool {
-    if a.verb == .Lobby {
-        return a.index == 0 && a.generation == 0 && a.aim == ([2]f32{}) && lb.command_valid(a.lobby)
-    }
-
-    if a.lobby != (lb.Command{}) {
-        return false
-    }
-
-    return(
-        a.verb >= .Take &&
-        a.verb <= .Set_Down &&
-        a.index < 64 &&
-        a.aim[0] == a.aim[0] &&
-        a.aim[1] == a.aim[1] &&
-        abs(a.aim[0]) <= 1 &&
-        abs(a.aim[1]) <= 1 \
-    )
+    return m
 }
 
 reset_player :: proc(w: ^World, seat: r.Seat, ctx: ^r.Step(Event)) {
@@ -264,14 +233,25 @@ reset_player :: proc(w: ^World, seat: r.Seat, ctx: ^r.Step(Event)) {
     }
 }
 
-state_valid :: proc(w: World) -> bool {
-    if !lb.valid(w.lobby) ||
-       !stored_seat_valid(w.authority_seat) ||
-       (!w.authority_known && w.authority_seat != r.NO_SEAT) {
-        return false
+// A lobby command travels alone; every other verb names a gameplay action and
+// carries no lobby command.
+action_invariant :: proc(a: Action) -> bool {
+    if a.verb == .Lobby {
+        return a.index == 0 && a.generation == 0 && a.aim == ([2]f32{}) && lb.command_valid(a.lobby)
     }
 
-    if w.depth < 1 || w.depth > 2 || !stored_seat_valid(w.relic.carrier) {
+    return a.verb != .None && a.lobby == (lb.Command{})
+}
+
+// The rules the field tags cannot state. The setup check runs first: the others
+// index the floor table it validates.
+world_invariant :: proc(w: World) -> bool {
+    return setup_valid(w) && director_valid(w) && items_valid(w)
+}
+
+// The lobby's own rules, the authority observation and the floor definitions.
+setup_valid :: proc(w: World) -> bool {
+    if !lb.valid(w.lobby) || (!w.authority_known && w.authority_seat != r.NO_SEAT) {
         return false
     }
 
@@ -281,6 +261,11 @@ state_valid :: proc(w: World) -> bool {
         }
     }
 
+    return true
+}
+
+// The wave director follows the current floor's wave table.
+director_valid :: proc(w: World) -> bool {
     def := w.floors[w.depth - 1]
 
     if w.director.wave > def.wave_count {
@@ -288,18 +273,16 @@ state_valid :: proc(w: World) -> bool {
     }
 
     if w.director.wave == 0 {
-        if w.director != (Director{}) || w.dwellers.count != 0 {
-            return false
-        }
-    } else if w.director.remaining > def.waves[w.director.wave - 1] {
-        return false
+        return w.director == (Director{}) && w.dwellers.count == 0
     }
 
-    for player in w.players {
-        if player.hp < 0 || player.hp > MAX_HP || player.stamina < 0 || player.stamina > MAX_STAMINA {
-            return false
-        }
+    return w.director.remaining <= def.waves[w.director.wave - 1]
+}
 
+// Stacks hold known items within their limits, and every thrown rock has a
+// shooter.
+items_valid :: proc(w: World) -> bool {
+    for player in w.players {
         for stack in player.bag {
             if !p.stack_valid(stack, stack_limit(stack.item)) {
                 return false
@@ -313,56 +296,23 @@ state_valid :: proc(w: World) -> bool {
         }
     }
 
-    count := u32(0)
-
-    dwellers: r.Pool_Cursor
-
-    for dweller, id in r.pool_each(w.dwellers, &dwellers) {
-        count += 1
-
-        if dweller.hp <= 0 || dweller.hp > 70 || id.generation == 0 {
-            return false
-        }
-    }
-
-    if count != w.dwellers.count {
-        return false
-    }
-
-    count = 0
-
     rocks: r.Pool_Cursor
 
     for rock in r.pool_each(w.rocks, &rocks) {
-        count += 1
-
-        if rock.shooter == r.NO_SEAT || !stored_seat_valid(rock.shooter) || rock.left == 0 || rock.left > ROCK_TTL {
+        if rock.shooter == r.NO_SEAT {
             return false
         }
     }
-
-    if count != w.rocks.count {
-        return false
-    }
-
-    count = 0
 
     pickups: r.Pool_Cursor
 
     for pickup in r.pool_each(w.pickups, &pickups) {
-        count += 1
-
         if !p.stack_valid(pickup.stack, stack_limit(pickup.stack.item)) {
             return false
         }
     }
 
-    return count == w.pickups.count
-}
-
-// A seat stored in the World is one of this game's seats or NO_SEAT.
-stored_seat_valid :: proc(seat: r.Seat) -> bool {
-    return seat == r.NO_SEAT || (seat >= 0 && int(seat) < SEATS)
+    return true
 }
 
 // Definition values are captured with the world. Authored resources are decoded

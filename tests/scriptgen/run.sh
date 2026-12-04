@@ -3639,4 +3639,7 @@ neh_refused '    seated: gd.Signal1(int) `gd:"args=me,no_emit_helper"`,' \
 neh_refused '    wide: gd.SignalN(struct { amount: int }) `gd:"no_emit_helper,args=amount"`,' \
     'NehProbe.wide: a SignalN field takes no gd tag but `no_emit_helper`'
 
+# ---- Replay model packages (//gd:replay_model) --------------------------------
+source "$ROOT/tests/scriptgen/replay_model.sh"
+
 echo "SCRIPTGEN_OK"

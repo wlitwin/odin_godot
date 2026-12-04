@@ -195,7 +195,7 @@ correcting_a_kick_into_another_round_replaces_its_presentation_lifetime :: proc(
         w.started = true
         w.ball.hold = 0
         w.players[0].motion.position = game.CENTER - [2]f32{20, 0}
-        controls: [game.SEATS]game.Controls
+        controls: [game.SEATS]game.Control
         controls[0].buttons = game.KICK
         game.step(&w, controls, {}, {}, &ctx)
         testing.expect_value(t, ctx.count, 1)

@@ -29,7 +29,7 @@ main :: proc() {
     header: trace.Header
     assert(sc.decode(&hc, &header, tape.payload(&log, first)).error == .None)
     assert(header.drain_capacity > 0 && header.drain_capacity <= net.WIRE_EVENTS * 8)
-    client: net.Client(game.World, game.Controls, game.Action, game.Event, game.SEATS)
+    client: net.Client(game.World, game.Control, game.Action, game.Event, game.SEATS)
     assert(
         net.client_init(
             &client,

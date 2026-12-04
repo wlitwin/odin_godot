@@ -116,8 +116,10 @@ intact = project("intact")
 broken = project("broken")
 game = broken / "shared/game/game.odin"
 text = game.read_text()
-assert "control_valid = control_valid," in text
-game.write_text(text.replace("control_valid = control_valid,", "control_valid = nil,"))
+# The build generates model() from the package unless the package writes its own;
+# this one leaves control validation out of the generated callback table.
+assert text.startswith("//gd:replay_model\n") and "\nmodel :: proc" not in text
+game.write_text(text + "\nmodel :: proc() -> Model {\n    m := model_callbacks()\n    m.control_valid = nil\n    return m\n}\n")
 for path in (intact, broken):
     run(f"{path.name} build", ["bash", str(root / "build/build_scripts.sh"), str(path)], marker="Built:")
     run(f"{path.name} import", [godot, "--headless", "--editor", "--path", str(path), "--quit-after", "60"])

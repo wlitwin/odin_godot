@@ -1,9 +1,11 @@
+//gd:replay_model
 package hello_game
 
 import r "godot:replay"
 import p "godot:replay/play"
 
 CAPACITY :: 32
+SEATS :: 2
 
 Kind :: enum u8 {
     Player,
@@ -13,24 +15,24 @@ Kind :: enum u8 {
 Actor :: struct {
     body:  p.Body2,
     kind:  Kind,
-    owner: u8,
-    life:  u32,
+    owner: u8 `replay:"range=0:1"`,
+    life:  u32 `replay:"range=0:60"`,
 }
 
 World :: struct {
     actors:  r.Pool(Actor, CAPACITY),
-    players: [2]r.Handle(Actor),
-    fire:    [2]p.Cooldown,
+    players: [SEATS]r.Handle(Actor),
+    fire:    [SEATS]p.Cooldown,
     shots:   u32,
 }
 
-Controls :: struct {
-    move: [2]i8,
+Control :: struct {
+    move: [2]i8 `replay:"range=-1:1"`,
     fire: bool,
 }
 
 Input :: struct {
-    players: [2]Controls,
+    players: [SEATS]Control,
 }
 
 Event :: struct {
@@ -66,7 +68,8 @@ initial :: proc() -> World {
     return w
 }
 
-step :: proc(w: ^World, input: Input, ctx: ^r.Step(Event)) {
+// One tick of the offline Timeline, which gives every seat's control at once.
+timeline_step :: proc(w: ^World, input: Input, ctx: ^r.Step(Event)) {
     walls := WALLS
 
     cursor: r.Pool_Cursor

@@ -147,6 +147,7 @@ ping_emit_ping :: proc(self: ^Ping, value: int) {
 | `//gd:tool` | Registers the class as a `@tool` script (`is_tool() == true`) and runs in the editor. |
 | `//gd:icon res://path.svg` | Custom class icon (Scene dock, Create Node/Resource dialog). |
 | `//gd:group a b` | Declarative group membership: every instance joins the named groups on READY (space-separated, repeatable). Replaces `gd.add_to_group` boilerplate in `_ready`; pairs with the typed group queries (`rt.scripts_in_group` & co.). |
+| `//gd:replay_model` | Not a script: marks a package under `res://shared/` that holds a Replay game's model. The build generates its validators, held input, content identity and `model()` table; see [Replay model packages](#replay-model-packages). |
 
 The authored `res://scripts/<x>.odin` path is the runtime identity. Markers add
 engine metadata and behavior; they do not decide which compiled descriptor attaches.
@@ -1548,6 +1549,40 @@ runtime:
   `static = true` hands Godot the cstring pointer to keep for the program's lifetime.
   Pass only string literals (or otherwise program-lifetime, ASCII) names; never a name
   built at runtime from a temporary buffer such as `fmt.ctprintf(...)`.
+
+## Replay model packages
+
+A Replay game keeps its simulation in a package under `res://shared/` so headless
+tools and tests can import it without Godot. `//gd:replay_model`, among the
+leading comments of one of its files, marks that package. The names `World`,
+`Control`, `Action`, `Event`, `SEATS`, `step` (or `step_view`) and `action` are the
+model. When a script module imports the package, the build writes
+`replay_model.gen.odin` into it; `scriptgen -replay-model <dir>` writes it alone and
+`scriptgen -replay-model -check <dir>` reports a stale file. The generated file
+imports only `godot:replay`, `godot:replay/net` and `godot:replay/schema`.
+
+| Declaration | Generated |
+| --- | --- |
+| `replay:"range=min:max"` on an integer or float field, or a fixed array of them | An inclusive range test in the matching validator. Bounds are numbers or names of package constants with a number value; NaN is outside every float range. |
+| An enum field | A test that the value is a declared member. |
+| An `r.Seats` or `r.Seat` field | No seat at or above `SEATS`; a seat may also be `r.NO_SEAT`. |
+| An `r.Pool(T, N)` field | `r.pool_valid`, then the rules of `T` for each live value. |
+| A nested struct or fixed array, from any package | Its fields are walked. `bool` fields need nothing. |
+| `replay:"unchecked"` | The field is skipped. A union, pointer, slice, map, string or other type the generator cannot check requires it. |
+| `replay:"authority"` | The schema keeps the field on the authority. Clients hold their own value there, so the validators skip it and a `range=` beside it is refused. |
+| `world_invariant :: proc(w: World) -> bool`, `control_invariant :: proc(c: Control) -> bool`, `action_invariant :: proc(a: Action) -> bool` | Optional, one per type: the matching validator returns the hook's result after the field rules. Several rules are helpers the hook calls. |
+| `replay:"content"` on a field of `World` | `content(world: World) -> u64`, a `schema.digest` of every tagged field, encoded depth-first in declaration order (integers, enums and bit sets little-endian at their width, floats as IEEE bits, bools as one byte), seeded from the package name and the World and content layouts. |
+| Always | `Model`, `Net_Event`, `hold` (the identity), `model_callbacks()` (the table of every model callback the package defines) and `model()`. |
+
+The options of one tag are comma-separated, for example
+`replay:"authority,content"`. A name the package declares itself is not
+generated, and the generated file's header lists it; a package that sets model policies writes `model` from
+`model_callbacks()`. An unknown `replay:` option, a tag on a type it cannot apply
+to, a range outside the field type's limits, an invariant hook with another
+signature, a hook or range that a hand-written validator would ignore, and
+a marker package without `World`, `Control`, `Action`, `Event`, `SEATS` or `step`
+stop the build with the file and line. [Connect a Godot
+session](replay/godot.md#generated-model) walks through the starter's model.
 
 ## Building
 

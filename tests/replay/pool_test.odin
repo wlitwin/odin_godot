@@ -173,3 +173,26 @@ pool_each_visits_an_insert_only_when_its_slot_is_after_the_current_one :: proc(t
     testing.expect_value(t, reused_seen[2], i32(2))
     testing.expect_value(t, reused.values[1].value, i32(9))
 }
+
+@(test)
+pool_valid_requires_a_matching_count_and_live_generations :: proc(t: ^testing.T) {
+    pool: r.Pool(Counter, 4)
+    testing.expect(t, r.pool_valid(pool))
+    ids := pool_test_fill(&pool, {1, 2, 3})
+    testing.expect(t, r.pool_valid(pool))
+    r.pool_remove(&pool, ids[1])
+    testing.expect(t, r.pool_valid(pool))
+
+    counted := pool
+    counted.count = 3
+    testing.expect(t, !r.pool_valid(counted))
+
+    unborn := pool
+    unborn.generations[0] = 0
+    testing.expect(t, !r.pool_valid(unborn))
+
+    revived := pool
+    revived.alive[1] = true
+    revived.count += 1
+    testing.expect(t, r.pool_valid(revived), "a retired slot keeps its generation")
+}

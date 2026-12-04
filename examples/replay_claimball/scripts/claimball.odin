@@ -21,9 +21,9 @@ import scenegd "godot:replay/godot/scene"
 import shellgd "godot:replay/godot/shell"
 
 // This game's Godot-facing Replay instantiations.
-Session :: rgd.Session(game.World, game.Controls, game.Action, game.Event, game.SEATS)
-Room :: rgd.Room(game.World, game.Controls, game.Action, game.Event, game.SEATS)
-Shell :: shellgd.Shell(game.World, game.Controls, game.Action, game.Event, game.SEATS)
+Session :: rgd.Session(game.World, game.Control, game.Action, game.Event, game.SEATS)
+Room :: rgd.Room(game.World, game.Control, game.Action, game.Event, game.SEATS)
+Shell :: shellgd.Shell(game.World, game.Control, game.Action, game.Event, game.SEATS)
 
 // The lobby around the session: RCB_* launch settings, the player profile,
 // invite parties and browser saves (see replay/godot/shell).
@@ -211,8 +211,8 @@ install_controls :: proc() {
     inputgd.bind_key("rcb_spike", .E)
 }
 
-sample :: proc(self: ^ReplayClaimball, w: game.World, seat: r.Seat) -> game.Controls {
-    c: game.Controls
+sample :: proc(self: ^ReplayClaimball, w: game.World, seat: r.Seat) -> game.Control {
+    c: game.Control
 
     if !w.started || seat == r.NO_SEAT || self.keyboard_captured {
         return c

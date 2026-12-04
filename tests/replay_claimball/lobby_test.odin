@@ -17,7 +17,7 @@ manual_start_reads_boundary_roster_without_predicting_outsiders :: proc(t: ^test
     }
     game.step(&w, {}, {0, 1, 2}, {}, &ctx)
     testing.expect(t, !w.started && game.state_valid(w))
-    controls: [game.SEATS]game.Controls
+    controls: [game.SEATS]game.Control
     controls[0] = {
         move    = {1, 0},
         buttons = game.KICK,

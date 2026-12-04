@@ -94,13 +94,13 @@ old_life_action_context_is_refused_without_spending_or_moving :: proc(t: ^testin
     game.reset_player(&w, 0, &ctx)
     w.players[0].connected = true
     before := w
-    testing.expect(t, !game.act(&w, 0, action, &ctx) && reflect.equal(w, before))
+    testing.expect(t, !game.action(&w, 0, action, &ctx) && reflect.equal(w, before))
     action.origin.scope = o.scope(w.avatars[0])
     action.origin.scope.epoch += 1
-    testing.expect(t, !game.act(&w, 0, action, &ctx) && reflect.equal(w, before))
+    testing.expect(t, !game.action(&w, 0, action, &ctx) && reflect.equal(w, before))
     action.origin.scope = o.scope(w.avatars[0])
     action.origin.scope.key.index = 1
-    testing.expect(t, !game.act(&w, 0, action, &ctx) && reflect.equal(w, before))
+    testing.expect(t, !game.action(&w, 0, action, &ctx) && reflect.equal(w, before))
     action.origin_kind = .Accepted_Pose
     testing.expect(t, !game.action_valid(action))
 }

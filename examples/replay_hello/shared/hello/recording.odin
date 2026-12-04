@@ -12,7 +12,7 @@ RECORDING_CONTEXT :: d.Recording_Context {
 
 recording_input_valid :: proc(input: Input) -> bool {
     for control in input.players {
-        if !network_controls_valid(control) {
+        if !control_valid(control) {
             return false
         }
     }
@@ -21,5 +21,5 @@ recording_input_valid :: proc(input: Input) -> bool {
 }
 
 recording_model :: proc() -> d.Recording_Model(World, Input, Event) {
-    return {step = step, state_valid = network_state_valid, input_valid = recording_input_valid}
+    return {step = timeline_step, state_valid = state_valid, input_valid = recording_input_valid}
 }

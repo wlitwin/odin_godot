@@ -29,8 +29,9 @@ needs_origin :: proc(verb: base.Verb) -> bool {
     return verb == .Take || verb == .Door || verb == .Grab || verb == .Throw || verb == .Revive || verb == .Carry
 }
 
-action_valid :: proc(a: Action) -> bool {
-    if !base.action_valid(command(a)) || a.origin_kind > .Owner_Pose {
+// The base cave's action rules, then an origin that matches its kind.
+action_invariant :: proc(a: Action) -> bool {
+    if !base.action_valid(command(a)) {
         return false
     }
 

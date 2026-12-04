@@ -6,34 +6,25 @@ This guide assumes a fresh copy of the starter with working pickup audio and the
 
 ## Put shared ownership in the World
 
-Use `keys = 1` and `opened_by = r.NO_SEAT` to represent a locked door. When it opens, `keys` becomes zero and `opened_by` records the winning `r.Seat`. Both values live in the same restorable World as player positions, so the reach check uses the position for the tick being simulated. The framework only calls `action` with one of the game's seats, counted from 0, so the seat indexes `positions` directly. The shared rule rejects requests when the seat is not connected, the player is outside pickup reach, or the key has already been spent. `state_valid` accepts a stored opener only when it is `r.NO_SEAT` or one of the game's seats.
+Use `keys = 1` and `opened_by = r.NO_SEAT` to represent a locked door. When it opens, `keys` becomes zero and `opened_by` records the winning `r.Seat`. Both values live in the same restorable World as player positions, so the reach check uses the position for the tick being simulated. The framework only calls `action` with one of the game's seats, counted from 0, so the seat indexes `positions` directly. The shared rule rejects requests when the seat is not connected, the player is outside pickup reach, or the key has already been spent. The validators are generated from these declarations when you rebuild: the `replay:"range=0:1"` tag bounds `keys`, the generated `state_valid` accepts a stored opener only when it is `r.NO_SEAT` or one of the game's seats, and `world_invariant`, which the generated `state_valid` calls after the field checks, now also ties the key to the opener.
 
-Give unlock its own action bit. `a.take != a.unlock` accepts exactly one of the two operations. Give the door occurrence its own event key, `DOOR_KEY`, because the coin already uses `PICKUP_KEY`. Naming the `source` and `key` arguments of `r.emit` keeps the two occurrences readable. A change of winner can now revise or cancel the appropriate presentation. The updated content identity makes the new mechanic explicit when builds meet.
+Give unlock its own action bit. Changing `action_invariant` to `a.take != a.unlock` makes the generated `action_valid` accept exactly one of the two operations. Give the door occurrence its own event key, `DOOR_KEY`, because the coin already uses `PICKUP_KEY`. Naming the `source` and `key` arguments of `r.emit` keeps the two occurrences readable. A change of winner can now revise or cancel the appropriate presentation. The generated content identity is seeded from the World's layout, so builds with and without the door refuse each other.
 
 **Edits to `shared/game/game.odin`**
 
 ```diff
 --- a/shared/game/game.odin
 +++ b/shared/game/game.odin
-@@ -5,7 +5,7 @@
- import schema "godot:replay/schema"
- 
- SEATS :: 2
--CONTENT :: u64(0x52504c5354415254)
-+CONTENT :: u64(0x52444f4f525f3031)
- 
- Pickup_Rules :: struct {
-     reach: i32,
-@@ -31,6 +31,8 @@
-     coins:     u8,
-     bags:      [SEATS]u8,
-     pickup:    Pickup_Rules,
-+    keys:      u8,
+@@ -19,6 +19,8 @@
+     coins:     u8 `replay:"range=0:1"`,
+     bags:      [SEATS]u8 `replay:"range=0:1"`,
+     pickup:    Pickup_Rules `replay:"content"`,
++    keys:      u8 `replay:"range=0:1"`,
 +    opened_by: r.Seat,
  }
  
  Control :: struct {
-@@ -38,11 +40,12 @@
+@@ -26,19 +28,24 @@
  }
  
  Action :: struct {
@@ -46,8 +37,7 @@ Give unlock its own action bit. `a.take != a.unlock` accepts exactly one of the 
 +    door: bool,
  }
  
- // This game's Replay instantiations. The Godot-facing ones live in scripts/.
-@@ -53,8 +56,12 @@
+ // Event key of a pickup. The taking seat is the event source, and one accepted
  // action takes at most one coin.
  PICKUP_KEY :: 1
  
@@ -60,8 +50,8 @@ Give unlock its own action bit. `a.take != a.unlock` accepts exactly one of the 
 +    return {positions = {220, 420}, coins = 1, keys = 1, opened_by = r.NO_SEAT, pickup = pickup}
  }
  
- model :: proc() -> Model {
-@@ -78,13 +85,22 @@
+ step :: proc(w: ^World, inputs: [SEATS]Control, joins, leaves: r.Seats, ctx: ^r.Step(Event)) {
+@@ -51,22 +58,32 @@
  }
  
  action :: proc(w: ^World, seat: r.Seat, value: Action, ctx: ^r.Step(Event)) -> bool {
@@ -85,24 +75,26 @@ Give unlock its own action bit. `a.take != a.unlock` accepts exactly one of the 
      return true
  }
  
-@@ -93,7 +109,7 @@
- }
- 
- action_valid :: proc(a: Action) -> bool {
+-// An action is one request: the pickup.
++// An action is one request: the pickup or the door.
+ action_invariant :: proc(a: Action) -> bool {
 -    return a.take
 +    return a.take != a.unlock
  }
  
- hold :: proc(c: Control) -> Control {
-@@ -105,6 +121,8 @@
-         return false
-     }
- 
-+    if w.opened_by < r.NO_SEAT || w.opened_by >= SEATS || w.keys != u8(w.opened_by == r.NO_SEAT) {return false}
-+
+-// The one coin is either on the board or in one bag.
++// The one coin is either on the board or in one bag, and the key is spent
++// exactly when a seat has opened the door.
+ world_invariant :: proc(w: World) -> bool {
      total := u32(w.coins)
  
-     for p, i in w.positions {
+@@ -74,5 +91,5 @@
+         total += u32(bag)
+     }
+ 
+-    return total == 1
++    return total == 1 && w.keys == u8(w.opened_by == r.NO_SEAT)
+ }
 ```
 
 ## Connect Up and expose the result

@@ -469,6 +469,29 @@ append_text :: proc(s: ^Schema, value: string) {
     }
 }
 
+// A `replay:"…"` field tag holds comma-separated options. `authority` keeps the
+// field on the authority. `range=min:max`, `content` and `unchecked` are rules
+// for the model validators scriptgen generates; the schema accepts and ignores
+// them. Any other option is refused.
+@(private)
+tag_options :: proc(tag: string) -> (authority, known: bool) {
+    rest := tag
+
+    for option in strings.split_iterator(&rest, ",") {
+        value := strings.trim_space(option)
+
+        switch {
+        case value == "authority":
+            authority = true
+        case value == "content", value == "unchecked", strings.has_prefix(value, "range="):
+        case:
+            return false, false
+        }
+    }
+
+    return authority, true
+}
+
 @(private)
 mask_for :: proc(width: int) -> u64 {
     return width == 8 ? max(u64) : (u64(1) << uint(width * 8)) - 1
@@ -639,9 +662,9 @@ walk :: proc(
             private := hidden
 
             if tag, tagged := reflect.struct_tag_lookup(reflect.Struct_Tag(value.tags[i]), "replay"); tagged {
-                if tag != "authority" {
+                if authority, known := tag_options(tag); !known {
                     fail(s, .Invalid_Tag, child_path)
-                } else {
+                } else if authority {
                     private = true
                 }
             }

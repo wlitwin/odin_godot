@@ -1,3 +1,4 @@
+//gd:replay_model
 package claimball_pitch
 
 import r "godot:replay"
@@ -56,9 +57,9 @@ World :: struct {
     min_players, goals_to, seat_offset: u8,
 }
 
-Controls :: struct {
-    move:    [2]i8,
-    buttons: u8,
+Control :: struct {
+    move:    [2]i8 `replay:"range=-1:1"`,
+    buttons: u8 `replay:"range=0:1"`, // KICK
 }
 
 Action :: struct {
@@ -100,35 +101,29 @@ initial :: proc(dedicated := false, min_players: u8 = 1, goals_to: u8 = 3, manua
     return w
 }
 
-// This game's engine-free Replay instantiations. The Godot-facing ones are
-// declared beside the main script in scripts/.
-Model :: net.Model(World, Controls, Action, Event, SEATS)
-Checkpoint :: net.Checkpoint(World, Controls, Action, SEATS)
-Net_Event :: net.Net_Event(Event)
+// This game's other engine-free Replay instantiation. Model and Net_Event are
+// generated beside the validators in replay_model.gen.odin; the Godot-facing
+// ones are declared beside the main script in scripts/.
+Checkpoint :: net.Checkpoint(World, Control, Action, SEATS)
 
 model :: proc() -> Model {
-    return {
-        group = {id = 1, project = project, valid = group_valid},
-        step = step,
-        action = action,
-        reset_player = reset_player,
-        control_valid = control_valid,
-        state_valid = state_valid,
-        action_valid = action_valid,
-        hold = proc(c: Controls) -> Controls {
-            return c
-        },
-        event_owner = proc(e: Event) -> r.Seat {
-            return e.seat
-        },
+    m := model_callbacks()
+    m.group = {
+        id      = 1,
+        project = project,
+        valid   = group_valid,
     }
+    return m
 }
 
-control_valid :: proc(c: Controls) -> bool {
-    return c.move[0] >= -1 && c.move[0] <= 1 && c.move[1] >= -1 && c.move[1] <= 1 && c.buttons & ~KICK == 0
+// Every event belongs to the seat that caused it.
+event_owner :: proc(e: Event) -> r.Seat {
+    return e.seat
 }
 
-state_valid :: proc(w: World) -> bool {
+// The whole World holds no group projection. Its rules are in rules_valid,
+// which the projected group validator applies too.
+world_invariant :: proc(w: World) -> bool {
     return w.group_seat == r.NO_SEAT && !w.outside.valid && rules_valid(w)
 }
 
@@ -260,7 +255,8 @@ leader :: proc(w: ^World) -> r.Seat {
     return r.NO_SEAT
 }
 
-action_valid :: proc(a: Action) -> bool {
+// An action does one thing: spikes, starts, names the player or restarts a round.
+action_invariant :: proc(a: Action) -> bool {
     return(
         int(a.spike) + int(a.start) + int(a.name.length > 0) + int(a.restart_round > 0) == 1 &&
         lb.name_valid(a.name) \

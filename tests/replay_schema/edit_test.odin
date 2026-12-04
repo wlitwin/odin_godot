@@ -14,12 +14,8 @@ hello_editor_enforces_pool_invariants :: proc(t: ^testing.T) {
     before := value
     index, ok := sc.field_index(&s, "$.actors.count")
     testing.expect(t, ok)
-    testing.expect(t, game.network_state_valid(value))
-    testing.expect_value(
-        t,
-        sc.edit_scalar(&s, &value, index, "99", game.network_state_valid).error,
-        sc.Edit_Error.Model,
-    )
+    testing.expect(t, game.state_valid(value))
+    testing.expect_value(t, sc.edit_scalar(&s, &value, index, "99", game.state_valid).error, sc.Edit_Error.Model)
     testing.expect(t, reflect.equal(value, before))
 }
 

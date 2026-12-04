@@ -20,7 +20,7 @@ import transportgd "godot:replay/godot/transport"
     delete(text)
     sc.destroy(&s)
     tl: game.Timeline
-    r.init(&tl, frame, game.step)
+    r.init(&tl, frame, game.timeline_step)
     r.advance(&tl, game.Input{})
     r.correct(&tl, frame, nil)
     r.reset_checkpoint(&tl, frame, 2)

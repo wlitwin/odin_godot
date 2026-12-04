@@ -30,7 +30,7 @@ main :: proc() {
     // Read-only imported checkpoint has no actors; rendering/branching must cope.
     d.recording_destroy(&recording)
     tl: game.Timeline
-    r.init(&tl, r.Frame(game.World){tick = 900}, game.step)
+    r.init(&tl, r.Frame(game.World){tick = 900}, game.timeline_step)
     defer r.destroy(&tl)
     assert(d.recording_capture(&recording, &tl, game.RECORDING_CONTEXT).error == .None)
     empty, empty_error := d.recording_encode(&recording)

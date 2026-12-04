@@ -13,8 +13,8 @@ import game "../../examples/replay_hello/shared/hello"
 Hello_Fixture :: struct {
     network:   tr.Memory,
     endpoints: [3]tr.Memory_Endpoint,
-    server:    net.Server(game.World, game.Controls, game.Action, game.Event, 2),
-    clients:   [2]net.Client(game.World, game.Controls, game.Action, game.Event, 2),
+    server:    net.Server(game.World, game.Control, game.Action, game.Event, 2),
+    clients:   [2]net.Client(game.World, game.Control, game.Action, game.Event, 2),
     clock:     u64,
 }
 
@@ -33,7 +33,7 @@ hello_fixture_init :: proc(
 
     cfg := net.DEFAULT_CONFIG
     cfg.delta_snapshots, cfg.egress_bytes_per_second = compressed, rate
-    model := game.network_model()
+    model := game.model()
     model.action_timing = action_timing
     assert(
         net.server_init(&f.server, r.Frame(game.World){}, model, tr.memory_transport(&f.endpoints[0]), cfg) == .None,
@@ -74,7 +74,7 @@ hello_fixture_step :: proc(f: ^Hello_Fixture, move: bool = false) {
 
     for &client in f.clients {
         if client.phase == .Running {
-            control: game.Controls
+            control: game.Control
 
             if move {
                 control.move[0] = 1

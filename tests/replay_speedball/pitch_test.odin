@@ -57,7 +57,7 @@ motion_bounce_speed_cap_and_goal_crossing_match_authored_order :: proc(t: ^testi
 simultaneous_opposed_kicks_share_one_world_and_exact_cooldown :: proc(t: ^testing.T) {
     w := ready_world()
     w.players[0].motion.position, w.players[1].motion.position = {300, 180}, {340, 180}
-    input: [game.SEATS]game.Controls
+    input: [game.SEATS]game.Control
     input[0].buttons, input[1].buttons = game.KICK, game.KICK
     storage: [32]r.Occurrence(game.Event)
     ctx := r.Step(game.Event) {
@@ -90,7 +90,7 @@ simultaneous_opposed_kicks_share_one_world_and_exact_cooldown :: proc(t: ^testin
     testing.expect_value(t, w.kicks, u32(4))
 }
 
-local_step :: proc(w: ^game.World, c: [game.SEATS]game.Controls, ctx: ^r.Step(game.Event)) {
+local_step :: proc(w: ^game.World, c: [game.SEATS]game.Control, ctx: ^r.Step(game.Event)) {
     game.step(w, c, {}, {}, ctx)
 }
 
@@ -99,26 +99,26 @@ revoking_a_predicted_kick_rewinds_goal_score_reset_and_cooldown :: proc(t: ^test
     w := ready_world()
     w.ball.motion.position = {610, 180}
     w.players[0].motion.position = {590, 180}
-    a, b: r.Timeline(game.World, [game.SEATS]game.Controls, game.Event)
+    a, b: r.Timeline(game.World, [game.SEATS]game.Control, game.Event)
     defer r.destroy(&a)
     defer r.destroy(&b)
     r.init(&a, r.Frame(game.World){state = w}, local_step)
     r.init(&b, r.Frame(game.World){state = w}, local_step)
 
     for tick in 1 ..= 10 {
-        c: [game.SEATS]game.Controls
+        c: [game.SEATS]game.Control
 
         if tick == 1 {
             c[0].buttons = game.KICK
         }
 
         testing.expect_value(t, r.advance(&a, c).error, r.Error.None)
-        testing.expect_value(t, r.advance(&b, [game.SEATS]game.Controls{}).error, r.Error.None)
+        testing.expect_value(t, r.advance(&b, [game.SEATS]game.Control{}).error, r.Error.None)
     }
 
     predicted, _ := r.current(&a)
     testing.expect_value(t, predicted.state.score.winner, u8(1))
-    testing.expect_value(t, r.revise_input(&a, 1, [game.SEATS]game.Controls{}).error, r.Error.None)
+    testing.expect_value(t, r.revise_input(&a, 1, [game.SEATS]game.Control{}).error, r.Error.None)
     revised, _ := r.current(&a)
     reference, _ := r.current(&b)
     testing.expect(t, reflect.equal(revised, reference))
@@ -133,7 +133,7 @@ spike_uses_authoritative_reach_and_two_queued_commands_settle_once :: proc(t: ^t
     ctx := r.Step(game.Event){}
     testing.expect(t, !game.spike(&w, 0, {spike = true}, &ctx))
     testing.expect_value(t, w.spikes, u32(0))
-    s: net.Server(game.World, game.Controls, game.Action, game.Event, game.SEATS)
+    s: net.Server(game.World, game.Control, game.Action, game.Event, game.SEATS)
     defer net.server_destroy(&s)
     w.players[0].motion.position = {350, 180}
     net.server_init(&s, r.Frame(game.World){state = w}, game.model(), {}, host_seat = 0)

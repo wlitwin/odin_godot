@@ -6,7 +6,7 @@ import v "godot:replay/view"
 import p "godot:replay/play"
 import lb "godot:replay/lobby"
 
-act :: proc(w: ^World, seat: r.Seat, action: Action, ctx: ^r.Step(Event)) -> bool {
+action :: proc(w: ^World, seat: r.Seat, action: Action, ctx: ^r.Step(Event)) -> bool {
     return act_at(w, seat, action, w.players[seat].position, ctx)
 }
 

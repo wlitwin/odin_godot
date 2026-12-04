@@ -62,7 +62,11 @@ fingerprint alone cannot detect changes to game rules.
 
 `DEFAULT_OPTIONS` describes a complete authority value. To construct a public
 projection, copy those options and set `projection = .Public`. Fields under
-`replay:"authority"` are omitted from its payload. Public decode preserves those
+`replay:"authority"` are omitted from its payload. The tag holds comma-separated
+options: `authority` is the schema's; `range=min:max`, `content` and
+`unchecked` are rules for the validators generated in a `//gd:replay_model`
+package, which the schema accepts without changing the fingerprint. Any other
+option fails with `Invalid_Tag`. Public decode preserves those
 excluded fields in the supplied destination value. The entire declared type is
 still checked for portable checkpoint compatibility.
 

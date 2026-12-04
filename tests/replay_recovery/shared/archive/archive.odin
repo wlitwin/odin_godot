@@ -36,7 +36,7 @@ step :: proc(w: ^World, controls: [SEATS]Control, joins, leaves: r.Seats, ctx: ^
 }
 
 action :: proc(w: ^World, seat: r.Seat, a: Action, ctx: ^r.Step(Event)) -> bool {
-    return cave.act(&w.cave, seat, a, ctx)
+    return cave.action(&w.cave, seat, a, ctx)
 }
 
 reset_player :: proc(w: ^World, seat: r.Seat, ctx: ^r.Step(Event)) {

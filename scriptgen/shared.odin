@@ -23,7 +23,9 @@ package scriptgen
 //     `@(thread_local)`) and no `@(static)` locals — those are the per-dll copies;
 //   * no `@(init)` / `@(fini)` — they would run once PER DLL;
 //   * no `//gd:` markers and no `@(gd_*)` procs — scripts are attachable classes
-//     and belong to a module; shared/ is engine-agnostic vocabulary;
+//     and belong to a module; shared/ is engine-agnostic vocabulary. The one
+//     exception is `//gd:replay_model`, which marks a Replay game's model package
+//     (see replay_model.odin);
 //   * imports: collections (godot:/core:/base:/vendor:) and other packages under
 //     shared/ ONLY. A shared package importing a MODULE is the forked-globals
 //     hazard verbatim — that module package would be linked into every dll that
@@ -239,6 +241,13 @@ verify_shared_file :: proc(path, src: string, queue: ^[dynamic]string) {
             t := strings.trim_space(l)
 
             if !strings.has_prefix(t, "//gd:") {
+                continue
+            }
+
+            // The one marker a shared package may carry: it names the package that
+            // holds a Replay game's model, whose validators scriptgen generates
+            // (replay_model.odin). It declares no script class.
+            if t == REPLAY_MODEL_MARKER {
                 continue
             }
 

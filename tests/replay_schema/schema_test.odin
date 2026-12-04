@@ -266,6 +266,44 @@ unsafe_or_ambiguous_types_report_the_field_path :: proc(t: ^testing.T) {
         })
     testing.expect_value(t, bad.error, sc.Error.Invalid_Tag)
     sc.destroy(&s)
+    bad = sc.init(&s, struct {
+            field: u32 `replay:"authority,typo"`,
+        })
+    testing.expect_value(t, bad.error, sc.Error.Invalid_Tag)
+    sc.destroy(&s)
+
+    // The model generator's options share the tag; the schema ignores them, so
+    // they leave the fingerprint alone, while `authority` still hides a field.
+    Plain :: struct {
+        a: u32,
+        b: [2]i8,
+        c: u8,
+    }
+
+    Ruled :: struct {
+        a: u32 `replay:"range=1:9"`,
+        b: [2]i8 `replay:"range=-1:1, unchecked"`,
+        c: u8 `replay:"content"`,
+    }
+
+    plain, ruled: sc.Schema
+    testing.expect_value(t, sc.init(&plain, Plain).error, sc.Error.None)
+    testing.expect_value(t, sc.init(&ruled, Ruled).error, sc.Error.None)
+    testing.expect_value(t, ruled.fingerprint, plain.fingerprint)
+    sc.destroy(&plain)
+    sc.destroy(&ruled)
+    public := sc.DEFAULT_OPTIONS
+    public.projection = .Public
+
+    Hidden :: struct {
+        a: u32 `replay:"authority,range=1:9"`,
+        c: u8,
+    }
+
+    hidden: sc.Schema
+    testing.expect_value(t, sc.init(&hidden, Hidden, public).error, sc.Error.None)
+    testing.expect_value(t, hidden.wire_size, 1)
+    sc.destroy(&hidden)
     options := sc.DEFAULT_OPTIONS
     options.max_fields = 2
     testing.expect_value(t, sc.init(&s, [3]u8, options).error, sc.Error.Limit)

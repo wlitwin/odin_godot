@@ -29,9 +29,9 @@ reset_player :: proc(w: ^World, seat: r.Seat, ctx: ^r.Step(Event)) {
     }
 }
 
-step :: proc(
+step_view :: proc(
     w: ^World,
-    controls: [SEATS]Controls,
+    controls: [SEATS]Control,
     views: [SEATS]net.View_Time,
     joins, leaves: r.Seats,
     ctx: ^r.Step(Event),
@@ -371,7 +371,7 @@ step_bullets :: proc(w: ^World, ctx: ^r.Step(Event)) {
     }
 }
 
-buy :: proc(w: ^World, seat: r.Seat, action: Action, ctx: ^r.Step(Event)) -> bool {
+action :: proc(w: ^World, seat: r.Seat, action: Action, ctx: ^r.Step(Event)) -> bool {
     if !action_valid(action) || !w.players[seat].connected {
         return false
     }

@@ -1,3 +1,4 @@
+//gd:replay_model
 package pitch
 
 import r "godot:replay"
@@ -26,36 +27,39 @@ KICK :: u8(1)
 Player :: struct {
     initialized, connected, named: bool,
     motion:                        p.Motion2,
-    kick_cd:                       u16,
+    kick_cd:                       u16 `replay:"range=0:KICK_CD"`,
     team:                          u8,
 }
 
 Ball :: struct {
     motion: p.Motion2,
-    hold:   u16,
+    hold:   u16 `replay:"range=0:KICKOFF_HOLD"`,
     reset:  u32,
 }
 
 Score :: struct {
-    left, right, winner: u8,
+    left, right: u8,
+    winner:      u8 `replay:"range=0:2"`,
 }
 
 World :: struct {
-    players:                            [SEATS]Player,
-    names:                              [SEATS]lb.Name,
-    manual_start:                       bool,
-    ball:                               Ball,
-    score:                              Score,
-    clock:                              u64,
-    round:                              u32,
-    kicks, spikes, contacts:            u32,
-    started:                            bool,
-    min_players, goals_to, seat_offset: u8,
+    players:                 [SEATS]Player,
+    names:                   [SEATS]lb.Name,
+    manual_start:            bool,
+    ball:                    Ball,
+    score:                   Score,
+    clock:                   u64,
+    round:                   u32,
+    kicks, spikes, contacts: u32,
+    started:                 bool,
+    min_players:             u8 `replay:"range=1:SEATS"`,
+    goals_to:                u8 `replay:"range=1:255"`,
+    seat_offset:             u8 `replay:"range=0:1"`,
 }
 
-Controls :: struct {
-    move:    [2]i8,
-    buttons: u8,
+Control :: struct {
+    move:    [2]i8 `replay:"range=-1:1"`,
+    buttons: u8 `replay:"range=0:1"`, // KICK
 }
 
 Action :: struct {
@@ -95,54 +99,26 @@ initial :: proc(dedicated := false, min_players: u8 = 1, goals_to: u8 = 3, manua
     return w
 }
 
-// This game's engine-free Replay instantiations. The Godot-facing ones are
-// declared beside the main script in scripts/.
-Model :: net.Model(World, Controls, Action, Event, SEATS)
-Checkpoint :: net.Checkpoint(World, Controls, Action, SEATS)
-Net_Event :: net.Net_Event(Event)
+// This game's other engine-free Replay instantiation. Model and Net_Event are
+// generated beside the validators in replay_model.gen.odin; the Godot-facing
+// ones are declared beside the main script in scripts/.
+Checkpoint :: net.Checkpoint(World, Control, Action, SEATS)
 
-model :: proc() -> Model {
-    return {
-        step = step,
-        action = action,
-        reset_player = reset_player,
-        control_valid = control_valid,
-        state_valid = state_valid,
-        action_valid = action_valid,
-        hold = proc(c: Controls) -> Controls {
-            return c
-        },
-        event_owner = proc(e: Event) -> r.Seat {
-            return e.seat
-        },
-    }
+// Every event belongs to the seat that caused it.
+event_owner :: proc(e: Event) -> r.Seat {
+    return e.seat
 }
 
-control_valid :: proc(c: Controls) -> bool {
-    return c.move[0] >= -1 && c.move[0] <= 1 && c.move[1] >= -1 && c.move[1] <= 1 && c.buttons & ~KICK == 0
-}
-
-state_valid :: proc(w: World) -> bool {
+// The rules the field tags cannot state: names, the round, the score against
+// its target and the players' teams.
+world_invariant :: proc(w: World) -> bool {
     for name in w.names {
         if !lb.name_valid(name, false) {
             return false
         }
     }
 
-    if w.round == 0 {
-        return false
-    }
-
-    if w.manual_start && w.seat_offset != 0 {
-        return false
-    }
-
-    if w.min_players < 1 ||
-       w.min_players > SEATS ||
-       w.goals_to < 1 ||
-       w.seat_offset > 1 ||
-       w.ball.hold > KICKOFF_HOLD ||
-       w.score.winner > 2 {
+    if w.round == 0 || (w.manual_start && w.seat_offset != 0) {
         return false
     }
 
@@ -160,9 +136,7 @@ state_valid :: proc(w: World) -> bool {
     }
 
     for player, i in w.players {
-        if player.kick_cd > KICK_CD ||
-           (player.connected && !player.initialized) ||
-           (player.initialized && player.team != team(w, r.Seat(i))) {
+        if (player.connected && !player.initialized) || (player.initialized && player.team != team(w, r.Seat(i))) {
             return false
         }
     }
@@ -192,7 +166,8 @@ reset_player :: proc(w: ^World, seat: r.Seat, ctx: ^r.Step(Event)) {
     }
 }
 
-action_valid :: proc(a: Action) -> bool {
+// An action does one thing: spikes, starts, names the player or restarts a round.
+action_invariant :: proc(a: Action) -> bool {
     count := int(a.spike) + int(a.start) + int(a.name.length > 0) + int(a.restart_round > 0)
     return count == 1 && lb.name_valid(a.name)
 }

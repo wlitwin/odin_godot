@@ -11,7 +11,7 @@ main :: proc() {
     bytes, read := os.read_entire_file(os.args[1], context.allocator)
     assert(read == nil)
     defer delete(bytes)
-    cp: net.Checkpoint(game.World, game.Controls, game.Action, game.SEATS)
+    cp: net.Checkpoint(game.World, game.Control, game.Action, game.SEATS)
     defer net.checkpoint_destroy(&cp)
     assert(net.checkpoint_decode(&cp, bytes, game.model(), game.CONTENT) == .None)
     w := &cp.frame.state
@@ -46,7 +46,7 @@ main :: proc() {
         data, e := os.read_entire_file(path, context.allocator)
         assert(e == nil)
         defer delete(data)
-        check: net.Checkpoint(game.World, game.Controls, game.Action, game.SEATS)
+        check: net.Checkpoint(game.World, game.Control, game.Action, game.SEATS)
         defer net.checkpoint_destroy(&check)
         assert(net.checkpoint_decode(&check, data, game.model(), game.CONTENT) == .None)
     }
