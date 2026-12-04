@@ -126,7 +126,7 @@ step :: proc(w: ^World, inputs: [2]Input, ctx: ^r.Step(Event)) {
                 f.life += 1
                 f.hp, f.respawn, f.velocity = 3, 0, {}
                 f.position = {i == 0 ? d.Fixed(260 * 256) : d.Fixed(380 * 256), 300 * 256}
-                r.emit(ctx, u64(i + 1), 4, Event{.Respawn, u8(i), f.life, f.position})
+                r.emit(ctx, r.seat_source(r.Seat(i)), 4, Event{.Respawn, u8(i), f.life, f.position})
             }
 
             continue
@@ -190,7 +190,7 @@ step :: proc(w: ^World, inputs: [2]Input, ctx: ^r.Step(Event)) {
                 return
             }
 
-            r.emit(ctx, u64(i + 1), 1, Event{.Shot, u8(i), w.shots, position})
+            r.emit(ctx, r.seat_source(r.Seat(i)), 1, Event{.Shot, u8(i), w.shots, position})
         }
     }
 
@@ -247,7 +247,7 @@ step :: proc(w: ^World, inputs: [2]Input, ctx: ^r.Step(Event)) {
 
                 w.kills[winner] += 1
                 f.respawn = ctx.tick + 90 + r.rng_next(&w.rng) % 31
-                r.emit(ctx, u64(i + 1), 3, Event{.Death, u8(i), f.life, f.position})
+                r.emit(ctx, r.seat_source(r.Seat(i)), 3, Event{.Death, u8(i), f.life, f.position})
             }
         }
     }

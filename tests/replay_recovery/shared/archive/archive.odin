@@ -31,17 +31,16 @@ model :: proc() -> net.Model(World, Control, Action, Event, SEATS) {
     }
 }
 
-// The cave package still takes seat masks and seat numbers counted from 1.
 step :: proc(w: ^World, controls: [SEATS]Control, joins, leaves: r.Seats, ctx: ^r.Step(Event)) {
-    cave.step(&w.cave, controls, transmute(u64)joins, transmute(u64)leaves, ctx)
+    cave.step(&w.cave, controls, joins, leaves, ctx)
 }
 
 action :: proc(w: ^World, seat: r.Seat, a: Action, ctx: ^r.Step(Event)) -> bool {
-    return cave.act(&w.cave, u16(r.seat_number(seat)), a, ctx)
+    return cave.act(&w.cave, seat, a, ctx)
 }
 
 reset_player :: proc(w: ^World, seat: r.Seat, ctx: ^r.Step(Event)) {
-    cave.reset_player(&w.cave, u16(r.seat_number(seat)), ctx)
+    cave.reset_player(&w.cave, seat, ctx)
 }
 
 valid :: proc(w: World) -> bool {

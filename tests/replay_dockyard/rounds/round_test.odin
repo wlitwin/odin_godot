@@ -268,7 +268,7 @@ all_three_jobs_deliver_real_cargo_then_depart_and_retry :: proc(t: ^testing.T) {
             input: Batch
 
             for seat in 0 ..< 2 {
-                input.controls[seat] = game.suggest_control(state, poses, u16(seat + 1), &f.controllers[seat])
+                input.controls[seat] = game.suggest_control(state, poses, r.Seat(seat), &f.controllers[seat])
             }
 
             if !advance(t, f, input) {
@@ -533,7 +533,7 @@ deadline_is_150_seconds_and_invalid_pose_preserves_complete_publication :: proc(
 
     defer r.complete_checkpoint_destroy(&before)
     saved := f.model
-    f.model.step = proc(state: ^game.Game, _: [2]game.Control, _, _: u64, ctx: ^r.Step(game.Event)) {
+    f.model.step = proc(state: ^game.Game, _: [2]game.Control, _, _: r.Seats, ctx: ^r.Step(game.Event)) {
         pose := state.home[1]
         pose.position.x = math.nan_f32()
 

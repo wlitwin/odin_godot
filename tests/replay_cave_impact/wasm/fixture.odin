@@ -20,7 +20,7 @@ verify :: proc(bytes: []u8, model: net.Model($W, $C, $A, base.Event, base.SEATS)
     changed := false
 
     for &event in archive.events {
-        if event.value.kind == .Gameplay && event.value.value.kind == .Hit && event.value.value.seat == 0 {
+        if event.value.kind == .Gameplay && event.value.value.kind == .Hit && event.value.value.seat == r.NO_SEAT {
             event.value.value.amount += 1
             changed = true
             break
@@ -51,7 +51,7 @@ resume :: proc(bytes: []u8, model: net.Model($W, $C, $A, base.Event, base.SEATS)
             &cp,
             model,
             {},
-            {epoch = 2, local_seat = 1, retain_membership = true, preserve_pending = true},
+            {epoch = 2, host_seat = 0, retain_membership = true, preserve_pending = true},
         ) ==
         .None,
     )
@@ -64,7 +64,7 @@ resume :: proc(bytes: []u8, model: net.Model($W, $C, $A, base.Event, base.SEATS)
     hits := 0
 
     for e in events[:count] {
-        if e.value.kind == .Gameplay && e.value.value.kind == .Hit && e.value.value.seat == 0 {
+        if e.value.kind == .Gameplay && e.value.value.kind == .Hit && e.value.value.seat == r.NO_SEAT {
             hits += 1
             assert(e.id.key == u64(1) << 32 | 1)
         }

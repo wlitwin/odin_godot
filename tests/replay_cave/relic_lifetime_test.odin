@@ -23,7 +23,7 @@ relic_floor_world :: proc(carried: bool) -> cave.World {
 
     w.relic = {
         position = {200, 150},
-        carrier  = carried ? 1 : 0,
+        carrier  = carried ? 0 : r.NO_SEAT,
         version  = 7,
     }
     return w
@@ -33,12 +33,16 @@ relic_floor_world :: proc(carried: bool) -> cave.World {
 relic_initial_position_and_carried_floor_identity_match_original :: proc(t: ^testing.T) {
     initial := cave.initial()
     testing.expect_value(t, initial.relic.position, ([2]f32{120, 80}))
+    // Nobody carries the relic and no authority has been observed yet; seat 0 is a player.
+    testing.expect_value(t, initial.relic.carrier, r.NO_SEAT)
+    testing.expect_value(t, initial.authority_seat, r.NO_SEAT)
+    testing.expect(t, cave.state_valid(initial))
     w := relic_floor_world(true)
     events: [32]r.Occurrence(cave.Event)
     ctx := context_for(events[:], 101)
-    cave.step(&w, [cave.SEATS]cave.Control{}, 0, 0, &ctx)
+    cave.step(&w, [cave.SEATS]cave.Control{}, {}, {}, &ctx)
     testing.expect_value(t, w.depth, u8(2))
-    testing.expect_value(t, w.relic.carrier, u16(1))
+    testing.expect_value(t, w.relic.carrier, r.Seat(0))
     testing.expect_value(t, w.relic.version, u32(7))
     testing.expect_value(t, w.relic.position, w.players[0].position + ([2]f32{10, -12}))
     testing.expect(t, cave.state_valid(w))
@@ -50,18 +54,18 @@ resting_relic_survives_descent_and_restart_releases_without_repositioning :: pro
     before := w.relic
     events: [32]r.Occurrence(cave.Event)
     ctx := context_for(events[:], 101)
-    cave.step(&w, [cave.SEATS]cave.Control{}, 0, 0, &ctx)
+    cave.step(&w, [cave.SEATS]cave.Control{}, {}, {}, &ctx)
     testing.expect_value(t, w.depth, u8(2))
     testing.expect(t, reflect.equal(w.relic, before))
     w.won = true
-    testing.expect(t, cave.act(&w, 1, cave.Action{verb = .Lobby, lobby = {verb = .Restart}}, &ctx))
+    testing.expect(t, cave.act(&w, 0, cave.Action{verb = .Lobby, lobby = {verb = .Restart}}, &ctx))
     testing.expect(t, reflect.equal(w.relic, before))
     w.won = true
     w.depth = 2
-    w.relic.carrier = 1
+    w.relic.carrier = 0
     w.relic.position = {250, 150}
-    testing.expect(t, cave.act(&w, 1, cave.Action{verb = .Lobby, lobby = {verb = .Restart}}, &ctx))
-    testing.expect_value(t, w.relic.carrier, u16(0))
+    testing.expect(t, cave.act(&w, 0, cave.Action{verb = .Lobby, lobby = {verb = .Restart}}, &ctx))
+    testing.expect_value(t, w.relic.carrier, r.NO_SEAT)
     testing.expect_value(t, w.relic.position, ([2]f32{250, 150}))
     testing.expect_value(t, w.relic.version, u32(8))
 }
@@ -87,7 +91,7 @@ relic_descent_correction_restores_identity_position_and_events :: proc(t: ^testi
     a, _ := r.current(&left)
     b, _ := r.current(&right)
     testing.expect(t, reflect.equal(a, b))
-    testing.expect_value(t, a.state.relic.carrier, u16(1))
+    testing.expect_value(t, a.state.relic.carrier, r.Seat(0))
     testing.expect_value(t, a.state.relic.version, u32(7))
     ea, eb: [32]r.Occurrence(cave.Event)
 
@@ -113,17 +117,17 @@ current_relic_checkpoints_preserve_lifetime_through_transitions :: proc(t: ^test
         ctx := context_for(events[:], 101)
 
         if name == "restart" {
-            testing.expect(t, cave.act(&w, 1, cave.Action{verb = .Lobby, lobby = {verb = .Restart}}, &ctx))
-            testing.expect_value(t, w.relic.carrier, u16(0))
+            testing.expect(t, cave.act(&w, 0, cave.Action{verb = .Lobby, lobby = {verb = .Restart}}, &ctx))
+            testing.expect_value(t, w.relic.carrier, r.NO_SEAT)
             testing.expect_value(t, w.relic.version, u32(8))
             testing.expect_value(t, w.relic.position, current.frame.state.relic.position)
         } else {
-            cave.step(&w, [cave.SEATS]cave.Control{}, 0, 0, &ctx)
+            cave.step(&w, [cave.SEATS]cave.Control{}, {}, {}, &ctx)
             testing.expect_value(t, w.depth, u8(2))
             testing.expect_value(t, w.relic.version, u32(7))
 
             if name == "carried" {
-                testing.expect_value(t, w.relic.carrier, u16(1))
+                testing.expect_value(t, w.relic.carrier, r.Seat(0))
                 testing.expect_value(t, w.relic.position, w.players[0].position + ([2]f32{10, -12}))
             } else {
                 testing.expect(t, reflect.equal(w.relic, current.frame.state.relic))

@@ -13,13 +13,14 @@ replay_cave_heal :: proc(self: ^ReplayCave) {
     replay_cave_issue(self, game.Action{verb = .Heal})
 }
 
+// `player` counts from 1, as players are numbered on screen.
 @(gd_method)
-replay_cave_revive :: proc(self: ^ReplayCave, seat: gd.Int) {
-    if seat < 1 || seat > game.SEATS {
+replay_cave_revive :: proc(self: ^ReplayCave, player: gd.Int) {
+    if player < 1 || player > game.SEATS {
         return
     }
 
-    replay_cave_issue(self, game.Action{verb = .Revive, index = u16(seat - 1)})
+    replay_cave_issue(self, game.Action{verb = .Revive, index = u16(player - 1)})
 }
 
 @(gd_method)
@@ -42,6 +43,8 @@ replay_cave_grab :: proc(self: ^ReplayCave, index, generation: gd.Int) {
 }
 
 // Read-only authority observations. No driver hook changes simulation state.
+// Players are numbered from 1 here: `wanted` selects a player by number and
+// "carrier" reports the carrier's number, or 0 while the relic rests.
 @(gd_method)
 replay_cave_campaign_probe :: proc(self: ^ReplayCave, key: string, wanted: gd.Int) -> gd.Int {
     frame, ok := rgd.session_authority_state(self.session)
@@ -80,7 +83,7 @@ replay_cave_campaign_probe :: proc(self: ^ReplayCave, key: string, wanted: gd.In
     case "clock":
         return gd.Int(w.clock)
     case "carrier":
-        return gd.Int(w.relic.carrier)
+        return gd.Int(r.seat_number(w.relic.carrier))
     case "relic_version":
         return gd.Int(w.relic.version)
     case "rejected":

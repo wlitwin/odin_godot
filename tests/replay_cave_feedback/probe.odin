@@ -13,7 +13,7 @@ replay_cave_feedback_inject :: proc(self: ^ReplayCave, phase: gd.Int, kind: gd.I
     epoch := self.feedback.cues.ledger.epoch
     event := game.Event {
         position = {f32(x), f32(y)},
-        seat     = 1,
+        seat     = 0,
     }
     event.kind = type_of(event.kind)(kind)
     change := v.Change(net.Net_Event(game.Event)) {
@@ -84,7 +84,7 @@ replay_cave_feedback_dweller_inject :: proc(self: ^ReplayCave, phase: gd.Int, ke
         kind = v.Change_Kind(phase),
         occurrence = {
             id = {self.feedback.cues.ledger.epoch, 100001, 900001, u64(key)},
-            value = {kind = .Gameplay, value = {kind = .Hit, position = {320, 100}, seat = 0, amount = 35}},
+            value = {kind = .Gameplay, value = {kind = .Hit, position = {320, 100}, seat = r.NO_SEAT, amount = 35}},
         },
     }
     cave_feedback_change(self, change)
@@ -115,7 +115,7 @@ replay_cave_feedback_heal_proof :: proc(self: ^ReplayCave, key: string) -> gd.In
         sequence := u64(0)
 
         for e in events[:count] {
-            if e.value.kind == .Action_Result && e.value.seat == 2 && e.value.applied {
+            if e.value.kind == .Action_Result && e.value.seat == 1 && e.value.applied {
                 accepted = true
                 sequence = e.value.sequence
             }
@@ -126,11 +126,11 @@ replay_cave_feedback_heal_proof :: proc(self: ^ReplayCave, key: string) -> gd.In
 
             value := e.value.value
 
-            if value.kind == .Revived && value.seat == 2 && value.amount == 25 && e.id.source == 2 {
+            if value.kind == .Revived && value.seat == 1 && value.amount == 25 && e.id.source == r.seat_source(1) {
                 healed = true
             }
 
-            if value.kind == .Hit && value.seat == 2 {
+            if value.kind == .Hit && value.seat == 1 {
                 damage += value.amount
             }
         }

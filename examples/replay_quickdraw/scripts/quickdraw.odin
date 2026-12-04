@@ -241,10 +241,10 @@ controls :: proc() {
     inputgd.bind_mouse("rq_lob", .Right)
 }
 
-sample :: proc(self: ^ReplayQuickdraw, tick: u64, seat: u16) -> game.Controls {
+sample :: proc(self: ^ReplayQuickdraw, tick: u64, seat: r.Seat) -> game.Controls {
     c: game.Controls
 
-    if self.stopping || seat == 0 || self.keyboard_captured {
+    if self.stopping || seat == r.NO_SEAT || self.keyboard_captured {
         return c
     }
 
@@ -256,7 +256,7 @@ sample :: proc(self: ^ReplayQuickdraw, tick: u64, seat: u16) -> game.Controls {
         }
 
         if self.manual_target > 0 && self.manual_target <= game.SEATS {
-            d := self.drawn[self.manual_target - 1].position - self.drawn[seat - 1].position
+            d := self.drawn[self.manual_target - 1].position - self.drawn[seat].position
             c.aim = game.aim(math.atan2(d[1], d[0]))
         }
 
@@ -280,7 +280,7 @@ sample :: proc(self: ^ReplayQuickdraw, tick: u64, seat: u16) -> game.Controls {
             }
         }
 
-        if self.cover_course && self.bot == "deadeye" && self.drawn[seat - 1].position.y > 175 {
+        if self.cover_course && self.bot == "deadeye" && self.drawn[seat].position.y > 175 {
             c.move[1] = -1
         }
 
@@ -294,11 +294,11 @@ sample :: proc(self: ^ReplayQuickdraw, tick: u64, seat: u16) -> game.Controls {
             }
         }
 
-        origin := self.drawn[seat - 1].position
+        origin := self.drawn[seat].position
         best := f32(1e30)
 
         for player, i in self.drawn {
-            if i + 1 == int(seat) || !player.connected || player.hp <= 0 {
+            if r.Seat(i) == seat || !player.connected || player.hp <= 0 {
                 continue
             }
 
@@ -359,7 +359,7 @@ sample :: proc(self: ^ReplayQuickdraw, tick: u64, seat: u16) -> game.Controls {
     }
 
     mouse := gd.canvas_item_get_local_mouse_position(self.owner)
-    d := mouse - self.drawn[seat - 1].position
+    d := mouse - self.drawn[seat].position
     c.aim = game.aim(math.atan2(d[1], d[0]))
     return c
 }
@@ -373,12 +373,12 @@ capture_shot_decision :: proc(self: ^ReplayQuickdraw, event: game.Event, tick: u
     gd.print(
         fmt.tprintf(
             "SHOT_DECISION shooter=%d sample=%d tick=%d judged=%d status=%v hit=%d",
-            event.seat,
+            r.seat_number(event.seat),
             event.key,
             tick,
             event.judged_tick,
             event.query,
-            event.target,
+            r.seat_number(event.target),
         ),
     )
 
@@ -392,7 +392,7 @@ capture_shot_decision :: proc(self: ^ReplayQuickdraw, event: game.Event, tick: u
         return
     }
 
-    query := game.shot_query(&frame.state, batch.views[event.seat - 1], boxes, tick)
+    query := game.shot_query(&frame.state, batch.views[event.seat], boxes, tick)
 
     if !query.available {
         return
@@ -402,7 +402,7 @@ capture_shot_decision :: proc(self: ^ReplayQuickdraw, event: game.Event, tick: u
     wall := game.wall_limit(event.position, dir)
 
     for box, i in query.value {
-        if !box.active || i + 1 == int(event.seat) {
+        if !box.active || r.Seat(i) == event.seat {
             continue
         }
 
@@ -410,7 +410,7 @@ capture_shot_decision :: proc(self: ^ReplayQuickdraw, event: game.Event, tick: u
         gd.print(
             fmt.tprintf(
                 "SHOT_TARGET shooter=%d sample=%d tick=%d target=%d x=%.3f y=%.3f ray=%.3f wall=%.3f",
-                event.seat,
+                r.seat_number(event.seat),
                 event.key,
                 tick,
                 i + 1,
@@ -451,11 +451,11 @@ replay_quickdraw_process :: proc(self: ^ReplayQuickdraw, dt: f64) {
 
     if available && !self.seated {
         self.seated = true
-        gd.print(fmt.tprintf("RQ_SEATED seat=%d", seat))
+        gd.print(fmt.tprintf("RQ_SEATED seat=%d", r.seat_number(seat)))
     }
 
-    if available && frame.state.started && seat != 0 && !self.stopping && !self.keyboard_captured {
-        player := frame.state.players[seat - 1]
+    if available && frame.state.started && seat != r.NO_SEAT && !self.stopping && !self.keyboard_captured {
+        player := frame.state.players[seat]
 
         if gd.is_action_just_pressed("rq_buy") || (self.bot != "" && !player.boots && player.gold > 0) {
             issue(self, game.Action{item = 1})
@@ -464,19 +464,19 @@ replay_quickdraw_process :: proc(self: ^ReplayQuickdraw, dt: f64) {
 
     control := sample(self, frame.tick + 1, seat)
 
-    if self.capture_shots && control.buttons & game.FIRE != 0 && seat > 0 {
+    if self.capture_shots && control.buttons & game.FIRE != 0 && seat != r.NO_SEAT {
         self.sample_id += 1
         control.sample_id = self.sample_id
 
         for target, i in self.drawn {
-            if !target.connected || i + 1 == int(seat) {
+            if !target.connected || r.Seat(i) == seat {
                 continue
             }
 
             gd.print(
                 fmt.tprintf(
                     "SHOT_INPUT shooter=%d sample=%d tick=%d frame=%d ms=%d target=%d x=%.3f y=%.3f aim=%d",
-                    seat,
+                    r.seat_number(seat),
                     control.sample_id,
                     frame.tick + 1,
                     gd.engine_get_process_frames(gd.singleton_engine()),
@@ -495,9 +495,9 @@ replay_quickdraw_process :: proc(self: ^ReplayQuickdraw, dt: f64) {
 
     if lob &&
        available &&
-       seat > 0 &&
-       frame.state.players[seat - 1].hp > 0 &&
-       frame.state.players[seat - 1].lob_cd == 0 &&
+       seat != r.NO_SEAT &&
+       frame.state.players[seat].hp > 0 &&
+       frame.state.players[seat].lob_cd == 0 &&
        !self.lob_waiting {
         self.lob_requested_ms, self.lob_waiting = now, true
     }
@@ -568,12 +568,12 @@ replay_quickdraw_process :: proc(self: ^ReplayQuickdraw, dt: f64) {
             },
         )
 
-        if event.kind == .Shot && event.seat > 0 {
+        if event.kind == .Shot && event.seat != r.NO_SEAT {
             if self.capture_shots && event.key != 0 && change.kind != .Begin {
                 gd.print(
                     fmt.tprintf(
                         "SHOT_CHANGE shooter=%d sample=%d tick=%d kind=%v frame=%d ms=%d",
-                        event.seat,
+                        r.seat_number(event.seat),
                         event.key,
                         change.occurrence.id.tick,
                         change.kind,
@@ -584,8 +584,8 @@ replay_quickdraw_process :: proc(self: ^ReplayQuickdraw, dt: f64) {
             }
 
             if change.kind == .Cancel {
-                if self.beam_id[event.seat - 1] == change.occurrence.id {
-                    self.beam_time[event.seat - 1] = 0
+                if self.beam_id[event.seat] == change.occurrence.id {
+                    self.beam_time[event.seat] = 0
                 }
 
                 continue
@@ -595,24 +595,24 @@ replay_quickdraw_process :: proc(self: ^ReplayQuickdraw, dt: f64) {
                 continue
             }
 
-            if change.kind == .Update && self.beam_id[event.seat - 1] == change.occurrence.id {
-                self.beam_aim[event.seat - 1] = event.aim
-                self.beam_origin[event.seat - 1] = event.position
+            if change.kind == .Update && self.beam_id[event.seat] == change.occurrence.id {
+                self.beam_aim[event.seat] = event.aim
+                self.beam_origin[event.seat] = event.position
             }
 
             if change.kind != .Begin {
                 continue
             }
 
-            self.beam_origin[event.seat - 1] = event.position
-            self.beam_time[event.seat - 1], self.beam_aim[event.seat - 1] = 0.09, event.aim
-            self.beam_id[event.seat - 1] = change.occurrence.id
+            self.beam_origin[event.seat] = event.position
+            self.beam_time[event.seat], self.beam_aim[event.seat] = 0.09, event.aim
+            self.beam_id[event.seat] = change.occurrence.id
 
             if self.capture_shots && event.key != 0 {
                 gd.print(
                     fmt.tprintf(
                         "SHOT_FEEDBACK shooter=%d sample=%d frame=%d ms=%d frame_us=%d",
-                        event.seat,
+                        r.seat_number(event.seat),
                         event.key,
                         gd.engine_get_process_frames(gd.singleton_engine()),
                         now,
@@ -625,7 +625,7 @@ replay_quickdraw_process :: proc(self: ^ReplayQuickdraw, dt: f64) {
                 }
             }
 
-            if u16(event.seat) == seat {
+            if event.seat == seat {
                 self.local_shots += 1
             } else {
                 self.watched_shots += 1
@@ -635,9 +635,9 @@ replay_quickdraw_process :: proc(self: ^ReplayQuickdraw, dt: f64) {
                 gd.print(
                     fmt.tprintf(
                         "RQ_SHOT_EFFECT from=%d tick=%d local=%v",
-                        event.seat,
+                        r.seat_number(event.seat),
                         change.occurrence.id.tick,
-                        u16(event.seat) == seat,
+                        event.seat == seat,
                     ),
                 )
             }
@@ -646,7 +646,7 @@ replay_quickdraw_process :: proc(self: ^ReplayQuickdraw, dt: f64) {
                 gd.print(
                     fmt.tprintf(
                         "RQ_SHOT seat=%d tick=%d judged=%d status=%v",
-                        event.seat,
+                        r.seat_number(event.seat),
                         change.occurrence.id.tick,
                         event.judged_tick,
                         event.query,
@@ -656,14 +656,14 @@ replay_quickdraw_process :: proc(self: ^ReplayQuickdraw, dt: f64) {
         }
 
         if event.kind == .Hit && change.kind == .Begin && self.session.authority {
-            gd.print(fmt.tprintf("RQ_HIT by=%d on=%d", event.seat, event.target))
+            gd.print(fmt.tprintf("RQ_HIT by=%d on=%d", r.seat_number(event.seat), r.seat_number(event.target)))
         }
 
         if event.kind == .Lobbed && change.kind == .Cancel && event.key == self.last_lob {
             self.lob_cue_ttl, self.lob_cue_pending = 0, 0
         }
 
-        if event.kind == .Lobbed && change.kind == .Begin && u16(event.seat) == seat && event.key != self.last_lob {
+        if event.kind == .Lobbed && change.kind == .Begin && event.seat == seat && event.key != self.last_lob {
             self.local_lobs += 1
             self.lob_cue_ttl, self.lob_cue_pending = .10, event.key
             self.last_lob = event.key
@@ -688,8 +688,8 @@ replay_quickdraw_process :: proc(self: ^ReplayQuickdraw, dt: f64) {
         observe_recovery(self)
     }
 
-    if self.lob_cue_pending != 0 && seat > 0 {
-        if node, exists := scenegd.nodes_get(&self.gunners, u64(seat));
+    if self.lob_cue_pending != 0 && seat != r.NO_SEAT {
+        if node, exists := scenegd.nodes_get(&self.gunners, u64(seat) + 1);
            exists && gd.canvas_item_is_visible(gd.get_node_as(node, "Gun/LobCue", gd.Canvas_Item)) {
             self.lob_cues_drawn += 1
             self.lob_cue_max_ms = max(self.lob_cue_max_ms, now - self.lob_requested_ms)
@@ -823,11 +823,11 @@ paint :: proc(self: ^ReplayQuickdraw) {
         flow.health(&self.feedback, i, player.life, player.hp, player.connected)
 
         if node, present := scenegd.nodes_get(&self.gunners, u64(i + 1)); present {
-            aim := i + 1 == int(seat) ? self.local_aim : player.aim
+            aim := r.Seat(i) == seat ? self.local_aim : player.aim
             gd.node2d_set_rotation(gd.get_node_as(node, "Gun", gd.Node2d), f64(game.angle(aim)))
             gd.canvas_item_set_visible(
                 gd.get_node_as(node, "Gun/LobCue", gd.Canvas_Item),
-                i + 1 == int(seat) && self.lob_cue_ttl > 0,
+                r.Seat(i) == seat && self.lob_cue_ttl > 0,
             )
             beam := gd.get_node(node, "Beam")
             gd.set_bool(cast(gd.Object)beam, "visible", self.beam_time[i] > 0)
@@ -895,8 +895,8 @@ paint :: proc(self: ^ReplayQuickdraw) {
         }
     }
 
-    if seat != 0 {
-        player := w.players[seat - 1]
+    if seat != r.NO_SEAT {
+        player := w.players[seat]
         gd.set_text(
             self.status,
             fmt.tprintf(
@@ -910,7 +910,7 @@ paint :: proc(self: ^ReplayQuickdraw) {
         )
     }
 
-    if seat == 0 {
+    if seat == r.NO_SEAT {
         gd.set_text(self.status, "Watching the duel · Enter chat · Tab scores")
     }
 

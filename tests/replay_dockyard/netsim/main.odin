@@ -166,12 +166,12 @@ robot_positions :: proc(
         return
     }
 
-    for seat in 1 ..= 2 {
-        key := bp.Body_Key(cp.frame.state.bodies[seat])
+    for seat in r.Seat(0) ..< 2 {
+        key := bp.Body_Key(cp.frame.state.bodies[game.robot_body(seat)])
 
         for row in f.rows[:f.count] {
             if row.body == key {
-                out[seat - 1] = row.pose.position
+                out[seat] = row.pose.position
             }
         }
     }
@@ -294,7 +294,7 @@ main :: proc() {
         model,
         tr.memory_transport(&endpoints[0]),
         cfg,
-        local_seat = 1,
+        host_seat = 0,
     ); error != .None {
         fmt.eprintln("server init", error)
         os.exit(1)
@@ -361,7 +361,7 @@ main :: proc() {
                             }
                         } else {
                             host.control = game.canonical_control(
-                                game.suggest_control(cp.frame.state, frame, 1, &host.controller),
+                                game.suggest_control(cp.frame.state, frame, 0, &host.controller),
                             )
                         }
 
@@ -486,7 +486,7 @@ main :: proc() {
 
                         if args.turn_ticks == 0 {
                             guest.control = game.canonical_control(
-                                game.suggest_control(cp.frame.state, frame, 2, &guest.controller),
+                                game.suggest_control(cp.frame.state, frame, 1, &guest.controller),
                             )
                         }
 

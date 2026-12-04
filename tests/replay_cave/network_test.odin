@@ -80,7 +80,7 @@ real_cave_model_predicts_contested_loot_and_converges_under_loss :: proc(t: ^tes
             }
 
             frame, _ := r.current(&client.timeline)
-            player := frame.state.players[client.seat - 1]
+            player := frame.state.players[net.client_seat(&client)]
             goal := cave.floor(1).chest
             control: cave.Control
 

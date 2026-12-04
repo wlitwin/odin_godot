@@ -1,5 +1,6 @@
 package replay_cavecrawl
 import gd "godot:godot"
+import r "godot:replay"
 import rgd "godot:replay/godot"
 import game "../shared/cave"
 import p "godot:replay/play"
@@ -66,7 +67,7 @@ replay_cave_bench_sample :: proc(self: ^ReplayCave, index: gd.Int) -> gd.Int {
 
 @(gd_method)
 replay_cave_bench_backup :: proc(self: ^ReplayCave) -> bool {
-    return rgd.session_backup_seat(self.session, 2, game.HZ * 5) == .None
+    return rgd.session_backup_seat(self.session, 1, game.HZ * 5) == .None
 }
 
 @(gd_method)
@@ -101,11 +102,11 @@ replay_cave_bench_value :: proc(self: ^ReplayCave, key: string, remote: bool) ->
 
         seat := rgd.session_seat(self.session)
 
-        if seat == 0 {
+        if seat == r.NO_SEAT {
             return -1
         }
 
-        bag := shown.state.players[seat - 1].bag
+        bag := shown.state.players[seat].bag
         return gd.Float(p.inventory_count(bag[:], game.GEM))
     }
 
@@ -144,10 +145,10 @@ replay_cave_bench_value :: proc(self: ^ReplayCave, key: string, remote: bool) ->
     seat := rgd.session_seat(self.session)
 
     if remote {
-        seat = seat == 1 ? 2 : 1
+        seat = seat == 0 ? 1 : 0
     }
 
-    player := frame.state.players[seat - 1]
+    player := frame.state.players[seat]
 
     switch key {
     case "x":
@@ -160,7 +161,7 @@ replay_cave_bench_value :: proc(self: ^ReplayCave, key: string, remote: bool) ->
         bag := player.bag
         return gd.Float(p.inventory_count(bag[:], game.GEM))
     case "render_x", "render_y":
-        node, found := scenegd.nodes_get(&self.players, u64(seat))
+        node, found := scenegd.nodes_get(&self.players, u64(seat) + 1) // player nodes are keyed from 1
 
         if found {
             return gd.Float(gd.node2d_get_position(cast(gd.Node2d)node)[key == "render_x" ? 0 : 1])

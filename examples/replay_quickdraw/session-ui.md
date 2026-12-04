@@ -11,7 +11,7 @@ Enter focuses chat; Escape releases focus and preserves the draft. Typing captur
 movement, drone steering, firing, dash, lob and purchase input while networking and
 simulation keep running. Submitted text is displayed literally. Observer chat waits
 for negotiated display-name support before enabling submission, so the selected
-label is included without changing the observer's admitted identity or seat zero.
+label is included without changing the observer's admitted identity or giving it a seat.
 
 Tab shows the authoritative scoreboard: player name, kills, deaths, gold and measured
 round-trip time. Departed rows remain until their seat is reused. Leave closes the

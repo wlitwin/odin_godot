@@ -2,6 +2,7 @@ package replay_cavecrawl
 
 import "core:fmt"
 import gd "godot:godot"
+import r "godot:replay"
 import net "godot:replay/net"
 import rgd "godot:replay/godot"
 import lb "godot:replay/lobby"
@@ -11,7 +12,7 @@ Cave_Moderation :: struct {
     players:          gd.Option_Button,
     button:           gd.Base_Button,
     notice:           gd.Label,
-    roster:           u64,
+    roster:           r.Seats,
     pending, removed: bool,
     names:            [4]lb.Name,
     bindings:         [4]net.Connection,
@@ -26,14 +27,16 @@ cave_moderation_ready :: proc(self: ^ReplayCave) {
     gd.connect_to(m.button, "pressed", self.owner, "on_remove_player")
 }
 
+// The roster's item ids are player numbers, counted from 1.
 @(gd_method)
 replay_cave_on_remove_player :: proc(self: ^ReplayCave) {
     chosen := gd.option_button_get_selected_id(self.moderation.players)
 
     if chosen > 0 && chosen <= 4 && self.session.authority {
-        connection, live := net.server_seat_connection(&self.session.server, u16(chosen))
+        seat := r.Seat(chosen - 1)
+        connection, live := net.server_seat_connection(&self.session.server, seat)
 
-        if !live || connection != self.moderation.bindings[chosen - 1] {
+        if !live || connection != self.moderation.bindings[seat] {
             gd.set_text(self.moderation.notice, "The player connection changed. Select the player again.")
             return
         }
@@ -44,19 +47,20 @@ replay_cave_on_remove_player :: proc(self: ^ReplayCave) {
 
 // Host operation, not a gameplay RPC available to guests. Room removal requires
 // coordinator acknowledgment; direct sessions use their durable checkpoint ban.
+// `player` counts from 1, as players are numbered on screen.
 @(gd_method)
-replay_cave_kick :: proc(self: ^ReplayCave, seat: gd.Int) {
+replay_cave_kick :: proc(self: ^ReplayCave, player: gd.Int) {
     if !self.ready ||
        !self.session.authority ||
        self.moderation.pending ||
-       seat < 1 ||
-       seat > 4 ||
-       u16(seat) == rgd.session_seat(self.session) {
+       player < 1 ||
+       player > 4 ||
+       r.Seat(player - 1) == rgd.session_seat(self.session) {
         return
     }
 
-    error :=
-        self.room.ready ? rgd.room_remove(&self.room, u16(seat)) : net.server_kick(&self.session.server, u16(seat), true)
+    seat := r.Seat(player - 1)
+    error := self.room.ready ? rgd.room_remove(&self.room, seat) : net.server_kick(&self.session.server, seat, true)
 
     if error != .None {
         gd.set_text(self.moderation.notice, fmt.tprintf("Could not remove player: %v", error))
@@ -115,45 +119,44 @@ cave_moderation_frame :: proc(self: ^ReplayCave) {
         return
     }
 
-    mask := u64(0)
+    live_seats: r.Seats
     bindings: [4]net.Connection
 
-    for seat in 1 ..= 4 {
-        connection, live := net.server_seat_connection(&self.session.server, u16(seat))
+    for seat in r.Seat(0) ..< 4 {
+        connection, live := net.server_seat_connection(&self.session.server, seat)
 
         if live {
-            mask |= u64(1) << uint(seat - 1)
-            bindings[seat - 1] = connection
+            live_seats += {seat}
+            bindings[seat] = connection
         }
     }
 
-    if mask != m.roster || m.names != frame.state.lobby.names || m.bindings != bindings {
+    if live_seats != m.roster || m.names != frame.state.lobby.names || m.bindings != bindings {
         chosen := gd.option_button_get_selected_id(m.players)
         gd.option_button_clear(m.players)
         index := 0
         selected := 0
+        names := frame.state.lobby.names
 
-        for name, i in frame.state.lobby.names {
-            if mask & (u64(1) << uint(i)) != 0 {
-                name := name
-                text := gd.new_string_odin(fmt.tprintf("%s (seat %d)", lb.text(&name), i + 1))
-                gd.option_button_add_item(m.players, text, gd.Int(i + 1))
-                gd.free_string(text)
+        for seat in live_seats {
+            number := r.seat_number(seat)
+            text := gd.new_string_odin(fmt.tprintf("%s (seat %d)", lb.text(&names[seat]), number))
+            gd.option_button_add_item(m.players, text, gd.Int(number))
+            gd.free_string(text)
 
-                if chosen == i32(i + 1) {
-                    selected = index
-                }
-
-                index += 1
+            if chosen == i32(number) {
+                selected = index
             }
+
+            index += 1
         }
 
         if index > 0 {
             gd.option_button_select(m.players, gd.Int(selected))
         }
 
-        m.roster, m.names, m.bindings = mask, frame.state.lobby.names, bindings
+        m.roster, m.names, m.bindings = live_seats, frame.state.lobby.names, bindings
     }
 
-    gd.base_button_set_disabled(m.button, m.pending || mask == 0)
+    gd.base_button_set_disabled(m.button, m.pending || live_seats == {})
 }

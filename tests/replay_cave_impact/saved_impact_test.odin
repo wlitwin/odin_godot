@@ -55,7 +55,7 @@ check_checkpoint :: proc(
             &after,
             current,
             {},
-            {epoch = 2, local_seat = 1, retain_membership = true, preserve_pending = true},
+            {epoch = 2, host_seat = 0, retain_membership = true, preserve_pending = true},
         ),
         net.Error.None,
     )
@@ -70,14 +70,14 @@ check_checkpoint :: proc(
     found, verdicts := 0, 0
 
     for event in events[:count] {
-        if event.value.kind == .Gameplay && event.value.value.kind == .Hit && event.value.value.seat == 0 {
+        if event.value.kind == .Gameplay && event.value.value.kind == .Hit && event.value.value.seat == r.NO_SEAT {
             found += 1
             testing.expect_value(t, event.id.key, u64(1) << 32 | 1)
         }
 
         if event.value.kind == .Action_Result &&
            event.value.sequence == after.actions[0].sequence &&
-           event.value.seat == 1 {
+           event.value.seat == 0 {
             verdicts += 1
             testing.expect(t, !event.value.applied && event.value.reason == .Predicate)
         }
@@ -95,7 +95,7 @@ check_checkpoint :: proc(
         testing.expect(t, event.value.kind != .Action_Result || event.value.sequence != after.actions[0].sequence)
         testing.expect(
             t,
-            event.value.kind != .Gameplay || event.value.value.kind != .Hit || event.value.value.seat != 0,
+            event.value.kind != .Gameplay || event.value.value.kind != .Hit || event.value.value.seat != r.NO_SEAT,
         )
     }
 }
@@ -129,13 +129,13 @@ check_recording :: proc(
     hit_index := -1
 
     for event, index in record.events {
-        if event.value.kind == .Gameplay && event.value.value.kind == .Hit && event.value.value.seat == 0 {
+        if event.value.kind == .Gameplay && event.value.value.kind == .Hit && event.value.value.seat == r.NO_SEAT {
             hits += 1
             hit_index = index
             testing.expect(t, event.value.value.amount == base.ROCK_DAMAGE && event.id.key == (u64(1) << 32 | 1))
         }
 
-        if event.value.kind == .Action_Result && event.value.sequence == 1 && event.value.seat == 1 {
+        if event.value.kind == .Action_Result && event.value.sequence == 1 && event.value.seat == 0 {
             verdicts += 1
             testing.expect(t, !event.value.applied && event.value.reason == .Predicate)
         }

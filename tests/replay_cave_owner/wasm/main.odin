@@ -7,7 +7,7 @@ import game "../../../examples/replay_cavecrawl/shared/owner_cave"
     s: net.Server(game.World, game.Control, game.Action, game.Event, game.SEATS)
     cfg := net.DEFAULT_CONFIG
     cfg.content = game.CONTENT
-    net.server_init(&s, r.Frame(game.World){state = game.initial()}, game.model(), {}, cfg, local_seat = 1)
+    net.server_init(&s, r.Frame(game.World){state = game.initial()}, game.model(), {}, cfg, host_seat = 0)
     net.server_step(&s)
     net.server_destroy(&s)
 }

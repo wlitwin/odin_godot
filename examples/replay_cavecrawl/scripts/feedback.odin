@@ -1,6 +1,7 @@
 package replay_cavecrawl
 
 import gd "godot:godot"
+import r "godot:replay"
 import v "godot:replay/view"
 import rgd "godot:replay/godot"
 import game "../shared/cave"
@@ -9,7 +10,7 @@ import scenegd "godot:replay/godot/scene"
 Cave_Cue :: struct {
     position:   [2]f32,
     color:      [4]f32,
-    seat:       u16,
+    seat:       r.Seat,
     flash:      bool,
     target_key: u64,
 }
@@ -121,7 +122,7 @@ cave_feedback_change :: proc(self: ^ReplayCave, change: v.Change(game.Net_Event)
         value.color = {1, .9, .4, 1}
         value.flash = true
 
-        if event.seat == 0 {
+        if event.seat == r.NO_SEAT {
             value.target_key = change.occurrence.id.key
         }
     case:
@@ -151,7 +152,7 @@ cave_feedback_change :: proc(self: ^ReplayCave, change: v.Change(game.Net_Event)
         case .Slain:
             f.slain += 1
         case .Hit:
-            if event.seat == 0 {
+            if event.seat == r.NO_SEAT {
                 f.dweller_hits += 1
             } else {
                 f.hits += 1
@@ -208,9 +209,8 @@ cave_feedback_paint :: proc(self: ^ReplayCave) {
                 }
             }
 
-            if cue.value.flash && cue.value.seat > 0 && cue.value.seat <= game.SEATS && cue.age < .3 {
-                index := int(cue.value.seat) - 1
-                flash[index] = max(flash[index], f32(1 - cue.age / .3))
+            if cue.value.flash && cue.value.seat >= 0 && int(cue.value.seat) < game.SEATS && cue.age < .3 {
+                flash[cue.value.seat] = max(flash[cue.value.seat], f32(1 - cue.age / .3))
             }
         }
     }

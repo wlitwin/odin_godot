@@ -2,6 +2,7 @@ package replay_cavecrawl
 import "core:fmt"
 import "core:strings"
 import gd "godot:godot"
+import r "godot:replay"
 import lb "godot:replay/lobby"
 import rgd "godot:replay/godot"
 import game "../shared/cave"
@@ -34,7 +35,7 @@ lobby_ready :: proc(self: ^ReplayCave) {
     initial, _ := lb.name(cave_param("REPLAY_CAVE_NAME", "Spelunker"))
 
     if !lb.name_valid(initial, false) {
-        initial = lb.seat_name(1)
+        initial = lb.seat_name(0)
     }
 
     enabled :=
@@ -147,14 +148,16 @@ replay_cave_on_ready_button :: proc(self: ^ReplayCave) {
     frame, ok := rgd.session_authority_state(self.session)
     seat := rgd.session_seat(self.session)
 
-    if !ok || seat == 0 {
+    if !ok || seat == r.NO_SEAT {
         return
     }
 
-    bit := u64(1) << uint(seat - 1)
     replay_cave_issue(
         self,
-        {verb = .Lobby, lobby = {verb = .Ready, name = self.profile_name, ready = frame.state.lobby.ready & bit == 0}},
+        {
+            verb = .Lobby,
+            lobby = {verb = .Ready, name = self.profile_name, ready = seat not_in frame.state.lobby.ready},
+        },
     )
 }
 
@@ -255,7 +258,7 @@ lobby_frame :: proc(self: ^ReplayCave) {
     start_button := gd.get_node_as(self.owner, "Lobby/Panel/Column/Buttons/Start", gd.Button)
     gd.canvas_item_set_visible(ready_button, available && frame.state.lobby.phase == .Waiting)
     seat := rgd.session_seat(self.session)
-    leader := available && seat != 0 && frame.state.lobby.leader == seat
+    leader := available && seat != r.NO_SEAT && frame.state.lobby.leader == seat
     gd.canvas_item_set_visible(start_button, leader && (frame.state.lobby.phase == .Waiting || frame.state.won))
     gd.base_button_set_disabled(start_button, !leader || (!frame.state.won && !lb.all_ready(&frame.state.lobby)))
     gd.set_text(start_button, available && frame.state.won ? "Another run" : "Start")
@@ -266,20 +269,13 @@ lobby_frame :: proc(self: ^ReplayCave) {
         builder: strings.Builder
         defer strings.builder_destroy(&builder)
 
-        for value, i in lobby.names {
-            bit := u64(1) << uint(i)
-
-            if lobby.present & bit == 0 {
-                continue
-            }
-
-            name := value
+        for member in lobby.present {
             fmt.sbprintf(
                 &builder,
                 "%s%s  —  %s\n",
-                lb.text(&name),
-                lobby.leader == u16(i + 1) ? " (party leader)" : "",
-                lobby.ready & bit != 0 ? "Ready" : "Not ready",
+                lb.text(&lobby.names[member]),
+                lobby.leader == member ? " (party leader)" : "",
+                member in lobby.ready ? "Ready" : "Not ready",
             )
         }
 
@@ -293,17 +289,14 @@ lobby_frame :: proc(self: ^ReplayCave) {
 
         if self.name_loaded &&
            wants_profile &&
-           seat > 0 &&
-           lobby.names[seat - 1] != self.profile_name &&
+           seat != r.NO_SEAT &&
+           lobby.names[seat] != self.profile_name &&
            now >= self.profile_retry {
             self.profile_retry = now + 1000
             replay_cave_issue(self, {verb = .Lobby, lobby = {verb = .Profile, name = self.profile_name}})
         }
 
-        gd.base_button_set_disabled(
-            ready_button,
-            seat == 0 || (seat > 0 && lobby.names[seat - 1] != self.profile_name),
-        )
+        gd.base_button_set_disabled(ready_button, seat == r.NO_SEAT || lobby.names[seat] != self.profile_name)
     } else if self.ready {
         gd.set_text(self.lobby_status, "Connecting…")
     }
@@ -330,6 +323,8 @@ lobby_frame :: proc(self: ^ReplayCave) {
     }
 }
 
+// Players are numbered from 1 here: "leader" reports the leader's number (0 when
+// the lobby starts automatically) and "ready" a mask whose bit i is player i + 1.
 @(gd_method)
 replay_cave_lobby_probe :: proc(self: ^ReplayCave, key: string, seat: gd.Int) -> gd.Int {
     if key == "profile_ready" {
@@ -354,9 +349,9 @@ replay_cave_lobby_probe :: proc(self: ^ReplayCave, key: string, seat: gd.Int) ->
     case "phase":
         return gd.Int(frame.state.lobby.phase)
     case "leader":
-        return gd.Int(frame.state.lobby.leader)
+        return gd.Int(r.seat_number(frame.state.lobby.leader))
     case "ready":
-        return gd.Int(frame.state.lobby.ready)
+        return gd.Int(transmute(u64)frame.state.lobby.ready)
     case "run":
         return gd.Int(frame.state.lobby.run)
     }
@@ -413,7 +408,7 @@ replay_cave_on_leave :: proc(self: ^ReplayCave) {
     co.init(&self.comms)
     self.ready, self.walking, self.lobby_menu_open, self.score_open = false, false, false, false
     self.moderation.pending = false
-    self.moderation.roster = 0
+    self.moderation.roster = {}
     gd.canvas_item_set_visible(self.moderation.panel, false)
     self.motion = {}
     self.contacts = {}
@@ -427,13 +422,14 @@ replay_cave_on_leave :: proc(self: ^ReplayCave) {
     lobby_frame(self)
 }
 
+// `player` counts from 1, as players are numbered on screen.
 @(gd_method)
-replay_cave_lobby_name :: proc(self: ^ReplayCave, seat: gd.Int) -> string {
+replay_cave_lobby_name :: proc(self: ^ReplayCave, player: gd.Int) -> string {
     frame, ok := rgd.session_authority_state(self.session)
 
-    if !ok || seat < 1 || seat > game.SEATS {
+    if !ok || player < 1 || player > game.SEATS {
         return ""
     }
 
-    return strings.clone(lb.text(&frame.state.lobby.names[seat - 1]), context.temp_allocator)
+    return strings.clone(lb.text(&frame.state.lobby.names[player - 1]), context.temp_allocator)
 }

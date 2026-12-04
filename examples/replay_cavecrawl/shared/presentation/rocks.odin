@@ -16,7 +16,7 @@ rock_position :: proc(w: ^$World, index: int, fraction, body_radius: f32) -> [2]
     to := rock.position + rock.velocity
 
     for player, i in w.players {
-        if !player.connected || player.hp <= 0 || i + 1 == int(rock.shooter) {
+        if !player.connected || player.hp <= 0 || r.Seat(i) == rock.shooter {
             continue
         }
 

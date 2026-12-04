@@ -6,8 +6,8 @@ import h "godot:replay/history"
 import net "godot:replay/net"
 import lb "godot:replay/lobby"
 
-reset_player :: proc(w: ^World, seat: u16, ctx: ^r.Step(Event)) {
-    player := &w.players[seat - 1]
+reset_player :: proc(w: ^World, seat: r.Seat, ctx: ^r.Step(Event)) {
+    player := &w.players[seat]
 
     if player.life == max(u32) {
         r.abort(ctx)
@@ -17,7 +17,7 @@ reset_player :: proc(w: ^World, seat: u16, ctx: ^r.Step(Event)) {
     life := player.life + 1
     position := spawn(w, seat)
     names := [SEATS]string{"Gunner 1", "Gunner 2", "Gunner 3", "Gunner 4"}
-    w.names[seat - 1], _ = lb.name(names[seat - 1])
+    w.names[seat], _ = lb.name(names[seat])
     player^ = {
         initialized = true,
         connected   = true,
@@ -33,22 +33,22 @@ step :: proc(
     w: ^World,
     controls: [SEATS]Controls,
     views: [SEATS]net.View_Time,
-    joins, leaves: u64,
+    joins, leaves: r.Seats,
     ctx: ^r.Step(Event),
 ) {
     w.clock = ctx.tick
     fired, lobbed: [SEATS]bool
 
     for &player, i in w.players {
-        bit := u64(1) << uint(i)
+        seat := r.Seat(i)
 
-        if leaves & bit != 0 {
+        if seat in leaves {
             player.connected = false
         }
 
-        if joins & bit != 0 {
+        if seat in joins {
             if !player.initialized {
-                reset_player(w, u16(i + 1), ctx)
+                reset_player(w, seat, ctx)
             }
 
             player.connected = true
@@ -72,8 +72,13 @@ step :: proc(
                 }
 
                 player.life += 1
-                player.hp, player.respawn_at, player.position = 3, 0, spawn(w, u16(i + 1))
-                r.emit(ctx, u64(i + 1), 3, Event{kind = .Respawned, seat = u8(i + 1), position = player.position})
+                player.hp, player.respawn_at, player.position = 3, 0, spawn(w, seat)
+                r.emit(
+                    ctx,
+                    r.seat_source(seat),
+                    3,
+                    Event{kind = .Respawned, seat = seat, target = r.NO_SEAT, position = player.position},
+                )
             }
 
             continue
@@ -134,7 +139,7 @@ step :: proc(
         }
 
         if lobbed[i] && player.hp > 0 {
-            key, valid := p.spawn_key(ctx.tick, u8(i + 1), 2)
+            key, valid := p.spawn_key(ctx.tick, r.Seat(i), 2)
 
             if !valid {
                 r.abort(ctx)
@@ -145,7 +150,7 @@ step :: proc(
 
             handle, added := r.pool_insert(
                 &w.bullets,
-                Bullet{key, player.position + dir * 13, dir * 2.6, LOB_LIFE, u8(i + 1)},
+                Bullet{key, player.position + dir * 13, dir * 2.6, LOB_LIFE, r.Seat(i)},
             )
 
             if !added {
@@ -156,11 +161,12 @@ step :: proc(
             w.lobs += 1
             r.emit(
                 ctx,
-                u64(i + 1),
+                r.seat_source(r.Seat(i)),
                 2,
                 Event {
                     kind = .Lobbed,
-                    seat = u8(i + 1),
+                    seat = r.Seat(i),
+                    target = r.NO_SEAT,
                     position = w.bullets.values[handle.index].position,
                     key = key,
                     slot = u8(handle.index),
@@ -271,13 +277,13 @@ shoot :: proc(
 
     r.emit(
         ctx,
-        u64(index + 1),
+        r.seat_source(r.Seat(index)),
         1,
         Event {
             kind = .Shot,
             key = u64(sample_id),
-            seat = u8(index + 1),
-            target = victim < 0 ? 0 : u8(victim + 1),
+            seat = r.Seat(index),
+            target = victim < 0 ? r.NO_SEAT : r.Seat(victim),
             position = player.position,
             aim = player.aim,
             judged_tick = judged,
@@ -303,7 +309,7 @@ damage :: proc(w: ^World, victim, shooter: int, bounty: bool, cause: u64, ctx: ^
         ctx,
         cause,
         u64(victim + 1),
-        Event{kind = .Hit, seat = u8(shooter + 1), target = u8(victim + 1), position = player.position},
+        Event{kind = .Hit, seat = r.Seat(shooter), target = r.Seat(victim), position = player.position},
     )
 
     if player.hp == 0 {
@@ -319,7 +325,7 @@ damage :: proc(w: ^World, victim, shooter: int, bounty: bool, cause: u64, ctx: ^
             ctx,
             cause,
             16 + u64(victim),
-            Event{kind = .Killed, seat = u8(shooter + 1), target = u8(victim + 1), position = player.position},
+            Event{kind = .Killed, seat = r.Seat(shooter), target = r.Seat(victim), position = player.position},
         )
     }
 }
@@ -344,6 +350,7 @@ step_bullets :: proc(w: ^World, ctx: ^r.Step(Event)) {
                 Event {
                     kind = .Landed,
                     seat = bullet.owner,
+                    target = r.NO_SEAT,
                     position = bullet.position,
                     key = bullet.key,
                     slot = u8(id.index),
@@ -353,9 +360,9 @@ step_bullets :: proc(w: ^World, ctx: ^r.Step(Event)) {
             for player, victim in w.players {
                 if player.connected &&
                    player.hp > 0 &&
-                   victim + 1 != int(bullet.owner) &&
+                   r.Seat(victim) != bullet.owner &&
                    p.in_reach(player.position, bullet.position, 26) {
-                    damage(w, victim, int(bullet.owner - 1), false, bullet.key, ctx)
+                    damage(w, victim, int(bullet.owner), false, bullet.key, ctx)
                 }
             }
 
@@ -364,13 +371,13 @@ step_bullets :: proc(w: ^World, ctx: ^r.Step(Event)) {
     }
 }
 
-buy :: proc(w: ^World, seat: u16, action: Action, ctx: ^r.Step(Event)) -> bool {
-    if seat < 1 || seat > SEATS || !action_valid(action) || !w.players[seat - 1].connected {
+buy :: proc(w: ^World, seat: r.Seat, action: Action, ctx: ^r.Step(Event)) -> bool {
+    if !action_valid(action) || !w.players[seat].connected {
         return false
     }
 
     if action.name.length > 0 {
-        w.names[seat - 1] = action.name
+        w.names[seat] = action.name
         return true
     }
 
@@ -387,7 +394,7 @@ buy :: proc(w: ^World, seat: u16, action: Action, ctx: ^r.Step(Event)) -> bool {
         return false
     }
 
-    player := &w.players[seat - 1]
+    player := &w.players[seat]
 
     if action.item != 1 || player.boots || player.gold == 0 {
         return false
@@ -396,6 +403,6 @@ buy :: proc(w: ^World, seat: u16, action: Action, ctx: ^r.Step(Event)) -> bool {
     player.gold -= 1
     player.boots = true
     w.buys += 1
-    r.emit(ctx, u64(seat), 4, Event{kind = .Bought, seat = u8(seat)})
+    r.emit(ctx, r.seat_source(seat), 4, Event{kind = .Bought, seat = seat, target = r.NO_SEAT})
     return true
 }

@@ -22,7 +22,7 @@ start :: proc(s: ^Server) {
         floor.rests = {}
     }
 
-    assert(net.server_init(s, r.Frame(game.World){state = w}, game.model(), {}, cfg, local_seat = 1) == .None)
+    assert(net.server_init(s, r.Frame(game.World){state = w}, game.model(), {}, cfg, host_seat = 0) == .None)
     assert(net.server_set_local_token(s, net.Token{0 = 11}) == .None)
     assert(net.server_step(s) == .None)
 }
@@ -118,13 +118,7 @@ checkpoint_installs_exact_frame_then_fences_old_owner_samples :: proc(t: ^testin
     testing.expect_value(t, net.checkpoint_decode(&decoded, bytes, game.model(), game.CONTENT), net.Error.None)
     testing.expect_value(
         t,
-        net.server_restore(
-            &resumed,
-            &decoded,
-            game.model(),
-            {},
-            {epoch = 2, local_seat = 1, retain_membership = true},
-        ),
+        net.server_restore(&resumed, &decoded, game.model(), {}, {epoch = 2, host_seat = 0, retain_membership = true}),
         net.Error.None,
     )
     before, _ := r.current(&resumed.timeline)
@@ -167,22 +161,22 @@ foreign_owner_and_recycled_avatar_samples_cannot_move_a_player :: proc(t: ^testi
         epoch  = 1,
         events = storage[:],
     }
-    game.reset_player(&w, 2, &ctx)
+    game.reset_player(&w, 1, &ctx)
     w.players[1].connected = true
     stolen := sample(w.avatars[1], {444, 222})
     control: [game.SEATS]game.Control
     control[0].avatar = stolen
     ctx.tick += 1
-    game.step(&w, control, 0, 0, &ctx)
+    game.step(&w, control, {}, {}, &ctx)
     testing.expect_value(t, w.players[1].position, ([2]f32{102, 120}))
     testing.expect_value(t, w.players[0].position, ([2]f32{80, 120}))
     old := sample(w.avatars[0], {300, 100})
     generation := w.avatars[0].key.generation
-    game.reset_player(&w, 1, &ctx)
+    game.reset_player(&w, 0, &ctx)
     w.players[0].connected = true
     control[0].avatar = old
     ctx.tick += 1
-    game.step(&w, control, 0, 0, &ctx)
+    game.step(&w, control, {}, {}, &ctx)
     testing.expect(
         t,
         w.avatars[0].key.generation == generation + 1 &&
@@ -212,26 +206,26 @@ respawn_at_the_same_position_still_retires_previous_life_samples :: proc(t: ^tes
         events = events[:],
     }
     control: [game.SEATS]game.Control
-    game.step(&w, control, 0, 0, &ctx)
+    game.step(&w, control, {}, {}, &ctx)
     control[0].avatar = old
     testing.expect(t, w.players[0].hp == base.MAX_HP && w.avatars[0].revision > revision)
     ctx.tick += 1
     ctx.count = 0
-    game.step(&w, control, 0, 0, &ctx)
+    game.step(&w, control, {}, {}, &ctx)
     testing.expect_value(t, w.players[0].position, ([2]f32{80, 120}))
-    game.reset_player(&w, 2, &ctx)
+    game.reset_player(&w, 1, &ctx)
     w.players[1].connected = true
     w.players[1].hp = 0
     w.players[1].respawn_at = ctx.tick + 60
     old_friend := sample(w.avatars[1], {500, 300})
     friend_revision := w.avatars[1].revision
-    testing.expect(t, game.act(&w, 1, game.Action{verb = .Revive, index = 1}, &ctx))
+    testing.expect(t, game.act(&w, 0, game.Action{verb = .Revive, index = 1}, &ctx))
     testing.expect(t, w.players[1].hp == 30 && w.avatars[1].revision > friend_revision)
     control = {}
     control[1].avatar = old_friend
     ctx.tick += 1
     ctx.count = 0
-    game.step(&w, control, 0, 0, &ctx)
+    game.step(&w, control, {}, {}, &ctx)
     testing.expect_value(t, w.players[1].position, ([2]f32{102, 120}))
 }
 
@@ -266,19 +260,19 @@ descent_preserves_inventory_and_carrier_but_cuts_both_motion_scopes :: proc(t: ^
         epoch  = 1,
         events = events[:],
     }
-    game.step(&w, controls, 0, 0, &ctx)
+    game.step(&w, controls, {}, {}, &ctx)
     testing.expect(
         t,
         ctx.error == .None &&
         w.depth == 2 &&
         w.players[0].bag[0].count == 1 &&
-        w.relic.carrier == 1 &&
+        w.relic.carrier == 0 &&
         w.relic.version == version,
     )
     testing.expect(t, w.avatars[0].revision > old_avatar && w.prop.revision > old_prop && game.state_valid(w))
     ctx.tick += 1
     ctx.count = 0
-    game.step(&w, controls, 0, 0, &ctx)
+    game.step(&w, controls, {}, {}, &ctx)
     testing.expect_value(t, w.players[0].position, ([2]f32{80, 120}))
     testing.expect_value(t, w.relic.position, ([2]f32{90, 108}))
     testing.expect(t, w.avatars[0].sequence == 0 && w.prop.sequence == 0)
@@ -301,12 +295,12 @@ late_owner_poses_settle_independently_of_authority_health_and_victory :: proc(t:
         epoch  = 1,
         events = events[:],
     }
-    game.step(&w, controls, 0, 0, &ctx)
+    game.step(&w, controls, {}, {}, &ctx)
     testing.expect(t, w.players[0].hp == 0 && w.players[0].position == ([2]f32{112, 88}) && w.avatars[0].sequence == 1)
     w.won = true
     controls[0].avatar = sample(w.avatars[0], {114, 90})
     ctx.tick += 1
     ctx.count = 0
-    game.step(&w, controls, 0, 0, &ctx)
+    game.step(&w, controls, {}, {}, &ctx)
     testing.expect(t, w.players[0].position == ([2]f32{114, 90}) && w.avatars[0].sequence == 2 && game.state_valid(w))
 }

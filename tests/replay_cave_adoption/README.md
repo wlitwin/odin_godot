@@ -9,10 +9,10 @@ The native gate runs core/model tests, fifteen C1–C7 conversions and fresh res
 planned/crash old-host carrier takeovers, the four successor/guest carrier
 regressions, and full normal/faulted campaigns. `migrations.py` reads the actual
 first committed authority frame at recovered tick + 1, requiring adoption to
-seat 2 with one version increment. Surviving processes then observe continued
-carrying and the successor's fresh release. The returning host keeps seat 1.
+player 2 with one version increment. Surviving processes then observe continued
+carrying and the successor's fresh release. The returning host keeps player 1's seat.
 
-The browser gate extends the RTC party/social scenario: host seat 1 carries first,
+The browser gate extends the RTC party/social scenario: the host (player 1) carries first,
 the successor becomes carrier after handoff, and all three peers observe the
 successor release it. Test probes only read authority observations; drivers use
 ordinary actions. Prepared source/framework and binary/export identities are

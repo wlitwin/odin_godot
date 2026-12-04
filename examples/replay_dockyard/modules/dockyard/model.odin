@@ -45,7 +45,7 @@ Action :: struct {
 }
 
 Event :: struct {
-    seat:  u16,
+    seat:  r.Seat, // the boosting or recovered robot's seat; NO_SEAT for everyone's events
     kind:  u8,
     count: u32,
 }
@@ -253,7 +253,12 @@ magnet :: proc(game: ^Game, value: Control, seat: int, pose: b.Pose, ctx: ^r.Ste
     game.magnet[seat] = u8(cargo + 1)
 }
 
-model_step :: proc(game: ^Game, controls: [2]Control, _, _: u64, ctx: ^r.Step(Event)) {
+// Game.bodies[0] is the ground; seat i drives the robot at body i + 1.
+robot_body :: proc(seat: r.Seat) -> int {
+    return int(seat) + 1
+}
+
+model_step :: proc(game: ^Game, controls: [2]Control, _, _: r.Seats, ctx: ^r.Step(Event)) {
     game.queries = 0
     round_before(game, ctx)
 
@@ -376,7 +381,7 @@ model_step :: proc(game: ^Game, controls: [2]Control, _, _: u64, ctx: ^r.Step(Ev
 
                 game.delivered[i] = true
                 game.score += 1
-                r.emit(ctx, 2, u64(i + 1), Event{0, 2, u32(i + 1)})
+                r.emit(ctx, 2, u64(i + 1), Event{r.NO_SEAT, 2, u32(i + 1)})
             }
         }
     }
@@ -389,8 +394,8 @@ boost_valid :: proc(value: Action) -> bool {
     return value.x >= -100 && value.x <= 100 && value.z >= -100 && value.z <= 100 && (value.x != 0 || value.z != 0)
 }
 
-boost :: proc(game: ^Game, seat: u16, value: Action, ctx: ^r.Step(Event)) -> bool {
-    if seat < 1 || seat > 2 || !boost_valid(value) || game.cooldown[seat - 1] != 0 {
+boost :: proc(game: ^Game, seat: r.Seat, value: Action, ctx: ^r.Step(Event)) -> bool {
+    if !boost_valid(value) || game.cooldown[seat] != 0 {
         return false
     }
 
@@ -402,14 +407,14 @@ boost :: proc(game: ^Game, seat: u16, value: Action, ctx: ^r.Step(Event)) -> boo
         z /= length
     }
 
-    if ph.body_impulse(ctx.execution, game.bodies[seat], {x * .51, 0, z * .51}) != .None {
+    if ph.body_impulse(ctx.execution, game.bodies[robot_body(seat)], {x * .51, 0, z * .51}) != .None {
         r.abort(ctx)
         return false
     }
 
-    game.cooldown[seat - 1] = 60
+    game.cooldown[seat] = 60
     game.pulses += 1
-    r.emit(ctx, 1, u64(seat), Event{seat, 1, 1})
+    r.emit(ctx, 1, u64(robot_body(seat)), Event{seat, 1, 1})
     return true
 }
 
@@ -496,7 +501,7 @@ model :: proc(codec: ^Codec) -> Model {
             result.pulse = false
             return result
         },
-        event_owner = proc(value: Event) -> u16 {
+        event_owner = proc(value: Event) -> r.Seat {
             return value.seat
         },
     }

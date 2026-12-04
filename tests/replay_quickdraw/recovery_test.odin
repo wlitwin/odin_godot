@@ -16,7 +16,7 @@ archive_resumes_projectiles_respawn_history_and_queued_purchase :: proc(t: ^test
     defer net.server_destroy(&restored)
     testing.expect_value(
         t,
-        net.server_init(&s, r.Frame(game.World){state = w}, game.model(), {}, local_seat = 1),
+        net.server_init(&s, r.Frame(game.World){state = w}, game.model(), {}, host_seat = 0),
         net.Error.None,
     )
     net.server_set_local_token(&s, net.Token{0 = 55})
@@ -44,7 +44,7 @@ archive_resumes_projectiles_respawn_history_and_queued_purchase :: proc(t: ^test
             &decoded,
             game.model(),
             {},
-            {epoch = 2, local_seat = 1, preserve_pending = true, retain_membership = true},
+            {epoch = 2, host_seat = 0, preserve_pending = true, retain_membership = true},
         ),
         net.Error.None,
     )
@@ -80,7 +80,7 @@ waiting_names_and_pending_start_survive_checkpoint :: proc(t: ^testing.T) {
         epoch  = 1,
         events = storage[:],
     }
-    game.reset_player(&w, 1, &ctx)
+    game.reset_player(&w, 0, &ctx)
     w.names[0].bytes[0] = 'M' // Valid alternate display name, not a default rebuilt at restore.
     cfg := net.DEFAULT_CONFIG
     cfg.content = game.CONTENT
@@ -89,7 +89,7 @@ waiting_names_and_pending_start_survive_checkpoint :: proc(t: ^testing.T) {
     defer net.server_destroy(&b)
     testing.expect_value(
         t,
-        net.server_init(&a, r.Frame(game.World){state = w}, game.model(), {}, cfg = cfg, local_seat = 1),
+        net.server_init(&a, r.Frame(game.World){state = w}, game.model(), {}, cfg = cfg, host_seat = 0),
         net.Error.None,
     )
     net.server_set_local_token(&a, net.Token{0 = 88})
@@ -123,7 +123,7 @@ waiting_names_and_pending_start_survive_checkpoint :: proc(t: ^testing.T) {
             &decoded,
             game.model(),
             {},
-            {epoch = 2, local_seat = 1, preserve_pending = true, retain_membership = true},
+            {epoch = 2, host_seat = 0, preserve_pending = true, retain_membership = true},
         ),
         net.Error.None,
     )

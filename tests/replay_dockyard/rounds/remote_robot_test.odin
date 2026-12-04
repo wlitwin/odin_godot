@@ -8,7 +8,9 @@ remote_visual_reconciles_once_and_cuts_on_lifetime_and_history_loss :: proc(t: ^
     runtime := new(game.Runtime)
     defer free(runtime)
     runtime.session = &runtime.room.session
-    runtime.session.client.seat = 2
+    // A welcomed client in seat 1 (seat_number counts from 1); the remote robot is seat 0's.
+    runtime.session.client.initialized = true
+    runtime.session.client.seat_number = 2
     actor := game.DockyardDuo {
         state = runtime,
     }

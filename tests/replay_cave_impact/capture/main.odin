@@ -30,7 +30,7 @@ capture :: proc(data: []u8, model: net.Model($W, $C, $A, base.Event, base.SEATS)
             &cp,
             model,
             {},
-            {epoch = cp.header.epoch + 1, local_seat = 1, preserve_pending = true, retain_membership = true},
+            {epoch = cp.header.epoch + 1, host_seat = 0, preserve_pending = true, retain_membership = true},
         ) ==
         .None,
     )
@@ -59,13 +59,13 @@ capture :: proc(data: []u8, model: net.Model($W, $C, $A, base.Event, base.SEATS)
         if event.value.kind == .Gameplay {
             assert(event.value.value.kind != .Door)
 
-            if event.value.value.kind == .Hit && event.value.value.seat == 0 {
+            if event.value.value.kind == .Hit && event.value.value.seat == r.NO_SEAT {
                 hits += 1
                 assert(event.value.value.amount == base.ROCK_DAMAGE)
                 assert(event.id.key == u64(cp.frame.state.dwellers.generations[0]) << 32 | 1)
                 assert(event.id.source == u64(1) << 60 | u64(cp.frame.state.rocks.generations[0]) << 16)
             }
-        } else if event.value.sequence == cp.actions[0].sequence && event.value.seat == 1 {
+        } else if event.value.sequence == cp.actions[0].sequence && event.value.seat == 0 {
             verdicts += 1
             assert(!event.value.applied && event.value.reason == .Predicate)
         }

@@ -41,7 +41,7 @@ descent_preserves_vitals_after_normal_tick_decay :: proc(t: ^testing.T) {
     before := w
     events: [32]r.Occurrence(cave.Event)
     ctx := context_for(events[:], 41)
-    cave.step(&w, [cave.SEATS]cave.Control{}, 0, 0, &ctx)
+    cave.step(&w, [cave.SEATS]cave.Control{}, {}, {}, &ctx)
     testing.expect_value(t, w.depth, u8(2))
     testing.expect_value(t, ctx.error, r.Error.None)
 
@@ -72,7 +72,7 @@ restart_restores_run_fields_but_preserves_status_and_ledger :: proc(t: ^testing.
     names := w.lobby.names
     events: [32]r.Occurrence(cave.Event)
     ctx := context_for(events[:], 41)
-    testing.expect(t, cave.act(&w, 1, cave.Action{verb = .Lobby, lobby = {verb = .Restart}}, &ctx))
+    testing.expect(t, cave.act(&w, 0, cave.Action{verb = .Lobby, lobby = {verb = .Restart}}, &ctx))
     testing.expect_value(t, w.depth, u8(1))
     testing.expect(t, !w.won)
 
@@ -101,21 +101,21 @@ descent_keeps_normal_regeneration_and_reserved_respawn_progress :: proc(t: ^test
     w.players[1].respawn_at = 44
     events: [32]r.Occurrence(cave.Event)
     ctx := context_for(events[:], 40)
-    cave.step(&w, [cave.SEATS]cave.Control{}, 0, 2, &ctx)
+    cave.step(&w, [cave.SEATS]cave.Control{}, {}, r.Seats{1}, &ctx)
     testing.expect_value(t, w.depth, u8(2))
     testing.expect_value(t, w.players[0].stamina, i32(4))
     testing.expect_value(t, w.players[1].hp, i32(0))
     testing.expect_value(t, w.players[1].respawn_at, u64(44))
     testing.expect_value(t, w.players[1].chill, u16(13))
     ctx = context_for(events[:], 45)
-    cave.step(&w, [cave.SEATS]cave.Control{}, 2, 0, &ctx)
+    cave.step(&w, [cave.SEATS]cave.Control{}, r.Seats{1}, {}, &ctx)
     testing.expect_value(t, w.players[1].hp, cave.MAX_HP)
     testing.expect_value(t, w.players[1].respawn_at, u64(0))
 }
 
 floor_replay_step :: proc(w: ^cave.World, input: bool, ctx: ^r.Step(cave.Event)) {
     w.door_open = input
-    cave.step(w, [cave.SEATS]cave.Control{}, 0, 0, ctx)
+    cave.step(w, [cave.SEATS]cave.Control{}, {}, {}, ctx)
 }
 
 @(test)
@@ -165,7 +165,7 @@ current_floor_checkpoints_preserve_descent_and_restart_state :: proc(t: ^testing
         ctx := context_for(events[:], 101)
 
         if name == "before_descent" {
-            cave.step(&w, [cave.SEATS]cave.Control{}, 0, 0, &ctx)
+            cave.step(&w, [cave.SEATS]cave.Control{}, {}, {}, &ctx)
             testing.expect_value(t, w.depth, u8(2))
             testing.expect_value(t, w.players[0].hp, i32(65))
             testing.expect_value(t, w.players[0].rock_cd, u16(6))
@@ -176,7 +176,7 @@ current_floor_checkpoints_preserve_descent_and_restart_state :: proc(t: ^testing
         } // Already-lost injury is not fabricated.
 
         if name == "before_restart" {
-            testing.expect(t, cave.act(&w, 1, cave.Action{verb = .Lobby, lobby = {verb = .Restart}}, &ctx))
+            testing.expect(t, cave.act(&w, 0, cave.Action{verb = .Lobby, lobby = {verb = .Restart}}, &ctx))
             testing.expect_value(t, w.players[0].chill, u16(13))
             testing.expect_value(t, w.players[0].hp, cave.MAX_HP)
         }

@@ -99,7 +99,7 @@ compare :: proc(scenario: Scenario) -> Report {
                     for _ in 0 ..< 2 {
                         _, ok := r.pool_insert(
                             &world.rocks,
-                            cave.Rock{position = world.dwellers.values[index].position, left = 1, shooter = 1},
+                            cave.Rock{position = world.dwellers.values[index].position, left = 1, shooter = 0},
                         )
                         assert(ok)
                     }

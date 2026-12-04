@@ -3,8 +3,8 @@
 Every rock contact emits a recorded occurrence for its dweller, including the
 nonlethal first hit. An occurrence pairs an event payload with an identity used
 to match it across replay; here the payload is Hit. Damage, collision ordering, kills, drops and motion are
-unchanged. The existing Hit payload uses seat zero for a dweller; player hits
-retain their existing seat. Its position is copied before removal, and amount
+unchanged. The Hit payload's seat is `r.NO_SEAT` for a dweller; a player hit
+carries that player's seat. Its position is copied before removal, and amount
 retains the rock's 35-point damage value.
 
 The occurrence source identifies the projectile generation/slot. The occurrence

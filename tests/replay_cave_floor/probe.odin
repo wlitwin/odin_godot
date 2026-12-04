@@ -3,9 +3,10 @@ import gd "godot:godot"
 import r "godot:replay"
 
 // Test-only reads of retained frames; no state edits or alternate simulation.
+// `player` counts players from 1.
 @(gd_method)
-replay_cave_floor_value :: proc(self: ^ReplayCave, tick: gd.Int, key: string, seat: gd.Int) -> gd.Int {
-    if !self.session.ready || !self.session.authority || tick < 0 || seat < 1 || seat > 4 {
+replay_cave_floor_value :: proc(self: ^ReplayCave, tick: gd.Int, key: string, player: gd.Int) -> gd.Int {
+    if !self.session.ready || !self.session.authority || tick < 0 || player < 1 || player > 4 {
         return -1
     }
 
@@ -16,7 +17,7 @@ replay_cave_floor_value :: proc(self: ^ReplayCave, tick: gd.Int, key: string, se
     }
 
     w := &frame.state
-    p := &w.players[seat - 1]
+    p := &w.players[player - 1]
 
     switch key {
     case "depth":

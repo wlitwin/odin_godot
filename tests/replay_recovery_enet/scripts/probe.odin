@@ -202,7 +202,7 @@ replay_replica_probe_process :: proc(self: ^ReplayReplicaProbe, dt: f64) {
 
                 begin_restore := gd.time_get_ticks_usec(gd.singleton_time())
 
-                if net.server_restore(&self.server, cp, sample.model(), {}, {epoch = 2, local_seat = 1}) != .None {
+                if net.server_restore(&self.server, cp, sample.model(), {}, {epoch = 2, host_seat = 0}) != .None {
                     replay_replica_probe_fail(self, "restore")
                     return
                 }

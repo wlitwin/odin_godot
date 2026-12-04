@@ -34,12 +34,13 @@ enter_floor :: proc(w: ^World, entry: Floor_Entry = .Descent) {
     case .Initial:
         w.relic = {
             position = {120, 80},
+            carrier  = r.NO_SEAT,
             version  = w.relic.version + 1,
         }
     case .Restart:
         // Restart releases the existing relic at its last simulated position.
-        if w.relic.carrier != 0 {
-            w.relic.carrier = 0
+        if w.relic.carrier != r.NO_SEAT {
+            w.relic.carrier = r.NO_SEAT
             w.relic.version += 1
         }
     case .Descent:
@@ -68,12 +69,12 @@ enter_floor :: proc(w: ^World, entry: Floor_Entry = .Descent) {
         // decay. Reserved disconnected players also retain their respawn deadline.
     }
 
-    if entry == .Descent && w.relic.carrier != 0 && w.players[w.relic.carrier - 1].connected {
-        w.relic.position = w.players[w.relic.carrier - 1].position + [2]f32{10, -12}
+    if entry == .Descent && w.relic.carrier != r.NO_SEAT && w.players[w.relic.carrier].connected {
+        w.relic.position = w.players[w.relic.carrier].position + [2]f32{10, -12}
     }
 }
 
-step :: proc(w: ^World, controls: [SEATS]Control, joins, leaves: u64, ctx: ^r.Step(Event)) {
+step :: proc(w: ^World, controls: [SEATS]Control, joins, leaves: r.Seats, ctx: ^r.Step(Event)) {
     step_motion(w, controls, joins, leaves, ctx, true)
 }
 
@@ -82,27 +83,27 @@ step :: proc(w: ^World, controls: [SEATS]Control, joins, leaves: u64, ctx: ^r.St
 step_motion :: proc(
     w: ^World,
     controls: [SEATS]Control,
-    joins, leaves: u64,
+    joins, leaves: r.Seats,
     ctx: ^r.Step(Event),
     simulated_motion: bool,
 ) {
     w.clock = ctx.tick
-    lb.roster(&w.lobby, transmute(r.Seats)joins, transmute(r.Seats)leaves)
+    lb.roster(&w.lobby, joins, leaves)
 
     if lb.auto_start(&w.lobby) {
         enter_floor(w, .Initial)
     }
 
     for &player, i in w.players {
-        bit := u64(1) << uint(i)
+        seat := r.Seat(i)
 
-        if leaves & bit != 0 {
+        if seat in leaves {
             player.connected = false
         }
 
-        if joins & bit != 0 {
+        if seat in joins {
             if !player.initialized {
-                reset_player(w, u16(i + 1), ctx)
+                reset_player(w, seat, ctx)
             }
 
             player.connected = true
@@ -130,9 +131,9 @@ step_motion :: proc(
                 player.position = {80, 120}
                 r.emit(
                     ctx,
-                    u64(i + 1),
+                    r.seat_source(seat),
                     2,
-                    Event{kind = .Respawned, position = player.position, seat = u16(i + 1), amount = MAX_HP},
+                    Event{kind = .Respawned, position = player.position, seat = seat, amount = MAX_HP},
                 )
             }
 
@@ -162,8 +163,8 @@ step_motion :: proc(
         return
     }
 
-    if simulated_motion && w.relic.carrier != 0 {
-        carrier := &w.players[w.relic.carrier - 1]
+    if simulated_motion && w.relic.carrier != r.NO_SEAT {
+        carrier := &w.players[w.relic.carrier]
 
         // Ownership survives death and a reserved connection loss. An absent
         // carrier leaves the prop parked; its returning identity resumes carrying.
@@ -199,11 +200,11 @@ step_motion :: proc(
         if present > 0 && ready == present {
             if w.depth == 2 {
                 w.won = true
-                r.emit(ctx, 1000, 1, Event{kind = .Victory})
+                r.emit(ctx, 1000, 1, Event{kind = .Victory, seat = r.NO_SEAT})
             } else {
                 w.depth += 1
                 enter_floor(w)
-                r.emit(ctx, 1000, 1, Event{kind = .Floor, amount = i32(w.depth)})
+                r.emit(ctx, 1000, 1, Event{kind = .Floor, seat = r.NO_SEAT, amount = i32(w.depth)})
             }
         }
     }
@@ -213,7 +214,7 @@ hurt_player :: proc(
     w: ^World,
     victim: int,
     damage: i32,
-    shooter: u16,
+    shooter: r.Seat, // NO_SEAT for a dweller's bite
     chill: bool,
     cause: u64,
     ctx: ^r.Step(Event),
@@ -225,8 +226,8 @@ hurt_player :: proc(
         return
     }
 
-    if shooter != 0 {
-        w.players[shooter - 1].damage += u32(damage)
+    if shooter != r.NO_SEAT {
+        w.players[shooter].damage += u32(damage)
     }
 
     player.hp = max(player.hp - damage, 0)
@@ -234,19 +235,19 @@ hurt_player :: proc(
         ctx,
         cause,
         1,
-        Event{contact = contact, kind = .Hit, position = player.position, seat = u16(victim + 1), amount = damage},
+        Event{contact = contact, kind = .Hit, position = player.position, seat = r.Seat(victim), amount = damage},
     )
 
     if player.hp == 0 {
         player.deaths += 1
 
-        if shooter != 0 {
-            w.players[shooter - 1].kills += 1
+        if shooter != r.NO_SEAT {
+            w.players[shooter].kills += 1
         }
 
         spill(w, player)
         player.respawn_at = w.clock + 60
-        r.emit(ctx, cause, 2, Event{kind = .Died, position = player.position, seat = u16(victim + 1)})
+        r.emit(ctx, cause, 2, Event{kind = .Died, position = player.position, seat = r.Seat(victim)})
     } else if chill {
         player.chill = 40
     }
@@ -262,7 +263,7 @@ step_rocks :: proc(w: ^World, ctx: ^r.Step(Event)) {
         struck: r.Handle(Dweller)
 
         for player, j in w.players {
-            if !player.connected || player.hp <= 0 || j + 1 == int(rock.shooter) {
+            if !player.connected || player.hp <= 0 || r.Seat(j) == rock.shooter {
                 continue
             }
 
@@ -304,15 +305,21 @@ step_rocks :: proc(w: ^World, ctx: ^r.Step(Event)) {
                 ctx,
                 rock_source,
                 target_key,
-                Event{contact = contact, kind = .Hit, position = target.position, amount = ROCK_DAMAGE},
+                Event {
+                    contact = contact,
+                    kind = .Hit,
+                    position = target.position,
+                    seat = r.NO_SEAT,
+                    amount = ROCK_DAMAGE,
+                },
             )
 
             target.hp = max(target.hp - ROCK_DAMAGE, 0)
-            w.players[rock.shooter - 1].damage += u32(ROCK_DAMAGE)
+            w.players[rock.shooter].damage += u32(ROCK_DAMAGE)
 
             if target.hp == 0 {
                 position := target.position
-                w.players[rock.shooter - 1].slain += 1
+                w.players[rock.shooter].slain += 1
                 spawn_pickup(w, position, p.Stack{TORCH, 1})
                 r.pool_remove(&w.dwellers, struck)
                 director_note_death(w, ctx)
@@ -444,7 +451,15 @@ step_dwellers :: proc(w: ^World, ctx: ^r.Step(Event)) {
 
                 if dweller.bite_cd == 0 {
                     dweller.bite_cd = 30
-                    hurt_player(w, nearest, 10, 0, false, u64(2) << 60 | u64(id.generation) << 16 | u64(id.index), ctx)
+                    hurt_player(
+                        w,
+                        nearest,
+                        10,
+                        r.NO_SEAT,
+                        false,
+                        u64(2) << 60 | u64(id.generation) << 16 | u64(id.index),
+                        ctx,
+                    )
                 }
             } else {
                 dweller.mood = 1

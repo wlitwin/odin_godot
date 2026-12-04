@@ -18,7 +18,7 @@ carrier_world :: proc() -> cave.World {
     w.players[1].position = {240, 150}
     w.relic = {
         position = {230, 138},
-        carrier  = 1,
+        carrier  = 0,
         version  = 7,
     }
     return w
@@ -29,18 +29,18 @@ carrier_death_revive_and_respawn_retain_relic_ownership :: proc(t: ^testing.T) {
     w := carrier_world()
     events: [32]r.Occurrence(cave.Event)
     ctx := context_for(events[:], 101)
-    cave.hurt_player(&w, 0, 100, 2, false, 10, &ctx)
-    cave.step(&w, [cave.SEATS]cave.Control{}, 0, 0, &ctx)
+    cave.hurt_player(&w, 0, 100, 1, false, 10, &ctx)
+    cave.step(&w, [cave.SEATS]cave.Control{}, {}, {}, &ctx)
     testing.expect_value(t, w.players[0].hp, i32(0))
-    testing.expect_value(t, w.relic.carrier, u16(1))
+    testing.expect_value(t, w.relic.carrier, r.Seat(0))
     testing.expect_value(t, w.relic.version, u32(7))
-    testing.expect(t, cave.act(&w, 2, cave.Action{verb = .Revive, index = 0}, &ctx))
-    testing.expect_value(t, w.relic.carrier, u16(1))
-    cave.hurt_player(&w, 0, 100, 2, false, 11, &ctx)
+    testing.expect(t, cave.act(&w, 1, cave.Action{verb = .Revive, index = 0}, &ctx))
+    testing.expect_value(t, w.relic.carrier, r.Seat(0))
+    cave.hurt_player(&w, 0, 100, 1, false, 11, &ctx)
     ctx = context_for(events[:], w.players[0].respawn_at)
-    cave.step(&w, [cave.SEATS]cave.Control{}, 0, 0, &ctx)
+    cave.step(&w, [cave.SEATS]cave.Control{}, {}, {}, &ctx)
     testing.expect_value(t, w.players[0].hp, cave.MAX_HP)
-    testing.expect_value(t, w.relic.carrier, u16(1))
+    testing.expect_value(t, w.relic.carrier, r.Seat(0))
     testing.expect_value(t, w.relic.version, u32(7))
     testing.expect_value(t, w.relic.position, w.players[0].position + ([2]f32{10, -12}))
     testing.expect(t, cave.state_valid(w))
@@ -52,32 +52,32 @@ disconnected_carrier_keeps_relic_until_rejoin_or_explicit_identity_replacement :
     before := w.relic
     events: [32]r.Occurrence(cave.Event)
     ctx := context_for(events[:], 101)
-    cave.step(&w, [cave.SEATS]cave.Control{}, 0, 1, &ctx)
+    cave.step(&w, [cave.SEATS]cave.Control{}, {}, r.Seats{0}, &ctx)
     testing.expect(t, reflect.equal(w.relic, before))
-    testing.expect(t, !cave.act(&w, 2, cave.Action{verb = .Carry}, &ctx))
-    testing.expect(t, !cave.act(&w, 1, cave.Action{verb = .Set_Down}, &ctx))
+    testing.expect(t, !cave.act(&w, 1, cave.Action{verb = .Carry}, &ctx))
+    testing.expect(t, !cave.act(&w, 0, cave.Action{verb = .Set_Down}, &ctx))
     // Descent may move a reserved avatar, but an absent owner cannot stream a prop.
     w.players[1].position = cave.floor(1).door
     w.door_open = true
     ctx = context_for(events[:], 102)
-    cave.step(&w, [cave.SEATS]cave.Control{}, 0, 0, &ctx)
+    cave.step(&w, [cave.SEATS]cave.Control{}, {}, {}, &ctx)
     testing.expect_value(t, w.depth, u8(2))
     testing.expect(t, reflect.equal(w.relic, before))
     ctx = context_for(events[:], 103)
-    cave.step(&w, [cave.SEATS]cave.Control{}, 1, 0, &ctx)
-    testing.expect_value(t, w.relic.carrier, u16(1))
+    cave.step(&w, [cave.SEATS]cave.Control{}, r.Seats{0}, {}, &ctx)
+    testing.expect_value(t, w.relic.carrier, r.Seat(0))
     testing.expect_value(t, w.relic.version, u32(7))
     testing.expect_value(t, w.relic.position, w.players[0].position + ([2]f32{10, -12}))
     // Reusing a seat for a different identity must not grant the old relic.
     last := w.relic.position
-    cave.reset_player(&w, 1, &ctx)
-    testing.expect_value(t, w.relic.carrier, u16(0))
+    cave.reset_player(&w, 0, &ctx)
+    testing.expect_value(t, w.relic.carrier, r.NO_SEAT)
     testing.expect_value(t, w.relic.version, u32(8))
     testing.expect_value(t, w.relic.position, last)
 }
 
 carrier_replay_step :: proc(w: ^cave.World, leave: bool, ctx: ^r.Step(cave.Event)) {
-    cave.step(w, [cave.SEATS]cave.Control{}, 0, leave ? 1 : 0, ctx)
+    cave.step(w, [cave.SEATS]cave.Control{}, {}, leave ? r.Seats{0} : {}, ctx)
 }
 
 @(test)
@@ -101,7 +101,7 @@ correcting_carrier_departure_restores_complete_state_and_events :: proc(t: ^test
     a, _ := r.current(&left)
     b, _ := r.current(&right)
     testing.expect(t, reflect.equal(a, b))
-    testing.expect_value(t, a.state.relic.carrier, u16(1))
+    testing.expect_value(t, a.state.relic.carrier, r.Seat(0))
     testing.expect_value(t, a.state.relic.version, u32(7))
     ea, eb: [32]r.Occurrence(cave.Event)
 
@@ -125,14 +125,14 @@ current_carrier_checkpoints_preserve_death_disconnect_and_rejoin :: proc(t: ^tes
         w := current.frame.state
         events: [32]r.Occurrence(cave.Event)
         ctx := context_for(events[:], 101)
-        cave.step(&w, [cave.SEATS]cave.Control{}, 0, 0, &ctx)
-        testing.expect_value(t, w.relic.carrier, u16(1))
+        cave.step(&w, [cave.SEATS]cave.Control{}, {}, {}, &ctx)
+        testing.expect_value(t, w.relic.carrier, r.Seat(0))
         testing.expect_value(t, w.relic.version, u32(7))
         testing.expect_value(t, w.relic.position, current.frame.state.relic.position)
         ctx = context_for(events[:], 104)
-        cave.step(&w, [cave.SEATS]cave.Control{}, name == "disconnected" ? 1 : 0, 0, &ctx)
+        cave.step(&w, [cave.SEATS]cave.Control{}, name == "disconnected" ? r.Seats{0} : {}, {}, &ctx)
         testing.expect(t, w.players[0].connected && w.players[0].hp > 0)
-        testing.expect_value(t, w.relic.carrier, u16(1))
+        testing.expect_value(t, w.relic.carrier, r.Seat(0))
         testing.expect_value(t, w.relic.version, u32(7))
         testing.expect_value(t, w.relic.position, w.players[0].position + ([2]f32{10, -12}))
     }

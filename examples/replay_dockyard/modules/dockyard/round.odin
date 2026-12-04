@@ -132,7 +132,7 @@ reset_round :: proc(game: ^Game, layout: u8, ctx: ^r.Step(Event)) -> bool {
     game.magnet = {}
     game.cooldown = {}
     game.recovered = {}
-    r.emit(ctx, 5, u64(game.round), Event{0, 5, game.round})
+    r.emit(ctx, 5, u64(game.round), Event{r.NO_SEAT, 5, game.round})
     return true
 }
 
@@ -168,7 +168,7 @@ round_before :: proc(game: ^Game, ctx: ^r.Step(Event)) {
             game.lives[seat + 1] += 1
             game.recovered[seat] += 1
             game.cooldown[seat] = 30
-            r.emit(ctx, 3, u64(seat + 1), Event{u16(seat + 1), 3, u32(game.recovered[seat])})
+            r.emit(ctx, 3, u64(seat + 1), Event{r.Seat(seat), 3, u32(game.recovered[seat])})
         }
     }
 }
@@ -205,7 +205,7 @@ round_after :: proc(game: ^Game, ctx: ^r.Step(Event)) {
                 game.lost[i] = true
                 game.inside[i] = false
                 game.dwell[i] = 0
-                r.emit(ctx, 6, u64(i + 1), Event{0, 6, u32(i + 1)})
+                r.emit(ctx, 6, u64(i + 1), Event{r.NO_SEAT, 6, u32(i + 1)})
             }
         }
 
@@ -248,7 +248,7 @@ round_after :: proc(game: ^Game, ctx: ^r.Step(Event)) {
                 game.payout += u32((ROUND_TICKS - game.round_ticks) / 60) * 2
             }
 
-            r.emit(ctx, 4, u64(game.round), Event{0, 4, game.payout})
+            r.emit(ctx, 4, u64(game.round), Event{r.NO_SEAT, 4, game.payout})
         }
     } else if game.phase == .Departing {
         game.departure_ticks += 1
@@ -272,13 +272,13 @@ round_after :: proc(game: ^Game, ctx: ^r.Step(Event)) {
                 }
             }
 
-            r.emit(ctx, 7, u64(game.round), Event{0, 7, game.payout})
+            r.emit(ctx, 7, u64(game.round), Event{r.NO_SEAT, 7, game.payout})
         }
     }
 }
 
-game_action :: proc(game: ^Game, seat: u16, value: Action, ctx: ^r.Step(Event)) -> bool {
-    if !action_valid(value) || seat < 1 || seat > 2 {
+game_action :: proc(game: ^Game, seat: r.Seat, value: Action, ctx: ^r.Step(Event)) -> bool {
+    if !action_valid(value) {
         return false
     }
 
@@ -286,7 +286,7 @@ game_action :: proc(game: ^Game, seat: u16, value: Action, ctx: ^r.Step(Event)) 
         return game.phase == .Working && boost(game, seat, value, ctx)
     }
 
-    if seat != 1 || game.phase != .Results {
+    if seat != 0 || game.phase != .Results {
         return false
     }
 

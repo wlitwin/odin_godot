@@ -2,6 +2,7 @@ package replay_cavecrawl
 import "core:fmt"
 import "core:strings"
 import gd "godot:godot"
+import r "godot:replay"
 import co "godot:replay/comms"
 import rgd "godot:replay/godot"
 import p "godot:replay/play"
@@ -104,11 +105,11 @@ replay_cave_mark :: proc(self: ^ReplayCave) {
     frame, ok := rgd.session_authority_state(self.session)
     seat := rgd.session_seat(self.session)
 
-    if !ok || seat == 0 {
+    if !ok || seat == r.NO_SEAT {
         return
     }
 
-    position := frame.state.players[seat - 1].position
+    position := frame.state.players[seat].position
     co.mark(&self.comms, u32(frame.state.depth), {position[0], position[1], 0})
 }
 
@@ -129,7 +130,7 @@ social_paint :: proc(self: ^ReplayCave) {
                 fmt.sbprintf(&builder, "* %s", string(line.value.text[:line.value.length]))
             } else {
                 label :=
-                    line.name.length > 0 ? lb.text(&line.name) : line.seat == 0 ? "Observer" : fmt.tprintf("Seat %d", line.seat)
+                    line.name.length > 0 ? lb.text(&line.name) : line.seat == r.NO_SEAT ? "Observer" : fmt.tprintf("Seat %d", r.seat_number(line.seat))
                 fmt.sbprintf(&builder, "%s: %s", label, string(line.value.text[:line.value.length]))
             }
         }
@@ -215,7 +216,8 @@ social_paint :: proc(self: ^ReplayCave) {
                 label := gd.new_label()
                 gd.add_child(mark.node, label)
                 gd.set_string(label, "name", "CavePingName")
-                name := entry.name.length > 0 ? lb.text(&entry.name) : fmt.tprintf("Seat %d", entry.seat)
+                name :=
+                    entry.name.length > 0 ? lb.text(&entry.name) : fmt.tprintf("Seat %d", r.seat_number(entry.seat))
                 gd.set_text(label, name)
                 gd.control_set_position(label, {8, -24}, false)
                 gd.canvas_item_set_modulate(mark.node, {1, 0.85, 0.2, 1})
@@ -250,7 +252,7 @@ social_paint :: proc(self: ^ReplayCave) {
                 gd.set_text(self.score_cells[row][column + 1], fmt.tprintf("%d", value))
             }
 
-            ping := dg.read(&self.diagnostics, u16(row + 1))
+            ping := dg.read(&self.diagnostics, r.Seat(row))
             gd.set_text(self.score_cells[row][7], ping.known ? fmt.tprintf("%d", ping.round_trip_ms) : "--")
         }
     }

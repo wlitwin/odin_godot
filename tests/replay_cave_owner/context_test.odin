@@ -91,16 +91,16 @@ old_life_action_context_is_refused_without_spending_or_moving :: proc(t: ^testin
         tick   = frame.tick,
         events = events[:],
     }
-    game.reset_player(&w, 1, &ctx)
+    game.reset_player(&w, 0, &ctx)
     w.players[0].connected = true
     before := w
-    testing.expect(t, !game.act(&w, 1, action, &ctx) && reflect.equal(w, before))
+    testing.expect(t, !game.act(&w, 0, action, &ctx) && reflect.equal(w, before))
     action.origin.scope = o.scope(w.avatars[0])
     action.origin.scope.epoch += 1
-    testing.expect(t, !game.act(&w, 1, action, &ctx) && reflect.equal(w, before))
+    testing.expect(t, !game.act(&w, 0, action, &ctx) && reflect.equal(w, before))
     action.origin.scope = o.scope(w.avatars[0])
     action.origin.scope.key.index = 1
-    testing.expect(t, !game.act(&w, 1, action, &ctx) && reflect.equal(w, before))
+    testing.expect(t, !game.act(&w, 0, action, &ctx) && reflect.equal(w, before))
     action.origin_kind = .Accepted_Pose
     testing.expect(t, !game.action_valid(action))
 }
@@ -144,7 +144,7 @@ pending_context_roundtrips_but_cannot_spend_across_an_authority_epoch :: proc(t:
             &decoded,
             game.model(),
             {},
-            {epoch = 2, local_seat = 1, retain_membership = true, preserve_pending = true},
+            {epoch = 2, host_seat = 0, retain_membership = true, preserve_pending = true},
         ),
         net.Error.None,
     )

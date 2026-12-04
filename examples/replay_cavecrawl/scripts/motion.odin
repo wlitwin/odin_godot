@@ -1,6 +1,7 @@
 package replay_cavecrawl
 import "core:math"
 import gd "godot:godot"
+import r "godot:replay"
 import o "godot:replay/owned"
 import rgd "godot:replay/godot"
 import game "../shared/cave"
@@ -20,12 +21,12 @@ cave_motion_control :: proc(self: ^ReplayCave, dt: f64, control: ^game.Control) 
         frame, available := rgd.session_authority_state(self.session)
         seat := rgd.session_seat(self.session)
 
-        if !available || seat == 0 {
+        if !available || seat == r.NO_SEAT {
             return
         }
 
         w := &frame.state
-        body := w.avatars[seat - 1]
+        body := w.avatars[seat]
 
         if body.key.generation == 0 {
             return
@@ -37,7 +38,14 @@ cave_motion_control :: proc(self: ^ReplayCave, dt: f64, control: ^game.Control) 
             !self.session.fenced &&
             (self.session.authority || self.session.client.phase == .Running)
         motion := &self.motion
-        drive := o.drive(&motion.avatar_driver, body, seat, epoch, frame.tick, live && w.players[seat - 1].connected)
+        drive := o.drive(
+            &motion.avatar_driver,
+            body,
+            game.owner_id(seat),
+            epoch,
+            frame.tick,
+            live && w.players[seat].connected,
+        )
 
         if drive.error != .None {
             return
@@ -49,7 +57,7 @@ cave_motion_control :: proc(self: ^ReplayCave, dt: f64, control: ^game.Control) 
 
         if drive.role == .Owner {
             motion.avatar.linear = {}
-            player := w.players[seat - 1]
+            player := w.players[seat]
 
             if player.hp > 0 && !w.won && w.lobby.phase != .Waiting && dt > 0 && dt < 1e6 && !math.is_nan(dt) {
                 speed := game.WALK_SPEED * (player.chill > 0 ? f32(0.5) : f32(1))
@@ -85,7 +93,14 @@ cave_motion_control :: proc(self: ^ReplayCave, dt: f64, control: ^game.Control) 
             control.avatar, _ = o.capture(&motion.avatar_driver, motion.avatar)
         }
 
-        prop_drive := o.drive(&motion.prop_driver, w.prop, seat, epoch, frame.tick, live && player_connected(w, seat))
+        prop_drive := o.drive(
+            &motion.prop_driver,
+            w.prop,
+            game.owner_id(seat),
+            epoch,
+            frame.tick,
+            live && player_connected(w, seat),
+        )
 
         if prop_drive.error != .None {
             return
@@ -103,16 +118,16 @@ cave_motion_control :: proc(self: ^ReplayCave, dt: f64, control: ^game.Control) 
     }
 }
 
-player_connected :: proc(w: ^game.World, seat: u16) -> bool {
-    return w.players[seat - 1].connected
+player_connected :: proc(w: ^game.World, seat: r.Seat) -> bool {
+    return w.players[seat].connected
 }
 
 cave_motion_present :: proc(self: ^ReplayCave, w: ^game.World) {
     when game.OWNER_MOTION {
         seat := rgd.session_seat(self.session)
 
-        if seat != 0 && self.motion.avatar_driver.role == .Owner {
-            w.players[seat - 1].position = self.motion.avatar.position
+        if seat != r.NO_SEAT && self.motion.avatar_driver.role == .Owner {
+            w.players[seat].position = self.motion.avatar.position
         }
 
         if self.motion.prop_driver.role == .Owner {
@@ -181,7 +196,7 @@ cave_motion_ready :: proc(self: ^ReplayCave) -> bool {
         frame, ok := rgd.session_authority_state(self.session)
         seat := rgd.session_seat(self.session)
 
-        if !ok || seat == 0 || frame.state.avatars[seat - 1].key.generation == 0 {
+        if !ok || seat == r.NO_SEAT || frame.state.avatars[seat].key.generation == 0 {
             return false
         }
 
@@ -192,11 +207,11 @@ cave_motion_ready :: proc(self: ^ReplayCave) -> bool {
             (self.session.authority || self.session.client.phase == .Running)
         choice := o.drive(
             &self.motion.avatar_driver,
-            frame.state.avatars[seat - 1],
-            seat,
+            frame.state.avatars[seat],
+            game.owner_id(seat),
             epoch,
             frame.tick,
-            live && frame.state.players[seat - 1].connected,
+            live && frame.state.players[seat].connected,
         )
 
         if choice.error != .None {
@@ -216,7 +231,7 @@ cave_motion_ready :: proc(self: ^ReplayCave) -> bool {
 cave_motion_defer :: proc(self: ^ReplayCave, action: game.Action) {
     motion := &self.motion
 
-    if !self.ready || !self.session.ready || rgd.session_seat(self.session) == 0 {
+    if !self.ready || !self.session.ready || rgd.session_seat(self.session) == r.NO_SEAT {
         gd.print("REPLAY_CAVE_ACTION owner context unavailable")
         return
     }

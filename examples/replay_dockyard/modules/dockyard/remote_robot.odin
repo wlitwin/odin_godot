@@ -10,7 +10,7 @@ Remote_Robot_Scope :: struct {
     epoch, reset, generation, serial: u64,
     body:                             b.Body_Key,
     lifetime:                         u32,
-    seat:                             u16,
+    robot:                            int, // index of the remote robot in Game.bodies; 0 when none is tracked
 }
 
 Remote_Robot_View :: struct {
@@ -31,8 +31,8 @@ revised_remote_position :: proc(self: ^DockyardDuo, scope: Remote_Robot_Scope, t
     defer r.complete_checkpoint_destroy(&checkpoint)
 
     if checkpoint.epoch != scope.epoch ||
-       checkpoint.frame.state.lives[scope.seat] != scope.lifetime ||
-       checkpoint.frame.state.bodies[scope.seat] != scope.body {
+       checkpoint.frame.state.lives[scope.robot] != scope.lifetime ||
+       checkpoint.frame.state.bodies[scope.robot] != scope.body {
         return {}, false
     }
 
@@ -48,21 +48,22 @@ remote_robot_present :: proc(self: ^DockyardDuo, state: ^Game, epoch, tick: u64,
     s := self.state.session
     local := rgd.session_seat(s)
 
-    if s.authority || s.client.spectator || local < 1 || local > 2 {
+    if s.authority || s.client.spectator || local == r.NO_SEAT {
         track^ = {}
         return
     }
 
-    seat := 3 - local
-    raw := positions[seat - 1]
+    seat := 1 - local // the other of the two seats
+    robot := robot_body(seat)
+    raw := positions[seat]
     scope := Remote_Robot_Scope {
         epoch      = epoch,
         reset      = s.client.view_reset,
         generation = s.client.generation,
         serial     = s.client.serial,
-        body       = state.bodies[seat],
-        lifetime   = state.lives[seat],
-        seat       = seat,
+        body       = state.bodies[robot],
+        lifetime   = state.lives[robot],
+        robot      = robot,
     }
     corrections := s.client.stats.corrections
 

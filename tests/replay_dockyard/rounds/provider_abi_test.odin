@@ -84,7 +84,7 @@ legacy_native_producer_rejects_current_commands_before_private_table_access :: p
     model := net.Model(game.Game, game.Control, game.Action, game.Event, 2) {
         complete_state = true,
         complete_codec = codec.value,
-        step = proc(state: ^game.Game, _: [2]game.Control, _, _: u64, ctx: ^r.Step(game.Event)) {
+        step = proc(state: ^game.Game, _: [2]game.Control, _, _: r.Seats, ctx: ^r.Step(game.Event)) {
             refused = ph.body_type(ctx.execution, state.bodies[3], .Kinematic)
             r.abort(ctx)
         },
@@ -160,7 +160,12 @@ current_native_execution_refuses_legacy_identity_and_current_commands_continue :
         return
     }
 
-    f.model.step = proc(state: ^game.Game, controls: [2]game.Control, joins, leaves: u64, ctx: ^r.Step(game.Event)) {
+    f.model.step = proc(
+        state: ^game.Game,
+        controls: [2]game.Control,
+        joins, leaves: r.Seats,
+        ctx: ^r.Step(game.Event),
+    ) {
         pointer, error := r.execution_pointer(ctx.execution, legacy.IDENTITY)
         refused = error
 

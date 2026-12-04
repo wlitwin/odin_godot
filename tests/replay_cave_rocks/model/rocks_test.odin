@@ -10,7 +10,7 @@ import draw "godot:examples/replay_cavecrawl/shared/presentation"
 @(test)
 rock_preview_is_frame_rate_motion_with_no_gameplay_writes :: proc(t: ^testing.T) {
     w := base.initial()
-    _, ok := r.pool_insert(&w.rocks, base.Rock{position = {100, 100}, velocity = {12, 0}, left = 24, shooter = 1})
+    _, ok := r.pool_insert(&w.rocks, base.Rock{position = {100, 100}, velocity = {12, 0}, left = 24, shooter = 0})
     assert(ok)
     before := w
 
@@ -26,7 +26,7 @@ rock_preview_is_frame_rate_motion_with_no_gameplay_writes :: proc(t: ^testing.T)
 @(test)
 preview_stops_at_nearest_visible_body_and_ignores_shooter_and_corpses :: proc(t: ^testing.T) {
     w := base.initial()
-    _, ok := r.pool_insert(&w.rocks, base.Rock{position = {100, 100}, velocity = {12, 0}, left = 24, shooter = 1})
+    _, ok := r.pool_insert(&w.rocks, base.Rock{position = {100, 100}, velocity = {12, 0}, left = 24, shooter = 0})
     assert(ok)
     w.players[0] = {
         connected = true,
@@ -57,14 +57,14 @@ preview_stops_at_nearest_visible_body_and_ignores_shooter_and_corpses :: proc(t:
 @(test)
 removed_and_recycled_rocks_do_not_retain_a_previous_visual_trajectory :: proc(t: ^testing.T) {
     w := base.initial()
-    first, ok := r.pool_insert(&w.rocks, base.Rock{position = {100, 100}, velocity = {12, 0}, left = 24, shooter = 1})
+    first, ok := r.pool_insert(&w.rocks, base.Rock{position = {100, 100}, velocity = {12, 0}, left = 24, shooter = 0})
     assert(ok)
     testing.expect_value(t, draw.rock_position(&w, int(first.index), .5, base.BODY_RADIUS), ([2]f32{106, 100}))
     r.pool_remove(&w.rocks, first)
     testing.expect_value(t, draw.rock_position(&w, int(first.index), .5, base.BODY_RADIUS), ([2]f32{}))
     second, spawned := r.pool_insert(
         &w.rocks,
-        base.Rock{position = {300, 200}, velocity = {0, -12}, left = 24, shooter = 1},
+        base.Rock{position = {300, 200}, velocity = {0, -12}, left = 24, shooter = 0},
     )
     assert(spawned)
     testing.expect(t, second.index == first.index && second.generation != first.generation)

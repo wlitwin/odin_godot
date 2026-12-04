@@ -337,19 +337,15 @@ replay_cave_connect :: proc(self: ^ReplayCave, role: string, resume: bool) {
             }
         }
 
-        seat, _ := net.checkpoint_seat(&cp, opts.token)
-
-        if opts.role == .Server {
-            seat = 0
+        resume := net.Resume_Options {
+            epoch = cp.header.epoch + 1,
         }
 
-        err = rgd.session_resume(
-            self.session,
-            &cp,
-            game.model(),
-            opts,
-            {epoch = cp.header.epoch + 1, local_seat = seat},
-        )
+        if opts.role != .Server {
+            resume.host_seat, _ = net.checkpoint_seat(&cp, opts.token)
+        }
+
+        err = rgd.session_resume(self.session, &cp, game.model(), opts, resume)
 
         if err == .None {
             self.restored_tick, self.restored_hash = cp.frame.tick, replay_cave_hash(cp.frame)
@@ -460,8 +456,8 @@ replay_cave_process :: proc(self: ^ReplayCave, dt: f64) {
     frame, available := rgd.session_state(self.session)
     seat := rgd.session_seat(self.session)
 
-    if available && seat != 0 && !typing {
-        player := frame.state.players[seat - 1]
+    if available && seat != r.NO_SEAT && !typing {
+        player := frame.state.players[seat]
 
         when !game.OWNER_MOTION {
             if self.walking {
@@ -768,13 +764,13 @@ replay_cave_paint :: proc(self: ^ReplayCave) {
         }
     }
 
-    if seat != 0 {
-        player := w.players[seat - 1]
+    if seat != r.NO_SEAT {
+        player := w.players[seat]
         gd.set_text(
             self.inventory,
             fmt.tprintf(
                 "SEAT %d\nHP %d / 100\nStamina %d / 10\n\n💎 %d\n🔦 %d\n\nSlain %d\nDeaths %d",
-                seat,
+                r.seat_number(seat),
                 player.hp,
                 player.stamina,
                 p.inventory_count(player.bag[:], game.GEM),
@@ -793,7 +789,7 @@ replay_cave_paint :: proc(self: ^ReplayCave) {
             message = "E: open / close the door"
         }
 
-        if w.relic.carrier == 0 && p.in_reach(player.position, w.relic.position, game.REACH) {
+        if w.relic.carrier == r.NO_SEAT && p.in_reach(player.position, w.relic.position, game.REACH) {
             message = "E: carry the relic"
         }
 
@@ -887,13 +883,13 @@ replay_cave_use :: proc(self: ^ReplayCave) {
     frame, ok := rgd.session_state(self.session)
     seat := rgd.session_seat(self.session)
 
-    if !ok || seat == 0 {
+    if !ok || seat == r.NO_SEAT {
         return
     }
 
     w := frame.state
     cave_motion_present(self, &w)
-    position := w.players[seat - 1].position
+    position := w.players[seat].position
     def := game.world_floor(&w)
 
     cursor: r.Pool_Cursor
@@ -945,7 +941,7 @@ replay_cave_probe_ready :: proc(self: ^ReplayCave) -> bool {
 replay_cave_probe_x :: proc(self: ^ReplayCave) -> f64 {
     frame, ok := rgd.session_state(self.session)
     seat := rgd.session_seat(self.session)
-    return ok && seat != 0 ? f64(frame.state.players[seat - 1].position[0]) : 0
+    return ok && seat != r.NO_SEAT ? f64(frame.state.players[seat].position[0]) : 0
 }
 
 @(gd_method)
@@ -958,7 +954,7 @@ replay_cave_probe_gems :: proc(self: ^ReplayCave) -> gd.Int {
 replay_cave_probe_bag :: proc(self: ^ReplayCave) -> gd.Int {
     frame, _ := rgd.session_state(self.session)
     seat := rgd.session_seat(self.session)
-    return seat != 0 ? gd.Int(p.inventory_count(frame.state.players[seat - 1].bag[:], game.GEM)) : 0
+    return seat != r.NO_SEAT ? gd.Int(p.inventory_count(frame.state.players[seat].bag[:], game.GEM)) : 0
 }
 
 @(gd_method)
@@ -1080,13 +1076,14 @@ replay_cave_probe_epoch :: proc(self: ^ReplayCave) -> gd.Int {
     return gd.Int(self.session.authority ? self.session.server.cfg.epoch : self.session.client.cfg.epoch)
 }
 
+// `player` counts from 1, as players are numbered on screen.
 @(gd_method)
-replay_cave_backup_to :: proc(self: ^ReplayCave, seat: gd.Int) -> bool {
-    if seat < 1 || seat > game.SEATS {
+replay_cave_backup_to :: proc(self: ^ReplayCave, player: gd.Int) -> bool {
+    if player < 1 || player > game.SEATS {
         return false
     }
 
-    return rgd.session_backup_seat(self.session, u16(seat), game.HZ / 2) == .None
+    return rgd.session_backup_seat(self.session, r.Seat(player - 1), game.HZ / 2) == .None
 }
 
 @(gd_method)
@@ -1214,9 +1211,10 @@ replay_cave_probe_incarnation :: proc(self: ^ReplayCave) -> gd.Int {
     return gd.Int(self.room.options.identity.incarnation)
 }
 
+// The local player's number, counted from 1; 0 without a seat.
 @(gd_method)
 replay_cave_probe_seat :: proc(self: ^ReplayCave) -> gd.Int {
-    return gd.Int(rgd.session_seat(self.session))
+    return gd.Int(r.seat_number(rgd.session_seat(self.session)))
 }
 
 @(gd_method)
@@ -1239,7 +1237,7 @@ replay_cave_probe_head :: proc(self: ^ReplayCave) -> gd.Int {
 replay_cave_probe_near :: proc(self: ^ReplayCave, x, y: f64) -> bool {
     frame, ok := rgd.session_authority_state(self.session)
     seat := rgd.session_seat(self.session)
-    return ok && seat != 0 && p.in_reach(frame.state.players[seat - 1].position, {f32(x), f32(y)}, 20)
+    return ok && seat != r.NO_SEAT && p.in_reach(frame.state.players[seat].position, {f32(x), f32(y)}, 20)
 }
 
 @(gd_method)

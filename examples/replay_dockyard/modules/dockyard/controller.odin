@@ -3,6 +3,7 @@ package dockyard_duo
 import "core:math"
 import b "godot:box3d"
 import bp "godot:box3d/presentation"
+import r "godot:replay"
 
 // Local automated-player state, separate from the canonical game. It supplies
 // ordinary controls from copied presentation, and never changes physics/score.
@@ -19,8 +20,8 @@ Carry_Controller :: struct {
     nav:   u8,
 }
 
-scripted_control :: proc(self: ^DockyardDuo, _: u64, seat: u16) -> Control {
-    if !self.have_presentation || seat < 1 || seat > 2 {
+scripted_control :: proc(self: ^DockyardDuo, _: u64, seat: r.Seat) -> Control {
+    if !self.have_presentation || seat == r.NO_SEAT {
         return {}
     }
 
@@ -44,8 +45,8 @@ drive_to :: proc(robot, target: b.Vec3) -> Control {
     return {x = i16(clamp(dx / distance * 100, -100, 100)), z = i16(clamp(dz / distance * 100, -100, 100))}
 }
 
-suggest_control :: proc(game: Game, frame: bp.Frame, seat: u16, controller: ^Carry_Controller) -> Control {
-    if seat < 1 || seat > 2 || game.phase != .Working || controller == nil {
+suggest_control :: proc(game: Game, frame: bp.Frame, seat: r.Seat, controller: ^Carry_Controller) -> Control {
+    if seat == r.NO_SEAT || game.phase != .Working || controller == nil {
         return {}
     }
 
@@ -69,7 +70,7 @@ suggest_control :: proc(game: Game, frame: bp.Frame, seat: u16, controller: ^Car
     have_robot, have_cargo: bool
 
     for row in frame.rows[:frame.count] {
-        if row.body == bp.Body_Key(game.bodies[seat]) {
+        if row.body == bp.Body_Key(game.bodies[robot_body(seat)]) {
             robot = b.Vec3{row.pose.position[0], row.pose.position[1], row.pose.position[2]}
             have_robot = true
         }
@@ -147,7 +148,7 @@ suggest_control :: proc(game: Game, frame: bp.Frame, seat: u16, controller: ^Car
     }
 
     ux, uz := dx / distance, dz / distance
-    side := seat == 1 ? f32(-.65) : f32(.65)
+    side := seat == 0 ? f32(-.65) : f32(.65)
     rx, rz := robot.x - cargo.x, robot.z - cargo.z
     lead := rx * ux + rz * uz
     lateral := clamp((side - (-rx * uz + rz * ux)) * 80, f32(-80), f32(80))

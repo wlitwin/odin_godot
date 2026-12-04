@@ -22,7 +22,7 @@ FIRE :: u8(1)
 DASH :: u8(2)
 LOB :: u8(4)
 CRATES :: [2]p.Aabb2{{{180, 70}, {230, 150}}, {{410, 70}, {460, 150}}}
-SPAWNS :: [4][2]f32{{60, 60}, {580, 60}, {60, 300}, {580, 300}}
+SPAWNS :: [4][2]f32{{580, 60}, {60, 300}, {580, 300}, {60, 60}} // seat order; a dedicated server shifts them by one
 
 Player :: struct {
     initialized, connected:        bool,
@@ -39,7 +39,7 @@ Bullet :: struct {
     key:                u64,
     position, velocity: [2]f32,
     life:               u16,
-    owner:              u8,
+    owner:              r.Seat,
 }
 
 World :: struct {
@@ -79,12 +79,13 @@ Event_Kind :: enum u8 {
 }
 
 Event :: struct {
-    kind:               Event_Kind,
-    seat, target, slot: u8,
-    position:           [2]f32,
-    aim:                u16,
-    key, judged_tick:   u64,
-    query:              net.View_Status,
+    kind:             Event_Kind,
+    seat, target:     r.Seat, // the acting and the affected seat; NO_SEAT for none
+    slot:             u8,
+    position:         [2]f32,
+    aim:              u16,
+    key, judged_tick: u64,
+    query:            net.View_Status,
 }
 
 initial :: proc(rewind: bool = true, dedicated: bool = false, gold: u8 = 0, manual_start: bool = false) -> World {
@@ -97,7 +98,7 @@ initial :: proc(rewind: bool = true, dedicated: bool = false, gold: u8 = 0, manu
     }
 }
 
-spawn :: proc(w: ^World, seat: u16) -> [2]f32 {
+spawn :: proc(w: ^World, seat: r.Seat) -> [2]f32 {
     spots := SPAWNS
     return spots[(int(seat) + int(w.spawn_offset)) % len(spots)]
 }
@@ -139,8 +140,8 @@ model :: proc() -> Model {
         hold = proc(c: Controls) -> Controls {
             return c
         },
-        event_owner = proc(e: Event) -> u16 {
-            return u16(e.kind == .Hit || e.kind == .Killed ? e.target : e.seat)
+        event_owner = proc(e: Event) -> r.Seat {
+            return e.kind == .Hit || e.kind == .Killed ? e.target : e.seat
         },
     }
 }
@@ -189,8 +190,8 @@ state_valid :: proc(w: World) -> bool {
         count += 1
 
         if bullet.key == 0 ||
-           bullet.owner < 1 ||
-           bullet.owner > SEATS ||
+           bullet.owner < 0 ||
+           int(bullet.owner) >= SEATS ||
            bullet.life == 0 ||
            bullet.life > LOB_LIFE ||
            id.generation == 0 {
@@ -201,14 +202,14 @@ state_valid :: proc(w: World) -> bool {
     return count == w.bullets.count
 }
 
-leader :: proc(w: ^World) -> u16 {
+leader :: proc(w: ^World) -> r.Seat {
     for player, i in w.players {
         if player.connected {
-            return u16(i + 1)
+            return r.Seat(i)
         }
     }
 
-    return 0
+    return r.NO_SEAT
 }
 
 action_valid :: proc(a: Action) -> bool {

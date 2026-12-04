@@ -74,8 +74,9 @@ feedback_restart :: proc(self: ^ReplayQuickdraw) {
     scenegd.nodes_clear(&self.rings)
 }
 
+// `player` counts from 1, as players are numbered on screen.
 @(gd_method)
-replay_quickdraw_feedback_probe :: proc(self: ^ReplayQuickdraw, key: string, seat: gd.Int = 1) -> gd.Float {
+replay_quickdraw_feedback_probe :: proc(self: ^ReplayQuickdraw, key: string, player: gd.Int = 1) -> gd.Float {
     f := &self.feedback
 
     switch key {
@@ -95,17 +96,17 @@ replay_quickdraw_feedback_probe :: proc(self: ^ReplayQuickdraw, key: string, sea
         return gd.Float(self.rings.count)
     }
 
-    if seat < 1 || seat > len(f.health) {
+    if player < 1 || player > len(f.health) {
         return -1
     }
 
     switch key {
     case "left":
-        return gd.Float(f.health[seat - 1].left)
+        return gd.Float(f.health[player - 1].left)
     case "hp":
-        return gd.Float(f.health[seat - 1].hp)
+        return gd.Float(f.health[player - 1].hp)
     case "life":
-        return gd.Float(f.health[seat - 1].life)
+        return gd.Float(f.health[player - 1].life)
     }
 
     return -1

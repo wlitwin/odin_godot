@@ -24,7 +24,7 @@ impact_world :: proc() -> cave.World {
 }
 
 impact_rock :: proc(w: ^cave.World) {
-    _, ok := r.pool_insert(&w.rocks, cave.Rock{position = {180, 120}, velocity = {12, 0}, left = 24, shooter = 1})
+    _, ok := r.pool_insert(&w.rocks, cave.Rock{position = {180, 120}, velocity = {12, 0}, left = 24, shooter = 0})
     assert(ok)
 }
 
@@ -43,7 +43,7 @@ dweller_hits_keep_projectile_identity_target_generation_and_detached_pose :: pro
     testing.expect(
         t,
         hit.value.kind == .Hit &&
-        hit.value.seat == 0 &&
+        hit.value.seat == r.NO_SEAT &&
         hit.value.amount == 35 &&
         hit.value.position == ([2]f32{200, 120}),
     )

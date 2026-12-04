@@ -7,7 +7,7 @@ native ENet or browser WebRTC backend. Personal identity/name preferences remain
 separate from each party's gameplay credential.
 
 Invited members are trusted peers by this example's explicit policy: they may receive
-complete checkpoints and host a successor session. Watch-only play retains seat zero
+complete checkpoints and host a successor session. Watch-only play holds no seat
 and disables checkpoint reception. The watch preference does not revoke membership
 permissions granted by the invite. This is a player-hosted model, not a claim of
 cheat-resistant hosting or public account authentication.

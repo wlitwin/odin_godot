@@ -35,7 +35,7 @@ saved_accepted_pose_action_retains_its_meaning_and_settles_once :: proc(t: ^test
             &current,
             game.model(),
             {},
-            {epoch = 2, local_seat = 1, retain_membership = true, preserve_pending = true},
+            {epoch = 2, host_seat = 0, retain_membership = true, preserve_pending = true},
         ),
         net.Error.None,
     )
@@ -52,7 +52,7 @@ saved_accepted_pose_action_retains_its_meaning_and_settles_once :: proc(t: ^test
     for event in events[:count] {
         if event.value.kind == .Action_Result &&
            event.value.sequence == current.actions[0].sequence &&
-           event.value.seat == 1 {
+           event.value.seat == 0 {
             verdicts += 1
             testing.expect(t, !event.value.applied && event.value.reason == .Predicate)
         }

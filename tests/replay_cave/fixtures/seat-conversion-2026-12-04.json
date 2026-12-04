@@ -1,0 +1,236 @@
+[
+  {
+    "id": "definitions",
+    "path": "tests/replay_cave/fixtures/current/definitions.checkpoint",
+    "source_sha256": "ce85cf7204f032b625097938cd5f9e6e1575707cfa7e7d12d2aa2b693e78a6af",
+    "target_sha256": "7ea5bf97a8f313a94152485be23c0b9062cfed9c57b33651e5809d57013d8773",
+    "tick": "82",
+    "old_frame_hash": "-186378568216968567",
+    "frame_hash": "-2432093284526551189",
+    "bytes": [
+      4101,
+      4034
+    ]
+  },
+  {
+    "id": "lobby",
+    "path": "tests/replay_cave/fixtures/current/lobby.checkpoint",
+    "source_sha256": "6b1cb0a1a5f361447907f01d38ff1437ce7451c3cc3c1a7487049eda063ccf28",
+    "target_sha256": "9cb3c5417761bdc8d03adeab48ef65568c8753e17711423b9981f35ef7cb3ba8",
+    "tick": "82",
+    "old_frame_hash": "-186378568216968567",
+    "frame_hash": "-2432093284526551189",
+    "bytes": [
+      4101,
+      4034
+    ]
+  },
+  {
+    "id": "director_pending",
+    "path": "tests/replay_cave/fixtures/current/director_pending.checkpoint",
+    "source_sha256": "4f46d173cf8cb8976580311a6911d0c2e7cbd553eb84fe5ee2bef15c6ac740c6",
+    "target_sha256": "383daad8dec28f6166c911f49a17a2542624ae4f2c4dd53d295ae2bd8d88f8c2",
+    "tick": "5",
+    "old_frame_hash": "449268440466687169",
+    "frame_hash": "8202463297592420482",
+    "bytes": [
+      4041,
+      3974
+    ]
+  },
+  {
+    "id": "director_rest",
+    "path": "tests/replay_cave/fixtures/current/director_rest.checkpoint",
+    "source_sha256": "8e80a7e210a8f0eb11269afefedd9f59680988316417652609144905141db251",
+    "target_sha256": "b81a6ffac068243ee68bf53de7486c26258b438e5d95985ec380f59fac673d12",
+    "tick": "10",
+    "old_frame_hash": "6010577043609431661",
+    "frame_hash": "-5093782746825363074",
+    "bytes": [
+      4041,
+      3974
+    ]
+  },
+  {
+    "id": "director_spawning",
+    "path": "tests/replay_cave/fixtures/current/director_spawning.checkpoint",
+    "source_sha256": "5d5cc5f60712d4f643a90d11f0742cca9a98a3d612a91ed1ba53265ac1c5d73f",
+    "target_sha256": "67c76c156f5c7674581dd782f406e726d0c2a222b645e614dea76d4111d7f78e",
+    "tick": "22",
+    "old_frame_hash": "687343557302197636",
+    "frame_hash": "8982113842557491361",
+    "bytes": [
+      4041,
+      3974
+    ]
+  },
+  {
+    "id": "director_waiting",
+    "path": "tests/replay_cave/fixtures/current/director_waiting.checkpoint",
+    "source_sha256": "adc7df952b346d929666406374d26a278f51d4f07d5079ceda7a7f793b99731f",
+    "target_sha256": "897abdf91903f2bf0e6ad08d12153d04521494a75eebe1f9dfd4cce503380c21",
+    "tick": "4",
+    "old_frame_hash": "2272007590264994195",
+    "frame_hash": "-4217749449175378764",
+    "bytes": [
+      4041,
+      3974
+    ]
+  },
+  {
+    "id": "floor_after_descent",
+    "path": "tests/replay_cave/fixtures/current/floor_after_descent.checkpoint",
+    "source_sha256": "ff89592301f95da30e2dc39002a6786b98001b02377bee63a1f7ba210c265804",
+    "target_sha256": "074e4da3b466609139efc7760961d4e0578c66ae30135704c5a198d604ff14ab",
+    "tick": "101",
+    "old_frame_hash": "-9086492371037501160",
+    "frame_hash": "-5209991779673177085",
+    "bytes": [
+      4041,
+      3974
+    ]
+  },
+  {
+    "id": "floor_before_descent",
+    "path": "tests/replay_cave/fixtures/current/floor_before_descent.checkpoint",
+    "source_sha256": "c1350cc2d2f18e9e76c71833d89e6f172d67ffca8d7081259bc31f9c77467d6e",
+    "target_sha256": "268341360c0958c51808be131557b257e9e343d0e452e42412f29ae42f249419",
+    "tick": "100",
+    "old_frame_hash": "-1839699072712826135",
+    "frame_hash": "-7576485329100050368",
+    "bytes": [
+      4041,
+      3974
+    ]
+  },
+  {
+    "id": "floor_before_restart",
+    "path": "tests/replay_cave/fixtures/current/floor_before_restart.checkpoint",
+    "source_sha256": "28209f94d0b8133fa258986ca70e9b81dcd8fe4e856e51d4b144adff3140a6b9",
+    "target_sha256": "9e3f65ede00bb5bf4e24c4e9001202916964912c6731ecb3bfd45490a4c0adf4",
+    "tick": "100",
+    "old_frame_hash": "-1523885488886838319",
+    "frame_hash": "2083884044415870392",
+    "bytes": [
+      4041,
+      3974
+    ]
+  },
+  {
+    "id": "relic_carried",
+    "path": "tests/replay_cave/fixtures/current/relic_carried.checkpoint",
+    "source_sha256": "d61074fa461524766f9e980172201b9aa7d7812031bb4e75e91252f468006cc2",
+    "target_sha256": "d845c5a9840b32c30f92266369ca5b195c936ce0c2a6369473b6c82074a580e3",
+    "tick": "100",
+    "old_frame_hash": "4110248645302864611",
+    "frame_hash": "-4612706435953907384",
+    "bytes": [
+      4041,
+      3974
+    ]
+  },
+  {
+    "id": "relic_restart",
+    "path": "tests/replay_cave/fixtures/current/relic_restart.checkpoint",
+    "source_sha256": "dbd4a4947c4aa5f270ad42fd1b601116343d565a38c0ead0bcb7e7e539311a10",
+    "target_sha256": "76b1cdace4a82a1cf48c5b34ddfb7a010069789376de16db253b31e8bad74f1e",
+    "tick": "100",
+    "old_frame_hash": "-6284863050884569785",
+    "frame_hash": "-5676664357089209120",
+    "bytes": [
+      4041,
+      3974
+    ]
+  },
+  {
+    "id": "relic_resting",
+    "path": "tests/replay_cave/fixtures/current/relic_resting.checkpoint",
+    "source_sha256": "be9be2685de2171071a0ead5c389b09586646c50fdc51289cea2ae37e90e6119",
+    "target_sha256": "9a97e8fe557e7acf1f472ef9ac92fe6c75a9b786bf7b41dc69e2315d9e195ad4",
+    "tick": "100",
+    "old_frame_hash": "6469550715979369650",
+    "frame_hash": "549371592237210031",
+    "bytes": [
+      4041,
+      3974
+    ]
+  },
+  {
+    "id": "carrier_dead",
+    "path": "tests/replay_cave/fixtures/current/carrier_dead.checkpoint",
+    "source_sha256": "9326618df124d6db191fba8c16d670e8697d50b4cc0543d6379b8b9cf80649dd",
+    "target_sha256": "2afa99eda78afabe6069944e4885676b27122fbec8b624447203e13cc08abe38",
+    "tick": "100",
+    "old_frame_hash": "-5950458230980019684",
+    "frame_hash": "7530880760764984811",
+    "bytes": [
+      4041,
+      3974
+    ]
+  },
+  {
+    "id": "carrier_disconnected",
+    "path": "tests/replay_cave/fixtures/current/carrier_disconnected.checkpoint",
+    "source_sha256": "31357533a46d6ed3ea24d55cafd2bc771a28e612d74fb239506934658349872b",
+    "target_sha256": "dc7e3c75bc1ab46cbfa713073463b847b039b1aad1fad436f9b8ac0bede43eef",
+    "tick": "100",
+    "old_frame_hash": "1278201780243886960",
+    "frame_hash": "-178038231118182265",
+    "bytes": [
+      4041,
+      3974
+    ]
+  },
+  {
+    "id": "adoption_old_host_carrier",
+    "path": "tests/replay_cave/fixtures/current/adoption_old_host_carrier.checkpoint",
+    "source_sha256": "0d9cb376201bf2103aed89c976a91166a174732d6d36d0de9f48377bc29148e6",
+    "target_sha256": "6d56eefd43a398501248251e0d6c304a8753030b519ebe4e1e319062d28bf9dd",
+    "tick": "100",
+    "old_frame_hash": "-6014031194662788386",
+    "frame_hash": "6955571315691775393",
+    "bytes": [
+      4041,
+      3974
+    ]
+  },
+  {
+    "id": "impact_server",
+    "path": "tests/replay_cave_impact/fixtures/current/server.checkpoint",
+    "source_sha256": "633289706edc5d0a9e99ae5cc4520eea09c045ffe5b3872711305534fae30c58",
+    "target_sha256": "6a5a85ca294f6c6fb8abf63b2769507a96d5a28ba6cdf9c99c30195ec0c84669",
+    "tick": "1",
+    "old_frame_hash": "5238034006598872146",
+    "frame_hash": "-9217810338819030048",
+    "bytes": [
+      4126,
+      4059
+    ]
+  },
+  {
+    "id": "owner_accepted_pose",
+    "path": "tests/replay_cave_owner/fixtures/current/accepted-pose.checkpoint",
+    "source_sha256": "f779d0cdbc590cafec73b76c5136fbafd456eb52af5c0cf6e49882e952a8aa11",
+    "target_sha256": "333524b47ec0bdaae80a37d615723e6c1d4eaaa343c62378c882a4af6cacb19f",
+    "tick": "1",
+    "old_frame_hash": "3430068151389578032",
+    "frame_hash": "8019596713585635057",
+    "bytes": [
+      5550,
+      5483
+    ]
+  },
+  {
+    "id": "impact_owner",
+    "path": "tests/replay_cave_impact/fixtures/current/owner.checkpoint",
+    "source_sha256": "a888af8eb1baac592ffe19b4ee55815c4c0ee428d80c8eead1c577526c6e0997",
+    "target_sha256": "fdcd99f33bf07528bb4db8db63c508744f9a323a535c0b22fbb144be623ee939",
+    "tick": "1",
+    "old_frame_hash": "-8407251526665505112",
+    "frame_hash": "-2511799731502235286",
+    "bytes": [
+      5550,
+      5483
+    ]
+  }
+]

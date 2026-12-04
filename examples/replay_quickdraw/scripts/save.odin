@@ -95,24 +95,29 @@ restore_duel :: proc(self: ^ReplayQuickdraw, cp: ^game.Checkpoint, opts: rgd.Ses
         return .Invalid_Checkpoint
     }
 
+    // The header numbers the saving host's seat from 1 and uses 0 for a
+    // dedicated authority.
     seat, found := net.checkpoint_seat(cp, opts.token)
+    resume := net.Resume_Options {
+        epoch = cp.header.epoch + 1,
+    }
 
     if opts.role == .Server {
         if cp.header.local_seat != 0 {
             ui_notice(self, "This duel was saved by a player host.")
             return .Invalid_Input
         }
-
-        seat = 0
-    } else if !found || seat != cp.header.local_seat {
+    } else if !found || r.seat_number(seat) != int(cp.header.local_seat) {
         ui_notice(self, "Use the host profile that saved this duel.")
         return .Invalid_Input
+    } else {
+        resume.host_seat = seat
     }
 
     self.session = &self.standalone
     // Direct file resume retires pending commands and schedules departed peers.
     // Coordinated migration retains its independent authorization/pending policy.
-    err := rgd.session_resume(self.session, cp, game.model(), opts, {epoch = cp.header.epoch + 1, local_seat = seat})
+    err := rgd.session_resume(self.session, cp, game.model(), opts, resume)
 
     if err != .None {
         ui_notice(self, "Could not start the saved duel. Check the host port.")

@@ -42,7 +42,7 @@ Dweller :: struct {
 Rock :: struct {
     position, velocity: [2]f32,
     left:               u16,
-    shooter:            u16,
+    shooter:            r.Seat,
 }
 
 Pickup :: struct {
@@ -52,7 +52,7 @@ Pickup :: struct {
 
 Relic :: struct {
     position: [2]f32,
-    carrier:  u16,
+    carrier:  r.Seat, // NO_SEAT while the relic rests
     version:  u32,
 }
 
@@ -65,7 +65,7 @@ Director :: struct {
 
 World :: struct {
     authority_known: bool,
-    authority_seat:  u16,
+    authority_seat:  r.Seat, // NO_SEAT for a dedicated authority or before the first observation
     players:         [SEATS]Player,
     chest:           [8]p.Stack,
     door_open:       bool,
@@ -128,7 +128,7 @@ Event :: struct {
     contact:  v.Contact(2),
     kind:     Event_Kind,
     position: [2]f32,
-    seat:     u16,
+    seat:     r.Seat, // NO_SEAT when no player caused or suffered it
     amount:   i32,
 }
 
@@ -181,10 +181,11 @@ world_floor :: proc(w: ^World) -> Floor {
 
 initial :: proc(seed: u32 = 1337, floors: [2]Floor = FLOORS, staging: bool = false, dedicated: bool = false) -> World {
     w := World {
-        depth  = 1,
-        seed   = seed,
-        floors = floors,
-        lobby  = lb.initial(SEATS, automatic = dedicated, playing = !staging),
+        authority_seat = r.NO_SEAT,
+        depth          = 1,
+        seed           = seed,
+        floors         = floors,
+        lobby          = lb.initial(SEATS, automatic = dedicated, playing = !staging),
     }
     enter_floor(&w, .Initial)
     return w
@@ -196,18 +197,17 @@ Model :: net.Model(World, Control, Action, Event, SEATS)
 Checkpoint :: net.Checkpoint(World, Control, Action, SEATS)
 Net_Event :: net.Net_Event(Event)
 
-// The cave rules below still take seat masks and seats numbered from 1; these
-// adapters convert from the framework's r.Seat and r.Seats.
 model :: proc() -> Model {
-    return {authority = {id = 1, apply = proc(w: ^World, authority: r.Seat, ctx: ^r.Step(Event)) {
-                observe_authority(w, {known = true, seat = u16(r.seat_number(authority))}, ctx)
-            }}, step = proc(w: ^World, controls: [SEATS]Control, joins, leaves: r.Seats, ctx: ^r.Step(Event)) {
-            step(w, controls, transmute(u64)joins, transmute(u64)leaves, ctx)
-        }, action = proc(w: ^World, seat: r.Seat, action: Action, ctx: ^r.Step(Event)) -> bool {
-            return act(w, u16(r.seat_number(seat)), action, ctx)
-        }, control_valid = control_valid, action_valid = action_valid, state_valid = state_valid, hold = hold, reset_player = proc(w: ^World, seat: r.Seat, ctx: ^r.Step(Event)) {
-            reset_player(w, u16(r.seat_number(seat)), ctx)
-        }}
+    return {
+        authority = {id = 1, apply = observe_authority},
+        step = step,
+        action = act,
+        control_valid = control_valid,
+        action_valid = action_valid,
+        state_valid = state_valid,
+        hold = hold,
+        reset_player = reset_player,
+    }
 }
 
 control_valid :: proc(c: Control) -> bool {
@@ -238,9 +238,9 @@ action_valid :: proc(a: Action) -> bool {
     )
 }
 
-reset_player :: proc(w: ^World, seat: u16, ctx: ^r.Step(Event)) {
-    lb.reset_member(&w.lobby, r.Seat(seat - 1))
-    player := &w.players[seat - 1]
+reset_player :: proc(w: ^World, seat: r.Seat, ctx: ^r.Step(Event)) {
+    lb.reset_member(&w.lobby, seat)
+    player := &w.players[seat]
     spill(w, player)
 
     for stack in player.bag {
@@ -252,24 +252,26 @@ reset_player :: proc(w: ^World, seat: u16, ctx: ^r.Step(Event)) {
 
     // A fresh occupant is a different identity, unlike a reserved-seat rejoin.
     if w.relic.carrier == seat {
-        w.relic.carrier = 0
+        w.relic.carrier = r.NO_SEAT
         w.relic.version += 1
     }
 
     player^ = {
         initialized = true,
-        position    = {80 + f32(seat - 1) * 22, 120},
+        position    = {80 + f32(seat) * 22, 120},
         hp          = MAX_HP,
         stamina     = MAX_STAMINA,
     }
 }
 
 state_valid :: proc(w: World) -> bool {
-    if !lb.valid(w.lobby) || w.authority_seat > SEATS || (!w.authority_known && w.authority_seat != 0) {
+    if !lb.valid(w.lobby) ||
+       !stored_seat_valid(w.authority_seat) ||
+       (!w.authority_known && w.authority_seat != r.NO_SEAT) {
         return false
     }
 
-    if w.depth < 1 || w.depth > 2 || w.relic.carrier > SEATS {
+    if w.depth < 1 || w.depth > 2 || !stored_seat_valid(w.relic.carrier) {
         return false
     }
 
@@ -334,7 +336,7 @@ state_valid :: proc(w: World) -> bool {
     for rock in r.pool_each(w.rocks, &rocks) {
         count += 1
 
-        if rock.shooter < 1 || rock.shooter > SEATS || rock.left == 0 || rock.left > ROCK_TTL {
+        if rock.shooter == r.NO_SEAT || !stored_seat_valid(rock.shooter) || rock.left == 0 || rock.left > ROCK_TTL {
             return false
         }
     }
@@ -356,6 +358,11 @@ state_valid :: proc(w: World) -> bool {
     }
 
     return count == w.pickups.count
+}
+
+// A seat stored in the World is one of this game's seats or NO_SEAT.
+stored_seat_valid :: proc(seat: r.Seat) -> bool {
+    return seat == r.NO_SEAT || (seat >= 0 && int(seat) < SEATS)
 }
 
 // Definition values are captured with the world. Authored resources are decoded

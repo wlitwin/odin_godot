@@ -9,7 +9,7 @@ Three native peers exercise waiting for a candidate, unapproved preparation,
 approved/locally retained copies, cached approval while RPC is pending, age beyond
 the unchanged rollback bound, refreshed preparation, planned handoff and loss of
 the next nominated peer. UI text must reflect those observations. The observer
-remains seat zero.
+holds no seat.
 
 `execute.py APP_BUILD SERVICE_BUILD FRESH_OUTPUT` reuses prepared builds. Atomic
 request/status files can contain invite text and must stay private; `events.json`

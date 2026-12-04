@@ -18,7 +18,7 @@ director_replay_step :: proc(w: ^cave.World, input: Director_Input, ctx: ^r.Step
                 for _ in 0 ..< 2 {
                     r.pool_insert(
                         &w.rocks,
-                        cave.Rock{position = w.dwellers.values[index].position, left = 1, shooter = 1},
+                        cave.Rock{position = w.dwellers.values[index].position, left = 1, shooter = 0},
                     )
                 }
 
@@ -27,7 +27,7 @@ director_replay_step :: proc(w: ^cave.World, input: Director_Input, ctx: ^r.Step
         }
     }
 
-    cave.step(w, [cave.SEATS]cave.Control{}, ctx.tick == 1 ? 1 : 0, 0, ctx)
+    cave.step(w, [cave.SEATS]cave.Control{}, ctx.tick == 1 ? r.Seats{0} : {}, {}, ctx)
 }
 
 @(test)
@@ -90,7 +90,7 @@ director_announces_then_spawns_each_tick_and_resets_den_cursor_per_floor :: proc
     for tick in 1 ..= 3 {
         ctx.tick = u64(tick)
         ctx.count = 0
-        cave.step(&w, [cave.SEATS]cave.Control{}, tick == 1 ? 1 : 0, 0, &ctx)
+        cave.step(&w, [cave.SEATS]cave.Control{}, tick == 1 ? r.Seats{0} : {}, {}, &ctx)
         testing.expect_value(t, ctx.error, r.Error.None)
         testing.expect_value(t, w.dwellers.count, u32(tick - 1))
     }
@@ -150,13 +150,13 @@ rest_deadline_overflow_cannot_commit_partial_combat :: proc(t: ^testing.T) {
         wave = 1,
     }
     r.pool_insert(&w.dwellers, cave.Dweller{position = {320, 40}, home = {320, 40}, hp = 35})
-    r.pool_insert(&w.rocks, cave.Rock{position = {320, 40}, left = 1, shooter = 1})
+    r.pool_insert(&w.rocks, cave.Rock{position = {320, 40}, left = 1, shooter = 0})
     timeline: r.Timeline(cave.World, [cave.SEATS]cave.Control, cave.Event)
     r.init(
         &timeline,
         r.Frame(cave.World){tick = max(u64) - 1, state = w},
         proc(w: ^cave.World, c: [cave.SEATS]cave.Control, ctx: ^r.Step(cave.Event)) {
-            cave.step(w, c, 0, 0, ctx)
+            cave.step(w, c, {}, {}, ctx)
         },
     )
     defer r.destroy(&timeline)

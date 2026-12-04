@@ -2,7 +2,7 @@
   {
     "profile": "server",
     "path": "tests/replay_cave_impact/fixtures/current/server.rplrec",
-    "sha256": "02c55a70da23838b3c08e37fc051073d1f13566c07e2a7acbb157d5c1f9add11",
+    "sha256": "2cbe82b84f9b8506cefb73238ca9c64f94f7b1ce25a063a1fd3e1d9d2c0353a6",
     "origin": "New current-model capture after restoring the migrated checkpoint; not converted historical event expectations.",
     "epoch": 2,
     "first": 1,
@@ -14,7 +14,7 @@
   {
     "profile": "owner",
     "path": "tests/replay_cave_impact/fixtures/current/owner.rplrec",
-    "sha256": "a9536f380ded5a0aa919c8813497a9caf8b9d5b50f18b09808f115554b01eb44",
+    "sha256": "9cef1acba865771243b5cf164b0ebd6732133f67912e72dc4d1eefeb612aa88e",
     "origin": "New current-model capture after restoring the migrated checkpoint; not converted historical event expectations.",
     "epoch": 2,
     "first": 1,

@@ -20,8 +20,8 @@ remain under `docs/replay/results/usability-legacy-2026-11-16/cavecrawl`.
 They exercise saved-state advancement, not transport departure.
 
 `migrations.py PREPARED [LABEL]` runs real coordinator/host/successor/guest processes
-with 120 ms receive delay. Carrier seats 2 and 3 each cross planned and crash
-takeovers. The host waits for the carried state to reach both the acknowledged
+with 120 ms receive delay. A carrying player 2 and a carrying player 3 each cross planned and
+crash takeovers. The host waits for the carried state to reach both the acknowledged
 backup and coordinator-authorized checkpoint. Surviving processes verify unchanged
 carrier/version after twenty new-epoch ticks, continued attachment while moving,
 and a fresh set-down action. Test probes only read authoritative observations.
@@ -45,5 +45,5 @@ identity replacement and authority-adoption boundaries.
 combines the browser build/run and is separately registered in `tests/run_all.sh`.
 
 `migrations.py PREPARED LABEL reverse` admits member 3 before member 2, so the
-chosen member 2 holds game seat 3. Planned/crash cases verify identity-based
+chosen member 2 is player 3. Planned/crash cases verify identity-based
 successor resolution and continued carrying without assuming member ID equals seat.

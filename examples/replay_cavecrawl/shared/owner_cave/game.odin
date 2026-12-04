@@ -86,7 +86,7 @@ state_valid :: proc(w: World) -> bool {
        !o.valid(w.prop, rules()) ||
        w.prop.epoch != w.epoch ||
        w.prop.key != (o.Key{2, 0, 1}) ||
-       w.prop.owner != w.relic.carrier ||
+       w.prop.owner != owner_id(w.relic.carrier) ||
        w.prop.value.position != w.relic.position {
         return false
     }
@@ -106,13 +106,19 @@ state_valid :: proc(w: World) -> bool {
            body.epoch != w.epoch ||
            body.key.kind != 1 ||
            body.key.index != u32(i) ||
-           body.owner != u16(i + 1) ||
+           body.owner != owner_id(r.Seat(i)) ||
            body.value.position != player.position {
             return false
         }
     }
 
     return true
+}
+
+// Owner streams identify a producer with a nonzero owner id and use 0 for none.
+// A seat's owner id is its player number, so NO_SEAT gives 0.
+owner_id :: proc(seat: r.Seat) -> u16 {
+    return u16(r.seat_number(seat))
 }
 
 // This profile's Replay instantiations, under the names the shared Cavecrawl
@@ -138,8 +144,8 @@ model :: proc() -> Model {
     }
 }
 
-reset_player :: proc(w: ^World, seat: u16, ctx: ^r.Step(Event)) {
-    body := &w.avatars[seat - 1]
+reset_player :: proc(w: ^World, seat: r.Seat, ctx: ^r.Step(Event)) {
+    body := &w.avatars[seat]
     generation := body.key.generation
 
     if generation == max(u32) || w.relic.carrier == seat && w.relic.version == max(u32) {
@@ -157,11 +163,11 @@ reset_player :: proc(w: ^World, seat: u16, ctx: ^r.Step(Event)) {
 
     if o.init(
            body,
-           {1, u32(seat - 1), generation + 1},
+           {1, u32(seat), generation + 1},
            ctx.epoch,
            ctx.tick,
-           seat,
-           o.Pose2{position = w.players[seat - 1].position},
+           owner_id(seat),
+           o.Pose2{position = w.players[seat].position},
            rules(),
        ) !=
        .None {
@@ -172,7 +178,7 @@ reset_player :: proc(w: ^World, seat: u16, ctx: ^r.Step(Event)) {
     reconcile(w, ctx, false)
 }
 
-observe_authority :: proc(w: ^World, authority: net.Authority_Observation, ctx: ^r.Step(Event)) {
+observe_authority :: proc(w: ^World, authority: r.Seat, ctx: ^r.Step(Event)) {
     if ctx.epoch < w.epoch {
         r.abort(ctx)
         return
@@ -197,7 +203,7 @@ observe_authority :: proc(w: ^World, authority: net.Authority_Observation, ctx: 
 
 // Gameplay teleports and ownership decisions cut observation scopes so an old
 // in-flight sample cannot undo a floor transition, respawn, drop or fresh seat.
-reconcile :: proc(w: ^World, ctx: ^r.Step(Event), floor_change: bool, revived: u64 = 0) {
+reconcile :: proc(w: ^World, ctx: ^r.Step(Event), floor_change: bool, revived: r.Seats = {}) {
     if ctx.error != .None {
         return
     }
@@ -215,7 +221,7 @@ reconcile :: proc(w: ^World, ctx: ^r.Step(Event), floor_change: bool, revived: u
                    {1, u32(i), 1},
                    ctx.epoch,
                    ctx.tick,
-                   u16(i + 1),
+                   owner_id(r.Seat(i)),
                    o.Pose2{position = player.position},
                    rules(),
                ) !=
@@ -223,15 +229,15 @@ reconcile :: proc(w: ^World, ctx: ^r.Step(Event), floor_change: bool, revived: u
                 r.abort(ctx)
                 return
             }
-        } else if floor_change || revived & (u64(1) << uint(i)) != 0 || body.value.position != player.position {
-            if o.cut(body, u16(i + 1), o.Pose2{position = player.position}, ctx.tick, rules()) != .None {
+        } else if floor_change || r.Seat(i) in revived || body.value.position != player.position {
+            if o.cut(body, owner_id(r.Seat(i)), o.Pose2{position = player.position}, ctx.tick, rules()) != .None {
                 r.abort(ctx)
                 return
             }
         }
     }
 
-    if floor_change || w.prop.owner != w.relic.carrier || w.prop.value.position != w.relic.position {
+    if floor_change || w.prop.owner != owner_id(w.relic.carrier) || w.prop.value.position != w.relic.position {
         value := w.prop.value
         value.position = w.relic.position
 
@@ -239,21 +245,21 @@ reconcile :: proc(w: ^World, ctx: ^r.Step(Event), floor_change: bool, revived: u
             value.linear = {}
         }
 
-        if o.cut(&w.prop, w.relic.carrier, value, ctx.tick, rules()) != .None {
+        if o.cut(&w.prop, owner_id(w.relic.carrier), value, ctx.tick, rules()) != .None {
             r.abort(ctx)
         }
     }
 }
 
-step :: proc(w: ^World, controls: [SEATS]Control, joins, leaves: u64, ctx: ^r.Step(Event)) {
+step :: proc(w: ^World, controls: [SEATS]Control, joins, leaves: r.Seats, ctx: ^r.Step(Event)) {
     depth, run, phase := w.depth, w.lobby.run, w.lobby.phase
-    dead := dead_mask(w)
+    dead := dead_seats(w)
 
     for control, i in controls {
-        bit := u64(1) << uint(i)
-        player := &w.players[i]
+        seat := r.Seat(i)
+        player := &w.players[seat]
 
-        if leaves & bit != 0 || (!player.connected && joins & bit == 0) || w.lobby.phase == .Waiting {
+        if seat in leaves || (!player.connected && seat not_in joins) || w.lobby.phase == .Waiting {
             continue
         }
 
@@ -261,15 +267,15 @@ step :: proc(w: ^World, controls: [SEATS]Control, joins, leaves: u64, ctx: ^r.St
         // samples still settle, as in the original Cavecrawl's owner stream; life/teleport cuts
         // prevent an earlier lineage from undoing a reset.
         if control.avatar.sequence != 0 {
-            accepted := o.accept(&w.avatars[i], u16(i + 1), control.avatar, ctx.tick, rules())
+            accepted := o.accept(&w.avatars[seat], owner_id(seat), control.avatar, ctx.tick, rules())
 
             if accepted.applied {
-                player.position = w.avatars[i].value.position
+                player.position = w.avatars[seat].value.position
             }
         }
 
         if control.prop.sequence != 0 {
-            accepted := o.accept(&w.prop, u16(i + 1), control.prop, ctx.tick, rules())
+            accepted := o.accept(&w.prop, owner_id(seat), control.prop, ctx.tick, rules())
 
             if accepted.applied {
                 w.relic.position = w.prop.value.position
@@ -278,26 +284,22 @@ step :: proc(w: ^World, controls: [SEATS]Control, joins, leaves: u64, ctx: ^r.St
     }
 
     base.step_motion(&w.cave, [SEATS]base.Control{}, joins, leaves, ctx, false)
-    reconcile(w, ctx, w.depth != depth || w.lobby.run != run || w.lobby.phase != phase, dead &~ dead_mask(w))
+    reconcile(w, ctx, w.depth != depth || w.lobby.run != run || w.lobby.phase != phase, dead - dead_seats(w))
 }
 
-act :: proc(w: ^World, seat: u16, a: Action, ctx: ^r.Step(Event)) -> bool {
+act :: proc(w: ^World, seat: r.Seat, a: Action, ctx: ^r.Step(Event)) -> bool {
     depth, run, phase := w.depth, w.lobby.run, w.lobby.phase
-    dead := dead_mask(w)
+    dead := dead_seats(w)
 
     if (a.verb == .Carry || a.verb == .Set_Down || a.verb == .Lobby) && w.relic.version == max(u32) {
         r.abort(ctx)
         return false
     }
 
-    if seat < 1 || seat > SEATS {
-        return false
-    }
-
-    origin := w.players[seat - 1].position
+    origin := w.players[seat].position
 
     if a.origin_kind == .Owner_Pose {
-        value, error := o.read_context(&w.avatars[seat - 1], seat, a.origin, ctx.tick, rules())
+        value, error := o.read_context(&w.avatars[seat], owner_id(seat), a.origin, ctx.tick, rules())
 
         if error != .None {
             return false
@@ -306,14 +308,14 @@ act :: proc(w: ^World, seat: u16, a: Action, ctx: ^r.Step(Event)) -> bool {
         origin = value.position
 
         if a.verb == .Throw {
-            origin = cast_origin(origin, w.players[seat - 1].position)
+            origin = cast_origin(origin, w.players[seat].position)
         }
     }
 
     applied := base.act_at(&w.cave, seat, command(a), origin, ctx)
 
     if applied {
-        reconcile(w, ctx, w.depth != depth || w.lobby.run != run || w.lobby.phase != phase, dead &~ dead_mask(w))
+        reconcile(w, ctx, w.depth != depth || w.lobby.run != run || w.lobby.phase != phase, dead - dead_seats(w))
     }
 
     return applied
@@ -321,14 +323,12 @@ act :: proc(w: ^World, seat: u16, a: Action, ctx: ^r.Step(Event)) -> bool {
 
 // A new life invalidates samples even when respawn/revive leaves the position
 // unchanged. The owner may still hold a delayed pre-death local pose.
-dead_mask :: proc(w: ^World) -> u64 {
-    mask := u64(0)
-
+dead_seats :: proc(w: ^World) -> (dead: r.Seats) {
     for player, i in w.players {
         if player.initialized && player.hp == 0 {
-            mask |= u64(1) << uint(i)
+            dead += {r.Seat(i)}
         }
     }
 
-    return mask
+    return
 }

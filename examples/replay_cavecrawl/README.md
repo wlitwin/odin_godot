@@ -60,7 +60,7 @@ deduplication frontier. See the [recovery contract](../../docs/replay/recovery.m
 
 The replication gate keeps the host and guest playing while periodic authority
 checkpoints use their existing ENet connection. It opts the guest into backups
-with `REPLAY_CAVE_BACKUP=1` and explicitly selects seat 2 through `backup_to`.
+with `REPLAY_CAVE_BACKUP=1` and explicitly selects player 2 through `backup_to`.
 It verifies a shared checkpoint containing the looted gems and open door under
 120 ms receive delay, 20 ms jitter, 10% loss, and 10% duplication. General live
 runs also accept `REPLAY_CAVE_JITTER`, `REPLAY_CAVE_LOSS`, and

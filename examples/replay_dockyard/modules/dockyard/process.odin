@@ -72,11 +72,11 @@ dockyard_duo_process :: proc(self: ^DockyardDuo, dt: f64) {
         control = scripted_control(self, head + 1, seat)
     }
 
-    if !self.go || !running || seat == 0 {
+    if !self.go || !running || seat == r.NO_SEAT {
         control = {}
     }
 
-    if self.go && running && !s.fenced && seat != 0 {
+    if self.go && running && !s.fenced && seat != r.NO_SEAT {
         // A fresh process may rejoin with a server-validated action watermark. It
         // resumes control without pretending that an earlier attempt was issued here.
         if self.scripted && !self.hosting && self.scripted_boost_sequence == 0 && s.client.next_action > 0 {
@@ -139,7 +139,7 @@ dockyard_duo_process :: proc(self: ^DockyardDuo, dt: f64) {
 
         if view.cue_route_change(&self.state.boost_route, change) {
             self.boost_fx += 1
-            presentation_cue(self, 1, u32(change.occurrence.value.value.seat))
+            presentation_cue(self, 1, u32(robot_body(change.occurrence.value.value.seat)))
         }
 
         if change.confirmed &&
@@ -147,15 +147,15 @@ dockyard_duo_process :: proc(self: ^DockyardDuo, dt: f64) {
            change.occurrence.value.kind == .Action_Result {
             event := change.occurrence.value
 
-            if event.seat < 1 || event.seat > 2 {
+            if event.seat < 0 || int(event.seat) >= len(self.action_outcomes) {
                 error_set(self, "Replay.action.outcome seat")
                 return
             }
 
-            self.action_outcomes[event.seat - 1] += 1
+            self.action_outcomes[event.seat] += 1
 
             if event.applied {
-                self.action_applied[event.seat - 1] += 1
+                self.action_applied[event.seat] += 1
             }
         }
     }

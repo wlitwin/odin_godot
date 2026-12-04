@@ -430,7 +430,7 @@ game_session_ready :: proc(self: ^DockyardDuo) -> bool {
     state.delivery_route_ready = true
 
     if !view.cue_route_init(&state.boost_route, epoch, 1, proc(event: Net_Event) -> (u32, bool) {
-            return u32(event.value.seat), event.kind == .Gameplay && event.value.kind == 1
+            return u32(robot_body(event.value.seat)), event.kind == .Gameplay && event.value.kind == 1
         }, policy = .Confirmed, capacity = 4, history = 128, per_tick = 4, allocator = allocator) {
         error_set(self, "boost.presentation.route")
         return false

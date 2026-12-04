@@ -3,7 +3,7 @@
 `run.sh` builds a fresh owner-profile app and an isolated coordinator. It runs
 model/WASM checks, menu/default-isolation checks, two-player loot/door play with
 and without faults, a three-process relic handoff, and the existing four carrier
-migration cases (planned/crash, carrier in seat 2 or 3).
+migration cases (planned/crash, carrier is player 2 or 3).
 
 The live drivers use ordinary movement/actions and read-only probes. They never
 edit a running world. Faulted cases retain 120 ms receive delay, 0–20 ms jitter,

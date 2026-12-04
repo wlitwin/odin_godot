@@ -55,11 +55,11 @@ open_session :: proc(
     }
 
     if member == 1 {
-        options.successor, options.successor_seat = {2, 102}, 2
+        options.successor, options.successor_in_seat = {2, 102}, 1
     }
 
     if member == 2 {
-        options.successor, options.successor_seat = {1, 101}, 1
+        options.successor, options.successor_in_seat = {1, 101}, 0
     }
 
     options.session.replication.accept_checkpoints = member <= 2
@@ -211,8 +211,10 @@ replay_quickdraw_early_claim :: proc(self: ^ReplayQuickdraw) -> bool {
     return true
 }
 
+// `player` counts from 1, as players are numbered on screen; "seat" reports the
+// local player's number, 0 without a seat.
 @(gd_method)
-replay_quickdraw_probe :: proc(self: ^ReplayQuickdraw, name: gd.String, seat: gd.Int) -> gd.Int {
+replay_quickdraw_probe :: proc(self: ^ReplayQuickdraw, name: gd.String, player: gd.Int) -> gd.Int {
     field := gd.gd_string_to_odin(name)
 
     if self.session == nil {
@@ -221,8 +223,8 @@ replay_quickdraw_probe :: proc(self: ^ReplayQuickdraw, name: gd.String, seat: gd
 
     f, _ := truth(self)
     w := f.state
-    index := int(clamp(seat, 1, game.SEATS)) - 1
-    player := w.players[index]
+    index := int(clamp(player, 1, game.SEATS)) - 1
+    state := w.players[index]
     p := &self.recovery_probe
 
     switch field {
@@ -243,7 +245,7 @@ replay_quickdraw_probe :: proc(self: ^ReplayQuickdraw, name: gd.String, seat: gd
 
         return count
     case "seat":
-        return gd.Int(rgd.session_seat(self.session))
+        return gd.Int(r.seat_number(rgd.session_seat(self.session)))
     case "authority":
         return gd.Int(self.session.authority)
     case "epoch":
@@ -265,13 +267,13 @@ replay_quickdraw_probe :: proc(self: ^ReplayQuickdraw, name: gd.String, seat: gd
     case "buys":
         return gd.Int(w.buys)
     case "hp":
-        return gd.Int(player.hp)
+        return gd.Int(state.hp)
     case "life":
-        return gd.Int(player.life)
+        return gd.Int(state.life)
     case "boots":
-        return gd.Int(player.boots)
+        return gd.Int(state.boots)
     case "gold":
-        return gd.Int(player.gold)
+        return gd.Int(state.gold)
     case "combat_backup":
         return gd.Int(p.point.archive.sequence != 0 && combat_frame(p.frame.state))
     case "backup_sequence":

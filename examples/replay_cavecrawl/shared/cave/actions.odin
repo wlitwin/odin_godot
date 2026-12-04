@@ -6,27 +6,19 @@ import v "godot:replay/view"
 import p "godot:replay/play"
 import lb "godot:replay/lobby"
 
-act :: proc(w: ^World, seat: u16, action: Action, ctx: ^r.Step(Event)) -> bool {
-    if seat < 1 || seat > SEATS {
-        return false
-    }
-
-    return act_at(w, seat, action, w.players[seat - 1].position, ctx)
+act :: proc(w: ^World, seat: r.Seat, action: Action, ctx: ^r.Step(Event)) -> bool {
+    return act_at(w, seat, action, w.players[seat].position, ctx)
 }
 
 // Explicit action-time origin. The ordinary model passes its current position;
 // external-owner profiles can supply a validated claim without moving the actor.
-act_at :: proc(w: ^World, seat: u16, action: Action, origin: [2]f32, ctx: ^r.Step(Event)) -> bool {
-    if seat < 1 || seat > SEATS {
-        return false
-    }
-
+act_at :: proc(w: ^World, seat: r.Seat, action: Action, origin: [2]f32, ctx: ^r.Step(Event)) -> bool {
     if action.verb == .Lobby {
-        if !w.players[seat - 1].connected {
+        if !w.players[seat].connected {
             return false
         }
 
-        result := lb.apply(&w.lobby, r.Seat(seat - 1), action.lobby, can_restart = w.won)
+        result := lb.apply(&w.lobby, seat, action.lobby, can_restart = w.won)
 
         if result == .Started {
             enter_floor(w, .Initial)
@@ -46,7 +38,7 @@ act_at :: proc(w: ^World, seat: u16, action: Action, origin: [2]f32, ctx: ^r.Ste
         return false
     }
 
-    player := &w.players[seat - 1]
+    player := &w.players[seat]
 
     if !player.connected || player.hp <= 0 {
         return false
@@ -158,7 +150,7 @@ act_at :: proc(w: ^World, seat: u16, action: Action, origin: [2]f32, ctx: ^r.Ste
         friend.hp, friend.respawn_at = 30, 0
         kind, amount = .Revived, 30
     case .Carry:
-        if w.relic.carrier != 0 || !p.in_reach(origin, w.relic.position, REACH) {
+        if w.relic.carrier != r.NO_SEAT || !p.in_reach(origin, w.relic.position, REACH) {
             return false
         }
 
@@ -170,7 +162,7 @@ act_at :: proc(w: ^World, seat: u16, action: Action, origin: [2]f32, ctx: ^r.Ste
             return false
         }
 
-        w.relic.carrier = 0
+        w.relic.carrier = r.NO_SEAT
         w.relic.version += 1
         kind = .Carry
     case .None:
@@ -190,7 +182,7 @@ act_at :: proc(w: ^World, seat: u16, action: Action, origin: [2]f32, ctx: ^r.Ste
 
     r.emit(
         ctx,
-        u64(seat),
+        r.seat_source(seat),
         100 + u64(action.verb),
         Event{contact = contact, kind = kind, position = event_position, seat = seat, amount = amount},
     )

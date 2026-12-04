@@ -3,6 +3,7 @@ package replay_quickdraw
 import "core:fmt"
 import "core:strings"
 import gd "godot:godot"
+import r "godot:replay"
 import rgd "godot:replay/godot"
 import co "godot:replay/comms"
 import dg "godot:replay/telemetry"
@@ -307,16 +308,16 @@ ui_frame :: proc(self: ^ReplayQuickdraw) {
     gd.line_edit_set_editable(u.name, !self.ready)
     gd.line_edit_set_editable(u.address, !self.ready)
     gd.control_set_mouse_filter(u.port, self.ready ? .Mouse_Filter_Ignore : .Mouse_Filter_Stop)
-    leader := ok ? game.leader(&frame.state) : 0
+    leader := ok ? game.leader(&frame.state) : r.NO_SEAT
     seat := rgd.session_seat(self.session)
-    gd.canvas_item_set_visible(u.start, self.ready && ok && !playing && seat > 0 && seat == leader)
+    gd.canvas_item_set_visible(u.start, self.ready && ok && !playing && seat != r.NO_SEAT && seat == leader)
     gd.base_button_set_disabled(
         u.start,
         !ok ||
-        seat == 0 ||
+        seat == r.NO_SEAT ||
         !self.name_submitted ||
         self.session.fenced ||
-        (seat > 0 && frame.state.names[seat - 1] != self.display_name),
+        frame.state.names[seat] != self.display_name,
     )
 
     if !self.ready {
@@ -339,8 +340,8 @@ ui_frame :: proc(self: ^ReplayQuickdraw) {
         return
     }
 
-    if seat > 0 && !self.name_submitted {
-        if frame.state.names[seat - 1] == self.display_name {
+    if seat != r.NO_SEAT && !self.name_submitted {
+        if frame.state.names[seat] == self.display_name {
             self.name_submitted = true
         } else {
             sequence, err := issue(self, game.Action{name = self.display_name})
@@ -361,7 +362,7 @@ ui_frame :: proc(self: ^ReplayQuickdraw) {
                 strings.write_string(&builder, "\n")
             }
 
-            fmt.sbprintf(&builder, "%s%s", lb.text(&frame.state.names[i]), i + 1 == int(leader) ? " (lead)" : "")
+            fmt.sbprintf(&builder, "%s%s", lb.text(&frame.state.names[i]), r.Seat(i) == leader ? " (lead)" : "")
         }
     }
 
@@ -392,7 +393,7 @@ social_frame :: proc(self: ^ReplayQuickdraw) {
                     &builder,
                     "%s%s: %s",
                     e.name.length > 0 ? lb.text(&e.name) : "Observer",
-                    e.seat == 0 && e.name.length > 0 ? " (observer)" : "",
+                    e.seat == r.NO_SEAT && e.name.length > 0 ? " (observer)" : "",
                     string(e.value.text[:e.value.length]),
                 )
             }
@@ -437,11 +438,13 @@ social_frame :: proc(self: ^ReplayQuickdraw) {
         gd.set_text(u.cells[i][1], fmt.tprintf("%d", player.kills))
         gd.set_text(u.cells[i][2], fmt.tprintf("%d", player.deaths))
         gd.set_text(u.cells[i][3], fmt.tprintf("%d", player.gold))
-        ping := dg.read(&self.diagnostics, u16(i + 1))
+        ping := dg.read(&self.diagnostics, r.Seat(i))
         gd.set_text(u.cells[i][4], ping.known && player.connected ? fmt.tprintf("%d", ping.round_trip_ms) : "—")
     }
 }
 
+// `wanted` selects a player by number, counted from 1; "seat" reports the local
+// player's number, 0 without a seat.
 @(gd_method)
 replay_quickdraw_ui_probe :: proc(self: ^ReplayQuickdraw, key: string, wanted: gd.Int = 1) -> gd.Int {
     if key == "ready" {
@@ -480,7 +483,7 @@ replay_quickdraw_ui_probe :: proc(self: ^ReplayQuickdraw, key: string, wanted: g
     case "started":
         return gd.Int(frame.state.started)
     case "seat":
-        return gd.Int(rgd.session_seat(self.session))
+        return gd.Int(r.seat_number(rgd.session_seat(self.session)))
     case "players":
         n := 0
 
@@ -525,7 +528,7 @@ replay_quickdraw_ui_probe :: proc(self: ^ReplayQuickdraw, key: string, wanted: g
     case "dash":
         return gd.Int(p.dash_cd)
     case "ping_known":
-        return gd.Int(dg.read(&self.diagnostics, u16(wanted)).known)
+        return gd.Int(dg.read(&self.diagnostics, r.Seat(wanted - 1)).known)
     }
 
     return -1

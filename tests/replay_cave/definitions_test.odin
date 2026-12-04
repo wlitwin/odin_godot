@@ -30,12 +30,12 @@ authored_values_remain_owned_and_support_more_than_two_waves :: proc(t: ^testing
 
     for tick in 1 ..= 4 {
         ctx.tick, ctx.count = u64(tick), 0
-        cave.step(&w, [cave.SEATS]cave.Control{}, tick == 1 ? 1 : 0, 0, &ctx)
+        cave.step(&w, [cave.SEATS]cave.Control{}, tick == 1 ? r.Seats{0} : {}, {}, &ctx)
     }
 
     testing.expect(t, w.director.done && w.director.wave == 3)
     w.players[0].position = cave.world_floor(&w).chest
-    testing.expect(t, cave.act(&w, 1, cave.Action{verb = .Take, index = 1}, &ctx))
+    testing.expect(t, cave.act(&w, 0, cave.Action{verb = .Take, index = 1}, &ctx))
     testing.expect_value(t, w.chest[1].count, u16(1))
     testing.expect_value(t, cave.world_items(&w, cave.TORCH), u32(31))
     testing.expect(t, cave.state_valid(w))
@@ -74,7 +74,10 @@ saved_definitions_are_values_independent_of_live_defaults :: proc(t: ^testing.T)
     cp := load_current_fixture("definitions")
     defer net.checkpoint_destroy(&cp)
     testing.expect(t, cp.frame.tick == 82 && cp.header.epoch == 1 && len(cp.peers) == 1)
-    testing.expect(t, cp.frame.state.authority_known && cp.frame.state.authority_seat == cp.header.local_seat)
+    testing.expect(
+        t,
+        cp.frame.state.authority_known && r.seat_number(cp.frame.state.authority_seat) == int(cp.header.local_seat),
+    )
     testing.expect(t, cp.frame.state.floors[0].gems == 3 && cp.frame.state.floors[1].gems == 5)
     defaults := cave.FLOORS
     defaults[0].gems = 99
@@ -87,7 +90,10 @@ saved_lobby_and_membership_use_the_current_checkpoint_contract :: proc(t: ^testi
     cp := load_current_fixture("lobby")
     defer net.checkpoint_destroy(&cp)
     testing.expect(t, cp.frame.tick == 82 && cp.header.epoch == 1 && len(cp.peers) == 1)
-    testing.expect(t, cp.frame.state.authority_known && cp.frame.state.authority_seat == cp.header.local_seat)
+    testing.expect(
+        t,
+        cp.frame.state.authority_known && r.seat_number(cp.frame.state.authority_seat) == int(cp.header.local_seat),
+    )
     testing.expect_value(t, cp.frame.state.lobby.run, u32(1))
     testing.expect(t, cp.peers[0].local && cp.peers[0].active && cp.peers[0].seat == cp.header.local_seat)
 }

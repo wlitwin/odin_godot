@@ -115,7 +115,7 @@ exercise :: proc(t: ^testing.T, with_observer: bool, cadence: u32 = 1) {
 
     if !testing.expect_value(
         t,
-        net.server_init_complete(&server, &checkpoint, model, tr.memory_transport(&a), cfg, local_seat = 1),
+        net.server_init_complete(&server, &checkpoint, model, tr.memory_transport(&a), cfg, host_seat = 0),
         net.Error.None,
     ) {
         return

@@ -18,7 +18,7 @@ cold_authority_restore_budget :: proc(t: ^testing.T) {
     source: net.Server(game.World, game.Controls, game.Action, game.Event, game.SEATS)
     testing.expect_value(
         t,
-        net.server_init(&source, r.Frame(game.World){state = joined()}, model, {}, local_seat = 1),
+        net.server_init(&source, r.Frame(game.World){state = joined()}, model, {}, host_seat = 0),
         net.Error.None,
     )
     defer net.server_destroy(&source)
@@ -54,7 +54,7 @@ cold_authority_restore_budget :: proc(t: ^testing.T) {
             &decoded,
             game.model(),
             {},
-            {epoch = 2, local_seat = 1, preserve_pending = true, retain_membership = true},
+            {epoch = 2, host_seat = 0, preserve_pending = true, retain_membership = true},
         )
         elapsed := time.duration_milliseconds(time.tick_since(start))
         testing.expect_value(t, installed, net.Error.None)
