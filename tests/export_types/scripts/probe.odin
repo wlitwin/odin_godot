@@ -12,10 +12,41 @@ package export_types_scripts
 //   - enum=A:B:C            -> a dropdown of named int values
 //   - multiline             -> a multi-line text box
 //   - resource=Texture2D    -> a typed resource picker
-// See docs/authoring-guide for the full type list + hint syntax.
+// An enum-typed field needs no hint: it exports as an Int whose dropdown lists the
+// enum's members. See docs/authoring-guide for the full type list + hint syntax.
 // ----------------------------------------------------------------------------
 
 import gd "godot:godot"
+
+// Signed, with values that do not run 0, 1, 2: the dropdown pairs each label with
+// its value, and a negative value reads back negative from the 2-byte field.
+Stance :: enum i16 {
+    Crouch = -1,
+    Stand  = 0,
+    Sprint = 1,
+}
+
+// Unsigned, with a value above a signed byte's range: 200 reads back as 200, not
+// as the -56 a sign-extended read of the 1-byte field would give.
+Rank :: enum u8 {
+    Low  = 1,
+    High = 200,
+}
+
+// Values 0, 1, 2, ...: the labels alone, each the member name as Godot's
+// String.capitalize shows it.
+Label_Case :: enum u8 {
+    Friends_Coop,
+    RapidFire,
+    HTTPServer,
+    Level2_Boss,
+}
+
+// An exported struct carrying an enum, like kboot.Settings: registers as
+// `loadout_stance`.
+Loadout :: struct {
+    stance: Stance `gd:"export"`,
+}
 
 Probe :: struct {
     owner:       gd.Node,
@@ -37,4 +68,10 @@ Probe :: struct {
     // suite previously only exercised the Inspector/set() path).
     nums:        gd.Array `gd:"export,array=int"`,
     table:       gd.Array `gd:"export,array=Resource"`,
+    // enum exports, and a plain unsigned byte read back zero-extended
+    stance:      Stance `gd:"export"`,
+    rank:        Rank `gd:"export"`,
+    labels:      Label_Case `gd:"export"`,
+    small:       u8 `gd:"export"`,
+    loadout:     Loadout,
 }

@@ -1895,6 +1895,10 @@ echo "$out" | has 'never declared itself' \
 for y in h2_mob_of h2_mob_spawn probe_h2_mob_count on_packet; do
 	echo "$out" | has "yielded: $y" || fail "$y must still yield to the hand-written proc"
 done
+# The transport calls a hand-written forward by name too, so it is unlisted like
+# a generated one.
+grep -E '\{name = "on_packet", .*, unlisted = true\},' "$hf2/odin_godot_scripts.gen.odin" | has . \
+	|| fail "a hand-written transport forward must be registered unlisted"
 
 # ---- fixture 16: ONE dispatch — a nested tag is checked like a top-level one --
 # The two field walks (parse_script's own-fields loop, recurse_into's embedded
@@ -3071,9 +3075,36 @@ grep -qF 'kboot.boot_default_watch(&self.boot)' "$dfgen" || fail "the watch role
 for p in probe_phase probe_me probe_room_code; do
     grep -q "{name = \"$p\"" "$dfgen" || fail "the session probe $p was not generated"
 done
+# The editor's method pickers offer the lobby handlers and roster(); the test
+# probes and transport forwards stay registered but unlisted.
+for m in probe_phase probe_me probe_room_code probe_pawn_count on_packet on_peer_left on_net_up on_net_down; do
+    grep -E "\{name = \"$m\", .*, unlisted = true\}," "$dfgen" | has . || fail "$m must be registered unlisted"
+done
+for m in on_host on_join on_start on_chat roster; do
+    grep -F "{name = \"$m\"," "$dfgen" | has -F "{name = \"$m\"," || fail "$m is not registered"
+    grep -F "{name = \"$m\"," "$dfgen" | has -F 'unlisted' && fail "$m must stay in the method list"
+done
+# roster(): the session's roster as Godot data, for a GDScript listener.
+grep -qF '{name = "roster", trampoline = _df_game_m_roster, return_type = .Array},' "$dfgen" \
+    || fail "the roster method is not registered"
+grep -A1 -F '_df_game_roster :: proc(self: ^DfGame) -> gd.Array {' "$dfgen" | has -F 'return kboot.boot_roster(&self.boot)' \
+    || fail "the roster method must return kboot.boot_roster"
 assert_imports_used "$dfgen"
 "$ODIN" check "$dfdir" -collection:godot="$ROOT" -no-entry-point -custom-attribute:gd_method -custom-attribute:gd_hook \
     || fail "the default flow fixture must compile"
+# A hand-written roster method wins, announced like the other yields.
+df_fixture "$dfdir" "$DF_FIELDS" "$DF_SEATED
+@(gd_method)
+df_game_roster :: proc(self: ^DfGame) -> gd.Array { return gd.new_array_default() }"
+"$SGEN" "$dfdir" -godot:"$ROOT" >"$work/df-roster.log" 2>&1 \
+    || { cat "$work/df-roster.log"; fail "a hand-written roster method must build"; }
+has -F 'yielded: roster' <"$work/df-roster.log" || { cat "$work/df-roster.log"; fail "the roster method must yield to a hand-written one"; }
+grep -qF '_df_game_roster ::' "$dfgen" && fail "a hand-written roster method must replace the generated one"
+grep -qF '{name = "roster", trampoline = _df_game_m_roster, return_type = .Array},' "$dfgen" \
+    || fail "the hand-written roster method must be registered"
+df_fixture "$dfdir" "$DF_FIELDS" "$DF_SEATED"
+"$SGEN" "$dfdir" -godot:"$ROOT" >"$work/df-defaults.log" 2>&1 \
+    || { cat "$work/df-defaults.log"; fail "a standard stack without lobby handlers must generate the default flow"; }
 grep -qF 'settings_merge' "$dfgen" && fail "a class without a kboot.Settings field must not merge one"
 grep -qF '_net_pump :: proc' "$dfgen" || fail "the default flow fixture must generate a pump"
 grep -qF 'boot_emit_signals' "$dfgen" && fail "a class without a kboot.Session_Signals field must not emit session signals"
@@ -3112,10 +3143,10 @@ grep -qF 'DfGame declares 2 kboot.Settings fields, but the generated df_game_net
 # ---- the session's signals (kboot.Session_Signals) ------------------------------
 # One direct kboot.Session_Signals field makes the generated pump emit the node's
 # session signals (kboot.boot_emit_signals) after the class's own session-event
-# handlers have run for the frame's events. Embedded through `using`, the signals
-# keep their own names, so the typed emit helpers carry them. A class without the
-# field emits nothing (checked on the default flow fixture above), and two are
-# refused.
+# handlers have run for the frame's events. Each signal field is tagged
+# `no_emit_helper`, so the game gets no typed emit helper for any of them: only
+# the pump emits them. A class without the field emits nothing (checked on the
+# default flow fixture above), and two are refused.
 df_fixture "$dfdir" "$DF_FIELDS
     using signals: kboot.Session_Signals," "$DF_SEATED"
 "$SGEN" "$dfdir" -godot:"$ROOT" >"$work/df-signals.log" 2>&1 \
@@ -3125,7 +3156,7 @@ emit_at="$(grep -nF '	kboot.boot_emit_signals(&self.boot, &self.signals, cast(gd
 [[ -n "$events_at" && -n "$emit_at" && "$events_at" -lt "$emit_at" ]] \
     || fail "the generated pump must emit the session signals after the class's session-event handlers"
 for sig in seated player_joined player_left started phase_changed; do
-    grep -q "^df_game_emit_${sig} :: proc" "$dfgen" || fail "the session signal $sig must keep its own name through using"
+    grep -q "df_game_emit_${sig}" "$dfgen" && fail "the session signal $sig must not get an emit helper the game could call"
 done
 assert_imports_used "$dfgen"
 "$ODIN" check "$dfdir" -collection:godot="$ROOT" -no-entry-point -custom-attribute:gd_method -custom-attribute:gd_hook \
@@ -3465,5 +3496,147 @@ if "$SGEN" "$work/pos-nostack" -godot:"$ROOT" >"$work/pos-err.log" 2>&1; then
 fi
 grep -qF 'Plain.spawns: `spawn_points` places the avatars of the default session flow, which only a class with the standard stack gets' "$work/pos-err.log" \
     || { cat "$work/pos-err.log"; fail "the no-stack spawn points error must name the standard stack"; }
+
+# ---- fixture: enum exports -----------------------------------------------------
+# An enum-typed field exports as an Int whose dropdown the registrar builds from
+# the enum's members: one of this package's enums, one from an imported package,
+# one through an alias, and one inside an exported struct. get=/set= marshal it
+# through the Int path. A hint spec beside an enum is refused at either depth,
+# since the members are the only list of choices.
+enum_dir="$work/enum_exports"
+enum_fixture() {
+    mkdir -p "$enum_dir"
+    rm -f "$enum_dir"/*.odin
+    cat >"$enum_dir/probe.odin" <<ODIN
+//gd:extends Node
+//gd:class EnumProbe
+package enum_exports
+import gd "godot:godot"
+import kboot "godot:kit/boot"
+
+Mode :: enum u8 {
+    Idle,
+    Walk,
+    Run,
+}
+
+Mode_Alias :: Mode
+
+Bundle :: struct {
+    mode: Mode $2,
+}
+
+EnumProbe :: struct {
+    owner:   gd.Node,
+    mode:    Mode $1,
+    routed:  Mode \`gd:"export,get=enum_probe_get_routed,set=enum_probe_set_routed"\`,
+    role:    kboot.Launch_Role \`gd:"export"\`,
+    aliased: Mode_Alias \`gd:"export"\`,
+    bundle:  Bundle,
+}
+
+enum_probe_get_routed :: proc(self: ^EnumProbe) -> Mode { return self.routed }
+enum_probe_set_routed :: proc(self: ^EnumProbe, value: Mode) { self.routed = value }
+ODIN
+}
+enum_fixture '`gd:"export"`' '`gd:"export"`'
+"$SGEN" "$enum_dir" -godot:"$ROOT" >"$work/enum.log" 2>&1 \
+    || { cat "$work/enum.log"; fail "enum-typed exports must build"; }
+egen="$enum_dir/odin_godot_scripts.gen.odin"
+for f in mode routed role aliased; do
+    grep -qF "{field = \"$f\", line = " "$egen" || fail "the enum export $f is missing its field row"
+done
+grep -qF 'enum_probe_set_routed(self, Mode(_v))' "$egen" || fail "an enum setter must convert the Int to the enum"
+grep -qF '_rv := i64(_r)' "$egen" || fail "an enum getter must widen the enum to an Int"
+assert_imports_used "$egen"
+"$ODIN" check "$enum_dir" -collection:godot="$ROOT" -no-entry-point -custom-attribute:gd_method \
+    || fail "the enum export fixture must compile"
+enum_refused() {
+    local own="$1" nested="$2" want="$3"
+    enum_fixture "$own" "$nested"
+    if "$SGEN" "$enum_dir" -godot:"$ROOT" >"$work/enum-err.log" 2>&1; then
+        fail "a hint spec on an enum export must fail the build: $own / $nested"
+    fi
+    grep -qF "$want" "$work/enum-err.log" || { cat "$work/enum-err.log"; fail "the enum hint refusal must say why: $want"; }
+}
+enum_refused '`gd:"export,enum=Idle:Walk:Run"`' '`gd:"export"`' \
+    'EnumProbe.mode: Mode is an enum, so the Inspector'"'"'s dropdown lists its members; remove `enum=Idle:Walk:Run`'
+enum_refused '`gd:"export,range=0:2"`' '`gd:"export"`' \
+    'EnumProbe.mode: Mode is an enum, so the Inspector'"'"'s dropdown lists its members; remove `range=0:2`'
+enum_refused '`gd:"export"`' '`gd:"export,enum=A:B:C"`' \
+    'EnumProbe.bundle.mode: Mode is an enum, so the Inspector'"'"'s dropdown lists its members; remove `enum=A:B:C`'
+# kboot.Settings' Role and Profile rows are enum exports of a framework struct; the
+# kboot.Settings fixture above builds them nested.
+
+# ---- fixture: `no_emit_helper` signal fields -------------------------------------
+# A signal field tagged `no_emit_helper` registers like any other, but the class
+# that embeds it gets no typed emit helper: the code that declares the field
+# emits it. The other signals of the same struct keep theirs. The token rides
+# only on a signal field; on any other field it is refused at either depth.
+neh_dir="$work/no_emit_helper"
+mkdir -p "$neh_dir"
+cat >"$neh_dir/probe.odin" <<'ODIN'
+//gd:extends Node
+//gd:class NehProbe
+package neh
+import gd "godot:godot"
+
+Bus :: struct {
+    started: gd.Signal0 `gd:"no_emit_helper"`,
+    seated:  gd.Signal1(int) `gd:"no_emit_helper,args=me"`,
+    noted:   gd.Signal1(int) `gd:"args=value"`,
+}
+
+NehProbe :: struct {
+    owner:     gd.Node,
+    using bus: Bus,
+    aside:     Bus,
+    own:       gd.Signal0 `gd:"no_emit_helper"`,
+    wide:      gd.SignalN(struct {
+            amount: int,
+        }) `gd:"no_emit_helper"`,
+}
+ODIN
+"$SGEN" "$neh_dir" -godot:"$ROOT" >"$work/neh.log" 2>&1 \
+    || { cat "$work/neh.log"; fail "no_emit_helper signal fields must build"; }
+nehgen="$neh_dir/odin_godot_scripts.gen.odin"
+for s in started seated aside_started aside_seated own wide; do
+    grep -q "neh_probe_emit_${s} ::" "$nehgen" && fail "the no_emit_helper signal $s must get no emit helper"
+done
+for s in noted aside_noted; do
+    grep -q "^neh_probe_emit_${s} :: proc" "$nehgen" || fail "the plain signal $s must keep its emit helper"
+done
+assert_imports_used "$nehgen"
+"$ODIN" check "$neh_dir" -collection:godot="$ROOT" -no-entry-point || fail "the no_emit_helper fixture must compile"
+neh_refused() {
+    local field="$1" want="$2"
+    cat >"$neh_dir/probe.odin" <<ODIN
+//gd:extends Node
+//gd:class NehProbe
+package neh
+import gd "godot:godot"
+
+Inner :: struct {
+    hp: i32 \`gd:"no_emit_helper"\`,
+}
+
+NehProbe :: struct {
+    owner: gd.Node,
+$field
+}
+ODIN
+    if "$SGEN" "$neh_dir" -godot:"$ROOT" >"$work/neh-err.log" 2>&1; then
+        fail "a misplaced no_emit_helper must fail the build: $field"
+    fi
+    grep -qF "$want" "$work/neh-err.log" || { cat "$work/neh-err.log"; fail "the no_emit_helper refusal must say why: $want"; }
+}
+neh_refused '    hp: i32 `gd:"no_emit_helper"`,' \
+    'NehProbe.hp: `no_emit_helper` is only valid on a signal field (gd.Signal0 … gd.Signal4, gd.SignalN)'
+neh_refused '    inner: Inner,' \
+    'NehProbe.inner.hp: `no_emit_helper` is only valid on a signal field (gd.Signal0 … gd.Signal4, gd.SignalN)'
+neh_refused '    seated: gd.Signal1(int) `gd:"args=me,no_emit_helper"`,' \
+    'NehProbe.seated: `args=` must name each of the signal'"'"'s 1 payload parameter(s) exactly once'
+neh_refused '    wide: gd.SignalN(struct { amount: int }) `gd:"no_emit_helper,args=amount"`,' \
+    'NehProbe.wide: a SignalN field takes no gd tag but `no_emit_helper`'
 
 echo "SCRIPTGEN_OK"

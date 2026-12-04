@@ -132,8 +132,8 @@ runs in the same scripts library; it is not a separately compiled script module.
 | Script / assets | Features |
 | --- | --- |
 | **`enemy_config.odin`** + `config/{swarmer,grunt,brute,tank}.tres` | Defines a custom Resource with int / f32 `@export` fields (`range=` sliders), `gd.Color`, and a global `class_name` for typed Inspector pickers. Fields include hp, speed, damage, xp_value, points, radius, and color. |
-| **`weapon_config.odin`** + `config/{pistol,orbit_blade,aura}.tres` | Defines a Resource with an `enum=` int `@export` (`kind`: Projectile/Orbit/Aura), `range=` sliders, String name, and Color. The `weapon` script selects behavior from `kind`. |
-| **`upgrade_config.odin`** + `config/up_*.tres` (10) | Defines String name and `multiline` description, two `enum=` ints (kind + stat), an f32 amount, and a typed cross-resource picker (`resource=WeaponConfig`). Demonstrates one custom Resource referencing another. |
+| **`weapon_config.odin`** + `config/{pistol,orbit_blade,aura}.tres` | Defines a Resource with an enum `@export` (`kind`: a `Weapon_Kind`, Projectile/Orbit/Aura), `range=` sliders, String name, and Color. The `weapon` script selects behavior from `kind`. |
+| **`upgrade_config.odin`** + `config/up_*.tres` (10) | Defines String name and `multiline` description, two enum exports (`Upgrade_Kind` kind + `Upgrade_Stat` stat), an f32 amount, and a typed cross-resource picker (`resource=WeaponConfig`). Demonstrates one custom Resource referencing another. |
 
 <a id="modules-owner-less-shared-package-code"></a>
 

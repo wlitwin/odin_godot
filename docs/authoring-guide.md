@@ -258,6 +258,7 @@ and the runtime reflection registrar:
 | `entity=Name:id` | a spawnable entity type and its stable id | both | yes |
 
 `args=a,b` follows the first token and names a signal payload's parameters.
+A signal field's tag may lead with `no_emit_helper`; see [Signals](#signals).
 "In the wire fingerprint" means the declaration contributes to
 `NET_FINGERPRINT`. Peers compare that fingerprint at join and reject mismatched
 builds before interpreting gameplay packets.
@@ -374,6 +375,7 @@ binding type or a bare Odin scalar, which the runtime narrows to the field's wid
 | Category | Field types |
 | --- | --- |
 | Scalars | `bool`; `i8`/`i16`/`i32`/`i64`/`int`/`u8`/`u16`/`u32`/`u64`/`uint`/`gd.Int`; `f32`/`f64`/`gd.Float` |
+| Enums | any Odin enum, as an Int with a dropdown of its members (see [Enum exports](#enum-exports)) |
 | Strings | `gd.String`, `gd.String_Name`, `gd.Node_Path` |
 | Math | `gd.Vector2`/`Vector2i`, `gd.Rect2`/`Rect2i`, `gd.Vector3`/`Vector3i`, `gd.Vector4`/`Vector4i`, `gd.Transform2d`/`Transform3d`, `gd.Plane`, `gd.Quaternion`, `gd.Aabb`, `gd.Basis`, `gd.Projection`, `gd.Color` |
 | Containers | `gd.Dictionary`, `gd.Array`, and every `gd.Packed_*_Array` (`Byte`, `Int32`, `Int64`, `Float32`, `Float64`, `String`, `Vector2`, `Vector3`, `Vector4`, `Color`) |
@@ -393,7 +395,7 @@ Godot's comma-joined `hint_string` form:
 | --- | --- | --- |
 | `gd:"export,range=0:100"` | numeric slider | `Range` / `"0,100"` |
 | `gd:"export,range=0:100:5"` | slider with step | `Range` / `"0,100,5"` |
-| `gd:"export,enum=Idle:Walk:Run"` | named-int dropdown | `Enum` / `"Idle,Walk,Run"` |
+| `gd:"export,enum=Idle:Walk:Run"` | named-int dropdown on an int field | `Enum` / `"Idle,Walk,Run"` |
 | `gd:"export,multiline"` | multi-line text box | `Multiline_Text` |
 | `gd:"export,file"` | file picker (any) | `File` / `""` |
 | `gd:"export,file=*.png:*.jpg"` | filtered file picker | `File` / `"*.png,*.jpg"` |
@@ -406,7 +408,8 @@ Godot's comma-joined `hint_string` form:
 | `gd:"export,dict=String;Texture2D"` | typed-dict, resource values | `Type_String` / `"4:;24/17:Texture2D"` |
 
 `resource=` is for an `Object`/resource-handle field; `range`/`enum` for an int or
-float; `multiline` for a `gd.String`. A typed resource handle derives its own
+float, and an enum-typed field takes neither (its members are the dropdown);
+`multiline` for a `gd.String`. A typed resource handle derives its own
 `resource=` hint, on the script struct or inside a struct field. Prefer
 `bullet_scene: gd.Packed_Scene `` `gd:"export"` ``:
 the build reads the class from the type, the Inspector shows a PackedScene
@@ -467,6 +470,43 @@ mapped back to their engine class name automatically (`gd.Texture2d` → `Textur
 acronym-heavy class names that don't round-trip cleanly (e.g. `JSON`, `GLTFDocument`), use the
 `array=`/`dict=` tag form with the exact name. Don't combine the two on one field: that's a
 build-time error.
+
+### Enum exports
+
+A field whose type is an Odin enum exports without a hint. The Inspector shows
+a dropdown of the enum's members, and the scene file stores the chosen member's
+value:
+
+```odin
+Weapon_Kind :: enum u8 {
+	Projectile,
+	Orbit,
+	Aura,
+}
+
+WeaponConfig :: struct {
+	owner: gd.Resource,
+	kind:  Weapon_Kind `gd:"export"`, // a dropdown: Projectile, Orbit, Aura
+}
+```
+
+Each label is the member's name as Godot shows a GDScript enum's members
+(`String.capitalize`): `Friends_Coop` reads "Friends Coop" and `RapidFire`
+reads "Rapid Fire". When the members' values run 0, 1, 2 and so on, the hint
+lists the labels alone; otherwise each label carries its value
+(`"Low:1,High:200"`), so the dropdown writes the member's value rather than its
+position in the list.
+
+The enum is the one list of choices, so an enum export takes no hint spec:
+`enum=`, `range=` and the other hints are a build error on it. `default=` takes
+a member's value as a number. The field keeps the enum's backing type, and a
+field backed by an unsigned type reads back as its unsigned value, as a plain
+`u8` export does.
+
+An enum export works on the script struct, in an exported struct such as
+`kboot.Settings`, and on a Resource script. A collection of enums cannot be
+exported: `gd.Typed_Array` takes only Godot value types and object handles,
+and an untyped `gd.Array` holds Godot values with no enum attached.
 
 ### Export groups & subgroups
 
@@ -815,6 +855,24 @@ ignore):
 player_emit_health_changed(self, self.health)   // generated typed emitter
 ```
 
+A signal that the package declaring it emits itself leads its tag with
+`no_emit_helper`. The field registers like any other signal, and any script can
+connect to it, but the script that embeds the struct gets no
+`<struct_snake>_emit_<field>` helper, so its code cannot fire the signal by
+mistake. The declaring package emits it by name with `gd.emit` or
+`gd.emit_args` on the node. Kit's session signals are declared this way:
+
+```odin
+Session_Signals :: struct {
+	seated:  gd.Signal1(int) `gd:"no_emit_helper,args=me"`,
+	started: gd.Signal0 `gd:"no_emit_helper"`,
+	// ...
+}
+```
+
+`no_emit_helper` comes before `args=`. On a `gd.SignalN` field it is the only
+tag allowed, and on a field that is not a signal it is a build error.
+
 Connect a signal to a handler procedure marked `@(gd_method)` so the engine can
 dispatch to it. Use a helper call or declarative wiring:
 
@@ -931,6 +989,7 @@ separate opt-out tag or configuration token.
 | census accessors: `<entity>_ref`, `<entity>_of`, `<entity>_owned_by`, `<entity>_mine`, `<entity>_ids`, `<entity>_all`, `<entity>_despawn`, `<entity>_teleport`, `<entity>_spawn` | proc of that name |
 | acceptance-test probes: `probe_<entity>_count`, `probe_my_<entity>`, `probe_<entity>_<field>` | proc (or `@(gd_method)`) of that name |
 | the four standard transport forwards | `@(gd_method)` of that name |
+| the `roster` method of a class with Kit's standard stack | `@(gd_method)` named `<game>_roster` |
 
 Scriptgen prints each override once per run:
 

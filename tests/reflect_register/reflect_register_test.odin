@@ -1562,3 +1562,161 @@ native_string_export_rejects_incompatible_engine_storage :: proc(t: ^testing.T) 
     _, good := find_export(desc, "good")
     testing.expect(t, !bad && good)
 }
+
+// ---- enum exports --------------------------------------------------------------
+
+// Signed, values not 0, 1, 2: every label carries its value.
+Enum_Stance :: enum i16 {
+    Crouch = -1,
+    Stand  = 0,
+    Sprint = 1,
+}
+
+// Unsigned, with a value past a signed byte.
+Enum_Rank :: enum u8 {
+    Low  = 1,
+    High = 200,
+}
+
+// Values 0, 1, 2, ...: the labels alone, each as Godot's String.capitalize shows
+// the member's name.
+Enum_Labels :: enum {
+    Friends_Coop,
+    RapidFire,
+    HTTPServer,
+    Level2_Boss,
+    _Edge_,
+}
+
+Enum_Bundle :: struct {
+    rank: Enum_Rank `gd:"export,group=Bundle"`,
+}
+
+Enum_Exports :: struct {
+    owner:  gd.Node,
+    stance: Enum_Stance `gd:"export"`,
+    rank:   Enum_Rank `gd:"export"`,
+    labels: Enum_Labels `gd:"export,default=2"`,
+    small:  u8 `gd:"export"`,
+    wide:   u32 `gd:"export"`,
+    signed: i8 `gd:"export"`,
+    bundle: Enum_Bundle,
+}
+
+Bad_Enum_Exports :: struct {
+    owner:  gd.Node,
+    listed: Enum_Rank `gd:"export,enum=A:B"`, // the members are the dropdown
+    ranged: Enum_Rank `gd:"export,range=0:10"`,
+}
+
+@(test)
+enum_exports :: proc(t: ^testing.T) {
+    before := len(rt.registration_errors())
+    desc := rt.reflect_class_desc(Enum_Exports, info("EnumExports"))
+
+    for e in new_errors_since(before) {
+        testing.expectf(t, false, "EnumExports must register clean: %s.%s: %s", e.class, e.field, e.msg)
+    }
+
+    testing.expect_value(t, int(desc.exports_count), 7)
+
+    check :: proc(
+        t: ^testing.T,
+        desc: rt.Class_Desc,
+        name: string,
+        size: uintptr,
+        unsigned: b8,
+        hint: i64,
+        hs: string,
+    ) {
+        ex, ok := find_export(desc, name)
+        testing.expectf(t, ok, "export %s missing", name)
+
+        if !ok {
+            return
+        }
+
+        testing.expect_value(t, ex.type, gdext.Variant_Type.Int)
+        testing.expect_value(t, ex.size, size)
+        testing.expect_value(t, ex.unsigned, unsigned)
+        testing.expect_value(t, ex.hint, hint)
+        testing.expect_value(t, string(ex.hint_string), hs)
+    }
+
+    check(t, desc, "stance", 2, false, 2, "Crouch:-1,Stand:0,Sprint:1")
+    check(t, desc, "rank", 1, true, 2, "Low:1,High:200")
+    check(t, desc, "labels", size_of(int), false, 2, "Friends Coop,Rapid Fire,Http Server,Level 2 Boss,Edge")
+    check(t, desc, "small", 1, true, 0, "")
+    check(t, desc, "wide", 4, true, 0, "")
+    check(t, desc, "signed", 1, false, 0, "")
+    // An exported struct's enum member, under the struct's name.
+    check(t, desc, "bundle_rank", 1, true, 2, "Low:1,High:200")
+
+    labels, _ := find_export(desc, "labels")
+    testing.expect(t, bool(labels.has_default), "an enum export takes a numeric default=")
+    testing.expect_value(t, labels.default_num, 2)
+}
+
+@(test)
+enum_export_refuses_a_hint :: proc(t: ^testing.T) {
+    before := len(rt.registration_errors())
+    desc := rt.reflect_class_desc(Bad_Enum_Exports, info("BadEnumExports"))
+    errs := new_errors_since(before)
+    testing.expect_value(t, len(errs), 2)
+
+    for e in errs {
+        testing.expect(t, e.field != nil, "the error names its field")
+    }
+
+    // The fields still export, with the dropdown built from the members.
+    for name in ([]string{"listed", "ranged"}) {
+        ex, ok := find_export(desc, name)
+        testing.expectf(t, ok, "%s keeps its export", name)
+        testing.expect_value(t, ex.hint, 2)
+        testing.expect_value(t, string(ex.hint_string), "Low:1,High:200")
+    }
+}
+
+@(test)
+enum_types_map_to_int :: proc(t: ^testing.T) {
+    for id in ([]typeid{Enum_Stance, Enum_Rank, Enum_Labels}) {
+        vt, ok := rt.variant_type_for(id)
+        testing.expectf(t, ok, "enum %v must map", id)
+        testing.expect_value(t, vt, gdext.Variant_Type.Int)
+    }
+}
+
+// ---- `no_emit_helper` on signal fields -----------------------------------------
+
+// The tag only tells scriptgen to skip the emit helper; the signals register as usual.
+Framework_Signals :: struct {
+    owner:   gd.Node,
+    started: gd.Signal0 `gd:"no_emit_helper"`,
+    seated:  gd.Signal1(int) `gd:"no_emit_helper,args=me"`,
+    hit:     gd.SignalN(struct {
+            amount: int,
+        }) `gd:"no_emit_helper"`,
+    stray:   i32 `gd:"no_emit_helper"`, // not a signal field
+}
+
+@(test)
+no_emit_helper_signals_register :: proc(t: ^testing.T) {
+    before := len(rt.registration_errors())
+    desc := rt.reflect_class_desc(Framework_Signals, info("FrameworkSignals"))
+    errs := new_errors_since(before)
+    testing.expect_value(t, len(errs), 1)
+
+    if len(errs) == 1 {
+        testing.expect_value(t, string(errs[0].field), "stray")
+    }
+
+    testing.expect_value(t, int(desc.signals_count), 3)
+    sigs := rt.desc_signals(desc)
+    testing.expect_value(t, string(sigs[0].name), "started")
+    testing.expect_value(t, int(sigs[0].arg_names_count), 0)
+    testing.expect_value(t, string(sigs[1].name), "seated")
+    testing.expect_value(t, string(rt.signal_arg_names(sigs[1])[0]), "me")
+    testing.expect_value(t, string(sigs[2].name), "hit")
+    testing.expect_value(t, string(rt.signal_arg_names(sigs[2])[0]), "amount")
+    testing.expect_value(t, int(desc.exports_count), 0)
+}

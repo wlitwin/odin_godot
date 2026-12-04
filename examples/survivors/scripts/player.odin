@@ -200,9 +200,9 @@ player_apply_upgrade :: proc(self: ^Player, upgrade: ^gd.Resource) {
         return
     }
 
-    switch Upgrade_Kind(cfg.kind) {
+    switch cfg.kind {
     case .StatMod:
-        switch Upgrade_Stat(cfg.stat) {
+        switch cfg.stat {
         case .MoveSpeed:
             self.move_speed += cfg.amount
         case .MaxHealth:

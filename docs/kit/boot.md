@@ -126,10 +126,15 @@ in code.
 | **Port** | `Options.port` | 0, meaning `DEFAULT_PORT` (4242) |
 | **Address** | `Options.address` | empty, meaning `DEFAULT_ADDRESS` (`127.0.0.1`) |
 | **Relay** | `Options.relay` | empty: no join codes |
-| **Profile** | the profile of the attach's `Network_Config` | Friends co-op; or Listen-server action, Dedicated competitive |
+| **Profile** | the profile of the attach's `Network_Config` | Friends Coop; or Listen Server Action, Dedicated Competitive |
 | **Tick Rate** | `Network_Config.session.tick_hz` | 0: the profile's rate |
 | **Max FPS**, **Keep V-Sync** | `Options.max_fps`, `keep_vsync` | 0 (a cap of 120), off |
 | **Scenes**: **Lobby Scene**, **Chat Scene**, **Score Scene** | `Options.lobby_scene`, `chat_scene`, `score_scene` | empty: the stock widget |
+
+**Role** and **Profile** are [enum exports](../authoring-guide.md#enum-exports):
+the `role` field is a `kboot.Launch_Role` and `profile` a
+`kboot.Network_Profile`, so each dropdown lists that enum's members and the
+scene stores the member's value (`session_role = 2` is Host).
 
 The wiring a programmer sets, `env`, `msg_kind`, `methods`, `spatial` and
 `latency_env`, stays in `Options`.
@@ -193,7 +198,9 @@ My_Game :: struct {
 
 Through `using`, the signals keep their own names; a plain field named `net`
 would register `net_started` and so on. A class declares at most one such
-field.
+field. Only the framework emits them: each field is tagged
+[`no_emit_helper`](../authoring-guide.md#signals), so the game script gets no
+`<game>_emit_started` or similar helper to fire one by mistake.
 
 The generated `<game>_net_pump`, and so `<game>_net_frame`, emits the signals
 once per frame, after Boot's stock reactions and the game's own
@@ -214,9 +221,10 @@ Two behaviors surprise a listener:
   began" rather than for a particular sequence of phases.
 - **A window gets `player_joined` only for players who join after it.** The
   players already seated when this window joins are not announced. Read the
-  roster when `seated` fires (`self.ses.players`, or
-  `ksess.session_count(&self.ses, connected_only = true, players_only = true)`),
-  then follow `player_joined` and `player_left`.
+  roster when `seated` fires, then follow `player_joined` and `player_left`:
+  from GDScript with the node's `roster()` method (below), from Odin with
+  `self.ses.players` or
+  `ksess.session_count(&self.ses, connected_only = true, players_only = true)`.
 
 The lobby methods are on the same node (see
 [Standard signal methods](#standard-signal-methods)), so a scene can wire both
@@ -228,12 +236,40 @@ loads a copy of `hello.tscn` with one extra Button and these two connections:
 [connection signal="started" from="." to="JoinButton" method="hide"]
 ```
 
+### The roster
+
+A class with the standard stack gets a generated `roster()` method that returns
+the session's roster as plain Godot data: an Array with one Dictionary per
+seat, in player id (join) order, without a dedicated server's seat.
+
+| Key | Type | Meaning |
+| --- | --- | --- |
+| `id` | int | the player's id, as `seated` and `player_joined` report it |
+| `name` | String | the player's name |
+| `connected` | bool | their connection is up; a seat stays in the roster after they leave |
+| `host` | bool | the seat hosting the session |
+| `me` | bool | this window's seat |
+| `spectator` | bool | a watching seat, with no avatar |
+
+It returns an empty Array before the session starts. A GDScript listener reads
+it when `seated` fires, as `examples/hello_net`'s test does:
+
+```gdscript
+func _on_seated(me: int) -> void:
+	for player in game.roster():
+		print(player.id, " ", player.name, " host=", player.host, " me=", player.me)
+```
+
+A hand-written `@(gd_method)` named `<game>_roster` replaces it, and Odin code
+calls `kboot.boot_roster(&self.boot)` for the same Array.
+
 ## Where the session can live
 
 The script that holds the network stack (one direct `Boot`, `Session` and
 `Comms`) gets the whole generated surface wherever its node sits: the attach
 and frame, the default session flow, the Session group and entity slots in the
-Inspector, the lobby methods and the session signals. Three placements work.
+Inspector, the lobby methods, `roster()` and the session signals. Three
+placements work.
 
 **On the game's root, the default.** One script holds the stack and the game,
 as in `examples/hello_net`. The other two placements differ from it as listed
@@ -336,6 +372,12 @@ Script generation supplies the four transport forwarders from the
 standard stack. A hand-written method with the same name overrides the
 generated one. Literal method names are checked at build time; use an empty
 string only when intentionally skipping a signal.
+
+The editor's **Connect** dialog offers what a designer can connect: the four UI
+methods, `roster()` and the game's own methods. The transport forwards,
+generated or hand-written, and the generated test probes are left out of the
+script's method list, though the node still has them: the transport and the
+test driver call them by name.
 
 ## The default session flow
 
@@ -517,7 +559,7 @@ A replacement can call the same Kit procedures as the generated code:
 | `boot_spawn_index(b, seat, count) -> int` | Which of `count` spawn points the seat takes (the rule in [Spawn points](#spawn-points)). |
 | `boot_late_joiner(b, id, rejoin) -> bool` | A new player joined after the game started. |
 | `boot_default_flow(b)` | The lobby behavior above. |
-| `boot_role(b)`, `launch_role(env)`, `settings_role(s, env)` | The `role` setting as a `Launch_Role` (`.None`, `.Solo`, `.Host`, `.Join`, `.Watch`, `.Serve`); `boot_role` falls back to `Options.role` and `settings_role` to the scene's **Role**. |
+| `boot_role(b)`, `launch_role(env)`, `settings_role(s, env)` | The `role` setting as a `Launch_Role` (`.Lobby`, `.Solo`, `.Host`, `.Join`, `.Watch`, `.Serve`); `boot_role` falls back to `Options.role` and `settings_role` to the scene's **Role**. |
 
 ### Connection settings
 
@@ -531,7 +573,7 @@ fills from the scene, set the values used when a setting is unset:
 | `Options.port` | `port` is unset | `kboot.DEFAULT_PORT` (4242) |
 | `Options.address` | `address` is unset | `kboot.DEFAULT_ADDRESS` (`127.0.0.1`) |
 | `Options.relay` | `relay` is unset | no relay, so no join codes |
-| `Options.role` | `role` is unset | `.None`: the lobby waits for its buttons |
+| `Options.role` | `role` is unset | `.Lobby`: the lobby waits for its buttons |
 
 `boot_attach` copies the strings it keeps, so these may be temporary.
 

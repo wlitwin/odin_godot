@@ -10,15 +10,14 @@ package survivors_scripts
 // We ship three instances: pistol.tres (Projectile), orbit_blade.tres (Orbit), aura.tres
 // (Aura). The player starts with the pistol; the other two are unlocked by AddWeapon upgrades.
 //
-// FEATURES: a custom Resource with an `enum=` int `@export` (the Inspector shows a named
-// dropdown for `kind`), several `range=` sliders, a String name, and a Color.
+// FEATURES: a custom Resource with an enum `@export` (the Inspector shows a dropdown of
+// Weapon_Kind's members for `kind`), several `range=` sliders, a String name, and a Color.
 // ----------------------------------------------------------------------------
 
 import gd "godot:godot"
 
-// The three weapon archetypes. Kept as bare ints in the `kind` export (with an `enum=` hint)
-// so the value round-trips through `.tres` + the Inspector as a named dropdown; weapon.odin
-// switches on `Weapon_Kind(self.kind)`.
+// The three weapon archetypes. The `kind` export is a Weapon_Kind, so its value round-trips
+// through `.tres` + the Inspector as a named dropdown; weapon.odin switches on it.
 Weapon_Kind :: enum int {
     Projectile = 0,
     Orbit      = 1,
@@ -28,7 +27,7 @@ Weapon_Kind :: enum int {
 WeaponConfig :: struct {
     owner:            gd.Resource,
     name:             gd.String `gd:"export"`, // display name (e.g. "Pistol")
-    kind:             gd.Int `gd:"export,enum=Projectile:Orbit:Aura"`, // archetype
+    kind:             Weapon_Kind `gd:"export"`, // archetype
     damage:           f32 `gd:"export,range=1:200:1"`, // damage per hit (before player mult)
     cooldown:         f32 `gd:"export,range=0.05:3:0.05"`, // seconds between attacks/pulses
     projectile_speed: f32 `gd:"export,range=100:900:10"`, // Projectile: bullet speed (px/s)

@@ -54,7 +54,7 @@ shows a code field for joining with it.
 under latency, joining by address and by join code, observed through the
 generated read-only test probes (`probe_phase`, `probe_me`, `probe_room_code`,
 `probe_player_count`, `probe_my_player`, `probe_player_x`), with the driver
-also listening to the session signals. One act joins through a Button that a
+also listening to the session signals and reading the node's `roster()`. One act joins through a Button that a
 copy of `hello.tscn` connects to `on_join` and hides on `started`. Two more run
 copies of this game with its network stack on a child node and in a scene
 autoload that survives a scene change, the placements described in
@@ -62,7 +62,7 @@ autoload that survives a scene change, the placements described in
 It demonstrates how to drive a game through the integration harness and
 scriptgen's probes.
 
-The scene's Session group selects the Friends co-op profile (`.Friends_Coop`):
+The scene's Session group selects the Friends Coop profile (`.Friends_Coop`):
 each entity owner—the player allowed to write that entity's owner-controlled
 fields—streams their movement.
 The host controls shared state and validates Kit commands, the generated requests

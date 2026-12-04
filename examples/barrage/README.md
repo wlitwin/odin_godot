@@ -35,7 +35,7 @@ a script rebuilds only its module's dll.
 | Scene-declared cross-module signal `[connection]`s | `game.tscn` (field → Player / Spawner) |
 | `flow` sequencer (phases, repeat, call, wait) | `modules/enemies/boss.odin` |
 | `flowgd.tween` (engine tween as a flow Action) | `modules/ui/title.odin` |
-| Custom `Resource` class + `enum=`/`range=` exports + `.tres` assets | `modules/powerups/powerup_config.odin`, `config/*.tres` |
+| Custom `Resource` class + enum/`range=` exports + `.tres` assets | `modules/powerups/powerup_config.odin`, `config/*.tres` |
 | `resource=` PackedScene/typed-resource exports | `spawner.odin`, `manager.odin` |
 | **Typed-array export** (`array=`), assigned from the scene | `manager.odin` (`drop_table`), `game.tscn` |
 | `@(gd_connect)` declarative signal wiring | `modules/powerups/pickup.odin` (`body_entered`) |

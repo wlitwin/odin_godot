@@ -258,6 +258,7 @@ Export_Cache :: struct {
     type:         gdext.Variant_Type,
     offset:       uintptr,
     size:         int,
+    unsigned:     bool, // an Int field read zero-extended (rt.Export.unsigned)
     hint:         i64, // godot.Property_Hint int value (0 == None)
     hint_string:  godot.String, // companion string for the hint (interned once per class)
     // Typed-collection element info, parsed from a Type_String hint (hint 23 on an
@@ -499,6 +500,7 @@ ensure_class_cache :: proc(desc: rt.Class_Desc) -> ^Class_Cache {
             type         = ex.type,
             offset       = ex.offset,
             size         = int(ex.size),
+            unsigned     = bool(ex.unsigned),
             hint         = ex.hint,
             hint_string  = godot.new_string_cstring(ex.hint_string == nil ? "" : ex.hint_string),
             to_type      = gdext.get_variant_to_type_constructor(ex.type),
@@ -2025,19 +2027,7 @@ inst_get :: proc "c" (
 
         ex.from_type(ret, &tmp)
     case .Int:
-        tmp: i64
-
-        switch ex.size {
-        case 1:
-            tmp = i64((cast(^i8)src)^)
-        case 2:
-            tmp = i64((cast(^i16)src)^)
-        case 4:
-            tmp = i64((cast(^i32)src)^)
-        case:
-            tmp = (cast(^i64)src)^
-        }
-
+        tmp := read_export_int(src, ex)
         ex.from_type(ret, &tmp)
     case:
         ex.from_type(ret, src)
@@ -2517,6 +2507,22 @@ layout_compatible :: proc(a, b: rt.Class_Desc) -> bool {
     return true
 }
 
+// Widen the Int field at `src` to Godot's i64: sign-extended, or zero-extended for
+// an unsigned field (a `u8` or an enum backed by one).
+@(private)
+read_export_int :: proc "contextless" (src: rawptr, ex: ^Export_Cache) -> i64 {
+    switch ex.size {
+    case 1:
+        return ex.unsigned ? i64((cast(^u8)src)^) : i64((cast(^i8)src)^)
+    case 2:
+        return ex.unsigned ? i64((cast(^u16)src)^) : i64((cast(^i16)src)^)
+    case 4:
+        return ex.unsigned ? i64((cast(^u32)src)^) : i64((cast(^i32)src)^)
+    }
+
+    return (cast(^i64)src)^
+}
+
 // Read the script field backing `ex` into a fresh Variant (narrowing handled like
 // inst_get). Scalar reads do not allocate.
 @(private)
@@ -2537,19 +2543,7 @@ read_export_variant :: proc "contextless" (user: rawptr, ex: ^Export_Cache) -> g
 
         ex.from_type(cast(gdext.VariantPtr)&v, &tmp)
     case .Int:
-        tmp: i64
-
-        switch ex.size {
-        case 1:
-            tmp = i64((cast(^i8)src)^)
-        case 2:
-            tmp = i64((cast(^i16)src)^)
-        case 4:
-            tmp = i64((cast(^i32)src)^)
-        case:
-            tmp = (cast(^i64)src)^
-        }
-
+        tmp := read_export_int(src, ex)
         ex.from_type(cast(gdext.VariantPtr)&v, &tmp)
     case:
         ex.from_type(cast(gdext.VariantPtr)&v, src)

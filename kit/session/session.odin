@@ -406,7 +406,7 @@ Command_Hook :: knet.Command_Hook
 @(private)
 SES_JOIN :: u8(0) // client -> host  [token u64][name string]
 @(private)
-SES_WELCOME :: u8(1) // host -> client  [your_id][count u16] x ([id][name][connected u8][dedicated u8])
+SES_WELCOME :: u8(1) // host -> client  [your_id][count u16] x ([id][name][connected u8][dedicated u8][spectator u8])[host id][aoi u8]
 @(private)
 SES_UPSERT :: u8(2) // host -> others  [id][name][connected u8][rejoin u8]
 @(private)
@@ -1033,6 +1033,7 @@ Session_Run :: struct {
     spectate:              bool, // client: this seat joins to WATCH (session_client_start's flag; rides SES_JOIN)
     name:                  string, // owned; the name we asked for
     joined:                bool, // WELCOME received
+    host_seat:             knet.Player_Id, // client: the seat hosting the session, as the WELCOME named it
     join_waited:           int, // ticks since client_start without a WELCOME (-1 = not waiting; session_init disarms)
 
     // interest run state (interest.odin)
@@ -2712,8 +2713,17 @@ session_player :: proc(s: ^Session, id: knet.Player_Id) -> (Player, bool) {
 
 // The player currently seated as the AUTHORITY — by transport seat, not by
 // id: a resumed host returns under its old id, so "player 1" is wrong the
-// moment a run has been saved and brought back.
+// moment a run has been saved and brought back. A client knows the seat the
+// host named in its WELCOME, while that seat is connected.
 session_host :: proc(s: ^Session) -> knet.Player_Id {
+    if !s.is_host {
+        if p, ok := s.players[s.host_seat]; ok && p.connected {
+            return s.host_seat
+        }
+
+        return knet.PLAYER_ID_INVALID
+    }
+
     for id, p in s.players {
         if p.connected && p.peer == HOST_PEER {
             return id
@@ -3418,6 +3428,7 @@ host_handle_join :: proc(s: ^Session, peer: Peer_Id, r: ^knet.Reader) {
         knet.write_bool(&w, p.spectator) // ...and the watching seats do too
     }
 
+    knet.write_player_id(&w, session_host(s)) // the seat hosting the session (session_host on the client)
     knet.write_bool(&w, s.interest_r > 0 && s.locator != nil) // stream routing (interest.odin)
     session_send_packet(s, peer, knet.writer_bytes(&w), .Reliable)
 
@@ -3507,7 +3518,7 @@ session_client_join :: proc(s: ^Session) {
 // same commit. (This log used to register the whole kit's changes: its rev 3
 // and 8 were netgd's, rev 4 was kit/sim's — a convention that held only by
 // engineers remembering a constant in a package they weren't editing.)
-PROTOCOL_REV :: u64(15) // 15: spawn tuples carry immutable scene variants
+PROTOCOL_REV :: u64(16) // 15: spawn tuples carry immutable scene variants · 16: the welcome names the hosting seat
 
 // Wire revisions of the packages ABOVE the session (kit/sim's lane wire,
 // netgd's frame) — the session cannot import upward, so they register at
@@ -3613,7 +3624,9 @@ client_handle_welcome :: proc(s: ^Session, r: ^knet.Reader) {
         _ = knet.read_bool(&probe)
     }
 
-    // Check the required routing flag before committing any roster entries.
+    // Check the host's seat and the required routing flag before committing
+    // any roster entries.
+    _ = knet.read_player_id(&probe)
     _ = knet.read_bool(&probe)
 
     if probe.err || len(knet.reader_remaining(&probe)) != 0 {
@@ -3637,6 +3650,7 @@ client_handle_welcome :: proc(s: ^Session, r: ^knet.Reader) {
 
     s.me = me
     s.ctx.me = me
+    s.host_seat = knet.read_player_id(r)
     s.aoi_client = knet.read_bool(r)
 
     s.joined = true

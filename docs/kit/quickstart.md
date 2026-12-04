@@ -213,10 +213,10 @@ the group:
 | Row | hello_net's value | Meaning |
 | --- | --- | --- |
 | **Title**, **Status**, **Legend** | `HELLO, MULTIPLAYER`, `Host a room, or join one at localhost`, `Arrows move · Enter chat` | The lobby's title, its first status line, and the control hints shown during play. |
-| **Role** | Lobby | What pressing Play does without a `role` launch setting: show the lobby, or start solo, host, join, watch or serve. |
+| **Role** | Lobby | What pressing Play does without a `role` launch setting: Lobby shows the lobby; Solo, Host, Join, Watch and Serve start in that role. |
 | **Min Players** | 1 | The player count at which the host's **Start** button appears. |
 | **Port**, **Address**, **Relay** | 0, empty, empty | Where hosting listens and a join dials (0 and empty mean 4242 and `127.0.0.1`), and the join-code relay. |
-| **Profile**, **Tick Rate** | Friends co-op, 0 | The network profile, and its network ticks per second (0 keeps the profile's). |
+| **Profile**, **Tick Rate** | Friends Coop, 0 | The network profile, and its network ticks per second (0 keeps the profile's). |
 | **Max FPS**, **Keep V-Sync** | 0, off | The development build's frame cap and vsync choice. |
 | **Scenes** | empty | Editor-authored replacements for the stock lobby, chat and scoreboard. |
 
@@ -231,7 +231,7 @@ Inspector too; see [Session settings in the Inspector](boot.md#session-settings-
 who join later get their square when they arrive. With the default of 2, the
 host waits in the lobby and presses **Start** once enough players have joined.
 
-The **Profile** row's Friends co-op (`.Friends_Coop`) states the trust model:
+The **Profile** row's Friends Coop (`.Friends_Coop`) states the trust model:
 players may author their owner-streamed movement, while the host owns reliable
 shared state and validates commands. Read [Network profiles](profiles.md)
 before promoting fast state to a server-authoritative simulation or deploying a

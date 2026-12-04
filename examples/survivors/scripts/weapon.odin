@@ -69,7 +69,7 @@ weapon_ready :: proc(self: ^Weapon) {
     cfg := rt.script_of(self.config, WeaponConfig)
 
     if cfg != nil {
-        self.kind = Weapon_Kind(cfg.kind)
+        self.kind = cfg.kind
         self.damage = cfg.damage
         self.cooldown = cfg.cooldown
         self.pspeed = cfg.projectile_speed

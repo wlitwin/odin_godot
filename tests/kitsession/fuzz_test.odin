@@ -25,10 +25,12 @@ welcome_decoder_commits_only_complete_packets :: proc(t: ^testing.T) {
         knet.write_bool(&w, false)
     }
 
+    knet.write_player_id(&w, knet.Player_Id(1)) // the seat hosting the session
     knet.write_bool(&w, true)
     packet := knet.writer_bytes(&w)
 
-    // Every truncated prefix, including the routing flag, commits no state.
+    // Every truncated prefix, including the host's seat and the routing flag,
+    // commits no state.
     for cut in 0 ..< len(packet) {
         client: Peer_Box
         box_make(&client, 100)
@@ -48,6 +50,7 @@ welcome_decoder_commits_only_complete_packets :: proc(t: ^testing.T) {
     ksess.session_handle_packet(&client.s, ksess.HOST_PEER, &r)
     testing.expect(t, client.s.joined)
     testing.expect_value(t, len(client.s.players), 2)
+    testing.expect_value(t, ksess.session_host(&client.s), knet.Player_Id(1))
 }
 
 App_Fuzz_Probe :: struct {

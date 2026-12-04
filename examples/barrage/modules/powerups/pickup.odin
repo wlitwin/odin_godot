@@ -54,7 +54,7 @@ pickup_collect :: proc(self: ^Pickup, body: ^gd.Node2d) {
         return
     }
 
-    if Powerup_Kind(cfg.kind) == .SlowEnemies {
+    if cfg.kind == .SlowEnemies {
         // ONE cross-module vcall into the enemies module; the per-enemy fan-out
         // happens over there on a pure-Odin events.Event — the canonical split
         // (docs/events.md): engine calls cross the module boundary, direct typed
@@ -63,7 +63,7 @@ pickup_collect :: proc(self: ^Pickup, body: ^gd.Node2d) {
         gd.vcall_void(gd.first_in_group(self.owner, "spawner"), "slow_all_enemies", f64(cfg.magnitude))
     } else {
         // Player buff: the colliding body IS the player (only body on this layer).
-        gd.vcall_void(cast(gd.Object)body, "apply_powerup", cfg.kind, f64(cfg.magnitude))
+        gd.vcall_void(cast(gd.Object)body, "apply_powerup", gd.Int(cfg.kind), f64(cfg.magnitude))
     }
 
     gd.node_queue_free(self.owner)

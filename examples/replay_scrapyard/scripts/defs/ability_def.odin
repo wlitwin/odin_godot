@@ -24,13 +24,14 @@ package scrapyard_defs
 // 1 slime, 2 ignite. The direct `dmg` scales with the caster's dealt_mult.
 
 import gd "godot:godot"
+import content "../../shared/content"
 
 AbilityDef :: struct {
     owner: gd.Resource,
     turret: ^gd.Resource `gd:"export,resource=TurretDef"`,
     id: gd.Int `gd:"export,range=1:254:1"`,
     name: gd.String `gd:"export"`,
-    family: gd.Int `gd:"export,enum=Lob:Cone:Nova:Buff:Zone:Turret"`,
+    family: content.Ability_Family `gd:"export"`,
     cooldown: gd.Int `gd:"export,range=1:3600:1"`, // ticks (60/s)
     range: f32 `gd:"export,range=0:800:1"`, // lob leash / cone reach / buff friend-reach
     radius: f32 `gd:"export,range=0:600:1"`, // lob splash / nova ring

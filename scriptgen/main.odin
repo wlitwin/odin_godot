@@ -336,6 +336,10 @@ Method_Info :: struct {
     is_rpc:                          bool,
     rpc:                             Rpc_Info,
     connect:                         string, // @(gd_connect) signal on the block method, "" = none
+    // Left out of the script's method list (rt.Method.unlisted), so the editor's
+    // method pickers do not offer it: a transport forward or a test probe, which the
+    // framework and the test driver call by name.
+    unlisted:                        bool,
 }
 
 Lifecycle_Info :: struct {
@@ -357,9 +361,12 @@ Signal_Arg :: struct {
 // in the runtime reflection walk — scriptgen only consumes this for the typed
 // `<snake>_emit_<name>` helper.
 Signal_Info :: struct {
-    name: string,
-    args: [dynamic]Signal_Arg,
-    line: int, // 1-based source line of the signal field (diagnostics)
+    name:           string,
+    args:           [dynamic]Signal_Arg,
+    line:           int, // 1-based source line of the signal field (diagnostics)
+    // The field's tag leads with `no_emit_helper`: the code that declares the field
+    // emits the signal, and the script gets no `<snake>_emit_<name>` helper.
+    no_emit_helper: bool,
 }
 
 // A `@(gd_connect="signal")` declaration on a method: auto-connect owner.signal -> method.
@@ -876,6 +883,7 @@ Script :: struct {
     flow_avatar:                                  int,
     flow_spawn_call:                              string, // the spawn proc the defaults call ("" = none: no avatar kind)
     flow_late_join:                               bool, // the generated `_<snake>_std_player_joined_then`
+    flow_roster:                                  bool, // the generated `roster` method (kboot.boot_roster)
     // `onready=PATH,spawn_points`: where the generated avatar spawn places each
     // avatar (validated by resolve_default_flow).
     spawn_points:                                 Spawn_Points,
@@ -3440,6 +3448,7 @@ FINGERPRINT_CONTRIB := [?]Fingerprint_Contrib {
             return len(s.entities) > 0
         }},
     {"args=", "", nil}, // a signal's parameter NAMES — engine-side, never wire
+    {"no_emit_helper", "", nil}, // whether a signal gets an emit helper — local code only
 }
 
 // Checks FINGERPRINT_CONTRIB against decl.FIELD_TOKENS and then against what the

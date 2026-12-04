@@ -7,7 +7,8 @@
 # HELLO_ROLE launch setting, and the driver (hello_test.gd) reads the game
 # through generated test probes. Every window also checks the Inspector's
 # Session group, the game node's signal list and the lobby title it saves,
-# and that the session signals it heard agree with the probes. One act runs a
+# the method list the editor's Connect dialog offers, and that the session
+# signals it heard and the roster() it read agree with the probes. One act runs a
 # host whose role, port, title and minimum player count come only from the
 # scene, and one a guest that joins with a button the scene connects to the
 # game node's on_join. Two more run the same game with its network stack on
@@ -42,6 +43,15 @@ if grep -Eq 'SCRIPT ERROR|ERROR:|leaked at exit|resources still in use' "$HARNES
 	exit 1
 fi
 
+# The methods the editor's Connect dialog offers for the game node: the lobby
+# methods and roster(), not the transport forwards or the test probes.
+if ! SCENE=res://hello.tscn "$GODOT" --headless --editor --path "$PROJ" --script "$ROOT/tests/kitboot/editor_methods.gd" \
+	>"$HARNESS_LOGS/editor_methods.log" 2>&1 || ! grep -q '^EDITOR_METHODS_OK' "$HARNESS_LOGS/editor_methods.log"; then
+	cat "$HARNESS_LOGS/editor_methods.log"
+	echo "HELLO_NET_FAIL: the Connect dialog's method list is wrong"
+	exit 1
+fi
+
 two_windows() {
 	local port="$1"
 	local hlog="$HARNESS_LOGS/host.log" glog="$HARNESS_LOGS/guest.log"
@@ -72,6 +82,10 @@ two_windows() {
 	expect "$glog" "HELLO_NODES_FOLLOW_OK frames=[1-9]" "the guest's square nodes did not follow their positions"
 	expect "$hlog" "HELLO_SIGNALS_OK seated=1 " "the host's session signals disagree with its probes"
 	expect "$glog" "HELLO_SIGNALS_OK seated=2 " "the guest's session signals disagree with its probes"
+	expect "$hlog" "HELLO_METHODS_LISTED_OK" "the host's method list offers internal methods or misses the lobby's"
+	expect "$glog" "HELLO_METHODS_LISTED_OK" "the guest's method list offers internal methods or misses the lobby's"
+	expect "$hlog" "HELLO_ROSTER_OK" "the host's roster() disagrees with its probes"
+	expect "$glog" "HELLO_ROSTER_OK" "the guest's roster() disagrees with its probes"
 	expect "$hlog" "HOST_DONE" "host did not finish"
 	expect "$glog" "GUEST_DONE" "guest did not finish"
 	if grep -Eq 'SCRIPT ERROR|ERROR:|leaked at exit|resources still in use' "$hlog" "$glog"; then

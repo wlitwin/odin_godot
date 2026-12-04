@@ -348,7 +348,7 @@ walk_members :: proc(info: Class_Info, st: runtime.Type_Info_Struct, base: uintp
         }
 
         if payload_ti, is_sn := signal_n_payload(st.types[i]); is_sn {
-            walk_signal_n_field(info, name, payload_ti, has)
+            walk_signal_n_field(info, name, payload_ti, tag, has)
             continue
         }
 
@@ -663,6 +663,15 @@ walk_field :: proc(
             return
         }
 
+        if tok0 == decl.SIGNAL_NO_EMIT_HELPER {
+            record_error(
+                cls,
+                name_c,
+                "`no_emit_helper` is only valid on a signal field (gd.Signal0 … gd.Signal4, gd.SignalN)",
+            )
+            return
+        }
+
         expected := decl.field_expected(context.temp_allocator)
         msg, _ := pool_cstr("unknown gd tag `", tok0, "` (expected ", expected, ")")
 
@@ -692,7 +701,11 @@ walk_field :: proc(
         offset      = offset,
         size        = uintptr(fti.size),
         hint_string = "",
+        unsigned    = b8(vt == .Int && integer_is_unsigned(fti)),
     }
+
+    // An enum field presents as an Int whose dropdown lists the enum's members.
+    enum_info, is_enum := runtime.type_info_base(fti).variant.(runtime.Type_Info_Enum)
 
     // Per-field codegen metadata: source line, doc, accessor wrapper proc pointers.
     meta: ^Field_Meta
@@ -842,6 +855,27 @@ walk_field :: proc(
             ex.group_prefix = p
         } else {
             record_error(cls, name_c, "registration name pool exhausted — group prefix dropped")
+        }
+    }
+
+    // An enum field's dropdown is its members, so the tag carries no hint of its own;
+    // scriptgen refuses one at build time, and a hint that still arrives is reported
+    // and replaced.
+    if is_enum {
+        if has_hint {
+            record_error(
+                cls,
+                name_c,
+                "an enum export takes its dropdown from the enum's members; remove the hint spec (`enum=` included)",
+            )
+        }
+
+        if hs, hok := enum_hint_string(enum_info); hok {
+            has_hint = true
+            ex.hint = HINT_ENUM
+            ex.hint_string = hs
+        } else {
+            record_error(cls, name_c, "registration name pool exhausted — hint dropped")
         }
     }
 
@@ -1014,12 +1048,21 @@ SYNTH_ARG_NAMES := [4]cstring{"arg0", "arg1", "arg2", "arg3"}
 // One signal field -> a Signal pool entry (or a recorded error). The signal name is the
 // FIELD name; arg types come from the marker's phantom struct; arg names come from the
 // optional `gd:"args=a,b"` tag (comma-separated, one per payload parameter) or synthesize
-// as argN. `args=` is the ONLY tag a signal field accepts — in particular a signal cannot
-// be `export`ed (it is not a property; it registers as a signal regardless).
+// as argN. The tag may lead with `no_emit_helper`, which only scriptgen reads (it skips
+// the emit helper); `args=` is the only other part a signal field accepts — in
+// particular a signal cannot be `export`ed (it is not a property; it registers as a
+// signal regardless).
 @(private = "file")
 walk_signal_field :: proc(info: Class_Info, fname: string, arg_tis: []^runtime.Type_Info, tag: string, has_tag: bool) {
     cls := info.name
     name_c, name_ok := pool_cstr(fname)
+    tag, has_tag := tag, has_tag
+
+    if has_tag {
+        if no_helper, rest := decl.signal_tag_split(tag); no_helper {
+            tag, has_tag = rest, rest != ""
+        }
+    }
 
     if !name_ok {
         record_error(cls, nil, "registration name pool exhausted — signal dropped")
@@ -1081,7 +1124,7 @@ walk_signal_field :: proc(info: Class_Info, fname: string, arg_tis: []^runtime.T
                 record_error(
                     cls,
                     name_c,
-                    "a signal field's gd tag must be `args=name1,name2` (signals register by type and cannot be exported)",
+                    "a signal field's gd tag must be `args=name1,name2`, optionally after `no_emit_helper,` (signals register by type and cannot be exported)",
                 )
             } else {
                 rest := tag[len("args="):]
@@ -1134,11 +1177,11 @@ walk_signal_field :: proc(info: Class_Info, fname: string, arg_tis: []^runtime.T
             }
         }
     } else if has_tag {
-        // A zero-payload signal accepts no tag at all (there is nothing to name).
+        // A zero-payload signal accepts no `args=` (there is nothing to name).
         record_error(
             cls,
             name_c,
-            "a signal field's gd tag must be `args=name1,name2` (signals register by type and cannot be exported)",
+            "a signal field's gd tag must be `args=name1,name2`, optionally after `no_emit_helper,` (signals register by type and cannot be exported)",
         )
     }
 
@@ -1152,7 +1195,13 @@ walk_signal_field :: proc(info: Class_Info, fname: string, arg_tis: []^runtime.T
 // live here: it must be a plain struct, and never itself a Variant-mappable type (the
 // one-arg-vs-arg-list ambiguity is rejected at the boundary — see Signal_Fields.odin).
 @(private = "file")
-walk_signal_n_field :: proc(info: Class_Info, fname: string, payload_ti: ^runtime.Type_Info, has_tag: bool) {
+walk_signal_n_field :: proc(
+    info: Class_Info,
+    fname: string,
+    payload_ti: ^runtime.Type_Info,
+    tag: string,
+    has_tag: bool,
+) {
     cls := info.name
     name_c, name_ok := pool_cstr(fname)
 
@@ -1161,13 +1210,13 @@ walk_signal_n_field :: proc(info: Class_Info, fname: string, payload_ti: ^runtim
         return
     }
 
-    if has_tag {
+    if no_helper, rest := decl.signal_tag_split(tag); has_tag && (!no_helper || rest != "") {
         // Registered anyway (loudly), like a bad tag on the arity family: the field names
         // already carry everything a tag could say.
         record_error(
             cls,
             name_c,
-            "a SignalN field takes no gd tag — the payload struct's field names ARE the arg names",
+            "a SignalN field takes no gd tag but `no_emit_helper` — the payload struct's field names ARE the arg names",
         )
     }
 
@@ -1357,7 +1406,119 @@ variant_type_for :: proc "contextless" (id: typeid) -> (gdext.Variant_Type, bool
         return .Object, true
     }
 
+    // An enum is an Int narrowed to its backing type's width, like the scalar atoms.
+    if _, is_enum := ti.variant.(runtime.Type_Info_Enum); is_enum {
+        return .Int, true
+    }
+
     return .Nil, false
+}
+
+// Is `ti` an unsigned integer, or an enum backed by one? The core zero-extends such
+// a field when it narrows it to an Int.
+@(private = "file")
+integer_is_unsigned :: proc "contextless" (ti: ^runtime.Type_Info) -> bool {
+    base := runtime.type_info_base(ti)
+
+    if e, is_enum := base.variant.(runtime.Type_Info_Enum); is_enum && e.base != nil {
+        base = runtime.type_info_base(e.base)
+    }
+
+    i, is_integer := base.variant.(runtime.Type_Info_Integer)
+    return is_integer && !i.signed
+}
+
+// The Enum hint string for an enum field: one label per member, in declaration order.
+// When the members' values run 0, 1, 2, ... the labels alone give each value by its
+// position; otherwise every label carries its value (`Low:1,High:10`), so a saved
+// scene keeps the value and not the position.
+@(private = "file")
+enum_hint_string :: proc(e: runtime.Type_Info_Enum) -> (cstring, bool) {
+    contiguous := true
+
+    for v, i in e.values {
+        if i64(v) != i64(i) {
+            contiguous = false
+            break
+        }
+    }
+
+    b := strings.builder_make(context.temp_allocator)
+
+    for name, i in e.names {
+        if i > 0 {
+            strings.write_byte(&b, ',')
+        }
+
+        write_enum_label(&b, name)
+
+        if !contiguous {
+            strings.write_byte(&b, ':')
+            strings.write_i64(&b, i64(e.values[i]))
+        }
+    }
+
+    return pool_cstr(strings.to_string(b))
+}
+
+// Write the label Godot's String.capitalize gives the member name `name`, which is
+// how the Inspector shows a GDScript enum's members. Words break at an underscore,
+// between a lowercase letter and a capital (`RapidFire`), before the capital that
+// ends a run of capitals and starts a word (`HTTPServer`), between a letter and a
+// digit, and between a digit and two lowercase letters. Each word is lowercased
+// with its first letter capitalized, so `Friends_Coop` reads "Friends Coop".
+@(private = "file")
+write_enum_label :: proc(b: ^strings.Builder, name: string) {
+    is_upper :: proc(c: byte) -> bool {
+        return c >= 'A' && c <= 'Z'
+    }
+
+    is_lower :: proc(c: byte) -> bool {
+        return c >= 'a' && c <= 'z'
+    }
+
+    is_digit :: proc(c: byte) -> bool {
+        return c >= '0' && c <= '9'
+    }
+
+    word_start := true
+    wrote := false
+
+    for i in 0 ..< len(name) {
+        c := name[i]
+
+        if c == '_' {
+            word_start = true
+            continue
+        }
+
+        if i > 0 {
+            prev := name[i - 1]
+            next_lower := i + 1 < len(name) && is_lower(name[i + 1])
+            breaks :=
+                (is_lower(prev) && is_upper(c)) ||
+                ((is_upper(prev) || is_digit(prev)) && is_upper(c) && next_lower) ||
+                (is_digit(prev) && is_lower(c) && next_lower) ||
+                ((is_upper(prev) || is_lower(prev)) && is_digit(c))
+
+            if breaks {
+                word_start = true
+            }
+        }
+
+        if word_start && wrote {
+            strings.write_byte(b, ' ')
+        }
+
+        if word_start {
+            strings.write_byte(b, is_lower(c) ? c - ('a' - 'A') : c)
+        } else {
+            strings.write_byte(b, is_upper(c) ? c + ('a' - 'A') : c)
+        }
+
+        word_start = false
+        wrote = true
+    }
 }
 
 // Detect a `Typed_Array(T)` / `Typed_Dictionary(K, V)` instantiation and return its

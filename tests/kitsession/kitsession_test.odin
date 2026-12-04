@@ -265,6 +265,9 @@ join_builds_the_roster_everywhere :: proc(t: ^testing.T) {
     testing.expect_value(t, ksess.session_count(&alice.s), 2) // host + self
     hp, _ := ksess.session_player(&alice.s, 1)
     testing.expect_value(t, hp.name, "hosty")
+    // The welcome names the hosting seat, so a client's lobby can crown it.
+    testing.expect_value(t, ksess.session_host(&alice.s), knet.Player_Id(1))
+    testing.expect_value(t, ksess.session_host(&host.s), knet.Player_Id(1))
 
     aev := drain(&alice.s)
     testing.expect_value(t, len(aev), 3) // SEATED, WELCOME, then the join-time stats snapshot
@@ -293,6 +296,7 @@ join_builds_the_roster_everywhere :: proc(t: ^testing.T) {
     bp, _ := ksess.session_player(&alice.s, 3)
     testing.expect_value(t, bp.name, "bob")
     testing.expect(t, bp.connected)
+    testing.expect_value(t, ksess.session_host(&bob.s), knet.Player_Id(1))
 
     aev2 := drain(&alice.s)
     testing.expect_value(t, len(aev2), 1)

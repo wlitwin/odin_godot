@@ -34,8 +34,8 @@ Settings :: struct {
     status:      gd.String `gd:"export"`,
     legend:      gd.String `gd:"export"`,
     // What pressing Play does when the `role` launch setting is unset: show
-    // the lobby, or start in one of the five roles (Launch_Role's order).
-    role:        int `gd:"export,enum=Lobby:Solo:Host:Join:Watch:Serve"`,
+    // the lobby (Lobby), or start in one of the five roles.
+    role:        Launch_Role `gd:"export"`,
     // The player count at which the host's Start button appears. At 1 the
     // host starts as soon as it hosts.
     min_players: int `gd:"export,range=1:64,default=2"`,
@@ -46,10 +46,10 @@ Settings :: struct {
     // The join-code relay URL when the `relay` launch setting is unset ("" =
     // no join codes).
     relay:       gd.String `gd:"export"`,
-    // The network profile (Network_Profile's order) and the session's network
-    // tick rate in ticks per second (0 = the profile's). A Network_Config the
-    // code passes to the attach replaces both.
-    profile:     int `gd:"export,enum=Friends co-op:Listen-server action:Dedicated competitive"`,
+    // The network profile and the session's network tick rate in ticks per
+    // second (0 = the profile's). A Network_Config the code passes to the
+    // attach replaces both.
+    profile:     Network_Profile `gd:"export"`,
     tick_rate:   int `gd:"export,range=0:240"`,
     // The development build's frame cap (0 = 120) and whether it keeps vsync
     // instead (Options.max_fps and Options.keep_vsync).
@@ -110,7 +110,7 @@ settings_merge :: proc(s: ^Settings, opts: Options, net_cfg: Network_Config) -> 
         out.legend = gd.gd_string_to_odin(s.legend)
     }
 
-    if out.role == .None {
+    if out.role == .Lobby {
         out.role = settings_scene_role(s)
     }
 
@@ -169,7 +169,7 @@ settings_merge :: proc(s: ^Settings, opts: Options, net_cfg: Network_Config) -> 
 // with this before calling its attach (see examples/hello_sim). A role the
 // code passes in Options.role is not consulted.
 settings_role :: proc(s: ^Settings, env: string) -> Launch_Role {
-    if role := launch_role(env); role != .None {
+    if role := launch_role(env); role != .Lobby {
         return role
     }
 
@@ -178,20 +178,22 @@ settings_role :: proc(s: ^Settings, env: string) -> Launch_Role {
 
 @(private = "file")
 settings_scene_role :: proc(s: ^Settings) -> Launch_Role {
-    if s.role >= 0 && s.role <= int(max(Launch_Role)) {
-        return Launch_Role(s.role)
+    if s.role <= max(Launch_Role) {
+        return s.role
     }
 
-    gd.warn(fmt.tprintf("Session role %d is not one of the Inspector's choices; showing the lobby", s.role))
-    return .None
+    gd.warn(fmt.tprintf("Session role %d is not one of the Inspector's choices; showing the lobby", int(s.role)))
+    return .Lobby
 }
 
 @(private = "file")
 settings_scene_profile :: proc(s: ^Settings) -> Network_Profile {
-    if s.profile >= 0 && s.profile <= int(max(Network_Profile)) {
-        return Network_Profile(s.profile)
+    if s.profile <= max(Network_Profile) {
+        return s.profile
     }
 
-    gd.warn(fmt.tprintf("Session profile %d is not one of the Inspector's choices; using Friends co-op", s.profile))
+    gd.warn(
+        fmt.tprintf("Session profile %d is not one of the Inspector's choices; using Friends Coop", int(s.profile)),
+    )
     return .Friends_Coop
 }

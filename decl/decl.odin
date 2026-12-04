@@ -152,6 +152,36 @@ FIELD_TOKENS :: []Field_Token {
         "a spawnable entity type and its stable id (an exported PackedScene slot, synthesized)",
     },
     {"args=", .Prefix, .Spec, .Reflect, false, "`args=a,b`", "a signal payload's parameter names"},
+    {
+        "no_emit_helper",
+        .Exact,
+        .Spec,
+        .Reflect,
+        false,
+        "`no_emit_helper`",
+        "a signal the declaring package emits itself: the embedding script gets no emit helper",
+    },
+}
+
+// A signal field's tag: an optional leading `no_emit_helper`, then the optional
+// `args=a,b` (which runs to the end of the tag, its names being comma-separated).
+// Returns whether the tag leads with `no_emit_helper` and the rest of the tag,
+// trimmed: "" or the `args=` part. Scriptgen and the runtime registrar both split a
+// signal's tag here, so they agree on the grammar.
+SIGNAL_NO_EMIT_HELPER :: "no_emit_helper"
+
+signal_tag_split :: proc(tag: string) -> (no_emit_helper: bool, rest: string) {
+    t := strings.trim_space(tag)
+
+    if t == SIGNAL_NO_EMIT_HELPER {
+        return true, ""
+    }
+
+    if strings.has_prefix(t, SIGNAL_NO_EMIT_HELPER + ",") {
+        return true, strings.trim_space(t[len(SIGNAL_NO_EMIT_HELPER) + 1:])
+    }
+
+    return false, t
 }
 
 // The three replication lanes, in the order the docs table reads. Each is a
@@ -342,6 +372,19 @@ FIELD_POLICY :: []Field_Policy {
     // TYPE), so as a leading token it is the wrong slot at either site.
     {"args=", .Top_Level, .Refuse, "`args=` is only valid on a signal field (gd.Signal0 … gd.Signal4)"},
     {"args=", .Nested, .Refuse, "`args=` is only valid on a signal field (gd.Signal0 … gd.Signal4)"},
+    // Whether a signal gets an emit helper: a Spec of a signal TYPE, like `args=`.
+    {
+        "no_emit_helper",
+        .Top_Level,
+        .Refuse,
+        "`no_emit_helper` is only valid on a signal field (gd.Signal0 … gd.Signal4, gd.SignalN)",
+    },
+    {
+        "no_emit_helper",
+        .Nested,
+        .Refuse,
+        "`no_emit_helper` is only valid on a signal field (gd.Signal0 … gd.Signal4, gd.SignalN)",
+    },
 }
 
 // The policy for `token` (a FIELD_TOKENS name) at `site`. ok=false means the

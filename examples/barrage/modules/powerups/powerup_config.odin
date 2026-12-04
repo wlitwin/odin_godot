@@ -4,11 +4,11 @@ package barrage_powerups
 
 // ----------------------------------------------------------------------------
 // PowerupConfig — a custom Resource data asset (powerups MODULE): one .tres per drop
-// type in res://config/. The `kind` int has an `enum=` hint so the Inspector shows a
-// dropdown; the values match Player.apply_powerup's switch (0/1/2) plus SlowEnemies (3),
-// which the pickup applies to every enemy instead of the player.
+// type in res://config/. `kind` is a Powerup_Kind, so the Inspector shows a dropdown of
+// its members; the values match Player.apply_powerup's switch (0/1/2) plus SlowEnemies
+// (3), which the pickup applies to every enemy instead of the player.
 //
-// FEATURES: custom Resource class, enum= export, range= sliders, Color export.
+// FEATURES: custom Resource class, enum export, range= sliders, Color export.
 // ----------------------------------------------------------------------------
 
 import gd "godot:godot"
@@ -23,7 +23,7 @@ Powerup_Kind :: enum int {
 PowerupConfig :: struct {
     owner:     gd.Resource,
     name:      gd.String `gd:"export"`,
-    kind:      gd.Int `gd:"export,enum=RapidFire:Spread:Shield:SlowEnemies"`,
+    kind:      Powerup_Kind `gd:"export"`,
     magnitude: f32 `gd:"export,range=0.1:10:0.1"`, // meaning depends on kind
     color:     gd.Color `gd:"export"`, // pickup tint
 }

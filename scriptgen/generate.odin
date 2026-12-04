@@ -929,8 +929,11 @@ emit_script :: proc(b: ^strings.Builder, s: ^Script) {
     }
 
     // ---- typed signal emit helpers ----
-    if len(s.signals) > 0 {
-        emit_signal_helpers(b, s)
+    for sig in s.signals {
+        if !sig.no_emit_helper {
+            emit_signal_helpers(b, s)
+            break
+        }
     }
 
     // ---- backing arrays + registration ----
@@ -1282,6 +1285,11 @@ emit_signal_helpers :: proc(b: ^strings.Builder, s: ^Script) {
     w(b, "// ---- typed signal emit helpers (over gd.emit/gd.emit_args) ----\n")
 
     for sig in s.signals {
+        // The package that declares a `no_emit_helper` field emits it itself.
+        if sig.no_emit_helper {
+            continue
+        }
+
         fmt.sbprintf(
             b,
             "// emit the `%s` signal (declared by the %s.%s field) with its payload.\n",
@@ -1422,12 +1430,13 @@ emit_registration :: proc(b: ^strings.Builder, s: ^Script) {
 
             fmt.sbprintf(
                 b,
-                "\t{{name = \"%s\", trampoline = _%s_m_%s, %sreturn_type = %s}},\n",
+                "\t{{name = \"%s\", trampoline = _%s_m_%s, %sreturn_type = %s%s}},\n",
                 m.gd_name,
                 snake,
                 m.gd_name,
                 args_ref,
                 m.ret.enum_name,
+                m.unlisted ? ", unlisted = true" : "",
             )
         }
 

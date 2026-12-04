@@ -7,14 +7,14 @@ package survivors_scripts
 // these and shows each as a button; picking it calls player.apply_upgrade(cfg), which reads
 // the fields below (typed) and mutates the player.
 //
-// Three kinds (an `enum=` int export):
+// Three kinds (an Upgrade_Kind export):
 //   * StatMod   — bump a player stat (`stat` enum + `amount`): more damage, faster fire,
 //                 move speed, max health (+heal), pickup range, +projectile count.
 //   * AddWeapon — give the player a new weapon (`weapon` is a WeaponConfig picker slot).
 //   * WeaponMod — a combined projectile buff (+multishot and +pierce), driven by `amount`.
 //
 // FEATURES: a custom Resource mixing a String name, a `multiline` String description, TWO
-// `enum=` int exports, an f32 amount, AND a typed cross-resource picker (`resource=WeaponConfig`)
+// enum exports, an f32 amount, AND a typed cross-resource picker (`resource=WeaponConfig`)
 // — i.e. one custom resource that references ANOTHER custom resource.
 // ----------------------------------------------------------------------------
 
@@ -40,8 +40,8 @@ UpgradeConfig :: struct {
     owner:       gd.Resource,
     name:        gd.String `gd:"export"`, // short title shown on the button
     description: gd.String `gd:"export,multiline"`, // one-line effect blurb
-    kind:        gd.Int `gd:"export,enum=StatMod:AddWeapon:WeaponMod"`,
-    stat:        gd.Int `gd:"export,enum=MoveSpeed:MaxHealth:Damage:FireRate:PickupRange:ProjectileCount"`,
+    kind:        Upgrade_Kind `gd:"export"`,
+    stat:        Upgrade_Stat `gd:"export"`,
     amount:      f32 `gd:"export"`, // StatMod/WeaponMod magnitude (units depend on `stat`)
     weapon:      ^gd.Resource `gd:"export,resource=WeaponConfig"`, // AddWeapon: the weapon to grant
     color:       gd.Color `gd:"export"`, // button accent tint

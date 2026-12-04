@@ -821,6 +821,13 @@ v_get_script_method_list :: proc "c" (
 
     if desc, ok := odin_script_resolve_desc(self); ok {
         for m in rt.desc_methods(desc) {
+            // An unlisted method stays callable (`_has_method` and the instance's call
+            // still find it) but is left out here, so the editor's method pickers, the
+            // Connect dialog's among them, do not offer it.
+            if m.unlisted {
+                continue
+            }
+
             d := godot.new_dictionary_default()
             dict_set(&d, "name", v_sn(m.name))
             m_args := godot.new_array_default()

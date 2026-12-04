@@ -529,6 +529,16 @@ parse_signal_field :: proc(
         }
     }
 
+    // An optional leading `no_emit_helper`: the code that declares the field emits it.
+    tag_val, has_tag := tag_val, has_tag
+
+    if has_tag {
+        if no_helper, rest := decl.signal_tag_split(tag_val); no_helper {
+            sig.no_emit_helper = true
+            tag_val, has_tag = rest, rest != ""
+        }
+    }
+
     // Optional `gd:"args=a,b"` — payload names, one per parameter, positionally. The names
     // become the emit helper's parameter names (spliced into generated code) and the
     // registered PropertyInfo names, so they must be plain identifiers.
@@ -536,7 +546,7 @@ parse_signal_field :: proc(
         if !strings.has_prefix(tag_val, "args=") {
             error_at(
                 floc,
-                "%s.%s: a signal field's gd tag must be `args=name1,name2` (signals register by type and cannot be exported)",
+                "%s.%s: a signal field's gd tag must be `args=name1,name2`, optionally after `no_emit_helper,` (signals register by type and cannot be exported)",
                 s.struct_name,
                 fname,
             )
@@ -622,16 +632,31 @@ signal_n_param :: proc(type_expr: ^ast.Expr, alias: string) -> (param: ^ast.Expr
 // identifiers — they parsed) and its field types the arg types. Mirrors the runtime
 // walk's rules as build-time errors: the parameter must be an inline payload struct
 // (never a single Variant-mappable type — the one-arg ambiguity gets the pointed
-// suggestion), and a gd tag (`args=` included) is an error, field names being
-// authoritative. Registration is still the runtime walk's job.
-parse_signal_n_field :: proc(s: ^Script, src: string, floc: Loc, fname: string, param: ^ast.Expr, has_tag: bool) {
+// suggestion), and the only gd tag it takes is `no_emit_helper` (`args=` is an error,
+// field names being authoritative). Registration is still the runtime walk's job.
+parse_signal_n_field :: proc(
+    s: ^Script,
+    src: string,
+    floc: Loc,
+    fname: string,
+    param: ^ast.Expr,
+    tag_val: string,
+    has_tag: bool,
+) {
+    no_helper := false
+
     if has_tag {
-        error_at(
-            floc,
-            "%s.%s: a SignalN field takes no gd tag — the payload struct's field names ARE the arg names",
-            s.struct_name,
-            fname,
-        )
+        rest: string
+        no_helper, rest = decl.signal_tag_split(tag_val)
+
+        if !no_helper || rest != "" {
+            error_at(
+                floc,
+                "%s.%s: a SignalN field takes no gd tag but `no_emit_helper` — the payload struct's field names ARE the arg names",
+                s.struct_name,
+                fname,
+            )
+        }
     }
 
     st, is_struct := param.derived.(^ast.Struct_Type)
@@ -662,8 +687,9 @@ parse_signal_n_field :: proc(s: ^Script, src: string, floc: Loc, fname: string, 
     }
 
     sig := Signal_Info {
-        name = fname,
-        line = floc.line,
+        name           = fname,
+        line           = floc.line,
+        no_emit_helper = no_helper,
     }
 
     if st.fields != nil {
@@ -1471,6 +1497,32 @@ walk_tagged_field :: proc(s: ^Script, tf: Tagged_Field) {
     spec_tf.specs = specs
     getter, setter, _ := check_export_specs(s, spec_tf, entity_first)
 
+    // An enum field exports as an Int whose Inspector dropdown the runtime builds
+    // from the enum's members, so the members are the one place the choices are
+    // written: a hint spec beside them (`enum=` above all) is refused. The type
+    // resolves through the package index at either depth; a nested type the index
+    // cannot see is left to the registrar, which refuses the same hint at boot.
+    _, is_enum := type_rule_kind({tf.type_text, tf.type_ctx, nil})
+
+    if is_enum {
+        for sp in specs[1:] {
+            name, _, _ := strings.partition(strings.trim_space(sp), "=")
+            name = strings.trim_space(name)
+
+            if es, known := decl.export_spec(name); known && es.kind == .Hint {
+                error_at(
+                    tf.loc,
+                    "%s.%s: %s is an enum, so the Inspector's dropdown lists its members; remove `%s` (the enum's members are the only list of choices)",
+                    s.struct_name,
+                    label,
+                    tf.type_text,
+                    strings.trim_space(sp),
+                )
+                return
+            }
+        }
+    }
+
     // Past here is RECORDING. An embed's exports are registered by the runtime
     // reflection walk under their namespaced (`aim_sensitivity`) names; this
     // table records only the resource class a nested typed handle implies.
@@ -1507,7 +1559,7 @@ walk_tagged_field :: proc(s: ^Script, tf: Tagged_Field) {
         return
     }
 
-    vi, ok := map_variant(tf.type_text)
+    vi, ok := map_variant(is_enum ? "gd.Int" : tf.type_text)
 
     if !ok {
         error_at(tf.loc, "%s.%s: export field of unsupported type %q", s.struct_name, label, tf.type_text)
@@ -1958,7 +2010,7 @@ parse_script :: proc(path, src: string) -> (Script, bool) {
                         continue
                     }
 
-                    parse_signal_n_field(&s, src, floc, ident.name, param, has)
+                    parse_signal_n_field(&s, src, floc, ident.name, param, val, has)
                 }
 
                 continue
@@ -4395,6 +4447,7 @@ resolve_probes :: proc(s: ^Script, by_struct: map[string]^Script, taken: map[str
             proc_name = fmt.tprintf("_%s_%s", decl.snake_name(s.struct_name), p.name),
             gd_name   = p.name,
             ret       = p.form == .Field && p.float ? _probe_vi_float : _probe_vi_int,
+            unlisted  = true, // the test driver calls it by name
         }
 
         if p.form == .Room {
@@ -4508,10 +4561,13 @@ resolve_boot_forwards :: proc(s: ^Script) {
 
     snake := decl.snake_name(s.struct_name)
 
+    // The transport calls a forward by name, generated or hand-written, so neither
+    // is offered in the editor's method pickers.
     add :: proc(s: ^Script, snake, name: string, args: ..Arg) {
-        for m in s.methods {
+        for &m in s.methods {
             if m.gd_name == name {
                 note_yield("standard transport forward", name) // hand-written wins
+                m.unlisted = true
                 return
             }
         }
@@ -4520,6 +4576,7 @@ resolve_boot_forwards :: proc(s: ^Script) {
             proc_name = fmt.tprintf("_%s_std_%s", snake, name),
             gd_name = name,
             ret = Variant_Info{enum_name = ".Nil", kind = .Nil},
+            unlisted = true,
         }
 
         for a in args {

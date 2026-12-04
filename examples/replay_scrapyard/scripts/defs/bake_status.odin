@@ -53,7 +53,14 @@ bake_combo :: proc(resource: gd.Resource, ctx: ^scenegd.Bake_Context, path: stri
         incoming = status_reference(ctx, cast(gd.Resource)source.incoming, fmt.tprintf("%s.incoming", path), true),
         output = status_reference(ctx, cast(gd.Resource)source.output, fmt.tprintf("%s.output", path)),
         reaction = content.Reaction(
-            scenegd.bake_integer(ctx, u8, source.reaction, 0, 2, fmt.tprintf("%s.reaction", path)),
+            scenegd.bake_integer(
+                ctx,
+                u8,
+                i64(source.reaction),
+                0,
+                i64(max(content.Reaction)),
+                fmt.tprintf("%s.reaction", path),
+            ),
         ),
     }
     scenegd.bake_fields(

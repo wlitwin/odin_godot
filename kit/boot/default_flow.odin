@@ -58,7 +58,7 @@ DEFAULT_SERVER_NAME :: "server"
 // What the `role` launch setting (or Options.role) asks this instance to do at
 // startup.
 Launch_Role :: enum u8 {
-    None, // unset: wait for the lobby's buttons
+    Lobby, // unset: wait for the lobby's buttons
     Solo, // `solo`: play alone, with no network
     Host, // `host`: host a game, as the Host button does
     Join, // `join`: join a game, as the Join button does
@@ -70,7 +70,7 @@ Launch_Role :: enum u8 {
 // (which the scene's Session group fills, see settings_merge). An unrecognized
 // setting is reported with a warning and reads as unset.
 boot_role :: proc(b: ^Boot) -> Launch_Role {
-    if role := launch_role(b.env); role != .None {
+    if role := launch_role(b.env); role != .Lobby {
         return role
     }
 
@@ -86,7 +86,7 @@ launch_role :: proc(env: string) -> Launch_Role {
 
     switch value {
     case "":
-        return .None
+        return .Lobby
     case "solo":
         return .Solo
     case "host":
@@ -100,7 +100,7 @@ launch_role :: proc(env: string) -> Launch_Role {
     }
 
     gd.warn(fmt.tprintf("Unknown role %q: use solo, host, join, watch or serve", value))
-    return .None
+    return .Lobby
 }
 
 // The `address` setting, else Options.address, else DEFAULT_ADDRESS.

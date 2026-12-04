@@ -56,11 +56,11 @@ scene_settings :: proc() -> kboot.Settings {
     return {
         title = text(&scene_title),
         legend = text(&scene_legend),
-        role = int(kboot.Launch_Role.Host),
+        role = .Host,
         min_players = 3,
         port = 5000,
         address = text(&scene_address),
-        profile = int(kboot.Network_Profile.Listen_Server_Action),
+        profile = .Listen_Server_Action,
         tick_rate = 30,
         max_fps = 60,
         keep_vsync = true,
@@ -139,7 +139,7 @@ settings_of_a_new_node_are_the_framework_defaults :: proc(t: ^testing.T) {
 role_readers_fall_back_to_code_and_scene :: proc(t: ^testing.T) {
     // With no launch-setting prefix, only the fallbacks answer.
     b: kboot.Boot
-    testing.expect_value(t, kboot.boot_role(&b), kboot.Launch_Role.None)
+    testing.expect_value(t, kboot.boot_role(&b), kboot.Launch_Role.Lobby)
     b.default_role = .Watch // what boot_attach stores from Options.role
     testing.expect_value(t, kboot.boot_role(&b), kboot.Launch_Role.Watch)
 

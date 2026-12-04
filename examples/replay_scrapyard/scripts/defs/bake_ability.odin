@@ -14,7 +14,14 @@ bake_ability :: proc(resource: gd.Resource, ctx: ^scenegd.Bake_Context, path: st
     }
 
     id := scenegd.bake_integer(ctx, u8, source.id, 1, content.MAX_ABILITIES - 1, fmt.tprintf("%s.id", path))
-    family := scenegd.bake_integer(ctx, u8, source.family, 0, 5, fmt.tprintf("%s.family", path))
+    family := scenegd.bake_integer(
+        ctx,
+        u8,
+        i64(source.family),
+        0,
+        i64(max(content.Ability_Family)),
+        fmt.tprintf("%s.family", path),
+    )
     result := content.Ability {
         name = content.name(gd.gd_string_to_odin(source.name)),
         family = content.Ability_Family(family),

@@ -14,8 +14,10 @@ package scriptgen
 //   <game>_on_chat   send chat outside the menu (kboot.boot_default_chat)
 //
 // plus `<game>_spawn_avatar(self, seat)` when exactly one entity kind is
-// tagged `avatar`, and a late-join handler that spawns an avatar for a player
-// who joins mid-game unless the game declares `<game>_player_joined_then`.
+// tagged `avatar`, a late-join handler that spawns an avatar for a player
+// who joins mid-game unless the game declares `<game>_player_joined_then`,
+// and a `roster` method that returns the session's roster as Godot data
+// (kboot.boot_roster) for a GDScript listener.
 // When both on_host and on_join are generated, the generated attach starts the
 // `role` launch setting (solo, host, join, watch, serve). Hand-written always
 // wins, name by name. Replacing a lobby handler is what most games do, so it
@@ -266,7 +268,32 @@ resolve_default_flow :: proc(s: ^Script, procs: map[string]Proc_Site) {
 
         append(&s.methods, m)
     }
+
+    // ---- the roster, as Godot data for a GDScript listener ----
+    for m in s.methods {
+        if m.gd_name == ROSTER_METHOD {
+            note_yield("roster method", ROSTER_METHOD) // hand-written wins
+            return
+        }
+    }
+
+    array_vi, _ := map_variant("gd.Array")
+    s.flow_roster = true
+    append(
+        &s.methods,
+        Method_Info {
+            proc_name = fmt.tprintf("_%s_%s", snake, ROSTER_METHOD),
+            gd_name = ROSTER_METHOD,
+            ret = array_vi,
+            ret_type = "gd.Array",
+            owned_return = true,
+        },
+    )
 }
+
+// The method a class with the standard stack gets for reading the session's roster
+// from GDScript (kboot.boot_roster).
+ROSTER_METHOD :: "roster"
 
 // `onready=PATH,spawn_points` places the generated avatar spawn's avatars, so
 // it needs that spawn, an avatar kind with a `position` field, and a node of
@@ -359,6 +386,22 @@ flow_in_use :: proc(s: ^Script) -> bool {
 // spawn and the late-join handler. The attach's share (kboot.boot_default_flow
 // and the role switch) is emitted with the facade.
 emit_default_flow :: proc(b: ^strings.Builder, s: ^Script, cls, snake: string) {
+    if s.flow_roster {
+        fmt.sbprintf(
+            b,
+            "// The `roster` method: the session's roster as Godot data, for a GDScript\n" +
+            "// listener (kboot.boot_roster). A @(gd_method) %s_roster replaces it.\n" +
+            "@(private = \"file\")\n" +
+            "_%s_roster :: proc(self: ^%s) -> gd.Array {{\n" +
+            "\treturn kboot.boot_roster(&self.%s)\n" +
+            "}}\n\n",
+            snake,
+            snake,
+            cls,
+            s.boot_field,
+        )
+    }
+
     if !flow_in_use(s) && !s.flow_spawn && !s.flow_late_join {
         return
     }
@@ -552,7 +595,7 @@ emit_default_flow_attach :: proc(b: ^strings.Builder, s: ^Script) {
     fmt.sbprintf(
         b,
         "\tswitch kboot.boot_role(&self.%s) {{\n" +
-        "\tcase .None:\n" +
+        "\tcase .Lobby:\n" +
         "\tcase .Solo:\n\t\tif kboot.boot_default_solo(&self.%s) {{\n\t\t\t%s(self)\n\t\t}}\n" +
         "\tcase .Host:\n\t\t%s(self)\n" +
         "\tcase .Join:\n\t\t%s(self)\n" +

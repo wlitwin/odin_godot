@@ -14,6 +14,13 @@ func _fail(msg: String) -> void:
 	print("EXPORT_TYPES_EDITOR_FAIL: ", msg)
 	quit(1)
 
+# Enum exports: the dropdown lists the members (probe.odin's Stance, Rank and
+# Label_Case). Stance's and Rank's values do not run 0, 1, 2, so each label
+# carries its value; Label_Case's do, so its labels stand alone.
+const STANCE_HINT := "Crouch:-1,Stand:0,Sprint:1"
+const LABELS_HINT := "Friends Coop,Rapid Fire,Http Server,Level 2 Boss"
+const LABEL_MEMBERS := ["Friends_Coop", "RapidFire", "HTTPServer", "Level2_Boss"]
+
 func _prop(node: Object, pname: String) -> Dictionary:
 	for p in node.get_property_list():
 		if p.get("name", "") == pname:
@@ -31,6 +38,17 @@ func _check(node: Object, pname: String, want_type: int, want_hint: int, want_hs
 	if String(p.get("hint_string", "")) != want_hs:
 		_fail("%s: hint_string got '%s' want '%s'" % [pname, String(p.get("hint_string", "")), want_hs]); return false
 	print("  ok  %-12s type=%d hint=%d hint_string='%s'" % [pname, want_type, want_hint, want_hs])
+	return true
+
+# Each Label_Case label is the member's name as String.capitalize() shows it,
+# which is how the Inspector labels a GDScript enum's members.
+func _labels_capitalized() -> bool:
+	var want := []
+	for m in LABEL_MEMBERS:
+		want.append(String(m).capitalize())
+	if ",".join(want) != LABELS_HINT:
+		_fail("Label_Case labels '%s' differ from String.capitalize(): '%s'" % [LABELS_HINT, ",".join(want)]); return false
+	print("  ok  enum labels match String.capitalize()")
 	return true
 
 func _initialize() -> void:
@@ -52,6 +70,12 @@ func _initialize() -> void:
 	if not _check(n, "texture",     TYPE_OBJECT,              PROPERTY_HINT_RESOURCE_TYPE,  "Texture2D"): return
 	if not _check(n, "nums",        TYPE_ARRAY,               PROPERTY_HINT_TYPE_STRING,    "2:"): return
 	if not _check(n, "table",       TYPE_ARRAY,               PROPERTY_HINT_TYPE_STRING,    "24/17:Resource"): return
+	if not _check(n, "stance",      TYPE_INT,                 PROPERTY_HINT_ENUM,           STANCE_HINT): return
+	if not _check(n, "rank",        TYPE_INT,                 PROPERTY_HINT_ENUM,           "Low:1,High:200"): return
+	if not _check(n, "labels",      TYPE_INT,                 PROPERTY_HINT_ENUM,           LABELS_HINT): return
+	if not _check(n, "small",       TYPE_INT,                 PROPERTY_HINT_NONE,           ""): return
+	if not _check(n, "loadout_stance", TYPE_INT,              PROPERTY_HINT_ENUM,           STANCE_HINT): return
+	if not _labels_capitalized(): return
 
 	print("EXPORT_TYPES_EDITOR_OK")
 	quit(0)

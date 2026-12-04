@@ -75,6 +75,10 @@ Export :: struct {
     // create (after zeroing, before _ready) AND report via _get/_has_property_default_value.
     // Scalars only: Int/Float/Bool live in `default_num` (bool as 0/1), String in `default_str`.
     has_default:  b8,
+    // An Int export whose field is an unsigned integer, or an enum backed by one: the
+    // core zero-extends a 1-, 2- or 4-byte field when it reads it, so a `u8` 200
+    // reads as 200 rather than -56. Writes store the same low bytes either way.
+    unsigned:     b8,
     default_num:  f64,
     default_str:  cstring,
     // Getter/setter routing (richer-authoring #4). When non-nil, the core's inst_get/inst_set
@@ -135,6 +139,10 @@ Method :: struct {
     arg_types:       [^]gdext.Variant_Type,
     arg_types_count: i32,
     return_type:     gdext.Variant_Type, // .Nil for void
+    // Callable like any other method, but left out of the script's method list, so the
+    // editor's method pickers (the Connect dialog's among them) do not offer it. Set for
+    // methods the framework calls by name: Kit's transport forwards and test probes.
+    unlisted:        b8,
 }
 
 // A declared signal. `arg_names`/`arg_types` describe the payload (parallel arrays).
@@ -510,6 +518,7 @@ abi_layout_fingerprint :: proc "contextless" () -> u64 {
         offset_of(Export, subgroup),
         offset_of(Export, group_prefix),
         offset_of(Export, has_default),
+        offset_of(Export, unsigned),
         offset_of(Export, default_num),
         offset_of(Export, default_str),
         offset_of(Export, getter),
@@ -537,6 +546,7 @@ abi_layout_fingerprint :: proc "contextless" () -> u64 {
         offset_of(Method, arg_types),
         offset_of(Method, arg_types_count),
         offset_of(Method, return_type),
+        offset_of(Method, unlisted),
     )
     mix(
         &h,
