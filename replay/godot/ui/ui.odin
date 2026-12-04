@@ -63,7 +63,7 @@ roster :: proc(
     for &name, i in seating.names {
         seat := r.Seat(i)
 
-        if seat not_in seating.present + seating.listed {
+        if seat not_in (seating.present + seating.listed) {
             continue
         }
 
