@@ -25,7 +25,9 @@ func _process(dt: float) -> bool:
                 if p("epoch") != 2 or p("restored_hash") != int(saved.hash) or game.catalog_hash() != int(saved.catalog): return fail("saved mod catalog")
                 if p("iron", 1) != 9 or p("ability0", 1) != 11: return fail("saved sparse choices")
                 print("RSY_MOD_RESUME_OK catalog=", game.catalog_hash(), " iron=", p("iron", 1), " ability=", p("ability0", 1))
-                quit(0); return true
+                # Leave through the shared exit, which frees the game and lets
+                # its audio playback retire before the engine stops.
+                finish_game(0); return false
             if seat == 0:
                 write("observer-catalog", {"catalog": str(game.catalog_hash())}); phase = "fight"
             else:

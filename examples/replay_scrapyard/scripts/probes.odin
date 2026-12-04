@@ -605,6 +605,10 @@ probe_presentation :: proc(self: ^ReplayScrapyard, field: string) -> (gd.Int, bo
     switch field {
     case "camera_seat":
         return self.camera_follow.active ? gd.Int(self.camera_follow.seat) : 0, true
+    case "shown_tick":
+        // The tick of the observed view the last paint drew from. Banners and
+        // other presentation lag the authority by the interpolation delay.
+        return self.render_cursor.ready ? gd.Int(self.render_cursor.tick) : 0, true
     case "music_track":
         return gd.Int(self.audio.track), true
     case "sound_plays":

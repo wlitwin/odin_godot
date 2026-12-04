@@ -40,7 +40,10 @@ func _process(dt: float) -> bool:
             if measurement_started == 0 and peak >= 30:
                 game.bench_start(); measurement_started = now
                 write("measuring-" + mode, {"tick": p("head"), "unix": Time.get_unix_time_from_system()})
-            if phase == "swarm" and measurement_started > 0 and now - measurement_started >= 3000:
+            # Measure the massed swarm for at least three seconds and until both
+            # slimed (bit 1) and burning (bit 2) mobs were sampled. The igniter
+            # only reaches nearby mobs, so burning starts as the swarm closes in.
+            if phase == "swarm" and measurement_started > 0 and now - measurement_started >= 3000 and (sampled_statuses & 6) == 6:
                 if not game.bench_finish(): return fail("benchmark capture")
                 write("sampled-" + mode, {"tick": p("head"), "unix": Time.get_unix_time_from_system()})
                 finished_at = now; phase = "linger"

@@ -21,7 +21,10 @@ func history_ready() -> bool:
 	return seat != 1 or not read("ping-before-client").is_empty()
 
 func send_middle():
-	var point: Vector2 = game.get_node("World").get_global_transform_with_canvas() * Vector2(1100, 500)
+	# Input events carry window coordinates. The canvas_items stretch scales the
+	# 1280x704 viewport into the window (64x64 when headless), so map the point
+	# from viewport to window coordinates.
+	var point: Vector2 = get_root().get_screen_transform() * (game.get_node("World").get_global_transform_with_canvas() * Vector2(1100, 500))
 	if DisplayServer.get_name() != "headless": Input.warp_mouse(point)
 	var motion := InputEventMouseMotion.new(); motion.position = point; motion.global_position = point
 	Input.parse_input_event(motion)

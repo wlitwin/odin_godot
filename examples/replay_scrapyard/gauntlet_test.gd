@@ -2,6 +2,12 @@ extends "res://combat_test.gd"
 
 var wave_seen := 0
 var rests: Dictionary = {}
+# Authority ticks at which each wave and rest was first seen, and which of
+# their banners were checked once the observed view reached those ticks.
+var wave_ticks: Dictionary = {}
+var rest_ticks: Dictionary = {}
+var waves_viewed: Dictionary = {}
+var rests_viewed: Dictionary = {}
 var stopped_for_rest := false
 var shots_before := 0
 var booms_before := 0
@@ -44,32 +50,38 @@ func _process(dt: float) -> bool:
 			if p("run") != 0 or p("stage") == 3: return fail("gauntlet wiped")
 			var wave := p("wave")
 			if wave > wave_seen:
-				var panel := game.get_node("UI/Transitions/Wave")
-				if not panel.visible or not ("WAVE %d OF 3" % wave) in panel.get_node("Text").text: return fail("wave announcement absent")
 				if wave != wave_seen + 1 or (wave_seen > 0 and (not rests.has(wave_seen) or p("head") < rests[wave_seen])): return fail("wave skipped or rest shortened")
-				wave_seen = wave
+				wave_seen = wave; wave_ticks[wave] = p("head")
 				if seat > 0: game.dev_combat(true)
 				stopped_for_rest = false
 				print("RSY_GAUNTLET_WAVE role=", mode, " wave=", wave, " tick=", p("head"), " spawned=", p("spawn_index"))
+			if wave_seen > 0 and not waves_viewed.has(wave_seen) and shown(wave_ticks[wave_seen]):
+				var panel := game.get_node("UI/Transitions/Wave")
+				if not panel.visible or not ("WAVE %d OF 3" % wave_seen) in panel.get_node("Text").text: return fail("wave announcement absent")
+				waves_viewed[wave_seen] = true
 			if wave > 0 and p("director_alive") == 0 and p("pending") == 0 and p("rest_until") > p("head"):
 				if not rests.has(wave):
-					var panel := game.get_node("UI/Transitions/Wave")
-					var expected := "WAVE %d OF 3 IN" % (wave + 1) if wave < 3 else "SECURING FLOOR"
-					if not panel.visible or not expected in panel.get_node("Text").text: return fail("rest announcement absent")
-					print("RSY_WAVE_VIEW role=", mode, " wave=", wave, " text=", panel.get_node("Text").text)
-					rests[wave] = p("rest_until")
+					rests[wave] = p("rest_until"); rest_ticks[wave] = p("head")
 					print("RSY_GAUNTLET_REST role=", mode, " wave=", wave, " tick=", p("head"), " until=", p("rest_until"))
 				if not stopped_for_rest and seat > 0:
 					game.dev_combat(false); game.dev_drive(0, 0, false)
 					if p("hp", seat) > 0 and p("hp", seat) < 10 and p("cd1", seat) == 0:
 						if not game.dev_cast(1, p("x", seat), p("y", seat), true): return fail("rest healing")
 				stopped_for_rest = true
+			for rested in rest_ticks:
+				if not rests_viewed.has(rested) and shown(rest_ticks[rested]):
+					var panel := game.get_node("UI/Transitions/Wave")
+					var expected := "WAVE %d OF 3 IN" % (rested + 1) if rested < 3 else "SECURING FLOOR"
+					if not panel.visible or not expected in panel.get_node("Text").text: return fail("rest announcement absent")
+					print("RSY_WAVE_VIEW role=", mode, " wave=", rested, " text=", panel.get_node("Text").text)
+					rests_viewed[rested] = true
 			if p("stage") == 2:
 				var history: String = game.get_node("UI/Chat/Lines").text
 				if not "wave 2 of 3 rolls in" in history or not "wave 3 of 3 rolls in" in history or not "floor clear" in history: return false
 				if history.count("wave 2 of 3 rolls in") != 1 or history.count("wave 3 of 3 rolls in") != 1 or game.chat_probe("news_gaps") != 0: return fail("wave history duplicated or skipped")
 				print("RSY_CHAT_WAVES role=", mode, " retained=true once=true")
 				if wave_seen != 3 or rests.size() != 3 or p("head") < rests[3]: return fail("incomplete gauntlet")
+				if waves_viewed.size() != 3 or rests_viewed.size() != 3: return fail("wave or rest announcement never shown")
 				if p("spawn_index") != 13 or p("director_alive") != 0 or p("clears") != 1: return fail("wave totals")
 				if p("cores", 1) != 1 or p("cores", 2) != 1: return fail("clear award")
 				print("RSY_GAUNTLET_RESULT role=", mode, " waves=", wave_seen, " rests=", rests.size(), " spawned=", p("spawn_index"), " clears=", p("clears"), " hp1=", p("hp", 1), " hp2=", p("hp", 2), " tick=", p("head"))

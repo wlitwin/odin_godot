@@ -38,6 +38,12 @@ movement. Each subsequent projectile sees deaths caused by earlier projectiles.
 Damage clamps at remaining health; an ordinary kill drops three scrap exactly once.
 Drops attract inside 52 pixels and credit on contact inside 14 pixels.
 
+A pile serves one runner at a time. Each tick it checks the living, connected runners
+in the yard in seat order and moves toward the first one within reach, even when a
+later seat stands closer. Runners who stand or walk together therefore send every
+shared pile to the lower seat. Scrap splits only when runners reach different piles
+first.
+
 Capacity is explicit: 64 enemy bodies, 128 projectiles and 128 scrap piles. Ballistic/grenade
 pulls defer at a full projectile pool without spending ammo or advancing the jam sequence.
 A full drop pool merges into the nearest existing pile that can hold the amount;

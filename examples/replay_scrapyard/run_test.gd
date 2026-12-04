@@ -12,6 +12,13 @@ var wipe_view_checked := false
 var ping_sent_floor := 0
 var ping_seen_floor := 0
 var departing_ping_id := 0
+# Authority ticks at which a banner change was first seen. Each banner check
+# waits until the observed view the banners draw from reaches that tick.
+var clear_tick := 0
+var depart_tick := 0
+var cancel_tick := 0
+var descent_tick := 0
+var over_tick := 0
 
 # Exercise actual scene lifetimes and observer presentation during the run.
 # Constants/geometry are from the preserved original arena and gate arrow.
@@ -54,6 +61,16 @@ func check_scenery(open_gate: bool, near_gate: bool = false) -> bool:
 		print("RSY_SCENERY_FLOOR role=", mode, " floor=", p("floor"), " dirt=24 tufts=40 prior_floors_freed=true")
 	return true
 
+# Each runner buys a floor-1 card with scrap it collected. A pile goes to the
+# first runner in reach in seat order, and both collecting runners walk side by
+# side to the same nearest pile, so seat 1 could take every pile. Once no enemy
+# is left on floor 1, seat 2 collects alone until it has 3 scrap, then seat 1
+# collects alone until it has 3 too, then both collect.
+func collect_in_turn() -> void:
+	var client_short := p("scrap", 2) < 3
+	if seat == 1: game.dev_combat(not client_short)
+	else: game.dev_combat(client_short or p("scrap", 1) >= 3)
+
 func _initialize() -> void:
 	super._initialize()
 	timeout_ms = 170000
@@ -83,14 +100,18 @@ func _process(dt: float) -> bool:
 				phase = "fight"
 		"fight":
 			if p("run") != 0: return fail("unexpected early wipe")
+			if seen_floor == 1 and seat > 0:
+				if p("mobs") > 0: game.dev_combat(true)
+				else: collect_in_turn()
 			if p("stage") == 2: phase = "collect"
 		"collect":
 			if p("drops") == 0:
 				if seat > 0: game.dev_combat(false)
-				acted = now; bought = false
+				acted = now; bought = false; clear_tick = p("head")
 				phase = "shop"
+			elif seen_floor == 1 and seat > 0: collect_in_turn()
 		"shop":
-			if now - acted < 1800: return false # collect late authority pickups
+			if now - acted < 1800 or not shown(clear_tick): return false # collect late authority pickups
 			if not game.get_node("UI/Transitions/Wave").visible or not "CLEAR" in game.get_node("UI/Transitions/Wave/Text").text: return fail("clear announcement absent")
 			if not check_scenery(true): return true
 			if not captured and OS.get_environment("RSY_SCREENSHOT") != "":
@@ -119,19 +140,30 @@ func _process(dt: float) -> bool:
 					ping_sent_floor = seen_floor
 				if game.chat_probe("active_pings") > 0:
 					ping_seen_floor = seen_floor; departing_ping_id = game.get_node("World/Pings").get_child(0).get_instance_id()
-			if not near_gate_checked and p("depart") > 150:
+			if not near_gate_checked and depart_tick == 0 and p("depart") > 150: depart_tick = p("head")
+			if not near_gate_checked and depart_tick > 0 and shown(depart_tick):
 				var departing := game.get_node("UI/Transitions/Depart") as Label
 				if not departing.visible or departing.text != "DESCENDING  3": return fail("departure announcement absent")
 				if not check_scenery(true, true): return true
 				near_gate_checked = true
 				print("RSY_SCENERY_GATE role=", mode, " near_arrow_hidden=true")
+				write("departing-" + mode, {"ready": true})
 				if OS.get_environment("RSY_SCREENSHOT") != "": capture_scene(OS.get_environment("RSY_SCREENSHOT").get_basename() + "-gate.png")
-			if seen_floor == 1 and not canceled and p("depart") > 150:
+			if seen_floor == 1 and not canceled and near_gate_checked:
+				# Snapshots arrive every few ticks, so a countdown canceled at once
+				# could reach no other window. Seat 1 walks off the gate only after
+				# every window showed the countdown.
 				if seat == 1:
+					for role in participants:
+						if read("departing-" + role).is_empty(): return false
 					game.dev_gate(false); game.dev_drive(-1, 0, true)
 				acted = now
 				phase = "cancel"
 			elif p("floor") > seen_floor:
+				# The new floor's scenery is built once the observed view reaches it.
+				if descent_tick == 0: descent_tick = p("head")
+				if not shown(descent_tick): return false
+				descent_tick = 0
 				if ping_seen_floor != seen_floor or game.chat_probe("active_pings") != 0 or is_instance_id_valid(departing_ping_id): return fail("ping did not clear on descent before natural expiry")
 				print("RSY_PING_FLOOR role=", mode, " cleared=true from=", seen_floor)
 				seen_floor = p("floor")
@@ -142,11 +174,20 @@ func _process(dt: float) -> bool:
 					if seat > 0: game.dev_combat(true)
 					phase = "fight"
 		"cancel":
-			if p("depart") == 0 and now - acted > 400:
-				if game.get_node("UI/Transitions/Depart").visible: return fail("canceled countdown still visible")
-				canceled = true
-				print("RSY_GATE_CANCEL role=", mode)
-				if seat == 1: game.dev_drive(0, 0, false); game.dev_gate(true)
+			if p("floor") > seen_floor: return fail("descended before the countdown cancel was seen")
+			# Seat 1 keeps walking off the gate for at least 400 ms, and turns back
+			# only after every window showed the canceled countdown.
+			if cancel_tick == 0 and p("depart") == 0 and (seat != 1 or now - acted > 400): cancel_tick = p("head")
+			if cancel_tick > 0 and shown(cancel_tick):
+				if not canceled:
+					if game.get_node("UI/Transitions/Depart").visible: return fail("canceled countdown still visible")
+					canceled = true
+					print("RSY_GATE_CANCEL role=", mode)
+					write("canceled-" + mode, {"ready": true})
+				if seat == 1:
+					for role in participants:
+						if read("canceled-" + role).is_empty(): return false
+					game.dev_drive(0, 0, false); game.dev_gate(true)
 				phase = "gate"
 		"wipe":
 			if now - acted < 250: return false
@@ -154,9 +195,10 @@ func _process(dt: float) -> bool:
 				if not check_scenery(false): return true
 			if p("stage") == 3:
 				if p("hp", 1) != 0 or p("hp", 2) != 0: return fail("wipe before everyone down")
+				over_tick = p("head")
 				phase = "reset"
 		"reset":
-			if p("stage") == 3:
+			if p("stage") == 3 and shown(over_tick):
 				var over := game.get_node("UI/Transitions/Over")
 				if not over.visible or not "floor reached  3" in over.get_node("Text").text: return fail("wipe summary absent")
 				if not wipe_view_checked:
@@ -170,7 +212,7 @@ func _process(dt: float) -> bool:
 					if p("scrap", player) != 0 or p("boost_damage", player) != 0 or p("boost_speed", player) != 0 or p("hp", player) != 14: return fail("reset temporary state")
 				reset_at = p("head"); acted = now; phase = "settle"
 		"settle":
-			if now - acted > 900:
+			if now - acted > 900 and shown(reset_at):
 				var history: String = game.get_node("UI/Chat/Lines").text
 				for line in ["the platform holds", "floor 2 — deeper", "floor 3 — deeper", "the yard goes quiet", "parts and cores stay"]:
 					if history.count(line) != 1: return fail("run history missing or duplicated: " + line)

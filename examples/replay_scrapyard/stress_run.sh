@@ -49,7 +49,8 @@ while ((SECONDS<deadline));do
   if kill -0 "$pid" 2>/dev/null;then
    live=1;sample=0
    if [[ -f "$work/measuring-$role.json" && ! -f "$work/sampled-$role.json" ]];then sample=1;fi
-   rss="$(ps -p "$pid" -o rss= 2>/dev/null | tr -d ' ')"
+   # The peer may exit between the liveness check and this sample.
+   rss="$({ ps -p "$pid" -o rss= 2>/dev/null || true; } | tr -d ' ')"
    if [[ -n "$rss" ]];then printf '%s,%s,%s\n' "$role" "$sample" "$rss" >>"$work/rss.csv";fi
   fi
  done

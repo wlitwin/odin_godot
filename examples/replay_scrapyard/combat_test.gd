@@ -44,6 +44,12 @@ func iron_for(player: int) -> int:
 func p(field: String, player: int = 1) -> int:
 	return game.probe(field, player) if is_instance_valid(game) else 0
 
+# Banners and other on-screen state draw from the observed view, which trails
+# the authority. A change the authority showed at `tick` is on screen once the
+# observed view reaches that tick.
+func shown(tick: int) -> bool:
+	return p("shown_tick") >= tick
+
 func write(name: String, value: Dictionary) -> void:
 	if name.begins_with("stopped-"): value["after"] = p("head")
 	var path := directory + "/" + name + ".json"

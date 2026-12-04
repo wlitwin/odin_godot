@@ -4,6 +4,7 @@ var submitted:=false
 func _initialize():
 	super._initialize();participants=["host","client"];timeout_ms=30000
 func _process(dt:float)->bool:
+	if closing:return false
 	if phase=="hash" or phase=="finish":return super._process(dt)
 	if Time.get_ticks_msec()-started>timeout_ms:return fail("development timeout")
 	if not p("ready"):return false
@@ -32,7 +33,7 @@ func _process(dt:float)->bool:
 					if sequence<=0:return fail("remote action was not submitted")
 					submitted=true
 				elif p("dev_result")==-1:
-					if p("dev_reason")!=2:return fail("remote action rejection reason")
+					if p("dev_reason")!=2:return fail("remote action %d rejection reason %d"%[attempt,p("dev_reason")])
 					attempt+=1;submitted=false
 					if attempt==6:write("denied",{"count":6});phase="grant"
 				elif p("dev_result")==1:return fail("remote development action admitted")

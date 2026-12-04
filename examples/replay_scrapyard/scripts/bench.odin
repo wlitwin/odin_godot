@@ -214,6 +214,14 @@ replay_scrapyard_dev_stress_cast :: proc(self: ^ReplayScrapyard, slot: gd.Int) -
         return false
     }
 
+    // A cone only reaches nearby mobs. Casting one at a distant mob would
+    // spend its cooldown without applying its status, so wait until one is in reach.
+    row := frame.state.catalog.abilities[game.ability_id(&player, int(slot))]
+
+    if row.family == .Cone && best > row.range * row.range {
+        return false
+    }
+
     return issue(self, game.Action{kind = .Cast, slot = u8(slot), aim = target, aim_is_point = true})
 }
 
