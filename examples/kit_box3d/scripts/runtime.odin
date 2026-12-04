@@ -1210,11 +1210,6 @@ runtime_create :: proc(node: gd.Node, role: Role, generation: u32 = 1, rejoin: R
 
     rt.ses.allocator = alloc
     s.session_configure(&rt.ses, {tick_hz = 60, max_players = 2})
-    // Kit Session supplies the authoritative roster/relay. SceneMultiplayer's
-    // unrelated client-to-client relay must not notify already-closing ENet peers.
-    mp := gd.node_get_multiplayer(node)
-    gd.scene_multiplayer_set_server_relay_enabled(cast(gd.Scene_Multiplayer)mp, false)
-    gd.release_ref(mp)
     ng.wire_attach(&rt.wire, node, &rt.ses, 0)
 
     if gd.env_int("B3_TRACE_SEND", 0) != 0 {

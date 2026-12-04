@@ -214,9 +214,6 @@ demo_create :: proc(node: gd.Node, owner: ^Demo_Owner) -> ^Demo {
 
     rt.rules = rules
     s.session_configure(&rt.ses, {tick_hz = 60, max_players = 2})
-    mp := gd.node_get_multiplayer(node)
-    gd.scene_multiplayer_set_server_relay_enabled(cast(gd.Scene_Multiplayer)mp, false)
-    gd.release_ref(mp)
     ng.wire_attach(&rt.wire, node, &rt.ses, 0)
 
     if ng.wire_listen(&rt.wire, "on_packet", "on_peer_left", "on_net_up", "on_net_down") != .Ok {

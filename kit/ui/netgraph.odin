@@ -37,7 +37,7 @@ Net_Stats :: struct {
     policy_drops:        u64, // access/predicate authority-ingress refusals
     sim:                 bool, // draw the sim row? (false on the coop model)
     lead:                int, // ksim.lane_lead(l) — the client's working lead in ticks
-    input_gaps:          u64, // authority hold-last ticks across all input classes
+    input_gaps:          u64, // authority ticks with no fresh input (held, then neutral) across all input classes
     ack_age:             int, // newest snapshot minus fully-applied/accepted ack
     rewind_depth:        int, // authority-observed maximum credible rewind
     resims:              int, // lane.stat_resims — running tally; the widget sparks its per-frame delta

@@ -55,6 +55,13 @@ enet_endpoint_live :: proc "contextless" (enet: gd.E_Net_Multiplayer_Peer, id: i
 // engine packet; the caller's buffer is untouched and reusable immediately.
 // A disconnected transport or absent positive target returns Err_Unavailable
 // before invoking Godot's send path; this is not a successful delivery receipt.
+//
+// On an ENet server a broadcast goes to each listed peer whose ENet endpoint
+// is still connected. A client that is leaving stays in Godot's peer list
+// until its disconnect event is dispatched, but ENet releases its channels as
+// soon as its disconnect arrives; Godot's own broadcast would still address
+// it and log "Unable to send packet". Skipping it is not a refusal: the
+// broadcast reaches everyone still connected.
 send_to :: proc "contextless" (
     node: gd.Node,
     peer: int,
@@ -85,13 +92,12 @@ send_to :: proc "contextless" (
     // support (documented), so this cast is the supported path.
     sm := cast(gd.Scene_Multiplayer)mp
 
-    // Clients can address logical peers through the engine relay. On an ENet
-    // server every positive destination is physical. During a leave signal its
+    // On an ENet server every destination is physical. During a leave its
     // scene-roster entry can still be present after the endpoint lost its channels.
-    if peer > 0 &&
-       gd.multiplayer_api_is_server(mp) &&
-       gd.object_is_class(transport, gd.e_net_multiplayer_peer_name()) &&
-       !enet_endpoint_live(cast(gd.E_Net_Multiplayer_Peer)transport, peer) {
+    enet_server := gd.multiplayer_api_is_server(mp) && gd.object_is_class(transport, gd.e_net_multiplayer_peer_name())
+    enet := cast(gd.E_Net_Multiplayer_Peer)transport
+
+    if peer > 0 && enet_server && !enet_endpoint_live(enet, peer) {
         return .Err_Unavailable
     }
 
@@ -104,7 +110,27 @@ send_to :: proc "contextless" (
         mem.copy(dst, raw_data(bytes), len(bytes))
     }
 
-    return gd.scene_multiplayer_send_bytes(sm, pba, gd.Int(peer), mode, gd.Int(channel))
+    if peer > 0 || !enet_server {
+        return gd.scene_multiplayer_send_bytes(sm, pba, gd.Int(peer), mode, gd.Int(channel))
+    }
+
+    ids := gd.multiplayer_api_get_peers(mp)
+    defer gd.free_packed_int32_array(ids)
+    result := gd.Error.Ok
+
+    for i in 0 ..< gd.packed_int32_array_size(&ids) {
+        id := int(gd.packed_int32_array_get(&ids, i))
+
+        if id == -peer || !enet_endpoint_live(enet, id) {
+            continue
+        }
+
+        if status := gd.scene_multiplayer_send_bytes(sm, pba, gd.Int(id), mode, gd.Int(channel)); status != .Ok {
+            result = status
+        }
+    }
+
+    return result
 }
 
 // Reliable-channel convenience (commands/transitions/chat/snapshots).

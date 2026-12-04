@@ -14,21 +14,41 @@ package kit_sim
 // input for the gap tick and FLAGS it, and the client's own prediction for
 // that tick reconciles like any other mispredict. No reliable channel, no
 // head-of-line blocking, nothing to wait for: the same last-value taste as
-// owner streams, applied to intent.
+// owner streams, applied to intent. The hold is brief (INPUT_HOLD_SECONDS):
+// a stream that stays silent past it drives the player with the neutral
+// input instead, so a stalled or refused stream never keeps a key pressed.
 //
 // De-jitter is a BUFFER DEPTH, not a delay line: the server consumes exactly
 // one input per player per tick (input_buffer_pop). The lead-control loop
 // closes over the batch header's input-ack echo — the client measures how
 // far its inputs ran ahead of the server's sim and bends its clock
 // (lane.odin's ingest + tick.odin's lead_control); nothing extra is shipped.
+// The echo counts every input the server received, including ones it refused
+// for arriving too late (already simulated) or too early (past its input
+// window), so a client on either side of the window can measure how far off
+// it is and steer back.
 
 import "base:intrinsics"
 import "core:math"
+import "core:mem"
 import knet "godot:kit/net"
 
 // How many trailing inputs ride every packet. 8 at 60 Hz ≈ 133ms of loss
 // absorbed per packet — friendslop-grade generous, and still tiny bytes.
 INPUT_REDUNDANCY :: 8
+
+// How long the authority repeats a player's last accepted input through a gap
+// in their input stream: a loss burst past the redundancy window, a client
+// stall, the ticks a lead jump skips, or inputs refused for running past the
+// input window. Past it the player's input reads as neutral (all bytes zero)
+// until a fresh input arrives. A quarter second covers an ordinary burst of
+// loss without letting a stopped stream walk an avatar on its last key.
+INPUT_HOLD_SECONDS :: 0.25
+
+// INPUT_HOLD_SECONDS in ticks of an `hz` simulation, rounded up.
+input_hold_ticks :: proc(hz: int) -> int {
+    return max(int(math.ceil(INPUT_HOLD_SECONDS * f64(hz))), 1)
+}
 
 // Hard cap a receiver enforces on count/size before touching its buffers —
 // remote input is untrusted by default, exactly like kit/net's Reader rules.
@@ -262,21 +282,29 @@ Input_Buffer :: struct {
     // the packet that delivered the tick (the sim lane rides the snap ack
     // here — it binds each input to the WORLD VIEW its sender aimed with)
     tag:         u64, // the last popped tick's rider, held-last across gaps like the input
-    newest:      u64, // newest tick ever received — the ack the client trims by
+    newest:      u64, // newest tick ever received, refused or not — the ack the client trims by
     popped:      u64, // last tick consumed (0 = none): older arrivals are stale
-    held:        []u8, // the hold-last copy a gap tick repeats (zeroed = neutral input until the first pop)
+    held:        []u8, // what a gap tick repeats: the last popped input, zeroed (the neutral
+    // input) before the first pop and once a gap outlasts hold_max
+    hold_max:    u64, // gap ticks that repeat the last input before it turns neutral
+    gap:         u64, // consecutive pops that found no input
     fresh_count: u64, // pops that found the exact tick
-    held_count:  u64, // pops that fell back to hold-last (the gap stat)
+    held_count:  u64, // pops that found no input, held or neutral (the gap stat)
     fresh:       bool, // did the LAST pop find its tick (the driver's freshness bit) —
     // per-class now, so it rides the buffer instead of the peer
 }
 
-input_buffer_make :: proc(size: int, slots: int, allocator := context.allocator) -> Input_Buffer {
+// `hold_max` is how many consecutive missing ticks repeat the last input
+// before the buffer hands out the neutral input (the lane passes
+// INPUT_HOLD_SECONDS in its ticks).
+input_buffer_make :: proc(size: int, slots: int, hold_max: int, allocator := context.allocator) -> Input_Buffer {
     assert(size > 0 && size <= MAX_INPUT_SIZE)
+    assert(hold_max >= 0)
     return Input_Buffer {
         ring = tick_ring_make(size, slots, allocator),
         tags = make([]u64, slots, allocator),
         held = make([]u8, size, allocator),
+        hold_max = u64(hold_max),
     }
 }
 
@@ -292,7 +320,15 @@ input_buffer_destroy :: proc(b: ^Input_Buffer) {
 // mis-sized packets set r.err and buffer nothing — remote input is untrusted.
 // Duplicates (redundancy re-delivering, out-of-order arrival) and stale ticks
 // (≤ popped) are skipped silently; that is the redundancy story working, not
-// an error. Returns how many genuinely new inputs were buffered.
+// an error. Ticks past `max_tick`, the authority's input window, are refused:
+// they never reach the ring, where they could claim the slots of ticks still
+// to come. The window's earlier ticks still buffer. Returns how many genuinely
+// new inputs were buffered.
+//
+// `newest` counts every tick received, stale and refused ones included: it is
+// the acknowledgement the client trims its window by and measures its lead
+// against. A refused tick counts only up to `ahead_max`, so whatever a sender
+// stamps, its acknowledgement stays within that bound of the authority.
 @(private)
 Input_Window_Header :: struct {
     first: u64,
@@ -305,7 +341,7 @@ Input_Window_Header :: struct {
 // before applying any class; input_buffer_apply uses the same gate for direct
 // callers and tests.
 @(private)
-input_window_header :: proc(r: ^knet.Reader, expected_size: int, max_tick: u64) -> Input_Window_Header {
+input_window_header :: proc(r: ^knet.Reader, expected_size: int) -> Input_Window_Header {
     h := Input_Window_Header {
         first = knet.read_u64(r),
         count = int(knet.read_u8(r)),
@@ -317,17 +353,13 @@ input_window_header :: proc(r: ^knet.Reader, expected_size: int, max_tick: u64) 
         return h
     }
 
-    // Validate the WHOLE window before touching the ring. Besides bounding how
-    // far an untrusted client may write into the future, this catches u64 tick
-    // wrap and truncation transactionally: malformed input buffers nothing,
-    // rather than committing the prefix that happened to decode first.
+    // Validate the WHOLE window before touching the ring: this catches u64
+    // tick wrap and truncation transactionally, so malformed input buffers
+    // nothing rather than committing the prefix that happened to decode first.
     if h.count > 0 {
         last_delta := u64(h.count - 1)
 
-        if h.first == 0 ||
-           h.first > max(u64) - last_delta ||
-           h.first + last_delta > max_tick ||
-           len(knet.reader_remaining(r)) < h.count * h.size {
+        if h.first == 0 || h.first > max(u64) - last_delta || len(knet.reader_remaining(r)) < h.count * h.size {
             r.err = true
         }
     }
@@ -335,18 +367,27 @@ input_window_header :: proc(r: ^knet.Reader, expected_size: int, max_tick: u64) 
     return h
 }
 
+// The window's newest tick (0 for an empty window), for a header that passed
+// input_window_header.
+@(private)
+input_window_last :: proc(h: Input_Window_Header) -> u64 {
+    return h.count > 0 ? h.first + u64(h.count - 1) : 0
+}
+
 @(private)
 input_window_validate :: proc(
     r: ^knet.Reader,
     expected_size: int,
-    max_tick := max(u64),
     validate: Input_Validate_Proc = nil,
     user: rawptr = nil,
-) -> bool {
-    h := input_window_header(r, expected_size, max_tick)
+) -> (
+    h: Input_Window_Header,
+    ok: bool,
+) {
+    h = input_window_header(r, expected_size)
 
     if r.err {
-        return false
+        return h, false
     }
 
     for _ in 0 ..< h.count {
@@ -354,11 +395,11 @@ input_window_validate :: proc(
 
         if r.err || (validate != nil && !validate(user, raw_data(blob))) {
             r.err = true
-            return false
+            return h, false
         }
     }
 
-    return !r.err
+    return h, !r.err
 }
 
 input_buffer_apply :: proc(
@@ -366,6 +407,7 @@ input_buffer_apply :: proc(
     r: ^knet.Reader,
     tag: u64 = 0,
     max_tick := max(u64),
+    ahead_max := max(u64),
     validate: Input_Validate_Proc = nil,
     user: rawptr = nil,
 ) -> int {
@@ -375,13 +417,13 @@ input_buffer_apply :: proc(
     if validate != nil {
         probe := r^
 
-        if !input_window_validate(&probe, b.ring.size, max_tick, validate, user) {
+        if _, ok := input_window_validate(&probe, b.ring.size, validate, user); !ok {
             r.err = true
             return 0
         }
     }
 
-    h := input_window_header(r, b.ring.size, max_tick)
+    h := input_window_header(r, b.ring.size)
 
     if r.err {
         return 0
@@ -398,6 +440,14 @@ input_buffer_apply :: proc(
         }
 
         if t == 0 {
+            continue
+        }
+
+        if t > max_tick {
+            // Refused for running past the input window, but still
+            // acknowledged: the client reads from the acknowledgement how far
+            // ahead it runs and sheds the surplus (lane.odin's ingest).
+            b.newest = max(b.newest, min(t, ahead_max))
             continue
         }
 
@@ -435,9 +485,10 @@ input_buffer_apply :: proc(
 
 // Consume the input for `tick` — the server calls this exactly once per
 // player per simulated tick, monotonically. fresh=false means the tick never
-// arrived (yet): the returned input is the hold-last copy (zeroed before the
-// first pop — the neutral input) and the tick proc should treat the player as
-// coasting; if the real input shows up later it is stale by definition and
+// arrived (yet): the returned input repeats the last popped one for up to
+// hold_max consecutive missing ticks and is the neutral input (all zero, as
+// before the first pop) after that, and the tick proc should treat the player
+// as coasting; if the real input shows up later it is stale by definition and
 // dropped. The returned slice is a view valid until the next pop.
 input_buffer_pop :: proc(b: ^Input_Buffer, tick: u64) -> (input: []u8, fresh: bool) {
     assert(tick > b.popped, "pops advance one tick at a time, forward only")
@@ -446,13 +497,20 @@ input_buffer_pop :: proc(b: ^Input_Buffer, tick: u64) -> (input: []u8, fresh: bo
     if blob, ok := tick_ring_read(&b.ring, tick); ok {
         copy(b.held, blob)
         b.tag = b.tags[tick_ring_slot(&b.ring, tick)]
+        b.gap = 0
         b.fresh_count += 1
         b.fresh = true
         return b.held, true
     }
 
     b.held_count += 1 // b.tag holds the last real rider, like the input itself
+    b.gap += 1
     b.fresh = false
+
+    if b.gap > b.hold_max {
+        mem.zero_slice(b.held) // the stream stayed silent too long: neutral, not a stuck key
+    }
+
     return b.held, false
 }
 

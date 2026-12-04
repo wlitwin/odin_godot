@@ -40,7 +40,9 @@ lobby text and **Min Players**; `hello.tscn` stores their values.
 spectator who sees the game but has no square.
 `bash examples/hello_sim/run.sh` checks these headless through generated
 read-only probes: a host with a guest, a dedicated server with two players and
-a spectator, and a solo game.
+a spectator, and a solo game. In both networked acts the windows that joined
+quit first and the host or server plays on after them, so an engine error
+caused by a departing player fails the check.
 
 The entity lives in `scripts/actors/`. Its avatar and birth procedures take the
 game as their first parameter, so they stay in `scripts/hello.odin`, beside the

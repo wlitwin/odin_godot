@@ -15,6 +15,11 @@ extends SceneTree
 # window's simulation has settled its lead, so the walk the authority applies
 # comes from the inputs it receives during the walk, not from an input it
 # accepted while the window was joining and holds.
+#
+# The windows end in the order a real game's do: the joined windows quit
+# first, and the host or dedicated server keeps running until Godot lists no
+# connected peer, then plays on for a second (the host walks its square back)
+# before it quits. run.sh fails on any engine error a departing peer causes.
 
 const PLAYING := 3 # kboot.Boot_Phase.Playing
 
@@ -155,12 +160,35 @@ func _process(_delta: float) -> bool:
 				phase = "watch"; t0 = now
 		"watch":
 			if not joined():
-				phase = "done" # the joined windows check the other player's walk
+				# The joined windows check the other player's walk and quit
+				# first; this window outlives them.
+				phase = "outlive"; t0 = now
 			else:
 				var other: int = 2 if game.probe_my_player() == 1 else 1
 				if start_x < 0.0:
 					start_x = game.probe_player_x(other)
 					phase = "done" # sampled after both walks have arrived
+		"outlive":
+			# The host and the dedicated server keep running their network
+			# frame while the windows that joined them quit, as a game does
+			# when its players leave. Every peer is gone once Godot lists none.
+			if not game.multiplayer.get_peers().is_empty():
+				return false
+			print("HELLO_PEERS_LEFT")
+			phase = "play_on"; t0 = now
+			press_x = game.probe_player_x(0)
+			Input.action_press("ui_left") # back from the right edge the walk reached
+		"play_on":
+			# The host plays on alone for a second: its own square still moves.
+			if now - t0 < 1000:
+				return false
+			Input.action_release("ui_left")
+			if role == "host":
+				var d: float = press_x - game.probe_player_x(0)
+				if d < 40.0:
+					return fail("the host's square moved only %.0f after its guest left" % d)
+				print("HELLO_PLAYED_ON d=%.0f" % d)
+			phase = "done"
 		"done":
 			if joined():
 				# How far the other square has moved from its spawn point.

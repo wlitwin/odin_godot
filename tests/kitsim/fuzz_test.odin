@@ -33,7 +33,7 @@ input_window_decoder_rejects_every_strict_prefix :: proc(t: ^testing.T) {
     packet := knet.writer_bytes(&w)
 
     for cut in 0 ..< len(packet) {
-        buf := ksim.input_buffer_make(2, 32)
+        buf := ksim.input_buffer_make(2, 32, ksim.input_hold_ticks(60))
         r := knet.reader_make(packet[:cut])
         testing.expect_value(t, ksim.input_buffer_apply(&buf, &r), 0)
         testing.expect(t, r.err)

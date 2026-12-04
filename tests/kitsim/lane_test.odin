@@ -997,7 +997,8 @@ lane_rejects_replayed_bounded_and_stale_authority_traffic :: proc(t: ^testing.T)
     lane_pump(boxes)
     testing.expect_value(t, host.lane.stat_ack_rejected, 1)
 
-    // A future input outside lead_max is rejected before touching the ring.
+    // A future input outside lead_max is refused and counted; it never
+    // reaches the ring.
     lane_raw_input(&alice, host.lane.tag, 2, host.lane.ticker.tick + u64(host.lane.lead_max) + 1)
     lane_pump(boxes)
     testing.expect_value(t, host.lane.stat_input_rejected, 1)
@@ -3664,14 +3665,13 @@ wire_lanes :: proc(
 
 // THE COLD START OVER REAL TRANSIT, against a dedicated server's input window.
 //
-// The authority refuses an input window stamped more than its lead_max ahead
-// of its own tick, and Dedicated_Competitive keeps that window at 24 ticks. A
-// refused window leaves the input acknowledgement where it was, the client
-// reads the stalled acknowledgement as a deficit and runs further ahead, and
-// from then on the authority only holds the client's last accepted input. So
-// the cold start must land near its target: the probe gains about one round
-// trip, and an acknowledgement of an input stamped before a probe or a jump
-// never triggers another jump.
+// The authority refuses inputs stamped more than its lead_max ahead of its own
+// tick, and Dedicated_Competitive keeps that window at 24 ticks. A client past
+// it recovers (lane_client_past_the_input_window_recovers), but its inputs are
+// lost while it sheds the surplus, so the cold start must land near its
+// target and never reach the window: the probe gains about one round trip,
+// and an acknowledgement of an input stamped before a probe or a jump never
+// triggers another jump.
 @(test)
 lane_cold_start_lands_inside_the_dedicated_input_window :: proc(t: ^testing.T) {
     desc := mover_desc()
@@ -3833,4 +3833,154 @@ lane_deep_surplus_sheds :: proc(t: ^testing.T) {
         abs(alice.lane.ticker.scale - 1.0) <= ksim.SCALE_NUDGE_MAX + 1e-12,
         "a settled client is back on the fine bend, not stuck in the deep rung",
     )
+}
+
+// A CLIENT PAST THE AUTHORITY'S INPUT WINDOW, over real transit. However it
+// gets there (a server hitch that dropped its backlog, a stall followed by a
+// jump, a clock step), the authority refuses its inputs while they run more
+// than lead_max ahead. It still acknowledges them, so the client measures the
+// surplus and sheds it on the deep bend without stopping its input stream,
+// and its inputs are accepted again. Meanwhile the authority drives the
+// player with the last accepted input only for INPUT_HOLD_SECONDS, then with
+// the neutral input: a key released while refused does not stay pressed.
+@(test)
+lane_client_past_the_input_window_recovers :: proc(t: ^testing.T) {
+    past_window_recovers(t, 40) // about a second past the Dedicated window
+    past_window_recovers(t, 120) // a two-second server hitch
+}
+
+past_window_recovers :: proc(t: ^testing.T, surplus: int) {
+    desc := mover_desc()
+    host, alice: Lane_Box
+    lbox_make(&host, 1)
+    lbox_make(&alice, 100)
+    defer lbox_destroy(&host)
+    defer lbox_destroy(&alice)
+    boxes := []^Lane_Box{&host, &alice}
+
+    HOLD :: 7
+    w := wire_make(HOLD)
+    defer wire_destroy(&w)
+
+    // The dedicated server's input window and the client's own profile, as
+    // examples/hello_sim runs them.
+    server := kcfg.network_profile(.Dedicated_Competitive).lane
+    client := kcfg.network_profile(.Listen_Server_Action).lane
+    wire_lanes(&host, &alice, &w, &desc, server, client)
+    target := i64(client.margin + HOLD) // see lane_cold_start_lands_inside_the_dedicated_input_window
+
+    DT :: 1.0 / 60.0
+
+    frame :: proc(boxes: []^Lane_Box, w: ^Lane_Wire) {
+        ksim.lane_frame(&boxes[0].lane, DT)
+        ksim.lane_frame(&boxes[1].lane, DT)
+        ksim.lane_present(&boxes[1].lane, DT)
+        wire_step(w, boxes)
+    }
+
+    lead :: proc(host, alice: ^Lane_Box) -> i64 {
+        return i64(alice.lane.ticker.tick) - i64(host.lane.ticker.tick)
+    }
+
+    // Settle with alice walking.
+    host.ax = 1
+    alice.ax = 1
+
+    for _ in 0 ..< 240 {
+        frame(boxes, &w)
+    }
+
+    testing.expect(t, abs(lead(&host, &alice) - target) <= 3, "the client settled before it was pushed")
+    testing.expect_value(t, host.lane.stat_input_rejected, 0)
+
+    // Push the head far past the window and let go of the key in the same
+    // frame: every input from now on says "stand still" and runs too far ahead.
+    alice.lane.ticker.tick += u64(surplus)
+    alice.ax = 0
+    released_x := host.movers[20].x
+
+    // Ticks the client must shed before its inputs fit the window again, and
+    // the frames that takes at the deep bend, plus a round trip to measure it
+    // and a second of slack.
+    excess := int(target) + surplus - HOLD - client.margin - server.lead_max
+    testing.expectf(t, excess > 0, "surplus %d does not reach past the window", surplus)
+    shed_frames := int(f64(excess) / (ksim.SCALE_NUDGE_DEEP * 60) * 60)
+    recover_by := shed_frames + 2 * HOLD + 60
+
+    last_refused, ack_early, ack_late := 0, u64(0), u64(0)
+    rejected := host.lane.stat_input_rejected
+    slowest := f64(1)
+
+    for f in 1 ..= recover_by + 240 {
+        frame(boxes, &w)
+        slowest = min(slowest, alice.lane.ticker.scale)
+
+        if host.lane.stat_input_rejected != rejected {
+            rejected = host.lane.stat_input_rejected
+            last_refused = f
+        }
+
+        if f == 2 * HOLD + 4 {
+            ack_early = alice.lane.input_ack
+        }
+
+        if f == last_refused {
+            ack_late = alice.lane.input_ack
+        }
+    }
+
+    testing.expectf(t, rejected > 0, "surplus %d: the authority never refused the client", surplus)
+    testing.expectf(
+        t,
+        last_refused <= recover_by,
+        "surplus %d: inputs were refused until frame %d, want by %d",
+        surplus,
+        last_refused,
+        recover_by,
+    )
+    testing.expect_value(t, slowest, 1.0 - ksim.SCALE_NUDGE_DEEP) // the deep bend shed it
+    // The authority kept receiving and acknowledging the refused inputs: the
+    // client never stopped sending.
+    testing.expectf(t, ack_late > ack_early, "surplus %d: the acknowledgement froze while refused", surplus)
+    testing.expectf(
+        t,
+        abs(lead(&host, &alice) - target) <= 3,
+        "surplus %d: settled lead %d, target %d",
+        surplus,
+        lead(&host, &alice),
+        target,
+    )
+
+    // While refused, the authority applied the inputs already accepted (sent
+    // before the push, about a settled lead's worth), then held the last of
+    // them for its hold, then stood the square still: it did not keep walking
+    // on the released key. Each walking tick moves it 2.
+    in_flight := int(target) + 3
+    limit := f32(2 * (in_flight + host.lane.hold_max + 2))
+    moved := host.movers[20].x - released_x
+    testing.expectf(
+        t,
+        moved <= limit,
+        "surplus %d: the square walked %.0f on a released key (limit %.0f)",
+        surplus,
+        moved,
+        limit,
+    )
+
+    // Inputs are accepted again: a fresh walk reaches the authority.
+    alice.ax = 1
+    before := host.movers[20].x
+
+    for _ in 0 ..< 90 {
+        frame(boxes, &w)
+    }
+
+    testing.expectf(
+        t,
+        host.movers[20].x - before >= 100,
+        "surplus %d: a walk after recovery moved the square only %.0f",
+        surplus,
+        host.movers[20].x - before,
+    )
+    testing.expect_value(t, host.lane.stat_input_rejected, rejected) // nothing refused since
 }

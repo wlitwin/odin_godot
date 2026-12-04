@@ -154,7 +154,7 @@ input_redundant_window :: proc(t: ^testing.T) {
     defer knet.writer_destroy(&w)
     testing.expect_value(t, ksim.input_write(&w, &ring, acked = 0), 5)
 
-    buf := ksim.input_buffer_make(1, 16)
+    buf := ksim.input_buffer_make(1, 16, ksim.input_hold_ticks(60))
     defer ksim.input_buffer_destroy(&buf)
     r := knet.reader_make(knet.writer_bytes(&w))
     testing.expect_value(t, ksim.input_buffer_apply(&buf, &r), 5)
@@ -181,7 +181,8 @@ input_redundant_window :: proc(t: ^testing.T) {
 input_gap_holds_last :: proc(t: ^testing.T) {
     ring := ksim.input_ring_make(1, 16)
     defer ksim.input_ring_destroy(&ring)
-    buf := ksim.input_buffer_make(1, 16)
+    HOLD :: 2 // gap ticks that repeat the last input before it turns neutral
+    buf := ksim.input_buffer_make(1, 16, HOLD)
     defer ksim.input_buffer_destroy(&buf)
     w := knet.writer_make()
     defer knet.writer_destroy(&w)
@@ -218,6 +219,33 @@ input_gap_holds_last :: proc(t: ^testing.T) {
     ksim.input_write(&w, &ring, acked = 3)
     r = knet.reader_make(knet.writer_bytes(&w))
     testing.expect_value(t, ksim.input_buffer_apply(&buf, &r), 0)
+
+    // The hold is brief: tick 5 still repeats tick 3, the third missing tick
+    // in a row gets the neutral input instead of a key held forever.
+    in_bytes, fresh = ksim.input_buffer_pop(&buf, 5)
+    testing.expect(t, !fresh)
+    testing.expect_value(t, transmute(i8)in_bytes[0], 7)
+    in_bytes, fresh = ksim.input_buffer_pop(&buf, 6)
+    testing.expect(t, !fresh)
+    testing.expect_value(t, transmute(i8)in_bytes[0], 0)
+    testing.expect_value(t, buf.held_count, 4)
+
+    // A fresh input ends the gap, and the next gap holds it again.
+    for tick in u64(5) ..= 7 {
+        ax = i8(3)
+        ksim.input_note(&ring, tick, &ax)
+    }
+
+    knet.writer_reset(&w)
+    ksim.input_write(&w, &ring, acked = 4)
+    r = knet.reader_make(knet.writer_bytes(&w))
+    testing.expect_value(t, ksim.input_buffer_apply(&buf, &r), 1) // 5 and 6 are stale
+    in_bytes, fresh = ksim.input_buffer_pop(&buf, 7)
+    testing.expect(t, fresh)
+    testing.expect_value(t, transmute(i8)in_bytes[0], 3)
+    in_bytes, fresh = ksim.input_buffer_pop(&buf, 8)
+    testing.expect(t, !fresh)
+    testing.expect_value(t, transmute(i8)in_bytes[0], 3)
 }
 
 @(test)
@@ -230,7 +258,7 @@ input_malformed_is_safe :: proc(t: ^testing.T) {
     defer knet.writer_destroy(&w)
     ksim.input_write(&w, &ring, acked = 0)
 
-    buf := ksim.input_buffer_make(1, 8) // receiver expects 1-byte inputs
+    buf := ksim.input_buffer_make(1, 8, ksim.input_hold_ticks(60)) // receiver expects 1-byte inputs
     defer ksim.input_buffer_destroy(&buf)
     r := knet.reader_make(knet.writer_bytes(&w))
     testing.expect_value(t, ksim.input_buffer_apply(&buf, &r), 0)
@@ -239,38 +267,74 @@ input_malformed_is_safe :: proc(t: ^testing.T) {
     // Truncated mid-blob: sticky err, and the packet is transactional.
     full := knet.writer_bytes(&w)
     r = knet.reader_make(full[:len(full) - 1])
-    buf2 := ksim.input_buffer_make(2, 8)
+    buf2 := ksim.input_buffer_make(2, 8, ksim.input_hold_ticks(60))
     defer ksim.input_buffer_destroy(&buf2)
     testing.expect_value(t, ksim.input_buffer_apply(&buf2, &r), 0)
     testing.expect(t, r.err, "truncation sets the sticky error")
 }
 
+// Ticks past the authority's input window never reach the ring, but they are
+// acknowledged as received, within a bound, so the sender can measure how far
+// ahead it runs. The window's earlier ticks still buffer.
 @(test)
-input_future_overflow_and_truncation_are_transactional :: proc(t: ^testing.T) {
-    buf := ksim.input_buffer_make(1, 16)
+input_past_the_window_is_refused_but_acknowledged :: proc(t: ^testing.T) {
+    buf := ksim.input_buffer_make(1, 16, ksim.input_hold_ticks(60))
     defer ksim.input_buffer_destroy(&buf)
     w := knet.writer_make()
     defer knet.writer_destroy(&w)
 
-    // A window beyond the authority-provided horizon is refused before it can
-    // stamp a future ring slot.
-    knet.write_u64(&w, 11)
+    // Ticks 9..11 against a window that ends at 10.
+    knet.write_u64(&w, 9)
+    knet.write_u8(&w, 3)
+    knet.write_u16(&w, 1)
+    knet.write_u8(&w, 1)
+    knet.write_u8(&w, 2)
+    knet.write_u8(&w, 3)
+    r := knet.reader_make(knet.writer_bytes(&w))
+    testing.expect_value(t, ksim.input_buffer_apply(&buf, &r, max_tick = 10, ahead_max = 20), 2)
+    testing.expect(t, !r.err, "running ahead is not a malformed packet")
+    testing.expect_value(t, buf.newest, u64(11))
+
+    // Tick 11 never stamped its ring slot; 9 and 10 did.
+    for tick in u64(1) ..= 8 {
+        _, _ = ksim.input_buffer_pop(&buf, tick)
+    }
+
+    in_bytes, fresh := ksim.input_buffer_pop(&buf, 9)
+    testing.expect(t, fresh)
+    testing.expect_value(t, in_bytes[0], 1)
+    in_bytes, fresh = ksim.input_buffer_pop(&buf, 10)
+    testing.expect(t, fresh)
+    testing.expect_value(t, in_bytes[0], 2)
+    _, fresh = ksim.input_buffer_pop(&buf, 11)
+    testing.expect(t, !fresh, "a refused tick is a missing input when its turn comes")
+
+    // However far ahead a sender stamps, its acknowledgement stops at ahead_max.
+    knet.writer_reset(&w)
+    knet.write_u64(&w, 1000)
     knet.write_u8(&w, 1)
     knet.write_u16(&w, 1)
-    knet.write_u8(&w, 7)
-    r := knet.reader_make(knet.writer_bytes(&w))
-    testing.expect_value(t, ksim.input_buffer_apply(&buf, &r, max_tick = 10), 0)
-    testing.expect(t, r.err, "future input is a policy/malformed rejection")
-    testing.expect_value(t, buf.newest, u64(0))
+    knet.write_u8(&w, 4)
+    r = knet.reader_make(knet.writer_bytes(&w))
+    testing.expect_value(t, ksim.input_buffer_apply(&buf, &r, max_tick = 21, ahead_max = 31), 0)
+    testing.expect(t, !r.err)
+    testing.expect_value(t, buf.newest, u64(31))
+}
+
+@(test)
+input_overflow_and_truncation_are_transactional :: proc(t: ^testing.T) {
+    buf := ksim.input_buffer_make(1, 16, ksim.input_hold_ticks(60))
+    defer ksim.input_buffer_destroy(&buf)
+    w := knet.writer_make()
+    defer knet.writer_destroy(&w)
 
     // first + count must not wrap u64 back into an apparently old tick.
-    knet.writer_reset(&w)
     knet.write_u64(&w, max(u64))
     knet.write_u8(&w, 2)
     knet.write_u16(&w, 1)
     knet.write_u8(&w, 1)
     knet.write_u8(&w, 2)
-    r = knet.reader_make(knet.writer_bytes(&w))
+    r := knet.reader_make(knet.writer_bytes(&w))
     testing.expect_value(t, ksim.input_buffer_apply(&buf, &r), 0)
     testing.expect(t, r.err, "tick overflow is rejected")
     testing.expect_value(t, buf.newest, u64(0))
@@ -296,7 +360,7 @@ semantic_input_validate :: proc(user: rawptr, input: rawptr) -> bool {
 
 @(test)
 input_semantic_validation_is_transactional :: proc(t: ^testing.T) {
-    buf := ksim.input_buffer_make(2, 8)
+    buf := ksim.input_buffer_make(2, 8, ksim.input_hold_ticks(60))
     defer ksim.input_buffer_destroy(&buf)
     w := knet.writer_make()
     defer knet.writer_destroy(&w)

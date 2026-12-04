@@ -10,7 +10,8 @@
 # (`watch`), and a fourth plays alone (`solo`). Roles come from the HELLO_ROLE
 # launch setting. The walks start a second after both squares are up, so the
 # walk each authority applies comes from the inputs it receives during the
-# walk. Prints HELLO_SIM_OK.
+# walk. The windows that joined quit first; the host and the dedicated server
+# outlive them and play on without an engine error. Prints HELLO_SIM_OK.
 #   nix develop --command bash -c 'bash examples/hello_sim/run.sh'
 # ----------------------------------------------------------------------------
 set -uo pipefail
@@ -64,6 +65,9 @@ two_windows() {
 	expect "$glog" "HELLO_PREDICTED d=([4-9][0-9]|[0-9]{3,})" "the guest's own square was not predicted"
 	# ...and the host's walk still arrives over the network (on the delayed, interpolated view).
 	expect "$glog" "HELLO_SAW_WALK x=[0-9]+ d=([6-9][0-9]|[0-9]{3,})" "the host's walk never arrived on the guest's screen"
+	# The guest quits first and the host plays on without it.
+	expect "$hlog" "HELLO_PEERS_LEFT" "the host never saw its guest leave"
+	expect "$hlog" "HELLO_PLAYED_ON d=([4-9][0-9]|[0-9]{3,})" "the host's square stopped after its guest left"
 	expect "$hlog" "HOST_DONE" "host did not finish"
 	expect "$glog" "GUEST_DONE" "guest did not finish"
 	if grep -Eq 'SCRIPT ERROR|ERROR:|leaked at exit|resources still in use' "$hlog" "$glog"; then
@@ -86,7 +90,9 @@ two_windows() {
 # seat 2 and the players seats 3 and 4: it sees both squares and their walk,
 # and the server gives it no square. The server's input window is the
 # dedicated profile's: the players' walks only arrive if the authority keeps
-# accepting the inputs they send after joining.
+# accepting the inputs they send after joining. The players and the spectator
+# quit first, the two players at about the same moment, and the server keeps
+# running until all of them are gone.
 dedicated() {
 	local port="$1"
 	local slog="$HARNESS_LOGS/server.log" alog="$HARNESS_LOGS/player_a.log" blog="$HARNESS_LOGS/player_b.log"
@@ -106,6 +112,7 @@ dedicated() {
 	expect "$slog" "HELLO_TWO_UP me=0" "the server saw a square of its own, or not both players'"
 	expect "$slog" "HELLO_SPAWN_POINTS_OK" "the server's squares did not start at the spawn points"
 	expect "$slog" "HELLO_NODES_FOLLOW_OK frames=[1-9]" "the server's square nodes did not follow their positions"
+	expect "$slog" "HELLO_PEERS_LEFT" "the server never saw its players and spectator leave"
 	expect "$slog" "SERVER_DONE" "the server did not finish"
 	for log in "$alog" "$blog"; do
 		expect "$log" "HELLO_SEATED me=[34]" "a player was never seated"

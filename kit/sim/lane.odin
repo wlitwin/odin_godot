@@ -245,6 +245,7 @@ Lane :: struct {
     redundancy:            int,
     rewind_max:            int,
     lead_max:              int,
+    hold_max:              int, // host: gap ticks a player's last input repeats before it turns neutral
     watch_delay:           int,
     watch_clock:           f64, // watched-entity render position, in fractional ticks
     presented:             bool, // the game has called lane_present at least once — until
@@ -300,7 +301,7 @@ Lane :: struct {
     stat_facts_dropped:    int, // world facts refused by a full queue — a moving count means the game presents too rarely (or FACT_QUEUE_CAP is honestly too small)
     stat_render_sat:       int, // render_off8 hit the wire's 31.5-tick ceiling — the authority now rewinds LESS than this screen's true delay (lag comp judges shallow)
     stat_input_drops:      int, // host: input windows dropped for an unknown class id — zero in a same-build session; a moving count is version skew or garbage on the port
-    stat_input_rejected:   int, // host: malformed/future input windows rejected before they touched a de-jitter ring
+    stat_input_rejected:   int, // host: input packets rejected as malformed before they touched a de-jitter ring, or partly refused for running past lead_max
     stat_ack_rejected:     int, // host: snapshot acks rejected as unissued, regressing, misaligned, or implausibly old
     stat_cmd_capped:       int, // host: verbs refused by the per-player CMD_HOST_CAP — an honest client never queues this deep; a moving count names the peer flooding you
     stat_cmd_rate_dropped: int, // host: otherwise-valid verbs refused by the shared per-player action token bucket
@@ -548,6 +549,7 @@ lane_init :: proc(
     l.lead_max = cfg.lead_max > 0 ? cfg.lead_max : derived_lead_max
     assert(l.lead_max < l.slots, "Lane_Config.lead_max must fit inside the tick ring")
     l.lead_max = clamp(l.lead_max, 1, l.slots - 1)
+    l.hold_max = input_hold_ticks(hz)
     l.watch_delay = cfg.watch_delay > 0 ? cfg.watch_delay : 2 * l.snap_every
     // The render offset rides the wire in EIGHTHS of a tick in one byte
     // (render_off8): 31 ticks is the most a screen can DECLARE. A config past
@@ -1314,8 +1316,9 @@ lane_drop_player :: proc(l: ^Lane, player: knet.Player_Id) {
 // — valid ONLY inside your Step_Proc (live or resim, same answer). ok=false
 // means no input exists here for that player+class this tick: a client asking
 // about remote players (predict-self — coast them, their truth is on the way),
-// a held gap on the host (the returned bytes then repeat their last real
-// input). `class` defaults to 0, the single-input lane's only class.
+// a gap on the host (the returned bytes then repeat their last real input for
+// INPUT_HOLD_SECONDS, and are the neutral input after that). `class` defaults
+// to 0, the single-input lane's only class.
 lane_input :: proc(l: ^Lane, player: knet.Player_Id, class: u16 = 0) -> (input: []u8, ok: bool) {
     if l.world != nil && l.world.network != nil {
         return world_net_input(l, player, class)
@@ -1356,8 +1359,9 @@ lane_input :: proc(l: ^Lane, player: knet.Player_Id, class: u16 = 0) -> (input: 
 //	input, drives := ksim.lane_input_of(&g.lane, owner, Kicker_Input)
 //	if !drives {continue} // a pair this peer doesn't simulate
 //
-// `drives` means an input EXISTS to drive with — held gaps repeat the last
-// real one, because driving through loss is the point; the raw lane_input's
+// `drives` means an input EXISTS to drive with — a short gap repeats the last
+// real one, because driving through loss is the point, and a longer one reads
+// neutral (INPUT_HOLD_SECONDS); the raw lane_input's
 // ok is the FRESHNESS bit, for the rare caller that cares. The class is
 // resolved from T's TYPE (scriptgen records it at registration), so two input
 // kinds that happen to share a size cannot collide. Hand-built lanes register
@@ -2100,8 +2104,14 @@ client_ingest :: proc(l: ^Lane) {
     // of an input stamped at or before the last probe or jump still measures
     // the lead from before that move, so it never triggers another jump:
     // counting one deficit twice overshoots by a round trip, past the
-    // authority's lead_max on a tight window, and then every input window is
-    // refused.
+    // authority's lead_max on a tight window.
+    //
+    // A client past lead_max has its inputs refused, but the authority still
+    // acknowledges them (lane_handle), so the ack keeps advancing and reads
+    // as the deep surplus it is: the deep bend below sheds it while inputs
+    // keep flowing, and the authority accepts them again once the lead is
+    // back inside the window. Meanwhile the authority drives the player with
+    // the neutral input once its hold runs out (INPUT_HOLD_SECONDS).
     //
     // A FROZEN ack is the other story — an upstream blackout, not a lead
     // deficit — and jumping on it would run away forward; there the bend's
@@ -2710,16 +2720,27 @@ lane_handle :: proc(user: rawptr, from: knet.Player_Id, from_peer: ksess.Peer_Id
             return
         }
 
-        max_input_tick := max(u64)
+        // The input window: ticks up to lead_max ahead of the authority buffer.
+        // Later ones are refused but acknowledged, up to another lead_max
+        // ahead, so a client that got too far ahead measures its surplus from
+        // the batch header and sheds it while it keeps sending (client_ingest's
+        // deep-surplus bend). The acknowledgement lands only in this seat's own
+        // batches, so a sender past the window affects no other seat.
+        max_input_tick, ahead_max := max(u64), max(u64)
 
         if l.ticker.tick <= max(u64) - u64(l.lead_max) {
             max_input_tick = l.ticker.tick + u64(l.lead_max)
+        }
+
+        if max_input_tick <= max(u64) - u64(l.lead_max) {
+            ahead_max = max_input_tick + u64(l.lead_max)
         }
 
         // First pass: validate the complete multi-class packet and reject
         // duplicate/unknown classes before ANY de-jitter buffer is mutated.
         probe := r^
         seen := make([dynamic]u16, context.temp_allocator)
+        ahead := false
 
         for _ in 0 ..< ccount {
             cid := knet.read_u16(&probe)
@@ -2741,12 +2762,21 @@ lane_handle :: proc(user: rawptr, from: knet.Player_Id, from_peer: ksess.Peer_Id
                 }
             }
 
-            if duplicate || !input_window_validate(&probe, ic.size, max_input_tick, ic.validate, l.user) {
+            if duplicate {
                 l.stat_input_rejected += 1
                 r.err = true
                 return
             }
 
+            window, ok := input_window_validate(&probe, ic.size, ic.validate, l.user)
+
+            if !ok {
+                l.stat_input_rejected += 1
+                r.err = true
+                return
+            }
+
+            ahead ||= input_window_last(window) > max_input_tick
             append(&seen, cid)
         }
 
@@ -2774,15 +2804,18 @@ lane_handle :: proc(user: rawptr, from: knet.Player_Id, from_peer: ksess.Peer_Id
 
             if !has {
                 buf = new(Input_Buffer)
-                buf^ = input_buffer_make(ic.size, l.slots)
+                buf^ = input_buffer_make(ic.size, l.slots, l.hold_max)
                 p.bufs[cid] = buf
             }
 
-            input_buffer_apply(buf, r, tag = tag, max_tick = max_input_tick)
+            input_buffer_apply(buf, r, tag = tag, max_tick = max_input_tick, ahead_max = ahead_max)
+        }
+
+        if r.err || ahead {
+            l.stat_input_rejected += 1 // malformed, or partly refused for running past the window
         }
 
         if r.err {
-            l.stat_input_rejected += 1
             return
         }
 

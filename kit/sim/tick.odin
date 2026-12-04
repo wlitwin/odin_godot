@@ -60,7 +60,11 @@ SCALE_NUDGE_DEEP :: 0.25
 // the probe runs the head at double pace for about a round trip, and an ack of
 // an input stamped before the last probe or jump never triggers another jump
 // (lane.odin's ingest). A surplus comes from a round trip that shrinks after
-// the lead was built for a longer one.
+// the lead was built for a longer one, or from an authority that fell behind
+// (a hitch drops its backlog while clients keep time). A surplus past the
+// authority's lead_max gets the client's inputs refused, but the authority
+// still acknowledges them, so this rung sees the surplus and sheds it while
+// the inputs keep flowing.
 //
 // Holding the head still to let the server catch up does not work: a stalled
 // client stops sending inputs, the server's buffer drains, and this same

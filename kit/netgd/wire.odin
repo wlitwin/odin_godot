@@ -490,7 +490,16 @@ Wire_Drop :: struct {
 
 // Install the session's Send_Proc (kind byte + reliable/stream channel pick).
 // Survives session_host_start / session_client_start / session_host_resume —
-// call once in ready().
+// call once in ready(), with `node` inside the scene tree.
+//
+// It also turns off SceneMultiplayer's server relay on `node`'s multiplayer
+// API. The session routes every client message through the host itself, and
+// clients accept session traffic only from the host. With the relay on, the
+// host's SceneMultiplayer tells every remaining client about each departure
+// on channel 0, and when two clients leave together that notice reaches the
+// second one after ENet has already released its channels ("Unable to send
+// packet on channel 0, max channels: 0"). A game that wants Godot to relay
+// RPCs between clients can turn the relay back on after this call.
 wire_attach :: proc(wire: ^Session_Wire, node: gd.Node, ses: ^ksess.Session, kind: u8) {
     if wire_access(wire, bg.EXECUTE) != .Ok {
         return
@@ -501,6 +510,12 @@ wire_attach :: proc(wire: ^Session_Wire, node: gd.Node, ses: ^ksess.Session, kin
     wire.kind = kind
     ksess.session_set_transport(ses, wire, wire_send)
     ksess.session_set_peer_drop(ses, wire, wire_policy_drop)
+    mp := gd.node_get_multiplayer(node)
+    defer gd.release_ref(mp)
+
+    if mp != nil && gd.object_is_class(mp, gd.scene_multiplayer_name()) {
+        gd.scene_multiplayer_set_server_relay_enabled(cast(gd.Scene_Multiplayer)mp, false)
+    }
 
     // WEB: core:time is stuck inside the wasm module — every knet pacer and
     // ticker freezes on it. Swap the toolkit clock for the engine's before

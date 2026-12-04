@@ -76,7 +76,13 @@ netgd.wire_pump(&self.wire, now_s())
 
 `wire_attach` installs the session’s send adapter. It survives
 `session_host_start`, `session_client_start`, and `session_host_resume`, so it
-need not be repeated for those transitions. `wire_listen` connects:
+need not be repeated for those transitions. It also turns off
+SceneMultiplayer's server relay on the node's multiplayer API: the session
+routes every client message through the host itself, and clients accept
+session traffic only from the host. A game that sends RPCs from one client to
+another through Godot can turn the relay back on after `wire_attach`; see
+[players leaving](#players-leaving) for what the relay does when clients
+leave. `wire_listen` connects:
 
 - `peer_packet` to `on_packet`;
 - `peer_disconnected` to `on_peer_left`;
@@ -392,18 +398,28 @@ Related features have separate requirements:
   camera handling belong to the game; Kit does not allocate independent local seats.
 - **Consoles** and platform-specific console transports are untested here.
 
-During native host disconnect handling, Godot's scene roster can briefly retain
-an ID whose ENet endpoint has retired. A directed `netgd.send_to` or
-`netgd.send_reliable` call to that endpoint returns `Err_Unavailable`. The server checks the physical connection before
-submitting a packet. Client-side logical peer IDs can still use Godot relay.
-When ending a test match, settle outstanding requests, stop polling and retire
-the transport on each process. A continuing match can process a departing
-player and accept their fresh connection separately.
+<a id="players-leaving"></a>
 
-In an isolated three-player run on Godot 4.7.1, two clients closing together
-at match end produced host-side channel 0 and channel 2 send errors after the
-gameplay checks completed. Godot's SceneMultiplayer sends its own reliable
-channel 0 disconnect notification before invoking the application's peer-left
-callback. Kit can check the endpoint for its own directed sends. Simultaneous
-abrupt departure with Godot's server relay enabled remains a separate engine
-case. [Godot disconnect dispatch](https://github.com/godotengine/godot/blob/a13da4feb/modules/multiplayer/scene_multiplayer.cpp)
+### Players leaving a running server
+
+A host or dedicated server keeps running when its clients quit. ENet releases
+a leaving client's channels as soon as its disconnect arrives, but Godot keeps
+the client in its peer list until the disconnect event is dispatched, and when
+several clients leave together the later ones wait behind the first. Anything
+sent to such a client in that gap fails in the engine with `Unable to send
+packet on channel N, max channels: 0`. On an ENet server:
+
+- A directed `netgd.send_to` or `netgd.send_reliable` to that client returns
+  `Err_Unavailable` without submitting a packet.
+- A broadcast (peer 0) goes to each listed client whose ENet endpoint is still
+  connected, so the session's own broadcasts never reach a leaving client.
+- With SceneMultiplayer's server relay on, Godot itself tells every remaining
+  client about each departure on channel 0, and that notice reaches a client
+  that is leaving at the same moment. `wire_attach` turns the relay off for
+  this reason. A game that turns it back on accepts that error when two
+  clients leave together.
+
+`tests/kit_coop_transfers` sends to a retired endpoint in both ways, and
+`examples/hello_sim` ends its listen-server and dedicated-server acts with the
+clients quitting first and the server playing on.
+[Godot disconnect dispatch](https://github.com/godotengine/godot/blob/a13da4feb/modules/multiplayer/scene_multiplayer.cpp)

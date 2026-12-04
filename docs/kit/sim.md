@@ -50,9 +50,13 @@ derived from the tick. They must not read wall clocks, device state, current
 scene-node transforms, or untracked randomness.
 
 Input packets include a configurable window of recent samples, and newer
-snapshot batches supersede older ones. If a loss burst exceeds the redundancy
-window, the authority temporarily holds the player's last accepted input. The
-client later reconciles to the resulting authority state.
+snapshot batches supersede older ones. When a player's input for a tick is
+missing, because a loss burst exceeded the redundancy window, the client
+stalled, or the authority refused the input, the authority holds the player's
+last accepted input for up to a quarter second (`ksim.INPUT_HOLD_SECONDS`).
+After that it applies the neutral input, every field zero, until a fresh input
+arrives, so a stopped input stream does not keep a key pressed. The client
+later reconciles to the resulting authority state.
 
 ## Defining a sim entity
 
@@ -429,7 +433,20 @@ with the `psim.` prefix contain state that participates in resimulation.
   echo. This needs no separate clock synchronization. Only a deficit too deep
   to bend out of within about a second, such as after a stall, jumps the
   simulation forward; the client never simulates the skipped ticks, and the
-  authority holds its last input through them.
+  authority treats their inputs as missing. A surplus too deep for the ±2%
+  adjustment, such as after a round trip shrinks or the authority falls
+  behind, runs the client's clock 25% slow until the lead is back near its
+  target.
+- **The input window.** The authority accepts inputs stamped up to `lead_max`
+  ticks ahead of its own tick and refuses later ones, which then count as
+  missing when their tick comes. The batch header still acknowledges a refused
+  input, up to another `lead_max` ahead, so a client that got past the window
+  measures its surplus and sheds it at the 25% rate while it keeps sending
+  inputs. Once its lead is back inside the window its inputs are accepted
+  again. A client 40 ticks past its target behind a 24-tick window recovers
+  in under two seconds; each further second of surplus takes four more. The
+  acknowledgement goes only into that player's own batches, so a client past
+  the window affects no other player.
 - **Snapshots use an acknowledged baseline.** The server computes deltas for
   each entity's predicted fields against the newest batch the client confirmed
   applying in full. A client acknowledges a batch only after every row applies.
@@ -824,7 +841,8 @@ model selection.
 · `margin` 2 (target input headroom, ticks) · `slots` 128 (ledger depth) ·
 `redundancy` 8 · `rewind_max` hz/4 · `lead_max`
 max(margin + rewind_max + 2×snap_every, slots/2, 8) (the furthest
-client-stamped input/verb tick accepted ahead of authority time) ·
+client-stamped input/verb tick accepted ahead of authority time; see
+[the input window](#what-the-lane-does-underneath)) ·
 `watch_delay` 2×snap_every ·
 `smooth_halflife` 0.063 s · `smooth_cut` 0 (never cut; set it in world
 units for teleport-heavy games) · `tolerance` 0 (exact reconcile; set it in
@@ -840,7 +858,8 @@ that pairing resims on nearly every batch; set the tolerance in world units.
 For a netgraph, use `lane.stat_reconciles` and `lane.stat_resims` to show
 corrections and bursts of replay work. Host-side counters for version skew and
 invalid traffic include `stat_input_drops` (input windows dropped for an
-unknown class id), `stat_input_rejected` (malformed or future windows),
+unknown class id), `stat_input_rejected` (malformed input packets, and
+packets with inputs refused for running past `lead_max`),
 `stat_ack_rejected` (unissued, regressing, misaligned, or stale snapshot
 claims), `stat_cmd_capped` (verbs refused by the per-player cap),
 `stat_cmd_rate_dropped` (verbs refused by the shared action token bucket),

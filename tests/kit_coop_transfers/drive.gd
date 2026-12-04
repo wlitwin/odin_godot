@@ -120,6 +120,9 @@ func run() -> void:
 		endpoint.peer_disconnect_now(0)
 		require(peer_id in api.get_peers(), "scene roster retirement gap was not exercised")
 		require(int(cave.call("send_after_retirement", peer_id)) == ERR_UNAVAILABLE, "send to a retired endpoint")
+		# A broadcast skips the retired endpoint; addressing it would log an
+		# engine error, which run.py fails on.
+		require(int(cave.call("broadcast_after_retirement")) == OK, "broadcast beside a retired endpoint")
 		mark("retirement-checked")
 	else:
 		while not seen("retirement-checked"): await process_frame

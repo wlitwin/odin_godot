@@ -358,7 +358,7 @@ sim_lane_converges_through_loss :: proc(t: ^testing.T) {
     hs := ksim.history_make(&desc, 64)
     defer ksim.history_destroy(&hs)
     entries_s := []ksim.Entry{{id = 1, entity = &s, hist = &hs}}
-    buf := ksim.input_buffer_make(1, 64)
+    buf := ksim.input_buffer_make(1, 64, ksim.input_hold_ticks(60))
     defer ksim.input_buffer_destroy(&buf)
     acked_at_server := u64(0) // newest snap tick the client confirmed (from its ack)
 

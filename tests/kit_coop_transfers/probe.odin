@@ -196,6 +196,14 @@ cave_lobby_send_after_retirement :: proc(g: ^CaveLobby, peer: gd.Int) -> gd.Int 
     return gd.Int(netgd.send_reliable(g.owner, int(peer), payload[:]))
 }
 
+// A broadcast while a retired endpoint is still listed reaches the live peers
+// only. The frame byte is not the session's, so those peers drop it unread.
+@(gd_method)
+cave_lobby_broadcast_after_retirement :: proc(g: ^CaveLobby) -> gd.Int {
+    payload := [1]u8{0x7f}
+    return gd.Int(netgd.send_reliable(g.owner, 0, payload[:]))
+}
+
 
 @(gd_method)
 cave_lobby_buy_torch :: proc(g: ^CaveLobby) -> gd.Int {
