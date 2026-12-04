@@ -8,7 +8,9 @@
 # square's node stands at its replicated position on every frame. A third act
 # runs a dedicated authority (`serve`) with two players and a spectator
 # (`watch`), and a fourth plays alone (`solo`). Roles come from the HELLO_ROLE
-# launch setting. Prints HELLO_SIM_OK.
+# launch setting. The walks start a second after both squares are up, so the
+# walk each authority applies comes from the inputs it receives during the
+# walk. Prints HELLO_SIM_OK.
 #   nix develop --command bash -c 'bash examples/hello_sim/run.sh'
 # ----------------------------------------------------------------------------
 set -uo pipefail
@@ -82,7 +84,9 @@ two_windows() {
 # squares, one of each scene variant, and each player still predicts its own.
 # A spectator (HELLO_ROLE=watch) is seated before the players, so it holds
 # seat 2 and the players seats 3 and 4: it sees both squares and their walk,
-# and the server gives it no square.
+# and the server gives it no square. The server's input window is the
+# dedicated profile's: the players' walks only arrive if the authority keeps
+# accepting the inputs they send after joining.
 dedicated() {
 	local port="$1"
 	local slog="$HARNESS_LOGS/server.log" alog="$HARNESS_LOGS/player_a.log" blog="$HARNESS_LOGS/player_b.log"

@@ -35,49 +35,38 @@ import knet "godot:kit/net"
 // The clock never bends more than this — corrections stay beneath perception.
 SCALE_NUDGE_MAX :: 0.02
 
-// The DEEP rung's bend, for an error too big to breathe away. 25% at 60 Hz
-// sheds ~15 ticks/s, so the cold-start overshoot below is gone in about two
-// seconds instead of half a minute. That is a lot of slow-motion by the
-// standards of the ±2% fine bend, and it is the MEASURED value rather than a
-// tasteful one: the pathology is 25-35 ticks deep, it happens while the player
-// is still arriving, and every second of it is a second with no lag
-// compensation at all. A gentler 8% was tried first and simply takes too long
-// to matter.
+// The DEEP rung's bend, for a surplus too big to breathe away. 25% at 60 Hz
+// sheds about 15 ticks a second, so a 30-tick surplus is gone in about two
+// seconds, where the ±2% fine bend would take half a minute. Every surplus
+// tick is input latency, and while a deep surplus lasts every lane_rewound
+// query clamps to the authority's envelope, so lag compensation judges shots
+// against an old world.
 SCALE_NUDGE_DEEP :: 0.25
 
 // Where "bend it out" stops being an answer. Both deep rungs share this
 // threshold so they hand off to the fine bend at the same place and cannot
 // fight each other.
 //
-// THE ASYMMETRY IS REAL, and only one side of it was ever paid for. A deep
-// DEFICIT (we are behind) jumps the head FORWARD — skipped ticks are never
-// simulated or ledgered, the server holds-last through the gap. A deep SURPLUS
-// (we are needlessly far ahead, inputs pooling on the server) cannot be jumped
-// the other way: those ticks are already simulated and their inputs already
-// sent under those numbers, so rewinding the head would re-issue a tick the
-// server has answered and corrupt a ledger indexed by tick. The head only ever
-// moves forward, so the only honest shed is to run SLOW.
+// The two sides are asymmetric. A deep DEFICIT (we are behind) jumps the head
+// FORWARD — skipped ticks are never simulated or ledgered, the server
+// holds-last through the gap. A deep SURPLUS (we are needlessly far ahead,
+// inputs pooling on the server) cannot be jumped the other way: those ticks are
+// already simulated and their inputs already sent under those numbers, so
+// rewinding the head would re-issue a tick the server has answered and corrupt
+// a ledger indexed by tick. The head only ever moves forward, so the only shed
+// is to run SLOW.
 //
-// A DEEP SURPLUS IS THE NORMAL COLD START, not an edge case. The anchor seeds
-// its lead from a clock sync that reads rtt≈0 while cold, the `+= 3` probe then
-// runs for a full round trip before the first ack comes back, and the client
-// lands roughly an RTT over target. At 2% that took twenty seconds to undo what
-// one round trip built.
+// The cold start lands near its target, not in a surplus: until the first ack
+// the probe runs the head at double pace for about a round trip, and an ack of
+// an input stamped before the last probe or jump never triggers another jump
+// (lane.odin's ingest). A surplus comes from a round trip that shrinks after
+// the lead was built for a longer one.
 //
-// AND THE COST IS NOT JUST LATENCY — IT SILENTLY KILLS LAG COMPENSATION.
-// Measured at 240ms RTT: the client parked 25-35 ticks (~500ms) over target and
-// stayed, resims climbing past 2500, and every lane_rewound query clamped to
-// rewind_max — so the authority judged hitscan against a ~670ms-old world and
-// landed NOTHING, four shots for zero hits, with no error anywhere. After the
-// rung: lead ~9, resims flat, three of four shots rewound onto poses a
-// live-pose server would have missed by 60-130px against a 16px body.
-//
-// DEAD END, recorded so nobody re-derives it: mirroring the forward jump —
-// hold the head still and let the server catch up — OSCILLATES. A stalled
+// Holding the head still to let the server catch up does not work: a stalled
 // client stops sending inputs, the server's buffer drains, and this same
-// controller reads the drained buffer as a DEFICIT and jumps forward; measured
-// lead went 34 -> 95. The correction must keep the input stream CONTINUOUS,
-// which is exactly why it has to be a bend and never a stall.
+// controller reads the drained buffer as a DEFICIT and jumps forward, so the
+// lead oscillates. The correction must keep the input stream continuous, which
+// is why it is a bend and never a stall.
 LEAD_DEEP_TICKS :: 8.0
 
 // A frame owing more ticks than this drops its backlog (sim_ticker_advance

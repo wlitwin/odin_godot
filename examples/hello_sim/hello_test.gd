@@ -10,6 +10,11 @@ extends SceneTree
 # solo for a window that plays alone. The HELLO_ROLE launch setting tells the
 # game which session role to take. Everything is read through the generated
 # test probes, which are left out of exported builds.
+#
+# The walk starts a second after both squares are up, once every joined
+# window's simulation has settled its lead, so the walk the authority applies
+# comes from the inputs it receives during the walk, not from an input it
+# accepted while the window was joining and holds.
 
 const PLAYING := 3 # kboot.Boot_Phase.Playing
 
@@ -129,6 +134,9 @@ func _process(_delta: float) -> bool:
 					quit(1); return true
 				print("HELLO_LOBBY_HIDDEN_OK")
 				print("HELLO_TWO_UP me=", game.probe_my_player())
+				phase = "settle"; t0 = now
+		"settle":
+			if now - t0 > 1000:
 				phase = "walk"; t0 = now
 				press_x = game.probe_player_x(0)
 				Input.action_press("ui_right") # both roles walk their own square

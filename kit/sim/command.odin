@@ -37,6 +37,7 @@ package kit_sim
 // the per-player pending cap is an untrusted-input bound, not a rule.
 
 import "core:mem"
+import "core:slice"
 import knet "godot:kit/net"
 import ksess "godot:kit/session"
 
@@ -676,6 +677,19 @@ cmd_exec_local :: proc(l: ^Lane, c: ^Cmd_Out, tr: ^Tracked, me: knet.Player_Id, 
     // may say yes, and truth will carry the effect.
 }
 
+// Client: the head jumped forward to `head` and never simulates the ticks it
+// skipped. A verb scheduled on one of them has not run here yet, so it moves
+// to the first tick that runs, the way the authority runs a verb that arrives
+// after its tick at its next one. Its wire stamp stays as sent.
+@(private)
+cmd_skip_to :: proc(l: ^Lane, head: u64) {
+    for &c in l.cmd_out {
+        if !c.executed && c.verdict == .Pending && c.tick <= head {
+            c.tick = head + 1
+        }
+    }
+}
+
 // Client, once per frame (outside the tick loop): land rejections and
 // timeouts. The predicted half is self-healing — a rejected entry simply
 // stops replaying and the next reconcile rebuilds predicted state from the
@@ -787,13 +801,22 @@ cmd_settle :: proc(l: ^Lane) {
 // has landed its revert (executed drops to false there) — the reconcile
 // runs FIRST each frame, and freeing the revert before it runs would eat
 // the unwind.
+//
+// An entity's entries retire in issue order. While an earlier entry waits
+// for its verdict or its unwind, the entries after it stay: cmd_settle
+// re-runs them if that earlier verb is refused. The authority sends both
+// verdicts at the verbs' tick and often the batch covering that tick in
+// the same frame, so an accepted verb is regularly settled here before
+// the refusal ahead of it has been unwound.
 @(private)
 cmd_retire :: proc(l: ^Lane, auth: u64) {
+    waiting := make([dynamic]knet.Net_Id, context.temp_allocator) // entities with an entry left in place
+
     for i := 0; i < len(l.cmd_out); {
         c := &l.cmd_out[i]
         settled := c.verdict == .Accepted || (c.verdict == .Rejected && !c.executed)
 
-        if settled && c.tick <= auth {
+        if settled && c.tick <= auth && !slice.contains(waiting[:], c.id) {
             // Bless the entity's session shadow: the entry's speculative
             // delta-lane writes just stopped being exempt (write guard) — an
             // accepted verb's stand as framework truth, a rejected one's were
@@ -802,6 +825,10 @@ cmd_retire :: proc(l: ^Lane, auth: u64) {
             cmd_out_free(c)
             ordered_remove(&l.cmd_out, i)
             continue
+        }
+
+        if !slice.contains(waiting[:], c.id) {
+            append(&waiting, c.id)
         }
 
         i += 1

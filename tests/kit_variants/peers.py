@@ -12,8 +12,17 @@ project = work / 'project'
 shutil.copytree(root / 'examples/hello_sim', project,
                 ignore=shutil.ignore_patterns('bin', '.godot', '*.gen.odin', '*.dSYM', '.runlogs'))
 (project / 'scripts/variant_probe.odin').write_text((root / 'tests/kit_variants/predicted_probe.odin.txt').read_text())
+
+
+def patch(source, old, new):
+    """Replace `old`, which must occur exactly once, with `new`."""
+    assert source.count(old) == 1, old
+    return source.replace(old, new)
+
+
 actor = project / 'scripts/actors/player.odin'
-source = actor.read_text().replace('import knet "godot:kit/net"', 'import knet "godot:kit/net"\nimport kboot "godot:kit/boot"\nimport ksess "godot:kit/session"')
+source = patch(actor.read_text(), 'import knet "godot:kit/net"',
+               'import knet "godot:kit/net"\nimport kboot "godot:kit/boot"\nimport ksess "godot:kit/session"')
 fields = '''
     test_boot:^kboot.Boot,
     test_allow:bool,
@@ -52,27 +61,29 @@ player_test_fire :: proc(self:^Player) -> bool {
 '''
 actor.write_text(source)
 game = project / 'scripts/hello.odin'
-source = game.read_text()
 needle_hook = 'player_born :: proc(game: ^HelloSim, self: ^actors.Player, id: knet.Net_Id, owner: knet.Player_Id) {\n'
-assert needle_hook in source
-game.write_text(source.replace(needle_hook, needle_hook + '    self.test_boot = &game.boot\n'))
+game.write_text(patch(game.read_text(), needle_hook, needle_hook + '    self.test_boot = &game.boot\n'))
 driver = project / 'hello_test.gd'
-source = driver.read_text()
-source = source.replace('var phase := "boot"', 'var phase := "boot"\nvar chain_started := false\nvar chain_verified := false\nvar chain_logged := false')
+source = patch(driver.read_text(), 'var phase := "boot"',
+               'var phase := "boot"\nvar chain_started := false\nvar chain_verified := false\nvar chain_logged := false')
+# Every window that joined someone else's game runs the checks: the guest of the
+# listen server, and both players of the dedicated server, which issue their
+# chains at the same time.
 needle = '\t\t\t\tprint("HELLO_VARIANTS_OK default=1 diamond=1")'
-assert needle in source
-source = source.replace(needle, needle + '''
-				if role == "guest" and not game.test_predicted_variants():
+source = patch(source, needle, needle + '''
+				if joined() and not game.test_predicted_variants():
 					print("HELLO_FAIL predicted scene variants")
 					quit(1); return true''')
-source = source.replace('\t\t"walk":\n', '''\t\t"walk":
-			if role == "guest" and not chain_started: chain_started = game.test_begin_variant_chain()
-			if role == "guest" and chain_started and not chain_verified: chain_verified = game.test_variant_chain_done()
-			if role == "guest" and now - t0 > 1000 and not chain_logged:
+walk = '\t\t\tif joined() and now - t0 > 500'
+source = patch(source, '\t\t"walk":\n' + walk, '''\t\t"walk":
+			if joined() and not chain_started: chain_started = game.test_begin_variant_chain()
+			if joined() and chain_started and not chain_verified: chain_verified = game.test_variant_chain_done()
+			if joined() and now - t0 > 1000 and not chain_logged:
 				print("HELLO_VARIANT_CHAIN_TRACE started=", chain_started, " ", game.test_variant_chain_status())
 				chain_logged = true
-''')
-source = source.replace('\t\t"done":\n', '\t\t"done":\n\t\t\tif role == "guest" and not chain_verified: return false\n')
+''' + walk)
+source = patch(source, '\t\t"done":\n\t\t\tif joined():\n',
+               '\t\t"done":\n\t\t\tif joined() and not chain_verified: return false\n\t\t\tif joined():\n')
 driver.write_text(source)
 env = {**os.environ, 'ODIN_GODOT_ROOT': str(root), 'HELLO_SIM_PROJECT': str(project)}
 with (work / 'run.log').open('w') as output:
@@ -80,15 +91,17 @@ with (work / 'run.log').open('w') as output:
                             stdout=output, stderr=subprocess.STDOUT, timeout=240)
 text = (work / 'run.log').read_text()
 assert result.returncode == 0 and 'HELLO_SIM_OK' in text, text[-5000:]
-guest_logs = list(project.rglob('guest.log'))
-assert guest_logs and any('HELLO_PREDICTED_VARIANTS_OK' in p.read_text() for p in guest_logs)
-assert any('HELLO_VARIANT_REJECT_CHAIN_OK' in p.read_text() for p in guest_logs)
-for path in guest_logs:
-    assert not re.search(r'SCRIPT ERROR|ERROR:|leaked at exit|resources still in use', path.read_text())
+# The listen server's guest, and the dedicated server's two players.
+for name in ['guest.log', 'player_a.log', 'player_b.log']:
+    log = (project / '.runlogs' / name).read_text()
+    assert 'HELLO_PREDICTED_VARIANTS_OK' in log, name
+    assert 'HELLO_VARIANT_REJECT_CHAIN_OK' in log, name
+    assert not re.search(r'SCRIPT ERROR|ERROR:|leaked at exit|resources still in use', log), name
 (work / 'report.json').write_text(json.dumps({'authored_scenes_on_both_peers': True,
     'predicted_scene_selection': True, 'reverse_order_match': True,
     'replay_reuses_node': True, 'provisional_alias_keeps_variant': True,
     'unknown_variant_refused': True, 'cancel_cleans_census': True,
     'rejected_command_replaces_provisional_variant': True,
+    'dedicated_clients_rerun_surviving_command': True,
     'scene_lifecycle': True}, indent=2) + '\n')
 print('KIT_SCENE_VARIANTS_PEERS_OK')

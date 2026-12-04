@@ -426,7 +426,10 @@ with the `psim.` prefix contain state that participates in resimulation.
   batch establishes the server's tick. It adopts that state and starts a couple
   of ticks ahead. Afterward, a ±2% timescale adjustment grows or shrinks the
   lead toward the target input headroom, using the batch header's input-ack
-  echo. This needs no separate clock synchronization or tick jumps.
+  echo. This needs no separate clock synchronization. Only a deficit too deep
+  to bend out of within about a second, such as after a stall, jumps the
+  simulation forward; the client never simulates the skipped ticks, and the
+  authority holds its last input through them.
 - **Snapshots use an acknowledged baseline.** The server computes deltas for
   each entity's predicted fields against the newest batch the client confirmed
   applying in full. A client acknowledges a batch only after every row applies.
@@ -606,7 +609,9 @@ sends it reliably with that tick stamp. The client's simulation lead gives it
 time to arrive before the server reaches the tick. If it arrives late, the
 server executes it at its next tick without rewriting history.
 
-The client executes the command once at its scheduled tick. Resimulation
+The client executes the command once at its scheduled tick. If the client's
+lead falls so far behind that its simulation jumps forward past that tick,
+the client executes the command at the first tick after the jump. Resimulation
 reapplies its recorded predicted-field writes, avoiding a second predicate
 check against gold the command already spent. On the server, commands run after
 entity thunks and before the world pass. A rejection immediately unwinds the

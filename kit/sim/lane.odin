@@ -281,6 +281,7 @@ Lane :: struct {
     pending:               [dynamic]u8, // newest unprocessed batch (copied out of the handler)
     pending_tick:          u64,
     input_ack:             u64, // newest input tick the server confirmed (batch header)
+    lead_moved:            u64, // the head after the last forward probe or jump
     anchored:              bool,
 
     // host
@@ -1938,6 +1939,7 @@ client_ingest :: proc(l: ^Lane) {
 
     truths := make([dynamic]Truth, context.temp_allocator)
     r := knet.reader_make(l.pending[:])
+    previous := l.rx.newest // the batch before this one, for the cold-start probe
     tick, input_ack, _ := snap_rx_apply(&l.rx, &r, &truths)
 
     if tick != 0 && l.echo_on {
@@ -2088,7 +2090,19 @@ client_ingest :: proc(l: ^Lane) {
     // old), or a long stall — JUMPS the head instead. Skipped ticks are
     // never simulated or ledgered: the server holds-last through the gap
     // and the next reconcile seeds the new timeline. Until the first input
-    // ack exists there is nothing to measure, so probe forward briskly.
+    // ack exists there is nothing to measure, so the probe runs the head at
+    // double pace: each batch adds the server ticks since the batch before
+    // it. The first ack returns about a round trip after the anchor, and a
+    // round trip is what a client anchored on a batch half a round trip old
+    // must gain for its inputs to arrive ahead of the authority's tick.
+    //
+    // Every forward move shows in the acks only a round trip later. An ack
+    // of an input stamped at or before the last probe or jump still measures
+    // the lead from before that move, so it never triggers another jump:
+    // counting one deficit twice overshoots by a round trip, past the
+    // authority's lead_max on a tight window, and then every input window is
+    // refused.
+    //
     // A FROZEN ack is the other story — an upstream blackout, not a lead
     // deficit — and jumping on it would run away forward; there the bend's
     // saturation is the honest response and redundancy does the healing.
@@ -2096,11 +2110,20 @@ client_ingest :: proc(l: ^Lane) {
     err := f64(l.margin) - observed
 
     if input_ack == 0 {
-        l.ticker.tick += 3 // nothing acked yet: probe forward briskly
+        if previous != 0 && tick > previous {
+            l.ticker.tick += tick - previous // nothing acked yet: double pace
+            l.lead_moved = l.ticker.tick
+        }
+
         lead_control(&l.ticker, 0)
     } else if err > LEAD_DEEP_TICKS && ack_advanced {
-        l.ticker.tick += u64(err) // deep DEFICIT: jump the head, the gap holds last
-        lead_control(&l.ticker, 0)
+        if input_ack > l.lead_moved {
+            l.ticker.tick += u64(err) // deep DEFICIT: jump the head, the gap holds last
+            l.lead_moved = l.ticker.tick
+            cmd_skip_to(l, l.ticker.tick) // verbs scheduled in the gap run after it
+        }
+
+        lead_control(&l.ticker, 0) // a measurement from before the last move waits for a newer one
     } else if err < -LEAD_DEEP_TICKS && ack_advanced {
         // Deep SURPLUS: we are needlessly far ahead and every tick of it is
         // input latency the player pays for nothing. This cannot jump — the

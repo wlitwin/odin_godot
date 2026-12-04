@@ -8,6 +8,7 @@ package kit_sim_test
 
 import "core:testing"
 import knet "godot:kit/net"
+import kcfg "godot:kit/netcfg"
 import ksess "godot:kit/session"
 import ksim "godot:kit/sim"
 
@@ -2861,6 +2862,240 @@ lane_reject_chain_keeps_one_projectile :: proc(t: ^testing.T) {
     testing.expect_value(t, host.movers[SHOOTER].hp, i32(0))
 }
 
+// A surviving verb with a delta-lane effect: it adds to the purse the gate
+// spends, and counts how often it ran on this peer (an off-wire field).
+chain_bank_exec :: proc(
+    entity: rawptr,
+    args: []u8,
+    lane: ^ksim.Lane,
+    by: knet.Player_Id,
+) -> knet.Action_Reject_Reason {
+    m := cast(^Mover)entity
+    m.hp += 10
+    m.local_only += 1
+    return .None
+}
+
+// The authority answers both verbs at their tick. When that tick falls on the
+// snapshot cadence, the batch covering it leaves in the same frame, and the
+// client receives the refusal, the acceptance and that batch together. In
+// either arrival order the refusal must restore the purse to before both
+// verbs and run the accepted verb again. Reconciling the batch first must not
+// retire the accepted verb before that, or its delta-lane write is lost.
+@(test)
+lane_reject_chain_reruns_survivor_in_either_arrival_order :: proc(t: ^testing.T) {
+    reject_chain_rerun(t, together = false)
+    reject_chain_rerun(t, together = true)
+}
+
+reject_chain_rerun :: proc(t: ^testing.T, together: bool) {
+    desc := mover_desc()
+    cmds := [?]ksim.Sim_Cmd {
+        {id = 1, model = .Scheduled, exec = chain_gate_exec, policy = knet.ACTION_OWNER_PREDICTED},
+        {id = 2, model = .Scheduled, exec = chain_bank_exec, policy = knet.ACTION_OWNER_PREDICTED},
+    }
+    set := ksim.Sim_Set {
+        entity_desc = &desc,
+        tick        = mover_tick_thunk,
+        input_size  = 1,
+        commands    = cmds[:],
+    }
+
+    host, alice: Lane_Box
+    lbox_make(&host, 1)
+    lbox_make(&alice, 100)
+    defer lbox_destroy(&host)
+    defer lbox_destroy(&alice)
+    boxes := []^Lane_Box{&host, &alice}
+
+    ksess.session_host_start(&host.s, "hosty")
+    ksess.session_client_start(&alice.s, 0xA11CE, "alice")
+    ksess.session_client_join(&alice.s)
+    lane_pump(boxes)
+
+    cfg := ksim.Lane_Config {
+        hz         = 60,
+        snap_every = 2,
+        margin     = 2,
+    }
+    ksim.lane_init(&host.lane, &host.s, 1, cfg = cfg)
+    ksim.lane_class_set_type(&host.lane, 0, typeid_of(i8))
+    ksim.lane_init(&alice.lane, &alice.s, 1, cfg = cfg)
+    ksim.lane_class_set_type(&alice.lane, 0, typeid_of(i8))
+    ksim.lane_set_sim(&host.lane, &host, lbox_sample, nil)
+    ksim.lane_set_sim(&alice.lane, &alice, lbox_sample, nil)
+
+    SHOOTER :: knet.Net_Id(20)
+
+    for b in boxes {
+        s := new(Mover)
+        s.x = 100
+        b.movers[SHOOTER] = s
+        b.owners[SHOOTER] = 2
+        ksim.lane_track_set(&b.lane, SHOOTER, s, &set, 2)
+    }
+
+    DT :: 1.0 / 60.0
+
+    exchange :: proc(boxes: []^Lane_Box) {
+        ksim.lane_frame(&boxes[0].lane, DT)
+        lane_pump(boxes)
+        ksim.lane_frame(&boxes[1].lane, DT)
+        ksim.lane_present(&boxes[1].lane, DT)
+        lane_pump(boxes)
+    }
+
+    for _ in 0 ..< 60 {
+        exchange(boxes)
+    }
+
+    // Schedule the verbs on the snapshot cadence to receive their verdicts with
+    // the batch covering them, or off it to receive the verdicts first.
+    for ((alice.lane.ticker.tick + 1) % u64(cfg.snap_every) == 0) != together {
+        exchange(boxes)
+    }
+
+    // Alice's stale purse allows the gate; the authority's refuses it.
+    alice.movers[SHOOTER].hp = 1
+    host.movers[SHOOTER].hp = 0
+    at := alice.lane.ticker.tick + 1 // both verbs are scheduled for this tick
+    testing.expect(t, ksim.lane_command(&alice.lane, SHOOTER, 1, nil).scheduled, "the gate schedules")
+    testing.expect(t, ksim.lane_command(&alice.lane, SHOOTER, 2, nil).scheduled, "the bank schedules behind it")
+
+    for alice.lane.ticker.tick < at {
+        ksim.lane_frame(&alice.lane, DT)
+    }
+
+    testing.expect_value(t, alice.movers[SHOOTER].hp, i32(10)) // spent 1, banked 10
+    testing.expect_value(t, alice.movers[SHOOTER].local_only, 1)
+    lane_pump(boxes) // the verbs reach the authority
+
+    // The authority runs to the verbs' tick and then on past the batch covering
+    // it. Its traffic is held, except that in the verdicts-first order alice
+    // receives what it sent up to the verbs' tick, which holds no batch at or
+    // after that tick.
+    for host.lane.ticker.tick < at {
+        ksim.lane_frame(&host.lane, DT)
+    }
+
+    if !together {
+        testing.expect_value(t, host.lane.ticker.tick, at)
+        lane_pump(boxes)
+        ksim.lane_frame(&alice.lane, DT)
+    }
+
+    for host.lane.ticker.tick < at + u64(cfg.snap_every) {
+        ksim.lane_frame(&host.lane, DT)
+    }
+
+    testing.expect_value(t, host.movers[SHOOTER].hp, i32(10)) // refused the gate, ran the bank
+    lane_pump(boxes)
+    ksim.lane_frame(&alice.lane, DT)
+    testing.expect_value(t, alice.movers[SHOOTER].local_only, 2) // the bank ran again after the unwind
+    testing.expect_value(t, alice.movers[SHOOTER].hp, i32(11)) // the refused spend unwound, the bank kept
+
+    for _ in 0 ..< 30 {
+        exchange(boxes)
+    }
+
+    testing.expect_value(t, alice.movers[SHOOTER].local_only, 2) // and only once more
+    testing.expect_value(t, alice.movers[SHOOTER].hp, i32(11))
+}
+
+// A client whose lead falls deep behind the authority jumps its head forward
+// when the batch that measures the deficit arrives, and never simulates the
+// ticks it skips. A predicted verb scheduled on one of those ticks has not run
+// locally yet; it still runs once, at the first tick after the jump.
+@(test)
+lane_verb_on_a_skipped_tick_still_runs_once :: proc(t: ^testing.T) {
+    desc := mover_desc()
+    cmds := [?]ksim.Sim_Cmd{{id = 2, model = .Scheduled, exec = chain_bank_exec, policy = knet.ACTION_OWNER_PREDICTED}}
+    set := ksim.Sim_Set {
+        entity_desc = &desc,
+        tick        = mover_tick_thunk,
+        input_size  = 1,
+        commands    = cmds[:],
+    }
+
+    host, alice: Lane_Box
+    lbox_make(&host, 1)
+    lbox_make(&alice, 100)
+    defer lbox_destroy(&host)
+    defer lbox_destroy(&alice)
+    boxes := []^Lane_Box{&host, &alice}
+
+    ksess.session_host_start(&host.s, "hosty")
+    ksess.session_client_start(&alice.s, 0xA11CE, "alice")
+    ksess.session_client_join(&alice.s)
+    lane_pump(boxes)
+
+    cfg := ksim.Lane_Config {
+        hz         = 60,
+        snap_every = 2,
+        margin     = 2,
+    }
+    ksim.lane_init(&host.lane, &host.s, 1, cfg = cfg)
+    ksim.lane_class_set_type(&host.lane, 0, typeid_of(i8))
+    ksim.lane_init(&alice.lane, &alice.s, 1, cfg = cfg)
+    ksim.lane_class_set_type(&alice.lane, 0, typeid_of(i8))
+    ksim.lane_set_sim(&host.lane, &host, lbox_sample, nil)
+    ksim.lane_set_sim(&alice.lane, &alice, lbox_sample, nil)
+
+    SHOOTER :: knet.Net_Id(20)
+
+    for b in boxes {
+        s := new(Mover)
+        b.movers[SHOOTER] = s
+        b.owners[SHOOTER] = 2
+        ksim.lane_track_set(&b.lane, SHOOTER, s, &set, 2)
+    }
+
+    DT :: 1.0 / 60.0
+
+    exchange :: proc(boxes: []^Lane_Box, client_dt: f64) {
+        ksim.lane_frame(&boxes[0].lane, DT)
+        lane_pump(boxes)
+        ksim.lane_frame(&boxes[1].lane, client_dt)
+        ksim.lane_present(&boxes[1].lane, client_dt)
+        lane_pump(boxes)
+    }
+
+    for _ in 0 ..< 60 {
+        exchange(boxes, DT)
+    }
+
+    // Alice stalls: her frames run no ticks and send no input while the
+    // authority keeps simulating. Then one frame of hers sends a late input.
+    for _ in 0 ..< 20 {
+        exchange(boxes, 0)
+    }
+
+    exchange(boxes, DT)
+
+    // The authority's next batch acknowledges that late input and so measures
+    // the deficit.
+    for len(alice.lane.pending) == 0 {
+        ksim.lane_frame(&host.lane, DT)
+        lane_pump(boxes)
+    }
+
+    before := alice.lane.ticker.tick
+    testing.expect(t, ksim.lane_command(&alice.lane, SHOOTER, 2, nil).scheduled, "the verb schedules on the next tick")
+    ksim.lane_frame(&alice.lane, DT)
+    testing.expect(t, alice.lane.ticker.tick > before + 8, "the batch made the head jump past the verb's tick")
+    testing.expect_value(t, alice.movers[SHOOTER].local_only, 1) // the verb ran locally after the jump
+    testing.expect_value(t, alice.movers[SHOOTER].hp, i32(10))
+    lane_pump(boxes)
+
+    for _ in 0 ..< 30 {
+        exchange(boxes, DT)
+    }
+
+    testing.expect_value(t, host.movers[SHOOTER].hp, i32(10))
+    testing.expect_value(t, alice.movers[SHOOTER].local_only, 1) // once, never again
+    testing.expect_value(t, alice.movers[SHOOTER].hp, i32(10))
+}
+
 // ---------------------------------------------------------------------------
 // Every-screen facts (the mine-form _fx): the owner's live pass fires
 // mine=true instantly; the authority presents everyone else's facts as its
@@ -3322,16 +3557,13 @@ lane_declared_facts_world_pass :: proc(t: ^testing.T) {
 //
 // `lane_pump` above drains TO QUIET: every packet lands the instant it is
 // sent, so the ack round trip is zero frames and a client's cold start pays
-// nothing. That is why the whole suite was blind to the deep-surplus bug: the
-// lead error never goes deep on a zero-transit wire, so
-// `lane_two_peers_converge`'s "corrections stay inside the nudge" assertion
-// passed happily with a 25% rung sitting in the tree, unentered.
+// nothing. The lead controller's round-trip behavior cannot show there.
 //
 // This wire holds every parcel a fixed number of frames EACH WAY instead. The
 // cold start then pays a real round trip: the anchor seeds from a cold clock
-// (rtt 0 — nobody pings here), the `+= 3` unacked probe runs for the whole
-// flight time before the first ack comes back, and the client lands far over
-// target. Shedding that is exactly what SCALE_NUDGE_DEEP is for.
+// (rtt 0 — nobody pings here) on a batch already a one-way transit old, and
+// the unacked probe runs for the whole round trip before the first ack comes
+// back.
 //
 // Ownership: the box's send clones into `out`; this wire takes those clones
 // and owns them from there — including whatever is still in flight when the
@@ -3401,30 +3633,47 @@ wire_step :: proc(w: ^Lane_Wire, boxes: []^Lane_Box) {
 }
 
 
-// THE COLD START OVER REAL TRANSIT — the deep-surplus rung's pin.
+// Seat alice on the host over `w`, give each a lane on its own configuration,
+// and track the host's mover (10) and alice's (20) on both.
+wire_lanes :: proc(
+    host, alice: ^Lane_Box,
+    w: ^Lane_Wire,
+    desc: ^knet.Entity_Desc,
+    host_cfg, alice_cfg: ksim.Lane_Config,
+) {
+    boxes := []^Lane_Box{host, alice}
+    ksess.session_host_start(&host.s, "hosty")
+    ksess.session_client_start(&alice.s, 0xA11CE, "alice")
+    ksess.session_client_join(&alice.s)
+
+    for _ in 0 ..< 40 {     // the join handshake, at w.hold frames a hop
+        wire_step(w, boxes)
+    }
+
+    ksim.lane_init(&host.lane, &host.s, 1, cfg = host_cfg)
+    ksim.lane_class_set_type(&host.lane, 0, typeid_of(i8))
+    ksim.lane_init(&alice.lane, &alice.s, 1, cfg = alice_cfg)
+    ksim.lane_class_set_type(&alice.lane, 0, typeid_of(i8))
+    ksim.lane_set_sim(&host.lane, host, lbox_sample, lbox_step)
+    ksim.lane_set_sim(&alice.lane, alice, lbox_sample, lbox_step)
+    lbox_track(host, 10, 1, desc)
+    lbox_track(host, 20, 2, desc)
+    lbox_track(alice, 10, 1, desc)
+    lbox_track(alice, 20, 2, desc)
+}
+
+// THE COLD START OVER REAL TRANSIT, against a dedicated server's input window.
 //
-// WHAT THIS WOULD CATCH: a lead controller that can only bend ±SCALE_NUDGE_MAX.
-// A client's cold start lands far OVER target (the anchor seeds from a cold
-// clock, then the unacked `+= 3` probe runs for a whole round trip before the
-// first ack can correct it) — measured here at peak ~42 ticks against a target
-// of 9. At 2% that sheds ~1.2 ticks/s: with the deep rung removed this same
-// harness measures 34 ticks still standing at frame 480 and 24 at frame 900,
-// i.e. half a minute parked over target. (It also catches a rung that is merely
-// too GENTLE: at the 8% first tried it reads 16 here, still bleeding.) That is
-// not just latency — every lane_rewound query clamps to the authority's
-// effective envelope while it lasts, so the authority
-// judges hitscan against a world half a second stale and lands nothing,
-// silently, with no error anywhere.
-//
-// WHY THE REST OF THE SUITE CANNOT CATCH IT: `lane_pump` drains to quiet, so
-// transit is zero, the probe costs nothing, and the head lands on target by
-// accident. `lane_two_peers_converge` even asserts "corrections stay inside the
-// nudge" and passes with the 25% rung in the tree — the error never goes deep
-// there. Only a wire that HOLDS packets makes the pathology exist at all, which
-// is why the peak assertion below is load-bearing: a harness that stopped
-// reproducing the overshoot would make the convergence assertion vacuous.
+// The authority refuses an input window stamped more than its lead_max ahead
+// of its own tick, and Dedicated_Competitive keeps that window at 24 ticks. A
+// refused window leaves the input acknowledgement where it was, the client
+// reads the stalled acknowledgement as a deficit and runs further ahead, and
+// from then on the authority only holds the client's last accepted input. So
+// the cold start must land near its target: the probe gains about one round
+// trip, and an acknowledgement of an input stamped before a probe or a jump
+// never triggers another jump.
 @(test)
-lane_deep_surplus_sheds_cold_start :: proc(t: ^testing.T) {
+lane_cold_start_lands_inside_the_dedicated_input_window :: proc(t: ^testing.T) {
     desc := mover_desc()
     host, alice: Lane_Box
     lbox_make(&host, 1)
@@ -3433,58 +3682,43 @@ lane_deep_surplus_sheds_cold_start :: proc(t: ^testing.T) {
     defer lbox_destroy(&alice)
     boxes := []^Lane_Box{&host, &alice}
 
-    // 7 frames each way — 14 frames of round trip at 60 Hz, ~230ms, the RTT the
-    // pathology was measured at. Nobody pings here, so the session clock stays
-    // cold (rtt 0) and the anchor seeds from margin alone: the honest cold start.
+    // 7 frames each way: a 14-frame round trip, ~230 ms at 60 Hz. Nobody pings
+    // here, so the session clock stays cold (rtt 0) and the anchor seeds from
+    // the margin alone.
     HOLD :: 7
-    MARGIN :: 2
     w := wire_make(HOLD)
     defer wire_destroy(&w)
 
-    ksess.session_host_start(&host.s, "hosty")
-    ksess.session_client_start(&alice.s, 0xA11CE, "alice")
-    ksess.session_client_join(&alice.s)
-
-    for _ in 0 ..< 40 {     // the join handshake, at 7 frames a hop
-        wire_step(&w, boxes)
-    }
-
+    // The authority on the dedicated profile and the client on the
+    // listen-server profile, as examples/hello_sim runs them.
+    server := kcfg.network_profile(.Dedicated_Competitive).lane
+    client := kcfg.network_profile(.Listen_Server_Action).lane
+    wire_lanes(&host, &alice, &w, &desc, server, client)
     testing.expect_value(t, alice.s.me, knet.Player_Id(2))
 
-    cfg := ksim.Lane_Config {
-        hz         = 60,
-        snap_every = 2,
-        margin     = MARGIN,
-    }
-    ksim.lane_init(&host.lane, &host.s, 1, cfg = cfg)
-    ksim.lane_class_set_type(&host.lane, 0, typeid_of(i8))
-    ksim.lane_init(&alice.lane, &alice.s, 1, cfg = cfg)
-    ksim.lane_class_set_type(&alice.lane, 0, typeid_of(i8))
-    ksim.lane_set_sim(&host.lane, &host, lbox_sample, lbox_step)
-    ksim.lane_set_sim(&alice.lane, &alice, lbox_sample, lbox_step)
-    lbox_track(&host, 10, 1, &desc)
-    lbox_track(&host, 20, 2, &desc)
-    lbox_track(&alice, 10, 1, &desc)
-    lbox_track(&alice, 20, 2, &desc)
-
-    // The lead the controller is actually driving to. It closes the loop on
-    // (input_ack − batch tick) → margin, and the ack is one one-way transit
-    // stale by the time the client reads it, so the settled tick gap is
-    // margin + HOLD. Derived, not tuned: change HOLD and it moves with it.
-    TARGET :: MARGIN + HOLD
+    // The controller drives (input_ack − batch tick) to the client's margin,
+    // and that acknowledgement is a one-way transit old when the client reads
+    // it, so the settled tick gap is margin + HOLD.
+    target := i64(client.margin + HOLD)
 
     DT :: 1.0 / 60.0
-    FRAMES :: 480 // 8 seconds — the fine bend alone has shed ~9 ticks by here
+    FRAMES :: 480
+    RELEASE :: 360 // alice lets go of her input here
     SETTLE :: 60 // the last second is the "stays there" window
     peak, settled_hi, settled_lo := i64(0), min(i64), max(i64)
+    released_x: f32
 
     for f in 1 ..= FRAMES {
         host.ax = 1
-        alice.ax = 1
+        alice.ax = f < RELEASE ? 1 : 0
         ksim.lane_frame(&host.lane, DT)
         ksim.lane_frame(&alice.lane, DT)
         ksim.lane_present(&alice.lane, DT)
         wire_step(&w, boxes)
+
+        if f == FRAMES - SETTLE {
+            released_x = host.movers[20].x
+        }
 
         if !alice.lane.anchored {
             continue
@@ -3499,39 +3733,101 @@ lane_deep_surplus_sheds_cold_start :: proc(t: ^testing.T) {
         }
     }
 
-    // (1) The harness genuinely built the hole. Without this the rest is
-    // vacuous — exactly the failure mode of the to-quiet pump.
     testing.expectf(
         t,
-        peak >= 2 * TARGET,
-        "the delayed wire must reproduce the cold-start overshoot — peak lead %d against target %d",
+        peak <= target + 4,
+        "the cold start lands near its target: peak lead %d, target %d",
         peak,
-        TARGET,
+        target,
     )
+    testing.expect_value(t, host.lane.stat_input_rejected, 0) // no window ever fell outside lead_max
+    testing.expectf(t, settled_hi <= target + 3, "settled lead %d against target %d", settled_hi, target)
+    testing.expectf(t, settled_lo >= target - 2, "settled lead %d against target %d", settled_lo, target)
 
-    // (2) And the client CAME DOWN out of it, to target, and stayed. The
-    // broken controller is still 33 ticks up at this frame, so a bound anywhere
-    // near TARGET discriminates by a mile; these are the measured settled
-    // values (a flat 10) with a tick of slack either side.
+    // The authority follows alice's current input: her mover walked while she
+    // pressed and stood still once she let go.
+    testing.expect(t, released_x > 200, "alice's input moved her mover on the authority")
+    testing.expect_value(t, host.movers[20].x, released_x)
+}
+
+// THE DEEP-SURPLUS RUNG over real transit. A client far over its target (an
+// RTT that dropped, or any other overshoot) pays every surplus tick as input
+// latency, and while it lasts every lane_rewound query clamps to the
+// authority's envelope. The fine bend sheds about 1.2 ticks a second; the
+// deep rung sheds a 30-tick surplus in about two seconds and then hands the
+// clock back to the fine bend.
+@(test)
+lane_deep_surplus_sheds :: proc(t: ^testing.T) {
+    desc := mover_desc()
+    host, alice: Lane_Box
+    lbox_make(&host, 1)
+    lbox_make(&alice, 100)
+    defer lbox_destroy(&host)
+    defer lbox_destroy(&alice)
+    boxes := []^Lane_Box{&host, &alice}
+
+    HOLD :: 7
+    MARGIN :: 2
+    w := wire_make(HOLD)
+    defer wire_destroy(&w)
+
+    cfg := ksim.Lane_Config {
+        hz         = 60,
+        snap_every = 2,
+        margin     = MARGIN,
+    }
+    wire_lanes(&host, &alice, &w, &desc, cfg, cfg)
+    TARGET :: MARGIN + HOLD // see the test above
+    SURPLUS :: 30
+
+    DT :: 1.0 / 60.0
+    SETTLE :: 60
+
+    frame :: proc(boxes: []^Lane_Box, w: ^Lane_Wire) {
+        boxes[0].ax = 1
+        boxes[1].ax = 1
+        ksim.lane_frame(&boxes[0].lane, DT)
+        ksim.lane_frame(&boxes[1].lane, DT)
+        ksim.lane_present(&boxes[1].lane, DT)
+        wire_step(w, boxes)
+    }
+
+    lead :: proc(host, alice: ^Lane_Box) -> i64 {
+        return i64(alice.lane.ticker.tick) - i64(host.lane.ticker.tick)
+    }
+
+    for _ in 0 ..< 240 {
+        frame(boxes, &w)
+    }
+
+    testing.expect(t, abs(lead(&host, &alice) - TARGET) <= 3, "the client settled before the surplus")
+    alice.lane.ticker.tick += SURPLUS // the head lands far over its target
+    peak, settled_hi, settled_lo := i64(0), min(i64), max(i64)
+    slowest := f64(1)
+    FRAMES :: 480
+
+    for f in 1 ..= FRAMES {
+        frame(boxes, &w)
+        peak = max(peak, lead(&host, &alice))
+        slowest = min(slowest, alice.lane.ticker.scale)
+
+        if f > FRAMES - SETTLE {
+            settled_hi = max(settled_hi, lead(&host, &alice))
+            settled_lo = min(settled_lo, lead(&host, &alice))
+        }
+    }
+
+    testing.expectf(t, peak >= TARGET + SURPLUS - 3, "the surplus was there: peak lead %d", peak)
+    testing.expect_value(t, slowest, 1.0 - ksim.SCALE_NUDGE_DEEP) // the deep rung took it
+    // The fine bend alone would still stand about 20 ticks over here.
     testing.expectf(
         t,
         settled_hi <= TARGET + 3,
-        "the deep surplus must be shed, not bled: settled lead %d (peak %d) against target %d",
+        "the deep surplus is shed: settled lead %d, target %d",
         settled_hi,
-        peak,
         TARGET,
     )
-    testing.expectf(
-        t,
-        settled_lo >= TARGET - 2,
-        "and not overshot the other way: settled lead %d against target %d",
-        settled_lo,
-        TARGET,
-    )
-
-    // (3) The deep rung HANDS BACK. Once inside LEAD_DEEP_TICKS the fine bend
-    // owns the clock again — a rung that stayed engaged would leave the scale
-    // parked at 0.75 and the whole session in slow motion.
+    testing.expectf(t, settled_lo >= TARGET - 2, "and not overshot: settled lead %d, target %d", settled_lo, TARGET)
     testing.expect(
         t,
         abs(alice.lane.ticker.scale - 1.0) <= ksim.SCALE_NUDGE_MAX + 1e-12,
