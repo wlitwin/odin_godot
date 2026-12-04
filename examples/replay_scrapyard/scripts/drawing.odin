@@ -210,7 +210,9 @@ combat_contact :: proc(e: game.Event) -> bool {
 
 interpolate_observation :: proc(sample: ^rgd.Render_Sample(game.World)) -> (world: game.World) {
     a, b := &sample.from.state, &sample.to.state
-    world = sample.alpha >= 1 ? b^ : a^
+    // Choose the pointer, then copy once: a ternary of two World values would load both
+    // whole (see tests/large_value_loads).
+    world = (sample.alpha >= 1 ? b : a)^
 
     if sample.from.tick == sample.to.tick ||
        sample.alpha >= 1 ||

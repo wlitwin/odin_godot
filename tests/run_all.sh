@@ -47,6 +47,10 @@ TESTS=(
     # Golden test for scriptgen's nested replicated/tagged-field discovery (same-package,
     # imported bundles, and the loud plain-nesting guardrail) — drives the binary, no Godot.
 	"scriptgen|SCRIPTGEN_OK|tests/scriptgen/run.sh||native"
+	# Replay games compiled to unoptimized IR load no value of 16 KiB or more whole, as a
+	# multi-value assignment of World frames does: LLVM's SROA, which every optimized
+	# build runs, does not finish on several such loads in one procedure. No Godot.
+	"largevalueloads|LARGE_VALUE_LOADS_OK|tests/large_value_loads/run.sh||native"
 	"kitbindings|KIT_COMMAND_BINDINGS_OK|tests/kit_subpackages/bindings.sh||native"
 	"kitentities|KIT_SUBPACKAGE_ENTITIES_OK|tests/kit_subpackages/entities.sh||native"
 	"kitvariants|KIT_SCENE_VARIANTS_OK|tests/kit_variants/run.sh||native"
