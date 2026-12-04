@@ -205,10 +205,10 @@ install_controls :: proc() {
     inputgd.bind_key("rsb_spike", .E)
 }
 
-sample :: proc(self: ^ReplaySpeedball, w: game.World, seat: u16) -> game.Controls {
+sample :: proc(self: ^ReplaySpeedball, w: game.World, seat: r.Seat) -> game.Controls {
     c: game.Controls
 
-    if !w.started || seat == 0 || self.keyboard_captured {
+    if !w.started || seat == r.NO_SEAT || self.keyboard_captured {
         return c
     }
 
@@ -236,7 +236,7 @@ sample :: proc(self: ^ReplaySpeedball, w: game.World, seat: u16) -> game.Control
         return c
     }
 
-    me := w.players[seat - 1]
+    me := w.players[seat]
     b := w.ball.motion.position
     rel := b - me.motion.position
     steer: [2]f32
@@ -317,7 +317,7 @@ replay_speedball_process :: proc(self: ^ReplaySpeedball, dt: f64) {
     seat := rgd.session_seat(self.session)
     control := sample(self, f.state, seat)
 
-    if available && seat > 0 && !self.done && !self.keyboard_captured {
+    if available && seat != r.NO_SEAT && !self.done && !self.keyboard_captured {
         want := gd.is_action_just_pressed("rsb_spike")
 
         // Two independent commands, close enough that both remain valid across
@@ -325,7 +325,7 @@ replay_speedball_process :: proc(self: ^ReplaySpeedball, dt: f64) {
         if self.bot == "spiker" &&
            !self.spiked &&
            f.state.ball.hold == 0 &&
-           p.length_sq2(f.state.ball.motion.position - f.state.players[seat - 1].motion.position) < 30 * 30 {
+           p.length_sq2(f.state.ball.motion.position - f.state.players[seat].motion.position) < 30 * 30 {
             want = true
         }
 
@@ -363,7 +363,13 @@ replay_speedball_process :: proc(self: ^ReplaySpeedball, dt: f64) {
             v.journal_set_policy(&self.session.client.journal, effect_policy)
         }
 
-        gd.print(fmt.tprintf("RSB_SEATED seat=%d reset=%d", self.session.client.seat, self.reset_seen))
+        gd.print(
+            fmt.tprintf(
+                "RSB_SEATED seat=%d reset=%d",
+                r.seat_number(net.client_seat(&self.session.client)),
+                self.reset_seen,
+            ),
+        )
     }
 
     if !self.session.authority && self.session.client.correction.serial > self.correction_seen {
@@ -466,7 +472,7 @@ replay_speedball_process :: proc(self: ^ReplaySpeedball, dt: f64) {
             gd.print(
                 fmt.tprintf(
                     "RSB_KICK seat=%d tick=%d local=%v confirmed=%v",
-                    e.seat,
+                    r.seat_number(e.seat),
                     change.occurrence.id.tick,
                     e.seat == seat,
                     change.confirmed,
@@ -475,7 +481,7 @@ replay_speedball_process :: proc(self: ^ReplaySpeedball, dt: f64) {
         }
 
         if e.value.kind == .Spike && self.session.authority {
-            gd.print(fmt.tprintf("RSB_SPIKE seat=%d tick=%d", e.seat, change.occurrence.id.tick))
+            gd.print(fmt.tprintf("RSB_SPIKE seat=%d tick=%d", r.seat_number(e.seat), change.occurrence.id.tick))
         }
 
         if e.value.kind == .Spike && e.seat == seat {

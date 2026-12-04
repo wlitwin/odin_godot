@@ -2,6 +2,7 @@ package replay_speedball
 import "core:fmt"
 import "core:strings"
 import gd "godot:godot"
+import r "godot:replay"
 import rgd "godot:replay/godot"
 import co "godot:replay/comms"
 import dg "godot:replay/telemetry"
@@ -27,7 +28,8 @@ Speedball_UI :: struct {
     save_notice:                                         gd.Label,
     entries:                                             [4]gd.Button,
     cells:                                               [game.SEATS][3]gd.Label,
-    revision, joined:                                    u64,
+    revision:                                            u64,
+    joined:                                              r.Seats, // seats already announced as taking the pitch
     round_seen:                                          u32,
     score_seen:                                          game.Score,
     started_seen, submitted, announce_host, was_playing: bool,
@@ -196,7 +198,7 @@ replay_speedball_on_leave :: proc(self: ^ReplaySpeedball) {
     self.correction_count = 0
     self.correction_sum, self.correction_max = 0, 0
     self.ui.submitted, self.ui.announce_host, self.ui.was_playing = false, false, false
-    self.ui.revision, self.ui.joined = 0, 0
+    self.ui.revision, self.ui.joined = 0, {}
     self.ui.started_seen = false
     self.ui.score_seen = {}
     scenegd.nodes_present(&self.players, nil)
@@ -349,7 +351,7 @@ ui_frame :: proc(self: ^ReplaySpeedball) {
         return
     }
 
-    if !self.name_submitted && rgd.session_seat(self.session) > 0 {
+    if !self.name_submitted && rgd.session_seat(self.session) != r.NO_SEAT {
         sequence, err := issue(self, game.Action{name = self.display_name})
 
         if err == .None {
@@ -396,14 +398,14 @@ social_frame :: proc(self: ^ReplaySpeedball) {
             }
         }
 
-        present: u64
+        present: r.Seats
 
         for player, i in frame.state.players {
             if player.connected && player.named {
-                bit := u64(1) << uint(i)
-                present |= bit
+                seat := r.Seat(i)
+                present += {seat}
 
-                if u.joined & bit == 0 {
+                if seat not_in u.joined {
                     co.system(&self.comms, fmt.tprintf("%s takes the pitch", lb.text(&frame.state.names[i])))
                 }
             }
@@ -488,14 +490,14 @@ social_frame :: proc(self: ^ReplaySpeedball) {
                 fmt.tprintf("%s%s", lb.text(&frame.state.names[i]), player.connected ? "" : " (left)"),
             )
             gd.set_text(u.cells[i][1], player.team == 1 ? "LEFT" : "RIGHT")
-            ping := dg.read(&self.diagnostics, u16(i + 1))
+            ping := dg.read(&self.diagnostics, r.Seat(i))
             gd.set_text(u.cells[i][2], ping.known && player.connected ? fmt.tprintf("%d", ping.round_trip_ms) : "—")
         }
     }
 }
 
 @(gd_method)
-replay_speedball_probe :: proc(self: ^ReplaySpeedball, key: string, seat: gd.Int = 1) -> gd.Int {
+replay_speedball_probe :: proc(self: ^ReplaySpeedball, key: string, wanted: gd.Int = 1) -> gd.Int {
     if key == "ready" {
         return gd.Int(self.ready)
     }
@@ -536,14 +538,16 @@ replay_speedball_probe :: proc(self: ^ReplaySpeedball, key: string, seat: gd.Int
     case "winner":
         return gd.Int(frame.state.score.winner)
     case "seat":
-        return gd.Int(rgd.session_seat(self.session))
+        return gd.Int(r.seat_number(rgd.session_seat(self.session)))
     }
 
-    if seat < 1 || seat > game.SEATS {
+    // Probes name a player by number, counting from 1.
+    if wanted < 1 || wanted > game.SEATS {
         return -1
     }
 
-    player := frame.state.players[seat - 1]
+    seat := r.Seat(wanted - 1)
+    player := frame.state.players[seat]
 
     switch key {
     case "connected":
@@ -557,7 +561,7 @@ replay_speedball_probe :: proc(self: ^ReplaySpeedball, key: string, seat: gd.Int
     case "y":
         return gd.Int(player.motion.position[1])
     case "ping_known":
-        return gd.Int(dg.read(&self.diagnostics, u16(seat)).known)
+        return gd.Int(dg.read(&self.diagnostics, seat).known)
     }
 
     return -1

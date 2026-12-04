@@ -3,6 +3,7 @@ package replay_slopball3d
 import "core:fmt"
 import "core:strings"
 import gd "godot:godot"
+import r "godot:replay"
 import rgd "godot:replay/godot"
 import co "godot:replay/comms"
 import dg "godot:replay/telemetry"
@@ -354,9 +355,9 @@ ui_frame :: proc(self: ^ReplaySlopball3d) {
     gd.line_edit_set_editable(u.name, !self.ready)
     gd.line_edit_set_editable(u.address, !self.ready)
     gd.control_set_mouse_filter(u.port, self.ready ? .Mouse_Filter_Ignore : .Mouse_Filter_Stop)
-    leader := ok ? game.leader(&frame.state) : 0
+    leader := ok ? game.leader(&frame.state) : r.NO_SEAT
     seat := rgd.session_seat(self.session)
-    gd.canvas_item_set_visible(u.start, self.ready && ok && !playing && seat > 0 && seat == leader)
+    gd.canvas_item_set_visible(u.start, self.ready && ok && !playing && seat != r.NO_SEAT && seat == leader)
     count := 0
 
     if ok {
@@ -367,16 +368,19 @@ ui_frame :: proc(self: ^ReplaySlopball3d) {
         }
     }
 
-    gd.canvas_item_set_visible(u.again, self.ready && ok && frame.state.won != 0 && seat > 0 && seat == leader)
+    gd.canvas_item_set_visible(
+        u.again,
+        self.ready && ok && frame.state.won != 0 && seat != r.NO_SEAT && seat == leader,
+    )
     gd.base_button_set_disabled(u.again, !ok || count < int(frame.state.minimum) || self.session.fenced)
     gd.base_button_set_disabled(
         u.start,
         !ok ||
-        seat == 0 ||
+        seat == r.NO_SEAT ||
         count < int(frame.state.minimum) ||
         !self.name_submitted ||
         self.session.fenced ||
-        (seat > 0 && frame.state.names[seat - 1] != self.display_name),
+        frame.state.names[seat] != self.display_name,
     )
 
     if !self.ready {
@@ -399,8 +403,8 @@ ui_frame :: proc(self: ^ReplaySlopball3d) {
         return
     }
 
-    if seat > 0 && !self.name_submitted {
-        if frame.state.names[seat - 1] == self.display_name {
+    if seat != r.NO_SEAT && !self.name_submitted {
+        if frame.state.names[seat] == self.display_name {
             self.name_submitted = true
         } else {
             sequence, err := issue(self, game.Action{name = self.display_name})
@@ -421,7 +425,7 @@ ui_frame :: proc(self: ^ReplaySlopball3d) {
                 strings.write_string(&builder, "\n")
             }
 
-            fmt.sbprintf(&builder, "%s%s", lb.text(&frame.state.names[i]), i + 1 == int(leader) ? " (lead)" : "")
+            fmt.sbprintf(&builder, "%s%s", lb.text(&frame.state.names[i]), r.Seat(i) == leader ? " (lead)" : "")
         }
     }
 
@@ -460,7 +464,7 @@ social_frame :: proc(self: ^ReplaySlopball3d) {
                     &builder,
                     "%s%s: %s",
                     e.name.length > 0 ? lb.text(&e.name) : "Observer",
-                    e.seat == 0 && e.name.length > 0 ? " (observer)" : "",
+                    e.seat == r.NO_SEAT && e.name.length > 0 ? " (observer)" : "",
                     string(e.value.text[:e.value.length]),
                 )
             }
@@ -508,8 +512,8 @@ social_frame :: proc(self: ^ReplaySlopball3d) {
             u.cells[i][0],
             fmt.tprintf("%s%s", lb.text(&frame.state.names[i]), player.connected ? "" : " (left)"),
         )
-        gd.set_text(u.cells[i][1], game.team(u16(i + 1)) == 1 ? "LEFT" : "RIGHT")
-        ping := dg.read(&self.diagnostics, u16(i + 1))
+        gd.set_text(u.cells[i][1], game.team(r.Seat(i)) == 1 ? "LEFT" : "RIGHT")
+        ping := dg.read(&self.diagnostics, r.Seat(i))
         gd.set_text(u.cells[i][2], ping.known && player.connected ? fmt.tprintf("%d", ping.round_trip_ms) : "—")
     }
 }
@@ -564,7 +568,7 @@ replay_slopball3d_ui_probe :: proc(self: ^ReplaySlopball3d, key: string, wanted:
 
             state := i == game.SEATS ? w.ball : w.players[i].body
             expected :=
-                i == game.SEATS ? own.Pose3{position = {8, 0.2, 4.5}, rotation = {0, 0, 0, 1}} : game.spawn(u16(i + 1))
+                i == game.SEATS ? own.Pose3{position = {8, 0.2, 4.5}, rotation = {0, 0, 0, 1}} : game.spawn(r.Seat(i))
             actual := scenegd.body3_read(&body)
 
             if body.driver.scope != own.scope(state) || body.preview {
@@ -597,7 +601,7 @@ replay_slopball3d_ui_probe :: proc(self: ^ReplaySlopball3d, key: string, wanted:
     case "started":
         return gd.Int(w.started)
     case "seat":
-        return gd.Int(rgd.session_seat(self.session))
+        return gd.Int(r.seat_number(rgd.session_seat(self.session)))
     case "left":
         return gd.Int(w.left)
     case "right":
@@ -618,11 +622,13 @@ replay_slopball3d_ui_probe :: proc(self: ^ReplaySlopball3d, key: string, wanted:
         return gd.Int(count)
     }
 
+    // Probes name a player by number, counting from 1.
     if wanted < 1 || wanted > game.SEATS {
         return -1
     }
 
-    player := w.players[wanted - 1]
+    seat := r.Seat(wanted - 1)
+    player := w.players[seat]
 
     switch key {
     case "connected":
@@ -630,13 +636,13 @@ replay_slopball3d_ui_probe :: proc(self: ^ReplaySlopball3d, key: string, wanted:
     case "named":
         return gd.Int(player.named)
     case "team":
-        return gd.Int(game.team(u16(wanted)))
+        return gd.Int(game.team(seat))
     case "x_mm":
         return gd.Int(player.body.value.position[0] * 1000)
     case "z_mm":
         return gd.Int(player.body.value.position[2] * 1000)
     case "ping_known":
-        return gd.Int(dg.read(&self.diagnostics, u16(wanted)).known)
+        return gd.Int(dg.read(&self.diagnostics, seat).known)
     }
 
     return -1

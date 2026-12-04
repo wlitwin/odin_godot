@@ -131,7 +131,7 @@ path and verified C3 wire/save contracts remain unchanged.
 [Party menus and browser play](online.md) use the shared provisioned Room adapters.
 Configure `RCB_ROOM_SERVICE` (browser query `room_service`) to create or join an
 invited party. Native/browser profiles remain separate from Party credentials;
-observers keep seat zero and do not receive succession checkpoints. The service
+observers have no seat and do not receive succession checkpoints. The service
 can persist complete C3 checkpoints, with publication before and after browser
 migration independently decoded. Local test success does not establish a deployed
 public service or resolve the retained first-run browser fencing failure.

@@ -3,6 +3,7 @@ package replay_slopball
 import "core:fmt"
 import gd "godot:godot"
 import kui "godot:kit/ui"
+import r "godot:replay"
 import rgd "godot:replay/godot"
 import co "godot:replay/comms"
 import dg "godot:replay/telemetry"
@@ -287,30 +288,28 @@ ui_input :: proc(self: ^ReplaySlopball) -> bool {
 // players keep their rows; the scoreboard adds team and ping columns. Only
 // the leader may start, once enough players are present and named.
 pitch_roster :: proc(self: ^ReplaySlopball, w: ^game.World) -> kui.Roster {
-    seats := rui.Seats {
+    seating := rui.Seating {
         names  = w.names[:],
         leader = game.leader(w),
     }
-    count := 0
 
     for player, i in w.players {
-        bit := u64(1) << uint(i)
+        seat := r.Seat(i)
 
         if player.connected {
-            seats.present |= bit
-            count += 1
+            seating.present += {seat}
         }
 
         if player.initialized {
-            seats.listed |= bit
+            seating.listed += {seat}
         }
     }
 
-    roster := rui.session_roster(self.session, seats, &self.diagnostics)
+    roster := rui.session_roster(self.session, seating, &self.diagnostics)
     roster.columns = PITCH_COLUMNS[:]
 
     for &row in roster.rows {
-        seat := u16(row.id)
+        seat := r.Seat(row.id - 1) // row ids count from 1
         ping := dg.read(&self.diagnostics, seat)
         row.cells = make([]string, len(PITCH_COLUMNS), context.temp_allocator)
         row.cells[0] = game.team(seat) == 1 ? "LEFT" : "RIGHT"
@@ -320,12 +319,12 @@ pitch_roster :: proc(self: ^ReplaySlopball, w: ^game.World) -> kui.Roster {
     seat := rgd.session_seat(self.session)
     roster.can_start =
         !w.started &&
-        seat > 0 &&
-        seat == seats.leader &&
-        count >= int(w.minimum) &&
+        seat != r.NO_SEAT &&
+        seat == seating.leader &&
+        card(seating.present) >= int(w.minimum) &&
         self.name_submitted &&
         !self.session.fenced &&
-        w.names[seat - 1] == self.display_name
+        w.names[seat] == self.display_name
     return roster
 }
 
@@ -395,7 +394,7 @@ ui_frame :: proc(self: ^ReplaySlopball) {
         roster = pitch_roster(self, &frame.state)
     }
 
-    leader := ok ? game.leader(&frame.state) : 0
+    leader := ok ? game.leader(&frame.state) : r.NO_SEAT
     seat := rgd.session_seat(self.session)
     count := 0
 
@@ -403,9 +402,12 @@ ui_frame :: proc(self: ^ReplaySlopball) {
         count += int(row.present)
     }
 
-    kui.lobby_show_menu(&u.lobby, !self.ready, self.ready && ok && !playing && seat > 0 && seat == leader)
+    kui.lobby_show_menu(&u.lobby, !self.ready, self.ready && ok && !playing && seat != r.NO_SEAT && seat == leader)
     gd.base_button_set_disabled(u.lobby.start_btn, !roster.can_start)
-    gd.canvas_item_set_visible(u.again, self.ready && ok && frame.state.won != 0 && seat > 0 && seat == leader)
+    gd.canvas_item_set_visible(
+        u.again,
+        self.ready && ok && frame.state.won != 0 && seat != r.NO_SEAT && seat == leader,
+    )
     gd.base_button_set_disabled(u.again, !ok || count < int(frame.state.minimum) || self.session.fenced)
 
     if !self.ready {
@@ -428,8 +430,8 @@ ui_frame :: proc(self: ^ReplaySlopball) {
         return
     }
 
-    if seat > 0 && !self.name_submitted {
-        if frame.state.names[seat - 1] == self.display_name {
+    if seat != r.NO_SEAT && !self.name_submitted {
+        if frame.state.names[seat] == self.display_name {
             self.name_submitted = true
         } else {
             sequence, err := issue(self, game.Action{name = self.display_name})
@@ -539,7 +541,7 @@ replay_slopball_ui_probe :: proc(self: ^ReplaySlopball, key: string, wanted: gd.
             }
 
             state := i == game.SEATS ? w.ball : w.players[i].body
-            expected := i == game.SEATS ? own.Pose2{position = {320, 180}} : game.spawn(u16(i + 1))
+            expected := i == game.SEATS ? own.Pose2{position = {320, 180}} : game.spawn(r.Seat(i))
             actual := scenegd.body2_read(&body)
 
             if body.driver.scope != own.scope(state) || body.preview {
@@ -572,7 +574,7 @@ replay_slopball_ui_probe :: proc(self: ^ReplaySlopball, key: string, wanted: gd.
     case "started":
         return gd.Int(w.started)
     case "seat":
-        return gd.Int(rgd.session_seat(self.session))
+        return gd.Int(r.seat_number(rgd.session_seat(self.session)))
     case "left":
         return gd.Int(w.left)
     case "right":
@@ -593,11 +595,13 @@ replay_slopball_ui_probe :: proc(self: ^ReplaySlopball, key: string, wanted: gd.
         return gd.Int(count)
     }
 
+    // Probes name a player by number, counting from 1.
     if wanted < 1 || wanted > game.SEATS {
         return -1
     }
 
-    player := w.players[wanted - 1]
+    seat := r.Seat(wanted - 1)
+    player := w.players[seat]
 
     switch key {
     case "connected":
@@ -605,13 +609,13 @@ replay_slopball_ui_probe :: proc(self: ^ReplaySlopball, key: string, wanted: gd.
     case "named":
         return gd.Int(player.named)
     case "team":
-        return gd.Int(game.team(u16(wanted)))
+        return gd.Int(game.team(seat))
     case "x":
         return gd.Int(player.body.value.position[0])
     case "y":
         return gd.Int(player.body.value.position[1])
     case "ping_known":
-        return gd.Int(dg.read(&self.diagnostics, u16(wanted)).known)
+        return gd.Int(dg.read(&self.diagnostics, seat).known)
     }
 
     return -1

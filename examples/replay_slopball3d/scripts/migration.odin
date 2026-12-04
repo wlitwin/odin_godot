@@ -64,12 +64,13 @@ open_session :: proc(
         session      = options,
     }
 
+    // Member n plays seat n - 1.
     if member == 1 {
-        room.successor, room.successor_seat = {2, 102}, 2
+        room.successor, room.successor_in_seat = {2, 102}, 1
     }
 
     if member == 2 {
-        room.successor, room.successor_seat = {1, 101}, 1
+        room.successor, room.successor_in_seat = {1, 101}, 0
     }
 
     room.session.replication.accept_checkpoints = member <= 2
@@ -99,7 +100,13 @@ control_key :: proc(text: string) -> (auth.Key, bool) {
 
 moving :: proc(w: game.World) -> bool {
     v := w.ball.value.linear
-    return w.started && w.won == 0 && w.ball.owner == 1 && w.ball.sequence > 0 && v[0] * v[0] + v[2] * v[2] > 1
+    return(
+        w.started &&
+        w.won == 0 &&
+        w.ball.owner == game.owner_id(0) &&
+        w.ball.sequence > 0 &&
+        v[0] * v[0] + v[2] * v[2] > 1 \
+    )
 }
 
 observe_recovery :: proc(self: ^ReplaySlopball3d) {
@@ -243,7 +250,7 @@ replay_slopball3d_probe :: proc(self: ^ReplaySlopball3d, name: gd.String) -> gd.
     case "head":
         return gd.Int(f.tick)
     case "seat":
-        return gd.Int(rgd.session_seat(self.session))
+        return gd.Int(r.seat_number(rgd.session_seat(self.session)))
     case "epoch":
         return gd.Int(self.session.authority ? self.session.server.cfg.epoch : self.session.client.cfg.epoch)
     case "authority":

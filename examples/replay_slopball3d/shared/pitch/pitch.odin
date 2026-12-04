@@ -38,7 +38,7 @@ World :: struct {
     manual_start:                                      bool,
     ball:                                              own.State(own.Pose3),
     tick, kickoff_until, grant_after, challenge_since: u64,
-    challenger:                                        u16,
+    challenger:                                        u16, // the owner id closing in on the ball; 0 for nobody
     started:                                           bool,
     round:                                             u32,
     minimum, goals_to, left, right, won:               u8,
@@ -88,15 +88,25 @@ rules :: proc() -> own.Rules(own.Pose3) {
         }}
 }
 
-team :: proc(seat: u16) -> u8 {
-    return seat % 2 == 1 ? 1 : 2
+// Owned states name their owner by an owner id: a seat's id is its seat number
+// (the seat plus one), and 0 is nobody.
+owner_id :: proc(seat: r.Seat) -> u16 {
+    return u16(r.seat_number(seat))
 }
 
-spawn :: proc(seat: u16) -> own.Pose3 {
+owner_seat :: proc(id: u16) -> r.Seat {
+    return id == 0 ? r.NO_SEAT : r.Seat(id - 1)
+}
+
+// Seats alternate between the left team (1) and the right team (2).
+team :: proc(seat: r.Seat) -> u8 {
+    return seat % 2 == 0 ? 1 : 2
+}
+
+spawn :: proc(seat: r.Seat) -> own.Pose3 {
     offsets := [4]f32{-1.75, 1.75, -3, 3}
-    side := team(seat)
     return {
-        position = {side == 1 ? f32(5) : 11, 0, 4.5 + offsets[((int(seat) - int(side)) / 2) % 4]},
+        position = {team(seat) == 1 ? f32(5) : 11, 0, 4.5 + offsets[(int(seat) / 2) % len(offsets)]},
         rotation = {0, 0, 0, 1},
     }
 }
@@ -110,21 +120,24 @@ initial :: proc(dedicated: bool = false, minimum: u8 = 1, goals_to: u8 = 3, manu
     }
 
     for &name, i in w.names {
-        name = lb.seat_name(u16(i + 1))
+        name = lb.seat_name(r.Seat(i))
     }
 
     for &player, i in w.players {
-        assert(own.init(&player.body, {1, u32(i), 1}, 1, 0, u16(i + 1), spawn(u16(i + 1)), rules()) == .None)
+        seat := r.Seat(i)
+        assert(own.init(&player.body, {1, u32(i), 1}, 1, 0, owner_id(seat), spawn(seat), rules()) == .None)
         reset_stride(&player)
     }
 
+    // A player host starts with the ball; a dedicated server leaves it unowned.
+    host := dedicated ? r.NO_SEAT : 0
     assert(
         own.init(
             &w.ball,
             {2, 0, 1},
             1,
             0,
-            dedicated ? 0 : 1,
+            owner_id(host),
             own.Pose3{position = {8, 0.2, 4.5}, rotation = {0, 0, 0, 1}},
             rules(),
         ) ==
@@ -182,7 +195,7 @@ state_valid :: proc(w: World) -> bool {
 
     for player, i in w.players {
         if !own.valid(player.body, rules()) ||
-           player.body.owner != u16(i + 1) ||
+           player.body.owner != owner_id(r.Seat(i)) ||
            player.body.key.kind != 1 ||
            player.body.key.index != u32(i) ||
            player.body.changed_at > w.tick ||
@@ -231,10 +244,10 @@ model :: proc() -> Model {
     }
 }
 
-reset_player :: proc(w: ^World, seat: u16, ctx: ^r.Step(Event)) {
-    player := &w.players[seat - 1]
+reset_player :: proc(w: ^World, seat: r.Seat, ctx: ^r.Step(Event)) {
+    player := &w.players[seat]
     player.initialized, player.named = true, false
-    w.names[seat - 1] = lb.seat_name(seat)
+    w.names[seat] = lb.seat_name(seat)
     generation := player.body.key.generation
 
     if generation == max(u32) {
@@ -244,7 +257,15 @@ reset_player :: proc(w: ^World, seat: u16, ctx: ^r.Step(Event)) {
 
     player.body = {}
 
-    if own.init(&player.body, {1, u32(seat - 1), generation + 1}, ctx.epoch, ctx.tick, seat, spawn(seat), rules()) !=
+    if own.init(
+           &player.body,
+           {1, u32(seat), generation + 1},
+           ctx.epoch,
+           ctx.tick,
+           owner_id(seat),
+           spawn(seat),
+           rules(),
+       ) !=
        .None {
         r.abort(ctx)
     }
@@ -268,20 +289,22 @@ emit :: proc(w: ^World, ctx: ^r.Step(Event), kind: Event_Kind, owner: u16 = 0) {
     )
 }
 
-step :: proc(w: ^World, controls: [SEATS]Control, joins, leaves: u64, ctx: ^r.Step(Event)) {
+step :: proc(w: ^World, controls: [SEATS]Control, joins, leaves: r.Seats, ctx: ^r.Step(Event)) {
     w.tick = ctx.tick
 
     for &player, i in w.players {
-        if joins & (u64(1) << uint(i)) != 0 {
+        seat := r.Seat(i)
+
+        if seat in joins {
             if !player.initialized {
-                reset_player(w, u16(i + 1), ctx)
+                reset_player(w, seat, ctx)
             }
 
             player.connected = true
             reset_stride(&player)
         }
 
-        if leaves & (u64(1) << uint(i)) != 0 {
+        if seat in leaves {
             player.connected = false
         }
 
@@ -295,7 +318,7 @@ step :: proc(w: ^World, controls: [SEATS]Control, joins, leaves: u64, ctx: ^r.St
         }
 
         if w.started && player.connected && controls[i].player.sequence != 0 {
-            result := own.accept(&player.body, u16(i + 1), controls[i].player, ctx.tick, rules())
+            result := own.accept(&player.body, owner_id(seat), controls[i].player, ctx.tick, rules())
 
             if result.error != .None {
                 w.rejected += 1
@@ -308,6 +331,7 @@ step :: proc(w: ^World, controls: [SEATS]Control, joins, leaves: u64, ctx: ^r.St
         return
     }
 
+    // first: the owner id of the lowest connected seat, 0 when nobody is.
     count, first := 0, u16(0)
 
     for player, i in w.players {
@@ -315,7 +339,7 @@ step :: proc(w: ^World, controls: [SEATS]Control, joins, leaves: u64, ctx: ^r.St
             count += 1
 
             if first == 0 {
-                first = u16(i + 1)
+                first = owner_id(r.Seat(i))
             }
         }
     }
@@ -325,13 +349,13 @@ step :: proc(w: ^World, controls: [SEATS]Control, joins, leaves: u64, ctx: ^r.St
         emit(w, ctx, .Started)
     }
 
-    if w.ball.owner == 0 || !w.players[w.ball.owner - 1].connected {
+    if holder := owner_seat(w.ball.owner); holder == r.NO_SEAT || !w.players[holder].connected {
         if first != w.ball.owner {
             own.cut(&w.ball, first, w.ball.value, ctx.tick, rules())
         }
     }
 
-    if w.ball.pending.revision != 0 && !w.players[w.ball.pending.owner - 1].connected {
+    if w.ball.pending.revision != 0 && !w.players[owner_seat(w.ball.pending.owner)].connected {
         own.cancel(&w.ball, ctx.tick)
     }
 
@@ -346,13 +370,13 @@ step :: proc(w: ^World, controls: [SEATS]Control, joins, leaves: u64, ctx: ^r.St
 
     for pass in 0 ..< 2 {
         for control, i in controls {
-            seat := u16(i + 1)
+            owner := owner_id(r.Seat(i))
 
-            if !w.players[i].connected || control.ball.sequence == 0 || (seat == previous_owner) != (pass == 0) {
+            if !w.players[i].connected || control.ball.sequence == 0 || (owner == previous_owner) != (pass == 0) {
                 continue
             }
 
-            result := own.accept(&w.ball, seat, control.ball, ctx.tick, rules())
+            result := own.accept(&w.ball, owner, control.ball, ctx.tick, rules())
 
             if result.error != .None {
                 w.rejected += 1
@@ -362,7 +386,7 @@ step :: proc(w: ^World, controls: [SEATS]Control, joins, leaves: u64, ctx: ^r.St
                 w.handoffs += 1
                 w.grant_after = ctx.tick + GRANT_TICKS
                 w.challenger = 0
-                emit(w, ctx, .Handoff, seat)
+                emit(w, ctx, .Handoff, owner)
             }
         }
     }
@@ -411,21 +435,21 @@ step :: proc(w: ^World, controls: [SEATS]Control, joins, leaves: u64, ctx: ^r.St
         position := stride_position(player.body.value)
         moved := abs(position[0] - player.stride_position[0]) + abs(position[1] - player.stride_position[1])
         player.stride_position = position
-        seat := u16(i + 1)
+        owner := owner_id(r.Seat(i))
         distance := length_sq_xz(player.body.value.position - ball.position)
 
-        if seat == w.ball.owner {
+        if owner == w.ball.owner {
             current_distance = distance
         }
 
         moving := moved >= INTENT_STRIDE
 
-        if !moving && seat != w.ball.owner {
+        if !moving && owner != w.ball.owner {
             continue
         }
 
         if distance < best_distance {
-            best, best_distance = seat, distance
+            best, best_distance = owner, distance
         }
     }
 
@@ -456,22 +480,22 @@ length_sq_xz :: proc(value: [3]f32) -> f32 {
     return value[0] * value[0] + value[2] * value[2]
 }
 
-leader :: proc(w: ^World) -> u16 {
+leader :: proc(w: ^World) -> r.Seat {
     for player, i in w.players {
         if player.connected {
-            return u16(i + 1)
+            return r.Seat(i)
         }
     }
 
-    return 0
+    return r.NO_SEAT
 }
 
 action_valid :: proc(a: Action) -> bool {
     return int(a.start) + int(a.name.length > 0) + int(a.restart_round > 0) == 1 && lb.name_valid(a.name)
 }
 
-action :: proc(w: ^World, seat: u16, a: Action, ctx: ^r.Step(Event)) -> bool {
-    if seat == 0 || seat > SEATS || !w.players[seat - 1].connected || !action_valid(a) {
+action :: proc(w: ^World, seat: r.Seat, a: Action, ctx: ^r.Step(Event)) -> bool {
+    if !w.players[seat].connected || !action_valid(a) {
         return false
     }
 
@@ -480,8 +504,8 @@ action :: proc(w: ^World, seat: u16, a: Action, ctx: ^r.Step(Event)) -> bool {
     }
 
     if a.name.length > 0 {
-        w.names[seat - 1] = a.name
-        w.players[seat - 1].named = true
+        w.names[seat] = a.name
+        w.players[seat].named = true
         return true
     }
 
@@ -519,7 +543,7 @@ reset_stride :: proc(player: ^Player) {
 
 // Keep the session/roster, but revoke all old body publication scopes. Build a
 // candidate first so an exhausted revision cannot partially reset the match.
-restart :: proc(w: ^World, seat: u16, round: u32, ctx: ^r.Step(Event)) -> bool {
+restart :: proc(w: ^World, seat: r.Seat, round: u32, ctx: ^r.Step(Event)) -> bool {
     if w.won == 0 ||
        round != w.round ||
        round == max(u32) ||
@@ -543,14 +567,20 @@ restart :: proc(w: ^World, seat: u16, round: u32, ctx: ^r.Step(Event)) -> bool {
     next := w^
 
     for &player, i in next.players {
-        if own.cut(&player.body, u16(i + 1), spawn(u16(i + 1)), ctx.tick, rules()) != .None {
+        if own.cut(&player.body, owner_id(r.Seat(i)), spawn(r.Seat(i)), ctx.tick, rules()) != .None {
             return false
         }
 
         reset_stride(&player)
     }
 
-    if own.cut(&next.ball, seat, own.Pose3{position = {8, 0.2, 4.5}, rotation = {0, 0, 0, 1}}, ctx.tick, rules()) !=
+    if own.cut(
+           &next.ball,
+           owner_id(seat),
+           own.Pose3{position = {8, 0.2, 4.5}, rotation = {0, 0, 0, 1}},
+           ctx.tick,
+           rules(),
+       ) !=
        .None {
         return false
     }

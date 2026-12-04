@@ -10,7 +10,7 @@ Each browser scenario creates a host, two players and an observer, rejects a bad
 invite, starts play and obtains a complete approved moving-ball backup. It publishes,
 hands off or SIGKILLs the host, checks exact checkpoint restoration and the first
 eligible momentum seed, then requires new kicks and a goal by the successor.
-The observer remains seat zero with its solver frozen and no succession archive.
+The observer stays without a seat, with its solver frozen and no succession archive.
 Observer rejoin and a fresh old-host browser recover credentials, names and seats.
 Old/new named chat, common full-world digests, publication in both epochs, actual
 RTC bytes, viewport resize, control rectangles and graphics traces are checked.

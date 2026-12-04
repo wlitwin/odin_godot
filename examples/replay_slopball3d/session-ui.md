@@ -8,7 +8,7 @@ winning score. Explicit `RS3_ROLE` launches retain the automatic fixture path.
 WASD moves on XZ and Space kicks with loft. Enter opens chat; Escape releases focus
 while preserving the draft. Typing suppresses movement and kick edges while the
 owned ball continues its normal solver/observation path. Chat is literal, including
-markup characters. Named observers retain seat zero. Tab shows authoritative names,
+markup characters. Named observers stay without a seat. Tab shows authoritative names,
 teams, score and measured ping; departed rows remain until reused.
 
 Leave freezes the bodies, resets their local driver/sample state and disables

@@ -14,13 +14,13 @@ completed_match :: proc() -> game.World {
         epoch  = 1,
         events = events[:],
     }
-    game.step(&w, {}, 7, 0, &ctx)
+    game.step(&w, {}, {0, 1, 2}, {}, &ctx)
     w.tick = 2
     w.left, w.won = 1, 1
     w.players[2].connected = false
     w.names[0], _ = lb.name("Captain")
     w.players[0].named = true
-    assert(own.offer(&w.ball, 2, 2, 60) == .None)
+    assert(own.offer(&w.ball, game.owner_id(1), 2, 60) == .None)
     return w
 }
 
@@ -35,7 +35,7 @@ restart_preserves_roster_and_revokes_all_previous_solver_scopes :: proc(t: ^test
         events = events[:],
     }
     testing.expect(t, game.state_valid(w))
-    testing.expect(t, game.action(&w, 1, {restart_round = 1}, &ctx))
+    testing.expect(t, game.action(&w, 0, {restart_round = 1}, &ctx))
     testing.expect(
         t,
         w.round == 2 &&
@@ -58,7 +58,7 @@ restart_preserves_roster_and_revokes_all_previous_solver_scopes :: proc(t: ^test
             t,
             player.body.key == before.players[i].body.key && player.body.revision > before.players[i].body.revision,
         )
-        testing.expect(t, reflect.equal(player.body.value, game.spawn(u16(i + 1))))
+        testing.expect(t, reflect.equal(player.body.value, game.spawn(r.Seat(i))))
         testing.expect_value(t, player.body.sequence, u64(0))
     }
 
@@ -66,7 +66,7 @@ restart_preserves_roster_and_revokes_all_previous_solver_scopes :: proc(t: ^test
         t,
         w.ball.revision > before.ball.pending.revision &&
         w.ball.pending.revision == 0 &&
-        w.ball.owner == 1 &&
+        w.ball.owner == game.owner_id(0) &&
         w.ball.sequence == 0,
     )
     controls: [game.SEATS]game.Control
@@ -80,7 +80,7 @@ restart_preserves_roster_and_revokes_all_previous_solver_scopes :: proc(t: ^test
         epoch  = 1,
         events = events[:],
     }
-    game.step(&w, controls, 0, 0, &ctx)
+    game.step(&w, controls, {}, {}, &ctx)
     testing.expect(t, reflect.equal(w.ball.value, ball) && reflect.equal(w.players[0].body.value, player))
     testing.expect_value(t, w.rejected, u32(2))
     testing.expect(t, game.state_valid(w))
@@ -90,16 +90,16 @@ restart_preserves_roster_and_revokes_all_previous_solver_scopes :: proc(t: ^test
 restart_is_atomic_and_rejects_stale_or_unqualified_requests :: proc(t: ^testing.T) {
     for kind in 0 ..< 7 {
         w := completed_match()
-        seat: u16 = 1
+        seat: r.Seat = 0
         a := game.Action {
             restart_round = 1,
         }
 
         switch kind {
         case 0:
-            seat = 2
+            seat = 1
         case 1:
-            seat = 0
+            seat = 3 // never joined
         case 2:
             w.players[1].connected = false
         case 3:
@@ -131,10 +131,10 @@ restart_correction_replays_to_fresh_execution_with_round_scoped_events :: proc(t
     w := completed_match()
 
     step := proc(w: ^game.World, a: game.Action, ctx: ^r.Step(game.Event)) {
-        game.step(w, {}, 0, 0, ctx)
+        game.step(w, {}, {}, {}, ctx)
 
         if game.action_valid(a) {
-            game.action(w, 1, a, ctx)
+            game.action(w, 0, a, ctx)
         }
     }
 

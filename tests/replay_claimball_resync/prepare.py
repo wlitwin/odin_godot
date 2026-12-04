@@ -21,7 +21,7 @@ trace_maybe_refresh :: proc(self:^ReplayClaimball) {
    e:=item.occurrence.value
    if item.begun || e.kind!=.Gameplay || e.value.kind!=.Kick {continue}
    t.requested=true
-   gd.print(fmt.tprintf("RCB_TRACE_REFRESH target=%d seat=%d serial=%d confirmed=%d watched=%d",batch.tick,e.seat,c.serial,c.journal.confirmed,c.journal.watch_tick))
+   gd.print(fmt.tprintf("RCB_TRACE_REFRESH target=%d seat=%d serial=%d confirmed=%d watched=%d",batch.tick,r.seat_number(e.seat),c.serial,c.journal.confirmed,c.journal.watch_tick))
    tape.mark(&t.log,3,batch.tick)
    trace.request_refresh(c)
    return
@@ -29,7 +29,7 @@ trace_maybe_refresh :: proc(self:^ReplayClaimball) {
  }
 }
 '''
-s=s.replace('import gd "godot:godot"','import gd "godot:godot"\nimport net "godot:replay/net"');p.write_text(s)
+patch(r'^import gd "godot:godot"$','import gd "godot:godot"\\nimport r "godot:replay"\\nimport net "godot:replay/net"','refresh imports');p.write_text(s)
 manifest=json.loads((out/'prepared.json').read_text());manifest['scripts/observer_trace.odin']=hashlib.sha256(p.read_bytes()).hexdigest()
 (out/'prepared.json').write_text(json.dumps(manifest,indent=2)+'\n')
 shutil.copy2(root/'tests/replay_claimball_resync/prepare.py',out/'prepare-resync.py')

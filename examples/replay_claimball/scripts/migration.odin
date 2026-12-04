@@ -205,7 +205,10 @@ observe_room :: proc(self: ^ReplayClaimball) {
         probe.exact = found && probe.point == self.room.lease.view.recovered && reflect.equal(frame, probe.frame)
         probe.moving = probe.exact && moving_pitch(frame.state)
         probe.complete =
-            probe.exact && game.state_valid(frame.state) && frame.state.group_seat == 0 && !frame.state.outside.valid
+            probe.exact &&
+            game.state_valid(frame.state) &&
+            frame.state.group_seat == r.NO_SEAT &&
+            !frame.state.outside.valid
         gd.print(
             fmt.tprintf(
                 "RCB_PITCH_RESTORED exact=%v moving=%v complete=%v tick=%d left=%d right=%d vx=%.6f vy=%.6f",
@@ -285,7 +288,7 @@ replay_claimball_recovery_probe :: proc(self: ^ReplayClaimball, key: string) -> 
         return gd.Int(
             p.point.archive.sequence != 0 &&
             game.state_valid(p.frame.state) &&
-            p.frame.state.group_seat == 0 &&
+            p.frame.state.group_seat == r.NO_SEAT &&
             !p.frame.state.outside.valid,
         )
     case "restored_score":

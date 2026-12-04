@@ -12,8 +12,8 @@ import game "../../examples/replay_speedball/shared/pitch"
 ready_world :: proc() -> game.World {
     w := game.initial(goals_to = 1)
     ctx := r.Step(game.Event){}
+    game.reset_player(&w, 0, &ctx)
     game.reset_player(&w, 1, &ctx)
-    game.reset_player(&w, 2, &ctx)
     w.started, w.ball.hold = true, 0
     return w
 }
@@ -36,17 +36,21 @@ motion_bounce_speed_cap_and_goal_crossing_match_authored_order :: proc(t: ^testi
         epoch  = 1,
         events = storage[:],
     }
-    game.step(&w, {}, 0, 0, &ctx)
+    game.step(&w, {}, {}, {}, &ctx)
     testing.expect_value(t, w.ball.motion.position[0], f32(620))
     testing.expect(t, math.abs(w.ball.motion.velocity[0] + 4.95) < 0.00001)
     testing.expect_value(t, w.score.left, u8(0)) // crossing is judged on the next tick
     ctx.tick, ctx.count = 2, 0
-    game.step(&w, {}, 0, 0, &ctx)
+    game.step(&w, {}, {}, {}, &ctx)
     testing.expect_value(t, w.score.left, u8(1))
     testing.expect_value(t, w.score.winner, u8(1))
     testing.expect_value(t, w.ball.motion.position, game.CENTER)
     testing.expect_value(t, w.ball.hold, game.KICKOFF_HOLD)
     testing.expect_value(t, ctx.count, 1)
+    // A goal belongs to no seat, so every recipient sees it.
+    testing.expect_value(t, storage[0].value.kind, game.Event_Kind.Goal)
+    testing.expect_value(t, storage[0].value.seat, r.NO_SEAT)
+    testing.expect_value(t, game.model().event_owner(storage[0].value), r.NO_SEAT)
 }
 
 @(test)
@@ -61,24 +65,33 @@ simultaneous_opposed_kicks_share_one_world_and_exact_cooldown :: proc(t: ^testin
         epoch  = 1,
         events = storage[:],
     }
-    game.step(&w, input, 0, 0, &ctx)
+    game.step(&w, input, {}, {}, &ctx)
     testing.expect_value(t, w.kicks, u32(2))
     testing.expect_value(t, w.ball.motion.velocity, [2]f32{})
     testing.expect_value(t, ctx.count, 2)
 
+    // Each kick names its seat and uses that seat's event source (seat + 1,
+    // never the reserved 0); the kicker owns the event.
+    for event, i in storage[:2] {
+        seat := r.Seat(i)
+        testing.expect_value(t, event.value.seat, seat)
+        testing.expect_value(t, event.id.source, r.seat_source(seat))
+        testing.expect_value(t, game.model().event_owner(event.value), seat)
+    }
+
     for tick in 2 ..= 20 {
         ctx.tick, ctx.count = u64(tick), 0
-        game.step(&w, input, 0, 0, &ctx)
+        game.step(&w, input, {}, {}, &ctx)
     }
 
     testing.expect_value(t, w.kicks, u32(2))
     ctx.tick, ctx.count = 21, 0
-    game.step(&w, input, 0, 0, &ctx)
+    game.step(&w, input, {}, {}, &ctx)
     testing.expect_value(t, w.kicks, u32(4))
 }
 
 local_step :: proc(w: ^game.World, c: [game.SEATS]game.Controls, ctx: ^r.Step(game.Event)) {
-    game.step(w, c, 0, 0, ctx)
+    game.step(w, c, {}, {}, ctx)
 }
 
 @(test)
@@ -118,12 +131,12 @@ spike_uses_authoritative_reach_and_two_queued_commands_settle_once :: proc(t: ^t
     w := ready_world()
     w.players[0].motion.position = {100, 100}
     ctx := r.Step(game.Event){}
-    testing.expect(t, !game.spike(&w, 1, {spike = true}, &ctx))
+    testing.expect(t, !game.spike(&w, 0, {spike = true}, &ctx))
     testing.expect_value(t, w.spikes, u32(0))
     s: net.Server(game.World, game.Controls, game.Action, game.Event, game.SEATS)
     defer net.server_destroy(&s)
     w.players[0].motion.position = {350, 180}
-    net.server_init(&s, r.Frame(game.World){state = w}, game.model(), {}, local_seat = 1)
+    net.server_init(&s, r.Frame(game.World){state = w}, game.model(), {}, host_seat = 0)
     // Consume the initial fresh-seat join, then install a local reference frame
     // with authored positions for the command range scenario.
     net.server_step(&s)
@@ -160,20 +173,43 @@ manual_pitch_waits_for_host_and_profiles_follow_the_issuing_seat :: proc(t: ^tes
     ctx := r.Step(game.Event) {
         tick = 1,
     }
-    game.step(&w, {}, 3, 0, &ctx)
+    game.step(&w, {}, {0, 1}, {}, &ctx)
     testing.expect(t, !w.started)
     before := w
-    testing.expect(t, !game.action(&w, 2, {start = true}, &ctx))
+    testing.expect(t, !game.action(&w, 1, {start = true}, &ctx))
     testing.expect(t, reflect.equal(w, before))
-    testing.expect(t, game.action(&w, 1, {name = {bytes = {0 = 'A'}, length = 1}}, &ctx))
-    testing.expect(t, game.action(&w, 2, {name = {bytes = {0 = 'B'}, length = 1}}, &ctx))
+    testing.expect(t, game.action(&w, 0, {name = {bytes = {0 = 'A'}, length = 1}}, &ctx))
+    testing.expect(t, game.action(&w, 1, {name = {bytes = {0 = 'B'}, length = 1}}, &ctx))
     testing.expect_value(t, w.names[0].bytes[0], u8('A'))
     testing.expect_value(t, w.names[1].bytes[0], u8('B'))
-    testing.expect(t, game.action(&w, 1, {start = true}, &ctx))
+    testing.expect(t, game.action(&w, 0, {start = true}, &ctx))
     testing.expect(t, w.started)
-    testing.expect(t, !game.action(&w, 1, {start = true}, &ctx))
+    testing.expect(t, !game.action(&w, 0, {start = true}, &ctx))
     testing.expect(t, !game.action_valid({start = true, spike = true}))
     testing.expect(t, game.state_valid(w))
+}
+
+@(test)
+kickoff_lineup_alternates_teams_and_a_dedicated_pitch_starts_one_place_later :: proc(t: ^testing.T) {
+    // Per seat, for a player host's pitch and then a dedicated one.
+    spots := [2][game.SEATS][2]f32 {
+        {{440, 260}, {200, 260}, {440, 100}, {200, 100}},
+        {{200, 260}, {440, 100}, {200, 100}, {440, 260}},
+    }
+    teams := [2][game.SEATS]u8{{1, 2, 1, 2}, {2, 1, 2, 1}}
+    ctx := r.Step(game.Event){}
+
+    for dedicated, i in ([2]bool{false, true}) {
+        w := game.initial(dedicated = dedicated)
+
+        for seat in r.Seat(0) ..< game.SEATS {
+            game.reset_player(&w, seat, &ctx)
+            testing.expect_value(t, w.players[seat].motion.position, spots[i][seat])
+            testing.expect_value(t, w.players[seat].team, teams[i][seat])
+        }
+
+        testing.expect(t, game.state_valid(w))
+    }
 }
 
 @(test)
@@ -182,17 +218,17 @@ manual_match_leadership_survives_handoff_and_follows_roster_loss :: proc(t: ^tes
     ctx := r.Step(game.Event) {
         tick = 1,
     }
-    game.step(&w, {}, 7, 0, &ctx)
-    testing.expect_value(t, game.leader(w), u16(1))
+    game.step(&w, {}, {0, 1, 2}, {}, &ctx)
+    testing.expect_value(t, game.leader(w), r.Seat(0))
     // Network authority replacement does not mutate the game roster or leader.
     before := w
-    testing.expect(t, !game.action(&w, 2, {start = true}, &ctx))
+    testing.expect(t, !game.action(&w, 1, {start = true}, &ctx))
     testing.expect(t, reflect.equal(w, before))
     ctx.tick = 2
-    game.step(&w, {}, 0, 1, &ctx)
-    testing.expect_value(t, game.leader(w), u16(2))
-    testing.expect(t, !game.action(&w, 3, {start = true}, &ctx))
-    testing.expect(t, game.action(&w, 2, {start = true}, &ctx))
+    game.step(&w, {}, {}, {0}, &ctx)
+    testing.expect_value(t, game.leader(w), r.Seat(1))
+    testing.expect(t, !game.action(&w, 2, {start = true}, &ctx))
+    testing.expect(t, game.action(&w, 1, {start = true}, &ctx))
     testing.expect(t, w.started && game.state_valid(w))
 }
 
@@ -211,7 +247,7 @@ restart_is_leader_scoped_preserves_roster_and_rejects_stale_rounds :: proc(t: ^t
     w.players[1].connected = false
     w.players[1].kick_cd = 10
     before := w
-    testing.expect(t, !game.action(&w, 1, {restart_round = 1}, &ctx))
+    testing.expect(t, !game.action(&w, 0, {restart_round = 1}, &ctx))
     testing.expect(t, reflect.equal(w, before))
     w.score = {
         left   = 1,
@@ -220,10 +256,10 @@ restart_is_leader_scoped_preserves_roster_and_rejects_stale_rounds :: proc(t: ^t
     w.ball.reset = 1
     w.kicks, w.spikes, w.contacts = 5, 2, 9
     before = w
-    testing.expect(t, !game.action(&w, 2, {restart_round = 1}, &ctx))
+    testing.expect(t, !game.action(&w, 1, {restart_round = 1}, &ctx))
     testing.expect(t, reflect.equal(w, before))
     testing.expect(t, !game.action_valid({start = true, restart_round = 1}))
-    testing.expect(t, game.action(&w, 1, {restart_round = 1}, &ctx))
+    testing.expect(t, game.action(&w, 0, {restart_round = 1}, &ctx))
     testing.expect(t, game.state_valid(w))
     testing.expect_value(t, w.round, u32(2))
     testing.expect_value(t, w.clock, u64(100))
@@ -240,18 +276,18 @@ restart_is_leader_scoped_preserves_roster_and_rejects_stale_rounds :: proc(t: ^t
     }
     w.ball.reset = 1
     before = w
-    testing.expect(t, !game.action(&w, 1, {restart_round = 1}, &ctx))
+    testing.expect(t, !game.action(&w, 0, {restart_round = 1}, &ctx))
     testing.expect(t, reflect.equal(w, before))
     w.min_players = 2
-    testing.expect(t, !game.action(&w, 1, {restart_round = 2}, &ctx))
+    testing.expect(t, !game.action(&w, 0, {restart_round = 2}, &ctx))
     w.min_players = 1
     w.round = max(u32)
-    testing.expect(t, !game.action(&w, 1, {restart_round = max(u32)}, &ctx))
+    testing.expect(t, !game.action(&w, 0, {restart_round = max(u32)}, &ctx))
 }
 
 restart_step :: proc(w: ^game.World, a: game.Action, ctx: ^r.Step(game.Event)) {
-    game.action(w, 1, a, ctx)
-    game.step(w, {}, 0, 0, ctx)
+    game.action(w, 0, a, ctx)
+    game.step(w, {}, {}, {}, ctx)
 }
 
 @(test)

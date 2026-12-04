@@ -27,9 +27,9 @@ This tests local trusted WSS recovery; public deployment and broader failure/phy
 coverage remain separate requirements.
 
 
-The runner executes both original-creator and trusted-seat-two restoration.
+The runner executes both original-creator and trusted-second-seat restoration.
 Use `RSL_RESTORE_OWNER=host` or `striker` with the execute helper to select one case.
-In the latter, the creator remains absent until seat two restores the published
-world and solver momentum, then rejoins seat one. Continued publication is checked
+In the latter, the creator remains absent until the second seat restores the published
+world and solver momentum, then rejoins the first seat. Continued publication is checked
 against the selected authority seat and publisher; the new authority must kick and
 score for its own team. Guest publication remains refused.

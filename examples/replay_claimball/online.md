@@ -21,7 +21,7 @@ name and Party records use the existing IndexedDB adapters. Explicit test tokens
 bots and `RCB_PERSIST=0` retain their documented profile bypass behavior.
 
 The creator invites up to three trusted peers. An invite explicitly permits friends
-to host and keep the match running. Watch only selects seat zero and disables
+to host and keep the match running. Watch only joins without a seat and disables
 checkpoint acceptance for that session. Observers cannot issue player actions;
 the fixture verifies their role before and after migration/rejoin. Invite admission
 and later credential-based rejoin remain distinct operations.

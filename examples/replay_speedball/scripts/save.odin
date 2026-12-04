@@ -103,24 +103,32 @@ restore_pitch :: proc(self: ^ReplaySpeedball, cp: ^game.Checkpoint, opts: rgd.Se
         return .Invalid_Checkpoint
     }
 
-    seat, found := net.checkpoint_seat(cp, opts.token)
+    resume := net.Resume_Options {
+        epoch = cp.header.epoch + 1,
+    }
 
+    // The checkpoint header numbers the saving host's seat from 1, 0 for a
+    // dedicated server.
     if opts.role == .Server {
         if cp.header.local_seat != 0 {
             ui_notice(self, "This match was saved by a player host.")
             return .Invalid_Input
         }
+    } else {
+        seat, found := net.checkpoint_seat(cp, opts.token)
 
-        seat = 0
-    } else if !found || seat != cp.header.local_seat {
-        ui_notice(self, "Use the host profile that saved this match.")
-        return .Invalid_Input
+        if !found || r.seat_number(seat) != int(cp.header.local_seat) {
+            ui_notice(self, "Use the host profile that saved this match.")
+            return .Invalid_Input
+        }
+
+        resume.host_seat = seat
     }
 
     self.session = &self.standalone
     // File resume retires accepted-but-unexecuted commands and disconnected peers.
     // Room migration has its own coordinator-controlled preservation policy.
-    err := rgd.session_resume(self.session, cp, game.model(), opts, {epoch = cp.header.epoch + 1, local_seat = seat})
+    err := rgd.session_resume(self.session, cp, game.model(), opts, resume)
 
     if err != .None {
         ui_notice(self, "Could not start the saved match. Check the host port.")

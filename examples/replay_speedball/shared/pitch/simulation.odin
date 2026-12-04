@@ -3,25 +3,24 @@ package pitch
 import r "godot:replay"
 import p "godot:replay/play"
 
-step :: proc(w: ^World, controls: [SEATS]Controls, joins, leaves: u64, ctx: ^r.Step(Event)) {
+step :: proc(w: ^World, controls: [SEATS]Controls, joins, leaves: r.Seats, ctx: ^r.Step(Event)) {
     w.clock = ctx.tick
+
+    for seat in leaves {
+        w.players[seat].connected = false
+    }
+
+    for seat in joins {
+        if !w.players[seat].initialized {
+            reset_player(w, seat, ctx)
+        }
+
+        w.players[seat].connected = true
+    }
+
     connected := 0
 
-    for &player, i in w.players {
-        bit := u64(1) << uint(i)
-
-        if leaves & bit != 0 {
-            player.connected = false
-        }
-
-        if joins & bit != 0 {
-            if !player.initialized {
-                reset_player(w, u16(i + 1), ctx)
-            }
-
-            player.connected = true
-        }
-
+    for player in w.players {
         if player.connected {
             connected += 1
         }
@@ -85,13 +84,14 @@ step :: proc(w: ^World, controls: [SEATS]Controls, joins, leaves: u64, ctx: ^r.S
                 w.ball.motion.velocity += aim * KICK_POWER
                 player.kick_cd = KICK_CD
                 w.kicks += 1
+                seat := r.Seat(i)
                 r.emit(
                     ctx,
-                    u64(i + 1),
+                    r.seat_source(seat),
                     1,
                     Event {
                         kind = .Kick,
-                        seat = u8(i + 1),
+                        seat = seat,
                         position = w.ball.motion.position,
                         velocity = w.ball.motion.velocity,
                     },
@@ -150,17 +150,17 @@ ball_tick :: proc(w: ^World, ctx: ^r.Step(Event)) {
             position = CENTER,
         }, KICKOFF_HOLD
     b.reset += 1
-    r.emit(ctx, 100, 1, Event{kind = .Goal, team = team, position = position, score = w.score})
+    r.emit(ctx, 100, 1, Event{kind = .Goal, seat = r.NO_SEAT, team = team, position = position, score = w.score})
 }
 
 // Intent-only command: the authority/prediction reads this seat's world position.
 // Callers cannot substitute an arbitrary origin for the reach predicate.
-spike :: proc(w: ^World, seat: u16, action: Action, ctx: ^r.Step(Event)) -> bool {
+spike :: proc(w: ^World, seat: r.Seat, action: Action, ctx: ^r.Step(Event)) -> bool {
     if !action.spike || !w.started || w.score.winner != 0 || w.ball.hold > 0 {
         return false
     }
 
-    player := w.players[seat - 1]
+    player := w.players[seat]
 
     if !player.connected {
         return false
@@ -182,9 +182,9 @@ spike :: proc(w: ^World, seat: u16, action: Action, ctx: ^r.Step(Event)) -> bool
     w.spikes += 1
     r.emit(
         ctx,
-        u64(seat),
+        r.seat_source(seat),
         2,
-        Event{kind = .Spike, seat = u8(seat), position = w.ball.motion.position, velocity = w.ball.motion.velocity},
+        Event{kind = .Spike, seat = seat, position = w.ball.motion.position, velocity = w.ball.motion.velocity},
     )
     return true
 }

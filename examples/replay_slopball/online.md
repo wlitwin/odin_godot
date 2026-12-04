@@ -39,8 +39,8 @@ use the shared IndexedDB adapters. Credentials are distinct from game state.
 Rejoin recent uses a stored credential, preserving the member while obtaining a
 new process incarnation. Personal name and identity survive a browser restart.
 
-The invite admits up to three trusted peers who may host. Watch only selects
-seat zero and disables succession-checkpoint acceptance in that session. Observers
+The invite admits up to three trusted peers who may host. Watch only joins
+without a seat and disables succession-checkpoint acceptance in that session. Observers
 keep their ball solver frozen and cannot submit player actions. Handoff becomes
 available when the authority has an eligible successor.
 
@@ -111,8 +111,8 @@ kick/goal, returning named players/observer, new chat and renewed publication.
 
 See [shutdown-recovery results and limitations](../../docs/replay/results/slopball-party-restore-2026-09-14/README.md).
 
-The restore gates also cover a trusted player in seat two restoring before the
-creator returns. The creator subsequently reclaims seat one; the new authority can
+The restore gates also cover a trusted player in the second seat restoring before
+the creator returns. The creator subsequently reclaims the first seat; the new authority can
 continue play and publish a replacement checkpoint under its own identity.
 
 See [the expanded recovery matrix and its limits](../../docs/replay/results/owner-streamed-party-restore-2026-09-14/README.md).

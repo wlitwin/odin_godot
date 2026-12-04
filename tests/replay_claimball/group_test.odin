@@ -16,11 +16,11 @@ projection_removes_remote_simulation_but_keeps_timestamped_boundary_values :: pr
         epoch  = 1,
         events = storage[:],
     }
+    game.reset_player(&w, 0, &ctx)
     game.reset_player(&w, 1, &ctx)
-    game.reset_player(&w, 2, &ctx)
     w.started, w.clock, w.ball.hold = true, 20, 0
-    projected := game.project(r.Frame(game.World){20, w}, 1)
-    testing.expect(t, game.group_valid(projected, 1))
+    projected := game.project(r.Frame(game.World){20, w}, 0)
+    testing.expect(t, game.group_valid(projected, 0))
     testing.expect(t, !game.state_valid(projected)) // cannot masquerade as a complete authority world
     testing.expect_value(t, projected.players[1], game.Player{})
     testing.expect_value(t, projected.outside.tick, u64(20))
@@ -28,11 +28,11 @@ projection_removes_remote_simulation_but_keeps_timestamped_boundary_values :: pr
     input: [game.SEATS]game.Controls
     input[0].move[0], input[1].move[0] = 1, -1
     ctx.tick = 21
-    game.step(&projected, input, 0, 0, &ctx)
+    game.step(&projected, input, {}, {}, &ctx)
     testing.expect(t, projected.players[0].motion.position != w.players[0].motion.position)
     testing.expect_value(t, projected.players[1], game.Player{})
     testing.expect(t, reflect.equal(projected.outside.value[1], w.players[1]))
-    testing.expect(t, game.group_valid(projected, 1))
+    testing.expect(t, game.group_valid(projected, 0))
 }
 
 @(test)

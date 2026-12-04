@@ -257,8 +257,8 @@ replay_slopball_process :: proc(self: ^ReplaySlopball, dt: f64) {
     seat := rgd.session_seat(self.session)
     physics_frame := gd.engine_get_physics_frames(gd.singleton_engine())
 
-    if seat != 0 && self.have_world {
-        control.player, _ = scenegd.body2_sample(&self.bodies[seat - 1], physics_frame)
+    if seat != r.NO_SEAT && self.have_world {
+        control.player, _ = scenegd.body2_sample(&self.bodies[seat], physics_frame)
         control.ball, _ = scenegd.body2_sample(&self.bodies[game.SEATS], physics_frame)
     }
 
@@ -339,7 +339,7 @@ replay_slopball_process :: proc(self: ^ReplaySlopball, dt: f64) {
             if err := scenegd.body2_sync(
                 &body,
                 state,
-                seat,
+                game.owner_id(seat),
                 self.session.authority ? self.session.server.cfg.epoch : self.session.client.cfg.epoch,
                 frame.tick,
                 eligible,
@@ -442,7 +442,7 @@ replay_slopball_process :: proc(self: ^ReplaySlopball, dt: f64) {
         gd.print(
             fmt.tprintf(
                 "RSL_RESULT seat=%d tick=%d owner=%d revision=%d left=%d right=%d won=%d x=%.3f y=%.3f handoffs=%d kicks=%d previews=%d goals=%d",
-                seat,
+                r.seat_number(seat),
                 frame.tick,
                 frame.state.ball.owner,
                 frame.state.ball.revision,
@@ -473,11 +473,11 @@ replay_slopball_physics_process :: proc(self: ^ReplaySlopball, dt: f64) {
     self.kick_left = max(0, self.kick_left - dt)
     seat := rgd.session_seat(self.session)
 
-    if seat == 0 || !self.world.started || !self.world.players[seat - 1].connected {
+    if seat == r.NO_SEAT || !self.world.started || !self.world.players[seat].connected {
         return
     }
 
-    actor, ball := &self.bodies[seat - 1], &self.bodies[game.SEATS]
+    actor, ball := &self.bodies[seat], &self.bodies[game.SEATS]
 
     if !scenegd.body2_simulating(actor) {
         return

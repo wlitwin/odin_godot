@@ -40,7 +40,7 @@ overridden by `RS3_ROOMS_DB`. Browser identity/name/credentials use the shared
 IndexedDB adapters. Rejoin uses the stored Party credential and a new process
 incarnation, preserving the member independently of personal preferences.
 
-Invites admit up to three trusted peers who may host. Watch only selects seat zero,
+Invites admit up to three trusted peers who may host. Watch only joins without a seat,
 disables succession-checkpoint acceptance, and keeps the observer's ball solver
 frozen. Handoff is available when the authority has an eligible successor.
 

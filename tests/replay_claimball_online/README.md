@@ -13,7 +13,7 @@ The browser case creates one host, two players and an observer from an invite;
 rejects a malformed invite; starts real play; waits for a complete moving/scored
 backup; publishes; hands off or SIGKILLs the host; and verifies exact promotion.
 It issues two new spikes, rejoins the observer, opens a fresh host browser with its
-retained profile, rejoins seat one, checks old/new named chat and common full-world
+retained profile, rejoins the first seat, checks old/new named chat and common full-world
 hashes, and publishes revision two. Actual RTC byte counters and graphics-buffer
 traces are checked. Both clients retain one predicted avatar, the observer zero.
 Party publication must not create browser-local game-save slots.

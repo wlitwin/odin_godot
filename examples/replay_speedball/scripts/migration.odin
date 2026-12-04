@@ -166,11 +166,11 @@ observe_room :: proc(self: ^ReplaySpeedball) {
             frame, ok := rgd.session_authority_state(self.session)
 
             if ok {
-                self.ui.joined = 0
+                self.ui.joined = {}
 
                 for player, i in frame.state.players {
                     if player.connected && player.named {
-                        self.ui.joined |= u64(1) << uint(i)
+                        self.ui.joined += {r.Seat(i)}
                     }
                 }
 

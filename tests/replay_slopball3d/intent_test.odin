@@ -14,16 +14,16 @@ intent_setup :: proc() -> game.World {
         tick   = 1,
         events = events[:],
     }
-    game.step(&w, {}, 3, 0, &ctx)
+    game.step(&w, {}, {0, 1}, {}, &ctx)
     pose := w.players[1].body.value
     pose.position = {8.1, 0, 4.5}
-    assert(own.cut(&w.players[1].body, 2, pose, 99, game.rules()) == .None)
+    assert(own.cut(&w.players[1].body, game.owner_id(1), pose, 99, game.rules()) == .None)
     ctx = {
         epoch  = 1,
         tick   = 100,
         events = events[:],
     }
-    game.step(&w, {}, 0, 0, &ctx)
+    game.step(&w, {}, {}, {}, &ctx)
     return w
 }
 
@@ -36,7 +36,7 @@ intent_step :: proc(w: ^game.World, tick: u64, c: game.Control = {}, epoch: u64 
     }
     controls: [game.SEATS]game.Control
     controls[1] = c
-    game.step(w, controls, 0, 0, &ctx)
+    game.step(w, controls, {}, {}, &ctx)
     assert(ctx.error == .None && game.state_valid(w^))
 }
 
@@ -59,7 +59,7 @@ accepted_displacement_claims_without_a_requested_input_bit :: proc(t: ^testing.T
     pose := w.players[1].body.value
     pose.position[0] += 0.02
     intent_step(&w, 101, {player = {own.scope(w.players[1].body), 1, 1, pose}})
-    testing.expect_value(t, w.ball.pending.owner, u16(2))
+    testing.expect_value(t, w.ball.pending.owner, game.owner_id(1))
     testing.expect(t, w.ball.pending.revision > 0)
 }
 
@@ -76,7 +76,7 @@ cooldown_keeps_the_previous_arbitration_position_until_sampling_resumes :: proc(
     }
 
     intent_step(&w, 104)
-    testing.expect_value(t, w.ball.pending.owner, u16(2))
+    testing.expect_value(t, w.ball.pending.owner, game.owner_id(1))
 }
 
 @(test)
@@ -84,7 +84,7 @@ duplicate_and_conflicting_samples_do_not_sustain_a_moving_ball_challenge :: proc
     w := intent_setup()
     ball := w.ball.value
     ball.linear[0] = 2
-    testing.expect_value(t, own.cut(&w.ball, 1, ball, 100, game.rules()), own.Error.None)
+    testing.expect_value(t, own.cut(&w.ball, game.owner_id(0), ball, 100, game.rules()), own.Error.None)
     pose := w.players[1].body.value
     pose.position[0] += 0.02
     c := game.Control {
@@ -92,7 +92,7 @@ duplicate_and_conflicting_samples_do_not_sustain_a_moving_ball_challenge :: proc
         player = {own.scope(w.players[1].body), 1, 1, pose},
     }
     intent_step(&w, 101, c)
-    testing.expect_value(t, w.challenger, u16(2))
+    testing.expect_value(t, w.challenger, game.owner_id(1))
     testing.expect_value(t, w.ball.pending.revision, u64(0))
 
     for tick in u64(102) ..< 110 {
@@ -125,7 +125,11 @@ scope_changes_and_rejoin_do_not_create_phantom_stride :: proc(t: ^testing.T) {
         pose.position[0] += 0.02
 
         if mode == 0 {
-            testing.expect_value(t, own.cut(&w.players[1].body, 2, pose, 101, game.rules()), own.Error.None)
+            testing.expect_value(
+                t,
+                own.cut(&w.players[1].body, game.owner_id(1), pose, 101, game.rules()),
+                own.Error.None,
+            )
             intent_step(&w, 102, {intent = {1, 0}})
         } else {
             w.grant_after = 103
@@ -140,7 +144,7 @@ scope_changes_and_rejoin_do_not_create_phantom_stride :: proc(t: ^testing.T) {
                     tick   = 103,
                     events = events[:],
                 }
-                game.step(&w, {}, 2, 0, &ctx)
+                game.step(&w, {}, {1}, {}, &ctx)
             }
         }
 
@@ -169,7 +173,7 @@ canonical_world_roundtrip_preserves_the_pending_stride_baseline :: proc(t: ^test
     intent_step(&w, 103)
     intent_step(&restored, 103)
     testing.expect(t, reflect.equal(w, restored))
-    testing.expect_value(t, restored.ball.pending.owner, u16(2))
+    testing.expect_value(t, restored.ball.pending.owner, game.owner_id(1))
 }
 
 @(test)
@@ -179,5 +183,5 @@ diagonal_stride_uses_the_original_sum_of_absolute_axis_distances :: proc(t: ^tes
     pose.position[0] += 0.008
     pose.position[2] += 0.008
     intent_step(&w, 101, {player = {own.scope(w.players[1].body), 1, 1, pose}})
-    testing.expect_value(t, w.ball.pending.owner, u16(2))
+    testing.expect_value(t, w.ball.pending.owner, game.owner_id(1))
 }

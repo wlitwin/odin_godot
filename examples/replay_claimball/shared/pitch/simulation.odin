@@ -3,25 +3,24 @@ package claimball_pitch
 import r "godot:replay"
 import p "godot:replay/play"
 
-step :: proc(w: ^World, controls: [SEATS]Controls, joins, leaves: u64, ctx: ^r.Step(Event)) {
+step :: proc(w: ^World, controls: [SEATS]Controls, joins, leaves: r.Seats, ctx: ^r.Step(Event)) {
     w.clock = ctx.tick
+
+    for seat in leaves {
+        w.players[seat].connected = false
+    }
+
+    for seat in joins {
+        if !w.players[seat].initialized {
+            reset_player(w, seat, ctx)
+        }
+
+        w.players[seat].connected = true
+    }
+
     connected := 0
 
-    for &player, i in w.players {
-        bit := u64(1) << uint(i)
-
-        if leaves & bit != 0 {
-            player.connected = false
-        }
-
-        if joins & bit != 0 {
-            if !player.initialized {
-                reset_player(w, u16(i + 1), ctx)
-            }
-
-            player.connected = true
-        }
-
+    for player in w.players {
         if player.connected {
             connected += 1
         }
@@ -85,14 +84,15 @@ step :: proc(w: ^World, controls: [SEATS]Controls, joins, leaves: u64, ctx: ^r.S
                 w.ball.motion.velocity += aim * KICK_POWER
                 player.kick_cd = KICK_CD
                 w.kicks += 1
+                seat := r.Seat(i)
                 r.emit(
                     ctx,
-                    event_source(w.round, u32(i + 1)),
+                    event_source(w.round, r.seat_source(seat)),
                     1,
                     Event {
                         round = w.round,
                         kind = .Kick,
-                        seat = u8(i + 1),
+                        seat = seat,
                         position = w.ball.motion.position,
                         velocity = w.ball.motion.velocity,
                     },
@@ -155,18 +155,18 @@ ball_tick :: proc(w: ^World, ctx: ^r.Step(Event)) {
         ctx,
         event_source(w.round, 100),
         1,
-        Event{round = w.round, kind = .Goal, team = team, position = position, score = w.score},
+        Event{round = w.round, kind = .Goal, seat = r.NO_SEAT, team = team, position = position, score = w.score},
     )
 }
 
 // Intent-only command: the authority/prediction reads this seat's world position.
 // Callers cannot substitute an arbitrary origin for the reach predicate.
-spike :: proc(w: ^World, seat: u16, action: Action, ctx: ^r.Step(Event)) -> bool {
+spike :: proc(w: ^World, seat: r.Seat, action: Action, ctx: ^r.Step(Event)) -> bool {
     if !action.spike || !w.started || w.score.winner != 0 || w.ball.hold > 0 {
         return false
     }
 
-    player := w.players[seat - 1]
+    player := w.players[seat]
 
     if !player.connected {
         return false
@@ -188,12 +188,12 @@ spike :: proc(w: ^World, seat: u16, action: Action, ctx: ^r.Step(Event)) -> bool
     w.spikes += 1
     r.emit(
         ctx,
-        event_source(w.round, u32(seat)),
+        event_source(w.round, r.seat_source(seat)),
         2,
         Event {
             round = w.round,
             kind = .Spike,
-            seat = u8(seat),
+            seat = seat,
             position = w.ball.motion.position,
             velocity = w.ball.motion.velocity,
         },
@@ -203,6 +203,7 @@ spike :: proc(w: ^World, seat: u16, action: Action, ctx: ^r.Step(Event)) -> bool
 
 // A player/ball starts a new presentation lifetime in each match. A correction
 // at the same tick must cancel the old-round occurrence and begin the new one.
-event_source :: proc(round, actor: u32) -> u64 {
-    return u64(round) << 32 | u64(actor)
+// A player's actor is its seat's event source; the ball's is 100.
+event_source :: proc(round: u32, actor: u64) -> u64 {
+    return u64(round) << 32 | actor
 }

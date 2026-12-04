@@ -1,6 +1,7 @@
 package main
 import "core:fmt"
 import "core:os"
+import r "godot:replay"
 import db "godot:replay/provision/sqlite"
 import p "godot:replay/provision"
 import net "godot:replay/net"
@@ -24,7 +25,7 @@ main :: proc() {
     defer net.checkpoint_destroy(&cp)
     assert(net.checkpoint_decode(&cp, saved.bytes, game.model(), game.CONTENT) == .None)
     w := &cp.frame.state
-    assert(game.state_valid(w^) && w.group_seat == 0 && !w.outside.valid && w.started)
+    assert(game.state_valid(w^) && w.group_seat == r.NO_SEAT && !w.outside.valid && w.started)
     assert(cp.header.epoch == (source ? u64(1) : u64(2)))
     assert(lb.text(&w.names[0]) == "Captain" && lb.text(&w.names[1]) == "Striker" && lb.text(&w.names[2]) == "Wing")
 

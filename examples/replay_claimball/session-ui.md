@@ -9,7 +9,7 @@ fixtures. The default port is 49490.
 
 WASD moves, Space kicks, and E spikes. Enter opens chat and captures gameplay
 input; Escape releases focus while keeping the draft. Chat text is literal. Named
-observers negotiate support while retaining seat zero. Hold Tab for authoritative
+observers negotiate support while staying without a seat. Hold Tab for authoritative
 player names, teams, scores and round-trip time. A dash means no current ping
 sample. Departed players remain listed until their seat is reused.
 

@@ -19,7 +19,8 @@ KICKOFF_HOLD :: u16(72)
 CENTER :: [2]f32{320, 180}
 PLAYER_BOUNDS :: p.Aabb2{{21, 21}, {619, 339}}
 BALL_LAW :: p.Roll_Law2{0.985, 9, 0.55, {{20, 20}, {620, 340}}}
-SPAWNS :: [4][2]f32{{200, 100}, {440, 260}, {200, 260}, {440, 100}}
+// Kickoff spots in line-up order (see lineup).
+SPAWNS :: [4][2]f32{{440, 260}, {200, 260}, {440, 100}, {200, 100}}
 KICK :: u8(1)
 
 Player :: struct {
@@ -71,7 +72,8 @@ Event_Kind :: enum u8 {
 
 Event :: struct {
     kind:               Event_Kind,
-    seat, team:         u8,
+    seat:               r.Seat, // the kicking or spiking seat; NO_SEAT for a goal
+    team:               u8,
     position, velocity: [2]f32,
     score:              Score,
 }
@@ -87,7 +89,7 @@ initial :: proc(dedicated := false, min_players: u8 = 1, goals_to: u8 = 3, manua
     }
 
     for &name, i in w.names {
-        name = lb.seat_name(u16(i + 1))
+        name = lb.seat_name(r.Seat(i))
     }
 
     return w
@@ -110,8 +112,8 @@ model :: proc() -> Model {
         hold = proc(c: Controls) -> Controls {
             return c
         },
-        event_owner = proc(e: Event) -> u16 {
-            return u16(e.seat)
+        event_owner = proc(e: Event) -> r.Seat {
+            return e.seat
         },
     }
 }
@@ -158,11 +160,9 @@ state_valid :: proc(w: World) -> bool {
     }
 
     for player, i in w.players {
-        team := (i + 1 + int(w.seat_offset)) % 2 == 1 ? u8(1) : u8(2)
-
         if player.kick_cd > KICK_CD ||
            (player.connected && !player.initialized) ||
-           (player.initialized && player.team != team) {
+           (player.initialized && player.team != team(w, r.Seat(i))) {
             return false
         }
     }
@@ -170,15 +170,25 @@ state_valid :: proc(w: World) -> bool {
     return true
 }
 
-reset_player :: proc(w: ^World, seat: u16, ctx: ^r.Step(Event)) {
-    w.names[seat - 1] = lb.seat_name(seat)
-    pid := int(seat) + int(w.seat_offset)
+// A seat's place in the kickoff line-up. A dedicated pitch starts one place
+// later, so its first player lines up second.
+lineup :: proc(w: World, seat: r.Seat) -> int {
+    return int(seat) + int(w.seat_offset)
+}
+
+// Line-up places alternate between the left team (1) and the right team (2).
+team :: proc(w: World, seat: r.Seat) -> u8 {
+    return lineup(w, seat) % 2 == 0 ? 1 : 2
+}
+
+reset_player :: proc(w: ^World, seat: r.Seat, ctx: ^r.Step(Event)) {
+    w.names[seat] = lb.seat_name(seat)
     spots := SPAWNS
-    w.players[seat - 1] = {
+    w.players[seat] = {
         initialized = true,
         connected = true,
-        motion = {position = spots[pid % len(spots)]},
-        team = pid % 2 == 1 ? 1 : 2,
+        motion = {position = spots[lineup(w^, seat) % len(spots)]},
+        team = team(w^, seat),
     }
 }
 
@@ -187,8 +197,8 @@ action_valid :: proc(a: Action) -> bool {
     return count == 1 && lb.name_valid(a.name)
 }
 
-action :: proc(w: ^World, seat: u16, a: Action, ctx: ^r.Step(Event)) -> bool {
-    if seat == 0 || seat > SEATS || !action_valid(a) || !w.players[seat - 1].connected {
+action :: proc(w: ^World, seat: r.Seat, a: Action, ctx: ^r.Step(Event)) -> bool {
+    if !action_valid(a) || !w.players[seat].connected {
         return false
     }
 
@@ -201,8 +211,8 @@ action :: proc(w: ^World, seat: u16, a: Action, ctx: ^r.Step(Event)) -> bool {
     }
 
     if a.name.length > 0 {
-        w.names[seat - 1] = a.name
-        w.players[seat - 1].named = true
+        w.names[seat] = a.name
+        w.players[seat].named = true
         return true
     }
 
@@ -229,20 +239,20 @@ action :: proc(w: ^World, seat: u16, a: Action, ctx: ^r.Step(Event)) -> bool {
 // Match leadership is a deterministic roster policy, distinct from transport
 // authority. Planned handoff preserves a connected leader; loss selects the
 // first surviving seat without a role-dependent simulation branch.
-leader :: proc(w: World) -> u16 {
+leader :: proc(w: World) -> r.Seat {
     for player, i in w.players {
         if player.connected {
-            return u16(i + 1)
+            return r.Seat(i)
         }
     }
 
-    return 0
+    return r.NO_SEAT
 }
 
 // A new match is an authored command in the same session, so roster identity,
 // command sequencing and network authority survive. Old-round requests cannot
 // restart a later completed match.
-restart :: proc(w: ^World, seat: u16, round: u32, ctx: ^r.Step(Event)) -> bool {
+restart :: proc(w: ^World, seat: r.Seat, round: u32, ctx: ^r.Step(Event)) -> bool {
     if w.score.winner == 0 || seat != leader(w^) || round != w.round || round == max(u32) {
         return false
     }
@@ -265,7 +275,7 @@ restart :: proc(w: ^World, seat: u16, round: u32, ctx: ^r.Step(Event)) -> bool {
 
     for player, i in players {
         if player.initialized {
-            reset_player(&next, u16(i + 1), ctx)
+            reset_player(&next, r.Seat(i), ctx)
             next.players[i].connected, next.players[i].named = player.connected, player.named
         }
     }

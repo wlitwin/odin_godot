@@ -18,7 +18,7 @@ restored_game_keeps_momentum_but_rejects_old_epoch_observations :: proc(t: ^test
     cfg.content = game.CONTENT
     testing.expect_value(
         t,
-        net.server_init(&server, r.Frame(game.World){state = game.initial()}, game.model(), {}, cfg, local_seat = 1),
+        net.server_init(&server, r.Frame(game.World){state = game.initial()}, game.model(), {}, cfg, host_seat = 0),
         net.Error.None,
     )
     net.server_set_local_token(&server, net.Token{0 = 7})
@@ -49,7 +49,7 @@ restored_game_keeps_momentum_but_rejects_old_epoch_observations :: proc(t: ^test
     defer net.server_destroy(&resumed)
     testing.expect_value(
         t,
-        net.server_restore(&resumed, &decoded, game.model(), {}, {epoch = 2, local_seat = 1}),
+        net.server_restore(&resumed, &decoded, game.model(), {}, {epoch = 2, host_seat = 0}),
         net.Error.None,
     )
     restored, _ := r.current(&resumed.timeline)

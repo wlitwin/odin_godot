@@ -9,7 +9,7 @@ Host waits for the first connected player to Start; Solo starts automatically.
 WASD moves and Space kicks. Enter opens chat; Escape releases focus while keeping
 the draft. Typing clears gameplay button edges and movement intent, while the ball
 continues its owned solver/observation path. Chat text is literal. A named observer
-negotiates its label while retaining seat zero. Hold Tab for authoritative names,
+negotiates its label while staying without a seat. Hold Tab for authoritative names,
 teams, score and measured round-trip time. Departed rows remain until reused.
 
 Leave returns to the menu and clears local chat/presentation state. The game keeps

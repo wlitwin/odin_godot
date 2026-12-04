@@ -211,10 +211,10 @@ install_controls :: proc() {
     inputgd.bind_key("rcb_spike", .E)
 }
 
-sample :: proc(self: ^ReplayClaimball, w: game.World, seat: u16) -> game.Controls {
+sample :: proc(self: ^ReplayClaimball, w: game.World, seat: r.Seat) -> game.Controls {
     c: game.Controls
 
-    if !w.started || seat == 0 || self.keyboard_captured {
+    if !w.started || seat == r.NO_SEAT || self.keyboard_captured {
         return c
     }
 
@@ -246,7 +246,7 @@ sample :: proc(self: ^ReplayClaimball, w: game.World, seat: u16) -> game.Control
         return c
     }
 
-    me := w.players[seat - 1]
+    me := w.players[seat]
     b := w.ball.motion.position
     rel := b - me.motion.position
     steer: [2]f32
@@ -311,7 +311,7 @@ replay_claimball_process :: proc(self: ^ReplayClaimball, dt: f64) {
     seat := rgd.session_seat(self.session)
     control := sample(self, f.state, seat)
 
-    if available && f.state.started && seat > 0 && !self.done && !self.keyboard_captured {
+    if available && f.state.started && seat != r.NO_SEAT && !self.done && !self.keyboard_captured {
         want := gd.is_action_just_pressed("rcb_spike")
 
         // Two independent commands, close enough that both remain valid across
@@ -319,7 +319,7 @@ replay_claimball_process :: proc(self: ^ReplayClaimball, dt: f64) {
         if self.bot == "spiker" &&
            !self.spiked &&
            f.state.ball.hold == 0 &&
-           p.length_sq2(f.state.ball.motion.position - f.state.players[seat - 1].motion.position) < 30 * 30 {
+           p.length_sq2(f.state.ball.motion.position - f.state.players[seat].motion.position) < 30 * 30 {
             want = true
         }
 
@@ -384,7 +384,13 @@ replay_claimball_process :: proc(self: ^ReplayClaimball, dt: f64) {
         self.smoothing, self.claim = {}, {}
         self.name_submitted = false
         self.name_sequence = 0
-        gd.print(fmt.tprintf("RCB_SEATED seat=%d reset=%d", self.session.client.seat, self.reset_seen))
+        gd.print(
+            fmt.tprintf(
+                "RCB_SEATED seat=%d reset=%d",
+                r.seat_number(net.client_seat(&self.session.client)),
+                self.reset_seen,
+            ),
+        )
     }
 
     if !self.session.authority && self.session.client.correction.serial > self.correction_seen {
@@ -490,7 +496,7 @@ replay_claimball_process :: proc(self: ^ReplayClaimball, dt: f64) {
             gd.print(
                 fmt.tprintf(
                     "RCB_KICK seat=%d tick=%d local=%v confirmed=%v",
-                    e.seat,
+                    r.seat_number(e.seat),
                     change.occurrence.id.tick,
                     e.seat == seat,
                     change.confirmed,
@@ -499,7 +505,7 @@ replay_claimball_process :: proc(self: ^ReplayClaimball, dt: f64) {
         }
 
         if e.value.kind == .Spike && self.session.authority {
-            gd.print(fmt.tprintf("RCB_SPIKE seat=%d tick=%d", e.seat, change.occurrence.id.tick))
+            gd.print(fmt.tprintf("RCB_SPIKE seat=%d tick=%d", r.seat_number(e.seat), change.occurrence.id.tick))
         }
 
         if e.value.kind == .Spike && e.seat == seat {
@@ -694,13 +700,13 @@ paint :: proc(self: ^ReplayClaimball, frame: r.Frame(game.World), dt: f64) {
 
     if self.session.authority {
         drawn = w.players
-    } else if seat != 0 {
-        drawn[seat - 1] = w.players[seat - 1]
+    } else if seat != r.NO_SEAT {
+        drawn[seat] = w.players[seat]
     }
 
     self.predicted_members = 0
 
-    if self.session.authority || seat != 0 {
+    if self.session.authority || seat != r.NO_SEAT {
         for player in w.players {
             if player.connected {
                 self.predicted_members += 1
@@ -718,7 +724,7 @@ paint :: proc(self: ^ReplayClaimball, frame: r.Frame(game.World), dt: f64) {
                 position = player.motion.position,
             }
 
-            if self.session.authority || int(seat) == i + 1 {
+            if self.session.authority || seat == r.Seat(i) {
                 pose = v.smooth_present(&self.smoothing[i], pose, dt)
             }
 
@@ -746,8 +752,8 @@ paint :: proc(self: ^ReplayClaimball, frame: r.Frame(game.World), dt: f64) {
         influencing := false
         distance_sq := f32(0)
 
-        if seat != 0 && observed.round == w.round {
-            distance_sq = p.length_sq2(w.ball.motion.position - w.players[seat - 1].motion.position)
+        if seat != r.NO_SEAT && observed.round == w.round {
+            distance_sq = p.length_sq2(w.ball.motion.position - w.players[seat].motion.position)
             influencing = w.ball.hold == 0 && w.score.winner == 0 && distance_sq < 38 * 38
         }
 
@@ -761,7 +767,11 @@ paint :: proc(self: ^ReplayClaimball, frame: r.Frame(game.World), dt: f64) {
 
         self.claim_max = max(self.claim_max, self.claim.weight)
 
-        if seat != 0 && !influencing && distance_sq >= 38 * 38 && speed_sq > 0.6 * 0.6 && self.claim.weight == 1 {
+        if seat != r.NO_SEAT &&
+           !influencing &&
+           distance_sq >= 38 * 38 &&
+           speed_sq > 0.6 * 0.6 &&
+           self.claim.weight == 1 {
             self.fast_far_samples += 1
         }
 

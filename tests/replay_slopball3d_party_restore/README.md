@@ -6,7 +6,7 @@ REPLAY_SLOPBALL3D_PARTY_RESTORE_OUT=/absolute/fresh/output \
 ```
 
 The runner covers restoration by the original creator and by the trusted player
-in seat two. Both cases start three named players plus an observer and publish a
+in the second seat. Both cases start three named players plus an observer and publish a
 scored, moving/spinning world. Every source browser and the service are SIGKILLed;
 exit signals/codes are checked. The service reopens its database with creation
 disabled. An independent reader validates the complete checkpoint, tick/digest,
@@ -18,7 +18,7 @@ must match the independent checkpoint within 0.0001 for position/velocities and 
 quaternion dot magnitude above 0.99999. Nonzero horizontal speed, angular speed and
 nontrivial orientation are required in the source checkpoint.
 
-The creator returns only after restoration when seat two hosts. All original seats
+The creator returns only after restoration when the second seat hosts. All original seats
 and names return. The new authority must make another kick and score for its team,
 then publish revision two; the independent decoder checks the new authority seat
 and publisher as well as the complete continued world. Guest publication is refused.

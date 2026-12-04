@@ -49,8 +49,8 @@ The port preserves the 640×360 pitch, wall/goal geometry, 9/8-pixel player/ball
 radii, player speed 2.2 and momentum response 0.35, kick reach/power/cooldown,
 spike reach/power, soft dribble contact, ball friction/speed cap/restitution,
 72-tick kickoff hold, and goal detection from the previous clamped ball position.
-Dedicated seat numbering has a one-seat offset to retain original spawn/team
-assignment: the first client scores into the left goal. Scene provenance is in
+A dedicated pitch lines its seats up one place later to retain the original
+spawn/team assignment: the first client scores into the left goal. Scene provenance is in
 [assets.md](assets.md).
 
 Unlike the original mixed simulation/discrete fields, the complete score and

@@ -5,7 +5,7 @@ REPLAY_SLOPBALL3D_NATIVE_RESTORE_OUT=/absolute/fresh/output \
   nix develop --command bash tests/replay_slopball3d_native_restore/run.sh
 ```
 
-The runner tests original-creator and trusted-seat-two restoration with native
+The runner tests original-creator and trusted-second-seat restoration with native
 ENet gameplay and WSS control. A temporary localhost certificate is trusted through
 the normal CA option; plaintext development mode is disabled. Personal profiles,
 Party credentials and gameplay ports are separate for every participant.
@@ -16,7 +16,7 @@ and reopens the same database with creation disabled. The observer registers fir
 without authority or a running ball solver. The selected member restores the exact
 world in epoch two; its actual first solver seed must preserve position, quaternion,
 linear velocity and angular velocity. The original creator returns afterward in
-the seat-two case.
+the second-seat case.
 
 Returning names/seats, a new authority kick/goal, fresh scoped samples, named chat,
 guest-save refusal, a common continued world and independently validated publication

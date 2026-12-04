@@ -3,6 +3,7 @@ package replay_claimball
 import "core:fmt"
 import "core:strings"
 import gd "godot:godot"
+import r "godot:replay"
 import rgd "godot:replay/godot"
 import co "godot:replay/comms"
 import dg "godot:replay/telemetry"
@@ -332,9 +333,9 @@ ui_frame :: proc(self: ^ReplayClaimball) {
     gd.line_edit_set_editable(u.name, !self.ready)
     gd.line_edit_set_editable(u.address, !self.ready)
     gd.control_set_mouse_filter(u.port, self.ready ? .Mouse_Filter_Ignore : .Mouse_Filter_Stop)
-    leader := ok ? game.leader(&frame.state) : 0
+    leader := ok ? game.leader(&frame.state) : r.NO_SEAT
     seat := rgd.session_seat(self.session)
-    gd.canvas_item_set_visible(u.start, self.ready && ok && !playing && seat > 0 && seat == leader)
+    gd.canvas_item_set_visible(u.start, self.ready && ok && !playing && seat != r.NO_SEAT && seat == leader)
     count := 0
 
     if ok {
@@ -347,17 +348,17 @@ ui_frame :: proc(self: ^ReplayClaimball) {
 
     gd.canvas_item_set_visible(
         u.again,
-        self.ready && ok && frame.state.score.winner != 0 && seat > 0 && seat == leader,
+        self.ready && ok && frame.state.score.winner != 0 && seat != r.NO_SEAT && seat == leader,
     )
     gd.base_button_set_disabled(u.again, !ok || count < int(frame.state.min_players) || self.session.fenced)
     gd.base_button_set_disabled(
         u.start,
         !ok ||
-        seat == 0 ||
+        seat == r.NO_SEAT ||
         count < int(frame.state.min_players) ||
         !self.name_submitted ||
         self.session.fenced ||
-        (seat > 0 && frame.state.names[seat - 1] != self.display_name),
+        frame.state.names[seat] != self.display_name,
     )
 
     if !self.ready {
@@ -380,8 +381,8 @@ ui_frame :: proc(self: ^ReplayClaimball) {
         return
     }
 
-    if seat > 0 && !self.name_submitted {
-        if frame.state.names[seat - 1] == self.display_name {
+    if seat != r.NO_SEAT && !self.name_submitted {
+        if frame.state.names[seat] == self.display_name {
             self.name_submitted = true
         } else {
             sequence, err := issue(self, game.Action{name = self.display_name})
@@ -402,7 +403,7 @@ ui_frame :: proc(self: ^ReplayClaimball) {
                 strings.write_string(&builder, "\n")
             }
 
-            fmt.sbprintf(&builder, "%s%s", lb.text(&frame.state.names[i]), i + 1 == int(leader) ? " (lead)" : "")
+            fmt.sbprintf(&builder, "%s%s", lb.text(&frame.state.names[i]), r.Seat(i) == leader ? " (lead)" : "")
         }
     }
 
@@ -447,7 +448,7 @@ social_frame :: proc(self: ^ReplayClaimball) {
                     &builder,
                     "%s%s: %s",
                     e.name.length > 0 ? lb.text(&e.name) : "Observer",
-                    e.seat == 0 && e.name.length > 0 ? " (observer)" : "",
+                    e.seat == r.NO_SEAT && e.name.length > 0 ? " (observer)" : "",
                     string(e.value.text[:e.value.length]),
                 )
             }
@@ -496,7 +497,7 @@ social_frame :: proc(self: ^ReplayClaimball) {
             fmt.tprintf("%s%s", lb.text(&frame.state.names[i]), player.connected ? "" : " (left)"),
         )
         gd.set_text(u.cells[i][1], player.team == 1 ? "LEFT" : "RIGHT")
-        ping := dg.read(&self.diagnostics, u16(i + 1))
+        ping := dg.read(&self.diagnostics, r.Seat(i))
         gd.set_text(u.cells[i][2], ping.known && player.connected ? fmt.tprintf("%d", ping.round_trip_ms) : "—")
     }
 }
@@ -545,7 +546,7 @@ replay_claimball_probe :: proc(self: ^ReplayClaimball, key: string, wanted: gd.I
     case "started":
         return gd.Int(frame.state.started)
     case "seat":
-        return gd.Int(rgd.session_seat(self.session))
+        return gd.Int(r.seat_number(rgd.session_seat(self.session)))
     case "players":
         count := 0
 
@@ -576,11 +577,13 @@ replay_claimball_probe :: proc(self: ^ReplayClaimball, key: string, wanted: gd.I
         return -1
     }
 
+    // Probes name a player by number, counting from 1.
     if wanted < 1 || wanted > game.SEATS {
         return -1
     }
 
-    player := frame.state.players[wanted - 1]
+    seat := r.Seat(wanted - 1)
+    player := frame.state.players[seat]
 
     if key == "draw_x" || key == "draw_y" {
         if node, found := scenegd.nodes_get(&self.players, u64(wanted)); found {
@@ -602,7 +605,7 @@ replay_claimball_probe :: proc(self: ^ReplayClaimball, key: string, wanted: gd.I
     case "y":
         return gd.Int(player.motion.position[1])
     case "ping_known":
-        return gd.Int(dg.read(&self.diagnostics, u16(wanted)).known)
+        return gd.Int(dg.read(&self.diagnostics, seat).known)
     }
 
     return -1
