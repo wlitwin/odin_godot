@@ -50,11 +50,11 @@ gameplay addresses, browser use and recovery boundaries.
 | `REPLAY_ROOM_CHECKPOINT_MODEL` | Optional required model: `cavecrawl`, `cavecrawl-owned`, `speedball`, `scrapyard`, `quickdraw`, `claimball`, `slopball`, `slopball3d`; `disabled` turns checkpoint endpoints off. By default, a matching compiled content ID enables its model; other content IDs remain admission-only |
 | `REPLAY_ROOM_DB` | Required private SQLite file path (a directory with `REPLAY_ROOM_GAMES`); protect it and its backups |
 | `REPLAY_ROOM_CREATE_DB=1` | Explicit first-time database creation |
-| `REPLAY_ROOM_BIND` | Listener address, default `127.0.0.1` |
+| `REPLAY_ROOM_BIND` | Listener address, default `localhost`: both loopback addresses, `127.0.0.1` and `::1`, so a game can dial `localhost` whichever address it resolves to. A host without IPv6 loopback listens on `127.0.0.1` alone and prints a line saying so. Any other value is one address |
 | `REPLAY_ROOM_PORT` | Listener port, default `49740` |
 | `REPLAY_ROOM_CAPACITY` | Resident/persisted room limit, 1–32, default 16 |
 | `REPLAY_ROOM_CERT`, `REPLAY_ROOM_KEY` | TLS certificate/chain and private-key file paths |
-| `REPLAY_ROOM_LOCAL_DEVELOPMENT=1` | Permit plain WS only on literal `127.0.0.1` or `::1` |
+| `REPLAY_ROOM_LOCAL_DEVELOPMENT=1` | Permit plain WS only on a loopback bind address: `localhost`, `127.0.0.1` or `::1` |
 | `REPLAY_ROOM_MODE` | New-room policy: `cooperative` (default) or `dedicated` |
 | `REPLAY_ROOM_TURN_SECRET_FILE` | Optional server-only Coturn shared-secret file |
 | `REPLAY_ROOM_TURN_URLS` | Comma-separated TURN endpoints for credential issuance |

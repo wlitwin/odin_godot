@@ -31,8 +31,12 @@ Same-origin tabs in one profile share the persisted enrollment; they are not
 independent players. The browser game export includes `web_archive.js`.
 
 Outside explicit loopback development, provide `DUEL_SERVICE_CERT` and
-`DUEL_SERVICE_KEY` for TLS. `DUEL_SERVICE_BIND` defaults to `127.0.0.1`;
-`DUEL_SERVICE_LOCAL=1` refuses a non-loopback bind. Clients require a trusted WSS
+`DUEL_SERVICE_KEY` for TLS. `DUEL_SERVICE_BIND` defaults to `localhost`, which
+listens on both loopback addresses, `127.0.0.1` and `::1`, so a game can dial
+`localhost` whichever address it resolves to; a host without IPv6 loopback
+listens on `127.0.0.1` alone and prints a line saying so. Any other value is one
+address. `DUEL_SERVICE_LOCAL=1` refuses a bind address other than `localhost`,
+`127.0.0.1` or `::1`. Clients require a trusted WSS
 certificate. `DUEL_SERVICE_PORT` changes the listen port, and the optional
 `DUEL_SERVICE_STOP_FILE` provides a graceful local shutdown marker.
 

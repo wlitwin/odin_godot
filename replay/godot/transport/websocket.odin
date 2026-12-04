@@ -1,5 +1,6 @@
 package replay_godot_transport
 
+import "core:fmt"
 import "core:mem"
 import "core:strings"
 import gd "godot:godot"
@@ -16,10 +17,15 @@ Websocket_Config :: struct {
 
 DEFAULT_WEBSOCKET_CONFIG :: Websocket_Config{16, 64, 256 * 1024, 10000}
 
+// The `websocket_host` bind address that listens on 127.0.0.1 and, where the host has
+// IPv6 loopback, on ::1 too. A client that dials `localhost` can resolve it to either,
+// and a Godot client connects only to the first address its resolver returns.
+WEBSOCKET_LOOPBACK :: "localhost"
+
 Websocket :: struct {
     ready, server: bool,
     allocator:     mem.Allocator,
-    listener:      gd.Tcp_Server,
+    listeners:     [2]gd.Tcp_Server, // the bind address, then the optional second address
     tls:           gd.Tls_Options,
     peers:         []Websocket_Peer,
     config:        Websocket_Config,
@@ -43,6 +49,13 @@ Websocket_Peer :: struct {
     tls:     gd.Stream_Peer_Tls,
 }
 
+// Listen on `bind_ip`, and on `optional_ip` too when the host has that address.
+// `bind_ip` WEBSOCKET_LOOPBACK means 127.0.0.1 with ::1 as the optional address.
+// The bind address must listen. The optional address is skipped, with one printed
+// line, only when the host lacks its address family or the address itself, as a
+// container without IPv6 loopback does; any other failure there, such as its port
+// being in use, fails the host, because clients that reach the service through that
+// address would be left unanswered.
 websocket_host :: proc(
     w: ^Websocket,
     port: u16,
@@ -50,10 +63,21 @@ websocket_host :: proc(
     cfg := DEFAULT_WEBSOCKET_CONFIG,
     allocator := context.allocator,
     tls: gd.Tls_Options = nil,
+    optional_ip: string = "",
 ) -> bool {
     when gd.IS_WEB {
         return false
     } else {
+        required, optional := bind_ip, optional_ip
+
+        if bind_ip == WEBSOCKET_LOOPBACK {
+            if optional_ip != "" {
+                return false
+            }
+
+            required, optional = "127.0.0.1", "::1"
+        }
+
         if tls != nil && !gd.tls_options_is_server(tls) {
             return false
         }
@@ -69,17 +93,81 @@ websocket_host :: proc(
 
         w.server = true
         w.next_id = 1
-        w.listener = gd.new_tcp_server()
-        gd.ref_counted_init_ref(w.listener)
-        ip := gd.new_string_odin(bind_ip)
-        defer gd.free_string(ip)
 
-        if gd.tcp_server_listen(w.listener, gd.Int(port), ip) != .Ok {
+        if websocket_listen(&w.listeners[0], port, required) != .Listening {
+            websocket_close(w)
+            return false
+        }
+
+        if optional == "" {
+            return true
+        }
+
+        switch websocket_listen(&w.listeners[1], port, optional) {
+        case .Listening:
+        case .Unavailable:
+            gd.print(
+                fmt.tprintf(
+                    "websocket_host: %s is unavailable on this host; listening on %s port %d only",
+                    optional,
+                    required,
+                    port,
+                ),
+            )
+        case .Failed:
             websocket_close(w)
             return false
         }
 
         return true
+    }
+}
+
+@(private)
+Websocket_Listen :: enum {
+    Listening,
+    Unavailable, // the host has no such address, or no sockets of its family
+    Failed,
+}
+
+// Start a listener on `address` in `slot`, leaving `slot` nil unless it listens.
+// Godot reports every failed bind as ERR_ALREADY_IN_USE, whether the port is taken
+// or the host has no such address, so after one the address is tried again on a port
+// the system chooses: only an address the host lacks refuses that too.
+@(private)
+websocket_listen :: proc(slot: ^gd.Tcp_Server, port: u16, address: string) -> Websocket_Listen {
+    when gd.IS_WEB {
+        return .Failed
+    } else {
+        ip := gd.new_string_odin(address)
+        defer gd.free_string(ip)
+        listener := gd.new_tcp_server()
+        gd.ref_counted_init_ref(listener)
+        err := gd.tcp_server_listen(listener, gd.Int(port), ip)
+
+        if err == .Ok {
+            slot^ = listener
+            return .Listening
+        }
+
+        websocket_unref(listener)
+
+        #partial switch err {
+        case .Err_Cant_Create:
+            return .Unavailable
+        case .Err_Already_In_Use:
+            probe := gd.new_tcp_server()
+            gd.ref_counted_init_ref(probe)
+            defer websocket_unref(probe)
+
+            if gd.tcp_server_listen(probe, 0, ip) != .Ok {
+                return .Unavailable
+            }
+
+            gd.socket_server_stop(probe)
+        }
+
+        return .Failed
     }
 }
 
@@ -141,9 +229,11 @@ websocket_close :: proc(w: ^Websocket) {
         websocket_drop(&slot)
     }
 
-    if w.listener != nil {
-        gd.socket_server_stop(w.listener)
-        websocket_unref(w.listener)
+    for listener in w.listeners {
+        if listener != nil {
+            gd.socket_server_stop(listener)
+            websocket_unref(listener)
+        }
     }
 
     if w.tls != nil {
@@ -365,13 +455,17 @@ websocket_poll :: proc(user: rawptr) {
     }
 
     when !gd.IS_WEB {
-        if w.listener != nil {
+        for listener in w.listeners {
+            if listener == nil {
+                continue
+            }
+
             for _ in 0 ..< 8 {
-                if !gd.socket_server_is_connection_available(w.listener) {
+                if !gd.socket_server_is_connection_available(listener) {
                     break
                 }
 
-                stream := gd.tcp_server_take_connection(w.listener)
+                stream := gd.tcp_server_take_connection(listener)
 
                 if stream == nil {
                     break

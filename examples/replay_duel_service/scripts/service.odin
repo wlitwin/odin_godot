@@ -28,9 +28,13 @@ ReplayDuelService :: struct {
 replay_duel_service_ready :: proc(self: ^ReplayDuelService) {
     port := gd.env_int("DUEL_SERVICE_PORT", 9081)
     local := gd.env_int("DUEL_SERVICE_LOCAL", 0) == 1
-    address := gd.env_string("DUEL_SERVICE_BIND", "127.0.0.1")
+    // The default listens on both loopback addresses (127.0.0.1 alone on a host without
+    // IPv6 loopback), so games that dial `localhost` connect whichever address their
+    // resolver returns.
+    address := gd.env_string("DUEL_SERVICE_BIND", transportgd.WEBSOCKET_LOOPBACK)
+    loopback := address == transportgd.WEBSOCKET_LOOPBACK || address == "127.0.0.1" || address == "::1"
 
-    if port < 1 || port > 65535 || (local && address != "127.0.0.1" && address != "::1") {
+    if port < 1 || port > 65535 || (local && !loopback) {
         fail(self, "invalid bind configuration")
         return
     }
@@ -79,7 +83,7 @@ replay_duel_service_ready :: proc(self: ^ReplayDuelService) {
     socket_cfg.peers = 128
 
     if !transportgd.websocket_host(&self.socket, u16(port), bind_ip = address, cfg = socket_cfg, tls = self.tls) {
-        fail(self, "listen")
+        fail(self, fmt.tprintf("listen failed on %s port %d", address, port))
         return
     }
 

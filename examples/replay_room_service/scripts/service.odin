@@ -226,7 +226,10 @@ replay_room_service_ready :: proc(self: ^ReplayRoomService) {
     }
 
     self.reclaim_idle_ms = u64(reclaim_idle)
-    bind := gd.env_string("REPLAY_ROOM_BIND", "127.0.0.1")
+    // The default listens on both loopback addresses (127.0.0.1 alone on a host without
+    // IPv6 loopback), so games that dial `localhost` connect whichever address their
+    // resolver returns.
+    bind := gd.env_string("REPLAY_ROOM_BIND", transportgd.WEBSOCKET_LOOPBACK)
     database := gd.env_string("REPLAY_ROOM_DB", "")
 
     if games_text != "" {
@@ -272,7 +275,9 @@ replay_room_service_ready :: proc(self: ^ReplayRoomService) {
     cert_path, key_path := gd.env_string("REPLAY_ROOM_CERT", ""), gd.env_string("REPLAY_ROOM_KEY", "")
     local := gd.env_int("REPLAY_ROOM_LOCAL_DEVELOPMENT", 0) == 1
 
-    if cert_path == "" && key_path == "" && local && (bind == "127.0.0.1" || bind == "::1") {
+    loopback := bind == transportgd.WEBSOCKET_LOOPBACK || bind == "127.0.0.1" || bind == "::1"
+
+    if cert_path == "" && key_path == "" && local && loopback {
         // Explicit loopback-only development transport.
     } else {
         if cert_path == "" || key_path == "" {
@@ -299,7 +304,7 @@ replay_room_service_ready :: proc(self: ^ReplayRoomService) {
     }
 
     if !transportgd.websocket_host(&self.socket, u16(port), bind, cfg = {128, 64, 256 * 1024, 10000}, tls = self.tls) {
-        fail(self, "listen failed")
+        fail(self, fmt.tprintf("listen failed on %s port %d", bind, port))
         return
     }
 

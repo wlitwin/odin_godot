@@ -352,6 +352,10 @@ TESTS=(
     "replayclaimballonline|REPLAY_CLAIMBALL_ONLINE_OK|tests/replay_claimball_online/run.sh|SUITE_NATIVE_ONLY_OK|mixed"
     "replaybackupstatus|REPLAY_ROOM_BACKUP_STATUS_OK|tests/replay_room_backup_status/run.sh||native"
     "replayroomexpiry|REPLAY_ROOM_EXPIRY_OK|tests/replay_room_expiry/run.sh||native"
+    # The room and Duel services' default bind address accepts plain and TLS WebSocket
+    # clients at both 127.0.0.1 and ::1; an explicit address listens on that address only;
+    # websocket_host skips an optional address the host lacks and fails on a port in use.
+    "replayroomloopback|REPLAY_ROOM_LOOPBACK_OK|tests/replay_room_loopback/run.sh||native"
     "replayclaimballmigration|REPLAY_CLAIMBALL_MIGRATION_OK|tests/replay_claimball_migration/run.sh||native"
     "replayclaimballsave|REPLAY_CLAIMBALL_SAVE_OK|tests/replay_claimball_save/run.sh||native"
     "replayclaimballrounds|REPLAY_CLAIMBALL_ROUND_OK|tests/replay_claimball_ui/round_run.sh||native"
