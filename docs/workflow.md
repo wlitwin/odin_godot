@@ -289,11 +289,16 @@ The build writes one `odin_godot_scripts.gen.odin` registration file per
 scripts directory, plus the boot shim and staleness guard. Each must live in
 its package directory because Odin packages use one directory.
 
-Generated files cannot be attached or opened as scripts in the editor. The
-plugin hides them from the FileSystem dock after each dock rebuild. Godot's
-filesystem scan selects by extension, so it still sees `.gen.odin` as `.odin`
-and provides no per-file exclusion hook. The files remain on disk and remain
-visible to external editors, git, and extension-based Find in Files.
+Generated files cannot be attached to a node. The plugin hides them from the
+FileSystem dock after each dock rebuild. Godot's filesystem scan selects by
+extension, so it still sees `.gen.odin` as `.odin` and provides no per-file
+exclusion hook. The files remain on disk and remain visible to external editors,
+git, and extension-based Find in Files.
+
+A generated file opened from Find in Files shows in the script editor read-only,
+with Odin highlighting. Its tab is saved with the editor layout and reopens with
+the project like any other. The next build rewrites the file, so make changes in
+the authored script it comes from.
 
 To show them (e.g. when inspecting what scriptgen emits), set the
 **`odin_godot/show_generated_files`** project setting to `true`; it takes effect at the next

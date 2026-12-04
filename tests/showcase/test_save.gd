@@ -148,9 +148,32 @@ package scripts
 		write_text(style_dir + "/two/nested/odinfmt.json", "{\"tabs\": true, \"tabs_width\": 4, \"character_width\": 120, \"sort_imports\": false}\n")
 		fmt_ok = style_case(src, "nearest odinfmt.json", style_dir + "/two/nested/probe.odin", TAB_OUTPUT) and fmt_ok
 
-	var ok = err == OK and on_disk and scene_rejected and scene_exts_ok and fresh_ok and fixup_ok and fmt_ok
+	# UIDs: ResourceSaver.set_uid asks every saver in turn, without checking the path, and
+	# stops at the first that answers OK. The Odin saver is registered first and stores no
+	# UIDs, so it must decline; when it answered OK, the editor's UID updates for scenes and
+	# resources (after a move, for example) never reached their files. Pin: a scene's new UID
+	# lands in the scene file.
+	var uid_ok := false
+	var uid_scene := "res://__save_uid_probe.tscn"
+	var uid_os := ProjectSettings.globalize_path(uid_scene)
+	var uid_node := Node2D.new()
+	var uid_packed := PackedScene.new()
+	uid_packed.pack(uid_node)
+	uid_node.free()
+	var uid_save_err := ResourceSaver.save(uid_packed, uid_scene)
+	var new_uid := ResourceUID.create_id()
+	var uid_err := ResourceSaver.set_uid(uid_scene, new_uid)
+	var uid_header := ""
+	if FileAccess.file_exists(uid_os):
+		uid_header = FileAccess.get_file_as_string(uid_os).get_slice("\n", 0)
+		DirAccess.remove_absolute(uid_os)
+	uid_ok = uid_save_err == OK and uid_err == OK and uid_header.contains(ResourceUID.id_to_text(new_uid))
+	if not uid_ok:
+		print("SAVE_TEST_UID_DEBUG: save=%d set_uid=%d header=<%s>" % [uid_save_err, uid_err, uid_header])
+
+	var ok = err == OK and on_disk and scene_rejected and scene_exts_ok and fresh_ok and fixup_ok and fmt_ok and uid_ok
 	if ok:
 		print("SAVE_TEST_OK")
 	else:
-		print("SAVE_TEST_FAIL: err=%d on_disk=%s scene_err=%d scene_exts=%s fresh_ok=%s fixup_ok=%s fmt_ok=%s" % [err, on_disk, scene_err, scene_exts, fresh_ok, fixup_ok, fmt_ok])
+		print("SAVE_TEST_FAIL: err=%d on_disk=%s scene_err=%d scene_exts=%s fresh_ok=%s fixup_ok=%s fmt_ok=%s uid_ok=%s" % [err, on_disk, scene_err, scene_exts, fresh_ok, fixup_ok, fmt_ok, uid_ok])
 	quit(0 if ok else 1)

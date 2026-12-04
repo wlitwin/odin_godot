@@ -9,9 +9,13 @@
 # preferences are the fixture's, never the machine's.
 #
 #   1. The checked import (build/import_project.sh) passes: no ERROR lines, in particular
-#      no failed external-editor launch while the tabs are reopened.
-#   2. After that import and after a longer --quit-after session, every source file is
-#      byte-identical and the saved tab list still names both scripts.
+#      no failed external-editor launch while the tabs are reopened, and none for the tab
+#      of the generated res://scripts/odin_godot_scripts.gen.odin the layout also lists.
+#   2. After that import and after a longer --quit-after session, every source file and
+#      the generated file are byte-identical, no `.uid` file appears beside a generated
+#      file, and the saved tab list still names both scripts and the generated file.
+#   2a. The generated file reopens as a read-only tab, cannot be attached to a node, and
+#      an authored script still can be (generated.gd).
 #   3. The headless editor's external-editor override is in effect, and saving the
 #      project settings from a tool does not write it to project.godot.
 #   4. An edit typed into an open tab and left unsaved when a tool calls SceneTree.quit()
@@ -90,7 +94,7 @@ config/name="Editor Reopen"
 renderer/rendering_method="gl_compatibility"
 EOF
 cp "$ROOT/examples/survivors/odin_godot.gdextension" "$PROJ/odin_godot.gdextension"
-cp "$HERE/probe.gd" "$HERE/setup.gd" "$HERE/edit.gd" "$PROJ/"
+cp "$HERE/probe.gd" "$HERE/setup.gd" "$HERE/edit.gd" "$HERE/generated.gd" "$PROJ/"
 # The sources are written here rather than kept as .odin files in the repository, so the
 # repository formatter leaves them alone: tally.odin is deliberately not odinfmt-clean,
 # so a formatter run in any style changes it.
@@ -129,10 +133,14 @@ tally_add :: proc(amount: int) {
 }
 EOF
 cp "$GOLDEN/mover.odin" "$GOLDEN/tally.odin" "$PROJ/scripts/"
-cat > "$PROJ/.godot/editor/editor_layout.cfg" <<'EOF'
+# A generated file can be open in a saved tab, for example after Find in Files opened it.
+# The tabs are listed by name, the order in which the script editor saves them.
+GENERATED=odin_godot_scripts.gen.odin
+OPEN_SCRIPTS='open_scripts=["res://scripts/mover.odin", "res://scripts/odin_godot_scripts.gen.odin", "res://scripts/tally.odin"]'
+cat > "$PROJ/.godot/editor/editor_layout.cfg" <<EOF
 [ScriptEditor]
 
-open_scripts=["res://scripts/mover.odin", "res://scripts/tally.odin"]
+$OPEN_SCRIPTS
 selected_script="res://scripts/tally.odin"
 open_help=[]
 EOF
@@ -142,6 +150,8 @@ bash "$ROOT/build/build_scripts.sh" "$PROJ" > "$WORK/build.log" 2>&1 || {
     fail "scripts build failed (log: $WORK/build.log)"
 }
 export ODIN_SCRIPTS_DLL="$PROJ/bin/libodinscripts.${ODIN_GODOT_TEST_LIB_EXT}"
+[[ -f "$PROJ/scripts/$GENERATED" ]] || fail "the build wrote no res://scripts/$GENERATED"
+cp "$PROJ/scripts/$GENERATED" "$GOLDEN/$GENERATED"
 
 source_unchanged() {
     local name="$1" what="$2"
@@ -155,6 +165,11 @@ source_unchanged() {
 sources_unchanged() {
     source_unchanged mover "$1"
     source_unchanged tally "$1"
+    source_unchanged "${GENERATED%.odin}" "$1"
+
+    if [[ -n "$(find "$PROJ" -name '*.gen.odin.uid')" ]]; then
+        fail "$1 wrote a .uid file beside a generated file: $(find "$PROJ" -name '*.gen.odin.uid')"
+    fi
 }
 
 # ---- 1 + 2: the checked import, then a longer session ----
@@ -175,9 +190,20 @@ if grep -q "Couldn't open external text editor" "$WORK/session.log"; then
 fi
 
 sources_unchanged "the --quit-after session"
-grep -q 'open_scripts=\["res://scripts/mover.odin", "res://scripts/tally.odin"\]' "$PROJ/.godot/editor/editor_layout.cfg" ||
+grep -qxF "$OPEN_SCRIPTS" "$PROJ/.godot/editor/editor_layout.cfg" ||
     fail "the saved tab list changed: $(grep open_scripts "$PROJ/.godot/editor/editor_layout.cfg")"
 echo "  ok  --quit-after session leaves the scripts and the saved tab list as they were"
+
+# ---- 2a: the generated file's tab is read-only and the file cannot be attached ----
+set +e
+"$EDITOR_GODOT" --editor --headless --path "$PROJ" --script generated.gd > "$WORK/generated.log" 2>&1
+set -e
+grep -q "EDITOR_REOPEN_GENERATED_OK" "$WORK/generated.log" || {
+    grep "EDITOR_REOPEN_GENERATED" "$WORK/generated.log" || tail -n 20 "$WORK/generated.log"
+    fail "generated-file driver failed (log: $WORK/generated.log)"
+}
+sources_unchanged "the generated-file driver"
+echo "  ok  the generated file reopens read-only and cannot be attached to a node"
 
 # ---- 3: the override is in memory only ----
 set +e
@@ -215,7 +241,8 @@ same_ignoring_whitespace "$WORK/tally_edited.odin" "$PROJ/scripts/tally.odin" ||
 grep -q $'\t' "$PROJ/scripts/tally.odin" ||
     fail "expected Godot's tab conversion in the flushed tally.odin (fixture indent type Tabs)"
 source_unchanged mover "the exit flush after an edit in another tab"
-echo "  ok  an unsaved edit reaches the disk at exit; the untouched tab stays as it was"
+source_unchanged "${GENERATED%.odin}" "the exit flush after an edit in another tab"
+echo "  ok  an unsaved edit reaches the disk at exit; the untouched tabs stay as they were"
 
 # ---- 5: Set Up Odin Scripts brings the template's odinfmt.json and indent override ----
 FRESH="$WORK/fresh"

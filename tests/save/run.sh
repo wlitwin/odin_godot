@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Saver regression — ResourceSaver.save() must write a .odin script to disk (OdinResourceFormatSaver).
+# Saver regression — ResourceSaver.save() must write a .odin script to disk (OdinResourceFormatSaver),
+# and ResourceSaver.set_uid() on a scene must reach the scene file past it.
 # Reuses the showcase project's built dlls. Prints SAVE_TEST_OK.
 set -euo pipefail
 ROOT="${ODIN_GODOT_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}"

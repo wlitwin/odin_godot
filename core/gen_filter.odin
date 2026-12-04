@@ -1,6 +1,7 @@
 #+build darwin, linux, windows
 package core
 
+import "godot:gdext"
 import "godot:godot"
 
 import "core:fmt"
@@ -17,10 +18,9 @@ import "core:strings"
 // source). Neither helps: gen files must sit inside the script package directory
 // (Odin packages are single-directory, so `.gdignore` would take the authored
 // scripts with it), and dot-prefixing isn't "hidden" on Windows (the check there
-// is FILE_ATTRIBUTE_HIDDEN, drivers/windows/dir_access_windows.cpp). Our loader
-// already refuses to recognize gen files as resources (_recognize_path /
-// _get_resource_type in loader.odin); that keeps them un-openable but not
-// un-listed.
+// is FILE_ATTRIBUTE_HIDDEN, drivers/windows/dir_access_windows.cpp). Gen files
+// report no resource type (loader.odin), so the dock never offers one as a script,
+// but it still lists them.
 //
 // So the Odin EditorPlugin hides them AFTER the dock builds its widgets, driven
 // by `pl_process` (export_plugin.odin) each editor frame:
@@ -270,4 +270,66 @@ gen_filter_tick :: proc() {
 
     gen_filter_prune_tree()
     gen_filter_prune_list()
+}
+
+// ----------------------------------------------------------------------------
+// Show a generated file read-only in the script editor.
+//
+// A generated file opens in the script editor from Find in Files, from the FileSystem
+// dock when generated files are shown, or as a tab saved in the editor layout. The
+// script editor has no read-only mode for scripts, so when the current tab changes
+// and its script is a generated one (odin_script_is_generated), its text editor is
+// made non-editable. The saver refuses edits to a generated file as well.
+// ----------------------------------------------------------------------------
+
+// Instance id of the script editor tab checked last.
+@(private = "file")
+generated_tab_checked: u64
+
+// Called from OdinEditorPlugin._process every editor frame. Idle cost: the current
+// tab and its instance id.
+generated_tab_tick :: proc() {
+    ei := godot.singleton_editor_interface()
+
+    if ei == nil {
+        return
+    }
+
+    se := godot.editor_interface_get_script_editor(ei)
+
+    if se == nil {
+        return
+    }
+
+    current := godot.script_editor_get_current_editor(se)
+
+    if current == nil {
+        generated_tab_checked = 0
+        return
+    }
+
+    id := godot.object_get_instance_id(cast(godot.Object)current)
+
+    if id == generated_tab_checked {
+        return
+    }
+
+    generated_tab_checked = id
+    script := godot.script_editor_get_current_script(se)
+
+    if script == nil {
+        return
+    }
+
+    defer godot.release_ref(cast(godot.Ref_Counted)script)
+
+    if !odin_script_is_generated(cast(gdext.ObjectPtr)script) {
+        return
+    }
+
+    code_edit := godot.script_editor_base_get_base_editor(current)
+
+    if code_edit != nil {
+        godot.text_edit_set_editable(cast(godot.Text_Edit)code_edit, false)
+    }
 }

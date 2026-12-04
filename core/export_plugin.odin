@@ -459,11 +459,13 @@ pl_enter_tree :: proc "c" (instance: gdext.ExtensionClassInstancePtr, args: [^]g
 }
 
 // OdinEditorPlugin._process — per-frame tick for the FileSystem-dock `*.gen.odin`
-// filter. The dirty checks inside make the idle cost a handful of ptrcalls.
+// filter and the read-only script editor tab of a generated file (both in
+// core/gen_filter.odin). The dirty checks inside make the idle cost a handful of ptrcalls.
 @(private = "file")
 pl_process :: proc "c" (instance: gdext.ExtensionClassInstancePtr, args: [^]gdext.TypePtr, ret: gdext.TypePtr) {
     context = gdext.godot_context()
     gen_filter_tick()
+    generated_tab_tick()
 }
 
 // register_search_extension — add "odin" to `editor/script/search_in_file_extensions`

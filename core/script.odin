@@ -27,6 +27,7 @@ OdinScript :: struct {
     class_name:     string, // optional parsed `//gd:class <Name>` global alias (default "")
     icon:           string, // owned copy of the parsed `//gd:icon <res-path>` (default "")
     warned_missing: bool, // one-shot: a marked script path had no compiled descriptor
+    generated:      bool, // scriptgen output (`*.gen.odin`): viewable, never attached (odin_script_set_generated)
 }
 
 @(private = "file")
@@ -145,9 +146,46 @@ odin_script_set_source :: proc(self: ^OdinScript, source: godot.String) {
 
     text := string_to_odin(source)
     self.source_utf8 = transmute([]u8)text
+
+    // Generated output may repeat marker comments from the sources it came from; they
+    // describe those sources, not this file.
+    if self.generated {
+        self.base_type = ""
+        self.class_name = ""
+        self.icon = ""
+        return
+    }
+
     self.base_type = strings.clone(parse_base_type(text))
     self.class_name = strings.clone(parse_class_name(text))
     self.icon = strings.clone(parse_icon(text))
+}
+
+// Mark `self` as a scriptgen `*.gen.odin` file, before its source is set. The script
+// editor can open a generated script (OdinGeneratedSourceLoader in loader.odin), but:
+//   * it reports itself abstract, and Object.set_script refuses an abstract script, so
+//     it cannot be attached to a node, whether from the Inspector, a scene file or code;
+//   * it never instantiates, and reloading it does not start a scripts build;
+//   * the saver never writes it (saver.odin), and the editor plugin makes its script
+//     editor tab read-only (generated_tab_tick in gen_filter.odin).
+odin_script_set_generated :: proc(self: ^OdinScript) {
+    if self != nil {
+        self.generated = true
+    }
+}
+
+// True when `object` is an OdinScript loaded from a scriptgen `*.gen.odin` file.
+odin_script_is_generated :: proc(object: gdext.ObjectPtr) -> bool {
+    if object == nil {
+        return false
+    }
+
+    if !bool(godot.object_is_class(cast(godot.Object)object, odin_script_class_name)) {
+        return false
+    }
+
+    self := cast(^OdinScript)gdext.object_get_instance_binding(object, gdext.library, &odin_script_binding_callbacks)
+    return self != nil && self.generated
 }
 
 // Free the OwnED source/base/class buffers through the same allocator set_source used.
@@ -327,6 +365,12 @@ v_can_instantiate :: proc "c" (instance: gdext.ExtensionClassInstancePtr, args: 
     // in edit mode) instead of a placeholder, which is what crashes the Scene dock as
     // it walks the tree. Instantiable when the game runs, OR when the script is a tool.
     self := cast(^OdinScript)instance
+
+    if self != nil && self.generated {
+        ret_bool(ret, false)
+        return
+    }
+
     is_tool := false
 
     if desc, ok := odin_script_resolve_desc(self); ok {
@@ -357,9 +401,11 @@ v_is_valid :: proc "c" (instance: gdext.ExtensionClassInstancePtr, args: [^]gdex
     ret_bool(ret, true)
 }
 
+// A generated script is abstract so that Object.set_script refuses it.
 @(private = "file")
 v_is_abstract :: proc "c" (instance: gdext.ExtensionClassInstancePtr, args: [^]gdext.TypePtr, ret: gdext.TypePtr) {
-    ret_bool(ret, false)
+    self := cast(^OdinScript)instance
+    ret_bool(ret, self != nil && self.generated)
 }
 
 // Engine "must be overridden" requirements that surface once a REAL instance exists.
@@ -1139,6 +1185,13 @@ v_reload :: proc "c" (instance: gdext.ExtensionClassInstancePtr, args: [^]gdext.
     context = gdext.godot_context()
     self := cast(^OdinScript)instance
     path := ""
+
+    // A generated file is output of the scripts build, so reloading it has nothing to
+    // rebuild.
+    if self != nil && self.generated {
+        ret_int(ret, 0)
+        return
+    }
 
     if self != nil && self.object != nil {
         gpath := godot.resource_get_path(cast(godot.Resource)self.object)

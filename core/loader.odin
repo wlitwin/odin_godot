@@ -5,26 +5,51 @@ import "godot:godot"
 import "core:strings"
 
 // ----------------------------------------------------------------------------
-// OdinResourceFormatLoader — teaches ResourceLoader to turn a `.odin` file into an
-// OdinScript resource. Extends `ResourceFormatLoader`.
+// Two ResourceFormatLoaders turn `.odin` files into OdinScript resources: the file
+// text becomes the script source; nothing executes. A loader may run off the main
+// thread, so it only touches the resource it is constructing.
 //
-// Phase 1: read the file text via FileAccess, build an OdinScript, store the source.
-// No execution. The loader may run off the main thread, so it only touches the
-// resource it is constructing.
+//   * OdinResourceFormatLoader loads authored `.odin` scripts, the ones a node can
+//     use as its script.
+//   * OdinGeneratedSourceLoader loads scriptgen's `*.gen.odin` build output as a
+//     generated OdinScript, so the script editor can show one: from Find in Files,
+//     or as a tab saved in the project's editor layout and reopened at the next
+//     start. A generated script cannot be attached to a node, and the editor shows
+//     it read-only (see odin_script_set_generated in script.odin).
+//
+// Generated files need a loader of their own because Godot asks the first loader
+// that recognizes a path whether to write a `.uid` file beside it
+// (ResourceLoader::should_create_uid_file), and a loader that implements
+// `_get_resource_uid` manages UIDs itself. Authored scripts keep their `.uid` files;
+// the generated loader implements `_get_resource_uid` and reports no UID, so build
+// output never gains `.uid` files.
 // ----------------------------------------------------------------------------
 
 @(private = "file")
-odin_loader_class_name: godot.String_Name
+Loader_Class :: struct {
+    name:     godot.String_Name,
+    virtuals: [dynamic]Virtual_Entry,
+    object:   gdext.ObjectPtr, // the registered loader, kept for the extension's lifetime
+}
 
 @(private = "file")
-loader_virtuals: [dynamic]Virtual_Entry
-
-// Kept alive for the lifetime of the extension.
-@(private = "file")
-odin_loader_object: gdext.ObjectPtr
+authored_loader: Loader_Class
 
 @(private = "file")
-odin_loader_instance: ^OdinResourceFormatLoader
+generated_loader: Loader_Class
+
+@(private = "file")
+GENERATED_SUFFIX :: ".gen.odin"
+
+@(private = "file")
+is_generated_path :: proc(path: string) -> bool {
+    return strings.has_suffix(path, GENERATED_SUFFIX)
+}
+
+@(private = "file")
+is_authored_path :: proc(path: string) -> bool {
+    return strings.has_suffix(path, ".odin") && !is_generated_path(path)
+}
 
 // The ResourceLoader singleton resolved by-name (the generated
 // `singleton_resource_loader` looks up the wrong name "Resource_Loader").
@@ -51,13 +76,15 @@ odin_loader_binding_callbacks := gdext.InstanceBindingCallbacks {
     reference = nil,
 }
 
+// `class_user_data` is the class's Loader_Class (set at registration).
 @(private = "file")
 loader_create_instance :: proc "c" (class_user_data: rawptr) -> gdext.ObjectPtr {
     context = gdext.godot_context()
+    class := cast(^Loader_Class)class_user_data
     object := gdext.classdb_construct_object(godot.resource_format_loader_name_ref())
     self := new(OdinResourceFormatLoader)
     self.object = object
-    gdext.object_set_instance(object, &odin_loader_class_name, self)
+    gdext.object_set_instance(object, &class.name, self)
     gdext.object_set_instance_binding(object, gdext.library, self, &odin_loader_binding_callbacks)
     return object
 }
@@ -76,10 +103,11 @@ loader_free_instance :: proc "c" (class_user_data: rawptr, instance: gdext.Exten
 @(private = "file")
 loader_get_virtual_call_data :: proc "c" (class_user_data: rawptr, name: gdext.StringNamePtr) -> rawptr {
     context = gdext.godot_context()
-    return lookup_virtual(loader_virtuals[:], name)
+    class := cast(^Loader_Class)class_user_data
+    return lookup_virtual(class.virtuals[:], name)
 }
 
-// ---- virtuals ----
+// ---- authored-script virtuals ----
 
 @(private = "file")
 ld_get_recognized_extensions :: proc "c" (
@@ -100,6 +128,9 @@ ld_handles_type :: proc "c" (instance: gdext.ExtensionClassInstancePtr, args: [^
     ret_bool(ret, handled)
 }
 
+// A generated file reports no type (the generated loader does not implement this
+// virtual), so the editor's file catalog never treats one as a script: no script icon,
+// no drag and drop onto a node, no entry in the script Quick Open dialog.
 @(private = "file")
 ld_get_resource_type :: proc "c" (
     instance: gdext.ExtensionClassInstancePtr,
@@ -111,9 +142,7 @@ ld_get_resource_type :: proc "c" (
     odin_path := string_to_odin(path)
     defer delete(odin_path)
 
-    // `*.gen.odin` are scriptgen build artifacts that sit beside authored sources in
-    // res://. They end in `.odin` but must NOT be treated as attachable scripts.
-    if strings.has_suffix(odin_path, ".odin") && !strings.has_suffix(odin_path, ".gen.odin") {
+    if is_authored_path(odin_path) {
         ret_string(ret, godot.new_string_cstring("OdinScript"))
     } else {
         ret_string(ret, godot.new_string_cstring(""))
@@ -126,16 +155,19 @@ ld_recognize_path :: proc "c" (instance: gdext.ExtensionClassInstancePtr, args: 
     path := (cast(^godot.String)args[0])^
     odin_path := string_to_odin(path)
     defer delete(odin_path)
-    // Authored `.odin` is recognized; scriptgen's `*.gen.odin` artifacts are not.
-    recognized := strings.has_suffix(odin_path, ".odin") && !strings.has_suffix(odin_path, ".gen.odin")
-    ret_bool(ret, recognized)
+    ret_bool(ret, is_authored_path(odin_path))
 }
 
 @(private = "file")
 ld_load :: proc "c" (instance: gdext.ExtensionClassInstancePtr, args: [^]gdext.TypePtr, ret: gdext.TypePtr) {
     context = gdext.godot_context()
+    load_script((cast(^godot.String)args[0])^, false, ret)
+}
 
-    path := (cast(^godot.String)args[0])^
+// Read the file at `path` into a new OdinScript and return it, or the ERROR int when the
+// file cannot be read. `generated` marks scriptgen output (odin_script_set_generated).
+@(private = "file")
+load_script :: proc(path: godot.String, generated: bool, ret: gdext.TypePtr) {
     // Use the STATIC FileAccess.get_file_as_string (instance == nil). The generated
     // instance-method wrappers pass `&self` as the object pointer, which is wrong for
     // Ref-typed receivers like File_Access and crashes; static methods avoid that.
@@ -153,26 +185,67 @@ ld_load :: proc "c" (instance: gdext.ExtensionClassInstancePtr, args: [^]gdext.T
     }
 
     object, self := odin_script_construct()
+
+    if generated {
+        odin_script_set_generated(self)
+    }
+
     odin_script_set_source(self, text)
 
     v := godot.variant_from_object(cast(^godot.Object)&object)
     ret_variant(ret, v)
 }
 
-odin_loader_register :: proc() {
-    gdext.string_name_new_with_latin1_chars(&odin_loader_class_name, "OdinResourceFormatLoader", true)
+// ---- generated-file virtuals ----
 
-    loader_virtuals = make([dynamic]Virtual_Entry, 0, 64) // reserve: gdext allocator .Resize is broken (drops data)
+@(private = "file")
+gl_recognize_path :: proc "c" (instance: gdext.ExtensionClassInstancePtr, args: [^]gdext.TypePtr, ret: gdext.TypePtr) {
+    context = gdext.godot_context()
+    path := (cast(^godot.String)args[0])^
+    odin_path := string_to_odin(path)
+    defer delete(odin_path)
+    ret_bool(ret, is_generated_path(odin_path))
+}
 
-    add := proc(name: string, fn: gdext.ExtensionClassCallVirtual) {
-        append(&loader_virtuals, Virtual_Entry{name = name, fn = fn})
-    }
+// No extensions of its own: the authored loader already lists `odin`, which is all the
+// filesystem scan and the file dialogs need. Recognition is by path suffix.
+@(private = "file")
+gl_get_recognized_extensions :: proc "c" (
+    instance: gdext.ExtensionClassInstancePtr,
+    args: [^]gdext.TypePtr,
+    ret: gdext.TypePtr,
+) {
+    context = gdext.godot_context()
+    ret_psa(ret, make_psa())
+}
 
-    add("_get_recognized_extensions", ld_get_recognized_extensions)
-    add("_handles_type", ld_handles_type)
-    add("_get_resource_type", ld_get_resource_type)
-    add("_recognize_path", ld_recognize_path)
-    add("_load", ld_load)
+// No UID for any path. Implementing this virtual keeps Godot from writing `.uid` files
+// beside generated files. Authored scripts still get theirs: in the editor ResourceLoader
+// asks every loader for a path's UID until one has it, and the authored loader reads the
+// `.uid` file.
+@(private = "file")
+gl_get_resource_uid :: proc "c" (
+    instance: gdext.ExtensionClassInstancePtr,
+    args: [^]gdext.TypePtr,
+    ret: gdext.TypePtr,
+) {
+    ret_int(ret, i64(godot.Resource_Uid_Constants.INVALID_ID))
+}
+
+@(private = "file")
+gl_load :: proc "c" (instance: gdext.ExtensionClassInstancePtr, args: [^]gdext.TypePtr, ret: gdext.TypePtr) {
+    context = gdext.godot_context()
+    load_script((cast(^godot.String)args[0])^, true, ret)
+}
+
+// Register `class` as `name` with `virtuals`, construct one loader of it and add that to
+// ResourceLoader at the front, so it is asked before the engine's own loaders.
+@(private = "file")
+loader_class_register :: proc(class: ^Loader_Class, name: cstring, virtuals: []Virtual_Entry) {
+    gdext.string_name_new_with_latin1_chars(&class.name, name, true)
+
+    class.virtuals = make([dynamic]Virtual_Entry, 0, 16) // reserve: gdext allocator .Resize is broken (drops data)
+    append(&class.virtuals, ..virtuals)
 
     class_info := gdext.ExtensionClassCreationInfo2 {
         is_virtual                  = false,
@@ -182,38 +255,61 @@ odin_loader_register :: proc() {
         free_instance_func          = loader_free_instance,
         get_virtual_call_data_func  = loader_get_virtual_call_data,
         call_virtual_with_data_func = call_virtual_with_data,
-        class_userdata              = nil,
+        class_userdata              = class,
     }
 
-    register_extension_class(&odin_loader_class_name, godot.resource_format_loader_name_ref(), &class_info)
+    register_extension_class(&class.name, godot.resource_format_loader_name_ref(), &class_info)
 
-    // Construct the loader and register it (at front so it wins for `.odin`).
-    odin_loader_object = gdext.classdb_construct_object(&odin_loader_class_name)
     // classdb_construct_object gives us one owned RefCounted reference; ResourceLoader
     // takes another while registered. Shutdown removes its ref, then releases ours.
-    odin_loader_instance = cast(^OdinResourceFormatLoader)gdext.object_get_instance_binding(
-        odin_loader_object,
-        gdext.library,
-        &odin_loader_binding_callbacks,
-    )
+    class.object = gdext.classdb_construct_object(&class.name)
     godot.resource_loader_add_resource_format_loader(
         get_resource_loader(),
-        cast(godot.Resource_Format_Loader)odin_loader_object,
+        cast(godot.Resource_Format_Loader)class.object,
         true,
     )
 }
 
-odin_loader_unregister :: proc() {
-    if odin_loader_object != nil {
+@(private = "file")
+loader_class_unregister :: proc(class: ^Loader_Class) {
+    if class.object != nil {
         godot.resource_loader_remove_resource_format_loader(
             get_resource_loader(),
-            cast(godot.Resource_Format_Loader)odin_loader_object,
+            cast(godot.Resource_Format_Loader)class.object,
         )
-        refcounted_release(odin_loader_object)
-        odin_loader_object = nil
-        odin_loader_instance = nil
+        refcounted_release(class.object)
+        class.object = nil
     }
 
-    delete(loader_virtuals)
-    loader_virtuals = nil
+    delete(class.virtuals)
+    class.virtuals = nil
+}
+
+odin_loader_register :: proc() {
+    loader_class_register(
+        &authored_loader,
+        "OdinResourceFormatLoader",
+        {
+            {name = "_get_recognized_extensions", fn = ld_get_recognized_extensions},
+            {name = "_handles_type", fn = ld_handles_type},
+            {name = "_get_resource_type", fn = ld_get_resource_type},
+            {name = "_recognize_path", fn = ld_recognize_path},
+            {name = "_load", fn = ld_load},
+        },
+    )
+    loader_class_register(
+        &generated_loader,
+        "OdinGeneratedSourceLoader",
+        {
+            {name = "_get_recognized_extensions", fn = gl_get_recognized_extensions},
+            {name = "_recognize_path", fn = gl_recognize_path},
+            {name = "_get_resource_uid", fn = gl_get_resource_uid},
+            {name = "_load", fn = gl_load},
+        },
+    )
+}
+
+odin_loader_unregister :: proc() {
+    loader_class_unregister(&generated_loader)
+    loader_class_unregister(&authored_loader)
 }
