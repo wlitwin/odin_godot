@@ -103,8 +103,11 @@ the target model. Do not regenerate expected frames or events to hide divergence
 An unknown authority observation remains unknown; a file does not establish
 permissions that its original producer never recorded.
 
-Scrapyard's retained native/browser recordings were migrated this way and are
-verified by `tests/replay_network_recording/fixtures.sh` in native code and WASM.
+Scrapyard's retained recordings are verified by
+`tests/replay_network_recording/fixtures.sh` in native code and WASM. The
+browser recording was migrated this way. The native host and client
+recordings were recorded again from the current game when its events changed
+to typed seats, so their manifest entries name no source recording.
 Original bytes and [receipts](../../docs/replay/results/usability-legacy-2026-11-16/scrapyard/receipt.json)
 remain historical evidence. The current verifier takes only the recording path;
 game-specific old models and format-upgrade helpers are no longer shipped.

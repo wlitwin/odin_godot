@@ -631,8 +631,7 @@ continue_restore :: proc(self: ^RoomCheckpointProbe, model: net.Model($S, $C, $A
         model,
         {},
         &self.lease,
-        1,
-        options = {local_incarnation = self.lease.identity.incarnation},
+        options = {local_incarnation = self.lease.identity.incarnation, host_seat = 0},
     ); error != .None {
         gd.print(
             fmt.tprintf(
