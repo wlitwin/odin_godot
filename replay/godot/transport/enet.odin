@@ -30,6 +30,8 @@ enet_host :: proc(e: ^Enet, port: u16, max_clients: u16 = 32, bind_ip := "*", al
             return false
         }
 
+        e.configure_peer = enet_unthrottle
+
         ip := gd.new_string_odin(bind_ip)
         gd.e_net_multiplayer_peer_set_bind_ip(peer, ip)
         gd.free_string(ip)
@@ -64,6 +66,8 @@ enet_join :: proc(e: ^Enet, address: string, port: u16, allocator := context.all
             return false
         }
 
+        e.configure_peer = enet_unthrottle
+
         addr := gd.new_string_odin(address)
         err := gd.e_net_multiplayer_peer_create_client(peer, addr, gd.Int(port), 0, 0, 0, 0)
         gd.free_string(addr)
@@ -74,6 +78,28 @@ enet_join :: proc(e: ^Enet, address: string, port: u16, allocator := context.all
         }
 
         return true
+    }
+}
+
+// ENet's packet throttle drops outgoing unreliable packets after a round trip
+// longer than the previous interval's lowest by twice its variance. Replay
+// services the connection once per frame, so ordinary frame pacing reads as
+// congestion and the throttle can fall to zero, dropping every snapshot and
+// input for hundreds of milliseconds while Replay counts them as sent. Replay
+// budgets its own egress, so a zero deceleration keeps the throttle at its
+// full scale. ENet sends this configuration to the remote peer as well.
+@(private)
+ENET_THROTTLE_INTERVAL_MS :: 5000
+@(private)
+ENET_THROTTLE_SCALE :: 32
+
+@(private)
+enet_unthrottle :: proc(peer: gd.Multiplayer_Peer, id: gd.Int) {
+    endpoint := gd.e_net_multiplayer_peer_get_peer(cast(gd.E_Net_Multiplayer_Peer)peer, id)
+    defer gd.release_ref(endpoint)
+
+    if endpoint != nil {
+        gd.e_net_packet_peer_throttle_configure(endpoint, ENET_THROTTLE_INTERVAL_MS, ENET_THROTTLE_SCALE, 0)
     }
 }
 

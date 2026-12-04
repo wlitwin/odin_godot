@@ -36,6 +36,12 @@ host_example :: proc() -> bool {
 }
 ```
 
+`Enet` turns off ENet's packet throttle for every connected peer. That throttle
+drops outgoing unreliable packets whenever a measured round trip rises above the
+previous interval's lowest. Polling once per frame raises it routinely, so the
+throttle could drop snapshots and inputs that Replay has already counted as
+sent. Replay's own egress budgets bound the traffic instead.
+
 The adapters own or retain the Godot references documented by their setup
 procedures. They do not install a scene tree's `MultiplayerAPI`, so engine RPCs
 and scene multiplayer remain a separate owner. WebSocket text messages use

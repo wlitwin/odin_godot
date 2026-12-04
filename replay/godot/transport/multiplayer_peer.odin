@@ -32,6 +32,8 @@ Multiplayer_Transport :: struct {
     watching_connected, watching_disconnected: bool,
     rejected_connections:                      u64,
     retired_packets:                           u64,
+    // Backend setup for each newly connected peer, called after it is recorded.
+    configure_peer:                            proc(peer: gd.Multiplayer_Peer, id: gd.Int),
 }
 
 @(private)
@@ -533,6 +535,10 @@ multiplayer_changed :: proc(m: ^Multiplayer_Transport, joined: bool, value: gdex
             int(gd.packet_peer_get_available_packet_count(m.peer)),
         }
         append(&m.remotes, tr.Peer_Id(id))
+
+        if m.configure_peer != nil {
+            m.configure_peer(m.peer, gd.Int(id))
+        }
     }
 }
 
