@@ -10,7 +10,7 @@ hello_editor_enforces_pool_invariants :: proc(t: ^testing.T) {
     s: sc.Schema
     sc.init(&s, game.World)
     defer sc.destroy(&s)
-    value := game.initial()
+    value := game.initial({})
     before := value
     index, ok := sc.field_index(&s, "$.actors.count")
     testing.expect(t, ok)

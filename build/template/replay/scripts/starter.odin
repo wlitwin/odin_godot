@@ -42,7 +42,7 @@ replay_starter_ready :: proc(self: ^ReplayStarter) {
         return
     }
 
-    rules, report := pickup_rules(cast(gd.Resource)self.coin.definition)
+    rules, level, report := starter_content(self.coin)
 
     if report.error != .None {
         replay_starter_emit_status_reported(self, fmt.tprintf("Cannot start: %s", d.report_message(&report)))
@@ -62,11 +62,11 @@ replay_starter_ready :: proc(self: ^ReplayStarter) {
         return
     }
 
-    options.network.content = game.content(game.initial(rules))
+    options.network.content = game.content(game.initial(level, rules))
 
     if error := rgd.session_open(
         &self.session,
-        r.Frame(game.World){state = game.initial(rules)},
+        r.Frame(game.World){state = game.initial(level, rules)},
         game.model(),
         options,
     ); error != .None {

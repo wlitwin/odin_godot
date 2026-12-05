@@ -347,7 +347,7 @@ game_world_roundtrip_and_custom_allocator_cleanup :: proc(t: ^testing.T) {
     testing.expect_value(t, sc.init(&s, game.World, allocator = mem.tracking_allocator(&track)).error, sc.Error.None)
     bytes := make([]u8, s.wire_size)
     defer delete(bytes)
-    initial := game.initial()
+    initial := game.initial({})
     count := track.total_allocation_count
     testing.expect_value(t, sc.encode(&s, initial, bytes).error, sc.Error.None)
     got: game.World

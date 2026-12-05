@@ -92,16 +92,21 @@ See `addons/odin_godot/replay/editor/README.md` for the dock's contract.
 
 `entities/pickup.tscn` is the authored coin. Its `PickupDef` Resource is checked
 by one extractor in `scripts/pickup_def.odin`, shared by preview, validation and
-game startup. Startup copies the checked reach into World before opening Session.
-Resource edits do not change a running match; a new run admits the new value.
-The content fingerprint includes those rules so incompatible peers are refused.
+game startup. Where the coin stands is the Coin node's place in `main.tscn`:
+move it in the editor and the game follows, with no number to change in code.
+Startup (`scripts/level.odin`) copies the checked reach and the Coin's x into
+World before opening Session. Edits do not change a running match; a new run
+admits the new values. The content fingerprint includes the rules and the
+coin's place, so peers with different ones are refused. A larger level reads a
+group node's children the same way, Marker2D points with `scene.bake_points`
+and CollisionShape2D rectangles with `scene.bake_rects`.
 
 Edit `shared/game/game.odin` for simulation rules. It has no Godot objects or I/O.
 Its first line, `//gd:replay_model`, lets the build write
 `shared/game/replay_model.gen.odin`: the validators for received controls, actions
 and states, from the `replay:"range=…"` field tags and the `world_invariant` and
-`action_invariant` procedures, the content identity of the `replay:"content"` pickup rules, and the
-`model()` table. Do not edit the generated file; rebuild after changing the model.
+`action_invariant` procedures, the content identity of the `replay:"content"` pickup rules
+and level, and the `model()` table. Do not edit the generated file; rebuild after changing the model.
 Seats count from 0: `step` receives the seats that joined and left as `r.Seats`
 sets, and `action` receives the acting `r.Seat`, always one of the game's seats,
 so it indexes per-seat arrays directly. The status label counts players from 1

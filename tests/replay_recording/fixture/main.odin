@@ -9,7 +9,7 @@ import game "../../../examples/replay_hello/shared/hello"
 main :: proc() {
     assert(len(os.args) == 2)
     timeline: game.Timeline
-    r.init(&timeline, r.Frame(game.World){state = game.initial()}, game.timeline_step)
+    r.init(&timeline, r.Frame(game.World){state = game.initial({})}, game.timeline_step)
     defer r.destroy(&timeline)
 
     for i in 0 ..< 160 {

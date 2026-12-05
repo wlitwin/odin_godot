@@ -88,7 +88,7 @@ func _process(_dt: float) -> bool:
 				game.move(-1)
 				phase = "move"
 		"move":
-			if abs(game.probe("x") - 320) > 18:
+			if abs(game.probe("x") - game.get_node("Coin").position.x) > 18:
 				return false
 			game.move(0)
 			game.take()

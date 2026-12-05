@@ -158,7 +158,7 @@ bench :: proc(
 }
 
 main :: proc() {
-    bench("hello", hello.initial(), small_step, small_display)
+    bench("hello", hello.initial({}), small_step, small_display)
     world := scrap.initial(encounter_count = 0)
     world.rules = scrap.RUN_RULES
     world.rules.base_count, world.rules.growth, world.rules.wave_count, world.rules.barrels = 0, 0, 1, 0

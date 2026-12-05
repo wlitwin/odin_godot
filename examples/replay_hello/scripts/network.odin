@@ -10,6 +10,7 @@ import "godot:launch"
 import r "godot:replay"
 import net "godot:replay/net"
 import tr "godot:replay/transport"
+import d "godot:replay/definitions"
 import v "godot:replay/view"
 import game "../shared/hello"
 import rgd "godot:replay/godot"
@@ -28,6 +29,7 @@ ReplayNetwork :: struct {
     settings:                                      rgd.Settings `gd:"prefix=session"`,
     status:                                        gd.Label `gd:"onready=Status"`,
     effect:                                        gd.Node2d `gd:"onready=Flash"`,
+    walls:                                         gd.Node2d `gd:"onready=Walls"`, // the arena, instanced from walls.tscn
     clock:                                         r.Clock,
     buttons:                                       r.Buttons,
     enet:                                          transportgd.Enet,
@@ -49,6 +51,15 @@ replay_network_ready :: proc(self: ^ReplayNetwork) {
 
     if problem != "" {
         replay_network_fail(self, problem)
+        return
+    }
+
+    // The arena comes from the scene (level.odin). Its walls are the World's
+    // content identity, so a peer whose arena differs is refused.
+    level, report := hello_level(self.walls)
+
+    if report.error != .None {
+        replay_network_fail(self, fmt.tprintf("level %s: %s", d.report_path(&report), d.report_message(&report)))
         return
     }
 
@@ -110,13 +121,14 @@ replay_network_ready :: proc(self: ^ReplayNetwork) {
     }
 
     cfg := net.DEFAULT_CONFIG
-    cfg.content = 0x5245504c41594831 // Replay Hello gameplay/content revision 1
+    cfg.content = game.content({level = level})
     err: net.Error
 
     if self.hosting {
+        // The arena starts empty; each player's actor arrives with its join.
         err = net.server_init(
             &self.server,
-            r.Frame(game.World){},
+            r.Frame(game.World){state = {level = level}},
             game.model(),
             self.wire,
             cfg,

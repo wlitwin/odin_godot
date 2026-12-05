@@ -23,8 +23,8 @@ slop_host_tick :: proc(self: ^Slopball) {
         return
     }
 
-    // Kickoff hold: the ball rests at center, owned by the host, until the
-    // hold ends. reset_kickoff teleported it there, so every screen cut to it.
+    // Kickoff hold: the ball rests on the kickoff spot, owned by the host, until
+    // the hold ends. reset_kickoff teleported it there, so every screen cut to it.
     if self.kickoff_at != 0 {
         if now_s() < self.kickoff_at {
             return
@@ -110,46 +110,35 @@ slop_host_tick :: proc(self: ^Slopball) {
         }
     }
 
-    // Goals, from the streamed pose: past the left line inside the goal mouth
-    // means the right team scored, and the reverse. Detection lags a client
-    // simulator by about one interpolation delay, which a co-op game accepts.
-    if b.puppet.y >= GOAL_MOUTH_TOP && b.puppet.y <= GOAL_MOUTH_BOT {
-        scored := u8(0)
-
-        if b.puppet.x < 6 {
-            scored = 2
+    // Goals, from the streamed pose: the ball's center inside the left goal
+    // zone means the right team scored, and the reverse. Detection lags a
+    // client simulator by about one interpolation delay, which a co-op game
+    // accepts.
+    if scored := pitch_scorer(&self.pitch, {b.puppet.x, b.puppet.y}); scored != 0 {
+        if scored == 1 {
+            b.score.l += 1
+        } else {
+            b.score.r += 1
         }
 
-        if b.puppet.x > PITCH_W - 6 {
-            scored = 1
+        gd.print(fmt.tprintf("SB_GOAL by=%d l=%d r=%d", scored, b.score.l, b.score.r))
+
+        if int(b.score.l) >= self.goals_to || int(b.score.r) >= self.goals_to {
+            b.score.won = scored
+            return
         }
 
-        if scored != 0 {
-            if scored == 1 {
-                b.score.l += 1
-            } else {
-                b.score.r += 1
-            }
-
-            gd.print(fmt.tprintf("SB_GOAL by=%d l=%d r=%d", scored, b.score.l, b.score.r))
-
-            if int(b.score.l) >= self.goals_to || int(b.score.r) >= self.goals_to {
-                b.score.won = scored
-                return
-            }
-
-            reset_kickoff(self)
-        }
+        reset_kickoff(self)
     }
 }
 
 // Kickoff after a goal: the host takes ball ownership back, teleports the ball
-// to center (ball_teleport makes every screen cut to it instead of sliding
-// across the pitch), and holds it there for KICKOFF_HOLD seconds.
+// to the kickoff spot (ball_teleport makes every screen cut to it instead of
+// sliding across the pitch), and holds it there for KICKOFF_HOLD seconds.
 reset_kickoff :: proc(self: ^Slopball) {
     ksess.session_set_owner(&self.ses, self.ball_id, self.ses.me)
     set_ball_owner(self, self.ses.me)
-    play.puppet_place(&self.ball.puppet, PITCH_W / 2, PITCH_H / 2)
+    play.puppet_place(&self.ball.puppet, self.pitch.kickoff.x, self.pitch.kickoff.y)
     _ = ball_teleport(&self.boot, self.ball_id)
     self.kickoff_at = now_s() + KICKOFF_HOLD
 }

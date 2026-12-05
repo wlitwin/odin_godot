@@ -1793,6 +1793,20 @@ and preserves its first failure. The extractors in
 `examples/replay_scrapyard/scripts/defs/` demonstrate explicit references and
 semantic validation.
 
+### Reading level nodes
+
+`godot:authoring` also reads the places and areas a designer lays out in a 2D
+scene: `level_point(node)` reads one Node2D's position, `level_points(group,
+out[:])` a group's Marker2D children and `level_rects(group, out[:])` a group's
+CollisionShape2D children holding a RectangleShape2D, in scene-tree order. Each
+returns `Level_Node` values with the node's name, its position and a rectangle's
+`min` and `max`, and a `Report` naming any node it refuses. The game keeps the
+values, so the scene stays the only place the level is written. Kit games read
+them at ready ([Level nodes](kit/boot.md#level-nodes)); a Replay script reads them
+before opening its Session with `scenegd.bake_point`, `bake_points` and
+`bake_rects` and passes them to the game's `initial`
+([Read the level from the scene](replay/godot.md#read-the-level-from-the-scene)).
+
 ## Global class names
 
 `//gd:class <Name>` registers the script as a global class, like GDScript's

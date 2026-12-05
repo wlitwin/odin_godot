@@ -25,6 +25,25 @@ The host judges goals from the streamed pose and updates `gd:"replicate"`
 fields on the ball. An entity can therefore combine authority-written score
 with owner-streamed motion, with each field selecting its policy.
 
+<a id="the-pitch"></a>
+
+## The pitch comes from the scene
+
+Every place and area the rules use is a node in `slopball.tscn`, read once at
+ready by `scripts/pitch.odin` with `godot:authoring`'s level readers (see
+[Level nodes](../../docs/kit/boot.md#level-nodes)):
+
+| Node | Type | Used for |
+| --- | --- | --- |
+| `Kickoff` | Marker2D | Where the ball rests at kickoff and after each goal |
+| `Goals/Left`, `Goals/Right` | CollisionShape2D rectangles in an Area2D | The ball's center inside one is a goal against the team defending it; the striker bot aims at the center of the one it attacks |
+| `LeftSpawns`, `RightSpawns` | Marker2D children | Where each team's kickers start, in seat order within the team |
+
+Move or resize them in the editor and the game follows with no code edit. The
+walls are StaticBody2D nodes that the physics engine collides with directly.
+`tests/level_data/slopball.sh` moves the kickoff spot and a spawn marker in a
+copy of the scene and checks that the ball and the host's kicker start there.
+
 ## Run it
 
 From `examples/slopball`, build once with `bash ../../build/build_scripts.sh .`,
@@ -66,6 +85,8 @@ The example uses these rules to manage ownership changes and display frames:
 
 - `run.sh` — solo gate (`SLOPBALL_SINGLE_OK`): the striker bot runs the whole loop
   headless, exercising the 2D physics *solver* under `--headless`.
+- `../../tests/level_data/slopball.sh` — level gate (`LEVEL_SLOPBALL_OK`): a copy of the
+  scene with the kickoff spot and a spawn marker moved plays the moved pitch.
 - `native_run.sh` — 3-peer integration test (`SLOPBALL_NATIVE_OK`): host + striker + watcher. The
   seat transfer lands on all three screens, the striker's local solver scores, and the
   three screens agree on the ball within a few pixels at the same session tick.

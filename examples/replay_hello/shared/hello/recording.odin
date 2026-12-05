@@ -2,11 +2,11 @@ package hello_game
 
 import d "godot:replay/diagnostic"
 
-// Manual replay contract revision, including step rules and immutable WALLS.
-// Bump build when these change; content also matches the network scene contract.
+// Manual replay contract revision of the step rules. Bump build when they
+// change. The arena's walls travel inside every recorded World.
 RECORDING_CONTEXT :: d.Recording_Context {
     content = 0x5245504c41594831,
-    build   = 1,
+    build   = 2,
     tick_hz = 60,
 }
 

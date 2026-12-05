@@ -19,7 +19,7 @@ func _process(_dt:float):
 		print("REPLAY_PACKAGE_BROWSER_READY")
 		phase=-1
 	elif phase==-1 and gesture:game.move(1);phase=1
-	elif phase==1 and abs(game.probe("x")-320)<=18:game.move(0);game.take();phase=2
+	elif phase==1 and abs(game.probe("x")-game.get_node("Coin").position.x)<=18:game.move(0);game.take();phase=2
 	elif phase==2 and game.probe("bag1")==1 and game.probe("coin")==0 and flash_seen and game.effect_probe("played")==1 and game.effect_probe("live")==0:
 		print("REPLAY_PACKAGE_BROWSER_OK coin=0 bag1=1 effects=1 sound=1 expired=true")
 		set_process(false)

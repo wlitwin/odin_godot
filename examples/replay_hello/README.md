@@ -65,7 +65,13 @@ registration stays separate from the pure model package.
 
 `shared/hello/game.odin` contains the complete simulation, shared with native
 tests: frame-owned actors, static kinematic collision, fire cooldowns, and
-projectile creation/expiry. `scripts/hello.odin` samples devices, advances fixed
+projectile creation/expiry. The arena's walls come from the scene:
+`walls.tscn` is a StaticBody2D whose CollisionShape2D children are the walls,
+and `hello.tscn` and `network.tscn` both instance it as their `Walls` node.
+`scripts/level.odin` reads the rectangles with `scene.bake_rects` before the
+first tick, and the World keeps them in a `replay:"content"` field, so moving
+or resizing a wall in the editor changes the game with no code edit and
+network peers with different arenas refuse each other. `scripts/hello.odin` samples devices, advances fixed
 ticks, settles each one at once with `view.settle_tick`, and presents copies
 through `replay/godot`. Read it
 top to bottom for the game: the script struct, opening the timeline when the

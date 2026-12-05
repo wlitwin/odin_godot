@@ -1,0 +1,36 @@
+[gd_scene format=3]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_oelu8"]
+size = Vector2(20, 400)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_xxkwp"]
+size = Vector2(640, 20)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_jt0p1"]
+size = Vector2(40, 110)
+
+[node name="Walls" type="StaticBody2D" unique_id=718557224]
+
+[node name="Left" type="CollisionShape2D" parent="." unique_id=1371550318]
+position = Vector2(-10, 180)
+shape = SubResource("RectangleShape2D_oelu8")
+
+[node name="Right" type="CollisionShape2D" parent="." unique_id=1126398615]
+position = Vector2(650, 180)
+shape = SubResource("RectangleShape2D_oelu8")
+
+[node name="Top" type="CollisionShape2D" parent="." unique_id=990381003]
+position = Vector2(320, -10)
+shape = SubResource("RectangleShape2D_xxkwp")
+
+[node name="Bottom" type="CollisionShape2D" parent="." unique_id=352268147]
+position = Vector2(320, 370)
+shape = SubResource("RectangleShape2D_xxkwp")
+
+[node name="Crate" type="CollisionShape2D" parent="." unique_id=1646353690]
+position = Vector2(320, 180)
+shape = SubResource("RectangleShape2D_jt0p1")
+
+[node name="Look" type="Polygon2D" parent="Crate" unique_id=899591100]
+color = Color(0.18, 0.25, 0.34, 1)
+polygon = PackedVector2Array(-20, -55, 20, -55, 20, 55, -20, 55)

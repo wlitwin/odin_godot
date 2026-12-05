@@ -15,11 +15,18 @@ Hello_Room :: replaygd.Room(hello.World, hello.Control, hello.Action, hello.Even
 
 // Keep the destination owner stable and close it on every failed/successful
 // lifetime. These examples return errors to the caller instead of hiding them.
-open_session :: proc(session: ^Hello_Session, role: replaygd.Session_Role, token: net.Token) -> net.Error {
+// `level` is the arena the script read from its scene before opening.
+open_session :: proc(
+    session: ^Hello_Session,
+    role: replaygd.Session_Role,
+    token: net.Token,
+    level: hello.Level,
+) -> net.Error {
     options := replaygd.SESSION_OPTIONS
     options.role, options.token = role, token
-    options.network.content = 1 // Replace with the game's versioned content ID.
-    return replaygd.session_open(session, replay.Frame(hello.World){state = hello.initial()}, hello.model(), options)
+    initial := hello.initial(level)
+    options.network.content = hello.content(initial) // the arena is the game's content identity
+    return replaygd.session_open(session, replay.Frame(hello.World){state = initial}, hello.model(), options)
 }
 
 session_frame :: proc(
@@ -53,7 +60,7 @@ session_frame :: proc(
     return .None
 }
 
-open_room_after_enrollment :: proc(room: ^Hello_Room, party: ^replaygd.Party) -> net.Error {
+open_room_after_enrollment :: proc(room: ^Hello_Room, party: ^replaygd.Party, level: hello.Level) -> net.Error {
     session := replaygd.SESSION_OPTIONS
     session.role = .Client
     session.network.content = party.config.content
@@ -63,7 +70,7 @@ open_room_after_enrollment :: proc(room: ^Hello_Room, party: ^replaygd.Party) ->
         return .Not_Initialized
     }
 
-    return replaygd.room_open(room, replay.Frame(hello.World){state = hello.initial()}, hello.model(), options)
+    return replaygd.room_open(room, replay.Frame(hello.World){state = hello.initial(level)}, hello.model(), options)
 }
 
 // The native Direct transport exposes stable member IDs only after admission.

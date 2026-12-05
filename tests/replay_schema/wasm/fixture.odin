@@ -10,7 +10,7 @@ import transportgd "godot:replay/godot/transport"
     s: sc.Schema
     sc.init(&s, r.Frame(game.World))
     frame := r.Frame(game.World) {
-        state = game.initial(),
+        state = game.initial({}),
     }
     bytes: [16384]u8
     sc.pack(&s, frame, sc.Envelope_Meta{kind = 1, epoch = 1}, bytes[:])

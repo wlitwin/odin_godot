@@ -6,12 +6,13 @@
 // field tags. `scriptgen -replay-model <package directory>` rewrites it alone.
 //
 // Generated here: Model, Net_Event, model_callbacks, model, control_valid,
-// action_valid, state_valid, hold.
+// action_valid, state_valid, hold, content.
 // Written in the package and kept: none.
 package hello_game
 
 import r "godot:replay"
 import net "godot:replay/net"
+import schema "godot:replay/schema"
 
 Model :: net.Model(World, Control, Action, Event, SEATS)
 Net_Event :: net.Net_Event(Event)
@@ -70,12 +71,38 @@ state_valid :: proc(value: World) -> bool {
         }
     }
 
+    if value.level.wall_count > MAX_WALLS {
+        return false
+    }
+
     return world_invariant(value)
 }
 
 // A missing control repeats the last one received.
 hold :: proc(value: Control) -> Control {
     return value
+}
+
+// Content identity: a digest of the World fields tagged replay:"content" (level).
+// Each field is encoded depth-first in declaration order: integers, enums and
+// bit_sets little-endian at their declared width, floats as their IEEE bits,
+// bools as one byte and arrays element by element. The seed is a hash of the
+// package name and the World and content layouts.
+content :: proc(world: World) -> u64 {
+    bytes: [size_of(world.level)]u8
+    at := 0
+    for item in world.level.walls {
+        for item2 in item.min {
+            content_put(bytes[:], &at, u64(transmute(u32)item2), 4)
+        }
+
+        for item2 in item.max {
+            content_put(bytes[:], &at, u64(transmute(u32)item2), 4)
+        }
+    }
+
+    content_put(bytes[:], &at, u64(world.level.wall_count), 1)
+    return schema.digest(bytes[:at], 0x6eae6caacd3cf1a3)
 }
 
 @(private = "file")
@@ -87,4 +114,13 @@ enum_member :: proc(value: $T) -> bool {
     }
 
     return false
+}
+
+@(private = "file")
+content_put :: proc(bytes: []u8, at: ^int, value: u64, width: int) {
+    for i in 0 ..< width {
+        bytes[at^ + i] = u8(value >> uint(8 * i))
+    }
+
+    at^ += width
 }

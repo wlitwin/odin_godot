@@ -9,7 +9,7 @@ import scenegd "godot:replay/godot/scene"
 @(require) instantiate :: proc() {
     projection: v.Projection(game.Actor, u8)
     v.projection_init(&projection, game.CAPACITY)
-    world := game.initial()
+    world := game.initial({})
     v.project_pool(
         &projection,
         world.actors,
@@ -47,7 +47,7 @@ import scenegd "godot:replay/godot/scene"
     v.cues_epoch(&cues, 2, 1)
     v.cues_destroy(&cues)
     tl: game.Timeline
-    r.init(&tl, r.Frame(game.World){state = game.initial()}, game.timeline_step)
+    r.init(&tl, r.Frame(game.World){state = game.initial({})}, game.timeline_step)
     r.advance(&tl, game.Input{})
     r.confirm_through(&tl, 1)
     r.audit(&tl, 1)

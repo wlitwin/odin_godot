@@ -14,7 +14,7 @@ hello_generated_validators_hold_the_boundaries :: proc(t: ^testing.T) {
     testing.expect(t, game.action_valid({fire = true}))
     testing.expect(t, !game.action_valid({fire = false}))
 
-    w := game.initial()
+    w := game.initial({})
     testing.expect(t, game.state_valid(w))
 
     owner := w
@@ -48,4 +48,46 @@ hello_generated_validators_hold_the_boundaries :: proc(t: ^testing.T) {
 
     m := game.model()
     testing.expect(t, m.step != nil && m.action != nil && m.hold != nil && m.state_valid != nil)
+}
+
+// The arena's walls live in the World: a player walking right stops at the
+// crate's left face, wherever the scene put it, and the arena is the content
+// identity, so the same arena gives the same value and a moved wall another.
+@(test)
+hello_arena_walls_block_and_identify_the_game :: proc(t: ^testing.T) {
+    arena := game.Level {
+        wall_count = 1,
+    }
+    arena.walls[0] = {
+        min = {300, 125},
+        max = {340, 235},
+    }
+    moved := arena
+    moved.walls[0].min.x, moved.walls[0].max.x = 250, 290
+
+    for level in ([2]game.Level{arena, moved}) {
+        tl: game.Timeline
+        r.init(&tl, r.Frame(game.World){state = game.initial(level)}, game.timeline_step)
+        defer r.destroy(&tl)
+        input: game.Input
+        input.players[0].move = {1, 0}
+
+        for _ in 0 ..< 120 {
+            r.advance(&tl, input)
+        }
+
+        frame, _ := r.current(&tl)
+        player, _ := r.pool_get(&frame.state.actors, frame.state.players[0])
+        testing.expect_value(t, player.body.position[0], level.walls[0].min.x - 8)
+    }
+
+    first := game.content(game.initial(arena))
+    testing.expect_value(t, game.content(game.initial(arena)), first)
+    played := game.initial(arena)
+    played.shots = 3
+    testing.expect_value(t, game.content(played), first)
+    testing.expect(t, game.content(game.initial(moved)) != first)
+
+    testing.expect(t, game.state_valid(game.initial({wall_count = game.MAX_WALLS})))
+    testing.expect(t, !game.state_valid(game.initial({wall_count = game.MAX_WALLS + 1})))
 }

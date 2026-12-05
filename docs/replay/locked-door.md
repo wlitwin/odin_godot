@@ -6,7 +6,7 @@ This guide assumes a fresh copy of the starter with working pickup audio and the
 
 ## Put shared ownership in the World
 
-Use `keys = 1` and `opened_by = r.NO_SEAT` to represent a locked door. When it opens, `keys` becomes zero and `opened_by` records the winning `r.Seat`. Both values live in the same restorable World as player positions, so the reach check uses the position for the tick being simulated. The framework only calls `action` with one of the game's seats, counted from 0, so the seat indexes `positions` directly. The shared rule rejects requests when the seat is not connected, the player is outside pickup reach, or the key has already been spent. The validators are generated from these declarations when you rebuild: the `replay:"range=0:1"` tag bounds `keys`, the generated `state_valid` accepts a stored opener only when it is `r.NO_SEAT` or one of the game's seats, and `world_invariant`, which the generated `state_valid` calls after the field checks, now also ties the key to the opener.
+Use `keys = 1` and `opened_by = r.NO_SEAT` to represent a locked door. When it opens, `keys` becomes zero and `opened_by` records the winning `r.Seat`. Both values live in the same restorable World as player positions, so the reach check uses the position for the tick being simulated. The framework only calls `action` with one of the game's seats, counted from 0, so the seat indexes `positions` directly. The shared rule rejects requests when the seat is not connected, the player is outside pickup reach of the door, which stands at the coin (`w.level.coin`, read from the Coin node in `main.tscn`), or the key has already been spent. The validators are generated from these declarations when you rebuild: the `replay:"range=0:1"` tag bounds `keys`, the generated `state_valid` accepts a stored opener only when it is `r.NO_SEAT` or one of the game's seats, and `world_invariant`, which the generated `state_valid` calls after the field checks, now also ties the key to the opener.
 
 Give unlock its own action bit. Changing `action_invariant` to `a.take != a.unlock` makes the generated `action_valid` accept exactly one of the two operations. Give the door occurrence its own event key, `DOOR_KEY`, because the coin already uses `PICKUP_KEY`. Naming the `source` and `key` arguments of `r.emit` keeps the two occurrences readable. A change of winner can now revise or cancel the appropriate presentation. The generated content identity is seeded from the World's layout, so builds with and without the door refuse each other.
 
@@ -15,16 +15,16 @@ Give unlock its own action bit. Changing `action_invariant` to `a.take != a.unlo
 ```diff
 --- a/shared/game/game.odin
 +++ b/shared/game/game.odin
-@@ -19,6 +19,8 @@
-     coins:     u8 `replay:"range=0:1"`,
+@@ -27,6 +27,8 @@
      bags:      [SEATS]u8 `replay:"range=0:1"`,
      pickup:    Pickup_Rules `replay:"content"`,
+     level:     Level `replay:"content"`,
 +    keys:      u8 `replay:"range=0:1"`,
 +    opened_by: r.Seat,
  }
  
  Control :: struct {
-@@ -26,19 +28,24 @@
+@@ -34,19 +36,24 @@
  }
  
  Action :: struct {
@@ -45,28 +45,29 @@ Give unlock its own action bit. Changing `action_invariant` to `a.take != a.unlo
 +// open the door and take the coin in the same tick.
 +DOOR_KEY :: 2
 +
- initial :: proc(pickup := DEFAULT_PICKUP) -> World {
--    return {positions = {220, 420}, coins = 1, pickup = pickup}
-+    return {positions = {220, 420}, coins = 1, keys = 1, opened_by = r.NO_SEAT, pickup = pickup}
+ initial :: proc(level: Level, pickup := DEFAULT_PICKUP) -> World {
+-    return {positions = {220, 420}, coins = 1, pickup = pickup, level = level}
++    return {positions = {220, 420}, coins = 1, keys = 1, opened_by = r.NO_SEAT, pickup = pickup, level = level}
  }
  
  step :: proc(w: ^World, inputs: [SEATS]Control, joins, leaves: r.Seats, ctx: ^r.Step(Event)) {
-@@ -51,22 +58,32 @@
+@@ -59,6 +66,15 @@
  }
  
  action :: proc(w: ^World, seat: r.Seat, value: Action, ctx: ^r.Step(Event)) -> bool {
 +    if value.unlock {
 +        if !action_valid(value) || seat not_in w.connected ||
-+           abs(w.positions[seat] - 320) > w.pickup.reach ||
++           abs(w.positions[seat] - w.level.coin) > w.pickup.reach ||
 +           w.keys != 1 || w.opened_by != r.NO_SEAT {return false}
 +        w.keys = 0
 +        w.opened_by = seat
 +        r.emit(ctx, source = r.seat_source(seat), key = DOOR_KEY, value = Event{seat = seat, door = true})
 +        return true
 +    }
-     if !value.take || seat not_in w.connected || w.coins == 0 || abs(w.positions[seat] - 320) > w.pickup.reach {
-         return false
-     }
+     if !value.take ||
+        seat not_in w.connected ||
+        w.coins == 0 ||
+@@ -68,16 +84,17 @@
  
      w.coins -= 1
      w.bags[seat] += 1
@@ -88,7 +89,7 @@ Give unlock its own action bit. Changing `action_invariant` to `a.take != a.unlo
  world_invariant :: proc(w: World) -> bool {
      total := u32(w.coins)
  
-@@ -74,5 +91,5 @@
+@@ -85,5 +102,5 @@
          total += u32(bag)
      }
  

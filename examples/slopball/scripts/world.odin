@@ -54,8 +54,7 @@ spawn_world :: proc(self: ^Slopball) {
     } // boot_phase reports .Playing only from the next pump; this check works at once
 
     ball, bid := ball_spawn(&self.boot, owner = self.ses.me) // typed spawn generated from the entity tag
-    ball.puppet.x = PITCH_W / 2
-    ball.puppet.y = PITCH_H / 2
+    ball.puppet.x, ball.puppet.y = self.pitch.kickoff.x, self.pitch.kickoff.y
     kboot.boot_spawn_send(&self.boot, bid)
     set_ball_owner(self, self.ses.me)
     self.kickoff_at = now_s() + KICKOFF_HOLD
@@ -78,7 +77,7 @@ spawn_world :: proc(self: ^Slopball) {
     gd.print("SB_WORLD_UP")
 }
 
-// Host: one avatar for `pid`, placed on its team's side of the center line.
+// Host: one avatar for `pid`, placed at its team's next spawn point.
 spawn_kicker :: proc(self: ^Slopball, pid: knet.Player_Id) {
     if _, has := kicker_owned_by(&self.boot, pid); has {
         return
@@ -88,14 +87,19 @@ spawn_kicker :: proc(self: ^Slopball, pid: knet.Player_Id) {
     k.pid = u8(pid)
     team := kicker_team(k.pid)
     rank := (int(pid) - int(team)) / 2 // 0,1,2.. within the team
-    off := [4]f32{-70, 70, -120, 120}
-    k.x = team == 1 ? PITCH_W / 2 - 120 : PITCH_W / 2 + 120
-    // Keep the team off the pitch's middle row: a kickoff shot at the goal
-    // mouth must not pass through a parked teammate and turn into an own goal.
-    k.y = PITCH_H / 2 + off[rank % 4]
+    at := pitch_spawn(&self.pitch, team, rank)
+    k.x, k.y = at.x, at.y
     kboot.boot_spawn_send(&self.boot, kid)
-    // Print the frame this spawn was sent on. On the host,
+    // Print the frame this spawn was sent on and where it starts. On the host,
     // slopball_entity_spawned runs inside boot_spawn_send above, so its
     // SB_SPAWN line carries the same frame number; native_run.sh checks that.
-    gd.print(fmt.tprintf("SB_SENT id=%d frame=%d", u32(kid), gd.engine_get_process_frames(gd.singleton_engine())))
+    gd.print(
+        fmt.tprintf(
+            "SB_SENT id=%d frame=%d at=%.0f,%.0f",
+            u32(kid),
+            gd.engine_get_process_frames(gd.singleton_engine()),
+            k.x,
+            k.y,
+        ),
+    )
 }

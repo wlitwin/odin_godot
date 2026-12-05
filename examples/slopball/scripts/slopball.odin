@@ -8,7 +8,8 @@ package slopball
 // the RigidBody2D ball through play.Puppet; the host gives that job to the last
 // player to touch it (host.odin). Goals and score are host-replicated ball fields.
 // Files: net.odin (lobby handlers), world.odin (spawning), input.odin (local
-// kicker and test bot). Tests: run.sh, native_run.sh and server_run.sh.
+// kicker and test bot), pitch.odin (the kickoff spot, goals and spawn points,
+// read from the scene). Tests: run.sh, native_run.sh and server_run.sh.
 // ----------------------------------------------------------------------------
 
 import "core:fmt"
@@ -48,9 +49,7 @@ INTENT_SPEED :: f32(0.6) // px/tick a challenger must move: a kicker standing st
 // bounces off a still body on the owner's screen anyway. Without this rule a parked
 // host would take a slow pass that merely rolled past it.
 CONTACT_R :: f32(22) // touching distance: inside it a challenger waits only a third of CHALLENGE_HOLD
-KICKOFF_HOLD :: 1.2 // ball frozen at center after a goal/kickoff
-GOAL_MOUTH_TOP :: f32(130)
-GOAL_MOUTH_BOT :: f32(230)
+KICKOFF_HOLD :: 1.2 // ball frozen on the kickoff spot after a goal/kickoff
 
 Slopball :: struct {
     owner:           gd.Node2d,
@@ -69,6 +68,14 @@ Slopball :: struct {
     kicker_scene:    gd.Packed_Scene `gd:"entity=Kicker:1"`,
     ball_scene:      gd.Packed_Scene `gd:"entity=Ball:2"`,
 
+    // The pitch's level nodes in slopball.tscn, read into `pitch` at ready
+    // (pitch.odin): the kickoff spot, the goal zones and each team's spawns.
+    kickoff:         gd.Node2d `gd:"onready=Kickoff"`,
+    goals:           gd.Node2d `gd:"onready=Goals"`,
+    left_spawns:     gd.Node2d `gd:"onready=LeftSpawns"`,
+    right_spawns:    gd.Node2d `gd:"onready=RightSpawns"`,
+    pitch:           Pitch,
+
     // The generated census answers entity queries (kicker_of, kicker_all,
     // kicker_owned_by). These fields cache the pointers that input handling
     // and the test probes read every frame.
@@ -80,7 +87,7 @@ Slopball :: struct {
     grant_at:        f64, // earliest time of the next ball-ownership grant (GRANT_COOL)
     challenger:      knet.Player_Id, // who is contesting the moving ball...
     challenge_since: f64, // ...and since when (CHALLENGE_HOLD)
-    kickoff_at:      f64, // until when the ball rests at center
+    kickoff_at:      f64, // until when the ball rests on the kickoff spot
     goals_to:        int, // first to N takes the match (SLOP_GOALS)
 
     // Presentation and test state.
@@ -95,6 +102,10 @@ Slopball :: struct {
 now_s :: knet.now_s
 
 slopball_ready :: proc(self: ^Slopball) {
+    if !pitch_read(self) {
+        return
+    }
+
     // A physics game needs low end-to-end latency, so this one streams at 60 Hz
     // with an interpolation delay of about three samples. The Kit default of
     // 20 Hz and 100 ms suits a dungeon crawl but feels sluggish for a ball you

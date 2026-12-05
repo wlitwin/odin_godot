@@ -19,6 +19,18 @@ Link_Fixture :: struct {
     tick:      u64,
 }
 
+// The arena the server plays in: one crate spanning x 300 to 340, as Hello's
+// walls.tscn lays it out.
+link_arena :: proc() -> game.World {
+    world := game.World{}
+    world.level.walls[0] = {
+        min = {300, 125},
+        max = {340, 235},
+    }
+    world.level.wall_count = 1
+    return world
+}
+
 link_fixture_init :: proc(f: ^Link_Fixture) {
     assert(
         tr.memory_init(
@@ -39,7 +51,7 @@ link_fixture_init :: proc(f: ^Link_Fixture) {
     assert(
         net.server_init(
             &f.server,
-            r.Frame(game.World){},
+            r.Frame(game.World){state = link_arena()},
             game.model(),
             rec.link_game_transport(&f.links[0]),
             host_seat = 0,
@@ -163,7 +175,7 @@ gameplay_and_periodic_archives_share_a_connection_without_cross_protocol_rejecti
 
     frame, _ := r.current(&f.server.timeline)
     player, _ := r.pool_get(&frame.state.actors, frame.state.players[1])
-    // The authored crate starts at x=300 and the player's half-width is 8.
+    // The arena's crate starts at x=300 and the player's half-width is 8.
     testing.expect(t, player.body.position[0] > 280 && player.body.position[0] <= 292.001)
     testing.expect_value(t, frame.state.shots, u32(1))
 

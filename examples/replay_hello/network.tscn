@@ -1,13 +1,14 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=3 format=3]
 [ext_resource type="Script" path="res://scripts/network.odin" id="1"]
+[ext_resource type="PackedScene" path="res://walls.tscn" id="2_v3sua"]
 [node name="ReplayNetwork" type="Node2D"]
 script = ExtResource("1")
 session_role = 2
 session_port = 49421
 session_address = "127.0.0.1"
-[node name="Crate" type="Polygon2D" parent="."]
-color = Color(0.18, 0.25, 0.34, 1)
-polygon = PackedVector2Array(300, 125, 340, 125, 340, 235, 300, 235)
+
+[node name="Walls" parent="." unique_id=718557224 instance=ExtResource("2_v3sua")]
+
 [node name="Status" type="Label" parent="."]
 offset_left = 18.0
 offset_top = 16.0

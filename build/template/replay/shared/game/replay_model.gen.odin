@@ -71,6 +71,10 @@ state_valid :: proc(value: World) -> bool {
         return false
     }
 
+    if value.level.coin < 40 || value.level.coin > 600 {
+        return false
+    }
+
     return world_invariant(value)
 }
 
@@ -79,16 +83,17 @@ hold :: proc(value: Control) -> Control {
     return value
 }
 
-// Content identity: a digest of the World fields tagged replay:"content" (pickup).
+// Content identity: a digest of the World fields tagged replay:"content" (pickup, level).
 // Each field is encoded depth-first in declaration order: integers, enums and
 // bit_sets little-endian at their declared width, floats as their IEEE bits,
 // bools as one byte and arrays element by element. The seed is a hash of the
 // package name and the World and content layouts.
 content :: proc(world: World) -> u64 {
-    bytes: [size_of(world.pickup)]u8
+    bytes: [size_of(world.pickup) + size_of(world.level)]u8
     at := 0
     content_put(bytes[:], &at, u64(world.pickup.reach), 4)
-    return schema.digest(bytes[:at], 0x4aadc8746cc62e48)
+    content_put(bytes[:], &at, u64(world.level.coin), 4)
+    return schema.digest(bytes[:at], 0x30c4538f8bcd54aa)
 }
 
 @(private = "file")

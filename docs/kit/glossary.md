@@ -157,6 +157,16 @@ signature and calls it at the right moment. Common examples are:
 A hook runs only where its pairing fires; declaring one does not make it run
 on every role.
 
+## Level node
+
+A place or area laid out in the game scene and read as plain values at ready:
+a Marker2D for a point, a CollisionShape2D holding a RectangleShape2D for a
+rectangle, each a child of a group node that a game field names with
+`onready=`. `godot:authoring` reads them with `level_point`, `level_points` and
+`level_rects`, so the scene is the only place the level is written. Spawn
+points are the level nodes the default session flow reads itself. See
+[level nodes](boot.md#level-nodes).
+
 ## Owner stream
 
 The unreliable replication path selected by `gd:"owner"`, where each new sample

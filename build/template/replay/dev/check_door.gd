@@ -73,7 +73,7 @@ func _process(_dt: float) -> bool:
 			phase = "moving"
 		"moving":
 			if role != "watch":
-				if absi(int(game.probe("x")) - 320) > 17: return false
+				if absi(int(game.probe("x")) - int(game.get_node("Coin").position.x)) > 17: return false
 				game.move(0)
 			mark("near")
 			phase = "contest"

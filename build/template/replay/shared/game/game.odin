@@ -13,12 +13,20 @@ DEFAULT_PICKUP :: Pickup_Rules {
     reach = 24,
 }
 
+// Where main.tscn places things. The script reads the Coin node's position
+// before the Session opens (scripts/level.odin), so the scene is the only place
+// it is written.
+Level :: struct {
+    coin: i32 `replay:"range=40:600"`, // the coin's x
+}
+
 World :: struct {
     positions: [SEATS]i32 `replay:"range=40:600"`,
     connected: r.Seats,
     coins:     u8 `replay:"range=0:1"`,
     bags:      [SEATS]u8 `replay:"range=0:1"`,
     pickup:    Pickup_Rules `replay:"content"`,
+    level:     Level `replay:"content"`,
 }
 
 Control :: struct {
@@ -37,8 +45,8 @@ Event :: struct {
 // action takes at most one coin.
 PICKUP_KEY :: 1
 
-initial :: proc(pickup := DEFAULT_PICKUP) -> World {
-    return {positions = {220, 420}, coins = 1, pickup = pickup}
+initial :: proc(level: Level, pickup := DEFAULT_PICKUP) -> World {
+    return {positions = {220, 420}, coins = 1, pickup = pickup, level = level}
 }
 
 step :: proc(w: ^World, inputs: [SEATS]Control, joins, leaves: r.Seats, ctx: ^r.Step(Event)) {
@@ -51,7 +59,10 @@ step :: proc(w: ^World, inputs: [SEATS]Control, joins, leaves: r.Seats, ctx: ^r.
 }
 
 action :: proc(w: ^World, seat: r.Seat, value: Action, ctx: ^r.Step(Event)) -> bool {
-    if !value.take || seat not_in w.connected || w.coins == 0 || abs(w.positions[seat] - 320) > w.pickup.reach {
+    if !value.take ||
+       seat not_in w.connected ||
+       w.coins == 0 ||
+       abs(w.positions[seat] - w.level.coin) > w.pickup.reach {
         return false
     }
 

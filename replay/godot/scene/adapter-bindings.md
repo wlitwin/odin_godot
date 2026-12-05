@@ -112,6 +112,16 @@ validation. Complex mappings, nested dependencies and cross-field rules remain
 explicit functions. Scrapyard shares one `defs.bake_mob` among live admission,
 artifact export, and previews, so each path uses the same validation function.
 
+`bake_point(ctx, node, path)`, `bake_points(ctx, group, out, path)` and
+`bake_rects(ctx, group, out, path)` read level nodes from the live scene into
+`Level_Node` values: a Node2D's position, a group's Marker2D children, or a
+group's CollisionShape2D rectangles, in scene-tree order and in the coordinates
+of the parent of the node passed in. `out` fixes the capacity; one more child
+than it holds, or a child of the wrong type, fails with the child's path. The
+script reads them before opening a Session and copies them into the World's
+`replay:"content"` level; see the starter guide's
+[Read the level from the scene](../../../docs/replay/godot.md#read-the-level-from-the-scene).
+
 ## Optional generation
 
 Place this declaration above the script's `package` line:

@@ -521,6 +521,67 @@ if at, ok := kboot.boot_spawn_point(&self.boot, self.spawns, seat); ok {
 }
 ```
 
+### Level nodes
+
+Spawn points are one kind of level data. Read the other places and areas your
+rules use, such as a kickoff spot, goal zones or a team's starting markers, from
+the scene the same way: name the group node with an `onready=` field and read
+its children, in scene-tree order, with `godot:authoring` in `<game>_ready`.
+The game keeps the values and uses only them during play, so moving a marker or
+resizing a zone in the editor changes the game with no code edit, and no number
+is typed both in the scene and in code.
+
+| Node in the scene | Read with | Values |
+| --- | --- | --- |
+| A Marker2D (any Node2D counts) | `authoring.level_point(node)` for one node; `authoring.level_points(group, out[:])` for a group's children | `position` |
+| A CollisionShape2D holding a RectangleShape2D | `authoring.level_rects(group, out[:])` | `position` (the center), `min` and `max` |
+
+A rectangle is the node a Godot developer already uses for a wall or a trigger
+zone, and the editor draws it with resize handles. Make the group the body that
+owns the shapes (a StaticBody2D for walls, an Area2D for zones), or give the
+group one StaticBody2D or Area2D child per rectangle, each holding one
+CollisionShape2D. A rectangle may be moved, resized and turned by quarter turns;
+it must stay axis-aligned. Put the shape's visual, a Polygon2D or Sprite2D,
+under the shape so it moves with it.
+
+Each value is an `authoring.Level_Node` that also carries the node's name, so the
+game can tell the left goal from the right: `authoring.level_find(nodes, "Left")`
+returns the node of that name, `authoring.level_name(&node)` reads a name, and
+`authoring.level_contains(node, point)` tests a point against a rectangle.
+Values are in the coordinates of the parent of the node passed in: for a group
+directly under the scene's root, the coordinates the editor shows. Each read
+returns an `authoring.Report` that names the node it refuses: a missing node, a
+child of the wrong type, a rectangle that is turned at an angle or has no area,
+or more children than the array holds.
+
+`examples/slopball` reads its whole pitch this way in `scripts/pitch.odin`: the
+`Kickoff` marker, the `Goals` area's `Left` and `Right` rectangles and the
+`LeftSpawns` and `RightSpawns` markers.
+
+```odin
+Slopball :: struct {
+	// ... the standard stack and the entity scenes ...
+	kickoff:     gd.Node2d `gd:"onready=Kickoff"`, // a Marker2D
+	goals:       gd.Node2d `gd:"onready=Goals"`, // an Area2D with Left and Right shapes
+	left_spawns: gd.Node2d `gd:"onready=LeftSpawns"`, // Marker2D children
+	pitch:       Pitch, // the values the game plays with
+}
+
+// In slopball_ready, before the session starts:
+kickoff, report := authoring.level_point(self.kickoff, "Kickoff")
+goals: [2]authoring.Level_Node
+count: int
+count, report = authoring.level_rects(self.goals, goals[:], "Goals")
+left, found := authoring.level_find(goals[:count], "Left")
+```
+
+Its host scores a goal when the ball's center is inside a goal zone, places the
+ball on the kickoff spot after each goal and starts each kicker at its team's
+next marker. Every peer reads its own copy of the scene, so ship the same scene
+to every peer. `tests/level_data/slopball.sh` moves the `Kickoff` marker and a
+spawn marker in a copy of `slopball.tscn` and checks that the ball and the
+kicker start at the new places.
+
 ### Replacing a default
 
 Hand-written code always wins, name by name:

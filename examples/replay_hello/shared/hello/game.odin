@@ -6,6 +6,7 @@ import p "godot:replay/play"
 
 CAPACITY :: 32
 SEATS :: 2
+MAX_WALLS :: 8
 
 Kind :: enum u8 {
     Player,
@@ -19,11 +20,21 @@ Actor :: struct {
     life:  u32 `replay:"range=0:60"`,
 }
 
+// The arena as the scene lays it out: the script reads the Walls node's
+// rectangles (walls.tscn) before the first tick. The values sit in the World
+// because a step reads only the World, and they are its content identity, so
+// two peers whose arenas differ refuse each other.
+Level :: struct {
+    walls:      [MAX_WALLS]p.Aabb2,
+    wall_count: u8 `replay:"range=0:MAX_WALLS"`,
+}
+
 World :: struct {
     actors:  r.Pool(Actor, CAPACITY),
     players: [SEATS]r.Handle(Actor),
     fire:    [SEATS]p.Cooldown,
     shots:   u32,
+    level:   Level `replay:"content"`,
 }
 
 Control :: struct {
@@ -46,17 +57,10 @@ SHOT_KEY :: 1
 
 Timeline :: r.Timeline(World, Input, Event)
 
-// Scene geometry's immutable simulation representation. Bounds plus one crate.
-WALLS :: [5]p.Aabb2 {
-    {min = {-20, -20}, max = {0, 380}},
-    {min = {640, -20}, max = {660, 380}},
-    {min = {0, -20}, max = {640, 0}},
-    {min = {0, 360}, max = {640, 380}},
-    {min = {300, 125}, max = {340, 235}},
-}
-
-initial :: proc() -> World {
-    w: World
+initial :: proc(level: Level) -> World {
+    w := World {
+        level = level,
+    }
 
     for i in 0 ..< 2 {
         w.players[i], _ = r.pool_insert(
@@ -70,7 +74,7 @@ initial :: proc() -> World {
 
 // One tick of the offline Timeline, which gives every seat's control at once.
 timeline_step :: proc(w: ^World, input: Input, ctx: ^r.Step(Event)) {
-    walls := WALLS
+    walls := w.level.walls[:w.level.wall_count]
 
     cursor: r.Pool_Cursor
 
@@ -101,7 +105,7 @@ timeline_step :: proc(w: ^World, input: Input, ctx: ^r.Step(Event)) {
             delta *= 0.70710678
         }
 
-        p.move(&actor.body, delta * (160.0 / 60.0), walls[:])
+        p.move(&actor.body, delta * (160.0 / 60.0), walls)
 
         if control.fire && p.cooldown_ready(&w.fire[i]) {
             position := actor.body.position

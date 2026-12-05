@@ -48,7 +48,7 @@ func _process(_dt:float)->bool:
 			elif role=="join":game.move(-1);phase="move"
 			else:phase="observe"
 		"move":
-			if abs(game.probe("x")-320)>18:return false
+			if abs(game.probe("x")-game.get_node("Coin").position.x)>18:return false
 			game.move(0);game.take();phase="observe"
 		"observe":
 			var expected_bag:=1 if role=="solo" else 2

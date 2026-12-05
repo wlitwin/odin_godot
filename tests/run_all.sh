@@ -275,6 +275,9 @@ TESTS=(
     "replayrelayprovider|REPLAY_RELAY_PROVIDER_OK|tests/replay_relay/run.sh||native"
     "solotomultiplayer|SOLO_TO_MULTIPLAYER_OK|tests/solo_to_multiplayer/run.sh||native"
     "replaylockeddoor|REPLAY_LOCKED_DOOR_OK|tests/replay_locked_door/run.sh||native"
+    # The starter reads the coin's x from main.tscn: moving the Coin node in a copy of
+    # the scene moves where a player can take it, with no code edit.
+    "levelstarter|LEVEL_STARTER_OK|tests/level_data/starter.sh||native"
     "replaydistribution|REPLAY_DISTRIBUTION_OK|tests/replay_distribution/run.sh|SUITE_NATIVE_ONLY_OK|mixed"
     "replayenrollment|REPLAY_ENROLLMENT_OK|tests/replay_enrollment/run.sh||native"
     "replayenrollmentnative|REPLAY_ENROLLMENT_NATIVE_OK|tests/replay_enrollment_godot/run.sh||native"
@@ -394,6 +397,9 @@ TESTS=(
     "replayhelloinput|REPLAY_HELLO_INPUT_OK|tests/replay_hello_input/run.sh|SUITE_NATIVE_ONLY_OK|mixed"
     "replayhello|REPLAY_HELLO_OK|examples/replay_hello/run.sh||native"
     "replaynetwork|REPLAY_NETWORK_OK|examples/replay_hello/network_run.sh||native"
+    # replay_hello reads its arena's walls from walls.tscn: moving the crate in a copy
+    # of the scene moves where a walking player stops, with no code edit.
+    "levelreplayhello|LEVEL_REPLAY_HELLO_OK|tests/level_data/replay_hello.sh||native"
     # Pure-Odin checks for the named complete-stack network profiles: resolved
     # rates/history plus cross-field and dedicated-authority guardrails.
     "kitnetcfg|KITNETCFG_OK|tests/kitnetcfg/run.sh||native"
@@ -577,6 +583,10 @@ TESTS=(
     # player-only start gating, no kicker for the server on ANY screen (the flag rides the
     # welcome roster), seat grants + goals unchanged. Succession never arms on a server.
     "slopballserver|SLOPBALL_SERVER_OK|examples/slopball/server_run.sh||native"
+    # Slopball reads its kickoff spot, goal zones and spawn points from slopball.tscn:
+    # moving the Kickoff and a spawn marker in a copy of the scene moves where the ball
+    # rests and where the host's kicker starts, with no code edit.
+    "levelslopball|LEVEL_SLOPBALL_OK|tests/level_data/slopball.sh||native"
     # ENGINE-PHYSICS soccer in 3D, SOLO: a RigidBody3D ball under real gravity (play.Puppet3,
     # quaternion orientation) + an XZ-plane move_and_slide striker — lofted kick, goal off the
     # replicated pose, match edge. The repo's only exercise of the 3D physics SOLVER headless.

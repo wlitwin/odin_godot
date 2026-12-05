@@ -126,8 +126,8 @@ drive_my_kicker :: proc(self: ^Slopball, delta: f64) {
 // A human kick goes where you push; the striker bot aims at the OPPONENT goal.
 kick_aim :: proc(self: ^Slopball, away: gd.Vector2) -> gd.Vector2 {
     if self.bot == "striker" && self.me_kick != nil {
-        gx: f32 = kicker_team(self.me_kick.pid) == 1 ? PITCH_W : 0 // team 1 scores RIGHT
-        return gd.normalized({gx - self.ball.puppet.x, PITCH_H / 2 - self.ball.puppet.y})
+        goal := pitch_target(&self.pitch, kicker_team(self.me_kick.pid))
+        return gd.normalized({goal.x - self.ball.puppet.x, goal.y - self.ball.puppet.y})
     }
 
     return gd.normalized(away)
@@ -158,8 +158,8 @@ bot_steer :: proc(self: ^Slopball) -> gd.Vector2 {
 
     me := self.me_kick
     bx, by := self.ball.puppet.x, self.ball.puppet.y
-    gx: f32 = kicker_team(me.pid) == 1 ? PITCH_W : 0
-    behind := gd.normalized({bx - gx, by - PITCH_H / 2}) // from goal, through the ball
+    goal := pitch_target(&self.pitch, kicker_team(me.pid))
+    behind := gd.normalized({bx - goal.x, by - goal.y}) // from goal, through the ball
     tx := bx + behind.x * 4
     ty := by + behind.y * 4
     d := gd.Vector2{tx - me.x, ty - me.y}

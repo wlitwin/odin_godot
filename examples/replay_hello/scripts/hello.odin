@@ -14,6 +14,7 @@ package replay_hello
 import "core:fmt"
 import gd "godot:godot"
 import r "godot:replay"
+import d "godot:replay/definitions"
 import v "godot:replay/view"
 import game "../shared/hello"
 import scenegd "godot:replay/godot/scene"
@@ -28,6 +29,8 @@ ReplayHello :: struct {
     owner:         gd.Node2d,
     status:        gd.Label `gd:"onready=Status"`,
     effect:        gd.Node2d `gd:"onready=Flash"`,
+    walls:         gd.Node2d `gd:"onready=Walls"`, // the arena, instanced from walls.tscn
+    level:         game.Level, // the arena as values, read from `walls` (level.odin)
     clock:         r.Clock, // turns render frames into fixed ticks
     controls:      r.Control_Capture, // presses kept until a tick consumes them
     timeline:      game.Timeline, // the World and its retained history
@@ -41,10 +44,20 @@ ReplayHello :: struct {
     debug:         debuggd.Debug_Tools(game.World, game.Input, game.Event),
 }
 
-// Load the actor view pool, then open the timeline at the game's initial World.
-// The projection sets everything actor.tscn shows, so the pool needs no binding.
+// Read the arena from the scene, load the actor view pool, then open the
+// timeline at the game's initial World. The projection sets everything
+// actor.tscn shows, so the pool needs no binding.
 replay_hello_ready :: proc(self: ^ReplayHello) {
     replay_hello_debug_open(self)
+    level, report := hello_level(self.walls)
+
+    if report.error != .None {
+        gd.set_text(self.status, fmt.tprintf("Cannot start: %s", d.report_message(&report)))
+        gd.error(fmt.tprintf("REPLAY_HELLO_FAIL %s: %s", d.report_path(&report), d.report_message(&report)))
+        return
+    }
+
+    self.level = level
 
     if !scenegd.view_pool_load(&self.views, self.owner, "res://actor.tscn", game.CAPACITY) {
         return
@@ -52,7 +65,7 @@ replay_hello_ready :: proc(self: ^ReplayHello) {
 
     r.clock_init(&self.clock)
     self.ready = true
-    replay_hello_reset_to(self, r.Frame(game.World){state = game.initial()})
+    replay_hello_reset_to(self, r.Frame(game.World){state = game.initial(self.level)})
 }
 
 // Start a fresh timeline and journal from `frame` under a new presentation
@@ -222,5 +235,5 @@ replay_hello_exit_tree :: proc(self: ^ReplayHello) {
 
 @(gd_method)
 replay_hello_restart :: proc(self: ^ReplayHello) {
-    replay_hello_reset_to(self, r.Frame(game.World){state = game.initial()})
+    replay_hello_reset_to(self, r.Frame(game.World){state = game.initial(self.level)})
 }

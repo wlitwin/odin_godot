@@ -200,7 +200,7 @@ replay_wire_probe_process :: proc(self: ^ReplayWireProbe, dt: f64) {
 
             frame := r.Frame(game.World) {
                 tick  = 10,
-                state = game.initial(),
+                state = game.initial({}),
             }
             actor, _ := r.pool_get(&frame.state.actors, frame.state.players[0])
             actor.body.position[0] = 432

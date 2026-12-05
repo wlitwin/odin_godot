@@ -30,8 +30,11 @@ Ball :: struct {
     score:  Score `gd:"replicate"`, // host-authoritative deltas on the client-streamed entity
 }
 
+// The body starts where the scene instanced it; the host's spawn fields (the
+// kickoff spot) place it before any physics step runs.
 ball_ready :: proc(self: ^Ball) {
-    play.puppet_attach(&self.puppet, self.owner, PITCH_W / 2, PITCH_H / 2, skin = self.look)
+    at := gd.node2d_get_position(self.owner)
+    play.puppet_attach(&self.puppet, self.owner, at.x, at.y, skin = self.look)
 }
 
 ball_process :: proc(self: ^Ball, delta: f64) {

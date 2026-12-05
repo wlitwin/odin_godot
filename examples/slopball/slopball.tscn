@@ -10,6 +10,9 @@ size = Vector2(640, 8)
 [sub_resource type="RectangleShape2D" id="shape_v"]
 size = Vector2(8, 122)
 
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_xl9vb"]
+size = Vector2(12, 100)
+
 [node name="Slopball" type="Node2D" unique_id=90474986]
 script = ExtResource("1_slop")
 session_title = "S L O P B A L L"
@@ -86,3 +89,46 @@ position = Vector2(648, 180)
 
 [node name="Shape" type="CollisionShape2D" parent="BackstopRight" unique_id=832703750]
 shape = SubResource("shape_v")
+
+[node name="Kickoff" type="Marker2D" parent="." unique_id=1568958575]
+position = Vector2(320, 180)
+
+[node name="Goals" type="Area2D" parent="." unique_id=1052830371]
+monitoring = false
+monitorable = false
+
+[node name="Left" type="CollisionShape2D" parent="Goals" unique_id=16824817]
+position = Vector2(0, 180)
+shape = SubResource("RectangleShape2D_xl9vb")
+
+[node name="Right" type="CollisionShape2D" parent="Goals" unique_id=757346969]
+position = Vector2(640, 180)
+shape = SubResource("RectangleShape2D_xl9vb")
+
+[node name="LeftSpawns" type="Node2D" parent="." unique_id=177896350]
+
+[node name="Left1" type="Marker2D" parent="LeftSpawns" unique_id=438327363]
+position = Vector2(200, 110)
+
+[node name="Left2" type="Marker2D" parent="LeftSpawns" unique_id=1653411017]
+position = Vector2(200, 250)
+
+[node name="Left3" type="Marker2D" parent="LeftSpawns" unique_id=370201180]
+position = Vector2(200, 60)
+
+[node name="Left4" type="Marker2D" parent="LeftSpawns" unique_id=214971857]
+position = Vector2(200, 300)
+
+[node name="RightSpawns" type="Node2D" parent="." unique_id=2127450188]
+
+[node name="Right1" type="Marker2D" parent="RightSpawns" unique_id=1133773708]
+position = Vector2(440, 110)
+
+[node name="Right2" type="Marker2D" parent="RightSpawns" unique_id=1790816892]
+position = Vector2(440, 250)
+
+[node name="Right3" type="Marker2D" parent="RightSpawns" unique_id=1203151751]
+position = Vector2(440, 60)
+
+[node name="Right4" type="Marker2D" parent="RightSpawns" unique_id=437458733]
+position = Vector2(440, 300)

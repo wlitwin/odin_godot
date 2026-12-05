@@ -11,7 +11,7 @@ a_corrected_winner_spends_one_key :: proc(t: ^testing.T) {
             _ = action(w, seat, {unlock = true}, ctx)
         }
     }
-    world := initial()
+    world := initial({coin = 320})
     world.connected = {0, 1}
     world.positions = {320, 320}
     timeline: r.Timeline(World, Input, Event)

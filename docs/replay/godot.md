@@ -110,9 +110,10 @@ admission configuration.
 | `presentation.gd` | Player nodes, coin visibility and HUD text in the authored Godot scene |
 | `scripts/effects.odin` | Typed pickup visual/audio routes, event identity, and checked presentation updates |
 | `scripts/pickup_def.odin`, `data/pickup.tres` | Typed authoring Resource and shared checked extraction |
+| `scripts/level.odin` | Checked extraction of what the scene authors: the pickup rules and the coin's place, read from the Coin node |
 | `entities/pickup.tscn`, `dev/pickup_preview.tscn` | Authored entity and isolated preview |
 | `effects/pickup.tscn`, `effects/pickup.wav` | Inspector-assigned flash scene and pickup sound. The flash’s GDScript paints its child. |
-| `main.tscn` | Nodes that display the players, coin, and status |
+| `main.tscn` | Nodes that display the players, coin, and status. The Coin node's position is where the game puts the coin |
 
 Seats count from 0. `step` receives the seats that joined and left as `r.Seats`
 sets and `action` receives the acting `r.Seat`, always one of the game's seats,
@@ -130,8 +131,11 @@ tools and tests import that package without Godot, so the Godot-facing
 lives in `scripts/starter.odin`. Fields and procedures then say `Session`,
 `game.Model` or `game.Net_Event`.
 
-In `replay_starter_ready`, the script reads the role, port and address with
-one call, `rgd.settings_options(&self.settings, "REPLAY_STARTER")`, which
+In `replay_starter_ready`, the script first reads what the scene authors with
+`starter_content` (`scripts/level.odin`): the pickup rules from the coin's
+`PickupDef` Resource and the coin's x from the Coin node; see
+[Read the level from the scene](#read-the-level-from-the-scene). It reads the
+role, port and address with one call, `rgd.settings_options(&self.settings, "REPLAY_STARTER")`, which
 starts from `rgd.SESSION_OPTIONS`, takes each launch setting that is set and
 falls back to the Session group's `settings` field (an `rgd.Settings` tagged
 `` `gd:"prefix=session"` ``; see [godot:launch](../libraries/launch.md)). It then
@@ -181,6 +185,7 @@ World :: struct {
     coins:     u8 `replay:"range=0:1"`,
     bags:      [SEATS]u8 `replay:"range=0:1"`,
     pickup:    Pickup_Rules `replay:"content"`,
+    level:     Level `replay:"content"`,
 }
 
 Control :: struct {
@@ -248,7 +253,7 @@ model :: proc() -> Model {
 
 `replay:"content"` on a World field makes `content(world)` a digest of that
 field's value, for `options.network.content`. Peers whose designer-edited rules
-differ then refuse each other. Fields are encoded depth-first in declaration
+or levels differ then refuse each other. Fields are encoded depth-first in declaration
 order: integers, enums and bit sets little-endian at their declared width,
 floats as their IEEE bits, bools as one byte. The digest's seed is derived from
 the package name and the World and content layouts, so another game or a
@@ -260,10 +265,92 @@ stops the build with the file and line. The package needs no compiler flags,
 so `odin test shared/game` compiles it directly; `scriptgen -replay-model
 shared/game` rewrites the generated file alone.
 
+<a id="read-the-level-from-the-scene"></a>
+
+## 5. Read the level from the scene
+
+Walls, pickups and spawn points are laid out in the editor, so the scene is
+the only place their values are written. The shared game package cannot read
+nodes: headless tools and tests import it without Godot. The script therefore
+reads the level nodes into plain values before the Session opens, passes them
+to `initial`, and the World keeps them in a field tagged `replay:"content"`.
+The step reads the values from the World, and peers whose levels differ refuse
+each other. The starter's level is the coin's place:
+
+```odin
+// shared/game/game.odin
+Level :: struct {
+    coin: i32 `replay:"range=40:600"`, // the coin's x
+}
+
+initial :: proc(level: Level, pickup := DEFAULT_PICKUP) -> World {
+    return {positions = {220, 420}, coins = 1, pickup = pickup, level = level}
+}
+
+// scripts/level.odin, inside starter_content
+ctx: scene.Bake_Context
+at := scene.bake_point(&ctx, coin.owner, "Coin")
+level.coin = scene.bake_integer(&ctx, i32, i64(math.round(at.position.x)), 40, 600, "Coin.position.x")
+```
+
+Move the Coin in `main.tscn` and run again: `action` now accepts a pickup
+where the coin stands, with no code edit.
+
+The extraction is checked like the pickup Resource's, and it fills the same
+`d.Report` with the path of the node it refuses. `godot:replay/godot/scene`
+reads level nodes in three ways; each returns `scene.Level_Node` values that
+carry the node's name, `position`, and a rectangle's `min` and `max`, in the
+coordinates of the parent of the node passed in:
+
+| Call | Reads | Refuses |
+| --- | --- | --- |
+| `scene.bake_point(&ctx, node, path)` | One Node2D's position (a Marker2D, or a scene instance such as the Coin) | A missing node |
+| `scene.bake_points(&ctx, group, out[:], path)` | The group's Node2D children, usually Marker2D nodes, in scene-tree order; returns the count | A child that is not a Node2D, and more children than `out` holds |
+| `scene.bake_rects(&ctx, group, out[:], path)` | The group's CollisionShape2D children holding a RectangleShape2D, or StaticBody2D or Area2D children holding one such shape; returns the count | A child of another type, another shape, a rectangle turned at an angle or with no area, and more children than `out` holds |
+
+`out` is a fixed array the size of the game's capacity, so the World's level
+can be a fixed array too. `examples/replay_hello` reads its arena's walls this
+way. `walls.tscn` is a StaticBody2D whose CollisionShape2D children are the
+walls (the crate's Polygon2D is a child of its shape, so it moves with it), and
+both of its scenes instance it as their `Walls` node:
+
+```odin
+// shared/hello/game.odin
+Level :: struct {
+    walls:      [MAX_WALLS]p.Aabb2,
+    wall_count: u8 `replay:"range=0:MAX_WALLS"`,
+}
+
+// scripts/level.odin
+hello_level :: proc(walls: gd.Node2d) -> (game.Level, d.Report) {
+    ctx: scene.Bake_Context
+    rects: [game.MAX_WALLS]scene.Level_Node
+    count := scene.bake_rects(&ctx, walls, rects[:], "Walls")
+    level := game.Level {
+        wall_count = u8(count),
+    }
+
+    for rect, i in rects[:count] {
+        level.walls[i] = {rect.min, rect.max}
+    }
+
+    return level, ctx.report
+}
+```
+
+A ninth wall stops the game at ready with `Walls/<name>: Walls holds more than
+8 rectangles; the game reads at most 8`. Kit games read the same nodes with
+`godot:authoring`'s `level_point`, `level_points` and `level_rects`, which
+return an `authoring.Report`; see [Level nodes](../kit/boot.md#level-nodes).
+`tests/level_data` moves the Coin, the crate and slopball's markers in copies
+of their scenes and checks that each game follows.
+
 ## Change the game
 
 Change a gameplay predicate or a field rule in `shared/game/game.odin`,
-rebuild, and run both roles from the same build. Keep scene effects and device access in the script.
+rebuild, and run both roles from the same build. Move the Coin in `main.tscn`
+to move the pickup; the next run plays the new place without a rebuild. Keep
+scene effects and device access in the script.
 Customize the pickup flash and sound using [the presentation guide](presentation.md).
 
 ## Next
