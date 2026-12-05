@@ -36,18 +36,78 @@ CHANNEL_STREAM :: 2
 RELIABLE :: gd.Multiplayer_Peer_Transfer_Mode.Transfer_Mode_Reliable
 UNRELIABLE_ORDERED :: gd.Multiplayer_Peer_Transfer_Mode.Transfer_Mode_Unreliable_Ordered
 
-// A SceneMultiplayer peer ID may outlive the physical ENet connection
+@(private)
+ENET_THROTTLE_INTERVAL_MS :: 5000 // ENet's default measurement interval
+@(private)
+ENET_THROTTLE_SCALE :: int(gd.E_Net_Packet_Peer_Constants.PACKET_THROTTLE_SCALE)
+
+// Turn off ENet's packet throttle for one connection.
+//
+// ENet lowers a peer's packet throttle when an acknowledged round trip is
+// longer than the previous interval's lowest by twice its variance, and then
+// silently drops that share of the peer's outgoing unreliable packets. Godot
+// services ENet once per frame, so every round trip includes the wait for
+// each side's next frame, and ordinary frame pacing reads as congestion. The
+// throttle then drops owner streams, simulation snapshots and inputs that the
+// session has already counted as sent.
+//
+// Kit paces and bounds its own unreliable traffic: one owner-stream batch per
+// network tick, one snapshot batch per recipient per snapshot interval within
+// the profile's snapshot budget, and at most one input packet per frame, each
+// under the session packet ceiling. A lost one is superseded by the next. The
+// throttle cannot tell frame pacing from congestion, and only its deceleration
+// decides whether a late round trip lowers it. So Kit sets the deceleration
+// to 0, which keeps the throttle at full scale, and the acceleration to full
+// scale, so a throttle that fell before Kit's first send returns to full scale
+// in one step rather than two units at a time. ENet also sends this
+// configuration to the remote peer, so the first packet Kit sends on a
+// connection turns the throttle off in both directions.
+@(private)
+enet_unthrottle :: proc "contextless" (endpoint: gd.E_Net_Packet_Peer) {
+    if gd.e_net_packet_peer_get_statistic(endpoint, .Peer_Packet_Throttle_Deceleration) != 0 {
+        gd.e_net_packet_peer_throttle_configure(endpoint, ENET_THROTTLE_INTERVAL_MS, gd.Int(ENET_THROTTLE_SCALE), 0)
+    }
+}
+
+// The ENet endpoint for peer `id` while its connection can carry a packet, or
+// nil. A SceneMultiplayer peer ID may outlive the physical ENet connection
 // during disconnect dispatch. Only query an ID in the current scene roster.
+// The caller releases a returned endpoint.
+@(private)
+enet_live_endpoint :: proc "contextless" (enet: gd.E_Net_Multiplayer_Peer, id: int) -> gd.E_Net_Packet_Peer {
+    endpoint := gd.e_net_multiplayer_peer_get_peer(enet, gd.Int(id))
+
+    if endpoint != nil &&
+       gd.e_net_packet_peer_is_active(endpoint) &&
+       gd.e_net_packet_peer_get_state(endpoint) == .State_Connected &&
+       gd.e_net_packet_peer_get_channels(endpoint) > 0 {
+        return endpoint
+    }
+
+    gd.release_ref(endpoint)
+    return nil
+}
+
 @(private)
 enet_endpoint_live :: proc "contextless" (enet: gd.E_Net_Multiplayer_Peer, id: int) -> bool {
-    endpoint := gd.e_net_multiplayer_peer_get_peer(enet, gd.Int(id))
+    endpoint := enet_live_endpoint(enet, id)
     defer gd.release_ref(endpoint)
-    return(
-        endpoint != nil &&
-        gd.e_net_packet_peer_is_active(endpoint) &&
-        gd.e_net_packet_peer_get_state(endpoint) == .State_Connected &&
-        gd.e_net_packet_peer_get_channels(endpoint) > 0 \
-    )
+    return endpoint != nil
+}
+
+// Prepare a send to ENet peer `id`: whether its connection can carry a
+// packet, with ENet's packet throttle turned off on it.
+@(private)
+enet_endpoint_ready :: proc "contextless" (enet: gd.E_Net_Multiplayer_Peer, id: int) -> bool {
+    endpoint := enet_live_endpoint(enet, id)
+    defer gd.release_ref(endpoint)
+
+    if endpoint == nil {
+        return false
+    }
+
+    enet_unthrottle(endpoint)
+    return true
 }
 
 // Send raw bytes to `peer` (0 = broadcast to all peers, >0 = that peer only,
@@ -62,6 +122,9 @@ enet_endpoint_live :: proc "contextless" (enet: gd.E_Net_Multiplayer_Peer, id: i
 // soon as its disconnect arrives; Godot's own broadcast would still address
 // it and log "Unable to send packet". Skipping it is not a refusal: the
 // broadcast reaches everyone still connected.
+//
+// On ENet every send also turns off ENet's packet throttle for the endpoints
+// it reaches, before the packet is queued (see enet_unthrottle).
 send_to :: proc "contextless" (
     node: gd.Node,
     peer: int,
@@ -94,11 +157,17 @@ send_to :: proc "contextless" (
 
     // On an ENet server every destination is physical. During a leave its
     // scene-roster entry can still be present after the endpoint lost its channels.
-    enet_server := gd.multiplayer_api_is_server(mp) && gd.object_is_class(transport, gd.e_net_multiplayer_peer_name())
+    is_enet := gd.object_is_class(transport, gd.e_net_multiplayer_peer_name())
+    enet_server := gd.multiplayer_api_is_server(mp) && is_enet
     enet := cast(gd.E_Net_Multiplayer_Peer)transport
 
-    if peer > 0 && enet_server && !enet_endpoint_live(enet, peer) {
+    if peer > 0 && enet_server && !enet_endpoint_ready(enet, peer) {
         return .Err_Unavailable
+    }
+
+    // An ENet client's one physical endpoint is its server.
+    if is_enet && !enet_server {
+        _ = enet_endpoint_ready(enet, int(ksess.HOST_PEER))
     }
 
     pba := gd.new_packed_byte_array()
@@ -121,7 +190,7 @@ send_to :: proc "contextless" (
     for i in 0 ..< gd.packed_int32_array_size(&ids) {
         id := int(gd.packed_int32_array_get(&ids, i))
 
-        if id == -peer || !enet_endpoint_live(enet, id) {
+        if id == -peer || !enet_endpoint_ready(enet, id) {
             continue
         }
 

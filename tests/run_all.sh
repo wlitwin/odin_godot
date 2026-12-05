@@ -463,6 +463,10 @@ TESTS=(
     # Two-peer ENet sync: the toolkit's full replication stack across a REAL wire
     # (replicate tag -> desc -> shadow delta -> send_bytes -> peer_packet -> apply).
     "kitsync|KITSYNC_OK|tests/kitsync/run.sh||native"
+    # Kit's unreliable ENet traffic arrives: two peers stream through kit/netgd
+    # beside reliable traffic, and every stream packet arrives while ENet's
+    # packet throttle stays at full scale (netgd turns its deceleration off).
+    "kitenet|KIT_ENET_OK|tests/kit_enet/run.sh||native"
     # kit/sim solo gate: the sim-lane loop headless end to end — @(gd_tick)
     # movement, the world pass, a lane_rewound shot — host-with-no-peers.
     "quickdrawsingle|QUICKDRAW_SINGLE_OK|examples/quickdraw/run.sh||native"

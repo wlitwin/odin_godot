@@ -30,6 +30,42 @@ Do not cast `ksess.Peer_Id` directly to an engine integer: Kit’s
 peer 1.” The adapter maps broadcast to engine 0 and returns `ok = false` for
 `NO_PEER`; discard a send with no connected destination.
 
+<a id="enet-packet-throttle"></a>
+
+### ENet's packet throttle
+
+ENet has a packet throttle that silently drops a share of a connection's
+outgoing unreliable packets when it measures congestion, which it takes to be
+an acknowledged round trip longer than the previous five-second interval's
+lowest by twice its variance. Godot services ENet once per frame, so every
+round trip includes the wait for each side's next frame, and ordinary frame
+pacing reads as congestion. With the throttle on, two windows on one machine
+lose stream-channel packets for seconds at a time: owner streams, simulation
+snapshots and inputs that the session has already counted as sent.
+
+Kit turns the throttle off. Every `send_to`, and so `send_stream`,
+`send_reliable` and the session wire, first configures the ENet connection it
+sends on with a throttle deceleration of 0 and an acceleration of full scale,
+the equivalent of `ENetPacketPeer.throttle_configure(5000, 32, 0)`. ENet sends
+the configuration to the other end, so the first Kit packet on a connection
+covers both directions. The setting belongs to the connection, so it also
+applies to a game's own unreliable RPCs on it.
+
+Kit does not need ENet to shed its traffic. It paces its own unreliable
+traffic: one owner-stream batch per network tick, one snapshot batch per
+recipient per snapshot interval within the profile's snapshot budget, and at
+most one input packet per frame, and a lost packet is superseded by the next.
+The throttle cannot tell frame pacing from a congested link, and only its
+deceleration decides whether a late round trip lowers it, so no setting keeps
+it reacting to congestion without dropping traffic on a healthy link. For a link
+narrower than a game's traffic, reduce the traffic instead: lower the
+snapshot budget, enable interest management with a `stream_budget`, or choose
+a [profile](profiles.md#defaults-at-a-glance) with smaller budgets.
+
+`tests/kit_enet` streams through `send_stream` beside one reliable packet per
+frame, at the headless frame rate and at 60 frames per second, and checks
+that every stream packet arrives and that the throttle stays at full scale.
+
 ## Session_Wire and the four forwarding methods
 
 `Session_Wire` binds the session’s send procedure, packet routing, Godot
