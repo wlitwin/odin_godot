@@ -257,6 +257,7 @@ client_physics_apply_pending :: proc(c: ^Client($S, $C, $A, $E, $N)) -> Error {
 
         c.stats.snapshot_catchups += 1
         c.view_reset += 1
+        client_input_settle(c, tick)
     } else if tick > c.timeline.confirmed {
         if c.facts_contiguous < tick {
             return .None

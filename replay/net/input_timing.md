@@ -32,18 +32,22 @@ use, so a negative margin says how many ticks late the client's inputs arrive.
 The target is three future input ticks. Around that target a ±2% correction
 applies, and above seven ticks the clock runs at 0.9× until the excess drains.
 
-A negative margin starts a catch-up: the client runs at 2× until it has stepped
-the measured deficit plus the three-tick reserve, and then stops. Reports about
-inputs sent before the catch-up finished cannot show it, so they neither start
-another catch-up nor speed the clock. A catch-up also needs an input sent after
-the client's last pump gap longer than three ticks; reports of older inputs
-include time the client was not running and use the gentler 1.1×. Lost inputs
-are not late ones: while the client's packets are dropped, the authority keeps
+A negative margin starts a catch-up: the client runs at 2× until it has gained
+the measured deficit plus the three-tick reserve, and then stops. The gain is
+counted per predicted step (half a tick for each step at 2×), not from local
+time between pumps, so it is the same however the caller paces its frames.
+A report counts only if it names an input sampled after the prediction last
+moved by other means: the end of a catch-up, prediction rebuilt from a snapshot
+ahead of it, or a pump gap longer than three ticks. Reports about older inputs
+describe a position the client has already left, so they hold the clock at 1×;
+a rebuild from a snapshot also ends a catch-up in progress. Lost inputs are not
+late ones either: while the client's packets are dropped, the authority keeps
 reporting an old input whose turnaround exceeds the recent peak, and the clock
-holds at 1× until a report about a current input arrives. After the fixed-step
-clock drops time in a local stall, the client's inputs are therefore late for
-about one input turnaround plus the dropped ticks, instead of roughly ten times
-the dropped ticks. `Stats.input_catchups` counts finished catch-ups.
+holds at 1× until a report about a current input arrives. A report with no send
+record behind it uses the gentler 1.1×. After the fixed-step clock drops time in
+a local stall, the client's inputs are therefore late for about one input
+turnaround plus the dropped ticks, instead of roughly ten times the dropped
+ticks. `Stats.input_catchups` counts finished catch-ups.
 This changes future local stepping through the existing `clock_scale` API. It
 does not rewind or skip authority ticks, retime accepted requests, or bypass
 admission or authority fencing.
@@ -84,5 +88,7 @@ Tests include a delayed welcome that initially selects 62 ticks, changing latenc
 and jitter, unchanged queued action due ticks, convergence, backpressure, local
 stalls, reconnect and non-scheduled clients. A paused client resumes with late
 inputs for a bounded number of ticks without overshooting the reserve, and a
-burst of lost inputs does not start a catch-up. This policy does not promise zero
+burst of lost inputs does not start a catch-up. On a compressed local clock, where
+many frames share one millisecond, a catch-up gains the same ticks as at 60 frames
+per second, and a report from before a snapshot rebuild starts none. This policy does not promise zero
 corrections or hide link failure; ordinary history/capacity/recovery bounds remain.

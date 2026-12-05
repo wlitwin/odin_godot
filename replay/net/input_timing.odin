@@ -21,11 +21,13 @@ Input_Timing :: struct {
     last_echo, window_at, peak_ms, previous_peak_ms, turnaround_ms: u64,
     samples:                                                        u32,
     arrival_lead:                                                   f64,
-    // Extra ticks still to step to restore the arrival reserve, and the local
-    // times before which a sent input cannot show a later catch-up or a gap.
+    // Extra ticks still to step to restore the arrival reserve, and the last
+    // input tick sampled before the prediction last moved other than one tick
+    // per step (a finished catch-up, a rebuild from a snapshot, a pump gap).
+    // Reports about that input or older ones describe a superseded position.
     catchup:                                                        f64,
     catching:                                                       bool,
-    caught_up_ms, resumed_ms:                                       u64,
+    settled_tick:                                                   u64,
 }
 
 @(private)
@@ -81,14 +83,14 @@ client_input_feedback :: proc(c: ^Client($S, $C, $A, $E, $N), newest, truth_tick
     } else if margin < 0 {
         if timing.catching {
             // client_input_catchup sets the rate until the deficit is stepped.
-        } else if !echoed || sent.at_ms < timing.resumed_ms {
-            // This report cannot be tied to an input sent since the last local
-            // pump gap; recover gently.
+        } else if !echoed {
+            // No send record ties this report to a sampled input; recover gently.
             c.clock_scale = 1.1
-        } else if sent.at_ms < timing.caught_up_ms || (usual != 0 && turnaround > usual) {
-            // A catch-up is still in flight, or the newer inputs have not
-            // arrived (lost, or slower than recent turnarounds). Stepping faster
-            // cannot help until a report about a current input arrives.
+        } else if newest <= timing.settled_tick || (usual != 0 && turnaround > usual) {
+            // The input was sampled before the prediction last moved, or the
+            // newer inputs have not arrived (lost, or slower than recent
+            // turnarounds). Stepping faster cannot help until a report about
+            // a current input arrives.
             c.clock_scale = 1
         } else {
             // The authority reports how late a current input arrived. Step that
@@ -152,30 +154,48 @@ client_input_feedback :: proc(c: ^Client($S, $C, $A, $E, $N), newest, truth_tick
     }
 }
 
-// Spend a measured input deficit at INPUT_CATCHUP_SCALE over the coming frames,
-// never more extra ticks than measured. `dt` is this pump's elapsed time; the
-// Godot Session scales the same frame's fixed-step time by `clock_scale`.
+// Run at INPUT_CATCHUP_SCALE while a measured deficit remains, unless the
+// prediction window is nearly full. client_input_stepped spends the deficit.
 @(private)
-client_input_catchup :: proc(c: ^Client($S, $C, $A, $E, $N), dt: f64) {
+client_input_catchup :: proc(c: ^Client($S, $C, $A, $E, $N)) {
+    if !c.input_timing.catching {
+        return
+    }
+
+    c.clock_scale = c.timeline.head - c.timeline.confirmed + 2 >= u64(c.cfg.max_prediction) ? 1 : INPUT_CATCHUP_SCALE
+}
+
+// Count a predicted step toward a catch-up. At clock scale s each step stands
+// for 1/s of a tick of local time, so it gains 1 - 1/s ticks. Counting steps,
+// not elapsed local time, adds exactly the measured deficit however the caller
+// paces its frames.
+@(private)
+client_input_stepped :: proc(c: ^Client($S, $C, $A, $E, $N), tick: u64) {
     timing := &c.input_timing
 
-    if !timing.catching {
+    if !timing.catching || c.clock_scale <= 1 {
         return
     }
 
-    ticks := dt * f64(c.cfg.hz)
-
-    if ticks <= 0 || c.timeline.head - c.timeline.confirmed + 2 >= u64(c.cfg.max_prediction) {
-        c.clock_scale = min(c.clock_scale, 1)
-        return
-    }
-
-    extra := min(timing.catchup, ticks * (INPUT_CATCHUP_SCALE - 1))
-    c.clock_scale = 1 + extra / ticks
-    timing.catchup -= extra
+    timing.catchup -= 1 - 1 / c.clock_scale
 
     if timing.catchup <= 1e-9 {
-        timing.catchup, timing.catching, timing.caught_up_ms = 0, false, c.now
+        timing.catchup, timing.catching = 0, false
+        timing.settled_tick = max(timing.settled_tick, tick)
+        c.clock_scale = 1
         c.stats.input_catchups += 1
+    }
+}
+
+// The prediction moved without stepping its inputs one tick at a time. Reports
+// about inputs sampled up to `tick` describe the old position.
+@(private)
+client_input_settle :: proc(c: ^Client($S, $C, $A, $E, $N), tick: u64) {
+    timing := &c.input_timing
+    timing.settled_tick = max(timing.settled_tick, tick)
+
+    if timing.catching {
+        timing.catchup, timing.catching = 0, false
+        c.clock_scale = 1
     }
 }

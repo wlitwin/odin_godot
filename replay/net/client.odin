@@ -693,6 +693,7 @@ client_step :: proc(c: ^Client($State, $Control, $Action, $Event, $Seats), contr
     }
 
     client_send_inputs(c)
+    client_input_stepped(c, tick)
     return .None
 }
 
@@ -733,7 +734,7 @@ client_pump :: proc(c: ^Client($State, $Control, $Action, $Event, $Seats), now_m
     // Inputs sent before a pump gap longer than the arrival reserve cannot show
     // where this client sends after it; their late reports must not start a catch-up.
     if c.time_set && (now_ms - c.now) * u64(c.cfg.hz) > INPUT_ARRIVAL_RESERVE * 1000 {
-        c.input_timing.resumed_ms = now_ms
+        client_input_settle(c, c.timeline.head)
     }
 
     c.now, c.time_set = now_ms, true
@@ -841,7 +842,7 @@ client_pump :: proc(c: ^Client($State, $Control, $Action, $Event, $Seats), now_m
             }
         }
 
-        client_input_catchup(c, dt)
+        client_input_catchup(c)
         client_recent_actions(c)
 
         if c.now - c.last_action_send >= 500 {
@@ -1596,6 +1597,7 @@ client_apply_snapshot :: proc(c: ^Client($State, $Control, $Action, $Event, $Sea
             c.stats.snapshot_catchups += 1
             c.view_reset += 1
             c.correction = {}
+            client_input_settle(c, truth.tick)
         } else {
             before, _ := r.current(&c.timeline)
             fact := &c.facts[truth.tick % u64(c.cfg.history)]

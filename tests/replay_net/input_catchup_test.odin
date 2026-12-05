@@ -1,6 +1,7 @@
 package replay_net_test
 
 import "core:fmt"
+import "core:slice"
 import "core:testing"
 import r "godot:replay"
 import net "godot:replay/net"
@@ -234,4 +235,166 @@ lost_inputs_do_not_start_a_catch_up :: proc(t: ^testing.T) {
         )
         fixture_destroy(&f)
     }
+}
+
+// One frame on a compressed local clock, as a probe that drives the Session from
+// a single engine callback does: the first client's pump time advances `pump_ms`
+// while its fixed-step clock advances `dt`. The authority and the other clients
+// keep their ordinary 60 Hz schedule. Returns the ticks the first client stepped.
+compressed_frame :: proc(f: ^Fixture, clocks: ^[3]r.Clock, wall: ^u64, pump_ms: u64, dt: f64) -> (steps: int) {
+    assert(tr.memory_advance(&f.network, f.clock))
+    now := f.clock * 1000 / 60
+    assert(net.server_pump(&f.server, now) == .None)
+    wall^ += pump_ms
+
+    for &client, i in f.clients {
+        catchups := client.stats.snapshot_catchups
+        assert(net.client_pump(&client, i == 0 ? wall^ : now) == .None)
+
+        if client.stats.snapshot_catchups != catchups {
+            r.clock_init(&clocks[i], 60)
+        }
+    }
+
+    assert(net.server_step(&f.server) == .None)
+
+    for &client, i in f.clients {
+        count, ok := r.clock_add(&clocks[i], (i == 0 ? dt : f64(1) / 60) * client.clock_scale)
+        assert(ok)
+
+        for _ in 0 ..< count {
+            if client.phase == .Running && !client.spectator {
+                head := client.timeline.head
+                err := net.client_step(&client, Control{move = 1})
+                assert(err == .None || err == .Capacity)
+
+                if i == 0 && client.timeline.head > head {
+                    steps += 1
+                }
+            }
+
+            r.clock_consume(&clocks[i])
+        }
+
+        changes: [512]view.Change(net.Net_Event(Event))
+
+        for view.drain(&client.journal, changes[:]) > 0 {}
+    }
+
+    f.clock += 1
+    return
+}
+
+// Prediction rebuilt from a snapshot ahead of it is already positioned for the
+// current authority tick. A report about an input sent before that rebuild
+// describes the abandoned prediction, so it must not start a catch-up, whatever
+// the local clock read when it arrived.
+@(test)
+snapshot_catchup_retires_older_input_reports :: proc(t: ^testing.T) {
+    f: Fixture
+    fixture_init(&f, {latency_ticks = 3, retry_ticks = 3})
+    defer fixture_destroy(&f)
+    clocks: [3]r.Clock
+
+    for &clock in clocks {
+        r.clock_init(&clock, 60)
+    }
+
+    c := &f.clients[0]
+    wall := u64(0)
+
+    for _ in 0 ..< 300 {
+        compressed_frame(&f, &clocks, &wall, 17, f64(1) / 60)
+    }
+
+    // The authority runs well past the prediction lead while this client does
+    // not run at all; on the compressed clock no pump gap shows it.
+    for _ in 0 ..< 40 {
+        assert(tr.memory_advance(&f.network, f.clock))
+        assert(net.server_pump(&f.server, f.clock * 1000 / 60) == .None)
+        assert(net.server_step(&f.server) == .None)
+        f.clock += 1
+    }
+
+    catchups := c.stats.snapshot_catchups
+    started, stale_start := 0, 0
+
+    for frame in 0 ..< 300 {
+        catching := c.input_timing.catching
+        compressed_frame(&f, &clocks, &wall, u64(frame % 2), f64(1) / 60)
+
+        // Only a report about an input sampled after the rebuild may start one.
+        if c.input_timing.catching && !catching {
+            started += 1
+
+            if c.input_timing.last_echo <= c.input_timing.settled_tick {
+                stale_start += 1
+            }
+        }
+    }
+
+    testing.expect(t, c.stats.snapshot_catchups > catchups && c.input_timing.settled_tick > 0)
+    testing.expect_value(t, stale_start, 0)
+    testing.expect(t, started <= 1)
+    testing.expect(t, c.input_timing.arrival_lead >= 0 && c.input_timing.arrival_lead <= 7)
+    testing.expect_value(t, c.stats.resyncs, u64(0))
+}
+
+// A catch-up adds the measured ticks through the steps the client actually takes
+// at the faster rate, so the time between pumps does not change how far it goes.
+@(test)
+catch_up_is_counted_in_steps :: proc(t: ^testing.T) {
+    extras: [4]int
+
+    for pump_ms, variant in ([]u64{0, 1, 17, 40}) {
+        f: Fixture
+        fixture_init(&f, {latency_ticks = 7, retry_ticks = 3})
+        clocks: [3]r.Clock
+
+        for &clock in clocks {
+            r.clock_init(&clock, 60)
+        }
+
+        c := &f.clients[0]
+        wall := u64(0)
+
+        for _ in 0 ..< 300 {
+            compressed_frame(&f, &clocks, &wall, 17, f64(1) / 60)
+        }
+
+        // Pumps continue but the fixed-step clock stands still: the client falls
+        // behind without a pump gap, and not so far that a snapshot overtakes
+        // its prediction.
+        for _ in 0 ..< 8 {
+            compressed_frame(&f, &clocks, &wall, 17, 0)
+        }
+
+        catchups := c.stats.snapshot_catchups
+
+        for _ in 0 ..< 200 {
+            extras[variant] += compressed_frame(&f, &clocks, &wall, pump_ms, f64(1) / 60) - 1
+        }
+
+        // One catch-up restores the three-tick reserve and stops there.
+        testing.expect_value(t, c.stats.snapshot_catchups, catchups)
+        testing.expect_value(t, c.stats.input_catchups, u64(1))
+        testing.expectf(t, extras[variant] >= 5, "pump_ms=%d stepped %d extra ticks", pump_ms, extras[variant])
+        testing.expectf(
+            t,
+            c.input_timing.arrival_lead >= 2 && c.input_timing.arrival_lead <= 4,
+            "pump_ms=%d margin %.0f",
+            pump_ms,
+            c.input_timing.arrival_lead,
+        )
+        fmt.printf(
+            "INPUT_CATCHUP_STEPS pump_ms=%d extra=%d margin=%.0f\n",
+            pump_ms,
+            extras[variant],
+            c.input_timing.arrival_lead,
+        )
+        fixture_destroy(&f)
+    }
+
+    // How often the client pumps does not change how far it catches up.
+    testing.expect(t, slice.max(extras[:]) - slice.min(extras[:]) <= 1)
 }

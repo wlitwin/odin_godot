@@ -113,8 +113,11 @@ arriving; snapshots are unreliable and only the newest one matters.
   late, and the authority plays the held control for those ticks. Each snapshot
   reports the newest input tick received, late or not. The client runs at twice
   the tick rate until it has made up that measured deficit plus a three-tick
-  reserve, then returns to normal speed. Its inputs are late for about one round
-  trip plus the dropped ticks. See [input timing](https://github.com/wlitwin/odin_godot/blob/main/replay/net/input_timing.md).
+  reserve, then returns to normal speed; meanwhile a Session frame can step two
+  ticks, each with that frame's control, as any frame longer than a tick does.
+  Its inputs are late for about one round trip plus the dropped ticks. A report
+  about an input sent before the prediction was rebuilt from a snapshot starts no
+  catch-up. See [input timing](https://github.com/wlitwin/odin_godot/blob/main/replay/net/input_timing.md).
 - When the client's own unreliable packets are lost instead, the authority plays
   the held control for each tick whose input never arrived. Every input packet
   repeats the last eight ticks, so a short loss costs nothing. A longer one does
