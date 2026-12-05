@@ -655,7 +655,10 @@ pointer, as before.
   the embedded parents out of selector completion.
 - `cast_class(object, C)`: a `where` clause requires both types to be class handles
   on one branch of the hierarchy (`C` is a base or a derived class of `object`'s
-  type). A nil `object` returns `(nil, false)`; the failure result is `nil`.
+  type). A nil `object` returns `(nil, false)`; the failure result is `nil`. The
+  clause separates its conditions with commas, not `&&`: the compiler vets a
+  generic procedure's `where` clause in the calling package, and `-vet-style`
+  rejects `&&` there (`tests/bindings_vet` covers it).
 - `class_name_ref` gains `Object` and `Ref_Counted` cases; every class has its own
   typeid, so the switch resolves each class to its own name.
 - `import "base:intrinsics"` for the `where` clause.

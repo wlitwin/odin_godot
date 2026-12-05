@@ -51,6 +51,10 @@ TESTS=(
 	# multi-value assignment of World frames does: LLVM's SROA, which every optimized
 	# build runs, does not finish on several such loads in one procedure. No Godot.
 	"largevalueloads|LARGE_VALUE_LOADS_OK|tests/large_value_loads/run.sh||native"
+	# A package checked with -vet, -vet-style and -vet-semicolon can call the bindings'
+	# generic procedures (the checked cast, the checked node lookup, the Variant
+	# conversion): their `where` clauses are vetted in the caller. No Godot.
+	"bindingsvet|BINDINGS_VET_OK|tests/bindings_vet/run.sh||native"
 	"kitbindings|KIT_COMMAND_BINDINGS_OK|tests/kit_subpackages/bindings.sh||native"
 	"kitentities|KIT_SUBPACKAGE_ENTITIES_OK|tests/kit_subpackages/entities.sh||native"
 	"kitvariants|KIT_SCENE_VARIANTS_OK|tests/kit_variants/run.sh||native"

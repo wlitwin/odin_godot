@@ -101,10 +101,10 @@ cast_class :: proc "contextless" (
 ) -> (
     result: C,
     ok: bool,
-) where intrinsics.type_is_pointer(T) &&
-    intrinsics.type_is_pointer(C) &&
-    intrinsics.type_is_subtype_of(intrinsics.type_elem_type(T), Object_Class) &&
-    intrinsics.type_is_subtype_of(intrinsics.type_elem_type(C), Object_Class) &&
+) where intrinsics.type_is_pointer(T),
+    intrinsics.type_is_pointer(C),
+    intrinsics.type_is_subtype_of(intrinsics.type_elem_type(T), Object_Class),
+    intrinsics.type_is_subtype_of(intrinsics.type_elem_type(C), Object_Class),
     (intrinsics.type_is_subtype_of(intrinsics.type_elem_type(C), intrinsics.type_elem_type(T)) ||
             intrinsics.type_is_subtype_of(intrinsics.type_elem_type(T), intrinsics.type_elem_type(C))) {
     if object == nil {
