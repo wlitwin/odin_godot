@@ -1297,6 +1297,10 @@ server_receive :: proc(s: ^Server($State, $Control, $Action, $Event, $Seats), fr
             }
         }
 
+        // The newest sample reports where the client is sending, even when it
+        // arrives too late to use. That is the client's arrival-margin feedback.
+        peer.input_newest = max(peer.input_newest, packet.samples[packet.count - 1].tick)
+
         for sample in packet.samples[:packet.count] {
             if sample.tick <= s.timeline.head {
                 continue
@@ -1320,7 +1324,6 @@ server_receive :: proc(s: ^Server($State, $Control, $Action, $Event, $Seats), fr
             }
 
             slot^ = {sample.tick, sample.value, server_view(s, index, sample.view)}
-            peer.input_newest = max(peer.input_newest, sample.tick)
         }
 
         peer.last_seen = s.now

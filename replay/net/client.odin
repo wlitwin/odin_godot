@@ -730,6 +730,12 @@ client_pump :: proc(c: ^Client($State, $Control, $Action, $Event, $Seats), now_m
         client_timing_reset(c)
     }
 
+    // Inputs sent before a pump gap longer than the arrival reserve cannot show
+    // where this client sends after it; their late reports must not start a catch-up.
+    if c.time_set && (now_ms - c.now) * u64(c.cfg.hz) > INPUT_ARRIVAL_RESERVE * 1000 {
+        c.input_timing.resumed_ms = now_ms
+    }
+
     c.now, c.time_set = now_ms, true
     tr.poll(&c.wire)
 
@@ -835,6 +841,7 @@ client_pump :: proc(c: ^Client($State, $Control, $Action, $Event, $Seats), now_m
             }
         }
 
+        client_input_catchup(c, dt)
         client_recent_actions(c)
 
         if c.now - c.last_action_send >= 500 {

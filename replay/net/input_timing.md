@@ -26,12 +26,27 @@ a complete snapshot ahead of the client's prediction. It does not rewrite
 existing history or change queued action/input ticks.
 
 Clock discipline separately uses the server-observed arrival margin:
-`input_newest - snapshot_tick`. The target is three future input ticks. Around that
-target the existing ±2% correction is retained. Above seven ticks the clock runs
-at 0.9× until the excess drains; a negative margin uses 1.1× to recover. This changes
-future local stepping through the existing `clock_scale` API. It does not rewind
-or skip authority ticks, retime accepted requests, or bypass admission or
-authority fencing.
+`input_newest - snapshot_tick`. `input_newest` is the newest input tick the
+authority has received from the client, including one that arrived too late to
+use, so a negative margin says how many ticks late the client's inputs arrive.
+The target is three future input ticks. Around that target a ±2% correction
+applies, and above seven ticks the clock runs at 0.9× until the excess drains.
+
+A negative margin starts a catch-up: the client runs at 2× until it has stepped
+the measured deficit plus the three-tick reserve, and then stops. Reports about
+inputs sent before the catch-up finished cannot show it, so they neither start
+another catch-up nor speed the clock. A catch-up also needs an input sent after
+the client's last pump gap longer than three ticks; reports of older inputs
+include time the client was not running and use the gentler 1.1×. Lost inputs
+are not late ones: while the client's packets are dropped, the authority keeps
+reporting an old input whose turnaround exceeds the recent peak, and the clock
+holds at 1× until a report about a current input arrives. After the fixed-step
+clock drops time in a local stall, the client's inputs are therefore late for
+about one input turnaround plus the dropped ticks, instead of roughly ten times
+the dropped ticks. `Stats.input_catchups` counts finished catch-ups.
+This changes future local stepping through the existing `clock_scale` API. It
+does not rewind or skip authority ticks, retime accepted requests, or bypass
+admission or authority fencing.
 Applications driving `Client` directly must apply `clock_scale`; the Godot Session
 adapter already does so. Spectators and latest-observation models keep scale 1.
 While prediction depth is within two ticks of `max_prediction` the scale is held
@@ -67,5 +82,7 @@ Inspect `input_timing.turnaround_ms`, `input_timing.arrival_lead`, `lead_ticks`,
 
 Tests include a delayed welcome that initially selects 62 ticks, changing latency
 and jitter, unchanged queued action due ticks, convergence, backpressure, local
-stalls, reconnect and non-scheduled clients. This policy does not promise zero
+stalls, reconnect and non-scheduled clients. A paused client resumes with late
+inputs for a bounded number of ticks without overshooting the reserve, and a
+burst of lost inputs does not start a catch-up. This policy does not promise zero
 corrections or hide link failure; ordinary history/capacity/recovery bounds remain.

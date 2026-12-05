@@ -21,6 +21,20 @@ ReplayWireProbe :: struct {
     budget_deferrals:            u32,
     peers:                       [2]tr.Peer_Id,
     acked:                       [2]bool,
+    // Unreliable stream to a client that services its connection slowly.
+    streams:                     [2]Probe_Stream,
+    stream_requested:            bool,
+    stream_received, stream_end: int,
+    stream_end_ms:               u64,
+}
+
+PROBE_STREAM_PACKETS :: 90
+
+Probe_Stream :: struct {
+    active, done: bool,
+    sent:         int,
+    last_ms:      u64,
+    lowest_rate:  f64,
 }
 
 replay_wire_probe_ready :: proc(self: ^ReplayWireProbe) {
@@ -168,6 +182,17 @@ replay_wire_probe_process :: proc(self: ^ReplayWireProbe, dt: f64) {
                 continue
             }
 
+            if buffer[0] == 4 {
+                if !self.streams[index].active && !self.streams[index].done {
+                    self.streams[index] = {
+                        active      = true,
+                        lowest_rate = 1,
+                    }
+                }
+
+                continue
+            }
+
             if buffer[0] != 1 && buffer[0] != 3 {
                 replay_wire_probe_fail(self, "request")
                 return
@@ -207,6 +232,22 @@ replay_wire_probe_process :: proc(self: ^ReplayWireProbe, dt: f64) {
                 return
             }
 
+            if received.count <= 3 && (buffer[0] == 5 || buffer[0] == 6 || buffer[0] == 7) {
+                if received.channel != (buffer[0] == 5 ? tr.Channel.Unreliable : tr.Channel.Reliable) {
+                    replay_wire_probe_fail(self, "stream channel")
+                    return
+                }
+
+                if buffer[0] == 5 {
+                    self.stream_received += 1
+                } else if buffer[0] == 7 && self.stream_end == 0 {
+                    self.stream_end = int(buffer[1]) | int(buffer[2]) << 8
+                    self.stream_end_ms = now
+                }
+
+                continue
+            }
+
             frame: r.Frame(game.World)
             meta, report := sc.unpack(
                 &self.schema,
@@ -235,9 +276,27 @@ replay_wire_probe_process :: proc(self: ^ReplayWireProbe, dt: f64) {
         }
     }
 
+    if self.server {
+        probe_stream_send(self, now)
+    }
+
     if self.server && self.acked[0] && self.acked[1] {
         gd.print("REPLAY_ENET_SERVER_OK")
         self.done_at = now + 250
+    }
+
+    if !self.server && self.reliable && self.unreliable && self.stream_end == 0 {
+        // Service the connection only every 40 ms while the authority streams,
+        // as a loaded or descheduled process does. Its round trips grow well
+        // past the connection's first measurements.
+        if !self.stream_requested {
+            request := [1]u8{4}
+            tr.send(&self.transport, 1, .Reliable, request[:])
+            self.stream_requested = true
+        }
+
+        gd.os_delay_msec(gd.singleton_os(), 40)
+        return
     }
 
     if !self.server && self.reliable && self.unreliable {
@@ -246,17 +305,109 @@ replay_wire_probe_process :: proc(self: ^ReplayWireProbe, dt: f64) {
             return
         }
 
+        // Unreliable packets may be delivered after the reliable end marker.
+        if now - self.stream_end_ms < 150 {
+            return
+        }
+
+        if !probe_throttle_fixed(self, 1) {
+            replay_wire_probe_fail(self, "ENet can still lower the authority connection's throttle")
+            return
+        }
+
+        // Loopback loses nothing: every unreliable packet must arrive even
+        // though the slow service raised the measured round trip.
+        if self.stream_received != self.stream_end || self.stream_end != PROBE_STREAM_PACKETS {
+            replay_wire_probe_fail(
+                self,
+                fmt.tprintf("unreliable stream lost packets: %d of %d", self.stream_received, self.stream_end),
+            )
+            return
+        }
+
         ack := [1]u8{2}
         tr.send(&self.transport, 1, .Reliable, ack[:])
         gd.print(
             fmt.tprintf(
-                "REPLAY_ENET_CLIENT_OK id=%d retained=%d",
+                "REPLAY_ENET_CLIENT_OK id=%d retained=%d stream=%d",
                 transportgd.enet_id(&self.enet),
                 self.budget_deferrals,
+                self.stream_received,
             ),
         )
         self.done_at = now + 500
     }
+}
+
+// Every 16 ms send one unreliable and one reliable packet to each streaming
+// client, then a reliable end marker with the unreliable count. ENet measures
+// round trips from the reliable ones. Record the lowest share of unreliable
+// packets ENet would let through for that client during the stream.
+probe_stream_send :: proc(self: ^ReplayWireProbe, now: u64) {
+    for &stream, index in self.streams {
+        if !stream.active || now - stream.last_ms < 16 {
+            continue
+        }
+
+        stream.last_ms = now
+        stream.lowest_rate = min(stream.lowest_rate, probe_unreliable_rate(self, self.peers[index]))
+
+        if stream.sent == PROBE_STREAM_PACKETS {
+            end := [3]u8{7, u8(stream.sent), u8(stream.sent >> 8)}
+
+            if tr.send(&self.transport, self.peers[index], .Reliable, end[:]) == .Sent {
+                stream.active, stream.done = false, true
+                gd.print(fmt.tprintf("REPLAY_ENET_STREAM peer=%d lowest_rate=%.2f", index, stream.lowest_rate))
+
+                if stream.lowest_rate < 1 {
+                    replay_wire_probe_fail(self, "ENet throttled the unreliable stream")
+                } else if !probe_throttle_fixed(self, self.peers[index]) {
+                    replay_wire_probe_fail(self, "ENet can still lower this connection's throttle")
+                }
+            }
+
+            continue
+        }
+
+        data := [3]u8{5, u8(stream.sent), u8(stream.sent >> 8)}
+        filler := [1]u8{6}
+
+        if tr.send(&self.transport, self.peers[index], .Unreliable, data[:]) != .Sent ||
+           tr.send(&self.transport, self.peers[index], .Reliable, filler[:]) != .Sent {
+            replay_wire_probe_fail(self, "stream send")
+            return
+        }
+
+        stream.sent += 1
+    }
+}
+
+// Whether a slow round trip can no longer lower this connection's throttle.
+// Whether a lowered throttle shows up in one run depends on ENet's first round
+// trip measurements, so the setting itself is checked too.
+probe_throttle_fixed :: proc(self: ^ReplayWireProbe, id: tr.Peer_Id) -> bool {
+    packet := gd.e_net_multiplayer_peer_get_peer(cast(gd.E_Net_Multiplayer_Peer)self.enet.peer, gd.Int(id))
+
+    if packet == nil {
+        return false
+    }
+
+    defer gd.release_ref(packet)
+    return gd.e_net_packet_peer_get_statistic(packet, .Peer_Packet_Throttle_Deceleration) == 0
+}
+
+// The share of unreliable sends ENet currently lets through to one peer: its
+// packet throttle over the throttle limit.
+probe_unreliable_rate :: proc(self: ^ReplayWireProbe, id: tr.Peer_Id) -> f64 {
+    packet := gd.e_net_multiplayer_peer_get_peer(cast(gd.E_Net_Multiplayer_Peer)self.enet.peer, gd.Int(id))
+
+    if packet == nil {
+        return 1
+    }
+
+    defer gd.release_ref(packet)
+    limit := gd.e_net_packet_peer_get_statistic(packet, .Peer_Packet_Throttle_Limit)
+    return limit > 0 ? gd.e_net_packet_peer_get_statistic(packet, .Peer_Packet_Throttle) / limit : 1
 }
 
 replay_wire_probe_fail :: proc(self: ^ReplayWireProbe, reason: string) {

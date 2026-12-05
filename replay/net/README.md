@@ -388,11 +388,12 @@ unchanged. Set `client.fact_repair_enabled=false` before its first pump to disab
 this extension. `Stats.fact_repair_requests`, `fact_repairs`, `fact_repair_bytes`
 and `fact_repair_oversize` expose requests, accepted reply traffic and size fallback.
 
-Before any scheduled input is acknowledged, clock feedback gradually increases
-prediction lead within the configured bounds. If all initial inputs arrive
-stale, the client otherwise has no echoed input to use for calibration. Once
-an echo arrives, normal arrival-margin adjustment resumes. No queued action
-or input is retimed.
+Before the authority has received any scheduled input, clock feedback gradually
+increases prediction lead within the configured bounds. The authority echoes the
+newest input tick it has received even when that input arrived too late to use,
+so a client whose initial inputs all arrive stale learns how late they are from
+the first echo and catches up at twice the tick rate, as after a local stall
+(see [input timing](input_timing.md)). No queued action or input is retimed.
 
 Per-peer rate admission reserves 32 additional bytes per logical packet as modest
 framing/retry headroom. Counters remain actual accepted application bytes; the

@@ -93,10 +93,41 @@ A recipient-filtered public snapshot does not contain everything needed to
 become authority. Keep complete private backups restricted to trusted successors.
 Use [Party and Room recovery](recovery.md) when authority can change.
 
+### When a client stalls
+
+A client stalls when snapshots stop reaching it, or when its own process stops
+running for a while. Occurrence batches use the reliable channel and keep
+arriving; snapshots are unreliable and only the newest one matters.
+
+- While no new snapshot arrives, the observed view stays on the last authority
+  frame it installed and remote objects stop moving. The client keeps predicting
+  its own inputs until `Config.max_prediction` ticks past the confirmed frame.
+  Then `client_step` returns `Capacity` and `Stats.stalls` counts each refused
+  step; the world, journal and queued actions are kept.
+- The next snapshot whose occurrence batches are complete is installed at once,
+  and the observed view jumps to it. One that is ahead of the client's
+  prediction replaces it directly (`Stats.snapshot_catchups`). A gap longer
+  than the retained history starts a resync instead.
+- After a pause, the fixed-step clock steps at most eight ticks in the first
+  frame and drops the rest, so the client's inputs then reach the authority
+  late, and the authority plays the held control for those ticks. Each snapshot
+  reports the newest input tick received, late or not. The client runs at twice
+  the tick rate until it has made up that measured deficit plus a three-tick
+  reserve, then returns to normal speed. Its inputs are late for about one round
+  trip plus the dropped ticks. See [input timing](https://github.com/wlitwin/odin_godot/blob/main/replay/net/input_timing.md).
+- When the client's own unreliable packets are lost instead, the authority plays
+  the held control for each tick whose input never arrived. Every input packet
+  repeats the last eight ticks, so a short loss costs nothing. A longer one does
+  not speed the clock: the client waits for a report about a current input.
+
 ## Transports
 
 Native direct sessions use ENet. Browser sessions use WebRTC, with signaling and
-relay configuration supplied by the deployment. A native ENet peer cannot
+relay configuration supplied by the deployment. Replay keeps ENet's packet
+throttle at its limit on every connection: by default ENet drops unreliable
+packets whenever round trips grow, which frame-paced polling and a busy CPU
+cause even on an idle link, and it can drop every snapshot that way. Replay's
+own per-peer egress budget bounds what it sends. A native ENet peer cannot
 directly connect to a browser RTC peer; mixed-platform sessions need a common
 backend and a native RTC extension.
 

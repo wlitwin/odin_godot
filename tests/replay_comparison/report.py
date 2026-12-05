@@ -42,7 +42,7 @@ for pair in sorted(root.glob('pair-*')):
      assert all(trace[i]['replayed_ticks']<=trace[i+1]['replayed_ticks'] for i in range(len(trace)-1))
      data['workload']['network_timing']={'lead_ticks_min':min(s['lead_ticks'] for s in trace),'lead_ticks_max':max(s['lead_ticks'] for s in trace),'prediction_depth_median':statistics.median(s['prediction_depth'] for s in trace),'prediction_depth_max':max(s['prediction_depth'] for s in trace),'replayed_ticks':trace[-1]['replayed_ticks']-trace[0]['replayed_ticks']}
     if contract.get('input_timing_feedback') and impl=='replay' and role=='client':
-     assert all(s['input_turnaround_ms']>=0 and 900<=s['clock_scale_milli']<=1100 and s['timing_samples']>=0 for s in trace)
+     assert all(s['input_turnaround_ms']>=0 and 900<=s['clock_scale_milli']<=2000 and s['timing_samples']>=0 for s in trace)
      assert trace[-1]['timing_samples']>trace[0]['timing_samples']
      data['workload']['network_timing'].update(input_turnaround_median_ms=statistics.median(s['input_turnaround_ms'] for s in trace),input_turnaround_max_ms=max(s['input_turnaround_ms'] for s in trace),arrival_lead_median=statistics.median(s['arrival_lead_milli']/1000 for s in trace),clock_scale_min=min(s['clock_scale_milli']/1000 for s in trace),clock_scale_max=max(s['clock_scale_milli']/1000 for s in trace),lead_updates=trace[-1]['lead_updates']-trace[0]['lead_updates'])
     if role=='host':

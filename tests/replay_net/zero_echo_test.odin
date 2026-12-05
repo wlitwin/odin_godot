@@ -26,7 +26,7 @@ late_input_send :: proc(user: rawptr, to: tr.Peer_Id, channel: tr.Channel, bytes
 }
 
 @(test)
-zero_input_echo_recovers_a_client_whose_first_inputs_arrive_stale :: proc(t: ^testing.T) {
+late_first_inputs_are_echoed_and_the_client_catches_up :: proc(t: ^testing.T) {
     f: Fixture
     fixture_init(&f)
     defer fixture_destroy(&f)
@@ -52,6 +52,7 @@ zero_input_echo_recovers_a_client_whose_first_inputs_arrive_stale :: proc(t: ^te
     }
 
     first_echo: u64
+    highest: f64
 
     for _ in 0 ..< 600 {
         timed_step(&f, &clocks, true)
@@ -60,10 +61,14 @@ zero_input_echo_recovers_a_client_whose_first_inputs_arrive_stale :: proc(t: ^te
             first_echo = f.clock
         }
 
-        testing.expect(t, c.clock_scale >= 0.9 && c.clock_scale <= 1.1)
+        testing.expect(t, c.clock_scale >= 0.9 && c.clock_scale <= 2)
+        highest = max(highest, c.clock_scale)
     }
 
-    testing.expect(t, first_echo > 0 && first_echo < 500)
+    // The authority reports the late inputs' tick, so the client learns how
+    // late they arrive from the first ones and steps the deficit once.
+    testing.expect(t, first_echo > 0 && first_echo < 90)
+    testing.expect(t, c.stats.input_catchups >= 1 && highest > 1.1)
     testing.expect(t, c.stats.timing_samples > 20)
     frame, _ := r.current(&f.server.timeline)
     testing.expect(t, frame.state.players[0].x > 100)
@@ -95,9 +100,11 @@ zero_input_echo_recovers_a_client_whose_first_inputs_arrive_stale :: proc(t: ^te
     testing.expect_value(t, applied, 1)
     testing.expect_value(t, c.stats.resyncs, u64(0))
     fmt.printf(
-        "ZERO_ECHO_RECOVERY first_echo=%d samples=%d rejected_initial_inputs=%d\n",
+        "LATE_INPUT_RECOVERY first_echo=%d samples=%d rejected_initial_inputs=%d highest_scale=%.2f catchups=%d\n",
         first_echo,
         c.stats.timing_samples,
         f.server.stats.rejected_inputs,
+        highest,
+        c.stats.input_catchups,
     )
 }

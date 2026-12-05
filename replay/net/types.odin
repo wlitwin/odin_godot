@@ -264,7 +264,7 @@ Stats :: struct {
     corrections, replayed_ticks, resyncs, stalls:                                                       u64,
     reused_correction_ticks:                                                                            u64,
     snapshot_catchups, watch_catchups:                                                                  u64,
-    timing_samples, timing_rejected, lead_updates:                                                      u64,
+    timing_samples, timing_rejected, lead_updates, input_catchups:                                      u64,
     full_snapshots, delta_snapshots, snapshot_bytes_saved:                                              u64,
     baseline_misses, rejected_acks, egress_deferred:                                                    u64,
     large_reliable_snapshots, lz4_snapshots, shuffled_snapshots, shuffle_attempts, shuffle_bytes_saved: u64,
