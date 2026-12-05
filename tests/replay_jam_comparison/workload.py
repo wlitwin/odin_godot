@@ -119,7 +119,13 @@ def validate_condition(root,contract,plan,implementations,control,condition,veri
      assert distance>=contract['movement']['minimum_travel_px_per_player'],('player movement',impl,role,seat,distance)
      for axis in ('x','y'):assert max(p[axis] for p in people)-min(p[axis] for p in people)>=contract['movement']['minimum_axis_span_px']
      active=sum(p['rally'] for p in people);rally_samples.append(active)
-     assert active>=contract['status_requirements']['rally_samples_min_per_player'],('rally exposure',impl,role,seat,active)
+     # The second rally is cast one second before the window closes (the ability's
+     # cooldown allows nothing earlier). A condition that loses packets can deliver
+     # that cast late, leaving only the first rally in the window, of which a
+     # delayed view shows about 45 to 60 samples; such a condition states its own
+     # minimum. The cooldown check below still requires both casts to be seen.
+     rally_minimum=policy.get('rally_samples_min_per_player',contract['status_requirements']['rally_samples_min_per_player'])
+     assert active>=rally_minimum,('rally exposure',impl,role,seat,active)
      edges=[sum(b['cd'][slot]>a['cd'][slot]+120 for a,b in zip(people,people[1:])) for slot in (0,1)];rises.append(edges)
      assert edges==[2,2],('cast authority/observation edges',impl,role,seat,edges)
      health=contract['health_requirements']
