@@ -48,7 +48,7 @@ online_ready :: proc(self: ^ReplayScrapyard) {
     ice, ice_error := transportgd.rtc_ice_settings("RSY_ICE_JSON")
 
     if ice_error != .None {
-        online_error(self, "The relay configuration is invalid.")
+        online_error(self, transportgd.rtc_ice_message("RSY_ICE_JSON", ice_error))
         return
     }
 

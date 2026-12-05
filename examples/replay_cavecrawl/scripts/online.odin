@@ -63,7 +63,7 @@ online_ready :: proc(self: ^ReplayCave) {
     ice, ice_error := transportgd.rtc_ice_settings("REPLAY_CAVE_ICE_JSON")
 
     if ice_error != .None {
-        online_fail(self, "The relay configuration is invalid.")
+        online_fail(self, transportgd.rtc_ice_message("REPLAY_CAVE_ICE_JSON", ice_error))
         return
     }
 
