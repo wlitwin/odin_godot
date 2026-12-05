@@ -200,6 +200,9 @@ func _dispatch(request: Dictionary) -> void:
 			detail.text = str(saved.message)
 			_show_issues(saved)
 			return
+		# The action saved these edits itself, so they are not a later "Saved
+		# changes — run validation" notice from the unsaved-edits poll.
+		had_unsaved = false
 	if spec.kind == "open_scene":
 		get_editor_interface().open_scene_from_path(str(spec.scene))
 		return

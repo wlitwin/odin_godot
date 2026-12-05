@@ -49,10 +49,19 @@ func run() -> void:
 	assert(get_editor_interface().get_inspector().get_edited_object() == resource)
 	resource.radius = 7
 	get_editor_interface().set_object_edited(resource, true)
+	# Let the dock's once-a-second poll notice the unsaved edit, then hold the poll
+	# back until the job has finished: the first poll after a job is the one that
+	# must not mistake the action's own save for newly saved changes.
+	await get_tree().create_timer(1.2).timeout
+	assert("unsaved" in plugin.status.text)
+	plugin.edits_clock = -600.0
 	plugin._start("check-orbit")
 	var valid := await wait_job(plugin)
 	assert(valid.ok and not valid.has("stale"), str(valid))
 	assert(plugin.status.text == "Validation passed", "validation alone does not claim baked content is current")
+	plugin.edits_clock = 2.0
+	for _frame in 3: await get_tree().process_frame
+	assert(plugin.status.text == "Validation passed", "the poll after an action keeps its result")
 	# The dock built with the platform's build entry point and ran the scene with
 	# this Godot executable. Neither command is Python.
 	assert(valid.logs.size() == 2, str(valid.logs))
