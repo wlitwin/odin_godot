@@ -128,7 +128,7 @@ in code.
 | **Address** | `Options.address` | empty, meaning `DEFAULT_ADDRESS` (`127.0.0.1`) |
 | **Title**, **Status**, **Legend** | `Options.title`, `status`, `legend` | empty: no title text, status line or legend |
 | **Min Players** | `Options.min_players` | 2 |
-| **Relay** | `Options.relay` | empty: no join codes |
+| **Signaling** | `Options.signaling` | empty: no join codes |
 | **Profile** | the profile of the attach's `Network_Config` | Friends Coop; or Listen Server Action, Dedicated Competitive |
 | **Tick Rate** | `Network_Config.session.tick_hz` | 0: the profile's rate |
 | **Max FPS**, **Keep V-Sync** | `Options.max_fps`, `keep_vsync` | 0 (a cap of 120), off |
@@ -145,7 +145,7 @@ The wiring a programmer sets, `env`, `msg_kind`, `methods`, `spatial` and
 With one direct `Settings` field, the generated attach first passes its
 arguments through `kboot.settings_merge`. Each value comes from the first of:
 
-1. the launch setting of the same name (`role`, `port`, `address`, `relay`),
+1. the launch setting of the same name (`role`, `port`, `address`, `signaling`),
    so `--port` or `GOLF_PORT` wins over **Port** and `--role` over **Role**;
 2. a non-zero value in code: an `Options` field, or a `Network_Config` passed
    as the attach's third argument, which replaces **Profile** and **Tick Rate**
@@ -167,7 +167,7 @@ if !kboot.boot_attach(&self.boot, self.owner, &self.ses, &self.comms, opts) {ret
 
 `settings_merge` copies the scene's text into the temp allocator, which
 outlasts the attach; `boot_attach` keeps its own copies of the address and
-relay. The scene slots are borrowed: the `Settings` field holds the engine's
+signaling URL. The scene slots are borrowed: the `Settings` field holds the engine's
 reference to each scene while the node lives, so do not release the handles or
 store them in another instance's exported field.
 `kboot.settings_role(&self.session, env)` reads the role before attach, from
@@ -394,8 +394,8 @@ each lobby handler it does not write, an avatar spawn, late-join handling, the
 
 | Handler | Default |
 | --- | --- |
-| `<game>_on_host` (Host button) | `kboot.boot_default_host`: only from `.Menu`, host on the default port under the `name` setting; with a relay configured, host with a join code (`boot_host_coded`). When it hosts and `Options.min_players` is 1, it then calls `<game>_on_start`; otherwise the host waits for **Start**, which the lobby shows once `min_players` players are connected. |
-| `<game>_on_join` (Join button) | `kboot.boot_default_join`: only from `.Menu`. With a join code (the lobby's code field, else the `code` setting) and a relay configured, join by code (`boot_join_code`); otherwise join `boot_address` on the default port (`boot_join`). Both pass the `name` setting and `boot_token`. |
+| `<game>_on_host` (Host button) | `kboot.boot_default_host`: only from `.Menu`, host on the default port under the `name` setting; with a signaling server configured, host with a join code (`boot_host_coded`). When it hosts and `Options.min_players` is 1, it then calls `<game>_on_start`; otherwise the host waits for **Start**, which the lobby shows once `min_players` players are connected. |
+| `<game>_on_join` (Join button) | `kboot.boot_default_join`: only from `.Menu`. With a join code (the lobby's code field, else the `code` setting) and a signaling server configured, join by code (`boot_join_code`); otherwise join `boot_address` on the default port (`boot_join`). Both pass the `name` setting and `boot_token`. |
 | `<game>_on_start` (Start button) | Only when `kboot.boot_can_start` (this instance is the authority and has not started replicating): call `<game>_spawn_avatar` for every seat in `kboot.boot_player_seats` (connected players; no spectators, no dedicated server seat; sorted by `Player_Id`), then `ksess.session_start_replicating`. Each avatar starts at its seat's [spawn point](#spawn-points) when the game declares them. |
 | `<game>_on_chat` (chat box) | `kboot.boot_default_chat`: `boot_chat`, except from `.Menu`. |
 
@@ -435,7 +435,7 @@ again when the phase returns to `.Menu` (a failed or refused join, a kick).
 The rule acts on phase changes only; a game may still show or hide the lobby
 in between. While the lobby is hidden, a join code minted for this host is
 posted to chat. `boot_default_flow` also shows the lobby's join-code field
-when a relay is configured. Any game can set `self.boot.lobby_follows = true`
+when a signaling server is configured. Any game can set `self.boot.lobby_follows = true`
 after attach to get the same lobby behavior.
 
 ### The avatar
@@ -628,7 +628,7 @@ A replacement can call the same Kit procedures as the generated code:
 ### Connection settings
 
 The defaults read the [launch settings](#launch-settings) `role`, `port`,
-`name`, `token`, `address`, `relay`, and `code`, so they need `Options.env`.
+`name`, `token`, `address`, `signaling`, and `code`, so they need `Options.env`.
 Four `Options` fields, which the [Session group](#session-settings-in-the-inspector)
 fills from the scene, set the values used when a setting is unset:
 
@@ -636,12 +636,12 @@ fills from the scene, set the values used when a setting is unset:
 | --- | --- | --- |
 | `Options.port` | `port` is unset | `kboot.DEFAULT_PORT` (4242) |
 | `Options.address` | `address` is unset | `kboot.DEFAULT_ADDRESS` (`127.0.0.1`) |
-| `Options.relay` | `relay` is unset | no relay, so no join codes |
+| `Options.signaling` | `signaling` is unset | no signaling server, so no join codes |
 | `Options.role` | `role` is unset | `.Lobby`: the lobby waits for its buttons |
 
 `boot_attach` copies the strings it keeps, so these may be temporary.
 
-`boot_default_port(b)`, `boot_address(b)`, `boot_relay(b)`, and `boot_code(b)`
+`boot_default_port(b)`, `boot_address(b)`, `boot_signaling(b)`, and `boot_code(b)`
 return the values the defaults use.
 
 ## Count time in net ticks, not frames
@@ -855,14 +855,14 @@ settings:
 | identity token | `boot_token(b)` | `MY_TOKEN` | `--token` |
 | role: `solo`, `host`, `join`, `watch`, or `serve` | `boot_role(b)`, `launch.role(env)`, `settings_role(s, env)` | `MY_ROLE` | `--role` |
 | host address to join | `boot_address(b)` | `MY_ADDRESS` | `--address` |
-| join-code relay URL | `boot_relay(b)` | `MY_RELAY` | `--relay` |
+| signaling server's URL, for join codes | `boot_signaling(b)` | `MY_SIGNALING` | `--signaling` |
 | join code | `boot_code(b)` | `MY_CODE` | `--code` |
-| [link simulation](netgd.md#link-simulation) | `boot_attach` | `MY_LATENCY`, `MY_JITTER`, `MY_LOSS`, `MY_BURST`, `MY_BANDWIDTH` | `--latency`, `--jitter`, `--loss`, `--burst`, `--bandwidth` |
+| [link simulation](netgd.md#link-simulation): latency and jitter in milliseconds, loss in percent, burst in packets, bandwidth in bytes per second | `boot_attach` ([`launch.link`](../libraries/launch.md#link-simulation)) | `MY_LATENCY`, `MY_JITTER`, `MY_LOSS`, `MY_BURST`, `MY_BANDWIDTH` | `--latency`, `--jitter`, `--loss`, `--burst`, `--bandwidth` |
 
 The [default session flow](#the-default-session-flow) starts `role` when the
 game is attached, joins or watches `address` (default `Options.address`, else
-`127.0.0.1`), hosts and joins with join codes through `relay` (default
-`Options.relay`), and joins by `code` when no code was typed in the lobby.
+`127.0.0.1`), hosts and joins with join codes through the signaling server at
+`signaling` (default `Options.signaling`), and joins by `code` when no code was typed in the lobby.
 `boot_code` returns the code typed into the lobby's code field before the
 `code` setting.
 
@@ -959,10 +959,10 @@ is required for those payloads.
 ## Web room codes and connection retries
 
 During `process()`, `boot_pump` advances WebRTC rendezvous through
-`boot_web_pulse`, as it does join-code lookup. When the relay assigns a room code, Boot logs
+`boot_web_pulse`, as it does join-code lookup. When the signaling server assigns a room code, Boot logs
 `BOOT_ROOM_CODE <code>` and displays it in lobby status before play or in chat
 during a run. A room created during play belongs to a host takeover. If the
-relay handshake fails, Boot displays the reason and restores connection
+signaling handshake fails, Boot displays the reason and restores connection
 controls. `boot_room_code(b)` returns the code for either connection method.
 
 Before binding a new transport, the connection helpers call `transport_close`

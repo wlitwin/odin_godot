@@ -38,7 +38,7 @@ see the profile section below. The menu supports a direct address; `RSB_ADDRESS`
 The default direct mode does not provide automatic matchmaking or a public service.
 `RSB_BOT=striker` chases/kicks, `spiker` performs a two-command burst, and other
 nonempty bot labels idle. `RSB_LATENCY`/`RSB_JITTER` are milliseconds;
-`RSB_LOSS`/`RSB_DUPLICATE` are ten-thousandths. Set `REPLAY_KEEP_LOGS=1` to retain
+`RSB_LOSS`/`RSB_DUPLICATE` are percent. Set `REPLAY_KEEP_LOGS=1` to retain
 network gate logs. Native macOS gameplay is tested; the WASM gate type-checks the
 pure simulation. The separate browser gate below establishes browser party
 multiplayer; deterministic P2P remains a separate runner/gate.

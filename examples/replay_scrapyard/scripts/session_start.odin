@@ -147,10 +147,7 @@ prepare_session_identity :: proc(
 }
 
 configure_session_delivery :: proc(options: ^rgd.Session_Options) {
-    options.latency_ms, options.jitter_ms =
-        u32(launch.setting_int(SCRAP_ENV, "latency", 0)), u32(launch.setting_int(SCRAP_ENV, "jitter", 0))
-    options.loss_permyriad, options.duplicate_permyriad =
-        u32(launch.setting_int(SCRAP_ENV, "loss", 0)), u32(launch.setting_int(SCRAP_ENV, "duplicate", 0))
+    options^ = rgd.settings_link(options^, SCRAP_ENV)
     options.network.content, options.network.hz, options.network.snapshot_every, options.network.watch_delay =
         game.CONTENT, game.HZ, u32(clamp(launch.setting_int(SCRAP_ENV, "snapshot_every", 3), 1, 30)), 3
     options.remote_observed = true

@@ -8,7 +8,7 @@ establish visual parity or ordinary human play behavior.
 
 ```sh
 nix develop --command bash examples/replay_cavecrawl/campaign_run.sh
-REPLAY_CAVE_JITTER=20 REPLAY_CAVE_LOSS=500 REPLAY_CAVE_DUPLICATE=500 \
+REPLAY_CAVE_JITTER=20 REPLAY_CAVE_LOSS=5 REPLAY_CAVE_DUPLICATE=5 \
   nix develop --command bash examples/replay_cavecrawl/campaign_run.sh
 ```
 

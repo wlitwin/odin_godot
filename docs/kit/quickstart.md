@@ -215,7 +215,7 @@ the group:
 | **Title**, **Status**, **Legend** | `HELLO, MULTIPLAYER`, `Host a room, or join one at localhost`, `Arrows move · Enter chat` | The lobby's title, its first status line, and the control hints shown during play. |
 | **Role** | Lobby | What pressing Play does without a `role` launch setting: Lobby shows the lobby; Solo, Host, Join, Watch and Serve start in that role. |
 | **Min Players** | 1 | The player count at which the host's **Start** button appears. |
-| **Port**, **Address**, **Relay** | 0, empty, empty | Where hosting listens and a join dials (0 and empty mean 4242 and `127.0.0.1`), and the join-code relay. |
+| **Port**, **Address**, **Signaling** | 0, empty, empty | Where hosting listens and a join dials (0 and empty mean 4242 and `127.0.0.1`), and the signaling server's URL for join codes. |
 | **Profile**, **Tick Rate** | Friends Coop, 0 | The network profile, and its network ticks per second (0 keeps the profile's). |
 | **Max FPS**, **Keep V-Sync** | 0, off | The development build's frame cap and vsync choice. |
 | **Scenes** | empty | Editor-authored replacements for the stock lobby, chat and scoreboard. |
@@ -241,8 +241,8 @@ dedicated authority.
 
 | Moment | Default behavior |
 | --- | --- |
-| **Host** | From the menu, host on the `port` setting (else the Session group's **Port**, else 4242) under the `name` setting, with a join code when a `relay` is configured, then start at once when **Min Players** is 1. |
-| **Join** | From the menu, join by code when one was typed in the lobby (or given as the `code` setting) and a relay is configured; otherwise join the `address` setting (else **Address**, else 127.0.0.1) on the same port. |
+| **Host** | From the menu, host on the `port` setting (else the Session group's **Port**, else 4242) under the `name` setting, with a join code when a `signaling` server is configured, then start at once when **Min Players** is 1. |
+| **Join** | From the menu, join by code when one was typed in the lobby (or given as the `code` setting) and a signaling server is configured; otherwise join the `address` setting (else **Address**, else 127.0.0.1) on the same port. |
 | **Start** | Once, on the host: spawn one avatar for every connected player (not spectators, not a dedicated server), then start replicating. |
 | **Chat** | Send the chat box's text, except from the menu. |
 | A player joins mid-game | The host spawns their avatar unless they are reclaiming a seat they already had. |
@@ -409,7 +409,8 @@ HELLO_LATENCY=120 HELLO_JITTER=20 HELLO_LOSS=5 \
 ```
 
 The values are one-way latency in milliseconds, jitter in milliseconds, and
-loss as a percentage. From the editor, add the same settings to one
+loss as a percentage (decimals allowed: `HELLO_LOSS=0.5`). A Replay game reads
+the same settings in the same units. From the editor, add the same settings to one
 instance's Launch Arguments: `-- --role=join --latency=120 --jitter=20 --loss=5`.
 Under latency, the local square should still respond immediately while the
 remote square follows on its interpolation timeline.

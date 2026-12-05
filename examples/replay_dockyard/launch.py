@@ -19,7 +19,7 @@ def main():
     parser.add_argument('--latency', type=int, default=0,
                         help='Simulated receive delay in ms for this process (set on both roles; RTT = sum)')
     parser.add_argument('--jitter', type=int, default=0, help='Simulated extra random delay in ms')
-    parser.add_argument('--loss', type=int, default=0, help='Simulated unreliable packet loss, per 10000')
+    parser.add_argument('--loss', type=float, default=0, help='Simulated unreliable packet loss, in percent')
     parser.add_argument('--input-delay', type=int, default=0,
                         help='Client input delay cap in ticks (0..6), applied once the round trip exceeds 100 ms')
     args = parser.parse_args()

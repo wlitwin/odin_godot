@@ -70,7 +70,7 @@ with `REPLAY_CAVE_BACKUP=1` and explicitly selects player 2 through `backup_to`.
 It verifies a shared checkpoint containing the looted gems and open door under
 120 ms receive delay, 20 ms jitter, 10% loss, and 10% duplication. General live
 runs also accept `REPLAY_CAVE_JITTER`, `REPLAY_CAVE_LOSS`, and
-`REPLAY_CAVE_DUPLICATE` (loss/duplication values are per 10,000). This is replication;
+`REPLAY_CAVE_DUPLICATE` (loss and duplication in percent). This is replication;
 that gate does not itself invoke takeover. The separate migration gates below do.
 
 The native coordinator-driven room profile now supports planned handoff and crash

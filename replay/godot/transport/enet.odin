@@ -91,7 +91,7 @@ enet_join :: proc(e: ^Enet, address: string, port: u16, allocator := context.all
 @(private)
 ENET_THROTTLE_INTERVAL_MS :: 5000
 @(private)
-ENET_THROTTLE_SCALE :: 32
+ENET_THROTTLE_SCALE :: gd.Int(gd.E_Net_Packet_Peer_Constants.PACKET_THROTTLE_SCALE)
 
 @(private)
 enet_unthrottle :: proc(peer: gd.Multiplayer_Peer, id: gd.Int) {

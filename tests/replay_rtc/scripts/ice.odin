@@ -66,6 +66,32 @@ ice_validation_ready :: proc(self: ^IceValidation) {
         return
     }
 
+    // A refused configuration names the setting to fix and the reason.
+    messages := [?]struct {
+        error:    transportgd.Rtc_Ice_Error,
+        expected: string,
+    } {
+        {.None, ""},
+        {
+            .Servers,
+            "The ICE configuration in RTC_ICE_JSON is invalid: iceServers must be an array of at most 8 server objects.",
+        },
+        {
+            .Credentials,
+            "The ICE configuration in RTC_ICE_JSON is invalid: a TURN server needs a username and a credential, both strings.",
+        },
+    }
+
+    for item in messages {
+        got := transportgd.rtc_ice_message("RTC_ICE_JSON", item.error)
+
+        if got != item.expected {
+            gd.print(fmt.tprintf("RTC_ICE_FAIL message=%v got=%q", item.error, got))
+            gd.scene_tree_quit(gd.get_tree(self.owner), 1)
+            return
+        }
+    }
+
     party: rgd.Party
     defer rgd.party_close(&party)
     endpoint, _ := auth.endpoint("127.0.0.1", 45001)
@@ -125,6 +151,12 @@ ice_validation_ready :: proc(self: ^IceValidation) {
         return
     }
 
-    gd.print(fmt.tprintf("RTC_ICE_CONFIG_OK cases=%d owned=true room_propagation=true", len(cases) + 1))
+    gd.print(
+        fmt.tprintf(
+            "RTC_ICE_CONFIG_OK cases=%d messages=%d owned=true room_propagation=true",
+            len(cases) + 1,
+            len(messages),
+        ),
+    )
     gd.scene_tree_quit(gd.get_tree(self.owner), 0)
 }

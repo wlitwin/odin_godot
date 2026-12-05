@@ -2,6 +2,7 @@ package replay_godot_transport
 
 import wiregd "godot:replay/godot/internal/wire"
 
+import "core:fmt"
 import "core:strings"
 import gd "godot:godot"
 import "godot:gdext"
@@ -194,6 +195,39 @@ rtc_ice_settings :: proc(environment: string) -> (string, Rtc_Ice_Error) {
 
     error := rtc_ice_validate(json)
     return error == .None ? json : "", error
+}
+
+// rtc_ice_message explains a failed rtc_ice_settings to the developer who
+// supplies the configuration: it names where the configuration comes from
+// (the `environment` variable on native, `replayIceConfig` in a browser) and
+// what rtc_ice_validate refused. "" for .None. Temp-allocated.
+rtc_ice_message :: proc(environment: string, error: Rtc_Ice_Error) -> string {
+    reason := ""
+
+    switch error {
+    case .None:
+        return ""
+    case .Size:
+        reason = "it is longer than 8192 bytes"
+    case .Json:
+        reason = "it is not a JSON object"
+    case .Servers:
+        reason = "iceServers must be an array of at most 8 server objects"
+    case .Url:
+        reason = "a server URL is not a stun:, stuns:, turn: or turns: address with an optional port"
+    case .Credentials:
+        reason = "a TURN server needs a username and a credential, both strings"
+    case .Policy:
+        reason = "iceTransportPolicy must be \"all\", or \"relay\" with a TURN server"
+    }
+
+    when gd.IS_WEB {
+        source := "replayIceConfig"
+    } else {
+        source := environment
+    }
+
+    return fmt.tprintf("The ICE configuration in %s is invalid: %s.", source, reason)
 }
 
 @(private)

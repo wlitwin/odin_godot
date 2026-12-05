@@ -68,11 +68,11 @@ the menu and Leave whenever the menu is hidden; the game connects them.
 crowns the leader, marks the local player with `(you)`, departed players with
 `(away)` and spectators with `(watching)`, and shows the measured ping, or
 `host` on the authority's own seat. A row whose `ready` is `.Waiting` or
-`.Ready` gets a hollow or filled ready lamp. Relay games call
+`.Ready` gets a hollow or filled ready lamp. Games with join codes call
 `lobby_show_code` in `ready()` to reveal the code field above Join. The Join
 handler reads `lobby_code`; `""` selects address-based joining.
 `lobby_code` keeps the case the player typed, so case-sensitive Replay party
-invites survive; Kit's `boot_code` uppercases it, since its relay mints
+invites survive; Kit's `boot_code` uppercases it, since its signaling server mints
 uppercase codes.
 
 **Chat box** provides a bounded scrollback of chat log lines plus a `Line_Edit`

@@ -13,8 +13,8 @@ import bg "godot:box3d/godot"
 import rt "godot:runtime"
 
 // Raw WebRTC data channels. Owns all Godot objects; never installs MultiplayerAPI.
-// Keep Rtc at a stable address from rtc_open until rtc_close. The signaling relay
-// introduces peers; lower numeric ID makes the offer (star or mesh relay).
+// Keep Rtc at a stable address from rtc_open until rtc_close. The signaling server
+// introduces peers; lower numeric ID makes the offer (star or mesh signaling).
 Rtc_Error :: enum {
     None,
     Unsupported,
@@ -24,6 +24,39 @@ Rtc_Error :: enum {
     Capacity,
     Handshake,
     Authentication,
+    // The signaling server's refusals of a room. An authenticated room
+    // service (Rtc_Config.authorize set) refuses with .Authentication instead.
+    No_Room, // no room has the requested code
+    Full, // the room, or the server itself, has no free seat
+}
+
+// rtc_error_message says what an Rtc_Error means for the player, in words a
+// lobby can show: "no room has that code", "the room is full". "" for .None.
+rtc_error_message :: proc(error: Rtc_Error) -> string {
+    switch error {
+    case .None:
+        return ""
+    case .No_Room:
+        return "no room has that code"
+    case .Full:
+        return "the room is full"
+    case .Signaling:
+        return "the signaling server could not be reached or closed the connection"
+    case .Authentication:
+        return "the signaling server refused this player's room authorization"
+    case .Protocol:
+        return "the signaling server sent a message this game does not understand"
+    case .Handshake:
+        return "a WebRTC connection to another player could not be set up"
+    case .Capacity:
+        return "there are more WebRTC peers than this connection can hold"
+    case .Configuration:
+        return "the WebRTC configuration is invalid"
+    case .Unsupported:
+        return "this build has no WebRTC support"
+    }
+
+    return ""
 }
 
 // In-memory continuation for this registered RTC instance only. It is not a

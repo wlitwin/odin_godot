@@ -139,10 +139,11 @@ party_open :: proc(s: ^Shell($S, $C, $A, $E, $N)) {
     }
 
     storage, ok := party_store_open(s, local)
-    ice, ice_error := transportgd.rtc_ice_settings(fmt.tprintf("%s_ICE_JSON", config.env))
+    ice_source := fmt.tprintf("%s_ICE_JSON", config.env)
+    ice, ice_error := transportgd.rtc_ice_settings(ice_source)
 
     if ice_error != .None {
-        party_error(s, "The relay configuration is invalid.")
+        party_error(s, transportgd.rtc_ice_message(ice_source, ice_error))
         return
     }
 

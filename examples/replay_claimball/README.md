@@ -26,7 +26,7 @@ its identity and name in a separate profile. Launchers use localhost. WASD moves
 Space kicks, and E spikes.
 `RCB_BOT=striker` drives a match; `idle` watches; `spiker` retains the optional
 two-command scenario. Fault controls are `RCB_LATENCY`/`RCB_JITTER` in milliseconds
-and `RCB_LOSS`/`RCB_DUPLICATE` in ten-thousandths. Native macOS is tested; the WASM
+and `RCB_LOSS`/`RCB_DUPLICATE` in percent. Native macOS is tested; the WASM
 fixture is a type-check, not browser multiplayer acceptance.
 
 <a id="the-group-and-the-claim"></a>

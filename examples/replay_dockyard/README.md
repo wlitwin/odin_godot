@@ -188,11 +188,11 @@ records its actual engine version; compiled module inventories can vary by targe
 
 Simulate a remote connection locally. Each process delays what it receives, so
 set the same values on both roles: `--latency 50` on `host` and `join` is a
-100 ms round trip. Loss applies to unreliable packets.
+100 ms round trip. Loss, in percent, applies to unreliable packets.
 
 ```sh
-python3 examples/replay_dockyard/launch.py host --project /tmp/dockyard-build/project --latency 50 --jitter 5 --loss 100
-python3 examples/replay_dockyard/launch.py join --project /tmp/dockyard-build/project --latency 50 --jitter 5 --loss 100
+python3 examples/replay_dockyard/launch.py host --project /tmp/dockyard-build/project --latency 50 --jitter 5 --loss 1
+python3 examples/replay_dockyard/launch.py join --project /tmp/dockyard-build/project --latency 50 --jitter 5 --loss 1
 ```
 
 `launch.py` passes its choices as launch settings, which a project also reads

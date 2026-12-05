@@ -56,7 +56,7 @@ async function lobby(p,url,button,archive){
   p.page.off('request',intercept);await p.page.setRequestInterception(false);
   const run=new URL(href);assert.equal(run.searchParams.get('service'),service);assert.equal(run.searchParams.get('watch'),'0');
   assert.equal(run.searchParams.has('key'),false);
-  for(const [k,v] of Object.entries({test:'1',probe:'1',until:'900',latency:'100',jitter:'15',loss:'500',duplicate:'500'}))run.searchParams.set(k,v);
+  for(const [k,v] of Object.entries({test:'1',probe:'1',until:'900',latency:'100',jitter:'15',loss:'5',duplicate:'5'}))run.searchParams.set(k,v);
   await p.page.goto(run.href,{waitUntil:'domcontentloaded',timeout:60000});
 }
 try{

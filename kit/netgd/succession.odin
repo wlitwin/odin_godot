@@ -24,7 +24,7 @@ package kit_netgd
 //                  dead host's). ENet-only: a transport with no peer-address
 //                  story cannot fill this record (succession_announce says
 //                  so, once).
-//   .Web_Room      [code string] — the relay honors reservations on create,
+//   .Web_Room      [code string] — the signaling server honors reservations on create,
 //                  so the host MINTS tomorrow's room code today and rides it
 //                  in the rendezvous; the heir hosts UNDER the reserved code
 //                  and every survivor tries to join it — on boot's timer, because the
@@ -40,12 +40,12 @@ import ksess "godot:kit/session"
 import "core:fmt"
 import "core:strings"
 
-// Wordable over voice, like the relay's own codes.
+// Wordable over voice, like the signaling server's own codes.
 @(private = "file")
 SUCC_CODE_ALPHABET :: "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
 
 // The reconnect policy constants — the state machine that applies them lives
-// in kit/boot, but the numbers are transport truths (how long a relay room
+// in kit/boot, but the numbers are transport truths (how long a WebRTC room
 // takes to open, how patient a join attempt should be), so they stay here.
 SUCC_RECONNECT_TRIES :: 12 // ~30s of attempts before the human flow takes over
 SUCC_RECONNECT_GAP :: 2.5
@@ -86,7 +86,7 @@ Succession :: struct {
     // configure once, before any announcement (all copied, never freed by the kit;
     // kboot.boot_succ_config fills it for door games):
     kind:              Rendezvous_Kind, // the flavor THIS run's announcement will carry
-    signal_url:        string, // .Web_Room: the relay url
+    signal_url:        string, // .Web_Room: the signaling server's URL
     base_port:         int, // .Native_Addr: the run's host port (the heir binds a seat-derived sibling)
     token:             u64, // my reconnect identity (the reconnect rejoins with it)
     name:              string, // my display name (reconnect + heir host)
@@ -204,7 +204,7 @@ succession_announce :: proc(sc: ^Succession, wire: ^Session_Wire, target: knet.P
                 // once.)
                 when ODIN_OS != .Freestanding {
                     fmt.printfln(
-                        "kit/netgd: no successor address — the %q transport fills no `address` slot, so it cannot name an heir and host migration cannot happen on it; use the web rendezvous (kind = .Web_Room + relay), or fill that slot in its Transport record (kit/netgd/transport.odin)",
+                        "kit/netgd: no successor address — the %q transport fills no `address` slot, so it cannot name an heir and host migration cannot happen on it; use the web rendezvous (kind = .Web_Room + a signaling server), or fill that slot in its Transport record (kit/netgd/transport.odin)",
                         transport_of(wire).name,
                     )
                 }
@@ -230,7 +230,7 @@ succession_announce :: proc(sc: ^Succession, wire: ^Session_Wire, target: knet.P
 // THE HEIR, from a succession naming me: raise the transport the rendezvous
 // promised — web hosts UNDER the reserved room (the crew is trying to join that
 // exact code right now), native binds the seat-derived port. False = the
-// crown could not be raised (port taken / relay refused). The caller wipes
+// crown could not be raised (port taken / signaling server refused). The caller wipes
 // its census first and runs session_host_resume after — this is ONLY the
 // transport. (On web, begin_host_web host-starts the session and the resume
 // re-inits over it — the same order the native arm runs through begin_host.)
@@ -262,8 +262,8 @@ succession_raise :: proc(sc: ^Succession, wire: ^Session_Wire) -> bool {
 // A SURVIVOR: one dial at a decoded rendezvous — no retry, no timer, no state.
 // The reconnect POLICY (tries, gaps, the heir's headstart, when to give up) is
 // kit/boot's state machine; this is only the transport verb it repeats.
-// Web folds any previous attempt's socket first (the relay allows one at a
-// time); false = the dial itself refused (ENet create / relay socket).
+// Web folds any previous attempt's socket first (the signaling server allows one at a
+// time); false = the dial itself refused (ENet create / signaling socket).
 succession_dial :: proc(sc: ^Succession, wire: ^Session_Wire, rv: Rendezvous) -> bool {
     switch rv.kind {
     case .Web_Room:
@@ -278,8 +278,8 @@ succession_dial :: proc(sc: ^Succession, wire: ^Session_Wire, rv: Rendezvous) ->
 }
 
 // Mint the reservation — any entropy works (it's a host-local pick the rendezvous
-// carries; the relay is the arbiter of collisions). Five characters keeps it
-// out of the relay's four-character space and still shoutable.
+// carries; the signaling server is the arbiter of collisions). Five characters keeps it
+// out of the signaling server's four-character space and still shoutable.
 @(private = "file")
 succ_mint_code :: proc(token: u64) -> string {
     h := token * 2654435761 ~ u64(knet.now_s() * 1000)

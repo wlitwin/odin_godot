@@ -43,9 +43,9 @@ Settings :: struct {
     // The player count at which the host's Start button appears. At 1 the
     // host starts as soon as it hosts.
     min_players: int `gd:"export,range=1:64,default=2"`,
-    // The join-code relay URL when the `relay` launch setting is unset ("" =
-    // no join codes).
-    relay:       gd.String `gd:"export"`,
+    // The signaling server's URL, which mints and resolves join codes, when
+    // the `signaling` launch setting is unset ("" = no join codes).
+    signaling:   gd.String `gd:"export"`,
     // The network profile and the session's network tick rate in ticks per
     // second (0 = the profile's). A Network_Config the code passes to the
     // attach replaces both.
@@ -68,7 +68,7 @@ Settings :: struct {
 // first:
 //
 //   1. the launch setting of the same name (`role`, `port`, `address`,
-//      `relay`), which Boot reads when it uses the value, so it still wins;
+//      `signaling`), which Boot reads when it uses the value, so it still wins;
 //   2. a non-zero value from the code: a field of `opts`, or a `net_cfg` other
 //      than the zero Network_Config;
 //   3. the value saved in the scene;
@@ -82,11 +82,11 @@ Settings :: struct {
 // then network_profile of the scene's profile, with the scene's tick rate,
 // when positive, as session.tick_hz. An explicit Network_Config replaces both.
 //
-// Strings: title, status, legend, address and relay are copied out of the
+// Strings: title, status, legend, address and signaling are copied out of the
 // scene's gd.String values into the temp allocator, so they stay valid until
 // the temp allocator is next freed. That outlasts the attach: boot_attach
 // shows the lobby text at once and copies the strings it keeps (address and
-// relay). A caller that keeps the result longer copies what it keeps.
+// signaling). A caller that keeps the result longer copies what it keeps.
 //
 // Scenes: the lobby, chat and score scene handles in the result are borrowed
 // from `s`. Each exported field holds the engine's reference to its scene,
@@ -126,8 +126,8 @@ settings_merge :: proc(s: ^Settings, opts: Options, net_cfg: Network_Config) -> 
         out.address = gd.gd_string_to_odin(s.address)
     }
 
-    if out.relay == "" {
-        out.relay = gd.gd_string_to_odin(s.relay)
+    if out.signaling == "" {
+        out.signaling = gd.gd_string_to_odin(s.signaling)
     }
 
     if out.max_fps == 0 {

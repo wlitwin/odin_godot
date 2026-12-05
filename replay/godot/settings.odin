@@ -16,11 +16,13 @@ package replay_godot
 //     // _ready
 //     options, problem := rgd.settings_options(&self.settings, "MY")
 //     if problem != "" { show(problem); return }
+//     options = rgd.settings_link(options, "MY") // MY_LATENCY, MY_LOSS, ...
 //     _ = rgd.session_open(&self.session, initial, model, options)
 
 import gd "godot:godot"
 import "godot:launch"
 import "core:fmt"
+import "core:math"
 import "core:strconv"
 
 Settings :: struct {
@@ -93,13 +95,17 @@ settings_role :: proc(s: ^Settings, env: string, code := launch.Role.Lobby) -> (
 //      `s` may be nil;
 //   4. SESSION_OPTIONS: the Solo role, its port and 127.0.0.1.
 //
+// The `signaling` launch setting (`<ENV>_SIGNALING` or `--signaling`), when
+// set, replaces options.rtc.url: the signaling server's URL for a WebRTC
+// session (backend .Rtc), the setting Kit's join codes use too.
+//
 // A role Lobby, port 0 or empty address means unset at every step, so a game
 // with no lobby plays Solo until something chooses a role. `problem` is ""
 // when every value is usable; otherwise it is one message that names the bad
 // value and where it came from, such as `port "70000" is not a number from 1
 // to 65535 (MY_PORT or --port)`, and the options must not be opened.
-// The address string is temp-allocated when it comes from a setting or the
-// scene.
+// The address and signaling strings are temp-allocated when they come from a
+// setting or the scene.
 settings_options :: proc(
     s: ^Settings,
     env: string,
@@ -145,7 +151,47 @@ settings_options :: proc(
         out.address = SESSION_OPTIONS.address
     }
 
+    if url := launch.setting(env, "signaling"); url != "" {
+        out.rtc.url = url
+    }
+
     return
+}
+
+// The link conditions Replay's link simulation applies (Session_Options'
+// latency_ms, jitter_ms, loss_permyriad and duplicate_permyriad). Replay does
+// not cluster losses or limit bandwidth.
+LINK_SETTINGS :: launch.Link_Settings{.Latency, .Jitter, .Loss, .Duplicate}
+
+// settings_link returns `options` with the link-simulation launch settings
+// under `env` merged in (launch.link): `<ENV>_LATENCY` or `--latency` and
+// `<ENV>_JITTER` or `--jitter` in milliseconds, `<ENV>_LOSS` or `--loss` and
+// `<ENV>_DUPLICATE` or `--duplicate` in percent, decimals allowed. A setting
+// that asks for a condition replaces the field; an unset one keeps the
+// field's value. Loss and duplication become ten-thousandths: `--loss=5` is
+// loss_permyriad 500 and `--loss=0.05` is 5. `burst` and `bandwidth`, which
+// Kit reads, are reported with a warning and ignored.
+settings_link :: proc(options: Session_Options, env: string) -> Session_Options {
+    out := options
+    link := launch.link(env, LINK_SETTINGS, "Replay")
+
+    if .Latency in link.given {
+        out.latency_ms = u32(min(link.latency_ms, int(max(i32))))
+    }
+
+    if .Jitter in link.given {
+        out.jitter_ms = u32(min(link.jitter_ms, int(max(i32))))
+    }
+
+    if .Loss in link.given {
+        out.loss_permyriad = u32(math.round(link.loss_percent * 100))
+    }
+
+    if .Duplicate in link.given {
+        out.duplicate_permyriad = u32(math.round(link.duplicate_percent * 100))
+    }
+
+    return out
 }
 
 // The port merge: launch setting, code, scene, default. Every source must

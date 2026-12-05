@@ -205,10 +205,7 @@ connect_pitch :: proc(self: ^ReplaySlopball3d, run: shellgd.Launch) {
     options.address = host
     options.port = u16(port)
     options.token = token
-    options.latency_ms = u32(launch.setting_int(SHELL.env, "latency", 0))
-    options.jitter_ms = u32(launch.setting_int(SHELL.env, "jitter", 0))
-    options.loss_permyriad = u32(launch.setting_int(SHELL.env, "loss", 0))
-    options.duplicate_permyriad = u32(launch.setting_int(SHELL.env, "duplicate", 0))
+    options = shellgd.launch_options(&self.shell, options)
     options.network.content, options.network.hz, options.network.lead = game.CONTENT, 60, 4
     options.network.snapshot_every, options.network.watch_delay = 1, 3
     options.discover_epoch = launch.setting_int(SHELL.env, "coord_port", 0) == 0

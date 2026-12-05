@@ -12,7 +12,7 @@ with socket.socket() as sock:
     sock.bind(('127.0.0.1', 0))
     port = sock.getsockname()[1]
 extension = 'dylib' if sys.platform == 'darwin' else 'so' if sys.platform.startswith('linux') else 'dll'
-env = os.environ | {'RDP_PARTY': '', 'RDP_TEST': '1', 'RDP_PORT': str(port), 'RDP_LATENCY': '120', 'RDP_JITTER': '20', 'RDP_LOSS': '1000', 'RDP_DUPLICATE': '1000', 'ODIN_SCRIPTS_DLL': str(project / f'bin/libodinscripts.{extension}')}
+env = os.environ | {'RDP_PARTY': '', 'RDP_TEST': '1', 'RDP_PORT': str(port), 'RDP_LATENCY': '120', 'RDP_JITTER': '20', 'RDP_LOSS': '10', 'RDP_DUPLICATE': '10', 'ODIN_SCRIPTS_DLL': str(project / f'bin/libodinscripts.{extension}')}
 processes = []
 try:
     for role in ['listen', 'dial']:

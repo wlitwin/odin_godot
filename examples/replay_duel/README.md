@@ -214,8 +214,8 @@ nix develop --command bash examples/replay_duel/web_run.sh
 
 The lobby creates a match or joins a room as a player/spectator. The hosting game
 shows room codes and copy buttons for join/watch links. A/D, Space and J drive the
-same inputs as native play. Browser `?role=`, `?url=`, `?room=` and other lowercase
-query names correspond to native `RDP_ROLE`, `RDP_URL`, `RDP_ROOM`, etc. (a launch
+same inputs as native play. Browser `?role=`, `?signaling=`, `?room=` and other lowercase
+query names correspond to native `RDP_ROLE`, `RDP_SIGNALING`, `RDP_ROOM`, etc. (a launch
 setting is read from the environment variable, then the command line, then the
 page URL). The default
 browser backend is raw Replay WebRTC; the native backend remains ENet. Neither

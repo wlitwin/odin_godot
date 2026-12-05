@@ -1,17 +1,19 @@
 package launch
 
 // What Kit and Replay games share about starting an instance: the five launch
-// roles and their words, the lookup of a launch setting, and the Session
-// group's shared rows (role, port and address), which kit/boot's Settings and
-// replay/godot's Settings both build on. Nothing here depends on a netcode
-// model.
+// roles and their words, the lookup of a launch setting, the link-simulation
+// settings, and the Session group's shared rows (role, port and address),
+// which kit/boot's Settings and replay/godot's Settings both build on.
+// Nothing here depends on a netcode model.
 //
 //     role := launch.role("MY")                  // MY_ROLE, --role or ?role=
 //     bot := launch.setting("MY", "bot")         // MY_BOT, --bot or ?bot=
 //     goals := launch.setting_int("MY", "goals", 3)
+//     link := launch.link("MY", {.Latency, .Loss}, "My game") // MY_LATENCY, MY_LOSS, ...
 
 import gd "godot:godot"
 import "core:fmt"
+import "core:math"
 import "core:strconv"
 import "core:strings"
 
@@ -120,6 +122,169 @@ source :: proc(env: string, name: string, env_key := "") -> string {
     }
 
     return fmt.tprintf("%s or --%s", key, name)
+}
+
+// One condition of the simulated link that a launch setting asks for. A
+// framework simulates it on the packets an instance receives.
+Link_Setting :: enum u8 {
+    Latency, // `latency`: one-way receive delay, in milliseconds
+    Jitter, // `jitter`: extra random receive delay of up to this many milliseconds
+    Loss, // `loss`: the percent of packets lost; decimals allowed (0.5)
+    Duplicate, // `duplicate`: the percent of packets delivered twice; decimals allowed
+    Burst, // `burst`: the mean number of packets lost in a row (1 = each loss on its own)
+    Bandwidth, // `bandwidth`: the receive budget in bytes per second (0 = no limit)
+}
+
+Link_Settings :: bit_set[Link_Setting]
+
+// The launch-setting name of each link condition.
+@(rodata)
+LINK_WORDS := [Link_Setting]string {
+    .Latency   = "latency",
+    .Jitter    = "jitter",
+    .Loss      = "loss",
+    .Duplicate = "duplicate",
+    .Burst     = "burst",
+    .Bandwidth = "bandwidth",
+}
+
+// The link the launch settings ask an instance to simulate. The zero value,
+// with burst 1, asks for a clean link.
+Link :: struct {
+    latency_ms:        int,
+    jitter_ms:         int,
+    loss_percent:      f64,
+    duplicate_percent: f64,
+    burst:             int,
+    bandwidth:         int, // bytes per second
+    // The conditions whose setting changes the link: a value above 0, or a
+    // burst above 1.
+    given:             Link_Settings,
+}
+
+// link reads the link-simulation launch settings under the prefix `env`
+// (<ENV>_LATENCY or --latency, and so on, as setting reads them). Latency,
+// jitter, burst and bandwidth are whole numbers of 0 or more; loss and
+// duplicate are percentages from 0 to 100 and may have decimals. A value that
+// is none of these is reported with a warning that names it and where it came
+// from, and reads as unset.
+//
+// `supported` names the conditions the caller's network layer simulates. A
+// condition outside it that a setting asks for is left out of the result, and
+// one warning, which begins with `framework` ("Kit", "Replay"), names every
+// such setting. `latency_key` replaces the environment variable of `latency`
+// (setting's env_key).
+link :: proc(env: string, supported: Link_Settings, framework: string, latency_key := "") -> (out: Link) {
+    out.burst = 1
+    ignored: Link_Settings
+    sources: [dynamic]string
+    sources.allocator = context.temp_allocator
+
+    for condition in Link_Setting {
+        word := LINK_WORDS[condition]
+        key := condition == .Latency ? latency_key : ""
+        text := strings.trim_space(setting(env, word, "", key))
+
+        if text == "" {
+            continue
+        }
+
+        value, ok := link_value(condition, text)
+
+        if !ok {
+            gd.warn(
+                fmt.tprintf(
+                    "Launch setting %s %q is not %s; ignoring it",
+                    source(env, word, key),
+                    text,
+                    LINK_RANGES[condition],
+                ),
+            )
+            continue
+        }
+
+        // A burst of 1 keeps each loss on its own, as an unset burst does.
+        if value <= (condition == .Burst ? 1 : 0) {
+            continue
+        }
+
+        if condition not_in supported {
+            ignored += {condition}
+            append(&sources, source(env, word, key))
+            continue
+        }
+
+        out.given += {condition}
+
+        switch condition {
+        case .Latency:
+            out.latency_ms = int(value)
+        case .Jitter:
+            out.jitter_ms = int(value)
+        case .Loss:
+            out.loss_percent = value
+        case .Duplicate:
+            out.duplicate_percent = value
+        case .Burst:
+            out.burst = int(value)
+        case .Bandwidth:
+            out.bandwidth = int(value)
+        }
+    }
+
+    if ignored != {} {
+        words: [dynamic]string
+        words.allocator = context.temp_allocator
+
+        for condition in ignored {
+            append(&words, LINK_WORDS[condition])
+        }
+
+        gd.warn(
+            fmt.tprintf(
+                "%s's link simulation has no %s; ignoring %s",
+                framework,
+                strings.join(words[:], " or ", context.temp_allocator),
+                strings.join(sources[:], " and ", context.temp_allocator),
+            ),
+        )
+    }
+
+    return
+}
+
+// What each link setting accepts, as a warning names it.
+@(private = "file", rodata)
+LINK_RANGES := [Link_Setting]string {
+    .Latency   = "a whole number of milliseconds",
+    .Jitter    = "a whole number of milliseconds",
+    .Loss      = "a percent from 0 to 100",
+    .Duplicate = "a percent from 0 to 100",
+    .Burst     = "a whole number of packets",
+    .Bandwidth = "a whole number of bytes per second",
+}
+
+// The value of one link setting: a whole number of 0 or more, or a percent
+// from 0 to 100 for loss and duplicate.
+@(private = "file")
+link_value :: proc(condition: Link_Setting, text: string) -> (f64, bool) {
+    if condition == .Loss || condition == .Duplicate {
+        percent, ok := strconv.parse_f64(text)
+
+        if !ok || math.is_nan(percent) || percent < 0 || percent > 100 {
+            return 0, false
+        }
+
+        return percent, true
+    }
+
+    whole, ok := strconv.parse_int(text, 10)
+
+    if !ok || whole < 0 {
+        return 0, false
+    }
+
+    return f64(whole), true
 }
 
 // The rows of the Inspector's Session group that both frameworks share. A

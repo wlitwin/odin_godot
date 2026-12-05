@@ -76,19 +76,11 @@ replay_network_ready :: proc(self: ^ReplayNetwork) {
         return
     }
 
-    latency := launch.setting_int(HELLO_ENV, "latency", 0)
-    jitter := launch.setting_int(HELLO_ENV, "jitter", 0)
-    loss := launch.setting_int(HELLO_ENV, "loss", 0)
-    duplicate := launch.setting_int(HELLO_ENV, "duplicate", 0)
+    // REPLAY_LATENCY and REPLAY_JITTER in milliseconds, REPLAY_LOSS and
+    // REPLAY_DUPLICATE in percent (rgd.settings_link).
+    link := rgd.settings_link({}, HELLO_ENV)
 
-    if latency < 0 ||
-       latency > 10000 ||
-       jitter < 0 ||
-       jitter > 10000 ||
-       loss < 0 ||
-       loss > 10000 ||
-       duplicate < 0 ||
-       duplicate > 10000 {
+    if link.latency_ms > 10000 || link.jitter_ms > 10000 {
         replay_network_fail(self, "configuration")
         return
     }
@@ -108,15 +100,15 @@ replay_network_ready :: proc(self: ^ReplayNetwork) {
 
     self.wire = transportgd.enet_transport(&self.enet)
 
-    if latency > 0 || jitter > 0 || loss > 0 || duplicate > 0 {
-        ok = tr.delay_init(&self.delay, self.wire, u32(latency))
+    if link.latency_ms > 0 || link.jitter_ms > 0 || link.loss_permyriad > 0 || link.duplicate_permyriad > 0 {
+        ok = tr.delay_init(&self.delay, self.wire, link.latency_ms)
 
         if !ok {
             replay_network_fail(self, "delay")
             return
         }
 
-        tr.delay_faults(&self.delay, u32(jitter), u32(loss), u32(duplicate), 42)
+        tr.delay_faults(&self.delay, link.jitter_ms, link.loss_permyriad, link.duplicate_permyriad, 42)
         self.wire = tr.delay_transport(&self.delay)
     }
 

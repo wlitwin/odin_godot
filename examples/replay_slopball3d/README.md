@@ -14,7 +14,7 @@ RS3_ROLE=watch nix develop --command bash examples/replay_slopball3d/play.sh
 
 nix develop --command bash examples/replay_slopball3d/run.sh
 nix develop --command bash examples/replay_slopball3d/network_run.sh
-RS3_JITTER=20 RS3_LOSS=1000 RS3_DUPLICATE=1000 nix develop --command bash examples/replay_slopball3d/network_run.sh
+RS3_JITTER=20 RS3_LOSS=10 RS3_DUPLICATE=10 nix develop --command bash examples/replay_slopball3d/network_run.sh
 nix develop --command bash tests/replay_owned3_godot/run.sh
 nix develop --command bash examples/replay_slopball3d/migration_run.sh
 ```

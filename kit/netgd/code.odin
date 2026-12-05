@@ -1,18 +1,18 @@
 package kit_netgd
 
 // JOIN CODES for native ENet — "send your friend a four-letter code" without
-// Steam, without reading out an IP. The same signaling relay the browser
+// Steam, without reading out an IP. The same signaling server the browser
 // build already uses (tests/webrtc/signal_server.mjs speaks the protocol;
-// the production relay serves it at /rtc) grows a NATIVE room mode: the host
+// the production server serves it at /rtc) grows a NATIVE room mode: the host
 // registers its ENet UDP port under a minted code, a joiner trades the code
 // for the host's observed endpoint, and the game connects plain ENet as if
-// the friend had typed the address. No SDP, no WebRTC — the relay is a
-// phonebook that answers once per join.
+// the friend had typed the address. No SDP, no WebRTC — the signaling server
+// is a phonebook that answers once per join.
 //
 //   // host — after begin_host(port, ...) succeeded:
-//   netgd.code_host_open(&self.rdv, RELAY_URL, port)
+//   netgd.code_host_open(&self.rdv, SIGNALING_URL, port)
 //   // joiner — instead of an address:
-//   netgd.code_join_open(&self.rdv, RELAY_URL, "KWXP")
+//   netgd.code_join_open(&self.rdv, SIGNALING_URL, "KWXP")
 //
 //   // both — every frame until it resolves:
 //   switch netgd.code_poll(&self.rdv, &self.boot.wire) {
@@ -27,7 +27,7 @@ package kit_netgd
 //
 // NAT HONESTY (the part every "just works" pitch hides): this covers the
 // same-LAN pair, the port-forwarded or public host, and the common
-// port-preserving home NAT (the relay hands the host each joiner's observed
+// port-preserving home NAT (the signaling server hands the host each joiner's observed
 // endpoint and the host PUNCHES a few UDP packets at it, so the joiner's
 // inbound connect finds a warm mapping). It does NOT cover symmetric NATs —
 // there is no TURN for raw ENet. When the connect times out, say so and
@@ -42,7 +42,7 @@ import "core:fmt"
 Code_State :: enum u8 {
     Idle,
     Opening, // WebSocket connecting; create/join not yet sent
-    Waiting, // sent; waiting for the relay's answer
+    Waiting, // sent; waiting for the signaling server's answer
     Ready, // host: code minted (code_room). joiner: endpoint known (code_endpoint)
     Failed, // rdv.err says why
 }
@@ -52,7 +52,7 @@ Code_Error :: enum u8 {
     No_Room, // the code names no live room (typo, or the host closed)
     Full,
     Bad_Msg,
-    Closed, // the relay socket dropped before answering
+    Closed, // the signaling socket dropped before answering
 }
 
 Code_Rendezvous :: struct {
@@ -67,7 +67,7 @@ Code_Rendezvous :: struct {
     want_len:  int,
     code:      [12]u8, // the room code that actually opened
     code_len:  int,
-    host_ip:   [64]u8, // joiner: the host's endpoint, from the relay
+    host_ip:   [64]u8, // joiner: the host's endpoint, from the signaling server
     ip_len:    int,
     host_port: int,
 }
@@ -143,8 +143,8 @@ code_poll :: proc(cr: ^Code_Rendezvous, wire: ^Session_Wire = nil) -> Code_State
     case .State_Connecting:
         return cr.state
     case .State_Closing, .State_Closed:
-        // A host that already minted its code keeps it — the relay only
-        // matters while joins are brokered... but a dead relay brokers no
+        // A host that already minted its code keeps it — the signaling server only
+        // matters while joins are brokered... but a dead signaling server brokers no
         // NEW joins, so surface it once the answer never came.
         if cr.state != .Ready {
             cr.state = .Failed
@@ -217,12 +217,12 @@ _code_packet :: proc(cr: ^Code_Rendezvous, wire: ^Session_Wire) {
     defer gd.free_dictionary(d)
 
     tbuf: [32]u8
-    typ := _dict_str(&d, "type", tbuf[:])
+    typ := gd.webrtc_message_string(&d, "type", tbuf[:])
 
     switch typ {
     case "created":
         rbuf: [12]u8
-        room := _dict_str(&d, "room", rbuf[:])
+        room := gd.webrtc_message_string(&d, "room", rbuf[:])
         cr.code_len = min(len(room), len(cr.code))
         copy(cr.code[:cr.code_len], room[:cr.code_len])
         cr.state = .Ready
@@ -230,7 +230,7 @@ _code_packet :: proc(cr: ^Code_Rendezvous, wire: ^Session_Wire) {
         // The joiner's answer: the host's endpoint. Echo the code, keep it.
         copy(cr.code[:], cr.want[:])
         cr.code_len = cr.want_len
-        hd, ok := _dict_dict(&d, "host")
+        hd, ok := gd.webrtc_message_dictionary(&d, "host")
 
         if !ok {
             cr.state = .Failed
@@ -240,10 +240,10 @@ _code_packet :: proc(cr: ^Code_Rendezvous, wire: ^Session_Wire) {
 
         defer gd.free_dictionary(hd)
         ibuf: [64]u8
-        ip := _dict_str(&hd, "ip", ibuf[:])
+        ip := gd.webrtc_message_string(&hd, "ip", ibuf[:])
         cr.ip_len = min(len(ip), len(cr.host_ip))
         copy(cr.host_ip[:cr.ip_len], ip[:cr.ip_len])
-        cr.host_port = _dict_int(&hd, "port")
+        cr.host_port = gd.webrtc_message_int(&hd, "port")
         cr.state = cr.host_port > 0 && cr.ip_len > 0 ? Code_State.Ready : Code_State.Failed
 
         if cr.state == .Failed {
@@ -258,8 +258,8 @@ _code_packet :: proc(cr: ^Code_Rendezvous, wire: ^Session_Wire) {
         }
 
         ibuf: [64]u8
-        ip := _dict_str(&d, "ip", ibuf[:])
-        udp := _dict_int(&d, "udp")
+        ip := gd.webrtc_message_string(&d, "ip", ibuf[:])
+        udp := gd.webrtc_message_int(&d, "udp")
 
         if len(ip) == 0 || udp <= 0 {
             return // joiner claimed no port: LAN/direct case, nothing to punch
@@ -268,7 +268,7 @@ _code_packet :: proc(cr: ^Code_Rendezvous, wire: ^Session_Wire) {
         wire_punch(wire, ip, udp)
     case "error":
         rbuf: [16]u8
-        reason := _dict_str(&d, "reason", rbuf[:])
+        reason := gd.webrtc_message_string(&d, "reason", rbuf[:])
         cr.state = .Failed
 
         switch reason {
@@ -280,49 +280,4 @@ _code_packet :: proc(cr: ^Code_Rendezvous, wire: ^Session_Wire) {
             cr.err = .Bad_Msg
         }
     }
-}
-
-@(private = "file")
-_dget :: proc(d: ^gd.Dictionary, key: cstring) -> gd.Variant {
-    ks := gd.new_string_cstring(key)
-    defer gd.free_string(ks)
-    k := gd.variant_from_string(&ks)
-    defer gd.variant_destroy(&k)
-    return gd.dictionary_get(d, k, gd.Variant{})
-}
-
-@(private = "file")
-_dict_str :: proc(d: ^gd.Dictionary, key: cstring, buf: []u8) -> string {
-    v := _dget(d, key)
-    defer gd.variant_destroy(&v)
-    s := gd.variant_to_string(&v)
-    defer gd.free_string(s)
-    need := gdext.string_to_utf8_chars(cast(gdext.StringPtr)&s, nil, 0)
-
-    if need <= 0 {
-        return ""
-    }
-
-    n := min(int(need), len(buf))
-    gdext.string_to_utf8_chars(cast(gdext.StringPtr)&s, cast(cstring)raw_data(buf), i64(n))
-    return string(buf[:n])
-}
-
-@(private = "file")
-_dict_int :: proc(d: ^gd.Dictionary, key: cstring) -> int {
-    v := _dget(d, key)
-    defer gd.variant_destroy(&v)
-    return int(gd.variant_to_int(&v))
-}
-
-@(private = "file")
-_dict_dict :: proc(d: ^gd.Dictionary, key: cstring) -> (gd.Dictionary, bool) {
-    v := _dget(d, key)
-    defer gd.variant_destroy(&v)
-
-    if gdext.variant_get_type(cast(gdext.VariantPtr)&v) != .Dictionary {
-        return {}, false
-    }
-
-    return gd.variant_to_dictionary(&v), true
 }

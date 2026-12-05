@@ -2,8 +2,9 @@
 
 `godot:launch` holds what Kit and Replay games share about starting an
 instance: the five launch roles and their words, the lookup of a launch
-setting, and the rows of the Inspector's **Session** group that both
-frameworks show (Role, Port, Address). The lobby that the roles open is
+setting, the reader of the link-simulation settings, and the rows of the
+Inspector's **Session** group that both frameworks show (Role, Port,
+Address). The lobby that the roles open is
 [godot:ui](ui.md).
 
 ```odin
@@ -57,6 +58,60 @@ came from. Kit's `boot_setting`, Kit's `Options.env` and the Replay shell's
 [Kit's launch settings](../kit/boot.md#launch-settings) and the
 [Replay shell's](https://github.com/wlitwin/odin_godot/blob/main/replay/godot/shell/README.md#launch-settings).
 
+### Settings with one meaning in both frameworks
+
+These launch settings have the same name and unit in a Kit game and a Replay
+game, so `--loss=5` asks for 5 percent loss in either:
+
+| Setting | Unit | Kit | Replay |
+| --- | --- | --- | --- |
+| `role` | `solo`, `host`, `join`, `watch` or `serve` | `boot_role` | `rgd.settings_role`, `rgd.settings_options` |
+| `port`, `address` | port number, host address | `boot_default_port`, `boot_address` | `rgd.settings_options` |
+| `signaling` | the signaling server's `ws://` or `wss://` URL | `boot_signaling`: join codes and browser rooms | `rgd.settings_options` and `shellgd.launch_options`: `options.rtc.url` of a WebRTC session |
+| `latency` | milliseconds of one-way receive delay | simulated | simulated |
+| `jitter` | milliseconds of extra random receive delay | simulated | simulated |
+| `loss` | percent of packets lost, decimals allowed | simulated | simulated |
+| `duplicate` | percent of packets delivered twice, decimals allowed | ignored, with a warning | simulated |
+| `burst` | mean number of packets lost in a row | simulated | ignored, with a warning |
+| `bandwidth` | receive budget in bytes per second | simulated | ignored, with a warning |
+
+In Replay, a *relay* is the TURN server that carries traffic when no direct
+path works (`room_relay`, `relay_credentials`), as in WebRTC's own vocabulary;
+the signaling server, which introduces peers and resolves room codes, is
+`signaling` in both frameworks.
+
+### Link simulation
+
+```odin
+launch.link :: proc(env: string, supported: Link_Settings, framework: string, latency_key := "") -> Link
+
+Link :: struct {
+    latency_ms, jitter_ms:           int,
+    loss_percent, duplicate_percent: f64,
+    burst, bandwidth:                int,
+    given:                           Link_Settings, // the conditions a setting asks for
+}
+```
+
+`launch.link` reads the six link-simulation settings above under the prefix
+`env`. Latency, jitter, burst and bandwidth are whole numbers of 0 or more;
+loss and duplicate are percentages from 0 to 100. A value that is none of
+these is reported with a warning that names it and where it came from, and
+reads as unset. `supported` names the conditions the caller simulates; any
+other condition a setting asks for is left out, and one warning names every
+such setting:
+
+```text
+Kit's link simulation has no duplicate; ignoring MY_DUPLICATE or --duplicate
+```
+
+Kit's `boot_attach` calls it with `kboot.LINK_SETTINGS` and passes the result
+to `netgd.wire_set_latency`. A Replay game calls
+`rgd.settings_link(options, env)`, which calls it with `rgd.LINK_SETTINGS` and
+converts loss and duplicate to the ten-thousandths of
+`Session_Options.loss_permyriad` and `duplicate_permyriad` (`--loss=0.05` is
+5); a game with the session shell calls `shellgd.launch_options`.
+
 ## The Session group
 
 `launch.Settings` holds the three rows every framework shows at the top of the
@@ -76,7 +131,7 @@ same property names in both frameworks: `session_role`, `session_port`,
 `session_address`. Zero means unset on every row: Lobby, port 0, an empty
 address.
 
-**Kit.** `kboot.Settings` adds Title, Status, Legend, Min Players, Relay,
+**Kit.** `kboot.Settings` adds Title, Status, Legend, Min Players, Signaling,
 Profile, Tick Rate, Max FPS, Keep V-Sync and the Scenes slots. A Kit script
 names the field `session`, so the property names follow from it:
 
@@ -126,6 +181,11 @@ value comes from the first of:
    code set);
 3. the scene's row, when it is set;
 4. `rgd.SESSION_OPTIONS`: the Solo role, its port and `127.0.0.1`.
+
+The `signaling` setting (`MY_SIGNALING` or `--signaling`), when set, replaces
+`options.rtc.url`, the signaling server of a WebRTC session.
+`rgd.settings_link(options, "MY")` adds the
+[link-simulation settings](#link-simulation).
 
 A bad value gives one message that names it and where it came from, such as
 `port "70000" is not a number from 1 to 65535 (MY_PORT or --port)` or

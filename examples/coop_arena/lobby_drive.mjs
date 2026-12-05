@@ -59,7 +59,7 @@ function makePeer(tag) {
   };
 }
 
-const url = (mode) => `${PAGE}?lobbytest=${mode}&url=${encodeURIComponent(WSURL)}`;
+const url = (mode) => `${PAGE}?lobbytest=${mode}&signaling=${encodeURIComponent(WSURL)}`;
 
 const browser = await puppeteer.launch({ executablePath: CHROME, headless: "new", args: LAUNCH_ARGS });
 

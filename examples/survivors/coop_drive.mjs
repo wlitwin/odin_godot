@@ -47,7 +47,7 @@ function makePeer(tag) {
 }
 
 const url = (role, room) =>
-  `${PAGE}?role=${role}&url=${encodeURIComponent(WSURL)}` +
+  `${PAGE}?role=${role}&signaling=${encodeURIComponent(WSURL)}` +
   (room ? `&room=${encodeURIComponent(room)}` : "");
 
 const hostBrowser = await puppeteer.launch({ executablePath: CHROME, headless: "new", args: LAUNCH_ARGS });

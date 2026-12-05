@@ -9,7 +9,7 @@ if [[ "${REPLAY_PREBUILT:-0}" != 1 ]];then bash "$ROOT/build/build_scripts.sh" "
 "$GODOT" --headless --path "$PROJ" --editor --quit-after 120 >"$work/import.log" 2>&1
 if rg -q 'SCRIPT ERROR|ERROR:' "$work/import.log";then cat "$work/import.log";exit 1;fi
 python3 "$ROOT/tests/replay_comparison/wait_builds.py" "$PROJ" "$work/build-wait.json"
-export REPLAY_CAVE_ROLE='' REPLAY_CAVE_PORT=$((40000+RANDOM%10000)) REPLAY_CAVE_PERSIST=1 REPLAY_LOBBY_DIR="$work" REPLAY_CAVE_LATENCY=120 REPLAY_CAVE_JITTER=20 REPLAY_CAVE_LOSS=500 REPLAY_CAVE_DUPLICATE=500
+export REPLAY_CAVE_ROLE='' REPLAY_CAVE_PORT=$((40000+RANDOM%10000)) REPLAY_CAVE_PERSIST=1 REPLAY_LOBBY_DIR="$work" REPLAY_CAVE_LATENCY=120 REPLAY_CAVE_JITTER=20 REPLAY_CAVE_LOSS=5 REPLAY_CAVE_DUPLICATE=5
 for role in host client;do
  REPLAY_LOBBY_ROLE="$role" REPLAY_CAVE_TOKEN="lobby-$role" REPLAY_CAVE_NAME_PATH="$work/$role.name" "$GODOT" --headless --max-fps 60 --path "$PROJ" --script lobby_test.gd >"$work/$role.log" 2>&1 &pids+=("$!");sleep 0.3
 done

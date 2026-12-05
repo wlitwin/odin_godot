@@ -100,8 +100,9 @@ require(session_additions <= root_names,
         f'Missing public Session declarations: {sorted(session_additions - root_names)}')
 require('session_setup_fail' not in root_names, 'Internal setup error writer is public')
 # The Inspector's Session group and its merge into Session_Options, the
-# counterpart of kboot.Settings (replay/godot/settings.odin).
-settings_additions = {'Settings', 'settings_options', 'settings_role', 'session_role'}
+# counterpart of kboot.Settings, and the link-simulation launch settings
+# (launch.link) Replay applies (replay/godot/settings.odin).
+settings_additions = {'Settings', 'settings_options', 'settings_role', 'session_role', 'settings_link', 'LINK_SETTINGS'}
 require(settings_additions <= root_names,
         f'Missing public Session group declarations: {sorted(settings_additions - root_names)}')
 core_limit = 160 + len(session_additions) + len(settings_additions)

@@ -360,6 +360,22 @@ launch_allowed :: proc(s: ^Shell($S, $C, $A, $E, $N), run: Launch) -> bool {
     return true
 }
 
+// launch_options returns `options` with the launch settings that shape a
+// run's connection: the simulated link (`latency` and `jitter` in
+// milliseconds, `loss` and `duplicate` in percent; rgd.settings_link) and,
+// for a WebRTC session, the signaling server's URL (`signaling`, into
+// options.rtc.url). Kit games read the same settings under the same names.
+// A party Room takes its signaling server from `room_service` instead.
+launch_options :: proc(s: ^Shell($S, $C, $A, $E, $N), options: rgd.Session_Options) -> rgd.Session_Options {
+    out := rgd.settings_link(options, s.config.env)
+
+    if url := launch.setting(s.config.env, "signaling"); url != "" {
+        out.rtc.url = url
+    }
+
+    return out
+}
+
 // leave records that the player is leaving the run, clears its save record
 // and returns the chat box and scoreboard to their lobby state. It returns
 // false, with a save notice, while a browser save is still writing; the run

@@ -186,10 +186,7 @@ connect_duel :: proc(self: ^ReplayQuickdraw, run: shellgd.Launch) {
     opts.network.content = game.CONTENT
     opts.remote_observed = true
     opts.discover_epoch = launch.setting_int(SHELL.env, "coord_port", 0) == 0
-    opts.latency_ms = u32(launch.setting_int(SHELL.env, "latency", 0))
-    opts.jitter_ms = u32(launch.setting_int(SHELL.env, "jitter", 0))
-    opts.loss_permyriad = u32(launch.setting_int(SHELL.env, "loss", 0))
-    opts.duplicate_permyriad = u32(launch.setting_int(SHELL.env, "duplicate", 0))
+    opts = shellgd.launch_options(&self.shell, opts)
 
     if !rgd.session_comms_enable(&opts) || !debuggd.session_diagnostics_enable(&opts) {
         ui_notice(self, "Could not configure social channels.")

@@ -42,11 +42,11 @@ This Network example does not persist identity across app restarts or perform
 host migration.
 
 The fault decorator also accepts `REPLAY_JITTER` in milliseconds and
-`REPLAY_LOSS`/`REPLAY_DUPLICATE` in packets per 10,000. Loss/duplication affect
+`REPLAY_LOSS`/`REPLAY_DUPLICATE` in percent of packets. Loss/duplication affect
 unreliable traffic; reliable ordering/delivery is preserved. For example:
 
 ```sh
-REPLAY_JITTER=20 REPLAY_LOSS=1000 REPLAY_DUPLICATE=1000 \
+REPLAY_JITTER=20 REPLAY_LOSS=10 REPLAY_DUPLICATE=10 \
   nix develop --command bash examples/replay_hello/network_run.sh
 ```
 

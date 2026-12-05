@@ -152,13 +152,8 @@ duel_watch_process :: proc(self: ^ReplayDuel, now: u64) {
 
     if self.watch_paused && !self.watch_resumed && now >= self.watch_pause_until {
         self.watch_resumed = true
-        tr.delay_faults(
-            &self.delay,
-            u32(launch.setting_int(DUEL_ENV, "jitter", 0)),
-            u32(launch.setting_int(DUEL_ENV, "loss", 0)),
-            u32(launch.setting_int(DUEL_ENV, "duplicate", 0)),
-            77,
-        )
+        link := duel_link()
+        tr.delay_faults(&self.delay, link.jitter_ms, link.loss_permyriad, link.duplicate_permyriad, 77)
         gd.print("RDP_WATCH_LINK_RESTORED")
     }
 
@@ -355,19 +350,15 @@ duel_watch_switch :: proc(self: ^ReplayDuel, now: u64) -> bool {
 
         base := transportgd.enet_transport(&self.enet)
 
-        if !tr.delay_init(&self.delay, base, u32(launch.setting_int(DUEL_ENV, "latency", 0))) {
+        link := duel_link()
+
+        if !tr.delay_init(&self.delay, base, link.latency_ms) {
             tr.close(&base)
             duel_fail(self, "replacement spectator delay")
             return false
         }
 
-        tr.delay_faults(
-            &self.delay,
-            u32(launch.setting_int(DUEL_ENV, "jitter", 0)),
-            u32(launch.setting_int(DUEL_ENV, "loss", 0)),
-            u32(launch.setting_int(DUEL_ENV, "duplicate", 0)),
-            78,
-        )
+        tr.delay_faults(&self.delay, link.jitter_ms, link.loss_permyriad, link.duplicate_permyriad, 78)
         tr.delay_time(&self.delay, now)
         self.wire = tr.delay_transport(&self.delay)
         point, error := rb.watch_rebind(&self.watch, 1, self.wire, 78, now)

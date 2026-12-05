@@ -65,9 +65,9 @@ import "core:mem"
 // The string fields are VIEWS of the caller's storage; the doors consume them
 // synchronously (nothing here outlives the call).
 Endpoint :: struct {
-    addr:      string, // native: the host's address (join) · web: the relay url (both)
+    addr:      string, // native: the host's address (join) · web: the signaling server's URL (both)
     port:      int, // native: the port to bind or dial
-    room:      string, // web: the room code — RESERVED on host (empty = let the relay assign), requested on join
+    room:      string, // web: the room code — RESERVED on host (empty = let the signaling server assign), requested on join
     peer_id:   u64, // steam: the host's steam id (join) — the lobby ceremony hands it over
     max_peers: int, // host: the seat cap (0 = the transport's own default)
 }
@@ -368,7 +368,7 @@ web_open_host :: proc(wire: ^Session_Wire, at: Endpoint, name: string, token: u6
     }
 
     // A browser tab makes a poor always-on box; `dedicated` is accepted (the
-    // door is uniform) and passed through, so a relay-hosted headless build
+    // door is uniform) and passed through, so a WebRTC-hosted headless build
     // gets the same infrastructure seat a native one would.
     ksess.session_host_start(wire.ses, name, token, dedicated)
     return true

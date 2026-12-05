@@ -2,7 +2,6 @@ package replay_duel
 
 import "core:fmt"
 import gd "godot:godot"
-import "godot:launch"
 import tr "godot:replay/transport"
 import transportgd "godot:replay/godot/transport"
 
@@ -30,19 +29,15 @@ duel_native_rejoin_transport :: proc(self: ^ReplayDuel, now: u64) {
 
         base := transportgd.enet_transport(&self.enet)
 
-        if !tr.delay_init(&self.delay, base, u32(launch.setting_int(DUEL_ENV, "latency", 0))) {
+        link := duel_link()
+
+        if !tr.delay_init(&self.delay, base, link.latency_ms) {
             tr.close(&base)
             duel_fail(self, "native rejoin delay")
             return
         }
 
-        tr.delay_faults(
-            &self.delay,
-            u32(launch.setting_int(DUEL_ENV, "jitter", 0)),
-            u32(launch.setting_int(DUEL_ENV, "loss", 0)),
-            u32(launch.setting_int(DUEL_ENV, "duplicate", 0)),
-            42,
-        )
+        tr.delay_faults(&self.delay, link.jitter_ms, link.loss_permyriad, link.duplicate_permyriad, 42)
         tr.delay_time(&self.delay, now)
         self.wire = tr.delay_transport(&self.delay)
         self.native_rejoining = true

@@ -34,7 +34,7 @@ with explicitly provisioned `RQ_MEMBER`, `RQ_INCARNATION`, `RQ_COORD_KEY` and
 `RQ_ROLE` is omitted; `RQ_AUTO=0` leaves launch to the menu. The migration harness launches an isolated coordinator and provisions
 three local members; the first two are trusted hosts. `RQ_LATENCY` injects
 receive delay in milliseconds; `RQ_JITTER`, `RQ_LOSS` and `RQ_DUPLICATE` configure
-the existing transport fault adapter (loss/duplication in ten-thousandths).
+the existing transport fault adapter (loss and duplication in percent).
 
 Enter focuses chat, Escape releases it, and Tab shows the scoreboard. Typing captures
 movement, drone steering and combat/shop input while simulation continues.

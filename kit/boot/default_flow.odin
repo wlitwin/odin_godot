@@ -25,11 +25,12 @@ package kit_boot
 //
 // The connection procedures read the launch settings described in boot.odin
 // (`port`, `name`, `token`) plus four more: `address` (the host a join or a
-// watch dials), `relay` (the join-code relay URL), `code` (a join code to use
-// without the lobby's code field) and `role` (solo, host, join, watch or
-// serve, started by the generated attach). Like every launch setting they
-// need Options.env. When one is unset, Options.port, address, relay and role
-// give the value, and settings_merge fills those from the scene.
+// watch dials), `signaling` (the signaling server's URL, for join codes),
+// `code` (a join code to use without the lobby's code field) and `role` (solo,
+// host, join, watch or serve, started by the generated attach). Like every
+// launch setting they need Options.env. When one is unset, Options.port,
+// address, signaling and role give the value, and settings_merge fills those
+// from the scene.
 
 import gd "godot:godot"
 import kcomms "godot:kit/comms"
@@ -79,18 +80,19 @@ boot_address :: proc(b: ^Boot) -> string {
     return b.default_address != "" ? b.default_address : DEFAULT_ADDRESS
 }
 
-// The `relay` setting, else Options.relay; "" means no join codes.
+// The `signaling` setting, else Options.signaling: the signaling server's
+// URL, which mints and resolves join codes; "" means no join codes.
 // Temp-allocated when it comes from a setting.
-boot_relay :: proc(b: ^Boot) -> string {
-    if v := boot_setting(b, "relay"); v != "" {
+boot_signaling :: proc(b: ^Boot) -> string {
+    if v := boot_setting(b, "signaling"); v != "" {
         return v
     }
 
-    return b.default_relay
+    return b.default_signaling
 }
 
 // The join code a default join uses: the lobby's code field when the player
-// typed one, else the `code` setting, else "". Uppercased, as the relay mints
+// typed one, else the `code` setting, else "". Uppercased, as the signaling server mints
 // codes. Temp-allocated.
 boot_code :: proc(b: ^Boot) -> string {
     code := gui.lobby_code(&b.ui)
@@ -111,17 +113,17 @@ boot_default_port :: proc(b: ^Boot) -> int {
 // Turn on the default flow's lobby behavior. The generated attach calls this
 // for a game that uses any default handler: the lobby follows the phase (see
 // Boot.lobby_follows), and the lobby's join-code field is shown when a
-// relay is configured.
+// signaling server is configured.
 boot_default_flow :: proc(b: ^Boot) {
     b.lobby_follows = true
 
-    if boot_relay(b) != "" {
+    if boot_signaling(b) != "" {
         gui.lobby_show_code(&b.ui, true)
     }
 }
 
 // The default on_host: from the menu only, host on the default port under
-// the `name` setting, with a join code when a relay is configured. Returns
+// the `name` setting, with a join code when a signaling server is configured. Returns
 // whether hosting started; the generated handler then starts the game at
 // once when Options.min_players is 1, and otherwise leaves it to the lobby's
 // Start button.
@@ -133,15 +135,15 @@ boot_default_host :: proc(b: ^Boot) -> bool {
     port := boot_default_port(b)
     name := boot_name(b, DEFAULT_PLAYER_NAME)
 
-    if relay := boot_relay(b); relay != "" {
-        return boot_host_coded(b, relay, port, name)
+    if signaling := boot_signaling(b); signaling != "" {
+        return boot_host_coded(b, signaling, port, name)
     }
 
     return boot_host(b, port, name)
 }
 
 // The default on_join: from the menu only. With a join code (boot_code) and
-// a relay configured it joins by code; otherwise it joins boot_address on the
+// a signaling server configured it joins by code; otherwise it joins boot_address on the
 // default port. Both use the `name` setting and boot_token. Returns whether
 // the join started; its outcome arrives later as the phase.
 boot_default_join :: proc(b: ^Boot) -> bool {
@@ -152,10 +154,10 @@ boot_default_join :: proc(b: ^Boot) -> bool {
     name := boot_name(b, DEFAULT_PLAYER_NAME)
     token := boot_token(b)
     code := boot_code(b)
-    relay := boot_relay(b)
+    signaling := boot_signaling(b)
 
-    if code != "" && relay != "" {
-        return boot_join_code(b, relay, code, token, name)
+    if code != "" && signaling != "" {
+        return boot_join_code(b, signaling, code, token, name)
     }
 
     return boot_join(b, boot_address(b), boot_default_port(b), token, name)

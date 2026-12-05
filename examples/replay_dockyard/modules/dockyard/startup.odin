@@ -337,12 +337,14 @@ session_options :: proc(self: ^DockyardDuo, port: u16) -> rgd.Session_Options {
     options.network.snapshot_every = 1
     // Optional simulated network conditions for local testing. Each process
     // delays what it RECEIVES, so set them on both roles: latency=50 on host
-    // and client is a 100 ms round trip. Loss applies to unreliable packets.
-    // Native: DOCKYARD_LATENCY/JITTER/LOSS (launch.py --latency/--jitter/--loss);
-    // browser: ?latency=&jitter=&loss= query parameters.
-    options.latency_ms = u32(clamp(launch.setting_int(DOCK_ENV, "latency", 0), 0, 5000))
-    options.jitter_ms = u32(clamp(launch.setting_int(DOCK_ENV, "jitter", 0), 0, 1000))
-    options.loss_permyriad = u32(clamp(launch.setting_int(DOCK_ENV, "loss", 0), 0, 5000))
+    // and client is a 100 ms round trip. Loss, in percent, applies to
+    // unreliable packets. Native: DOCKYARD_LATENCY/JITTER/LOSS (launch.py
+    // --latency/--jitter/--loss); browser: ?latency=&jitter=&loss= query
+    // parameters (rgd.settings_link).
+    options = rgd.settings_link(options, DOCK_ENV)
+    options.latency_ms = min(options.latency_ms, 5000)
+    options.jitter_ms = min(options.jitter_ms, 1000)
+    options.loss_permyriad = min(options.loss_permyriad, 5000)
     // Optional input delay (ticks, 0..6) once the joined round trip passes
     // 100 ms: steadier remote robots and shallower corrections for that much
     // local input lag. Off by default. DOCKYARD_INPUT_DELAY / ?input_delay=.
@@ -354,7 +356,7 @@ session_options :: proc(self: ^DockyardDuo, port: u16) -> rgd.Session_Options {
     when gd.IS_WEB {
         options.backend = .Rtc
         options.rtc = {
-            url           = gd.launch_param("DOCKYARD_SIGNAL", "signal"),
+            url           = launch.setting(DOCK_ENV, "signaling"),
             room          = gd.launch_param("DOCKYARD_ROOM", "room"),
             host          = self.hosting,
             ice_json      = `{"iceServers":[]}`,

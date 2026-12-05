@@ -88,7 +88,7 @@ loss. Both sides ended on the identical complete signature in every run.
 The ordinary production export passed `tests/replay_dockyard/online/run.py
 --production-ui` (two Chrome processes, real Host/Join and invite, 1,200
 ticks, all five state parts equal). The qualification driver then ran it for
-3,600 ticks with `N1_EXTRA_QUERY='latency=50&jitter=5&loss=100'` (100 ms round
+3,600 ticks with `N1_EXTRA_QUERY='latency=50&jitter=5&loss=1'` (100 ms round
 trip) and passed its gameplay and state checks. Whole `Room.frame` call times:
 
 | Role and frame kind | Count | p50 | p95 | p99 | Max |

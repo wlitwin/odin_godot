@@ -9,7 +9,7 @@ if [[ "${REPLAY_PREBUILT:-0}" != 1 ]];then bash "$ROOT/build/build_scripts.sh" "
 "$GODOT" --headless --path "$PROJ" --editor --quit-after 120 >"$work/import.log" 2>&1
 if rg -q 'SCRIPT ERROR|ERROR:' "$work/import.log";then cat "$work/import.log";exit 1;fi
 python3 "$ROOT/tests/replay_comparison/wait_builds.py" "$PROJ" "$work/build-wait.json"
-export REPLAY_CAVE_PORT=$((40000+RANDOM%10000)) REPLAY_SOCIAL_DIR="$work" REPLAY_CAVE_LATENCY=120 REPLAY_CAVE_JITTER=20 REPLAY_CAVE_LOSS=500 REPLAY_CAVE_DUPLICATE=500
+export REPLAY_CAVE_PORT=$((40000+RANDOM%10000)) REPLAY_SOCIAL_DIR="$work" REPLAY_CAVE_LATENCY=120 REPLAY_CAVE_JITTER=20 REPLAY_CAVE_LOSS=5 REPLAY_CAVE_DUPLICATE=5
 for role in host join watch;do
  if [[ "$role" == watch ]];then
   for _ in {1..200};do [[ ! -f "$work/late_join" ]] || break;sleep 0.05;done

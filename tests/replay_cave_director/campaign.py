@@ -12,7 +12,7 @@ with socket.socket(socket.AF_INET,socket.SOCK_DGRAM) as sock:sock.bind(('127.0.0
 token=uuid.uuid4().hex;children=[];logs=[];configs={}
 try:
  for role in ('host','join','watch'):
-  env=os.environ.copy();env.update(ODIN_SCRIPTS_DLL=str(project/('bin/libodinscripts.'+ext)),REPLAY_CAVE_ROLE=role,REPLAY_CAVE_PORT=str(port),REPLAY_CAVE_TOKEN='director-'+token+'-'+role,REPLAY_CAVE_PERSIST='0',REPLAY_CAVE_LATENCY='120',REPLAY_CAMPAIGN_DIR=str(run),REPLAY_CAVE_JITTER='20' if mode=='fault' else '0',REPLAY_CAVE_LOSS='1000' if mode=='fault' else '0',REPLAY_CAVE_DUPLICATE='1000' if mode=='fault' else '0')
+  env=os.environ.copy();env.update(ODIN_SCRIPTS_DLL=str(project/('bin/libodinscripts.'+ext)),REPLAY_CAVE_ROLE=role,REPLAY_CAVE_PORT=str(port),REPLAY_CAVE_TOKEN='director-'+token+'-'+role,REPLAY_CAVE_PERSIST='0',REPLAY_CAVE_LATENCY='120',REPLAY_CAMPAIGN_DIR=str(run),REPLAY_CAVE_JITTER='20' if mode=='fault' else '0',REPLAY_CAVE_LOSS='10' if mode=='fault' else '0',REPLAY_CAVE_DUPLICATE='10' if mode=='fault' else '0')
   configs[role]={k:v for k,v in env.items() if k.startswith(('REPLAY_CAVE_','REPLAY_CAMPAIGN_'))}
   log=(run/(role+'.log')).open('w');logs.append(log)
   children.append(subprocess.Popen([env['GODOT'],'--headless','--max-fps','60','--path',str(project),'--script',str(run/'campaign.gd')],env=env,stdout=log,stderr=subprocess.STDOUT));time.sleep(.2)

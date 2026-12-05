@@ -12,7 +12,7 @@ export ODIN_SCRIPTS_DLL="$PROJ/bin/libodinscripts.$ext"
 (folder/'binaries.json').write_text(json.dumps({p.name:sha(p) for p in (project/'bin').glob('*.dylib' if sys.platform=='darwin' else '*.so')},indent=2)+'\n')
 env=os.environ.copy();env.update(ODIN_GODOT_ROOT=str(root),REPLAY_KEEP_LOGS='1',RCB_PERSIST='0')
 if mode in ('compete','fault'):env.update(RCB_CONTEST='1',RCB_TEST_GOALS='3')
-if mode=='fault':env.update(RCB_REQUIRE_FAULTS='1',RCB_JITTER='20',RCB_LOSS='1000',RCB_DUPLICATE='1000')
+if mode=='fault':env.update(RCB_REQUIRE_FAULTS='1',RCB_JITTER='20',RCB_LOSS='10',RCB_DUPLICATE='10')
 if mode=='stall':env['RCB_STALL_MS']='800'
 with (folder/'run.log').open('w') as log:result=subprocess.run(['bash',str(folder/'runner.sh')],env=env,stdout=log,stderr=subprocess.STDOUT)
 print('CLAIMBALL_REGRESSION',mode,result.returncode);sys.exit(result.returncode)

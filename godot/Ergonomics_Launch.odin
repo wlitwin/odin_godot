@@ -1,7 +1,7 @@
 package godot
 
 // Launch parameters — "how was this instance launched?", answered the same way on every
-// platform. A networked game gets its role/relay/room told to it from OUTSIDE: an
+// platform. A networked game gets its role/signaling server/room told to it from OUTSIDE: an
 // ENVIRONMENT VARIABLE (test harnesses and launch scripts), a COMMAND-LINE ARGUMENT
 // (`godot --path game -- --role=host`, which is also how the editor's Debug > Customize
 // Run Instances dialog gives each instance its own settings), or on web the page URL's

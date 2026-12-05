@@ -137,8 +137,8 @@ The `begin_*` helpers open the selected transport and start its session:
 netgd.begin_host(&wire, port, name, max_peers = 32, token = 0) -> bool  // false = port taken
 netgd.begin_join(&wire, addr, port, token, name) -> bool
 
-// Browser WebRTC: the relay assigns the room code after connection.
-netgd.begin_host_web(&wire, url, name, token = 0, room = "") -> bool  // false = relay socket refused
+// Browser WebRTC: the signaling server assigns the room code after connection.
+netgd.begin_host_web(&wire, url, name, token = 0, room = "") -> bool  // false = signaling socket refused
 netgd.begin_join_web(&wire, url, room, token, name) -> bool
 netgd.web_poll(&wire)   // every frame: pumps the signaling handshake
 netgd.web_close(&wire)  // full teardown — retry a failed join, or an heir raising a new room
@@ -149,7 +149,7 @@ the host’s token; joining helpers pass the joining player’s token. The
 [session](session.md) uses it to reclaim that participant’s identity after a
 handoff. For WebRTC, `room` requests a reserved
 room code. An empty value requests a new code. The hosting helper returns before
-the signaling relay assigns that code, so call `web_poll` each frame and read
+the signaling server assigns that code, so call `web_poll` each frame and read
 `gd.webrtc_room_code(node)` when available. Use `gd.webrtc_session_state` and
 `gd.webrtc_error_reason` to display progress or failure in the lobby.
 
@@ -175,11 +175,11 @@ borrow its peer.
 
 ### Native ENet join codes
 
-Native join codes use the signaling relay as an endpoint directory. The host
+Native join codes use the signaling server as an endpoint directory. The host
 registers its bound port under a generated code. A joiner resolves the code to
 the host’s observed endpoint, then follows the normal `begin_join` flow.
 `tests/webrtc/signal_server.mjs` implements the reference native-room protocol;
-the production relay exposes it at `/rtc`.
+the production signaling server exposes it at `/rtc`.
 
 A Boot-based game uses these operations, with `<game>_net_frame` driving the
 rendezvous state. The hosted code appears in lobby status and `boot_room_code`;
@@ -189,18 +189,18 @@ with its reason:
 ```odin
 // Host with a join code (gui.lobby_show_code reveals the stock
 // lobby's code field, and gui.lobby_code reads what the human typed):
-kboot.boot_host_coded(&self.boot, RELAY_URL, port, name)
+kboot.boot_host_coded(&self.boot, SIGNALING_URL, port, name)
 // Join by code rather than supplying an address and port:
-kboot.boot_join_code(&self.boot, RELAY_URL, "KWXP", token, name)
+kboot.boot_join_code(&self.boot, SIGNALING_URL, "KWXP", token, name)
 ```
 
 A custom lobby can drive `code.odin` directly:
 
 ```odin
 // Host: call after begin_host(port) succeeds.
-netgd.code_host_open(&rdv, RELAY_URL, port)
+netgd.code_host_open(&rdv, SIGNALING_URL, port)
 // Joiner: resolve a code to an address.
-netgd.code_join_open(&rdv, RELAY_URL, "KWXP")
+netgd.code_join_open(&rdv, SIGNALING_URL, "KWXP")
 
 // both, every frame, until it resolves:
 switch netgd.code_poll(&rdv, &wire) {
@@ -212,10 +212,10 @@ case .Failed: // Show rdv.err: .No_Room, .Full, or .Closed.
 }
 ```
 
-`examples/hello_net` exercises the Boot helpers against a local relay. Setting
-`HELLO_RELAY` enables its code-entry field. The supported cases include a
+`examples/hello_net` exercises the Boot helpers against a local signaling server.
+Setting `HELLO_SIGNALING` enables its code-entry field. The supported cases include a
 same-LAN pair, a public or port-forwarded host, and common port-preserving NAT.
-The relay supplies each joiner’s observed endpoint and `wire_punch` sends UDP
+The signaling server supplies each joiner’s observed endpoint and `wire_punch` sends UDP
 packets to establish the mapping.
 
 Raw ENet has no TURN relay for symmetric NAT. Report connection failure and
@@ -248,7 +248,7 @@ through `succession_decode`:
 - **`.Native_Addr`** carries `[addr][port]`: the successor’s address as observed
   by the host and a port derived from its seat. It requires an ENet peer-address
   lookup. A provider lacking that lookup cannot supply this handoff.
-- **`.Web_Room`** carries `[code]`: the pre-reserved relay room opened by the
+- **`.Web_Room`** carries `[code]`: the pre-reserved WebRTC room opened by the
   successor. Boot schedules reconnect attempts while that room becomes available.
 
 Steam handoff is not implemented by these kinds. It needs a verified peer-ID
@@ -275,7 +275,7 @@ each other’s packets.
 ## Link simulation
 
 ```odin
-wire_set_latency :: proc(wire: ^Session_Wire, ms: int, jitter_ms := 0, loss_pct := 0, burst := 1, bandwidth_bps := 0)
+wire_set_latency :: proc(wire: ^Session_Wire, ms: int, jitter_ms := 0, loss_pct: f64 = 0, burst := 1, bandwidth_bps := 0)
 ```
 
 `wire_set_latency` delays each packet on this peer’s receive path by the given
@@ -285,8 +285,8 @@ ENet’s own acknowledgements and retransmissions. The integration tests use
 120 ms to check local prediction and delayed authority confirmation.
 
 `jitter_ms` adds uniform extra delay in `[0, jitter)` while preserving FIFO order
-per sender. `loss_pct` drops selected stream batches, which later samples can
-supersede. For reliable traffic it instead adds retransmission delay, preserving
+per sender. `loss_pct`, a percentage that may have decimals, drops selected
+stream batches, which later samples can supersede. For reliable traffic it instead adds retransmission delay, preserving
 the channel’s reliable-delivery requirement.
 
 `burst` controls mean lost-run length in packets. At 1, losses are independent;
@@ -300,9 +300,13 @@ senders. Excess packets queue and increase delay. Configure each endpoint’s
 receive model separately to test asymmetric links. The model cannot assign
 different conditions to individual senders on the same receiver.
 
-Boot reads these settings from environment variables, or from the matching
-command-line arguments (`--latency`, `--jitter`, `--loss`, `--burst`,
-`--bandwidth`; see [launch settings](boot.md#launch-settings)):
+Boot reads these settings with
+[`launch.link`](../libraries/launch.md#link-simulation) from environment
+variables, or from the matching command-line arguments (`--latency`,
+`--jitter`, `--loss`, `--burst`, `--bandwidth`; see
+[launch settings](boot.md#launch-settings)). They have the same names and
+units in a Replay game, which reads `duplicate` but not `burst` or
+`bandwidth`; Kit reports a `duplicate` setting in a warning and ignores it:
 
 ```sh
 QD_LATENCY=120 QD_JITTER=30 QD_LOSS=3 ./run_two_windows.sh        # receive latency, jitter, and loss
@@ -390,7 +394,7 @@ Transport :: struct {
 }
 
 Endpoint :: struct {   // Connection details interpreted by the selected transport
-    addr: string,      // native: the host's address (join) · web: the relay url
+    addr: string,      // native: the host's address (join) · web: the signaling server's URL
     port: int,         // native: the port to bind or dial
     room: string,      // web: the room code to reserve or join
     peer_id: u64,      // steam: the host's steam id (join)
@@ -427,7 +431,7 @@ using that provider.
 Related features have separate requirements:
 
 - **LAN discovery** is not supplied. A game can implement UDP discovery, or use
-  the join-code relay for a same-LAN pair.
+  join codes for a same-LAN pair.
 - **Server browsing** is not supplied. It needs a directory service with
   registration, listing, and liveness; join codes only resolve a known room.
 - **Splitscreen** has one session identity per process. Local controller and

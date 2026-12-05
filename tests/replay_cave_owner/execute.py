@@ -15,7 +15,7 @@ if mode=='fault':
  driver.write_text(text.replace(anchor,'\n'.join(indent+line for line in checks)+'\n'+anchor))
 roles=['host','join','watch'] if mode=='flow' else ['host','join'];children=[];logs=[]
 env=os.environ.copy();env.update(ODIN_GODOT_ROOT=str(root),ODIN_SCRIPTS_DLL=str(project/('bin/libodinscripts.'+ext)),REPLAY_CAVE_PORT=str(port),REPLAY_CAVE_LATENCY='120',CAVE_OWNER_DIR=str(out))
-if mode in {'flow','fault'}:env.update(REPLAY_CAVE_JITTER='20',REPLAY_CAVE_LOSS='1000',REPLAY_CAVE_DUPLICATE='1000')
+if mode in {'flow','fault'}:env.update(REPLAY_CAVE_JITTER='20',REPLAY_CAVE_LOSS='10',REPLAY_CAVE_DUPLICATE='10')
 try:
  for role in roles:
   log=(out/f'{role}.log').open('w');logs.append(log)

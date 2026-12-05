@@ -21,7 +21,7 @@ Without `--role`, press **Host** in one window and **Join** in the other.
 
 Select the root `HelloNet` node of `hello.tscn` to edit the session in the
 Inspector's **Session** group: the lobby's title, status line and control
-hints, **Min Players** (1, so the host starts at once), the port, the relay,
+hints, **Min Players** (1, so the host starts at once), the port, the signaling server,
 the network profile and what pressing Play does without `--role`. The values
 are saved in `hello.tscn` and the game reads them through its
 `session: kboot.Settings` field. A launch setting such as `--port` or `--role`
@@ -46,8 +46,8 @@ who join later) at the scene's spawn points, and hides the lobby during play.
 From the editor, **Debug > Customize Run Instances...** can start both windows
 on **Run Project**: enable two instances and give them the Launch Arguments
 `-- --role=host` and `-- --role=join`. `HELLO_LATENCY=120` (or `--latency=120`)
-on either window injects 120ms of network latency. With `HELLO_RELAY` (or
-`--relay`) set to a signaling relay, hosting mints a join code and the lobby
+on either window injects 120ms of network latency. With `HELLO_SIGNALING` (or
+`--signaling`) set to a signaling server's URL, hosting mints a join code and the lobby
 shows a code field for joining with it.
 
 `bash examples/hello_net/run.sh` is the same scenario headless: two processes

@@ -12,6 +12,14 @@ import transportgd "godot:replay/godot/transport"
 // ?port= on web (see godot:launch). Values kept beyond a frame are cloned.
 DUEL_ENV :: "RDP"
 
+// The simulated link the launch settings ask for, in Replay's units
+// (rgd.settings_link): RDP_LATENCY and RDP_JITTER in milliseconds, RDP_LOSS
+// and RDP_DUPLICATE in percent, read as latency_ms, jitter_ms, loss_permyriad
+// and duplicate_permyriad.
+duel_link :: proc() -> rgd.Session_Options {
+    return rgd.settings_link({}, DUEL_ENV)
+}
+
 duel_remotes :: proc(self: ^ReplayDuel, watch: bool, dst: []tr.Peer_Id) -> int {
     when gd.IS_WEB {
         return transportgd.rtc_peers(watch ? &self.watch_rtc : &self.rtc, dst)
@@ -97,13 +105,8 @@ duel_player_blackout :: proc(self: ^ReplayDuel, now: u64) {
             }
 
             self.player_resumed = true
-            tr.delay_faults(
-                &self.delay,
-                u32(launch.setting_int(DUEL_ENV, "jitter", 0)),
-                u32(launch.setting_int(DUEL_ENV, "loss", 0)),
-                u32(launch.setting_int(DUEL_ENV, "duplicate", 0)),
-                42,
-            )
+            link := duel_link()
+            tr.delay_faults(&self.delay, link.jitter_ms, link.loss_permyriad, link.duplicate_permyriad, 42)
             gd.print(
                 fmt.tprintf(
                     "RDP_PLAYER_RESTORED head=%d elapsed_ms=%d",

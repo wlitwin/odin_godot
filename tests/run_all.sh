@@ -259,7 +259,9 @@ TESTS=(
     "replaycavewebmigration|REPLAY_CAVE_WEB_MIGRATION_OK|examples/replay_cavecrawl/web_run.sh||browser"
     "replaywebauthority|REPLAY_WEB_AUTHORITY_OK|tests/replay_web_authority/run.sh||browser"
     "replaymigrationws|REPLAY_MIGRATION_WEBSOCKET_OK|tests/replay_migration/websocket_run.sh||native"
-    "replayrtc|REPLAY_RTC_OK|tests/replay_rtc/run.sh||browser"
+    # Native: ICE configuration messages and the signaling server's no_room and
+    # full refusals through a Session's setup message; browser: WebRTC peers.
+    "replayrtc|REPLAY_RTC_OK|tests/replay_rtc/run.sh|SUITE_NATIVE_ONLY_OK|mixed"
     "replayptrcallabi|REPLAY_PTRCALL_ABI_OK|tests/replay_ptrcall_abi/run.sh||native"
     "replaynet|REPLAY_NET_OK|tests/replay_net/run.sh||native"
     "replaylz4|REPLAY_LZ4_OK|tests/replay_lz4/run.sh||native"

@@ -123,7 +123,12 @@ arriving; snapshots are unreliable and only the newest one matters.
 ## Transports
 
 Native direct sessions use ENet. Browser sessions use WebRTC, with signaling and
-relay configuration supplied by the deployment. Replay keeps ENet's packet
+relay configuration supplied by the deployment: the signaling server introduces
+peers and resolves room codes (the `signaling` launch setting, as in Kit), and
+a relay is the TURN server that carries traffic when no direct path works. The
+simulated link has the same launch settings and units as Kit's (`latency`,
+`jitter`, `loss` and `duplicate`, loss and duplication in percent); see
+[godot:launch](../libraries/launch.md#link-simulation). Replay keeps ENet's packet
 throttle at its limit on every connection: by default ENet drops unreliable
 packets whenever round trips grow, which frame-paced polling and a busy CPU
 cause even on an idle link, and it can drop every snapshot that way. Replay's

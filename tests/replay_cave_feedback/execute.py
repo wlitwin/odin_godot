@@ -13,7 +13,7 @@ fault=mode=='fault'
 (out/'environment.json').write_text(json.dumps({'receive_delay_ms':120,'jitter_ms':20 if fault else 0,'loss_permyriad':1000 if fault else 0,'duplicate_permyriad':1000 if fault else 0,'roles':roles,'hz':20,'frame_cap':60,'seed':1337},indent=2)+'\n')
 try:
  for role in roles:
-  env=os.environ|{'ODIN_GODOT_ROOT':str(root),'ODIN_SCRIPTS_DLL':str(project/('bin/libodinscripts.'+ext)),'REPLAY_CAVE_ROLE':role,'REPLAY_CAVE_PORT':str(port),'REPLAY_CAVE_TOKEN':'feedback-'+role,'REPLAY_CAVE_NAME':role,'REPLAY_CAVE_PERSIST':'0','REPLAY_CAVE_LATENCY':'120','REPLAY_CAVE_JITTER':'20' if fault else '0','REPLAY_CAVE_LOSS':'1000' if fault else '0','REPLAY_CAVE_DUPLICATE':'1000' if fault else '0','REPLAY_CAMPAIGN_DIR':str(out),'CAVE_FEEDBACK_CAPTURE':str(out/'burst.png') if mode=='rendered' else ''}
+  env=os.environ|{'ODIN_GODOT_ROOT':str(root),'ODIN_SCRIPTS_DLL':str(project/('bin/libodinscripts.'+ext)),'REPLAY_CAVE_ROLE':role,'REPLAY_CAVE_PORT':str(port),'REPLAY_CAVE_TOKEN':'feedback-'+role,'REPLAY_CAVE_NAME':role,'REPLAY_CAVE_PERSIST':'0','REPLAY_CAVE_LATENCY':'120','REPLAY_CAVE_JITTER':'20' if fault else '0','REPLAY_CAVE_LOSS':'10' if fault else '0','REPLAY_CAVE_DUPLICATE':'10' if fault else '0','REPLAY_CAMPAIGN_DIR':str(out),'CAVE_FEEDBACK_CAPTURE':str(out/'burst.png') if mode=='rendered' else ''}
   h=(out/(role+'.log')).open('w');handles.append(h)
   script=str(root/'tests/replay_cave_impact/generation.gd') if mode=='generation' else str(root/'tests/replay_cave_feedback/colors.gd') if mode=='colors' else 'campaign_test.gd' if len(roles)>1 else 'feedback_test.gd'
   if os.environ.get('CAVE_FEEDBACK_DRIVER'):script=str(Path(os.environ['CAVE_FEEDBACK_DRIVER']).resolve())

@@ -27,11 +27,18 @@ transport teardown, including optional delay and recovery routing wrappers.
 The JSON signaling protocol uses `create`, `join`, `signal` and `leave` requests;
 responses are `created`/`joined`, `peer`, `peer_left`, `signal` and `error`.
 Introductions carry numeric peer IDs, and the lower ID creates the offer. The
-relay must introduce both endpoints before forwarding SDP/ICE and assign `from`
-from the authenticated socket, never a client-supplied sender. IDs must not be
-reused within a live room. A star relay gives host/client connections; a mesh
-relay gives direct connections between all introduced peers. There is no automatic
-game-packet forwarding between unconnected peers.
+signaling server must introduce both endpoints before forwarding SDP/ICE and
+assign `from` from the authenticated socket, never a client-supplied sender. IDs
+must not be reused within a live room. A star signaling server gives host/client
+connections; a mesh signaling server gives direct connections between all
+introduced peers. There is no automatic game-packet forwarding between
+unconnected peers.
+
+An `error` reply of `no_room` or `full` ends the adapter with
+`Rtc_Error.No_Room` or `.Full`; `rtc_error_message` words each error for a
+player ("no room has that code", "the room is full"), and a Session reports it
+through `session_setup_message`. A signaling server that authorizes rooms
+(`authorize` set) refuses with `.Authentication` instead.
 
 SDP uses `{kind:"sdp", sdp_type:"offer"|"answer", sdp:...}` under `data`.
 ICE uses `{kind:"ice", media:..., index:..., name:...}`. Incoming ICE waits until
@@ -45,7 +52,7 @@ The adapter has 16 remote slots, 32 KiB signaling messages, nesting depth 16,
 45-second handshake deadline. Signaling uses a bounded 128 KiB socket buffer and
 64-message poll budget. It preserves healthy direct channels when signaling is
 lost and reports `signaling_lost`. Authenticated grant configuration enables
-signaling continuation with bounded identity reservations; plain relays retain explicit failure
+signaling continuation with bounded identity reservations; plain signaling servers retain explicit failure
 handling. It does not silently create another room.
 
 `ice_json` supplies the WebRTC configuration, including deployment-specific

@@ -267,7 +267,7 @@ show :: proc(item: gd.Canvas_Item, visible: bool) {
 }
 
 // Reveal the join-code field (above the Join button in the stock build; the
-// adopted contract's optional "Code" node). Games with a relay show it once
+// adopted contract's optional "Code" node). Games with a signaling server show it once
 // in ready(); Join then reads lobby_code — empty means join by address.
 lobby_show_code :: proc(l: ^Lobby, show: bool) {
     l.code_on = show

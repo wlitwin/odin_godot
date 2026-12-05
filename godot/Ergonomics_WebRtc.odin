@@ -13,10 +13,10 @@ package godot
 // THEN install it as `multiplayer.multiplayer_peer`. These helpers collapse that into:
 //
 //     // host (becomes peer id 1), gets a ROOM CODE to share:
-//     gd.webrtc_host(self.owner, "wss://relay.example.com/rtc")
+//     gd.webrtc_host(self.owner, "wss://signaling.example.com/rtc")
 //     code := gd.webrtc_room_code(self.owner)   // "" until the server replies `created`
 //     // client joins that room code:
-//     gd.webrtc_join(self.owner, "wss://relay.example.com/rtc", "ABCD")
+//     gd.webrtc_join(self.owner, "wss://signaling.example.com/rtc", "ABCD")
 //     // ...then EVERY frame, pump the signaling socket until connected:
 //     gd.webrtc_poll(self.owner)
 //
@@ -26,7 +26,7 @@ package godot
 // only the transport setup differs.
 //
 // SIGNALING PROTOCOL (raw WebSocket, JSON text frames; server path `/rtc`). This matches the
-// production Elixir relay spec EXACTLY — adhere to field names / message types / id semantics:
+// production Elixir signaling server's spec EXACTLY — adhere to field names / message types / id semantics:
 //   client -> server:
 //     {"type":"create"}                                // make a room, become host (id 1)
 //     {"type":"create","room":"<CODE>"}                // ...reserving a code — honored when
@@ -61,7 +61,7 @@ package godot
 // they compile + run, but `WebRTCPeerConnection.initialize` fails unless godot-webrtc is
 // installed (out of scope). Prove + use them in the browser export.
 //
-// N-PEER scope: the room is a STAR — one host (peer 1) plus up to seven joiners (the relay
+// N-PEER scope: the room is a STAR — one host (peer 1) plus up to seven joiners (the signaling server
 // assigns ids 2, 3, … in join order and never reuses one). Each JOINER holds a single
 // connection (to the host); the HOST holds one per joiner. Godot's WebRTCMultiplayerPeer in
 // server mode relays client<->client game traffic through the host, so joiners never
@@ -118,8 +118,8 @@ _conn_alive :: proc "contextless" (c: ^Webrtc_Conn) -> bool {
     return gdext.object_get_instance_from_id(gdext.ObjectInstanceId(c.conn_id)) != nil
 }
 
-// Remote-connection slots per session: the relay's room cap (host + seven joiners), so the
-// host side can hold every joiner the relay will ever introduce.
+// Remote-connection slots per session: the signaling server's room cap (host + seven joiners),
+// so the host side can hold every joiner the signaling server will ever introduce.
 @(private = "file")
 _WEBRTC_MAX_REMOTES :: 8
 
@@ -144,7 +144,7 @@ Webrtc_Session :: struct {
     err:      Webrtc_Error,
     room_buf: [64]u8, // the room CODE (host: filled on `created`; client: the code it joins)
     room_len: int,
-    // Server-provided ICE config: the relay ships an `ice` array (STUN + an ephemeral-cred TURN
+    // Server-provided ICE config: the signaling server ships an `ice` array (STUN + an ephemeral-cred TURN
     // entry) in `created`/`joined`, which arrives BEFORE the `peer`-triggered connection setup.
     // We stash it here (as `{"iceServers":[...]}` JSON) and feed it to WebRTCPeerConnection.initialize;
     // when absent we fall back to the built-in STUN config (_ICE_CONFIG_JSON).
@@ -219,9 +219,9 @@ _conn_count :: proc "contextless" (s: ^Webrtc_Session) -> int {
 }
 
 // webrtc_host starts a WebRTC session as the HOST (peer id 1): it opens the signaling WebSocket
-// at `url` (e.g. "wss://relay.example.com/rtc"), sends `create`, and on `created` captures the
+// at `url` (e.g. "wss://signaling.example.com/rtc"), sends `create`, and on `created` captures the
 // ROOM CODE (read it back with `gd.webrtc_room_code(node)` to share with a friend). A non-empty
-// `room` RESERVES that code — the relay honors it when free and valid, else assigns fresh (host
+// `room` RESERVES that code — the signaling server honors it when free and valid, else assigns fresh (host
 // migration pre-arranges tomorrow's room this way, so survivors can reconnect to a code they already
 // know; webrtc_room_code always reports the code that actually opened). The handshake begins
 // when the joining peer appears. Returns false if a session slot / the MultiplayerAPI / the
@@ -374,7 +374,7 @@ webrtc_poll :: proc "contextless" (node: Node) {
         if s.is_host {
             _dset(&m, "type", _vstr("create"))
 
-            if s.room_len > 0 {     // a reservation rides along; the relay decides
+            if s.room_len > 0 {     // a reservation rides along; the signaling server decides
                 _dset(&m, "room", _vstr_odin(string(s.room_buf[:s.room_len])))
             }
         } else {
@@ -474,7 +474,7 @@ _handle_packet :: proc "contextless" (s: ^Webrtc_Session) {
     defer free_dictionary(d)
 
     tbuf: [32]u8
-    typ := _dget_str(&d, "type", tbuf[:])
+    typ := webrtc_message_string(&d, "type", tbuf[:])
 
     switch typ {
     case "created":
@@ -487,16 +487,16 @@ _handle_packet :: proc "contextless" (s: ^Webrtc_Session) {
     case "joined":
         _store_room(s, &d)
         _store_ice(s, &d)
-        s.my_id = _dget_int(&d, "id")
+        s.my_id = webrtc_message_int(&d, "id")
         _install_peer(s, false)
         s.state = .Waiting_Peer
 
     case "peer":
-        _setup_connection(s, _dget_int(&d, "id"))
+        _setup_connection(s, webrtc_message_int(&d, "id"))
 
     case "signal":
         // Route by SENDER: each remote has its own connection (the host holds several).
-        c := _conn_find(s, _dget_int(&d, "from"))
+        c := _conn_find(s, webrtc_message_int(&d, "from"))
 
         if c != nil {
             if !_conn_alive(c) {
@@ -504,7 +504,7 @@ _handle_packet :: proc "contextless" (s: ^Webrtc_Session) {
                 // straggler SDP/ICE frame has nowhere to land. Forget the slot.
                 c^ = Webrtc_Conn{}
             } else {
-                dv := _dget(&d, "data")
+                dv := webrtc_message_value(&d, "data")
                 defer variant_destroy(&dv)
 
                 if gdext.variant_get_type(cast(gdext.VariantPtr)&dv) == .Dictionary {
@@ -516,9 +516,9 @@ _handle_packet :: proc "contextless" (s: ^Webrtc_Session) {
         }
 
     case "peer_left":
-        // The relay broadcasts departures to the whole room. A client hearing about
+        // The signaling server broadcasts departures to the whole room. A client hearing about
         // ANOTHER joiner has no connection to it (star topology) — nothing to do.
-        id := _dget_int(&d, "id")
+        id := webrtc_message_int(&d, "id")
         c := _conn_find(s, id)
 
         if c == nil {
@@ -533,7 +533,7 @@ _handle_packet :: proc "contextless" (s: ^Webrtc_Session) {
         // handshake (nobody else will free THAT one). Everything post-connect is the
         // ENGINE's teardown to run — racing it is how the web host died mid-game
         // ("indirect call to null" through a freed connection). A LIVE connected
-        // link stays untouched entirely: a relay blip must not kill a healthy game
+        // link stays untouched entirely: a signaling blip must not kill a healthy game
         // (the engine notices real departures through the channel itself).
         pre := false
 
@@ -566,7 +566,7 @@ _handle_packet :: proc "contextless" (s: ^Webrtc_Session) {
 
     case "error":
         rbuf: [16]u8
-        reason := _dget_str(&d, "reason", rbuf[:])
+        reason := webrtc_message_string(&d, "reason", rbuf[:])
 
         switch reason {
         case "no_room":
@@ -611,7 +611,7 @@ _install_peer :: proc "contextless" (s: ^Webrtc_Session, server: bool) {
 
 @(private = "file")
 _store_room :: proc "contextless" (s: ^Webrtc_Session, d: ^Dictionary) {
-    rv := _dget(d, "room")
+    rv := webrtc_message_value(d, "room")
     defer variant_destroy(&rv)
     rs := variant_to_string(&rv)
     defer free_string(rs)
@@ -619,7 +619,7 @@ _store_room :: proc "contextless" (s: ^Webrtc_Session, d: ^Dictionary) {
 }
 
 // _store_ice captures the server-provided `ice` array (sent in created/joined) so it can be used
-// as the WebRTCPeerConnection iceServers. The relay mints per-peer ephemeral TURN creds (and a
+// as the WebRTCPeerConnection iceServers. The signaling server mints per-peer ephemeral TURN creds (and a
 // STUN entry); the array arrives BEFORE the peer-triggered _setup_connection, so we stash it as a
 // `{"iceServers":[...]}` JSON config string here and re-parse it at initialize time. Absent or
 // malformed `ice` ⇒ have_ice stays false and we fall back to the built-in STUN config.
@@ -629,7 +629,7 @@ _store_ice :: proc "contextless" (s: ^Webrtc_Session, d: ^Dictionary) {
         return
     }
 
-    iv := _dget(d, "ice")
+    iv := webrtc_message_value(d, "ice")
 
     if gdext.variant_get_type(cast(gdext.VariantPtr)&iv) != .Array {
         variant_destroy(&iv)
@@ -654,22 +654,22 @@ _store_ice :: proc "contextless" (s: ^Webrtc_Session, d: ^Dictionary) {
 @(private = "file")
 _apply_signal :: proc "contextless" (c: ^Webrtc_Conn, dd: ^Dictionary) {
     if _dhas(dd, "sdp") {
-        tv := _dget(dd, "sdp_type")
+        tv := webrtc_message_value(dd, "sdp_type")
         defer variant_destroy(&tv)
         t := variant_to_string(&tv)
         defer free_string(t)
-        sv := _dget(dd, "sdp")
+        sv := webrtc_message_value(dd, "sdp")
         defer variant_destroy(&sv)
         sdp := variant_to_string(&sv)
         defer free_string(sdp)
         web_rtc_peer_connection_set_remote_description(c.conn, t, sdp)
     } else if _dhas(dd, "name") {
-        mv := _dget(dd, "media")
+        mv := webrtc_message_value(dd, "media")
         defer variant_destroy(&mv)
         media := variant_to_string(&mv)
         defer free_string(media)
-        idx := _dget_int(dd, "index")
-        nv := _dget(dd, "name")
+        idx := webrtc_message_int(dd, "index")
+        nv := webrtc_message_value(dd, "name")
         defer variant_destroy(&nv)
         name := variant_to_string(&nv)
         defer free_string(name)
@@ -687,14 +687,14 @@ _setup_connection :: proc "contextless" (s: ^Webrtc_Session, remote_id: int) {
 
     if c == nil {
         return
-    } // more remotes than slots; the relay's room cap sits below this
+    } // more remotes than slots; the signaling server's room cap sits below this
 
     conn := new_web_rtc_peer_connection()
 
-    // Configure ICE servers. Prefer the relay's server-provided `ice` array (captured on
+    // Configure ICE servers. Prefer the signaling server's `ice` array (captured on
     // created/joined into ice_buf) — it carries the ephemeral-cred TURN entry needed for
-    // cross-NAT relaying. Fall back to the built-in STUN config when the relay sent none (e.g.
-    // LAN / a relay with no TURN secret). Built by parsing JSON so the nested iceServers/urls
+    // cross-NAT relaying. Fall back to the built-in STUN config when the signaling server sent none (e.g.
+    // LAN / a signaling server with no TURN secret). Built by parsing JSON so the nested iceServers/urls
     // arrays need no hand-rolled Array construction.
     ice_js := s.have_ice ? new_string_odin(string(s.ice_buf[:s.ice_len])) : new_string_cstring(_ICE_CONFIG_JSON)
     defer free_string(ice_js)
@@ -873,8 +873,8 @@ _send_signal :: proc "contextless" (s: ^Webrtc_Session, to: int, data: ^Dictiona
 // Ownership convention: the _vstr*/_vint builders return a Variant OWNED BY THE CALLER (the
 // intermediate Godot String is freed inside — the Variant constructor takes its own
 // reference). `_dset` CONSUMES its `val` Variant (dictionary_set stores a copy, so _dset
-// destroys both the key and the value temporaries); `_dget` returns a Variant the caller must
-// destroy.
+// destroys both the key and the value temporaries); `webrtc_message_value` returns a Variant
+// the caller must destroy.
 
 // _send_json stringifies a Dictionary via Godot's JSON and sends it as one text frame.
 // `d` is not consumed.
@@ -925,12 +925,48 @@ _dset :: proc "contextless" (d: ^Dictionary, key: cstring, val: Variant) {
     dictionary_set(d, k, val)
 }
 
-// _dget returns the value Variant OWNED BY THE CALLER (destroy with variant_destroy).
-@(private = "file")
-_dget :: proc "contextless" (d: ^Dictionary, key: cstring) -> Variant {
+// ---- reading signaling messages ---------------------------------------------------------------
+//
+// A signaling message is a JSON object parsed into a Dictionary. These readers serve every
+// client of the signaling protocol: the WebRTC session above and Kit's native join codes
+// (kit/netgd/code.odin).
+
+// webrtc_message_value returns the value under `key`, OWNED BY THE CALLER (destroy with
+// variant_destroy); a missing key gives a nil Variant.
+webrtc_message_value :: proc "contextless" (d: ^Dictionary, key: cstring) -> Variant {
     k := _vstr(key)
     defer variant_destroy(&k)
     return dictionary_get(d, k, Variant{})
+}
+
+// webrtc_message_int returns the value under `key` as an integer (0 when missing).
+webrtc_message_int :: proc "contextless" (d: ^Dictionary, key: cstring) -> int {
+    v := webrtc_message_value(d, key)
+    defer variant_destroy(&v)
+    return int(variant_to_int(&v))
+}
+
+// webrtc_message_string copies the value under `key`, as text, into `buf` and returns it
+// ("" when missing; cut to len(buf) bytes). The result is valid while `buf` lives.
+webrtc_message_string :: proc "contextless" (d: ^Dictionary, key: cstring, buf: []u8) -> string {
+    v := webrtc_message_value(d, key)
+    defer variant_destroy(&v)
+    s := variant_to_string(&v)
+    defer free_string(s)
+    return _str_to_buf(s, buf)
+}
+
+// webrtc_message_dictionary returns the object under `key`, OWNED BY THE CALLER (free with
+// free_dictionary), or ok = false when the value is missing or not an object.
+webrtc_message_dictionary :: proc "contextless" (d: ^Dictionary, key: cstring) -> (Dictionary, bool) {
+    v := webrtc_message_value(d, key)
+    defer variant_destroy(&v)
+
+    if gdext.variant_get_type(cast(gdext.VariantPtr)&v) != .Dictionary {
+        return {}, false
+    }
+
+    return variant_to_dictionary(&v), true
 }
 
 @(private = "file")
@@ -938,22 +974,6 @@ _dhas :: proc "contextless" (d: ^Dictionary, key: cstring) -> bool {
     k := _vstr(key)
     defer variant_destroy(&k)
     return bool(dictionary_has(d, k))
-}
-
-@(private = "file")
-_dget_int :: proc "contextless" (d: ^Dictionary, key: cstring) -> int {
-    v := _dget(d, key)
-    defer variant_destroy(&v)
-    return int(variant_to_int(&v))
-}
-
-@(private = "file")
-_dget_str :: proc "contextless" (d: ^Dictionary, key: cstring, buf: []u8) -> string {
-    v := _dget(d, key)
-    defer variant_destroy(&v)
-    s := variant_to_string(&v)
-    defer free_string(s)
-    return _str_to_buf(s, buf)
 }
 
 // _str_to_buf copies a Godot String's UTF-8 bytes into `buf` and returns it as an Odin string

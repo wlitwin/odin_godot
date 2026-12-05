@@ -2,6 +2,8 @@
 import { WebSocketServer, WebSocket } from 'ws';
 import { randomBytes } from 'node:crypto';
 const port = Number(process.argv[2] || 9080);
+// Peers one room holds; a smaller room lets a check see the `full` refusal.
+const roomPeers = Number(process.argv[3] || 16);
 const wss = new WebSocketServer({ host: '127.0.0.1', port, maxPayload: 32768 });
 const rooms = new Map();
 const send = (ws, data) => { if (ws.readyState === WebSocket.OPEN && ws.bufferedAmount < 131072) ws.send(JSON.stringify(data)); };
@@ -33,7 +35,7 @@ wss.on('connection', ws => {
         room = rooms.get(msg.room);
       }
       if (!room) { send(ws, { type: 'error', reason: 'no_room' }); return; }
-      if (room.peers.size >= 16 || room.next > 2147483647) { send(ws, { type: 'error', reason: 'full' }); return; }
+      if (room.peers.size >= roomPeers || room.next > 2147483647) { send(ws, { type: 'error', reason: 'full' }); return; }
       ws.room = room; ws.id = room.next++;
       send(ws, { type: msg.type === 'create' ? 'created' : 'joined', room: room.code, id: ws.id });
       // Full mesh: each socket receives authenticated numeric identities before

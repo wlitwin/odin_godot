@@ -16,7 +16,7 @@ focus frame and human typing cadence. Saved screenshots document the 1280×720
 widgets. Clipboard contents are restored and never included in reports.
 
 Set `N1_EXTRA_QUERY` to add launch query parameters to every actor, for example
-`N1_EXTRA_QUERY='latency=50&jitter=5&loss=100'` for a simulated 100 ms round
+`N1_EXTRA_QUERY='latency=50&jitter=5&loss=1'` for a simulated 100 ms round
 trip with jitter and 1% unreliable loss (each page delays what it receives).
 
 Set `N1_SAME_BROWSER=1` to use two ordinary tabs in one default browser context

@@ -48,8 +48,8 @@ func copy_link(watch: bool) -> void:
 		$Note.text = "Room is opening…"
 		return
 	var current: String = str(JavaScriptBridge.eval("location.href", true))
-	var relay: String = str(JavaScriptBridge.eval("new URLSearchParams(location.search).get('url') || 'ws://127.0.0.1:9080/rtc'", true))
-	var url := current.split("?")[0].get_base_dir() + "/lobby.html?role=" + ("watch" if watch else "join") + "&room=" + code.uri_encode() + "&url=" + relay.uri_encode()
+	var signaling: String = str(JavaScriptBridge.eval("new URLSearchParams(location.search).get('signaling') || 'ws://127.0.0.1:9080/rtc'", true))
+	var url := current.split("?")[0].get_base_dir() + "/lobby.html?role=" + ("watch" if watch else "join") + "&room=" + code.uri_encode() + "&signaling=" + signaling.uri_encode()
 	if not watch and str(JavaScriptBridge.eval("new URLSearchParams(location.search).get('stage') || ''", true)) == "resume": url += "&resume=1"
 	if not watch: url += "&live_rejoin=1"
 	if str(JavaScriptBridge.eval("new URLSearchParams(location.search).get('auth') || '0'", true)) == "1": url += "&auth=1"

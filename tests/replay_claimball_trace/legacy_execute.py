@@ -8,7 +8,7 @@ a=s.index('if [[ "${REPLAY_PREBUILT:-0}"');b=s.index('export RCB_PORT=',a)
 s=s[:a]+'''case "$(uname -s)" in Darwin) ext=dylib;;Linux) ext=so;;*) exit 1;;esac
 export ODIN_SCRIPTS_DLL="$PROJ/bin/libodinscripts.$ext"
 '''+s[b:];(out/'runner.sh').write_text(s)
-env=os.environ.copy();env.update(ODIN_GODOT_ROOT=str(overlay),REPLAY_KEEP_LOGS='1',RCB_PERSIST='0',RCB_CONTEST='1',RCB_TEST_GOALS='3',RCB_REQUIRE_FAULTS='1',RCB_JITTER='20',RCB_LOSS='1000',RCB_DUPLICATE='1000',RCB_TRACE=str(out/'logs/observer.trace'))
+env=os.environ.copy();env.update(ODIN_GODOT_ROOT=str(overlay),REPLAY_KEEP_LOGS='1',RCB_PERSIST='0',RCB_CONTEST='1',RCB_TEST_GOALS='3',RCB_REQUIRE_FAULTS='1',RCB_JITTER='20',RCB_LOSS='10',RCB_DUPLICATE='10',RCB_TRACE=str(out/'logs/observer.trace'))
 with (out/'run.log').open('w') as log:r=subprocess.run(['bash',str(out/'runner.sh')],env=env,stdout=log,stderr=subprocess.STDOUT)
 (out/'builds.json').write_text(json.dumps({p.name:sha(p) for p in (project/'bin').glob('*.dylib')},indent=2)+'\n')
 print('LEGACY_CLAIMBALL_FAULT',label,r.returncode);sys.exit(r.returncode)

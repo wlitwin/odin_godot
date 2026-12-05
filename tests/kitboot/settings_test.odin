@@ -80,7 +80,7 @@ settings_fill_what_the_code_leaves_unset :: proc(t: ^testing.T) {
     testing.expect_value(t, opts.min_players, 3)
     testing.expect_value(t, opts.port, 5000)
     testing.expect_value(t, opts.address, "10.0.0.2")
-    testing.expect_value(t, opts.relay, "")
+    testing.expect_value(t, opts.signaling, "")
     testing.expect_value(t, opts.max_fps, 60)
     testing.expect(t, opts.keep_vsync, "the scene's Keep V-Sync applies")
     testing.expect(t, opts.lobby_scene == fake_lobby(), "the scene's lobby slot is lent to Options")

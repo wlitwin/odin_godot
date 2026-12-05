@@ -53,7 +53,7 @@ try:
         proxy = Forward(creator_listen_port); forwards.append(proxy); creator_port = proxy.port
     server = spawn('service', build / 'service', {'DUEL_SERVICE_PORT': str(service_port), 'DUEL_SERVICE_LOCAL': '0', 'DUEL_SERVICE_CERT': str(out / 'cert.pem'), 'DUEL_SERVICE_KEY': str(out / 'key.pem'), 'DUEL_SERVICE_DB': str(out / 'rooms.sqlite3'), 'DUEL_SERVICE_CREATE': '1', 'DUEL_SERVICE_STOP_FILE': str(out / 'stop')})
     wait(lambda: 'REPLAY_DUEL_SERVICE_READY' in text('service'), 'TLS service')
-    common = {'RDP_SERVICE': f'wss://127.0.0.1:{service_port}', 'RDP_CA': str(out / 'cert.pem'), 'RDP_LOCAL': '0', 'RDP_TEST': '1', 'RDP_UNTIL': '600', 'RDP_LIVE_REJOIN': '1', 'RDP_LATENCY': '100', 'RDP_JITTER': '15', 'RDP_LOSS': '500', 'RDP_DUPLICATE': '500', 'RDP_ADDRESS': '127.0.0.1'}
+    common = {'RDP_SERVICE': f'wss://127.0.0.1:{service_port}', 'RDP_CA': str(out / 'cert.pem'), 'RDP_LOCAL': '0', 'RDP_TEST': '1', 'RDP_UNTIL': '600', 'RDP_LIVE_REJOIN': '1', 'RDP_LATENCY': '100', 'RDP_JITTER': '15', 'RDP_LOSS': '5', 'RDP_DUPLICATE': '5', 'RDP_ADDRESS': '127.0.0.1'}
     if mode == 'outage': common['RDP_UNTIL'] = '1200'
     creator_env = common | {'RDP_ROLE': 'host', 'RDP_PARTY': 'create', 'RDP_PORT': str(creator_port), 'RDP_ROOMS_DB': str(out / 'creator.sqlite3'), 'RDP_ARCHIVE': str(out / 'creator.rply'), 'RDP_STAGE': 'save' if mode == 'creator' else '', 'RDP_INVITE_FILE': str(out / 'invitation')}
     if forwarded: creator_env.update(RDP_BIND_ADDRESS='127.0.0.1', RDP_BIND_PORT=str(creator_listen_port))

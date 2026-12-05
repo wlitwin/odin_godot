@@ -175,9 +175,11 @@ replay_cave_connect :: proc(self: ^ReplayCave, role: launch.Role, resume: bool) 
     opts.role, _ = rgd.session_role(role)
     port :=
         self.menu_launch ? int(gd.range_get_value(self.lobby_port)) : launch.setting_int(CAVE_ENV, "port", CAVE_PORT)
-    latency := launch.setting_int(CAVE_ENV, "latency", 0)
+    // REPLAY_CAVE_LATENCY and _JITTER in milliseconds, _LOSS and _DUPLICATE in
+    // percent (rgd.settings_link).
+    opts = rgd.settings_link(opts, CAVE_ENV)
 
-    if port < 1 || port > 65535 || latency < 0 || latency > 10000 {
+    if port < 1 || port > 65535 || opts.latency_ms > 10000 || opts.jitter_ms > 10000 {
         gd.print("REPLAY_CAVE_FAIL configuration")
         return
     }
@@ -218,17 +220,6 @@ replay_cave_connect :: proc(self: ^ReplayCave, role: launch.Role, resume: bool) 
         }
     }
 
-    opts.latency_ms = u32(latency)
-    jit := launch.setting_int(CAVE_ENV, "jitter", 0)
-    loss := launch.setting_int(CAVE_ENV, "loss", 0)
-    duplicate := launch.setting_int(CAVE_ENV, "duplicate", 0)
-
-    if jit < 0 || jit > 10000 || loss < 0 || loss > 10000 || duplicate < 0 || duplicate > 10000 {
-        gd.print("REPLAY_CAVE_FAIL faults")
-        return
-    }
-
-    opts.jitter_ms, opts.loss_permyriad, opts.duplicate_permyriad = u32(jit), u32(loss), u32(duplicate)
     opts.replication.accept_checkpoints = launch.setting_int(CAVE_ENV, "backup", 0) == 1
     opts.network.hz, opts.network.lead, opts.network.snapshot_every = game.HZ, 4, 1
     opts.network.content = game.CONTENT

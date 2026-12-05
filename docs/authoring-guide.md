@@ -1219,7 +1219,7 @@ player_chat :: proc(self: ^Player, msg: gd.String) {
 ENet, and exchanges `@(gd_rpc)` calls in both directions. It checks that each
 call executes on the other peer with the correct `get_remote_sender_id()`.
 
-Launch parameters select an instance's role, relay, or room. Launch scripts
+Launch parameters select an instance's role, signaling server, or room. Launch scripts
 and the integration harness use environment variables, the editor's
 [Customize Run Instances](workflow.md#running-several-instances) dialog passes
 command-line arguments, and a browser instance can read the page URL's query

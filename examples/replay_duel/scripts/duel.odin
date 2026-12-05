@@ -149,7 +149,7 @@ duel_start :: proc(self: ^ReplayDuel) {
     base: tr.Transport
 
     when gd.IS_WEB {
-        url, room := launch.setting(DUEL_ENV, "url", "ws://127.0.0.1:9080/rtc"), launch.setting(DUEL_ENV, "room")
+        url, room := launch.setting(DUEL_ENV, "signaling", "ws://127.0.0.1:9080/rtc"), launch.setting(DUEL_ENV, "room")
         config, valid := duel_admission_open(self, url)
 
         if !valid {
@@ -196,19 +196,15 @@ duel_start :: proc(self: ^ReplayDuel) {
         }
     }
 
-    if !tr.delay_init(&self.delay, base, u32(launch.setting_int(DUEL_ENV, "latency", 0))) {
+    link := duel_link()
+
+    if !tr.delay_init(&self.delay, base, link.latency_ms) {
         tr.close(&base)
         duel_fail(self, "delay")
         return
     }
 
-    tr.delay_faults(
-        &self.delay,
-        u32(launch.setting_int(DUEL_ENV, "jitter", 0)),
-        u32(launch.setting_int(DUEL_ENV, "loss", 0)),
-        u32(launch.setting_int(DUEL_ENV, "duplicate", 0)),
-        42,
-    )
+    tr.delay_faults(&self.delay, link.jitter_ms, link.loss_permyriad, link.duplicate_permyriad, 42)
     self.wire = tr.delay_transport(&self.delay)
 
     if !self.spectator && self.watch_enabled && (self.listening || self.watch_failover) {
@@ -218,7 +214,7 @@ duel_start :: proc(self: ^ReplayDuel) {
             if !transportgd.rtc_open(
                 &self.watch_rtc,
                 {
-                    url = launch.setting(DUEL_ENV, "url", "ws://127.0.0.1:9080/rtc"),
+                    url = launch.setting(DUEL_ENV, "signaling", "ws://127.0.0.1:9080/rtc"),
                     host = true,
                     ice_json = launch.setting(DUEL_ENV, "ice"),
                 },
@@ -242,19 +238,13 @@ duel_start :: proc(self: ^ReplayDuel) {
             watch_base = transportgd.enet_transport(&self.watch_enet)
         }
 
-        if !tr.delay_init(&self.watch_delay, watch_base, u32(launch.setting_int(DUEL_ENV, "latency", 0))) {
+        if !tr.delay_init(&self.watch_delay, watch_base, link.latency_ms) {
             tr.close(&watch_base)
             duel_fail(self, "spectator delay")
             return
         }
 
-        tr.delay_faults(
-            &self.watch_delay,
-            u32(launch.setting_int(DUEL_ENV, "jitter", 0)),
-            u32(launch.setting_int(DUEL_ENV, "loss", 0)),
-            u32(launch.setting_int(DUEL_ENV, "duplicate", 0)),
-            77,
-        )
+        tr.delay_faults(&self.watch_delay, link.jitter_ms, link.loss_permyriad, link.duplicate_permyriad, 77)
         self.watch_wire = tr.delay_transport(&self.watch_delay)
     }
 

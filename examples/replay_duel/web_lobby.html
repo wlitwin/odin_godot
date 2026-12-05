@@ -11,7 +11,7 @@
 <label>Match invitation<input id="invite" autocomplete="off"></label>
 <div class="row"><button id="party-create">Create match</button><button id="party-join">Join match</button><button id="party-rejoin">Rejoin recent</button></div><small id="party-note"></small></section>
 <h2>Direct demo and supplied credentials</h2>
-<label>Signaling server<input id="relay" type="url" required></label>
+<label>Signaling server<input id="signaling" type="url" required></label>
 <label>Participant credential (authenticated matches)<input id="credential" type="file" accept=".json"></label><small id="credential-note">Use the personal file issued by your match provider.</small>
 <label>Participant archive (optional)<input id="archive" type="file" accept=".rply"></label><small id="archive-note">To rejoin a match that is still open, import the file you downloaded with Save &amp; pause. To restart a closed match, both players need compatible participant files.</small>
 <button id="host">Create a match</button>
@@ -19,8 +19,8 @@
 <p><small>This local demo connects two trusted players directly. Use Save &amp; pause before closing a player tab. Keep the match creator’s tab open for live rejoin.</small></p>
 <script src="web_archive.js"></script>
 <script>
-const relay=document.querySelector('#relay'),room=document.querySelector('#room');
-relay.value=new URLSearchParams(location.search).get('url')||`ws://${location.hostname}:9080/rtc`;
+const signaling=document.querySelector('#signaling'),room=document.querySelector('#room');
+signaling.value=new URLSearchParams(location.search).get('signaling')||`ws://${location.hostname}:9080/rtc`;
 const query=new URLSearchParams(location.search),requiresArchive=query.get('resume')==='1';
 const service=document.querySelector('#service'),invite=document.querySelector('#invite'),local=document.querySelector('#local');
 service.value=query.get('service')||'';invite.value=query.get('invite')||'';local.checked=query.get('local')==='1';
@@ -33,7 +33,7 @@ if(replayDuelCredentialLoad())credentialNote.textContent='Participant credential
 document.querySelector('#credential').onchange=async e=>{credentialBusy=true;credentialFailed=true;try{await replayDuelCredentialImport(e.target.files[0]);credentialFailed=false;watchOption.disabled=true;credentialNote.textContent='Participant credential imported';}catch(error){credentialNote.textContent=String(error);}finally{credentialBusy=false;}};
 
 document.querySelector("#archive").onchange=async e=>{archiveReady=false;archiveBusy=true;try {await replayDuelUpload(e.target.files[0]);archiveReady=true;document.querySelector("#archive-note").textContent="Participant file imported";} catch(error){document.querySelector("#archive-note").textContent=String(error);} finally{archiveBusy=false;}};
-function enter(role){const credential=replayDuelCredentialLoad();if(credentialBusy||credentialFailed)return;if(role==='watch'&&(credential||query.get('auth')==='1')){credentialNote.textContent='This admission profile supports players only.';return;}if(query.get('auth')==='1'&&!credential){credentialNote.textContent='Import your participant credential to join this match.';return;}if(credential&&role!=='watch'&&credential.member!==(role==='host'?1:2)){credentialNote.textContent='This credential belongs to the other player role.';return;}if(requiresArchive&&!archiveReady){document.querySelector("#archive-note").textContent="Choose your participant file to resume.";return;}if(!relay.reportValidity()||archiveBusy||(!archiveReady&&document.querySelector("#archive").files.length))return;const target=new URL('index.html',location.href);target.search=new URLSearchParams({role,url:relay.value,room:room.value.trim(),watch:credential?'0':'1',live_rejoin:'1',auth:credential?'1':'0',stage:archiveReady?'resume':''});location.href=target;}
+function enter(role){const credential=replayDuelCredentialLoad();if(credentialBusy||credentialFailed)return;if(role==='watch'&&(credential||query.get('auth')==='1')){credentialNote.textContent='This admission profile supports players only.';return;}if(query.get('auth')==='1'&&!credential){credentialNote.textContent='Import your participant credential to join this match.';return;}if(credential&&role!=='watch'&&credential.member!==(role==='host'?1:2)){credentialNote.textContent='This credential belongs to the other player role.';return;}if(requiresArchive&&!archiveReady){document.querySelector("#archive-note").textContent="Choose your participant file to resume.";return;}if(!signaling.reportValidity()||archiveBusy||(!archiveReady&&document.querySelector("#archive").files.length))return;const target=new URL('index.html',location.href);target.search=new URLSearchParams({role,signaling:signaling.value,room:room.value.trim(),watch:credential?'0':'1',live_rejoin:'1',auth:credential?'1':'0',stage:archiveReady?'resume':''});location.href=target;}
 document.querySelector('#host').onclick=()=>enter('host');
 document.querySelector('#join').onsubmit=e=>{e.preventDefault();enter(document.querySelector('#role').value);};
 function enterParty(party){

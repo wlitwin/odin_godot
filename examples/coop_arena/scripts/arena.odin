@@ -67,7 +67,7 @@ when IS_WEB {
 
 // LOBBY_CONNECT_TIMEOUT bounds a WINDOWED (interactive) connect attempt. If "Connecting…/Joining…"
 // runs this long with no peer/connection, the lobby treats it as a failure and RESETS to the
-// connectable start screen (so a dead room code or an unreachable relay can't hang forever). The
+// connectable start screen (so a dead room code or an unreachable signaling server can't hang forever). The
 // headless scripted sessions keep CONNECT_TIMEOUT (they quit on failure for the test harness).
 LOBBY_CONNECT_TIMEOUT :: f64(18)
 
@@ -292,7 +292,7 @@ arena_game_ready :: proc(self: ^ArenaGame) {
         }
 
         when IS_WEB {
-            if u := gd.web_query("url"); u != "" {
+            if u := gd.web_query("signaling"); u != "" {
                 self.url = u
             }
 
@@ -310,9 +310,9 @@ arena_game_ready :: proc(self: ^ArenaGame) {
         self.headless = false
 
         when IS_WEB {
-            if u := gd.web_query("url"); u != "" {
+            if u := gd.web_query("signaling"); u != "" {
                 self.url = u
-            } // let a deploy pin the relay via ?url=
+            } // let a deploy pin the signaling server via ?signaling=
         }
 
         if self.start_screen != nil {
@@ -447,7 +447,7 @@ arena_game_process :: proc(self: ^ArenaGame, delta: f64) {
 
             // The connect TIMEOUT only fires while we're still trying to reach the other side. A HOST
             // that successfully opened its room (web: got a room code; native: ENet bound) is healthily
-            // WAITING for a friend and must NOT reset — only a stuck joiner / unreachable relay does.
+            // WAITING for a friend and must NOT reset — only a stuck joiner / unreachable signaling server does.
             waiting_ok := false
 
             when IS_WEB {

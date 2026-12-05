@@ -310,8 +310,16 @@ rtc_signal_message :: proc(r: ^Rtc, d: ^gd.Dictionary) {
             r.initial_retry = true
             gd.web_socket_peer_close(r.ws, 1000, gd.string_empty())
             r.retry_at = rtc_clock(nil) + 500
+        } else if r.config.authorize != nil {
+            // An authenticated room service refuses a grant it does not
+            // accept with these reasons too.
+            r.error = .Authentication
+        } else if reason == "no_room" {
+            r.error = .No_Room
+        } else if reason == "full" {
+            r.error = .Full
         } else {
-            r.error = r.config.authorize != nil ? .Authentication : .Signaling
+            r.error = .Signaling
         }
     case:
         r.error = .Protocol

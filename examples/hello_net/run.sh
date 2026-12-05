@@ -101,32 +101,32 @@ two_windows() {
 }
 
 # JOIN BY CODE: the same two windows, but the guest joins with the host's
-# four-letter code instead of an address. The relay (the same signaling server
-# the browser build uses, in native room mode) answers with the host's endpoint
-# and the join proceeds as plain ENet. Both windows get the relay through the
-# HELLO_RELAY launch setting and the guest gets the code through HELLO_CODE,
-# the same value a player would type into the lobby's code field. Needs node
-# for the relay; skipped without it.
+# four-letter code instead of an address. The signaling server (the one the
+# browser build uses, in native room mode) answers with the host's endpoint
+# and the join proceeds as plain ENet. Both windows get the signaling server
+# through the HELLO_SIGNALING launch setting and the guest gets the code
+# through HELLO_CODE, the same value a player would type into the lobby's code
+# field. Needs node for the signaling server; skipped without it.
 join_by_code() {
 	local port="$1"
 	local sigport=$((port + 7))
 	node "$ROOT/tests/webrtc/signal_server.mjs" "$sigport" >"$HARNESS_LOGS/signal.log" 2>&1 &
 	local sigpid=$!
-	harness_ready "$HARNESS_LOGS/signal.log" "signal: listening" 10 "$sigpid" || { kill "$sigpid" 2>/dev/null; echo "  the relay never listened"; return 1; }
-	local relay="ws://127.0.0.1:$sigport/rtc"
+	harness_ready "$HARNESS_LOGS/signal.log" "signal: listening" 10 "$sigpid" || { kill "$sigpid" 2>/dev/null; echo "  the signaling server never listened"; return 1; }
+	local signaling="ws://127.0.0.1:$sigport/rtc"
 	local hlog="$HARNESS_LOGS/chost.log" glog="$HARNESS_LOGS/cguest.log"
 	: >"$hlog"; : >"$glog"
 	local hp gp code
-	hp=$(harness_launch host "$hlog" HELLO_ROLE=host HELLO_PORT="$port" HELLO_RELAY="$relay" HELLO_LATENCY=120)
+	hp=$(harness_launch host "$hlog" HELLO_ROLE=host HELLO_PORT="$port" HELLO_SIGNALING="$signaling" HELLO_LATENCY=120)
 	if ! harness_ready "$hlog" "HELLO_CODE room=" 15 "$hp"; then
 		kill "$sigpid" 2>/dev/null
 		echo "  the code never minted"; return 1
 	fi
 	code=$(grep -m1 -oE "HELLO_CODE room=[A-Z0-9]+" "$hlog" | cut -d= -f2)
 	# The guest's address setting is a reserved, unroutable one (TEST-NET-1)
-	# and it has no port setting, so seating at all proves the relay resolved
+	# and it has no port setting, so seating at all proves the signaling server resolved
 	# the code to the host's real endpoint.
-	gp=$(harness_launch guest "$glog" HELLO_ROLE=join HELLO_CODE="$code" HELLO_RELAY="$relay" HELLO_ADDRESS=192.0.2.1 HELLO_LATENCY=120 HELLO_TOKEN=hello-code-guest)
+	gp=$(harness_launch guest "$glog" HELLO_ROLE=join HELLO_CODE="$code" HELLO_SIGNALING="$signaling" HELLO_ADDRESS=192.0.2.1 HELLO_LATENCY=120 HELLO_TOKEN=hello-code-guest)
 	harness_wait_all 45 "$hp" "$gp"
 	kill "$sigpid" 2>/dev/null
 
@@ -324,6 +324,6 @@ harness_act "session autoload" 1 session_autoload || exit 1
 if command -v node >/dev/null 2>&1; then
 	harness_act "join by code" 1 join_by_code || exit 1
 else
-	echo "  (join-by-code act skipped: no node for the relay)"
+	echo "  (join-by-code act skipped: no node for the signaling server)"
 fi
 harness_verdict HELLO_NET

@@ -1261,7 +1261,7 @@ runtime_create :: proc(node: gd.Node, role: Role, generation: u32 = 1, rejoin: R
         empty_send_probe(rt, "before")
     }
 
-    ng.wire_set_latency(&rt.wire, impairment.latency_ms, impairment.jitter_ms, impairment.loss_percent)
+    ng.wire_set_latency(&rt.wire, impairment.latency_ms, impairment.jitter_ms, f64(impairment.loss_percent))
     runtime_log(
         rt,
         "{\"event\":\"BOOT\",\"framework\":\"kit\",\"role\":\"%s\",\"opened\":%v,\"initial\":%d,\"seed\":%d}\n",

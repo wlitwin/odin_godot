@@ -1259,14 +1259,14 @@ wire_peer_left :: proc(wire: ^Session_Wire, peer: ksess.Peer_Id) -> Wire_Error {
 
 // Inject one-way receive latency (milliseconds; 0 disables), plus optional
 // JITTER (extra uniform [0, jitter_ms) per packet — delays vary, order is
-// preserved) and LOSS (percent: stream batches drop outright — last-value
-// semantics absorb it — while reliable traffic pays a retransmit's worth of
-// extra delay, because this layer may never break ordered-reliable
-// delivery). The toolkit's own acid tests run at 120ms so predictions are
-// proven to bite instantly while confirms measurably ride the slow wire;
-// jitter and loss are how you prove your game FEELS right on a bad link,
-// not just a slow one. Test your game the same way — kit/boot reads
-// <ENV>_LATENCY / <ENV>_JITTER / <ENV>_LOSS for you.
+// preserved) and LOSS (percent, decimals allowed: stream batches drop
+// outright — last-value semantics absorb it — while reliable traffic pays a
+// retransmit's worth of extra delay, because this layer may never break
+// ordered-reliable delivery). Kit's own integration tests run at 120ms so
+// predictions are proven to bite instantly while confirms measurably ride the
+// slow wire; jitter and loss are how you prove your game FEELS right on a bad
+// link, not just a slow one. Test your game the same way — kit/boot reads
+// <ENV>_LATENCY / <ENV>_JITTER / <ENV>_LOSS for you (launch.link).
 // `burst` clusters the loss: the mean lost-RUN length in packets, at the same
 // average rate — 1 (the default) keeps independent per-packet losses; 4 means
 // losses arrive as ~4-packet bursts with long clean stretches between, the
@@ -1276,14 +1276,21 @@ wire_peer_left :: proc(wire: ^Session_Wire, peer: ksess.Peer_Id) -> Wire_Error {
 // `bandwidth_bps` caps the modeled downlink in BYTES/s (0 = infinite), one
 // shared pipe for all senders; past it, packets queue and delay GROWS
 // (bufferbloat), which is what a narrow link really does before it drops.
-wire_set_latency :: proc(wire: ^Session_Wire, ms: int, jitter_ms := 0, loss_pct := 0, burst := 1, bandwidth_bps := 0) {
+wire_set_latency :: proc(
+    wire: ^Session_Wire,
+    ms: int,
+    jitter_ms := 0,
+    loss_pct: f64 = 0,
+    burst := 1,
+    bandwidth_bps := 0,
+) {
     if wire_access(wire, bg.EXECUTE) != .Ok {
         return
     }
 
     wire.latency = f64(ms) / 1000.0
     wire.jitter = f64(jitter_ms) / 1000.0
-    wire.loss = clamp(f64(loss_pct) / 100.0, 0, 0.95)
+    wire.loss = clamp(loss_pct / 100.0, 0, 0.95)
     wire.burst = f64(max(burst, 1))
     wire.bandwidth = max(bandwidth_bps, 0)
 }
@@ -1549,27 +1556,27 @@ begin_join :: proc(wire: ^Session_Wire, addr: string, port: int, token: u64, nam
 
 // ---- the same two buttons, WebRTC flavor -----------------------------------------------
 //
-// Browser co-op pairs through a ROOM CODE brokered by a signaling relay
+// Browser co-op pairs through a ROOM CODE brokered by a signaling server
 // instead of an address the joiner already knows — and the code is ASSIGNED
-// by the relay after the host connects, so it arrives async (read it back
+// by the signaling server after the host connects, so it arrives async (read it back
 // with gd.webrtc_room_code once web_poll has pumped the handshake). The
 // session layer neither knows nor cares: once the data channel installs the
 // multiplayer peer, everything above these calls is the ENet path verbatim.
 
-// Host a room on the relay at `url` and start the session AT ONCE —
+// Host a room on the signaling server at `url` and start the session AT ONCE —
 // authoritative from the first tick; peers drop in when their channel comes
 // up. `token` is the host's reconnect identity, exactly as in begin_host.
 begin_host_web :: proc(wire: ^Session_Wire, url: string, name: string, token: u64 = 0, room := "") -> bool {
     return transport_host(wire, &WEBRTC, {addr = url, room = room}, name, token)
 }
 
-// Join `room` (the code the host shared) through the relay at `url`.
+// Join `room` (the code the host shared) through the signaling server at `url`.
 begin_join_web :: proc(wire: ^Session_Wire, url: string, room: string, token: u64, name: string) -> bool {
     return transport_join(wire, &WEBRTC, {addr = url, room = room}, name, token)
 }
 
 // Pump the signaling handshake — every frame while a web session lives (the
-// data channel itself is engine-polled; this services the relay socket).
+// data channel itself is engine-polled; this services the signaling socket).
 // WEBRTC's pump slot, so kit/boot drives it for door games without knowing
 // which transport it holds; hand-driven games on the raw path call it (or
 // transport_service) from process() themselves.

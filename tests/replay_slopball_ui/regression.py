@@ -8,6 +8,6 @@ s=s[:a]+'''case "$(uname -s)" in Darwin) ext=dylib;;Linux) ext=so;;*) exit 1;;es
 export ODIN_SCRIPTS_DLL="$PROJ/bin/libodinscripts.$ext"
 '''+s[b:];(folder/'runner.sh').write_text(s)
 env=os.environ.copy();env.update(ODIN_GODOT_ROOT=str(root),REPLAY_KEEP_LOGS='1',RSL_PERSIST='0')
-if mode=='fault':env.update(RSL_JITTER='20',RSL_LOSS='1000',RSL_DUPLICATE='1000')
+if mode=='fault':env.update(RSL_JITTER='20',RSL_LOSS='10',RSL_DUPLICATE='10')
 with (folder/'run.log').open('w') as log:result=subprocess.run(['bash',str(folder/'runner.sh')],env=env,stdout=log,stderr=subprocess.STDOUT)
 print('SLOPBALL_REGRESSION',mode,result.returncode);sys.exit(result.returncode)

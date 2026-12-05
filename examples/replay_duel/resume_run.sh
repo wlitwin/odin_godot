@@ -11,7 +11,7 @@ case "$(uname -s)" in Darwin) ext=dylib ;; Linux) ext=so ;; *) ext=dll ;; esac
 export ODIN_SCRIPTS_DLL="$PROJ/bin/libodinscripts.$ext"
 if ! "$GODOT" --headless --path "$PROJ" --editor --quit-after 120 >"$work/import.log" 2>&1; then cat "$work/import.log"; exit 1; fi
 if grep -Eq 'SCRIPT ERROR|ERROR:' "$work/import.log"; then cat "$work/import.log"; exit 1; fi
-export RDP_TEST=1 RDP_LATENCY=120 RDP_JITTER=20 RDP_LOSS=1000 RDP_DUPLICATE=1000
+export RDP_TEST=1 RDP_LATENCY=120 RDP_JITTER=20 RDP_LOSS=10 RDP_DUPLICATE=10
 for stage in save resume; do
   export RDP_STAGE="$stage" RDP_PORT=$((40000 + RANDOM % 12000))
   mkdir "$work/$stage"

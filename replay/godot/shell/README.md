@@ -92,8 +92,11 @@ it (`party`). The examples name it `run`, which leaves `launch` to the
 
 1. returns unless `shellgd.launch_allowed(&shell, run)`, which also explains
    an unready profile or a direct browser multiplayer launch in the notice;
-2. copies `rgd.SESSION_OPTIONS`, sets `role = run.role`, and gets the identity
-   from `shellgd.profile_connect(&shell, name)`, which also stores the name;
+2. copies `rgd.SESSION_OPTIONS`, sets `role = run.role`, gets the identity
+   from `shellgd.profile_connect(&shell, name)`, which also stores the name,
+   and passes the options through `shellgd.launch_options(&shell, options)`,
+   which adds the simulated link and the WebRTC signaling server from the
+   launch settings below;
 3. for `run.party`, opens its Room with `shellgd.room_options(&shell,
    options)`, which replaces the token with the party grant's and takes the
    epoch from the room.
@@ -243,6 +246,9 @@ The shell reads these settings itself:
 | `persist` | `1` | `0` keeps the profile in memory only |
 | `profile` | `user://replay_<name>_identity` | Native identity file; the display name is stored beside it in `.name` |
 | `address`, `port` | `Config.port`, else the Session group, else `127.0.0.1` and `rgd.SESSION_OPTIONS.port` | Direct-session address and port fields |
+| `signaling` | none | The signaling server's URL for a direct WebRTC session (`options.rtc.url`, through `launch_options`); Kit's join codes read the same setting |
+| `latency`, `jitter` | `0` | Simulated one-way receive delay and extra random delay, in milliseconds (`launch_options`) |
+| `loss`, `duplicate` | `0` | Simulated packet loss and duplication, in percent with decimals allowed (`launch_options`); `burst` and `bandwidth`, which Kit reads, are reported in a warning and ignored |
 | `save` | `user://<name>.replay` | Native save file |
 | `save_slot` | `Config.slot` | Browser save slot |
 | `room_service` | none | Party service URL; enables parties |
@@ -250,11 +256,15 @@ The shell reads these settings itself:
 | `room_address` | `127.0.0.1` | Native gameplay address advertised to the party |
 | `room_ca` | none | Native PEM certificate trusted for the party service |
 | `rooms_db` | `user://<name>_rooms.sqlite3` | Native party credential database |
-| `room_relay` | `0` | `1` uses relay credentials from the party service |
+| `room_relay` | `0` | `1` uses TURN relay credentials from the party service |
 | `room_checkpoint_ms` | `0` | Automatic party save interval |
 | `coord_port` | `0` | A coordinated test room: the resume buttons stay disabled |
 | `<ENV>_ICE_JSON` | none | Native RTC ICE servers, environment variable only |
 
 Browser records use the namespace `replay-<name>` for the identity, display
 name and save slots, and `replay-<name>-rooms` for party credentials. Browser
-builds read ICE servers from the page's `replayIceConfig`.
+builds read ICE servers from the page's `replayIceConfig`. An ICE configuration
+that fails validation stops the party with a notice that names where it came
+from and why, such as `The ICE configuration in RSL_ICE_JSON is invalid:
+iceServers must be an array of at most 8 server objects.`
+(`transportgd.rtc_ice_message`).

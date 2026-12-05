@@ -5,7 +5,7 @@ network conditions, then summarize both sides' runner statistics.
 Each process delays what it receives (DOCKYARD_LATENCY), so the round trip is
 twice --latency. Both robots are driven by Dockyard's own carry controller.
 
-  python3 godot_pair.py --project /abs/prepared/project --latency 50 --jitter 5 --loss 100 --ticks 3600
+  python3 godot_pair.py --project /abs/prepared/project --latency 50 --jitter 5 --loss 1 --ticks 3600
 """
 import argparse
 import json
@@ -40,7 +40,7 @@ def main():
     p.add_argument('--godot', default=os.environ.get('GODOT', '/Applications/Godot.app/Contents/MacOS/Godot'))
     p.add_argument('--latency', type=int, default=0)
     p.add_argument('--jitter', type=int, default=0)
-    p.add_argument('--loss', type=int, default=0)
+    p.add_argument('--loss', type=float, default=0)  # percent
     p.add_argument('--input-delay', type=int, default=0)
     p.add_argument('--ticks', type=int, default=3600)
     p.add_argument('--out', type=Path, required=True)

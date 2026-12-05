@@ -53,7 +53,7 @@ nova and hostile zone data through the ordinary simulation rules.
 ```sh
 RSY_ROLE=host RSY_MODS_DIR=/path/to/mods nix develop --command bash examples/replay_scrapyard/play.sh
 nix develop --command bash examples/replay_scrapyard/mod_run.sh
-RSY_JITTER=20 RSY_LOSS=1000 RSY_DUPLICATE=1000 nix develop --command bash examples/replay_scrapyard/mod_run.sh
+RSY_JITTER=20 RSY_LOSS=10 RSY_DUPLICATE=10 nix develop --command bash examples/replay_scrapyard/mod_run.sh
 nix develop --command bash examples/replay_scrapyard/mod_migration_run.sh
 ```
 

@@ -669,6 +669,9 @@ session_frame :: proc(s: ^Session($State, $Control, $Action, $Event, $Seats), dt
         return .Not_Initialized
     }
 
+    // A WebRTC session hears from its signaling server after open returns.
+    defer session_signaling_report(s)
+
     if s.change_count != 0 {
         return .Presentation
     } // consume the previous frame's effects first
@@ -833,6 +836,31 @@ session_frame :: proc(s: ^Session($State, $Control, $Action, $Event, $Seats), dt
     }
 
     return .None
+}
+
+// session_signaling_report records, once, why a WebRTC session's signaling
+// server refused or dropped it, in the setup report that open and resume
+// write: session_setup_message then reads "options.rtc.room: no room has that
+// code (Transport)" or "options.rtc.room: the room is full (Transport)", and
+// session_setup_report carries the same text. The transport has failed by
+// then: a client's phase is .Disconnected. The next open or resume replaces
+// the report.
+@(private)
+session_signaling_report :: proc(s: ^Session($S, $C, $A, $E, $N)) {
+    backend := s.connection != nil ? s.connection.backend : s.options.backend
+
+    if backend != .Rtc || s.setup_report.error != .None {
+        return
+    }
+
+    error := session_rtc(s).error
+
+    if error == .None {
+        return
+    }
+
+    path := error == .No_Room || error == .Full ? "options.rtc.room" : "options.rtc"
+    s.setup_report = net.setup_problem(.Transport, path, transportgd.rtc_error_message(error))
 }
 
 session_issue :: proc(

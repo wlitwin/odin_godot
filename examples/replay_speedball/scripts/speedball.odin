@@ -156,10 +156,7 @@ connect_pitch :: proc(self: ^ReplaySpeedball, run: shellgd.Launch) {
     }
 
     opts.token = token
-    opts.latency_ms = u32(launch.setting_int(SHELL.env, "latency", 0))
-    opts.jitter_ms = u32(launch.setting_int(SHELL.env, "jitter", 0))
-    opts.loss_permyriad = u32(launch.setting_int(SHELL.env, "loss", 0))
-    opts.duplicate_permyriad = u32(launch.setting_int(SHELL.env, "duplicate", 0))
+    opts = shellgd.launch_options(&self.shell, opts)
     opts.discover_epoch = launch.setting_int(SHELL.env, "coord_port", 0) == 0
     opts.network.content = game.CONTENT
     opts.network.hz, opts.network.lead, opts.network.snapshot_every = 60, 4, 3

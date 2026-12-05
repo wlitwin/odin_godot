@@ -13,7 +13,7 @@ if [[ "${REPLAY_PREBUILT:-0}" != 1 ]];then
  bash "$ROOT/build/build_scripts.sh" "$PROJ" >"$work/final-build.log" 2>&1
  if rg -q 'SCRIPT ERROR|ERROR:' "$work/import.log";then cat "$work/import.log";exit 1;fi
 fi
-export RDP_TEST=1 RDP_LIVE_REJOIN=1 RDP_LATENCY=120 RDP_JITTER=20 RDP_LOSS=1000 RDP_DUPLICATE=1000 RDP_PORT=$((40000+RANDOM%12000))
+export RDP_TEST=1 RDP_LIVE_REJOIN=1 RDP_LATENCY=120 RDP_JITTER=20 RDP_LOSS=10 RDP_DUPLICATE=10 RDP_PORT=$((40000+RANDOM%12000))
 # The listen window hosts and the dial window joins; the labels name the logs.
 RDP_ROLE=host RDP_STAGE=save RDP_ARCHIVE="$work/listen.rply" "$GODOT" --headless --max-fps 60 --path "$PROJ" >"$work/saved-listen.log" 2>&1 &pids+=("$!")
 for _ in {1..100};do rg -q REPLAY_DUEL_LISTENING "$work/saved-listen.log" && break;sleep .05;done

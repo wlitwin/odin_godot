@@ -15,7 +15,7 @@ fi
 python3 - "$work/environment.json" <<'PYENV'
 from pathlib import Path
 import os,json,platform,sys
-Path(sys.argv[1]).write_text(json.dumps({'platform':platform.platform(),'receive_delay_ms':120,'jitter_ms':int(os.environ.get('REPLAY_CAVE_JITTER','0')),'loss_permyriad':int(os.environ.get('REPLAY_CAVE_LOSS','0')),'duplicate_permyriad':int(os.environ.get('REPLAY_CAVE_DUPLICATE','0')),'hz':20,'roles':['host','join','watch'],'frame_cap':60,'seed':1337},indent=2)+'\n')
+Path(sys.argv[1]).write_text(json.dumps({'platform':platform.platform(),'receive_delay_ms':120,'jitter_ms':int(os.environ.get('REPLAY_CAVE_JITTER','0')),'loss_permyriad':round(float(os.environ.get('REPLAY_CAVE_LOSS','0'))*100),'duplicate_permyriad':round(float(os.environ.get('REPLAY_CAVE_DUPLICATE','0'))*100),'hz':20,'roles':['host','join','watch'],'frame_cap':60,'seed':1337},indent=2)+'\n')
 PYENV
 export REPLAY_CAVE_PORT=$((40000+RANDOM%10000)) REPLAY_CAMPAIGN_DIR="$work" REPLAY_CAVE_LATENCY=120
 for role in host join watch;do

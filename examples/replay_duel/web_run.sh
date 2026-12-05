@@ -48,7 +48,7 @@ for _ in {1..60}; do
 done
 rg -q REPLAY_SIGNAL_READY "$work/signal.log" || { cat "$work/signal.log";exit 1; }
 if [[ "${REPLAY_WEB_PLAY:-0}" == 1 ]]; then
- echo "Play: http://127.0.0.1:$PORT/lobby.html?url=ws%3A%2F%2F127.0.0.1%3A$SIGPORT%2Frtc"
+ echo "Play: http://127.0.0.1:$PORT/lobby.html?signaling=ws%3A%2F%2F127.0.0.1%3A$SIGPORT%2Frtc"
  wait "$http_pid"
 else
  for mode in ${REPLAY_WEB_MODES:-fault watch resume rejoin interactive}; do

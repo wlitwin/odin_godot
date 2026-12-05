@@ -105,7 +105,7 @@ to the host could complete.
 The web build pairs two players through a **room-code lobby**. To use it across
 networks, provide a signaling server reachable by both players:
 
-1. Run a signaling relay reachable by both players at `wss://HOST/rtc` and
+1. Run a signaling server reachable by both players at `wss://HOST/rtc` and
    implementing the JSON protocol below. A Node reference is provided at
    `tests/webrtc/signal_server.mjs`; the original deployment notes also report
    an Elixir implementation of the same protocol in production.
@@ -114,8 +114,8 @@ networks, provide a signaling server reachable by both players:
 3. The other player opens the page, enters the code, and presses **Join**.
    Both enter the arena when the WebRTC data channel connects.
 
-The signaling URL is configurable: the lobby's URL field, or on web the `?url=` query
-(`?url=wss://HOST/rtc`); the join code is the room field or `?room=CODE`. Single-player is
+The signaling URL is configurable: the lobby's URL field, or on web the `?signaling=` query
+(`?signaling=wss://HOST/rtc`); the join code is the room field or `?room=CODE`. Single-player is
 unchanged (no transport, no lobby).
 
 ### Signaling wire protocol (raw WebSocket, JSON text frames; server path `/rtc`)
@@ -153,7 +153,7 @@ kills in all three modes. The browser tests exercise host `create`, code sharing
 They do not establish internet NAT traversal or play quality under real latency.
 
 Those checks require two machines on different networks, a public
-`wss://HOST/rtc` relay, and a TURN server for symmetric NAT. Localhost tests do
+`wss://HOST/rtc` signaling server, and a TURN server for symmetric NAT. Localhost tests do
 not exercise those paths. Playtesting must also assess response and presentation
 on the deployed connection.
 

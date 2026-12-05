@@ -11,7 +11,7 @@ case "$(uname -s)" in Darwin) ext=dylib ;; Linux) ext=so ;; *) ext=dll ;; esac
 export ODIN_SCRIPTS_DLL="$PROJ/bin/libodinscripts.$ext"
 if ! "$GODOT" --headless --path "$PROJ" --editor --quit-after 120 >"$work/import.log" 2>&1; then cat "$work/import.log"; exit 1; fi
 if rg -q 'SCRIPT ERROR|ERROR:' "$work/import.log"; then cat "$work/import.log"; exit 1; fi
-export RDP_TEST=1 RDP_WATCH=1 RDP_UNTIL=900 RDP_PORT=$((40000 + RANDOM % 12000)) RDP_LATENCY=120 RDP_JITTER=20 RDP_LOSS=1000 RDP_DUPLICATE=1000
+export RDP_TEST=1 RDP_WATCH=1 RDP_UNTIL=900 RDP_PORT=$((40000 + RANDOM % 12000)) RDP_LATENCY=120 RDP_JITTER=20 RDP_LOSS=10 RDP_DUPLICATE=10
 export RDP_WATCH_BLACKOUT_MS="${RDP_WATCH_BLACKOUT_MS:-6000}"
 # The listen window hosts and the dial window joins; the labels name the logs.
 RDP_ROLE=host "$GODOT" --headless --path "$PROJ" >"$work/listen.log" 2>&1 & pids+=("$!")

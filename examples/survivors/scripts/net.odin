@@ -275,7 +275,7 @@ net_game_ready :: proc(self: ^NetGame) {
         }
 
         when IS_WEB {
-            if u := gd.web_query("url"); u != "" {
+            if u := gd.web_query("signaling"); u != "" {
                 self.url = u
             }
 

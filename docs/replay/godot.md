@@ -160,6 +160,15 @@ schema/frame cause and any pending cleanup error. It survives the cleanup
 performed by a failed open; a subsequent attempt or explicit `session_close`
 replaces it. Copy a report before closing if you want to retain it.
 
+A WebRTC session (`options.backend = .Rtc`) hears from its signaling server
+only after `session_open` returns. When the server refuses the room,
+`session_frame` records the refusal in the same report and the client's phase
+becomes `.Disconnected`: `session_setup_message` then reads
+`options.rtc.room: no room has that code (Transport)` or
+`options.rtc.room: the room is full (Transport)`, and `net.setup_message` on
+the report gives the words alone, for a lobby to show a player. The transport's
+own value is `rgd.session_rtc(&session).error`, `.No_Room` or `.Full`.
+
 `net.config_check` and `rgd.session_options_check` check configuration without
 opening a connection. `net.model_check` checks required callbacks and policy
 declarations without invoking gameplay. Initialization additionally checks

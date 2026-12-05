@@ -4,6 +4,7 @@ import "core:fmt"
 import gd "godot:godot"
 import "godot:launch"
 import co "godot:replay/comms"
+import net "godot:replay/net"
 import rgd "godot:replay/godot"
 import rui "godot:replay/godot/ui"
 import gui "godot:ui"
@@ -194,6 +195,14 @@ lobby_status :: proc(
     if !room.ready &&
        !session.authority &&
        (session.client.phase == .Disconnected || session.client.phase == .Rejected) {
-        notice(s, "Connection ended — leave to return to the lobby.")
+        // A WebRTC signaling server's refusal, such as "no room has that
+        // code", is in the setup report (rgd.session_setup_report).
+        report := rgd.session_setup_report(session)
+
+        if reason := net.setup_message(&report); reason != "" {
+            notice(s, fmt.tprintf("Connection ended: %s — leave to return to the lobby.", reason))
+        } else {
+            notice(s, "Connection ended — leave to return to the lobby.")
+        }
     }
 }

@@ -13,7 +13,7 @@ RSL_ROLE=watch nix develop --command bash examples/replay_slopball/play.sh
 
 nix develop --command bash examples/replay_slopball/run.sh
 nix develop --command bash examples/replay_slopball/network_run.sh
-RSL_JITTER=20 RSL_LOSS=1000 RSL_DUPLICATE=1000 nix develop --command bash examples/replay_slopball/network_run.sh
+RSL_JITTER=20 RSL_LOSS=10 RSL_DUPLICATE=10 nix develop --command bash examples/replay_slopball/network_run.sh
 nix develop --command bash tests/replay_owned_godot/run.sh
 nix develop --command bash examples/replay_slopball/migration_run.sh
 ```

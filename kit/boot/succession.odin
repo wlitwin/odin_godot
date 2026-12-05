@@ -74,10 +74,10 @@ Migrate_Step :: enum u8 {
     Reconnecting, // native: the rendezvous is being dialed (target = "addr:port")
     Joining_Room, // web: a join request went out to the reserved room (target = the code)
     No_Successor, // no usable successor info — the human flow is all there is
-    Reconnect_Failed, // the dial itself refused (ENet create / relay socket)
+    Reconnect_Failed, // the dial itself refused (ENet create / signaling socket)
     Gave_Up, // out of tries — the human flow takes over
     No_Backup, // heir: designated but never fed (host died inside the refresh window)
-    Raise_Failed, // heir: the crown's transport refused (port taken / relay)
+    Raise_Failed, // heir: the crown's transport refused (port taken / signaling server)
     Resume_Corrupt, // heir: the backup snapshot did not parse
 }
 
@@ -229,7 +229,7 @@ boot_succ_pulse :: proc(b: ^Boot, now: f64) {
     if netgd.succession_dial(&b.succ, &b.wire, rv) {
         boot_succ_report(b, .Joining_Room, b.succ_room, b.succ_tries)
     }
-    // A refused relay socket just waits for the next gap — the timer tries again.
+    // A refused signaling socket just waits for the next gap — the timer tries again.
 }
 
 // The deferred mechanics — the generated `<snake>_events` calls this after
@@ -396,7 +396,7 @@ boot_succ_report :: proc(b: ^Boot, step: Migrate_Step, target: string, try: int)
 // Succession config capture — the transport doors call this so the ceremony
 // knows the run's shape without a line of game config. The rendezvous KIND
 // names the flavor this run's successor announcement will carry (.Native_Addr for ENet doors,
-// .Web_Room for relay doors; a Steam lobby kind arrives with the
+// .Web_Room for WebRTC rooms; a Steam lobby kind arrives with the
 // Transport-record refactor). The name is cloned: door callers pass temps.
 boot_succ_config :: proc(b: ^Boot, kind: netgd.Rendezvous_Kind, port: int, url: string, token: u64, name: string) {
     b.succ.kind = kind

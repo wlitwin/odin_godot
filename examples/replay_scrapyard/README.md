@@ -154,7 +154,7 @@ nix develop --command bash examples/replay_scrapyard/save_assets_run.sh
 nix develop --command bash examples/replay_scrapyard/mod_run.sh
 nix develop --command bash examples/replay_scrapyard/mod_migration_run.sh
 nix develop --command bash examples/replay_scrapyard/stress_run.sh
-RSY_JITTER=20 RSY_LOSS=1000 RSY_DUPLICATE=1000 nix develop --command bash examples/replay_scrapyard/run.sh
+RSY_JITTER=20 RSY_LOSS=10 RSY_DUPLICATE=10 nix develop --command bash examples/replay_scrapyard/run.sh
 REPLAY_REQUIRE_BASELINE=1 nix develop --command bash tests/replay_scrapyard/run.sh
 ```
 
