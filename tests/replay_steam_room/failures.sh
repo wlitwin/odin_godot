@@ -2,6 +2,9 @@
 set -euo pipefail
 ROOT="${ODIN_GODOT_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}";export ODIN_GODOT_ROOT="$ROOT"
 work="$1";mkdir -p "$work/project/scripts"
+# Most steps write to a log and stop the script on failure; say which step
+# failed and show how each log ends, since nothing else would be printed.
+trap 'status=$?; echo "replay_steam_room: the command at line $LINENO of ${BASH_SOURCE[0]##*/} failed with status $status"; for log in "$work"/*.log; do [[ -f "$log" ]] || continue; echo "== ${log##*/} ends:"; tail -n 30 "$log"; done' ERR
 cp "$ROOT/tests/replay_steam_room/failure/probe.odin" "$work/project/scripts/probe.odin"
 cp "$ROOT/tests/replay_steam_room/fake_steam.gd" "$ROOT/tests/replay_steam_room/fake_peer.gd" "$work/project/"
 cp "$ROOT/tests/replay_steam/project.godot" "$ROOT/tests/replay_steam/odin_godot.gdextension" "$work/project/"

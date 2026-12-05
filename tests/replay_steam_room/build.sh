@@ -1,7 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 ROOT="${ODIN_GODOT_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}";export ODIN_GODOT_ROOT="$ROOT"
-work="$1";python3 "$ROOT/tests/replay_steam_room/prepare.py" "$work"
+work="$1"
+# Most steps write to a log and stop the script on failure; say which step
+# failed and show how each log ends, since nothing else would be printed.
+trap 'status=$?; echo "replay_steam_room: the command at line $LINENO of ${BASH_SOURCE[0]##*/} failed with status $status"; for log in "$work"/*.log; do [[ -f "$log" ]] || continue; echo "== ${log##*/} ends:"; tail -n 30 "$log"; done' ERR
+python3 "$ROOT/tests/replay_steam_room/prepare.py" "$work"
 case "$(uname -s)" in Darwin) ext=dylib;;Linux) ext=so;;*) exit 1;;esac
 for kind in project coordinator;do
  project="$work/$kind"
