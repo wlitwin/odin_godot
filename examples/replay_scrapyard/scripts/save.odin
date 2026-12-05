@@ -3,6 +3,7 @@ package replay_scrapyard
 import "core:fmt"
 import "core:reflect"
 import gd "godot:godot"
+import "godot:launch"
 import r "godot:replay"
 import net "godot:replay/net"
 import rgd "godot:replay/godot"
@@ -58,7 +59,7 @@ resume_run :: proc(self: ^ReplayScrapyard, options: rgd.Session_Options) -> net.
         bytes, bundle, result = storagegd.checkpoint_bundle_read(
             &cp,
             game.model(),
-            scrap_param("RSY_SAVE", "user://run.replay"),
+            launch.setting(SCRAP_ENV, "save", "user://run.replay"),
             game.CONTENT,
         )
     }
@@ -207,7 +208,7 @@ replay_scrapyard_save_run :: proc(self: ^ReplayScrapyard) -> bool {
         game.model(),
         &self.assets.cache,
         refs[:],
-        scrap_param("RSY_SAVE", "user://run.replay"),
+        launch.setting(SCRAP_ENV, "save", "user://run.replay"),
         codec,
     )
 

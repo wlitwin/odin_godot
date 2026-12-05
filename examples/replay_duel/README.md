@@ -19,9 +19,15 @@ nix develop --command bash tests/replay_deterministic/run.sh
 ```
 
 Start the two interactive commands in separate terminals. A/D move, Space jumps,
-and J fires. The default role is `host`; `RDP_ROLE=join` connects to localhost,
-`RDP_ROLE=watch` connects as a spectator (see below), and any other role stops the
-launch with an error. Port defaults to 49520. This initial launcher admits one
+and J fires. The role, port and address are launch settings: `RDP_ROLE`,
+`RDP_PORT` and `RDP_ADDRESS`, else `--role=join` and the like after Godot's `--`,
+else `?role=` in a browser. When one is unset, the scene's **Session** group in
+the Inspector supplies it: `duel.tscn` stores Role Host, port 49520 and
+`127.0.0.1`, so pressing Play hosts. `host` opens the match, `join` connects to
+it and `watch` connects as a spectator (see below). A duel has no `solo` or
+`serve` mode, so those role words, and any word that is not one of the shared
+roles of [godot:launch](../../docs/libraries/launch.md), stop the launch with a
+message naming the roles it accepts. This initial launcher admits one
 remote ENet peer and binds the `host` and `join` roles to fixed logical IDs 1/2.
 Fresh ENet connection IDs can therefore change during coordinated restore.
 Production admission/rendezvous is not implemented by that native ENet launcher.
@@ -209,7 +215,9 @@ nix develop --command bash examples/replay_duel/web_run.sh
 The lobby creates a match or joins a room as a player/spectator. The hosting game
 shows room codes and copy buttons for join/watch links. A/D, Space and J drive the
 same inputs as native play. Browser `?role=`, `?url=`, `?room=` and other lowercase
-query names correspond to native `RDP_ROLE`, `RDP_URL`, `RDP_ROOM`, etc. The default
+query names correspond to native `RDP_ROLE`, `RDP_URL`, `RDP_ROOM`, etc. (a launch
+setting is read from the environment variable, then the command line, then the
+page URL). The default
 browser backend is raw Replay WebRTC; the native backend remains ENet. Neither
 path uses Godot scene RPCs. Two trusted participants bind to fixed logical IDs
 1/2. Numeric transport IDs and copied links do not authenticate a player.

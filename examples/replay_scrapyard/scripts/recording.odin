@@ -2,6 +2,7 @@ package replay_scrapyard
 
 import "core:fmt"
 import gd "godot:godot"
+import "godot:launch"
 import recording "../shared/recording"
 import debuggd "godot:replay/godot/debug"
 
@@ -36,7 +37,7 @@ recording_frame :: proc(self: ^ReplayScrapyard) {
     }
 
     started := gd.time_get_ticks_usec(gd.singleton_time())
-    path := scrap_param("RSY_RECORDING_PATH", "user://scrapyard.rplrec")
+    path := launch.setting(SCRAP_ENV, "recording_path", "user://scrapyard.rplrec")
 
     if self.session.authority {
         debuggd.debug_recording_frame(

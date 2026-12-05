@@ -2,6 +2,7 @@ package replay_scrapyard
 
 import "core:fmt"
 import gd "godot:godot"
+import "godot:launch"
 import rgd "godot:replay/godot"
 import a "godot:replay/assets"
 import net "godot:replay/net"
@@ -9,7 +10,7 @@ import storagegd "godot:replay/godot/storage"
 
 browser_data_namespace :: proc(self: ^ReplayScrapyard) -> string {
     return(
-        self.local_profile.namespace != "" ? self.local_profile.namespace : scrap_param("RSY_PROFILE_NAMESPACE", "scrapyard") \
+        self.local_profile.namespace != "" ? self.local_profile.namespace : launch.setting(SCRAP_ENV, "profile_namespace", "scrapyard") \
     )
 }
 
@@ -24,7 +25,7 @@ browser_data_key :: proc(self: ^ReplayScrapyard, kind: string) -> string {
 }
 
 browser_run_key :: proc(self: ^ReplayScrapyard) -> string {
-    slot := scrap_param("RSY_SAVE_SLOT", "run")
+    slot := launch.setting(SCRAP_ENV, "save_slot", "run")
     return browser_data_key(self, slot == "" || slot == "run" ? "run" : fmt.tprintf("run/%s", slot))
 }
 

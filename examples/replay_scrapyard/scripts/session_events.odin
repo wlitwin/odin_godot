@@ -2,6 +2,7 @@ package replay_scrapyard
 
 import "core:fmt"
 import gd "godot:godot"
+import "godot:launch"
 import r "godot:replay"
 import rgd "godot:replay/godot"
 import v "godot:replay/view"
@@ -61,7 +62,7 @@ observe_action_results :: proc(self: ^ReplayScrapyard, change: v.Change(game.Net
     }
 
     if event.kind == .Action_Result &&
-       (gd.env_int("REPLAY_MIGRATION_TRACE", 0) == 1 || scrap_int("RSY_TRACE", 0) == 1) &&
+       (gd.env_int("REPLAY_MIGRATION_TRACE", 0) == 1 || launch.setting_int(SCRAP_ENV, "trace", 0) == 1) &&
        change.kind == .Begin {
         gd.print(
             fmt.tprintf(
@@ -104,7 +105,7 @@ count_gameplay_effects :: proc(self: ^ReplayScrapyard, change: v.Change(game.Net
 trace_shot_query :: proc(self: ^ReplayScrapyard, change: v.Change(game.Net_Event)) {
     event := change.occurrence.value
 
-    if self.session.authority && scrap_int("RSY_TRACE_QUERY", 0) == 1 {
+    if self.session.authority && launch.setting_int(SCRAP_ENV, "trace_query", 0) == 1 {
         tick := change.occurrence.id.tick
         record, recorded := r.read(&self.session.server.timeline, tick)
         input, sampled := r.read_input(&self.session.server.timeline, tick)

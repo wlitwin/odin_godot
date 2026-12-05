@@ -1,6 +1,7 @@
 package replay_duel
 import "core:fmt"
 import gd "godot:godot"
+import "godot:launch"
 import rgd "godot:replay/godot"
 import tr "godot:replay/transport"
 import game "../shared/duel"
@@ -14,7 +15,7 @@ duel_admission_open :: proc(self: ^ReplayDuel, url: string) -> (transportgd.Rtc_
     }
 
     when gd.IS_WEB {
-        self.authenticated = duel_int("RDP_AUTH", 0) == 1
+        self.authenticated = launch.setting_int(DUEL_ENV, "auth", 0) == 1
 
         if !self.authenticated {
             return {}, true

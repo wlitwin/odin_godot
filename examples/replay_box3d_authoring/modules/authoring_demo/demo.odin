@@ -6,14 +6,23 @@ import "base:runtime"
 import gd "godot:godot"
 import bd "godot:box3d/diagnostics"
 import bp "godot:box3d/presentation"
+import rgd "godot:replay/godot"
 import physicsgd "godot:replay/godot/physics"
 import tr "godot:replay/transport"
 
 Runtime :: physicsgd.Authored_Data(Game, Control, Action, Event, 2)
 Session :: physicsgd.Authored_Session(Game, Control, Action, Event, 2)
 
+// The prefix of this sample's launch settings, shared with the Kit sibling:
+// BOX3D_SAMPLE_PORT, else --port, else ?port= on web.
+SAMPLE_ENV :: "BOX3D_SAMPLE"
+
 ReplayAuthoringDemo :: struct {
     owner:                                                                                                            gd.Node3d,
+    // The Session group (Role, Port, Address), stored as session_role,
+    // session_port and session_address: what the sample plays when the
+    // matching launch setting is unset.
+    settings:                                                                                                         rgd.Settings `gd:"prefix=session"`,
     physics:                                                                                                          Session,
     output:                                                                                                           string,
     state:                                                                                                            ^Runtime,

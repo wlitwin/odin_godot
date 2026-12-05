@@ -3,6 +3,7 @@ package replay_scrapyard
 import "core:fmt"
 import "core:reflect"
 import gd "godot:godot"
+import "godot:launch"
 import r "godot:replay"
 import net "godot:replay/net"
 import auth "godot:replay/authority"
@@ -49,9 +50,9 @@ open_session :: proc(
         return err
     }
 
-    port := scrap_int("RSY_COORD_PORT", 0)
+    port := launch.setting_int(SCRAP_ENV, "coord_port", 0)
     resume := self.resume_requested
-    url := scrap_param("RSY_COORD_URL", "")
+    url := launch.setting(SCRAP_ENV, "coord_url")
 
     if port == 0 && !(gd.IS_WEB && url != "") {
         if resume {
@@ -65,9 +66,9 @@ open_session :: proc(
         return .Invalid_Config
     }
 
-    member := scrap_int("RSY_MEMBER", 0)
-    incarnation := scrap_int("RSY_INCARNATION", 101)
-    key, valid := control_key(scrap_param("RSY_COORD_KEY", ""))
+    member := launch.setting_int(SCRAP_ENV, "member", 0)
+    incarnation := launch.setting_int(SCRAP_ENV, "incarnation", 101)
+    key, valid := control_key(launch.setting(SCRAP_ENV, "coord_key"))
 
     if (port < 1 && !gd.IS_WEB) || port > 65535 || member < 1 || member > 3 || incarnation < 1 || !valid {
         return .Invalid_Config
@@ -201,7 +202,7 @@ observe_recovery :: proc(self: ^ReplayScrapyard) {
 
 @(gd_method)
 replay_scrapyard_handoff :: proc(self: ^ReplayScrapyard) -> bool {
-    if scrap_int("RSY_SLOW_BACKUP", 0) == 1 && rgd.session_link(self.session).outgoing.ready {
+    if launch.setting_int(SCRAP_ENV, "slow_backup", 0) == 1 && rgd.session_link(self.session).outgoing.ready {
         rgd.session_link(self.session).outgoing.cfg.bytes_per_second = 16 * 1024
         rgd.session_link(self.session).outgoing.cfg.bytes_per_update = 2048
         rgd.session_link(self.session).outgoing.clock.budget = 0

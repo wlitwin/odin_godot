@@ -46,7 +46,7 @@ shop_can :: proc(player: game.Player, card: int) -> bool {
 }
 
 shop_submit :: proc(self: ^ReplayScrapyard, card: int) {
-    if self.menu_open || !self.session.ready || gd.control_has_focus(self.chat_input, false) {
+    if self.menu_open || !self.session.ready || social_typing(self) {
         return
     }
 

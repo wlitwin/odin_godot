@@ -3,6 +3,7 @@ package replay_scrapyard
 import "core:fmt"
 import "core:strings"
 import gd "godot:godot"
+import "godot:launch"
 import "godot:gdext"
 import rgd "godot:replay/godot"
 import content "../shared/content"
@@ -12,7 +13,7 @@ import storagegd "godot:replay/godot/storage"
 // Only a fresh authority loads local overlays. Followers and resumed worlds use
 // the catalog already carried by the authoritative frame/checkpoint.
 mods_enabled :: proc(self: ^ReplayScrapyard, role: rgd.Session_Role) -> bool {
-    if self.resume_requested || scrap_int("RSY_RESUME", 0) != 0 {
+    if self.resume_requested || launch.setting_int(SCRAP_ENV, "resume", 0) != 0 {
         return false
     }
 
@@ -25,16 +26,16 @@ mods_enabled :: proc(self: ^ReplayScrapyard, role: rgd.Session_Role) -> bool {
     }
 
     return(
-        (scrap_int("RSY_COORD_PORT", 0) == 0 && scrap_param("RSY_COORD_URL", "") == "") ||
-        scrap_int("RSY_MEMBER", 0) == 1 \
+        (launch.setting_int(SCRAP_ENV, "coord_port", 0) == 0 && launch.setting(SCRAP_ENV, "coord_url") == "") ||
+        launch.setting_int(SCRAP_ENV, "member", 0) == 1 \
     )
 }
 
 mods_load :: proc(catalog: ^content.Catalog) {
-    directory := scrap_param("RSY_MODS_DIR", "")
+    directory := launch.setting(SCRAP_ENV, "mods_dir")
 
     if len(directory) == 0 {
-        if len(scrap_param("RSY_TOKEN", "")) > 0 && scrap_int("RSY_PERSIST", 0) == 0 {
+        if len(launch.setting(SCRAP_ENV, "token")) > 0 && launch.setting_int(SCRAP_ENV, "persist", 0) == 0 {
             return
         }
 

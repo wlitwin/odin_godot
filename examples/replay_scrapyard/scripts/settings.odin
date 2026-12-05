@@ -3,6 +3,7 @@ package replay_scrapyard
 import "core:fmt"
 import "core:strings"
 import gd "godot:godot"
+import "godot:launch"
 import prefs "../shared/settings"
 import storagegd "godot:replay/godot/storage"
 
@@ -24,7 +25,7 @@ Settings :: struct {
 settings_ready :: proc(self: ^ReplayScrapyard) {
     s := &self.settings
     s.value = prefs.DEFAULT
-    s.enabled = scrap_int("RSY_PERSIST", len(scrap_param("RSY_TOKEN", "")) == 0 ? 1 : 0) != 0
+    s.enabled = launch.setting_int(SCRAP_ENV, "persist", len(launch.setting(SCRAP_ENV, "token")) == 0 ? 1 : 0) != 0
     name := gd.display_server_get_name(gd.singleton_display_server())
     s.headless = gd.gd_string_to_odin(name) == "headless"
     gd.free_string(name)
@@ -40,7 +41,7 @@ settings_ready :: proc(self: ^ReplayScrapyard) {
 
     if s.enabled {
         when gd.IS_WEB {
-            s.namespace = strings.clone(scrap_param("RSY_PROFILE_NAMESPACE", "scrapyard"))
+            s.namespace = strings.clone(launch.setting(SCRAP_ENV, "profile_namespace", "scrapyard"))
 
             if storagegd.browser_store_read(&s.op, s.namespace, "settings", 4096) {
                 s.phase = .Reading
@@ -48,7 +49,7 @@ settings_ready :: proc(self: ^ReplayScrapyard) {
                 s.error = true
             }
         } else {
-            path := scrap_param("RSY_SETTINGS_PATH", "user://replay_settings")
+            path := launch.setting(SCRAP_ENV, "settings_path", "user://replay_settings")
             text := gd.new_string_odin(path)
             exists := gd.file_access_file_exists(text)
             gd.free_string(text)
@@ -153,7 +154,12 @@ settings_save :: proc(self: ^ReplayScrapyard) {
             s.error = true
         }
     } else {
-        if storagegd.storage_write(scrap_param("RSY_SETTINGS_PATH", "user://replay_settings"), bytes, 4096) != .None {
+        if storagegd.storage_write(
+               launch.setting(SCRAP_ENV, "settings_path", "user://replay_settings"),
+               bytes,
+               4096,
+           ) !=
+           .None {
             s.error = true
         } else {
             s.dirty = false

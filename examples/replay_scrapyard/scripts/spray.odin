@@ -2,6 +2,7 @@ package replay_scrapyard
 
 import "core:fmt"
 import gd "godot:godot"
+import "godot:launch"
 import "godot:gdext"
 import r "godot:replay"
 import a "godot:replay/assets"
@@ -83,8 +84,11 @@ spray_adopt :: proc(self: ^ReplayScrapyard, bytes: []u8, persist: bool) -> bool 
     }
 
     if persist {
-        if err := storagegd.storage_write(scrap_param("RSY_SPRAY_STORE", "user://spray.png"), bytes, game.SPRAY_MAX);
-           err != .None {
+        if err := storagegd.storage_write(
+            launch.setting(SCRAP_ENV, "spray_store", "user://spray.png"),
+            bytes,
+            game.SPRAY_MAX,
+        ); err != .None {
             local.error = true
             gd.print(fmt.tprintf("RSY_SPRAY_BAD write=%v", err))
             return false
@@ -132,10 +136,11 @@ spray_frame :: proc(self: ^ReplayScrapyard, truth: r.Frame(game.World)) {
                     web_spray_load(self)
                 }
             } else {
-                path := scrap_param("RSY_SPRAY", "")
+                path := launch.setting(SCRAP_ENV, "spray")
 
-                if len(path) == 0 && (len(scrap_param("RSY_TOKEN", "")) == 0 || scrap_int("RSY_PERSIST", 0) != 0) {
-                    path = scrap_param("RSY_SPRAY_STORE", "user://spray.png")
+                if len(path) == 0 &&
+                   (len(launch.setting(SCRAP_ENV, "token")) == 0 || launch.setting_int(SCRAP_ENV, "persist", 0) != 0) {
+                    path = launch.setting(SCRAP_ENV, "spray_store", "user://spray.png")
                 }
 
                 if len(path) > 0 {

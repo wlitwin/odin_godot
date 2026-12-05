@@ -3,25 +3,26 @@ package replay_duel
 import "core:fmt"
 import "core:strings"
 import gd "godot:godot"
+import "godot:launch"
 import auth "godot:replay/authority"
 import p "godot:replay/provision"
 import rgd "godot:replay/godot"
 import game "../shared/duel"
 
-duel_direct_options :: proc() -> (rgd.P2P_Direct_Options, bool) {
-    address := duel_param("RDP_BIND_ADDRESS", "")
-    port := duel_int("RDP_BIND_PORT", 0)
+duel_direct_options :: proc(self: ^ReplayDuel) -> (rgd.P2P_Direct_Options, bool) {
+    address := launch.setting(DUEL_ENV, "bind_address")
+    port := launch.setting_int(DUEL_ENV, "bind_port", 0)
 
     if address == "" && port == 0 {
         return {}, true
     }
 
     if address == "" {
-        address = duel_param("RDP_ADDRESS", "127.0.0.1")
+        address = self.address
     }
 
     if port == 0 {
-        port = duel_int("RDP_PORT", 49520)
+        port = int(self.port)
     }
 
     if port < 1 || port > 65535 {
@@ -33,7 +34,7 @@ duel_direct_options :: proc() -> (rgd.P2P_Direct_Options, bool) {
 }
 
 duel_online_ready :: proc(self: ^ReplayDuel) -> bool {
-    mode := duel_param("RDP_PARTY", "")
+    mode := launch.setting(DUEL_ENV, "party")
 
     if mode == "" {
         return false
@@ -46,7 +47,7 @@ duel_online_ready :: proc(self: ^ReplayDuel) -> bool {
         return true
     }
 
-    local := duel_int("RDP_LOCAL", 0) == 1
+    local := launch.setting_int(DUEL_ENV, "local", 0) == 1
     storage, storage_ok := duel_online_storage_open(self, local)
 
     if !storage_ok {
@@ -61,15 +62,8 @@ duel_online_ready :: proc(self: ^ReplayDuel) -> bool {
             self.archive_path = strings.clone("user://duel-participant.rply")
         }
 
-        port := duel_int("RDP_PORT", 49520)
         valid: bool
-
-        if port < 1 || port > 65535 {
-            duel_fail(self, "native endpoint port")
-            return true
-        }
-
-        endpoint, valid = auth.endpoint(duel_param("RDP_ADDRESS", "127.0.0.1"), u16(port))
+        endpoint, valid = auth.endpoint(self.address, self.port)
 
         if !valid {
             duel_fail(self, "native endpoint")
@@ -78,7 +72,7 @@ duel_online_ready :: proc(self: ^ReplayDuel) -> bool {
     }
 
     cfg := rgd.Party_Config {
-        service           = duel_param("RDP_SERVICE", ""),
+        service           = launch.setting(DUEL_ENV, "service"),
         namespace         = "replay-duel-rooms",
         content           = game.CONTENT,
         endpoint          = endpoint,
@@ -87,7 +81,7 @@ duel_online_ready :: proc(self: ^ReplayDuel) -> bool {
         local_development = local,
         storage           = storage,
         tls               = self.online_tls,
-        ice_json          = duel_param("RDP_ICE", ""),
+        ice_json          = launch.setting(DUEL_ENV, "ice"),
     }
 
     if !rgd.p2p_party_open(&self.online, cfg, 2) {
@@ -115,12 +109,12 @@ duel_online_frame :: proc(self: ^ReplayDuel) {
     }
 
     if !o.started && o.party.recent_loaded {
-        mode := duel_param("RDP_PARTY", "")
+        mode := launch.setting(DUEL_ENV, "party")
         ticket: p.Ticket
 
         if mode == "join" {
             valid: bool
-            ticket, valid = p.ticket_parse(duel_param("RDP_INVITE", ""))
+            ticket, valid = p.ticket_parse(launch.setting(DUEL_ENV, "invite"))
 
             if !valid {
                 duel_fail(self, "invalid match invite")

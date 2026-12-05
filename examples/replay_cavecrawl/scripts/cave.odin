@@ -5,6 +5,7 @@ package replay_cavecrawl
 import "core:fmt"
 import "core:math"
 import gd "godot:godot"
+import "godot:launch"
 import r "godot:replay"
 import p "godot:replay/play"
 import net "godot:replay/net"
@@ -22,6 +23,14 @@ import inputgd "godot:replay/godot/input"
 import scenegd "godot:replay/godot/scene"
 import storagegd "godot:replay/godot/storage"
 import transportgd "godot:replay/godot/transport"
+
+// The prefix of this game's launch settings: REPLAY_CAVE_PORT, else --port,
+// else ?port= on web (see godot:launch).
+CAVE_ENV :: "REPLAY_CAVE"
+
+// The port hosting listens on and joining dials when the `port` launch setting
+// is unset.
+CAVE_PORT :: 49422
 
 // This game's Godot-facing Replay instantiations.
 Session :: rgd.Session(game.World, game.Control, game.Action, game.Event, game.SEATS)
@@ -117,27 +126,32 @@ replay_cave_ready :: proc(self: ^ReplayCave) {
     cave_moderation_ready(self)
     browser_cave_ready(self)
     online_ready(self)
-    role := cave_param("REPLAY_CAVE_ROLE", "")
+    // The `role` launch setting (REPLAY_CAVE_ROLE, --role or ?role=) starts
+    // the cave in that role; unset shows the lobby. A coordinated test room
+    // hosts as its first member and joins as the others.
+    role := launch.role(CAVE_ENV)
 
-    if role == "" && (cave_int("REPLAY_CAVE_COORD_PORT", 0) > 0 || cave_param("REPLAY_CAVE_COORD_URL", "") != "") {
-        role = cave_int("REPLAY_CAVE_MEMBER", 1) == 1 ? "host" : "join"
+    if role == .Lobby &&
+       (launch.setting_int(CAVE_ENV, "coord_port", 0) > 0 || launch.setting(CAVE_ENV, "coord_url") != "") {
+        role = launch.setting_int(CAVE_ENV, "member", 1) == 1 ? .Host : .Join
     }
 
-    self.use_lobby = role == "" || cave_int("REPLAY_CAVE_LOBBY", 0) == 1
+    self.use_lobby = role == .Lobby || launch.setting_int(CAVE_ENV, "lobby", 0) == 1
 
-    if role != "" {
+    if role != .Lobby {
         replay_cave_connect(self, role, false)
     }
 }
 
-replay_cave_connect :: proc(self: ^ReplayCave, role: string, resume: bool) {
+replay_cave_connect :: proc(self: ^ReplayCave, role: launch.Role, resume: bool) {
     if self.ready || self.room.ready || self.session.ready {
         return
     }
 
     self.moderation.removed = false
 
-    if !self.online.launch && !browser_cave_prepare(self, role, resume || cave_int("REPLAY_CAVE_RESUME", 0) == 1) {
+    if !self.online.launch &&
+       !browser_cave_prepare(self, role, resume || launch.setting_int(CAVE_ENV, "resume", 0) == 1) {
         return
     }
 
@@ -158,19 +172,10 @@ replay_cave_connect :: proc(self: ^ReplayCave, role: string, resume: bool) {
         return
     }
 
-    switch role {
-    case "host":
-        opts.role = .Host
-    case "serve":
-        opts.role = .Server
-    case "join":
-        opts.role = .Client
-    case "watch":
-        opts.role = .Observer
-    }
-
-    port := self.menu_launch ? int(gd.range_get_value(self.lobby_port)) : cave_int("REPLAY_CAVE_PORT", 49422)
-    latency := cave_int("REPLAY_CAVE_LATENCY", 0)
+    opts.role, _ = rgd.session_role(role)
+    port :=
+        self.menu_launch ? int(gd.range_get_value(self.lobby_port)) : launch.setting_int(CAVE_ENV, "port", CAVE_PORT)
+    latency := launch.setting_int(CAVE_ENV, "latency", 0)
 
     if port < 1 || port > 65535 || latency < 0 || latency > 10000 {
         gd.print("REPLAY_CAVE_FAIL configuration")
@@ -178,7 +183,7 @@ replay_cave_connect :: proc(self: ^ReplayCave, role: string, resume: bool) {
     }
 
     opts.port = u16(port)
-    address := cave_param("REPLAY_CAVE_ADDRESS", "127.0.0.1")
+    address := launch.setting(CAVE_ENV, "address", "127.0.0.1")
 
     if self.menu_launch {
         value := gd.line_edit_get_text(self.lobby_address)
@@ -187,7 +192,7 @@ replay_cave_connect :: proc(self: ^ReplayCave, role: string, resume: bool) {
     }
 
     opts.address = address
-    label := cave_param("REPLAY_CAVE_TOKEN", "")
+    label := launch.setting(CAVE_ENV, "token")
 
     if self.online.launch {
         opts.token = self.online.grant.token
@@ -197,9 +202,10 @@ replay_cave_connect :: proc(self: ^ReplayCave, role: string, resume: bool) {
         when gd.IS_WEB {
             opts.token = self.browser.token
         } else {
-            profile := cave_param(
-                "REPLAY_CAVE_PROFILE",
-                self.menu_launch ? "user://player.token" : fmt.tprintf("user://%s.token", role),
+            profile := launch.setting(
+                CAVE_ENV,
+                "profile",
+                self.menu_launch ? "user://player.token" : fmt.tprintf("user://%s.token", launch.ROLE_WORDS[role]),
             )
             token, err := storagegd.session_profile(profile)
 
@@ -213,9 +219,9 @@ replay_cave_connect :: proc(self: ^ReplayCave, role: string, resume: bool) {
     }
 
     opts.latency_ms = u32(latency)
-    jit := cave_int("REPLAY_CAVE_JITTER", 0)
-    loss := cave_int("REPLAY_CAVE_LOSS", 0)
-    duplicate := cave_int("REPLAY_CAVE_DUPLICATE", 0)
+    jit := launch.setting_int(CAVE_ENV, "jitter", 0)
+    loss := launch.setting_int(CAVE_ENV, "loss", 0)
+    duplicate := launch.setting_int(CAVE_ENV, "duplicate", 0)
 
     if jit < 0 || jit > 10000 || loss < 0 || loss > 10000 || duplicate < 0 || duplicate > 10000 {
         gd.print("REPLAY_CAVE_FAIL faults")
@@ -223,11 +229,11 @@ replay_cave_connect :: proc(self: ^ReplayCave, role: string, resume: bool) {
     }
 
     opts.jitter_ms, opts.loss_permyriad, opts.duplicate_permyriad = u32(jit), u32(loss), u32(duplicate)
-    opts.replication.accept_checkpoints = cave_int("REPLAY_CAVE_BACKUP", 0) == 1
+    opts.replication.accept_checkpoints = launch.setting_int(CAVE_ENV, "backup", 0) == 1
     opts.network.hz, opts.network.lead, opts.network.snapshot_every = game.HZ, 4, 1
     opts.network.content = game.CONTENT
-    coordinator_port := cave_int("REPLAY_CAVE_COORD_PORT", 0)
-    epoch := cave_int("REPLAY_CAVE_EPOCH", 1)
+    coordinator_port := launch.setting_int(CAVE_ENV, "coord_port", 0)
+    epoch := launch.setting_int(CAVE_ENV, "epoch", 1)
 
     if epoch < 1 {
         gd.print("REPLAY_CAVE_FAIL epoch")
@@ -236,7 +242,7 @@ replay_cave_connect :: proc(self: ^ReplayCave, role: string, resume: bool) {
 
     opts.network.epoch = u64(epoch)
     err: net.Error
-    coordinator_url := cave_param("REPLAY_CAVE_COORD_URL", "")
+    coordinator_url := launch.setting(CAVE_ENV, "coord_url")
 
     if self.online.launch {
         options, valid := rgd.party_room_options(&self.online.party, opts)
@@ -254,9 +260,9 @@ replay_cave_connect :: proc(self: ^ReplayCave, role: string, resume: bool) {
         )
         self.session = &self.room.session
     } else if coordinator_port > 0 || (gd.IS_WEB && coordinator_url != "") {
-        member := cave_int("REPLAY_CAVE_MEMBER", 1)
-        incarnation := cave_int("REPLAY_CAVE_INCARNATION", 101)
-        key, valid := cave_control_key(cave_param("REPLAY_CAVE_COORD_KEY", ""))
+        member := launch.setting_int(CAVE_ENV, "member", 1)
+        incarnation := launch.setting_int(CAVE_ENV, "incarnation", 101)
+        key, valid := cave_control_key(launch.setting(CAVE_ENV, "coord_key"))
 
         if !valid || coordinator_port > 65535 || member < 1 || incarnation < 1 {
             gd.print("REPLAY_CAVE_FAIL coordinator config")
@@ -307,7 +313,7 @@ replay_cave_connect :: proc(self: ^ReplayCave, role: string, resume: bool) {
             options,
         )
         self.session = &self.room.session
-    } else if resume || cave_int("REPLAY_CAVE_RESUME", 0) == 1 {
+    } else if resume || launch.setting_int(CAVE_ENV, "resume", 0) == 1 {
         cp: game.Checkpoint
 
         defer if !gd.IS_WEB {
@@ -326,7 +332,7 @@ replay_cave_connect :: proc(self: ^ReplayCave, role: string, resume: bool) {
             result := storagegd.checkpoint_read(
                 &cp,
                 game.model(),
-                cave_param("REPLAY_CAVE_SAVE", "user://cave.replay"),
+                launch.setting(CAVE_ENV, "save", "user://cave.replay"),
                 opts.network.content,
             )
 
@@ -1019,7 +1025,7 @@ replay_cave_save :: proc(self: ^ReplayCave) -> bool {
         return true
     }
 
-    result := rgd.session_save(self.session, cave_param("REPLAY_CAVE_SAVE", "user://cave.replay"))
+    result := rgd.session_save(self.session, launch.setting(CAVE_ENV, "save", "user://cave.replay"))
     self.save_ok = result.error == .None
     self.save_notice_until = gd.time_get_ticks_msec(gd.singleton_time()) + 3000
 

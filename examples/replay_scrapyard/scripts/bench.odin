@@ -3,6 +3,7 @@ package replay_scrapyard
 import "core:fmt"
 import "core:strings"
 import gd "godot:godot"
+import "godot:launch"
 import r "godot:replay"
 import net "godot:replay/net"
 import rgd "godot:replay/godot"
@@ -134,11 +135,11 @@ replay_scrapyard_bench_finish :: proc(self: ^ReplayScrapyard) -> bool {
         fmt.sbprintf(&builder, "%s,%d,%d\n", names[sample.metric], sample.tick, sample.us)
     }
 
-    role := scrap_param("RSY_ROLE", "")
+    role := launch.ROLE_WORDS[launch.role(SCRAP_ENV)]
     text := strings.to_string(builder)
 
     if storagegd.storage_write(
-           fmt.tprintf("%s/timing-%s.csv", scrap_param("RSY_RESULT_DIR", "user://"), role),
+           fmt.tprintf("%s/timing-%s.csv", launch.setting(SCRAP_ENV, "result_dir", "user://"), role),
            transmute([]u8)text,
            8 * 1024 * 1024,
        ) !=

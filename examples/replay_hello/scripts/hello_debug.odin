@@ -17,6 +17,7 @@ package replay_hello
 // replay/diagnostic/recording.md and replay/diagnostic/playback.md.
 
 import gd "godot:godot"
+import "godot:launch"
 import r "godot:replay"
 import game "../shared/hello"
 import debuggd "godot:replay/godot/debug"
@@ -33,7 +34,7 @@ Hello_Debug :: struct {
 }
 
 replay_hello_debug_open :: proc(self: ^ReplayHello) {
-    if !self.debug_enabled && gd.launch_param("REPLAY_DEBUG", "debug", "0") != "1" {
+    if !self.debug_enabled && launch.setting(HELLO_ENV, "debug", "0") != "1" {
         return
     }
 
@@ -83,7 +84,7 @@ replay_hello_debug_frame :: proc(self: ^ReplayHello, dt: f64) -> bool {
             &self.debug.recording,
             &self.timeline,
             game.RECORDING_CONTEXT,
-            gd.launch_param("REPLAY_RECORDING_PATH", "recording_path", "user://hello.rplrec"),
+            launch.setting(HELLO_ENV, "recording_path", "user://hello.rplrec"),
             "hello.rplrec",
         )
     }

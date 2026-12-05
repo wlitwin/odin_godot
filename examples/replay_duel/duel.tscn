@@ -3,6 +3,9 @@
 [ext_resource type="Script" path="res://browser_controls.gd" id="2"]
 [node name="ReplayDuel" type="Node2D"]
 script = ExtResource("1")
+session_role = 2
+session_port = 49520
+session_address = "127.0.0.1"
 [node name="Ground" type="Polygon2D" parent="."]
 color = Color(0.14, 0.2, 0.24, 1)
 polygon = PackedVector2Array(0, 310, 640, 310, 640, 360, 0, 360)

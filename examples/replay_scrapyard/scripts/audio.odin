@@ -3,6 +3,7 @@ package replay_scrapyard
 import "core:fmt"
 import "core:math"
 import gd "godot:godot"
+import "godot:launch"
 import r "godot:replay"
 import net "godot:replay/net"
 import v "godot:replay/view"
@@ -33,7 +34,7 @@ audio_ready :: proc(self: ^ReplayScrapyard) -> bool {
     a.track = -1
     a.volume = 0.8
 
-    if scrap_int("RSY_AUDIO", 1) == 0 || scrap_param("RSY_ROLE", "") == "serve" {
+    if launch.setting_int(SCRAP_ENV, "audio", 1) == 0 || launch.role(SCRAP_ENV) == .Serve {
         return true
     }
 

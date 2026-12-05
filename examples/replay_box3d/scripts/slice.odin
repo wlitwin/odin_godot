@@ -5,8 +5,10 @@ import "core:fmt"
 import "core:mem"
 import "core:os"
 import "core:strconv"
+import "core:strings"
 import gd "godot:godot"
 import "godot:gdext"
+import "godot:launch"
 import bg "godot:box3d/godot"
 import meter "godot:box3d/godot/meter"
 import b "godot:box3d"
@@ -40,8 +42,15 @@ Terminal_Obligation :: struct {
     spectator, final:  bool,
 }
 
+// The prefix of this sample's launch settings: B3_PORT, else --port.
+B3_ENV :: "B3"
+
 ReplayBox3d :: struct {
     owner:                                                                           gd.Node3d,
+    // The Session group (Role, Port, Address), stored as session_role,
+    // session_port and session_address: what the slice plays when the
+    // matching launch setting is unset.
+    settings:                                                                        rgd.Settings `gd:"prefix=session"`,
     status:                                                                          gd.Label `gd:"onready=HUD/Status"`,
     scope:                                                                           ^meter.Context,
     state:                                                                           ^Runtime,
@@ -74,23 +83,35 @@ ReplayBox3d :: struct {
 }
 
 replay_box3d_ready :: proc(self: ^ReplayBox3d) {
-    role := gd.env_string("B3_ROLE", "")
-    self.role = "host"
-    self.scripted = gd.env_int("B3_SCRIPTED", len(role) == 0 ? 0 : 1) != 0
+    // The role, port and address: B3_ROLE, B3_PORT and B3_ADDRESS, else
+    // --role, --port and --address on the command line, else the Session
+    // group in the Inspector (slice.tscn hosts on 49642). A role given at
+    // launch runs the scripted sample unless B3_SCRIPTED says otherwise.
+    options, problem := rgd.settings_options(&self.settings, B3_ENV)
 
-    switch role {
-    case "join":
-        self.role = "client"
-    case "serve":
-        self.role = "server"
-    case "watch":
-        self.role = "observer"
+    if problem != "" {
+        slice_fail(self, problem)
+        return
     }
 
-    self.actor = self.role
-    actor := gd.env_string("B3_ACTOR", "")
+    switch options.role {
+    case .Host:
+        self.role = "host"
+    case .Client:
+        self.role = "client"
+    case .Server:
+        self.role = "server"
+    case .Observer:
+        self.role = "observer"
+    case .Solo:
+        slice_fail(self, "the slice plays host, join, watch or serve, not solo")
+        return
+    }
 
-    switch actor {
+    self.scripted = launch.setting_int(B3_ENV, "scripted", launch.setting(B3_ENV, "role") == "" ? 0 : 1) != 0
+    self.actor = self.role
+
+    switch launch.setting(B3_ENV, "actor") {
     case "client1":
         self.actor = "client1"
     case "client2":
@@ -98,15 +119,15 @@ replay_box3d_ready :: proc(self: ^ReplayBox3d) {
     }
 
     self.hosting = self.role == "host" || self.role == "server"
-    self.target = u64(gd.env_int("B3_TICKS", self.scripted ? 240 : 0))
+    self.target = u64(launch.setting_int(B3_ENV, "ticks", self.scripted ? 240 : 0))
     self.required_ticks = self.target
-    self.end_tick = u64(gd.env_int("B3_END_TICK", 0))
-    self.expected_observers = u32(gd.env_int("B3_EXPECT_OBSERVERS", 0))
-    self.timeout_frames = u64(gd.env_int("B3_DEBUG_TIMEOUT_FRAMES", self.scripted ? 3600 : 0))
+    self.end_tick = u64(launch.setting_int(B3_ENV, "end_tick", 0))
+    self.expected_observers = u32(launch.setting_int(B3_ENV, "expect_observers", 0))
+    self.timeout_frames = u64(launch.setting_int(B3_ENV, "debug_timeout_frames", self.scripted ? 3600 : 0))
     self.planned = SLICE_INITIAL_PHASES
     self.planned_original = self.planned
-    initial := u32(gd.env_int("B3_BODIES", 4))
-    seed := u32(gd.env_int("B3_SEED", 1))
+    initial := u32(launch.setting_int(B3_ENV, "bodies", 4))
+    seed := u32(launch.setting_int(B3_ENV, "seed", 1))
     self.initial = initial
 
     if !slice_rejoin_options(self) {
@@ -119,19 +140,6 @@ replay_box3d_ready :: proc(self: ^ReplayBox3d) {
         return
     }
 
-    options := rgd.SESSION_OPTIONS
-    options.role = self.hosting ? .Host : .Client
-
-    if self.role == "server" {
-        options.role = .Server
-    }
-
-    if self.role == "observer" {
-        options.role = .Observer
-    }
-
-    options.port = u16(gd.env_int("B3_PORT", 49642))
-    options.address = gd.env_string("B3_ADDRESS", "127.0.0.1")
     options.network = net.physics_config_default()
     options.network.snapshot_every = 1
     options.replication.transport.egress_per_second = 8 * 1024 * 1024
@@ -140,7 +148,7 @@ replay_box3d_ready :: proc(self: ^ReplayBox3d) {
     options.replication.application_handles = proc(_: rawptr, _: tr.Peer_Id, _: tr.Channel, bytes: []u8) -> bool {
         return len(bytes) == 512 && string(bytes[:8]) == "RB3TAIL1"
     }
-    token_text := gd.env_string("B3_TOKEN", self.hosting ? "101" : (self.role == "observer" ? "303" : "202"))
+    token_text := launch.setting(B3_ENV, "token", self.hosting ? "101" : (self.role == "observer" ? "303" : "202"))
     token_value, token_ok := strconv.parse_u64(token_text)
 
     if !token_ok || token_value == 0 {
@@ -170,7 +178,7 @@ replay_box3d_ready :: proc(self: ^ReplayBox3d) {
 
     self.scope = scope
     alloc := meter.allocator(scope)
-    self.output = gd.env_string("B3_OUTPUT", "", allocator = alloc)
+    self.output = strings.clone(launch.setting(B3_ENV, "output"), alloc)
     state := new(Runtime, alloc)
     self.state = state
     image_owner, error := ph.owner_context_create(

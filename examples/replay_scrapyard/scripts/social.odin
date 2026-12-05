@@ -1,7 +1,6 @@
 package replay_scrapyard
 
 import "core:fmt"
-import "core:strings"
 import gd "godot:godot"
 import r "godot:replay"
 import rgd "godot:replay/godot"
@@ -10,11 +9,14 @@ import lb "godot:replay/lobby"
 import game "../shared/game"
 import flow "../shared/flow"
 import inputgd "godot:replay/godot/input"
+import rui "godot:replay/godot/ui"
+import gui "godot:ui"
 
 Scrap_Social :: struct {
     comms: co.Comms,
-    revision: u64,
-    submitted: bool,
+    chat: gui.Chat, // the chat box adopted from Chat Scene
+    notice: gd.Label, // the chat box's Notice: why a message or ping was not sent
+    revision: u64, // the comms history serial the chat box shows
     news_ready: bool,
     news_scope: co.Scope,
     news_tick, news_gaps: u64,
@@ -26,72 +28,87 @@ Scrap_Social :: struct {
     ping_received, ping_rejected: u64,
 }
 
+// Adopt the chat box (Chat Scene) under the UI layer as UI/Chat, just above
+// the shop so the menu and its veil still cover it.
 social_ready :: proc(self: ^ReplayScrapyard) -> bool {
-    if !co.init(&self.social.comms) {
+    s := &self.social
+
+    if !co.init(&s.comms) {
         return false
     }
 
+    layer := gd.get_node(self.owner, "UI")
+    chat, report := gui.chat_adopt(layer, self.chat_scene)
+
+    if report.count > 0 {
+        gui.report_binding_error(&report)
+        return false
+    }
+
+    s.chat = chat
+    s.notice = gd.get_node_as(s.chat.root, "Notice", gd.Label)
+
+    if s.notice == nil {
+        gd.error("Scrapyard: the Chat Scene needs a Notice label beside Lines and Input")
+        return false
+    }
+
+    gd.node_move_child(layer, s.chat.root, gd.Int(gd.node_get_index(self.shop, false) + 1))
     inputgd.bind_key("rsy_chat", .Enter)
     inputgd.bind_mouse("rsy_ping", .Middle)
     self.ping_root = gd.new_node2d()
     scenery_name(self.ping_root, "Pings")
     gd.add_child(self.world_node, self.ping_root)
-    gd.connect_to(self.chat_input, "text_submitted", self.owner, "on_chat")
-    gd.rich_text_label_set_use_bbcode(self.chat_lines, false)
+    gd.connect_to(s.chat.input, "text_submitted", self.owner, "on_chat")
     return true
 }
 
+// The chat keys, once per frame: Enter opens the talk box when this player
+// may speak and the menu is closed, and Escape leaves it, keeping the draft
+// and the menu closed. Returns whether the keyboard belongs to the chat box:
+// gameplay keys wait while the simulation runs on.
 social_input :: proc(self: ^ReplayScrapyard) -> bool {
     if self.menu_input_guard {
         return true
     }
 
     s := &self.social
+    return gui.chat_keys(&s.chat, "rsy_chat", "ui_cancel", !self.menu_open && s.comms.enabled)
+}
 
-    if s.submitted {
-        s.submitted = false
-        return true
-    }
+// Whether the keyboard is in the chat box now: pings and shop keys wait.
+social_typing :: proc(self: ^ReplayScrapyard) -> bool {
+    return gui.chat_typing(&self.social.chat)
+}
 
-    if gd.control_has_focus(self.chat_input, false) {
-        if gd.is_action_just_pressed("rsy_menu") {
-            gd.control_release_focus(self.chat_input)
-        }
-
-        return true
-    }
-
-    if !self.menu_open && s.comms.enabled && gd.is_action_just_pressed("rsy_chat") {
-        gd.control_grab_focus(self.chat_input, false)
-        return true
-    }
-
-    return false
+social_close :: proc(self: ^ReplayScrapyard) {
+    gui.chat_destroy(&self.social.chat)
+    co.destroy(&self.social.comms)
 }
 
 social_wants_mouse :: proc(self: ^ReplayScrapyard) -> bool {
-    if !gd.canvas_item_is_visible_in_tree(self.chat_panel) {
+    panel := self.social.chat.root
+
+    if !gd.canvas_item_is_visible_in_tree(panel) {
         return false
     }
 
-    point := gd.canvas_item_get_local_mouse_position(self.chat_panel)
-    size := gd.control_get_size(self.chat_panel)
+    point := gd.canvas_item_get_local_mouse_position(panel)
+    size := gd.control_get_size(panel)
     return point.x >= 0 && point.y >= 0 && point.x <= size.x && point.y <= size.y
 }
 
 @(gd_method)
 replay_scrapyard_on_chat :: proc(self: ^ReplayScrapyard, text: string) {
     s := &self.social
-    result := co.say(&s.comms, text)
-    s.submitted = true
 
-    if result == .None {
-        gd.set_text(self.chat_input, "")
-        gd.control_release_focus(self.chat_input)
-        gd.set_text(self.chat_notice, "")
-    } else {
-        gd.set_text(self.chat_notice, fmt.tprintf("Chat not sent: %v", result))
+    if result := co.say(&s.comms, text); result != .None {
+        gd.set_text(s.notice, fmt.tprintf("Chat not sent: %v", result))
+        return
     }
+
+    gui.chat_sent(&s.chat)
+    gd.set_text(s.notice, "")
 }
 
 social_news_flush :: proc(s: ^Scrap_Social) {
@@ -202,60 +219,48 @@ social_frame :: proc(self: ^ReplayScrapyard) {
 
         if receipt.result != .None {
             gd.set_text(
-                self.chat_notice,
+                s.notice,
                 fmt.tprintf("%s not sent: %v", receipt.value.kind == .Marker ? "Ping" : "Message", receipt.result),
             )
             // Restore the failed text when the user has not begun another message.
-            value := gd.line_edit_get_text(self.chat_input)
+            value := gd.line_edit_get_text(s.chat.input)
             defer gd.free_string(value)
 
             if receipt.value.kind == .Say && gd.string_length(&value) == 0 {
-                gd.set_text(self.chat_input, string(receipt.value.text[:receipt.value.length]))
+                gd.set_text(s.chat.input, string(receipt.value.text[:receipt.value.length]))
             }
         }
     }
 
     pings_frame(self, ok ? &frame.state : nil)
-    gd.canvas_item_set_visible(self.chat_panel, s.comms.bound)
-    gd.line_edit_set_editable(self.chat_input, s.comms.enabled && !self.menu_open)
+    gui.chat_show(&s.chat, s.comms.bound)
+    gd.line_edit_set_editable(s.chat.input, s.comms.enabled && !self.menu_open)
+    // The talk box stays left of the lobby and climbs above the shop counter
+    // on a clear floor.
     width := f32(360)
 
     if gd.canvas_item_is_visible_in_tree(self.lobby) {
         width = min(width, max(f32(120), gd.control_get_global_rect(self.lobby).position.x - 16))
     }
 
-    gd.control_set_offset(self.chat_panel, .Right, gd.Float(8 + width))
+    gd.control_set_offset(s.chat.root, .Right, gd.Float(8 + width))
     climb := ok && frame.state.stage == .Clear ? gd.control_get_size(self.shop).y + 30 : f32(0)
-    gd.control_set_offset(self.chat_panel, .Top, gd.Float(-174 - climb))
-    gd.control_set_offset(self.chat_panel, .Bottom, gd.Float(-30 - climb))
+    gd.control_set_offset(s.chat.root, .Top, gd.Float(-174 - climb))
+    gd.control_set_offset(s.chat.root, .Bottom, gd.Float(-30 - climb))
 
     if s.revision != s.comms.history_serial {
-        builder: strings.Builder
-        defer strings.builder_destroy(&builder)
+        lines := rui.chat_lines(&s.comms)
 
-        for entry, i in s.comms.lines[:s.comms.line_count] {
-            line := entry
+        // A player's line without a stamped name reads as the runner's number.
+        for &line, i in lines {
+            entry := &s.comms.lines[i]
 
-            if i > 0 {
-                strings.write_string(&builder, "\n")
-            }
-
-            if line.value.kind == .System {
-                fmt.sbprintf(&builder, "* %s", string(line.value.text[:line.value.length]))
-            } else {
-                name :=
-                    line.name.length > 0 ? lb.text(&line.name) : line.seat == r.NO_SEAT ? "Observer" : fmt.tprintf("runner %d", r.seat_number(line.seat))
-                fmt.sbprintf(
-                    &builder,
-                    "%s%s: %s",
-                    name,
-                    line.seat == r.NO_SEAT && line.name.length > 0 ? " (observer)" : "",
-                    string(line.value.text[:line.value.length]),
-                )
+            if !line.system && entry.name.length == 0 && entry.seat != r.NO_SEAT {
+                line.name = fmt.tprintf("runner %d", r.seat_number(entry.seat))
             }
         }
 
-        gd.set_text(self.chat_lines, strings.to_string(builder))
+        gui.chat_refresh(&s.chat, lines)
         s.revision = s.comms.history_serial
     }
 }
@@ -298,7 +303,7 @@ replay_scrapyard_chat_probe :: proc(self: ^ReplayScrapyard, key: string) -> gd.I
     case "news_gaps":
         return gd.Int(s.news_gaps)
     case "typing":
-        return gd.Int(gd.control_has_focus(self.chat_input, false))
+        return gd.Int(social_typing(self))
     case "pings":
         return gd.Int(s.ping_received)
     case "ping_rejected":

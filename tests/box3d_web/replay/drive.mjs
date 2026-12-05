@@ -56,7 +56,8 @@ async function open(role, room) {
   });
   page.on('pageerror', error => errors.push(role + ': ' + String(error.stack || error)));
   const target = new URL(url);
-  for (const [name, value] of Object.entries({role, scripted: '1', render: '0', ticks: String(ticks), signal: signalURL, ...(room ? {room} : {})}))
+  // The actor is host or client; the role launch setting takes host or join.
+  for (const [name, value] of Object.entries({role: role === 'client' ? 'join' : role, scripted: '1', render: '0', ticks: String(ticks), signal: signalURL, ...(room ? {room} : {})}))
     target.searchParams.set(name, value);
   actor.url = target.toString();
   await page.goto(actor.url, {waitUntil: 'domcontentloaded', timeout: 60000});

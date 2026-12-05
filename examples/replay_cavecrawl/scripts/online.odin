@@ -3,6 +3,7 @@ package replay_cavecrawl
 import "core:fmt"
 import "core:strings"
 import gd "godot:godot"
+import "godot:launch"
 import "godot:gdext"
 import auth "godot:replay/authority"
 import prov "godot:replay/provision"
@@ -45,22 +46,22 @@ online_ready :: proc(self: ^ReplayCave) {
         )
     }
 
-    service := cave_param("REPLAY_CAVE_ROOM_SERVICE", "")
+    service := launch.setting(CAVE_ENV, "room_service")
 
     if service == "" {
         return
     }
 
     self.online.enabled = true
-    local := cave_int("REPLAY_CAVE_ROOM_LOCAL", 0) == 1
+    local := launch.setting_int(CAVE_ENV, "room_local", 0) == 1
 
     if !prov.service_url_valid(service, local) {
         online_fail(self, "The party service address is invalid.")
         return
     }
 
-    port := cave_int("REPLAY_CAVE_PORT", 49422)
-    endpoint, valid := auth.endpoint(cave_param("REPLAY_CAVE_ROOM_ADDRESS", "127.0.0.1"), u16(port))
+    port := launch.setting_int(CAVE_ENV, "port", CAVE_PORT)
+    endpoint, valid := auth.endpoint(launch.setting(CAVE_ENV, "room_address", "127.0.0.1"), u16(port))
 
     if !valid || port < 1 || port > 65535 {
         online_fail(self, "The gameplay address is invalid.")
@@ -86,9 +87,9 @@ online_ready :: proc(self: ^ReplayCave) {
         tls               = self.online.tls,
         storage           = storage,
         ice_json          = ice,
-        relay_credentials = cave_int("REPLAY_CAVE_ROOM_RELAY", 0) == 1,
+        relay_credentials = launch.setting_int(CAVE_ENV, "room_relay", 0) == 1,
     }
-    interval := cave_int("REPLAY_CAVE_ROOM_CHECKPOINT_MS", 0)
+    interval := launch.setting_int(CAVE_ENV, "room_checkpoint_ms", 0)
 
     if interval < 0 {
         online_fail(self, "The party checkpoint interval is invalid.")
@@ -164,7 +165,7 @@ online_frame :: proc(self: ^ReplayCave) {
     }
 
     o.launch = true
-    replay_cave_connect(self, o.grant.identity.member == 1 ? "host" : "join", false)
+    replay_cave_connect(self, o.grant.identity.member == 1 ? .Host : .Join, false)
     o.launch = false
 
     if self.ready {

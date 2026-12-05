@@ -2,6 +2,7 @@ package replay_cavecrawl
 import "core:fmt"
 import "core:strings"
 import gd "godot:godot"
+import "godot:launch"
 import r "godot:replay"
 import lb "godot:replay/lobby"
 import rgd "godot:replay/godot"
@@ -32,27 +33,28 @@ lobby_ready :: proc(self: ^ReplayCave) {
         )
     }
 
-    initial, _ := lb.name(cave_param("REPLAY_CAVE_NAME", "Spelunker"))
+    initial, _ := lb.name(launch.setting(CAVE_ENV, "name", "Spelunker"))
 
     if !lb.name_valid(initial, false) {
         initial = lb.seat_name(0)
     }
 
     enabled :=
-        cave_int(
-            "REPLAY_CAVE_PERSIST",
-            len(cave_param("REPLAY_CAVE_TOKEN", "")) == 0 && len(cave_param("REPLAY_CAVE_NAME", "")) == 0 ? 1 : 0,
+        launch.setting_int(
+            CAVE_ENV,
+            "persist",
+            len(launch.setting(CAVE_ENV, "token")) == 0 && len(launch.setting(CAVE_ENV, "name")) == 0 ? 1 : 0,
         ) ==
         1
     storagegd.name_profile_open(
         &self.name_profile,
-        cave_param("REPLAY_CAVE_NAME_PATH", "user://display_name"),
-        cave_param("REPLAY_CAVE_PROFILE_NAMESPACE", "replay-cavecrawl"),
+        launch.setting(CAVE_ENV, "name_path", "user://display_name"),
+        launch.setting(CAVE_ENV, "profile_namespace", "replay-cavecrawl"),
         enabled,
         initial,
     )
-    gd.set_text(self.lobby_address, cave_param("REPLAY_CAVE_ADDRESS", "127.0.0.1"))
-    gd.range_set_value(self.lobby_port, f64(cave_int("REPLAY_CAVE_PORT", 49422)))
+    gd.set_text(self.lobby_address, launch.setting(CAVE_ENV, "address", "127.0.0.1"))
+    gd.range_set_value(self.lobby_port, f64(launch.setting_int(CAVE_ENV, "port", CAVE_PORT)))
     lobby_frame(self)
 }
 
@@ -88,7 +90,7 @@ replay_cave_on_name_submit :: proc(self: ^ReplayCave, text: string) {
     gd.control_release_focus(self.lobby_name)
 }
 
-lobby_connect :: proc(self: ^ReplayCave, role: string, resume: bool = false) {
+lobby_connect :: proc(self: ^ReplayCave, role: launch.Role, resume: bool = false) {
     if self.online.active {
         return
     }
@@ -103,7 +105,7 @@ lobby_connect :: proc(self: ^ReplayCave, role: string, resume: bool = false) {
 
 @(gd_method)
 replay_cave_on_solo :: proc(self: ^ReplayCave) {
-    lobby_connect(self, "solo")
+    lobby_connect(self, .Solo)
 }
 
 @(gd_method)
@@ -111,7 +113,7 @@ replay_cave_on_host :: proc(self: ^ReplayCave) {
     if self.online.enabled {
         online_begin(self, true)
     } else {
-        lobby_connect(self, "host")
+        lobby_connect(self, .Host)
     }
 }
 
@@ -120,7 +122,7 @@ replay_cave_on_join :: proc(self: ^ReplayCave) {
     if self.online.enabled {
         online_begin(self, false)
     } else {
-        lobby_connect(self, "join")
+        lobby_connect(self, .Join)
     }
 }
 
@@ -131,7 +133,7 @@ replay_cave_on_resume :: proc(self: ^ReplayCave) {
         return
     }
 
-    lobby_connect(self, gd.IS_WEB ? "solo" : "host", true)
+    lobby_connect(self, gd.IS_WEB ? .Solo : .Host, true)
 }
 
 @(gd_method)
@@ -185,7 +187,7 @@ lobby_frame :: proc(self: ^ReplayCave) {
     if !self.name_loaded && self.name_profile.phase != .Reading {
         self.profile_name = self.name_profile.value
 
-        if override := cave_param("REPLAY_CAVE_NAME", ""); override != "" {
+        if override := launch.setting(CAVE_ENV, "name"); override != "" {
             if chosen, ok := lb.name(override); ok {
                 self.profile_name = chosen
                 storagegd.name_profile_set(&self.name_profile, chosen)
@@ -229,7 +231,7 @@ lobby_frame :: proc(self: ^ReplayCave) {
         available && frame.state.lobby.phase == .Playing,
     )
     gd.canvas_item_set_visible(gd.get_node_as(self.owner, "Social/Chat", gd.Canvas_Item), self.ready)
-    configured := cave_int("REPLAY_CAVE_COORD_PORT", 0) > 0 || cave_param("REPLAY_CAVE_COORD_URL", "") != ""
+    configured := launch.setting_int(CAVE_ENV, "coord_port", 0) > 0 || launch.setting(CAVE_ENV, "coord_url") != ""
 
     for name in ([4]cstring{"Solo", "Host", "Join", "Resume"}) {
         button := gd.get_node_as(self.owner, fmt.tprintf("Lobby/Panel/Column/Buttons/%s", name), gd.Base_Button)
@@ -284,7 +286,7 @@ lobby_frame :: proc(self: ^ReplayCave) {
             self.lobby_status,
             frame.state.won ? "The cave is conquered." : playing ? "Run in progress. Escape returns to the cave." : lobby.automatic ? "The run starts when everyone is ready." : "Ready up. The party leader starts the run.",
         )
-        wants_profile := self.use_lobby || lobby.phase == .Waiting || cave_param("REPLAY_CAVE_NAME", "") != ""
+        wants_profile := self.use_lobby || lobby.phase == .Waiting || launch.setting(CAVE_ENV, "name") != ""
         now := gd.time_get_ticks_msec(gd.singleton_time())
 
         if self.name_loaded &&

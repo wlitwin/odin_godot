@@ -3,6 +3,7 @@ package replay_duel
 import "core:fmt"
 import "core:reflect"
 import gd "godot:godot"
+import "godot:launch"
 import r "godot:replay"
 import rb "godot:replay/p2p"
 import rec "godot:replay/recovery"
@@ -153,9 +154,9 @@ duel_watch_process :: proc(self: ^ReplayDuel, now: u64) {
         self.watch_resumed = true
         tr.delay_faults(
             &self.delay,
-            u32(duel_int("RDP_JITTER", 0)),
-            u32(duel_int("RDP_LOSS", 0)),
-            u32(duel_int("RDP_DUPLICATE", 0)),
+            u32(launch.setting_int(DUEL_ENV, "jitter", 0)),
+            u32(launch.setting_int(DUEL_ENV, "loss", 0)),
+            u32(launch.setting_int(DUEL_ENV, "duplicate", 0)),
             77,
         )
         gd.print("RDP_WATCH_LINK_RESTORED")
@@ -232,7 +233,7 @@ duel_watch_process :: proc(self: ^ReplayDuel, now: u64) {
         self.status,
         fmt.tprintf("Spectating   Tick %d   Kills %d : %d", frame.tick, frame.state.kills[0], frame.state.kills[1]),
     )
-    blackout := duel_int("RDP_WATCH_BLACKOUT_MS", 0)
+    blackout := launch.setting_int(DUEL_ENV, "watch_blackout_ms", 0)
 
     if self.test && blackout > 0 && !self.watch_paused && frame.tick >= 220 {
         self.watch_paused, self.watch_pause_until = true, now + u64(blackout)
@@ -297,7 +298,7 @@ duel_watch_process :: proc(self: ^ReplayDuel, now: u64) {
 // Native fixture provider: two known loopback participants and a private
 // control file carry the anchor. This is not public spectator authentication.
 duel_watch_anchor_read :: proc() -> (rb.Watch_Anchor, rb.Error) {
-    path := duel_param("RDP_WATCH_CONTROL", "")
+    path := launch.setting(DUEL_ENV, "watch_control")
 
     if len(path) == 0 {
         return {}, .Invalid_Config
@@ -346,16 +347,15 @@ duel_watch_switch :: proc(self: ^ReplayDuel, now: u64) -> bool {
         }
 
         tr.close(&self.wire)
-        port := duel_int("RDP_PORT", 49520)
 
-        if !transportgd.enet_join(&self.enet, "127.0.0.1", u16(port + 2)) {
+        if !transportgd.enet_join(&self.enet, self.address, self.port + 2) {
             duel_fail(self, "replacement spectator connection")
             return false
         }
 
         base := transportgd.enet_transport(&self.enet)
 
-        if !tr.delay_init(&self.delay, base, u32(duel_int("RDP_LATENCY", 0))) {
+        if !tr.delay_init(&self.delay, base, u32(launch.setting_int(DUEL_ENV, "latency", 0))) {
             tr.close(&base)
             duel_fail(self, "replacement spectator delay")
             return false
@@ -363,9 +363,9 @@ duel_watch_switch :: proc(self: ^ReplayDuel, now: u64) -> bool {
 
         tr.delay_faults(
             &self.delay,
-            u32(duel_int("RDP_JITTER", 0)),
-            u32(duel_int("RDP_LOSS", 0)),
-            u32(duel_int("RDP_DUPLICATE", 0)),
+            u32(launch.setting_int(DUEL_ENV, "jitter", 0)),
+            u32(launch.setting_int(DUEL_ENV, "loss", 0)),
+            u32(launch.setting_int(DUEL_ENV, "duplicate", 0)),
             78,
         )
         tr.delay_time(&self.delay, now)
@@ -390,7 +390,7 @@ duel_watch_switch :: proc(self: ^ReplayDuel, now: u64) -> bool {
 
         if sc.init(&schema, rb.Watch_Anchor).error != .None ||
            sc.encode(&schema, point, bytes[:schema.wire_size]).error != .None ||
-           storagegd.storage_write(duel_param("RDP_WATCH_CONTROL", ""), bytes[:schema.wire_size], 128) != .None {
+           storagegd.storage_write(launch.setting(DUEL_ENV, "watch_control"), bytes[:schema.wire_size], 128) != .None {
             duel_fail(self, "spectator anchor publication")
             return false
         }

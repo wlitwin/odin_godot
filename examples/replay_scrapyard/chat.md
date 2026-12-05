@@ -11,7 +11,9 @@ without opening the menu and retains the draft. Successful local queueing clears
 the entry; rejected delivery is reported, and its text is restored if the user
 has not started another message. The talk box moves above the counter on a clear
 floor. Its scrollable display renders the service's retained history as plain
-text with BBCode disabled.
+text with BBCode disabled. The talk box is the shared chat box of
+[godot:ui](../../docs/libraries/ui.md), adopted from `ui/chat.tscn` (the main
+scene's **Chat Scene**) as `UI/Chat`, with a `Notice` label for failed sends.
 
 The authority stamps player names from approved world state; older lines retain
 their stamped names. Legacy Scrapyard profiles allow a few Unicode characters

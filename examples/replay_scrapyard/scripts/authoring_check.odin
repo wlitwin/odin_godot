@@ -7,6 +7,7 @@ import a "godot:authoring"
 import "core:strings"
 import "core:encoding/json"
 import gd "godot:godot"
+import "godot:launch"
 import d "godot:replay/definitions"
 import r "godot:replay"
 import v "godot:replay/view"
@@ -216,7 +217,7 @@ scrap_authoring_check_ready :: proc(self: ^ScrapAuthoringCheck) {
 
     if error != nil ||
        storagegd.storage_write(
-           scrap_param("REPLAY_AUTHORING_REPORT", "user://authoring-report.json"),
+           launch.setting("REPLAY", "authoring_report", "user://authoring-report.json"),
            bytes,
            1024 * 1024,
        ) !=

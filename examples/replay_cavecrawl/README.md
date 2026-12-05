@@ -35,11 +35,17 @@ nix develop --command bash tests/replay_migration/crash_run.sh
 
 WASD/arrows move, E uses nearby objects, Space/click throws, Q drops the first bag
 slot, R heals, G sets down the relic, F pings your position, Tab holds the scoreboard,
-Enter focuses chat, and F5 saves the authority's game. Roles are `solo`, `host`, `join`,
-`watch`, and `serve`. `REPLAY_CAVE_ADDRESS`, `REPLAY_CAVE_PORT`, `REPLAY_CAVE_TOKEN` (test identity),
+Enter focuses chat, and F5 saves the authority's game. Roles are the shared launch
+roles of [godot:launch](../../docs/libraries/launch.md): `solo`, `host`, `join`,
+`watch` and `serve`. Every `REPLAY_CAVE_*` option is a launch setting, read from
+the environment variable (`REPLAY_CAVE_ROLE=host`), else the command line after
+Godot's `--` (`--role=host`), else the page URL in a browser (`?role=host`).
+`REPLAY_CAVE_ADDRESS`, `REPLAY_CAVE_PORT`, `REPLAY_CAVE_TOKEN` (test identity),
 and receive-delay `REPLAY_CAVE_LATENCY` configure local runs. The co-op test uses
 120 ms receive delay on each process. Opening the project without a role opens the
-connection menu. `REPLAY_CAVE_LOBBY=1` enables staging for explicit launch roles.
+connection menu, whose Address and Port fields start from those settings; an
+unknown role word is reported with a warning and also opens the menu.
+`REPLAY_CAVE_LOBBY=1` enables staging for explicit launch roles.
 
 Save files default to this project's `user://cave.replay`; set `REPLAY_CAVE_SAVE`
 to use another path. Launch with `REPLAY_CAVE_RESUME=1` to resume as `solo`, `host` or `serve`.

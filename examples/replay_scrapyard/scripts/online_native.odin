@@ -2,6 +2,7 @@
 package replay_scrapyard
 
 import gd "godot:godot"
+import "godot:launch"
 import adapter "godot:replay/godot/provision_sqlite"
 import rgd "godot:replay/godot"
 import game "../shared/game"
@@ -9,7 +10,7 @@ import game "../shared/game"
 online_native_init :: proc(self: ^ReplayScrapyard, local: bool) -> (rgd.Party_Storage, bool) {
     store := new(adapter.Party_Store)
     self.online.native = store
-    path := gd.new_string_odin(scrap_param("RSY_ROOMS_DB", "user://rooms.sqlite3"))
+    path := gd.new_string_odin(launch.setting(SCRAP_ENV, "rooms_db", "user://rooms.sqlite3"))
     defer gd.free_string(path)
     absolute := gd.project_settings_globalize_path(gd.singleton_project_settings(), path)
     defer gd.free_string(absolute)
@@ -18,7 +19,7 @@ online_native_init :: proc(self: ^ReplayScrapyard, local: bool) -> (rgd.Party_St
         return {}, false
     }
 
-    cert_path := scrap_param("RSY_ROOM_CA", "")
+    cert_path := launch.setting(SCRAP_ENV, "room_ca")
 
     if cert_path != "" {
         cert := gd.new_x509_certificate()

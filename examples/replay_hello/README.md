@@ -26,11 +26,18 @@ nix develop --command bash examples/replay_hello/play.sh network
 REPLAY_ROLE=join nix develop --command bash examples/replay_hello/play.sh network
 ```
 
-The Network scene accepts `REPLAY_ROLE=host|serve|join|watch`, `REPLAY_PORT`,
-`REPLAY_ADDRESS`, and receive-delay `REPLAY_LATENCY` (milliseconds). `serve` is an
-avatarless authority; `host` has a local player; `join` connects as a player and
-`watch` as a spectator. `REPLAY_TOKEN` provides a deterministic identity label
-for tests; normal clients generate random credentials.
+The Network scene's role, port and address come from the `role`, `port` and
+`address` launch settings: the environment variables `REPLAY_ROLE`, `REPLAY_PORT`
+and `REPLAY_ADDRESS`, else `--role=join` and the like after Godot's `--` on the
+command line. When a setting is unset, the scene's **Session** group in the
+Inspector supplies it; `network.tscn` stores Role Host, port 49421 and
+`127.0.0.1`, so pressing Play hosts. The scene plays `host`, `serve`, `join` or
+`watch` (the shared role words of [godot:launch](../../docs/libraries/launch.md));
+`solo` stops with a message naming those four. `serve` is an avatarless
+authority; `host` has a local player; `join` connects as a player and `watch` as
+a spectator. Receive-delay `REPLAY_LATENCY` (milliseconds) and `REPLAY_TOKEN`, a
+deterministic identity label for tests, are launch settings too; normal clients
+generate random credentials.
 This Network example does not persist identity across app restarts or perform
 host migration.
 

@@ -2,7 +2,10 @@ package replay_authoring_demo
 
 import "base:runtime"
 import "core:fmt"
+import "core:strings"
 import gd "godot:godot"
+import "godot:launch"
+import rgd "godot:replay/godot"
 import physicsgd "godot:replay/godot/physics"
 import net "godot:replay/net"
 import tr "godot:replay/transport"
@@ -23,25 +26,33 @@ startup :: proc(self: ^ReplayAuthoringDemo) -> bool {
         return false
     }
 
-    self.role = "host"
-    role := gd.env_string("BOX3D_SAMPLE_ROLE", "host")
+    // The role, port and address: BOX3D_SAMPLE_ROLE, BOX3D_SAMPLE_PORT and
+    // BOX3D_SAMPLE_ADDRESS, else --role, --port and --address on the command
+    // line, else the Session group in the Inspector (main.tscn hosts on
+    // 49742).
+    merged, problem := rgd.settings_options(&self.settings, SAMPLE_ENV)
 
-    switch role {
-    case "host":
-        self.hosting = true
-    case "join":
-        self.role = "client"
-    case:
-        error_set(self, "config.ROLE must be host or join")
+    if problem != "" {
+        error_set(self, problem)
         return false
     }
 
-    self.scripted = gd.env_int("BOX3D_SAMPLE_SCRIPTED", 0) != 0
-    ticks := gd.env_int("BOX3D_SAMPLE_TICKS", self.scripted ? 120 : 0)
-    port := gd.env_int("BOX3D_SAMPLE_PORT", 49742)
+    switch merged.role {
+    case .Host:
+        self.role = "host"
+        self.hosting = true
+    case .Client:
+        self.role = "client"
+    case .Solo, .Observer, .Server:
+        error_set(self, "the authored sample plays host or join, not solo, watch or serve")
+        return false
+    }
 
-    if ticks < 0 || ticks > 216000 || (self.scripted && ticks == 0) || port < 1 || port > 65535 {
-        error_set(self, "config.TICKS/PORT")
+    self.scripted = launch.setting_int(SAMPLE_ENV, "scripted", 0) != 0
+    ticks := launch.setting_int(SAMPLE_ENV, "ticks", self.scripted ? 120 : 0)
+
+    if ticks < 0 || ticks > 216000 || (self.scripted && ticks == 0) {
+        error_set(self, "config.TICKS")
         return false
     }
 
@@ -53,10 +64,10 @@ startup :: proc(self: ^ReplayAuthoringDemo) -> bool {
     }
 
     source := gd.get_node(self.owner, "AuthoredWorld")
-    self.output = gd.env_string("BOX3D_SAMPLE_OUTPUT", "", allocator = runtime.heap_allocator())
-    options := physicsgd.authored_options(self.hosting ? .Host : .Client)
-    options.port = u16(port)
-    options.address = "127.0.0.1"
+    self.output = strings.clone(launch.setting(SAMPLE_ENV, "output"), runtime.heap_allocator())
+    options := physicsgd.authored_options(merged.role)
+    options.port = merged.port
+    options.address = merged.address
     options.network.snapshot_every = 1
     options.replication.transport.egress_per_second = 8 * 1024 * 1024
     options.replication.transport.egress_per_pump = 1024 * 1024

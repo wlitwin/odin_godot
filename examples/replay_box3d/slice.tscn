@@ -15,6 +15,9 @@ material = SubResource("SensorMaterial")
 size = Vector3(3,2,3)
 [node name="ReplayBox3D" type="Node3D"]
 script = ExtResource("1")
+session_role = 2
+session_port = 49642
+session_address = "127.0.0.1"
 [node name="Camera" type="Camera3D" parent="."]
 position = Vector3(7,9,12)
 rotation_degrees = Vector3(-30,30,0)

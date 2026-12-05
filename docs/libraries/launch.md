@@ -135,6 +135,16 @@ the launch role alone, with `.Lobby` meaning "show the lobby", for a game
 with a lobby. The Replay starter (`build/template/replay`) and the session
 shell's `shellgd.open(..., settings = &self.settings)` use both.
 
+A game that cannot play every role refuses the others by name rather than
+playing a different one. The Replay examples without a lobby (`replay_hello`'s
+Network scene, `replay_duel`, `replay_box3d` and `replay_box3d_authoring`)
+declare the Session group, store Role Host in their scenes so that pressing Play
+hosts, and stop with a message such as `a duel plays host, join or watch, not
+solo` for a role they lack. The examples with their own lobby
+(`replay_cavecrawl`, `replay_scrapyard`, `replay_dockyard`) read the `role`
+setting alone with `launch.role` or `rgd.settings_role(nil, env)` and show the
+lobby when it is unset.
+
 ## What a lobby script imports
 
 A lobby script takes its widgets and views from `godot:ui` and its role words

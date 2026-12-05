@@ -6,6 +6,7 @@ import "core:fmt"
 import "core:reflect"
 import "core:strings"
 import gd "godot:godot"
+import "godot:launch"
 import r "godot:replay"
 import rb "godot:replay/p2p"
 import tr "godot:replay/transport"
@@ -18,6 +19,12 @@ import transportgd "godot:replay/godot/transport"
 
 ReplayDuel :: struct {
     owner:                                                                                           gd.Node2d,
+    // The Session group (Role, Port, Address), stored as session_role,
+    // session_port and session_address: what the duel plays when the
+    // matching launch setting is unset.
+    settings:                                                                                        rgd.Settings `gd:"prefix=session"`,
+    port:                                                                                            u16,
+    address:                                                                                         string,
     status:                                                                                          gd.Label `gd:"onready=Status"`,
     room_label:                                                                                      gd.Label `gd:"onready=Room"`,
     online:                                                                                          rgd.P2P_Party,
@@ -68,21 +75,37 @@ ReplayDuel :: struct {
 }
 
 replay_duel_ready :: proc(self: ^ReplayDuel) {
-    // The launch role: `host` opens the match, `join` connects to it as the
-    // second player, and `watch` connects as a spectator.
-    switch role := duel_param("RDP_ROLE", "host"); role {
-    case "host":
-        self.listening = true
-    case "join":
-    case "watch":
-        self.spectator = true
-    case:
-        duel_fail(self, fmt.tprintf("role %q is not host, join or watch", role))
+    // The role, port and address: RDP_ROLE, RDP_PORT and RDP_ADDRESS, else
+    // --role, --port and --address on the command line, else ?role= and the
+    // like on web, else the Session group in the Inspector (duel.tscn hosts on
+    // 49520). `host` opens the match, `join` connects to it as the second
+    // player and `watch` connects as a spectator.
+    options, problem := rgd.settings_options(&self.settings, DUEL_ENV)
+
+    if problem != "" {
+        duel_fail(self, problem)
         return
     }
 
-    self.watch_enabled = duel_int("RDP_WATCH", 0) == 1
-    self.watch_failover = duel_int("RDP_WATCH_FAILOVER", 0) == 1
+    switch options.role {
+    case .Host:
+        self.listening = true
+    case .Client:
+    case .Observer:
+        self.spectator = true
+    case .Solo, .Server:
+        duel_fail(
+            self,
+            fmt.tprintf("a duel plays host, join or watch, not %s", options.role == .Solo ? "solo" : "serve"),
+        )
+        return
+    }
+
+    self.port = options.port
+    self.address = strings.clone(options.address)
+
+    self.watch_enabled = launch.setting_int(DUEL_ENV, "watch", 0) == 1
+    self.watch_failover = launch.setting_int(DUEL_ENV, "watch_failover", 0) == 1
 
     when gd.IS_WEB {
         if self.watch_failover {
@@ -91,9 +114,9 @@ replay_duel_ready :: proc(self: ^ReplayDuel) {
         }
     }
 
-    self.test = duel_int("RDP_TEST", 0) == 1
-    self.live_rejoin = duel_int("RDP_LIVE_REJOIN", 0) == 1
-    until := duel_int("RDP_UNTIL", 600)
+    self.test = launch.setting_int(DUEL_ENV, "test", 0) == 1
+    self.live_rejoin = launch.setting_int(DUEL_ENV, "live_rejoin", 0) == 1
+    until := launch.setting_int(DUEL_ENV, "until", 600)
 
     if until < 1 || until > 10000 {
         duel_fail(self, "test duration")
@@ -101,10 +124,10 @@ replay_duel_ready :: proc(self: ^ReplayDuel) {
     }
 
     self.test_until = u64(until)
-    self.neutral_until = u64(max(duel_int("RDP_NEUTRAL", 0), duel_int("RDP_DELAY", 2)))
-    stage := duel_param("RDP_STAGE", "")
+    self.neutral_until = u64(max(launch.setting_int(DUEL_ENV, "neutral", 0), launch.setting_int(DUEL_ENV, "delay", 2)))
+    stage := launch.setting(DUEL_ENV, "stage")
     self.saving, self.resuming = stage == "save", stage == "resume"
-    self.archive_path = strings.clone(duel_param("RDP_ARCHIVE", ""))
+    self.archive_path = strings.clone(launch.setting(DUEL_ENV, "archive"))
     self.started = gd.time_get_ticks_msec(gd.singleton_time())
 
     if duel_online_ready(self) {
@@ -115,9 +138,10 @@ replay_duel_ready :: proc(self: ^ReplayDuel) {
 }
 
 duel_start :: proc(self: ^ReplayDuel) {
-    port := duel_int("RDP_PORT", 49520)
+    port := int(self.port)
 
-    if port < 1 || port > (self.watch_failover ? 65533 : 65534) {
+    // A spectator dials the next port, and failover adds the one after it.
+    if port > (self.watch_failover ? 65533 : 65534) {
         duel_fail(self, "port")
         return
     }
@@ -125,7 +149,7 @@ duel_start :: proc(self: ^ReplayDuel) {
     base: tr.Transport
 
     when gd.IS_WEB {
-        url, room := duel_param("RDP_URL", "ws://127.0.0.1:9080/rtc"), duel_param("RDP_ROOM", "")
+        url, room := launch.setting(DUEL_ENV, "url", "ws://127.0.0.1:9080/rtc"), launch.setting(DUEL_ENV, "room")
         config, valid := duel_admission_open(self, url)
 
         if !valid {
@@ -141,7 +165,7 @@ duel_start :: proc(self: ^ReplayDuel) {
             }
         }
 
-        config.ice_json = duel_param("RDP_ICE", "")
+        config.ice_json = launch.setting(DUEL_ENV, "ice")
 
         if !transportgd.rtc_open(&self.rtc, config) {
             duel_fail(self, "WebRTC open")
@@ -151,7 +175,7 @@ duel_start :: proc(self: ^ReplayDuel) {
         base = transportgd.rtc_transport(&self.rtc)
     } else {
         if self.online_enabled {
-            options, valid := duel_direct_options()
+            options, valid := duel_direct_options(self)
 
             if !valid || !rgd.p2p_direct_open(&self.direct, &self.online, options) {
                 duel_fail(self, "native authenticated transport")
@@ -161,7 +185,7 @@ duel_start :: proc(self: ^ReplayDuel) {
             base = rgd.p2p_direct_transport(&self.direct)
         } else {
             connected :=
-                self.listening ? transportgd.enet_host(&self.enet, u16(port), 1, bind_ip = "127.0.0.1") : transportgd.enet_join(&self.enet, "127.0.0.1", u16(self.spectator ? port + 1 : port))
+                self.listening ? transportgd.enet_host(&self.enet, u16(port), 1, bind_ip = "127.0.0.1") : transportgd.enet_join(&self.enet, self.address, u16(self.spectator ? port + 1 : port))
 
             if !connected {
                 duel_fail(self, "transport")
@@ -172,7 +196,7 @@ duel_start :: proc(self: ^ReplayDuel) {
         }
     }
 
-    if !tr.delay_init(&self.delay, base, u32(duel_int("RDP_LATENCY", 0))) {
+    if !tr.delay_init(&self.delay, base, u32(launch.setting_int(DUEL_ENV, "latency", 0))) {
         tr.close(&base)
         duel_fail(self, "delay")
         return
@@ -180,9 +204,9 @@ duel_start :: proc(self: ^ReplayDuel) {
 
     tr.delay_faults(
         &self.delay,
-        u32(duel_int("RDP_JITTER", 0)),
-        u32(duel_int("RDP_LOSS", 0)),
-        u32(duel_int("RDP_DUPLICATE", 0)),
+        u32(launch.setting_int(DUEL_ENV, "jitter", 0)),
+        u32(launch.setting_int(DUEL_ENV, "loss", 0)),
+        u32(launch.setting_int(DUEL_ENV, "duplicate", 0)),
         42,
     )
     self.wire = tr.delay_transport(&self.delay)
@@ -194,9 +218,9 @@ duel_start :: proc(self: ^ReplayDuel) {
             if !transportgd.rtc_open(
                 &self.watch_rtc,
                 {
-                    url = duel_param("RDP_URL", "ws://127.0.0.1:9080/rtc"),
+                    url = launch.setting(DUEL_ENV, "url", "ws://127.0.0.1:9080/rtc"),
                     host = true,
-                    ice_json = duel_param("RDP_ICE", ""),
+                    ice_json = launch.setting(DUEL_ENV, "ice"),
                 },
             ) {
                 duel_fail(self, "spectator WebRTC open")
@@ -218,7 +242,7 @@ duel_start :: proc(self: ^ReplayDuel) {
             watch_base = transportgd.enet_transport(&self.watch_enet)
         }
 
-        if !tr.delay_init(&self.watch_delay, watch_base, u32(duel_int("RDP_LATENCY", 0))) {
+        if !tr.delay_init(&self.watch_delay, watch_base, u32(launch.setting_int(DUEL_ENV, "latency", 0))) {
             tr.close(&watch_base)
             duel_fail(self, "spectator delay")
             return
@@ -226,9 +250,9 @@ duel_start :: proc(self: ^ReplayDuel) {
 
         tr.delay_faults(
             &self.watch_delay,
-            u32(duel_int("RDP_JITTER", 0)),
-            u32(duel_int("RDP_LOSS", 0)),
-            u32(duel_int("RDP_DUPLICATE", 0)),
+            u32(launch.setting_int(DUEL_ENV, "jitter", 0)),
+            u32(launch.setting_int(DUEL_ENV, "loss", 0)),
+            u32(launch.setting_int(DUEL_ENV, "duplicate", 0)),
             77,
         )
         self.watch_wire = tr.delay_transport(&self.watch_delay)
@@ -364,7 +388,7 @@ replay_duel_process :: proc(self: ^ReplayDuel, dt: f64) {
         self.rejoin_storage = raw_data(self.peer.timeline.records)
         self.neutral_until = max(self.neutral_until, u64(self.peer.cfg.delay))
 
-        if duel_int("RDP_PROFILE", 0) == 1 {
+        if launch.setting_int(DUEL_ENV, "profile", 0) == 1 {
             rb.profile_set(&self.peer, r.Profile_Clock {
                 read = proc(user: rawptr) -> (u64, bool) {
                     return gd.time_get_ticks_usec(gd.singleton_time()), true
@@ -631,7 +655,8 @@ duel_config :: proc(self: ^ReplayDuel) -> rb.Config {
         cfg.session, cfg.epoch = self.admission.match.session, self.admission.match.epoch
     }
 
-    cfg.delay, cfg.max_prediction = u32(duel_int("RDP_DELAY", 2)), u32(duel_int("RDP_PREDICTION", 8))
+    cfg.delay, cfg.max_prediction =
+        u32(launch.setting_int(DUEL_ENV, "delay", 2)), u32(launch.setting_int(DUEL_ENV, "prediction", 8))
     return cfg
 }
 
@@ -760,6 +785,7 @@ replay_duel_exit_tree :: proc(self: ^ReplayDuel) {
     rb.watch_source_destroy(&self.watch_source)
     tr.close(&self.watch_wire)
     delete(self.archive_path)
+    delete(self.address)
     rgd.p2p_party_close(&self.online)
     duel_online_storage_close(self)
 }

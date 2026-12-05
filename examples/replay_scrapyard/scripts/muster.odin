@@ -2,6 +2,7 @@ package replay_scrapyard
 
 import "core:fmt"
 import gd "godot:godot"
+import "godot:launch"
 import r "godot:replay"
 import rgd "godot:replay/godot"
 import game "../shared/game"
@@ -103,7 +104,7 @@ muster_scope :: proc(self: ^ReplayScrapyard, world: ^game.World, seat: r.Seat) {
             local.confirmed_automatic = local.automatic
         }
 
-        if scrap_int("RSY_TRACE", 0) == 1 {
+        if launch.setting_int(SCRAP_ENV, "trace", 0) == 1 {
             gd.print(
                 fmt.tprintf(
                     "RSY_AUTO_SCOPE epoch=%d->%d mode=%d confirmed=%d q=%d",

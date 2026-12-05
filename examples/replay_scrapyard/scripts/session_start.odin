@@ -3,6 +3,7 @@ package replay_scrapyard
 import "core:fmt"
 import "core:reflect"
 import gd "godot:godot"
+import "godot:launch"
 import rgd "godot:replay/godot"
 import game "../shared/game"
 import content "../shared/content"
@@ -79,7 +80,7 @@ configure_session_options :: proc(
         return false
     }
 
-    port := scrap_int("RSY_PORT", 49610)
+    port := launch.setting_int(SCRAP_ENV, "port", 49610)
 
     if port < 1 || port > 65535 {
         fail(self, "port")
@@ -87,7 +88,7 @@ configure_session_options :: proc(
     }
 
     options.port = u16(port)
-    epoch := scrap_int("RSY_EPOCH", 1)
+    epoch := launch.setting_int(SCRAP_ENV, "epoch", 1)
 
     if epoch < 1 {
         fail(self, "epoch")
@@ -136,7 +137,7 @@ prepare_session_identity :: proc(
 
     options.token = self.online.launch ? self.online.party.grant.token : token
 
-    if self.local_profile.has_record && len(scrap_param("RSY_NAME", "")) == 0 {
+    if self.local_profile.has_record && len(launch.setting(SCRAP_ENV, "name")) == 0 {
         text := gd.new_string_odin(game.name_string(&self.local_profile.record.profile.name))
         gd.line_edit_set_text(self.name_edit, text)
         gd.free_string(text)
@@ -146,25 +147,26 @@ prepare_session_identity :: proc(
 }
 
 configure_session_delivery :: proc(options: ^rgd.Session_Options) {
-    options.latency_ms, options.jitter_ms = u32(scrap_int("RSY_LATENCY", 0)), u32(scrap_int("RSY_JITTER", 0))
+    options.latency_ms, options.jitter_ms =
+        u32(launch.setting_int(SCRAP_ENV, "latency", 0)), u32(launch.setting_int(SCRAP_ENV, "jitter", 0))
     options.loss_permyriad, options.duplicate_permyriad =
-        u32(scrap_int("RSY_LOSS", 0)), u32(scrap_int("RSY_DUPLICATE", 0))
+        u32(launch.setting_int(SCRAP_ENV, "loss", 0)), u32(launch.setting_int(SCRAP_ENV, "duplicate", 0))
     options.network.content, options.network.hz, options.network.snapshot_every, options.network.watch_delay =
-        game.CONTENT, game.HZ, u32(clamp(scrap_int("RSY_SNAPSHOT_EVERY", 3), 1, 30)), 3
+        game.CONTENT, game.HZ, u32(clamp(launch.setting_int(SCRAP_ENV, "snapshot_every", 3), 1, 30)), 3
     options.remote_observed = true
-    options.disable_lz4 = scrap_int("RSY_LZ4", 1) == 0
-    options.disable_snapshot_erasure = scrap_int("RSY_FEC", 1) == 0
-    options.disable_snapshot_shuffle = scrap_int("RSY_SHUFFLE", 1) == 0
-    options.disable_action_copies = scrap_int("RSY_ACTION_COPIES", 1) == 0
-    options.reuse_equal_corrections = scrap_int("RSY_REUSE_EQUAL", 0) == 1
+    options.disable_lz4 = launch.setting_int(SCRAP_ENV, "lz4", 1) == 0
+    options.disable_snapshot_erasure = launch.setting_int(SCRAP_ENV, "fec", 1) == 0
+    options.disable_snapshot_shuffle = launch.setting_int(SCRAP_ENV, "shuffle", 1) == 0
+    options.disable_action_copies = launch.setting_int(SCRAP_ENV, "action_copies", 1) == 0
+    options.reuse_equal_corrections = launch.setting_int(SCRAP_ENV, "reuse_equal", 0) == 1
 }
 
 initialize_session_world :: proc(self: ^ReplayScrapyard, role: rgd.Session_Role, world: ^game.World) -> bool {
-    seed := u32(scrap_int("RSY_SEED", 1337))
+    seed := u32(launch.setting_int(SCRAP_ENV, "seed", 1337))
     catalog, loaded := content_load()
 
     if loaded && self.development {
-        catalog, loaded = authoring_ability_catalog(catalog, scrap_param("RSY_AUTHORING_ABILITY", ""))
+        catalog, loaded = authoring_ability_catalog(catalog, launch.setting(SCRAP_ENV, "authoring_ability"))
     }
 
     if !loaded {
@@ -176,7 +178,7 @@ initialize_session_world :: proc(self: ^ReplayScrapyard, role: rgd.Session_Role,
         mods_load(&catalog)
     }
 
-    if scrap_int("RSY_REQUIRE_STOCK", 0) == 1 && !reflect.equal(catalog, content.stock()) {
+    if launch.setting_int(SCRAP_ENV, "require_stock", 0) == 1 && !reflect.equal(catalog, content.stock()) {
         fail(self, "stock resource comparison")
         return false
     }
@@ -189,7 +191,7 @@ initialize_session_world :: proc(self: ^ReplayScrapyard, role: rgd.Session_Role,
             content.fingerprint(catalog),
         ),
     )
-    world^ = game.initial(seed, role == .Server, u8(clamp(scrap_int("RSY_MOBS", 8), 0, game.MAX_MOBS)))
+    world^ = game.initial(seed, role == .Server, u8(clamp(launch.setting_int(SCRAP_ENV, "mobs", 8), 0, game.MAX_MOBS)))
     world.catalog = catalog
     configure_run_rules(world)
     configure_encounter(world)
@@ -197,26 +199,26 @@ initialize_session_world :: proc(self: ^ReplayScrapyard, role: rgd.Session_Role,
 }
 
 configure_run_rules :: proc(world: ^game.World) {
-    if scrap_int("RSY_RUN", 1) == 1 {
+    if launch.setting_int(SCRAP_ENV, "run", 1) == 1 {
         world.rules = game.RUN_RULES
-        world.rules.base_count = u16(clamp(scrap_int("RSY_WAVE_BASE", 10), 0, 1000))
-        world.rules.growth = u16(clamp(scrap_int("RSY_WAVE_GROWTH", 4), 0, 20))
-        world.rules.wave_count = u8(clamp(scrap_int("RSY_WAVES", 3), 1, 3))
-        world.rules.rest = u16(clamp(scrap_int("RSY_REST", 300), 0, 36000))
-        world.rules.barrels = u8(clamp(scrap_int("RSY_BARRELS", 5), 0, 32))
-        world.boss_hp = u16(clamp(scrap_int("RSY_BOSS_HP", 0), 0, 65535))
+        world.rules.base_count = u16(clamp(launch.setting_int(SCRAP_ENV, "wave_base", 10), 0, 1000))
+        world.rules.growth = u16(clamp(launch.setting_int(SCRAP_ENV, "wave_growth", 4), 0, 20))
+        world.rules.wave_count = u8(clamp(launch.setting_int(SCRAP_ENV, "waves", 3), 1, 3))
+        world.rules.rest = u16(clamp(launch.setting_int(SCRAP_ENV, "rest", 300), 0, 36000))
+        world.rules.barrels = u8(clamp(launch.setting_int(SCRAP_ENV, "barrels", 5), 0, 32))
+        world.boss_hp = u16(clamp(launch.setting_int(SCRAP_ENV, "boss_hp", 0), 0, 65535))
     }
 }
 
 configure_encounter :: proc(world: ^game.World) {
-    encounter := scrap_param("RSY_ENCOUNTER", "melee")
+    encounter := launch.setting(SCRAP_ENV, "encounter", "melee")
 
     switch encounter {
     case "mixed":
         world.encounter_kinds = {0, 1, 2, 3}
     case "boss":
         world.encounter_kinds = {4, 4, 4, 4}
-        world.boss_hp = u16(clamp(scrap_int("RSY_BOSS_HP", 0), 0, 65535))
+        world.boss_hp = u16(clamp(launch.setting_int(SCRAP_ENV, "boss_hp", 0), 0, 65535))
     case "spray":
         world.spawn_placed = true
         world.spawn_positions = {{500, 1040}, {620, 1040}, {740, 1040}, {860, 1040}}
@@ -239,7 +241,7 @@ configure_encounter :: proc(world: ^game.World) {
         world.catalog.abilities[1].speed = 1
         world.catalog.abilities[5].duration = 1200
 
-        if scrap_int("RSY_SLOW_BACKUP", 0) == 1 {
+        if launch.setting_int(SCRAP_ENV, "slow_backup", 0) == 1 {
             world.spawn_positions[1] = {950, 1040}
             world.encounter_positions[0], world.encounter_positions[1] = {1100, 1040}, {1130, 1040}
             world.catalog.abilities[1].range = 800

@@ -3,6 +3,7 @@ package replay_cavecrawl
 import "core:fmt"
 import "core:strings"
 import gd "godot:godot"
+import "godot:launch"
 import net "godot:replay/net"
 import rgd "godot:replay/godot"
 import game "../shared/cave"
@@ -13,7 +14,7 @@ Cave_Browser :: struct {
     save:           Browser_Checkpoint,
     token:          net.Token,
     token_ready:    bool,
-    pending_role:   string,
+    pending_role:   launch.Role, // .Lobby: none
     pending_resume: bool,
     seen_receipt:   u64,
 }
@@ -21,7 +22,7 @@ Cave_Browser :: struct {
 browser_cave_ready :: proc(self: ^ReplayCave) {
     when gd.IS_WEB {
         io := &self.browser
-        label := cave_param("REPLAY_CAVE_TOKEN", "")
+        label := launch.setting(CAVE_ENV, "token")
 
         if label != "" {
             io.token = storagegd.session_token(label)
@@ -29,14 +30,14 @@ browser_cave_ready :: proc(self: ^ReplayCave) {
         } else {
             storagegd.browser_identity_open(
                 &io.identity,
-                cave_param("REPLAY_CAVE_PROFILE_NAMESPACE", "replay-cavecrawl"),
+                launch.setting(CAVE_ENV, "profile_namespace", "replay-cavecrawl"),
             )
         }
     }
 }
 
 browser_cave_configured :: proc() -> bool {
-    return cave_param("REPLAY_CAVE_COORD_URL", "") != "" || cave_int("REPLAY_CAVE_COORD_PORT", 0) > 0
+    return launch.setting(CAVE_ENV, "coord_url") != "" || launch.setting_int(CAVE_ENV, "coord_port", 0) > 0
 }
 
 browser_cave_slot_open :: proc(self: ^ReplayCave) {
@@ -52,10 +53,10 @@ browser_cave_slot_open :: proc(self: ^ReplayCave) {
         key = fmt.tprintf("%s%02x", key, b)
     }
 
-    key = fmt.tprintf("%s/%s", key, cave_param("REPLAY_CAVE_SAVE_SLOT", "cave"))
+    key = fmt.tprintf("%s/%s", key, launch.setting(CAVE_ENV, "save_slot", "cave"))
     rgd.browser_checkpoint_open(
         &io.save,
-        cave_param("REPLAY_CAVE_PROFILE_NAMESPACE", "replay-cavecrawl"),
+        launch.setting(CAVE_ENV, "profile_namespace", "replay-cavecrawl"),
         key,
         game.model(),
         game.CONTENT,
@@ -79,7 +80,7 @@ browser_cave_prepared :: proc(self: ^ReplayCave) -> bool {
     }
 }
 
-browser_cave_prepare :: proc(self: ^ReplayCave, role: string, resume: bool) -> bool {
+browser_cave_prepare :: proc(self: ^ReplayCave, role: launch.Role, resume: bool) -> bool {
     when !gd.IS_WEB {
         return true
     } else {
@@ -89,8 +90,7 @@ browser_cave_prepare :: proc(self: ^ReplayCave, role: string, resume: bool) -> b
             return true
         }
 
-        delete(self.browser.pending_role)
-        self.browser.pending_role = strings.clone(role)
+        self.browser.pending_role = role
         self.browser.pending_resume = resume
         return false
     }
@@ -139,10 +139,9 @@ browser_cave_frame :: proc(self: ^ReplayCave) {
             }
         }
 
-        if io.pending_role != "" && browser_cave_prepared(self) {
+        if io.pending_role != .Lobby && browser_cave_prepared(self) {
             role := io.pending_role
-            io.pending_role = ""
-            defer delete(role)
+            io.pending_role = .Lobby
             replay_cave_connect(self, role, io.pending_resume)
         }
     }
@@ -192,7 +191,6 @@ browser_cave_status :: proc(self: ^ReplayCave) {
 browser_cave_close :: proc(self: ^ReplayCave) {
     storagegd.browser_identity_close(&self.browser.identity)
     rgd.browser_checkpoint_close(&self.browser.save)
-    delete(self.browser.pending_role)
     self.browser = {}
 }
 

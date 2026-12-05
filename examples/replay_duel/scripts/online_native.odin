@@ -2,6 +2,7 @@
 package replay_duel
 
 import gd "godot:godot"
+import "godot:launch"
 import "godot:gdext"
 import adapter "godot:replay/godot/provision_sqlite"
 import rgd "godot:replay/godot"
@@ -10,7 +11,7 @@ import game "../shared/duel"
 duel_online_storage_open :: proc(self: ^ReplayDuel, local: bool) -> (rgd.Party_Storage, bool) {
     store := new(adapter.Party_Store)
     self.online_storage = store
-    path := gd.new_string_odin(duel_param("RDP_ROOMS_DB", "user://p2p-rooms.sqlite3"))
+    path := gd.new_string_odin(launch.setting(DUEL_ENV, "rooms_db", "user://p2p-rooms.sqlite3"))
     defer gd.free_string(path)
     absolute := gd.project_settings_globalize_path(gd.singleton_project_settings(), path)
     defer gd.free_string(absolute)
@@ -19,7 +20,7 @@ duel_online_storage_open :: proc(self: ^ReplayDuel, local: bool) -> (rgd.Party_S
         return {}, false
     }
 
-    cert_path := duel_param("RDP_CA", "")
+    cert_path := launch.setting(DUEL_ENV, "ca")
 
     if cert_path != "" {
         cert := gd.new_x509_certificate()

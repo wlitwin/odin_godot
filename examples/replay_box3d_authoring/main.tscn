@@ -11,6 +11,9 @@ ambient_light_color = Color(0.7,0.8,1,1)
 ambient_light_energy = 0.65
 [node name="Sample" type="Node3D"]
 script = ExtResource("driver")
+session_role = 2
+session_port = 49742
+session_address = "127.0.0.1"
 [node name="AuthoredWorld" parent="." instance=ExtResource("world")]
 [node name="View" type="Node3D" parent="."]
 script = ExtResource("view")

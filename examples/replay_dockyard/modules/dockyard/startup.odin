@@ -6,6 +6,7 @@ import "core:mem"
 import "core:encoding/json"
 import "core:strings"
 import gd "godot:godot"
+import "godot:launch"
 import b "godot:box3d"
 import a "godot:box3d/authoring"
 import ar "godot:box3d/authoring/runtime"
@@ -35,23 +36,34 @@ startup :: proc(self: ^DockyardDuo) -> bool {
         return false
     }
 
-    self.role = "host"
-    role := gd.launch_param("BOX3D_SAMPLE_ROLE", "role", "")
-    online := role == ""
+    // The `role` launch setting (BOX3D_SAMPLE_ROLE, --role or ?role=) opens a
+    // direct session as host or join; unset opens the crew lobby.
+    role, role_problem := rgd.settings_role(nil, SAMPLE_ENV)
 
-    switch role {
-    case "", "host":
-        self.hosting = true
-    case "join":
-        self.role = "client"
-    case:
-        error_set(self, "config.ROLE must be host or join")
+    if role_problem != "" {
+        error_set(self, role_problem)
         return false
     }
 
-    self.scripted = launch_int("BOX3D_SAMPLE_SCRIPTED", "scripted", 0) != 0
-    ticks := launch_int("BOX3D_SAMPLE_TICKS", "ticks", self.scripted ? 120 : 0)
-    port := launch_int("BOX3D_SAMPLE_PORT", "port", 49742)
+    online := role == .Lobby
+    self.role = "host"
+
+    switch role {
+    case .Lobby, .Host:
+        self.hosting = true
+    case .Join:
+        self.role = "client"
+    case .Solo, .Watch, .Serve:
+        error_set(
+            self,
+            fmt.tprintf("Dockyard plays host or join (or the crew lobby when unset), not %s", launch.ROLE_WORDS[role]),
+        )
+        return false
+    }
+
+    self.scripted = launch.setting_int(SAMPLE_ENV, "scripted", 0) != 0
+    ticks := launch.setting_int(SAMPLE_ENV, "ticks", self.scripted ? 120 : 0)
+    port := launch.setting_int(SAMPLE_ENV, "port", 49742)
 
     if ticks < 0 || ticks > 216000 || (self.scripted && ticks == 0) || port < 1 || port > 65535 {
         error_set(self, "config.TICKS/PORT")
@@ -83,7 +95,7 @@ startup :: proc(self: ^DockyardDuo) -> bool {
 
     self.state = state
     state.session = &state.room.session
-    profile_mode := launch_int("DOCKYARD_PROFILE", "profile", 0)
+    profile_mode := launch.setting_int(DOCK_ENV, "profile", 0)
     state.qualification.enabled = profile_mode == 1 || profile_mode == 2 || profile_mode == 3 || profile_mode == 4
     state.qualification.buffered = profile_mode == 2
     state.qualification.phase_detail = profile_mode == 3
@@ -222,7 +234,7 @@ startup :: proc(self: ^DockyardDuo) -> bool {
         return false
     }
 
-    job := launch_int("DOCKYARD_JOB", "job", 0)
+    job := launch.setting_int(DOCK_ENV, "job", 0)
 
     if job < 0 || job > 2 || !prepare_initial_round(state.built.world, &game, u8(job)) {
         error_set(self, "Dockyard.job must be0..2")
@@ -328,14 +340,14 @@ session_options :: proc(self: ^DockyardDuo, port: u16) -> rgd.Session_Options {
     // and client is a 100 ms round trip. Loss applies to unreliable packets.
     // Native: DOCKYARD_LATENCY/JITTER/LOSS (launch.py --latency/--jitter/--loss);
     // browser: ?latency=&jitter=&loss= query parameters.
-    options.latency_ms = u32(clamp(launch_int("DOCKYARD_LATENCY", "latency", 0), 0, 5000))
-    options.jitter_ms = u32(clamp(launch_int("DOCKYARD_JITTER", "jitter", 0), 0, 1000))
-    options.loss_permyriad = u32(clamp(launch_int("DOCKYARD_LOSS", "loss", 0), 0, 5000))
+    options.latency_ms = u32(clamp(launch.setting_int(DOCK_ENV, "latency", 0), 0, 5000))
+    options.jitter_ms = u32(clamp(launch.setting_int(DOCK_ENV, "jitter", 0), 0, 1000))
+    options.loss_permyriad = u32(clamp(launch.setting_int(DOCK_ENV, "loss", 0), 0, 5000))
     // Optional input delay (ticks, 0..6) once the joined round trip passes
     // 100 ms: steadier remote robots and shallower corrections for that much
     // local input lag. Off by default. DOCKYARD_INPUT_DELAY / ?input_delay=.
     options.network.input_delay_max = u32(
-        clamp(launch_int("DOCKYARD_INPUT_DELAY", "input_delay", 0), 0, net.INPUT_DELAY_MAX),
+        clamp(launch.setting_int(DOCK_ENV, "input_delay", 0), 0, net.INPUT_DELAY_MAX),
     )
     options.network.input_delay_ping_ms = 100
 

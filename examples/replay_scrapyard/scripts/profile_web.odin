@@ -3,6 +3,7 @@ package replay_scrapyard
 import "core:fmt"
 import "core:strings"
 import gd "godot:godot"
+import "godot:launch"
 import net "godot:replay/net"
 import game "../shared/game"
 import profile "../shared/profile"
@@ -20,7 +21,7 @@ profile_web_open :: proc(local: ^Local_Profile, label: string) -> bool {
     switch local.web_phase {
     case 0:
         if local.namespace == "" {
-            local.namespace = strings.clone(scrap_param("RSY_PROFILE_NAMESPACE", "scrapyard"))
+            local.namespace = strings.clone(launch.setting(SCRAP_ENV, "profile_namespace", "scrapyard"))
         }
 
         if label != "" {
@@ -123,7 +124,7 @@ profile_web_open :: proc(local: ^Local_Profile, label: string) -> bool {
         if local.op.error == .Missing {
             local.automatic, local.confirmed_automatic = profile.AUTOMATIC_ALL, profile.AUTOMATIC_ALL
             local.record.profile = {
-                name = game.name(scrap_param("RSY_NAME", "runner")),
+                name = game.name(launch.setting(SCRAP_ENV, "name", "runner")),
                 abilities = {1, 2},
             }
         } else if local.op.error == .None {

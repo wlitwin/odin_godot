@@ -159,7 +159,12 @@ REPLAY_REQUIRE_BASELINE=1 nix develop --command bash tests/replay_scrapyard/run.
 ```
 
 The menu offers Solo, Host, Join, Watch, and Resume solo, using localhost and
-port 49610 by default. Pick a name, skin, and iron, then mark ready. The displayed
+port 49610 by default. `RSY_ROLE` skips the menu with one of the shared launch
+roles of [godot:launch](../../docs/libraries/launch.md): `solo`, `host`, `join`,
+`watch` or `serve`; an unknown word is reported with a warning and shows the
+menu. Every `RSY_*` option is a launch setting, read from the environment
+variable, else the command line after Godot's `--` (`--role=host`), else the
+page URL in a browser (`?role=host`). Pick a name, skin, and iron, then mark ready. The displayed
 lobby leader starts the game. WASD moves, Shift dashes, and holding the left
 mouse button fires. All seven irons have
 magazines, automatic reloads and deterministic jams (continued trigger pulls

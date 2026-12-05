@@ -18,6 +18,7 @@
 
 [node name="ReplayScrapyard" type="Node2D"]
 script = ExtResource("1")
+chat_scene = ExtResource("chat")
 [node name="BrowserUIAcceptance" type="Node" parent="."]
 script = ExtResource("web_ui_test")
 [node name="OnlineAcceptance" type="Node" parent="."]
@@ -72,7 +73,6 @@ text = ""
 
 [node name="Transitions" parent="UI" instance=ExtResource("transitions")]
 [node name="Shop" parent="UI" instance=ExtResource("shop")]
-[node name="Chat" parent="UI" instance=ExtResource("chat")]
 
 [node name="BrowserAcceptance" type="Node" parent="."]
 script=ExtResource("web_test")

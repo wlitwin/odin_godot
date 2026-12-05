@@ -2,6 +2,7 @@ package replay_duel
 
 import "core:fmt"
 import gd "godot:godot"
+import "godot:launch"
 import tr "godot:replay/transport"
 import transportgd "godot:replay/godot/transport"
 
@@ -22,14 +23,14 @@ duel_native_rejoin_transport :: proc(self: ^ReplayDuel, now: u64) {
 
         tr.close(&self.wire)
 
-        if !transportgd.enet_join(&self.enet, "127.0.0.1", u16(duel_int("RDP_PORT", 49520))) {
+        if !transportgd.enet_join(&self.enet, self.address, self.port) {
             duel_fail(self, "native rejoin connection")
             return
         }
 
         base := transportgd.enet_transport(&self.enet)
 
-        if !tr.delay_init(&self.delay, base, u32(duel_int("RDP_LATENCY", 0))) {
+        if !tr.delay_init(&self.delay, base, u32(launch.setting_int(DUEL_ENV, "latency", 0))) {
             tr.close(&base)
             duel_fail(self, "native rejoin delay")
             return
@@ -37,9 +38,9 @@ duel_native_rejoin_transport :: proc(self: ^ReplayDuel, now: u64) {
 
         tr.delay_faults(
             &self.delay,
-            u32(duel_int("RDP_JITTER", 0)),
-            u32(duel_int("RDP_LOSS", 0)),
-            u32(duel_int("RDP_DUPLICATE", 0)),
+            u32(launch.setting_int(DUEL_ENV, "jitter", 0)),
+            u32(launch.setting_int(DUEL_ENV, "loss", 0)),
+            u32(launch.setting_int(DUEL_ENV, "duplicate", 0)),
             42,
         )
         tr.delay_time(&self.delay, now)

@@ -10,8 +10,12 @@ def apply_profile(project):
 
     for p in (project/'scripts').glob('*.odin'):
         s=p.read_text().replace('"../shared/cave"','"../shared/owner_cave"')
-        s=s.replace('replay-cavecrawl-rooms','replay-cavecrawl-owned-rooms').replace('"replay-cavecrawl"','"replay-cavecrawl-owned"').replace('"REPLAY_CAVE_PORT", 49422','"REPLAY_CAVE_PORT", 49585').replace('"REPLAY_CAVE_PORT",49422','"REPLAY_CAVE_PORT",49585')
+        s=s.replace('replay-cavecrawl-rooms','replay-cavecrawl-owned-rooms').replace('"replay-cavecrawl"','"replay-cavecrawl-owned"')
         p.write_text(s)
+    # The default port is one constant in cave.odin.
+    p=project/'scripts/cave.odin';s=p.read_text();anchor='CAVE_PORT :: 49422\n'
+    if s.count(anchor)!=1:raise SystemExit(f'{p}: expected one {anchor!r}')
+    p.write_text(s.replace(anchor,'CAVE_PORT :: 49585\n'))
     p=project/'project.godot';s=p.read_text().replace('config/name="Replay Cavecrawl"','config/name="Replay Cavecrawl Owned"\nconfig/use_custom_user_dir=true\nconfig/custom_user_dir_name="ReplayCavecrawlOwned"');p.write_text(s)
     p=project/'cave.tscn';p.write_text(p.read_text().replace('value = 49422.0','value = 49585.0'))
 

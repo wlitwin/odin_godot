@@ -4,6 +4,7 @@ import "core:fmt"
 import "core:strings"
 import "core:reflect"
 import gd "godot:godot"
+import "godot:launch"
 import r "godot:replay"
 import net "godot:replay/net"
 import rgd "godot:replay/godot"
@@ -32,8 +33,8 @@ profile_open :: proc(local: ^Local_Profile) -> (net.Token, bool) {
         return local.token, true
     }
 
-    label := scrap_param("RSY_TOKEN", "")
-    local.enabled = scrap_int("RSY_PERSIST", len(label) == 0 ? 1 : 0) != 0
+    label := launch.setting(SCRAP_ENV, "token")
+    local.enabled = launch.setting_int(SCRAP_ENV, "persist", len(label) == 0 ? 1 : 0) != 0
 
     if !local.enabled {
         local.automatic, local.confirmed_automatic = profile.AUTOMATIC_ALL, profile.AUTOMATIC_ALL
@@ -46,7 +47,7 @@ profile_open :: proc(local: ^Local_Profile) -> (net.Token, bool) {
         return local.token, profile_web_open(local, label)
     }
 
-    directory := strings.trim_suffix(scrap_param("RSY_PROFILE_DIR", "user://"), "/")
+    directory := strings.trim_suffix(launch.setting(SCRAP_ENV, "profile_dir", "user://"), "/")
 
     if len(label) > 0 {
         local.token = storagegd.session_token(label)
@@ -94,7 +95,7 @@ profile_open :: proc(local: ^Local_Profile) -> (net.Token, bool) {
     } else {
         local.automatic, local.confirmed_automatic = profile.AUTOMATIC_ALL, profile.AUTOMATIC_ALL
         local.record.profile = {
-            name = game.name(scrap_param("RSY_NAME", "runner")),
+            name = game.name(launch.setting(SCRAP_ENV, "name", "runner")),
             abilities = {1, 2},
         }
     }
@@ -133,7 +134,7 @@ profile_sync :: proc(self: ^ReplayScrapyard, truth: ^r.Frame(game.World)) {
         wanted, valid := profile.resolve(self.choices, local.automatic, seat, &truth.state.catalog)
 
         if !valid || !profile.matching_choices(wanted, fresh) {
-            if scrap_int("RSY_TRACE", 0) == 1 && local.automatic != local.confirmed_automatic {
+            if launch.setting_int(SCRAP_ENV, "trace", 0) == 1 && local.automatic != local.confirmed_automatic {
                 gd.print(
                     fmt.tprintf(
                         "RSY_AUTO_WAIT mode=%d confirmed=%d q=%d want_q=%d",
@@ -149,7 +150,7 @@ profile_sync :: proc(self: ^ReplayScrapyard, truth: ^r.Frame(game.World)) {
         }
     }
 
-    if scrap_int("RSY_TRACE", 0) == 1 && local.automatic != local.confirmed_automatic {
+    if launch.setting_int(SCRAP_ENV, "trace", 0) == 1 && local.automatic != local.confirmed_automatic {
         gd.print(fmt.tprintf("RSY_AUTO_CONFIRMED mode=%d q=%d", local.automatic, fresh.abilities[0]))
     }
 

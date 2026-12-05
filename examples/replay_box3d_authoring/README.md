@@ -21,6 +21,14 @@ BOX3D_SAMPLE_ROLE=host "$GODOT" --path /tmp/replay-authoring-sample/project
 BOX3D_SAMPLE_ROLE=join "$GODOT" --path /tmp/replay-authoring-sample/project
 ```
 
+The role, port and address are launch settings: `BOX3D_SAMPLE_ROLE`,
+`BOX3D_SAMPLE_PORT` and `BOX3D_SAMPLE_ADDRESS`, else `--role=join` and the like
+after Godot's `--`. When one is unset, the **Session** group of the `Sample` node
+in the Inspector supplies it; `main.tscn` stores Role Host, port 49742 and
+`127.0.0.1`, so pressing Play hosts. The sample plays `host` or `join`; the other
+shared roles of [godot:launch](../../docs/libraries/launch.md) (`solo`, `watch`,
+`serve`) stop it with a message naming those two.
+
 The shared view supplies camera, visible proxies, keyboard controls and HUD.
 Both seats control the same authored sphere. Axis impulses are0.04; a sampled
 pulse gives an upward0.2 impulse. The five control bytes are signed i16 x/z and

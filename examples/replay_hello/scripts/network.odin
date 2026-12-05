@@ -6,16 +6,25 @@ import "core:fmt"
 import "core:crypto/sha2"
 import gd "godot:godot"
 import "godot:gdext"
+import "godot:launch"
 import r "godot:replay"
 import net "godot:replay/net"
 import tr "godot:replay/transport"
 import v "godot:replay/view"
 import game "../shared/hello"
+import rgd "godot:replay/godot"
 import scenegd "godot:replay/godot/scene"
 import transportgd "godot:replay/godot/transport"
 
+// The prefix of this example's launch settings: REPLAY_PORT, else --port.
+HELLO_ENV :: "REPLAY"
+
 ReplayNetwork :: struct {
     owner:                                         gd.Node2d,
+    // The Session group (Role, Port, Address), stored as session_role,
+    // session_port and session_address: what the scene plays when the
+    // matching launch setting is unset.
+    settings:                                      rgd.Settings `gd:"prefix=session"`,
     status:                                        gd.Label `gd:"onready=Status"`,
     effect:                                        gd.Node2d `gd:"onready=Flash"`,
     clock:                                         r.Clock,
@@ -32,19 +41,35 @@ ReplayNetwork :: struct {
 }
 
 replay_network_ready :: proc(self: ^ReplayNetwork) {
-    role := gd.env_string("REPLAY_ROLE", "host")
-    self.hosting = role == "host" || role == "serve"
-    self.dedicated = role == "serve"
-    self.spectating = role == "watch"
-    port := gd.env_int("REPLAY_PORT", 49421)
-    latency := gd.env_int("REPLAY_LATENCY", 0)
-    jitter := gd.env_int("REPLAY_JITTER", 0)
-    loss := gd.env_int("REPLAY_LOSS", 0)
-    duplicate := gd.env_int("REPLAY_DUPLICATE", 0)
+    // The role, port and address: REPLAY_ROLE, REPLAY_PORT and
+    // REPLAY_ADDRESS, else --role, --port and --address on the command line,
+    // else the Session group in the Inspector (network.tscn hosts on 49421).
+    options, problem := rgd.settings_options(&self.settings, HELLO_ENV)
 
-    if port < 1 ||
-       port > 65535 ||
-       latency < 0 ||
+    if problem != "" {
+        replay_network_fail(self, problem)
+        return
+    }
+
+    switch options.role {
+    case .Host:
+        self.hosting = true
+    case .Server:
+        self.hosting, self.dedicated = true, true
+    case .Client:
+    case .Observer:
+        self.spectating = true
+    case .Solo:
+        replay_network_fail(self, "the Network scene plays host, serve, join or watch, not solo")
+        return
+    }
+
+    latency := launch.setting_int(HELLO_ENV, "latency", 0)
+    jitter := launch.setting_int(HELLO_ENV, "jitter", 0)
+    loss := launch.setting_int(HELLO_ENV, "loss", 0)
+    duplicate := launch.setting_int(HELLO_ENV, "duplicate", 0)
+
+    if latency < 0 ||
        latency > 10000 ||
        jitter < 0 ||
        jitter > 10000 ||
@@ -59,10 +84,9 @@ replay_network_ready :: proc(self: ^ReplayNetwork) {
     ok := false
 
     if self.hosting {
-        ok = transportgd.enet_host(&self.enet, u16(port), 16)
+        ok = transportgd.enet_host(&self.enet, options.port, 16)
     } else {
-        address := gd.env_string("REPLAY_ADDRESS", "127.0.0.1")
-        ok = transportgd.enet_join(&self.enet, address, u16(port))
+        ok = transportgd.enet_join(&self.enet, options.address, options.port)
     }
 
     if !ok {
@@ -124,7 +148,7 @@ replay_network_ready :: proc(self: ^ReplayNetwork) {
 // fresh cryptographic token. The token is not saved, so a relaunched
 // application joins with a new identity.
 replay_network_token :: proc() -> net.Token {
-    if label := gd.env_string("REPLAY_TOKEN", ""); label != "" {
+    if label := launch.setting(HELLO_ENV, "token"); label != "" {
         ctx: sha2.Context_256
         sha2.init_256(&ctx)
         sha2.update(&ctx, transmute([]u8)label)

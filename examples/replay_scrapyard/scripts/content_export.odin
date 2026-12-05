@@ -4,6 +4,7 @@ package replay_scrapyard
 
 import "core:fmt"
 import gd "godot:godot"
+import "godot:launch"
 import d "godot:replay/definitions"
 import content "../shared/content"
 import "defs"
@@ -37,15 +38,15 @@ scrap_content_export_ready :: proc(self: ^ScrapContentExport) {
     ref: d.Ref
     ref, report = scenegd.bake(&store, u8(0), content.SEMANTIC, content_extract)
 
-    if report.error == .None && scrap_param("RSY_AUTHORING_ABILITY", "") != "" {
+    if report.error == .None && launch.setting(SCRAP_ENV, "authoring_ability") != "" {
         catalog, _ := d.get(&store, ref)
-        candidate, ok := authoring_ability_catalog(catalog, scrap_param("RSY_AUTHORING_ABILITY", ""))
+        candidate, ok := authoring_ability_catalog(catalog, launch.setting(SCRAP_ENV, "authoring_ability"))
 
         if !ok {
             return
         }
 
-        resource := gd.load(scrap_param("RSY_AUTHORING_ABILITY", ""))
+        resource := gd.load(launch.setting(SCRAP_ENV, "authoring_ability"))
         defer gd.release_ref(resource)
         ctx: scenegd.Bake_Context
         id, _ := defs.bake_ability(resource, &ctx, "$selection")
@@ -65,7 +66,7 @@ scrap_content_export_ready :: proc(self: ^ScrapContentExport) {
     }
 
     bytes: []u8
-    bytes, report = d.artifact_export(&store, ref, u64(scrap_int("RSY_BAKE_SOURCE", 0)))
+    bytes, report = d.artifact_export(&store, ref, u64(launch.setting_int(SCRAP_ENV, "bake_source", 0)))
 
     if report.error != .None {
         content_report(&report)
@@ -74,7 +75,12 @@ scrap_content_export_ready :: proc(self: ^ScrapContentExport) {
 
     defer delete(bytes)
 
-    if storagegd.storage_write(scrap_param("RSY_BAKE_OUTPUT", "user://catalog.rpldef"), bytes, 1024 * 1024) != .None {
+    if storagegd.storage_write(
+           launch.setting(SCRAP_ENV, "bake_output", "user://catalog.rpldef"),
+           bytes,
+           1024 * 1024,
+       ) !=
+       .None {
         gd.print("RSY_BAKE_WRITE_FAILED")
         return
     }

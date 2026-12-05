@@ -1,6 +1,7 @@
 #+build darwin, linux
 package replay_cavecrawl
 import gd "godot:godot"
+import "godot:launch"
 import adapter "godot:replay/godot/provision_sqlite"
 import rgd "godot:replay/godot"
 import game "../shared/cave"
@@ -8,7 +9,7 @@ import game "../shared/cave"
 online_native_init :: proc(self: ^ReplayCave, local: bool) -> (rgd.Party_Storage, bool) {
     store := new(adapter.Party_Store)
     self.online.native = store
-    path := gd.new_string_odin(cave_param("REPLAY_CAVE_ROOMS_DB", "user://rooms.sqlite3"))
+    path := gd.new_string_odin(launch.setting(CAVE_ENV, "rooms_db", "user://rooms.sqlite3"))
     defer gd.free_string(path)
     absolute := gd.project_settings_globalize_path(gd.singleton_project_settings(), path)
     defer gd.free_string(absolute)
@@ -17,7 +18,7 @@ online_native_init :: proc(self: ^ReplayCave, local: bool) -> (rgd.Party_Storage
         return {}, false
     }
 
-    cert_path := cave_param("REPLAY_CAVE_ROOM_CA", "")
+    cert_path := launch.setting(CAVE_ENV, "room_ca")
 
     if cert_path != "" {
         cert := gd.new_x509_certificate()

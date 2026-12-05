@@ -23,7 +23,9 @@ existing fixed60 framework boundary samples it. SCRIPTED1 skips UI control calls
 Replay public manual reset is unsupported; status disables its button, false is
 shown explicitly. No replacement recovery protocol.
 
-Env: BOX3D_SAMPLE_ROLE(host/join),PORT,TICKS,SCRIPTED,OUTPUT. Root/p/q own
+Env: BOX3D_SAMPLE_ROLE(host/join),PORT,TICKS,SCRIPTED,OUTPUT. The Replay
+driver reads them as godot:launch settings (also --role etc.) and takes an
+unset role, port or address from its Session group. Root/p/q own
 networking/owner/canonical-state and automated bounded behavior. The GDScript
 view only reads copied driver values, updates MeshInstance3D proxies/camera/HUD
 and requests existing controls/reset/close. It has no _physics_process/tick/solver.

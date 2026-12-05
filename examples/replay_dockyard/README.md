@@ -195,6 +195,13 @@ python3 examples/replay_dockyard/launch.py host --project /tmp/dockyard-build/pr
 python3 examples/replay_dockyard/launch.py join --project /tmp/dockyard-build/project --latency 50 --jitter 5 --loss 100
 ```
 
+`launch.py` passes its choices as launch settings, which a project also reads
+from the command line after Godot's `--` and, in a browser, from the page URL.
+`BOX3D_SAMPLE_ROLE` (`--role`, `?role=`) takes `host` or `join` from the shared
+role words of [godot:launch](../../docs/libraries/launch.md) and opens a direct
+session; unset opens the crew lobby, and `solo`, `watch` or `serve` stop the
+launch with a message naming the roles Dockyard plays.
+
 Browser builds take `latency`, `jitter` and `loss` query parameters. Optional
 input delay (`--input-delay N` or `input_delay=N`, 0–6 ticks) applies once the
 joined round trip passes 100 ms: steadier remote robots and shallower

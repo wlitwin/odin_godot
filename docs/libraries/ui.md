@@ -314,7 +314,10 @@ if report.count > 0 {
 ```
 
 `chat_adopt` and `score_adopt` return the same `(widget, Binding_Report)` pair.
-Each validates before attaching nodes. `prepare_scenes`, `attach_scenes` and
+Each validates before attaching nodes. The Replay scrapyard example adopts only
+the chat box this way, beside its own lobby and tally, and drives it with
+`chat_keys`, `chat_refresh(rui.chat_lines(...))` and `chat_sent`
+(`examples/replay_scrapyard/scripts/social.odin`). `prepare_scenes`, `attach_scenes` and
 `prepared_destroy` expose the same staged operation for custom multi-widget
 owners; Boot and the Replay shell handle that lifetime for ordinary games.
 

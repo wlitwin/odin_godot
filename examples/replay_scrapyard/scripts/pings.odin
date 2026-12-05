@@ -24,7 +24,7 @@ PING_MS :: u64(2600)
 
 @(gd_method)
 replay_scrapyard_ping :: proc(self: ^ReplayScrapyard, x, y: gd.Float) -> bool {
-    if self.menu_open || gd.control_has_focus(self.chat_input, false) {
+    if self.menu_open || social_typing(self) {
         return false
     }
 
@@ -44,7 +44,7 @@ replay_scrapyard_ping :: proc(self: ^ReplayScrapyard, x, y: gd.Float) -> bool {
     result := co.mark(&self.social.comms, payload.tag, payload.position)
 
     if result != .None {
-        gd.set_text(self.chat_notice, fmt.tprintf("Ping not sent: %v", result))
+        gd.set_text(self.social.notice, fmt.tprintf("Ping not sent: %v", result))
     }
 
     return result == .None

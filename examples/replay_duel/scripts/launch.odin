@@ -1,31 +1,16 @@
 package replay_duel
 
 import "core:fmt"
-import "core:strconv"
-import "core:strings"
 import gd "godot:godot"
+import "godot:launch"
 import r "godot:replay"
 import tr "godot:replay/transport"
 import rgd "godot:replay/godot"
 import transportgd "godot:replay/godot/transport"
 
-// Reuse the binding's platform-neutral launch parser. Native RDP_FOO maps to
-// ?foo= in the browser. Values used beyond this call are explicitly cloned.
-duel_param :: proc(key: string, fallback: string = "") -> string {
-    query := strings.to_lower(key[4:], context.temp_allocator)
-    return gd.launch_param(key, query, fallback)
-}
-
-duel_int :: proc(key: string, fallback: int) -> int {
-    text := duel_param(key, "")
-
-    if len(text) == 0 {
-        return fallback
-    }
-
-    value, valid := strconv.parse_int(text)
-    return valid ? value : -1
-}
+// The prefix of this game's launch settings: RDP_PORT, else --port, else
+// ?port= on web (see godot:launch). Values kept beyond a frame are cloned.
+DUEL_ENV :: "RDP"
 
 duel_remotes :: proc(self: ^ReplayDuel, watch: bool, dst: []tr.Peer_Id) -> int {
     when gd.IS_WEB {
@@ -78,7 +63,7 @@ duel_browser_rooms :: proc(self: ^ReplayDuel) {
 // Deterministic application-channel loss while WebRTC itself stays serviced.
 // The peer can predict only its configured horizon, then resumes from inputs.
 duel_player_blackout :: proc(self: ^ReplayDuel, now: u64) {
-    duration := duel_int("RDP_BLACKOUT_MS", 0)
+    duration := launch.setting_int(DUEL_ENV, "blackout_ms", 0)
 
     if !self.test || !self.listening || duration <= 0 {
         return
@@ -114,9 +99,9 @@ duel_player_blackout :: proc(self: ^ReplayDuel, now: u64) {
             self.player_resumed = true
             tr.delay_faults(
                 &self.delay,
-                u32(duel_int("RDP_JITTER", 0)),
-                u32(duel_int("RDP_LOSS", 0)),
-                u32(duel_int("RDP_DUPLICATE", 0)),
+                u32(launch.setting_int(DUEL_ENV, "jitter", 0)),
+                u32(launch.setting_int(DUEL_ENV, "loss", 0)),
+                u32(launch.setting_int(DUEL_ENV, "duplicate", 0)),
                 42,
             )
             gd.print(

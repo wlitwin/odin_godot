@@ -2,6 +2,7 @@ package replay_scrapyard
 
 import "core:fmt"
 import gd "godot:godot"
+import "godot:launch"
 import "godot:gdext"
 import auth "godot:replay/authority"
 import p "godot:replay/provision"
@@ -37,16 +38,16 @@ online_ready :: proc(self: ^ReplayScrapyard) {
         "on_copy_party",
     )
     gd.connect_to(gd.get_node(self.owner, "UI/Menu/Scroll/Column/CopyParty"), "pressed", self.owner, "on_copy_party")
-    service := scrap_param("RSY_ROOM_SERVICE", "")
+    service := launch.setting(SCRAP_ENV, "room_service")
 
     if service == "" {
         return
     }
 
     self.online.enabled = true
-    local := scrap_int("RSY_ROOM_LOCAL", 0) == 1
-    port := scrap_int("RSY_PORT", 49610)
-    endpoint, valid := auth.endpoint(scrap_param("RSY_ROOM_ADDRESS", "127.0.0.1"), u16(port))
+    local := launch.setting_int(SCRAP_ENV, "room_local", 0) == 1
+    port := launch.setting_int(SCRAP_ENV, "port", 49610)
+    endpoint, valid := auth.endpoint(launch.setting(SCRAP_ENV, "room_address", "127.0.0.1"), u16(port))
 
     if !valid || port < 1 || port > 65535 || !p.service_url_valid(service, local) {
         online_error(self, "The party service or gameplay address is invalid.")
@@ -72,7 +73,7 @@ online_ready :: proc(self: ^ReplayScrapyard) {
         tls = self.online.tls,
         storage = storage,
         ice_json = ice,
-        relay_credentials = scrap_int("RSY_ROOM_RELAY", 0) == 1,
+        relay_credentials = launch.setting_int(SCRAP_ENV, "room_relay", 0) == 1,
     }
 
     if !ok || !rgd.party_open(&self.online.party, cfg) {

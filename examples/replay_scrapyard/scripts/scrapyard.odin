@@ -4,8 +4,8 @@ package replay_scrapyard
 
 import "core:fmt"
 import gd "godot:godot"
+import "godot:launch"
 import rt "godot:runtime"
-import co "godot:replay/comms"
 import dg "godot:replay/telemetry"
 import r "godot:replay"
 import net "godot:replay/net"
@@ -17,6 +17,10 @@ import display "../shared/presentation"
 import debuggd "godot:replay/godot/debug"
 import inputgd "godot:replay/godot/input"
 import scenegd "godot:replay/godot/scene"
+
+// The prefix of this game's launch settings: RSY_PORT, else --port, else
+// ?port= on web (see godot:launch).
+SCRAP_ENV :: "RSY"
 
 // This game's Godot-facing Replay instantiations.
 Session :: rgd.Session(game.World, game.Control, game.Action, game.Event, game.SEATS)
@@ -33,10 +37,7 @@ ReplayScrapyard :: struct {
     follow_label: gd.Label `gd:"onready=UI/Following"`,
     social: Scrap_Social,
     diagnostics: dg.Diagnostics,
-    chat_panel: gd.Control `gd:"onready=UI/Chat"`,
-    chat_input: gd.Line_Edit `gd:"onready=UI/Chat/Input"`,
-    chat_lines: gd.Rich_Text_Label `gd:"onready=UI/Chat/Lines"`,
-    chat_notice: gd.Label `gd:"onready=UI/Chat/Notice"`,
+    chat_scene: gd.Packed_Scene `gd:"export"`, // the chat box, adopted under UI as UI/Chat
     ping_root: gd.Node2d,
     status: gd.Label `gd:"onready=UI/Status"`,
     profile_status: gd.Label `gd:"onready=UI/ProfileStatus"`,
@@ -119,11 +120,11 @@ ReplayScrapyard :: struct {
 }
 
 replay_scrapyard_ready :: proc(self: ^ReplayScrapyard) {
-    self.development = scrap_int("RSY_DEV", 0) == 1
+    self.development = launch.setting_int(SCRAP_ENV, "dev", 0) == 1
     self.session = &self.standalone
     bind_gameplay_actions()
     connect_lobby_controls(self)
-    name := gd.new_string(scrap_param("RSY_NAME", "runner"))
+    name := gd.new_string(launch.setting(SCRAP_ENV, "name", "runner"))
     gd.line_edit_set_text(self.name_edit, name)
     gd.free_string(name)
 
@@ -147,20 +148,12 @@ replay_scrapyard_ready :: proc(self: ^ReplayScrapyard) {
     inputgd.bind_key("rsy_stamp", .G)
     gd.connect_to(gd.get_node(self.owner, "UI/Lobby/Scroll/Layout/Doors/Resume"), "pressed", self.owner, "on_resume")
     gd.connect_to(gd.get_node(self.owner, "UI/Lobby/Scroll/Layout/Spray"), "pressed", self.owner, "on_spray_pick")
-    role := scrap_param("RSY_ROLE", "")
-    self.resume_requested = scrap_int("RSY_RESUME", 0) == 1
+    self.resume_requested = launch.setting_int(SCRAP_ENV, "resume", 0) == 1
 
-    switch role {
-    case "solo":
-        open(self, .Solo)
-    case "host":
-        open(self, .Host)
-    case "join":
-        open(self, .Client)
-    case "watch":
-        open(self, .Observer)
-    case "serve":
-        open(self, .Server)
+    // The `role` launch setting (RSY_ROLE, --role or ?role=) opens the yard
+    // in that role; unset shows the lobby.
+    if role, ok := rgd.session_role(launch.role(SCRAP_ENV)); ok {
+        open(self, role)
     }
 
     if self.failing {
@@ -222,7 +215,7 @@ replay_scrapyard_exit_tree :: proc(self: ^ReplayScrapyard) {
     runner_scenes_close(self)
     feedback_close(self)
     dg.destroy(&self.diagnostics)
-    co.destroy(&self.social.comms)
+    social_close(self)
     audio_close(self)
     settings_close(self)
     delete(self.bench.samples)

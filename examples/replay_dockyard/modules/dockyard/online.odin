@@ -5,6 +5,7 @@ import "core:encoding/json"
 import "core:fmt"
 import "core:strings"
 import gd "godot:godot"
+import "godot:launch"
 import bg "godot:box3d/godot"
 import meter "godot:box3d/godot/meter"
 import bd "godot:box3d/diagnostics"
@@ -84,8 +85,8 @@ online_init :: proc(self: ^DockyardDuo) -> bool {
         return true
     }
 
-    local := launch_int("DOCKYARD_ROOM_LOCAL", "local", 0) == 1
-    port := launch_int("BOX3D_SAMPLE_PORT", "port", 49742)
+    local := launch.setting_int(DOCK_ENV, "local", 0, env_key = "DOCKYARD_ROOM_LOCAL") == 1
+    port := launch.setting_int(SAMPLE_ENV, "port", 49742)
     endpoint, valid := auth.endpoint(gd.launch_param("DOCKYARD_ROOM_ADDRESS", "address", "127.0.0.1"), u16(port))
 
     if !valid || port < 1 || port > 65535 || !p.service_url_valid(service, local) {
@@ -112,7 +113,7 @@ online_init :: proc(self: ^DockyardDuo) -> bool {
         tls               = o.tls,
         storage           = storage,
         ice_json          = ice,
-        relay_credentials = launch_int("DOCKYARD_ROOM_RELAY", "relay", 0) == 1,
+        relay_credentials = launch.setting_int(DOCK_ENV, "relay", 0, env_key = "DOCKYARD_ROOM_RELAY") == 1,
         short_codes       = true,
         browser_seats     = true,
     }
@@ -253,7 +254,7 @@ online_frame :: proc(self: ^DockyardDuo) -> bool {
     }
 
     if !o.opened && o.party.ready {
-        options := session_options(self, u16(launch_int("BOX3D_SAMPLE_PORT", "port", 49742)))
+        options := session_options(self, u16(launch.setting_int(SAMPLE_ENV, "port", 49742)))
         options.role = o.role
         options.network.content = o.content
         room, valid := rgd.party_room_options(&o.party, options)

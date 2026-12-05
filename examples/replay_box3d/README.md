@@ -45,9 +45,16 @@ B3_ROLE=host B3_TICKS=240 ODIN_SCRIPTS_DLL="$PWD/examples/replay_box3d/bin/libod
   nix develop --command bash -c 'exec "$GODOT" --path examples/replay_box3d --max-fps 60'
 ```
 
-Add `--headless` for automated runs. `B3_ADDRESS` defaults to `127.0.0.1`;
+Add `--headless` for automated runs. The role, port and address are launch
+settings: `B3_ROLE`, `B3_PORT` and `B3_ADDRESS`, else `--role=join` and the like
+after Godot's `--`. When one is unset, the scene's **Session** group in the
+Inspector supplies it; `slice.tscn` stores Role Host, port 49642 and `127.0.0.1`,
+so pressing Play hosts an interactive (unscripted) slice, while a role given at
+launch runs the scripted sample unless `B3_SCRIPTED=0`.
 `B3_ROLE=host` is semantic player 1, `join` joins an admitted player seat,
 `watch` is a spectator with no driver, and `serve` is a nonplaying authority.
+The slice has no `solo` mode: `solo`, or a word that is not one of the shared
+roles of [godot:launch](../../docs/libraries/launch.md), stops it with a message.
 For two joining players, use distinct full-width `B3_TOKEN` values and optional diagnostic
 labels `B3_ACTOR=client1` / `client2`. Admission assigns their seats; tokens and
 ENet peer IDs are transport identities, not gameplay seats. Both use H=128 and an

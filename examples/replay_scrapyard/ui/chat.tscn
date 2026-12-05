@@ -32,3 +32,8 @@ layout_mode = 2
 autowrap_mode = 3
 theme_override_font_sizes/font_size = 12
 text = ""
+
+[node name="Bindings" type="OdinUIBindings" parent="."]
+widget = 1
+lines = NodePath("../Lines")
+input = NodePath("../Input")
