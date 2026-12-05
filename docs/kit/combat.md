@@ -42,33 +42,38 @@ simulation validates hits and applies damage.
 ## Health and abilities
 
 ```odin
-// Apply damage using the game's hp integer type, clamping at zero.
-// `dealt` reports applied damage (0 on a corpse) for hit credit;
-// `died` reports the killing blow exactly once.
+// The scalar damage core: the single implementation of the clamp that protects a
+// corpse, generic over the game's hp integer (play.Health's i32, a raw i32 field,
+// or another integer type). `dealt` is what actually landed (0 on a corpse or a
+// zero amount; hit credit reads it); `died` reports the killing blow exactly once.
+// hit() below and play.health_hurt both call it, so the two layers cannot disagree
+// about what a death is (the same single-gate rule as cast_gate).
 hurt :: proc "contextless" (hp: ^$T, dmg: T) -> (dealt: T, died: bool)
-// Restore `amount`, clamped to `maximum`. Reviving a corpse is a heal from 0
-// The caller decides whether healing from 0 is allowed.
+// The scalar heal: restore `amount`, clamped to `maximum`. Reviving a corpse is a
+// heal from 0; whether that is allowed is policy, decided by the caller.
 heal :: proc "contextless" (hp: ^$T, maximum: T, amount: T)
-// The i32 helper over `hurt` returns only `died`. It clamps hp at zero
-// and reports each death once. hit and play.Health both call `hurt`,
-// so raw fields and blocks apply the same damage and death rules.
+// Apply damage to a raw hp field: clamps at zero and reports the killing blow
+// exactly once (hitting a corpse does nothing, so there are no double kills and no
+// negative hp). It is the died-only convenience over `hurt` for games that keep a
+// bare i32 hp; block games get the same rules through play.Health.
 hit :: proc "contextless" (hp: ^i32, amount: i32) -> (died: bool)
 
 Ability_Def :: struct {
 	name:     string, // for ability bars / logs; kit/combat never allocates it
-	cooldown: u16, // net ticks
+	cooldown: u16, // ticks of whichever loop calls cd_decay (network ticks in coop, simulation ticks in a lane)
 	cost:     i32, // spent from whatever resource the game passes in
 }
-// Check readiness and cost, then pay and start the cooldown. Prediction
-// and authority call this from inside the ability's command proc.
+// The whole cast gate over a slot array. Call it from inside the ability's command
+// procedure. A cost-free ability may pass no resource at all.
 ability_try :: proc "contextless" (cds: []u16, slot: int, def: Ability_Def, resource: ^i32) -> bool
 ability_ready :: proc "contextless" (cds: []u16, slot: int) -> bool
 // The authority's per-net-tick decay (clients receive it as deltas).
 abilities_tick :: proc "contextless" (cds: []u16)
 
-// Embed the `cds: [N]u16 gd:"replicate"` field with `using cd:
-// kcombat.Cooldowns(3)`. The array replicates as a flat field;
-// cd_try/cd_ready/cd_tick pass `cds[:]` to the underlying helpers.
+// The `cds: [N]u16 gd:"replicate"` field that every combatant declares by hand,
+// packaged: embed it with `using cd: kcombat.Cooldowns(3)` and the array replicates
+// like a flat field, while cd_try/cd_ready/cd_tick forward to `cds[:]` so you never
+// write the slice. N is the ability-slot count, chosen per entity.
 Cooldowns :: struct($N: int) {
 	cds: [N]u16 `gd:"replicate"`,
 }
@@ -133,12 +138,15 @@ Effect :: struct {
 	power: i8,
 	left:  u16, // ticks remaining
 }
-// Refresh an effect of the same kind with the strongest power and longest
-// duration, or use the first empty slot. Return false when all slots are busy.
+// Apply an effect: an existing one of the same kind is refreshed (the strongest
+// power and the longest clock, so re-applying never weakens it); otherwise the first
+// empty slot is used. False means all slots are busy (the game decides whether that
+// matters).
 effects_add :: proc "contextless" (fx: []Effect, kind: u8, power: i8, ticks: u16) -> bool
-// The authority decrements durations each net tick and clears expired slots.
-// A hand-written {kind, left = 0} row also clears immediately,
-// preventing underflow into a 65535-tick duration.
+// The authority's per-network-tick decay. Expired slots are zeroed back to empty
+// (the exact empty value, because replication compares bytes). A hand-written
+// {kind, left = 0} row also clears immediately, which prevents an underflow into a
+// 65535-tick effect.
 effects_tick :: proc "contextless" (fx: []Effect)
 effect_of :: proc "contextless" (fx: []Effect, kind: u8) -> (Effect, bool)
 ```
@@ -160,10 +168,10 @@ Target :: struct {
 	pos:    [3]f32,
 	radius: f32,
 }
-// Advance one tick. False = time to remove it (this tick still happened —
-// hit-test the swept segment before discarding).
+// Advance one tick. False means the projectile should be removed (this tick still
+// happened, so hit-test the swept segment before discarding it).
 projectile_step :: proc "contextless" (p: ^Projectile) -> (alive: bool)
-// First target the tick's travel touches (earliest along the path wins, not
+// First target the tick's travel touches (the earliest along the path wins, not the
 // nearest to the muzzle). `from` is the position before projectile_step.
 projectile_hit :: proc "contextless" (from: [3]f32, vel: [3]f32, targets: []Target) -> (best: Target, ok: bool)
 ```
@@ -177,7 +185,7 @@ path from the shooter's visual. The host bounds the supplied origin with
 `leash`:
 
 ```odin
-// leash clamps a claimed point into a disc of radius r around anchor.
+// leash clamps a claimed point into a disc of radius r around an anchor.
 leash :: proc "contextless" (claimed, anchor: [3]f32, r: f32) -> [3]f32
 ```
 
@@ -197,15 +205,15 @@ same one-way path, aligning remote visual impacts with health changes.
 
 ```odin
 Fire :: struct {
-	shooter:   knet.Player_Id, // actual causer; echo suppression uses `predicted`
+	shooter:   knet.Player_Id, // who caused it; always the real causer (the echo skip reads `predicted`)
 	origin:    [3]f32,
-	vel:       [3]f32, // per tick; a no-flight kind may use it for spatial data such as radius
+	vel:       [3]f32, // per tick; a kind with no flight may reuse it for a spatial payload (a radius, an offset)
 	ttl:       u16,
-	kind:      u8,  // game-defined (which ability/visual)
-	arg:       u16, // the game's payload word beside kind — an ability/status id, a variant
-	                // (use arg for ids; packing them into vel.z limits the payload to 2D)
-	predicted: bool, // the shooter's screen drew this at cast time; skip its echo.
-	                 // false = present on every screen, including the causer's
+	kind:      u8,  // defined by the game (which ability or visual)
+	arg:       u16, // the game's payload word beside `kind` (an ability id, a status id, a variant);
+	                // ids do not go in vel, because an id packed into vel.z works only in 2D
+	predicted: bool, // true if the shooter's own screen already drew this at cast time; that echo is skipped.
+	                 // false means every screen draws it, including the causer's
 }
 fire_write :: proc(w: ^knet.Writer, f: Fire)
 fire_read :: proc(r: ^knet.Reader) -> (f: Fire, ok: bool)

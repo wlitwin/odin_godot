@@ -27,7 +27,7 @@ variant_destroy :: proc "contextless" (v: ^Variant) {
 
 // connect wires `obj`'s `signal` to `obj`'s OWN method `method` — the common self-connection
 // (e.g. a node connecting its `body_entered` to its `collect` method). Collapses the
-// StringName + Callable + object_connect dance into one call:
+// StringName + Callable + object_connect steps into one call:
 //
 //     gd.connect(self.owner, "body_entered", "collect")
 //

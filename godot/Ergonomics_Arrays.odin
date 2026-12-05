@@ -4,7 +4,7 @@ package godot
 // regeneration only rewrites *.gen.odin).
 //
 // Engine methods that return collections hand back a refcounted Godot `Array` whose
-// elements only come out one Variant at a time (`array_get` + `variant_to_*`) — a dance
+// elements only come out one Variant at a time (`array_get` + `variant_to_*`) — boilerplate
 // every consumer re-spells. These collapse it to "give me an Odin slice".
 //
 // ALLOCATION: unlike most of the ergonomics layer this is NOT `contextless` — it

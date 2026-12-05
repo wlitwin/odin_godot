@@ -53,20 +53,20 @@ ITEM_NONE :: Item_Id(0)
 Item_Def :: struct {
 	name:      string, // owned by the table
 	max_stack: u16, // 1 = unstackable
-	shape:     Shape, // grid footprint (packing below); zero = 1x1
+	shape:     Shape, // grid footprint (packing.odin); zero = 1x1
 }
 
 Table :: struct {
 	defs: map[Item_Id]Item_Def,
 }
 
-// Declare (or redeclare — safe in ready() every run) an item kind. `shape`
-// only matters to packed grids; slot inventories ignore it.
+// Declare an item kind (declaring it again is safe in ready() on every run). `shape`
+// only matters to packed grids (packing.odin); slot inventories ignore it.
 items_register :: proc(t: ^Table, id: Item_Id, name: string, max_stack: u16 = 1, shape := Shape{})
 
 items_def :: proc(t: ^Table, id: Item_Id) -> (Item_Def, bool)
 
-// Display name ("" for empty or unknown items).
+// Display name ("" for an empty or unknown item, so UIs show blanks instead of crashing).
 items_name :: proc(t: ^Table, id: Item_Id) -> string
 
 table_destroy :: proc(t: ^Table)
@@ -82,16 +82,16 @@ kitems.items_register(&self.table, TORCH, "torch", 5)
 ## Slots and operations
 
 ```odin
-// One inventory slot: 4 POD bytes. An empty slot must be exactly
-// {ITEM_NONE, 0} — every op normalizes on the way out, so slot equality (and
-// the replication layer's byte-level diffing) stays meaningful.
+// One inventory slot: 4 plain-data bytes. Invariant: an empty slot is exactly
+// {ITEM_NONE, 0}. Every operation normalizes slots on the way out, so slot equality
+// (and the replication layer's byte-level comparison) stays meaningful.
 Slot :: struct {
 	item:  Item_Id,
 	count: u16,
 }
 
-// Add `count` of `item`: tops up existing stacks first, then fills empty
-// slots. Returns how many were actually added (0 = inventory full).
+// Add `count` of `item`: tops up existing stacks first, then fills empty slots.
+// Returns how many were actually added (0 means the inventory is full).
 add :: proc(t: ^Table, slots: []Slot, item: Item_Id, count: u16) -> (added: u16)
 
 // Remove up to `count` of `item` from anywhere. Returns how many came out.
@@ -99,8 +99,8 @@ remove :: proc(slots: []Slot, item: Item_Id, count: u16) -> (removed: u16)
 
 count_of :: proc(slots: []Slot, item: Item_Id) -> (total: int)
 
-// Take up to `count` out of one specific slot. Returns what came out
-// (ITEM_NONE/0 when the slot was empty — callers check `.count > 0`).
+// Take up to `count` out of one specific slot. Returns what came out (ITEM_NONE and 0
+// when the slot was empty; callers check `.count > 0`).
 take :: proc(slots: []Slot, idx: int, count: u16) -> (taken: Slot)
 
 // Put up to `count` of `item` into one specific slot (empty, or a matching
@@ -108,14 +108,15 @@ take :: proc(slots: []Slot, idx: int, count: u16) -> (taken: Slot)
 put :: proc(t: ^Table, slots: []Slot, idx: int, item: Item_Id, count: u16) -> (accepted: u16)
 
 // Move up to `count` from one slot of `from` into `to` (stacking rules apply).
-// Any remainder returns to the source slot. Both inventories are updated
-// together. Returns how many moved.
+// Anything that does not fit goes straight back where it came from, so the pair of
+// inventories is never left half-changed. Returns how many moved.
 transfer :: proc(t: ^Table, from: []Slot, from_idx: int, to: []Slot, count: u16) -> (moved: u16)
 
 // The `slots: [N]Slot gd:"replicate"` field, packaged: embed it (`using inv:
-// kitems.Inventory(8)`) and the array replicates like a flat field, while
-// inv_add/inv_remove/inv_count/inv_take/inv_put/inv_transfer forward to
-// `slots[:]` — growing ops still take the Table, drain/read ops stay command-safe.
+// kitems.Inventory(8)`) and the slot array replicates like a flat field, while
+// inv_add/inv_remove/inv_count/inv_take/inv_put/inv_transfer forward to `slots[:]`.
+// The operations that can grow a stack still take the Table; the drain and read
+// operations do not, so they stay usable inside a @(gd_command) procedure.
 Inventory :: struct($N: int) {
 	slots: [N]Slot `gd:"replicate"`,
 }

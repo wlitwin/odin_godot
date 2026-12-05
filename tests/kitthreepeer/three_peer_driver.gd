@@ -1,11 +1,11 @@
 extends SceneTree
 
 # ----------------------------------------------------------------------------
-# THE PHASE-0 ACID TEST driver (tests/kitacid). THREE processes — server (host
+# Three-peer session test driver (tests/kitthreepeer). Three processes — server (host
 # authority), owner (the issuing client), observer (a client that never issues
 # anything) — over ENet localhost with injected receive latency on every peer.
 # ROLE + PORT + LATENCY_MS come from the environment. The driver only sequences;
-# all wire logic lives in the Odin AcidSession, all GAMEPLAY in orb.odin.
+# all wire logic lives in the Odin ThreePeerSession, all GAMEPLAY in orb.odin.
 #
 # Scenario: server spawns the orb (hp=100 st=10, owned by player 2) and
 # join-snapshots both clients. COMMANDS: the owner strikes (cost 4) twice —

@@ -40,16 +40,20 @@ Candidate :: struct {
 	radius: f32, // per-target extra reach (a chest is easier to touch than a lever)
 }
 
-// Check distance against `reach` plus the target's radius. Uses squared
-// distance without sqrt; suitable for commands and frame code.
+// Reports whether the target is within `reach` (plus the target's own radius). It
+// uses squared distances and no sqrt, so call it in commands as freely as in frame
+// code.
 in_range :: proc "contextless" (origin, target: [3]f32, reach: f32, radius: f32 = 0) -> bool
 
-// Check the facing cone. `min_dot` expresses the cone half-angle as a
-// dot-product threshold (0 = 180° cone, 0.5 = 120°, 0.7071 = 90°). A zero
-// `facing` vector means omnidirectional; standing on the target always passes.
+// Reports whether the target is inside the facing cone. `min_dot` is the cone's
+// half-angle as a dot-product threshold (0 = 180 degree cone, 0.5 = 120 degrees,
+// 0.7071 = 90 degrees). A zero `facing` vector means omnidirectional, and standing
+// on the target always passes (there is no direction to disagree about).
 facing_ok :: proc "contextless" (origin, target, facing: [3]f32, min_dot: f32) -> bool
 
-// The nearest candidate within reach and facing — what the prompt points at.
+// Returns the nearest candidate within reach and facing, which is what the prompt
+// points at. The game collects candidates from its own entity walk (id, position
+// and per-target radius); a zero `facing` means omnidirectional.
 pick :: proc(cands: []Candidate, origin: [3]f32, reach: f32, facing := [3]f32{}, min_dot: f32 = 0) -> (best: Candidate, ok: bool)
 ```
 

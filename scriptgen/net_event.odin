@@ -132,7 +132,7 @@ resolve_net_events :: proc(scripts: []^Script, decls: []Fact_Candidate, taken: m
         if !strings.has_suffix(cand.name, "_fx") {
             error_at(
                 loc,
-                "%s: a network event is presentation — name the body `%s_fx`; scriptgen generates the suffix-free announce door",
+                "%s: a network event is presentation — name the body `%s_fx`; scriptgen generates the suffix-free announce procedure",
                 cand.name,
                 cand.name,
             )
@@ -157,7 +157,7 @@ resolve_net_events :: proc(scripts: []^Script, decls: []Fact_Candidate, taken: m
         if _, exists := taken[door]; exists {
             error_at(
                 loc,
-                "%s: `%s` is the generated announce door and a proc already claims it; rename that proc or the event",
+                "%s: `%s` is the generated announce procedure and a proc already claims it; rename that proc or the event",
                 cand.name,
                 door,
             )
@@ -314,7 +314,7 @@ resolve_net_events :: proc(scripts: []^Script, decls: []Fact_Candidate, taken: m
             name := names[i] != "" ? names[i] : fmt.tprintf("entity%d", i - 1)
 
             if name == "b" {
-                error_at(loc, "%s: `b` is the generated door's Boot parameter; rename the entity", cand.name)
+                error_at(loc, "%s: `b` is the generated procedure's Boot parameter; rename the entity", cand.name)
                 shape_ok = false
                 break
             }
@@ -476,7 +476,7 @@ resolve_net_events :: proc(scripts: []^Script, decls: []Fact_Candidate, taken: m
             name := names[i] != "" ? names[i] : fmt.tprintf("a%d", i - mine_at - 1)
 
             if name == "b" {
-                error_at(loc, "%s: `b` is the generated door's Boot parameter; rename the argument", cand.name)
+                error_at(loc, "%s: `b` is the generated procedure's Boot parameter; rename the argument", cand.name)
                 shape_ok = false
                 break
             }

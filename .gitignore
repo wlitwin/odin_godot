@@ -46,7 +46,7 @@ tests/.logs/
 /docs/replay/results/
 tests/rpc_net/.runlogs/
 tests/kitsync/.runlogs/
-tests/kitacid/.runlogs/
+tests/kitthreepeer/.runlogs/
 tests/repl_spike/.runlogs/
 examples/*/.cooplogs/
 examples/*/.coopsignal.log

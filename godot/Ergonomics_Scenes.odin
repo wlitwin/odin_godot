@@ -4,7 +4,7 @@ package godot
 // (binding regeneration only rewrites *.gen.odin).
 
 // load loads a resource by `res://` (or absolute) path through ResourceLoader, reusing the
-// cache (Cache_Mode_Reuse). Collapses the singleton + two-String + cache-mode dance
+// cache (Cache_Mode_Reuse). Collapses the singleton, two-String and cache-mode setup
 // (`path` may be any Odin string; the temporary Strings are freed here):
 //
 //     tex := gd.load("res://icon.png")

@@ -8,7 +8,7 @@ package godot
 // WHY: Godot's web export does NOT ship ENetMultiplayerPeer, so `gd.host`/`gd.join`
 // (Ergonomics_Multiplayer.odin) return false in the browser. The browser DOES have native
 // WebRTC, exposed through Godot's `WebRTCMultiplayerPeer` / `WebRTCPeerConnection`. Setting
-// one up by hand is a big async dance: open a signaling channel, create a peer connection,
+// one up by hand is a long asynchronous sequence: open a signaling channel, create a peer connection,
 // trade an SDP offer/answer + trickle ICE candidates, build the data channels, and only
 // THEN install it as `multiplayer.multiplayer_peer`. These helpers collapse that into:
 //

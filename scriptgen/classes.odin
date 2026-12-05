@@ -1,29 +1,29 @@
-// The ENGINE CLASS INDEX — the one place scriptgen knows what a `gd.*` handle
-// type IS to Godot, and which class descends from which.
+// The engine class index: the one place scriptgen knows what a `gd.*` handle
+// type is to Godot, and which class descends from which.
 //
-// WHY IT EXISTS. `//gd:extends Node2D` and `owner: gd.Node2d` are two spellings
+// Why it exists: `//gd:extends Node2D` and `owner: gd.Node2d` are two spellings
 // of the same fact, and the compiler cannot cross-check them: Odin sees the
 // handle type, never the class Godot instantiates. The pair that misbehaves is
-// the one where the handle is NARROWER than the base: `//gd:extends Node` with
+// the one where the handle is narrower than the base: `//gd:extends Node` with
 // `owner: gd.Node2d` type-checks (the owner field is a Node2d handle), registers
 // a plain Node with the engine, and then every `gd.node2d_*` call in the script
 // reaches through that handle into an object that is not a Node2D. It dies at
-// the engine boundary, far from the tag that is wrong. The WIDER direction is
+// the engine boundary, far from the tag that is wrong. The wider direction is
 // legal and common — `//gd:extends CharacterBody2D` with `owner: gd.Node2d` is
 // how half the examples are written, because the script only ever calls Node2D
 // methods on it.
 //
-// So the rule is ancestry, not equality: the owner handle must BE the declared
+// So the rule is ancestry, not equality: the owner handle must be the declared
 // base or one of its ancestors.
 //
-// WHERE THE FACTS COME FROM. bindgen writes the class table
+// Where the facts come from: bindgen writes the class table
 // `godot/class_table.gen.json` beside the generated bindings: every engine class
 // with its handle name (`Node2d`), its Godot name (`Node2D`) and its parent's
 // handle name (`Canvas_Item`; "" for Object). The Godot name comes from the
 // engine's API dump, so no PascalCase round-trip algorithm is invented here —
 // the acronym classes (JSON, GLTFDocument) don't round-trip.
 //
-// THE TABLE IS REQUIRED. The first lookup loads it from `-godot:<root>` (or
+// The table is required. The first lookup loads it from `-godot:<root>` (or
 // ODIN_GODOT_ROOT). A missing root, an unreadable file, invalid JSON, an unknown
 // format number or an inconsistent table stops scriptgen with a message naming
 // the table; nothing is guessed in its place. A name the table doesn't list (a

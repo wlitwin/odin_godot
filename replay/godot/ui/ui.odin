@@ -41,7 +41,7 @@ lobby_seating :: proc(l: ^lb.Lobby($N)) -> Seating {
 }
 
 // Would the lobby accept a Start command from `seat` now? The same rule as
-// lb.apply's Start verb; put it in Roster.can_start.
+// lb.apply's Start action; put it in Roster.can_start.
 lobby_can_start :: proc(l: ^lb.Lobby($N), seat: r.Seat) -> bool {
     return l.phase == .Waiting && seat != r.NO_SEAT && seat == l.leader && lb.all_ready(l) && l.run != max(u32)
 }

@@ -483,7 +483,7 @@ lv_is_control_flow_keyword :: proc "c" (
 //
 // `skip = 2` drops this trampoline + debug_capture_odin_stack itself so the chain starts
 // at script code. When ODIN_DEBUG_STACK_DUMP=1 the captured frames are also echoed to
-// stderr (the honest integration probe in tests/debug uses this to observe WHETHER Godot
+// stderr (the integration probe in tests/debug uses this to observe WHETHER Godot
 // actually calls this virtual mid-run).
 @(private = "file")
 lv_debug_stack_info :: proc "c" (

@@ -1,46 +1,42 @@
 package scriptgen
 
 // ----------------------------------------------------------------------------
-// scriptgen — the Phase 3.5 codegen preprocessor for odin_godot.
+// scriptgen — the code generator for odin_godot scripts.
 //
-// Authors write a CLEAN `.odin` script (struct-tag exports, plain typed lifecycle
-// /method procs, `//gd:` markers). For a whole scripts dir `scriptgen` emits ONE
-// `odin_godot_scripts.gen.odin` (same package) holding one SECTION per annotated
-// source: the verbose Phase-3 registration boilerplate those scripts otherwise
-// hand-write — the uniform Variant trampolines, the `@(private="file")` backing
+// Authors write a plain `.odin` script (struct-tag exports, plain typed lifecycle
+// and method procs, `//gd:` markers). For a whole scripts dir `scriptgen` emits one
+// `odin_godot_scripts.gen.odin` (same package) holding one section per annotated
+// source: the registration code those scripts would otherwise write by hand,
+// namely the Variant trampolines, the `@(private="file")` backing
 // arrays, the signal-emit helpers, and the `@(init) rt.register(Class_Desc{...})`.
-// The generated output is byte-for-byte EQUIVALENT in effect to the hand-written
-// Phase-3 showcase scripts.
 //
-// ONE ARTIFACT PER DIR: a package dir with annotated scripts gets exactly one generated
-// file, the consolidated `odin_godot_scripts.gen.odin`; the module ROOT gets two more,
+// One artifact per directory: a package dir with annotated scripts gets exactly one generated
+// file, the consolidated `odin_godot_scripts.gen.odin`; the module root gets two more,
 // the `odin_godot_guard.gen.odin` staleness guard and the `odin_godot_boot.gen.odin`
-// shim. Everything else matching `*.gen.odin` anywhere in the tree is swept as an orphan,
-// which is also what migrates a project off the old one-gen-file-per-source layout on its
-// first build.
+// boot shim. Everything else matching `*.gen.odin` anywhere in the tree is swept as an
+// orphan.
 //
-// SCRIPT SUBPACKAGES: a module is a TREE, not one flat dir. Every subdirectory holding
+// Script subpackages: a module is a tree, not one flat dir. Every subdirectory holding
 // authored `.odin` sources is its own Odin package and is run through the same per-dir
 // pipeline, so engine-native script classes (HUD widgets, UI, fx, tools) live in
 // `scripts/ui/` and are attachable from there. A subdir with annotated scripts gets its
 // own consolidated `odin_godot_scripts.gen.odin`; one without gets nothing (the plain
-// helper package it always was). Still ONE dll per module — the root package links the
+// helper package it always was). Still one dll per module — the root package links the
 // subpackages through the import manifest in its guard file. Root-only by construction:
 // the boot shim (a second `odin_scripts_boot` export is a duplicate-symbol link error),
-// the staleness guard (which hashes the WHOLE tree). Kit metadata is resolved
+// the staleness guard (which hashes the whole tree). Kit metadata is resolved
 // across the module; generated bodies stay in their declaring packages.
 //
-// SINGLE-FILE AUTHORING: the authored `.odin` is the file the user attaches to a node.
+// Single-file authoring: the authored `.odin` is the file the user attaches to a node.
 // scriptgen publishes its canonical `res://` path as runtime identity; `//gd:class` is
 // only an optional Godot global alias. scriptgen
 // emits only build artifacts beside the sources; there is no separate resource stub.
 // The `.gen.odin` suffix is what makes the loader ignore them as attachable scripts.
 //
-// Parsing is done PROPERLY with `core:odin/parser` + `core:odin/ast` (the struct,
-// its fields/tags — including the typed signal fields — and the procs + their typed
-// signatures). The `//gd:` comment markers (extends/class/tool/icon) — which Phases
-// 1-3 already recognize — are scanned from the source text, exactly as the core's
-// ResourceLoader does.
+// Parsing uses `core:odin/parser` and `core:odin/ast` (the struct, its
+// fields/tags — including the typed signal fields — and the procs and their typed
+// signatures). The `//gd:` comment markers (extends/class/tool/icon) are scanned
+// from the source text, exactly as the core's ResourceLoader does.
 //
 // Usage:
 //   scriptgen <scripts_dir> [-godot:<collection_root>] [-project:<project_root>] [-no-probes]
@@ -78,18 +74,18 @@ Variant_Info :: struct {
 // Map a rendered Odin type string -> the Variant it presents as. `ok=false` means
 // the type is unsupported (the caller emits a clear codegen error).
 //
-// Coverage is the FULL gdext.Variant_Type set: the scalar atoms (Bool/Int/Float, with
+// Coverage is the full gdext.Variant_Type set: the scalar atoms (Bool/Int/Float, with
 // width-narrowing via `size` for the .Int/.Float/.Bool kinds), every math struct
 // (Vector*/Rect*/Transform*/Plane/Quaternion/Aabb/Basis/Projection/Color), the string
 // family (String/String_Name/Node_Path), the misc handles (Rid/Object/Callable/Signal/
 // Dictionary/Array) and all ten Packed_*_Array types. For these whole-struct/handle
-// kinds the field IS the binding type, so `size = size_of(field)` and the core does no
+// kinds the field is the binding type, so `size = size_of(field)` and the core does no
 // narrowing — it hands the field straight to the cached Variant<->type constructors.
 map_variant :: proc(type_text: string) -> (Variant_Info, bool) {
     t := strings.trim_space(type_text)
 
     // Any pointer-to-object (`^gd.Node2d`, `^gd.Object`, ...) is a Variant Object.
-    // A pointee qualified by an UNKNOWN import alias is not silently an Object though —
+    // A pointee qualified by an unknown import alias is not silently an Object though —
     // same rule as the non-pointer fallback below (ok=false; the caller errors).
     if strings.has_prefix(t, "^") {
         pointee := strings.trim_space(t[1:])
@@ -104,7 +100,7 @@ map_variant :: proc(type_text: string) -> (Variant_Info, bool) {
     }
 
     // Typed collections — `Typed_Array(T)` / `Typed_Dictionary(K,V)` — resolve to plain Array /
-    // Dictionary variants (the element types drive the EXPORT hint, derived separately). Checked
+    // Dictionary variants (the element types drive the export hint, derived separately). Checked
     // before the qualifier strip below, which would mangle a qualified element like `gd.String`.
     tq := t
 
@@ -125,11 +121,11 @@ map_variant :: proc(type_text: string) -> (Variant_Info, bool) {
     base := t
 
     if i := strings.last_index(base, "."); i >= 0 {
-        // Only the KNOWN godot qualifier may be stripped. Author spellings are normalized
+        // Only the known godot qualifier may be stripped. Author spellings are normalized
         // to `gd.` from the file's actual `godot:godot` import alias before they reach here
         // (normalize_godot_qualifier); `godot.` is additionally accepted for the marker
-        // spellings that don't go through the AST. Any OTHER qualifier (a different import,
-        // or a typo'd alias) is NOT silently a godot type — ok=false so the caller errors.
+        // spellings that don't go through the AST. Any other qualifier (a different import,
+        // or a misspelled alias) is not silently a godot type — ok=false so the caller errors.
         if !strings.has_prefix(t, "gd.") && !strings.has_prefix(t, "godot.") {
             return {}, false
         }
@@ -228,12 +224,12 @@ map_variant :: proc(type_text: string) -> (Variant_Info, bool) {
     case "Packed_Vector4_Array":
         return other("Packed_Vector4_Array")
     case:
-        // Any other QUALIFIED `gd.<Pascal>` selector is a godot Object/class handle
+        // Any other qualified `gd.<Pascal>` selector is a godot Object/class handle
         // (Node2d, Sprite2D, Texture2D, ...) — these are all ObjectPtr aliases, so they
-        // marshal as a Variant Object. Only the KNOWN godot qualifier gets this treatment
-        // (unknown qualifiers already bailed above); an UNQUALIFIED or non-PascalCase token
-        // (a typo, an `[N]T`, a `map`, ...) is NOT silently an Object — ok=false. A
-        // PARAMETRIC spelling (contains '(', e.g. a `gd.Signal1(int)` marker used as a
+        // marshal as a Variant Object. Only the known godot qualifier gets this treatment
+        // (unknown qualifiers already bailed above); an unqualified or non-PascalCase token
+        // (a typo, an `[N]T`, a `map`, ...) is not silently an Object — ok=false. A
+        // parametric spelling (contains '(', e.g. a `gd.Signal1(int)` marker used as a
         // method arg) is not a class handle either.
         if (strings.has_prefix(t, "gd.") || strings.has_prefix(t, "godot.")) &&
            len(base) > 0 &&
@@ -251,8 +247,8 @@ LIFECYCLE_KEYWORDS := [?]string{"physics_process", "process", "ready", "enter_tr
 
 // ---- parsed model ------------------------------------------------------------
 
-// An @export field, reduced to what CODEGEN itself consumes. Hints/groups/defaults are
-// no longer parsed here — the runtime reflection walk (runtime/register_class.odin)
+// An @export field, reduced to what code generation consumes. Hints, groups and defaults
+// are not parsed here; the runtime reflection walk (runtime/register_class.odin)
 // reads them from the same struct tag when the class registers. scriptgen keeps the
 // field's Variant type (accessor-wrapper marshalling + the ctor set), the `get=`/`set=`
 // proc names (wrapper emission), and the line/doc metadata reflection cannot see
@@ -261,17 +257,17 @@ Export_Info :: struct {
     name:      string,
     type_text: string,
     vi:        Variant_Info,
-    // richer-authoring #4: author proc names from `get=`/`set=` (""=plain field access).
+    // Author proc names from `get=`/`set=` (""=plain field access).
     getter:    string,
     setter:    string,
     // 1-based source line of the field (for `_get_member_line` — editor jump-to-member).
     line:      int,
     // `///` doc comment above the field (property description for the editor doc panel).
     doc:       string,
-    // Godot class spelling derived from a TYPED resource handle (`bullet: gd.Packed_Scene`
+    // Godot class spelling derived from a typed resource handle (`bullet: gd.Packed_Scene`
     // -> "PackedScene") when the tag spells no `resource=` itself. Published via
     // Field_Meta.resource_class so the runtime can synthesize the Resource_Type hint —
-    // the registrar does not map handle types to Godot class names, and WITHOUT the
+    // the registrar does not map handle types to Godot class names, and without the
     // hint inst_set skips the refcount hold and the field dangles.
     res_class: string,
 }
@@ -322,11 +318,11 @@ Method_Info :: struct {
     ret_type:                        string,
     owned_return, return_refcounted: bool,
     line:                            int, // 1-based source line of the proc decl (duplicate-name diagnostics)
-    // Method-composition (the engine-facing dual of verb-composition): a @(gd_method)/@(gd_rpc)
-    // whose receiver is an EMBEDDED sub-struct is hoisted onto the entity's method table, routed
+    // Composed methods (the engine-facing counterpart of composed commands): a @(gd_method)/@(gd_rpc)
+    // whose receiver is an embedded sub-struct is hoisted onto the entity's method table, routed
     // into &self.<path>. Mirrors Command_Info: nil path = a direct method (routes to `self`);
     // `owner` = a pointer param after the receiver (scriptgen passes `self`); pkg_* qualify + import
-    // the sub-proc's package. is_rpc/rpc/connect are captured for an INDEXED block method and
+    // the sub-proc's package. is_rpc/rpc/connect are captured for an indexed block method and
     // re-emitted with the namespaced gd_name at hoist (a direct method's rpc/connect go straight to
     // s.rpcs/s.connections in scan_bound_procs, so these stay zero there).
     path:                            []string,
@@ -356,7 +352,7 @@ Signal_Arg :: struct {
 }
 
 // A signal declared by a typed struct field (gd.Signal0 … Signal4, or gd.SignalN). The
-// signal name IS the field name; `args` carries the payload (names from the `gd:"args=..."`
+// signal name is the field name; `args` carries the payload (names from the `gd:"args=..."`
 // tag / SignalN's payload-struct field names, else synthesized argN). Registration happens
 // in the runtime reflection walk — scriptgen only consumes this for the typed
 // `<snake>_emit_<name>` helper.
@@ -370,8 +366,8 @@ Signal_Info :: struct {
 }
 
 // A `@(gd_connect="signal")` declaration on a method: auto-connect owner.signal -> method.
-// The path-qualified form `@(gd_connect="Path/To/Node:signal")` names another EMITTER,
-// resolved at READY like an `onready=` ref (split at the LAST ':' — node names cannot
+// The path-qualified form `@(gd_connect="Path/To/Node:signal")` names another emitter,
+// resolved at ready like an `onready=` ref (split at the last ':' — node names cannot
 // contain one); `path` is "" for the plain owner form.
 Connection_Info :: struct {
     signal:  string, // the signal name on the emitter
@@ -401,7 +397,7 @@ Rpc_Info :: struct {
 }
 
 // A networked field: `gd:"replicate"` (delta lane), `gd:"owner"` (owner-streamed),
-// or `gd:"predict"` (kit/sim), each with its own option set. The LANE is the first
+// or `gd:"predict"` (kit/sim), each with its own option set. The lane is the first
 // token — `owner`/`predict` are not options, they select which of the three writers
 // owns the field's bytes, and `owner`/`predict` below are that choice resolved.
 // scriptgen records name, options, and declaring type context. The canonical ABI
@@ -418,8 +414,8 @@ Replicate_Info :: struct {
     type_imports:                                       map[string]string,
     // Access segments from the entity-struct root to this field, e.g. {"hp"} for a
     // top-level field, {"move","x"} for a field reached through a `using`/embedded
-    // sub-struct. generate.odin turns this into the offset/size/POD expressions
-    // (nested-replicate-fields KB doc). Always at least length 1.
+    // sub-struct. generate.odin turns this into the offset/size/POD expressions.
+    // Always at least length 1.
     path:                                               []string,
     interp:                                             bool, // remote peers interpolate this field
     owner:                                              bool, // part of the owner-authoritative unreliable stream
@@ -437,7 +433,7 @@ Replicate_Info :: struct {
     glide:                                              string, // `glide=N`: per-field render-error half-life (seconds). predict+interp floats.
     cut:                                                string, // `cut=N`: per-field snap threshold (world units). predict+interp floats.
     // The field's `<class>_<path>_edge` hook (resolve_edges): delta-lane
-    // change presentation — the PROC is the subscription, no tag. "" = none.
+    // change presentation — the proc is the subscription, no tag. "" = none.
     edge_path:                                          string,
     edge_proc:                                          string,
     edge_game:                                          string, // its optional leading game param type ("" = self-first)
@@ -467,10 +463,10 @@ Spawn_Points :: struct {
     loc:    Loc,
 }
 
-// A `gd:"backup"` field — HOST-LOCAL state that rides host migration and
+// A `gd:"backup"` field: host-local state that rides host migration and
 // save/resume. generate.odin emits a version-hashed <class>_backup_write/_read
-// codec over these, so a takeover restores the campaign (not a diorama) with
-// no hand-matched write/read lists to drift out of sync.
+// codec over these, so a takeover restores the saved state without
+// hand-matched write/read lists that can drift out of sync.
 Backup_Kind :: enum {
     Pod, // a scalar, a POD struct, or a fixed [N]POD array — write_pod whole
     Map, // map[POD]POD — length-prefixed key/value loop
@@ -525,63 +521,62 @@ Command_Info :: struct {
     call_proc:       string, // optional generated bridge; proc_name retains declaration identity
     proc_name:       string, // author proc (chest_open / gun_fire) — names the decode thunk (+ a direct command's wrapper)
     loc:             Loc,
-    name:            string, // entity-level command name: a direct command's stripped verb ("open"), or a
-    // COMPOSED one's "<path>_<verb>" ("gun_fire") — drives the index const + wrapper
+    name:            string, // entity-level command name: a direct command's stripped name ("open"), or a
+    // composed one's "<path>_<command>" ("gun_fire") — drives the index const + wrapper
     policy_expr:     string, // generated knet.Action_Policy expression (default/preset/literal)
     policy_access:   string, // canonical wire ABI value: owner / any-seat / authority
     policy_predict:  bool, // canonical wire ABI value: optimistic vs authority-confirmed
     policy_max_args: int, // resolved byte ceiling (0 never survives parsing; default = 4096)
     args:            [dynamic]Command_Arg,
     outcomes:        [dynamic]Command_Outcome, // in-process values returned after the applied bool
-    // Verb-composition: a command whose proc lives on an EMBEDDED sub-struct field is hoisted
+    // Composed command: a command whose proc lives on an embedded sub-struct field is hoisted
     // onto the entity (the dual of a nested `gd:"replicate"` field). `path` is the access path
     // from the entity root to that field ({"gun"} or {"loadout","primary"}); nil/empty = a
-    // DIRECT command on the entity (the decode thunk routes to `self`). `owner` = the sub-proc
+    // direct command on the entity (the decode thunk routes to `self`). `owner` = the sub-proc
     // takes a `^Entity` param right after its receiver — a pointer, so never a wire arg —
     // which scriptgen fills with `self` so the block can read/write its wielder. pkg_alias /
     // pkg_path qualify + import the sub-proc's package into the generated file ("" = the
     // entity's own package: no qualifier, no import).
     path:            []string,
     owner:           bool,
-    // The verb declared the ISSUER param — `by: knet.Player_Id` right after the
+    // The command declared the issuer param — `by: knet.Player_Id` right after the
     // receiver (after the wielder for a composed block). Framework-filled, never
-    // a wire arg: the predicate learns WHO unforgeably (ctx.me on the issuing
+    // a wire arg: the predicate learns who issued it, unforgeably (ctx.me on the issuing
     // peer, the resolved sender on the host — the same values its `_then` gets),
     // so "which side am I" can't be a client-claimed argument.
     wants_by:        bool,
     authority_game:  string, // injected game owner for immediate, receipt-only multi-entity rules
     pkg_alias:       string,
     pkg_path:        string,
-    // Consequence pairing (`<wrapper>_then`): a verb may return `(bool, payload…)`
+    // Consequence pairing (`<wrapper>_then`): a command may return `(bool, payload…)`
     // and the game may declare a name-paired consequence proc — the typed,
-    // authority-only "and then…" that replaces scratch fields + the untyped hook
+    // authority-only follow-up that replaces scratch fields and the untyped hook
     // switch. `payload_count` is how many results ride behind the applied bool
     // (they never cross the wire — the consequence runs in the same process as
-    // the authoritative verb). `then_proc` = "" means no consequence declared;
+    // the authoritative command). `then_proc` = "" means no consequence declared;
     // `then_game` is the leading game param's pointee ("Scrapyard", "" = the
     // entity-local form) — generated code casts ctx.game_user/env.user to it.
     payload_count:   int, // mirrors len(outcomes); retained for compact generation loops
     then_proc:       string,
     then_path:       string,
     then_game:       string,
-    // `<proc>_apply` (SIM-lane verbs only): the predicted-effect hook resims
-    // RE-RUN with the ledgered wire args — exact relative effects where the
+    // `<proc>_apply` (sim-lane commands only): the predicted-effect hook resims
+    // re-run with the recorded wire args — exact relative effects where the
     // recorded-bytes patch would re-pin stale absolutes. "" = patch mode.
     apply_path:      string,
     apply_proc:      string,
 }
 
-// An `entity=Name:id` declaration on an exported PackedScene field — one row
-// of the kboot entity table (factory consolidation): the scene stays an
-// editor-wired export; the tag names the entity struct it bodies and its
-// STABLE wire id (explicit on purpose — auto-numbering would silently
-// renumber saves/rejoins/backups on any edit).
-// One generated test probe — the mechanical half of every game's hand-written
-// queries.odin: a @(gd_method) window the test driver (driver.gd) reads
-// replicated state through. Per `entity=` kind: a count, a my-id, and one
-// per replicated SCALAR field (compound fields stay hand-written — a derived
-// view is game-shaped). A hand-written proc wearing the name wins, like the
-// census.
+// An `entity=Name:id` declaration on an exported PackedScene field: one row of
+// the kboot entity table. The scene stays an editor-wired export; the tag names
+// the entity struct it instantiates and its stable wire id (explicit on
+// purpose: automatic numbering would renumber saves, rejoins and backups on
+// any edit).
+// One generated test probe: a @(gd_method) the test driver (driver.gd) reads
+// replicated state through. Per `entity=` kind: a count, a my-id, and one per
+// replicated scalar field (compound fields stay hand-written, since a derived
+// view is game-specific). A hand-written proc with the same name wins, like
+// the census.
 Probe_Form :: enum {
     Field, // probe_<kind>_<field>(id) — 0 = my entity of that kind
     Count, // probe_<kind>_count()
@@ -618,15 +613,15 @@ Entity_Tag :: struct {
     variant:                                       string, // parsed scene choice; Default when omitted
     scenes:                                        [dynamic]Entity_Scene_Tag,
     line:                                          int,
-    // The tag's trailing ENTITY tokens (not export specs): the kind's declared
+    // The tag's trailing entity tokens (not export specs): the kind's declared
     // knobs, emitted on its kboot.Entity_Kind row.
     stream_hz:                                     int, // `stream_hz=N` — owner-stream rate, per type, every peer
     avatar:                                        bool, // `avatar` — this kind is a seat's body (host takeover parks it)
     // Resolved by resolve_entities (module-wide): the optional name-paired
     // typed hooks ("" = not declared).
-    spawned:                                       string, // <target_snake>_spawned — MAKE time (fields unset; bookkeeping)
+    spawned:                                       string, // <target_snake>_spawned — make time (fields unset; bookkeeping)
     freed:                                         string, // <target_snake>_freed
-    born:                                          string, // <target_snake>_born — Ev_Spawned time (fields SET; the dress),
+    born:                                          string, // <target_snake>_born — Ev_Spawned time (fields set; per-type setup),
     // dispatched typed from the generated <game>_events
     // The default flow's avatar procedures (avatar kinds only), called by the
     // generated `<game>_spawn_avatar` on the authority:
@@ -647,7 +642,7 @@ Entity_Tag :: struct {
 // that carries the input size, the typed sample destination, and the step's
 // authority gate — game code never casts a rawptr or repeats size_of, and
 // sampling into the wrong struct is a build error (resolve_sim), not a
-// haunted misread.
+// silent misread.
 Sim_Proc_Info :: struct {
     proc_name:  string,
     line:       int,
@@ -657,7 +652,7 @@ Sim_Proc_Info :: struct {
     validate:   string, // sample only: typed semantic validator/sanitizer proc
 }
 
-// One input CLASS the lane carries — a distinct @(gd_tick) input struct type,
+// One input class the lane carries — a distinct @(gd_tick) input struct type,
 // its wire id (assigned package-wide by resolve_sim, sorted by type name; the
 // primary is 0), and the @(gd_sample) that fills it. A single-input game has
 // one of these; a game driving two entity kinds has one per kind.
@@ -706,14 +701,14 @@ Tick_Info :: struct {
     wants_lane:                             bool, // trailing `lane: ^ksim.Lane` param — threaded by the thunk
     line:                                   int,
     contested:                              bool, // @(gd_tick="contested"): every peer predicts this entity
-    payload_count:                          int, // results = FACTS the tick learned (fired, dashed, landed) —
+    payload_count:                          int, // results = facts the tick learned (fired, dashed, landed) —
     // threaded to the name-paired hooks below
     payload_types:                          [dynamic]string, // each fact's declared type text, in result order
     then_path, fx_path:                     string,
     then_proc:                              string, // `<proc>_then`: AUTHORITY-only consequence ("" = none)
     then_game:                              string, // its optional leading game param type ("" = self-first shape)
     fx_proc:                                string, // `<proc>_fx`: presentation ("" = none). Without `mine` it fires
-    // on the owning peer's LIVE pass only; with it, on EVERY screen.
+    // on the owning peer's live pass only; with it, on every screen.
     fx_game:                                string,
     fx_mine:                                bool, // the _fx declares `mine: bool` after self: every-screen
     // presentation — event ticks broadcast the fact tuple (SIM_FACT),
@@ -723,9 +718,9 @@ Tick_Info :: struct {
 }
 
 // One sim-routed `@(gd_event)` on a `<event>_fx` proc. Scriptgen generates the
-// announce DOOR under the bare event name: the step (or an authority hook)
-// calls `<event>(&boot, anchor?, args…)` and the door
-// holds every gate — the authority broadcasts (SIM_FACT, watchers fire on the
+// announce procedure under the bare event name: the step (or an authority hook)
+// calls `<event>(&boot, anchor?, args…)` and the generated procedure holds
+// every role check. The authority broadcasts (SIM_FACT, watchers fire on the
 // watch clock), the causer's live pass fires now (mine=true), a resim replay
 // never re-fires, and screens with no part stay silent. Resolved package-wide
 // onto the lane owner by resolve_net_events: sim events ride its watch clock.
@@ -737,14 +732,14 @@ Event_Entity_Ref :: struct {
 }
 
 Fact_Info :: struct {
-    name:         string, // the bare event name — the generated door (fx name minus `_fx`)
+    name:         string, // the bare event name — the generated announce procedure (fx name minus `_fx`)
     fx_proc:      string, // the author's hook: `<name>_fx`
     game:         string, // the leading game param's struct name (the lane owner)
-    anchor_param: string, // the author's name for the anchor param (the door mirrors it)
+    anchor_param: string, // the author's name for the anchor param (the generated procedure mirrors it)
     entity_refs:  [dynamic]Event_Entity_Ref,
     anchor_index: int, // index in entity_* (-1 = no entity anchor)
     arg_names:    [dynamic]string, // wire args after `mine`, author-named
-    arg_types:    [dynamic]string, // declared type text per arg (spliced into the door)
+    arg_types:    [dynamic]string, // declared type text per arg (spliced into the generated procedure)
     arg_wires:    [dynamic]string, // wire suffix per arg
     audience:     string, // everyone/owner/observers
     line:         int,
@@ -753,7 +748,7 @@ Fact_Info :: struct {
 
 // A @(gd_event) whose cause lives on the cooperative session clock. The
 // authored presentation proc has the same shape on either runtime; the generated
-// suffix-free ^Boot door encodes the tuple and session_net_event_emit owns
+// suffix-free ^Boot announce procedure encodes the tuple and session_net_event_emit owns
 // audience routing plus immediate/anchored presentation.
 Net_Event_Info :: struct {
     name:         string,
@@ -774,7 +769,7 @@ Net_Event_Info :: struct {
 // One declared typed app-message — `@(gd_message="TAG")` on a handler
 // `proc(self: ^Owner, from: knet.Player_Id, msg: T)`. scriptgen generates the
 // instance-bound Session route, a `<class>_messages` registration proc (the
-// game calls it once in ready()), and `<proc>_send` / `<proc>_send_to` doors over
+// game calls it once in ready()), and `<proc>_send` / `<proc>_send_to` procedures over
 // the runtime typed-route API (session_app_listen / session_app_send_typed). A
 // recursively validated canonical raw payload is decoded for the handler; the
 // tag is the game's SES_APP tag byte.
@@ -803,12 +798,12 @@ Script :: struct {
     struct_name:                                  string,
     class_name:                                   string, // optional explicit `//gd:class` global alias; "" means path-only
     base:                                         string,
-    base_line:                                    int, // 1-based line of the `//gd:extends` marker (0 = none written; base was DERIVED from the owner handle)
+    base_line:                                    int, // 1-based line of the `//gd:extends` marker (0 = none written; base was derived from the owner handle)
     doc:                                          string, // `///` doc comment above the script struct (class description)
     marked:                                       bool, // saw at least one valid `//gd:` marker (intent signal for diagnostics)
     tool:                                         bool,
     icon:                                         string, // `//gd:icon <res-path>` — custom class icon (""=none)
-    groups:                                       [dynamic]string, // `//gd:group a b` — joined on READY by the core
+    groups:                                       [dynamic]string, // `//gd:group a b` — joined on ready by the core
     exports:                                      [dynamic]Export_Info,
     replay_view:                                  Replay_View_Info,
     onready_scripts:                              [dynamic]Onready_Script_Ref, // `^ScriptStruct` onready fields, validated module-wide (resolve_onready_scripts)
@@ -826,16 +821,16 @@ Script :: struct {
     tick:                                         Tick_Info, // proc_name == "" = the class doesn't tick
     block_ticks:                                  [dynamic]Hoisted_Tick, // embedded blocks' ticks, entity-tick-first order
     samples:                                      [dynamic]Sim_Proc_Info, // @(gd_sample): the lane's device reads — one per input class
-    step:                                         Sim_Proc_Info, // @(gd_step): the EVERYWHERE world pass (live + resim)
+    step:                                         Sim_Proc_Info, // @(gd_step): the everywhere world pass (live + resim)
     step_auth:                                    Sim_Proc_Info, // @(gd_step="authority"): the host-only world pass
     // The authority pass is BOOT-routed (resolve_sim): a tickless package has no
     // lane, so `<snake>_step(self, ticks)` is generated instead of lane wiring —
     // the coop game's fixed step, role-gated, with the same-frame edge pass inside.
     step_boot:                                    bool,
-    input_classes:                                [dynamic]Input_Class_Info, // resolved package-wide (resolve_sim), on the lane OWNER: every input class, sorted by id (0 = primary)
-    facts:                                        [dynamic]Fact_Info, // sim-routed @(gd_event) declarations — doors + decode thunks + the fact table ride the lane owner's gen file
-    net_events:                                   [dynamic]Net_Event_Info, // cooperative @(gd_event) declarations — generated event table, decode thunks, and ^Boot doors
-    messages:                                     [dynamic]Message_Info, // declared typed app-messages (@(gd_message)) — route storage + a `_messages` registration proc + send doors ride this class's gen file
+    input_classes:                                [dynamic]Input_Class_Info, // resolved package-wide (resolve_sim), on the lane owner: every input class, sorted by id (0 = primary)
+    facts:                                        [dynamic]Fact_Info, // sim-routed @(gd_event) declarations — announce procedures + decode thunks + the fact table ride the lane owner's gen file
+    net_events:                                   [dynamic]Net_Event_Info, // cooperative @(gd_event) declarations — generated event table, decode thunks, and ^Boot announce procedures
+    messages:                                     [dynamic]Message_Info, // declared typed app-messages (@(gd_message)) — route storage + a `_messages` registration proc + send procedures ride this class's gen file
     boot_field:                                   string, // the kboot.Boot field's name ("" = none) — generates the standard transport forwards
     boot_fields:                                  int, // direct Boot fields (the net facade needs exactly one)
     session_field:                                string, // the direct ksess.Session field, when unique
@@ -854,8 +849,8 @@ Script :: struct {
     signals_field:                                string,
     signals_fields:                               int,
     signals_loc:                                  Loc, // the last one declared (diagnostics)
-    // A conventional Boot + Session + Comms shell gets the three generated
-    // lifecycle doors. A lane owner additionally needs one direct Lane. Each
+    // A conventional Boot + Session + Comms game class gets the three generated
+    // lifecycle procedures. A lane owner additionally needs one direct Lane. Each
     // bool yields independently to a hand-written proc of the same name.
     kit_stack:                                    bool, // owns the recognized standard field arrangement
     kit_cleanup_manual:                           bool,
@@ -890,13 +885,13 @@ Script :: struct {
     // `gd:"…,position"`: the field linked to this script's node position.
     position:                                     Position_Link,
 
-    // Migration hooks (resolve_migration): the host-migration dance's four
-    // name-paired seams — kboot.boot_migration's generated hook table. "" =
+    // Migration hooks (resolve_migration): the four name-paired
+    // host-migration hooks — kboot.boot_migration's generated hook table. "" =
     // undeclared; any declared = the table + the events-tail drain are emitted.
-    succ_backup:                                  string, // `<snake>_backup(self, w)` — host: the campaign blob
-    succ_took_over:                               string, // `<snake>_took_over(self, r)` — heir: read blob + mend
+    succ_backup:                                  string, // `<snake>_backup(self, w)` — host: the saved-state blob
+    succ_took_over:                               string, // `<snake>_took_over(self, r)` — new host: read blob + repair
     succ_wiped:                                   string, // `<snake>_wiped(self)` — non-entity pools, post-wipe
-    succ_migrating:                               string, // `<snake>_migrating(self, step, target, try)` — the words
+    succ_migrating:                               string, // `<snake>_migrating(self, step, target, try)` — the status text
 
     // `gd:"profile=Type"` on the ksess.Session field: the session-profile
     // row type — folded into NET_FINGERPRINT, installed in the ready thunk.
@@ -918,10 +913,10 @@ Onready_Script_Ref :: struct {
     loc:    Loc,
 }
 
-// One session event a game shell paired a hook with. The BARE hook fires
+// One session event a game class paired a hook with. The bare hook fires
 // wherever the event fires on this peer; the `_then` hook fires on the
-// AUTHORITY alone — the generated dispatch holds the role gate, so no
-// event-drain switch (or is_host inside it) survives in game code.
+// authority alone — the generated dispatch holds the role check, so game code
+// needs no event switch or is_host test.
 Event_Hook :: struct {
     ev:        int, // index into SESSION_EVENTS
     bare:      string, // "" = undeclared
@@ -950,34 +945,29 @@ Session_Ev :: struct {
 // The session's event surface as pairable hooks — kit/session's Event union,
 // one row per variant, roles from the (client)/(host) annotations there. The
 // entity-cluster suffixes carry an `entity_` prefix so they never collide with
-// the census `<entity>_spawned`/`_freed` hooks (which fire BEFORE the spawn
-// tuple's fields apply; these fire after — the initial-dress home).
+// the census `<entity>_spawned`/`_freed` hooks (which fire before the spawn
+// tuple's fields apply; these fire after, once the entity is fully set up).
 //
-// WHY THIS IS TRANSCRIBED AND NOT GENERATED, since it is the one table in the
-// repo that still is. scriptgen is a BUILD-TIME binary: kit/session is source it
-// PARSES, never source it imports, and importing it to read the union would make
-// a runtime package a build dependency of the tool that generates that package's
-// callers — the build graph would have to produce the generator from the thing
-// the generator produces. Reading the union out of source at scriptgen startup
-// is the other direction and no better: every game build would then depend on
-// text-scraping a kit file, and the failure mode of a scrape that silently
-// matches nothing is an EMPTY event table, which generates a game where no
-// session hook fires at all. Neither is worth it for a union that changes a few
-// times a year.
+// Why this table is written out here and not generated: scriptgen is a
+// build-time tool, and kit/session is source it parses, never source it
+// imports. Importing the union to read it would make a runtime package a build
+// dependency of the tool that generates code for that package's callers. Reading
+// the union out of the source text at startup is no better: every game build
+// would depend on scraping a kit file, and a scrape that silently matches
+// nothing produces an empty event table, which generates a game where no
+// session hook fires at all.
 //
-// So the mirror stays and TWO guards make a forgotten variant unshippable, one
-// per direction it can be forgotten in:
+// Two checks catch a variant that is added but not listed here:
 //
 //   * kit/boot/forward.odin holds one non-`#partial` switch over every variant,
-//     so a new Event does not COMPILE until the kit has decided about it.
+//     so a new Event does not compile until the kit has decided about it.
 //   * tests/scriptgen asserts this table's `variant` column equals the union,
-//     so a new Event is also a pairable hook in every GAME. Without that hook
-//     the failure is the quietest one available: the author writes the proc,
-//     nothing generates a call, and it simply never runs.
+//     so a new Event is also a pairable hook in every game. Without that, the
+//     author writes the proc, nothing generates a call, and it never runs.
 //
-// Roles and params still cannot be checked mechanically — nothing but reading
-// the variant says whether a client alone hears it — so a NEW row's role is a
-// judgement, and the test only guarantees somebody had to make it.
+// Roles and params cannot be checked mechanically (nothing but reading the
+// variant says whether only a client hears it), so the role of a new row is a
+// judgement, and the test only guarantees that someone had to make it.
 SESSION_EVENTS := [?]Session_Ev {
     {suffix = "seated", variant = "Ev_Seated", role = .Every, params = {{"me", "knet.Player_Id", "e.me"}}},
     {suffix = "welcomed", variant = "Ev_Welcomed", role = .Client, params = {{"me", "knet.Player_Id", "e.me"}}},
@@ -1104,8 +1094,8 @@ SESSION_EVENTS := [?]Session_Ev {
     },
 }
 
-// The host-migration hooks — kboot.boot_migration's seams, pairable like
-// session events (on the SHELL, by exact name). Session_Ev_Param reused for
+// The host-migration hooks — kboot.boot_migration's hooks, pairable like
+// session events (on the game class, by exact name). Session_Ev_Param reused for
 // the shape hints; `field` is unused (the kit calls these, not a dispatch).
 Migration_Hook_Spec :: struct {
     suffix: string,
@@ -1117,18 +1107,18 @@ MIGRATION_HOOKS := [?]Migration_Hook_Spec {
     {
         suffix = "backup",
         params = {{"w", "^knet.Writer", ""}},
-        what = "the HOST writes the campaign blob it rides on every backup refresh",
+        what = "the host writes the saved-state blob it sends with every backup refresh",
     },
     {
         suffix = "took_over",
         params = {{"r", "^knet.Reader", ""}},
-        what = "the HEIR reads the blob back and mends, after the kit resumed the run",
+        what = "the new host reads the blob back and repairs state, after the kit resumed the run",
     },
     {suffix = "wiped", params = {}, what = "the non-entity pools clear, after the kit's census-driven wipe"},
     {
         suffix = "migrating",
         params = {{"step", "kboot.Migrate_Step", ""}, {"target", "string", ""}, {"try", "int", ""}},
-        what = "the dance's words — one call per arm, mechanics already ran",
+        what = "the migration status text — one call per step, after the migration itself ran",
     },
 }
 
@@ -1143,7 +1133,7 @@ Loc :: struct {
 }
 
 // Print the diagnostic prefix. The `scriptgen: error:`/`scriptgen: warning:` convention is
-// what build scripts grep for — the location slots in AFTER it (`scriptgen: error: path:line:`).
+// what build scripts grep for — the location slots in after it (`scriptgen: error: path:line:`).
 @(private = "file")
 diag_prefix :: proc(kind: string, loc: Loc) {
     fmt.eprintf("scriptgen: %s: ", kind)
@@ -1169,7 +1159,7 @@ error_at :: proc(loc: Loc, format: string, args: ..any) {
     had_error = true
 }
 
-// Non-fatal diagnostic — prints but does NOT fail the build (used for likely-typo hints
+// Non-fatal diagnostic — prints but does not fail the build (used for likely-typo hints
 // where scriptgen can't be sure, e.g. a proc whose name is one edit away from a lifecycle).
 warnf :: proc(format: string, args: ..any) {
     warn_at(Loc{}, format, ..args)
@@ -1181,19 +1171,18 @@ warn_at :: proc(loc: Loc, format: string, args: ..any) {
     fmt.eprintln()
 }
 
-// ---- yields: the manual-override pattern, said out loud ----------------------
+// ---- yields: hand-written names that replace generated ones ------------------
 //
-// NAME SHADOWING is THE way to take a generated thing over by hand: write a proc
-// with the generated name and it wins. Census accessors, test probes and the
-// four standard transport forwards all work that way — and all three did it in
-// COMPLETE SILENCE, so a typo'd override (`runner_of` where the entity is
-// `Runner_Bot`) read as "the generation just didn't happen" and a deliberate one
-// left no evidence it had taken effect. These go to stdout beside the
-// `scriptgen: wrote …` lines because a yield is part of what the run PRODUCED,
-// not a complaint about it.
+// Writing a proc with a generated name replaces the generated one. Census
+// accessors, test probes and the four standard transport forwards all work that
+// way. Each such yield is reported, because a misspelled override (`runner_of`
+// where the entity is `Runner_Bot`) would otherwise look like generation that
+// did not happen, and a deliberate one would leave no evidence that it took
+// effect. The reports go to stdout beside the `scriptgen: wrote …` lines
+// because a yield is part of what the run produced, not a complaint about it.
 //
-// (A declared event's announce door is the one exception, and it refuses
-// instead of yielding — see resolve_net_events, where the reason is written down.)
+// (A declared event's announce procedure is the one exception: it refuses
+// instead of yielding; see resolve_net_events, where the reason is written down.)
 @(private = "file")
 g_yielded: map[string]bool
 
@@ -1209,16 +1198,15 @@ note_yield :: proc(what, name: string) {
     fmt.printfln("scriptgen: yielded: %s (%s — the hand-written proc of that name wins)", name, what)
 }
 
-// ---- struct index + cross-package resolver (nested-replicate-fields) ----------
+// ---- struct index + cross-package resolver ----------------------------------
 //
 // So a `gd:"replicate"` (or, through `using`, export/onready/signal) field reached
 // through an embedded sub-struct is discovered, the parser must resolve the sub-struct's
-// DEFINITION. Same-package types live in a sibling file; IMPORTED bundles (`using cs:
+// definition. Same-package types live in a sibling file; imported bundles (`using cs:
 // kcombat.State`) live in another package under the `godot:` collection. The index maps
-// each package DIR to its `Name :: struct {...}` defs; imported packages are parsed on
+// each package dir to its `Name :: struct {...}` defs; imported packages are parsed on
 // demand. Resolution is per-def: bare `Name` resolves in the def's own package, and
-// `alias.Name` resolves through the def's file imports into another package. See the
-// nested-replicate-fields KB doc.
+// `alias.Name` resolves through the def's file imports into another package.
 
 Struct_Field :: struct {
     name:      string,
@@ -1243,15 +1231,15 @@ Struct_Def :: struct {
     imports:      map[string]string, // defining file's EXPLICIT-alias imports (alias -> "godot:kit/combat")
     poly_kinds:   []string, // typeid or declared integer kind for each parameter
     poly_params:  []string, // generic parameter names ("$S" stripped to "S"), in order; nil = not generic
-    // @(gd_command) procs whose FIRST param is `^<this struct>` (verb-composition), and
-    // @(gd_method)/@(gd_rpc) procs likewise (method-composition). An entity that embeds this struct
+    // @(gd_command) procs whose first param is `^<this struct>` (composed commands), and
+    // @(gd_method)/@(gd_rpc) procs likewise (composed methods). An entity that embeds this struct
     // hoists these onto its own command / method tables (recurse_into). Collected on demand by
     // index_pkg_dir alongside the fields. nil for a struct with none.
     commands:     []Command_Info,
     methods:      []Method_Info,
-    // The block's @(gd_tick), if declared (tick-composition): INPUTLESS by
+    // The block's @(gd_tick), if declared (composed tick): inputless by
     // contract — intent flows through fields the wielder's tick writes — and
-    // hoisted to run AFTER the entity's own tick, in field order.
+    // hoisted to run after the entity's own tick, in field order.
     tick:         Block_Tick,
 }
 
@@ -1290,7 +1278,7 @@ Block_Tick :: struct {
     proc_name:   string, // "" = the struct doesn't tick
     wants_owner: bool,
     wants_lane:  bool,
-    // Why this tick can't compose ("" = it can). Set at index time, ERRORED
+    // Why this tick can't compose ("" = it can). Set at index time, errored
     // only at an embed site: the same dir holds entity ticks (inputs,
     // payloads, config — all fine for entities), which only become contract
     // violations if something tries to embed them as blocks.
@@ -1327,7 +1315,7 @@ index_pkg_dir :: proc(dir: string) {
     }
 
     g_pkg_loaded[dir] = true
-    // Populate `pkg` fully, then publish it on EVERY exit path. (An Odin map value is a
+    // Populate `pkg` fully, then publish it on every exit path. (An Odin map value is a
     // header copied by value — inserting into a local after storing it would leave the
     // stored copy stale once the backing grows; so we store the final header via defer.)
     pkg := make(map[string]Struct_Def)
@@ -1353,7 +1341,7 @@ index_pkg_dir :: proc(dir: string) {
         return
     }
 
-    // alias (the godot:godot import) is per-file; commands index ACROSS files (a struct and its
+    // alias (the godot:godot import) is per-file; commands index across files (a struct and its
     // commands may live apart), so the receiver-keyed map lives at dir scope and is attached to
     // the defs once every file is in.
     cmds := make(map[string][dynamic]Command_Info)
@@ -1527,10 +1515,10 @@ index_pkg_dir :: proc(dir: string) {
                 }
             }
 
-            // verb-/method-composition: a bound proc on a struct in THIS package (first param
+            // Composed commands and methods: a bound proc on a struct in this package (first param
             // `^Name`, or `^Name($S)` for a generic block) — index it under that struct so an
             // embedding entity can hoist it. Same receiver rule scan_bound_procs uses for entities;
-            // build_* report contract violations loudly, so a block's verbs/methods are validated
+            // build_* report contract violations loudly, so a block's commands/methods are validated
             // when a game first imports the package.
             pl, is_proc := vd.values[0].derived.(^ast.Proc_Lit)
 
@@ -1641,13 +1629,13 @@ index_pkg_dir :: proc(dir: string) {
     }
 }
 
-// Classify a @(gd_tick) as a COMPOSABLE block tick. The contract is TIGHTER
+// Classify a @(gd_tick) as a composable block tick. The contract is tighter
 // than an entity's: no input (blocks read intent from their own fields; the
 // input struct belongs to the avatar), no results (payloads are the entity
 // tick's), no config (contested is the entity's declaration). Allowed after
 // the receiver: an owner pointer (the embedding entity — scriptgen passes
 // `self`), then optionally `lane: ^ksim.Lane` last. A violation is recorded
-// in `bad`, NOT errored — the same dir holds entity ticks, and their richer
+// in `bad`, not errored — the same dir holds entity ticks, and their richer
 // shapes only become violations if something embeds them.
 build_block_tick :: proc(src: string, pt: ^ast.Proc_Type, proc_name, config: string) -> Block_Tick {
     bt := Block_Tick {
@@ -1768,7 +1756,7 @@ build_struct_def :: proc(
 
     // Generic parameters (`struct($S: typeid, $N: int)`): record the names ("$S" -> "S")
     // in order, so an instantiation `Machine(Gun_State)` can be zipped param->arg and the
-    // substitution applied to member types (nested-replicate-fields generics).
+    // substitution applied to member types.
     poly: [dynamic]string
     poly_kinds: [dynamic]string
 
@@ -1997,7 +1985,7 @@ main :: proc() {
         }
 
         // `-godot:<path>` — the `godot:` collection root, so nested `using` bundles
-        // imported from `godot:kit/*` can be resolved (nested-replicate-fields Phase 2).
+        // imported from `godot:kit/*` can be resolved.
         if strings.has_prefix(a, "-godot:") {
             g_godot_root = a[len("-godot:"):]
             continue
@@ -2056,12 +2044,11 @@ main :: proc() {
         os.exit(2)
     }
 
-    // Canonicalize to ABSOLUTE before anything else touches the path. The owned-gen-file
-    // set (below) is keyed by the ABSOLUTE `fullpath`s the directory listing reports, but
-    // the boot-shim path used to be composed from this raw argument — with a RELATIVE
-    // scripts dir the shim's key never matched, so orphan cleanup deleted the boot shim
-    // it had JUST written. Making the one input path absolute fixes every derived path
-    // (out_path already came from fullpath; boot_path now does too, in effect).
+    // Canonicalize to an absolute path before anything else touches it. The owned-gen-file
+    // set (below) is keyed by the absolute `fullpath`s the directory listing reports, so
+    // every derived path must come from the absolute scripts dir: the boot-shim
+    // key would otherwise differ from the listing's `fullpath` for a relative
+    // argument, and orphan cleanup would delete the boot shim just written.
     if abs, aerr := os.get_absolute_path(scripts_dir, context.allocator); aerr == nil {
         scripts_dir = abs
     } else {
@@ -2092,19 +2079,19 @@ main :: proc() {
     g_module_root = norm_path(scripts_dir)
 
     // Schema invariant, corpus-independent: every field token has a dispatch
-    // policy at every site. Run first, so a toolchain that grew a token without
-    // its policy rows fails here — naming the gap — rather than on the first game
+    // policy at every site. Run first, so a toolchain with a token that has no
+    // policy rows fails here — naming the gap — rather than on the first game
     // field that happens to use it.
     check_field_policy()
 
     // The project's shared vocabulary tree (`<project>/shared`), derived structurally
     // from the module root — the one place outside this module a file here may import.
-    // Set BEFORE check_tree, which classifies every import against it.
+    // Set before check_tree, which classifies every import against it.
     g_shared_root = shared_root_of(scripts_dir)
 
-    // Structural whole-tree pass (helpers in subdirectories included) BEFORE the emit
+    // Structural whole-tree pass (helpers in subdirectories included) before the emit
     // loop: module-isolation import checks are hard errors even in files the emit loop
-    // never parses, and a SUBPACKAGE importing the module root is pre-empted there with
+    // never parses, and a subpackage importing the module root is pre-empted there with
     // a teaching error instead of Odin's raw import-cycle report inside generated code.
     // See check_tree.
     check_tree(scripts_dir)
@@ -2127,11 +2114,11 @@ main :: proc() {
         }
     }
 
-    // THE MODULE TREE. The root dir is a package; so is every subdirectory holding
+    // The module tree. The root dir is a package; so is every subdirectory holding
     // authored `.odin` sources (Odin: one directory, one package). Each is run through
-    // the SAME collection pipeline in `parse_pkg_dir` — a subdir with annotated scripts
+    // the same collection pipeline in `parse_pkg_dir` — a subdir with annotated scripts
     // gets its own consolidated `odin_godot_scripts.gen.odin`, one without gets nothing.
-    // The root goes FIRST: it settles the module's package name and its hand-written-boot
+    // The root goes first: it settles the module's package name and its hand-written-boot
     // status, which the tree-wide artifacts below need.
     pkg_dirs := discover_pkg_dirs(scripts_dir)
 
@@ -2165,7 +2152,7 @@ main :: proc() {
     // leaves nothing on disk.
     module_fingerprint(&ctx)
 
-    // Nothing lands on disk until the WHOLE TREE has validated. Each package's artifact
+    // Nothing lands on disk until the whole tree has validated. Each package's artifact
     // is written whole, and the guard's `#load_hash` set now spans every package, so one
     // bad script anywhere must not leave a half-fresh mix of today's and yesterday's
     // generated code behind — the guard would then blame whichever file it noticed first.
@@ -2175,13 +2162,13 @@ main :: proc() {
         }
     }
 
-    // Generate the STALENESS GUARD: one compile-time `#load_hash` assert per
-    // authored source ANYWHERE in the module tree (subpackage entries are named by
+    // Generate the staleness guard: one compile-time `#load_hash` assert per
+    // authored source anywhere in the module tree (subpackage entries are named by
     // their root-relative path, which is what `#load_hash` resolves against the
     // guard file's own directory), so a build that skipped scriptgen — a bare
-    // `odin build` against stale *.gen.odin — fails AT COMPILE TIME naming the
+    // `odin build` against stale *.gen.odin — fails at compile time naming the
     // drifted file, instead of compiling yesterday's descriptors over today's
-    // structs. The guard also carries the IMPORT MANIFEST: one blank side-effect
+    // structs. The guard also carries the import manifest: one blank side-effect
     // import per annotated subpackage, without which that subpackage never links
     // and its generated `@(init)` registration never runs.
     if !had_error && ctx.root_pkg != "" && len(ctx.tree_files) > 0 {
@@ -2206,9 +2193,9 @@ main :: proc() {
         }
     }
 
-    // Generate the REQUIRED boot shim (the `odin_scripts_boot` export the core calls after
-    // dlopen) so users never hand-copy it — UNLESS the project already defines its own.
-    // Skipped when the package has no name (nothing to compile anyway). ROOT ONLY: the
+    // Generate the required boot shim (the `odin_scripts_boot` export the core calls after
+    // dlopen) so users never hand-copy it — unless the project already defines its own.
+    // Skipped when the package has no name (nothing to compile anyway). Root only: the
     // export is one per dll, and every subpackage links into the same one.
     if !had_error && !ctx.has_boot && ctx.root_pkg != "" {
         dir := strings.trim_suffix(strings.trim_suffix(scripts_dir, "/"), "\\")
@@ -2226,15 +2213,14 @@ main :: proc() {
         os.exit(1)
     }
 
-    // Orphan cleanup, WHOLE TREE: delete any `*.gen.odin` under the module root that this
+    // Orphan cleanup, whole tree: delete any `*.gen.odin` under the module root that this
     // run does not own — the run owns one consolidated artifact per annotated package dir
     // plus the root's guard and boot shim. That sweeps a hand-written boot's replaced
     // shim, a subpackage whose last annotated script was deleted or demoted to a helper,
-    // AND it is the whole migration story for a project built before consolidation: its
-    // per-source `<name>.gen.odin` files are simply unowned on the next run and go. The
-    // sweep recurses because a dir can be left holding ONLY generated files, and the
+    // and per-source `<name>.gen.odin` files from an older layout. The
+    // sweep recurses because a dir can be left holding only generated files, and the
     // editor's deletion probe (core/reload.odin orphans_hash_dir) recurses too — an
-    // orphan it can see and scriptgen cannot would be a rebuild loop. Only on a CLEAN
+    // orphan it can see and scriptgen cannot would be a rebuild loop. Only on a clean
     // run — after an error nothing was emitted, so nothing is collected.
     remove_orphan_gen_tree(scripts_dir, ctx.owned_gen)
 
@@ -2245,12 +2231,12 @@ main :: proc() {
 // The module tree
 // ---------------------------------------------------------------------------
 
-// Cross-package state for ONE module: what the per-dir pipeline contributes upward and
+// Cross-package state for one module: what the per-dir pipeline contributes upward and
 // what the tree-wide artifacts (guard, boot, orphan sweep) read back down.
 Module_Ctx :: struct {
     root:            string, // absolute module root dir (res://scripts or res://modules/<name>)
     project_root:    string, // absolute Godot project root; descriptor paths are relative to it
-    root_pkg:        string, // the ROOT package's `package` name — guard + boot are emitted in it
+    root_pkg:        string, // the root package's `package` name — guard + boot are emitted in it
     has_boot:        bool, // the module hand-writes `odin_scripts_boot` — don't generate one
     emitted:         int, // script sections written across the whole tree
     fingerprint:     u64, // the complete module's wire contract hash
@@ -2261,10 +2247,10 @@ Module_Ctx :: struct {
     // Explicit //gd:class alias -> declaring file, MODULE-WIDE. Path-only scripts do not
     // participate: their canonical res:// identities are unique by construction.
     seen_classes:    map[string]string,
-    // package name -> declaring dir, MODULE-WIDE. Web export links every package into ONE
-    // wasm side module, where package name IS the symbol prefix.
+    // package name -> declaring dir, MODULE-WIDE. Web export links every package into one
+    // wasm side module, where package name is the symbol prefix.
     pkg_names:       map[string]string,
-    // Root-relative dirs of the ANNOTATED subpackages, in discovery (sorted) order — the
+    // Root-relative dirs of the annotated subpackages, in discovery (sorted) order — the
     // guard's import manifest.
     sub_imports:     [dynamic]string,
     // One entry per package dir with annotated scripts, held until the whole tree has
@@ -2275,7 +2261,7 @@ Module_Ctx :: struct {
     // Every authored source in the tree, path-relative to the root: the guard hashes all
     // of them, so an edit in a subpackage is just as staleness-checked as one in the root.
     tree_files:      [dynamic]Helper,
-    // Every gen file this run owns, tree-wide, keyed by NORMALIZED absolute path.
+    // Every gen file this run owns, tree-wide, keyed by normalized absolute path.
     owned_gen:       map[string]bool,
     codecs:          map[string]Wire_Codec_Def,
 }
@@ -2314,7 +2300,7 @@ write_pkg_output :: proc(ctx: ^Module_Ctx, out: Pkg_Output) {
     ctx.emitted += len(out.sections)
     fmt.printfln("scriptgen: wrote %s (%d script section(s))", scripts_gen, len(out.sections))
 
-    // An ANNOTATED subpackage joins the root guard's import manifest: its generated
+    // An annotated subpackage joins the root guard's import manifest: its generated
     // `@(init) rt.register(...)` only runs if the package is linked, and nothing else in
     // the module has any reason to name it.
     if !out.is_root {
@@ -2323,7 +2309,7 @@ write_pkg_output :: proc(ctx: ^Module_Ctx, out: Pkg_Output) {
 }
 
 // discover_pkg_dirs — the module's package dirs: the root (always, index 0) followed by
-// every subdirectory holding at least one AUTHORED `.odin` source, at arbitrary depth,
+// every subdirectory holding at least one authored `.odin` source, at arbitrary depth,
 // sorted by root-relative path so the run is deterministic. `.gen.odin` files do not
 // count: a dir left holding only generated files is not a package, it is a sweep target.
 discover_pkg_dirs :: proc(root: string) -> []string {
@@ -2461,16 +2447,16 @@ parse_pkg_dir :: proc(ctx: ^Module_Ctx, scripts_dir: string, is_root: bool) -> P
         os.exit(1)
     }
 
-    // Index the scripts package BEFORE parsing scripts, so parse_script can resolve
+    // Index the scripts package before parsing scripts, so parse_script can resolve
     // nested `using`/embedded sub-structs to scan them for gd tags. Imported bundle
-    // packages are pulled in on demand during resolution (nested-replicate-fields).
+    // packages are pulled in on demand during resolution.
     index_pkg_dir(norm_path(scripts_dir))
 
     pkg := "" // this dir's package name (for the generated boot); from the first source file
     has_boot := false // a hand-written `odin_scripts_boot` exists — don't generate one
 
-    // Pass 1: parse every file in THIS dir. Script files (owner-struct) become pending
-    // gen output; the rest are HELPERS, remembered for pass 2 — a class may spread its
+    // Pass 1: parse every file in this dir. Script files (owner-struct) become pending
+    // gen output; the rest are helpers, remembered for pass 2 — a class may spread its
     // bound procs across sibling files, so generation can't happen until every file
     // has been seen. Census scoping is per-package on purpose: hooks, method claims and
     // bound procs for a subpackage's classes resolve against that subpackage alone.
@@ -2478,7 +2464,7 @@ parse_pkg_dir :: proc(ctx: ^Module_Ctx, scripts_dir: string, is_root: bool) -> P
     script_prefixes := make(map[string]string)
     defer delete(script_prefixes)
     helpers := make([dynamic]Helper)
-    lintable := make([dynamic]Helper) // EVERY package file — scripts and helpers both
+    lintable := make([dynamic]Helper) // every package file — scripts and helpers both
 
     for fi in files {
         if fi.type == .Directory {
@@ -2505,7 +2491,7 @@ parse_pkg_dir :: proc(ctx: ^Module_Ctx, scripts_dir: string, is_root: bool) -> P
         src := string(src_bytes)
 
         // Track the package name + whether the project already supplies its own boot. We
-        // scan EVERY source file (not just scripts) so a hand-written boot.odin — which has
+        // scan every source file (not just scripts) so a hand-written boot.odin — which has
         // no owner-struct and so isn't a "script" — is still detected and respected.
         if pkg == "" {
             if p := scan_package(src); p != "" {
@@ -2513,8 +2499,7 @@ parse_pkg_dir :: proc(ctx: ^Module_Ctx, scripts_dir: string, is_root: bool) -> P
             }
         }
 
-        // A DECLARATION of `odin_scripts_boot` (not a mere mention in a comment/string —
-        // that used to suppress boot generation and break the dll's init handshake).
+        // A declaration of `odin_scripts_boot` (not a mere mention in a comment or string).
         if scan_boot_decl(src) {
             has_boot = true
         }
@@ -2574,7 +2559,7 @@ parse_pkg_dir :: proc(ctx: ^Module_Ctx, scripts_dir: string, is_root: bool) -> P
     }
 
     // This dir's package name joins the module-wide uniqueness requirement: on web export
-    // every package links into ONE wasm side module, where the package name IS the symbol
+    // every package links into one wasm side module, where the package name is the symbol
     // prefix, so two dirs sharing one name is a link collision waiting for the web build.
     if pkg != "" {
         if prev, dup := ctx.pkg_names[pkg]; dup {
@@ -2601,7 +2586,7 @@ parse_pkg_dir :: proc(ctx: ^Module_Ctx, scripts_dir: string, is_root: bool) -> P
         )
     }
 
-    // The guard hashes every authored source in the TREE, named by its root-relative path.
+    // The guard hashes every authored source in the tree, named by its root-relative path.
     for l in lintable {
         append(&ctx.tree_files, Helper{path = rel_to_root(ctx.root, l.path), src = l.src})
     }
@@ -2637,7 +2622,7 @@ resolve_pkg :: proc(ctx: ^Module_Ctx, pkg: ^Parsed_Package) {
 
     // Lint every package file now that the full set of script structs is known —
     // a helper file's `self: ^Golf` param is only recognizable once Golf's home
-    // file has been parsed (lint.odin: the self-vs-owner footgun).
+    // file has been parsed (lint.odin: the self-vs-owner mistake).
     script_structs := make(map[string]bool)
     defer delete(script_structs)
 
@@ -2649,8 +2634,8 @@ resolve_pkg :: proc(ctx: ^Module_Ctx, pkg: ^Parsed_Package) {
         lint_handles(l.path, l.src, script_structs)
     }
 
-    // THE METHOD TRAP lint: inside a class's HOME file, an attributed or
-    // lifecycle-named proc receiving a DIFFERENT script struct binds to
+    // The misplaced-method lint: inside a class's home file, an attributed or
+    // lifecycle-named proc receiving a different script struct binds to
     // nothing — name it at build time with the move-it instruction.
     home := make(map[string]string) // script home path -> its struct name
     defer delete(home)
@@ -2667,7 +2652,7 @@ resolve_pkg :: proc(ctx: ^Module_Ctx, pkg: ^Parsed_Package) {
 
     // Pass 3: name pairing. Collect every `*_then` / `*_spawned` / `*_freed`
     // proc in the package (they may live anywhere — a game-threaded proc's
-    // first param is the GAME struct, so the per-class bound-proc scan never
+    // first param is the game struct, so the per-class bound-proc scan never
     // claims them), then pair each script's commands with their consequences
     // and each entity tag with its hooks, validating every shape.
     hook_idx := make(map[string]Hook_Candidate)
@@ -2731,7 +2716,7 @@ resolve_pkg :: proc(ctx: ^Module_Ctx, pkg: ^Parsed_Package) {
         resolve_messages(&pend.script)
         resolve_backups(&pend.script)
         resolve_field_values(ctx, &pend.script)
-        // Last: the probes and forwards above APPEND methods (after yielding to
+        // Last: the probes and forwards above append methods (after yielding to
         // any hand-written name), so the generated-name collision check has to
         // see the finished table.
         validate_method_names(&pend.script)
@@ -2772,8 +2757,8 @@ resolve_module_kit :: proc(ctx: ^Module_Ctx) {
             // clock or the cooperative session event router from their anchor.
             resolve_net_events(module_scripts[:], fact_decls[:], proc_names)
 
-            // With the lane owner now known, conventional game shells get the
-            // generated attach/pump/detach facade. (A multi-session shell stays on
+            // With the lane owner now known, conventional game classes get the
+            // generated attach/pump/detach facade. (A multi-session game class stays on
             // the explicit lower-level API; there is no safe field to guess.)
             for s in all {
                 resolve_net_facade(s, proc_names)
@@ -2786,7 +2771,7 @@ resolve_module_kit :: proc(ctx: ^Module_Ctx) {
             // Last, with every pass's claims in: the hooks that paired with
             // nothing. Needs the whole script list, not just by_struct — the fix
             // it prints is each target class's real pairing surface, and an
-            // entity's `_spawned`/`_freed` names are declared on a DIFFERENT class
+            // entity's `_spawned`/`_freed` names are declared on a different class
             // (whichever one carries the scene's `entity=` tag).
             check_unpaired_hooks(&hook_idx, all[:], by_struct)
         }
@@ -2794,7 +2779,7 @@ resolve_module_kit :: proc(ctx: ^Module_Ctx) {
         lint_method_claims(method_claims[:], by_struct)
 
         {
-            // THE RAW-VERB lint: every command set is complete now (composed verbs
+            // The direct-call lint: every command set is complete now (composed commands
             // hoisted), so a direct call of a @(gd_command) proc names itself.
             all := make([dynamic]^Script, 0, len(pending), context.temp_allocator)
 
@@ -2808,7 +2793,7 @@ resolve_module_kit :: proc(ctx: ^Module_Ctx) {
         // Generate, now that every file's contribution is in (validation too — a
         // @(gd_command) found in a helper still needs its class's replicate/net_id).
         //
-        // ONE artifact per package dir. Validate EVERY script first: the file is written
+        // One artifact per package dir. Validate every script first: the file is written
         // whole, so a single bad script must not leave a half-fresh mix of today's and
         // yesterday's sections behind (the staleness guard would then blame the wrong file).
         for &pend in pending {
@@ -2901,7 +2886,7 @@ module_fingerprint :: proc(ctx: ^Module_Ctx) {
     }
 }
 
-// The ONE generated artifact per PACKAGE dir — the module root's sits beside the boot and
+// The one generated artifact per package dir — the module root's sits beside the boot and
 // guard shims it sorts with; a script subpackage's is the only generated file it holds.
 // The `.gen.odin` suffix is load-bearing: the editor keys every special case off it
 // — the FileSystem-dock filter hides it (core/gen_filter.odin), the loader refuses to
@@ -2918,10 +2903,8 @@ path_base :: proc(p: string) -> string {
 }
 
 // norm_path returns `p` with backslashes normalized to '/'. The owned-gen map is keyed by
-// NORMALIZED absolute paths so a `\`-separated fullpath from the Windows directory listing
-// still matches a `dir + "/leaf"` composed path (the boot shim) — the same key-mismatch
-// class that made a RELATIVE scripts-dir argument orphan-collect the just-written boot
-// shim before main() canonicalized the argument. No-op (no allocation) on POSIX paths.
+// normalized absolute paths so a `\`-separated fullpath from the Windows directory listing
+// still matches a `dir + "/leaf"` composed path (the boot shim). No-op (no allocation) on POSIX paths.
 norm_path :: proc(p: string, allocator := context.allocator) -> string {
     if !strings.contains_rune(p, '\\') {
         return p
@@ -2965,8 +2948,8 @@ remove_orphan_gen_tree :: proc(dir: string, owned: map[string]bool) {
 
 // remove_orphan_gen deletes `*.gen.odin` files in `dir` (non-recursive) that are not in
 // `owned` — a run owns one consolidated artifact per annotated package dir plus the root's
-// guard and boot shim, so this collects gen output for sources that no longer exist AND
-// the per-source `<name>.gen.odin` files a pre-consolidation build left behind. A Godot
+// guard and boot shim, so this collects gen output for sources that no longer exist and
+// per-source `<name>.gen.odin` files from an older layout. A Godot
 // `.uid` sidecar for a removed gen file goes with it (the editor generates those beside
 // every res:// file).
 remove_orphan_gen :: proc(dir: string, owned: map[string]bool) {
@@ -3016,27 +2999,27 @@ remove_orphan_gen :: proc(dir: string, owned: map[string]bool) {
 // Whole-tree structural checks (module isolation + misplaced //gd: markers)
 // ---------------------------------------------------------------------------
 
-// check_tree — one recursive pass over EVERY authored `.odin` under the scripts dir,
+// check_tree — one recursive pass over every authored `.odin` under the scripts dir,
 // before any package dir is processed:
 //
-//   1. IMPORT ISOLATION, all files: a script module may import collections
-//      (godot:/core:/base:/vendor:), packages that RESOLVE INSIDE the module's own
+//   1. Import isolation, all files: a script module may import collections
+//      (godot:/core:/base:/vendor:), packages that resolve inside the module's own
 //      directory (subpackages, subpackages importing each other), and packages in the
-//      project's SHARED VOCABULARY tree (`<project>/shared/…`, verified state-free —
+//      project's shared vocabulary tree (`<project>/shared/…`, verified state-free —
 //      see shared.odin). Anything else — an absolute path, or a relative path that
-//      escapes the module root after lexical normalization — is a HARD ERROR. Odin
+//      escapes the module root after lexical normalization — is a hard error. Odin
 //      itself would happily compile
 //      `import "../other_module"`, but a package linked into two script dlls duplicates
-//      its package GLOBALS per dll and the "shared" state silently forks. The bash/ps1
+//      its package globals per dll and the "shared" state silently forks. The bash/ps1
 //      builds keep a fast grep for the same rule (check_module_isolation in
-//      build/common.sh, ported in build/build_scripts.ps1) as a backstop; THIS is the
+//      build/common.sh, ported in build/build_scripts.ps1) as a backstop; this is the
 //      structural check that also catches absolute paths and creative spellings.
 //
-//   2. NO SUBPACKAGE -> ROOT IMPORT, subdirectory files only: the root's generated
+//   2. No subpackage -> root import, subdirectory files only: the root's generated
 //      import manifest imports every annotated subpackage, so a subpackage importing the
 //      root is always a cycle. Odin would report it, but from inside DO NOT EDIT code —
 //      so it is pre-empted here, teaching-style, before the manifest is even written.
-//      A subpackage importing a SIBLING subpackage is a legal DAG edge and is untouched.
+//      A subpackage importing a sibling subpackage is a legal DAG edge and is untouched.
 check_tree :: proc(scripts_dir: string) {
     check_tree_dir(scripts_dir, scripts_dir, true)
 }
@@ -3077,7 +3060,7 @@ check_tree_dir :: proc(dir, root: string, is_top: bool) {
     }
 }
 
-// Parser diagnostics stay SILENT here: a file that doesn't parse is reported properly by
+// Parser diagnostics stay silent here: a file that doesn't parse is reported properly by
 // the emit loop (top level) or by `odin build` itself — this pass must not double-print.
 @(private = "file")
 silent_parse_diag :: proc(pos: tokenizer.Pos, format: string, args: ..any) {}
@@ -3128,9 +3111,9 @@ explain_isolation :: proc() {
     fmt.eprintln("  res://modules/<name>), and scriptgen verifies that tree stays state-free.")
 }
 
-// check_import validates ONE import declaration against the isolation rule. `root` is the
+// check_import validates one import declaration against the isolation rule. `root` is the
 // absolute scripts dir being compiled; `file_dir` the importing file's dir (normalized);
-// `is_top` says the importing file lives in the module ROOT (where importing the root is
+// `is_top` says the importing file lives in the module root (where importing the root is
 // simply importing yourself, which Odin's own resolver handles).
 check_import :: proc(root, file_dir, path: string, imp: ^ast.Import_Decl, is_top: bool) {
     ipath := strings.trim(imp.fullpath, "\"")
@@ -3155,7 +3138,7 @@ check_import :: proc(root, file_dir, path: string, imp: ^ast.Import_Decl, is_top
     nroot := norm_path(root)
     resolved := resolve_lexical(file_dir, ipath)
 
-    // THE SHARED VOCABULARY TREE. A package under `<project>/shared/` carries no state
+    // The shared vocabulary tree. A package under `<project>/shared/` carries no state
     // to fork (scriptgen verifies that — see shared.odin), so every module may import it,
     // from the root package or any subpackage, at any depth. Recorded here so the
     // verification pass covers exactly the shared packages that are actually reached.
@@ -3176,7 +3159,7 @@ check_import :: proc(root, file_dir, path: string, imp: ^ast.Import_Decl, is_top
         return
     }
 
-    // The import CYCLE the manifest makes unavoidable. Reported here, naming the fix,
+    // The import cycle the manifest makes unavoidable. Reported here, naming the fix,
     // rather than as Odin's cycle report against `odin_godot_guard.gen.odin`.
     if !is_top && resolved == nroot {
         error_at(
@@ -3195,7 +3178,7 @@ check_import :: proc(root, file_dir, path: string, imp: ^ast.Import_Decl, is_top
 
 // resolve_lexical joins `rel` onto `base_dir` and normalizes `.`/`..` segments purely
 // lexically (no filesystem access — symlink dodges are not a concern here, the rule is
-// about what the COMPILER will resolve, and odin resolves imports lexically too).
+// about what the compiler will resolve, and odin resolves imports lexically too).
 resolve_lexical :: proc(base_dir, rel: string) -> string {
     joined := strings.concatenate({norm_path(base_dir), "/", norm_path(rel)}, context.temp_allocator)
     parts := strings.split(joined, "/", context.temp_allocator)
@@ -3228,9 +3211,9 @@ resolve_lexical :: proc(base_dir, rel: string) -> string {
 }
 
 // ---------------------------------------------------------------------------
-// scan_boot_decl reports whether the source DECLARES `odin_scripts_boot` (a line whose
+// scan_boot_decl reports whether the source declares `odin_scripts_boot` (a line whose
 // trimmed form is `odin_scripts_boot ::` ...). A mention inside a comment or string —
-// e.g. docs referencing the boot shim — must NOT suppress boot generation.
+// e.g. docs referencing the boot shim — must not suppress boot generation.
 scan_boot_decl :: proc(src: string) -> bool {
     it := src
 
@@ -3292,15 +3275,15 @@ fnv1a64 :: proc(s: string) -> u64 {
     return decl.fnv1a64(s) // the shared hash law — godot:decl states the namespaces
 }
 
-// The package's WIRE CONTRACT, hashed: everything two builds must agree on to
+// The package's wire contract, hashed: everything two builds must agree on to
 // parse each other's packets — the recursive canonical ABI (paths, exact
 // representations, widths, bounds, policies, and scheduling), entity type ids,
 // broadcast fact tuples, and @(gd_rpc) signatures. Deliberately
-// EXCLUDED (local behavior, not wire): interp/lerp/blend, slack/glide/cut,
+// excluded (local behavior, not wire): interp/lerp/blend, slack/glide/cut,
 // gd:"backup" (host-local saves), methods/signals/exports, world passes.
-// Field NAMES are hashed too — a rename over-refuses a join (annoying,
+// Field names are hashed too — a rename over-refuses a join (annoying,
 // harmless: rebuild both ends); a type change under-refusing would be the
-// silent-garbage disaster the fingerprint exists to prevent. The session
+// silent misparse the fingerprint exists to prevent. The session
 // folds its own PROTOCOL_REV in before the wire, so kit upgrades refuse too.
 // `gd:"profile=Type"`'s module contract: the row type must exist beside the
 // game (the fingerprint hashes its fields; a name that resolves to nothing
@@ -3353,17 +3336,17 @@ resolve_profile :: proc(s: ^Script, scripts_dir: string) {
 
 }
 
-// ---- the per-context policy column, kept honest -----------------------------
+// ---- the per-context policy column ------------------------------------------
 //
 // decl.FIELD_POLICY says, per token per site, whether the shared dispatch
 // handles / refuses / defers-to-caller a leading tag token. walk_tagged_field
-// CONSULTS it, so a hole in the table is not a documentation gap — it is a
-// missing switch arm that would `assert(has)` at parse time on some field a game
-// actually wrote. This turns the hole into a build error BEFORE any corpus is
-// read, naming the token and the site, exactly as check_fingerprint_contrib does
-// for the fingerprint column: every FIELD_TOKENS token needs a row at BOTH sites,
-// a Refuse row must carry its reason, and a non-Refuse row must not (a stray
-// reason is a refusal someone wrote and the action forgot).
+// consults it, so a missing row is a missing switch arm that would
+// `assert(has)` at parse time on some field a game actually wrote. This check
+// turns that into a build error before any script is read, naming the token and
+// the site, as check_fingerprint_contrib does for the fingerprint column: every
+// FIELD_TOKENS token needs a row at both sites, a Refuse row must carry its
+// reason, and a non-Refuse row must not (a stray reason is a refusal that was
+// written and never acted on).
 check_field_policy :: proc() {
     for t in decl.FIELD_TOKENS {
         for site in decl.Field_Site {
@@ -3402,37 +3385,34 @@ check_field_policy :: proc() {
     }
 }
 
-// ---- the fingerprint column, made load-bearing ------------------------------
+// ---- the fingerprint column -------------------------------------------------
 //
-// decl.FIELD_TOKENS carries a `fingerprint: bool` per token, and it was written
-// to DOCUMENT which declarations fold into NET_FINGERPRINT. Nothing read it, and
-// a documentation column beside a hand-written serializer drifts the way every
-// other list in this toolchain drifted before it got projected — except that
-// THIS drift has no symptom. A token marked true that net_fingerprint forgets is
-// a wire declaration outside the version door: two builds that disagree about it
-// hash identically, shake hands, and misparse each other's packets for the rest
-// of the session. That is the exact failure the fingerprint exists to prevent,
-// arriving through the fingerprint's own bookkeeping.
+// decl.FIELD_TOKENS carries a `fingerprint: bool` per token, which documents
+// which declarations fold into NET_FINGERPRINT. A documentation column beside a
+// hand-written serializer can drift from it with no symptom: a token marked true
+// that net_fingerprint does not fold in is a wire declaration outside the
+// version check. Two builds that disagree about it hash identically, connect,
+// and misparse each other's packets for the rest of the session. That is the
+// failure the fingerprint exists to prevent.
 //
-// It had already drifted. `backup` shipped as fingerprint = true and contributes
-// nothing here — correctly, as it turns out (see the column's comment in
-// decl/decl.odin: a save has its own fnv1a32 format stamp and is refused at the
-// LOAD door, not the join door), so the fix was the column, not the serializer.
-// Nothing was going to notice on its own.
+// For example, `backup` was marked fingerprint = true and contributes nothing
+// here, which is correct (see the column's comment in decl/decl.odin: a save has
+// its own fnv1a32 format stamp and is refused when it is loaded, not when a
+// player joins), so the column was the part that needed fixing.
 //
-// The serializer cannot be DRIVEN from the table: every contributor has its own
-// shape (`rep path:type owner=…`, `entity Name=id`, `profile T.f:type`) and
-// pushing those into decl would move wire semantics into a package whose entire
-// point is that it is small enough to read. So the table drives a CHECK instead,
-// in both directions a row can be wrong:
+// The serializer cannot be driven from the table: every contributor has its own
+// shape (`rep path:type owner=…`, `entity Name=id`, `profile T.f:type`), and
+// moving those into decl would put wire semantics in a package that is meant to
+// stay small enough to read. So the table drives a check instead, in both
+// directions a row can be wrong:
 //
-//   * every token needs a row here — a new one does not get to be silently
-//     assumed wire-irrelevant;
+//   * every token needs a row here, so a new one is not silently assumed to be
+//     irrelevant to the wire;
 //   * a row's marker is non-empty exactly when decl says the token is a
 //     fingerprint input;
-//   * and if the corpus DECLARES such a token, the serialized string must
-//     actually carry its marker — which is what catches a serializer arm that
-//     gets deleted, reordered into a dead branch, or never written.
+//   * and if the corpus declares such a token, the serialized string must
+//     actually carry its marker, which catches a serializer arm that has been
+//     deleted, moved into a dead branch, or never written.
 @(private = "file")
 Fingerprint_Contrib :: struct {
     token:    string, // a decl.FIELD_TOKENS name, verbatim
@@ -3442,7 +3422,7 @@ Fingerprint_Contrib :: struct {
 
 @(private = "file")
 FINGERPRINT_CONTRIB := [?]Fingerprint_Contrib {
-    // Editor dressing and node wiring: local presentation, never bytes on a wire.
+    // Editor presentation and node wiring: local presentation, never bytes on a wire.
     {"export", "", nil},
     {"onready=", "", nil},
     // The three lanes all serialize as `rep` lines — one marker, three tokens,
@@ -3475,13 +3455,13 @@ FINGERPRINT_CONTRIB := [?]Fingerprint_Contrib {
 
             return false
         }},
-    // Host-local save state. Guarded by the backup codec's OWN fnv1a32 stamp at
-    // the load door — a drifted save is refused there, and refusing the JOIN over
+    // Host-local save state. Guarded by the backup codec's own fnv1a32 stamp at
+    // the load check — a drifted save is refused there, and refusing the join over
     // it would ground peers whose save files were never going to meet.
     {"backup", "", nil},
     {"manual", "", nil},
     {"prefix=", "", nil}, // a property-name prefix: editor-facing, never wire
-    // The row IS the wire bytes, field by field — but only if it resolved and has
+    // The row is the wire bytes, field by field — but only if it resolved and has
     // any. An unresolvable row type is already a hard error in resolve_profile and
     // an empty struct genuinely contributes nothing, so the witness asks the same
     // question the serializer does rather than a looser one that would refuse a
@@ -3492,7 +3472,7 @@ FINGERPRINT_CONTRIB := [?]Fingerprint_Contrib {
     {"entity=", "entity ", proc(s: ^Script, _: string) -> bool {
             return len(s.entities) > 0
         }},
-    {"args=", "", nil}, // a signal's parameter NAMES — engine-side, never wire
+    {"args=", "", nil}, // a signal's parameter names — engine-side, never wire
     {"no_emit_helper", "", nil}, // whether a signal gets an emit helper — local code only
 }
 
@@ -3525,7 +3505,7 @@ check_fingerprint_contrib :: proc(scripts: []^Script, scripts_dir: string, text:
         if contributes != t.fingerprint {
             if t.fingerprint {
                 errorf(
-                    "decl.FIELD_TOKENS marks `%s` a NET_FINGERPRINT input and net_fingerprint writes nothing for it — serialize it here, or clear the column (a wire declaration outside the version door hashes the same on both builds and misparses past the handshake)",
+                    "decl.FIELD_TOKENS marks `%s` a NET_FINGERPRINT input and net_fingerprint writes nothing for it — serialize it here, or clear the column (a wire declaration outside the version check hashes the same on both builds and misparses past the handshake)",
                     t.name,
                 )
             } else {
@@ -3553,7 +3533,7 @@ check_fingerprint_contrib :: proc(scripts: []^Script, scripts_dir: string, text:
 
         if declared && !strings.contains(text, row.marker) {
             errorf(
-                "this build declares `%s` and net_fingerprint wrote no %q line for it — the declaration crosses the wire and would not be checked at the join door",
+                "this build declares `%s` and net_fingerprint wrote no %q line for it — the declaration crosses the wire and would not be checked when a player joins",
                 t.name,
                 row.marker,
             )
@@ -3739,7 +3719,7 @@ net_fingerprint :: proc(scripts: []^Script, scripts_dir, abi_schema: string) -> 
         }
     }
 
-    // The input blobs, field by field — the one wire surface a type NAME can't
+    // The input blobs, field by field — the one wire surface a type name can't
     // stand in for (editing a field inside Gunner_Input changes every packet).
     slice.sort(inputs[:])
 
@@ -4089,23 +4069,23 @@ gen_net_schema :: proc(b: ^strings.Builder, meta: ^Wire_ABI_Metadata) {
     w(b, "}\n\n")
 }
 
-// The generated STALENESS GUARD: `#load_hash` re-hashes each authored source
-// at COMPILE time and compares against the hash scriptgen saw when it
+// The generated staleness guard: `#load_hash` re-hashes each authored source
+// at compile time and compares against the hash scriptgen saw when it
 // generated — so building this package with stale *.gen.odin (any path that
 // skips scriptgen, e.g. a bare `odin build`) fails loudly, naming the file
 // that drifted, instead of compiling yesterday's descriptors and thunks over
 // today's structs. A deleted or renamed source fails the #load_hash itself.
-// Not covered, deliberately: files ADDED after generation (nothing references
+// Not covered, deliberately: files added after generation (nothing references
 // them yet), and imported block packages (godot:play/…) — the guard is this
 // MODULE's contract with its own sources.
 //
-// `files` is the WHOLE module tree, each entry already named by its root-relative
+// `files` is the whole module tree, each entry already named by its root-relative
 // path — `#load_hash` resolves relative to the file that writes it, and the guard is
 // written in the root, so `#load_hash("ui/hud.odin", …)` reaches the subpackage source.
 //
-// The guard is also where the module's IMPORT MANIFEST lives (`sub_imports`, root-relative
+// The guard is also where the module's import manifest lives (`sub_imports`, root-relative
 // dirs of the annotated subpackages). A subpackage's generated `@(init) rt.register(...)`
-// only runs if the package is LINKED, and a subfolder of leaf classes has by definition
+// only runs if the package is linked, and a subfolder of leaf classes has by definition
 // nothing the root would otherwise name — so without the manifest those classes would
 // compile, register nothing, and attach as placeholders. Blank side-effect imports keep
 // the manifest from touching the root's namespace; `@(init)` procs of an imported package
@@ -4142,7 +4122,7 @@ gen_guard :: proc(
     }
 
     if len(sub_imports) > 0 {
-        w(&b, "// THE IMPORT MANIFEST: one blank side-effect import per SCRIPT SUBPACKAGE, so\n")
+        w(&b, "// The import manifest: one blank side-effect import per script subpackage, so\n")
         w(&b, "// each subfolder's generated `@(init)` class registration is linked into this\n")
         w(&b, "// module's one dll. Nothing else in the module names these packages.\n")
         sorted := slice.clone_to_dynamic(sub_imports, context.temp_allocator)
@@ -4155,15 +4135,15 @@ gen_guard :: proc(
         w(&b, "\n")
     }
 
-    w(&b, "// GENERATED by scriptgen — do not edit. THE STALENESS GUARD: each assert\n")
+    w(&b, "// GENERATED by scriptgen — do not edit. The staleness guard: each assert\n")
     w(&b, "// re-hashes an authored source at compile time; a mismatch means this\n")
     w(&b, "// package's *.gen.odin predates the source it claims to mirror — the build\n")
     w(&b, "// path skipped scriptgen. Build via build_scripts.sh (it re-runs scriptgen),\n")
     w(&b, "// or re-run scriptgen over this directory by hand.\n\n")
-    w(&b, "// The package's WIRE CONTRACT, hashed — recursive canonical field layouts,\n")
+    w(&b, "// The package's wire contract, hashed — recursive canonical field layouts,\n")
     w(&b, "// bounds, action policies/schedules, entity ids, fact tuples, and rpcs. It is\n")
     w(&b, "// registered as the session's default fingerprint, so a skewed build is refused\n")
-    w(&b, "// AT THE DOOR (Deny_Reason.Version) instead of misparsing every delta into\n")
+    w(&b, "// when joining (Deny_Reason.Version) instead of misparsing every delta into\n")
     w(&b, "// garbage fields — no wiring needed. Session_Config.fingerprint overrides\n")
     w(&b, "// (ksess.FINGERPRINT_NONE disables the gate on purpose).\n")
     fmt.sbprintf(&b, "NET_ABI_FINGERPRINT :: u64(0x%016x)\n", abi_fingerprint)
@@ -4191,20 +4171,20 @@ gen_guard :: proc(
 }
 
 // The generated boot shim: the `@(export) odin_scripts_boot` the core invokes right after
-// it dlopens the scripts dll, so the dll initializes its OWN gdext/godot package globals
+// it dlopens the scripts dll, so the dll initializes its own gdext/godot package globals
 // before any script proc runs. (Define your own `odin_scripts_boot` to opt out.)
 gen_boot :: proc(pkg: string) -> string {
     b: strings.Builder
     strings.builder_init(&b)
-    // NATIVE-ONLY: on web all script packages link into ONE side module (no dlopen — the
+    // NATIVE-ONLY: on web all script packages link into one side module (no dlopen — the
     // core's own init runs instead), so the boot export is dead code there; and with the
     // multi-module layout, several packages each exporting `odin_scripts_boot` would be a
     // duplicate-symbol link error in that single wasm module.
     fmt.sbprintf(&b, "#+build darwin, linux, windows\npackage %s\n\n", pkg)
     w :: strings.write_string
-    w(&b, "// GENERATED by scriptgen — do not edit. The odin_godot CORE dll calls\n")
+    w(&b, "// GENERATED by scriptgen — do not edit. The odin_godot core dll calls\n")
     w(&b, "// `odin_scripts_boot` immediately after it dlopens this compiled scripts dll, so the\n")
-    w(&b, "// dll can initialize its OWN gdext/godot package globals before any of your script\n")
+    w(&b, "// dll can initialize its own gdext/godot package globals before any of your script\n")
     w(&b, "// procs run. Define your own `odin_scripts_boot` in a hand-written file to opt out.\n\n")
     w(&b, "import \"godot:gdext\"\n")
     w(&b, "import \"godot:godot\"\n\n")

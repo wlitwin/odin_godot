@@ -51,8 +51,9 @@ Target :: struct {
 	pos: [3]f32,
 }
 
-// Return whether geometry blocks the line from `from` to `to`.
-// The game supplies geometry queries; nil treats the world as unobstructed.
+// Reports whether the straight line from `from` to `to` is blocked (a wall between).
+// The game owns the geometry and kit/ai only asks. nil means an open world where
+// everything is seen.
 Blocker_Proc :: proc(user: rawptr, from, to: [3]f32) -> bool
 
 // The nearest target within `max_range` that line-of-sight reaches.
@@ -64,12 +65,12 @@ in_reach :: proc "contextless" (from, to: [3]f32, reach: f32) -> bool
 ## Steering (per tick; returns the new position)
 
 ```odin
-// Move toward `goal` for one tick. `arrived` reports reaching it.
-// The final step lands exactly on the goal without overshooting.
+// One tick of walking toward `goal`. `arrived` means the NPC is on the goal now (it
+// never overshoots: the last step lands exactly).
 step_toward :: proc "contextless" (pos, goal: [3]f32, speed: f32) -> (next: [3]f32, arrived: bool)
 
-// Move away from `threat` for one tick. When position equals the
-// threat position, use +x as the fallback direction.
+// One tick of running away from `threat` (flee). Standing exactly on the threat
+// picks +x arbitrarily, since any direction is better than none.
 step_away :: proc "contextless" (pos, threat: [3]f32, speed: f32) -> [3]f32
 
 // Patrol bookkeeping: advance (and wrap) the waypoint index once the current
@@ -90,23 +91,25 @@ current wave die and its rest interval has elapsed.
 ```odin
 Wave :: struct {
 	count: u16, // how many this wave
-	rest:  u16, // rest ticks after this wave clears and before the next
+	rest:  u16, // ticks of calm after this wave clears, before the next
 }
 
 Director :: struct {
 	wave:       int, // waves fully started so far (1-based once running)
 	pending:    u16, // still to spawn in the current wave
 	alive:      int, // living spawns (the game reports deaths)
-	rest_until: u64, // tick when the next wave may start
+	rest_until: u64, // the rest period ends at this tick; the next wave starts after it
 	done:       bool, // all waves started and cleared
 }
 
-// Call once per host tick. Returns the number of NPCs to spawn this tick.
-// The director limits spawning to one per tick to spread replication work.
-director_tick :: proc(d: ^Director, tick: u64, waves: []Wave) -> (spawn: int)
+// Call once per host tick. It returns how many to spawn now (the director paces one
+// per tick, because spawn bursts look bad and spike the delta batch) and whether a
+// new wave has just started (the moment for a "wave N!" banner or horn, which
+// consumers would otherwise detect with their own `wave_seen` comparison).
+director_tick :: proc(d: ^Director, tick: u64, waves: []Wave) -> (spawn: int, wave_started: bool)
 
-// The game reports each director-spawned NPC's death. When the wave clears,
-// the rest interval before the next wave begins.
+// The game reports each director-spawned NPC's death. When the wave clears, the rest
+// before the next wave starts counting.
 director_note_death :: proc(d: ^Director, tick: u64, waves: []Wave)
 
 // The current wave number for HUDs ("wave 2/3"); 0 before the first.

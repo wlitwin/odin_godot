@@ -1,9 +1,9 @@
 //gd:extends Node
-//gd:class AcidSession
-package kitacid_scripts
+//gd:class ThreePeerSession
+package kitthreepeer_scripts
 
 // ----------------------------------------------------------------------------
-// AcidSession — the acid test's session node, now a THIN DELEGATE around
+// ThreePeerSession — the test's session node, a thin delegate around
 // kit/session (phase 1). Everything the pre-promotion version hand-rolled —
 // registry, command ctx, ticker, state/command/stream/ping routing, clock —
 // lives in ksess.Session; what remains here is exactly what a real game
@@ -45,12 +45,12 @@ Delayed_Packet :: struct {
     data: []u8,
 }
 
-AcidSession :: struct {
+ThreePeerSession :: struct {
     owner:          gd.Node,
     orb:            ^Orb,
     ses:            ksess.Session,
     // The generated wrapper's handle — a bare Boot whose one live pointer is
-    // set at start (this phase-0 acid predates kit/boot and hand-rolls the
+    // set at start (this test predates kit/boot and sets up the
     // wiring; the wrapper's coop route only reads b.ses.ctx).
     boot:           kboot.Boot,
     delayed:        [dynamic]Delayed_Packet,
@@ -91,7 +91,7 @@ now_s :: proc "contextless" () -> f64 {
 // THE session glue a game writes: prefix our kind byte, pick the channel.
 @(private = "file")
 session_send :: proc(user: rawptr, to_peer: ksess.Peer_Id, bytes: []u8, channel: ksess.Channel) {
-    self := cast(^AcidSession)user
+    self := cast(^ThreePeerSession)user
     w := knet.writer_make()
     defer knet.writer_destroy(&w)
     knet.write_u8(&w, MSG_SESSION)
@@ -114,23 +114,23 @@ session_send :: proc(user: rawptr, to_peer: ksess.Peer_Id, bytes: []u8, channel:
     }
 
     if err != .Ok {
-        gd.print(fmt.tprintf("ACID_ERR session send err=%v", err))
+        gd.print(fmt.tprintf("THREEPEER_ERR session send err=%v", err))
     }
 }
 
 @(gd_method)
-acid_session_setup :: proc(self: ^AcidSession, latency_ms: gd.Int, orb_node: gd.Node) {
+three_peer_session_setup :: proc(self: ^ThreePeerSession, latency_ms: gd.Int, orb_node: gd.Node) {
     self.latency = f64(latency_ms) / 1000.0
     self.min_rtt = 1.5 * self.latency
     self.orb = rt.script_of(orb_node, Orb)
 
     if self.orb == nil {
-        gd.print("ACID_ERR adopt failed")
+        gd.print("THREEPEER_ERR adopt failed")
     }
 }
 
 @(gd_method)
-acid_session_start_host :: proc(self: ^AcidSession, port: gd.Int) {
+three_peer_session_start_host :: proc(self: ^ThreePeerSession, port: gd.Int) {
     if !gd.host(self.owner, int(port)) {
         gd.print("HOST_FAIL")
         return
@@ -153,11 +153,11 @@ acid_session_start_host :: proc(self: ^AcidSession, port: gd.Int) {
     self.ses.backup_every = 40 // refresh the backup snapshot every 2s in-test
     self.strikes_col = ksess.session_stat_column(&self.ses, "strikes")
     self.started = true
-    gd.print("ACID_HOST_OK")
+    gd.print("THREEPEER_HOST_OK")
 }
 
 @(private = "file")
-start_client :: proc(self: ^AcidSession, port: int, token: u64, name: string) {
+start_client :: proc(self: ^ThreePeerSession, port: int, token: u64, name: string) {
     if !gd.join(self.owner, "127.0.0.1", port) {
         gd.print("JOIN_FAIL")
         return
@@ -176,7 +176,7 @@ start_client :: proc(self: ^AcidSession, port: int, token: u64, name: string) {
     self.ses.send = session_send
     self.ses.send_user = self
     self.boot.ses = &self.ses
-    ksess.session_set_factory(&self.ses, self, acid_make_entity, acid_free_entity)
+    ksess.session_set_factory(&self.ses, self, three_peer_make_entity, three_peer_free_entity)
     ksess.session_client_start(&self.ses, token, name)
     self.started = true
     gd.print("JOIN_OK")
@@ -185,23 +185,23 @@ start_client :: proc(self: ^AcidSession, port: int, token: u64, name: string) {
 // A released ENet peer now sends its normal disconnect during shutdown. Keep
 // the session roster current while the server waits for both done receipts.
 @(gd_method)
-acid_session_peer_left :: proc(self: ^AcidSession, id: gd.Int) {
+three_peer_session_peer_left :: proc(self: ^ThreePeerSession, id: gd.Int) {
     ksess.session_peer_disconnected(&self.ses, ksess.Peer_Id(id))
 }
 
 @(gd_method)
-acid_session_start_owner :: proc(self: ^AcidSession, port: gd.Int) {
+three_peer_session_start_owner :: proc(self: ^ThreePeerSession, port: gd.Int) {
     start_client(self, int(port), TOKEN_OWNER, "owner")
 }
 
 @(gd_method)
-acid_session_start_observer :: proc(self: ^AcidSession, port: gd.Int) {
+three_peer_session_start_observer :: proc(self: ^ThreePeerSession, port: gd.Int) {
     start_client(self, int(port), TOKEN_OBSERVER, "observer")
 }
 
 // Client: the transport is up — ask the host to seat us.
 @(gd_method)
-acid_session_join :: proc(self: ^AcidSession) {
+three_peer_session_join :: proc(self: ^ThreePeerSession) {
     ksess.session_client_join(&self.ses)
 }
 
@@ -209,7 +209,7 @@ acid_session_join :: proc(self: ^AcidSession) {
 // "owner"; ids depend on join order) and go live. The session ships SES_WORLD
 // to every seated client and announces later spawns itself.
 @(gd_method)
-acid_session_announce_world :: proc(self: ^AcidSession) {
+three_peer_session_announce_world :: proc(self: ^ThreePeerSession) {
     owner_pid := knet.PLAYER_ID_INVALID
 
     for _, p in self.ses.players {
@@ -219,7 +219,7 @@ acid_session_announce_world :: proc(self: ^AcidSession) {
     }
 
     if owner_pid == knet.PLAYER_ID_INVALID {
-        gd.print("ACID_ERR no seated player named owner")
+        gd.print("THREEPEER_ERR no seated player named owner")
         return
     }
 
@@ -230,7 +230,7 @@ acid_session_announce_world :: proc(self: ^AcidSession) {
     ksess.session_start_replicating(&self.ses)
     gd.print(
         fmt.tprintf(
-            "ACID_WORLD id=%d seated=%d",
+            "THREEPEER_WORLD id=%d seated=%d",
             u32(self.orb.net_id),
             ksess.session_count(&self.ses, connected_only = true),
         ),
@@ -241,7 +241,7 @@ acid_session_announce_world :: proc(self: ^AcidSession) {
 // hand it to the session under the announced id. A real game instantiates a
 // scene per type here.
 @(private = "file")
-acid_make_entity :: proc(
+three_peer_make_entity :: proc(
     user: rawptr,
     type: ksess.Entity_Type,
     id: knet.Net_Id,
@@ -255,7 +255,7 @@ acid_make_entity :: proc(
         return nil, nil
     }
 
-    self := cast(^AcidSession)user
+    self := cast(^ThreePeerSession)user
 
     if type != ORB_TYPE {
         return nil, nil
@@ -266,7 +266,7 @@ acid_make_entity :: proc(
 }
 
 @(private = "file")
-acid_free_entity :: proc(user: rawptr, id: knet.Net_Id, entity: rawptr) {
+three_peer_free_entity :: proc(user: rawptr, id: knet.Net_Id, entity: rawptr) {
     // The driver owns the orb node's lifetime in this test.
 }
 
@@ -274,7 +274,7 @@ acid_free_entity :: proc(user: rawptr, id: knet.Net_Id, entity: rawptr) {
 // session (its net ticks + stream sampling), drive owned motion, translate
 // events into sentinels.
 @(gd_method)
-acid_session_tick :: proc(self: ^AcidSession, dt: gd.Float) {
+three_peer_session_tick :: proc(self: ^ThreePeerSession, dt: gd.Float) {
     if !self.started {
         return
     }
@@ -319,7 +319,7 @@ acid_session_tick :: proc(self: ^AcidSession, dt: gd.Float) {
 
         if ready == 2 {
             self.ping_ok = 1
-            gd.print("ACID_PING ok=true")
+            gd.print("THREEPEER_PING ok=true")
         }
     }
 
@@ -329,12 +329,12 @@ acid_session_tick :: proc(self: ^AcidSession, dt: gd.Float) {
         self.clock_reported = true
         c := ksess.session_clock(&self.ses, ksess.HOST_PEER)
         ok := c.rtt >= self.min_rtt && abs(c.offset) < 0.1
-        gd.print(fmt.tprintf("ACID_CLOCK ok=%v rtt_ms=%d off_ms=%d", ok, int(c.rtt * 1000), int(c.offset * 1000)))
+        gd.print(fmt.tprintf("THREEPEER_CLOCK ok=%v rtt_ms=%d off_ms=%d", ok, int(c.rtt * 1000), int(c.offset * 1000)))
     }
 }
 
 @(private = "file")
-drain_events :: proc(self: ^AcidSession, now: f64) {
+drain_events :: proc(self: ^ThreePeerSession, now: f64) {
     for {
         ev, ok := ksess.session_poll(&self.ses)
 
@@ -344,12 +344,12 @@ drain_events :: proc(self: ^AcidSession, now: f64) {
 
         #partial switch e in ev {
         case ksess.Ev_Welcomed:
-            gd.print(fmt.tprintf("ACID_SEATED me=%d", u64(e.me)))
+            gd.print(fmt.tprintf("THREEPEER_SEATED me=%d", u64(e.me)))
         case ksess.Ev_Spawned:
             self.got += 1
             gd.print(
                 fmt.tprintf(
-                    "ACID_SPAWN ok=true id=%d mine=%v hp=%d st=%d",
+                    "THREEPEER_SPAWN ok=true id=%d mine=%v hp=%d st=%d",
                     u32(e.id),
                     e.owner == self.ses.me,
                     self.orb.hp,
@@ -357,10 +357,10 @@ drain_events :: proc(self: ^AcidSession, now: f64) {
                 ),
             )
         case ksess.Ev_Despawned:
-            gd.print(fmt.tprintf("ACID_DESPAWN id=%d", u32(e.id)))
+            gd.print(fmt.tprintf("THREEPEER_DESPAWN id=%d", u32(e.id)))
         case ksess.Ev_Backup_Received:
             // Exactly ONE client is the designated backup host (the eldest).
-            gd.print(fmt.tprintf("ACID_BACKUP bytes=%d", e.size))
+            gd.print(fmt.tprintf("THREEPEER_BACKUP bytes=%d", e.size))
         case ksess.Ev_Stats_Updated:
             // Verify the scoreboard once the owner's 2 confirmed strikes show:
             // schema by name, values by player, our own ping measured BY the
@@ -391,18 +391,20 @@ drain_events :: proc(self: ^AcidSession, now: f64) {
             // wait for one that carries BOTH proofs: the strike tally and our
             // own host-measured ping reflecting the injected latency.
             if n >= 2 && f64(my_ping) >= self.min_rtt * 1000 {
-                gd.print(fmt.tprintf("ACID_STATS strikes=%d ping_ok=true ping_ms=%d", n, my_ping))
+                gd.print(fmt.tprintf("THREEPEER_STATS strikes=%d ping_ok=true ping_ms=%d", n, my_ping))
                 self.stats_seen = 1
             }
         case ksess.Ev_Player_Joined:
             p, _ := ksess.session_player(&self.ses, e.id)
-            gd.print(fmt.tprintf("ACID_PLAYER name=%s rejoin=%v", p.name, e.rejoin))
+            gd.print(fmt.tprintf("THREEPEER_PLAYER name=%s rejoin=%v", p.name, e.rejoin))
         case ksess.Ev_Player_Left:
-            gd.print(fmt.tprintf("ACID_PLAYER_LEFT id=%d", u64(e.id)))
+            gd.print(fmt.tprintf("THREEPEER_PLAYER_LEFT id=%d", u64(e.id)))
         case ksess.Ev_Host_Left:
-            gd.print("ACID_HOST_LEFT")
+            gd.print("THREEPEER_HOST_LEFT")
         case ksess.Ev_State_Applied:
-            gd.print(fmt.tprintf("ACID_DELTA ok=true n=%d hp=%d st=%d", e.entities, self.orb.hp, self.orb.stamina))
+            gd.print(
+                fmt.tprintf("THREEPEER_DELTA ok=true n=%d hp=%d st=%d", e.entities, self.orb.hp, self.orb.stamina),
+            )
         case ksess.Ev_Command_Executed:
             self.cmds += 1
             accepted := e.reason == .None
@@ -412,13 +414,13 @@ drain_events :: proc(self: ^AcidSession, now: f64) {
                 ksess.session_stat_add(&self.ses, self.owner_pid, self.strikes_col, 1)
             }
 
-            gd.print(fmt.tprintf("ACID_EXEC ok=%v hp=%d st=%d", accepted, self.orb.hp, self.orb.stamina))
+            gd.print(fmt.tprintf("THREEPEER_EXEC ok=%v hp=%d st=%d", accepted, self.orb.hp, self.orb.stamina))
         case ksess.Ev_Command_Confirmed:
             self.got += 1
             dt_ms := int((now - self.issue_at) * 1000)
             gd.print(
                 fmt.tprintf(
-                    "ACID_CONFIRM n=%d ok=true hp=%d st=%d pending=%d lat_ok=%v dt_ms=%d",
+                    "THREEPEER_CONFIRM n=%d ok=true hp=%d st=%d pending=%d lat_ok=%v dt_ms=%d",
                     self.issues,
                     self.orb.hp,
                     self.orb.stamina,
@@ -429,7 +431,7 @@ drain_events :: proc(self: ^AcidSession, now: f64) {
             )
         case ksess.Ev_Command_Rejected:
             if e.seq == 0 {
-                gd.print("ACID_EXPIRED") // pending timeout — must never fire here
+                gd.print("THREEPEER_EXPIRED") // pending timeout — must never fire here
                 continue
             }
 
@@ -437,7 +439,7 @@ drain_events :: proc(self: ^AcidSession, now: f64) {
             dt_ms := int((now - self.issue_at) * 1000)
             gd.print(
                 fmt.tprintf(
-                    "ACID_REJECT n=%d ok=true hp=%d st=%d pending=%d lat_ok=%v dt_ms=%d",
+                    "THREEPEER_REJECT n=%d ok=true hp=%d st=%d pending=%d lat_ok=%v dt_ms=%d",
                     self.issues,
                     self.orb.hp,
                     self.orb.stamina,
@@ -453,7 +455,7 @@ drain_events :: proc(self: ^AcidSession, now: f64) {
 // Verify the SAMPLED motion is genuinely interpolated (unchanged from the
 // pre-promotion test: monotone, mostly sub-tick steps, y on its exact line).
 @(private = "file")
-stream_stats :: proc(self: ^AcidSession) {
+stream_stats :: proc(self: ^ThreePeerSession) {
     x := self.orb.x
 
     if self.samples > 0 {
@@ -478,7 +480,7 @@ stream_stats :: proc(self: ^AcidSession) {
         ok := self.mono_bad == 0 && self.incs >= 25 && f64(self.big_steps) < 0.5 * f64(self.incs) && y_ok
         gd.print(
             fmt.tprintf(
-                "ACID_STREAM ok=%v x=%.1f incs=%d big=%d mono_bad=%d y_ok=%v",
+                "THREEPEER_STREAM ok=%v x=%.1f incs=%d big=%d mono_bad=%d y_ok=%v",
                 ok,
                 x,
                 self.incs,
@@ -493,7 +495,7 @@ stream_stats :: proc(self: ^AcidSession) {
 
 // Every received packet is BUFFERED (injected latency), then routed.
 @(gd_method)
-acid_session_on_packet :: proc(self: ^AcidSession, id: gd.Int, packet: gd.Packed_Byte_Array) {
+three_peer_session_on_packet :: proc(self: ^ThreePeerSession, id: gd.Int, packet: gd.Packed_Byte_Array) {
     packet := packet
     view := netgd.pba_view(&packet)
     data := make([]u8, len(view))
@@ -502,7 +504,7 @@ acid_session_on_packet :: proc(self: ^AcidSession, id: gd.Int, packet: gd.Packed
 }
 
 @(private = "file")
-route_packet :: proc(self: ^AcidSession, from: int, data: []u8) {
+route_packet :: proc(self: ^ThreePeerSession, from: int, data: []u8) {
     r := knet.reader_make(data)
 
     switch knet.read_u8(&r) {
@@ -511,19 +513,19 @@ route_packet :: proc(self: ^AcidSession, from: int, data: []u8) {
     case MSG_DONE:
         self.dones += 1
     case:
-        gd.print("ACID_ERR unknown msg")
+        gd.print("THREEPEER_ERR unknown msg")
     }
 }
 
 // Owner: THE author-surface call — identical on every peer.
 @(gd_method)
-acid_session_issue_strike :: proc(self: ^AcidSession, cost: gd.Int) {
+three_peer_session_issue_strike :: proc(self: ^ThreePeerSession, cost: gd.Int) {
     self.issues += 1
     self.issue_at = now_s()
     applied := orb_strike_cmd(&self.boot, self.orb, i32(cost))
     gd.print(
         fmt.tprintf(
-            "ACID_ISSUE n=%d predicted=%v hp=%d st=%d pending=%d",
+            "THREEPEER_ISSUE n=%d predicted=%v hp=%d st=%d pending=%d",
             self.issues,
             applied.state,
             self.orb.hp,
@@ -534,14 +536,14 @@ acid_session_issue_strike :: proc(self: ^AcidSession, cost: gd.Int) {
 }
 
 @(gd_method)
-acid_session_start_moving :: proc(self: ^AcidSession) {
+three_peer_session_start_moving :: proc(self: ^ThreePeerSession) {
     self.moving = true
     self.move_start = now_s()
-    gd.print("ACID_MOVING")
+    gd.print("THREEPEER_MOVING")
 }
 
 @(gd_method)
-acid_session_send_done :: proc(self: ^AcidSession) {
+three_peer_session_send_done :: proc(self: ^ThreePeerSession) {
     w := knet.writer_make()
     defer knet.writer_destroy(&w)
     knet.write_u8(&w, MSG_DONE)
@@ -551,51 +553,51 @@ acid_session_send_done :: proc(self: ^AcidSession) {
 // ---- driver polls ----
 
 @(gd_method)
-acid_session_get_players :: proc(self: ^AcidSession) -> gd.Int {
+three_peer_session_get_players :: proc(self: ^ThreePeerSession) -> gd.Int {
     return gd.Int(ksess.session_count(&self.ses, connected_only = true))
 }
 
 @(gd_method)
-acid_session_get_got :: proc(self: ^AcidSession) -> gd.Int {
+three_peer_session_get_got :: proc(self: ^ThreePeerSession) -> gd.Int {
     return gd.Int(self.got)
 }
 
 @(gd_method)
-acid_session_get_cmds :: proc(self: ^AcidSession) -> gd.Int {
+three_peer_session_get_cmds :: proc(self: ^ThreePeerSession) -> gd.Int {
     return gd.Int(self.cmds)
 }
 
 @(gd_method)
-acid_session_get_dones :: proc(self: ^AcidSession) -> gd.Int {
+three_peer_session_get_dones :: proc(self: ^ThreePeerSession) -> gd.Int {
     return gd.Int(self.dones)
 }
 
 @(gd_method)
-acid_session_get_pings :: proc(self: ^AcidSession) -> gd.Int {
+three_peer_session_get_pings :: proc(self: ^ThreePeerSession) -> gd.Int {
     return gd.Int(self.ses.pongs)
 }
 
 @(gd_method)
-acid_session_get_stream :: proc(self: ^AcidSession) -> gd.Int {
+three_peer_session_get_stream :: proc(self: ^ThreePeerSession) -> gd.Int {
     return gd.Int(self.stream_state)
 }
 
 @(gd_method)
-acid_session_get_stats :: proc(self: ^AcidSession) -> gd.Int {
+three_peer_session_get_stats :: proc(self: ^ThreePeerSession) -> gd.Int {
     return gd.Int(self.stats_seen)
 }
 
 @(gd_method)
-acid_session_get_ping_ok :: proc(self: ^AcidSession) -> gd.Int {
+three_peer_session_get_ping_ok :: proc(self: ^ThreePeerSession) -> gd.Int {
     return gd.Int(self.ping_ok)
 }
 
 @(gd_method)
-acid_session_get_hp :: proc(self: ^AcidSession) -> gd.Int {
+three_peer_session_get_hp :: proc(self: ^ThreePeerSession) -> gd.Int {
     return gd.Int(self.orb.hp)
 }
 
 @(gd_method)
-acid_session_get_st :: proc(self: ^AcidSession) -> gd.Int {
+three_peer_session_get_st :: proc(self: ^ThreePeerSession) -> gd.Int {
     return gd.Int(self.orb.stamina)
 }

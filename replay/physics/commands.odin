@@ -211,7 +211,7 @@ spawn_keys :: proc(capability: r.Execution, asset_id: u32, body_def: b.Body_Def)
         return 0, 0, r.execution_fail(capability, .Invalid_Config)
     }
 
-    // Triangle meshes remain static-only; this existing spawn door is Dynamic.
+    // Triangle meshes remain static-only; this existing spawn path is Dynamic.
     if asset.kind == .Mesh {
         return 0, 0, r.execution_fail(capability, .Invalid_Config)
     }

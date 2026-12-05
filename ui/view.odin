@@ -21,7 +21,7 @@ Ready :: enum u8 {
 Roster_Row :: struct {
     id:       int, // the framework's player id or seat, for the game's own use; the widgets ignore it
     name:     string,
-    leader:   bool, // starts the game; wears the crown
+    leader:   bool, // starts the game; shown with the leader marker
     host:     bool, // runs the authority; reads "host" where a ping would be
     local:    bool, // the player at this machine; reads "(you)"
     present:  bool, // connected now; a departed player reads "(away)" and keeps a score row

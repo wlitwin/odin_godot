@@ -1,14 +1,14 @@
 //gd:extends Node
 //gd:class Orb
-package kitacid_scripts
+package kitthreepeer_scripts
 
 // ----------------------------------------------------------------------------
-// THE ACID-TEST ENTITY — this file is the ENTIRE author surface for a new
+// The test entity: this file is the entire author surface for a new
 // multiplayer entity. No role branches, no wire code, no spawn or prediction
 // bookkeeping: tag the replicated fields, declare a net_id, and write commands
 // as single-player-looking mutations. Prediction, revert, reject-truth, delta
 // batching, and the observer's view all come from generated code + the session
-// node (session.odin) — the acid test proves THIS is all a game needs to write.
+// node (session.odin) — the three-peer test shows this is all a game needs to write.
 // ----------------------------------------------------------------------------
 
 import gd "godot:godot"
@@ -41,11 +41,17 @@ orb_strike :: proc(self: ^Orb, cost: i32) -> (ok: bool, dealt: i32) {
 // The strike's consequence — the name-paired, typed "and then…": fires ONCE,
 // on the AUTHORITY, after the verb applies, with the issuer + wire args +
 // payload. Predictions, replays, rejections, and retransmits never reach it —
-// the acid greps exactly two ACID_THEN lines on the server and ZERO on the
+// the test greps exactly two THREEPEER_THEN lines on the server and ZERO on the
 // clients, under injected latency.
 @(gd_hook)
 orb_strike_then :: proc(self: ^Orb, by: knet.Player_Id, cost: i32, dealt: i32) {
     gd.print(
-        fmt.tprintf("ACID_THEN cost=%d dealt=%d hp=%d by_ok=%v", cost, dealt, self.hp, by != knet.PLAYER_ID_INVALID),
+        fmt.tprintf(
+            "THREEPEER_THEN cost=%d dealt=%d hp=%d by_ok=%v",
+            cost,
+            dealt,
+            self.hp,
+            by != knet.PLAYER_ID_INVALID,
+        ),
     )
 }

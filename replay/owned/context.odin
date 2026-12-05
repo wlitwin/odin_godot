@@ -34,7 +34,7 @@ capture_context :: proc(d: ^Driver, value: $T) -> (Action_Context(T), Error) {
 // A later pose sample does not invalidate the claim; a scope/owner change does.
 // Rules.valid checks the context's values. Rules.transition is a stream-update
 // policy and is deliberately not applied here. The game separately chooses
-// range/leash/age rules; this does not certify an honest or historical engine pose.
+// range/leash/age rules; this does not certify a trustworthy or historical engine pose.
 read_context :: proc(s: ^State($T), sender: u16, claim: Action_Context(T), tick: u64, rules: Rules(T)) -> (T, Error) {
     if s == nil {
         return {}, .Not_Ready

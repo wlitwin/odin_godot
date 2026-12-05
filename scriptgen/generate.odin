@@ -11,12 +11,12 @@ ctor_tag :: proc(enum_name: string) -> string {
     return enum_name[1:] // drop leading '.'
 }
 
-// ---- replicated-field expressions (nested-replicate-fields) -------------------
+// ---- replicated-field expressions -------------------------------------------
 //
-// A replicated field is addressed by its PATH from the entity root (Replicate_Info.path):
+// A replicated field is addressed by its path from the entity root (Replicate_Info.path):
 // {"hp"} for a top-level field, {"m","x"} for one reached through a `using`/embedded
 // sub-struct. These build the offset/size/type-of expressions the descriptor and the POD
-// #assert consume. A length-1 path emits byte-identical output to the pre-nesting code.
+// #assert consume.
 
 // The value-type expression: {"hp"} -> `type_of(Cls{}.hp)`; {"m","x"} -> `type_of(Cls{}.m.x)`.
 field_type_expr :: proc(cls: string, path: []string) -> string {
@@ -24,7 +24,7 @@ field_type_expr :: proc(cls: string, path: []string) -> string {
 }
 
 // The byte-offset expression. Nested paths compose per segment via `type_of` on the
-// container, so no intermediate struct type is ever NAMED — the generated file needs no
+// container, so no intermediate struct type is ever named — the generated file needs no
 // import of the sub-struct's package (works for imported bundles too):
 //   {"hp"}        -> offset_of(Cls, hp)
 //   {"m","x"}     -> offset_of(Cls, m) + offset_of(type_of(Cls{}.m), x)
@@ -71,11 +71,11 @@ backup_type_exprs :: proc(cls, snake: string, backup: Backup_Info) -> (key, elem
 
 // gd:"backup" — the host-local migration/save codec (Backup_Info). A
 // version-hashed <class>_backup_write/_read pair over the tagged fields, so a
-// takeover or a resume restores the campaign with no hand-matched write/read
-// lists to drift. POD fields ride whole (knet.write_pod); map[POD]POD and
+// takeover or a resume restores the saved state without hand-matched write/read
+// lists that can drift. POD fields ride whole (knet.write_pod); map[POD]POD and
 // [dynamic]POD get a length-prefixed loop. The version const is an FNV-1a of the
-// field SIGNATURE, so a stale blob from a mismatched build bails on read instead
-// of misreading bytes — the automatic form of the hand-kept version byte.
+// field signature, so a stale blob from a mismatched build is refused on read
+// instead of being misread.
 emit_backup :: proc(b: ^strings.Builder, s: ^Script) {
     if len(s.backups) == 0 {
         return
@@ -219,26 +219,26 @@ emit_backup :: proc(b: ^strings.Builder, s: ^Script) {
 
 // ---- main emitter ------------------------------------------------------------
 //
-// ONE consolidated `odin_godot_scripts.gen.odin` per scripts dir carries the
-// generated code for EVERY annotated script in that dir: one header, one
-// `package`, one import block (the UNION of what the sections need), one shared
+// One consolidated `odin_godot_scripts.gen.odin` per scripts dir carries the
+// generated code for every annotated script in that dir: one header, one
+// `package`, one import block (the union of what the sections need), one shared
 // cached-Variant-constructor block, then one section per script introduced by a
 // `// ==== <source>.odin (class <Class>) ====` banner.
 //
-// Merging is safe because every generated top-level name is either PUBLIC — and
+// Merging is safe because every generated top-level name is either public, and
 // so already had to be unique across the package, separate files shared one
 // namespace too — or `@(private = "file")` and prefixed with the owning class's
 // snake. The one un-prefixed group is the cached-Variant-constructor block
 // (`_to_Int`, `_ensure_ctors`, ...), which is hoisted to file scope here and
-// emitted ONCE over the union of every section's tags.
+// emitted once over the union of every section's tags.
 
 // A script's slot in the consolidated file.
 Gen_Section :: struct {
-    src_name: string, // the REAL authored basename ("mob.odin"), not the class snake
+    src_name: string, // the real authored basename ("mob.odin"), not the class snake
     script:   ^Script,
 }
 
-// What ONE script needs from the fixed import set. The file imports the UNION over
+// What one script needs from the fixed import set. The file imports the union over
 // its sections, so an import is emitted exactly when at least one section names it
 // — never one no section uses (an unused import is a compile error in Odin).
 Gen_Needs :: struct {
@@ -266,7 +266,7 @@ script_needs :: proc(s: ^Script) -> (n: Gen_Needs) {
     }
 
     // @(gd_tick) generates the sim-lane thunk + Sim_Set (kit/sim) — and an
-    // entity TABLE references a target's Sim_Set when that class ticks.
+    // entity table references a target's Sim_Set when that class ticks.
     ticked_entities := false
 
     for e in s.entities {
@@ -276,7 +276,7 @@ script_needs :: proc(s: ^Script) -> (n: Gen_Needs) {
         }
     }
 
-    // A boot-routed authority step (s.step_boot) is NOT lane wiring — the coop
+    // A boot-routed authority step (s.step_boot) is not lane wiring — the coop
     // game's fixed step rides `<snake>_step` + the boot accumulator instead.
     has_lane_wiring :=
         len(s.input_classes) > 0 || s.step.proc_name != "" || (s.step_auth.proc_name != "" && !s.step_boot)
@@ -302,8 +302,8 @@ script_needs :: proc(s: ^Script) -> (n: Gen_Needs) {
         len(s.messages) > 0 ||
         coop_commands ||
         len(s.net_events) > 0
-    // The unified `<verb>_cmd` wrappers take the game's one handle (^kboot.Boot)
-    // on BOTH models, so any class with commands names kboot.
+    // The unified `<command>_cmd` wrappers take the game's one handle (^kboot.Boot)
+    // on both models, so any class with commands names kboot.
     // The default session flow's handlers call kboot and ksess (session
     // start, the avatar spawn), and its avatar procedures name knet.Player_Id.
     default_flow := s.flow_host || s.flow_join || s.flow_start || s.flow_chat || s.flow_spawn || s.flow_late_join
@@ -331,7 +331,7 @@ script_needs :: proc(s: ^Script) -> (n: Gen_Needs) {
     return
 }
 
-// The consolidated file's import block. Keyed BOTH ways: by path (a package named
+// The consolidated file's import block. Keyed both ways: by path (a package named
 // by two sections is imported once) and by effective alias (two different paths can
 // never claim one alias — that would be a duplicate declaration inside DO NOT EDIT
 // code, reported as a confusing error against generated source).
@@ -343,7 +343,7 @@ Import_Table :: struct {
 
 // The alias a generated file uses for each package it can import by a fixed
 // name. emit_imports writes its fixed imports from this table, and
-// composed_pkg_ref returns these aliases for the same paths, so a type, verb or
+// composed_pkg_ref returns these aliases for the same paths, so a type, command or
 // hook rendered from one of these packages names it exactly as the fixed import
 // beside it does: two requests for one package agree on one alias.
 fixed_import_alias :: proc(path: string) -> (alias: string, ok: bool) {
@@ -380,7 +380,7 @@ import_fixed :: proc(t: ^Import_Table, path: string, bare := false) {
     import_add(t, alias, path, bare)
 }
 
-// `bare` emits `import "<path>"` (the alias IS the package's own name); otherwise
+// `bare` emits `import "<path>"` (the alias is the package's own name); otherwise
 // `import <alias> "<path>"`. Either way `alias` is the name the bodies write.
 import_add :: proc(t: ^Import_Table, alias, path: string, bare := false) {
     if have, dup := t.by_path[path]; dup {
@@ -417,7 +417,7 @@ import_add :: proc(t: ^Import_Table, alias, path: string, bare := false) {
 }
 
 // The single import block: the fixed trio, the conditional kit imports under the
-// UNION of the sections' needs, then the verb-composition packages deduped across
+// union of the sections' needs, then the composed-command packages deduped across
 // the whole file.
 emit_imports :: proc(b: ^strings.Builder, sections: []Gen_Section) {
     need: Gen_Needs
@@ -472,7 +472,7 @@ emit_imports :: proc(b: ^strings.Builder, sections: []Gen_Section) {
 
     fixed := len(t.lines)
 
-    // verb-composition: import each package a COMPOSED command's/method's/block
+    // Composed commands: import each package a composed command's/method's/block
     // tick's proc lives in, so the routed thunk can name `play.gun_fire`. "" = the
     // entity's own package (no import). The fixed imports above are already in the
     // table, and composed_pkg_ref names a fixed-import package by its fixed alias,
@@ -536,7 +536,7 @@ emit_imports :: proc(b: ^strings.Builder, sections: []Gen_Section) {
     strings.write_string(b, "\n")
 }
 
-// The ONE cached-Variant-constructor block, over the union of every section's tags.
+// The single cached-Variant-constructor block, over the union of every section's tags.
 // It is the only generated group whose names are not class-prefixed, so sharing one
 // file means sharing one definition — every trampoline already calls exactly these
 // names, so hoisting needs no change at the call sites.
@@ -556,7 +556,7 @@ emit_ctors :: proc(b: ^strings.Builder, sections: []Gen_Section) {
     to_set := make([dynamic]string, context.temp_allocator)
     from_set := make([dynamic]string, context.temp_allocator)
     // Every method/accessor trampoline opens with `_ensure_ctors()`, so its definition must
-    // exist whenever ANY such trampoline is emitted — even if no arg/return needs a Variant
+    // exist whenever any such trampoline is emitted — even if no arg/return needs a Variant
     // constructor (a zero-arg `@(gd_method)` on a script with no other ctor needs). In that
     // case the proc is a cheap no-op; without it the call is an undeclared-name error.
     has_trampoline := false
@@ -861,7 +861,7 @@ emit_script :: proc(b: ^strings.Builder, s: ^Script) {
 
             if lc.keyword == "ready" && s.profile_code != "" {
                 // gd:"profile=T" — the declaration form of session_profile_install:
-                // wired BEFORE the game's ready so a ready that *_starts (role
+                // wired before the game's ready so a ready that *_starts (role
                 // launches do) already has the row type installed. The install's
                 // own #asserts hold the POD/size contract against the named type.
                 fmt.sbprintf(
@@ -921,7 +921,7 @@ emit_script :: proc(b: ^strings.Builder, s: ^Script) {
         emit_method_trampoline(b, s, m)
     }
 
-    // ---- getter/setter wrappers (richer-authoring #4) ----
+    // ---- getter/setter wrappers ----
     for ex in s.exports {
         if ex.getter != "" || ex.setter != "" {
             emit_accessor_wrappers(b, s, ex)
@@ -966,7 +966,7 @@ collect_ctors :: proc(s: ^Script) -> (to_set: [dynamic]string, from_set: [dynami
         }
     }
 
-    // getter/setter wrappers (richer-authoring #4): a getter marshals field->Variant
+    // getter/setter wrappers: a getter marshals field->Variant
     // (from_), a setter marshals Variant->field (to_).
     for ex in s.exports {
         if ex.getter != "" {
@@ -1120,7 +1120,7 @@ emit_method_trampoline :: proc(b: ^strings.Builder, s: ^Script, m: Method_Info) 
     w(b, "}\n\n")
 }
 
-// Getter/setter wrappers (richer-authoring #4). A getter wrapper marshals the author's
+// Getter/setter wrappers. A getter wrapper marshals the author's
 // `get_<x>(self) -> V` result into the out-Variant; a setter wrapper unpacks the in-Variant
 // into a typed value and calls `set_<x>(self, v)`. These are the proc ptrs the core's
 // inst_get/inst_set call instead of raw field access. Marshalling mirrors the method
@@ -1245,9 +1245,9 @@ emit_accessor_wrappers :: proc(b: ^strings.Builder, s: ^Script, ex: Export_Info)
     }
 }
 
-// Typed emit helpers, one per signal FIELD: `<snake>_emit_<field>(self, payload…)`. Thin
+// Typed emit helpers, one per signal field: `<snake>_emit_<field>(self, payload…)`. Thin
 // wrappers over the godot package's `gd.emit`/`gd.emit_args` (which own the emit_signal
-// MethodBind caching + CallError handling); the value they add is the TYPED signature —
+// MethodBind caching + CallError handling); the value they add is the typed signature —
 // the field name and payload types are compile-checked at every emit site. The returned
 // Error surfaces a misspelled/unregistered signal; callers are free to ignore it.
 signal_parameter_type :: proc(a: Signal_Arg) -> string {
@@ -1358,7 +1358,7 @@ emit_registration :: proc(b: ^strings.Builder, s: ^Script) {
     w(b, "// ---- registration ----\n")
 
     // Per-export field metadata reflection cannot see: source line, `///` doc, and the
-    // getter/setter WRAPPER proc pointers for `get=`/`set=` tags. The Export/Onready
+    // getter/setter wrapper proc pointers for `get=`/`set=` tags. The Export/Onready
     // tables themselves are built at registration by the runtime reflection walk
     // (rt.register_class -> runtime/register_class.odin).
     if len(s.exports) > 0 {
@@ -1508,18 +1508,18 @@ emit_registration :: proc(b: ^strings.Builder, s: ^Script) {
 
     emit_entity_commands(b, s, cls, snake)
 
-    // ---- @(gd_message): typed app-message routes, written by nobody ----
+    // ---- @(gd_message): typed app-message routes ----
     // Each Session stores this instance as the callback context. The generated
     // decoder checks the exact payload size; no mutable route is shared across games.
     // Wiring provides one route per message, a `<class>_messages` proc the generated
-    // net facade calls (custom shells call it once), and the send doors. NOT
+    // net facade calls (a custom game class calls it once), and the send procedures. Not
     // lane-scoped — a coop game and a sim game get these identically
     // (messages ride the session's app router, not a lane).
     if len(s.messages) > 0 {
         w(b, "// ---- @(gd_message) typed app-message routes ----\n\n")
 
         w(b, "// Register every @(gd_message) route on this class. The generated net facade\n")
-        fmt.sbprintf(b, "// calls this; a custom shell calls `%s_messages(self, &self.ses)` once\n", snake)
+        fmt.sbprintf(b, "// calls this; a custom game class calls `%s_messages(self, &self.ses)` once\n", snake)
         w(b, "// after boot_attach. Routes survive *_start.\n")
         fmt.sbprintf(b, "%s_messages :: proc(self: ^%s, s: ^ksess.Session) {{\n", snake, cls)
 
@@ -1567,7 +1567,7 @@ emit_registration :: proc(b: ^strings.Builder, s: ^Script) {
             )
             fmt.sbprintf(
                 b,
-                "// Send a %s to a specific PLAYER (the seat is resolved on the authority).\n",
+                "// Send a %s to a specific player (the seat is resolved on the authority).\n",
                 m.payload_code,
             )
             fmt.sbprintf(
@@ -1587,7 +1587,7 @@ emit_registration :: proc(b: ^strings.Builder, s: ^Script) {
     // ---- @(gd_event): cooperative reliable presentation -----------------
     // Sim-tracked declarations were lowered into s.facts and are emitted with
     // the lane below. These are the session-clock/static rows: one generated
-    // table, one install proc, suffix-free ^Boot doors, and typed decode thunks.
+    // table, one install proc, suffix-free ^Boot announce procedures, and typed decode thunks.
     if len(s.net_events) > 0 {
         w(b, "// ---- @(gd_event) cooperative presentation routes ----\n")
 
@@ -1745,10 +1745,10 @@ emit_registration :: proc(b: ^strings.Builder, s: ^Script) {
 
     // ---- the standard transport forwards (a kboot.Boot field declares them) ----
     // Bodies for the Method_Info entries resolve_boot_forwards synthesized:
-    // the four one-liners every session game used to copy, wired through the
+    // the four forwarding methods, wired through the
     // boot's own wire/session pointers. Name-dispatched like any method, so
-    // they survive hot reload; a hand-written same-name method suppressed the
-    // synthesis entirely.
+    // they survive hot reload; a hand-written method of the same name suppresses the
+    // generated one.
     for name in s.std_forwards {
         switch name {
         case "on_packet":
@@ -1789,15 +1789,15 @@ emit_registration :: proc(b: ^strings.Builder, s: ^Script) {
         }
     }
 
-    // ---- @(gd_sample)/@(gd_step): the lane wiring, written by nobody ----
+    // ---- @(gd_sample)/@(gd_step): the lane wiring ----
     // The thunks hold the rawptr casts; `<snake>_lane_init` carries the input
     // size (from the package's tick input struct — resolve_sim pinned the
     // sample to it) and up to two world passes: @(gd_step) runs everywhere,
     // @(gd_step="authority") on the host alone. The generated net facade wraps
-    // lane_init + boot_lane for a conventional shell; custom shells may still
-    // call both directly. (A
-    // boot-routed authority step — s.step_boot — is not lane wiring; its
-    // `<snake>_step` is emitted below with the session-event dispatch.)
+    // lane_init + boot_lane for a conventional game class; custom game classes may still
+    // call both directly. (A boot-routed authority step, s.step_boot, is not
+    // lane wiring; its `<snake>_step` is emitted below with the session-event
+    // dispatch.)
     if len(s.input_classes) > 0 || s.step.proc_name != "" || (s.step_auth.proc_name != "" && !s.step_boot) {
         w(b, "// ---- @(gd_sample)/@(gd_step) lane wiring ----\n\n")
 
@@ -1940,7 +1940,7 @@ emit_registration :: proc(b: ^strings.Builder, s: ^Script) {
             "// sample, and up to two world passes (everywhere + authority) — all from\n" +
             "// the attributes. A single-input game registers one class; a game driving\n" +
             "// two entity kinds registers both. cfg tunes; zero = defaults. Each class\n" +
-            "// stamps its input TYPE so lane_input_of resolves by type, not size.\n" +
+            "// stamps its input type so lane_input_of resolves by type, not size.\n" +
             "%s_lane_init :: proc(self: ^%s, l: ^ksim.Lane, ses: ^ksess.Session, tag := ksim.SIM_TAG, cfg := ksim.Lane_Config{{}}) {{\n" +
             "\tksim.lane_init(l, ses, %s, tag, cfg)\n" +
             "\tksim.lane_set_sim(l, self, %s, %s, %s)\n",
@@ -1998,12 +1998,12 @@ emit_registration :: proc(b: ^strings.Builder, s: ^Script) {
 
         w(b, "}\n\n")
 
-        // ---- sim-routed @(gd_event): generated presentation doors ----------
-        // The author wrote `<event>_fx`; each door here
-        // is the bare `<event>` name the sim calls where it DISCOVERS the event.
-        // Every gate lives in the door, so the call site is role-free.
+        // ---- sim-routed @(gd_event): generated announce procedures ----------
+        // The author wrote `<event>_fx`; each generated procedure here
+        // is the bare `<event>` name the sim calls where it discovers the event.
+        // Every role check lives in the procedure, so the call site is role-free.
         if len(s.facts) > 0 {
-            w(b, "// ---- declared sim presentation events: the announce doors ----\n")
+            w(b, "// ---- declared sim presentation events: the announce procedures ----\n")
             w(b, "// Stable wire ids — an FNV-1a hash of each event's name, never a position:\n")
             w(b, "// reordering declarations can't renumber the wire.\n")
 
@@ -2015,15 +2015,15 @@ emit_registration :: proc(b: ^strings.Builder, s: ^Script) {
 
             for f in s.facts {
                 fmt.sbprintf(b, "// Announce %q — call it where the sim discovers the event (the world\n", f.name)
-                w(b, "// pass, or an authority-only hook). The door holds every gate: the\n")
+                w(b, "// pass, or an authority-only hook). The procedure holds every role check: the\n")
                 w(b, "// authority broadcasts to watching screens (they fire on the watch\n")
                 w(b, "// clock, beside the delayed avatar), the causer's live pass fires now\n")
                 w(b, "// (mine=true), a resim replay never re-fires, and screens with no part\n")
 
                 if f.anchor_index >= 0 {
-                    w(b, "// in it stay silent. Announced on a CORPSE (an anchor the game already\n")
+                    w(b, "// in it stay silent. Announced on a removed entity (an anchor the game already\n")
                     w(b, "// despawned/untracked) it shows nowhere — not on the wire, not here, not\n")
-                    w(b, "// later on a watcher: a fact meant to be seen is announced BEFORE the despawn.\n")
+                    w(b, "// later on a watcher: a fact meant to be seen is announced before the despawn.\n")
                 } else {
                     w(b, "// in it stay silent.\n")
                 }
@@ -2043,13 +2043,13 @@ emit_registration :: proc(b: ^strings.Builder, s: ^Script) {
                 w(b, "\tif b.lane == nil {return}\n\tl := b.lane\n")
 
                 if f.anchor_index >= 0 {
-                    // The corpse gate, FIRST: lane_fact skips the wire for an untracked
+                    // The removed-anchor check comes first: lane_fact skips the wire for an untracked
                     // anchor and fire_facts drops a filed fact whose anchor died, but the
                     // authority clause below would still present it on the host's own
                     // screen — the one place nobody else sees. Nowhere, consistently.
                     fmt.sbprintf(
                         b,
-                        "\tif !ksim.lane_tracks_entity(l, %s) {{\n\t\treturn // a corpse: already untracked — nobody is told, so nobody shows it (the host included)\n\t}}\n",
+                        "\tif !ksim.lane_tracks_entity(l, %s) {{\n\t\treturn // the anchor is already untracked — nobody is told, so nobody shows it (the host included)\n\t}}\n",
                         f.anchor_param,
                     )
                 }
@@ -2125,7 +2125,7 @@ emit_registration :: proc(b: ^strings.Builder, s: ^Script) {
 
                     w(b, ")\n\t\t}\n\t}\n")
                 } else if f.audience != "observers" {
-                    // Anchorless: the WORLD caused it — the authority's own live
+                    // Anchorless: the world caused it — the authority's own live
                     // simulation is the causer (mine=true on its screen alone);
                     // every client presents from the broadcast, on the watch clock.
                     w(b, "\tif ksim.lane_is_authority(l) && ksim.lane_live(l) {\n")
@@ -2246,12 +2246,12 @@ emit_registration :: proc(b: ^strings.Builder, s: ^Script) {
         }
     }
 
-    // ---- the BOOT-routed authority step (@(gd_step="authority"), no lane) ----
+    // ---- the boot-routed authority step (@(gd_step="authority"), no lane) ----
     // The coop game's fixed step: role gate, tick loop, and the same-frame edge
-    // pass in ONE generated proc — the call site is role-free (`<snake>_step(self,
+    // pass in one generated proc — the call site is role-free (`<snake>_step(self,
     // ticks)` with boot_pump's ticks, every peer; clients no-op). The edge pass
-    // runs HERE because the authored pass mutates after boot_pump's automatic
-    // one — a hook that MOVES something the next tick reads must not land a
+    // runs here because the authored pass mutates after boot_pump's automatic
+    // one — a hook that moves something the next tick reads must not land a
     // frame late (the pass is idempotent: everyone else pays a memcmp).
     if s.step_boot {
         fmt.sbprintf(
@@ -2281,12 +2281,12 @@ emit_registration :: proc(b: ^strings.Builder, s: ^Script) {
         )
     }
 
-    // ---- session-event dispatch: the declared hooks, switched by nobody ----
-    // One generated proc replaces the game shell's event-drain switch: each
+    // ---- session-event dispatch: the declared hooks ----
+    // One generated proc dispatches the session events: each
     // declared `<game>_<event>` hook fires wherever the event fires, and each
-    // `_then` hook fires on the AUTHORITY alone — the role gates live here,
-    // never in game code. Single-role events get their annotation enforced at
-    // dispatch too: a (client) event queued just BEFORE a takeover flipped
+    // `_then` hook fires on the authority alone; the role checks live here,
+    // not in game code. Single-role events get their annotation enforced at
+    // dispatch too: a (client) event queued just before a takeover flipped
     // is_host dies at the gate instead of re-running takeover code (the double
     // transport-death signal queues Ev_Succession twice in one batch — the gate
     // is what makes the second one harmless). Call it with boot_pump's events,
@@ -2319,12 +2319,11 @@ emit_registration :: proc(b: ^strings.Builder, s: ^Script) {
         }
 
         if has_born {
-            // THE BORN ARM, typed: Ev_Spawned means the fields are SET — resolve
-            // the entity through the census and hand it to its kind's `<t>_born`
-            // (the dress every game used to write as a type-switch in its
-            // untyped entity_spawned hook), then the embodied latch: an AVATAR
-            // kind of MINE was born — my spawn, my drop-in, my reconnect
-            // reclaiming its standing body. A declared untyped hook still runs,
+            // The typed born case: Ev_Spawned means the fields are set. Resolve
+            // the entity through the census and hand it to its kind's `<t>_born`,
+            // then the embodied latch: an avatar kind that belongs to this
+            // peer was born, whether from its own spawn, a drop-in or a
+            // reconnect reclaiming its existing body. A declared untyped hook still runs,
             // after the typed dispatch (merged below into this same arm).
             w(b, "\t\tcase ksess.Ev_Spawned:\n")
             emitted_switch := false
@@ -2492,8 +2491,8 @@ emit_registration :: proc(b: ^strings.Builder, s: ^Script) {
         }
 
         if has_succ {
-            // The migration drain: boot_pump only NOTED a succession; the
-            // mechanics run here, AFTER the game's hooks saw the old world.
+            // The migration step: boot_pump only noted a succession; the
+            // migration itself runs here, after the game's hooks saw the old world.
             fmt.sbprintf(b, "\tkboot.boot_migrate_pending(&self.%s)\n", s.boot_field)
         }
 
@@ -2501,10 +2500,10 @@ emit_registration :: proc(b: ^strings.Builder, s: ^Script) {
     }
 
     // ---- host migration: the declared hooks -> kboot.boot_migration's table ----
-    // The dance itself is the kit's (kit/boot/succession.odin): the successor
-    // announcement on Ev_Backup_Target, the takeover/reconnect fork, the
-    // census-driven wipe, the reconnect limits and latches. These thunks are
-    // the game's four seams.
+    // The migration sequence itself is the kit's (kit/boot/succession.odin): the successor
+    // announcement on Ev_Backup_Target, the choice between taking over and
+    // reconnecting, the census-driven wipe, the reconnect limits and latches.
+    // These thunks are the game's four hooks.
     if has_succ {
         w(b, "// ---- host migration (the `_backup`/`_took_over`/`_wiped`/`_migrating` hooks) ----\n\n")
 
@@ -2551,9 +2550,9 @@ emit_registration :: proc(b: ^strings.Builder, s: ^Script) {
         fmt.sbprintf(
             b,
             "// The migration hook table — the generated net facade installs it. A custom\n" +
-            "// shell passes it to kboot.boot_migration(&self.%s, self, %s_succ_hooks)\n" +
-            "// in ready, after boot_attach. Arms off the SESSION's backup\n" +
-            "// config; the hooks only supply bytes and words.\n",
+            "// game class passes it to kboot.boot_migration(&self.%s, self, %s_succ_hooks)\n" +
+            "// in ready, after boot_attach. Arms off the session's backup\n" +
+            "// config; the hooks only supply the saved bytes and the status text.\n",
             s.boot_field,
             snake,
         )
@@ -2580,12 +2579,12 @@ emit_registration :: proc(b: ^strings.Builder, s: ^Script) {
 
     // ---- entity kinds: `entity=Name:id` scene fields -> the kboot table ----
     // The tag on the exported PackedScene field is the whole factory
-    // declaration: TYPE consts (the wire ids games used to hand-keep), typed
+    // declaration: type constants (the wire ids), typed
     // rt.script_of thunks, typed spawn/free hook thunks, and one
     // kboot.Entity_Kind row per tag. kit/boot's boot_entities drives it.
     if len(s.entities) > 0 {
         w(b, "// ---- entity kinds (gd:\"...,entity=Name:id\" scene fields) ----\n\n")
-        w(b, "// The stable wire ids, named like the hand-kept consts they replace.\n")
+        w(b, "// The stable wire ids.\n")
 
         for e in s.entities {
             fmt.sbprintf(b, "%s_TYPE :: ksess.Entity_Type(%d)\n", strings.to_upper(entity_helper(e)), e.type_id)
@@ -2654,7 +2653,7 @@ emit_registration :: proc(b: ^strings.Builder, s: ^Script) {
         }
 
         fmt.sbprintf(b, "// The factory table — %s_entities(self, &self.boot) installs it (below); the raw\n", snake)
-        w(b, "// door is kboot.boot_entities(&self.boot, self, <table>[:], <events>).\n")
+        w(b, "// lower-level call is kboot.boot_entities(&self.boot, self, <table>[:], <events>).\n")
         fmt.sbprintf(b, "%s_entity_kinds := [?]kboot.Entity_Kind {{\n", snake)
 
         for e in s.entities {
@@ -2698,12 +2697,12 @@ emit_registration :: proc(b: ^strings.Builder, s: ^Script) {
 
         w(b, "}\n\n")
 
-        // The install wrapper: the table AND the game's event dispatcher, handed
-        // to boot in one typed call — the dispatcher is what lets the AUTHORITY's
+        // The install wrapper: the table and the game's event dispatcher, handed
+        // to boot in one typed call. The dispatcher is what lets the authority's
         // own spawns be born at the send (boot_born: `<game>_entity_spawned`
         // fires inside boot_spawn_send, not from the next pump's batch). A class
         // that declares no session-event hooks has no dispatcher to hand over;
-        // it passes nil and keeps the queue path (nothing to dress at born).
+        // it passes nil and keeps the queue path (nothing is set up at birth).
         has_events :=
             len(s.event_hooks) > 0 ||
             s.succ_backup != "" ||
@@ -2731,9 +2730,9 @@ emit_registration :: proc(b: ^strings.Builder, s: ^Script) {
         fmt.sbprintf(
             b,
             "// Install the generated entity factory on the boot. The generated net facade calls\n" +
-            "// this; a custom shell calls it in ready(), after boot_attach. The kind table plus\n" +
+            "// this; a custom game class calls it in ready(), after boot_attach. The kind table plus\n" +
             "// the class's event dispatcher means the authority's own\n" +
-            "// spawns are BORN AT THE SEND — `%s_entity_spawned` runs inside\n" +
+            "// spawns are born at the send: `%s_entity_spawned` runs inside\n" +
             "// kboot.boot_spawn_send, before it returns, never a frame later.\n" +
             "%s_entities :: proc(self: ^%s, b: ^kboot.Boot) {{\n" +
             "\tkboot.boot_entities(b, self, %s_entity_kinds[:], %s)\n" +
@@ -2745,9 +2744,9 @@ emit_registration :: proc(b: ^strings.Builder, s: ^Script) {
             has_events ? fmt.tprintf("_%s_events_thunk", snake) : "nil",
         )
 
-        // The typed census — the registry/boot ledgers queried back, so the
-        // hand-kept `map[Net_Id]^T` + owner + avatar_of mirrors become the
-        // exception (genuinely game-shaped bookkeeping), not the tax. A
+        // The typed census: queries over the registry and boot records, so a game
+        // needs no `map[Net_Id]^T`, owner or avatar_of copies of its own
+        // except for game-specific bookkeeping. A
         // hand-written proc of the same name suppresses that accessor
         // (resolve_census) and keeps its own meaning.
         for e in s.entities {
@@ -2908,14 +2907,14 @@ emit_registration :: proc(b: ^strings.Builder, s: ^Script) {
                     len(e.scenes) > 1 ? fmt.tprintf(", variant: %s = .Default", entity_variant_type(e)) : ""
                 variant_arg := len(e.scenes) > 1 ? ", ksess.Scene_Variant(variant)" : ""
 
-                // The typed spawn — the tag already knows the struct, so the
-                // TYPE const and the rawptr cast stop existing at spawn sites.
+                // The typed spawn: the tag already knows the struct, so spawn sites need
+                // neither the type constant nor a rawptr cast.
                 // Set the returned entity's fields, then boot_spawn_send(b, id).
                 if e.has_tick {
                     fmt.sbprintf(
                         b,
                         "// Typed spawn for %s (ticking: role-routed) — the host mints the real\n" +
-                        "// entity, a client a PREDICTED one flying this instant (a fired\n" +
+                        "// entity, a client a predicted one flying this instant (a fired\n" +
                         "// projectile; the authority's spawn rekeys it). Set the spawn fields,\n" +
                         "// then kboot.boot_spawn_send(b, id).\n" +
                         "%s_spawn :: proc(b: ^kboot.Boot, owner := knet.PLAYER_ID_INVALID%s) -> (^%s, knet.Net_Id) {{\n" +
@@ -2959,10 +2958,10 @@ emit_registration :: proc(b: ^strings.Builder, s: ^Script) {
     emit_default_flow(b, s, cls, snake)
 
     // ---- generated game-network facade ----------------------------------
-    // A conventional shell has one direct Boot, Session, and Comms field; a
+    // A conventional game class has one direct Boot, Session, and Comms field; a
     // lane owner has one Lane too. Keep those public (games legitimately read
     // them), but make their routine lifecycle one call. The raw boot/session/
-    // lane doors remain available when a game needs custom frame ordering.
+    // lane procedures remain available when a game needs custom frame ordering.
     if s.net_attach || s.net_pump || s.net_frame || s.net_detach {
         w(b, "// ---- game-network facade: one attach, one frame pump, one detach ----\n\n")
         net_attach_name := net_facade_name(snake, "attach")
@@ -3152,8 +3151,8 @@ emit_registration :: proc(b: ^strings.Builder, s: ^Script) {
     // Generated test probes — the driver's window into replicated state
     // (resolve_probes): probe_<kind>_<field>(id) with 0 = mine, plus
     // probe_<kind>_count() / probe_my_<kind>(). Registered @(gd_method)s, so
-    // driver.gd reads what this peer SEES with no hand-written queries file;
-    // a hand-written proc wearing a probe's name suppressed it upstream.
+    // driver.gd reads what this peer sees with no hand-written queries file;
+    // a hand-written proc with a probe's name suppresses the generated one.
     if len(s.probes) > 0 {
         w(b, "// ---- generated test probes (the test driver's replicated-state window) ----\n\n")
 
@@ -3290,7 +3289,7 @@ emit_registration :: proc(b: ^strings.Builder, s: ^Script) {
 
     strings.write_string(&lc_lit, "}")
 
-    // @(init) registration. rt.register_class walks the struct's TYPE INFO (field
+    // @(init) registration. rt.register_class walks the struct's type info (field
     // offsets/sizes/types + the gd:"..." tags) to build the Export/Onready tables at
     // startup; Class_Info carries only what reflection cannot see.
     fmt.sbprintf(b, "@(init)\n_register_%s :: proc \"contextless\" () {{\n", snake)

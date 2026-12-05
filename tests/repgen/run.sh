@@ -2389,7 +2389,7 @@ if [ "$SHF2_RC" -eq 0 ]; then
 	echo "REPGEN_FAIL: a predict-free block on the play/sim shelf was accepted"
 	exit 1
 fi
-if ! echo "$SHF2_OUT" | grep -q "timeline-free and coop blocks live on godot:play"; then
+if ! echo "$SHF2_OUT" | grep -q "blocks without them belong in godot:play"; then
 	echo "REPGEN_FAIL: scriptgen error doesn't point the flat block back at play:"
 	echo "$SHF2_OUT" | tail -3
 	exit 1

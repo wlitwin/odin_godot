@@ -1,13 +1,12 @@
 package gd_decl
 
-// decl — THE DECLARATION SCHEMA: the vocabulary of the `gd:"…"` tag language
-// and its `@(gd_*)` attributes, written down ONCE, in the one place both
-// halves of the toolchain can import.
+// decl — the declaration schema: the vocabulary of the `gd:"…"` tag language
+// and its `@(gd_*)` attributes, written down once, in the one place that both
+// scriptgen and the runtime can import.
 //
-// WHY THIS PACKAGE EXISTS. The language's vocabulary used to live as
-// open-coded per-context if-chains in four or five files that had to agree by
-// discipline, and every one of them was a real sync surface with a real bug
-// history:
+// Why this package exists: the language's vocabulary would otherwise be
+// open-coded in per-context if-chains in four or five files that must agree.
+// Those places are:
 //
 //   * scriptgen/parse.odin's tag dispatch — the reader.
 //   * runtime/register_class.odin's walk_field skip list — the reflector.
@@ -61,8 +60,8 @@ Slot :: enum u8 {
 // WHO consumes the token — the fact the runtime's skip list is a projection
 // of. A Scriptgen token is fully handled at build time (it became a descriptor
 // table, a backup codec, a profile install); the runtime must therefore SKIP
-// it rather than report it as unknown. `entity=` is the one token BOTH halves
-// act on — scriptgen builds the factory table from it, and the runtime still
+// it rather than report it as unknown. `entity=` is the one token that both
+// scriptgen and the runtime act on — scriptgen builds the factory table from it, and the runtime still
 // owes the Inspector the PackedScene slot the author no longer spells out — so
 // it is Reflect, and walk_field synthesizes the export it implies.
 //
@@ -75,7 +74,7 @@ Slot :: enum u8 {
 // fields would false-positive on the foreign-package bundle types nested fields
 // usually carry, which the runtime's typeid check resolves and scriptgen's
 // cannot.) A Scriptgen token has no such fallback, so scriptgen type-checks it
-// at EVERY depth. See the seam note in scriptgen/parse.odin's Tagged_Field.
+// at every depth. See the note on type checks in scriptgen/parse.odin.
 Home :: enum u8 {
     Reflect, // the runtime's reflection registrar acts on it (and type-checks it, at any depth)
     Scriptgen, // consumed entirely at build time; nothing to reflect — scriptgen type-checks it
@@ -87,19 +86,18 @@ Field_Token :: struct {
     slot:        Slot,
     home:        Home,
     // Its shape folds into NET_FINGERPRINT, so a build that disagrees about it
-    // is refused at the JOIN door rather than misparsing packets. This column
-    // is what makes "a declaration that crosses the wire but not the version
-    // door" a thing you can SEE instead of a thing you discover in the field.
+    // is refused when it joins rather than misparsing packets. This column
+    // makes a declaration that crosses the wire but is not part of the version
+    // check visible, instead of something discovered in the field.
     //
     // It is checked, not merely written down: scriptgen's FINGERPRINT_CONTRIB
     // carries one row per token naming the line net_fingerprint writes for it,
     // and refuses the build if a row and this column disagree, or if a token
     // this column claims is declared by the corpus and left no trace in the
-    // hashed string. That check found the column's first lie on the day it was
-    // added — `backup` shipped as true and was never serialized. FALSE is right:
-    // a backup is guarded by the codec's own fnv1a32 format stamp at the LOAD
-    // door, and refusing a JOIN over save-file shape would ground two peers
-    // whose saves were never going to meet. The general rule the row follows:
+    // hashed string. For example, `backup` is false: a backup is guarded by the
+    // codec's own fnv1a32 format stamp when it is loaded, and refusing a join
+    // over save-file shape would block two peers whose saves were never going
+    // to meet. The general rule the row follows:
     // true iff the declaration's shape must match across a SOCKET, not merely
     // across a file.
     fingerprint: bool,
@@ -299,10 +297,10 @@ field_expected :: proc(allocator := context.allocator) -> string {
     return strings.to_string(b)
 }
 
-// PROJECTION — the wrong-namespace sniff: is this payload UNMISTAKABLY ours?
+// The wrong-namespace check: is this payload clearly ours?
 // `gs:"replicate"` contains no "gd:" at all and would silently not replicate,
 // so a tag whose first token is one of ours is flagged whatever namespace it
-// wears.
+// uses.
 field_token_shaped :: proc(tok: string) -> bool {
     _, ok := field_token(tok)
     return ok
@@ -320,12 +318,9 @@ field_token_shaped :: proc(tok: string) -> bool {
 // table it consults for the context question — may this token appear here — the
 // answer decided in data rather than re-derived in two places.
 //
-// A THIRD site, "block-proc", appears in this schema's earliest sketch. It is
-// deliberately absent, and its absence is the decision this column closes: it is
-// not a field site at all but the @(gd_command)/@(gd_method)/@(gd_tick) HOISTING
-// that a composed block performs, whose verb ("hoist") has no field-tag meaning.
-// Fields and procs are two dispatches; this is the field one. Named here so the
-// sketch's missing column reads as a ruling, not an oversight.
+// There is no third site for block procs: hoisting a composed block's
+// @(gd_command)/@(gd_method)/@(gd_tick) procs is not a field site at all.
+// Fields and procs are two dispatches; this is the field one.
 Field_Site :: enum u8 {
     Top_Level, // a field of the script struct itself
     Nested, // a field reached through a `using`/embedded block
@@ -357,8 +352,8 @@ Field_Policy :: struct {
 // THE TABLE. One row per (FIELD_TOKENS token x Field_Site); scriptgen's
 // check_field_policy refuses to generate if a token is missing a row at either
 // site, or a Refuse row has no reason, or a non-Refuse row carries one — the
-// mechanism that keeps this honest, the way FINGERPRINT_CONTRIB keeps the
-// fingerprint column honest. A new token added above without two rows here fails
+// check that keeps this table complete, as FINGERPRINT_CONTRIB does for the
+// fingerprint column. A new token added above without two rows here fails
 // the build, naming itself.
 FIELD_POLICY :: []Field_Policy {
     // The three lanes and backup: a networked or host-local field means the same
@@ -520,10 +515,9 @@ export_spec :: proc(name: string) -> (Export_Spec, bool) {
 // stream_hz=30,group=Spawns`). scriptgen CONSUMES them (onto the generated
 // kboot.Entity_Kind row); the runtime, which synthesizes the export the
 // declaration implies and walks its trailing specs, must SKIP them rather
-// than report an unknown export spec — this table is what both halves read,
-// so a new knob is one row, not a scriptgen string and a runtime string that
-// drift. (The registration error the first draft logged — "unknown export
-// spec `avatar`" — is the failure mode this row prevents.)
+// than report an unknown export spec — this table is what both scriptgen and
+// the runtime read, so a new knob is one row, not a scriptgen string and a
+// runtime string that can drift.
 Entity_Spec :: struct {
     name:  string,
     bare:  bool, // legal as a bare token
@@ -581,18 +575,19 @@ export_specs_list :: proc(allocator := context.allocator) -> string {
 
 // An attribute's family, which is what the exclusivity rules are written in
 // terms of: a proc may carry at most ONE kit primary, and a kit primary never
-// shares a proc with a method-family attribute (the kit verbs never join the
+// shares a proc with a method-family attribute (kit commands never join the
 // engine's method tables).
 //
-// THE LINE BETWEEN Kit_Primary AND Hook: a PRIMARY makes a declaration —
-// something downstream is generated FROM it (a verb's wrapper, a tick's thunk,
-// an event's announce door and its wire id). A HOOK is a proc the game writes
-// and generated code calls; it pairs with a declaration made elsewhere and
-// generates nothing. The name says which declaration, the attribute says only
-// that pairing is INTENDED. `gd_event` generates a door and claims a wire id;
-// `gd_hook` is the one member of Hook, and pairing with nothing is its error.
+// The line between Kit_Primary and Hook: a primary makes a declaration —
+// something downstream is generated from it (a command's wrapper, a tick's
+// thunk, an event's announce procedure and its wire id). A hook is a proc the
+// game writes and generated code calls; it pairs with a declaration made
+// elsewhere and generates nothing. The name says which declaration, the
+// attribute says only that pairing is intended. `gd_event` generates an
+// announce procedure and claims a wire id; `gd_hook` is the one member of Hook,
+// and pairing with nothing is its error.
 Attr_Family :: enum u8 {
-    Kit_Primary, // the toolkit verbs: the proc IS a command / tick / sample / step / fact door
+    Kit_Primary, // the proc is a command / tick / sample / step / event announce procedure
     Kit_Declaration, // a toolkit type declaration (currently @(gd_input) on an input struct)
     Method, // engine-facing: it joins a method, rpc, or signal table
     Hook, // it pairs with a declaration made elsewhere
@@ -645,12 +640,12 @@ attr :: proc(name: string) -> (Attr, bool) {
 //
 // THE NAMESPACES, and why each is what it is:
 //
-//   wire_id16   command verbs and world-pass facts. Folded to u16 because it
+//   wire_id16   commands and world-pass facts. Folded to u16 because it
 //               rides every packet. Reordering or adding declarations can no
 //               longer renumber the protocol; a version-skewed peer's unknown
 //               id MISSES the receiver's lookup and rejects cleanly instead of
-//               dispatching to whatever now lives at that position. A RENAMED
-//               verb is a new id on purpose: it IS a different verb. Commands
+//               dispatching to whatever now lives at that position. A renamed
+//               command is a new id on purpose: it is a different command. Commands
 //               and facts share the arithmetic but NOT the space — each gets
 //               its own collision check, because they are looked up in
 //               different tables.
@@ -698,7 +693,7 @@ fnv1a32 :: proc(s: string) -> u32 {
     return fnv1a32_acc(FNV32_OFFSET, s)
 }
 
-// The wire id a verb or fact is known by: FNV-1a of its name, xor-folded to
+// The wire id a command or fact is known by: FNV-1a of its name, xor-folded to
 // u16 (see the namespace note above).
 wire_id16 :: proc(name: string) -> u16 {
     h := fnv1a32(name)

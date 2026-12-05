@@ -54,10 +54,10 @@ path_3d :: proc(node: gd.Node, from, to: [3]f32, allocator := context.allocator)
 path_2d_on :: proc(nav_map: gd.Rid, from, to: [3]f32, allocator := context.allocator) -> [][3]f32
 path_3d_on :: proc(nav_map: gd.Rid, from, to: [3]f32, allocator := context.allocator) -> [][3]f32
 
-// Return the next waypoint. `idx` is the follower's cursor
-// (start it at 0 per fresh path): waypoints within `reach` are consumed and
-// never re-targeted — a stateless nearest-scan would walk you backwards to
-// points you already passed. ok=false = the path is done (or empty).
+// The waypoint to walk toward right now. `idx` is the follower's cursor (start it
+// at 0 for each new path): waypoints within `reach` are consumed and never targeted
+// again, because a stateless nearest-point scan would walk you backwards to points
+// you already passed. ok=false means the path is finished (or empty).
 next_point :: proc "contextless" (path: [][3]f32, idx: ^int, pos: [3]f32, reach: f32) -> (goal: [3]f32, ok: bool)
 ```
 

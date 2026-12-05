@@ -5,7 +5,7 @@ package godot
 // RPC method names and addresses may be any Odin string (see the STRINGS note in
 // Ergonomics.odin).
 //
-// These collapse the host/join + peer-id + sender-id dance into a few readable lines so P2P
+// These collapse the host/join, peer-id and sender-id handling into a few readable lines so P2P
 // co-op netcode reads like:
 //
 //     if is_host { gd.host(self.owner, 7777) } else { gd.join(self.owner, "127.0.0.1", 7777) }

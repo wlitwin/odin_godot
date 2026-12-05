@@ -6,7 +6,7 @@ package godot
 //
 // These wrap the ProjectSettings singleton (`singleton_project_settings()`) plus the
 // generated `project_settings_*` procs, building the String + Variant for you so a
-// project setting can be read/written by name without the raw Variant + singleton dance:
+// project setting can be read/written by name without the raw Variant and singleton calls:
 //
 //     gd.set_setting_int("game/lives", 3)
 //     lives := gd.get_setting_int("game/lives")

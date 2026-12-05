@@ -153,7 +153,7 @@ debug_capture_odin_stack :: proc(skip := 0) -> godot.Array {
         }
     }
 
-    // Honest integration probe: when ODIN_DEBUG_STACK_DUMP=1, echo the captured Odin
+    // Integration probe on real output: when ODIN_DEBUG_STACK_DUMP=1, echo the captured Odin
     // frames to stderr so a test can observe WHETHER (and when) the engine actually calls
     // `_debug_get_current_stack_info`. No-op in normal runs.
     if _, dump := os.lookup_env("ODIN_DEBUG_STACK_DUMP", context.allocator); dump {

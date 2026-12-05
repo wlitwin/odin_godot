@@ -1693,7 +1693,7 @@ lane_auto_tick_drives_entities :: proc(t: ^testing.T) {
         }
     }
 
-    // Same weather as the converge acid: an intent flip inside an input
+    // Same conditions as the convergence-through-loss test: an intent flip inside an input
     // blackout, then a frozen world — auto-ticked entities must reconcile
     // and converge exactly like step-proc-driven ones (resim runs the same
     // run_tick path).

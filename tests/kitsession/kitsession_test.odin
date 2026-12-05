@@ -484,7 +484,7 @@ rename_on_rejoin :: proc(t: ^testing.T) {
 
 // ---- the replicated world through the session ---------------------------------
 //
-// The session owns registry + command ctx + ticker (the acid test's node,
+// The session owns registry + command ctx + ticker (the three-peer test's node,
 // promoted). One fixture entity exercises the whole loop: host deltas,
 // predicted commands with confirm/reject events, owner streams, clock pings.
 
@@ -1459,7 +1459,7 @@ stats_declare_accumulate_replicate :: proc(t: ^testing.T) {
     testing.expect_value(t, ksess.session_stat_column(&host.s, "kills"), kills) // idempotent
     testing.expect_value(t, kills, ksess.Stat_Col(2)) // handles are 1-based; handle 1 is always ping
     // Reading a player with no row yet (nil/missing map entry) is all zeros —
-    // the acid test's crash reporter caught a compiler fault on the plain index.
+    // the three-peer test's crash reporter caught a compiler fault on the plain index.
     testing.expect_value(t, ksess.session_stat(&host.s, alice.s.me, kills), i64(0))
 
     ksess.session_start_replicating(&host.s)

@@ -48,7 +48,7 @@ rendezvous_hub_destroy :: proc(r: ^Rendezvous_Hub) {
     r^ = {}
 }
 
-// Trusted room lifecycle seam: drop the cached service pointer before the hub
+// Trusted room lifecycle hook: drop the cached service pointer before the hub
 // archives/frees its room. A connected physical peer prevents reclamation.
 rendezvous_hub_release_idle_slot :: proc(r: ^Rendezvous_Hub, slot: int) -> bool {
     if !r.ready || slot < 0 || slot >= len(r.rooms) {

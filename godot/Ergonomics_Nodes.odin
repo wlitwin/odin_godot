@@ -226,7 +226,7 @@ nodes_in_group_within :: proc(
 
 // ---- SceneTree one-liners ----
 //
-// The `tree := gd.get_tree(owner); if tree != nil { one call }` dance, collapsed — 18
+// The `tree := gd.get_tree(owner); if tree != nil { one call }` pattern, collapsed — 18
 // sites across the examples wrapped exactly one SceneTree method each. All are nil-safe
 // no-ops when `node` is not in a tree.
 

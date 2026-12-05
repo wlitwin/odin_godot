@@ -240,7 +240,7 @@ request :: proc(r: ^Room, q: p.Request) -> (p.Grant, p.Ticket, p.Error) {
     return {}, {}, .Invalid
 }
 
-// Filter before the ordinary MAC/nonce/frontier verifier. No authority verb or
+// Filter before the ordinary MAC/nonce/frontier verifier. No authority command or
 // optional authority extension is reachable, even with valid creator credentials.
 control_receive :: proc(r: ^Room, from: tr.Peer_Id, bytes: []u8) -> bool {
     if usable(r) != .None {

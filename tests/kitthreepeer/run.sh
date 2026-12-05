@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ----------------------------------------------------------------------------
-# THE PHASE-0 ACID TEST — a new multiplayer entity in ~15 lines, zero role
-# branches, correct from ALL THREE perspectives under injected latency.
+# Three-peer Kit session test: a new multiplayer entity in ~15 lines, zero role
+# branches, correct from all three perspectives under injected latency.
 #
 # Launches THREE headless Godot processes over ENet localhost:
 #   server    the authority: spawns the Orb, join-snapshots both clients,
@@ -27,22 +27,22 @@
 # generated `orb_strike_cmd` call. session.odin is the generic wiring that
 # graduates into kit/session in phase 1.
 #
-# Prints KITACID_OK. Run inside the Nix dev shell:
-#   nix develop --command bash -c 'bash tests/kitacid/run.sh'
+# Prints KITTHREEPEER_OK. Run inside the Nix dev shell:
+#   nix develop --command bash -c 'bash tests/kitthreepeer/run.sh'
 # ----------------------------------------------------------------------------
 set -uo pipefail
 
 ROOT="${ODIN_GODOT_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}"
 source "$ROOT/tests/platform.sh"
-PROJ="$ROOT/tests/kitacid"
+PROJ="$ROOT/tests/kitthreepeer"
 LOGDIR="$PROJ/.runlogs"
 mkdir -p "$LOGDIR"
 
 LATENCY_MS="${LATENCY_MS:-100}"
 
 # A failed build MUST fail the test — without this the peers launch against a
-# stale dll and the whole acid silently proves yesterday's binary.
-bash "$ROOT/build/build_scripts.sh" "$PROJ" || { echo "KITACID_FAIL (scripts build)"; exit 1; }
+# stale dll and the whole test silently proves yesterday's binary.
+bash "$ROOT/build/build_scripts.sh" "$PROJ" || { echo "KITTHREEPEER_FAIL (scripts build)"; exit 1; }
 export ODIN_SCRIPTS_DLL="$PROJ/bin/libodinscripts.${ODIN_GODOT_TEST_LIB_EXT}"
 
 GODOT="$GODOT" ODIN_GODOT_ROOT="$ROOT" bash "$ROOT/build/import_project.sh" "$PROJ" || exit 1
@@ -50,7 +50,7 @@ GODOT="$GODOT" ODIN_GODOT_ROOT="$ROOT" bash "$ROOT/build/import_project.sh" "$PR
 launch_peer() {
 	local role="$1" log="$2" port="$3"
 	ROLE="$role" PORT="$port" LATENCY_MS="$LATENCY_MS" \
-		"$GODOT" --headless --path "$PROJ" --script acid_peer.gd \
+		"$GODOT" --headless --path "$PROJ" --script three_peer_driver.gd \
 		>"$log" 2>&1 &
 	echo $!
 }
@@ -78,7 +78,7 @@ attempt() {
 	local sp; sp=$(launch_peer server "$slog" "$port")
 	local i=0
 	while ((i < 50)); do
-		grep -q "ACID_HOST_OK" "$slog" && break
+		grep -q "THREEPEER_HOST_OK" "$slog" && break
 		if grep -q "HOST_FAIL" "$slog"; then
 			kill "$sp" 2>/dev/null; wait "$sp" 2>/dev/null
 			echo "  port $port: HOST_FAIL (bind), retrying"
@@ -96,102 +96,102 @@ attempt() {
 
 	local ok=1
 	# ---- server: session seating + authoritative execution ----
-	grep -q "ACID_HOST_OK" "$slog" || { echo "  FAIL: host never came up"; ok=0; }
-	[[ "$(grep -c "ACID_PLAYER name=" "$slog")" == "2" ]] \
+	grep -q "THREEPEER_HOST_OK" "$slog" || { echo "  FAIL: host never came up"; ok=0; }
+	[[ "$(grep -c "THREEPEER_PLAYER name=" "$slog")" == "2" ]] \
 		|| { echo "  FAIL: host did not seat exactly 2 players"; ok=0; }
-	grep -q "ACID_PLAYER name=owner rejoin=false" "$slog" \
+	grep -q "THREEPEER_PLAYER name=owner rejoin=false" "$slog" \
 		|| { echo "  FAIL: the owner never joined the session"; ok=0; }
-	grep -q "ACID_PLAYER name=observer rejoin=false" "$slog" \
+	grep -q "THREEPEER_PLAYER name=observer rejoin=false" "$slog" \
 		|| { echo "  FAIL: the observer never joined the session"; ok=0; }
-	grep -qF "ACID_WORLD id=1 seated=3" "$slog" \
+	grep -qF "THREEPEER_WORLD id=1 seated=3" "$slog" \
 		|| { echo "  FAIL: world did not go live with 3 seated players"; ok=0; }
-	grep -qF "ACID_EXEC ok=true hp=92 st=6" "$slog" \
+	grep -qF "THREEPEER_EXEC ok=true hp=92 st=6" "$slog" \
 		|| { echo "  FAIL: host never executed strike 1"; ok=0; }
-	grep -qF "ACID_EXEC ok=true hp=84 st=2" "$slog" \
+	grep -qF "THREEPEER_EXEC ok=true hp=84 st=2" "$slog" \
 		|| { echo "  FAIL: host never executed strike 2"; ok=0; }
-	grep -qF "ACID_EXEC ok=false hp=84 st=2" "$slog" \
+	grep -qF "THREEPEER_EXEC ok=false hp=84 st=2" "$slog" \
 		|| { echo "  FAIL: host never rejected the empty-stamina strike (state must be untouched)"; ok=0; }
-	grep -qF "ACID_THEN cost=4 dealt=8 hp=92 by_ok=true" "$slog" \
+	grep -qF "THREEPEER_THEN cost=4 dealt=8 hp=92 by_ok=true" "$slog" \
 		|| { echo "  FAIL: strike 1's consequence did not fire on the authority (issuer + wire args + payload)"; ok=0; }
-	grep -qF "ACID_THEN cost=4 dealt=8 hp=84 by_ok=true" "$slog" \
+	grep -qF "THREEPEER_THEN cost=4 dealt=8 hp=84 by_ok=true" "$slog" \
 		|| { echo "  FAIL: strike 2's consequence did not fire on the authority"; ok=0; }
-	[[ "$(grep -c "ACID_THEN" "$slog")" == "2" ]] \
+	[[ "$(grep -c "THREEPEER_THEN" "$slog")" == "2" ]] \
 		|| { echo "  FAIL: the consequence must fire EXACTLY twice — never for the rejected strike or a retransmit"; ok=0; }
-	grep -qF "ACID_STREAM ok=true" "$slog" \
+	grep -qF "THREEPEER_STREAM ok=true" "$slog" \
 		|| { echo "  FAIL: the HOST did not verify smooth sampled motion (it is a remote for owner streams)"; ok=0; }
-	grep -qF "ACID_PING ok=true" "$slog" \
+	grep -qF "THREEPEER_PING ok=true" "$slog" \
 		|| { echo "  FAIL: the auto-fed ping stat never reflected the injected latency"; ok=0; }
 	grep -q "SERVER_DONE" "$slog" || { echo "  FAIL: server did not finish cleanly"; ok=0; }
 
 	# ---- owner: seated + optimistic prediction + confirm/reject round trips ----
-	grep -q "ACID_SEATED me=" "$wlog" || { echo "  FAIL: owner was never welcomed"; ok=0; }
-	grep -qF "ACID_SPAWN ok=true id=1 mine=true hp=100 st=10" "$wlog" \
+	grep -q "THREEPEER_SEATED me=" "$wlog" || { echo "  FAIL: owner was never welcomed"; ok=0; }
+	grep -qF "THREEPEER_SPAWN ok=true id=1 mine=true hp=100 st=10" "$wlog" \
 		|| { echo "  FAIL: owner join snapshot (with ownership) not verified"; ok=0; }
-	grep -qF "ACID_ISSUE n=1 predicted=Predicted hp=92 st=6 pending=1" "$wlog" \
+	grep -qF "THREEPEER_ISSUE n=1 predicted=Predicted hp=92 st=6 pending=1" "$wlog" \
 		|| { echo "  FAIL: strike 1 was not predicted instantly"; ok=0; }
-	grep -qF "ACID_CONFIRM n=1 ok=true hp=92 st=6 pending=0 lat_ok=true" "$wlog" \
+	grep -qF "THREEPEER_CONFIRM n=1 ok=true hp=92 st=6 pending=0 lat_ok=true" "$wlog" \
 		|| { echo "  FAIL: confirm 1 wrong (or beat the injected latency)"; ok=0; }
-	grep -qF "ACID_ISSUE n=2 predicted=Predicted hp=84 st=2 pending=1" "$wlog" \
+	grep -qF "THREEPEER_ISSUE n=2 predicted=Predicted hp=84 st=2 pending=1" "$wlog" \
 		|| { echo "  FAIL: strike 2 was not predicted instantly"; ok=0; }
-	grep -qF "ACID_CONFIRM n=2 ok=true hp=84 st=2 pending=0 lat_ok=true" "$wlog" \
+	grep -qF "THREEPEER_CONFIRM n=2 ok=true hp=84 st=2 pending=0 lat_ok=true" "$wlog" \
 		|| { echo "  FAIL: confirm 2 wrong (or beat the injected latency)"; ok=0; }
-	grep -qF "ACID_ISSUE n=3 predicted=Rejected hp=84 st=2 pending=0" "$wlog" \
+	grep -qF "THREEPEER_ISSUE n=3 predicted=Rejected hp=84 st=2 pending=0" "$wlog" \
 		|| { echo "  FAIL: empty-stamina strike must locally reject + revert (and still send)"; ok=0; }
-	grep -qF "ACID_REJECT n=3 ok=true hp=84 st=2 pending=0" "$wlog" \
+	grep -qF "THREEPEER_REJECT n=3 ok=true hp=84 st=2 pending=0" "$wlog" \
 		|| { echo "  FAIL: host reject + truth did not settle the owner"; ok=0; }
-	grep -qF "ACID_CLOCK ok=true" "$wlog" \
+	grep -qF "THREEPEER_CLOCK ok=true" "$wlog" \
 		|| { echo "  FAIL: owner clock sync did not measure the injected RTT"; ok=0; }
-	grep -q "ACID_MOVING" "$wlog" || { echo "  FAIL: owner never started streaming motion"; ok=0; }
-	grep -qF "ACID_STATS strikes=2 ping_ok=true" "$wlog" \
+	grep -q "THREEPEER_MOVING" "$wlog" || { echo "  FAIL: owner never started streaming motion"; ok=0; }
+	grep -qF "THREEPEER_STATS strikes=2 ping_ok=true" "$wlog" \
 		|| { echo "  FAIL: owner scoreboard (strikes + measured ping) not verified"; ok=0; }
-	grep -q "ACID_STREAM" "$wlog" \
+	grep -q "THREEPEER_STREAM" "$wlog" \
 		&& { echo "  FAIL: the owner sampled its own stream (it is authoritative for it)"; ok=0; }
-	grep -q "ACID_THEN" "$wlog" \
+	grep -q "THREEPEER_THEN" "$wlog" \
 		&& { echo "  FAIL: a PREDICTED strike fired its consequence on the issuing client"; ok=0; }
 	grep -q "OWNER_DONE" "$wlog" || { echo "  FAIL: owner did not finish cleanly"; ok=0; }
 
 	# ---- observer: converges with ZERO role-specific code ----
-	grep -q "ACID_SEATED me=" "$olog" || { echo "  FAIL: observer was never welcomed"; ok=0; }
-	grep -qF "ACID_SPAWN ok=true id=1 mine=false hp=100 st=10" "$olog" \
+	grep -q "THREEPEER_SEATED me=" "$olog" || { echo "  FAIL: observer was never welcomed"; ok=0; }
+	grep -qF "THREEPEER_SPAWN ok=true id=1 mine=false hp=100 st=10" "$olog" \
 		|| { echo "  FAIL: observer join snapshot (with ownership) not verified"; ok=0; }
-	grep -qF "ACID_DELTA ok=true n=1 hp=92 st=6" "$olog" \
+	grep -qF "THREEPEER_DELTA ok=true n=1 hp=92 st=6" "$olog" \
 		|| { echo "  FAIL: observer never saw strike 1's delta batch"; ok=0; }
-	grep -qF "ACID_DELTA ok=true n=1 hp=84 st=2" "$olog" \
+	grep -qF "THREEPEER_DELTA ok=true n=1 hp=84 st=2" "$olog" \
 		|| { echo "  FAIL: observer never saw strike 2's delta batch"; ok=0; }
-	[[ "$(grep -c "ACID_DELTA" "$olog")" == "2" ]] \
+	[[ "$(grep -c "THREEPEER_DELTA" "$olog")" == "2" ]] \
 		|| { echo "  FAIL: observer saw extra delta batches — streamed fields must never dirty host deltas"; ok=0; }
-	grep -qF "ACID_STREAM ok=true" "$olog" \
+	grep -qF "THREEPEER_STREAM ok=true" "$olog" \
 		|| { echo "  FAIL: observer did not verify smooth sampled motion"; ok=0; }
-	grep -qF "ACID_CLOCK ok=true" "$olog" \
+	grep -qF "THREEPEER_CLOCK ok=true" "$olog" \
 		|| { echo "  FAIL: observer clock sync did not measure the injected RTT"; ok=0; }
-	grep -qF "ACID_STATS strikes=2 ping_ok=true" "$olog" \
+	grep -qF "THREEPEER_STATS strikes=2 ping_ok=true" "$olog" \
 		|| { echo "  FAIL: observer scoreboard (strikes + measured ping) not verified"; ok=0; }
-	grep -q "ACID_ISSUE" "$olog" \
+	grep -q "THREEPEER_ISSUE" "$olog" \
 		&& { echo "  FAIL: the observer issued a command?!"; ok=0; }
-	grep -q "ACID_THEN" "$olog" \
+	grep -q "THREEPEER_THEN" "$olog" \
 		&& { echo "  FAIL: the observer fired a consequence?!"; ok=0; }
 	grep -q "OBSERVER_DONE" "$olog" || { echo "  FAIL: observer did not finish cleanly"; ok=0; }
 
 	# ---- backup hosting: exactly ONE client holds the re-hostable snapshot ----
 	# A graceful departure legitimately selects a replacement holder. Check
 	# one recipient while both clients are present; keep all later raw receipts.
-	local nbackup=$(awk '/ACID_PLAYER_LEFT/{exit} /ACID_BACKUP bytes=/{n++} END{print (n>0 ? 1 : 0)}' "$wlog")
-	local obackup=$(awk '/ACID_PLAYER_LEFT/{exit} /ACID_BACKUP bytes=/{n++} END{print (n>0 ? 1 : 0)}' "$olog")
+	local nbackup=$(awk '/THREEPEER_PLAYER_LEFT/{exit} /THREEPEER_BACKUP bytes=/{n++} END{print (n>0 ? 1 : 0)}' "$wlog")
+	local obackup=$(awk '/THREEPEER_PLAYER_LEFT/{exit} /THREEPEER_BACKUP bytes=/{n++} END{print (n>0 ? 1 : 0)}' "$olog")
 	[[ $((nbackup + obackup)) == 1 ]] \
 		|| { echo "  FAIL: expected exactly one designated backup client (owner=$nbackup observer=$obackup)"; ok=0; }
 
 	# ---- nothing lost, nothing torn, anywhere ----
-	if grep -q "ACID_EXPIRED\|ACID_ERR\|ACID_CLOCK ok=false" "$slog" "$wlog" "$olog"; then
+	if grep -q "THREEPEER_EXPIRED\|THREEPEER_ERR\|THREEPEER_CLOCK ok=false" "$slog" "$wlog" "$olog"; then
 		echo "  FAIL: expiry/error/clock-failure sentinel present:"
-		grep -n "ACID_EXPIRED\|ACID_ERR\|ACID_CLOCK ok=false" "$slog" "$wlog" "$olog" | sed 's/^/    /'
+		grep -n "THREEPEER_EXPIRED\|THREEPEER_ERR\|THREEPEER_CLOCK ok=false" "$slog" "$wlog" "$olog" | sed 's/^/    /'
 		ok=0
 	fi
 
 	if ((ok == 1)); then
 		echo "  PASS on port $port (latency ${LATENCY_MS}ms each way)"
-		echo "  --- server ---"; grep -E "ACID_|SERVER_DONE" "$slog" | sed 's/^/    /'
-		echo "  --- owner ---"; grep -E "ACID_|OWNER_DONE" "$wlog" | sed 's/^/    /'
-		echo "  --- observer ---"; grep -E "ACID_|OBSERVER_DONE" "$olog" | sed 's/^/    /'
+		echo "  --- server ---"; grep -E "THREEPEER_|SERVER_DONE" "$slog" | sed 's/^/    /'
+		echo "  --- owner ---"; grep -E "THREEPEER_|OWNER_DONE" "$wlog" | sed 's/^/    /'
+		echo "  --- observer ---"; grep -E "THREEPEER_|OBSERVER_DONE" "$olog" | sed 's/^/    /'
 		return 0
 	fi
 	echo "  --- server log tail ---"; tail -n 20 "$slog" | sed 's/^/    /'
@@ -210,9 +210,9 @@ for try in 1 2 3 4 5; do
 done
 
 if ((rc == 0)); then
-	echo "KITACID_OK"
+	echo "KITTHREEPEER_OK"
 	exit 0
 else
-	echo "KITACID_FAIL"
+	echo "KITTHREEPEER_FAIL"
 	exit 1
 fi

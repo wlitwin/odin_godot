@@ -5,7 +5,7 @@ package godot
 // ENVIRONMENT VARIABLE (test harnesses and launch scripts), a COMMAND-LINE ARGUMENT
 // (`godot --path game -- --role=host`, which is also how the editor's Debug > Customize
 // Run Instances dialog gives each instance its own settings), or on web the page URL's
-// QUERY STRING (`?role=host&room=abc`, the friend-clicks-a-link front door).
+// query string (`?role=host&room=abc`, a link that a friend clicks to join).
 //
 //     role := gd.launch_param("COOP_ROLE", "role")   // COOP_ROLE, else --role, else ?role=
 //     port := gd.launch_int("COOP_PORT", "port")     // the same lookup, parsed as an int

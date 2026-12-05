@@ -5,7 +5,7 @@ package ui
 // alike. The LOBBY is a title, a status line, a player list and the
 // Host/Join/Start buttons, plus optional Name, Solo, Watch and Leave controls
 // in an authored scene. The list paints a Roster (view.odin): names, the
-// leader's crown, the you-marker, away/watching seats, ready lamps and
+// leader marker (a crown icon), the you-marker, away/watching seats, ready lamps and
 // measured ping. The game or its netcode layer wires the buttons and fills
 // the roster; this package builds controls and never owns the session flow:
 //
@@ -300,7 +300,7 @@ field_text :: proc(edit: gd.Line_Edit) -> string {
 }
 
 // Repaint the player list from a roster, in its row order: the leader
-// crowned, the local player marked "(you)", departed players "(away)",
+// marked with a crown icon, the local player marked "(you)", departed players "(away)",
 // spectators "(watching)", a ready lamp on present players while the game
 // counts them, and the ping once measured ("host" stands in for the
 // authority's own seat, which has none). Call whenever the roster changes.

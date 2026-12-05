@@ -1376,7 +1376,7 @@ registry_full_snapshot_roundtrip :: proc(t: ^testing.T) {
 
 // ---- prediction reconcile (unwind → apply → replay) -------------------------
 //
-// The race THE ACID TEST exposed: the host broadcasts a delta it wrote BEFORE
+// The race the three-peer test (kitthreepeer) exposed: the host broadcasts a delta it wrote BEFORE
 // executing a command the client has already predicted. Reconcile must keep
 // the optimistic values alive by re-running the pending command on top of the
 // authoritative state (the SAME proc, the SAME wire bytes).

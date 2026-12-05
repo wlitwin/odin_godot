@@ -827,7 +827,7 @@ wire_command_arg_shape :: proc(wire: string) -> (kind: string, width: int, varia
 }
 
 // Resolve the byte value behind a typed-message tag. Hashing only the constant
-// NAME would miss `TAG_CHAT :: u8(4)` changing to u8(5), which changes routing
+// name would miss `TAG_CHAT :: u8(4)` changing to u8(5), which changes routing
 // while leaving every payload shape intact. Keep the accepted constant surface
 // deliberately small and canonical: byte literals, u8(literal), or aliases of
 // either form.

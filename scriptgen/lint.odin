@@ -1,4 +1,4 @@
-// The self-vs-owner lint. Passing the ODIN SCRIPT STRUCT pointer (`self`) where
+// The self-vs-owner lint. Passing the Odin script struct pointer (`self`) where
 // an engine object belongs is a mistake the engine answers with a segfault when it
 // dereferences the struct as a godot::Object*. A class-handle parameter refuses
 // `self` with a type error that does not mention `self.owner`, and an explicit
@@ -9,7 +9,7 @@
 //     gd.connect_to(p, "s", self, m)  // error: pass self.owner
 //     cast(gd.Object)self             // error: the cast crashes identically
 //
-// Scope: arguments (and gd-type casts) that are BARE parameters typed
+// Scope: arguments (and gd-type casts) that are bare parameters typed
 // `^<script struct>` — the `self` of lifecycle procs and of helper procs in
 // sibling files. Locals aliasing self are not tracked; this catches the
 // mistake as it is actually made.
@@ -313,14 +313,14 @@ embed_lint_visit :: proc(node: ^ast.Node) -> bool {
 }
 
 
-// THE METHOD TRAP, made loud. A class's proc scan covers its OWN home file
-// plus non-script helper files — so an attributed (or lifecycle-named) proc
-// whose receiver is a DIFFERENT script struct, written inside some class's
-// home file, binds to NOTHING: the home's scan rejects the receiver, and the
-// receiver's scan never visits another class's home. It compiles, connects,
-// and fails only when the signal actually fires (a day of dead shop-card
-// clicks). Named at build time instead. Plain cross-class helpers (no
-// attribute, no lifecycle name) are legitimate and stay silent.
+// The misplaced-method lint. A class's proc scan covers its own home file
+// plus non-script helper files, so an attributed (or lifecycle-named) proc
+// whose receiver is a different script struct, written inside some class's
+// home file, binds to nothing: the home's scan rejects the receiver, and the
+// receiver's scan never visits another class's home. The code compiles and
+// connects, and fails only when the signal fires. This lint reports it at
+// build time. Plain cross-class helpers (no attribute, no lifecycle name) are
+// legitimate and stay silent.
 lint_misplaced :: proc(path, src, own: string, script_structs: map[string]bool) {
     file := ast.File {
         fullpath = path,
@@ -390,12 +390,12 @@ lint_misplaced :: proc(path, src, own: string, script_structs: map[string]bool) 
 }
 
 // ---------------------------------------------------------------------------
-// The method-NAME lint. boot_attach's Options.methods, netgd.wire_listen, and
-// netgd.listen_packets connect Godot signals to @(gd_method)s BY STRING — a
-// typo'd name compiles, connects nothing, and fails as behavior: an unwired
-// `peer_disconnected` forward is the alt-F4'd-friend-haunts-the-roster bug,
-// an unwired `connection_failed` hangs a failed join on "Joining..." forever.
-// scriptgen knows every registered method name, so a bad string is a BUILD
+// The method-name lint. boot_attach's Options.methods, netgd.wire_listen, and
+// netgd.listen_packets connect Godot signals to @(gd_method)s by string. A
+// misspelled name compiles, connects nothing, and fails as behavior: an unwired
+// `peer_disconnected` forward leaves a departed player on the roster, and an
+// unwired `connection_failed` leaves a failed join on "Joining..." forever.
+// scriptgen knows every registered method name, so a bad string is a build
 // error here. An empty string stays a deliberate skip. Names built at runtime
 // (variables, concatenations) are skipped — this catches the literal, which
 // is how every game writes them.
@@ -527,7 +527,7 @@ claim_visit :: proc(node: ^ast.Node) -> bool {
         }
     case "boot_attach":
         // Find the Options literal's `methods = {...}` field, wherever it
-        // sits. An Options literal WITHOUT one rides the kit's standard
+        // sits. An Options literal without one uses the kit's standard
         // eight (kboot.STANDARD_METHODS) — claim those, so a game leaning
         // on the default and missing an on_host still fails at build time.
         found_methods := false
@@ -642,12 +642,13 @@ lint_method_claims :: proc(claims: []Method_Claim, by_struct: map[string]^Script
 }
 
 // ---------------------------------------------------------------------------
-// The raw-verb lint. A @(gd_command) proc is the framework's to run: the
-// generated `<verb>_cmd` wrapper is the ONLY door that predicts, ships,
-// validates, dedups, and fires the `_then`. The raw proc is one suffix away
-// and callable from anywhere — on the host it MOSTLY works (mutates and
-// replicates, but skips `_then` and the command hook), on a client it is the
-// silent local-only write. Both compile. Named here at build time instead.
+// The direct-call lint. A @(gd_command) proc is the framework's to run: the
+// generated `<command>_cmd` wrapper is the only path that predicts, sends,
+// validates, deduplicates, and fires the `_then`. The raw proc is one suffix
+// away and callable from anywhere. On the host a direct call mutates and
+// replicates but skips `_then` and the command hook; on a client it is a
+// silent local-only write. Both compile, so this lint reports them at build
+// time.
 
 Cmd_Call :: struct {
     callee: string, // final identifier ("chest_take" — package qualifier stripped)
@@ -717,7 +718,7 @@ cmd_call_visit :: proc(node: ^ast.Node) -> bool {
     return true
 }
 
-// Validate once every script's command set is complete (composed verbs
+// Validate once every script's command set is complete (composed commands
 // hoist from imported blocks, so pass 2 must have run).
 lint_command_calls :: proc(calls: []Cmd_Call, scripts: []^Script) {
     for c in calls {
@@ -731,7 +732,7 @@ lint_command_calls :: proc(calls: []Cmd_Call, scripts: []^Script) {
                     len(cmd.path) > 0 ? strings.concatenate({decl.snake_name(s.struct_name), "_", cmd.name}) : cmd.proc_name
                 error_at(
                     Loc{path = c.path, line = c.line},
-                    "%s is a @(gd_command) verb — a direct call skips the framework (no `_then`, no dedup or validation on the host; a silent local-only write on a client). Issue it through the generated wrapper: `%s_cmd(&boot, self, ...)`",
+                    "%s is a @(gd_command) procedure — a direct call skips the framework (no `_then`, no dedup or validation on the host; a silent local-only write on a client). Issue it through the generated wrapper: `%s_cmd(&boot, self, ...)`",
                     cmd.proc_name,
                     wrapper,
                 )

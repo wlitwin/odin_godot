@@ -5,7 +5,7 @@ import "core:strings"
 
 // Opt-in, human-entered cooperative room codes (format v1). The code is a
 // low-entropy invitation, not an administrator or member credential. Only
-// Player invitations are issued through this door: single-use by default, or
+// Player invitations are issued through this package: single-use by default, or
 // up to SHORT_CODE_MAX_USES uses so one code seats a whole party. The existing
 // confidential transport, global/peer request limits, durable invite use count
 // and random creator/member secrets remain necessary and unchanged.

@@ -1754,7 +1754,7 @@ perl -0777 -pi -e 's/\n\@\(gd_hook\)\nhf_game_spawned[^\n]*\n//' "$hf/mob.odin"
 perl -0777 -pi -e 's/\@\(gd_hook\)\nhf_bump_then/\@(gd_event)\n\@(gd_hook)\nhf_bump_then/' "$hf/mob.odin"
 out="$("$SGEN" "$hf" -godot:"$ROOT" 2>&1)"
 [[ $? -ne 0 ]] || fail "@(gd_event) plus @(gd_hook) on one proc must fail the build"
-echo "$out" | has 'declares the presentation door' \
+echo "$out" | has 'declares the presentation event' \
 	|| fail "the event/hook overlap refusal must say which attribute declares and which pairs"
 echo "$out" | has 'Drop @(gd_hook)' \
 	|| fail "the event/hook overlap refusal must name the fix"

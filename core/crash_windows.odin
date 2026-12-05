@@ -181,7 +181,7 @@ cwrite_frame :: proc "system" (label: string, addr: rawptr) {
 
     process := win32.GetCurrentProcess()
 
-    // SYMBOL_INFOW with trailing name storage (the canonical DbgHelp dance).
+    // SYMBOL_INFOW with trailing name storage (the usual DbgHelp pattern).
     storage: [size_of(win32.SYMBOL_INFOW) + 256 * size_of(win32.WCHAR)]byte
     sym := cast(^win32.SYMBOL_INFOW)raw_data(storage[:])
     sym.SizeOfStruct = size_of(win32.SYMBOL_INFOW)

@@ -1,39 +1,39 @@
 package scriptgen
 
 // ----------------------------------------------------------------------------
-// res://shared/ — the READ-ONLY VOCABULARY every script module may import.
+// res://shared/: the read-only definitions every script module may import.
 //
 // Script modules are isolated packages (one dll each) and may not import one
 // another. The hazard that rule exists for is precise: a package linked into two
-// dlls gets its OWN COPY of every mutable package global, so a write through one
+// dlls gets its own copy of every mutable package global, so a write through one
 // module's copy is invisible to the other and the "shared" state silently forks.
 //
-// Duplicated TYPES, CONSTANTS and PURE PROCS carry no such hazard — two copies of
+// Duplicated types, constants and pure procs carry no such hazard — two copies of
 // an enum, a payload struct or a `clamp01` proc are indistinguishable. So one tree
 // is exempt from the isolation rule: any package under `<project>/shared/` may be
 // imported by any script module (root package or subpackage, at any depth), which
-// gives modules a common vocabulary — entity id enums, message payload structs,
+// gives modules common definitions — entity id enums, message payload structs,
 // tuning constants, pure helpers — without reopening the forked-state hole.
 //
 // The exemption is only safe while the tree really is state-free, so scriptgen
-// VERIFIES every shared package a module actually imports (following shared ->
+// verifies every shared package a module actually imports (following shared ->
 // shared imports transitively; unimported directories are nobody's business):
 //
 //   * no file-scope mutable variables (`x := …` / `x: T` / `x: T = …`, including
 //     `@(thread_local)`) and no `@(static)` locals — those are the per-dll copies;
-//   * no `@(init)` / `@(fini)` — they would run once PER DLL;
+//   * no `@(init)` / `@(fini)` — they would run once per dll;
 //   * no `//gd:` markers and no `@(gd_*)` procs — scripts are attachable classes
 //     and belong to a module; shared/ is engine-agnostic vocabulary. The one
 //     exception is `//gd:replay_model`, which marks a Replay game's model package
 //     (see replay_model.odin);
 //   * imports: collections (godot:/core:/base:/vendor:) and other packages under
-//     shared/ ONLY. A shared package importing a MODULE is the forked-globals
-//     hazard verbatim — that module package would be linked into every dll that
+//     shared/ only. A shared package importing a module is the forked-globals
+//     hazard exactly — that module package would be linked into every dll that
 //     imports the shared one.
 //
 // Every refusal names the file, the line, and the reason. The build scripts keep a
-// fast grep backstop for the import half (check_module_isolation in
-// build/common.sh, ported in build/build_scripts.ps1); THIS is the structural
+// quick grep check for the import rule (check_module_isolation in
+// build/common.sh, ported in build/build_scripts.ps1); this is the structural
 // check, and the only one that can see inside the shared tree.
 // ----------------------------------------------------------------------------
 
@@ -57,8 +57,8 @@ g_shared_imports: map[string]Loc
 g_shared_checked: map[string]bool
 
 // shared_root_of — `<project>/shared` derived from a module root, structurally.
-// The project dir is the module root's PARENT (`<project>/scripts`), or its
-// GRANDPARENT when that parent is `modules` (`<project>/modules/<name>`). Returns
+// The project dir is the module root's parent (`<project>/scripts`), or its
+// grandparent when that parent is `modules` (`<project>/modules/<name>`). Returns
 // "" when the walk runs out of path.
 shared_root_of :: proc(module_root: string) -> string {
     root := strings.trim_suffix(norm_path(module_root), "/")
@@ -95,7 +95,7 @@ under_shared :: proc(resolved: string) -> bool {
     return strings.has_prefix(resolved, strings.concatenate({g_shared_root, "/"}, context.temp_allocator))
 }
 
-// shared_import_dir — the directory a RELATIVE import in `file` resolves to, when
+// shared_import_dir — the directory a relative import in `file` resolves to, when
 // it lands in the shared tree. ok=false for collection imports, for a file with no
 // path, and for anything outside shared/ (the caller leaves those alone).
 shared_import_dir :: proc(file: ^ast.File, ipath: string) -> (string, bool) {
@@ -126,7 +126,7 @@ note_shared_import :: proc(dir: string, loc: Loc) {
     g_shared_imports[strings.clone(dir)] = loc
 }
 
-// The sentence every shared-tree refusal ends with — one place to say WHY.
+// The sentence every shared-tree refusal ends with — one place to say why.
 @(private = "file")
 shared_why :: proc() {
     fmt.eprintln("  res://shared/ is READ-ONLY VOCABULARY: types, constants (X :: …) and pure procs.")
@@ -223,7 +223,7 @@ verify_shared_pkg :: proc(dir: string, from: Loc, queue: ^[dynamic]string) {
     }
 }
 
-// One shared source file. Everything here is a HARD error: a shared package that
+// One shared source file. Everything here is a hard error: a shared package that
 // carries state (or a script) is exactly the hazard the module-isolation rule
 // exists for, and silently ignoring the declaration would fork it per dll.
 @(private = "file")
@@ -262,7 +262,7 @@ verify_shared_file :: proc(path, src: string, queue: ^[dynamic]string) {
         }
     }
 
-    // 2. `@(static)` locals — package state wearing a proc-local disguise; the same
+    // 2. `@(static)` locals — package state declared inside a proc; the same
     //    per-dll copy, invisible to the file-scope walk below.
     {
         it := src
@@ -415,7 +415,7 @@ ONCE_PER_DLL_ATTRS := [?]string{"init", "fini"}
 
 // The `@(gd_*)` attribute set scriptgen understands — the same list build/common.sh
 // passes to `odin build` as -custom-attribute flags (ODIN_GD_ATTRS). A shared file
-// wearing any of them is refused loudly rather than ignored silently.
+// carrying any of them is refused loudly rather than ignored silently.
 @(private = "file")
 GD_ATTRS := [?]string {
     "gd_method",

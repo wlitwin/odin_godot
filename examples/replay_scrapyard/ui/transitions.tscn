@@ -40,7 +40,7 @@ offset_left = 26.0
 offset_top = 17.0
 offset_right = 460.0
 offset_bottom = 41.0
-text = "the keeper is gone dark — chasing the successor..."
+text = "the keeper is gone dark — finding the next keeper..."
 
 [node name="Depart" type="Label" parent="."]
 visible = false

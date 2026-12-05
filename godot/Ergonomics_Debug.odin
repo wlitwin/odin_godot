@@ -9,7 +9,7 @@ package godot
 // breakpoints / step / expression-eval do NOT work for them. The day-to-day debugging
 // tools are: these print/error helpers, native `lldb`, and crash backtraces (see
 // docs/debugging.md). These helpers collapse the string -> String -> Variant -> gd_*
-// dance into one call:
+// conversion chain into one call:
 //
 //     gd.print("player ready")
 //     gd.print_int(score)

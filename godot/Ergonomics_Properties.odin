@@ -4,7 +4,7 @@ package godot
 // (binding regeneration only rewrites *.gen.odin).
 //
 // These wrap Object::set / Object::get, building the StringName + Variant for you so a
-// property can be poked by name without the raw Variant dance:
+// property can be poked by name without the raw Variant conversions:
 //
 //     gd.set_int(self.owner, "value", 42)
 //     v := gd.get_int(self.owner, "value")

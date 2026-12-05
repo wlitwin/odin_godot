@@ -12,11 +12,11 @@ emit_entity_replication :: proc(b: ^strings.Builder, s: ^Script, cls, snake: str
 
     // kit/net replication descriptor. The recursive ABI walk already rejected
     // target-sensitive leaves and padding. These #asserts pin its expected
-    // size/alignment where the field TYPE is actually known (the consumer compile).
+    // size/alignment where the field type is actually known (the consumer compile).
     // `type_of(Cls{}.f)` is unevaluated: no instance is constructed.
     if len(s.replicates) > 0 {
         for r in s.replicates {
-            // nearly_simple_compare = memcmp-safe layout INCLUDING floats (plain
+            // nearly_simple_compare = memcmp-safe layout including floats (plain
             // simple_compare excludes them over NaN semantics — for shadow diffing,
             // bitwise is exactly right). Pointers are memcmp-safe but meaningless on
             // the wire, hence the explicit exclusion.
@@ -118,9 +118,9 @@ emit_entity_commands :: proc(
     // predicted and locally authoritative calls. The typed wrapper selects
     // the Session's bound set; the decode thunk owns consequence dispatch.
     upper := strings.to_upper(snake)
-    // A class that TICKS executes its verbs inside the tick pipeline instead
-    // (kit/sim command scheduling) — the knet command loop's optimistic-apply
-    // and the lane's resim would otherwise fight over one baseline. Its knet
+    // A class that ticks executes its commands inside the tick pipeline instead
+    // (kit/sim command scheduling); the knet command loop's optimistic apply
+    // and the lane's resimulation would otherwise fight over one baseline. Its knet
     // command table and ctx-shaped wrappers are skipped whole; the sim block
     // below emits the tick-scheduled equivalents.
     is_sim := s.tick.proc_name != "" || len(s.block_ticks) > 0
@@ -131,11 +131,11 @@ emit_entity_commands :: proc(
 
     if len(s.commands) > 0 && !is_sim {
         w(b, "// ---- @(gd_command) dispatch + typed issue wrappers ----\n\n")
-        w(b, "// Command wire ids — a stable FNV-1a hash of each verb's name, NOT a\n")
+        w(b, "// Command wire ids — a stable FNV-1a hash of each command's name, not a\n")
         w(b, "// position: reordering (or adding/removing) procs never renumbers the\n")
         w(b, "// wire, and a version-skewed peer's unknown id rejects instead of\n")
         w(b, "// misdispatching. Typed knet.Cmd_Id so a coop id can't be handed to a\n")
-        w(b, "// sim verb's proc (it still crosses the wire as a plain u16).\n")
+        w(b, "// sim command's proc (it still crosses the wire as a plain u16).\n")
 
         for c in s.commands {
             fmt.sbprintf(b, "%s_CMD_%s :: knet.Cmd_Id(0x%x)\n", upper, strings.to_upper(c.name), cmd_wire_id(c.name))
@@ -173,7 +173,7 @@ emit_entity_commands :: proc(
                 continue
             }
 
-            // The verb call — payload returns are captured for the consequence
+            // The command call — payload returns are captured for the consequence
             // (or blanked when nothing consumes them).
             if c.then_proc == "" && c.payload_count == 0 {
                 fmt.sbprintf(b, "\treturn %s%s(%s", qual, command_call_name(c), recv)
@@ -229,7 +229,7 @@ emit_entity_commands :: proc(
             w(b, ")\n")
 
             if c.then_proc != "" {
-                // The consequence: authority-only, once, after the verb applied —
+                // The consequence: authority-only, once, after the command applied —
                 // predictions and replays run this same thunk with authority=false.
                 w(b, "\tif _ok && env.authority {\n")
 
@@ -342,9 +342,9 @@ emit_entity_commands :: proc(
         w(b, "}\n\n")
     }
 
-    // The command set is emitted for EVERY entity with a descriptor — desc-only
-    // entities (no commands) used to force a hand-built set in the game. A
-    // ticking class's set stays desc-only: its verbs ride the lane.
+    // The command set is emitted for every entity with a descriptor, including
+    // entities with no commands. A ticking class's set stays desc-only: its
+    // commands ride the lane.
     if len(s.replicates) > 0 || len(s.commands) > 0 {
         cmds := len(s.commands) > 0 && !is_sim ? fmt.tprintf(", commands = _%s_commands[:]", snake) : ""
         net_id := s.net_id_type != "" ? fmt.tprintf(", net_id_offset = int(offset_of(%s, net_id))", cls) : ""
@@ -369,7 +369,7 @@ emit_entity_commands :: proc(
 
             // Composed wrappers are named per entity and field path.
             wrapper := len(c.path) > 0 ? fmt.tprintf("%s_%s", snake, c.name) : c.proc_name
-            fmt.sbprintf(b, "// Issue `%s` — the SAME call on every peer AND on both models, zero role\n", c.name)
+            fmt.sbprintf(b, "// Issue `%s` — the same call on every peer and on both models, zero role\n", c.name)
             w(b, "// branches. Both paths use the Session's bound descriptor. Client: applies the\n")
             w(b, "// typed action policy, optionally predicts, and sends when admitted.\n")
             w(b, "// Returns a knet.Action_Outcome — .state is Applied/Predicted/Rejected,\n")
@@ -378,7 +378,7 @@ emit_entity_commands :: proc(
                 b,
                 "// `knet.command_ok(r)` is true for Applied or Predicted, including a receipt-only submission. The boot is the\n",
             )
-            w(b, "// game's one handle: promoting this class to the sim lane re-routes the verb\n")
+            w(b, "// game's one handle: promoting this class to the sim lane re-routes the command\n")
             w(b, "// without touching a single issue site.\n")
             args := c.args[:]
 
@@ -480,7 +480,7 @@ emit_entity_sim :: proc(
 
     // ---- @(gd_tick): the sim-lane step thunk + Sim_Set (kit/sim) ----
     // The thunk is the whole bridge: the lane drives entities through rawptrs
-    // (live ticks AND resim replays take the identical path), the author's
+    // (live ticks and resim replays take the identical path), the author's
     // proc stays typed and single-player-shaped. The input struct crosses the
     // wire raw, so the same POD contract as replicated fields is #asserted at
     // the consumer compile, naming the type.
@@ -553,7 +553,7 @@ emit_entity_sim :: proc(
             w(b, ")\n")
         }
 
-        // Composed block ticks, AFTER the entity's own step in field order —
+        // Composed block ticks run after the entity's own step, in field order:
         // the entity writes intent first, blocks integrate.
         for bt in s.block_ticks {
             qual := bt.pkg_alias != "" ? fmt.tprintf("%s.", bt.pkg_alias) : ""
@@ -570,14 +570,14 @@ emit_entity_sim :: proc(
             w(b, ")\n")
         }
 
-        // The role gates the game used to hand-write, held HERE: the
+        // The role gates are generated here: the
         // consequence on the authority (which never resims), the fx on the
         // owning peer's live pass only — a replay re-runs the tick, never
         // the presentation, and never double-fires a consequence.
         if s.tick.then_proc != "" {
             // in_auth marks the authority-only context for lane_fact's
-            // provenance-aware owner skip: a fact door announced from a `_then`
-            // must INCLUDE the anchor's owner — their screen never ran this hook.
+            // owner skip that depends on where a fact was announced: a fact announced from a `_then`
+            // must include the anchor's owner — their screen never ran this hook.
             w(b, "\tif ksim.lane_is_authority(lane) {\n\t\tlane.in_auth = true\n\t\t")
 
             if s.tick.then_game != "" {
@@ -615,7 +615,7 @@ emit_entity_sim :: proc(
         }
 
         if s.tick.fx_proc != "" && s.tick.fx_mine {
-            // The EVERY-SCREEN form: on an event tick (any bool fact true) the
+            // The every-screen form: on an event tick (any bool fact true) the
             // authority broadcasts the fact tuple (watchers fire it from the
             // watch clock — lane_fact), and the screens whose live pass just
             // simulated it fire inline: the owner's (mine=true) and the
@@ -666,8 +666,8 @@ emit_entity_sim :: proc(
         w(b, "}\n\n")
 
         if s.tick.fx_proc != "" && s.tick.fx_mine {
-            // The fx DECODE thunk (Sim_Set.fx): SIM_FACT bytes → typed facts →
-            // the presentation hook. The lane fires it on WATCHING screens when
+            // The fx decode thunk (Sim_Set.fx): SIM_FACT bytes → typed facts →
+            // the presentation hook. The lane fires it on watching screens when
             // the watch clock reaches the fact's tick; the live pass above
             // called the hook directly.
             fmt.sbprintf(
@@ -697,15 +697,15 @@ emit_entity_sim :: proc(
             w(b, ")\n}\n\n")
         }
 
-        // ---- @(gd_command) on a ticking class: tick-scheduled verbs ----
-        // The verb executes INSIDE the tick pipeline on both ends (kit/sim
+        // ---- @(gd_command) on a ticking class: tick-scheduled commands ----
+        // The command executes inside the tick pipeline on both ends (kit/sim
         // command.odin): the client speculates at its next tick and resims
         // re-apply the captured patch; the authority executes at the stamped
         // tick and its `_then` fires there — the exec thunk holds that gate.
         if len(s.commands) > 0 {
-            w(b, "// Command wire ids — a stable FNV-1a hash of each verb's name, NOT a\n")
+            w(b, "// Command wire ids — a stable FNV-1a hash of each command's name, not a\n")
             w(b, "// position: reordering procs never renumbers the wire. Typed ksim.Cmd_Id\n")
-            w(b, "// so a sim verb id can't be handed to a coop command (still a plain u16\n")
+            w(b, "// so a sim command id can't be handed to a coop command (still a plain u16\n")
             w(b, "// on the wire).\n")
 
             for c in s.commands {
@@ -768,7 +768,7 @@ emit_entity_sim :: proc(
 
                 if c.apply_proc != "" {
                     // The predicted-effect hook, on the live pass — resims
-                    // re-run it alone, with the ledgered args.
+                    // re-run it alone, with the recorded args.
                     fmt.sbprintf(b, "\tif _ok {{%s(self", c.apply_proc)
 
                     for _, i in c.args {
@@ -779,7 +779,7 @@ emit_entity_sim :: proc(
                 }
 
                 if c.then_proc != "" {
-                    // in_auth: a fact door announced from this authority-only
+                    // in_auth: a fact announced from this authority-only
                     // hook must include the anchor's owner in the broadcast.
                     w(b, "\tif _ok && ksim.lane_is_authority(lane) {\n\t\tlane.in_auth = true\n")
 
@@ -808,9 +808,9 @@ emit_entity_sim :: proc(
                 w(b, "\treturn _ok ? .None : .Predicate\n}\n\n")
 
                 if c.apply_proc != "" {
-                    // The resim's door into the apply hook: decode the
-                    // LEDGERED args, re-run the effect against corrected
-                    // pre-state — never the verb, never its delta writes.
+                    // The resim's entry into the apply hook: decode the
+                    // recorded args, re-run the effect against corrected
+                    // pre-state — never the command, never its delta writes.
                     fmt.sbprintf(
                         b,
                         "@(private = \"file\")\n_%s_simcmd_%s_apply :: proc(entity: rawptr, args: []u8, lane: ^ksim.Lane) {{\n",
@@ -869,16 +869,16 @@ emit_entity_sim :: proc(
                 wrapper := len(c.path) > 0 ? fmt.tprintf("%s_%s", snake, c.name) : c.proc_name
                 fmt.sbprintf(
                     b,
-                    "// Issue `%s` — tick-scheduled on the sim lane: the SAME call on every peer\n",
+                    "// Issue `%s` — tick-scheduled on the sim lane: the same call on every peer\n",
                     c.name,
                 )
-                w(b, "// AND on both models, zero role branches. Your own entity speculates at your\n")
+                w(b, "// and on both models, zero role branches. Your own entity speculates at your\n")
                 w(b, "// next tick; the authority executes at the stamped tick and answers with a\n")
                 w(b, "// verdict — a rejection unwinds the delta-lane writes and the reconcile\n")
                 w(b, "// scrubs the predicted ones. Returns a knet.Action_Outcome: .Predicted =\n")
                 w(b, "// scheduled and in flight on my screen (even the authority's own issue runs\n")
-                w(b, "// at the stamped tick, never inline — .Applied is a coop-loop word); the\n")
-                w(b, "// verdict is state. `knet.command_ok(r)` reads it, same as any coop verb.\n")
+                w(b, "// at the stamped tick, never inline; .Applied is what a coop command reports); the\n")
+                w(b, "// verdict is state. `knet.command_ok(r)` reads it, same as any coop command.\n")
                 fmt.sbprintf(b, "%s_cmd :: proc(b: ^kboot.Boot, self: ^%s", wrapper, cls)
 
                 for a in c.args {

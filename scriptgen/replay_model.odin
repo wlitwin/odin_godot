@@ -4,7 +4,7 @@ package scriptgen
 // Replay model generation.
 //
 // A package marked `//gd:replay_model` holds one Replay game's simulation: the
-// types World, Control, Action and Event, the constant SEATS and the procedures
+// types World, Control, Action and Event, the constant seats and the procedures
 // step (or step_view) and action. scriptgen writes `replay_model.gen.odin` into
 // that package with what follows from those declarations:
 //

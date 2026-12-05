@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# lldb-godot.sh — legacy shim. The real launcher is build/debug_game.sh (shipped in the
+# lldb-godot.sh — legacy forwarding script. The real launcher is build/debug_game.sh (shipped in the
 # addon, richer interface: file:line breakpoints, godot_lldb.py pretty-printers, panic
 # auto-break, batch mode; also what the editor's Project > Tools debugger items run).
 # This preserves the old dev-facing calling convention:

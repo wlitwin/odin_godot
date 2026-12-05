@@ -3,7 +3,7 @@ package kit_sim_test
 // The snapshot lane: baseline-delta batches, the fully-applied ack rule, and
 // the whole sim-lane conversation under loss — client and server driven in
 // one process, packets as byte slices, losses injected by iteration. The
-// last test here is the lane's acid: a 10-iteration input blackout (beyond
+// last test here is the lane's convergence-through-loss test: a 10-iteration input blackout (beyond
 // the redundancy window, so the server genuinely holds-last and diverges)
 // plus periodic snapshot loss, converging to byte-identical ledgers and a
 // zero-resim steady state.
@@ -339,7 +339,7 @@ snap_wire_codec_rides_the_lane :: proc(t: ^testing.T) {
     testing.expect_value(t, c.x, 101.5)
 }
 
-// ---- the lane's acid: converge through loss ----------------------------------
+// ---- the lane's convergence-through-loss test --------------------------------
 
 // Per-tick intent: mostly forward, a hard brake every fifth tick — enough
 // variety that a held-last input genuinely diverges from the real one.

@@ -482,7 +482,7 @@ TESTS=(
     # kit/sim solo gate: the sim-lane loop headless end to end — @(gd_tick)
     # movement, the world pass, a lane_rewound shot — host-with-no-peers.
     "quickdrawsingle|QUICKDRAW_SINGLE_OK|examples/quickdraw/run.sh||native"
-    # THE DUEL ACID (three processes, ENet, 120ms injected latency each way):
+    # The duel test (three processes, ENet, 120ms injected latency each way):
     # a deadeye fires at a perpendicular-crossing strafer exactly where its
     # screen renders it. Lag comp ON: the shots land (kill -> respawn). The
     # SAME duel judged live: they miss. The gap is the feature, proved A/B.
@@ -491,18 +491,18 @@ TESTS=(
     # speedball solo gate: the contested-ball loop headless — dribble, kick,
     # predicted goal reset, delta-lane score via ball_tick_then.
     "speedballsingle|SPEEDBALL_SINGLE_OK|examples/speedball/run.sh||native"
-    # THE CONTESTED-BALL ACID (three processes, ENet, 120ms each way):
+    # The contested-ball test (three processes, ENet, 120ms each way):
     # @(gd_tick="contested") — the striker's own screen kicks its own
     # predicted ball at 240ms RTT, the goal reset predicts everywhere, the
     # score rides the delta lane, three screens agree.
     "speedballnative|SPEEDBALL_NATIVE_OK|examples/speedball/native_run.sh||native"
-    # THE PHASE-0 ACID TEST: host + owning client + OBSERVER (three processes) over
+    # Three-peer session test: host + owning client + observer (three processes) over
     # ENet with injected receive latency on every peer. A new entity in ~10 lines
     # (orb.odin), zero role branches: predictions land before any round trip,
     # in-flight deltas reconcile (unwind -> apply -> replay) instead of stomping
     # them, the observer converges with no role code, and clock sync measures the
-    # real RTT. tests/kitacid/scripts/session.odin is the seed of kit/session.
-    "kitacid|KITACID_OK|tests/kitacid/run.sh||native"
+    # real RTT. tests/kitthreepeer/scripts/session.odin is the seed of kit/session.
+    "kitthreepeer|KITTHREEPEER_OK|tests/kitthreepeer/run.sh||native"
     # Pure-Odin unit tests for the runtime-reflection registration walk (register_class).
     "reflectregister|REFLECT_REGISTER_OK|tests/reflect_register/run.sh||native"
     "phase1|PHASE1_OK|tests/phase1/run.sh||native"
@@ -569,7 +569,7 @@ TESTS=(
     "arenanative|ARENA_NATIVE_OK|examples/coop_arena/coop_native_run.sh||native"
     # THE QUICKSTART, kept honest: hello_net (docs/kit/quickstart.md's living copy) in two
     # headless windows under 120ms — the guest watches the host's walk arrive through the
-    # wire, read entirely through GENERATED probes on the acid harness (its smallest consumer).
+    # wire, read entirely through GENERATED probes on the three-peer harness (its smallest consumer).
     "hellonet|HELLO_NET_OK|examples/hello_net/run.sh||native"
     # THE SIM QUICKSTART: hello_net promoted per the checklist (retag/tick/sample/two wires).
     # Pins the promotion's two receipts under 120ms each way: the guest's OWN square moves
