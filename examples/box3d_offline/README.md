@@ -14,6 +14,9 @@ A pyramid of 15 boxes stands on the ground. The HUD counts the boxes knocked dow
 | W / S (or Up / Down) | Move the camera in and out |
 | R | Rebuild the tower |
 
+The controls are the `launch`, `orbit`, `zoom_in`, `zoom_out` and `reset` actions in
+**Project > Project Settings > Input Map**; rebind them there.
+
 ## Run it
 
 From the repository root:

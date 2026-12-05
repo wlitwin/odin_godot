@@ -25,6 +25,7 @@ BULLET_HIT_RADIUS :: f32(16)
 
 ArenaBullet :: struct {
     owner:      gd.Node2d,
+    body:       gd.Polygon2d `gd:"onready=Body"`, // tinted with the shooter's colour
     dir:        gd.Vector2,
     damage:     int,
     owner_peer: int, // the peer that fired this bullet (the killer credited on a kill)

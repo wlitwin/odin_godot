@@ -348,10 +348,10 @@ func _process(_delta: float) -> bool:
 				if not walking and now - t0 > 1000:
 					# A second after both squares are up, so the guest has seen
 					# them at their spawn points: walk right; the guest watches.
-					Input.action_press("ui_right")
+					Input.action_press("move_right")
 					walking = true; t0 = now
 				elif walking and now - t0 > 3000:
-					Input.action_release("ui_right")
+					Input.action_release("move_right")
 					print("HELLO_WALKED x=%.0f" % game.probe_player_x(0))
 					phase = "done"
 			else:

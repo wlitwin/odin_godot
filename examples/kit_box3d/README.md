@@ -26,7 +26,10 @@ checks actual native build/target/domain identity. Do not substitute a static
 archive or load a different backend into another module.
 
 Arrow keys move your sphere. Space spawns the capsule; R removes it; M changes
-the hinge motor; F sleeps the crate; G wakes it; Q performs a query. The HUD
+the hinge motor; F sleeps the crate; G wakes it; Q performs a query. These are
+the actions in **Project > Project Settings > Input Map** (`move_left`,
+`move_right`, `move_forward`, `move_back`, `spawn`, `remove`, `motor`, `sleep`,
+`wake`, `query`). The HUD
 shows semantic seat, current/confirmed tick and status. Reset requests a complete
 authority baseline on clients. Reconnect closes the current Session/runtime and
 starts a fresh owned one. Live mode uses `B3_SCRIPTED=0 B3_TICKS=0` and does not

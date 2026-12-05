@@ -29,6 +29,7 @@ MOVE_ACCEL_RATE :: f32(8.0)
 
 ArenaPlayer :: struct {
     owner:      gd.Node2d,
+    body:       gd.Polygon2d `gd:"onready=Body"`, // tinted with the owner's colour
     hp:         int `gd:"export"`, // synced (owner-authoritative) so peers see each other's health
     peer_id:    int, // who owns this pawn (set on spawn from the node name)
     armed:      bool, // auto-fire enabled (the orchestrator disarms the host's own pawn
@@ -79,10 +80,9 @@ arena_player_ready :: proc(self: ^ArenaPlayer) {
 arena_player_recolor :: proc(self: ^ArenaPlayer, peer_id: int) {
     self.peer_id = peer_id
     self.color = gd.peer_color(peer_id)
-    body := gd.get_node_as(self.owner, "Body", gd.Polygon2d)
 
-    if body != nil {
-        gd.polygon2d_set_color(body, self.color)
+    if self.body != nil {
+        gd.polygon2d_set_color(self.body, self.color)
     }
 }
 
@@ -99,8 +99,8 @@ arena_player_process :: proc(self: ^ArenaPlayer, delta: f64) {
     // the OWNER writes its own position locally and the synchronizer replicates it. ---
     // gd.sname interns a literal as a STATIC StringName — safe (and idiomatic) per call.
     input := gd.singleton_input()
-    dx := f32(gd.input_get_axis(input, gd.sname("ui_left"), gd.sname("ui_right")))
-    dy := f32(gd.input_get_axis(input, gd.sname("ui_up"), gd.sname("ui_down")))
+    dx := f32(gd.input_get_axis(input, gd.sname("move_left"), gd.sname("move_right")))
+    dy := f32(gd.input_get_axis(input, gd.sname("move_up"), gd.sname("move_down")))
 
     if dx != 0 || dy != 0 {
         tvx := dx * self.move_speed

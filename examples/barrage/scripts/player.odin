@@ -4,7 +4,7 @@
 package barrage_main
 
 // ----------------------------------------------------------------------------
-// Player — a CharacterBody2D in the MAIN module. Moves on the ui_* axes, auto-fires
+// Player — a CharacterBody2D in the MAIN module. Moves on the move_* axes, auto-fires
 // at the nearest enemy, takes hits from the BulletField (its `player_hit` signal is
 // wired to `take_damage` in game.tscn — a SCENE-declared cross-module connection),
 // and is the target of powerup effects (`apply_powerup`, called by name from the
@@ -62,10 +62,10 @@ player_physics_process :: proc(self: ^Player, delta: f64) {
 
     if !axis_names_ready {
         axis_names_ready = true
-        left_n = gd.new_string_name_cstring("ui_left", true)
-        right_n = gd.new_string_name_cstring("ui_right", true)
-        up_n = gd.new_string_name_cstring("ui_up", true)
-        down_n = gd.new_string_name_cstring("ui_down", true)
+        left_n = gd.new_string_name_cstring("move_left", true)
+        right_n = gd.new_string_name_cstring("move_right", true)
+        up_n = gd.new_string_name_cstring("move_up", true)
+        down_n = gd.new_string_name_cstring("move_down", true)
     }
 
     input := gd.singleton_input()

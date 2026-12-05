@@ -75,26 +75,27 @@ hello_sim_process :: proc(self: ^HelloSim, delta: f64) {
     hello_sim_net_frame(self, delta, knet.now_s())
 }
 
-// Fill this window's input for one tick. The lane sends it to the server,
+// Fill this window's input for one tick from the move_* actions in the
+// project's Input Map (the arrow keys). The lane sends it to the server,
 // which simulates it, while this window predicts it at once. The field rules
 // on Player_Input (`range=-1:1`) are enforced on both sides.
 @(gd_sample)
 hello_sample :: proc(self: ^HelloSim, tick: u64, input: ^actors.Player_Input) {
     input^ = {}
 
-    if gd.is_action_pressed("ui_right") {
+    if gd.is_action_pressed("move_right") {
         input.move[0] += 1
     }
 
-    if gd.is_action_pressed("ui_left") {
+    if gd.is_action_pressed("move_left") {
         input.move[0] -= 1
     }
 
-    if gd.is_action_pressed("ui_down") {
+    if gd.is_action_pressed("move_down") {
         input.move[1] += 1
     }
 
-    if gd.is_action_pressed("ui_up") {
+    if gd.is_action_pressed("move_up") {
         input.move[1] -= 1
     }
 }

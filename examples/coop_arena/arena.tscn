@@ -87,3 +87,6 @@ offset_top = 8.0
 offset_right = 400.0
 offset_bottom = 30.0
 text = "Lv 1"
+
+[connection signal="gui_input" from="StartScreen/UrlEdit" to="." method="on_lobby_input"]
+[connection signal="gui_input" from="StartScreen/RoomEdit" to="." method="on_lobby_input"]

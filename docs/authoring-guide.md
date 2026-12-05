@@ -2032,11 +2032,10 @@ GameManager :: struct {
 }
 
 game_manager_ready :: proc(self: ^GameManager) {
-	// Runs once at startup. Register the game's project settings and
-	// input actions here using the Godot helpers described above:
+	// Runs once at startup. Register the game's project settings here
+	// using the Godot helpers described above (its controls belong in
+	// the Input Map):
 	gd.set_setting_int("game/lives", 3)
-	gd.add_action("fire")
-	gd.action_add_key("fire", i64(gd.Key.Space))
 }
 
 @(gd_method)

@@ -23,6 +23,7 @@ Bullet :: struct {
     damage: int `gd:"export"`,
     speed:  f32 `gd:"export"`,
     pierce: int `gd:"export"`, // extra enemies this bullet passes through before dying
+    body:   gd.Polygon2d `gd:"onready=Body"`, // tinted by the weapon that fires it
 
     // runtime state:
     dir:    gd.Vector2, // unit travel direction, set by the weapon at spawn

@@ -42,6 +42,7 @@ Enemy :: struct {
     died:      gd.Signal0, // signal field: emitted on lethal damage (the Game listens)
     config:    gd.Resource `gd:"export,resource=EnemyConfig"`, // an EnemyConfig .tres slot
     gem_scene: gd.Packed_Scene `gd:"export"`, // xp_gem.tscn
+    body:      gd.Polygon2d `gd:"onready=Body"`, // restyled from the config on _ready
 
     // runtime state, copied from `config` on _ready:
     hp:        int,
@@ -80,10 +81,9 @@ enemy_ready :: proc(self: ^Enemy) {
         }
 
         gd.node2d_set_scale(self.owner, gd.Vector2{s, s})
-        body := gd.get_node_as(self.owner, "Body", gd.Polygon2d)
 
-        if body != nil {
-            gd.polygon2d_set_color(body, cfg.color)
+        if self.body != nil {
+            gd.polygon2d_set_color(self.body, cfg.color)
         }
     }
 }

@@ -93,7 +93,6 @@ claimball_ready :: proc(self: ^Claimball) {
     // here, but which pose it displays depends on whose simulation is
     // influencing it. tolerance: drift under half a pixel is left uncorrected,
     // so reconciliation fires on real divergence, not float noise.
-    install_controls()
     self.bot = gd.env_string("CLB_BOT", "", context.allocator)
     self.goals_to = u8(gd.env_int("CLB_GOALS", 3))
 
@@ -146,7 +145,7 @@ claimball_process :: proc(self: ^Claimball, delta: f64) {
     if self.me_kick != nil && self.ball != nil {
         b := self.ball
         me := self.me_kick
-        want := gd.is_action_just_pressed("clb_spike")
+        want := gd.is_action_just_pressed("spike")
 
         if self.bot == "spiker" && !self.spiked && b.hold == 0 && b.score.won == 0 {
             dx := b.roll.x - me.run.x
@@ -284,27 +283,6 @@ ball_score_edge :: proc(g: ^Claimball, self: ^Ball, old, new: Score) {
 
 // ---- input ---------------------------------------------------------------------
 
-install_controls :: proc "contextless" () {
-    if gd.has_action("clb_left") {
-        return
-    }
-
-    bind :: proc "contextless" (action: string, keys: ..i64) {
-        gd.add_action(action)
-
-        for k in keys {
-            gd.action_add_key(action, k)
-        }
-    }
-
-    bind("clb_left", i64('A'), i64(gd.Key.Left))
-    bind("clb_right", i64('D'), i64(gd.Key.Right))
-    bind("clb_up", i64('W'), i64(gd.Key.Up))
-    bind("clb_down", i64('S'), i64(gd.Key.Down))
-    bind("clb_kick", i64(gd.Key.Space))
-    bind("clb_spike", i64('E'))
-}
-
 @(gd_sample)
 sp_sample :: proc(self: ^Claimball, tick: u64, input: ^Kicker_Input) {
     input^ = {}
@@ -320,23 +298,23 @@ sp_sample :: proc(self: ^Claimball, tick: u64, input: ^Kicker_Input) {
         return
     }
 
-    if gd.is_action_pressed("clb_left") {
+    if gd.is_action_pressed("move_left") {
         input.move[0] -= 1
     }
 
-    if gd.is_action_pressed("clb_right") {
+    if gd.is_action_pressed("move_right") {
         input.move[0] += 1
     }
 
-    if gd.is_action_pressed("clb_up") {
+    if gd.is_action_pressed("move_up") {
         input.move[1] -= 1
     }
 
-    if gd.is_action_pressed("clb_down") {
+    if gd.is_action_pressed("move_down") {
         input.move[1] += 1
     }
 
-    if gd.is_action_pressed("clb_kick") {
+    if gd.is_action_pressed("kick") {
         input.buttons |= BTN_KICK
     }
 }

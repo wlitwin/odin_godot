@@ -110,12 +110,12 @@ func _run() -> void:
 
 	# ===== (1) input drives the Odin _process =====
 	var x0: float = player.position.x
-	Input.action_press("ui_right")
+	Input.action_press("move_right")
 	for _i in range(15):
 		await process_frame
-	Input.action_release("ui_right")
+	Input.action_release("move_right")
 	if player.position.x <= x0 + 1.0:
-		_fail("player did not move on ui_right: x0=%.1f x1=%.1f" % [x0, player.position.x]); return
+		_fail("player did not move on move_right: x0=%.1f x1=%.1f" % [x0, player.position.x]); return
 	milestones.append("input-move(%.0f->%.0f)" % [x0, player.position.x])
 
 	# ===== (3) bullet -> enemy: typed damage, death, kill counted, gem dropped =====

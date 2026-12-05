@@ -103,6 +103,9 @@ ArenaGame :: struct {
     url_edit:      gd.Line_Edit `gd:"onready=StartScreen/UrlEdit"`,
     room_edit:     gd.Line_Edit `gd:"onready=StartScreen/RoomEdit"`,
     code_label:    gd.Node `gd:"onready=StartScreen/CodeLabel"`,
+    single_button: gd.Button `gd:"onready=StartScreen/SingleButton"`,
+    host_button:   gd.Button `gd:"onready=StartScreen/HostButton"`,
+    join_button:   gd.Button `gd:"onready=StartScreen/JoinButton"`,
     hud_info:      gd.Node `gd:"onready=Hud/Info"`,
     spawner:       gd.Multiplayer_Spawner,
     role:          Role,
@@ -331,20 +334,9 @@ arena_game_ready :: proc(self: ^ArenaGame) {
 
         // The Single/Host/Join buttons are wired DECLARATIVELY — each handler below carries
         // @(gd_connect = "StartScreen/<Button>:pressed"), connected at READY before this runs.
+        // The two lobby fields' gui_input signals reach on_lobby_input (the web paste)
+        // through connections saved in arena.tscn.
         when IS_WEB {
-            // Web paste: the built-in LineEdit paste reads DisplayServer.clipboard_get,
-            // which is empty in the web export (the browser clipboard is async + permissioned). We
-            // intercept Ctrl/Cmd+V on the lobby fields and read navigator.clipboard via the JS bridge.
-            // TWO emitters feed ONE handler, so this stays manual gd.connect_to (one @(gd_connect)
-            // declares one emitter path) — the fields are already onready-resolved above.
-            if self.url_edit != nil {
-                gd.connect_to(self.url_edit, "gui_input", self.owner, "on_lobby_input")
-            }
-
-            if self.room_edit != nil {
-                gd.connect_to(self.room_edit, "gui_input", self.owner, "on_lobby_input")
-            }
-
             // Headless self-drive hooks for the gated browser harness (no human needed).
             switch gd.web_query("lobbytest") {
             case "retry":
@@ -364,8 +356,8 @@ set_lobby_buttons_enabled :: proc(self: ^ArenaGame, enabled: bool) {
         return
     }
 
-    for name in ([]string{"SingleButton", "HostButton", "JoinButton"}) {
-        if b := gd.get_node_as(self.start_screen, name, gd.Button); b != nil {
+    for b in ([]gd.Button{self.single_button, self.host_button, self.join_button}) {
+        if b != nil {
             gd.base_button_set_disabled(b, !enabled)
         }
     }
@@ -676,10 +668,9 @@ arena_spawn_bullet :: proc(
         bs.damage = damage
         bs.owner_peer = shooter
         bs.owned = owned
-        body := gd.get_node_as(b, "Body", gd.Polygon2d)
 
-        if body != nil {
-            gd.polygon2d_set_color(body, color)
+        if bs.body != nil {
+            gd.polygon2d_set_color(bs.body, color)
         }
     }
 
@@ -1146,10 +1137,12 @@ lobby_reset :: proc(self: ^ArenaGame, reason: string) {
 
 // ---- web clipboard paste ---------------------------------------------------
 
-// arena_game_on_lobby_input — gui_input handler on the URL + room-code LineEdits (web only). It
-// catches Ctrl/Cmd+V on the focused field, SWALLOWS the event (so Godot's built-in paste — which
-// reads the empty web DisplayServer clipboard — does NOT run), and kicks off an async read of the
-// real browser clipboard via the JS bridge. Desktop/native is untouched (built-in paste works).
+// arena_game_on_lobby_input — gui_input handler on the URL + room-code LineEdits, connected in
+// arena.tscn. The built-in LineEdit paste reads DisplayServer.clipboard_get, which is empty in
+// the web export (the browser clipboard is async + permissioned), so on the web it catches
+// Ctrl/Cmd+V on the focused field, SWALLOWS the event (the built-in paste does NOT run), and
+// kicks off an async read of the real browser clipboard via the JS bridge. On desktop it does
+// nothing and the built-in paste works.
 @(gd_method)
 arena_game_on_lobby_input :: proc(self: ^ArenaGame, event: gd.Input_Event) {
     when IS_WEB {

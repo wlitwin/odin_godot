@@ -302,7 +302,6 @@ cave_lobby_ready :: proc(self: ^CaveLobby) {
     gd.print(fmt.tprintf("CAVE_STEAM %s", self.steam_on ? "on" : "off"))
     self.floors_n = gd.env_int("CAVE_FLOORS", 2)
     self.deny_reason = -1
-    install_controls()
     gd.print("CAVE_UI_READY")
 }
 

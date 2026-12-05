@@ -85,7 +85,6 @@ speedball_ready :: proc(self: ^Speedball) {
     // instead of being shown late but exactly.
     // tolerance: held-input drift under half a pixel is left uncorrected, so
     // reconciliation fires on real divergence, not float noise.
-    install_controls()
     self.bot = gd.env_string("SPB_BOT", "", context.allocator)
     self.goals_to = u8(gd.env_int("SPB_GOALS", 3))
 
@@ -138,7 +137,7 @@ speedball_process :: proc(self: ^Speedball, delta: f64) {
     if self.me_kick != nil && self.ball != nil {
         b := self.ball
         me := self.me_kick
-        want := gd.is_action_just_pressed("spb_spike")
+        want := gd.is_action_just_pressed("spike")
 
         if self.bot == "spiker" && !self.spiked && b.hold == 0 && b.score.won == 0 {
             dx := b.roll.x - me.run.x
@@ -276,27 +275,6 @@ ball_score_edge :: proc(g: ^Speedball, self: ^Ball, old, new: Score) {
 
 // ---- input ---------------------------------------------------------------------
 
-install_controls :: proc "contextless" () {
-    if gd.has_action("spb_left") {
-        return
-    }
-
-    bind :: proc "contextless" (action: string, keys: ..i64) {
-        gd.add_action(action)
-
-        for k in keys {
-            gd.action_add_key(action, k)
-        }
-    }
-
-    bind("spb_left", i64('A'), i64(gd.Key.Left))
-    bind("spb_right", i64('D'), i64(gd.Key.Right))
-    bind("spb_up", i64('W'), i64(gd.Key.Up))
-    bind("spb_down", i64('S'), i64(gd.Key.Down))
-    bind("spb_kick", i64(gd.Key.Space))
-    bind("spb_spike", i64('E'))
-}
-
 @(gd_sample)
 sp_sample :: proc(self: ^Speedball, tick: u64, input: ^Kicker_Input) {
     input^ = {}
@@ -312,23 +290,23 @@ sp_sample :: proc(self: ^Speedball, tick: u64, input: ^Kicker_Input) {
         return
     }
 
-    if gd.is_action_pressed("spb_left") {
+    if gd.is_action_pressed("move_left") {
         input.move[0] -= 1
     }
 
-    if gd.is_action_pressed("spb_right") {
+    if gd.is_action_pressed("move_right") {
         input.move[0] += 1
     }
 
-    if gd.is_action_pressed("spb_up") {
+    if gd.is_action_pressed("move_up") {
         input.move[1] -= 1
     }
 
-    if gd.is_action_pressed("spb_down") {
+    if gd.is_action_pressed("move_down") {
         input.move[1] += 1
     }
 
-    if gd.is_action_pressed("spb_kick") {
+    if gd.is_action_pressed("kick") {
         input.buttons |= BTN_KICK
     }
 }

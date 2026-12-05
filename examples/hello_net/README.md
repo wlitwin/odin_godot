@@ -17,7 +17,10 @@ $GODOT --path examples/hello_net -- --role=host &
 $GODOT --path examples/hello_net -- --role=join
 ```
 
-Without `--role`, press **Host** in one window and **Join** in the other.
+Without `--role`, press **Host** in one window and **Join** in the other. The
+arrow keys move your square: they are the `move_left`, `move_right`, `move_up`
+and `move_down` actions in **Project > Project Settings > Input Map**, which also
+hold the D-pad and the left stick.
 
 Select the root `HelloNet` node of `hello.tscn` to edit the session in the
 Inspector's **Session** group: the lobby's title, status line and control

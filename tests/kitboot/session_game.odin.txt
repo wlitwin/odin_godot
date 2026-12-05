@@ -23,7 +23,7 @@ hello_net_process :: proc(self: ^HelloNet, delta: f64) {
         return
     }
 
-    move := gd.get_vector("ui_left", "ui_right", "ui_up", "ui_down") * SPEED * f32(delta)
+    move := gd.get_vector("move_left", "move_right", "move_up", "move_down") * SPEED * f32(delta)
     player.x = clamp(player.x + move.x, 8, 632)
     player.y = clamp(player.y + move.y, 8, 352)
 }

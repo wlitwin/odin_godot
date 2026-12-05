@@ -5,8 +5,8 @@ package survivors_scripts
 
 // ----------------------------------------------------------------------------
 // Game — the root orchestrator + state machine (Playing / LevelUp-paused / GameOver). It:
-//   * resets the run and binds WASD onto the ui_* actions on _ready (its "game" group
-//     membership is declared with //gd:group above — no add_to_group boilerplate);
+//   * resets the run on _ready (its "game" group membership is declared with //gd:group
+//     above — no add_to_group boilerplate);
 //   * advances the shared run-time clock each frame while Playing;
 //   * listens (declarative @(gd_connect)) to the player's `leveled_up` -> opens the upgrade
 //     menu + PAUSES the tree, and `died` -> shows the game-over screen;
@@ -16,8 +16,9 @@ package survivors_scripts
 //
 // FEATURES: SCRIPT-RESOLVING @onready refs (`^LevelupMenu` / `^GameOver` — the node AND its
 // typed script struct in one declaration, no rt.script_of at the use sites); the gd.pause
-// one-liner; the Input ergonomics (gd.action_add_key) to bind WASD; declarative //gd:group
-// membership; typed cross-script calls into the menus/player.
+// one-liner; declarative //gd:group membership; typed cross-script calls into the
+// menus/player. The controls (move_left, move_right, move_up, move_down: WASD, the arrow
+// keys, the D-pad and the left stick) live in the project's Input Map.
 // ----------------------------------------------------------------------------
 
 import gd "godot:godot"
@@ -37,12 +38,6 @@ game_ready :: proc(self: ^Game) {
 
     // A fresh scene must start unpaused (restart reloads while paused).
     gd.pause(self.owner, false)
-
-    // Bind WASD onto the default ui_* movement actions (arrows already map to them).
-    gd.action_add_key("ui_left", i64(gd.Key.A))
-    gd.action_add_key("ui_right", i64(gd.Key.D))
-    gd.action_add_key("ui_up", i64(gd.Key.W))
-    gd.action_add_key("ui_down", i64(gd.Key.S))
 
     // The player's signals are wired declaratively: @(gd_connect="Player:...") on the
     // handlers below — the path-qualified form reaches another emitter, so no manual

@@ -89,12 +89,16 @@ import actors "actors"
 hello_sample :: proc(self: ^HelloSim, tick: u64, input: ^actors.Player_Input) {
 	_ = tick
 	input^ = {}
-	if gd.is_action_pressed("ui_right") {input.move[0] += 1}
-	if gd.is_action_pressed("ui_left")  {input.move[0] -= 1}
-	if gd.is_action_pressed("ui_down")  {input.move[1] += 1}
-	if gd.is_action_pressed("ui_up")    {input.move[1] -= 1}
+	if gd.is_action_pressed("move_right") {input.move[0] += 1}
+	if gd.is_action_pressed("move_left")  {input.move[0] -= 1}
+	if gd.is_action_pressed("move_down")  {input.move[1] += 1}
+	if gd.is_action_pressed("move_up")    {input.move[1] -= 1}
 }
 ```
+
+The four actions are hello_net's, declared the same way in hello_sim's
+**Project > Project Settings > Input Map**; see
+[Declare the controls in the Input Map](quickstart.md#declare-the-controls-in-the-input-map).
 
 `@(gd_input)` turns the struct's field tags into the validator. Kit clamps the
 axis after local sampling and applies the same sanitizer to every received input

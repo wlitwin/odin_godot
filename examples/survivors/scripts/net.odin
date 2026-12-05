@@ -714,8 +714,8 @@ free_play_tick :: proc(self: ^NetGame, delta: f64) {
 
     if n := player_node(self, me); n != nil {
         input := gd.singleton_input()
-        dx := f32(gd.input_get_axis(input, sn("ui_left"), sn("ui_right")))
-        dy := f32(gd.input_get_axis(input, sn("ui_up"), sn("ui_down")))
+        dx := f32(gd.input_get_axis(input, sn("move_left"), sn("move_right")))
+        dy := f32(gd.input_get_axis(input, sn("move_up"), sn("move_down")))
         pos := gd.node2d_get_position(n)
         pos.x = clamp(pos.x + dx * FREE_MOVE_SPEED * f32(delta), 8, ARENA_W - 8)
         pos.y = clamp(pos.y + dy * FREE_MOVE_SPEED * f32(delta), 8, ARENA_H - 8)

@@ -322,7 +322,7 @@ hello_net_process :: proc(self: ^HelloNet, delta: f64) {
 		return
 	}
 
-	move := gd.get_vector("ui_left", "ui_right", "ui_up", "ui_down") * SPEED * f32(delta)
+	move := gd.get_vector("move_left", "move_right", "move_up", "move_down") * SPEED * f32(delta)
 	player.x = clamp(player.x + move.x, 8, 632)
 	player.y = clamp(player.y + move.y, 8, 352)
 }
@@ -343,6 +343,22 @@ own position directly. It is appropriate for cooperative play among invited
 peers, but the host cannot use these coordinates as cheat-resistant truth. Use
 the [simulation quickstart](quickstart-sim.md) when the authority must derive
 movement from validated inputs.
+
+### Declare the controls in the Input Map
+
+`move_left`, `move_right`, `move_up` and `move_down` are the game's own input
+actions. Open **Project > Project Settings > Input Map** to see them: each
+holds an arrow key, the matching D-pad direction and the left stick, the same
+events as Godot's built-in `ui_left` … `ui_down`, which stay for menus. The
+editor saves the actions in the `[input]` section of `project.godot`, and the
+script reads them only by name, so rebinding a control there needs no code
+change.
+
+To add an action in your own project, type its name in **Add New Action** and
+press **Add**. Then press the **+** at the end of its row, press the key in the
+**Event Configuration** dialog, and press **OK**. The dialog records the key's
+physical position by default, so a key such as W stays in the same place on
+other keyboard layouts.
 
 ## 8. Replace a default handler
 

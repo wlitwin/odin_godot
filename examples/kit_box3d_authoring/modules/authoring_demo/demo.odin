@@ -15,6 +15,7 @@ import ng "godot:kit/netgd"
 
 KitAuthoringDemo :: struct {
     owner: gd.Node3d,
+    world: gd.Node3d `gd:"onready=AuthoredWorld"`, // the instanced content/world.tscn
     owned: Demo_Owner,
     rt:    ^Demo,
     last:  Result,
@@ -35,7 +36,7 @@ kit_authoring_demo_ready :: proc(self: ^KitAuthoringDemo) {
     context = base.default_context()
     temp := base.default_temp_allocator_temp_begin()
     defer base.default_temp_allocator_temp_end(temp)
-    self.rt = demo_create(self.owner, &self.owned)
+    self.rt = demo_create(self.owner, self.world, &self.owned)
 
     if self.rt == nil {
         self.last.ok = false

@@ -10,7 +10,8 @@ retains the history needed for correction. The conversion makes five changes, fo
 1. Retag simulated state from `owner` to `predict`.
 2. Move frame-rate movement into a fixed-tick `@(gd_tick)` procedure.
 3. Declare safe input ranges with `@(gd_input)`.
-4. Sample device input with `@(gd_sample)`.
+4. Sample device input with `@(gd_sample)`, from the same `move_*` Input Map
+   actions as hello_net.
 5. Attach the lane through the generated network facade.
 
 The lobby handlers, the per-player spawn and late joins come from Kit's

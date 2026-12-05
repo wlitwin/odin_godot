@@ -142,7 +142,6 @@ slopball_ready :: proc(self: ^Slopball) {
     self.bot = gd.env_string("SLOP_BOT", "", context.allocator)
     self.netgraph = khud.netgraph_make(self.owner)
     khud.netgraph_show(&self.netgraph, true)
-    install_controls()
 
     // Test scripts pick a role through SLOP_ROLE; without it the player uses
     // the lobby. `solo` hosts and starts at once: the same code, nobody joins.

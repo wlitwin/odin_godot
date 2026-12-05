@@ -144,7 +144,7 @@ func _process(_delta: float) -> bool:
 			if now - t0 > 1000:
 				phase = "walk"; t0 = now
 				press_x = game.probe_player_x(0)
-				Input.action_press("ui_right") # both roles walk their own square
+				Input.action_press("move_right") # both roles walk their own square
 		"walk":
 			if joined() and now - t0 > 500 and press_x >= 0.0:
 				# Half a second after the press, with 120ms of delay each way, a
@@ -155,7 +155,7 @@ func _process(_delta: float) -> bool:
 					print("HELLO_PREDICTED d=%.0f" % d)
 					press_x = -2.0 # printed once
 			if now - t0 > 3000:
-				Input.action_release("ui_right")
+				Input.action_release("move_right")
 				print("HELLO_WALKED x=%.0f" % game.probe_player_x(0))
 				phase = "watch"; t0 = now
 		"watch":
@@ -177,12 +177,12 @@ func _process(_delta: float) -> bool:
 			print("HELLO_PEERS_LEFT")
 			phase = "play_on"; t0 = now
 			press_x = game.probe_player_x(0)
-			Input.action_press("ui_left") # back from the right edge the walk reached
+			Input.action_press("move_left") # back from the right edge the walk reached
 		"play_on":
 			# The host plays on alone for a second: its own square still moves.
 			if now - t0 < 1000:
 				return false
-			Input.action_release("ui_left")
+			Input.action_release("move_left")
 			if role == "host":
 				var d: float = press_x - game.probe_player_x(0)
 				if d < 40.0:
@@ -237,12 +237,12 @@ func alone_or_watching(now: int) -> bool:
 			phase = "walk"; t0 = now
 			if role == "solo":
 				press_x = game.probe_player_x(0)
-				Input.action_press("ui_right")
+				Input.action_press("move_right")
 		"walk":
 			if role == "solo":
 				if now - t0 < 1500:
 					return false
-				Input.action_release("ui_right")
+				Input.action_release("move_right")
 				var d: float = game.probe_player_x(0) - press_x
 				if d < 40.0:
 					return fail("the solo square moved only %.0f" % d)

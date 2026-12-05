@@ -1,6 +1,6 @@
 package slopball3d
 
-// The local kicker: WASD input, then move_and_slide in the XZ plane, then the
+// The local kicker: the move and kick actions, then move_and_slide in the XZ plane, then the
 // pose goes onto my owner stream. The test bot (SLOP3_BOT) drives the same path
 // as the keyboard, so the integration tests exercise the real movement code.
 
@@ -8,26 +8,6 @@ import gd "godot:godot"
 import ksess "godot:kit/session"
 import play "godot:play"
 import "core:math"
-
-install_controls :: proc "contextless" () {
-    if gd.has_action("slop3_left") {
-        return
-    } // scene reloads re-run ready
-
-    bind :: proc "contextless" (action: string, keys: ..i64) {
-        gd.add_action(action)
-
-        for k in keys {
-            gd.action_add_key(action, k)
-        }
-    }
-
-    bind("slop3_left", i64('A'), i64(gd.Key.Left))
-    bind("slop3_right", i64('D'), i64(gd.Key.Right))
-    bind("slop3_up", i64('W'), i64(gd.Key.Up))
-    bind("slop3_down", i64('S'), i64(gd.Key.Down))
-    bind("slop3_kick", i64(gd.Key.Space))
-}
 
 drive_my_kicker :: proc(self: ^Slopball3, delta: f64) {
     me := self.me_kick // set by slopball3_entity_spawned once the body is placed; nil = nothing to drive
@@ -42,19 +22,19 @@ drive_my_kicker :: proc(self: ^Slopball3, delta: f64) {
     if self.bot != "" {
         dir = bot_steer(self)
     } else if !typing {
-        if gd.is_action_pressed("slop3_left") {
+        if gd.is_action_pressed("move_left") {
             dir.x -= 1
         }
 
-        if gd.is_action_pressed("slop3_right") {
+        if gd.is_action_pressed("move_right") {
             dir.x += 1
         }
 
-        if gd.is_action_pressed("slop3_up") {
+        if gd.is_action_pressed("move_up") {
             dir.z -= 1
         }
 
-        if gd.is_action_pressed("slop3_down") {
+        if gd.is_action_pressed("move_down") {
             dir.z += 1
         }
     }
@@ -103,7 +83,7 @@ drive_my_kicker :: proc(self: ^Slopball3, delta: f64) {
     // also exercises y and rotation.
     want_kick :=
         (self.bot == "striker" && self.ball != nil && self.ball.score.won == 0) ||
-        (self.bot == "" && !typing && gd.is_action_just_pressed("slop3_kick"))
+        (self.bot == "" && !typing && gd.is_action_just_pressed("kick"))
 
     if want_kick &&
        self.ball != nil &&

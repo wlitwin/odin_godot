@@ -17,6 +17,7 @@ CoopPlayer :: struct {
     owner:   gd.Node2d,
     hp:      int `gd:"export"`, // alive/health — synced (an Odin field through the synchronizer)
     peer_id: int, // who owns this avatar (not synced; set on spawn from the name)
+    body:    gd.Polygon2d `gd:"onready=Body"`,
 }
 
 coop_player_ready :: proc(self: ^CoopPlayer) {
@@ -28,9 +29,7 @@ coop_player_ready :: proc(self: ^CoopPlayer) {
 // recolor tints the Body Polygon2D (host = blue, others = orange) so the two avatars are
 // visually distinct on both screens.
 coop_player_recolor :: proc(self: ^CoopPlayer, is_host: bool) {
-    body := gd.get_node_as(self.owner, "Body", gd.Polygon2d)
-
-    if body == nil {
+    if self.body == nil {
         return
     }
 
@@ -40,5 +39,5 @@ coop_player_recolor :: proc(self: ^CoopPlayer, is_host: bool) {
         c = gd.Color{1, 0.62, 0.2, 1}
     }
 
-    gd.polygon2d_set_color(body, c)
+    gd.polygon2d_set_color(self.body, c)
 }

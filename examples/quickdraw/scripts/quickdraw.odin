@@ -121,7 +121,6 @@ quickdraw_ready :: proc(self: ^Quickdraw) {
     self.netgraph = khud.netgraph_make(self.owner)
     khud.netgraph_show(&self.netgraph, true)
 
-    install_controls()
     self.no_lob = gd.env_int("QD_NOLOB", 0) != 0
     self.cover_course = gd.env_string("QD_COURSE", "") == "cover"
     self.capture_shots = gd.env_string("QD_CAPTURE", "") == "1"
@@ -215,7 +214,7 @@ quickdraw_process :: proc(self: ^Quickdraw, delta: f64) {
     // arrive at the test's 240 ms RTT.
     if self.me_gun != nil {
         buy :=
-            gd.is_action_just_pressed("qd_buy") ||
+            gd.is_action_just_pressed("buy") ||
             (self.bot != "" && self.me_gun.gear == 0 && self.me_gun.gold >= BOOTS_PRICE)
 
         if buy && knet.command_ok(gunner_buy_cmd(&self.boot, self.me_gun, GEAR_BOOTS)) {
@@ -314,37 +313,6 @@ quickdraw_join_failed :: proc(self: ^Quickdraw) {
 
 // ---- the input sample: the ONE place that touches hardware -------------------
 
-install_controls :: proc "contextless" () {
-    if gd.has_action("qd_left") {
-        return
-    }
-
-    bind :: proc "contextless" (action: string, keys: ..i64) {
-        gd.add_action(action)
-
-        for k in keys {
-            gd.action_add_key(action, k)
-        }
-    }
-
-    bind("qd_left", i64('A'), i64(gd.Key.Left))
-    bind("qd_right", i64('D'), i64(gd.Key.Right))
-    bind("qd_up", i64('W'), i64(gd.Key.Up))
-    bind("qd_down", i64('S'), i64(gd.Key.Down))
-    bind("qd_dash", i64(gd.Key.Space))
-    bind("qd_buy", i64('B'))
-    // The DRONE's own steer keys — a SECOND input class, distinct from WASD, so
-    // a player flies the companion while their gunner strafes on the same tick.
-    bind("qd_drone_left", i64('J'))
-    bind("qd_drone_right", i64('L'))
-    bind("qd_drone_up", i64('I'))
-    bind("qd_drone_down", i64('K'))
-    gd.add_action("qd_fire")
-    gd.action_add_mouse_button("qd_fire", i64(gd.Mouse_Button.Left))
-    gd.add_action("qd_lob")
-    gd.action_add_mouse_button("qd_lob", i64(gd.Mouse_Button.Right))
-}
-
 // Record the pose handed to Godot as well as the pose the bot used to aim.
 capture_fire_input :: proc(g: ^Quickdraw, tick: u64, input: ^Gunner_Input) {
     if !g.capture_shots || input.buttons & BTN_FIRE == 0 || g.me_gun == nil {
@@ -392,31 +360,31 @@ qd_sample :: proc(self: ^Quickdraw, tick: u64, input: ^Gunner_Input) {
     typing := bool(gd.control_has_focus(self.boot.chat.input, false))
 
     if !typing {
-        if gd.is_action_pressed("qd_left") {
+        if gd.is_action_pressed("move_left") {
             input.move[0] -= 1
         }
 
-        if gd.is_action_pressed("qd_right") {
+        if gd.is_action_pressed("move_right") {
             input.move[0] += 1
         }
 
-        if gd.is_action_pressed("qd_up") {
+        if gd.is_action_pressed("move_up") {
             input.move[1] -= 1
         }
 
-        if gd.is_action_pressed("qd_down") {
+        if gd.is_action_pressed("move_down") {
             input.move[1] += 1
         }
 
-        if gd.is_action_pressed("qd_dash") {
+        if gd.is_action_pressed("dash") {
             input.buttons |= BTN_DASH
         }
 
-        if gd.is_action_pressed("qd_fire") {
+        if gd.is_action_pressed("fire") {
             input.buttons |= BTN_FIRE
         }
 
-        if gd.is_action_pressed("qd_lob") {
+        if gd.is_action_pressed("lob") {
             input.buttons |= BTN_LOB
         }
     }
@@ -447,19 +415,19 @@ drone_sample :: proc(self: ^Quickdraw, tick: u64, input: ^Drone_Input) {
     typing := bool(gd.control_has_focus(self.boot.chat.input, false))
 
     if !typing {
-        if gd.is_action_pressed("qd_drone_left") {
+        if gd.is_action_pressed("drone_left") {
             input.steer[0] -= 1
         }
 
-        if gd.is_action_pressed("qd_drone_right") {
+        if gd.is_action_pressed("drone_right") {
             input.steer[0] += 1
         }
 
-        if gd.is_action_pressed("qd_drone_up") {
+        if gd.is_action_pressed("drone_up") {
             input.steer[1] -= 1
         }
 
-        if gd.is_action_pressed("qd_drone_down") {
+        if gd.is_action_pressed("drone_down") {
             input.steer[1] += 1
         }
     }

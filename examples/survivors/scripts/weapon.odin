@@ -220,10 +220,9 @@ weapon_fire_bullet :: proc(self: ^Weapon, origin: gd.Vector2, dir: gd.Vector2, d
         bs.damage = dmg
         bs.speed = self.pspeed
         bs.pierce = pierce
-        body := gd.get_node_as(b, "Body", gd.Polygon2d)
 
-        if body != nil {
-            gd.polygon2d_set_color(body, self.color)
+        if bs.body != nil {
+            gd.polygon2d_set_color(bs.body, self.color)
         }
     }
 }

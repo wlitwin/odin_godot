@@ -1,9 +1,9 @@
 package cavecrawl_scripts
 
-// Keyboard and mouse: runtime key bindings and the player actions they
-// trigger. Every action is a plain @(gd_method), so the same methods serve
-// the keyboard, the test drivers and any other UI; the keys are just one
-// more caller.
+// Keyboard and mouse: polls the actions declared in the project's Input Map
+// and calls the player actions they trigger. Every player action is a plain
+// @(gd_method), so the same methods serve the keyboard, the test drivers
+// and any other UI; the keys are just one more caller.
 
 import gd "godot:godot"
 import kboot "godot:kit/boot"
@@ -17,49 +17,20 @@ import gui "godot:ui"
 import khud "godot:kit/hud"
 import "core:fmt"
 
-// The demo's controls, registered at runtime (the InputMap autoload pattern)
-// so the example stays a bare scene with no project-level input map.
-install_controls :: proc "contextless" () {
-    if gd.has_action("cave_throw") {
-        return
-    } // scene reloads re-run ready
-
-    bind :: proc "contextless" (action: string, keys: ..i64) {
-        gd.add_action(action)
-
-        for k in keys {
-            gd.action_add_key(action, k)
-        }
-    }
-
-    bind("cave_left", i64('A'), i64(gd.Key.Left))
-    bind("cave_right", i64('D'), i64(gd.Key.Right))
-    bind("cave_up", i64('W'), i64(gd.Key.Up))
-    bind("cave_down", i64('S'), i64(gd.Key.Down))
-    bind("cave_interact", i64('E'))
-    bind("cave_drop", i64('Q'))
-    bind("cave_heal", i64('R'))
-    bind("cave_set_down", i64('G')) // set the relic down
-    bind("cave_score", i64(gd.Key.Tab))
-    bind("cave_talk", i64(gd.Key.Enter))
-    bind("cave_throw", i64(gd.Key.Space))
-    gd.action_add_mouse_button("cave_throw", i64(gd.Mouse_Button.Left))
-}
-
 // Poll the controls each frame. Skipped entirely while the chat line has
 // the keyboard (gui.chat_keys: Enter opens it during a run): "wasd" there is
 // a word, not a stroll (the click that focuses chat also lands here as focus
 // before this frame's poll, so it never doubles as a throw).
 poll_controls :: proc(self: ^CaveLobby) {
-    if gui.chat_keys(&self.boot.chat, "cave_talk", "", self.running) {
+    if gui.chat_keys(&self.boot.chat, "chat", "", self.running) {
         return
     }
 
-    if gd.is_action_just_pressed("cave_score") {
+    if gd.is_action_just_pressed("scores") {
         cave_lobby_show_score(self, true)
     }
 
-    if gd.is_action_just_released("cave_score") {
+    if gd.is_action_just_released("scores") {
         cave_lobby_show_score(self, false)
     }
 
@@ -69,19 +40,19 @@ poll_controls :: proc(self: ^CaveLobby) {
         return
     } // the dead may chat and spectate
 
-    if gd.is_action_just_pressed("cave_interact") {
+    if gd.is_action_just_pressed("use") {
         cave_lobby_interact(self)
     }
 
-    if gd.is_action_just_pressed("cave_heal") {
+    if gd.is_action_just_pressed("heal") {
         cave_lobby_heal(self)
     }
 
-    if gd.is_action_just_pressed("cave_set_down") {
+    if gd.is_action_just_pressed("set_down") {
         cave_lobby_drop_relic(self)
     }
 
-    if gd.is_action_just_pressed("cave_drop") {
+    if gd.is_action_just_pressed("drop") {
         for s, i in me.bag {
             if s.item != kitems.ITEM_NONE {
                 cave_lobby_drop(self, gd.Int(i))
@@ -90,7 +61,7 @@ poll_controls :: proc(self: ^CaveLobby) {
         }
     }
 
-    if gd.is_action_just_pressed("cave_throw") {
+    if gd.is_action_just_pressed("throw") {
         m := gd.viewport_get_mouse_position(gd.node_get_viewport(self.owner))
         cave_lobby_throw(self, gd.Float(m.x - me.x), gd.Float(m.y - me.y))
     }
@@ -111,7 +82,7 @@ drive_spelunker :: proc(self: ^CaveLobby, delta: f64) {
     dir := gd.Vector2{}
 
     if !bool(gd.control_has_focus(self.boot.chat.input, false)) {
-        dir = gd.get_vector("cave_left", "cave_right", "cave_up", "cave_down", 0.2)
+        dir = gd.get_vector("move_left", "move_right", "move_up", "move_down", 0.2)
     }
 
     if dir.x != 0 || dir.y != 0 {

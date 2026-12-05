@@ -86,7 +86,7 @@ func _process(_delta: float) -> bool:
 					change_scene_to_file("res://hello.tscn")
 					phase = "changing"
 				else:
-					Input.action_press("ui_left")
+					Input.action_press("move_left")
 					phase = "walk"
 		"changing":
 			if current_scene == null or current_scene.get_instance_id() == level_id:
@@ -100,11 +100,11 @@ func _process(_delta: float) -> bool:
 			print("PLACEMENT_SCENE_CHANGED_OK me=%d" % me)
 			# The new level's script moves this window's square through the
 			# same session.
-			Input.action_press("ui_left")
+			Input.action_press("move_left")
 			phase = "walk"; t0 = now
 		"walk":
 			if now - t0 > 2000:
-				Input.action_release("ui_left")
+				Input.action_release("move_left")
 				print("PLACEMENT_GUEST_WALKED x=%.0f" % session.probe_player_x(0))
 				phase = "linger"; t0 = now
 		"linger":

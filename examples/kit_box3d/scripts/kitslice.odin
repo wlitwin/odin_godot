@@ -10,18 +10,25 @@ import s "godot:kit/session"
 import n "godot:kit/net"
 import ng "godot:kit/netgd"
 
+// kit_box3d.tscn holds one Bodies/B<n> node, with a Sphere, a Crate and a
+// Capsule mesh, for each of the MAX_DYNAMIC bodies. The onready arrays below
+// spell that count as a number, which this assert keeps equal to it.
+#assert(common.MAX_DYNAMIC == 33)
+
 KitSlice :: struct {
-    owner:                     gd.Node3d,
-    rt:                        ^Runtime,
-    meshes:                    [common.MAX_DYNAMIC]gd.Node3d,
-    spheres, crates, capsules: [common.MAX_DYNAMIC]gd.Node3d,
-    label:                     gd.Label,
-    generation:                u32,
-    rejoined:                  bool,
-    rejoin_pending:            bool,
-    rejoin_after:              f64,
-    rejoin_guard:              Rejoin_Guard,
-    presentation:              Consumer_View,
+    owner:          gd.Node3d,
+    rt:             ^Runtime,
+    meshes:         [33]gd.Node3d `gd:"onready=Bodies/B%d"`,
+    spheres:        [33]gd.Mesh_Instance3d `gd:"onready=Bodies/B%d/Sphere"`,
+    crates:         [33]gd.Mesh_Instance3d `gd:"onready=Bodies/B%d/Crate"`,
+    capsules:       [33]gd.Mesh_Instance3d `gd:"onready=Bodies/B%d/Capsule"`,
+    label:          gd.Label `gd:"onready=HUD/Status"`,
+    generation:     u32,
+    rejoined:       bool,
+    rejoin_pending: bool,
+    rejoin_after:   f64,
+    rejoin_guard:   Rejoin_Guard,
+    presentation:   Consumer_View,
 }
 
 kit_slice_open :: proc(self: ^KitSlice, role: Role, rejoin: Rejoin_Guard = {}) {
@@ -82,41 +89,9 @@ kit_slice_ready :: proc(self: ^KitSlice) {
     }
 
     // SERVICE_CADENCE49_END
-    self.label = gd.get_node_as(self.owner, "HUD/Status", gd.Label)
-
-    for &mesh, i in self.meshes {
-        mesh = gd.get_node_as(self.owner, fmt.tprintf("Bodies/B%d", i), gd.Node3d)
-        self.spheres[i] = gd.get_node_as(mesh, "Sphere", gd.Node3d)
-        self.crates[i] = gd.get_node_as(mesh, "Crate", gd.Node3d)
-        self.capsules[i] = gd.get_node_as(mesh, "Capsule", gd.Node3d)
+    for mesh in self.meshes {
         gd.node3d_set_visible(mesh, false)
     }
-
-    for action in ([]string {
-            "b3_left",
-            "b3_right",
-            "b3_up",
-            "b3_down",
-            "b3_spawn",
-            "b3_remove",
-            "b3_motor",
-            "b3_sleep",
-            "b3_wake",
-            "b3_query",
-        }) {
-        gd.add_action(action)
-    }
-
-    gd.action_add_key("b3_left", i64(gd.Key.Left))
-    gd.action_add_key("b3_right", i64(gd.Key.Right))
-    gd.action_add_key("b3_up", i64(gd.Key.Up))
-    gd.action_add_key("b3_down", i64(gd.Key.Down))
-    gd.action_add_key("b3_spawn", i64(gd.Key.Space))
-    gd.action_add_key("b3_remove", i64('R'))
-    gd.action_add_key("b3_motor", i64('M'))
-    gd.action_add_key("b3_sleep", i64('F'))
-    gd.action_add_key("b3_wake", i64('G'))
-    gd.action_add_key("b3_query", i64('Q'))
 
     switch gd.env_string("B3_ROLE", "") {
     case "host":
@@ -267,43 +242,43 @@ kit_slice_process :: proc(self: ^KitSlice, delta: f64) {
     if !rt.scripted {
         rt.control = {}
 
-        if gd.is_action_pressed("b3_left") {
+        if gd.is_action_pressed("move_left") {
             rt.control.x -= 100
         }
 
-        if gd.is_action_pressed("b3_right") {
+        if gd.is_action_pressed("move_right") {
             rt.control.x += 100
         }
 
-        if gd.is_action_pressed("b3_up") {
+        if gd.is_action_pressed("move_forward") {
             rt.control.z -= 100
         }
 
-        if gd.is_action_pressed("b3_down") {
+        if gd.is_action_pressed("move_back") {
             rt.control.z += 100
         }
 
-        if gd.is_action_just_pressed("b3_spawn") {
+        if gd.is_action_just_pressed("spawn") {
             rt.action = {.Spawn}
         }
 
-        if gd.is_action_just_pressed("b3_remove") {
+        if gd.is_action_just_pressed("remove") {
             rt.action = {.Remove}
         }
 
-        if gd.is_action_just_pressed("b3_motor") {
+        if gd.is_action_just_pressed("motor") {
             rt.action = {.Motor}
         }
 
-        if gd.is_action_just_pressed("b3_sleep") {
+        if gd.is_action_just_pressed("sleep") {
             rt.action = {.Sleep}
         }
 
-        if gd.is_action_just_pressed("b3_wake") {
+        if gd.is_action_just_pressed("wake") {
             rt.action = {.Wake}
         }
 
-        if gd.is_action_just_pressed("b3_query") {
+        if gd.is_action_just_pressed("query") {
             rt.action = {.Query}
         }
     }

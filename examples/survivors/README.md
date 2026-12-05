@@ -27,7 +27,9 @@ nix develop --command bash -c 'bash build/build_scripts.sh examples/survivors'
 /Applications/Godot.app/Contents/MacOS/Godot --path examples/survivors
 ```
 
-- **Arrows / WASD** move the blue hero.
+- **Arrows / WASD** move the blue hero (the `move_left`, `move_right`, `move_up` and
+  `move_down` actions in **Project > Project Settings > Input Map**, which also hold
+  the D-pad and the left stick).
 - Weapons fire automatically while you move and dodge.
 - Walk over the green **XP gems** (they magnet toward you within pickup range).
 - On **LEVEL UP**, click one of the three upgrade buttons.
@@ -151,7 +153,7 @@ the Godot node handle.
 
 | Script | Features |
 | --- | --- |
-| **`game.odin`** | Controls the root scene and run state. Uses `@onready` child references, `gd.scene_tree_set_pause`, and `gd.action_add_key` to bind WASD to `ui_*` actions. Connects typed player `leveled_up`/`died` signals, calls menus/player scripts, and exposes module state through `@(gd_method)` accessors for GDScript/tests. |
+| **`game.odin`** | Controls the root scene and run state. Uses `@onready` child references and `gd.scene_tree_set_pause`. Connects typed player `leveled_up`/`died` signals, calls menus/player scripts, and exposes module state through `@(gd_method)` accessors for GDScript/tests. |
 | **`player.odin`** | Reads input axes; exports stats, grouped combat multipliers, PackedScene, and WeaponConfig slots; spawns Weapon children. `player_gain_xp` emits `leveled_up`; `@(gd_method) apply_upgrade` uses `Upgrade_Kind`/`Upgrade_Stat`. Declares `health_changed`/`leveled_up`/`died` and exposes `@(gd_method) take_damage`. |
 | **`weapon.odin`** | Selects three behaviors from WeaponConfig: Projectile fires at the nearest in-range enemy with a multishot fan; Orbit creates spinning blade `Polygon2D`s and applies area damage; Aura applies periodic radius damage. Reads the parent Player’s current multipliers for each shot and constructs effect nodes at runtime. |
 | **`bullet.odin`** | Exports damage/speed/pierce, moves in `_physics_process`, and receives `@(gd_connect="area_entered")`. Resolves `rt.script_of → Enemy` for typed cross-script damage, piercing N enemies before despawn. |
@@ -159,8 +161,8 @@ the Godot node handle.
 | **`xp_gem.odin`** | Declares `@export value`, follows the player within its typed `pickup_range` in `_physics_process`, and collects through `@(gd_connect="body_entered")` calling `player_gain_xp`, which can trigger level-up. |
 | **`spawner.odin`** | Exports a PackedScene and four EnemyConfig slots. Uses `interval_at(t)` and a time-shifted weighted type selection for difficulty. Sets the fresh enemy’s config before `add_child` and exposes `@(gd_method) interval_at` to tests. |
 | **`hud.odin`** | Resolves XP/Health `ProgressBar` and info `Label` children through `@onready`, reads shared package state each frame, drives the bars through typed `gd.range_set_max`/`gd.range_set_value` calls and the label through `gd.set_text`, and connects the typed `health_changed` signal. |
-| **`levelup_menu.odin`** | Holds 10 typed custom-resource `@export` slots and `@onready` buttons. Uses `gd.connect_to` to route Button `pressed` to `@(gd_method)`, reads Resource Strings through `gd.get_string`, and calls `apply_upgrade` and Game `after_pick`. `process_mode=Always` keeps the menu active while paused. |
-| **`game_over.odin`** | Uses `@onready` references, reads shared run-summary state, connects Restart through `gd.connect_to`, and calls typed `game_restart` to reload and reset. |
+| **`levelup_menu.odin`** | Holds 10 typed custom-resource `@export` slots and an `@onready` array of buttons. One indexed `@(gd_connect)` routes each Button's `pressed` to a `@(gd_method)` with the button's index, reads Resource Strings through `gd.get_string`, and calls `apply_upgrade` and Game `after_pick`. `process_mode=Always` keeps the menu active while paused. |
+| **`game_over.odin`** | Uses `@onready` references, reads shared run-summary state, connects Restart through a path-qualified `@(gd_connect)`, and calls typed `game_restart` to reload and reset. |
 
 <a id="gd-ergonomic-helpers-used-throughout"></a>
 
@@ -168,7 +170,7 @@ the Godot node handle.
 
 `get_node` · `get_parent` · `get_tree` · `add_child` · **`add_child_deferred`** · `add_to_group`
 · `instantiate` · `load_scene` · `connect`/`connect_to` · `set_text` · `get_string` ·
-`cast_class` · `get_node_as` · `action_add_key` · `scene_tree_set_pause` · `scene_tree_reload_current_scene` ·
+`cast_class` · `get_node_as` · `scene_tree_set_pause` · `scene_tree_reload_current_scene` ·
 `node2d_*` · `polygon2d_*` · `node_queue_free`. See
 [`docs/authoring-guide.md`](../../docs/authoring-guide.md) for the full catalog.
 

@@ -7,6 +7,8 @@ package scripts
 // A pyramid of boxes stands on the ground. Click (or press Space) to launch a ball
 // from the camera toward the mouse; press R to rebuild the tower. Hold the right mouse
 // button and drag to orbit around the stack; W/S (or Up/Down) move the camera in and out.
+// The controls are the launch, reset, orbit, zoom_in and zoom_out actions in the
+// project's Input Map.
 //
 // The Godot side is ordinary nodes: each body gets a MeshInstance3D whose transform
 // is copied from the body's pose after every step. The nodes never feed back into
@@ -41,11 +43,6 @@ DISTANCE_MIN :: f32(4)
 DISTANCE_MAX :: f32(25)
 ZOOM_RATE :: f32(1.5) // distance changes by a factor of e^1.5 per second held
 
-LAUNCH_ACTION :: "box_tower_launch"
-RESET_ACTION :: "box_tower_reset"
-ZOOM_IN_ACTION :: "box_tower_zoom_in"
-ZOOM_OUT_ACTION :: "box_tower_zoom_out"
-
 Box_Tower :: struct {
     owner:      gd.Node3d,
     camera:     gd.Camera3d `gd:"onready=Camera"`,
@@ -65,11 +62,10 @@ Box_Tower :: struct {
     pitch:      f32,
     distance:   f32,
     last_mouse: gd.Vector2,
-    orbiting:   bool, // right button held since the previous frame
+    orbiting:   bool, // orbit held since the previous frame
 }
 
 box_tower_ready :: proc(self: ^Box_Tower) {
-    bind_actions()
     make_nodes(self)
     self.pitch = 0.14
     self.distance = 10
@@ -87,7 +83,7 @@ box_tower_physics_process :: proc(self: ^Box_Tower, delta: f64) {
 
     launched, fallen := self.launched, self.fallen
 
-    if gd.is_action_just_pressed(RESET_ACTION) {
+    if gd.is_action_just_pressed("reset") {
         destroy_world(self)
 
         if !build_world(self) {
@@ -95,7 +91,7 @@ box_tower_physics_process :: proc(self: ^Box_Tower, delta: f64) {
         }
     }
 
-    if gd.is_action_just_pressed(LAUNCH_ACTION) && !launch_ball(self) {
+    if gd.is_action_just_pressed("launch") && !launch_ball(self) {
         return
     }
 
@@ -119,7 +115,7 @@ box_tower_physics_process :: proc(self: ^Box_Tower, delta: f64) {
 box_tower_process :: proc(self: ^Box_Tower, delta: f64) {
     mouse := gd.viewport_get_mouse_position(gd.node_get_viewport(self.owner))
 
-    if gd.input_is_mouse_button_pressed(gd.singleton_input(), .Right) {
+    if gd.is_action_pressed("orbit") {
         if self.orbiting {
             moved := mouse - self.last_mouse
             self.yaw -= moved.x * ORBIT_PER_PIXEL
@@ -132,7 +128,7 @@ box_tower_process :: proc(self: ^Box_Tower, delta: f64) {
     }
 
     self.last_mouse = mouse
-    zoom := f32(gd.get_axis(ZOOM_IN_ACTION, ZOOM_OUT_ACTION))
+    zoom := f32(gd.get_axis("zoom_in", "zoom_out"))
 
     if zoom != 0 {
         self.distance = clamp(self.distance * math.exp(zoom * ZOOM_RATE * f32(delta)), DISTANCE_MIN, DISTANCE_MAX)
@@ -150,31 +146,6 @@ place_camera :: proc(self: ^Box_Tower) {
     offset := gd.Vector3{math.sin(self.yaw) * flat, math.sin(self.pitch) * self.distance, math.cos(self.yaw) * flat}
     gd.node3d_set_position(self.camera, CAMERA_TARGET + offset)
     gd.node3d_look_at(self.camera, CAMERA_TARGET, {0, 1, 0}, false)
-}
-
-bind_actions :: proc() {
-    if !gd.has_action(LAUNCH_ACTION) {
-        gd.add_action(LAUNCH_ACTION)
-        gd.action_add_mouse_button(LAUNCH_ACTION, i64(gd.Mouse_Button.Left))
-        gd.action_add_key(LAUNCH_ACTION, i64(gd.Key.Space))
-    }
-
-    if !gd.has_action(RESET_ACTION) {
-        gd.add_action(RESET_ACTION)
-        gd.action_add_key(RESET_ACTION, i64('R'))
-    }
-
-    if !gd.has_action(ZOOM_IN_ACTION) {
-        gd.add_action(ZOOM_IN_ACTION)
-        gd.action_add_key(ZOOM_IN_ACTION, i64('W'))
-        gd.action_add_key(ZOOM_IN_ACTION, i64(gd.Key.Up))
-    }
-
-    if !gd.has_action(ZOOM_OUT_ACTION) {
-        gd.add_action(ZOOM_OUT_ACTION)
-        gd.action_add_key(ZOOM_OUT_ACTION, i64('S'))
-        gd.action_add_key(ZOOM_OUT_ACTION, i64(gd.Key.Down))
-    }
 }
 
 // Create the ground, box and ball nodes once. A reset rebuilds only the physics.

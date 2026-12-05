@@ -8,8 +8,8 @@ package survivors_scripts
 // levels up; upgrades make it stronger; enemy contact hurts it; at 0 HP the run ends.
 //
 // It is the hub every other system talks to:
-//   * INPUT                       — reads the ui_left/right/up/down axes (Input.get_axis); the
-//                                   Game node also binds WASD onto those actions at startup.
+//   * INPUT                       — reads the move_left/right/up/down axes (Input.get_axis),
+//                                   declared in the project's Input Map.
 //   * @export tunables            — move_speed, max_health, pickup_range, and the three combat
 //                                   MULTIPLIERS (damage_mult, fire_rate_mult, projectile_count)
 //                                   that UPGRADES mutate; weapons read them every shot.
@@ -120,8 +120,8 @@ player_process :: proc(self: ^Player, delta: f64) {
     // snapping on/off with the keys. gd.sname interns each literal ONCE (static StringNames),
     // so the per-frame calls are cheap — no hand-kept name cache needed.
     input := gd.singleton_input()
-    dx := f32(gd.input_get_axis(input, gd.sname("ui_left"), gd.sname("ui_right")))
-    dy := f32(gd.input_get_axis(input, gd.sname("ui_up"), gd.sname("ui_down")))
+    dx := f32(gd.input_get_axis(input, gd.sname("move_left"), gd.sname("move_right")))
+    dy := f32(gd.input_get_axis(input, gd.sname("move_up"), gd.sname("move_down")))
     tvx := dx * self.move_speed
     tvy := dy * self.move_speed
 

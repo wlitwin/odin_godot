@@ -33,16 +33,16 @@ func _process(_delta: float) -> bool:
 				start_z = player.position.z
 				phase_started = now
 				phase = "move" if role == "host" else "watch"
-				if role == "host": Input.action_press("b3_up")
+				if role == "host": Input.action_press("move_forward")
 		"move":
 			if now-phase_started > 700:
-				Input.action_release("b3_up")
+				Input.action_release("move_forward")
 				moved = player.position.z < start_z - 0.05
-				Input.action_press("b3_spawn")
+				Input.action_press("spawn")
 				phase_started = now
 				phase = "spawn"
 		"spawn":
-			if now-phase_started > 100: Input.action_release("b3_spawn")
+			if now-phase_started > 100: Input.action_release("spawn")
 			if extra.visible and extra.get_node("Capsule").visible:
 				spawned = true
 				phase = "capture"

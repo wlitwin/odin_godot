@@ -139,14 +139,9 @@ owner_snapshot :: proc() -> (u32, bool) {
     return ledger.owner_count, ls == .Ok
 }
 
-demo_create :: proc(node: gd.Node, owner: ^Demo_Owner) -> ^Demo {
+demo_create :: proc(node: gd.Node, world: gd.Node3d, owner: ^Demo_Owner) -> ^Demo {
     owners_before, owners_observed := owner_snapshot() // BEFORE any Sample Context/user.
-    report := owned.authored_open(
-        owner,
-        gd.get_node(node, "AuthoredWorld"),
-        profile = PROFILE,
-        cleanup_user = cleanup_demo,
-    )
+    report := owned.authored_open(owner, world, profile = PROFILE, cleanup_user = cleanup_demo)
 
     if report.error != .Ok {
         gd.error(owned.describe(&report))
