@@ -218,7 +218,10 @@ State :: struct {x:i64}
 pure_probe_check :: proc(self:^PureProbe)->bool{return r.value_supported(State) && native_image_count()==0}
 ''')
         for path in (SOURCE / "modules/consumer").glob("images_*.odin"):
-            (project / "scripts" / path.name).write_text(path.read_text().replace("package box3d_module_consumer", "package pure_probe"))
+            source = path.read_text()
+            if source.count("package box3d_module_consumer") != 1:
+                raise SystemExit(f"{path}: expected one package clause to rename")
+            (project / "scripts" / path.name).write_text(source.replace("package box3d_module_consumer", "package pure_probe"))
         (project / "test.gd").write_text('''extends SceneTree
 func _init():process_frame.connect(run_test,CONNECT_ONE_SHOT)
 func run_test():

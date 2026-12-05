@@ -12,12 +12,18 @@ attributes = [f'-custom-attribute:{name}' for name in
               ['gd_command', 'gd_hook', 'gd_tick', 'gd_step', 'gd_input']]
 
 
+def once(text, old, new):
+    found = text.count(old)
+    assert found == 1, f'expected one {old!r}, found {found}'
+    return text.replace(old, new)
+
+
 def prepare(name, flat=False):
     project = work / name
     shutil.copytree(root / 'tests/kit_subpackages/callback_fixture', project / 'scripts')
     if flat:
         for path in (project / 'scripts/actors').glob('*.odin'):
-            (project / 'scripts' / path.name).write_text(path.read_text().replace('package callback_actors', 'package callback_game'))
+            (project / 'scripts' / path.name).write_text(once(path.read_text(), 'package callback_actors', 'package callback_game'))
         shutil.rmtree(project / 'scripts/actors')
         for path in (project / 'scripts').glob('*.odin'):
             text = re.sub(r'^import (?:actors|bodies|units) "actors"\n', '', path.read_text(), flags=re.M)
@@ -50,12 +56,12 @@ helper = prepare('helper_package')
 source = helper / 'scripts/actors/counter.odin'
 destination = helper / 'scripts/blocks/counter.odin'
 destination.parent.mkdir()
-destination.write_text(source.read_text().replace('package callback_actors', 'package callback_blocks'))
+destination.write_text(once(source.read_text(), 'package callback_actors', 'package callback_blocks'))
 source.unlink()
 source = helper / 'scripts/actors/actor.odin'
 text, count = re.subn(r'\bcounter:\s*Counter\(i32\)', 'counter: blocks.Counter(i32)', source.read_text())
 assert count == 1, 'counter field anchor'
-source.write_text(text.replace('import gd "godot:godot"', 'import gd "godot:godot"\nimport blocks "../blocks"'))
+source.write_text(once(text, 'import gd "godot:godot"', 'import gd "godot:godot"\nimport blocks "../blocks"'))
 assert check(helper) == flat, 'private helper package changed the wire contract'
 bridge = helper / 'scripts/blocks/odin_godot_scripts.gen.odin'
 assert '_kit_proc_counter_gain :: proc {counter_gain}' in bridge.read_text()
@@ -69,17 +75,17 @@ def reject(project, expected):
 
 wrong = prepare('wrong_owner')
 path = wrong / 'scripts/hooks.odin'
-path.write_text(path.read_text().replace('game_a_actor_add_then :: proc(game: ^GameA', 'game_a_actor_add_then :: proc(game: ^GameB'))
+path.write_text(once(path.read_text(), 'game_a_actor_add_then :: proc(game: ^GameA', 'game_a_actor_add_then :: proc(game: ^GameB'))
 reject(wrong, 'callback game_a_actor_add_then expects ^GameB')
 
 conflict = prepare('conflicting_id')
 path = conflict / 'scripts/game_b.odin'
-path.write_text(path.read_text().replace('entity=bodies.Actor:1', 'entity=bodies.Actor:3'))
+path.write_text(once(path.read_text(), 'entity=bodies.Actor:1', 'entity=bodies.Actor:3'))
 reject(conflict, 'already uses wire id 1')
 
 inherited = prepare('incompatible_default')
 path = inherited / 'scripts/actors/actor.odin'
-path.write_text(path.read_text().replace('actor_add_then :: proc(self: ^Actor', 'actor_add_then :: proc(game: ^OtherOwner, self: ^Actor') + '\nOtherOwner :: struct {unused:i32}\n')
+path.write_text(once(path.read_text(), 'actor_add_then :: proc(self: ^Actor', 'actor_add_then :: proc(game: ^OtherOwner, self: ^Actor') + '\nOtherOwner :: struct {unused:i32}\n')
 reject(inherited, 'callback actor_add_then expects ^OtherOwner')
 
 (work / 'report.json').write_text(json.dumps({'owner_specific': True, 'commands': True,

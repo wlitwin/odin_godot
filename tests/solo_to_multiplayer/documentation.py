@@ -81,6 +81,13 @@ def with_receipt_panel(kit, docs):
     return files
 
 
+def replace_once(text, old, new):
+    count = text.count(old)
+    if count != 1:
+        raise ValueError(f"expected one {old!r} in the listing, found {count}")
+    return text.replace(old, new)
+
+
 def with_replay_results(replay, docs):
     section = (
         (docs / "replay/networking.md")
@@ -95,7 +102,8 @@ def with_replay_results(replay, docs):
         )
     files = replay.copy()
     script = files["scripts/shop_game.odin"]
-    script = script.replace(
+    script = replace_once(
+        script,
         'import net "godot:replay/net"',
         'import net "godot:replay/net"\nimport view "godot:replay/view"',
     )
@@ -106,14 +114,15 @@ def with_replay_results(replay, docs):
         + 1
     )
     script = script[:fields_at] + "    last_request: u64,\n" + script[fields_at:]
-    script = script.replace(
+    script = replace_once(
+        script,
         "rgd.Presentation(net.Net_Event(r.Seat), 1)",
         "rgd.Presentation(net.Net_Event(r.Seat), 2)",
     )
     start = script.index("    self.presentation =")
     end = script.index("\n}", start)
     script = script[:start] + blocks[1] + script[end:]
-    script = script.replace("        rgd.session_issue(&self.session, true)", blocks[0])
+    script = replace_once(script, "        rgd.session_issue(&self.session, true)", blocks[0])
     files["scripts/shop_game.odin"] = script + "\n" + blocks[2]
     return files
 

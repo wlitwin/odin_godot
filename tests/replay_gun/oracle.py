@@ -4,8 +4,11 @@ import re
 import sys
 
 root, work = map(Path, sys.argv[1:3])
-original = (root / 'play/gun.odin').read_text().replace('package play', 'package main', 1)
-original = re.sub(r'^@\(gd_command[^\n]*\)\n', '', original, flags=re.M)
+original = (root / 'play/gun.odin').read_text()
+assert original.count('package play') == 1, 'play/gun.odin package clause'
+original = original.replace('package play', 'package main', 1)
+original, commands = re.subn(r'^@\(gd_command[^\n]*\)\n', '', original, flags=re.M)
+assert commands == 1, f'play/gun.odin: expected one gd_command attribute, found {commands}'
 driver = '''
 main :: proc() {
  defs := [4]Gun_Def{{mag=1, reload_ticks=3, jam_per_mille=1000, jam_taps=2}, {mag=8, reload_ticks=72, jam_per_mille=12, jam_taps=3}, {mag=20, reload_ticks=108, jam_per_mille=30, jam_taps=3}, {mag=4, reload_ticks=96, jam_per_mille=0, jam_taps=3}}

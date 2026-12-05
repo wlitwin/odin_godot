@@ -18,6 +18,18 @@ attributes = [f'-custom-attribute:{name}' for name in (
 errors = re.compile(r'SCRIPT ERROR|ERROR:|leaked at exit|resources still in use')
 
 
+def once(text, old, new):
+    found = text.count(old)
+    assert found == 1, f'expected one {old!r}, found {found}'
+    return text.replace(old, new)
+
+
+def every(text, old, new):
+    # A rename: every use changes, and there must be at least one.
+    assert old in text, f'expected {old!r}'
+    return text.replace(old, new)
+
+
 def run(command, log, **kwargs):
     with log.open('w') as output:
         subprocess.run(command, stdout=output, stderr=subprocess.STDOUT, check=True, timeout=180, **kwargs)
@@ -42,20 +54,21 @@ def prepare(name):
     # that organization with the equivalent one-package contract.
     actors = project / 'scripts/actors'
     player = actors / 'player.odin'
-    text = player.read_text().replace(f'package {name}_entities', f'package {name}')
+    text = once(player.read_text(), f'package {name}_entities', f'package {name}')
     (project / 'scripts/player.odin').write_text(text)
     uid = player.with_suffix('.odin.uid')
     if uid.exists():
         uid.rename(project / 'scripts' / uid.name)
     shutil.rmtree(actors)
     game = project / 'scripts/hello.odin'
-    game.write_text(game.read_text().replace('import actors "actors"\n', '').replace('actors.', ''))
+    game.write_text(every(once(game.read_text(), 'import actors "actors"\n', ''), 'actors.', ''))
     scene = project / 'player.tscn'
     scene.write_text(scene.read_text().replace('res://scripts/actors/player.odin', 'res://scripts/player.odin'))
     if name == 'hello_net':
         player = project / 'scripts/player.odin'
         text = player.read_text()
-        text = re.sub(r'(?m)^(\s*)pid:\s+u8', lambda m: m[1] + 'score: i32 `gd:"replicate"`,\n' + m[0], text, count=1)
+        text, added = re.subn(r'(?m)^(\s*)pid:\s+u8', lambda m: m[1] + 'score: i32 `gd:"replicate"`,\n' + m[0], text)
+        assert added == 1, player
         command = '''@(private)
 @(gd_command = knet.ACTION_OWNER_PREDICTED)
 player_award :: proc(self:^Player, amount:i32) -> (bool, i32) {
@@ -105,7 +118,7 @@ hello_net_command_points :: proc(self:^HelloNet) -> gd.Int {return gd.Int(self.c
     text = source.read_text()
     actors = project / 'scripts/actors'
     actors.mkdir()
-    (actors / 'player.odin').write_text(text.replace(f'package {name}', f'package {name}_entities'))
+    (actors / 'player.odin').write_text(once(text, f'package {name}', f'package {name}_entities'))
     uid = source.with_suffix('.odin.uid')
     if uid.exists():
         uid.rename(actors / uid.name)
@@ -114,7 +127,7 @@ hello_net_command_points :: proc(self:^HelloNet) -> gd.Int {return gd.Int(self.c
     # procedures into a file of their own beside the game, so the alias check
     # below sees the entity named from two files.
     game = project / 'scripts/hello.odin'
-    text = game.read_text().replace('import gd "godot:godot"', 'import actors "actors"\nimport gd "godot:godot"')
+    text = once(game.read_text(), 'import gd "godot:godot"', 'import actors "actors"\nimport gd "godot:godot"')
     text = re.sub(r'\b(Player|Player_Input)\b', r'actors.\1', text)
     # The first avatar procedure and the comment above it start the split.
     at = text.rindex('\n\n', 0, text.index('@(gd_hook)\nplayer_')) + 2
@@ -134,8 +147,8 @@ hello_net_command_points :: proc(self:^HelloNet) -> gd.Int {return gd.Int(self.c
     # resolve to the same declaration. Generated imports choose their own names.
     for filename, alias in [('hello.odin', 'units'), ('player_hooks.odin', 'bodies')]:
         path = project / 'scripts' / filename
-        path.write_text(path.read_text().replace('import actors "actors"', f'import {alias} "actors"')
-                        .replace('actors.', alias + '.'))
+        path.write_text(every(once(path.read_text(), 'import actors "actors"', f'import {alias} "actors"'),
+                              'actors.', alias + '.'))
     assert generate(project, 'aliased') == baseline, f'{name}: aliases changed wire contract'
     return project
 

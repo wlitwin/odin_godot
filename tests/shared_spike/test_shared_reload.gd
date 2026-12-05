@@ -82,8 +82,8 @@ func _run() -> void:
 		return
 	original = rf.get_as_text()
 	rf.close()
-	if original.find(OLD) == -1:
-		_fail("shared source does not contain %s" % OLD.strip_edges())
+	if original.count(OLD) != 1:
+		_fail("expected one %s in the shared source, found %d" % [OLD.strip_edges(), original.count(OLD)])
 		return
 	_write(original.replace(OLD, NEW))
 

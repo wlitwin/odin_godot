@@ -25,6 +25,19 @@ def once(text, pattern, replacement):
     return text
 
 
+def literal(text, old, new):
+    """Replace one exact spelling; it must occur once."""
+    found = text.count(old)
+    assert found == 1, (old, found)
+    return text.replace(old, new)
+
+
+def every(text, old, new):
+    """Rename every use; there must be at least one."""
+    assert old in text, old
+    return text.replace(old, new)
+
+
 def generate(project, error=None):
     result = subprocess.run([sgen, str(project / 'scripts'), f'-godot:{root}', f'-project:{project}'],
                             capture_output=True, text=True, timeout=15)
@@ -52,11 +65,11 @@ renamed = prepare('renamed')
 for path in (renamed / 'scripts').rglob('*.odin'):
     text = path.read_text()
     if path.name == 'actor.odin':
-        text = text.replace('import c ', 'import boxes ').replace('c.', 'boxes.')
-        text = text.replace('import v ', 'import types ').replace('v.', 'types.')
+        text = every(literal(text, 'import c ', 'import boxes '), 'c.', 'boxes.')
+        text = every(literal(text, 'import v ', 'import types '), 'v.', 'types.')
     elif path.name == 'game.odin':
-        text = text.replace('import containers ', 'import templates ').replace('containers.', 'templates.')
-        text = text.replace('0x2', '2')
+        text = every(literal(text, 'import containers ', 'import templates '), 'containers.', 'templates.')
+        text = literal(text, '0x2', '2')
     path.write_text(text)
 assert generate(renamed) == baseline, 'alias/literal spelling changed the contract'
 
@@ -64,17 +77,17 @@ counts = prepare('constant_alias')
 path = counts / 'scripts/values/types.odin'
 path.write_text(path.read_text() + '\nCOUNT :: 0x2\n')
 path = counts / 'scripts/actors/actor.odin'
-path.write_text(path.read_text().replace('c.Envelope(Local_Type, 2)', 'c.Envelope(Local_Type, v.COUNT,)'))
+path.write_text(literal(path.read_text(), 'c.Envelope(Local_Type, 2)', 'c.Envelope(Local_Type, v.COUNT,)'))
 assert generate(counts) == baseline, 'constant alias or trailing comma changed the contract'
 
 private = prepare('private_alias')
 path = private / 'scripts/actors/numeric.odin'
-text = path.read_text().replace('import values "../values"', 'import values "../values"\nimport c "../containers"')
-text = text.replace('Numeric :: struct', '@(private)\nInternal_Input :: c.Numeric_Input(i16, 2, values.Mode)\nPublic_Input :: Internal_Input\n\nNumeric :: struct')
-path.write_text(text.replace('input: values.Sample_Input', 'input: Internal_Input'))
+text = literal(path.read_text(), 'import values "../values"', 'import values "../values"\nimport c "../containers"')
+text = literal(text, 'Numeric :: struct', '@(private)\nInternal_Input :: c.Numeric_Input(i16, 2, values.Mode)\nPublic_Input :: Internal_Input\n\nNumeric :: struct')
+path.write_text(literal(text, 'input: values.Sample_Input', 'input: Internal_Input'))
 path = private / 'scripts/game.odin'
-path.write_text(path.read_text().replace('import values "values"', 'import values "values"\nimport actors "actors"')
-                .replace('^containers.Numeric_Input(i16, 2, values.Mode)', '^actors.Public_Input'))
+path.write_text(literal(literal(path.read_text(), 'import values "values"', 'import values "values"\nimport actors "actors"'),
+                        '^containers.Numeric_Input(i16, 2, values.Mode)', '^actors.Public_Input'))
 assert generate(private) == baseline, 'public input alias changed the contract'
 
 shared = prepare('external_shared')
@@ -82,41 +95,41 @@ common = shared / 'shared/value_types'
 common.mkdir(parents=True)
 (common / 'types.odin').write_text('package shared_values\nLocal_Type :: struct {axis:i32}\nNumber :: i16\nMode :: enum u16 {First, Second}\n')
 path = shared / 'scripts/values/types.odin'
-text = path.read_text().replace('import containers "../containers"', 'import containers "../containers"\nimport shared "../../shared/value_types"')
+text = literal(path.read_text(), 'import containers "../containers"', 'import containers "../containers"\nimport shared "../../shared/value_types"')
 text = once(text, r'Local_Type :: struct \{\s*axis: i32,?\s*\}', 'Local_Type :: shared.Local_Type')
 text = once(text, r'Number :: i16\b', 'Number :: shared.Number')
 text = once(text, r'Mode :: enum u16 \{\s*First,\s*Second,?\s*\}', 'Mode :: shared.Mode')
 path.write_text(text)
 path = shared / 'scripts/game.odin'
-path.write_text(path.read_text().replace('import values "values"', 'import values "values"\nimport shared "../shared/value_types"').replace('values.Local_Type', 'shared.Local_Type'))
+path.write_text(literal(literal(path.read_text(), 'import values "values"', 'import values "values"\nimport shared "../shared/value_types"'), 'values.Local_Type', 'shared.Local_Type'))
 assert generate(shared) == baseline, 'external shared vocabulary changed the contract'
 
 distinct = prepare('distinct_instantiations')
 path = distinct / 'scripts/actors/numeric.odin'
-text = path.read_text().replace('Numeric', 'Wide').replace('numeric_tick', 'wide_tick')
+text = literal(every(path.read_text(), 'Numeric', 'Wide'), 'numeric_tick', 'wide_tick')
 text = once(text, r'value:\s*i16', 'value: i32')
-text = text.replace('import values "../values"', 'import values "../values"\nimport c "../containers"').replace('values.Sample_Input', 'c.Numeric_Input(i32, 2, values.Mode)')
+text = literal(literal(text, 'import values "../values"', 'import values "../values"\nimport c "../containers"'), 'values.Sample_Input', 'c.Numeric_Input(i32, 2, values.Mode)')
 (path.parent / 'wide.odin').write_text(text)
 path = distinct / 'scripts/game.odin'
 path.write_text(path.read_text() + '\n@(gd_sample)\ngame_sample_wide :: proc(self:^Game, tick:u64, input:^containers.Numeric_Input(i32, 2, values.Mode)) {}\n')
 path = distinct / 'scripts/context_test.odin'
-path.write_text(path.read_text().replace('len(lane.inputs), 3', 'len(lane.inputs), 4'))
+path.write_text(literal(path.read_text(), 'len(lane.inputs), 3', 'len(lane.inputs), 4'))
 different = generate(distinct)
 assert different != baseline and 'input.Numeric_Input(i32,2,Mode)' in different[1]
 
 bad = prepare('arity')
 path = bad / 'scripts/actors/actor.odin'
-path.write_text(path.read_text().replace('c.Envelope(Local_Type, 2)', 'c.Envelope(Local_Type)'))
+path.write_text(literal(path.read_text(), 'c.Envelope(Local_Type, 2)', 'c.Envelope(Local_Type)'))
 generate(bad, 'generic argument count')
 
 bad = prepare('recursive')
 path = bad / 'scripts/containers/types.odin'
-path.write_text(path.read_text().replace('body: Input(T, N)', 'body: Envelope([2]T, N)'))
+path.write_text(literal(path.read_text(), 'body: Input(T, N)', 'body: Envelope([2]T, N)'))
 generate(bad, 'bounded')
 
 bad = prepare('enum')
 path = bad / 'scripts/values/types.odin'
-path.write_text(path.read_text().replace('Numeric_Input(Number, 2, Mode)', 'Numeric_Input(Number, 2, Local_Type)'))
+path.write_text(literal(path.read_text(), 'Numeric_Input(Number, 2, Mode)', 'Numeric_Input(Number, 2, Local_Type)'))
 generate(bad, '`enum` wants a scalar enum')
 
 (work / 'report.json').write_text(json.dumps({'contextual_generics': True,

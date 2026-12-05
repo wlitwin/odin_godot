@@ -56,7 +56,10 @@ sdk = WORK / "probe-sdk"
 shutil.copytree(ROOT / "core", sdk / "core")
 (sdk / "ui").symlink_to(ROOT / "ui", target_is_directory=True)
 main = sdk / "core/main.odin"
-main.write_text(main.read_text().replace("    ui_bindings_register()", "    ui_bindings_register()\n    variant_slots_probe()"))
+source = main.read_text()
+if source.count("    ui_bindings_register()") != 1:
+    raise SystemExit("core/main.odin: expected one ui_bindings_register() call for the slot probe")
+main.write_text(source.replace("    ui_bindings_register()", "    ui_bindings_register()\n    variant_slots_probe()"))
 shutil.copyfile(Path(__file__).parent / "native_slots.odin.txt", sdk / "core/variant_slots_probe.odin")
 ext = {"Darwin": "dylib", "Windows": "dll"}.get(platform.system(), "so")
 probe_core = WORK / ("probe-core." + ext)

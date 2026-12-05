@@ -54,11 +54,23 @@ echo "  ok  profile-only packages expose their canonical row through NET_SCHEMA"
 
 # Build an incompatible sibling schema (u32 stamp -> u64) and pin the exact
 # fingerprints used by the real in-memory JOIN test in tests/kitsession.
+# A fixture edit's anchor must occur exactly once, or the edit is a silent no-op.
+#   expect_one <file> <fixed string>
+expect_one() {
+	local count
+	count="$(grep -cF -- "$2" "$1" || true)"
+	if [[ "$count" != 1 ]]; then
+		echo "WIREABI_FAIL: expected one '$2' in $1, found $count" >&2
+		exit 1
+	fi
+}
+
 ALT_ROOT="$(mktemp -d)"
 odin_gd_cleanup_on_exit "$ALT_ROOT"
 ALT="$ALT_ROOT/scripts"
 mkdir -p "$ALT"
 cp "$SCRIPTS/fixture.odin" "$ALT/fixture.odin"
+expect_one "$ALT/fixture.odin" 'stamp:   u32'
 sed -i.bak 's/stamp:   u32/stamp:   u64/' "$ALT/fixture.odin"
 rm -f "$ALT/fixture.odin.bak"
 grep -q 'stamp:   u64' "$ALT/fixture.odin" || {
@@ -79,6 +91,7 @@ echo "  ok  incompatible recursive schema moves the handshake fingerprint"
 TAG_ALT="$ALT_ROOT/tag/scripts"
 mkdir -p "$TAG_ALT"
 cp "$SCRIPTS/fixture.odin" "$TAG_ALT/fixture.odin"
+expect_one "$TAG_ALT/fixture.odin" 'TAG_WIRE_ABI :: u8(4)'
 sed -i.bak 's/TAG_WIRE_ABI :: u8(4)/TAG_WIRE_ABI :: u8(5)/' "$TAG_ALT/fixture.odin"
 rm -f "$TAG_ALT/fixture.odin.bak"
 run_scriptgen "$TAG_ALT"

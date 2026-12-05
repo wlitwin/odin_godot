@@ -43,6 +43,18 @@ section() {
 	awk -v want="// ==== $2 (" 'index($0, want) == 1 {on = 1; next} on && /^\/\/ ==== /{exit} on' "$1"
 }
 
+# The line a fixture edit rewrites must match exactly once, or the edit would be a
+# silent no-op (or hit more than it means to).
+#   one_match <file> <extended regex>
+one_match() {
+	local count
+	count=$(grep -cE -- "$2" "$1" || true)
+	if [ "$count" != 1 ]; then
+		echo "REPGEN_FAIL: expected one line matching '$2' in $1, found $count"
+		exit 1
+	fi
+}
+
 # ---- (1)+(2): the good fixture generates a descriptor and compiles ----
 GOOD="$TMP/good"
 mkdir -p "$GOOD"
@@ -838,6 +850,7 @@ mkdir -p "$FPW"
 cp "$ROOT/tests/repgen/fixture/"*.odin "$FPW/"
 # state, not hp: hp carries an _edge hook whose (old, new) types would then
 # mismatch — a different (also-correct) failure that would mask this one.
+one_match "$FPW/pawn.odin" '(state:)[[:space:]]+u8([[:space:]]+`gd:"replicate"`)'
 sed -E -i.bak 's/(state:)[[:space:]]+u8([[:space:]]+`gd:"replicate"`)/\1 u16\2/' "$FPW/pawn.odin" && rm -f "$FPW/pawn.odin.bak"
 grep -q 'state: u16 `gd:"replicate"`' "$FPW/pawn.odin" || {
 	echo "REPGEN_FAIL: replicated-type mutation was a no-op"
@@ -852,6 +865,7 @@ fi
 FPI="$TMP/fpi"
 mkdir -p "$FPI"
 cp "$ROOT/tests/repgen/fixture/"*.odin "$FPI/"
+one_match "$FPI/pawn.odin" 'look:    \[2\]f32 `gd:"unit"`,'
 sed -i.bak 's/look:    \[2\]f32 `gd:"unit"`,/look:    [3]f32 `gd:"unit"`,/' "$FPI/pawn.odin" && rm -f "$FPI/pawn.odin.bak"
 run_scriptgen "$FPI"
 FP_INPUT=$(grep 'NET_FINGERPRINT ::' "$FPI/odin_godot_guard.gen.odin")
@@ -864,6 +878,7 @@ fi
 FPE="$TMP/fpe"
 mkdir -p "$FPE"
 cp "$ROOT/tests/repgen/fixture/"*.odin "$FPE/"
+one_match "$FPE/board.odin" 'audience=everyone,timing=auto'
 sed -i.bak 's/audience=everyone,timing=auto/audience=owner,timing=auto/' "$FPE/board.odin" && rm -f "$FPE/board.odin.bak"
 run_scriptgen "$FPE"
 FP_EVENT=$(grep 'NET_FINGERPRINT ::' "$FPE/odin_godot_guard.gen.odin")
@@ -876,6 +891,7 @@ fi
 FPB="$TMP/fpb"
 mkdir -p "$FPB"
 cp "$ROOT/tests/repgen/fixture/"*.odin "$FPB/"
+one_match "$FPB/chest.odin" 'chest_open :: proc\(self: \^Chest, amount: i32\)'
 sed -i.bak 's/chest_open :: proc(self: ^Chest, amount: i32)/chest_open :: proc(self: ^Chest, by: knet.Player_Id, amount: i32)/' "$FPB/chest.odin" && rm -f "$FPB/chest.odin.bak"
 run_scriptgen "$FPB"
 if ! grep -qF 'return chest_open(self, env.by, _a0)' "$FPB/odin_godot_scripts.gen.odin"; then
@@ -890,6 +906,7 @@ fi
 FPA="$TMP/fpa"
 mkdir -p "$FPA"
 cp "$ROOT/tests/repgen/fixture/"*.odin "$FPA/"
+one_match "$FPA/chest.odin" 'knet.ACTION_ANY_SEAT_PREDICTED'
 sed -i.bak 's/knet.ACTION_ANY_SEAT_PREDICTED/knet.ACTION_OWNER_PREDICTED/' "$FPA/chest.odin" && rm -f "$FPA/chest.odin.bak"
 run_scriptgen "$FPA"
 FP_ACCESS=$(grep 'NET_FINGERPRINT ::' "$FPA/odin_godot_guard.gen.odin")

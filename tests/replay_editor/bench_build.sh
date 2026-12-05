@@ -8,6 +8,7 @@ import sys,shutil
 root,project=map(Path,sys.argv[1:3]);mode=sys.argv[3]
 s=(root/'tests/replay_scrapyard_bridge/bench_probe.odin').read_text()
 if mode=='composed':
+ assert s.count('import game "../shared/game"')==1, 'render probe imports changed'
  s=s.replace('import game "../shared/game"','import game "../shared/game"\nimport views "views"\nimport rgd "godot:replay/godot"')
  needle='paint(self, &frame, &frame, 1.0 / 60)'
  assert s.count(needle)==1, 'render probe changed; composed instrumentation must be updated'

@@ -48,6 +48,12 @@ renamed = prepare('renamed')
 for filename in ['game.odin', 'messages.odin', 'blocks/block.odin']:
     path = renamed / 'scripts' / filename
     original = path.read_text()
+    # The spellings each file must contain exactly once for its renames below.
+    anchors = {'game.odin': ['import rows ', 'rows.Row'],
+               'messages.odin': ['import data ', 'data.Payload', 'import routes ', 'routes.PING'],
+               'blocks/block.odin': ['import values ', 'values.SIGNED_V1']}[filename]
+    for anchor in anchors:
+        assert original.count(anchor) == 1, (filename, anchor, original.count(anchor))
     text = original.replace('import rows ', 'import profiles ').replace('rows.Row', 'profiles.Row')
     if filename == 'messages.odin':
         text = text.replace('import data ', 'import payloads ').replace('data.Payload', 'payloads.Payload')

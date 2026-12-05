@@ -18,6 +18,12 @@ def contract(project):
     return hashes, schema.group(1)
 
 
+def once(text, old, new):
+    found = text.count(old)
+    assert found == 1, f'expected one {old!r}, found {found}'
+    return text.replace(old, new)
+
+
 baseline = contract(work)
 results = []
 for variant in ['renamed', 'bare', 'flat']:
@@ -26,13 +32,13 @@ for variant in ['renamed', 'bare', 'flat']:
     actor = project / 'scripts/actor.odin'
     text = actor.read_text()
     if variant == 'renamed':
-        text = text.replace('import meter "blocks"', 'import renamed "blocks"').replace('meter.Counter', 'renamed.Counter')
+        text = once(once(text, 'import meter "blocks"', 'import renamed "blocks"'), 'meter.Counter', 'renamed.Counter')
     elif variant == 'bare':
-        text = text.replace('import meter "blocks"', 'import "blocks"').replace('meter.Counter', 'blocks.Counter')
+        text = once(once(text, 'import meter "blocks"', 'import "blocks"'), 'meter.Counter', 'blocks.Counter')
     else:
-        text = text.replace('import meter "blocks"\n', '').replace('meter.Counter', 'Counter')
+        text = once(once(text, 'import meter "blocks"\n', ''), 'meter.Counter', 'Counter')
         block = project / 'scripts/blocks/counter.odin'
-        (project / 'scripts/counter.odin').write_text(block.read_text().replace('package local_counter', 'package binding_test'))
+        (project / 'scripts/counter.odin').write_text(once(block.read_text(), 'package local_counter', 'package binding_test'))
         shutil.rmtree(block.parent)
     actor.write_text(text)
     with (project / 'check.log').open('w') as log:

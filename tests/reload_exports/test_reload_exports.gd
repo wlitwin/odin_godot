@@ -109,8 +109,8 @@ func _run() -> void:
 		return
 	original_src = rf.get_as_text()
 	rf.close()
-	if original_src.find(MARKER) == -1:
-		_fail("source marker %s not found" % MARKER)
+	if original_src.count(MARKER) != 1:
+		_fail("expected one source marker %s, found %d" % [MARKER, original_src.count(MARKER)])
 		return
 	var v2 := original_src.replace(MARKER, NEW_FIELD_DECL)
 	_write_src(v2)

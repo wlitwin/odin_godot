@@ -2,11 +2,13 @@ from pathlib import Path
 import hashlib,json,re,subprocess,sys
 root=Path(__file__).resolve().parents[2];out=Path(sys.argv[1]).resolve()
 subprocess.run([sys.executable,str(root/'tests/replay_claimball_ui/prepare.py'),str(out)],check=True)
-p=out/'project/scripts/claimball.odin';s=p.read_text().replace('import r "godot:replay"','import r "godot:replay"\nimport transport "godot:replay/transport"')
+p=out/'project/scripts/claimball.odin';s=p.read_text();assert s.count('import r "godot:replay"')==1,'claimball.odin replay import'
+s=s.replace('import r "godot:replay"','import r "godot:replay"\nimport transport "godot:replay/transport"')
 s,n=re.subn(r'(?m)^([ \t]*)view_epoch[ \t]*:[ \t]*u64[ \t]*,',r'\1view_epoch:u64,\n\1restore_base:transport.Transport,\n\1restore_due,restore_deferred:u64,\n\1restore_wrapped,restore_delayed,restore_old_grant,restore_refreshed:bool,',s)
 assert n==1,'expected one view_epoch field for the renewal fixture'
 p.write_text(s)
-p=out/'project/scripts/migration.odin';s=p.read_text().replace('import r "godot:replay"','import r "godot:replay"\nimport transport "godot:replay/transport"\nimport checkpoint "godot:replay/provision/checkpoint"')
+p=out/'project/scripts/migration.odin';s=p.read_text();assert s.count('import r "godot:replay"')==1,'migration.odin replay import'
+s=s.replace('import r "godot:replay"','import r "godot:replay"\nimport transport "godot:replay/transport"\nimport checkpoint "godot:replay/provision/checkpoint"')
 needle=(r'(?m)^[ \t]*return\s+self\.room\.ready\s*\?\s*'
         r'rgd\.room_frame\(\s*&self\.room\s*,\s*dt\s*,\s*c\s*\)\s*:\s*'
         r'rgd\.session_frame\(\s*self\.session\s*,\s*dt\s*,\s*c\s*\)\s*$')

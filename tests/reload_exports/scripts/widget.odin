@@ -6,7 +6,7 @@ package reload_exports_scripts
 // Widget — the subject of the "show on save" reload test (tests/reload_exports).
 //
 // It starts with ONE `@export` (`speed`). The headless driver edits THIS file in place to
-// add a second `@export new_field` (replacing the //NEW_FIELD_HERE marker below), then
+// add a second `@export new_field` (replacing the marker comment at the end of the struct), then
 // triggers the same rebuild+reload path the editor runs on save, and asserts that the new
 // export appears in a node's property list WITHOUT restarting the process.
 //

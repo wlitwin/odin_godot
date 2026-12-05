@@ -8,10 +8,16 @@ def apply_profile(project):
     if not shared.exists():
         shutil.copytree(root/'examples/replay_cavecrawl/shared', shared, ignore=shutil.ignore_patterns('*.uid'))
 
+    # The room id is one constant; the shared package and the app id are renamed wherever they appear.
+    seen={'"../shared/cave"':0,'replay-cavecrawl-rooms':0,'"replay-cavecrawl"':0}
     for p in (project/'scripts').glob('*.odin'):
-        s=p.read_text().replace('"../shared/cave"','"../shared/owner_cave"')
+        s=p.read_text()
+        if s.count('"../shared/cave"')>1:raise SystemExit(f'{p}: expected at most one "../shared/cave" import')
+        for anchor in seen:seen[anchor]+=s.count(anchor)
+        s=s.replace('"../shared/cave"','"../shared/owner_cave"')
         s=s.replace('replay-cavecrawl-rooms','replay-cavecrawl-owned-rooms').replace('"replay-cavecrawl"','"replay-cavecrawl-owned"')
         p.write_text(s)
+    if seen['replay-cavecrawl-rooms']!=1 or not seen['"../shared/cave"'] or not seen['"replay-cavecrawl"']:raise SystemExit(f'cavecrawl scripts: unexpected matches {seen}')
     # The default port is one constant in cave.odin.
     p=project/'scripts/cave.odin';s=p.read_text();anchor='CAVE_PORT :: 49422\n'
     if s.count(anchor)!=1:raise SystemExit(f'{p}: expected one {anchor!r}')

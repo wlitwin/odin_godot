@@ -42,6 +42,8 @@ for d in build core decl dist events flow flowgd gdext godot kit libgd play repl
 	[ -d "$ROOT/$d" ] || continue
 	cp -c -R "$ROOT/$d" "$SKEWROOT/$d" 2>/dev/null || cp -R "$ROOT/$d" "$SKEWROOT/$d"
 done
+[ "$(grep -c '^Class_Desc :: struct {$' "$SKEWROOT/runtime/runtime.odin")" = 1 ] ||
+	{ echo "RELOAD_EXPORTS_FAIL: expected one Class_Desc declaration in runtime.odin"; exit 1; }
 perl -0pi -e 's/\nClass_Desc :: struct \{/\nClass_Desc :: struct \{\n\t_abi_skew_test_pad: u64,/' "$SKEWROOT/runtime/runtime.odin"
 grep -q '_abi_skew_test_pad' "$SKEWROOT/runtime/runtime.odin" || { echo "RELOAD_EXPORTS_FAIL: skew-root doctoring failed"; exit 1; }
 export ODIN_GODOT_SKEW_ROOT="$SKEWROOT"
@@ -54,6 +56,8 @@ for d in build core decl dist events flow flowgd gdext godot kit libgd play repl
 	[ -d "$ROOT/$d" ] || continue
 	cp -c -R "$ROOT/$d" "$COMPATROOT/$d" 2>/dev/null || cp -R "$ROOT/$d" "$COMPATROOT/$d"
 done
+[ "$(grep -c 'return ODIN_VERSION' "$COMPATROOT/runtime/runtime.odin")" = 1 ] ||
+	{ echo "RELOAD_EXPORTS_FAIL: expected one 'return ODIN_VERSION' in runtime.odin"; exit 1; }
 perl -0pi -e 's/return ODIN_VERSION/return "doctored-compatible-compiler"/' "$COMPATROOT/runtime/runtime.odin"
 grep -q 'doctored-compatible-compiler' "$COMPATROOT/runtime/runtime.odin" || { echo "RELOAD_EXPORTS_FAIL: compatible-root doctoring failed"; exit 1; }
 export ODIN_GODOT_COMPAT_ROOT="$COMPATROOT"

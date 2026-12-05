@@ -63,8 +63,8 @@ func _run() -> void:
 		return
 	original = rf.get_as_text()
 	rf.close()
-	if original.find(OLD) == -1:
-		_fail("target-scan marker missing")
+	if original.count(OLD) != 1:
+		_fail("expected one target-scan marker, found %d" % original.count(OLD))
 		return
 
 	_write_enemy(original.replace(OLD, NEW))

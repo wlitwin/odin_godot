@@ -42,6 +42,7 @@ func run() -> void:
 		DirAccess.remove_absolute(cache_path + str(key))
 	var original_path := OS.get_environment("PATH")
 	OS.set_environment("PATH", "/nonexistent")
+	assert(script.source_code.count("//NEW_FIELD_HERE") == 1, "widget.odin needs exactly one field marker")
 	script.source_code = script.source_code.replace("//NEW_FIELD_HERE", "new_field: gd.Int `gd:\"export\"`,")
 	assert(ResourceSaver.save(script) == OK)
 	extra_script.source_code = extra_script.source_code.replace("//NEW_FIELD_HERE", "other_field: gd.Int `gd:\"export\"`,")
