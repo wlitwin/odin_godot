@@ -1,12 +1,12 @@
 package kit_session
 
-// traffic — one authority-ingress budget for every client-originated packet.
+// traffic is one authority-side budget for every client-originated packet.
 //
 // Channel budgets bound the whole reliable and stream pipes per transport
-// peer. The action budget is narrower and shared by immediate co-op commands
-// and kit/sim's tick-scheduled commands; a command therefore has to fit both
-// its reliable-channel budget and its per-player action budget. Zero rates mean
-// that dimension is unlimited. A completely zero limit is disabled.
+// peer. The action budget is narrower and shared by immediate session-replication
+// commands and kit/sim's tick-scheduled commands; a command therefore has to
+// fit both its reliable-channel budget and its per-player action budget. Zero
+// rates mean that dimension is unlimited. A completely zero limit is disabled.
 
 import knet "godot:kit/net"
 
@@ -62,9 +62,9 @@ Traffic_Stats :: struct {
     actions:  Traffic_Counter,
 }
 
-// One model-neutral authority door for every client-originated action. The
-// immediate and scheduled runtimes resolve their own entity/descriptor shapes,
-// then present the same facts here before either can execute or enqueue work.
+// One model-neutral authority entry point for every client-originated action.
+// The immediate and scheduled runtimes resolve their own entity and descriptor
+// shapes, then present the same inputs here before either can execute or enqueue work.
 Authority_Ingress_Stage :: enum u8 {
     None,
     Seat,

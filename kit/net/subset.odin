@@ -1,52 +1,52 @@
 package kit_net
 
-// subset — the flag-filtered VIEW of an Entity_Desc, built once, walked by
-// everyone. Before this file, the walk it packages — `off := 0; for f in
-// desc.fields { if .X not_in f.flags { continue }; …; off += f.size }` — was
-// hand-rolled ~20 times across kit/net and kit/sim for four predicates, each
-// copy free to drift its offset bookkeeping alone (the quat_nlerp twin class,
-// at scale). The view precomputes, per (desc, lane subset): which fields are
-// members, their packed STRUCT offsets (capture/restore/diff/blend blobs) and
-// their packed WIRE offsets (encode/decode payloads — the two diverge under
-// Wire_Kind.F16/.Custom), plus the subset's sizes and delta-mask width.
+// subset is a flag-filtered view of an Entity_Desc, built once and shared by
+// every caller. It packages the field walk `off := 0; for f in desc.fields {
+// if .X not_in f.flags { continue }; ...; off += f.size }`, which would
+// otherwise be repeated in kit/net and kit/sim, each copy able to drift in its
+// offset bookkeeping. The view precomputes, per (desc, lane subset): which
+// fields are members, their packed struct offsets (capture, restore, diff and
+// blend blobs), their packed wire offsets (encode and decode payloads; the two
+// differ under Wire_Kind.F16 and .Custom), the subset's sizes, and the delta
+// mask width.
 //
-// The lanes partition: .Owner_Stream and .Predicted are mutually exclusive,
-// so every field is in exactly one of {Owner, Predicted, Delta}; Full is the
-// union. Ops that need per-field metadata (encode/decode/blend kinds) reach
-// back through entries[i].field into the view's `fields` slice — the view
-// stores the SLICE, never a ^Entity_Desc: hand-built test descs return their
-// wrapper by value (a fresh stack copy per call) while the fields backing
-// array is @(static), so the slice is the stable identity and the wrapper
-// address is a trap. The same fact keys the cache.
+// The lanes partition the fields: .Owner_Stream and .Predicted are mutually
+// exclusive, so every field is in exactly one of {Owner, Predicted, Delta},
+// and Full is the union. Operations that need per-field metadata (encode,
+// decode and blend kinds) reach it through entries[i].field into the view's
+// `fields` slice. The view stores the slice, never a ^Entity_Desc: hand-built
+// test descs return their wrapper by value (a fresh stack copy per call)
+// while the backing array of fields is @(static), so the slice is the stable
+// identity and the wrapper's address is not. The cache is keyed the same way.
 //
-// CACHE: process-lifetime, mutex-guarded (the kit runtime is single-threaded,
-// but `odin test` drives suites in PARALLEL threads — an unguarded global map
-// here is the exact "never mutate kit globals in tests" lesson), allocated
-// from a persistent allocator so a per-test tracking allocator doesn't
-// bill a deliberate process-lifetime cache as that test's leak. Views are
-// heap-boxed so returned pointers survive map growth. The backing arrays of
-// every desc — generated ([?] file-static) and hand-built (@(static)) —
-// outlive the process; a desc built over a freed heap slice would alias keys,
-// and no such desc exists (don't make one). Native defaults to the heap; the
-// Web host supplies its engine allocator and destroys the cache at shutdown.
+// Cache: it lives for the process and is guarded by a mutex (the kit runtime
+// is single-threaded, but `odin test` runs suites in parallel threads, so an
+// unguarded global map would race). It uses a persistent allocator so that a
+// per-test tracking allocator does not report the intentional process-lifetime
+// cache as a leak. Views are heap-boxed so returned pointers survive map
+// growth. The backing arrays of every desc, generated ([?] file-static) and
+// hand-built (@(static)), outlive the process; a desc built over a freed heap
+// slice would alias cache keys, so do not build one. Native builds default to
+// the heap; the web host supplies its engine allocator and destroys the cache
+// at shutdown.
 
 import "base:runtime"
 import "core:mem"
 import "core:sync"
 
-// The four subset predicates, first-class. Owner/Predicted/Delta partition
-// the fields; Full is their union.
+// The four subset predicates. Owner, Predicted and Delta partition the
+// fields; Full is their union.
 Lane_Subset :: enum u8 {
     Full, // every replicated field
-    Owner, // .Owner_Stream — the owner-authoritative stream lane
-    Predicted, // .Predicted — kit/sim's server-authority lane
-    Delta, // neither — the authority delta lane
+    Owner, // .Owner_Stream: the owner-authoritative stream lane
+    Predicted, // .Predicted: kit/sim's server-authority lane
+    Delta, // neither flag: the authority delta lane
 }
 
-// The lanes an apply/restore leaves untouched — only .Owner and .Predicted
-// are meaningful (the receiver owns the stream, or the sim lane owns the
-// prediction, so a lagged host echo must not write those fields back). .Full
-// and .Delta in the set are ignored.
+// The lanes an apply or restore leaves untouched. Only .Owner and .Predicted
+// are meaningful: the receiver owns the stream, or the simulation lane owns
+// the prediction, so a delayed echo from the host must not write those fields
+// back. .Full and .Delta in the set are ignored.
 Subset_Skips :: bit_set[Lane_Subset]
 
 subset_member :: proc "contextless" (flags: Field_Flags, subset: Lane_Subset) -> bool {
@@ -64,9 +64,10 @@ subset_member :: proc "contextless" (flags: Field_Flags, subset: Lane_Subset) ->
     return false
 }
 
-// One member field: the desc index (the handle for encode/blend metadata and
-// the coop mask bit) plus both packed offsets and both sizes, cached small
-// and hot — the size/capture/diff paths never touch the fat Field_Desc.
+// One member field: the desc index (the handle for encode and blend metadata
+// and the mask bit in the session-replication lane) plus both packed offsets
+// and both sizes, cached compactly so the size, capture and diff paths never
+// touch the large Field_Desc.
 Subset_Entry :: struct {
     field:      u16, // index into fields
     struct_off: u32, // packed offset in struct-layout blobs
@@ -78,15 +79,15 @@ Subset_Entry :: struct {
 Subset_View :: struct {
     fields:       []Field_Desc, // the desc's fields slice (stable backing; see header)
     entries:      []Subset_Entry, // members only, contiguous, desc order
-    struct_bytes: int, // packed blob size — the old per-lane *_size
-    wire_bytes:   int, // packed wire size — the old per-lane *_wire_size
+    struct_bytes: int, // packed blob size
+    wire_bytes:   int, // packed wire size
     mask_bytes:   int, // ceil(len(entries)/8) — the delta mask width
     has_wire:     bool, // any member re-encodes (wire != .Raw)
 }
 
 @(private = "file")
 Subset_Key :: struct {
-    base:   rawptr, // raw_data(desc.fields) — the stable identity
+    base:   rawptr, // raw_data(desc.fields), the stable identity
     n:      int,
     subset: Lane_Subset,
 }
@@ -137,8 +138,8 @@ subset_cache_destroy :: proc() {
     g_views_allocator = {}
 }
 
-// The view for (desc, subset) — built on first use, cached for the process.
-// The returned pointer is stable forever (views are heap-boxed).
+// The view for (desc, subset), built on first use and cached for the process.
+// The returned pointer stays valid for the process lifetime (views are heap-boxed).
 subset_view :: proc(desc: ^Entity_Desc, subset: Lane_Subset) -> ^Subset_View {
     key := Subset_Key{raw_data(desc.fields), len(desc.fields), subset}
     sync.lock(&g_views_mu)
@@ -206,23 +207,23 @@ entry_field_ptr :: proc "contextless" (entity: rawptr, f: Field_Desc) -> [^]u8 {
     return ([^]u8)(rawptr(uintptr(entity) + f.offset))
 }
 
-// ---- the generic ops --------------------------------------------------------
+// ---- the generic operations -------------------------------------------------
 
-// Entity → packed blob (the old *_capture per lane). dst must be struct_bytes.
+// Entity to packed blob (capture). dst must be struct_bytes.
 subset_capture :: proc(v: ^Subset_View, entity: rawptr, dst: []u8) {
     for e in v.entries {
         mem.copy(&dst[e.struct_off], entry_field_ptr(entity, v.fields[e.field]), int(e.size))
     }
 }
 
-// Packed blob → entity (the old *_restore per lane).
+// Packed blob to entity (restore).
 subset_restore :: proc(v: ^Subset_View, entity: rawptr, src: []u8) {
     for e in v.entries {
         mem.copy(entry_field_ptr(entity, v.fields[e.field]), &src[e.struct_off], int(e.size))
     }
 }
 
-// Entity == packed blob, byte-exact (the old *_matches).
+// Entity equals packed blob, byte for byte.
 subset_equal :: proc(v: ^Subset_View, entity: rawptr, blob: []u8) -> bool {
     for e in v.entries {
         if mem.compare(
@@ -237,22 +238,22 @@ subset_equal :: proc(v: ^Subset_View, entity: rawptr, blob: []u8) -> bool {
     return true
 }
 
-// Packed blob → wire, every member (full rows, stream snapshots from a ledger).
+// Packed blob to wire, every member (full rows, stream snapshots from a ledger).
 subset_write_blob :: proc(w: ^Writer, v: ^Subset_View, blob: []u8) {
     for e in v.entries {
         field_encode(w, &blob[e.struct_off], v.fields[e.field])
     }
 }
 
-// Entity → wire, every member (owner stream writes).
+// Entity to wire, every member (owner stream writes).
 subset_write_entity :: proc(w: ^Writer, v: ^Subset_View, entity: rawptr) {
     for e in v.entries {
         field_encode(w, entry_field_ptr(entity, v.fields[e.field]), v.fields[e.field])
     }
 }
 
-// Wire → packed blob, every member; false = payload isn't exactly one full
-// subset (the receiver's length gate, same discipline as the sim's full rows).
+// Wire to packed blob, every member; false = the payload is not exactly one
+// full subset (the receiver's length check, as for the simulation lane's full rows).
 subset_decode_full :: proc(v: ^Subset_View, dst: []u8, wire: []u8) -> bool {
     if len(wire) != v.wire_bytes {
         return false
@@ -267,15 +268,16 @@ subset_decode_full :: proc(v: ^Subset_View, dst: []u8, wire: []u8) -> bool {
 
 // ---- the masked delta codec -------------------------------------------------
 //
-// [mask bytes, LE][dirty members wire-encoded, subset order] — mask bit i =
-// the i-th MEMBER (subset ordinal), never a full-desc index. One law for
-// every masked subset on the wire; the baseline is the CALLER's story (the
-// sim lane deltas against an acked ledger tick; the coop lane, when it rides
-// this in phase 2, against its shadow — with its commit as a post-step).
+// [mask bytes, little-endian][dirty members wire-encoded, in subset order].
+// Mask bit i is the i-th member (subset ordinal), never a full-desc index. This
+// one rule applies to every masked subset on the wire; the baseline is the
+// caller's choice (the simulation lane deltas against an acknowledged ledger
+// tick; the session-replication lane deltas against its shadow copy and
+// commits it afterwards).
 
 // Diff `now` against `base` (both packed blobs), write mask + dirty fields.
-// Returns the mask (0 = clean — the caller decides if a clean row still
-// ships; the sim batch does, an all-zero mask being its cheap heartbeat).
+// Returns the mask (0 = clean). The caller decides whether a clean row is
+// still sent; the simulation batch sends it, an all-zero mask being its cheap heartbeat.
 subset_delta_write :: proc(w: ^Writer, v: ^Subset_View, now: []u8, base: []u8) -> (mask: u64) {
     for e, ord in v.entries {
         if mem.compare(now[e.struct_off:e.struct_off + e.size], base[e.struct_off:e.struct_off + e.size]) != 0 {
@@ -298,7 +300,7 @@ subset_delta_write :: proc(w: ^Writer, v: ^Subset_View, now: []u8, base: []u8) -
 
 // Apply one masked payload onto `dst` (a packed blob pre-seeded with the
 // baseline). false = malformed: short mask, truncated field, or trailing
-// garbage — the whole row is refused, never half-applied past the check.
+// bytes. The whole row is refused, never half-applied past the check.
 subset_delta_apply :: proc(v: ^Subset_View, dst: []u8, payload: []u8) -> bool {
     if len(payload) < v.mask_bytes {
         return false

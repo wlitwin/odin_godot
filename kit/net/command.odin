@@ -1,74 +1,75 @@
 package kit_net
 
-// command — the intent→command→result runtime loop (the DX heart of the toolkit).
+// command is the intent -> command -> result runtime loop.
 //
-// A command is a plain proc `proc(self: ^Cls, args…) -> bool` marked
+// A command is a plain proc `proc(self: ^Cls, args...) -> bool` marked
 // `@(gd_command)` (owner-only) or with a typed `Action_Policy` preset such as
-// `@(gd_command=knet.ACTION_OWNER_PREDICTED)`. The
-// AUTHOR writes single-player-looking mutation code with zero role branches;
-// scriptgen generates a decode thunk, a Command_Desc table, and a typed
-// `<proc>_cmd` issue wrapper — the generated wrapper holds the ONLY role branch:
+// `@(gd_command=knet.ACTION_OWNER_PREDICTED)`. The author writes mutation code
+// that reads like single-player code, with no role branches. scriptgen
+// generates a decode thunk, a Command_Desc table, and a typed `<proc>_cmd`
+// issue wrapper. The generated wrapper holds the only role branch:
 //
 //   authority:  runs the proc directly (deltas carry the change to everyone).
-//   client:     serializes the args ONCE, optionally re-runs the SAME proc from
-//               those bytes (prediction — client and host execute from identical
-//               input), and ships the command to the host on the reliable channel.
+//   client:     serializes the args once, optionally re-runs the same proc from
+//               those bytes (prediction: client and host execute from identical
+//               input), and sends the command to the host on the reliable channel.
 //
-// Correctness invariants this file owns:
+// Invariants this file maintains:
 //
 //   * `false` really means "no mutation": both the predicted run (client) and
-//     command_execute (host) capture the declared fields first and auto-restore
-//     when the proc rejects — a command can never leave torn replicated state
-//     on ANY peer, even if it mutated before returning false.
-//   * Predictions can't leak: an accepted predicted run records a Pending entry
-//     whose revert snapshot is freed on confirm, applied on timeout
-//     (pending_expire — the session layer drives it), and superseded on reject.
-//   * REJECTION CARRIES TRUTH: a reject result embeds a full field snapshot of
-//     the entity, so a stale client (predicting against state the host has
-//     since changed) snaps to the authoritative values instead of restoring a
-//     possibly-stale local revert. Confirms carry nothing — the optimistic
-//     state already matches, nothing replays.
-//   * EXACTLY-ONCE on the host: command_dedup keys a per-peer Dedup_Window, so
-//     retransmits/reconnect replays never re-execute.
+//     command_execute (host) capture the declared fields first and restore them
+//     automatically when the proc rejects, so a command cannot leave torn
+//     replicated state on any peer, even if it mutated before returning false.
+//   * Predictions cannot leak: an accepted predicted run records a Pending entry
+//     whose revert snapshot is freed on confirmation, applied on timeout
+//     (pending_expire, which the session layer drives), and superseded on
+//     rejection.
+//   * A rejection carries the authoritative values: a reject result embeds a
+//     full field snapshot of the entity, so a stale client (predicting against
+//     state the host has since changed) adopts the authoritative values instead
+//     of restoring a possibly stale local revert. Confirmations carry nothing:
+//     the optimistic state already matches and nothing replays.
+//   * Exactly once on the host: command_dedup keys a per-peer Dedup_Window, so
+//     retransmits and reconnect replays never re-execute.
 //
 // This file is engine-free. Sending is a callback (the session layer or a test
-// installs it); entity resolution (Net_Id → pointer) is the caller's — commands
-// name entities, the registry finds them.
+// installs it); entity resolution (Net_Id to pointer) is the caller's, since
+// commands name entities and the registry finds them.
 
-// Everything a command run knows about the run itself — who issued it, whether
-// THIS execution is the authoritative one, and the game pointer consequences
+// Everything a command run knows about the run itself: who issued it, whether
+// this execution is the authoritative one, and the game pointer consequences
 // receive. The thunk uses it to fire the verb's `<verb>_then` consequence
 // (generated from the name-paired proc) exactly once, on the authority, after
-// the verb applies: client predictions and registry replays re-run the VERB
-// from the same bytes but carry authority=false, so a consequence can never
-// double-fire or fire on spec.
+// the verb applies. Client predictions and registry replays re-run the verb
+// from the same bytes but carry authority=false, so a consequence cannot fire
+// twice or fire from a prediction.
 // Command_Outcome is the compact state inside the generated wrapper's detailed
-// Action_Outcome, with ONE meaning per value on every peer (distinct from the
+// Action_Outcome, with one meaning per value on every peer (distinct from the
 // internal wire-level Command_Result struct below):
 //
-//   Rejected  — the predicate said no on THIS peer. On the host it is final; on a
-//               predicting client the LOCAL optimistic apply failed and reverted
-//               (nothing stands here — the command was still sent for the host to
-//               judge with fresher state).
-//   Predicted — a client sent it and it is in flight, the host's verdict pending
+//   Rejected  - the predicate said no on this peer. On the host it is final; on a
+//               predicting client the local optimistic apply failed and reverted
+//               (nothing stands here, and the command was still sent for the host
+//               to judge with fresher state).
+//   Predicted - a client sent it and it is in flight, the host's verdict pending
 //               (it lands as replicated state, or a revert). A predicting command
-//               also applied optimistically; a non-predicting one just sent.
-//   Applied   — the host's authoritative accept. Done.
+//               also applied optimistically; a non-predicting one was just sent.
+//   Applied   - the host's authoritative accept. Done.
 //
 // "Did it show on my screen?" is `command_ok(r)`; "is it authoritative?" is
-// `r.state == .Applied`. Replaces the old `bool` whose truth meant
-// authoritative-verdict on the host but tentative-local on a client — the one
-// return in the feature that used to force a role branch to read correctly.
+// `r.state == .Applied`. On the host a true result means the authoritative
+// verdict, and on a client it means tentative local acceptance, so this state
+// replaces a plain bool that could not be read correctly without a role branch.
 Command_Outcome :: enum u8 {
     Rejected,
     Predicted,
     Applied,
 }
 
-// Where an action runs. Results from the immediate co-op loop and the
-// tick-scheduled simulation loop share one public diagnostic vocabulary, but
-// the model remains explicit so equal raw sequence/command ids never alias in
-// logs or UI bookkeeping.
+// Where an action runs. Results from the immediate session-replication loop and
+// the tick-scheduled simulation loop share one public diagnostic vocabulary,
+// but the model stays explicit so equal raw sequence or command ids never
+// alias in logs or UI bookkeeping.
 Action_Model :: enum u8 {
     Immediate,
     Scheduled,
@@ -134,20 +135,21 @@ Command_Env :: struct {
 // ones must).
 Command_Proc :: proc(entity: rawptr, r: ^Reader, env: ^Command_Env) -> bool
 
-// A coop verb's wire id. THE ID LAW is stated once, on Command_Desc.id below —
-// scriptgen's cmd_wire_id implements it. Distinct from ksim.Cmd_Id: a coop
-// command id and a sim command id are raw u16s that flow through near-identical
-// issue shapes (command_issue vs ksim.lane_command), so a game holding both
-// could hand one namespace's id to the other's proc and the compiler would
-// shrug. The distinct types make that swap a build error instead. The wire
-// bytes are unchanged — the encoders still write u16(id).
+// A command's wire id on the session-replication lane. The id rule is stated
+// once, on Command_Desc.id below; scriptgen's cmd_wire_id implements it. It is
+// distinct from ksim.Cmd_Id: a session-replication command id and a simulation
+// command id are raw u16s that flow through near-identical issue shapes
+// (command_issue vs ksim.lane_command), so a game holding both could hand one
+// namespace's id to the other's proc without a compile error. The distinct
+// types make that swap a build error. The wire bytes are plain u16(id).
 Cmd_Id :: distinct u16
 
-// Who may issue an action through the authority ingress. The declaration is
+// Who may issue an action through the authority entry point. The declaration is
 // independent of the verb predicate: predicates decide whether an otherwise
-// authorized action applies to current game state; access decides whether the
-// sender was allowed to ask at all. Shared by the immediate co-op loop and the
-// tick-scheduled sim lane so promoting an entity does not change vocabulary.
+// authorized action applies to current game state, and access decides whether
+// the sender was allowed to ask at all. It is shared by the immediate
+// session-replication loop and the tick-scheduled simulation lane, so promoting
+// an entity does not change the vocabulary.
 //
 // Owner is zero so omitted policy is secure by default in both generated and
 // hand-built tables. Open world interactions must say Any_Seat explicitly.
@@ -165,11 +167,11 @@ Action_Prediction :: enum u8 {
     Optimistic,
 }
 
-// One policy vocabulary for both immediate co-op commands and tick-scheduled
-// sim verbs. `max_args_bytes == 0` selects the safe framework default; a
-// positive value narrows or explicitly widens that action's encoded argument
-// envelope. Negative values are invalid authoring data and fail loudly when a
-// descriptor is used.
+// One policy vocabulary for both immediate session-replication commands and
+// tick-scheduled simulation verbs. `max_args_bytes == 0` selects the safe
+// framework default; a positive value narrows or explicitly widens that
+// action's encoded argument limit. Negative values are invalid authoring data
+// and fail loudly when a descriptor is used.
 Action_Policy :: struct {
     access:         Action_Access,
     prediction:     Action_Prediction,
@@ -226,11 +228,11 @@ action_predicts :: proc(policy: Action_Policy) -> bool {
     return policy.prediction == .Optimistic
 }
 
-// Static, callback-free metadata shared by immediate co-op commands and
-// tick-scheduled simulation verbs. Generated execution descriptors embed one
-// of these and add only the callback shape required by their runtime model.
-// Tooling can therefore inspect either model without learning Command_Proc or
-// kit/sim's Lane callback signatures.
+// Static, callback-free metadata shared by immediate session-replication
+// commands and tick-scheduled simulation verbs. Generated execution descriptors
+// embed one of these and add only the callback shape required by their runtime
+// model. Tooling can therefore inspect either model without learning
+// Command_Proc or kit/sim's Lane callback signatures.
 Action_Argument_Desc :: struct {
     name:      string,
     type_name: string, // author-facing Odin spelling
@@ -320,12 +322,12 @@ Command_Desc :: struct {
     invoke:       Command_Proc,
 }
 
-// The id → descriptor lookup every receive/issue path routes through (sets are
-// a handful of verbs — a scan beats any table). nil = unknown id: reject. Takes
-// a raw u16, not a Cmd_Id: this is the RECEIVE/reconcile side, fed by ids read
-// off the wire (Command_Header.cmd) and from the pending ledger (Pending.cmd) —
-// both raw u16. The issue side converts its Cmd_Id in (the wire id is the same
-// value either way).
+// The id to descriptor lookup that every receive and issue path uses (sets are
+// a handful of verbs, so a scan beats any table). nil = unknown id: reject. It
+// takes a raw u16, not a Cmd_Id: this is the receive and reconcile side, fed by
+// ids read off the wire (Command_Header.cmd) and from the pending table
+// (Pending.cmd), both raw u16. The issue side converts its Cmd_Id (the wire id
+// is the same value either way).
 command_find :: proc(set: ^Command_Set, id: u16) -> ^Command_Desc {
     for &c in set.commands {
         if u16(c.id) == id {
@@ -336,38 +338,38 @@ command_find :: proc(set: ^Command_Set, id: u16) -> ^Command_Desc {
     return nil
 }
 
-// Per entity TYPE: the command table + the replicated-field descriptor that
-// powers prediction reverts, torn-state restore, and reject-truth snapshots.
+// Per entity type: the command table and the replicated-field descriptor that
+// powers prediction reverts, torn-state restore, and rejection snapshots.
 Command_Set :: struct {
     entity_desc:   ^Entity_Desc,
     commands:      []Command_Desc,
     // Byte offset of the entity struct's `net_id: Net_Id` field, or 0 for
-    // none — registry_insert writes the assigned id back through it, so no
-    // factory or spawn site ever forgets the assignment (forgetting used to
-    // mean commands silently targeting NET_ID_INVALID until the 3s expiry).
+    // none. registry_insert writes the assigned id back through it, so no
+    // factory or spawn site can forget the assignment (a forgotten assignment
+    // would leave commands targeting NET_ID_INVALID until the 3 s expiry).
     // 0 is safely "none": in script structs the owner handle occupies offset
     // 0, so a real net_id field can never live there. scriptgen emits this.
     net_id_offset: int,
-    // The class's `<field>_edge` hooks (edge.odin) — delta-lane change
+    // The class's `<field>_edge` hooks (edge.odin): delta-lane change
     // presentation, fired by the per-frame registry_edges_tick walk. nil =
-    // the class declares none (and pays nothing: no mirror, no diff).
+    // the class declares none (and pays nothing: no previous-value copy, no diff).
     edges:         []Edge_Desc,
 }
 
-// Complete outgoing COMMAND message bytes → whoever owns the transport. The
-// session layer prepends its own framing (message-kind byte) and sends
-// reliable. (Named apart from kit/session's Send_Proc — that one is the
-// peer-addressed transport hookup; this one is command-framing only.)
+// Complete outgoing command message bytes, handed to whoever owns the transport.
+// The session layer prepends its own framing (message-kind byte) and sends
+// reliably. (This is separate from kit/session's Send_Proc, which is the
+// peer-addressed transport hookup; this one is command framing only.)
 Command_Send_Proc :: proc(user: rawptr, bytes: []u8)
 
 // One per session participant. Clients use pending/msg/send; the host uses
 // dedup. now_tick is stamped onto pending entries — the owner advances it with
 // the net ticker so pending_expire(&ctx.pending, …) can time out lost results.
-// The cross-entity half of a command: invoked on the AUTHORITY right after a
-// command executes — for commands arriving from clients AND for the host's
-// own local issues (the generated wrappers call command_hook_local), so games
-// never write an "authority inline half" beside each issue site.
-Command_Hook :: proc(user: rawptr, player: Player_Id, entity: Net_Id, cmd: u16, ok: bool) // cmd: raw wire id — the hook rides into the session's game-facing dispatch/events
+// The cross-entity part of a command: invoked on the authority right after a
+// command executes, for commands arriving from clients and for the host's own
+// local issues (the generated wrappers call command_hook_local), so games
+// never write separate authority-side code beside each issue site.
+Command_Hook :: proc(user: rawptr, player: Player_Id, entity: Net_Id, cmd: u16, ok: bool) // cmd: raw wire id; the hook feeds the session's game-facing dispatch and events
 
 Command_Ctx :: struct {
     is_authority: bool,
@@ -384,9 +386,9 @@ Command_Ctx :: struct {
     hook_user:    rawptr,
     me:           Player_Id, // who "a local issue" is attributed to in the hook
 
-    // THE GAME pointer `<verb>_then` consequences receive (the session installs
-    // the factory's user here — the same `self` make_entity gets). Distinct from
-    // hook_user, which the session points at ITSELF to route the dispatcher.
+    // The game pointer `<verb>_then` consequences receive (the session installs
+    // the factory's user data here, the same `self` make_entity gets). It differs
+    // from hook_user, which the session points at itself to route the dispatcher.
     game_user:    rawptr,
 
     // in-flight between command_begin and command_issue (generated code only)
@@ -395,10 +397,10 @@ Command_Ctx :: struct {
     _args_start:  int,
 }
 
-// Fire the installed hook for a LOCALLY executed authoritative command — the
-// generated wrappers' authority branch calls this so the host's own issues
-// take the same cross-entity path client commands do. No-op without a hook
-// (and clients never reach it: only the authority branch calls).
+// Fire the installed hook for a locally executed authoritative command. The
+// generated wrappers' authority branch calls this so the host's own commands
+// take the same cross-entity path client commands do. It does nothing without
+// a hook (and clients never reach it: only the authority branch calls it).
 command_hook_local :: proc(ctx: ^Command_Ctx, entity: Net_Id, cmd: Cmd_Id, ok: bool) {
     if ctx.hook != nil {
         ctx.hook(ctx.hook_user, ctx.me, entity, u16(cmd), ok) // the hook carries the raw wire id
@@ -438,12 +440,12 @@ command_begin :: proc(ctx: ^Command_Ctx, entity: Net_Id, cmd: Cmd_Id) {
     ctx._args_start = len(ctx.msg.buf)
 }
 
-// Predict (iff declared) and send. The predicted run decodes the args back OUT
-// of the message — client and host execute from byte-identical input, so a
-// serialization mismatch can't diverge them. Returns whether the command applied
-// locally right now (the optimistic answer; the host's result stays
-// authoritative either way). A locally-rejected prediction is restored
-// immediately but the command is STILL sent — the client's copy may be stale
+// Predict (if declared) and send. The predicted run decodes the args back out
+// of the message, so client and host execute from byte-identical input and a
+// serialization mismatch cannot make them diverge. Returns whether the command
+// applied locally right now (the optimistic answer; the host's result stays
+// authoritative either way). A locally rejected prediction is restored
+// immediately but the command is still sent: the client's copy may be stale
 // and only the host may say no.
 Command_Issue_Result :: struct {
     sent:                 bool,
@@ -462,7 +464,7 @@ command_issue :: proc(ctx: ^Command_Ctx, entity: rawptr, set: ^Command_Set, cmd:
     c := command_find(set, u16(cmd))
 
     if c == nil {
-        return {reason = .Malformed, seq = ctx._seq} // no such verb on this set — a hand-written caller's bug, never a wire input
+        return {reason = .Malformed, seq = ctx._seq} // no such verb in this set: a hand-written caller's bug, never wire input
     }
 
     args_bytes := len(ctx.msg.buf) - ctx._args_start
@@ -481,8 +483,8 @@ command_issue :: proc(ctx: ^Command_Ctx, entity: rawptr, set: ^Command_Set, cmd:
         result.prediction_attempted = true
         revert := fields_capture(entity, set.entity_desc)
         r := reader_make(ctx.msg.buf[ctx._args_start:])
-        // A predicted run is ON SPEC: authority=false keeps the verb's `_then`
-        // consequence quiet — it fires once, on the host, when this arrives.
+        // A predicted run is speculative: authority=false keeps the verb's `_then`
+        // consequence quiet; it fires once, on the host, when this command arrives.
         env := Command_Env {
             authority = false,
             user      = ctx.game_user,
@@ -492,7 +494,7 @@ command_issue :: proc(ctx: ^Command_Ctx, entity: rawptr, set: ^Command_Set, cmd:
         if c.invoke(entity, &r, &env) && !r.err {
             // Keep a copy of the wire args: if authoritative state lands on this
             // entity while the prediction is in flight, the registry re-runs the
-            // SAME proc from these bytes on top of it (registry replay).
+            // same proc from these bytes on top of it (registry replay).
             args_len := len(ctx.msg.buf) - ctx._args_start
             args := make([]u8, args_len)
             copy(args, ctx.msg.buf[ctx._args_start:])
@@ -531,25 +533,26 @@ command_read_header :: proc(r: ^Reader) -> Command_Header {
     return Command_Header{entity = read_net_id(r), cmd = read_u16(r), seq = Intent_Seq(read_u32(r))}
 }
 
-// Exactly-once gate: false = duplicate/stale (drop silently — the reliable
-// channel means the original result was delivered; nothing to resend).
-// peer_key is the sender's Player_Id as u64 — registry_host_command derives
-// env.by (the issuer a `_then` consequence sees) from the SAME value, so any
+// Exactly-once gate: false = duplicate or stale (drop silently; the reliable
+// channel means the original result was delivered, so there is nothing to resend).
+// peer_key is the sender's Player_Id as u64. registry_host_command derives
+// env.by (the issuer a `_then` consequence sees) from the same value, so any
 // other key would mis-attribute every consequence. The session already keys
 // this path by Player_Id; hand-driven callers must too.
 command_dedup :: proc(ctx: ^Command_Ctx, peer_key: u64, seq: Intent_Seq) -> bool {
-    win := ctx.dedup[peer_key] // zero value for a new peer IS the fresh window
+    win := ctx.dedup[peer_key] // the zero value for a new peer is a fresh window
     ok := dedup_accept(&win, seq)
     ctx.dedup[peer_key] = win
     return ok
 }
 
-// Run a received command authoritatively. Unknown command id (version skew, a
-// renamed verb — the lookup misses instead of misdispatching), truncated args,
-// and proc rejection all return false — and rejection can never leave torn
-// state: declared fields are captured first and restored on any failure. `env`
-// is this run's identity (authority + issuer + game pointer) — the thunk fires
-// the verb's `_then` consequence off it when the proc applies.
+// Run a received command authoritatively. An unknown command id (version
+// mismatch or a renamed verb: the lookup misses instead of dispatching to the
+// wrong verb), truncated args, and proc rejection all return false, and a
+// rejection cannot leave torn state: declared fields are captured first and
+// restored on any failure. `env` is this run's identity (authority, issuer and
+// game pointer); the thunk fires the verb's `_then` consequence from it when
+// the proc applies.
 command_execute :: proc(
     entity: rawptr,
     set: ^Command_Set,
@@ -585,8 +588,8 @@ command_execute :: proc(
 }
 
 // Result message: confirm = header only (the client's optimistic state already
-// matches; nothing replays). Reject = header + a FULL field snapshot — the
-// authoritative truth, superseding whatever the client predicted against.
+// matches; nothing replays). Reject = header + a full field snapshot: the
+// authoritative values, superseding whatever the client predicted against.
 // Admission refusals may deliberately omit the snapshot: the client restores
 // its capture and the normal state lane corrects any newer authority change.
 // This keeps rate/access replies small while still delivering their typed
@@ -650,10 +653,10 @@ command_confirm :: proc(ctx: ^Command_Ctx, seq: Intent_Seq) -> bool {
 // truth is unreadable (truncated packet) fall back to the local revert — a
 // rejection must never leave the optimistic state standing.
 //
-// `owned_here` = this peer OWNS the entity: its .Owner_Stream fields are
-// exempt from both the truth and the revert — the host's copy of them is a
-// lagged echo of state this peer is authoritative for, and restoring it
-// yanks a moving owner backwards on every rejection.
+// `owned_here` = this peer owns the entity: its .Owner_Stream fields are
+// exempt from both the authoritative snapshot and the revert, because the
+// host's copy of them is a delayed echo of state this peer is authoritative
+// for, and restoring it would pull a moving owner backwards on every rejection.
 command_reject :: proc(
     ctx: ^Command_Ctx,
     res: Command_Result,
@@ -662,11 +665,11 @@ command_reject :: proc(
     set: ^Command_Set,
     owned_here := false,
 ) {
-    // .Predicted is skipped unconditionally: this proc only runs on CLIENTS,
-    // where .Predicted fields belong to the sim lane's reconcile — a
-    // reject-truth may only land on the delta-lane fields the command could
+    // .Predicted is skipped unconditionally: this proc only runs on clients,
+    // where .Predicted fields belong to the simulation lane's reconcile, so a
+    // rejection snapshot may only land on the delta-lane fields the command could
     // touch. .Owner joins the skip when this peer owns the entity (its streamed
-    // fields are authoritative here, not in the host's lagged truth).
+    // fields are authoritative here, not in the host's delayed snapshot).
     skip := Subset_Skips{.Predicted}
 
     if owned_here {

@@ -1,38 +1,39 @@
 package kit_steamgd
 
-// kit/steamgd — the STEAM transport & invite flow, over the GodotSteam
-// GDExtension (the "GodotSteam MultiplayerPeer" build, which registers both
-// the `Steam` singleton and the `SteamMultiplayerPeer` class).
+// kit/steamgd is the Steam transport and invite flow, built on the GodotSteam
+// GDExtension (the "GodotSteam MultiplayerPeer" build, which registers both the
+// `Steam` singleton and the `SteamMultiplayerPeer` class).
 //
-// Everything here talks to GodotSteam BY NAME — engine singleton lookup,
-// dynamic calls, ClassDB instantiation — because the toolkit cannot link
-// against classes another extension may or may not register. That means:
-//   * this package compiles and ships with NO GodotSteam installed;
-//   * available() answers at runtime, and every proc no-ops safely without it;
-//   * a game keeps ONE code path — its Session_Wire never changes, because
+// Everything here talks to GodotSteam by name (engine singleton lookup,
+// dynamic calls, ClassDB instantiation), because Kit cannot link against
+// classes that another extension may or may not register. That means:
+//   * this package compiles and ships without GodotSteam installed;
+//   * available() answers at runtime, and every proc safely does nothing
+//     without it;
+//   * a game keeps one code path: its Session_Wire never changes, because
 //     SceneMultiplayer's signals (peer_packet, peer_disconnected,
-//     connected_to_server...) fire identically over any MultiplayerPeer.
-//     Swapping ENet for Steam is swapping gd.host/gd.join for the calls
-//     below. Nothing else moves.
+//     connected_to_server, ...) fire identically over any MultiplayerPeer.
+//     Swapping ENet for Steam means swapping gd.host and gd.join for the calls
+//     below. Nothing else changes.
 //
-// THE FLOW (invite-via-overlay — the friendslop shape):
+// The flow (invite through the Steam overlay):
 //   host:  init(APP_ID) -> create_lobby(max) -> [signal lobby_created] ->
 //          host_peer(node) -> session_host_start -> invite_overlay(lobby_id)
-//   guest: friend hits "Join Game" in the Steam overlay ->
+//   guest: a friend chooses "Join Game" in the Steam overlay ->
 //          [signal join_requested(lobby_id, friend)] -> join_lobby(lobby_id) ->
 //          [signal lobby_joined] -> client_peer(node, lobby_owner(lobby_id))
 //          -> connected_to_server fires -> the wire's on_net_up joins the
-//          session exactly like ENet.
+//          session exactly as with ENet.
 //
-// LIVE VERIFICATION (cannot run headless — needs the Steam client):
-//   1. Drop the GodotSteam MultiplayerPeer GDExtension into the project.
-//   2. steam_appid.txt with 480 (Spacewar, Valve's test app) next to the
-//      binary, or your real app id.
-//   3. Two logged-in Steam accounts that are friends; run host on one,
-//      accept the overlay invite on the other.
+// Live verification (it cannot run headless; it needs the Steam client):
+//   1. Put the GodotSteam MultiplayerPeer GDExtension into the project.
+//   2. Put steam_appid.txt containing 480 (Spacewar, Valve's test app), or your
+//      real app id, next to the binary.
+//   3. Use two logged-in Steam accounts that are friends; run the host on one
+//      and accept the overlay invite on the other.
 //
-// GodotSteam's name surface, isolated below — API drift across GodotSteam
-// versions lands in ONE place.
+// GodotSteam's names are isolated below, so API changes across GodotSteam
+// versions land in one place.
 
 import gd "godot:godot"
 import "godot:gdext"
@@ -46,12 +47,12 @@ PEER_CLASS: cstring : "SteamMultiplayerPeer"
 // Steam's ELobbyType: who can see and join the lobby.
 Lobby_Type :: enum int {
     Private      = 0, // invite-only
-    Friends_Only = 1, // friends can see + join (the friendslop default)
+    Friends_Only = 1, // friends can see and join (the usual choice for a private game)
     Public       = 2,
     Invisible    = 3,
 }
 
-// The Spacewar test app id — every Steamworks account can develop against it.
+// The Spacewar test app id. Every Steamworks account can develop against it.
 TEST_APP_ID :: 480
 
 // The Steam singleton, if the GodotSteam extension is present.
@@ -94,8 +95,8 @@ dict_int :: proc "contextless" (d: ^gd.Dictionary, key: cstring) -> i64 {
 }
 
 // Bring the Steamworks API up (steamInitEx, callbacks embedded in the engine
-// loop). False = Steam isn't running / no appid / no extension — show your
-// non-Steam lobby instead. Call once, before any lobby work.
+// loop). False = Steam is not running, there is no app id, or the extension is
+// missing; show your non-Steam lobby instead. Call once, before any lobby work.
 init :: proc(app_id := TEST_APP_ID) -> bool {
     s, ok := steam()
 
@@ -242,11 +243,11 @@ join_lobby :: proc(lobby_id: u64) {
     gd.variant_destroy(&r)
 }
 
-// Leave a lobby — the ONE piece of Steam state that outlives the multiplayer
-// peer (a replaced peer drops the connection; Steam keeps you seated in the
-// lobby, still listed to your friends, until you say this). Say it on the way
-// back to the menu and before joining a different lobby; harmless if you are
-// not in it.
+// Leave a lobby. This is the one piece of Steam state that outlives the
+// multiplayer peer (a replaced peer drops the connection, but Steam keeps you
+// in the lobby, still listed to your friends, until you leave it). Call it on
+// the way back to the menu and before joining a different lobby; it is
+// harmless if you are not in the lobby.
 leave_lobby :: proc(lobby_id: u64) {
     s, ok := steam()
 
@@ -260,7 +261,7 @@ leave_lobby :: proc(lobby_id: u64) {
     gd.variant_destroy(&r)
 }
 
-// Who hosts this lobby — the steam id the client peer connects to.
+// Who hosts this lobby: the Steam id the client peer connects to.
 lobby_owner :: proc(lobby_id: u64) -> u64 {
     s, ok := steam()
 
@@ -287,7 +288,7 @@ my_steam_id :: proc() -> u64 {
     return u64(gd.variant_to_int(&r))
 }
 
-// This account's display name — the natural default for session names.
+// This account's display name, a natural default for session names.
 persona_name :: proc(allocator := context.temp_allocator) -> string {
     s, ok := steam()
 
@@ -311,8 +312,8 @@ persona_name :: proc(allocator := context.temp_allocator) -> string {
     return string(out)
 }
 
-// Pop the Steam overlay's invite dialog for the lobby — the whole "get your
-// friends in" UI, for free.
+// Open the Steam overlay's invite dialog for the lobby, which is the whole
+// "get your friends in" interface.
 invite_overlay :: proc(lobby_id: u64) {
     s, ok := steam()
 
@@ -332,9 +333,9 @@ host_peer :: proc(node: gd.Node) -> bool {
     return make_peer(node, "create_host", 0)
 }
 
-// Install a Steam CLIENT peer connected to `host_steam_id` (the lobby
-// owner). connected_to_server fires when the handshake lands — the wire's
-// on_net_up forward joins the session exactly like ENet.
+// Install a Steam client peer connected to `host_steam_id` (the lobby
+// owner). connected_to_server fires when the handshake completes, and the
+// wire's on_net_up forward joins the session exactly as with ENet.
 client_peer :: proc(node: gd.Node, host_steam_id: u64) -> bool {
     return make_peer(node, "create_client", host_steam_id)
 }

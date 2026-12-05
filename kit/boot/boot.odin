@@ -1,16 +1,14 @@
 package kit_boot
 
-// kit/boot — the first thirty lines of every friendslop game, written once.
-//
-// Two games proved the shape: ready() built the same lobby/chat/scoreboard/
-// stage/world/wire stack line-for-line, and process() opened with the same
-// pump-tick-drain preamble plus the same five boilerplate event reactions,
-// before a single line of game code. This package absorbs exactly that —
-// and NOTHING game-shaped: every widget stays a public field (restyle,
-// reposition, or ignore them), every session event is RE-YIELDED so the
-// game reacts to whatever it cares about, and verbs remain entirely yours.
-// The default session flow (default_flow.odin) supplies a standard Start and
-// per-player spawn that any game replaces by writing its own.
+// kit/boot assembles the setup that every Kit game would otherwise repeat:
+// ready() builds the same lobby, chat, scoreboard, stage, world and wire stack,
+// and process() opens with the same pump, tick and drain sequence plus the same
+// handful of event reactions, before any game code runs. This package does
+// exactly that and nothing specific to a game: every widget stays a public
+// field (restyle, reposition, or ignore them), every session event is passed
+// on so the game can react to whichever it cares about, and verbs remain
+// entirely yours. The default session flow (default_flow.odin) supplies a
+// standard Start and per-player spawn that any game replaces by writing its own.
 //
 //     // ready(): the conventional Boot + Session + Comms fields generate this
 //     my_game_net_attach(self, kboot.Options{
@@ -18,12 +16,12 @@ package kit_boot
 //         status   = "Host a course, or join one at localhost",
 //         legend   = "click: putt · Tab scores · Enter chat",
 //         msg_kind = MSG_SESSION,
-//         latency_env = "GOLF_LATENCY",
+//         latency_env = "GAME_LATENCY",
 //     })
 //
 //     // or, with a `session: kboot.Settings` field, title, status, legend and
 //     // the other designer settings live in the scene (settings.odin):
-//     my_game_net_attach(self, kboot.Options{msg_kind = MSG_SESSION, latency_env = "GOLF_LATENCY"})
+//     my_game_net_attach(self, kboot.Options{msg_kind = MSG_SESSION, latency_env = "GAME_LATENCY"})
 //
 //     // process(): network pump + event dispatch in one generated call
 //     frame := my_game_net_pump(self, delta, now_s())
@@ -35,8 +33,8 @@ package kit_boot
 // on_start and on_chat for a class with the standard stack; a game that
 // writes one of them replaces just that one.
 //
-// LIFECYCLE — the generated `<game>_net_detach` tears down lane, comms, Boot,
-// and Session in dependency order for a back-to-menu → reattach in one live
+// Lifecycle: the generated `<game>_net_detach` tears down lane, comms, Boot,
+// and Session in dependency order for a back-to-menu then reattach in one live
 // process. The lower boot_detach owns only boot_attach's slice. See both procs.
 
 import gd "godot:godot"
@@ -68,7 +66,7 @@ network_config_check :: kcfg.network_config_check
 network_config_error :: kcfg.network_config_error
 network_configure :: kcfg.network_configure
 
-// The eight signal landing pads, in one fixed order: host/join/start button
+// The eight signal handlers, in one fixed order: host, join and start button
 // presses, chat submit, then the four transport forwards. A zero Methods
 // (the field simply not passed) resolves to STANDARD_METHODS, and only a game
 // that names its handlers differently passes any. scriptgen generates the
@@ -91,16 +89,16 @@ STANDARD_METHODS :: Methods {
     net_down  = "on_net_down",
 }
 
-// Where the boot stands, coarse and honest — the two booleans every game
-// declared and threaded by hand (`running`, `started`), without the hand.
-//   .Menu       — no seat and none coming; the Host/Join doors are showing
-//   .Connecting — a join is in flight, no seat yet (a join code at the
-//                 phonebook counts, and so does a survivor's reconnect: the dial
-//                 restarts the session as a client, which IS connecting)
-//   .Lobby      — seated (hosting counts), the world not yet on this screen
-//   .Playing    — the world reached this peer (first spawn/state/resync)
-// A failed or denied join and a kick fall back to .Menu; a BARE host loss
-// stays put — the seat survives the socket, and succession may re-seat it.
+// Where the boot stands, in coarse terms: the two booleans every game would
+// otherwise keep and thread by hand (`running`, `started`).
+//   .Menu       - no seat and none coming; the Host and Join buttons are showing
+//   .Connecting - a join is in flight, no seat yet (a join code waiting on the
+//                 signaling server counts, and so does a survivor's reconnect:
+//                 the dial restarts the session as a client, which is connecting)
+//   .Lobby      - seated (hosting counts), the world not yet on this screen
+//   .Playing    - the world reached this peer (first spawn, state or resync)
+// A failed or denied join and a kick fall back to .Menu; a plain host loss
+// stays put: the seat survives the socket, and succession may seat it again.
 Boot_Phase :: enum u8 {
     Menu,
     Connecting,
@@ -108,49 +106,50 @@ Boot_Phase :: enum u8 {
     Playing,
 }
 
-// The game-facing residue of one generated `<game>_net_pump`: declared
+// The game-facing remainder of one generated `<game>_net_pump`: declared
 // session events have already reached their typed hooks, while chat markers
-// and the co-op fixed-step count remain game-shaped work. Both slices are
-// frame-temporary, exactly like boot_pump's results; consume them this frame.
+// and the co-op fixed-step count remain work for the game. Both slices are
+// frame-temporary, like boot_pump's results; consume them this frame.
 Net_Frame :: struct {
     marks: []kcomms.Ev_Marker,
     ticks: int,
 }
 
-// WHERE THE BOOT STANDS — derived, not tracked.
+// Where the boot stands, derived rather than tracked.
 //
-// This was a stored `phase` field once, advanced only by boot's own doors and
-// boot_pump's drain. Which meant the documented RAW path — netgd/ksess started
-// by hand, boot_pump for everything after — left it frozen at .Menu forever: a
-// SECOND lifecycle record, disagreeing with the session's own, sitting there
-// with zero consumers and waiting for the first kit feature to branch on it and
-// misbehave for every game that had not come through a door. (Three records was
-// the real count: the games' `running`/`started` bools, boot's phase, and the
-// session's ran/joined/is_host/replicating.)
+// If the phase were a stored field advanced only by boot's own open procedures
+// and boot_pump's drain, then the documented direct path (netgd and ksess
+// started by hand, boot_pump for everything after) would leave it at .Menu
+// forever: a second lifecycle record disagreeing with the session's own, with
+// nothing reading it until a Kit feature branched on it and misbehaved for every game
+// that had not used those procedures. (There would be three records: the
+// games' `running` and `started` booleans, boot's phase, and the session's
+// ran, joined, is_host and replicating.)
 //
-// So every coarse answer is READ OFF the session, which knows regardless of who
-// started it, and the ONE fact nothing below boot knows — the world REACHED
-// this screen — is the single latch left (see Boot.world_seen). A raw-path game
-// gets a truthful phase for free; the doors write no lifecycle state at all.
+// So every coarse answer is read off the session, which knows regardless of who
+// started it, and the one fact nothing below boot knows (that the world reached
+// this screen) is the single latch left (see Boot.world_seen). A game on the
+// direct path gets a correct phase, and the open procedures write no lifecycle
+// state at all.
 boot_phase :: proc(b: ^Boot) -> Boot_Phase {
     s := b.ses
 
     if s == nil || !s.ran {
         // Pre-attach, post-detach, or nothing started yet. The one exception is
-        // boot's OWN errand: a join code at the phonebook has no session to
-        // report — the signaling server answers first, and boot_join proper runs after.
+        // boot's own task: a join code waiting on the signaling server has no session to
+        // report, because the signaling server answers first and boot_join proper runs after.
         return dialing_code(b) ? .Connecting : .Menu
     }
 
     if s.joined {
         // Seated. Hosting seats you outright (session_host_start), so this arm
-        // is role-free — and the host's own first spawn raises the latch too.
+        // is role-free, and the host's own first spawn sets the latch too.
         return b.world_seen ? .Playing : .Lobby
     }
 
-    // Unseated, with the session's join clock ARMED, is a join in flight. A
-    // refusal, a denial, and a kick all DISARM it (join_waited = -1), which is
-    // exactly the fall-back-to-menu the doors used to hand-write — and a
+    // Unseated, with the session's join clock armed, is a join in flight. A
+    // refusal, a denial, and a kick all disarm it (join_waited = -1), which is
+    // the fall-back-to-menu behavior, and a
     // never-started run reads -1 too, so the clock alone is the whole test.
     if !s.is_host && s.join_waited >= 0 {
         return .Connecting
@@ -169,8 +168,8 @@ Options :: struct {
     status:      string, // the first status line ("" = none)
     legend:      string, // bottom-right control hints ("" = no legend label)
     msg_kind:    u8, // the game's session sub-frame byte (netgd.wire_attach)
-    // The game's launch-setting prefix ("QD"): boot_port/boot_name/boot_token
-    // read QD_PORT/_NAME/_TOKEN (same-machine playtests pick distinct seats)
+    // The game's launch-setting prefix ("QD"): boot_port, boot_name and boot_token
+    // read QD_PORT, QD_NAME and QD_TOKEN (same-machine playtests pick distinct seats)
     // and the link simulation reads QD_LATENCY/_JITTER/_LOSS/_BURST/_BANDWIDTH
     // (launch.link). Each setting is also accepted as `--port`, `--name`,
     // `--token`, `--latency`, ... on the command line; the environment
@@ -192,33 +191,33 @@ Options :: struct {
     // here instead of re-capping by hand right after boot_attach
     // Authored widget scenes (nil = the stock build): Boot adopts each one,
     // resolving the checked references on its OdinUIBindings child. The
-    // contracts live on each widget's *_adopt in godot:ui: the lobby wants
-    // Title/Status/Players/Host/Join/Start; chat wants Lines/Input; the
-    // scoreboard wants Grid. Anything else in a scene is the game's own.
+    // requirements are described on each widget's *_adopt in godot:ui: the lobby needs
+    // Title/Status/Players/Host/Join/Start; chat needs Lines/Input; the
+    // scoreboard needs Grid. Anything else in a scene is the game's own.
     lobby_scene: gd.Packed_Scene,
     chat_scene:  gd.Packed_Scene,
     score_scene: gd.Packed_Scene,
     methods:     Methods, // zero = STANDARD_METHODS (on_host/on_join/…) — pass only to deviate
 }
 
-// TWO WINDOWS, ONE LAPTOP — every friendslop game gets playtested this way,
-// so boot unthrottles by default. macOS paces an occluded window's present,
+// Two windows on one laptop: every game gets playtested this way,
+// so boot removes the frame limit by default. macOS paces an occluded window's present,
 // and with vsync on the whole main loop blocks on it: the background instance
-// SIMULATES slow, not just draws slow (slopball's receipt: the two instances'
-// session-tick counters drifted ~90 ticks — 1.5s of lost simulation — after a
-// focus switch, and every timeline-synced screen stuttered for it). Pace by
+// simulates slowly, not just draws slowly (the two instances' session-tick
+// counters drifted by about 90 ticks, 1.5 s of lost simulation, after a focus
+// switch, and every screen synchronized to the timeline stuttered). Pace by
 // timer instead: vsync off, fps capped so the loop never waits on the
-// compositor and the laptop doesn't render at 1000fps. Desktop windows only:
-// headless has no vsync (and the cap would slow the acids); the web display
-// server is paced by the browser, and background tabs are the browser's law.
+// compositor and the laptop does not render at 1000 fps. Desktop windows only:
+// headless has no vsync (and the cap would slow the end-to-end tests); the web display
+// server is paced by the browser, and background tabs are the browser's own behavior.
 // A shipping build that prefers tear-free rendering sets Options.keep_vsync.
 @(private = "file")
 unthrottle_desktop :: proc(max_fps: int) {
-    // DEV BUILDS ONLY. A shipped build must neither tear by default nor cap a
-    // 240 Hz display at 120 — the playtest unthrottle keys on the BUILD, not
-    // on whichever display server the player happens to run. -disable-assert
-    // is the release line every kit guardrail already draws; past it the
-    // engine's vsync default stands and keep_vsync is moot.
+    // Development builds only. A shipped build must neither tear by default nor
+    // cap a 240 Hz display at 120: the playtest unthrottle depends on the build,
+    // not on whichever display server the player happens to use. -disable-assert
+    // is the release setting that every Kit check already uses; past it the
+    // engine's vsync default stands and keep_vsync has no effect.
     when ODIN_DISABLE_ASSERT {
         return
     }
@@ -313,11 +312,11 @@ Boot :: struct {
     wire:              netgd.Session_Wire,
     stage:             gd.Node, // scenery container (draws behind world)
     world:             gd.Node, // entity container
-    fx_layer:          gd.Node, // CanvasLayer BETWEEN the field and the widgets — screen fades,
-    // vignettes, full-rect flashes (gui.overlay_attach); games used to
-    // node_move_child their overlays under the chat at index 0/1
+    fx_layer:          gd.Node, // CanvasLayer between the field and the widgets: screen fades,
+    // vignettes and full-rect flashes (gui.overlay_attach), which would otherwise
+    // need their overlays moved under the chat by hand
     ui_signals:        [4]UI_Connection,
-    ui_layer:          gd.Node, // CanvasLayer all the widgets live on — ABOVE the field
+    ui_layer:          gd.Node, // CanvasLayer all the widgets live on, above the field
     ses:               ^ksess.Session,
     comms:             ^kcomms.Comms,
     lane:              ^ksim.Lane, // nil = no sim lane (boot_lane installs one)
@@ -339,40 +338,41 @@ Boot :: struct {
 
     // boot_entities' state (entities.odin): the generated kind table, the
     // game pointer the typed hooks receive, and the per-entity node ledger
-    // games used to keep by hand.
+    // that games would otherwise keep by hand.
     ent_kinds:         []Entity_Kind,
-    album:             ^kxfer.Album, // boot_album: pumped per net tick, welcomed per join — nil = no album
-    // The WEBRTC door's surfaced state (boot_web_pulse): the assigned room
+    album:             ^kxfer.Album, // boot_album: pumped per net tick, welcomed per join; nil = no album
+    // The WebRTC room's surfaced state (boot_web_pulse): the assigned room
     // code (a boot-owned clone; "" until the signaling server replies) and the last
-    // handshake state worded, so edges word once.
+    // handshake state reported, so each change is reported once.
     web_room:          string,
     web_state_seen:    gd.Webrtc_State,
     ent_game:          rawptr,
     ent_nodes:         map[knet.Net_Id]gd.Node,
     // The game's generated event dispatcher (`<game>_events` behind a rawptr
     // thunk), when the game handed it over (the generated `<game>_entities`
-    // does). It is what lets boot deliver the AUTHORITY's own Ev_Spawned at
-    // the send — boot_born — instead of from the next pump's batch.
+    // does). It lets boot deliver the authority's own Ev_Spawned at the send
+    // (boot_born) instead of from the next pump's batch.
     ent_events:        Events_Proc,
-    // It LOOKS like a copy of the session's `types` map, and it is not — twice
-    // over, both load-bearing. (1) LIFETIME: both despawn paths delete the
-    // session's row BEFORE calling the factory free (session_despawn and the
-    // SES_DESPAWN handler, in that order), so at the moment boot_free_entity
-    // must resolve the kind to fire the game's `_freed` hook, the session has
-    // already forgotten it. (2) SCOPE: a PREDICTED spawn (kit/sim, a fired
-    // projectile flying under a provisional id) has no session registry entry
-    // at all until the authority's spawn rekeys it — this ledger is the only
-    // place that id is a known kind. Deriving it would mean reordering
-    // kit/session's despawn contract and finding a second home for provisional
-    // ids; keeping it costs one map entry per live entity.
+    // It looks like a copy of the session's `types` map, and it is not, for two
+    // reasons. (1) Lifetime: both despawn paths delete the session's row before
+    // calling the factory free (session_despawn and the SES_DESPAWN handler, in
+    // that order), so when boot_free_entity must resolve the kind to fire the
+    // game's `_freed` hook, the session has already forgotten it. (2) Scope: a
+    // predicted spawn (kit/sim, a fired projectile flying under a provisional
+    // id) has no session registry entry at all until the authority's spawn
+    // rekeys it, and this ledger is the only place that id is a known kind.
+    // Deriving it would mean reordering kit/session's despawn contract and
+    // finding a second home for provisional ids; keeping it costs one map entry
+    // per live entity.
     ent_types:         map[knet.Net_Id]ksess.Entity_Type,
     ent_variants:      map[knet.Net_Id]ksess.Scene_Variant,
-    // Per-kind linked indexes over ent_types. The old census scanned EVERY
-    // entity to answer `<kind>_ids` / owner queries, then hot loops looked each
-    // id up again. Heads + links make a kind walk proportional to that kind and
-    // preserve one canonical ledger for authoritative and provisional ids.
-    // Links are sorted by Net_Id, which also makes cross-entity sim passes
-    // deterministic across peers instead of inheriting map iteration order.
+    // Per-kind linked indexes over ent_types. Without them, answering a
+    // `<kind>_ids` or owner query would scan every entity, and hot loops would
+    // then look each id up again. Heads and links make a kind walk proportional
+    // to that kind and keep one canonical ledger for authoritative and
+    // provisional ids. Links are sorted by Net_Id, which also makes cross-entity
+    // simulation passes deterministic across peers instead of depending on map
+    // iteration order.
     ent_heads:         map[ksess.Entity_Type]knet.Net_Id,
     ent_next:          map[knet.Net_Id]knet.Net_Id,
     ent_prev:          map[knet.Net_Id]knet.Net_Id,
@@ -381,67 +381,67 @@ Boot :: struct {
     // so a typed ref retained at fire time continues resolving after the match.
     ent_alias:         map[knet.Net_Id]knet.Net_Id,
 
-    // boot_migration's state (succession.odin): the rendezvous ceremony, the
-    // generated hook table, and the latches every migrating game hand-kept
-    // (host_gone/rejoin_tries/kicked_out — absorbed).
+    // boot_migration's state (succession.odin): the rendezvous, the
+    // generated hook table, and the flags that migrating games would otherwise
+    // keep by hand (host gone, reconnect tries, kicked).
     succ:              netgd.Succession,
     succ_hooks:        Succ_Hooks,
     succ_game:         rawptr,
     succ_armed:        bool,
     succ_kicked:       bool, // a kicked player never reconnects to a successor
-    succ_phase:        Succ_Phase, // THE window record — one owner (was: latches here + reconnect state in netgd)
-    succ_tries:        int, // THE reconnect-attempt counter, both flavors (was: a native counter here and a web twin in netgd)
-    succ_next:         f64, // web: when the next join attempt may go (heir headstart, then the retry gap)
+    succ_phase:        Succ_Phase, // the window record, with one owner
+    succ_tries:        int, // the reconnect-attempt counter, for both web and native
+    succ_next:         f64, // web: when the next join attempt may go (the successor's head start, then the retry gap)
     succ_room:         string, // web: the room being joined (owned; "" = no live web attempts)
-    succ_pending:      knet.Player_Id, // a noted succession, mechanics deferred
+    succ_pending:      knet.Player_Id, // a recorded succession, work deferred
     succ_has_pending:  bool,
     succ_now:          f64, // boot_pump's clock, for the deferred reconnect
-    succ_name:         string, // boot-owned clones (door callers pass temps)
+    succ_name:         string, // boot-owned clones (callers of the open procedures pass temporaries)
     succ_url:          string,
 
-    // THE ONE fact below boot cannot answer: the world REACHED this screen.
+    // The one fact below boot that cannot be derived: the world reached this screen.
     // Everything else boot_phase reports is read off the session (see there);
-    // this is the residue, and it has exactly ONE owner — boot_pump, which
-    // raises it in the drain when the first spawn/state/resync lands and drops
-    // it at the top of any frame that finds no seat. boot_open_host drops it
-    // too, for the one re-seat that never has an unseated frame (menu → host
+    // this is the remainder, and it has exactly one owner: boot_pump, which
+    // sets it in the drain when the first spawn, state or resync lands and clears
+    // it at the top of any frame that finds no seat. boot_open_host clears it
+    // too, for the one re-seat that never has an unseated frame (menu, then host
     // again inside a live process). Read boot_phase(b), never this.
     world_seen:        bool,
-    // A host spawn born BETWEEN pumps (boot_born) owes the latch above its
-    // rise — at the next pump, not at the send. The phase is a level games
-    // edge-detect ACROSS the pump ("boot_pump is the only place the phase
-    // RISES"); a mid-frame rise would slip past that edge on the host.
+    // A host spawn born between pumps (boot_born) owes the latch above its
+    // setting at the next pump, not at the send. The phase is a level that games
+    // edge-detect across the pump ("boot_pump is the only place the phase
+    // rises"); a mid-frame change would slip past that edge on the host.
     world_pending:     bool,
 
-    // boot_host_coded/boot_join_code's state (the join-code rendezvous,
-    // netgd/code.odin): pumped inside boot_pump — a host's minted code lands
-    // in the lobby status (and boot_room_code), a joiner's resolved endpoint
-    // walks through boot_join automatically.
+    // boot_host_coded and boot_join_code's state (the join-code rendezvous,
+    // netgd/code.odin): pumped inside boot_pump. A host's generated code lands
+    // in the lobby status (and boot_room_code), and a joiner's resolved endpoint
+    // goes through boot_join automatically.
     rdv:               netgd.Code_Rendezvous,
-    rdv_seen:          netgd.Code_State, // last state surfaced (status edges once)
-    rdv_token:         u64, // joiner's identity, held until the phonebook answers
-    rdv_name:          string, // boot-owned clone (door callers pass temps)
+    rdv_seen:          netgd.Code_State, // last state surfaced (each change shows in the status once)
+    rdv_token:         u64, // joiner's identity, held until the signaling server answers
+    rdv_name:          string, // boot-owned clone (callers of the open procedures pass temporaries)
 }
 
-// Install the sim lane (kit/sim), and the boot drives ALL of it: boot_pump
-// runs lane_frame + lane_present each frame and forwards ownership moves;
+// Install the simulation lane (kit/sim); boot then drives all of it: boot_pump
+// runs lane_frame and lane_present each frame and forwards ownership moves;
 // the generated entity table's rows carry each class's Sim_Set, so the
-// factory tracks/untracks entities on the lane automatically. After this
-// call a sim-lane game's remaining surface is its @(gd_tick) procs, their
-// `_then`/`_fx` hooks, and lane_init's config.
+// factory tracks and untracks entities on the lane automatically. After this
+// call a simulation-lane game's remaining surface is its @(gd_tick) procs,
+// their `_then` and `_fx` hooks, and lane_init's config.
 //
 //     ksim.lane_init(&self.lane, &self.ses, size_of(Runner_Input))
 //     ksim.lane_set_sim(&self.lane, self, game_sample, nil)
 //     kboot.boot_lane(&self.boot, &self.lane)
 boot_lane :: proc(b: ^Boot, lane: ^ksim.Lane) {
     b.lane = lane
-    // A culled predicted spawn (a refused or lost fire) frees its node through here.
+    // A removed predicted spawn (a refused or lost fire) frees its node through here.
     ksim.lane_set_spawn_free(lane, b, boot_free_predicted)
     ksim.lane_set_present_ready(lane, b, boot_present_ready)
 
     // The session's write guard must not flag a tick-scheduled verb's
-    // speculative delta-lane writes — exempt entities with one in flight
-    // (cmd_retire blesses them as the entries settle).
+    // speculative delta-lane writes, so entities with one in flight are exempt
+    // (cmd_retire records the shadow as the entries settle).
     if b.ses != nil {
         ksess.session_set_guard_exempt(b.ses, lane, proc(user: rawptr, id: knet.Net_Id) -> bool {
             return ksim.lane_cmd_inflight(cast(^ksim.Lane)user, id)
@@ -449,15 +449,15 @@ boot_lane :: proc(b: ^Boot, lane: ^ksim.Lane) {
     }
 }
 
-// The ready() ceremony. Call once, after installing your factory/hooks is
-// fine either side — this wires UI + comms + transport, nothing session-run.
+// The ready() setup. Call once; installing your factory and hooks before or
+// after is fine. This wires UI, comms and transport, and nothing session-run.
 @(require_results)
 boot_attach :: proc(b: ^Boot, node: gd.Node, ses: ^ksess.Session, comms: ^kcomms.Comms, opts: Options) -> bool {
     prepared, report := gui.prepare_scenes(opts.lobby_scene, opts.chat_scene, opts.score_scene)
     defer gui.prepared_destroy(&prepared)
 
     if report.count > 0 {
-        // Ready must return on failure. Also stop later process/physics/input
+        // Ready must return on failure. Also stop later process, physics and input
         // callbacks from reaching an unpublished stack. Fix the scene and Play
         // again; failed startup does not install an in-process retry owner.
         gd.node_set_process_mode(node, .Process_Mode_Disabled)
@@ -469,7 +469,7 @@ boot_attach :: proc(b: ^Boot, node: gd.Node, ses: ^ksess.Session, comms: ^kcomms
     opts := opts
 
     if opts.methods == (Methods{}) {
-        opts.methods = STANDARD_METHODS // the eight names every game wrote anyway
+        opts.methods = STANDARD_METHODS // the eight names every game uses anyway
     }
 
     b.ses = ses
@@ -482,10 +482,10 @@ boot_attach :: proc(b: ^Boot, node: gd.Node, ses: ^ksess.Session, comms: ^kcomms
 
     // Every widget lives on a CanvasLayer: layers draw above world-space
     // CanvasItems no matter what z_index entities carry, so a full-screen
-    // playfield can never bury the chat (homestead found it live — its
-    // grass covered the viewport and z>0 entities beat every Control).
-    // The FX layer first (screen fades/vignettes ride above the field but
-    // under every widget — layers stack in add order at the same layer index).
+    // playfield can never cover the chat (a game's full-viewport grass at z>0
+    // once drew over every Control).
+    // The FX layer comes first (screen fades and vignettes sit above the field but
+    // under every widget; layers stack in add order at the same layer index).
     fxl := gd.new_canvas_layer()
     gd.node_set_name(fxl, gd.new_string_name_cstring("BootFx", true))
     gd.add_child(node, fxl)
@@ -519,10 +519,10 @@ boot_attach :: proc(b: ^Boot, node: gd.Node, ses: ^ksess.Session, comms: ^kcomms
 
     boot_connect_ui(b, 3, b.chat.input, node, opts.methods.chat)
 
-    // Node2D containers (not plain Nodes) so games can offset them together —
-    // screen shake (kfx.Shake) nudges stage+world as one. Children unaffected.
-    // A SPATIAL game gets Node3D containers instead: 3D children then inherit
-    // a real 3D parent (and the same nudge-together trick works in meters).
+    // Node2D containers (not plain Nodes) so games can offset them together:
+    // screen shake (kfx.Shake) nudges stage and world as one. Children are unaffected.
+    // A spatial game gets Node3D containers instead: 3D children then inherit
+    // a real 3D parent (and the same nudge-together approach works in meters).
     b.stage = opts.spatial ? gd.new_node3d() : gd.new_node2d()
     gd.node_set_name(b.stage, gd.new_string_name_cstring("Stage", true))
     gd.add_child(node, b.stage)
@@ -568,51 +568,52 @@ boot_attach :: proc(b: ^Boot, node: gd.Node, ses: ^ksess.Session, comms: ^kcomms
     return true
 }
 
-// Boot's teardown verb — boot_attach's symmetric twin, for the ONE flow that
-// keeps the process alive across it: back to menu, then re-host/re-join in the
-// same run. boot_attach's slice is boot-owned, and without this it LEAKED on
-// every return (the widget tracking arrays, the wire's gauge + shim containers,
-// the entity ledgers, the Options and succession clones) and DOUBLED on every
-// re-host (a second ui_layer/stage/world forest piled onto the first, Godot
-// auto-renaming the collisions). boot_detach frees exactly what boot_attach and
-// the doors allocated, queue-frees the container nodes boot itself created (see
-// THE OWNERSHIP RULE below), and zeroes the Boot back to pre-attach — a fresh
+// Boot's teardown: boot_attach's counterpart, for the flow that keeps the
+// process alive across it: back to menu, then host or join again in the
+// same run. boot_attach's slice is boot-owned, and without this teardown it
+// would leak on every return (the widget tracking arrays, the wire's gauge and
+// link simulation containers, the entity ledgers, the Options and succession
+// clones) and duplicate on every re-host (a second ui_layer, stage and world
+// would pile onto the first, with Godot auto-renaming the collisions).
+// boot_detach frees exactly what boot_attach and the open procedures
+// allocated, queue-frees the container nodes boot itself created (see the
+// ownership rule below), and zeroes the Boot back to pre-attach; a fresh
 // boot_attach then rebuilds everything. Idempotent: safe on an already-detached
-// (zeroed) Boot, every free below no-ops on a nil container.
+// (zeroed) Boot, because every free below does nothing on a nil container.
 //
-// NOT wired to any scene-exit hook, on purpose. The normal game calls its
+// It is deliberately not wired to any scene-exit hook. The normal game calls its
 // generated `<game>_net_detach`, which wraps this and destroys the sibling
-// lane/comms/session too. A custom shell calls this only when it is separately
+// lane, comms and session too. A custom setup calls this only when it is separately
 // honoring those values' destroy contracts.
 //
-// THE OWNERSHIP RULE: boot lives as long as its node; below boot, X destroys
-// what X inits; node trees belong to the scene. boot CREATED the container
-// nodes (ui_layer / stage / world), so boot_detach queue-frees THOSE — and the
-// widgets, the legend, and the world's entities parented under them ride the
-// subtree down with one free each. The ui *_destroy calls free only their
-// Odin-side tracking arrays (the nodes are the container's, i.e. boot's);
+// The ownership rule: boot lives as long as its node; below boot, whoever
+// initializes something destroys it; node trees belong to the scene. boot created the container
+// nodes (ui_layer, stage, world), so boot_detach queue-frees those, and the
+// widgets, the legend, and the world's entities parented under them go down
+// with the subtree with one free each. The ui *_destroy calls free only their
+// Odin-side tracking arrays (the nodes belong to the container, that is, to boot);
 // wire_detach frees the wire's own containers. Nothing is freed twice: no layer
-// frees a node another layer created (queue-freeing world AND an entity node
+// frees a node another layer created (queue-freeing world and an entity node
 // under it is the one overlap, and Godot's deletion queue validates each id, so
-// the parent-then-child pair is safe by construction).
+// the parent-then-child pair is safe).
 boot_detach :: proc(b: ^Boot) {
     boot_disconnect_ui(b)
-    // Widgets: drop the Odin tracking arrays. The NODES ride ui_layer, freed
-    // with its subtree below — these calls never touch the tree (their own
+    // Widgets: drop the Odin tracking arrays. The nodes are on ui_layer and are freed
+    // with its subtree below; these calls never touch the tree (their own
     // contract, stated on each *_destroy).
     gui.lobby_destroy(&b.ui)
     gui.chat_destroy(&b.chat)
     gui.score_destroy(&b.score)
-    // The transport binding's owned containers (gauge windows, shim queues) and
+    // The transport binding's owned containers (gauge windows, link simulation queues) and
     // a live web signaling session, if one is up.
     netgd.wire_detach(&b.wire)
-    // The join-code rendezvous socket, if one is open (no-op when idle).
+    // The join-code rendezvous socket, if one is open (does nothing when idle).
     netgd.code_close(&b.rdv)
-    // The succession ceremony's one owned clone (the minted web reservation).
+    // The succession state's one owned clone (the generated web reservation).
     netgd.succession_destroy(&b.succ)
     // The entity ledgers: the documented back-to-lobby wipe queue-frees the
-    // nodes + clears the maps, then release the maps' backing before the zero
-    // (clear keeps the allocation; a bare b^ = {} would orphan it).
+    // nodes and clears the maps, then the maps' backing storage is released before the zeroing
+    // (clear keeps the allocation; a bare b^ = {} would leak it).
     boot_entities_clear(b)
     delete(b.ent_nodes)
     delete(b.ent_types)
@@ -621,8 +622,8 @@ boot_detach :: proc(b: ^Boot) {
     delete(b.ent_next)
     delete(b.ent_prev)
     delete(b.ent_alias)
-    // The boot-owned string clones the doors minted (callers passed temps;
-    // boot_succ_end may have pre-freed succ_room — delete("") is a no-op).
+    // The boot-owned string clones that the open procedures made (callers passed temporaries;
+    // boot_succ_end may have already freed succ_room, and delete("") does nothing).
     delete(b.web_room)
     delete(b.succ_name)
     delete(b.succ_url)
@@ -638,19 +639,19 @@ boot_detach :: proc(b: ^Boot) {
     // their installer. Deferring deletion must not leave stale named children.
     retire_nodes(b.ui_layer, b.fx_layer, b.stage, b.world)
 
-    b^ = {} // back to pre-attach — the ses/comms/lane pointers included (a fresh
-    // boot_attach re-supplies them); ent_kinds was the game's, never ours.
+    b^ = {} // back to pre-attach, including the ses, comms and lane pointers (a fresh
+    // boot_attach supplies them again); ent_kinds belonged to the game and is never freed here.
 }
 
 // The whole network stack's symmetric teardown, used by the generated
 // `<game>_net_detach`. Boot owns the lifecycle even though the values remain
 // public sibling fields on the game struct: destroy riders before the Session
-// they are registered on, let boot release its wire/UI/entity slice while its
-// pointers are still live, then reset the Session run/registry. Its pre-start
-// configuration and generated wiring survive for a fresh attach + start.
+// they are registered on, let boot release its wire, UI and entity slice while its
+// pointers are still live, then reset the Session run and registry. Its pre-start
+// configuration and generated wiring survive for a fresh attach and start.
 //
 // The pointers are captured before boot_detach zeroes Boot. Every destroy is
-// nil/zero-safe, so this is idempotent and a detached game can attach afresh.
+// safe on nil or zero values, so this is idempotent and a detached game can attach afresh.
 boot_net_detach :: proc(b: ^Boot) {
     lane := b.lane
     comms := b.comms
@@ -695,29 +696,28 @@ boot_net_destroy :: proc(b: ^Boot, ses: ^ksess.Session, comms: ^kcomms.Comms, la
     }
 }
 
-// The frame preamble + the boilerplate half of the event drain. Pumps the
-// wire, ticks the session, walks every drained event through the KIT's own
-// forwarding table (forward.odin — one exhaustive switch, so no consequence
-// the kit owes can go missing) — and RE-YIELDS every session event plus the
+// The frame preamble and the standard half of the event drain. It pumps the
+// wire, ticks the session, walks every drained event through Kit's own
+// forwarding table (forward.odin: one exhaustive switch, so no consequence
+// Kit owes can go missing), and passes on every session event plus the
 // comms markers, both temp-allocated, so the game's own switch sees everything.
 boot_pump :: proc(b: ^Boot, delta: f64, now: f64) -> (events: []ksess.Event, marks: []kcomms.Ev_Marker, ticks: int) {
-    boot_code_pulse(b) // the join-code phonebook (no-op unless a coded door opened)
-    boot_web_pulse(b) // the WebRTC room's twin (no-op unless the wire is WEBRTC)
-    // The transport's own control plane, before anything asks whether a session
-    // exists — on WebRTC this IS the handshake that brings one up. One nil
-    // check on every other transport. (Web games used to hand-call web_poll
-    // from process() and nothing said so; a boot-door browser game that missed
-    // the line simply never connected.)
+    boot_code_pulse(b) // the join-code rendezvous (does nothing unless a code open call was made)
+    boot_web_pulse(b) // the WebRTC room's counterpart (does nothing unless the wire is WebRTC)
+    // The transport's own control-side pump, before anything asks whether a session
+    // exists: on WebRTC this is the handshake that brings one up. It is one nil
+    // check on every other transport. (A browser game that opens its room
+    // through a boot open procedure and misses this never connects.)
     netgd.transport_service(&b.wire)
 
     if !b.ses.ran {
-        // No session yet — a joiner-by-code waiting on the signaling server. The pulse
+        // No session yet, such as a joiner by code waiting on the signaling server. The pulse
         // above is the whole frame; its boot_join starts everything else.
         return
     }
 
     // The world cannot be on a screen that holds no seat, so the phase's one
-    // latch resets itself as the run turns over — dropped HERE, ahead of the
+    // latch resets itself as the run turns over: it is cleared here, ahead of the
     // pump that may deliver the welcome re-seating us this very frame.
     if !b.ses.joined {
         b.world_seen = false
@@ -726,12 +726,12 @@ boot_pump :: proc(b: ^Boot, delta: f64, now: f64) -> (events: []ksess.Event, mar
 
     netgd.wire_pump(&b.wire, now)
     b.succ_now = now
-    boot_succ_pulse(b, now) // the web join-attempt pump (no-op native / idle)
+    boot_succ_pulse(b, now) // the web join-attempt pump (does nothing on native or when idle)
     ticks, _ = ksess.session_tick(b.ses, delta, now)
 
     if b.album != nil {
         for _ in 0 ..< ticks {
-            kxfer.album_pump(b.album) // chunks ship on the net cadence, like everything else
+            kxfer.album_pump(b.album) // chunks go out on the net cadence, like everything else
         }
     }
 
@@ -744,13 +744,13 @@ boot_pump :: proc(b: ^Boot, delta: f64, now: f64) -> (events: []ksess.Event, mar
             break
         }
 
-        boot_forward(b, ev) // THE kit-side table — one full switch, forward.odin
+        boot_forward(b, ev) // Kit's table of its own event handling: one full switch, forward.odin
         append(&evs, ev)
     }
 
     if b.world_pending {
         // The authority's own spawns since the last pump were born at their
-        // send (boot_born) — the world reached this screen then; the PHASE
+        // send (boot_born), so the world reached this screen then; the phase
         // reports it here, where it always has (see world_pending).
         b.world_seen = true
         b.world_pending = false
@@ -778,24 +778,24 @@ boot_pump :: proc(b: ^Boot, delta: f64, now: f64) -> (events: []ksess.Event, mar
         boot_chat_refresh(b)
     }
 
-    // The sim lane's whole frame drive, when one is installed: predict/
-    // simulate, then present (watched interp + the reconcile glide) — after
+    // The simulation lane's whole frame, when one is installed: predict and
+    // simulate, then present (watched interpolation and the reconcile glide), after
     // the event drain so ownership moves land first, before the game's
-    // _process dresses nodes from the fields.
+    // _process sets nodes up from the fields.
     if b.lane != nil {
         ksim.lane_frame(b.lane, delta)
-        // The authority's SIM ticks just mutated delta-lane state, and
-        // session_tick's own edge pass is already behind us — so without this
-        // line a sim game's `<field>_edge` hooks see this frame's mutations
-        // only NEXT frame. Coop games never had the bug: their tick loop lives
-        // in the generated <snake>_step, which fires the pass right after it,
-        // for exactly this reason. Lane-routed ticks had no equivalent, so the
-        // two lanes disagreed about when an edge means "now".
+        // The authority's simulation ticks just changed delta-lane state, and
+        // session_tick's own edge pass is already behind us, so without this
+        // line a simulation game's `<field>_edge` hooks would see this frame's
+        // changes only next frame. Co-op games do not have this problem: their
+        // tick loop lives in the generated <snake>_step, which runs the pass right
+        // after it. Lane-routed ticks had no equivalent, so the two lanes would
+        // disagree about when an edge means "now".
         //
-        // Before lane_present on purpose: present blends WATCHED fields toward
+        // This runs before lane_present on purpose: present blends watched fields toward
         // their delayed view, and an edge is a statement about the authority's
-        // truth, not about smoothing. The pass is idempotent (diff, fire,
-        // commit), so a client — or a host whose ticks changed nothing — pays
+        // state, not about smoothing. The pass is idempotent (diff, fire,
+        // record), so a client, or a host whose ticks changed nothing, pays
         // one memcmp.
         ksess.session_run_edges(b.ses)
         ksim.lane_present(b.lane, delta)
@@ -808,7 +808,7 @@ boot_pump :: proc(b: ^Boot, delta: f64, now: f64) -> (events: []ksess.Event, mar
     return evs[:], mks[:], ticks
 }
 
-@(private) // forward.odin's table paints through this on both roster edges
+@(private) // forward.odin's table repaints through this on both roster changes
 roster_changed :: proc(b: ^Boot) {
     roster := session_roster_view(b.ses, b.min_players)
     gui.lobby_refresh(&b.ui, roster)
@@ -816,20 +816,20 @@ roster_changed :: proc(b: ^Boot) {
 
     if b.ses.is_host {
         // players_only: a dedicated server's own seat is not one of the
-        // "%d players ready" (nor does it help reach min_players).
+        // "%d players ready" (and does not count toward min_players).
         n := ksess.session_count(b.ses, connected_only = true, players_only = true)
         gui.lobby_set_status(&b.ui, fmt.tprintf("%d players ready", n))
         gui.lobby_show_menu(&b.ui, false, roster.can_start)
     }
 }
 
-// LAUNCH SETTINGS — the per-instance knobs a playtest sets from outside the
+// Launch settings: the per-instance options a playtest sets from outside the
 // game. Each has a lowercase name and is read by boot_setting: with
 // Options.env = "QD", `port` is the QD_PORT environment variable, else the
 // `--port=4243` / `--port 4243` command-line argument, else `?port=` in the
 // page URL on web (gd.launch_param holds that order). Same-machine playtests
 // pick distinct seats this way, including the editor's Customize Run
-// Instances dialog (one `-- --name=Ann` per instance); shipped builds ride
+// Instances dialog (one `-- --name=Ann` per instance); shipped builds use
 // the defaults.
 
 // The link conditions Kit's wire simulates (netgd.wire_set_latency). Kit does
@@ -866,8 +866,8 @@ boot_name :: proc(b: ^Boot, def: string) -> string {
 
 // boot_token answers the `token` setting, hashed so a text value names a
 // stable player, else the token persisted in user://<env>_token (ksave.token).
-// The token IS the player: same token later — after a crash, a quit, a
-// resumed save — reclaims the same identity; never regenerate it.
+// The token is the player: the same token later (after a crash, a quit, a
+// resumed save) reclaims the same identity; never regenerate it.
 boot_token :: proc(b: ^Boot) -> u64 {
     if v := boot_setting(b, "token"); v != "" {
         return ksave.token_from_text(v)
@@ -877,25 +877,24 @@ boot_token :: proc(b: ^Boot) -> u64 {
     return ksave.token({path = fmt.tprintf("user://%s_token", lower)})
 }
 
-// ---- the two doors, once per direction -------------------------------------
+// ---- the two open procedures, one per direction -----------------------------
 //
-// THE HOST DOOR and THE JOIN DOOR, parameterized by transport. Every named
-// door below (boot_host, boot_join, the web pair, the code pair, the Steam
-// pair a game writes for itself) is these two plus a status line: the ritual
-// — reconnect identity, succession config, phase, menu, chat, roster — is
-// written ONCE here and a new transport inherits all of it by filling a
-// netgd.Transport record. That is the whole point of the record: before it,
-// each transport grew its own door-set and each door-set forgot a different
-// part of the ritual (Steam had no door at all, so it forgot every part).
+// boot_open_host and boot_open_join, parameterized by transport. Every named
+// open procedure below (boot_host, boot_join, the web pair, the code pair, the
+// Steam pair a game writes for itself) is these two plus a status line: the
+// setup shared by all of them (reconnect identity, succession config, phase,
+// menu, chat, roster) is written once here, and a new transport gets all of
+// it by filling a netgd.Transport record. Without the record, each transport
+// would need its own set of open procedures, and each set could miss a
+// different part of that setup.
 
-// The generic HOST door. false = the transport refused; the session was NOT
-// started and the caller words the failure (each transport fails for its own
-// reason — a taken port, an unreachable signaling server, a lobby that never came up).
+// The generic host procedure. false = the transport refused; the session was
+// not started and the caller reports the failure (each transport fails for its
+// own reason: a taken port, an unreachable signaling server, a lobby that never came up).
 // `token` is the host's own reconnect identity (session_host_start); the 0
-// default resolves to boot_token — the machine's persisted identity — so a
-// dead host reclaims its seat from a resumed run WITHOUT the game remembering
-// to pass one (token 0 shipped in every reference game and silently forfeited
-// exactly that).
+// default resolves to boot_token, the machine's persisted identity, so a
+// lost host can reclaim its seat from a resumed run without the game
+// remembering to pass one (a token of 0 would silently forfeit exactly that).
 boot_open_host :: proc(
     b: ^Boot,
     t: ^netgd.Transport,
@@ -910,9 +909,9 @@ boot_open_host :: proc(
         token = boot_token(b)
     }
 
-    // Fold whatever the LAST door left open (a stale web signaling socket, a
-    // failed attempt's holdings) so this one binds clean — the leak every
-    // by-hand rejoin path had to remember (idempotent; ENet holds nothing).
+    // Close whatever the last open call left open (a stale web signaling socket, a
+    // failed attempt's resources) so this one binds cleanly. Every
+    // by-hand rejoin path would otherwise have to remember this (idempotent; ENet holds nothing).
     netgd.transport_close(&b.wire)
     boot_web_reset(b)
 
@@ -920,20 +919,20 @@ boot_open_host :: proc(
         return false
     }
 
-    // The rendezvous flavor comes from the TRANSPORT (it is the one that knows how
-    // it addresses a peer) — a door never has to be told twice, and a
+    // The rendezvous kind comes from the transport (it is the one that knows how
+    // it addresses a peer), so it never has to be given twice, and a
     // transport that cannot migrate says .None once, in its own record.
-    // Dedicated servers arm nothing: a dead server restarts, it does not
+    // Dedicated servers arm nothing: a lost server restarts, it does not
     // migrate.
     if !dedicated {
         boot_succ_config(b, t.rendezvous, at.port, at.addr, token, name)
     }
 
-    // The ONE lifecycle write left in either door, and the only one boot_pump
+    // The one lifecycle write left in either open procedure, and the only one boot_pump
     // cannot make for itself: hosting seats you the instant session_host_start
-    // returns, so a re-host inside a live process (menu → Host again, no
-    // boot_detach between) never spends a frame unseated — and without this the
-    // dead run's world would still read as "on this screen".
+    // returns, so a re-host inside a live process (menu, then Host again, with no
+    // boot_detach between) never spends a frame unseated. Without this the
+    // previous run's world would still read as "on this screen".
     b.world_seen = false
     b.world_pending = false
     gui.lobby_show_menu(&b.ui, false, false)
@@ -942,13 +941,12 @@ boot_open_host :: proc(
     return true
 }
 
-// The generic JOIN door. false = the transport refused outright; an
+// The generic join procedure. false = the transport refused outright; an
 // unreachable host resolves later as Ev_Join_Failed. `spectate` takes a
 // receive-only seat (see boot_spectate for what that means).
-// (Argument order matches boot_open_host and the Transport record: NAME then
-// TOKEN, everywhere in this door pair. The older named doors kept the
-// begin_join order they always had — `token, name` — so their call sites did
-// not move; the new pair is the one that gets to be consistent.)
+// (Argument order matches boot_open_host and the Transport record: name, then
+// token, everywhere in this pair. The older named procedures keep the
+// begin_join order, `token, name`, so their call sites did not change.)
 boot_open_join :: proc(
     b: ^Boot,
     t: ^netgd.Transport,
@@ -958,7 +956,7 @@ boot_open_join :: proc(
     spectate := false,
     status := "Joining...",
 ) -> bool {
-    // Same fold as boot_open_host: the last door's holdings die before this
+    // Same cleanup as boot_open_host: the last open call's resources are released before this
     // one binds (a retry after a failed web join reuses the socket slot).
     netgd.transport_close(&b.wire)
     boot_web_reset(b)
@@ -968,8 +966,8 @@ boot_open_join :: proc(
     }
 
     boot_succ_config(b, t.rendezvous, at.port, at.addr, token, name)
-    // No phase to write: session_client_start armed the join clock, which IS
-    // .Connecting — and disarms itself into .Menu on a refusal, a denial, or a
+    // No phase to write: session_client_start armed the join clock, which is
+    // .Connecting, and the clock disarms itself into .Menu on a refusal, a denial, or a
     // kick. See boot_phase.
     gui.lobby_show_menu(&b.ui, false, false)
     gui.lobby_set_status(&b.ui, status)
@@ -977,7 +975,7 @@ boot_open_join :: proc(
     return true
 }
 
-// The Host button, ceremony included: transport up, session started, menu
+// The Host button with its full setup: transport up, session started, menu
 // hidden, status set, chat shown. false = port taken (status already says so).
 boot_host :: proc(b: ^Boot, port: int, name: string, max_peers := 32, token: u64 = 0) -> bool {
     if !boot_open_host(b, &netgd.ENET, {port = port, max_peers = max_peers}, name, token) {
@@ -989,16 +987,16 @@ boot_host :: proc(b: ^Boot, port: int, name: string, max_peers := 32, token: u64
     return true
 }
 
-// The DEDICATED-SERVER door: transport up as an always-on authority holding
-// an INFRASTRUCTURE seat — no avatar to field (games skip `p.dedicated`
-// seats when spawning), no roster/scoreboard row, uncounted by player gates,
-// and succession never arms (a dead server restarts; it does not migrate).
-// Nobody presses Start on a server, so the game auto-starts its world —
-// typically once session_count(players_only = true) reaches its threshold
+// The dedicated-server procedure: transport up as an always-on authority holding
+// an infrastructure seat: no avatar to field (games skip `p.dedicated`
+// seats when spawning), no roster or scoreboard row, not counted by player gates,
+// and succession never arms (a lost server restarts; it does not migrate).
+// Nobody presses Start on a server, so the game starts its world
+// automatically, typically once session_count(players_only = true) reaches its threshold
 // (see examples/slopball's `serve` role). Native only: a browser tab makes a
-// poor always-on box. false = the port was taken.
+// poor always-on host. false = the port was taken.
 boot_serve :: proc(b: ^Boot, port: int, name: string, max_peers := 32, token: u64 = 0) -> bool {
-    // token 0 → boot_token inside the door: a stable server identity, so a
+    // token 0 means boot_token inside the open procedure: a stable server identity, so a
     // restart is a resume.
     if !boot_open_host(b, &netgd.ENET, {port = port, max_peers = max_peers}, name, token, dedicated = true) {
         gui.lobby_set_status(&b.ui, "Could not host (port taken?)")
@@ -1009,23 +1007,23 @@ boot_serve :: proc(b: ^Boot, port: int, name: string, max_peers := 32, token: u6
     return true
 }
 
-// Register the game's ALBUM (kit/xfer: latest-payload-per-(player, kind) —
-// sprays, skins) so its two chores become the kit's: boot_pump pumps it once
-// per net tick (chunks ship on the session's cadence) and every Ev_Player_Joined
-// welcomes the newcomer with the kept payloads (the host-side catch-up games
-// forgot until "the late joiner sees no sprays" was filed as a bug). ready(),
+// Register the game's album (kit/xfer: latest payload per (player, kind), for
+// sprays and skins) so its two chores become Kit's: boot_pump pumps it once
+// per net tick (chunks go out on the session's cadence) and every
+// Ev_Player_Joined welcomes the newcomer with the kept payloads (otherwise a
+// late joiner would not see the sprays others already set). Call it in ready(),
 // after kxfer.album_init.
 boot_album :: proc(b: ^Boot, a: ^kxfer.Album) {
     b.album = a
 }
 
-// The SOLO door: the same game, alone — a full authority session over
+// The solo procedure: the same game, alone, as a full authority session over
 // netgd.OFFLINE (an OfflineMultiplayerPeer seats you as host id 1; broadcasts
-// cleanly reach nobody), through the SAME ritual as every door (world_seen
-// reset, lobby folded, phase readable), so the solo path stops being the one
-// hand-rolled special case that bypassed it. The whole authoritative sim runs
-// exactly as it does with friends; succession never arms (.None — nobody to
-// migrate to). token 0 → boot_token, like the other doors.
+// reach nobody cleanly), through the same setup as every other open procedure
+// (world_seen reset, lobby handled, phase readable), so solo play does not
+// bypass it. The whole authoritative simulation runs exactly as it does with
+// friends; succession never arms (.None: nobody to migrate to). token 0 means
+// boot_token, like the other open procedures.
 boot_single :: proc(b: ^Boot, name: string, token: u64 = 0) -> bool {
     if !boot_open_host(b, &netgd.OFFLINE, {}, name, token) {
         gui.lobby_set_status(&b.ui, "Could not start solo (no multiplayer node?)")
@@ -1036,10 +1034,10 @@ boot_single :: proc(b: ^Boot, name: string, token: u64 = 0) -> bool {
     return true
 }
 
-// The WHOLE kick: seat revoked + socket closed AFTER the kicked message
-// flushes — session_kick alone leaves the transport open, and every game
-// hand-rolled the second half (or forgot it: the ghost stayed seated on the
-// wire). ban=true also shuts the token out for the rest of the run.
+// The whole kick: the seat is revoked and the socket closed after the kicked
+// message flushes. session_kick alone leaves the transport open, so a kicked
+// client would stay connected to the wire without a seat. ban=true also shuts
+// the token out for the rest of the run.
 boot_kick :: proc(b: ^Boot, player: knet.Player_Id, ban := false) -> bool {
     seat, ok := ksess.session_kick(b.ses, player, ban)
 
@@ -1060,12 +1058,12 @@ boot_join :: proc(b: ^Boot, addr: string, port: int, token: u64, name: string, s
     return true
 }
 
-// The WATCHING door: join a run to see it, not to play it. The seat is
-// receive-only past the join (the host refuses its commands, streams, and
+// The watching procedure: join a run to see it, not to play it. The seat is
+// receive-only after the join (the host refuses its commands, streams and
 // inputs), bypasses max_players (a full room can be watched), never becomes
-// the successor, and games field it no avatar (its rows read spectator on
-// every roster — the spawn loops' `!p.spectator` guard is the game's half).
-// It still reconnects to the successor on a migration — as a spectator of the
+// the successor, and games give it no avatar (its rows read spectator on
+// every roster; skipping `!p.spectator` seats in spawn loops is the game's part).
+// It still reconnects to the successor on a migration, as a spectator of the
 // resumed run.
 boot_spectate :: proc(b: ^Boot, addr: string, port: int, token: u64, name: string, status := "Watching...") -> bool {
     if !boot_open_join(b, &netgd.ENET, {addr = addr, port = port}, name, token, spectate = true, status = status) {
@@ -1076,11 +1074,11 @@ boot_spectate :: proc(b: ^Boot, addr: string, port: int, token: u64, name: strin
     return true
 }
 
-// The Host button, WebRTC flavor: room opened on the signaling server, session started,
-// menu hidden, status set (the CODE arrives async — boot_pump services the
-// handshake, then read gd.webrtc_room_code), chat shown. A non-empty `room` RESERVES that
-// code (host migration pre-arranges tomorrow's room; the signaling server honors a free
-// valid code, else assigns). false = the signaling socket refused.
+// The Host button, WebRTC version: room opened on the signaling server, session started,
+// menu hidden, status set (the code arrives asynchronously: boot_pump services the
+// handshake, then read gd.webrtc_room_code), chat shown. A non-empty `room` reserves that
+// code (host migration arranges the next room ahead of time; the signaling server honors a free
+// valid code, else assigns one). false = the signaling socket refused.
 boot_host_web :: proc(b: ^Boot, url: string, name: string, token: u64 = 0, room := "") -> bool {
     if !boot_open_host(b, &netgd.WEBRTC, {addr = url, room = room}, name, token) {
         gui.lobby_set_status(&b.ui, "Could not reach the signaling server")
@@ -1091,8 +1089,8 @@ boot_host_web :: proc(b: ^Boot, url: string, name: string, token: u64 = 0, room 
     return true
 }
 
-// The Join button, WebRTC flavor. A dead room resolves later through
-// gd.webrtc_session_state/.Failed (the signaling server answers no_room / full).
+// The Join button, WebRTC version. A dead room resolves later through
+// gd.webrtc_session_state/.Failed (the signaling server answers no_room or full).
 boot_join_web :: proc(b: ^Boot, url: string, room: string, token: u64, name: string) -> bool {
     status := fmt.tprintf("Joining room %s…", room)
 
@@ -1104,14 +1102,14 @@ boot_join_web :: proc(b: ^Boot, url: string, room: string, token: u64, name: str
     return true
 }
 
-// The Host button, JOIN-CODE flavor: a native ENet host (boot_host, ceremony
-// included) that ALSO registers the port with the signaling server for a
-// copyable room code — the same signaling server the browser build uses (the production
+// The Host button, join-code version: a native ENet host (boot_host, with its
+// full setup) that also registers the port with the signaling server for a
+// copyable room code. It is the same signaling server the browser build uses (the production
 // one serves /rtc; tests/webrtc/signal_server.mjs speaks it locally). The
-// code arrives async (one signaling round trip): boot_pump lands it in the lobby
-// status, boot_room_code reads it any time. A dead signaling server demotes to plain
-// hosting — the session stands either way; false means the PORT was taken.
-// A non-empty `room` RESERVES that code when free (succession pre-arranges).
+// code arrives asynchronously (one signaling round trip): boot_pump puts it in the lobby
+// status, and boot_room_code reads it any time. A dead signaling server falls back to plain
+// hosting: the session stands either way, and false means the port was taken.
+// A non-empty `room` reserves that code when free (host migration uses this).
 boot_host_coded :: proc(
     b: ^Boot,
     url: string,
@@ -1136,11 +1134,11 @@ boot_host_coded :: proc(
     return true
 }
 
-// The Join button, JOIN-CODE flavor: trade a friend's code for the host's
-// endpoint, then it's a normal ENet join — boot_pump polls the signaling server and
-// walks through boot_join the moment the phonebook answers (keep calling it;
-// there is no session to pump until then, and it knows). A bad code resolves
-// later in the lobby status (no such room / full / signaling server gone) with the menu
+// The Join button, join-code version: exchange a friend's code for the host's
+// endpoint, then it is a normal ENet join. boot_pump polls the signaling server and
+// continues through boot_join as soon as the signaling server answers (keep calling it;
+// there is no session to pump until then, and it handles that). A bad code resolves
+// later in the lobby status (no such room, full, signaling server gone) with the menu
 // restored; an unreachable host after that as Ev_Join_Failed. false = the
 // signaling socket refused outright.
 boot_join_code :: proc(b: ^Boot, url: string, code: string, token: u64, name: string) -> bool {
@@ -1157,19 +1155,19 @@ boot_join_code :: proc(b: ^Boot, url: string, code: string, token: u64, name: st
     }
 
     b.rdv_name = strings.clone(name)
-    // A live joiner-side rendezvous IS .Connecting (boot_phase reads it): the
-    // phonebook first, then the join proper, and code_close ends both.
+    // A live joiner-side rendezvous is .Connecting (boot_phase reads it): the
+    // signaling exchange first, then the join proper, and code_close ends both.
     gui.lobby_show_menu(&b.ui, false, false)
     gui.lobby_set_status(&b.ui, fmt.tprintf("Looking up %s…", code))
     gui.chat_show(&b.chat, true)
     return true
 }
 
-// The minted join code — "" until the signaling server answers (the lobby status shows
-// it too; this is for games that paint it somewhere of their own). Answers
-// for BOTH coded doors: a native join code and a WebRTC room
-// (boot_web_pulse keeps the latter current — web games used to poll
-// gd.webrtc_room_code behind a hand latch).
+// The generated join code, "" until the signaling server answers (the lobby status shows
+// it too; this is for games that draw it somewhere of their own). It answers
+// for both coded cases: a native join code and a WebRTC room
+// (boot_web_pulse keeps the latter current, so web games need not poll
+// gd.webrtc_room_code themselves).
 boot_room_code :: proc(b: ^Boot) -> string {
     if netgd.transport_of(&b.wire) == &netgd.WEBRTC {
         return b.web_room
@@ -1178,19 +1176,19 @@ boot_room_code :: proc(b: ^Boot) -> string {
     return b.rdv.is_host ? netgd.code_room(&b.rdv) : ""
 }
 
-// The WEBRTC door's rendezvous pump — boot_code_pulse's twin (that one is
-// the native join-code phonebook; this one the browser room). Surfaces what
-// every web game hand-latched in its own process():
-//   * the assigned ROOM CODE the moment the signaling server replies: logged as
-//     `BOOT_ROOM_CODE <code>` (drivers scrape it), worded in the lobby
-//     status pre-world ("share it with the crew") or into chat mid-run (a
-//     room born mid-run is a takeover's — the lobby is long gone), and
+// The WebRTC room's rendezvous pump, the counterpart of boot_code_pulse (that
+// one handles the native join code; this one the browser room). It surfaces what
+// every web game would otherwise latch by hand in its own process():
+//   * the assigned room code as soon as the signaling server replies: logged as
+//     `BOOT_ROOM_CODE <code>` (test drivers scrape it), shown in the lobby
+//     status before the world exists ("share it with the crew") or in chat mid-run (a
+//     room created mid-run is a takeover's, and the lobby is long gone), and
 //     readable via boot_room_code.
-//   * the handshake's state EDGES pre-world: "handshaking…", and .Failed
-//     with the signaling server's worded reason + the doors restored — the same
-//     treatment the join-code door's failures get.
-// A fresh door voids the last room's surfaced state (the code was that
-// run's; a takeover's new room re-surfaces through the pulse).
+//   * the handshake's state changes before the world exists: "handshaking...", and .Failed
+//     with the signaling server's reason and the menu buttons restored, which is
+//     what the join-code failures get too.
+// A new open call clears the last room's surfaced state (the code belonged to that
+// run; a takeover's new room appears again through the pulse).
 @(private = "file")
 boot_web_reset :: proc(b: ^Boot) {
     delete(b.web_room)
@@ -1256,9 +1254,9 @@ boot_web_pulse :: proc(b: ^Boot) {
     }
 }
 
-// The rendezvous pump: surface state edges in the lobby, complete a joiner's
-// door. A host's socket stays open past .Ready — the signaling server brokers every
-// later join through it (and each joiner's NAT punch rides the same poll).
+// The rendezvous pump: show state changes in the lobby, and complete a joiner's
+// join. A host's socket stays open past .Ready: the signaling server brokers every
+// later join through it (and each joiner's NAT hole-punch uses the same poll).
 @(private = "file")
 boot_code_pulse :: proc(b: ^Boot) {
     if !b.rdv.active {
@@ -1278,7 +1276,7 @@ boot_code_pulse :: proc(b: ^Boot) {
         if b.rdv.is_host {
             gui.lobby_set_status(&b.ui, fmt.tprintf("Join code %s — waiting for friends", netgd.code_room(&b.rdv)))
         } else {
-            // The phonebook answered: a normal ENet join from here on.
+            // The signaling server answered: a normal ENet join from here on.
             ip, port := netgd.code_endpoint(&b.rdv)
             boot_join(
                 b,
@@ -1292,7 +1290,7 @@ boot_code_pulse :: proc(b: ^Boot) {
         }
     case .Failed:
         if b.rdv.is_host {
-            // The host stands regardless — friends can still join by address.
+            // The host stands regardless: friends can still join by address.
             gui.lobby_set_status(&b.ui, "Hosting — but the signaling server dropped (no code)")
         } else {
             why := "the signaling server dropped before answering"
@@ -1305,9 +1303,9 @@ boot_code_pulse :: proc(b: ^Boot) {
             }
 
             gui.lobby_set_status(&b.ui, fmt.tprintf("Join code failed — %s", why))
-            gui.lobby_show_menu(&b.ui, true, false) // back to the doors
+            gui.lobby_show_menu(&b.ui, true, false) // back to the menu buttons
             // (no phase write: code_close below ends the rendezvous, and with
-            // no session started that IS .Menu — see boot_phase.)
+            // no session started that is .Menu; see boot_phase.)
         }
 
         netgd.code_close(&b.rdv)
@@ -1319,7 +1317,7 @@ boot_code_pulse :: proc(b: ^Boot) {
 // replay cost, command pressure, snapshot mix, and AOI pressure automatically.
 //
 // The traffic string is temp-allocated (netgd.wire_traffic's default), so it
-// only lives to the end of the frame — refresh the graph the same frame you
+// only lives to the end of the frame: refresh the graph the same frame you
 // call this (every caller does).
 boot_net_stats :: proc(b: ^Boot) -> khud.Net_Stats {
     rates := netgd.wire_rates(&b.wire)
@@ -1332,7 +1330,7 @@ boot_net_stats :: proc(b: ^Boot) -> khud.Net_Stats {
         bytes_in        = rates.bytes_in,
         bytes_out       = rates.bytes_out,
         policy_drops    = ingress.by_reason[int(knet.Action_Reject_Reason.Access)] + ingress.by_reason[int(knet.Action_Reject_Reason.Predicate)],
-        guard_hits      = ksess.session_guard_hits(b.ses), // a client wrote a host-lane field (either model) — surface it beside drops
+        guard_hits      = ksess.session_guard_hits(b.ses), // a client wrote a host-lane field (either replication model): shown beside drops
         traffic_dropped = ksess.session_traffic_dropped(b.ses),
         traffic         = netgd.wire_traffic(&b.wire),
     }
@@ -1374,7 +1372,7 @@ boot_net_stats :: proc(b: ^Boot) -> khud.Net_Stats {
     return ng
 }
 
-// Chat's text_submitted, one call: say the line, then reset the box and hand
+// Chat's text_submitted, in one call: say the line, then reset the box and hand
 // the keyboard back (gui.chat_submit).
 boot_chat :: proc(b: ^Boot, text: gd.String) {
     kcomms.comms_say(b.comms, gui.chat_submit(&b.chat, text))

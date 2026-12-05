@@ -1,27 +1,27 @@
 package kit_net
 
-// later — a delay queue for presenting events on the RENDER timeline.
+// later is a delay queue for presenting events on the render timeline.
 //
-// A peer watching a remote simulation lives on two clocks: reliable state
+// A peer watching a remote simulation lives on two clocks. Reliable state
 // (deltas, despawns, results) applies the moment it arrives, but the
-// simulation itself RENDERS interp-delay in the past — that buffer is what
-// makes a 20 Hz stream look like motion. So a consequence applied on arrival
-// plays ~interp_delay EARLY against what the eye is watching: the gem
-// vanishes before the rendered ball reaches it. Both channels crossed the
-// same wire, so transit cancels — delaying PRESENTATION by exactly the
-// interp delay re-aligns the consequence with the rendered cause, within
-// jitter. State never waits; only the showing does.
+// simulation itself is rendered one interpolation delay in the past; that
+// buffer is what makes a 20 Hz stream look like motion. A consequence applied
+// on arrival therefore plays about one interpolation delay early compared with
+// what the viewer is watching: a pickup vanishes before the rendered ball
+// reaches it. Both channels cross the same wire, so transit time cancels, and
+// delaying the presentation by exactly the interpolation delay realigns the
+// consequence with its rendered cause, within jitter. State never waits; only
+// the presentation does.
 //
-// Entries carry their HANDLER: one presentation proc holds the whole effect
-// (no verb enums, no drain switch — the same shape that makes @(gd_command)
-// pleasant: the logic lives in exactly one proc). Most games never touch
-// this directly — ksess.session_present wraps the timing decision and the
-// session drains its queue every tick; this stays public for engine-free
-// tests and games with their own clocks.
+// Each entry carries its own handler, so one presentation proc holds the whole
+// effect (no verb enums or drain switch), as with @(gd_command). Most games
+// never use this directly: ksess.session_present wraps the timing decision and
+// the session drains its queue every tick. It stays public for engine-free
+// tests and for games with their own clocks.
 
-// One presentation effect. `id`/`a` are whatever context the effect needs
-// (an entity to hide, a count to display); presentation procs should only
-// touch LOCAL things — nodes, particles, sounds — never replicated state.
+// One presentation effect. `id` and `a` are whatever context the effect needs
+// (an entity to hide, a count to display). Presentation procs should touch only
+// local things (nodes, particles, sounds), never replicated state.
 Later_Proc :: proc(user: rawptr, id: Net_Id, a: u64)
 
 Later_Entry :: struct {
@@ -34,7 +34,7 @@ Later_Entry :: struct {
 
 Later :: struct {
     entries: [dynamic]Later_Entry,
-    due_buf: [dynamic]Later_Entry, // collect-then-call: callbacks may push new entries
+    due_buf: [dynamic]Later_Entry, // entries due this drain are copied here first, because callbacks may push new entries
 }
 
 later_destroy :: proc(l: ^Later) {
@@ -71,8 +71,8 @@ later_drain :: proc(l: ^Later, now: f64) -> int {
     return len(l.due_buf)
 }
 
-// Drop everything pending (a level change: the world those effects were
-// about no longer exists).
+// Drop everything pending, for example on a level change: the world those
+// effects were about no longer exists.
 later_clear :: proc(l: ^Later) {
     clear(&l.entries)
 }

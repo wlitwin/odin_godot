@@ -1,10 +1,10 @@
 package kit_session
 
-// net_event — reliable, non-durable presentation on the cooperative session
-// lane. Scriptgen's @(gd_event) surface lowers here when its anchor is a
-// session/owner-stream entity (or when it is an explicit immediate static
-// event). Simulation-owned declarations lower onto kit/sim's existing fact
-// clock instead; this file deliberately does not create a second sim clock.
+// net_event is reliable, non-durable presentation on the session-replication
+// lane. Scriptgen's @(gd_event) lowers here when its anchor is a
+// session or owner-stream entity (or when it is an explicit immediate static
+// event). Events declared for simulation-lane entities use kit/sim's existing
+// clock instead; this file deliberately does not create a second simulation clock.
 
 import knet "godot:kit/net"
 
@@ -148,10 +148,10 @@ session_set_net_events :: proc(s: ^Session, user: rawptr, table: []Net_Event_Des
     s.net_event_set = table
 }
 
-// Authority announcement door beneath generated @(gd_event) helpers. It
-// presents the authority's own eligible copy on the correct clock, then sends
-// one reliable frame only to the declared recipients. It is an occurrence,
-// never join-replayed state.
+// Authority announcement entry point beneath the generated @(gd_event) helpers.
+// It presents the authority's own eligible copy on the correct clock, then
+// sends one reliable frame only to the declared recipients. It is an
+// occurrence, never state replayed to joiners.
 session_net_event_emit :: proc(s: ^Session, id: u16, anchor := knet.NET_ID_INVALID, args: []u8 = nil) -> bool {
     context.allocator = ses_allocator(s) // queued tuples free at drain/reset under the session tier
 
@@ -174,7 +174,7 @@ session_net_event_emit :: proc(s: ^Session, id: u16, anchor := knet.NET_ID_INVAL
     mine, live := net_event_mine(s, d, anchor)
 
     if !live {
-        return false // the anchor was already despawned: nobody presents a corpse event
+        return false // the anchor was already despawned: nobody presents an event for a removed entity
     }
 
     net_event_queue(s, d, anchor, mine, args, false)
@@ -219,8 +219,8 @@ session_net_event_emit :: proc(s: ^Session, id: u16, anchor := knet.NET_ID_INVAL
 }
 
 // Receive side: called only from the session packet switch after the ordinary
-// authority/seat gate. It files bytes and returns; presentation never re-enters
-// game code from the packet handler.
+// authority and seat check. It files the bytes and returns; presentation never
+// re-enters game code from the packet handler.
 @(private)
 net_event_receive :: proc(s: ^Session, r: ^knet.Reader) {
     id := knet.read_u16(r)
@@ -249,8 +249,8 @@ net_event_receive :: proc(s: ^Session, r: ^knet.Reader) {
 }
 
 // Called by session_tick after stream sampling, beside session_present's
-// later queue. Collect-then-call keeps a presentation proc free to announce or
-// file another event without invalidating this traversal.
+// later queue. It collects first and then calls, so a presentation proc can
+// announce or file another event without invalidating this traversal.
 @(private)
 net_event_drain :: proc(s: ^Session, now: f64) {
     clear(&s.net_event_due)

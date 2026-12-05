@@ -1,22 +1,23 @@
 package kit_session
 
-// backup — migration-readiness and host succession, a session SUBSYSTEM like
-// interest/profile/stats: its own wire kinds (SES_BACKUP, SES_SUCCESSOR), its
-// own net_tick slot (backup_slot: target election + refresh cadence), welcome
-// participation (the join parade re-sends the successor announcement), resume participation
-// (session_host_resume IS this subsystem's biggest verb), and its run state
-// (backup_*/succ_*/successor*) in Session_Run. session.md's "adding a
-// subsystem" checklist names those touchpoints; this file is one of the four
+// backup covers migration readiness and host succession. It is a session
+// subsystem like interest, profile and stats: it has its own wire kinds
+// (SES_BACKUP, SES_SUCCESSOR), its own network-tick slot (backup_slot: target
+// election and refresh cadence), takes part in the welcome sequence (it
+// re-sends the successor announcement) and in resume (session_host_resume is
+// this subsystem's largest operation), and keeps its run state
+// (backup_*, succ_*, successor*) in Session_Run. The "adding a subsystem"
+// checklist in session.md names those touchpoints; this file is one of the
 // worked examples.
 //
-// The shape: the host periodically ships a complete re-hostable snapshot to
-// the ELDEST connected client (the designated backup host), and separately
-// broadcasts WHO would become the successor and HOW to reach them (the
+// The shape: the host periodically sends a complete re-hostable snapshot to
+// the eldest connected client (the designated backup host), and separately
+// broadcasts who would become the successor and how to reach them (the
 // transport rendezvous blob, opaque to the session). When the host goes away,
-// every peer already holds the answer: the designee resumes from its backup,
-// the rest reconnect to the rendezvous. Saving a run to disk and surviving a dead host
-// are the SAME snapshot contract — kit/save wraps session_snapshot in a
-// versioned envelope.
+// every peer already holds the answer: the designated client resumes from its
+// backup, and the rest reconnect to the rendezvous. Saving a run to disk and
+// surviving a lost host use the same snapshot contract: kit/save wraps
+// session_snapshot in a versioned envelope.
 
 import "core:strings"
 import knet "godot:kit/net"
@@ -24,7 +25,7 @@ import knet "godot:kit/net"
 BACKUP_GAME_BLOB_MAX_BYTES :: 256 * 1024
 SUCCESSOR_INFO_MAX_BYTES :: 4096
 
-// The eldest connected client (lowest Player_Id) — deterministic, stable
+// The eldest connected client (lowest Player_Id): deterministic, and stable
 // across everything except that player leaving.
 @(private = "file")
 backup_target :: proc(s: ^Session) -> knet.Player_Id {
@@ -43,11 +44,11 @@ backup_target :: proc(s: ^Session) -> knet.Player_Id {
     return best
 }
 
-// The host's net_tick slot (called at the stats cadence, ~2 Hz): keep the
-// eldest connected client holding a fresh re-hostable snapshot — refreshed on
-// the interval, and immediately when the target changes (first client seats,
-// old target leaves). Never on a DEDICATED server: migration is the peer
-// model's answer to a host who is also a player leaving; a server restarts.
+// The host's network-tick slot (called at the stats cadence, about 2 Hz): keep
+// the eldest connected client holding a fresh re-hostable snapshot, refreshed
+// on the interval and immediately when the target changes (the first client
+// seats, or the old target leaves). Never on a dedicated server: migration
+// answers a host who is also a player leaving, while a server is restarted.
 @(private)
 backup_slot :: proc(s: ^Session, t: u64) {
     if !s.replicating || s.dedicated {
@@ -63,7 +64,7 @@ backup_slot :: proc(s: ^Session, t: u64) {
     if target != s.backup_target || t - s.backup_tick >= s.backup_every {
         if target != s.backup_target {
             // The successor changed: tell the game (it computes the
-            // rendezvous info) — the successor broadcast follows from
+            // rendezvous info); the successor broadcast follows from
             // session_set_successor_info.
             append(&s.events, Ev_Backup_Target{player = target})
         }
@@ -75,12 +76,12 @@ backup_slot :: proc(s: ^Session, t: u64) {
     }
 }
 
-// The re-hostable snapshot: everything needed to BECOME the host of this
-// run — identity table (hashed tokens), roster names, allocation cursors,
-// the stat registry, and every committed entity as a spawn tuple. session_host_resume
-// parses it. Two consumers: the backup-host wire (below) and kit/save, which
-// wraps it in a versioned file envelope — saving a run and surviving a dead
-// host are the SAME contract.
+// The re-hostable snapshot: everything needed to become the host of this
+// run: the identity table (hashed tokens), roster names, allocation counters,
+// the stat registry, and every committed entity as a spawn tuple.
+// session_host_resume parses it. Two users: the backup-host wire (below) and
+// kit/save, which wraps it in a versioned file envelope. Saving a run and
+// surviving a lost host use the same contract.
 //
 // Layout: [next_player u64][host_id u64]
 //         [cols u8] x [name string]
@@ -91,13 +92,13 @@ backup_slot :: proc(s: ^Session, t: u64) {
 session_snapshot :: proc(s: ^Session, w: ^knet.Writer) {
     assert(s.is_host, "the authority owns the truth being snapshotted")
     knet.write_u64(w, u64(s.next_player))
-    // WHO is hosting when this snapshot is taken. A heir reads it back as the
-    // OLD host's id and re-owns that player's entities to itself — the world
-    // entities the dead host was streaming (owner = its player id) would freeze
-    // on every screen otherwise (each game hand-rolled the re-own loop; now the
-    // kit does). It is s.me, not a fixed HOST id, because a heir-turned-host
-    // carries its own id — and the hash-0 "never JOINed" host signal is
-    // ambiguous once a migration leaves the dead host's row in the roster.
+    // Who is hosting when this snapshot is taken. A successor reads it back as
+    // the previous host's id and re-owns that player's entities to itself:
+    // otherwise the world entities the lost host was streaming (owner = its
+    // player id) would freeze on every screen. It is s.me, not a fixed HOST
+    // id, because a successor that became host carries its own id, and the
+    // hash-0 "never joined" host marker is ambiguous once a migration leaves
+    // the previous host's row in the roster.
     knet.write_u64(w, u64(s.me))
     knet.write_u8(w, u8(len(s.stat_names)))
 
@@ -128,9 +129,9 @@ session_snapshot :: proc(s: ^Session, w: ^knet.Writer) {
         }
     }
 
-    // The DOOR travels with the roster: a ban outlives the host that issued
-    // it and a locked room stays locked through a takeover — otherwise the
-    // kicked-with-ban player just waits for the migration and walks back in.
+    // The ban list and lock travel with the roster: a ban outlives the host that
+    // issued it and a locked room stays locked through a takeover. Otherwise a
+    // banned player could wait for the migration and walk back in.
     knet.write_bool(w, s.locked)
     assert(len(s.denied) <= int(max(u16)))
     assert(len(s.denied) <= knet.MAX_CONTAINER_ITEMS)
@@ -145,26 +146,26 @@ session_snapshot :: proc(s: ^Session, w: ^knet.Writer) {
     write_committed_entities(s, w)
 }
 
-// Host-side state the SESSION cannot know about — wave directors, AI
-// clocks, quest flags — written into every backup so a would-be new host
-// resumes the CAMPAIGN, not just the roster and entities (the same split
-// kit/save's envelope makes; write the same bytes in both).
+// Host-side state the session cannot know about (wave directors, AI clocks,
+// quest flags), written into every backup so a new host resumes the campaign,
+// not just the roster and entities (the same split kit/save's envelope makes;
+// write the same bytes in both).
 Backup_Blob_Proc :: proc(user: rawptr, w: ^knet.Writer)
 
 // Install the game-blob writer for backups (pre-start wiring; survives
 // *_start like the rest). Without one, backups carry an empty blob and a
-// takeover restores the world but not the campaign around it.
+// takeover restores the world but not the game state around it.
 session_set_backup_blob :: proc(s: ^Session, user: rawptr, write: Backup_Blob_Proc) {
     s.backup_blob_user = user
     s.backup_blob = write
 }
 
 // Split a received backup payload into the game's blob and the re-hostable
-// session snapshot (what session_host_resume eats). ok=false when no backup
-// has arrived (we were never the designated holder) or it is malformed.
-// Returns COPIES (temp-allocated by default) on purpose: the resume you are
-// about to run RE-INITS the session, which frees the stored payload —
-// slices into it would dangle exactly when you need them.
+// session snapshot (what session_host_resume consumes). ok=false when no backup
+// has arrived (this peer was never the designated holder) or it is malformed.
+// It returns copies (temp-allocated by default) on purpose: the resume you are
+// about to run re-initializes the session, which frees the stored payload, so
+// slices into it would dangle when you need them.
 session_backup_parts :: proc(
     s: ^Session,
     allocator := context.temp_allocator,
@@ -191,11 +192,11 @@ session_backup_parts :: proc(
     return game_blob, snapshot, true
 }
 
-// Host: how peers find the successor if you die — an opaque transport blob
+// Host: how peers find the successor if you are lost: an opaque transport blob
 // (address:port for ENet, a lobby id for Steam, a room code for WebRTC).
-// Call from Ev_Backup_Target (the session names WHO; the transport layer
-// knows WHERE); broadcast immediately and to every later joiner. With no
-// info set, host loss stays v1-shaped: Ev_Host_Left, run over, no auto arc.
+// Call from Ev_Backup_Target (the session names who; the transport layer
+// knows where); it is broadcast immediately and to every later joiner. With no
+// info set, losing the host ends the run: Ev_Host_Left, with no automatic reconnect.
 session_set_successor_info :: proc(s: ^Session, info: []u8) {
     assert(s.is_host)
     assert(len(info) <= SUCCESSOR_INFO_MAX_BYTES, "successor rendezvous exceeds SUCCESSOR_INFO_MAX_BYTES")
@@ -206,29 +207,25 @@ session_set_successor_info :: proc(s: ^Session, info: []u8) {
     send_successor(s, BROADCAST_PEER)
 }
 
-// The successor announcement's bytes, in a shape you cannot print by accident.
+// The successor announcement's bytes, in a form you cannot print by accident.
 //
-// This used to be a plain []u8, and for most of the kit's life it happened to
-// hold a human-readable "addr:port" — so a game logging its successor wrote
-// `string(info)` and it read fine. The day the rendezvous became a typed
-// binary record (a kind byte, a length-prefixed address, a u16 port) that line
-// kept COMPILING — []u8 converts to string, and so does a `distinct []u8`,
-// which was checked rather than assumed — and started printing raw bytes into
-// a log an acid test scraped. One unprintable string cost a whole succession
-// act, three failures deep, with the real machinery working the entire time.
+// The rendezvous is a typed binary record (a kind byte, a length-prefixed
+// address, a u16 port). If it were a plain []u8, a game logging its successor
+// could write `string(info)` and it would compile ([]u8 converts to string, and
+// so does a `distinct []u8`) but print raw bytes into the log.
 //
-// A struct is the smallest thing the compiler actually refuses to stringify.
-// The bytes are still right there for anyone who means it (`info.bytes`); what
-// is gone is the accident. To render one for a human, decode it —
+// A struct is the smallest thing the compiler refuses to stringify. The bytes
+// are still available for anyone who means to use them (`info.bytes`); what is
+// prevented is the accident. To render one for a person, decode it with
 // netgd.succession_decode, then netgd.succession_describe.
 Successor_Info :: struct {
     bytes: []u8,
 }
 
-// Who the successor is, and the rendezvous blob. Answers on BOTH roles:
-// a client reads what the wire delivered; the HOST reads what it authored
-// (it wrote the announcement — an empty answer to its own question was a wart
-// the `_backup_target` hooks fell into).
+// Who the successor is, and the rendezvous blob. It answers on both roles: a
+// client reads what the wire delivered; the host reads what it authored (it
+// wrote the announcement, so an empty answer to its own question would be
+// surprising to the `_backup_target` hooks).
 session_successor :: proc(s: ^Session) -> (knet.Player_Id, Successor_Info) {
     if s.is_host {
         return s.backup_target, {bytes = s.succ_info}
@@ -237,7 +234,7 @@ session_successor :: proc(s: ^Session) -> (knet.Player_Id, Successor_Info) {
     return s.successor, {bytes = s.successor_info}
 }
 
-// Called here and by the join parade (a late joiner hears the standing announcement).
+// Called here and by the welcome sequence (a late joiner hears the standing announcement).
 @(private)
 send_successor :: proc(s: ^Session, to: Peer_Id) {
     if len(s.succ_info) == 0 {
@@ -281,8 +278,8 @@ send_backup :: proc(s: ^Session, peer: Peer_Id) {
 }
 
 // Client: the designated backup host keeps the blob, opaque, replacing any
-// older one. Parsing happens only if we ever resume. (The packet switch
-// role-gates before calling.)
+// older one. Parsing happens only if this peer ever resumes. (The packet switch
+// checks the role before calling.)
 @(private)
 backup_recv :: proc(s: ^Session, r: ^knet.Reader) {
     blob := knet.reader_remaining(r)
@@ -293,8 +290,8 @@ backup_recv :: proc(s: ^Session, r: ^knet.Reader) {
     append(&s.events, Ev_Backup_Received{size = len(blob)})
 }
 
-// Client: who the successor is, and how to find them. (Role-gated by the
-// packet switch; sticky r.err rides back for the malformed counter.)
+// Client: who the successor is, and how to find them. (Role-checked by the
+// packet switch; the sticky r.err is returned for the malformed counter.)
 @(private)
 successor_recv :: proc(s: ^Session, r: ^knet.Reader) {
     succ := knet.read_player_id(r)
@@ -313,25 +310,23 @@ successor_recv :: proc(s: ^Session, r: ^knet.Reader) {
 
 // Become the host of a run someone else was hosting, from a backup blob this
 // session (or a previous run's session) received as the designated backup.
-// Call on a FRESH session with the factory already installed; `me` is the
-// caller's own Player_Id from the dead run. Every other player comes back
-// disconnected — they rejoin with their tokens and reclaim ids, stats, and
-// owned entities exactly like any reconnect. That includes the dead HOST,
+// Call on a fresh session with the factory already installed; `me` is the
+// caller's own Player_Id from the previous run. Every other player comes back
+// disconnected: they rejoin with their tokens and reclaim ids, stats, and
+// owned entities exactly like any reconnect. That includes the previous host,
 // if it started with a token (session_host_start's `token` param); without
-// one it returns as a NEW player.
+// one it returns as a new player.
 //
-// THE DEAD HOST'S AVATAR. The re-own sweep below (RE-OWN THE ORPHANS) hands
-// the dead host's NPCs to the heir so they keep living — but its own player
-// BODY is parked with its departed seat (owner unchanged, like any
-// disconnected client's), so the former host reconnecting under its token
-// reseats and re-embodies the body it left standing. The session tells the two
-// apart by KIND: `gd:"entity=Runner:2,avatar"` on the scene tag →
-// kboot.boot_entities → session_set_avatar_type. An avatar kind left
-// undeclared is an NPC to the sweep and gets adopted — the regression every
-// game used to patch by re-owning avatars back from a spawn-time owner map.
-// (The general rule still stands: a census keyed on SPAWN-TIME owner goes
-// stale the moment ownership transfers — a game that moves entity ownership
-// at all must handle Ev_Owner_Changed.)
+// The previous host's avatar: the re-own sweep below hands the previous host's
+// NPCs to the successor so they keep running, but its own player body is
+// parked with its departed seat (owner unchanged, like any disconnected
+// client's), so the former host reconnecting under its token reseats and
+// re-embodies the body it left standing. The session tells the two apart by
+// entity kind: `gd:"entity=Runner:2,avatar"` on the scene tag, through
+// kboot.boot_entities and session_set_avatar_type. An avatar kind left
+// undeclared is treated as an NPC by the sweep and gets adopted. (A census
+// keyed on the owner at spawn time goes stale as soon as ownership transfers;
+// a game that moves entity ownership must handle Ev_Owner_Changed.)
 // Returns false on a corrupt blob (destroy the session and start clean).
 session_host_resume :: proc(s: ^Session, me: knet.Player_Id, name: string, backup: []u8) -> bool {
     assert(s.factory_make != nil, "resume recreates entities through the factory — install it first")
@@ -401,8 +396,8 @@ session_host_resume :: proc(s: ^Session, me: knet.Player_Id, name: string, backu
         return false
     }
 
-    // The heir carries every player's profile row into the resumed run —
-    // keep_profiles=true lifts the table over the run wipe (see session_init).
+    // The successor carries every player's profile row into the resumed run:
+    // keep_profiles=true lifts the table over the run reset (see session_init).
     session_init(s, true) // resolves + stores s.allocator (a fresh session's first start)
     context.allocator = ses_allocator(s) // the resumed roster's name/stat clones below ride the stored allocator
     s.is_host = true
@@ -465,7 +460,7 @@ session_host_resume :: proc(s: ^Session, me: knet.Player_Id, name: string, backu
         s.stats[id] = row
     }
 
-    // The door: bans + the lock survive the takeover (written by
+    // The ban list and lock survive the takeover (written by
     // session_snapshot right after the roster).
     s.locked = knet.read_bool(&r)
     nden := int(knet.read_u16(&r))
@@ -498,25 +493,26 @@ session_host_resume :: proc(s: ^Session, me: knet.Player_Id, name: string, backu
     knet.registry_reserve_ids(&s.reg, next_net)
     knet.registry_commit_shadows(&s.reg)
 
-    // RE-OWN THE ORPHANS. The dead host was STREAMING every entity it owned under
-    // its own player id (wanderers, mobs, carried props — anything alive and
-    // moving that a game spawned `owner = ses.me` on the host). That id is gone
-    // for good, so those entities have no one to stream them: they freeze on
-    // every screen, silently, forever. The heir is the new authority — it takes
-    // the leash. Host-authoritative deltas (owner = PLAYER_ID_INVALID: static
-    // world, flora) already flow from whoever is_host and need no move; a still-
-    // connected client's entities keep their owner and resume when that client
-    // rejoins. Only the OLD HOST's are stranded, and only they move here. Fired
-    // before `replicating`, so no SES_SETOWNER goes out (nobody to tell yet — the
-    // corrected owner rides the SES_WORLD every rejoiner gets); Ev_Owner_Changed
-    // still fires, so a game gluing an entity to its owner adopts it here.
-    // The dead host's own AVATAR is the exception: it is PARKED — owner left
-    // as the departed seat, exactly like a disconnected client's body — so the
-    // token holder who dials back in reseats AND re-embodies it. The session
-    // tells the two apart by the entity's declared KIND (session_set_avatar_type,
-    // from the `entity=Runner:2,avatar` tag); an undeclared avatar is an NPC to
-    // this sweep and is adopted — which is every game's old hand-rolled
-    // re-own-back loop waiting to happen. Declare it.
+    // Re-own the orphans. The previous host was streaming every entity it owned
+    // under its own player id (wanderers, mobs, carried props: anything alive and
+    // moving that a game spawned with `owner = ses.me` on the host). That id is
+    // gone, so those entities have no one to stream them and would freeze on
+    // every screen. The successor is the new authority and takes them over.
+    // Host-authoritative deltas (owner = PLAYER_ID_INVALID: static world,
+    // flora) already flow from whoever is_host and need no move; a
+    // still-connected client's entities keep their owner and resume when that
+    // client rejoins. Only the previous host's entities are stranded, and only
+    // they move here. This runs before `replicating`, so no SES_SETOWNER goes
+    // out (nobody to tell yet; the corrected owner arrives with the SES_WORLD
+    // every rejoiner gets); Ev_Owner_Changed still fires, so a game that
+    // attaches an entity to its owner adopts it here.
+    // The previous host's own avatar is the exception: it is parked, with the
+    // owner left as the departed seat, exactly like a disconnected client's
+    // body, so the token holder who reconnects reseats and re-embodies it. The
+    // session tells the two apart by the entity's declared kind
+    // (session_set_avatar_type, from the `entity=Runner:2,avatar` tag); an
+    // undeclared avatar is treated as an NPC by this sweep and adopted, so
+    // declare it.
     if old_host != me && old_host != knet.PLAYER_ID_INVALID {
         orphans := make([dynamic]knet.Net_Id, context.temp_allocator)
 

@@ -1,46 +1,47 @@
 package kit_net
 
-// stream — owner-authoritative field streaming with delayed interpolated sampling.
+// stream is owner-authoritative field streaming with delayed, interpolated sampling.
 //
-// Fields flagged .Owner_Stream (gd:"owner") are authoritative on the
-// peer that OWNS the entity, not the host. The owner writes them as last-value
-// snapshots every net tick on the unreliable-ordered channel: a dropped packet
-// is superseded by the next one, so there is no loss story at all. Everyone
-// else (host included — it is just another remote peer for these fields) pushes
-// arriving snapshots into a per-entity Stream_Ring and SAMPLES the ring at
-// (timeline_now - delay), lerping .Interp fields between the bracketing pair
-// (Lerp_Kind decides how) and stepping the rest. Clamp semantics match
-// interp.odin: never extrapolate — hold.
+// Fields flagged .Owner_Stream (gd:"owner") are authoritative on the peer that
+// owns the entity, not on the host. The owner writes them as last-value
+// snapshots every network tick on the unreliable-ordered channel: a dropped
+// packet is superseded by the next one, so no loss recovery is needed.
+// Everyone else (the host included, which is just another remote peer for
+// these fields) pushes arriving snapshots into a per-entity Stream_Ring and
+// samples the ring at (timeline_now - delay), interpolating .Interp fields
+// between the two surrounding samples (Lerp_Kind decides how) and stepping the
+// rest. Clamping matches interp.odin: never extrapolate, hold.
 //
-// TIMELINE: ring timestamps are whatever the caller stamps pushes with. Two
-// valid models: RECEIVER-ARRIVAL time (simple — sample at local_now - delay;
-// jitter becomes small velocity wobble the delay absorbs) or SENDER time (the
-// batch carries the owner's clock; map it through a per-peer Clock_Sync for a
-// jitter-correct timeline). The wire format carries the sender stamp either way
-// so a session can upgrade without a format change.
+// Timeline: ring timestamps are whatever the caller stamps pushes with. Two
+// models are valid: receiver arrival time (simple: sample at local_now - delay;
+// jitter becomes a small velocity wobble that the delay absorbs) or sender
+// time (the batch carries the owner's clock; map it through a per-peer
+// Clock_Sync for a jitter-corrected timeline). The wire format carries the
+// sender stamp either way, so a session can switch models without a format
+// change.
 //
 // These fields never appear in authority delta batches (diff_mask skips
-// .Owner_Stream), so streams and deltas are disjoint: full snapshots seed the
-// initial values, streams own them from then on.
+// .Owner_Stream), so streams and deltas are disjoint: full snapshots set the
+// initial values and streams own them from then on.
 
 import "core:math"
 
-// Byte size of one stream snapshot in STRUCT layout (just the streamed fields,
-// desc order, tightly packed) — the shape ring blobs hold and blending reads.
+// Byte size of one stream snapshot in struct layout (just the streamed fields,
+// in desc order, tightly packed): the shape ring blobs hold and blending reads.
 // 0 = this entity type streams nothing.
 stream_data_size :: proc(desc: ^Entity_Desc) -> int {
     return subset_view(desc, .Owner).struct_bytes
 }
 
-// Byte size of one stream snapshot ON THE WIRE (Wire_Kind encodings applied).
-// Packets carry this; the receiver decodes to struct layout at the packet edge
-// (stream_decode) so rings, warps, and blending never see wire bytes.
+// Byte size of one stream snapshot on the wire (Wire_Kind encodings applied).
+// Packets carry this; the receiver decodes to struct layout as the packet
+// arrives (stream_decode) so rings, warps and blending never see wire bytes.
 stream_wire_size :: proc(desc: ^Entity_Desc) -> int {
     return subset_view(desc, .Owner).wire_bytes
 }
 
 // Decode one wire-encoded stream snapshot into a struct-layout blob (the caller
-// sizes `dst` with stream_data_size). The packet-edge half of Wire_Kind.
+// sizes `dst` with stream_data_size). This is the packet-arrival half of Wire_Kind.
 stream_decode :: proc(dst: []u8, wire: []u8, desc: ^Entity_Desc) {
     _ = subset_decode_full(subset_view(desc, .Owner), dst, wire)
 }
@@ -58,16 +59,16 @@ stream_write :: proc(w: ^Writer, entity: rawptr, desc: ^Entity_Desc) {
 // ---------------------------------------------------------------------------
 // Receiver side: a fixed ring of timestamped snapshots per remote-owned entity.
 
-// Samples kept per ring — at the 20Hz default that's 800ms of history, wide
-// enough that the delayed sample point (~2 send intervals back) almost always
-// finds a bracketing pair even through jitter and a dropped packet or two.
+// Samples kept per ring. At the 20 Hz default that is 800 ms of history, wide
+// enough that the delayed sample point (about 2 send intervals back) almost
+// always finds a surrounding pair even through jitter and a dropped packet or two.
 INTERP_CAP :: 16
 
 Stream_Ring :: struct {
     times:  [INTERP_CAP]f64,
     blobs:  [INTERP_CAP][]u8, // each stream_data_size bytes, allocated on first use
     warps:  [INTERP_CAP]u8, // the owner's teleport counter at each sample
-    seeded: bool, // slot 0 is a handoff seed (see stream_ring_seed) awaiting its first real sample
+    seeded: bool, // slot 0 is a seed sample for an ownership change (see stream_ring_seed), awaiting its first real sample
     head:   int, // oldest sample
     count:  int,
 }
@@ -80,23 +81,24 @@ stream_ring_destroy :: proc(ring: ^Stream_Ring) {
     ring^ = {}
 }
 
-// Forget every buffered sample but keep the allocations. An OWNERSHIP
-// TRANSFER calls this: the buffered timeline is the OLD owner's motion, and
-// sampling across the handoff would glide the entity from where the old
-// owner left it to wherever the new owner stands — a slide nobody performed.
+// Forget every buffered sample but keep the allocations. An ownership transfer
+// calls this: the buffered timeline is the old owner's motion, and sampling
+// across the change would slide the entity from where the old owner left it to
+// wherever the new owner stands, a movement nobody performed.
 stream_ring_reset :: proc(ring: ^Stream_Ring) {
     ring.head = 0
     ring.count = 0
     ring.seeded = false
 }
 
-// Seed a fresh ring with the entity's CURRENT streamed fields as a lone
-// synthetic sample stamped `t` — the HANDOFF BRIDGE. A ring reset at an
-// ownership transfer starts empty, and render time (now - interp delay)
-// then sits BEFORE the new owner's first sample for a full interp window:
-// every watcher's motion PAUSES ~a window at every handoff. The seed is
-// this peer's freshest truth at the seam; interpolation spans seed -> first
-// real sample and motion flows straight through.
+// Seed a fresh ring with the entity's current streamed fields as a single
+// synthetic sample stamped `t`, to bridge an ownership change. A ring reset at
+// an ownership transfer starts empty, and render time (now - interpolation
+// delay) then sits before the new owner's first sample for a full interpolation
+// window, so every watcher's motion would pause for about a window at each
+// transfer. The seed is this peer's freshest knowledge at the transfer;
+// interpolation runs from the seed to the first real sample and motion
+// continues smoothly.
 stream_ring_seed :: proc(
     ring: ^Stream_Ring,
     t: f64,
@@ -122,15 +124,15 @@ stream_ring_seed :: proc(
     ring.seeded = true
 }
 
-// Write the ring's NEWEST sample straight into the entity — no render delay.
-// The ownership-transfer snap: the freshest thing the old owner ever said,
-// applied before the ring is reset out from under it.
+// Write the ring's newest sample straight into the entity, with no render delay.
+// This is the ownership-transfer snap: the freshest value the old owner sent,
+// applied before the ring is reset.
 stream_ring_flush_newest :: proc(ring: ^Stream_Ring, entity: rawptr, desc: ^Entity_Desc) {
-    // A ring holding only its own handoff SEED is not received truth — an
-    // OWNER's ring gets no pushes, so at demotion it still holds the seed
-    // from its own grant. Flushing that rewound every watcher to the pose
-    // where the possession STARTED, flashed for an interp window, then
-    // snapped back as real samples superseded it.
+    // A ring holding only its own seed sample is not received data: an owner's
+    // ring gets no pushes, so at demotion it still holds the seed from its own
+    // grant. Flushing it would move every watcher back to the pose where the
+    // possession started for one interpolation window, then snap forward again
+    // as real samples arrived.
     if ring.count == 0 || (ring.seeded && ring.count == 1) {
         return
     }
@@ -139,34 +141,33 @@ stream_ring_flush_newest :: proc(ring: ^Stream_Ring, entity: rawptr, desc: ^Enti
     stream_blend(entity, desc, ring.blobs[newest], ring.blobs[newest], 0)
 }
 
-// Push one snapshot (copied). Stale arrivals — at or before the newest sample's
-// stamp — are dropped (the unreliable-ORDERED channel already discards
-// reordered packets; this is the belt to those suspenders).
+// Push one snapshot (copied). Stale arrivals, at or before the newest sample's
+// stamp, are dropped (the unreliable-ordered channel already discards
+// reordered packets; this is a second guard).
 //
-// A NEWER WARP COUNTER FLUSHES THE RING: a warp is the owner declaring a CUT
+// A newer warp counter flushes the ring. A warp is the owner declaring a cut
 // (teleport, respawn, level change), and the buffered pre-warp samples are a
-// doomed timeline nobody should watch — without the flush, remote screens
-// keep rendering it for a full interp delay while the reliable channel's
-// deltas have already moved the world on (a ball lingering in the cup after
-// the next hole built itself, in puttputt's case). Flushing renders the cut
-// at delta latency; the warp check in stream_ring_sample stays as the belt
-// for a mixed-warp ring that can no longer normally occur.
+// timeline nobody should keep watching: without the flush, remote screens would
+// keep rendering it for a full interpolation delay while the reliable channel's
+// deltas have already moved the world on. Flushing shows the cut at delta
+// latency; the warp check in stream_ring_sample remains for a ring that mixes
+// warps, which should no longer occur.
 //
-// The warp comparison is u8 SERIAL arithmetic, not inequality, and it runs
-// BEFORE the stale-stamp guard. Both halves are load-bearing:
-//   * An OWNERSHIP TRANSFER bumps the warp and resets rings, but the OLD
-//     owner's in-flight packets (pre-bump warp) can land ~an RTT after the
-//     new owner's first sample. "Different warp = flush" would let each one
-//     wipe the ring and snap every screen BACKWARD, once per stale packet —
-//     an older serial must be DROPPED, never re-blended, exactly as the
+// The warp comparison is u8 serial arithmetic, not inequality, and it runs
+// before the stale-stamp check. Both properties are needed:
+//   * An ownership transfer bumps the warp and resets rings, but the old
+//     owner's in-flight packets (pre-bump warp) can arrive about one round trip
+//     after the new owner's first sample. "Different warp means flush" would let
+//     each of them wipe the ring and snap every screen backward, once per stale
+//     packet. An older serial must be dropped, never blended, as the
 //     supersede contract in registry.odin promises.
-//   * Two packets pumped in one frame carry EQUAL stamps; if the second one
-//     carries the warp bump, a stamps-first guard would eat the cut.
+//   * Two packets pumped in one frame carry equal stamps; if the second one
+//     carries the warp bump, a stamp-first check would discard the cut.
 stream_ring_push :: proc(ring: ^Stream_Ring, t: f64, data: []u8, warp: u8 = 0, allocator := context.allocator) {
     if ring.seeded && ring.count == 1 {
-        // The lone sample is the handoff SEED — this peer's own fields at the
-        // transfer, stamped warp-less. Adopt the first REAL sample's warp so
-        // the blend spans the seam instead of snapping at a phantom warp edge.
+        // The only sample is the seed: this peer's own fields at the transfer,
+        // stamped with no warp. Adopt the first real sample's warp so the blend
+        // spans the transfer instead of snapping at a spurious warp change.
         ring.warps[0] = warp
         ring.seeded = false
     }
@@ -176,13 +177,13 @@ stream_ring_push :: proc(ring: ^Stream_Ring, t: f64, data: []u8, warp: u8 = 0, a
         nw := ring.warps[newest]
 
         if warp != nw {
-            if (warp - nw) & 0x80 == 0 {     // strictly newer serial: the cut wins now
+            if (warp - nw) & 0x80 == 0 {     // strictly newer serial: the cut applies now
                 stream_ring_reset(ring)
-            } else {     // a doomed timeline's straggler: drop, never re-blend
+            } else {     // a straggler from an older timeline: drop, never blend
                 return
             }
         } else if t <= ring.times[newest] {
-            return // same timeline: the ordered channel's belt against reorders
+            return // same timeline: drops packets the ordered channel failed to reorder
         }
     }
 
@@ -219,10 +220,10 @@ stream_blend :: proc(entity: rawptr, desc: ^Entity_Desc, lo, hi: []u8, alpha: f3
 
         switch lerp {
         case .Snap:
-            // Step: hold the older sample until the next stamp — and AT the
+            // Step: hold the older sample until the next stamp, and at the
             // stamp (alpha == 1: t landed exactly on it, the common case when
             // the sample clock ticks in lockstep with the sender's) take the
-            // newer one, or a discrete value lands a whole tick behind the
+            // newer one, or a discrete value would land a whole tick behind the
             // interpolated fields beside it.
             src := alpha >= 1 ? hi : lo
             copy(dst[:f.size], src[off:off + f.size])
@@ -261,12 +262,12 @@ stream_blend :: proc(entity: rawptr, desc: ^Entity_Desc, lo, hi: []u8, alpha: f3
 }
 
 // Normalized lerp with hemisphere agreement: q and -q are the same rotation,
-// so blend toward whichever sign of `b` is nearer `a` (a raw componentwise lerp
-// across hemispheres collapses through zero and garbles the rotation). nlerp
-// isn't constant-velocity like slerp, but between stream samples ~50ms apart
-// the difference is invisible — and it's branchless-cheap on the render path.
-// PUBLIC like angle_lerp: the sim lane's presenter blends .Quat predicted
-// fields with the same rule (one implementation, not a drifted twin).
+// so blend toward whichever sign of `b` is nearer `a` (a plain componentwise
+// lerp across hemispheres collapses through zero and garbles the rotation).
+// nlerp is not constant-velocity like slerp, but between stream samples about
+// 50 ms apart the difference is invisible, and it is cheap on the render path.
+// It is public like angle_lerp: the simulation lane's presenter blends .Quat
+// predicted fields with the same rule, so there is one implementation.
 quat_nlerp :: proc(dst, a, b: [^]f32, alpha: f32) {
     dot := a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3]
     sign: f32 = dot < 0 ? -1 : 1
@@ -293,14 +294,15 @@ quat_nlerp :: proc(dst, a, b: [^]f32, alpha: f32) {
     }
 }
 
-// ---- quaternion algebra for the sim lane's predicted-rotation glide ----------
+// ---- quaternion algebra for the simulation lane's predicted-rotation glide ---
 //
-// Components are [x, y, z, w] with w the real part (index 3) — the layout of
-// Odin's quaternion128 / gd.Quaternion, and the one quat_nlerp above already
-// blends. These four are the minimum the predicted-quat render-error glide needs
-// (present.odin): the correction a client must ease across is a ROTATION, not a
-// componentwise difference, so it is composed and decayed as one. dst may alias
-// an input — each reads its operands into locals before writing.
+// Components are [x, y, z, w] with w the real part (index 3): the layout of
+// Odin's quaternion128 and gd.Quaternion, and the one quat_nlerp above already
+// blends. These four are the minimum that the predicted-quaternion
+// render-error glide needs (present.odin): the correction a client must ease
+// across is a rotation, not a componentwise difference, so it is composed and
+// decayed as one. dst may alias an input; each procedure reads its operands
+// into locals before writing.
 
 // The Hamilton product a ⊗ b (apply b, then a).
 quat_mul :: proc(dst, a, b: [^]f32) {
@@ -320,9 +322,10 @@ quat_conj :: proc(dst, q: [^]f32) {
     dst[3] = q[3]
 }
 
-// Renormalize in place — a product of two unit quats drifts by rounding, and
-// the glide multiplies every frame. A degenerate (zero-length) quat is left as
-// the identity, which is how a snapped/zeroed error reads as "no correction".
+// Renormalize in place: a product of two unit quaternions drifts by rounding,
+// and the glide multiplies every frame. A degenerate (zero-length) quaternion
+// is left as the identity, which is how a snapped or zeroed error reads as
+// "no correction".
 quat_normalize :: proc(q: [^]f32) {
     len2 := q[0] * q[0] + q[1] * q[1] + q[2] * q[2] + q[3] * q[3]
 
@@ -353,9 +356,9 @@ quat_angle :: proc(q: [^]f32) -> f32 {
 }
 
 // Sample the ring's timeline at `t` and write the result into the entity's
-// streamed fields. ok=false only on an empty ring (entity keeps its last/spawn
-// values). The clamp discipline: before the oldest sample → oldest; past the
-// newest → newest, held (never extrapolate).
+// streamed fields. ok=false only on an empty ring (the entity keeps its last
+// or spawn values). Clamping: before the oldest sample gives the oldest; past
+// the newest gives the newest, held (never extrapolate).
 stream_ring_sample :: proc(ring: ^Stream_Ring, t: f64, entity: rawptr, desc: ^Entity_Desc) -> bool {
     if ring.count == 0 {
         return false
@@ -380,10 +383,10 @@ stream_ring_sample :: proc(ring: ^Stream_Ring, t: f64, entity: rawptr, desc: ^En
         if t <= ring.times[hi] {
             lo := (ring.head + i - 1) % INTERP_CAP
 
-            // A TELEPORT boundary (the owner bumped its warp counter —
-            // respawn, level change, blink): never interpolate across the
-            // jump. Snap to the far side; the slide across the map is
-            // exactly the artifact the owner asked to skip.
+            // A teleport boundary (the owner bumped its warp counter: respawn,
+            // level change, blink): never interpolate across the jump. Snap to
+            // the far side; sliding across the map is exactly what the owner
+            // asked to skip.
             if ring.warps[lo] != ring.warps[hi] {
                 stream_blend(entity, desc, ring.blobs[hi], ring.blobs[hi], 0)
                 return true
@@ -396,6 +399,6 @@ stream_ring_sample :: proc(ring: ^Stream_Ring, t: f64, entity: rawptr, desc: ^En
         }
     }
 
-    stream_blend(entity, desc, ring.blobs[newest], ring.blobs[newest], 0) // unreachable; safe
+    stream_blend(entity, desc, ring.blobs[newest], ring.blobs[newest], 0) // unreachable
     return true
 }

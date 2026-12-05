@@ -1,27 +1,28 @@
 package kit_net
 
-// tick — the fixed NET tick and cross-peer clock estimation.
+// tick is the fixed network tick and cross-peer clock estimation.
 //
-// The net tick (default 20 Hz) is when deltas are diffed+sent and commands are
-// batched. It is NOT a simulation lockstep: gameplay runs at frame rate; the tick
-// only paces the wire. Decoupling means a rendering hitch never distorts send
-// pacing math — the accumulator just catches up (capped, so a long stall can't
-// spiral into a send burst).
+// The network tick (default 20 Hz) is when deltas are diffed and sent and
+// commands are batched. It is not a simulation lockstep: gameplay runs at frame
+// rate and the tick only paces the wire. A rendering hitch therefore never
+// distorts send pacing; the accumulator catches up, capped so a long stall
+// cannot turn into a burst of sends.
 //
-// Clock_Sync estimates a remote peer's clock offset from ping samples (EWMA over
-// the classic offset = remote + rtt/2 - recv estimate). It powers interpolation
-// delay (render remote entities ~100ms in their past) and the stat registry's
-// ping column. Friendslop-grade: no drift modeling, just a smoothed offset.
+// Clock_Sync estimates a remote peer's clock offset from ping samples (an
+// exponentially weighted average of offset = remote + rtt/2 - recv). It drives
+// the interpolation delay (remote entities render about 100 ms in the past) and
+// the stats registry's ping column. It does not model drift; it keeps a
+// smoothed offset.
 
 import "core:time"
 
 DEFAULT_TICK_HZ :: 20
 
-// The clock is SWAPPABLE once at boot, for platforms where core:time is
-// broken: in the wasm module time.tick_now is STUCK, which froze every
-// pacer and ticker (a gun that shot once and never again — each web game
-// rediscovered it). netgd installs a Godot-backed clock on web targets;
-// native never calls this, and headless kit tests see the nil default.
+// The clock can be replaced once at boot, for platforms where core:time does
+// not work: in the wasm module time.tick_now does not advance, which would
+// freeze every pacer and ticker. netgd installs a Godot-backed clock on web
+// targets; native builds never call this, and headless kit tests use the nil
+// default.
 @(private = "file")
 g_now: proc "contextless" () -> f64
 
@@ -29,9 +30,8 @@ set_clock :: proc "contextless" (clock: proc "contextless" () -> f64) {
     g_now = clock
 }
 
-// Monotonic seconds — THE clock the toolkit's time-taking APIs expect
-// (session_tick, php overlays, confirm-latency math). Every game was
-// writing this exact proc; it lives here now.
+// Monotonic seconds. This is the clock the toolkit's time-taking APIs expect
+// (session_tick, predicted-health overlays, confirm-latency math).
 now_s :: proc "contextless" () -> f64 {
     if g_now != nil {
         return g_now()
@@ -65,7 +65,7 @@ ticker_advance :: proc(t: ^Ticker, frame_dt: f64) -> int {
     }
 
     if n == 8 {
-        t.acc = 0 // dropped backlog — deltas are last-value, nothing is lost
+        t.acc = 0 // drop the backlog; deltas carry last-value state, so nothing is lost
     }
 
     return n
@@ -76,7 +76,7 @@ ticker_advance :: proc(t: ^Ticker, frame_dt: f64) -> int {
 Clock_Sync :: struct {
     offset:      f64, // remote_clock - local_clock, seconds
     rtt:         f64, // smoothed round trip, seconds
-    jitter:      f64, // smoothed |rtt - mean| deviation, seconds — the connection-QUALITY number: a steady 120ms link plays better than one wobbling 40..200
+    jitter:      f64, // smoothed |rtt - mean| deviation, seconds; the connection quality number: a steady 120 ms link plays better than one wobbling between 40 and 200
     initialized: bool,
 }
 
@@ -98,8 +98,8 @@ clock_sample :: proc(c: ^Clock_Sync, local_send, remote_time, local_recv: f64) {
         return
     }
 
-    ALPHA :: 0.1 // gentle EWMA: one outlier ping barely moves the estimate
-    c.jitter += (abs(rtt - c.rtt) - c.jitter) * ALPHA // deviation vs the mean BEFORE this sample folds in
+    ALPHA :: 0.1 // gentle smoothing: one outlier ping barely moves the estimate
+    c.jitter += (abs(rtt - c.rtt) - c.jitter) * ALPHA // deviation from the mean before this sample is folded in
     c.rtt += (rtt - c.rtt) * ALPHA
     c.offset += (offset - c.offset) * ALPHA
 }

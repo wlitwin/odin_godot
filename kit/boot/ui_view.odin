@@ -5,7 +5,7 @@ package kit_boot
 // Kit Session and Comms, and the boot_*_refresh trio repaints Boot's own
 // widgets with them. Boot calls the trio on the session and chat events it
 // drains; a game calls one when it shows a widget between events (the held
-// scoreboard) or keeps its own ready bit (the muster lamp).
+// scoreboard) or keeps its own ready flag (the ready indicator in the lobby).
 
 import kcomms "godot:kit/comms"
 import ksess "godot:kit/session"
@@ -13,12 +13,12 @@ import gui "godot:ui"
 import "core:fmt"
 
 // The session's roster as the lobby and scoreboard draw it: every seat but a
-// dedicated server's, in Player_Id (join) order. The crown follows the
-// transport seat of the authority, not player id 1 — a resumed host returns
-// under its old id. Columns are the stat registry's, resolved by name.
-// `ready` (the game's ready bit, see ksess.muster_tally) adds muster lamps and
-// gates can_start on everyone being ready; without it can_start is the host
-// holding at least `min_players` present players. Temp-allocated by default.
+// dedicated server's, in Player_Id (join) order. The host marker follows the
+// transport seat of the authority, not player id 1, because a resumed host
+// returns under its previous id. Columns are the stat registry's, resolved by name.
+// `ready` (the game's ready flag, see ksess.muster_tally) adds ready indicators
+// and requires everyone to be ready for can_start; without it can_start means
+// the host has at least `min_players` present players. Temp-allocated by default.
 session_roster_view :: proc(
     s: ^ksess.Session,
     min_players := 2,
@@ -35,7 +35,7 @@ session_roster_view :: proc(
     for p in roster {
         if p.dedicated {
             continue
-        } // infrastructure, not a player — no row
+        } // infrastructure, not a player: no row
 
         row := gui.Roster_Row {
             id       = int(p.id),
@@ -68,7 +68,7 @@ session_roster_view :: proc(
         can_start = ksess.muster_can_start(s, min_players, ready)
     } else {
         // players_only: a dedicated server's own seat is not a player and does
-        // not help reach min_players.
+        // not count toward min_players.
         can_start = s.is_host && ksess.session_count(s, connected_only = true, players_only = true) >= min_players
     }
 
@@ -92,15 +92,15 @@ comms_chat_view :: proc(c: ^kcomms.Comms, allocator := context.temp_allocator) -
     return lines
 }
 
-// The LOCAL player's ping in ms, straight off the replicated stat column the
-// session auto-feeds — so it answers on the host (from its own per-peer
-// clock) and on every client (the host ships it) alike, on either netcode
+// The local player's ping in ms, read from the replicated stat column the
+// session feeds automatically, so it answers on the host (from its own per-peer
+// clock) and on every client (the host sends it) alike, with either replication
 // model. Net_Stats.rtt_ms takes it; jitter is host-only (session_clock).
 session_ping_ms :: proc(s: ^ksess.Session) -> f64 {
     return f64(ksess.session_stat(s, s.me, ksess.STAT_PING))
 }
 
-// Repaint Boot's lobby rows. `ready` adds the muster lamps (session_roster_view).
+// Repaint Boot's lobby rows. `ready` adds the ready indicators (session_roster_view).
 boot_lobby_refresh :: proc(b: ^Boot, ready: ksess.Ready_Proc = nil) {
     gui.lobby_refresh(&b.ui, session_roster_view(b.ses, b.min_players, ready))
 }

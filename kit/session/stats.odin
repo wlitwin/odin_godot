@@ -1,32 +1,31 @@
 package kit_session
 
-// stats — the per-player stat registry, a session SUBSYSTEM like interest
-// and profile: its own wire kind (SES_STATS), its own net_tick slot (the
-// ping feed + dirty relay, ~2 Hz), welcome participation (the join parade
-// sends the current board), snapshot participation (session_snapshot carries
-// schema + rows so saves and takeovers keep the score), and its run state
-// (stat_names/stats/stats_dirty) in Session_Run. session.md's "adding a
-// subsystem" checklist names those touchpoints; this file is one of the
-// four worked examples.
+// stats is the per-player stat registry, a session subsystem like interest
+// and profile: it has its own wire kind (SES_STATS), its own network-tick slot
+// (the ping feed and the dirty relay, about 2 Hz), takes part in the welcome
+// sequence (the join sequence sends the current board) and in snapshots
+// (session_snapshot carries schema and rows, so saves and takeovers keep the
+// score), and keeps its run state (stat_names, stats, stats_dirty) in
+// Session_Run. The "adding a subsystem" checklist in session.md names those
+// touchpoints; this file is one of the worked examples.
 //
-// Generic named counters on the player record: kills, deaths, damage, score —
-// whatever the game declares. HOST-accumulated (gameplay mutates them on the
-// authority only) and replicated to everyone as a full snapshot at a low rate
-// when dirty (~2 Hz: display data, not simulation data). Stats live on the
-// PLAYER, so they survive disconnects and come back with a reclaimed identity
-// like everything else. Column 0 is always "ping": the host pings its clients
-// and feeds each player's measured RTT (ms) in automatically.
+// Generic named counters on the player record: kills, deaths, damage, score,
+// whatever the game declares. They are accumulated on the host (gameplay
+// changes them on the authority only) and replicated to everyone as a full
+// snapshot at a low rate when dirty (about 2 Hz: display data, not simulation
+// data). Stats live on the player, so they survive disconnects and return with
+// a reclaimed identity like everything else. Column 0 is always "ping": the
+// host pings its clients and feeds each player's measured RTT (ms) in automatically.
 
 import "core:strings"
 import knet "godot:kit/net"
 
-// A column HANDLE, 1-based on purpose: the zero value is INVALID and every
-// read/write asserts on it. Why: `session_stat_column` registers on the HOST
-// (typically in a Start handler) — a Stat_Col stored there is zero-value on
-// every client, and when 0 meant "column 0" a client's read silently returned
-// the auto-fed PING (homestead's acid caught a resource gate passing on 254
-// milliseconds of latency). Now the same mistake is a loud assert pointing at
-// `session_stat_find` — resolve BY NAME on peers that didn't register.
+// A column handle, 1-based on purpose: the zero value is invalid and every
+// read or write asserts on it. `session_stat_column` registers on the host
+// (typically in a Start handler), so a Stat_Col stored there is the zero value
+// on every client. If 0 meant "column 0", a client's read would silently return
+// the automatically fed ping. Instead the same mistake is an assert pointing at
+// `session_stat_find`: resolve by name on peers that did not register.
 Stat_Col :: distinct u8
 
 MAX_STAT_COLS :: 16
@@ -65,8 +64,8 @@ session_stat_find :: proc(s: ^Session, name: string) -> (Stat_Col, bool) {
     return STAT_COL_INVALID, false
 }
 
-// Handle -> row index, with THE trap turned into a message: a zero-value
-// Stat_Col is a column that was registered on another peer (or never).
+// Handle to row index, with the zero-handle mistake turned into a message: a
+// zero-value Stat_Col is a column that was registered on another peer (or never).
 @(private = "file")
 stat_idx :: proc(col: Stat_Col) -> int {
     assert(
@@ -80,12 +79,12 @@ session_stat_names :: proc(s: ^Session) -> []string {
     return s.stat_names[:]
 }
 
-// NOTE: all row reads use the comma-ok form — a plain missing-key index of a
-// map with a large value type faults in the current compiler (found by the
-// acid test's crash reporter; a missing player must read as an all-zero row).
+// NOTE: all row reads use the comma-ok form. A plain missing-key index of a
+// map with a large value type faults in the current compiler, and a missing
+// player must read as an all-zero row.
 session_stat_set :: proc(s: ^Session, player: knet.Player_Id, col: Stat_Col, value: i64) {
     assert(s.is_host, "stats are host-accumulated")
-    context.allocator = ses_allocator(s) // s.stats is a zero map: its FIRST insert decides where the whole table lives (see session_set_focus)
+    context.allocator = ses_allocator(s) // s.stats is a zero map: its first insert decides where the whole table lives (see session_set_focus)
     idx := stat_idx(col)
     row, _ := s.stats[player]
 
@@ -100,7 +99,7 @@ session_stat_set :: proc(s: ^Session, player: knet.Player_Id, col: Stat_Col, val
 
 session_stat_add :: proc(s: ^Session, player: knet.Player_Id, col: Stat_Col, delta: i64) {
     assert(s.is_host, "stats are host-accumulated")
-    context.allocator = ses_allocator(s) // the twin of session_stat_set, and the same first-insert capture
+    context.allocator = ses_allocator(s) // the counterpart of session_stat_set, with the same first-insert allocation
     idx := stat_idx(col)
     row, _ := s.stats[player]
     row[idx] += delta
@@ -119,9 +118,10 @@ session_stat :: proc(s: ^Session, player: knet.Player_Id, col: Stat_Col) -> i64 
     return row[idx]
 }
 
-// Full stat snapshot: schema + every player's row. Small (16 cols x 8 players
-// ≈ 1KB) and rare (~2 Hz when dirty) — no delta machinery to get wrong.
-// Called by the net_tick slot and the join parade (session.odin).
+// Full stat snapshot: schema and every player's row. It is small (16 columns x
+// 8 players is about 1 KB) and rare (about 2 Hz when dirty), so there is no
+// delta machinery to get wrong. Called by the network-tick slot and the join
+// sequence (session.odin).
 @(private)
 send_stats :: proc(s: ^Session, to_peer := BROADCAST_PEER) {
     w := knet.writer_make()
@@ -148,11 +148,10 @@ send_stats :: proc(s: ^Session, to_peer := BROADCAST_PEER) {
 
     if to_peer == BROADCAST_PEER {
         broadcast(s, knet.writer_bytes(&w), .Reliable)
-        // The host is a reader of the scoreboard too, and it never hears its
-        // own broadcast — without this, a game that repaints only on
-        // Ev_Stats_Updated ships a board that is permanently empty on the
-        // host's screen (both games independently discovered the workaround
-        // of refreshing at show time; now the event fires everywhere).
+        // The host reads the scoreboard too, and it never hears its own
+        // broadcast. Without this, a game that repaints only on Ev_Stats_Updated
+        // would show an empty board on the host's screen, so the event fires on
+        // every peer.
         append(&s.events, Ev_Stats_Updated{})
     } else {
         session_send_packet(s, to_peer, knet.writer_bytes(&w), .Reliable)

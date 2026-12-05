@@ -1,74 +1,70 @@
 package kit_netgd
 
-// transport — the CONTROL plane, named once.
+// transport describes what a transport must provide to open, service, close and
+// introspect a connection (the control side of a transport).
 //
-// The DATA plane was always abstract: every transport rides SceneMultiplayer's
-// raw-bytes path, so steady-state traffic is byte-identical over ENet, WebRTC,
-// or Steam and nothing above wire_send can tell them apart. The CONTROL plane
-// — open, pump, close, who-is-that-peer — was the opposite: a parallel door-set
-// per transport, spread across three layers, each answering a slightly
-// different set of questions. A fourth transport had to touch a peer
-// installer, a begin_* pair, two-to-four boot doors, boot_succ_config, a
-// rendezvous flavor, a link-quality equivalent, and a per-transport decision
-// about who pumps it — and NOTHING made that list visible. Steam answered
-// three of the seven and silently skipped the rest for months.
+// The data side is already abstract: every transport uses SceneMultiplayer's
+// raw-bytes path, so steady-state traffic is byte-identical over ENet, WebRTC
+// or Steam and nothing above wire_send can tell them apart. The control side
+// (open, pump, close, identify a peer) differs per transport. A new transport
+// needs a peer installer, a begin_* pair, boot entry points, boot_succ_config,
+// a rendezvous kind, a link-quality source, and a decision about who pumps it.
+// This record lists those items in one place so none is skipped by accident.
 //
-// So the list is a TYPE now. One record per transport, filled once:
+// One record per transport, filled once:
 //
-//     open_host / open_join   REQUIRED — bring the transport up AND start the
-//                             session over it (the two-step every game used to
-//                             repeat by hand). false = the transport refused.
-//     pump                    optional — nil means the engine polls it (ENet,
-//                             Steam). WebRTC's signaling socket is ours to
-//                             service, so it fills this and kit/boot drives it
-//                             every frame; a game no longer has to know which
-//                             kind it is holding.
-//     close                   optional — nil means nothing is held open past
-//                             the peer itself. Fold whatever a fresh open_*
-//                             would collide with.
-//     link                    optional — the transport's own per-peer rtt /
-//                             jitter / loss. nil is NOT zero: nil means "no
-//                             story", and the netgraph shows blanks instead of
-//                             a confident lie.
-//     address                 optional — the rendezvous handle for a peer, as
-//                             this transport addresses it. This is the slot
-//                             host migration stands on: a transport with no
-//                             address story cannot name a successor, and
+//     open_host / open_join   REQUIRED: bring the transport up and start the
+//                             session over it (the two steps a game would
+//                             otherwise repeat by hand). false = the transport
+//                             refused.
+//     pump                    optional: nil means the engine polls it (ENet,
+//                             Steam). WebRTC's signaling socket is serviced by
+//                             Kit, so it fills this and kit/boot calls it
+//                             every frame; a game does not need to know which
+//                             kind it holds.
+//     close                   optional: nil means nothing is held open past
+//                             the peer itself. Otherwise it releases whatever a
+//                             fresh open_* would collide with.
+//     link                    optional: the transport's own per-peer rtt,
+//                             jitter and loss. nil is not zero: nil means "not
+//                             available", and the netgraph shows blanks
+//                             instead of a misleading value.
+//     address                 optional: the rendezvous handle for a peer, as
+//                             this transport addresses it. Host migration
+//                             depends on this slot: a transport with no
+//                             address lookup cannot name a successor, and
 //                             succession says so once (succession.odin).
 //     rendezvous              which rendezvous kind `address` feeds. .None = this
-//                             transport cannot migrate, stated in the record
-//                             rather than discovered at 2am.
+//                             transport cannot migrate; the record states it up front.
 //
-// The record is the checklist. A new transport that leaves a slot nil has
-// DECLARED a degradation instead of inheriting one by omission, and the
-// degradation is the same one every time (documented at the slot, not in the
-// caller).
+// A new transport that leaves a slot nil has declared a limitation instead of
+// inheriting one by omission, and the limitation is the same every time
+// (documented at the slot, not in the caller).
 //
-// On the no-package-globals rule this package's header states: it forbids
-// per-SESSION state in package scope, because two sessions in one process
-// would fight over it. These records hold no session state at all — they are
-// constant tables of procs, and every verb takes the ^Session_Wire that owns
-// the state. That is why there is no `user: rawptr` slot: a transport needing
-// its own state would put it on the wire it is handed, where teardown can
-// already see it.
+// This package forbids per-session state in package scope, because two
+// sessions in one process would share it. These records hold no session state:
+// they are constant tables of procs, and every operation takes the
+// ^Session_Wire that owns the state. That is why there is no `user: rawptr`
+// slot: a transport that needs its own state puts it on the wire it is handed,
+// where teardown can already find it.
 
 import gd "godot:godot"
 import "godot:gdext"
 import ksess "godot:kit/session"
 import "core:mem"
 
-// WHERE a run lives, in whatever flavor its transport understands. One record
-// for both doors — the host fills what it BINDS, the joiner what it DIALS —
-// and the same nouns the successor announcement carries, so a survivor's decoded
-// Rendezvous becomes an Endpoint by hand-off rather than by translation.
+// Where a run lives, in whatever form its transport understands. One record
+// serves both host and join: the host fills in what it binds, the joiner what
+// it dials. It uses the same fields as the successor announcement, so a
+// survivor's decoded Rendezvous converts to an Endpoint directly.
 //
-// The string fields are VIEWS of the caller's storage; the doors consume them
-// synchronously (nothing here outlives the call).
+// The string fields are views of the caller's storage; the open procedures use
+// them synchronously (nothing here outlives the call).
 Endpoint :: struct {
-    addr:      string, // native: the host's address (join) · web: the signaling server's URL (both)
+    addr:      string, // native: the host's address (join); web: the signaling server's URL (both)
     port:      int, // native: the port to bind or dial
-    room:      string, // web: the room code — RESERVED on host (empty = let the signaling server assign), requested on join
-    peer_id:   u64, // steam: the host's steam id (join) — the lobby ceremony hands it over
+    room:      string, // web: the room code, reserved on host (empty = let the signaling server assign), requested on join
+    peer_id:   u64, // steam: the host's Steam id (join); the lobby flow hands it over
     max_peers: int, // host: the seat cap (0 = the transport's own default)
 }
 
@@ -83,11 +79,11 @@ Transport :: struct {
     address:    proc(wire: ^Session_Wire, peer: ksess.Peer_Id, allocator: mem.Allocator) -> (addr: string, ok: bool),
 }
 
-// ---- the doors -------------------------------------------------------------
+// ---- host and join -----------------------------------------------------------
 
-// Host over `t`. The wire REMEMBERS the transport, which is how every later
-// verb (pump, close, link, address, the successor announcement) stops needing to be told again
-// — the single fact that dissolved the per-transport smear.
+// Host over `t`. The wire remembers the transport, so every later operation
+// (pump, close, link, address, the successor announcement) does not need to be
+// told which transport it is using.
 transport_host :: proc(
     wire: ^Session_Wire,
     t: ^Transport,
@@ -127,20 +123,18 @@ transport_join :: proc(
     return true
 }
 
-// Which transport this wire rides. A wire opened the RAW way (gd.host /
-// gd.webrtc_host by hand, then wire_attach) never named one — it reads as
-// ENet, which is safe rather than presumptuous: every ENet verb below
-// class-checks the installed peer and answers ok=false when it is something
-// else, so the raw path degrades exactly as it did before this record existed.
+// Which transport this wire uses. A wire opened directly (gd.host or
+// gd.webrtc_host by hand, then wire_attach) never named one, so it reads as
+// ENet. That is safe: every ENet operation below checks the class of the
+// installed peer and answers ok=false when it is something else.
 transport_of :: proc(wire: ^Session_Wire) -> ^Transport {
     return wire.transport if wire.transport != nil else &ENET
 }
 
-// The per-frame control-plane pump. kit/boot calls this every frame for every
-// game; a transport that needs no servicing costs one nil check. (Before this
-// existed, a browser game that opened its room through a boot door had to know
-// that WebRTC — alone among transports — needed web_poll hand-called from
-// process(), and nothing said so.)
+// The per-frame control-side pump. kit/boot calls this every frame for every
+// game; a transport that needs no servicing costs one nil check. (A browser
+// game that opens its room through a boot entry point therefore does not need
+// to call web_poll from process() itself.)
 transport_service :: proc(wire: ^Session_Wire) {
     t := transport_of(wire)
 
@@ -244,10 +238,10 @@ transport_link :: proc(wire: ^Session_Wire, peer: ksess.Peer_Id) -> (rtt_ms, jit
     return t.link(wire, peer)
 }
 
-// The rendezvous handle for `peer`, as THIS transport addresses it — what a
-// successor announcement carries so survivors can find the heir. ok=false means this transport
-// has no address story (succession says so once and leaves migration honestly
-// absent) or the peer is unknown.
+// The rendezvous handle for `peer`, as this transport addresses it: what a
+// successor announcement carries so survivors can find the successor.
+// ok=false means this transport has no address lookup (succession says so once
+// and migration stays off) or the peer is unknown.
 transport_address :: proc(
     wire: ^Session_Wire,
     peer: ksess.Peer_Id,
@@ -310,18 +304,17 @@ enet_address :: proc(wire: ^Session_Wire, peer: ksess.Peer_Id, allocator: mem.Al
 
 // ---- OFFLINE (single player) ------------------------------------------------
 //
-// The same game, alone: NO network transport (ENet is absent from the web
-// export; there is nobody to reach anyway), but the session still needs to be
-// a valid HOST — an OfflineMultiplayerPeer gives it unique id 1 and a place
-// for its per-tick broadcasts to cleanly reach nobody. Without it,
-// send_bytes with no peer installed spams "peer isn't set" every tick — the
-// gotcha every game's hand-rolled `on_single` existed to re-derive. Works
-// identically on native and web; rendezvous .None (nobody to migrate to).
+// The same game, alone: no network transport (ENet is absent from the web
+// export, and there is nobody to reach anyway), but the session still needs to
+// be a valid host. An OfflineMultiplayerPeer gives it unique id 1 and a place
+// for its per-tick broadcasts to reach nobody cleanly. Without it, send_bytes
+// with no peer installed prints "peer isn't set" every tick. It works
+// identically on native and web; rendezvous is .None (nobody to migrate to).
 OFFLINE := Transport {
     name       = "offline",
     rendezvous = .None,
     open_host  = offline_open_host,
-    // open_join: a solo door has no join half — transport_join asserts.
+    // open_join: single player has no join step; transport_join asserts.
     // pump/close/link/address: no separate control state; transport_close
     // releases the installed peer.
 }
@@ -353,11 +346,11 @@ WEBRTC := Transport {
     open_join  = web_open_join,
     pump       = web_poll, // the signaling socket is ours; the data channel is the engine's
     close      = web_close,
-    // link: the browser's RTCPeerConnection stats are not plumbed through the
-    // engine's peer — nil, so the netgraph blanks its link row instead of
-    // showing an ENet-shaped zero.
-    // address: a room code is the run's rendezvous, not a peer's — the announcement's
-    // .Web_Room arm carries the reservation the HOST minted, and needs no
+    // link: the browser's RTCPeerConnection stats are not exposed through the
+    // engine's peer, so this is nil and the netgraph leaves its link row blank
+    // instead of showing a zero that looks like an ENet measurement.
+    // address: a room code is the run's rendezvous, not a peer's. The announcement's
+    // .Web_Room kind carries the reservation the host generated, and needs no
     // per-peer answer. (succession_announce's web arm never calls this.)
 }
 
@@ -367,9 +360,9 @@ web_open_host :: proc(wire: ^Session_Wire, at: Endpoint, name: string, token: u6
         return false
     }
 
-    // A browser tab makes a poor always-on box; `dedicated` is accepted (the
-    // door is uniform) and passed through, so a WebRTC-hosted headless build
-    // gets the same infrastructure seat a native one would.
+    // A browser tab makes a poor always-on host; `dedicated` is accepted (the
+    // signature is the same for every transport) and passed through, so a
+    // WebRTC-hosted headless build gets the same infrastructure seat a native one would.
     ksess.session_host_start(wire.ses, name, token, dedicated)
     return true
 }

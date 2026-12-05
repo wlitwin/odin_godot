@@ -1,37 +1,34 @@
 package kit_comms
 
-// kit/comms — how friends talk while they play (toolkit phase 2): text chat,
-// positional pings/markers, and system lines ("alice joined the cave"). Small
-// on purpose — it is the end-to-end shakedown of app messaging and the godot:ui chat box
-// before the big system clusters.
+// kit/comms carries text chat, positional pings (markers), and system lines
+// ("alice joined the cave") between players.
 //
-// THE SHAPE: everything routes through the host, which stamps the speaker and
-// rebroadcasts — so every peer sees the same lines in the same order (the
-// host's order), on any transport. Your own chat line comes back with the
-// broadcast rather than echoing locally: authoritative order beats a few
-// milliseconds, and it means what you see IS what everyone sees. Markers ride
-// the same way but are transient events, not log lines.
+// Routing: everything goes through the host, which stamps the speaker and
+// rebroadcasts, so every peer sees the same lines in the same order (the
+// host's order) on any transport. Your own chat line comes back with the
+// broadcast instead of being echoed locally: the authoritative order matters
+// more than a few milliseconds, and it means what you see is what everyone
+// sees. Markers travel the same way but are transient events, not log lines.
 //
-// That shape is not written here anymore — it is `ksess.Host_Relay` (stamp,
-// spoof-drop, echo policy, addressed replay), which kit/comms and kit/xfer had
-// hand-rolled twice. What is left in this file is a PAYLOAD CODEC over a
-// queue: two message kinds and a bounded log. Note what vanished with it —
-// every `if c.ses.is_host` at a send door: comms_say writes the same bytes on
-// both roles and the relay picks the arm.
+// The routing itself is `ksess.Host_Relay` (speaker stamp, spoof dropping, echo
+// policy, addressed replay), which kit/comms and kit/xfer share. This file is
+// the payload codec over an event queue: two message kinds and a bounded log.
+// comms_say writes the same bytes on both roles and the relay picks the
+// broadcast or upload path, so there is no `if c.ses.is_host` at each send.
 //
-// It rides the session's SES_APP extension point — zero extra game wiring:
+// It uses the session's SES_APP extension point and needs no extra game wiring:
 //
 //     kcomms.comms_init(&self.comms, &self.ses)      // once, next to the session
 //     kcomms.comms_say(&self.comms, "found a torch") // anyone
 //     kcomms.comms_ping(&self.comms, MARK_LOOT, pos) // anyone
-//     kcomms.comms_system(&self.comms, "...")        // host only (flavor text —
-//                                                    // the game words its own
+//     kcomms.comms_system(&self.comms, "...")        // host only (flavor text:
+//                                                    // the game writes its own
 //                                                    // join/leave lines)
 //     for ev in comms_poll(...) { ... }              // repaint chat, spawn markers
 //
-// Chat lines live in a bounded log the UI repaints from (godot:ui's chat box);
-// markers are poll-once events the game turns into world visuals. Late
-// joiners see history when the host calls comms_catchup on their join event.
+// Chat lines live in a bounded log that the UI repaints from (godot:ui's chat
+// box); markers are poll-once events the game turns into world visuals. Late
+// joiners see the history when the host calls comms_catchup on their join event.
 
 import knet "godot:kit/net"
 import ksess "godot:kit/session"
@@ -79,10 +76,9 @@ Comms :: struct {
 
 // ---- wire (the payload inside the relay's envelope) ---------------------------
 //
-// Two kinds, not four: the relay's [RELAY_UP|RELAY_CAST][author] envelope
-// carries the direction and the speaker, so the old say/line and mark/marked
-// pairs — the same message twice, once unstamped and once stamped — collapse
-// into one each.
+// Two kinds: the relay's [RELAY_UP|RELAY_CAST][author] envelope carries the
+// direction and the speaker, so a message needs no separate unstamped and
+// stamped forms.
 
 @(private)
 CO_SAY :: u8(0) // [text string]
@@ -90,11 +86,11 @@ CO_SAY :: u8(0) // [text string]
 CO_MARK :: u8(1) // [kind u8][x f32][y f32][z f32]
 
 // Bind to a session (host or client, before or after it starts). The comms
-// must outlive the session's traffic — destroy it before the session.
+// must outlive the session's traffic, so destroy it before the session.
 comms_init :: proc(c: ^Comms, ses: ^ksess.Session, tag := COMMS_TAG) {
     c.ses = ses
-    // echo = true: your own line lands in YOUR log the same way it lands in
-    // everyone else's — through the host's broadcast, in the host's order.
+    // echo = true: your own line lands in your log the same way it lands in
+    // everyone else's, through the host's broadcast, in the host's order.
     ksess.relay_route(&c.relay, ses, tag, c, comms_deliver, echo = true)
 }
 
@@ -110,8 +106,8 @@ comms_destroy :: proc(c: ^Comms) {
     c^ = {}
 }
 
-// Clip to `max_bytes` WITHOUT splitting a UTF-8 rune (back off continuation
-// bytes). Never empties a non-empty string at sane budgets.
+// Clip to `max_bytes` without splitting a UTF-8 rune (back off continuation
+// bytes). Never empties a non-empty string at sensible budgets.
 @(private = "file")
 clip :: proc(text: string, max_bytes: int) -> string {
     if len(text) <= max_bytes {
@@ -127,9 +123,9 @@ clip :: proc(text: string, max_bytes: int) -> string {
     return text[:n]
 }
 
-// Say something. Role-free at the call site AND in here: the host's own line
-// broadcasts and lands locally, a client's goes up and comes back with the
-// broadcast — one set of bytes, the relay picks the arm.
+// Say something. Role-free at the call site and in here: the host's own line
+// broadcasts and lands locally, and a client's goes up and comes back with the
+// broadcast. It is one set of bytes, and the relay picks the path.
 comms_say :: proc(c: ^Comms, text: string) {
     said := clip(text, MAX_SAY)
 
@@ -143,8 +139,8 @@ comms_say :: proc(c: ^Comms, text: string) {
     ksess.relay_flush(&c.relay)
 }
 
-// A system line: host-authored flavor text with no speaker ("bob joined the
-// cave", "the door opened"). The GAME words these — comms just ships them.
+// A system line: host-authored text with no speaker ("bob joined the cave",
+// "the door opened"). The game writes their text; comms only sends them.
 comms_system :: proc(c: ^Comms, text: string) {
     assert(c.ses.is_host, "system lines come from the authority")
     w := ksess.relay_begin_as(&c.relay, SYSTEM_LINE)
@@ -164,11 +160,11 @@ comms_ping :: proc(c: ^Comms, kind: u8, pos: [3]f32) {
     ksess.relay_flush(&c.relay)
 }
 
-// The whole drop-in ritual, in the one order that works: replay the log to
-// the joiner FIRST (skipped on rejoin — they may still hold this run's log),
-// THEN mint the join line, so the replay cannot duplicate the line it is
-// about to receive from the broadcast. The GAME words the line ("" = say
-// nothing). Call from Ev_Player_Joined and stop thinking about ordering.
+// The complete drop-in sequence, in the one order that works: replay the log to
+// the joiner first (skipped on rejoin, since they may still hold this run's
+// log), then create the join line, so the replay cannot duplicate the line the
+// joiner is about to receive from the broadcast. The game supplies the line (""
+// = say nothing). Call from Ev_Player_Joined; no other ordering is needed.
 comms_welcome :: proc(c: ^Comms, player: knet.Player_Id, rejoin: bool, line: string) {
     assert(c.ses.is_host)
 
@@ -181,9 +177,9 @@ comms_welcome :: proc(c: ^Comms, player: knet.Player_Id, rejoin: bool, line: str
     }
 }
 
-// Host: replay the whole log to one player — call on Ev_Player_Joined so a
+// Host: replay the whole log to one player. Call on Ev_Player_Joined so a
 // drop-in joiner sees what they missed. Skip it when `rejoin` is true if the
-// player might still hold this run's log (same-session reconnect duplicates).
+// player might still hold this run's log (a same-session reconnect would duplicate lines).
 comms_catchup :: proc(c: ^Comms, player: knet.Player_Id) {
     assert(c.ses.is_host)
     p, ok := ksess.session_player(c.ses, player)
@@ -193,9 +189,9 @@ comms_catchup :: proc(c: ^Comms, player: knet.Player_Id) {
     }
 
     for line in c.log {
-        // Each line re-cast under its ORIGINAL speaker, addressed to the one
-        // joiner: an addressed cast never echoes, so replaying history can't
-        // re-file it into the host's own log.
+        // Each line is re-cast under its original speaker, addressed to the one
+        // joiner: an addressed cast never echoes, so replaying history cannot
+        // add it to the host's own log again.
         w := ksess.relay_begin_as(&c.relay, line.player)
         knet.write_u8(w, CO_SAY)
         knet.write_string(w, line.text)
@@ -241,10 +237,10 @@ deliver_line :: proc(c: ^Comms, player: knet.Player_Id, text: string) {
     ksess.appq_push(&c.events, Event(Ev_Line{player = player, text = owned}))
 }
 
-// The whole receive half, both roles, one switch: the relay already resolved
-// `author` (the host's stamp on a client's word, or the host's own name), and
-// already dropped the spoofs. This proc only FILES — the game drains with
-// comms_poll on its own stack.
+// The whole receive side, for both roles: the relay already resolved `author`
+// (the host's stamp on a client's message, or the host's own name) and already
+// dropped spoofed messages. This proc only files them; the game drains them
+// with comms_poll.
 @(private = "file")
 comms_deliver :: proc(user: rawptr, author: knet.Player_Id, r: ^knet.Reader) {
     c := cast(^Comms)user

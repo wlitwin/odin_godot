@@ -1,12 +1,12 @@
 package kit_netgd
 
-// The SESSION transport binding — the ~50 lines every game used to write by
-// hand: the Send_Proc adapter (kind byte + channel pick), the packet route,
-// the engine's connection signals, and the client's join handshake. Godot
-// signals must land on @(gd_method)s of a script, and those four forwards
-// are GENERATED now — a kboot.Boot field on the game's struct declares them
-// (hand-written same-name methods win, name by name). This file owns
-// everything behind them:
+// The session transport binding: the roughly 50 lines every game would
+// otherwise write by hand. They are the Send_Proc adapter (kind byte and
+// channel choice), the packet route, the engine's connection signals, and the
+// client's join handshake. Godot signals must land on @(gd_method)s of a
+// script, and those four forwards are generated: a kboot.Boot field on the
+// game's struct declares them (hand-written methods with the same name take
+// precedence, name by name). This file owns everything behind them:
 //
 //     wire: netgd.Session_Wire   // a field on the game's script struct
 //
@@ -23,9 +23,9 @@ package kit_netgd
 //     // process():
 //     netgd.wire_pump(&self.wire, now)
 //
-// The disconnect signals are NOT optional plumbing: without them an alt-F4'd
-// client haunts the roster forever and a failed join hangs on "Joining..." —
-// which is exactly why the forwards now exist by construction.
+// The disconnect signals are required: without them a client that quits
+// abruptly stays in the roster forever and a failed join hangs on "Joining...".
+// That is why the forwards are generated.
 
 import gd "godot:godot"
 import "godot:gdext"
@@ -78,10 +78,10 @@ Wire_Sender :: struct {
     last_due: f64,
 }
 
-// One session's transport binding. Lives in the game's script struct (no
-// package globals); `latency`/`jitter`/`loss` are the built-in acid-test
-// shim — see wire_set_latency. `gauge` tallies every framed byte by session
-// message kind — see wire_traffic.
+// One session's transport binding. It lives in the game's script struct (no
+// package globals); `latency`, `jitter` and `loss` are the built-in link
+// simulation (see wire_set_latency). `gauge` tallies every framed byte by
+// session message kind (see wire_traffic).
 Session_Wire :: struct {
     owned:                                              bool,
     config:                                             Wire_Config,
@@ -90,22 +90,22 @@ Session_Wire :: struct {
     app_in_acc, app_out_acc, app_in_rate, app_out_rate: [ksess.MAX_APP_TAGS + 1]int,
     node:                                               gd.Node,
     ses:                                                ^ksess.Session,
-    transport:                                          ^Transport, // which control plane opened this wire (nil = the raw path; reads as ENet — see transport_of)
-    installed_peer_id:                                  u64, // identity of the peer installed by a synchronous transport door; 0 = borrowed/async
+    transport:                                          ^Transport, // which transport opened this wire (nil = opened directly; reads as ENet, see transport_of)
+    installed_peer_id:                                  u64, // identity of the peer installed by a synchronous transport open; 0 = borrowed or asynchronous
     installed_mp:                                       gd.Multiplayer_Api, // owned reference to that peer's exact MultiplayerAPI
     signals:                                            Wire_Signals,
     kind:                                               u8, // the game's one message byte for session traffic
     latency:                                            f64, // injected one-way receive delay, seconds (0 = off)
     jitter:                                             f64, // extra per-packet delay, uniform [0, jitter) seconds
-    loss:                                               f64, // simulated loss fraction [0,1) — streams drop, reliable pays a retransmit delay
-    burst:                                              f64, // mean lost-run length in packets (<=1 = independent losses; >1 = Gilbert-Elliott clustering at the same AVERAGE loss — real WiFi loses in bursts, and bursts are crueler than the coin flip)
-    bandwidth:                                          int, // downlink cap in bytes/s (0 = infinite): ONE shared pipe for all senders; sustained overflow QUEUES behind it, so delay grows under load — bufferbloat, the failure real narrow links actually have
-    rng:                                                u64, // the shim's xorshift state (seeded on first use)
+    loss:                                               f64, // simulated loss fraction [0,1): streams drop, reliable traffic pays a retransmit delay
+    burst:                                              f64, // mean lost-run length in packets (<=1 = independent losses; >1 = Gilbert-Elliott clustering at the same average loss: real WiFi loses packets in bursts, and bursts are harder on a game than independent drops)
+    bandwidth:                                          int, // downlink cap in bytes/s (0 = infinite): one shared pipe for all senders; sustained overflow queues behind it, so delay grows under load (bufferbloat, which is what real narrow links do)
+    rng:                                                u64, // the link simulation's xorshift state (seeded on first use)
     pipe_free:                                          f64, // when the modeled downlink finishes its current queue
     lossy:                                              map[ksess.Peer_Id]bool, // Gilbert-Elliott per-sender state (true = inside a loss burst)
-    last_due:                                           map[ksess.Peer_Id]f64, // per-peer monotone due clamp: jitter varies delay, never reorders
+    last_due:                                           map[ksess.Peer_Id]f64, // per-peer monotone due time: jitter varies delay but never reorders
     delayed:                                            [dynamic]Wire_Delayed,
-    dropping:                                           [dynamic]Wire_Drop, // sockets scheduled to close (kicks)
+    dropping:                                           [dynamic]Wire_Drop, // sockets scheduled to close (kicked peers)
     gauge:                                              Wire_Gauge,
 }
 
@@ -302,24 +302,24 @@ WIRE_SIGNAL_NAMES :: [5]cstring {
 // ---- the wire gauge: bytes by message kind, windowed per second -----------
 //
 // Every framed byte this wire sends or receives, tallied by the session
-// message kind riding it (SES_STATE, SES_STREAM, SES_APP, ...), with SES_APP
-// split by its tag byte (the sim lane, comms, and game messages each wear
+// message kind carrying it (SES_STATE, SES_STREAM, SES_APP, ...), with SES_APP
+// split by its tag byte (the simulation lane, comms, and game messages each use
 // one). Rates roll once per second in wire_pump; read them raw, or let
-// wire_traffic format the netgraph line. Cost: a few adds per packet.
+// wire_traffic format the netgraph line. Cost: a few additions per packet.
 
-// This package's wire revision — the FRAME formats only (the leading kind
-// byte's stream-channel bit, the successor announcement record). Registered into
-// the session's fingerprint salt at load; a frame change bumps THIS
-// constant, in the same commit.
+// This package's wire revision: the frame formats only (the stream-channel bit
+// in the leading kind byte, and the successor announcement record). It is
+// registered into the session's fingerprint salt at load; a frame change bumps
+// this constant.
 WIRE_REV :: u64(3) // 1: the framed wire · 2: the frame byte carries the stream-channel bit · 3: the successor announcement is a typed rendezvous record
 
 @(init, private = "file")
 wire_load_init :: proc "contextless" () {
     ksess.session_register_wire_rev(WIRE_REV, 24)
 
-    // The gauge labels come from the session's own table — id and name live
-    // beside each other there; this copy exists because the constants are
-    // rightly package-private. "other" is the overflow bucket, ours alone.
+    // The gauge labels come from the session's own table, where id and name are
+    // kept side by side; this copy exists because the constants are
+    // package-private. "other" is the overflow bucket, used only here.
     for s, i in ksess.SES_KIND_NAMES {
         WIRE_KIND_NAMES[i] = s
     }
@@ -327,10 +327,10 @@ wire_load_init :: proc "contextless" () {
     WIRE_KIND_NAMES[WIRE_KINDS - 1] = "other"
 }
 
-// The gauge's table size DERIVES from the session's kind count (the one
-// number a new SES_* bumps, beside its constant) + one dedicated overflow
-// bucket ("other") — a kind from a future build lands THERE, never aliased
-// onto a real kind's row.
+// The gauge's table size is derived from the session's kind count (the one
+// number a new SES_* constant bumps, beside its definition) plus one dedicated
+// overflow bucket ("other"). A kind from a newer build lands there and is
+// never counted as a real kind's row.
 WIRE_KINDS :: ksess.SES_KIND_COUNT + 1
 
 Wire_Gauge :: struct {
@@ -517,8 +517,8 @@ wire_attach :: proc(wire: ^Session_Wire, node: gd.Node, ses: ^ksess.Session, kin
         gd.scene_multiplayer_set_server_relay_enabled(cast(gd.Scene_Multiplayer)mp, false)
     }
 
-    // WEB: core:time is stuck inside the wasm module — every knet pacer and
-    // ticker freezes on it. Swap the toolkit clock for the engine's before
+    // Web: core:time does not advance inside the wasm module, which would freeze
+    // every Kit pacer and ticker. Swap the toolkit clock for the engine's before
     // anything reads it (native keeps the core:time path untouched).
     when ODIN_ARCH == .wasm32 || ODIN_ARCH == .wasm64p32 {
         knet.set_clock(web_clock)
@@ -537,18 +537,17 @@ when ODIN_ARCH == .wasm32 || ODIN_ARCH == .wasm64p32 {
     }
 }
 
-// The teardown twin of wire_attach — for the ONE flow that keeps a process
-// alive across a transport's whole life: a game returning to menu, then
-// re-hosting/re-joining in the same run (kboot.boot_detach's wire slice). It
-// frees everything the wire OWNS: the gauge's per-tag windows, the bad-link
-// shim's per-peer state and its still-queued receive copies, and the pending-
-// kick queue; then closes the transport opened through this wire's doors.
-// A raw wire_attach borrows its engine peer and does not close it. Safe on a
-// half-attached OR already-zeroed wire: deleting nil containers is a no-op.
-// It does NOT
-// unregister the session's transport — the session pointer is the game's, and
-// a re-host re-runs wire_attach (which re-registers) — it just returns the
-// wire to its zero value.
+// The teardown counterpart of wire_attach, for the flow that keeps a process
+// alive across a transport's whole life: a game returning to the menu, then
+// hosting or joining again in the same run (the wire part of kboot.boot_detach).
+// It frees everything the wire owns: the gauge's per-tag windows, the link
+// simulation's per-peer state and its still-queued receive copies, and the
+// pending-kick queue; then it closes the transport opened through this wire.
+// A wire attached directly with wire_attach borrows its engine peer and does
+// not close it. It is safe on a half-attached or already-zeroed wire: deleting
+// nil containers is a no-op. It does not unregister the session's transport
+// (the session pointer is the game's, and hosting again runs wire_attach,
+// which registers it again); it only returns the wire to its zero value.
 wire_detach :: proc(wire: ^Session_Wire) -> Wire_Error {
     if e := wire_access(wire, bg.READ); e != .Ok {
         return e
@@ -564,7 +563,7 @@ wire_detach :: proc(wire: ^Session_Wire) -> Wire_Error {
 
     wire_unlisten(wire)
 
-    // The bad-link shim's still-queued receives each own a copied byte slice.
+    // The link simulation's still-queued receives each own a copied byte slice.
     for d in wire.delayed {
         delete(d.data)
     }
@@ -574,7 +573,7 @@ wire_detach :: proc(wire: ^Session_Wire) -> Wire_Error {
     delete(wire.lossy)
     delete(wire.last_due)
     // The gauge's SES_APP-by-tag windows (the fixed [WIRE_KINDS] arrays are
-    // inline — nothing to free there).
+    // inline, so there is nothing to free there).
     delete(wire.gauge.app_in_acc)
     delete(wire.gauge.app_out_acc)
     delete(wire.gauge.app_in_rate)
@@ -618,22 +617,22 @@ wire_detach :: proc(wire: ^Session_Wire) -> Wire_Error {
     return .Ok
 }
 
-// The frame byte's high bit marks a STREAM-channel packet — the sender is
-// the only one who knows the channel, and the receive-side shim needs it to
-// be honest (streams drop under loss and never queue behind reliable
-// traffic; reliable must arrive, in order). Godot's peer_packet signal
-// erases the channel, so the frame carries it. Wire-format change:
-// ksess.PROTOCOL_REV covers it (a skewed peer is refused at the door).
+// The frame byte's high bit marks a stream-channel packet. The sender is the
+// only one who knows the channel, and the receive-side link simulation needs it
+// to be accurate (streams drop under loss and never queue behind reliable
+// traffic; reliable packets must arrive, in order). Godot's peer_packet signal
+// does not report the channel, so the frame carries it. This is a wire-format
+// change: ksess.PROTOCOL_REV covers it (a mismatched peer is refused at join).
 @(private = "file")
 WIRE_STREAM_BIT :: u8(0x80)
 
-// Kit peer → engine peer, the sentinel boundary: kit's BROADCAST_PEER (-1)
-// becomes the engine's broadcast id (0). NEVER cast a ksess.Peer_Id to int
-// yourself — a raw -1 reaches the engine as "all except peer 1", which
-// silently excludes the SERVER from every broadcast. Hand-rolled Send_Procs
-// (the raw-layer path) route through this; ok=false means NO_PEER — a
-// disconnected seat's peer reached the transport, drop the send (the old
-// 0-aliasing turned exactly that mistake into an accidental broadcast).
+// Kit peer to engine peer, with care at the sentinel values: Kit's BROADCAST_PEER
+// (-1) becomes the engine's broadcast id (0). Never cast a ksess.Peer_Id to int
+// yourself: a raw -1 reaches the engine as "all except peer 1", which
+// silently excludes the server from every broadcast. Hand-written Send_Procs
+// (the direct path) go through this; ok=false means NO_PEER: a
+// disconnected seat's peer reached the transport, so drop the send (treating it
+// as 0 would turn that mistake into an accidental broadcast).
 wire_engine_peer :: proc(to_peer: ksess.Peer_Id) -> (engine_peer: int, ok: bool) {
     if to_peer == ksess.NO_PEER {
         return 0, false
@@ -855,7 +854,7 @@ wire_unlisten :: proc "contextless" (wire: ^Session_Wire) {
 
 // Route one received packet: strip the kind byte (other kinds are not ours —
 // the game routes those itself before calling this) and hand the rest to the
-// session; with a latency shim active, buffer instead and wire_pump delivers.
+// session; with link simulation active, buffer instead and wire_pump delivers.
 wire_receive :: proc(wire: ^Session_Wire, id: gd.Int, packet: gd.Packed_Byte_Array) {
     packet := packet
     _ = wire_receive_bytes(wire, ksess.Peer_Id(id), pba_view(&packet), knet.now_s())
@@ -1030,10 +1029,10 @@ wire_receive_legacy :: proc(wire: ^Session_Wire, id: gd.Int, view: []u8) {
         from := ksess.Peer_Id(id)
         delay := wire.latency + wire.jitter * wire_rand01(wire)
 
-        // The narrow pipe: ONE downlink shared by every sender. A packet
+        // The narrow pipe: one downlink shared by every sender. A packet
         // transmits at the cap; sustained overflow queues behind the pipe and
-        // the queue IS the delay — bufferbloat, what a real constrained link
-        // does long before it drops anything.
+        // the queue is the delay (bufferbloat, which is what a real constrained
+        // link does long before it drops anything).
         if wire.bandwidth > 0 {
             now := knet.now_s()
             start := max(now, wire.pipe_free)
@@ -1045,8 +1044,8 @@ wire_receive_legacy :: proc(wire: ^Session_Wire, id: gd.Int, view: []u8) {
 
         if wire.loss > 0 {
             if wire.burst > 1 {
-                // Gilbert-Elliott: two states per SENDER — long clean runs, then
-                // a burst that eats ~`burst` consecutive packets, at the same
+                // Gilbert-Elliott: two states per sender: long clean runs, then
+                // a burst that drops about `burst` consecutive packets, at the same
                 // average rate the uniform roll would give. Transition math:
                 // leave the bad state with p=1/burst (mean run = burst packets),
                 // enter it so the stationary bad share equals `loss`.
@@ -1070,14 +1069,14 @@ wire_receive_legacy :: proc(wire: ^Session_Wire, id: gd.Int, view: []u8) {
         }
 
         if lost {
-            // Channel-honest loss: an unreliable-channel packet (owner streams,
-            // the sim lane's input windows and snapshots) simply VANISHES —
-            // redundancy and last-value semantics absorb it, which is the real
-            // behavior. Reliable traffic MUST arrive (the whole stack assumes
+            // Loss by channel: an unreliable-channel packet (owner streams,
+            // the simulation lane's input windows and snapshots) simply vanishes;
+            // redundancy and last-value semantics absorb it, as on a real link.
+            // Reliable traffic must arrive (the whole stack assumes
             // ordered-reliable delivery), so its "loss" is what loss really
-            // costs that channel: a retransmit's worth of extra delay — and a
-            // BURST on reliable stacks those delays through the FIFO clamp,
-            // which is the convoy a real burst builds.
+            // costs that channel: an extra delay worth one retransmit. A burst
+            // on reliable traffic stacks those delays through the FIFO clamp,
+            // which is the pile-up a real burst causes.
             if streamed {
                 return
             }
@@ -1087,15 +1086,15 @@ wire_receive_legacy :: proc(wire: ^Session_Wire, id: gd.Int, view: []u8) {
 
         due := knet.now_s() + delay
 
-        // Jitter varies delay but the RELIABLE channel never reorders: its
-        // packets stay FIFO per sender (the shim sits above ENet, whose
-        // ordered channel already sequenced them — handing them over shuffled
-        // would break contracts no real network can break at this layer).
-        // STREAM packets skip the clamp both ways: they neither queue behind
+        // Jitter varies delay but the reliable channel never reorders: its
+        // packets stay FIFO per sender (the simulation sits above ENet, whose
+        // ordered channel already sequenced them; handing them over shuffled
+        // would break guarantees no real network can break at this layer).
+        // Stream packets skip the clamp both ways: they neither queue behind
         // a delayed reliable packet (real streams bypass that queue) nor hold
-        // reliable traffic back — and if jitter lands two of them out of
-        // order, the stamps and acks above already shrug that off, exactly as
-        // they do on a real link.
+        // reliable traffic back. If jitter lands two of them out of
+        // order, the stamps and acknowledgements above already handle that,
+        // as they do on a real link.
         if !streamed {
             if prev, seen := wire.last_due[from]; seen && due < prev {
                 due = prev
@@ -1116,8 +1115,8 @@ wire_receive_legacy :: proc(wire: ^Session_Wire, id: gd.Int, view: []u8) {
     ksess.session_handle_packet(wire.ses, ksess.Peer_Id(id), &r, channel)
 }
 
-// The shim's own dice — xorshift64*, seeded from the clock on first use. A
-// shim wants believable variety, not statistics; this is plenty.
+// The link simulation's random numbers: xorshift64*, seeded from the clock on
+// first use. It needs believable variety, not statistics; this is plenty.
 @(private = "file")
 wire_rand01 :: proc(wire: ^Session_Wire) -> f64 {
     if wire.rng == 0 {
@@ -1132,10 +1131,10 @@ wire_rand01 :: proc(wire: ^Session_Wire) -> f64 {
     return f64(x >> 11) / f64(1 << 53)
 }
 
-// Per-frame: deliver latency-shimmed packets whose time has come, and close
-// any sockets a kick scheduled. (Without a shim or a pending kick this is a
-// no-op — still call it; the shim is how you acid-test YOUR game's feel
-// under real round trips: netgd.wire_set_latency(&wire, 120).)
+// Per frame: deliver delayed packets whose time has come, and close any
+// sockets a kick scheduled. (With no link simulation or pending kick this does
+// nothing, but still call it: the link simulation is how you test your game's
+// feel under real round trips: netgd.wire_set_latency(&wire, 120).)
 wire_pump :: proc(wire: ^Session_Wire, now: f64) {
     if wire_access(wire, bg.EXECUTE) != .Ok {
         return
@@ -1149,7 +1148,7 @@ wire_pump :: proc(wire: ^Session_Wire, now: f64) {
 
     wire_gauge_roll(wire, now)
 
-    // Deliver in ARRIVAL order, not due order: with jitter the dues aren't
+    // Deliver in arrival order, not due order: with jitter the due times are not
     // globally sorted, but each sender's are monotone (the receive clamp), so
     // an in-order scan keeps every peer's packets FIFO.
     for i := 0; i < len(wire.delayed); {
@@ -1181,13 +1180,14 @@ wire_pump :: proc(wire: ^Session_Wire, now: f64) {
     }
 }
 
-// Schedule a kicked peer's socket to close shortly — the second half of a
-// kick (session_kick unseats and returns the seat; this severs it). DEFERRED
-// on purpose: an immediate ENet disconnect races its own outgoing queue and
-// the SES_KICKED the session just sent is discarded — the kicked player then
-// sees a mystery host-crash instead of the truth. The delay lets the
-// reliable queue flush and ack; the session already ignores the unseated
-// peer, so nothing it sends in the gap matters.
+// Schedule a kicked peer's socket to close shortly: the second half of a
+// kick (session_kick unseats the player and returns the seat; this closes the
+// connection). It is deferred on purpose: an immediate ENet disconnect races
+// its own outgoing queue and discards the SES_KICKED the session just sent, so
+// the kicked player would see an unexplained host crash instead of the real
+// reason. The delay lets the reliable queue flush and be acknowledged; the
+// session already ignores the unseated peer, so nothing it sends in the gap
+// matters.
 wire_drop :: proc(wire: ^Session_Wire, peer: ksess.Peer_Id, after := 0.75) {
     if wire_access(wire, bg.EXECUTE) != .Ok {
         return
@@ -1258,24 +1258,25 @@ wire_peer_left :: proc(wire: ^Session_Wire, peer: ksess.Peer_Id) -> Wire_Error {
 }
 
 // Inject one-way receive latency (milliseconds; 0 disables), plus optional
-// JITTER (extra uniform [0, jitter_ms) per packet — delays vary, order is
-// preserved) and LOSS (percent, decimals allowed: stream batches drop
-// outright — last-value semantics absorb it — while reliable traffic pays a
-// retransmit's worth of extra delay, because this layer may never break
-// ordered-reliable delivery). Kit's own integration tests run at 120ms so
-// predictions are proven to bite instantly while confirms measurably ride the
-// slow wire; jitter and loss are how you prove your game FEELS right on a bad
-// link, not just a slow one. Test your game the same way — kit/boot reads
-// <ENV>_LATENCY / <ENV>_JITTER / <ENV>_LOSS for you (launch.link).
-// `burst` clusters the loss: the mean lost-RUN length in packets, at the same
-// average rate — 1 (the default) keeps independent per-packet losses; 4 means
-// losses arrive as ~4-packet bursts with long clean stretches between, the
-// shape real WiFi and cellular actually produce. Bursts are crueler than the
-// coin flip at the same percentage: a redundant-input window survives
-// scattered drops and dies whole inside one burst — test against them.
-// `bandwidth_bps` caps the modeled downlink in BYTES/s (0 = infinite), one
-// shared pipe for all senders; past it, packets queue and delay GROWS
-// (bufferbloat), which is what a narrow link really does before it drops.
+// jitter (extra uniform [0, jitter_ms) per packet: delays vary, order is
+// preserved) and loss (percent, decimals allowed: stream batches drop
+// outright, since last-value semantics absorb it, while reliable traffic pays
+// an extra delay worth one retransmit, because this layer may never break
+// ordered-reliable delivery). Kit's own integration tests run at 120 ms so
+// predictions are shown to take effect immediately while confirmations
+// measurably ride the slow link; jitter and loss are how you check that your
+// game feels right on a bad link, not just a slow one. Test your game the same
+// way: kit/boot reads <ENV>_LATENCY / <ENV>_JITTER / <ENV>_LOSS for you
+// (launch.link).
+// `burst` clusters the loss: the mean lost-run length in packets, at the same
+// average rate. 1 (the default) keeps independent per-packet losses; 4 means
+// losses arrive as bursts of about 4 packets with long clean stretches between,
+// the shape real WiFi and cellular links produce. Bursts are harder on a game
+// than independent drops at the same percentage: a redundant-input window
+// survives scattered drops and is lost whole inside one burst, so test against them.
+// `bandwidth_bps` caps the modeled downlink in bytes/s (0 = infinite), one
+// shared pipe for all senders; past it, packets queue and delay grows
+// (bufferbloat), which is what a narrow link does before it drops anything.
 wire_set_latency :: proc(
     wire: ^Session_Wire,
     ms: int,
@@ -1296,14 +1297,14 @@ wire_set_latency :: proc(
 }
 
 // Short display names per SES kind, for wire_traffic (indexes match the
-// SES_* ids; unknown/overflow reads "other").
+// SES_* ids; unknown or overflow reads "other").
 @(private = "file")
-// Filled at load from the session's own SES_KIND_NAMES (id and label live in
-// one file over there) + our overflow bucket — see wire_load_init.
+// Filled at load from the session's own SES_KIND_NAMES (id and label are kept
+// in one file there) plus our overflow bucket; see wire_load_init.
 WIRE_KIND_NAMES: [WIRE_KINDS]string
 
 // The netgraph's traffic line: total in/out bytes per second with the top
-// contributors named — `rx 3.2k state 2.1 stream 0.8 · tx 0.4k cmd 0.3`.
+// contributors named: `rx 3.2k state 2.1 stream 0.8 · tx 0.4k cmd 0.3`.
 // SES_APP splits by tag (`app16 1.2` = the sim lane's tag riding it). Rates
 // are the last completed one-second window; "" until the first window rolls.
 wire_traffic :: proc(wire: ^Session_Wire, allocator := context.temp_allocator) -> string {
@@ -1386,20 +1387,20 @@ wire_traffic :: proc(wire: ^Session_Wire, allocator := context.temp_allocator) -
     return strings.to_string(b)
 }
 
-// The LINK's own truth: smoothed round trip, its variance (the honest
-// jitter), and packet loss percent — the TRANSPORT's view, independent of
-// anything the session measures. Answered by whichever transport opened this
-// wire (transport.odin's `link` slot); ok=false when that transport has no
-// per-peer statistics story, on an unknown peer, or asked about yourself (a
-// host has no link to itself; ask per client peer there, or just fill the
-// graph on clients). Today ENet is the one transport that answers.
+// The link's own measurements: smoothed round trip, its variance (the honest
+// jitter), and packet loss percent. This is the transport's view, independent
+// of anything the session measures. It is answered by whichever transport
+// opened this wire (the `link` slot in transport.odin); ok=false when that
+// transport provides no per-peer statistics, on an unknown peer, or when asked
+// about yourself (a host has no link to itself; ask per client peer there, or
+// just fill the graph on clients). Today ENet is the one transport that answers.
 wire_link_quality :: proc(wire: ^Session_Wire, peer: ksess.Peer_Id) -> (rtt_ms, jitter_ms, loss_pct: f64, ok: bool) {
     return transport_link(wire, peer)
 }
 
-// ENet's answer to it — the record's `link` slot for ENET (the class check is
-// what makes the raw path safe: a wire that never named a transport reads as
-// ENet, and a non-ENet peer answers ok=false here rather than lying).
+// ENet's answer to it: the record's `link` slot for ENET (the class check is
+// what makes the direct path safe: a wire that never named a transport reads as
+// ENet, and a non-ENet peer answers ok=false here instead of reporting wrong values).
 @(private)
 enet_peer_stats :: proc(node: gd.Node, peer: ksess.Peer_Id) -> (rtt_ms, jitter_ms, loss_pct: f64, ok: bool) {
     mp := gd.node_get_multiplayer(node)
@@ -1438,12 +1439,13 @@ enet_peer_stats :: proc(node: gd.Node, peer: ksess.Peer_Id) -> (rtt_ms, jitter_m
     return rtt_ms, jitter_ms, loss_pct, true
 }
 
-// A connected peer's remote address as the HOST sees it — the rendezvous
-// info for live migration over ENet (session Ev_Backup_Target -> read the
-// designated holder's address -> session_set_successor_info). Same-subnet
-// truth only: across NAT the address the host sees may not be reachable by
-// the other peers (Steam and room-code transports don't have this problem —
-// their rendezvous blobs are lobby ids). ok=false off-ENet or unknown peer.
+// A connected peer's remote address as the host sees it: the rendezvous
+// information for host migration over ENet (session Ev_Backup_Target, then read
+// the designated holder's address, then session_set_successor_info). It works
+// within one subnet only: across NAT the address the host sees may not be
+// reachable by the other peers (Steam and room-code transports do not have
+// this problem, because their rendezvous values are lobby ids or room codes).
+// ok=false off ENet or for an unknown peer.
 peer_address :: proc(
     node: gd.Node,
     peer: ksess.Peer_Id,
@@ -1495,12 +1497,13 @@ peer_address :: proc(
     return string(out), true
 }
 
-// Sever a peer's transport connection — the second half of a kick:
+// Close a peer's transport connection: the second half of a kick.
 // session_kick unseats the player and returns the seat; this closes its
-// socket so the kicked client can't keep talking (the session would ignore
-// it, but the wire shouldn't hum). GRACEFUL (force=false) on purpose: the
-// SES_KICKED message the session just queued must flush before the socket
-// dies, or the kicked player sees a mystery host-crash instead of the truth.
+// socket so the kicked client cannot keep talking (the session would ignore
+// it, but the connection should not stay open). It is graceful (force=false)
+// on purpose: the SES_KICKED message the session just queued must flush before
+// the socket closes, or the kicked player sees an unexplained host crash
+// instead of the real reason.
 drop_peer :: proc "contextless" (node: gd.Node, peer: ksess.Peer_Id) {
     mp := gd.node_get_multiplayer(node)
     defer gd.release_ref(mp)
@@ -1518,24 +1521,25 @@ drop_peer :: proc "contextless" (node: gd.Node, peer: ksess.Peer_Id) {
 
     gd.multiplayer_peer_disconnect_peer(p, gd.Int(peer), false)
 }
-// ---- the two buttons, minus the ceremony ---------------------------------------
+// ---- host and join helpers --------------------------------------------------
 //
-// Every game's Host/Join handlers repeat the same two-step: bring the
+// Every game's Host and Join handlers repeat the same two steps: bring the
 // transport up, then start the session over it. The UI around them (status
-// lines, menu hiding) stays the game's — or use kit/boot, which wraps these
-// with the stock lobby ritual.
+// lines, menu hiding) stays the game's, or use kit/boot, which wraps these
+// with the standard lobby flow.
 //
-// These four are SUGAR over transport_host / transport_join with the flavor
-// picked for you (transport.odin holds the mechanism and the per-transport
-// records). They are the names games already say, and the shortest way to
-// spell the common case; reach for the generic pair when the transport is a
-// variable — a settings menu, a fallback chain, kit/boot's doors.
+// These four are thin wrappers over transport_host / transport_join with the
+// transport chosen for you (transport.odin holds the mechanism and the
+// per-transport records). They are the names games already use, and the
+// shortest way to spell the common case; use the generic pair when the
+// transport is a variable (a settings menu, a fallback chain, kit/boot's
+// entry points).
 
-// Host on `port`. false = the transport refused (port taken) — the session
-// was NOT started; tell the player and let them try again. `token` is the
-// host's own reconnect identity (see session_host_start) — pass it so a
-// dead host can reclaim its seat from whoever resumes the run. `dedicated`
-// makes this authority a SERVER, not a player (see session_host_start).
+// Host on `port`. false = the transport refused (port taken); the session
+// was not started, so tell the player and let them try again. `token` is the
+// host's own reconnect identity (see session_host_start): pass it so a
+// lost host can reclaim its seat from whoever resumes the run. `dedicated`
+// makes this authority a server, not a player (see session_host_start).
 begin_host :: proc(
     wire: ^Session_Wire,
     port: int,
@@ -1549,22 +1553,22 @@ begin_host :: proc(
 
 // Join `addr:port` as `token`/`name`. false = the transport refused outright;
 // an unreachable host surfaces later as Ev_Join_Failed (the join timeout).
-// `spectate` joins to WATCH (a receive-only seat — see ksess.Player.spectator).
+// `spectate` joins to watch (a receive-only seat; see ksess.Player.spectator).
 begin_join :: proc(wire: ^Session_Wire, addr: string, port: int, token: u64, name: string, spectate := false) -> bool {
     return transport_join(wire, &ENET, {addr = addr, port = port}, name, token, spectate)
 }
 
-// ---- the same two buttons, WebRTC flavor -----------------------------------------------
+// ---- the same host and join helpers, WebRTC version ---------------------------
 //
-// Browser co-op pairs through a ROOM CODE brokered by a signaling server
-// instead of an address the joiner already knows — and the code is ASSIGNED
-// by the signaling server after the host connects, so it arrives async (read it back
-// with gd.webrtc_room_code once web_poll has pumped the handshake). The
+// Browser co-op pairs through a room code brokered by a signaling server
+// instead of an address the joiner already knows. The code is assigned
+// by the signaling server after the host connects, so it arrives later (read it
+// back with gd.webrtc_room_code once web_poll has pumped the handshake). The
 // session layer neither knows nor cares: once the data channel installs the
-// multiplayer peer, everything above these calls is the ENet path verbatim.
+// multiplayer peer, everything above these calls is the same as on ENet.
 
-// Host a room on the signaling server at `url` and start the session AT ONCE —
-// authoritative from the first tick; peers drop in when their channel comes
+// Host a room on the signaling server at `url` and start the session at once,
+// authoritative from the first tick; peers join as their channels come
 // up. `token` is the host's reconnect identity, exactly as in begin_host.
 begin_host_web :: proc(wire: ^Session_Wire, url: string, name: string, token: u64 = 0, room := "") -> bool {
     return transport_host(wire, &WEBRTC, {addr = url, room = room}, name, token)
@@ -1575,26 +1579,26 @@ begin_join_web :: proc(wire: ^Session_Wire, url: string, room: string, token: u6
     return transport_join(wire, &WEBRTC, {addr = url, room = room}, name, token)
 }
 
-// Pump the signaling handshake — every frame while a web session lives (the
-// data channel itself is engine-polled; this services the signaling socket).
-// WEBRTC's pump slot, so kit/boot drives it for door games without knowing
-// which transport it holds; hand-driven games on the raw path call it (or
-// transport_service) from process() themselves.
+// Pump the signaling handshake every frame while a web session lives (the
+// data channel itself is polled by the engine; this services the signaling
+// socket). It is WebRTC's pump slot, so kit/boot drives it without knowing
+// which transport it holds; hand-driven games using the transport directly
+// call it (or transport_service) from process() themselves.
 web_poll :: proc(wire: ^Session_Wire) {
     gd.webrtc_poll(wire.node)
 }
 
-// Tear a web session down COMPLETELY so a fresh begin_*_web can start clean
-// — the retry after a failed join, or a successor raising a new room.
+// Tear a web session down completely so a fresh begin_*_web can start clean:
+// the retry after a failed join, or a successor raising a new room.
 web_close :: proc(wire: ^Session_Wire) {
     gd.webrtc_close(wire.node)
 }
 
-// wire_punch — fire a few tiny UDP packets from this wire's own bound ENet
-// socket at a joiner's observed endpoint (kit/netgd code.odin's rendezvous):
-// garbage to ENet, gold to the NAT — the joiner's inbound connect then meets
-// a warm outbound mapping. ENet-transport hosts only (the code door is an
-// ENet feature; begin_host installed the peer this reaches).
+// wire_punch: send a few tiny UDP packets from this wire's own bound ENet
+// socket to a joiner's observed endpoint (kit/netgd code.odin's rendezvous).
+// ENet ignores them; the NAT counts them, so the joiner's inbound connection
+// then meets an existing outbound mapping. For ENet-transport hosts only (join
+// codes are an ENet feature; begin_host installed the peer this reaches).
 wire_punch :: proc(wire: ^Session_Wire, ip: string, port: int) {
     mp := gd.node_get_multiplayer(wire.node)
     defer gd.release_ref(mp)

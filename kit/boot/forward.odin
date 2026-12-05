@@ -1,29 +1,28 @@
 package kit_boot
 
-// THE KIT-SIDE EVENT TABLE — complete by construction.
+// The table of session events that Kit itself handles. Every event variant is
+// named in one switch.
 //
-// The GAME-facing half of session-event delivery has been complete for a
-// while: scriptgen's SESSION_EVENTS table generates the dispatch and its role
-// gates, so a game cannot half-wire a reaction it declared. The KIT's own half
-// — the forwards that exist precisely SO NO GAME EVER HAS TO REMEMBER THEM —
-// was the opposite shape: three hand-written `#partial switch`es (the lane's
-// ownership move in boot_pump, the lane's player drop right below it, the
-// succession machine in succession.odin), each enumerating the variants whose
-// consequence its author happened to be thinking about. A twenty-third session
-// event with a lane or a succession consequence compiled perfectly clean with
-// its forward simply missing, and the symptom showed up weeks later wearing a
-// disguise ("the host pops a departed seat's input buffers every tick
-// forever").
+// The game-facing half of session-event delivery is complete by construction:
+// scriptgen's SESSION_EVENTS table generates the dispatch and its role checks,
+// so a game cannot half-wire a reaction it declared. Kit's own half is the
+// set of forwards that exist so that no game has to remember them (the
+// lane's ownership move in boot_pump, the lane's player drop, the succession
+// state machine in succession.odin). If these were separate `#partial switch`
+// statements, each listing only the variants its author thought about, a new
+// session event with a lane or succession consequence would compile cleanly
+// with its forward missing, and the symptom would appear later (for example,
+// the host keeping a departed seat's input buffers every tick).
 //
-// So the enumeration is ONE switch, and it is not `#partial` — which is Odin's
-// way of saying every variant must be named or the package does not build.
-// Variants with no kit-side consequence are named too, with an empty body and
-// the one word that says WHY they are empty; that word is the review, and it
-// makes this a decision table instead of a wall of no-ops. Adding an Event
-// variant now fails to compile until somebody has decided — the same mechanism
-// SES_KIND_COUNT and the wire-rev registration already stand on.
+// So the enumeration is one switch, and it is not `#partial`, which means
+// every variant must be named or the package does not build. Variants with no
+// Kit-side consequence are named too, with an empty body and the one word that
+// says why it is empty. That word is the review, and it makes this a decision
+// table instead of a list of empty cases. Adding an Event variant fails to
+// compile until somebody has decided what it does, the same mechanism
+// SES_KIND_COUNT and the wire revision registration use.
 //
-// This is the KIT's table only. Every event still rides out of boot_pump
+// This is Kit's table only. Every event still passes out of boot_pump
 // untouched for the game's own generated dispatch; nothing here consumes an
 // event on a game's behalf, and nothing here is a place to put game logic.
 
@@ -39,13 +38,13 @@ boot_forward :: proc(b: ^Boot, ev: ksess.Event) {
     // ---- seats -------------------------------------------------------------
 
     case ksess.Ev_Seated:
-    // Every role's "I hold a seat now" — the game's `_seated` hook is the
-    // place for per-seat declares; boot's own seat-time work rides the
+    // Every role's "I hold a seat now". The game's `_seated` hook is the
+    // place for per-seat setup; boot's own seat-time work waits for the
     // client's Ev_Welcomed below (the host never had a welcome to wait for).
 
     case ksess.Ev_Welcomed:
-        boot_succ_seated(b) // seated means a host EXISTS: any reconnect window shuts
-        // The roster RODE the welcome — paint it now, not at the next change.
+        boot_succ_seated(b) // seated means a host exists: any reconnect window closes
+        // The roster arrived with the welcome: paint it now, not at the next change.
         boot_lobby_refresh(b)
         boot_score_refresh(b)
         gui.lobby_set_status(&b.ui, "Seated — waiting for the host to start")
@@ -54,17 +53,17 @@ boot_forward :: proc(b: ^Boot, ev: ksess.Event) {
         roster_changed(b)
 
         if b.album != nil && b.ses != nil && b.ses.is_host {
-            // The album's join-time catch-up: every kept payload replays to the
-            // newcomer, addressed and paced — a registered album never forgets
+            // The album's join-time catch-up: every kept payload is replayed to the
+            // newcomer, addressed and paced, so a registered album reaches
             // its late joiners.
             kxfer.album_welcome(b.album, e.id)
         }
 
     case ksess.Ev_Player_Left:
-        // The lane hears departures like it hears ownership moves — same
-        // no-game-ever-forgets rule: without the drop, the host pops the
-        // departed seat's input buffers every tick forever and their entities
-        // coast on held inputs.
+        // The lane hears departures the same way it hears ownership moves, so
+        // no game has to remember it: without the drop, the host would keep
+        // the departed seat's input buffers every tick and their entities
+        // would coast on held inputs.
         if b.lane != nil {
             ksim.lane_drop_player(b.lane, e.id)
         }
@@ -72,18 +71,18 @@ boot_forward :: proc(b: ^Boot, ev: ksess.Event) {
         roster_changed(b)
 
     case ksess.Ev_Host_Left:
-        boot_succ_lost(b) // the takeover/rejoin window opens
+        boot_succ_lost(b) // the takeover and rejoin window opens
         gui.lobby_set_status(&b.ui, "The host left — round over")
-    // The phase deliberately stays put: the SEAT outlives the socket, and
-    // succession may re-seat it — the welcome moves the phase, not the loss.
+    // The phase deliberately stays put: the seat outlives the socket, and
+    // succession may seat it again; the welcome moves the phase, not the loss.
 
     case ksess.Ev_Join_Failed:
         boot_doors_again(b, "Could not reach the host")
 
     case ksess.Ev_Join_Denied:
-        // The host said no, deliberately — so say which no. (This arm used to
-        // set a phase byte and nothing else: the human got a lobby frozen on
-        // "Joining..." with the doors still hidden, for every refusal reason.)
+        // The host said no deliberately, so say which reason. (Setting only a phase
+        // value would leave the lobby frozen on "Joining..." with the menu
+        // buttons still hidden, for every refusal reason.)
         boot_doors_again(b, deny_words(e.reason))
 
     case ksess.Ev_Kicked:
@@ -96,44 +95,44 @@ boot_forward :: proc(b: ^Boot, ev: ksess.Event) {
         boot_succ_announce(b, e.player) // host: announce this successor's address
 
     case ksess.Ev_Succession:
-        boot_succ_noted(b, e.successor) // NOTED only — mechanics wait for the event hooks
+        boot_succ_noted(b, e.successor) // only recorded here; the work waits for the event hooks
 
     case ksess.Ev_Backup_Received:
-    // STORAGE. The session already holds the blob (opaque until a resume
+    // Storage. The session already holds the blob (opaque until a resume
     // parses it); nothing on this side of the wire acts on its arrival.
 
     // ---- the world reaching this screen -------------------------------------
 
     case ksess.Ev_Spawned, ksess.Ev_Resynced, ksess.Ev_State_Applied:
         // The one fact boot_phase cannot read off the session: the world is on
-        // THIS screen. Every role lands here — a raw host's own first spawn
-        // too — which is what makes the raw path (netgd/ksess by hand) report
-        // a truthful phase without boot's doors ever having been touched. (A
-        // boot host with the generated dispatcher hears its OWN spawns at the
-        // send instead — boot_born, entities.odin — and raises this latch via
-        // world_pending at the same pump; only its Ev_Spawned skips this arm.)
+        // this screen. Every role lands here (a raw host's own first spawn
+        // too), which is what lets the direct path (netgd and ksess without boot)
+        // report a correct phase without boot's open procedures ever being used. (A
+        // boot host with the generated dispatcher hears its own spawns at the
+        // send instead (boot_born, entities.odin) and sets this flag via
+        // world_pending in the same pump; only its Ev_Spawned skips this arm.)
         b.world_seen = true
 
     case ksess.Ev_Despawned:
-    // FACTORY. The removal already ran through boot_free_entity — node
-    // freed, ledger cleared, lane_untrack forwarded there — before this
-    // event was ever queued. A second forward here would be a double free.
+    // Factory. The removal already ran through boot_free_entity (node
+    // freed, ledger cleared, lane_untrack forwarded there) before this
+    // event was queued. A second forward here would be a double free.
 
     case ksess.Ev_Owner_Changed:
-        // The lane must always hear ownership moves (predicted↔watched, whose
-        // inputs drive it, whom rewinds spare) — forwarded here so no game ever
-        // forgets the line.
+        // The lane must always hear ownership moves (predicted to watched, whose
+        // inputs drive it, whom rewinds spare); it is forwarded here so no game
+        // has to remember it.
         if b.lane != nil {
             ksim.lane_set_owner(b.lane, e.id, e.owner)
         }
 
     case ksess.Ev_Entity_Changed:
-    // GAME-FACING. Opt-in per-entity change notice (Session_Config
-    // .change_events) for games that drive presentation off it; the kit
-    // dresses nothing per entity.
+    // Game-facing. Optional per-entity change notice (Session_Config
+    // .change_events) for games that drive presentation from it; Kit
+    // sets up nothing per entity.
 
     case ksess.Ev_Blob_Changed:
-    // GAME-FACING. The blob's meaning is the game's whole and only.
+    // Game-facing. The blob's meaning belongs entirely to the game.
 
     // ---- stats, profiles, commands ------------------------------------------
 
@@ -141,50 +140,49 @@ boot_forward :: proc(b: ^Boot, ev: ksess.Event) {
         boot_score_refresh(b)
 
     case ksess.Ev_Profile_Changed:
-    // GAME-FACING. No kit widget reads profile rows — the stock scoreboard
-    // paints the STAT table (Ev_Stats_Updated, above) and the roster paints
-    // names. A kit widget that ever grows a profile column adds its repaint
-    // here, and this comment is how it will find the spot.
+    // Game-facing. No Kit widget reads profile rows: the stock scoreboard
+    // shows the stat table (Ev_Stats_Updated, above) and the roster shows
+    // names. A Kit widget that adds a profile column would add its repaint
+    // here.
 
     case ksess.Ev_Command_Executed:
-    // AUTHORITY RECEIPT. The command already ran inside the session; this
-    // is the host's word about it, for scoreboards and logs.
+    // Authority notice. The command already ran inside the session; this
+    // is the host's report of it, for scoreboards and logs.
 
     case ksess.Ev_Command_Confirmed, ksess.Ev_Command_Rejected:
-    // SIM WIRE. The lane learns every verdict on its OWN channel
-    // (lane_handle → cmd_settle, which re-runs the surviving chain and
-    // culls a refused fire's predicted spawn). Forwarding the session's
+    // Simulation wire. The lane learns every verdict on its own channel
+    // (lane_handle, then cmd_settle, which re-runs the surviving chain and
+    // removes a refused fire's predicted spawn). Forwarding the session's
     // copy would settle each verdict twice.
 
     case nil:
-    // A polled event is never nil — session_poll hands back what the queue
-    // was appended, and nothing appends the zero value. Named because the
-    // switch is exhaustive, which is the whole point of this file.
+    // A polled event is never nil: session_poll hands back what the queue
+    // was appended, and nothing appends the zero value. It is named because the
+    // switch is exhaustive, which is the point of this file.
     }
 }
 
-// The three ways a seat ends before it began — a refusal, a denial, a kick.
-// Every one of them used to write `b.phase = .Menu` and stop there, and the
-// phase had no consumers, so what the HUMAN got was a lobby stuck on
-// "Joining..." with the doors still hidden by the join door that opened them.
-// Only the join-CODE path ever put the menu back (boot_code_pulse's .Failed
-// arm) — this is that same line, owed to the other three ends and paid.
+// The three ways a seat ends before it began: a refusal, a denial, a kick.
+// Each must put the menu back with a status line. If only a phase value were set, the
+// player would see a lobby stuck on "Joining..." with the menu buttons still
+// hidden. The join-code path does the same when it fails (boot_code_pulse's
+// .Failed arm); this applies it to the other three.
 @(private)
 boot_doors_again :: proc(b: ^Boot, status: string) {
     gui.lobby_set_status(&b.ui, status)
     gui.lobby_show_menu(&b.ui, true, false)
 }
 
-// Deny_Reason in a sentence. Full, not `#partial`, for the same reason the
-// table above is: a fifth way to say no must be worded, not silently rendered
-// as the fourth.
+// Deny_Reason in a sentence. The switch is exhaustive (not `#partial`), for the same
+// reason the table above is: a new reason must be given a sentence, not
+// silently shown as another one.
 @(private = "file")
 deny_words :: proc(reason: ksess.Deny_Reason) -> string {
     switch reason {
     case .Full:
         return "The room is full"
     case .Locked:
-        return "The host closed the door"
+        return "The host locked the room"
     case .Banned:
         return "You are not welcome in this room"
     case .Version:

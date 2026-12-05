@@ -1,28 +1,29 @@
 package kit_net
 
-// wire — the byte format. A bounds-checked, little-endian, append-based Writer and
-// a cursor Reader. Deliberately boring: fixed-width fields, u16-length strings, no
-// varints (the friendslop napkin says bandwidth is not the constraint; simplicity
-// and debuggability are). All multi-byte values are little-endian on the wire —
-// every supported target (desktop + wasm32) is LE, so encode/decode is a copy.
+// wire is the byte format: a bounds-checked, little-endian, append-based Writer
+// and a cursor Reader. It is deliberately plain: fixed-width fields, u16-length
+// strings, and no variable-length integers, because bandwidth is not the
+// constraint for the games Kit targets and simplicity and debuggability are.
+// All multi-byte values are little-endian on the wire; every supported target
+// (desktop and wasm32) is little-endian, so encoding and decoding is a copy.
 //
-// ERROR MODEL: a Reader that runs past its data sets `err` and returns zero values
-// from then on; callers check `r.err` ONCE after a decode block instead of per
-// field. A malformed/truncated packet can never read out of bounds or panic —
-// remote input is untrusted by default.
+// Error model: a Reader that runs past its data sets `err` and returns zero
+// values from then on, so callers check `r.err` once after a decode block
+// instead of after each field. A malformed or truncated packet can never read
+// out of bounds or panic; remote input is untrusted.
 
 import "base:intrinsics"
 import "core:mem"
 
-// The whole codec is native-byte memcpy on the promise that every target is
-// little-endian. Promises rot; this one is pinned — a big-endian port fails
-// HERE, at compile time, instead of decoding every field as garbage.
+// The whole codec copies native bytes on the assumption that every target is
+// little-endian. The assert makes a big-endian port fail at compile time
+// instead of decoding every field wrongly.
 #assert(ODIN_ENDIAN == .Little)
 
-// Protocol-wide admission ceilings. These are deliberately below the integer
-// widths used by the framing: a u32 length is a representation, not permission
-// to make a multi-gigabyte allocation. Large application assets belong in
-// kit/xfer, whose chunks each pass through this packet/field envelope.
+// Protocol-wide size limits. They are deliberately below the integer widths
+// used by the framing: a u32 length is a representation, not permission to
+// allocate gigabytes. Large application assets belong in kit/xfer, whose
+// chunks each pass through this packet and field limit.
 MAX_PACKET_BYTES :: 1024 * 1024
 MAX_FIELD_BYTES :: 64 * 1024 - 1
 MAX_CONTAINER_BYTES :: MAX_PACKET_BYTES
@@ -41,8 +42,8 @@ writer_destroy :: proc(w: ^Writer) {
     w.buf = nil
 }
 
-// Reset for reuse without releasing capacity — the per-tick send path allocates
-// nothing in steady state.
+// Reset for reuse without releasing capacity, so the per-tick send path
+// allocates nothing in steady state.
 writer_reset :: proc(w: ^Writer) {
     clear(&w.buf)
 }
@@ -52,8 +53,8 @@ writer_bytes :: proc(w: ^Writer) -> []u8 {
 }
 
 // Overwrite a u16 at `at` (an offset a caller noted with len(w.buf) before
-// writing a count it didn't know yet) — the write-then-patch idiom for
-// [count][entries...] framing, LE like everything else on the wire.
+// writing a count it did not know yet). This is the write-then-patch idiom for
+// [count][entries...] framing, little-endian like everything else on the wire.
 writer_patch_u16 :: proc(w: ^Writer, at: int, v: u16) {
     w.buf[at] = u8(v)
     w.buf[at + 1] = u8(v >> 8)
@@ -121,8 +122,8 @@ write_player_id :: proc(w: ^Writer, v: Player_Id) {
     write_u64(w, u64(v))
 }
 
-// u16 length prefix: a single wire string is capped at 65535 bytes. Long payloads
-// (join snapshots) are chunked ABOVE this layer, not smuggled through strings.
+// u16 length prefix: a single wire string is capped at 65535 bytes. Long
+// payloads (join snapshots) are chunked above this layer, not sent as strings.
 write_string :: proc(w: ^Writer, s: string) {
     n := len(s)
     assert(n <= MAX_FIELD_BYTES, "wire string exceeds MAX_FIELD_BYTES")
@@ -155,9 +156,10 @@ reader_make :: proc(data: []u8) -> Reader {
     return Reader{data = data}
 }
 
-// Refuse an envelope before any decoder can loop, clone, or allocate from it.
-// Kept explicit rather than baked into reader_make: readers also decode bounded
-// subviews and local persistence records that are not transport packets.
+// Refuse a packet or field that exceeds the limits before any decoder can loop,
+// clone, or allocate from it. This is explicit rather than part of reader_make
+// because readers also decode bounded subviews and local persistence records
+// that are not transport packets.
 reader_admit_packet :: proc(r: ^Reader, max_bytes := MAX_PACKET_BYTES) -> bool {
     if r.err || max_bytes < 0 || r.off < 0 || r.off > len(r.data) || len(r.data) - r.off > max_bytes {
         r.err = true
@@ -235,7 +237,7 @@ read_player_id :: proc(r: ^Reader) -> Player_Id {
     return Player_Id(read_u64(r))
 }
 
-// Returns a view INTO the reader's buffer (zero-copy). Callers that keep the
+// Returns a view into the reader's buffer (no copy). Callers that keep the
 // string beyond the packet's lifetime must clone it.
 read_string_limited :: proc(r: ^Reader, max_bytes: int) -> string {
     n := int(read_u16(r))
@@ -254,12 +256,12 @@ read_string :: proc(r: ^Reader) -> string {
     return read_string_limited(r, MAX_FIELD_BYTES)
 }
 
-// Zero-copy view, same lifetime rule as read_string.
+// A view with no copy, with the same lifetime rule as read_string.
 read_bytes_limited :: proc(r: ^Reader, max_bytes: int) -> []u8 {
     n := int(read_u32(r))
 
     // n < 0: on 32-bit targets (wasm32) a hostile length wraps negative and
-    // the off+n bound fails to catch it — the slice below would panic.
+    // the off+n bound check would miss it, so the slice below would panic.
     // Malformed input must set err, never crash the reader.
     if r.err || max_bytes < 0 || n < 0 || n > max_bytes || r.off > len(r.data) || n > len(r.data) - r.off {
         r.err = true
@@ -275,10 +277,10 @@ read_bytes :: proc(r: ^Reader) -> []u8 {
     return read_bytes_limited(r, MAX_FIELD_BYTES)
 }
 
-// The undecoded tail, zero-copy — for handing a reader's remainder to
+// The undecoded tail, without copying, for handing a reader's remainder to
 // another parser whole (kit/save hands the envelope's tail to
-// session_host_resume). An accessor so no consumer reaches into data/off
-// directly; nil once exhausted or errored.
+// session_host_resume). It is an accessor so no consumer reaches into data or
+// off directly. It is nil once the reader is exhausted or has errored.
 reader_remaining :: proc(r: ^Reader) -> []u8 {
     if r.err || r.off >= len(r.data) {
         return nil
@@ -287,11 +289,10 @@ reader_remaining :: proc(r: ^Reader) -> []u8 {
     return r.data[r.off:]
 }
 
-// A bounds-checked n-byte view into the payload, zero-copy, advancing the
-// reader — the [len][bytes] tail every batch row ships. Owns the sticky-error
-// check once: every hand-rolled version of this must independently remember
-// the `r.err ||` half, and one forgot before this existed. nil on truncation
-// (r.err set), like every other read past the end.
+// A bounds-checked n-byte view into the payload, without copying, advancing
+// the reader. It is the [len][bytes] tail every batch row ends with, and it
+// owns the sticky-error check so callers cannot forget the `r.err ||` half.
+// It returns nil on truncation (r.err set), like every other read past the end.
 reader_view :: proc(r: ^Reader, n: int) -> []u8 {
     if r.err || n < 0 || r.off < 0 || r.off > len(r.data) || n > len(r.data) - r.off {
         r.err = true
@@ -304,9 +305,9 @@ reader_view :: proc(r: ^Reader, n: int) -> []u8 {
 }
 
 // Validate a counted container before entering its loop. `min_item_bytes`
-// need only be the fixed framing every row must carry; the remaining variable
-// bytes are checked by the row decoder. This turns hostile u16 counts into an
-// O(packet-size) bound and rejects impossible counts without partial mutation.
+// need only be the fixed framing every row must carry; the row decoder checks
+// the remaining variable bytes. This bounds work by packet size even for a
+// hostile u16 count, and rejects impossible counts before anything is changed.
 reader_admit_count :: proc(
     r: ^Reader,
     count, min_item_bytes: int,
@@ -336,15 +337,15 @@ reader_admit_count :: proc(
 }
 
 // ---------------------------------------------------------------------------
-// write_pod / read_pod — a whole POD value as its raw little-endian bytes. The
-// primitive under generated `gd:"backup"` codecs, and the house idiom for any
-// fixed-shape state not worth a hand-written field list (backup/save blobs).
-// T must be SELF-CONTAINED — no pointers, slices, maps, or strings — so its
-// bytes ARE its value; the `where` guard rejects a non-POD T at the call site.
-// Every supported target is little-endian, so this is a copy, symmetric with
-// the scalar codecs above. Generated network declarations add the stronger
-// canonical-ABI checks (fixed widths and no implicit padding); direct callers
-// remain responsible for those properties.
+// write_pod / read_pod: a whole plain-data value as its raw little-endian
+// bytes. This is the primitive under generated `gd:"backup"` codecs, and the
+// standard way to store any fixed-shape state not worth a hand-written field
+// list (backup and save blobs). T must be self-contained (no pointers, slices,
+// maps, or strings) so its bytes are its value; the `where` guard rejects any
+// other T at the call site. Every supported target is little-endian, so this
+// is a copy, like the scalar codecs above. Generated network declarations add
+// the stronger canonical-layout checks (fixed widths and no implicit padding);
+// direct callers remain responsible for those properties.
 write_pod :: proc(w: ^Writer, v: $T) where intrinsics.type_is_nearly_simple_compare(T) {
     v := v
     write_raw(w, &v, size_of(T))

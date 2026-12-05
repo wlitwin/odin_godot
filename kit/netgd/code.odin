@@ -1,39 +1,39 @@
 package kit_netgd
 
-// JOIN CODES for native ENet — "send your friend a four-letter code" without
-// Steam, without reading out an IP. The same signaling server the browser
-// build already uses (tests/webrtc/signal_server.mjs speaks the protocol;
-// the production server serves it at /rtc) grows a NATIVE room mode: the host
-// registers its ENet UDP port under a minted code, a joiner trades the code
-// for the host's observed endpoint, and the game connects plain ENet as if
-// the friend had typed the address. No SDP, no WebRTC — the signaling server
-// is a phonebook that answers once per join.
+// Join codes for native ENet: "send your friend a four-letter code" without
+// Steam and without reading out an IP address. It uses the same signaling
+// server as the browser build (tests/webrtc/signal_server.mjs speaks the
+// protocol; the production server serves it at /rtc), which has a native room
+// mode: the host registers its ENet UDP port under a generated code, a joiner
+// exchanges the code for the host's observed endpoint, and the game then
+// connects with plain ENet as if the friend had typed the address. There is no
+// SDP and no WebRTC; the signaling server only answers once per join.
 //
-//   // host — after begin_host(port, ...) succeeded:
+//   // host: after begin_host(port, ...) succeeded:
 //   netgd.code_host_open(&self.rdv, SIGNALING_URL, port)
-//   // joiner — instead of an address:
+//   // joiner: instead of an address:
 //   netgd.code_join_open(&self.rdv, SIGNALING_URL, "KWXP")
 //
-//   // both — every frame until it resolves:
+//   // both: every frame until it resolves:
 //   switch netgd.code_poll(&self.rdv, &self.boot.wire) {
 //   case .Ready:
-//       if !self.rdv.is_host {   // the phonebook answered: connect for real
+//       if !self.rdv.is_host {   // the signaling server answered: connect for real
 //           ip, port := netgd.code_endpoint(&self.rdv)
 //           begin_join(&self.boot.wire, ip, port, token, name)
 //       }
-//       // hosts are Ready the moment the code exists: show code_room(&rdv)
-//   case .Failed: // netgd.Code_Error in rdv.err — say WHY, then offer the browser/Steam doors
+//       // hosts are Ready as soon as the code exists: show code_room(&rdv)
+//   case .Failed: // netgd.Code_Error in rdv.err: say why, then offer the browser or Steam
 //   }
 //
-// NAT HONESTY (the part every "just works" pitch hides): this covers the
-// same-LAN pair, the port-forwarded or public host, and the common
-// port-preserving home NAT (the signaling server hands the host each joiner's observed
-// endpoint and the host PUNCHES a few UDP packets at it, so the joiner's
-// inbound connect finds a warm mapping). It does NOT cover symmetric NATs —
-// there is no TURN for raw ENet. When the connect times out, say so and
-// point at the doors that always work: the browser build (WebRTC + TURN)
-// and Steam. That trade — a copyable code that works for most, with two
-// spare doors — is the deliberate stance.
+// Network address translation (NAT) limits: this covers a pair on the same
+// LAN, a port-forwarded or public host, and the common port-preserving home
+// NAT (the signaling server hands the host each joiner's observed endpoint and
+// the host sends a few UDP packets to it, so the joiner's inbound connection
+// finds an existing NAT mapping). It does not cover symmetric NATs, because
+// there is no TURN relay for raw ENet. When the connection times out, say so
+// and point at the options that always work: the browser build (WebRTC with
+// TURN) and Steam. A copyable code that works for most players, with two
+// fallbacks, is the intended design.
 
 import gd "godot:godot"
 import "godot:gdext"
@@ -72,9 +72,10 @@ Code_Rendezvous :: struct {
     host_port: int,
 }
 
-// Host side: register the ALREADY-BOUND ENet port under a fresh code. Call
+// Host side: register the already-bound ENet port under a fresh code. Call
 // after begin_host succeeded; poll until .Ready, then show code_room to the
-// humans. `room` reserves a code when free (succession pre-arranges).
+// players. `room` reserves a code when free (host migration uses this to
+// arrange the successor's room ahead of time).
 code_host_open :: proc(cr: ^Code_Rendezvous, url: string, udp_port: int, room: string = "") -> bool {
     return _code_open(cr, url, udp_port, room, true)
 }
@@ -128,9 +129,9 @@ code_endpoint :: proc(cr: ^Code_Rendezvous) -> (ip: string, port: int) {
     return string(cr.host_ip[:cr.ip_len]), cr.host_port
 }
 
-// Pump the rendezvous. `wire` lets the HOST punch a joiner's observed
-// endpoint through its own bound ENet socket (nil skips the punch — the
-// LAN/port-forward cases never needed it).
+// Pump the rendezvous. `wire` lets the host send hole-punching packets to a
+// joiner's observed endpoint through its own bound ENet socket (nil skips
+// this; the LAN and port-forward cases never needed it).
 code_poll :: proc(cr: ^Code_Rendezvous, wire: ^Session_Wire = nil) -> Code_State {
     if !cr.active || cr.state == .Failed {
         return cr.state
@@ -143,9 +144,9 @@ code_poll :: proc(cr: ^Code_Rendezvous, wire: ^Session_Wire = nil) -> Code_State
     case .State_Connecting:
         return cr.state
     case .State_Closing, .State_Closed:
-        // A host that already minted its code keeps it — the signaling server only
-        // matters while joins are brokered... but a dead signaling server brokers no
-        // NEW joins, so surface it once the answer never came.
+        // A host that already has its code keeps it: the signaling server only
+        // matters while joins are being brokered. But a dead signaling server
+        // brokers no new joins, so report it once if the answer never came.
         if cr.state != .Ready {
             cr.state = .Failed
             cr.err = .Closed
@@ -250,9 +251,9 @@ _code_packet :: proc(cr: ^Code_Rendezvous, wire: ^Session_Wire) {
             cr.err = .Bad_Msg
         }
     case "native_peer":
-        // Host: a joiner's observed endpoint — PUNCH it so the joiner's
-        // inbound connect meets a warm NAT mapping. A few tiny packets on
-        // the wire's own bound socket; garbage to ENet, gold to the NAT.
+        // Host: a joiner's observed endpoint. Send a few tiny packets to it from
+        // the wire's own bound socket so the joiner's inbound connection meets an
+        // existing NAT mapping. ENet ignores the packets; the NAT counts them.
         if wire == nil {
             return
         }
@@ -262,7 +263,7 @@ _code_packet :: proc(cr: ^Code_Rendezvous, wire: ^Session_Wire) {
         udp := gd.webrtc_message_int(&d, "udp")
 
         if len(ip) == 0 || udp <= 0 {
-            return // joiner claimed no port: LAN/direct case, nothing to punch
+            return // joiner claimed no port: LAN/direct case, nothing to send to
         }
 
         wire_punch(wire, ip, udp)

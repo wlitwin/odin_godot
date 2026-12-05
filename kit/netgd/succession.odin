@@ -1,79 +1,79 @@
 package kit_netgd
 
-// succession — the TRANSPORT half of surviving a dead host: how survivors
-// FIND the heir. The session does the session half (backups ride to the
-// eldest client, the successor announcement names the heir,
-// session_host_resume raises the heir, tokens reclaim seats); kit/boot owns
-// the ORCHESTRATION (the state machine, the retry policy, the deferred
-// mechanics — boot/succession.odin).
-// What lives HERE is stateless per-transport mechanics:
+// succession is the transport half of surviving a lost host: how the surviving
+// players find the successor. The session does the session half (backups go to
+// the eldest client, the successor announcement names the successor,
+// session_host_resume makes the successor the host, and reconnect tokens reclaim
+// seats); kit/boot owns the orchestration (the state machine, the retry policy,
+// and the deferred steps, in boot/succession.odin). What lives here is the
+// stateless mechanics for each transport:
 //
-//   - the RENDEZVOUS record: a typed successor address ([kind u8][payload])
-//     instead of a sniffed string — one encoder, one decoder, extensible per
-//     transport (a Steam lobby id is a future kind, not a format
-//     renegotiation).
-//   - the succession verbs: compute + broadcast the rendezvous (host), raise the
-//     promised transport (heir), dial it ONCE (survivor — the retry loop is
-//     boot's).
+//   - The rendezvous record: a typed successor address ([kind u8][payload])
+//     instead of a string that callers must guess the format of. There is one
+//     encoder and one decoder, and each transport can add a kind (a Steam lobby
+//     id would be a new kind, not a format change).
+//   - The succession steps: compute and broadcast the rendezvous (host), raise the
+//     promised transport (successor), and dial it once (survivor; the retry
+//     loop belongs to boot).
 //
-// The kinds shipped today:
+// The kinds available today:
 //
-//   .Native_Addr   [addr string][port u16] — the successor's address as the
-//                  host observed it, and the port the successor WILL bind
+//   .Native_Addr   [addr string][port u16]: the successor's address as the
+//                  host observed it, and the port the successor will bind
 //                  (derived from their seat, so it never collides with the
-//                  dead host's). ENet-only: a transport with no peer-address
-//                  story cannot fill this record (succession_announce says
+//                  previous host's). ENet only: a transport with no peer-address
+//                  support cannot fill this record (succession_announce says
 //                  so, once).
-//   .Web_Room      [code string] — the signaling server honors reservations on create,
-//                  so the host MINTS tomorrow's room code today and rides it
-//                  in the rendezvous; the heir hosts UNDER the reserved code
-//                  and every survivor tries to join it — on boot's timer, because the
-//                  heir needs a breath to open the room and a browser cannot
-//                  block.
+//   .Web_Room      [code string]: the signaling server honors reservations on
+//                  create, so the host generates the next room code ahead of
+//                  time and sends it in the rendezvous. The successor hosts
+//                  under the reserved code and every survivor tries to join it,
+//                  on boot's timer, because the successor needs a moment to
+//                  open the room and a browser cannot block.
 //
-// Same-subnet truth: over raw ENet the address the host observed may not be
-// reachable across NAT (room codes and Steam lobbies don't have this problem —
-// their rendezvous blobs are ids, not addresses). Friendslop accepts this.
+// Same-subnet limit: over raw ENet the address the host observed may not be
+// reachable across NAT (room codes and Steam lobbies do not have this problem,
+// because their rendezvous values are ids, not addresses).
 
 import knet "godot:kit/net"
 import ksess "godot:kit/session"
 import "core:fmt"
 import "core:strings"
 
-// Wordable over voice, like the signaling server's own codes.
+// Easy to say aloud, like the signaling server's own codes.
 @(private = "file")
 SUCC_CODE_ALPHABET :: "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
 
-// The reconnect policy constants — the state machine that applies them lives
-// in kit/boot, but the numbers are transport truths (how long a WebRTC room
+// The reconnect policy constants. The state machine that applies them lives
+// in kit/boot, but the numbers depend on the transport (how long a WebRTC room
 // takes to open, how patient a join attempt should be), so they stay here.
-SUCC_RECONNECT_TRIES :: 12 // ~30s of attempts before the human flow takes over
+SUCC_RECONNECT_TRIES :: 12 // about 30 s of attempts before the manual flow takes over
 SUCC_RECONNECT_GAP :: 2.5
-SUCC_RECONNECT_HEADSTART :: 1.5 // the heir's breath before the first attempt
+SUCC_RECONNECT_HEADSTART :: 1.5 // the successor's head start before the first attempt
 
-// Which rendezvous flavor a successor announcement carries. A new transport
-// adds a kind and two switch arms (encode/dial) — never a string format
+// Which rendezvous kind a successor announcement carries. A new transport adds
+// a kind and two switch arms (encode and dial), never a string format
 // negotiation.
 Rendezvous_Kind :: enum u8 {
-    None        = 0, // no rendezvous / an unparseable one — the human flow is all there is
+    None        = 0, // no rendezvous, or an unparseable one: the manual flow is all there is
     Native_Addr = 1, // [addr string][port u16]
     Web_Room    = 2, // [code string]
     // A Steam peer id ([id u64]) is the reserved next kind. The Transport
-    // record now carries every handle it would need (transport.odin) — what is
-    // missing is one slot: kit/steamgd's `address`, i.e. a verified way to ask
-    // GodotSteam which steam id is behind a multiplayer peer. Fill that slot
-    // and this kind is two switch arms. NOT the lobby id, deliberately: Steam
-    // promotes its own lobby owner, which is rarely the session's backup
-    // target, and the kit keeps ONE heir story — the announcement names the heir.
+    // record carries every handle it would need (transport.odin); what is
+    // missing is one slot: kit/steamgd's `address`, a verified way to ask
+    // GodotSteam which Steam id is behind a multiplayer peer. Filling that slot
+    // makes this kind two switch arms. It is deliberately not the lobby id:
+    // Steam promotes its own lobby owner, which is rarely the session's backup
+    // target, and Kit keeps one successor story: the announcement names the successor.
 }
 
 // Which kinds a transport can announce is the transport's own answer
-// (Transport.rendezvous); kboot.boot_succ_config reads it there so a door
-// never has to be told twice.
+// (Transport.rendezvous); kboot.boot_succ_config reads it there, so a game
+// never has to state it twice.
 
-// A decoded rendezvous. String fields are VIEWS into the successor_info
-// bytes — copy them out before anything restarts the session (a raise or
-// dial frees successor_info under the slice; the boot driver clones to temp
+// A decoded rendezvous. String fields are views into the successor_info bytes.
+// Copy them out before anything restarts the session (a raise or dial frees
+// successor_info under the slice; the boot driver clones to temporary storage
 // first).
 Rendezvous :: struct {
     kind: Rendezvous_Kind,
@@ -83,17 +83,17 @@ Rendezvous :: struct {
 }
 
 Succession :: struct {
-    // configure once, before any announcement (all copied, never freed by the kit;
-    // kboot.boot_succ_config fills it for door games):
-    kind:              Rendezvous_Kind, // the flavor THIS run's announcement will carry
+    // Configure once, before any announcement (all copied, never freed by Kit;
+    // kboot.boot_succ_config fills it for games that use boot):
+    kind:              Rendezvous_Kind, // the kind this run's announcement will carry
     signal_url:        string, // .Web_Room: the signaling server's URL
-    base_port:         int, // .Native_Addr: the run's host port (the heir binds a seat-derived sibling)
+    base_port:         int, // .Native_Addr: the run's host port (the successor binds a seat-derived neighbor)
     token:             u64, // my reconnect identity (the reconnect rejoins with it)
-    name:              string, // my display name (reconnect + heir host)
+    name:              string, // my display name (reconnect and successor hosting)
 
-    // host-side ceremony state:
+    // Host-side state:
     code:              string, // host: the minted web reservation, once per run ("" = not yet)
-    warned_no_address: bool, // succession_announce said "this transport can't" once already
+    warned_no_address: bool, // succession_announce already said once that this transport cannot
 }
 
 succession_destroy :: proc(sc: ^Succession) {
@@ -102,7 +102,7 @@ succession_destroy :: proc(sc: ^Succession) {
 }
 
 // Parse a rendezvous. kind == .None (ok=false) covers both "nothing announced yet" and a
-// foreign/corrupt one — the callers treat those identically (human flow).
+// foreign or corrupt one; callers treat those identically (the manual flow).
 succession_decode :: proc(info: ksess.Successor_Info) -> (rv: Rendezvous, ok: bool) {
     if len(info.bytes) == 0 {
         return {}, false
@@ -128,20 +128,19 @@ succession_decode :: proc(info: ksess.Successor_Info) -> (rv: Rendezvous, ok: bo
     case .None:
         return {}, false
     case:
-        return {}, false // a kind from the future: this build can't dial it
+        return {}, false // a kind from a newer build: this build cannot dial it
     }
 
     rv.kind = kind
     return rv, true
 }
 
-// A decoded rendezvous, worded for a human — the log line every game writes when it
-// hears where the successor will be ("127.0.0.1:4591", "room QK7MP"). This exists
-// because the obvious way to get one used to be `string(info)` on the raw
-// blob: it compiled, it read fine while the rendezvous happened to be text,
-// and it printed garbage the day the record went binary. Now the raw form
-// refuses to stringify (ksess.Successor_Info) and this is the answer it points
-// at. Temp-allocated: log it, don't keep it.
+// A decoded rendezvous, written for a person: the log line every game writes
+// when it hears where the successor will be ("127.0.0.1:4591", "room QK7MP").
+// Converting the raw bytes with `string(info)` would compile but print
+// garbage once the record is binary, so the raw form refuses to stringify
+// (ksess.Successor_Info) and this procedure is the intended way. The result
+// uses temporary storage: log it, do not keep it.
 succession_describe :: proc(rv: Rendezvous, allocator := context.temp_allocator) -> string {
     switch rv.kind {
     case .Native_Addr:
@@ -154,20 +153,20 @@ succession_describe :: proc(rv: Rendezvous, allocator := context.temp_allocator)
     return ""
 }
 
-// Is there a usable successor address to reconnect to? A PEEK — nothing
-// moves, so the game can word the no-successor case (and leave its world
-// standing) before wiping anything for a real reconnect.
+// Is there a usable successor address to reconnect to? This only looks;
+// nothing changes, so the game can show a message for the no-successor case (and leave its
+// world standing) before wiping anything for a real reconnect.
 succession_named :: proc(sc: ^Succession, wire: ^Session_Wire) -> bool {
     _, info := ksess.session_successor(wire.ses)
     _, ok := succession_decode(info)
     return ok
 }
 
-// HOST, on Ev_Backup_Target: compute the rendezvous and broadcast it (the
-// session re-broadcasts to every later joiner). Web mints ONE reservation per
-// run — stable across re-broadcasts. Returns a human-readable info
-// string for the game's log; false = no rendezvous could be named (unseated
-// target, no address, a kind this transport can't announce).
+// Host, on Ev_Backup_Target: compute the rendezvous and broadcast it (the
+// session re-broadcasts to every later joiner). Web reserves one code per run,
+// stable across re-broadcasts. Returns a human-readable info string for the
+// game's log; false = no rendezvous could be named (unseated target, no
+// address, or a kind this transport cannot announce).
 succession_announce :: proc(sc: ^Succession, wire: ^Session_Wire, target: knet.Player_Id) -> (info: string, ok: bool) {
     w := knet.writer_make(32, context.temp_allocator)
 
@@ -187,24 +186,23 @@ succession_announce :: proc(sc: ^Succession, wire: ^Session_Wire, target: knet.P
             return "", false
         }
 
-        // The transport's own address story (Transport.address) — ENet answers
+        // The transport's own address lookup (Transport.address): ENet answers
         // with the peer's remote address; a transport that leaves the slot nil
         // answers ok=false here.
         addr, aok := transport_address(wire, p.peer)
 
         if !aok {
-            // A transport with no peer-address story can never fill the
-            // native rendezvous: migration stays ARMED but silently absent. Say it
-            // once instead of losing the world to a dead host months later.
+            // A transport with no peer-address support can never fill the native
+            // rendezvous, so migration would look armed but could not work. Say
+            // so once, rather than losing the world to a lost host later.
             if !sc.warned_no_address {
                 sc.warned_no_address = true
 
-                // (Native only: the wasm fmt has no stdio — printfln doesn't
-                // exist there, and this line class broke the whole web build
-                // once.)
+                // (Native only: the wasm fmt has no stdio, so printfln does not
+                // exist there, and this line broke the whole web build.)
                 when ODIN_OS != .Freestanding {
                     fmt.printfln(
-                        "kit/netgd: no successor address — the %q transport fills no `address` slot, so it cannot name an heir and host migration cannot happen on it; use the web rendezvous (kind = .Web_Room + a signaling server), or fill that slot in its Transport record (kit/netgd/transport.odin)",
+                        "kit/netgd: no successor address — the %q transport fills no `address` slot, so it cannot name a successor and host migration cannot happen on it; use the web rendezvous (kind = .Web_Room + a signaling server), or fill that slot in its Transport record (kit/netgd/transport.odin)",
                         transport_of(wire).name,
                     )
                 }
@@ -227,16 +225,17 @@ succession_announce :: proc(sc: ^Succession, wire: ^Session_Wire, target: knet.P
     return info, true
 }
 
-// THE HEIR, from a succession naming me: raise the transport the rendezvous
-// promised — web hosts UNDER the reserved room (the crew is trying to join that
-// exact code right now), native binds the seat-derived port. False = the
-// crown could not be raised (port taken / signaling server refused). The caller wipes
-// its census first and runs session_host_resume after — this is ONLY the
-// transport. (On web, begin_host_web host-starts the session and the resume
-// re-inits over it — the same order the native arm runs through begin_host.)
+// The successor, from a succession naming this peer: raise the transport the
+// rendezvous promised. Web hosts under the reserved room (the other players are
+// trying to join that exact code right now); native binds the seat-derived port.
+// False = the transport could not be raised (port taken, or the signaling
+// server refused). The caller clears its census first and runs
+// session_host_resume afterwards; this is only the transport. (On web,
+// begin_host_web starts the session as host and the resume re-initializes it,
+// in the same order the native arm runs through begin_host.)
 succession_raise :: proc(sc: ^Succession, wire: ^Session_Wire) -> bool {
-    // Raise per the RENDEZVOUS's kind, not the config's — what the survivors
-    // hold is what they will dial.
+    // Raise according to the rendezvous's kind, not the config's: what the
+    // survivors hold is what they will dial.
     _, sinfo := ksess.session_successor(wire.ses)
     rv, ok := succession_decode(sinfo)
 
@@ -246,8 +245,8 @@ succession_raise :: proc(sc: ^Succession, wire: ^Session_Wire) -> bool {
 
     switch rv.kind {
     case .Web_Room:
-        // Copy the reservation OUT before touching the transport — raising
-        // re-inits the session, which frees successor_info under the slice.
+        // Copy the reservation out before touching the transport: raising
+        // re-initializes the session, which frees successor_info under the slice.
         room := strings.clone(rv.code, context.temp_allocator)
         web_close(wire)
         return begin_host_web(wire, sc.signal_url, sc.name, room = room)
@@ -259,15 +258,15 @@ succession_raise :: proc(sc: ^Succession, wire: ^Session_Wire) -> bool {
     return false
 }
 
-// A SURVIVOR: one dial at a decoded rendezvous — no retry, no timer, no state.
-// The reconnect POLICY (tries, gaps, the heir's headstart, when to give up) is
-// kit/boot's state machine; this is only the transport verb it repeats.
-// Web folds any previous attempt's socket first (the signaling server allows one at a
-// time); false = the dial itself refused (ENet create / signaling socket).
+// A survivor: one dial at a decoded rendezvous, with no retry, timer or state.
+// The reconnect policy (tries, gaps, the successor's head start, when to give
+// up) is kit/boot's state machine; this is only the transport step it repeats.
+// Web closes any previous attempt's socket first (the signaling server allows
+// one at a time); false = the dial itself was refused (ENet create or signaling socket).
 succession_dial :: proc(sc: ^Succession, wire: ^Session_Wire, rv: Rendezvous) -> bool {
     switch rv.kind {
     case .Web_Room:
-        web_close(wire) // fold the previous attempt (idempotent on a cold wire)
+        web_close(wire) // close the previous attempt (safe on a wire that was never used)
         return begin_join_web(wire, sc.signal_url, rv.code, sc.token, sc.name)
     case .Native_Addr:
         return begin_join(wire, rv.addr, rv.port, sc.token, sc.name)
@@ -277,13 +276,14 @@ succession_dial :: proc(sc: ^Succession, wire: ^Session_Wire, rv: Rendezvous) ->
     return false
 }
 
-// Mint the reservation — any entropy works (it's a host-local pick the rendezvous
-// carries; the signaling server is the arbiter of collisions). Five characters keeps it
-// out of the signaling server's four-character space and still shoutable.
+// Generate the reservation. Any randomness works (it is a host-local pick the
+// rendezvous carries; the signaling server arbitrates collisions). Five
+// characters keeps it out of the signaling server's four-character space and
+// still easy to say aloud.
 @(private = "file")
 succ_mint_code :: proc(token: u64) -> string {
     h := token * 2654435761 ~ u64(knet.now_s() * 1000)
-    alphabet := string(SUCC_CODE_ALPHABET) // constants can't be indexed by a variable
+    alphabet := string(SUCC_CODE_ALPHABET) // constants cannot be indexed by a variable
     buf: [5]u8
 
     for i in 0 ..< 5 {
@@ -294,8 +294,8 @@ succ_mint_code :: proc(token: u64) -> string {
     return strings.clone(string(buf[:]))
 }
 
-// The heir listens on a port derived from their seat — the HOST writes it
-// into the rendezvous (peers decode it, never re-derive).
+// The successor listens on a port derived from their seat. The host writes it
+// into the rendezvous (peers decode it and never re-derive it).
 @(private = "file")
 succ_port :: proc(base: int, p: knet.Player_Id) -> int {
     return base + 1 + int(u64(p) % 512)

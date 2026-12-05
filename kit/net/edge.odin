@@ -1,50 +1,50 @@
 package kit_net
 
-// edge — delta-lane CHANGE presentation: the machinery behind the generated
-// `<class>_<field>_edge` hooks. Deltas carry state; one-shot reactions (the
-// hurt flash, the goal horn, the floor fanfare) need the TRANSITION — and
-// every game used to hand-roll it: a `seen_*` scratch mirror, a compare in
-// some per-frame proc, and the re-seed-on-resync footgun beside it. The hook
-// replaces all three: declare a plain proc named for the field and the
-// machinery owns the mirror, the compare, and the resync rule.
+// edge is change presentation for the delta lane: the machinery behind the
+// generated `<class>_<field>_edge` hooks. Deltas carry state, but one-shot
+// reactions (a hurt flash, a goal horn, a floor fanfare) need the transition.
+// Declare a plain proc named for the field, and this machinery keeps the
+// previous-value copy, does the comparison, and applies the resynchronization
+// rule, so the game needs no hand-written `seen_*` copy.
 //
-// THE SEMANTICS, deliberate:
+// Semantics:
 //
-//   * NET CHANGE PER FRAME, never per apply. A predicting client legitimately
-//     writes a delta-lane field several times inside one frame (optimistic
-//     apply, reject-truth, the replay reconcile's unwind→apply→replay) — the
-//     hook fires once, on what actually changed since the last frame, or not
-//     at all when the churn cancels out.
-//   * THE DIFF ATOM IS THE FIELD. A tagged POD struct or fixed array is one
-//     field (one dirty bit, one wire unit) — so fields that must edge
-//     TOGETHER (a scoreboard's l/r/won) are co-located into one struct and
-//     receive one hook with the whole old/new value: the grouping knob is the
-//     data model, not a framework mode.
-//   * FIRST SIGHT SEEDS, RESYNC RE-SEEDS — silently. Spawn-time values are a
-//     baseline, not an edge; a wholesale catch-up (interest re-entry, a
-//     snapshot over live state) is history, not gameplay. Both commit the
-//     mirror without firing, which deletes the seen_*-re-seed gotcha whole.
-//   * EDGES SAY "IT CHANGED"; FACTS SAY "IT HAPPENED N TIMES". Two hits
-//     coalescing into one net tick were always one delta — they are one edge.
-//     When multiplicity or arguments matter, that is a FACT: the sim lane's
-//     mine-form `_fx`, or a verb.
+//   * Net change per frame, never per apply. A predicting client may write a
+//     delta-lane field several times inside one frame (optimistic apply,
+//     rejection, the replay during reconciliation). The hook fires once, for
+//     what actually changed since the last frame, or not at all when the
+//     changes cancel out.
+//   * The unit of comparison is the field. A tagged plain-data struct or fixed
+//     array is one field (one dirty bit, one wire unit), so fields that must
+//     edge together (a scoreboard's l/r/won) are placed in one struct and
+//     receive one hook with the whole old and new value. Grouping is a choice
+//     in the data model, not a framework mode.
+//   * First sight and resynchronization record the value silently. Values at
+//     spawn are a baseline, not an edge, and a wholesale catch-up (interest
+//     re-entry, a snapshot over live state) is not gameplay. Both update the
+//     previous-value copy without firing a hook.
+//   * An edge says "it changed"; a presentation event says "it happened N
+//     times". Two hits coalescing into one network tick were always one delta,
+//     so they are one edge. When the count or the arguments matter, use a
+//     presentation event: the simulation lane's mine-form `_fx`, or a verb.
 //
-// Delta lane only: predicted fields resim (their facts ride the mine-form
-// `_fx`), owner-streamed fields interpolate every frame (dress from fields).
-// scriptgen holds that gate at build time.
+// Delta lane only: predicted fields are resimulated (their presentation events
+// use the mine-form `_fx`), and owner-streamed fields interpolate every frame
+// (drive visuals from the fields). scriptgen enforces this at build time.
 
 import "core:mem"
 
-// One generated edge hook: cast, deref old, call the author's proc with the
-// game pointer (the factory's user — the same `game` every `_then` receives).
+// One generated edge hook: cast, dereference the old value, and call the
+// author's proc with the game pointer (the entity factory's user data, the same
+// `game` every `_then` receives).
 Edge_Thunk :: proc(entity: rawptr, game: rawptr, old: rawptr)
 
 Edge_Desc :: struct {
-    field: int, // index into Entity_Desc.fields — the diff atom is the FIELD
+    field: int, // index into Entity_Desc.fields; the unit of comparison is the field
     fire:  Edge_Thunk,
 }
 
-// Byte size of one entity's edge mirror (its edge-declared fields, packed).
+// Byte size of one entity's previous-value copy (its edge-declared fields, packed).
 @(private)
 edge_shadow_size :: proc(set: ^Command_Set) -> int {
     n := 0
@@ -56,7 +56,7 @@ edge_shadow_size :: proc(set: ^Command_Set) -> int {
     return n
 }
 
-// Pack the entity's current edge-field bytes into its mirror.
+// Pack the entity's current edge-field bytes into its previous-value copy.
 @(private = "file")
 edge_capture :: proc(e: ^Registry_Entry) {
     off := 0
@@ -68,8 +68,8 @@ edge_capture :: proc(e: ^Registry_Entry) {
     }
 }
 
-// A deferred fire: game code runs AFTER the walk — a hook may spawn or
-// despawn entities, and firing mid-iteration would mutate the map under us.
+// A deferred fire: game code runs after the walk, because a hook may spawn or
+// despawn entities and firing mid-iteration would modify the map being walked.
 @(private = "file")
 Edge_Fire :: struct {
     id:   Net_Id,
@@ -77,11 +77,12 @@ Edge_Fire :: struct {
     old:  []u8, // temp copy of the pre-change bytes
 }
 
-// The per-frame pass: diff every edge-declaring entity against its mirror,
-// commit, then fire the hooks for what changed — in descriptor order per
-// entity. Call once per frame with the game pointer (the session drives this
-// at the end of session_tick, host and client alike: the authority's own
-// mutations edge the same way, zero role branches). Returns fires.
+// The per-frame pass: diff every edge-declaring entity against its previous
+// values, commit, then fire the hooks for what changed, in descriptor order
+// per entity. Call once per frame with the game pointer (the session does this
+// at the end of session_tick, on host and client alike, so the authority's own
+// changes produce edges the same way with no role branches). Returns the
+// number of hooks fired.
 registry_edges_tick :: proc(reg: ^Registry, game: rawptr) -> int {
     fires := make([dynamic]Edge_Fire, context.temp_allocator)
 
@@ -107,8 +108,8 @@ registry_edges_tick :: proc(reg: ^Registry, game: rawptr) -> int {
                 old := make([]u8, f.size, context.temp_allocator)
                 copy(old, e.edge_shadow[off:off + f.size])
                 append(&fires, Edge_Fire{id = e.id, edge = i, old = old})
-                // Commit BEFORE firing: a hook that mutates its own field
-                // simply edges again next frame, never re-enters this one.
+                // Commit before firing: a hook that changes its own field
+                // simply produces an edge next frame and never re-enters this one.
                 copy(e.edge_shadow[off:off + f.size], cur[:f.size])
             }
 
@@ -129,11 +130,10 @@ registry_edges_tick :: proc(reg: ^Registry, game: rawptr) -> int {
     return len(fires)
 }
 
-// Silent re-seed for ONE entity: a wholesale catch-up (interest re-entry, a
-// redundant spawn tuple, a snapshot over live state) is history, not
-// gameplay — the mirror adopts the caught-up values without firing. The
-// session calls this on its Ev_Resynced path; the old hand-rolled version of
-// this rule was net.md's "re-seed your seen_* scratch" gotcha.
+// Silent re-seed for one entity: a wholesale catch-up (interest re-entry, a
+// redundant spawn tuple, a snapshot over live state) is not gameplay, so the
+// previous-value copy adopts the caught-up values without firing. The session
+// calls this on its Ev_Resynced path.
 registry_edges_commit :: proc(reg: ^Registry, id: Net_Id) {
     if e, ok := &reg.entries[id]; ok && len(e.set.edges) > 0 {
         edge_capture(e)

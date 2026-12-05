@@ -1,42 +1,40 @@
 package kit_session
 
-// relay — the app channel's HOST-RELAY shape, owned once.
+// relay is the app channel's host-relay pattern, implemented once.
 //
-// kit/comms and kit/xfer each hand-rolled the same state machine over
-// session_app_route, and xfer.md said so out loud ("kit/comms' shape, sized
-// up"), which is the extraction bar: a third citizen — voice lines, emotes,
-// a drawing board — would have written it a third time. The machine:
+// kit/comms and kit/xfer share the same state machine over session_app_route,
+// and further packages (voice lines, emotes, a drawing board) can reuse it
+// instead of writing it again. The machine:
 //
 //     [SES_APP][tag][RELAY_UP][payload]                     client -> host
 //     [SES_APP][tag][RELAY_CAST][author u64][payload]       host -> all / one
 //
-// and with it the four rules that were being copied:
+// and with it four rules:
 //
-//   * STAMP. The author never rides the wire upward. The host writes the
+//   * Stamp. The author never travels upward on the wire. The host writes the
 //     Player_Id the session already resolved from the sending peer, so a
-//     client cannot speak as somebody else — and the rider above never sees
-//     an unvouched id.
-//   * SPOOF. A cast that did not arrive from HOST_PEER — or that arrives on
-//     the authority at all — is dropped. Every transport relays peer to peer,
-//     so "only the host casts" is a CHECK, never a guarantee.
-//   * ECHO. One flag answers "does the machine that authored a message also
+//     client cannot speak as somebody else, and the package above never sees an
+//     unverified id.
+//   * Spoof check. A cast that did not arrive from HOST_PEER, or that arrives
+//     on the authority at all, is dropped. Every transport can relay peer to
+//     peer, so "only the host casts" has to be checked, not assumed.
+//   * Echo. One flag answers "does the machine that authored a message also
 //     receive it?" for both roles at once: the host's own broadcast delivers
 //     locally, and a client's cast coming back around with `author == me`
-//     delivers — iff `echo`. kit/comms echoes (authoritative order beats a
-//     few milliseconds: what you see IS what everyone sees); kit/xfer does
-//     not (you already hold the bytes you sent), and neither did the fire
-//     lane before it.
-//   * ADDRESSED. A cast aimed at ONE peer — comms' catch-up replay, the
-//     album's late-joiner backlog — is for that peer, so it never echoes
-//     locally. Otherwise replaying history to a joiner would re-file it into
-//     the host's own log.
+//     delivers if and only if `echo` is set. kit/comms echoes (the
+//     authoritative order matters more than a few milliseconds: what you see is
+//     what everyone sees); kit/xfer does not (you already hold the bytes you
+//     sent), and neither does the fire lane.
+//   * Addressed casts. A cast aimed at one peer (comms' catch-up replay, the
+//     album's late-joiner backlog) is for that peer, so it never echoes
+//     locally. Otherwise replaying history to a joiner would add it to the
+//     host's own log again.
 //
-// What rides above is now a PAYLOAD CODEC and nothing else: kit/comms writes
-// [kind][text], kit/xfer writes [id][seq][chunks][total][bytes], and neither
-// carries a direction byte, an author, or a role branch at its send door.
-// The receive half is the queue next door (appq.odin) — the two files are the
-// send and receive ends of one story, and a rider that uses both writes no
-// plumbing at all.
+// What sits above is only a payload codec: kit/comms writes [kind][text],
+// kit/xfer writes [id][seq][chunks][total][bytes], and neither carries a
+// direction byte, an author, or a role branch at its send call. The receive
+// side is the queue in appq.odin; the two files are the send and receive ends
+// of one pattern, and a package that uses both needs no other plumbing.
 
 import knet "godot:kit/net"
 
@@ -47,10 +45,10 @@ RELAY_UP :: u8(0)
 RELAY_CAST :: u8(1)
 
 // What a rider gets: the payload, positioned, and the author the relay
-// vouched for. It FILES (an appq_push) and returns — it must not author on
-// the same relay, which would reset the session's scratch writer under the
-// payload it is holding. That is the same events-not-callbacks discipline the
-// queue exists to enforce, stated where it can bite.
+// verified. It files (an appq_push) and returns. It must not author on the same
+// relay, which would reset the session's scratch writer under the payload it is
+// holding. This is the same files-events-not-callbacks rule that the queue
+// exists to enforce, stated where it matters.
 Relay_Proc :: proc(user: rawptr, author: knet.Player_Id, r: ^knet.Reader)
 
 Host_Relay :: struct {
@@ -59,9 +57,9 @@ Host_Relay :: struct {
     user:    rawptr,
     deliver: Relay_Proc,
     echo:    bool,
-    // begin -> flush scratch: who this message is from, whether it is going
-    // UP (an upload carries no stamp), and where its payload starts inside
-    // the session's app writer — the local echo reads it back from there
+    // Set by begin and used by flush: who this message is from, whether it is
+    // going up (an upload carries no stamp), and where its payload starts inside
+    // the session's app writer. The local echo reads it back from there
     // instead of copying it a second time.
     author:  knet.Player_Id,
     up:      bool,
@@ -69,14 +67,13 @@ Host_Relay :: struct {
 }
 
 // Bind the relay to a session under `tag` (host or client, before or after
-// start — routes survive re-init like every pre-start hookup). `echo` is the
-// author's-own-copy policy above.
+// start; routes survive re-initialization like every pre-start hookup). `echo`
+// is the author's-own-copy policy described above.
 relay_route :: proc(hr: ^Host_Relay, s: ^Session, tag: u8, user: rawptr, deliver: Relay_Proc, echo := true) {
-    // A tag collision is LOUD, still: session_app_route identifies a
-    // subsystem by its HANDLER, and every relay now registers the same one,
-    // so the DELIVER proc has to carry that identity instead. Without this,
-    // two riders on one tag would silently steal each other's packets again
-    // (kxfer's default tag once landed on a game's own).
+    // A tag collision is still reported loudly: session_app_route identifies a
+    // subsystem by its handler, and every relay registers the same one, so the
+    // deliver proc has to carry that identity instead. Without this check, two
+    // riders on one tag would silently take each other's packets.
     prev := s.app[tag]
 
     if prev.handler == relay_handle {
@@ -107,23 +104,23 @@ relay_unroute :: proc(hr: ^Host_Relay) {
     hr^ = {}
 }
 
-// Author a message as MYSELF — the one send door both roles call. On the host
-// it comes back framed as a stamped cast; on a client as an upload the host
-// will stamp. Write the payload straight into the returned writer (the
-// session's scratch — payload bytes are written exactly once), then
-// relay_flush. The `is_host ? broadcast : upload` branch every rider used to
-// hold at its own send door lives here now, once.
+// Author a message as this player: the one send entry point both roles call.
+// On the host it comes back framed as a stamped cast; on a client as an upload
+// the host will stamp. Write the payload straight into the returned writer (the
+// session's scratch, so payload bytes are written exactly once), then call
+// relay_flush. The `is_host ? broadcast : upload` branch lives here, once,
+// instead of in every rider's send path.
 relay_begin :: proc(hr: ^Host_Relay) -> ^knet.Writer {
     return relay_frame(hr, hr.ses.me, !hr.ses.is_host)
 }
 
-// HOST ONLY: cast under someone ELSE's name. Three shapes use it — a line the
+// Host only: cast under someone else's name. Three cases use it: a line the
 // authority authored with no speaker (comms' SYSTEM_LINE), history replayed
 // under its original speaker (comms_catchup), and a kept payload re-cast under
 // the player who published it (the album's welcome backlog). None of them
-// rides the wire upward, so none of them can be spoofed into existence.
+// travels upward on the wire, so none of them can be spoofed.
 relay_begin_as :: proc(hr: ^Host_Relay, author: knet.Player_Id) -> ^knet.Writer {
-    assert(hr.ses.is_host, "only the authority stamps an author — a client's word goes up through relay_begin")
+    assert(hr.ses.is_host, "only the authority can send as another player; a client uses relay_begin")
     return relay_frame(hr, author, false)
 }
 
@@ -144,14 +141,14 @@ relay_frame :: proc(hr: ^Host_Relay, author: knet.Player_Id, up: bool) -> ^knet.
     return w
 }
 
-// Ship the message begun above. `to` is the HOST's choice of audience —
+// Send the message begun above. `to` is the host's choice of audience:
 // BROADCAST_PEER (the usual) or one seated peer for an addressed catch-up. A
 // client's message always goes to the authority; passing a peer there is a
 // bug, not a route.
 relay_flush :: proc(hr: ^Host_Relay, to: Peer_Id = BROADCAST_PEER) {
     assert(
         !hr.up || to == BROADCAST_PEER,
-        "a client's word goes UP to the authority — addressing a peer is the host's move",
+        "a client's message always goes to the authority; only the host can address a single peer",
     )
     session_app_flush(hr.ses, hr.up ? HOST_PEER : to)
 
@@ -160,7 +157,7 @@ relay_flush :: proc(hr: ^Host_Relay, to: Peer_Id = BROADCAST_PEER) {
     }
 
     // The author's own copy, on the machine that wrote it. A client's arrives
-    // with the broadcast instead (the CAST arm below) — same bytes, same
+    // with the broadcast instead (the CAST arm below): same bytes, same
     // position in the host's order, one delivery path per side.
     r := knet.reader_make(knet.writer_bytes(&hr.ses.app_w)[hr.body:])
     hr.deliver(hr.user, hr.author, &r)
@@ -179,7 +176,7 @@ relay_handle :: proc(user: rawptr, from: knet.Player_Id, from_peer: Peer_Id, r: 
     case RELAY_UP:
         // Uploads are addressed to the authority, which has already resolved
         // `from` to a seated player (an unseated peer never reached the
-        // route). A client hearing one is a transport relay leaking.
+        // route). A client receiving one means a transport is relaying it.
         if !hr.ses.is_host {
             return
         }
@@ -188,8 +185,8 @@ relay_handle :: proc(user: rawptr, from: knet.Player_Id, from_peer: Peer_Id, r: 
         w := relay_begin_as(hr, from)
         append(&w.buf, ..r.data[body:])
         // Relay first, stamped, so every peer hears it from the one machine
-        // that can vouch for the author — then keep our own copy. The raw
-        // flush on purpose: relay_flush's echo arm would deliver the COPY,
+        // that can vouch for the author, then keep our own copy. This uses the
+        // raw flush on purpose: relay_flush's echo arm would deliver the copy,
         // and the original frame is right here, already positioned.
         session_app_flush(hr.ses, BROADCAST_PEER)
         hr.deliver(hr.user, from, r)
