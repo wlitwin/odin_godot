@@ -8,31 +8,31 @@ Key :: struct {
 }
 
 Scope :: struct {
-    key:             Key,
+    key: Key,
     epoch, revision: u64,
 }
 
 Sample :: struct($T: typeid) {
-    scope:              Scope,
+    scope: Scope,
     sequence, produced: u64,
-    value:              T,
+    value: T,
 }
 
 Offer :: struct($T: typeid) {
-    owner:                         u16,
+    owner: u16,
     revision, offered_at, expires: u64,
-    baseline:                      T,
+    baseline: T,
 }
 
 // Complete, value-owned arbitration state. Owner zero means no active producer.
 State :: struct($T: typeid) {
-    key:                                               Key,
-    epoch, revision_counter:                           u64,
-    owner:                                             u16,
+    key: Key,
+    epoch, revision_counter: u64,
+    owner: u16,
     revision, discontinuity, active_since, changed_at: u64,
-    sequence, produced, accepted_at:                   u64,
-    value:                                             T,
-    pending:                                           Offer(T),
+    sequence, produced, accepted_at: u64,
+    value:   T,
+    pending: Offer(T),
 }
 
 Rules :: struct($T: typeid) {
@@ -61,7 +61,7 @@ Error :: enum {
 }
 
 Result :: struct {
-    error:                Error,
+    error: Error,
     applied, transferred: bool,
 }
 
@@ -95,8 +95,8 @@ init :: proc(s: ^State($T), object: Key, epoch, tick: u64, owner: u16, value: T,
     }
 
     s^ = {
-        key              = object,
-        epoch            = epoch,
+        key   = object,
+        epoch = epoch,
         revision_counter = 1,
         owner            = owner,
         revision         = 1,
@@ -141,7 +141,7 @@ valid :: proc(s: State($T), rules: Rules(T)) -> bool {
         return p.owner == 0 && p.offered_at == 0 && p.expires == 0 && reflect.equal(p.baseline, zero)
     }
 
-    return(
+    return (
         p.owner != 0 &&
         p.owner != s.owner &&
         p.revision > s.revision &&
@@ -149,7 +149,7 @@ valid :: proc(s: State($T), rules: Rules(T)) -> bool {
         p.offered_at >= s.active_since &&
         p.offered_at <= s.changed_at &&
         p.expires > p.offered_at &&
-        rules.valid(rules.user, p.baseline) \
+        rules.valid(rules.user, p.baseline)
     )
 }
 
@@ -165,13 +165,13 @@ sample_valid :: proc(sample: Sample($T), rules: Rules(T)) -> bool {
         return sample.scope == Scope{} && sample.produced == 0 && reflect.equal(sample.value, zero)
     }
 
-    return(
+    return (
         sample.scope.key.kind != 0 &&
         sample.scope.key.generation != 0 &&
         sample.scope.epoch != 0 &&
         sample.scope.revision != 0 &&
         rules.valid != nil &&
-        rules.valid(rules.user, sample.value) \
+        rules.valid(rules.user, sample.value)
     )
 }
 

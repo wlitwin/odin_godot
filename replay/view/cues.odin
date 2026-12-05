@@ -7,10 +7,10 @@ import r "godot:replay"
 // Bounded, reversible visual instances. Values carry detached presentation data;
 // neither the simulation nor an entity node is needed after an occurrence begins.
 Cue :: struct($Value: typeid) {
-    id:                r.Event_Id,
-    key:               u64, // unique instance identity; never a hash of the event ID
-    value:             Value,
-    age, seconds:      f64,
+    id:           r.Event_Id,
+    key:          u64, // unique instance identity; never a hash of the event ID
+    value:        Value,
+    age, seconds: f64,
     active, confirmed: bool,
 }
 

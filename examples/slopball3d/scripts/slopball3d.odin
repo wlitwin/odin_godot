@@ -47,32 +47,32 @@ GOAL_MOUTH_NEAR :: f32(3.25) // the mouth spans this z range on both goal lines
 GOAL_MOUTH_FAR :: f32(5.75)
 
 Slopball3 :: struct {
-    owner:           gd.Node3d,
-    ses:             ksess.Session,
-    comms:           kcomms.Comms,
-    boot:            kboot.Boot,
+    owner:        gd.Node3d,
+    ses:          ksess.Session,
+    comms:        kcomms.Comms,
+    boot:         kboot.Boot,
     // The Inspector's Session group: the lobby's title, status line and
     // control legend, the minimum player count (1, so a lone host may start
     // and kick the ball around), and the other settings a designer tunes.
     // slopball3d.tscn stores their values.
-    session:         kboot.Settings,
-    running:         bool, // transport up (hosting or joining)
-    started:         bool, // the world reached this peer
+    session:      kboot.Settings,
+    running:      bool, // transport up (hosting or joining)
+    started:      bool, // the world reached this peer
 
     // The scene for each entity type. Each `entity=Name:id` tag declares a
     // factory entry: scriptgen generates the type constants and the factory
     // table, and the generated attach (in ready(), below) creates and frees them.
-    kicker_scene:    gd.Packed_Scene `gd:"entity=Kicker3:1"`,
-    ball_scene:      gd.Packed_Scene `gd:"entity=Ball3:2"`,
-    kickers:         map[knet.Net_Id]^Kicker3,
-    avatar_of:       map[knet.Player_Id]knet.Net_Id,
-    me_kick:         ^Kicker3, // my avatar (nil until spawned)
-    ball:            ^Ball3,
-    ball_id:         knet.Net_Id,
+    kicker_scene: gd.Packed_Scene `gd:"entity=Kicker3:1"`,
+    ball_scene:   gd.Packed_Scene `gd:"entity=Ball3:2"`,
+    kickers:      map[knet.Net_Id]^Kicker3,
+    avatar_of:    map[knet.Player_Id]knet.Net_Id,
+    me_kick:      ^Kicker3, // my avatar (nil until spawned)
+    ball:         ^Ball3,
+    ball_id:      knet.Net_Id,
 
     // Host scratch (empty elsewhere).
-    grant_at:        f64, // earliest time of the next ball-ownership grant (GRANT_COOL)
-    challenger:      knet.Player_Id, // who is contesting the moving ball...
+    grant_at:     f64, // earliest time of the next ball-ownership grant (GRANT_COOL)
+    challenger:   knet.Player_Id, // who is contesting the moving ball...
     challenge_since: f64, // ...and since when (CHALLENGE_HOLD)
     kickoff_at:      f64, // until when the ball rests at center
     goals_to:        int, // first to N takes the match (SLOP3_GOALS)
@@ -80,10 +80,10 @@ Slopball3 :: struct {
     // Presentation and test state.
     netgraph:        khud.Netgraph, // network overlay: coop statistics and the traffic row
     auto_peers:      int, // env role: auto-start when this many are seated (0 = lobby UI)
-    bot:             string, // SLOP3_BOT: "", "striker", "chaser", "idle"
-    kick_cool:       f64,
-    report_tick:     u64, // last SB3_BALL print (convergence probe)
-    done:            bool, // test: SLOPBALL3D_DONE printed
+    bot:         string, // SLOP3_BOT: "", "striker", "chaser", "idle"
+    kick_cool:   f64,
+    report_tick: u64, // last SB3_BALL print (convergence probe)
+    done:        bool, // test: SLOPBALL3D_DONE printed
 }
 
 now_s :: knet.now_s

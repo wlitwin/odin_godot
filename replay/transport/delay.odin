@@ -15,15 +15,15 @@ Delayed_Packet :: struct {
 // queue. Loss/retry simulation belongs to Memory or a real network fault tool.
 // Closing delay_transport forwards close to base, then frees this queue.
 Delay :: struct {
-    allocator:                                      mem.Allocator,
-    base:                                           Transport,
-    now, sequence:                                  u64,
-    latency_ms:                                     u32,
+    allocator:     mem.Allocator,
+    base:          Transport,
+    now, sequence: u64,
+    latency_ms:    u32,
     jitter_ms, loss_permyriad, duplicate_permyriad: u32,
-    rng:                                            r.Rng,
-    dropped, duplicated, retired:                   u64,
-    packets:                                        []Delayed_Packet,
-    storage:                                        []u8,
+    rng: r.Rng,
+    dropped, duplicated, retired: u64,
+    packets: []Delayed_Packet,
+    storage: []u8,
 }
 
 delay_init :: proc(

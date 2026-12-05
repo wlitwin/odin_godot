@@ -12,24 +12,24 @@ import transfer "godot:replay/transfer"
 OBSERVATION_FORMAT :: u32(1)
 
 Network_Codec :: struct($State, $Control, $Action, $Event: typeid, $Seats: int) {
-    context_ownership, ownership:                                               Owner_Context, // fixed protected prefix before typed schemas
-    budget_live:                                                                u64,
-    value:                                                                      net.Complete_Codec(
+    context_ownership, ownership: Owner_Context, // fixed protected prefix before typed schemas
+    budget_live:     u64,
+    value:           net.Complete_Codec(
         State,
         net.Net_Event(Event),
     ),
-    catalog:                                                                    b.Recovery_Catalog,
-    config:                                                                     Config,
-    native_identity:                                                            b.Recovery_Identity,
-    allocator:                                                                  mem.Allocator,
+    catalog:         b.Recovery_Catalog,
+    config:          Config,
+    native_identity: b.Recovery_Identity,
+    allocator:       mem.Allocator,
     state, occurrence, accepted, controls, actions, decisions, provider_config: schema.Schema,
-    ready:                                                                      bool,
-    runtime_leases:                                                             u32,
-    owned_bytes:                                                                u64,
-    profile_clock:                                                              r.Profile_Clock,
-    native_decode:                                                              r.Timing,
-    last_native_status:                                                         b.Status,
-    last_native_diagnostic:                                                     b.Recovery_Diagnostic,
+    ready:          bool,
+    runtime_leases: u32,
+    owned_bytes:    u64,
+    profile_clock:  r.Profile_Clock,
+    native_decode:  r.Timing,
+    last_native_status:     b.Status,
+    last_native_diagnostic: b.Recovery_Diagnostic,
 }
 
 network_codec_init :: proc(

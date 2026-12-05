@@ -466,9 +466,9 @@ game_session_ready :: proc(self: ^DockyardDuo) -> bool {
 
     log_json("SAMPLE_READY", struct {
         framework, role, content_sha256, mode: string,
-        native_images:                         json.Value,
-        backend_observed:                      bool,
-        domain_cookie_hex, build, target:      string,
+        native_images:    json.Value,
+        backend_observed: bool,
+        domain_cookie_hex, build, target: string,
     } {
         "Replay",
         self.role,

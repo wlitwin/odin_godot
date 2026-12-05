@@ -1334,14 +1334,14 @@ odin_script_register :: proc() {
     add("_placeholder_erased", v_placeholder_erased) // void — untrack for reload-on-save refresh
 
     class_info := gdext.ExtensionClassCreationInfo2 {
-        is_virtual                  = false,
-        is_abstract                 = false,
-        is_exposed                  = true,
-        create_instance_func        = script_create_instance,
-        free_instance_func          = script_free_instance,
+        is_virtual           = false,
+        is_abstract          = false,
+        is_exposed           = true,
+        create_instance_func = script_create_instance,
+        free_instance_func   = script_free_instance,
         get_virtual_call_data_func  = script_get_virtual_call_data,
         call_virtual_with_data_func = call_virtual_with_data,
-        class_userdata              = nil,
+        class_userdata = nil,
     }
 
     register_extension_class(&odin_script_class_name, godot.script_extension_name_ref(), &class_info)

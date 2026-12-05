@@ -36,30 +36,30 @@ Kind :: enum u8 {
 }
 
 Packet :: struct {
-    version:                 u16,
+    version: u16,
     room, binding, sequence: u64,
-    kind:                    Kind,
-    rows:                    [MAX_SEATS]Row,
+    kind: Kind,
+    rows: [MAX_SEATS]Row,
 }
 
 Peer :: struct {
-    binding:                                           Binding,
+    binding: Binding,
     pending, sent_at, next_send, sample_at, echo_seen: u64,
-    round_trip_ms:                                     u32,
-    known:                                             bool,
+    round_trip_ms: u32,
+    known:         bool,
 }
 
 Diagnostics :: struct {
-    ready, bound, enabled, authority, time_set:                   bool,
-    codec:                                                        sc.Schema,
-    wire:                                                         tr.Transport,
-    scope:                                                        Scope,
-    local:                                                        Binding,
-    peers:                                                        [MAX_PEERS]Peer,
-    count:                                                        int,
+    ready, bound, enabled, authority, time_set: bool,
+    codec: sc.Schema,
+    wire:  tr.Transport,
+    scope: Scope,
+    local: Binding,
+    peers: [MAX_PEERS]Peer,
+    count: int,
     now, sequence, report_seen, report_at, next_report, rejected: u64,
-    rows:                                                         [MAX_SEATS]Row,
-    rxb, txb:                                                     [512]u8,
+    rows:     [MAX_SEATS]Row,
+    rxb, txb: [512]u8,
 }
 
 init :: proc(d: ^Diagnostics, allocator := context.allocator) -> bool {

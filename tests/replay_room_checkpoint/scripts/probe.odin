@@ -20,23 +20,23 @@ import pitch "godot:examples/replay_speedball/shared/pitch"
 import scrapyard "godot:examples/replay_scrapyard/shared/game"
 
 RoomCheckpointProbe :: struct {
-    owner:                                               gd.Node,
-    content:                                             u64,
-    phase:                                               int,
-    resume, done:                                        bool,
-    restore_mode:                                        bool,
-    started, last_renew:                                 u64,
+    owner:        gd.Node,
+    content:      u64,
+    phase:        int,
+    resume, done: bool,
+    restore_mode: bool,
+    started, last_renew: u64,
     restore_delay_ms, restore_send_at, restore_deferred: u64,
-    restore_refresh_sequence:                            u64,
-    tls:                                                 gd.Tls_Options,
-    connection:                                          rgd.Provision_Connection,
-    wire:                                                transport.Transport,
-    creator, guest:                                      provision.Grant,
-    lease:                                               authority.Lease,
-    rpc:                                                 authority.Rpc_Client,
-    client:                                              checkpoint.Client,
-    prepared:                                            authority.Prepared,
-    contract:                                            u64,
+    restore_refresh_sequence: u64,
+    tls:            gd.Tls_Options,
+    connection:     rgd.Provision_Connection,
+    wire:           transport.Transport,
+    creator, guest: provision.Grant,
+    lease:          authority.Lease,
+    rpc:            authority.Rpc_Client,
+    client:         checkpoint.Client,
+    prepared:       authority.Prepared,
+    contract:       u64,
 }
 
 unref :: proc(o: gd.Ref_Counted) {
@@ -595,12 +595,12 @@ capture :: proc(self: ^RoomCheckpointProbe, model: net.Model($S, $C, $A, $E, $N)
         return false
     }
 
-    return(
+    return (
         os.write_entire_file(
             gd.env_string("CHECKPOINT_EXPECTED", ""),
             fmt.tprintf("%x", transfer.hash(self.prepared.bytes)),
         ) ==
-        nil \
+        nil
     )
 }
 
@@ -608,12 +608,12 @@ validate :: proc(self: ^RoomCheckpointProbe, model: net.Model($S, $C, $A, $E, $N
     cp := new(net.Checkpoint(S, C, A, N))
     defer free(cp)
     defer net.checkpoint_destroy(cp)
-    return(
+    return (
         checkpoint.client_decode(&self.client, cp, model) == .None &&
         cp.frame.tick == 1 &&
         cp.header.epoch == 1 &&
         cp.settings.require_permit &&
-        cp.header.content == self.content \
+        cp.header.content == self.content
     )
 }
 

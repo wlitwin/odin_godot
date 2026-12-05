@@ -19,7 +19,6 @@ import gd "godot:godot"
 import knet "godot:kit/net"
 
 @(gd_input)
-
 Player_Input :: struct {
     move: [2]i8 `gd:"range=-1:1"`,
 }

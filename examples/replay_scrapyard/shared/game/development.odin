@@ -7,9 +7,9 @@ import content "../content"
 // a player-hosted tool session may explicitly authorize only its local seat.
 // Once admitted, the ordinary action/fact/checkpoint machinery records it.
 development_allowed :: proc(enabled: bool, authority_seat, request_seat: r.Seat, action: Action) -> bool {
-    return(
+    return (
         (action.kind != .Dev_Spawn && action.kind != .Dev_Edit) ||
-        enabled && authority_seat != r.NO_SEAT && authority_seat == request_seat \
+        enabled && authority_seat != r.NO_SEAT && authority_seat == request_seat
     )
 }
 

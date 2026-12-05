@@ -74,7 +74,7 @@ network_configure :: kcfg.network_configure
 // default session flow's four lobby handlers on a standard stack). "" in an
 // explicit list skips that one signal on purpose.
 Methods :: struct {
-    host, join, start, chat:             string,
+    host, join, start, chat: string,
     packet, peer_left, net_up, net_down: string,
 }
 
@@ -305,30 +305,30 @@ retire_nodes :: proc(nodes: ..gd.Node) {
 
 Boot :: struct {
     // every piece public: the game repositions/restyles/reads them freely
-    ui:                gui.Lobby,
-    chat:              gui.Chat,
-    score:             gui.Score,
-    legend:            gd.Label, // nil when Options.legend was ""
-    wire:              netgd.Session_Wire,
-    stage:             gd.Node, // scenery container (draws behind world)
-    world:             gd.Node, // entity container
-    fx_layer:          gd.Node, // CanvasLayer between the field and the widgets: screen fades,
+    ui:           gui.Lobby,
+    chat:         gui.Chat,
+    score:        gui.Score,
+    legend:       gd.Label, // nil when Options.legend was ""
+    wire:         netgd.Session_Wire,
+    stage:        gd.Node, // scenery container (draws behind world)
+    world:        gd.Node, // entity container
+    fx_layer:     gd.Node, // CanvasLayer between the field and the widgets: screen fades,
     // vignettes and full-rect flashes (gui.overlay_attach), which would otherwise
     // need their overlays moved under the chat by hand
-    ui_signals:        [4]UI_Connection,
-    ui_layer:          gd.Node, // CanvasLayer all the widgets live on, above the field
-    ses:               ^ksess.Session,
-    comms:             ^kcomms.Comms,
-    lane:              ^ksim.Lane, // nil = no sim lane (boot_lane installs one)
-    min_players:       int,
-    env:               string, // Options.env — the launch-setting prefix ("" = none); a boot-owned copy
+    ui_signals:   [4]UI_Connection,
+    ui_layer:     gd.Node, // CanvasLayer all the widgets live on, above the field
+    ses:          ^ksess.Session,
+    comms:        ^kcomms.Comms,
+    lane:         ^ksim.Lane, // nil = no sim lane (boot_lane installs one)
+    min_players:  int,
+    env:          string, // Options.env — the launch-setting prefix ("" = none); a boot-owned copy
     // The default session flow (default_flow.odin): Options.port, address,
     // signaling and role (the two strings are boot-owned copies), and the lobby
     // rule. With lobby_follows set, boot_pump hides the lobby when the phase
     // reaches .Playing and shows it again when the phase returns to .Menu; the
     // generated attach sets it for a game that uses any default handler, and
     // any game may set it after attach.
-    default_port:      int,
+    default_port: int,
     default_address:   string,
     default_signaling: string,
     default_role:      launch.Role,
@@ -340,19 +340,19 @@ Boot :: struct {
     // game pointer the typed hooks receive, and the per-entity node ledger
     // that games would otherwise keep by hand.
     ent_kinds:         []Entity_Kind,
-    album:             ^kxfer.Album, // boot_album: pumped per net tick, welcomed per join; nil = no album
+    album:          ^kxfer.Album, // boot_album: pumped per net tick, welcomed per join; nil = no album
     // The WebRTC room's surfaced state (boot_web_pulse): the assigned room
     // code (a boot-owned clone; "" until the signaling server replies) and the last
     // handshake state reported, so each change is reported once.
-    web_room:          string,
-    web_state_seen:    gd.Webrtc_State,
-    ent_game:          rawptr,
-    ent_nodes:         map[knet.Net_Id]gd.Node,
+    web_room:       string,
+    web_state_seen: gd.Webrtc_State,
+    ent_game:       rawptr,
+    ent_nodes:      map[knet.Net_Id]gd.Node,
     // The game's generated event dispatcher (`<game>_events` behind a rawptr
     // thunk), when the game handed it over (the generated `<game>_entities`
     // does). It lets boot deliver the authority's own Ev_Spawned at the send
     // (boot_born) instead of from the next pump's batch.
-    ent_events:        Events_Proc,
+    ent_events:     Events_Proc,
     // It looks like a copy of the session's `types` map, and it is not, for two
     // reasons. (1) Lifetime: both despawn paths delete the session's row before
     // calling the factory free (session_despawn and the SES_DESPAWN handler, in
@@ -364,8 +364,8 @@ Boot :: struct {
     // Deriving it would mean reordering kit/session's despawn contract and
     // finding a second home for provisional ids; keeping it costs one map entry
     // per live entity.
-    ent_types:         map[knet.Net_Id]ksess.Entity_Type,
-    ent_variants:      map[knet.Net_Id]ksess.Scene_Variant,
+    ent_types:      map[knet.Net_Id]ksess.Entity_Type,
+    ent_variants:   map[knet.Net_Id]ksess.Scene_Variant,
     // Per-kind linked indexes over ent_types. Without them, answering a
     // `<kind>_ids` or owner query would scan every entity, and hot loops would
     // then look each id up again. Heads and links make a kind walk proportional
@@ -373,31 +373,31 @@ Boot :: struct {
     // provisional ids. Links are sorted by Net_Id, which also makes cross-entity
     // simulation passes deterministic across peers instead of depending on map
     // iteration order.
-    ent_heads:         map[ksess.Entity_Type]knet.Net_Id,
-    ent_next:          map[knet.Net_Id]knet.Net_Id,
-    ent_prev:          map[knet.Net_Id]knet.Net_Id,
+    ent_heads:      map[ksess.Entity_Type]knet.Net_Id,
+    ent_next:       map[knet.Net_Id]knet.Net_Id,
+    ent_prev:       map[knet.Net_Id]knet.Net_Id,
     // A predicted entity changes from its local provisional id to the
     // authority's real id without changing identity. Keep that one local alias
     // so a typed ref retained at fire time continues resolving after the match.
-    ent_alias:         map[knet.Net_Id]knet.Net_Id,
+    ent_alias:      map[knet.Net_Id]knet.Net_Id,
 
     // boot_migration's state (succession.odin): the rendezvous, the
     // generated hook table, and the flags that migrating games would otherwise
     // keep by hand (host gone, reconnect tries, kicked).
-    succ:              netgd.Succession,
-    succ_hooks:        Succ_Hooks,
-    succ_game:         rawptr,
-    succ_armed:        bool,
-    succ_kicked:       bool, // a kicked player never reconnects to a successor
-    succ_phase:        Succ_Phase, // the window record, with one owner
-    succ_tries:        int, // the reconnect-attempt counter, for both web and native
-    succ_next:         f64, // web: when the next join attempt may go (the successor's head start, then the retry gap)
-    succ_room:         string, // web: the room being joined (owned; "" = no live web attempts)
-    succ_pending:      knet.Player_Id, // a recorded succession, work deferred
-    succ_has_pending:  bool,
-    succ_now:          f64, // boot_pump's clock, for the deferred reconnect
-    succ_name:         string, // boot-owned clones (callers of the open procedures pass temporaries)
-    succ_url:          string,
+    succ:           netgd.Succession,
+    succ_hooks:     Succ_Hooks,
+    succ_game:      rawptr,
+    succ_armed:     bool,
+    succ_kicked:    bool, // a kicked player never reconnects to a successor
+    succ_phase:     Succ_Phase, // the window record, with one owner
+    succ_tries:     int, // the reconnect-attempt counter, for both web and native
+    succ_next:      f64, // web: when the next join attempt may go (the successor's head start, then the retry gap)
+    succ_room:      string, // web: the room being joined (owned; "" = no live web attempts)
+    succ_pending:   knet.Player_Id, // a recorded succession, work deferred
+    succ_has_pending: bool,
+    succ_now:         f64, // boot_pump's clock, for the deferred reconnect
+    succ_name:        string, // boot-owned clones (callers of the open procedures pass temporaries)
+    succ_url:         string,
 
     // The one fact below boot that cannot be derived: the world reached this screen.
     // Everything else boot_phase reports is read off the session (see there);
@@ -406,21 +406,21 @@ Boot :: struct {
     // it at the top of any frame that finds no seat. boot_open_host clears it
     // too, for the one re-seat that never has an unseated frame (menu, then host
     // again inside a live process). Read boot_phase(b), never this.
-    world_seen:        bool,
+    world_seen:       bool,
     // A host spawn born between pumps (boot_born) owes the latch above its
     // setting at the next pump, not at the send. The phase is a level that games
     // edge-detect across the pump ("boot_pump is the only place the phase
     // rises"); a mid-frame change would slip past that edge on the host.
-    world_pending:     bool,
+    world_pending:    bool,
 
     // boot_host_coded and boot_join_code's state (the join-code rendezvous,
     // netgd/code.odin): pumped inside boot_pump. A host's generated code lands
     // in the lobby status (and boot_room_code), and a joiner's resolved endpoint
     // goes through boot_join automatically.
-    rdv:               netgd.Code_Rendezvous,
-    rdv_seen:          netgd.Code_State, // last state surfaced (each change shows in the status once)
-    rdv_token:         u64, // joiner's identity, held until the signaling server answers
-    rdv_name:          string, // boot-owned clone (callers of the open procedures pass temporaries)
+    rdv:       netgd.Code_Rendezvous,
+    rdv_seen:  netgd.Code_State, // last state surfaced (each change shows in the status once)
+    rdv_token: u64, // joiner's identity, held until the signaling server answers
+    rdv_name:  string, // boot-owned clone (callers of the open procedures pass temporaries)
 }
 
 // Install the simulation lane (kit/sim); boot then drives all of it: boot_pump

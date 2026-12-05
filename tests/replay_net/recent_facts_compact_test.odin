@@ -100,7 +100,7 @@ compact_recent_facts_decode_without_prior_bundles_and_accept_reliable_duplicates
         fact := f.server.facts[tick % u64(f.server.cfg.history)]
         header := struct {
             generation, serial, tick: u64,
-            count:                    u16,
+            count: u16,
         }{c.generation, c.serial, tick, fact.count}
         header_schema: schema.Schema
         assert(schema.init(&header_schema, type_of(header)).error == .None)

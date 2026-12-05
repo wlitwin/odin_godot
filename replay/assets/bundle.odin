@@ -24,7 +24,7 @@ Bundle_Error :: enum {
 Bundle_Header :: struct {
     version, count:         u16,
     root_bytes, body_bytes: u32,
-    body_hash:              [32]u8,
+    body_hash: [32]u8,
 }
 
 Bundle_Asset :: struct {

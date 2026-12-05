@@ -11,14 +11,14 @@ import sc "godot:replay/schema"
 // Optional native client database. Own it separately from the server's private
 // room database. This reuses its checked private-file/WAL/FULL connection setup.
 Client_Store :: struct {
-    storage:                  Store,
-    codec:                    sc.Schema,
-    buffer:                   [p.ENROLLMENT_BYTES]u8,
-    slot:                     string,
-    content:                  u64,
-    allocator:                mem.Allocator,
+    storage:   Store,
+    codec:     sc.Schema,
+    buffer:    [p.ENROLLMENT_BYTES]u8,
+    slot:      string,
+    content:   u64,
+    allocator: mem.Allocator,
     ready, local_development: bool,
-    error:                    Error,
+    error: Error,
 }
 
 client_open :: proc(

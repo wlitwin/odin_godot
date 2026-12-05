@@ -42,8 +42,8 @@ main :: proc() {
     }
 
     summary := struct {
-        tick, hash:          string,
-        epoch:               u64,
+        tick, hash: string,
+        epoch:      u64,
         assets, asset_bytes: int,
     } {
         fmt.tprintf("%d", cp.frame.tick),

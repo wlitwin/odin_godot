@@ -14,7 +14,7 @@ Application_Route :: struct {
 MAX_APPLICATION_ROUTES :: tr.MAX_ROUTER_LANES - 3
 
 Link_Config :: struct {
-    room:                u64,
+    room: u64,
     accept_checkpoints:  bool,
     transport:           tr.Router_Config,
     transfer:            Config,
@@ -34,12 +34,12 @@ DEFAULT_LINK_CONFIG :: Link_Config {
 // application/coordinator explicitly selects a live admitted connection to trust.
 Link_Ownership :: struct {
     allocator, container, config, wire, policy, application, lane_user: r.Owned_Context,
-    route_users:                                                        [MAX_APPLICATION_ROUTES]r.Owned_Context,
-    outgoing:                                                           tf.Ownership,
-    incoming:                                                           Receiver_Ownership,
-    codec:                                                              net.Container_Ownership,
+    route_users: [MAX_APPLICATION_ROUTES]r.Owned_Context,
+    outgoing:    tf.Ownership,
+    incoming:    Receiver_Ownership,
+    codec:       net.Container_Ownership,
     // Returns a NEW owning token, retaining exact lane storage + parent graph.
-    lane_owner:                                                         proc(
+    lane_owner:  proc(
         user: rawptr,
         router: ^tr.Router,
         wire: tr.Transport,
@@ -50,30 +50,30 @@ Link_Ownership :: struct {
 }
 
 Link :: struct($S, $C, $A, $E: typeid, $N: int) {
-    ownership:                    Link_Ownership,
-    retained:                     r.Owner_Retains,
-    cleanup:                      bool,
+    ownership: Link_Ownership,
+    retained:  r.Owner_Retains,
+    cleanup:   bool,
     game_owner, background_owner: r.Owned_Context,
-    allocator:                    mem.Allocator,
-    ready:                        bool,
-    cfg:                          Link_Config,
-    router:                       tr.Router,
-    background:                   tr.Transport,
-    outgoing:                     Sender,
-    incoming:                     Receiver(S, C, A, E, N),
-    publish_codec:                net.Checkpoint_Codec,
-    interval:                     u32,
-    last_published:               u64,
-    sequence:                     u64, // survives untarget/re-target on a still-live connection
-    publish_now:                  bool,
-    policy_id:                    u64,
-    policy_data:                  []u8,
-    policy_user:                  rawptr,
-    policy_valid:                 proc(user: rawptr, id: u64, bytes: []u8) -> bool,
-    error:                        Error,
-    model_error:                  net.Error,
-    ignored:                      u64,
-    rxb:                          [CHUNK_BYTES + 128]u8,
+    allocator:      mem.Allocator,
+    ready:          bool,
+    cfg:            Link_Config,
+    router:         tr.Router,
+    background:     tr.Transport,
+    outgoing:       Sender,
+    incoming:       Receiver(S, C, A, E, N),
+    publish_codec:  net.Checkpoint_Codec,
+    interval:       u32,
+    last_published: u64,
+    sequence:       u64, // survives untarget/re-target on a still-live connection
+    publish_now:    bool,
+    policy_id:      u64,
+    policy_data:    []u8,
+    policy_user:    rawptr,
+    policy_valid:   proc(user: rawptr, id: u64, bytes: []u8) -> bool,
+    error:          Error,
+    model_error:    net.Error,
+    ignored:        u64,
+    rxb:            [CHUNK_BYTES + 128]u8,
 }
 
 link_init :: proc(

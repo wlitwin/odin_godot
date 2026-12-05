@@ -38,12 +38,12 @@ Envelope :: struct {
 }
 
 Peer_Box :: struct {
-    peer:          ksess.Peer_Id,
-    s:             ksess.Session,
-    sent:          int, // bytes this box handed the transport (the scale test's receipt)
-    out:           [dynamic]Envelope,
-    bots:          map[knet.Net_Id]^Bot, // factory-created entities (clients)
-    laps:          map[knet.Net_Id]^Lapper, // the owner-lane edge probe's bodies
+    peer: ksess.Peer_Id,
+    s:    ksess.Session,
+    sent: int, // bytes this box handed the transport (the scale test's receipt)
+    out:  [dynamic]Envelope,
+    bots: map[knet.Net_Id]^Bot, // factory-created entities (clients)
+    laps: map[knet.Net_Id]^Lapper, // the owner-lane edge probe's bodies
     made_variants: map[knet.Net_Id]ksess.Scene_Variant, // factory-observed scene choices
     freed:         int, // factory frees observed
 

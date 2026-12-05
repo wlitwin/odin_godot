@@ -355,29 +355,29 @@ signal_name :: proc "c" (sig: posix.Signal) -> string {
 editor_crash_message :: proc "c" (sig: posix.Signal) -> string {
     #partial switch sig {
     case .SIGSEGV:
-        return(
-            "Odin: the game CRASHED in native code (SIGSEGV — bad memory access, e.g. an engine call on a nil object handle). Backtrace on stderr/terminal; symbolize with docs/debugging.md." \
+        return (
+            "Odin: the game CRASHED in native code (SIGSEGV — bad memory access, e.g. an engine call on a nil object handle). Backtrace on stderr/terminal; symbolize with docs/debugging.md."
         )
     case .SIGBUS:
-        return(
-            "Odin: the game CRASHED in native code (SIGBUS — misaligned/invalid memory access). Backtrace on stderr/terminal; symbolize with docs/debugging.md." \
+        return (
+            "Odin: the game CRASHED in native code (SIGBUS — misaligned/invalid memory access). Backtrace on stderr/terminal; symbolize with docs/debugging.md."
         )
     case .SIGILL:
-        return(
-            "Odin: the game CRASHED in native code (SIGILL — illegal instruction; also how an Odin panic/trap terminates). Backtrace on stderr/terminal; symbolize with docs/debugging.md." \
+        return (
+            "Odin: the game CRASHED in native code (SIGILL — illegal instruction; also how an Odin panic/trap terminates). Backtrace on stderr/terminal; symbolize with docs/debugging.md."
         )
     case .SIGFPE:
-        return(
-            "Odin: the game CRASHED in native code (SIGFPE — integer division by zero or similar). Backtrace on stderr/terminal; symbolize with docs/debugging.md." \
+        return (
+            "Odin: the game CRASHED in native code (SIGFPE — integer division by zero or similar). Backtrace on stderr/terminal; symbolize with docs/debugging.md."
         )
     case .SIGTRAP:
-        return(
-            "Odin: the game hit a TRAP (SIGTRAP — how an Odin panic/assert/bounds-check terminates). If no ODIN_SCRIPT_PANIC message appears above, this is likely a bounds-check failure: run from a terminal (or under Tools > Debug Game (LLDB)) to see the runtime's index/range message." \
+        return (
+            "Odin: the game hit a TRAP (SIGTRAP — how an Odin panic/assert/bounds-check terminates). If no ODIN_SCRIPT_PANIC message appears above, this is likely a bounds-check failure: run from a terminal (or under Tools > Debug Game (LLDB)) to see the runtime's index/range message."
         )
     }
 
-    return(
-        "Odin: the game CRASHED in native code (fatal signal). Backtrace on stderr/terminal; symbolize with docs/debugging.md." \
+    return (
+        "Odin: the game CRASHED in native code (fatal signal). Backtrace on stderr/terminal; symbolize with docs/debugging.md."
     )
 }
 

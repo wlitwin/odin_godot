@@ -155,11 +155,11 @@ Link :: struct {
     jitter_ms:         int,
     loss_percent:      f64,
     duplicate_percent: f64,
-    burst:             int,
-    bandwidth:         int, // bytes per second
+    burst:     int,
+    bandwidth: int, // bytes per second
     // The conditions whose setting changes the link: a value above 0, or a
     // burst above 1.
-    given:             Link_Settings,
+    given:     Link_Settings,
 }
 
 // link reads the link-simulation launch settings under the prefix `env`

@@ -59,9 +59,9 @@ package play
 import kcombat "godot:kit/combat"
 
 Ability :: struct {
-    cooldown:           u16 `gd:"replicate"`, // cooldown length in ticks (set by the host at arm, from the kcombat definition row)
-    cd:                 u16 `gd:"replicate"`, // ticks until ready (0 = ready); decayed by the host, predicted by the client
-    aim_x, aim_y:       f32, // the last cast's aim or target, for the game's effect hook
+    cooldown:     u16 `gd:"replicate"`, // cooldown length in ticks (set by the host at arm, from the kcombat definition row)
+    cd:           u16 `gd:"replicate"`, // ticks until ready (0 = ready); decayed by the host, predicted by the client
+    aim_x, aim_y: f32, // the last cast's aim or target, for the game's effect hook
     origin_x, origin_y: f32, // the last cast's claimed origin (the caster's own position); leash it in the hook
 }
 

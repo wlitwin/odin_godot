@@ -25,9 +25,9 @@ mods_enabled :: proc(self: ^ReplayScrapyard, role: rgd.Session_Role) -> bool {
         return self.online.party.grant.identity.member == 1
     }
 
-    return(
+    return (
         (launch.setting_int(SCRAP_ENV, "coord_port", 0) == 0 && launch.setting(SCRAP_ENV, "coord_url") == "") ||
-        launch.setting_int(SCRAP_ENV, "member", 0) == 1 \
+        launch.setting_int(SCRAP_ENV, "member", 0) == 1
     )
 }
 

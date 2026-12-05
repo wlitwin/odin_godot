@@ -13,7 +13,7 @@ import s "godot:kit/session"
 import f "godot:tests/kit_box3d_net"
 
 Straddle_Header :: struct {
-    mode:                  k.World_Transfer_Mode,
+    mode: k.World_Transfer_Mode,
     sequence, epoch, tick: u64,
     total, index, count:   int,
 }
@@ -461,8 +461,8 @@ ignored_multiple_duplicates_retain_marker_and_pending_reset_ownership :: proc(t:
 }
 
 Straddle_Alloc :: struct {
-    backing:                     mem.Allocator,
-    deny:                        bool,
+    backing: mem.Allocator,
+    deny:    bool,
     network_allocations, denied: int,
 }
 

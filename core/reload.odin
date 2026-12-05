@@ -48,31 +48,31 @@ Reload_Probe_Notice :: enum {
 
 @(private)
 Reload_State :: struct {
-    mutex:               sync.Mutex,
+    mutex:          sync.Mutex,
 
     // A worker owns the serialized scan/build queue. Kept separate from build_running so
     // a cheap periodic probe does not flash the editor's "building" status.
-    worker_running:      bool,
+    worker_running: bool,
     // The worker is actually compiling/linking (not merely scanning fingerprints).
-    build_running:       bool,
+    build_running:  bool,
     // A save arrived while a build ran: rebuild once more when the current one finishes.
     // Only the LATEST pending request is kept (coalesced). Stored as rawptr because the
     // job points back to Reload_State; build_worker_entry casts it to ^Reload_Job.
-    build_pending:       bool,
-    pending_job:         rawptr, // core-allocator-owned ^Reload_Job
+    build_pending:  bool,
+    pending_job:    rawptr, // core-allocator-owned ^Reload_Job
 
     // A build COMPLETED successfully: the main thread must swap the dll + refresh.
-    swap_ready:          bool,
+    swap_ready:     bool,
     // A build FAILED: the main thread must surface the error in the editor Output (the worker
     // thread cannot call into Godot). Read + cleared by reload_pump_main_thread.
-    build_failed:        bool,
+    build_failed:   bool,
     // File the build's combined stdout+stderr is captured to (so the COMPILER ERROR can be
     // shown in Godot's Output, not just the terminal). Constant per project; set once.
-    log_path:            string,
+    log_path:       string,
     // On failure, the worker reads `log_path` into here; the pump prints it (filtered) + frees.
-    build_output:        string,
+    build_output:   string,
     // Wall-clock duration of the last finished build (ms) — surfaced as a UX hint on reload.
-    last_build_ms:       f64,
+    last_build_ms:  f64,
     // PERSISTENT outcome of the most recent finished build (unlike build_failed, which is a
     // one-shot the pump consumes). Read by the toolbar status widget and the Play gate
     // (core/build_status.odin): a red badge must stay red, and Play must stay blocked,

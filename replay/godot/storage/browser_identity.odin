@@ -12,8 +12,8 @@ Browser_Identity_Phase :: enum {
 }
 
 Browser_Identity :: struct {
-    phase:          Browser_Identity_Phase,
-    op:             Browser_Store_Op,
+    phase: Browser_Identity_Phase,
+    op:    Browser_Store_Op,
     namespace, key: string,
     token:          net.Token,
     error:          Browser_Store_Error,

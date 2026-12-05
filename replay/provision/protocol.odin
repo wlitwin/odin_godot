@@ -86,12 +86,12 @@ request_valid :: proc(q: Request) -> bool {
         }
         return auth.record_valid(probe)
     case .Invite:
-        return(
+        return (
             nonzero(q.ticket[:]) &&
             q.endpoint == (auth.Endpoint{}) &&
             q.role <= .Trusted_Peer &&
             q.uses > 0 &&
-            q.uses < auth.MAX_MEMBERS \
+            q.uses < auth.MAX_MEMBERS
         )
     case .Revoke:
         return nonzero(q.ticket[:]) && q.endpoint == (auth.Endpoint{}) && q.role == .Player && q.uses == 0
@@ -121,19 +121,19 @@ request_pack :: proc(c: ^Codecs, q: Request, dst: []u8) -> int {
 // test channel. It does not encrypt packets or authenticate the server itself.
 Client :: struct {
     ready, pending, complete: bool,
-    codecs:                   Codecs,
-    wire:                     tr.Transport,
-    clock:                    auth.Clock_Source,
-    peer:                     tr.Peer_Id,
-    request:                  Request,
-    reply:                    Reply,
-    hash:                     [32]u8,
-    started, now, last_send:  u64,
-    sent:                     bool,
-    count:                    int,
-    txb:                      [PACKET_BYTES]u8,
-    rxb:                      [tr.MAX_PACKET_BYTES]u8,
-    rejected:                 u64,
+    codecs:  Codecs,
+    wire:    tr.Transport,
+    clock:   auth.Clock_Source,
+    peer:    tr.Peer_Id,
+    request: Request,
+    reply:   Reply,
+    hash:    [32]u8,
+    started, now, last_send: u64,
+    sent:     bool,
+    count:    int,
+    txb:      [PACKET_BYTES]u8,
+    rxb:      [tr.MAX_PACKET_BYTES]u8,
+    rejected: u64,
 }
 
 client_open :: proc(
@@ -272,7 +272,7 @@ reply_valid :: proc(reply: Reply, q: Request) -> bool {
 
     switch q.verb {
     case .Create, .Join:
-        return(
+        return (
             reply.ticket == (Ticket{}) &&
             g.room == q.room &&
             g.content == q.content &&
@@ -282,7 +282,7 @@ reply_valid :: proc(reply: Reply, q: Request) -> bool {
             nonzero(g.token[:]) &&
             (q.verb == .Create ? g.identity.member == 1 : g.identity.member > 1) &&
             (!g.can_host || g.trusted_authority) &&
-            (!g.infrastructure || g.trusted_authority) \
+            (!g.infrastructure || g.trusted_authority)
         )
     case .Invite:
         return g == (Grant{}) && reply.ticket == (Ticket{q.room, q.ticket})

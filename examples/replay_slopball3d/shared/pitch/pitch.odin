@@ -28,25 +28,25 @@ KICKOFF_TICKS :: u64(72)
 
 Player :: struct {
     initialized, connected, named: bool,
-    body:                          owned.State(owned.Pose3),
-    stride_scope:                  owned.Scope,
-    stride_position:               [2]f32,
+    body:            owned.State(owned.Pose3),
+    stride_scope:    owned.Scope,
+    stride_position: [2]f32,
 }
 
 World :: struct {
-    players:                                           [SEATS]Player,
-    names:                                             [SEATS]lobby.Name,
-    manual_start:                                      bool,
-    ball:                                              owned.State(owned.Pose3),
+    players:      [SEATS]Player,
+    names:        [SEATS]lobby.Name,
+    manual_start: bool,
+    ball:         owned.State(owned.Pose3),
     tick, kickoff_until, grant_after, challenge_since: u64,
-    challenger:                                        u16 `replay:"range=0:SEATS"`, // the owner id closing in on the ball; 0 for nobody
-    started:                                           bool,
-    round:                                             u32,
-    minimum:                                           u8 `replay:"range=1:SEATS"`,
-    goals_to:                                          u8 `replay:"range=1:255"`,
-    left, right:                                       u8,
-    won:                                               u8 `replay:"range=0:2"`,
-    handoffs, rejected:                                u32,
+    challenger:  u16 `replay:"range=0:SEATS"`, // the owner id closing in on the ball; 0 for nobody
+    started:     bool,
+    round:       u32,
+    minimum:     u8 `replay:"range=1:SEATS"`,
+    goals_to:    u8 `replay:"range=1:255"`,
+    left, right: u8,
+    won:         u8 `replay:"range=0:2"`,
+    handoffs, rejected: u32,
 }
 
 Action :: struct {
@@ -83,11 +83,11 @@ rules :: proc() -> owned.Rules(owned.Pose3) {
         }, transition = proc(user: rawptr, before, after: owned.Pose3, elapsed: u64) -> bool {
             distance := after.position - before.position
             allowed := f64(min(elapsed, 600) + 12) * 50 / 60
-            return(
+            return (
                 f64(distance[0]) * f64(distance[0]) +
                     f64(distance[1]) * f64(distance[1]) +
                     f64(distance[2]) * f64(distance[2]) <=
-                allowed * allowed \
+                allowed * allowed
             )
         }}
 }

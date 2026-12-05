@@ -9,8 +9,8 @@ Character_Config :: types.Character_Config
 Character_State :: types.Character_State
 
 Character_Result :: struct {
-    state:                   Character_State,
-    displacement:            Vec3,
+    state:        Character_State,
+    displacement: Vec3,
     iterations, plane_count: u32,
 }
 

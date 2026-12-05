@@ -25,17 +25,17 @@ Debug_Playback :: struct($S, $I, $E: typeid) {
 
 @(private)
 Debug_Playback_Controls :: struct {
-    layer:                       gd.Canvas_Layer,
+    layer: gd.Canvas_Layer,
     bar, dock, report_panel:     gd.Panel_Container,
     status, range_label, report: gd.Label,
-    slider:                      gd.H_Slider,
-    buttons:                     [5]gd.Button,
-    callbacks:                   [5]Debug_Playback_Callback,
-    calls:                       [5]gd.Callable,
-    pending, connected:          [5]bool,
-    count:                       int,
-    details:                     bool,
-    importer:                    storagegd.File_Import,
+    slider:    gd.H_Slider,
+    buttons:   [5]gd.Button,
+    callbacks: [5]Debug_Playback_Callback,
+    calls:     [5]gd.Callable,
+    pending, connected: [5]bool,
+    count:    int,
+    details:  bool,
+    importer: storagegd.File_Import,
 }
 
 @(private)
@@ -98,8 +98,8 @@ debug_playback_init :: proc(p: ^Debug_Playback($S, $I, $E), parent: gd.Node) -> 
         gd.control_set_focus_mode(button, .Focus_None)
         c.callbacks[index] = {c, index}
         info := gdext.ExtensionCallableCustomInfo2 {
-            token             = gdext.library,
-            call_func         = debug_playback_pressed,
+            token     = gdext.library,
+            call_func = debug_playback_pressed,
             callable_userdata = &c.callbacks[index],
         }
         gdext.callable_custom_create2(&c.calls[index], &info)

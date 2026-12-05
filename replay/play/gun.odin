@@ -25,7 +25,7 @@ Gun_Error :: enum {
 
 Gun_Def :: struct {
     mag, reload_ticks, jam_per_mille: u16,
-    jam_taps:                         u8,
+    jam_taps: u8,
 }
 
 Gun_State :: struct {

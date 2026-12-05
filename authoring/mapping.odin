@@ -8,12 +8,12 @@ import "core:strings"
 import gd "godot:godot"
 
 Field :: struct {
-    kind:                   enum {
+    kind:           enum {
         Copy,
         Integer,
         Number,
     },
-    source, target:         string,
+    source, target: string,
     minimum, maximum:       i64,
     min_number, max_number: f64,
 }
@@ -203,11 +203,11 @@ engine_handle :: proc(info: ^runtime.Type_Info) -> bool {
     // Managed Godot builtins use opaque words rather than Odin pointers. Named
     // and distinct wrappers may flatten their base metadata, so compare bases.
     base := runtime.type_info_base(info)
-    return(
+    return (
         base == runtime.type_info_base(type_info_of(gd.Variant)) ||
         base == runtime.type_info_base(type_info_of(gd.Opaque(1))) ||
         base == runtime.type_info_base(type_info_of(gd.Opaque(2))) ||
-        base == runtime.type_info_base(type_info_of(gd.Opaque(4))) \
+        base == runtime.type_info_base(type_info_of(gd.Opaque(4)))
     )
 }
 

@@ -217,9 +217,9 @@ dockyard_duo_process :: proc(self: ^DockyardDuo, dt: f64) {
                 log_json("SAMPLE_RTC", struct {
                     role, error, callback_status: string,
                     ready, registered:            bool,
-                    id, failed_peers:             u64,
-                    peers, connected:             int,
-                    callbacks:                    rt.Managed_Callable_Stats,
+                    id, failed_peers: u64,
+                    peers, connected: int,
+                    callbacks:        rt.Managed_Callable_Stats,
                 } {
                     self.role,
                     fmt.tprintf("%v", rtc.error),
@@ -341,8 +341,8 @@ accepted :: proc(self: ^DockyardDuo) {
         if gap.first != 0 {
             self.accepted_gap = true
             log_json("SAMPLE_INPUTS_UNAVAILABLE", struct {
-                framework, role:                                                 string,
-                available:                                                       bool,
+                framework, role: string,
+                available:       bool,
                 first, last, cursor_before, epoch, generation, serial, baseline: u64,
             } {
                 "Replay",
@@ -375,15 +375,15 @@ accepted :: proc(self: ^DockyardDuo) {
         evidence := audit.Snapshot_Evidence {
             previous_catchups = self.accepted_snapshot_catchups,
             current_catchups  = s.client.stats.snapshot_catchups,
-            first             = first,
-            last              = last,
-            head              = timeline.head,
-            confirmed         = timeline.confirmed,
-            final             = final,
-            frame_tick        = anchor.tick,
-            window_valid      = window_error == .None,
-            frame_found       = frame_found,
-            has_input         = has_input,
+            first        = first,
+            last         = last,
+            head         = timeline.head,
+            confirmed    = timeline.confirmed,
+            final        = final,
+            frame_tick   = anchor.tick,
+            window_valid = window_error == .None,
+            frame_found  = frame_found,
+            has_input    = has_input,
         }
         gap, unavailable := audit.snapshot_gap(self.last_accepted, evidence)
 
@@ -392,15 +392,15 @@ accepted :: proc(self: ^DockyardDuo) {
             log_json("SAMPLE_INPUTS_UNAVAILABLE", struct {
                 framework,
                 role,
-                reason:                                                                         string,
-                available:                                                                                       bool,
+                reason:    string,
+                available: bool,
                 first,
                 last,
                 cursor_before,
                 epoch,
                 generation,
                 serial,
-                baseline:                                 u64,
+                baseline:  u64,
                 history_first,
                 history_last,
                 head,
@@ -408,7 +408,7 @@ accepted :: proc(self: ^DockyardDuo) {
                 snapshot_catchups_before,
                 snapshot_catchups_after: u64,
                 anchor_frame_found,
-                anchor_input_found:                                                          bool,
+                anchor_input_found:      bool,
             } {
                 "Replay",
                 self.role,
@@ -456,7 +456,7 @@ accepted :: proc(self: ^DockyardDuo) {
             log_json("SAMPLE_INPUT_AUDIT_MISSING", struct {
                 framework,
                 role,
-                window_error:                                                                           string,
+                window_error:      string,
                 tick,
                 cursor,
                 epoch,
@@ -466,12 +466,12 @@ accepted :: proc(self: ^DockyardDuo) {
                 head,
                 confirmed,
                 final,
-                receipt_newest:               u64,
+                receipt_newest:    u64,
                 history_first,
                 history_last,
                 anchor_tick,
                 last_audit_snapshot_catchups,
-                snapshot_catchups:               u64,
+                snapshot_catchups: u64,
                 requested_frame_found,
                 window_valid,
                 anchor_frame_found,

@@ -68,10 +68,10 @@ restore_room_open :: proc(room: ^Save_Room, x: ^Protocol_Fixture) {
     room.ready, room.registered = true, true
     room.phase = .Connecting
     room.options = {
-        room              = 44,
-        identity          = x.lease.identity,
-        control_backend   = .Websocket,
-        coordinator       = "wss://fixture.invalid",
+        room            = 44,
+        identity        = x.lease.identity,
+        control_backend = .Websocket,
+        coordinator     = "wss://fixture.invalid",
         restore_published = true,
         session           = rgd.SESSION_OPTIONS,
     }

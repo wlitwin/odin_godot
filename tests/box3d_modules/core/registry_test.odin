@@ -95,8 +95,8 @@ origin_proc :: proc "c" (_: rawptr, _: rawptr, _: rawptr) -> bg.Status {
 }
 
 Managed :: struct {
-    refs:             int,
-    in_dispatch:      bool,
+    refs:        int,
+    in_dispatch: bool,
     drop_in_dispatch: bool,
     deny_drop:        bool,
     deny_retain:      bool,
@@ -281,11 +281,11 @@ actual_native_ledger_origin_lifetime_and_complete_capsule :: proc(t: ^testing.T)
     cell := bh.context_liveness_cell(weak)
     testing.expect(t, cell != nil)
     worker := thread.create(
-    proc(worker: ^thread.Thread) {
-        // The only permitted off-thread operation: revoke this source-owned
-        // stable liveness cell without registry/callback/producer mutations.
-        sync.atomic_store_explicit(cast(^u32)worker.data, 0, .Release)
-    },
+        proc(worker: ^thread.Thread) {
+            // The only permitted off-thread operation: revoke this source-owned
+            // stable liveness cell without registry/callback/producer mutations.
+            sync.atomic_store_explicit(cast(^u32)worker.data, 0, .Release)
+        },
     )
     worker.data = cell
     thread.start(worker)

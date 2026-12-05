@@ -47,14 +47,14 @@ Transfer :: struct {
 }
 
 Published :: struct {
-    phase:                                                     net.Phase,
+    phase: net.Phase,
     head, confirmed, generation, serial, baseline, view_reset: u64,
-    held:                                                      [2]game.Control,
-    authority:                                                 r.Frame(game.Game),
-    pending_id:                                                u64,
-    has_pending, pending_checkpoint:                           bool,
-    journal_confirmed:                                         u64,
-    journal_count:                                             int,
+    held:       [2]game.Control,
+    authority:  r.Frame(game.Game),
+    pending_id: u64,
+    has_pending, pending_checkpoint: bool,
+    journal_confirmed: u64,
+    journal_count:     int,
 }
 
 none :: proc(t: ^testing.T, error: net.Error, label: string) -> bool {

@@ -5,12 +5,12 @@ import ksess "godot:kit/session"
 import kboot "godot:kit/boot"
 
 Binding_Game :: struct {
-    boot:                   ^kboot.Boot,
-    nested:                 ^BindingActor,
+    boot:   ^kboot.Boot,
+    nested: ^BindingActor,
     defaults, bound, hooks: int,
-    nested_ok:              bool,
-    retire:                 bool,
-    last_hook:              knet.Net_Id,
+    nested_ok: bool,
+    retire:    bool,
+    last_hook: knet.Net_Id,
 }
 
 bound_add :: proc(entity: rawptr, r: ^knet.Reader, env: ^knet.Command_Env, scale: i32) -> bool {

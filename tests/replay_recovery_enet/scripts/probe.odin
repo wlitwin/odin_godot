@@ -14,29 +14,29 @@ import storagegd "godot:replay/godot/storage"
 import transportgd "godot:replay/godot/transport"
 
 ReplayReplicaProbe :: struct {
-    owner:                                       gd.Node,
-    enet:                                        transportgd.Enet,
-    delay:                                       transport.Delay,
-    wire:                                        transport.Transport,
-    sender:                                      recovery.Sender,
-    archive_codec:                               net.Checkpoint_Codec,
-    receiver:                                    recovery.Receiver(
+    owner:         gd.Node,
+    enet:          transportgd.Enet,
+    delay:         transport.Delay,
+    wire:          transport.Transport,
+    sender:        recovery.Sender,
+    archive_codec: net.Checkpoint_Codec,
+    receiver:      recovery.Receiver(
         sample.World,
         sample.Control,
         sample.Action,
         sample.Event,
         sample.SEATS,
     ),
-    server:                                      net.Server(
+    server:        net.Server(
         sample.World,
         sample.Control,
         sample.Action,
         sample.Event,
         sample.SEATS,
     ),
-    ready, host, restored:                       bool,
+    ready, host, restored: bool,
     started, last_hello, done_at, validation_us: u64,
-    token:                                       net.Token,
+    token: net.Token,
 }
 
 replay_replica_probe_ready :: proc(self: ^ReplayReplicaProbe) {

@@ -147,15 +147,15 @@ bounded_owned_wire_preserves_reliable_queue_and_releases_after_source_death :: p
     wire_owner, we := p.sdk_owner_create(true, lease)
     testing.expect_value(t, we, sim.World_Error.Ok)
     cfg := ng.Wire_Config {
-        allocator           = alloc,
-        owner               = wire_owner,
-        user_data           = &f.wire,
-        allocator_owner     = managed.detached,
-        allocator_data      = alloc.data,
+        allocator       = alloc,
+        owner           = wire_owner,
+        user_data       = &f.wire,
+        allocator_owner = managed.detached,
+        allocator_data  = alloc.data,
         max_delayed_packets = 2,
         max_delayed_bytes   = 6,
         max_peers           = 2,
-        seed                = 1,
+        seed = 1,
     }
     f.server.allocator = alloc
     f.client.allocator = alloc

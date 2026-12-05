@@ -5,11 +5,11 @@ import tr "godot:replay/transport"
 
 @(private)
 Registration_Challenge :: struct {
-    valid:                                                   bool,
-    nonce:                                                   Nonce,
-    value:                                                   [32]u8,
+    valid: bool,
+    nonce: Nonce,
+    value: [32]u8,
     base_incarnation, next_incarnation, generation, expires: u64,
-    endpoint:                                                Endpoint,
+    endpoint: Endpoint,
 }
 
 // The member's long-lived control key authenticates registration. Hosting rights

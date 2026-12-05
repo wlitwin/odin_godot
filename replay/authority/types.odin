@@ -48,18 +48,18 @@ Request_Frontier :: struct {
 }
 
 Policy :: struct {
-    mode:                           Mode,
+    mode: Mode,
     lease_ms, drift_ppm, margin_ms: u32,
-    max_known_rollback:             u64,
+    max_known_rollback: u64,
 }
 
 DEFAULT_POLICY :: Policy{.Cooperative, 2000, 1000, 20, 120}
 
 Member :: struct {
-    identity:                                             Identity,
-    endpoint:                                             Endpoint,
+    identity: Identity,
+    endpoint: Endpoint,
     enabled, can_host, trusted_authority, infrastructure: bool,
-    game_token_hash:                                      [32]u8,
+    game_token_hash: [32]u8,
 }
 
 Point :: struct {
@@ -68,7 +68,7 @@ Point :: struct {
 }
 
 Retirement :: struct {
-    identity:              Identity,
+    identity: Identity,
     room, epoch, revision: u64,
 }
 
@@ -76,29 +76,29 @@ Retirement :: struct {
 // store the complete next record. A successful decision is never returned first.
 // Member identities/permissions are provisioned by a trusted admission service.
 Record :: struct {
-    version:                                                u16,
+    version: u16,
     room, content, revision, coordinator_generation, epoch: u64,
-    policy:                                                 Policy,
-    bootstrap, owner, nominee:                              Identity,
-    authority_endpoint:                                     Endpoint,
-    members:                                                [MAX_MEMBERS]Member,
-    requests:                                               [MAX_MEMBERS]Request_Frontier,
-    owner_request, last_tick, source_binding:               u64,
-    prepared:                                               bool,
-    point:                                                  Point,
-    released:                                               bool,
-    recovery:                                               Recovery_Kind,
-    recovered:                                              Point,
+    policy: Policy,
+    bootstrap, owner, nominee: Identity,
+    authority_endpoint:        Endpoint,
+    members:  [MAX_MEMBERS]Member,
+    requests: [MAX_MEMBERS]Request_Frontier,
+    owner_request, last_tick, source_binding: u64,
+    prepared:  bool,
+    point:     Point,
+    released:  bool,
+    recovery:  Recovery_Kind,
+    recovered: Point,
 }
 
 Commit :: proc(user: rawptr, expected_revision: u64, next: Record) -> bool
 
 Coordinator :: struct {
     ready, poisoned, active, restarted: bool,
-    record:                             Record,
-    commit:                             Commit,
-    user:                               rawptr,
-    now, expires, quarantine_until:     u64,
+    record: Record,
+    commit: Commit,
+    user:   rawptr,
+    now, expires, quarantine_until: u64,
 }
 
 // Relative remaining duration, not a foreign machine's absolute clock value.
@@ -106,13 +106,13 @@ Coordinator :: struct {
 // to the exact local request captured by Lease before sending.
 View :: struct {
     room, content, revision, epoch, coordinator_generation: u64,
-    owner:                                                  Identity,
-    endpoint:                                               Endpoint,
-    remaining_ms:                                           u32,
-    policy:                                                 Policy,
-    recovery:                                               Recovery_Kind,
-    recovered:                                              Point,
-    last_known_tick:                                        u64,
+    owner:           Identity,
+    endpoint:        Endpoint,
+    remaining_ms:    u32,
+    policy:          Policy,
+    recovery:        Recovery_Kind,
+    recovered:       Point,
+    last_known_tick: u64,
 }
 
 identity_valid :: proc(id: Identity) -> bool {
@@ -121,14 +121,14 @@ identity_valid :: proc(id: Identity) -> bool {
 
 @(private)
 policy_valid :: proc(p: Policy) -> bool {
-    return(
+    return (
         p.mode <= .Dedicated &&
         p.lease_ms >= 250 &&
         p.lease_ms <= 30000 &&
         p.drift_ppm <= 10000 &&
         p.margin_ms >= 2 &&
         p.margin_ms < p.lease_ms / 4 &&
-        p.max_known_rollback <= 1000000 \
+        p.max_known_rollback <= 1000000
     )
 }
 
@@ -207,7 +207,7 @@ record_valid :: proc(r: Record) -> bool {
     }
 
     if r.epoch == 0 {
-        return(
+        return (
             r.owner == (Identity{}) &&
             r.owner_request == 0 &&
             r.last_tick == 0 &&
@@ -218,7 +218,7 @@ record_valid :: proc(r: Record) -> bool {
             r.point == (Point{}) &&
             !r.released &&
             r.recovery == .None &&
-            r.recovered == (Point{}) \
+            r.recovered == (Point{})
         )
     }
 

@@ -13,18 +13,18 @@ import physics "godot:replay/physics"
 import schema "godot:replay/schema"
 
 Report :: struct {
-    schema:                                                                                     u32,
-    scope:                                                                                      string,
-    initial, seed:                                                                              u32,
-    ok:                                                                                         bool,
+    schema:        u32,
+    scope:         string,
+    initial, seed: u32,
+    ok:            bool,
     catalog_create, identity_status, codec_init, config_encode, codec_destroy, catalog_destroy: i32,
-    application_rules, bound_game_rules:                                                        bd.Digest,
-    catalog_identity:                                                                           b.Recovery_Identity,
-    native_build, native_target:                                                                [32]u8,
-    provider_canonical_bytes, provider_value_bytes:                                             int,
-    files_written:                                                                              bool,
-    engine_status, wrapper_status:                                                              i32,
-    engine_live, wrapper_live, provider_live, odin_live:                                        u64,
+    application_rules, bound_game_rules: bd.Digest,
+    catalog_identity:            b.Recovery_Identity,
+    native_build, native_target: [32]u8,
+    provider_canonical_bytes, provider_value_bytes: int,
+    files_written: bool,
+    engine_status, wrapper_status: i32,
+    engine_live, wrapper_live, provider_live, odin_live: u64,
 }
 
 describe :: proc() -> (report: Report) {

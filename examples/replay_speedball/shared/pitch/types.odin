@@ -26,9 +26,9 @@ KICK :: u8(1)
 
 Player :: struct {
     initialized, connected, named: bool,
-    motion:                        play.Motion2,
-    kick_cd:                       u16 `replay:"range=0:KICK_CD"`,
-    team:                          u8,
+    motion:  play.Motion2,
+    kick_cd: u16 `replay:"range=0:KICK_CD"`,
+    team:    u8,
 }
 
 Ball :: struct {
@@ -43,18 +43,18 @@ Score :: struct {
 }
 
 World :: struct {
-    players:                 [SEATS]Player,
-    names:                   [SEATS]lobby.Name,
-    manual_start:            bool,
-    ball:                    Ball,
-    score:                   Score,
-    clock:                   u64,
-    round:                   u32,
+    players:      [SEATS]Player,
+    names:        [SEATS]lobby.Name,
+    manual_start: bool,
+    ball:         Ball,
+    score:        Score,
+    clock:        u64,
+    round:        u32,
     kicks, spikes, contacts: u32,
-    started:                 bool,
-    min_players:             u8 `replay:"range=1:SEATS"`,
-    goals_to:                u8 `replay:"range=1:255"`,
-    seat_offset:             u8 `replay:"range=0:1"`,
+    started:     bool,
+    min_players: u8 `replay:"range=1:SEATS"`,
+    goals_to:    u8 `replay:"range=1:255"`,
+    seat_offset: u8 `replay:"range=0:1"`,
 }
 
 Control :: struct {
@@ -75,11 +75,11 @@ Event_Kind :: enum u8 {
 }
 
 Event :: struct {
-    kind:               Event_Kind,
-    seat:               r.Seat, // the kicking or spiking seat; NO_SEAT for a goal
-    team:               u8,
+    kind: Event_Kind,
+    seat: r.Seat, // the kicking or spiking seat; NO_SEAT for a goal
+    team: u8,
     position, velocity: [2]f32,
-    score:              Score,
+    score: Score,
 }
 
 initial :: proc(dedicated := false, min_players: u8 = 1, goals_to: u8 = 3, manual_start: bool = false) -> World {

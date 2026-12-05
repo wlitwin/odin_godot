@@ -23,8 +23,8 @@ replay_scrapyard_dedicated_drive :: proc(self: ^ReplayScrapyard, x, y: gd.Int, f
 replay_scrapyard_dedicated_position :: proc(self: ^ReplayScrapyard) -> gd.Vector2 {
     frame, ok := rgd.session_state(self.session)
     seat := rgd.session_seat(self.session)
-    return(
-        ok && seat != r.NO_SEAT ? gd.Vector2{frame.state.players[seat].position[0], frame.state.players[seat].position[1]} : gd.Vector2{} \
+    return (
+        ok && seat != r.NO_SEAT ? gd.Vector2{frame.state.players[seat].position[0], frame.state.players[seat].position[1]} : gd.Vector2{}
     )
 }
 

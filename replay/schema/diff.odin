@@ -11,11 +11,11 @@ Diff_Side :: enum {
 // Paths and enum metadata are borrowed from the schema. Bits are normalized
 // scalar values in canonical order, independent of native padding/endianness.
 Difference :: struct {
-    field:                       int,
-    path:                        string,
-    kind:                        Kind,
-    width:                       int,
-    left, right:                 u64,
+    field:       int,
+    path:        string,
+    kind:        Kind,
+    width:       int,
+    left, right: u64,
     left_present, right_present: bool,
 }
 

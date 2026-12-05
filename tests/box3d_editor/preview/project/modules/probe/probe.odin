@@ -12,7 +12,7 @@ PreviewProbe :: struct {
 }
 
 Stats :: struct {
-    ok:                                                     bool,
+    ok: bool,
     engine_live, wrapper_live, engine_calls, wrapper_calls: u64,
 }
 

@@ -17,14 +17,14 @@ backup_fixture :: proc(room: ^Room) {
     room.session.client.cfg.epoch = 3
     room.session.client.authority_frame.tick = 180
     view := authority.View {
-        room                   = 44,
-        content                = 55,
-        revision               = 7,
+        room     = 44,
+        content  = 55,
+        revision = 7,
         coordinator_generation = 4,
-        epoch                  = 3,
-        owner                  = {1, 11},
-        last_known_tick        = 200,
-        policy                 = authority.DEFAULT_POLICY,
+        epoch           = 3,
+        owner           = {1, 11},
+        last_known_tick = 200,
+        policy          = authority.DEFAULT_POLICY,
     }
     room.lease = {
         ready    = true,

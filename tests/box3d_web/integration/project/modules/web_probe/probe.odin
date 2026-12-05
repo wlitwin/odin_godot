@@ -254,10 +254,10 @@ web_probe_exercise :: proc(self: ^WebProbe) -> gd.String {
     ok(ws)
     assert(engine.live_bytes == 0 && wrapper.live_bytes == 0)
     return json_result(struct {
-        ok:                                         bool,
+        ok: bool,
         pointer_bits, asset_bytes, asset_align:     u32,
         canonical_bytes, native_live, wrapper_live: u64,
-        source_free_steps:                          u32,
+        source_free_steps: u32,
     } {
         true,
         u32(size_of(rawptr) * 8),

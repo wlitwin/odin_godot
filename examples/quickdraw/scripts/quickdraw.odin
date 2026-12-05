@@ -31,50 +31,50 @@ Respawn :: struct {
 }
 
 Quickdraw :: struct {
-    owner:                               gd.Node2d,
-    ses:                                 ksess.Session,
-    comms:                               kcomms.Comms,
-    boot:                                kboot.Boot,
-    lane:                                ksim.Lane,
+    owner:        gd.Node2d,
+    ses:          ksess.Session,
+    comms:        kcomms.Comms,
+    boot:         kboot.Boot,
+    lane:         ksim.Lane,
     // The Inspector's Session group: the lobby's title, status line and
     // control legend, the minimum player count, and the other settings a
     // designer tunes. quickdraw.tscn stores their values.
-    session:                             kboot.Settings,
-    netgraph:                            khud.Netgraph, // network overlay (round-trip time, resimulation spikes)
-    running:                             bool,
-    started:                             bool,
-    gunner_scene:                        gd.Packed_Scene `gd:"entity=Gunner:1"`,
-    bullet_scene:                        gd.Packed_Scene `gd:"entity=Bullet:2"`,
-    drone_scene:                         gd.Packed_Scene `gd:"entity=Drone:3"`,
+    session:      kboot.Settings,
+    netgraph:     khud.Netgraph, // network overlay (round-trip time, resimulation spikes)
+    running:      bool,
+    started:      bool,
+    gunner_scene: gd.Packed_Scene `gd:"entity=Gunner:1"`,
+    bullet_scene: gd.Packed_Scene `gd:"entity=Bullet:2"`,
+    drone_scene:  gd.Packed_Scene `gd:"entity=Drone:3"`,
 
     // The generated census answers entity queries (gunner_of, gunner_mine,
     // gunner_owned_by, gunner_all). The only pointer cached here is my
     // avatar, which input sampling and the bots read every tick.
-    me_gun:                              ^Gunner,
+    me_gun:       ^Gunner,
 
     // Host scratch.
-    kills_col:                           ksess.Stat_Col,
-    deaths_col:                          ksess.Stat_Col,
-    respawns:                            [dynamic]Respawn,
+    kills_col:    ksess.Stat_Col,
+    deaths_col:   ksess.Stat_Col,
+    respawns:     [dynamic]Respawn,
 
     // Launch roles and test probes.
-    auto_peers:                          int,
-    bot:                                 string, // QD_BOT: "" | "orbit" | "strafer" | "deadeye"
+    auto_peers:   int,
+    bot:          string, // QD_BOT: "" | "orbit" | "strafer" | "deadeye"
     capture_shots, cover_course, no_lob: bool,
-    sample_id:                           u32,
-    capture_frame_at, capture_frame_us:  u64,
-    shot_count:                          int,
-    gear_seen:                           u8, // my avatar's last shown gear; the test times how soon a purchase shows locally
+    sample_id: u32,
+    capture_frame_at, capture_frame_us: u64,
+    shot_count: int,
+    gear_seen:  u8, // my avatar's last shown gear; the test times how soon a purchase shows locally
 
     // Edge-ordering probe (the QD_EDGE test line). `frame` counts _process
     // calls; the authority stamps it onto a gunner whenever it writes hp from
     // inside a tick, and gunner_hp_edge reads it back to report whether the
     // edge pass saw that write on the same frame or a frame later.
     // gunner_hp_edge explains what this checks.
-    frame:                               u64,
-    edge_same:                           int, // hp edges the authority saw on the writing frame
-    edge_late:                           int, // hp edges it saw a frame or more later (a failure)
-    lead_ticks:                          int, // client-side frame counter for the once-a-second QD_LEAD trace
+    frame:      u64,
+    edge_same:  int, // hp edges the authority saw on the writing frame
+    edge_late:  int, // hp edges it saw a frame or more later (a failure)
+    lead_ticks: int, // client-side frame counter for the once-a-second QD_LEAD trace
 }
 
 now_s :: knet.now_s

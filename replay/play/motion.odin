@@ -10,7 +10,7 @@ Motion2 :: struct {
 
 Roll_Law2 :: struct {
     friction, max_speed, restitution: f32,
-    bounds:                           Aabb2,
+    bounds: Aabb2,
 }
 
 length_sq2 :: proc(v: [2]f32) -> f32 {

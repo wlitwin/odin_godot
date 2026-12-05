@@ -102,19 +102,19 @@ joint_case :: proc(t: ^testing.T, kind: string) {
         j.weld = {2, 2, 0.7, 0.7}
     case "wheel":
         j.wheel = {
-            flags                    = 31,
-            suspension_hertz         = 2,
+            flags            = 31,
+            suspension_hertz = 2,
             suspension_damping_ratio = 0.7,
             lower_suspension         = -0.3,
             upper_suspension         = 0.4,
             max_spin_torque          = 3,
-            spin_speed               = 0.2,
-            steering_hertz           = 2,
-            steering_damping_ratio   = 0.7,
-            target_steering_angle    = 0.1,
-            max_steering_torque      = 3,
-            lower_steering           = -0.4,
-            upper_steering           = 0.4,
+            spin_speed     = 0.2,
+            steering_hertz = 2,
+            steering_damping_ratio = 0.7,
+            target_steering_angle  = 0.1,
+            max_steering_torque    = 3,
+            lower_steering         = -0.4,
+            upper_steering         = 0.4,
         }
     }
 

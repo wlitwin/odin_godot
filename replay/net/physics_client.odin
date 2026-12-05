@@ -263,8 +263,8 @@ client_physics_merge_window :: proc(
 }
 
 Physics_Verification :: struct {
-    valid:                          bool,
-    signature:                      bd.Signature,
+    valid:     bool,
+    signature: bd.Signature,
     pending_id, generation, serial: u64,
 }
 
@@ -274,13 +274,13 @@ physics_verification_matches :: proc(
     expected: bd.Signature,
     pending_id, generation, serial: u64,
 ) -> bool {
-    return(
+    return (
         proof.valid &&
         pending_id != 0 &&
         proof.pending_id == pending_id &&
         proof.generation == generation &&
         proof.serial == serial &&
-        physics_signature_match(proof.signature, expected) \
+        physics_signature_match(proof.signature, expected)
     )
 }
 

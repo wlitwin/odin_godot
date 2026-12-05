@@ -9,9 +9,9 @@ Union_Guard :: struct {
 
 Union_Layout :: struct {
     field, guard, offset, size, tag_offset, tag_width, wire_offset, payload_bytes: int,
-    no_nil:                                                                        bool,
-    variant_sizes:                                                                 []int,
-    variant_names:                                                                 []string,
+    no_nil:        bool,
+    variant_sizes: []int,
+    variant_names: []string,
 }
 
 @(private)

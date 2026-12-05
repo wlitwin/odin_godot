@@ -11,7 +11,7 @@ import meter "godot:box3d/godot/meter"
 // Pure hook fixture for admission and cleanup. Actual SDK generation/code pins
 // are exercised separately by tests/box3d_modules/replay/runner.
 Admission_Owner :: struct {
-    active:                     bool,
+    active: bool,
     refs, checks, budget_calls: int,
 }
 

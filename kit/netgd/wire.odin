@@ -53,20 +53,20 @@ Wire_Error :: enum {
 }
 
 Wire_Config :: struct {
-    allocator:                 mem.Allocator,
+    allocator: mem.Allocator,
     owner, allocator_owner:    bg.Owner,
     user_data, allocator_data: rawptr,
     max_delayed_packets:       int,
     max_delayed_bytes:         u64,
-    max_peers:                 int,
-    seed:                      u64,
+    max_peers: int,
+    seed:      u64,
 }
 
 Wire_Status :: struct {
-    error:                                                                                  Wire_Error,
-    peer:                                                                                   ksess.Peer_Id,
-    channel:                                                                                ksess.Channel,
-    queued_packets:                                                                         int,
+    error:          Wire_Error,
+    peer:           ksess.Peer_Id,
+    channel:        ksess.Channel,
+    queued_packets: int,
     queued_bytes, stream_drops, reliable_refusals, retired_packets, unavailable_recipients: u64,
 }
 
@@ -83,30 +83,30 @@ Wire_Sender :: struct {
 // simulation (see wire_set_latency). `gauge` tallies every framed byte by
 // session message kind (see wire_traffic).
 Session_Wire :: struct {
-    owned:                                              bool,
-    config:                                             Wire_Config,
-    fault:                                              Wire_Status,
-    senders:                                            [WIRE_QUEUE_PEERS]Wire_Sender,
+    owned:   bool,
+    config:  Wire_Config,
+    fault:   Wire_Status,
+    senders: [WIRE_QUEUE_PEERS]Wire_Sender,
     app_in_acc, app_out_acc, app_in_rate, app_out_rate: [ksess.MAX_APP_TAGS + 1]int,
-    node:                                               gd.Node,
-    ses:                                                ^ksess.Session,
-    transport:                                          ^Transport, // which transport opened this wire (nil = opened directly; reads as ENet, see transport_of)
-    installed_peer_id:                                  u64, // identity of the peer installed by a synchronous transport open; 0 = borrowed or asynchronous
-    installed_mp:                                       gd.Multiplayer_Api, // owned reference to that peer's exact MultiplayerAPI
-    signals:                                            Wire_Signals,
-    kind:                                               u8, // the game's one message byte for session traffic
-    latency:                                            f64, // injected one-way receive delay, seconds (0 = off)
-    jitter:                                             f64, // extra per-packet delay, uniform [0, jitter) seconds
-    loss:                                               f64, // simulated loss fraction [0,1): streams drop, reliable traffic pays a retransmit delay
-    burst:                                              f64, // mean lost-run length in packets (<=1 = independent losses; >1 = Gilbert-Elliott clustering at the same average loss: real WiFi loses packets in bursts, and bursts are harder on a game than independent drops)
-    bandwidth:                                          int, // downlink cap in bytes/s (0 = infinite): one shared pipe for all senders; sustained overflow queues behind it, so delay grows under load (bufferbloat, which is what real narrow links do)
-    rng:                                                u64, // the link simulation's xorshift state (seeded on first use)
-    pipe_free:                                          f64, // when the modeled downlink finishes its current queue
-    lossy:                                              map[ksess.Peer_Id]bool, // Gilbert-Elliott per-sender state (true = inside a loss burst)
-    last_due:                                           map[ksess.Peer_Id]f64, // per-peer monotone due time: jitter varies delay but never reorders
-    delayed:                                            [dynamic]Wire_Delayed,
-    dropping:                                           [dynamic]Wire_Drop, // sockets scheduled to close (kicked peers)
-    gauge:                                              Wire_Gauge,
+    node:      gd.Node,
+    ses:       ^ksess.Session,
+    transport: ^Transport, // which transport opened this wire (nil = opened directly; reads as ENet, see transport_of)
+    installed_peer_id: u64, // identity of the peer installed by a synchronous transport open; 0 = borrowed or asynchronous
+    installed_mp:      gd.Multiplayer_Api, // owned reference to that peer's exact MultiplayerAPI
+    signals:           Wire_Signals,
+    kind:      u8, // the game's one message byte for session traffic
+    latency:   f64, // injected one-way receive delay, seconds (0 = off)
+    jitter:    f64, // extra per-packet delay, uniform [0, jitter) seconds
+    loss:      f64, // simulated loss fraction [0,1): streams drop, reliable traffic pays a retransmit delay
+    burst:     f64, // mean lost-run length in packets (<=1 = independent losses; >1 = Gilbert-Elliott clustering at the same average loss: real WiFi loses packets in bursts, and bursts are harder on a game than independent drops)
+    bandwidth: int, // downlink cap in bytes/s (0 = infinite): one shared pipe for all senders; sustained overflow queues behind it, so delay grows under load (bufferbloat, which is what real narrow links do)
+    rng:       u64, // the link simulation's xorshift state (seeded on first use)
+    pipe_free: f64, // when the modeled downlink finishes its current queue
+    lossy:     map[ksess.Peer_Id]bool, // Gilbert-Elliott per-sender state (true = inside a loss burst)
+    last_due:  map[ksess.Peer_Id]f64, // per-peer monotone due time: jitter varies delay but never reorders
+    delayed:   [dynamic]Wire_Delayed,
+    dropping:  [dynamic]Wire_Drop, // sockets scheduled to close (kicked peers)
+    gauge:     Wire_Gauge,
 }
 
 @(private)
@@ -334,13 +334,13 @@ wire_load_init :: proc "contextless" () {
 WIRE_KINDS :: ksess.SES_KIND_COUNT + 1
 
 Wire_Gauge :: struct {
-    in_acc, out_acc:                   [WIRE_KINDS]int, // current window, bytes (frame byte included)
-    in_rate, out_rate:                 [WIRE_KINDS]int, // last completed window, bytes/second
+    in_acc, out_acc:   [WIRE_KINDS]int, // current window, bytes (frame byte included)
+    in_rate, out_rate: [WIRE_KINDS]int, // last completed window, bytes/second
     packets_in_acc, packets_out_acc:   int,
     packets_in_rate, packets_out_rate: int,
     app_in_acc, app_out_acc:           map[u8]int, // SES_APP, split by tag
     app_in_rate, app_out_rate:         map[u8]int,
-    window:                            f64, // when the current window opened (0 = not yet)
+    window: f64, // when the current window opened (0 = not yet)
 }
 
 @(private = "file")

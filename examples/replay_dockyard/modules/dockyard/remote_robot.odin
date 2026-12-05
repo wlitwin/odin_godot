@@ -8,16 +8,16 @@ import view "godot:replay/view"
 
 Remote_Robot_Scope :: struct {
     epoch, reset, generation, serial: u64,
-    body:                             b.Body_Key,
-    lifetime:                         u32,
-    robot:                            int, // index of the remote robot in Game.bodies; 0 when none is tracked
+    body:     b.Body_Key,
+    lifetime: u32,
+    robot:    int, // index of the remote robot in Game.bodies; 0 when none is tracked
 }
 
 Remote_Robot_View :: struct {
-    scope:             Remote_Robot_Scope,
+    scope: Remote_Robot_Scope,
     tick, corrections: u64,
-    raw:               [3]f32,
-    smoother:          view.Smoother3,
+    raw:      [3]f32,
+    smoother: view.Smoother3,
 }
 
 @(private)

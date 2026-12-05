@@ -35,13 +35,13 @@ Recording_Context :: struct {
 
 Recording_Header :: struct {
     version, ticks, events, event_capacity: u32,
-    identity:                               Recording_Context,
-    first, head, total_bytes:               u64,
+    identity: Recording_Context,
+    first, head, total_bytes: u64,
 }
 
 Recorded_Tick :: struct($S, $I: typeid) {
-    frame:                    r.Frame(S),
-    input:                    I,
+    frame: r.Frame(S),
+    input: I,
     event_start, event_count: u32,
 }
 
@@ -86,24 +86,24 @@ recording_context_valid :: proc(c: Recording_Context) -> bool {
 
 @(private)
 recording_header_valid :: proc(h: Recording_Header) -> bool {
-    return(
+    return (
         h.version == RECORDING_VERSION &&
         recording_context_valid(h.identity) &&
         h.ticks < 4096 &&
         h.event_capacity <= 4096 &&
         h.events <= h.ticks * h.event_capacity &&
         h.first <= h.head &&
-        h.head - h.first == u64(h.ticks) \
+        h.head - h.first == u64(h.ticks)
     )
 }
 
 @(private)
 recording_memory_valid :: proc(h: Recording_Header, $S, $I, $E: typeid) -> bool {
-    return(
+    return (
         u64(size_of(S)) +
             u64(h.ticks) * u64(size_of(Recorded_Tick(S, I))) +
             u64(h.events) * u64(size_of(r.Occurrence(E))) <=
-        MAX_RECORDING_MEMORY \
+        MAX_RECORDING_MEMORY
     )
 }
 

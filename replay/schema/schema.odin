@@ -59,17 +59,17 @@ FORMAT_VERSION :: 1
 // Local compiled metadata. Offsets/endian flags do not enter the canonical
 // fingerprint. Paths and enum definitions do. Never transmit this struct.
 Field :: struct {
-    path:                        string,
-    offset:                      int,
-    wire_offset:                 int,
-    width:                       int,
-    kind:                        Kind,
-    big_endian:                  bool,
+    path:        string,
+    offset:      int,
+    wire_offset: int,
+    width:       int,
+    kind:        Kind,
+    big_endian:  bool,
     enum_signed, authority_only: bool, // revision tooling; canonical contract already contains both
-    enum_values:                 []reflect.Type_Info_Enum_Value, // compiler-owned metadata
-    enum_names:                  []string, // compiler-owned; diagnostic names do not alter wire metadata
-    bit_mask:                    u64,
-    guard, union_index:          int,
+    enum_values:        []reflect.Type_Info_Enum_Value, // compiler-owned metadata
+    enum_names:         []string, // compiler-owned; diagnostic names do not alter wire metadata
+    bit_mask:           u64,
+    guard, union_index: int,
 }
 
 // Disjoint outer array regions in canonical byte coordinates. Local compression
@@ -81,7 +81,7 @@ Array_Span :: struct {
 @(private)
 Copy_Span :: struct {
     offset, wire_offset, size: int,
-    reverse:                   bool,
+    reverse: bool,
 }
 
 // Persistent scalar paths share owned blocks. The bytes still use the supplied
@@ -96,25 +96,25 @@ Schema_Path_Block :: struct {
 // Single owner. init builds metadata from compiler type information; encode and
 // decode allocate nothing. Destroy even a failed init to release diagnostics.
 Schema :: struct {
-    allocator:           mem.Allocator,
-    initialized, ready:  bool,
-    type:                typeid,
-    options:             Options,
-    fields:              [dynamic]Field,
-    checks:              [dynamic]int,
-    validation:          [dynamic]Check,
-    validation_blocks:   [dynamic]Validation_Block,
-    spans:               [dynamic]Copy_Span,
-    arrays:              [dynamic]Array_Span,
+    allocator:          mem.Allocator,
+    initialized, ready: bool,
+    type:       typeid,
+    options:    Options,
+    fields:     [dynamic]Field,
+    checks:     [dynamic]int,
+    validation: [dynamic]Check,
+    validation_blocks: [dynamic]Validation_Block,
+    spans:  [dynamic]Copy_Span,
+    arrays: [dynamic]Array_Span,
     shuffle_fingerprint: u64,
     canonical:           [dynamic]u8,
     wire_size:           int,
     fingerprint:         u64,
-    unions:              [dynamic]Union_Layout,
-    guards:              [dynamic]Union_Guard,
-    excluded_fields:     int,
-    problem:             Report,
-    _paths:              ^Schema_Path_Block,
+    unions:          [dynamic]Union_Layout,
+    guards:          [dynamic]Union_Guard,
+    excluded_fields: int,
+    problem:         Report,
+    _paths:          ^Schema_Path_Block,
 }
 
 init :: proc(s: ^Schema, t: typeid, options := DEFAULT_OPTIONS, allocator := context.allocator) -> Report {

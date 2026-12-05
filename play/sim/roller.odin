@@ -25,13 +25,13 @@ package play_sim
 import "core:math"
 
 Roller :: struct {
-    x, y:                       f32 `gd:"predict,interp"`,
-    vx, vy:                     f32 `gd:"predict"`,
+    x, y:      f32 `gd:"predict,interp"`,
+    vx, vy:    f32 `gd:"predict"`,
 
     // Configuration, not state: the same numbers on every peer, set at spawn.
-    friction:                   f32, // velocity retained per tick (the body integrates its own flight)
-    max_speed:                  f32, // hard per-tick ceiling (clamped in the tick, identically on every peer)
-    bounce:                     f32, // wall restitution; walls absorb energy, so a
+    friction:  f32, // velocity retained per tick (the body integrates its own flight)
+    max_speed: f32, // hard per-tick ceiling (clamped in the tick, identically on every peer)
+    bounce:    f32, // wall restitution; walls absorb energy, so a
     // kicked ball does not bounce back at full
     // speed into the foot that kicked it
     min_x, min_y, max_x, max_y: f32, // the walls

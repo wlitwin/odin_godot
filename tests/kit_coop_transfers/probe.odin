@@ -179,11 +179,11 @@ cave_lobby_transfer_boundaries :: proc(g: ^CaveLobby) -> bool {
         }
 
         denied := chest_take_cmd(&g.boot, chest, 0)
-        return(
+        return (
             denied.reason == .Predicate &&
             chest.slots == slots &&
             chest.revision == revision &&
-            actor.bag == target.bag \
+            actor.bag == target.bag
         )
     }
 

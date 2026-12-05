@@ -11,13 +11,13 @@ import sc "godot:replay/schema"
 // call or allocator is needed. Paths/messages larger than the buffers are
 // explicitly marked truncated rather than retaining a borrowed pointer.
 Setup_Report :: struct {
-    error:                     Error,
-    schema_error:              sc.Error,
-    frame_error:               r.Error,
-    cleanup_error:             Error,
-    path, message:             [512]u8,
+    error:         Error,
+    schema_error:  sc.Error,
+    frame_error:   r.Error,
+    cleanup_error: Error,
+    path, message: [512]u8,
     path_count, message_count: u16,
-    truncated:                 bool,
+    truncated: bool,
 }
 
 setup_problem :: proc(error: Error, path, message: string) -> (report: Setup_Report) {
@@ -106,9 +106,9 @@ setup_finish :: proc(out: ^Setup_Report, error: Error, path, message: string) {
 
 @(private)
 Setup_Range :: struct {
-    path:             string,
+    path: string,
     value, low, high: i64,
-    rule:             string,
+    rule: string,
 }
 
 @(private)

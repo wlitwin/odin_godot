@@ -10,19 +10,19 @@ import net "godot:replay/net"
 import ar "godot:tests/box3d_soak/replay/action_retire"
 
 Welcome_Observation :: struct {
-    scope, stage:                                                                                 string,
-    setup_complete, current_scope, full5_equal, cleanup_observed:                                 bool,
-    phase:                                                                                        net.Phase,
-    configured_lead, lead_ticks, hz, max_prediction, max_future, seed_upper_bound:                u32,
-    history:                                                                                      int,
-    expected_zero_rtt_seed:                                                                       u32,
+    scope, stage: string,
+    setup_complete, current_scope, full5_equal, cleanup_observed: bool,
+    phase: net.Phase,
+    configured_lead, lead_ticks, hz, max_prediction, max_future, seed_upper_bound: u32,
+    history: int,
+    expected_zero_rtt_seed: u32,
     epoch, generation, serial, seat, server_head, head, confirmed, baseline, authority_tick_seen: u64,
-    client_now_ms, memory_now:                                                                    u64,
-    timing_samples:                                                                               u64,
-    clock_scale:                                                                                  f64,
-    transport_trace_count, transport_trace_dropped:                                               int,
-    transport_trace_hash:                                                                         u64,
-    native_live, wrapper_live, provider_live, odin_live:                                          u64,
+    client_now_ms, memory_now: u64,
+    timing_samples:            u64,
+    clock_scale: f64,
+    transport_trace_count, transport_trace_dropped: int,
+    transport_trace_hash: u64,
+    native_live, wrapper_live, provider_live, odin_live: u64,
 }
 
 welcome_gate :: proc(t: ^testing.T, ok: bool, o: ^Welcome_Observation, stage: string) -> bool {
@@ -38,8 +38,8 @@ complete_physics_welcome_uses_existing_zero_rtt_lead_seed :: proc(t: ^testing.T)
     mem.tracking_allocator_init(&tracking, backing, backing)
     context.allocator = mem.tracking_allocator(&tracking)
     o := Welcome_Observation {
-        scope                  = "public_generic4_static_OFFddff_nilOwner_unchanged_ar_open_ZERO_RTT_NOT_positive_latency_CoreSDK32_or_GateB",
-        stage                  = "open",
+        scope = "public_generic4_static_OFFddff_nilOwner_unchanged_ar_open_ZERO_RTT_NOT_positive_latency_CoreSDK32_or_GateB",
+        stage = "open",
         expected_zero_rtt_seed = 4,
     }
     pair := new(ar.Pair)

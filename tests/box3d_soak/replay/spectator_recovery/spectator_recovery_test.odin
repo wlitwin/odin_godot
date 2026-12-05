@@ -25,32 +25,32 @@ NOW :: u64(340)
 MAX_FINAL_PUMPS :: 4
 
 State :: struct {
-    label:                                                                 string,
-    spectator:                                                             bool,
-    phase:                                                                 net.Phase,
+    label:     string,
+    spectator: bool,
+    phase:     net.Phase,
     head, confirmed, facts_contiguous, authority_seen, generation, serial: u64,
-    journal_count, journal_capacity, journal_headroom:                     int,
-    pending_bytes:                                                         int,
-    pending_checkpoint:                                                    bool,
-    waiting_tick, resyncs, snapshot_catchups:                              u64,
+    journal_count, journal_capacity, journal_headroom: int,
+    pending_bytes:      int,
+    pending_checkpoint: bool,
+    waiting_tick, resyncs, snapshot_catchups: u64,
 }
 
 Observation :: struct {
-    scope, stage:                                                             string,
+    scope, stage: string,
     setup_complete, welcome_ACK_matches, facts_ready, target_packet_observed: bool,
-    initial_checkpoint_drop_ok:                                               bool,
-    welcome, old_snapshot, target_snapshot:                                   net.Physics_Chunk_Header,
-    welcome_ACK, old_ACK:                                                     net.Physics_Ack,
-    old_ACK_matches:                                                          bool,
-    states:                                                                   [8]State,
-    state_count:                                                              int,
-    final_pumps:                                                              int,
-    full5_attempted, full5_available, full5_equal, checkpoint_drops_ok:       bool,
-    authority_capture_status, spectator_capture_status:                       i32,
-    prospective_criterion:                                                    bool,
-    raw_capture_count:                                                        int,
-    raw_archive_ok, all_saved_bytes_intact, all_drops_ok, cleanup_observed:   bool,
-    native_live, wrapper_live, provider_live, odin_live:                      u64,
+    initial_checkpoint_drop_ok: bool,
+    welcome, old_snapshot, target_snapshot: net.Physics_Chunk_Header,
+    welcome_ACK, old_ACK: net.Physics_Ack,
+    old_ACK_matches:      bool,
+    states:      [8]State,
+    state_count: int,
+    final_pumps: int,
+    full5_attempted, full5_available, full5_equal, checkpoint_drops_ok: bool,
+    authority_capture_status, spectator_capture_status: i32,
+    prospective_criterion: bool,
+    raw_capture_count:     int,
+    raw_archive_ok, all_saved_bytes_intact, all_drops_ok, cleanup_observed: bool,
+    native_live, wrapper_live, provider_live, odin_live: u64,
 }
 
 observe :: proc(c: ^a.Case, o: ^Observation, label: string) {
@@ -469,7 +469,7 @@ spectator_signed_facts_and_ahead_snapshot_reach_complete20 :: proc(t: ^testing.T
     context.allocator = mem.tracking_allocator(&tracking)
     c := new(a.Case)
     o := Observation {
-        scope                    = "generic4_actualCompleteCodec_publicSpectator_Memory_nilOwner_static_NOTSDK32_ENet_CPU",
+        scope = "generic4_actualCompleteCodec_publicSpectator_Memory_nilOwner_static_NOTSDK32_ENet_CPU",
         checkpoint_drops_ok      = true,
         authority_capture_status = -1,
         spectator_capture_status = -1,

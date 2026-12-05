@@ -34,17 +34,17 @@ Ticket :: struct {
 }
 
 Invite :: struct {
-    hash:             [32]u8,
-    role:             Role,
+    hash: [32]u8,
+    role: Role,
     limit, remaining: u8,
     revoked:          bool,
 }
 
 Enrollment :: struct {
     claim_hash, invite_hash: [32]u8,
-    endpoint:                auth.Endpoint,
-    key:                     auth.Key,
-    token:                   net.Token,
+    endpoint: auth.Endpoint,
+    key:      auth.Key,
+    token:    net.Token,
 }
 
 // This is PRIVATE coordinator storage. It includes bearer credentials and must
@@ -57,10 +57,10 @@ Bundle :: struct {
 }
 
 Grant :: struct {
-    room, content:                               u64,
-    identity:                                    auth.Identity,
-    key:                                         auth.Key,
-    token:                                       net.Token,
+    room, content: u64,
+    identity:      auth.Identity,
+    key:           auth.Key,
+    token:         net.Token,
     can_host, trusted_authority, infrastructure: bool,
 }
 
@@ -557,10 +557,10 @@ equal_hash :: proc(a, b: [32]u8) -> bool {
 @(private)
 administrator :: proc(r: ^Room, claim: Secret) -> bool {
     c := claim
-    return(
+    return (
         r.bundle.record.members[0].enabled &&
         nonzero(c[:]) &&
-        equal_hash(rec.hash(c[:]), r.bundle.enrollments[0].claim_hash) \
+        equal_hash(rec.hash(c[:]), r.bundle.enrollments[0].claim_hash)
     )
 }
 

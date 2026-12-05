@@ -39,7 +39,7 @@ Kind :: enum u8 {
 
 Stamp :: struct {
     epoch, tick, revision: u64,
-    source:                p.Source,
+    source: p.Source,
 }
 
 Line :: struct {
@@ -83,8 +83,8 @@ Joint_Kind :: enum u8 {
 // Generic joint diagnostics show actual copied anchor frames and connection;
 // they do not claim to visualize solver impulses or enforce joint limits.
 Joint :: struct {
-    id:               u64,
-    kind:             Joint_Kind,
+    id:   u64,
+    kind: Joint_Kind,
     body_a, body_b:   p.Body_Key,
     local_a, local_b: p.Pose,
     color:            Color,
@@ -93,14 +93,14 @@ Joint :: struct {
 // body=0: pose is world-space copied Game/Side. Otherwise pose is body-local.
 // Ground/up are copied world-space direction values, not new solver queries.
 Character :: struct {
-    id:                u64,
-    body:              p.Body_Key,
-    pose:              p.Pose,
-    a, b:              Vec3,
-    radius:            f32,
+    id:     u64,
+    body:   p.Body_Key,
+    pose:   p.Pose,
+    a, b:   Vec3,
+    radius: f32,
     up, ground_normal: Vec3,
     grounded:          bool,
-    color:             Color,
+    color: Color,
 }
 
 Scene :: struct {

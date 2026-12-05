@@ -56,7 +56,7 @@ World_Error :: enum {
 }
 
 World_Admission :: struct {
-    prediction_ticks, correction_ticks:                                         u32,
+    prediction_ticks, correction_ticks: u32,
     additional_owned_bytes, reserved_bytes, normal_work_ns, correction_work_ns: u64,
 }
 
@@ -67,27 +67,27 @@ World_Budget :: struct {
 }
 
 World_Provider :: struct {
-    budget:                   World_Budget,
+    budget: World_Budget,
     user_owner, author_owner: World_Owner,
-    effect_owner:             World_Owner,
-    effect_user:              rawptr,
-    owner:                    World_Owner, // live producer/allocator/user context
-    detached_owner:           World_Owner, // independent complete/diagnostic owner context
-    user:                     rawptr, // managed owner/config, never uncheckpointed game state
-    side_type:                typeid,
-    asset_id:                 u64,
-    initial_execution:        rawptr, // ownership transfers only on successful attach
-    capture:                  proc(user, execution: rawptr) -> (rawptr, World_Error),
-    clone:                    proc(image: rawptr) -> (rawptr, World_Error),
-    equal:                    proc(left, right: rawptr) -> (bool, World_Error),
-    release:                  proc(image: rawptr), // self-contained; source provider may be gone
-    open:                     proc(user, image: rawptr) -> (rawptr, World_Error),
-    close:                    proc(execution: rawptr),
-    bind:                     proc(user, execution: rawptr),
-    publish:                  proc(user, execution: rawptr), // infallible selection, no allocation
-    step:                     proc(user, execution: rawptr, tick: u64) -> World_Error,
-    admit:                    proc(user, execution: rawptr, request: World_Admission) -> World_Error,
-    admit_detached:           proc(additional_owned_bytes, reserved_bytes: u64) -> World_Error,
+    effect_owner:   World_Owner,
+    effect_user:    rawptr,
+    owner:          World_Owner, // live producer/allocator/user context
+    detached_owner: World_Owner, // independent complete/diagnostic owner context
+    user:           rawptr, // managed owner/config, never uncheckpointed game state
+    side_type:      typeid,
+    asset_id:       u64,
+    initial_execution: rawptr, // ownership transfers only on successful attach
+    capture:           proc(user, execution: rawptr) -> (rawptr, World_Error),
+    clone:          proc(image: rawptr) -> (rawptr, World_Error),
+    equal:          proc(left, right: rawptr) -> (bool, World_Error),
+    release:        proc(image: rawptr), // self-contained; source provider may be gone
+    open:           proc(user, image: rawptr) -> (rawptr, World_Error),
+    close:          proc(execution: rawptr),
+    bind:           proc(user, execution: rawptr),
+    publish:        proc(user, execution: rawptr), // infallible selection, no allocation
+    step:           proc(user, execution: rawptr, tick: u64) -> World_Error,
+    admit:          proc(user, execution: rawptr, request: World_Admission) -> World_Error,
+    admit_detached: proc(additional_owned_bytes, reserved_bytes: u64) -> World_Error,
 }
 
 World_Field_Type :: struct {
@@ -165,21 +165,21 @@ World_Frame :: struct {
 }
 
 World_Checkpoint :: struct {
-    budget:                          World_Budget,
-    effect_owner:                    World_Owner,
-    owner:                           World_Owner,
-    effects_known:                   bool,
-    effect_count:                    int,
-    effects:                         [WORLD_EFFECTS_PER_TICK]World_Effect,
-    tick, asset_id, field_schema:    u64,
-    side_type:                       typeid,
-    image:                           rawptr,
-    fields:                          []u8,
-    clone:                           proc(_: rawptr) -> (rawptr, World_Error),
-    release:                         proc(_: rawptr),
-    equal:                           proc(left, right: rawptr) -> (bool, World_Error),
-    allocator:                       mem.Allocator,
-    admit_detached:                  proc(additional_owned_bytes, reserved_bytes: u64) -> World_Error,
+    budget:        World_Budget,
+    effect_owner:  World_Owner,
+    owner:         World_Owner,
+    effects_known: bool,
+    effect_count:  int,
+    effects:       [WORLD_EFFECTS_PER_TICK]World_Effect,
+    tick, asset_id, field_schema: u64,
+    side_type:      typeid,
+    image:          rawptr,
+    fields:         []u8,
+    clone:          proc(_: rawptr) -> (rawptr, World_Error),
+    release:        proc(_: rawptr),
+    equal:          proc(left, right: rawptr) -> (bool, World_Error),
+    allocator:      mem.Allocator,
+    admit_detached: proc(additional_owned_bytes, reserved_bytes: u64) -> World_Error,
     charge_bytes, reservation_bytes: u64,
 }
 
@@ -204,34 +204,34 @@ World_Input_Backup :: struct {
 }
 
 World_Config :: struct {
-    settle:                 Step_Proc, // after fixed native step, before authority-only pass
+    settle: Step_Proc, // after fixed native step, before authority-only pass
     additional_owned_bytes: u64, // nonduplicated game/proxy/runtime ownership for this Lane only
     reservation_bytes:      u64, // measured upper allowance before open/capture
 }
 
 World_History :: struct {
-    budget_lane:                                              ^Lane,
-    budget_next:                                              ^World_History,
-    budget_registered:                                        bool,
-    network:                                                  ^World_Network,
-    provider:                                                 World_Provider,
-    config:                                                   World_Config,
-    allocator:                                                mem.Allocator,
-    published, candidate:                                     rawptr,
-    head, confirmed, field_schema:                            u64,
-    epoch:                                                    u64,
-    work:                                                     World_Work_Stats,
-    status:                                                   World_Error,
+    budget_lane:       ^Lane,
+    budget_next:       ^World_History,
+    budget_registered: bool,
+    network:           ^World_Network,
+    provider:          World_Provider,
+    config:            World_Config,
+    allocator:         mem.Allocator,
+    published, candidate:          rawptr,
+    head, confirmed, field_schema: u64,
+    epoch:  u64,
+    work:   World_Work_Stats,
+    status: World_Error,
     busy, publishing, presenting, resync, detaching, closing: bool,
-    field_bytes:                                              int,
-    bindings:                                                 []World_Binding,
-    live_backup:                                              []u8,
-    input_backup:                                             []World_Input_Backup,
-    frames:                                                   [WORLD_HISTORY_FRAMES]World_Frame,
-    staged:                                                   [WORLD_REPAIR_TICKS + 1]World_Frame,
-    staged_count:                                             int,
-    current_effect_count:                                     int,
-    current_effects:                                          [WORLD_EFFECTS_PER_TICK]World_Effect,
+    field_bytes:  int,
+    bindings:     []World_Binding,
+    live_backup:  []u8,
+    input_backup: []World_Input_Backup,
+    frames:       [WORLD_HISTORY_FRAMES]World_Frame,
+    staged:       [WORLD_REPAIR_TICKS + 1]World_Frame,
+    staged_count: int,
+    current_effect_count: int,
+    current_effects:      [WORLD_EFFECTS_PER_TICK]World_Effect,
 }
 
 World_Work_Stats :: struct {
@@ -264,9 +264,9 @@ lane_world_needs_resync :: proc(l: ^Lane) -> bool {
 }
 
 lane_world_busy :: proc(l: ^Lane) -> bool {
-    return(
+    return (
         world_cleanup_pending(l) ||
-        (l.world != nil && (l.world.busy || l.world.presenting || l.world.detaching || world_is_closing(l.world))) \
+        (l.world != nil && (l.world.busy || l.world.presenting || l.world.detaching || world_is_closing(l.world)))
     )
 }
 
@@ -1070,23 +1070,23 @@ lane_world_checkpoint :: proc(l: ^Lane, tick: u64) -> (checkpoint: World_Checkpo
 
     copy(fields, f.fields)
     checkpoint = {
-        effect_owner      = w.provider.effect_owner,
-        owner             = owner,
-        tick              = tick,
-        asset_id          = w.provider.asset_id,
-        field_schema      = w.field_schema,
-        side_type         = w.provider.side_type,
-        image             = image,
-        fields            = fields,
-        clone             = w.provider.clone,
-        release           = w.provider.release,
-        equal             = w.provider.equal,
-        allocator         = w.allocator,
-        admit_detached    = w.provider.admit_detached,
-        effects_known     = true,
-        effect_count      = f.effect_count,
-        effects           = f.effects,
-        charge_bytes      = charge,
+        effect_owner   = w.provider.effect_owner,
+        owner          = owner,
+        tick           = tick,
+        asset_id       = w.provider.asset_id,
+        field_schema   = w.field_schema,
+        side_type      = w.provider.side_type,
+        image          = image,
+        fields         = fields,
+        clone          = w.provider.clone,
+        release        = w.provider.release,
+        equal          = w.provider.equal,
+        allocator      = w.allocator,
+        admit_detached = w.provider.admit_detached,
+        effects_known  = true,
+        effect_count   = f.effect_count,
+        effects        = f.effects,
+        charge_bytes   = charge,
         reservation_bytes = w.config.reservation_bytes,
     }
     g_world_checkpoint_bytes += charge
@@ -1382,13 +1382,13 @@ SIM_WORLD_REQUEST :: u8(19)
 SIM_WORLD_SIGNATURE :: u8(21)
 
 World_Value_Codec :: struct {
-    owner:                   World_Owner,
-    acquire, release:        proc(user: rawptr) -> World_Error,
-    user:                    rawptr,
+    owner:            World_Owner,
+    acquire, release: proc(user: rawptr) -> World_Error,
+    user: rawptr,
     local_bytes, wire_bytes: int,
-    descriptor:              []u8, // canonical schema, no offsets/type_info addresses
-    encode:                  proc(user: rawptr, local, wire: []u8) -> World_Error,
-    decode:                  proc(user: rawptr, wire, local: []u8) -> World_Error,
+    descriptor: []u8, // canonical schema, no offsets/type_info addresses
+    encode:     proc(user: rawptr, local, wire: []u8) -> World_Error,
+    decode:     proc(user: rawptr, wire, local: []u8) -> World_Error,
 }
 
 World_Wire_Field :: struct {
@@ -1471,98 +1471,98 @@ World_Net_Packet :: struct {
 // Normal traffic carries no recovery image. A receipt is local proposal
 // validation, not an accepted gameplay outcome or remote delivery certificate.
 World_Protocol_Status :: struct {
-    wire_revision:                                                                        u32,
+    wire_revision: u32,
     bootstrap_sequence, matched_signature_tick, pending_signature_tick, accepted_through: u64,
     signatures_sent, signatures_matched, full_states_sent, full_states_received:          u64,
-    receipt_available:                                                                    bool,
-    receipt_player:                                                                       knet.Player_Id,
-    receipt_proposal_tick, receipt_authority_tick:                                        u64,
-    scale:                                                                                f64,
-    error:                                                                                World_Error,
+    receipt_available: bool,
+    receipt_player:    knet.Player_Id,
+    receipt_proposal_tick, receipt_authority_tick: u64,
+    scale: f64,
+    error: World_Error,
 }
 
 @(private)
 World_Protocol_Receipt :: struct {
-    valid, available:                         bool,
-    peer:                                     ksess.Peer_Id,
+    valid, available: bool,
+    peer: ksess.Peer_Id,
     epoch, bootstrap_sequence, proposal_tick: u64,
-    value_count:                              int,
-    value:                                    [MAX_INPUT_SIZE]u8,
+    value_count: int,
+    value:       [MAX_INPUT_SIZE]u8,
 }
 
 @(private)
 World_Protocol_State :: struct {
     bootstrap_sequence, matched_signature_tick, accepted_through, authority_tick: u64,
-    canonical_floor:                                                              u64,
-    signatures_sent, signatures_matched, full_states_sent, full_states_received:  u64,
-    signatures:                                                                   [WORLD_REPAIR_TICKS]bd.Signature,
-    signature_head, signature_count:                                              int,
-    receipts:                                                                     [WORLD_NETWORK_DRIVERS]World_Protocol_Receipt,
-    receipt_available:                                                            bool,
-    receipt_player:                                                               knet.Player_Id,
-    receipt_proposal_tick, receipt_authority_tick, receipt_bootstrap:             u64,
-    error:                                                                        World_Error,
+    canonical_floor: u64,
+    signatures_sent, signatures_matched, full_states_sent, full_states_received: u64,
+    signatures: [WORLD_REPAIR_TICKS]bd.Signature,
+    signature_head, signature_count: int,
+    receipts:          [WORLD_NETWORK_DRIVERS]World_Protocol_Receipt,
+    receipt_available: bool,
+    receipt_player:    knet.Player_Id,
+    receipt_proposal_tick, receipt_authority_tick, receipt_bootstrap: u64,
+    error: World_Error,
 }
 
 World_Completed_Transfer :: struct {
-    bytes:                 []u8,
-    hash:                  bd.Digest,
+    bytes: []u8,
+    hash:  bd.Digest,
     sequence, epoch, tick: u64,
-    mode:                  World_Transfer_Mode,
-    chunks:                int,
+    mode:   World_Transfer_Mode,
+    chunks: int,
 }
 
 World_Network :: struct {
-    protocol:                                               World_Protocol_State,
-    owned_codecs:                                           [bcap.MAX_BODIES + WORLD_NETWORK_DRIVERS + WORLD_EFFECTS_PER_TICK]World_Value_Codec,
-    owned_codec_count:                                      int,
-    wire_owned:                                             bool,
-    config:                                                 World_Network_Config,
-    drivers:                                                []World_Driver,
-    effects:                                                []World_Effect_Def,
-    offsets:                                                [WORLD_NETWORK_DRIVERS]int,
-    value_bytes:                                            int,
+    protocol:          World_Protocol_State,
+    owned_codecs:      [bcap.MAX_BODIES + WORLD_NETWORK_DRIVERS + WORLD_EFFECTS_PER_TICK]World_Value_Codec,
+    owned_codec_count: int,
+    wire_owned:        bool,
+    config:            World_Network_Config,
+    drivers:           []World_Driver,
+    effects:           []World_Effect_Def,
+    offsets:           [WORLD_NETWORK_DRIVERS]int,
+    value_bytes:       int,
     // These are input ledgers, not another simulation/history runtime.
-    accepted, proposed, used:                               [WORLD_HISTORY_FRAMES]World_Input_Row,
-    accepted_data, proposed_data, used_data:                []u8,
-    incoming:                                               [WORLD_REPAIR_TICKS]World_Input_Row,
-    incoming_count:                                         int,
-    check_signature:                                        bd.Signature,
-    backup:                                                 [WORLD_HISTORY_FRAMES]World_Input_Row,
-    backup_data:                                            []u8,
-    staged:                                                 [WORLD_REPAIR_TICKS + 1]World_Input_Row,
-    staged_data:                                            []u8,
-    stage_count:                                            int,
-    queue:                                                  [WORLD_NETWORK_QUEUE]World_Net_Packet,
-    queue_count:                                            int,
-    queue_bytes:                                            int,
-    transfer:                                               []u8,
-    transfer_seen:                                          [bcap.NETWORK_PARTS]bool,
-    transfer_hash:                                          bd.Digest,
-    transfer_sequence, transfer_epoch, transfer_tick:       u64,
-    transfer_mode:                                          World_Transfer_Mode,
-    transfer_chunks, transfer_received:                     int,
-    completed:                                              [WORLD_NETWORK_TRANSFERS]World_Completed_Transfer,
-    completed_head, completed_count:                        int,
-    applying_transfer:                                      World_Completed_Transfer,
-    outbound_bytes:                                         u64,
+    accepted, proposed, used: [WORLD_HISTORY_FRAMES]World_Input_Row,
+    accepted_data, proposed_data, used_data: []u8,
+    incoming:        [WORLD_REPAIR_TICKS]World_Input_Row,
+    incoming_count:  int,
+    check_signature: bd.Signature,
+    backup:          [WORLD_HISTORY_FRAMES]World_Input_Row,
+    backup_data:     []u8,
+    staged:          [WORLD_REPAIR_TICKS + 1]World_Input_Row,
+    staged_data:     []u8,
+    stage_count:     int,
+    queue:           [WORLD_NETWORK_QUEUE]World_Net_Packet,
+    queue_count:     int,
+    queue_bytes:     int,
+    transfer:        []u8,
+    transfer_seen:   [bcap.NETWORK_PARTS]bool,
+    transfer_hash:   bd.Digest,
+    transfer_sequence, transfer_epoch, transfer_tick: u64,
+    transfer_mode: World_Transfer_Mode,
+    transfer_chunks, transfer_received: int,
+    completed: [WORLD_NETWORK_TRANSFERS]World_Completed_Transfer,
+    completed_head, completed_count: int,
+    applying_transfer: World_Completed_Transfer,
+    outbound_bytes:    u64,
     epoch, sequence, received_sequence, submitted_sequence: u64,
     // Obsolete ordinary transfers observed while unready, not validated receipts.
     ignored_correction_epoch, ignored_correction_sequence:  u64,
-    ready, applying, detaching, closing:                    bool,
-    authority:                                              bool,
-    local_player:                                           knet.Player_Id,
-    status:                                                 World_Error,
-    last_signature:                                         bd.Signature,
-    trace:                                                  bd.Trace,
-    duplicates, conflicts, rejected, accepted_batches:      u64,
+    ready, applying, detaching, closing: bool,
+    authority:      bool,
+    local_player:   knet.Player_Id,
+    status:         World_Error,
+    last_signature: bd.Signature,
+    trace:          bd.Trace,
+    duplicates, conflicts, rejected, accepted_batches: u64,
 }
 
 World_Network_Status :: struct {
-    ready, needs_resync:                                                       bool,
-    error:                                                                     World_Error,
+    ready, needs_resync: bool,
+    error: World_Error,
     epoch, confirmed, head, accepted_batches, duplicates, conflicts, rejected: u64,
-    owned_bytes:                                                               u64,
+    owned_bytes: u64,
 }
 
 lane_world_network_status :: proc(l: ^Lane) -> World_Network_Status {
@@ -1612,8 +1612,8 @@ lane_world_protocol_status :: proc(l: ^Lane) -> World_Protocol_Status {
         receipt_player         = v.receipt_player,
         receipt_proposal_tick  = v.receipt_proposal_tick,
         receipt_authority_tick = v.receipt_authority_tick,
-        scale                  = l.ticker.scale,
-        error                  = n.status == .Ok ? v.error : n.status,
+        scale = l.ticker.scale,
+        error = n.status == .Ok ? v.error : n.status,
     }
 
     if v.signature_count > 0 {
@@ -1994,14 +1994,14 @@ world_budget_end :: proc(budget: World_Budget, mark: ^u64) {
 }
 
 world_owner_is_empty :: proc "contextless" (owner: World_Owner) -> bool {
-    return(
+    return (
         owner.user == nil &&
         owner.realm == 0 &&
         owner.context_caps == 0 &&
         owner.reserved == 0 &&
         owner.check == nil &&
         owner.retain == nil &&
-        owner.drop == nil \
+        owner.drop == nil
     )
 }
 

@@ -6,8 +6,8 @@ import "core:mem"
 // gameplay/control; other lanes share background capacity. Classification is routing only;
 // each consumer still authenticates and validates its own protocol.
 Router_Config :: struct {
-    packets_per_lane, bytes_per_lane:                                 int,
-    ingress_packets, ingress_bytes:                                   int,
+    packets_per_lane, bytes_per_lane: int,
+    ingress_packets, ingress_bytes:   int,
     egress_per_second, egress_per_pump, burst_bytes, primary_reserve: int,
 }
 
@@ -16,33 +16,33 @@ MAX_ROUTER_LANES :: 8
 
 Router_Stats :: struct {
     received, rejected, tx_bytes, deferred, retired: u64,
-    dropped:                                         [MAX_ROUTER_LANES]u64,
+    dropped: [MAX_ROUTER_LANES]u64,
 }
 
 Router :: struct {
-    allocator:                mem.Allocator,
+    allocator: mem.Allocator,
     ready, time_set, pending: bool,
-    wire:                     Transport, // borrowed; router_destroy does not close the underlying owner
-    cfg:                      Router_Config,
-    classify_user:            rawptr,
-    classify:                 proc(user: rawptr, from: Peer_Id, channel: Channel, bytes: []u8) -> int,
-    lanes:                    []Router_Lane,
-    rxb:                      []u8,
-    packet:                   Received,
-    pending_lane:             int,
-    now:                      u64,
-    budget:                   f64,
-    remaining:                int,
-    stats:                    Router_Stats,
+    wire:          Transport, // borrowed; router_destroy does not close the underlying owner
+    cfg:           Router_Config,
+    classify_user: rawptr,
+    classify:      proc(user: rawptr, from: Peer_Id, channel: Channel, bytes: []u8) -> int,
+    lanes:         []Router_Lane,
+    rxb:           []u8,
+    packet:        Received,
+    pending_lane:  int,
+    now:           u64,
+    budget:        f64,
+    remaining:     int,
+    stats:         Router_Stats,
 }
 
 @(private)
 Router_Lane :: struct {
-    owner:                              ^Router,
-    index:                              int,
-    open:                               bool,
-    packets:                            []Received,
-    bytes:                              []u8,
+    owner:   ^Router,
+    index:   int,
+    open:    bool,
+    packets: []Received,
+    bytes:   []u8,
     head, count, byte_head, byte_count: int,
 }
 

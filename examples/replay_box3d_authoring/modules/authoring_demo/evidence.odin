@@ -165,11 +165,11 @@ export_final :: proc(self: ^ReplayAuthoringDemo) -> bool {
 
     self.have_final = true
     log_json("SAMPLE_INPUTS", struct {
-        framework, role:                                          string,
+        framework, role: string,
         first, last, rows, sample, held, local, neutral, nonzero: u64,
-        coverage_complete, origin_coverage_complete:              bool,
-        origin_observed, origin_unavailable:                      u64,
-        controls_by_seat, nonzero_by_seat:                        [2]u64,
+        coverage_complete, origin_coverage_complete: bool,
+        origin_observed, origin_unavailable:         u64,
+        controls_by_seat, nonzero_by_seat:           [2]u64,
     } {
         "Replay",
         self.role,
@@ -295,18 +295,18 @@ owner_count_observe :: proc() -> (u64, bool) {
 }
 
 Cleanup :: struct {
-    native, wrapper, meter:      u64,
-    owners:                      i64,
+    native, wrapper, meter: u64,
+    owners: i64,
     owners_before, owners_after: u64,
-    observed:                    bool,
+    observed: bool,
 }
 
 Result :: struct {
-    framework, role:                     string,
-    ok:                                  bool,
+    framework, role: string,
+    ok: bool,
     target, head, confirmed, final_tick: u64,
-    errors:                              []string,
-    cleanup:                             Cleanup,
+    errors:  []string,
+    cleanup: Cleanup,
 }
 
 finish :: proc(self: ^ReplayAuthoringDemo) {

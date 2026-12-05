@@ -22,51 +22,51 @@ Sink_Role :: enum {
 }
 
 Send_Sink :: struct {
-    allocator:                                                                                     mem.Allocator,
-    role:                                                                                          Sink_Role,
-    peer:                                                                                          s.Peer_Id,
-    ok, expected_tag_stream_ok:                                                                    bool,
+    allocator: mem.Allocator,
+    role:      Sink_Role,
+    peer:      s.Peer_Id,
+    ok, expected_tag_stream_ok: bool,
     calls, copies, freed, bytes, input_packets, accepted_packets, world_chunks, signature_packets: u64,
-    channels:                                                                                      [3]u64,
-    fingerprint:                                                                                   u64,
-    signature:                                                                                     bd.Signature,
+    channels:    [3]u64,
+    fingerprint: u64,
+    signature:   bd.Signature,
 }
 
 // Heap data contains only owned plain parts/value metadata and the transport
 // sink. No snapshot, codec, model, SDK handles or native lease lives here.
 Oracle_Data :: struct {
-    allocator:                           mem.Allocator,
-    sink:                                Send_Sink,
-    parts:                               [bd.Part][]u8,
-    bytes:                               u64,
-    identity:                            bd.Identity,
-    signature:                           bd.Signature,
-    wire_signature:                      bd.Signature,
+    allocator:      mem.Allocator,
+    sink:           Send_Sink,
+    parts:          [bd.Part][]u8,
+    bytes:          u64,
+    identity:       bd.Identity,
+    signature:      bd.Signature,
+    wire_signature: bd.Signature,
     epoch, tick, asset_id, field_schema: u64,
 }
 
 // Cleanup capabilities live BY VALUE outside the allocation they eventually
 // free. A declined drop/context close leaves its ACTUAL mutated handle here.
 Oracle_Handle :: struct {
-    sdk:                    p.SDK_Context,
+    sdk: p.SDK_Context,
     self_owner, sink_owner: p.SDK_User_Owner,
-    data:                   ^Oracle_Data,
+    data: ^Oracle_Data,
 }
 
 Client_A :: struct {
-    oracle_handle, proof_handle:                                                           Oracle_Handle,
-    reference, candidate:                                                                  ^f.State,
-    cp_cleanup:                                                                            k.World_Checkpoint, // retry CP, never part of the plain Oracle_Data
-    reference_cleanup, candidate_cleanup:                                                  f.Cleanup,
-    fixture_cleanup_failed, reference_context_destroyed:                                   bool,
+    oracle_handle, proof_handle: Oracle_Handle,
+    reference, candidate:        ^f.State,
+    cp_cleanup: k.World_Checkpoint, // retry CP, never part of the plain Oracle_Data
+    reference_cleanup, candidate_cleanup: f.Cleanup,
+    fixture_cleanup_failed, reference_context_destroyed: bool,
     before_steps, after_steps, head_before, head_after, confirmed_before, confirmed_after: u64,
-    returned_ticks:                                                                        int,
-    full5_equal:                                                                           bool,
-    actual:                                                                                bd.Signature,
-    explicit_corrections:                                                                  u64,
-    authority_peer:                                                                        s.Peer_Id,
-    signatures_before, signatures_after, full_before, full_after:                          u64,
-    error, cleanup_error:                                                                  k.World_Error,
+    returned_ticks: int,
+    full5_equal:    bool,
+    actual:         bd.Signature,
+    explicit_corrections: u64,
+    authority_peer:       s.Peer_Id,
+    signatures_before, signatures_after, full_before, full_after: u64,
+    error, cleanup_error: k.World_Error,
 }
 
 first_error :: proc(state: ^Client_A, e: k.World_Error, cleanup: bool = false) {
@@ -178,8 +178,8 @@ store_create :: proc() -> (handle: Oracle_Handle, error: k.World_Error) {
 
     data.allocator = alloc
     data.sink = {
-        allocator              = alloc,
-        ok                     = true,
+        allocator = alloc,
+        ok        = true,
         expected_tag_stream_ok = true,
         fingerprint            = 14695981039346656037,
     }
@@ -425,8 +425,8 @@ warm_159 :: proc(ep: ^f.Endpoint($G, $C, $A)) -> bool {
 bind_sink :: proc(handle: ^Oracle_Handle, ep: ^f.Endpoint($G, $C, $A)) {
     data := handle.data
     data.sink = {
-        allocator              = data.allocator,
-        ok                     = true,
+        allocator = data.allocator,
+        ok        = true,
         expected_tag_stream_ok = true,
         fingerprint            = 14695981039346656037,
     }
@@ -602,7 +602,7 @@ operation_typed :: proc(state: ^Client_A, ep: ^f.Endpoint($G, $C, $A)) -> bool {
     state.confirmed_after = k.lane_world_confirmed(&ep.lane)
     first_error(state, k.lane_world_status(&ep.lane))
     sink := &state.oracle_handle.data.sink
-    return(
+    return (
         state.error == .Ok &&
         state.returned_ticks == 1 &&
         state.after_steps == state.before_steps + 1 &&
@@ -616,7 +616,7 @@ operation_typed :: proc(state: ^Client_A, ep: ^f.Endpoint($G, $C, $A)) -> bool {
         sink.input_packets == sink.calls &&
         sink.calls == sink.copies &&
         sink.copies == sink.freed &&
-        sink.bytes > 0 \
+        sink.bytes > 0
     )
 }
 
@@ -727,10 +727,10 @@ Authority_B :: Client_A
 bind_authority_sink :: proc(handle: ^Oracle_Handle, ep: ^f.Endpoint($G, $C, $A), peer: s.Peer_Id) {
     data := handle.data
     data.sink = {
-        allocator              = data.allocator,
-        role                   = .Authority,
-        peer                   = peer,
-        ok                     = true,
+        allocator = data.allocator,
+        role      = .Authority,
+        peer      = peer,
+        ok        = true,
         expected_tag_stream_ok = true,
         fingerprint            = 14695981039346656037,
     }
@@ -781,7 +781,7 @@ authority_entry_typed :: proc(state: ^Authority_B, host: ^f.Endpoint($G, $C, $A)
     state.full_after = protocol.full_states_sent
     first_error(state, k.lane_world_status(&host.lane))
     sink := &state.oracle_handle.data.sink
-    return(
+    return (
         state.error == .Ok &&
         state.returned_ticks == 1 &&
         state.after_steps == state.before_steps + 1 &&
@@ -799,7 +799,7 @@ authority_entry_typed :: proc(state: ^Authority_B, host: ^f.Endpoint($G, $C, $A)
         sink.world_chunks == 0 &&
         sink.calls == sink.copies &&
         sink.copies == sink.freed &&
-        sink.bytes > 0 \
+        sink.bytes > 0
     )
 }
 

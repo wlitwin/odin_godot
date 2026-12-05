@@ -52,8 +52,8 @@ file_import_init :: proc(f: ^File_Import, parent: gd.Node, limit: int = STORAGE_
 
         for signal, index in signals {
             info := gdext.ExtensionCallableCustomInfo2 {
-                token             = gdext.library,
-                call_func         = callbacks[index],
+                token     = gdext.library,
+                call_func = callbacks[index],
                 callable_userdata = f,
             }
             gdext.callable_custom_create2(&f.calls[index], &info)

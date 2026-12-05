@@ -5,7 +5,7 @@ import net "godot:replay/net"
 import game "../godot/shared/arena"
 
 Result :: struct {
-    ok:                bool,
+    ok: bool,
     fingerprint, hash: u64,
     frames:            u32,
 }

@@ -10,7 +10,7 @@ import view "godot:replay/view"
 
 Catchup_Report :: struct {
     late_ticks, recovered_after, max_margin, resyncs: int,
-    min_scale, max_scale:                             f64,
+    min_scale, max_scale: f64,
 }
 
 // Run the authority and every client on a 60 Hz wall clock. The first client

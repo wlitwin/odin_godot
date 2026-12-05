@@ -13,13 +13,13 @@ Body_Map :: struct {
 Shape_Map :: struct {
     logical_id, body_id: u64,
     asset_id:            u32,
-    handle:              b.Shape,
-    key:                 b.Shape_Key,
+    handle: b.Shape,
+    key:    b.Shape_Key,
 }
 
 Joint_Map :: struct {
     logical_id, body_a_id, body_b_id: u64,
-    key:                              b.Joint_Key,
+    key: b.Joint_Key,
 }
 
 Character_Map :: struct {

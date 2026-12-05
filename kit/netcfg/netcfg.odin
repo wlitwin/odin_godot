@@ -34,12 +34,12 @@ Network_Profile :: enum u8 {
 // one recipient's AOI in the same tick; persistent entities may be much larger
 // because sparse replication suppresses unchanged/out-of-interest rows.
 Network_Profile_Envelope :: struct {
-    players:                       int,
+    players: int,
     replicated_entities:           int,
     active_entities_per_recipient: int,
     predicted_entities_per_client: int,
-    max_resim_ticks:               int,
-    snapshot_bytes_per_recipient:  int,
+    max_resim_ticks: int,
+    snapshot_bytes_per_recipient: int,
 }
 
 network_profile_envelope :: proc(profile: Network_Profile) -> Network_Profile_Envelope {
@@ -64,7 +64,7 @@ Network_Config :: struct {
 // Facts the generated facade knows about the game rather than the values in
 // Network_Config. Hand-wired games can pass the same facts explicitly.
 Network_Capabilities :: struct {
-    has_lane:             bool,
+    has_lane: bool,
     all_inputs_validated: bool,
 }
 
@@ -373,8 +373,8 @@ network_config_error :: proc(err: Network_Config_Error) -> string {
     case .Session_Backup_Interval:
         return "network config: session.backup_interval must be positive"
     case .Session_Player_Limit:
-        return(
-            "network config: session.max_players must be positive, or negative only for an intentional unbounded custom lobby" \
+        return (
+            "network config: session.max_players must be positive, or negative only for an intentional unbounded custom lobby"
         )
     case .Session_Stream_Budget:
         return "network config: session.stream_budget cannot be negative"
@@ -405,16 +405,16 @@ network_config_error :: proc(err: Network_Config_Error) -> string {
     case .Lane_Snapshot_Budget:
         return "network config: lane.snapshot_budget must be zero or fit the fixed snapshot header"
     case .Echo_Requires_Tolerance:
-        return(
-            "network config: echo_inputs needs a positive tolerance; exact held-input comparison resimulates nearly every batch" \
+        return (
+            "network config: echo_inputs needs a positive tolerance; exact held-input comparison resimulates nearly every batch"
         )
     case .Dedicated_Unbounded_Players:
         return "Dedicated_Competitive requires a bounded session.max_players"
     case .Dedicated_Fingerprint_Disabled:
         return "Dedicated_Competitive cannot disable the generated wire fingerprint gate"
     case .Dedicated_Input_Validator_Missing:
-        return(
-            "Dedicated_Competitive requires @(gd_input) field constraints or @(gd_sample=\"validate\") on every network input class" \
+        return (
+            "Dedicated_Competitive requires @(gd_input) field constraints or @(gd_sample=\"validate\") on every network input class"
         )
     case .Dedicated_Traffic_Unbounded:
         return "Dedicated_Competitive requires packet and byte limits for reliable, stream, and action ingress"

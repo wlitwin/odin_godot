@@ -13,9 +13,9 @@ import cave "../../examples/replay_cavecrawl/shared/cave"
 load_current_fixture :: proc(id: string) -> net.Checkpoint(cave.World, cave.Control, cave.Action, cave.SEATS) {
     rows: []struct {
         id, path, tick, frame_hash: string,
-        epoch:                      u64,
-        local_seat:                 u16,
-        peers, inputs:              int,
+        epoch:         u64,
+        local_seat:    u16,
+        peers, inputs: int,
     }
     assert(
         json.unmarshal(#load("fixtures/current/manifest.json", []u8), &rows, allocator = context.temp_allocator) ==

@@ -20,34 +20,34 @@ import adapter "godot:examples/replay_box3d/shared/adapter"
 
 Operation :: struct {
     head_before, head_after, confirmed_before, confirmed_after, steps_before, steps_after: u64,
-    error:                                                                                 net.Error,
-    exact8, verified:                                                                      bool,
+    error:            net.Error,
+    exact8, verified: bool,
 }
 
 ReplayGateBProbe :: struct {
-    owner:                                               gd.Node,
-    fixture:                                             Fixture,
-    prepared, correct, closed:                           bool,
-    source_dense, client_dense:                          ^Actor(dense.Game, dense.Control, dense.Action, dense.Event),
-    source_common, client_common:                        ^Actor(
+    owner:   gd.Node,
+    fixture: Fixture,
+    prepared, correct, closed:    bool,
+    source_dense, client_dense:   ^Actor(dense.Game, dense.Control, dense.Action, dense.Event),
+    source_common, client_common: ^Actor(
         common.Game,
         common.Control,
         common.Action,
         common.Event,
     ),
-    operation:                                           Operation,
-    expected, actual:                                    bd.Signature,
-    sample_seq:                                          u64,
-    cleanup_native, cleanup_snapshot, cleanup_host:      u64,
-    cleanup_ok:                                          bool,
-    phase_result:                                        Phase_Recorder,
-    phase_context_exact:                                 bool,
-    mode:                                                Probe_Mode,
-    normal:                                              Normal_Proof,
-    oracle_dense:                                        ^Dense_Actor,
-    prediction_bytes:                                    ^Prediction_Byte_Store,
+    operation:        Operation,
+    expected, actual: bd.Signature,
+    sample_seq:       u64,
+    cleanup_native, cleanup_snapshot, cleanup_host: u64,
+    cleanup_ok:          bool,
+    phase_result:        Phase_Recorder,
+    phase_context_exact: bool,
+    mode:         Probe_Mode,
+    normal:       Normal_Proof,
+    oracle_dense: ^Dense_Actor,
+    prediction_bytes: ^Prediction_Byte_Store,
     reference_contexts_before, reference_contexts_after: u64,
-    reference_fully_destroyed:                           bool,
+    reference_fully_destroyed: bool,
 }
 
 hex :: proc(value: []u8) -> string {

@@ -23,16 +23,16 @@ Intent_Result :: struct {
 }
 
 Action_Intent :: struct($Action: typeid) {
-    captured:                                        bool,
-    value:                                           Action,
-    pending:                                         [ACTION_CAPACITY]Intent_Ticket,
-    pending_count:                                   int,
+    captured:      bool,
+    value:         Action,
+    pending:       [ACTION_CAPACITY]Intent_Ticket,
+    pending_count: int,
     submitted, confirmed, refused, retired, unknown: u64,
-    highest_epoch, highest_sequence:                 u64,
-    last:                                            Intent_Result,
-    has_result:                                      bool,
-    result_serial:                                   u64,
-    fault:                                           Error,
+    highest_epoch, highest_sequence: u64,
+    last:          Intent_Result,
+    has_result:    bool,
+    result_serial: u64,
+    fault:         Error,
 }
 
 intent_capture :: proc(i: ^Action_Intent($A), value: A) -> Error {

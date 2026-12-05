@@ -17,7 +17,7 @@ EditorDrawProbe :: struct {
 }
 
 Stats :: struct {
-    ok:                                                                                              bool,
+    ok: bool,
     engine_live, wrapper_live, engine_calls, wrapper_calls, engine_total_bytes, wrapper_total_bytes: u64,
 }
 
@@ -51,11 +51,11 @@ editor_draw_probe_native_images :: proc(self: ^EditorDrawProbe) -> gd.Int {
 }
 
 Native_Artifact_Report :: struct {
-    ok, cleanup:             bool,
-    phase:                   string,
-    artifact_error:          a.Artifact_Error,
-    build_error:             a.Error,
-    native_status:           b.Status,
+    ok, cleanup:    bool,
+    phase:          string,
+    artifact_error: a.Artifact_Error,
+    build_error:    a.Error,
+    native_status:  b.Status,
     body_count, shape_count: u32,
 }
 

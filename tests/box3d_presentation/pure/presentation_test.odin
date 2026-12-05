@@ -181,9 +181,9 @@ status_and_effects_keep_unknown_frontiers_and_framework_semantics :: proc(t: ^te
 @(test)
 pooled_overlay_and_transport_capabilities_do_not_invent_frontiers :: proc(t: ^testing.T) {
     status := p.Status {
-        epoch                  = 1,
-        head                   = 5,
-        confirmed              = 3,
+        epoch     = 1,
+        head      = 5,
+        confirmed = 3,
         complete_solver_digest = 7,
         complete_available     = true,
         motion_digest          = 7,

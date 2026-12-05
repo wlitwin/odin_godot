@@ -168,8 +168,8 @@ box3d_native_identity_matches :: proc "contextless" (actual: [32]u8, encoded: st
 
 @(private)
 box3d_core_native_expected :: proc "contextless" (contract: bg.Domain_Contract) -> bool {
-    return(
+    return (
         box3d_native_identity_matches(contract.build, BOX3D_CORE_EXPECTED_BUILD) &&
-        box3d_native_identity_matches(contract.target, BOX3D_CORE_EXPECTED_TARGET) \
+        box3d_native_identity_matches(contract.target, BOX3D_CORE_EXPECTED_TARGET)
     )
 }

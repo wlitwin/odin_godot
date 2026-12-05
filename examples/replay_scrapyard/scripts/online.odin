@@ -210,8 +210,8 @@ replay_scrapyard_party_probe :: proc(self: ^ReplayScrapyard, key: string) -> gd.
     case "control_error":
         return gd.Int(self.room.control_error)
     case "lease_remaining":
-        return(
-            self.room.lease.deadline > self.room.lease.now ? gd.Int(self.room.lease.deadline - self.room.lease.now) : 0 \
+        return (
+            self.room.lease.deadline > self.room.lease.now ? gd.Int(self.room.lease.deadline - self.room.lease.now) : 0
         )
     case "rpc_pending":
         return gd.Int(self.room.rpc.pending)

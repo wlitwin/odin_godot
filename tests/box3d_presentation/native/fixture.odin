@@ -23,7 +23,7 @@ Input :: struct {
 
 Event :: struct {
     entity, lifetime, serial: u64,
-    impulse:                  f32,
+    impulse: f32,
 }
 
 project :: proc(game: Game, out: []p.Binding) -> (u32, p.Error) {

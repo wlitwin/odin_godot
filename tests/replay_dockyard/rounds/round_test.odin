@@ -174,9 +174,9 @@ advance :: proc(t: ^testing.T, f: ^Fixture, batch: Batch) -> bool {
         fmt.printf("ROUND_ADVANCE_FAIL tick=%d status=%v\n", f.timeline.head + 1, result.error)
     }
 
-    return(
+    return (
         check(t, result.error == .None, "actual managed tick") &&
-        check(t, r.confirm_through(&f.timeline, f.timeline.head) == .None, "actual authority confirmation") \
+        check(t, r.confirm_through(&f.timeline, f.timeline.head) == .None, "actual authority confirmation")
     )
 }
 

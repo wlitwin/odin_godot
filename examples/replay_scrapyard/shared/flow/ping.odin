@@ -21,12 +21,12 @@ ping_valid :: proc(w: ^game.World, payload: comms.Payload) -> bool {
     }
 
     expected := ping_payload(w, {})
-    return(
+    return (
         payload.tag == expected.tag &&
         payload.position[2] == expected.position[2] &&
         payload.position[0] >= 0 &&
         payload.position[0] <= arena.WIDTH &&
         payload.position[1] >= 0 &&
-        payload.position[1] <= arena.HEIGHT \
+        payload.position[1] <= arena.HEIGHT
     )
 }

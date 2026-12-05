@@ -11,21 +11,21 @@ import "core:strings"
 
 Member :: struct {
     name, signature, docs: string,
-    line:                  int,
+    line: int,
 }
 
 Symbol :: struct {
     name, kind, signature, docs, source, condition: string,
-    line:                                           int,
-    private:                                        bool,
-    attributes, overloads:                          [dynamic]string,
-    members:                                        [dynamic]Member,
+    line:    int,
+    private: bool,
+    attributes, overloads: [dynamic]string,
+    members: [dynamic]Member,
 }
 
 File :: struct {
     source, package_name: string,
-    imports:              map[string]string,
-    symbols:              [dynamic]Symbol,
+    imports: map[string]string,
+    symbols: [dynamic]Symbol,
 }
 
 text :: proc(file: ^ast.File, node: ^ast.Node) -> string {

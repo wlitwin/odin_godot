@@ -23,19 +23,19 @@ foreign socket_lib {
 }
 
 Endpoint :: struct {
-    socket:                                  rawptr,
-    role, round:                             u32,
+    socket:      rawptr,
+    role, round: u32,
     generation, remote_generation, sequence: u64,
-    connected:                               bool,
-    failed:                                  bool,
-    packet:                                  [65536]u8,
-    sent, received:                          u64,
+    connected:      bool,
+    failed:         bool,
+    packet:         [65536]u8,
+    sent, received: u64,
 }
 
 open :: proc(e: ^Endpoint, port: u32, role: u32, generation: u64 = 1) -> bool {
     e^ = {
-        role              = role,
-        generation        = generation,
+        role       = role,
+        generation = generation,
         remote_generation = 1,
         connected         = false,
     }
@@ -136,10 +136,10 @@ write_bytes :: proc(path: string, bytes: []u8) {
 }
 
 Args :: struct {
-    role:              u32,
-    port:              u32,
-    out:               string,
-    variant:           string,
+    role:    u32,
+    port:    u32,
+    out:     string,
+    variant: string,
     generation, epoch: u64,
 }
 

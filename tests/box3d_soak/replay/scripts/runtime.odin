@@ -46,31 +46,31 @@ Lane_Lease :: struct {
 lanes: ^Lane_Lease
 
 Actor :: struct($S, $C, $A, $E: typeid) {
-    scope:                       ^meter.Context,
-    allocator:                   mem.Allocator,
+    scope:     ^meter.Context,
+    allocator: mem.Allocator,
     allocator_owner, self_owner: physics.Owner_Context,
     // Preparatory Hello only; its real allocator scope is closed before replay.
-    hello_scope:                 ^meter.Context,
-    hello_allocator_owner:       physics.Owner_Context,
-    creators:                    r.Owner_Retains,
-    source:                      net.Server(S, C, A, E, 2),
-    client:                      net.Client(S, C, A, E, 2),
-    codec:                       physics.Network_Codec(S, C, A, E, 2),
-    catalog:                     b.Recovery_Catalog,
-    memory:                      transport.Memory,
-    endpoints:                   [2]transport.Memory_Endpoint,
-    link:                        recovery.Link(S, C, A, E, 2),
-    capture:                     Capture(S, C, A, E),
-    lane_leases:                 [2]Lane_Lease,
-    lane_count:                  int,
-    changes:                     [2048]view.Change(net.Net_Event(E)),
-    change_count:                int,
-    counts, peak_counts:         b.World_Counters,
-    golden:                      net.Complete_View,
-    recorder:                    Phase_Recorder,
-    diagnostic_stage:            int,
-    diagnostic_status:           i32,
-    diagnostic_user:             u64,
+    hello_scope:           ^meter.Context,
+    hello_allocator_owner: physics.Owner_Context,
+    creators:     r.Owner_Retains,
+    source:       net.Server(S, C, A, E, 2),
+    client:       net.Client(S, C, A, E, 2),
+    codec:        physics.Network_Codec(S, C, A, E, 2),
+    catalog:      b.Recovery_Catalog,
+    memory:       transport.Memory,
+    endpoints:    [2]transport.Memory_Endpoint,
+    link:         recovery.Link(S, C, A, E, 2),
+    capture:      Capture(S, C, A, E),
+    lane_leases:  [2]Lane_Lease,
+    lane_count:   int,
+    changes:      [2048]view.Change(net.Net_Event(E)),
+    change_count: int,
+    counts, peak_counts: b.World_Counters,
+    golden:            net.Complete_View,
+    recorder:          Phase_Recorder,
+    diagnostic_stage:  int,
+    diagnostic_status: i32,
+    diagnostic_user:   u64,
 }
 
 actor_alias :: proc(a: ^Actor($S, $C, $A, $E), user: rawptr, size: u64) -> (r.Owned_Context, net.Error) {
@@ -655,7 +655,7 @@ actor_codec :: proc(
         return false
     }
 
-    return(
+    return (
         physics.network_codec_init(
             &a.codec,
             &a.catalog,
@@ -665,7 +665,7 @@ actor_codec :: proc(
             a.allocator_owner,
             {owner = binding.owner, user_data = binding.data},
         ) ==
-        .None \
+        .None
     )
 }
 

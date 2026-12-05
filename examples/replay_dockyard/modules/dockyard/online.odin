@@ -18,19 +18,19 @@ import transportgd "godot:replay/godot/transport"
 
 Online :: struct {
     enabled, configured, opened, ended, menu_announced: bool,
-    party:                                              rgd.Party,
-    role:                                               rgd.Session_Role,
-    room_owner, relay_owner:                            physics.Owner_Context,
-    native:                                             rawptr,
-    tls:                                                gd.Tls_Options,
-    content:                                            u64,
-    name:                                               string,
-    message:                                            [256]u8,
-    message_count:                                      int,
-    watch:                                              rgd.Provision_Connection,
-    watch_ready, watch_failed:                          bool,
-    watch_code:                                         [provision.INVITE_CODE_BYTES]u8,
-    watch_code_count:                                   int,
+    party: rgd.Party,
+    role:  rgd.Session_Role,
+    room_owner, relay_owner: physics.Owner_Context,
+    native:        rawptr,
+    tls:           gd.Tls_Options,
+    content:       u64,
+    name:          string,
+    message:       [256]u8,
+    message_count: int,
+    watch:         rgd.Provision_Connection,
+    watch_ready, watch_failed: bool,
+    watch_code:       [provision.INVITE_CODE_BYTES]u8,
+    watch_code_count: int,
 }
 
 online_message :: proc(self: ^DockyardDuo, text: string) {
@@ -110,9 +110,9 @@ online_init :: proc(self: ^DockyardDuo) -> bool {
         invite_role       = .Player,
         invite_uses       = 1,
         local_development = local,
-        tls               = o.tls,
-        storage           = storage,
-        ice_json          = ice,
+        tls      = o.tls,
+        storage  = storage,
+        ice_json = ice,
         relay_credentials = launch.setting_int(DOCK_ENV, "relay", 0, env_key = "DOCKYARD_ROOM_RELAY") == 1,
         short_codes       = true,
         browser_seats     = true,
@@ -296,7 +296,7 @@ online_frame :: proc(self: ^DockyardDuo) -> bool {
             reply_report := schema.init(&reply_schema, authority.Reply, allocator = context.allocator)
             log_json("DOCKYARD_ROOM_SCHEMA", struct {
                 request_error, request_path, reply_error, reply_path: string,
-                request_bytes, reply_bytes:                           int,
+                request_bytes, reply_bytes: int,
             } {
                 fmt.tprintf("%v", request_report.error),
                 request_report.path,
@@ -508,10 +508,10 @@ dockyard_duo_online_status :: proc(self: ^DockyardDuo) -> gd.String {
     return json_string(struct {
         enabled, configured, busy, can_start, recent, connected, go, ended: bool,
         name, message, invite, cohort, room_phase, control_error:           string,
-        registered, rpc_ready, rpc_pending:                                 bool,
-        rpc_verb, rpc_result, lease_epoch, request_schema, reply_schema:    string,
-        rpc_stats:                                                          authority.Rpc_Stats,
-        watch_invite:                                                       string,
+        registered, rpc_ready, rpc_pending: bool,
+        rpc_verb, rpc_result, lease_epoch, request_schema, reply_schema: string,
+        rpc_stats:    authority.Rpc_Stats,
+        watch_invite: string,
     } {
         o.enabled,
         o.configured,

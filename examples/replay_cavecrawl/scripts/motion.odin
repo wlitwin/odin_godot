@@ -11,9 +11,9 @@ import game "../shared/cave"
 // keeps its scheduled movement and rendering paths.
 Cave_Motion :: struct {
     avatar_driver, prop_driver: owned.Driver,
-    avatar, prop:               owned.Pose2,
-    pending:                    [16]game.Action,
-    pending_count:              int,
+    avatar, prop:  owned.Pose2,
+    pending:       [16]game.Action,
+    pending_count: int,
 }
 
 cave_motion_control :: proc(self: ^ReplayCave, dt: f64, control: ^game.Control) {

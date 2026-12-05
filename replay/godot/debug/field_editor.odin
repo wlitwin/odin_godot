@@ -12,24 +12,24 @@ Debug_Field_Editor :: struct(State: typeid) {
     controls:          Debug_Field_Controls,
     schema:            sc.Schema,
     original, preview: r.Frame(State),
-    valid:             proc(_: State) -> bool,
-    epoch:             u64,
-    active, dirty:     bool,
-    selected:          int,
+    valid:         proc(_: State) -> bool,
+    epoch:         u64,
+    active, dirty: bool,
+    selected:      int,
 }
 
 @(private)
 Debug_Field_Controls :: struct {
-    layer:              gd.Canvas_Layer,
-    panel:              gd.Panel_Container,
-    label:              gd.Label,
-    fields:             gd.Option_Button,
-    value:              gd.Line_Edit,
-    apply, reset:       gd.Button,
+    layer:        gd.Canvas_Layer,
+    panel:        gd.Panel_Container,
+    label:        gd.Label,
+    fields:       gd.Option_Button,
+    value:        gd.Line_Edit,
+    apply, reset: gd.Button,
     pending, connected: [2]bool,
     callbacks:          [2]Debug_Field_Callback,
-    calls:              [2]gd.Callable,
-    call_count:         int,
+    calls:      [2]gd.Callable,
+    call_count: int,
 }
 
 @(private)
@@ -92,8 +92,8 @@ debug_field_editor_init :: proc(e: ^Debug_Field_Editor($S), parent: gd.Node, val
         gd.control_set_focus_mode(button, .Focus_None)
         c.callbacks[index] = {c, index}
         info := gdext.ExtensionCallableCustomInfo2 {
-            token             = gdext.library,
-            call_func         = debug_field_editor_pressed,
+            token     = gdext.library,
+            call_func = debug_field_editor_pressed,
             callable_userdata = &c.callbacks[index],
         }
         gdext.callable_custom_create2(&c.calls[index], &info)

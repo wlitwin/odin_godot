@@ -28,12 +28,12 @@ Event :: struct {
 }
 
 Game :: struct {
-    tick:                  u64,
-    logical:               [4]u64,
-    bodies:                [4]b.Body_Key,
-    assets:                [4]u32,
-    joint:                 b.Joint_Key,
-    queries:               u32,
+    tick:    u64,
+    logical: [4]u64,
+    bodies:  [4]b.Body_Key,
+    assets:  [4]u32,
+    joint:   b.Joint_Key,
+    queries: u32,
     sensor_events, pulses: u64,
 }
 

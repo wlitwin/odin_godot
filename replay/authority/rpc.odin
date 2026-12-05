@@ -33,14 +33,14 @@ Verb :: enum u8 {
 }
 
 Command :: struct {
-    verb:                 Verb,
+    verb: Verb,
     epoch, tick, binding: u64,
     successor:            Identity,
-    point:                Point,
-    retired:              Retirement,
-    challenge:            [32]u8,
-    incarnation:          u64,
-    endpoint:             Endpoint,
+    point:       Point,
+    retired:     Retirement,
+    challenge:   [32]u8,
+    incarnation: u64,
+    endpoint:    Endpoint,
 }
 
 Request :: struct {
@@ -53,22 +53,22 @@ Request :: struct {
 }
 
 Reply :: struct {
-    version:               u16,
-    identity:              Identity,
-    nonce:                 Nonce,
-    sequence:              u64,
-    request_hash:          [32]u8,
-    result:                Error,
-    replayed:              bool,
-    view:                  View,
-    nominee:               Identity,
-    binding:               u64,
-    prepared, released:    bool,
-    point:                 Point,
-    sequence_floor:        u64,
-    challenge:             [32]u8,
+    version:      u16,
+    identity:     Identity,
+    nonce:        Nonce,
+    sequence:     u64,
+    request_hash: [32]u8,
+    result:       Error,
+    replayed:     bool,
+    view:         View,
+    nominee:      Identity,
+    binding:      u64,
+    prepared, released: bool,
+    point:          Point,
+    sequence_floor: u64,
+    challenge:      [32]u8,
     registration_identity: Identity,
-    members:               [MAX_MEMBERS]Member,
+    members: [MAX_MEMBERS]Member,
 }
 
 Rpc_Codecs :: struct {
@@ -179,22 +179,22 @@ rpc_authenticated :: proc(key: Key, kind: u16, bytes: []u8) -> bool {
 }
 
 Rpc_Client :: struct {
-    ready, pending, sent:                     bool,
-    lease:                                    ^Lease,
-    wire:                                     tr.Transport,
-    coordinator:                              tr.Peer_Id,
-    key:                                      Key,
-    nonce:                                    Nonce,
-    codecs:                                   Rpc_Codecs,
-    request:                                  Request,
-    reply:                                    Reply,
-    request_hash:                             [32]u8,
+    ready, pending, sent: bool,
+    lease:        ^Lease,
+    wire:         tr.Transport,
+    coordinator:  tr.Peer_Id,
+    key:          Key,
+    nonce:        Nonce,
+    codecs:       Rpc_Codecs,
+    request:      Request,
+    reply:        Reply,
+    request_hash: [32]u8,
     last_send, started, retry_ms, timeout_ms: u64,
-    stats:                                    Rpc_Stats,
-    txb:                                      [RPC_BYTES]u8,
-    rxb:                                      [tr.MAX_PACKET_BYTES]u8,
-    count:                                    int,
-    request_kind:                             u16,
+    stats:        Rpc_Stats,
+    txb:          [RPC_BYTES]u8,
+    rxb:          [tr.MAX_PACKET_BYTES]u8,
+    count:        int,
+    request_kind: u16,
 }
 
 rpc_client_init :: proc(

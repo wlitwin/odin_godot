@@ -9,7 +9,7 @@ import trace "godot:replay/transport/trace"
 
 Source :: struct {
     sent, polls, closed, generations, receives: int,
-    packet:                                     [3]u8,
+    packet: [3]u8,
 }
 
 source_wire :: proc(s: ^Source) -> transport.Transport {

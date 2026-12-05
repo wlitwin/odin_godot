@@ -17,19 +17,19 @@ import transport "godot:replay/transport"
 import transportgd "godot:replay/godot/transport"
 
 ReplayProvisionPeer :: struct {
-    owner:                gd.Node,
+    owner: gd.Node,
     server, resume, done: bool,
-    started:              u64,
-    phase:                int,
-    tls:                  gd.Tls_Options,
-    socket:               transportgd.Websocket,
-    wire:                 transport.Transport,
-    store:                p2p_provision_sqlite.Store,
-    hub:                  p2p_provision.Hub,
-    connection:           rgd.Provision_Connection,
-    grants:               [3]provision.Grant,
-    lease:                authority.Lease,
-    rpc:                  authority.Rpc_Client,
+    started:    u64,
+    phase:      int,
+    tls:        gd.Tls_Options,
+    socket:     transportgd.Websocket,
+    wire:       transport.Transport,
+    store:      p2p_provision_sqlite.Store,
+    hub:        p2p_provision.Hub,
+    connection: rgd.Provision_Connection,
+    grants:     [3]provision.Grant,
+    lease:      authority.Lease,
+    rpc:        authority.Rpc_Client,
 }
 
 endpoint :: proc() -> authority.Endpoint {

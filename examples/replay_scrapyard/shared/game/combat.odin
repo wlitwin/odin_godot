@@ -214,13 +214,13 @@ free_slots_zero :: proc(pool: r.Pool($T, $N)) -> bool {
 }
 
 position_valid :: proc(position: [2]f32) -> bool {
-    return(
+    return (
         content.finite(position[0]) &&
         content.finite(position[1]) &&
         position[0] >= -100 &&
         position[0] <= arena.WIDTH + 100 &&
         position[1] >= -100 &&
-        position[1] <= arena.HEIGHT + 100 \
+        position[1] <= arena.HEIGHT + 100
     )
 }
 

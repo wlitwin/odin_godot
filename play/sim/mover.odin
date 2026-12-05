@@ -32,14 +32,14 @@ package play_sim
 // game, inside its own tick or world pass.
 
 Mover :: struct {
-    x, y:                       f32 `gd:"predict,interp"`,
-    vx, vy:                     f32 `gd:"predict"`,
+    x, y:   f32 `gd:"predict,interp"`,
+    vx, vy: f32 `gd:"predict"`,
 
     // Intent: the wielder's tick writes the velocity it wants, every tick.
-    tx, ty:                     f32,
+    tx, ty: f32,
 
     // Configuration, not state: the same numbers on every peer, set at spawn.
-    accel:                      f32, // approach per tick (1 = snap)
+    accel:  f32, // approach per tick (1 = snap)
     min_x, min_y, max_x, max_y: f32, // position clamp
 }
 

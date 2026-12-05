@@ -12,9 +12,9 @@ import life "fixture"
 // acceptance belongs to the separately built Godot module tests.
 Owner_Host :: struct {
     active, weak_alive, weak_required, deny_drop: bool,
-    refs:                                         u32,
-    checks, retains, drops:                       u32,
-    ctx:                                          ^life.Context,
+    refs: u32,
+    checks, retains, drops: u32,
+    ctx: ^life.Context,
 }
 
 owner_check :: proc "c" (pointer: rawptr, access: u32) -> bg.Status {

@@ -16,7 +16,7 @@ wall_contact_preserves_entry_rules_and_outward_normals :: proc(t: ^testing.T) {
     cases := [?]struct {
         from, delta, normal: [2]f32,
         fraction:            f32,
-        hit:                 bool,
+        hit: bool,
     } {
         {{80, 120}, {40, 0}, {-1, 0}, 0.5, true},
         {{160, 120}, {-40, 0}, {1, 0}, 0.5, true},

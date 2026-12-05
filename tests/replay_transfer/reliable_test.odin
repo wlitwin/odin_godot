@@ -5,7 +5,7 @@ import transport "godot:replay/transport"
 import schema "godot:replay/schema"
 
 Reliable_Gate :: struct {
-    base:                                transport.Transport,
+    base: transport.Transport,
     reliable, unreliable, chunk_packets: u64,
 }
 

@@ -19,10 +19,10 @@ Error :: enum {
 }
 
 Diagnostic :: struct {
-    error:                 Error,
-    bake_diagnostic:       ba.Diagnostic,
+    error:           Error,
+    bake_diagnostic: ba.Diagnostic,
     authoring_errors_json: []u8,
-    allocator:             mem.Allocator,
+    allocator: mem.Allocator,
 }
 
 diagnostic_destroy :: proc(d: ^Diagnostic) {

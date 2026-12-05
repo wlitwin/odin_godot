@@ -15,12 +15,12 @@ Cave_Cue :: struct {
 }
 
 Cave_Feedback :: struct {
-    cues:                                     view.Cues(Cave_Cue),
-    nodes:                                    rgd.Nodes2,
-    ready:                                    bool,
-    floor_tick:                               u64,
-    depth:                                    u8,
-    run:                                      u32,
+    cues:       view.Cues(Cave_Cue),
+    nodes:      rgd.Nodes2,
+    ready:      bool,
+    floor_tick: u64,
+    depth:      u8,
+    run:        u32,
     died, slain, hits, dweller_hits, started: u64,
 }
 

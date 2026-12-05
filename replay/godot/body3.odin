@@ -13,22 +13,22 @@ Body3_Kind :: enum {
 // Borrows scene nodes. Keep out of simulation state; dispose before freeing the
 // nodes. Physics state is imposed through PhysicsServer, including frozen bodies.
 Body3 :: struct {
-    ready:                          bool,
-    kind:                           Body3_Kind,
-    body:                           gd.Physics_Body3d,
-    skin:                           gd.Node3d,
-    skin_origin:                    gd.Vector3,
-    skin_rotation:                  gd.Quaternion,
-    driver:                         own.Driver,
-    latest:                         own.Sample(own.Pose3),
-    frame_seen, fresh:              bool,
-    physics_frame:                  u64,
-    smoothing:                      view.Smoother3,
-    preview:                        bool,
-    preview_scope:                  own.Scope,
+    ready:         bool,
+    kind:          Body3_Kind,
+    body:          gd.Physics_Body3d,
+    skin:          gd.Node3d,
+    skin_origin:   gd.Vector3,
+    skin_rotation: gd.Quaternion,
+    driver:        own.Driver,
+    latest:        own.Sample(own.Pose3),
+    frame_seen, fresh: bool,
+    physics_frame:     u64,
+    smoothing:         view.Smoother3,
+    preview:           bool,
+    preview_scope:     own.Scope,
     preview_left, preview_cooldown: f64,
-    local_owner:                    u16,
-    live:                           bool,
+    local_owner: u16,
+    live:        bool,
 }
 
 body3_attach :: proc(p: ^Body3, body: gd.Physics_Body3d, kind: Body3_Kind, skin: gd.Node3d = nil) -> bool {

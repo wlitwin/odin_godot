@@ -32,12 +32,12 @@ coordinator_init :: proc(c: ^Coordinator, record: Record, commit: Commit, user: 
     }
 
     c^ = {
-        ready            = true,
-        record           = next,
-        commit           = commit,
-        user             = user,
-        now              = now_ms,
-        restarted        = record.epoch != 0,
+        ready     = true,
+        record    = next,
+        commit    = commit,
+        user      = user,
+        now       = now_ms,
+        restarted = record.epoch != 0,
         quarantine_until = now_ms + wait,
     }
     return .None

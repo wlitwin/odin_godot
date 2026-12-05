@@ -813,7 +813,7 @@ world_network_bytes :: proc(n: ^World_Network) -> u64 {
         return 0
     }
 
-    return(
+    return (
         u64(
             size_of(World_Network) +
             len(n.drivers) * size_of(World_Driver) +
@@ -827,7 +827,7 @@ world_network_bytes :: proc(n: ^World_Network) -> u64 {
             len(n.trace.storage),
         ) +
         n.outbound_bytes +
-        world_network_transfer_bytes(n) \
+        world_network_transfer_bytes(n)
     )
 }
 
@@ -1953,9 +1953,9 @@ world_network_accept_packet :: proc(l: ^Lane, p: World_Net_Packet, validate_only
                 }
 
                 receipts[i] = {
-                    valid              = true,
-                    available          = available == 1,
-                    epoch              = epoch,
+                    valid     = true,
+                    available = available == 1,
+                    epoch     = epoch,
                     bootstrap_sequence = scope,
                     proposal_tick      = newest,
                 }
@@ -2995,9 +2995,9 @@ world_protocol_expect_bootstrap :: proc(l: ^Lane, to: ksess.Peer_Id, sequence: u
            player.peer != ksess.NO_PEER &&
            (to == ksess.BROADCAST_PEER || to == player.peer) {
             r^ = {
-                valid              = true,
-                peer               = player.peer,
-                epoch              = n.epoch,
+                valid = true,
+                peer  = player.peer,
+                epoch = n.epoch,
                 bootstrap_sequence = sequence,
             }
         }

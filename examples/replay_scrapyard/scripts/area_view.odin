@@ -40,10 +40,10 @@ area_color :: proc(world: ^game.World, status: u8, fallback: [4]f32) -> [4]f32 {
 }
 
 area_flash :: proc(world: ^game.World, flash: ^game.Flash) -> bool {
-    return(
+    return (
         flash.kind == .Boom ||
         flash.kind == .Reaction ||
-        flash.kind == .Cast && world.catalog.abilities[flash.ability].family == .Nova \
+        flash.kind == .Cast && world.catalog.abilities[flash.ability].family == .Nova
     )
 }
 

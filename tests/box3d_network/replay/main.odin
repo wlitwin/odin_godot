@@ -13,22 +13,22 @@ import view "godot:replay/view"
 import f "godot:tests/replay_physics_net/fixture"
 
 Runner :: struct {
-    observed:                             Process_Observation,
-    args:                                 comm.Args,
-    endpoint:                             comm.Endpoint,
-    parameters:                           Parameters,
-    codec:                                physics.Network_Codec(Game, Control, Action, Event, 2),
-    server:                               net.Server(Game, Control, Action, Event, 2),
-    client:                               net.Client(Game, Control, Action, Event, 2),
-    active, trace_saved, ready_seen:      bool,
-    probe:                                r.Complete_Checkpoint(Game, net.Net_Event(Event)),
+    observed:   Process_Observation,
+    args:       comm.Args,
+    endpoint:   comm.Endpoint,
+    parameters: Parameters,
+    codec:      physics.Network_Codec(Game, Control, Action, Event, 2),
+    server:     net.Server(Game, Control, Action, Event, 2),
+    client:     net.Client(Game, Control, Action, Event, 2),
+    active, trace_saved, ready_seen: bool,
+    probe: r.Complete_Checkpoint(Game, net.Net_Event(Event)),
     charge, logged_epoch, last_confirmed: u64,
-    stale_bytes:                          [65536]u8,
-    stale_count:                          int,
-    stale_channel:                        u32,
-    effects:                              [16384]r.Event_Id,
-    effect_count, duplicate_effects:      int,
-    changes:                              [2048]view.Change(net.Net_Event(Event)),
+    stale_bytes:   [65536]u8,
+    stale_count:   int,
+    stale_channel: u32,
+    effects:       [16384]r.Event_Id,
+    effect_count, duplicate_effects: int,
+    changes: [2048]view.Change(net.Net_Event(Event)),
 }
 
 wire_send :: proc(

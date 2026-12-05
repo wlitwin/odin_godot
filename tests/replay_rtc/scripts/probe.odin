@@ -10,15 +10,15 @@ import transport "godot:replay/transport"
 import transportgd "godot:replay/godot/transport"
 
 ReplayRtcProbe :: struct {
-    owner:                                                gd.Node,
-    expect_rejection:                                     bool `gd:"export"`,
-    rtc:                                                  transportgd.Rtc,
-    wire:                                                 transport.Transport,
-    ready, failed, room_reported, done:                   bool,
-    started, last_send:                                   u64,
-    budget_deferrals:                                     u32,
+    owner:            gd.Node,
+    expect_rejection: bool `gd:"export"`,
+    rtc:  transportgd.Rtc,
+    wire: transport.Transport,
+    ready, failed, room_reported, done: bool,
+    started, last_send: u64,
+    budget_deferrals:   u32,
     sent, large, small, unreliable, seen, gone, verified: [17]bool,
-    buffer:                                               [transport.MAX_PACKET_BYTES]u8,
+    buffer: [transport.MAX_PACKET_BYTES]u8,
 }
 
 @(gd_method)

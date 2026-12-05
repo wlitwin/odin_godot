@@ -572,14 +572,14 @@ odin_language_register :: proc() {
     add("_get_global_class_name", lv_get_global_class_name) // Dictionary {name, base_type, icon_path}
 
     class_info := gdext.ExtensionClassCreationInfo2 {
-        is_virtual                  = false,
-        is_abstract                 = false,
-        is_exposed                  = true,
-        create_instance_func        = language_create_instance,
-        free_instance_func          = language_free_instance,
+        is_virtual           = false,
+        is_abstract          = false,
+        is_exposed           = true,
+        create_instance_func = language_create_instance,
+        free_instance_func   = language_free_instance,
         get_virtual_call_data_func  = language_get_virtual_call_data,
         call_virtual_with_data_func = call_virtual_with_data,
-        class_userdata              = nil,
+        class_userdata = nil,
     }
 
     register_extension_class(&odin_language_class_name, godot.script_language_extension_name_ref(), &class_info)

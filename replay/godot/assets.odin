@@ -9,11 +9,11 @@ import gd "godot:godot"
 // Lives beside a Session/Room. Cache ownership outlives transport replacement;
 // peer workers are rebuilt from the current admitted roster and authority epoch.
 Session_Assets :: struct {
-    ready:                bool,
-    cache:                a.Cache,
-    mesh:                 a.Mesh,
-    config:               a.Mesh_Config,
-    wire_user:            rawptr,
+    ready:     bool,
+    cache:     a.Cache,
+    mesh:      a.Mesh,
+    config:    a.Mesh_Config,
+    wire_user: rawptr,
     epoch, content, room: u64,
     authority:            bool,
     validator_user:       rawptr,

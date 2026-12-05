@@ -19,12 +19,12 @@ Control :: struct {
 }
 
 ReplayInputCapture :: struct {
-    owner:            gd.Node,
-    network:          transport.Memory,
-    endpoints:        [2]transport.Memory_Endpoint,
-    server:           net.Server(World, Control, u8, u8, 1),
-    session:          rgd.Session(World, Control, u8, u8, 1),
-    tick:             u64,
+    owner:     gd.Node,
+    network:   transport.Memory,
+    endpoints: [2]transport.Memory_Endpoint,
+    server:    net.Server(World, Control, u8, u8, 1),
+    session:   rgd.Session(World, Control, u8, u8, 1),
+    tick:      u64,
     receipt_sequence: u64,
     receipt_results:  u32,
     await_receipt:    bool,
@@ -213,7 +213,7 @@ replay_input_capture_ready :: proc(self: ^ReplayInputCapture) {
     // event-free fact as its canonical header, which is then the whole payload.
     header := struct {
         generation, serial, tick: u64,
-        count:                    u16,
+        count: u16,
     }{fact.generation, fact.serial, fact.tick, fact.count}
     header_schema: schema.Schema
     assert(schema.init(&header_schema, type_of(header)).error == .None)

@@ -80,8 +80,8 @@ duel_online_ready :: proc(self: ^ReplayDuel) -> bool {
         invite_uses       = 1,
         local_development = local,
         storage           = storage,
-        tls               = self.online_tls,
-        ice_json          = launch.setting(DUEL_ENV, "ice"),
+        tls      = self.online_tls,
+        ice_json = launch.setting(DUEL_ENV, "ice"),
     }
 
     if !rgd.p2p_party_open(&self.online, cfg, 2) {

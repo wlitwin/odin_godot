@@ -10,11 +10,11 @@ Error :: enum {
 
 // Copied diagnostics survive Resource release and temporary allocator resets.
 Report :: struct {
-    error:                     Error,
-    path:                      [512]u8,
-    message:                   [1024]u8,
+    error:   Error,
+    path:    [512]u8,
+    message: [1024]u8,
     path_count, message_count: u16,
-    truncated:                 bool,
+    truncated: bool,
 }
 
 problem :: proc(error: Error, path, message: string) -> Report {

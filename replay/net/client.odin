@@ -1186,7 +1186,7 @@ client_welcome :: proc(
 
 @(private)
 Welcome_Facts :: struct($Event: typeid) {
-    facts:                              []Facts_Packet(Event),
+    facts: []Facts_Packet(Event),
     first, through, generation, serial: u64,
 }
 

@@ -16,10 +16,10 @@ Input :: struct {
 }
 
 State :: struct {
-    tick, query_hash:   u64,
-    query_count:        u32,
-    character:          b.Character_State,
-    joint:              b.Joint_Key,
+    tick, query_hash: u64,
+    query_count:      u32,
+    character:        b.Character_State,
+    joint:            b.Joint_Key,
     anchor, actor_body: b.Body_Key,
 }
 

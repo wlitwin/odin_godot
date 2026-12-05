@@ -72,17 +72,17 @@ Gun_Def :: struct {
 }
 
 Gun :: struct {
-    def:                Gun_Def `gd:"replicate"`, // the definition values (plain-data blob; assigned by the host at equip)
-    ammo:               u16 `gd:"replicate"`, // rounds left in the magazine
-    mode:               Gun_Mode `gd:"replicate"`, // Ready / Reloading / Jammed; written by the host, read on every screen
-    reload_cd:          u16 `gd:"replicate"`, // host countdown until the reload is done (0 = not reloading)
-    taps:               u8 `gd:"replicate"`, // clear taps left on a jam (replicated so every screen sees the mashing)
-    salt:               u32 `gd:"replicate"`, // jam-seed context the game sets (floor, run or player); 0 is fine
-    spent:              u32 `gd:"replicate"`, // lifetime rounds used since equip; the part of the jam roll that never repeats
-    aim_x, aim_y:       f32, // the last pull's aim, for the game's effect hook (host side)
+    def:          Gun_Def `gd:"replicate"`, // the definition values (plain-data blob; assigned by the host at equip)
+    ammo:         u16 `gd:"replicate"`, // rounds left in the magazine
+    mode:         Gun_Mode `gd:"replicate"`, // Ready / Reloading / Jammed; written by the host, read on every screen
+    reload_cd:    u16 `gd:"replicate"`, // host countdown until the reload is done (0 = not reloading)
+    taps:         u8 `gd:"replicate"`, // clear taps left on a jam (replicated so every screen sees the mashing)
+    salt:         u32 `gd:"replicate"`, // jam-seed context the game sets (floor, run or player); 0 is fine
+    spent:        u32 `gd:"replicate"`, // lifetime rounds used since equip; the part of the jam roll that never repeats
+    aim_x, aim_y: f32, // the last pull's aim, for the game's effect hook (host side)
     origin_x, origin_y: f32, // the last pull's claimed origin (the wielder's own muzzle); leash it in the hook
-    fired:              bool, // whether the last pull sent a live round; the signal for the game's effect
-    pull:               Gun_Pull, // which branch of the state machine the last pull ran; effects and sounds read it
+    fired: bool, // whether the last pull sent a live round; the signal for the game's effect
+    pull:  Gun_Pull, // which branch of the state machine the last pull ran; effects and sounds read it
     // instead of inferring the transition from the state afterward
 }
 

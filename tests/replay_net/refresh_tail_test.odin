@@ -36,7 +36,7 @@ refresh_tail_fact :: proc(
 ) {
     header := struct {
         generation, serial, tick: u64,
-        count:                    u16,
+        count: u16,
     }{generation, serial, tick, u16(len(events))}
     codec: schema.Schema
     assert(schema.init(&codec, type_of(header)).error == .None)

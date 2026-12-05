@@ -8,21 +8,21 @@ TRACE_HEADER_BYTES :: 1040
 
 Trace_Context :: struct {
     from_tick, to_tick, source, sequence: u64,
-    depth:                                u32,
-    accepted_inputs, predicted_inputs:    []u8,
+    depth: u32,
+    accepted_inputs, predicted_inputs: []u8,
 }
 
 // One owner. Assignment aliases storage; destroy exactly once. The first
 // mismatch survives source worlds, timelines and later mismatch attempts.
 Trace :: struct {
-    ready:                        bool,
-    difference:                   Difference,
-    first_byte:                   int,
-    expected, actual:             Signature,
+    ready:            bool,
+    difference:       Difference,
+    first_byte:       int,
+    expected, actual: Signature,
     expected_frame, actual_frame: Frame_View,
-    input_context:                Trace_Context,
-    storage:                      []u8,
-    allocator:                    mem.Allocator,
+    input_context: Trace_Context,
+    storage:       []u8,
+    allocator:     mem.Allocator,
 }
 
 trace_destroy :: proc(trace: ^Trace) {

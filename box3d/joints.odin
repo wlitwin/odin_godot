@@ -71,7 +71,7 @@ motion_abi_check :: proc() -> Status {
 
     checks := [?]struct {
         id, size, alignment: u32,
-        offsets:             []uintptr,
+        offsets: []uintptr,
     } {
         {
             1,

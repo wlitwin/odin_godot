@@ -109,15 +109,15 @@ Net_Action_Outcome_Schema :: struct {
 
 Net_Action_Schema :: struct {
     authority_decision: bool,
-    path:               string,
-    entity:             string,
-    name:               string,
-    id:                 u16,
-    policy:             Action_Policy,
-    model:              Action_Model,
-    args:               Net_Schema_Span,
-    outcomes:           Net_Schema_Span,
-    consequence:        Action_Consequence_Desc,
+    path:        string,
+    entity:      string,
+    name:        string,
+    id:          u16,
+    policy:      Action_Policy,
+    model:       Action_Model,
+    args:        Net_Schema_Span,
+    outcomes:    Net_Schema_Span,
+    consequence: Action_Consequence_Desc,
 }
 
 Net_Fact_Schedule :: enum u8 {

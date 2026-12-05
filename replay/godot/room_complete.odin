@@ -12,8 +12,8 @@ import gd "godot:godot"
 
 Room_Ownership :: struct {
     allocator, container, rtc_ice: r.Owned_Context,
-    allocation_base:               rawptr,
-    allocation_bytes:              u64,
+    allocation_base:  rawptr,
+    allocation_bytes: u64,
 }
 
 @(private)

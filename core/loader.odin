@@ -248,14 +248,14 @@ loader_class_register :: proc(class: ^Loader_Class, name: cstring, virtuals: []V
     append(&class.virtuals, ..virtuals)
 
     class_info := gdext.ExtensionClassCreationInfo2 {
-        is_virtual                  = false,
-        is_abstract                 = false,
-        is_exposed                  = true,
-        create_instance_func        = loader_create_instance,
-        free_instance_func          = loader_free_instance,
+        is_virtual           = false,
+        is_abstract          = false,
+        is_exposed           = true,
+        create_instance_func = loader_create_instance,
+        free_instance_func   = loader_free_instance,
         get_virtual_call_data_func  = loader_get_virtual_call_data,
         call_virtual_with_data_func = call_virtual_with_data,
-        class_userdata              = class,
+        class_userdata = class,
     }
 
     register_extension_class(&class.name, godot.resource_format_loader_name_ref(), &class_info)

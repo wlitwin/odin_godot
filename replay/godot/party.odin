@@ -39,42 +39,42 @@ Party_Storage :: struct {
 
 Party_Config :: struct {
     service, namespace, ice_json: string,
-    content:                      u64,
-    endpoint:                     auth.Endpoint,
-    invite_role:                  p.Role,
-    invite_uses:                  u8,
-    local_development:            bool,
-    relay_credentials:            bool,
-    checkpoint_interval_ms:       u64, // opt-in; requires a checkpoint-enabled service
-    tls:                          gd.Tls_Options,
-    storage:                      Party_Storage,
-    entropy:                      p.Entropy, // optional embedding/test source; default uses Godot Crypto
-    short_codes:                  bool, // opt-in cooperative Player, five-character code v1; invite_uses 1..8
-    browser_seats:                bool, // opt-in exclusive durable browser seat per live tab
+    content:           u64,
+    endpoint:          auth.Endpoint,
+    invite_role:       p.Role,
+    invite_uses:       u8,
+    local_development: bool,
+    relay_credentials: bool,
+    checkpoint_interval_ms: u64, // opt-in; requires a checkpoint-enabled service
+    tls:           gd.Tls_Options,
+    storage:       Party_Storage,
+    entropy:       p.Entropy, // optional embedding/test source; default uses Godot Crypto
+    short_codes:   bool, // opt-in cooperative Player, five-character code v1; invite_uses 1..8
+    browser_seats: bool, // opt-in exclusive durable browser seat per live tab
 }
 
 // Stable-address owner. Storage is borrowed; close Party before its native store.
 // No scene/UI/model dependency. A game starts Room only after party_grant succeeds.
 Party :: struct {
     initialized, active, failed, recent_loaded, recent_writing, recent_saved, invited, invite_resolved, ready: bool,
-    config:                                                                                                    Party_Config,
-    scope:                                                                                                     string,
-    error:                                                                                                     Party_Error,
-    protocol_error:                                                                                            p.Error,
-    invite_error:                                                                                              p.Error,
-    profile:                                                                                                   Enrollment_Profile,
-    connection:                                                                                                Provision_Connection,
-    relay:                                                                                                     Relay_Connection,
-    recent_op:                                                                                                 storagegd.Browser_Store_Op,
-    browser_seat:                                                                                              storagegd.Browser_Seat,
-    seat_resolved:                                                                                             bool,
-    recent_room, recent_revision, target:                                                                      u64,
-    request:                                                                                                   p.Request,
-    grant:                                                                                                     p.Grant,
-    invite:                                                                                                    p.Ticket,
-    code:                                                                                                      [p.INVITE_CODE_BYTES]u8,
-    code_count:                                                                                                int,
-    allocator:                                                                                                 mem.Allocator,
+    config:         Party_Config,
+    scope:          string,
+    error:          Party_Error,
+    protocol_error: p.Error,
+    invite_error:   p.Error,
+    profile:        Enrollment_Profile,
+    connection:     Provision_Connection,
+    relay:          Relay_Connection,
+    recent_op:      storagegd.Browser_Store_Op,
+    browser_seat:   storagegd.Browser_Seat,
+    seat_resolved:  bool,
+    recent_room, recent_revision, target: u64,
+    request:    p.Request,
+    grant:      p.Grant,
+    invite:     p.Ticket,
+    code:       [p.INVITE_CODE_BYTES]u8,
+    code_count: int,
+    allocator:  mem.Allocator,
 }
 
 @(private)
@@ -501,11 +501,11 @@ party_room_options :: proc(o: ^Party, session: Session_Options) -> (Room_Options
     }
 
     options := Room_Options {
-        coordinator            = o.config.service,
-        control_backend        = .Websocket,
-        control_tls            = o.config.tls,
-        automatic_successor    = true,
-        session                = session,
+        coordinator         = o.config.service,
+        control_backend     = .Websocket,
+        control_tls         = o.config.tls,
+        automatic_successor = true,
+        session = session,
         checkpoint_interval_ms = o.config.checkpoint_interval_ms,
     }
     options.checkpoint_local_development = o.config.local_development
@@ -552,8 +552,8 @@ party_close :: proc(o: ^Party) {
 
 party_message :: proc(o: ^Party) -> string {
     if !o.failed {
-        return(
-            o.active ? "Connecting to the party…" : o.invite_error != .None ? "The invitation is unavailable. Existing members can still rejoin." : "" \
+        return (
+            o.active ? "Connecting to the party…" : o.invite_error != .None ? "The invitation is unavailable. Existing members can still rejoin." : ""
         )
     }
 

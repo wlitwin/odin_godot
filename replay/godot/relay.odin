@@ -11,14 +11,14 @@ import storagegd "godot:replay/godot/storage"
 import transportgd "godot:replay/godot/transport"
 
 Relay_Connection :: struct {
-    ready:                                  bool,
-    socket:                                 transportgd.Websocket,
-    client:                                 rel.Client,
-    browser_clock:                          Browser_Lease_Clock,
-    url, ice_json:                          string,
-    tls:                                    gd.Tls_Options,
+    ready:         bool,
+    socket:        transportgd.Websocket,
+    client:        rel.Client,
+    browser_clock: Browser_Lease_Clock,
+    url, ice_json: string,
+    tls:           gd.Tls_Options,
     last_attempt, last_reconnect, revision: u64,
-    error:                                  rel.Error,
+    error: rel.Error,
 }
 
 relay_connect :: proc(

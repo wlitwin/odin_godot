@@ -203,10 +203,10 @@ kit_web_probe_exercise :: proc(self: ^KitWebProbe) -> gd.String {
     )
     check(ledger() == baseline, "actual owner baseline")
     result := struct {
-        ok, source_free:             bool,
-        steps:                       u32,
-        part_bytes:                  [5]u64,
-        native, wrapper:             u64,
+        ok, source_free: bool,
+        steps:           u32,
+        part_bytes:      [5]u64,
+        native, wrapper: u64,
         owners_before, owners_after: u32,
     }{true, true, 16, part_bytes, engine.live_bytes, wrapper.live_bytes, baseline, ledger()}
     encoded, encoding_error := json.marshal(result)

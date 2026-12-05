@@ -219,7 +219,7 @@ fresh_offer_guard_keeps_ULP_three_quarters_repetition_idempotent :: proc(t: ^tes
     balanced(t, fresh)
     testing.expect(t, fresh.pending > regular.pending && fresh.excluded < regular.excluded)
     bytes, error := json.marshal(struct {
-        scope:                                                                                          string,
+        scope: string,
         cap, ulp, eligible, offer_capacity, once_pending, once_excluded, twice_pending, twice_excluded: u64,
     } {
         "PURE ULP fixture, actual imported helpers, not live ownership",

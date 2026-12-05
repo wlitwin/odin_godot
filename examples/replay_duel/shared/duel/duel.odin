@@ -8,11 +8,11 @@ CONTENT :: u64(0x524450325044554c)
 
 Fighter :: struct {
     position, velocity: deterministic.Vec2,
-    hp:                 u8,
-    facing:             i8,
-    cooldown:           u16,
-    respawn:            u64,
-    life:               u32,
+    hp:       u8,
+    facing:   i8,
+    cooldown: u16,
+    respawn:  u64,
+    life:     u32,
 }
 
 Bullet :: struct {

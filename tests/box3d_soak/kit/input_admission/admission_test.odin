@@ -24,31 +24,31 @@ Row :: struct {
 }
 
 Receipt :: struct {
-    last_action, births:                u32,
-    extra_alive:                        bool,
+    last_action, births: u32,
+    extra_alive:         bool,
     occurrence_count, callback_effects: int,
 }
 
 Scope :: struct {
-    tag, kind:                                  u8,
-    channel:                                    s.Channel,
-    revision:                                   u32,
-    schema:                                     bd.Digest,
+    tag, kind: u8,
+    channel:   s.Channel,
+    revision:  u32,
+    schema:    bd.Digest,
     epoch, packet_head, first, source_sequence: u64,
-    count, entries:                             int,
-    player:                                     n.Player_Id,
-    class:                                      u16,
-    origin:                                     k.World_Input_Origin,
-    action:                                     f.Action,
+    count, entries: int,
+    player:         n.Player_Id,
+    class:          u16,
+    origin:         k.World_Input_Origin,
+    action:         f.Action,
 }
 
 Arm :: struct {
-    name:                                                                       string,
-    scope:                                                                      Scope,
-    packet_sha256:                                                              bd.Digest,
-    authority_before, authority_after, client_accepted:                         Row,
-    authority_receipt, client_receipt:                                          Receipt,
-    fullparts_equal, signature_equal, ready, no_resync:                         bool,
+    name:          string,
+    scope:         Scope,
+    packet_sha256: bd.Digest,
+    authority_before, authority_after, client_accepted: Row,
+    authority_receipt, client_receipt: Receipt,
+    fullparts_equal, signature_equal, ready, no_resync: bool,
     native_live, wrapper_live, provider_live, checkpoint_live, diagnostic_live: u64,
 }
 

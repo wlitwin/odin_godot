@@ -11,21 +11,21 @@ import storagegd "godot:replay/godot/storage"
 import transportgd "godot:replay/godot/transport"
 
 AuthorizedRtcProbe :: struct {
-    owner:                                            gd.Node,
-    socket:                                           transportgd.Websocket,
-    wire:                                             transport.Transport,
-    clock:                                            rgd.Browser_Lease_Clock,
-    lease:                                            authority.Lease,
-    rpc:                                              authority.Rpc_Client,
-    authorization:                                    transportgd.Rtc_Grant_Auth,
-    rtc, attacker:                                    transportgd.Rtc,
-    data:                                             transport.Transport,
-    ready, failed, opened, denied, sent, reported:    bool,
-    member:                                           int,
-    last_rpc, last_reply, started:                    u64,
-    received:                                         int,
+    owner:         gd.Node,
+    socket:        transportgd.Websocket,
+    wire:          transport.Transport,
+    clock:         rgd.Browser_Lease_Clock,
+    lease:         authority.Lease,
+    rpc:           authority.Rpc_Client,
+    authorization: transportgd.Rtc_Grant_Auth,
+    rtc, attacker: transportgd.Rtc,
+    data:          transport.Transport,
+    ready, failed, opened, denied, sent, reported: bool,
+    member: int,
+    last_rpc, last_reply, started: u64,
+    received: int,
     heartbeat_at, heartbeats, heartbeats_during_loss: u64,
-    buffer:                                           [transport.MAX_PACKET_BYTES]u8,
+    buffer: [transport.MAX_PACKET_BYTES]u8,
 }
 
 authorized_rtc_probe_ready :: proc(self: ^AuthorizedRtcProbe) {

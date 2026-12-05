@@ -32,18 +32,18 @@ Inspection_Character :: struct {
 }
 
 Inspection_Metadata :: struct {
-    artifact_version, import_version, schema_version:                                u32,
-    namespace, scope, importer, source_uri, source_revision:                         string,
-    source_revision_available:                                                       bool,
-    source_definition_bytes:                                                         int,
+    artifact_version, import_version, schema_version:        u32,
+    namespace, scope, importer, source_uri, source_revision: string,
+    source_revision_available: bool,
+    source_definition_bytes:   int,
     source_sha256, shared_bake_sha256, bake_sha256, artifact_sha256, content_id_hex: string,
-    counts:                                                                          Inspection_Counts,
-    bodies:                                                                          []Inspection_Id,
-    shapes:                                                                          []Inspection_Shape,
-    assets:                                                                          []Inspection_Resource,
-    resources:                                                                       []Inspection_Resource,
-    joints:                                                                          []Inspection_Joint,
-    characters:                                                                      []Inspection_Character,
+    counts:     Inspection_Counts,
+    bodies:     []Inspection_Id,
+    shapes:     []Inspection_Shape,
+    assets:     []Inspection_Resource,
+    resources:  []Inspection_Resource,
+    joints:     []Inspection_Joint,
+    characters: []Inspection_Character,
 }
 
 Inspection_Preview :: struct {
@@ -60,10 +60,10 @@ Inspection_Diagnostic :: struct {
 }
 
 Inspection_Result :: struct {
-    version:         u32,
-    ok:              bool,
-    diagnostic:      Inspection_Diagnostic,
-    metadata:        Inspection_Metadata,
+    version:    u32,
+    ok:         bool,
+    diagnostic: Inspection_Diagnostic,
+    metadata:   Inspection_Metadata,
     artifact_base64: string,
     preview:         Inspection_Preview,
 }
@@ -118,22 +118,22 @@ artifact_inspect_json :: proc(
     scene := &artifact.scene
     data := &scene.data
     result.metadata = {
-        artifact_version          = ARTIFACT_VERSION,
-        import_version            = IMPORT_VERSION,
-        schema_version            = data.schema_version,
-        namespace                 = data.namespace,
-        scope                     = "DETACHED_DEFINITION_SHARED_BAKE_NO_NATIVE_WORLD",
-        importer                  = artifact.metadata.importer,
-        source_uri                = artifact.metadata.source_uri,
-        source_revision           = artifact.metadata.source_revision,
+        artifact_version = ARTIFACT_VERSION,
+        import_version   = IMPORT_VERSION,
+        schema_version   = data.schema_version,
+        namespace        = data.namespace,
+        scope            = "DETACHED_DEFINITION_SHARED_BAKE_NO_NATIVE_WORLD",
+        importer         = artifact.metadata.importer,
+        source_uri       = artifact.metadata.source_uri,
+        source_revision  = artifact.metadata.source_revision,
         source_revision_available = len(artifact.metadata.source_revision) > 0,
         source_definition_bytes   = len(artifact.definition_json),
-        source_sha256             = digest_text(artifact.source_hash),
-        shared_bake_sha256        = digest_text(artifact.shared_bake_hash),
-        bake_sha256               = digest_text(scene.content_hash),
-        artifact_sha256           = digest_text(bd.hash_bytes(artifact.encoded)),
-        content_id_hex            = fmt.tprintf("%016x", content_id64(scene)),
-        counts                    = {
+        source_sha256      = digest_text(artifact.source_hash),
+        shared_bake_sha256 = digest_text(artifact.shared_bake_hash),
+        bake_sha256        = digest_text(scene.content_hash),
+        artifact_sha256    = digest_text(bd.hash_bytes(artifact.encoded)),
+        content_id_hex     = fmt.tprintf("%016x", content_id64(scene)),
+        counts = {
             len(data.bodies),
             len(data.shapes),
             len(data.assets),

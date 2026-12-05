@@ -16,19 +16,19 @@ managed_storage_bytes :: proc "contextless" () -> u64 {
 MANAGED_CALLABLE_CAPACITY :: 256
 
 Managed_Callable_Record :: struct {
-    generation:                                           u32,
+    generation: u32,
     active, closed, cleaning, engine_alive, handle_alive: bool,
-    inflight:                                             u32,
-    capsule:                                              bg.Capsule,
-    operation:                                            u32,
-    value:                                                godot.Callable, // borrowed bits; the public handle owns the reference
+    inflight:  u32,
+    capsule:   bg.Capsule,
+    operation: u32,
+    value:     godot.Callable, // borrowed bits; the public handle owns the reference
 }
 
 Managed_Callable_State :: struct {
-    mutex:                     Managed_Mutex,
-    initialized:               bool,
-    ledger_token, cookie:      u64,
-    records:                   [MANAGED_CALLABLE_CAPACITY]Managed_Callable_Record,
+    mutex:       Managed_Mutex,
+    initialized: bool,
+    ledger_token, cookie: u64,
+    records: [MANAGED_CALLABLE_CAPACITY]Managed_Callable_Record,
     calls, rejected, declined: u64,
 }
 
@@ -163,10 +163,10 @@ managed_callable_core_create :: proc "c" (
     value: godot.Callable
     custom := gdext.ExtensionCallableCustomInfo2 {
         callable_userdata = rawptr(uintptr(token)),
-        token             = rawptr(gdext.library),
-        call_func         = managed_callable_call,
-        is_valid_func     = managed_callable_valid,
-        free_func         = managed_callable_free,
+        token         = rawptr(gdext.library),
+        call_func     = managed_callable_call,
+        is_valid_func = managed_callable_valid,
+        free_func     = managed_callable_free,
     }
     gdext.callable_custom_create2(&value, &custom)
     // Godot's constructor is infallible for a valid info table; validity consults

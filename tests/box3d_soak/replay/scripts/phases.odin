@@ -22,11 +22,11 @@ Phase_Span :: struct {
 }
 
 Phase_Recorder :: struct {
-    requested, active:                                                                    bool,
-    spans:                                                                                [PHASE_CAPACITY]Phase_Span,
-    count:                                                                                int,
+    requested, active: bool,
+    spans: [PHASE_CAPACITY]Phase_Span,
+    count: int,
     read_count, clock_errors, overflow, callbacks, last_read, inner_started, inner_ended: u64,
-    native:                                                                               r.Timing,
+    native: r.Timing,
 }
 
 phase_requested :: proc() -> bool {

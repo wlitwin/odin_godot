@@ -35,10 +35,10 @@ Field :: enum {
 PROPERTY_COUNT :: len(Field) + 1
 
 Spec :: struct {
-    kind:                     Kind,
-    property:                 string,
+    kind:     Kind,
+    property: string,
     class_name, default_path: cstring,
-    optional:                 bool,
+    optional: bool,
 }
 
 SPECS := [Field]Spec {

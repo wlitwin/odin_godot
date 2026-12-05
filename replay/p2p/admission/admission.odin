@@ -11,8 +11,8 @@ MAX_PLAYERS :: 8
 // through the trusted admission owner without changing the simulation roster.
 Match :: struct {
     session, content, epoch: u64,
-    members:                 [MAX_PLAYERS]u64,
-    count:                   u8,
+    members: [MAX_PLAYERS]u64,
+    count:   u8,
 }
 
 Registry :: struct {

@@ -19,15 +19,15 @@ Input_Sent :: struct {
 @(private)
 Input_Timing :: struct {
     last_echo, window_at, peak_ms, previous_peak_ms, turnaround_ms: u64,
-    samples:                                                        u32,
-    arrival_lead:                                                   f64,
+    samples:      u32,
+    arrival_lead: f64,
     // Extra ticks still to step to restore the arrival reserve, and the last
     // input tick sampled before the prediction last moved other than one tick
     // per step (a finished catch-up, a rebuild from a snapshot, a pump gap).
     // Reports about that input or older ones describe a superseded position.
-    catchup:                                                        f64,
-    catching:                                                       bool,
-    settled_tick:                                                   u64,
+    catchup:      f64,
+    catching:     bool,
+    settled_tick: u64,
 }
 
 @(private)

@@ -861,13 +861,13 @@ Session_Wiring :: struct {
     // run_destroy/session_destroy. A fully ambient session would be correct only
     // while context.allocator was identical at init, at every packet and at
     // destroy.
-    allocator:         mem.Allocator,
-    send:              Send_Proc,
-    send_user:         rawptr,
-    drop_peer:         Drop_Peer_Proc,
-    drop_peer_user:    rawptr,
-    cfg:               Session_Config, // resolved into Session_Run at *_start
-    traffic_hook:      Traffic_Hook,
+    allocator:      mem.Allocator,
+    send:           Send_Proc,
+    send_user:      rawptr,
+    drop_peer:      Drop_Peer_Proc,
+    drop_peer_user: rawptr,
+    cfg:            Session_Config, // resolved into Session_Run at *_start
+    traffic_hook:   Traffic_Hook,
     traffic_hook_user: rawptr,
     log_hook:          Production_Log_Hook,
     log_hook_user:     rawptr,
@@ -878,25 +878,25 @@ Session_Wiring :: struct {
     factory_free:      Free_Entity_Proc,
     game_user:         rawptr, // session_set_game's explicit override (nil = the factory user)
     born_user:         rawptr,
-    born:              Born_Proc, // host: its own spawns delivered at the send (nil = queued like every other peer's)
-    cmd_hook_user:     rawptr,
-    cmd_hook:          Command_Hook, // host: the cross-entity half of commands (the catch-all)
-    type_hooks:        map[Entity_Type]Type_Hook_Entry, // host: per-type routing (wins over the catch-all)
+    born:           Born_Proc, // host: its own spawns delivered at the send (nil = queued like every other peer's)
+    cmd_hook_user:  rawptr,
+    cmd_hook:       Command_Hook, // host: the cross-entity half of commands (the catch-all)
+    type_hooks:     map[Entity_Type]Type_Hook_Entry, // host: per-type routing (wins over the catch-all)
     // Per-type owner-stream rate (session_set_type_stream_hz): applied to
     // every insert of that type (the host's own spawn, a client's wire spawn,
     // the successor's resume rebuild), so the setting is a declaration and no
     // spawn site or takeover has to remember it. 0 or absent = full rate.
-    type_stream_hz:    map[Entity_Type]int,
+    type_stream_hz: map[Entity_Type]int,
     // Which entity types are players' bodies (session_set_avatar_type, from the
     // `entity=Runner:2,avatar` tag via kboot): the information a host takeover
     // needs to tell a player's parked body from the previous host's NPCs. See the
     // re-own sweep in backup.odin.
-    avatar_types:      map[Entity_Type]bool,
+    avatar_types:   map[Entity_Type]bool,
 
     // The write guard's extra exemption (session_set_guard_exempt): "this
     // entity's delta-lane divergence is legal right now". kboot.boot_lane
     // installs one that knows about the simulation lane's in-flight verbs.
-    guard_exempt:      knet.Guard_Exempt_Proc,
+    guard_exempt:   knet.Guard_Exempt_Proc,
     guard_exempt_user: rawptr,
 
     // pre-start wiring: the game's blob writer rides every backup
@@ -904,32 +904,32 @@ Session_Wiring :: struct {
     backup_blob:       Backup_Blob_Proc,
 
     // app-message routes (kit/comms and friends)
-    app:               [MAX_APP_TAGS]App_Route,
-    app_w:             knet.Writer, // scratch for session_app_begin/flush (reused per message)
+    app:            [MAX_APP_TAGS]App_Route,
+    app_w:          knet.Writer, // scratch for session_app_begin/flush (reused per message)
     // Generated reliable presentation-event routes. The descriptor slice is
     // static generated data; the game pointer is what its typed decode thunks
     // receive. Both survive starts like app routes and the entity factory.
-    net_event_user:    rawptr,
-    net_event_set:     []Net_Event_Desc,
+    net_event_user: rawptr,
+    net_event_set:  []Net_Event_Desc,
 
     // interest management (interest.odin) — off until session_set_interest
-    interest_r:        f32,
-    interest_hys:      f32,
-    interest_user:     rawptr,
-    locator:           Locator_Proc,
+    interest_r:     f32,
+    interest_hys:   f32,
+    interest_user:  rawptr,
+    locator:        Locator_Proc,
 
     // The profile table's wiring part (profile.odin): the installed row size.
     // The rows themselves are run state; session_init restores prof.size
     // from this after the reset.
-    prof_size:         int,
+    prof_size:      int,
     // My row as written before I held a seat (session_profile_mine while
     // unseated, such as a lobby pick before hosting or joining): kept here,
     // outside the run, and moved under my seat id at host_start or welcome (prof_seat).
-    prof_pending:      []u8,
+    prof_pending:   []u8,
 
     // our reconnect secret (the game persists it across runs; every *_start
     // reassigns it, and a resumed host relies on it surviving the re-init)
-    token:             u64,
+    token:          u64,
 }
 
 // Everything one run creates. Reset is wholesale: run_destroy frees the owned
@@ -937,16 +937,16 @@ Session_Wiring :: struct {
 // cannot keep stale state across a rehost by being left out of a list.
 @(private)
 Session_Run :: struct {
-    is_host:               bool,
-    dedicated:             bool, // this authority is a dedicated server: its seat is
+    is_host:       bool,
+    dedicated:     bool, // this authority is a dedicated server: its seat is
     // infrastructure (see Player.dedicated) and succession never arms: a
     // lost server is restarted, not migrated (the token and backup machinery
     // belongs to the peer model where friends host for friends).
-    me:                    knet.Player_Id,
-    players:               map[knet.Player_Id]Player,
-    events:                [dynamic]Event,
-    net_event_in:          [dynamic]Net_Event_In,
-    net_event_due:         [dynamic]Net_Event_In,
+    me:            knet.Player_Id,
+    players:       map[knet.Player_Id]Player,
+    events:        [dynamic]Event,
+    net_event_in:  [dynamic]Net_Event_In,
+    net_event_due: [dynamic]Net_Event_In,
     net_event_dropped:     u64,
     // Receipts are opt-in: at most 64 UI or transaction asks may be watched at
     // once. The result cache is not a second record of outcomes; it only closes the
@@ -958,42 +958,42 @@ Session_Run :: struct {
     action_result_next:    int,
 
     // resolved from cfg at *_start (read these, not cfg, mid-run)
-    tick_hz:               int,
-    pending_max_age:       u64, // ticks
-    join_timeout:          int, // ticks
-    interp_delay:          f64,
-    interp_adapt:          bool, // resolved: is the adaptive slew on?
-    adapt:                 Interp_Adapt, // adaptive interpolation delay controller (interp.odin); inert when interp_adapt is false
-    backup_every:          u64, // net ticks between backup refreshes (default 100 = 5s)
+    tick_hz:         int,
+    pending_max_age: u64, // ticks
+    join_timeout:    int, // ticks
+    interp_delay:    f64,
+    interp_adapt:    bool, // resolved: is the adaptive slew on?
+    adapt:           Interp_Adapt, // adaptive interpolation delay controller (interp.odin); inert when interp_adapt is false
+    backup_every:    u64, // net ticks between backup refreshes (default 100 = 5s)
 
     // the replicated world (kit/net): the session drives the per-tick walks
-    reg:                   knet.Registry,
-    ctx:                   knet.Command_Ctx,
-    ticker:                knet.Ticker,
-    clocks:                map[Peer_Id]knet.Clock_Sync, // per transport peer, fed by ping/pong
-    pongs:                 int, // pong samples applied (games gate "clock is warm" on this)
-    malformed:             u64, // session packets dropped mid-parse (truncation, corruption, a foreign build past the fingerprint) — counted, never silent; netgraph's `drop` reads it
+    reg:          knet.Registry,
+    ctx:          knet.Command_Ctx,
+    ticker:       knet.Ticker,
+    clocks:       map[Peer_Id]knet.Clock_Sync, // per transport peer, fed by ping/pong
+    pongs:        int, // pong samples applied (games gate "clock is warm" on this)
+    malformed:    u64, // session packets dropped mid-parse (truncation, corruption, a foreign build past the fingerprint) — counted, never silent; netgraph's `drop` reads it
     // The write guard's release-build report (see session_tick): where
     // -disable-assert removes the assert, stray client writes are counted here and
     // logged once instead of going unnoticed. It stays zero in development builds, where the assert fires first.
-    guard_hits:            u64,
-    guard_logged:          bool,
-    traffic:               map[knet.Player_Id]Traffic_Seat,
+    guard_hits:   u64,
+    guard_logged: bool,
+    traffic:      map[knet.Player_Id]Traffic_Seat,
     traffic_dropped:       u64,
     authority_action_seen: map[Authority_Action_Key]knet.Dedup_Window,
     authority_ingress:     Authority_Ingress_Stats,
     log_window:            f64,
     log_emitted:           int,
     log_dropped:           u64,
-    log_ready:             bool,
-    now:                   f64, // the game's monotonic seconds, updated each session_tick
-    replicating:           bool, // host: the world is LIVE (deltas flow; joiners get SES_WORLD)
-    later:                 knet.Later, // session_present's queue — drained every session_tick
+    log_ready:      bool,
+    now:            f64, // the game's monotonic seconds, updated each session_tick
+    replicating:    bool, // host: the world is LIVE (deltas flow; joiners get SES_WORLD)
+    later:          knet.Later, // session_present's queue — drained every session_tick
 
     // entity types
-    types:                 map[knet.Net_Id]Entity_Type, // host: for (re-)announcing spawns
-    variants:              map[knet.Net_Id]Scene_Variant, // immutable scene choice, on every peer
-    unsent:                map[knet.Net_Id]u64, // host: spawn_make'd, spawn_send still owed (tick-stamped)
+    types:          map[knet.Net_Id]Entity_Type, // host: for (re-)announcing spawns
+    variants:       map[knet.Net_Id]Scene_Variant, // immutable scene choice, on every peer
+    unsent:         map[knet.Net_Id]u64, // host: spawn_make'd, spawn_send still owed (tick-stamped)
 
     // The per-player profile table (profile.odin): one plain-data row per seat,
     // written by its owner and relayed by the host. It is run state: a rehost
@@ -1001,50 +1001,50 @@ Session_Run :: struct {
     // surviving "last sent" copy would keep an unchanged client's row invisible
     // to a new host. The one exception is session_host_resume (keep_profiles):
     // the successor's table is the resumed lobby.
-    prof:                  Profile_Table,
+    prof:           Profile_Table,
 
     // the stat registry (host accumulates; everyone reads)
-    stat_names:            [dynamic]string, // owned; index = column
-    stats:                 map[knet.Player_Id][MAX_STAT_COLS]i64,
-    stats_dirty:           bool, // host: snapshot goes out on the next low-rate tick
+    stat_names:     [dynamic]string, // owned; index = column
+    stats:          map[knet.Player_Id][MAX_STAT_COLS]i64,
+    stats_dirty:    bool, // host: snapshot goes out on the next low-rate tick
 
     // backup hosting (migration readiness): the host periodically sends a
     // complete re-hostable snapshot to the eldest connected client
-    backup_tick:           u64, // host: when the last one shipped
-    backup_target:         knet.Player_Id, // host: who holds it
-    backup:                []u8, // client: the latest payload (opaque; owned; split via session_backup_parts)
-    backup_at:             f64, // client: when it arrived (session now)
+    backup_tick:    u64, // host: when the last one shipped
+    backup_target:  knet.Player_Id, // host: who holds it
+    backup:         []u8, // client: the latest payload (opaque; owned; split via session_backup_parts)
+    backup_at:      f64, // client: when it arrived (session now)
 
     // Succession (host migration): the host names the backup holder and how
     // to reach them before it is lost; every peer then already holds the answer
     // when the host disappears.
-    succ_info:             []u8, // host: the game's transport rendezvous blob (owned)
-    successor:             knet.Player_Id, // client: who succeeds the host
-    successor_info:        []u8, // client: how to find them (owned; see session_successor)
+    succ_info:      []u8, // host: the game's transport rendezvous blob (owned)
+    successor:      knet.Player_Id, // client: who succeeds the host
+    successor_info: []u8, // client: how to find them (owned; see session_successor)
 
     // host bookkeeping
-    next_player:           knet.Player_Id,
-    tokens:                map[u64]knet.Player_Id, // reconnect identity, forever
-    by_peer:               map[Peer_Id]knet.Player_Id,
-    denied:                map[u64]knet.Player_Id, // banned token hashes -> who they were (run-scoped)
-    locked:                bool, // host: new joins refused (rejoins still reclaim their seat)
+    next_player:    knet.Player_Id,
+    tokens:         map[u64]knet.Player_Id, // reconnect identity, forever
+    by_peer:        map[Peer_Id]knet.Player_Id,
+    denied:         map[u64]knet.Player_Id, // banned token hashes -> who they were (run-scoped)
+    locked:         bool, // host: new joins refused (rejoins still reclaim their seat)
 
     // client bookkeeping
-    spectate:              bool, // client: this seat joins to WATCH (session_client_start's flag; rides SES_JOIN)
-    name:                  string, // owned; the name we asked for
-    joined:                bool, // WELCOME received
-    host_seat:             knet.Player_Id, // client: the seat hosting the session, as the WELCOME named it
-    join_waited:           int, // ticks since client_start without a WELCOME (-1 = not waiting; session_init disarms)
+    spectate:       bool, // client: this seat joins to WATCH (session_client_start's flag; rides SES_JOIN)
+    name:           string, // owned; the name we asked for
+    joined:         bool, // WELCOME received
+    host_seat:      knet.Player_Id, // client: the seat hosting the session, as the WELCOME named it
+    join_waited:    int, // ticks since client_start without a WELCOME (-1 = not waiting; session_init disarms)
 
     // interest run state (interest.odin)
-    focus:                 map[knet.Player_Id][3]f32, // host: each peer's eyes (z = 0 for 2D games)
-    interest:              map[Interest_Key]bool, // host: (player, entity) pairs currently near
+    focus:          map[knet.Player_Id][3]f32, // host: each peer's eyes (z = 0 for 2D games)
+    interest:       map[Interest_Key]bool, // host: (player, entity) pairs currently near
     // bandwidth budget (interest.odin): the tick each (peer, entity) last had a
     // stream update sent, and its squared distance from that peer's focus: the
     // two inputs the per-peer stream budget prioritizes by (staleness, then nearness).
-    stream_sent:           map[Interest_Key]u64,
-    interest_d2:           map[Interest_Key]f32,
-    aoi_client:            bool, // client: the host declared AOI filtering (all client
+    stream_sent:    map[Interest_Key]u64,
+    interest_d2:    map[Interest_Key]f32,
+    aoi_client:     bool, // client: the host declared AOI filtering (all client
     // streams route through the host authority gateway)
 }
 

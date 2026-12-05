@@ -10,7 +10,7 @@ room_successor_eligible :: proc(
     member: auth.Member,
     connection: net.Connection,
 ) -> bool {
-    return(
+    return (
         member.identity != room.options.identity &&
         member.enabled &&
         member.can_host &&
@@ -18,7 +18,7 @@ room_successor_eligible :: proc(
         (room.lease.view.policy.mode != .Dedicated || member.infrastructure) &&
         (!connection.spectator || member.infrastructure) &&
         member.game_token_hash == connection.token_hash &&
-        member.identity.incarnation == connection.incarnation \
+        member.identity.incarnation == connection.incarnation
     )
 }
 

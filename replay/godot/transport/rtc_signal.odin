@@ -421,7 +421,7 @@ rtc_peer_open :: proc(r: ^Rtc, id: tr.Peer_Id) -> bool {
             cb^ = {true, peer, r.allocator}
             peer.callbacks[i] = cb
             info := gdext.ExtensionCallableCustomInfo2 {
-                token             = gdext.library,
+                token = gdext.library,
                 callable_userdata = cb,
                 call_func         = procs[i],
                 free_func         = rtc_callback_free,

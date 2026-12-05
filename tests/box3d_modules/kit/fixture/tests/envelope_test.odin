@@ -31,15 +31,15 @@ Envelope_Fx :: struct {
 }
 
 Envelope_Source :: struct {
-    lane:                                            sim.Lane,
-    ses:                                             session.Session,
-    provider:                                        p.Instance(Envelope_Side),
-    network:                                         p.Network(Envelope_Side),
-    codec:                                           p.Typed_Codec(Envelope_Proxy),
-    proxies:                                         [32]Envelope_Proxy,
-    desc:                                            net.Entity_Desc,
-    sink:                                            ^Envelope_Fx,
-    fail, reject_fx:                                 bool,
+    lane:     sim.Lane,
+    ses:      session.Session,
+    provider: p.Instance(Envelope_Side),
+    network:  p.Network(Envelope_Side),
+    codec:    p.Typed_Codec(Envelope_Proxy),
+    proxies:  [32]Envelope_Proxy,
+    desc:     net.Entity_Desc,
+    sink:     ^Envelope_Fx,
+    fail, reject_fx: bool,
     cookie, live_peak, admitted_peak, reserved_peak: u64,
 }
 

@@ -13,8 +13,8 @@ import session "godot:kit/session"
 import sim "godot:kit/sim"
 
 Factory_Info :: struct {
-    size, version:                                                         u32,
-    key, tick, dump_bytes:                                                 u64,
+    size, version:         u32,
+    key, tick, dump_bytes: u64,
     source_objects_live, managed_contexts_live, host_live, host_requested: u64,
 }
 
@@ -315,15 +315,15 @@ create :: proc "c" (out: ^bg.Capsule, info: ^Factory_Info) -> bg.Status {
     refresh()
     out^ = result
     info^ = {
-        size                  = u32(size_of(Factory_Info)),
-        version               = 1,
-        key                   = key,
-        tick                  = 4,
-        dump_bytes            = required,
+        size       = u32(size_of(Factory_Info)),
+        version    = 1,
+        key        = key,
+        tick       = 4,
+        dump_bytes = required,
         source_objects_live   = totals.source_objects_live,
         managed_contexts_live = totals.managed_contexts_live,
-        host_live             = totals.host_live,
-        host_requested        = totals.host_requested,
+        host_live      = totals.host_live,
+        host_requested = totals.host_requested,
     }
     return bg.OK
 }

@@ -6,7 +6,7 @@ import b "godot:box3d"
 import f "godot:examples/box3d_common"
 
 Context :: struct {
-    world:                         b.World,
+    world: b.World,
     verified_sleep, verified_wake: u32,
 }
 

@@ -26,8 +26,8 @@ Replication :: struct($S, $C, $E: typeid, $N: int) {
 
 @(private)
 replication_config_valid :: proc(policy: Replication($S, $C, $E, $N)) -> bool {
-    return(
-        policy.id == 0 ? policy.project == nil && policy.valid == nil && policy.event == nil : policy.project != nil && policy.valid != nil && policy.event != nil \
+    return (
+        policy.id == 0 ? policy.project == nil && policy.valid == nil && policy.event == nil : policy.project != nil && policy.valid != nil && policy.event != nil
     )
 }
 
@@ -43,8 +43,8 @@ replica_valid :: proc(model: Model($S, $C, $A, $E, $N), state: S, held: [N]C, wh
         }
     }
 
-    return(
-        model.replication.id == 0 ? model.state_valid(state) : model.replication.valid(Replica(S, C, N){state, held}, who) \
+    return (
+        model.replication.id == 0 ? model.state_valid(state) : model.replication.valid(Replica(S, C, N){state, held}, who)
     )
 }
 

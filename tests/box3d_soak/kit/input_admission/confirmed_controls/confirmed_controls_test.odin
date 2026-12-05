@@ -194,7 +194,7 @@ invalid_changed_domains_summary_and_layout :: proc(t: ^testing.T) {
     }
 
     bytes, error := json.marshal(struct {
-        scope:                                     string,
+        scope: string,
         control_size, evidence_size, runtime_size: int,
     } {
         "PURE sizeof only; actual constructor Meter charge remains separate",

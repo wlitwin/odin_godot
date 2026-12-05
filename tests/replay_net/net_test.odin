@@ -25,7 +25,7 @@ Control :: struct {
 }
 
 Action :: struct {
-    take:                bool,
+    take: bool,
     fail_after_mutation: bool,
 }
 

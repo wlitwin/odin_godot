@@ -10,22 +10,22 @@ ARCHIVE_KIND :: u16(0x7141)
 MAX_ARCHIVE_BYTES :: 16 * 1024 * 1024
 
 Archive_Settings :: struct {
-    session, epoch, content:                             u64,
+    session, epoch, content: u64,
     hz, history, delay, max_prediction, events_per_tick: u32,
-    retry_ms, timeout_ms:                                u64,
+    retry_ms, timeout_ms: u64,
 }
 
 Archive_Header :: struct {
-    version:                                                                                    u16,
+    version: u16,
     protocol, initial_tick, initial_hash, contract, base_tick, head, confirmed, sampled, chain: u64,
-    local:                                                                                      u16,
-    phase:                                                                                      Phase,
-    base_events, ticks, inputs, hashes:                                                         u32,
-    mismatch:                                                                                   Mismatch,
+    local: u16,
+    phase: Phase,
+    base_events, ticks, inputs, hashes: u32,
+    mismatch: Mismatch,
 }
 
 Archive_Peers :: struct($N: int) {
-    roster:                 [N]tr.Peer_Id,
+    roster: [N]tr.Peer_Id,
     received, acknowledged: [N]u64,
     remote_hash:            [N]Hash_Record,
 }
@@ -47,7 +47,7 @@ Archive_Hash :: struct {
 }
 
 Replay_Report :: struct {
-    error:                  Error,
+    error: Error,
     tick, expected, actual: u64,
 }
 

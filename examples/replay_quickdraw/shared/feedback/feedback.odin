@@ -24,11 +24,11 @@ Ring :: struct {
 }
 
 Feedback :: struct {
-    ledger:                                                   view.One_Shots,
-    health:                                                   [game.SEATS]Health,
-    rings:                                                    [RING_LIMIT]Ring,
-    epoch, reset:                                             u64,
-    scoped:                                                   bool,
+    ledger:       view.One_Shots,
+    health:       [game.SEATS]Health,
+    rings:        [RING_LIMIT]Ring,
+    epoch, reset: u64,
+    scoped:       bool,
     hurt, landed, speculative, canceled, duplicates, dropped: u64,
 }
 

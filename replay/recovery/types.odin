@@ -35,11 +35,11 @@ Receiver :: struct($State, $Control, $Action, $Event: typeid, $Seats: int) {
     receiver_ownership: Receiver_Ownership,
     receiver_retains:   r.Owner_Retains,
     receiver_cleanup:   bool,
-    model:              net.Model(State, Control, Action, Event, Seats),
-    policy_user:        rawptr,
-    policy_valid:       proc(user: rawptr, id: u64, bytes: []u8) -> bool,
-    archive_codec:      net.Checkpoint_Codec,
-    current, previous:  Stored(State, Control, Action, Seats),
+    model:         net.Model(State, Control, Action, Event, Seats),
+    policy_user:   rawptr,
+    policy_valid:  proc(user: rawptr, id: u64, bytes: []u8) -> bool,
+    archive_codec: net.Checkpoint_Codec,
+    current, previous: Stored(State, Control, Action, Seats),
 }
 
 @(private)

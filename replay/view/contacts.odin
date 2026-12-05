@@ -4,9 +4,9 @@ package replay_view
 // map cut, and life when a body's slot is reused. A retained terminal position
 // can supply its last_visible_tick even when the entity despawned between sends.
 Contact_Body :: struct($D: int) {
-    position:          [D]f32,
-    life:              u64,
-    visible:           bool,
+    position: [D]f32,
+    life:     u64,
+    visible:  bool,
     last_visible_tick: u64,
 }
 

@@ -25,30 +25,30 @@ Watch_Anchor :: struct {
 // A read-only confirmed-history consumer. Never occupies a player roster slot.
 // Owns storage; transport is borrowed. Keep it at a stable address.
 Watch :: struct($S, $I, $E: typeid, $N: int) {
-    allocator:                            mem.Allocator,
-    ready, has_world:                     bool,
-    states:                               [2]Runner(S, I, E, N),
-    active:                               int,
+    allocator:        mem.Allocator,
+    ready, has_world: bool,
+    states:           [2]Runner(S, I, E, N),
+    active:           int,
     contract, initial_tick, initial_hash: u64,
-    codecs:                               Watch_Codecs,
-    transfer:                             rec.Blob_Receiver,
-    rxb:                                  []u8,
-    stats:                                Watch_Stats,
-    reset:                                Watch_Reset,
-    error:                                Error,
-    report:                               Replay_Report,
-    rebind_pending:                       bool,
+    codecs:         Watch_Codecs,
+    transfer:       rec.Blob_Receiver,
+    rxb:            []u8,
+    stats:          Watch_Stats,
+    reset:          Watch_Reset,
+    error:          Error,
+    report:         Replay_Report,
+    rebind_pending: bool,
 }
 
 // One bounded transfer stream per admitted spectator. The peer is borrowed;
 // spectators' receipts never enter the peer's input/confirmation frontiers.
 Watch_Source :: struct($S, $I, $E: typeid, $N: int) {
-    allocator:            mem.Allocator,
-    ready:                bool,
-    peer:                 ^Runner(S, I, E, N),
-    transfer:             rec.Sender,
-    codecs:               Watch_Codecs,
-    rxb:                  []u8,
+    allocator: mem.Allocator,
+    ready:     bool,
+    peer:      ^Runner(S, I, E, N),
+    transfer:  rec.Sender,
+    codecs:    Watch_Codecs,
+    rxb:       []u8,
     interval_ms, next_at: u64,
     publications:         u64,
     resume_anchor:        Watch_Anchor,
@@ -57,9 +57,9 @@ Watch_Source :: struct($S, $I, $E: typeid, $N: int) {
 
 @(private)
 Watch_Header :: struct {
-    version:                                                                               u16,
+    version: u16,
     contract, initial_tick, initial_hash, base_tick, head, base_chain, base_digest, chain: u64,
-    events, ticks:                                                                         u32,
+    events, ticks: u32,
 }
 
 @(private)
@@ -71,5 +71,5 @@ Watch_Tick :: struct($I: typeid, $N: int) {
 @(private)
 Watch_Codecs :: struct {
     header, frame, event, tick: sc.Schema,
-    fingerprint:                u64,
+    fingerprint: u64,
 }

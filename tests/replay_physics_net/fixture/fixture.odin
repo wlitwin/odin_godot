@@ -22,13 +22,13 @@ Asset :: struct {
 
 Game :: struct {
     tick, births, deaths, begins, ends: u64,
-    rng:                                u32,
-    initial:                            u32,
-    bodies:                             [35]b.Body_Key,
-    alive:                              [35]bool,
-    generation:                         [35]u32,
-    floor, sensor:                      b.Body_Key,
-    joint:                              b.Joint_Key,
+    rng:           u32,
+    initial:       u32,
+    bodies:        [35]b.Body_Key,
+    alive:         [35]bool,
+    generation:    [35]u32,
+    floor, sensor: b.Body_Key,
+    joint:         b.Joint_Key,
 }
 
 Control :: struct {

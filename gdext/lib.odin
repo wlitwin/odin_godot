@@ -197,13 +197,13 @@ PropertyInfo :: struct {
 }
 
 MethodInfo :: struct {
-    name:                   StringNamePtr,
-    return_value:           PropertyInfo,
+    name:         StringNamePtr,
+    return_value: PropertyInfo,
     // bitfield of ExtensionClassMethodFlags
-    flags:                  u32,
-    id:                     i32,
-    argument_count:         u32,
-    arguments:              [^]PropertyInfo,
+    flags:        u32,
+    id:           i32,
+    argument_count: u32,
+    arguments:      [^]PropertyInfo,
     default_argument_count: u32,
     default_arguments:      [^]VariantPtr,
 }
@@ -254,10 +254,10 @@ ExtensionClassCallVirtualWithData :: #type proc "c" (
 
 // Deprecated. Use ExtensionClassCreationInfo4 instead.
 ExtensionClassCreationInfo :: struct {
-    is_virtual:               bool,
-    is_abstract:              bool,
-    set_func:                 ExtensionClassSet,
-    get_func:                 ExtensionClassGet,
+    is_virtual:  bool,
+    is_abstract: bool,
+    set_func:    ExtensionClassSet,
+    get_func:    ExtensionClassGet,
     get_property_list_func:   ExtensionClassGetPropertyList,
     free_property_list_func:  ExtensionClassFreePropertyList,
     property_can_revert_func: ExtensionClassPropertyCanRevert,
@@ -272,32 +272,32 @@ ExtensionClassCreationInfo :: struct {
     free_instance_func:       ExtensionClassFreeInstance,
     // Queries a virtual function by name and returns a callback to invoke the requested virtual function.
     get_virtual_func:         ExtensionClassGetVirtual,
-    get_rid_func:             ExtensionClassGetRid,
+    get_rid_func:    ExtensionClassGetRid,
     // Per-class user data, later accessible in instance bindings.
-    class_user_data:          rawptr,
+    class_user_data: rawptr,
 }
 
 // Deprecated. Use ExtensionClassCreationInfo4 instead.
 ExtensionClassCreationInfo2 :: struct {
-    is_virtual:                  bool,
-    is_abstract:                 bool,
-    is_exposed:                  bool,
-    set_func:                    ExtensionClassSet,
-    get_func:                    ExtensionClassGet,
-    get_property_list_func:      ExtensionClassGetPropertyList,
-    free_property_list_func:     ExtensionClassFreePropertyList,
-    property_can_revert_func:    ExtensionClassPropertyCanRevert,
-    property_get_revert_func:    ExtensionClassPropertyGetRevert,
-    validate_property_func:      ExtensionClassValidateProperty,
-    notification_func:           ExtensionClassNotification2,
-    to_string_func:              ExtensionClassToString,
-    reference_func:              ExtensionClassReference,
-    unreference_func:            ExtensionClassUnreference,
-    create_instance_func:        ExtensionClassCreateInstance, // (Default) constructor; mandatory. If the class is not instantiable, consider making it virtual or abstract.
-    free_instance_func:          ExtensionClassFreeInstance, // Destructor; mandatory.
-    recreate_instance_func:      ExtensionClassRecreateInstance,
+    is_virtual:  bool,
+    is_abstract: bool,
+    is_exposed:  bool,
+    set_func:    ExtensionClassSet,
+    get_func:    ExtensionClassGet,
+    get_property_list_func:   ExtensionClassGetPropertyList,
+    free_property_list_func:  ExtensionClassFreePropertyList,
+    property_can_revert_func: ExtensionClassPropertyCanRevert,
+    property_get_revert_func: ExtensionClassPropertyGetRevert,
+    validate_property_func:   ExtensionClassValidateProperty,
+    notification_func:        ExtensionClassNotification2,
+    to_string_func:           ExtensionClassToString,
+    reference_func:           ExtensionClassReference,
+    unreference_func:         ExtensionClassUnreference,
+    create_instance_func:     ExtensionClassCreateInstance, // (Default) constructor; mandatory. If the class is not instantiable, consider making it virtual or abstract.
+    free_instance_func:       ExtensionClassFreeInstance, // Destructor; mandatory.
+    recreate_instance_func:   ExtensionClassRecreateInstance,
     // Queries a virtual function by name and returns a callback to invoke the requested virtual function.
-    get_virtual_func:            ExtensionClassGetVirtual,
+    get_virtual_func:         ExtensionClassGetVirtual,
     // Paired with `call_virtual_with_data_func`, this is an alternative to `get_virtual_func` for extensions that
     // need or benefit from extra data when calling virtual functions.
     // Returns user data that will be passed to `call_virtual_with_data_func`.
@@ -307,32 +307,32 @@ ExtensionClassCreationInfo2 :: struct {
     get_virtual_call_data_func:  ExtensionClassGetVirtualCallData,
     // Used to call virtual functions when `get_virtual_call_data_func` is not null.
     call_virtual_with_data_func: ExtensionClassCallVirtualWithData,
-    get_rid_func:                ExtensionClassGetRid,
-    class_userdata:              rawptr, // Per-class user data, later accessible in instance bindings.
+    get_rid_func:   ExtensionClassGetRid,
+    class_userdata: rawptr, // Per-class user data, later accessible in instance bindings.
 }
 
 // Deprecated. Use ExtensionClassCreationInfo4 instead.
 ExtensionClassCreationInfo3 :: struct {
-    is_virtual:                  bool,
-    is_abstract:                 bool,
-    is_exposed:                  bool,
-    is_runtime:                  bool,
-    set_func:                    ExtensionClassSet,
-    get_func:                    ExtensionClassGet,
-    get_property_list_func:      ExtensionClassGetPropertyList,
-    free_property_list_func:     ExtensionClassFreePropertyList2,
-    property_can_revert_func:    ExtensionClassPropertyCanRevert,
-    property_get_revert_func:    ExtensionClassPropertyGetRevert,
-    validate_property_func:      ExtensionClassValidateProperty,
-    notification_func:           ExtensionClassNotification2,
-    to_string_func:              ExtensionClassToString,
-    reference_func:              ExtensionClassReference,
-    unreference_func:            ExtensionClassUnreference,
-    create_instance_func:        ExtensionClassCreateInstance, // (Default) constructor; mandatory. If the class is not instantiable, consider making it virtual or abstract.
-    free_instance_func:          ExtensionClassFreeInstance, // Destructor; mandatory.
-    recreate_instance_func:      ExtensionClassRecreateInstance,
+    is_virtual:  bool,
+    is_abstract: bool,
+    is_exposed:  bool,
+    is_runtime:  bool,
+    set_func:    ExtensionClassSet,
+    get_func:    ExtensionClassGet,
+    get_property_list_func:   ExtensionClassGetPropertyList,
+    free_property_list_func:  ExtensionClassFreePropertyList2,
+    property_can_revert_func: ExtensionClassPropertyCanRevert,
+    property_get_revert_func: ExtensionClassPropertyGetRevert,
+    validate_property_func:   ExtensionClassValidateProperty,
+    notification_func:        ExtensionClassNotification2,
+    to_string_func:           ExtensionClassToString,
+    reference_func:           ExtensionClassReference,
+    unreference_func:         ExtensionClassUnreference,
+    create_instance_func:     ExtensionClassCreateInstance, // (Default) constructor; mandatory. If the class is not instantiable, consider making it virtual or abstract.
+    free_instance_func:       ExtensionClassFreeInstance, // Destructor; mandatory.
+    recreate_instance_func:   ExtensionClassRecreateInstance,
     // Queries a virtual function by name and returns a callback to invoke the requested virtual function.
-    get_virtual_func:            ExtensionClassGetVirtual,
+    get_virtual_func:         ExtensionClassGetVirtual,
     // Paired with `call_virtual_with_data_func`, this is an alternative to `get_virtual_func` for extensions that
     // need or benefit from extra data when calling virtual functions.
     // Returns user data that will be passed to `call_virtual_with_data_func`.
@@ -342,32 +342,32 @@ ExtensionClassCreationInfo3 :: struct {
     get_virtual_call_data_func:  ExtensionClassGetVirtualCallData,
     // Used to call virtual functions when `get_virtual_call_data_func` is not null.
     call_virtual_with_data_func: ExtensionClassCallVirtualWithData,
-    get_rid_func:                ExtensionClassGetRid,
-    class_userdata:              rawptr, // Per-class user data, later accessible in instance bindings.
+    get_rid_func:   ExtensionClassGetRid,
+    class_userdata: rawptr, // Per-class user data, later accessible in instance bindings.
 }
 
 ExtensionClassCreationInfo4 :: struct {
-    is_virtual:                  bool,
-    is_abstract:                 bool,
-    is_exposed:                  bool,
-    is_runtime:                  bool,
-    icon_path:                   StringPtr,
-    set_func:                    ExtensionClassSet,
-    get_func:                    ExtensionClassGet,
-    get_property_list_func:      ExtensionClassGetPropertyList,
-    free_property_list_func:     ExtensionClassFreePropertyList2,
-    property_can_revert_func:    ExtensionClassPropertyCanRevert,
-    property_get_revert_func:    ExtensionClassPropertyGetRevert,
-    validate_property_func:      ExtensionClassValidateProperty,
-    notification_func:           ExtensionClassNotification2,
-    to_string_func:              ExtensionClassToString,
-    reference_func:              ExtensionClassReference,
-    unreference_func:            ExtensionClassUnreference,
-    create_instance_func:        ExtensionClassCreateInstance2, // (Default) constructor; mandatory. If the class is not instantiable, consider making it virtual or abstract.
-    free_instance_func:          ExtensionClassFreeInstance, // Destructor; mandatory.
-    recreate_instance_func:      ExtensionClassRecreateInstance,
+    is_virtual:  bool,
+    is_abstract: bool,
+    is_exposed:  bool,
+    is_runtime:  bool,
+    icon_path:   StringPtr,
+    set_func:    ExtensionClassSet,
+    get_func:    ExtensionClassGet,
+    get_property_list_func:   ExtensionClassGetPropertyList,
+    free_property_list_func:  ExtensionClassFreePropertyList2,
+    property_can_revert_func: ExtensionClassPropertyCanRevert,
+    property_get_revert_func: ExtensionClassPropertyGetRevert,
+    validate_property_func:   ExtensionClassValidateProperty,
+    notification_func:        ExtensionClassNotification2,
+    to_string_func:           ExtensionClassToString,
+    reference_func:           ExtensionClassReference,
+    unreference_func:         ExtensionClassUnreference,
+    create_instance_func:     ExtensionClassCreateInstance2, // (Default) constructor; mandatory. If the class is not instantiable, consider making it virtual or abstract.
+    free_instance_func:       ExtensionClassFreeInstance, // Destructor; mandatory.
+    recreate_instance_func:   ExtensionClassRecreateInstance,
     // Queries a virtual function by name and returns a callback to invoke the requested virtual function.
-    get_virtual_func:            ExtensionClassGetVirtual2,
+    get_virtual_func:         ExtensionClassGetVirtual2,
     // Paired with `call_virtual_with_data_func`, this is an alternative to `get_virtual_func` for extensions that
     // need or benefit from extra data when calling virtual functions.
     // Returns user data that will be passed to `call_virtual_with_data_func`.
@@ -377,7 +377,7 @@ ExtensionClassCreationInfo4 :: struct {
     get_virtual_call_data_func:  ExtensionClassGetVirtualCallData2,
     // Used to call virtual functions when `get_virtual_call_data_func` is not null.
     call_virtual_with_data_func: ExtensionClassCallVirtualWithData,
-    class_userdata:              rawptr, // Per-class user data, later accessible in instance bindings.
+    class_userdata: rawptr, // Per-class user data, later accessible in instance bindings.
 }
 
 ExtensionClassCreationInfo5 :: ExtensionClassCreationInfo4
@@ -435,19 +435,19 @@ ExtensionClassMethodPtrCall :: #type proc "c" (
 )
 
 ExtensionClassMethodInfo :: struct {
-    name:                   StringNamePtr,
-    method_user_data:       rawptr,
-    call_func:              ExtensionClassMethodCall,
-    ptr_call_func:          ExtensionClassMethodPtrCall,
+    name: StringNamePtr,
+    method_user_data:  rawptr,
+    call_func:         ExtensionClassMethodCall,
+    ptr_call_func:     ExtensionClassMethodPtrCall,
     // bitfield of ExtensionClassMethodFlags
-    method_flags:           c.uint32_t,
+    method_flags:      c.uint32_t,
 
     /* If `has_return_value` is false, `return_value_info` and `return_value_metadata` are ignored.
 	 *
 	 * @todo Consider dropping `has_return_value` and making the other two properties match `GDExtensionMethodInfo` and `GDExtensionClassVirtualMethod` for consistency in future version of this struct.
 	 */
-    has_return_value:       c.bool,
-    return_value_info:      ^PropertyInfo,
+    has_return_value:  c.bool,
+    return_value_info: ^PropertyInfo,
     return_value_metadata:  ExtensionClassMethodArgumentMetadata,
 
     /* Arguments: `arguments_info` and `arguments_metadata` are array of size `argument_count`.
@@ -465,13 +465,13 @@ ExtensionClassMethodInfo :: struct {
 }
 
 ExtensionClassVirtualMethodInfo :: struct {
-    name:                  StringNamePtr,
-    method_flags:          c.uint32_t, // Bitfield of `GDExtensionClassMethodFlags`.
-    return_value:          PropertyInfo,
+    name:         StringNamePtr,
+    method_flags: c.uint32_t, // Bitfield of `GDExtensionClassMethodFlags`.
+    return_value: PropertyInfo,
     return_value_metadata: ExtensionClassMethodArgumentMetadata,
     argument_count:        c.uint32_t,
-    arguments:             [^]PropertyInfo,
-    arguments_metadata:    [^]ExtensionClassMethodArgumentMetadata,
+    arguments:          [^]PropertyInfo,
+    arguments_metadata: [^]ExtensionClassMethodArgumentMetadata,
 }
 
 ExtensionCallableCustomCall :: #type proc "c" (
@@ -509,15 +509,15 @@ ExtensionCallableCustomInfo :: struct {
      * `free_func` is necessary if `callable_userdata` needs to be cleaned up when the callable is freed.
      */
     callable_userdata: rawptr,
-    token:             rawptr,
-    object_id:         c.uint64_t,
-    call_func:         ExtensionCallableCustomCall,
-    is_valid_func:     ExtensionCallableCustomIsValid,
-    free_func:         ExtensionCallableCustomFree,
-    hash_func:         ExtensionCallableCustomHash,
-    equal_func:        ExtensionCallableCustomEqual,
-    less_than_func:    ExtensionCallableCustomLessThan,
-    to_string_func:    ExtensionCallableCustomToString,
+    token:          rawptr,
+    object_id:      c.uint64_t,
+    call_func:      ExtensionCallableCustomCall,
+    is_valid_func:  ExtensionCallableCustomIsValid,
+    free_func:      ExtensionCallableCustomFree,
+    hash_func:      ExtensionCallableCustomHash,
+    equal_func:     ExtensionCallableCustomEqual,
+    less_than_func: ExtensionCallableCustomLessThan,
+    to_string_func: ExtensionCallableCustomToString,
 }
 
 ExtensionCallableCustomInfo2 :: struct {
@@ -535,16 +535,16 @@ ExtensionCallableCustomInfo2 :: struct {
      *
      * `free_func` is necessary if `callable_userdata` needs to be cleaned up when the callable is freed.
      */
-    callable_userdata:       rawptr,
-    token:                   rawptr,
-    object_id:               c.uint64_t,
-    call_func:               ExtensionCallableCustomCall,
-    is_valid_func:           ExtensionCallableCustomIsValid,
-    free_func:               ExtensionCallableCustomFree,
-    hash_func:               ExtensionCallableCustomHash,
-    equal_func:              ExtensionCallableCustomEqual,
-    less_than_func:          ExtensionCallableCustomLessThan,
-    to_string_func:          ExtensionCallableCustomToString,
+    callable_userdata: rawptr,
+    token:          rawptr,
+    object_id:      c.uint64_t,
+    call_func:      ExtensionCallableCustomCall,
+    is_valid_func:  ExtensionCallableCustomIsValid,
+    free_func:      ExtensionCallableCustomFree,
+    hash_func:      ExtensionCallableCustomHash,
+    equal_func:     ExtensionCallableCustomEqual,
+    less_than_func: ExtensionCallableCustomLessThan,
+    to_string_func: ExtensionCallableCustomToString,
     get_argument_count_func: ExtensionCallableCustomGetArgumentCount,
 }
 
@@ -670,21 +670,21 @@ ScriptInstancePtr :: distinct rawptr
 
 // Deprecated. Use ExtensionScriptInstanceInfo3 instead.
 ExtensionScriptInstanceInfo :: struct {
-    set_func:                  ExtensionScriptInstanceSet,
-    get_func:                  ExtensionScriptInstanceGet,
-    get_property_list_func:    ExtensionScriptInstanceGetPropertyList,
-    free_property_list_func:   ExtensionScriptInstanceFreePropertyList,
-    property_can_revert_func:  ExtensionScriptInstancePropertyCanRevert,
-    property_get_revert_func:  ExtensionScriptInstancePropertyGetRevert,
-    get_owner_func:            ExtensionScriptInstanceGetOwner,
-    get_property_state_func:   ExtensionScriptInstanceGetPropertyState,
-    get_method_list_func:      ExtensionScriptInstanceGetMethodList,
-    free_method_list_func:     ExtensionScriptInstanceFreeMethodList,
-    get_property_type_func:    ExtensionScriptInstanceGetPropertyType,
-    has_method_func:           ExtensionScriptInstanceHasMethod,
-    call_func:                 ExtensionScriptInstanceCall,
-    notification_func:         ExtensionScriptInstanceNotification,
-    to_string_func:            ExtensionScriptInstanceToString,
+    set_func: ExtensionScriptInstanceSet,
+    get_func: ExtensionScriptInstanceGet,
+    get_property_list_func:   ExtensionScriptInstanceGetPropertyList,
+    free_property_list_func:  ExtensionScriptInstanceFreePropertyList,
+    property_can_revert_func: ExtensionScriptInstancePropertyCanRevert,
+    property_get_revert_func: ExtensionScriptInstancePropertyGetRevert,
+    get_owner_func:           ExtensionScriptInstanceGetOwner,
+    get_property_state_func:  ExtensionScriptInstanceGetPropertyState,
+    get_method_list_func:     ExtensionScriptInstanceGetMethodList,
+    free_method_list_func:    ExtensionScriptInstanceFreeMethodList,
+    get_property_type_func:   ExtensionScriptInstanceGetPropertyType,
+    has_method_func:          ExtensionScriptInstanceHasMethod,
+    call_func:         ExtensionScriptInstanceCall,
+    notification_func: ExtensionScriptInstanceNotification,
+    to_string_func:    ExtensionScriptInstanceToString,
     refcount_incremented_func: ExtensionScriptInstanceRefCountIncremented,
     refcount_decremented_func: ExtensionScriptInstanceRefCountDecremented,
     get_script_func:           ExtensionScriptInstanceGetScript,
@@ -692,28 +692,28 @@ ExtensionScriptInstanceInfo :: struct {
     set_fallback_func:         ExtensionScriptInstanceSet,
     get_fallback_func:         ExtensionScriptInstanceGet,
     get_language_func:         ExtensionScriptInstanceGetLanguage,
-    free_func:                 ExtensionScriptInstanceFree,
+    free_func: ExtensionScriptInstanceFree,
 }
 
 ExtensionScriptInstanceInfo2 :: struct {
-    set_func:                  ExtensionScriptInstanceSet,
-    get_func:                  ExtensionScriptInstanceGet,
-    get_property_list_func:    ExtensionScriptInstanceGetPropertyList,
-    free_property_list_func:   ExtensionScriptInstanceFreePropertyList,
+    set_func: ExtensionScriptInstanceSet,
+    get_func: ExtensionScriptInstanceGet,
+    get_property_list_func:   ExtensionScriptInstanceGetPropertyList,
+    free_property_list_func:  ExtensionScriptInstanceFreePropertyList,
     // Optional. Set to NULL for the default behavior.
-    get_class_category_func:   ExtensionScriptInstanceGetClassCategory,
-    property_can_revert_func:  ExtensionScriptInstancePropertyCanRevert,
-    property_get_revert_func:  ExtensionScriptInstancePropertyGetRevert,
-    get_owner_func:            ExtensionScriptInstanceGetOwner,
-    get_property_state_func:   ExtensionScriptInstanceGetPropertyState,
-    get_method_list_func:      ExtensionScriptInstanceGetMethodList,
-    free_method_list_func:     ExtensionScriptInstanceFreeMethodList,
-    get_property_type_func:    ExtensionScriptInstanceGetPropertyType,
-    validate_property_func:    ExtensionScriptInstanceValidateProperty,
-    has_method_func:           ExtensionScriptInstanceHasMethod,
-    call_func:                 ExtensionScriptInstanceCall,
-    notification_func:         ExtensionScriptInstanceNotification2,
-    to_string_func:            ExtensionScriptInstanceToString,
+    get_class_category_func:  ExtensionScriptInstanceGetClassCategory,
+    property_can_revert_func: ExtensionScriptInstancePropertyCanRevert,
+    property_get_revert_func: ExtensionScriptInstancePropertyGetRevert,
+    get_owner_func:           ExtensionScriptInstanceGetOwner,
+    get_property_state_func:  ExtensionScriptInstanceGetPropertyState,
+    get_method_list_func:     ExtensionScriptInstanceGetMethodList,
+    free_method_list_func:    ExtensionScriptInstanceFreeMethodList,
+    get_property_type_func:   ExtensionScriptInstanceGetPropertyType,
+    validate_property_func:   ExtensionScriptInstanceValidateProperty,
+    has_method_func:          ExtensionScriptInstanceHasMethod,
+    call_func:         ExtensionScriptInstanceCall,
+    notification_func: ExtensionScriptInstanceNotification2,
+    to_string_func:    ExtensionScriptInstanceToString,
     refcount_incremented_func: ExtensionScriptInstanceRefCountIncremented,
     refcount_decremented_func: ExtensionScriptInstanceRefCountDecremented,
     get_script_func:           ExtensionScriptInstanceGetScript,
@@ -721,36 +721,36 @@ ExtensionScriptInstanceInfo2 :: struct {
     set_fallback_func:         ExtensionScriptInstanceSet,
     get_fallback_func:         ExtensionScriptInstanceGet,
     get_language_func:         ExtensionScriptInstanceGetLanguage,
-    free_func:                 ExtensionScriptInstanceFree,
+    free_func: ExtensionScriptInstanceFree,
 }
 
 ExtensionScriptInstanceInfo3 :: struct {
-    set_func:                       ExtensionScriptInstanceSet,
-    get_func:                       ExtensionScriptInstanceGet,
-    get_property_list_func:         ExtensionScriptInstanceGetPropertyList,
-    free_property_list_func:        ExtensionScriptInstanceFreePropertyList2,
-    get_class_category_func:        ExtensionScriptInstanceGetClassCategory, // Optional. Set to NULL for the default behavior.
-    property_can_revert_func:       ExtensionScriptInstancePropertyCanRevert,
-    property_get_revert_func:       ExtensionScriptInstancePropertyGetRevert,
-    get_owner_func:                 ExtensionScriptInstanceGetOwner,
-    get_property_state_func:        ExtensionScriptInstanceGetPropertyState,
-    get_method_list_func:           ExtensionScriptInstanceGetMethodList,
-    free_method_list_func:          ExtensionScriptInstanceFreeMethodList2,
-    get_property_type_func:         ExtensionScriptInstanceGetPropertyType,
-    validate_property_func:         ExtensionScriptInstanceValidateProperty,
-    has_method_func:                ExtensionScriptInstanceHasMethod,
+    set_func: ExtensionScriptInstanceSet,
+    get_func: ExtensionScriptInstanceGet,
+    get_property_list_func:   ExtensionScriptInstanceGetPropertyList,
+    free_property_list_func:  ExtensionScriptInstanceFreePropertyList2,
+    get_class_category_func:  ExtensionScriptInstanceGetClassCategory, // Optional. Set to NULL for the default behavior.
+    property_can_revert_func: ExtensionScriptInstancePropertyCanRevert,
+    property_get_revert_func: ExtensionScriptInstancePropertyGetRevert,
+    get_owner_func:           ExtensionScriptInstanceGetOwner,
+    get_property_state_func:  ExtensionScriptInstanceGetPropertyState,
+    get_method_list_func:     ExtensionScriptInstanceGetMethodList,
+    free_method_list_func:    ExtensionScriptInstanceFreeMethodList2,
+    get_property_type_func:   ExtensionScriptInstanceGetPropertyType,
+    validate_property_func:   ExtensionScriptInstanceValidateProperty,
+    has_method_func:          ExtensionScriptInstanceHasMethod,
     get_method_argument_count_func: ExtensionScriptInstanceGetMethodArgumentCount,
-    call_func:                      ExtensionScriptInstanceCall,
-    notification_func:              ExtensionScriptInstanceNotification2,
-    to_string_func:                 ExtensionScriptInstanceToString,
-    refcount_incremented_func:      ExtensionScriptInstanceRefCountIncremented,
-    refcount_decremented_func:      ExtensionScriptInstanceRefCountDecremented,
-    get_script_func:                ExtensionScriptInstanceGetScript,
-    is_placeholder_func:            ExtensionScriptInstanceIsPlaceholder,
-    set_fallback_func:              ExtensionScriptInstanceSet,
-    get_fallback_func:              ExtensionScriptInstanceGet,
-    get_language_func:              ExtensionScriptInstanceGetLanguage,
-    free_func:                      ExtensionScriptInstanceFree,
+    call_func:         ExtensionScriptInstanceCall,
+    notification_func: ExtensionScriptInstanceNotification2,
+    to_string_func:    ExtensionScriptInstanceToString,
+    refcount_incremented_func: ExtensionScriptInstanceRefCountIncremented,
+    refcount_decremented_func: ExtensionScriptInstanceRefCountDecremented,
+    get_script_func:           ExtensionScriptInstanceGetScript,
+    is_placeholder_func:       ExtensionScriptInstanceIsPlaceholder,
+    set_fallback_func:         ExtensionScriptInstanceSet,
+    get_fallback_func:         ExtensionScriptInstanceGet,
+    get_language_func:         ExtensionScriptInstanceGetLanguage,
+    free_func: ExtensionScriptInstanceFree,
 }
 
 ExtensionWorkerThreadPoolGroupTask :: #type proc "c" (_: rawptr, _: c.uint32_t)
@@ -831,9 +831,9 @@ InitializationLevel :: enum c.int {
 
 Initialization :: struct {
     minimum_initialization_level: InitializationLevel,
-    user_data:                    rawptr,
-    initialize:                   ExtensionInitializeCallback,
-    deinitialize:                 ExtensionDeinitializeCallback,
+    user_data:    rawptr,
+    initialize:   ExtensionInitializeCallback,
+    deinitialize: ExtensionDeinitializeCallback,
 }
 
 /* Called when starting the main loop. */

@@ -17,32 +17,32 @@ Config :: struct {
     allocator_context:            ^bm.Context,
     provider_user, author_user:   rawptr,
     provider_owner, author_owner: ksim.World_Owner,
-    effect_owner:                 ksim.World_Owner,
-    effect_user:                  rawptr,
-    owner:                        ksim.World_Owner,
-    detached_owner:               ksim.World_Owner,
-    asset_id:                     u64,
-    reservation_bytes:            u64,
-    additional_owned_bytes:       u64,
+    effect_owner:   ksim.World_Owner,
+    effect_user:    rawptr,
+    owner:          ksim.World_Owner,
+    detached_owner: ksim.World_Owner,
+    asset_id:       u64,
+    reservation_bytes:      u64,
+    additional_owned_bytes: u64,
 }
 
 Instance :: struct($Side: typeid) {
-    network_identity:       Network_Identity,
-    lane:                   ^ksim.Lane,
-    active, published:      ^Execution(Side),
-    config:                 Config,
+    network_identity: Network_Identity,
+    lane: ^ksim.Lane,
+    active, published: ^Execution(Side),
+    config:            Config,
     initial_dynamic_bodies: u32,
-    allocator:              mem.Allocator,
-    reservation_mark:       u64,
-    reservation_active:     bool,
-    detach_pending:         ksim.World_Owner,
+    allocator:          mem.Allocator,
+    reservation_mark:   u64,
+    reservation_active: bool,
+    detach_pending:     ksim.World_Owner,
 }
 
 @(private)
 Execution :: struct($Side: typeid) {
-    stage:                  b3.World_Stage,
-    side:                   Side,
-    allocator:              mem.Allocator,
+    stage:     b3.World_Stage,
+    side:      Side,
+    allocator: mem.Allocator,
     initial_dynamic_bodies: u32,
     observations:           Sensor_Observations,
     network_identity:       Network_Identity,
@@ -50,14 +50,14 @@ Execution :: struct($Side: typeid) {
 
 @(private)
 Image :: struct($Side: typeid) {
-    snapshot:               b3.Snapshot,
-    side:                   Side,
-    asset_id:               u64,
-    allocator:              mem.Allocator,
+    snapshot:  b3.Snapshot,
+    side:      Side,
+    asset_id:  u64,
+    allocator: mem.Allocator,
     initial_dynamic_bodies: u32,
     observations:           Sensor_Observations,
     network_identity:       Network_Identity,
-    info:                   b3.Snapshot_Info,
+    info: b3.Snapshot_Info,
 }
 
 // Diagnostic allocation ownership, not causal game state. Physics calls use one

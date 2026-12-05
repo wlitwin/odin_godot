@@ -18,9 +18,9 @@ import gui "godot:ui"
 // runs, parties and browser saves. The game fills the roster, decides who may
 // start, and drives the HUD.
 Speedball_UI :: struct {
-    joined:                                   r.Seats, // seats already announced as taking the pitch
-    round_seen:                               u32,
-    score_seen:                               game.Score,
+    joined:     r.Seats, // seats already announced as taking the pitch
+    round_seen: u32,
+    score_seen: game.Score,
     started_seen, announce_host, was_playing: bool,
 }
 

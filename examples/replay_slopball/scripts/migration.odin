@@ -15,11 +15,11 @@ import game "../shared/pitch"
 import shellgd "godot:replay/godot/shell"
 
 Physics_Recovery :: struct {
-    point:                                   authority.Point,
-    frame:                                   r.Frame(game.World),
-    checked, seed_epoch:                     u64,
+    point: authority.Point,
+    frame: r.Frame(game.World),
+    checked, seed_epoch: u64,
     restored_exact, restored_moving, seeded: bool,
-    seed:                                    owned.Pose2,
+    seed: owned.Pose2,
 }
 
 // A party launch opens the party's Room; RSL_COORD_PORT opens a Room on a
@@ -101,12 +101,12 @@ control_key :: proc(text: string) -> (authority.Key, bool) {
 
 moving :: proc(w: game.World) -> bool {
     v := w.ball.value.linear
-    return(
+    return (
         w.started &&
         w.won == 0 &&
         w.ball.owner == game.owner_id(0) &&
         w.ball.sequence > 0 &&
-        v[0] * v[0] + v[1] * v[1] > 40 * 40 \
+        v[0] * v[0] + v[1] * v[1] > 40 * 40
     )
 }
 

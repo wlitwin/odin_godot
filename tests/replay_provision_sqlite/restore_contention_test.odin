@@ -10,7 +10,7 @@ import transport "godot:replay/transport"
 import f "publication_fixture"
 
 Busy_Restore_Load :: struct {
-    backend:             checkpoint.Backend,
+    backend: checkpoint.Backend,
     remaining, rejected: int,
 }
 

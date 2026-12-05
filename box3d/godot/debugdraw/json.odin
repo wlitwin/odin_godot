@@ -20,10 +20,10 @@ Error :: enum {
 
 @(private)
 Wire_Frame :: struct {
-    version:                                   u32,
+    version: u32,
     epoch_hex, tick_hex, revision_hex, source: string,
-    points:                                    []d.Vec3,
-    colors:                                    []d.Color,
+    points: []d.Vec3,
+    colors: []d.Color,
 }
 
 @(private)

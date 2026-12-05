@@ -25,37 +25,37 @@ MAX_SAVED_BYTES :: 1024 * 1024
 
 Wire_Action :: struct {
     epoch, generation, serial, sequence, tick: u64,
-    value:                                     f.Action,
-    hash:                                      bd.Digest,
-    channel:                                   transport.Channel,
+    value:   f.Action,
+    hash:    bd.Digest,
+    channel: transport.Channel,
 }
 
 Saved :: struct {
-    data:                     net.Complete_Data,
-    packet:                   transport.Received,
-    kind:                     u16,
-    tick:                     u64,
+    data:   net.Complete_Data,
+    packet: transport.Received,
+    kind:   u16,
+    tick:   u64,
     snapshot, held, released: bool,
-    hash:                     bd.Digest,
+    hash: bd.Digest,
 }
 
 Gate :: struct {
-    base:                                                              transport.Transport,
-    codec:                                                             ^physics.Network_Codec(
+    base:  transport.Transport,
+    codec: ^physics.Network_Codec(
         f.Game,
         f.Control,
         f.Action,
         f.Event,
         2,
     ),
-    chunk:                                                             ^schema.Schema,
-    saved:                                                             [MAX_SAVED]Saved,
-    count:                                                             int,
-    bytes:                                                             u64,
+    chunk: ^schema.Schema,
+    saved: [MAX_SAVED]Saved,
+    count: int,
+    bytes: u64,
     hold_snapshots, release_snapshots, hold_first_action, release_old: bool,
-    old_index:                                                         int,
-    old_captured:                                                      bool,
-    error:                                                             string,
+    old_index:    int,
+    old_captured: bool,
+    error:        string,
 }
 
 Case :: struct {
@@ -86,17 +86,17 @@ Snapshot_Diag :: struct {
 }
 
 Client_State :: struct {
-    observed:                            bool,
-    phase:                               net.Phase,
+    observed: bool,
+    phase:    net.Phase,
     head, confirmed, generation, serial: u64,
 }
 
 Report :: struct {
-    report_schema:                                                                                                                u32 `json:"schema"`,
+    report_schema:  u32 `json:"schema"`,
     scope,
-    stage:                                                                                                                 string,
+    stage:          string,
     ok,
-    setup_ok:                                                                                                                 bool,
+    setup_ok:       bool,
     epoch,
     generation,
     old_serial,
@@ -104,84 +104,84 @@ Report :: struct {
     original_requested,
     submitted,
     sequence,
-    execution_tick:                           u64,
-    player:                                                                                                                       net.Token,
-    seat:                                                                                                                         u16,
-    value:                                                                                                                        f.Action,
+    execution_tick: u64,
+    player:         net.Token,
+    seat:           u16,
+    value:          f.Action,
     first,
-    resend:                                                                                                                Wire_Action,
+    resend:         Wire_Action,
     pre_received,
     pre_count,
     new_received,
     new_count,
     settled,
-    old_rejected_delta:                                                u64,
-    trigger:                                                                                                                      net.Resync_Notice,
+    old_rejected_delta: u64,
+    trigger:            net.Resync_Notice,
     first_hash_unchanged,
     logical_unchanged,
     full5_equal,
     outcome_once,
     confirmed_result_once,
-    old_state_unchanged:               bool,
+    old_state_unchanged: bool,
     native_live,
     wrapper_live,
     provider_live,
-    odin_live:                                                                          u64,
-    all_drops_ok:                                                                                                                 bool,
+    odin_live:           u64,
+    all_drops_ok:        bool,
     native_build,
-    native_target:                                                                                                  bd.Digest,
-    reached:                                                                                                                      Reached,
-    guard_client_phase:                                                                                                           net.Phase,
+    native_target:       bd.Digest,
+    reached:            Reached,
+    guard_client_phase: net.Phase,
     guard_client_head,
     guard_client_confirmed,
     guard_client_serial,
     guard_client_generation,
-    guard_epoch:                         u64,
+    guard_epoch:        u64,
     guard_cfg_prediction,
     guard_cfg_future,
     guard_cfg_history,
     guard_cfg_snapshot_every,
     guard_cfg_lead,
-    guard_actual_lead:       u64,
+    guard_actual_lead:  u64,
     guard_catchups,
     guard_resyncs,
     guard_corrections,
     guard_replayed,
     guard_stalls,
     guard_facts,
-    guard_authority_seen:            u64,
+    guard_authority_seen:    u64,
     guard_server_head,
     guard_server_confirmed,
     guard_peer_serial,
     guard_peer_generation,
     guard_peer_received,
     guard_peer_settled: u64,
-    guard_peer_found:                                                                                                             bool,
-    guard_peer_count:                                                                                                             int,
-    guard_peer_phase:                                                                                                             i32,
+    guard_peer_found:        bool,
+    guard_peer_count:        int,
+    guard_peer_phase:        i32,
     guard_snapshot_total,
-    guard_snapshot_copied:                                                                                  int,
-    guard_snapshot_overflow:                                                                                                      bool,
-    guard_snapshots:                                                                                                              [8]Snapshot_Diag,
+    guard_snapshot_copied:   int,
+    guard_snapshot_overflow: bool,
+    guard_snapshots:         [8]Snapshot_Diag,
     release_before,
     release_after,
-    after_ahead:                                                                                   Client_State,
+    after_ahead: Client_State,
     ack_observed,
-    ack_matches:                                                                                                    bool,
-    ack:                                                                                                                          net.Physics_Ack,
-    held_header:                                                                                                                  net.Physics_Chunk_Header,
-    ack_hash:                                                                                                                     bd.Digest,
-    ack_decode_status:                                                                                                            schema.Error,
-    ack_server_observed:                                                                                                          bool,
+    ack_matches: bool,
+    ack:         net.Physics_Ack,
+    held_header: net.Physics_Chunk_Header,
+    ack_hash:    bd.Digest,
+    ack_decode_status:     schema.Error,
+    ack_server_observed:   bool,
     ack_server_head,
     ack_server_confirmed,
     ack_peer_serial,
-    ack_peer_received:                                                    u64,
-    ack_peer_count:                                                                                                               int,
+    ack_peer_received:     u64,
+    ack_peer_count:        int,
     ack_server_tx_tick,
-    ack_server_tx_id:                                                                                         u64,
-    ack_server_tx_purpose:                                                                                                        net.Complete_Purpose,
-    ack_server_tx_waiting:                                                                                                        bool,
+    ack_server_tx_id:      u64,
+    ack_server_tx_purpose: net.Complete_Purpose,
+    ack_server_tx_waiting: bool,
 }
 
 write_json :: proc(name: string, value: $T) {
@@ -391,20 +391,20 @@ gate_wire :: proc(g: ^Gate) -> transport.Transport {
 }
 
 server_pump :: proc(t: ^testing.T, c: ^Case, now: u64) -> bool {
-    return(
+    return (
         check(t, transport.memory_advance(&c.pair.memory, now), "public Memory time") &&
         check(t, recovery.link_pump(&c.links[0], now), "public server Link pump") &&
         none(t, net.server_pump(&c.pair.server, now), "public server pump") &&
-        check(t, c.gates[0].error == "", "server gate status") \
+        check(t, c.gates[0].error == "", "server gate status")
     )
 }
 
 client_pump :: proc(t: ^testing.T, c: ^Case, now: u64) -> bool {
-    return(
+    return (
         check(t, transport.memory_advance(&c.pair.memory, now), "public Memory time") &&
         check(t, recovery.link_pump(&c.links[1], now), "public client Link pump") &&
         none(t, net.client_pump(&c.pair.client, now), "public client pump") &&
-        check(t, c.gates[1].error == "", "client gate status") \
+        check(t, c.gates[1].error == "", "client gate status")
     )
 }
 
@@ -602,14 +602,14 @@ close :: proc(t: ^testing.T, c: ^Case, report: ^Report) {
             delete(name)
             check(t, bd.hash_bytes(saved.data.bytes) == saved.hash, "all actual raw bytes unchanged")
             record := struct {
-                gate, index:              int,
-                kind:                     u16,
-                tick:                     u64,
-                from:                     transport.Peer_Id,
-                channel:                  transport.Channel,
+                gate, index: int,
+                kind:        u16,
+                tick:        u64,
+                from:        transport.Peer_Id,
+                channel:     transport.Channel,
                 transport_generation:     u64,
                 held, released, snapshot: bool,
-                sha256:                   bd.Digest,
+                sha256: bd.Digest,
             } {
                 index,
                 i,

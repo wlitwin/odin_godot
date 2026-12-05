@@ -31,7 +31,7 @@ archetype_pool_visit :: proc(
 }
 
 View_Stats :: struct {
-    count:                                                                     int,
+    count: int,
     created, retired, paints, skipped_paints, property_writes, property_skips: u64,
 }
 

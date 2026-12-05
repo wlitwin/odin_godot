@@ -312,12 +312,12 @@ ui_bindings_notification :: proc "c" (instance: rawptr, what: i32, _: bool) {
     state := new(UI_Changed_State)
     state.id = u64(gd.object_get_instance_id(cast(gd.Object)self.object))
     info := gdext.ExtensionCallableCustomInfo2 {
-        callable_userdata       = state,
-        free_func               = ui_changed_free,
-        token                   = gdext.library,
-        object_id               = u64(gd.object_get_instance_id(cast(gd.Object)self.object)),
-        call_func               = ui_changed_call,
-        is_valid_func           = ui_changed_valid,
+        callable_userdata = state,
+        free_func         = ui_changed_free,
+        token         = gdext.library,
+        object_id     = u64(gd.object_get_instance_id(cast(gd.Object)self.object)),
+        call_func     = ui_changed_call,
+        is_valid_func = ui_changed_valid,
         get_argument_count_func = ui_changed_argc,
     }
     gdext.callable_custom_create2(cast(gdext.TypePtr)&self.changed, &info)
@@ -378,11 +378,11 @@ ui_bindings_register :: proc() {
     }
 
     info := gdext.ExtensionClassCreationInfo2 {
-        is_exposed                  = true,
-        create_instance_func        = ui_bindings_create,
-        free_instance_func          = ui_bindings_free,
-        set_func                    = ui_bindings_set,
-        get_func                    = ui_bindings_get,
+        is_exposed           = true,
+        create_instance_func = ui_bindings_create,
+        free_instance_func   = ui_bindings_free,
+        set_func = ui_bindings_set,
+        get_func = ui_bindings_get,
         get_property_list_func      = ui_bindings_properties,
         free_property_list_func     = ui_bindings_properties_free,
         notification_func           = ui_bindings_notification,

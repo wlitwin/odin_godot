@@ -4,8 +4,8 @@ import r "godot:replay"
 import cave "godot:examples/replay_cavecrawl/shared/cave"
 
 Scenario :: struct {
-    name:                                               string,
-    counts, rests:                                      [8]u16,
+    name:          string,
+    counts, rests: [8]u16,
     waves, kill_every, kill_count, leave_at, return_at: int,
 }
 

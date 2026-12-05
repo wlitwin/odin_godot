@@ -55,29 +55,29 @@ Field_Meta :: struct {
 // struct fields (gd.Signal0 … Signal4) and built by the reflection walk — scriptgen no
 // longer emits a signal table. A table passed here is folded in after the walked ones.
 Class_Info :: struct {
-    name:              cstring,
-    path:              cstring,
-    global_name:       cstring,
-    base:              cstring,
-    lifecycle:         Lifecycle,
-    owns_state:        bool,
-    methods:           [^]Method,
-    methods_count:     i32,
-    signals:           [^]Signal,
-    signals_count:     i32,
-    connections:       [^]Connection,
+    name:          cstring,
+    path:          cstring,
+    global_name:   cstring,
+    base:          cstring,
+    lifecycle:     Lifecycle,
+    owns_state:    bool,
+    methods:       [^]Method,
+    methods_count: i32,
+    signals:       [^]Signal,
+    signals_count: i32,
+    connections:   [^]Connection,
     connections_count: i32,
     // `//gd:group a b` — group names the core joins on READY (static cstrings in the
     // generated file, dll-lifetime).
     groups:            [^]cstring,
     groups_count:      i32,
-    rpcs:              [^]Rpc,
-    rpcs_count:        i32,
-    fields:            [^]Field_Meta,
-    fields_count:      i32,
-    tool:              bool,
-    icon:              cstring,
-    doc:               cstring,
+    rpcs:         [^]Rpc,
+    rpcs_count:   i32,
+    fields:       [^]Field_Meta,
+    fields_count: i32,
+    tool:         bool,
+    icon:         cstring,
+    doc:          cstring,
 }
 
 // One registration problem. All three cstrings are static (literals or pool-carved),
@@ -200,9 +200,9 @@ type_has_generation_bound_state :: proc "contextless" (
     }
 
     if m, ok := base.variant.(runtime.Type_Info_Map); ok {
-        return(
+        return (
             type_has_generation_bound_state(m.key, seen, seen_count) ||
-            type_has_generation_bound_state(m.value, seen, seen_count) \
+            type_has_generation_bound_state(m.value, seen, seen_count)
         )
     }
 
@@ -234,12 +234,12 @@ type_has_generation_bound_state :: proc "contextless" (
 reflect_class_desc :: proc "contextless" (id: typeid, info: Class_Info) -> Class_Desc {
     context = runtime.default_context()
     desc := Class_Desc {
-        name              = info.name,
-        path              = info.path,
-        global_name       = info.global_name,
-        base              = info.base,
-        id                = transmute(u64)id,
-        lifecycle         = info.lifecycle,
+        name        = info.name,
+        path        = info.path,
+        global_name = info.global_name,
+        base        = info.base,
+        id          = transmute(u64)id,
+        lifecycle   = info.lifecycle,
         instance_layout   = instance_layout_fingerprint(id),
         owns_state        = b8(info.owns_state || info.lifecycle.finalize != nil),
         methods           = info.methods,
@@ -250,11 +250,11 @@ reflect_class_desc :: proc "contextless" (id: typeid, info: Class_Info) -> Class
         connections_count = info.connections_count,
         groups            = info.groups,
         groups_count      = info.groups_count,
-        rpcs              = info.rpcs,
-        rpcs_count        = info.rpcs_count,
-        tool              = b8(info.tool),
-        icon              = info.icon,
-        doc               = info.doc,
+        rpcs       = info.rpcs,
+        rpcs_count = info.rpcs_count,
+        tool       = b8(info.tool),
+        icon       = info.icon,
+        doc        = info.doc,
     }
     ti := type_info_of(id)
     desc.size = uintptr(ti.size)

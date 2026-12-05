@@ -33,32 +33,32 @@ Checkpoint :: struct($State, $Control, $Action: typeid, $Seats: int) {
 }
 
 Checkpoint_Header :: struct {
-    version:                                              u16,
+    version: u16,
     protocol, content, epoch, contract, generation, tick: u64,
-    local_seat:                                           u16,
-    joins, leaves, fresh:                                 u64,
-    locked:                                               bool,
-    policy_id:                                            u64,
-    peers, actions, outcomes, bans:                       u16,
-    inputs, policy_bytes:                                 u32,
+    local_seat:           u16,
+    joins, leaves, fresh: u64,
+    locked:    bool,
+    policy_id: u64,
+    peers, actions, outcomes, bans: u16,
+    inputs, policy_bytes:           u32,
 }
 
 Checkpoint_Settings :: struct {
     hz, history, lead, max_future, max_prediction, snapshot_every, watch_delay: u32,
-    timeout_ms:                                                                 u64,
-    packets_per_pump, bytes_per_pump, snapshot_history:                         u32,
-    delta_snapshots:                                                            bool,
-    egress_bytes_per_second, egress_bytes_per_pump, unreliable_packet_limit:    u32,
-    require_permit:                                                             bool,
-    max_rewind, max_view_span, view_slack:                                      u32,
+    timeout_ms: u64,
+    packets_per_pump, bytes_per_pump, snapshot_history: u32,
+    delta_snapshots: bool,
+    egress_bytes_per_second, egress_bytes_per_pump, unreliable_packet_limit: u32,
+    require_permit: bool,
+    max_rewind, max_view_span, view_slack: u32,
 }
 
 Checkpoint_Peer :: struct {
-    index, seat:                                         u16,
-    spectator, local, active, pending:                   bool,
-    token_hash:                                          [32]u8,
+    index, seat: u16,
+    spectator, local, active, pending: bool,
+    token_hash: [32]u8,
     generation, serial, action_received, action_settled: u64,
-    incarnation:                                         u64,
+    incarnation: u64,
 }
 
 Checkpoint_Action :: struct($Action: typeid) {
@@ -86,9 +86,9 @@ Checkpoint_Outcome :: struct {
 }
 
 Resume_Options :: struct {
-    permit:            Permit,
-    epoch:             u64, // must be newer: old authority traffic is never admitted after restore
-    host_seat:         Maybe(r.Seat), // the restored authority's own existing seat; nil for a dedicated authority
+    permit:    Permit,
+    epoch:     u64, // must be newer: old authority traffic is never admitted after restore
+    host_seat: Maybe(r.Seat), // the restored authority's own existing seat; nil for a dedicated authority
     local_incarnation: u64, // zero retains saved identity; fresh processes supply their granted incarnation
     preserve_pending:  bool, // false explicitly retires accepted-but-unexecuted actions
     retain_membership: bool, // true for a driver that pauses simulation until peers rejoin
@@ -937,7 +937,7 @@ checkpoint_empty :: proc(cp: ^Checkpoint($S, $C, $A, $N)) -> bool {
         return false
     }
 
-    return(
+    return (
         !cp.ready &&
         cap(cp.peers) == 0 &&
         cap(cp.actions) == 0 &&
@@ -946,7 +946,7 @@ checkpoint_empty :: proc(cp: ^Checkpoint($S, $C, $A, $N)) -> bool {
         cap(cp.banned) == 0 &&
         len(cp.policy_data) == 0 &&
         len(cp.complete.bytes) == 0 &&
-        cp.complete_charge == 0 \
+        cp.complete_charge == 0
     )
 }
 

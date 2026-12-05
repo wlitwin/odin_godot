@@ -13,13 +13,13 @@ Control :: struct {
 }
 
 Side :: struct {
-    tick:                                    u64,
-    player, pendulum:                        b.Body_Key,
-    hinge:                                   b.Joint_Key,
-    players:                                 [2]u16,
-    controls_applied, pulses:                [2]u64,
+    tick: u64,
+    player, pendulum: b.Body_Key,
+    hinge:            b.Joint_Key,
+    players:          [2]u16,
+    controls_applied, pulses: [2]u64,
     sensor_begins, sensor_ends, query_total: u64,
-    query_last:                              u32,
+    query_last: u32,
 }
 
 Proxy :: struct {

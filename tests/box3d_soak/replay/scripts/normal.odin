@@ -26,18 +26,18 @@ Dense_Actor :: Actor(dense.Game, dense.Control, dense.Action, dense.Event)
 NORMAL_NOW_MS :: u64(160 * 1000 / 60)
 
 Normal_Proof :: struct {
-    mode:                                                                                                                                              Probe_Mode,
+    mode:            Probe_Mode,
     head_before,
     head_after,
     confirmed_before,
-    confirmed_after:                                                                                        u64,
+    confirmed_after: u64,
     committed_tick_before,
-    committed_tick_after:                                                                                                       u64,
+    committed_tick_after: u64,
     successful_public_step,
     external_require_step,
     empty_truth,
     one_tick,
-    wire_complete:                                                               bool,
+    wire_complete:        bool,
     tx_before,
     tx_after,
     rx_before,
@@ -50,11 +50,11 @@ Normal_Proof :: struct {
     catchups_after: u64,
     request_sequence,
     request_sent_ms,
-    snapshot_id:                                                                                                    u64,
+    snapshot_id:          u64,
     capture_start,
-    parts:                                                                                                                              int,
-    stage:                                                                                                                                             int,
-    error:                                                                                                                                             net.Error,
+    parts: int,
+    stage: int,
+    error: net.Error,
 }
 
 normal_kind :: proc(mode: Probe_Mode) -> string {
@@ -166,11 +166,11 @@ normal_retire_runtime :: proc(a: ^Dense_Actor) -> bool {
         transport.memory_destroy(&a.memory)
     }
 
-    return(
+    return (
         len(a.client.timeline.records) == 0 &&
         len(a.source.timeline.records) == 0 &&
         !a.link.ready &&
-        len(a.memory.packets) == 0 \
+        len(a.memory.packets) == 0
     )
 }
 

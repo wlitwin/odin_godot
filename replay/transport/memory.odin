@@ -14,8 +14,8 @@ import sc "godot:replay/schema"
 Faults :: struct {
     latency_ticks, jitter_ticks:         u32,
     loss_permyriad, duplicate_permyriad: u32,
-    retry_ticks:                         u32,
-    bytes_per_tick:                      u32,
+    retry_ticks:    u32,
+    bytes_per_tick: u32,
 }
 
 DEFAULT_FAULTS :: Faults {
@@ -54,19 +54,19 @@ Pending :: struct {
 }
 
 Memory :: struct {
-    allocator:                  mem.Allocator,
-    config:                     Memory_Config,
-    faults:                     Faults,
-    now, sequence:              u64,
-    rng:                        r.Rng,
-    connected:                  []bool,
-    generations:                []u64,
-    packets:                    []Pending,
-    link_free:                  []u64, // per (from, to) direction: tick the serialization queue drains
-    bytes:                      []u8,
-    trace:                      []Trace,
+    allocator:     mem.Allocator,
+    config:        Memory_Config,
+    faults:        Faults,
+    now, sequence: u64,
+    rng:           r.Rng,
+    connected:     []bool,
+    generations:   []u64,
+    packets:       []Pending,
+    link_free:     []u64, // per (from, to) direction: tick the serialization queue drains
+    bytes:         []u8,
+    trace:         []Trace,
     trace_count, trace_dropped: int,
-    trace_hash:                 u64,
+    trace_hash: u64,
 }
 
 Memory_Endpoint :: struct {
@@ -209,13 +209,13 @@ memory_advance :: proc(m: ^Memory, to: u64) -> bool {
 
 @(private)
 faults_valid :: proc(f: Faults) -> bool {
-    return(
+    return (
         f.latency_ticks <= 10000 &&
         f.jitter_ticks <= 10000 &&
         f.retry_ticks > 0 &&
         f.retry_ticks <= 10000 &&
         f.loss_permyriad <= 10000 &&
-        f.duplicate_permyriad <= 10000 \
+        f.duplicate_permyriad <= 10000
     )
 }
 
@@ -360,8 +360,8 @@ memory_receive :: proc(user: rawptr, dst: []u8) -> Received {
 @(private)
 memory_status :: proc(user: rawptr) -> Status {
     e := cast(^Memory_Endpoint)user
-    return(
-        e.live && e.network != nil && u64(e.id) < u64(len(e.network.connected)) && e.network.connected[e.id] ? .Connected : .Disconnected \
+    return (
+        e.live && e.network != nil && u64(e.id) < u64(len(e.network.connected)) && e.network.connected[e.id] ? .Connected : .Disconnected
     )
 }
 

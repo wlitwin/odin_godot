@@ -14,8 +14,8 @@ contact_frames_retain_final_pose_and_cut_rounds_in_3d :: proc(t: ^testing.T) {
         visible  = true,
     }
     b.bodies[0] = {
-        position          = {5, 0, 0},
-        life              = 8,
+        position = {5, 0, 0},
+        life     = 8,
         last_visible_tick = 12,
     }
     hit := view.Contact(3) {

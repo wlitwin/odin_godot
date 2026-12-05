@@ -49,8 +49,8 @@ Event_Kind :: enum u8 {
 
 Event :: struct {
     serial, lifetime: u64,
-    seat:             u16,
-    kind:             Event_Kind,
+    seat: u16,
+    kind: Event_Kind,
 }
 
 Observation :: struct {
@@ -65,16 +65,16 @@ Retired :: struct {
 
 Game :: struct {
     tick, next_lifetime, next_event, births, deaths, begins, ends, sleeps, wakes, motor_changes, queries: u64,
-    rng, initial:                                                                                         u32,
-    bodies:                                                                                               [MAX_DYNAMIC]b.Body_Key,
-    shapes:                                                                                               [MAX_DYNAMIC]b.Shape_Key,
-    lifetimes:                                                                                            [MAX_DYNAMIC]u64,
-    alive:                                                                                                [MAX_DYNAMIC]bool,
-    floor, sensor:                                                                                        b.Body_Key,
-    sensor_shape:                                                                                         b.Shape_Key,
-    joint:                                                                                                b.Joint_Key,
-    retired:                                                                                              [8]Retired,
-    retired_count:                                                                                        u32,
+    rng, initial:  u32,
+    bodies:        [MAX_DYNAMIC]b.Body_Key,
+    shapes:        [MAX_DYNAMIC]b.Shape_Key,
+    lifetimes:     [MAX_DYNAMIC]u64,
+    alive:         [MAX_DYNAMIC]bool,
+    floor, sensor: b.Body_Key,
+    sensor_shape:  b.Shape_Key,
+    joint:         b.Joint_Key,
+    retired:       [8]Retired,
+    retired_count: u32,
 }
 
 // Borrowed only for the current staged callback. Adapters use their existing

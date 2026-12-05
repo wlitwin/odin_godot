@@ -363,7 +363,7 @@ session_model :: proc(self: ^ReplayScrapyard) -> game.Model {
     model.action_admission_user = self
     model.action_admit = proc(user: rawptr, seat: r.Seat, action: game.Action) -> bool {
         self := cast(^ReplayScrapyard)user
-        return(
+        return (
             game.development_allowed(
                 self.development,
                 self.session.authority ? rgd.session_seat(self.session) : r.NO_SEAT,
@@ -372,7 +372,7 @@ session_model :: proc(self: ^ReplayScrapyard) -> game.Model {
             ) &&
             (action.kind != .Set_Spray ||
                     action.image == (assets.Ref{}) ||
-                    assets.cache_has(&self.assets.cache, action.image)) \
+                    assets.cache_has(&self.assets.cache, action.image))
         )
     }
     return model

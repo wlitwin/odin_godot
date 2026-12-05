@@ -31,10 +31,10 @@ Test_Event :: struct {
 }
 
 SteamSessionProbe :: struct {
-    owner:                 gd.Node,
-    runtime:               transportgd.Steam_Runtime,
-    session:               rgd.Session(Test_World, Test_Control, Test_Action, Test_Event, 2),
-    role:                  string,
+    owner:   gd.Node,
+    runtime: transportgd.Steam_Runtime,
+    session: rgd.Session(Test_World, Test_Control, Test_Action, Test_Event, 2),
+    role:    string,
     started, completed_at: u64,
     issued, done, live:    bool,
 }

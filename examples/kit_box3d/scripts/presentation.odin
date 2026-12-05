@@ -10,15 +10,15 @@ import k "godot:kit/sim"
 import common "godot:examples/box3d_common"
 
 Consumer_View :: struct {
-    pool:                              bp.View,
-    previous, current:                 bp.Frame,
-    tokens:                            [common.MAX_DYNAMIC]bp.Token,
-    current_valid, previous_valid:     bool,
-    generation:                        u32,
+    pool: bp.View,
+    previous, current: bp.Frame,
+    tokens:            [common.MAX_DYNAMIC]bp.Token,
+    current_valid, previous_valid: bool,
+    generation: u32,
     revision, epoch, client_confirmed: u64,
-    resim_ticks:                       int,
-    error:                             bp.Error,
-    capture_error:                     k.World_Error,
+    resim_ticks:   int,
+    error:         bp.Error,
+    capture_error: k.World_Error,
 }
 
 consumer_settled_effect :: proc(rt: ^Runtime, stamp: Stamped_Event, key: u64) {

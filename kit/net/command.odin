@@ -200,10 +200,10 @@ ACTION_AUTHORITY :: Action_Policy {
 }
 
 action_policy_valid :: proc(policy: Action_Policy) -> bool {
-    return(
+    return (
         policy.max_args_bytes >= 0 &&
         policy.max_args_bytes <= ACTION_ARGS_MAX &&
-        !(policy.access == .Authority && policy.prediction == .Optimistic) \
+        !(policy.access == .Authority && policy.prediction == .Optimistic)
     )
 }
 
@@ -253,10 +253,10 @@ Action_Consequence_Desc :: struct {
 }
 
 Action_Desc :: struct($Id: typeid) {
-    name:               string,
-    id:                 Id, // model-specific distinct wrapper; encoded as its underlying u16
-    model:              Action_Model,
-    policy:             Action_Policy,
+    name:   string,
+    id:     Id, // model-specific distinct wrapper; encoded as its underlying u16
+    model:  Action_Model,
+    policy: Action_Policy,
     authority_decision: bool, // one receipt-only rule may coordinate several reliable entities
     arguments:          []Action_Argument_Desc,
     outcomes:           []Action_Outcome_Value_Desc,
@@ -448,11 +448,11 @@ command_begin :: proc(ctx: ^Command_Ctx, entity: Net_Id, cmd: Cmd_Id) {
 // immediately but the command is still sent: the client's copy may be stale
 // and only the host may say no.
 Command_Issue_Result :: struct {
-    sent:                 bool,
+    sent: bool,
     prediction_attempted: bool,
     prediction_applied:   bool,
-    reason:               Action_Reject_Reason,
-    seq:                  Intent_Seq,
+    reason: Action_Reject_Reason,
+    seq:    Intent_Seq,
 }
 
 // The complete low-level issue result used by generated wrappers. `sent=false`

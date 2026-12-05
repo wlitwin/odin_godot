@@ -206,14 +206,14 @@ Rpc :: struct {
 Class_Desc :: struct {
     // Human-readable Odin struct name, used for diagnostics and editor docs. It is
     // not an identity: two packages may legitimately declare the same struct name.
-    name:                   cstring,
+    name:        cstring,
     // Canonical authored-resource identity (`res://.../file.odin`). Generated
     // descriptors always provide it; hand-written/legacy descriptors fall back to name.
-    path:                   cstring,
+    path:        cstring,
     // Optional explicit `//gd:class` alias. Only this name enters Godot's global class
     // namespace; marker-less scripts remain fully attachable through `path`.
-    global_name:            cstring,
-    base:                   cstring,
+    global_name: cstring,
+    base:        cstring,
     // The script struct's Odin `typeid` (e.g. `typeid_of(Enemy)`), encoded as an OPAQUE
     // 64-bit token. It is used SOLELY inside the scripts dll to map a compile-time type `T`
     // back to its registered source identity for `rt.script_of(obj, T)`'s check (see
@@ -221,30 +221,30 @@ Class_Desc :: struct {
     // (typeids are not stable across the core/scripts dll boundary); it is only ever
     // compared within the one dll that registered it. Zero for a class that does not
     // participate in typed cross-script lookups.
-    id:                     u64,
-    size:                   uintptr,
-    align:                  uintptr,
-    lifecycle:              Lifecycle,
-    instance_layout:        u64, // full native/private layout, zero means unknown
-    owns_state:             b8, // private ownership must not be export-only migrated
-    exports:                [^]Export,
-    exports_count:          i32,
-    methods:                [^]Method,
-    methods_count:          i32,
-    signals:                [^]Signal,
-    signals_count:          i32,
-    connections:            [^]Connection,
-    connections_count:      i32,
-    onready:                [^]Onready,
-    onready_count:          i32,
+    id:          u64,
+    size:        uintptr,
+    align:       uintptr,
+    lifecycle:   Lifecycle,
+    instance_layout:   u64, // full native/private layout, zero means unknown
+    owns_state:        b8, // private ownership must not be export-only migrated
+    exports:           [^]Export,
+    exports_count:     i32,
+    methods:           [^]Method,
+    methods_count:     i32,
+    signals:           [^]Signal,
+    signals_count:     i32,
+    connections:       [^]Connection,
+    connections_count: i32,
+    onready:           [^]Onready,
+    onready_count:     i32,
     // `//gd:group a b` — groups the core joins on the node's READY (before onready /
     // connection wiring / the user's ready). Static cstrings, dll-lifetime.
-    groups:                 [^]cstring,
-    groups_count:           i32,
+    groups:            [^]cstring,
+    groups_count:      i32,
     // `@(gd_rpc)` method RPC configs — reported to the engine via `_get_rpc_config`.
-    rpcs:                   [^]Rpc,
-    rpcs_count:             i32,
-    tool:                   b8,
+    rpcs:       [^]Rpc,
+    rpcs_count: i32,
+    tool:       b8,
     // True when the script struct can retain code-generation-bound state: a typed
     // procedure value (including one nested in arrays, maps, unions, Event/Action-style
     // containers) or an opaque rawptr. The core only rebinds such live state when the
@@ -252,10 +252,10 @@ Class_Desc :: struct {
     generation_bound_state: b8,
     // `//gd:icon <res-path>` — custom class icon shown in the editor (Scene dock,
     // Create Node/Resource dialogs). Empty => no custom icon.
-    icon:                   cstring,
+    icon: cstring,
     // `///` doc comment above the script struct (class description for the editor doc panel,
     // via `_get_documentation`). nil/"" == none.
-    doc:                    cstring,
+    doc:  cstring,
 }
 
 // ----------------------------------------------------------------------------

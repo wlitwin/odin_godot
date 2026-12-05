@@ -12,13 +12,13 @@ import ck "godot:replay/provision/checkpoint"
 Error :: sql.Error
 
 Store :: struct {
-    connection:           sql.Store,
-    codec:                sc.Schema,
-    publication_codec:    sc.Schema,
-    buffer:               []u8,
-    allocator:            mem.Allocator,
-    ready:                bool,
-    error:                Error,
+    connection: sql.Store,
+    codec:      sc.Schema,
+    publication_codec: sc.Schema,
+    buffer:            []u8,
+    allocator:         mem.Allocator,
+    ready: bool,
+    error: Error,
     recovery_publication: ^ck.Publication, // scoped by the trusted restore adapter
     recovery_payload:     ^ck.Payload,
 }

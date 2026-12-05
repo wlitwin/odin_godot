@@ -311,13 +311,13 @@ Arg :: struct {
 }
 
 Method_Info :: struct {
-    proc_name:                       string, // the user's Odin proc
-    gd_name:                         string, // the name exposed to GDScript (namespaced for a composed block method)
-    args:                            [dynamic]Arg,
-    ret:                             Variant_Info, // .Nil kind => void
-    ret_type:                        string,
+    proc_name: string, // the user's Odin proc
+    gd_name:   string, // the name exposed to GDScript (namespaced for a composed block method)
+    args:      [dynamic]Arg,
+    ret:       Variant_Info, // .Nil kind => void
+    ret_type:  string,
     owned_return, return_refcounted: bool,
-    line:                            int, // 1-based source line of the proc decl (duplicate-name diagnostics)
+    line:      int, // 1-based source line of the proc decl (duplicate-name diagnostics)
     // Composed methods (the engine-facing counterpart of composed commands): a @(gd_method)/@(gd_rpc)
     // whose receiver is an embedded sub-struct is hoisted onto the entity's method table, routed
     // into &self.<path>. Mirrors Command_Info: nil path = a direct method (routes to `self`);
@@ -325,17 +325,17 @@ Method_Info :: struct {
     // the sub-proc's package. is_rpc/rpc/connect are captured for an indexed block method and
     // re-emitted with the namespaced gd_name at hoist (a direct method's rpc/connect go straight to
     // s.rpcs/s.connections in scan_bound_procs, so these stay zero there).
-    path:                            []string,
-    owner:                           bool,
-    pkg_alias:                       string,
-    pkg_path:                        string,
-    is_rpc:                          bool,
-    rpc:                             Rpc_Info,
-    connect:                         string, // @(gd_connect) signal on the block method, "" = none
+    path:      []string,
+    owner:     bool,
+    pkg_alias: string,
+    pkg_path:  string,
+    is_rpc:    bool,
+    rpc:       Rpc_Info,
+    connect:   string, // @(gd_connect) signal on the block method, "" = none
     // Left out of the script's method list (rt.Method.unlisted), so the editor's
     // method pickers do not offer it: a transport forward or a test probe, which the
     // framework and the test driver call by name.
-    unlisted:                        bool,
+    unlisted:  bool,
 }
 
 Lifecycle_Info :: struct {
@@ -404,42 +404,42 @@ Rpc_Info :: struct {
 // walk resolves the field recursively before generation; target-side size/alignment
 // assertions then pin that result in the consumer compiler.
 Replicate_Info :: struct {
-    tag_context:                                        Struct_Def,
+    tag_context: Struct_Def,
     codec_code, codec_name, codec_identity, blend_code: string,
-    codec_size:                                         int,
-    field:                                              string, // leaf field name (diagnostics/display)
-    loc:                                                Loc, // declaration site for recursive wire-ABI diagnostics
-    type_text:                                          string, // the field's declared type (subst-applied for block fields) —
-    type_dir:                                           string, // package context in which type_text resolves
-    type_imports:                                       map[string]string,
+    codec_size:   int,
+    field:        string, // leaf field name (diagnostics/display)
+    loc:          Loc, // declaration site for recursive wire-ABI diagnostics
+    type_text:    string, // the field's declared type (subst-applied for block fields) —
+    type_dir:     string, // package context in which type_text resolves
+    type_imports: map[string]string,
     // Access segments from the entity-struct root to this field, e.g. {"hp"} for a
     // top-level field, {"move","x"} for a field reached through a `using`/embedded
     // sub-struct. generate.odin turns this into the offset/size/POD expressions.
     // Always at least length 1.
-    path:                                               []string,
-    interp:                                             bool, // remote peers interpolate this field
-    owner:                                              bool, // part of the owner-authoritative unreliable stream
-    predict:                                            bool, // kit/sim lane: server-sim-authoritative, client-predicted + reconciled
-    lerp:                                               string, // knet.Lerp_Kind literal (".F32"/".F64"/".Quat"/".Custom"); "" = Snap
-    blend:                                              string, // `interp=NAME`: the author's knet.Blend_Proc, spliced verbatim
-    wire:                                               string, // knet.Wire_Kind literal (".F16"/".Custom"); "" = raw struct bytes
-    codec:                                              string, // `wire=NAME`: the author's knet.Wire_Codec, spliced verbatim
-    abi_kind:                                           string, // normalized representation; source aliases never enter the fingerprint
-    abi_size:                                           int, // recursively validated struct-side byte width
-    abi_align:                                          int, // canonical target-independent alignment (compile-time asserted)
-    wire_size:                                          int, // resolved packet width (raw/F16/custom)
-    slack:                                              string, // `slack=N`: per-field kit/sim reconcile tolerance, the numeric literal
+    path:         []string,
+    interp:       bool, // remote peers interpolate this field
+    owner:        bool, // part of the owner-authoritative unreliable stream
+    predict:      bool, // kit/sim lane: server-sim-authoritative, client-predicted + reconciled
+    lerp:         string, // knet.Lerp_Kind literal (".F32"/".F64"/".Quat"/".Custom"); "" = Snap
+    blend:        string, // `interp=NAME`: the author's knet.Blend_Proc, spliced verbatim
+    wire:         string, // knet.Wire_Kind literal (".F16"/".Custom"); "" = raw struct bytes
+    codec:        string, // `wire=NAME`: the author's knet.Wire_Codec, spliced verbatim
+    abi_kind:     string, // normalized representation; source aliases never enter the fingerprint
+    abi_size:     int, // recursively validated struct-side byte width
+    abi_align:    int, // canonical target-independent alignment (compile-time asserted)
+    wire_size:    int, // resolved packet width (raw/F16/custom)
+    slack:        string, // `slack=N`: per-field kit/sim reconcile tolerance, the numeric literal
     // spliced as f32 ("" = inherit the lane default). predict floats only.
-    glide:                                              string, // `glide=N`: per-field render-error half-life (seconds). predict+interp floats.
-    cut:                                                string, // `cut=N`: per-field snap threshold (world units). predict+interp floats.
+    glide:        string, // `glide=N`: per-field render-error half-life (seconds). predict+interp floats.
+    cut:          string, // `cut=N`: per-field snap threshold (world units). predict+interp floats.
     // The field's `<class>_<path>_edge` hook (resolve_edges): delta-lane
     // change presentation — the proc is the subscription, no tag. "" = none.
-    edge_path:                                          string,
-    edge_proc:                                          string,
-    edge_game:                                          string, // its optional leading game param type ("" = self-first)
+    edge_path:    string,
+    edge_proc:    string,
+    edge_game:    string, // its optional leading game param type ("" = self-first)
     // `position`: this declaration holds the node's position (Script.position).
     // Presentation only; it changes nothing on the wire.
-    position:                                           bool,
+    position:     bool,
 }
 
 // The declaration a lane tag marks `position` (`pos: [2]f32 `gd:"owner,position"``
@@ -474,12 +474,12 @@ Backup_Kind :: enum {
 }
 
 Backup_Info :: struct {
-    field:               string, // leaf name (diagnostics)
-    path:                []string, // access segments from the class root (nesting, like Replicate_Info)
-    kind:                Backup_Kind,
-    key:                 string, // Map: the key type text
-    elem:                string, // Map: the value type text; Dyn: the element type text
-    type_context:        Struct_Def,
+    field:        string, // leaf name (diagnostics)
+    path:         []string, // access segments from the class root (nesting, like Replicate_Info)
+    kind:         Backup_Kind,
+    key:          string, // Map: the key type text
+    elem:         string, // Map: the value type text; Dyn: the element type text
+    type_context: Struct_Def,
     key_name, elem_name: string, // stable labels, independent of generated import aliases
 }
 
@@ -517,15 +517,15 @@ Command_Config :: struct {
 // One @(gd_command[=POLICY]) proc — a host-authoritative action with a typed
 // access/prediction/argument policy shared by both execution models.
 Command_Info :: struct {
-    interaction:     Interaction_Info,
-    call_proc:       string, // optional generated bridge; proc_name retains declaration identity
-    proc_name:       string, // author proc (chest_open / gun_fire) — names the decode thunk (+ a direct command's wrapper)
-    loc:             Loc,
-    name:            string, // entity-level command name: a direct command's stripped name ("open"), or a
+    interaction:    Interaction_Info,
+    call_proc:      string, // optional generated bridge; proc_name retains declaration identity
+    proc_name:      string, // author proc (chest_open / gun_fire) — names the decode thunk (+ a direct command's wrapper)
+    loc:            Loc,
+    name:           string, // entity-level command name: a direct command's stripped name ("open"), or a
     // composed one's "<path>_<command>" ("gun_fire") — drives the index const + wrapper
-    policy_expr:     string, // generated knet.Action_Policy expression (default/preset/literal)
-    policy_access:   string, // canonical wire ABI value: owner / any-seat / authority
-    policy_predict:  bool, // canonical wire ABI value: optimistic vs authority-confirmed
+    policy_expr:    string, // generated knet.Action_Policy expression (default/preset/literal)
+    policy_access:  string, // canonical wire ABI value: owner / any-seat / authority
+    policy_predict: bool, // canonical wire ABI value: optimistic vs authority-confirmed
     policy_max_args: int, // resolved byte ceiling (0 never survives parsing; default = 4096)
     args:            [dynamic]Command_Arg,
     outcomes:        [dynamic]Command_Outcome, // in-process values returned after the applied bool
@@ -603,38 +603,38 @@ Entity_Scene_Tag :: struct {
 }
 
 Entity_Tag :: struct {
-    field:                                         string, // the scene field (offset_of target on the game struct)
-    target:                                        string, // resolved declaration name (wire/display identity)
-    type_expr, helper, pkg_alias, pkg_path:        string, // code identity in the owner's generated package
-    symbol:                                        ^Script,
-    binding:                                       ^Script,
-    binding_prefix:                                string,
-    type_id:                                       int, // the stable ksess.Entity_Type value
-    variant:                                       string, // parsed scene choice; Default when omitted
-    scenes:                                        [dynamic]Entity_Scene_Tag,
-    line:                                          int,
+    field:  string, // the scene field (offset_of target on the game struct)
+    target: string, // resolved declaration name (wire/display identity)
+    type_expr, helper, pkg_alias, pkg_path: string, // code identity in the owner's generated package
+    symbol:         ^Script,
+    binding:        ^Script,
+    binding_prefix: string,
+    type_id:        int, // the stable ksess.Entity_Type value
+    variant:        string, // parsed scene choice; Default when omitted
+    scenes:         [dynamic]Entity_Scene_Tag,
+    line:           int,
     // The tag's trailing entity tokens (not export specs): the kind's declared
     // knobs, emitted on its kboot.Entity_Kind row.
-    stream_hz:                                     int, // `stream_hz=N` — owner-stream rate, per type, every peer
-    avatar:                                        bool, // `avatar` — this kind is a seat's body (host takeover parks it)
+    stream_hz:      int, // `stream_hz=N` — owner-stream rate, per type, every peer
+    avatar:         bool, // `avatar` — this kind is a seat's body (host takeover parks it)
     // Resolved by resolve_entities (module-wide): the optional name-paired
     // typed hooks ("" = not declared).
-    spawned:                                       string, // <target_snake>_spawned — make time (fields unset; bookkeeping)
-    freed:                                         string, // <target_snake>_freed
-    born:                                          string, // <target_snake>_born — Ev_Spawned time (fields set; per-type setup),
+    spawned:        string, // <target_snake>_spawned — make time (fields unset; bookkeeping)
+    freed:          string, // <target_snake>_freed
+    born:           string, // <target_snake>_born — Ev_Spawned time (fields set; per-type setup),
     // dispatched typed from the generated <game>_events
     // The default flow's avatar procedures (avatar kinds only), called by the
     // generated `<game>_spawn_avatar` on the authority:
-    seated:                                        string, // <target_snake>_seated(game, self, seat) — spawn fields, before the send
-    variant_hook:                                  string, // <target_snake>_variant(game, seat) -> <Kind>_Variant — the scene, before creation
-    has_tick:                                      bool, // the target declares @(gd_tick) — the kinds row carries its Sim_Set
-    has_net_id:                                    bool, // pointer lifecycle helpers may address self.net_id
-    has_owner_stream:                              bool, // generate typed teleport only for session owner-stream kinds
-    gen_spawn:                                     bool, // emit the typed `<entity>_spawn` helper (hand-written name wins)
+    seated:         string, // <target_snake>_seated(game, self, seat) — spawn fields, before the send
+    variant_hook:   string, // <target_snake>_variant(game, seat) -> <Kind>_Variant — the scene, before creation
+    has_tick:       bool, // the target declares @(gd_tick) — the kinds row carries its Sim_Set
+    has_net_id:     bool, // pointer lifecycle helpers may address self.net_id
+    has_owner_stream: bool, // generate typed teleport only for session owner-stream kinds
+    gen_spawn:        bool, // emit the typed `<entity>_spawn` helper (hand-written name wins)
     // Which census accessors to emit (resolve_census): a hand-written proc
     // of the same name suppresses that one, keeping its meaning.
     gen_ref, gen_of, gen_owned, gen_mine, gen_all: bool,
-    gen_despawn, gen_teleport:                     bool,
+    gen_despawn, gen_teleport: bool,
 }
 
 // The class's @(gd_sample)/@(gd_step) procs — the procs the game writes for the lane (kit/sim).
@@ -660,14 +660,14 @@ Input_Class_Info :: struct {
     class_id:            int,
     type_name:           string,
     identity, wire_name: string,
-    imports:             map[string]string,
-    type_ctx:            Struct_Def,
-    sample:              string, // the @(gd_sample) proc filling it ("" = none: those entities coast)
-    validate:            string, // optional game predicate paired by @(gd_sample="validate[=PROC]")
-    constraints:         []Input_Field_Constraint, // generated @(gd_input) field sanitizer/checks
-    line:                int,
-    abi_size:            int,
-    abi_align:           int,
+    imports:     map[string]string,
+    type_ctx:    Struct_Def,
+    sample:      string, // the @(gd_sample) proc filling it ("" = none: those entities coast)
+    validate:    string, // optional game predicate paired by @(gd_sample="validate[=PROC]")
+    constraints: []Input_Field_Constraint, // generated @(gd_input) field sanitizer/checks
+    line:        int,
+    abi_size:    int,
+    abi_align:   int,
 }
 
 // One declarative rule from a field of an @(gd_input) struct. The generator
@@ -690,30 +690,30 @@ Input_Field_Constraint :: struct {
 // scriptgen generates the rawptr thunk and the `<snake>_sim_set` the game
 // hands to ksim.lane_track_set.
 Tick_Info :: struct {
-    proc_name:                              string,
-    input_type:                             string, // the input param's type text, spliced verbatim ("" = inputless)
+    proc_name:  string,
+    input_type: string, // the input param's type text, spliced verbatim ("" = inputless)
     input_identity, input_name, input_code: string,
-    input_imports:                          map[string]string,
-    input_context:                          Struct_Def,
-    input_class:                            int, // resolved module-wide (resolve_sim): the wire class its input rides
-    input_abi_size:                         int, // recursive canonical width (target-side asserted before emission)
-    input_abi_align:                        int,
-    wants_lane:                             bool, // trailing `lane: ^ksim.Lane` param — threaded by the thunk
-    line:                                   int,
-    contested:                              bool, // @(gd_tick="contested"): every peer predicts this entity
-    payload_count:                          int, // results = facts the tick learned (fired, dashed, landed) —
+    input_imports:   map[string]string,
+    input_context:   Struct_Def,
+    input_class:     int, // resolved module-wide (resolve_sim): the wire class its input rides
+    input_abi_size:  int, // recursive canonical width (target-side asserted before emission)
+    input_abi_align: int,
+    wants_lane:      bool, // trailing `lane: ^ksim.Lane` param — threaded by the thunk
+    line:            int,
+    contested:       bool, // @(gd_tick="contested"): every peer predicts this entity
+    payload_count:   int, // results = facts the tick learned (fired, dashed, landed) —
     // threaded to the name-paired hooks below
-    payload_types:                          [dynamic]string, // each fact's declared type text, in result order
-    then_path, fx_path:                     string,
-    then_proc:                              string, // `<proc>_then`: AUTHORITY-only consequence ("" = none)
-    then_game:                              string, // its optional leading game param type ("" = self-first shape)
-    fx_proc:                                string, // `<proc>_fx`: presentation ("" = none). Without `mine` it fires
+    payload_types:   [dynamic]string, // each fact's declared type text, in result order
+    then_path, fx_path: string,
+    then_proc:          string, // `<proc>_then`: AUTHORITY-only consequence ("" = none)
+    then_game:          string, // its optional leading game param type ("" = self-first shape)
+    fx_proc:            string, // `<proc>_fx`: presentation ("" = none). Without `mine` it fires
     // on the owning peer's live pass only; with it, on every screen.
-    fx_game:                                string,
-    fx_mine:                                bool, // the _fx declares `mine: bool` after self: every-screen
+    fx_game:            string,
+    fx_mine:            bool, // the _fx declares `mine: bool` after self: every-screen
     // presentation — event ticks broadcast the fact tuple (SIM_FACT),
     // watchers fire on the watch clock, the live pass fires inline
-    payload_wires:                          [dynamic]string, // wire suffix per fact (filled iff fx_mine — facts
+    payload_wires:      [dynamic]string, // wire suffix per fact (filled iff fx_mine — facts
     // cross the wire, so they must be wire primitives)
 }
 
@@ -725,9 +725,9 @@ Tick_Info :: struct {
 // never re-fires, and screens with no part stay silent. Resolved package-wide
 // onto the lane owner by resolve_net_events: sim events ride its watch clock.
 Event_Entity_Ref :: struct {
-    parameter:            string,
-    symbol:               ^Script,
-    binding:              ^Entity_Tag,
+    parameter: string,
+    symbol:    ^Script,
+    binding:   ^Entity_Tag,
     type_code, wire_name: string,
 }
 
@@ -774,134 +774,134 @@ Net_Event_Info :: struct {
 // recursively validated canonical raw payload is decoded for the handler; the
 // tag is the game's SES_APP tag byte.
 Message_Info :: struct {
-    type_context:               Struct_Def,
+    type_context: Struct_Def,
     payload_code, payload_name: string,
-    tag_value:                  int,
-    proc_name:                  string, // the author's handler proc (drives the route var + send wrappers)
-    name:                       string, // struct-prefix-stripped (the diagnostic / fingerprint name)
-    game:                       string, // the receiver struct — the class whose `_messages` proc registers it
-    payload_type:               string, // the `msg: T` type text — its layout folds into NET_FINGERPRINT
-    tag_ident:                  string, // the declared SES_APP tag constant, spliced verbatim (e.g. TAG_WHISPER)
-    line:                       int,
-    path:                       string,
-    abi_size:                   int,
-    abi_align:                  int,
+    tag_value:    int,
+    proc_name:    string, // the author's handler proc (drives the route var + send wrappers)
+    name:         string, // struct-prefix-stripped (the diagnostic / fingerprint name)
+    game:         string, // the receiver struct — the class whose `_messages` proc registers it
+    payload_type: string, // the `msg: T` type text — its layout folds into NET_FINGERPRINT
+    tag_ident:    string, // the declared SES_APP tag constant, spliced verbatim (e.g. TAG_WHISPER)
+    line:         int,
+    path:         string,
+    abi_size:     int,
+    abi_align:    int,
 }
 
 Script :: struct {
-    path:                                         string, // source file path (diagnostics)
-    resource_path:                                string, // canonical Godot identity (`res://...`), generated from project-relative path
-    code_imports:                                 map[string]string, // imports needed by generated materialized types
-    imports:                                      map[string]string, // declaring file imports (canonical wire-type resolution)
-    godot_alias:                                  string, // the file's `godot:godot` import alias ("" = not imported)
-    pkg:                                          string,
-    struct_name:                                  string,
-    class_name:                                   string, // optional explicit `//gd:class` global alias; "" means path-only
-    base:                                         string,
-    base_line:                                    int, // 1-based line of the `//gd:extends` marker (0 = none written; base was derived from the owner handle)
-    doc:                                          string, // `///` doc comment above the script struct (class description)
-    marked:                                       bool, // saw at least one valid `//gd:` marker (intent signal for diagnostics)
-    tool:                                         bool,
-    icon:                                         string, // `//gd:icon <res-path>` — custom class icon (""=none)
-    groups:                                       [dynamic]string, // `//gd:group a b` — joined on ready by the core
-    exports:                                      [dynamic]Export_Info,
-    replay_view:                                  Replay_View_Info,
-    onready_scripts:                              [dynamic]Onready_Script_Ref, // `^ScriptStruct` onready fields, validated module-wide (resolve_onready_scripts)
-    lifecycles:                                   [dynamic]Lifecycle_Info,
-    methods:                                      [dynamic]Method_Info,
-    signals:                                      [dynamic]Signal_Info,
-    connections:                                  [dynamic]Connection_Info,
-    rpcs:                                         [dynamic]Rpc_Info,
-    replicates:                                   [dynamic]Replicate_Info,
-    backups:                                      [dynamic]Backup_Info, // gd:"backup" host-local migration/save state
-    commands:                                     [dynamic]Command_Info,
-    entity_id:                                    int, // stable declared kind used to order ambiguous input names
-    entities:                                     [dynamic]Entity_Tag, // entity=Name:id scene fields (the kboot table)
-    net_id_type:                                  string, // type text of a `net_id` field ("" = none) — commands require knet.Net_Id
-    tick:                                         Tick_Info, // proc_name == "" = the class doesn't tick
-    block_ticks:                                  [dynamic]Hoisted_Tick, // embedded blocks' ticks, entity-tick-first order
-    samples:                                      [dynamic]Sim_Proc_Info, // @(gd_sample): the lane's device reads — one per input class
-    step:                                         Sim_Proc_Info, // @(gd_step): the everywhere world pass (live + resim)
-    step_auth:                                    Sim_Proc_Info, // @(gd_step="authority"): the host-only world pass
+    path:          string, // source file path (diagnostics)
+    resource_path: string, // canonical Godot identity (`res://...`), generated from project-relative path
+    code_imports:  map[string]string, // imports needed by generated materialized types
+    imports:       map[string]string, // declaring file imports (canonical wire-type resolution)
+    godot_alias:   string, // the file's `godot:godot` import alias ("" = not imported)
+    pkg:           string,
+    struct_name:   string,
+    class_name:    string, // optional explicit `//gd:class` global alias; "" means path-only
+    base:          string,
+    base_line:     int, // 1-based line of the `//gd:extends` marker (0 = none written; base was derived from the owner handle)
+    doc:           string, // `///` doc comment above the script struct (class description)
+    marked:        bool, // saw at least one valid `//gd:` marker (intent signal for diagnostics)
+    tool:          bool,
+    icon:          string, // `//gd:icon <res-path>` — custom class icon (""=none)
+    groups:        [dynamic]string, // `//gd:group a b` — joined on ready by the core
+    exports:       [dynamic]Export_Info,
+    replay_view:   Replay_View_Info,
+    onready_scripts: [dynamic]Onready_Script_Ref, // `^ScriptStruct` onready fields, validated module-wide (resolve_onready_scripts)
+    lifecycles:      [dynamic]Lifecycle_Info,
+    methods:         [dynamic]Method_Info,
+    signals:         [dynamic]Signal_Info,
+    connections:     [dynamic]Connection_Info,
+    rpcs:            [dynamic]Rpc_Info,
+    replicates:      [dynamic]Replicate_Info,
+    backups:         [dynamic]Backup_Info, // gd:"backup" host-local migration/save state
+    commands:        [dynamic]Command_Info,
+    entity_id:       int, // stable declared kind used to order ambiguous input names
+    entities:        [dynamic]Entity_Tag, // entity=Name:id scene fields (the kboot table)
+    net_id_type:     string, // type text of a `net_id` field ("" = none) — commands require knet.Net_Id
+    tick:            Tick_Info, // proc_name == "" = the class doesn't tick
+    block_ticks:     [dynamic]Hoisted_Tick, // embedded blocks' ticks, entity-tick-first order
+    samples:         [dynamic]Sim_Proc_Info, // @(gd_sample): the lane's device reads — one per input class
+    step:            Sim_Proc_Info, // @(gd_step): the everywhere world pass (live + resim)
+    step_auth:       Sim_Proc_Info, // @(gd_step="authority"): the host-only world pass
     // The authority pass is BOOT-routed (resolve_sim): a tickless package has no
     // lane, so `<snake>_step(self, ticks)` is generated instead of lane wiring —
     // the coop game's fixed step, role-gated, with the same-frame edge pass inside.
-    step_boot:                                    bool,
-    input_classes:                                [dynamic]Input_Class_Info, // resolved package-wide (resolve_sim), on the lane owner: every input class, sorted by id (0 = primary)
-    facts:                                        [dynamic]Fact_Info, // sim-routed @(gd_event) declarations — announce procedures + decode thunks + the fact table ride the lane owner's gen file
-    net_events:                                   [dynamic]Net_Event_Info, // cooperative @(gd_event) declarations — generated event table, decode thunks, and ^Boot announce procedures
-    messages:                                     [dynamic]Message_Info, // declared typed app-messages (@(gd_message)) — route storage + a `_messages` registration proc + send procedures ride this class's gen file
-    boot_field:                                   string, // the kboot.Boot field's name ("" = none) — generates the standard transport forwards
-    boot_fields:                                  int, // direct Boot fields (the net facade needs exactly one)
-    session_field:                                string, // the direct ksess.Session field, when unique
-    session_fields:                               int,
-    comms_field:                                  string, // the direct kcomms.Comms field, when unique
-    comms_fields:                                 int,
-    lane_field:                                   string, // the direct ksim.Lane field, when unique
-    lane_fields:                                  int,
+    step_boot:       bool,
+    input_classes:   [dynamic]Input_Class_Info, // resolved package-wide (resolve_sim), on the lane owner: every input class, sorted by id (0 = primary)
+    facts:           [dynamic]Fact_Info, // sim-routed @(gd_event) declarations — announce procedures + decode thunks + the fact table ride the lane owner's gen file
+    net_events:      [dynamic]Net_Event_Info, // cooperative @(gd_event) declarations — generated event table, decode thunks, and ^Boot announce procedures
+    messages:        [dynamic]Message_Info, // declared typed app-messages (@(gd_message)) — route storage + a `_messages` registration proc + send procedures ride this class's gen file
+    boot_field:      string, // the kboot.Boot field's name ("" = none) — generates the standard transport forwards
+    boot_fields:     int, // direct Boot fields (the net facade needs exactly one)
+    session_field:   string, // the direct ksess.Session field, when unique
+    session_fields:  int,
+    comms_field:     string, // the direct kcomms.Comms field, when unique
+    comms_fields:    int,
+    lane_field:      string, // the direct ksim.Lane field, when unique
+    lane_fields:     int,
     // The Inspector's Session group: a direct kboot.Settings field, which the
     // generated attach reads through kboot.settings_merge when there is one.
-    settings_field:                               string,
-    settings_fields:                              int,
-    settings_loc:                                 Loc, // the last one declared (diagnostics)
+    settings_field:  string,
+    settings_fields: int,
+    settings_loc:    Loc, // the last one declared (diagnostics)
     // The session's lifecycle signals: a direct kboot.Session_Signals field,
     // which the generated pump emits through kboot.boot_emit_signals.
-    signals_field:                                string,
-    signals_fields:                               int,
-    signals_loc:                                  Loc, // the last one declared (diagnostics)
+    signals_field:   string,
+    signals_fields:  int,
+    signals_loc:     Loc, // the last one declared (diagnostics)
     // A conventional Boot + Session + Comms game class gets the three generated
     // lifecycle procedures. A lane owner additionally needs one direct Lane. Each
     // bool yields independently to a hand-written proc of the same name.
-    kit_stack:                                    bool, // owns the recognized standard field arrangement
-    kit_cleanup_manual:                           bool,
-    net_attach:                                   bool,
-    net_pump:                                     bool,
-    net_frame:                                    bool,
-    net_detach:                                   bool,
-    std_forwards:                                 [dynamic]string, // which standard forwards were synthesized (bodies emitted by generate)
-    probes:                                       [dynamic]Probe_Info, // generated test probes (resolve_probes; bodies emitted by generate)
-    event_hooks:                                  [dynamic]Event_Hook, // session-event hooks (resolve_session_events) — the generated `<snake>_events` dispatch
-    embodied:                                     string, // `<snake>_embodied(self, id)` — MY avatar-kind entity was born (resolve_entities; needs an `avatar` kind)
+    kit_stack:       bool, // owns the recognized standard field arrangement
+    kit_cleanup_manual: bool,
+    net_attach:         bool,
+    net_pump:           bool,
+    net_frame:          bool,
+    net_detach:         bool,
+    std_forwards:       [dynamic]string, // which standard forwards were synthesized (bodies emitted by generate)
+    probes:          [dynamic]Probe_Info, // generated test probes (resolve_probes; bodies emitted by generate)
+    event_hooks:     [dynamic]Event_Hook, // session-event hooks (resolve_session_events) — the generated `<snake>_events` dispatch
+    embodied:        string, // `<snake>_embodied(self, id)` — MY avatar-kind entity was born (resolve_entities; needs an `avatar` kind)
 
     // The default session flow (resolve_default_flow, standard stacks only).
     // flow_<handler> = scriptgen generates `<snake>_on_<handler>`; the *_call
     // fields name the proc the generated code calls, generated or written.
-    flow_host:                                    bool,
-    flow_join:                                    bool,
-    flow_start:                                   bool,
-    flow_chat:                                    bool,
-    flow_role:                                    bool, // the generated attach starts the `role` launch setting
-    flow_host_call:                               string,
-    flow_join_call:                               string,
-    flow_start_call:                              string,
-    flow_spawn:                                   bool, // generate `<snake>_spawn_avatar` for entities[flow_avatar]
-    flow_avatar:                                  int,
-    flow_spawn_call:                              string, // the spawn proc the defaults call ("" = none: no avatar kind)
-    flow_late_join:                               bool, // the generated `_<snake>_std_player_joined_then`
-    flow_roster:                                  bool, // the generated `roster` method (kboot.boot_roster)
+    flow_host:       bool,
+    flow_join:       bool,
+    flow_start:      bool,
+    flow_chat:       bool,
+    flow_role:       bool, // the generated attach starts the `role` launch setting
+    flow_host_call:  string,
+    flow_join_call:  string,
+    flow_start_call: string,
+    flow_spawn:      bool, // generate `<snake>_spawn_avatar` for entities[flow_avatar]
+    flow_avatar:     int,
+    flow_spawn_call: string, // the spawn proc the defaults call ("" = none: no avatar kind)
+    flow_late_join:  bool, // the generated `_<snake>_std_player_joined_then`
+    flow_roster:     bool, // the generated `roster` method (kboot.boot_roster)
     // `onready=PATH,spawn_points`: where the generated avatar spawn places each
     // avatar (validated by resolve_default_flow).
-    spawn_points:                                 Spawn_Points,
+    spawn_points:    Spawn_Points,
     // `gd:"…,position"`: the field linked to this script's node position.
-    position:                                     Position_Link,
+    position:        Position_Link,
 
     // Migration hooks (resolve_migration): the four name-paired
     // host-migration hooks — kboot.boot_migration's generated hook table. "" =
     // undeclared; any declared = the table + the events-tail drain are emitted.
-    succ_backup:                                  string, // `<snake>_backup(self, w)` — host: the saved-state blob
-    succ_took_over:                               string, // `<snake>_took_over(self, r)` — new host: read blob + repair
-    succ_wiped:                                   string, // `<snake>_wiped(self)` — non-entity pools, post-wipe
-    succ_migrating:                               string, // `<snake>_migrating(self, step, target, try)` — the status text
+    succ_backup:     string, // `<snake>_backup(self, w)` — host: the saved-state blob
+    succ_took_over:  string, // `<snake>_took_over(self, r)` — new host: read blob + repair
+    succ_wiped:      string, // `<snake>_wiped(self)` — non-entity pools, post-wipe
+    succ_migrating:  string, // `<snake>_migrating(self, step, target, try)` — the status text
 
     // `gd:"profile=Type"` on the ksess.Session field: the session-profile
     // row type — folded into NET_FINGERPRINT, installed in the ready thunk.
-    profile_context:                              Struct_Def,
+    profile_context: Struct_Def,
     profile_code, profile_name, profile_identity: string,
-    profile_type:                                 string, // the row struct's name ("" = none declared)
-    profile_ses:                                  string, // the Session field the install targets
-    profile_abi_size:                             int,
-    profile_abi_align:                            int,
-    kit_bridges, kit_input_bridge:                bool,
+    profile_type:      string, // the row struct's name ("" = none declared)
+    profile_ses:       string, // the Session field the install targets
+    profile_abi_size:  int,
+    profile_abi_align: int,
+    kit_bridges, kit_input_bridge: bool,
 }
 
 // A SCRIPT-RESOLVING onready field (`hud: ^hud `gd:"onready=Path"``): the pointee names

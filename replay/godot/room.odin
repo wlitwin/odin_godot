@@ -33,85 +33,85 @@ Room_Phase :: enum {
 
 Room_Recovery :: struct {
     from_epoch, to_epoch, checkpoint_tick, previous_confirmed, known_lost_ticks: u64,
-    interruption_ms, archive_bytes:                                              u64,
-    install_us:                                                                  u64, // elapsed wall time of the successful authority-runtime replacement
-    ready:                                                                       bool,
-    from_publication:                                                            bool,
-    service_known_tick:                                                          u64,
+    interruption_ms, archive_bytes: u64,
+    install_us:       u64, // elapsed wall time of the successful authority-runtime replacement
+    ready:            bool,
+    from_publication: bool,
+    service_known_tick: u64,
 }
 
 Room_Options :: struct {
-    identity:                     auth.Identity,
-    key:                          auth.Key,
-    room:                         u64,
-    coordinator:                  string,
-    control_port:                 u16,
-    control_backend:              Room_Control,
-    control_tls:                  gd.Tls_Options, // optional verified native CA; retained while Room is open
-    bootstrap:                    bool,
-    provisioned_incarnation:      bool, // true only when a trusted provider already assigned this process identity
-    registration_endpoint:        auth.Endpoint, // empty retains the provisioned endpoint
-    successor:                    auth.Identity,
-    successor_in_seat:            Maybe(r.Seat), // optional: the seat the successor must play; nil resolves by authenticated identity
-    automatic_successor:          bool, // select a connected trusted member from the authenticated roster
-    session:                      Session_Options,
-    preparation_user:             rawptr,
-    preparation_ready:            proc(user: rawptr, point: auth.Point, bytes: []u8) -> bool,
+    identity:     auth.Identity,
+    key:          auth.Key,
+    room:         u64,
+    coordinator:  string,
+    control_port: u16,
+    control_backend: Room_Control,
+    control_tls:     gd.Tls_Options, // optional verified native CA; retained while Room is open
+    bootstrap:       bool,
+    provisioned_incarnation: bool, // true only when a trusted provider already assigned this process identity
+    registration_endpoint:   auth.Endpoint, // empty retains the provisioned endpoint
+    successor:           auth.Identity,
+    successor_in_seat:   Maybe(r.Seat), // optional: the seat the successor must play; nil resolves by authenticated identity
+    automatic_successor: bool, // select a connected trusted member from the authenticated roster
+    session:           Session_Options,
+    preparation_user:  rawptr,
+    preparation_ready: proc(user: rawptr, point: auth.Point, bytes: []u8) -> bool,
     checkpoint_interval_ms:       u64, // zero disables automatic durable publication
     checkpoint_local_development: bool, // explicit literal-loopback WS opt-in
     restore_published:            bool, // fresh Room may recover a durable world after authority expires
     checkpoint_assets:            ck.Asset_Policy,
-    checkpoint_cache:             ^a.Cache, // borrowed; must outlive Room
+    checkpoint_cache: ^a.Cache, // borrowed; must outlive Room
 }
 
 // Coordinator-driven lifecycle. It owns the control connection, lease, prepared
 // archives and gameplay Session. Its model stays identical across role changes.
 Room :: struct($S, $C, $A, $E: typeid, $N: int) {
-    allocator:                                 mem.Allocator,
-    ready:                                     bool,
-    registered:                                bool,
-    removed:                                   bool,
-    removal:                                   Room_Removal,
-    members:                                   [auth.MAX_MEMBERS]auth.Member,
-    last_roster:                               u64,
-    backup_observation:                        Room_Backup_Observation,
-    last_command:                              auth.Verb,
-    last_result:                               auth.Error,
-    claim_rejections, busy_claims:             u64,
-    options:                                   Room_Options,
-    phase:                                     Room_Phase,
-    error:                                     net.Error,
-    control_error:                             auth.Error,
-    clock:                                     auth.Clock_Source,
-    browser_clock:                             Browser_Lease_Clock,
-    rtc_authorization:                         transportgd.Rtc_Grant_Auth,
-    lease:                                     auth.Lease,
-    rpc:                                       auth.Rpc_Client,
-    control:                                   transportgd.Enet,
-    control_websocket:                         transportgd.Websocket,
-    control_wire:                              tr.Transport,
-    model:                                     net.Model(S, C, A, E, N),
-    initial:                                   r.Frame(S),
-    session:                                   Session(S, C, A, E, N),
-    prepared, candidate:                       auth.Prepared,
-    retired:                                   auth.Retirement,
+    allocator:   mem.Allocator,
+    ready:       bool,
+    registered:  bool,
+    removed:     bool,
+    removal:     Room_Removal,
+    members:     [auth.MAX_MEMBERS]auth.Member,
+    last_roster: u64,
+    backup_observation: Room_Backup_Observation,
+    last_command:       auth.Verb,
+    last_result:        auth.Error,
+    claim_rejections, busy_claims: u64,
+    options:       Room_Options,
+    phase:         Room_Phase,
+    error:         net.Error,
+    control_error: auth.Error,
+    clock:         auth.Clock_Source,
+    browser_clock: Browser_Lease_Clock,
+    rtc_authorization: transportgd.Rtc_Grant_Auth,
+    lease:   auth.Lease,
+    rpc:     auth.Rpc_Client,
+    control: transportgd.Enet,
+    control_websocket: transportgd.Websocket,
+    control_wire:      tr.Transport,
+    model:   net.Model(S, C, A, E, N),
+    initial: r.Frame(S),
+    session: Session(S, C, A, E, N),
+    prepared, candidate: auth.Prepared,
+    retired: auth.Retirement,
     last_control, last_reconnect, frozen_tick: u64,
-    last_game_reconnect:                       u64,
-    active_epoch, migrations:                  u64,
-    interruption_start:                        u64,
-    recovery:                                  Room_Recovery,
-    handoff_requested:                         bool,
-    control_paused:                            bool, // explicit fault/embedding control; gameplay leases still expire normally
-    save:                                      Room_Save,
-    restore:                                   Room_Restore,
-    checkpoint_codec:                          net.Checkpoint_Codec,
-    ownership:                                 Room_Ownership,
-    retained:                                  r.Owner_Retains,
-    aliases:                                   [2]r.Owned_Context,
-    initial_complete:                          r.Complete_Checkpoint(S, net.Net_Event(E)),
+    last_game_reconnect:      u64,
+    active_epoch, migrations: u64,
+    interruption_start:       u64,
+    recovery:          Room_Recovery,
+    handoff_requested: bool,
+    control_paused:    bool, // explicit fault/embedding control; gameplay leases still expire normally
+    save:    Room_Save,
+    restore: Room_Restore,
+    checkpoint_codec: net.Checkpoint_Codec,
+    ownership:        Room_Ownership,
+    retained:         r.Owner_Retains,
+    aliases:          [2]r.Owned_Context,
+    initial_complete: r.Complete_Checkpoint(S, net.Net_Event(E)),
     complete_initial, codec_retained, cleanup: bool,
-    rpc_meter:                                 ^meter.Context,
-    rpc_allocator:                             mem.Allocator,
+    rpc_meter:     ^meter.Context,
+    rpc_allocator: mem.Allocator,
 }
 
 room_open :: proc(

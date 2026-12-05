@@ -141,7 +141,7 @@ receipt_request_after_wire_fact_overflow_survives_the_actual_resync_path :: proc
     body, packet: [8192]u8
     header := struct {
         generation, serial, tick: u64,
-        count:                    u16,
+        count: u16,
     }{fact.generation, fact.serial, fact.tick, fact.count}
     header_schema: schema.Schema
     testing.expect_value(t, schema.init(&header_schema, type_of(header)).error, schema.Error.None)

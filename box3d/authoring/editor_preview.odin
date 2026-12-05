@@ -21,24 +21,24 @@ Editor_Preview_Shape :: struct {
 
 Editor_Preview_Request :: struct {
     version, max_lines: u32,
-    items:              []Editor_Preview_Shape,
+    items: []Editor_Preview_Shape,
 }
 
 Editor_Preview_Item :: struct {
-    index:                  int,
-    available:              bool,
+    index:     int,
+    available: bool,
     start, count, required: u32,
     error, field:           string,
 }
 
 Editor_Preview_Result :: struct {
-    version:                         u32,
-    scope:                           string,
+    version: u32,
+    scope:   string,
     ok, complete, capacity_exceeded: bool,
-    omitted_items:                   int,
-    error:                           string,
-    items:                           []Editor_Preview_Item,
-    lines:                           []d.Line,
+    omitted_items: int,
+    error:         string,
+    items:         []Editor_Preview_Item,
+    lines:         []d.Line,
 }
 
 @(private)

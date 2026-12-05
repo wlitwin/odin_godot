@@ -90,22 +90,22 @@ physics_presentation_status :: proc(session: ^Session($S, $C, $A, $E, $N)) -> (b
 
     client := &session.client
     result := bp.Status {
-        epoch                        = client.cfg.epoch,
-        head                         = client.timeline.head,
-        confirmed                    = client.timeline.confirmed,
+        epoch     = client.cfg.epoch,
+        head      = client.timeline.head,
+        confirmed = client.timeline.confirmed,
         accepted_frontier            = client.facts_contiguous,
         accepted_frontier_available  = client.has_world,
         predicted_frontier           = client.timeline.head,
         predicted_frontier_available = client.has_world,
-        ready                        = client.phase == .Running,
-        hold                         = client.phase !=
+        ready      = client.phase == .Running,
+        hold       = client.phase !=
             .Running || client.timeline.head - client.timeline.confirmed >= u64(client.cfg.max_prediction),
-        resync                       = client.phase == .Resyncing,
-        error_code                   = i32(client.rejection),
-        timing_available             = client.profile_metrics[net.Profile_Metric.Advance].samples !=
+        resync     = client.phase == .Resyncing,
+        error_code = i32(client.rejection),
+        timing_available = client.profile_metrics[net.Profile_Metric.Advance].samples !=
             0 || client.profile_metrics[net.Profile_Metric.Replay].samples != 0,
-        normal_peak_ns               = client.profile_metrics[net.Profile_Metric.Advance].max_us * 1000,
-        repair_peak_ns               = client.profile_metrics[net.Profile_Metric.Replay].max_us * 1000,
+        normal_peak_ns   = client.profile_metrics[net.Profile_Metric.Advance].max_us * 1000,
+        repair_peak_ns   = client.profile_metrics[net.Profile_Metric.Replay].max_us * 1000,
     }
 
     if client.physics != nil {

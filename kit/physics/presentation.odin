@@ -80,20 +80,20 @@ presentation_status :: proc(
     work: k.World_Work_Stats,
 ) -> bp.Status {
     result := bp.Status {
-        epoch                        = epoch,
-        head                         = head,
-        confirmed                    = confirmed,
+        epoch     = epoch,
+        head      = head,
+        confirmed = confirmed,
         predicted_frontier           = head,
         predicted_frontier_available = epoch != 0,
-        ready                        = epoch != 0 && !network.needs_resync,
-        hold                         = network.needs_resync,
-        resync                       = network.needs_resync,
-        error_code                   = i32(network.error),
-        timing_available             = epoch != 0,
-        normal_ns                    = work.normal_latest_ns,
-        repair_ns                    = work.correction_latest_ns,
-        normal_peak_ns               = work.normal_peak_ns,
-        repair_peak_ns               = work.correction_peak_ns,
+        ready      = epoch != 0 && !network.needs_resync,
+        hold       = network.needs_resync,
+        resync     = network.needs_resync,
+        error_code = i32(network.error),
+        timing_available = epoch != 0,
+        normal_ns        = work.normal_latest_ns,
+        repair_ns        = work.correction_latest_ns,
+        normal_peak_ns   = work.normal_peak_ns,
+        repair_peak_ns   = work.correction_peak_ns,
     }
 
     if network.error != .Unsupported {

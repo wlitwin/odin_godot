@@ -38,17 +38,17 @@ View_Pool_Entry :: struct($Value, $Rig: typeid) {
 // One simulation pool per view owner. Value must be detached/value-safe; Rig may
 // borrow Godot child nodes and own presentation resources through detach.
 View_Pool2 :: struct($Entity, $Value, $Rig: typeid) {
-    nodes:                  Nodes2,
-    binding:                View_Binding(Value, Rig),
-    entries:                []View_Pool_Entry(Value, Rig),
-    instances:              []Instance2,
-    index, desired:         v.Key_Index,
-    free_slots:             []int,
-    scope:                  v.View_Scope,
-    scoped:                 bool,
+    nodes:          Nodes2,
+    binding:        View_Binding(Value, Rig),
+    entries:        []View_Pool_Entry(Value, Rig),
+    instances:      []Instance2,
+    index, desired: v.Key_Index,
+    free_slots:     []int,
+    scope:          v.View_Scope,
+    scoped:         bool,
     paints, skipped_paints: u64,
-    problem:                d.Report,
-    allocator:              mem.Allocator,
+    problem:   d.Report,
+    allocator: mem.Allocator,
 }
 
 // Pass a binding when the scene has children or a script to update. Without

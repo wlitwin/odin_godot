@@ -60,7 +60,7 @@ slice_impairment_parse :: proc(self: ^ReplayBox3d) -> bool {
         jitter_ms           = values[1],
         loss_permyriad      = values[2] * 100,
         duplicate_permyriad = values[3] * 100,
-        reorder             = values[4] == 1,
+        reorder = values[4] == 1,
     }
     return true
 }

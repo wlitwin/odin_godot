@@ -10,12 +10,12 @@ Name_Profile_Phase :: enum {
 }
 
 Name_Profile :: struct {
-    value:                  lb.Name,
-    phase:                  Name_Profile_Phase,
+    value: lb.Name,
+    phase: Name_Profile_Phase,
     enabled, failed, dirty: bool,
     path, namespace:        string,
-    op:                     Browser_Store_Op,
-    revision:               u64,
+    op:       Browser_Store_Op,
+    revision: u64,
 }
 
 name_profile_open :: proc(p: ^Name_Profile, path, namespace: string, enabled: bool, initial: lb.Name) -> bool {

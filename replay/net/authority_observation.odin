@@ -32,8 +32,8 @@ authority_observation_valid :: proc(
     observation: Authority_Observation,
     seats: int,
 ) -> bool {
-    return(
+    return (
         authority_policy_valid(policy) &&
-        (observation.known ? policy.id != 0 && int(observation.seat) <= seats : observation.seat == 0) \
+        (observation.known ? policy.id != 0 && int(observation.seat) <= seats : observation.seat == 0)
     )
 }

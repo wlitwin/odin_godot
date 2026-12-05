@@ -15,9 +15,9 @@ Enrollment_Backing :: struct {
 }
 
 Enrollment_Profile :: struct {
-    value:          p.Enrollment_Journal,
-    backing:        Enrollment_Backing,
-    op:             storagegd.Browser_Store_Op,
+    value:   p.Enrollment_Journal,
+    backing: Enrollment_Backing,
+    op:      storagegd.Browser_Store_Op,
     namespace, key: string,
 }
 

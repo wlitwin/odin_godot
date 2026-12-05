@@ -25,27 +25,27 @@ import "godot:play"
 import rt "godot:runtime"
 
 Spawner :: struct {
-    owner:             gd.Node2d,
-    enemy_scene:       gd.Packed_Scene `gd:"export"`,
-    boss_scene:        gd.Packed_Scene `gd:"export"`,
+    owner:       gd.Node2d,
+    enemy_scene: gd.Packed_Scene `gd:"export"`,
+    boss_scene:  gd.Packed_Scene `gd:"export"`,
     waves_before_boss: int `gd:"export,range=1:10:1"`,
     wave_size:         int `gd:"export,range=1:12:1"`,
     wave_interval:     f32 `gd:"export,range=1:20:0.5"`,
 
     // The GameState autoload, auto-wired ONCE at READY (absolute onready path).
-    gs:                gd.Object `gd:"onready=/root/GameState"`,
-    wave:              int,
-    wave_cd:           f32, // play.every accumulator (counts UP toward wave_interval)
-    boss:              gd.Object, // nil until spawned
-    boss_spawned:      bool,
-    fast:              bool,
-    first_kill:        bool, // one-shot console sentinel (web smoke test)
-    rng:               u64,
+    gs:           gd.Object `gd:"onready=/root/GameState"`,
+    wave:         int,
+    wave_cd:      f32, // play.every accumulator (counts UP toward wave_interval)
+    boss:         gd.Object, // nil until spawned
+    boss_spawned: bool,
+    fast:         bool,
+    first_kill:   bool, // one-shot console sentinel (web smoke test)
+    rng:          u64,
 
     // Pure-Odin observer: enemies subscribe at spawn (enemy.odin), the powerups module
     // triggers slow_all_enemies with ONE engine call, and the fan-out is direct typed
     // calls — no per-enemy Variant boxing. Same-module only (docs/events.md).
-    slow_changed:      events.Event(f64),
+    slow_changed: events.Event(f64),
 }
 
 spawner_ready :: proc(self: ^Spawner) {

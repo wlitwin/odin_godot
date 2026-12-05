@@ -7,14 +7,14 @@ import "core:mem"
 
 Log :: struct {
     instances_created, instances_freed, contexts_created, contexts_freed: u64,
-    context_retains, context_releases:                                    u64,
+    context_retains, context_releases: u64,
 }
 
 Context :: struct {
-    log:                 ^Log,
-    references:          u32,
-    backing:             mem.Allocator,
-    tracker:             mem.Tracking_Allocator,
+    log:        ^Log,
+    references: u32,
+    backing:    mem.Allocator,
+    tracker:    mem.Tracking_Allocator,
     immutable_parameter: u64,
 }
 

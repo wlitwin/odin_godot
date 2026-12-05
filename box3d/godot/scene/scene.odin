@@ -74,8 +74,8 @@ describe :: proc(d: Diagnostic) -> string {
     case .Build:
         return fmt.tprintf("Cannot create physics: %v at %s (%v)", d.bake.error, d.bake.field, d.bake.native_status)
     case .Binding:
-        return(
-            "Physics presentation changed: keep bound body nodes in their captured World and body hierarchy, with finite rigid transforms." \
+        return (
+            "Physics presentation changed: keep bound body nodes in their captured World and body hierarchy, with finite rigid transforms."
         )
     case .Timing:
         return fmt.tprintf(

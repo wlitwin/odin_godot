@@ -451,10 +451,10 @@ drain :: proc(s: ^ksess.Session) -> [dynamic]ksess.Event {
 }
 
 Cave :: struct {
-    host, alice, bob:  Peer_Box,
-    boxes:             []^Peer_Box,
+    host, alice, bob: Peer_Box,
+    boxes:            []^Peer_Box,
     chest_id, door_id: knet.Net_Id,
-    now:               f64,
+    now: f64,
 }
 
 // Host + two seated clients + a placed world: chest at (0,0) with 30 gems in

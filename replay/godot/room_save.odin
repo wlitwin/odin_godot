@@ -15,15 +15,15 @@ Room_Save_Phase :: enum u8 {
 }
 
 Room_Save :: struct {
-    phase:                                     Room_Save_Phase,
-    error:                                     ck.Error,
-    publication:                               ck.Publication, // last authenticated durable publication observed
+    phase:       Room_Save_Phase,
+    error:       ck.Error,
+    publication: ck.Publication, // last authenticated durable publication observed
     serial, attempts, completed, last_started: u64,
-    uncertain:                                 bool, // an interrupted upload may already have committed
-    status_checked:                            bool,
-    capture_after:                             u64,
-    client:                                    ck.Client,
-    prepared:                                  auth.Prepared,
+    uncertain:      bool, // an interrupted upload may already have committed
+    status_checked: bool,
+    capture_after:  u64,
+    client:         ck.Client,
+    prepared:       auth.Prepared,
 }
 
 @(private)
@@ -45,7 +45,7 @@ room_save_interrupt :: proc(s: ^Room_Save) {
 
 @(private)
 room_save_allowed :: proc(room: ^Room($S, $C, $A, $E, $N)) -> bool {
-    return(
+    return (
         room.ready &&
         room.registered &&
         room.phase == .Hosting &&
@@ -56,7 +56,7 @@ room_save_allowed :: proc(room: ^Room($S, $C, $A, $E, $N)) -> bool {
         room.session.authority &&
         provision_url_valid(room.options.coordinator, room.options.checkpoint_local_development) &&
         room.session.server.initialized &&
-        auth.lease_live(&room.lease, room.session.server.cfg.epoch) \
+        auth.lease_live(&room.lease, room.session.server.cfg.epoch)
     )
 }
 

@@ -27,21 +27,21 @@ Browser_Save_Error :: enum {
 // Local, self-contained authority archives. Room/permit or custom-policy recovery
 // and external asset dependencies require their own approved application flow.
 Browser_Checkpoint :: struct($S, $C, $A, $E: typeid, $N: int) {
-    phase:                                            Browser_Save_Phase,
-    error:                                            Browser_Save_Error,
-    store_error:                                      storagegd.Browser_Store_Error,
-    network_error:                                    net.Error,
-    op:                                               storagegd.Browser_Store_Op,
-    namespace, key:                                   string,
-    allocator:                                        mem.Allocator,
-    model:                                            net.Model(S, C, A, E, N),
-    content:                                          u64,
-    token:                                            net.Token,
-    checkpoint, writing:                              net.Checkpoint(S, C, A, N),
-    has_checkpoint:                                   bool,
+    phase:         Browser_Save_Phase,
+    error:         Browser_Save_Error,
+    store_error:   storagegd.Browser_Store_Error,
+    network_error: net.Error,
+    op:            storagegd.Browser_Store_Op,
+    namespace, key: string,
+    allocator:      mem.Allocator,
+    model:          net.Model(S, C, A, E, N),
+    content:        u64,
+    token:          net.Token,
+    checkpoint, writing: net.Checkpoint(S, C, A, N),
+    has_checkpoint:      bool,
     revision, receipt_serial, saved_tick, saved_hash: u64,
-    last_success:                                     bool,
-    frame_codec:                                      sc.Schema,
+    last_success: bool,
+    frame_codec:  sc.Schema,
 }
 
 browser_checkpoint_open :: proc(

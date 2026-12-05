@@ -10,7 +10,7 @@ import f "../fixture"
 
 // Controlled ownership callbacks; the catalog and schema allocations are real.
 Cleanup_Owner :: struct {
-    references:             u32,
+    references: u32,
     deny_retain, deny_drop: bool,
 }
 

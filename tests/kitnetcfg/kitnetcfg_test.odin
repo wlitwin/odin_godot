@@ -13,7 +13,7 @@ named_profiles_are_complete_and_coherent :: proc(t: ^testing.T) {
         }) {
         cfg := kcfg.network_profile(profile)
         caps := kcfg.Network_Capabilities {
-            has_lane             = true,
+            has_lane = true,
             all_inputs_validated = true,
         }
         testing.expect_value(t, kcfg.network_config_check(cfg, caps), kcfg.Network_Config_Error.None)

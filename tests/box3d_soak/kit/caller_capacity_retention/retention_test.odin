@@ -11,13 +11,13 @@ DT :: f64(1.0 / 60)
 
 Observation :: struct {
     scope,
-    stage:                                                                                                                                                                              string,
+    stage: string,
     setup_complete,
-    combined_prospective_criterion:                                                                                                                                            bool,
+    combined_prospective_criterion: bool,
     offered_valid,
     settled_valid,
     conservation_valid,
-    exact_offered_debit:                                                                                                                     bool,
+    exact_offered_debit:            bool,
     before_bits,
     eligible_bits,
     offered_bits,
@@ -30,9 +30,9 @@ Observation :: struct {
     scaled_receipt_bits,
     expected_pending_bits: u64,
     room,
-    end_ticks:                                                                                                                                                                           u64,
-    end_limited:                                                                                                                                                                               bool,
-    receipt:                                                                                                                                                                                   app.Caller_Receipt,
+    end_ticks:   u64,
+    end_limited: bool,
+    receipt:     app.Caller_Receipt,
 }
 
 save :: proc(o: Observation) {
@@ -45,11 +45,11 @@ save :: proc(o: Observation) {
 @(test)
 recorded_owned_current_capacity_should_remain_pending :: proc(t: ^testing.T) {
     o := Observation {
-        scope                 = "PURE_actual_default_caller_helpers_synthetic_OwnedAll_NO_Runtime_Lane_World_Native_or_historical_cause",
-        stage                 = "actual_offer",
-        room                  = 3,
-        end_ticks             = 130,
-        end_limited           = true,
+        scope       = "PURE_actual_default_caller_helpers_synthetic_OwnedAll_NO_Runtime_Lane_World_Native_or_historical_cause",
+        stage       = "actual_offer",
+        room        = 3,
+        end_ticks   = 130,
+        end_limited = true,
         expected_pending_bits = transmute(u64)f64(6.5 * DT),
     }
 

@@ -7,20 +7,20 @@ import net "godot:replay/net"
 // not permission to mutate authority state. It remains usable while fenced.
 // Keep tracking per Session and reset it when that Session closes/reopens.
 Presentation_Context :: struct {
-    seat:                r.Seat, // NO_SEAT for an observer or a dedicated authority
-    epoch, reset:        u64,
+    seat:         r.Seat, // NO_SEAT for an observer or a dedicated authority
+    epoch, reset: u64,
     authority, observer: bool,
     correction_serial:   u64,
 }
 
 // A new correction does not itself reset the view's lifetime.
 presentation_same_scope :: proc(a, b: Presentation_Context) -> bool {
-    return(
+    return (
         a.seat == b.seat &&
         a.epoch == b.epoch &&
         a.reset == b.reset &&
         a.authority == b.authority &&
-        a.observer == b.observer \
+        a.observer == b.observer
     )
 }
 

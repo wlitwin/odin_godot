@@ -30,11 +30,11 @@ Zone :: struct {
 POINT_LIMIT :: f32(65536)
 
 point_valid :: proc(point: [2]f32) -> bool {
-    return(
+    return (
         content.finite(point[0]) &&
         content.finite(point[1]) &&
         abs(point[0]) <= POINT_LIMIT &&
-        abs(point[1]) <= POINT_LIMIT \
+        abs(point[1]) <= POINT_LIMIT
     )
 }
 

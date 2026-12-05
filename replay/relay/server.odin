@@ -23,30 +23,30 @@ Config :: struct {
 }
 
 Server :: struct {
-    ready, poisoned:                               bool,
-    allocator:                                     mem.Allocator,
-    config:                                        Config,
-    authorize:                                     Authorize,
-    user:                                          rawptr,
-    clock:                                         Clock,
-    wire:                                          tr.Transport,
-    codecs:                                        Codecs,
-    entries:                                       [MAX_CONNECTIONS]Challenge,
-    wall, mono:                                    u64,
-    budget:                                        f64,
+    ready, poisoned: bool,
+    allocator:       mem.Allocator,
+    config:          Config,
+    authorize:       Authorize,
+    user:            rawptr,
+    clock:           Clock,
+    wire:            tr.Transport,
+    codecs:          Codecs,
+    entries:         [MAX_CONNECTIONS]Challenge,
+    wall, mono:      u64,
+    budget:          f64,
     accepted, rejected, issued, replayed, limited: u64,
-    txb:                                           [PACKET_BYTES]u8,
+    txb: [PACKET_BYTES]u8,
 }
 
 @(private)
 Challenge :: struct {
-    peer:                               tr.Peer_Id,
-    room, member, sequence:             u64,
-    nonce:                              [16]u8,
-    value, acquire_hash:                [32]u8,
+    peer: tr.Peer_Id,
+    room, member, sequence: u64,
+    nonce: [16]u8,
+    value, acquire_hash: [32]u8,
     deadline, touched, issued, expires: u64,
-    incarnation:                        u64,
-    budget:                             f64,
+    incarnation: u64,
+    budget:      f64,
 }
 
 // The wire MUST be authenticated confidential transport, or an isolated local

@@ -9,7 +9,7 @@ import schema "godot:replay/schema"
 
 Observed_World :: struct {
     sequence, accepted_at: u64,
-    value:                 u32,
+    value: u32,
 }
 
 Observation :: struct {

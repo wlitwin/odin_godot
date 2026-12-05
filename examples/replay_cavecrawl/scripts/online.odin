@@ -15,8 +15,8 @@ Cave_Online :: struct {
     using party:     rgd.Party,
     enabled, launch: bool,
     native:          rawptr,
-    tls:             gd.Tls_Options,
-    notice:          string,
+    tls:    gd.Tls_Options,
+    notice: string,
 }
 
 online_unref :: proc(object: gd.Ref_Counted) {
@@ -75,9 +75,9 @@ online_ready :: proc(self: ^ReplayCave) {
         invite_role       = .Trusted_Peer,
         invite_uses       = game.SEATS - 1,
         local_development = local,
-        tls               = self.online.tls,
-        storage           = storage,
-        ice_json          = ice,
+        tls      = self.online.tls,
+        storage  = storage,
+        ice_json = ice,
         relay_credentials = launch.setting_int(CAVE_ENV, "room_relay", 0) == 1,
     }
     interval := launch.setting_int(CAVE_ENV, "room_checkpoint_ms", 0)

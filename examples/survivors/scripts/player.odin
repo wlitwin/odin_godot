@@ -28,21 +28,21 @@ import gd "godot:godot"
 import rt "godot:runtime"
 
 Player :: struct {
-    owner:            gd.Node2d, // base is CharacterBody2D (a Node2d)
+    owner:          gd.Node2d, // base is CharacterBody2D (a Node2d)
 
     // ---- signals (typed fields; the HUD/Game listen) ----
-    health_changed:   gd.Signal1(int) `gd:"args=value"`, // every HP change (damage, heal, level)
-    leveled_up:       gd.Signal0, // crossing an XP level boundary
-    died:             gd.Signal0, // HP hit 0 — the run is over
+    health_changed: gd.Signal1(int) `gd:"args=value"`, // every HP change (damage, heal, level)
+    leveled_up:     gd.Signal0, // crossing an XP level boundary
+    died:           gd.Signal0, // HP hit 0 — the run is over
 
     // ---- base stats (Inspector-tunable) ----
-    move_speed:       f32 `gd:"export,range=60:400:10,group=Stats"`, // px/s
-    max_health:       int `gd:"export,range=10:500:10"`, // starting / max HP
-    pickup_range:     f32 `gd:"export,range=20:300:5"`, // XP-gem magnet radius
+    move_speed:     f32 `gd:"export,range=60:400:10,group=Stats"`, // px/s
+    max_health:     int `gd:"export,range=10:500:10"`, // starting / max HP
+    pickup_range:   f32 `gd:"export,range=20:300:5"`, // XP-gem magnet radius
 
     // ---- combat multipliers (upgrades raise these; weapons read them) ----
-    damage_mult:      f32 `gd:"export,group=Combat"`, // x weapon damage
-    fire_rate_mult:   f32 `gd:"export"`, // divides weapon cooldown (higher = faster)
+    damage_mult:    f32 `gd:"export,group=Combat"`, // x weapon damage
+    fire_rate_mult: f32 `gd:"export"`, // divides weapon cooldown (higher = faster)
     projectile_count: int `gd:"export"`, // BONUS bullets/blades added to every weapon
     pierce_bonus:     int `gd:"export"`, // BONUS pierce added to projectile weapons
 
@@ -52,7 +52,7 @@ Player :: struct {
 
     // ---- runtime state (untagged -> private) ----
     health:           int,
-    vel:              gd.Vector2, // current velocity — accelerates toward input, coasts to a stop (momentum)
+    vel: gd.Vector2, // current velocity — accelerates toward input, coasts to a stop (momentum)
 }
 
 // How fast velocity chases the input target, as a multiple of move_speed per second: 8 => reach

@@ -15,11 +15,11 @@ PAIR_REPLY :: u16(0x5055)
 PAIR_BYTES :: 2048
 
 Pair_Request :: struct {
-    version:                 u16,
-    room, content:           u64,
-    identity:                auth.Identity,
+    version:       u16,
+    room, content: u64,
+    identity:      auth.Identity,
     registration, challenge: auth.Nonce,
-    remote:                  u64,
+    remote: u64,
 }
 
 Pair_Reply :: struct {
@@ -36,13 +36,13 @@ Pair_Codecs :: struct {
 }
 
 Pair_Service :: struct {
-    ready, failed:                        bool,
-    hub:                                  ^Hub,
-    codecs:                               Pair_Codecs,
-    now:                                  u64,
-    budgets:                              [MAX_ROOMS][8]Pair_Budget,
+    ready, failed: bool,
+    hub:           ^Hub,
+    codecs:        Pair_Codecs,
+    now:           u64,
+    budgets:       [MAX_ROOMS][8]Pair_Budget,
     received, rejected, limited, replies: u64,
-    txb:                                  [PAIR_BYTES]u8,
+    txb: [PAIR_BYTES]u8,
 }
 
 @(private)
@@ -235,18 +235,18 @@ pair_service_receive :: proc(s: ^Pair_Service, from: tr.Peer_Id, bytes: []u8) ->
 
 Pair_Client :: struct {
     ready, pending, complete, sent: bool,
-    owner:                          ^Client,
-    wire:                           tr.Transport,
-    codecs:                         Pair_Codecs,
-    request:                        Pair_Request,
-    reply:                          Pair_Reply,
-    last_challenge:                 auth.Nonce,
-    request_hash:                   [32]u8,
-    started, last_send, now:        u64,
-    count:                          int,
-    error:                          p.Error,
-    txb:                            [PAIR_BYTES]u8,
-    rxb:                            [tr.MAX_PACKET_BYTES]u8,
+    owner:          ^Client,
+    wire:           tr.Transport,
+    codecs:         Pair_Codecs,
+    request:        Pair_Request,
+    reply:          Pair_Reply,
+    last_challenge: auth.Nonce,
+    request_hash:   [32]u8,
+    started, last_send, now: u64,
+    count: int,
+    error: p.Error,
+    txb:   [PAIR_BYTES]u8,
+    rxb:   [tr.MAX_PACKET_BYTES]u8,
 }
 
 // Owner and wire must stay alive. Use a router lane or separate connection so
@@ -419,7 +419,7 @@ pair_client_pump :: proc(c: ^Pair_Client) -> p.Error {
 
 @(private)
 pair_request_valid :: proc(q: Pair_Request) -> bool {
-    return(
+    return (
         q.version == PAIR_VERSION &&
         q.room != 0 &&
         q.content != 0 &&
@@ -429,7 +429,7 @@ pair_request_valid :: proc(q: Pair_Request) -> bool {
         q.challenge != (auth.Nonce{}) &&
         q.remote != 0 &&
         q.remote <= 8 &&
-        q.remote != q.identity.member \
+        q.remote != q.identity.member
     )
 }
 

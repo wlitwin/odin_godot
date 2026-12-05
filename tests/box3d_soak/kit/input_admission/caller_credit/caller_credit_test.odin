@@ -375,7 +375,7 @@ legacy_fresh_catalog :: proc(t: ^testing.T) {
 @(test)
 pure_layout_observation_not_actual_allocation :: proc(t: ^testing.T) {
     bytes, error := json.marshal(struct {
-        scope:                                                  string,
+        scope: string,
         runtime_size, credit_size, account_size, boundary_size: int,
     } {
         "PURE sizeof only; actual constructor Meter STATUS/charged-growth proof remains separate",

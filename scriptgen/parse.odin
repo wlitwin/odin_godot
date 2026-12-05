@@ -3547,11 +3547,11 @@ build_command_info :: proc(
     }
 
     cmd := Command_Info {
-        proc_name       = proc_name,
-        loc             = loc,
-        name            = strip_struct_prefix(proc_name, struct_name),
-        policy_expr     = "knet.ACTION_OWNER",
-        policy_access   = "owner",
+        proc_name     = proc_name,
+        loc           = loc,
+        name          = strip_struct_prefix(proc_name, struct_name),
+        policy_expr   = "knet.ACTION_OWNER",
+        policy_access = "owner",
         policy_max_args = 4096,
     }
     ok := true
@@ -7050,8 +7050,8 @@ lane_options :: proc(lane: decl.Lane) -> string {
     case .Owner:
         return "`snap`, `interp=angle`, `interp=BLEND_PROC`, `wire=f16`, `wire=CODEC`, or `position`"
     case .Predict:
-        return(
-            "`interp`, `interp=angle`, `interp=BLEND_PROC`, `slack=N`, `glide=N`, `cut=N`, `wire=f16`, `wire=CODEC`, or `position`" \
+        return (
+            "`interp`, `interp=angle`, `interp=BLEND_PROC`, `slack=N`, `glide=N`, `cut=N`, `wire=f16`, `wire=CODEC`, or `position`"
         )
     case .Delta, .None:
         return "`interp`, `interp=angle`, `interp=BLEND_PROC`, `wire=f16`, `wire=CODEC`, or `position`"

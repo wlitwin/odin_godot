@@ -95,7 +95,7 @@ write_bytes :: proc(path: string, bytes: []u8) -> bool {
 
 Web_Part :: struct {
     name, sha256, base64: string,
-    bytes:                u64,
+    bytes: u64,
 }
 
 complete_parts :: proc(frame: bd.Frame_View) -> ([5]Web_Part, bool) {
@@ -296,20 +296,20 @@ export_final :: proc(self: ^DockyardDuo) -> bool {
     }
 
     log_json("SAMPLE_GAME", struct {
-        role:                   string,
-        tick:                   u64,
-        score:                  u8,
-        delivered, inside:      [3]bool,
-        dwell:                  [3]u16,
-        cargo_positions:        [3][3]f32,
+        role:  string,
+        tick:  u64,
+        score: u8,
+        delivered, inside: [3]bool,
+        dwell:           [3]u16,
+        cargo_positions: [3][3]f32,
         eligible_delivery_cues: u64,
         game_sha256:            string,
-        round:                  u32,
-        layout:                 u8,
-        phase:                  string,
-        round_ticks, payout:    u32,
-        lost:                   [3]bool,
-        recovered:              [2]u16,
+        round:  u32,
+        layout: u8,
+        phase:  string,
+        round_ticks, payout: u32,
+        lost:      [3]bool,
+        recovered: [2]u16,
     } {
         self.role,
         checkpoint.frame.tick,
@@ -368,17 +368,17 @@ export_final :: proc(self: ^DockyardDuo) -> bool {
     }
 
     log_json("SAMPLE_NETWORK", struct {
-        role:                                                      string,
-        stats:                                                     net.Stats,
-        action_outcomes, action_applied, accepted_actions:         [2]u64,
-        boost_fx, issued_sequence, boosts:                         u64,
-        repair_available:                                          bool,
-        repair_profile_limit:                                      u32,
-        last_planned_depth, last_executed_steps:                   u64,
-        session_role:                                              string,
-        seat:                                                      u16,
+        role:  string,
+        stats: net.Stats,
+        action_outcomes, action_applied, accepted_actions: [2]u64,
+        boost_fx, issued_sequence, boosts: u64,
+        repair_available:     bool,
+        repair_profile_limit: u32,
+        last_planned_depth, last_executed_steps: u64,
+        session_role: string,
+        seat:         u16,
         controls_consumed, frontier_samples, max_prediction_ahead: u64,
-        resumed_prior_actions:                                     bool,
+        resumed_prior_actions: bool,
     } {
         self.role,
         stats,
@@ -400,11 +400,11 @@ export_final :: proc(self: ^DockyardDuo) -> bool {
         self.resumed_prior_actions,
     })
     log_json("SAMPLE_INPUTS", struct {
-        framework, role:                                          string,
+        framework, role: string,
         first, last, rows, sample, held, local, neutral, nonzero: u64,
-        coverage_complete, origin_coverage_complete:              bool,
-        origin_observed, origin_unavailable:                      u64,
-        controls_by_seat, nonzero_by_seat:                        [2]u64,
+        coverage_complete, origin_coverage_complete: bool,
+        origin_observed, origin_unavailable:         u64,
+        controls_by_seat, nonzero_by_seat:           [2]u64,
     } {
         "Replay",
         self.role,
@@ -535,20 +535,20 @@ dockyard_duo_presentation :: proc(self: ^DockyardDuo) -> gd.String {
     }
 
     return json_string(struct {
-        version:                 u32,
-        bodies:                  []Body_Value,
-        robot_planar_velocity:   [2][2]f32,
-        smoothed_seat:           u16,
-        robot_visual_offset:     [3]f32,
-        role, session_phase:     string,
-        score:                   u8,
-        delivered, lost:         [3]bool,
-        dwell:                   [3]u16,
-        magnet:                  [2]u8,
-        cooldown, recovered:     [2]u16,
-        round:                   u32,
-        layout:                  u8,
-        job, phase:              string,
+        version: u32,
+        bodies:  []Body_Value,
+        robot_planar_velocity: [2][2]f32,
+        smoothed_seat:         u16,
+        robot_visual_offset:   [3]f32,
+        role, session_phase:   string,
+        score:           u8,
+        delivered, lost: [3]bool,
+        dwell:           [3]u16,
+        magnet:          [2]u8,
+        cooldown, recovered: [2]u16,
+        round:      u32,
+        layout:     u8,
+        job, phase: string,
         remaining_ticks, payout: u32,
         confirmed_cue_sequence:  u64,
         confirmed_cues:          []Presentation_Cue,
@@ -606,18 +606,18 @@ owner_count_observe :: proc() -> (u64, bool) {
 }
 
 Cleanup :: struct {
-    native, wrapper, meter:      u64,
-    owners:                      i64,
+    native, wrapper, meter: u64,
+    owners: i64,
     owners_before, owners_after: u64,
-    observed:                    bool,
+    observed: bool,
 }
 
 Result :: struct {
-    framework, role:                     string,
-    ok:                                  bool,
+    framework, role: string,
+    ok: bool,
     target, head, confirmed, final_tick: u64,
-    errors:                              []string,
-    cleanup:                             Cleanup,
+    errors:  []string,
+    cleanup: Cleanup,
 }
 
 finish :: proc(self: ^DockyardDuo) {

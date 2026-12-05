@@ -7,8 +7,8 @@ import transport "godot:replay/transport"
 
 Accounting :: struct {
     live, peak, calls, limit: u64,
-    owners:                   u32,
-    fail_at:                  u64,
+    owners:  u32,
+    fail_at: u64,
 }
 
 hooks :: proc(account: ^Accounting) -> transfer.Budget {

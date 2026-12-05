@@ -51,8 +51,8 @@ Kit_Data :: kg.Authored_Data(Game, Control, Proxy, User)
 Replay :: physicsgd.Authored_Session(Game, Control, Action, Event, 2)
 
 CompleteOwnerProbe :: struct {
-    owner:              gd.Node,
-    kit:                Kit,
+    owner: gd.Node,
+    kit:   Kit,
     replay_a, replay_b: Replay,
     kit_saved:          k.World_Checkpoint,
     replay_saved:       r.Complete_Checkpoint(Game, net.Net_Event(Event)),

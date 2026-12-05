@@ -68,15 +68,15 @@ room_expiry_between_following_preflight_and_redirect_is_a_pause_not_failure :: p
             testing.expect_value(t, err, authority.Error.None)
             endpoint, _ := authority.endpoint("127.0.0.1", 49422)
             grant := authority.View {
-                room                   = 44,
-                content                = 55,
-                epoch                  = 2,
-                revision               = 2,
+                room     = 44,
+                content  = 55,
+                epoch    = 2,
+                revision = 2,
                 coordinator_generation = 1,
-                owner                  = {2, 22},
-                endpoint               = endpoint,
-                policy                 = authority.DEFAULT_POLICY,
-                remaining_ms           = 1000,
+                owner        = {2, 22},
+                endpoint     = endpoint,
+                policy       = authority.DEFAULT_POLICY,
+                remaining_ms = 1000,
             }
             testing.expect_value(t, authority.lease_accept(&room.lease, seq, grant), authority.Error.None)
             cfg := net.DEFAULT_CONFIG
@@ -212,17 +212,17 @@ published_restore_expiry_preserves_the_prepared_checkpoint_and_clock_faults_fail
         testing.expect_value(t, err, authority.Error.None)
         endpoint, _ := authority.endpoint("127.0.0.1", 49422)
         grant := authority.View {
-            room                   = 44,
-            content                = 55,
-            epoch                  = 2,
-            revision               = 2,
+            room     = 44,
+            content  = 55,
+            epoch    = 2,
+            revision = 2,
             coordinator_generation = 1,
-            owner                  = {1, 11},
-            endpoint               = endpoint,
-            policy                 = authority.DEFAULT_POLICY,
-            remaining_ms           = 1000,
-            recovered              = point,
-            recovery               = .Coordinator_Restart,
+            owner        = {1, 11},
+            endpoint     = endpoint,
+            policy       = authority.DEFAULT_POLICY,
+            remaining_ms = 1000,
+            recovered    = point,
+            recovery     = .Coordinator_Restart,
         }
         testing.expect_value(t, authority.lease_accept(&room.lease, seq, grant), authority.Error.None)
         room.restore.phase = .Granted

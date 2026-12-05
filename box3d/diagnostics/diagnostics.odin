@@ -43,8 +43,8 @@ Error :: enum {
 // Hash canonical descriptors, never local typeid values or native struct bytes.
 // build_target binds source, patches, compiler, private ABI and FP/SIMD policy.
 Identity :: struct {
-    solver_format, recovery_format, game_format, observation_format:                    u32,
-    profile:                                                                            u64,
+    solver_format, recovery_format, game_format, observation_format: u32,
+    profile: u64,
     build_target, assets, solver_schema, game_schema, observation_schema, input_schema: Digest,
 }
 
@@ -79,19 +79,19 @@ hash_bytes :: proc(bytes: []u8) -> Digest {
 
 @(private)
 valid_limits :: proc(l: Limits) -> bool {
-    return(
+    return (
         l.max_part_bytes > 0 &&
         l.max_part_bytes <= bcap.NETWORK_BYTES &&
         l.max_frame_bytes >= l.max_part_bytes &&
         l.max_frame_bytes <= bcap.NETWORK_BYTES &&
         l.max_input_bytes >= 0 &&
-        l.max_input_bytes <= 256 * 1024 \
+        l.max_input_bytes <= 256 * 1024
     )
 }
 
 @(private)
 valid_identity :: proc(id: Identity) -> bool {
-    return(
+    return (
         id.solver_format != 0 &&
         id.recovery_format != 0 &&
         id.game_format != 0 &&
@@ -102,7 +102,7 @@ valid_identity :: proc(id: Identity) -> bool {
         id.solver_schema != Digest{} &&
         id.game_schema != Digest{} &&
         id.observation_schema != Digest{} &&
-        id.input_schema != Digest{} \
+        id.input_schema != Digest{}
     )
 }
 

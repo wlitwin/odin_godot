@@ -15,14 +15,14 @@ import obs "godot:tests/box3d_soak/native_observe"
 OBSERVATION_COMPILED :: #config(GATE_B_NATIVE_OBSERVATION, false)
 
 KitGateB :: struct {
-    owner:                                                           gd.Node,
-    state:                                                           ^f.State,
-    cleanup:                                                         f.Cleanup,
-    failed:                                                          bool,
-    observation:                                                     obs.Owner,
-    observation_sdk:                                                 p.SDK_Context,
-    observation_mode:                                                obs.Mode,
-    observation_controls:                                            bool,
+    owner:            gd.Node,
+    state:            ^f.State,
+    cleanup:          f.Cleanup,
+    failed:           bool,
+    observation:      obs.Owner,
+    observation_sdk:  p.SDK_Context,
+    observation_mode: obs.Mode,
+    observation_controls: bool,
     observation_operations, observation_steps, observation_captures: u64,
 }
 

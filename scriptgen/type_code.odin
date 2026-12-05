@@ -9,7 +9,7 @@ import "core:strings"
 // Code types include caches, backups and signals. Wire admissibility is a
 // separate policy; rendering a pointer here never permits it in wire_type_layout.
 Code_Type_Part :: struct {
-    text:                     string,
+    text: string,
     start, end, count, group: int,
 }
 

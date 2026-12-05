@@ -163,15 +163,15 @@ Sim_Set :: struct {
 }
 
 Lane_Config :: struct {
-    hz:              int, // sim ticks per second (0 = DEFAULT_SIM_HZ, 60)
-    snap_every:      int, // ticks between snapshot batches (0 = 3 → 20 Hz at 60)
-    slots:           int, // ledger/ring depth in ticks (0 = 128 — covers ~2s of lead, resim, and ack round trips)
-    margin:          int, // target server-side input headroom in ticks (0 = 2)
-    redundancy:      int, // inputs per packet (0 = INPUT_REDUNDANCY)
-    rewind_max:      int, // lag-comp rewind bound in ticks (0 = hz/4 ≈ 250ms — the favor-the-shooter ceiling)
-    lead_max:        int, // furthest client-stamped input/command tick accepted ahead of authority time
+    hz:          int, // sim ticks per second (0 = DEFAULT_SIM_HZ, 60)
+    snap_every:  int, // ticks between snapshot batches (0 = 3 → 20 Hz at 60)
+    slots:       int, // ledger/ring depth in ticks (0 = 128 — covers ~2s of lead, resim, and ack round trips)
+    margin:      int, // target server-side input headroom in ticks (0 = 2)
+    redundancy:  int, // inputs per packet (0 = INPUT_REDUNDANCY)
+    rewind_max:  int, // lag-comp rewind bound in ticks (0 = hz/4 ≈ 250ms — the favor-the-shooter ceiling)
+    lead_max:    int, // furthest client-stamped input/command tick accepted ahead of authority time
     // (0 = max(margin + rewind_max + 2×snap_every, slots/2, 8)); must fit in slots
-    watch_delay:     int, // how far behind the newest batch watched entities render, in ticks (0 = 2×snap_every — almost always a bracketing pair)
+    watch_delay: int, // how far behind the newest batch watched entities render, in ticks (0 = 2×snap_every — almost always a bracketing pair)
     smooth_halflife: f64, // reconcile-correction render error half-life, seconds (0 = 0.063)
     smooth_cut:      f32, // an error component past this is a deliberate cut and snaps, world units (0 = never cut)
     judge_live:      bool, // A/B knob: lane_rewound queries the live world instead of rewinding —
@@ -236,66 +236,66 @@ Tracked :: struct {
 }
 
 Lane :: struct {
-    world:                 ^World_History, // nil keeps the engine-free, value-only path
-    world_cleanup:         [5]World_Owner, // capabilities retained after resource teardown
-    world_cleanup_active:  bool,
-    ses:                   ^ksess.Session,
-    tag:                   u8,
-    snap_every:            int,
-    slots:                 int,
-    margin:                int,
-    redundancy:            int,
-    rewind_max:            int,
-    lead_max:              int,
-    hold_max:              int, // host: gap ticks a player's last input repeats before it turns neutral
-    watch_delay:           int,
-    watch_clock:           f64, // watched-entity render position, in fractional ticks
-    presented:             bool, // the game has called lane_present at least once — until
+    world:         ^World_History, // nil keeps the engine-free, value-only path
+    world_cleanup: [5]World_Owner, // capabilities retained after resource teardown
+    world_cleanup_active: bool,
+    ses:         ^ksess.Session,
+    tag:         u8,
+    snap_every:  int,
+    slots:       int,
+    margin:      int,
+    redundancy:  int,
+    rewind_max:  int,
+    lead_max:    int,
+    hold_max:    int, // host: gap ticks a player's last input repeats before it turns neutral
+    watch_delay: int,
+    watch_clock: f64, // watched-entity render position, in fractional ticks
+    presented:   bool, // the game has called lane_present at least once — until
     // then ingest keeps painting watched truth directly (a
     // hand-driven client that never presents must not freeze)
-    smooth_halflife:       f64,
-    smooth_cut:            f32,
-    judge_live:            bool,
-    tolerance:             f32,
-    snapshot_budget:       int,
-    echo_on:               bool,
-    echo:                  map[Echo_Key][]u8, // last-known input per remote (player, class) (predict-world)
-    ticker:                Sim_Ticker,
-    user:                  rawptr,
+    smooth_halflife: f64,
+    smooth_cut:      f32,
+    judge_live:      bool,
+    tolerance:       f32,
+    snapshot_budget: int,
+    echo_on:         bool,
+    echo:            map[Echo_Key][]u8, // last-known input per remote (player, class) (predict-world)
+    ticker:          Sim_Ticker,
+    user:            rawptr,
     // The allocator lane_init was given. Every lane entry point installs it
     // as context.allocator, so a handler-side alloc and its frame-side free
     // can never use different allocators.
-    allocator:             mem.Allocator,
+    allocator:       mem.Allocator,
     // One input class per distinct @(gd_tick) input type. Single-input games
     // hold exactly one (id 0, its sample from lane_set_sim); a game driving two
     // entity kinds registers the extras with lane_add_input_class. The client
     // samples and ships a window for every class here that has a sample; the
     // host de-jitters each into the matching per-player buffer.
-    inputs:                [dynamic]Input_Class,
-    step:                  Step_Proc, // the world pass that runs on every peer (live + resim): pure-sim contact
-    step_auth:             Step_Proc, // the host-only world pass: adjudication, respawns (the authority never resims)
-    tracked:               [dynamic]Tracked,
-    entries:               [dynamic]Entry, // ledgered subset of tracked (host: all; client: mine)
+    inputs:          [dynamic]Input_Class,
+    step:            Step_Proc, // the world pass that runs on every peer (live + resim): pure-sim contact
+    step_auth:       Step_Proc, // the host-only world pass: adjudication, respawns (the authority never resims)
+    tracked:         [dynamic]Tracked,
+    entries:         [dynamic]Entry, // ledgered subset of tracked (host: all; client: mine)
 
     // client
-    rx:                    Snap_Rx,
-    pending:               [dynamic]u8, // newest unprocessed batch (copied out of the handler)
-    pending_tick:          u64,
-    input_ack:             u64, // newest input tick the server confirmed (batch header)
-    lead_moved:            u64, // the head after the last forward probe or jump
-    anchored:              bool,
+    rx:           Snap_Rx,
+    pending:      [dynamic]u8, // newest unprocessed batch (copied out of the handler)
+    pending_tick: u64,
+    input_ack:    u64, // newest input tick the server confirmed (batch header)
+    lead_moved:   u64, // the head after the last forward probe or jump
+    anchored:     bool,
 
     // host
-    peers:                 map[knet.Player_Id]^Lane_Peer,
-    step_tick:             u64, // the tick being stepped/resimmed — lane_input reads it
+    peers:        map[knet.Player_Id]^Lane_Peer,
+    step_tick:    u64, // the tick being stepped/resimmed — lane_input reads it
     // True while a reconcile replay is re-running ticks. Gate presentation
     // side effects on it (muzzle flashes, sounds, screen shake fire once, on
     // the live pass); sim mutations must not branch on it, or prediction
     // and replay diverge by construction.
-    resimming:             bool,
+    resimming:    bool,
 
     // running tallies, game-readable (a resim burst is a netgraph datum)
-    stat_resims:           int,
+    stat_resims:  int,
     stat_resim_seconds:    f64, // cumulative wall time spent replaying reconciliation ticks
     stat_reconciles:       int,
     stat_facts_dropped:    int, // world facts refused by a full queue — a moving count means the game presents too rarely (or FACT_QUEUE_CAP is actually too small)
@@ -327,28 +327,28 @@ Lane :: struct {
     stat_rewind_clamped:   int,
 
     // active inline rewind (lane_rewound_begin/end) — live captures to restore
-    wound:                 [dynamic]Wound,
-    rewound:               bool,
+    wound:           [dynamic]Wound,
+    rewound:         bool,
 
     // tick-scheduled commands (command.odin): the client's issued ledger and
     // the host's arrival queue
-    cmd_seq:               Cmd_Seq, // the client's issued-command counter (command.odin)
-    cmd_clock:             u64, // client frame clock: action timeouts advance even when authority loss stalls sim ticks
-    cmd_out:               [dynamic]Cmd_Out,
-    cmd_in:                [dynamic]Cmd_In,
-    cmd_exec_seq:          u32, // the command whose exec is running at the moment (0 = none) —
+    cmd_seq:         Cmd_Seq, // the client's issued-command counter (command.odin)
+    cmd_clock:       u64, // client frame clock: action timeouts advance even when authority loss stalls sim ticks
+    cmd_out:         [dynamic]Cmd_Out,
+    cmd_in:          [dynamic]Cmd_In,
+    cmd_exec_seq:    u32, // the command whose exec is running at the moment (0 = none) —
     // lane_spawn_predicted tags its projectile with it, so a
     // rejected fire despawns exactly the projectile it spawned
 
     // every-screen tick facts (mine-form _fx): the authority broadcasts one
     // SIM_FACT per event tick; a client files them here and fires the set's
     // fx thunk when the watch clock reaches the fact's tick (lane_present).
-    facts:                 [dynamic]Fact_In,
+    facts:           [dynamic]Fact_In,
 
     // sim-routed @(gd_event) declarations: the package's event table, id →
     // decode thunk, installed by the generated <snake>_lane_init. Kind 0 is
     // reserved for entity-tick facts (routed through the anchor's Sim_Set.fx).
-    fact_set:              []Fact_Desc,
+    fact_set:        []Fact_Desc,
 
     // True while an authority-only context is running: the step_auth pass
     // (run_tick sets it) and every generated `_then` hook (the tick and command
@@ -358,13 +358,13 @@ Lane :: struct {
     // context's fact must include them — their screen never ran the code that
     // announced it, and skipping them would leave the fact unpresented on
     // exactly the screen it is most about.
-    in_auth:               bool,
+    in_auth:         bool,
 
     // predicted spawns (spawn.odin): a client's own fired projectiles, tracked
     // under provisional ids until the authority's spawn arrives and rekeys them
-    spawn_next:            u32, // provisional id counter (client-local, high-bit tagged)
-    spawn_free:            Spawn_Free_Proc, // engine layer frees the node on despawn (nil on the core)
-    spawn_free_user:       rawptr,
+    spawn_next:      u32, // provisional id counter (client-local, high-bit tagged)
+    spawn_free:      Spawn_Free_Proc, // engine layer frees the node on despawn (nil on the core)
+    spawn_free_user: rawptr,
 
     // A watched entity becomes presentable the tick the delayed watch clock
     // reaches its first ledgered pose — the moment a remote muzzle's projectile
@@ -372,8 +372,8 @@ Lane :: struct {
     // not the earlier moment its spawn packet merely landed. The engine layer
     // hides the node until then, so a fresh watched spawn is revealed on cue
     // instead of sitting frozen at the muzzle through the render delay.
-    present_ready:         Present_Ready_Proc, // nil on the core
-    present_ready_user:    rawptr,
+    present_ready:   Present_Ready_Proc, // nil on the core
+    present_ready_user: rawptr,
 }
 
 // Fired once per watched entity, the tick it first becomes presentable (the
@@ -1423,13 +1423,13 @@ lane_lead :: proc(l: ^Lane) -> int {
 // It deliberately aggregates private per-seat rings here so applications do
 // not need to understand Lane_Peer or duplicate host/client interpretations.
 Lane_Net_Stats :: struct {
-    lead:                int,
-    input_gaps:          u64,
-    ack_age:             int,
-    rewind_depth:        int,
-    resim_ticks:         int,
-    resim_seconds:       f64,
-    command_queue:       int,
+    lead:          int,
+    input_gaps:    u64,
+    ack_age:       int,
+    rewind_depth:  int,
+    resim_ticks:   int,
+    resim_seconds: f64,
+    command_queue: int,
     command_rejected:    int,
     snapshot_rows:       int,
     snapshot_full:       int,
@@ -1442,10 +1442,10 @@ Lane_Net_Stats :: struct {
 
 lane_net_stats :: proc(l: ^Lane) -> Lane_Net_Stats {
     stats := Lane_Net_Stats {
-        lead                = lane_lead(l),
-        resim_ticks         = l.stat_resims,
-        resim_seconds       = l.stat_resim_seconds,
-        command_queue       = len(l.cmd_in) + len(l.cmd_out),
+        lead          = lane_lead(l),
+        resim_ticks   = l.stat_resims,
+        resim_seconds = l.stat_resim_seconds,
+        command_queue = len(l.cmd_in) + len(l.cmd_out),
         command_rejected    = l.stat_cmd_rejected + l.stat_cmd_capped + l.stat_cmd_rate_dropped,
         snapshot_rows       = l.stat_snap_rows,
         snapshot_full       = l.stat_snap_full,

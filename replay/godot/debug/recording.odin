@@ -9,10 +9,10 @@ import r "godot:replay"
 import d "godot:replay/diagnostic"
 
 Recording_Export :: struct {
-    error:              d.Recording_Error,
-    storage:            storagegd.Storage_Error,
-    bytes:              int,
-    first, last:        u64,
+    error:       d.Recording_Error,
+    storage:     storagegd.Storage_Error,
+    bytes:       int,
+    first, last: u64,
     download_requested: bool,
 }
 
@@ -70,11 +70,11 @@ recording_export :: proc(
 // Optional button, usually attached to the history dock's command row. Stable
 // address required until destruction disconnects its Godot callable.
 Debug_Recording :: struct {
-    button:             gd.Button,
-    call:               gd.Callable,
+    button: gd.Button,
+    call:   gd.Callable,
     connected, pending: bool,
     exports:            u64,
-    last:               Recording_Export,
+    last: Recording_Export,
 }
 
 debug_recording_init :: proc(debug: ^Debug_Recording, parent: gd.Node) -> bool {
@@ -88,8 +88,8 @@ debug_recording_init :: proc(debug: ^Debug_Recording, parent: gd.Node) -> bool {
     gd.set_text(debug.button, "Export recording")
     gd.control_set_focus_mode(debug.button, .Focus_None)
     info := gdext.ExtensionCallableCustomInfo2 {
-        token             = gdext.library,
-        call_func         = debug_recording_pressed,
+        token     = gdext.library,
+        call_func = debug_recording_pressed,
         callable_userdata = debug,
     }
     gdext.callable_custom_create2(&debug.call, &info)

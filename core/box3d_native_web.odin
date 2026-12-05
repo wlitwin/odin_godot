@@ -13,10 +13,10 @@ BOX3D_HOST_ENABLED :: #config(BOX3D_HOST_ENABLED, false)
 
 @(private)
 Box3D_Web_Image :: struct {
-    alive:                          bool,
+    alive: bool,
     thread, table_base, table_size: uintptr,
-    references:                     u64,
-    service:                        bg.Service,
+    references: u64,
+    service:    bg.Service,
 }
 
 @(private)
@@ -323,11 +323,11 @@ box3d_typed_instance_allowed :: proc "contextless" (opaque: rawptr) -> bool {
         return true
     }
 
-    return(
+    return (
         opaque == &box3d_web_image &&
         box3d_web_image.alive &&
         box3d_web_protected(nil) == bg.OK &&
-        bh.current_realm() == box3d_web_image.service.realm \
+        bh.current_realm() == box3d_web_image.service.realm
     )
 }
 

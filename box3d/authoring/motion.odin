@@ -34,7 +34,7 @@ motion_vector :: proc(v: b.Vec3) -> bool {
 
 @(private)
 axis_valid :: proc(axis: b.Motion_Joint_Axis) -> bool {
-    return(
+    return (
         (axis.flags &~ u32(7)) == 0 &&
         nonnegative(axis.hertz) &&
         nonnegative(axis.damping_ratio) &&
@@ -43,7 +43,7 @@ axis_valid :: proc(axis: b.Motion_Joint_Axis) -> bool {
         finite(axis.upper) &&
         axis.lower <= axis.upper &&
         finite(axis.motor_speed) &&
-        nonnegative(axis.max_motor) \
+        nonnegative(axis.max_motor)
     )
 }
 
@@ -123,12 +123,12 @@ bake_joint :: proc(scene: ^Baked_Scene, input: Joint_Input) -> (Baked_Joint, Dia
     }
 
     definition := b.Motion_Joint_Def {
-        version                  = b.MOTION_VERSION,
-        local_frame_a            = frame_a,
-        local_frame_b            = frame_b,
-        force_threshold          = clean(input.force_threshold),
-        torque_threshold         = clean(input.torque_threshold),
-        constraint_hertz         = clean(input.constraint_hertz),
+        version          = b.MOTION_VERSION,
+        local_frame_a    = frame_a,
+        local_frame_b    = frame_b,
+        force_threshold  = clean(input.force_threshold),
+        torque_threshold = clean(input.torque_threshold),
+        constraint_hertz = clean(input.constraint_hertz),
         constraint_damping_ratio = clean(input.constraint_damping_ratio),
         collide_connected        = u32(input.collide_connected),
     }

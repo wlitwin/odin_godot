@@ -21,32 +21,32 @@ import f "godot:tests/replay_physics_net/fixture"
 DEPTH :: u64(8)
 
 Packet_Metadata :: struct {
-    gate, index:              int,
-    kind:                     u16,
-    tick:                     u64,
-    channel:                  transport.Channel,
+    gate, index: int,
+    kind:        u16,
+    tick:        u64,
+    channel:     transport.Channel,
     held, released, snapshot: bool,
-    hash:                     bd.Digest,
+    hash: bd.Digest,
 }
 
 Observation :: struct {
-    scope, stage, counter_kind:                                                          string,
-    setup_complete, semantic_ok, prospective_work_count_ok:                              bool,
-    base, target, initial_head, predicted_head, authority_head:                          u64,
-    head_before, head_after, confirmed_before, confirmed_after:                          u64,
-    generation, serial, final_generation, final_serial:                                  u64,
-    facts_before, facts_after, replayed_before, replayed_after:                          u64,
-    repairs_before, repairs_after, corrections_before, corrections_after:                u64,
-    last_executed_steps, resyncs_before, resyncs_after:                                  u64,
+    scope, stage, counter_kind: string,
+    setup_complete, semantic_ok, prospective_work_count_ok:     bool,
+    base, target, initial_head, predicted_head, authority_head: u64,
+    head_before, head_after, confirmed_before, confirmed_after: u64,
+    generation, serial, final_generation, final_serial:         u64,
+    facts_before, facts_after, replayed_before, replayed_after: u64,
+    repairs_before, repairs_after, corrections_before, corrections_after: u64,
+    last_executed_steps, resyncs_before, resyncs_after: u64,
     prediction_calls, observed_client_pump_calls, fact_packets_received, held_snapshots: int,
-    journal_capacity, journal_count_before, journal_count_after:                         int,
-    pump_status:                                                                         i32,
-    step_contract, accepted_prefix_equal, full5_available, full5_equal:                  bool,
-    snapshot_header:                                                                     net.Physics_Chunk_Header,
-    snapshot_header_available, checkpoint_drops_ok:                                      bool,
-    raw_packets:                                                                         int,
-    raw_archive_ok, raw_bytes_intact, all_drops_ok, cleanup_ok:                          bool,
-    native_live, wrapper_live, provider_live, odin_live:                                 u64,
+    journal_capacity, journal_count_before, journal_count_after: int,
+    pump_status: i32,
+    step_contract, accepted_prefix_equal, full5_available, full5_equal: bool,
+    snapshot_header: net.Physics_Chunk_Header,
+    snapshot_header_available, checkpoint_drops_ok: bool,
+    raw_packets: int,
+    raw_archive_ok, raw_bytes_intact, all_drops_ok, cleanup_ok: bool,
+    native_live, wrapper_live, provider_live, odin_live:        u64,
 }
 
 exercise :: proc(t: ^testing.T, c: ^a.Case, o: ^Observation) -> bool {
@@ -325,8 +325,8 @@ eight_outstanding_signed_facts_use_one_eight_step_repair :: proc(t: ^testing.T) 
     context.allocator = mem.tracking_allocator(&tracking)
     c := new(a.Case)
     o := Observation {
-        scope               = "synthetic_generic4_staticOFFddff_nilOwner_real_complete_physics_Memory_Link_NOT_live_cause_or_CPU",
-        counter_kind        = "public_committed_replayed_ticks_from_result.steps_not_Native_call_count",
+        scope        = "synthetic_generic4_staticOFFddff_nilOwner_real_complete_physics_Memory_Link_NOT_live_cause_or_CPU",
+        counter_kind = "public_committed_replayed_ticks_from_result.steps_not_Native_call_count",
         checkpoint_drops_ok = true,
         pump_status         = -1,
     }

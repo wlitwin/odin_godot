@@ -96,12 +96,12 @@ ownership_controls :: proc(memory: ^bm.Context) -> bool {
     ok = ok && destroy(&owner) == bg.OK && owner.block == nil
     ok = ok && !bm.owns(memory, block, u64(size_of(Block))) && destroy(&owner) == bg.OK
     after, ae := bm.stats(memory)
-    return(
+    return (
         ok &&
         ae == bg.OK &&
         after.live_bytes == before.live_bytes &&
         after.references == before.references &&
         after.allocation_count == before.allocation_count &&
-        after.requested_bytes == before.requested_bytes + u64(size_of(Block)) \
+        after.requested_bytes == before.requested_bytes + u64(size_of(Block))
     )
 }

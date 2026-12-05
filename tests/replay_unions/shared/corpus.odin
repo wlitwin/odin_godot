@@ -25,10 +25,10 @@ State :: struct {
 }
 
 Result :: struct {
-    ok:                bool,
+    ok: bool,
     fingerprint, hash: u64,
-    bytes:             [128]u8,
-    count:             int,
+    bytes: [128]u8,
+    count: int,
 }
 
 step :: proc(w: ^State, input: Command, ctx: ^r.Step(Command)) {

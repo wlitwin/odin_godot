@@ -10,10 +10,10 @@ import decl "godot:decl"
 g_module_root: string
 
 module_contains_dir :: proc(dir: string) -> bool {
-    return(
+    return (
         g_module_root != "" &&
         (dir == g_module_root ||
-                strings.has_prefix(dir, strings.concatenate({g_module_root, "/"}, context.temp_allocator))) \
+                strings.has_prefix(dir, strings.concatenate({g_module_root, "/"}, context.temp_allocator)))
     )
 }
 

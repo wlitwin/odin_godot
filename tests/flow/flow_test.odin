@@ -152,20 +152,20 @@ custom_step_drives_external_state :: proc(t: ^testing.T) {
     c.freed = &freed
 
     a := flow.custom(
-    c,
-    proc(data: rawptr, ctx: rawptr, dt: f64) -> flow.Status {
-        cc := cast(^Counter)data
-        cc.count += 1
-        return .Done if cc.count >= cc.target else .Running
-    },
-    proc(data: rawptr) {
-        (cast(^Counter)data).count = 0
-    }, // on_reset
-    proc(data: rawptr) {     // on_free
-        cc := cast(^Counter)data
-        cc.freed^ = true
-        free(cc)
-    },
+        c,
+        proc(data: rawptr, ctx: rawptr, dt: f64) -> flow.Status {
+            cc := cast(^Counter)data
+            cc.count += 1
+            return .Done if cc.count >= cc.target else .Running
+        },
+        proc(data: rawptr) {
+            (cast(^Counter)data).count = 0
+        }, // on_reset
+        proc(data: rawptr) {     // on_free
+            cc := cast(^Counter)data
+            cc.freed^ = true
+            free(cc)
+        },
     )
 
     s := State{}

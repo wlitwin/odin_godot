@@ -26,10 +26,10 @@ SNAPSHOT_PART_TIMEOUT_MS :: u64(2000)
 
 @(private)
 Snapshot_Assembly :: struct {
-    id, tick, digest, started:   u64,
-    data, parity:                []u8,
-    parity_mask:                 u64,
-    mask:                        [4]u64,
+    id, tick, digest, started: u64,
+    data, parity: []u8,
+    parity_mask:  u64,
+    mask:         [4]u64,
     received, parts, part_bytes: int,
 }
 

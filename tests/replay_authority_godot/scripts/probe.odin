@@ -12,13 +12,13 @@ import rgd "godot:replay/godot"
 import game "godot:examples/replay_cavecrawl/shared/cave"
 
 ReplayLeaseProbe :: struct {
-    owner:                             gd.Node,
-    ledger:                            authority.Record,
-    coordinator:                       authority.Coordinator,
-    lease:                             authority.Lease,
-    clock:                             authority.Clock_Source,
-    session:                           rgd.Session(game.World, game.Control, game.Action, game.Event, game.SEATS),
-    ready:                             bool,
+    owner:       gd.Node,
+    ledger:      authority.Record,
+    coordinator: authority.Coordinator,
+    lease:       authority.Lease,
+    clock:       authority.Clock_Source,
+    session:     rgd.Session(game.World, game.Control, game.Action, game.Event, game.SEATS),
+    ready:       bool,
     started, stopped_at, stopped_tick: u64,
 }
 

@@ -16,25 +16,25 @@ World :: struct {
 }
 
 ReplayActionProbe :: struct {
-    owner:                                                                                 gd.Node,
-    enet:                                                                                  transportgd.Enet,
-    base, wire:                                                                            transport.Transport,
-    clock:                                                                                 r.Clock,
-    server:                                                                                net.Server(
+    owner:      gd.Node,
+    enet:       transportgd.Enet,
+    base, wire: transport.Transport,
+    clock:      r.Clock,
+    server:     net.Server(
         World,
         u8,
         u8,
         u8,
         1,
     ),
-    client:                                                                                net.Client(
+    client:     net.Client(
         World,
         u8,
         u8,
         u8,
         1,
     ),
-    authority, ready, done, armed:                                                         bool,
+    authority, ready, done, armed: bool,
     sequence, sent_at, elapsed, heartbeat_reliable, heartbeat_unreliable, primary, copies: u64,
 }
 

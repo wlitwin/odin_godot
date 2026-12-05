@@ -251,16 +251,16 @@ exception_name :: proc "system" (code: win32.DWORD) -> string {
 editor_crash_message :: proc "system" (code: win32.DWORD) -> string {
     switch code {
     case win32.EXCEPTION_ACCESS_VIOLATION:
-        return(
-            "Odin: the game CRASHED in native code (access violation — e.g. an engine call on a nil object handle). Report in bin/.odin_crash.log." \
+        return (
+            "Odin: the game CRASHED in native code (access violation — e.g. an engine call on a nil object handle). Report in bin/.odin_crash.log."
         )
     case win32.EXCEPTION_STACK_OVERFLOW:
-        return(
-            "Odin: the game CRASHED with a STACK OVERFLOW (unbounded recursion in script code?). Report in bin/.odin_crash.log." \
+        return (
+            "Odin: the game CRASHED with a STACK OVERFLOW (unbounded recursion in script code?). Report in bin/.odin_crash.log."
         )
     case win32.EXCEPTION_BREAKPOINT:
-        return(
-            "Odin: the game hit a TRAP (how an Odin panic/assert/bounds-check terminates). If no ODIN_SCRIPT_PANIC message appears above, this is likely a bounds-check failure. Report in bin/.odin_crash.log." \
+        return (
+            "Odin: the game hit a TRAP (how an Odin panic/assert/bounds-check terminates). If no ODIN_SCRIPT_PANIC message appears above, this is likely a bounds-check failure. Report in bin/.odin_crash.log."
         )
     }
 

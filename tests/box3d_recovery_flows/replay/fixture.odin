@@ -30,17 +30,17 @@ Packets :: struct {
 }
 
 Effects :: struct {
-    rows:                           [256]r.Occurrence(net.Net_Event(game.Event)),
+    rows: [256]r.Occurrence(net.Net_Event(game.Event)),
     count, duplicates, unconfirmed: int,
 }
 
 Flow :: struct {
-    p:                                       bounds.Pair,
-    observer:                                net.Client(game.Game, game.Control, game.Action, game.Event, 2),
+    p:        bounds.Pair,
+    observer: net.Client(game.Game, game.Control, game.Action, game.Event, 2),
     observer_endpoint, replacement_endpoint: transport.Memory_Endpoint,
-    remote:                                  transport.Peer_Id,
-    initial:                                 u32,
-    driver_fx, observer_fx:                  Effects,
+    remote:  transport.Peer_Id,
+    initial: u32,
+    driver_fx, observer_fx: Effects,
 }
 
 Old :: struct {

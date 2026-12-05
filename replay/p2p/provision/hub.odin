@@ -23,22 +23,22 @@ HUB_CONFIG :: Hub_Config {
 }
 
 Hub :: struct {
-    ready, poisoned:                      bool,
-    allocator:                            mem.Allocator,
-    config:                               Hub_Config,
-    rooms:                                []^Room,
-    commit:                               Commit,
-    user:                                 rawptr,
-    entropy:                              p.Entropy,
-    clock:                                auth.Clock_Source,
-    wire:                                 tr.Transport,
-    codecs:                               p.Codecs,
-    control_codecs:                       auth.Rpc_Codecs,
-    now:                                  u64,
-    budget:                               f64,
-    peers:                                [128]Hub_Peer,
+    ready, poisoned: bool,
+    allocator:       mem.Allocator,
+    config:          Hub_Config,
+    rooms:           []^Room,
+    commit:          Commit,
+    user:            rawptr,
+    entropy:         p.Entropy,
+    clock:           auth.Clock_Source,
+    wire:            tr.Transport,
+    codecs:          p.Codecs,
+    control_codecs:  auth.Rpc_Codecs,
+    now:    u64,
+    budget: f64,
+    peers:  [128]Hub_Peer,
     received, rejected, limited, replies: u64,
-    txb:                                  [p.PACKET_BYTES]u8,
+    txb: [p.PACKET_BYTES]u8,
 }
 
 @(private)

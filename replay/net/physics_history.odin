@@ -54,9 +54,9 @@ Accepted_Input :: struct($Control, $Action: typeid, $Seats: int) {
 // A bounded knowledge ledger beside predicted inputs in the existing Timeline.
 // It owns no solver/game frames and runs no simulation/rollback loop.
 Accepted_Ledger :: struct($Control, $Action: typeid, $Seats: int) {
-    allocator:               mem.Allocator,
+    allocator: mem.Allocator,
     epoch, baseline, newest: u64,
-    entries:                 []Accepted_Input(Control, Action, Seats),
+    entries: []Accepted_Input(Control, Action, Seats),
 }
 
 accepted_ledger_init :: proc(

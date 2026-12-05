@@ -16,15 +16,15 @@ import storagegd "godot:replay/godot/storage"
 import transportgd "godot:replay/godot/transport"
 
 WebAuthorityServer :: struct {
-    owner:                              gd.Node,
-    socket:                             transportgd.Websocket,
-    wire:                               transport.Transport,
-    service:                            authority.Service,
-    signal:                             rgd.Rendezvous,
+    owner:   gd.Node,
+    socket:  transportgd.Websocket,
+    wire:    transport.Transport,
+    service: authority.Service,
+    signal:  rgd.Rendezvous,
     signal_mode, cave_mode, scrap_mode: bool,
-    store:                              authority_sqlite.Store,
-    ready:                              bool,
-    last_revision:                      u64,
+    store:         authority_sqlite.Store,
+    ready:         bool,
+    last_revision: u64,
 }
 
 web_authority_server_ready :: proc(self: ^WebAuthorityServer) {

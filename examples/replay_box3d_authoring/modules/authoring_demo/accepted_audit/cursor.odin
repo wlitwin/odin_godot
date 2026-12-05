@@ -83,7 +83,7 @@ origin_matches :: proc(committed, receipt: $Batch, found: bool) -> bool {
 
 Snapshot_Evidence :: struct {
     previous_catchups, current_catchups, first, last, head, confirmed, final, frame_tick: u64,
-    window_valid, frame_found, has_input:                                                 bool,
+    window_valid, frame_found, has_input: bool,
 }
 
 // A validated canonical adoption can replace retained history with an anchor

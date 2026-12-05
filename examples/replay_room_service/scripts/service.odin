@@ -33,17 +33,17 @@ MAX_SLUG :: 32
 // One hosted game build (content ID): its own room set, database, signaling,
 // relay credentials and checkpoint endpoints. Games share only the listener.
 Game :: struct {
-    service:            ^ReplayRoomService,
-    slug:               string, // URL path segment that reaches it; "" = any path
-    content:            u64,
-    loaded:             int,
-    checkpoint_name:    string,
-    store:              provision_sqlite.Store,
-    hub:                provision.Hub,
-    signal:             rgd.Rendezvous_Hub,
-    relay:              relay.Server,
-    checkpoints:        checkpoint.Hub,
-    cave_backend:       provision_sqlite.Checkpoint_Backend(
+    service:         ^ReplayRoomService,
+    slug:            string, // URL path segment that reaches it; "" = any path
+    content:         u64,
+    loaded:          int,
+    checkpoint_name: string,
+    store:           provision_sqlite.Store,
+    hub:          provision.Hub,
+    signal:       rgd.Rendezvous_Hub,
+    relay:        relay.Server,
+    checkpoints:  checkpoint.Hub,
+    cave_backend: provision_sqlite.Checkpoint_Backend(
         cave.World,
         cave.Control,
         cave.Action,
@@ -111,7 +111,7 @@ ReplayRoomService :: struct {
     games:           [dynamic]^Game,
     socket:          transportgd.Websocket,
     wire:            transport.Transport,
-    tls:             gd.Tls_Options,
+    tls: gd.Tls_Options,
 }
 
 parse_content :: proc(text: string) -> (u64, bool) {

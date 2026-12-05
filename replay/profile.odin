@@ -9,7 +9,7 @@ Profile_Clock :: struct {
 
 Timing :: struct {
     samples, total_us, max_us, errors: u64,
-    histogram:                         [20]u64,
+    histogram: [20]u64,
 }
 
 profile_read :: proc(clock: Profile_Clock) -> (u64, bool) {

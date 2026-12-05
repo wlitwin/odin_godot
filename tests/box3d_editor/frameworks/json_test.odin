@@ -8,10 +8,10 @@ import d "godot:box3d/debugdraw"
 import wire "godot:box3d/godot/debugdraw"
 
 Decoded_Frame :: struct {
-    version:                                   u32,
+    version: u32,
     epoch_hex, tick_hex, revision_hex, source: string,
-    points:                                    [][3]f32,
-    colors:                                    [][4]f32,
+    points: [][3]f32,
+    colors: [][4]f32,
 }
 
 @(test)

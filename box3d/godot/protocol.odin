@@ -15,9 +15,9 @@ CORRUPT :: Status(7)
 VERSION :: u32(1)
 
 Domain_Contract :: struct {
-    cookie:                                                                                                u64,
+    cookie: u64,
     size, version, abi_version, logical_version, resource_version, recovery_version, pointer_bits, endian: u32,
-    build, target:                                                                                         [32]u8,
+    build, target: [32]u8,
 }
 
 Allocation_Stats :: struct {
@@ -36,7 +36,7 @@ Ledger_Stats :: struct {
     successful_updates,
     ledger_storage_bytes: u64,
     owner_count,
-    owner_capacity:                                                                                                                                                           u32,
+    owner_capacity:       u32,
 }
 
 Owner_Info :: struct {
@@ -50,12 +50,12 @@ WEAK_INSTANCE :: u32(2)
 INDEPENDENT_CONTEXT :: u32(4)
 
 Owner :: struct {
-    user:                   rawptr,
-    realm:                  u64,
+    user:  rawptr,
+    realm: u64,
     context_caps, reserved: u32,
-    check:                  proc "c" (_: rawptr, _: u32) -> Status,
-    retain:                 proc "c" (_: rawptr) -> Status,
-    drop:                   proc "c" (_: rawptr) -> Status,
+    check:  proc "c" (_: rawptr, _: u32) -> Status,
+    retain: proc "c" (_: rawptr) -> Status,
+    drop:   proc "c" (_: rawptr) -> Status,
 }
 
 // Null data means no borrowed context. A nonnull data/allocator context MUST
@@ -97,18 +97,18 @@ Capsule_Clone_Args :: struct {
 }
 
 Service :: struct {
-    size, version:                u32,
-    realm:                        u64,
-    domain:                       Domain_Contract,
-    user:                         rawptr,
-    domain_check:                 proc "c" (_: rawptr, _: u64) -> Status,
-    owner_create:                 proc "c" (_: rawptr, _: u32, _: ^Data_Lease, _: ^Owner) -> Status,
-    account:                      proc "c" (_: rawptr, _: u32, _: u64, _: u64) -> Status,
-    request_totals:               proc "c" (_: rawptr, _: ^Request_Totals) -> Status,
-    budget_begin:                 proc "c" (_: rawptr, _: u64, _: ^u64) -> Status,
+    size, version:  u32,
+    realm:          u64,
+    domain:         Domain_Contract,
+    user:           rawptr,
+    domain_check:   proc "c" (_: rawptr, _: u64) -> Status,
+    owner_create:   proc "c" (_: rawptr, _: u32, _: ^Data_Lease, _: ^Owner) -> Status,
+    account:        proc "c" (_: rawptr, _: u32, _: u64, _: u64) -> Status,
+    request_totals: proc "c" (_: rawptr, _: ^Request_Totals) -> Status,
+    budget_begin:   proc "c" (_: rawptr, _: u64, _: ^u64) -> Status,
     budget_reconcile, budget_end: proc "c" (_: rawptr, _: u64) -> Status,
-    legacy_extra:                 proc "c" (_: rawptr, _: u64, _: u64, _: u64, _: ^u64) -> Status,
-    capsule_create:               proc "c" (
+    legacy_extra:   proc "c" (_: rawptr, _: u64, _: u64, _: u64, _: ^u64) -> Status,
+    capsule_create: proc "c" (
         _: rawptr,
         _: ^Owner,
         _: rawptr,
@@ -118,22 +118,22 @@ Service :: struct {
 }
 
 Native_API :: struct {
-    contract:                    Domain_Contract,
+    contract: Domain_Contract,
     engine_stats, wrapper_stats: proc "c" (_: ^Allocation_Stats) -> Status,
-    owner_open:                  proc "c" (_: u64, _: u64, _: u64, _: ^u64) -> Status,
-    owner_set:                   proc "c" (_: u64, _: u64, _: u64, _: u64) -> Status,
-    owner_close:                 proc "c" (_: u64, _: u64) -> Status,
-    ledger_get:                  proc "c" (_: u64, _: ^Ledger_Stats) -> Status,
+    owner_open:  proc "c" (_: u64, _: u64, _: u64, _: ^u64) -> Status,
+    owner_set:   proc "c" (_: u64, _: u64, _: u64, _: u64) -> Status,
+    owner_close: proc "c" (_: u64, _: u64) -> Status,
+    ledger_get:  proc "c" (_: u64, _: ^Ledger_Stats) -> Status,
 }
 
 // Hooks point into stable Core, extending its existing reload gate/refcounts.
 Core_Hooks :: struct {
-    user:                   rawptr,
-    enter:                  proc "c" (_: rawptr) -> Status,
-    leave:                  proc "c" (_: rawptr),
-    protected:              proc "c" (_: rawptr) -> Status,
+    user:      rawptr,
+    enter:     proc "c" (_: rawptr) -> Status,
+    leave:     proc "c" (_: rawptr),
+    protected: proc "c" (_: rawptr) -> Status,
     code_retain, code_drop: proc "c" (_: rawptr, _: rawptr),
-    procedure:              proc "c" (_: rawptr, _: rawptr, _: rawptr) -> Status,
+    procedure: proc "c" (_: rawptr, _: rawptr, _: rawptr) -> Status,
 }
 
 Module_Discover :: proc "c" (_: ^Domain_Contract) -> Status

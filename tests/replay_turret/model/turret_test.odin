@@ -11,8 +11,8 @@ TURRET :: u8(7)
 
 Input :: struct {
     mount, release, deploy, fire: [game.SEATS]bool,
-    move:                         [game.SEATS][2]f32,
-    target:                       r.Handle(game.Turret),
+    move:   [game.SEATS][2]f32,
+    target: r.Handle(game.Turret),
 }
 
 step :: proc(w: ^game.World, input: Input, ctx: ^r.Step(game.Event)) {

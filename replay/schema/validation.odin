@@ -17,17 +17,17 @@ Check_Kind :: enum u8 {
 
 @(private)
 Check :: struct {
-    offset:             int,
+    offset: int,
     wire_offset, field: u32,
-    width:              u8,
-    kind:               Check_Kind,
-    big_endian:         bool,
-    mask, limit:        u64,
+    width:       u8,
+    kind:        Check_Kind,
+    big_endian:  bool,
+    mask, limit: u64,
 }
 
 @(private)
 Validation_Block :: struct {
-    first, count:              int,
+    first, count: int,
     offset, wire_offset, size: int,
 }
 
@@ -127,12 +127,12 @@ check_bits :: proc(bytes: []u8, offset: int, width: u8, big_endian: bool) -> u64
         return value
     }
 
-    return(
+    return (
         value |
         u64(bytes[offset + 4]) << 32 |
         u64(bytes[offset + 5]) << 40 |
         u64(bytes[offset + 6]) << 48 |
-        u64(bytes[offset + 7]) << 56 \
+        u64(bytes[offset + 7]) << 56
     )
 }
 

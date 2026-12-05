@@ -6,25 +6,25 @@ import sc "godot:replay/schema"
 import tr "godot:replay/transport"
 
 Service :: struct {
-    ready:                      bool,
-    coordinator:                Coordinator,
-    clock:                      Clock_Source,
-    wire:                       tr.Transport,
-    credentials:                [MAX_MEMBERS]Credential,
-    disabled_credentials:       [MAX_MEMBERS]Credential, // optional retained keys for denial-only replies
-    codecs:                     Rpc_Codecs,
-    stats:                      Rpc_Stats,
+    ready:       bool,
+    coordinator: Coordinator,
+    clock:       Clock_Source,
+    wire:        tr.Transport,
+    credentials: [MAX_MEMBERS]Credential,
+    disabled_credentials: [MAX_MEMBERS]Credential, // optional retained keys for denial-only replies
+    codecs:      Rpc_Codecs,
+    stats:       Rpc_Stats,
     // Authenticated members have separate request token buckets. Ingress itself
     // is bounded to 32 packets/update; a bad MAC never reaches the durable store.
-    budget:                     [MAX_MEMBERS]f64,
-    budget_at:                  [MAX_MEMBERS]u64,
-    active_peer:                [MAX_MEMBERS]tr.Peer_Id,
-    active_generation:          [MAX_MEMBERS]u64,
-    active_at:                  [MAX_MEMBERS]u64,
-    challenges:                 [MAX_MEMBERS]Registration_Challenge,
+    budget:      [MAX_MEMBERS]f64,
+    budget_at:   [MAX_MEMBERS]u64,
+    active_peer: [MAX_MEMBERS]tr.Peer_Id,
+    active_generation: [MAX_MEMBERS]u64,
+    active_at:         [MAX_MEMBERS]u64,
+    challenges:        [MAX_MEMBERS]Registration_Challenge,
     allow_expired_owner_rebind: bool, // trusted recovery-service opt-in; never grants a lease
-    rxb:                        [tr.MAX_PACKET_BYTES]u8,
-    txb:                        [RPC_BYTES]u8,
+    rxb: [tr.MAX_PACKET_BYTES]u8,
+    txb: [RPC_BYTES]u8,
 }
 
 service_init :: proc(
@@ -280,17 +280,17 @@ service_receive :: proc(s: ^Service, from: tr.Peer_Id, bytes: []u8) -> bool {
     if err != .None {
         r := s.coordinator.record
         view = {
-            room                   = r.room,
-            content                = r.content,
-            revision               = r.revision,
-            epoch                  = r.epoch,
+            room     = r.room,
+            content  = r.content,
+            revision = r.revision,
+            epoch    = r.epoch,
             coordinator_generation = r.coordinator_generation,
-            owner                  = r.owner,
-            endpoint               = r.authority_endpoint,
-            policy                 = r.policy,
-            recovery               = r.recovery,
-            recovered              = r.recovered,
-            last_known_tick        = r.last_tick,
+            owner           = r.owner,
+            endpoint        = r.authority_endpoint,
+            policy          = r.policy,
+            recovery        = r.recovery,
+            recovered       = r.recovered,
+            last_known_tick = r.last_tick,
         }
         result = .Storage
     }
@@ -302,23 +302,23 @@ service_receive :: proc(s: ^Service, from: tr.Peer_Id, bytes: []u8) -> bool {
     }
 
     reply := Reply {
-        version               = RPC_VERSION,
-        identity              = packet.identity,
-        nonce                 = packet.nonce,
-        sequence              = packet.sequence,
-        request_hash          = digest,
-        result                = result,
-        replayed              = replayed,
-        view                  = view,
-        nominee               = r.nominee,
-        binding               = r.source_binding,
-        prepared              = r.prepared,
-        released              = r.released,
-        point                 = r.point,
-        sequence_floor        = registered ? r.requests[index].sequence : 0,
-        challenge             = challenge,
+        version        = RPC_VERSION,
+        identity       = packet.identity,
+        nonce          = packet.nonce,
+        sequence       = packet.sequence,
+        request_hash   = digest,
+        result         = result,
+        replayed       = replayed,
+        view           = view,
+        nominee        = r.nominee,
+        binding        = r.source_binding,
+        prepared       = r.prepared,
+        released       = r.released,
+        point          = r.point,
+        sequence_floor = registered ? r.requests[index].sequence : 0,
+        challenge      = challenge,
         registration_identity = next_identity,
-        members               = r.members,
+        members = r.members,
     }
     reply_kind := removal ? RPC_REMOVE_REPLY : RPC_REPLY
     count := rpc_pack(&s.codecs.reply, reply, key, reply_kind, r.content, packet.sequence, s.txb[:])

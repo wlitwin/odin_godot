@@ -201,7 +201,7 @@ prop_locate :: proc(user: rawptr, id: knet.Net_Id, entity: rawptr) -> (x, y, z: 
 }
 
 Counting_Allocator :: struct {
-    backing:              mem.Allocator,
+    backing: mem.Allocator,
     current, peak, total: int,
 }
 
@@ -276,13 +276,13 @@ dirty_tick :: proc(host: ^Peer_Box, props: []^Prop, dirty_every: int, now: ^f64)
 TICKS :: 50
 
 Row :: struct {
-    n:                                 int,
-    spawn_ms:                          f64,
-    tick0_ms, tick10_ms, tick100_ms:   f64, // avg per net tick at 0/10/100% dirty
-    join_bytes:                        int, // everything the joiner receives
-    world_bytes:                       int, // the single SES_WORLD message
-    join_apply_ms:                     f64, // client materializes the world
-    snap_bytes:                        int,
+    n:        int,
+    spawn_ms: f64,
+    tick0_ms, tick10_ms, tick100_ms: f64, // avg per net tick at 0/10/100% dirty
+    join_bytes:    int, // everything the joiner receives
+    world_bytes:   int, // the single SES_WORLD message
+    join_apply_ms: f64, // client materializes the world
+    snap_bytes:    int,
     snap_write_ms, resume_ms:          f64,
     session_bytes, session_peak_bytes: int,
 }

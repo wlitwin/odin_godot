@@ -9,7 +9,7 @@ package replay_authority
 // Taking the larger incremental delta can expire early under coarse timer
 // quantization. It cannot freeze after a forward wall-clock offset.
 Paired_Clock :: struct {
-    ready, poisoned:                                               bool,
+    ready, poisoned: bool,
     origin_wall, origin_monotonic, last_wall, last_monotonic, now: u64,
 }
 

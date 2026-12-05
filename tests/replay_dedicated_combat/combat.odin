@@ -65,13 +65,13 @@ combat_counts :: proc(w: ^game.World) -> (shots, casts, kills, cooldowns: u64) {
 
 combat_active :: proc(w: ^game.World) -> bool {
     shots, casts, _, cooldowns := combat_counts(w)
-    return(
+    return (
         w.stage == .Yard &&
         game.living_enemies(w) > 0 &&
         w.shots.count + w.lobs.count + w.zones.count > 0 &&
         shots >= 8 &&
         casts >= 2 &&
-        cooldowns > 0 \
+        cooldowns > 0
     )
 }
 

@@ -30,27 +30,27 @@ Session_Backend :: enum u8 {
 }
 
 Session_Options :: struct {
-    role:                                                       Session_Role,
-    backend:                                                    Session_Backend,
-    steam:                                                      transportgd.Steam_Config,
-    rtc:                                                        transportgd.Rtc_Config, // strings are borrowed only during open/resume
-    port:                                                       u16,
-    address:                                                    string, // borrowed only during open/resume
-    token:                                                      net.Token,
+    role:    Session_Role,
+    backend: Session_Backend,
+    steam:   transportgd.Steam_Config,
+    rtc:     transportgd.Rtc_Config, // strings are borrowed only during open/resume
+    port:    u16,
+    address: string, // borrowed only during open/resume
+    token:   net.Token,
     latency_ms, jitter_ms, loss_permyriad, duplicate_permyriad: u32,
-    network:                                                    net.Config,
-    replication:                                                rec.Link_Config,
-    permit:                                                     net.Permit,
-    incarnation:                                                u64,
-    discover_epoch:                                             bool, // explicit direct-session preflight; leased sessions reject it
-    reuse_equal_corrections:                                    bool, // opt-in; step dependencies must be complete/stable
-    disable_lz4:                                                bool, // local delivery preference; not part of durable game state
-    disable_snapshot_erasure:                                   bool,
-    disable_snapshot_shuffle:                                   bool,
-    disable_compact_recent_facts:                               bool, // optional shared-header recent-fact encoding
-    disable_compact_observations:                               bool, // optional packet-local observation encoding
-    disable_action_copies:                                      bool,
-    remote_observed:                                            bool, // local effects predict; event_owner selects remote watched effects
+    network:        net.Config,
+    replication:    rec.Link_Config,
+    permit:         net.Permit,
+    incarnation:    u64,
+    discover_epoch: bool, // explicit direct-session preflight; leased sessions reject it
+    reuse_equal_corrections: bool, // opt-in; step dependencies must be complete/stable
+    disable_lz4: bool, // local delivery preference; not part of durable game state
+    disable_snapshot_erasure:     bool,
+    disable_snapshot_shuffle:     bool,
+    disable_compact_recent_facts: bool, // optional shared-header recent-fact encoding
+    disable_compact_observations: bool, // optional packet-local observation encoding
+    disable_action_copies:        bool,
+    remote_observed: bool, // local effects predict; event_owner selects remote watched effects
 }
 
 SESSION_OPTIONS :: Session_Options {
@@ -66,41 +66,41 @@ SESSION_OPTIONS :: Session_Options {
 Session_Ownership :: struct {
     allocator, container, permit: r.Owned_Context,
     rtc_ice, rtc_authorization:   r.Owned_Context,
-    allocation_base:              rawptr,
-    allocation_bytes:             u64,
-    identity:                     r.Owned_Context,
+    allocation_base:  rawptr,
+    allocation_bytes: u64,
+    identity:         r.Owned_Context,
 }
 
 Session :: struct($State, $Control, $Action, $Event: typeid, $Seats: int) {
-    ownership:                       Session_Ownership,
-    retained:                        r.Owner_Retains,
-    model_owners:                    [2]r.Owned_Context,
-    connection:                      ^Session_Connection(State, Control, Action, Event, Seats),
-    retired_connection:              ^Session_Connection(State, Control, Action, Event, Seats),
+    ownership:          Session_Ownership,
+    retained:           r.Owner_Retains,
+    model_owners:       [2]r.Owned_Context,
+    connection:         ^Session_Connection(State, Control, Action, Event, Seats),
+    retired_connection: ^Session_Connection(State, Control, Action, Event, Seats),
     retired_client, retired_session: r.Owner_Retains,
-    cleanup:                         bool,
-    ready, authority, fenced:        bool,
-    control_consumed:                bool, // actual input use in the last session_frame, not timeline movement
-    allocator:                       mem.Allocator,
-    options:                         Session_Options,
-    role:                            Session_Role,
-    token:                           net.Token,
-    clock:                           r.Clock,
-    enet:                            transportgd.Enet,
-    steam:                           transportgd.Steam,
-    rtc:                             transportgd.Rtc,
-    delay:                           tr.Delay,
-    wire, base_wire:                 tr.Transport,
-    link:                            rec.Link(State, Control, Action, Event, Seats),
-    server:                          net.Server(State, Control, Action, Event, Seats),
-    client:                          net.Client(State, Control, Action, Event, Seats),
-    changes:                         [net.WIRE_EVENTS * 8]view.Change(net.Net_Event(Event)),
-    change_count:                    int,
-    reset_changes:                   []view.Change(net.Net_Event(Event)),
-    reset_index:                     int,
-    recovery:                        net.Client_Recovery,
-    recovery_serial:                 u64,
-    setup_report:                    net.Setup_Report,
+    cleanup: bool,
+    ready, authority, fenced: bool,
+    control_consumed:         bool, // actual input use in the last session_frame, not timeline movement
+    allocator: mem.Allocator,
+    options:   Session_Options,
+    role:      Session_Role,
+    token:     net.Token,
+    clock:     r.Clock,
+    enet:      transportgd.Enet,
+    steam:     transportgd.Steam,
+    rtc:       transportgd.Rtc,
+    delay:     tr.Delay,
+    wire, base_wire: tr.Transport,
+    link:            rec.Link(State, Control, Action, Event, Seats),
+    server:          net.Server(State, Control, Action, Event, Seats),
+    client:          net.Client(State, Control, Action, Event, Seats),
+    changes:         [net.WIRE_EVENTS * 8]view.Change(net.Net_Event(Event)),
+    change_count:    int,
+    reset_changes:   []view.Change(net.Net_Event(Event)),
+    reset_index:     int,
+    recovery:        net.Client_Recovery,
+    recovery_serial: u64,
+    setup_report:    net.Setup_Report,
 }
 
 session_open :: proc(
@@ -969,28 +969,28 @@ session_sdk_physics :: proc(model: net.Model($S, $C, $A, $E, $N)) -> bool {
 // The optional SDK path uses one existing Link/Router and one Server/Client.
 // Connection generations never move after initialization.
 Session_Connection :: struct($S, $C, $A, $E: typeid, $N: int) {
-    meter_ctx:                                         ^meter.Context,
-    allocator:                                         mem.Allocator,
-    allocator_owner, self:                             r.Owned_Context,
-    creators:                                          r.Owner_Retains,
-    backend:                                           Session_Backend,
-    enet:                                              transportgd.Enet,
-    rtc:                                               transportgd.Rtc,
-    delay:                                             tr.Delay,
-    link:                                              rec.Link(S, C, A, E, N),
-    base_wire, wire:                                   tr.Transport,
-    lanes:                                             ^Session_Lane_Lease,
+    meter_ctx: ^meter.Context,
+    allocator: mem.Allocator,
+    allocator_owner, self: r.Owned_Context,
+    creators: r.Owner_Retains,
+    backend:  Session_Backend,
+    enet:     transportgd.Enet,
+    rtc:      transportgd.Rtc,
+    delay:    tr.Delay,
+    link:     rec.Link(S, C, A, E, N),
+    base_wire, wire: tr.Transport,
+    lanes:           ^Session_Lane_Lease,
     children_closed, transport_closed, free_requested: bool,
 }
 
 @(private)
 Session_Lane_Lease :: struct {
     next, owned_next: ^Session_Lane_Lease,
-    user:             rawptr,
-    block:            bg.Data_Lease,
-    parent:           r.Owner,
-    refs:             u32,
-    allocator:        mem.Allocator,
+    user:      rawptr,
+    block:     bg.Data_Lease,
+    parent:    r.Owner,
+    refs:      u32,
+    allocator: mem.Allocator,
 }
 
 @(private)

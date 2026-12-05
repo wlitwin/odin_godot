@@ -27,28 +27,28 @@ Failure :: struct {
 }
 
 Cleanup :: struct {
-    native, wrapper, meter:      u64,
-    owners:                      i64,
+    native, wrapper, meter: u64,
+    owners: i64,
     owners_before, owners_after: u32,
     owners_observed, observed:   bool,
 }
 
 Result :: struct {
-    role:                                         string,
-    ok, run_ok:                                   bool,
+    role:       string,
+    ok, run_ok: bool,
     target, head, confirmed, final_tick, sampled: u64,
-    content_hash:                                 bd.Digest,
-    errors:                                       [8]Failure,
-    error_count:                                  int,
-    cleanup:                                      Cleanup,
+    content_hash: bd.Digest,
+    errors:       [8]Failure,
+    error_count:  int,
+    cleanup:      Cleanup,
 }
 
 Demo_State :: struct {
-    node:                                                                                                                                                            gd.Node,
-    descriptor:                                                                                                                                                      n.Entity_Desc,
-    body_names:                                                                                                                                                      [35]string,
-    body_count:                                                                                                                                                      int,
-    proxies:                                                                                                                                                         [35]Proxy,
+    node:          gd.Node,
+    descriptor:    n.Entity_Desc,
+    body_names:    [35]string,
+    body_count:    int,
+    proxies:       [35]Proxy,
     host,
     scripted,
     failed,
@@ -73,20 +73,20 @@ Demo_State :: struct {
     held,
     authority,
     unavailable,
-    pulse_rows:                                             u64,
-    players:                                                                                                                                                         [2]n.Player_Id,
-    seat:                                                                                                                                                            u16,
-    peer:                                                                                                                                                            s.Peer_Id,
-    input:                                                                                                                                                           Control,
-    pulse_pending:                                                                                                                                                   bool,
-    rules:                                                                                                                                                           bd.Digest,
-    finish_after:                                                                                                                                                    f64,
-    output:                                                                                                                                                          string,
-    errors:                                                                                                                                                          [8]Failure,
-    error_count:                                                                                                                                                     int,
-    owners_before:                                                                                                                                                   u32,
-    owners_before_observed:                                                                                                                                          bool,
-    telemetry:                                                                                                                                                       Sample_Telemetry,
+    pulse_rows:    u64,
+    players:       [2]n.Player_Id,
+    seat:          u16,
+    peer:          s.Peer_Id,
+    input:         Control,
+    pulse_pending: bool,
+    rules:         bd.Digest,
+    finish_after:  f64,
+    output:        string,
+    errors:        [8]Failure,
+    error_count:   int,
+    owners_before: u32,
+    owners_before_observed: bool,
+    telemetry: Sample_Telemetry,
 }
 
 Demo :: owned.Authored_Data(Side, Control, Proxy, Demo_State)
@@ -399,10 +399,10 @@ ready_log :: proc(rt: ^Demo) {
     current, current_observed := owner_snapshot()
     row := struct {
         framework, role, content_sha256, mode: string,
-        native_images:                         int,
-        owners_before, owners_after:           u32,
-        owners_observed:                       bool,
-        owners_scope:                          string,
+        native_images: int,
+        owners_before, owners_after: u32,
+        owners_observed: bool,
+        owners_scope:    string,
     } {
         "kit",
         role(rt),
@@ -816,11 +816,11 @@ write_final :: proc(rt: ^Demo) -> bool {
 
     if at_target {
         input_row := struct {
-            framework, role:                                           string,
-            epoch, tick:                                               u64,
-            available:                                                 bool,
-            published_tick:                                            u64,
-            nonzero_by_seat, pulse_by_seat:                            [2]u64,
+            framework, role: string,
+            epoch, tick:     u64,
+            available:       bool,
+            published_tick:  u64,
+            nonzero_by_seat, pulse_by_seat: [2]u64,
             submitted, held, authority, unavailable, accepted_through: u64,
         } {
             "kit",
@@ -930,13 +930,13 @@ print_result :: proc(result: Result) {
     result := result
     context = base.default_context()
     row := struct {
-        framework, role:                     string,
-        ok:                                  bool,
+        framework, role: string,
+        ok: bool,
         target, head, confirmed, final_tick: u64,
-        errors:                              []Failure,
-        cleanup:                             Cleanup,
-        content_sha256:                      string,
-        sampled:                             u64,
+        errors:         []Failure,
+        cleanup:        Cleanup,
+        content_sha256: string,
+        sampled:        u64,
     } {
         "kit",
         result.role,

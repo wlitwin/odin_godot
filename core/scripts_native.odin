@@ -35,44 +35,44 @@ web_startup :: proc "contextless" () {}
 // `dynlib.initialize_symbols` resolves each field by its name.
 @(private)
 Scripts_Dll :: struct {
-    __handle:                               dynlib.Library,
-    odin_scripts_box3d_profile:             proc "c" () -> u32,
-    odin_scripts_box3d_protocol:            proc "c" () -> u64,
-    odin_scripts_box3d_contract:            proc "c" (_: ^bg.Domain_Contract) -> bg.Status,
-    odin_scripts_box3d_install:             proc "c" (_: ^bg.Service) -> bg.Status,
+    __handle: dynlib.Library,
+    odin_scripts_box3d_profile:  proc "c" () -> u32,
+    odin_scripts_box3d_protocol: proc "c" () -> u64,
+    odin_scripts_box3d_contract: proc "c" (_: ^bg.Domain_Contract) -> bg.Status,
+    odin_scripts_box3d_install:  proc "c" (_: ^bg.Service) -> bg.Status,
     odin_scripts_managed_callable_protocol: proc "c" () -> u64,
     odin_scripts_set_managed_callable_api:  proc "c" (_: ^rt.Managed_Callable_API) -> bg.Status,
-    odin_scripts_boot:                      proc "c" (
+    odin_scripts_boot:          proc "c" (
         get_proc_address: gdext.ExtensionInterfaceGetProcAddress,
         library: gdext.ExtensionClassLibraryPtr,
     ),
-    odin_scripts_manifest:                  proc "c" (out_count: ^i32) -> [^]rt.Class_Desc,
+    odin_scripts_manifest:      proc "c" (out_count: ^i32) -> [^]rt.Class_Desc,
     // Typed cross-script handoff (Option A): the core calls this right after boot to hand
     // the scripts dll its `obj -> Odin script struct` resolver (core's odin_script_struct),
     // which `rt.script_of` then uses. Exported by the runtime package (linked into the dll).
-    odin_scripts_set_core_api:              proc "c" (script_struct: rt.Script_Struct_Proc),
+    odin_scripts_set_core_api:  proc "c" (script_struct: rt.Script_Struct_Proc),
     // The any-class resolver handoff behind `rt.script_any` (per-type dispatch tables).
     // Same pattern; optional — nil on a scripts dll built before it existed.
-    odin_scripts_set_core_api2:             proc "c" (script_struct_any: rt.Script_Struct_Any_Proc),
+    odin_scripts_set_core_api2: proc "c" (script_struct_any: rt.Script_Struct_Any_Proc),
     // Panic-surfacing handoff (same pattern): the core hands the scripts dll a push_error
     // reporter right after boot, so a script panic/assert shows RED in the editor Output
     // (the runtime's assertion proc is stderr-only until this is installed). Exported by
     // runtime/panic_native.odin (linked into the dll); optional — nil on an older dll.
-    odin_scripts_set_panic_report:          proc "c" (report: rt.Panic_Report_Proc),
+    odin_scripts_set_panic_report:    proc "c" (report: rt.Panic_Report_Proc),
     // ABI version of the shared core<->scripts data contract (see rt.ABI_VERSION). Checked
     // before reading the manifest to reject a scripts dll built against a different addon
     // version. Absent (nil) on a dll built before this handshake existed — also a mismatch.
-    odin_scripts_abi_version:               proc "c" () -> u32,
+    odin_scripts_abi_version:         proc "c" () -> u32,
     // Complete size/alignment/named-offset fingerprint for every ABI-visible descriptor.
     // This is the compatibility decision that safely replaces exact compiler lockstep.
-    odin_scripts_abi_fingerprint:           proc "c" () -> u64,
+    odin_scripts_abi_fingerprint:     proc "c" () -> u64,
     // ODIN_VERSION of the compiler that built the scripts dll. Retained as provenance and
     // diagnostics; a different release is accepted only when the full ABI contract matches.
-    odin_scripts_odin_version:              proc "c" () -> cstring,
+    odin_scripts_odin_version:        proc "c" () -> cstring,
     // Problems the dll's runtime reflection walk recorded while building its member tables
     // at `@(init)` (see runtime/register_class.odin). Pulled after the manifest and surfaced
     // via push_error from the frame pump — a bad export is dropped LOUDLY, never silently.
-    odin_scripts_registration_errors:       proc "c" (out_count: ^i32) -> [^]rt.Registration_Error,
+    odin_scripts_registration_errors: proc "c" (out_count: ^i32) -> [^]rt.Registration_Error,
 }
 
 // Pure-data half of the native handshake. These symbols are safe to call before boot;

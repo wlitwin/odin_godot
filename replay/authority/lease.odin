@@ -8,14 +8,14 @@ Clock_Source :: struct {
 }
 
 Lease :: struct {
-    ready, poisoned, pending, require_owner:                                  bool,
-    identity:                                                                 Identity,
-    room, content:                                                            u64,
-    clock:                                                                    Clock_Source,
-    drift_ppm:                                                                u32,
+    ready, poisoned, pending, require_owner: bool,
+    identity:      Identity,
+    room, content: u64,
+    clock:         Clock_Source,
+    drift_ppm:     u32,
     now, sequence, sent_at, retired_through, highest_epoch, highest_revision: u64,
-    deadline:                                                                 u64,
-    view:                                                                     View,
+    deadline: u64,
+    view:     View,
 }
 
 lease_init :: proc(
@@ -134,12 +134,12 @@ lease_live :: proc(l: ^Lease, epoch: u64) -> bool {
         return false
     }
 
-    return(
+    return (
         epoch != 0 &&
         l.view.epoch == epoch &&
         epoch > l.retired_through &&
         l.now < l.deadline &&
-        (!l.require_owner || l.view.owner == l.identity) \
+        (!l.require_owner || l.view.owner == l.identity)
     )
 }
 

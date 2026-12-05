@@ -18,10 +18,10 @@ import rgd "godot:replay/godot"
 // Owning control state, never copied while live. Its payload has stable metered
 // storage; borrowed Session/codec pointers expire only after successful close.
 Authored_Session :: struct($S, $C, $A, $E: typeid, $N: int) {
-    storage:                            meter.Storage(Authored_Data(S, C, A, E, N)),
+    storage: meter.Storage(Authored_Data(S, C, A, E, N)),
     ready, closing, opening, room_mode: bool,
-    content:                            bd.Digest,
-    report:                             net.Setup_Report,
+    content: bd.Digest,
+    report:  net.Setup_Report,
 }
 
 Authored_Data :: struct($S, $C, $A, $E: typeid, $N: int) {

@@ -15,11 +15,11 @@ import rgd "godot:replay/godot"
 SLICE_INITIAL_PHASES :: [6]u64{40, 56, 80, 120, 136, 160}
 
 Rejoin_Sample :: struct {
-    process_generation, exit_at, expected_epoch:   u64,
-    expected_seat:                                 r.Seat,
-    expected_token:                                net.Token,
-    expect_token, initial_intents_done:            bool,
-    member_connected:                              [16]bool,
+    process_generation, exit_at, expected_epoch: u64,
+    expected_seat:  r.Seat,
+    expected_token: net.Token,
+    expect_token, initial_intents_done: bool,
+    member_connected: [16]bool,
     member_peer, member_generation, member_serial: [16]u64,
 }
 

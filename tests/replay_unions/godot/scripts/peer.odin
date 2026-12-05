@@ -13,12 +13,12 @@ import game "../shared/game"
 import storagegd "godot:replay/godot/storage"
 
 ReplayUnionPeer :: struct {
-    owner:                 gd.Node,
-    session:               rgd.Session(game.Union_World, game.Union_Control, game.Union_Action, game.Union_Event, 2),
+    owner:   gd.Node,
+    session: rgd.Session(game.Union_World, game.Union_Control, game.Union_Action, game.Union_Event, 2),
     host, ready, reported: bool,
-    stage:                 int,
-    started:               u64,
-    events, verdicts:      u32,
+    stage:            int,
+    started:          u64,
+    events, verdicts: u32,
 }
 
 replay_union_peer_ready :: proc(self: ^ReplayUnionPeer) {

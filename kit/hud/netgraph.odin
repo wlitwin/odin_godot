@@ -25,28 +25,28 @@ import gd "godot:godot"
 // What to draw. The game fills it each frame; every field is optional (a zero value
 // reads as "quiet"). rtt and jitter are in milliseconds.
 Net_Stats :: struct {
-    rtt_ms:              f64, // round trip; kboot.session_ping_ms(s) is the easy fill
-    jitter_ms:           f64, // connection-quality wobble; netgd.wire_link_quality fills it on clients (ENet's rtt variance); 0 = unknown, quality falls back to rtt
-    loss_pct:            f64, // packet loss percent — wire_link_quality again; drawn (and rated) when > 0
-    drops:               u64, // malformed session packets dropped — ksess.session_malformed(s); drawn when > 0 (a moving count = corruption or a build the join fingerprint check never saw)
-    packets_in:          int, // completed one-second transport window
-    packets_out:         int,
-    bytes_in:            int,
-    bytes_out:           int,
-    policy_drops:        u64, // access/predicate authority-ingress refusals
-    sim:                 bool, // draw the sim row? (false on the coop model)
-    lead:                int, // ksim.lane_lead(l) — the client's working lead in ticks
-    input_gaps:          u64, // authority ticks with no fresh input (held, then neutral) across all input classes
-    ack_age:             int, // newest snapshot minus fully-applied/accepted ack
-    rewind_depth:        int, // authority-observed maximum credible rewind
-    resims:              int, // lane.stat_resims — running tally; the widget sparks its per-frame delta
-    resim_seconds:       f64, // cumulative measured reconciliation replay cost; widget draws refresh delta
-    recons:              int, // lane.stat_reconciles — running tally
-    command_queue:       int, // current incoming + locally-pending actions
-    fact_drops:          int, // lane.stat_facts_dropped — world facts refused by a full queue; drawn when > 0
-    snapshot_rows:       int,
-    snapshot_full:       int,
-    snapshot_delta:      int,
+    rtt_ms:         f64, // round trip; kboot.session_ping_ms(s) is the easy fill
+    jitter_ms:      f64, // connection-quality wobble; netgd.wire_link_quality fills it on clients (ENet's rtt variance); 0 = unknown, quality falls back to rtt
+    loss_pct:       f64, // packet loss percent — wire_link_quality again; drawn (and rated) when > 0
+    drops:          u64, // malformed session packets dropped — ksess.session_malformed(s); drawn when > 0 (a moving count = corruption or a build the join fingerprint check never saw)
+    packets_in:     int, // completed one-second transport window
+    packets_out:    int,
+    bytes_in:       int,
+    bytes_out:      int,
+    policy_drops:   u64, // access/predicate authority-ingress refusals
+    sim:            bool, // draw the sim row? (false on the coop model)
+    lead:           int, // ksim.lane_lead(l) — the client's working lead in ticks
+    input_gaps:     u64, // authority ticks with no fresh input (held, then neutral) across all input classes
+    ack_age:        int, // newest snapshot minus fully-applied/accepted ack
+    rewind_depth:   int, // authority-observed maximum credible rewind
+    resims:         int, // lane.stat_resims — running tally; the widget sparks its per-frame delta
+    resim_seconds:  f64, // cumulative measured reconciliation replay cost; widget draws refresh delta
+    recons:         int, // lane.stat_reconciles — running tally
+    command_queue:  int, // current incoming + locally-pending actions
+    fact_drops:     int, // lane.stat_facts_dropped — world facts refused by a full queue; drawn when > 0
+    snapshot_rows:  int,
+    snapshot_full:  int,
+    snapshot_delta: int,
     snapshot_suppressed: int,
     snapshot_deferred:   int,
     snapshot_aoi_culled: int,
@@ -81,20 +81,20 @@ Net_Stats :: struct {
     // The bytes-by-kind line, already formatted by netgd.wire_traffic(&boot.wire).
     // The widget renders it as given ("" skips the row), so kit/hud never imports
     // the transport.
-    traffic:             string,
+    traffic: string,
 }
 
 SPARK_N :: 24 // sparkline width, in refreshes
 
 Netgraph :: struct {
-    label:              gd.Label,
-    spark:              [SPARK_N]u8, // ring of resim-per-refresh levels, 0..7 (block-char rows)
-    head:               int, // next write slot
-    seen:               int, // resims tally at the last refresh (the previous value for the delta)
+    label: gd.Label,
+    spark: [SPARK_N]u8, // ring of resim-per-refresh levels, 0..7 (block-char rows)
+    head:  int, // next write slot
+    seen:  int, // resims tally at the last refresh (the previous value for the delta)
     resim_seconds_seen: f64,
-    primed:             bool, // seen is valid (skip the first frame's bogus delta)
-    warn_seen:          [11]u64, // totals of the warn counters at the last refresh (the previous values for the ▲ marker)
-    warn_primed:        bool,
+    primed:      bool, // seen is valid (skip the first frame's bogus delta)
+    warn_seen:   [11]u64, // totals of the warn counters at the last refresh (the previous values for the ▲ marker)
+    warn_primed: bool,
 }
 
 // Levels 0..8 as the eighth-blocks ▁▂▃▄▅▆▇█ (U+2581..U+2588); index 0 is the flat

@@ -237,13 +237,13 @@ name_valid :: proc(value: Name) -> bool {
 }
 
 profile_valid :: proc(p: Profile) -> bool {
-    return(
+    return (
         p.meta.parts & ~u8(15) == 0 &&
         name_valid(p.name) &&
         p.look < LOOKS &&
         p.iron < content.MAX_GUNS &&
         p.abilities[0] < content.MAX_ABILITIES &&
-        p.abilities[1] < content.MAX_ABILITIES \
+        p.abilities[1] < content.MAX_ABILITIES
     )
 }
 

@@ -33,11 +33,11 @@ Wire_Delivery :: struct {
 }
 
 Wire_Packet :: struct {
-    version:                u16,
+    version: u16,
     room, binding, request: u64,
-    kind:                   Wire_Kind,
-    result:                 comms.Result,
-    delivery:               Wire_Delivery,
+    kind:     Wire_Kind,
+    result:   comms.Result,
+    delivery: Wire_Delivery,
 }
 
 wire_schema :: proc(codec: ^schema.Schema, chat: ^comms.Comms) {
@@ -46,11 +46,11 @@ wire_schema :: proc(codec: ^schema.Schema, chat: ^comms.Comms) {
 }
 
 Fixture :: struct {
-    memory:              transport.Memory,
-    ep:                  [3]transport.Memory_Endpoint,
-    chat:                [3]comms.Comms,
-    tick:                u64,
-    epoch:               u64,
+    memory: transport.Memory,
+    ep:     [3]transport.Memory_Endpoint,
+    chat:   [3]comms.Comms,
+    tick:   u64,
+    epoch:  u64,
     observer_generation: u64,
     observer_names:      bool,
     observer_name:       lobby.Name,

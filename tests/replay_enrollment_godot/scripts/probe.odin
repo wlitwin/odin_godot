@@ -12,14 +12,14 @@ import recovery "godot:replay/recovery"
 import rgd "godot:replay/godot"
 
 EnrollmentProbe :: struct {
-    owner:                              gd.Node,
-    profile:                            rgd.Enrollment_Profile,
-    connection:                         rgd.Provision_Connection,
-    native:                             rawptr,
-    tls:                                gd.Tls_Options,
-    url:                                string,
-    started:                            u64,
-    stage:                              int,
+    owner:      gd.Node,
+    profile:    rgd.Enrollment_Profile,
+    connection: rgd.Provision_Connection,
+    native:     rawptr,
+    tls:        gd.Tls_Options,
+    url:        string,
+    started:    u64,
+    stage:      int,
     loaded, announced, done, connected: bool,
 }
 

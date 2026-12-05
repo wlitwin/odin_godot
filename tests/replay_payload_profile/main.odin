@@ -10,8 +10,8 @@ import game "../../examples/replay_scrapyard/shared/game"
 
 Snapshot :: struct {
     snapshot_id, generation, serial, action_settled, input_newest: u64,
-    frame:                                                         r.Frame(game.World),
-    held:                                                          [game.SEATS]game.Control,
+    frame: r.Frame(game.World),
+    held:  [game.SEATS]game.Control,
 }
 
 Input :: struct {

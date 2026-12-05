@@ -95,5 +95,5 @@ checkpoint_layout_capability_is_separate_immutable_and_requires_compression :: p
 
 Checkpoint_Features :: struct {
     generation, serial, features: u64,
-    part_bytes:                   u16,
+    part_bytes: u16,
 }

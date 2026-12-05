@@ -9,8 +9,8 @@ Role :: enum u8 {
 }
 
 Driver :: struct {
-    scope:                                                 Scope,
-    role:                                                  Role,
+    scope: Scope,
+    role:  Role,
     sequence, produced, epoch, observed_at, discontinuity: u64,
 }
 

@@ -21,16 +21,16 @@ Action_Callback :: struct {
 // Stable-address owner. The emitter and user must outlive this connection.
 // One copied unsubmitted action, followed by ordinary epoch-scoped intent tickets.
 Signal_Action :: struct($Action: typeid) {
-    intent:                     net.Action_Intent(Action),
-    emitter:                    gd.Object,
-    signal:                     gd.String_Name,
-    call:                       gd.Callable,
-    callback:                   Action_Callback,
-    make:                       proc(_: rawptr) -> (Action, bool),
-    user:                       rawptr,
+    intent:   net.Action_Intent(Action),
+    emitter:  gd.Object,
+    signal:   gd.String_Name,
+    call:     gd.Callable,
+    callback: Action_Callback,
+    make:     proc(_: rawptr) -> (Action, bool),
+    user:     rawptr,
     ready, connected, blocked:  bool,
     captures, refused, ignored: u64,
-    capture_error:              net.Error,
+    capture_error: net.Error,
 }
 
 signal_action_init :: proc(
@@ -52,8 +52,8 @@ signal_action_init :: proc(
         },
     }
     info := gdext.ExtensionCallableCustomInfo2 {
-        token             = gdext.library,
-        call_func         = signal_action_callback,
+        token     = gdext.library,
+        call_func = signal_action_callback,
         callable_userdata = &b.callback,
     }
     gdext.callable_custom_create2(&b.call, &info)

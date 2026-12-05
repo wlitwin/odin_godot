@@ -20,7 +20,7 @@ import gui "godot:ui"
 // runs, parties and browser saves. The game fills the roster, decides who may
 // start, and drives the HUD.
 Claimball_UI :: struct {
-    round_seen:                 u32,
+    round_seen: u32,
     was_playing, announce_host: bool,
 }
 

@@ -19,17 +19,17 @@ Debug_Scrub_Action :: enum {
 // journal, clock or network object is mutated by this widget. The owner handles
 // each returned action and paints copies obtained through debug_scrubber_read.
 Debug_Scrubber :: struct {
-    layer:                        gd.Canvas_Layer,
-    panel:                        gd.Panel_Container,
-    label:                        gd.Label,
-    slider:                       gd.H_Slider,
-    toggle, branch:               gd.Button,
-    active:                       bool,
+    layer:          gd.Canvas_Layer,
+    panel:          gd.Panel_Container,
+    label:          gd.Label,
+    slider:         gd.H_Slider,
+    toggle, branch: gd.Button,
+    active:         bool,
     first, last, selected, epoch: u64,
     pending, connected:           [2]bool,
-    callbacks:                    [2]Debug_Scrub_Callback,
-    calls:                        [2]gd.Callable,
-    call_count:                   int,
+    callbacks:  [2]Debug_Scrub_Callback,
+    calls:      [2]gd.Callable,
+    call_count: int,
 }
 
 @(private)
@@ -75,8 +75,8 @@ debug_scrubber_init :: proc(s: ^Debug_Scrubber, parent: gd.Node) -> bool {
     for button, i in buttons {
         s.callbacks[i] = {s, i}
         info := gdext.ExtensionCallableCustomInfo2 {
-            token             = gdext.library,
-            call_func         = debug_scrubber_pressed,
+            token     = gdext.library,
+            call_func = debug_scrubber_pressed,
             callable_userdata = &s.callbacks[i],
         }
         gdext.callable_custom_create2(&s.calls[i], &info)

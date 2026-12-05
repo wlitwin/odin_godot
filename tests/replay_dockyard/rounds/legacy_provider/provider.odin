@@ -28,11 +28,11 @@ Asset_Kind :: enum u32 {
 }
 
 Asset :: struct {
-    id:                               u32,
-    kind:                             Asset_Kind,
-    shape:                            b.Shape_Def,
+    id:    u32,
+    kind:  Asset_Kind,
+    shape: b.Shape_Def,
     half_extents, center_a, center_b: b.Vec3,
-    radius:                           f32,
+    radius: f32,
 }
 
 // Asset/build IDs are trusted immutable declarations from the exact authored
@@ -41,7 +41,7 @@ Config :: struct {
     asset_id, build_id:     u64,
     initial_dynamic_bodies: u32,
     asset_count:            u32,
-    assets:                 [MAX_ASSETS]Asset,
+    assets: [MAX_ASSETS]Asset,
 }
 
 // Process-wide requested Odin ownership, separate from native engine/wrapper
@@ -50,7 +50,7 @@ Config :: struct {
 Memory :: struct {
     live_bytes, high_water_bytes, total_bytes, total_calls: u64,
     observed_live_peak, largest_operation_requests:         u64,
-    reservation_failures:                                   u64,
+    reservation_failures: u64,
 }
 
 @(private)
@@ -58,29 +58,29 @@ memory: Memory
 
 @(private)
 Image :: struct {
-    ownership:                            Owner_Context,
-    snapshot:                             b.Snapshot,
-    config:                               Config,
-    contract, bytes:                      u64,
-    allocator:                            mem.Allocator,
-    sensor_count:                         u32,
-    sensors:                              [70]Sensor_Event,
-    catalog:                              b.Recovery_Catalog,
-    catalog_identity:                     b.Recovery_Identity,
+    ownership:        Owner_Context,
+    snapshot:         b.Snapshot,
+    config:           Config,
+    contract, bytes:  u64,
+    allocator:        mem.Allocator,
+    sensor_count:     u32,
+    sensors:          [70]Sensor_Event,
+    catalog:          b.Recovery_Catalog,
+    catalog_identity: b.Recovery_Identity,
     native_required, normalized_required: u64,
 }
 
 @(private)
 Working :: struct {
-    ownership:                                    Owner_Context,
-    stage:                                        b.World_Stage,
-    config:                                       Config,
-    allocator:                                    mem.Allocator,
-    commands:                                     ^Command_Dispatch,
-    sensor_count:                                 u32,
-    sensors:                                      [70]Sensor_Event,
-    catalog:                                      b.Recovery_Catalog,
-    catalog_identity:                             b.Recovery_Identity,
+    ownership:        Owner_Context,
+    stage:            b.World_Stage,
+    config:           Config,
+    allocator:        mem.Allocator,
+    commands:         ^Command_Dispatch,
+    sensor_count:     u32,
+    sensors:          [70]Sensor_Event,
+    catalog:          b.Recovery_Catalog,
+    catalog_identity: b.Recovery_Identity,
     revision, admitted_revision, native_required: u64,
 }
 
@@ -92,8 +92,8 @@ Operation :: struct {
 
 config_default :: proc(asset_id, build_id: u64) -> Config {
     config := Config {
-        asset_id               = asset_id,
-        build_id               = build_id,
+        asset_id = asset_id,
+        build_id = build_id,
         initial_dynamic_bodies = 32,
         asset_count            = 2,
     }
@@ -574,16 +574,16 @@ image_make :: proc(
 
     image := cast(^Image)pointer
     image^ = {
-        ownership           = ownership,
-        snapshot            = snapshot,
-        config              = config,
-        contract            = catalog_contract(config, catalog_identity),
-        bytes               = bytes,
-        allocator           = allocator,
-        sensor_count        = u32(len(sensors)),
-        catalog             = catalog_owner,
-        catalog_identity    = catalog_identity,
-        native_required     = native_required,
+        ownership        = ownership,
+        snapshot         = snapshot,
+        config           = config,
+        contract         = catalog_contract(config, catalog_identity),
+        bytes            = bytes,
+        allocator        = allocator,
+        sensor_count     = u32(len(sensors)),
+        catalog          = catalog_owner,
+        catalog_identity = catalog_identity,
+        native_required  = native_required,
         normalized_required = storage.normalized_bytes,
     }
     copy(image.sensors[:], sensors)
@@ -1243,7 +1243,7 @@ when b.BOX3D_REQUIRE_DOMAIN {
 
 // Runtime-only ownership composition, excluded from game/config wire identity.
 Owner_Context :: struct {
-    owner:                     r.Owner,
+    owner: r.Owner,
     allocator_data, user_data: rawptr,
 }
 

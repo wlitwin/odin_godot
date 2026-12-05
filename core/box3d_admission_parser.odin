@@ -22,10 +22,10 @@ Box3D_Binary_Error :: enum {
 }
 
 Box3D_Binary_Diagnostic :: struct {
-    error:                                 Box3D_Binary_Error,
-    offset:                                u64,
+    error:  Box3D_Binary_Error,
+    offset: u64,
     symbols, dependencies, native_imports: u32,
-    macho, canonical_native:               bool,
+    macho, canonical_native: bool,
 }
 
 @(private)

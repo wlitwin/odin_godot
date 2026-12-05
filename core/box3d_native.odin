@@ -14,23 +14,23 @@ BOX3D_HOST_ENABLED :: #config(BOX3D_HOST_ENABLED, false)
 
 @(private)
 Box3D_Native :: struct {
-    __handle:                                                     dynlib.Library,
-    ogb3_domain_contract_get:                                     proc "c" (_: ^bg.Domain_Contract) -> bg.Status,
+    __handle: dynlib.Library,
+    ogb3_domain_contract_get: proc "c" (_: ^bg.Domain_Contract) -> bg.Status,
     ogb3_engine_allocation_stats, ogb3_snapshot_allocation_stats: proc "c" (_: ^bg.Allocation_Stats) -> bg.Status,
-    ogb3_host_owner_open:                                         proc "c" (
+    ogb3_host_owner_open:  proc "c" (
         _: u64,
         _: u64,
         _: u64,
         _: ^u64,
     ) -> bg.Status,
-    ogb3_host_owner_set:                                          proc "c" (
+    ogb3_host_owner_set:   proc "c" (
         _: u64,
         _: u64,
         _: u64,
         _: u64,
     ) -> bg.Status,
-    ogb3_host_owner_close:                                        proc "c" (_: u64, _: u64) -> bg.Status,
-    ogb3_host_ledger_get:                                         proc "c" (_: u64, _: ^bg.Ledger_Stats) -> bg.Status,
+    ogb3_host_owner_close: proc "c" (_: u64, _: u64) -> bg.Status,
+    ogb3_host_ledger_get:  proc "c" (_: u64, _: ^bg.Ledger_Stats) -> bg.Status,
 }
 
 @(private)

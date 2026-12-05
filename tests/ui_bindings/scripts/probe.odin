@@ -55,8 +55,8 @@ ui_probe_attach :: proc(self: ^UIProbe, lobby, chat, score: gd.Packed_Scene) -> 
         return 0
     }
 
-    return(
-        b.ses == nil && b.ui_layer == nil && b.wire.node == nil && gd.node_get_child_count(self.owner, false) == before ? 1 : 2 \
+    return (
+        b.ses == nil && b.ui_layer == nil && b.wire.node == nil && gd.node_get_child_count(self.owner, false) == before ? 1 : 2
     )
 }
 

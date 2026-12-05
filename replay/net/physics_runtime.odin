@@ -12,7 +12,7 @@ import tr "godot:replay/transport"
 
 Physics_Schemas :: struct {
     state, occurrence, accepted, decisions: sc.Schema,
-    chunk, ack, fact, status:               sc.Schema,
+    chunk, ack, fact, status: sc.Schema,
 }
 
 // Steady-state driver feedback (wire revision 2). Accepted facts already carry
@@ -42,37 +42,37 @@ Physics_Action_Receipt :: struct {
 }
 
 Physics_Sent_View :: struct {
-    proof:              Sent_View,
+    proof: Sent_View,
     generation, serial: u64,
 }
 
 Physics_Tx :: struct {
-    data:                         Complete_Data,
+    data: Complete_Data,
     id, tick, generation, serial: u64,
-    purpose:                      Complete_Purpose,
-    part:                         int,
-    waiting_ack:                  bool,
-    digest:                       bd.Digest,
+    purpose:     Complete_Purpose,
+    part:        int,
+    waiting_ack: bool,
+    digest:      bd.Digest,
 }
 
 Physics_Assembly :: struct {
     id, tick, generation, serial: u64,
-    purpose:                      Complete_Purpose,
-    digest:                       bd.Digest,
-    data:                         Complete_Data,
-    mask:                         [(bcap.NETWORK_PARTS + 63) / 64]u64,
-    received, parts:              int,
+    purpose:         Complete_Purpose,
+    digest:          bd.Digest,
+    data:            Complete_Data,
+    mask:            [(bcap.NETWORK_PARTS + 63) / 64]u64,
+    received, parts: int,
 }
 
 Physics_Chunk_Header :: struct {
     generation, serial, id:       u64,
     total, index, parts, purpose: u32,
-    digest:                       bd.Digest,
+    digest: bd.Digest,
 }
 
 Physics_Ack :: struct {
     generation, serial, id: u64,
-    digest:                 bd.Digest,
+    digest: bd.Digest,
 }
 
 Physics_Fact_Header :: struct {
@@ -98,38 +98,38 @@ Physics_Sign_Cache :: struct {
 }
 
 Server_Physics :: struct($S, $C, $A, $E: typeid, $N: int) {
-    allocator:        mem.Allocator,
-    signed:           [PHYSICS_HISTORY]Physics_Sign_Cache, // one signature per authority tick, shared by every peer
-    schemas:          Physics_Schemas,
-    metadata:         []Physics_Metadata(N),
-    views:            [MAX_PEERS][PHYSICS_HISTORY]Physics_Sent_View,
-    input_receipts:   [MAX_PEERS][PHYSICS_HISTORY]Physics_Input_Receipt,
-    action_receipts:  [MAX_PEERS][ACTION_CAPACITY]Physics_Action_Receipt,
-    tx:               [MAX_PEERS]Physics_Tx,
-    next_id:          u64,
-    charged:          u64,
-    trace:            bd.Trace,
+    allocator:       mem.Allocator,
+    signed:          [PHYSICS_HISTORY]Physics_Sign_Cache, // one signature per authority tick, shared by every peer
+    schemas:         Physics_Schemas,
+    metadata:        []Physics_Metadata(N),
+    views:           [MAX_PEERS][PHYSICS_HISTORY]Physics_Sent_View,
+    input_receipts:  [MAX_PEERS][PHYSICS_HISTORY]Physics_Input_Receipt,
+    action_receipts: [MAX_PEERS][ACTION_CAPACITY]Physics_Action_Receipt,
+    tx:      [MAX_PEERS]Physics_Tx,
+    next_id: u64,
+    charged: u64,
+    trace:   bd.Trace,
     last_frame_error: r.Error,
 }
 
 Client_Physics :: struct($S, $C, $A, $E: typeid, $N: int) {
-    allocator:                                                    mem.Allocator,
-    schemas:                                                      Physics_Schemas,
-    accepted:                                                     Accepted_Ledger(C, A, N),
-    assemblies:                                                   [2]Physics_Assembly,
-    pending:                                                      Complete_Data,
-    pending_checkpoint:                                           ^r.Complete_Checkpoint(S, Net_Event(E)),
-    pending_purpose:                                              Complete_Purpose,
-    pending_id:                                                   u64,
-    charged:                                                      u64,
-    trace:                                                        bd.Trace,
-    trace_charge:                                                 u64,
-    signatures:                                                   [PHYSICS_HISTORY]bd.Signature,
-    actual_mismatch:                                              Complete_View,
-    waiting_tick:                                                 u64,
+    allocator:          mem.Allocator,
+    schemas:            Physics_Schemas,
+    accepted:           Accepted_Ledger(C, A, N),
+    assemblies:         [2]Physics_Assembly,
+    pending:            Complete_Data,
+    pending_checkpoint: ^r.Complete_Checkpoint(S, Net_Event(E)),
+    pending_purpose:    Complete_Purpose,
+    pending_id:         u64,
+    charged:            u64,
+    trace:           bd.Trace,
+    trace_charge:    u64,
+    signatures:      [PHYSICS_HISTORY]bd.Signature,
+    actual_mismatch: Complete_View,
+    waiting_tick:    u64,
     repairs, confirmed_matches, verified_compares, full_compares: u64,
     last_planned_depth, last_checked_prefix, last_executed_steps: u64,
-    last_frame_error:                                             r.Error,
+    last_frame_error: r.Error,
 }
 
 physics_config_default :: proc() -> Config {

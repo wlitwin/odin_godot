@@ -6,9 +6,9 @@ import db "godot:replay/provision/sqlite"
 import rgd "godot:replay/godot"
 
 Party_Store :: struct {
-    store:             db.Client_Store,
-    path:              string,
-    content:           u64,
+    store:   db.Client_Store,
+    path:    string,
+    content: u64,
     local_development: bool,
 }
 

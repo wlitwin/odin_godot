@@ -494,14 +494,14 @@ odin_saver_register :: proc() {
     add("_set_uid", sv_set_uid)
 
     class_info := gdext.ExtensionClassCreationInfo2 {
-        is_virtual                  = false,
-        is_abstract                 = false,
-        is_exposed                  = true,
-        create_instance_func        = saver_create_instance,
-        free_instance_func          = saver_free_instance,
+        is_virtual           = false,
+        is_abstract          = false,
+        is_exposed           = true,
+        create_instance_func = saver_create_instance,
+        free_instance_func   = saver_free_instance,
         get_virtual_call_data_func  = saver_get_virtual_call_data,
         call_virtual_with_data_func = call_virtual_with_data,
-        class_userdata              = nil,
+        class_userdata = nil,
     }
 
     register_extension_class(&odin_saver_class_name, godot.resource_format_saver_name_ref(), &class_info)

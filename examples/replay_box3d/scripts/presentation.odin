@@ -17,18 +17,18 @@ Visual_Scope :: struct {
 }
 
 Slice_Presentation :: struct {
-    phase:                                            view.Tick_Phase,
-    scope:                                            Visual_Scope,
-    scope_ready, have_current, have_previous:         bool,
-    revision:                                         u64,
-    previous, current:                                bp.Frame,
-    proxies:                                          bp.View,
-    tokens:                                           [33]bp.Token,
-    active:                                           [33]bool,
-    status:                                           bp.Status,
-    last_effect:                                      bp.Effect_Observation,
-    last_payload:                                     common.Event,
-    have_effect:                                      bool,
+    phase: view.Tick_Phase,
+    scope: Visual_Scope,
+    scope_ready, have_current, have_previous: bool,
+    revision:          u64,
+    previous, current: bp.Frame,
+    proxies:           bp.View,
+    tokens:            [33]bp.Token,
+    active:            [33]bool,
+    status:            bp.Status,
+    last_effect:       bp.Effect_Observation,
+    last_payload:      common.Event,
+    have_effect:       bool,
     captures, interpolated, spawns, rebinds, removes: u64,
 }
 

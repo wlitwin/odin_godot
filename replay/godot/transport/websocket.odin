@@ -12,7 +12,7 @@ import tr "godot:replay/transport"
 // Owns its Godot references and never installs MultiplayerAPI.
 Websocket_Config :: struct {
     peers, queued_packets, buffer_bytes: int,
-    handshake_ms:                        u64,
+    handshake_ms: u64,
 }
 
 DEFAULT_WEBSOCKET_CONFIG :: Websocket_Config{16, 64, 256 * 1024, 10000}

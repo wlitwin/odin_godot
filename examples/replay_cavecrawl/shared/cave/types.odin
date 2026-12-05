@@ -24,27 +24,27 @@ GEM :: play.Item_Id(1)
 TORCH :: play.Item_Id(2)
 
 Player :: struct {
-    connected, initialized:       bool,
-    position:                     [2]f32,
-    bag:                          [6]play.Stack,
-    hp:                           i32 `replay:"range=0:MAX_HP"`,
-    stamina:                      i32 `replay:"range=0:MAX_STAMINA"`,
-    rock_cd, heal_cd, chill:      u16,
-    respawn_at:                   u64,
+    connected, initialized: bool,
+    position: [2]f32,
+    bag:      [6]play.Stack,
+    hp:       i32 `replay:"range=0:MAX_HP"`,
+    stamina:  i32 `replay:"range=0:MAX_STAMINA"`,
+    rock_cd, heal_cd, chill: u16,
+    respawn_at: u64,
     kills, deaths, damage, slain: u32,
 }
 
 Dweller :: struct {
     position, home: [2]f32,
-    hp:             i32 `replay:"range=1:70"`,
-    bite_cd:        u16,
-    mood:           u8,
+    hp:      i32 `replay:"range=1:70"`,
+    bite_cd: u16,
+    mood:    u8,
 }
 
 Rock :: struct {
     position, velocity: [2]f32,
-    left:               u16 `replay:"range=1:ROCK_TTL"`,
-    shooter:            r.Seat,
+    left:    u16 `replay:"range=1:ROCK_TTL"`,
+    shooter: r.Seat,
 }
 
 Pickup :: struct {
@@ -59,10 +59,10 @@ Relic :: struct {
 }
 
 Director :: struct {
-    wave:                   u8,
-    remaining:              u16,
+    wave:      u8,
+    remaining: u16,
     next_spawn, rest_until: u64,
-    done:                   bool,
+    done: bool,
 }
 
 World :: struct {
@@ -77,12 +77,12 @@ World :: struct {
     pickups:         r.Pool(Pickup, 48),
     director:        Director,
     depth:           u8 `replay:"range=1:2"`,
-    won:             bool,
-    dens_used:       u32,
-    seed:            u32,
-    clock:           u64,
-    floors:          [2]Floor,
-    lobby:           lobby.Lobby(SEATS),
+    won:       bool,
+    dens_used: u32,
+    seed:      u32,
+    clock:     u64,
+    floors:    [2]Floor,
+    lobby:     lobby.Lobby(SEATS),
 }
 
 Control :: struct {
@@ -351,12 +351,12 @@ floor_valid :: proc(def: Floor) -> bool {
 }
 
 definition_point_valid :: proc(point: [2]f32) -> bool {
-    return(
+    return (
         point[0] == point[0] &&
         point[1] == point[1] &&
         point[0] >= 0 &&
         point[0] <= 640 &&
         point[1] >= 0 &&
-        point[1] <= 370 \
+        point[1] <= 370
     )
 }

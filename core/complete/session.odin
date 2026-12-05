@@ -459,13 +459,13 @@ spawn_locked :: proc(s: ^Session) -> bool {
     }
 
     p, perr := os.process_start(
-    {
-        command     = {s.ols_bin},
-        working_dir = s.workspace,
-        stdin       = cin_r,
-        stdout      = cout_w,
-        stderr      = nil, // ols logs to LSP window/logMessage; drop OS stderr
-    },
+        {
+            command     = {s.ols_bin},
+            working_dir = s.workspace,
+            stdin       = cin_r,
+            stdout      = cout_w,
+            stderr      = nil, // ols logs to LSP window/logMessage; drop OS stderr
+        },
     )
     // Parent never uses the child's ends.
     os.close(cin_r)

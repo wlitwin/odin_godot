@@ -21,34 +21,34 @@ Category_Stats :: struct {
 
 @(private)
 Entry :: struct {
-    pointer:                rawptr,
+    pointer: rawptr,
     size, generation, pins: u64,
-    alignment:              int,
-    pending_free:           bool,
+    alignment:    int,
+    pending_free: bool,
 }
 
 @(private)
 Alias :: struct {
-    user:                   rawptr,
-    entry:                  u32,
+    user:  rawptr,
+    entry: u32,
     generation, references: u64,
     started, retired:       bool,
 }
 
 Context :: struct {
-    next:               ^Context,
-    service:            bg.Service,
-    backing:            mem.Allocator,
+    next:    ^Context,
+    service: bg.Service,
+    backing: mem.Allocator,
     category, capacity: u32,
-    values:             Stats,
-    entries:            [MAX_ALLOCATIONS]Entry,
-    aliases:            [MAX_BLOCK_LEASES]Alias,
+    values:        Stats,
+    entries:       [MAX_ALLOCATIONS]Entry,
+    aliases:       [MAX_BLOCK_LEASES]Alias,
     // Links encode stable Entry index+1; zero is the end of a chain. The
     // complete index and free stack are part of this charged allocation.
-    pointer_heads:      [POINTER_BUCKETS]u16,
-    pointer_next:       [MAX_ALLOCATIONS]u16,
-    free_slots:         [MAX_ALLOCATIONS]u16,
-    free_count:         u32,
+    pointer_heads: [POINTER_BUCKETS]u16,
+    pointer_next:  [MAX_ALLOCATIONS]u16,
+    free_slots:    [MAX_ALLOCATIONS]u16,
+    free_count:    u32,
 }
 
 @(private)

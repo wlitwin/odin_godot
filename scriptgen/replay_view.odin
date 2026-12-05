@@ -9,7 +9,7 @@ import "core:odin/ast"
 // Optional declaration over public Replay/Godot helpers. It contributes no wire
 // fields, lifecycle callbacks, game policy or independent runtime implementation.
 Replay_View_Info :: struct {
-    line:                                                     int,
+    line: int,
     value, present, validate, retired, appearance, configure: string,
 }
 

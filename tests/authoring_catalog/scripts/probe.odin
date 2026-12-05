@@ -36,7 +36,7 @@ catalog_probe_ready :: proc(self: ^CatalogProbe) {
     cases := []struct {
         directory:         string,
         capacity, minimum: int,
-        error:             a.Error,
+        error: a.Error,
     } {
         {"duplicate", 6, 0, .Duplicate},
         {"wrong", 6, 0, .Invalid},

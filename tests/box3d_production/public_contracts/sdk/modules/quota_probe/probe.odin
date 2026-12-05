@@ -31,20 +31,20 @@ Control :: struct {
 PROFILE :: u64(0x50524f4451554f31)
 
 Kit_Source :: struct {
-    lane:             k.Lane,
-    session:          ks.Session,
-    physics:          kp.Instance(Game),
-    sdk:              kp.SDK_Context,
+    lane:    k.Lane,
+    session: ks.Session,
+    physics: kp.Instance(Game),
+    sdk:     kp.SDK_Context,
     provider, author: kp.SDK_User_Owner,
 }
 
 Replay_Source :: struct {
-    timeline:                              r.Timeline(Game, net.Batch(Control, u8, 1), net.Net_Event(u8)),
-    codec:                                 physics.Network_Codec(Game, Control, u8, u8, 1),
-    model:                                 net.Model(Game, Control, u8, u8, 1),
-    memory:                                ^bm.Context,
+    timeline: r.Timeline(Game, net.Batch(Control, u8, 1), net.Net_Event(u8)),
+    codec:    physics.Network_Codec(Game, Control, u8, u8, 1),
+    model:    net.Model(Game, Control, u8, u8, 1),
+    memory:   ^bm.Context,
     image_owner, codec_owner, model_owner: physics.Owner_Context,
-    catalog:                               b.Recovery_Catalog,
+    catalog: b.Recovery_Catalog,
 }
 
 ProductionQuotaProbe :: struct {
@@ -58,7 +58,7 @@ ProductionQuotaProbe :: struct {
 Case :: struct {
     framework,
     operation,
-    error:                                                                                     string,
+    error:   string,
     setup,
     exact64m,
     extra_byte_rejected,
@@ -70,14 +70,14 @@ Case :: struct {
     admitted_before,
     actual_storage_bytes,
     admitted_at,
-    admitted_after_refusal:                                      u64,
+    admitted_after_refusal: u64,
 }
 
 Report :: struct {
-    ok:                                                  bool,
-    cases:                                               [2]Case,
+    ok:    bool,
+    cases: [2]Case,
     native, wrapper, meter, owners_before, owners_after: u64,
-    observed:                                            bool,
+    observed: bool,
 }
 
 world :: proc() -> (b.World, Game, b.Status) {
@@ -564,7 +564,7 @@ owner_count :: proc() -> (u64, bool) {
 }
 
 case_ok :: proc(c: Case) -> bool {
-    return(
+    return (
         c.setup &&
         c.exact64m &&
         c.extra_byte_rejected &&
@@ -573,7 +573,7 @@ case_ok :: proc(c: Case) -> bool {
         c.full_state_preserved &&
         c.resumed &&
         c.cleanup &&
-        len(c.error) == 0 \
+        len(c.error) == 0
     )
 }
 

@@ -8,11 +8,11 @@ import bg "godot:box3d/godot"
 import meter "godot:box3d/godot/meter"
 
 Context :: struct {
-    meter:                   ^meter.Context,
-    allocator:               mem.Allocator,
-    world:                   b.World,
-    expected, actual:        []u8,
-    blocks:                  [2][]u8,
+    meter:            ^meter.Context,
+    allocator:        mem.Allocator,
+    world:            b.World,
+    expected, actual: []u8,
+    blocks:           [2][]u8,
     marker, expected_marker: u64,
 }
 

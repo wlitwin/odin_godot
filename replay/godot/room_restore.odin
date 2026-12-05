@@ -18,15 +18,15 @@ Room_Restore_Phase :: enum u8 {
 }
 
 Room_Restore :: struct {
-    phase:                                                            Room_Restore_Phase,
-    error:                                                            ck.Error,
-    authority_error:                                                  auth.Error,
-    client:                                                           ck.Client,
-    prepared:                                                         auth.Prepared,
-    publication:                                                      ck.Publication,
+    phase:           Room_Restore_Phase,
+    error:           ck.Error,
+    authority_error: auth.Error,
+    client:          ck.Client,
+    prepared:        auth.Prepared,
+    publication:     ck.Publication,
     serial, contract, started, retry_at, from_epoch, last_known_tick: u64,
-    grant_epoch, refresh_after, renewed_epoch:                        u64,
-    host_seat:                                                        Maybe(r.Seat),
+    grant_epoch, refresh_after, renewed_epoch: u64,
+    host_seat: Maybe(r.Seat),
 }
 
 @(private)

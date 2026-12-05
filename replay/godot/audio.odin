@@ -24,10 +24,10 @@ Audio_Voice :: struct {
 }
 
 Audio_Pool :: struct {
-    allocator:                                    mem.Allocator,
-    world, screen:                                []Audio_Voice,
-    next_world, next_screen:                      int,
-    volume:                                       f32,
+    allocator:     mem.Allocator,
+    world, screen: []Audio_Voice,
+    next_world, next_screen: int,
+    volume: f32,
     played, stopped, duplicates, refused, stolen: u64,
 }
 

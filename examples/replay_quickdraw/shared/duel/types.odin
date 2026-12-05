@@ -28,35 +28,35 @@ SPAWNS :: [4][2]f32{{580, 60}, {60, 300}, {580, 300}, {60, 60}} // seat order; a
 Player :: struct {
     initialized, connected:    bool,
     position, velocity, drone: [2]f32,
-    aim:                       u16,
-    dash_cd:                   u16 `replay:"range=0:DASH_CD"`,
-    fire_cd:                   u16 `replay:"range=0:FIRE_CD"`,
-    lob_cd:                    u16 `replay:"range=0:LOB_CD"`,
-    hp:                        i32 `replay:"range=0:3"`,
-    gold:                      u8,
-    boots:                     bool,
-    respawn_at:                u64,
-    kills, deaths, life:       u32,
+    aim:        u16,
+    dash_cd:    u16 `replay:"range=0:DASH_CD"`,
+    fire_cd:    u16 `replay:"range=0:FIRE_CD"`,
+    lob_cd:     u16 `replay:"range=0:LOB_CD"`,
+    hp:         i32 `replay:"range=0:3"`,
+    gold:       u8,
+    boots:      bool,
+    respawn_at: u64,
+    kills, deaths, life: u32,
 }
 
 Bullet :: struct {
-    key:                u64,
+    key: u64,
     position, velocity: [2]f32,
-    life:               u16 `replay:"range=1:LOB_LIFE"`,
-    owner:              r.Seat,
+    life:  u16 `replay:"range=1:LOB_LIFE"`,
+    owner: r.Seat,
 }
 
 World :: struct {
-    names:                                           [SEATS]lobby.Name,
-    started, manual_start:                           bool,
-    players:                                         [SEATS]Player,
-    bullets:                                         r.Pool(Bullet, 64),
-    history:                                         history.History([SEATS]play.Hurtbox2, 32),
-    clock:                                           u64,
+    names: [SEATS]lobby.Name,
+    started, manual_start: bool,
+    players: [SEATS]Player,
+    bullets: r.Pool(Bullet, 64),
+    history: history.History([SEATS]play.Hurtbox2, 32),
+    clock:   u64,
     shots, hits, lobs, lands, buys, expired_queries: u32,
-    rewind:                                          bool,
-    spawn_offset:                                    u8 `replay:"range=0:1"`,
-    starting_gold:                                   u8,
+    rewind:        bool,
+    spawn_offset:  u8 `replay:"range=0:1"`,
+    starting_gold: u8,
 }
 
 Control :: struct {
@@ -83,11 +83,11 @@ Event_Kind :: enum u8 {
 }
 
 Event :: struct {
-    kind:             Event_Kind,
-    seat, target:     r.Seat, // the acting and the affected seat; NO_SEAT for none
-    slot:             u8,
-    position:         [2]f32,
-    aim:              u16,
+    kind:         Event_Kind,
+    seat, target: r.Seat, // the acting and the affected seat; NO_SEAT for none
+    slot:         u8,
+    position:     [2]f32,
+    aim:          u16,
     key, judged_tick: u64,
     query:            net.View_Status,
 }

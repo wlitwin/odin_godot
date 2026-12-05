@@ -16,13 +16,13 @@ World :: struct {
 }
 
 ReplayAckProbe :: struct {
-    owner:                                                    gd.Node,
-    enet:                                                     transportgd.Enet,
-    base, wire:                                               transport.Transport,
-    clock:                                                    r.Clock,
-    server:                                                   net.Server(World, u8, u8, u8, 1),
-    client:                                                   net.Client(World, u8, u8, u8, 1),
-    authority, ready, done, armed:                            bool,
+    owner:      gd.Node,
+    enet:       transportgd.Enet,
+    base, wire: transport.Transport,
+    clock:      r.Clock,
+    server:     net.Server(World, u8, u8, u8, 1),
+    client:     net.Client(World, u8, u8, u8, 1),
+    authority, ready, done, armed: bool,
     sequence, sent_at, elapsed, ack_reliable, ack_unreliable: u64,
 }
 

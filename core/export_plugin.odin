@@ -171,9 +171,9 @@ menu_callable_argc :: proc "c" (userdata: rawptr, is_valid: ^bool) -> i64 {
 @(private)
 make_menu_callable :: proc(fn: gdext.ExtensionCallableCustomCall) -> godot.Callable {
     info := gdext.ExtensionCallableCustomInfo2 {
-        token                   = gdext.library,
-        call_func               = fn,
-        is_valid_func           = menu_callable_is_valid,
+        token         = gdext.library,
+        call_func     = fn,
+        is_valid_func = menu_callable_is_valid,
         get_argument_count_func = menu_callable_argc,
     }
     cb: godot.Callable
@@ -1043,14 +1043,14 @@ odin_export_register :: proc() {
     append(&export_virtuals, Virtual_Entry{name = "_export_begin", fn = ep_export_begin})
 
     export_info := gdext.ExtensionClassCreationInfo2 {
-        is_virtual                  = false,
-        is_abstract                 = false,
-        is_exposed                  = true,
-        create_instance_func        = export_create_instance,
-        free_instance_func          = export_free_instance,
+        is_virtual           = false,
+        is_abstract          = false,
+        is_exposed           = true,
+        create_instance_func = export_create_instance,
+        free_instance_func   = export_free_instance,
         get_virtual_call_data_func  = export_get_virtual_call_data,
         call_virtual_with_data_func = call_virtual_with_data,
-        class_userdata              = nil,
+        class_userdata = nil,
     }
     register_extension_class(
         &odin_export_class_name,
@@ -1068,14 +1068,14 @@ odin_export_register :: proc() {
     append(&editor_plugin_virtuals, Virtual_Entry{name = "_build", fn = pl_build})
 
     plugin_info := gdext.ExtensionClassCreationInfo2 {
-        is_virtual                  = false,
-        is_abstract                 = false,
-        is_exposed                  = true,
-        create_instance_func        = editor_plugin_create_instance,
-        free_instance_func          = editor_plugin_free_instance,
+        is_virtual           = false,
+        is_abstract          = false,
+        is_exposed           = true,
+        create_instance_func = editor_plugin_create_instance,
+        free_instance_func   = editor_plugin_free_instance,
         get_virtual_call_data_func  = editor_plugin_get_virtual_call_data,
         call_virtual_with_data_func = call_virtual_with_data,
-        class_userdata              = nil,
+        class_userdata = nil,
     }
     register_extension_class(
         &odin_editor_plugin_class_name,

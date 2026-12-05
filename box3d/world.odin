@@ -127,8 +127,8 @@ Alpha_Request :: struct {
 }
 
 Alpha_Observation :: struct {
-    counts:                                     World_Counters,
-    engine, wrapper:                            Allocation_Stats,
+    counts:          World_Counters,
+    engine, wrapper: Allocation_Stats,
     additional_owned_bytes, live_bytes:         u64,
     normal_work_ns, correction_work_ns:         u64,
     normal_over_target, correction_over_target: bool,

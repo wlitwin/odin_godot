@@ -18,45 +18,45 @@ Lane_Parcel :: struct {
 }
 
 Lane_Box :: struct {
-    peer:            ksess.Peer_Id,
-    s:               ksess.Session,
-    lane:            ksim.Lane,
-    out:             [dynamic]Lane_Parcel,
-    movers:          map[knet.Net_Id]^Mover,
-    owners:          map[knet.Net_Id]knet.Player_Id,
-    ax:              i8, // the local player's current intent
+    peer:         ksess.Peer_Id,
+    s:            ksess.Session,
+    lane:         ksim.Lane,
+    out:          [dynamic]Lane_Parcel,
+    movers:       map[knet.Net_Id]^Mover,
+    owners:       map[knet.Net_Id]knet.Player_Id,
+    ax:           i8, // the local player's current intent
 
     // (a) input-class-by-TYPE probe: what lane_input_of resolved for two
     // same-size, distinct-type classes (see lane_input_of_routes_by_type_not_size)
-    two_steer:       i16,
-    two_aim:         i16,
+    two_steer:    i16,
+    two_aim:      i16,
 
     // two-step-slot probe: how often each world pass ran on this peer
-    step_calls:      int, // the EVERYWHERE pass (live + resim)
-    auth_calls:      int, // the AUTHORITY pass (host only, live only)
+    step_calls:   int, // the EVERYWHERE pass (live + resim)
+    auth_calls:   int, // the AUTHORITY pass (host only, live only)
 
     // predicted-spawn (projectile) probe
-    proj_set:        ^ksim.Sim_Set,
-    cli_proj:        ^Mover, // this client's predicted projectile
-    cli_proj_id:     knet.Net_Id, // its provisional id
-    host_proj:       ^Mover, // the authority's projectile
-    host_proj_id:    knet.Net_Id,
-    proj_ids:        int, // authoritative projectile id counter (host)
+    proj_set:     ^ksim.Sim_Set,
+    cli_proj:     ^Mover, // this client's predicted projectile
+    cli_proj_id:  knet.Net_Id, // its provisional id
+    host_proj:    ^Mover, // the authority's projectile
+    host_proj_id: knet.Net_Id,
+    proj_ids:     int, // authoritative projectile id counter (host)
 
     // lag-comp probe (host): at step `fire_at`, judge `probe_id` through a
     // rewound query for `shooter` and record what both worlds showed.
-    fire_at:         u64,
-    shooter:         knet.Player_Id,
-    probe_id:        knet.Net_Id,
-    fired:           bool,
-    rewound_to:      u64,
-    saw_live:        f32,
-    saw_past:        f32,
-    saw_restored:    f32,
+    fire_at:      u64,
+    shooter:      knet.Player_Id,
+    probe_id:     knet.Net_Id,
+    fired:        bool,
+    rewound_to:   u64,
+    saw_live:     f32,
+    saw_past:     f32,
+    saw_restored: f32,
 
     // the same judgment through the inline pair — must agree to the byte
-    inline_to:       u64,
-    saw_inline:      f32,
+    inline_to:    u64,
+    saw_inline:   f32,
     inline_restored: f32,
 
     // every-screen fact probe (mine-form _fx): what fired here, and when

@@ -11,16 +11,16 @@ import storagegd "godot:replay/godot/storage"
 import transportgd "godot:replay/godot/transport"
 
 WebAuthorityClient :: struct {
-    owner:                                            gd.Node,
-    socket:                                           transportgd.Websocket,
-    wire:                                             transport.Transport,
-    clock:                                            rgd.Browser_Lease_Clock,
-    lease:                                            authority.Lease,
-    rpc:                                              authority.Rpc_Client,
+    owner:  gd.Node,
+    socket: transportgd.Websocket,
+    wire:   transport.Transport,
+    clock:  rgd.Browser_Lease_Clock,
+    lease:  authority.Lease,
+    rpc:    authority.Rpc_Client,
     ready, sent, large, text, retained, done, failed: bool,
-    last_reply, started:                              u64,
-    stage:                                            int,
-    buffer:                                           [transport.MAX_PACKET_BYTES]u8,
+    last_reply, started: u64,
+    stage:  int,
+    buffer: [transport.MAX_PACKET_BYTES]u8,
 }
 
 web_authority_client_ready :: proc(self: ^WebAuthorityClient) {

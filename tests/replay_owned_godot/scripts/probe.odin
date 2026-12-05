@@ -12,9 +12,9 @@ import sample "../shared"
 import storagegd "godot:replay/godot/storage"
 
 OwnedProbe :: struct {
-    owner:                   gd.Node2d,
-    session:                 rgd.Session(sample.World, sample.Control, u8, u8, 2),
-    body:                    [1]rgd.Body2,
+    owner:   gd.Node2d,
+    session: rgd.Session(sample.World, sample.Control, u8, u8, 2),
+    body:    [1]rgd.Body2,
     ready, seeded, reported: bool,
     started, done_at:        u64,
 }

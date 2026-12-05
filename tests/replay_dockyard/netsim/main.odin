@@ -46,10 +46,10 @@ HISTORY_TICKS :: 1 << 16
 Args :: struct {
     rtt_ms, jitter_ms, loss_permyriad, kbps, seconds, seed: int,
     snapshot_every, frame_jitter_ms, layout, retry_ms:      int,
-    window:                                                 int, // 0 = runner default
-    delay, ping:                                            int, // input delay max ticks / ping threshold ms
-    turn_ticks:                                             int, // optional host direction changes; guest stays still
-    label:                                                  string,
+    window:      int, // 0 = runner default
+    delay, ping: int, // input delay max ticks / ping threshold ms
+    turn_ticks:  int, // optional host direction changes; guest stays still
+    label:       string,
 }
 
 Side :: struct {
@@ -63,13 +63,13 @@ Side :: struct {
 
 Metrics :: struct {
     client_frames, frozen_frames, stalled_steps, consumed_steps: int,
-    snaps, big_snaps, host_snaps, host_big_snaps:                int,
-    depth_samples, ahead_samples:                                [dynamic]u64,
-    margin_samples:                                              [dynamic]f64,
-    local_error, remote_error:                                   [dynamic]f64,
-    equal_checks, unequal_checks, check_errors:                  int,
-    host_control_changes, guest_control_changes:                 int,
-    errors:                                                      [dynamic]string,
+    snaps, big_snaps, host_snaps, host_big_snaps: int,
+    depth_samples, ahead_samples: [dynamic]u64,
+    margin_samples:            [dynamic]f64,
+    local_error, remote_error: [dynamic]f64,
+    equal_checks, unequal_checks, check_errors:  int,
+    host_control_changes, guest_control_changes: int,
+    errors: [dynamic]string,
 }
 
 args_parse :: proc() -> Args {

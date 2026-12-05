@@ -4,9 +4,9 @@ import transport "godot:replay/transport"
 import schema "godot:replay/schema"
 
 Packet_Meter :: struct {
-    base:                                 transport.Transport,
-    active:                               bool,
-    counts, bytes:                        [64]u64,
+    base:          transport.Transport,
+    active:        bool,
+    counts, bytes: [64]u64,
     observation_body, observation_sparse: u64,
 }
 

@@ -7,8 +7,8 @@ import bm ".."
 import bg "godot:box3d/godot"
 
 Storage_Host :: struct {
-    meter:                Host,
-    owners:               [16]Storage_Owner,
+    meter:  Host,
+    owners: [16]Storage_Owner,
     created, fail_create: int,
 }
 

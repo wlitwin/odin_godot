@@ -56,12 +56,12 @@ model :: proc() -> Model {
 }
 
 Fixture :: struct {
-    server:                   net.Server(World, Control, Action, Event, 2),
-    memory:                   transport.Memory,
-    endpoints:                [3]transport.Memory_Endpoint,
-    sender:                   recovery.Sender,
-    receiver:                 Receiver,
-    tick:                     u64,
+    server:    net.Server(World, Control, Action, Event, 2),
+    memory:    transport.Memory,
+    endpoints: [3]transport.Memory_Endpoint,
+    sender:    recovery.Sender,
+    receiver:  Receiver,
+    tick:      u64,
     drop_ready, drop_chunks:  bool,
     last_offer, last_ready:   [1200]u8,
     offer_bytes, ready_bytes: int,

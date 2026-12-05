@@ -56,13 +56,13 @@ p2p_direct_listen_endpoint :: proc(
 // before this transport. This owner handles endpoint discovery and replacement;
 // it exposes stable member IDs only after pair-key authentication succeeds.
 P2P_Direct :: struct {
-    ready, hosting, waiting, admitted:    bool,
-    error:                                P2P_Direct_Error,
-    party:                                ^P2P_Party,
-    socket:                               transportgd.Enet,
-    link:                                 lk.Link,
-    peer:                                 tr.Peer_Id,
-    remote:                               u64,
+    ready, hosting, waiting, admitted: bool,
+    error:  P2P_Direct_Error,
+    party:  ^P2P_Party,
+    socket: transportgd.Enet,
+    link:   lk.Link,
+    peer:   tr.Peer_Id,
+    remote: u64,
     serial, now, retry_at, connecting_at: u64,
     endpoint, listen_endpoint:            auth.Endpoint,
 }

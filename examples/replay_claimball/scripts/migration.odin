@@ -15,9 +15,9 @@ import game "../shared/pitch"
 import shellgd "godot:replay/godot/shell"
 
 Pitch_Recovery :: struct {
-    point:                   authority.Point,
-    frame:                   r.Frame(game.World),
-    checked:                 u64,
+    point:   authority.Point,
+    frame:   r.Frame(game.World),
+    checked: u64,
     exact, moving, complete: bool,
 }
 
@@ -56,13 +56,13 @@ open_session :: proc(
     }
 
     options := rgd.Room_Options {
-        identity            = {u64(member), u64(incarnation)},
-        key                 = key,
-        room                = 50,
-        coordinator         = "127.0.0.1",
-        control_port        = u16(port),
-        bootstrap           = member == 1,
-        session             = opts,
+        identity     = {u64(member), u64(incarnation)},
+        key          = key,
+        room         = 50,
+        coordinator  = "127.0.0.1",
+        control_port = u16(port),
+        bootstrap    = member == 1,
+        session      = opts,
         automatic_successor = true,
     }
     options.session.replication.accept_checkpoints = member <= 2
@@ -126,12 +126,12 @@ replay_claimball_party_probe :: proc(self: ^ReplayClaimball, key: string) -> gd.
 
 moving_pitch :: proc(w: game.World) -> bool {
     v := w.ball.motion.velocity
-    return(
+    return (
         w.started &&
         w.score.winner == 0 &&
         w.ball.hold == 0 &&
         v[0] * v[0] + v[1] * v[1] > 0.25 &&
-        u16(w.score.left) + u16(w.score.right) > 0 \
+        u16(w.score.left) + u16(w.score.right) > 0
     )
 }
 

@@ -45,7 +45,7 @@ Wire_Type_Meta :: struct {
 Wire_Field_Meta :: struct {
     path, entity, name, lane, encoding: string,
     struct_width, wire_width, bound:    int,
-    types:                              Wire_Span,
+    types: Wire_Span,
 }
 
 Wire_Entity_Meta :: struct {
@@ -73,8 +73,8 @@ Wire_Input_Meta :: struct {
 
 Wire_Argument_Meta :: struct {
     owner, name, kind, target: string,
-    width, bound:              int,
-    variable:                  bool,
+    width, bound: int,
+    variable:     bool,
 }
 
 Wire_Action_Outcome_Meta :: struct {
@@ -83,30 +83,30 @@ Wire_Action_Outcome_Meta :: struct {
 
 Wire_Action_Meta :: struct {
     path, entity, name, access, prediction, schedule: string,
-    id, max_args:                                     int,
-    args, outcomes:                                   Wire_Span,
-    consequence:                                      string,
-    takes_game, authority_decision:                   bool,
+    id, max_args:   int,
+    args, outcomes: Wire_Span,
+    consequence:    string,
+    takes_game, authority_decision: bool,
 }
 
 Wire_Fact_Meta :: struct {
     path, entity, name, anchor, source, schedule, audience: string,
-    id:                                                     int,
-    args:                                                   Wire_Span,
+    id:   int,
+    args: Wire_Span,
 }
 
 Wire_Profile_Meta :: struct {
     path, type_name, encoding: string,
-    width, bound:              int,
-    types:                     Wire_Span,
+    width, bound: int,
+    types:        Wire_Span,
 }
 
 Wire_Message_Meta :: struct {
     path, entity, name, payload_type: string,
-    tag:                              int,
-    tag_name, encoding:               string,
-    width, bound:                     int,
-    types:                            Wire_Span,
+    tag: int,
+    tag_name, encoding: string,
+    width, bound:       int,
+    types: Wire_Span,
 }
 
 Wire_ABI_Metadata :: struct {
@@ -127,18 +127,18 @@ Wire_ABI_Metadata :: struct {
 
 Wire_Walk :: struct {
     depth, visits: int,
-    b:             strings.Builder,
-    active:        map[string]bool,
-    types:         ^[dynamic]Wire_Type_Meta,
+    b:      strings.Builder,
+    active: map[string]bool,
+    types:  ^[dynamic]Wire_Type_Meta,
 }
 
 Wire_Input_Root :: struct {
     identity, wire_name: string,
     type_name:           string,
     class_id:            int,
-    ctx:                 Struct_Def,
-    loc:                 Loc,
-    constraints:         []Input_Field_Constraint,
+    ctx:         Struct_Def,
+    loc:         Loc,
+    constraints: []Input_Field_Constraint,
 }
 
 // Strip insignificant whitespace from small declaration expressions (enum

@@ -12,13 +12,13 @@ import transportgd "godot:replay/godot/transport"
 // Composes persistent enrollment with fixed-roster registration. This owns no
 // gameplay runner or transport. Close it before its borrowed native Party_Storage.
 P2P_Party :: struct {
-    party:                  Party,
-    control:                Provision_Connection,
-    registration:           pp.Client,
-    router:                 tr.Router,
-    pairs:                  pp.Pair_Client,
-    authorization:          Rtc_P2P_Auth,
-    players:                u8,
+    party:         Party,
+    control:       Provision_Connection,
+    registration:  pp.Client,
+    router:        tr.Router,
+    pairs:         pp.Pair_Client,
+    authorization: Rtc_P2P_Auth,
+    players:       u8,
     started, failed, ready: bool,
     connecting_at:          u64,
 }

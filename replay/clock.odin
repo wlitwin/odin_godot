@@ -7,9 +7,9 @@ import "core:math"
 // simulation tick. Excess stall time is accounted for explicitly, never replayed
 // as an unbounded burst. Pausing does not build a backlog.
 Clock :: struct {
-    hz:              u32,
-    max_steps:       u32,
-    accumulator:     f64,
+    hz:          u32,
+    max_steps:   u32,
+    accumulator: f64,
     dropped_seconds: f64,
     paused:          bool,
 }

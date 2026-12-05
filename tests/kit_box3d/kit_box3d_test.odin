@@ -19,23 +19,23 @@ Actor :: struct {
 }
 
 Side :: struct {
-    tick:                              u64,
-    rng:                               u32,
-    previous:                          u32,
-    births, deaths:                    u32,
-    keys:                              [4]b3.Body_Key,
-    alive:                             [4]bool,
+    tick:           u64,
+    rng:            u32,
+    previous:       u32,
+    births, deaths: u32,
+    keys:           [4]b3.Body_Key,
+    alive:          [4]bool,
     sensor_begins, sensor_ends:        u32,
     last_end_sensor, last_end_visitor: b3.Shape_Key,
 }
 
 Fixture :: struct {
-    lane:          sim.Lane,
-    ses:           session.Session,
-    p:             physics.Instance(Side),
-    actors:        [3]Actor,
-    desc:          net.Entity_Desc,
-    gravity_tick:  u64,
+    lane:         sim.Lane,
+    ses:          session.Session,
+    p:            physics.Instance(Side),
+    actors:       [3]Actor,
+    desc:         net.Entity_Desc,
+    gravity_tick: u64,
     gravity_value: f32,
     effects:       int,
     unsupported:   u32,

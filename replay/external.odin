@@ -10,30 +10,30 @@ import "base:runtime"
 // Images own all mutable-state dependencies; executions are disposable working
 // copies. Callbacks must clean partial outputs on error and never mutate images.
 External :: struct {
-    owner:                                 Owner, // nil standalone; SDK owner requires active protected origin realm
+    owner: Owner, // nil standalone; SDK owner requires active protected origin realm
     owner_allocator_data, owner_user_data: rawptr, // exact retained contexts, never inferred spans
-    identity:                              u64, // provider kind, nonzero
-    contract:                              u64, // immutable exact build/target/content/config identity
-    valid_value:                           proc(_: typeid) -> bool, // optional provider-specific value restrictions
-    reserve:                               proc(image: rawptr, bytes: u64) -> Error, // optional global game/container ownership charge
-    unreserve:                             proc(bytes: u64),
-    preflight:                             proc(image: rawptr, usage: External_Usage) -> Error, // optional before core allocations
-    clone:                                 proc(image: rawptr) -> (rawptr, Error),
-    release:                               proc(image: rawptr),
-    open:                                  proc(image: rawptr) -> (rawptr, Error),
-    close:                                 proc(execution: rawptr),
-    capture:                               proc(execution: rawptr) -> (image: rawptr, bytes: u64, error: Error),
-    equal:                                 proc(a, b: rawptr) -> (bool, Error),
+    identity:     u64, // provider kind, nonzero
+    contract:     u64, // immutable exact build/target/content/config identity
+    valid_value:  proc(_: typeid) -> bool, // optional provider-specific value restrictions
+    reserve:      proc(image: rawptr, bytes: u64) -> Error, // optional global game/container ownership charge
+    unreserve:    proc(bytes: u64),
+    preflight:    proc(image: rawptr, usage: External_Usage) -> Error, // optional before core allocations
+    clone:        proc(image: rawptr) -> (rawptr, Error),
+    release:      proc(image: rawptr),
+    open:         proc(image: rawptr) -> (rawptr, Error),
+    close:        proc(execution: rawptr),
+    capture:      proc(execution: rawptr) -> (image: rawptr, bytes: u64, error: Error),
+    equal:        proc(a, b: rawptr) -> (bool, Error),
     // Called before/after capture and before publication. Backend-specific counts,
     // assets, allocations and scratch reservations belong here.
-    admit:                                 proc(
+    admit:        proc(
         execution: rawptr,
         phase: External_Phase,
         usage: External_Usage,
     ) -> Error,
-    clock:                                 proc() -> u64, // monotonic ns, outside simulation
-    limits:                                External_Limits,
-    require_step:                          bool, // concrete fixed-step provider requires exactly one claim per tick
+    clock:        proc() -> u64, // monotonic ns, outside simulation
+    limits:       External_Limits,
+    require_step: bool, // concrete fixed-step provider requires exactly one claim per tick
 }
 
 External_Limits :: struct {
@@ -59,7 +59,7 @@ External_Phase_Timing :: struct {
 
 External_Profile :: struct {
     last_work_ns, peak_work_ns, last_total_ns, peak_total_ns: u64,
-    open, model, capture:                                     External_Phase_Timing,
+    open, model, capture: External_Phase_Timing,
 }
 
 @(private)
@@ -262,7 +262,7 @@ execution_claim_step :: proc(capability: Execution) -> Error {
 
 @(private)
 external_valid :: proc(external: External) -> bool {
-    return(
+    return (
         external.identity != 0 &&
         external.clone != nil &&
         external.release != nil &&
@@ -271,7 +271,7 @@ external_valid :: proc(external: External) -> bool {
         external.capture != nil &&
         external.equal != nil &&
         external.admit != nil &&
-        ((external.reserve == nil) == (external.unreserve == nil)) \
+        ((external.reserve == nil) == (external.unreserve == nil))
     )
 }
 
@@ -279,7 +279,7 @@ external_valid :: proc(external: External) -> bool {
 external_compatible :: proc(a, b: External) -> bool {
     // Owned images may have callbacks in a retained producer module. Mixing
     // callback realms in an existing ring needs an explicit migration contract.
-    return(
+    return (
         a.owner.realm == b.owner.realm &&
         a.identity == b.identity &&
         a.contract == b.contract &&
@@ -289,7 +289,7 @@ external_compatible :: proc(a, b: External) -> bool {
         a.close == b.close &&
         a.capture == b.capture &&
         a.reserve == b.reserve &&
-        a.unreserve == b.unreserve \
+        a.unreserve == b.unreserve
     )
 }
 
@@ -631,14 +631,14 @@ owner_realm :: proc() -> u64 {
 }
 
 owner_is_nil :: proc(owner: Owner) -> bool {
-    return(
+    return (
         owner.user == nil &&
         owner.realm == 0 &&
         owner.context_caps == 0 &&
         owner.reserved == 0 &&
         owner.check == nil &&
         owner.retain == nil &&
-        owner.drop == nil \
+        owner.drop == nil
     )
 }
 
@@ -739,10 +739,10 @@ owner_contexts_check :: proc(external: External, allocator: mem.Allocator, user:
 // context. Only the known builtin implementation is implicitly safe.
 owner_builtin_allocator :: proc(allocator: mem.Allocator) -> bool {
     when ODIN_ARCH == .wasm32 || ODIN_ARCH == .wasm64p32 {
-        return(
+        return (
             allocator.data == nil &&
             (allocator.procedure == runtime.heap_allocator_proc ||
-                    allocator.procedure == runtime.wasm_allocator_proc) \
+                    allocator.procedure == runtime.wasm_allocator_proc)
         )
     } else {
         return allocator.data == nil && allocator.procedure == runtime.heap_allocator_proc

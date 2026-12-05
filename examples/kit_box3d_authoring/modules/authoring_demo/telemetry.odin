@@ -14,13 +14,13 @@ import bd "godot:box3d/diagnostics"
 import k "godot:kit/sim"
 
 Sample_Telemetry :: struct {
-    frames, native_frame, meter_frame:                     u64,
-    elapsed:                                               f64,
-    go_logged:                                             bool,
-    native_observed, meter_observed:                       bool,
-    ledger:                                                b.Host_Ledger_Stats,
-    meter_live:                                            u64,
-    scope_observed:                                        bool,
+    frames, native_frame, meter_frame: u64,
+    elapsed:   f64,
+    go_logged: bool,
+    native_observed, meter_observed: bool,
+    ledger:         b.Host_Ledger_Stats,
+    meter_live:     u64,
+    scope_observed: bool,
     scope_epoch, scope_serial, scope_baseline, recoveries: u64,
 }
 
@@ -46,10 +46,10 @@ telemetry_final_ack :: proc(rt: ^Demo, signature: bd.Signature, player, peer: u6
     }
 
     row := struct {
-        version:                   u32,
+        version: u32,
         framework, role, scope:    string,
         epoch, tick, player, peer: u64,
-        matched:                   bool,
+        matched: bool,
     }{1, "kit", role(rt), "verified_terminal_signature_ack", signature.epoch, signature.tick, player, peer, true}
     bytes, error := json.marshal(row)
 
@@ -127,8 +127,8 @@ sample_status_json :: proc(rt: ^Demo, closed_role: string = "", closed_error: st
     }
 
     base := struct {
-        version:                                                                  u32,
-        framework, role, phase, error:                                            string,
+        version: u32,
+        framework, role, phase, error: string,
         go, reset_supported, native_observed, meter_observed, recovery_available: bool,
     }{1, "kit", selected_role, phase, error, go, reset_supported, native_observed, meter_observed, recovery_available}
     encoded, encoding_error := json.marshal(base)

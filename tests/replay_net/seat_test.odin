@@ -8,7 +8,7 @@ import net "godot:replay/net"
 // out of range. Server and client timelines share one recorder.
 Seat_Recorder :: struct {
     joined, left, fresh, acted, admitted: r.Seats,
-    out_of_range:                         int,
+    out_of_range: int,
 }
 
 @(private = "file")

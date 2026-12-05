@@ -339,10 +339,10 @@ sender_update :: proc(s: ^Sender, now_ms: u64, max_output_bytes: u32 = max(u32))
 
     if !s.offer_ever || ((s.channel == .Unreliable || !s.offer_acked) && now_ms - s.offer_sent >= s.cfg.retry_ms) {
         value := Offer {
-            key             = key_for(s.scope),
-            version         = PROTOCOL_VERSION,
-            chunk_bytes     = CHUNK_BYTES,
-            archive         = s.archive,
+            key         = key_for(s.scope),
+            version     = PROTOCOL_VERSION,
+            chunk_bytes = CHUNK_BYTES,
+            archive     = s.archive,
             retain_sequence = s.acknowledged.archive.sequence,
             retain_hash     = s.acknowledged.archive.hash,
         }
@@ -591,8 +591,8 @@ sender_owner_entry :: proc(s: ^Sender, access: replay.Owner_Access = .Execute) -
     }
 
     if s.owner_state.cleanup {
-        return(
-            access == .Read && replay.owner_retains_access(&s.owner_state.retains, .Read) == .None ? Error.None : Error.Invalid_Config \
+        return (
+            access == .Read && replay.owner_retains_access(&s.owner_state.retains, .Read) == .None ? Error.None : Error.Invalid_Config
         )
     }
 

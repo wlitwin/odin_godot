@@ -5,11 +5,11 @@ import p2p "godot:replay/p2p"
 import game "../duel"
 
 Report :: struct {
-    error:                        p2p.Error,
-    phase:                        p2p.Phase,
+    error: p2p.Error,
+    phase: p2p.Phase,
     base, head, confirmed, chain: u64,
-    disagreement:                 p2p.Mismatch,
-    replay:                       p2p.Replay_Report,
+    disagreement: p2p.Mismatch,
+    replay:       p2p.Replay_Report,
 }
 
 // Pure archive inspection/replay; no transport, filesystem, or Godot calls.

@@ -13,18 +13,18 @@ MAX_IMPORT_METADATA_BYTES :: 16384
 MAX_ARTIFACT_BYTES :: ARTIFACT_HEADER_BYTES + MAX_IMPORT_METADATA_BYTES + MAX_DEFINITION_BYTES
 
 Import_Metadata :: struct {
-    importer:                    string,
-    importer_version:            u32,
+    importer:         string,
+    importer_version: u32,
     source_uri, source_revision: string,
 }
 
 Owned_Artifact :: struct {
-    scene:                         Baked_Scene,
-    metadata:                      Import_Metadata,
-    encoded:                       []u8,
-    definition_json:               []u8, // read-only view owned by encoded; never delete separately
+    scene:           Baked_Scene,
+    metadata:        Import_Metadata,
+    encoded:         []u8,
+    definition_json: []u8, // read-only view owned by encoded; never delete separately
     source_hash, shared_bake_hash: bd.Digest,
-    allocator:                     mem.Allocator,
+    allocator: mem.Allocator,
 }
 
 Artifact_Error :: enum {

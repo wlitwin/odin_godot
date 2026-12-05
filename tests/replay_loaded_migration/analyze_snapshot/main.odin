@@ -11,7 +11,7 @@ import game "sample:game"
 
 Meta :: struct {
     baseline_id, target_id, baseline_hash, schema: string,
-    bytes:                                         int,
+    bytes: int,
 }
 
 main :: proc() {

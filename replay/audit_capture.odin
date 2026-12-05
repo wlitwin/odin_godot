@@ -6,14 +6,14 @@ import "core:mem"
 // Every captured value is independent of the timeline and replay scratch.
 // Call audit_capture_destroy before reuse; copying this owner aliases its arrays.
 Audit_Capture :: struct($State, $Input, $Event: typeid) {
-    allocator:                          mem.Allocator,
-    ready:                              bool,
-    result:                             Result,
-    parent, expected, actual:           Frame(State),
-    input:                              Input,
+    allocator: mem.Allocator,
+    ready:     bool,
+    result:    Result,
+    parent, expected, actual: Frame(State),
+    input: Input,
     expected_events, actual_events:     []Occurrence(Event),
     expected_complete, actual_complete: ^Complete_Checkpoint(State, Event),
-    external_error:                     Error,
+    external_error: Error,
 }
 
 audit_capture_destroy :: proc(capture: ^Audit_Capture($S, $I, $E)) {

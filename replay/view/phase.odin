@@ -6,9 +6,9 @@ import "core:math"
 // backward when a runner consumes clock time without advancing (prediction stall).
 Tick_Phase :: struct {
     epoch, revision, tick: u64,
-    hz:                    u32,
-    fraction:              f32,
-    ready:                 bool,
+    hz:       u32,
+    fraction: f32,
+    ready:    bool,
 }
 
 tick_phase :: proc(

@@ -103,12 +103,12 @@ World_Counters :: struct {
 }
 
 Body_State :: struct {
-    key:                               Body_Key,
-    pose:                              Pose,
+    key:  Body_Key,
+    pose: Pose,
     linear_velocity, angular_velocity: Vec3,
-    mass:                              f32,
-    type:                              Body_Type,
-    is_awake, is_enabled:              u32,
+    mass: f32,
+    type: Body_Type,
+    is_awake, is_enabled: u32,
 }
 
 Allocation_Stats :: struct {
@@ -149,7 +149,7 @@ abi_check :: proc() -> Status {
 
     checks := [?]struct {
         id, size, alignment: u32,
-        offsets:             []uintptr,
+        offsets: []uintptr,
     } {
         {1, size_of(Vec3), align_of(Vec3), []uintptr{offset_of(Vec3, x), offset_of(Vec3, y), offset_of(Vec3, z)}},
         {
@@ -410,9 +410,9 @@ HOST_OWNER_CAPACITY :: u32(256)
 HOST_LIMIT_BYTES :: u64(67108864)
 
 Domain_Contract :: struct {
-    cookie:                                                                                                u64,
+    cookie: u64,
     size, version, abi_version, logical_version, resource_version, recovery_version, pointer_bits, endian: u32,
-    build, target:                                                                                         [32]u8,
+    build, target: [32]u8,
 }
 
 Host_Owner :: distinct u64
@@ -433,7 +433,7 @@ Host_Ledger_Stats :: struct {
     successful_updates,
     ledger_storage_bytes: u64,
     owner_count,
-    owner_capacity:                                                                                                                                                           u32,
+    owner_capacity:       u32,
 }
 
 domain_contract_get :: proc() -> (contract: Domain_Contract, status: Status) {
@@ -1776,14 +1776,14 @@ domain_hex_matches :: proc "contextless" (text: string, expected: [32]u8) -> boo
 @(private)
 domain_compile_expected :: proc "contextless" (contract: Domain_Contract) -> bool {
     when BOX3D_REQUIRE_DOMAIN {
-        return(
+        return (
             domain_hex_matches(BOX3D_EXPECTED_BUILD, contract.build) &&
-            domain_hex_matches(BOX3D_EXPECTED_TARGET, contract.target) \
+            domain_hex_matches(BOX3D_EXPECTED_TARGET, contract.target)
         )
     } else {
-        return(
+        return (
             (len(BOX3D_EXPECTED_BUILD) == 0 || domain_hex_matches(BOX3D_EXPECTED_BUILD, contract.build)) &&
-            (len(BOX3D_EXPECTED_TARGET) == 0 || domain_hex_matches(BOX3D_EXPECTED_TARGET, contract.target)) \
+            (len(BOX3D_EXPECTED_TARGET) == 0 || domain_hex_matches(BOX3D_EXPECTED_TARGET, contract.target))
         )
     }
 }
@@ -1815,11 +1815,11 @@ when BOX3D_REQUIRE_DOMAIN {
         }
 
         out^ = {
-            cookie           = native.cookie,
-            size             = native.size,
-            version          = native.version,
-            abi_version      = native.abi_version,
-            logical_version  = native.logical_version,
+            cookie          = native.cookie,
+            size            = native.size,
+            version         = native.version,
+            abi_version     = native.abi_version,
+            logical_version = native.logical_version,
             resource_version = native.resource_version,
             recovery_version = native.recovery_version,
             pointer_bits     = native.pointer_bits,
@@ -1837,11 +1837,11 @@ when BOX3D_REQUIRE_DOMAIN {
         }
 
         expected := Domain_Contract {
-            cookie           = service.domain.cookie,
-            size             = service.domain.size,
-            version          = service.domain.version,
-            abi_version      = service.domain.abi_version,
-            logical_version  = service.domain.logical_version,
+            cookie          = service.domain.cookie,
+            size            = service.domain.size,
+            version         = service.domain.version,
+            abi_version     = service.domain.abi_version,
+            logical_version = service.domain.logical_version,
             resource_version = service.domain.resource_version,
             recovery_version = service.domain.recovery_version,
             pointer_bits     = service.domain.pointer_bits,

@@ -7,8 +7,8 @@ import d "godot:box3d/diagnostics"
 import schema "godot:replay/schema"
 
 Game :: struct {
-    rng:                              u64,
-    body:                             b.Body_Key,
+    rng:  u64,
+    body: b.Body_Key,
     spawn_generation, previous_input: u32,
 }
 
@@ -110,9 +110,9 @@ view :: proc(w: b.World, game: Game, observations: Observations) -> View {
         observation_format = 1,
         profile            = 0x44494147,
         build_target       = d.hash_bytes(transmute([]u8)string("coherent-test-archive-supplied-by-runner")),
-        assets             = d.hash_bytes(transmute([]u8)string("native-diagnostic-box-sphere-fixture")),
-        solver_schema      = d.hash_bytes(transmute([]u8)string(b.STATE_COVERAGE_ID)),
-        game_schema        = game_id,
+        assets        = d.hash_bytes(transmute([]u8)string("native-diagnostic-box-sphere-fixture")),
+        solver_schema = d.hash_bytes(transmute([]u8)string(b.STATE_COVERAGE_ID)),
+        game_schema   = game_id,
         observation_schema = d.hash_bytes(obs_schema.canonical[:]),
         input_schema       = d.hash_bytes(transmute([]u8)string("native-test-prior-input-u32")),
     }
@@ -156,8 +156,8 @@ solver_only_change_survives_equal_motion_and_game_and_is_actionable :: proc(t: ^
     must(ss)
     must(b.world_step_fixed(w))
     game := Game {
-        rng              = 77,
-        body             = key,
+        rng  = 77,
+        body = key,
         spawn_generation = 2,
         previous_input   = 9,
     }

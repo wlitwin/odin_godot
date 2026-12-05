@@ -25,11 +25,11 @@ Weapon_Kind :: enum int {
 }
 
 WeaponConfig :: struct {
-    owner:            gd.Resource,
-    name:             gd.String `gd:"export"`, // display name (e.g. "Pistol")
-    kind:             Weapon_Kind `gd:"export"`, // archetype
-    damage:           f32 `gd:"export,range=1:200:1"`, // damage per hit (before player mult)
-    cooldown:         f32 `gd:"export,range=0.05:3:0.05"`, // seconds between attacks/pulses
+    owner:    gd.Resource,
+    name:     gd.String `gd:"export"`, // display name (e.g. "Pistol")
+    kind:     Weapon_Kind `gd:"export"`, // archetype
+    damage:   f32 `gd:"export,range=1:200:1"`, // damage per hit (before player mult)
+    cooldown: f32 `gd:"export,range=0.05:3:0.05"`, // seconds between attacks/pulses
     projectile_speed: f32 `gd:"export,range=100:900:10"`, // Projectile: bullet speed (px/s)
     count:            gd.Int `gd:"export,range=1:12:1"`, // multishot bullets / orbiting blades
     pierce:           gd.Int `gd:"export,range=0:10:1"`, // Projectile: extra enemies pierced

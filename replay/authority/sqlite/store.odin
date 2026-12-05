@@ -18,13 +18,13 @@ Error :: enum {
 }
 
 Store :: struct {
-    allocator:          mem.Allocator,
-    db:                 DB,
+    allocator: mem.Allocator,
+    db:        DB,
     ready, transaction: bool,
-    codec:              sc.Schema,
-    buffer:             []u8,
-    error:              Error,
-    sqlite_error:       i32,
+    codec:        sc.Schema,
+    buffer:       []u8,
+    error:        Error,
+    sqlite_error: i32,
 }
 
 // Native local-file store. Creation must be explicit; a missing production file

@@ -20,7 +20,7 @@ when !LEGACY {
 
     Typed_Counts :: struct {
         attached, painted, detached, animated: int,
-        refuse:                                bool,
+        refuse: bool,
     }
 
     typed_project :: proc(actor: Typed_Actor) -> (view.Entity_View(i32), bool) {

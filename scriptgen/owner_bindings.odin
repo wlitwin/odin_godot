@@ -221,8 +221,8 @@ prepare_entity_helpers :: proc(ctx: ^Module_Ctx) {
 }
 
 kit_bridge :: proc(s: ^Script, category: string, member: string = "") -> string {
-    return(
-        member == "" ? fmt.tprintf("_kit_%s_%s", decl.snake_name(s.struct_name), category) : fmt.tprintf("_kit_%s_%s_%s", decl.snake_name(s.struct_name), category, member) \
+    return (
+        member == "" ? fmt.tprintf("_kit_%s_%s", decl.snake_name(s.struct_name), category) : fmt.tprintf("_kit_%s_%s_%s", decl.snake_name(s.struct_name), category, member)
     )
 }
 
@@ -242,9 +242,9 @@ owner_hook_matches :: proc(cand: Hook_Candidate, owner, entity: ^Script, strict_
     }
 
     second := node_text(cand.src, cand.pt.params.list[1].type)
-    return(
+    return (
         module_type_matches(cand.path, cand.imports, second, entity) &&
-        (!strict_owner || module_type_matches(cand.path, cand.imports, first, owner)) \
+        (!strict_owner || module_type_matches(cand.path, cand.imports, first, owner))
     )
 }
 

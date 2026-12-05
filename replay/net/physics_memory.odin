@@ -91,19 +91,19 @@ physics_schemas_bytes :: proc(c: ^Physics_Schemas) -> u64 {
 
 @(private)
 physics_server_payload :: proc($S, $C, $A, $E: typeid, $N: int) -> u64 {
-    return(
+    return (
         u64(size_of(Server(S, C, A, E, N))) +
         u64(MAX_PEERS * PHYSICS_HISTORY) * u64(size_of(Input_Slot(C))) +
         u64(PHYSICS_HISTORY) * u64(size_of(Facts_Packet(E))) +
         u64(MAX_PEERS) * u64(size_of(Welcome_Packet(S, C, N))) +
-        2 * 65536 \
+        2 * 65536
     )
 }
 
 @(private)
 physics_client_payload :: proc($S, $C, $A, $E: typeid, $N: int) -> u64 {
     j: v.Journal(Net_Event(E))
-    return(
+    return (
         u64(size_of(Client(S, C, A, E, N))) +
         u64(PHYSICS_HISTORY) *
             (u64(size_of(Facts_Packet(E))) + u64(size_of(r.Frame(S))) + 1 + 8 + u64(size_of(Input_Sent))) +
@@ -111,6 +111,6 @@ physics_client_payload :: proc($S, $C, $A, $E: typeid, $N: int) -> u64 {
         u64(size_of(Inputs_Packet(C))) +
         u64(PHYSICS_HISTORY) * u64(size_of(j.batches[0])) +
         u64((PHYSICS_HISTORY + 1) * WIRE_EVENTS) * u64(size_of(j.storage[0])) +
-        u64((PHYSICS_HISTORY * 2 + 2) * WIRE_EVENTS) * u64(size_of(v.Change(Net_Event(E)))) \
+        u64((PHYSICS_HISTORY * 2 + 2) * WIRE_EVENTS) * u64(size_of(v.Change(Net_Event(E))))
     )
 }

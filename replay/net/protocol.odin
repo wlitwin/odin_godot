@@ -44,9 +44,9 @@ Kind :: enum u16 {
 
 @(private)
 Hello_Packet :: struct {
-    contract:             u64,
-    token:                Token,
-    spectator:            bool,
+    contract:  u64,
+    token:     Token,
+    spectator: bool,
     sent_ms, incarnation: u64,
 }
 
@@ -58,7 +58,7 @@ Reject_Packet :: struct {
 @(private)
 Removed_Packet :: struct {
     generation, serial: u64,
-    reason:             Reject,
+    reason: Reject,
 }
 
 @(private)
@@ -76,41 +76,41 @@ Control_Sample :: struct($Control: typeid) {
 @(private)
 Inputs_Packet :: struct($Control: typeid) {
     generation, serial: u64,
-    count:              u8,
-    samples:            [INPUT_WINDOW]Control_Sample(Control),
+    count:   u8,
+    samples: [INPUT_WINDOW]Control_Sample(Control),
 }
 
 @(private)
 Observation_Packet :: struct($Control: typeid) {
     generation, serial: u64,
-    sample:             Control_Sample(Control),
+    sample: Control_Sample(Control),
 }
 
 @(private)
 Action_Packet :: struct($Action: typeid) {
     generation, serial, sequence, tick: u64,
-    value:                              Action,
+    value: Action,
 }
 
 @(private)
 Welcome_Packet :: struct($State, $Control: typeid, $Seats: int) {
     generation, serial: u64,
-    seat:               u16,
-    echo_ms:            u64,
-    action_settled:     u64,
-    action_received:    u64,
-    completed_count:    u8,
-    completed:          [ACTION_CAPACITY]Action_Outcome,
-    frame:              r.Frame(State),
-    held:               [Seats]Control,
+    seat:            u16,
+    echo_ms:         u64,
+    action_settled:  u64,
+    action_received: u64,
+    completed_count: u8,
+    completed:       [ACTION_CAPACITY]Action_Outcome,
+    frame:           r.Frame(State),
+    held:            [Seats]Control,
 }
 
 @(private)
 Snapshot_Packet :: struct($State, $Control: typeid, $Seats: int) {
-    snapshot_id:                                      u64,
+    snapshot_id: u64,
     generation, serial, action_settled, input_newest: u64,
-    frame:                                            r.Frame(State),
-    held:                                             [Seats]Control,
+    frame: r.Frame(State),
+    held:  [Seats]Control,
 }
 
 @(private)
@@ -123,55 +123,55 @@ Snapshot_Ack :: struct {
 @(private)
 Features_Packet :: struct {
     generation, serial, features: u64,
-    part_bytes:                   u16,
+    part_bytes: u16,
 }
 
 @(private)
 Snapshot_Part_Header :: struct {
     generation, serial, id, digest: u64,
-    total:                          u32,
-    index, part_bytes:              u16,
+    total: u32,
+    index, part_bytes: u16,
 }
 
 @(private)
 Recent_Facts_Header :: struct {
     generation, serial: u64,
-    count:              u8,
+    count: u8,
 }
 
 @(private)
 Facts_Request :: struct {
     generation, serial, first: u64,
-    missing:                   u32,
+    missing: u32,
 }
 
 @(private)
 Facts_Header :: struct {
     generation, serial, tick: u64,
-    count:                    u16,
+    count: u16,
 }
 
 @(private)
 Facts_Packet :: struct($Event: typeid) {
     generation, serial, tick: u64,
-    count:                    u16,
-    events:                   [WIRE_EVENTS]r.Occurrence(Net_Event(Event)),
+    count:  u16,
+    events: [WIRE_EVENTS]r.Occurrence(Net_Event(Event)),
 }
 
 // The facts schema's type: Facts_Packet with the events as the wire carries them.
 @(private)
 Wire_Facts_Packet :: struct($Event: typeid) {
     generation, serial, tick: u64,
-    count:                    u16,
-    events:                   [WIRE_EVENTS]r.Occurrence(Wire_Event(Event)),
+    count:  u16,
+    events: [WIRE_EVENTS]r.Occurrence(Wire_Event(Event)),
 }
 
 @(private)
 Codecs :: struct {
-    hello, reject, request, controls, action_value, event_value, state, replica:   sc.Schema,
-    inputs, action, welcome, snapshot, facts:                                      sc.Schema,
-    snapshot_ack, fact_header, occurrence:                                         sc.Schema,
-    removed, observation:                                                          sc.Schema,
+    hello, reject, request, controls, action_value, event_value, state, replica: sc.Schema,
+    inputs, action, welcome, snapshot, facts: sc.Schema,
+    snapshot_ack, fact_header, occurrence:    sc.Schema,
+    removed, observation: sc.Schema,
     view_stamp, features, snapshot_part, recent_facts, epoch_query, facts_request: sc.Schema,
 }
 

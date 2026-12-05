@@ -111,7 +111,7 @@ startup :: proc(self: ^ReplayAuthoringDemo) -> bool {
     self.go = self.hosting && !self.scripted
     log_json("SAMPLE_READY", struct {
         framework, role, content_sha256, mode: string,
-        native_images:                         int,
+        native_images: int,
     }{"Replay", self.role, hash_hex(self.content), self.scripted ? "scripted" : "interactive", native_image_count()})
     return true
 }

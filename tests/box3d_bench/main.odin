@@ -11,18 +11,18 @@ MAX_ENTITIES :: 520
 EXTRA_ENTITIES :: 16
 
 Game :: struct {
-    tick:                                                   u64,
-    rng, previous_buttons:                                  u32,
+    tick: u64,
+    rng, previous_buttons: u32,
     births, deaths, sensor_begins, sensor_ends, query_hits: u64,
-    bodies:                                                 [MAX_ENTITIES]b3.Body,
-    generation:                                             [MAX_ENTITIES]u32,
-    alive:                                                  [MAX_ENTITIES]bool,
+    bodies:     [MAX_ENTITIES]b3.Body,
+    generation: [MAX_ENTITIES]u32,
+    alive:      [MAX_ENTITIES]bool,
 }
 
 Simulation :: struct {
-    world:                          b3.World,
-    joint:                          b3.Joint,
-    game:                           Game,
+    world: b3.World,
+    joint: b3.Joint,
+    game:  Game,
     initial_bodies, history_frames: int,
 }
 
@@ -44,11 +44,11 @@ Reference :: struct {
 }
 
 Counters :: struct {
-    compared, rollbacks, replayed, branches, branch_compared:                            u64,
-    min_depth, max_depth:                                                                int,
+    compared, rollbacks, replayed, branches, branch_compared: u64,
+    min_depth, max_depth: int,
     snapshot_used_peak, snapshot_capacity_peak, geometry_sum_peak, reference_bytes_peak: u64,
-    native_history_peak, wrapper_history_peak, normalized_cache_peak:                    u64,
-    save_alloc_calls, restore_alloc_calls, step_alloc_calls:                             u64,
+    native_history_peak, wrapper_history_peak, normalized_cache_peak: u64,
+    save_alloc_calls, restore_alloc_calls, step_alloc_calls:          u64,
 }
 
 check :: proc(status: b3.Status) {

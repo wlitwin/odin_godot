@@ -15,14 +15,14 @@ Prepared_Ownership :: struct {
 }
 
 Prepared :: struct {
-    ownership:             Prepared_Ownership,
-    retained:              r.Owner_Retains,
+    ownership: Prepared_Ownership,
+    retained:  r.Owner_Retains,
     cleanup, owned_active: bool,
-    owned:                 net.Complete_Data,
-    allocator:             mem.Allocator,
-    ready:                 bool,
-    point:                 Point,
-    bytes:                 []u8,
+    owned:     net.Complete_Data,
+    allocator: mem.Allocator,
+    ready:     bool,
+    point:     Point,
+    bytes:     []u8,
 }
 
 @(private)
@@ -67,9 +67,9 @@ prepared_destroy :: proc(p: ^Prepared) -> Error {
 
 @(private)
 prepared_sdk :: proc(model: net.Model($S, $C, $A, $E, $N)) -> bool {
-    return(
+    return (
         model.complete_state &&
-        (bg.module_profile() != 0 || !r.owner_is_nil(model.complete_codec.ownership.allocator.owner)) \
+        (bg.module_profile() != 0 || !r.owner_is_nil(model.complete_codec.ownership.allocator.owner))
     )
 }
 

@@ -13,12 +13,12 @@ import game "../shared/arena"
 import storagegd "godot:replay/godot/storage"
 
 InterestProbe :: struct {
-    owner:                     gd.Node2d,
-    status:                    gd.Label `gd:"onready=Status"`,
-    session:                   rgd.Session(game.World, game.Control, game.Action, game.Event, game.SEATS),
-    role:                      string,
-    started:                   u64,
-    first_mask:                u64,
+    owner:      gd.Node2d,
+    status:     gd.Label `gd:"onready=Status"`,
+    session:    rgd.Session(game.World, game.Control, game.Action, game.Event, game.SEATS),
+    role:       string,
+    started:    u64,
+    first_mask: u64,
     changed, issued, done:     bool,
     checked, events, verdicts: u64,
 }

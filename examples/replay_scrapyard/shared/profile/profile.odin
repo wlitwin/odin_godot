@@ -28,11 +28,11 @@ valid :: proc(record: Record) -> bool {
         bits |= b
     }
 
-    return(
+    return (
         record.automatic & ~AUTOMATIC_ALL == 0 &&
         bits != 0 &&
         game.profile_valid(record.profile) &&
-        !record.profile.ready \
+        !record.profile.ready
     )
 }
 

@@ -16,18 +16,18 @@ package codegen_scripts
 import gd "godot:godot"
 
 Probe :: struct {
-    owner:            gd.Node2d,
+    owner:  gd.Node2d,
 
     // (1) @onready — node-path relative to owner; resolved on READY (private, not exported).
-    sprite:           gd.Node2d `gd:"onready=Sprite"`,
-    label:            gd.Node `gd:"onready=HUD/Label"`,
+    sprite: gd.Node2d `gd:"onready=Sprite"`,
+    label:  gd.Node `gd:"onready=HUD/Label"`,
 
     // (2) group "Movement" + (3) defaults.
-    speed:            f32 `gd:"export,group=Movement,default=200"`,
-    jump:             f32 `gd:"export,default=12.5"`,
+    speed:  f32 `gd:"export,group=Movement,default=200"`,
+    jump:   f32 `gd:"export,default=12.5"`,
 
     // (2) group "Combat" + (4) getter/setter (clamped).
-    hp:               i32 `gd:"export,group=Combat,get=probe_get_hp,set=probe_set_hp"`,
+    hp:     i32 `gd:"export,group=Combat,get=probe_get_hp,set=probe_set_hp"`,
 
     // private bookkeeping for the @onready assertion.
     onready_resolved: bool,

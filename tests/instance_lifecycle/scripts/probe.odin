@@ -9,10 +9,10 @@ import rt "godot:runtime"
 import steam "godot:kit/steamgd"
 
 LifetimeProbe :: struct {
-    owner:                     gd.Node,
-    case_id:                   i64 `gd:"export"`,
-    payload:                   gd.Resource `gd:"export,set=lifetime_probe_set_payload"`,
-    value:                     i64 `gd:"export,get=lifetime_probe_get_value"`,
+    owner:   gd.Node,
+    case_id: i64 `gd:"export"`,
+    payload: gd.Resource `gd:"export,set=lifetime_probe_set_payload"`,
+    value:   i64 `gd:"export,get=lifetime_probe_get_value"`,
     exits, unregisters, ticks: i64,
 }
 

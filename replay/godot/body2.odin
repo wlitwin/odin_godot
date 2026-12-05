@@ -13,22 +13,22 @@ Body2_Kind :: enum {
 // Borrows scene nodes. Keep out of simulation state; dispose before freeing the
 // nodes. Physics state is imposed through PhysicsServer, including frozen bodies.
 Body2 :: struct {
-    ready:                          bool,
-    kind:                           Body2_Kind,
-    body:                           gd.Physics_Body2d,
-    skin:                           gd.Node2d,
-    skin_origin:                    gd.Vector2,
-    skin_angle:                     f32,
-    driver:                         own.Driver,
-    latest:                         own.Sample(own.Pose2),
-    frame_seen, fresh:              bool,
-    physics_frame:                  u64,
-    smoothing:                      view.Smoother2,
-    preview:                        bool,
-    preview_scope:                  own.Scope,
+    ready:       bool,
+    kind:        Body2_Kind,
+    body:        gd.Physics_Body2d,
+    skin:        gd.Node2d,
+    skin_origin: gd.Vector2,
+    skin_angle:  f32,
+    driver:      own.Driver,
+    latest:      own.Sample(own.Pose2),
+    frame_seen, fresh: bool,
+    physics_frame:     u64,
+    smoothing:         view.Smoother2,
+    preview:           bool,
+    preview_scope:     own.Scope,
     preview_left, preview_cooldown: f64,
-    local_owner:                    u16,
-    live:                           bool,
+    local_owner: u16,
+    live:        bool,
 }
 
 body2_attach :: proc(p: ^Body2, body: gd.Physics_Body2d, kind: Body2_Kind, skin: gd.Node2d = nil) -> bool {

@@ -19,25 +19,25 @@ import transportgd "godot:replay/godot/transport"
 HELLO_ENV :: "REPLAY"
 
 ReplayNetwork :: struct {
-    owner:                                         gd.Node2d,
+    owner:    gd.Node2d,
     // The Session group (Role, Port, Address), stored as session_role,
     // session_port and session_address: what the scene plays when the
     // matching launch setting is unset.
-    settings:                                      rgd.Settings `gd:"prefix=session"`,
-    status:                                        gd.Label `gd:"onready=Status"`,
-    effect:                                        gd.Node2d `gd:"onready=Flash"`,
-    walls:                                         gd.Node2d `gd:"onready=Walls"`, // the arena, instanced from walls.tscn
-    clock:                                         r.Clock,
-    buttons:                                       r.Buttons,
-    enet:                                          transportgd.Enet,
-    delay:                                         transport.Delay,
-    wire:                                          transport.Transport,
-    server:                                        game.Server,
-    client:                                        game.Client,
-    views:                                         rgd.Nodes2,
+    settings: rgd.Settings `gd:"prefix=session"`,
+    status:   gd.Label `gd:"onready=Status"`,
+    effect:   gd.Node2d `gd:"onready=Flash"`,
+    walls:    gd.Node2d `gd:"onready=Walls"`, // the arena, instanced from walls.tscn
+    clock:    r.Clock,
+    buttons:  r.Buttons,
+    enet:     transportgd.Enet,
+    delay:    transport.Delay,
+    wire:     transport.Transport,
+    server:   game.Server,
+    client:   game.Client,
+    views:    rgd.Nodes2,
     hosting, spectating, dedicated, ready, failed: bool,
     begins, cancels, applied, rejected:            u32,
-    flash:                                         f64,
+    flash: f64,
 }
 
 replay_network_ready :: proc(self: ^ReplayNetwork) {

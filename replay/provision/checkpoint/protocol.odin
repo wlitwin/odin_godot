@@ -23,15 +23,15 @@ Verb :: enum u8 {
 }
 
 Request :: struct {
-    version:                             u16,
-    verb:                                Verb,
+    version: u16,
+    verb:    Verb,
     room, content, sequence, generation: u64,
-    identity:                            auth.Identity,
-    nonce:                               auth.Nonce,
-    revision, contract:                  u64,
-    point:                               auth.Point,
-    authority_epoch:                     u64,
-    payload:                             Payload,
+    identity: auth.Identity,
+    nonce:    auth.Nonce,
+    revision, contract: u64,
+    point:           auth.Point,
+    authority_epoch: u64,
+    payload:         Payload,
 }
 
 Reply :: struct {
@@ -49,11 +49,11 @@ Reply :: struct {
 
 Data :: struct {
     room, content, sequence, generation, transfer: u64,
-    identity:                                      auth.Identity,
-    nonce:                                         auth.Nonce,
-    request_hash:                                  [32]u8,
-    count:                                         u16,
-    bytes:                                         [tf.CHUNK_BYTES + 128]u8,
+    identity:     auth.Identity,
+    nonce:        auth.Nonce,
+    request_hash: [32]u8,
+    count:        u16,
+    bytes:        [tf.CHUNK_BYTES + 128]u8,
 }
 
 Codecs :: struct {
@@ -103,12 +103,12 @@ request_valid :: proc(q: Request) -> bool {
     }
 
     if q.verb == .Restore {
-        return(
+        return (
             q.authority_epoch > 0 &&
             q.revision > 0 &&
             auth.point_valid(q.point) &&
             q.point.scope.room == q.room &&
-            q.point.scope.content == q.content \
+            q.point.scope.content == q.content
         )
     }
 

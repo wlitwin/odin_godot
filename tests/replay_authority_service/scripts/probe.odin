@@ -35,38 +35,38 @@ Phase :: enum {
 }
 
 ReplayServiceProbe :: struct {
-    owner:                                                                   gd.Node,
-    coordinator_role, owner_role, ready:                                     bool,
-    phase:                                                                   Phase,
-    clock:                                                                   authority.Clock_Source,
-    store:                                                                   authority_sqlite.Store,
-    service:                                                                 authority.Service,
-    lease:                                                                   authority.Lease,
-    rpc:                                                                     authority.Rpc_Client,
-    control, data:                                                           transportgd.Enet,
-    control_wire, data_wire:                                                 transport.Transport,
-    sender:                                                                  recovery.Sender,
-    receiver:                                                                recovery.Receiver(
+    owner: gd.Node,
+    coordinator_role, owner_role, ready: bool,
+    phase:         Phase,
+    clock:         authority.Clock_Source,
+    store:         authority_sqlite.Store,
+    service:       authority.Service,
+    lease:         authority.Lease,
+    rpc:           authority.Rpc_Client,
+    control, data: transportgd.Enet,
+    control_wire, data_wire: transport.Transport,
+    sender:      recovery.Sender,
+    receiver:    recovery.Receiver(
         sample.World,
         sample.Control,
         sample.Action,
         sample.Event,
         sample.SEATS,
     ),
-    codec:                                                                   net.Checkpoint_Codec,
-    prepared:                                                                authority.Prepared,
-    server:                                                                  net.Server(
+    codec:       net.Checkpoint_Codec,
+    prepared:    authority.Prepared,
+    server:      net.Server(
         sample.World,
         sample.Control,
         sample.Action,
         sample.Event,
         sample.SEATS,
     ),
-    retired:                                                                 authority.Retirement,
-    final_point:                                                             authority.Point,
-    game_clock:                                                              r.Clock,
+    retired:     authority.Retirement,
+    final_point: authority.Point,
+    game_clock:  r.Clock,
     started, last_rpc, last_reply, last_hello, last_data_hello, frozen_tick: u64,
-    port:                                                                    u16,
+    port: u16,
 }
 
 replay_service_probe_ready :: proc(self: ^ReplayServiceProbe) {

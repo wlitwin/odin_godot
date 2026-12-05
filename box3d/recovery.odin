@@ -25,22 +25,22 @@ Recovery_Asset :: struct {
 }
 
 Recovery_Config :: struct {
-    profile:                                                       u64,
-    build_target:                                                  [32]u8,
-    max_bytes, max_dto_bytes:                                      u64,
+    profile:      u64,
+    build_target: [32]u8,
+    max_bytes, max_dto_bytes: u64,
     max_bodies, max_shapes, max_contacts, max_joints, max_sensors: u32,
     max_sparse_slots, max_tree_nodes, max_manifolds, max_visitors: u32,
-    max_pending_sensors, max_pending_contacts:                     u32,
+    max_pending_sensors, max_pending_contacts: u32,
 }
 
 Recovery_Identity :: struct {
-    solver_format, recovery_format:      u32,
-    profile:                             u64,
+    solver_format, recovery_format: u32,
+    profile: u64,
     build_target, assets, solver_schema: [32]u8,
 }
 
 Recovery_Diagnostic :: struct {
-    offset:                         u64,
+    offset: u64,
     section, record, field, reason: u32,
 }
 
@@ -53,10 +53,10 @@ AUTHORING_ASSET_VERSION :: 2
 
 // Narrow borrowed C input only. Catalog creation copies all pointed-to arrays.
 Recovery_Authored_Asset :: struct {
-    version, struct_bytes:        u32,
-    base:                         Recovery_Asset,
-    vertices:                     [^]Vec3,
-    indices:                      [^]u32,
+    version, struct_bytes: u32,
+    base:     Recovery_Asset,
+    vertices: [^]Vec3,
+    indices:  [^]u32,
     vertex_count, triangle_count: u32,
 }
 

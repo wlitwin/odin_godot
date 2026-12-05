@@ -86,8 +86,8 @@ pure_multiple_pending_and_repeated_older_frontiers :: proc(t: ^testing.T) {
     metadata(rt, world)
     rt.intents.plans[0].recovery_serial = 3
     rt.intents.plans[1] = {
-        original        = 160,
-        due             = 160,
+        original = 160,
+        due      = 160,
         recovery_serial = 5,
     }
     rt.intents.plans[2] = {

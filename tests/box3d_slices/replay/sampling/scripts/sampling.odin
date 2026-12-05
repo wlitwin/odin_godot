@@ -22,18 +22,18 @@ import common "godot:examples/box3d_common"
 import adapter "godot:examples/replay_box3d/shared/adapter"
 
 Actor :: struct {
-    scope:                                                    ^meter.Context,
-    session:                                                  rgd.Session(
+    scope:   ^meter.Context,
+    session: rgd.Session(
         common.Game,
         common.Control,
         common.Action,
         common.Event,
         2,
     ),
-    codec:                                                    adapter.Codec,
-    catalog:                                                  b.Recovery_Catalog,
+    codec:   adapter.Codec,
+    catalog: b.Recovery_Catalog,
     allocator_owner, codec_owner, session_owner, lease_owner: physics.Owner_Context,
-    lease:                                                    authority.Lease,
+    lease: authority.Lease,
 }
 
 Sampling_Case :: enum {
@@ -48,16 +48,16 @@ Sampling_Case :: enum {
 }
 
 SamplingProbe :: struct {
-    owner:                                                             gd.Node,
-    legacy:                                                            ^rgd.Session(u32, u8, u8, u8, 1),
-    held_wire:                                                         r.Owned_Context,
-    retired_now:                                                       u64,
-    mode:                                                              Sampling_Case,
-    control_ok:                                                        bool,
-    start_head, start_catchups, start_serial:                          u64,
-    host, client:                                                      ^Actor,
+    owner:       gd.Node,
+    legacy:      ^rgd.Session(u32, u8, u8, u8, 1),
+    held_wire:   r.Owned_Context,
+    retired_now: u64,
+    mode:        Sampling_Case,
+    control_ok:  bool,
+    start_head, start_catchups, start_serial: u64,
+    host, client: ^Actor,
     frames, stage, window, sampled, published, catchups, wait, target: u64,
-    finished:                                                          bool,
+    finished: bool,
 }
 
 actor_open :: proc(host: bool, observer: bool = false, delayed: bool = false) -> (^Actor, bool) {

@@ -27,11 +27,11 @@ Room_Backup_Observation :: struct {
 }
 
 Room_Backup_Status :: struct {
-    phase:                                                               Room_Backup_Phase,
-    nominee:                                                             auth.Identity,
-    point:                                                               auth.Point,
+    phase:   Room_Backup_Phase,
+    nominee: auth.Identity,
+    point:   auth.Point,
     epoch, revision, observed_at, known_tick, age_ticks, rollback_limit: u64,
-    locally_retained:                                                    bool,
+    locally_retained: bool,
 }
 
 room_backup_status :: proc {

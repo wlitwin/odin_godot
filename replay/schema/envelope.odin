@@ -6,7 +6,7 @@ package replay_schema
 HEADER_BYTES :: 52
 
 Envelope_Meta :: struct {
-    kind:                 u16,
+    kind: u16,
     epoch, tick, content: u64,
 }
 

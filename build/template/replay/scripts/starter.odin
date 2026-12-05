@@ -23,12 +23,12 @@ ReplayStarter :: struct {
     // matching launch setting is unset.
     settings:         rgd.Settings `gd:"prefix=session"`,
     effect_anchor:    gd.Node2d `gd:"onready=Effects"`,
-    coin:             ^PickupView `gd:"onready=Coin"`,
-    effects:          Starter_Effects,
-    session:          Session,
-    ready:            bool,
-    drive:            i8,
-    manual:           bool,
+    coin:    ^PickupView `gd:"onready=Coin"`,
+    effects: Starter_Effects,
+    session: Session,
+    ready:   bool,
+    drive:   i8,
+    manual:  bool,
 }
 
 replay_starter_ready :: proc(self: ^ReplayStarter) {

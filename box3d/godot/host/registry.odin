@@ -55,15 +55,15 @@ Mark :: struct {
 
 @(private)
 Producer_Record :: struct {
-    generation:                         u32,
-    active:                             bool,
-    code:                               rawptr,
-    ledger:                             u64,
-    categories:                         [MAX_CATEGORIES]Category,
+    generation: u32,
+    active:     bool,
+    code:       rawptr,
+    ledger:     u64,
+    categories: [MAX_CATEGORIES]Category,
     live, remaining, last_total, bound: u64,
-    marks:                              [MAX_MARKS]Mark,
-    depth:                              int,
-    failed:                             bool,
+    marks:  [MAX_MARKS]Mark,
+    depth:  int,
+    failed: bool,
 }
 
 @(private)
@@ -71,17 +71,17 @@ Owner_Record :: struct {
     generation:           u32,
     active, busy:         bool,
     producer, refs, weak: u64,
-    data:                 Data_Lease,
+    data: Data_Lease,
 }
 
 @(private)
 Capsule_Record :: struct {
     generation:            u32,
     active, busy, closing: bool,
-    producer:              u64,
-    owner:                 Owner,
-    data:                  rawptr,
-    dispatch:              Capsule_Dispatch,
+    producer: u64,
+    owner:    Owner,
+    data:     rawptr,
+    dispatch: Capsule_Dispatch,
 }
 
 @(private)
@@ -97,14 +97,14 @@ Context_Record :: struct {
 
 @(private)
 Registry :: struct {
-    initialized:                                            bool,
-    native:                                                 Native_API,
-    hooks:                                                  Core_Hooks,
+    initialized: bool,
+    native:      Native_API,
+    hooks:       Core_Hooks,
     core_token, host_requested, next_mark, budget_producer: u64,
-    producers:                                              [MAX_PRODUCERS]Producer_Record,
-    owners:                                                 [MAX_OWNERS]Owner_Record,
-    capsules:                                               [MAX_CAPSULES]Capsule_Record,
-    contexts:                                               [MAX_CONTEXTS]Context_Record,
+    producers: [MAX_PRODUCERS]Producer_Record,
+    owners:    [MAX_OWNERS]Owner_Record,
+    capsules:  [MAX_CAPSULES]Capsule_Record,
+    contexts:  [MAX_CONTEXTS]Context_Record,
 }
 
 @(private)
@@ -124,7 +124,7 @@ when ODIN_ARCH == .wasm32 || ODIN_ARCH == .wasm64p32 {
 
 Registry_Stats :: struct {
     producers, owners, capsules, contexts, marks: u32,
-    host_requests, storage_bytes:                 u64,
+    host_requests, storage_bytes: u64,
 }
 
 // Pointer-backed callback tokens reserve16 low index bits. On wasm32 retire
@@ -346,16 +346,16 @@ producer_create :: proc "contextless" (code: rawptr, out: ^Service) -> Status {
                 ledger     = token,
             }
             out^ = Service {
-                size             = u32(size_of(Service)),
-                version          = VERSION,
-                realm            = id,
-                domain           = registry.native.contract,
-                user             = token_ptr(id),
-                domain_check     = service_domain_check,
-                owner_create     = service_owner_create,
-                account          = service_account,
-                request_totals   = service_totals,
-                budget_begin     = service_budget_begin,
+                size           = u32(size_of(Service)),
+                version        = VERSION,
+                realm          = id,
+                domain         = registry.native.contract,
+                user           = token_ptr(id),
+                domain_check   = service_domain_check,
+                owner_create   = service_owner_create,
+                account        = service_account,
+                request_totals = service_totals,
+                budget_begin   = service_budget_begin,
                 budget_reconcile = service_budget_reconcile,
                 budget_end       = service_budget_end,
                 legacy_extra     = service_legacy_extra,

@@ -13,8 +13,8 @@ import "core:fmt"
 
 Published_Observations :: struct {
     calls, epoch, tick: u64,
-    logged:             bool,
-    current, peak:      b.World_Counters,
+    logged:        bool,
+    current, peak: b.World_Counters,
 }
 
 // Bounded diagnostic cadence only: no simulation/admission decision reads it.

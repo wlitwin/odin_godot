@@ -4,21 +4,21 @@ import schema "godot:replay/schema"
 import view "godot:replay/view"
 
 Header :: struct {
-    settings:                                                          net.Checkpoint_Settings,
-    epoch, content:                                                    u64,
-    token, query_nonce:                                                net.Token,
-    authority, incarnation:                                            u64,
-    drain_capacity:                                                    u32,
+    settings:           net.Checkpoint_Settings,
+    epoch, content:     u64,
+    token, query_nonce: net.Token,
+    authority, incarnation: u64,
+    drain_capacity:         u32,
     query, mixed, parts, lz4, erasure, shuffle, facts, actions, reuse: bool,
 }
 
 Frame :: struct {
     now, epoch, head, timeline_confirmed, confirmed, watch, facts, latest, pending, resyncs, view_reset: u64,
-    world_tick, world_hash, changes_hash:                                                                u64,
-    changes:                                                                                             u32,
-    phase:                                                                                               net.Phase,
-    has_pending:                                                                                         bool,
-    watch_clock:                                                                                         f64,
+    world_tick, world_hash, changes_hash: u64,
+    changes:     u32,
+    phase:       net.Phase,
+    has_pending: bool,
+    watch_clock: f64,
 }
 
 observation :: proc(c: ^net.Client($S, $C, $A, $E, $N), changes: []view.Change(net.Net_Event(E))) -> Frame {

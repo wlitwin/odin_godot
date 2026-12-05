@@ -7,26 +7,26 @@ import net "godot:replay/net"
 import rgd "godot:replay/godot"
 
 Qualification_State :: struct {
-    ready, authority, fenced, lease_poisoned, clock_poisoned, rpc_pending:                                      bool,
+    ready, authority, fenced, lease_poisoned, clock_poisoned, rpc_pending: bool,
     head, confirmed, generation, serial, repairs, lease_now, deadline, last_wall, last_monotonic, last_control: u64,
 }
 
 Qualification_Row :: struct {
-    sequence, frame, elapsed_us:   u64,
-    operation, category:           string,
-    error:                         net.Error,
-    before, after:                 Qualification_State,
+    sequence, frame, elapsed_us: u64,
+    operation, category:         string,
+    error:         net.Error,
+    before, after: Qualification_State,
     planned_depth, executed_steps: u64,
-    dt_seconds:                    f64,
-    clock_valid:                   bool,
+    dt_seconds:  f64,
+    clock_valid: bool,
 }
 
 Qualification_Counters :: struct {
-    observed:                                                         bool,
+    observed: bool,
     epoch, head, next_id, tx_packets, tx_bytes, rx_packets, rx_bytes: u64,
-    peers, generation, serial, facts_sent, snapshot_sent:             u64,
-    transfer_id, transfer_tick, stored_bytes, parts_progress:         u64,
-    waiting_ack, snapshot, welcome:                                   bool,
+    peers, generation, serial, facts_sent, snapshot_sent:     u64,
+    transfer_id, transfer_tick, stored_bytes, parts_progress: u64,
+    waiting_ack, snapshot, welcome: bool,
 }
 
 Qualification_Counter_Row :: struct {
@@ -36,32 +36,32 @@ Qualification_Counter_Row :: struct {
 
 Qualification :: struct {
     enabled, overflow, buffered, transfer_emitted, end_reported, phase_detail, counter_detail: bool,
-    sequence, maximum_complete_wire_bytes, maximum_attachment_bytes:                           u64,
-    count, emitted:                                                                            int,
-    rows:                                                                                      [128]Qualification_Row,
-    buffered_rows:                                                                             []Qualification_Row,
-    counter_rows:                                                                              []Qualification_Counter_Row,
+    sequence, maximum_complete_wire_bytes, maximum_attachment_bytes: u64,
+    count, emitted: int,
+    rows:           [128]Qualification_Row,
+    buffered_rows:  []Qualification_Row,
+    counter_rows:   []Qualification_Counter_Row,
 }
 
 Qualification_Phases :: struct {
-    ready, authority:                                       bool,
-    epoch, head:                                            u64,
+    ready, authority: bool,
+    epoch, head:      u64,
     external_enabled, external_clock, external_godot_clock: bool,
-    external_work_ns, external_total_ns:                    u64,
-    external_open, external_model, external_capture:        r.External_Phase_Timing,
-    total_us, samples, errors:                              [net.Profile_Metric]u64,
+    external_work_ns, external_total_ns: u64,
+    external_open, external_model, external_capture: r.External_Phase_Timing,
+    total_us, samples, errors: [net.Profile_Metric]u64,
 }
 
 Qualification_Phase_Delta :: struct {
-    name:                      string,
+    name: string,
     total_us, samples, errors: u64,
 }
 
 Qualification_Action_Sample :: struct {
-    copied:                                 bool,
-    error:                                  r.Error,
+    copied: bool,
+    error:  r.Error,
     actions, applied, predicate_rejections: [2]u64,
-    invalid_seats:                          u64,
+    invalid_seats: u64,
 }
 
 qualification_profile_clock :: proc(_: rawptr) -> (u64, bool) {
@@ -180,15 +180,15 @@ qualification_phase_report :: proc(self: ^DockyardDuo, before: Qualification_Pha
     }
 
     log_json("SAMPLE_OPERATION_PHASES", struct {
-        sequence, whole_elapsed_us:                             u64,
-        valid:                                                  bool,
-        before_epoch, after_epoch:                              u64,
-        scope:                                                  string,
+        sequence, whole_elapsed_us: u64,
+        valid: bool,
+        before_epoch, after_epoch: u64,
+        scope: string,
         external_enabled, external_clock, external_godot_clock: bool,
         external_head, external_work_ns, external_total_ns:     u64,
         external_open, external_model, external_capture:        r.External_Phase_Timing,
-        actions:                                                Qualification_Action_Sample,
-        metrics:                                                [net.Profile_Metric]Qualification_Phase_Delta,
+        actions: Qualification_Action_Sample,
+        metrics: [net.Profile_Metric]Qualification_Phase_Delta,
     } {
         sequence = row.sequence,
         whole_elapsed_us = row.elapsed_us,
@@ -327,7 +327,7 @@ qualification_flush :: proc(self: ^DockyardDuo) {
 
         if !q.transfer_emitted && q.maximum_complete_wire_bytes > 0 {
             log_json("SAMPLE_QUALIFICATION_TRANSFER", struct {
-                role:                                                  string,
+                role: string,
                 complete_wire_bytes, native_payload_upper_bound_bytes: u64,
             }{self.role, q.maximum_complete_wire_bytes, q.maximum_attachment_bytes})
             q.transfer_emitted = true
@@ -358,8 +358,8 @@ qualification_end :: proc(self: ^DockyardDuo) {
 
     if q.enabled && !q.end_reported {
         log_json("SAMPLE_OPERATION_END", struct {
-            role:                  string,
-            buffered:              bool,
+            role:     string,
+            buffered: bool,
             rows, head, confirmed: u64,
         }{self.role, q.buffered, q.sequence, self.head, self.confirmed})
 
@@ -377,8 +377,8 @@ qualification_frame :: proc(self: ^DockyardDuo, dt: f64, control: Control) -> ne
     q := &state.qualification
 
     if !q.enabled {
-        return(
-            state.online.enabled ? rgd.room_frame(&state.room, dt, control) : rgd.session_frame(state.session, dt, control) \
+        return (
+            state.online.enabled ? rgd.room_frame(&state.room, dt, control) : rgd.session_frame(state.session, dt, control)
         )
     }
 
@@ -508,7 +508,7 @@ qualification_frame :: proc(self: ^DockyardDuo, dt: f64, control: Control) -> ne
 
                 if !q.buffered {
                     log_json("SAMPLE_QUALIFICATION_TRANSFER", struct {
-                        role:                                                  string,
+                        role: string,
                         complete_wire_bytes, native_payload_upper_bound_bytes: u64,
                     }{self.role, q.maximum_complete_wire_bytes, q.maximum_attachment_bytes})
                 }

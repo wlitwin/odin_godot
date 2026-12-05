@@ -18,36 +18,36 @@ import ng "godot:kit/netgd"
 
 Report :: struct {
     error, cleanup_error: k.World_Error,
-    stage:                string, // library-owned static label
-    detail:               [512]u8,
-    count:                u16,
-    truncated:            bool,
+    stage:     string, // library-owned static label
+    detail:    [512]u8,
+    count:     u16,
+    truncated: bool,
 }
 
 Authored_World :: struct($Side, $Control, $Proxy, $User: typeid) {
-    storage:                                        meter.Storage(Authored_Data(Side, Control, Proxy, User)),
+    storage: meter.Storage(Authored_Data(Side, Control, Proxy, User)),
     opening, closing, closing_active, user_cleaned: bool,
-    cleanup_user:                                   proc(_: ^User, _: mem.Allocator) -> k.World_Error,
-    report:                                         Report,
+    cleanup_user: proc(_: ^User, _: mem.Allocator) -> k.World_Error,
+    report:       Report,
 }
 
 Authored_Data :: struct($Side, $Control, $Proxy, $User: typeid) {
-    using game:                                   User,
-    allocator:                                    mem.Allocator,
-    wire:                                         ng.Session_Wire,
-    ses:                                          s.Session,
-    lane:                                         k.Lane,
-    physics:                                      p.Instance(Side),
-    network:                                      p.Network(Side),
-    controls:                                     p.Typed_Codec(Control),
-    proxy_codec:                                  p.Typed_Codec(Proxy),
-    baked:                                        a.Baked_Scene,
-    built:                                        ar.Built_Scene,
-    content_hash:                                 bd.Digest,
-    closing, lane_ready:                          bool,
-    _wire_ready:                                  bool,
-    _checkpoint:                                  k.World_Checkpoint,
-    _config:                                      p.Config,
+    using game:   User,
+    allocator:    mem.Allocator,
+    wire:         ng.Session_Wire,
+    ses:          s.Session,
+    lane:         k.Lane,
+    physics:      p.Instance(Side),
+    network:      p.Network(Side),
+    controls:     p.Typed_Codec(Control),
+    proxy_codec:  p.Typed_Codec(Proxy),
+    baked:        a.Baked_Scene,
+    built:        ar.Built_Scene,
+    content_hash: bd.Digest,
+    closing, lane_ready: bool,
+    _wire_ready:         bool,
+    _checkpoint:         k.World_Checkpoint,
+    _config: p.Config,
     _network_owner, _control_owner, _proxy_owner: p.SDK_User_Owner,
 }
 
@@ -184,8 +184,8 @@ authored_open_custom :: proc(
     }
 
     data._config = p.Config {
-        owner             = owned.storage.live_owner,
-        detached_owner    = owned.storage.allocator_owner,
+        owner          = owned.storage.live_owner,
+        detached_owner = owned.storage.allocator_owner,
         allocator_context = owned.storage.memory,
         provider_user     = provider.user,
         provider_owner    = provider.owner,

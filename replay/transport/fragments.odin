@@ -6,7 +6,7 @@ FRAGMENT_HEADER :: 20
 
 Fragment_Config :: struct {
     mtu, messages, tx_bytes, rx_bytes, packets_per_poll: int,
-    timeout_ms:                                          u64,
+    timeout_ms: u64,
 }
 
 DEFAULT_FRAGMENT_CONFIG :: Fragment_Config{1200, 32, 1024 * 1024, 2 * 1024 * 1024, 128, 2000}
@@ -16,41 +16,41 @@ Fragment_Stats :: struct {
 }
 
 Fragments :: struct {
-    ready:                                    bool,
-    unreliable_queue_packets:                 int,
-    allocator:                                mem.Allocator,
-    base:                                     Transport,
-    cfg:                                      Fragment_Config,
-    clock_user:                               rawptr,
-    clock:                                    proc(user: rawptr) -> u64,
-    now, next_id:                             u64,
-    tx:                                       []Fragment_Tx,
-    rx:                                       []Fragment_Rx,
-    delivered:                                map[Fragment_Key]u64,
+    ready: bool,
+    unreliable_queue_packets: int,
+    allocator:    mem.Allocator,
+    base:         Transport,
+    cfg:          Fragment_Config,
+    clock_user:   rawptr,
+    clock:        proc(user: rawptr) -> u64,
+    now, next_id: u64,
+    tx:           []Fragment_Tx,
+    rx:           []Fragment_Rx,
+    delivered:    map[Fragment_Key]u64,
     tx_bytes, rx_bytes, remaining, rx_cursor: int,
-    pending:                                  bool,
-    packet:                                   Received,
-    buffer, send_buffer:                      []u8,
-    stats:                                    Fragment_Stats,
+    pending: bool,
+    packet:  Received,
+    buffer, send_buffer: []u8,
+    stats: Fragment_Stats,
 }
 
 @(private)
 Fragment_Tx :: struct {
     id, generation: u64,
-    to:             Peer_Id,
-    channel:        Channel,
-    data:           []u8,
-    next:           u16,
+    to:      Peer_Id,
+    channel: Channel,
+    data:    []u8,
+    next:    u16,
 }
 
 @(private)
 Fragment_Rx :: struct {
     id, mask, started, generation: u64,
-    from:                          Peer_Id,
-    channel:                       Channel,
-    data:                          []u8,
-    parts:                         u16,
-    complete:                      bool,
+    from:     Peer_Id,
+    channel:  Channel,
+    data:     []u8,
+    parts:    u16,
+    complete: bool,
 }
 
 @(private)

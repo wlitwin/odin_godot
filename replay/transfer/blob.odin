@@ -10,42 +10,42 @@ import tr "godot:replay/transport"
 // atomically, borrow bytes only during the call, and return false on failure.
 // This owner and its callback user must remain at stable addresses.
 Blob_Receiver :: struct {
-    ownership:                                     Ownership,
-    owner_state:                                   Ownership_State,
-    allocator:                                     mem.Allocator,
-    budget:                                        Budget_State,
-    last_error:                                    Error,
-    ready:                                         bool,
-    scope:                                         Scope,
-    source:                                        tr.Peer_Id,
-    wire:                                          tr.Transport,
-    cfg:                                           Config,
-    archive_kind, kind_base:                       u16,
-    max_bytes:                                     int,
-    user:                                          rawptr,
-    accept:                                        proc(user: rawptr, archive: Archive, bytes: []u8) -> bool,
-    codecs:                                        Codecs,
-    clock:                                         Clock,
-    latest, previous_receipt:                      Receipt,
-    active:                                        bool,
-    offer:                                         Offer,
-    highest_sequence, started:                     u64,
-    bytes:                                         []u8,
-    decoded, decode_scratch:                       []u8, // lazy, each bounded by max_bytes
-    wire_size, latest_wire_size:                   int,
-    compressed:                                    bool,
-    reliable_replies:                              bool, // upgrade only within an admitted scope
-    layout:                                        Layout, // immutable borrowed schema for the receiver lifetime
-    offer_layout:                                  u64,
-    groups:                                        [GROUPS]u64,
-    count:                                         int,
-    progress_pending:                              [GROUPS]bool,
+    ownership:   Ownership,
+    owner_state: Ownership_State,
+    allocator:   mem.Allocator,
+    budget:      Budget_State,
+    last_error:  Error,
+    ready:       bool,
+    scope:       Scope,
+    source:      tr.Peer_Id,
+    wire:        tr.Transport,
+    cfg:         Config,
+    archive_kind, kind_base: u16,
+    max_bytes: int,
+    user:      rawptr,
+    accept:    proc(user: rawptr, archive: Archive, bytes: []u8) -> bool,
+    codecs:    Codecs,
+    clock:     Clock,
+    latest, previous_receipt: Receipt,
+    active: bool,
+    offer:  Offer,
+    highest_sequence, started: u64,
+    bytes: []u8,
+    decoded, decode_scratch:     []u8, // lazy, each bounded by max_bytes
+    wire_size, latest_wire_size: int,
+    compressed:       bool,
+    reliable_replies: bool, // upgrade only within an admitted scope
+    layout:           Layout, // immutable borrowed schema for the receiver lifetime
+    offer_layout:     u64,
+    groups:           [GROUPS]u64,
+    count:            int,
+    progress_pending: [GROUPS]bool,
     offer_pending, ready_pending, failure_pending: bool,
-    ready_archive:                                 Archive,
-    failure_sequence, failure_tick:                u64,
-    failure:                                       Failure,
-    stats:                                         Stats,
-    txb:                                           [CHUNK_BYTES + 128]u8,
+    ready_archive: Archive,
+    failure_sequence, failure_tick: u64,
+    failure: Failure,
+    stats:   Stats,
+    txb:     [CHUNK_BYTES + 128]u8,
 }
 
 blob_init :: proc(
@@ -638,9 +638,9 @@ blob_retained :: proc(r: ^Blob_Receiver, sequence: u64, digest: [32]u8) -> bool 
         return false
     }
 
-    return(
+    return (
         (r.latest.archive.sequence == sequence && r.latest.archive.hash == digest) ||
-        (r.previous_receipt.archive.sequence == sequence && r.previous_receipt.archive.hash == digest) \
+        (r.previous_receipt.archive.sequence == sequence && r.previous_receipt.archive.hash == digest)
     )
 }
 
@@ -663,8 +663,8 @@ blob_owner_entry :: proc(r: ^Blob_Receiver, access: replay.Owner_Access = .Execu
     }
 
     if r.owner_state.cleanup {
-        return(
-            access == .Read && replay.owner_retains_access(&r.owner_state.retains, .Read) == .None ? Error.None : Error.Invalid_Config \
+        return (
+            access == .Read && replay.owner_retains_access(&r.owner_state.retains, .Read) == .None ? Error.None : Error.Invalid_Config
         )
     }
 

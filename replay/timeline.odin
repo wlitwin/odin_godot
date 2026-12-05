@@ -44,26 +44,26 @@ Record :: struct($State, $Input, $Event: typeid) {
 // Runtime owner: initialize once, use by pointer, destroy once. Do not copy a
 // live Timeline: its allocations have one owner. Public reads copy data out.
 Timeline :: struct($State, $Input, $Event: typeid) {
-    owner:                               Owner, // fixed prefix permits rejecting a foreign typed realm first
-    user_owner:                          Owner, // separately retained exact step/user allocation
+    owner:      Owner, // fixed prefix permits rejecting a foreign typed realm first
+    user_owner: Owner, // separately retained exact step/user allocation
     owner_retained, user_owner_retained: bool,
-    allocator:                           mem.Allocator,
-    step:                                proc(state: ^State, input: Input, ctx: ^Step(Event)),
-    epoch:                               u64,
-    head:                                u64,
-    confirmed:                           u64,
-    busy:                                bool,
-    user:                                rawptr,
-    records:                             []Record(State, Input, Event),
-    staged:                              []Record(State, Input, Event),
-    event_storage:                       []Occurrence(Event),
-    staged_events:                       []Occurrence(Event),
-    external:                            External,
-    execution:                           rawptr,
-    run:                                 External_Run,
-    image_bytes, runtime_bytes:          u64,
-    runtime_reserved:                    bool,
-    external_profile:                    External_Profile,
+    allocator:     mem.Allocator,
+    step:          proc(state: ^State, input: Input, ctx: ^Step(Event)),
+    epoch:         u64,
+    head:          u64,
+    confirmed:     u64,
+    busy:          bool,
+    user:          rawptr,
+    records:       []Record(State, Input, Event),
+    staged:        []Record(State, Input, Event),
+    event_storage: []Occurrence(Event),
+    staged_events: []Occurrence(Event),
+    external:      External,
+    execution:     rawptr,
+    run:           External_Run,
+    image_bytes, runtime_bytes: u64,
+    runtime_reserved:           bool,
+    external_profile:           External_Profile,
 }
 
 init :: proc(

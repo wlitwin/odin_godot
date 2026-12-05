@@ -20,7 +20,7 @@ MotionProbe :: struct {
 }
 
 Extract_Report :: struct {
-    ok:                                                              bool,
+    ok: bool,
     bodies, shapes, assets, baked_sensor_shapes, joints, characters: int,
 }
 
@@ -31,7 +31,7 @@ Build_Error_Report :: struct {
 }
 
 World_Counts_Report :: struct {
-    ok:                                   bool,
+    ok: bool,
     body_count, shape_count, joint_count: u32,
 }
 
@@ -85,7 +85,7 @@ motion_probe_extract :: proc(self: ^MotionProbe, world: gd.Object) -> gd.String 
 
     if error.error != .None {
         return json_string(struct {
-            ok:                    bool,
+            ok: bool,
             error, field, details: string,
         }{false, fmt.tprintf("%v", error.error), error.bake_diagnostic.field, string(error.authoring_errors_json)})
     }
@@ -185,7 +185,7 @@ motion_probe_clean :: proc(self: ^MotionProbe) -> bool {
     engine, es := b.engine_allocation_stats()
     wrapper, ws := b.snapshot_allocation_stats()
     category, cs := meter.category_stats(bg.CATEGORY_REPLAY_PROVIDER)
-    return(
+    return (
         self.scope == nil &&
         self.built.world == 0 &&
         es == .Ok &&
@@ -194,7 +194,7 @@ motion_probe_clean :: proc(self: ^MotionProbe) -> bool {
         engine.live_bytes == 0 &&
         wrapper.live_bytes == 0 &&
         category.live_bytes == 0 &&
-        category.contexts == 0 \
+        category.contexts == 0
     )
 }
 
@@ -210,16 +210,16 @@ motion_probe_exit_tree :: proc(self: ^MotionProbe) {
 }
 
 Character_Report :: struct {
-    ok:                                       bool,
-    max_slides:                               u32,
-    radius, floor_cosine:                     f32,
-    position, velocity:                       [3]f32,
+    ok:         bool,
+    max_slides: u32,
+    radius, floor_cosine: f32,
+    position, velocity:   [3]f32,
     initial_grounding_zero, exclude_resolved: bool,
 }
 
 Character_Step_Report :: struct {
-    ok:                      bool,
-    displacement:            [3]f32,
+    ok:           bool,
+    displacement: [3]f32,
     iterations, plane_count: u32,
 }
 

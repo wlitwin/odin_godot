@@ -39,7 +39,7 @@ credential_transport_requires_tls_or_explicit_literal_loopback :: proc(t: ^testi
 @(test)
 grant_handoff_requires_content_and_keeps_process_registration :: proc(t: ^testing.T) {
     options := rgd.Room_Options {
-        session                 = rgd.SESSION_OPTIONS,
+        session = rgd.SESSION_OPTIONS,
         provisioned_incarnation = true,
     }
     options.session.network.content = 55

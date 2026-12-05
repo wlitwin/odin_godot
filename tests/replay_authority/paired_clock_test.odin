@@ -66,15 +66,15 @@ paired_clock_suspension_expires_a_real_authority_lease :: proc(t: ^testing.T) {
     endpoint, ok := authority.endpoint("127.0.0.1", 45000)
     assert(ok)
     grant := authority.View {
-        room                   = 44,
-        content                = 55,
-        revision               = 1,
-        epoch                  = 1,
+        room     = 44,
+        content  = 55,
+        revision = 1,
+        epoch    = 1,
         coordinator_generation = 1,
-        owner                  = A,
-        endpoint               = endpoint,
-        remaining_ms           = 2000,
-        policy                 = authority.DEFAULT_POLICY,
+        owner        = A,
+        endpoint     = endpoint,
+        remaining_ms = 2000,
+        policy       = authority.DEFAULT_POLICY,
     }
     testing.expect_value(t, authority.lease_accept(&lease, request, grant), authority.Error.None)
     testing.expect(t, authority.lease_live(&lease, 1))

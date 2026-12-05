@@ -148,12 +148,12 @@ party_open :: proc(s: ^Shell($S, $C, $A, $E, $N)) {
     }
 
     party := rgd.Party_Config {
-        service           = service,
-        namespace         = fmt.tprintf("%s-rooms", storage_name(config)),
-        content           = config.content,
-        endpoint          = endpoint,
-        storage           = storage,
-        tls               = s.tls,
+        service   = service,
+        namespace = fmt.tprintf("%s-rooms", storage_name(config)),
+        content   = config.content,
+        endpoint  = endpoint,
+        storage   = storage,
+        tls       = s.tls,
         local_development = local,
         invite_role       = .Trusted_Peer,
         invite_uses       = u8(N - 1),

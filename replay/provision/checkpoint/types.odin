@@ -8,10 +8,10 @@ PUBLICATION_VERSION :: u16(1)
 PUBLICATION_KIND :: u16(0x5053)
 
 Publication :: struct {
-    version:                                                     u16,
+    version: u16,
     revision, source_revision, coordinator_generation, contract: u64,
-    publisher:                                                   auth.Identity,
-    point:                                                       auth.Point,
+    publisher: auth.Identity,
+    point:     auth.Point,
 }
 
 Saved :: struct {
@@ -29,13 +29,13 @@ saved_destroy :: proc(value: ^Saved) {
 }
 
 publication_valid :: proc(p: Publication) -> bool {
-    return(
+    return (
         p.version == PUBLICATION_VERSION &&
         p.revision != 0 &&
         p.source_revision != 0 &&
         p.coordinator_generation != 0 &&
         auth.identity_valid(p.publisher) &&
-        auth.point_valid(p.point) \
+        auth.point_valid(p.point)
     )
 }
 

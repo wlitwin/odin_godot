@@ -6,12 +6,12 @@ import sc "godot:replay/schema"
 import d "godot:replay/definitions"
 
 Contract_Field :: struct {
-    path:                        string,
-    kind:                        sc.Kind,
-    width, wire_offset:          int,
-    bit_mask:                    u64,
-    enum_names:                  []string,
-    enum_values:                 []i64,
+    path: string,
+    kind: sc.Kind,
+    width, wire_offset: int,
+    bit_mask:           u64,
+    enum_names:         []string,
+    enum_values:        []i64,
     enum_signed, authority_only: bool,
 }
 

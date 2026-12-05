@@ -41,14 +41,14 @@ Rendezvous :: struct {
 
 @(private)
 Rendezvous_Peer :: struct {
-    physical:                  tr.Peer_Id,
-    id:                        i64,
-    identity:                  auth.Identity,
-    challenge, resume:         auth.Nonce,
-    deadline, at:              u64,
+    physical: tr.Peer_Id,
+    id:       i64,
+    identity: auth.Identity,
+    challenge, resume: auth.Nonce,
+    deadline, at:      u64,
     create, closing, preserve: bool,
-    room:                      [64]u8,
-    budget:                    f64,
+    room:   [64]u8,
+    budget: f64,
 }
 
 // Borrows the service/socket; caller polls the socket once, routes text here and

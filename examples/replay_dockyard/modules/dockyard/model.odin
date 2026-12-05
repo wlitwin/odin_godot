@@ -36,7 +36,7 @@ BODY_NAMES :: [BODY_COUNT]string {
 
 Control :: struct {
     x, z, aim_x, aim_y, aim_z: i16,
-    grab, pulse:               bool,
+    grab, pulse: bool,
 }
 
 Action :: struct {
@@ -51,31 +51,31 @@ Event :: struct {
 }
 
 Game :: struct {
-    tick:                  u64,
-    round:                 u32,
-    layout:                u8,
-    phase:                 Round_Phase,
-    round_ticks:           u32,
-    departure_ticks:       u16,
-    payout:                u32,
-    recovered:             [2]u16,
-    lost:                  [3]bool,
-    home:                  [BODY_COUNT]b.Pose,
-    cargo_defs:            [3]b.Body_Def,
-    lives:                 [BODY_COUNT]u32,
-    logical:               [BODY_COUNT]u64,
-    bodies:                [BODY_COUNT]b.Body_Key,
-    shapes:                [BODY_COUNT]b.Shape_Key,
-    assets:                [BODY_COUNT]u32,
-    joint:                 b.Joint_Key,
-    queries:               u32,
+    tick:            u64,
+    round:           u32,
+    layout:          u8,
+    phase:           Round_Phase,
+    round_ticks:     u32,
+    departure_ticks: u16,
+    payout:          u32,
+    recovered:       [2]u16,
+    lost:            [3]bool,
+    home:            [BODY_COUNT]b.Pose,
+    cargo_defs:      [3]b.Body_Def,
+    lives:           [BODY_COUNT]u32,
+    logical:         [BODY_COUNT]u64,
+    bodies:          [BODY_COUNT]b.Body_Key,
+    shapes:          [BODY_COUNT]b.Shape_Key,
+    assets:          [BODY_COUNT]u32,
+    joint:           b.Joint_Key,
+    queries:         u32,
     sensor_events, pulses: u64,
-    magnet:                [2]u8,
-    cooldown:              [2]u16,
-    inside, delivered:     [3]bool,
-    dwell:                 [3]u16,
-    previous:              [3]b.Vec3,
-    score:                 u8,
+    magnet:            [2]u8,
+    cooldown:          [2]u16,
+    inside, delivered: [3]bool,
+    dwell:    [3]u16,
+    previous: [3]b.Vec3,
+    score:    u8,
 }
 
 // This game's Replay instantiations.
@@ -138,7 +138,7 @@ initial_game :: proc(scene: ^a.Baked_Scene, built: ^ar.Built_Scene) -> (Game, bo
 }
 
 control_valid :: proc(value: Control) -> bool {
-    return(
+    return (
         value.x >= -100 &&
         value.x <= 100 &&
         value.z >= -100 &&
@@ -148,7 +148,7 @@ control_valid :: proc(value: Control) -> bool {
         value.aim_y >= -1000 &&
         value.aim_y <= 1000 &&
         value.aim_z >= -1400 &&
-        value.aim_z <= 1400 \
+        value.aim_z <= 1400
     )
 }
 

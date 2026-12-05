@@ -24,8 +24,8 @@ Mesh_Error :: enum {
 
 Mesh_Config :: struct {
     peers, packets_per_update, rx_bytes_per_update, bytes_per_update, bytes_per_second, requests_per_update: int,
-    request_ms:                                                                                              u64,
-    transfer:                                                                                                tf.Config,
+    request_ms: u64,
+    transfer:   tf.Config,
 }
 
 DEFAULT_MESH_CONFIG :: Mesh_Config{16, 64, 128 * 1024, 16 * 1024, 64 * 1024, 4, 500, tf.DEFAULT_CONFIG}
@@ -38,29 +38,29 @@ Mesh_Stats :: struct {
 // references may be served or installed. A binding is supplied after application
 // admission; its scope changes when the peer/authority incarnation changes.
 Mesh :: struct {
-    ready, time_set:                    bool,
-    allocator:                          mem.Allocator,
-    cache:                              ^Cache,
-    wire, budget_wire:                  tr.Transport,
-    cfg:                                Mesh_Config,
-    peers:                              []Mesh_Peer,
-    watched:                            [MAX_WATCHED]Watched,
-    published:                          [MAX_WATCHED]Ref,
-    published_count:                    int,
-    local:                              [MAX_WATCHED]Ref,
-    local_count:                        int,
-    local_version:                      u64,
+    ready, time_set: bool,
+    allocator:       mem.Allocator,
+    cache:           ^Cache,
+    wire, budget_wire: tr.Transport,
+    cfg:       Mesh_Config,
+    peers:     []Mesh_Peer,
+    watched:   [MAX_WATCHED]Watched,
+    published: [MAX_WATCHED]Ref,
+    published_count: int,
+    local:           [MAX_WATCHED]Ref,
+    local_count:     int,
+    local_version:   u64,
     count, send_cursor, request_cursor: int,
-    now:                                u64,
-    budget:                             f64,
-    remaining:                          int,
-    request_codec, ref_codec:           sc.Schema,
-    validator_user:                     rawptr,
-    validator:                          proc(user: rawptr, ref: Ref, bytes: []u8) -> bool,
-    policy_user:                        rawptr,
-    authorize:                          proc(user: rawptr, peer: tr.Peer_Id, ref: Ref) -> bool,
-    stats:                              Mesh_Stats,
-    rxb:                                [tr.MAX_PACKET_BYTES]u8,
+    now:       u64,
+    budget:    f64,
+    remaining: int,
+    request_codec, ref_codec: sc.Schema,
+    validator_user:           rawptr,
+    validator:   proc(user: rawptr, ref: Ref, bytes: []u8) -> bool,
+    policy_user: rawptr,
+    authorize:   proc(user: rawptr, peer: tr.Peer_Id, ref: Ref) -> bool,
+    stats:       Mesh_Stats,
+    rxb:         [tr.MAX_PACKET_BYTES]u8,
 }
 
 @(private)
@@ -77,22 +77,22 @@ Request :: struct {
 
 @(private)
 Mesh_Peer :: struct {
-    owner:                                      ^Mesh,
-    ready:                                      bool,
-    peer:                                       tr.Peer_Id,
-    scope:                                      tf.Scope,
-    sender:                                     tf.Sender,
-    receiver:                                   tf.Blob_Receiver,
-    queue:                                      [MAX_WATCHED]Ref,
-    queue_count:                                int,
-    sending:                                    Ref,
-    requested:                                  [MAX_NEEDS]Ref,
-    request_at:                                 [MAX_NEEDS]u64,
+    owner:       ^Mesh,
+    ready:       bool,
+    peer:        tr.Peer_Id,
+    scope:       tf.Scope,
+    sender:      tf.Sender,
+    receiver:    tf.Blob_Receiver,
+    queue:       [MAX_WATCHED]Ref,
+    queue_count: int,
+    sending:     Ref,
+    requested:   [MAX_NEEDS]Ref,
+    request_at:  [MAX_NEEDS]u64,
     accept_offers, offer_pinned, announce_sent: bool,
-    offer:                                      Ref,
-    offer_at, announce_at, announce_version:    u64,
-    announce_index:                             int,
-    error:                                      Error,
+    offer: Ref,
+    offer_at, announce_at, announce_version: u64,
+    announce_index: int,
+    error:          Error,
 }
 
 handles :: proc(bytes: []u8) -> bool {

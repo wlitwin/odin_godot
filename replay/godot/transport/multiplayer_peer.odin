@@ -15,25 +15,25 @@ Multiplayer_Ownership :: struct {
 }
 
 Multiplayer_Transport :: struct {
-    ownership:                                 Multiplayer_Ownership,
-    retained:                                  r.Owner_Retains,
-    managed:                                   [2]rt.Managed_Callable,
-    cleanup:                                   bool,
-    allocator:                                 mem.Allocator,
-    peer:                                      gd.Multiplayer_Peer,
-    pending:                                   tr.Received,
-    buffer:                                    []u8,
-    remotes:                                   [dynamic]tr.Peer_Id,
-    connections:                               []Multiplayer_Connection,
-    connection_serial:                         u64,
-    capacity:                                  int,
-    connected_cb, disconnected_cb:             Multiplayer_Callback,
-    connected_call, disconnected_call:         gd.Callable,
+    ownership:   Multiplayer_Ownership,
+    retained:    r.Owner_Retains,
+    managed:     [2]rt.Managed_Callable,
+    cleanup:     bool,
+    allocator:   mem.Allocator,
+    peer:        gd.Multiplayer_Peer,
+    pending:     tr.Received,
+    buffer:      []u8,
+    remotes:     [dynamic]tr.Peer_Id,
+    connections: []Multiplayer_Connection,
+    connection_serial: u64,
+    capacity:          int,
+    connected_cb, disconnected_cb:     Multiplayer_Callback,
+    connected_call, disconnected_call: gd.Callable,
     watching_connected, watching_disconnected: bool,
-    rejected_connections:                      u64,
-    retired_packets:                           u64,
+    rejected_connections: u64,
+    retired_packets:      u64,
     // Backend setup for each newly connected peer, called after it is recorded.
-    configure_peer:                            proc(peer: gd.Multiplayer_Peer, id: gd.Int),
+    configure_peer:       proc(peer: gd.Multiplayer_Peer, id: gd.Int),
 }
 
 @(private)
@@ -111,8 +111,8 @@ multiplayer_attach :: proc(
         m.disconnected_call = m.managed[1].value
     } else {
         info := gdext.ExtensionCallableCustomInfo2 {
-            token             = gdext.library,
-            call_func         = multiplayer_connection_changed,
+            token     = gdext.library,
+            call_func = multiplayer_connection_changed,
             callable_userdata = &m.connected_cb,
         }
         gdext.callable_custom_create2(&m.connected_call, &info)

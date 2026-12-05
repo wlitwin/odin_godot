@@ -15,15 +15,15 @@ accepted_audit_canonical_gap_requires_all_actual_anchor_evidence :: proc(t: ^tes
     good := audit.Snapshot_Evidence {
         previous_catchups = 0,
         current_catchups  = 1,
-        first             = 8,
-        last              = 12,
-        head              = 12,
-        confirmed         = 8,
-        final             = 8,
-        frame_tick        = 8,
-        window_valid      = true,
-        frame_found       = true,
-        has_input         = false,
+        first        = 8,
+        last         = 12,
+        head         = 12,
+        confirmed    = 8,
+        final        = 8,
+        frame_tick   = 8,
+        window_valid = true,
+        frame_found  = true,
+        has_input    = false,
     }
     gap, ok := audit.snapshot_gap(2, good)
     testing.expect(t, ok && gap == (audit.Gap{3, 8}))

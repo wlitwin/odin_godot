@@ -88,55 +88,55 @@ Entry :: enum u8 {
 // lobby widget's bindings; the rest are found under the owner node at the
 // paths listed in README.md.
 Controls :: struct {
-    status:                                        gd.Label,
-    notice, chat_notice, save_notice:              gd.Label,
-    saved_label, recovery:                         gd.Label,
-    name, address, save_path, code:                gd.Line_Edit,
-    port:                                          gd.Spin_Box,
-    entries:                                       [Entry]gd.Button,
-    resume:                                        [2]gd.Button, // Solo, Host
-    watch, rejoin, copy:                           gd.Base_Button,
-    save, leave, copy_invite, handoff:             gd.Button,
-    name_row, buttons_row:                         gd.Canvas_Item,
+    status: gd.Label,
+    notice, chat_notice, save_notice: gd.Label,
+    saved_label, recovery:            gd.Label,
+    name, address, save_path, code:   gd.Line_Edit,
+    port:    gd.Spin_Box,
+    entries: [Entry]gd.Button,
+    resume:  [2]gd.Button, // Solo, Host
+    watch, rejoin, copy: gd.Base_Button,
+    save, leave, copy_invite, handoff: gd.Button,
+    name_row, buttons_row: gd.Canvas_Item,
     address_row, saved_row, resume_row, party_row: gd.Canvas_Item,
 }
 
 Shell :: struct($S, $C, $A, $E: typeid, $N: int) {
-    config:                               Config,
-    model:                                net.Model(S, C, A, E, N),
-    ui:                                   Controls,
-    opened:                               bool,
-    pending:                              Launch,
-    has_pending:                          bool,
+    config:      Config,
+    model:       net.Model(S, C, A, E, N),
+    ui:          Controls,
+    opened:      bool,
+    pending:     Launch,
+    has_pending: bool,
 
     // The lobby, chat box and scoreboard adopted from the game's scenes.
-    lobby:                                gui.Lobby,
-    chat:                                 gui.Chat,
-    score:                                gui.Score,
-    chat_serial:                          u64, // the comms history the chat box shows
+    lobby:       gui.Lobby,
+    chat:        gui.Chat,
+    score:       gui.Score,
+    chat_serial: u64, // the comms history the chat box shows
 
     // The player profile. token is the identity a direct session uses.
-    token:                                net.Token,
-    name:                                 storagegd.Name_Profile,
-    identity:                             storagegd.Browser_Identity,
+    token:       net.Token,
+    name:        storagegd.Name_Profile,
+    identity:    storagegd.Browser_Identity,
     persist, identity_ready, name_loaded: bool,
 
     // The invite party, present when the `room_service` setting is set.
-    party:                                rgd.Party,
-    party_enabled, party_launched:        bool,
-    party_role:                           rgd.Session_Role,
-    store:                                Party_Store,
-    tls:                                  gd.Tls_Options,
-    publication_seen:                     u64,
+    party: rgd.Party,
+    party_enabled, party_launched: bool,
+    party_role: rgd.Session_Role,
+    store:      Party_Store,
+    tls:        gd.Tls_Options,
+    publication_seen: u64,
 
     // The browser save slot (web builds only).
-    slot:                                 rgd.Browser_Checkpoint(S, C, A, E, N),
-    receipt_seen:                         u64,
-    slot_loading:                         bool,
+    slot:         rgd.Browser_Checkpoint(S, C, A, E, N),
+    receipt_seen: u64,
+    slot_loading: bool,
 
     // The latest completed save of the current run: a browser slot write, a
     // party publication, or a file save the game records here itself.
-    saved_tick, saved_hash:               u64,
+    saved_tick, saved_hash: u64,
 }
 
 // open adopts the lobby, chat and scoreboard scenes under the owner's `UI`
@@ -400,12 +400,12 @@ focused :: proc(s: ^Shell($S, $C, $A, $E, $N)) -> bool {
     }
 
     u := &s.ui
-    return(
+    return (
         (s.party_enabled && bool(gd.control_has_focus(u.code, false))) ||
         bool(gd.control_has_focus(u.save_path, false)) ||
         bool(gd.control_has_focus(u.name, false)) ||
         bool(gd.control_has_focus(u.address, false)) ||
-        bool(gd.control_has_focus(gd.spin_box_get_line_edit(u.port), false)) \
+        bool(gd.control_has_focus(gd.spin_box_get_line_edit(u.port), false))
     )
 }
 

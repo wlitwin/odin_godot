@@ -61,9 +61,9 @@ Row :: struct {
 // Full owned value. No borrowed slices/procs/allocator/native image survive capture.
 Frame :: struct {
     epoch, tick, revision: u64,
-    source:                Source,
-    count:                 u32,
-    rows:                  [MAX_BODIES]Row,
+    source: Source,
+    count:  u32,
+    rows:   [MAX_BODIES]Row,
 }
 
 Token :: struct {
@@ -78,7 +78,7 @@ Change_Kind :: enum u8 {
 }
 
 Change :: struct {
-    kind:                  Change_Kind,
+    kind: Change_Kind,
     token, previous_token: Token,
     row, previous:         Row,
     interpolated:          bool,
@@ -93,29 +93,29 @@ Slot :: struct {
 
 // Bounded proxy mapping only: no timeline, solver, transport, events or clock.
 View :: struct {
-    ready:                 bool,
+    ready: bool,
     epoch, tick, revision: u64,
-    slots:                 [MAX_BODIES]Slot,
+    slots: [MAX_BODIES]Slot,
     frames, cuts, rebinds: u64,
 }
 
 Status :: struct {
-    epoch, head, confirmed:                                    u64,
-    accepted_frontier, predicted_frontier:                     u64,
+    epoch, head, confirmed: u64,
+    accepted_frontier, predicted_frontier: u64,
     accepted_frontier_available, predicted_frontier_available: bool,
-    repair_depth:                                              u32,
-    repair_depth_available:                                    bool,
-    ready, hold, resync:                                       bool,
-    error_code:                                                i32,
-    profile:                                                   u64,
-    profile_available:                                         bool,
-    native_live_bytes, wrapper_live_bytes, host_live_bytes:    u64,
-    reserved_bytes, tracked_peak_bytes:                        u64,
-    resources_available:                                       bool,
-    normal_ns, repair_ns, normal_peak_ns, repair_peak_ns:      u64,
-    timing_available, latest_timing_available:                 bool,
-    complete_solver_digest, motion_digest:                     u64,
-    complete_available, motion_available:                      bool,
+    repair_depth:           u32,
+    repair_depth_available: bool,
+    ready, hold, resync:    bool,
+    error_code:        i32,
+    profile:           u64,
+    profile_available: bool,
+    native_live_bytes, wrapper_live_bytes, host_live_bytes: u64,
+    reserved_bytes, tracked_peak_bytes: u64,
+    resources_available: bool,
+    normal_ns, repair_ns, normal_peak_ns, repair_peak_ns: u64,
+    timing_available, latest_timing_available:            bool,
+    complete_solver_digest, motion_digest: u64,
+    complete_available, motion_available:  bool,
 }
 
 // Effect observations are routed by existing framework journals/postcommit gates.
@@ -142,7 +142,7 @@ Effect_Observation :: struct {
 // Requested existing-transport settings. Applying them belongs to the caller's
 // current transport adapter; unsupported capabilities must be reported explicitly.
 Impairment :: struct {
-    latency_ms, jitter_ms:               u32,
+    latency_ms, jitter_ms: u32,
     loss_permyriad, duplicate_permyriad: u32,
-    reorder:                             bool,
+    reorder: bool,
 }

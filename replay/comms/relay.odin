@@ -444,11 +444,11 @@ frame :: proc(c: ^Comms) {
 // retry frontier. Queued/history entries retain their original stamped name.
 @(private)
 same_binding :: proc(a, b: Binding) -> bool {
-    return(
+    return (
         a.peer == b.peer &&
         a.generation == b.generation &&
         a.seat == b.seat &&
         a.identity == b.identity &&
-        a.spectator == b.spectator \
+        a.spectator == b.spectator
     )
 }

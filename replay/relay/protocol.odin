@@ -34,11 +34,11 @@ Verb :: enum u8 {
 }
 
 Request :: struct {
-    version:                         u16,
-    verb:                            Verb,
+    version: u16,
+    verb:    Verb,
     room, content, member, sequence: u64,
-    nonce:                           [16]u8,
-    challenge:                       [32]u8,
+    nonce:     [16]u8,
+    challenge: [32]u8,
 }
 
 Grant :: struct {
@@ -50,13 +50,13 @@ Grant :: struct {
 }
 
 Reply :: struct {
-    version:                         u16,
+    version: u16,
     room, content, member, sequence: u64,
-    nonce:                           [16]u8,
-    request_hash:                    [32]u8,
-    error:                           Error,
-    challenge:                       [32]u8,
-    grant:                           Grant,
+    nonce:        [16]u8,
+    request_hash: [32]u8,
+    error:        Error,
+    challenge:    [32]u8,
+    grant:        Grant,
 }
 
 Codecs :: struct {
@@ -84,7 +84,7 @@ codecs_destroy :: proc(c: ^Codecs) {
 }
 
 request_valid :: proc(q: Request) -> bool {
-    return(
+    return (
         q.version == VERSION &&
         q.verb <= .Acquire &&
         q.room != 0 &&
@@ -92,7 +92,7 @@ request_valid :: proc(q: Request) -> bool {
         q.member != 0 &&
         q.sequence != 0 &&
         q.nonce != ([16]u8{}) &&
-        (q.verb == .Challenge ? q.challenge == ([32]u8{}) : q.challenge != ([32]u8{})) \
+        (q.verb == .Challenge ? q.challenge == ([32]u8{}) : q.challenge != ([32]u8{}))
     )
 }
 

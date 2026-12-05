@@ -9,12 +9,12 @@ import bd "godot:box3d/diagnostics"
 // type metadata only: content, frame, policy, and protocol checks still run for
 // every archive. No state or allocator from an archive is retained here.
 Checkpoint_Codec :: struct {
-    lifetime:             Container_Lifetime,
+    lifetime: Container_Lifetime,
     ready, network_ready: bool,
-    types:                [4]typeid,
-    seats:                int,
-    archive:              Checkpoint_Codecs,
-    network:              Codecs,
+    types:   [4]typeid,
+    seats:   int,
+    archive: Checkpoint_Codecs,
+    network: Codecs,
 }
 
 checkpoint_codec_init :: proc(
@@ -107,7 +107,7 @@ checkpoint_codec_destroy :: proc(c: ^Checkpoint_Codec) -> Error {
 
 @(private)
 checkpoint_codec_matches :: proc(c: ^Checkpoint_Codec, $S, $C, $A, $E: typeid, $N: int) -> bool {
-    return(
+    return (
         c != nil &&
         container_access(&c.lifetime) == .None &&
         c.ready &&
@@ -115,7 +115,7 @@ checkpoint_codec_matches :: proc(c: ^Checkpoint_Codec, $S, $C, $A, $E: typeid, $
         c.types[0] == S &&
         c.types[1] == C &&
         c.types[2] == A &&
-        c.types[3] == E \
+        c.types[3] == E
     )
 }
 
@@ -123,12 +123,12 @@ checkpoint_codec_matches :: proc(c: ^Checkpoint_Codec, $S, $C, $A, $E: typeid, $
 // Ordinary value-only schemas can instead have a caller-scoped lifetime.
 @(private)
 checkpoint_codec_managed :: proc(c: ^Checkpoint_Codec) -> bool {
-    return(
+    return (
         c != nil &&
         !r.owner_is_nil(c.lifetime.ownership.allocator.owner) &&
         !r.owner_is_nil(c.lifetime.ownership.data_context.owner) &&
         container_access(&c.lifetime) == .None &&
-        owned_context_check(c.lifetime.ownership.data_context, c, true, .Read) == .None \
+        owned_context_check(c.lifetime.ownership.data_context, c, true, .Read) == .None
     )
 }
 

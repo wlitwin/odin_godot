@@ -92,9 +92,9 @@ pose3_valid :: proc(value: Pose3, limits: Limits3) -> bool {
         rotation += f64(q) * f64(q)
     }
 
-    return(
+    return (
         speed <= f64(limits.speed) * f64(limits.speed) &&
         spin <= f64(limits.spin) * f64(limits.spin) &&
-        abs(rotation - 1) <= 0.001 \
+        abs(rotation - 1) <= 0.001
     )
 }

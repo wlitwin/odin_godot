@@ -58,12 +58,12 @@ Scope :: struct {
 }
 
 Binding :: struct {
-    peer:                  tr.Peer_Id,
-    generation:            u64,
-    seat:                  r.Seat, // NO_SEAT for a spectator
-    identity:              [32]u8,
-    spectator:             bool,
-    name:                  lb.Name,
+    peer:       tr.Peer_Id,
+    generation: u64,
+    seat:       r.Seat, // NO_SEAT for a spectator
+    identity:   [32]u8,
+    spectator:  bool,
+    name:       lb.Name,
     observer_name_allowed: bool,
 }
 
@@ -138,11 +138,11 @@ Wire_Kind :: enum u8 {
 
 @(private)
 Packet :: struct {
-    version:                u16,
+    version: u16,
     room, binding, request: u64,
-    kind:                   Wire_Kind,
-    result:                 Result,
-    delivery:               Wire_Delivery,
+    kind:     Wire_Kind,
+    result:   Result,
+    delivery: Wire_Delivery,
 }
 
 @(private)
@@ -158,35 +158,35 @@ Peer :: struct {
 }
 
 Comms :: struct {
-    ready, bound, authority, enabled:                                               bool,
-    allocator:                                                                      mem.Allocator,
-    codec:                                                                          sc.Schema,
-    wire:                                                                           tr.Transport,
-    scope:                                                                          Scope,
-    local:                                                                          Binding,
-    peers:                                                                          []Peer,
-    local_tokens:                                                                   f64,
-    local_token_at:                                                                 u64,
-    sequence:                                                                       u64,
-    lines:                                                                          [HISTORY]Entry,
-    line_count:                                                                     int,
-    last_id:                                                                        Id,
-    markers:                                                                        [32]Entry,
-    marker_count:                                                                   int,
-    pending:                                                                        [PENDING]Payload,
-    pending_names:                                                                  [PENDING]lb.Name,
-    pending_ids:                                                                    [PENDING]u64,
-    pending_head, pending_count:                                                    int,
-    issued:                                                                         u64,
-    receipts:                                                                       [PENDING]Receipt,
-    receipt_head, receipt_count:                                                    int,
-    request, next_send:                                                             u64,
-    request_active:                                                                 bool,
-    last_result:                                                                    Result,
+    ready, bound, authority, enabled: bool,
+    allocator:      mem.Allocator,
+    codec:          sc.Schema,
+    wire:           tr.Transport,
+    scope:          Scope,
+    local:          Binding,
+    peers:          []Peer,
+    local_tokens:   f64,
+    local_token_at: u64,
+    sequence:       u64,
+    lines:          [HISTORY]Entry,
+    line_count:     int,
+    last_id:        Id,
+    markers:        [32]Entry,
+    marker_count:   int,
+    pending:        [PENDING]Payload,
+    pending_names:  [PENDING]lb.Name,
+    pending_ids:    [PENDING]u64,
+    pending_head, pending_count: int,
+    issued:   u64,
+    receipts: [PENDING]Receipt,
+    receipt_head, receipt_count: int,
+    request, next_send:          u64,
+    request_active: bool,
+    last_result:    Result,
     result_serial, history_serial, rejected, duplicates, scope_drops, marker_drops: u64,
-    now:                                                                            u64,
-    time_set:                                                                       bool,
-    rxb, txb:                                                                       [1024]u8,
+    now:      u64,
+    time_set: bool,
+    rxb, txb: [1024]u8,
 }
 
 init :: proc(c: ^Comms, allocator := context.allocator) -> bool {

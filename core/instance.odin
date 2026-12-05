@@ -34,22 +34,22 @@ NOTIFICATION_READY :: 13
 // engine hands back to every vtable callback.
 @(private)
 Odin_Instance :: struct {
-    owner:             gdext.ObjectPtr,
-    script:            gdext.ObjectPtr, // the OdinScript object
-    desc:              rt.Class_Desc,
-    user:              rawptr, // the allocated script struct (owner ptr at offset 0)
-    cache:             ^Class_Cache, // interned names + cached Variant constructors (per class)
-    script_identity:   string, // OWNED desc_identity copy (normally res:// path); survives dll swaps
-    generation:        rawptr, // native ^Script_Generation lease; nil on web
-    box3d_liveness:    ^u32, // stable cell held by the source lease
-    quarantined:       bool,
-    box3d_context:     u64, // stable Core weak liveness token, never a game identity
+    owner:           gdext.ObjectPtr,
+    script:          gdext.ObjectPtr, // the OdinScript object
+    desc:            rt.Class_Desc,
+    user:            rawptr, // the allocated script struct (owner ptr at offset 0)
+    cache:           ^Class_Cache, // interned names + cached Variant constructors (per class)
+    script_identity: string, // OWNED desc_identity copy (normally res:// path); survives dll swaps
+    generation:      rawptr, // native ^Script_Generation lease; nil on web
+    box3d_liveness:  ^u32, // stable cell held by the source lease
+    quarantined:     bool,
+    box3d_context:   u64, // stable Core weak liveness token, never a game identity
     // Reload snapshots pin the bookkeeping object so a synchronous Godot re-entry can
     // free an instance during lifecycle.reload without invalidating the walk. The retired
     // flag means Godot called free and the instance is no longer discoverable; destruction
     // waits for the last snapshot pin.
-    pins:              int, // active callbacks, finalization and reload snapshots
-    final_phase:       Final_Phase,
+    pins:            int, // active callbacks, finalization and reload snapshots
+    final_phase:     Final_Phase,
     owned_connections: [dynamic]Instance_Connection,
     retired:           bool,
     // The object each resource export holds a reference on, by index into
@@ -635,32 +635,32 @@ ensure_instance_globals :: proc() {
 
     if !instance_info_ready {
         instance_info = gdext.ExtensionScriptInstanceInfo3 {
-            set_func                       = inst_set,
-            get_func                       = inst_get,
-            get_property_list_func         = inst_get_property_list,
-            free_property_list_func        = inst_free_property_list,
-            get_class_category_func        = nil,
-            property_can_revert_func       = inst_property_can_revert,
-            property_get_revert_func       = inst_property_get_revert,
-            get_owner_func                 = inst_get_owner,
-            get_property_state_func        = inst_get_property_state,
-            get_method_list_func           = inst_get_method_list,
-            free_method_list_func          = inst_free_method_list,
-            get_property_type_func         = inst_get_property_type,
-            validate_property_func         = inst_validate_property,
-            has_method_func                = inst_has_method,
+            set_func = inst_set,
+            get_func = inst_get,
+            get_property_list_func   = inst_get_property_list,
+            free_property_list_func  = inst_free_property_list,
+            get_class_category_func  = nil,
+            property_can_revert_func = inst_property_can_revert,
+            property_get_revert_func = inst_property_get_revert,
+            get_owner_func           = inst_get_owner,
+            get_property_state_func  = inst_get_property_state,
+            get_method_list_func     = inst_get_method_list,
+            free_method_list_func    = inst_free_method_list,
+            get_property_type_func   = inst_get_property_type,
+            validate_property_func   = inst_validate_property,
+            has_method_func          = inst_has_method,
             get_method_argument_count_func = inst_get_method_argument_count,
-            call_func                      = inst_call,
-            notification_func              = inst_notification,
-            to_string_func                 = inst_to_string,
-            refcount_incremented_func      = inst_refcount_incremented,
-            refcount_decremented_func      = inst_refcount_decremented,
-            get_script_func                = inst_get_script,
-            is_placeholder_func            = inst_is_placeholder,
-            set_fallback_func              = inst_set,
-            get_fallback_func              = inst_get,
-            get_language_func              = inst_get_language,
-            free_func                      = inst_free,
+            call_func         = inst_call,
+            notification_func = inst_notification,
+            to_string_func    = inst_to_string,
+            refcount_incremented_func = inst_refcount_incremented,
+            refcount_decremented_func = inst_refcount_decremented,
+            get_script_func           = inst_get_script,
+            is_placeholder_func       = inst_is_placeholder,
+            set_fallback_func         = inst_set,
+            get_fallback_func         = inst_get,
+            get_language_func         = inst_get_language,
+            free_func = inst_free,
         }
         instance_info_ready = true
     }
@@ -2724,7 +2724,7 @@ migrate_instance :: proc(oi: ^Odin_Instance, new_desc: rt.Class_Desc, new_cache:
 // on unsupported threads are denied by stable Core's domain/Owner check.
 @(private)
 Script_Box3D_Scope :: struct {
-    scope:             bg.Origin_Scope,
+    scope: bg.Origin_Scope,
     entered, required: bool,
 }
 

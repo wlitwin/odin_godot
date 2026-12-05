@@ -5,13 +5,13 @@ import r "godot:replay"
 import v "godot:replay/view"
 
 Departing_Host :: struct($S, $C, $A: typeid, $N: int) {
-    frame:                              r.Frame(S),
-    held:                               [N]C,
+    frame: r.Frame(S),
+    held:  [N]C,
     epoch, received, settled, contract: u64,
-    seat:                               r.Seat, // the departing host's seat; NO_SEAT when it was dedicated
-    count:                              int,
-    complete_required:                  bool,
-    actions:                            [ACTION_CAPACITY]Queued_Action(A),
+    seat:  r.Seat, // the departing host's seat; NO_SEAT when it was dedicated
+    count: int,
+    complete_required: bool,
+    actions:           [ACTION_CAPACITY]Queued_Action(A),
 }
 
 server_departing :: proc(s: ^Server($S, $C, $A, $E, $N)) -> Departing_Host(S, C, A, N) {

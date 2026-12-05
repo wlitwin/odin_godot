@@ -39,14 +39,14 @@ Proxy :: struct {
 
 Event :: struct {
     epoch, tick, serial, lifetime, key: u64,
-    kind, source:                       u16,
+    kind, source: u16,
 }
 
 Sink :: struct {
     calls, duplicates: u64,
-    keys:              [512]u64,
-    ticks:             [512]u64,
-    count:             int,
+    keys:  [512]u64,
+    ticks: [512]u64,
+    count: int,
 }
 
 Endpoint :: struct($G, $C, $A: typeid) {
@@ -80,58 +80,58 @@ Send_Context :: struct {
 }
 
 State :: struct {
-    sdk:                                                                                                     p.SDK_Context,
-    allocator:                                                                                               mem.Allocator,
-    owner:                                                                                                   p.SDK_User_Owner,
-    endpoint_sdk:                                                                                            p.SDK_Context,
-    profile:                                                                                                 Profile,
+    sdk:            p.SDK_Context,
+    allocator:      mem.Allocator,
+    owner:          p.SDK_User_Owner,
+    endpoint_sdk:   p.SDK_Context,
+    profile:        Profile,
     source_dense,
     ghost_dense,
-    receiver_dense:                                                               ^Dense,
+    receiver_dense: ^Dense,
     source_common,
     ghost_common,
-    receiver_common:                                                            ^Common,
+    receiver_common:    ^Common,
     source_send,
     ghost_send,
-    receiver_send:                                                                  Send_Context,
-    packets:                                                                                                 [MAX_SAVED_PACKETS]Packet,
-    packet_count:                                                                                            int,
-    saved_bytes:                                                                                             u64,
-    session_welcome:                                                                                         []u8,
-    expected:                                                                                                [bd.Part][]u8,
-    expected_signature:                                                                                      bd.Signature,
-    capture_tick:                                                                                            u64,
+    receiver_send:      Send_Context,
+    packets:            [MAX_SAVED_PACKETS]Packet,
+    packet_count:       int,
+    saved_bytes:        u64,
+    session_welcome:    []u8,
+    expected:           [bd.Part][]u8,
+    expected_signature: bd.Signature,
+    capture_tick:       u64,
     capture,
-    source_phase:                                                                                   bool,
-    peak:                                                                                                    b.World_Counters,
-    source_ledger_peak:                                                                                      u64,
-    source_freed:                                                                                            bool,
+    source_phase:       bool,
+    peak: b.World_Counters,
+    source_ledger_peak: u64,
+    source_freed:       bool,
     before_steps,
     after_steps,
     head_before,
     head_after,
     confirmed_before,
-    confirmed_after:                   u64,
-    operations:                                                                                              u64,
-    last_error:                                                                                              k.World_Error,
+    confirmed_after:    u64,
+    operations:         u64,
+    last_error:         k.World_Error,
     fx_before,
-    fx_after:                                                                                     u64,
-    actual_signature:                                                                                        bd.Signature,
+    fx_after:           u64,
+    actual_signature:   bd.Signature,
     equal,
-    cleanup_ok:                                                                                       bool,
-    stage:                                                                                                   u32,
-    progress_tick:                                                                                           u64,
-    accepted_trace:                                                                                          bd.Digest,
-    accepted_rows:                                                                                           u64,
-    current_expected:                                                                                        [bd.Part][]u8,
-    current_expected_signature:                                                                              bd.Signature,
-    publication_atomic:                                                                                      bool,
+    cleanup_ok:         bool,
+    stage:            u32,
+    progress_tick:    u64,
+    accepted_trace:   bd.Digest,
+    accepted_rows:    u64,
+    current_expected: [bd.Part][]u8,
+    current_expected_signature: bd.Signature,
+    publication_atomic:         bool,
     bootstrap_tick,
-    target_tick:                                                                             u64,
+    target_tick:           u64,
     matched_before,
     matched_after,
     full_before,
-    full_after:                                                  u64,
+    full_after:            u64,
     received_accepted,
     received_signatures,
     outgoing_calls,
@@ -140,8 +140,8 @@ State :: struct {
     outgoing_bytes: u64,
     accepted_first,
     accepted_last,
-    signature_tick:                                                           u64,
-    accepted_window_count:                                                                                   int,
+    signature_tick:        u64,
+    accepted_window_count: int,
 }
 
 status :: proc(value: b.Status) -> k.World_Error {
@@ -1192,10 +1192,10 @@ receiver_start_typed :: proc(root: ^State, ep: ^Endpoint($G, $C, $A)) -> bool {
     }
 
     _ = k.lane_frame(&ep.lane, 0)
-    return(
+    return (
         k.lane_world_network_status(&ep.lane).ready &&
         k.lane_world_confirmed(&ep.lane) == root.bootstrap_tick &&
-        ep.lane.ticker.tick == root.bootstrap_tick \
+        ep.lane.ticker.tick == root.bootstrap_tick
     )
 }
 
@@ -1268,13 +1268,13 @@ prepare_operation_typed :: proc(root: ^State, ep: ^Endpoint($G, $C, $A)) -> bool
     root.matched_before = state.signatures_matched
     root.full_before = state.full_states_received
     root.current_expected_signature = root.expected_signature
-    return(
+    return (
         root.bootstrap_tick == REPAIR_BASE &&
         root.head_before == REPAIR_HEAD &&
         root.confirmed_before == REPAIR_BASE &&
         root.head_before - root.confirmed_before == 8 &&
         root.outgoing_calls == root.outgoing_copies &&
-        root.outgoing_copies == root.outgoing_freed \
+        root.outgoing_copies == root.outgoing_freed
     )
 }
 
@@ -1360,7 +1360,7 @@ apply_operation_typed :: proc(root: ^State, ep: ^Endpoint($G, $C, $A)) -> bool {
     protocol := k.lane_world_protocol_status(&ep.lane)
     root.matched_after = protocol.signatures_matched
     root.full_after = protocol.full_states_received
-    return(
+    return (
         root.publication_atomic &&
         root.last_error == .Ok &&
         root.head_before == REPAIR_HEAD &&
@@ -1371,7 +1371,7 @@ apply_operation_typed :: proc(root: ^State, ep: ^Endpoint($G, $C, $A)) -> bool {
         root.matched_after == root.matched_before + 1 &&
         root.full_after == root.full_before &&
         protocol.matched_signature_tick == REPAIR_HEAD &&
-        ep.sink.duplicates == 0 \
+        ep.sink.duplicates == 0
     )
 }
 
@@ -1440,7 +1440,7 @@ observe :: proc(root: ^State) -> b.World_Counters {
 
 Cleanup :: struct {
     native_live, snapshot_live, meter_live, ledger_live, ledger_reserved, ledger_peak: u64,
-    ok, stats_ok:                                                                      bool,
+    ok, stats_ok: bool,
 }
 
 destroy :: proc(root: ^^State) -> Cleanup {

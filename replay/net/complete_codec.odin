@@ -17,13 +17,13 @@ COMPLETE_PART_BYTES :: 32 * 1024
 // asset catalog, never live simulation state or Model.user. Decode validates and
 // returns a NEW owned checkpoint without mutating an existing Timeline.
 Complete_Codec :: struct($State, $Event: typeid) {
-    ownership:            Container_Ownership, // runtime only; not bd.Identity or wire
-    identity:             bd.Identity,
-    game_rules:           bd.Digest,
-    transfer_budget:      tf.Budget,
-    catalog:              rawptr,
+    ownership:       Container_Ownership, // runtime only; not bd.Identity or wire
+    identity:        bd.Identity,
+    game_rules:      bd.Digest,
+    transfer_budget: tf.Budget,
+    catalog:         rawptr,
     max_attachment_bytes: u32,
-    encode:               proc(
+    encode:          proc(
         catalog: rawptr,
         checkpoint: ^r.Complete_Checkpoint(State, Event),
         dst: []u8,
@@ -31,7 +31,7 @@ Complete_Codec :: struct($State, $Event: typeid) {
         int,
         Error,
     ),
-    decode:               proc(
+    decode:          proc(
         catalog: rawptr,
         frame: r.Frame(State),
         epoch: u64,
@@ -43,7 +43,7 @@ Complete_Codec :: struct($State, $Event: typeid) {
     ),
     // Solver is logical normalized comparison bytes, not the recovery envelope.
     // Observations includes the provider's completed same-tick cache.
-    diagnostic_part:      proc(
+    diagnostic_part: proc(
         catalog: rawptr,
         checkpoint: ^r.Complete_Checkpoint(State, Event),
         part: bd.Part,
@@ -52,19 +52,19 @@ Complete_Codec :: struct($State, $Event: typeid) {
         int,
         Error,
     ),
-    reserve:              proc(catalog: rawptr, bytes: u64) -> Error,
-    release:              proc(catalog: rawptr, bytes: u64),
+    reserve:         proc(catalog: rawptr, bytes: u64) -> Error,
+    release:         proc(catalog: rawptr, bytes: u64),
     // Runtime leases protect immutable callback/schema catalogs. Detached byte
     // owner release must remain contextless and usable after this lease ends.
-    attach:               proc(
+    attach:          proc(
         catalog: rawptr,
         source: ^r.Complete_Checkpoint(State, Event),
     ) -> (
         r.Complete_Checkpoint(State, Event),
         Error,
     ),
-    acquire:              proc(catalog: rawptr) -> Error,
-    drop:                 proc(catalog: rawptr),
+    acquire:         proc(catalog: rawptr) -> Error,
+    drop:            proc(catalog: rawptr),
 }
 
 Complete_View :: struct {

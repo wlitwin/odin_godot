@@ -13,11 +13,11 @@ import game "godot:examples/replay_hello/shared/hello"
 import storagegd "godot:replay/godot/storage"
 
 ReplayRtcGame :: struct {
-    owner:                                      gd.Node,
-    session:                                    rgd.Session(game.World, game.Control, game.Action, game.Event, 2),
-    schema:                                     schema.Schema,
+    owner:   gd.Node,
+    session: rgd.Session(game.World, game.Control, game.Action, game.Event, 2),
+    schema:  schema.Schema,
     ready, failed, room_reported, issued, done: bool,
-    started:                                    u64,
+    started: u64,
 }
 
 @(gd_method)

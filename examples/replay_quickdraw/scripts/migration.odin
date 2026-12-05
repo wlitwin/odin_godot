@@ -99,20 +99,20 @@ issue :: proc(self: ^ReplayQuickdraw, action: game.Action) -> (u64, net.Error) {
 // Harness diagnostics operate on real session/archive state. They do not install
 // test worlds, grant authority or advance a second substitute simulation.
 Recovery_Probe :: struct {
-    point:                           authority.Point,
-    frame:                           r.Frame(game.World),
-    checked_migration:               u64,
+    point: authority.Point,
+    frame: r.Frame(game.World),
+    checked_migration: u64,
     restored_exact, restored_combat: bool,
 }
 
 combat_frame :: proc(w: game.World) -> bool {
-    return(
+    return (
         w.players[1].hp == 0 &&
         w.players[1].respawn_at > w.clock &&
         w.players[2].boots &&
         w.bullets.count > 0 &&
         w.players[2].fire_cd > 0 &&
-        w.history.entries[w.clock % 32].valid \
+        w.history.entries[w.clock % 32].valid
     )
 }
 

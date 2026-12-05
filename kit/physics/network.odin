@@ -378,18 +378,18 @@ empty_codec :: proc() -> sim.World_Value_Codec {
 Network_Identity :: bd.Identity
 
 Network :: struct($Side: typeid) {
-    owner:                             sim.World_Owner,
+    owner: sim.World_Owner,
     side_context, observation_context: SDK_User_Owner,
-    side_valid:                        proc(value: Side) -> bool,
-    instance:                          ^Instance(Side),
-    catalog:                           b3.Recovery_Catalog,
-    side:                              Typed_Codec(Side),
-    observations:                      Typed_Codec(Sensor_Observations),
-    fields:                            []sim.World_Wire_Field,
-    inputs:                            []sim.World_Wire_Input,
-    identity:                          bd.Identity,
-    owned:                             u64,
-    allocator:                         mem.Allocator,
+    side_valid:   proc(value: Side) -> bool,
+    instance:     ^Instance(Side),
+    catalog:      b3.Recovery_Catalog,
+    side:         Typed_Codec(Side),
+    observations: Typed_Codec(Sensor_Observations),
+    fields:       []sim.World_Wire_Field,
+    inputs:       []sim.World_Wire_Input,
+    identity:     bd.Identity,
+    owned:        u64,
+    allocator:    mem.Allocator,
 }
 
 // Catalog is cloned, typed codec contexts remain borrowed/immutable. The
@@ -632,9 +632,9 @@ network_attach :: proc(
         observation_format = 1,
         profile            = native.profile,
         build_target       = native.build_target,
-        assets             = native.assets,
-        solver_schema      = native.solver_schema,
-        game_schema        = game_hash,
+        assets        = native.assets,
+        solver_schema = native.solver_schema,
+        game_schema   = game_hash,
         observation_schema = obs_hash,
         input_schema       = input_hash,
     }

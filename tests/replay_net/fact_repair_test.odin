@@ -67,7 +67,7 @@ a_missing_fact_is_repaired_before_a_held_reliable_stream_recovers :: proc(t: ^te
 
 Repair_Request_Record :: struct {
     generation, serial, first: u64,
-    missing:                   u32,
+    missing: u32,
 }
 
 repair_inject :: proc(f: ^Parts_Fixture, request: Repair_Request_Record, epoch: u64 = 0) {

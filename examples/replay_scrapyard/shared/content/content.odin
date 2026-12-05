@@ -220,7 +220,7 @@ next_ability :: proc(c: ^Catalog, current: u8) -> u8 {
 }
 
 gun_valid :: proc(g: Gun) -> bool {
-    return(
+    return (
         name_valid(g.name) &&
         g.name.count > 0 &&
         g.family <= 4 &&
@@ -233,12 +233,12 @@ gun_valid :: proc(g: Gun) -> bool {
         g.ttl > 0 &&
         g.ttl <= 600 &&
         g.region[2] > 0 &&
-        g.region[3] > 0 \
+        g.region[3] > 0
     )
 }
 
 mob_valid :: proc(m: Mob) -> bool {
-    return(
+    return (
         name_valid(m.name) &&
         m.name.count > 0 &&
         m.hp > 0 &&
@@ -255,7 +255,7 @@ mob_valid :: proc(m: Mob) -> bool {
         m.boom_radius >= 0 &&
         m.boom_radius <= 1000 &&
         pulse_valid(m.pulse) &&
-        !(m.prop && m.pulse.windup > 0) \
+        !(m.prop && m.pulse.windup > 0)
     )
 }
 
@@ -379,9 +379,9 @@ ability_valid :: proc(a: Ability, status_count: u8) -> bool {
         return false
     }
 
-    return(
+    return (
         (a.family != .Zone || a.duration > 0) &&
-        (a.family == .Turret ? turret_valid(a.turret) : a.turret == (Turret_Def{})) \
+        (a.family == .Turret ? turret_valid(a.turret) : a.turret == (Turret_Def{}))
     )
 }
 
@@ -447,7 +447,7 @@ pulse_valid :: proc(p: Pulse_Def) -> bool {
         return p == (Pulse_Def{})
     }
 
-    return(
+    return (
         p.windup <= 180 &&
         p.cooldown >= 30 &&
         p.cooldown <= 3600 &&
@@ -455,12 +455,12 @@ pulse_valid :: proc(p: Pulse_Def) -> bool {
         p.radius >= 32 &&
         p.radius <= 400 &&
         p.damage > 0 &&
-        p.damage <= 20 \
+        p.damage <= 20
     )
 }
 
 turret_valid :: proc(d: Turret_Def) -> bool {
-    return(
+    return (
         d.ammo > 0 &&
         d.ammo <= 1000 &&
         d.cadence > 0 &&
@@ -474,6 +474,6 @@ turret_valid :: proc(d: Turret_Def) -> bool {
         d.ttl <= 600 &&
         finite(d.use_radius) &&
         d.use_radius >= 24 &&
-        d.use_radius <= 96 \
+        d.use_radius <= 96
     )
 }

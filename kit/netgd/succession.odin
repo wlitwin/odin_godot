@@ -85,14 +85,14 @@ Rendezvous :: struct {
 Succession :: struct {
     // Configure once, before any announcement (all copied, never freed by Kit;
     // kboot.boot_succ_config fills it for games that use boot):
-    kind:              Rendezvous_Kind, // the kind this run's announcement will carry
-    signal_url:        string, // .Web_Room: the signaling server's URL
-    base_port:         int, // .Native_Addr: the run's host port (the successor binds a seat-derived neighbor)
-    token:             u64, // my reconnect identity (the reconnect rejoins with it)
-    name:              string, // my display name (reconnect and successor hosting)
+    kind:       Rendezvous_Kind, // the kind this run's announcement will carry
+    signal_url: string, // .Web_Room: the signaling server's URL
+    base_port:  int, // .Native_Addr: the run's host port (the successor binds a seat-derived neighbor)
+    token:      u64, // my reconnect identity (the reconnect rejoins with it)
+    name:       string, // my display name (reconnect and successor hosting)
 
     // Host-side state:
-    code:              string, // host: the minted web reservation, once per run ("" = not yet)
+    code:       string, // host: the minted web reservation, once per run ("" = not yet)
     warned_no_address: bool, // succession_announce already said once that this transport cannot
 }
 

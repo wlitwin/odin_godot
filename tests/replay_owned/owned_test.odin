@@ -12,13 +12,13 @@ Value :: struct {
 
 rules :: proc() -> owned.Rules(Value) {
     return {valid = proc(user: rawptr, v: Value) -> bool {
-            return(
+            return (
                 owned.finite(v.x) &&
                 owned.finite(v.velocity) &&
                 owned.finite(v.spin) &&
                 abs(v.x) <= 1000 &&
                 abs(v.velocity) <= 100 &&
-                abs(v.spin) <= 20 \
+                abs(v.spin) <= 20
             )
         }, transition = proc(user: rawptr, before, after: Value, elapsed: u64) -> bool {
             return abs(after.x - before.x) <= f32(elapsed + 1) * 10

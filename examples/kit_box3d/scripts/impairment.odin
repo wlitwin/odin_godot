@@ -9,7 +9,7 @@ import bg "godot:box3d/godot"
 import bm "godot:box3d/godot/meter"
 
 Scene_Impairment :: struct {
-    requested:                           bp.Impairment,
+    requested: bp.Impairment,
     latency_ms, jitter_ms, loss_percent: int,
 }
 

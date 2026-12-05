@@ -328,7 +328,7 @@ runner_context_check :: proc(
     }
 
     external := r.External {
-        owner                = ownership.allocator.owner,
+        owner = ownership.allocator.owner,
         owner_allocator_data = ownership.allocator.data,
     }
 

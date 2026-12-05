@@ -6,17 +6,17 @@ import "core:fmt"
 import b3 "godot:box3d"
 
 State :: struct {
-    tick:                                    u64,
-    rng:                                     u32,
-    floor, actor, spawned:                   b3.Body_Key,
-    spawned_live:                            bool,
+    tick: u64,
+    rng:  u32,
+    floor, actor, spawned: b3.Body_Key,
+    spawned_live:          bool,
     next_entity, spawned_entity, next_event: u64,
     births, removals, impulses, emitted:     u32,
-    last_y:                                  f32,
+    last_y: f32,
 }
 
 Control :: struct {
-    push:                                i8,
+    push: i8,
     spawn, remove, abort_after, bad_key: bool,
 }
 
@@ -27,7 +27,7 @@ Event_Kind :: enum u8 {
 }
 
 Event :: struct {
-    kind:             Event_Kind,
+    kind: Event_Kind,
     entity, sequence: u64,
 }
 

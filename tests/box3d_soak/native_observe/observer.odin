@@ -16,8 +16,8 @@ Clock :: #type proc "c" (_: rawptr, _: ^u64) -> u32
 
 Span :: struct {
     id, parent_id, root_ordinal, start_us, end_us: u64,
-    phase:                                         u32,
-    status:                                        i32,
+    phase:  u32,
+    status: i32,
 }
 
 Block :: struct {
@@ -28,7 +28,7 @@ Block :: struct {
     count,
     stack_depth,
     error_flags,
-    state:                                                 u32,
+    state:      u32,
     token,
     cookie,
     next_span_id,
@@ -39,8 +39,8 @@ Block :: struct {
     nesting_errors,
     last_clock_us,
     phase_mask: u64,
-    stack:                                                                                                                         [16]u64,
-    spans:                                                                                                                         [1024]Span,
+    stack:      [16]u64,
+    spans:      [1024]Span,
 }
 
 Config :: struct {
@@ -53,7 +53,7 @@ Config :: struct {
 
 ABI :: struct {
     version, span_bytes, config_bytes, block_bytes, span_align, block_align, span_capacity, stack_capacity: u32,
-    phases, static_bytes:                                                                                   u64,
+    phases, static_bytes: u64,
 }
 
 #assert(
@@ -77,12 +77,12 @@ foreign observe {
 }
 
 Owner :: struct {
-    block:                       ^Block,
-    code_data:                   bg.Owner,
-    memory:                      ^bm.Context,
-    allocator:                   mem.Allocator,
+    block:     ^Block,
+    code_data: bg.Owner,
+    memory:    ^bm.Context,
+    allocator: mem.Allocator,
     cookie, token, static_bytes: u64,
-    free_requested:              bool,
+    free_requested: bool,
 }
 
 check :: proc(owner: ^Owner, access: u32) -> bg.Status {

@@ -5,7 +5,7 @@ import r "godot:replay"
 
 Pool_Visit :: struct {
     index, generation: u32,
-    value:             i32,
+    value: i32,
 }
 
 pool_test_fill :: proc(p: ^r.Pool(Counter, $N), values: []i32) -> [N]r.Handle(Counter) {

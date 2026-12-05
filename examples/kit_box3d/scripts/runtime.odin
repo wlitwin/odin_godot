@@ -32,7 +32,7 @@ Caller_Delta_Disposition :: enum {
 
 Caller_Delta_Plan :: struct {
     eligible_delta, offered_delta, unforwarded_delta: f64,
-    disposition:                                      Caller_Delta_Disposition,
+    disposition: Caller_Delta_Disposition,
 }
 
 // Pure old eligibility/clamp calculator; caller credit accounting is separate.
@@ -100,23 +100,23 @@ Caller_Account :: struct {
     capacity_excluded,
     end_excluded,
     scaled_receipt: f64,
-    disposition:                                                                                                                                                          Caller_Disposition,
-    receipt:                                                                                                                                                              Caller_Receipt,
-    valid:                                                                                                                                                                bool,
+    disposition:     Caller_Disposition,
+    receipt:         Caller_Receipt,
+    valid:           bool,
     reset_baseline,
-    reset_watermark:                                                                                                                                      u64,
+    reset_watermark: u64,
 }
 
 Caller_Boundary :: struct {
-    available, ready, resync, busy, presenting, publishing, applying:    bool,
-    head, confirmed, epoch, received_sequence:                           u64,
-    acc, dt, scale:                                                      f64,
-    status:                                                              k.World_Error,
+    available, ready, resync, busy, presenting, publishing, applying: bool,
+    head, confirmed, epoch, received_sequence: u64,
+    acc, dt, scale: f64,
+    status:         k.World_Error,
     queue_count, queue_bytes, completed_count, applying_bytes, commands: int,
-    transfer_sequence, transfer_epoch, transfer_tick:                    u64,
-    transfer_mode:                                                       k.World_Transfer_Mode,
-    transfer_chunks, transfer_received, transfer_bytes:                  int,
-    transfer_seen:                                                       [bcap.NETWORK_PARTS]bool,
+    transfer_sequence, transfer_epoch, transfer_tick: u64,
+    transfer_mode: k.World_Transfer_Mode,
+    transfer_chunks, transfer_received, transfer_bytes: int,
+    transfer_seen: [bcap.NETWORK_PARTS]bool,
 }
 
 caller_finite :: proc(x: f64) -> bool {
@@ -144,19 +144,19 @@ caller_eligible_delta :: proc(delta: f64, target, head: u64, dt, scale, acc: f64
 }
 
 caller_credit_valid :: proc(c: Caller_Credit, dt: f64) -> bool {
-    return(
+    return (
         caller_finite(dt) &&
         dt > 0 &&
         caller_finite(c.pending_seconds) &&
         caller_finite(c.unresolved_offer_seconds) &&
         c.pending_seconds >= 0 &&
         c.unresolved_offer_seconds >= 0 &&
-        c.pending_seconds + c.unresolved_offer_seconds <= 8 * dt \
+        c.pending_seconds + c.unresolved_offer_seconds <= 8 * dt
     )
 }
 
 caller_account_valid :: proc(a: Caller_Account, dt, scale: f64) -> bool {
-    return(
+    return (
         caller_domain(dt, scale) &&
         caller_credit_valid({a.pending, a.unresolved}, dt) &&
         caller_finite(a.before + a.eligible) &&
@@ -166,7 +166,7 @@ caller_account_valid :: proc(a: Caller_Account, dt, scale: f64) -> bool {
         a.lane_owned >= 0 &&
         a.excluded >= 0 &&
         abs(((a.before + a.eligible) - (a.lane_owned + a.pending + a.unresolved + a.excluded)) * scale) <=
-            CALLER_RECEIPT_EPS \
+            CALLER_RECEIPT_EPS
     )
 }
 
@@ -518,24 +518,24 @@ caller_lifecycle :: proc(rt: ^Runtime, delta: f64, why: Caller_Disposition) {
 
 Ingress :: struct {
     head, confirmed, checkpoint_tick, checkpoint_sequence, accepted_first, accepted_head: u64,
-    checkpoint_mode:                                                                      u8,
-    pending:                                                                              bool,
+    checkpoint_mode: u8,
+    pending:         bool,
 }
 
 Final_Receipt :: struct {
-    player:                              n.Player_Id,
-    peer, pending_peer:                  s.Peer_Id,
-    token_hash, epoch, target:           u64,
-    incarnation:                         u32,
+    player: n.Player_Id,
+    peer, pending_peer:        s.Peer_Id,
+    token_hash, epoch, target: u64,
+    incarnation: u32,
     spectator, received, pending_rejoin: bool,
-    signature:                           bd.Signature,
+    signature: bd.Signature,
 }
 
 Rejoin_Guard :: struct {
-    player:            n.Player_Id,
-    players:           [2]n.Player_Id,
-    seat:              u16,
-    epoch, token:      u64,
+    player:       n.Player_Id,
+    players:      [2]n.Player_Id,
+    seat:         u16,
+    epoch, token: u64,
     source_generation: u32,
 }
 
@@ -545,9 +545,9 @@ CONTROL_EVIDENCE_MAX_ROWS :: u64(131070)
 CONTROL_EVIDENCE_MAX_UNAVAILABLE_STATUS :: u32(8)
 
 Confirmed_Control_Evidence :: struct {
-    declared, summary_emitted, domain_invalid:                                             bool,
+    declared, summary_emitted, domain_invalid: bool,
     epoch, baseline, target, through, emitted, unavailable, capped, duplicates_suppressed: u64,
-    unavailable_statuses:                                                                  u32,
+    unavailable_statuses: u32,
 }
 
 confirmed_control_unavailable :: proc(rt: ^Runtime, tick: u64, seat: int, reason: string, status: k.World_Error) {
@@ -760,87 +760,87 @@ confirmed_control_summary :: proc(rt: ^Runtime) {
 
 // CONTROL_EVIDENCE61_END
 Runtime :: struct {
-    sdk:                                                                                      p.SDK_Context,
-    allocator:                                                                                mem.Allocator,
-    bindings:                                                                                 [8]p.SDK_User_Owner,
-    wire_owner:                                                                               bg.Owner,
-    node:                                                                                     gd.Node,
-    ses:                                                                                      s.Session,
-    wire:                                                                                     ng.Session_Wire,
-    lane:                                                                                     k.Lane,
-    physics:                                                                                  p.Instance(Side),
-    network:                                                                                  p.Network(Side),
-    controls:                                                                                 p.Typed_Codec(
+    sdk:           p.SDK_Context,
+    allocator:     mem.Allocator,
+    bindings:      [8]p.SDK_User_Owner,
+    wire_owner:    bg.Owner,
+    node:          gd.Node,
+    ses:           s.Session,
+    wire:          ng.Session_Wire,
+    lane:          k.Lane,
+    physics:       p.Instance(Side),
+    network:       p.Network(Side),
+    controls:      p.Typed_Codec(
         common.Control,
     ),
-    action_codec:                                                                             p.Typed_Codec(
+    action_codec:  p.Typed_Codec(
         common.Action,
     ),
-    proxy_codec:                                                                              p.Typed_Codec(Proxy),
-    event_codec:                                                                              p.Typed_Codec(
+    proxy_codec:   p.Typed_Codec(Proxy),
+    event_codec:   p.Typed_Codec(
         Stamped_Event,
     ),
-    proxies:                                                                                  [common.MAX_DYNAMIC]Proxy,
-    descriptor:                                                                               n.Entity_Desc,
-    sink:                                                                                     ^FX_Sink,
-    role:                                                                                     Role,
-    players:                                                                                  [2]n.Player_Id,
-    seat:                                                                                     u16,
-    initial, seed:                                                                            u32,
-    target, baseline, last_logged, last_written:                                              u64,
-    output:                                                                                   string,
+    proxies:       [common.MAX_DYNAMIC]Proxy,
+    descriptor:    n.Entity_Desc,
+    sink:          ^FX_Sink,
+    role:          Role,
+    players:       [2]n.Player_Id,
+    seat:          u16,
+    initial, seed: u32,
+    target, baseline, last_logged, last_written: u64,
+    output: string,
     scripted, model_ready, ready_sent, ready_logged, lead_applied, started, finished, failed: bool,
-    client_done:                                                                              bool,
-    start_after, finish_after, created_at:                                                    f64,
-    ready_peers:                                                                              [8]s.Peer_Id,
-    ready_count:                                                                              int,
-    actions:                                                                                  [2]common.Action,
-    native_failed:                                                                            bool,
-    control:                                                                                  common.Control,
-    action:                                                                                   common.Action,
-    error:                                                                                    k.World_Error,
-    ingress:                                                                                  Ingress,
-    recovering:                                                                               bool,
-    recovery_head, recovery_confirmed:                                                        u64,
-    generation:                                                                               u32,
-    requested_ticks, end_tick:                                                                u64,
-    expected_observers:                                                                       int,
-    welcomed:                                                                                 [8]bool,
-    done_peers:                                                                               [8]bool,
-    acked_peers:                                                                              [8]bool,
-    baseline_ready, tail_logged:                                                              bool,
-    recovery_pumps:                                                                           u64,
-    finals:                                                                                   [9]Final_Receipt,
-    final_count:                                                                              int,
-    raw_send:                                                                                 s.Send_Proc,
-    raw_send_user:                                                                            rawptr,
-    probe_expected:                                                                           u32,
-    recovery_sequence:                                                                        u64,
-    reanchor_baseline, reanchor_bootstrap:                                                    u64,
-    rejoin:                                                                                   Rejoin_Guard,
-    exit_at:                                                                                  u64,
-    observations:                                                                             Published_Observations,
-    diagnostic_pumps:                                                                         u64,
-    diagnostic_next, diagnostic_dt:                                                           f64,
-    intents:                                                                                  Intent_Catalog,
-    presentation_effect_count:                                                                u64,
-    presentation_effect:                                                                      bp.Effect_Observation,
-    impairment:                                                                               Scene_Impairment,
-    caller_credit:                                                                            Caller_Credit,
-    caller_account:                                                                           Caller_Account,
-    control_evidence:                                                                         Confirmed_Control_Evidence, // CONTROL_EVIDENCE61_STATE
+    client_done: bool,
+    start_after, finish_after, created_at: f64,
+    ready_peers:   [8]s.Peer_Id,
+    ready_count:   int,
+    actions:       [2]common.Action,
+    native_failed: bool,
+    control:       common.Control,
+    action:        common.Action,
+    error:         k.World_Error,
+    ingress:       Ingress,
+    recovering:    bool,
+    recovery_head, recovery_confirmed: u64,
+    generation: u32,
+    requested_ticks, end_tick: u64,
+    expected_observers:        int,
+    welcomed:    [8]bool,
+    done_peers:  [8]bool,
+    acked_peers: [8]bool,
+    baseline_ready, tail_logged: bool,
+    recovery_pumps:    u64,
+    finals:            [9]Final_Receipt,
+    final_count:       int,
+    raw_send:          s.Send_Proc,
+    raw_send_user:     rawptr,
+    probe_expected:    u32,
+    recovery_sequence: u64,
+    reanchor_baseline, reanchor_bootstrap: u64,
+    rejoin:           Rejoin_Guard,
+    exit_at:          u64,
+    observations:     Published_Observations,
+    diagnostic_pumps: u64,
+    diagnostic_next, diagnostic_dt: f64,
+    intents: Intent_Catalog,
+    presentation_effect_count: u64,
+    presentation_effect:       bp.Effect_Observation,
+    impairment:       Scene_Impairment,
+    caller_credit:    Caller_Credit,
+    caller_account:   Caller_Account,
+    control_evidence: Confirmed_Control_Evidence, // CONTROL_EVIDENCE61_STATE
 }
 
 capture_ingress :: proc(rt: ^Runtime) {
     net := rt.lane.world.network
     rt.ingress = {
-        head                = rt.lane.ticker.tick,
-        confirmed           = k.lane_world_confirmed(&rt.lane),
-        checkpoint_tick     = net.transfer_tick,
+        head            = rt.lane.ticker.tick,
+        confirmed       = k.lane_world_confirmed(&rt.lane),
+        checkpoint_tick = net.transfer_tick,
         checkpoint_sequence = net.transfer_sequence,
         checkpoint_mode     = u8(net.transfer_mode),
-        pending             = len(net.transfer) > 0 && net.transfer_received == net.transfer_chunks,
-        accepted_first      = max(u64),
+        pending        = len(net.transfer) > 0 && net.transfer_received == net.transfer_chunks,
+        accepted_first = max(u64),
     }
 
     for packet in net.queue[:net.queue_count] {
@@ -1060,11 +1060,11 @@ runtime_create :: proc(node: gd.Node, role: Role, generation: u32 = 1, rejoin: R
         }
 
         rt.rejoin = {
-            player            = n.Player_Id(player),
-            players           = {n.Player_Id(first), n.Player_Id(second)},
-            seat              = u16(seat),
-            epoch             = u64(epoch),
-            token             = u64(gd.env_int("B3_TOKEN", 202)),
+            player  = n.Player_Id(player),
+            players = {n.Player_Id(first), n.Player_Id(second)},
+            seat    = u16(seat),
+            epoch   = u64(epoch),
+            token   = u64(gd.env_int("B3_TOKEN", 202)),
             source_generation = u32(source),
         }
     }

@@ -26,15 +26,15 @@ MSG_RELIABLE :: u8(2)
 MSG_END :: u8(3)
 
 KitEnetProbe :: struct {
-    owner:                      gd.Node,
-    host, failed, judged:       bool,
-    started, streaming, quit:   u64, // milliseconds; 0 = not yet
-    end_sent:                   bool,
-    peer:                       int, // the other end's engine peer id; 0 until connected
-    sent, received:             int, // stream packets
-    peer_sent:                  int, // the other end's count from its report; -1 until it arrives
-    peer_end_at:                u64,
-    frames:                     int, // frames on which the throttle was sampled
+    owner: gd.Node,
+    host, failed, judged:     bool,
+    started, streaming, quit: u64, // milliseconds; 0 = not yet
+    end_sent:       bool,
+    peer:           int, // the other end's engine peer id; 0 until connected
+    sent, received: int, // stream packets
+    peer_sent:      int, // the other end's count from its report; -1 until it arrives
+    peer_end_at:    u64,
+    frames:         int, // frames on which the throttle was sampled
     lowest_throttle, scale:     f64,
     deceleration, acceleration: f64,
 }

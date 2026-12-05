@@ -43,25 +43,25 @@ Stats :: struct {
 }
 
 Link :: struct {
-    phase:                                                  Phase,
-    error:                                                  Error,
-    config:                                                 Config,
-    base:                                                   tr.Transport,
-    clock:                                                  auth.Clock_Source,
-    local_index:                                            int,
-    base_generation:                                        u64,
-    now, started, last_handshake:                           u64,
+    phase:           Phase,
+    error:           Error,
+    config:          Config,
+    base:            tr.Transport,
+    clock:           auth.Clock_Source,
+    local_index:     int,
+    base_generation: u64,
+    now, started, last_handshake: u64,
     handshake_sent, remote_known, keys_ready, acknowledged: bool,
-    remote_nonce:                                           Nonce,
-    transcript:                                             [32]u8,
-    tx_keys, rx_keys:                                       [2]Key,
-    tx_confirm, rx_confirm:                                 Key,
-    tx_sequence:                                            [2]u64,
-    rx:                                                     [2]Window,
-    pending:                                                tr.Received,
-    plain:                                                  [MAX_PAYLOAD]u8,
-    txb, rxb:                                               [tr.MAX_PACKET_BYTES]u8,
-    stats:                                                  Stats,
+    remote_nonce:     Nonce,
+    transcript:       [32]u8,
+    tx_keys, rx_keys: [2]Key,
+    tx_confirm, rx_confirm: Key,
+    tx_sequence:            [2]u64,
+    rx:       [2]Window,
+    pending:  tr.Received,
+    plain:    [MAX_PAYLOAD]u8,
+    txb, rxb: [tr.MAX_PACKET_BYTES]u8,
+    stats:    Stats,
 }
 
 @(private)
@@ -430,10 +430,10 @@ accept :: proc(l: ^Link, packet: tr.Received, bytes: []u8) {
 
 @(private)
 window_accepts :: proc(w: Window, sequence: u64) -> bool {
-    return(
+    return (
         sequence != 0 &&
         (sequence > w.highest ||
-                (w.highest - sequence < 64 && (w.bits & (u64(1) << uint(w.highest - sequence))) == 0)) \
+                (w.highest - sequence < 64 && (w.bits & (u64(1) << uint(w.highest - sequence))) == 0))
     )
 }
 

@@ -51,9 +51,9 @@ coordinator_remove :: proc(c: ^Coordinator, actor: Identity, epoch: u64, target:
 
 @(private)
 remove_command_valid :: proc(command: Command) -> bool {
-    return(
+    return (
         command.epoch != 0 &&
         identity_valid(command.successor) &&
-        command == (Command{verb = .Query, epoch = command.epoch, successor = command.successor}) \
+        command == (Command{verb = .Query, epoch = command.epoch, successor = command.successor})
     )
 }

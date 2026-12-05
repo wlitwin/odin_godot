@@ -147,13 +147,13 @@ Recovery_Probe :: struct {
 }
 
 active_combat :: proc(w: game.World) -> bool {
-    return(
+    return (
         w.stage == .Yard &&
         w.mobs.count > 0 &&
         w.zones.count > 0 &&
         w.lobs.count > 0 &&
         w.players[0].casts >= 2 &&
-        w.players[0].ability_cd[0].remaining > 0 \
+        w.players[0].ability_cd[0].remaining > 0
     )
 }
 

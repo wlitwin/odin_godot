@@ -18,14 +18,14 @@ View_Time :: struct {
 
 View_Stamp :: struct {
     from_id, to_id, from_tick, to_tick: u64,
-    fraction:                           u16,
-    valid:                              bool,
+    fraction: u16,
+    valid:    bool,
 }
 
 @(private)
 Sent_View :: struct {
     id, tick, sent_ms: u64,
-    valid:             bool,
+    valid: bool,
 }
 
 // Sample the observed presentation and bind exactly that bracket to subsequent

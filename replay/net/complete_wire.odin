@@ -22,10 +22,10 @@ Complete_Data :: struct {
 }
 
 Complete_Inspection :: struct {
-    purpose:              Complete_Purpose,
-    signature:            bd.Signature,
+    purpose:   Complete_Purpose,
+    signature: bd.Signature,
     metadata, attachment: []u8,
-    frame:                bd.Frame_View,
+    frame: bd.Frame_View,
 }
 
 // Adopt only after successful allocation. Failure leaves the caller owning

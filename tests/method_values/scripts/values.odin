@@ -165,7 +165,7 @@ method_values_new_callable :: proc(self: ^MethodValues) -> gd.Callable {
     gd.ref_counted_init_ref(resource)
     self.last = gd.Int(gd.object_get_instance_id(resource))
     info := gdext.ExtensionCallableCustomInfo2 {
-        token             = gdext.library,
+        token = gdext.library,
         callable_userdata = resource,
         call_func         = call_value,
         free_func         = free_value,

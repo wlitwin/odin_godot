@@ -20,9 +20,9 @@ Ref :: struct {
 }
 
 Report :: struct {
-    error:                     Error,
-    path:                      [256]u8,
-    message:                   [256]u8,
+    error:   Error,
+    path:    [256]u8,
+    message: [256]u8,
     path_count, message_count: u16,
 }
 

@@ -11,21 +11,21 @@ import game "godot:examples/replay_hello/shared/hello"
 import transportgd "godot:replay/godot/transport"
 
 ReplayWireProbe :: struct {
-    owner:                       gd.Node,
-    enet:                        transportgd.Enet,
-    wire:                        transport.Transport,
-    schema:                      schema.Schema,
+    owner:  gd.Node,
+    enet:   transportgd.Enet,
+    wire:   transport.Transport,
+    schema: schema.Schema,
     server, ready, failed:       bool,
     started, last_send, done_at: u64,
     reliable, unreliable:        bool,
     budget_deferrals:            u32,
-    peers:                       [2]transport.Peer_Id,
-    acked:                       [2]bool,
+    peers:            [2]transport.Peer_Id,
+    acked:            [2]bool,
     // Unreliable stream to a client that services its connection slowly.
-    streams:                     [2]Probe_Stream,
-    stream_requested:            bool,
+    streams:          [2]Probe_Stream,
+    stream_requested: bool,
     stream_received, stream_end: int,
-    stream_end_ms:               u64,
+    stream_end_ms: u64,
 }
 
 PROBE_STREAM_PACKETS :: 90

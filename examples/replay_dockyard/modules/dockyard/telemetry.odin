@@ -9,9 +9,9 @@ import meter "godot:box3d/godot/meter"
 
 Status_Cache :: struct {
     native_observed,
-    meter_observed:                                                                                                    bool,
+    meter_observed:      bool,
     native_sampled_frame,
-    meter_sampled_frame:                                                                                          u64,
+    meter_sampled_frame: u64,
     native_live_bytes,
     wrapper_live_bytes,
     host_live_bytes,
@@ -93,13 +93,13 @@ recovery_available :: proc(self: ^DockyardDuo) -> bool {
     }
 
     c := self.state.session.client
-    return(
+    return (
         c.initialized &&
         c.has_world &&
         c.phase == .Running &&
         c.generation != 0 &&
         c.serial != 0 &&
-        self.validated_scope == (Validated_Scope{c.cfg.epoch, c.generation, c.serial, c.baseline}) \
+        self.validated_scope == (Validated_Scope{c.cfg.epoch, c.generation, c.serial, c.baseline})
     )
 }
 
@@ -158,23 +158,23 @@ public_status_json :: proc(self: ^DockyardDuo) -> string {
 
     game := current_game(self)
     base := struct {
-        version:                                             u32,
-        framework, role, phase:                              string,
-        go:                                                  bool,
-        frames:                                              u64,
-        error:                                               string,
-        reset_supported:                                     bool,
-        content_sha256:                                      string,
-        queries:                                             u32,
-        sensor_events, pulses, accepted_rows:                u64,
-        accepted_history_unavailable:                        bool,
-        origin_coverage_complete:                            bool,
-        origin_observed, origin_unavailable:                 u64,
-        controls_by_seat, nonzero_by_seat:                   [2]u64,
+        version: u32,
+        framework, role, phase: string,
+        go:     bool,
+        frames: u64,
+        error:  string,
+        reset_supported: bool,
+        content_sha256:  string,
+        queries:         u32,
+        sensor_events, pulses, accepted_rows: u64,
+        accepted_history_unavailable:         bool,
+        origin_coverage_complete:            bool,
+        origin_observed, origin_unavailable: u64,
+        controls_by_seat, nonzero_by_seat:   [2]u64,
         native_observed, meter_observed, recovery_available: bool,
-        issued_sequence, pending_actions:                    u64,
-        action_outcomes, action_applied:                     [2]u64,
-        member, incarnation:                                 string,
+        issued_sequence, pending_actions: u64,
+        action_outcomes, action_applied:  [2]u64,
+        member, incarnation: string,
     } {
         1,
         "Replay",

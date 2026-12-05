@@ -68,16 +68,16 @@ Batch :: struct($Event: typeid) {
 // Single-owner presentation ledger. All payloads are owned values; dead
 // simulation entities are never dereferenced to deliver a delayed occurrence.
 Journal :: struct($Event: typeid) {
-    allocator:                              mem.Allocator,
+    allocator: mem.Allocator,
     epoch, baseline, confirmed, watch_tick: u64,
-    policy:                                 proc(event: Event) -> Policy,
-    policy_user:                            rawptr,
-    context_policy:                         proc(user: rawptr, event: Event) -> Policy,
-    batches:                                []Batch(Event),
-    storage, scratch:                       []Tracked(Event),
-    changes:                                []Change(Event),
-    queue:                                  []Change(Event),
-    queue_head, queue_count:                int,
+    policy:           proc(event: Event) -> Policy,
+    policy_user:      rawptr,
+    context_policy:   proc(user: rawptr, event: Event) -> Policy,
+    batches:          []Batch(Event),
+    storage, scratch: []Tracked(Event),
+    changes:          []Change(Event),
+    queue:            []Change(Event),
+    queue_head, queue_count: int,
 }
 
 // Borrowed complete authority batches immediately after the journal's confirmed
@@ -93,11 +93,11 @@ Journal_Authority :: struct($Event: typeid) {
 // must remain unchanged between prepare and commit, as for rebase_check. Policy
 // callbacks for newly admitted IDs are evaluated only during preparation.
 Journal_Rebase :: struct($Event: typeid) {
-    journal:                                                   ^Journal(Event),
-    authority:                                                 Journal_Authority(Event),
+    journal:   ^Journal(Event),
+    authority: Journal_Authority(Event),
     baseline, epoch, previous_baseline, confirmed, watch_tick: u64,
-    queue_head, queue_count:                                   int,
-    ready:                                                     bool,
+    queue_head, queue_count: int,
+    ready: bool,
 }
 
 journal_init :: proc(

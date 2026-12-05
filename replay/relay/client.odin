@@ -6,20 +6,20 @@ import sc "godot:replay/schema"
 import tr "godot:replay/transport"
 
 Client :: struct {
-    ready, pending, complete, sent:                   bool,
-    codecs:                                           Codecs,
-    clock:                                            auth.Clock_Source,
-    wire:                                             tr.Transport,
-    peer:                                             tr.Peer_Id,
-    key:                                              auth.Key,
-    request:                                          Request,
-    reply:                                            Reply,
-    grant:                                            Grant,
+    ready, pending, complete, sent: bool,
+    codecs:  Codecs,
+    clock:   auth.Clock_Source,
+    wire:    tr.Transport,
+    peer:    tr.Peer_Id,
+    key:     auth.Key,
+    request: Request,
+    reply:   Reply,
+    grant:   Grant,
     started, now, last_send, valid_until, refresh_at: u64,
-    count:                                            int,
-    txb:                                              [PACKET_BYTES]u8,
-    rxb:                                              [tr.MAX_PACKET_BYTES]u8,
-    rejected:                                         u64,
+    count:    int,
+    txb:      [PACKET_BYTES]u8,
+    rxb:      [tr.MAX_PACKET_BYTES]u8,
+    rejected: u64,
 }
 
 client_open :: proc(

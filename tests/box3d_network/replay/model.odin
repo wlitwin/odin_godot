@@ -43,10 +43,10 @@ Event :: struct {
 }
 
 Game :: struct {
-    base:                                                f.Game,
-    extra_shape, retired_shape:                          b.Shape_Key,
+    base: f.Game,
+    extra_shape, retired_shape: b.Shape_Key,
     expected_end_tick, exact_extra_ends, last_extra_end: u64,
-    last_counts, peak:                                   b.World_Counters,
+    last_counts, peak: b.World_Counters,
 }
 
 // Process-local diagnostics only; never serialized, hashed as game state, or
@@ -301,7 +301,7 @@ model_action :: proc(game: ^Game, seat: r.Seat, action: Action, ctx: ^r.Step(Eve
         game.base.alive[slot] = false
         game.base.deaths += 1
     case .Motor, .Reverse:
-        return(
+        return (
             physics.hinge_motor(
                 ctx.execution,
                 game.base.joint,
@@ -309,7 +309,7 @@ model_action :: proc(game: ^Game, seat: r.Seat, action: Action, ctx: ^r.Step(Eve
                 action.kind == .Motor ? f32(.25) : f32(-.25),
                 2,
             ) ==
-            .None \
+            .None
         )
     case .Sleep, .Wake:
         return physics.body_awake(ctx.execution, game.base.bodies[31], action.kind == .Wake) == .None

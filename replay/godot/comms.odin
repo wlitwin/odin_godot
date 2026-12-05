@@ -71,11 +71,11 @@ session_comms_frame :: proc(
 
         for connection, i in connections[:count] {
             bindings[i] = {
-                peer                  = connection.peer,
-                generation            = connection.generation,
-                seat                  = connection.seat,
-                identity              = connection.token_hash,
-                spectator             = connection.spectator,
+                peer       = connection.peer,
+                generation = connection.generation,
+                seat       = connection.seat,
+                identity   = connection.token_hash,
+                spectator  = connection.spectator,
                 observer_name_allowed = net.server_observer_names(&s.server, connection.peer),
             }
 

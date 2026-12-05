@@ -27,10 +27,10 @@ Refusal_Session :: rgd.Session(game.World, game.Control, game.Action, game.Event
 MISSING_ROOM :: "NO-SUCH-ROOM"
 
 ReplayRtcRefusal :: struct {
-    owner:                                gd.Node,
-    host, full, missing:                  Refusal_Session,
-    url:                                  string,
-    started:                              u64,
+    owner: gd.Node,
+    host, full, missing: Refusal_Session,
+    url:     string,
+    started: u64,
     joined, full_seen, missing_seen, end: bool,
 }
 
@@ -148,8 +148,8 @@ refusal_open :: proc(s: ^Refusal_Session, role: rgd.Session_Role, url, room: str
     options.role = role
     options.backend = .Rtc
     options.rtc = {
-        url              = url,
-        room             = room,
+        url  = url,
+        room = room,
         native_extension = true, // signaling alone needs no WebRTC extension
     }
     options.token = storagegd.session_token(room == "" ? "refusal-host" : room)

@@ -19,26 +19,26 @@ Input_Diag_Row :: struct {
 }
 
 Input_Diag_Point :: struct {
-    observed, ready, resync, window_scanned:                                  bool,
+    observed, ready, resync, window_scanned: bool,
     epoch, head, confirmed, window_first, window_last, scan_first, scan_last: u64,
-    window_rows:                                                              int,
-    world_status, net_status:                                                 k.World_Error,
-    accumulator:                                                              f64,
-    row:                                                                      Input_Diag_Row,
+    window_rows: int,
+    world_status, net_status: k.World_Error,
+    accumulator: f64,
+    row:         Input_Diag_Row,
 }
 
 Input_Diagnostic :: struct {
-    epoch, calls, clips:                                                                 u64,
-    caller_records, clip_records, target_records, summaries:                             int,
-    clip_sum:                                                                            f64,
-    last_target_head, last_target_sequence:                                              u64,
-    last_target_available, last_target_valid:                                            bool,
-    before_ingest, after_ingest, before_normal:                                          Input_Diag_Point,
-    raw_delta, after_catchup, after_target, passed_dt:                                   f64,
-    input_done, input_emitted:                                                           bool,
-    input_error:                                                                         k.World_Error,
+    epoch, calls, clips: u64,
+    caller_records, clip_records, target_records, summaries: int,
+    clip_sum: f64,
+    last_target_head, last_target_sequence:            u64,
+    last_target_available, last_target_valid:          bool,
+    before_ingest, after_ingest, before_normal:        Input_Diag_Point,
+    raw_delta, after_catchup, after_target, passed_dt: f64,
+    input_done, input_emitted: bool,
+    input_error: k.World_Error,
     runtime_bytes, base_runtime_bytes, pod_bytes, allocation_requested, allocation_live: u64,
-    allocation_observed:                                                                 bool,
+    allocation_observed: bool,
 }
 
 input_diagnostic_allocation :: proc(rt: ^Runtime, before: bm.Stats, before_status: bg.Status) {

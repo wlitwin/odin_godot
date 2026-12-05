@@ -102,11 +102,11 @@ Replay_Rules :: struct {
     range_lo, range_hi:   string, // as written: numbers or package constant names
     lo_number, hi_number: string, // their number values
     has_range:            bool,
-    content:              bool,
-    unchecked:            bool,
+    content:   bool,
+    unchecked: bool,
     // The schema's authority-only field: a client holds its own value there,
     // so the generated validators, which also run on clients, skip it.
-    authority:            bool,
+    authority: bool,
 }
 
 Replay_Field :: struct {
@@ -1070,7 +1070,7 @@ replay_kind_words :: proc(t: ^Replay_Type) -> string {
 @(private = "file")
 Replay_Root :: struct {
     type_name, validator: string,
-    t:                    ^Replay_Type,
+    t: ^Replay_Type,
 }
 
 @(private = "file")

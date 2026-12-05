@@ -21,7 +21,7 @@ initialize_tokenizer :: proc "contextless" () {
 
 Function :: struct {
     name, exposed, receiver: string,
-    line:                    int,
+    line: int,
 }
 
 Info :: struct {

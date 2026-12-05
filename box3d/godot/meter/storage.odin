@@ -7,21 +7,21 @@ import bg "godot:box3d/godot"
 // Storage. Call storage_close only after the payload's resources have closed.
 // Detached data leases can keep the payload/context alive after source close.
 Storage :: struct($T: typeid) {
-    memory:                      ^Context,
-    data:                        ^T,
+    memory: ^Context,
+    data:   ^T,
     allocator_owner, live_owner: bg.Owner,
-    aliases:                     [MAX_BLOCK_LEASES]Storage_Alias,
-    alias_count:                 int,
-    closing, creator_released:   bool,
-    cleanup_status:              bg.Status,
+    aliases:     [MAX_BLOCK_LEASES]Storage_Alias,
+    alias_count: int,
+    closing, creator_released: bool,
+    cleanup_status:            bg.Status,
 }
 
 @(private)
 Storage_Alias :: struct {
-    user:              rawptr,
-    bytes:             u64,
+    user:  rawptr,
+    bytes: u64,
     owner, live_owner: bg.Owner,
-    lease:             bg.Data_Lease,
+    lease: bg.Data_Lease,
 }
 
 storage_open :: proc(

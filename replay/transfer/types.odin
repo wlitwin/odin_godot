@@ -32,7 +32,7 @@ Receipt :: struct {
 }
 
 Config :: struct {
-    retry_ms, timeout_ms:                       u64,
+    retry_ms, timeout_ms: u64,
     bytes_per_second, bytes_per_update, window: u32,
 }
 
@@ -74,44 +74,44 @@ Failure :: enum u8 {
 
 Stats :: struct {
     tx_packets, tx_bytes, rx_packets, rx_bytes, rejected, duplicates, retries, deferred: u64,
-    validated, validated_bytes, failures:                                                u64,
-    shuffled_archives, shuffle_bytes_saved:                                              u64,
+    validated, validated_bytes, failures:   u64,
+    shuffled_archives, shuffle_bytes_saved: u64,
 }
 
 Sender :: struct {
-    ownership:                   Ownership,
-    owner_state:                 Ownership_State,
-    allocator:                   mem.Allocator,
-    budget:                      Budget_State,
-    ready:                       bool,
-    scope:                       Scope,
-    target:                      tr.Peer_Id,
-    wire:                        tr.Transport, // borrowed: destroy does not close it
-    channel:                     tr.Channel, // latched by sender_begin; do not change in flight
-    cfg:                         Config,
-    archive_kind, kind_base:     u16,
-    max_bytes:                   int,
-    codecs:                      Codecs,
-    clock:                       Clock,
-    phase:                       Phase,
-    error:                       Error,
-    remote_failure:              Failure,
+    ownership:   Ownership,
+    owner_state: Ownership_State,
+    allocator:   mem.Allocator,
+    budget:      Budget_State,
+    ready:       bool,
+    scope:       Scope,
+    target:      tr.Peer_Id,
+    wire:        tr.Transport, // borrowed: destroy does not close it
+    channel:     tr.Channel, // latched by sender_begin; do not change in flight
+    cfg:         Config,
+    archive_kind, kind_base: u16,
+    max_bytes:      int,
+    codecs:         Codecs,
+    clock:          Clock,
+    phase:          Phase,
+    error:          Error,
+    remote_failure: Failure,
     next_sequence, highest_tick: u64,
-    archive:                     Archive,
-    acknowledged:                Receipt,
-    bytes:                       []u8, // owned canonical archive
-    compress:                    bool, // opt in only when the recipient supports compressed offers
-    shuffle:                     bool, // additionally requires peer support for this layout
-    layout:                      Layout, // immutable borrowed schema, used only by sender_begin
-    wire_layout:                 u64, // selected representation for the active archive
-    wire_bytes:                  []u8, // owned compressed representation, nil for ordinary offers
-    started, offer_sent:         u64,
-    offer_ever, offer_acked:     bool,
-    acked:                       [MAX_CHUNKS]bool,
-    sent:                        [MAX_CHUNKS]bool,
-    sent_at:                     [MAX_CHUNKS]u64,
-    stats:                       Stats,
-    txb:                         [CHUNK_BYTES + 128]u8,
+    archive:      Archive,
+    acknowledged: Receipt,
+    bytes:        []u8, // owned canonical archive
+    compress:     bool, // opt in only when the recipient supports compressed offers
+    shuffle:      bool, // additionally requires peer support for this layout
+    layout:       Layout, // immutable borrowed schema, used only by sender_begin
+    wire_layout:  u64, // selected representation for the active archive
+    wire_bytes:   []u8, // owned compressed representation, nil for ordinary offers
+    started, offer_sent:     u64,
+    offer_ever, offer_acked: bool,
+    acked:   [MAX_CHUNKS]bool,
+    sent:    [MAX_CHUNKS]bool,
+    sent_at: [MAX_CHUNKS]u64,
+    stats:   Stats,
+    txb:     [CHUNK_BYTES + 128]u8,
 }
 
 @(private)
@@ -133,11 +133,11 @@ Key :: struct {
 
 @(private)
 Offer :: struct {
-    key:                  Key,
+    key: Key,
     version, chunk_bytes: u16,
-    archive:              Archive,
-    retain_sequence:      u64,
-    retain_hash:          [32]u8,
+    archive:         Archive,
+    retain_sequence: u64,
+    retain_hash:     [32]u8,
 }
 
 @(private)
@@ -205,8 +205,8 @@ destination :: proc(bytes: []u8, kind_base: u16 = DEFAULT_KIND_BASE) -> Destinat
     }
 
     meta, _, _ := sc.inspect(bytes)
-    return(
-        (meta.kind <= kind_base + u16(Kind.Chunk) || meta.kind == kind_base + u16(Kind.Compressed_Offer) || meta.kind == kind_base + u16(Kind.Shuffled_Offer)) ? .Receiver : .Sender \
+    return (
+        (meta.kind <= kind_base + u16(Kind.Chunk) || meta.kind == kind_base + u16(Kind.Compressed_Offer) || meta.kind == kind_base + u16(Kind.Shuffled_Offer)) ? .Receiver : .Sender
     )
 }
 
@@ -214,12 +214,12 @@ destination :: proc(bytes: []u8, kind_base: u16 = DEFAULT_KIND_BASE) -> Destinat
 // its transport. Untrusted inspection is routing only; receive validates again.
 handles :: proc(bytes: []u8, kind_base: u16 = DEFAULT_KIND_BASE) -> bool {
     meta, _, report := sc.inspect(bytes)
-    return(
+    return (
         report.error == .None &&
         kind_base > 0 &&
         kind_base <= max(u16) - u16(Kind.Shuffled_Offer) &&
         meta.kind > kind_base &&
-        meta.kind <= kind_base + u16(Kind.Shuffled_Offer) \
+        meta.kind <= kind_base + u16(Kind.Shuffled_Offer)
     )
 }
 
@@ -230,7 +230,7 @@ config_valid :: proc(
     kind_base: u16 = DEFAULT_KIND_BASE,
     max_bytes: int = MAX_BYTES,
 ) -> bool {
-    return(
+    return (
         kind_base > 0 &&
         kind_base <= max(u16) - u16(Kind.Shuffled_Offer) &&
         max_bytes >= sc.HEADER_BYTES &&
@@ -249,7 +249,7 @@ config_valid :: proc(
         cfg.bytes_per_update >= CHUNK_BYTES + 128 &&
         cfg.bytes_per_update <= 1024 * 1024 &&
         cfg.window >= 1 &&
-        cfg.window <= 128 \
+        cfg.window <= 128
     )
 }
 
@@ -315,8 +315,8 @@ budget_begin :: proc(state: ^Budget_State, hooks: Budget, retained: u64) -> Erro
     }
 
     if state.attached {
-        return(
-            state.hooks.user == hooks.user && state.hooks.reserve == hooks.reserve && state.hooks.release == hooks.release && state.hooks.acquire == hooks.acquire && state.hooks.drop == hooks.drop ? .None : .Invalid_Config \
+        return (
+            state.hooks.user == hooks.user && state.hooks.reserve == hooks.reserve && state.hooks.release == hooks.release && state.hooks.acquire == hooks.acquire && state.hooks.drop == hooks.drop ? .None : .Invalid_Config
         )
     }
 

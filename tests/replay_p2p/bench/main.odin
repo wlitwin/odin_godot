@@ -20,7 +20,7 @@ Case :: struct {
 
 Result :: struct {
     cycles, cpu_us, wall_us, hash, tx_bytes, rollbacks, replayed, stalls, max_depth: u64,
-    timings:                                                                         [p2p.Profile_Metric]r.Timing,
+    timings: [p2p.Profile_Metric]r.Timing,
 }
 
 control :: proc(tick: u64, seat: int) -> game.Input {
@@ -32,10 +32,10 @@ control :: proc(tick: u64, seat: int) -> game.Input {
 cpu_time :: proc() -> u64 {
     usage: posix.rusage
     assert(posix.getrusage(.SELF, &usage) == .OK)
-    return(
+    return (
         u64(usage.ru_utime.tv_sec + usage.ru_stime.tv_sec) * 1_000_000 +
         u64(usage.ru_utime.tv_usec) +
-        u64(usage.ru_stime.tv_usec) \
+        u64(usage.ru_stime.tv_usec)
     )
 }
 

@@ -34,9 +34,9 @@ verify :: proc "c" () -> u32 {
         observation_format = 1,
         profile            = 1,
         build_target       = d.hash_bytes(transmute([]u8)string("build:arm64:test")),
-        assets             = d.hash_bytes(transmute([]u8)string("assets:test")),
-        solver_schema      = d.hash_bytes(transmute([]u8)string("solver:v3")),
-        game_schema        = d.hash_bytes(transmute([]u8)string("game:test")),
+        assets        = d.hash_bytes(transmute([]u8)string("assets:test")),
+        solver_schema = d.hash_bytes(transmute([]u8)string("solver:v3")),
+        game_schema   = d.hash_bytes(transmute([]u8)string("game:test")),
         observation_schema = d.hash_bytes(transmute([]u8)string("observations:test")),
         input_schema       = d.hash_bytes(transmute([]u8)string("inputs:test")),
     }

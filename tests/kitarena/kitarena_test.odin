@@ -371,7 +371,7 @@ Arena :: struct {
     host, alice, bob: Peer_Box,
     boxes:            []^Peer_Box,
     alice_av, bob_av: knet.Net_Id,
-    now:              f64,
+    now: f64,
 }
 
 // Host + two seated clients, a brawler each: alice at (0,0), bob 90 units

@@ -27,9 +27,9 @@ KICK :: u8(1)
 
 Player :: struct {
     initialized, connected, named: bool,
-    motion:                        play.Motion2,
-    kick_cd:                       u16,
-    team:                          u8,
+    motion:  play.Motion2,
+    kick_cd: u16,
+    team:    u8,
 }
 
 Ball :: struct {
@@ -43,17 +43,17 @@ Score :: struct {
 }
 
 World :: struct {
-    group_seat:                         r.Seat, // the seat a prediction group projected this World for; NO_SEAT for the whole World
-    outside:                            history.Boundary([SEATS]Player), // read-only sampled outsiders; no predicted contacts in this profile
-    players:                            [SEATS]Player,
-    names:                              [SEATS]lobby.Name,
-    manual_start:                       bool,
-    ball:                               Ball,
-    score:                              Score,
-    clock:                              u64,
-    round:                              u32,
-    kicks, spikes, contacts:            u32,
-    started:                            bool,
+    group_seat:   r.Seat, // the seat a prediction group projected this World for; NO_SEAT for the whole World
+    outside:      history.Boundary([SEATS]Player), // read-only sampled outsiders; no predicted contacts in this profile
+    players:      [SEATS]Player,
+    names:        [SEATS]lobby.Name,
+    manual_start: bool,
+    ball:         Ball,
+    score:        Score,
+    clock:        u64,
+    round:        u32,
+    kicks, spikes, contacts: u32,
+    started: bool,
     min_players, goals_to, seat_offset: u8,
 }
 
@@ -75,12 +75,12 @@ Event_Kind :: enum u8 {
 }
 
 Event :: struct {
-    round:              u32,
-    kind:               Event_Kind,
-    seat:               r.Seat, // the kicking or spiking seat; NO_SEAT for a goal
-    team:               u8,
+    round: u32,
+    kind:  Event_Kind,
+    seat:  r.Seat, // the kicking or spiking seat; NO_SEAT for a goal
+    team:  u8,
     position, velocity: [2]f32,
-    score:              Score,
+    score: Score,
 }
 
 initial :: proc(dedicated := false, min_players: u8 = 1, goals_to: u8 = 3, manual_start: bool = false) -> World {
@@ -257,9 +257,9 @@ leader :: proc(w: ^World) -> r.Seat {
 
 // An action does one thing: spikes, starts, names the player or restarts a round.
 action_invariant :: proc(a: Action) -> bool {
-    return(
+    return (
         int(a.spike) + int(a.start) + int(a.name.length > 0) + int(a.restart_round > 0) == 1 &&
-        lobby.name_valid(a.name) \
+        lobby.name_valid(a.name)
     )
 }
 

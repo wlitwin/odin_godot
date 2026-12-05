@@ -179,10 +179,10 @@ consumer_clean :: proc(self: ^CallbackConsumer) -> bool {
         return false
     }
 
-    return(
+    return (
         stats.host_live_bytes == baseline_live &&
         stats.host_reserved_bytes == 0 &&
         stats.engine_live_bytes == 0 &&
-        stats.snapshot_live_bytes == 0 \
+        stats.snapshot_live_bytes == 0
     )
 }

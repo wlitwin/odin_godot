@@ -11,14 +11,14 @@ Action_Context :: struct($T: typeid) {
 }
 
 context_valid :: proc(claim: Action_Context($T), rules: Rules(T)) -> bool {
-    return(
+    return (
         r.value_supported(T) &&
         claim.scope.key.kind != 0 &&
         claim.scope.key.generation != 0 &&
         claim.scope.epoch != 0 &&
         claim.scope.revision != 0 &&
         rules.valid != nil &&
-        rules.valid(rules.user, claim.value) \
+        rules.valid(rules.user, claim.value)
     )
 }
 

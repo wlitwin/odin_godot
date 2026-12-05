@@ -461,20 +461,20 @@ status_valid :: proc "contextless" (value: Status) -> bool {
 }
 
 effect_valid :: proc "contextless" (value: Effect_Observation) -> bool {
-    return(
+    return (
         value.id.epoch != 0 &&
         value.id.key != 0 &&
         identity_valid(value.game) &&
         value.kind <= .Committed &&
-        (value.kind != .Committed || value.confirmed) \
+        (value.kind != .Committed || value.confirmed)
     )
 }
 
 impairment_valid :: proc "contextless" (value: Impairment) -> bool {
-    return(
+    return (
         value.latency_ms <= 60_000 &&
         value.jitter_ms <= 60_000 &&
         value.loss_permyriad <= 10_000 &&
-        value.duplicate_permyriad <= 10_000 \
+        value.duplicate_permyriad <= 10_000
     )
 }

@@ -6,22 +6,22 @@ import r "godot:replay"
 
 Game :: struct {
     tick, begins, ends, births, deaths, queries: u64,
-    rng:                                         u32,
-    initial:                                     u32,
-    bodies:                                      [35]b.Body_Key,
-    alive:                                       [35]bool,
-    generation:                                  [35]u32,
-    floor, sensor:                               b.Body_Key,
-    joint:                                       b.Joint_Key,
+    rng:           u32,
+    initial:       u32,
+    bodies:        [35]b.Body_Key,
+    alive:         [35]bool,
+    generation:    [35]u32,
+    floor, sensor: b.Body_Key,
+    joint:         b.Joint_Key,
 }
 
 Input :: struct {
-    overflow_capacity:                                                   bool,
-    impulse:                                                             f32,
-    spawn:                                                               u32,
+    overflow_capacity: bool,
+    impulse:           f32,
+    spawn: u32,
     despawn, sleep, wake, abort, skip_step, double_step, change_gravity: bool,
-    gravity:                                                             b.Vec3,
-    motor:                                                               f32,
+    gravity: b.Vec3,
+    motor:   f32,
 }
 
 Event :: struct {

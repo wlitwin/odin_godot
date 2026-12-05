@@ -153,7 +153,7 @@ init :: proc(
 
 @(private)
 config_valid :: proc(cfg: Config, initial_tick: u64) -> bool {
-    return(
+    return (
         cfg.session != 0 &&
         cfg.epoch != 0 &&
         cfg.content != 0 &&
@@ -168,7 +168,7 @@ config_valid :: proc(cfg: Config, initial_tick: u64) -> bool {
         cfg.retry_ms >= 1 &&
         cfg.timeout_ms <= 120000 &&
         cfg.retry_ms <= cfg.timeout_ms / 4 &&
-        initial_tick <= max(u64) - u64(cfg.history) \
+        initial_tick <= max(u64) - u64(cfg.history)
     )
 }
 

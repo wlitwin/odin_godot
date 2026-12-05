@@ -16,15 +16,15 @@ import ng "godot:kit/netgd"
 #assert(common.MAX_DYNAMIC == 33)
 
 KitSlice :: struct {
-    owner:          gd.Node3d,
-    rt:             ^Runtime,
-    meshes:         [33]gd.Node3d `gd:"onready=Bodies/B%d"`,
-    spheres:        [33]gd.Mesh_Instance3d `gd:"onready=Bodies/B%d/Sphere"`,
-    crates:         [33]gd.Mesh_Instance3d `gd:"onready=Bodies/B%d/Crate"`,
-    capsules:       [33]gd.Mesh_Instance3d `gd:"onready=Bodies/B%d/Capsule"`,
-    label:          gd.Label `gd:"onready=HUD/Status"`,
-    generation:     u32,
-    rejoined:       bool,
+    owner:      gd.Node3d,
+    rt:         ^Runtime,
+    meshes:     [33]gd.Node3d `gd:"onready=Bodies/B%d"`,
+    spheres:    [33]gd.Mesh_Instance3d `gd:"onready=Bodies/B%d/Sphere"`,
+    crates:     [33]gd.Mesh_Instance3d `gd:"onready=Bodies/B%d/Crate"`,
+    capsules:   [33]gd.Mesh_Instance3d `gd:"onready=Bodies/B%d/Capsule"`,
+    label:      gd.Label `gd:"onready=HUD/Status"`,
+    generation: u32,
+    rejoined:   bool,
     rejoin_pending: bool,
     rejoin_after:   f64,
     rejoin_guard:   Rejoin_Guard,
@@ -136,11 +136,11 @@ kit_slice_on_reconnect :: proc(self: ^KitSlice) {
     }
 
     self.rejoin_guard = {
-        player            = old.ses.me,
-        players           = old.players,
-        seat              = old.seat,
-        epoch             = k.lane_world_epoch(&old.lane),
-        token             = old.ses.token,
+        player  = old.ses.me,
+        players = old.players,
+        seat    = old.seat,
+        epoch   = k.lane_world_epoch(&old.lane),
+        token   = old.ses.token,
         source_generation = self.generation,
     }
     self.rt = nil

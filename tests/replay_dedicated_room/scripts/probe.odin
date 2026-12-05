@@ -17,24 +17,24 @@ import storagegd "godot:replay/godot/storage"
 import transportgd "godot:replay/godot/transport"
 
 DedicatedRoomProbe :: struct {
-    owner:                                       gd.Node,
-    member:                                      int,
-    folder, mode:                                string,
-    started:                                     u64,
-    ready_sent, triggered, done, finishing:      bool,
-    room:                                        rgd.Room(
+    owner:        gd.Node,
+    member:       int,
+    folder, mode: string,
+    started:      u64,
+    ready_sent, triggered, done, finishing: bool,
+    room:           rgd.Room(
         game.World,
         game.Control,
         game.Action,
         game.Event,
         game.SEATS,
     ),
-    store:                                       authority_sqlite.Store,
-    service:                                     authority.Service,
-    control:                                     transportgd.Enet,
-    expected:                                    r.Frame(game.World),
-    point:                                       authority.Point,
-    expected_ready:                              bool,
+    store:          authority_sqlite.Store,
+    service:        authority.Service,
+    control:        transportgd.Enet,
+    expected:       r.Frame(game.World),
+    point:          authority.Point,
+    expected_ready: bool,
     checked_epoch, diagnostic_at, durable_after: u64,
 }
 

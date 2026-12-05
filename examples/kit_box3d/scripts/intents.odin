@@ -11,13 +11,13 @@ import p "godot:kit/physics"
 
 Intent_Plan :: struct {
     original, due, attempt_tick, attempt_head, packet_head, row_sequence, recovery_serial: u64,
-    attempted, published, transported, rebased:                                            bool,
+    attempted, published, transported, rebased: bool,
 }
 
 Intent_Catalog :: struct {
     initialized, armed: bool,
-    active:             int,
-    plans:              [6]Intent_Plan,
+    active: int,
+    plans:  [6]Intent_Plan,
 }
 
 INTENT_PHASES :: [6]u64{40, 56, 80, 120, 136, 160}

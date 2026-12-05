@@ -34,11 +34,11 @@ payload_for :: proc(point: auth.Point, bytes: []u8 = nil) -> Payload {
 }
 
 payload_valid :: proc(p: Payload) -> bool {
-    return(
+    return (
         (p.kind == net.CHECKPOINT_KIND || p.kind == PACKAGE_KIND) &&
         p.bytes >= sc.HEADER_BYTES &&
         p.bytes <= tf.MAX_BYTES &&
-        p.hash != ([32]u8{}) \
+        p.hash != ([32]u8{})
     )
 }
 

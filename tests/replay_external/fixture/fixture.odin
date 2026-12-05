@@ -16,8 +16,8 @@ Operation :: enum {
 
 Stats :: struct {
     images, executions, domains, peak_images: int,
-    captures, opens:                          u64,
-    last_capability:                          r.Execution,
+    captures, opens: u64,
+    last_capability: r.Execution,
 }
 
 Game :: struct {

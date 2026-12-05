@@ -1,11 +1,11 @@
 {
-  "artifact_sha256": "cef30f2cc5298f6b1c3d49e80c9111926507975c27fc170899539bc3c30aba85",
+  "artifact_sha256": "b8e69b2d3395a8a5194da09c6938fb40faa0e58bf4e8e2d21dd37f05a1b062c2",
   "bytes": 4017,
   "canonical_digest": 7605822622581753901,
   "format": 1,
   "schema": 3257166025468810148,
   "semantic": 5932159154739228747,
-  "source_id": 6961421013136859322,
+  "source_id": 1216566692351316996,
   "sources": {
     "data/abilities/battlecry.tres": "3f84cf487ba34e1aac42f5628786750abe4fcad00aefcdbb7e1fe59994ce9427",
     "data/abilities/frostwave.tres": "50ca79866c7d6f00bace7cd9012fc81eceb470ed2a2dd4ea1e048d3299e543d8",
@@ -61,6 +61,6 @@
     "scripts/defs/references.odin": "7897d6acfe7ae30bbf829befc9f9673dec491faab410d5daa9dcd80da9a72f46",
     "scripts/defs/status_def.odin": "b8b67d06404f29fc6fed1102b374f120b5a50904f8e0e74df794d11841ed6b37",
     "scripts/defs/turret_def.odin": "33f0e3743b73d446cf86e31f3e4ae6f5753753183368e155c722e6abc1ee9970",
-    "shared/content/content.odin": "cc140d70d6ecfea91cfe4001218c7fa365198beb373b6fd712caafb1719ebaf1"
+    "shared/content/content.odin": "c5f70f5554d6759ef16e99285cda8fefe57bcebceef1c101ae8d016473359b2c"
   }
 }

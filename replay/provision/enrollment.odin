@@ -50,17 +50,17 @@ Enrollment_Error :: enum {
 }
 
 Enrollment_Journal :: struct {
-    phase:             Enrollment_Phase,
-    error:             Enrollment_Error,
-    response_error:    Error,
+    phase:          Enrollment_Phase,
+    error:          Enrollment_Error,
+    response_error: Error,
     record, candidate: Enrollment_Record,
     service:           Service_URL,
     content:           u64,
     revision:          u64,
-    codec:             sc.Schema,
-    protocol:          Codecs,
-    buffer:            [ENROLLMENT_BYTES]u8,
-    count:             int,
+    codec:    sc.Schema,
+    protocol: Codecs,
+    buffer:   [ENROLLMENT_BYTES]u8,
+    count:    int,
     local_development: bool,
 }
 
@@ -147,13 +147,13 @@ enrollment_transition :: proc(
         return expected == 0 && next.state == .Pending
     }
 
-    return(
+    return (
         enrollment_record_valid(previous, local_development) &&
         previous.revision == expected &&
         previous.state == .Pending &&
         next.state == .Ready &&
         previous.request == next.request &&
-        previous.service == next.service \
+        previous.service == next.service
     )
 }
 

@@ -9,8 +9,8 @@ import net "godot:replay/net"
 import storagegd "godot:replay/godot/storage"
 
 browser_data_namespace :: proc(self: ^ReplayScrapyard) -> string {
-    return(
-        self.local_profile.namespace != "" ? self.local_profile.namespace : launch.setting(SCRAP_ENV, "profile_namespace", "scrapyard") \
+    return (
+        self.local_profile.namespace != "" ? self.local_profile.namespace : launch.setting(SCRAP_ENV, "profile_namespace", "scrapyard")
     )
 }
 
