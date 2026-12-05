@@ -19,7 +19,9 @@ func _initialize() -> void:
 
 func finish() -> void:
 	closing = true
-	print("LEVEL_STARTER x=%d coin=%d bag1=%d" % [game.probe("x"), game.probe("coin"), game.probe("bag1")])
+	# The flash anchor is kept at the Coin node by a RemoteTransform2D in the scene.
+	print("LEVEL_STARTER x=%d coin=%d bag1=%d flash_at=%d coin_at=%d" % [game.probe("x"), game.probe("coin"), game.probe("bag1"),
+		int(game.get_node("Effects").global_position.x), int(game.get_node("Coin").global_position.x)])
 	game.queue_free()
 	game = null
 	await process_frame

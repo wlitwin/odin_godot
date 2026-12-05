@@ -21,6 +21,10 @@ autowrap_mode=3
 text="Replay starter"
 [node name="Coin" parent="." instance=ExtResource("2")]
 position=Vector2(320,180)
+[node name="FlashHere" type="RemoteTransform2D" parent="Coin"]
+remote_path = NodePath("../../Effects")
+update_rotation = false
+update_scale = false
 [node name="Player1" type="Polygon2D" parent="."]
 position=Vector2(220,180)
 polygon=PackedVector2Array(-10,-10,10,-10,10,10,-10,10)

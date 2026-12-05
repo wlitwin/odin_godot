@@ -233,7 +233,7 @@ Connect the new signal on the presentation node. The label shows a prompt while 
 ```diff
 --- a/main.tscn
 +++ b/main.tscn
-@@ -31,6 +31,11 @@
+@@ -35,6 +35,11 @@
  color=Color(1,0.5,0.25,1)
  
  

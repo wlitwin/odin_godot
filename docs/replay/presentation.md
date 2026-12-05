@@ -260,7 +260,7 @@ color = Color(1,1,1,1)
 
 ### Bind the routes
 
-Place a `Node2D` named `Effects` under the starter root at the coin's position. Assign the packed flash scene and the sound stream to **Pickup Flash** and **Pickup Sound** on that root. The controller holds `effect_anchor: gd.Node2d` with the tag `gd:"onready=Effects"`. These references let setup diagnose a missing resource before the first pickup.
+Place a `Node2D` named `Effects` under the starter root. A `RemoteTransform2D` child of the Coin (`FlashHere` in `main.tscn`) keeps it at the coin's position, so the flash appears where the coin is wherever the scene places it. Assign the packed flash scene and the sound stream to **Pickup Flash** and **Pickup Sound** on that root. The controller holds `effect_anchor: gd.Node2d` with the tag `gd:"onready=Effects"`. These references let setup diagnose a missing resource before the first pickup.
 
 **File `scripts/effects.odin`**
 

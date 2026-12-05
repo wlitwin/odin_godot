@@ -19,7 +19,7 @@ plays the edited level, with no code edit between them:
                 report naming that node.
   starter       Replay starter: the Coin moves from x = 320 to x = 500; a
                 player standing at 320 can no longer take it, and one standing
-                at 500 can.
+                at 500 can. The pickup flash's anchor stays at the Coin node.
 """
 
 import os
@@ -254,11 +254,14 @@ def starter_take(project, name, work, target):
     # mix before the driver quits.
     output = play(project, name, work, ["--max-fps", "60", "--script", "starter_take.gd"],
                   {"LEVEL_TARGET": str(target)})
-    found = re.search(r"LEVEL_STARTER x=(-?\d+) coin=(\d+) bag1=(\d+)", output)
+    found = re.search(r"LEVEL_STARTER x=(-?\d+) coin=(\d+) bag1=(\d+) flash_at=(-?\d+) coin_at=(-?\d+)", output)
     if not found:
         print(output[-6000:])
         fail(f"{name}: the pickup printed no board")
-    x, coin, bag = map(int, found.groups())
+    x, coin, bag, flash_at, coin_at = map(int, found.groups())
+    # The pickup flash is drawn where the scene places the coin.
+    if flash_at != coin_at:
+        fail(f"{name}: the flash anchor is at x={flash_at} but the Coin node is at x={coin_at}")
     # A frame can run two ticks, so the player may stop a step or two past the target.
     if abs(x - target) > 9:
         fail(f"{name}: the player stood at {x}, not near {target}")
