@@ -74,7 +74,10 @@ func run() -> void:
 	# Cancelling ends the running validation process and reports failure.
 	plugin._start("stall")
 	var deadline := Time.get_ticks_msec() + 60000
-	while not FileAccess.file_exists(plugin.result_path.get_base_dir().path_join("stall.pid")) and Time.get_ticks_msec() < deadline:
+	# The dock holds a request while the project rescans after the previous
+	# job, and result_path names that previous job until this one starts: wait
+	# for the job to start, then for its own scene to record its process.
+	while (not plugin.busy() or not FileAccess.file_exists(plugin.result_path.get_base_dir().path_join("stall.pid"))) and Time.get_ticks_msec() < deadline:
 		await get_tree().create_timer(.05).timeout
 	assert(plugin.busy(), "the stalled scene is still running")
 	plugin._cancel()
