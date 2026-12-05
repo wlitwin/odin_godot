@@ -80,6 +80,10 @@ TESTS=(
     # the full kit, so an unguarded println-family call in kit code used to break
     # every user's web export with the whole suite green.
     "kitwasm|KITWASM_OK|tests/kitwasm/run.sh||native"
+    # Every example's and starter template's script and module packages type-check for
+    # freestanding_wasm32 after scriptgen, so a desktop-only call (core:os, fmt.print,
+    # the SQLite stores) stays in its desktop file. Finds the packages itself. No Godot.
+    "webtypes|WEB_TYPES_OK|tests/web_types/run.sh||native"
     # Pure-Odin unit tests for kit/net — the friendslop toolkit's replication core
     # (wire, shadow-copy deltas, intent pipeline + dedup, tick/clock sync, interp).
     "kitnet|KITNET_OK|tests/kitnet/run.sh||native"

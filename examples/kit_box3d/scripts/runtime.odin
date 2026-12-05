@@ -2,7 +2,6 @@ package kit_box3d
 
 import "core:fmt"
 import "core:mem"
-import "core:os"
 import "core:math"
 import gd "godot:godot"
 import b "godot:box3d"
@@ -1150,12 +1149,12 @@ runtime_create :: proc(node: gd.Node, role: Role, generation: u32 = 1, rejoin: R
 
     if root_output != "" {
         rt.output = fmt.aprintf("%s/g%d", root_output, generation)
-        _ = os.make_directory_all(rt.output)
+        _ = evidence_make_directories(rt.output)
         delete(root_output, alloc)
     }
 
     if rt.output != "" {
-        _ = os.make_directory(rt.output)
+        _ = evidence_make_directory(rt.output)
     }
 
     if !bind(rt, 0, rt, u64(size_of(rt^))) ||
@@ -2075,17 +2074,17 @@ write_frame :: proc(rt: ^Runtime, tick: u64) {
     path := fmt.aprintf("%s.sig", base)
     defer delete(path, rt.allocator)
 
-    if os.write_entire_file(path, signature[:]) != nil {
+    if !evidence_write(path, signature[:]) {
         rt.failed = true
         return
     }
 
     for part in bd.Part {
         name := fmt.aprintf("%s.part%d", base, int(part))
-        status := os.write_entire_file(name, frame.view.parts[part])
+        written := evidence_write(name, frame.view.parts[part])
         delete(name, rt.allocator)
 
-        if status != nil {
+        if !written {
             rt.failed = true
             return
         }
@@ -2925,12 +2924,12 @@ json_line :: proc(format: string, args: ..any) {
         end -= 1
     }
 
+    // Odin's format strings read braces as argument references, so the
+    // object's outer braces are written outside the formatted part.
     if end >= 2 && format[0] == '{' && format[end - 1] == '}' {
-        fmt.print("{")
-        fmt.printf(format[1:end - 1], ..args)
-        fmt.print("}\n")
+        telemetry_write(fmt.tprint("{", fmt.tprintf(format[1:end - 1], ..args), "}\n", sep = ""))
     } else {
-        fmt.printf(format, ..args)
+        telemetry_write(fmt.tprintf(format, ..args))
     }
 }
 
@@ -2945,8 +2944,9 @@ generation_log :: proc(generation: u32, format: string, args: ..any) {
         end -= 1
     }
 
-    fmt.print("{")
-    fmt.printf("\"session_generation\":%d,", generation)
-    fmt.printf(format[1:end - 1], ..args)
-    fmt.print("}\n")
+    // `format` is a JSON object; its outer braces are written outside the
+    // formatted part, as in json_line.
+    generation_field := fmt.tprintf("\"session_generation\":%d,", generation)
+    fields := fmt.tprintf(format[1:end - 1], ..args)
+    telemetry_write(fmt.tprint("{", generation_field, fields, "}\n", sep = ""))
 }

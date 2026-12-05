@@ -9,9 +9,12 @@ browser clients use RTC. The service stores and transfers durable checkpoints
 for the compiled Cavecrawl, Speedball, Scrapyard, Quickdraw, Claimball, Slopball,
 and Slopball3D models. It does not run gameplay; checkpoint download does not grant authority or automatically resume a game.
 
-The bundled SQLite service currently runs on macOS/Linux. Both frameworks and all
-original games remain separate. This is an experimental deployment example, not
-a hosted service or a completed Internet operational profile.
+The bundled SQLite service currently runs on macOS/Linux. Its scripts also compile
+for other targets (`scripts/storage_other.odin`), where the service stops when it
+opens storage, with a message that builds for that target do not include SQLite.
+Both frameworks and all original games remain separate. This is an experimental
+deployment example, not a hosted service or a completed Internet operational
+profile.
 
 ## Local Cavecrawl
 

@@ -54,12 +54,12 @@ telemetry_final_ack :: proc(rt: ^Demo, signature: bd.Signature, player, peer: u6
     bytes, error := json.marshal(row)
 
     if error != nil {
-        fmt.eprintf("SAMPLE_ACK encoding_error=%v\n", error)
+        telemetry_write_error(fmt.tprintf("SAMPLE_ACK encoding_error=%v\n", error))
         return
     }
 
     defer delete(bytes)
-    fmt.printf("SAMPLE_ACK %s\n", string(bytes))
+    telemetry_write(fmt.tprintf("SAMPLE_ACK %s\n", string(bytes)))
 }
 
 status_uint :: proc(builder: ^strings.Builder, name: string, value: u64, available: bool) {
@@ -221,10 +221,10 @@ telemetry_frame_end :: proc(rt: ^Demo, delta: f64) {
     bytes := sample_status_json(rt)
 
     if len(bytes) == 0 {
-        fmt.println("SAMPLE_STATUS {\"version\":1,\"framework\":\"kit\",\"error\":\"status.json\"}")
+        telemetry_write("SAMPLE_STATUS {\"version\":1,\"framework\":\"kit\",\"error\":\"status.json\"}\n")
         return
     }
 
     defer delete(bytes, rt.allocator)
-    fmt.printf("SAMPLE_STATUS %s\n", string(bytes))
+    telemetry_write(fmt.tprintf("SAMPLE_STATUS %s\n", string(bytes)))
 }

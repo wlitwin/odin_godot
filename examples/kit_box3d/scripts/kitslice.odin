@@ -38,7 +38,7 @@ kit_slice_open :: proc(self: ^KitSlice, role: Role, rejoin: Rejoin_Guard = {}) {
 kit_slice_ready :: proc(self: ^KitSlice) {
     generation := gd.env_int("B3_GENERATION", 1)
 
-    if generation < 1 || generation > int(max(u32)) {
+    if generation < 1 || i64(generation) > i64(max(u32)) {
         gd.scene_tree_quit(gd.get_tree(self.owner), 1)
         return
     }

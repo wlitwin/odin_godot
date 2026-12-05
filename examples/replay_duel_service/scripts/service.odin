@@ -7,7 +7,6 @@ import gd "godot:godot"
 import "godot:gdext"
 import authority "godot:replay/authority"
 import p2p_provision "godot:replay/p2p/provision"
-import p2p_provision_sqlite "godot:replay/p2p/provision/sqlite"
 import rgd "godot:replay/godot"
 import transport "godot:replay/transport"
 import game "godot:examples/replay_duel/shared/duel"
@@ -17,7 +16,7 @@ ReplayDuelService :: struct {
     owner:     gd.Node,
     ready:     bool,
     tls:       gd.Tls_Options,
-    store:     p2p_provision_sqlite.Store,
+    store:     Store,
     socket:    transportgd.Websocket,
     wire:      transport.Transport,
     rooms:     p2p_provision.Hub,
@@ -66,13 +65,13 @@ replay_duel_service_ready :: proc(self: ^ReplayDuelService) {
 
     path := gd.env_string("DUEL_SERVICE_DB", "")
 
-    if p2p_provision_sqlite.open(&self.store, path, gd.env_int("DUEL_SERVICE_CREATE", 0) == 1) != .None {
+    if store_open(&self.store, path, gd.env_int("DUEL_SERVICE_CREATE", 0) == 1) != .None {
         fail(self, "private room database")
         return
     }
 
     existing: [p2p_provision.MAX_ROOMS]p2p_provision.Bundle
-    count, error := p2p_provision_sqlite.load_all(&self.store, game.CONTENT, existing[:])
+    count, error := store_load_all(&self.store, game.CONTENT, existing[:])
 
     if error != .None {
         fail(self, "room inventory")
@@ -95,7 +94,7 @@ replay_duel_service_ready :: proc(self: ^ReplayDuelService) {
            &self.rooms,
            cfg,
            existing[:count],
-           p2p_provision_sqlite.commit,
+           store_commit,
            &self.store,
            authority.native_clock(),
            self.wire,
@@ -165,7 +164,7 @@ replay_duel_service_exit_tree :: proc(self: ^ReplayDuelService) {
     p2p_provision.pair_service_close(&self.pairs)
     p2p_provision.hub_close(&self.rooms)
     transportgd.websocket_close(&self.socket)
-    p2p_provision_sqlite.close(&self.store)
+    store_close(&self.store)
     unref(self.tls)
 }
 

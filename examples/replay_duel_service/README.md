@@ -20,9 +20,13 @@ DUEL_SERVICE_DB=/absolute/private/directory/duel.sqlite3 \
 "$GODOT" --headless --path examples/replay_duel_service
 ```
 
-Use `.so` instead of `.dylib` on Linux. The database parent directory must already
-exist. On subsequent starts omit `DUEL_SERVICE_CREATE`; existing room keys and
-player counts are restored. Missing/corrupt files fail instead of resetting rooms.
+Use `.so` instead of `.dylib` on Linux; the service's SQLite storage exists on macOS
+and Linux only. Its scripts also compile for other targets
+(`scripts/storage_other.odin`), where the service stops when it opens storage, with
+a message that builds for that target do not include SQLite. The database parent
+directory must already exist. On subsequent starts omit `DUEL_SERVICE_CREATE`;
+existing room keys and player counts are restored. Missing/corrupt files fail
+instead of resetting rooms.
 
 Default port is 9081. In browser Duel's lobby, enter `ws://127.0.0.1:9081`, enable
 Local development service, and create a match. Use Invite player to share its

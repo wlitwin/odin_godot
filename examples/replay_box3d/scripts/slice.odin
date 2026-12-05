@@ -3,7 +3,6 @@
 package replay_box3d
 import "core:fmt"
 import "core:mem"
-import "core:os"
 import "core:strconv"
 import "core:strings"
 import gd "godot:godot"
@@ -853,13 +852,13 @@ slice_frame :: proc(self: ^ReplayBox3d, tick: u64) {
         bytes: [bd.SIGNATURE_BYTES]u8
         bd.signature_encode(signature, bytes[:])
 
-        if os.write_entire_file(fmt.tprintf("%s.sig", base), bytes[:]) != nil {
+        if !evidence_write(fmt.tprintf("%s.sig", base), bytes[:]) {
             slice_fail(self, "signature write")
             return
         }
 
         for part in bd.Part {
-            if os.write_entire_file(fmt.tprintf("%s.part%d", base, int(part)), view.frame.parts[part]) != nil {
+            if !evidence_write(fmt.tprintf("%s.part%d", base, int(part)), view.frame.parts[part]) {
                 slice_fail(self, "part write")
                 return
             }

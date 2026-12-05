@@ -5,7 +5,6 @@ import "core:encoding/json"
 import "core:fmt"
 import "core:math"
 import "core:mem"
-import "core:os"
 import "core:strings"
 import gd "godot:godot"
 import b "godot:box3d"
@@ -422,7 +421,7 @@ ready_log :: proc(rt: ^Demo) {
     }
 
     defer delete(bytes, rt.allocator)
-    fmt.printf("SAMPLE_READY %s\n", string(bytes))
+    telemetry_write(fmt.tprintf("SAMPLE_READY %s\n", string(bytes)))
 }
 
 accepted_summary :: proc(rt: ^Demo) {
@@ -726,16 +725,16 @@ write_final :: proc(rt: ^Demo) -> bool {
         return !rt.scripted
     }
 
-    if !os.is_dir(rt.output) {
-        make_error := os.make_directory_all(rt.output)
+    if !evidence_is_directory(rt.output) {
+        made := evidence_make_directories(rt.output)
 
-        if make_error != nil && !os.is_dir(rt.output) {
+        if !made && !evidence_is_directory(rt.output) {
             fail(rt, "output.directory", .Invalid)
             return false
         }
     }
 
-    if !os.is_dir(rt.output) {
+    if !evidence_is_directory(rt.output) {
         fail(rt, "output.directory", .Invalid)
         return false
     }
@@ -745,10 +744,10 @@ write_final :: proc(rt: ^Demo) -> bool {
     for part in bd.Part {
         name := fmt.aprintf("%v.bin", part)
         path := fmt.aprintf("%s/%s", rt.output, name)
-        written := os.write_entire_file(path, frame.view.parts[part])
+        written := evidence_write(path, frame.view.parts[part])
         delete(path, rt.allocator)
 
-        if written != nil {
+        if !written {
             delete(name, rt.allocator)
             fail(rt, "output.part", .Invalid)
             return false
@@ -770,10 +769,10 @@ write_final :: proc(rt: ^Demo) -> bool {
     }
 
     sigpath := fmt.aprintf("%s/Signature.bin", rt.output)
-    sigerror := os.write_entire_file(sigpath, signature[:])
+    signature_written := evidence_write(sigpath, signature[:])
     delete(sigpath, rt.allocator)
 
-    if sigerror != nil {
+    if !signature_written {
         fail(rt, "output.signature_file", .Invalid)
         return false
     }
@@ -801,10 +800,10 @@ write_final :: proc(rt: ^Demo) -> bool {
 
     defer delete(bytes, rt.allocator)
     path := fmt.aprintf("%s/final-frame.json", rt.output)
-    error := os.write_entire_file(path, bytes)
+    metadata_written := evidence_write(path, bytes)
     delete(path, rt.allocator)
 
-    if error != nil {
+    if !metadata_written {
         fail(rt, "output.metadata_file", .Invalid)
         return false
     }
@@ -840,9 +839,11 @@ write_final :: proc(rt: ^Demo) -> bool {
         input_bytes, input_error := json.marshal(input_row)
 
         if input_error != nil {
-            fmt.println("SAMPLE_INPUTS {\"framework\":\"kit\",\"available\":false,\"error\":\"typed.json.encoding\"}")
+            telemetry_write(
+                "SAMPLE_INPUTS {\"framework\":\"kit\",\"available\":false,\"error\":\"typed.json.encoding\"}\n",
+            )
         } else {
-            fmt.printf("SAMPLE_INPUTS %s\n", string(input_bytes))
+            telemetry_write(fmt.tprintf("SAMPLE_INPUTS %s\n", string(input_bytes)))
             delete(input_bytes, rt.allocator)
         }
     } else {
@@ -855,11 +856,11 @@ write_final :: proc(rt: ^Demo) -> bool {
         input_bytes, input_error := json.marshal(input_row)
 
         if input_error != nil {
-            fmt.println(
-                "SAMPLE_INPUTS {\"framework\":\"kit\",\"available\":false,\"error\":\"unavailable.json.encoding\"}",
+            telemetry_write(
+                "SAMPLE_INPUTS {\"framework\":\"kit\",\"available\":false,\"error\":\"unavailable.json.encoding\"}\n",
             )
         } else {
-            fmt.printf("SAMPLE_INPUTS %s\n", string(input_bytes))
+            telemetry_write(fmt.tprintf("SAMPLE_INPUTS %s\n", string(input_bytes)))
             delete(input_bytes, rt.allocator)
         }
     }
@@ -953,10 +954,10 @@ print_result :: proc(result: Result) {
     bytes, error := json.marshal(row)
 
     if error != nil {
-        fmt.println("SAMPLE_RESULT {\"framework\":\"kit\",\"ok\":false,\"errors\":[\"result.json\"]}")
+        telemetry_write("SAMPLE_RESULT {\"framework\":\"kit\",\"ok\":false,\"errors\":[\"result.json\"]}\n")
         return
     }
 
     defer delete(bytes)
-    fmt.printf("SAMPLE_RESULT %s\n", string(bytes))
+    telemetry_write(fmt.tprintf("SAMPLE_RESULT %s\n", string(bytes)))
 }

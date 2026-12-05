@@ -151,8 +151,7 @@ telemetry_pump :: proc(rt: ^Runtime) {
 
 telemetry_protocol :: proc(rt: ^Runtime) {
     protocol := k.lane_world_protocol_status(&rt.lane)
-    fmt.print("{")
-    fmt.printf(
+    fields := fmt.tprintf(
         "\"event\":\"STATUS\",\"framework\":\"kit\",\"stage\":\"world_protocol_v2\",\"session_generation\":%d,\"role\":\"%s\",\"wire_revision\":%d,\"status\":%d,\"bootstrap_sequence\":%d,\"matched_signature_tick\":%d,\"pending_signature_tick\":%d,\"accepted_through\":%d,\"signatures_sent\":%d,\"signatures_matched\":%d,\"full_states_sent\":%d,\"full_states_received\":%d,\"full_state_counter_scope\":\"emitted_or_validated_publication_NOT_delivery_certificate\",\"scale_bits\":\"%x\",\"receipt_available\":%v,\"receipt_scope\":\"fully_validated_class0_proposal_NOT_admission_or_action_ACK\",\"receipt\":",
         rt.generation,
         role_name(rt.role),
@@ -169,21 +168,19 @@ telemetry_protocol :: proc(rt: ^Runtime) {
         transmute(u64)protocol.scale,
         protocol.receipt_available,
     )
+    receipt := "null"
 
     if protocol.receipt_available {
-        fmt.print("{")
-        fmt.printf(
+        receipt_fields := fmt.tprintf(
             "\"player\":%d,\"proposal_tick\":%d,\"authority_tick\":%d",
             protocol.receipt_player,
             protocol.receipt_proposal_tick,
             protocol.receipt_authority_tick,
         )
-        fmt.print("}")
-    } else {
-        fmt.print("null")
+        receipt = fmt.tprint("{", receipt_fields, "}", sep = "")
     }
 
-    fmt.print("}\n")
+    telemetry_write(fmt.tprint("{", fields, receipt, "}\n", sep = ""))
 }
 
 telemetry_ledger :: proc(generation: u32, role: Role, stage: string) {

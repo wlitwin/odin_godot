@@ -4,7 +4,6 @@ import physicsgd "godot:replay/godot/physics"
 import "base:runtime"
 import "core:encoding/json"
 import "core:fmt"
-import "core:os"
 import gd "godot:godot"
 import b "godot:box3d"
 import bd "godot:box3d/diagnostics"
@@ -44,7 +43,7 @@ json_write :: proc(path: string, value: $T) -> bool {
     }
 
     defer delete(bytes)
-    return os.write_entire_file(path, bytes) == nil
+    return evidence_write(path, bytes)
 }
 
 log_json :: proc(tag: string, value: $T) {
@@ -125,7 +124,7 @@ export_final :: proc(self: ^ReplayAuthoringDemo) -> bool {
             name := fmt.tprintf("%v.bin", part)
             bytes := view.frame.parts[part]
 
-            if os.write_entire_file(fmt.tprintf("%s/%s", self.output, name), bytes) != nil {
+            if !evidence_write(fmt.tprintf("%s/%s", self.output, name), bytes) {
                 error_set(self, "final.part.write")
                 return false
             }
@@ -149,8 +148,7 @@ export_final :: proc(self: ^ReplayAuthoringDemo) -> bool {
         bytes: [bd.SIGNATURE_BYTES]u8
         _, signature_error := bd.signature_encode(signature, bytes[:])
 
-        if signature_error != .None ||
-           os.write_entire_file(fmt.tprintf("%s/signature.bin", self.output), bytes[:]) != nil {
+        if signature_error != .None || !evidence_write(fmt.tprintf("%s/signature.bin", self.output), bytes[:]) {
             error_set(self, "final.signature.write")
             return false
         }

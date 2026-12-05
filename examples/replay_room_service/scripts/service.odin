@@ -4,13 +4,11 @@ package replay_room_service
 
 import "core:fmt"
 import "core:crypto"
-import "core:os"
 import "core:strings"
 import gd "godot:godot"
 import "godot:gdext"
 import authority "godot:replay/authority"
 import provision "godot:replay/provision"
-import provision_sqlite "godot:replay/provision/sqlite"
 import rgd "godot:replay/godot"
 import transport "godot:replay/transport"
 import relay "godot:replay/relay"
@@ -38,61 +36,43 @@ Game :: struct {
     content:         u64,
     loaded:          int,
     checkpoint_name: string,
-    store:           provision_sqlite.Store,
+    store:           Store,
     hub:          provision.Hub,
     signal:       rgd.Rendezvous_Hub,
     relay:        relay.Server,
     checkpoints:  checkpoint.Hub,
-    cave_backend: provision_sqlite.Checkpoint_Backend(
-        cave.World,
-        cave.Control,
-        cave.Action,
-        cave.Event,
-        cave.SEATS,
-    ),
-    cave_owned_backend: provision_sqlite.Checkpoint_Backend(
+    cave_backend: Checkpoint_Backend(cave.World, cave.Control, cave.Action, cave.Event, cave.SEATS),
+    cave_owned_backend: Checkpoint_Backend(
         cave_owned.World,
         cave_owned.Control,
         cave_owned.Action,
         cave_owned.Event,
         cave_owned.SEATS,
     ),
-    duel_backend:       provision_sqlite.Checkpoint_Backend(
-        duel.World,
-        duel.Control,
-        duel.Action,
-        duel.Event,
-        duel.SEATS,
-    ),
-    slopball3d_backend: provision_sqlite.Checkpoint_Backend(
+    duel_backend:       Checkpoint_Backend(duel.World, duel.Control, duel.Action, duel.Event, duel.SEATS),
+    slopball3d_backend: Checkpoint_Backend(
         slopball3d.World,
         slopball3d.Control,
         slopball3d.Action,
         slopball3d.Event,
         slopball3d.SEATS,
     ),
-    slopball_backend:   provision_sqlite.Checkpoint_Backend(
+    slopball_backend:   Checkpoint_Backend(
         slopball.World,
         slopball.Control,
         slopball.Action,
         slopball.Event,
         slopball.SEATS,
     ),
-    claimball_backend:  provision_sqlite.Checkpoint_Backend(
+    claimball_backend:  Checkpoint_Backend(
         claimball.World,
         claimball.Control,
         claimball.Action,
         claimball.Event,
         claimball.SEATS,
     ),
-    pitch_backend:      provision_sqlite.Checkpoint_Backend(
-        pitch.World,
-        pitch.Control,
-        pitch.Action,
-        pitch.Event,
-        pitch.SEATS,
-    ),
-    scrapyard_backend:  provision_sqlite.Checkpoint_Backend(
+    pitch_backend:      Checkpoint_Backend(pitch.World, pitch.Control, pitch.Action, pitch.Event, pitch.SEATS),
+    scrapyard_backend:  Checkpoint_Backend(
         scrapyard.World,
         scrapyard.Control,
         scrapyard.Action,
@@ -339,7 +319,7 @@ replay_room_service_ready :: proc(self: ^ReplayRoomService) {
 
         existing: [provision.MAX_ROOMS]provision.Bundle
         defer crypto.zero_explicit(&existing, size_of(existing))
-        count, err := provision_sqlite.load_all(&game.store, game.content, existing[:int(rooms)])
+        count, err := store_load_all(&game.store, game.content, existing[:int(rooms)])
 
         if err != .None {
             fail(self, "room inventory invalid or exceeds capacity")
@@ -364,7 +344,7 @@ replay_room_service_ready :: proc(self: ^ReplayRoomService) {
                &game.hub,
                cfg,
                existing[:count],
-               provision_sqlite.commit,
+               store_commit,
                &game.store,
                authority.native_clock(),
                self.wire,
@@ -431,7 +411,7 @@ replay_room_service_ready :: proc(self: ^ReplayRoomService) {
 // service refuses to start rather than silently replace it.
 open_store :: proc(self: ^ReplayRoomService, game: ^Game, database: string) -> bool {
     if !self.routed {
-        if provision_sqlite.open(&game.store, database, gd.env_int("REPLAY_ROOM_CREATE_DB", 0) == 1) != .None {
+        if store_open(&game.store, database, gd.env_int("REPLAY_ROOM_CREATE_DB", 0) == 1) != .None {
             fail(self, "private database could not be opened")
             return false
         }
@@ -444,16 +424,16 @@ open_store :: proc(self: ^ReplayRoomService, game: ^Game, database: string) -> b
         return false
     }
 
-    if !os.exists(database) && os.make_directory(database, {.Read_User, .Write_User, .Execute_User}) != nil {
+    if !file_exists(database) && !private_directory_make(database) {
         fail(self, "database directory could not be created")
         return false
     }
 
     path := fmt.tprintf("%s/%016x.sqlite3", database, game.content)
     marker := fmt.tprintf("%s/%016x.created", database, game.content)
-    create := !os.exists(path)
+    create := !file_exists(path)
 
-    if create && os.exists(marker) {
+    if create && file_exists(marker) {
         fail(
             self,
             fmt.tprintf("database for %016x is missing after creation; operator recovery required", game.content),
@@ -461,12 +441,12 @@ open_store :: proc(self: ^ReplayRoomService, game: ^Game, database: string) -> b
         return false
     }
 
-    if provision_sqlite.open(&game.store, path, create) != .None {
+    if store_open(&game.store, path, create) != .None {
         fail(self, "private database could not be opened")
         return false
     }
 
-    if create && os.write_entire_file(marker, fmt.tprintf("%016x\n", game.content)) != nil {
+    if create && !file_write(marker, fmt.tprintf("%016x\n", game.content)) {
         fail(self, "database creation marker could not be written")
         return false
     }
@@ -692,7 +672,7 @@ replay_room_service_exit_tree :: proc(self: ^ReplayRoomService) {
 
     for game in self.games {
         relay.server_close(&game.relay)
-        provision_sqlite.close(&game.store)
+        store_close(&game.store)
         delete(game.slug)
         free(game)
     }

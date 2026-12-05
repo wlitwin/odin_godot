@@ -3,12 +3,11 @@ package replay_room_service
 import "core:fmt"
 import gd "godot:godot"
 import provision "godot:replay/provision"
-import provision_sqlite "godot:replay/provision/sqlite"
 import rgd "godot:replay/godot"
 
 room_creation_guard :: proc(user: rawptr, room: u64) -> provision.Error {
     self := cast(^Game)user
-    return provision_sqlite.creation_guard(&self.store, room)
+    return store_creation_guard(&self.store, room)
 }
 
 reclaim_room :: proc(user: rawptr, hub: ^provision.Hub) -> provision.Error {
@@ -33,13 +32,8 @@ reclaim_room :: proc(user: rawptr, hub: ^provision.Hub) -> provision.Error {
             continue
         }
 
-        if error := provision.hub_archive_room(
-            hub,
-            slot,
-            self.service.reclaim_idle_ms,
-            provision_sqlite.archive,
-            &self.store,
-        ); error != .None {
+        if error := provision.hub_archive_room(hub, slot, self.service.reclaim_idle_ms, store_archive, &self.store);
+           error != .None {
             return error
         }
 
