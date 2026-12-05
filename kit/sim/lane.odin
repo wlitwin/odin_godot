@@ -11,13 +11,13 @@ package kit_sim
 //     // once per frame, beside session_tick:
 //     ksim.lane_frame(&self.lane, delta)
 //
-// ZERO ROLE BRANCHES for the game: the same wiring runs everywhere, and the
+// The game needs no role branches: the same wiring runs everywhere, and the
 // lane derives its role from the session. On the authority a frame pops each
-// player's de-jittered input, steps the tick procs, ledgers truth, and ships
-// per-client snapshot batches. On a client it samples local intent, predicts
-// the same tick procs ahead of the server, ships the redundant input window,
-// and reconciles arriving batches — the game's Step_Proc IS the resim proc,
-// which is the whole single-player-shaped promise of this lane.
+// player's de-jittered input, steps the tick procs, records the resulting state
+// in the ledger, and ships per-client snapshot batches. On a client it samples
+// local intent, predicts the same tick procs ahead of the server, ships the
+// redundant input window, and reconciles arriving batches. The game's Step_Proc
+// is also the resim proc, so game code is written as if for single player.
 //
 // It rides SES_APP like kit/comms: one tag, two message kinds inside it,
 // both on the .Stream channel (tick-stamped, self-superseding — a lost one
@@ -26,12 +26,12 @@ package kit_sim
 //     SIM_INPUT  client → host   [snap ack][render off][class count]{[class id][input window]}
 //     SIM_SNAP   host → client   [snapshot batch]
 //
-// EVENTS, NOT CALLBACKS: handlers only file bytes into lane-owned state
-// (input buffers, the pending batch); every call into game code — sample,
-// step, resim — happens inside lane_frame, on the game's own stack. A batch
-// arriving mid-pump can never re-enter the sim.
+// Message handlers only store bytes in lane-owned state (input buffers, the
+// pending batch). Every call into game code (sample, step, resim) happens inside
+// lane_frame, on the game's own stack, so a batch arriving mid-pump can never
+// re-enter the sim.
 //
-// The tick timeline is the SERVER'S. A client starts unanchored: it neither
+// The tick timeline is the server's. A client starts unanchored: it neither
 // ticks nor sends until the first batch names the authoritative tick, then
 // anchors ahead of it and lets the lead controller bend the clock from
 // there — the batch header's input ack doubles as the feedback signal (how
@@ -53,10 +53,10 @@ _ :: fmt // native-only use (the tolerance warning) — the freestanding build c
 
 SIM_TAG :: u8(3) // default SES_APP tag (comms holds 0, xfer holds 2)
 
-// This package's wire revision — the lane's formats ONLY (input windows,
-// snap batches, verbs, facts). Registered into the session's fingerprint
-// salt at load (the session sits below and cannot import upward); a lane
-// wire change bumps THIS constant, in the same commit.
+// This package's wire revision: it covers the lane's formats only (input
+// windows, snap batches, commands, facts). It is registered into the session's
+// fingerprint salt at load (the session sits below and cannot import upward); a
+// lane wire change bumps this constant.
 WIRE_REV :: u64(4) // 4: ack-safe sparse/AOI snapshot batches
 
 @(init, private = "file")
@@ -66,23 +66,23 @@ register_wire_rev :: proc "contextless" () {
 
 SIM_INPUT: u8 : 0 // client → host, inside the tag
 SIM_SNAP: u8 : 1 // host → client
-SIM_CMD: u8 : 2 // client → host, RELIABLE: a tick-stamped verb (command.odin)
-SIM_VERDICT: u8 : 3 // host → client, RELIABLE: that verb's accept/reject
-// host → client, RELIABLE: an event tick's facts, watch-clock presented.
-// WIRE FORMAT (the one place it is written down — the generated encoders in
+SIM_CMD: u8 : 2 // client → host, reliable: a tick-stamped command (command.odin)
+SIM_VERDICT: u8 : 3 // host → client, reliable: that command's accept/reject
+// host → client, reliable: an event tick's facts, presented on the watch clock.
+// Wire format (the only place it is written down; the generated encoders in
 // every *.gen.odin and the receive case below are matched pairs, and the
 // kitsim fact tests drive the full encode→decode path so a drift fails
 // loudly):  [SIM_FACT u8][tick u64][anchor Net_Id u32; 0 = anchorless]
 //           [kind u16; 0 = the anchor set's tick fx, else a Fact_Desc id]
 //           [args: length-prefixed bytes — the fact tuple, wire-primitive
-//            encoded in DECLARATION ORDER]
+//            encoded in declaration order]
 SIM_FACT: u8 : 4
 
-// Fill the LOCAL player's input for `tick` into dst (input_size bytes).
+// Fill the local player's input for `tick` into dst (input_size bytes).
 // Read the device here and nowhere else — a resim never calls this.
 Sample_Proc :: proc(user: rawptr, tick: u64, dst: rawptr)
 
-// One input TYPE the lane carries: its wire class id, its byte size, the
+// One input type the lane carries: its wire class id, its byte size, the
 // sample that fills it (nil on a seat that doesn't play), and the client's
 // ring of already-predicted inputs for it. A single-input game holds exactly
 // one of these; a game driving two entity kinds holds one per kind, each
@@ -92,8 +92,8 @@ Input_Class :: struct {
     size:     int,
     // The input struct's typeid, when the registrar knew it (the generated
     // <game>_lane_init always does; a hand-built lane may leave it nil). It is a
-    // LOCAL resolver key only — never on the wire — so lane_input_of can name its
-    // class by TYPE instead of by size, which two input kinds can collide on.
+    // local resolver key only — never on the wire — so lane_input_of can name its
+    // class by type instead of by size, which two input kinds can collide on.
     // nil is valid only for callers using raw lane_input with a class ID.
     type:     typeid,
     sample:   Sample_Proc,
@@ -113,7 +113,7 @@ Echo_Key :: struct {
 
 // Advance the sim-lane world one tick: read inputs via lane_input, mutate
 // predicted fields. Deliberately the same shape as Resim_Proc — the live
-// frame and the replay run the identical proc. OPTIONAL once entities carry
+// frame and the replay run the identical proc. Optional once entities carry
 // their own tick thunks (lane_track_set): entity ticks run first, in track
 // order, then this world pass — the spot for cross-entity work (spawning a
 // predicted projectile, resolving a contested pickup).
@@ -121,16 +121,16 @@ Step_Proc :: proc(user: rawptr, tick: u64)
 
 // One entity's tick, generated by scriptgen from @(gd_tick) (or hand-built
 // in tests): cast, decode nothing (input is already struct bytes), call the
-// author's proc — then route its returned PAYLOAD (facts the tick learned:
+// author's proc — then route its returned payload (facts the tick learned:
 // fired, dashed, landed) to the name-paired hooks, holding the role gates
 // so game code never does: `<tick>_then` on the authority, `<tick>_fx` on
-// the owning peer's LIVE pass (never a resim). `input` is the owning
+// the owning peer's live pass (never a resim). `input` is the owning
 // player's input for the tick being stepped — nil when no input drives this
 // entity here; `owner` is the driving seat, for the routing and the
 // consequence's `by`.
 Tick_Thunk :: proc(entity: rawptr, input: rawptr, lane: ^Lane, owner: knet.Player_Id)
 
-// One entity TYPE's every-screen presentation hook — the mine-form `_fx`
+// One entity type's every-screen presentation hook — the mine-form `_fx`
 // (an `_fx` declaring `mine: bool` after `self`), generated by scriptgen:
 // decode the fact tuple, call the author's proc. `mine` = this screen's own
 // simulation caused it (fired inline from the live pass); false = a watcher
@@ -138,27 +138,27 @@ Tick_Thunk :: proc(entity: rawptr, input: rawptr, lane: ^Lane, owner: knet.Playe
 // fact's tick so the effect lands beside the delayed avatar that caused it.
 Fx_Thunk :: proc(entity: rawptr, lane: ^Lane, mine: bool, args: []u8)
 
-// Per entity TYPE: what the sim lane needs to drive it — the descriptor
+// Per entity type: what the sim lane needs to drive it — the descriptor
 // (predict subset) plus the tick entry point. scriptgen emits one per class
 // with an @(gd_tick) proc: `runner_sim_set`.
 Sim_Set :: struct {
     entity_desc: ^knet.Entity_Desc,
     tick:        Tick_Thunk,
     input_size:  int, // size of the tick proc's input struct (0 = inputless)
-    input_class: u16, // WHICH input the tick reads — its class id on the wire. One
-    // per distinct @(gd_tick) input TYPE in the package (scriptgen
+    input_class: u16, // which input the tick reads — its class id on the wire. One
+    // per distinct @(gd_tick) input type in the package (scriptgen
     // assigns; the primary is 0). A lane ships one window per class
-    // a seat drives, so a player controlling two entity KINDS (a
+    // a seat drives, so a player controlling two entity kinds (a
     // walker + a turret) sends both their inputs each tick.
-    commands:    []Sim_Cmd, // the class's @(gd_command) verbs, tick-scheduled (command.odin)
+    commands:    []Sim_Cmd, // the class's @(gd_command) commands, tick-scheduled (command.odin)
     fx:          Fx_Thunk, // the mine-form `_fx` decode thunk (nil = the class declares
     // none): what a watcher fires when a filed SIM_FACT comes of age
     // @(gd_tick="contested"): every peer predicts this entity, owner or not.
-    // This is the pattern for a contested object (the ball, the crown, the
-    // flag). Contact with it resolves on your own timeline instantly; the
-    // server's result reconciles the conflicts, and the glide hides the losses.
-    // Costs resim CPU per peer and honest mispredicts whenever a REMOTE
-    // player (rendered in the past) touches it first — the documented trade.
+    // This is the pattern for a contested object (the ball, a flag). Contact
+    // with it resolves on your own timeline instantly; the server's result
+    // reconciles the conflicts, and render smoothing hides the corrections.
+    // Costs resim CPU per peer and causes real mispredicts whenever a remote
+    // player (rendered in the past) touches it first — the documented trade-off.
     contested:   bool,
 }
 
@@ -169,12 +169,12 @@ Lane_Config :: struct {
     margin:          int, // target server-side input headroom in ticks (0 = 2)
     redundancy:      int, // inputs per packet (0 = INPUT_REDUNDANCY)
     rewind_max:      int, // lag-comp rewind bound in ticks (0 = hz/4 ≈ 250ms — the favor-the-shooter ceiling)
-    lead_max:        int, // furthest client-stamped input/verb tick accepted ahead of authority time
+    lead_max:        int, // furthest client-stamped input/command tick accepted ahead of authority time
     // (0 = max(margin + rewind_max + 2×snap_every, slots/2, 8)); must fit in slots
-    watch_delay:     int, // how far behind the newest batch watched entities RENDER, in ticks (0 = 2×snap_every — almost always a bracketing pair)
-    smooth_halflife: f64, // reconcile-correction render error half-life, seconds (0 = 0.063 — the puppet constant)
-    smooth_cut:      f32, // an error component past this is a deliberate cut and SNAPS, world units (0 = never cut)
-    judge_live:      bool, // A/B knob: lane_rewound queries the LIVE world instead of rewinding —
+    watch_delay:     int, // how far behind the newest batch watched entities render, in ticks (0 = 2×snap_every — almost always a bracketing pair)
+    smooth_halflife: f64, // reconcile-correction render error half-life, seconds (0 = 0.063)
+    smooth_cut:      f32, // an error component past this is a deliberate cut and snaps, world units (0 = never cut)
+    judge_live:      bool, // A/B knob: lane_rewound queries the live world instead of rewinding —
     // feel lag comp by turning it off; never a game-code fork
     // Predict-world (the model used by Rocket League): batches echo every
     // player's last-known input, and clients tick contested entities owned by
@@ -186,10 +186,11 @@ Lane_Config :: struct {
     // echo per player per batch. Compile-time config: every peer of a game
     // agrees by construction.
     echo_inputs:     bool,
-    tolerance:       f32, // reconcile slack for FLOAT predicted fields, world units
-    // (0 = exact). Predict-world's anti-churn: held-input
-    // drift below this rides uncorrected until it accumulates
-    // past the line; discrete fields always compare exactly.
+    tolerance:       f32, // reconcile slack for float predicted fields, world units
+    // (0 = exact). Avoids constant resims in predict-world:
+    // held-input drift below this rides uncorrected until it
+    // accumulates past the line; discrete fields always
+    // compare exactly.
     snapshot_budget: int, // max snapshot body bytes per recipient/batch (header + rows;
     // 0 = unlimited). AOI and unchanged-row suppression still apply at zero.
 }
@@ -199,7 +200,7 @@ Lane_Config :: struct {
 @(private)
 Lane_Peer :: struct {
     bufs:       map[u16]^Input_Buffer, // one de-jitter buffer per input class this player drives
-    acked:      u64, // newest VALID issued snap tick they fully applied — their delta baseline
+    acked:      u64, // newest valid issued snap tick they fully applied — their delta baseline
     tag:        u64, // the (ack<<8|off) rider of the input just popped — one packet feeds every
     // class, so every buffer's tag agrees; the rewind reads it here
     snap_first: u64, // first snapshot tick issued while this seat state has existed
@@ -218,10 +219,10 @@ Tracked :: struct {
     tick:          Tick_Thunk, // nil = the game's Step_Proc moves this entity
     has_in:        bool, // the thunk wants its owner's input (Sim_Set.input_size > 0)
     in_class:      u16, // which input class drives it (Sim_Set.input_class) — the ring/buffer key
-    cmds:          []Sim_Cmd, // tick-scheduled verbs (nil = the class declares none)
+    cmds:          []Sim_Cmd, // tick-scheduled commands (nil = the class declares none)
     set:           ^Sim_Set, // the class's set (lane_track_set) — nil for hand-tracked entities
     err:           []u8, // render-error blob (predict-subset layout), alloc'd on the first correction
-    contested:     bool, // predicted here but NOT mine: presentation follows `claim`
+    contested:     bool, // predicted here but not mine: presentation follows `claim`
     claim:         f32, // 1 = my sim drives it (present predicted), decaying to 0 (present the watched view)
     // Predicted-spawn bookkeeping (a client-fired projectile, command.odin's
     // lane_spawn_predicted). born = the spawn tick, so ticks before it are
@@ -235,7 +236,7 @@ Tracked :: struct {
 }
 
 Lane :: struct {
-    world:                 ^World_History, // nil keeps the legacy engine-free/value-only path
+    world:                 ^World_History, // nil keeps the engine-free, value-only path
     world_cleanup:         [5]World_Owner, // capabilities retained after resource teardown
     world_cleanup_active:  bool,
     ses:                   ^ksess.Session,
@@ -251,29 +252,27 @@ Lane :: struct {
     watch_clock:           f64, // watched-entity render position, in fractional ticks
     presented:             bool, // the game has called lane_present at least once — until
     // then ingest keeps painting watched truth directly (a
-    // hand-driven client that never presents must never freeze)
+    // hand-driven client that never presents must not freeze)
     smooth_halflife:       f64,
     smooth_cut:            f32,
     judge_live:            bool,
     tolerance:             f32,
     snapshot_budget:       int,
     echo_on:               bool,
-    echo:                  map[Echo_Key][]u8, // last-known input per REMOTE (player, class) (predict-world)
+    echo:                  map[Echo_Key][]u8, // last-known input per remote (player, class) (predict-world)
     ticker:                Sim_Ticker,
     user:                  rawptr,
-    // The allocator lane_init was given. EVERY lane entry point installs it
+    // The allocator lane_init was given. Every lane entry point installs it
     // as context.allocator, so a handler-side alloc and its frame-side free
-    // can never ride different allocators — the param used to cover only the
-    // init-time containers, a half-promise a custom-allocator lane paid for
-    // in mismatched frees.
+    // can never use different allocators.
     allocator:             mem.Allocator,
-    // One input class per distinct @(gd_tick) input TYPE. Single-input games
+    // One input class per distinct @(gd_tick) input type. Single-input games
     // hold exactly one (id 0, its sample from lane_set_sim); a game driving two
     // entity kinds registers the extras with lane_add_input_class. The client
     // samples and ships a window for every class here that has a sample; the
     // host de-jitters each into the matching per-player buffer.
     inputs:                [dynamic]Input_Class,
-    step:                  Step_Proc, // the world pass that runs EVERYWHERE (live + resim): pure-sim contact
+    step:                  Step_Proc, // the world pass that runs on every peer (live + resim): pure-sim contact
     step_auth:             Step_Proc, // the host-only world pass: adjudication, respawns (the authority never resims)
     tracked:               [dynamic]Tracked,
     entries:               [dynamic]Entry, // ledgered subset of tracked (host: all; client: mine)
@@ -289,9 +288,9 @@ Lane :: struct {
     // host
     peers:                 map[knet.Player_Id]^Lane_Peer,
     step_tick:             u64, // the tick being stepped/resimmed — lane_input reads it
-    // True while a reconcile replay is re-running ticks. Gate PRESENTATION
+    // True while a reconcile replay is re-running ticks. Gate presentation
     // side effects on it (muzzle flashes, sounds, screen shake fire once, on
-    // the live pass) — sim mutations must NEVER branch on it, or prediction
+    // the live pass); sim mutations must not branch on it, or prediction
     // and replay diverge by construction.
     resimming:             bool,
 
@@ -299,14 +298,14 @@ Lane :: struct {
     stat_resims:           int,
     stat_resim_seconds:    f64, // cumulative wall time spent replaying reconciliation ticks
     stat_reconciles:       int,
-    stat_facts_dropped:    int, // world facts refused by a full queue — a moving count means the game presents too rarely (or FACT_QUEUE_CAP is honestly too small)
-    stat_render_sat:       int, // render_off8 hit the wire's 31.5-tick ceiling — the authority now rewinds LESS than this screen's true delay (lag comp judges shallow)
+    stat_facts_dropped:    int, // world facts refused by a full queue — a moving count means the game presents too rarely (or FACT_QUEUE_CAP is actually too small)
+    stat_render_sat:       int, // render_off8 hit the wire's 31.5-tick ceiling — the authority now rewinds less than this screen's true delay (lag comp judges shallow)
     stat_input_drops:      int, // host: input windows dropped for an unknown class id — zero in a same-build session; a moving count is version skew or garbage on the port
     stat_input_rejected:   int, // host: input packets rejected as malformed before they touched a de-jitter ring, or partly refused for running past lead_max
     stat_ack_rejected:     int, // host: snapshot acks rejected as unissued, regressing, misaligned, or implausibly old
-    stat_cmd_capped:       int, // host: verbs refused by the per-player CMD_HOST_CAP — an honest client never queues this deep; a moving count names the peer flooding you
-    stat_cmd_rate_dropped: int, // host: otherwise-valid verbs refused by the shared per-player action token bucket
-    stat_cmd_rejected:     int, // host: verbs refused by syntax, replay, bounds, access, or execution-time reauthorization
+    stat_cmd_capped:       int, // host: commands refused by the per-player CMD_HOST_CAP — a well-behaved client never queues this deep; a moving count names the peer flooding you
+    stat_cmd_rate_dropped: int, // host: otherwise-valid commands refused by the shared per-player action token bucket
+    stat_cmd_rejected:     int, // host: commands refused by syntax, replay, bounds, access, or execution-time reauthorization
     stat_echo_dropped:     int, // host: echo rows omitted at the u8 row ceiling
     stat_snap_rows:        int,
     stat_snap_full:        int,
@@ -331,13 +330,13 @@ Lane :: struct {
     wound:                 [dynamic]Wound,
     rewound:               bool,
 
-    // tick-scheduled verbs (command.odin): the client's issued ledger and
+    // tick-scheduled commands (command.odin): the client's issued ledger and
     // the host's arrival queue
     cmd_seq:               Cmd_Seq, // the client's issued-command counter (command.odin)
     cmd_clock:             u64, // client frame clock: action timeouts advance even when authority loss stalls sim ticks
     cmd_out:               [dynamic]Cmd_Out,
     cmd_in:                [dynamic]Cmd_In,
-    cmd_exec_seq:          u32, // the command whose exec is running RIGHT NOW (0 = none) —
+    cmd_exec_seq:          u32, // the command whose exec is running at the moment (0 = none) —
     // lane_spawn_predicted tags its projectile with it, so a
     // rejected fire despawns exactly the projectile it spawned
 
@@ -351,14 +350,14 @@ Lane :: struct {
     // reserved for entity-tick facts (routed through the anchor's Sim_Set.fx).
     fact_set:              []Fact_Desc,
 
-    // True while an AUTHORITY-ONLY context is running: the step_auth pass
-    // (run_tick sets it) and every generated `_then` hook (the tick and verb
+    // True while an authority-only context is running: the step_auth pass
+    // (run_tick sets it) and every generated `_then` hook (the tick and command
     // thunks set it around the authority-gated call). lane_fact reads it for
     // the broadcast's owner skip: an everywhere-pass fact skips the anchor's
     // owner (their own live pass just presented it), but an authority-only
-    // context's fact must INCLUDE them — their screen never ran the code that
-    // announced it, and skipping them would orphan the fact on exactly the
-    // screen it is most about.
+    // context's fact must include them — their screen never ran the code that
+    // announced it, and skipping them would leave the fact unpresented on
+    // exactly the screen it is most about.
     in_auth:               bool,
 
     // predicted spawns (spawn.odin): a client's own fired projectiles, tracked
@@ -367,7 +366,7 @@ Lane :: struct {
     spawn_free:            Spawn_Free_Proc, // engine layer frees the node on despawn (nil on the core)
     spawn_free_user:       rawptr,
 
-    // A watched entity becomes PRESENTABLE the tick the delayed watch clock
+    // A watched entity becomes presentable the tick the delayed watch clock
     // reaches its first ledgered pose — the moment a remote muzzle's projectile
     // should actually appear (in step with the delayed barrel that fired it),
     // not the earlier moment its spawn packet merely landed. The engine layer
@@ -441,7 +440,7 @@ lane_owner_of :: proc(l: ^Lane, entity: rawptr) -> knet.Player_Id {
 // call sites that hold the entity, not its id. lane_owner_of can't answer it:
 // PLAYER_ID_INVALID is also what a tracked world or contested entity owns. The
 // generated anchored fact announce procedures check this first, so a fact
-// announced on a corpse (an entity the game already untracked or despawned) is
+// announced on an entity the game already untracked or despawned is
 // shown nowhere: lane_fact already skips the wire (nobody to tell), fire_facts
 // already drops a filed fact whose anchor died, and without this check the
 // authority's own screen would be the one place it still fired (mine=false through
@@ -484,14 +483,14 @@ lane_entity :: proc(l: ^Lane, id: knet.Net_Id) -> (rawptr, bool) {
 }
 
 // The most unfired facts a client holds — an untrusted-input bound far above
-// any honest burst (the watch clock drains the queue within a watch_delay).
+// any legitimate burst (the watch clock drains the queue within a watch_delay).
 @(private = "file")
 FACT_QUEUE_CAP :: 256
 FACT_ARGS_MAX_BYTES :: 4096
 
 // Bind to a session (host or client, before or after it starts). The app
-// ROUTE survives session re-init like every pre-start hookup — but lane
-// STATE does not reset with the session: a lane that must follow a fresh
+// route survives session re-init like every pre-start hookup, but lane
+// state does not reset with the session: a lane that must follow a fresh
 // authority (new ticks, new anchor) calls lane_destroy and then lane_init to
 // reset it. `input_size` is the game's input struct size, identical on
 // every peer by construction (the same compiled struct).
@@ -550,8 +549,8 @@ lane_init :: proc(
     l.lead_max = clamp(l.lead_max, 1, l.slots - 1)
     l.hold_max = input_hold_ticks(hz)
     l.watch_delay = cfg.watch_delay > 0 ? cfg.watch_delay : 2 * l.snap_every
-    // The render offset rides the wire in EIGHTHS of a tick in one byte
-    // (render_off8): 31 ticks is the most a screen can DECLARE. A config past
+    // The render offset rides the wire in eighths of a tick in one byte
+    // (render_off8): 31 ticks is the most a screen can declare. A config past
     // it would make every rewind judge shallow — refuse while a dev is
     // looking, clamp where asserts are stripped (stat_render_sat still counts
     // the saturation there).
@@ -572,10 +571,10 @@ lane_init :: proc(
 
     if l.echo_on && l.tolerance == 0 {
         // Predict-world without slack: every held-input drift mismatches the
-        // exact compare and buys a full resim — nearly every batch. Legal but
-        // never what anyone means; one line at init beats a silent CPU tax.
-        // (Native only: the wasm fmt has no stdio — println doesn't exist
-        // there, and this line broke the whole web build once.)
+        // exact compare and causes a full resim on nearly every batch. Legal but
+        // rarely intended; a warning at init is better than a silent CPU cost.
+        // (Native only: the wasm fmt has no stdio, so println does not exist
+        // there.)
         when ODIN_OS != .Freestanding {
             fmt.println(
                 "kit/sim: echo_inputs with tolerance=0 resims on nearly every batch — set Lane_Config.tolerance (world units of acceptable held-input drift)",
@@ -590,7 +589,7 @@ lane_init :: proc(
 
     if input_size > 0 {
         // The primary input class (id 0). lane_set_sim attaches its sample;
-        // extra classes ride lane_add_input_class; its TYPE (for lane_input_of)
+        // extra classes ride lane_add_input_class; its type (for lane_input_of)
         // is stamped by lane_class_set_type — the generated lane_init does so.
         lane_class_add(l, 0, input_size, nil, allocator)
     }
@@ -605,7 +604,7 @@ lane_init :: proc(
     ksess.session_app_route(ses, tag, l, lane_handle)
 }
 
-// Register an ADDITIONAL input class beyond lane_init's primary (id 0) — a
+// Register an additional input class beyond lane_init's primary (id 0) — a
 // second entity kind the same player drives, with its own input struct. The
 // generated <class>_lane_init emits one per extra @(gd_tick) input type; a
 // hand-built lane calls it right after lane_init. `id` must be unique and
@@ -620,7 +619,7 @@ lane_add_input_class :: proc(l: ^Lane, id: u16, size: int, sample: Sample_Proc, 
     lane_class_add(l, id, size, sample, allocator)
 }
 
-// Record a registered class's input STRUCT TYPE, so lane_input_of can name its
+// Record a registered class's input struct type, so lane_input_of can name its
 // class by type instead of by size (two kinds can share a size after a field
 // add). The generated <game>_lane_init stamps every class right after it
 // registers; a hand-built lane must stamp types before using lane_input_of.
@@ -634,8 +633,8 @@ lane_class_set_type :: proc(l: ^Lane, id: u16, type: typeid) {
 
     ic := lane_class(l, id)
     assert(ic != nil, "lane_class_set_type: no input class with this id — register it first")
-    // Two classes claiming one type is no better a key than the size it replaced
-    // (distinct types of the same SIZE are exactly what this resolves).
+    // Two classes claiming one type would make the type an ambiguous key
+    // (distinct types of the same size are what this resolves).
     other := class_for_type_exact(l, type)
     assert(other == nil || other == ic, "two input classes share an input struct type — each kind needs its own")
     ic.type = type
@@ -659,9 +658,9 @@ lane_class_add :: proc(l: ^Lane, id: u16, size: int, sample: Sample_Proc, alloca
         return
     }
 
-    // Zero allocator (the default at every layer) = the LANE'S — these
-    // containers free in lane_destroy under l.allocator, and an ambient
-    // default here silently mismatched them for custom-allocator lanes.
+    // Zero allocator (the default at every layer) means the lane's allocator:
+    // these containers free in lane_destroy under l.allocator, so an ambient
+    // default here would mismatch them for custom-allocator lanes.
     allocator := allocator.procedure != nil ? allocator : l.allocator
     assert(lane_class(l, id) == nil, "input class id registered twice")
     assert(
@@ -864,16 +863,16 @@ lane_destroy :: proc(l: ^Lane) -> World_Error {
 }
 
 // The game procs. `sample` may be nil on a seat that plays nobody (a
-// dedicated server). Up to TWO world passes, either nil, both run after the
+// dedicated server). Up to two world passes, either nil, both run after the
 // entity thunks:
 //
-//   `step`      runs EVERYWHERE, live and resim alike — the PURE-SIM pass
+//   `step`      runs on every peer, live and resim alike — the pure-sim pass
 //               (contact for pairs this peer has inputs for). With
 //               lane_track_set entities it's often nil: entity thunks carry
 //               the per-entity simulation, the step keeps only cross-entity work.
-//   `step_auth` runs on the AUTHORITY alone — the role gate an authority-work
-//               pass (respawn queues, adjudication sweeps, a match clock) used
-//               to open with by hand. The host never resims, so it fires once
+//   `step_auth` runs on the authority alone, so an authority-only
+//               pass (respawn queues, adjudication sweeps, a match clock)
+//               needs no role check of its own. The host never resims, so it fires once
 //               per real tick. A game needing both keeps them separate instead
 //               of folding `if lane_is_authority()` into one pass.
 lane_set_sim :: proc(l: ^Lane, user: rawptr, sample: Sample_Proc, step: Step_Proc = nil, step_auth: Step_Proc = nil) {
@@ -899,8 +898,8 @@ lane_set_sim :: proc(l: ^Lane, user: rawptr, sample: Sample_Proc, step: Step_Pro
 
 // Put an entity on the sim lane — call where the entity is born on this peer
 // (the factory / Ev_Spawned handler), with the owner from the spawn. The one
-// role decision the lane makes lives here: the authority ledgers truth for
-// everyone; a client ledgers predictions for its OWN entities and merely
+// role decision the lane makes lives here: the authority records truth for
+// everyone; a client records predictions for its own entities and merely
 // watches the rest (their truth lands from batches; lane_present draws them
 // on the delayed watch clock, blending bracketing batches per field).
 lane_track :: proc(
@@ -951,17 +950,17 @@ lane_track :: proc(
     }
 }
 
-// lane_track with the generated Sim_Set: the entity now DRIVES ITSELF — its
+// lane_track with the generated Sim_Set: the entity now drives itself — its
 // tick thunk runs every simulated tick (live and resim alike) with its
 // owner's input, in track order, before the game's world pass. This is the
 // call the scriptgen surface reduces the game to:
 //
 //     ksim.lane_track_set(&self.lane, id, runner, &runner_sim_set, owner)
 //
-// Each input-driven set names its input CLASS (Sim_Set.input_class) — the id
+// Each input-driven set names its input class (Sim_Set.input_class) — the id
 // its window rides on the wire. That class must be registered (lane_init's
 // primary or a lane_add_input_class extra) and agree on size; a player driving
-// two entity KINDS ships one window per class each tick.
+// two entity kinds ships one window per class each tick.
 lane_track_set :: proc(
     l: ^Lane,
     id: knet.Net_Id,
@@ -1001,9 +1000,9 @@ lane_track_set :: proc(
 
     if set.contested && tr.watched {
         // Contested: this client predicts it like its own — ledger, entries,
-        // reconcile — instead of watching it from the past. PRESENTATION
+        // reconcile — instead of watching it from the past. Presentation
         // stays claim-weighted (lane_present): the predicted timeline while
-        // MY sim drives it, the watched view otherwise — so a remote touch
+        // my sim drives it, the watched view otherwise — so a remote touch
         // lands beside the remote avatar that made it, not a lead early.
         tr.watched = false
         tr.contested = true
@@ -1013,14 +1012,14 @@ lane_track_set :: proc(
     }
 }
 
-// MY simulation is influencing this contested entity right now — touching
-// it, inside reach of it, just kicked it. Call it every tick the influence
-// holds (the world pass's contact block is the natural spot): the claim
-// rises INSTANTLY, so your first touch presents from your predicted
-// timeline with zero delay, and decays over ~a quarter second once the
-// influence stops, easing the entity back onto the watched view. This is
-// net.md's "did MY simulation cause this?" boolean — the one fact the lane
-// cannot derive — asked continuously.
+// Reports that this peer's simulation is influencing this contested entity
+// right now (touching it, inside reach of it, just kicked it). Call it every
+// tick the influence holds (the world pass's contact block is the natural
+// spot): the claim rises immediately, so your first touch presents from your
+// predicted timeline with no delay, and it decays over about a quarter second
+// once the influence stops, easing the entity back onto the watched view. This
+// is net.md's "did my simulation cause this?" question, the one fact the lane
+// cannot derive, asked continuously.
 lane_claim :: proc(l: ^Lane, id: knet.Net_Id) {
     if lane_world_refuse(l) {
         return
@@ -1034,7 +1033,7 @@ lane_claim :: proc(l: ^Lane, id: knet.Net_Id) {
     }
 }
 
-// How strongly `id` presents from MY predicted timeline right now: 1 while my sim
+// How strongly `id` presents from my predicted timeline right now: 1 while my sim
 // is claiming it (lane_claim this tick), decaying to 0 over ~a quarter second
 // after the influence stops (then it draws the watched view). A read of the same
 // weight lane_present blends by — for a claim-mode game's own telemetry (a
@@ -1058,26 +1057,26 @@ lane_claimed :: proc(l: ^Lane, id: knet.Net_Id) -> f32 {
 // declared fact ships its Fact_Desc id. `entity` nil = an anchorless world
 // fact (kind facts only) — no owner, everyone watches.
 //
-// The owner skip is PROVENANCE-AWARE: a fact from the everywhere pass skips
-// the anchor's owner (their own live pass just presented it, mine=true, and
-// the echo would double the flash) — but a fact minted in the AUTHORITY pass
-// (l.in_auth) includes them, because their everywhere pass never ran the
-// code that announced it.
+// The owner skip depends on the pass that announced the fact: a fact from the
+// everywhere pass skips the anchor's owner (their own live pass just presented
+// it, mine=true, and the echo would double the flash), but a fact announced in
+// the authority pass (l.in_auth) includes them, because their everywhere pass
+// never ran the code that announced it.
 //
 // The trade-off the everywhere-pass skip makes, stated here so it is not mistaken
 // for a bug: it assumes the owner's own everywhere pass fired the same fact from the
 // same input. True in the common case — the owner's input reached the host and
-// both passes ran it — but it BREAKS under input loss on the firing tick: the
-// host, missing that packet, HELD the owner's last input and its everywhere pass
+// both passes ran it. It breaks under input loss on the firing tick: the
+// host, missing that packet, held the owner's last input and its everywhere pass
 // fired the fact from the extrapolation, while the owner's client ran its own
-// FRESH input and may not have fired it. Skipped, the owner then never sees that
+// fresh input and may not have fired it. Skipped, the owner then never sees that
 // one-shot. It stays a skip, not a detect, on purpose: including the owner
-// whenever their input was held would DOUBLE-flash the (far more common) case
-// where the held input fired the same fact on both sides — a rare miss traded
-// for a rare double, no clear win, and facts are cosmetic one-shots the
+// whenever their input was held would flash twice in the (far more common) case
+// where the held input fired the same fact on both sides. A rare miss traded
+// for a rare double is no clear win, and facts are cosmetic one-shots the
 // "friends, not forensics" stance already lets loss drop. The guarantee, when a
-// game needs it (a fact the owner MUST see regardless of loss): fire it from the
-// AUTHORITY pass instead of the everywhere pass — l.in_auth includes them by the
+// game needs it (a fact the owner must see regardless of loss): fire it from the
+// authority pass instead of the everywhere pass — l.in_auth includes them by the
 // rule above. That is the knob, not a flag on this call.
 lane_fact :: proc(l: ^Lane, entity: rawptr, args: []u8, kind: u16 = 0) {
     if lane_world_refuse(l) {
@@ -1169,7 +1168,7 @@ lane_untrack :: proc(l: ^Lane, id: knet.Net_Id) -> bool {
         "lane_untrack inside a rewound block — the restore holds pointers into the track list; lane_rewound_end first",
     )
     // Reliable commands can arrive before a despawn/untrack event is drained.
-    // Retire both authority and prediction ledgers now; no queued verb may later
+    // Retire both authority and prediction ledgers now; no queued command may later
     // execute against a recycled id or keep an owned argument buffer alive.
     cmd_forget_entity(l, id)
 
@@ -1204,8 +1203,8 @@ lane_untrack :: proc(l: ^Lane, id: knet.Net_Id) -> bool {
     return false
 }
 
-// Sim-lane ownership transfer — possession, the carry, the ball changing
-// hands. LOCAL state transition only: the session already broadcasts the
+// Sim-lane ownership transfer — possession, carrying, the ball changing
+// hands. Local state transition only: the session already broadcasts the
 // authoritative Ev_Owner_Changed on the reliable lane; every peer forwards
 // it here (the host too — its call is what flips whose input buffer drives
 // the entity and whom rewound queries spare). On a client the entity swaps
@@ -1283,8 +1282,8 @@ lane_set_owner :: proc(l: ^Lane, id: knet.Net_Id, owner: knet.Player_Id, allocat
 }
 
 // A departed player's input state. kboot's event drain forwards
-// Ev_Player_Left here (the same no-game-ever-forgets rule as ownership
-// moves); hand-driven sessions call it from their own handler — skipping it
+// Ev_Player_Left here (as it does for ownership changes, so a game does not
+// have to); hand-driven sessions call it from their own handler — skipping it
 // leaks a few KB per departed seat and keeps popping their buffers per tick.
 lane_drop_player :: proc(l: ^Lane, player: knet.Player_Id) {
     if lane_world_refuse(l) {
@@ -1312,7 +1311,7 @@ lane_drop_player :: proc(l: ^Lane, player: knet.Player_Id) {
 }
 
 // The input driving `player`'s entities of `class` for the tick being stepped
-// — valid ONLY inside your Step_Proc (live or resim, same answer). ok=false
+// — valid only inside your Step_Proc (live or resim, same answer). ok=false
 // means no input exists here for that player+class this tick: a client asking
 // about remote players (predict-self — coast them, their truth is on the way),
 // a gap on the host (the returned bytes then repeat their last real input for
@@ -1342,7 +1341,7 @@ lane_input :: proc(l: ^Lane, player: knet.Player_Id, class: u16 = 0) -> (input: 
     }
 
     if l.echo_on {
-        // Predict-world: a remote player's LAST-KNOWN input for this class (the
+        // Predict-world: a remote player's last-known input for this class (the
         // batch echo) — held, never fresh; the extrapolation every peer ticks
         // remotes with, corrected by the next batch's truth.
         if held, found := l.echo[Echo_Key{player, class}]; found {
@@ -1358,11 +1357,11 @@ lane_input :: proc(l: ^Lane, player: knet.Player_Id, class: u16 = 0) -> (input: 
 //	input, drives := ksim.lane_input_of(&g.lane, owner, Kicker_Input)
 //	if !drives {continue} // a pair this peer doesn't simulate
 //
-// `drives` means an input EXISTS to drive with — a short gap repeats the last
+// `drives` means an input exists to drive with — a short gap repeats the last
 // real one, because driving through loss is the point, and a longer one reads
 // neutral (INPUT_HOLD_SECONDS); the raw lane_input's
-// ok is the FRESHNESS bit, for the rare caller that cares. The class is
-// resolved from T's TYPE (scriptgen records it at registration), so two input
+// ok is the freshness bit, for the rare caller that cares. The class is
+// resolved from T's type (scriptgen records it at registration), so two input
 // kinds that happen to share a size cannot collide. Hand-built lanes register
 // types with lane_class_set_type or use raw lane_input with explicit class IDs.
 lane_input_of :: proc(l: ^Lane, player: knet.Player_Id, $T: typeid) -> (input: T, drives: bool) {
@@ -1387,7 +1386,7 @@ lane_now :: proc(l: ^Lane) -> u64 {
     return l.step_tick
 }
 
-// Accessors for GENERATED thunk routing (games rarely need them): the sim
+// Accessors for generated thunk routing (games rarely need them): the sim
 // hookup's user pointer (the game — `<tick>_then`/`<tick>_fx` receive it
 // typed), whether this peer is the authority, and who this peer is.
 lane_game :: proc(l: ^Lane) -> rawptr {
@@ -1402,11 +1401,11 @@ lane_me :: proc(l: ^Lane) -> knet.Player_Id {
     return l.ses.me
 }
 
-// lane_lead — the client's WORKING LEAD in ticks: how far its predicted head
+// lane_lead — the client's working lead in ticks: how far its predicted head
 // runs ahead of the server's newest input ack. The headroom the whole model
 // rests on (inputs for tick T must land just before the server sims T); a
 // healthy lead hovers near Lane_Config.margin, a starved one dips toward zero
-// under a spike. Zero on the host (it IS the server) and before the first
+// under a spike. Zero on the host (it is the server) and before the first
 // batch anchors the client. A netgraph datum — see kit/hud/netgraph.
 lane_lead :: proc(l: ^Lane) -> int {
     if l.world != nil {
@@ -1476,10 +1475,10 @@ lane_net_stats :: proc(l: ^Lane) -> Lane_Net_Stats {
     return stats
 }
 
-// lane_live — is this the LIVE pass, whose side effects should fire ONCE
+// lane_live — is this the live pass, whose side effects should fire once
 // (prints, sounds, particles), as opposed to a resim replay of history? The
 // gate every game hand-wrote as `!lane.resimming` inside tick and step
-// bodies. Entity-tick facts get it FREE through their `_fx` hooks (the
+// bodies. Entity-tick facts get it automatically through their `_fx` hooks (the
 // generated thunk holds this gate); inline presentation in a tick body or a
 // world pass (@(gd_step)) reads it here — never the raw field.
 lane_live :: proc(l: ^Lane) -> bool {
@@ -1519,10 +1518,10 @@ lane_frame :: proc(l: ^Lane, dt: f64) -> int {
 run_tick :: proc(l: ^Lane, t: u64) {
     l.step_tick = t
 
-    // Index-based, re-fetching each iteration: a tick's _fx/_then may SPAWN a
+    // Index-based, re-fetching each iteration: a tick's _fx/_then may spawn a
     // projectile (lane_spawn_predicted / lane_track_set), which appends to
-    // l.tracked and can REALLOCATE it — a `for &tr` pointer would dangle. A
-    // freshly appended entity is born THIS tick, so the born gate below skips it.
+    // l.tracked and can reallocate it — a `for &tr` pointer would dangle. A
+    // freshly appended entity is born this tick, so the born gate below skips it.
     for i := 0; i < len(l.tracked); i += 1 {
         tr := &l.tracked[i]
 
@@ -1532,7 +1531,7 @@ run_tick :: proc(l: ^Lane, t: u64) {
 
         if tr.born != 0 && t <= tr.born {
             // Not born yet, or the spawn tick itself (which holds the unticked
-            // spawn state — a predicted spawn is created AFTER the thunk pass, in
+            // spawn state — a predicted spawn is created after the thunk pass, in
             // run_cmds). During a resim that crosses the spawn, reseed from the
             // ledger so flight restarts from the spawn state, not the stale head
             // a failed rewind left behind.
@@ -1554,8 +1553,8 @@ run_tick :: proc(l: ^Lane, t: u64) {
         tr.tick(tr.entity, in_ptr, l, tr.owner)
     }
 
-    // Tick-scheduled verbs: after entity thunks, before the world pass —
-    // ticks integrate, verbs mutate the settled state, the world pass
+    // Tick-scheduled commands: after entity thunks, before the world pass —
+    // ticks integrate, commands mutate the settled state, the world pass
     // adjudicates (command.odin).
     run_cmds(l, t)
 
@@ -1631,10 +1630,10 @@ host_frame :: proc(l: ^Lane, dt: f64) -> int {
         sample_inputs(l, t)
 
         for _, p in l.peers {
-            // One packet feeds every class, so the riders USUALLY agree — but
+            // One packet feeds every class, so the riders usually agree, but
             // a held gap on one class retains its stale rider while another
-            // advances, and "last wins" in map order let iteration order pick
-            // this seat's rewind depth. Take the newest deterministically:
+            // advances, and taking the last one in map order would let iteration
+            // order pick this seat's rewind depth. Take the newest deterministically:
             // the tag is (ack<<8)|off, so the plain max is the freshest ack.
             best := u64(0)
 
@@ -1644,7 +1643,7 @@ host_frame :: proc(l: ^Lane, dt: f64) -> int {
             }
 
             // Held buffers retain their old tag. A fresh input whose ack failed
-            // validation deliberately carries zero and must CLEAR the old evidence.
+            // validation deliberately carries zero and must clear the old evidence.
             p.tag = best
         }
 
@@ -1659,8 +1658,8 @@ host_frame :: proc(l: ^Lane, dt: f64) -> int {
     return n
 }
 
-// One batch per connected client, each against ITS acked baseline, carrying
-// ITS input ack. The host player itself never gets one (no transport
+// One batch per connected client, each against its own acked baseline, carrying
+// its own input ack. The host player itself never gets one (no transport
 // loopback, and it holds the truth already).
 @(private = "file")
 snap_broadcast :: proc(l: ^Lane, tick: u64) {
@@ -1746,7 +1745,7 @@ snap_broadcast :: proc(l: ^Lane, tick: u64) {
     }
 }
 
-// The input ack a batch ships is the MIN newest across the player's class
+// The input ack a batch ships is the minimum of the newest acks across the player's class
 // buffers — the client leads enough for its most-starved input and trims every
 // ring by this conservative floor. 0 until the player has sent anything.
 @(private = "file")
@@ -1764,7 +1763,7 @@ peer_input_ack :: proc(p: ^Lane_Peer) -> u64 {
     return any ? m : 0
 }
 
-// The predict-world rider: every player's input AS THE SERVER SIMULATED IT
+// The predict-world rider: every player's input as the server simulated it
 // this tick (its own from the rings, each peer's from the hold-last buffers),
 // appended after the batch rows — [count u8] count × [player u64][class u16]
 // [bytes]. One row per (player, class): a player driving two kinds echoes both.
@@ -1826,9 +1825,9 @@ client_frame :: proc(l: ^Lane, dt: f64) -> int {
     n := sim_ticker_advance(&l.ticker, dt)
 
     if n > 0 {
-        // Fields may hold last frame's PRESENTED values (sim + decaying
+        // Fields may hold last frame's presented values (sim + decaying
         // error) — the ledger is the sim truth, so re-seed from it before
-        // ticking. This one restore is what lets presentation vandalize the
+        // ticking. This one restore is what lets presentation overwrite the
         // fields freely between frames.
         head := l.ticker.tick - u64(n)
 
@@ -1853,17 +1852,17 @@ client_frame :: proc(l: ^Lane, dt: f64) -> int {
     }
 
     if n > 0 && plays {
-        // Ack FIRST: the receiver tags every input in this packet with it —
+        // Ack first: the receiver tags every input in this packet with it —
         // the snap ack is the sender's world view, and binding them is what
-        // lets a rewound query judge the view each input was AIMED with. The
-        // render offset beside it says WHERE INSIDE that view the watch clock
+        // lets a rewound query judge the view each input was aimed with. The
+        // render offset beside it says where inside that view the watch clock
         // was drawing (fractional ticks behind the ack, 1/8-tick fixed point):
         // a bounded claim — the server accepts only a recent ack it actually
         // issued, then clamps the offset and final rewind — that lets the rewind
-        // BLEND the same bracket the shooter's
+        // blend the same bracket the shooter's
         // screen blended, instead of quantizing to a tick.
         //
-        // Then one window PER CLASS this seat plays — a class count, then each
+        // Then one window per class this seat plays — a class count, then each
         // class's id and its redundant input window. A single-input game writes
         // count 1; a player driving two kinds writes both. Every ring trims by
         // the same min ack (l.input_ack), the conservative floor.
@@ -1900,9 +1899,9 @@ client_frame :: proc(l: ^Lane, dt: f64) -> int {
     return n
 }
 
-// How far behind the acked batch this screen is DRAWING watched entities, in
+// How far behind the acked batch this screen is drawing watched entities, in
 // 1/8-tick units. Falls back to the watch target when the clock hasn't run
-// (a game that never presents keeps the old single-tick behavior).
+// (a game that never presents uses a single-tick offset).
 @(private = "file")
 render_off8 :: proc(l: ^Lane) -> u8 {
     off := f64(l.watch_delay)
@@ -1913,7 +1912,7 @@ render_off8 :: proc(l: ^Lane) -> u8 {
 
     if off > 31.5 {
         // The wire ceiling (u8 in 1/8 ticks): a screen running further behind
-        // than this REPORTS the ceiling, so the authority's lag comp rewinds
+        // than this reports the ceiling, so the authority's lag comp rewinds
         // less than the shooter's true delay and shots judge shallow. Counted
         // — a moving tally is a stall/overload symptom, not a tuning knob.
         l.stat_render_sat += 1
@@ -1990,18 +1989,16 @@ client_ingest :: proc(l: ^Lane) {
         return
     }
 
-    ack_advanced := input_ack > l.input_ack // the server is still HEARING us
+    ack_advanced := input_ack > l.input_ack // the server is still receiving our inputs
     l.input_ack = input_ack
 
     if !l.anchored {
-        // First contact: adopt the truth outright and start predicting AHEAD
-        // of it — the transit the input must cover (rtt/2 + jitter allowance,
+        // First contact: adopt the truth outright and start predicting ahead
+        // of it by the transit the input must cover (rtt/2 + jitter allowance,
         // from the session's clock sync) plus `margin` ticks of server-side
-        // headroom. The old anchor used margin alone, so a distant client's
-        // first seconds ran short and the controller grew the lead one nudge
-        // at a time — inputs arriving late exactly while first impressions
-        // form. A cold clock (no pong yet) reads rtt 0 and the margin stands;
-        // the controller trims whatever the seed overshoots.
+        // headroom, so a distant client does not start short of lead. A cold
+        // clock (no pong yet) reads rtt 0 and the margin stands; the controller
+        // trims whatever the seed overshoots.
         for tr in truths {
             apply_truth(l, tr)
 
@@ -2021,15 +2018,15 @@ client_ingest :: proc(l: ^Lane) {
         return
     }
 
-    // Pre-bracket (fewer than two applied batches) OR a game that has never
+    // Pre-bracket (fewer than two applied batches) or a game that has never
     // called lane_present: ingest paints watched truth directly. The latch
-    // keeps the render_off8 promise honest — before it, a hand-driven client
-    // that skipped lane_present froze every watched entity at the second
-    // batch forever, because nobody else would ever paint them again.
+    // keeps the render_off8 value accurate, and stops a hand-driven client
+    // that skips lane_present from freezing every watched entity at the second
+    // batch, because nothing else would paint them again.
     watched_fallback := l.rx.applied_count < 2 || !l.presented
     l.stat_reconciles += 1
-    // What the screen last showed, per predicted entity — the continuity a
-    // correction must glide from. Fields hold last present's visual (or the
+    // What the screen last showed, per predicted entity — the starting point a
+    // correction must be smoothed from. Fields hold last present's visual (or the
     // sim state if the game never presents; either way, what was drawn).
     shown := make([][]u8, len(l.entries), context.temp_allocator)
 
@@ -2072,8 +2069,8 @@ client_ingest :: proc(l: ^Lane) {
         }
     }
 
-    // Watched fields belong to the PRESENTER once a bracket exists: between
-    // ingest and lane_present they must keep holding last frame's DELAYED
+    // Watched fields belong to lane_present once a bracket exists: between
+    // ingest and lane_present they must keep holding last frame's delayed
     // view — that is what the player's screen shows, what their aim samples
     // mean, and what the server's rewound judgment reconstructs. Painting
     // fresh truth here would let a sample read a future nobody rendered.
@@ -2087,10 +2084,10 @@ client_ingest :: proc(l: ^Lane) {
     }
 
     // input_ack − tick = how far our inputs ran ahead of the server's sim
-    // when this batch left: the observed lead. Small errors BEND the clock;
-    // a hole too deep to bend out of inside a second — the fresh anchor
+    // when this batch left: the observed lead. Small errors bend the clock;
+    // a deficit too deep to bend out of inside a second — the fresh anchor
     // under real transit (the batch we anchored to was already a transit
-    // old), or a long stall — JUMPS the head instead. Skipped ticks are
+    // old), or a long stall — makes the head jump instead. Skipped ticks are
     // never simulated or ledgered: the server holds-last through the gap
     // and the next reconcile seeds the new timeline. Until the first input
     // ack exists there is nothing to measure, so the probe runs the head at
@@ -2113,8 +2110,8 @@ client_ingest :: proc(l: ^Lane) {
     // the neutral input once its hold runs out (INPUT_HOLD_SECONDS).
     //
     // A frozen ack is a different case: an upstream blackout, not a lead
-    // deficit — and jumping on it would run away forward; there the bend's
-    // saturation is the honest response and redundancy does the healing.
+    // deficit — and jumping on it would run away forward; there the bend
+    // saturating is the right response and the input redundancy recovers.
     observed := f64(i64(input_ack) - i64(tick))
     err := f64(l.margin) - observed
 
@@ -2127,17 +2124,17 @@ client_ingest :: proc(l: ^Lane) {
         lead_control(&l.ticker, 0)
     } else if err > LEAD_DEEP_TICKS && ack_advanced {
         if input_ack > l.lead_moved {
-            l.ticker.tick += u64(err) // deep DEFICIT: jump the head, the gap holds last
+            l.ticker.tick += u64(err) // deep deficit: jump the head, the gap holds last
             l.lead_moved = l.ticker.tick
-            cmd_skip_to(l, l.ticker.tick) // verbs scheduled in the gap run after it
+            cmd_skip_to(l, l.ticker.tick) // commands scheduled in the gap run after it
         }
 
         lead_control(&l.ticker, 0) // a measurement from before the last move waits for a newer one
     } else if err < -LEAD_DEEP_TICKS && ack_advanced {
-        // Deep SURPLUS: we are needlessly far ahead and every tick of it is
+        // Deep surplus: we are needlessly far ahead and every tick of it is
         // input latency the player pays for nothing. This cannot jump — the
         // head only moves forward (tick.odin's LEAD_DEEP_TICKS says why) — so
-        // it bends HARD instead, and hands back to the fine bend at the same
+        // it bends hard instead, and hands back to the fine bend at the same
         // threshold its mirror does. Gated on ack_advanced for the same reason
         // the deficit rung is: a frozen ack drives `observed` down, never up,
         // so a surplus measured against a dead upstream is not a surplus.
@@ -2150,7 +2147,7 @@ client_ingest :: proc(l: ^Lane) {
 @(private = "file")
 client_resim :: proc(user: rawptr, tick: u64) {
     l := cast(^Lane)user
-    run_tick(l, tick) // the SAME tick path as the live frame — no sampling, no sends
+    run_tick(l, tick) // the same tick path as the live frame — no sampling, no sends
 }
 
 @(private = "file")
@@ -2175,7 +2172,7 @@ find_lane_entry :: proc(l: ^Lane, id: knet.Net_Id) -> ^Entry {
 }
 
 // ---------------------------------------------------------------------------
-// Lag compensation: judge a shot where the SHOOTER saw the target.
+// Lag compensation: judge a shot where the shooter saw the target.
 //
 // The rewind tick is bounded, never trusted outright: the authority first
 // proves the ack names a batch it issued in this seat lifetime, then binds that
@@ -2190,7 +2187,7 @@ REWIND_JITTER_MULT :: 2.0
 // Maximum credible age of an issued snapshot acknowledgement when the input
 // carrying it is finally executed. A healthy input may legitimately arrive one
 // round trip after the snapshot, wait in the authority's input margin, and name
-// the preceding snapshot cadence. Anything older is still safe as a DELTA
+// the preceding snapshot cadence. Anything older is still safe as a delta
 // baseline (peer_snap_ack_valid owns that question), but it is not evidence that
 // earns an older hit-test world.
 @(private = "file")
@@ -2238,8 +2235,8 @@ lane_rewind_envelope :: proc(l: ^Lane, shooter: knet.Player_Id) -> int {
 
 // The view a rewound query for `shooter` reconstructs (host, inside a step):
 // the bracketing lower tick and the blend fraction toward the next — the
-// SAME pair-and-alpha shape their watch clock drew with. Sources, in trust
-// order: the validated issued ack bound to the INPUT BEING EXECUTED (it rode the
+// same pair-and-alpha shape their watch clock drew with. Sources, in trust
+// order: the validated issued ack bound to the input being executed (it rode the
 // trigger's packet; the shooter's latest ack is a whole lead-plus-transit
 // fresher and describes a world they never saw), minus the render offset
 // that rode beside it (a claim, clamped inside the issued/ring horizon).
@@ -2248,7 +2245,7 @@ lane_rewind_view :: proc(l: ^Lane, shooter: knet.Player_Id) -> (lo: u64, alpha: 
     t := l.step_tick
 
     if shooter == l.ses.me {
-        return t, 0 // the host's own screen IS the live world
+        return t, 0 // the host's own screen is the live world
     }
 
     tag := u64(0)
@@ -2274,8 +2271,8 @@ lane_rewind_view :: proc(l: ^Lane, shooter: knet.Player_Id) -> (lo: u64, alpha: 
 
     clamped := false
     claimed_off := f64(tag & 0xFF) / 8
-    // The target is watch_delay, but its correction breathes around batches.
-    // One server-known cadence admits that honest interpolation phase without
+    // The target is watch_delay, but its correction varies from batch to batch.
+    // One server-known cadence admits that interpolation phase without
     // turning a client-reported stall into deeper hit-test credit.
     render_cap := min(l.watch_delay + l.snap_every, 31)
     off := min(claimed_off, f64(render_cap))
@@ -2328,7 +2325,7 @@ Wound :: struct {
 }
 
 // Run `query` against the world as `shooter` rendered it: every tracked
-// entity EXCEPT the shooter's own is wound back to lane_rewind_tick for the
+// entity except the shooter's own is wound back to lane_rewind_tick for the
 // duration, then the live state returns — snapshots via the truth ledger,
 // the exact same bytes the shooter's screen was drawn from. Entities whose
 // ledger no longer holds the tick stay live (a fresh spawn the shooter
@@ -2353,7 +2350,7 @@ lane_rewound :: proc(l: ^Lane, shooter: knet.Player_Id, user: rawptr, query: Rew
 // write the hit test right here, then put the world back —
 //
 //	judged := ksim.lane_rewound_begin(&g.lane, by)
-//	for id, gun in g.gunners { ... }  // every OTHER entity stands where the
+//	for id, gun in g.gunners { ... }  // every other entity stands where the
 //	                                  // shooter saw it; their own stay live
 //	ksim.lane_rewound_end(&g.lane)
 //
@@ -2378,10 +2375,10 @@ lane_rewound_begin :: proc(l: ^Lane, shooter: knet.Player_Id) -> u64 {
         return l.step_tick
     }
 
-    // Wind every target back to the BLENDED pose the shooter's screen drew —
+    // Wind every target back to the blended pose the shooter's screen drew —
     // the same bracket pair and fraction their watch clock used, from the
-    // truth ledger (single-tick rewind quantized against the interpolation
-    // and cost near-tangent shots; a duel test measured it).
+    // truth ledger (a single-tick rewind would quantize against the
+    // interpolation and miss near-tangent shots).
     for &tr in l.tracked {
         if tr.owner == shooter || tr.hist == nil {
             continue
@@ -2430,11 +2427,11 @@ lane_rewound_end :: proc(l: ^Lane) {
 // Ingest lands watched truth as it arrives — correct, but stepping at the
 // snap rate. lane_present renders them on a delayed tick timeline instead:
 // a watch clock trails the newest applied batch by watch_delay ticks (so a
-// bracketing PAIR of batches almost always exists), advances with frame
+// bracketing pair of batches almost always exists), advances with frame
 // time, and gets pulled gently toward its target — jitter becomes a slowly
-// breathing delay, not a stutter. Blending honors Lerp_Kind per field
-// (predict_blend); past the newest batch it clamps and HOLDS, never
-// extrapolates. Call once per frame AFTER lane_frame, client-side (host and
+// changing delay, not a stutter. Blending honors Lerp_Kind per field
+// (predict_blend); past the newest batch it clamps and holds, never
+// extrapolates. Call once per frame after lane_frame, client-side (host and
 // unanchored clients no-op). Predicted (own) entities are untouched — their
 // freshness is the whole point of prediction.
 
@@ -2463,11 +2460,12 @@ lane_present :: proc(l: ^Lane, dt: f64) {
     if abs(drift) > f64(2 * l.watch_delay) {
         l.watch_clock = target // a real discontinuity (stall, rejoin): cut
     } else {
-        l.watch_clock += drift * 0.1 // breathe toward the target
+        l.watch_clock += drift * 0.1 // ease toward the target
     }
 
-    // The OWN avatar: sim truth plus the decaying reconcile error — authority
-    // snapped at ingest, the eye glides here. Restoring from the ledger first
+    // The local player's own avatar: sim truth plus the decaying reconcile error;
+    // the authority's state was applied at ingest and the displayed pose is
+    // smoothed here. Restoring from the ledger first
     // makes a double present harmless (idempotent per frame).
     if l.smooth_halflife > 0 {
         for &tr in l.tracked {
@@ -2479,7 +2477,7 @@ lane_present :: proc(l: ^Lane, dt: f64) {
                 continue
             }
 
-            // Per-field half-life: each field decays at its own glide (or the
+            // Per-field half-life: each field decays at its own rate (or the
             // lane default). The gate above stays a lane-level fast out.
             predict_error_decay(tr.err, tr.desc, dt, l.smooth_halflife)
             predict_error_apply(tr.entity, tr.desc, tr.err)
@@ -2499,8 +2497,8 @@ lane_present :: proc(l: ^Lane, dt: f64) {
         }
 
         if tr.contested {
-            // PREDICT-WORLD (echo mode): one timeline — every contested
-            // entity presents its predicted pose (glide included), because
+            // Predict-world (echo mode): one timeline — every contested
+            // entity presents its predicted pose (smoothing included), because
             // every avatar that could touch it is predicted too. The claim
             // handoff exists only for mixed timelines.
             if l.echo_on {
@@ -2508,8 +2506,8 @@ lane_present :: proc(l: ^Lane, dt: f64) {
             }
 
             // The claim-weighted timeline. Fully mine: the predicted pose
-            // (already in the fields, glide included) stands — your dribble
-            // answers your feet. Unclaimed: the watched view, so a REMOTE
+            // (already in the fields, smoothing included) stands, so the local
+            // player's contact responds immediately. Unclaimed: the watched view, so a remote
             // touch moves the ball beside the remote avatar that made it
             // instead of a whole lead early (the mixed-timelines artifact).
             // Between: blend, easing ~a quarter second back to watched.
@@ -2526,8 +2524,8 @@ lane_present :: proc(l: ^Lane, dt: f64) {
             continue
         }
 
-        // Reveal on cue: the tick the delayed clock reaches this entity's first
-        // ledgered pose is the tick it should APPEAR — a remote muzzle's shot
+        // Reveal at the right tick: the tick the delayed clock reaches this entity's first
+        // ledgered pose is the tick it should appear — a remote muzzle's shot
         // emerges as the delayed barrel fires it, not a render delay early. The
         // boot created the node hidden; this uncovers it, exactly once.
         if !e.revealed && e.first != 0 && l.watch_clock >= f64(e.first) {
@@ -2538,10 +2536,10 @@ lane_present :: proc(l: ^Lane, dt: f64) {
             }
         }
 
-        // Clamp the bracket UP to the entity's first ledgered tick. A fresh
+        // Clamp the bracket up to the entity's first ledgered tick. A fresh
         // watched spawn (a projectile that just left a remote muzzle) has no
         // truth before `first`, and the delayed watch clock sits a `watch_delay`
-        // behind it — so hold it AT that first pose (the muzzle) until the clock
+        // behind it — so hold it at that first pose (the muzzle) until the clock
         // arrives, then let it fly. Without this it holds the node's stale value
         // (its scene default) and pops into place a watch_delay late, off the
         // barrel that fired it. Long-lived entities have `first` far in the past,
@@ -2584,8 +2582,8 @@ lane_present :: proc(l: ^Lane, dt: f64) {
         predict_blend(tr.entity, tr.desc, a, b, alpha)
     }
 
-    // Facts fire AFTER the blend, so a muzzle flash reads the same delayed
-    // pose the screen draws this frame — the flash lands ON the barrel.
+    // Facts fire after the blend, so a muzzle flash reads the same delayed
+    // pose the screen draws this frame — the flash lands on the barrel.
     fire_facts(l)
 }
 
@@ -2594,7 +2592,7 @@ lane_present :: proc(l: ^Lane, dt: f64) {
 // tick fx, a declared kind to the package fact table. An entity untracked
 // since filing (a despawn racing the render delay) drops its facts — the
 // rule that an edge must outlive its observers is the game's to honor (dwell the despawn,
-// sim.md). An ANCHORLESS fact (id 0) has nothing to outlive and always fires.
+// sim.md). An anchorless fact (id 0) has nothing to outlive and always fires.
 @(private = "file")
 fire_facts :: proc(l: ^Lane) {
     if l.watch_clock == 0 {
@@ -2610,7 +2608,7 @@ fire_facts :: proc(l: ^Lane) {
         }
 
         // Copy the handles out before calling game code: presentation may not
-        // track/untrack, but a dangling &tr across a call is not a bet.
+        // track/untrack, but a dangling &tr across a call is unsafe.
         fx: Fx_Thunk
         entity: rawptr
         anchored := f.id != knet.NET_ID_INVALID
@@ -2691,7 +2689,7 @@ lane_handle :: proc(user: rawptr, from: knet.Player_Id, from_peer: ksess.Peer_Id
             l.stat_ack_rejected += 1
         }
 
-        // One rider per input: the ack AND the render offset that traveled
+        // One rider per input: the ack and the render offset that traveled
         // with it, packed (ticks fit 56 bits by ~38 million years). An invalid
         // ack carries no rewind evidence; the input itself remains admissible.
         tag := ack_ok && acked != 0 ? (acked << 8) | u64(off8) : 0
@@ -2736,7 +2734,7 @@ lane_handle :: proc(user: rawptr, from: knet.Player_Id, from_peer: ksess.Peer_Id
         }
 
         // First pass: validate the complete multi-class packet and reject
-        // duplicate/unknown classes before ANY de-jitter buffer is mutated.
+        // duplicate/unknown classes before any de-jitter buffer is mutated.
         probe := r^
         seen := make([dynamic]u16, context.temp_allocator)
         ahead := false

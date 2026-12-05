@@ -15,25 +15,24 @@ package kit_sim
 //
 //   n := reconcile(entries, truths, T, head, game, resim_step)
 //
-// THE COMMON CASE COSTS A MEMCMP. Every truth row is compared against the
-// prediction ledgered AT that tick; all equal means the speculation was
-// right, the ledger simply absorbs the truth, and NOTHING replays — at
-// steady state a client resims zero ticks. On any mismatch the WHOLE
+// The common case costs one memcmp per row. Every truth row is compared against the
+// prediction ledgered at that tick; all equal means the speculation was
+// right, the ledger simply absorbs the truth, and nothing replays — at
+// steady state a client resims zero ticks. On any mismatch the whole
 // predicted set rewinds to T (the world steps together — one wrong entity
 // invalidates every later tick it could have touched) and the resim callback
 // replays T+1..head, feeding each tick its ledgered input back.
 //
-// Resim rules the callback must honor (the tick-proc contract, enforced by
-// discipline now and scriptgen later):
+// Resim rules the callback must honor (the tick-proc contract):
 //
 //   * a resim tick reads inputs from the ring (input_read), never the device;
 //   * tick procs touch predicted fields + ctx queries only — no clocks, no
 //     node state, no un-ledgered randomness (ksim RNG seeds by (tick, id));
-//   * presentation NEVER runs during resim — the sim state snaps, the render
-//     error smooths out over frames (predict_error + the glide in lane_present).
+//   * presentation never runs during resim — the sim state snaps, the render
+//     error smooths out over frames (predict_error + the smoothing in lane_present).
 //
 // Entities without a truth row in this batch (interest filtering, partial
-// snapshots) rewind to their OWN ledgered prediction at T — the replay must
+// snapshots) rewind to their own ledgered prediction at T — the replay must
 // start from a coherent world, not a mix of tick-T and tick-head state. An
 // entity whose ledger no longer holds T (spawned mid-window, ring lapped)
 // counts as mismatched when named by truth, and replays from live state when
@@ -41,14 +40,14 @@ package kit_sim
 
 import knet "godot:kit/net"
 
-// One predicted entity under reconcile. The session glue will derive these
-// from the registry; tests build them by hand. `hist` is the client's OWN
+// One predicted entity under reconcile. The lane builds these from its
+// tracked entities; tests build them by hand. `hist` is the client's own
 // prediction ledger for the entity (one History per predicted entity).
 Entry :: struct {
     id:     knet.Net_Id,
     entity: rawptr,
     hist:   ^History,
-    // The tick this entity was BORN (0 = existed from the start). A predicted
+    // The tick this entity was born (0 = existed from the start). A predicted
     // spawn (a projectile fired mid-window) has no state before `born`, so the
     // ledger, the rewind, and the resim must treat ticks < born as "not yet
     // existing" — otherwise a reconcile landing before the spawn (which happens
@@ -93,7 +92,7 @@ reconcile :: proc(
     user: rawptr,
     resim: Resim_Proc,
     mismatched: ^[dynamic]knet.Net_Id = nil,
-    eps: f32 = 0, // tolerant float compare (predict-world's anti-churn; 0 = exact)
+    eps: f32 = 0, // tolerant float compare (avoids constant resims in predict-world; 0 = exact)
 ) -> int {
     if auth_tick == 0 || len(truths) == 0 {
         return 0
@@ -151,7 +150,7 @@ reconcile :: proc(
     }
 
     // Pass 3: replay. The callback steps the same tick procs the live frame
-    // runs; the ledger re-notes each tick so the NEXT authoritative batch
+    // runs; the ledger re-notes each tick so the next authoritative batch
     // compares against this corrected timeline.
     resimmed := 0
 
@@ -186,7 +185,7 @@ find_truth :: proc(truths: []Truth, id: knet.Net_Id) -> ^Truth {
     return nil
 }
 
-// Complete whole-world correction. The physics mode never enters the legacy
+// Complete whole-world correction. The physics mode never enters the
 // field-equality shortcut or its missing-entity live-state fallback.
 lane_world_reconcile :: proc(l: ^Lane, checkpoint: ^World_Checkpoint, gate := World_Commit_Gate{}) -> World_Result {
     return world_reconcile(l, checkpoint, false, gate)

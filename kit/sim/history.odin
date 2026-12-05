@@ -10,14 +10,14 @@ package kit_sim
 // notes the whole predict set, descriptor-driven. Same ledger contract — each
 // slot stores the tick that wrote it, so an unwritten or lapped slot reads
 // ok=false instead of a sentinel; a caller finding no history decides what to
-// do BY CHOICE, never by accident. Three masters share it:
+// do by choice, not by accident. Three masters share it:
 //
 //   client   a ring of its own predicted states, compared against arriving
 //            authoritative ticks (reconcile.odin) — equal means skip resim
 //   server   a ring of authoritative truth, the lag-compensation ledger
 //            (rewind a hit test to what the shooter rendered) and the delta
 //            baseline store for snapshot compression (snapshot.odin)
-//   both     history is DERIVED state; it must never replicate.
+//   both     history is derived state; it must never replicate.
 
 import "core:mem"
 import knet "godot:kit/net"
@@ -60,10 +60,10 @@ History :: struct {
     has_slack:   bool, // any predicted field carries a per-field slack (cached at make —
     // keeps the exact-compare fast path a single memcmp, no field walk)
     using ring:  Tick_Ring, // the tick-indexed store (slot .size = predict_size(desc), cached);
-    // promoted so callers read hist.size / .slots as before
+    // promoted so callers read hist.size / .slots directly
 }
 
-// `slots` is the window in TICKS the ledger holds — size it from what reads
+// `slots` is the window in ticks the ledger holds — size it from what reads
 // it: a client ring must cover its maximum lead (input RTT worth of ticks), a
 // server lag-comp ring covers the rewind bound (~250ms of ticks).
 history_make :: proc(desc: ^knet.Entity_Desc, slots: int, allocator := context.allocator) -> History {
@@ -87,7 +87,7 @@ history_destroy :: proc(h: ^History) {
     tick_ring_destroy(&h.ring)
 }
 
-// Note the entity's live predict set as the state AT `tick` — the owner of
+// Note the entity's live predict set as the state at `tick` — the owner of
 // the truth (server) or of the prediction (client), once per simulated tick.
 history_note :: proc(h: ^History, tick: u64, entity: rawptr) {
     if h.write_guard != nil && !h.write_guard(h.guard_user) {
@@ -97,7 +97,7 @@ history_note :: proc(h: ^History, tick: u64, entity: rawptr) {
     predict_capture(tick_ring_dst(&h.ring, tick), entity, h.desc)
 }
 
-// Note an already-captured blob as the state AT `tick` — how arriving
+// Note an already-captured blob as the state at `tick` — how arriving
 // authoritative truth replaces a wrong prediction in the ledger, so later
 // rewinds and compares read truth, not the superseded guess.
 history_note_bytes :: proc(h: ^History, tick: u64, blob: []u8) {
@@ -108,13 +108,13 @@ history_note_bytes :: proc(h: ^History, tick: u64, blob: []u8) {
     tick_ring_note(&h.ring, tick, blob)
 }
 
-// The snapshot AT `tick`, if the ledger still holds it (a view into the ring —
-// valid until that slot is re-noted). ok=false per THE LEDGER CONTRACT (ring.odin).
+// The snapshot at `tick`, if the ledger still holds it (a view into the ring —
+// valid until that slot is re-noted). ok=false per the ledger contract (ring.odin).
 history_read :: proc(h: ^History, tick: u64) -> (blob: []u8, ok: bool) {
     return tick_ring_read(&h.ring, tick)
 }
 
-// Restore the entity's predict set to its state AT `tick`. false = the ledger
+// Restore the entity's predict set to its state at `tick`. false = the ledger
 // no longer holds that tick (nothing written; the caller chooses the fallback).
 history_restore :: proc(h: ^History, tick: u64, entity: rawptr) -> bool {
     blob, ok := history_read(h, tick)
@@ -140,9 +140,9 @@ history_matches :: proc(h: ^History, tick: u64, blob: []u8) -> bool {
     return mem.compare(stored, blob) == 0
 }
 
-// The TOLERANT compare: float fields (Lerp_Kind .F32/.F64 — scriptgen
+// The tolerant compare: float fields (Lerp_Kind .F32/.F64 — scriptgen
 // classifies predict fields' float-ness even without interp) match within
-// `eps` per component; everything else matches EXACTLY — a differing flag
+// `eps` per component; everything else matches exactly — a differing flag
 // byte is a real event, only continuous drift earns slack. This is what
 // keeps predict-world from resimming on every batch of held-input noise:
 // sub-epsilon drift rides until it accumulates past the line, then one
@@ -200,7 +200,7 @@ predict_within :: proc(a: []u8, b: []u8, desc: ^knet.Entity_Desc, eps: f32) -> b
 }
 
 // history_matches with the tolerant compare. The exact fast path (one memcmp,
-// no field walk) holds only when NOTHING wants slack — neither the lane
+// no field walk) holds only when nothing wants slack — neither the lane
 // default nor any per-field override; otherwise the per-field compare runs.
 history_within :: proc(h: ^History, tick: u64, blob: []u8, eps: f32) -> bool {
     if eps <= 0 && !h.has_slack {
@@ -217,7 +217,5 @@ history_within :: proc(h: ^History, tick: u64, blob: []u8, eps: f32) -> bool {
 }
 
 // Lag-compensation rewind lives in lane.odin (lane_rewound_begin/end): it
-// winds EVERY watched entity to the bracket pair and alpha the shooter's
-// screen actually drew — the single-tick per-entity begin/end pair that once
-// sat here predated the blend and survived only in tests, a stale rung a
-// game could mistake for the real mechanism.
+// winds every watched entity to the bracket pair and alpha the shooter's
+// screen actually drew.

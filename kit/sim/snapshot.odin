@@ -1,11 +1,11 @@
 package kit_sim
 
 // snapshot — the authority's wire: tick-stamped predict-set batches, delta-
-// compressed against the last state the client CONFIRMED holding.
+// compressed against the last state the client confirmed holding.
 //
-// Despite the name, most of what follows is the sim lane's ack-baselined DELTA
+// Despite the name, most of what follows is the sim lane's ack-baselined delta
 // codec (mask + dirty fields, diffed against an acked baseline); the full-row
-// SNAPSHOT is only the fallback case — the row a client gets when no baseline
+// snapshot is only the fallback case — the row a client gets when no baseline
 // is shared yet (a fresh spawn, a lapped ledger). "snapshot" names the batch's
 // job, not the shape most rows take.
 //
@@ -14,30 +14,30 @@ package kit_sim
 //   client → server   [input window]           (input.odin)  [snap ack u64]
 //   server → client   [snap batch: tick, baseline, input ack, rows]
 //
-// THE BASELINE IS AN ACK, NOT A GUESS. The server deltas every entity against
+// The baseline is an ack, not an estimate. The server deltas every entity against
 // its ledgered truth at `baseline` — a tick the client explicitly acked, so
 // both sides hold byte-identical state for it. Unreliable, unordered, last-
 // value: a lost batch is superseded by the next one, a stale or duplicate
-// batch is dropped by tick. What keeps the scheme honest through loss,
+// batch is dropped by tick. What keeps the scheme correct through loss,
 // reordering, and late joins is one invariant:
 //
-//   A CLIENT ACKS A BATCH ONLY WHEN IT APPLIED EVERY ROW.
+//   A client acks a batch only when it applied every row.
 //
 // A row it had to skip (an entity whose spawn is still in flight on the
 // reliable lane, a malformed length) leaves the ack where it was; the server
 // keeps deltaing against the older confirmed tick — and for any entity whose
 // ledger no longer reaches that tick (freshly spawned, or the client stalled
-// past the ledger window) it falls back to a FULL row. Fulls decode with no
+// past the ledger window) it falls back to a full row. Fulls decode with no
 // baseline at all, so the client that finally learns the entity catches up on
 // the next batch and the ack advances again. Self-healing in both directions,
 // no keyframe request message, no retransmit.
 //
 // Rows ride length-prefixed like stream batches (an unknown id is skipped by
-// length, never abandons the batch). The lane composes them PER RECIPIENT:
+// length, never abandons the batch). The lane composes them per recipient:
 // owner first, then stalest/nearest interested entities within the byte budget.
 // An unchanged entity costs zero row bytes: both ends carry its acknowledged
 // value forward to this batch tick. AOI/budget omissions are different — the
-// server does not mark them represented, so a later re-entry is forced FULL.
+// server does not mark them represented, so a later re-entry is forced full.
 // Thus absence saves bytes without ever pretending the client holds a baseline
 // it did not receive.
 //
@@ -46,7 +46,7 @@ package kit_sim
 //     count × [net_id u32][flags u8][len u16][payload]
 //   full row payload:   the predict subset, wire-encoded, field order
 //   delta row payload:  [mask][dirty fields wire-encoded]  (mask bit i = i-th
-//                       PREDICTED field, ceil(n/8) bytes)
+//                       predicted field, ceil(n/8) bytes)
 //
 // input_ack rides the batch header because batches are already composed
 // per-client (the baseline is per-client) — the input ring's trim signal
@@ -70,7 +70,7 @@ Snap_Write_Stats :: struct {
     bytes:      int,
 }
 
-// Byte size of one predict-set snapshot ON THE WIRE (Wire_Kind encodings
+// Byte size of one predict-set snapshot on the wire (Wire_Kind encodings
 // applied) — what a full row's payload occupies. The stream_wire_size of
 // this lane.
 predict_wire_size :: proc(desc: ^knet.Entity_Desc) -> int {
@@ -82,7 +82,7 @@ predict_wire_size :: proc(desc: ^knet.Entity_Desc) -> int {
 // driver (a map[peer]u64 beside the input buffers); this proc just writes
 // one client's batch given the tick to ship and the tick that client acked.
 
-// Write one snapshot batch from the entries' TRUTH ledgers. `tick` must be
+// Write one snapshot batch from the entries' truth ledgers. `tick` must be
 // ledgered for every entry (the sim loop's contract: note_all, then snap) —
 // entities that predict nothing are skipped. `baseline` is the target
 // client's newest fully-applied tick (0 = nothing acked yet → all fulls).
@@ -95,7 +95,7 @@ snap_write :: proc(w: ^knet.Writer, entries: []Entry, tick: u64, baseline: u64, 
 // Per-recipient writer used by Lane. `budget` is the maximum snapshot body
 // size (header + rows; zero is unlimited). `sent` records the exact batch tick
 // in which each entity was represented for this peer. A delta is legal only
-// when that row was represented in the peer's ACKED baseline batch; otherwise
+// when that row was represented in the peer's acked baseline batch; otherwise
 // re-entry/deferred work is a full row. Unchanged rows advance `sent` without
 // bytes because the receiver carries its baseline bytes forward to `tick`.
 snap_write_recipient :: proc(
@@ -198,10 +198,10 @@ snap_write_recipient :: proc(
 }
 
 // ---------------------------------------------------------------------------
-// Client side: wire → RECEIVED ledger → Truths for the reconcile.
+// Client side: wire → received ledger → Truths for the reconcile.
 //
 // The received ledger is distinct from the prediction ledger on purpose:
-// deltas decode against what the server SENT (and the client acked), never
+// deltas decode against what the server sent (and the client acked), never
 // against what the client guessed — a mispredict must not corrupt the
 // decode baseline.
 
@@ -213,7 +213,7 @@ Rx_Entry :: struct {
     // it at this pose (the muzzle) until the delayed watch clock arrives,
     // instead of leaving the node at its stale/default value
     revealed: bool, // has the present_ready hook fired (the watch clock reached `first`) —
-    // the engine layer reveals the hidden node exactly once, on cue
+    // the engine layer reveals the hidden node exactly once, at that point
 }
 
 // How many recent batch ticks the receiver remembers for bracket lookups
@@ -226,7 +226,7 @@ Snap_Rx :: struct {
     entries:       [dynamic]Rx_Entry,
     slots:         int, // ledger depth for entities added later
     newest:        u64, // newest batch tick applied (stale/duplicate gate)
-    acked:         u64, // newest FULLY-applied batch tick — THE ack to send
+    acked:         u64, // newest fully applied batch tick — the ack to send
     // Ring of applied batch ticks, oldest first — batches apply in tick
     // order (stale ones drop), so this is sorted by construction.
     applied:       [SNAP_APPLIED_CAP]u64,
@@ -250,7 +250,7 @@ snap_rx_destroy :: proc(rx: ^Snap_Rx) {
 
 // Track an entity (at spawn, from the reliable lane). Rows for ids nobody
 // tracks are skipped by length — and stall the ack, which is the mechanism
-// that keeps the server's baselines honest while this call is in flight.
+// that keeps the server's baselines correct while this call is in flight.
 snap_rx_add :: proc(rx: ^Snap_Rx, id: knet.Net_Id, desc: ^knet.Entity_Desc, allocator := context.allocator) {
     assert(find_rx(rx, id) == nil, "snap_rx_add: id tracked twice")
     append(&rx.entries, Rx_Entry{id = id, hist = history_make(desc, rx.slots, allocator)})
@@ -829,7 +829,7 @@ lane_world_send_checkpoint :: proc(l: ^Lane, to: ksess.Peer_Id, mode: World_Tran
 
     n.sequence += 1
 
-    // This records a generated expected ID, NOT a void-send success receipt.
+    // This records a generated expected ID, not a confirmation that a void send succeeded.
     if bootstrap {
         world_protocol_expect_bootstrap(l, to, n.sequence)
     }

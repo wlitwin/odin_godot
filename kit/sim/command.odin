@@ -1,6 +1,6 @@
 package kit_sim
 
-// Discrete commands (verbs) on the sim lane: @(gd_command) on a ticking class.
+// Discrete commands on the sim lane: @(gd_command) on a ticking class.
 //
 // A command is everything an input bit is not: it carries arguments, it can be
 // rejected, and it fires once. Its effects may live in predicted fields, which
@@ -27,12 +27,12 @@ package kit_sim
 //     them, and the next reconcile rebuilds the predicted half. The server's
 //     verdict travels on the reliable channel.
 //
-// The rules, enforced on both ends: owner access is the default; a verb declaring
+// The rules, enforced on both ends: owner access is the default; a command declaring
 // `any_seat` accepts any playing seat, and `authority` never crosses ingress.
 // Prediction scope and command authority are separate questions: a contested
-// open verb speculates, while a watched open verb is still issuable but waits
+// open command speculates, while a watched open command is still issuable but waits
 // for authority state. Marking a class contested (which predict-world does to
-// every avatar) never silently opens its verbs to every seat.
+// every avatar) never silently opens its commands to every seat.
 // Bursts chain per entity (cmd_settle re-executes survivors in seq order);
 // the per-player pending cap is an untrusted-input bound, not a rule.
 
@@ -41,7 +41,7 @@ import "core:slice"
 import knet "godot:kit/net"
 import ksess "godot:kit/session"
 
-// Generated per verb: decode args, run the verb (and its `_apply` hook when
+// Generated per command: decode args, run the command (and its `_apply` hook when
 // declared), fire its `_then` on the authority at execution time. The typed
 // rejection reason keeps decode and gameplay failures distinct.
 Cmd_Exec :: proc(entity: rawptr, args: []u8, lane: ^Lane, by: knet.Player_Id) -> knet.Action_Reject_Reason
@@ -92,7 +92,7 @@ sim_cmd_execute :: proc(
 }
 
 // id → slot in the entity's command slice (-1 = unknown id: reject). Sets are
-// a handful of verbs — a scan beats any table.
+// a handful of commands — a scan beats any table.
 @(private)
 sim_cmd_find :: proc(cmds: []Sim_Cmd, id: Cmd_Id) -> int {
     for c, i in cmds {
@@ -109,7 +109,7 @@ sim_cmd_find :: proc(cmds: []Sim_Cmd, id: Cmd_Id) -> int {
 // Past that horizon the entry can no longer reconcile anyway.
 
 // The most scheduled-but-unexecuted commands the host will hold per player
-// — an untrusted-input cap, far above any honest burst.
+// — an untrusted-input cap, far above any legitimate burst.
 CMD_HOST_CAP :: 16
 
 // The internal state of an issued command, deliberately not knet's Action_Outcome.
@@ -134,11 +134,11 @@ Cmd_Out :: struct {
     tick:         u64, // local execution tick
     issued_clock: u64, // lane-frame clock; keeps timeout moving when sim ticks stall
     id:           knet.Net_Id,
-    cmd:          Cmd_Id, // the verb's stable wire id (Sim_Cmd.id — resolved by lookup, never a position)
+    cmd:          Cmd_Id, // the command's stable wire id (Sim_Cmd.id — resolved by lookup, never a position)
     args:         []u8, // owned
     executed:     bool,
     local_reason: knet.Action_Reject_Reason, // apply-mode resims gate on the typed local verdict
-    mask:         u64, // predict-subset ordinals the verb changed
+    mask:         u64, // predict-subset ordinals the command changed
     patch:        []u8, // their post-exec bytes, packed (owned)
     revert:       []u8, // delta-subset capture from before the exec (owned)
     verdict:      Cmd_Verdict,
@@ -153,13 +153,13 @@ Cmd_In :: struct {
     from: knet.Player_Id,
     seq:  Cmd_Seq,
     id:   knet.Net_Id,
-    cmd:  Cmd_Id, // the verb's stable wire id (Sim_Cmd.id)
+    cmd:  Cmd_Id, // the command's stable wire id (Sim_Cmd.id)
     args: []u8, // owned
 }
 
 // ---------------------------------------------------------------------------
 // The delta subset — replicated fields that are neither predicted nor
-// owner-streamed: what a speculative verb may write OUTSIDE the resim's
+// owner-streamed: what a speculative command may write outside the resim's
 // jurisdiction, and therefore what a rejection must put back.
 
 delta_lane_size :: proc(desc: ^knet.Entity_Desc) -> int {
@@ -177,9 +177,9 @@ delta_lane_restore :: proc(entity: rawptr, desc: ^knet.Entity_Desc, src: []u8) {
 // ---------------------------------------------------------------------------
 // The predicted-field patch: which predict-subset fields a live execution
 // changed (a bit per subset ordinal) and their post-exec bytes, packed in
-// subset order. Absolute values by design — replays write what the verb
+// subset order. Absolute values by design — replays write what the command
 // wrote; recommend absolute-style mutations (gear = BOOTS) over relative
-// ones for predicted fields a verb touches.
+// ones for predicted fields a command touches.
 
 // Diff the entity's live predict set against `pre` (its capture from before
 // the exec). Returns the mask and the packed changed bytes' length; `dst`
@@ -270,8 +270,8 @@ lane_command :: proc(l: ^Lane, id: knet.Net_Id, cmd: Cmd_Id, args: []u8) -> Lane
     }
 
     if l.ses.is_host {
-        // The authority's own verb: schedule at the next tick, no wire, no
-        // speculation — its execution IS the truth.
+        // The authority's own command: schedule at the next tick, no wire, no
+        // speculation — its execution is the truth.
         queued := make([]u8, len(args))
         copy(queued, args)
         append(&l.cmd_in, Cmd_In{tick = l.ticker.tick + 1, from = l.ses.me, id = id, cmd = cmd, args = queued})
@@ -298,7 +298,7 @@ lane_command :: proc(l: ^Lane, id: knet.Net_Id, cmd: Cmd_Id, args: []u8) -> Lane
     }
 
     if pending >= CMD_HOST_CAP {
-        return {reason = .Rate} // mirror the host's cap — an honest burst never queues this deep
+        return {reason = .Rate} // mirror the host's cap — a legitimate burst never queues this deep
     }
 
     if l.cmd_seq == Cmd_Seq(max(u32)) {
@@ -323,12 +323,12 @@ lane_command :: proc(l: ^Lane, id: knet.Net_Id, cmd: Cmd_Id, args: []u8) -> Lane
     )
     w := ksess.session_app_begin(l.ses, l.tag)
     knet.write_u8(w, SIM_CMD)
-    knet.write_u32(w, u32(l.cmd_seq)) // wire bytes unchanged: seq crosses as a plain u32
+    knet.write_u32(w, u32(l.cmd_seq)) // seq crosses as a plain u32
     knet.write_u64(w, l.ticker.tick + 1)
     knet.write_net_id(w, id)
-    knet.write_u16(w, u16(cmd)) // wire bytes unchanged: the id crosses as a plain u16
+    knet.write_u16(w, u16(cmd)) // the id crosses as a plain u16
     knet.write_bytes(w, args)
-    ksess.session_app_flush(l.ses, ksess.HOST_PEER) // reliable: verbs are one-shots
+    ksess.session_app_flush(l.ses, ksess.HOST_PEER) // reliable: commands are one-shots
     return {scheduled = true, seq = l.cmd_seq}
 }
 
@@ -362,12 +362,12 @@ cmd_refuse :: proc(
     ksess.session_action_executed(l.ses, .Scheduled, u32(seq), from, id, u16(cmd), reason)
 }
 
-// Access is checked on arrival AND at execution: a reliable command may sit
+// Access is checked on arrival and at execution: a reliable command may sit
 // queued while its issuer disconnects, becomes a spectator, or loses ownership.
 @(private)
 cmd_authorized :: proc(l: ^Lane, from: knet.Player_Id, tr: ^Tracked, slot: int) -> bool {
     if from == l.ses.me {
-        return true // an authority-authored verb is already inside the trust boundary
+        return true // an authority-authored command is already inside the trust boundary
     }
 
     p, seated := ksess.session_player(l.ses, from)
@@ -379,8 +379,8 @@ cmd_authorized :: proc(l: ^Lane, from: knet.Player_Id, tr: ^Tracked, slot: int) 
     return knet.action_access_allows(tr.cmds[slot].policy, from, tr.owner, false)
 }
 
-// Any tick-scheduled verb still in flight on this entity? The session's
-// write guard exempts such an entity: the verb's speculative delta-lane
+// Any tick-scheduled command still in flight on this entity? The session's
+// write guard exempts such an entity: the command's speculative delta-lane
 // writes are legal until the entry retires (cmd_retire then takes a new baseline).
 // kboot.boot_lane installs this as the session's guard exemption.
 lane_cmd_inflight :: proc(l: ^Lane, id: knet.Net_Id) -> bool {
@@ -494,7 +494,7 @@ cmd_handle_verdict :: proc(l: ^Lane, r: ^knet.Reader) {
 }
 
 // Inside run_tick, after entity thunks and before the world pass: ticks
-// integrate, verbs mutate the settled state, the world pass adjudicates.
+// integrate, commands mutate the settled state, the world pass adjudicates.
 @(private)
 run_cmds :: proc(l: ^Lane, t: u64) {
     if l.ses.is_host {
@@ -551,7 +551,7 @@ run_cmds :: proc(l: ^Lane, t: u64) {
         }
 
         if !l.resimming && !c.executed {
-            // The live pass: run the verb ONCE, bracketed by captures — the
+            // The live pass: run the command once, bracketed by captures — the
             // delta-lane revert for a rejection, the predicted-field patch
             // (or the apply hook) for every replay after this one.
             c.executed = true
@@ -622,18 +622,18 @@ cmd_forget_player :: proc(l: ^Lane, player: knet.Player_Id) {
 // One speculative execution, capture-bracketed. `re` re-executions (the
 // chain's replay after an earlier rejection) discard the predicted-field
 // writes — the resims rebuild those from the fresh patch/apply — but keep
-// the delta-lane ones: they ARE the re-applied speculation.
+// the delta-lane ones: they are the re-applied speculation.
 @(private = "file")
 cmd_exec_local :: proc(l: ^Lane, c: ^Cmd_Out, tr: ^Tracked, me: knet.Player_Id, re := false) {
-    // Capture stable handles up front: the verb may spawn a projectile
-    // (lane_spawn_predicted), which appends to l.tracked and can REALLOCATE it —
+    // Capture stable handles up front: the command may spawn a projectile
+    // (lane_spawn_predicted), which appends to l.tracked and can reallocate it —
     // `tr` would then dangle. The entity struct, its descriptor, the command
     // slice, and the History all live outside that array and stay put.
     entity, dsc, cmds, hist := tr.entity, tr.desc, tr.cmds, tr.hist
-    idx := sim_cmd_find(cmds, c.cmd) // the verb's slot, resolved from its stable id
+    idx := sim_cmd_find(cmds, c.cmd) // the command's slot, resolved from its stable id
 
     if idx < 0 {
-        c.local_reason = .Malformed // unknown verb id — same-build issue makes this unreachable
+        c.local_reason = .Malformed // unknown command id — same-build issue makes this unreachable
         return
     }
 
@@ -650,7 +650,7 @@ cmd_exec_local :: proc(l: ^Lane, c: ^Cmd_Out, tr: ^Tracked, me: knet.Player_Id, 
     c.mask = 0
     delete(c.patch)
     c.patch = nil
-    l.cmd_exec_seq = u32(c.seq) // a predicted spawn inside this verb tags itself with the seq (spawn keys are raw u32)
+    l.cmd_exec_seq = u32(c.seq) // a predicted spawn inside this command tags itself with the seq (spawn keys are raw u32)
     local_reason := sim_cmd_execute(&cmds[idx], entity, c.args, l, me)
     c.local_reason = local_reason
     l.cmd_exec_seq = 0
@@ -671,14 +671,14 @@ cmd_exec_local :: proc(l: ^Lane, c: ^Cmd_Out, tr: ^Tracked, me: knet.Player_Id, 
         // held; the effect lands through the next resim like everything else.
         predict_restore(entity, dsc, pre)
     }
-    // A locally-false verb wrote nothing (check-then-mutate is the verb
+    // A locally-false command wrote nothing (check-then-mutate is the command
     // contract) — the entry stays for the server's answer anyway: its state
     // may say yes, and the authoritative state will carry the effect.
 }
 
 // Client: the head jumped forward to `head` and never simulates the ticks it
-// skipped. A verb scheduled on one of them has not run here yet, so it moves
-// to the first tick that runs, the way the authority runs a verb that arrives
+// skipped. A command scheduled on one of them has not run here yet, so it moves
+// to the first tick that runs, the way the authority runs a command that arrives
 // after its tick at its next one. Its wire stamp stays as sent.
 @(private)
 cmd_skip_to :: proc(l: ^Lane, head: u64) {
@@ -692,7 +692,7 @@ cmd_skip_to :: proc(l: ^Lane, head: u64) {
 // Client, once per frame (outside the tick loop): land rejections and
 // timeouts. The predicted half is self-healing — a rejected entry simply
 // stops replaying and the next reconcile rebuilds predicted state from the
-// survivors — but the DELTA-lane revert stack must unwind in order: a later
+// survivors — but the delta-lane revert stack must unwind in order: a later
 // speculation's revert buffer captured the earlier one's writes, so a lone
 // restore would clobber it. On a rejection: restore reverts newest→rejected
 // for that entity, drop the rejected one, re-execute the survivors in seq
@@ -753,7 +753,7 @@ cmd_settle :: proc(l: ^Lane) {
             continue // untracked since issue: nothing to unwind into
         }
 
-        // Survivors: executed entries for the SAME entity issued after this
+        // Survivors: executed entries for the same entity issued after this
         // one (seq order == issue order == capture order).
         later := make([dynamic]^Cmd_Out, context.temp_allocator)
 
@@ -778,8 +778,8 @@ cmd_settle :: proc(l: ^Lane) {
         c.local_reason = .None
 
         for o in later {
-            // A survivor's re-exec may SPAWN (lane_spawn_predicted appends to
-            // l.tracked and can REALLOCATE it) — a ^Tracked held across the
+            // A survivor's re-exec may spawn (lane_spawn_predicted appends to
+            // l.tracked and can reallocate it) — a ^Tracked held across the
             // loop would dangle for the next survivor. Re-resolve each pass.
             tr = cmd_tracked(l, c.id)
 
@@ -798,14 +798,14 @@ cmd_settle :: proc(l: ^Lane) {
 // or before it are settled history — resims never revisit them. Accepted
 // effects live in truth now; a rejected entry retires only once cmd_settle
 // has landed its revert (executed drops to false there) — the reconcile
-// runs FIRST each frame, and freeing the revert before it runs would eat
+// runs first each frame, and freeing the revert before it runs would discard
 // the unwind.
 //
 // An entity's entries retire in issue order. While an earlier entry waits
 // for its verdict or its unwind, the entries after it stay: cmd_settle
-// re-runs them if that earlier verb is refused. The authority sends both
-// verdicts at the verbs' tick and often the batch covering that tick in
-// the same frame, so an accepted verb is regularly settled here before
+// re-runs them if that earlier command is refused. The authority sends both
+// verdicts at the commands' tick and often the batch covering that tick in
+// the same frame, so an accepted command is regularly settled here before
 // the refusal ahead of it has been unwound.
 @(private)
 cmd_retire :: proc(l: ^Lane, auth: u64) {

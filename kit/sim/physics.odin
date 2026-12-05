@@ -206,7 +206,7 @@ World_Input_Backup :: struct {
 World_Config :: struct {
     settle:                 Step_Proc, // after fixed native step, before authority-only pass
     additional_owned_bytes: u64, // nonduplicated game/proxy/runtime ownership for this Lane only
-    reservation_bytes:      u64, // measured upper allowance BEFORE open/capture
+    reservation_bytes:      u64, // measured upper allowance before open/capture
 }
 
 World_History :: struct {
@@ -270,7 +270,7 @@ lane_world_busy :: proc(l: ^Lane) -> bool {
     )
 }
 
-// Unsupported operations call this BEFORE touching tracks, commands or scenes.
+// Unsupported operations call this before touching tracks, commands or scenes.
 lane_world_refuse :: proc(l: ^Lane) -> bool {
     if world_cleanup_pending(l) {
         return true
@@ -485,7 +485,7 @@ world_fields_free :: proc(w: ^World_History) {
 }
 
 // Register every proxy's full pointer-free value type. Tracking, owner changes,
-// generated tick thunks and scheduled verbs stay unavailable while attached.
+// generated tick thunks and scheduled commands stay unavailable while attached.
 lane_world_attach :: proc(
     l: ^Lane,
     provider: World_Provider,
@@ -1899,7 +1899,7 @@ world_diagnostic_copy :: proc(
 }
 
 // Optional producer lifetime capability. It is C-shaped; no native/Godot import
-// enters this package. Core owns these hooks and provides an OUTERMOST origin
+// enters this package. Core owns these hooks and provides an outermost origin
 // call scope. A producer-local defer/leave is not a substitute for that scope.
 // Code residency is distinct from retained allocator/FX/user data ownership.
 World_Owner :: bg.Owner

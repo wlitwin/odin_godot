@@ -1,8 +1,8 @@
 package kit_sim
 
-// present — blending predict-set snapshots for the eye.
+// present — blending predict-set snapshots for display.
 //
-// This file is the blend/error MATH only — the per-frame PRESENTER that calls
+// This file is the blend/error math only — the per-frame presenter that calls
 // it lives in lane.odin as lane_present (the pump that picks the bracket pair,
 // the alpha, and the render clock). A reader looking for "the present code
 // path" wants lane_present; this file is the primitives it drives.
@@ -12,7 +12,7 @@ package kit_sim
 // snap rate. predict_blend is the smoothing primitive: interpolate two
 // ledger blobs into the entity's fields, honoring each field's Lerp_Kind
 // exactly like stream sampling does on the coop lane — .Interp fields blend,
-// everything else STEPS to the earlier sample (a discrete field must never
+// everything else steps to the earlier sample (a discrete field must never
 // show a value that never existed). The lane's watch clock (lane_present)
 // decides the pair and the alpha; this file only does the math.
 
@@ -22,20 +22,20 @@ import knet "godot:kit/net"
 // ---------------------------------------------------------------------------
 // Render-error smoothing — the reconcile's presentation half.
 //
-// When a reconcile corrects a predicted entity, the SIM fields snap (truth is
-// truth, and the ledger records it), but the drawn pose glides: the error —
+// When a reconcile corrects a predicted entity, the sim fields snap (truth is
+// truth, and the ledger records it), but the drawn pose is smoothed: the error —
 // what the screen showed minus what is now true — decays with a half-life,
 // applied on top of the sim state at present time. Errors are meaningful for
-// FLOAT .Interp fields only (a discrete field must never show a value that
+// float .Interp fields only (a discrete field must never show a value that
 // never existed); everything else presents the sim value as-is. The err blob
-// shares the predict-subset layout, so offsets line up for free.
+// shares the predict-subset layout, so the same offsets address both.
 
 // err = shown − truth, per float interp component. The cut is the teleport
 // threshold: an error any component of which exceeds it is a deliberate
-// discontinuity (a teleport, a kickoff) — zero the WHOLE error and let the snap
-// show; smoothing a cut looks worse than the cut (the puppet rule). `cut` is
+// discontinuity (a teleport, a kickoff) — zero the whole error and let the snap
+// show; smoothing a cut looks worse than the cut. `cut` is
 // the lane default; a field's own Field_Desc.cut (> 0) overrides it — but the
-// snap stays entity-coherent (any field past ITS cut snaps the whole pose).
+// snap stays entity-coherent (any field past its own cut snaps the whole pose).
 predict_error :: proc(err: []u8, shown: []u8, truth: []u8, desc: ^knet.Entity_Desc, cut: f32) {
     v := knet.subset_view(desc, .Predicted)
     over := false
@@ -62,7 +62,7 @@ predict_error :: proc(err: []u8, shown: []u8, truth: []u8, desc: ^knet.Entity_De
             }
         case .Angle:
             for i in 0 ..< f.size / 4 {
-                // The error is the SHORT arc — a glide across ±π must not
+                // The error is the short arc — a correction across ±π must not
                 // spin the long way any more than the blend does.
                 d := knet.angle_arc((^f32)(rawptr(&truth[off + i * 4]))^, (^f32)(rawptr(&shown[off + i * 4]))^)
                 (^f32)(rawptr(&err[off + i * 4]))^ = d
@@ -81,10 +81,10 @@ predict_error :: proc(err: []u8, shown: []u8, truth: []u8, desc: ^knet.Entity_De
                 }
             }
         case .Quat:
-            // A rotation's error is a ROTATION, not a componentwise difference:
+            // A rotation's error is a rotation, not a componentwise difference:
             // err = shown ⊗ conj(truth), the turn that carries truth to shown.
             // decay eases it toward identity, apply re-applies it — so the drawn
-            // orientation glides to each correction the way a position does. cut
+            // orientation follows each correction smoothly the way a position does. cut
             // (radians here) snaps past a big jump, as the scalar arms do.
             for i in 0 ..< f.size / 16 {
                 bo := off + i * 16
@@ -109,7 +109,7 @@ predict_error :: proc(err: []u8, shown: []u8, truth: []u8, desc: ^knet.Entity_De
 
 // One frame of exponential decay per field: err *= 0.5^(dt/half_life), where a
 // field's own glide half-life (Field_Desc.glide > 0) overrides `halflife`, the
-// lane default. Per-field k is why a slow-gliding avatar and a snappy ball can
+// lane default. Per-field k is why a slowly smoothed avatar and a snappy ball can
 // share one lane.
 predict_error_decay :: proc(err: []u8, desc: ^knet.Entity_Desc, dt: f64, halflife: f64) {
     v := knet.subset_view(desc, .Predicted)
@@ -172,7 +172,7 @@ predict_error_apply :: proc(entity: rawptr, desc: ^knet.Entity_Desc, err: []u8) 
         case .Angle:
             for i in 0 ..< f.size / 4 {
                 p := (^f32)(rawptr(base + uintptr(i * 4)))
-                // add the gliding error, then keep the shown value in (-π, π]
+                // add the decaying error, then keep the shown value in (-π, π]
                 p^ = knet.angle_arc(0, p^ + (^f32)(rawptr(&err[off + i * 4]))^)
             }
         case .F64:
@@ -253,7 +253,7 @@ predict_blend :: proc(entity: rawptr, desc: ^knet.Entity_Desc, a: []u8, b: []u8,
             }
         case .Quat:
             // The stream path's nlerp, verbatim — hemisphere flip and the
-            // antipode hold live in ONE place (knet), never a drifted twin.
+            // antipode hold live in one place (knet), never a diverging copy.
             knet.quat_nlerp(([^]f32)(dst), ([^]f32)(ap), ([^]f32)(bp), alpha)
         case .Custom:
             f.blend(dst, ap, bp, alpha)

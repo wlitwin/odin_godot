@@ -3,22 +3,22 @@ package kit_sim
 // input — the inputs-only-up pipeline: client ring, redundant packets, and
 // the server's per-player de-jitter buffer.
 //
-// The trust model of this lane: clients send INPUTS, never state. An input is
+// The trust model of this lane: clients send inputs, never state. An input is
 // a small fixed-size POD blob (the gd:"input" struct, once scriptgen lands;
 // hand-built until then), sampled once per predicted tick.
 //
-// THE LOSS STORY IS REDUNDANCY, NOT RETRANSMIT. Every packet carries the last
-// few unacked inputs (INPUT_REDUNDANCY, default 8), so at a 60 Hz send rate a
-// single input survives ~7 consecutive packet losses before it is genuinely
+// Loss is handled by redundancy, not retransmission. Every packet carries the
+// last few unacked inputs (INPUT_REDUNDANCY, default 8), so at a 60 Hz send
+// rate a single input survives about 7 consecutive packet losses before it is
 // gone — at which point the server's hold-last policy repeats the previous
-// input for the gap tick and FLAGS it, and the client's own prediction for
+// input for the gap tick and flags it, and the client's own prediction for
 // that tick reconciles like any other mispredict. No reliable channel, no
-// head-of-line blocking, nothing to wait for: the same last-value taste as
+// head-of-line blocking, nothing to wait for: the same last-value approach as
 // owner streams, applied to intent. The hold is brief (INPUT_HOLD_SECONDS):
 // a stream that stays silent past it drives the player with the neutral
 // input instead, so a stalled or refused stream never keeps a key pressed.
 //
-// De-jitter is a BUFFER DEPTH, not a delay line: the server consumes exactly
+// De-jitter is a buffer depth, not a delay line: the server consumes exactly
 // one input per player per tick (input_buffer_pop). The lead-control loop
 // closes over the batch header's input-ack echo — the client measures how
 // far its inputs ran ahead of the server's sim and bends its clock
@@ -160,8 +160,8 @@ input_enum_valid :: proc(value: $T) -> bool where intrinsics.type_is_enum(T) {
 
 // Raw fixed-size blob append/view — the packet layout carries the size once
 // in its header, so per-input length prefixes would be dead bytes. The view
-// read applies the Reader's sticky-error bounds rule by hand, the same move
-// registry_apply_streams makes for length-skipped stream payloads.
+// read applies the Reader's sticky-error bounds rule by hand, as
+// registry_apply_streams does for length-skipped stream payloads.
 @(private = "file")
 write_blob :: proc(w: ^knet.Writer, blob: []u8) {
     append(&w.buf, ..blob)
@@ -190,7 +190,7 @@ input_ring_destroy :: proc(r: ^Input_Ring) {
     tick_ring_destroy(&r.ring)
 }
 
-// Note the input SAMPLED FOR `tick`, right before predicting that tick — the
+// Note the input sampled for `tick`, right before predicting that tick — the
 // same bytes a reconcile replay will hand back for it. Ticks are noted in
 // order (the sim loop owns the counter); noting backwards is a caller bug.
 input_note :: proc(r: ^Input_Ring, tick: u64, input: rawptr) {
@@ -209,7 +209,7 @@ input_note :: proc(r: ^Input_Ring, tick: u64, input: rawptr) {
 }
 
 // The input noted for `tick` (a view — valid until that slot laps). ok=false
-// for never-noted or lapped — THE LEDGER CONTRACT (ring.odin).
+// for never-noted or lapped — the ledger contract (ring.odin).
 input_read :: proc(r: ^Input_Ring, tick: u64) -> (input: []u8, ok: bool) {
     return tick_ring_read(&r.ring, tick)
 }
@@ -222,7 +222,7 @@ input_read :: proc(r: ^Input_Ring, tick: u64) -> (input: []u8, ok: bool) {
 // everything at or before it is dead weight and drops out of the window, so
 // a healthy link ships ~1-2 inputs per packet and a lossy one automatically
 // widens toward `redundancy`. Returns the input count written. A 0-count
-// window STILL writes the header — the sim lane composes this with the snap
+// window still writes the header — the sim lane composes this with the snap
 // ack in one packet, and a conditionally-absent segment would desync every
 // read behind it.
 input_write :: proc(w: ^knet.Writer, r: ^Input_Ring, acked: u64, redundancy := INPUT_REDUNDANCY) -> int {
@@ -233,9 +233,9 @@ input_write :: proc(w: ^knet.Writer, r: ^Input_Ring, acked: u64, redundancy := I
     // Keep release builds safe too: a bad hand-written caller must never wrap
     // the u8 count or make a receiver do more work than its advertised cap.
     redundancy_limit := clamp(redundancy, 0, MAX_INPUT_REDUNDANCY)
-    // The window is the CONTIGUOUS run of noted ticks ending at head, walked
+    // The window is the contiguous run of noted ticks ending at head, walked
     // downward — never assumed. The ring legitimately has holes: a lead-
-    // controller JUMP skips ticks wholesale (they were never simulated), and
+    // controller jump skips ticks wholesale (they were never simulated), and
     // the wire format can only describe a gapless run.
     first := r.head + 1 // the empty window, self-describing
     count := 0
@@ -279,8 +279,8 @@ input_write :: proc(w: ^knet.Writer, r: ^Input_Ring, acked: u64, redundancy := I
 Input_Buffer :: struct {
     ring:        Tick_Ring, // the tick-indexed store (ring.odin)
     tags:        []u64, // per-tick rider, one per ring slot: the value `apply` was given for
-    // the packet that delivered the tick (the sim lane rides the snap ack
-    // here — it binds each input to the WORLD VIEW its sender aimed with)
+    // the packet that delivered the tick (the sim lane stores the snap ack
+    // here — it binds each input to the world view its sender aimed with)
     tag:         u64, // the last popped tick's rider, held-last across gaps like the input
     newest:      u64, // newest tick ever received, refused or not — the ack the client trims by
     popped:      u64, // last tick consumed (0 = none): older arrivals are stale
@@ -290,8 +290,8 @@ Input_Buffer :: struct {
     gap:         u64, // consecutive pops that found no input
     fresh_count: u64, // pops that found the exact tick
     held_count:  u64, // pops that found no input, held or neutral (the gap stat)
-    fresh:       bool, // did the LAST pop find its tick (the driver's freshness bit) —
-    // per-class now, so it rides the buffer instead of the peer
+    fresh:       bool, // did the last pop find its tick (the driver's freshness bit) —
+    // kept per class, so it lives in the buffer instead of the peer
 }
 
 // `hold_max` is how many consecutive missing ticks repeat the last input
@@ -353,7 +353,7 @@ input_window_header :: proc(r: ^knet.Reader, expected_size: int) -> Input_Window
         return h
     }
 
-    // Validate the WHOLE window before touching the ring: this catches u64
+    // Validate the whole window before touching the ring: this catches u64
     // tick wrap and truncation transactionally, so malformed input buffers
     // nothing rather than committing the prefix that happened to decode first.
     if h.count > 0 {
@@ -452,8 +452,8 @@ input_buffer_apply :: proc(
         }
 
         if t > b.newest {
-            // The ack tracks RECEIPT, stale or not: a client digging out of a
-            // lead deficit needs its late inputs acknowledged to MEASURE the
+            // The ack tracks arrival, stale or not: a client digging out of a
+            // lead deficit needs its late inputs acknowledged to measure the
             // hole (the lane's catch-up jump), and acked inputs leave the
             // redundant window either way.
             b.newest = t
@@ -472,7 +472,7 @@ input_buffer_apply :: proc(
         }
 
         if b.ring.tick[i] > t {
-            continue // slot holds a NEWER tick — never lap backwards
+            continue // slot holds a newer tick — never lap backwards
         }
 
         tick_ring_note(&b.ring, t, blob)

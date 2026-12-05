@@ -304,7 +304,7 @@ world_operation :: proc(
         prediction = u32(head - w.confirmed)
     }
 
-    // Scheduled verbs have unmanaged patches/delta effects today. Do not run
+    // Scheduled commands have unmanaged patches/delta effects today. Do not run
     // them and pretend those effects are part of this transaction.
     if len(l.cmd_in) != 0 || len(l.cmd_out) != 0 {
         return {.Unsupported, w.head, 0}
@@ -1858,7 +1858,7 @@ world_network_accept_packet :: proc(l: ^Lane, p: World_Net_Packet, validate_only
         return .Rejected
     }
 
-    // Decode and validate EVERY row into bounded operation-local storage before
+    // Decode and validate every row into bounded operation-local storage before
     // changing an accepted ledger or executing authored game code.
     rows: [WORLD_REPAIR_TICKS]World_Input_Row
     values: [WORLD_REPAIR_TICKS][WORLD_NETWORK_DRIVERS][MAX_INPUT_SIZE]u8
@@ -2788,7 +2788,7 @@ world_network_validate_input :: proc(l: ^Lane, ic: ^Input_Class, value: []u8) ->
 }
 
 // Read-only complete canonical diagnostics, available to confirmed clients and
-// committed authorities. This does NOT export a native recovery attachment and
+// committed authorities. This does not export a native recovery attachment and
 // does not send, open/step/restore a world, confirm state, or clear a resync.
 // Success atomically replaces out. Failure preserves out and all publication.
 lane_world_diagnostic_frame :: proc(
@@ -2925,7 +2925,7 @@ lane_world_diagnostic_frame :: proc(
     return .Ok
 }
 
-// Forward an ACTUAL disconnect event before subsequent timing status/frame use.
+// Forward an actual disconnect event before subsequent timing status/frame use.
 // Session client joined/roster state alone does not certify connectivity.
 lane_world_protocol_peer_disconnected :: proc(l: ^Lane, peer: ksess.Peer_Id) -> World_Error {
     if l == nil || l.world == nil || l.world.network == nil {
