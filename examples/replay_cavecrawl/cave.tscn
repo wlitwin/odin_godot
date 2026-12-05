@@ -370,3 +370,17 @@ text = "Remove and block rejoin"
 layout_mode = 2
 autowrap_mode = 3
 text = "The selected player cannot rejoin this party."
+
+[connection signal="text_submitted" from="Social/Chat/Input" to="." method="on_chat"]
+[connection signal="text_submitted" from="Lobby/Panel/Column/Name" to="." method="on_name_submit"]
+[connection signal="pressed" from="Lobby/Panel/Column/Buttons/Solo" to="." method="on_solo"]
+[connection signal="pressed" from="Lobby/Panel/Column/Buttons/Host" to="." method="on_host"]
+[connection signal="pressed" from="Lobby/Panel/Column/Buttons/Join" to="." method="on_join"]
+[connection signal="pressed" from="Lobby/Panel/Column/Buttons/Rejoin" to="." method="on_rejoin_party"]
+[connection signal="pressed" from="Lobby/Panel/Column/Buttons/CopyInvite" to="." method="on_copy_invite"]
+[connection signal="pressed" from="Lobby/Panel/Column/Buttons/Resume" to="." method="on_resume"]
+[connection signal="pressed" from="Lobby/Panel/Column/Buttons/Ready" to="." method="on_ready_button"]
+[connection signal="pressed" from="Lobby/Panel/Column/Buttons/Start" to="." method="on_start"]
+[connection signal="pressed" from="Lobby/Panel/Column/Buttons/Leave" to="." method="on_leave"]
+[connection signal="pressed" from="Lobby/Panel/Column/Buttons/Save" to="." method="on_save_button"]
+[connection signal="pressed" from="Lobby/Panel/Column/Moderation/Remove" to="." method="on_remove_player"]

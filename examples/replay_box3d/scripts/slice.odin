@@ -332,7 +332,7 @@ replay_box3d_ready :: proc(self: ^ReplayBox3d) {
         gd.node_add_to_group(node, group, false)
         gd.free_string_name(group)
         gd.add_child(self.owner, node)
-        gd.node3d_set_visible(cast(gd.Node3d)node, false)
+        gd.node3d_set_visible(node, false)
         self.meshes[index] = node
     }
 

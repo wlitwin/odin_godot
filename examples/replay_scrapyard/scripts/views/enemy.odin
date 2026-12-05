@@ -13,11 +13,11 @@ import d "godot:replay/definitions"
 ScrapEnemyView :: struct {
     owner: gd.Node2d,
     body: gd.Sprite2d `gd:"onready=Body"`,
-    appearance: ^gd.Resource `gd:"export,resource=ScrapEnemyStyle"`,
+    appearance: gd.Resource `gd:"export,resource=ScrapEnemyStyle"`,
     skin: ^ScrapEnemyStyle,
     charge: ^ScrapChargeView `gd:"onready=Charge"`,
     preview: bool `gd:"export"`,
-    preview_state: ^gd.Resource `gd:"export,resource=ScrapEnemyPreview"`,
+    preview_state: gd.Resource `gd:"export,resource=ScrapEnemyPreview"`,
     preview_value: display.Mob_View,
     preview_error: d.Report,
     preview_appearance: gd.Resource,
@@ -55,7 +55,7 @@ scrap_enemy_view_ready :: proc(self: ^ScrapEnemyView) {
     self.ready = self.body != nil && self.telegraph != nil && self.charge != nil
 
     if self.preview {
-        value, report := enemy_preview_value(cast(gd.Resource)self.preview_state)
+        value, report := enemy_preview_value(self.preview_state)
         self.preview_value = value
         self.preview_error = report
         self.ready = self.ready && report.error == .None && enemy_preview_capture_style(self)
@@ -137,7 +137,7 @@ enemy_view_present :: proc(self: ^ScrapEnemyView, value: display.Mob_View) {
     if self.kind != value.kind {
         self.kind, self.clock, self.row = value.kind, 0, 255
         gd.sprite2d_set_region_enabled(self.body, value.prop)
-        gd.sprite2d_set_texture(self.body, cast(gd.Texture2d)skin.texture)
+        gd.sprite2d_set_texture(self.body, skin.texture)
         gd.sprite2d_set_hframes(self.body, value.prop ? 1 : skin.columns)
         gd.sprite2d_set_vframes(self.body, value.prop ? 1 : 4)
 
@@ -250,7 +250,7 @@ scrap_enemy_view_preview_refresh :: proc(self: ^ScrapEnemyView) -> bool {
         return false
     }
 
-    value, report := enemy_preview_value(cast(gd.Resource)self.preview_state)
+    value, report := enemy_preview_value(self.preview_state)
     self.preview_error = report
 
     if report.error != .None || !enemy_preview_capture_style(self) {
@@ -316,7 +316,7 @@ enemy_preview_capture_style :: proc(self: ^ScrapEnemyView) -> bool {
         return false
     }
 
-    candidate := gd.resource_duplicate(cast(gd.Resource)self.appearance, false)
+    candidate := gd.resource_duplicate(self.appearance, false)
     style := rt.script_of(candidate, ScrapEnemyStyle)
 
     if !enemy_style_valid(style) {

@@ -81,11 +81,11 @@ func run():
   if not p("typing"):await finish(1,"Enter focus");return
   var seat:=p("seat");var before:=[p("x",seat),p("drone_x",seat),p("shots"),p("lobs"),p("gold",seat)]
   for code in [KEY_D,KEY_L,KEY_SPACE,KEY_B]:key(code,true)
-  Input.action_press("rq_fire");Input.action_press("rq_lob")
+  Input.action_press("fire");Input.action_press("lob")
   var tick:=p("tick")
   if not await until(func():return p("tick")>=tick+30):await finish(1,"live typing clock");return
   for code in [KEY_D,KEY_L,KEY_SPACE,KEY_B]:key(code,false)
-  Input.action_release("rq_fire");Input.action_release("rq_lob")
+  Input.action_release("fire");Input.action_release("lob")
   var after:=[p("x",seat),p("drone_x",seat),p("shots"),p("lobs"),p("gold",seat)]
   if before!=after or p("boots",seat)!=0 or p("dash",seat)!=0:await finish(1,"typing leaked gameplay");return
   var input:LineEdit=game.get_node("UI/Chat/Column/Input");input.text="draft"

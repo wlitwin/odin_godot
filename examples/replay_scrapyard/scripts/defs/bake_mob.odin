@@ -18,7 +18,7 @@ bake_mob :: proc(resource: gd.Resource, ctx: ^scenegd.Bake_Context, path: string
     id := scenegd.bake_integer(ctx, u8, source.id, 0, content.MAX_MOBS - 1, fmt.tprintf("%s.id", path))
     result := content.Mob {
         name = content.name(gd.gd_string_to_odin(source.name)),
-        boom_status = status_reference(ctx, cast(gd.Resource)source.boom_status, fmt.tprintf("%s.boom_status", path)),
+        boom_status = status_reference(ctx, source.boom_status, fmt.tprintf("%s.boom_status", path)),
     }
     scenegd.bake_fields(
         ctx,
@@ -38,7 +38,7 @@ bake_mob :: proc(resource: gd.Resource, ctx: ^scenegd.Bake_Context, path: string
     )
 
     if source.pulse != nil {
-        pulse := scenegd.bake_resource(ctx, cast(gd.Resource)source.pulse, PulseDef, fmt.tprintf("%s.pulse", path))
+        pulse := scenegd.bake_resource(ctx, source.pulse, PulseDef, fmt.tprintf("%s.pulse", path))
 
         if pulse == nil {
             return 0, {}

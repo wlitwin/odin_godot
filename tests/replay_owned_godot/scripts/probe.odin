@@ -36,7 +36,8 @@ owned_probe_ready :: proc(self: ^OwnedProbe) {
 
     node := scenegd.scene_instance(self.owner, "res://body.tscn")
 
-    if !scenegd.body2_attach(&self.body[0], cast(gd.Physics_Body2d)node, .Rigid) {
+    if body, is_body := gd.cast_class(node, gd.Physics_Body2d);
+       !is_body || !scenegd.body2_attach(&self.body[0], body, .Rigid) {
         probe_fail(self, "body")
         return
     }

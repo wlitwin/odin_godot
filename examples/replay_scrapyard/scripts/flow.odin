@@ -6,12 +6,9 @@ import r "godot:replay"
 import game "../shared/game"
 import rgd "godot:replay/godot"
 import dg "godot:replay/telemetry"
-import inputgd "godot:replay/godot/input"
 
 flow_ready :: proc(self: ^ReplayScrapyard) {
     recording_ready(self)
-    inputgd.bind_key("rsy_menu", .Escape)
-    inputgd.bind_key("rsy_tally", .Tab)
 
     for row in 0 ..< game.SEATS {
         for column in 0 ..< 8 {
@@ -23,10 +20,10 @@ flow_ready :: proc(self: ^ReplayScrapyard) {
         }
     }
 
-    gd.connect_to(gd.get_node(self.owner, "UI/Menu/Scroll/Column/Resume"), "pressed", self.owner, "on_resume_menu")
-    gd.connect_to(gd.get_node(self.owner, "UI/Menu/Scroll/Column/Quit"), "pressed", self.owner, "on_quit_menu")
-    gd.connect_to(gd.get_node(self.owner, "UI/Menu/Scroll/Column/Save"), "pressed", self.owner, "on_save_menu")
-    gd.connect_to(gd.get_node(self.owner, "UI/Menu/Scroll/Column/Spray"), "pressed", self.owner, "on_spray_pick")
+    gd.connect_to(self.menu_resume, "pressed", self.owner, "on_resume_menu")
+    gd.connect_to(self.menu_quit, "pressed", self.owner, "on_quit_menu")
+    gd.connect_to(self.menu_save, "pressed", self.owner, "on_save_menu")
+    gd.connect_to(self.menu_spray, "pressed", self.owner, "on_spray_pick")
 }
 
 @(gd_method)
@@ -40,7 +37,7 @@ flow_menu_set :: proc(self: ^ReplayScrapyard, open: bool) {
     gd.canvas_item_set_visible(self.menu_veil, open)
 
     if open {
-        gd.control_grab_focus(gd.get_node_as(self.owner, "UI/Menu/Scroll/Column/Resume", gd.Control), false)
+        gd.control_grab_focus(self.menu_resume, false)
     } else {
         gd.viewport_gui_release_focus(gd.node_get_viewport(self.owner))
         self.menu_input_guard = true
@@ -70,7 +67,7 @@ replay_scrapyard_on_save_menu :: proc(self: ^ReplayScrapyard) {
 
 flow_input :: proc(self: ^ReplayScrapyard, typing: bool) {
     // Release still reaches the tally when chat owns keyboard focus.
-    if gd.is_action_just_released("rsy_tally") {
+    if gd.is_action_just_released("tally") {
         self.tally_open = false
     }
 
@@ -78,11 +75,11 @@ flow_input :: proc(self: ^ReplayScrapyard, typing: bool) {
         return
     }
 
-    if gd.is_action_just_pressed("rsy_menu") {
+    if gd.is_action_just_pressed("menu") {
         replay_scrapyard_on_menu(self)
     }
 
-    if gd.is_action_just_pressed("rsy_tally") {
+    if gd.is_action_just_pressed("tally") {
         self.tally_open = true
 
         if !self.menu_open {
@@ -131,7 +128,7 @@ flow_paint :: proc(self: ^ReplayScrapyard, w: ^game.World) {
     if self.menu_open {
         seat := rgd.session_seat(self.session)
         gd.texture_rect_set_texture(self.spray_preview, seat != r.NO_SEAT ? self.spray_rigs[seat].texture : nil)
-        button := gd.get_node_as(self.owner, "UI/Menu/Scroll/Column/Save", gd.Base_Button)
+        button := self.menu_save
         gd.base_button_set_disabled(
             button,
             !self.session.ready ||

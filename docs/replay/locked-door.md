@@ -102,6 +102,29 @@ Give unlock its own action bit. Changing `action_invariant` to `a.take != a.unlo
 
 Add a method to issue the same unlock action from a hardware press or the checker. Emit the door's display signal inside `starter_board` so the opener uses the group's selected World. The label and the checker count players from 1, as people do, so the signal and the `opener` probe pass `r.seat_number(world.opened_by)`: 0 while the door is locked, otherwise the opener's seat plus one. The three additional probe cases are how the checker reads accepted key ownership and actual starts in the sound pool. Those checks can observe the authority even while the player sees a provisional result.
 
+Give Up its own Input Map action. In **Project > Project Settings > Input Map**, add an `unlock` action with the Up arrow, the D-pad's up button and the left stick pushed up, as the starter's `move_left` and `move_right` actions have for their directions. The editor saves it in `project.godot`:
+
+**Edits to `project.godot`**
+
+```diff
+--- a/project.godot
++++ b/project.godot
+@@ -31,6 +31,13 @@
+ , Object(InputEventKey,"resource_local_to_scene":false,"resource_name":"","device":-1,"window_id":0,"alt_pressed":false,"shift_pressed":false,"ctrl_pressed":false,"meta_pressed":false,"pressed":false,"keycode":0,"physical_keycode":4194310,"key_label":0,"unicode":0,"location":0,"echo":false,"script":null)
+ ]
+ }
++unlock={
++"deadzone": 0.5,
++"events": [Object(InputEventKey,"resource_local_to_scene":false,"resource_name":"","device":-1,"window_id":0,"alt_pressed":false,"shift_pressed":false,"ctrl_pressed":false,"meta_pressed":false,"pressed":false,"keycode":0,"physical_keycode":4194320,"key_label":0,"unicode":0,"location":0,"echo":false,"script":null)
++, Object(InputEventJoypadButton,"resource_local_to_scene":false,"resource_name":"","device":-1,"button_index":11,"pressure":0.0,"pressed":false,"script":null)
++, Object(InputEventJoypadMotion,"resource_local_to_scene":false,"resource_name":"","device":-1,"axis":1,"axis_value":-1.0,"script":null)
++]
++}
+ 
+ [rendering]
+ renderer/rendering_method="gl_compatibility"
+```
+
 **Edits to `scripts/starter.odin`**
 
 ```diff
@@ -116,12 +139,12 @@ Add a method to issue the same unlock action from a hardware press or the checke
      pickup_flash:     gd.Packed_Scene `gd:"export"`,
      pickup_sound:     gd.Audio_Stream `gd:"export"`,
 @@ -109,6 +110,8 @@
-         control.move = inputgd.sample_axis("ui_left", "ui_right")
+         control.move = inputgd.sample_axis("move_left", "move_right")
      }
  
-+    if gd.is_action_just_pressed("ui_up") {replay_starter_unlock(self)}
++    if gd.is_action_just_pressed("unlock") {replay_starter_unlock(self)}
 +
-     if gd.is_action_just_pressed("ui_accept") {
+     if gd.is_action_just_pressed("take") {
          replay_starter_take(self)
      }
 @@ -146,6 +149,7 @@

@@ -155,8 +155,8 @@ shop_paint :: proc(self: ^ReplayScrapyard, world: ^game.World, player: game.Play
 
 // Keyboard shortcuts retain the shop card order used by the authored UI.
 capture_shop_shortcuts :: proc(self: ^ReplayScrapyard) {
-    buys := [5]string{"rsy_buy1", "rsy_buy2", "rsy_buy3", "rsy_buy4", "rsy_buy5"}
-    parts := [4]string{"rsy_part0", "rsy_part1", "rsy_part2", "rsy_part3"}
+    buys := [5]string{"buy_1", "buy_2", "buy_3", "buy_4", "buy_5"}
+    parts := [4]string{"part_1", "part_2", "part_3", "part_4"}
 
     for key, i in buys {
         if gd.is_action_just_pressed(key) {

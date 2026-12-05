@@ -29,15 +29,10 @@ settings_ready :: proc(self: ^ReplayScrapyard) {
     name := gd.display_server_get_name(gd.singleton_display_server())
     s.headless = gd.gd_string_to_odin(name) == "headless"
     gd.free_string(name)
-    gd.connect_to(
-        gd.get_node(self.owner, "UI/Menu/Scroll/Column/Volume/Down"),
-        "pressed",
-        self.owner,
-        "on_volume_down",
-    )
-    gd.connect_to(gd.get_node(self.owner, "UI/Menu/Scroll/Column/Volume/Up"), "pressed", self.owner, "on_volume_up")
-    gd.connect_to(gd.get_node(self.owner, "UI/Menu/Scroll/Column/Shake"), "pressed", self.owner, "on_shake")
-    gd.connect_to(gd.get_node(self.owner, "UI/Menu/Scroll/Column/Fullscreen"), "pressed", self.owner, "on_fullscreen")
+    gd.connect_to(self.volume_down, "pressed", self.owner, "on_volume_down")
+    gd.connect_to(self.volume_up, "pressed", self.owner, "on_volume_up")
+    gd.connect_to(self.shake_button, "pressed", self.owner, "on_shake")
+    gd.connect_to(self.fullscreen_button, "pressed", self.owner, "on_fullscreen")
 
     if s.enabled {
         when gd.IS_WEB {
@@ -90,24 +85,12 @@ settings_apply :: proc(self: ^ReplayScrapyard, startup: bool = false) {
 
 settings_labels :: proc(self: ^ReplayScrapyard) {
     s := &self.settings
-    gd.set_text(
-        gd.get_node(self.owner, "UI/Menu/Scroll/Column/Volume/Value"),
-        fmt.tprintf("Sound %d%%", int(s.value.volume) * 10),
-    )
-    gd.set_text(
-        gd.get_node(self.owner, "UI/Menu/Scroll/Column/Shake"),
-        s.value.shake_off ? "Camera motion: off" : "Camera motion: on",
-    )
+    gd.set_text(self.volume_value, fmt.tprintf("Sound %d%%", int(s.value.volume) * 10))
+    gd.set_text(self.shake_button, s.value.shake_off ? "Camera motion: off" : "Camera motion: on")
     fullscreen :=
         !s.headless && gd.display_server_window_get_mode(gd.singleton_display_server(), 0) == .Window_Mode_Fullscreen
-    gd.set_text(
-        gd.get_node(self.owner, "UI/Menu/Scroll/Column/Fullscreen"),
-        fullscreen ? "Fullscreen: on" : "Fullscreen: off",
-    )
-    gd.base_button_set_disabled(
-        gd.get_node_as(self.owner, "UI/Menu/Scroll/Column/Fullscreen", gd.Base_Button),
-        s.headless || s.phase == .Reading,
-    )
+    gd.set_text(self.fullscreen_button, fullscreen ? "Fullscreen: on" : "Fullscreen: off")
+    gd.base_button_set_disabled(self.fullscreen_button, s.headless || s.phase == .Reading)
     paths := [?]string {
         "UI/Menu/Scroll/Column/Volume/Down",
         "UI/Menu/Scroll/Column/Volume/Up",
@@ -128,7 +111,7 @@ settings_labels :: proc(self: ^ReplayScrapyard) {
         status = "Saving settings…"
     }
 
-    gd.set_text(gd.get_node(self.owner, "UI/Menu/Scroll/Column/SettingsStatus"), status)
+    gd.set_text(self.settings_status, status)
 }
 
 settings_save :: proc(self: ^ReplayScrapyard) {

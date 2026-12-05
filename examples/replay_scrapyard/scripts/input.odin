@@ -13,7 +13,7 @@ sample_gameplay_input :: proc(self: ^ReplayScrapyard, typing: bool) -> game.Cont
     prior, available := rgd.session_state(self.session)
     r.buttons_set(
         &self.buttons,
-        (gd.is_action_pressed("rsy_dash") ? u64(1) : 0) | (gd.is_action_pressed("rsy_fire") ? u64(2) : 0),
+        (gd.is_action_pressed("dash") ? u64(1) : 0) | (gd.is_action_pressed("fire") ? u64(2) : 0),
     )
 
     outside_yard := available && (seat == r.NO_SEAT || !prior.state.players[seat].in_yard)
@@ -59,19 +59,19 @@ sample_player_controls :: proc(
     if self.manual {
         control.move = self.manual_move
     } else {
-        if gd.is_action_pressed("rsy_left") {
+        if gd.is_action_pressed("move_left") {
             control.move[0] -= 1
         }
 
-        if gd.is_action_pressed("rsy_right") {
+        if gd.is_action_pressed("move_right") {
             control.move[0] += 1
         }
 
-        if gd.is_action_pressed("rsy_up") {
+        if gd.is_action_pressed("move_up") {
             control.move[1] -= 1
         }
 
-        if gd.is_action_pressed("rsy_down") {
+        if gd.is_action_pressed("move_down") {
             control.move[1] += 1
         }
     }
@@ -89,10 +89,10 @@ sample_player_controls :: proc(
         control.aim = self.manual_aim
     }
 
-    control.revive = self.manual ? self.manual_revive : gd.is_action_pressed("rsy_revive")
+    control.revive = self.manual ? self.manual_revive : gd.is_action_pressed("revive")
     mouse_blocked = shop_wants_mouse(self) || social_wants_mouse(self)
     control.fire =
-        self.manual ? self.manual_fire : (!mouse_blocked && (gd.is_action_pressed("rsy_fire") || self.buttons.pressed & 2 != 0))
+        self.manual ? self.manual_fire : (!mouse_blocked && (gd.is_action_pressed("fire") || self.buttons.pressed & 2 != 0))
     return
 }
 
@@ -132,19 +132,19 @@ capture_gameplay_actions :: proc(
         return
     }
 
-    if gd.is_action_just_pressed("rsy_turret") {
+    if gd.is_action_just_pressed("turret") {
         turret_intent_capture(self, world, seat)
     }
 
-    if gd.is_action_just_pressed("rsy_cast0") {
+    if gd.is_action_just_pressed("ability_1") {
         issue(self, game.Action{kind = .Cast, slot = 0, aim = {mouse.x, mouse.y}, aim_is_point = true})
     }
 
-    if gd.is_action_just_pressed("rsy_cast1") {
+    if gd.is_action_just_pressed("ability_2") {
         issue(self, game.Action{kind = .Cast, slot = 1, aim = aim})
     }
 
-    if gd.is_action_just_pressed("rsy_ping") {
+    if gd.is_action_just_pressed("ping") {
         replay_scrapyard_ping(self, gd.Float(mouse.x), gd.Float(mouse.y))
     }
 }

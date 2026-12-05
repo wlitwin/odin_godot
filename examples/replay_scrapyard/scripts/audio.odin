@@ -51,7 +51,7 @@ audio_ready :: proc(self: ^ReplayScrapyard) -> bool {
     }
 
     for cue in sound.Sfx {
-        a.streams[cue] = cast(gd.Audio_Stream)gd.load(fmt.tprintf("res://assets/sfx/%s.wav", sound.file_name(cue)))
+        a.streams[cue] = load_stream(fmt.tprintf("res://assets/sfx/%s.wav", sound.file_name(cue)))
 
         if a.streams[cue] == nil {
             return false
@@ -66,6 +66,12 @@ audio_ready :: proc(self: ^ReplayScrapyard) -> bool {
     a.ready = true
     audio_volume(self, 0.8)
     return true
+}
+
+// The AudioStream at `path`, or nil when it is missing or not a stream.
+load_stream :: proc(path: string) -> gd.Audio_Stream {
+    stream, _ := gd.cast_class(gd.load(path), gd.Audio_Stream)
+    return stream
 }
 
 audio_volume :: proc(self: ^ReplayScrapyard, volume: f32) {
@@ -239,10 +245,11 @@ audio_frame :: proc(self: ^ReplayScrapyard, dt: f64) {
                 "res://assets/bgm/bgm-combat-3.mp3",
                 "res://assets/bgm/bgm-combat-over.mp3",
             }
-            a.music[want] = cast(gd.Audio_Stream)gd.load(paths[want])
+            a.music[want] = load_stream(paths[want])
 
-            if a.music[want] != nil {
-                gd.audio_stream_mp3_set_loop(cast(gd.Audio_Stream_Mp3)a.music[want], true)
+            // The tracks are MP3 files; a stream of another type plays once.
+            if mp3, is_mp3 := gd.cast_class(a.music[want], gd.Audio_Stream_Mp3); is_mp3 {
+                gd.audio_stream_mp3_set_loop(mp3, true)
             }
         }
 

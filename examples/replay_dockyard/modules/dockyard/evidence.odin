@@ -688,8 +688,7 @@ finish :: proc(self: ^DockyardDuo) {
     path := gd.new_node_path_cstring("View")
     defer gd.free_node_path(path)
     presentation := gd.node_get_node_or_null(self.owner, path)
-    method := gd.new_string_name_cstring("request_exit", false)
-    defer gd.free_string_name(method)
+    method := gd.sname("request_exit")
 
     if presentation != nil && gd.object_has_method(presentation, method) {
         argument := gd.variant_from(&exit_code)

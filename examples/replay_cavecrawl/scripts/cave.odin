@@ -19,7 +19,6 @@ import rgd "godot:replay/godot"
 import game "../shared/cave"
 import lb "godot:replay/lobby"
 import debuggd "godot:replay/godot/debug"
-import inputgd "godot:replay/godot/input"
 import scenegd "godot:replay/godot/scene"
 import storagegd "godot:replay/godot/storage"
 import transportgd "godot:replay/godot/transport"
@@ -53,6 +52,22 @@ ReplayCave :: struct {
     lobby_port:                                            gd.Spin_Box `gd:"onready=Lobby/Panel/Column/Port"`,
     lobby_status:                                          gd.Label `gd:"onready=Lobby/Panel/Column/Status"`,
     lobby_roster:                                          gd.Label `gd:"onready=Lobby/Panel/Column/Roster"`,
+    lobby_title:                                           gd.Label `gd:"onready=Lobby/Panel/Column/Title"`,
+    lobby_name_label:                                      gd.Label `gd:"onready=Lobby/Panel/Column/NameLabel"`,
+    party_hint:                                            gd.Label `gd:"onready=Lobby/Panel/Column/PartyHint"`,
+    profile_status:                                        gd.Label `gd:"onready=Lobby/Panel/Column/ProfileStatus"`,
+    save_status:                                           gd.Label `gd:"onready=Lobby/Panel/Column/SaveStatus"`,
+    lobby_host:                                            gd.Button `gd:"onready=Lobby/Panel/Column/Buttons/Host"`,
+    lobby_join:                                            gd.Button `gd:"onready=Lobby/Panel/Column/Buttons/Join"`,
+    lobby_rejoin:                                          gd.Button `gd:"onready=Lobby/Panel/Column/Buttons/Rejoin"`,
+    lobby_copy_invite:                                     gd.Button `gd:"onready=Lobby/Panel/Column/Buttons/CopyInvite"`,
+    lobby_resume:                                          gd.Button `gd:"onready=Lobby/Panel/Column/Buttons/Resume"`,
+    lobby_ready_button:                                    gd.Button `gd:"onready=Lobby/Panel/Column/Buttons/Ready"`,
+    lobby_start:                                           gd.Button `gd:"onready=Lobby/Panel/Column/Buttons/Start"`,
+    lobby_leave:                                           gd.Button `gd:"onready=Lobby/Panel/Column/Buttons/Leave"`,
+    lobby_save:                                            gd.Button `gd:"onready=Lobby/Panel/Column/Buttons/Save"`,
+    help_label:                                            gd.Label `gd:"onready=Help"`,
+    chat_box:                                              gd.V_Box_Container `gd:"onready=Social/Chat"`,
     comms:                                                 comms.Comms,
     diagnostics:                                           dg.Diagnostics,
     chat_input:                                            gd.Line_Edit `gd:"onready=Social/Chat/Input"`,
@@ -64,8 +79,8 @@ ReplayCave :: struct {
     chat_revision:                                         u64,
     marks:                                                 [16]Cave_Mark,
     mark_received:                                         u64,
-    floor1_def:                                            ^gd.Resource `gd:"export,resource=ReplayCaveLevelDef"`,
-    floor2_def:                                            ^gd.Resource `gd:"export,resource=ReplayCaveLevelDef"`,
+    floor1_def:                                            gd.Resource `gd:"export,resource=ReplayCaveLevelDef"`,
+    floor2_def:                                            gd.Resource `gd:"export,resource=ReplayCaveLevelDef"`,
     definitions:                                           [2]game.Floor,
     floor_scenes:                                          [2]gd.Packed_Scene,
     scatter_checksum:                                      u32,
@@ -121,9 +136,7 @@ replay_cave_ready :: proc(self: ^ReplayCave) {
         return
     }
 
-    install_controls()
     lobby_ready(self)
-    cave_moderation_ready(self)
     browser_cave_ready(self)
     online_ready(self)
     // The `role` launch setting (REPLAY_CAVE_ROLE, --role or ?role=) starts
@@ -390,23 +403,6 @@ replay_cave_connect :: proc(self: ^ReplayCave, role: launch.Role, resume: bool) 
     }
 }
 
-install_controls :: proc() {
-    if gd.has_action("rc_use") {
-        return
-    }
-
-    names := [7]string{"rc_left", "rc_right", "rc_up", "rc_down", "rc_use", "rc_drop", "rc_heal"}
-    keys := [7]i64{i64('A'), i64('D'), i64('W'), i64('S'), i64('E'), i64('Q'), i64('R')}
-
-    for name, i in names {
-        inputgd.bind_key(name, gd.Key(keys[i]))
-    }
-
-    inputgd.bind_key("rc_set_down", gd.Key('G'))
-    inputgd.bind_mouse("rc_throw", .Left)
-    inputgd.bind_key("rc_save", .F5)
-}
-
 replay_cave_process :: proc(self: ^ReplayCave, dt: f64) {
     defer debuggd.debug_session_frame(&self.debug, self.session)
     online_frame(self)
@@ -428,25 +424,25 @@ replay_cave_process :: proc(self: ^ReplayCave, dt: f64) {
 
     typing := social_input(self) || lobby_waiting(self) || self.lobby_menu_open
 
-    if !typing && gd.is_action_just_pressed("rc_save") {
+    if !typing && gd.is_action_just_pressed("save") {
         replay_cave_save(self)
     }
 
     control: game.Control
 
-    if !typing && (gd.is_action_pressed("rc_left") || gd.is_action_pressed("ui_left")) {
+    if !typing && gd.is_action_pressed("move_left") {
         control.move[0] -= 1
     }
 
-    if !typing && (gd.is_action_pressed("rc_right") || gd.is_action_pressed("ui_right")) {
+    if !typing && gd.is_action_pressed("move_right") {
         control.move[0] += 1
     }
 
-    if !typing && (gd.is_action_pressed("rc_up") || gd.is_action_pressed("ui_up")) {
+    if !typing && gd.is_action_pressed("move_up") {
         control.move[1] -= 1
     }
 
-    if !typing && (gd.is_action_pressed("rc_down") || gd.is_action_pressed("ui_down")) {
+    if !typing && gd.is_action_pressed("move_down") {
         control.move[1] += 1
     }
 
@@ -474,23 +470,23 @@ replay_cave_process :: proc(self: ^ReplayCave, dt: f64) {
         mouse := gd.canvas_item_get_local_mouse_position(self.stage)
         self.aim = mouse - player.position
 
-        if gd.is_action_just_pressed("rc_use") {
+        if gd.is_action_just_pressed("use") {
             replay_cave_use(self)
         }
 
-        if gd.is_action_just_pressed("ui_accept") || gd.is_action_just_pressed("rc_throw") {
+        if gd.is_action_just_pressed("throw") {
             replay_cave_throw(self, f64(self.aim[0]), f64(self.aim[1]))
         }
 
-        if gd.is_action_just_pressed("rc_drop") {
+        if gd.is_action_just_pressed("drop") {
             replay_cave_drop(self, 0)
         }
 
-        if gd.is_action_just_pressed("rc_heal") {
+        if gd.is_action_just_pressed("heal") {
             replay_cave_issue(self, game.Action{verb = .Heal})
         }
 
-        if gd.is_action_just_pressed("rc_set_down") {
+        if gd.is_action_just_pressed("set_down") {
             replay_cave_issue(self, game.Action{verb = .Set_Down})
         }
     }

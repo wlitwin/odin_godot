@@ -10,7 +10,6 @@ import dg "godot:replay/telemetry"
 import net "godot:replay/net"
 import game "../shared/pitch"
 import debuggd "godot:replay/godot/debug"
-import inputgd "godot:replay/godot/input"
 import scenegd "godot:replay/godot/scene"
 import shellgd "godot:replay/godot/shell"
 import rui "godot:replay/godot/ui"
@@ -22,20 +21,12 @@ import gui "godot:ui"
 // runs, parties and browser saves. The game fills the roster, decides who may
 // start, and drives the HUD.
 Claimball_UI :: struct {
-    again:                      gd.Button,
     round_seen:                 u32,
     was_playing, announce_host: bool,
 }
 
 ui_notice :: proc(self: ^ReplayClaimball, text: string) {
     shellgd.notice(&self.shell, text)
-}
-
-// The game's own controls beside the shell's: Again and the save key.
-ui_ready :: proc(self: ^ReplayClaimball) {
-    self.ui.again = gd.get_node_as(self.owner, "UI/Again", gd.Button)
-    gd.connect_to(self.ui.again, "pressed", self.owner, "on_again")
-    inputgd.bind_key("rcb_save", .F5)
 }
 
 // An entry button opens a direct session, or begins a party when a party
@@ -122,9 +113,7 @@ replay_claimball_on_leave :: proc(self: ^ReplayClaimball) {
     self.stall_injected = false
     scenegd.nodes_clear(&self.players)
     scenegd.nodes_clear(&self.ball)
-    self.ui = {
-        again = self.ui.again,
-    }
+    self.ui = {}
     ui_notice(self, "Host a pitch or join one.")
     ui_frame(self)
 }
@@ -141,7 +130,7 @@ ui_input :: proc(self: ^ReplayClaimball) -> bool {
         return true
     }
 
-    if self.ready && gd.is_action_just_pressed("rcb_save") {
+    if self.ready && gd.is_action_just_pressed("save") {
         replay_claimball_on_save(self)
         return true
     }
@@ -186,10 +175,10 @@ ui_frame :: proc(self: ^ReplayClaimball) {
         frame.state.names[seat] != self.display_name,
     )
     gd.canvas_item_set_visible(
-        u.again,
+        self.again,
         self.ready && ok && frame.state.score.winner != 0 && seat != r.NO_SEAT && seat == leader,
     )
-    gd.base_button_set_disabled(u.again, !ok || count < int(frame.state.min_players) || self.session.fenced)
+    gd.base_button_set_disabled(self.again, !ok || count < int(frame.state.min_players) || self.session.fenced)
 
     if !self.ready {
         return

@@ -112,18 +112,18 @@ slice_proxy_style :: proc(self: ^ReplayBox3d, slot: u32, row: bp.Row, mesh_chang
             gd.ref_counted_init_ref(sphere)
             gd.sphere_mesh_set_radius(sphere, .25)
             gd.sphere_mesh_set_height(sphere, .5)
-            mesh = cast(gd.Mesh)sphere
+            mesh = sphere
         case common.SPAWN_ASSET:
             capsule := gd.new_capsule_mesh()
             gd.ref_counted_init_ref(capsule)
             gd.capsule_mesh_set_radius(capsule, .2)
             gd.capsule_mesh_set_height(capsule, .8)
-            mesh = cast(gd.Mesh)capsule
+            mesh = capsule
         case common.CRATE_ASSET:
             box := gd.new_box_mesh()
             gd.ref_counted_init_ref(box)
             gd.box_mesh_set_size(box, {.5, .5, .5})
-            mesh = cast(gd.Mesh)box
+            mesh = box
         case:
             return false
         }
@@ -158,8 +158,8 @@ slice_proxy_style :: proc(self: ^ReplayBox3d, slot: u32, row: bp.Row, mesh_chang
 
     material := gd.new_standard_material3d()
     gd.ref_counted_init_ref(material)
-    gd.base_material3d_set_albedo(cast(gd.Base_Material3d)material, color)
-    gd.geometry_instance3d_set_material_override(cast(gd.Geometry_Instance3d)node, cast(gd.Material)material)
+    gd.base_material3d_set_albedo(material, color)
+    gd.geometry_instance3d_set_material_override(node, material)
     gd.release_ref(material)
     return true
 }
@@ -174,7 +174,7 @@ slice_proxy_paint :: proc(self: ^ReplayBox3d, changes: []bp.Change) -> bool {
             return false
         }
 
-        node := cast(gd.Node3d)self.meshes[slot]
+        node := self.meshes[slot]
 
         switch change.kind {
         case .Remove:

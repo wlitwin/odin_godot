@@ -798,7 +798,10 @@ handler again navigates to it. The editor uses the unsaved script declarations,
 so a renamed struct or a different `godot:godot` import alias needs no extra setup.
 Godot stores these connections in the scene. The
 [declarative wiring](#declarative-signal-wiring) below is useful when
-the connection belongs in source instead.
+the connection belongs in source instead. A connection whose emitter sits
+inside an instanced scene is saved only while that instance has **Editable
+Children** enabled; otherwise the editor drops it the next time it saves the
+scene, so connect such an emitter from source.
 
 Declare a signal as a struct field of one of the `gd.Signal0` … `gd.Signal4`
 marker types, whose arity is the payload count. The field name is the signal name, the type
@@ -1354,7 +1357,7 @@ it; see [Class handles](#class-handles).
 | Bind a key / mouse button | `gd.action_add_key("fire", i64(gd.Key.Space))` · `gd.action_add_mouse_button("fire", i64(gd.Mouse_Button.Left))` |
 | Has / erase an action | `gd.has_action("fire")` · `gd.erase_action("fire")` |
 | Poll an action | `gd.is_action_pressed("fire")` · `gd.is_action_just_pressed("jump")` · `gd.is_action_just_released("jump")` · `gd.get_action_strength("accelerate")` |
-| Movement input | `x := gd.get_axis("ui_left", "ui_right")` · `v := gd.get_vector("ui_left", "ui_right", "ui_up", "ui_down")` |
+| Movement input | `x := gd.get_axis("move_left", "move_right")` · `v := gd.get_vector("move_left", "move_right", "move_up", "move_down")` |
 | Synthesize input | `gd.action_press("fire", 0.8)` · `gd.action_release("fire")` |
 | Intern a name inline | `gd.sname("run")` → `String_Name` (literals only) · `gd.gstr(text)` → owned `String` (for raw calls with no `gd.*` wrapper) |
 | Running in the editor? | `if gd.is_editor() { ... }` (wraps `Engine.is_editor_hint()`) |
@@ -1363,6 +1366,12 @@ it; see [Class handles](#class-handles).
 | Play / stop an AnimatedSprite2D | `gd.sprite_play(self.spr, "idle")` · `gd.sprite_stop(self.spr)` · `gd.is_sprite_playing(self.spr)` |
 | Play / stop audio | `gd.audio_play(self.sfx)` · `gd.audio_stop(self.sfx)` (positional: `gd.audio_play2d` / `gd.audio_stop2d`) |
 | Set one position component | `gd.node2d_set_x(self.owner, 100)` (also `node3d_*` with `_z`, `control_*` with `_width`/`_height`; see [Common 2D transforms](#common-2d-transforms--moving--rotating-a-node2d)) |
+
+Declare a game's controls in **Project > Project Settings > Input Map**. The editor
+saves them in the `[input]` section of `project.godot`, where a designer sees and
+rebinds them, and the script reads them by name. Keep Godot's built-in `ui_*`
+actions for menus. The helpers below add actions at run time, for rebinding and
+tests.
 
 `gd.get_setting*`/`gd.set_setting*` wrap the `ProjectSettings` singleton; `gd.add_action`
 / `gd.action_add_*` wrap the `InputMap` singleton (constructing the `InputEventKey` /

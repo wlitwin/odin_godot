@@ -19,7 +19,8 @@ Muster_Row :: struct {
 Muster :: struct {
     rows: [game.SEATS]Muster_Row,
     buttons: [8]gd.Button,
-    ready, start: gd.Button,
+    ready: gd.Button `gd:"onready=UI/Lobby/Scroll/Layout/Actions/Ready"`,
+    start: gd.Button `gd:"onready=UI/Lobby/Scroll/Layout/Actions/Start"`,
     starting, scoped: bool,
     epoch, connection: u64,
     generation: u32,
@@ -58,8 +59,6 @@ muster_ready :: proc(self: ^ReplayScrapyard) {
         gd.connect_to(m.buttons[i * 2], "pressed", self.owner, method)
     }
 
-    m.ready = gd.get_node_as(self.owner, "UI/Lobby/Scroll/Layout/Actions/Ready", gd.Button)
-    m.start = gd.get_node_as(self.owner, "UI/Lobby/Scroll/Layout/Actions/Start", gd.Button)
     gd.base_button_set_disabled(m.ready, true)
     gd.base_button_set_disabled(m.start, true)
 
@@ -281,14 +280,14 @@ muster_paint :: proc(self: ^ReplayScrapyard, world: ^game.World, seat: r.Seat, i
         message = "Readying your kit before the drop…"
     }
 
-    gd.set_text(gd.get_node(self.owner, "UI/Lobby/Scroll/Layout/Note"), message)
+    gd.set_text(self.lobby_note, message)
 }
 
 muster_paint_sections :: proc(self: ^ReplayScrapyard, pickable: bool) {
-    gd.set_text(gd.get_node(self.owner, "UI/Lobby/Scroll/Layout/Title"), "T H E   M U S T E R")
-    gd.canvas_item_set_visible(gd.get_node_as(self.owner, "UI/Lobby/Scroll/Layout/Name", gd.Canvas_Item), false)
-    gd.canvas_item_set_visible(gd.get_node_as(self.owner, "UI/Lobby/Scroll/Layout/Doors", gd.Canvas_Item), false)
-    gd.canvas_item_set_visible(gd.get_node_as(self.owner, "UI/Lobby/Scroll/Layout/Roster", gd.Canvas_Item), true)
+    gd.set_text(self.lobby_title, "T H E   M U S T E R")
+    gd.canvas_item_set_visible(self.name_edit, false)
+    gd.canvas_item_set_visible(self.doors_row, false)
+    gd.canvas_item_set_visible(self.roster_row, true)
 
     for section in ([4]cstring{"Picks", "Abilities", "Picked", "Actions"}) {
         gd.canvas_item_set_visible(

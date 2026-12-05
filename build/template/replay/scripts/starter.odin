@@ -106,10 +106,10 @@ replay_starter_process :: proc(self: ^ReplayStarter, dt: f64) {
     }
 
     if !self.manual {
-        control.move = inputgd.sample_axis("ui_left", "ui_right")
+        control.move = inputgd.sample_axis("move_left", "move_right")
     }
 
-    if gd.is_action_just_pressed("ui_accept") {
+    if gd.is_action_just_pressed("take") {
         replay_starter_take(self)
     }
 

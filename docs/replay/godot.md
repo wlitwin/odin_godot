@@ -174,7 +174,13 @@ opening a connection. `net.model_check` checks required callbacks and policy
 declarations without invoking gameplay. Initialization additionally checks
 schemas, ownership, and the authority's initial state/neutral input.
 
-In `_process` the root reads the arrow keys with `inputgd.sample_axis("ui_left", "ui_right")` (-1, 0 or 1 from two Input Map actions), submits actions and advances the Session. It calls `scene.presentation_frame` to deliver changes to the visual and sound routes. Each player node takes its position from one observed render sample with `rgd.sample_value`, which blends a seat's position between the sample's two frames while the seat is connected at both; see [Draw the selected frame](presentation.md#draw-the-selected-frame). The coin and both bags come from one `scene.present_values` call on the prediction clock. Receive-only observers use observed state. At finalization the script closes the Session and destroys its effects.
+In `_process` the root reads the arrow keys with `inputgd.sample_axis("move_left", "move_right")` (-1, 0 or 1 from two Input Map actions) and Space with `gd.is_action_just_pressed("take")`, submits actions and advances the Session. It calls `scene.presentation_frame` to deliver changes to the visual and sound routes. Each player node takes its position from one observed render sample with `rgd.sample_value`, which blends a seat's position between the sample's two frames while the seat is connected at both; see [Draw the selected frame](presentation.md#draw-the-selected-frame). The coin and both bags come from one `scene.present_values` call on the prediction clock. Receive-only observers use observed state. At finalization the script closes the Session and destroys its effects.
+
+The three actions are declared in **Project > Project Settings > Input Map**,
+which the editor saves in the `[input]` section of `project.godot`: `move_left`
+and `move_right` hold the arrow keys, the D-pad and the left stick, and `take`
+holds Space and Enter. Rebind a control there; the script reads only the
+action names.
 
 <a id="generated-model"></a>
 

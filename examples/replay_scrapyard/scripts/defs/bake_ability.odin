@@ -25,7 +25,7 @@ bake_ability :: proc(resource: gd.Resource, ctx: ^scenegd.Bake_Context, path: st
     result := content.Ability {
         name = content.name(gd.gd_string_to_odin(source.name)),
         family = content.Ability_Family(family),
-        status = status_reference(ctx, cast(gd.Resource)source.status, fmt.tprintf("%s.status", path)),
+        status = status_reference(ctx, source.status, fmt.tprintf("%s.status", path)),
     }
     scenegd.bake_fields(
         ctx,
@@ -46,7 +46,7 @@ bake_ability :: proc(resource: gd.Resource, ctx: ^scenegd.Bake_Context, path: st
     )
 
     if source.turret != nil {
-        turret := scenegd.bake_resource(ctx, cast(gd.Resource)source.turret, TurretDef, fmt.tprintf("%s.turret", path))
+        turret := scenegd.bake_resource(ctx, source.turret, TurretDef, fmt.tprintf("%s.turret", path))
 
         if turret == nil {
             return 0, {}

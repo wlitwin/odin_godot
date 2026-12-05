@@ -49,9 +49,9 @@ bake_combo :: proc(resource: gd.Resource, ctx: ^scenegd.Bake_Context, path: stri
     }
 
     result := content.Combo {
-        present = status_reference(ctx, cast(gd.Resource)source.present, fmt.tprintf("%s.present", path), true),
-        incoming = status_reference(ctx, cast(gd.Resource)source.incoming, fmt.tprintf("%s.incoming", path), true),
-        output = status_reference(ctx, cast(gd.Resource)source.output, fmt.tprintf("%s.output", path)),
+        present = status_reference(ctx, source.present, fmt.tprintf("%s.present", path), true),
+        incoming = status_reference(ctx, source.incoming, fmt.tprintf("%s.incoming", path), true),
+        output = status_reference(ctx, source.output, fmt.tprintf("%s.output", path)),
         reaction = content.Reaction(
             scenegd.bake_integer(
                 ctx,

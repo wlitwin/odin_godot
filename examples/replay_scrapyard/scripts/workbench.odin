@@ -15,11 +15,11 @@ import scenegd "godot:replay/godot/scene"
 // submits recorded development actions. No renderer-only substitute world.
 ReplayWorkbench :: struct {
     owner: gd.Node,
-    ability: ^gd.Resource `gd:"export,resource=AbilityDef"`,
+    ability: gd.Resource `gd:"export,resource=AbilityDef"`,
     cast_on_start: bool `gd:"export"`,
     ability_id: u8,
     ability_pending, cast_sent: bool,
-    game_scene: ^gd.Resource `gd:"export,resource=PackedScene"`,
+    game_scene: gd.Packed_Scene `gd:"export"`,
     /// Clear through normal deaths/director transitions; grant shop funds.
     open_shop: bool `gd:"export"`,
     /// Spawn a live Titan; this holds the floor in combat even with open_shop.
@@ -68,7 +68,7 @@ workbench_environment :: proc(self: ^ReplayWorkbench, key: cstring, value: strin
 replay_workbench_ready :: proc(self: ^ReplayWorkbench) {
     if self.ability != nil {
         ctx: scenegd.Bake_Context
-        id, _ := defs.bake_ability(cast(gd.Resource)self.ability, &ctx, "$workbench.ability")
+        id, _ := defs.bake_ability(self.ability, &ctx, "$workbench.ability")
 
         if ctx.report.error != .None {
             content_report(&ctx.report)
@@ -77,7 +77,7 @@ replay_workbench_ready :: proc(self: ^ReplayWorkbench) {
         }
 
         self.ability_id = id
-        path := gd.resource_get_path(cast(gd.Resource)self.ability)
+        path := gd.resource_get_path(self.ability)
         workbench_environment(self, "RSY_AUTHORING_ABILITY", gd.gd_string_to_odin(path))
         gd.free_string(path)
     } else {
@@ -106,7 +106,7 @@ replay_workbench_ready :: proc(self: ^ReplayWorkbench) {
         return
     }
 
-    node := gd.instantiate(cast(gd.Packed_Scene)self.game_scene)
+    node := gd.instantiate(self.game_scene)
     gd.add_child(self.owner, node)
     self.game = rt.script_of(node, ReplayScrapyard)
 

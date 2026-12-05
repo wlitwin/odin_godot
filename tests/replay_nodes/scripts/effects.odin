@@ -67,7 +67,7 @@ when !LEGACY {
         assert(scenegd.effect_route_epoch(&effect, 2, 2))
         assert(!scenegd.effect_route_change(&effect, change))
 
-        stream := cast(gd.Audio_Stream)gd.load("res://tone.wav")
+        stream, _ := gd.cast_class(gd.load("res://tone.wav"), gd.Audio_Stream)
         assert(stream != nil)
         defer gd.release_ref(stream)
         audio: scenegd.Audio_Route(Routed_Event)

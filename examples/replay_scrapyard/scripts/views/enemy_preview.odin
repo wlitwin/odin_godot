@@ -12,7 +12,7 @@ import scenegd "godot:replay/godot/scene"
 // No Session/World and no kind-specific preview switch.
 ScrapEnemyPreview :: struct {
     owner: gd.Resource,
-    definition: ^gd.Resource `gd:"export,resource=MobDef"`,
+    definition: gd.Resource `gd:"export,resource=MobDef"`,
     attacking: bool `gd:"export"`,
     warning: bool `gd:"export"`,
     fraction: f32 `gd:"export,range=0:1:0.01"`,
@@ -27,7 +27,7 @@ enemy_preview_value :: proc(resource: gd.Resource) -> (display.Mob_View, d.Repor
         return {}, ctx.report
     }
 
-    id, definition := defs.bake_mob(cast(gd.Resource)source.definition, &ctx, "$preview.definition")
+    id, definition := defs.bake_mob(source.definition, &ctx, "$preview.definition")
 
     if ctx.report.error != .None {
         return {}, ctx.report

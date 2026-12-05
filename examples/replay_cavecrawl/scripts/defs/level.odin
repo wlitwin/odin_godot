@@ -6,7 +6,7 @@ import gd "godot:godot"
 
 ReplayCaveLevelDef :: struct {
     owner:       gd.Resource,
-    scene:       ^gd.Resource `gd:"export,resource=PackedScene"`,
+    scene:       gd.Packed_Scene `gd:"export"`,
     gems:        gd.Int `gd:"export,range=0:99:1"`,
     torches:     gd.Int `gd:"export,range=0:99:1"`,
     wave_counts: gd.Packed_Int32_Array `gd:"export"`,

@@ -9,7 +9,6 @@ import p "godot:replay/play"
 import game "../shared/cave"
 import lb "godot:replay/lobby"
 import dg "godot:replay/telemetry"
-import inputgd "godot:replay/godot/input"
 
 Cave_Mark :: struct {
     node:    gd.Node2d,
@@ -20,11 +19,6 @@ Cave_Mark :: struct {
 }
 
 social_ready :: proc(self: ^ReplayCave) {
-    inputgd.bind_key("rc_chat", .Enter)
-    inputgd.bind_key("rc_scores", .Tab)
-    inputgd.bind_key("rc_ping", .F)
-    gd.connect_to(self.chat_input, "text_submitted", self.owner, "on_chat")
-
     for row in 0 ..< game.SEATS {
         for column in 0 ..< 8 {
             self.score_cells[row][column] = gd.get_node_as(
@@ -39,7 +33,7 @@ social_ready :: proc(self: ^ReplayCave) {
 social_input :: proc(self: ^ReplayCave) -> bool {
     focused := bool(gd.control_has_focus(self.chat_input, false))
 
-    if gd.is_action_just_released("rc_scores") {
+    if gd.is_action_just_released("scores") {
         replay_cave_show_score(self, false)
     }
 
@@ -64,16 +58,16 @@ social_input :: proc(self: ^ReplayCave) -> bool {
         return true
     }
 
-    if gd.is_action_just_pressed("rc_chat") {
+    if gd.is_action_just_pressed("chat") {
         gd.control_grab_focus(self.chat_input, false)
         return true
     }
 
-    if gd.is_action_just_pressed("rc_scores") {
+    if gd.is_action_just_pressed("scores") {
         replay_cave_show_score(self, true)
     }
 
-    if gd.is_action_just_pressed("rc_ping") {
+    if gd.is_action_just_pressed("ping") {
         replay_cave_mark(self)
     }
 
@@ -215,7 +209,7 @@ social_paint :: proc(self: ^ReplayCave) {
                 gd.free_packed_vector2_array(points)
                 label := gd.new_label()
                 gd.add_child(mark.node, label)
-                gd.set_string(label, "name", "CavePingName")
+                gd.node_set_name(label, gd.sname("CavePingName"))
                 name :=
                     entry.name.length > 0 ? lb.text(&entry.name) : fmt.tprintf("Seat %d", r.seat_number(entry.seat))
                 gd.set_text(label, name)

@@ -60,7 +60,7 @@ replay_starter_effect_contract :: proc(self: ^ReplayStarter) -> bool {
     assert(present(test, 0))
     assert(fx.flash.views.nodes.count == 1 && fx.sound.pool.played == 0)
     first := fx.flash.views.entries[0].node
-    spark := cast(gd.Node2d)gd.get_node(first,"Spark")
+    spark := gd.get_node_as(first,"Spark",gd.Node2d)
     assert(gd.node2d_get_global_position(first) == [2]f32{320, 180})
     assert(present(test, 0.1))
     assert(gd.node2d_get_position(spark).y < 0 && gd.node2d_get_scale(spark).x > 1)

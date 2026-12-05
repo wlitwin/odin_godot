@@ -37,8 +37,8 @@ SHELL :: shellgd.Config {
     player         = "Gunner",
     slot           = "duel",
     title          = "Q U I C K D R A W",
-    chat_key       = "rq_chat",
-    score_key      = "rq_scores",
+    chat_key       = "chat",
+    score_key      = "scores",
     observer_names = true,
 }
 
@@ -98,7 +98,6 @@ ReplayQuickdraw :: struct {
 
 replay_quickdraw_ready :: proc(self: ^ReplayQuickdraw) {
     self.session = &self.standalone
-    controls()
     self.views_ready =
         scenegd.nodes_load(&self.gunners, self.owner, "res://views/gunner.tscn", game.SEATS) &&
         scenegd.nodes_load(&self.drones, self.owner, "res://views/drone.tscn", game.SEATS) &&
@@ -132,8 +131,6 @@ replay_quickdraw_ready :: proc(self: ^ReplayQuickdraw) {
     ) {
         return
     }
-
-    ui_ready(self)
 
     ui_frame(self)
     gd.print("REPLAY_QUICKDRAW_UI_READY")
@@ -222,33 +219,6 @@ connect_duel :: proc(self: ^ReplayQuickdraw, run: shellgd.Launch) {
     gd.print("REPLAY_QUICKDRAW_READY")
 }
 
-controls :: proc() {
-    if gd.has_action("rq_left") {
-        return
-    }
-
-    names := [9]string {
-        "rq_left",
-        "rq_right",
-        "rq_up",
-        "rq_down",
-        "rq_buy",
-        "rq_drone_left",
-        "rq_drone_right",
-        "rq_drone_up",
-        "rq_drone_down",
-    }
-    keys := [9]u8{'A', 'D', 'W', 'S', 'B', 'J', 'L', 'I', 'K'}
-
-    for name, i in names {
-        inputgd.bind_key(name, gd.Key(keys[i]))
-    }
-
-    inputgd.bind_key("rq_dash", .Space)
-    inputgd.bind_mouse("rq_fire", .Left)
-    inputgd.bind_mouse("rq_lob", .Right)
-}
-
 sample :: proc(self: ^ReplayQuickdraw, tick: u64, seat: r.Seat) -> game.Control {
     c: game.Control
 
@@ -322,18 +292,18 @@ sample :: proc(self: ^ReplayQuickdraw, tick: u64, seat: r.Seat) -> game.Control 
         return c
     }
 
-    c.move = inputgd.sample_move("rq_left", "rq_right", "rq_up", "rq_down")
-    c.drone = inputgd.sample_move("rq_drone_left", "rq_drone_right", "rq_drone_up", "rq_drone_down")
+    c.move = inputgd.sample_move("move_left", "move_right", "move_up", "move_down")
+    c.drone = inputgd.sample_move("drone_left", "drone_right", "drone_up", "drone_down")
 
-    if gd.is_action_pressed("rq_fire") {
+    if gd.is_action_pressed("fire") {
         c.buttons |= game.FIRE
     }
 
-    if gd.is_action_pressed("rq_dash") {
+    if gd.is_action_pressed("dash") {
         c.buttons |= game.DASH
     }
 
-    if gd.is_action_pressed("rq_lob") {
+    if gd.is_action_pressed("lob") {
         c.buttons |= game.LOB
     }
 
@@ -436,7 +406,7 @@ replay_quickdraw_process :: proc(self: ^ReplayQuickdraw, dt: f64) {
     if available && frame.state.started && seat != r.NO_SEAT && !self.stopping && !self.keyboard_captured {
         player := frame.state.players[seat]
 
-        if gd.is_action_just_pressed("rq_buy") || (self.bot != "" && !player.boots && player.gold > 0) {
+        if gd.is_action_just_pressed("buy") || (self.bot != "" && !player.boots && player.gold > 0) {
             issue(self, game.Action{item = 1})
         }
     }
@@ -808,12 +778,12 @@ paint :: proc(self: ^ReplayQuickdraw) {
                 gd.get_node_as(node, "Gun/LobCue", gd.Canvas_Item),
                 r.Seat(i) == seat && self.lob_cue_ttl > 0,
             )
-            beam := gd.get_node(node, "Beam")
-            gd.set_bool(cast(gd.Object)beam, "visible", self.beam_time[i] > 0)
-            gd.node2d_set_position(cast(gd.Node2d)beam, self.beam_origin[i] - player.position)
-            gd.node2d_set_rotation(cast(gd.Node2d)beam, f64(game.angle(self.beam_aim[i])))
+            beam := gd.get_node_as(node, "Beam", gd.Node2d)
+            gd.canvas_item_set_visible(beam, self.beam_time[i] > 0)
+            gd.node2d_set_position(beam, self.beam_origin[i] - player.position)
+            gd.node2d_set_rotation(beam, f64(game.angle(self.beam_aim[i])))
             gd.node2d_set_scale(
-                cast(gd.Node2d)beam,
+                beam,
                 {game.wall_limit(self.beam_origin[i], game.direction(self.beam_aim[i])) / 100, 1},
             )
         }

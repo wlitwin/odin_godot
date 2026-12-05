@@ -20,7 +20,7 @@ definitions_load :: proc(self: ^ReplayCave) -> bool {
         return definitions_error(&report)
     }
 
-    resources := [2]^gd.Resource{self.floor1_def, self.floor2_def}
+    resources := [2]gd.Resource{self.floor1_def, self.floor2_def}
     ref: d.Ref
     ref, report = scenegd.bake(&store, resources, game.CONTENT, definitions_extract)
 
@@ -38,7 +38,7 @@ definitions_load :: proc(self: ^ReplayCave) -> bool {
 
     for resource, i in resources {
         definition := rt.script_of(resource, defs.ReplayCaveLevelDef)
-        scenes[i] = cast(gd.Packed_Scene)definition.scene
+        scenes[i] = definition.scene
         gd.ref_counted_reference(scenes[i])
     }
 
@@ -57,7 +57,7 @@ definitions_load :: proc(self: ^ReplayCave) -> bool {
     return true
 }
 
-definitions_extract :: proc(resources: [2]^gd.Resource, ctx: ^scenegd.Bake_Context) -> [2]game.Floor {
+definitions_extract :: proc(resources: [2]gd.Resource, ctx: ^scenegd.Bake_Context) -> [2]game.Floor {
     values: [2]game.Floor
 
     for resource, i in resources {
@@ -80,7 +80,7 @@ definitions_extract :: proc(resources: [2]^gd.Resource, ctx: ^scenegd.Bake_Conte
     return values
 }
 
-definition_extract :: proc(resource: ^gd.Resource, ctx: ^scenegd.Bake_Context) -> game.Floor {
+definition_extract :: proc(resource: gd.Resource, ctx: ^scenegd.Bake_Context) -> game.Floor {
     if resource == nil {
         scenegd.bake_fail(ctx, "", "missing resource")
         return {}
@@ -122,7 +122,7 @@ definition_extract :: proc(resource: ^gd.Resource, ctx: ^scenegd.Bake_Context) -
         )
     }
 
-    root := scenegd.bake_scene2(ctx, cast(gd.Packed_Scene)definition.scene, ".scene")
+    root := scenegd.bake_scene2(ctx, definition.scene, ".scene")
 
     if root == nil {
         return {}

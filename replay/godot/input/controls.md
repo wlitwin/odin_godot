@@ -3,18 +3,21 @@
 ## Sample actions by name
 
 The samplers in `sample.odin` read Input Map actions by name for one render
-frame and keep no state of their own:
+frame and keep no state of their own. The actions come from the project's Input
+Map: the Replay starter's `project.godot` declares `move_left`, `move_right` and
+`take`, and Replay Hello's declares `fire`, the four `move_*` directions and
+`restart`.
 
 ```odin
 // The Replay starter's one-axis move: -1, 0 or 1.
-control.move = inputgd.sample_axis("ui_left", "ui_right")
+control.move = inputgd.sample_axis("move_left", "move_right")
 
 // Replay Hello's network scene: two axes; opposite actions cancel.
-control.move = inputgd.sample_move("ui_left", "ui_right", "ui_up", "ui_down")
+control.move = inputgd.sample_move("move_left", "move_right", "move_up", "move_down")
 
 // One button in a replay.Buttons: held follows the device, and the pressed and
 // released edges stay until replay.buttons_consume after a tick uses them.
-inputgd.sample_button(&buttons, "ui_accept")
+inputgd.sample_button(&buttons, "fire")
 ```
 
 When pausing, a menu or a debugging tool must stop the controls, list every
@@ -24,7 +27,7 @@ counts again only after it is released. The four directions are buttons there,
 so `replay.buttons_axis` reads the move from the same capture:
 
 ```odin
-CONTROLS :: [5]string{"ui_accept", "ui_left", "ui_right", "ui_up", "ui_down"}
+CONTROLS :: [5]string{"fire", "move_left", "move_right", "move_up", "move_down"}
 FIRE, LEFT, RIGHT, UP, DOWN :: 0, 1, 2, 3, 4
 
 inputgd.sample_controls(&capture, CONTROLS, gates) // once per render frame
@@ -48,7 +51,7 @@ read presentation-owned aim/device data through its borrowed user pointer.
 It must return a copied value without mutating the simulation.
 
 ```odin
-bindings := [2]inputgd.Input_Action{{"ui_left", 0}, {"ui_right", 1}}
+bindings := [2]inputgd.Input_Action{{"move_left", 0}, {"move_right", 1}}
 controls: inputgd.Input_Binding(Control)
 ok := inputgd.input_binding_init(&controls, bindings[:], Control{},
     proc(_: rawptr, buttons: replay.Buttons) -> Control {

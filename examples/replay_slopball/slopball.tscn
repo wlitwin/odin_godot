@@ -165,3 +165,5 @@ offset_left = 100.0
 offset_top = 337.0
 theme_override_font_sizes/font_size = 12
 text = "WASD move · Space kick · Tab scores · Enter chat"
+
+[connection signal="pressed" from="UI/Again" to="." method="on_again"]

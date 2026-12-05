@@ -19,7 +19,7 @@ ReplayAudioProbe :: struct {
 }
 
 replay_audio_probe_ready :: proc(self: ^ReplayAudioProbe) {
-    self.tone = cast(gd.Audio_Stream)gd.load("res://tone.wav")
+    self.tone, _ = gd.cast_class(gd.load("res://tone.wav"), gd.Audio_Stream)
 
     if self.tone == nil {
         gd.scene_tree_quit(gd.get_tree(self.owner), 1)

@@ -32,8 +32,8 @@ SHELL :: shellgd.Config {
     port           = 49570,              // default gameplay port
     player         = "Kicker",           // display name before the player picks one
     slot           = "pitch",            // default browser save slot
-    chat_key       = "rsl_chat",         // Enter opens chat (bound when the project lacks it)
-    score_key      = "rsl_scores",       // Tab shows the scoreboard while held
+    chat_key       = "chat",             // Enter opens chat (bound when the Input Map lacks it)
+    score_key      = "scores",           // Tab shows the scoreboard while held
     observer_names = true,               // observers speak under their display names
 }
 ```

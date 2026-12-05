@@ -164,7 +164,7 @@ replay_cave_bench_value :: proc(self: ^ReplayCave, key: string, remote: bool) ->
         node, found := scenegd.nodes_get(&self.players, u64(seat) + 1) // player nodes are keyed from 1
 
         if found {
-            return gd.Float(gd.node2d_get_position(cast(gd.Node2d)node)[key == "render_x" ? 0 : 1])
+            return gd.Float(gd.node2d_get_position(node)[key == "render_x" ? 0 : 1])
         }
     }
 

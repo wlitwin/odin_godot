@@ -196,7 +196,7 @@ replay_network_process :: proc(self: ^ReplayNetwork, dt: f64) {
         return
     }
 
-    inputgd.sample_button(&self.buttons, "ui_accept")
+    inputgd.sample_button(&self.buttons, "fire")
 
     if self.buttons.pressed & 1 != 0 {
         if self.hosting && !self.dedicated {
@@ -217,7 +217,7 @@ replay_network_process :: proc(self: ^ReplayNetwork, dt: f64) {
 
     for _ in 0 ..< steps {
         control := game.Control {
-            move = inputgd.sample_move("ui_left", "ui_right", "ui_up", "ui_down"),
+            move = inputgd.sample_move("move_left", "move_right", "move_up", "move_down"),
         }
 
         if self.hosting {

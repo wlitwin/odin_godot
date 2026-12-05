@@ -252,13 +252,6 @@ duel_start :: proc(self: ^ReplayDuel) {
         scenegd.nodes_load(&self.fighters, self.owner, "res://views/fighter.tscn", 2) &&
         scenegd.nodes_load(&self.bullets, self.owner, "res://views/bullet.tscn", 16)
 
-    if !gd.has_action("rdp_left") {
-        inputgd.bind_key("rdp_left", .A)
-        inputgd.bind_key("rdp_right", .D)
-        inputgd.bind_key("rdp_jump", .Space)
-        inputgd.bind_key("rdp_fire", .J)
-    }
-
     r.clock_init(&self.clock, 60)
 
     if self.listening {
@@ -429,8 +422,8 @@ replay_duel_process :: proc(self: ^ReplayDuel, dt: f64) {
         return
     }
 
-    inputgd.sample_button(&self.buttons, "rdp_jump", 0)
-    inputgd.sample_button(&self.buttons, "rdp_fire", 1)
+    inputgd.sample_button(&self.buttons, "jump", 0)
+    inputgd.sample_button(&self.buttons, "fire", 1)
 
     steps, valid := r.clock_add(&self.clock, dt)
 
@@ -456,7 +449,7 @@ replay_duel_process :: proc(self: ^ReplayDuel, dt: f64) {
                 input = game.corpus_input(target, int(self.peer.local))
             }
         } else {
-            input.axis = inputgd.sample_axis("rdp_left", "rdp_right")
+            input.axis = inputgd.sample_axis("move_left", "move_right")
             input.jump, input.fire = self.buttons.pressed & 1 != 0, (self.buttons.held | self.buttons.pressed) & 2 != 0
         }
 

@@ -42,7 +42,9 @@ steam_failure_probe_ready :: proc(self: ^SteamFailureProbe) {
     config := transportgd.STEAM_CONFIG
     config.runtime = &runtime
 
-    if transportgd.steam_open_peer(&s, cast(gd.Multiplayer_Peer)peer, config, true) != .Create ||
+    multiplayer, _ := gd.cast_class(peer, gd.Multiplayer_Peer)
+
+    if transportgd.steam_open_peer(&s, multiplayer, config, true) != .Create ||
        s.packets.peer != nil ||
        s.packets.buffer != nil {
         gd.print("REPLAY_STEAM_FAILURE_FAIL cleanup")

@@ -13,7 +13,7 @@ import scenegd "godot:replay/godot/scene"
 // An isolated visual projection of an authored ability, not a second simulation.
 ScrapAbilityPreview :: struct {
     owner: gd.Node2d,
-    definition: ^gd.Resource `gd:"export,resource=AbilityDef"`,
+    definition: gd.Resource `gd:"export,resource=AbilityDef"`,
     area: gd.Line2d `gd:"onready=Area"`,
     info: gd.Label `gd:"onready=Info"`,
     value: content.Ability,
@@ -33,7 +33,7 @@ scrap_ability_preview_ready :: proc(self: ^ScrapAbilityPreview) {
 @(gd_method)
 scrap_ability_preview_preview_refresh :: proc(self: ^ScrapAbilityPreview) -> bool {
     ctx: scenegd.Bake_Context
-    _, value := defs.bake_ability(cast(gd.Resource)self.definition, &ctx, "$ability")
+    _, value := defs.bake_ability(self.definition, &ctx, "$ability")
     self.report = ctx.report
 
     if ctx.report.error != .None {
@@ -41,10 +41,10 @@ scrap_ability_preview_preview_refresh :: proc(self: ^ScrapAbilityPreview) -> boo
     }
 
     color := gd.Color{.2, .9, .6, .8}
-    authored := scenegd.bake_resource(&ctx, cast(gd.Resource)self.definition, defs.AbilityDef, "$ability")
+    authored := scenegd.bake_resource(&ctx, self.definition, defs.AbilityDef, "$ability")
 
     if authored != nil && authored.status != nil {
-        status := scenegd.bake_resource(&ctx, cast(gd.Resource)authored.status, defs.StatusDef, "$ability.status")
+        status := scenegd.bake_resource(&ctx, authored.status, defs.StatusDef, "$ability.status")
 
         if status != nil {
             color = status.tint

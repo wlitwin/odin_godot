@@ -1,33 +1,7 @@
 package replay_scrapyard
 
 import gd "godot:godot"
-import rt "godot:runtime"
 import dg "godot:replay/telemetry"
-import inputgd "godot:replay/godot/input"
-
-bind_gameplay_actions :: proc() {
-    if !gd.has_action("rsy_left") {
-        inputgd.bind_key("rsy_left", .A)
-        inputgd.bind_key("rsy_right", .D)
-        inputgd.bind_key("rsy_up", .W)
-        inputgd.bind_key("rsy_down", .S)
-        inputgd.bind_key("rsy_dash", .Shift)
-        inputgd.bind_mouse("rsy_fire", .Left)
-        inputgd.bind_key("rsy_cast0", .Q)
-        inputgd.bind_key("rsy_cast1", .E)
-        inputgd.bind_key("rsy_revive", .F)
-        inputgd.bind_key("rsy_turret", .T)
-        inputgd.bind_key("rsy_buy1", gd.Key('1'))
-        inputgd.bind_key("rsy_buy2", gd.Key('2'))
-        inputgd.bind_key("rsy_buy3", gd.Key('3'))
-        inputgd.bind_key("rsy_buy4", gd.Key('4'))
-        inputgd.bind_key("rsy_buy5", gd.Key('9'))
-        inputgd.bind_key("rsy_part0", gd.Key('5'))
-        inputgd.bind_key("rsy_part1", gd.Key('6'))
-        inputgd.bind_key("rsy_part2", gd.Key('7'))
-        inputgd.bind_key("rsy_part3", gd.Key('8'))
-    }
-}
 
 connect_lobby_controls :: proc(self: ^ReplayScrapyard) {
     buttons := [10]string {
@@ -81,14 +55,10 @@ initialize_scene_components :: proc(self: ^ReplayScrapyard) -> bool {
         return false
     }
 
-    self.hud = rt.script_of(gd.get_node(self.owner, "UI/CombatHUD"), ReplayScrapyardHud)
-
     if self.hud == nil {
         fail(self, "combat HUD")
         return false
     }
-
-    self.transitions = rt.script_of(gd.get_node(self.owner, "UI/Transitions"), ReplayScrapyardTransitions)
 
     if self.transitions == nil {
         fail(self, "transition UI")

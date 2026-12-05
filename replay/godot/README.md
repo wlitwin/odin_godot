@@ -219,8 +219,9 @@ an authored closed group; see [prediction groups](../net/groups.md).
 `scenegd.Nodes2` maintains bounded scene instances by presentation identity,
 retaining ownership of their scenes. `scenegd.nodes_get` lets the game customize
 child nodes. `scenegd.scene_instance` loads and instantiates an authored stage, then
-releases the temporary resource reference. `inputgd.bind_key`/`inputgd.bind_mouse`
-release constructor references after InputMap retains the events.
+releases the temporary resource reference. A game declares its controls in the
+project's Input Map; `inputgd.bind_key`/`inputgd.bind_mouse` add events at run
+time and release constructor references after InputMap retains the events.
 `storagegd.session_token` uses random credentials normally; deterministic labels
 are for tests. `storagegd.session_profile(path)` creates or reads a
 persistent local token. Use a separate profile for each player running on one

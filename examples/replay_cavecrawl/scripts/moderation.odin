@@ -8,23 +8,14 @@ import rgd "godot:replay/godot"
 import lb "godot:replay/lobby"
 
 Cave_Moderation :: struct {
-    panel:            gd.Control,
-    players:          gd.Option_Button,
-    button:           gd.Base_Button,
-    notice:           gd.Label,
+    panel:            gd.Control `gd:"onready=Lobby/Panel/Column/Moderation"`,
+    players:          gd.Option_Button `gd:"onready=Lobby/Panel/Column/Moderation/Players"`,
+    button:           gd.Base_Button `gd:"onready=Lobby/Panel/Column/Moderation/Remove"`,
+    notice:           gd.Label `gd:"onready=Lobby/Panel/Column/Moderation/Notice"`,
     roster:           r.Seats,
     pending, removed: bool,
     names:            [4]lb.Name,
     bindings:         [4]net.Connection,
-}
-
-cave_moderation_ready :: proc(self: ^ReplayCave) {
-    m := &self.moderation
-    m.panel = gd.get_node_as(self.owner, "Lobby/Panel/Column/Moderation", gd.Control)
-    m.players = gd.get_node_as(m.panel, "Players", gd.Option_Button)
-    m.button = gd.get_node_as(m.panel, "Remove", gd.Base_Button)
-    m.notice = gd.get_node_as(m.panel, "Notice", gd.Label)
-    gd.connect_to(m.button, "pressed", self.owner, "on_remove_player")
 }
 
 // The roster's item ids are player numbers, counted from 1.

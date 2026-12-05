@@ -10,7 +10,6 @@ import net "godot:replay/net"
 import own "godot:replay/owned"
 import game "../shared/pitch"
 import debuggd "godot:replay/godot/debug"
-import inputgd "godot:replay/godot/input"
 import scenegd "godot:replay/godot/scene"
 import shellgd "godot:replay/godot/shell"
 import rui "godot:replay/godot/ui"
@@ -22,7 +21,6 @@ import gui "godot:ui"
 // runs, parties and browser saves. The game fills the roster, decides who may
 // start, and drives the HUD.
 Slopball_UI :: struct {
-    again:       gd.Button,
     epoch:       u64,
     round_seen:  u32,
     was_playing: bool,
@@ -32,13 +30,6 @@ PITCH_COLUMNS := [2]string{"team", "ping"}
 
 ui_notice :: proc(self: ^ReplaySlopball, text: string) {
     shellgd.notice(&self.shell, text)
-}
-
-// The game's own controls beside the shell's: Again and the save key.
-ui_ready :: proc(self: ^ReplaySlopball) {
-    self.ui.again = gd.get_node_as(self.owner, "UI/Again", gd.Button)
-    gd.connect_to(self.ui.again, "pressed", self.owner, "on_again")
-    inputgd.bind_key("rsl_save", .F5)
 }
 
 // An entry button opens a direct session, or begins a party when a party
@@ -121,9 +112,7 @@ replay_slopball_on_leave :: proc(self: ^ReplaySlopball) {
     self.started_ms, self.finished_ms, self.last_revision, self.name_sequence = 0, 0, 0, 0
     self.kicks, self.previews, self.goals_seen = 0, 0, 0
     self.recovery_probe = {}
-    self.ui = {
-        again = self.ui.again,
-    }
+    self.ui = {}
     self.view_round = 0
     reset_bodies(self)
     ui_notice(self, "Host a pitch or join one.")
@@ -142,7 +131,7 @@ ui_input :: proc(self: ^ReplaySlopball) -> bool {
         return true
     }
 
-    if self.ready && gd.is_action_just_pressed("rsl_save") {
+    if self.ready && gd.is_action_just_pressed("save") {
         replay_slopball_on_save(self)
         return true
     }
@@ -235,10 +224,10 @@ ui_frame :: proc(self: ^ReplaySlopball) {
     gui.lobby_show_menu(lobby, !self.ready, self.ready && ok && !playing && seat != r.NO_SEAT && seat == leader)
     gd.base_button_set_disabled(lobby.start_btn, !roster.can_start)
     gd.canvas_item_set_visible(
-        u.again,
+        self.again,
         self.ready && ok && frame.state.won != 0 && seat != r.NO_SEAT && seat == leader,
     )
-    gd.base_button_set_disabled(u.again, !ok || count < int(frame.state.minimum) || self.session.fenced)
+    gd.base_button_set_disabled(self.again, !ok || count < int(frame.state.minimum) || self.session.fenced)
 
     if !self.ready {
         return
@@ -450,12 +439,12 @@ reset_bodies :: proc(self: ^ReplaySlopball) {
         scenegd.body2_destroy(&body)
         assert(scenegd.body2_attach(&body, node, kind, skin))
         scenegd.body2_suspend(&body)
-        gd.canvas_item_set_visible(cast(gd.Canvas_Item)node, false)
-        gd.collision_object2d_set_collision_layer(cast(gd.Collision_Object2d)node, 0)
-        gd.collision_object2d_set_collision_mask(cast(gd.Collision_Object2d)node, 0)
+        gd.canvas_item_set_visible(node, false)
+        gd.collision_object2d_set_collision_layer(node, 0)
+        gd.collision_object2d_set_collision_mask(node, 0)
 
         if kind == .Character {
-            gd.character_body2d_set_velocity(cast(gd.Character_Body2d)node, {})
+            gd.character_body2d_set_velocity(kicker_body(&body), {})
         }
     }
 }

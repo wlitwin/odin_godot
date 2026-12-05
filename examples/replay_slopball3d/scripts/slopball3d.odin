@@ -18,7 +18,6 @@ import co "godot:replay/comms"
 import dg "godot:replay/telemetry"
 import lb "godot:replay/lobby"
 import debuggd "godot:replay/godot/debug"
-import inputgd "godot:replay/godot/input"
 import scenegd "godot:replay/godot/scene"
 import shellgd "godot:replay/godot/shell"
 
@@ -37,8 +36,8 @@ SHELL :: shellgd.Config {
     player         = "Kicker",
     slot           = "pitch",
     title          = "S L O P B A L L  3 D",
-    chat_key       = "rsl_chat",
-    score_key      = "rsl_scores",
+    chat_key       = "chat",
+    score_key      = "scores",
     observer_names = true,
 }
 
@@ -59,6 +58,7 @@ ReplaySlopball3d :: struct {
     restored_exact, save_seeded, save_seed_checked:     bool,
     restored_ball, save_seed:                           own.Pose3,
     status:                                             gd.Label `gd:"onready=HUD/Status"`,
+    again:                                              gd.Button `gd:"onready=UI/Again"`,
     session:                                            ^Session,
     standalone:                                         Session,
     room:                                               Room,
@@ -80,14 +80,6 @@ ReplaySlopball3d :: struct {
 replay_slopball3d_ready :: proc(self: ^ReplaySlopball3d) {
     self.session = &self.standalone
 
-    if !gd.has_action("rsl_left") {
-        inputgd.bind_key("rsl_left", .A)
-        inputgd.bind_key("rsl_right", .D)
-        inputgd.bind_key("rsl_up", .W)
-        inputgd.bind_key("rsl_down", .S)
-        inputgd.bind_key("rsl_kick", .Space)
-    }
-
     for &body, i in self.bodies {
         path := i == game.SEATS ? "res://views/ball.tscn" : "res://views/kicker.tscn"
         node := scenegd.scene_instance(self.owner, path)
@@ -99,14 +91,16 @@ replay_slopball3d_ready :: proc(self: ^ReplaySlopball3d) {
 
         skin := gd.get_node_as(node, i == game.SEATS ? "Look" : "Skin", gd.Node3d)
 
-        if !scenegd.body3_attach(&body, cast(gd.Physics_Body3d)node, i == game.SEATS ? .Rigid : .Character, skin) {
+        physics, is_body := gd.cast_class(node, gd.Physics_Body3d)
+
+        if !is_body || !scenegd.body3_attach(&body, physics, i == game.SEATS ? .Rigid : .Character, skin) {
             slop_fail(self, "body")
             return
         }
 
         self.body_layers[i] = {
-            gd.Int(gd.collision_object3d_get_collision_layer(cast(gd.Collision_Object3d)node)),
-            gd.Int(gd.collision_object3d_get_collision_mask(cast(gd.Collision_Object3d)node)),
+            gd.Int(gd.collision_object3d_get_collision_layer(physics)),
+            gd.Int(gd.collision_object3d_get_collision_mask(physics)),
         }
 
         if i != game.SEATS {
@@ -119,16 +113,24 @@ replay_slopball3d_ready :: proc(self: ^ReplaySlopball3d) {
                 return
             }
 
-            gd.base_material3d_set_albedo(cast(gd.Base_Material3d)material, gd.peer_color(i + 1))
-            gd.geometry_instance3d_set_material_override(cast(gd.Geometry_Instance3d)skin, cast(gd.Material)material)
+            // views/kicker.tscn's Skin is a MeshInstance3D.
+            mesh, is_mesh := gd.cast_class(skin, gd.Geometry_Instance3d)
+
+            if !is_mesh {
+                slop_fail(self, "skin")
+                return
+            }
+
+            gd.base_material3d_set_albedo(material, gd.peer_color(i + 1))
+            gd.geometry_instance3d_set_material_override(mesh, material)
 
             if gd.ref_counted_unreference(material) {
                 gdext.object_destroy(material)
             }
 
-            gd.node3d_set_visible(cast(gd.Node3d)node, false)
-            gd.collision_object3d_set_collision_layer(cast(gd.Collision_Object3d)node, 0)
-            gd.collision_object3d_set_collision_mask(cast(gd.Collision_Object3d)node, 0)
+            gd.node3d_set_visible(physics, false)
+            gd.collision_object3d_set_collision_layer(physics, 0)
+            gd.collision_object3d_set_collision_mask(physics, 0)
         }
     }
 
@@ -156,8 +158,6 @@ replay_slopball3d_ready :: proc(self: ^ReplaySlopball3d) {
     ) {
         return
     }
-
-    ui_ready(self)
 
     ui_frame(self)
     gd.print("REPLAY_SLOPBALL3D_UI_READY")
@@ -264,7 +264,7 @@ replay_slopball3d_process :: proc(self: ^ReplaySlopball3d, dt: f64) {
         return
     }
 
-    r.buttons_set(&self.buttons, !self.keyboard_captured && gd.is_action_pressed("rsl_kick") ? 1 : 0)
+    r.buttons_set(&self.buttons, !self.keyboard_captured && gd.is_action_pressed("kick") ? 1 : 0)
 
     if self.keyboard_captured || !self.have_world || !self.world.started {
         self.buttons = {}
@@ -333,21 +333,15 @@ replay_slopball3d_process :: proc(self: ^ReplaySlopball3d, dt: f64) {
 
             if i == game.SEATS {
                 state, shown = frame.state.ball, presentation.ball
-                gd.node3d_set_visible(cast(gd.Node3d)body.body, frame.state.started)
-                gd.collision_object3d_set_collision_layer(cast(gd.Collision_Object3d)body.body, self.body_layers[i][0])
-                gd.collision_object3d_set_collision_mask(cast(gd.Collision_Object3d)body.body, self.body_layers[i][1])
+                gd.node3d_set_visible(body.body, frame.state.started)
+                gd.collision_object3d_set_collision_layer(body.body, self.body_layers[i][0])
+                gd.collision_object3d_set_collision_mask(body.body, self.body_layers[i][1])
             } else {
                 active = frame.state.players[i].connected
                 state, shown = frame.state.players[i].body, presentation.players[i].body
-                gd.node3d_set_visible(cast(gd.Node3d)body.body, active)
-                gd.collision_object3d_set_collision_layer(
-                    cast(gd.Collision_Object3d)body.body,
-                    active ? self.body_layers[i][0] : 0,
-                )
-                gd.collision_object3d_set_collision_mask(
-                    cast(gd.Collision_Object3d)body.body,
-                    active ? self.body_layers[i][1] : 0,
-                )
+                gd.node3d_set_visible(body.body, active)
+                gd.collision_object3d_set_collision_layer(body.body, active ? self.body_layers[i][0] : 0)
+                gd.collision_object3d_set_collision_mask(body.body, active ? self.body_layers[i][1] : 0)
             }
 
             eligible := active && frame.state.started
@@ -517,19 +511,19 @@ replay_slopball3d_physics_process :: proc(self: ^ReplaySlopball3d, dt: f64) {
     } else if self.bot == "chaser" {
         direction = unit_xz(target.position - me.position)
     } else if self.bot == "" {
-        if gd.is_action_pressed("rsl_left") {
+        if gd.is_action_pressed("move_left") {
             direction[0] -= 1
         }
 
-        if gd.is_action_pressed("rsl_right") {
+        if gd.is_action_pressed("move_right") {
             direction[0] += 1
         }
 
-        if gd.is_action_pressed("rsl_up") {
+        if gd.is_action_pressed("move_up") {
             direction[2] -= 1
         }
 
-        if gd.is_action_pressed("rsl_down") {
+        if gd.is_action_pressed("move_down") {
             direction[2] += 1
         }
 
@@ -552,11 +546,9 @@ replay_slopball3d_physics_process :: proc(self: ^ReplaySlopball3d, dt: f64) {
         }
     }
 
-    gd.character_body3d_set_velocity(
-        cast(gd.Character_Body3d)actor.body,
-        {direction[0] * game.KICKER_SPEED, 0, direction[2] * game.KICKER_SPEED},
-    )
-    gd.character_body3d_move_and_slide(cast(gd.Character_Body3d)actor.body)
+    kicker := kicker_body(actor)
+    gd.character_body3d_set_velocity(kicker, {direction[0] * game.KICKER_SPEED, 0, direction[2] * game.KICKER_SPEED})
+    gd.character_body3d_move_and_slide(kicker)
     me = scenegd.body3_read(actor)
     distance := game.length_sq_xz(target.position - me.position)
     playing := self.world.won == 0 && self.world.tick >= self.world.kickoff_until
@@ -572,7 +564,7 @@ replay_slopball3d_physics_process :: proc(self: ^ReplaySlopball3d, dt: f64) {
         if scenegd.body3_simulating(ball) &&
            game.length_sq_xz(target.linear) < game.KICKER_SPEED * game.KICKER_SPEED * 2 {
             gd.rigid_body3d_apply_central_impulse(
-                cast(gd.Rigid_Body3d)ball.body,
+                ball_body(ball),
                 {direction[0] * game.DRIBBLE_NUDGE, 0, direction[2] * game.DRIBBLE_NUDGE},
             )
         }
@@ -594,7 +586,7 @@ replay_slopball3d_physics_process :: proc(self: ^ReplaySlopball3d, dt: f64) {
         }
 
         gd.rigid_body3d_apply_central_impulse(
-            cast(gd.Rigid_Body3d)ball.body,
+            ball_body(ball),
             {aim[0] * game.KICK_POWER, game.KICK_LOFT, aim[2] * game.KICK_POWER},
         )
         self.kick_left = 0.25
@@ -603,6 +595,18 @@ replay_slopball3d_physics_process :: proc(self: ^ReplaySlopball3d, dt: f64) {
     }
 
     r.buttons_consume(&self.buttons)
+}
+
+// A kicker's CharacterBody3D: the root of views/kicker.tscn, attached as .Character.
+kicker_body :: proc(body: ^scenegd.Body3) -> gd.Character_Body3d {
+    kicker, _ := gd.cast_class(body.body, gd.Character_Body3d)
+    return kicker
+}
+
+// The ball's RigidBody3D: the root of views/ball.tscn, attached as .Rigid.
+ball_body :: proc(body: ^scenegd.Body3) -> gd.Rigid_Body3d {
+    ball, _ := gd.cast_class(body.body, gd.Rigid_Body3d)
+    return ball
 }
 
 blended :: proc(a, b: own.State(own.Pose3), alpha: f32) -> own.State(own.Pose3) {

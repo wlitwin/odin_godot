@@ -44,7 +44,8 @@ fixture :: proc(parent: gd.Node, scene: gd.Packed_Scene, style: gd.Resource) {
     })
     scenegd.script_archetypes_stats(&owner)
     binding: scenegd.Script_Binding(u8, Script)
-    scenegd.script_bind(&binding, cast(gd.Node2d)parent, descriptor.view)
+    parent2d, _ := gd.cast_class(parent, gd.Node2d)
+    scenegd.script_bind(&binding, parent2d, descriptor.view)
     scenegd.script_present(&binding, 1)
     scenegd.script_release(&binding)
     batch: scenegd.Resource_Batch

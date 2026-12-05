@@ -36,13 +36,9 @@ steam_probe_ready :: proc(self: ^SteamProbe) {
     config.host_steam_id = 76561198000000001
     config.virtual_port = u16(gd.env_int("STEAM_TEST_PORT", 49499))
 
-    if transportgd.steam_open_peer(
-           &self.steam,
-           cast(gd.Multiplayer_Peer)gd.variant_to_object(&value),
-           config,
-           self.role == "host",
-       ) !=
-       .None {
+    peer, _ := gd.cast_class(gd.variant_to_object(&value), gd.Multiplayer_Peer)
+
+    if transportgd.steam_open_peer(&self.steam, peer, config, self.role == "host") != .None {
         fail(self, "open peer")
         return
     }

@@ -20,7 +20,7 @@ preview_controls :: proc(parent: gd.Node) {
 
     defer gd.release_ref(script)
     overlay := gd.new_canvas_layer()
-    object := cast(gd.Object)script
+    object: gd.Object = script
     variant := gd.variant_from_object(&object)
     gd.object_set_script(overlay, variant)
     gd.variant_destroy(&variant)

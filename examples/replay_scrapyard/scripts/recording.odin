@@ -17,13 +17,13 @@ recording_ready :: proc(self: ^ReplayScrapyard) {
         return
     }
 
-    save := gd.get_node(self.owner, "UI/Menu/Scroll/Column/Save")
+    save := self.menu_save
     gd.node_move_child(parent, self.recording.button, gd.Int(gd.node_get_index(save, false) + 1))
-    gd.set_string(
-        self.recording.button,
-        "tooltip_text",
+    tooltip := gd.new_string_odin(
         "Export recent simulation frames, controls, actions and verdicts for offline debugging",
     )
+    gd.control_set_tooltip_text(self.recording.button, tooltip)
+    gd.free_string(tooltip)
 }
 
 recording_frame :: proc(self: ^ReplayScrapyard) {

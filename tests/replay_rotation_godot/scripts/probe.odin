@@ -56,7 +56,8 @@ exercise2 :: proc(self: ^RotationProbe) -> bool {
     gd.node2d_set_rotation(skin, 0.2)
     body := &self.body2[0]
 
-    if !scenegd.body2_attach(body, cast(gd.Physics_Body2d)node, .Rigid, skin) {
+    if physics, is_body := gd.cast_class(node, gd.Physics_Body2d);
+       !is_body || !scenegd.body2_attach(body, physics, .Rigid, skin) {
         return false
     }
 
@@ -154,7 +155,8 @@ exercise3 :: proc(self: ^RotationProbe) -> bool {
     gd.node3d_set_quaternion(skin, rest)
     body := &self.body3[0]
 
-    if !scenegd.body3_attach(body, cast(gd.Physics_Body3d)node, .Rigid, skin) {
+    if physics, is_body := gd.cast_class(node, gd.Physics_Body3d);
+       !is_body || !scenegd.body3_attach(body, physics, .Rigid, skin) {
         return false
     }
 

@@ -8,7 +8,7 @@ import game "../shared/game"
 
 PickupView :: struct {
     owner:      gd.Node2d,
-    definition: ^gd.Resource `gd:"export,resource=PickupDef"`,
+    definition: gd.Resource `gd:"export,resource=PickupDef"`,
     show_reach: bool `gd:"export"`,
     guide:      gd.Polygon2d `gd:"onready=Reach"`,
     rules:      game.Pickup_Rules,
@@ -27,7 +27,7 @@ pickup_view_refresh :: proc(self: ^PickupView) -> bool {
         return false
     }
 
-    rules, report := pickup_rules(cast(gd.Resource)self.definition)
+    rules, report := pickup_rules(self.definition)
     self.report = report
 
     if report.error == .None {
@@ -60,7 +60,9 @@ pickup_view_validation_source :: proc(self: ^PickupView) -> string {
         return "res://entities/pickup.tscn"
     }
 
-    return gd.get_string(cast(gd.Resource)self.definition, "resource_path")
+    path := gd.resource_get_path(self.definition)
+    defer gd.free_string(path)
+    return gd.gd_string_to_odin(path)
 }
 
 @(gd_method)

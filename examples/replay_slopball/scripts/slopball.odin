@@ -16,7 +16,6 @@ import co "godot:replay/comms"
 import dg "godot:replay/telemetry"
 import lb "godot:replay/lobby"
 import debuggd "godot:replay/godot/debug"
-import inputgd "godot:replay/godot/input"
 import scenegd "godot:replay/godot/scene"
 import shellgd "godot:replay/godot/shell"
 
@@ -35,8 +34,8 @@ SHELL :: shellgd.Config {
     port           = 49570,
     player         = "Kicker",
     slot           = "pitch",
-    chat_key       = "rsl_chat",
-    score_key      = "rsl_scores",
+    chat_key       = "chat",
+    score_key      = "scores",
     observer_names = true,
 }
 
@@ -57,6 +56,7 @@ ReplaySlopball :: struct {
     restored_exact, save_seeded, save_seed_checked:     bool,
     restored_ball, save_seed:                           own.Pose2,
     status:                                             gd.Label `gd:"onready=Status"`,
+    again:                                              gd.Button `gd:"onready=UI/Again"`,
     session:                                            ^Session,
     standalone:                                         Session,
     room:                                               Room,
@@ -77,14 +77,6 @@ ReplaySlopball :: struct {
 replay_slopball_ready :: proc(self: ^ReplaySlopball) {
     self.session = &self.standalone
 
-    if !gd.has_action("rsl_left") {
-        inputgd.bind_key("rsl_left", .A)
-        inputgd.bind_key("rsl_right", .D)
-        inputgd.bind_key("rsl_up", .W)
-        inputgd.bind_key("rsl_down", .S)
-        inputgd.bind_key("rsl_kick", .Space)
-    }
-
     for &body, i in self.bodies {
         path := i == game.SEATS ? "res://views/ball.tscn" : "res://views/kicker.tscn"
         node := scenegd.scene_instance(self.owner, path)
@@ -95,22 +87,23 @@ replay_slopball_ready :: proc(self: ^ReplaySlopball) {
         }
 
         skin := gd.get_node_as(node, i == game.SEATS ? "Look" : "Skin", gd.Node2d)
+        physics, is_body := gd.cast_class(node, gd.Physics_Body2d)
 
-        if !scenegd.body2_attach(&body, cast(gd.Physics_Body2d)node, i == game.SEATS ? .Rigid : .Character, skin) {
+        if !is_body || !scenegd.body2_attach(&body, physics, i == game.SEATS ? .Rigid : .Character, skin) {
             slop_fail(self, "body")
             return
         }
 
         self.body_layers[i] = {
-            gd.Int(gd.collision_object2d_get_collision_layer(cast(gd.Collision_Object2d)node)),
-            gd.Int(gd.collision_object2d_get_collision_mask(cast(gd.Collision_Object2d)node)),
+            gd.Int(gd.collision_object2d_get_collision_layer(physics)),
+            gd.Int(gd.collision_object2d_get_collision_mask(physics)),
         }
 
         if i != game.SEATS {
-            gd.canvas_item_set_modulate(cast(gd.Canvas_Item)node, gd.peer_color(i + 1))
-            gd.canvas_item_set_visible(cast(gd.Canvas_Item)node, false)
-            gd.collision_object2d_set_collision_layer(cast(gd.Collision_Object2d)node, 0)
-            gd.collision_object2d_set_collision_mask(cast(gd.Collision_Object2d)node, 0)
+            gd.canvas_item_set_modulate(physics, gd.peer_color(i + 1))
+            gd.canvas_item_set_visible(physics, false)
+            gd.collision_object2d_set_collision_layer(physics, 0)
+            gd.collision_object2d_set_collision_mask(physics, 0)
         }
     }
 
@@ -139,8 +132,6 @@ replay_slopball_ready :: proc(self: ^ReplaySlopball) {
     ) {
         return
     }
-
-    ui_ready(self)
 
     ui_frame(self)
     gd.print("REPLAY_SLOPBALL_UI_READY")
@@ -247,7 +238,7 @@ replay_slopball_process :: proc(self: ^ReplaySlopball, dt: f64) {
         return
     }
 
-    r.buttons_set(&self.buttons, !self.keyboard_captured && gd.is_action_pressed("rsl_kick") ? 1 : 0)
+    r.buttons_set(&self.buttons, !self.keyboard_captured && gd.is_action_pressed("kick") ? 1 : 0)
 
     if self.keyboard_captured || !self.have_world || !self.world.started {
         self.buttons = {}
@@ -313,21 +304,15 @@ replay_slopball_process :: proc(self: ^ReplaySlopball, dt: f64) {
 
             if i == game.SEATS {
                 state, shown = frame.state.ball, presentation.ball
-                gd.canvas_item_set_visible(cast(gd.Canvas_Item)body.body, frame.state.started)
-                gd.collision_object2d_set_collision_layer(cast(gd.Collision_Object2d)body.body, self.body_layers[i][0])
-                gd.collision_object2d_set_collision_mask(cast(gd.Collision_Object2d)body.body, self.body_layers[i][1])
+                gd.canvas_item_set_visible(body.body, frame.state.started)
+                gd.collision_object2d_set_collision_layer(body.body, self.body_layers[i][0])
+                gd.collision_object2d_set_collision_mask(body.body, self.body_layers[i][1])
             } else {
                 active = frame.state.players[i].connected
                 state, shown = frame.state.players[i].body, presentation.players[i].body
-                gd.canvas_item_set_visible(cast(gd.Canvas_Item)body.body, active)
-                gd.collision_object2d_set_collision_layer(
-                    cast(gd.Collision_Object2d)body.body,
-                    active ? self.body_layers[i][0] : 0,
-                )
-                gd.collision_object2d_set_collision_mask(
-                    cast(gd.Collision_Object2d)body.body,
-                    active ? self.body_layers[i][1] : 0,
-                )
+                gd.canvas_item_set_visible(body.body, active)
+                gd.collision_object2d_set_collision_layer(body.body, active ? self.body_layers[i][0] : 0)
+                gd.collision_object2d_set_collision_mask(body.body, active ? self.body_layers[i][1] : 0)
             }
 
             eligible := active && frame.state.started
@@ -496,19 +481,19 @@ replay_slopball_physics_process :: proc(self: ^ReplaySlopball, dt: f64) {
     } else if self.bot == "chaser" {
         direction = p.unit2(target.position - me.position)
     } else if self.bot == "" {
-        if gd.is_action_pressed("rsl_left") {
+        if gd.is_action_pressed("move_left") {
             direction[0] -= 1
         }
 
-        if gd.is_action_pressed("rsl_right") {
+        if gd.is_action_pressed("move_right") {
             direction[0] += 1
         }
 
-        if gd.is_action_pressed("rsl_up") {
+        if gd.is_action_pressed("move_up") {
             direction[1] -= 1
         }
 
-        if gd.is_action_pressed("rsl_down") {
+        if gd.is_action_pressed("move_down") {
             direction[1] += 1
         }
 
@@ -529,11 +514,9 @@ replay_slopball_physics_process :: proc(self: ^ReplaySlopball, dt: f64) {
         }
     }
 
-    gd.character_body2d_set_velocity(
-        cast(gd.Character_Body2d)actor.body,
-        {direction[0] * game.KICKER_SPEED, direction[1] * game.KICKER_SPEED},
-    )
-    gd.character_body2d_move_and_slide(cast(gd.Character_Body2d)actor.body)
+    kicker := kicker_body(actor)
+    gd.character_body2d_set_velocity(kicker, {direction[0] * game.KICKER_SPEED, direction[1] * game.KICKER_SPEED})
+    gd.character_body2d_move_and_slide(kicker)
     me = scenegd.body2_read(actor)
     distance := p.length_sq2(target.position - me.position)
     playing := self.world.won == 0 && self.world.tick >= self.world.kickoff_until
@@ -545,7 +528,7 @@ replay_slopball_physics_process :: proc(self: ^ReplaySlopball, dt: f64) {
 
         if scenegd.body2_simulating(ball) && p.length_sq2(target.linear) < game.KICKER_SPEED * game.KICKER_SPEED * 2 {
             gd.rigid_body2d_apply_central_impulse(
-                cast(gd.Rigid_Body2d)ball.body,
+                ball_body(ball),
                 {direction[0] * game.DRIBBLE_NUDGE, direction[1] * game.DRIBBLE_NUDGE},
             )
         }
@@ -562,16 +545,25 @@ replay_slopball_physics_process :: proc(self: ^ReplaySlopball, dt: f64) {
             aim = p.unit2([2]f32{game.team(seat) == 1 ? f32(640) : 0, 180} - target.position)
         }
 
-        gd.rigid_body2d_apply_central_impulse(
-            cast(gd.Rigid_Body2d)ball.body,
-            {aim[0] * game.KICK_POWER, aim[1] * game.KICK_POWER},
-        )
+        gd.rigid_body2d_apply_central_impulse(ball_body(ball), {aim[0] * game.KICK_POWER, aim[1] * game.KICK_POWER})
         self.kick_left = 0.25
         self.kicks += 1
         gd.print("RSL_KICK")
     }
 
     r.buttons_consume(&self.buttons)
+}
+
+// A kicker's CharacterBody2D: the root of views/kicker.tscn, attached as .Character.
+kicker_body :: proc(body: ^scenegd.Body2) -> gd.Character_Body2d {
+    kicker, _ := gd.cast_class(body.body, gd.Character_Body2d)
+    return kicker
+}
+
+// The ball's RigidBody2D: the root of views/ball.tscn, attached as .Rigid.
+ball_body :: proc(body: ^scenegd.Body2) -> gd.Rigid_Body2d {
+    ball, _ := gd.cast_class(body.body, gd.Rigid_Body2d)
+    return ball
 }
 
 blended :: proc(a, b: own.State(own.Pose2), alpha: f32) -> own.State(own.Pose2) {

@@ -30,7 +30,7 @@ GunDef :: struct {
     reload_ticks: gd.Int `gd:"export,range=1:600:1"`,
     jam_per_mille: gd.Int `gd:"export,range=0:500:1"`, // per-shot jam chance in ‰
     jam_taps: gd.Int `gd:"export,range=1:9:1"`, // pulls to clear a jam
-    projectile: ^gd.Resource `gd:"export,resource=ProjectileDef"`, // what leaves the barrel
+    projectile: gd.Resource `gd:"export,resource=ProjectileDef"`, // what leaves the barrel
     // The iron's rect in the weapons sheet (mixed sizes, so a region).
     sprite_pos: gd.Vector2 `gd:"export"`,
     sprite_size: gd.Vector2 `gd:"export"`,

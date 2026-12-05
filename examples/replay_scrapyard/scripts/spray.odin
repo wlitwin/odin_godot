@@ -205,7 +205,7 @@ spray_frame :: proc(self: ^ReplayScrapyard, truth: r.Frame(game.World)) {
                 image, ok := scenegd.asset_png_image(bytes)
 
                 if ok {
-                    texture := cast(gd.Texture2d)gd.image_texture_create_from_image(image)
+                    texture := gd.image_texture_create_from_image(image)
 
                     if texture != nil {
                         gd.sprite2d_set_texture(rig.sprite, texture)

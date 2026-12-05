@@ -74,7 +74,7 @@ steam_session_probe_ready :: proc(self: ^SteamSessionProbe) {
     options.steam.runtime = &self.runtime
 
     if !self.live {
-        options.steam.peer = cast(gd.Multiplayer_Peer)gd.variant_to_object(&peer)
+        options.steam.peer, _ = gd.cast_class(gd.variant_to_object(&peer), gd.Multiplayer_Peer)
     }
 
     options.steam.host_steam_id = 76561198000000001

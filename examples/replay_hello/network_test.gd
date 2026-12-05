@@ -27,17 +27,17 @@ func _process(_dt: float) -> bool:
 				since = now
 				if role == "join":
 					x = game.probe_x()
-					Input.action_press("ui_right")
-					Input.action_press("ui_accept")
+					Input.action_press("move_right")
+					Input.action_press("fire")
 					phase = "press"
 				else: phase = "observe"
 		"press":
 			if now - since > 60:
-				Input.action_release("ui_accept")
+				Input.action_release("fire")
 				phase = "move"
 		"move":
 			if now - since > 400:
-				Input.action_release("ui_right")
+				Input.action_release("move_right")
 				var moved: float = game.probe_x() - x
 				if moved < 35: return fail("local prediction moved only " + str(moved))
 				print("REPLAY_NETWORK_PREDICTED delta=", moved)

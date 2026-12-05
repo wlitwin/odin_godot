@@ -65,7 +65,7 @@ enemy_archetypes_load :: proc(owner: ^scenegd.Archetype_Assets(content.Mob)) -> 
 
         // Definitions must reference the catalog's source directory, where the
         // shared extractor has already checked unique IDs and nested values.
-        source := gd.resource_get_path(cast(gd.Resource)authored.definition)
+        source := gd.resource_get_path(authored.definition)
         defer gd.free_string(source)
         source_path := gd.gd_string_to_odin(source)
 
@@ -78,7 +78,7 @@ enemy_archetypes_load :: proc(owner: ^scenegd.Archetype_Assets(content.Mob)) -> 
         values[count] = {
             id = u32(definition.id),
             definition = catalog.mobs[definition.id],
-            local = {cast(gd.Packed_Scene)authored.scene, cast(gd.Resource)authored.appearance},
+            local = {authored.scene, authored.appearance},
         }
         count += 1
     }

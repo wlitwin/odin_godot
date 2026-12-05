@@ -8,7 +8,6 @@ import co "godot:replay/comms"
 import dg "godot:replay/telemetry"
 import game "../shared/duel"
 import debuggd "godot:replay/godot/debug"
-import inputgd "godot:replay/godot/input"
 import scenegd "godot:replay/godot/scene"
 import shellgd "godot:replay/godot/shell"
 import rui "godot:replay/godot/ui"
@@ -25,11 +24,6 @@ Quickdraw_UI :: struct {
 
 ui_notice :: proc(self: ^ReplayQuickdraw, text: string) {
     shellgd.notice(&self.shell, text)
-}
-
-// The game's own controls beside the shell's: the save key.
-ui_ready :: proc(self: ^ReplayQuickdraw) {
-    inputgd.bind_key("rq_save", .F5)
 }
 
 // An entry button opens a direct session, or begins a party when a party
@@ -116,7 +110,7 @@ ui_input :: proc(self: ^ReplayQuickdraw) -> bool {
         return true
     }
 
-    if self.ready && gd.is_action_just_pressed("rq_save") {
+    if self.ready && gd.is_action_just_pressed("save") {
         replay_quickdraw_on_save(self)
         return true
     }

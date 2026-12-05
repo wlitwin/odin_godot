@@ -15,7 +15,6 @@ import game "../shared/game"
 import views "views"
 import display "../shared/presentation"
 import debuggd "godot:replay/godot/debug"
-import inputgd "godot:replay/godot/input"
 import scenegd "godot:replay/godot/scene"
 
 // The prefix of this game's launch settings: RSY_PORT, else --port, else
@@ -46,8 +45,8 @@ ReplayScrapyard :: struct {
     menu_panel: gd.Panel_Container `gd:"onready=UI/Menu"`,
     tally_panel: gd.Panel_Container `gd:"onready=UI/Tally"`,
     tally_cells: [game.SEATS][8]gd.Label,
-    hud: ^ReplayScrapyardHud,
-    transitions: ^ReplayScrapyardTransitions,
+    hud: ^ReplayScrapyardHud `gd:"onready=UI/CombatHUD"`,
+    transitions: ^ReplayScrapyardTransitions `gd:"onready=UI/Transitions"`,
     notice_label: gd.Label `gd:"onready=UI/Notice"`,
     spray_preview: gd.Texture_Rect `gd:"onready=UI/Menu/Scroll/Column/SprayPreview"`,
     menu_open, tally_open: bool,
@@ -61,6 +60,30 @@ ReplayScrapyard :: struct {
     name_edit: gd.Line_Edit `gd:"onready=UI/Lobby/Scroll/Layout/Name"`,
     muster: Muster,
     picked_label: gd.Label `gd:"onready=UI/Lobby/Scroll/Layout/Picked"`,
+    menu_resume: gd.Button `gd:"onready=UI/Menu/Scroll/Column/Resume"`,
+    menu_save: gd.Button `gd:"onready=UI/Menu/Scroll/Column/Save"`,
+    menu_spray: gd.Button `gd:"onready=UI/Menu/Scroll/Column/Spray"`,
+    menu_copy_party: gd.Button `gd:"onready=UI/Menu/Scroll/Column/CopyParty"`,
+    menu_quit: gd.Button `gd:"onready=UI/Menu/Scroll/Column/Quit"`,
+    volume_down: gd.Button `gd:"onready=UI/Menu/Scroll/Column/Volume/Down"`,
+    volume_value: gd.Label `gd:"onready=UI/Menu/Scroll/Column/Volume/Value"`,
+    volume_up: gd.Button `gd:"onready=UI/Menu/Scroll/Column/Volume/Up"`,
+    shake_button: gd.Button `gd:"onready=UI/Menu/Scroll/Column/Shake"`,
+    fullscreen_button: gd.Button `gd:"onready=UI/Menu/Scroll/Column/Fullscreen"`,
+    settings_status: gd.Label `gd:"onready=UI/Menu/Scroll/Column/SettingsStatus"`,
+    lobby_title: gd.Label `gd:"onready=UI/Lobby/Scroll/Layout/Title"`,
+    doors_row: gd.H_Flow_Container `gd:"onready=UI/Lobby/Scroll/Layout/Doors"`,
+    door_host: gd.Button `gd:"onready=UI/Lobby/Scroll/Layout/Doors/Host"`,
+    door_resume: gd.Button `gd:"onready=UI/Lobby/Scroll/Layout/Doors/Resume"`,
+    door_join: gd.Button `gd:"onready=UI/Lobby/Scroll/Layout/Doors/Join"`,
+    door_rejoin: gd.Button `gd:"onready=UI/Lobby/Scroll/Layout/Doors/Rejoin"`,
+    party_row: gd.V_Box_Container `gd:"onready=UI/Lobby/Scroll/Layout/Party"`,
+    party_code: gd.Line_Edit `gd:"onready=UI/Lobby/Scroll/Layout/Party/Code"`,
+    party_notice: gd.Label `gd:"onready=UI/Lobby/Scroll/Layout/Party/Notice"`,
+    party_copy_invite: gd.Button `gd:"onready=UI/Lobby/Scroll/Layout/Party/CopyInvite"`,
+    roster_row: gd.V_Box_Container `gd:"onready=UI/Lobby/Scroll/Layout/Roster"`,
+    lobby_spray: gd.Button `gd:"onready=UI/Lobby/Scroll/Layout/Spray"`,
+    lobby_note: gd.Label `gd:"onready=UI/Lobby/Scroll/Layout/Note"`,
     session: ^Session,
     standalone: Session,
     room: Room,
@@ -122,7 +145,6 @@ ReplayScrapyard :: struct {
 replay_scrapyard_ready :: proc(self: ^ReplayScrapyard) {
     self.development = launch.setting_int(SCRAP_ENV, "dev", 0) == 1
     self.session = &self.standalone
-    bind_gameplay_actions()
     connect_lobby_controls(self)
     name := gd.new_string(launch.setting(SCRAP_ENV, "name", "runner"))
     gd.line_edit_set_text(self.name_edit, name)
@@ -144,10 +166,8 @@ replay_scrapyard_ready :: proc(self: ^ReplayScrapyard) {
 
     settings_ready(self)
     online_ready(self)
-    inputgd.bind_key("rsy_save", .F5)
-    inputgd.bind_key("rsy_stamp", .G)
-    gd.connect_to(gd.get_node(self.owner, "UI/Lobby/Scroll/Layout/Doors/Resume"), "pressed", self.owner, "on_resume")
-    gd.connect_to(gd.get_node(self.owner, "UI/Lobby/Scroll/Layout/Spray"), "pressed", self.owner, "on_spray_pick")
+    gd.connect_to(self.door_resume, "pressed", self.owner, "on_resume")
+    gd.connect_to(self.lobby_spray, "pressed", self.owner, "on_spray_pick")
     self.resume_requested = launch.setting_int(SCRAP_ENV, "resume", 0) == 1
 
     // The `role` launch setting (RSY_ROLE, --role or ?role=) opens the yard

@@ -37,12 +37,12 @@ func _process(dt: float) -> bool:
 			key(KEY_ENTER, false)
 			if game.chat_probe("typing"):
 				for code in [KEY_W, KEY_SHIFT, KEY_Q, KEY_F]: key(code, true)
-				Input.action_press("rsy_fire")
+				Input.action_press("fire")
 				input_started = Time.get_ticks_msec(); phase = "typing"
 		"typing":
 			if Time.get_ticks_msec() - input_started > 350:
 				for code in [KEY_W, KEY_SHIFT, KEY_Q, KEY_F]: key(code, false)
-				Input.action_release("rsy_fire")
+				Input.action_release("fire")
 				for field in ["x", "y", "shots", "ammo", "casts", "dashes"]:
 					if p(field, seat) != baseline[field]: return fail("chat focus leaked gameplay input: " + field)
 				if p("head") <= baseline.head + 5: return fail("chat paused simulation: %d -> %d" % [baseline.head,p("head")])

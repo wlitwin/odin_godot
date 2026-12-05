@@ -150,7 +150,7 @@ browser_cave_frame :: proc(self: ^ReplayCave) {
 browser_cave_status :: proc(self: ^ReplayCave) {
     when gd.IS_WEB {
         io := &self.browser
-        status := gd.get_node(self.owner, "Lobby/Panel/Column/SaveStatus")
+        status := self.save_status
         message := ""
 
         if io.identity.phase == .Failed {
@@ -178,11 +178,11 @@ browser_cave_status :: proc(self: ^ReplayCave) {
             }
         }
 
-        resume := gd.get_node_as(self.owner, "Lobby/Panel/Column/Buttons/Resume", gd.Base_Button)
+        resume := self.lobby_resume
         gd.base_button_set_disabled(resume, !self.name_loaded || io.save.phase != .Ready || !io.save.has_checkpoint)
-        leave := gd.get_node_as(self.owner, "Lobby/Panel/Column/Buttons/Leave", gd.Base_Button)
+        leave := self.lobby_leave
         gd.base_button_set_disabled(leave, io.save.phase == .Writing)
-        save := gd.get_node_as(self.owner, "Lobby/Panel/Column/Buttons/Save", gd.Base_Button)
+        save := self.lobby_save
         gd.canvas_item_set_visible(save, self.ready && self.session.authority && !self.room.ready)
         gd.base_button_set_disabled(save, io.save.phase != .Ready || self.session.fenced)
     }

@@ -32,6 +32,6 @@ MobDef :: struct {
     prop: bool `gd:"export"`, // a standing PROP (barrel): brainless, shootable, doesn't gate the clear
     boom_dmg: gd.Int `gd:"export,range=0:250:1"`, // death blast wound (0 = dies quietly)
     boom_radius: f32 `gd:"export,range=0:600:1"`, // death blast reach
-    pulse: ^gd.Resource `gd:"export,resource=PulseDef"`,
-    boom_status: ^gd.Resource `gd:"export,resource=StatusDef"`, // death blast payload status (through the rulebook; 0 = none)
+    pulse: gd.Resource `gd:"export,resource=PulseDef"`,
+    boom_status: gd.Resource `gd:"export,resource=StatusDef"`, // death blast payload status (through the rulebook; 0 = none)
 }

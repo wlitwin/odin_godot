@@ -42,8 +42,8 @@ scrap_runner_view_ready :: proc(self: ^ScrapRunnerView) {
 
     for i in 0 ..< gd.array_size(&self.appearances) {
         value := gd.array_get(&self.appearances, i)
-        resource := gd.variant_to_object(&value)
-        style, report := scenegd.resource_script(cast(gd.Resource)resource, ScrapRunnerStyle, "$appearances")
+        resource, _ := gd.cast_class(gd.variant_to_object(&value), gd.Resource)
+        style, report := scenegd.resource_script(resource, ScrapRunnerStyle, "$appearances")
         gd.variant_destroy(&value)
 
         if report.error != .None || style.id < 0 || style.id >= len(seen) || seen[style.id] {
@@ -52,8 +52,8 @@ scrap_runner_view_ready :: proc(self: ^ScrapRunnerView) {
         }
 
         seen[style.id] = true
-        self.idle[style.id] = cast(gd.Texture2d)style.idle
-        self.run[style.id] = cast(gd.Texture2d)style.run
+        self.idle[style.id] = style.idle
+        self.run[style.id] = style.run
     }
 
     if self.body != nil {

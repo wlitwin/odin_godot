@@ -26,27 +26,33 @@ textures_load :: proc(t: ^Textures) -> bool {
     names := [3]string{"becca", "joe", "unknow"}
 
     for name, i in names {
-        t.idle[i] = cast(gd.Texture2d)gd.load(fmt.tprintf("res://assets/gz2/runner_%s_idle.png", name))
-        t.run[i] = cast(gd.Texture2d)gd.load(fmt.tprintf("res://assets/gz2/runner_%s_run.png", name))
+        t.idle[i] = load_texture(fmt.tprintf("res://assets/gz2/runner_%s_idle.png", name))
+        t.run[i] = load_texture(fmt.tprintf("res://assets/gz2/runner_%s_run.png", name))
 
         if t.idle[i] == nil || t.run[i] == nil {
             return false
         }
     }
 
-    t.zombies[0] = cast(gd.Texture2d)gd.load("res://assets/gz2/zombie_puncher.png")
-    t.zombies[1] = cast(gd.Texture2d)gd.load("res://assets/gz2/zombie_heavy.png")
-    t.zombies[2] = cast(gd.Texture2d)gd.load("res://assets/gz2/zombie_cop.png")
+    t.zombies[0] = load_texture("res://assets/gz2/zombie_puncher.png")
+    t.zombies[1] = load_texture("res://assets/gz2/zombie_heavy.png")
+    t.zombies[2] = load_texture("res://assets/gz2/zombie_cop.png")
 
     if t.zombies[0] == nil || t.zombies[1] == nil || t.zombies[2] == nil {
         return false
     }
 
-    t.floor = cast(gd.Texture2d)gd.load("res://assets/gz2/bg_floor.png")
-    t.objects = cast(gd.Texture2d)gd.load("res://assets/gz2/objects.png")
-    t.weapons = cast(gd.Texture2d)gd.load("res://assets/gz2/weapons.png")
-    t.ui = cast(gd.Texture2d)gd.load("res://assets/gz2/ui.png")
+    t.floor = load_texture("res://assets/gz2/bg_floor.png")
+    t.objects = load_texture("res://assets/gz2/objects.png")
+    t.weapons = load_texture("res://assets/gz2/weapons.png")
+    t.ui = load_texture("res://assets/gz2/ui.png")
     return t.floor != nil && t.objects != nil && t.weapons != nil && t.ui != nil
+}
+
+// The Texture2D at `path`, or nil when it is missing or not a texture.
+load_texture :: proc(path: string) -> gd.Texture2d {
+    texture, _ := gd.cast_class(gd.load(path), gd.Texture2d)
+    return texture
 }
 
 release :: proc(texture: gd.Texture2d) {
@@ -134,12 +140,8 @@ build_arena :: proc(self: ^ReplayScrapyard, layout: arena.Layout) {
 
 runner_scenes_init :: proc(self: ^ReplayScrapyard) -> bool {
     for &view, i in self.rigs {
-        node := scenegd.scene_instance(self.world_node, "res://entities/runner.tscn")
-        report := scenegd.script_bind(
-            &self.runner_bindings[i],
-            cast(gd.Node2d)node,
-            views.scrap_runner_view_replay_binding(),
-        )
+        node, _ := gd.cast_class(scenegd.scene_instance(self.world_node, "res://entities/runner.tscn"), gd.Node2d)
+        report := scenegd.script_bind(&self.runner_bindings[i], node, views.scrap_runner_view_replay_binding())
 
         if report.error != .None {
             content_report(&report)

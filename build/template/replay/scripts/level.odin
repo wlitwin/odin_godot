@@ -1,7 +1,6 @@
 package scripts
 
 import "core:math"
-import gd "godot:godot"
 import d "godot:replay/definitions"
 import scene "godot:replay/godot/scene"
 import game "../shared/game"
@@ -14,7 +13,7 @@ import game "../shared/game"
 // more places reads a group node's children the same way: scene.bake_points for
 // Marker2D children, scene.bake_rects for CollisionShape2D rectangles.
 starter_content :: proc(coin: ^PickupView) -> (rules: game.Pickup_Rules, level: game.Level, report: d.Report) {
-    rules, report = pickup_rules(cast(gd.Resource)coin.definition)
+    rules, report = pickup_rules(coin.definition)
 
     if report.error != .None {
         return

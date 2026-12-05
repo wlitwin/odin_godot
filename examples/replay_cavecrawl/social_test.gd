@@ -20,7 +20,7 @@ func has_file(name:String)->bool:return FileAccess.file_exists(directory+"/"+nam
 func finish(code:int,why:String=""):
 	if closing:return
 	if why!="":print("CAVE_SOCIAL_FAIL ",role," ",why)
-	Input.action_release("rc_right");Input.action_release("rc_throw")
+	Input.action_release("move_right");Input.action_release("throw")
 	closing=true;game.queue_free();game=null
 	await process_frame;await process_frame;quit(code)
 func _process(_dt:float)->bool:
@@ -39,11 +39,11 @@ func _process(_dt:float)->bool:
 				print("REPLAY_CAVE_SOCIAL_LATE_JOIN_OK lines=2 old_marks=0");signal_file("observer_ready");phase="new_marker"
 			else:
 				chat.grab_focus();chat.text="found a torch" if role=="host" else "on my way"
-				before_x=game.probe_x();Input.action_press("rc_right");Input.action_press("rc_throw");acted=now;phase="typing"
+				before_x=game.probe_x();Input.action_press("move_right");Input.action_press("throw");acted=now;phase="typing"
 		"typing":
 			if now-acted<600:return false
 			if abs(game.probe_x()-before_x)>0.1 or game.campaign_probe("rocks",1)!=0:finish(1,"typing moved or fired");return false
-			Input.action_release("rc_right");Input.action_release("rc_throw")
+			Input.action_release("move_right");Input.action_release("throw")
 			chat.text_submitted.emit(chat.text)
 			if chat.text!="" or chat.has_focus():finish(1,"submit did not clear/release");return false
 			phase="chat"

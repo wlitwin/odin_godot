@@ -13,26 +13,6 @@ import scenegd "godot:replay/godot/scene"
 import storagegd "godot:replay/godot/storage"
 
 lobby_ready :: proc(self: ^ReplayCave) {
-    gd.connect_to(self.lobby_name, "text_submitted", self.owner, "on_name_submit")
-
-    for binding in ([8][2]string {
-            {"Solo", "on_solo"},
-            {"Host", "on_host"},
-            {"Join", "on_join"},
-            {"Resume", "on_resume"},
-            {"Ready", "on_ready_button"},
-            {"Start", "on_start"},
-            {"Leave", "on_leave"},
-            {"Save", "on_save_button"},
-        }) {
-        gd.connect_to(
-            gd.get_node(self.owner, fmt.tprintf("Lobby/Panel/Column/Buttons/%s", binding[0])),
-            "pressed",
-            self.owner,
-            binding[1],
-        )
-    }
-
     initial, _ := lb.name(launch.setting(CAVE_ENV, "name", "Spelunker"))
 
     if !lb.name_valid(initial, false) {
@@ -205,12 +185,9 @@ lobby_frame :: proc(self: ^ReplayCave) {
     frame, available := rgd.session_authority_state(self.session)
     playing := available && frame.state.lobby.phase == .Playing && !frame.state.won
     won := available && frame.state.won
-    gd.set_text(
-        gd.get_node(self.owner, "Lobby/Panel/Column/Title"),
-        won ? "THE CAVE IS CONQUERED" : "GATHER THE PARTY",
-    )
+    gd.set_text(self.lobby_title, won ? "THE CAVE IS CONQUERED" : "GATHER THE PARTY")
     gd.control_set_offset(self.lobby_panel, .Top, won ? 530 : 235)
-    gd.canvas_item_set_visible(gd.get_node_as(self.owner, "Lobby/Panel/Column/NameLabel", gd.Canvas_Item), !won)
+    gd.canvas_item_set_visible(self.lobby_name_label, !won)
     gd.canvas_item_set_visible(self.lobby_name, !won)
     gd.canvas_item_set_visible(self.lobby_roster, !won)
 
@@ -219,18 +196,12 @@ lobby_frame :: proc(self: ^ReplayCave) {
     }
 
     gd.canvas_item_set_visible(self.lobby_panel, !playing || self.lobby_menu_open)
-    gd.canvas_item_set_visible(
-        gd.get_node_as(self.owner, "Lobby/Panel/Column/Buttons/Leave", gd.Canvas_Item),
-        self.ready,
-    )
+    gd.canvas_item_set_visible(self.lobby_leave, self.ready)
     gd.canvas_item_set_visible(self.stage, available && frame.state.lobby.phase == .Playing)
     gd.canvas_item_set_visible(self.inventory, available && frame.state.lobby.phase == .Playing)
     gd.canvas_item_set_visible(self.prompt, available && frame.state.lobby.phase == .Playing)
-    gd.canvas_item_set_visible(
-        gd.get_node_as(self.owner, "Help", gd.Canvas_Item),
-        available && frame.state.lobby.phase == .Playing,
-    )
-    gd.canvas_item_set_visible(gd.get_node_as(self.owner, "Social/Chat", gd.Canvas_Item), self.ready)
+    gd.canvas_item_set_visible(self.help_label, available && frame.state.lobby.phase == .Playing)
+    gd.canvas_item_set_visible(self.chat_box, self.ready)
     configured := launch.setting_int(CAVE_ENV, "coord_port", 0) > 0 || launch.setting(CAVE_ENV, "coord_url") != ""
 
     for name in ([4]cstring{"Solo", "Host", "Join", "Resume"}) {
@@ -256,8 +227,8 @@ lobby_frame :: proc(self: ^ReplayCave) {
         gd.set_text(self.lobby_status, "Play solo, or open a room invite to play with friends.")
     }
 
-    ready_button := gd.get_node_as(self.owner, "Lobby/Panel/Column/Buttons/Ready", gd.Base_Button)
-    start_button := gd.get_node_as(self.owner, "Lobby/Panel/Column/Buttons/Start", gd.Button)
+    ready_button := self.lobby_ready_button
+    start_button := self.lobby_start
     gd.canvas_item_set_visible(ready_button, available && frame.state.lobby.phase == .Waiting)
     seat := rgd.session_seat(self.session)
     leader := available && seat != r.NO_SEAT && frame.state.lobby.leader == seat
@@ -304,10 +275,7 @@ lobby_frame :: proc(self: ^ReplayCave) {
     }
 
     when !gd.IS_WEB {
-        gd.canvas_item_set_visible(
-            gd.get_node_as(self.owner, "Lobby/Panel/Column/Buttons/Save", gd.Canvas_Item),
-            self.ready && self.session.authority && !self.room.ready,
-        )
+        gd.canvas_item_set_visible(self.lobby_save, self.ready && self.session.authority && !self.room.ready)
     }
 
     browser_cave_status(self)
@@ -318,10 +286,7 @@ lobby_frame :: proc(self: ^ReplayCave) {
     }
 
     if self.name_profile.failed {
-        gd.set_text(
-            gd.get_node(self.owner, "Lobby/Panel/Column/ProfileStatus"),
-            "Name preference could not be loaded or saved. Existing data was kept.",
-        )
+        gd.set_text(self.profile_status, "Name preference could not be loaded or saved. Existing data was kept.")
     }
 }
 

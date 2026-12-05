@@ -104,3 +104,5 @@ offset_right = 145.0
 offset_bottom = 34.0
 theme_override_font_sizes/font_size = 12
 text = "COPY INVITE"
+
+[connection signal="pressed" from="UI/Again" to="." method="on_again"]

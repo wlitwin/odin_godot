@@ -8,7 +8,6 @@ import co "godot:replay/comms"
 import lb "godot:replay/lobby"
 import game "../shared/game"
 import flow "../shared/flow"
-import inputgd "godot:replay/godot/input"
 import rui "godot:replay/godot/ui"
 import gui "godot:ui"
 
@@ -54,8 +53,6 @@ social_ready :: proc(self: ^ReplayScrapyard) -> bool {
     }
 
     gd.node_move_child(layer, s.chat.root, gd.Int(gd.node_get_index(self.shop, false) + 1))
-    inputgd.bind_key("rsy_chat", .Enter)
-    inputgd.bind_mouse("rsy_ping", .Middle)
     self.ping_root = gd.new_node2d()
     scenery_name(self.ping_root, "Pings")
     gd.add_child(self.world_node, self.ping_root)
@@ -73,7 +70,7 @@ social_input :: proc(self: ^ReplayScrapyard) -> bool {
     }
 
     s := &self.social
-    return gui.chat_keys(&s.chat, "rsy_chat", "ui_cancel", !self.menu_open && s.comms.enabled)
+    return gui.chat_keys(&s.chat, "chat", "ui_cancel", !self.menu_open && s.comms.enabled)
 }
 
 // Whether the keyboard is in the chat box now: pings and shop keys wait.

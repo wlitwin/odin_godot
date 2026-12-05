@@ -23,18 +23,18 @@ func _process(_dt: float) -> bool:
 		"boot":
 			if game.probe_tick() >= 1:
 				if game.probe_views() != 2: return fail("initial entity views")
-				Input.action_press("ui_right")
-				Input.action_press("ui_accept")
+				Input.action_press("move_right")
+				Input.action_press("fire")
 				phase = "shot"
 		"shot":
 			if game.probe_shots() >= 1:
-				Input.action_release("ui_accept")
+				Input.action_release("fire")
 				shot_tick = game.probe_tick()
 				if game.probe_views() != 3: return fail("projectile view did not spawn")
 				phase = "walk"
 		"walk":
 			if game.probe_tick() >= shot_tick + 8:
-				Input.action_release("ui_right")
+				Input.action_release("move_right")
 				if game.probe_x() <= 130: return fail("device input did not move simulation")
 				if game.probe_begins() != game.probe_shots(): return fail("duplicate/missing shot effect")
 				print("REPLAY_HELLO_WALK x=", game.probe_x())

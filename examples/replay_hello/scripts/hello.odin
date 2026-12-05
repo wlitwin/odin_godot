@@ -22,7 +22,7 @@ import inputgd "godot:replay/godot/input"
 import debuggd "godot:replay/godot/debug"
 
 // The Input Map actions the game reads, as buttons 0 to 4 of `controls`.
-CONTROLS :: [5]string{"ui_accept", "ui_left", "ui_right", "ui_up", "ui_down"}
+CONTROLS :: [5]string{"fire", "move_left", "move_right", "move_up", "move_down"}
 FIRE, LEFT, RIGHT, UP, DOWN :: 0, 1, 2, 3, 4
 
 ReplayHello :: struct {
@@ -103,7 +103,7 @@ replay_hello_process :: proc(self: ^ReplayHello, dt: f64) {
 
     if tool {
         self.flash = 0 // the muzzle flash belongs to the live game
-    } else if gd.is_action_just_pressed("ui_cancel") {
+    } else if gd.is_action_just_pressed("restart") {
         replay_hello_restart(self)
     }
 

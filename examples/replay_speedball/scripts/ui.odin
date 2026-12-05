@@ -8,7 +8,6 @@ import dg "godot:replay/telemetry"
 import lb "godot:replay/lobby"
 import game "../shared/pitch"
 import debuggd "godot:replay/godot/debug"
-import inputgd "godot:replay/godot/input"
 import scenegd "godot:replay/godot/scene"
 import shellgd "godot:replay/godot/shell"
 import rui "godot:replay/godot/ui"
@@ -20,7 +19,6 @@ import gui "godot:ui"
 // runs, parties and browser saves. The game fills the roster, decides who may
 // start, and drives the HUD.
 Speedball_UI :: struct {
-    again:                                    gd.Button,
     joined:                                   r.Seats, // seats already announced as taking the pitch
     round_seen:                               u32,
     score_seen:                               game.Score,
@@ -29,13 +27,6 @@ Speedball_UI :: struct {
 
 ui_notice :: proc(self: ^ReplaySpeedball, text: string) {
     shellgd.notice(&self.shell, text)
-}
-
-// The game's own controls beside the shell's: Again and the save key.
-ui_ready :: proc(self: ^ReplaySpeedball) {
-    self.ui.again = gd.get_node_as(self.owner, "UI/Again", gd.Button)
-    gd.connect_to(self.ui.again, "pressed", self.owner, "on_again")
-    inputgd.bind_key("rsb_save", .F5)
 }
 
 // An entry button opens a direct session, or begins a party when a party
@@ -116,9 +107,7 @@ replay_speedball_on_leave :: proc(self: ^ReplaySpeedball) {
     self.correction_sum, self.correction_max = 0, 0
     scenegd.nodes_present(&self.players, nil)
     scenegd.nodes_present(&self.ball, nil)
-    self.ui = {
-        again = self.ui.again,
-    }
+    self.ui = {}
     ui_notice(self, "Host a pitch or join one.")
     ui_frame(self)
 }
@@ -135,7 +124,7 @@ ui_input :: proc(self: ^ReplaySpeedball) -> bool {
         return true
     }
 
-    if self.ready && gd.is_action_just_pressed("rsb_save") {
+    if self.ready && gd.is_action_just_pressed("save") {
         replay_speedball_on_save(self)
         return true
     }
@@ -176,10 +165,10 @@ ui_frame :: proc(self: ^ReplaySpeedball) {
     )
     gd.base_button_set_disabled(lobby.start_btn, !ok || count < int(frame.state.min_players))
     gd.canvas_item_set_visible(
-        u.again,
+        self.again,
         self.ready && ok && frame.state.score.winner != 0 && seat != r.NO_SEAT && seat == leader,
     )
-    gd.base_button_set_disabled(u.again, !ok || count < int(frame.state.min_players) || self.session.fenced)
+    gd.base_button_set_disabled(self.again, !ok || count < int(frame.state.min_players) || self.session.fenced)
 
     if !self.ready {
         return

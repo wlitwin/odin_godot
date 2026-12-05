@@ -36,8 +36,8 @@ SHELL :: shellgd.Config {
     player         = "Kicker",
     slot           = "pitch",
     title          = "C L A I M B A L L",
-    chat_key       = "rcb_chat",
-    score_key      = "rcb_scores",
+    chat_key       = "chat",
+    score_key      = "scores",
     observer_names = true,
 }
 
@@ -55,6 +55,7 @@ ReplayClaimball :: struct {
     name_sequence:                                                               u64,
     shell:                                                                       Shell,
     status:                                                                      gd.Label `gd:"onready=Status"`,
+    again:                                                                       gd.Button `gd:"onready=UI/Again"`,
     standalone:                                                                  Session,
     session:                                                                     ^Session,
     room:                                                                        Room,
@@ -93,7 +94,6 @@ ReplayClaimball :: struct {
 
 replay_claimball_ready :: proc(self: ^ReplayClaimball) {
     self.session = &self.standalone
-    install_controls()
     self.views_ready =
         scenegd.nodes_load(&self.players, self.owner, "res://views/kicker.tscn", game.SEATS) &&
         scenegd.nodes_load(&self.ball, self.owner, "res://views/ball.tscn", 1)
@@ -121,8 +121,6 @@ replay_claimball_ready :: proc(self: ^ReplayClaimball) {
     ) {
         return
     }
-
-    ui_ready(self)
 
     ui_frame(self)
     gd.print("REPLAY_CLAIMBALL_UI_READY")
@@ -213,19 +211,6 @@ effect_policy :: proc(e: game.Net_Event) -> v.Policy {
     return e.kind == .Gameplay && e.value.kind == .Goal ? v.Policy.Confirmed : v.Policy.Speculative
 }
 
-install_controls :: proc() {
-    if gd.has_action("rcb_left") {
-        return
-    }
-
-    inputgd.bind_key("rcb_left", .A)
-    inputgd.bind_key("rcb_right", .D)
-    inputgd.bind_key("rcb_up", .W)
-    inputgd.bind_key("rcb_down", .S)
-    inputgd.bind_key("rcb_kick", .Space)
-    inputgd.bind_key("rcb_spike", .E)
-}
-
 sample :: proc(self: ^ReplayClaimball, w: game.World, seat: r.Seat) -> game.Control {
     c: game.Control
 
@@ -238,9 +223,9 @@ sample :: proc(self: ^ReplayClaimball, w: game.World, seat: r.Seat) -> game.Cont
     }
 
     if self.bot == "" {
-        c.move = inputgd.sample_move("rcb_left", "rcb_right", "rcb_up", "rcb_down")
+        c.move = inputgd.sample_move("move_left", "move_right", "move_up", "move_down")
 
-        if gd.is_action_pressed("rcb_kick") {
+        if gd.is_action_pressed("kick") {
             c.buttons |= game.KICK
         }
 
@@ -313,7 +298,7 @@ replay_claimball_process :: proc(self: ^ReplayClaimball, dt: f64) {
     control := sample(self, f.state, seat)
 
     if available && f.state.started && seat != r.NO_SEAT && !self.done && !self.keyboard_captured {
-        want := gd.is_action_just_pressed("rcb_spike")
+        want := gd.is_action_just_pressed("spike")
 
         // Two independent commands, close enough that both remain valid across
         // the runner's one-command-per-seat-per-tick service interval.

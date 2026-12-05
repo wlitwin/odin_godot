@@ -7,7 +7,7 @@ import gd "godot:godot"
 // Cosmetic authoring only. Gameplay numbers remain in data/mobs/*.tres.
 ScrapEnemyStyle :: struct {
     owner: gd.Resource,
-    texture: ^gd.Resource `gd:"export,resource=Texture2D"`,
+    texture: gd.Texture2d `gd:"export"`,
     columns: gd.Int `gd:"export,range=1:32:1"`,
     walk_frames: gd.Int `gd:"export,range=1:32:1"`,
     attack_frames: gd.Int `gd:"export,range=1:32:1"`,

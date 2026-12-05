@@ -30,7 +30,8 @@ and event changes are consumed before presentation.
 
 | Responsibility | File |
 | --- | --- |
-| Input bindings and scene-component setup | `scripts/scene_setup.odin` |
+| Key and mouse bindings (Input Map actions) | `project.godot` (**Project > Project Settings > Input Map**) |
+| Lobby button connections and scene-component setup | `scripts/scene_setup.odin` |
 | Network options, identity/resume, initial world and training encounters | `scripts/session_start.odin` |
 | Profile declaration and lobby actions | `scripts/lobby_actions.odin` |
 | Held controls, overlay guards, discrete actions and development-driver overrides | `scripts/input.odin` |

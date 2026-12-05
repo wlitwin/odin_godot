@@ -109,3 +109,5 @@ text = "COPY INVITE"
 
 [node name="BrowserTest" type="Node" parent="."]
 script = ExtResource("2_web")
+
+[connection signal="pressed" from="UI/Again" to="." method="on_again"]

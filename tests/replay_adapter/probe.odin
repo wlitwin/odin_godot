@@ -178,7 +178,8 @@ replay_scrapyard_adapter_check :: proc(self: ^ReplayScrapyard) -> bool {
         return false
     }
 
-    if scenegd.script_bind(&fixed, cast(gd.Node2d)node, config).error != .None {
+    if runner, is_2d := gd.cast_class(node, gd.Node2d);
+       !is_2d || scenegd.script_bind(&fixed, runner, config).error != .None {
         return false
     }
 

@@ -67,11 +67,11 @@ poll_frame_services :: proc(self: ^ReplayScrapyard, typing: bool) {
     web_spray_store_poll(self)
     web_spray_poll(self)
 
-    if !typing && gd.is_action_just_pressed("rsy_save") {
+    if !typing && gd.is_action_just_pressed("save") {
         replay_scrapyard_save_run(self)
     }
 
-    if !typing && !self.menu_open && gd.is_action_just_pressed("rsy_stamp") {
+    if !typing && !self.menu_open && gd.is_action_just_pressed("stamp") {
         replay_scrapyard_stamp(self)
     }
 }

@@ -47,24 +47,24 @@ func run():
   if not await until(func():return exists("joined-client") and exists("joined-observer") and exists("guest-rejected"),"party barrier"):return
   press("UI/Lobby/Column/Start")
  if not await until(func():return p("started") and not node("UI/Lobby").visible,"started everywhere"):return
- Input.action_press("rsl_scores");await process_frame;await process_frame
+ Input.action_press("scores");await process_frame;await process_frame
  if not check(node("UI/Scoreboard").visible,"Tab scores"):return
  if not await until(func():return p("ping_known",1) and p("ping_known",2),"scoreboard ping"):return
  var cells:=node("UI/Scoreboard/Column/Grid").get_children()
  if not check(cells[3].text=="Alpha" and cells[6].text=="Bravo" and cells[4].text=="LEFT" and cells[7].text=="RIGHT","scoreboard rows"):return
- Input.action_release("rsl_scores");await process_frame;await process_frame
+ Input.action_release("scores");await process_frame;await process_frame
  if not check(not node("UI/Scoreboard").visible,"scoreboard release"):return
  if role=="client":
-  var x:=p("x_mm",2);Input.action_press("rsl_right")
+  var x:=p("x_mm",2);Input.action_press("move_right")
   if not await until(func():return p("x_mm",2)>x+300,"game movement"):return
-  Input.action_release("rsl_right")
+  Input.action_release("move_right")
   for _i in 60:await process_frame
   var before:=Vector2(p("x_mm",2),p("z_mm",2));var kicks:=p("kicks")
-  Input.action_press("rsl_chat");await process_frame;await process_frame;Input.action_release("rsl_chat");await process_frame
-  Input.action_press("rsl_right");Input.action_press("rsl_kick")
+  Input.action_press("chat");await process_frame;await process_frame;Input.action_release("chat");await process_frame
+  Input.action_press("move_right");Input.action_press("kick")
   for _i in 40:await process_frame
   if not check(Vector2(p("x_mm",2),p("z_mm",2)).distance_to(before)<=10 and p("kicks")==kicks,"typing captures game controls"):return
-  for action in ["rsl_right","rsl_kick"]:Input.action_release(action)
+  for action in ["move_right","kick"]:Input.action_release(action)
   node("UI/Chat/Column/Input").text="[b]goal chat[/b]"
   node("UI/Chat/Column/Input").emit_signal("text_submitted","[b]goal chat[/b]")
  if not await until(func():return node("UI/Chat/Column/Lines").text.contains("Bravo: [b]goal chat[/b]"),"chat everywhere"):return
@@ -90,16 +90,16 @@ func run():
   mark("rejoined")
  else:
   if not await until(func():return exists("client-left") and not p("connected",2),"remote departure"):return
-  Input.action_press("rsl_scores");await process_frame;await process_frame
+  Input.action_press("scores");await process_frame;await process_frame
   if not check(cells[6].text=="Bravo" and cells[8].text=="away","departed scoreboard row"):return
-  Input.action_release("rsl_scores");mark("left-"+role)
+  Input.action_release("scores");mark("left-"+role)
  if not await until(func():return exists("rejoined") and p("connected",2),"rejoin visible"):return
  if not check(p("left")+p("right")>0,"rejoin keeps score"):return
  if role=="host" and OS.get_environment("RS3_UI_CAPTURE")!="":
-  Input.action_press("rsl_scores");await process_frame;await process_frame
+  Input.action_press("scores");await process_frame;await process_frame
   await RenderingServer.frame_post_draw
   var image:=root.get_texture().get_image();image.save_png(OS.get_environment("RS3_UI_CAPTURE"));image=null
-  Input.action_release("rsl_scores")
+  Input.action_release("scores")
  mark("done-"+role)
  if not await until(func():return exists("done-host") and exists("done-client") and exists("done-observer"),"completion barrier"):return
  if role=="host":

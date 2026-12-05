@@ -14,12 +14,7 @@ bake_gun :: proc(resource: gd.Resource, ctx: ^scenegd.Bake_Context, path: string
     }
 
     id := scenegd.bake_integer(ctx, u8, source.id, 0, content.MAX_GUNS - 1, fmt.tprintf("%s.id", path))
-    projectile := scenegd.bake_resource(
-        ctx,
-        cast(gd.Resource)source.projectile,
-        ProjectileDef,
-        fmt.tprintf("%s.projectile", path),
-    )
+    projectile := scenegd.bake_resource(ctx, source.projectile, ProjectileDef, fmt.tprintf("%s.projectile", path))
 
     if projectile == nil {
         return 0, {}
