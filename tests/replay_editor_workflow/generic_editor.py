@@ -9,6 +9,7 @@ import json
 import os
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -102,7 +103,17 @@ run('wait', [sys.executable, ROOT / 'tests/replay_comparison/wait_builds.py', pr
 gui_env = {k: v for k, v in env.items() if k not in ['ODIN', 'OLS', 'ODINFMT', 'EMCC', 'SGEN_BIN', 'ODIN_GODOT_PYTHON']}
 gui_env.update({'PATH': without_python(work / 'path'), 'GENERIC_AUTHORING_CHECK': '1'})
 assert shutil.which('odin', path=gui_env['PATH']) is None
-text = run('editor', [godot, '--headless', '--editor', '--path', project], gui_env)
+try:
+    text = run('editor', [godot, '--headless', '--editor', '--path', project], gui_env)
+except BaseException:
+    # A failed or timed-out editor run cannot stop the stalling scenes it
+    # started; stop them here so they do not outlive the check.
+    for record in (project / '.godot/replay_authoring/jobs').glob('stall*/stall.pid'):
+        try:
+            os.kill(int(record.read_text()), signal.SIGKILL)
+        except (ProcessLookupError, ValueError):
+            pass
+    raise
 assert 'REPLAY_GENERIC_AUTHORING_OK' in text
 # Timed-out and cancelled validation processes are gone, not left running.
 stopped = sorted((project / '.godot/replay_authoring/jobs').glob('stall*/stall.pid'))
