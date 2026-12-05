@@ -19,7 +19,7 @@ import netgd "godot:kit/netgd"
 import ksave "godot:kit/save"
 import ksess "godot:kit/session"
 import steamgd "godot:kit/steamgd"
-import kui "godot:kit/ui"
+import gui "godot:ui"
 import "core:fmt"
 import "core:strconv"
 
@@ -103,15 +103,15 @@ cave_lobby_migrating :: proc(self: ^CaveLobby, step: kboot.Migrate_Step, target:
         gd.print("CAVE_TAKING_OVER")
     case .Reconnecting:
         gd.print(fmt.tprintf("CAVE_RECONNECTING try=%d", try))
-        kui.lobby_set_status(&self.boot.ui, "Rejoining the cave...")
+        gui.lobby_set_status(&self.boot.ui, "Rejoining the cave...")
         gd.print("CAVE_REJOINING")
     case .Joining_Room: // web-only step; the cave has no web build
     case .No_Successor, .Gave_Up:
-        kui.lobby_set_status(&self.boot.ui, "The torch went out — this run is over")
+        gui.lobby_set_status(&self.boot.ui, "The torch went out — this run is over")
     case .Reconnect_Failed:
-        kui.lobby_set_status(&self.boot.ui, "Could not start rejoining")
+        gui.lobby_set_status(&self.boot.ui, "Could not start rejoining")
     case .No_Backup:
-        kui.lobby_set_status(&self.boot.ui, "No backup to carry")
+        gui.lobby_set_status(&self.boot.ui, "No backup to carry")
         gd.print("CAVE_TAKEOVER_FAIL no-backup")
     case .Raise_Failed:
         gd.print("CAVE_HOST_FAIL")
@@ -135,7 +135,7 @@ cave_rejoin_to :: proc(self: ^CaveLobby, addr: string, to_port: int) {
         my_token(),
         status = "Rejoining the cave...",
     ) {
-        kui.lobby_set_status(&self.boot.ui, "Could not start rejoining")
+        gui.lobby_set_status(&self.boot.ui, "Could not start rejoining")
         return
     }
 
@@ -152,13 +152,13 @@ cave_lobby_on_host :: proc(self: ^CaveLobby) {
     if self.steam_on {
         // Hosting completes on the lobby_created signal.
         steamgd.create_lobby(4)
-        kui.lobby_set_status(&self.boot.ui, "Creating a Steam lobby...")
+        gui.lobby_set_status(&self.boot.ui, "Creating a Steam lobby...")
         gd.print("CAVE_STEAM_LOBBY_PENDING")
         return
     }
 
     if !kboot.boot_open_host(&self.boot, &netgd.ENET, {port = port()}, my_name(self), my_token()) {
-        kui.lobby_set_status(&self.boot.ui, "Could not host (port taken?)")
+        gui.lobby_set_status(&self.boot.ui, "Could not host (port taken?)")
         gd.print("CAVE_HOST_FAIL")
         return
     }
@@ -171,7 +171,7 @@ host_ready :: proc(self: ^CaveLobby) {
     self.cols = kcombat.combat_columns(&self.ses) // the ledger, on the scoreboard
     self.slain_col = ksess.session_stat_column(&self.ses, "slain") // the game's own column
     self.running = true
-    kui.lobby_set_status(
+    gui.lobby_set_status(
         &self.boot.ui,
         self.steam_on ? "Hosting a Steam lobby — invite friends via the overlay" : fmt.tprintf("Hosting on :%d — waiting for friends", port()),
     )
@@ -186,7 +186,7 @@ cave_lobby_on_join :: proc(self: ^CaveLobby) {
 
     if self.steam_on {
         // Steam joins arrive through the overlay (join_requested below).
-        kui.lobby_set_status(&self.boot.ui, "Accept a Steam invite to join (Shift+Tab)")
+        gui.lobby_set_status(&self.boot.ui, "Accept a Steam invite to join (Shift+Tab)")
         return
     }
 
@@ -198,7 +198,7 @@ cave_lobby_on_join :: proc(self: ^CaveLobby) {
         my_token(),
         status = "Joining the cave...",
     ) {
-        kui.lobby_set_status(&self.boot.ui, "Could not start joining")
+        gui.lobby_set_status(&self.boot.ui, "Could not start joining")
         return
     }
 
@@ -215,7 +215,7 @@ join_ready :: proc(self: ^CaveLobby) {
 @(gd_method)
 cave_lobby_on_lobby_created :: proc(self: ^CaveLobby, result: gd.Int, lobby_id: gd.Int) {
     if int(result) != 1 {
-        kui.lobby_set_status(&self.boot.ui, "Steam could not make the lobby")
+        gui.lobby_set_status(&self.boot.ui, "Steam could not make the lobby")
         gd.print("CAVE_STEAM_LOBBY_FAIL")
         return
     }
@@ -223,7 +223,7 @@ cave_lobby_on_lobby_created :: proc(self: ^CaveLobby, result: gd.Int, lobby_id: 
     self.steam_lobby = u64(lobby_id)
 
     if !kboot.boot_open_host(&self.boot, &steamgd.TRANSPORT, {}, my_name(self), my_token()) {
-        kui.lobby_set_status(&self.boot.ui, "Steam peer failed")
+        gui.lobby_set_status(&self.boot.ui, "Steam peer failed")
         return
     }
 
@@ -255,7 +255,7 @@ cave_lobby_on_lobby_joined :: proc(
         my_token(),
         status = "Joining the cave...",
     ) {
-        kui.lobby_set_status(&self.boot.ui, "Steam peer failed")
+        gui.lobby_set_status(&self.boot.ui, "Steam peer failed")
         return
     }
 

@@ -38,7 +38,7 @@ func print_session_group() -> void:
 		var p: Dictionary = props[i]
 		if p.usage & PROPERTY_USAGE_GROUP and p.name == "Session" and i + 1 < props.size():
 			print("REPLAY_SETUP_SESSION prefix=%s first=%s" % [p.hint_string, props[i + 1].name])
-		if p.name in ["role", "port", "address"]:
+		if p.name in ["session_role", "session_port", "session_address"]:
 			print("REPLAY_SETUP_ROW %s|%s|%s" % [p.name, p.hint_string, str(game.get(p.name))])
 
 func finish(code: int, reason := "") -> void:

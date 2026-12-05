@@ -1,23 +1,23 @@
 package replay_godot_ui
 
 // Replay's fill for the stock lobby, chat box and scoreboard views
-// (godot:kit/ui, view.odin). Those widgets draw plain values and import no
+// (godot:ui, view.odin). Those widgets draw plain values and import no
 // netcode, so a Replay game uses them, authored scenes included, without
 // importing Kit's session, chat or transport packages:
 //
-//     import kui "godot:kit/ui"
+//     import gui "godot:ui"
 //     import rui "godot:replay/godot/ui"
 //
 //     roster := rui.session_roster(self.session, rui.lobby_seating(&world.lobby), &self.diagnostics)
-//     kui.lobby_refresh(&self.lobby, roster)
-//     kui.chat_refresh(&self.chat, rui.chat_lines(&self.comms))
+//     gui.lobby_refresh(&self.lobby, roster)
+//     gui.chat_refresh(&self.chat, rui.chat_lines(&self.comms))
 //
 // Replay has no roster events, so games refresh from their frame. Every
 // returned string and slice is a copy in `allocator` (temp by default).
 
 import "core:fmt"
 import "core:strings"
-import kui "godot:kit/ui"
+import gui "godot:ui"
 import r "godot:replay"
 import co "godot:replay/comms"
 import lb "godot:replay/lobby"
@@ -57,8 +57,8 @@ roster :: proc(
     host: r.Seat = r.NO_SEAT,
     pings: ^dg.Diagnostics = nil,
     allocator := context.temp_allocator,
-) -> kui.Roster {
-    rows := make([dynamic]kui.Roster_Row, 0, len(seating.names), allocator)
+) -> gui.Roster {
+    rows := make([dynamic]gui.Roster_Row, 0, len(seating.names), allocator)
 
     for &name, i in seating.names {
         seat := r.Seat(i)
@@ -67,7 +67,7 @@ roster :: proc(
             continue
         }
 
-        row := kui.Roster_Row {
+        row := gui.Roster_Row {
             id      = r.seat_number(seat),
             name    = strings.clone(lb.text(&name), allocator),
             leader  = seat == seating.leader,
@@ -99,7 +99,7 @@ session_roster :: proc(
     seating: Seating,
     pings: ^dg.Diagnostics = nil,
     allocator := context.temp_allocator,
-) -> kui.Roster {
+) -> gui.Roster {
     seat := rgd.session_seat(s)
     return roster(seating, seat, s.authority ? seat : r.NO_SEAT, pings, allocator)
 }
@@ -107,8 +107,8 @@ session_roster :: proc(
 // The comms history as the chat box draws it, oldest first. A named
 // observer's speech reads "Name (observer)"; an unnamed speaker reads
 // `unnamed`.
-chat_lines :: proc(c: ^co.Comms, unnamed := "Observer", allocator := context.temp_allocator) -> []kui.Chat_Line {
-    lines := make([]kui.Chat_Line, c.line_count, allocator)
+chat_lines :: proc(c: ^co.Comms, unnamed := "Observer", allocator := context.temp_allocator) -> []gui.Chat_Line {
+    lines := make([]gui.Chat_Line, c.line_count, allocator)
 
     for &entry, i in c.lines[:c.line_count] {
         text := strings.clone(string(entry.value.text[:entry.value.length]), allocator)

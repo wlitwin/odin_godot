@@ -1,16 +1,17 @@
 package replay_godot_shell
 
-// The session shell: the lobby around a Replay game's session. It reads the
-// game's launch settings, keeps the player profile (identity and display
-// name), runs invite parties, keeps the browser save slot, and drives the
-// lobby controls that present them. The game keeps its World, its Session or
-// Room, its own controls, and every gameplay decision.
+// The session shell: the lobby around a Replay game's session. It adopts the
+// game's lobby, chat and scoreboard scenes (godot:ui), reads the game's launch
+// settings, keeps the player profile (identity and display name), runs invite
+// parties, keeps the browser save slot, and drives the lobby controls that
+// present them. The game keeps its World, its Session or Room, its own
+// controls, and every gameplay decision.
 //
-//     SHELL :: shellgd.Config{env = "RSL", name = "slopball", content = game.CONTENT, port = 49570}
+//     SHELL :: shellgd.Config{env = "RSL", name = "slopball", title = "S L O P B A L L", content = game.CONTENT, port = 49570}
 //     Shell :: shellgd.Shell(game.World, game.Control, game.Action, game.Event, game.SEATS)
 //
-//     // _ready, once the lobby is in the tree:
-//     shellgd.open(&self.shell, SHELL, game.model(), self.owner, self.status)
+//     // _ready:
+//     shellgd.open(&self.shell, SHELL, game.model(), self.owner, self.status, {self.lobby_scene, self.chat_scene, self.score_scene})
 //
 //     // _process; `ready` is the game's own "a run is open" flag:
 //     if launch, ok := shellgd.frame(&self.shell, self.session, self.ready); ok {
@@ -18,33 +19,51 @@ package replay_godot_shell
 //     }
 //
 //     // after the game updates its own lobby controls:
-//     shellgd.status(&self.shell, self.session, &self.room, self.ready)
+//     shellgd.status(&self.shell, self.session, &self.room, self.ready, playing)
 //
 // See README.md for the scene layout, the launch settings and the stored files.
 
 import "core:fmt"
-import "core:strconv"
 import "core:strings"
 import gd "godot:godot"
 import "godot:gdext"
+import "godot:launch"
 import net "godot:replay/net"
 import rgd "godot:replay/godot"
+import inputgd "godot:replay/godot/input"
 import storagegd "godot:replay/godot/storage"
+import gui "godot:ui"
 
 // Config holds a game's fixed shell facts. Declare it once as a constant and
-// pass it to open and to setting/setting_int.
+// pass it to open.
 Config :: struct {
     // Launch-setting prefix. With env = "RSL" the setting `room_service` is
     // the RSL_ROOM_SERVICE environment variable, else the `--room_service`
-    // command-line argument, else `?room_service=` in the page URL on web.
-    env:     string,
+    // command-line argument, else `?room_service=` in the page URL on web
+    // (launch.setting(SHELL.env, "room_service")).
+    env:            string,
     // Storage name. With name = "slopball" the profile, party credentials and
     // saves use the names listed in README.md.
-    name:    string,
-    content: u64, // the game's content identity, shared with its Model
-    port:    int, // gameplay port when the `port` setting is unset
-    player:  string, // display name before the player chooses one ("" = "Player")
-    slot:    string, // browser save slot when the `save_slot` setting is unset ("" = "save")
+    name:           string,
+    title:          string, // the lobby's title
+    content:        u64, // the game's content identity, shared with its Model
+    port:           int, // gameplay port when the `port` setting is unset
+    player:         string, // display name before the player chooses one ("" = "Player")
+    slot:           string, // browser save slot when the `save_slot` setting is unset ("" = "save")
+    // The input actions that open chat and show the scoreboard while held.
+    // open binds Enter and Tab to them when the project defines neither.
+    chat_key:       string,
+    score_key:      string,
+    // Observers speak under their display names, so they may chat only once
+    // the room has accepted the name.
+    observer_names: bool,
+}
+
+// The authored lobby, chat and scoreboard scenes open adopts: the game's
+// exported PackedScene fields. Each needs an OdinUIBindings child (godot:ui);
+// the lobby binds its optional Name, Solo and Watch controls too.
+Scenes :: struct {
+    lobby, chat, score: gd.Packed_Scene,
 }
 
 // Launch asks the game to open a run. frame and enter return one; the game
@@ -57,7 +76,8 @@ Launch :: struct {
     party:  bool, // granted by the invite party: open a Room with room_options
 }
 
-// The lobby's four entry buttons, in the order of the Buttons row.
+// The lobby's four entry buttons, in the order of the Buttons row. open
+// connects each to the owner's `on_entry` method with its Entry as argument.
 Entry :: enum u8 {
     Solo,
     Host,
@@ -65,7 +85,8 @@ Entry :: enum u8 {
     Watch,
 }
 
-// The lobby controls the shell drives, found under the owner node at the
+// The lobby controls the shell drives. The entries, name and notice are the
+// lobby widget's bindings; the rest are found under the owner node at the
 // paths listed in README.md.
 Controls :: struct {
     status:                                        gd.Label,
@@ -77,6 +98,7 @@ Controls :: struct {
     resume:                                        [2]gd.Button, // Solo, Host
     watch, rejoin, copy:                           gd.Base_Button,
     save, leave, copy_invite, handoff:             gd.Button,
+    name_row, buttons_row:                         gd.Canvas_Item,
     address_row, saved_row, resume_row, party_row: gd.Canvas_Item,
 }
 
@@ -87,6 +109,12 @@ Shell :: struct($S, $C, $A, $E: typeid, $N: int) {
     opened:                               bool,
     pending:                              Launch,
     has_pending:                          bool,
+
+    // The lobby, chat box and scoreboard adopted from the game's scenes.
+    lobby:                                gui.Lobby,
+    chat:                                 gui.Chat,
+    score:                                gui.Score,
+    chat_serial:                          u64, // the comms history the chat box shows
 
     // The player profile. token is the identity a direct session uses.
     token:                                net.Token,
@@ -112,54 +140,34 @@ Shell :: struct($S, $C, $A, $E: typeid, $N: int) {
     saved_tick, saved_hash:               u64,
 }
 
-// setting reads the launch setting `name` (lowercase, "room_service") through
-// the config's prefix: <ENV>_<NAME>, then `--<name>`, then `?<name>=` on web.
-// "" counts as unset. Temp-allocated.
-setting :: proc(config: Config, name: string, fallback := "") -> string {
-    key: string
-
-    if config.env != "" {
-        key = fmt.tprintf("%s_%s", config.env, strings.to_upper(name, context.temp_allocator))
-    }
-
-    return gd.launch_param(key, name, fallback)
-}
-
-// setting_int reads a launch setting as an integer: `fallback` when unset and
-// -1 when set to something that is not an integer, so a range check on a
-// count, port or interval rejects it.
-setting_int :: proc(config: Config, name: string, fallback: int) -> int {
-    text := setting(config, name)
-
-    if text == "" {
-        return fallback
-    }
-
-    value, ok := strconv.parse_int(text)
-    return ok ? value : -1
-}
-
-// open finds the lobby controls under `owner`, fills the name, address, port
-// and save fields, opens the profile and, when the `room_service` setting is
-// set, the invite party. `status` is the game's status line.
+// open adopts the lobby, chat and scoreboard scenes under the owner's `UI`
+// layer, finds the other lobby controls under `owner`, connects the buttons
+// to the owner's methods (README.md lists them), fills the name, address,
+// port and save fields, opens the profile and, when the `room_service`
+// setting is set, the invite party. `status` is the game's status line.
 //
 // `persist = false` keeps the identity and name in memory only; the `token`
-// setting and `persist=0` do the same. `role` is the role to launch when the
-// `role` setting is unset ("" shows the lobby). A launch role waits for the
-// profile and, for `resume=1` on web, for the save slot read; frame returns
-// it then.
+// setting and `persist=0` do the same. The launch role is the `role` setting,
+// else `role`, else the Session group's Role in `settings` (nil = none); .Lobby
+// shows the lobby. The address and port fields take the `address` and `port`
+// settings, else Config.port, else `settings`, else rgd.SESSION_OPTIONS
+// (rgd.settings_options). A bad role or port is explained in the lobby
+// notice. A launch role waits for the profile and, for `resume=1` on web, for
+// the save slot read; frame returns it then.
 //
-// Returns false, after reporting the missing paths, when the scene lacks a
-// required control. Party and profile problems appear in the lobby notice and
-// do not fail open.
+// Returns false, after reporting the problem, when a scene's bindings are
+// invalid or the scene lacks a required control. Party and profile problems
+// appear in the lobby notice and do not fail open.
 open :: proc(
     s: ^Shell($S, $C, $A, $E, $N),
     config: Config,
     model: net.Model(S, C, A, E, N),
     owner: gd.Node,
     status: gd.Label,
+    scenes: Scenes,
     persist := true,
-    role := "",
+    role := launch.Role.Lobby,
+    settings: ^rgd.Settings = nil,
 ) -> bool {
     if s.opened {
         return false
@@ -167,33 +175,72 @@ open :: proc(
 
     s.config, s.model = config, model
 
-    if !controls_find(&s.ui, owner, status) {
+    if !widgets_open(s, owner, scenes) {
+        return false
+    }
+
+    if !controls_find(&s.ui, &s.lobby, owner, status) {
+        widgets_close(s)
         return false
     }
 
     s.opened = true
     u := &s.ui
+
+    for button, entry in u.entries {
+        gd.connect_to_bound(button, "pressed", owner, "on_entry", i64(entry))
+    }
+
+    gd.connect_to(s.lobby.start_btn, "pressed", owner, "on_start")
+    gd.connect_to(u.leave, "pressed", owner, "on_leave")
+    gd.connect_to(s.chat.input, "text_submitted", owner, "on_chat")
+    gd.connect_to(u.save, "pressed", owner, "on_save")
+    gd.connect_to(u.resume[0], "pressed", owner, "on_resume_solo")
+    gd.connect_to(u.resume[1], "pressed", owner, "on_resume_host")
     gd.connect_to(u.rejoin, "pressed", owner, "on_rejoin_party")
     gd.connect_to(u.copy, "pressed", owner, "on_copy_party")
     gd.connect_to(u.copy_invite, "pressed", owner, "on_copy_party")
     gd.connect_to(u.handoff, "pressed", owner, "handoff")
 
+    for binding in ([2]struct {
+            action: string,
+            key:    gd.Key,
+        }{{config.chat_key, .Enter}, {config.score_key, .Tab}}) {
+        if binding.action != "" && !gd.has_action(binding.action) {
+            inputgd.bind_key(binding.action, binding.key)
+        }
+    }
+
     when gd.IS_WEB {
-        path := setting(config, "save_slot", config.slot != "" ? config.slot : "save")
+        path := launch.setting(config.env, "save_slot", config.slot != "" ? config.slot : "save")
     } else {
-        path := setting(config, "save", fmt.tprintf("user://%s.replay", config.name))
+        path := launch.setting(config.env, "save", fmt.tprintf("user://%s.replay", config.name))
     }
 
     gd.set_text(u.save_path, path)
-    gd.set_text(u.address, setting(config, "address", "127.0.0.1"))
-    gd.range_set_value(u.port, f64(setting_int(config, "port", config.port)))
+    code := rgd.SESSION_OPTIONS
+
+    if config.port > 0 {
+        code.port = u16(config.port)
+    }
+
+    options, problem := rgd.settings_options(settings, config.env, code)
+    launch_role, role_problem := rgd.settings_role(settings, config.env, role)
+    gd.set_text(u.address, options.address)
+    gd.range_set_value(u.port, f64(options.port))
     profile_open(s, persist)
     party_open(s)
 
-    if launch_role, ok := role_parse(setting(config, "role", role)); ok {
+    if problem == "" {
+        problem = role_problem
+    }
+
+    if problem != "" {
+        notice(s, fmt.tprintf("Cannot launch: %s.", problem))
+    } else if session_role, ok := rgd.session_role(launch_role); ok {
         s.pending = {
-            role   = launch_role,
-            resume = setting_int(config, "resume", 0) == 1,
+            role   = session_role,
+            resume = launch.setting_int(config.env, "resume", 0) == 1,
         }
         s.has_pending = true
     }
@@ -201,8 +248,9 @@ open :: proc(
     return true
 }
 
-// close releases the party, its credential store, the save slot and the
-// profile. Close the game's Room first: the Room borrows the party.
+// close releases the party, its credential store, the save slot, the profile
+// and the widgets' tracking arrays (their nodes belong to the scene). Close
+// the game's Room first: the Room borrows the party.
 close :: proc(s: ^Shell($S, $C, $A, $E, $N)) {
     rgd.party_close(&s.party)
     party_store_close(&s.store)
@@ -210,6 +258,7 @@ close :: proc(s: ^Shell($S, $C, $A, $E, $N)) {
     rgd.browser_checkpoint_close(&s.slot)
     storagegd.browser_identity_close(&s.identity)
     storagegd.name_profile_close(&s.name)
+    widgets_close(s)
     s^ = {}
 }
 
@@ -236,19 +285,24 @@ frame :: proc(s: ^Shell($S, $C, $A, $E, $N), session: ^rgd.Session(S, C, A, E, N
     return party_launch(s, running)
 }
 
-// status updates the party, save and recovery controls after the game has
-// updated its own lobby controls this frame; it overrides their visibility
-// where a party or a browser save slot changes the lobby.
+// status updates the lobby, party, save and recovery controls after the game
+// has updated its own lobby controls this frame (lobby_status, then the party
+// and browser-save overrides). `playing` hides the lobby; `can_enter = false`
+// keeps the entry and resume buttons disabled while the game is not ready to
+// open a run.
 status :: proc(
     s: ^Shell($S, $C, $A, $E, $N),
     session: ^rgd.Session(S, C, A, E, N),
     room: ^rgd.Room(S, C, A, E, N),
     running: bool,
+    playing := false,
+    can_enter := true,
 ) {
     if !s.opened {
         return
     }
 
+    lobby_status(s, session, room, running, playing, can_enter)
     recovery_status(s, room)
     party_status(s, room, running)
     slot_status(s, session, room, running)
@@ -279,12 +333,12 @@ enter :: proc(s: ^Shell($S, $C, $A, $E, $N), which: Entry, running: bool) -> (La
     return {}, false
 }
 
-// launch_allowed reports whether `launch` may open a run now and explains in
+// launch_allowed reports whether `run` may open now and explains in
 // the lobby notice when the profile is not ready or, on web, when a direct
 // multiplayer launch has no party service. A direct launch never opens while
 // a party attempt is active.
-launch_allowed :: proc(s: ^Shell($S, $C, $A, $E, $N), launch: Launch) -> bool {
-    if !s.opened || (s.party.active && !launch.party) {
+launch_allowed :: proc(s: ^Shell($S, $C, $A, $E, $N), run: Launch) -> bool {
+    if !s.opened || (s.party.active && !run.party) {
         return false
     }
 
@@ -297,7 +351,7 @@ launch_allowed :: proc(s: ^Shell($S, $C, $A, $E, $N), launch: Launch) -> bool {
     }
 
     when gd.IS_WEB {
-        if !launch.party && launch.role != .Solo {
+        if !run.party && run.role != .Solo {
             notice(s, "Browser multiplayer uses a configured party service.")
             return false
         }
@@ -306,9 +360,10 @@ launch_allowed :: proc(s: ^Shell($S, $C, $A, $E, $N), launch: Launch) -> bool {
     return true
 }
 
-// leave records that the player is leaving the run and clears its save
-// record. It returns false, with a save notice, while a browser save is still
-// writing; the run stays open then.
+// leave records that the player is leaving the run, clears its save record
+// and returns the chat box and scoreboard to their lobby state. It returns
+// false, with a save notice, while a browser save is still writing; the run
+// stays open then.
 leave :: proc(s: ^Shell($S, $C, $A, $E, $N)) -> bool {
     when gd.IS_WEB {
         if s.slot.phase == .Writing {
@@ -318,6 +373,7 @@ leave :: proc(s: ^Shell($S, $C, $A, $E, $N)) -> bool {
     }
 
     s.saved_tick, s.saved_hash = 0, 0
+    widgets_leave(s)
     return true
 }
 
@@ -338,28 +394,7 @@ focused :: proc(s: ^Shell($S, $C, $A, $E, $N)) -> bool {
     )
 }
 
-// role_parse reads a launch role: solo (play alone), host (play and accept
-// players), join (connect as a player), watch (connect as a spectator) or
-// serve (a dedicated authority with no local player).
-role_parse :: proc(text: string) -> (rgd.Session_Role, bool) {
-    switch text {
-    case "solo":
-        return .Solo, true
-    case "host":
-        return .Host, true
-    case "join":
-        return .Client, true
-    case "watch":
-        return .Observer, true
-    case "serve":
-        return .Server, true
-    }
-
-    return .Solo, false
-}
-
-// notice writes the lobby notice line.
-@(private)
+// notice writes the lobby notice line: the lobby widget's status binding.
 notice :: proc(s: ^Shell($S, $C, $A, $E, $N), text: string) {
     gd.set_text(s.ui.notice, text)
 }
@@ -376,10 +411,11 @@ unref :: proc(object: gd.Ref_Counted) {
     }
 }
 
-// controls_find resolves every control by its path under `owner` and reports
-// all missing or mistyped paths together.
+// controls_find takes the entries, the name field and the notice from the
+// lobby widget's bindings, resolves every other control by its path under
+// `owner`, and reports all missing or mistyped controls together.
 @(private)
-controls_find :: proc(u: ^Controls, owner: gd.Node, status: gd.Label) -> bool {
+controls_find :: proc(u: ^Controls, lobby: ^gui.Lobby, owner: gd.Node, status: gd.Label) -> bool {
     missing: [dynamic]string
     missing.allocator = context.temp_allocator
 
@@ -402,21 +438,29 @@ controls_find :: proc(u: ^Controls, owner: gd.Node, status: gd.Label) -> bool {
         return value
     }
 
+    bound :: proc(control: $T, binding: string, missing: ^[dynamic]string) -> T {
+        if cast(rawptr)control == nil {
+            append(missing, fmt.tprintf("the lobby's %s binding", binding))
+        }
+
+        return control
+    }
+
     u.status = status
-    u.notice = find(owner, "UI/Lobby/Column/Notice", gd.Label, &missing)
+    u.notice = lobby.status
+    u.name = bound(lobby.name_edit, "Name", &missing)
+    u.entries[.Solo] = bound(lobby.solo_btn, "Solo", &missing)
+    u.entries[.Host] = lobby.host_btn
+    u.entries[.Join] = lobby.join_btn
+    u.entries[.Watch] = bound(lobby.watch_btn, "Watch", &missing)
     u.chat_notice = find(owner, "UI/Chat/Column/Notice", gd.Label, &missing)
     u.save_notice = find(owner, "UI/SaveNotice", gd.Label, &missing)
     u.saved_label = find(owner, "UI/Lobby/Column/Saved/Label", gd.Label, &missing)
     u.recovery = find(owner, "UI/Recovery", gd.Label, &missing)
-    u.name = find(owner, "UI/Lobby/Column/Name/Value", gd.Line_Edit, &missing)
     u.address = find(owner, "UI/Lobby/Column/Address/Value", gd.Line_Edit, &missing)
     u.save_path = find(owner, "UI/Lobby/Column/Saved/Path", gd.Line_Edit, &missing)
     u.code = find(owner, "UI/Lobby/Column/Party/Code", gd.Line_Edit, &missing)
     u.port = find(owner, "UI/Lobby/Column/Address/Port", gd.Spin_Box, &missing)
-    u.entries[.Solo] = find(owner, "UI/Lobby/Column/Buttons/Solo", gd.Button, &missing)
-    u.entries[.Host] = find(owner, "UI/Lobby/Column/Buttons/Host", gd.Button, &missing)
-    u.entries[.Join] = find(owner, "UI/Lobby/Column/Buttons/Join", gd.Button, &missing)
-    u.entries[.Watch] = find(owner, "UI/Lobby/Column/Buttons/Watch", gd.Button, &missing)
     u.resume[0] = find(owner, "UI/Lobby/Column/Resume/Solo", gd.Button, &missing)
     u.resume[1] = find(owner, "UI/Lobby/Column/Resume/Host", gd.Button, &missing)
     u.watch = find(owner, "UI/Lobby/Column/Party/Choices/Watch", gd.Base_Button, &missing)
@@ -426,6 +470,8 @@ controls_find :: proc(u: ^Controls, owner: gd.Node, status: gd.Label) -> bool {
     u.leave = find(owner, "UI/Leave", gd.Button, &missing)
     u.copy_invite = find(owner, "UI/CopyInvite", gd.Button, &missing)
     u.handoff = find(owner, "UI/Handoff", gd.Button, &missing)
+    u.name_row = find(owner, "UI/Lobby/Column/Name", gd.Canvas_Item, &missing)
+    u.buttons_row = find(owner, "UI/Lobby/Column/Buttons", gd.Canvas_Item, &missing)
     u.address_row = find(owner, "UI/Lobby/Column/Address", gd.Canvas_Item, &missing)
     u.saved_row = find(owner, "UI/Lobby/Column/Saved", gd.Canvas_Item, &missing)
     u.resume_row = find(owner, "UI/Lobby/Column/Resume", gd.Canvas_Item, &missing)

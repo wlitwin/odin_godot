@@ -402,8 +402,8 @@ TESTS=(
     "kitsession|KITSESSION_OK|tests/kitsession/run.sh||native"
     # Entity-census cardinality in both dev and release guard modes: singular
     # ownership returns exactly one and ambiguity can never become first-match.
-    "kituibindings|KIT_UI_BINDINGS_OK|tests/kit_ui_bindings/run.sh||native"
-    "kituiweb|KIT_UI_WEB_OK|tests/kit_ui_bindings/web.sh||browser"
+    "uibindings|UI_BINDINGS_OK|tests/ui_bindings/run.sh||native"
+    "uiweb|UI_WEB_OK|tests/ui_bindings/web.sh||browser"
     "instancelifecycle|INSTANCE_LIFECYCLE_OK|tests/instance_lifecycle/run.sh||native"
     "instancereload|INSTANCE_RELOAD_OK|tests/instance_lifecycle/reload.sh||native"
     "kitgamelifecycle|KIT_GAME_LIFECYCLE_OK|tests/instance_lifecycle/games.sh||native"
@@ -525,7 +525,7 @@ TESTS=(
     "survivors|SURVIVORS_OK|examples/survivors/run.sh||native"
     # CAVECRAWL (the friendslop toolkit's example, grown per phase). Phase 1: boots
     # to a WORKING LOBBY — two real peers seat via kit/session (tokens, roster) and
-    # the test reads the ACTUAL kit/ui player-list labels back out of both trees
+    # the test reads the ACTUAL godot:ui player-list labels back out of both trees
     # (names, you-marker, host crown, host-only Start button).
     "kitcooptransfers|KIT_COOP_TRANSFERS_OK|tests/kit_coop_transfers/run.sh||native"
     "cavecrawl|CAVECRAWL_OK|examples/cavecrawl/run.sh||native"

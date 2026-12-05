@@ -14,7 +14,7 @@ import knet "godot:kit/net"
 import netgd "godot:kit/netgd"
 import ksave "godot:kit/save"
 import ksess "godot:kit/session"
-import kui "godot:kit/ui"
+import gui "godot:ui"
 import "core:fmt"
 
 GAME_VERSION :: u16(11) // stamped into saves; bump when cave content shifts
@@ -102,11 +102,11 @@ cave_lobby_on_resume :: proc(self: ^CaveLobby) {
 
     switch err {
     case .No_File:
-        kui.lobby_set_status(&self.boot.ui, "No saved run to resume")
+        gui.lobby_set_status(&self.boot.ui, "No saved run to resume")
         gd.print("CAVE_RESUME_FAIL no-file")
         return
     case .Bad_Envelope, .Wrong_Version:
-        kui.lobby_set_status(&self.boot.ui, "That save is from another cave")
+        gui.lobby_set_status(&self.boot.ui, "That save is from another cave")
         gd.print("CAVE_RESUME_FAIL header")
         return
     case .Corrupt:
@@ -153,7 +153,7 @@ cave_lobby_on_resume :: proc(self: ^CaveLobby) {
 
     self.running = true
     enter_the_cave(self)
-    kui.chat_show(&self.boot.chat, true)
+    gui.chat_show(&self.boot.chat, true)
     kcomms.comms_system(&self.comms, "the cave remembers")
     door_open := false
 
@@ -210,7 +210,7 @@ cave_lobby_took_over :: proc(self: ^CaveLobby, r: ^knet.Reader) {
     }
 
     self.host_gone = false
-    kui.lobby_set_status(&self.boot.ui, "You carry the torch now")
+    gui.lobby_set_status(&self.boot.ui, "You carry the torch now")
     kcomms.comms_system(&self.comms, "the torch passes")
     gd.print(
         fmt.tprintf(

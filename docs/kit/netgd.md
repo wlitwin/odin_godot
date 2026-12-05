@@ -151,8 +151,8 @@ a resolved join starts `boot_join`, and an invalid code returns to the menu
 with its reason:
 
 ```odin
-// Host with a join code (kui.lobby_show_code reveals the stock
-// lobby's code field, and kui.lobby_code reads what the human typed):
+// Host with a join code (gui.lobby_show_code reveals the stock
+// lobby's code field, and gui.lobby_code reads what the human typed):
 kboot.boot_host_coded(&self.boot, RELAY_URL, port, name)
 // Join by code rather than supplying an address and port:
 kboot.boot_join_code(&self.boot, RELAY_URL, "KWXP", token, name)
@@ -287,7 +287,7 @@ netgd.wire_rates(&wire) -> Wire_Rates // packets/s and bytes/s, in/out
 netgd.wire_link_quality(&wire, peer) -> (rtt_ms, jitter_ms, loss_pct, ok)
 ```
 
-`wire_traffic` formats the [netgraph](ui.md) traffic row; `wire_rates` returns
+`wire_traffic` formats the [netgraph](hud.md#netgraph) traffic row; `wire_rates` returns
 aggregate packet and byte rates. Boot populates both. Compare these measurements
 when changing `wire=f16`, stream rates, or interest filtering.
 

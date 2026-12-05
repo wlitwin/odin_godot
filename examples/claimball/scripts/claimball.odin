@@ -18,7 +18,7 @@ import kcomms "godot:kit/comms"
 import knet "godot:kit/net"
 import ksess "godot:kit/session"
 import ksim "godot:kit/sim"
-import kui "godot:kit/ui"
+import gui "godot:ui"
 import psim "godot:play/sim"
 
 MSG_SESSION :: u8(0)
@@ -205,7 +205,7 @@ claimball_player_joined_then :: proc(self: ^Claimball, id: knet.Player_Id, rejoi
 
 @(gd_hook)
 claimball_host_left :: proc(self: ^Claimball) {
-    kui.lobby_set_status(&self.boot.ui, "The host left — this match is over")
+    gui.lobby_set_status(&self.boot.ui, "The host left — this match is over")
     gd.print("CLB_HOST_LEFT")
 }
 
@@ -247,7 +247,7 @@ claimball_entity_spawned :: proc(self: ^Claimball, id: knet.Net_Id, type: ksess.
     }
 
     if type == BALL_TYPE && self.ball != nil && (self.ball.score.l != 0 || self.ball.score.r != 0) {
-        kui.lobby_set_status(&self.boot.ui, fmt.tprintf("%d — %d", self.ball.score.l, self.ball.score.r))
+        gui.lobby_set_status(&self.boot.ui, fmt.tprintf("%d — %d", self.ball.score.l, self.ball.score.r))
     }
 }
 
@@ -266,13 +266,13 @@ claimball_join_failed :: proc(self: ^Claimball) {
 @(gd_hook)
 ball_score_edge :: proc(g: ^Claimball, self: ^Ball, old, new: Score) {
     if new.l != old.l || new.r != old.r {
-        kui.lobby_set_status(&g.boot.ui, fmt.tprintf("%d — %d", new.l, new.r))
+        gui.lobby_set_status(&g.boot.ui, fmt.tprintf("%d — %d", new.l, new.r))
         gd.print(fmt.tprintf("CLB_SCORE l=%d r=%d", new.l, new.r))
     }
 
     if new.won != old.won && new.won != 0 {
         side := new.won == 1 ? "LEFT" : "RIGHT"
-        kui.lobby_set_status(&g.boot.ui, fmt.tprintf("%s takes the match %d—%d", side, new.l, new.r))
+        gui.lobby_set_status(&g.boot.ui, fmt.tprintf("%s takes the match %d—%d", side, new.l, new.r))
         gd.print(fmt.tprintf("CLB_MATCH winner=%d", new.won))
 
         if !g.done {

@@ -3480,6 +3480,7 @@ FINGERPRINT_CONTRIB := [?]Fingerprint_Contrib {
     // it would ground peers whose save files were never going to meet.
     {"backup", "", nil},
     {"manual", "", nil},
+    {"prefix=", "", nil}, // a property-name prefix: editor-facing, never wire
     // The row IS the wire bytes, field by field — but only if it resolved and has
     // any. An unresolvable row type is already a hard error in resolve_profile and
     // an empty struct genuinely contributes nothing, so the witness asks the same

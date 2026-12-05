@@ -6,6 +6,7 @@ import "core:fmt"
 import "core:math"
 import "core:strings"
 import gd "godot:godot"
+import "godot:launch"
 import r "godot:replay"
 import p "godot:replay/play"
 import net "godot:replay/net"
@@ -28,16 +29,24 @@ Shell :: shellgd.Shell(game.World, game.Control, game.Action, game.Event, game.S
 // The lobby around the session: RCB_* launch settings, the player profile,
 // invite parties and browser saves (see replay/godot/shell).
 SHELL :: shellgd.Config {
-    env     = "RCB",
-    name    = "claimball",
-    content = game.CONTENT,
-    port    = 49490,
-    player  = "Kicker",
-    slot    = "pitch",
+    env            = "RCB",
+    name           = "claimball",
+    content        = game.CONTENT,
+    port           = 49490,
+    player         = "Kicker",
+    slot           = "pitch",
+    title          = "C L A I M B A L L",
+    chat_key       = "rcb_chat",
+    score_key      = "rcb_scores",
+    observer_names = true,
 }
 
 ReplayClaimball :: struct {
     owner:                                                                       gd.Node2d,
+    lobby_scene:                                                                 gd.Packed_Scene `gd:"export"`,
+    chat_scene:                                                                  gd.Packed_Scene `gd:"export"`,
+    score_scene:                                                                 gd.Packed_Scene `gd:"export"`,
+    settings:                                                                    rgd.Settings `gd:"prefix=session"`,
     ui:                                                                          Claimball_UI,
     comms:                                                                       co.Comms,
     diagnostics:                                                                 dg.Diagnostics,
@@ -94,37 +103,46 @@ replay_claimball_ready :: proc(self: ^ReplayClaimball) {
         return
     }
 
-    self.bot = strings.clone(shellgd.setting(SHELL, "bot"))
+    self.bot = strings.clone(launch.setting(SHELL.env, "bot"))
 
-    if shellgd.setting_int(SHELL, "contest", 0) == 1 {
+    if launch.setting_int(SHELL.env, "contest", 0) == 1 {
         self.contest_stop_tick = 1800
     }
 
-    ui_ready(self)
-
-    if !shellgd.open(&self.shell, SHELL, game.model(), self.owner, self.status, persist = self.bot == "") {
+    if !shellgd.open(
+        &self.shell,
+        SHELL,
+        game.model(),
+        self.owner,
+        self.status,
+        {self.lobby_scene, self.chat_scene, self.score_scene},
+        persist = self.bot == "",
+        settings = &self.settings,
+    ) {
         return
     }
+
+    ui_ready(self)
 
     ui_frame(self)
     gd.print("REPLAY_CLAIMBALL_UI_READY")
 }
 
-connect_pitch :: proc(self: ^ReplayClaimball, launch: shellgd.Launch) {
-    if self.ready || !self.views_ready || !shellgd.launch_allowed(&self.shell, launch) {
+connect_pitch :: proc(self: ^ReplayClaimball, run: shellgd.Launch) {
+    if self.ready || !self.views_ready || !shellgd.launch_allowed(&self.shell, run) {
         return
     }
 
     opts := rgd.SESSION_OPTIONS
-    opts.role = launch.role
-    port := int(gd.range_get_value(self.ui.port))
+    opts.role = run.role
+    port := int(gd.range_get_value(self.shell.ui.port))
 
     if port < 1 || port > 65535 {
         ui_notice(self, "Use a port from 1 to 65535.")
         return
     }
 
-    text := gd.line_edit_get_text(self.ui.name)
+    text := gd.line_edit_get_text(self.shell.ui.name)
     name, valid := lb.name(gd.gd_string_to_odin(text))
     gd.free_string(text)
 
@@ -140,7 +158,7 @@ connect_pitch :: proc(self: ^ReplayClaimball, launch: shellgd.Launch) {
     }
 
     self.display_name = name
-    address := gd.line_edit_get_text(self.ui.address)
+    address := gd.line_edit_get_text(self.shell.ui.address)
     defer gd.free_string(address)
     host := strings.trim_space(gd.gd_string_to_odin(address))
 
@@ -152,13 +170,13 @@ connect_pitch :: proc(self: ^ReplayClaimball, launch: shellgd.Launch) {
     opts.address = host
     opts.port = u16(port)
     opts.token = token
-    opts.latency_ms = u32(shellgd.setting_int(SHELL, "latency", 0))
-    opts.jitter_ms = u32(shellgd.setting_int(SHELL, "jitter", 0))
-    opts.loss_permyriad = u32(shellgd.setting_int(SHELL, "loss", 0))
-    opts.duplicate_permyriad = u32(shellgd.setting_int(SHELL, "duplicate", 0))
+    opts.latency_ms = u32(launch.setting_int(SHELL.env, "latency", 0))
+    opts.jitter_ms = u32(launch.setting_int(SHELL.env, "jitter", 0))
+    opts.loss_permyriad = u32(launch.setting_int(SHELL.env, "loss", 0))
+    opts.duplicate_permyriad = u32(launch.setting_int(SHELL.env, "duplicate", 0))
     opts.network.content = game.CONTENT
     opts.remote_observed = true
-    opts.discover_epoch = shellgd.setting_int(SHELL, "coord_port", 0) == 0
+    opts.discover_epoch = launch.setting_int(SHELL.env, "coord_port", 0) == 0
     opts.network.hz, opts.network.lead, opts.network.snapshot_every = 60, 4, 3
 
     if !rgd.session_comms_enable(&opts) || !debuggd.session_diagnostics_enable(&opts) {
@@ -167,15 +185,15 @@ connect_pitch :: proc(self: ^ReplayClaimball, launch: shellgd.Launch) {
     }
 
     minimum := u8(
-        clamp(shellgd.setting_int(SHELL, "players", launch.manual || opts.role == .Solo ? 1 : 2), 1, game.SEATS),
+        clamp(launch.setting_int(SHELL.env, "players", run.manual || opts.role == .Solo ? 1 : 2), 1, game.SEATS),
     )
-    goals := u8(clamp(shellgd.setting_int(SHELL, "goals", 3), 1, 255))
-    manual := launch.manual && opts.role != .Server
+    goals := u8(clamp(launch.setting_int(SHELL.env, "goals", 3), 1, 255))
+    manual := run.manual && opts.role != .Server
     err :=
-        launch.resume ? resume_pitch(self, opts) : open_session(self, game.initial(opts.role == .Server, minimum, goals, manual), opts, launch.party)
+        run.resume ? resume_pitch(self, opts) : open_session(self, game.initial(opts.role == .Server, minimum, goals, manual), opts, run.party)
 
     if err != .None {
-        if !launch.resume {
+        if !run.resume {
             ui_notice(self, fmt.tprintf("Connection failed: %v", err))
         }
 
@@ -184,12 +202,12 @@ connect_pitch :: proc(self: ^ReplayClaimball, launch: shellgd.Launch) {
 
     self.ready = true
     self.started_ms = gd.time_get_ticks_msec(gd.singleton_time())
-    gd.control_release_focus(self.ui.name)
-    gd.control_release_focus(self.ui.address)
-    gd.control_release_focus(gd.spin_box_get_line_edit(self.ui.port))
+    gd.control_release_focus(self.shell.ui.name)
+    gd.control_release_focus(self.shell.ui.address)
+    gd.control_release_focus(gd.spin_box_get_line_edit(self.shell.ui.port))
     ui_notice(
         self,
-        launch.resume ? "Saved match restored." : opts.role == .Client || opts.role == .Observer ? "Joining the pitch…" : "Pitch open — invite players, then start.",
+        run.resume ? "Saved match restored." : opts.role == .Client || opts.role == .Observer ? "Joining the pitch…" : "Pitch open — invite players, then start.",
     )
     gd.print("REPLAY_CLAIMBALL_READY")
 }
@@ -291,12 +309,12 @@ sample :: proc(self: ^ReplayClaimball, w: game.World, seat: r.Seat) -> game.Cont
 }
 
 replay_claimball_process :: proc(self: ^ReplayClaimball, dt: f64) {
-    if self.ui.lobby == nil {
+    if !self.shell.opened {
         return
     }
 
-    if launch, ok := shellgd.frame(&self.shell, self.session, self.ready); ok {
-        connect_pitch(self, launch)
+    if run, ok := shellgd.frame(&self.shell, self.session, self.ready); ok {
+        connect_pitch(self, run)
     }
 
     self.keyboard_captured = ui_input(self)
@@ -553,7 +571,7 @@ replay_claimball_process :: proc(self: ^ReplayClaimball, dt: f64) {
             finish = truth.tick >= self.contest_stop_tick + (self.session.authority ? u64(720) : u64(600))
         }
 
-        if finish && shellgd.setting_int(SHELL, "test", 0) == 1 {
+        if finish && launch.setting_int(SHELL.env, "test", 0) == 1 {
             stats := self.session.authority ? self.session.server.stats : self.session.client.stats
             gd.print(
                 fmt.tprintf(
@@ -632,7 +650,7 @@ replay_claimball_process :: proc(self: ^ReplayClaimball, dt: f64) {
     self.flash_left = max(self.flash_left - dt, 0)
 
     if self.bot == "idle" && !self.stall_injected && available && f.tick >= 150 {
-        stall := shellgd.setting_int(SHELL, "stall_ms", 0)
+        stall := launch.setting_int(SHELL.env, "stall_ms", 0)
 
         if stall > 0 {
             self.stall_injected = true
@@ -641,7 +659,7 @@ replay_claimball_process :: proc(self: ^ReplayClaimball, dt: f64) {
         }
     }
 
-    if shellgd.setting_int(SHELL, "test", 0) == 1 && now - self.started_ms > 55000 {
+    if launch.setting_int(SHELL.env, "test", 0) == 1 && now - self.started_ms > 55000 {
         gd.print("REPLAY_CLAIMBALL_FAIL timeout")
         gd.scene_tree_quit(gd.get_tree(self.owner), 1)
     }

@@ -3512,7 +3512,7 @@ enum_fixture() {
 //gd:class EnumProbe
 package enum_exports
 import gd "godot:godot"
-import kboot "godot:kit/boot"
+import "godot:launch"
 
 Mode :: enum u8 {
     Idle,
@@ -3530,7 +3530,7 @@ EnumProbe :: struct {
     owner:   gd.Node,
     mode:    Mode $1,
     routed:  Mode \`gd:"export,get=enum_probe_get_routed,set=enum_probe_set_routed"\`,
-    role:    kboot.Launch_Role \`gd:"export"\`,
+    role:    launch.Role \`gd:"export"\`,
     aliased: Mode_Alias \`gd:"export"\`,
     bundle:  Bundle,
 }
@@ -3638,6 +3638,56 @@ neh_refused '    seated: gd.Signal1(int) `gd:"args=me,no_emit_helper"`,' \
     'NehProbe.seated: `args=` must name each of the signal'"'"'s 1 payload parameter(s) exactly once'
 neh_refused '    wide: gd.SignalN(struct { amount: int }) `gd:"no_emit_helper,args=amount"`,' \
     'NehProbe.wide: a SignalN field takes no gd tag but `no_emit_helper`'
+
+# ---- `prefix=NAME`: a plain embed registers under NAME instead of its field ----
+# name, at the top level and one level down. The registration names reach the
+# generated file through the resource class a nested PackedScene implies, so
+# `session_scene` (not `settings_scene`) proves the prefix took. A `using` embed,
+# a field that is not a struct and a prefix that is not an identifier are refused.
+pfx_dir="$work/prefix"
+mkdir -p "$pfx_dir"
+pfx_write() {
+    cat >"$pfx_dir/probe.odin" <<ODIN
+//gd:extends Node
+//gd:class PfxProbe
+package pfx
+import gd "godot:godot"
+
+Rows :: struct {
+    port:  int \`gd:"export,group=Session"\`,
+    scene: gd.Packed_Scene \`gd:"export"\`,
+}
+
+Outer :: struct {
+    rows: Rows \`gd:"prefix=inner"\`,
+}
+
+PfxProbe :: struct {
+    owner: gd.Node,
+$1
+}
+ODIN
+}
+pfx_write '    settings: Rows `gd:"prefix=session"`,
+    outer: Outer,'
+"$SGEN" "$pfx_dir" -godot:"$ROOT" >"$work/pfx.log" 2>&1 || { cat "$work/pfx.log"; fail "a prefix= embed must build"; }
+pfx_gen="$pfx_dir/odin_godot_scripts.gen.odin"
+grep -qF 'field = "session_scene"' "$pfx_gen" || fail "prefix=session must register the embed's scene slot as session_scene"
+grep -qF 'field = "outer_inner_scene"' "$pfx_gen" || fail "a nested prefix=inner must register outer_inner_scene"
+grep -qF 'settings_scene' "$pfx_gen" && fail "prefix=session must replace the field's own name, not add to it"
+pfx_refused() {
+    pfx_write "$1"
+    if "$SGEN" "$pfx_dir" -godot:"$ROOT" >"$work/pfx-err.log" 2>&1; then
+        fail "a misplaced prefix= must fail the build: $1"
+    fi
+    grep -qF "$2" "$work/pfx-err.log" || { cat "$work/pfx-err.log"; fail "the prefix= refusal must say why: $2"; }
+}
+pfx_refused '    using settings: Rows `gd:"prefix=session"`,' \
+    'PfxProbe.settings: `prefix=` names a plain embed'"'"'s properties; a `using` embed has none to rename'
+pfx_refused '    port: int `gd:"prefix=session"`,' \
+    'PfxProbe.port: `prefix=` applies to a struct field; "int" is not one'
+pfx_refused '    settings: Rows `gd:"prefix=1st"`,' \
+    'PfxProbe.settings: `prefix=` needs an identifier'
 
 # ---- Replay model packages (//gd:replay_model) --------------------------------
 source "$ROOT/tests/scriptgen/replay_model.sh"

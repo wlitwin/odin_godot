@@ -8,7 +8,7 @@ package speedball
 import "core:fmt"
 import gd "godot:godot"
 import kboot "godot:kit/boot"
-import kui "godot:kit/ui"
+import gui "godot:ui"
 
 port :: proc(self: ^Speedball) -> int {
     return kboot.boot_port(&self.boot, DEFAULT_PORT)
@@ -28,7 +28,7 @@ speedball_on_host :: proc(self: ^Speedball) {
     }
 
     self.running = true
-    kui.lobby_set_status(&self.boot.ui, fmt.tprintf("Hosting on :%d — waiting for kickers", port(self)))
+    gui.lobby_set_status(&self.boot.ui, fmt.tprintf("Hosting on :%d — waiting for kickers", port(self)))
     gd.print("SPB_HOSTING")
 }
 

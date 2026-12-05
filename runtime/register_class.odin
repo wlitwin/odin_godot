@@ -352,6 +352,11 @@ walk_members :: proc(info: Class_Info, st: runtime.Type_Info_Struct, base: uintp
             continue
         }
 
+        if embed, is_prefix := decl.embed_prefix(tag); is_prefix {
+            walk_prefixed(info, name, prefix, embed, st.types[i], st.usings[i], base + st.offsets[i])
+            continue
+        }
+
         if has {
             walk_field(info, name, prefix, st.types[i], base + st.offsets[i], tag)
             continue
@@ -368,6 +373,47 @@ walk_members :: proc(info: Class_Info, st: runtime.Type_Info_Struct, base: uintp
             walk_members(info, sub, base + st.offsets[i], sub_prefix, false)
         }
     }
+}
+
+// `gd:"prefix=NAME"` on a plain struct field: its members register under
+// `<prefix>NAME_<leaf>` instead of `<prefix><field>_<leaf>`, so a game can
+// give an embedded settings struct the property names another script uses
+// for it (`session_role`) while the field keeps a name of its own. `using`
+// embeds have no prefix to replace, and a field that is not a struct has no
+// members, so both are refused.
+@(private = "file")
+walk_prefixed :: proc(
+    info: Class_Info,
+    fname, prefix, embed: string,
+    fti: ^runtime.Type_Info,
+    is_using: bool,
+    offset: uintptr,
+) {
+    name_c, _ := pool_cstr(fname)
+
+    if is_using {
+        record_error(
+            info.name,
+            name_c,
+            "`prefix=` names a plain embed's properties; a `using` embed has none to rename",
+        )
+        return
+    }
+
+    if !decl.embed_prefix_valid(embed) {
+        record_error(info.name, name_c, "`prefix=` needs an identifier, as in `gd:\"prefix=session\"`")
+        return
+    }
+
+    _, is_variant := variant_type_for(fti.id)
+    sub, ok := runtime.type_info_base(fti).variant.(runtime.Type_Info_Struct)
+
+    if is_variant || !ok {
+        record_error(info.name, name_c, "`prefix=` applies to a struct field whose members carry gd tags")
+        return
+    }
+
+    walk_members(info, sub, offset, strings.concatenate({prefix, embed, "_"}), false)
 }
 
 // The `gd.<Class>_Class` structs are opaque markers for the type checker; a class

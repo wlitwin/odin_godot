@@ -3,6 +3,7 @@ import "core:fmt"
 import "core:reflect"
 import "core:strings"
 import gd "godot:godot"
+import "godot:launch"
 import r "godot:replay"
 import net "godot:replay/net"
 import auth "godot:replay/authority"
@@ -39,16 +40,16 @@ open_session :: proc(
         return rgd.room_open(&self.room, r.Frame(game.World){state = initial}, game.model(), options)
     }
 
-    port := shellgd.setting_int(SHELL, "coord_port", 0)
+    port := launch.setting_int(SHELL.env, "coord_port", 0)
 
     if port == 0 {
         self.session = &self.standalone
         return rgd.session_open(self.session, r.Frame(game.World){state = initial}, game.model(), opts)
     }
 
-    member := shellgd.setting_int(SHELL, "member", 0)
-    incarnation := shellgd.setting_int(SHELL, "incarnation", 100 + member)
-    key, ok := control_key(shellgd.setting(SHELL, "coord_key"))
+    member := launch.setting_int(SHELL.env, "member", 0)
+    incarnation := launch.setting_int(SHELL.env, "incarnation", 100 + member)
+    key, ok := control_key(launch.setting(SHELL.env, "coord_key"))
 
     if port < 1 || port > 65535 || member < 1 || member > 3 || incarnation < 1 || !ok {
         return .Invalid_Config
@@ -178,7 +179,7 @@ observe_room :: proc(self: ^ReplayClaimball) {
         self.ball_reset = 0
     }
 
-    if !self.room.ready || shellgd.setting_int(SHELL, "probe", 0) != 1 {
+    if !self.room.ready || launch.setting_int(SHELL.env, "probe", 0) != 1 {
         return
     }
 

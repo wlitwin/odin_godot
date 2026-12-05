@@ -88,7 +88,7 @@ func run():
  else:
   if not await until(func():return exists("client-left") and not p("connected",2),"remote departure"):return
   Input.action_press("rcb_scores");await process_frame;await process_frame
-  if not check(cells[6].text.contains("Bravo (left)"),"departed scoreboard row"):return
+  if not check(cells[6].text=="Bravo" and cells[8].text=="away","departed scoreboard row"):return
   Input.action_release("rcb_scores");mark("left-"+role)
  if not await until(func():return exists("rejoined") and p("connected",2),"rejoin visible"):return
  if not check(p("left")+p("right")>0,"rejoin keeps score"):return

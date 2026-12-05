@@ -30,7 +30,7 @@ package kit_boot
 import ksess "godot:kit/session"
 import kxfer "godot:kit/xfer"
 import ksim "godot:kit/sim"
-import kui "godot:kit/ui"
+import gui "godot:ui"
 
 @(private)
 boot_forward :: proc(b: ^Boot, ev: ksess.Event) {
@@ -48,7 +48,7 @@ boot_forward :: proc(b: ^Boot, ev: ksess.Event) {
         // The roster RODE the welcome — paint it now, not at the next change.
         boot_lobby_refresh(b)
         boot_score_refresh(b)
-        kui.lobby_set_status(&b.ui, "Seated — waiting for the host to start")
+        gui.lobby_set_status(&b.ui, "Seated — waiting for the host to start")
 
     case ksess.Ev_Player_Joined:
         roster_changed(b)
@@ -73,7 +73,7 @@ boot_forward :: proc(b: ^Boot, ev: ksess.Event) {
 
     case ksess.Ev_Host_Left:
         boot_succ_lost(b) // the takeover/rejoin window opens
-        kui.lobby_set_status(&b.ui, "The host left — round over")
+        gui.lobby_set_status(&b.ui, "The host left — round over")
     // The phase deliberately stays put: the SEAT outlives the socket, and
     // succession may re-seat it — the welcome moves the phase, not the loss.
 
@@ -171,8 +171,8 @@ boot_forward :: proc(b: ^Boot, ev: ksess.Event) {
 // arm) — this is that same line, owed to the other three ends and paid.
 @(private)
 boot_doors_again :: proc(b: ^Boot, status: string) {
-    kui.lobby_set_status(&b.ui, status)
-    kui.lobby_show_menu(&b.ui, true, false)
+    gui.lobby_set_status(&b.ui, status)
+    gui.lobby_show_menu(&b.ui, true, false)
 }
 
 // Deny_Reason in a sentence. Full, not `#partial`, for the same reason the

@@ -1,0 +1,121 @@
+[gd_scene format=3]
+
+[node name="Lobby" type="PanelContainer"]
+offset_left = 80.0
+offset_top = 35.0
+offset_right = 560.0
+offset_bottom = 317.0
+
+[node name="Column" type="VBoxContainer" parent="."]
+theme_override_constants/separation = 4
+
+[node name="Title" type="Label" parent="Column"]
+text = "C L A I M B A L L"
+horizontal_alignment = 1
+
+[node name="Name" type="HBoxContainer" parent="Column"]
+
+[node name="Label" type="Label" parent="Column/Name"]
+text = "NAME"
+
+[node name="Value" type="LineEdit" parent="Column/Name"]
+size_flags_horizontal = 3
+max_length = 48
+text = "Kicker"
+
+[node name="Address" type="HBoxContainer" parent="Column"]
+
+[node name="Value" type="LineEdit" parent="Column/Address"]
+size_flags_horizontal = 3
+text = "127.0.0.1"
+
+[node name="Port" type="SpinBox" parent="Column/Address"]
+min_value = 1.0
+max_value = 65535.0
+value = 49490.0
+
+[node name="Buttons" type="HBoxContainer" parent="Column"]
+
+[node name="Solo" type="Button" parent="Column/Buttons"]
+size_flags_horizontal = 3
+text = "SOLO"
+
+[node name="Host" type="Button" parent="Column/Buttons"]
+size_flags_horizontal = 3
+text = "HOST"
+
+[node name="Join" type="Button" parent="Column/Buttons"]
+size_flags_horizontal = 3
+text = "JOIN"
+
+[node name="Watch" type="Button" parent="Column/Buttons"]
+size_flags_horizontal = 3
+text = "WATCH"
+
+[node name="Saved" type="HBoxContainer" parent="Column"]
+
+[node name="Label" type="Label" parent="Column/Saved"]
+text = "SAVE FILE"
+
+[node name="Path" type="LineEdit" parent="Column/Saved"]
+size_flags_horizontal = 3
+max_length = 4096
+text = "user://claimball.replay"
+
+[node name="Resume" type="HBoxContainer" parent="Column"]
+
+[node name="Solo" type="Button" parent="Column/Resume"]
+size_flags_horizontal = 3
+text = "RESUME SOLO"
+
+[node name="Host" type="Button" parent="Column/Resume"]
+size_flags_horizontal = 3
+text = "RESUME HOST"
+
+[node name="Party" type="VBoxContainer" parent="Column"]
+visible = false
+
+[node name="Code" type="LineEdit" parent="Column/Party"]
+placeholder_text = "Paste a party invite"
+max_length = 256
+
+[node name="Hint" type="Label" parent="Column/Party"]
+theme_override_font_sizes/font_size = 11
+text = "Invited friends can host and keep the match running."
+autowrap_mode = 2
+
+[node name="Choices" type="HBoxContainer" parent="Column/Party"]
+
+[node name="Watch" type="CheckBox" parent="Column/Party/Choices"]
+text = "Watch only"
+
+[node name="Rejoin" type="Button" parent="Column/Party/Choices"]
+size_flags_horizontal = 3
+text = "REJOIN RECENT"
+
+[node name="Copy" type="Button" parent="Column/Party/Choices"]
+text = "COPY INVITE"
+
+[node name="Roster" type="Label" parent="Column"]
+clip_text = true
+text = ""
+
+[node name="Start" type="Button" parent="Column"]
+visible = false
+text = "START MATCH"
+
+[node name="Notice" type="Label" parent="Column"]
+text = "Host a pitch or join one."
+autowrap_mode = 2
+
+[node name="Bindings" type="OdinUIBindings" parent="."]
+widget = 0
+title = NodePath("../Column/Title")
+status = NodePath("../Column/Notice")
+players = NodePath("../Column/Roster")
+name = NodePath("../Column/Name/Value")
+solo = NodePath("../Column/Buttons/Solo")
+host = NodePath("../Column/Buttons/Host")
+join = NodePath("../Column/Buttons/Join")
+watch = NodePath("../Column/Buttons/Watch")
+start = NodePath("../Column/Start")

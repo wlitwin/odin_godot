@@ -1,6 +1,6 @@
 package kit_boot
 
-// Kit's fill for the stock widgets' views (kit/ui/view.odin). The lobby,
+// Kit's fill for the stock widgets' views (godot:ui, view.odin). The lobby,
 // chat box and scoreboard draw plain values; these procedures read them off a
 // Kit Session and Comms, and the boot_*_refresh trio repaints Boot's own
 // widgets with them. Boot calls the trio on the session and chat events it
@@ -9,7 +9,7 @@ package kit_boot
 
 import kcomms "godot:kit/comms"
 import ksess "godot:kit/session"
-import kui "godot:kit/ui"
+import gui "godot:ui"
 import "core:fmt"
 
 // The session's roster as the lobby and scoreboard draw it: every seat but a
@@ -24,20 +24,20 @@ session_roster_view :: proc(
     min_players := 2,
     ready: ksess.Ready_Proc = nil,
     allocator := context.temp_allocator,
-) -> kui.Roster {
+) -> gui.Roster {
     roster := ksess.session_roster(s, allocator)
     host := ksess.session_host(s)
     names := ksess.session_stat_names(s)
     columns := make([]string, len(names), allocator)
     copy(columns, names)
-    rows := make([dynamic]kui.Roster_Row, 0, len(roster), allocator)
+    rows := make([dynamic]gui.Roster_Row, 0, len(roster), allocator)
 
     for p in roster {
         if p.dedicated {
             continue
         } // infrastructure, not a player — no row
 
-        row := kui.Roster_Row {
+        row := gui.Roster_Row {
             id       = int(p.id),
             name     = p.name,
             leader   = p.id == host,
@@ -77,9 +77,9 @@ session_roster_view :: proc(
 
 // The comms log as the chat box draws it, oldest first. Departed players stay
 // in the roster, so their lines keep their names. Temp-allocated by default.
-comms_chat_view :: proc(c: ^kcomms.Comms, allocator := context.temp_allocator) -> []kui.Chat_Line {
+comms_chat_view :: proc(c: ^kcomms.Comms, allocator := context.temp_allocator) -> []gui.Chat_Line {
     log := kcomms.comms_lines(c)
-    lines := make([]kui.Chat_Line, len(log), allocator)
+    lines := make([]gui.Chat_Line, len(log), allocator)
 
     for line, i in log {
         lines[i] = {
@@ -102,15 +102,15 @@ session_ping_ms :: proc(s: ^ksess.Session) -> f64 {
 
 // Repaint Boot's lobby rows. `ready` adds the muster lamps (session_roster_view).
 boot_lobby_refresh :: proc(b: ^Boot, ready: ksess.Ready_Proc = nil) {
-    kui.lobby_refresh(&b.ui, session_roster_view(b.ses, b.min_players, ready))
+    gui.lobby_refresh(&b.ui, session_roster_view(b.ses, b.min_players, ready))
 }
 
 // Repaint Boot's scoreboard — call before showing it outside boot_keys_frame.
 boot_score_refresh :: proc(b: ^Boot) {
-    kui.score_refresh(&b.score, session_roster_view(b.ses, b.min_players))
+    gui.score_refresh(&b.score, session_roster_view(b.ses, b.min_players))
 }
 
 // Repaint Boot's chat box from its comms log.
 boot_chat_refresh :: proc(b: ^Boot) {
-    kui.chat_refresh(&b.chat, comms_chat_view(b.comms))
+    gui.chat_refresh(&b.chat, comms_chat_view(b.comms))
 }

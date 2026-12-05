@@ -10,7 +10,7 @@ func run():
  if mode=="write":field.text="Stetson Ω"
  elif mode=="read":
   if field.text!="Stetson Ω":print("RSL_PROFILE_FAIL saved name");quit(1);return
- game.on_solo();await frames(10)
+ game.on_entry(0);await frames(10)
  if mode=="corrupt":
   if game.ui_probe("ready",1)!=0 or not "saved name" in str(game.get_node("UI/Lobby/Column/Notice").text):print("RSL_PROFILE_FAIL corruption");quit(1);return
  elif game.ui_probe("ready",1)!=1:print("RSL_PROFILE_FAIL connect");quit(1);return

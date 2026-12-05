@@ -2799,7 +2799,7 @@ session_owner_present :: proc(s: ^Session, id: knet.Net_Id) -> bool {
 // players, a ready bit each, a START the host may press only when the room is
 // set. The BIT lives wherever the game keeps it — a profile row's `ready: bool`,
 // a stat column — so muster_* takes a PREDICATE for it, not a type: the kit owns
-// the DECISION (the count, the gate) and kit/ui's muster widget owns the pixels.
+// the DECISION (the count, the gate) and godot:ui's lobby owns the pixels.
 Muster_Tally :: struct {
     ready:   int, // present players whose ready bit is set
     present: int, // present PLAYERS: connected, not a spectator, not the server seat

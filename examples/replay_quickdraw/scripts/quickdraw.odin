@@ -6,6 +6,7 @@ import "core:fmt"
 import "core:math"
 import "core:strings"
 import gd "godot:godot"
+import "godot:launch"
 import r "godot:replay"
 import history "godot:replay/history"
 import play "godot:replay/play"
@@ -29,16 +30,24 @@ Shell :: shellgd.Shell(game.World, game.Control, game.Action, game.Event, game.S
 // The lobby around the session: RQ_* launch settings, the player profile,
 // invite parties and browser saves (see replay/godot/shell).
 SHELL :: shellgd.Config {
-    env     = "RQ",
-    name    = "quickdraw",
-    content = game.CONTENT,
-    port    = 49460,
-    player  = "Gunner",
-    slot    = "duel",
+    env            = "RQ",
+    name           = "quickdraw",
+    content        = game.CONTENT,
+    port           = 49460,
+    player         = "Gunner",
+    slot           = "duel",
+    title          = "Q U I C K D R A W",
+    chat_key       = "rq_chat",
+    score_key      = "rq_scores",
+    observer_names = true,
 }
 
 ReplayQuickdraw :: struct {
     owner:                                                    gd.Node2d,
+    lobby_scene:                                              gd.Packed_Scene `gd:"export"`,
+    chat_scene:                                               gd.Packed_Scene `gd:"export"`,
+    score_scene:                                              gd.Packed_Scene `gd:"export"`,
+    settings:                                                 rgd.Settings `gd:"prefix=session"`,
     ui:                                                       Quickdraw_UI,
     comms:                                                    co.Comms,
     diagnostics:                                              dg.Diagnostics,
@@ -102,15 +111,13 @@ replay_quickdraw_ready :: proc(self: ^ReplayQuickdraw) {
         return
     }
 
-    self.cover_course = shellgd.setting(SHELL, "course") == "cover"
-    self.capture_shots = shellgd.setting_int(SHELL, "capture", 0) == 1
-    self.bot = strings.clone(shellgd.setting(SHELL, "bot"))
-    ui_ready(self)
-
+    self.cover_course = launch.setting(SHELL.env, "course") == "cover"
+    self.capture_shots = launch.setting_int(SHELL.env, "capture", 0) == 1
+    self.bot = strings.clone(launch.setting(SHELL.env, "bot"))
     // A coordinated test launcher selects its Room through RQ_COORD_PORT and
     // starts it unless RQ_AUTO=0 or RQ_ROLE says otherwise.
-    auto := shellgd.setting_int(SHELL, "coord_port", 0) != 0 && shellgd.setting_int(SHELL, "auto", 1) != 0
-    role := auto ? "solo" : ""
+    auto := launch.setting_int(SHELL.env, "coord_port", 0) != 0 && launch.setting_int(SHELL.env, "auto", 1) != 0
+    role := auto ? launch.Role.Solo : .Lobby
 
     if !shellgd.open(
         &self.shell,
@@ -118,31 +125,35 @@ replay_quickdraw_ready :: proc(self: ^ReplayQuickdraw) {
         game.model(),
         self.owner,
         self.status,
+        {self.lobby_scene, self.chat_scene, self.score_scene},
         persist = self.bot == "",
         role = role,
+        settings = &self.settings,
     ) {
         return
     }
+
+    ui_ready(self)
 
     ui_frame(self)
     gd.print("REPLAY_QUICKDRAW_UI_READY")
 }
 
-connect_duel :: proc(self: ^ReplayQuickdraw, launch: shellgd.Launch) {
-    if self.ready || !self.views_ready || !shellgd.launch_allowed(&self.shell, launch) {
+connect_duel :: proc(self: ^ReplayQuickdraw, run: shellgd.Launch) {
+    if self.ready || !self.views_ready || !shellgd.launch_allowed(&self.shell, run) {
         return
     }
 
     opts := rgd.SESSION_OPTIONS
-    opts.role = launch.role
-    port := int(gd.range_get_value(self.ui.port))
+    opts.role = run.role
+    port := int(gd.range_get_value(self.shell.ui.port))
 
     if port < 1 || port > 65535 {
         ui_notice(self, "Use a port from 1 to 65535.")
         return
     }
 
-    text := gd.line_edit_get_text(self.ui.name)
+    text := gd.line_edit_get_text(self.shell.ui.name)
     name, valid := lb.name(gd.gd_string_to_odin(text))
     gd.free_string(text)
 
@@ -158,8 +169,8 @@ connect_duel :: proc(self: ^ReplayQuickdraw, launch: shellgd.Launch) {
     }
 
     self.display_name = name
-    gd.set_text(self.ui.name, lb.text(&name))
-    address := gd.line_edit_get_text(self.ui.address)
+    gd.set_text(self.shell.ui.name, lb.text(&name))
+    address := gd.line_edit_get_text(self.shell.ui.address)
     defer gd.free_string(address)
     host := strings.trim_space(gd.gd_string_to_odin(address))
 
@@ -174,11 +185,11 @@ connect_duel :: proc(self: ^ReplayQuickdraw, launch: shellgd.Launch) {
     opts.network.hz, opts.network.lead, opts.network.snapshot_every, opts.network.watch_delay = 60, 4, 3, 6
     opts.network.content = game.CONTENT
     opts.remote_observed = true
-    opts.discover_epoch = shellgd.setting_int(SHELL, "coord_port", 0) == 0
-    opts.latency_ms = u32(shellgd.setting_int(SHELL, "latency", 0))
-    opts.jitter_ms = u32(shellgd.setting_int(SHELL, "jitter", 0))
-    opts.loss_permyriad = u32(shellgd.setting_int(SHELL, "loss", 0))
-    opts.duplicate_permyriad = u32(shellgd.setting_int(SHELL, "duplicate", 0))
+    opts.discover_epoch = launch.setting_int(SHELL.env, "coord_port", 0) == 0
+    opts.latency_ms = u32(launch.setting_int(SHELL.env, "latency", 0))
+    opts.jitter_ms = u32(launch.setting_int(SHELL.env, "jitter", 0))
+    opts.loss_permyriad = u32(launch.setting_int(SHELL.env, "loss", 0))
+    opts.duplicate_permyriad = u32(launch.setting_int(SHELL.env, "duplicate", 0))
 
     if !rgd.session_comms_enable(&opts) || !debuggd.session_diagnostics_enable(&opts) {
         ui_notice(self, "Could not configure social channels.")
@@ -186,15 +197,15 @@ connect_duel :: proc(self: ^ReplayQuickdraw, launch: shellgd.Launch) {
     }
 
     initial := game.initial(
-        shellgd.setting_int(SHELL, "norewind", 0) == 0,
+        launch.setting_int(SHELL.env, "norewind", 0) == 0,
         opts.role == .Server,
-        u8(clamp(shellgd.setting_int(SHELL, "gold", 0), 0, 255)),
-        launch.manual,
+        u8(clamp(launch.setting_int(SHELL.env, "gold", 0), 0, 255)),
+        run.manual,
     )
-    err := launch.resume ? resume_duel(self, opts) : open_session(self, initial, opts, launch.party)
+    err := run.resume ? resume_duel(self, opts) : open_session(self, initial, opts, run.party)
 
     if err != .None {
-        if !launch.resume {
+        if !run.resume {
             ui_notice(self, fmt.tprintf("Connection failed: %v", err))
         }
 
@@ -204,12 +215,12 @@ connect_duel :: proc(self: ^ReplayQuickdraw, launch: shellgd.Launch) {
 
     self.ready = true
     self.started = gd.time_get_ticks_msec(gd.singleton_time())
-    gd.control_release_focus(self.ui.name)
-    gd.control_release_focus(self.ui.address)
-    gd.control_release_focus(gd.spin_box_get_line_edit(self.ui.port))
+    gd.control_release_focus(self.shell.ui.name)
+    gd.control_release_focus(self.shell.ui.address)
+    gd.control_release_focus(gd.spin_box_get_line_edit(self.shell.ui.port))
     ui_notice(
         self,
-        launch.resume ? "Saved duel restored." : opts.role == .Client || opts.role == .Observer ? "Joining the duel…" : "Duel open — invite players, then start.",
+        run.resume ? "Saved duel restored." : opts.role == .Client || opts.role == .Observer ? "Joining the duel…" : "Duel open — invite players, then start.",
     )
     gd.print("REPLAY_QUICKDRAW_READY")
 }
@@ -289,7 +300,7 @@ sample :: proc(self: ^ReplayQuickdraw, tick: u64, seat: r.Seat) -> game.Control 
                 c.buttons |= game.FIRE
             }
 
-            if tick % 54 == 0 && shellgd.setting_int(SHELL, "nolob", 0) == 0 {
+            if tick % 54 == 0 && launch.setting_int(SHELL.env, "nolob", 0) == 0 {
                 c.buttons |= game.LOB
             }
         }
@@ -424,12 +435,12 @@ capture_shot_decision :: proc(self: ^ReplayQuickdraw, event: game.Event, tick: u
 }
 
 replay_quickdraw_process :: proc(self: ^ReplayQuickdraw, dt: f64) {
-    if self.ui.lobby == nil {
+    if !self.shell.opened {
         return
     }
 
-    if launch, ok := shellgd.frame(&self.shell, self.session, self.ready); ok {
-        connect_duel(self, launch)
+    if run, ok := shellgd.frame(&self.shell, self.session, self.ready); ok {
+        connect_duel(self, run)
     }
 
     self.keyboard_captured = ui_input(self)
@@ -684,7 +695,7 @@ replay_quickdraw_process :: proc(self: ^ReplayQuickdraw, dt: f64) {
     feedback_rings(self)
     social_frame(self)
 
-    if self.room.ready && (self.manual || shellgd.setting_int(SHELL, "probe", 0) == 1) {
+    if self.room.ready && (self.manual || launch.setting_int(SHELL.env, "probe", 0) == 1) {
         observe_recovery(self)
     }
 
@@ -711,7 +722,7 @@ replay_quickdraw_process :: proc(self: ^ReplayQuickdraw, dt: f64) {
         }
     }
 
-    seconds := shellgd.setting_int(SHELL, "test_seconds", 0)
+    seconds := launch.setting_int(SHELL.env, "test_seconds", 0)
 
     if seconds > 0 {
         if now - self.started > u64(seconds) * 1000 {

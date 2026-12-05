@@ -3,6 +3,7 @@ package replay_godot_shell
 
 import "core:fmt"
 import gd "godot:godot"
+import "godot:launch"
 import rgd "godot:replay/godot"
 import adapter "godot:replay/godot/provision_sqlite"
 
@@ -13,7 +14,9 @@ Party_Store :: adapter.Party_Store
 
 @(private)
 party_store_open :: proc(s: ^Shell($S, $C, $A, $E, $N), local: bool) -> (rgd.Party_Storage, bool) {
-    path := gd.new_string_odin(setting(s.config, "rooms_db", fmt.tprintf("user://%s_rooms.sqlite3", s.config.name)))
+    path := gd.new_string_odin(
+        launch.setting(s.config.env, "rooms_db", fmt.tprintf("user://%s_rooms.sqlite3", s.config.name)),
+    )
     defer gd.free_string(path)
     absolute := gd.project_settings_globalize_path(gd.singleton_project_settings(), path)
     defer gd.free_string(absolute)
@@ -22,7 +25,7 @@ party_store_open :: proc(s: ^Shell($S, $C, $A, $E, $N), local: bool) -> (rgd.Par
         return {}, false
     }
 
-    if certificate := setting(s.config, "room_ca"); certificate != "" {
+    if certificate := launch.setting(s.config.env, "room_ca"); certificate != "" {
         cert := gd.new_x509_certificate()
         gd.ref_counted_init_ref(cert)
         defer unref(cert)

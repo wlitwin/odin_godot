@@ -1,0 +1,23 @@
+[gd_scene format=3]
+
+[node name="Scoreboard" type="PanelContainer"]
+visible = false
+offset_left = 70.0
+offset_top = 70.0
+offset_right = 570.0
+offset_bottom = 240.0
+
+[node name="Column" type="VBoxContainer" parent="."]
+
+[node name="Score" type="Label" parent="Column"]
+text = "DUEL SCORES"
+horizontal_alignment = 1
+
+[node name="Grid" type="GridContainer" parent="Column"]
+columns = 5
+theme_override_constants/h_separation = 12
+
+
+[node name="Bindings" type="OdinUIBindings" parent="."]
+widget = 2
+grid = NodePath("../Column/Grid")

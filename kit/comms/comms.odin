@@ -2,7 +2,7 @@ package kit_comms
 
 // kit/comms — how friends talk while they play (toolkit phase 2): text chat,
 // positional pings/markers, and system lines ("alice joined the cave"). Small
-// on purpose — it is the end-to-end shakedown of app messaging + kit/ui
+// on purpose — it is the end-to-end shakedown of app messaging and the godot:ui chat box
 // before the big system clusters.
 //
 // THE SHAPE: everything routes through the host, which stamps the speaker and
@@ -29,7 +29,7 @@ package kit_comms
 //                                                    // join/leave lines)
 //     for ev in comms_poll(...) { ... }              // repaint chat, spawn markers
 //
-// Chat lines live in a bounded log the UI repaints from (kit/ui's chat box);
+// Chat lines live in a bounded log the UI repaints from (godot:ui's chat box);
 // markers are poll-once events the game turns into world visuals. Late
 // joiners see history when the host calls comms_catchup on their join event.
 

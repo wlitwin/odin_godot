@@ -125,8 +125,8 @@ const sidebar: DefaultTheme.SidebarItem[] = [
         "link": "/kit/nav"
       },
       {
-        "text": "UI",
-        "link": "/kit/ui"
+        "text": "HUD",
+        "link": "/kit/hud"
       },
       {
         "text": "Effects",

@@ -12,7 +12,7 @@ import sys
 root=Path(sys.argv[1]).resolve()
 destination=Path(sys.argv[2]).resolve()
 destination.mkdir(parents=True,exist_ok=False)
-trees=['core','godot','gdext','libgd','runtime','decl','flow','flowgd','events','kit','play','replay','box3d','authoring','scriptgen','build','dist/addons/odin_godot',
+trees=['core','godot','gdext','libgd','runtime','decl','flow','flowgd','events','kit','play','launch','ui','replay','box3d','authoring','scriptgen','build','dist/addons/odin_godot',
        'addons/box3d_authoring','examples/box3d_starter',
        'tests/box3d_capacity/native','tests/box3d_native','tests/box3d_recovery',
        'tests/box3d_modules/native','tests/box3d_authoring/native','tests/box3d_motion/native',

@@ -51,7 +51,7 @@ backups = backups.replace('@(test)\nbackup_roundtrip :: proc(t:^testing.T)', '@(
 backups = '\n'.join(line for line in backups.splitlines() if not any(x in line for x in ['WRITE ::', 'READ ::', 'when WRITE', 'when READ'])) + '\n'
 (project / 'scripts/check_backups.odin').write_text(backups)
 
-shutil.copy2(ROOT / 'tests/kit_ui_bindings/odin_godot.gdextension', project / 'odin_godot.gdextension')
+shutil.copy2(ROOT / 'tests/ui_bindings/odin_godot.gdextension', project / 'odin_godot.gdextension')
 (project / 'project.godot').write_text('''config_version=5
 [application]
 config/name="Kit Subpackages Web"
@@ -102,9 +102,9 @@ html = export / 'index.html'
 text = html.read_text()
 assert text.count('engine.startGame({') == 1
 html.write_text(text.replace('engine.startGame({', "engine.startGame({\n'args': ['--audio-driver', 'Dummy'],\n'onExit': function(code) { window.__kit_subpackages_exit = code; },"))
-driver = (ROOT / 'tests/kit_ui_bindings/drive.mjs').read_text()
+driver = (ROOT / 'tests/ui_bindings/drive.mjs').read_text()
 driver = driver.replace('../web/node_modules/puppeteer-core/lib/esm/puppeteer/puppeteer-core.js', (ROOT / 'tests/web/node_modules/puppeteer-core/lib/esm/puppeteer/puppeteer-core.js').as_uri())
-driver = driver.replace('KIT_UI_WEB_PASS', 'KIT_SUBPACKAGES_WEB_PASS').replace('__kit_ui_exit', '__kit_subpackages_exit')
+driver = driver.replace('UI_WEB_PASS', 'KIT_SUBPACKAGES_WEB_PASS').replace('__ui_exit', '__kit_subpackages_exit')
 driver = driver.replace('Actual exported Godot Web UI bindings, typed rejection, standard attach and cleanup', 'Actual exported Godot Web subpackage events and imported private backup types')
 driver = driver.replace('const errors = [], lines = [];', 'const errors = [], lines = [], pending = [];')
 driver = driver.replace('const text = msg.text();', '''const text = msg.text();

@@ -91,11 +91,14 @@ text = "START MATCH"
 text = "Host a pitch or join one."
 autowrap_mode = 2
 
-[node name="Bindings" type="OdinKitUIBindings" parent="."]
+[node name="Bindings" type="OdinUIBindings" parent="."]
 widget = 0
 title = NodePath("../Column/Title")
 status = NodePath("../Column/Notice")
 players = NodePath("../Column/Roster")
+name = NodePath("../Column/Name/Value")
+solo = NodePath("../Column/Buttons/Solo")
 host = NodePath("../Column/Buttons/Host")
 join = NodePath("../Column/Buttons/Join")
+watch = NodePath("../Column/Buttons/Watch")
 start = NodePath("../Column/Start")

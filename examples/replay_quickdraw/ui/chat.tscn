@@ -1,0 +1,27 @@
+[gd_scene format=3]
+
+[node name="Chat" type="PanelContainer"]
+visible = false
+offset_left = 8.0
+offset_top = 238.0
+offset_right = 310.0
+offset_bottom = 332.0
+
+[node name="Column" type="VBoxContainer" parent="."]
+
+[node name="Lines" type="RichTextLabel" parent="Column"]
+custom_minimum_size = Vector2(296, 48)
+theme_override_font_sizes/normal_font_size = 11
+scroll_following = true
+
+[node name="Input" type="LineEdit" parent="Column"]
+placeholder_text = "Enter to chat · Esc to cancel"
+max_length = 240
+
+[node name="Notice" type="Label" parent="Column"]
+theme_override_font_sizes/font_size = 11
+
+[node name="Bindings" type="OdinUIBindings" parent="."]
+widget = 1
+lines = NodePath("../Column/Lines")
+input = NodePath("../Column/Input")

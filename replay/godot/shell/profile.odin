@@ -2,6 +2,7 @@ package replay_godot_shell
 
 import "core:fmt"
 import gd "godot:godot"
+import "godot:launch"
 import lb "godot:replay/lobby"
 import net "godot:replay/net"
 import storagegd "godot:replay/godot/storage"
@@ -78,15 +79,16 @@ profile_hex :: proc(s: ^Shell($S, $C, $A, $E, $N)) -> string {
 
 @(private)
 profile_path :: proc(config: Config) -> string {
-    return setting(config, "profile", fmt.tprintf("user://replay_%s_identity", config.name))
+    return launch.setting(config.env, "profile", fmt.tprintf("user://replay_%s_identity", config.name))
 }
 
 @(private)
 profile_open :: proc(s: ^Shell($S, $C, $A, $E, $N), persist: bool) {
     player := s.config.player != "" ? s.config.player : "Player"
     initial, _ := lb.name(player)
-    s.persist = persist && setting(s.config, "token") == "" && setting_int(s.config, "persist", 1) != 0
-    s.token = storagegd.session_token(setting(s.config, "token"))
+    s.persist =
+        persist && launch.setting(s.config.env, "token") == "" && launch.setting_int(s.config.env, "persist", 1) != 0
+    s.token = storagegd.session_token(launch.setting(s.config.env, "token"))
 
     when gd.IS_WEB {
         if s.persist {
@@ -149,7 +151,7 @@ profile_frame :: proc(s: ^Shell($S, $C, $A, $E, $N), running: bool) {
 profile_show_name :: proc(s: ^Shell($S, $C, $A, $E, $N)) {
     value := s.name.value
 
-    if override := setting(s.config, "name"); override != "" {
+    if override := launch.setting(s.config.env, "name"); override != "" {
         if name, ok := lb.name(override); ok {
             value = name
         }

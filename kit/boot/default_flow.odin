@@ -36,7 +36,8 @@ import kcomms "godot:kit/comms"
 import knet "godot:kit/net"
 import netgd "godot:kit/netgd"
 import ksess "godot:kit/session"
-import kui "godot:kit/ui"
+import "godot:launch"
+import gui "godot:ui"
 import "core:fmt"
 import "core:slice"
 import "core:strings"
@@ -55,52 +56,17 @@ DEFAULT_PLAYER_NAME :: "player"
 // The seat name of a dedicated authority started by boot_default_serve.
 DEFAULT_SERVER_NAME :: "server"
 
-// What the `role` launch setting (or Options.role) asks this instance to do at
-// startup.
-Launch_Role :: enum u8 {
-    Lobby, // unset: wait for the lobby's buttons
-    Solo, // `solo`: play alone, with no network
-    Host, // `host`: host a game, as the Host button does
-    Join, // `join`: join a game, as the Join button does
-    Watch, // `watch`: join a game as a spectator, with no avatar
-    Serve, // `serve`: run a dedicated authority with no avatar of its own
-}
-
-// The `role` setting of the Boot's launch-setting prefix, else Options.role
-// (which the scene's Session group fills, see settings_merge). An unrecognized
-// setting is reported with a warning and reads as unset.
-boot_role :: proc(b: ^Boot) -> Launch_Role {
-    if role := launch_role(b.env); role != .Lobby {
+// The `role` setting of the Boot's launch-setting prefix (launch.role), else
+// Options.role (which the scene's Session group fills, see settings_merge). An
+// unrecognized setting is reported with a warning and reads as unset. A game
+// that reads the role before attach uses launch.role(env), or settings_role to
+// fall back to the scene's.
+boot_role :: proc(b: ^Boot) -> launch.Role {
+    if role := launch.role(b.env); role != .Lobby {
         return role
     }
 
     return b.default_role
-}
-
-// The `role` setting for the launch-setting prefix `env` (Options.env),
-// readable before attach: a game that runs a different network profile as a
-// dedicated authority picks it with this before calling its attach. A game
-// with a Settings field uses settings_role, which falls back to the scene's.
-launch_role :: proc(env: string) -> Launch_Role {
-    value := launch_setting(env, "role")
-
-    switch value {
-    case "":
-        return .Lobby
-    case "solo":
-        return .Solo
-    case "host":
-        return .Host
-    case "join":
-        return .Join
-    case "watch":
-        return .Watch
-    case "serve":
-        return .Serve
-    }
-
-    gd.warn(fmt.tprintf("Unknown role %q: use solo, host, join, watch or serve", value))
-    return .Lobby
 }
 
 // The `address` setting, else Options.address, else DEFAULT_ADDRESS.
@@ -124,13 +90,16 @@ boot_relay :: proc(b: ^Boot) -> string {
 }
 
 // The join code a default join uses: the lobby's code field when the player
-// typed one, else the `code` setting, else "". Uppercased. Temp-allocated.
+// typed one, else the `code` setting, else "". Uppercased, as the relay mints
+// codes. Temp-allocated.
 boot_code :: proc(b: ^Boot) -> string {
-    if typed := kui.lobby_code(&b.ui); typed != "" {
-        return typed
+    code := gui.lobby_code(&b.ui)
+
+    if code == "" {
+        code = strings.trim_space(boot_setting(b, "code"))
     }
 
-    return strings.to_upper(strings.trim_space(boot_setting(b, "code")), context.temp_allocator)
+    return strings.to_upper(code, context.temp_allocator)
 }
 
 // The port the default flow uses: the `port` setting, else Options.port,
@@ -147,7 +116,7 @@ boot_default_flow :: proc(b: ^Boot) {
     b.lobby_follows = true
 
     if boot_relay(b) != "" {
-        kui.lobby_show_code(&b.ui, true)
+        gui.lobby_show_code(&b.ui, true)
     }
 }
 

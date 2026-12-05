@@ -10,14 +10,15 @@ presentation.
 
 | Package | Import alias | Owns |
 | --- | --- | --- |
-| `godot:replay/godot` | `replaygd` | Session, Party, Room, enrollment, recovery and their checkpoint operations |
+| `godot:replay/godot` | `replaygd` | Session, Party, Room, enrollment, recovery and their checkpoint operations, and the Inspector's Session group (`Settings`, `settings_options`) |
 | [`godot:replay/godot/scene`](scene/README.md) | `scenegd` | Scene/view pools, typed script bindings, baking, resources, effects, audio and body adapters |
 | [`godot:replay/godot/input`](input/README.md) | `inputgd` | Device bindings, captured controls, signal actions and tracked action intents |
 | [`godot:replay/godot/storage`](storage/README.md) | `storagegd` | Files, browser stores, persistent profiles, tokens and archive encoding |
 | [`godot:replay/godot/transport`](transport/README.md) | `transportgd` | Direct ENet, RTC, Steam and WebSocket adapters |
 | [`godot:replay/godot/debug`](debug/README.md) | `debuggd` | Optional overlays, history inspection, recording, playback and telemetry |
 | [`godot:replay/godot/physics`](physics/README.md) | `physicsgd` | Copied presentation frames from complete Box3D checkpoints; requires the backend |
-| [`godot:replay/godot/shell`](shell/README.md) | `shellgd` | The lobby around a Session or Room: launch settings, player profile, invite parties, browser saves and their lobby controls |
+| [`godot:replay/godot/shell`](shell/README.md) | `shellgd` | The lobby around a Session or Room: the stock lobby, chat box and scoreboard, launch settings, player profile, invite parties, browser saves and their lobby controls |
+| `godot:replay/godot/ui` | `rui` | Replay's views for the shared lobby, chat box and scoreboard ([godot:ui](../../docs/libraries/ui.md#replay-games)) |
 
 Start with the root import for a Session or Room. Its selected transport is
 managed internally; using Session does not require driving a transport adapter.

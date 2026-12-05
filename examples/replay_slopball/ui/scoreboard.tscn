@@ -17,6 +17,6 @@ horizontal_alignment = 1
 columns = 3
 theme_override_constants/h_separation = 12
 
-[node name="Bindings" type="OdinKitUIBindings" parent="."]
+[node name="Bindings" type="OdinUIBindings" parent="."]
 widget = 2
 grid = NodePath("../Column/Grid")

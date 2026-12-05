@@ -30,7 +30,9 @@ inside one library. Neither event system is a network protocol.
 | [`godot:kit/combat`](../kit/combat.md) | Health, effects, abilities, and hit validation | Kit gameplay model |
 | [`godot:kit/ai`](../kit/ai.md) | Perception, steering, patrol, and wave helpers | Authority-run gameplay |
 | [`godot:kit/nav`](../kit/nav.md) | Navigation server helpers | Godot |
-| [`godot:kit/ui`](../kit/ui.md) | Lobby, HUD, inventory, and network widgets | Godot and Kit |
+| [`godot:ui`](ui.md) | Lobby, chat box, and scoreboard for Kit and Replay games | Godot |
+| [`godot:launch`](launch.md) | Launch roles, launch settings, and the Session group rows both frameworks share | Godot |
+| [`godot:kit/hud`](../kit/hud.md) | Interaction prompt, inventory, hp, ability, and network-health widgets | Godot and Kit |
 | [`godot:kit/fx`](../kit/fx.md) | Bursts, text, flashes, shake, and tracers | Godot; currently 2D |
 | `godot:replay/play` | Value-based movement, queries, combat, inventory, guns, effects, and wave directors | Restorable value state; [package reference](https://github.com/wlitwin/odin_godot/blob/main/replay/play/README.md) |
 

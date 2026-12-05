@@ -3,6 +3,7 @@ package replay_slopball
 import "core:fmt"
 import "core:reflect"
 import gd "godot:godot"
+import "godot:launch"
 import r "godot:replay"
 import net "godot:replay/net"
 import own "godot:replay/owned"
@@ -27,7 +28,7 @@ replay_slopball_on_save :: proc(self: ^ReplaySlopball) -> bool {
     result := rgd.session_save(self.session, shellgd.save_path(&self.shell))
 
     if result.error != .None {
-        gd.set_text(self.ui.save_notice, "Could not save. Check the file path and write access.")
+        gd.set_text(self.shell.ui.save_notice, "Could not save. Check the file path and write access.")
         return false
     }
 
@@ -35,7 +36,7 @@ replay_slopball_on_save :: proc(self: ^ReplaySlopball) -> bool {
     self.shell.saved_tick = frame.tick
     self.shell.saved_hash = u64(replay_slopball_probe_hash(self, gd.Int(frame.tick)))
     gd.set_text(
-        self.ui.save_notice,
+        self.shell.ui.save_notice,
         fmt.tprintf("Saved pitch · LEFT %d — %d RIGHT", frame.state.left, frame.state.right),
     )
     gd.print(fmt.tprintf("RSL_SAVED tick=%d hash=%d", self.shell.saved_tick, self.shell.saved_hash))
@@ -53,7 +54,7 @@ replay_slopball_on_resume_host :: proc(self: ^ReplaySlopball) {
 }
 
 resume_pitch :: proc(self: ^ReplaySlopball, opts: rgd.Session_Options) -> net.Error {
-    if self.room.ready || shellgd.setting_int(SHELL, "coord_port", 0) != 0 {
+    if self.room.ready || launch.setting_int(SHELL.env, "coord_port", 0) != 0 {
         ui_notice(self, "File resume is available for direct sessions.")
         return .Wrong_Phase
     }
@@ -140,7 +141,7 @@ restore_pitch :: proc(self: ^ReplaySlopball, cp: ^game.Checkpoint, opts: rgd.Ses
     self.restored_ball = cp.frame.state.ball.value
     self.save_seeded, self.save_seed_checked = false, false
     gd.set_text(
-        self.ui.save_notice,
+        self.shell.ui.save_notice,
         opts.role == .Solo ? "Saved pitch restored for solo play." : "Saved pitch restored — players can rejoin.",
     )
     gd.print(

@@ -7,7 +7,7 @@ package slopball3d
 
 import gd "godot:godot"
 import kboot "godot:kit/boot"
-import kui "godot:kit/ui"
+import gui "godot:ui"
 import "core:fmt"
 
 port :: proc(self: ^Slopball3) -> int {
@@ -28,7 +28,7 @@ slopball3_on_host :: proc(self: ^Slopball3) {
     }
 
     self.running = true
-    kui.lobby_set_status(&self.boot.ui, fmt.tprintf("Hosting on :%d — waiting for kickers", port(self)))
+    gui.lobby_set_status(&self.boot.ui, fmt.tprintf("Hosting on :%d — waiting for kickers", port(self)))
     gd.print("SB3_HOSTING")
 }
 

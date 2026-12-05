@@ -19,7 +19,8 @@ import kcomms "godot:kit/comms"
 import knet "godot:kit/net"
 import ksess "godot:kit/session"
 import ksim "godot:kit/sim"
-import kui "godot:kit/ui"
+import gui "godot:ui"
+import khud "godot:kit/hud"
 
 MSG_SESSION :: u8(0)
 DEFAULT_PORT :: 4189
@@ -39,7 +40,7 @@ Quickdraw :: struct {
     // control legend, the minimum player count, and the other settings a
     // designer tunes. quickdraw.tscn stores their values.
     session:                             kboot.Settings,
-    netgraph:                            kui.Netgraph, // network overlay (round-trip time, resimulation spikes)
+    netgraph:                            khud.Netgraph, // network overlay (round-trip time, resimulation spikes)
     running:                             bool,
     started:                             bool,
     gunner_scene:                        gd.Packed_Scene `gd:"entity=Gunner:1"`,
@@ -114,11 +115,11 @@ quickdraw_ready :: proc(self: ^Quickdraw) {
     // games should lower it. judge_live (QD_NOREWIND) turns rewind off, as the
     // test's control case; try it to feel the difference.
 
-    // The network overlay from kit/ui, shown by default. Its resimulation
+    // The network overlay from kit/hud, shown by default. Its resimulation
     // sparkline stays flat while the connection is calm and spikes when a lost
     // input or a misprediction makes the client replay.
-    self.netgraph = kui.netgraph_make(self.owner)
-    kui.netgraph_show(&self.netgraph, true)
+    self.netgraph = khud.netgraph_make(self.owner)
+    khud.netgraph_show(&self.netgraph, true)
 
     install_controls()
     self.no_lob = gd.env_int("QD_NOLOB", 0) != 0
@@ -180,7 +181,7 @@ quickdraw_process :: proc(self: ^Quickdraw, delta: f64) {
     // statistics: rates, drops, input lead and gaps, acknowledgement and
     // rewind, replay cost, commands, snapshots and AOI.
     ng := kboot.boot_net_stats(&self.boot)
-    kui.netgraph_refresh(&self.netgraph, ng)
+    khud.netgraph_refresh(&self.netgraph, ng)
 
     // Lead trace: a diagnostic, not a game rule; it only prints. If a client
     // paces its input lead badly, the only symptom on the authority is clamped
@@ -258,7 +259,7 @@ quickdraw_player_joined_then :: proc(self: ^Quickdraw, id: knet.Player_Id, rejoi
 
 @(gd_hook)
 quickdraw_host_left :: proc(self: ^Quickdraw) {
-    kui.lobby_set_status(&self.boot.ui, "The marshal left — duel's off")
+    gui.lobby_set_status(&self.boot.ui, "The marshal left — duel's off")
     gd.print("QD_HOST_LEFT")
 }
 

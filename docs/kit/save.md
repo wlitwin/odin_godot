@@ -209,10 +209,10 @@ On resume, handle errors first, restore the game blob, then start the transport:
 blob, err := ksave.resume(&self.ses, my_name(self), save_path(), GAME_VERSION)
 switch err {
 case .No_File:
-    kui.lobby_set_status(&self.ui, "No saved run to resume")
+    gui.lobby_set_status(&self.ui, "No saved run to resume")
     return
 case .Bad_Envelope, .Wrong_Version:
-    kui.lobby_set_status(&self.ui, "That save is from another cave")
+    gui.lobby_set_status(&self.ui, "That save is from another cave")
     return
 case .Corrupt:
     return

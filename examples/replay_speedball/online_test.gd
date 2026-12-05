@@ -38,7 +38,7 @@ func _process(dt:float)->bool:
     if p("ready"):fail("invalid invitation opened session");return true
     party_code().text=read("invite").code
     game.get_node("UI/Lobby/Column/Party/Choices/Watch").button_pressed=role=="watcher"
-    press("UI/Lobby/Column/Buttons/Join");game.on_solo()
+    press("UI/Lobby/Column/Buttons/Join");game.on_entry(0)
     if p("ready"):fail("competing local start during enrollment");return true
     phase="joined"
   "invite":

@@ -9,7 +9,7 @@ package quickdraw
 import "core:fmt"
 import gd "godot:godot"
 import kboot "godot:kit/boot"
-import kui "godot:kit/ui"
+import gui "godot:ui"
 
 port :: proc(self: ^Quickdraw) -> int {
     return kboot.boot_port(&self.boot, DEFAULT_PORT)
@@ -29,7 +29,7 @@ quickdraw_on_host :: proc(self: ^Quickdraw) {
     }
 
     self.running = true
-    kui.lobby_set_status(&self.boot.ui, fmt.tprintf("Hosting on :%d — waiting for gunslingers", port(self)))
+    gui.lobby_set_status(&self.boot.ui, fmt.tprintf("Hosting on :%d — waiting for gunslingers", port(self)))
     gd.print("QD_HOSTING")
 }
 

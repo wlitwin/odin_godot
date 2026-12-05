@@ -98,7 +98,12 @@ session_additions = {
 require(session_additions <= root_names,
         f'Missing public Session declarations: {sorted(session_additions - root_names)}')
 require('session_setup_fail' not in root_names, 'Internal setup error writer is public')
-core_limit = 160 + len(session_additions)
+# The Inspector's Session group and its merge into Session_Options, the
+# counterpart of kboot.Settings (replay/godot/settings.odin).
+settings_additions = {'Settings', 'settings_options', 'settings_role', 'session_role'}
+require(settings_additions <= root_names,
+        f'Missing public Session group declarations: {sorted(settings_additions - root_names)}')
+core_limit = 160 + len(session_additions) + len(settings_additions)
 require(len(root_names) <= core_limit,
         f'Core Replay Godot surface grew to {len(root_names)} declarations (limit {core_limit})')
 for package, names in inventories.items():

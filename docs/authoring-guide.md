@@ -256,6 +256,7 @@ and the runtime reflection registrar:
 | `predict` | a networked field the sim predicts and reconciles ([kit/sim](kit/sim.md)) | scriptgen | yes |
 | `backup` | a field the session backup carries | scriptgen | no (see below) |
 | `manual` | "I call the generated thing myself" | scriptgen | no |
+| `prefix=NAME` | a plain struct field whose members register as `NAME_<member>` ([Tags inside struct fields](#nested-exports)) | the runtime registrar | no |
 | `profile=T` | the per-player profile row type | scriptgen | yes |
 | `entity=Name:id` | a spawnable entity type and its stable id | both | yes |
 
@@ -354,6 +355,18 @@ registers `Aim.fired` as the signal `aim_fired` with the emit helper
 `aim_sensitivity`. The struct may come from another package: Kit's
 `kboot.Settings` is such a bundle of exports (see
 [Session settings in the Inspector](kit/boot.md#session-settings-in-the-inspector)).
+
+<a id="nested-exports"></a>
+
+`gd:"prefix=NAME"` on a plain struct field registers its members under `NAME`
+in place of the field's own name. A Replay script whose Session is already
+named `session` declares its Session group as
+`` settings: rgd.Settings `gd:"prefix=session"` `` and gets the properties
+`session_role`, `session_port` and `session_address`, the names a Kit game's
+`session: kboot.Settings` stores (see [godot:launch](libraries/launch.md)).
+The tag holds only the prefix, which must be an identifier. A `using` field
+has no prefix to replace, and a field that is not a struct has no members, so
+`prefix=` on either is a build error.
 
 The walk does not enter pointers, slices, maps, procedure values or fixed
 arrays. A fixed array whose element struct carries a tag or a signal field is a

@@ -126,10 +126,10 @@ Most games use the packages in these layers:
 | Session | [session](session.md), [save](save.md), [comms](comms.md), [xfer](xfer.md) | Player identity and roster, reconnects, entity lifetime, app messages, saves, chat, and large payloads. |
 | Replication | [net](net.md), [sim](sim.md) | Field descriptors, deltas, owner streams, commands, fixed-tick simulation, prediction, reconciliation, and lag compensation. |
 | Transport | [netgd](netgd.md), [steamgd](steamgd.md) | Godot `MultiplayerPeer` integration, ENet/WebRTC setup, network simulation, join codes, and Steam lobbies. |
-| Gameplay and presentation | [play](play.md), [items](items.md), [combat](combat.md), [interact](interact.md), [ai](ai.md), [nav](nav.md), [ui](ui.md), [fx](fx.md) | Optional building blocks that use the session and replication layers. |
+| Gameplay and presentation | [play](play.md), [items](items.md), [combat](combat.md), [interact](interact.md), [ai](ai.md), [nav](nav.md), [hud](hud.md), [fx](fx.md) | Optional building blocks that use the session and replication layers. |
 
 `kit/net`, `kit/session`, and `kit/sim` do not import Godot and can be tested
-headlessly. `kit/netgd`, `kit/steamgd`, `kit/ui`, and `kit/fx` contain the
+headlessly. `kit/netgd`, `kit/steamgd`, `kit/hud`, and `kit/fx` contain the
 engine-facing integration.
 
 ## Package reference
@@ -153,7 +153,7 @@ engine-facing integration.
 | [`godot:kit/combat`](combat.md) | Co-op health, abilities, effects, projectile validation, and predicted-health presentation. |
 | [`godot:kit/ai`](ai.md) | Perception, steering, patrol, and wave-director helpers for authority-run NPC logic. |
 | [`godot:kit/nav`](nav.md) | Thin wrappers around Godot's navigation servers. |
-| [`godot:kit/ui`](ui.md) | Code-created lobby, chat, scoreboard, HUD, inventory, and network-health widgets. |
+| [`godot:kit/hud`](hud.md) | Code-created interaction prompt, inventory, hp, ability, and network-health widgets. The lobby, chat box and scoreboard are [`godot:ui`](../libraries/ui.md), shared with Replay. |
 | [`godot:kit/fx`](fx.md) | 2D bursts, flashes, floating text, screen shake, and projectile tracers. |
 
 The [testing guide](testing.md) documents the multi-process harness used by the

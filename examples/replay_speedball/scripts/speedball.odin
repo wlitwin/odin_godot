@@ -6,6 +6,7 @@ import "core:fmt"
 import "core:math"
 import "core:strings"
 import gd "godot:godot"
+import "godot:launch"
 import r "godot:replay"
 import p "godot:replay/play"
 import net "godot:replay/net"
@@ -28,16 +29,23 @@ Shell :: shellgd.Shell(game.World, game.Control, game.Action, game.Event, game.S
 // The lobby around the session: RSB_* launch settings, the player profile,
 // invite parties and browser saves (see replay/godot/shell).
 SHELL :: shellgd.Config {
-    env     = "RSB",
-    name    = "speedball",
-    content = game.CONTENT,
-    port    = 49480,
-    player  = "Kicker",
-    slot    = "pitch",
+    env       = "RSB",
+    name      = "speedball",
+    content   = game.CONTENT,
+    port      = 49480,
+    player    = "Kicker",
+    slot      = "pitch",
+    title     = "S P E E D B A L L",
+    chat_key  = "rsb_chat",
+    score_key = "rsb_scores",
 }
 
 ReplaySpeedball :: struct {
     owner:                                                                       gd.Node2d,
+    lobby_scene:                                                                 gd.Packed_Scene `gd:"export"`,
+    chat_scene:                                                                  gd.Packed_Scene `gd:"export"`,
+    score_scene:                                                                 gd.Packed_Scene `gd:"export"`,
+    settings:                                                                    rgd.Settings `gd:"prefix=session"`,
     comms:                                                                       co.Comms,
     diagnostics:                                                                 dg.Diagnostics,
     ui:                                                                          Speedball_UI,
@@ -85,33 +93,42 @@ replay_speedball_ready :: proc(self: ^ReplaySpeedball) {
         return
     }
 
-    self.bot = strings.clone(shellgd.setting(SHELL, "bot"))
-    ui_ready(self)
+    self.bot = strings.clone(launch.setting(SHELL.env, "bot"))
 
     // Bot fixtures keep their saved profiles; RSB_TOKEN or RSB_PERSIST=0 opts out.
-    if !shellgd.open(&self.shell, SHELL, game.model(), self.owner, self.status) {
+    if !shellgd.open(
+        &self.shell,
+        SHELL,
+        game.model(),
+        self.owner,
+        self.status,
+        {self.lobby_scene, self.chat_scene, self.score_scene},
+        settings = &self.settings,
+    ) {
         return
     }
+
+    ui_ready(self)
 
     ui_frame(self)
     gd.print("REPLAY_SPEEDBALL_UI_READY")
 }
 
-connect_pitch :: proc(self: ^ReplaySpeedball, launch: shellgd.Launch) {
-    if self.ready || !self.views_ready || !shellgd.launch_allowed(&self.shell, launch) {
+connect_pitch :: proc(self: ^ReplaySpeedball, run: shellgd.Launch) {
+    if self.ready || !self.views_ready || !shellgd.launch_allowed(&self.shell, run) {
         return
     }
 
     opts := rgd.SESSION_OPTIONS
-    opts.role = launch.role
-    port := int(gd.range_get_value(self.ui.port))
+    opts.role = run.role
+    port := int(gd.range_get_value(self.shell.ui.port))
 
     if port < 1 || port > 65535 {
         ui_notice(self, "Use a port from 1 to 65535.")
         return
     }
 
-    text := gd.line_edit_get_text(self.ui.name)
+    text := gd.line_edit_get_text(self.shell.ui.name)
     name, valid := lb.name(gd.gd_string_to_odin(text))
     gd.free_string(text)
 
@@ -121,7 +138,7 @@ connect_pitch :: proc(self: ^ReplaySpeedball, launch: shellgd.Launch) {
     }
 
     self.display_name = name
-    address := gd.line_edit_get_text(self.ui.address)
+    address := gd.line_edit_get_text(self.shell.ui.address)
     defer gd.free_string(address)
     address_text := strings.trim_space(gd.gd_string_to_odin(address))
 
@@ -139,11 +156,11 @@ connect_pitch :: proc(self: ^ReplaySpeedball, launch: shellgd.Launch) {
     }
 
     opts.token = token
-    opts.latency_ms = u32(shellgd.setting_int(SHELL, "latency", 0))
-    opts.jitter_ms = u32(shellgd.setting_int(SHELL, "jitter", 0))
-    opts.loss_permyriad = u32(shellgd.setting_int(SHELL, "loss", 0))
-    opts.duplicate_permyriad = u32(shellgd.setting_int(SHELL, "duplicate", 0))
-    opts.discover_epoch = shellgd.setting_int(SHELL, "coord_port", 0) == 0
+    opts.latency_ms = u32(launch.setting_int(SHELL.env, "latency", 0))
+    opts.jitter_ms = u32(launch.setting_int(SHELL.env, "jitter", 0))
+    opts.loss_permyriad = u32(launch.setting_int(SHELL.env, "loss", 0))
+    opts.duplicate_permyriad = u32(launch.setting_int(SHELL.env, "duplicate", 0))
+    opts.discover_epoch = launch.setting_int(SHELL.env, "coord_port", 0) == 0
     opts.network.content = game.CONTENT
     opts.network.hz, opts.network.lead, opts.network.snapshot_every = 60, 4, 3
 
@@ -153,20 +170,20 @@ connect_pitch :: proc(self: ^ReplaySpeedball, launch: shellgd.Launch) {
     }
 
     minimum := u8(
-        clamp(shellgd.setting_int(SHELL, "players", launch.manual || opts.role == .Solo ? 1 : 2), 1, game.SEATS),
+        clamp(launch.setting_int(SHELL.env, "players", run.manual || opts.role == .Solo ? 1 : 2), 1, game.SEATS),
     )
-    goals := u8(clamp(shellgd.setting_int(SHELL, "goals", 3), 1, 255))
-    initial := game.initial(opts.role == .Server, minimum, goals, launch.manual && opts.role != .Server)
+    goals := u8(clamp(launch.setting_int(SHELL.env, "goals", 3), 1, 255))
+    initial := game.initial(opts.role == .Server, minimum, goals, run.manual && opts.role != .Server)
     err: net.Error
 
-    if launch.resume {
+    if run.resume {
         err = resume_pitch(self, opts)
     } else {
-        err = open_session(self, initial, opts, launch.party)
+        err = open_session(self, initial, opts, run.party)
     }
 
     if err != .None {
-        if !launch.resume {
+        if !run.resume {
             ui_notice(self, fmt.tprintf("Connection failed: %v", err))
         }
 
@@ -183,7 +200,7 @@ connect_pitch :: proc(self: ^ReplaySpeedball, launch: shellgd.Launch) {
 
     ui_notice(
         self,
-        launch.resume ? "Saved pitch restored." : opts.role == .Client ? "Joining the pitch…" : "Pitch open — invite players, then start.",
+        run.resume ? "Saved pitch restored." : opts.role == .Client ? "Joining the pitch…" : "Pitch open — invite players, then start.",
     )
     gd.print("REPLAY_SPEEDBALL_READY")
 }
@@ -300,8 +317,8 @@ observe_round :: proc(self: ^ReplaySpeedball) {
 }
 
 replay_speedball_process :: proc(self: ^ReplaySpeedball, dt: f64) {
-    if launch, ok := shellgd.frame(&self.shell, self.session, self.ready); ok {
-        connect_pitch(self, launch)
+    if run, ok := shellgd.frame(&self.shell, self.session, self.ready); ok {
+        connect_pitch(self, run)
     }
 
     self.keyboard_captured = ui_input(self)
@@ -528,7 +545,7 @@ replay_speedball_process :: proc(self: ^ReplaySpeedball, dt: f64) {
 
         if self.done &&
            now - self.done_ms > (self.session.authority ? 4000 : 2500) &&
-           shellgd.setting_int(SHELL, "test", 0) == 1 {
+           launch.setting_int(SHELL.env, "test", 0) == 1 {
             stats := self.session.authority ? self.session.server.stats : self.session.client.stats
             gd.print(
                 fmt.tprintf(
@@ -570,7 +587,7 @@ replay_speedball_process :: proc(self: ^ReplaySpeedball, dt: f64) {
 
     self.flash_left = max(self.flash_left - dt, 0)
 
-    if shellgd.setting_int(SHELL, "test", 0) == 1 && now - self.started_ms > 55000 {
+    if launch.setting_int(SHELL.env, "test", 0) == 1 && now - self.started_ms > 55000 {
         gd.print("REPLAY_SPEEDBALL_FAIL timeout")
         gd.scene_tree_quit(gd.get_tree(self.owner), 1)
     }

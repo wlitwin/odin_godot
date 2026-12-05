@@ -137,7 +137,7 @@ func run():
   game.on_chat("back again")
  else:
   if not await until(func():return exists("guest-left") and p("connected",2)==0):await finish(1,"departure");return
-  if str(grid.get_child(10).text)!="Ada Ω (left)":await finish(1,"departed row");return
+  if str(grid.get_child(10).text)!="Ada Ω" or str(grid.get_child(14).text)!="away":await finish(1,"departed row");return
   if role=="host":write("left-observed",{"ready":true})
  if not await until(func():return "Ada Ω: back again" in lines() and p("players")==2):await finish(1,"rejoined chat");return
  if p("deaths",2)!=1 or p("kills",1)!=1:await finish(1,"rejoin reset score");return

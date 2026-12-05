@@ -141,6 +141,15 @@ FIELD_TOKENS :: []Field_Token {
     },
     {"backup", .Exact, .First, .Scriptgen, false, "`backup`", "a field the session backup carries"},
     {"manual", .Exact, .First, .Scriptgen, false, "`manual`", "I call the generated thing myself"},
+    {
+        "prefix=",
+        .Prefix,
+        .First,
+        .Reflect,
+        false,
+        "`prefix=NAME`",
+        "a plain struct field whose members register as NAME_<member> instead of <field>_<member>",
+    },
     {"profile=", .Prefix, .First, .Scriptgen, true, "`profile=T`", "the per-player profile row type"},
     {
         "entity=",
@@ -161,6 +170,39 @@ FIELD_TOKENS :: []Field_Token {
         "`no_emit_helper`",
         "a signal the declaring package emits itself: the embedding script gets no emit helper",
     },
+}
+
+// `gd:"prefix=NAME"` on a plain struct field: the NAME its members register
+// under in place of the field's own name (`settings: S `gd:"prefix=session"``
+// registers S.role as `session_role`). The tag holds nothing else. Returns
+// ok = false for any other tag; the NAME may still be invalid
+// (embed_prefix_valid). Scriptgen and the runtime registrar both read it here.
+embed_prefix :: proc(tag: string) -> (name: string, ok: bool) {
+    t := strings.trim_space(tag)
+
+    if !strings.has_prefix(t, "prefix=") {
+        return "", false
+    }
+
+    return strings.trim_space(t[len("prefix="):]), true
+}
+
+// A prefix is an identifier: a letter or underscore, then letters, digits or
+// underscores.
+embed_prefix_valid :: proc(name: string) -> bool {
+    if name == "" {
+        return false
+    }
+
+    for c, i in name {
+        letter := (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '_'
+
+        if !letter && (i == 0 || c < '0' || c > '9') {
+            return false
+        }
+    }
+
+    return true
 }
 
 // A signal field's tag: an optional leading `no_emit_helper`, then the optional
@@ -368,6 +410,11 @@ FIELD_POLICY :: []Field_Policy {
         .Refuse,
         "`gd:\"manual\"` only works on the class's OWN embed — nested one level down it silently skips the whole sub-block (no predict fields, no backups, no tick). Move the embed to the top level and tag it there",
     },
+    // `prefix=` renames a plain embed's registration prefix. Both walks consume
+    // it before the shared dispatch (they recurse into the embed under the new
+    // prefix), at the top level and nested alike.
+    {"prefix=", .Top_Level, .Caller, ""},
+    {"prefix=", .Nested, .Caller, ""},
     // A signal payload's parameter NAMES: a Spec token (it rides behind a signal
     // TYPE), so as a leading token it is the wrong slot at either site.
     {"args=", .Top_Level, .Refuse, "`args=` is only valid on a signal field (gd.Signal0 … gd.Signal4)"},

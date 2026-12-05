@@ -11,6 +11,7 @@ import "core:testing"
 import "godot:gdext"
 import gd "godot:godot"
 import kboot "godot:kit/boot"
+import "godot:launch"
 
 // A gd.String for these tests: its handle holds a pointer to an Odin string.
 text :: proc(s: ^string) -> gd.String {
@@ -54,12 +55,10 @@ scene_address := "10.0.0.2"
 // Every row set, as a designer might leave them.
 scene_settings :: proc() -> kboot.Settings {
     return {
+        rows = {role = .Host, port = 5000, address = text(&scene_address)},
         title = text(&scene_title),
         legend = text(&scene_legend),
-        role = .Host,
         min_players = 3,
-        port = 5000,
-        address = text(&scene_address),
         profile = .Listen_Server_Action,
         tick_rate = 30,
         max_fps = 60,
@@ -77,7 +76,7 @@ settings_fill_what_the_code_leaves_unset :: proc(t: ^testing.T) {
     testing.expect_value(t, opts.title, "SCENE TITLE")
     testing.expect_value(t, opts.status, "")
     testing.expect_value(t, opts.legend, "Arrows move")
-    testing.expect_value(t, opts.role, kboot.Launch_Role.Host)
+    testing.expect_value(t, opts.role, launch.Role.Host)
     testing.expect_value(t, opts.min_players, 3)
     testing.expect_value(t, opts.port, 5000)
     testing.expect_value(t, opts.address, "10.0.0.2")
@@ -104,7 +103,7 @@ settings_lose_to_values_the_code_passes :: proc(t: ^testing.T) {
     )
 
     testing.expect_value(t, opts.title, "CODE TITLE")
-    testing.expect_value(t, opts.role, kboot.Launch_Role.Solo)
+    testing.expect_value(t, opts.role, launch.Role.Solo)
     testing.expect_value(t, opts.min_players, 1)
     testing.expect_value(t, opts.port, 7000)
     testing.expect_value(t, opts.address, "192.0.2.1")
@@ -139,10 +138,10 @@ settings_of_a_new_node_are_the_framework_defaults :: proc(t: ^testing.T) {
 role_readers_fall_back_to_code_and_scene :: proc(t: ^testing.T) {
     // With no launch-setting prefix, only the fallbacks answer.
     b: kboot.Boot
-    testing.expect_value(t, kboot.boot_role(&b), kboot.Launch_Role.Lobby)
+    testing.expect_value(t, kboot.boot_role(&b), launch.Role.Lobby)
     b.default_role = .Watch // what boot_attach stores from Options.role
-    testing.expect_value(t, kboot.boot_role(&b), kboot.Launch_Role.Watch)
+    testing.expect_value(t, kboot.boot_role(&b), launch.Role.Watch)
 
     s := scene_settings()
-    testing.expect_value(t, kboot.settings_role(&s, ""), kboot.Launch_Role.Host)
+    testing.expect_value(t, kboot.settings_role(&s, ""), launch.Role.Host)
 }

@@ -21,7 +21,7 @@ max_length = 240
 [node name="Notice" type="Label" parent="Column"]
 theme_override_font_sizes/font_size = 11
 
-[node name="Bindings" type="OdinKitUIBindings" parent="."]
+[node name="Bindings" type="OdinUIBindings" parent="."]
 widget = 1
 lines = NodePath("../Column/Lines")
 input = NodePath("../Column/Input")

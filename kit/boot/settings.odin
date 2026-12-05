@@ -13,9 +13,11 @@ package kit_boot
 //     }
 //
 // Selecting the game node in the editor then shows one collapsible Session
-// group with a row per field below (Title, Status, ..., and a Scenes
-// subgroup). The scene file stores each row under the field's name plus the
-// setting's, `session_title`, `session_port`, `session_min_players` and so on.
+// group: the rows every framework shares (Role, Port, Address, from
+// launch.Settings), then a row per field below (Title, Status, ..., and a
+// Scenes subgroup). The scene file stores each row under the field's name
+// plus the setting's, `session_role`, `session_title`, `session_min_players`
+// and so on.
 // With one direct Settings field, the generated `<game>_net_attach` merges
 // the group into its Options and Network_Config (settings_merge); a game that
 // writes its own attach calls settings_merge before network_configure and
@@ -25,24 +27,22 @@ package kit_boot
 // latency_env) stays in code.
 
 import gd "godot:godot"
+import "godot:launch"
 import "core:fmt"
 
 Settings :: struct {
+    // Role, Port and Address, the rows every framework shares. They open the
+    // Session group. Port 0 means DEFAULT_PORT and an empty Address
+    // DEFAULT_ADDRESS.
+    using rows:  launch.Settings,
     // The lobby's title, its first status line ("" = none), and the control
     // hints shown at the bottom right ("" = no legend).
-    title:       gd.String `gd:"export,group=Session"`,
+    title:       gd.String `gd:"export"`,
     status:      gd.String `gd:"export"`,
     legend:      gd.String `gd:"export"`,
-    // What pressing Play does when the `role` launch setting is unset: show
-    // the lobby (Lobby), or start in one of the five roles.
-    role:        Launch_Role `gd:"export"`,
     // The player count at which the host's Start button appears. At 1 the
     // host starts as soon as it hosts.
     min_players: int `gd:"export,range=1:64,default=2"`,
-    // Where hosting listens and a join dials when the `port` and `address`
-    // launch settings are unset: 0 means DEFAULT_PORT and "" DEFAULT_ADDRESS.
-    port:        int `gd:"export,range=0:65535"`,
-    address:     gd.String `gd:"export"`,
     // The join-code relay URL when the `relay` launch setting is unset ("" =
     // no join codes).
     relay:       gd.String `gd:"export"`,
@@ -111,7 +111,7 @@ settings_merge :: proc(s: ^Settings, opts: Options, net_cfg: Network_Config) -> 
     }
 
     if out.role == .Lobby {
-        out.role = settings_scene_role(s)
+        out.role = launch.scene_role(&s.rows)
     }
 
     if out.min_players == 0 {
@@ -168,22 +168,12 @@ settings_merge :: proc(s: ^Settings, opts: Options, net_cfg: Network_Config) -> 
 // that runs a different network profile as a dedicated authority chooses it
 // with this before calling its attach (see examples/hello_sim). A role the
 // code passes in Options.role is not consulted.
-settings_role :: proc(s: ^Settings, env: string) -> Launch_Role {
-    if role := launch_role(env); role != .Lobby {
+settings_role :: proc(s: ^Settings, env: string) -> launch.Role {
+    if role := launch.role(env); role != .Lobby {
         return role
     }
 
-    return settings_scene_role(s)
-}
-
-@(private = "file")
-settings_scene_role :: proc(s: ^Settings) -> Launch_Role {
-    if s.role <= max(Launch_Role) {
-        return s.role
-    }
-
-    gd.warn(fmt.tprintf("Session role %d is not one of the Inspector's choices; showing the lobby", int(s.role)))
-    return .Lobby
+    return launch.scene_role(&s.rows)
 }
 
 @(private = "file")

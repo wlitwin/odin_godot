@@ -23,7 +23,8 @@ import knet "godot:kit/net"
 import netgd "godot:kit/netgd"
 import ksess "godot:kit/session"
 import steamgd "godot:kit/steamgd"
-import kui "godot:kit/ui"
+import gui "godot:ui"
+import khud "godot:kit/hud"
 
 DEFAULT_PORT :: 4242
 MSG_SESSION :: u8(0) // the message-kind byte that carries all kit/session traffic
@@ -149,8 +150,8 @@ CaveLobby :: struct {
 
     // ---- the world ----
     table:            kitems.Table,
-    prompt:           kui.Prompt,
-    inv:              kui.Inv,
+    prompt:           khud.Prompt,
+    inv:              khud.Inv,
     spelunkers:       map[knet.Net_Id]^Spelunker,
     chests:           map[knet.Net_Id]^Chest,
     doors:            map[knet.Net_Id]^Door,
@@ -201,9 +202,8 @@ CaveLobby :: struct {
     dens_used:        int `gd:"backup"`, // round-robin den picker
     last_wave:        int `gd:"backup"`, // wave-announcement edge
     host_ticks:       int `gd:"backup"`, // host: game ticks elapsed
-    hud_hp:           kui.Hp_Bar,
-    hud_ab:           kui.Abilities_Bar,
-    chat_sent:        bool, // the Enter that submitted a line must not also re-open chat
+    hud_hp:           khud.Hp_Bar,
+    hud_ab:           khud.Abilities_Bar,
     host_gone:        bool, // polled by the test driver; Kit tracks the actual host-loss state itself
     greeted:          bool, // the one-time @(gd_message) greeting was sent (not repeated when migration welcomes us again)
     succ_seen:        int, // Ev_Succession count; the test driver polls it because host_gone clears again within a frame
@@ -217,9 +217,9 @@ refresh_hud :: proc(self: ^CaveLobby) {
         return
     }
 
-    kui.hp_refresh(&self.hud_hp, hp_view(self.me_spel), MAX_HP)
+    khud.hp_refresh(&self.hud_hp, hp_view(self.me_spel), MAX_HP)
     defs := [?]kcombat.Ability_Def{ROCK_ABILITY, HEAL_ABILITY}
-    kui.abilities_refresh(
+    khud.abilities_refresh(
         &self.hud_ab,
         defs[:],
         self.me_spel.cds[:],
@@ -229,7 +229,7 @@ refresh_hud :: proc(self: ^CaveLobby) {
     // Refresh the bag too: the host gets no state events, so repainting only
     // after its own commands would leave its grid showing loot that its death
     // had already spilled.
-    kui.inv_refresh(&self.inv, self.me_spel.bag[:], &self.table)
+    khud.inv_refresh(&self.inv, self.me_spel.bag[:], &self.table)
 }
 
 cave_lobby_ready :: proc(self: ^CaveLobby) {
@@ -278,11 +278,11 @@ cave_lobby_ready :: proc(self: ^CaveLobby) {
     // The generated attach also registers the @(gd_message) routes (the emote
     // greeting below); routes survive *_start, so once is enough.
 
-    self.prompt = kui.prompt_make(self.owner)
-    self.inv = kui.inv_make(self.owner, 6)
-    kui.inv_show(&self.inv, false)
-    self.hud_hp = kui.hp_make(self.owner)
-    self.hud_ab = kui.abilities_make(self.owner, 2)
+    self.prompt = khud.prompt_make(self.owner)
+    self.inv = khud.inv_make(self.owner, 6)
+    khud.inv_show(&self.inv, false)
+    self.hud_hp = khud.hp_make(self.owner)
+    self.hud_ab = khud.abilities_make(self.owner, 2)
     // The LAYOUT is the game's call, not the kit's: status cluster stacked
     // in the top-left (kit widgets spawn at the anchor origin by default).
     gd.control_set_position(self.hud_hp.label, {8, 4}, false)
@@ -311,10 +311,10 @@ enter_the_cave :: proc(self: ^CaveLobby) {
     self.started = true
     gd.canvas_item_set_visible(self.boot.ui.root, false)
     gd.canvas_item_set_visible(self.boot.legend, true)
-    kui.inv_show(&self.inv, true)
+    khud.inv_show(&self.inv, true)
 
     if self.me_spel != nil {
-        kui.inv_refresh(&self.inv, self.me_spel.bag[:], &self.table)
+        khud.inv_refresh(&self.inv, self.me_spel.bag[:], &self.table)
         refresh_hud(self)
     }
 }
@@ -496,7 +496,7 @@ cave_lobby_host_left :: proc(self: ^CaveLobby) {
         // The designated backup holder can become the new host; everyone
         // else rejoins whoever does (cave_lobby_succession and on_rejoin).
         _, _, held := ksess.session_backup_parts(&self.ses)
-        kui.lobby_set_status(
+        gui.lobby_set_status(
             &self.boot.ui,
             held ? "The host left — you hold the backup. Resume?" : "The host left — this run is over",
         )
@@ -537,7 +537,7 @@ cave_lobby_backup_received :: proc(self: ^CaveLobby, size: int) {
 @(gd_hook)
 cave_lobby_kicked :: proc(self: ^CaveLobby) {
     self.kicked_out = true
-    kui.lobby_set_status(&self.boot.ui, "You were shown the door")
+    gui.lobby_set_status(&self.boot.ui, "You were shown the door")
     gd.print("CAVE_KICKED_ME")
 }
 
@@ -556,7 +556,7 @@ cave_lobby_join_denied :: proc(self: ^CaveLobby, reason: ksess.Deny_Reason) {
         line = "Your build and the host's disagree — update one of them"
     }
 
-    kui.lobby_set_status(&self.boot.ui, line)
+    gui.lobby_set_status(&self.boot.ui, line)
     self.deny_reason = int(reason)
     gd.print(fmt.tprintf("CAVE_DENIED reason=%v", reason))
 }
@@ -636,7 +636,7 @@ cave_lobby_state_applied :: proc(self: ^CaveLobby, entities: int) {
     _ = entities
 
     if self.me_spel != nil {
-        kui.inv_refresh(&self.inv, self.me_spel.bag[:], &self.table)
+        khud.inv_refresh(&self.inv, self.me_spel.bag[:], &self.table)
         refresh_hud(self)
     }
 }
@@ -731,17 +731,17 @@ level_won_edge :: proc(g: ^CaveLobby, self: ^Level, old, new: u8) {
         cave_show_won(g)
         gd.print(fmt.tprintf("CAVE_WON depth=%d", self.depth))
     } else {
-        kui.score_show(&g.boot.score, false)
+        gui.score_show(&g.boot.score, false)
         gd.canvas_item_set_visible(g.boot.ui.root, false)
         gd.print("CAVE_RESTARTED")
     }
 }
 
 cave_show_won :: proc(g: ^CaveLobby) {
-    kui.score_show(&g.boot.score, true)
+    gui.score_show(&g.boot.score, true)
     gd.canvas_item_set_visible(g.boot.ui.root, true)
-    kui.lobby_set_status(&g.boot.ui, "The cave is conquered!")
-    kui.lobby_show_menu(&g.boot.ui, false, g.ses.is_host)
+    gui.lobby_set_status(&g.boot.ui, "The cave is conquered!")
+    gui.lobby_show_menu(&g.boot.ui, false, g.ses.is_host)
 }
 
 // Release the game's own listeners and state before the generated
@@ -756,8 +756,8 @@ cave_lobby_finalize :: proc(self: ^CaveLobby) {
     kcombat.fire_route_destroy(&self.fires)
     kitems.table_destroy(&self.table)
     kboot.retire_nodes(self.prompt.label, self.inv.root, self.hud_hp.label, self.hud_ab.root)
-    kui.inv_destroy(&self.inv)
-    kui.abilities_destroy(&self.hud_ab)
+    khud.inv_destroy(&self.inv)
+    khud.abilities_destroy(&self.hud_ab)
     kfx.bursts_destroy(&self.fx)
     kfx.tracers_destroy(&self.tracers)
     delete(self.flying)

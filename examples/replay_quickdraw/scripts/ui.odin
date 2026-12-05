@@ -1,125 +1,43 @@
 package replay_quickdraw
 
 import "core:fmt"
-import "core:strings"
 import gd "godot:godot"
 import r "godot:replay"
 import rgd "godot:replay/godot"
 import co "godot:replay/comms"
 import dg "godot:replay/telemetry"
-import lb "godot:replay/lobby"
 import game "../shared/duel"
 import debuggd "godot:replay/godot/debug"
 import inputgd "godot:replay/godot/input"
 import scenegd "godot:replay/godot/scene"
 import shellgd "godot:replay/godot/shell"
+import rui "godot:replay/godot/ui"
+import gui "godot:ui"
 
-// The session shell (replay/godot/shell) fills the name, address, port and
-// save fields, drives the party box, and adjusts the entry buttons and the save,
-// resume and recovery controls for parties and browser saves. The game
-// drives the rest of the lobby, the chat, the scoreboard and the HUD.
+// The session shell (replay/godot/shell) adopts the lobby, chat box and
+// scoreboard scenes in res://ui/, fills the name, address, port and save
+// fields, runs the chat and scoreboard keys, and shows the lobby rows that fit
+// runs, parties and browser saves. The game fills the roster, decides who may
+// start, and drives the HUD.
 Quickdraw_UI :: struct {
-    lobby, score_panel:                       gd.Control,
-    name, address, chat_input:                gd.Line_Edit,
-    port:                                     gd.Spin_Box,
-    notice, roster, chat_notice, save_notice: gd.Label,
-    chat_lines:                               gd.Rich_Text_Label,
-    start, leave, save:                       gd.Button,
-    resume:                                   [2]gd.Button,
-    entries:                                  [4]gd.Button,
-    cells:                                    [game.SEATS][5]gd.Label,
-    revision:                                 u64,
-    submitted, was_playing:                   bool,
+    was_playing: bool,
 }
 
 ui_notice :: proc(self: ^ReplayQuickdraw, text: string) {
-    gd.set_text(self.ui.notice, text)
+    shellgd.notice(&self.shell, text)
 }
 
+// The game's own controls beside the shell's: the save key.
 ui_ready :: proc(self: ^ReplayQuickdraw) {
-    u := &self.ui
-    u.save_notice = gd.get_node_as(self.owner, "UI/SaveNotice", gd.Label)
-    u.save = gd.get_node_as(self.owner, "UI/Save", gd.Button)
-    gd.connect_to(u.save, "pressed", self.owner, "on_save")
-
-    for label, i in ([2]cstring{"Solo", "Host"}) {
-        u.resume[i] = gd.get_node_as(self.owner, fmt.tprintf("UI/Lobby/Column/Resume/%s", label), gd.Button)
-    }
-
-    gd.connect_to(u.resume[0], "pressed", self.owner, "on_resume_solo")
-    gd.connect_to(u.resume[1], "pressed", self.owner, "on_resume_host")
     inputgd.bind_key("rq_save", .F5)
-    u.lobby = gd.get_node_as(self.owner, "UI/Lobby", gd.Control)
-    u.name = gd.get_node_as(self.owner, "UI/Lobby/Column/Name/Value", gd.Line_Edit)
-    u.address = gd.get_node_as(self.owner, "UI/Lobby/Column/Address/Value", gd.Line_Edit)
-    u.port = gd.get_node_as(self.owner, "UI/Lobby/Column/Address/Port", gd.Spin_Box)
-    u.notice = gd.get_node_as(self.owner, "UI/Lobby/Column/Notice", gd.Label)
-    u.roster = gd.get_node_as(self.owner, "UI/Lobby/Column/Roster", gd.Label)
-    u.start = gd.get_node_as(self.owner, "UI/Lobby/Column/Start", gd.Button)
-    u.leave = gd.get_node_as(self.owner, "UI/Leave", gd.Button)
-    u.chat_input = gd.get_node_as(self.owner, "UI/Chat/Column/Input", gd.Line_Edit)
-    u.chat_lines = gd.get_node_as(self.owner, "UI/Chat/Column/Lines", gd.Rich_Text_Label)
-    u.chat_notice = gd.get_node_as(self.owner, "UI/Chat/Column/Notice", gd.Label)
-    u.score_panel = gd.get_node_as(self.owner, "UI/Scoreboard", gd.Control)
-    grid := gd.get_node(self.owner, "UI/Scoreboard/Column/Grid")
-
-    for title in ([5]string{"PLAYER", "KILLS", "DEATHS", "GOLD", "PING"}) {
-        label := gd.new_label()
-        gd.add_child(grid, label)
-        gd.set_text(label, title)
-    }
-
-    for row in 0 ..< game.SEATS {
-        for column in 0 ..< 5 {
-            label := gd.new_label()
-            gd.add_child(grid, label)
-            u.cells[row][column] = label
-            gd.control_set_custom_minimum_size(label, {column == 0 ? 160 : 45, 0})
-            gd.label_set_clip_text(label, true)
-        }
-    }
-
-    for label, i in ([4]cstring{"Solo", "Host", "Join", "Watch"}) {
-        u.entries[i] = gd.get_node_as(self.owner, fmt.tprintf("UI/Lobby/Column/Buttons/%s", label), gd.Button)
-    }
-
-    for method, i in ([4]string{"on_solo", "on_host", "on_join", "on_watch"}) {
-        gd.connect_to(u.entries[i], "pressed", self.owner, method)
-    }
-
-    gd.connect_to(u.start, "pressed", self.owner, "on_start")
-    gd.connect_to(u.leave, "pressed", self.owner, "on_leave")
-    gd.connect_to(u.chat_input, "text_submitted", self.owner, "on_chat")
-    inputgd.bind_key("rq_chat", .Enter)
-    inputgd.bind_key("rq_scores", .Tab)
-    gd.rich_text_label_set_use_bbcode(u.chat_lines, false)
 }
 
-// An entry button opens a direct session, or begins a party when a party service is
-// configured; the party's run then arrives from shellgd.frame.
+// An entry button opens a direct session, or begins a party when a party
+// service is configured; the party's run then arrives from shellgd.frame.
 @(gd_method)
-replay_quickdraw_on_solo :: proc(self: ^ReplayQuickdraw) {
-    on_entry(self, .Solo)
-}
-
-@(gd_method)
-replay_quickdraw_on_host :: proc(self: ^ReplayQuickdraw) {
-    on_entry(self, .Host)
-}
-
-@(gd_method)
-replay_quickdraw_on_join :: proc(self: ^ReplayQuickdraw) {
-    on_entry(self, .Join)
-}
-
-@(gd_method)
-replay_quickdraw_on_watch :: proc(self: ^ReplayQuickdraw) {
-    on_entry(self, .Watch)
-}
-
-on_entry :: proc(self: ^ReplayQuickdraw, entry: shellgd.Entry) {
-    if launch, ok := shellgd.enter(&self.shell, entry, self.ready); ok {
-        connect_duel(self, launch)
+replay_quickdraw_on_entry :: proc(self: ^ReplayQuickdraw, which: gd.Int) {
+    if run, ok := shellgd.enter(&self.shell, shellgd.Entry(which), self.ready); ok {
+        connect_duel(self, run)
     }
 }
 
@@ -181,55 +99,20 @@ replay_quickdraw_on_leave :: proc(self: ^ReplayQuickdraw) {
     scenegd.nodes_clear(&self.bullets)
     self.restored_tick, self.restored_hash = 0, 0
     self.restored_exact = false
-    gd.set_text(self.ui.save_notice, "")
-    self.ui.revision = 0
-    self.ui.submitted = false
-    self.ui.was_playing = false
-    gd.set_text(self.ui.chat_lines, "")
-    gd.set_text(self.ui.chat_notice, "")
-    gd.set_text(self.ui.chat_input, "")
-    gd.control_release_focus(self.ui.chat_input)
-    gd.canvas_item_set_visible(self.ui.score_panel, false)
+    self.ui = {}
     ui_notice(self, "Host a duel or join one.")
     ui_frame(self)
 }
 
 @(gd_method)
 replay_quickdraw_on_chat :: proc(self: ^ReplayQuickdraw, text: string) {
-    if self.comms.local.spectator && !self.comms.local.observer_name_allowed {
-        gd.set_text(self.ui.chat_notice, "Connecting named observer chat…")
-        return
-    }
-
-    result := co.say(&self.comms, text)
-    self.ui.submitted = true
-
-    if result == .None {
-        gd.set_text(self.ui.chat_input, "")
-        gd.control_release_focus(self.ui.chat_input)
-        gd.set_text(self.ui.chat_notice, "")
-    } else {
-        gd.set_text(self.ui.chat_notice, fmt.tprintf("Not sent: %v", result))
-    }
+    shellgd.chat_say(&self.shell, &self.comms, text)
 }
 
+// The chat, scoreboard and save keys. Returns whether the keyboard belongs to
+// a text field, so gameplay ignores it this frame.
 ui_input :: proc(self: ^ReplayQuickdraw) -> bool {
-    u := &self.ui
-
-    if gd.is_action_just_released("rq_scores") {
-        gd.canvas_item_set_visible(u.score_panel, false)
-    }
-
-    if u.submitted {
-        u.submitted = false
-        return true
-    }
-
-    if gd.control_has_focus(u.chat_input, false) {
-        if gd.is_action_just_pressed("ui_cancel") {
-            gd.control_release_focus(u.chat_input)
-        }
-
+    if shellgd.keys(&self.shell, &self.comms, self.ready) {
         return true
     }
 
@@ -238,30 +121,15 @@ ui_input :: proc(self: ^ReplayQuickdraw) -> bool {
         return true
     }
 
-    if self.ready &&
-       self.comms.enabled &&
-       (!self.comms.local.spectator || self.comms.local.observer_name_allowed) &&
-       gd.is_action_just_pressed("rq_chat") {
-        gd.canvas_item_set_visible(gd.get_node_as(self.owner, "UI/Chat", gd.Canvas_Item), true)
-        gd.control_grab_focus(u.chat_input, false)
-        return true
-    }
-
-    if self.ready && gd.is_action_just_pressed("rq_scores") {
-        gd.canvas_item_set_visible(u.score_panel, true)
-    }
-
-    return shellgd.focused(&self.shell)
+    return false
 }
 
 ui_frame :: proc(self: ^ReplayQuickdraw) {
     u := &self.ui
 
-    if u.lobby == nil {
+    if !self.shell.opened {
         return
     }
-
-    defer shellgd.status(&self.shell, self.session, &self.room, self.ready)
 
     frame, ok := rgd.session_authority_state(self.session)
 
@@ -270,49 +138,21 @@ ui_frame :: proc(self: ^ReplayQuickdraw) {
     }
 
     playing := self.ready && (ok ? frame.state.started : self.room.ready && u.was_playing)
-    gd.canvas_item_set_visible(u.lobby, !playing)
-
-    for node in ([3]cstring{"Name", "Address", "Buttons"}) {
-        gd.canvas_item_set_visible(
-            gd.get_node_as(self.owner, fmt.tprintf("UI/Lobby/Column/%s", node), gd.Canvas_Item),
-            !self.ready,
-        )
-    }
-
-    gd.canvas_item_set_visible(u.leave, self.ready)
-
-    for node in ([2]cstring{"Saved", "Resume"}) {
-        gd.canvas_item_set_visible(
-            gd.get_node_as(self.owner, fmt.tprintf("UI/Lobby/Column/%s", node), gd.Canvas_Item),
-            !self.ready && !gd.IS_WEB,
-        )
-    }
-
-    for button in u.resume {
-        gd.base_button_set_disabled(button, self.ready || shellgd.setting_int(SHELL, "coord_port", 0) != 0)
-    }
-
-    can_save := self.ready && self.session.ready && self.session.authority && !self.room.ready && !gd.IS_WEB
-    gd.canvas_item_set_visible(u.save, can_save)
-    gd.base_button_set_disabled(u.save, !can_save || self.session.fenced)
-    gd.canvas_item_set_visible(u.save_notice, self.ready && !self.room.ready)
-    gd.canvas_item_set_visible(
-        gd.get_node_as(self.owner, "UI/Chat", gd.Canvas_Item),
-        self.ready && (self.comms.line_count > 0 || bool(gd.control_has_focus(u.chat_input, false))),
-    )
-
-    for button in u.entries {
-        gd.base_button_set_disabled(button, self.ready || !self.views_ready || !shellgd.profile_available(&self.shell))
-    }
-
-    gd.line_edit_set_editable(u.name, !self.ready)
-    gd.line_edit_set_editable(u.address, !self.ready)
-    gd.control_set_mouse_filter(u.port, self.ready ? .Mouse_Filter_Ignore : .Mouse_Filter_Stop)
+    defer shellgd.status(&self.shell, self.session, &self.room, self.ready, playing, self.views_ready)
+    lobby := &self.shell.lobby
     leader := ok ? game.leader(&frame.state) : r.NO_SEAT
     seat := rgd.session_seat(self.session)
-    gd.canvas_item_set_visible(u.start, self.ready && ok && !playing && seat != r.NO_SEAT && seat == leader)
+    count := 0
+
+    if ok {
+        for player in frame.state.players {
+            count += int(player.connected)
+        }
+    }
+
+    gui.lobby_show_menu(lobby, !self.ready, self.ready && ok && !playing && seat != r.NO_SEAT && seat == leader)
     gd.base_button_set_disabled(
-        u.start,
+        lobby.start_btn,
         !ok ||
         seat == r.NO_SEAT ||
         !self.name_submitted ||
@@ -321,15 +161,7 @@ ui_frame :: proc(self: ^ReplayQuickdraw) {
     )
 
     if !self.ready {
-        gd.set_text(self.status, "Choose Solo, Host, Join or Watch.")
-        gd.set_text(u.roster, "")
         return
-    }
-
-    if !self.room.ready &&
-       !self.session.authority &&
-       (self.session.client.phase == .Disconnected || self.session.client.phase == .Rejected) {
-        ui_notice(self, "Connection ended — leave to open another duel.")
     }
 
     if !ok {
@@ -353,94 +185,67 @@ ui_frame :: proc(self: ^ReplayQuickdraw) {
         }
     }
 
-    builder: strings.Builder
-    defer strings.builder_destroy(&builder)
+    gui.lobby_refresh(lobby, game_roster(self, &frame.state))
+}
 
-    for player, i in frame.state.players {
+// The match's seats as the stock lobby and scoreboard draw them: the leader
+// crowned, departed players kept with "away" for their ping, and the
+// scoreboard's own columns.
+GAME_COLUMNS := [4]string{"kills", "deaths", "gold", "ping"}
+
+game_roster :: proc(self: ^ReplayQuickdraw, w: ^game.World) -> gui.Roster {
+    seating := rui.Seating {
+        names  = w.names[:],
+        leader = game.leader(w),
+    }
+
+    for player, i in w.players {
+        seat := r.Seat(i)
+
         if player.connected {
-            if strings.builder_len(builder) > 0 {
-                strings.write_string(&builder, "\n")
-            }
+            seating.present += {seat}
+        }
 
-            fmt.sbprintf(&builder, "%s%s", lb.text(&frame.state.names[i]), r.Seat(i) == leader ? " (lead)" : "")
+        if player.initialized {
+            seating.listed += {seat}
         }
     }
 
-    gd.set_text(u.roster, strings.to_string(builder))
+    roster := rui.session_roster(self.session, seating, &self.diagnostics)
+    roster.columns = GAME_COLUMNS[:]
+
+    for &row in roster.rows {
+        seat := r.Seat(row.id - 1) // row ids count from 1
+        row.cells = make([]string, len(GAME_COLUMNS), context.temp_allocator)
+        player := w.players[seat]
+        row.cells[0] = fmt.tprintf("%d", player.kills)
+        row.cells[1] = fmt.tprintf("%d", player.deaths)
+        row.cells[2] = fmt.tprintf("%d", player.gold)
+        row.cells[3] = ping_cell(self, row)
+    }
+
+    return roster
+}
+
+// A row's ping cell: its measured round trip, "—" before one is known, and
+// "away" for a departed player.
+ping_cell :: proc(self: ^ReplayQuickdraw, row: gui.Roster_Row) -> string {
+    ping := dg.read(&self.diagnostics, r.Seat(row.id - 1))
+    return !row.present ? "away" : ping.known ? fmt.tprintf("%d", ping.round_trip_ms) : "—"
 }
 
 social_frame :: proc(self: ^ReplayQuickdraw) {
     frame, ok := rgd.session_authority_state(self.session)
     rgd.session_comms_frame(&self.comms, self.session, ok ? frame.state.names[:] : nil, self.display_name)
     debuggd.session_diagnostics_frame(&self.diagnostics, self.session)
-    u := &self.ui
 
-    if u.revision != self.comms.history_serial {
-        builder: strings.Builder
-        defer strings.builder_destroy(&builder)
-
-        for entry, i in self.comms.lines[:self.comms.line_count] {
-            e := entry
-
-            if i > 0 {
-                strings.write_string(&builder, "\n")
-            }
-
-            if e.value.kind == .System {
-                fmt.sbprintf(&builder, "* %s", string(e.value.text[:e.value.length]))
-            } else {
-                fmt.sbprintf(
-                    &builder,
-                    "%s%s: %s",
-                    e.name.length > 0 ? lb.text(&e.name) : "Observer",
-                    e.seat == r.NO_SEAT && e.name.length > 0 ? " (observer)" : "",
-                    string(e.value.text[:e.value.length]),
-                )
-            }
-        }
-
-        gd.set_text(u.chat_lines, strings.to_string(builder))
-        u.revision = self.comms.history_serial
-    }
-
-    for {
-        receipt, found := co.poll_result(&self.comms)
-
-        if !found {
-            break
-        }
-
-        if receipt.result != .None {
-            gd.set_text(u.chat_notice, fmt.tprintf("Message not sent: %v", receipt.result))
-        }
-    }
-
-    named_ready := !self.comms.local.spectator || self.comms.local.observer_name_allowed
-    gd.line_edit_set_editable(u.chat_input, self.comms.enabled && named_ready)
+    shellgd.chat_frame(&self.shell, &self.comms, self.ready)
 
     if !ok {
         return
     }
 
-    for player, i in frame.state.players {
-        for cell in u.cells[i] {
-            gd.canvas_item_set_visible(cell, player.initialized)
-        }
-
-        if !player.initialized {
-            continue
-        }
-
-        gd.set_text(
-            u.cells[i][0],
-            fmt.tprintf("%s%s", lb.text(&frame.state.names[i]), player.connected ? "" : " (left)"),
-        )
-        gd.set_text(u.cells[i][1], fmt.tprintf("%d", player.kills))
-        gd.set_text(u.cells[i][2], fmt.tprintf("%d", player.deaths))
-        gd.set_text(u.cells[i][3], fmt.tprintf("%d", player.gold))
-        ping := dg.read(&self.diagnostics, r.Seat(i))
-        gd.set_text(u.cells[i][4], ping.known && player.connected ? fmt.tprintf("%d", ping.round_trip_ms) : "—")
-    }
+    gui.score_refresh(&self.shell.score, game_roster(self, &frame.state))
 }
 
 // `wanted` selects a player by number, counted from 1; "seat" reports the local
@@ -464,7 +269,7 @@ replay_quickdraw_ui_probe :: proc(self: ^ReplayQuickdraw, key: string, wanted: g
     }
 
     if key == "typing" {
-        return gd.Int(gd.control_has_focus(self.ui.chat_input, false))
+        return gd.Int(gui.chat_typing(&self.shell.chat))
     }
 
     frame, ok := rgd.session_authority_state(self.session)

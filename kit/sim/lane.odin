@@ -1408,7 +1408,7 @@ lane_me :: proc(l: ^Lane) -> knet.Player_Id {
 // rests on (inputs for tick T must land just before the server sims T); a
 // healthy lead hovers near Lane_Config.margin, a starved one dips toward zero
 // under a spike. Zero on the host (it IS the server) and before the first
-// batch anchors the client. A netgraph datum — see kit/ui/netgraph.
+// batch anchors the client. A netgraph datum — see kit/hud/netgraph.
 lane_lead :: proc(l: ^Lane) -> int {
     if l.world != nil {
         return l.ses.is_host ? 0 : int(l.world.head - l.world.confirmed)

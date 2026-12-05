@@ -90,7 +90,7 @@ stdenvNoCC.mkDerivation ({
     # compile at the consumer's first build.
     # Kit/Replay's native-free diagnostics and capacity types also belong to the
     # Box3D collection; consumers need these sources even without a backend.
-    cp -r core godot gdext libgd runtime decl flow flowgd events kit play replay box3d authoring $A/
+    cp -r core godot gdext libgd runtime decl flow flowgd events kit play launch ui replay box3d authoring $A/
     cp -r scriptgen $A/scriptgen
     # Only the CONSUMER-facing build scripts — not the repo's dev/test builders
     # (build_phase*.sh) or the nix package def (dist.nix), which a consumer never runs.
@@ -211,7 +211,7 @@ stdenvNoCC.mkDerivation ({
     # destabilizes the editor. A `.gdignore` makes Godot skip a dir (odin's path-based
     # collection resolution is unaffected). The addon root stays scannable so Godot still
     # discovers odin_godot.gdextension.
-    for d in core godot gdext libgd runtime decl flow flowgd events kit play replay box3d authoring scriptgen template build docs; do
+    for d in core godot gdext libgd runtime decl flow flowgd events kit play launch ui replay box3d authoring scriptgen template build docs; do
       touch "$A/$d/.gdignore"
     done
     # The raw engine inputs are gitignored (regenerated from the pinned Godot) and are NOT

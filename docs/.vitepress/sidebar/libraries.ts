@@ -19,6 +19,14 @@ const sidebar: DefaultTheme.SidebarItem[] = [
       {
         "text": "Godot Tween steps",
         "link": "/libraries/flowgd"
+      },
+      {
+        "text": "Lobby, chat and scoreboard",
+        "link": "/libraries/ui"
+      },
+      {
+        "text": "Launch roles and settings",
+        "link": "/libraries/launch"
       }
     ]
   },
@@ -54,8 +62,8 @@ const sidebar: DefaultTheme.SidebarItem[] = [
         "link": "/kit/nav"
       },
       {
-        "text": "UI",
-        "link": "/kit/ui"
+        "text": "HUD",
+        "link": "/kit/hud"
       },
       {
         "text": "Effects",

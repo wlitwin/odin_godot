@@ -167,7 +167,7 @@ rock_impact :: proc(user: rawptr, hit: kfx.Tracer_Hit) {
 
 Siblings: [combat.md](combat.md) (`Fire`, `Target`, `projectile_hit`, predicted hp) ·
 [session.md](session.md) (`session_tick_hz`, SES_APP fire announcements) ·
-[ui.md](ui.md) (the HUD the impact repaints).
+[hud.md](hud.md) (the HUD the impact repaints).
 
 ## Floating text (`Floats` / `float_text` / `floats_frame`)
 

@@ -30,7 +30,9 @@ package kitwasm_pin
 @(require) import _ "godot:kit/session"
 @(require) import _ "godot:kit/sim"
 @(require) import _ "godot:kit/steamgd"
-@(require) import _ "godot:kit/ui"
+@(require) import _ "godot:kit/hud"
+@(require) import _ "godot:launch"
+@(require) import _ "godot:ui"
 @(require) import _ "godot:kit/xfer"
 
 // The rest of what a web side module links: the core GDExtension (its @(export)

@@ -33,7 +33,7 @@ package play
 // works in differences, and differences are signed. kcombat.Predicted_Hp's overlay
 // subtracts (`basis - hp_now`, `hp_now - pending`) and MUST be able to land below zero —
 // predicted damage outrunning the real hp is the whole point of it, clamped at the end.
-// The edge hook above hands you `old, new` to subtract. kui.hp_refresh takes plain ints
+// The edge hook above hands you `old, new` to subtract. khud.hp_refresh takes plain ints
 // on purpose. This block was the one u16 in that chain, so every pairing it advertised
 // needed a cast at the seam — and the cast is the dangerous kind: a u16 difference wraps
 // to a huge positive instead of going negative, which reads as valid. One signed type

@@ -30,7 +30,7 @@ relay selects broadcast or upload without a caller-side `is_host` check.
 The receiver delivers two kinds of events:
 
 - **Lines** land in a bounded log (`LOG_MAX :: 64` lines, oldest evicted) that a UI repaints
-  from; [kit/ui's chat box](ui.md) does exactly this.
+  from; [the stock chat box](../libraries/ui.md) does exactly this.
 - **Markers** (pings) are transient poll-once events, not log lines. The game turns them
   into world visuals.
 
@@ -104,7 +104,7 @@ for {
     }
 }
 if refresh_chat {
-    kui.chat_refresh(&self.chat, &self.comms)
+    gui.chat_refresh(&self.chat, kboot.comms_chat_view(&self.comms))
 }
 ```
 
@@ -142,4 +142,4 @@ case ksess.Ev_Player_Joined:
   mid-UTF-8). The host enforces the same limit again on receipt.
 
 Siblings: [session.md](session.md) (SES_APP routing, roster, events) ·
-[ui.md](ui.md) (the chat box that repaints from this log) · [net.md](net.md) (Writer/Reader).
+[ui.md](../libraries/ui.md) (the chat box that repaints from this log) · [net.md](net.md) (Writer/Reader).

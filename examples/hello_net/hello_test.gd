@@ -36,7 +36,7 @@ extends SceneTree
 const PLAYING := 3 # kboot.Boot_Phase.Playing
 const TIMEOUT_MS := 30000
 const SIGNALS := ["seated", "player_joined", "player_left", "started", "phase_changed"]
-# The Session group's Role and Profile rows list kboot.Launch_Role's and
+# The Session group's Role and Profile rows list launch.Role's and
 # kboot.Network_Profile's members, labelled as Godot labels a GDScript enum's.
 const ROLE_MEMBERS := ["Lobby", "Solo", "Host", "Join", "Watch", "Serve"]
 const PROFILE_MEMBERS := ["Friends_Coop", "Listen_Server_Action", "Dedicated_Competitive"]
@@ -134,7 +134,7 @@ func settings_listed() -> bool:
 			break
 	if at < 0 or props[at].hint_string != "session_":
 		return false
-	var rows := ["title", "status", "legend", "role", "min_players", "port", "address", "relay",
+	var rows := ["role", "port", "address", "title", "status", "legend", "min_players", "relay",
 		"profile", "tick_rate", "max_fps", "keep_vsync", "", "lobby_scene", "chat_scene", "score_scene"]
 	if at + rows.size() >= props.size():
 		return false

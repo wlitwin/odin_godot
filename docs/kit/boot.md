@@ -109,9 +109,12 @@ if !my_game_net_attach(self, kboot.Options{env = "GOLF"}) {return}
 ```
 
 Selecting the game node shows one collapsible **Session** group in the
-Inspector. Its rows read **Title**, **Port**, **Min Players** and so on, and the
-scene file stores each under the field's name plus the setting's:
-`session_title`, `session_port`, `session_min_players`. Changing a row changes
+Inspector. Its rows read **Role**, **Port**, **Title**, **Min Players** and so
+on, and the scene file stores each under the field's name plus the setting's:
+`session_role`, `session_port`, `session_title`, `session_min_players`. The
+first three rows, Role, Port and Address, are
+[`launch.Settings`](../libraries/launch.md#the-session-group), which a Replay
+game's Session group shows under the same property names. Changing a row changes
 the running game with no code edit. `examples/hello_net` and
 `examples/hello_sim` keep their lobby text, minimum player count and profile
 there; cavecrawl, quickdraw, claimball, speedball, slopball and slopball3d keep
@@ -120,11 +123,11 @@ in code.
 
 | Row | Same as | Value on a new node |
 | --- | --- | --- |
-| **Title**, **Status**, **Legend** | `Options.title`, `status`, `legend` | empty: no title text, status line or legend |
 | **Role** | `Options.role` | Lobby: wait for the lobby's buttons; or Solo, Host, Join, Watch, Serve |
-| **Min Players** | `Options.min_players` | 2 |
 | **Port** | `Options.port` | 0, meaning `DEFAULT_PORT` (4242) |
 | **Address** | `Options.address` | empty, meaning `DEFAULT_ADDRESS` (`127.0.0.1`) |
+| **Title**, **Status**, **Legend** | `Options.title`, `status`, `legend` | empty: no title text, status line or legend |
+| **Min Players** | `Options.min_players` | 2 |
 | **Relay** | `Options.relay` | empty: no join codes |
 | **Profile** | the profile of the attach's `Network_Config` | Friends Coop; or Listen Server Action, Dedicated Competitive |
 | **Tick Rate** | `Network_Config.session.tick_hz` | 0: the profile's rate |
@@ -132,7 +135,7 @@ in code.
 | **Scenes**: **Lobby Scene**, **Chat Scene**, **Score Scene** | `Options.lobby_scene`, `chat_scene`, `score_scene` | empty: the stock widget |
 
 **Role** and **Profile** are [enum exports](../authoring-guide.md#enum-exports):
-the `role` field is a `kboot.Launch_Role` and `profile` a
+the `role` field is a `launch.Role` and `profile` a
 `kboot.Network_Profile`, so each dropdown lists that enum's members and the
 scene stores the member's value (`session_role = 2` is Host).
 
@@ -421,7 +424,7 @@ With neither set, the lobby waits for its buttons; any other launch setting
 logs a warning that lists the five roles. The role starts before attach
 returns, so set up any game state the start depends on before calling attach.
 A game that reads `role` before attach, for example to pick a network profile
-for `serve`, uses `kboot.launch_role(env)`, or
+for `serve`, uses `launch.role(env)`, or
 `kboot.settings_role(&self.session, env)` to fall back to the scene's
 **Role**.
 
@@ -559,7 +562,7 @@ A replacement can call the same Kit procedures as the generated code:
 | `boot_spawn_index(b, seat, count) -> int` | Which of `count` spawn points the seat takes (the rule in [Spawn points](#spawn-points)). |
 | `boot_late_joiner(b, id, rejoin) -> bool` | A new player joined after the game started. |
 | `boot_default_flow(b)` | The lobby behavior above. |
-| `boot_role(b)`, `launch_role(env)`, `settings_role(s, env)` | The `role` setting as a `Launch_Role` (`.Lobby`, `.Solo`, `.Host`, `.Join`, `.Watch`, `.Serve`); `boot_role` falls back to `Options.role` and `settings_role` to the scene's **Role**. |
+| `boot_role(b)`, `launch.role(env)`, `settings_role(s, env)` | The `role` setting as a [`launch.Role`](../libraries/launch.md#launch-roles) (`.Lobby`, `.Solo`, `.Host`, `.Join`, `.Watch`, `.Serve`); `boot_role` falls back to `Options.role` and `settings_role` to the scene's **Role**. |
 
 ### Connection settings
 
@@ -614,7 +617,7 @@ group's **Scenes** slots, to use a game-authored scene; `nil` builds the stock
 widget. Boot finds the nodes it controls by name
 and connects the standard widget behavior. The game controls the rest of the
 scene's layout and appearance. Required node names are listed in
-[ui.md's scene requirements](ui.md#adopting-your-own-scenes).
+[godot:ui's scene requirements](../libraries/ui.md#adopting-your-own-scenes).
 
 ## The generated event loop
 
@@ -695,7 +698,7 @@ Boot lives as long as its node. Each lower layer destroys the resources it
 initializes, while the scene owns node trees. `boot_detach` removes Boot's
 container nodes from live scene paths immediately, then queues them (`ui_layer` / `stage` / `world`) for deletion. Their widget,
 legend, and entity children are freed with the subtree. The
-[kui `*_destroy`](ui.md) calls release only Odin tracking arrays;
+[gui `*_destroy`](../libraries/ui.md) calls release only Odin tracking arrays;
 `netgd.wire_detach` releases the wire's gauge and shim containers. Connection
 helpers close the peer they installed and leave externally installed peers
 alone. A raw `wire_attach` borrows its peer, so its caller closes that peer
@@ -789,7 +792,7 @@ settings:
 | port | `boot_port(b, def)`, `boot_default_port(b)` | `MY_PORT` | `--port` |
 | player name | `boot_name(b, def)` | `MY_NAME` | `--name` |
 | identity token | `boot_token(b)` | `MY_TOKEN` | `--token` |
-| role: `solo`, `host`, `join`, `watch`, or `serve` | `boot_role(b)`, `launch_role(env)`, `settings_role(s, env)` | `MY_ROLE` | `--role` |
+| role: `solo`, `host`, `join`, `watch`, or `serve` | `boot_role(b)`, `launch.role(env)`, `settings_role(s, env)` | `MY_ROLE` | `--role` |
 | host address to join | `boot_address(b)` | `MY_ADDRESS` | `--address` |
 | join-code relay URL | `boot_relay(b)` | `MY_RELAY` | `--relay` |
 | join code | `boot_code(b)` | `MY_CODE` | `--code` |
@@ -816,7 +819,9 @@ value:
    token persisted in `user://my_token`, and the lobby when no role is given).
 
 A game reads its own settings with the same lookup through
-`gd.launch_param(env_key, query_key, fallback)`; `gd.cmdline_string(key)`
+[`launch.setting(env, name, fallback)`](../libraries/launch.md#launch-settings)
+and `launch.setting_int`, or `gd.launch_param(env_key, query_key, fallback)`
+for a variable name of its own; `gd.cmdline_string(key)`
 reads only the command line. With `Options.env` empty, Boot reads none of its
 settings, including `role`; `Options.latency_env` then names the only latency
 variable.
@@ -861,16 +866,18 @@ option when a game composes its own identity.
 ## Chat, keys, and net stats
 
 Use `boot_chat(b, text)` as the `text_submitted` handler. It submits the
-message, releases focus through [kui.chat_submit](ui.md), and sets
-`b.talk_sent` so the Enter key that submitted it cannot reopen chat.
+message and releases focus through [gui.chat_submit](../libraries/ui.md), which
+also marks the chat box so the Enter key that submitted it cannot reopen chat.
 
 Call `boot_keys_frame(b, "talk", "board", "esc")` once per frame to refresh
-and display the scoreboard while its key is held, open chat with Enter, and
-release chat focus with Escape. It returns whether chat held keyboard focus
-at frame start; use that result to suppress gameplay hotkeys. For a direct
-focus query, call `kui.chat_typing(&b.chat)`.
+and display the scoreboard while its key is held, open chat with Enter outside
+the menu, and release chat focus with Escape. It runs the shared widgets'
+[keys](../libraries/ui.md#keys), `gui.chat_keys` and `gui.score_keys`, which a
+Replay game uses too. It returns whether chat has the keyboard this frame; use
+that result to suppress gameplay hotkeys. For a direct focus query, call
+`gui.chat_typing(&b.chat)`.
 
-`boot_net_stats(b)` returns [`kui.Net_Stats`](ui.md#netgraph) with link quality,
+`boot_net_stats(b)` returns [`khud.Net_Stats`](hud.md#netgraph) with link quality,
 packet/byte rates, malformed/policy/rate drops, and bytes-by-kind. If
 `boot_lane` installed a simulation lane, the same call also fills lead/gaps,
 ack age, rewind/clamps, replay ticks/cost, command pressure, snapshot mix, and

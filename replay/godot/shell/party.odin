@@ -2,6 +2,7 @@ package replay_godot_shell
 
 import "core:fmt"
 import gd "godot:godot"
+import "godot:launch"
 import auth "godot:replay/authority"
 import lb "godot:replay/lobby"
 import p "godot:replay/provision"
@@ -121,16 +122,16 @@ party_error :: proc(s: ^Shell($S, $C, $A, $E, $N), message: string) {
 @(private)
 party_open :: proc(s: ^Shell($S, $C, $A, $E, $N)) {
     config := s.config
-    service := setting(config, "room_service")
+    service := launch.setting(config.env, "room_service")
 
     if service == "" {
         return
     }
 
     s.party_enabled = true
-    local := setting_int(config, "room_local", 0) == 1
-    port := setting_int(config, "port", config.port)
-    endpoint, valid := auth.endpoint(setting(config, "room_address", "127.0.0.1"), u16(port))
+    local := launch.setting_int(config.env, "room_local", 0) == 1
+    port := launch.setting_int(config.env, "port", config.port)
+    endpoint, valid := auth.endpoint(launch.setting(config.env, "room_address", "127.0.0.1"), u16(port))
 
     if !valid || port < 1 || port > 65535 || !p.service_url_valid(service, local) {
         party_error(s, "The party service or gameplay address is invalid.")
@@ -156,9 +157,9 @@ party_open :: proc(s: ^Shell($S, $C, $A, $E, $N)) {
         invite_role       = .Trusted_Peer,
         invite_uses       = u8(N - 1),
         ice_json          = ice,
-        relay_credentials = setting_int(config, "room_relay", 0) == 1,
+        relay_credentials = launch.setting_int(config.env, "room_relay", 0) == 1,
     }
-    interval := setting_int(config, "room_checkpoint_ms", 0)
+    interval := launch.setting_int(config.env, "room_checkpoint_ms", 0)
 
     if interval < 0 {
         party_error(s, "The party save interval is invalid.")

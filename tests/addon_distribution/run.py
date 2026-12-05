@@ -29,7 +29,7 @@ def main():
         archive.extractall(project)
     addon = project / 'addons/odin_godot'
     for name in ('core', 'godot', 'gdext', 'libgd', 'runtime', 'decl', 'flow',
-                 'flowgd', 'events', 'kit', 'play', 'replay', 'box3d', 'scriptgen',
+                 'flowgd', 'events', 'kit', 'play', 'launch', 'ui', 'replay', 'box3d', 'scriptgen',
                  'template', 'build', 'docs'):
         if not (addon / name / '.gdignore').is_file():
             raise ValueError('Godot must ignore SDK source directory: ' + name)

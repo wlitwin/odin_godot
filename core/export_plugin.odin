@@ -432,9 +432,9 @@ pl_enter_tree :: proc "c" (instance: gdext.ExtensionClassInstancePtr, args: [^]g
     godot.add_to_group(cast(godot.Node)self.object, "odin_editor")
     setup_name := godot.new_string_cstring("Set Up Odin Scripts")
     godot.editor_plugin_add_tool_menu_item(plug, setup_name, make_menu_callable(setup_menu_call))
-    kit_ui_name := godot.new_string_cstring("Create Kit UI Scenes")
-    godot.editor_plugin_add_tool_menu_item(plug, kit_ui_name, make_menu_callable(kit_ui_templates_call))
-    godot.free_string(kit_ui_name)
+    ui_name := godot.new_string_cstring("Create Lobby UI Scenes")
+    godot.editor_plugin_add_tool_menu_item(plug, ui_name, make_menu_callable(ui_templates_call))
+    godot.free_string(ui_name)
     build_name := godot.new_string_cstring("Build Odin Scripts")
     godot.editor_plugin_add_tool_menu_item(plug, build_name, make_menu_callable(build_menu_call))
     //   * "Generate ols.json" — completion/checker config for EXTERNAL editors: any

@@ -1447,6 +1447,58 @@ nested_group_carries_prefix :: proc(t: ^testing.T) {
     testing.expect(t, volume.group_prefix == nil, "a `using` group's members keep their names, so it has no prefix")
 }
 
+// ---- `prefix=NAME`: a plain embed registers under NAME, not its field name -------
+
+Session_Rows :: struct {
+    using shared: Grouped_Using,
+    port:         i32 `gd:"export,group=Session"`,
+}
+
+Prefixed :: struct {
+    owner:    gd.Node,
+    settings: Session_Group `gd:"prefix=session"`,
+    other:    struct {
+        rows: Session_Rows `gd:"prefix=inner"`,
+    },
+}
+
+@(test)
+prefix_tag_renames_an_embed :: proc(t: ^testing.T) {
+    before := len(rt.registration_errors())
+    desc := rt.reflect_class_desc(Prefixed, info("Prefixed"))
+    testing.expect_value(t, len(new_errors_since(before)), 0)
+
+    title, tok := find_export(desc, "session_title")
+    testing.expect(t, tok, "prefix=session registers the embed's members as session_*")
+    testing.expect_value(t, string(title.group_prefix), "session_")
+    _, old := find_export(desc, "settings_title")
+    testing.expect(t, !old, "the field's own name is replaced, not kept")
+
+    port, pok := find_export(desc, "other_inner_port")
+    testing.expect(t, pok, "a nested prefix= replaces only its own level")
+    testing.expect_value(t, string(port.group_prefix), "other_inner_")
+    _, vok := find_export(desc, "other_inner_volume")
+    testing.expect(t, vok, "a `using` member inside a prefixed embed keeps the prefix")
+}
+
+Prefixed_Using :: struct {
+    owner:          gd.Node,
+    using settings: Session_Group `gd:"prefix=session"`,
+}
+
+Prefixed_Scalar :: struct {
+    owner: gd.Node,
+    port:  i32 `gd:"prefix=session"`,
+}
+
+@(test)
+prefix_tag_refuses_using_and_scalars :: proc(t: ^testing.T) {
+    before := len(rt.registration_errors())
+    _ = rt.reflect_class_desc(Prefixed_Using, info("Prefixed_Using"))
+    _ = rt.reflect_class_desc(Prefixed_Scalar, info("Prefixed_Scalar"))
+    testing.expect_value(t, len(new_errors_since(before)), 2)
+}
+
 Clash_Inner :: struct {
     x: i32 `gd:"export"`,
 }

@@ -7,6 +7,9 @@
 
 [node name="ReplayStarter" type="Node2D"]
 script=ExtResource("1")
+session_role = 1
+session_port = 49480
+session_address = "127.0.0.1"
 pickup_flash = ExtResource("flash")
 pickup_sound = ExtResource("sound")
 [node name="Status" type="Label" parent="."]

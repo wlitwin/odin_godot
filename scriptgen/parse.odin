@@ -769,6 +769,7 @@ parse_signal_n_field :: proc(
 //   profile=       handle (one per session)        refuse — never installs nested
 //   entity=        handle (synthesizes export)     refuse — factory row never made
 //   manual         Caller (parse_script drives)    refuse — would eat the subtree
+//   prefix=        Caller (recurse, renamed)       Caller (recurse, renamed)
 //   args=          refuse (signal-only spec)       refuse (signal-only spec)
 //   <unknown>      refuse (field_expected)         refuse (field_expected)
 //
@@ -2022,8 +2023,15 @@ parse_script :: proc(path, src: string) -> (Script, bool) {
         // an untagged embed (so its predict fields flatten into the descriptor);
         // only the auto-call is suppressed, via the `manual` flag threaded below.
         is_manual := has && strings.trim_space(val) == "manual"
+        // `gd:"prefix=NAME"` renames a plain embed's registration prefix: its
+        // members register as NAME_<member> rather than <field>_<member>.
+        embed_name, is_prefixed := decl.embed_prefix(has ? val : "")
 
-        if !has || is_manual {
+        if is_prefixed && !prefix_embed_check(&s, floc, field_label, embed_name, .Using in f.flags) {
+            continue
+        }
+
+        if !has || is_manual || is_prefixed {
             // No gd tag (or `manual`): this may be a `using`/embedded sub-struct whose
             // fields carry gd tags. Resolve the field's type (same-package or imported
             // bundle) and recurse so nested `gd:"replicate"` (and, through `using`,
@@ -2055,7 +2063,7 @@ parse_script :: proc(path, src: string) -> (Script, bool) {
 
                     // `using` flattens (members keep their leaf name); a plain embed
                     // namespaces them under `<field>_` (see recurse_into / walk_members).
-                    name_prefix := entry_using ? "" : strings.concatenate({ident.name, "_"})
+                    name_prefix := entry_using ? "" : strings.concatenate({is_prefixed ? embed_name : ident.name, "_"})
                     visited := make(map[string]bool)
                     recurse_into(&s, def, path_of(ident.name), &visited, name_prefix, subst, is_manual)
                     delete(visited)
@@ -2065,6 +2073,14 @@ parse_script :: proc(path, src: string) -> (Script, bool) {
                     error_at(
                         floc,
                         "%s.%s: `gd:\"manual\"` but the type %q didn't resolve to a sim block",
+                        s.struct_name,
+                        field_label,
+                        nested,
+                    )
+                } else if is_prefixed {
+                    error_at(
+                        floc,
+                        "%s.%s: `prefix=` applies to a struct field; %q is not one",
                         s.struct_name,
                         field_label,
                         nested,
@@ -6388,6 +6404,29 @@ is_signal_field_type :: proc(type_text: string) -> bool {
     return strings.has_prefix(type_text, "gd.SignalN(") || strings.has_prefix(type_text, "godot.SignalN(")
 }
 
+// `gd:"prefix=NAME"` on a struct field: NAME must be an identifier and the
+// field a plain embed (a `using` embed has no prefix to rename). The runtime
+// registrar (walk_prefixed) applies the same rules. Reports and returns false
+// when the tag cannot apply.
+prefix_embed_check :: proc(s: ^Script, loc: Loc, label: string, name: string, is_using: bool) -> bool {
+    if is_using {
+        error_at(
+            loc,
+            "%s.%s: `prefix=` names a plain embed's properties; a `using` embed has none to rename",
+            s.struct_name,
+            label,
+        )
+        return false
+    }
+
+    if !decl.embed_prefix_valid(name) {
+        error_at(loc, "%s.%s: `prefix=` needs an identifier, as in `gd:\"prefix=session\"`", s.struct_name, label)
+        return false
+    }
+
+    return true
+}
+
 // Walk a resolved struct def's fields, appending each `gd:"replicate"` field to
 // s.replicates (with its full access PATH, for the offset), generating a typed emit helper
 // for each nested signal, and recursing into further untagged sub-structs (resolved through
@@ -6571,6 +6610,30 @@ recurse_into :: proc(
         }
 
         val, has := tag_gd_value(fld.tag)
+        embed_name, is_prefixed := decl.embed_prefix(has ? val : "")
+
+        if is_prefixed {
+            if !prefix_embed_check(s, fld.loc, join_path(fpath), embed_name, fld.is_using) {
+                continue
+            }
+
+            if sub, sub_subst, ok := resolve_type(field_context, ftype); ok {
+                recurse_into(
+                    s,
+                    sub,
+                    fpath,
+                    visited,
+                    strings.concatenate({name_prefix, embed_name, "_"}),
+                    sub_subst,
+                    manual,
+                    depth + 1,
+                )
+            } else {
+                error_at(fld.loc, "%s: `prefix=` applies to a struct field; %q is not one", join_path(fpath), ftype)
+            }
+
+            continue
+        }
 
         if has {
             // THE SHARED DISPATCH — the same one parse_script hands the script

@@ -90,7 +90,7 @@ func run():
  if not await until(func():return f("rings")==0 and barrier("landed")):await finish(1,"ring expiry");return
  if f("landed")!=1 or f("dropped")!=0:await finish(1,"duplicate/lost landing");return
  if role=="observer":
-  game.on_leave();game.on_watch()
+  game.on_leave();game.on_entry(3)
   if not await until(func():return p("steady") and p("players")==2 and game.feedback_view("gunner",2)):await finish(1,"observer rejoin");return
   await frames(30)
   if f("hurt")!=0 or f("landed")!=0 or f("rings")!=0:await finish(1,"rejoin replayed old feedback");return

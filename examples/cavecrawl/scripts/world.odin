@@ -17,7 +17,7 @@ import kinter "godot:kit/interact"
 import kitems "godot:kit/items"
 import knet "godot:kit/net"
 import ksess "godot:kit/session"
-import kui "godot:kit/ui"
+import khud "godot:kit/hud"
 import "core:fmt"
 
 // Called once the spawn fields are set: the node's first placement. It
@@ -537,7 +537,7 @@ update_prompt :: proc(self: ^CaveLobby) {
 
     if !ok {
         self.target_kind = 0
-        kui.prompt_set(&self.prompt, "")
+        khud.prompt_set(&self.prompt, "")
         return
     }
 
@@ -547,7 +547,7 @@ update_prompt :: proc(self: ^CaveLobby) {
         self.target_kind = 1
 
         if self.refused_chest == chest.net_id && now_s() < self.refusal_until {
-            kui.prompt_set(&self.prompt, "Purchase declined")
+            khud.prompt_set(&self.prompt, "Purchase declined")
             return
         }
 
@@ -555,19 +555,19 @@ update_prompt :: proc(self: ^CaveLobby) {
 
         if price > 0 {
             label := fmt.tprintf("E — buy a torch (%d gems)", price)
-            kui.prompt_set(&self.prompt, chest_buy_pending(&self.boot, chest) ? "Buying…" : label)
+            khud.prompt_set(&self.prompt, chest_buy_pending(&self.boot, chest) ? "Buying…" : label)
             return
         }
 
         waiting := chest_take_pending(&self.boot, chest)
-        kui.prompt_set(&self.prompt, waiting ? "Taking loot…" : "E — loot chest")
+        khud.prompt_set(&self.prompt, waiting ? "Taking loot…" : "E — loot chest")
     } else if _, is_pickup := self.pickups[self.target_id]; is_pickup {
         self.target_kind = 3
         p := self.pickups[self.target_id]
-        kui.prompt_set(&self.prompt, fmt.tprintf("E — pick up %s", kitems.items_name(&self.table, p.item)))
+        khud.prompt_set(&self.prompt, fmt.tprintf("E — pick up %s", kitems.items_name(&self.table, p.item)))
     } else if self.target_id == self.relic_id {
         self.target_kind = 4
-        kui.prompt_set(&self.prompt, "E — take the relic")
+        khud.prompt_set(&self.prompt, "E — take the relic")
     } else if sp, is_spel := self.spelunkers[self.target_id]; is_spel {
         self.target_kind = 5
         name := "them"
@@ -580,10 +580,10 @@ update_prompt :: proc(self: ^CaveLobby) {
         label :=
             price == 0 ? fmt.tprintf("E — revive %s", name) : fmt.tprintf("E — revive %s (%d gems)", name, price)
         waiting := spelunker_revive_pending(&self.boot, sp)
-        kui.prompt_set(&self.prompt, waiting ? "Reviving…" : label)
+        khud.prompt_set(&self.prompt, waiting ? "Reviving…" : label)
     } else {
         self.target_kind = 2
         door := self.doors[self.target_id]
-        kui.prompt_set(&self.prompt, door.open ? "E — close door" : "E — open door")
+        khud.prompt_set(&self.prompt, door.open ? "E — close door" : "E — open door")
     }
 }

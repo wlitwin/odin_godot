@@ -5,6 +5,7 @@ export const roots = {
   gdext: 'Odin and Godot', libgd: 'Odin and Godot',
   kit: 'Kit', replay: 'Replay', box3d: 'Box3D',
   events: 'Libraries', flow: 'Libraries', flowgd: 'Libraries', play: 'Libraries',
+  ui: 'Libraries', launch: 'Libraries',
 }
 
 export const guides = {
@@ -20,6 +21,8 @@ export const guides = {
   flow: ['libraries/flow.md', 'Sequences guide'],
   flowgd: ['libraries/flowgd.md', 'Tween guide'],
   play: ['kit/play.md', 'Gameplay components'],
+  ui: ['libraries/ui.md', 'Lobby, chat and scoreboard'],
+  launch: ['libraries/launch.md', 'Launch roles and settings'],
 }
 
 export const descriptions = {
@@ -39,7 +42,8 @@ export const descriptions = {
   'replay/net': 'Authoritative models, controls, actions, and correction.',
   'replay/godot': 'Godot Session, Party, Room, and presentation integration.',
   'replay/godot/physics': 'Optional copied presentation frames from complete Box3D checkpoints.',
-  'replay/godot/shell': 'Lobby shell: launch settings, player profile, invite parties, and browser saves.',
+  'replay/godot/shell': 'Lobby shell: the stock lobby, launch settings, player profile, invite parties, and browser saves.',
+  'replay/godot/ui': 'Replay views for the shared lobby, chat box and scoreboard.',
   'replay/physics': 'Complete Box3D checkpoints and Replay codecs.',
   'replay/play': 'Value-based gameplay helpers for restorable Worlds.',
   box3d: 'Worlds, bodies, shapes, queries, characters, joints, and snapshots.',
@@ -53,4 +57,8 @@ export const descriptions = {
   flowgd: 'Godot Tween steps for flow.',
   play: 'Embeddable Kit gameplay components and presentation helpers.',
   'play/sim': 'Predicted cooldown and movement components.',
+  ui: 'Lobby, chat box and scoreboard widgets shared by Kit and Replay games.',
+  'ui/bindings': 'The OdinUIBindings contract for authored lobby, chat and scoreboard scenes.',
+  launch: 'Launch roles, launch settings and the Session group rows both frameworks share.',
+  'kit/hud': 'Interaction prompt, inventory, hp, ability and network-health widgets.',
 }

@@ -7,123 +7,43 @@ import r "godot:replay"
 import rgd "godot:replay/godot"
 import co "godot:replay/comms"
 import dg "godot:replay/telemetry"
-import lb "godot:replay/lobby"
 import net "godot:replay/net"
 import game "../shared/pitch"
 import debuggd "godot:replay/godot/debug"
 import inputgd "godot:replay/godot/input"
 import scenegd "godot:replay/godot/scene"
 import shellgd "godot:replay/godot/shell"
+import rui "godot:replay/godot/ui"
+import gui "godot:ui"
 
-// The session shell (replay/godot/shell) fills the name, address, port and
-// save fields, drives the party box, and adjusts the entry buttons and the save,
-// resume and recovery controls for parties and browser saves. The game
-// drives the rest of the lobby, the chat, the scoreboard and the HUD.
+// The session shell (replay/godot/shell) adopts the lobby, chat box and
+// scoreboard scenes in res://ui/, fills the name, address, port and save
+// fields, runs the chat and scoreboard keys, and shows the lobby rows that fit
+// runs, parties and browser saves. The game fills the roster, decides who may
+// start, and drives the HUD.
 Claimball_UI :: struct {
-    lobby, score_panel:                       gd.Control,
-    name, address, chat_input:                gd.Line_Edit,
-    port:                                     gd.Spin_Box,
-    notice, roster, chat_notice, save_notice: gd.Label,
-    chat_lines:                               gd.Rich_Text_Label,
-    start, leave, again, save:                gd.Button,
-    entries:                                  [4]gd.Button,
-    resume:                                   [2]gd.Button,
-    cells:                                    [game.SEATS][3]gd.Label,
-    revision:                                 u64,
-    round_seen:                               u32,
-    submitted, was_playing, announce_host:    bool,
+    again:                      gd.Button,
+    round_seen:                 u32,
+    was_playing, announce_host: bool,
 }
 
 ui_notice :: proc(self: ^ReplayClaimball, text: string) {
-    gd.set_text(self.ui.notice, text)
+    shellgd.notice(&self.shell, text)
 }
 
+// The game's own controls beside the shell's: Again and the save key.
 ui_ready :: proc(self: ^ReplayClaimball) {
-    u := &self.ui
-    u.lobby = gd.get_node_as(self.owner, "UI/Lobby", gd.Control)
-    u.save_notice = gd.get_node_as(self.owner, "UI/SaveNotice", gd.Label)
-    u.save = gd.get_node_as(self.owner, "UI/Save", gd.Button)
-    gd.connect_to(u.save, "pressed", self.owner, "on_save")
-
-    for label, i in ([2]cstring{"Solo", "Host"}) {
-        u.resume[i] = gd.get_node_as(self.owner, fmt.tprintf("UI/Lobby/Column/Resume/%s", label), gd.Button)
-    }
-
-    gd.connect_to(u.resume[0], "pressed", self.owner, "on_resume_solo")
-    gd.connect_to(u.resume[1], "pressed", self.owner, "on_resume_host")
+    self.ui.again = gd.get_node_as(self.owner, "UI/Again", gd.Button)
+    gd.connect_to(self.ui.again, "pressed", self.owner, "on_again")
     inputgd.bind_key("rcb_save", .F5)
-    u.name = gd.get_node_as(self.owner, "UI/Lobby/Column/Name/Value", gd.Line_Edit)
-    u.address = gd.get_node_as(self.owner, "UI/Lobby/Column/Address/Value", gd.Line_Edit)
-    u.port = gd.get_node_as(self.owner, "UI/Lobby/Column/Address/Port", gd.Spin_Box)
-    u.notice = gd.get_node_as(self.owner, "UI/Lobby/Column/Notice", gd.Label)
-    u.roster = gd.get_node_as(self.owner, "UI/Lobby/Column/Roster", gd.Label)
-    u.start = gd.get_node_as(self.owner, "UI/Lobby/Column/Start", gd.Button)
-    u.leave = gd.get_node_as(self.owner, "UI/Leave", gd.Button)
-    u.again = gd.get_node_as(self.owner, "UI/Again", gd.Button)
-    gd.connect_to(u.again, "pressed", self.owner, "on_again")
-    u.chat_input = gd.get_node_as(self.owner, "UI/Chat/Column/Input", gd.Line_Edit)
-    u.chat_lines = gd.get_node_as(self.owner, "UI/Chat/Column/Lines", gd.Rich_Text_Label)
-    u.chat_notice = gd.get_node_as(self.owner, "UI/Chat/Column/Notice", gd.Label)
-    u.score_panel = gd.get_node_as(self.owner, "UI/Scoreboard", gd.Control)
-    grid := gd.get_node(self.owner, "UI/Scoreboard/Column/Grid")
-
-    for title in ([3]string{"PLAYER", "TEAM", "PING"}) {
-        label := gd.new_label()
-        gd.add_child(grid, label)
-        gd.set_text(label, title)
-    }
-
-    for row in 0 ..< game.SEATS {
-        for column in 0 ..< 3 {
-            label := gd.new_label()
-            gd.add_child(grid, label)
-            u.cells[row][column] = label
-            gd.control_set_custom_minimum_size(label, {column == 0 ? 160 : 70, 0})
-            gd.label_set_clip_text(label, true)
-        }
-    }
-
-    for label, i in ([4]cstring{"Solo", "Host", "Join", "Watch"}) {
-        u.entries[i] = gd.get_node_as(self.owner, fmt.tprintf("UI/Lobby/Column/Buttons/%s", label), gd.Button)
-    }
-
-    for method, i in ([4]string{"on_solo", "on_host", "on_join", "on_watch"}) {
-        gd.connect_to(u.entries[i], "pressed", self.owner, method)
-    }
-
-    gd.connect_to(u.start, "pressed", self.owner, "on_start")
-    gd.connect_to(u.leave, "pressed", self.owner, "on_leave")
-    gd.connect_to(u.chat_input, "text_submitted", self.owner, "on_chat")
-    inputgd.bind_key("rcb_chat", .Enter)
-    inputgd.bind_key("rcb_scores", .Tab)
-    gd.rich_text_label_set_use_bbcode(u.chat_lines, false)
 }
 
-// An entry button opens a direct session, or begins a party when a party service is
-// configured; the party's run then arrives from shellgd.frame.
+// An entry button opens a direct session, or begins a party when a party
+// service is configured; the party's run then arrives from shellgd.frame.
 @(gd_method)
-replay_claimball_on_solo :: proc(self: ^ReplayClaimball) {
-    on_entry(self, .Solo)
-}
-
-@(gd_method)
-replay_claimball_on_host :: proc(self: ^ReplayClaimball) {
-    on_entry(self, .Host)
-}
-
-@(gd_method)
-replay_claimball_on_join :: proc(self: ^ReplayClaimball) {
-    on_entry(self, .Join)
-}
-
-@(gd_method)
-replay_claimball_on_watch :: proc(self: ^ReplayClaimball) {
-    on_entry(self, .Watch)
-}
-
-on_entry :: proc(self: ^ReplayClaimball, entry: shellgd.Entry) {
-    if launch, ok := shellgd.enter(&self.shell, entry, self.ready); ok {
-        connect_pitch(self, launch)
+replay_claimball_on_entry :: proc(self: ^ReplayClaimball, which: gd.Int) {
+    if run, ok := shellgd.enter(&self.shell, shellgd.Entry(which), self.ready); ok {
+        connect_pitch(self, run)
     }
 }
 
@@ -161,7 +81,7 @@ replay_claimball_on_again :: proc(self: ^ReplayClaimball) {
     _, err := issue(self, game.Action{restart_round = frame.state.round})
 
     if err != .None {
-        gd.set_text(self.ui.chat_notice, fmt.tprintf("Could not restart: %v", err))
+        gd.set_text(self.shell.ui.chat_notice, fmt.tprintf("Could not restart: %v", err))
     }
 }
 
@@ -182,8 +102,7 @@ replay_claimball_on_leave :: proc(self: ^ReplayClaimball) {
     self.name_sequence, self.last_verdict, self.reset_seen, self.correction_seen = 0, 0, 0, 0
     self.restored_tick, self.restored_hash = 0, 0
     self.restored_exact = false
-    gd.set_text(self.ui.save_notice, "")
-    self.view_round, self.paint_round, self.ui.round_seen = 0, 0, 0
+    self.view_round, self.paint_round = 0, 0
     self.goal_seen, self.ball_reset = 0, 0
     self.smoothing = {}
     self.claim = {}
@@ -201,66 +120,24 @@ replay_claimball_on_leave :: proc(self: ^ReplayClaimball) {
     self.predicted_members, self.remote_kicks_while_claimed = 0, 0
     self.resync_seen = 0
     self.stall_injected = false
-    self.ui.revision = 0
-    self.ui.submitted = false
-    self.ui.was_playing = false
-    self.ui.announce_host = false
     scenegd.nodes_clear(&self.players)
     scenegd.nodes_clear(&self.ball)
-    gd.set_text(self.ui.chat_lines, "")
-    gd.set_text(self.ui.chat_notice, "")
-    gd.set_text(self.ui.chat_input, "")
-    gd.control_release_focus(self.ui.chat_input)
-    gd.canvas_item_set_visible(self.ui.score_panel, false)
+    self.ui = {
+        again = self.ui.again,
+    }
     ui_notice(self, "Host a pitch or join one.")
     ui_frame(self)
 }
 
 @(gd_method)
 replay_claimball_on_chat :: proc(self: ^ReplayClaimball, text: string) {
-    if self.comms.local.spectator && !self.comms.local.observer_name_allowed {
-        gd.set_text(self.ui.chat_notice, "Connecting named observer chat…")
-        return
-    }
-
-    result := co.say(&self.comms, text)
-    self.ui.submitted = true
-
-    if result == .None {
-        gd.set_text(self.ui.chat_input, "")
-        gd.control_release_focus(self.ui.chat_input)
-        gd.set_text(self.ui.chat_notice, "")
-    } else {
-        gd.set_text(self.ui.chat_notice, fmt.tprintf("Not sent: %v", result))
-    }
+    shellgd.chat_say(&self.shell, &self.comms, text)
 }
 
+// The chat, scoreboard and save keys. Returns whether the keyboard belongs to
+// a text field, so gameplay ignores it this frame.
 ui_input :: proc(self: ^ReplayClaimball) -> bool {
-    u := &self.ui
-
-    if gd.is_action_just_released("rcb_scores") {
-        gd.canvas_item_set_visible(u.score_panel, false)
-    }
-
-    if u.submitted {
-        u.submitted = false
-        return true
-    }
-
-    if gd.control_has_focus(u.chat_input, false) {
-        if gd.is_action_just_pressed("ui_cancel") {
-            gd.control_release_focus(u.chat_input)
-        }
-
-        return true
-    }
-
-    if self.ready &&
-       self.comms.enabled &&
-       (!self.comms.local.spectator || self.comms.local.observer_name_allowed) &&
-       gd.is_action_just_pressed("rcb_chat") {
-        gd.canvas_item_set_visible(gd.get_node_as(self.owner, "UI/Chat", gd.Canvas_Item), true)
-        gd.control_grab_focus(u.chat_input, false)
+    if shellgd.keys(&self.shell, &self.comms, self.ready) {
         return true
     }
 
@@ -269,21 +146,15 @@ ui_input :: proc(self: ^ReplayClaimball) -> bool {
         return true
     }
 
-    if self.ready && gd.is_action_just_pressed("rcb_scores") {
-        gd.canvas_item_set_visible(u.score_panel, true)
-    }
-
-    return shellgd.focused(&self.shell)
+    return false
 }
 
 ui_frame :: proc(self: ^ReplayClaimball) {
     u := &self.ui
 
-    if u.lobby == nil {
+    if !self.shell.opened {
         return
     }
-
-    defer shellgd.status(&self.shell, self.session, &self.room, self.ready)
 
     frame, ok := rgd.session_authority_state(self.session)
 
@@ -292,67 +163,21 @@ ui_frame :: proc(self: ^ReplayClaimball) {
     }
 
     playing := self.ready && (ok ? frame.state.started : self.room.ready && u.was_playing)
-    gd.canvas_item_set_visible(u.lobby, !playing)
-
-    for node in ([3]cstring{"Name", "Address", "Buttons"}) {
-        gd.canvas_item_set_visible(
-            gd.get_node_as(self.owner, fmt.tprintf("UI/Lobby/Column/%s", node), gd.Canvas_Item),
-            !self.ready,
-        )
-    }
-
-    gd.canvas_item_set_visible(u.leave, self.ready)
-
-    for node in ([2]cstring{"Saved", "Resume"}) {
-        gd.canvas_item_set_visible(
-            gd.get_node_as(self.owner, fmt.tprintf("UI/Lobby/Column/%s", node), gd.Canvas_Item),
-            !self.ready && !gd.IS_WEB,
-        )
-    }
-
-    for button in u.resume {
-        gd.base_button_set_disabled(
-            button,
-            self.ready || !self.views_ready || shellgd.setting_int(SHELL, "coord_port", 0) != 0,
-        )
-    }
-
-    can_save := self.ready && self.session.ready && self.session.authority && !self.room.ready && !gd.IS_WEB
-    gd.canvas_item_set_visible(u.save, can_save)
-    gd.base_button_set_disabled(u.save, !can_save || self.session.fenced)
-    gd.canvas_item_set_visible(u.save_notice, self.ready && !self.room.ready && !gd.IS_WEB)
-    gd.canvas_item_set_visible(
-        gd.get_node_as(self.owner, "UI/Chat", gd.Canvas_Item),
-        self.ready && (self.comms.line_count > 0 || bool(gd.control_has_focus(u.chat_input, false))),
-    )
-
-    for button in u.entries {
-        gd.base_button_set_disabled(button, self.ready || !self.views_ready || !shellgd.profile_available(&self.shell))
-    }
-
-    gd.line_edit_set_editable(u.name, !self.ready)
-    gd.line_edit_set_editable(u.address, !self.ready)
-    gd.control_set_mouse_filter(u.port, self.ready ? .Mouse_Filter_Ignore : .Mouse_Filter_Stop)
+    defer shellgd.status(&self.shell, self.session, &self.room, self.ready, playing, self.views_ready)
+    lobby := &self.shell.lobby
     leader := ok ? game.leader(&frame.state) : r.NO_SEAT
     seat := rgd.session_seat(self.session)
-    gd.canvas_item_set_visible(u.start, self.ready && ok && !playing && seat != r.NO_SEAT && seat == leader)
     count := 0
 
     if ok {
         for player in frame.state.players {
-            if player.connected {
-                count += 1
-            }
+            count += int(player.connected)
         }
     }
 
-    gd.canvas_item_set_visible(
-        u.again,
-        self.ready && ok && frame.state.score.winner != 0 && seat != r.NO_SEAT && seat == leader,
-    )
-    gd.base_button_set_disabled(u.again, !ok || count < int(frame.state.min_players) || self.session.fenced)
+    gui.lobby_show_menu(lobby, !self.ready, self.ready && ok && !playing && seat != r.NO_SEAT && seat == leader)
     gd.base_button_set_disabled(
-        u.start,
+        lobby.start_btn,
         !ok ||
         seat == r.NO_SEAT ||
         count < int(frame.state.min_players) ||
@@ -360,17 +185,14 @@ ui_frame :: proc(self: ^ReplayClaimball) {
         self.session.fenced ||
         frame.state.names[seat] != self.display_name,
     )
+    gd.canvas_item_set_visible(
+        u.again,
+        self.ready && ok && frame.state.score.winner != 0 && seat != r.NO_SEAT && seat == leader,
+    )
+    gd.base_button_set_disabled(u.again, !ok || count < int(frame.state.min_players) || self.session.fenced)
 
     if !self.ready {
-        gd.set_text(self.status, "Choose Solo, Host, Join or Watch.")
-        gd.set_text(u.roster, "")
         return
-    }
-
-    if !self.room.ready &&
-       !self.session.authority &&
-       (self.session.client.phase == .Disconnected || self.session.client.phase == .Rejected) {
-        ui_notice(self, "Connection ended — leave to open another pitch.")
     }
 
     if !ok {
@@ -394,20 +216,50 @@ ui_frame :: proc(self: ^ReplayClaimball) {
         }
     }
 
-    builder: strings.Builder
-    defer strings.builder_destroy(&builder)
+    gui.lobby_refresh(lobby, game_roster(self, &frame.state))
+}
 
-    for player, i in frame.state.players {
+// The match's seats as the stock lobby and scoreboard draw them: the leader
+// crowned, departed players kept with "away" for their ping, and the
+// scoreboard's own columns.
+GAME_COLUMNS := [2]string{"team", "ping"}
+
+game_roster :: proc(self: ^ReplayClaimball, w: ^game.World) -> gui.Roster {
+    seating := rui.Seating {
+        names  = w.names[:],
+        leader = game.leader(w),
+    }
+
+    for player, i in w.players {
+        seat := r.Seat(i)
+
         if player.connected {
-            if strings.builder_len(builder) > 0 {
-                strings.write_string(&builder, "\n")
-            }
+            seating.present += {seat}
+        }
 
-            fmt.sbprintf(&builder, "%s%s", lb.text(&frame.state.names[i]), r.Seat(i) == leader ? " (lead)" : "")
+        if player.initialized {
+            seating.listed += {seat}
         }
     }
 
-    gd.set_text(u.roster, strings.to_string(builder))
+    roster := rui.session_roster(self.session, seating, &self.diagnostics)
+    roster.columns = GAME_COLUMNS[:]
+
+    for &row in roster.rows {
+        seat := r.Seat(row.id - 1) // row ids count from 1
+        row.cells = make([]string, len(GAME_COLUMNS), context.temp_allocator)
+        row.cells[0] = w.players[seat].team == 1 ? "LEFT" : "RIGHT"
+        row.cells[1] = ping_cell(self, row)
+    }
+
+    return roster
+}
+
+// A row's ping cell: its measured round trip, "—" before one is known, and
+// "away" for a departed player.
+ping_cell :: proc(self: ^ReplayClaimball, row: gui.Roster_Row) -> string {
+    ping := dg.read(&self.diagnostics, r.Seat(row.id - 1))
+    return !row.present ? "away" : ping.known ? fmt.tprintf("%d", ping.round_trip_ms) : "—"
 }
 
 social_frame :: proc(self: ^ReplayClaimball) {
@@ -430,48 +282,7 @@ social_frame :: proc(self: ^ReplayClaimball) {
         u.round_seen = frame.state.round
     }
 
-    if u.revision != self.comms.history_serial {
-        builder: strings.Builder
-        defer strings.builder_destroy(&builder)
-
-        for entry, i in self.comms.lines[:self.comms.line_count] {
-            e := entry
-
-            if i > 0 {
-                strings.write_string(&builder, "\n")
-            }
-
-            if e.value.kind == .System {
-                fmt.sbprintf(&builder, "* %s", string(e.value.text[:e.value.length]))
-            } else {
-                fmt.sbprintf(
-                    &builder,
-                    "%s%s: %s",
-                    e.name.length > 0 ? lb.text(&e.name) : "Observer",
-                    e.seat == r.NO_SEAT && e.name.length > 0 ? " (observer)" : "",
-                    string(e.value.text[:e.value.length]),
-                )
-            }
-        }
-
-        gd.set_text(u.chat_lines, strings.to_string(builder))
-        u.revision = self.comms.history_serial
-    }
-
-    for {
-        receipt, found := co.poll_result(&self.comms)
-
-        if !found {
-            break
-        }
-
-        if receipt.result != .None {
-            gd.set_text(u.chat_notice, fmt.tprintf("Message not sent: %v", receipt.result))
-        }
-    }
-
-    named_ready := !self.comms.local.spectator || self.comms.local.observer_name_allowed
-    gd.line_edit_set_editable(u.chat_input, self.comms.enabled && named_ready)
+    shellgd.chat_frame(&self.shell, &self.comms, self.ready)
 
     if !ok {
         return
@@ -479,27 +290,10 @@ social_frame :: proc(self: ^ReplayClaimball) {
 
     score := frame.state.score
     gd.set_text(
-        gd.get_node(self.owner, "UI/Scoreboard/Column/Score"),
+        gd.get_node(self.shell.score.root, "Column/Score"),
         fmt.tprintf("LEFT %d — %d RIGHT", score.left, score.right),
     )
-
-    for player, i in frame.state.players {
-        for cell in u.cells[i] {
-            gd.canvas_item_set_visible(cell, player.initialized)
-        }
-
-        if !player.initialized {
-            continue
-        }
-
-        gd.set_text(
-            u.cells[i][0],
-            fmt.tprintf("%s%s", lb.text(&frame.state.names[i]), player.connected ? "" : " (left)"),
-        )
-        gd.set_text(u.cells[i][1], player.team == 1 ? "LEFT" : "RIGHT")
-        ping := dg.read(&self.diagnostics, r.Seat(i))
-        gd.set_text(u.cells[i][2], ping.known && player.connected ? fmt.tprintf("%d", ping.round_trip_ms) : "—")
-    }
+    gui.score_refresh(&self.shell.score, game_roster(self, &frame.state))
 }
 
 @(gd_method)
@@ -521,7 +315,7 @@ replay_claimball_probe :: proc(self: ^ReplayClaimball, key: string, wanted: gd.I
     }
 
     if key == "typing" {
-        return gd.Int(gd.control_has_focus(self.ui.chat_input, false))
+        return gd.Int(gui.chat_typing(&self.shell.chat))
     }
 
     frame, ok := rgd.session_authority_state(self.session)

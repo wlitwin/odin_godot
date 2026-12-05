@@ -13,7 +13,8 @@ import ksess "godot:kit/session"
 import kcomms "godot:kit/comms"
 import kitems "godot:kit/items"
 import knet "godot:kit/net"
-import kui "godot:kit/ui"
+import gui "godot:ui"
+import khud "godot:kit/hud"
 import "core:fmt"
 
 // The demo's controls, registered at runtime (the InputMap autoload pattern)
@@ -46,20 +47,13 @@ install_controls :: proc "contextless" () {
 }
 
 // Poll the controls each frame. Skipped entirely while the chat line has
-// focus: "wasd" there is a word, not a stroll (the click that focuses chat
-// also lands here as has_focus before this frame's poll, so it never
-// doubles as a throw).
+// the keyboard (gui.chat_keys: Enter opens it during a run): "wasd" there is
+// a word, not a stroll (the click that focuses chat also lands here as focus
+// before this frame's poll, so it never doubles as a throw).
 poll_controls :: proc(self: ^CaveLobby) {
-    if bool(gd.control_has_focus(self.boot.chat.input, false)) {
+    if gui.chat_keys(&self.boot.chat, "cave_talk", "", self.running) {
         return
     }
-
-    if gd.is_action_just_pressed("cave_talk") && !self.chat_sent {
-        gd.control_grab_focus(self.boot.chat.input, false)
-        return
-    }
-
-    self.chat_sent = false
 
     if gd.is_action_just_pressed("cave_score") {
         cave_lobby_show_score(self, true)
@@ -187,7 +181,7 @@ cave_lobby_interact :: proc(self: ^CaveLobby) {
         id := self.target_id
         p := self.pickups[id]
         applied := knet.command_ok(pickup_grab_cmd(&self.boot, p, me.x, me.y))
-        kui.inv_refresh(&self.inv, me.bag[:], &self.table)
+        khud.inv_refresh(&self.inv, me.bag[:], &self.table)
         gd.print(fmt.tprintf("CAVE_GRAB applied=%v", applied))
     case 4:
         applied := knet.command_ok(relic_grab_cmd(&self.boot, self.relic, me.x, me.y))
@@ -296,7 +290,7 @@ cave_lobby_heal :: proc(self: ^CaveLobby) {
 
 @(gd_method)
 cave_lobby_show_score :: proc(self: ^CaveLobby, visible: gd.Bool) {
-    kui.score_show(&self.boot.score, bool(visible))
+    gui.score_show(&self.boot.score, bool(visible))
     kboot.boot_score_refresh(&self.boot)
 }
 
@@ -309,7 +303,7 @@ cave_lobby_drop :: proc(self: ^CaveLobby, slot: gd.Int) {
     }
 
     applied := knet.command_ok(spelunker_drop_cmd(&self.boot, self.me_spel, i32(slot)))
-    kui.inv_refresh(&self.inv, self.me_spel.bag[:], &self.table)
+    khud.inv_refresh(&self.inv, self.me_spel.bag[:], &self.table)
     gd.print(fmt.tprintf("CAVE_DROP applied=%v", applied))
 }
 
@@ -326,7 +320,7 @@ cave_lobby_on_chat :: proc(self: ^CaveLobby, text: gd.String) {
         return
     }
 
-    kboot.boot_chat(&self.boot, text, &self.chat_sent)
+    kboot.boot_chat(&self.boot, text)
 }
 
 // Drop a marker (the test's stand-in for a ping keybind; kind 1 = "look here").

@@ -75,7 +75,7 @@ for id, d in self.doors {
 best, ok := kinter.pick(cands[:], {me.x, me.y, 0}, REACH)
 ```
 
-When `ok` is true, the game displays [kit/ui](ui.md) prompt text such as
+When `ok` is true, the game displays [kit/hud](hud.md) prompt text such as
 "E — loot chest" or "E — open door" and retains `best.id` as the interaction
 target.
 

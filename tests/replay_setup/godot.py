@@ -7,8 +7,9 @@ its role and port from the Session group saved in the scene: the host has no
 launch settings at all, and the joining peer's `--role` and `--port` win over
 its scene's Host role and wrong port. All pairs must reach the same shared
 state. The Session group must list Role, Port and Address with their initial
-values. Refused roles (an unknown word, and `client`, which is not one of the
-starter's roles) and ports, from launch settings or from the scene, must
+values, stored under the property names a Kit game's Session group uses
+(`session_role`, `session_port`, `session_address`). Refused roles (an unknown
+word, and `client`, which is not a role word) and ports, from launch settings or from the scene, must
 appear in the status label and Output. A copy with a removed model callback
 must show that setup failure in its status label.
 """
@@ -128,22 +129,23 @@ run("setup failure", [godot, "--headless", "--path", str(broken), "--script", "d
     {"REPLAY_STARTER_ROLE": "solo"}, "REPLAY_SETUP_UI_OK")
 
 output = run("inspector rows", play(intact, []), {"REPLAY_SETUP_CASE": "inspector"})
-for expected in ("REPLAY_SETUP_SESSION prefix= first=role\n", "REPLAY_SETUP_ROW role|Solo,Host,Join,Watch|0\n",
-                 "REPLAY_SETUP_ROW port|1,65535|49480\n", "REPLAY_SETUP_ROW address||127.0.0.1\n"):
+for expected in ("REPLAY_SETUP_SESSION prefix=session_ first=session_role\n",
+                 "REPLAY_SETUP_ROW session_role|Lobby,Solo,Host,Join,Watch,Serve|1\n",
+                 "REPLAY_SETUP_ROW session_port|0,65535|49480\n", "REPLAY_SETUP_ROW session_address||127.0.0.1\n"):
     if expected not in output:
         print(output[-5000:])
         raise RuntimeError(f"inspector rows: missing {expected!r}; {work}")
 
 for name, extra, arguments, problem in (
     ("unknown role argument", {}, ["--role=hots"],
-     'role "hots" is not solo, host, join or watch (REPLAY_STARTER_ROLE or --role)'),
+     'role "hots" is not solo, host, join, watch or serve (REPLAY_STARTER_ROLE or --role)'),
     ("unknown role environment", {"REPLAY_STARTER_ROLE": "hots"}, [],
-     'role "hots" is not solo, host, join or watch (REPLAY_STARTER_ROLE or --role)'),
+     'role "hots" is not solo, host, join, watch or serve (REPLAY_STARTER_ROLE or --role)'),
     ("client role argument", {}, ["--role=client"],
-     'role "client" is not solo, host, join or watch (REPLAY_STARTER_ROLE or --role)'),
+     'role "client" is not solo, host, join, watch or serve (REPLAY_STARTER_ROLE or --role)'),
     ("port argument", {}, ["--role=host", "--port=70000"],
      'port "70000" is not a number from 1 to 65535 (REPLAY_STARTER_PORT or --port)'),
-    ("inspector port", {"REPLAY_SETUP_SCENE": scene_with(intact, "inspector_port.tscn", {"port": 70000})}, [],
+    ("inspector port", {"REPLAY_SETUP_SCENE": scene_with(intact, "inspector_port.tscn", {"session_port": 70000})}, [],
      'port "70000" is not a number from 1 to 65535 (the Inspector\'s Port)'),
 ):
     output = run(name, play(intact, arguments), extra | {"REPLAY_SETUP_CASE": "rejected"})
@@ -163,8 +165,8 @@ by_arguments = pair("argument pair", intact, {
 })
 inspector_port, wrong_port = free_port(), free_port()
 by_inspector = pair("inspector pair", intact, {
-    "host": ({"REPLAY_SETUP_SCENE": scene_with(intact, "inspector_host.tscn", {"role": 1, "port": inspector_port})}, []),
-    "join": ({"REPLAY_SETUP_SCENE": scene_with(intact, "inspector_join.tscn", {"role": 1, "port": wrong_port})},
+    "host": ({"REPLAY_SETUP_SCENE": scene_with(intact, "inspector_host.tscn", {"session_role": 2, "session_port": inspector_port})}, []),
+    "join": ({"REPLAY_SETUP_SCENE": scene_with(intact, "inspector_join.tscn", {"session_role": 2, "session_port": wrong_port})},
              ["--role=join", f"--port={inspector_port}"]),
 })
 expected = {"host": "seat=1 coin=0 bag1=0 bag2=1", "join": "seat=2 coin=0 bag1=0 bag2=1"}

@@ -17,7 +17,8 @@ import kboot "godot:kit/boot"
 import kcomms "godot:kit/comms"
 import knet "godot:kit/net"
 import ksess "godot:kit/session"
-import kui "godot:kit/ui"
+import gui "godot:ui"
+import khud "godot:kit/hud"
 import play "godot:play"
 
 MSG_SESSION :: u8(0) // the message-kind byte that carries all kit/session traffic
@@ -83,7 +84,7 @@ Slopball :: struct {
     goals_to:        int, // first to N takes the match (SLOP_GOALS)
 
     // Presentation and test state.
-    netgraph:        kui.Netgraph, // network overlay: coop statistics and the traffic row
+    netgraph:        khud.Netgraph, // network overlay: coop statistics and the traffic row
     auto_peers:      int, // env role: auto-start when this many are seated (0 = lobby UI)
     bot:             string, // SLOP_BOT: "", "striker", "idle"
     kick_cool:       f64,
@@ -128,8 +129,8 @@ slopball_ready :: proc(self: ^Slopball) {
     // keep this struct's ball and kicker pointers current.
     self.goals_to = gd.env_int("SLOP_GOALS", 3)
     self.bot = gd.env_string("SLOP_BOT", "", context.allocator)
-    self.netgraph = kui.netgraph_make(self.owner)
-    kui.netgraph_show(&self.netgraph, true)
+    self.netgraph = khud.netgraph_make(self.owner)
+    khud.netgraph_show(&self.netgraph, true)
     install_controls()
 
     // Test scripts pick a role through SLOP_ROLE; without it the player uses
@@ -196,7 +197,7 @@ slopball_process :: proc(self: ^Slopball, delta: f64) {
     // Network overlay: round-trip time, the link's jitter and loss, malformed
     // message drops, and bytes by message kind. `sim` stays false because this
     // game has no simulation lane.
-    kui.netgraph_refresh(&self.netgraph, kboot.boot_net_stats(&self.boot))
+    khud.netgraph_refresh(&self.netgraph, kboot.boot_net_stats(&self.boot))
 
     // The game's session event handlers are the @(gd_hook) procedures below,
     // matched by name. The generated slopball_events dispatches each event and
@@ -247,7 +248,7 @@ slopball_player_left_then :: proc(self: ^Slopball, id: knet.Player_Id) {
 
 @(gd_hook)
 slopball_host_left :: proc(self: ^Slopball) {
-    kui.lobby_set_status(&self.boot.ui, "The host left — this match is over")
+    gui.lobby_set_status(&self.boot.ui, "The host left — this match is over")
     gd.print("SB_HOST_LEFT")
 }
 
@@ -286,7 +287,7 @@ slopball_entity_spawned :: proc(self: ^Slopball, id: knet.Net_Id, type: ksess.En
         set_ball_owner(self, ksess.session_owner_of(&self.ses, id))
 
         if self.ball.score.l != 0 || self.ball.score.r != 0 {
-            kui.lobby_set_status(&self.boot.ui, fmt.tprintf("%d — %d", self.ball.score.l, self.ball.score.r))
+            gui.lobby_set_status(&self.boot.ui, fmt.tprintf("%d — %d", self.ball.score.l, self.ball.score.r))
         }
     }
 
@@ -355,13 +356,13 @@ set_ball_owner :: proc(self: ^Slopball, owner: knet.Player_Id) {
 @(gd_hook)
 ball_score_edge :: proc(g: ^Slopball, self: ^Ball, old, new: Score) {
     if new.l != old.l || new.r != old.r {
-        kui.lobby_set_status(&g.boot.ui, fmt.tprintf("%d — %d", new.l, new.r))
+        gui.lobby_set_status(&g.boot.ui, fmt.tprintf("%d — %d", new.l, new.r))
         gd.print(fmt.tprintf("SB_SCORE l=%d r=%d", new.l, new.r))
     }
 
     if new.won != 0 && old.won == 0 {
         side := new.won == 1 ? "LEFT" : "RIGHT"
-        kui.lobby_set_status(&g.boot.ui, fmt.tprintf("%s takes the match %d—%d", side, new.l, new.r))
+        gui.lobby_set_status(&g.boot.ui, fmt.tprintf("%s takes the match %d—%d", side, new.l, new.r))
         gd.print(fmt.tprintf("SB_MATCH winner=%d", new.won))
 
         if !g.done {

@@ -1,0 +1,22 @@
+[gd_scene format=3]
+
+[node name="Scoreboard" type="PanelContainer"]
+visible = false
+offset_left = 160.0
+offset_top = 95.0
+offset_right = 480.0
+offset_bottom = 255.0
+
+[node name="Column" type="VBoxContainer" parent="."]
+
+[node name="Score" type="Label" parent="Column"]
+text = "LEFT 0 — 0 RIGHT"
+horizontal_alignment = 1
+
+[node name="Grid" type="GridContainer" parent="Column"]
+columns = 3
+theme_override_constants/h_separation = 12
+
+[node name="Bindings" type="OdinUIBindings" parent="."]
+widget = 2
+grid = NodePath("../Column/Grid")

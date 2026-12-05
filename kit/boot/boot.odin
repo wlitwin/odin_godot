@@ -49,9 +49,10 @@ import netgd "godot:kit/netgd"
 import ksave "godot:kit/save"
 import ksess "godot:kit/session"
 import ksim "godot:kit/sim"
-import kui "godot:kit/ui"
+import khud "godot:kit/hud"
+import "godot:launch"
+import gui "godot:ui"
 import "core:fmt"
-import "core:strconv"
 import "core:strings"
 
 // The generated facade exposes the complete-stack profiles through kboot so a
@@ -182,17 +183,16 @@ Options :: struct {
     port:        int, // the port hosting and joining use when `port` is unset (0 = DEFAULT_PORT)
     address:     string, // the host a join dials when `address` is unset ("" = DEFAULT_ADDRESS)
     relay:       string, // the join-code relay URL when `relay` is unset ("" = no join codes)
-    role:        Launch_Role, // the role boot_role answers, and the generated attach starts, when `role` is unset (.None = the lobby)
+    role:        launch.Role, // the role boot_role answers, and the generated attach starts, when `role` is unset (.Lobby = the lobby)
     latency_env: string, // env var for the shim's latency ("" = <ENV>_LATENCY; with no env either, the shim is off)
     min_players: int, // host's Start button appears at this count (default 2)
     spatial:     bool, // 3D game: stage/world become Node3D containers (default Node2D)
     keep_vsync:  bool, // opt OUT of the desktop playtest unthrottle (see unthrottle_desktop)
     max_fps:     int, // the unthrottle's cap (0 = 120): a laptop game that wants 60 says so
     // here instead of re-capping by hand right after boot_attach
-    // FULL REPLACEMENT (nil = the kit's stock build): a game that wants its
-    // own look authors a scene in the editor and the kit ADOPTS it — resolves
-    // the checked references on its OdinKitUIBindings child. The
-    // contracts live on each widget's *_adopt in kit/ui: the lobby wants
+    // Authored widget scenes (nil = the stock build): Boot adopts each one,
+    // resolving the checked references on its OdinUIBindings child. The
+    // contracts live on each widget's *_adopt in godot:ui: the lobby wants
     // Title/Status/Players/Host/Join/Start; chat wants Lines/Input; the
     // scoreboard wants Grid. Anything else in a scene is the game's own.
     lobby_scene: gd.Packed_Scene,
@@ -306,15 +306,15 @@ retire_nodes :: proc(nodes: ..gd.Node) {
 
 Boot :: struct {
     // every piece public: the game repositions/restyles/reads them freely
-    ui:               kui.Lobby,
-    chat:             kui.Chat,
-    score:            kui.Score,
+    ui:               gui.Lobby,
+    chat:             gui.Chat,
+    score:            gui.Score,
     legend:           gd.Label, // nil when Options.legend was ""
     wire:             netgd.Session_Wire,
     stage:            gd.Node, // scenery container (draws behind world)
     world:            gd.Node, // entity container
     fx_layer:         gd.Node, // CanvasLayer BETWEEN the field and the widgets — screen fades,
-    // vignettes, full-rect flashes (kui.overlay_attach); games used to
+    // vignettes, full-rect flashes (gui.overlay_attach); games used to
     // node_move_child their overlays under the chat at index 0/1
     ui_signals:       [4]UI_Connection,
     ui_layer:         gd.Node, // CanvasLayer all the widgets live on — ABOVE the field
@@ -332,7 +332,7 @@ Boot :: struct {
     default_port:     int,
     default_address:  string,
     default_relay:    string,
-    default_role:     Launch_Role,
+    default_role:     launch.Role,
     lobby_follows:    bool,
     lobby_phase:      Boot_Phase, // the phase the lobby rule last acted on
     code_announced:   string, // the join code last posted to chat (boot-owned clone)
@@ -342,8 +342,6 @@ Boot :: struct {
     // games used to keep by hand.
     ent_kinds:        []Entity_Kind,
     album:            ^kxfer.Album, // boot_album: pumped per net tick, welcomed per join — nil = no album
-    talk_sent:        bool, // chat_submit's anti-re-grab latch: pass &b.talk_sent to boot_chat/chat_submit,
-    // boot_keys_frame consumes it (the submitting ENTER must not reopen the chat)
     // The WEBRTC door's surfaced state (boot_web_pulse): the assigned room
     // code (a boot-owned clone; "" until the relay replies) and the last
     // handshake state worded, so edges word once.
@@ -455,15 +453,15 @@ boot_lane :: proc(b: ^Boot, lane: ^ksim.Lane) {
 // fine either side — this wires UI + comms + transport, nothing session-run.
 @(require_results)
 boot_attach :: proc(b: ^Boot, node: gd.Node, ses: ^ksess.Session, comms: ^kcomms.Comms, opts: Options) -> bool {
-    prepared, report := kui.prepare_scenes(opts.lobby_scene, opts.chat_scene, opts.score_scene)
-    defer kui.prepared_destroy(&prepared)
+    prepared, report := gui.prepare_scenes(opts.lobby_scene, opts.chat_scene, opts.score_scene)
+    defer gui.prepared_destroy(&prepared)
 
     if report.count > 0 {
         // Ready must return on failure. Also stop later process/physics/input
         // callbacks from reaching an unpublished stack. Fix the scene and Play
         // again; failed startup does not install an in-process retry owner.
         gd.node_set_process_mode(node, .Process_Mode_Disabled)
-        kui.report_binding_error(&report)
+        gui.report_binding_error(&report)
         gd.print("Kit UI setup failed: fix the scene bindings and run again.")
         return false
     }
@@ -498,7 +496,7 @@ boot_attach :: proc(b: ^Boot, node: gd.Node, ses: ^ksess.Session, comms: ^kcomms
     b.ui_layer = layer
 
     attached: bool
-    b.ui, b.chat, b.score, attached = kui.attach_scenes(&prepared, b.ui_layer, opts.title)
+    b.ui, b.chat, b.score, attached = gui.attach_scenes(&prepared, b.ui_layer, opts.title)
 
     if !attached {
         boot_detach(b)
@@ -506,7 +504,7 @@ boot_attach :: proc(b: ^Boot, node: gd.Node, ses: ^ksess.Session, comms: ^kcomms
     }
 
     if opts.status != "" {
-        kui.lobby_set_status(&b.ui, opts.status)
+        gui.lobby_set_status(&b.ui, opts.status)
     }
 
     boot_connect_ui(b, 0, b.ui.host_btn, node, opts.methods.host)
@@ -517,7 +515,7 @@ boot_attach :: proc(b: ^Boot, node: gd.Node, ses: ^ksess.Session, comms: ^kcomms
 
     kcomms.comms_init(comms, ses)
 
-    kui.chat_show(&b.chat, false)
+    gui.chat_show(&b.chat, false)
 
     boot_connect_ui(b, 3, b.chat.input, node, opts.methods.chat)
 
@@ -598,7 +596,7 @@ boot_attach :: proc(b: ^Boot, node: gd.Node, ses: ^ksess.Session, comms: ^kcomms
 // what X inits; node trees belong to the scene. boot CREATED the container
 // nodes (ui_layer / stage / world), so boot_detach queue-frees THOSE — and the
 // widgets, the legend, and the world's entities parented under them ride the
-// subtree down with one free each. The kui *_destroy calls free only their
+// subtree down with one free each. The ui *_destroy calls free only their
 // Odin-side tracking arrays (the nodes are the container's, i.e. boot's);
 // wire_detach frees the wire's own containers. Nothing is freed twice: no layer
 // frees a node another layer created (queue-freeing world AND an entity node
@@ -609,9 +607,9 @@ boot_detach :: proc(b: ^Boot) {
     // Widgets: drop the Odin tracking arrays. The NODES ride ui_layer, freed
     // with its subtree below — these calls never touch the tree (their own
     // contract, stated on each *_destroy).
-    kui.lobby_destroy(&b.ui)
-    kui.chat_destroy(&b.chat)
-    kui.score_destroy(&b.score)
+    gui.lobby_destroy(&b.ui)
+    gui.chat_destroy(&b.chat)
+    gui.score_destroy(&b.score)
     // The transport binding's owned containers (gauge windows, shim queues) and
     // a live web relay session, if one is up.
     netgd.wire_detach(&b.wire)
@@ -820,15 +818,15 @@ boot_pump :: proc(b: ^Boot, delta: f64, now: f64) -> (events: []ksess.Event, mar
 @(private) // forward.odin's table paints through this on both roster edges
 roster_changed :: proc(b: ^Boot) {
     roster := session_roster_view(b.ses, b.min_players)
-    kui.lobby_refresh(&b.ui, roster)
-    kui.score_refresh(&b.score, roster)
+    gui.lobby_refresh(&b.ui, roster)
+    gui.score_refresh(&b.score, roster)
 
     if b.ses.is_host {
         // players_only: a dedicated server's own seat is not one of the
         // "%d players ready" (nor does it help reach min_players).
         n := ksess.session_count(b.ses, connected_only = true, players_only = true)
-        kui.lobby_set_status(&b.ui, fmt.tprintf("%d players ready", n))
-        kui.lobby_show_menu(&b.ui, false, roster.can_start)
+        gui.lobby_set_status(&b.ui, fmt.tprintf("%d players ready", n))
+        gui.lobby_show_menu(&b.ui, false, roster.can_start)
     }
 }
 
@@ -842,40 +840,20 @@ roster_changed :: proc(b: ^Boot) {
 // the defaults.
 
 // boot_setting reads the launch setting `name` (lowercase: "port", "latency")
-// through the boot's prefix: <ENV>_<NAME>, then `--<name>`, then `?<name>=`
-// on web. `env_key` replaces the derived environment variable name. "" when
-// unset, and always "" for a boot with neither Options.env nor `env_key`.
-// Temp-allocated.
+// through the boot's prefix with launch.setting: <ENV>_<NAME>, then
+// `--<name>`, then `?<name>=` on web. `env_key` replaces the derived
+// environment variable name. "" when unset, and always "" for a boot with
+// neither Options.env nor `env_key`. Temp-allocated.
 @(private)
 boot_setting :: proc(b: ^Boot, name: string, env_key := "") -> string {
-    return launch_setting(b.env, name, env_key)
+    return launch.setting(b.env, name, "", env_key)
 }
 
-// boot_setting's lookup for a prefix rather than a Boot, so a setting can be
-// read before boot_attach (launch_role). Temp-allocated.
-@(private)
-launch_setting :: proc(env: string, name: string, env_key := "") -> string {
-    key := env_key
-
-    if key == "" {
-        if env == "" {
-            return ""
-        }
-
-        key = fmt.tprintf("%s_%s", env, strings.to_upper(name, context.temp_allocator))
-    }
-
-    return gd.launch_param(key, name)
-}
-
-// boot_setting parsed as an int, `def` when unset or unparsable.
+// boot_setting parsed as an int (launch.setting_int): `def` when unset, and
+// `def` with a warning when it is not an integer.
 @(private)
 boot_setting_int :: proc(b: ^Boot, name: string, def: int, env_key := "") -> int {
-    if v, ok := strconv.parse_int(boot_setting(b, name, env_key)); ok {
-        return v
-    }
-
-    return def
+    return launch.setting_int(b.env, name, def, env_key)
 }
 
 // The identity trio. boot_port and boot_name answer the `port` and `name`
@@ -961,9 +939,9 @@ boot_open_host :: proc(
     // dead run's world would still read as "on this screen".
     b.world_seen = false
     b.world_pending = false
-    kui.lobby_show_menu(&b.ui, false, false)
+    gui.lobby_show_menu(&b.ui, false, false)
     boot_lobby_refresh(b)
-    kui.chat_show(&b.chat, true)
+    gui.chat_show(&b.chat, true)
     return true
 }
 
@@ -996,9 +974,9 @@ boot_open_join :: proc(
     // No phase to write: session_client_start armed the join clock, which IS
     // .Connecting — and disarms itself into .Menu on a refusal, a denial, or a
     // kick. See boot_phase.
-    kui.lobby_show_menu(&b.ui, false, false)
-    kui.lobby_set_status(&b.ui, status)
-    kui.chat_show(&b.chat, true)
+    gui.lobby_show_menu(&b.ui, false, false)
+    gui.lobby_set_status(&b.ui, status)
+    gui.chat_show(&b.chat, true)
     return true
 }
 
@@ -1006,11 +984,11 @@ boot_open_join :: proc(
 // hidden, status set, chat shown. false = port taken (status already says so).
 boot_host :: proc(b: ^Boot, port: int, name: string, max_peers := 32, token: u64 = 0) -> bool {
     if !boot_open_host(b, &netgd.ENET, {port = port, max_peers = max_peers}, name, token) {
-        kui.lobby_set_status(&b.ui, "Could not host (port taken?)")
+        gui.lobby_set_status(&b.ui, "Could not host (port taken?)")
         return false
     }
 
-    kui.lobby_set_status(&b.ui, fmt.tprintf("Hosting on :%d — waiting for friends", port))
+    gui.lobby_set_status(&b.ui, fmt.tprintf("Hosting on :%d — waiting for friends", port))
     return true
 }
 
@@ -1026,11 +1004,11 @@ boot_serve :: proc(b: ^Boot, port: int, name: string, max_peers := 32, token: u6
     // token 0 → boot_token inside the door: a stable server identity, so a
     // restart is a resume.
     if !boot_open_host(b, &netgd.ENET, {port = port, max_peers = max_peers}, name, token, dedicated = true) {
-        kui.lobby_set_status(&b.ui, "Could not host (port taken?)")
+        gui.lobby_set_status(&b.ui, "Could not host (port taken?)")
         return false
     }
 
-    kui.lobby_set_status(&b.ui, fmt.tprintf("Serving on :%d", port))
+    gui.lobby_set_status(&b.ui, fmt.tprintf("Serving on :%d", port))
     return true
 }
 
@@ -1053,11 +1031,11 @@ boot_album :: proc(b: ^Boot, a: ^kxfer.Album) {
 // migrate to). token 0 → boot_token, like the other doors.
 boot_single :: proc(b: ^Boot, name: string, token: u64 = 0) -> bool {
     if !boot_open_host(b, &netgd.OFFLINE, {}, name, token) {
-        kui.lobby_set_status(&b.ui, "Could not start solo (no multiplayer node?)")
+        gui.lobby_set_status(&b.ui, "Could not start solo (no multiplayer node?)")
         return false
     }
 
-    kui.lobby_set_status(&b.ui, "Solo — the same game, alone")
+    gui.lobby_set_status(&b.ui, "Solo — the same game, alone")
     return true
 }
 
@@ -1078,7 +1056,7 @@ boot_kick :: proc(b: ^Boot, player: knet.Player_Id, ban := false) -> bool {
 // The Join button. An unreachable host resolves later as Ev_Join_Failed.
 boot_join :: proc(b: ^Boot, addr: string, port: int, token: u64, name: string, status := "Joining...") -> bool {
     if !boot_open_join(b, &netgd.ENET, {addr = addr, port = port}, name, token, status = status) {
-        kui.lobby_set_status(&b.ui, "Could not start joining")
+        gui.lobby_set_status(&b.ui, "Could not start joining")
         return false
     }
 
@@ -1094,7 +1072,7 @@ boot_join :: proc(b: ^Boot, addr: string, port: int, token: u64, name: string, s
 // resumed run.
 boot_spectate :: proc(b: ^Boot, addr: string, port: int, token: u64, name: string, status := "Watching...") -> bool {
     if !boot_open_join(b, &netgd.ENET, {addr = addr, port = port}, name, token, spectate = true, status = status) {
-        kui.lobby_set_status(&b.ui, "Could not start joining")
+        gui.lobby_set_status(&b.ui, "Could not start joining")
         return false
     }
 
@@ -1108,11 +1086,11 @@ boot_spectate :: proc(b: ^Boot, addr: string, port: int, token: u64, name: strin
 // valid code, else assigns). false = the relay socket refused.
 boot_host_web :: proc(b: ^Boot, url: string, name: string, token: u64 = 0, room := "") -> bool {
     if !boot_open_host(b, &netgd.WEBRTC, {addr = url, room = room}, name, token) {
-        kui.lobby_set_status(&b.ui, "Could not reach the relay")
+        gui.lobby_set_status(&b.ui, "Could not reach the relay")
         return false
     }
 
-    kui.lobby_set_status(&b.ui, "Opening a room…")
+    gui.lobby_set_status(&b.ui, "Opening a room…")
     return true
 }
 
@@ -1122,7 +1100,7 @@ boot_join_web :: proc(b: ^Boot, url: string, room: string, token: u64, name: str
     status := fmt.tprintf("Joining room %s…", room)
 
     if !boot_open_join(b, &netgd.WEBRTC, {addr = url, room = room}, name, token, status = status) {
-        kui.lobby_set_status(&b.ui, "Could not reach the relay")
+        gui.lobby_set_status(&b.ui, "Could not reach the relay")
         return false
     }
 
@@ -1153,11 +1131,11 @@ boot_host_coded :: proc(
     b.rdv_seen = .Idle
 
     if !netgd.code_host_open(&b.rdv, url, port, room) {
-        kui.lobby_set_status(&b.ui, "Hosting — but the relay is unreachable (no code)")
+        gui.lobby_set_status(&b.ui, "Hosting — but the relay is unreachable (no code)")
         return true
     }
 
-    kui.lobby_set_status(&b.ui, fmt.tprintf("Hosting on :%d — minting a join code…", port))
+    gui.lobby_set_status(&b.ui, fmt.tprintf("Hosting on :%d — minting a join code…", port))
     return true
 }
 
@@ -1170,7 +1148,7 @@ boot_host_coded :: proc(
 // relay socket refused outright.
 boot_join_code :: proc(b: ^Boot, url: string, code: string, token: u64, name: string) -> bool {
     if !netgd.code_join_open(&b.rdv, url, code) {
-        kui.lobby_set_status(&b.ui, "Could not reach the relay")
+        gui.lobby_set_status(&b.ui, "Could not reach the relay")
         return false
     }
 
@@ -1184,9 +1162,9 @@ boot_join_code :: proc(b: ^Boot, url: string, code: string, token: u64, name: st
     b.rdv_name = strings.clone(name)
     // A live joiner-side rendezvous IS .Connecting (boot_phase reads it): the
     // phonebook first, then the join proper, and code_close ends both.
-    kui.lobby_show_menu(&b.ui, false, false)
-    kui.lobby_set_status(&b.ui, fmt.tprintf("Looking up %s…", code))
-    kui.chat_show(&b.chat, true)
+    gui.lobby_show_menu(&b.ui, false, false)
+    gui.lobby_set_status(&b.ui, fmt.tprintf("Looking up %s…", code))
+    gui.chat_show(&b.chat, true)
     return true
 }
 
@@ -1245,7 +1223,7 @@ boot_web_pulse :: proc(b: ^Boot) {
                     kcomms.comms_system(b.comms, fmt.tprintf("new room %s — share it to call the crew back", code))
                 }
             } else {
-                kui.lobby_set_status(&b.ui, fmt.tprintf("ROOM CODE  %s  — share it with the crew", code))
+                gui.lobby_set_status(&b.ui, fmt.tprintf("ROOM CODE  %s  — share it with the crew", code))
             }
         }
     }
@@ -1261,7 +1239,7 @@ boot_web_pulse :: proc(b: ^Boot) {
 
     #partial switch st {
     case .Handshaking:
-        kui.lobby_set_status(&b.ui, "handshaking…")
+        gui.lobby_set_status(&b.ui, "handshaking…")
     case .Failed:
         r := gd.webrtc_error_reason(node)
         why := "the signaling socket dropped"
@@ -1301,7 +1279,7 @@ boot_code_pulse :: proc(b: ^Boot) {
     #partial switch st {
     case .Ready:
         if b.rdv.is_host {
-            kui.lobby_set_status(&b.ui, fmt.tprintf("Join code %s — waiting for friends", netgd.code_room(&b.rdv)))
+            gui.lobby_set_status(&b.ui, fmt.tprintf("Join code %s — waiting for friends", netgd.code_room(&b.rdv)))
         } else {
             // The phonebook answered: a normal ENet join from here on.
             ip, port := netgd.code_endpoint(&b.rdv)
@@ -1318,7 +1296,7 @@ boot_code_pulse :: proc(b: ^Boot) {
     case .Failed:
         if b.rdv.is_host {
             // The host stands regardless — friends can still join by address.
-            kui.lobby_set_status(&b.ui, "Hosting — but the relay dropped (no code)")
+            gui.lobby_set_status(&b.ui, "Hosting — but the relay dropped (no code)")
         } else {
             why := "the relay dropped before answering"
 
@@ -1329,8 +1307,8 @@ boot_code_pulse :: proc(b: ^Boot) {
                 why = "that room is full"
             }
 
-            kui.lobby_set_status(&b.ui, fmt.tprintf("Join code failed — %s", why))
-            kui.lobby_show_menu(&b.ui, true, false) // back to the doors
+            gui.lobby_set_status(&b.ui, fmt.tprintf("Join code failed — %s", why))
+            gui.lobby_show_menu(&b.ui, true, false) // back to the doors
             // (no phase write: code_close below ends the rendezvous, and with
             // no session started that IS .Menu — see boot_phase.)
         }
@@ -1346,10 +1324,10 @@ boot_code_pulse :: proc(b: ^Boot) {
 // The traffic string is temp-allocated (netgd.wire_traffic's default), so it
 // only lives to the end of the frame — refresh the graph the same frame you
 // call this (every caller does).
-boot_net_stats :: proc(b: ^Boot) -> kui.Net_Stats {
+boot_net_stats :: proc(b: ^Boot) -> khud.Net_Stats {
     rates := netgd.wire_rates(&b.wire)
     ingress := ksess.session_authority_ingress_stats(b.ses)
-    ng := kui.Net_Stats {
+    ng := khud.Net_Stats {
         rtt_ms          = session_ping_ms(b.ses),
         drops           = ksess.session_malformed(b.ses) + ingress.by_reason[int(knet.Action_Reject_Reason.Malformed)],
         packets_in      = rates.packets_in,
@@ -1400,46 +1378,24 @@ boot_net_stats :: proc(b: ^Boot) -> kui.Net_Stats {
 }
 
 // Chat's text_submitted, one call: say the line, then reset the box and hand
-// the keyboard back (see kui.chat_sent for the trap it fixes).
-boot_chat :: proc(b: ^Boot, text: gd.String, sent: ^bool = nil) {
-    kcomms.comms_say(b.comms, kui.chat_submit(&b.chat, text, sent != nil ? sent : &b.talk_sent))
+// the keyboard back (gui.chat_submit).
+boot_chat :: proc(b: ^Boot, text: gd.String) {
+    kcomms.comms_say(b.comms, gui.chat_submit(&b.chat, text))
 }
 
-// THE FLOW KEYS, once per frame — the trio every game re-rolled in its
-// proven order (and each re-earned a trap of it): the HELD scoreboard
-// (refresh-then-show; the kit built the board all along and no game code
-// ever showed it), ENTER-to-talk with the anti-re-grab latch (the submitting
-// ENTER is still "just pressed" when this check runs — un-latched, every
-// send reopened the chat and you could never leave; games shipped 150 ms
-// timers for it), and ESC handing the keyboard back from a chat you thought
-// better of. Returns whether the keyboard was IN CHAT at frame start — gate
-// your own hotkeys (movement, abilities, the menu's other ESC meaning) on
-// it: `typing := kboot.boot_keys_frame(&b, "sy_talk", "sy_board", "sy_menu")`.
-// "" skips a binding (a game with no scoreboard passes no board action).
+// The chat and scoreboard keys, once per frame (gui.chat_keys and
+// gui.score_keys): the scoreboard shows, freshly painted, while `board_action`
+// is held; `talk_action` puts the keyboard in the chat box outside the menu,
+// unless the Enter that sent a line is still down; `esc_action` gives the
+// keyboard back. Returns whether the keyboard was in the chat box at frame
+// start: gate the game's own keys (movement, abilities, a menu's Escape) on
+// it, as in `typing := kboot.boot_keys_frame(&b, "sy_talk", "sy_board", "sy_menu")`.
+// "" skips a key (a game with no scoreboard passes no board action).
 boot_keys_frame :: proc(b: ^Boot, talk_action := "", board_action := "", esc_action := "") -> (typing: bool) {
-    typing = kui.chat_typing(&b.chat)
+    typing = gui.chat_keys(&b.chat, talk_action, esc_action, boot_phase(b) != .Menu)
 
-    if board_action != "" {
-        if gd.is_action_just_pressed(board_action) && !typing {
-            boot_score_refresh(b)
-            kui.score_show(&b.score, true)
-        }
-
-        if gd.is_action_just_released(board_action) {
-            kui.score_show(&b.score, false)
-        }
-    }
-
-    if esc_action != "" && typing && gd.is_action_just_pressed(esc_action) {
-        gd.control_release_focus(cast(gd.Control)b.chat.input)
-    }
-
-    if talk_action != "" {
-        if gd.is_action_just_pressed(talk_action) && !typing && !b.talk_sent {
-            gd.control_grab_focus(cast(gd.Control)b.chat.input, false)
-        }
-
-        b.talk_sent = false // the submit frame's hold expires with the frame
+    if gui.score_keys(&b.score, board_action, !typing) {
+        boot_score_refresh(b)
     }
 
     return

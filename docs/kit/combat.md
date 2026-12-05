@@ -91,7 +91,7 @@ spelunker_heal :: proc(self: ^Spelunker) -> bool {
 
 Check `ability_ready` before issuing the command, as `input.odin` does.
 A locally refused prediction is still sent, so repeated input while an ability
-is unavailable would send requests the host must reject. [kit/ui](ui.md)'s
+is unavailable would send requests the host must reject. [kit/hud](hud.md)'s
 ability bar renders the same `cds` and definitions.
 
 ## Blocks or low-level helpers
@@ -108,7 +108,7 @@ for its readiness check. Blocks and raw fields therefore use the same rules
 for readiness and death. Both use `kcombat.Ability_Def`. The game's definition
 table retains names and costs because a replicated blob cannot contain a
 string and a wire command cannot carry a resource pointer. That table also
-feeds [kit/ui](ui.md)'s ability bar for either blocks or slot arrays.
+feeds [kit/hud](hud.md)'s ability bar for either blocks or slot arrays.
 
 Use the low-level helpers for cases that need different storage or checks:
 

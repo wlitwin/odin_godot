@@ -74,7 +74,7 @@ renderer/rendering_method="gl_compatibility"
 [editor_plugins]
 enabled=PackedStringArray("res://addons/replay_authoring/plugin.cfg", "res://addons/acceptance/plugin.cfg")
 ''')
-shutil.copy2(ROOT / 'tests/kit_ui_bindings/odin_godot.gdextension', project / 'odin_godot.gdextension')
+shutil.copy2(ROOT / 'tests/ui_bindings/odin_godot.gdextension', project / 'odin_godot.gdextension')
 addon = project / 'addons/acceptance'
 addon.mkdir(parents=True)
 shutil.copy2(Path(__file__).with_name('generic_editor.gd'), addon / 'plugin.gd')

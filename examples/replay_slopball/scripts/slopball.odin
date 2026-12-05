@@ -5,6 +5,7 @@ package replay_slopball
 import "core:fmt"
 import "core:strings"
 import gd "godot:godot"
+import "godot:launch"
 import r "godot:replay"
 import p "godot:replay/play"
 import own "godot:replay/owned"
@@ -27,12 +28,16 @@ Shell :: shellgd.Shell(game.World, game.Control, game.Action, game.Event, game.S
 // The lobby around the session: RSL_* launch settings, the player profile,
 // invite parties and browser saves (see replay/godot/shell).
 SHELL :: shellgd.Config {
-    env     = "RSL",
-    name    = "slopball",
-    content = game.CONTENT,
-    port    = 49570,
-    player  = "Kicker",
-    slot    = "pitch",
+    env            = "RSL",
+    name           = "slopball",
+    title          = "S L O P B A L L",
+    content        = game.CONTENT,
+    port           = 49570,
+    player         = "Kicker",
+    slot           = "pitch",
+    chat_key       = "rsl_chat",
+    score_key      = "rsl_scores",
+    observer_names = true,
 }
 
 ReplaySlopball :: struct {
@@ -40,6 +45,7 @@ ReplaySlopball :: struct {
     lobby_scene:                                        gd.Packed_Scene `gd:"export"`,
     chat_scene:                                         gd.Packed_Scene `gd:"export"`,
     score_scene:                                        gd.Packed_Scene `gd:"export"`,
+    settings:                                           rgd.Settings `gd:"prefix=session"`,
     ui:                                                 Slopball_UI,
     comms:                                              co.Comms,
     diagnostics:                                        dg.Diagnostics,
@@ -109,7 +115,7 @@ replay_slopball_ready :: proc(self: ^ReplaySlopball) {
     }
 
     if !self.bot_selected {
-        self.bot = strings.clone(shellgd.setting(SHELL, "bot"))
+        self.bot = strings.clone(launch.setting(SHELL.env, "bot"))
     }
 
     self.views_ready = true
@@ -117,12 +123,8 @@ replay_slopball_ready :: proc(self: ^ReplaySlopball) {
     dg.init(&self.diagnostics)
     reset_bodies(self)
 
-    if !ui_ready(self) {
-        return
-    }
-
     // A coordinated test room hosts on its own unless RSL_ROLE says otherwise.
-    role := shellgd.setting_int(SHELL, "coord_port", 0) != 0 ? "host" : ""
+    role := launch.setting_int(SHELL.env, "coord_port", 0) != 0 ? launch.Role.Host : .Lobby
 
     if !shellgd.open(
         &self.shell,
@@ -130,31 +132,35 @@ replay_slopball_ready :: proc(self: ^ReplaySlopball) {
         game.model(),
         self.owner,
         self.status,
+        {self.lobby_scene, self.chat_scene, self.score_scene},
         persist = self.bot == "",
         role = role,
+        settings = &self.settings,
     ) {
         return
     }
+
+    ui_ready(self)
 
     ui_frame(self)
     gd.print("REPLAY_SLOPBALL_UI_READY")
 }
 
-connect_pitch :: proc(self: ^ReplaySlopball, launch: shellgd.Launch) {
-    if self.ready || !self.views_ready || !shellgd.launch_allowed(&self.shell, launch) {
+connect_pitch :: proc(self: ^ReplaySlopball, run: shellgd.Launch) {
+    if self.ready || !self.views_ready || !shellgd.launch_allowed(&self.shell, run) {
         return
     }
 
     options := rgd.SESSION_OPTIONS
-    options.role = launch.role
-    port := int(gd.range_get_value(self.ui.port))
+    options.role = run.role
+    port := int(gd.range_get_value(self.shell.ui.port))
 
     if port < 1 || port > 65535 {
         ui_notice(self, "Use a port from 1 to 65535.")
         return
     }
 
-    value := gd.line_edit_get_text(self.ui.name)
+    value := gd.line_edit_get_text(self.shell.ui.name)
     name, valid := lb.name(gd.gd_string_to_odin(value))
     gd.free_string(value)
 
@@ -170,7 +176,7 @@ connect_pitch :: proc(self: ^ReplaySlopball, launch: shellgd.Launch) {
     }
 
     self.display_name = name
-    address := gd.line_edit_get_text(self.ui.address)
+    address := gd.line_edit_get_text(self.shell.ui.address)
     defer gd.free_string(address)
     host := strings.trim_space(gd.gd_string_to_odin(address))
 
@@ -182,13 +188,13 @@ connect_pitch :: proc(self: ^ReplaySlopball, launch: shellgd.Launch) {
     options.address = host
     options.port = u16(port)
     options.token = token
-    options.latency_ms = u32(shellgd.setting_int(SHELL, "latency", 0))
-    options.jitter_ms = u32(shellgd.setting_int(SHELL, "jitter", 0))
-    options.loss_permyriad = u32(shellgd.setting_int(SHELL, "loss", 0))
-    options.duplicate_permyriad = u32(shellgd.setting_int(SHELL, "duplicate", 0))
+    options.latency_ms = u32(launch.setting_int(SHELL.env, "latency", 0))
+    options.jitter_ms = u32(launch.setting_int(SHELL.env, "jitter", 0))
+    options.loss_permyriad = u32(launch.setting_int(SHELL.env, "loss", 0))
+    options.duplicate_permyriad = u32(launch.setting_int(SHELL.env, "duplicate", 0))
     options.network.content, options.network.hz, options.network.lead = game.CONTENT, 60, 4
     options.network.snapshot_every, options.network.watch_delay = 1, 3
-    options.discover_epoch = shellgd.setting_int(SHELL, "coord_port", 0) == 0
+    options.discover_epoch = launch.setting_int(SHELL.env, "coord_port", 0) == 0
 
     if !rgd.session_comms_enable(&options) || !debuggd.session_diagnostics_enable(&options) {
         ui_notice(self, "Could not configure social channels.")
@@ -196,38 +202,38 @@ connect_pitch :: proc(self: ^ReplaySlopball, launch: shellgd.Launch) {
     }
 
     minimum := u8(
-        clamp(shellgd.setting_int(SHELL, "players", launch.manual || options.role == .Solo ? 1 : 2), 1, game.SEATS),
+        clamp(launch.setting_int(SHELL.env, "players", run.manual || options.role == .Solo ? 1 : 2), 1, game.SEATS),
     )
-    goals := u8(clamp(shellgd.setting_int(SHELL, "goals", 3), 1, 255))
+    goals := u8(clamp(launch.setting_int(SHELL.env, "goals", 3), 1, 255))
     gd.engine_set_physics_ticks_per_second(gd.singleton_engine(), 60)
     err :=
-        launch.resume ? resume_pitch(self, options) : open_session(self, game.initial(options.role == .Server, minimum, goals, launch.manual), options, launch.party)
+        run.resume ? resume_pitch(self, options) : open_session(self, game.initial(options.role == .Server, minimum, goals, run.manual), options, run.party)
 
     if err != .None {
-        if !launch.resume {
+        if !run.resume {
             ui_notice(self, fmt.tprintf("Connection failed: %v", err))
         }
 
         return
     }
 
-    self.test = shellgd.setting_int(SHELL, "test", 0) == 1
-    self.probe_tick = u64(max(shellgd.setting_int(SHELL, "probe_tick", 600), 1))
+    self.test = launch.setting_int(SHELL.env, "test", 0) == 1
+    self.probe_tick = u64(max(launch.setting_int(SHELL.env, "probe_tick", 600), 1))
     self.started_ms, self.ready = gd.time_get_ticks_msec(gd.singleton_time()), true
-    gd.control_release_focus(self.ui.name)
-    gd.control_release_focus(self.ui.address)
-    gd.control_release_focus(gd.spin_box_get_line_edit(self.ui.port))
-    ui_notice(self, launch.resume ? "Saved pitch restored." : "Pitch open — start when everyone is ready.")
+    gd.control_release_focus(self.shell.ui.name)
+    gd.control_release_focus(self.shell.ui.address)
+    gd.control_release_focus(gd.spin_box_get_line_edit(self.shell.ui.port))
+    ui_notice(self, run.resume ? "Saved pitch restored." : "Pitch open — start when everyone is ready.")
     gd.print("REPLAY_SLOPBALL_READY")
 }
 
 replay_slopball_process :: proc(self: ^ReplaySlopball, dt: f64) {
-    if self.ui.lobby.root == nil {
+    if !self.shell.opened {
         return
     }
 
-    if launch, ok := shellgd.frame(&self.shell, self.session, self.ready); ok {
-        connect_pitch(self, launch)
+    if run, ok := shellgd.frame(&self.shell, self.session, self.ready); ok {
+        connect_pitch(self, run)
     }
 
     self.keyboard_captured = ui_input(self)
@@ -536,7 +542,7 @@ replay_slopball_physics_process :: proc(self: ^ReplaySlopball, dt: f64) {
     playing := self.world.won == 0 && self.world.tick >= self.world.kickoff_until
 
     if playing && distance <= game.DRIBBLE_R * game.DRIBBLE_R && p.length_sq2(direction) > 0 {
-        if shellgd.setting_int(SHELL, "preview", 1) == 1 && scenegd.body2_preview(ball, self.world.ball) {
+        if launch.setting_int(SHELL.env, "preview", 1) == 1 && scenegd.body2_preview(ball, self.world.ball) {
             self.previews += 1
         }
 
@@ -603,6 +609,5 @@ replay_slopball_exit_tree :: proc(self: ^ReplaySlopball) {
     shellgd.close(&self.shell)
     co.destroy(&self.comms)
     dg.destroy(&self.diagnostics)
-    ui_close(self)
     delete(self.bot)
 }

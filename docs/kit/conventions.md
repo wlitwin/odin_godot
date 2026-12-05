@@ -140,7 +140,7 @@ name. Their naming rules are documented in [kit/net](net.md),
 Packages depend on lower-level mechanisms in this order:
 
 - `kit/net`, `kit/session`, and `kit/sim` are engine-independent mechanisms.
-- `kit/netgd`, `kit/steamgd`, `kit/ui`, and `kit/fx` adapt those mechanisms to
+- `kit/netgd`, `kit/steamgd`, `kit/hud`, and `kit/fx` adapt those mechanisms to
   Godot and external transports.
 - `godot:play` composes Kit mechanisms into optional gameplay blocks.
 - Game code owns genre rules, authored scenes, and backend integration.

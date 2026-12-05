@@ -1320,5 +1320,5 @@ touchpoints:
 See also: [kit/net](net.md) (the core underneath), [kit/netgd](netgd.md) (the transport
 binding), [kit/sim](sim.md) (the server-authority simulation lane, which also
 uses this page's identity, replication, and moderation APIs), [kit/comms](comms.md),
-[kit/combat](combat.md), [kit/items](items.md), [kit/ui](ui.md), [kit/save](save.md),
+[kit/combat](combat.md), [kit/items](items.md), [godot:ui](../libraries/ui.md), [kit/hud](hud.md), [kit/save](save.md),
 [kit/steamgd](steamgd.md).

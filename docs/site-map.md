@@ -105,7 +105,7 @@ the whole map or use your browser's Find command to locate a subject.
 | [Interactions](kit/interact.md) | Range, facing, and target selection |
 | [AI](kit/ai.md) | Perception, steering, patrols, and wave directors |
 | [Navigation](kit/nav.md) | Godot navigation servers and movement helpers |
-| [UI](kit/ui.md) | Lobby, chat, scoreboard, HUD, inventory, and network-health widgets |
+| [HUD](kit/hud.md) | Interaction prompt, inventory, hp, ability, and network-health widgets |
 | [Effects](kit/fx.md) | 2D bursts, flashes, floating text, screen shake, and tracers |
 
 ### Physics adapters
@@ -170,6 +170,8 @@ the whole map or use your browser's Find command to locate a subject.
 | [Typed events](events.md) | Publish/subscribe callbacks, engine signals, ownership, and reload |
 | [Timed sequences](libraries/flow.md) | Waits, callbacks, parallel work, predicates, reset, and cleanup |
 | [Godot Tween steps](libraries/flowgd.md) | Engine animation inside a flow sequence, cancellation, and signal waits |
+| [Lobby, chat and scoreboard](libraries/ui.md) | The stock lobby, chat box and scoreboard both frameworks share, their views, authored scenes, and keys |
+| [Launch roles and settings](libraries/launch.md) | The five launch roles, launch-setting lookup, and the Session group rows in Kit and Replay |
 | [Choose gameplay helpers](libraries/gameplay.md) | Kit components, Replay values, pure algorithms, and engine adapters |
 | [Gameplay composition](recipes.md) | Component state, tick ownership, cross-entity changes, and related guides |
 

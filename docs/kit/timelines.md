@@ -169,7 +169,7 @@ examples as correctness demonstrations, not published capacity targets for a
 production game.
 
 Measure CPU time, bandwidth, reconciliation frequency, and engine cost using
-your entity counts and network profile. `kit/ui` provides a netgraph, and the
+your entity counts and network profile. `kit/hud` provides a netgraph, and the
 [testing harness](testing.md) can inject latency, jitter, loss, and bandwidth
 limits into multi-process scenarios.
 
