@@ -10,9 +10,9 @@ import bg "godot:box3d/godot"
 import meter "godot:box3d/godot/meter"
 import bd "godot:box3d/diagnostics"
 import r "godot:replay"
-import ph "godot:replay/physics"
+import physics "godot:replay/physics"
 import net "godot:replay/net"
-import rec "godot:replay/recovery"
+import recovery "godot:replay/recovery"
 import view "godot:replay/view"
 import dense "godot:tests/replay_physics_net/fixture"
 import common "godot:examples/box3d_common"
@@ -410,7 +410,7 @@ repair :: proc(a: ^Actor($S, $C, $A, $E)) -> Operation {
     // this method, before the existing public Client decode/revision pipeline.
     link_started, _ := phase_now(&a.recorder)
 
-    if !rec.link_pump(&a.link, 2560) {
+    if !recovery.link_pump(&a.link, 2560) {
         result.error = .Invalid_Time
         return result
     }

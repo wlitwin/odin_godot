@@ -5,7 +5,7 @@ import "core:encoding/json"
 import "core:fmt"
 import "core:os"
 import r "godot:replay"
-import sc "godot:replay/schema"
+import schema "godot:replay/schema"
 import net "godot:replay/net"
 import cave "../../examples/replay_cavecrawl/shared/cave"
 
@@ -35,13 +35,13 @@ load_current_fixture :: proc(id: string) -> net.Checkpoint(cave.World, cave.Cont
         encoded, error := net.checkpoint_encode(&cp, cave.model())
         assert(error == .None && bytes.equal(encoded, data), "current canonical checkpoint roundtrip")
         delete(encoded)
-        codec: sc.Schema
-        assert(sc.init(&codec, r.Frame(cave.World)).error == .None)
-        defer sc.destroy(&codec)
+        codec: schema.Schema
+        assert(schema.init(&codec, r.Frame(cave.World)).error == .None)
+        defer schema.destroy(&codec)
         frame := make([]u8, codec.wire_size, context.temp_allocator)
-        assert(sc.encode(&codec, cp.frame, frame).error == .None)
+        assert(schema.encode(&codec, cp.frame, frame).error == .None)
         assert(fmt.tprintf("%d", cp.frame.tick) == row.tick)
-        assert(fmt.tprintf("%d", transmute(i64)sc.digest(frame)) == row.frame_hash, "saved frame changed")
+        assert(fmt.tprintf("%d", transmute(i64)schema.digest(frame)) == row.frame_hash, "saved frame changed")
         assert(cp.header.epoch == row.epoch && cp.header.local_seat == row.local_seat)
         assert(len(cp.peers) == row.peers && len(cp.inputs) == row.inputs)
         return cp // transfer this owning checkpoint to the caller

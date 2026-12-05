@@ -1,6 +1,6 @@
 package interest_corpus
 import r "godot:replay"
-import sc "godot:replay/schema"
+import schema "godot:replay/schema"
 import net "godot:replay/net"
 import game "../godot/shared/arena"
 
@@ -11,12 +11,12 @@ Result :: struct {
 }
 
 run :: proc() -> Result {
-    codec: sc.Schema
-    defer sc.destroy(&codec)
-    options := sc.DEFAULT_OPTIONS
+    codec: schema.Schema
+    defer schema.destroy(&codec)
+    options := schema.DEFAULT_OPTIONS
     options.projection = .Public
 
-    if sc.init(&codec, net.Replica(game.World, game.Control, game.SEATS), options).error != .None {
+    if schema.init(&codec, net.Replica(game.World, game.Control, game.SEATS), options).error != .None {
         return {}
     }
 
@@ -49,17 +49,17 @@ run :: proc() -> Result {
                 return {}
             }
 
-            if sc.encode(&codec, value, bytes).error != .None {
+            if schema.encode(&codec, value, bytes).error != .None {
                 return {}
             }
 
             decoded: net.Replica(game.World, game.Control, game.SEATS)
 
-            if sc.decode(&codec, &decoded, bytes).error != .None || !m.replication.valid(decoded, who) {
+            if schema.decode(&codec, &decoded, bytes).error != .None || !m.replication.valid(decoded, who) {
                 return {}
             }
 
-            result.hash = sc.digest(bytes, result.hash)
+            result.hash = schema.digest(bytes, result.hash)
             result.frames += 1
         }
     }

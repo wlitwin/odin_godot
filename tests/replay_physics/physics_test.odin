@@ -6,7 +6,7 @@ import "core:fmt"
 import "core:reflect"
 import b "godot:box3d"
 import r "godot:replay"
-import ph "godot:replay/physics"
+import physics "godot:replay/physics"
 import net "godot:replay/net"
 import f "fixture"
 
@@ -27,10 +27,10 @@ save :: proc(
 }
 
 bytes :: proc(t: ^testing.T, checkpoint: ^r.Complete_Checkpoint($S, $E)) -> []u8 {
-    n, error := ph.dump(checkpoint, nil)
+    n, error := physics.dump(checkpoint, nil)
     ok(t, error)
     result := make([]u8, int(n))
-    actual, fill_error := ph.dump(checkpoint, result)
+    actual, fill_error := physics.dump(checkpoint, result)
     ok(t, fill_error)
     testing.expect_value(t, actual, n)
     return result
@@ -136,7 +136,7 @@ contacts_sleep_sensor_lifecycle_and_streaming_audit_survive_history_wrap :: proc
     testing.expect_value(t, status, b.Status.Ok)
 
     for _ in 0 ..< 512 {
-        _, read_error := ph.body_state(&saved, first_key)
+        _, read_error := physics.body_state(&saved, first_key)
         ok(t, read_error)
     }
 
@@ -155,7 +155,7 @@ contacts_sleep_sensor_lifecycle_and_streaming_audit_survive_history_wrap :: proc
     testing.expect_value(t, engine_status, b.Status.Ok)
     wrapper, wrapper_status := b.snapshot_allocation_stats()
     testing.expect_value(t, wrapper_status, b.Status.Ok)
-    testing.expect(t, engine.live_bytes == 0 && wrapper.live_bytes == 0 && ph.allocation_stats().live_bytes == 0)
+    testing.expect(t, engine.live_bytes == 0 && wrapper.live_bytes == 0 && physics.allocation_stats().live_bytes == 0)
 }
 
 @(test)
@@ -174,20 +174,24 @@ actual_limits_fixed_step_and_native_handle_state_rejection :: proc(t: ^testing.T
     }
 
     for state in ([?]typeid{b.World, b.Body, b.Shape, b.Joint, Nested, Alias, Handle_Union}) {
-        testing.expect(t, !ph.state_supported(state), fmt.tprintf("unexpected supported physics state: %v", state))
+        testing.expect(
+            t,
+            !physics.state_supported(state),
+            fmt.tprintf("unexpected supported physics state: %v", state),
+        )
     }
 
-    testing.expect(t, ph.state_supported(struct {
+    testing.expect(t, physics.state_supported(struct {
                 body:  b.Body_Key,
                 shape: b.Shape_Key,
                 joint: b.Joint_Key,
                 pose:  b.Pose,
             }))
     world, game, config := f.world(32)
-    bad, bad_error := ph.checkpoint_make(r.Frame(Nested){}, f.Event, world, config)
+    bad, bad_error := physics.checkpoint_make(r.Frame(Nested){}, f.Event, world, config)
     testing.expect_value(t, bad_error, r.Error.Unsupported_Value)
     r.complete_checkpoint_destroy(&bad)
-    initial, error := ph.checkpoint_make(r.Frame(f.Game){state = game}, f.Event, world, config)
+    initial, error := physics.checkpoint_make(r.Frame(f.Game){state = game}, f.Event, world, config)
     ok(t, error)
     testing.expect_value(t, b.world_destroy(&world), b.Status.Ok)
     defer r.complete_checkpoint_destroy(&initial)
@@ -206,11 +210,11 @@ actual_limits_fixed_step_and_native_handle_state_rejection :: proc(t: ^testing.T
     accepted := save(t, &timeline, 1)
     defer r.complete_checkpoint_destroy(&accepted)
     testing.expect_value(t, accepted.frame.state.births, u64(33))
-    profile := ph.allocation_stats()
+    profile := physics.allocation_stats()
     testing.expect(
         t,
         profile.observed_live_peak <= b.ALPHA_RESOURCE_BYTES &&
-        profile.largest_operation_requests <= ph.RESERVATION_BYTES &&
+        profile.largest_operation_requests <= physics.RESERVATION_BYTES &&
         profile.reservation_failures == 0,
     )
 }
@@ -225,7 +229,7 @@ network_step :: proc(game: ^f.Game, controls: [1]f.Input, joins, leaves: r.Seats
 
 network_action :: proc(game: ^f.Game, seat: r.Seat, action: Action, ctx: ^r.Step(f.Event)) -> bool {
     if action.destroy_sensor {
-        if error := ph.body_destroy(ctx.execution, game.sensor); error != .None {
+        if error := physics.body_destroy(ctx.execution, game.sensor); error != .None {
             ctx.error = error
             return false
         }
@@ -237,7 +241,7 @@ network_action :: proc(game: ^f.Game, seat: r.Seat, action: Action, ctx: ^r.Step
         def := b.body_def_default()
         def.type = .Dynamic
         def.pose.position = {0, 5, 0}
-        key, error := ph.spawn(ctx.execution, 2, def)
+        key, error := physics.spawn(ctx.execution, 2, def)
 
         if error != .None {
             ctx.error = error
@@ -248,14 +252,14 @@ network_action :: proc(game: ^f.Game, seat: r.Seat, action: Action, ctx: ^r.Step
         game.births += 1
     }
 
-    if error := ph.body_impulse(ctx.execution, game.bodies[0], {2, 0, 0}); error != .None {
+    if error := physics.body_impulse(ctx.execution, game.bodies[0], {2, 0, 0}); error != .None {
         ctx.error = error
         return false
     }
 
     // The provider-owned observation cache must survive a rejected action's restore.
-    events: [70]ph.Sensor_Event
-    _, event_error := ph.sensor_events(ctx.execution, events[:])
+    events: [70]physics.Sensor_Event
+    _, event_error := physics.sensor_events(ctx.execution, events[:])
 
     if event_error != .None {
         ctx.error = event_error
@@ -275,11 +279,11 @@ checkpoint_sensor_storage_tracks_observations_across_capture_and_clone :: proc(t
     frame := r.Frame(f.Game) {
         state = game,
     }
-    before := ph.allocation_stats().live_bytes
-    empty, empty_error := ph.checkpoint_make(frame, f.Event, world, config)
+    before := physics.allocation_stats().live_bytes
+    empty, empty_error := physics.checkpoint_make(frame, f.Event, world, config)
     ok(t, empty_error)
     defer r.complete_checkpoint_destroy(&empty)
-    empty_charge := ph.allocation_stats().live_bytes - before
+    empty_charge := physics.allocation_stats().live_bytes - before
 
     testing.expect_value(t, b.world_step_fixed(world), b.Status.Ok)
     events: [70]b.Sensor_Event
@@ -287,25 +291,25 @@ checkpoint_sensor_storage_tracks_observations_across_capture_and_clone :: proc(t
     testing.expect_value(t, status, b.Status.Ok)
     testing.expect(t, count > 0)
 
-    before = ph.allocation_stats().live_bytes
-    active, active_error := ph.checkpoint_make(frame, f.Event, world, config)
+    before = physics.allocation_stats().live_bytes
+    active, active_error := physics.checkpoint_make(frame, f.Event, world, config)
     ok(t, active_error)
     defer r.complete_checkpoint_destroy(&active)
-    expected := empty_charge + u64(count) * size_of(ph.Sensor_Event)
-    testing.expect_value(t, ph.allocation_stats().live_bytes - before, expected)
+    expected := empty_charge + u64(count) * size_of(physics.Sensor_Event)
+    testing.expect_value(t, physics.allocation_stats().live_bytes - before, expected)
 
-    before = ph.allocation_stats().live_bytes
+    before = physics.allocation_stats().live_bytes
     clone, clone_error := r.complete_checkpoint_clone(&active)
     ok(t, clone_error)
     defer r.complete_checkpoint_destroy(&clone)
-    testing.expect_value(t, ph.allocation_stats().live_bytes - before, expected)
+    testing.expect_value(t, physics.allocation_stats().live_bytes - before, expected)
 }
 
 @(test)
 accepted_sensor_destruction_keeps_pending_next_tick_ends_exactly_once :: proc(t: ^testing.T) {
     world, game, config := f.world()
     defer b.world_destroy(&world)
-    initial, error := ph.checkpoint_make(r.Frame(f.Game){state = game}, net.Net_Event(f.Event), world, config)
+    initial, error := physics.checkpoint_make(r.Frame(f.Game){state = game}, net.Net_Event(f.Event), world, config)
     ok(t, error)
     defer r.complete_checkpoint_destroy(&initial)
     model := net.Model(f.Game, f.Input, Action, f.Event, 1) {
@@ -397,7 +401,7 @@ measured_32_body_history_and_eight_tick_transaction_staging_stay_bounded :: proc
             testing.expect_value(t, wrapper_status, b.Status.Ok)
             steady_engine_live = max(steady_engine_live, engine.live_bytes)
             steady_wrapper_live = max(steady_wrapper_live, wrapper.live_bytes)
-            steady_provider_live = max(steady_provider_live, ph.allocation_stats().live_bytes)
+            steady_provider_live = max(steady_provider_live, physics.allocation_stats().live_bytes)
         }
 
         if tick >= 128 && tick % 8 == 0 {
@@ -409,7 +413,7 @@ measured_32_body_history_and_eight_tick_transaction_staging_stay_bounded :: proc
         }
     }
 
-    profile := ph.allocation_stats()
+    profile := physics.allocation_stats()
     fmt.printf(
         "REPLAY_PHYSICS_ENVELOPE bodies=32 history=128 repair=8 observed_live_peak=%d largest_operation_requests=%d reservation_failures=%d normal_max_ns=%d correction_max_ns=%d\n",
         profile.observed_live_peak,
@@ -428,7 +432,7 @@ measured_32_body_history_and_eight_tick_transaction_staging_stay_bounded :: proc
     testing.expect(
         t,
         profile.observed_live_peak <= b.ALPHA_RESOURCE_BYTES &&
-        profile.largest_operation_requests <= ph.RESERVATION_BYTES &&
+        profile.largest_operation_requests <= physics.RESERVATION_BYTES &&
         profile.reservation_failures == 0,
     )
 
@@ -455,7 +459,7 @@ measured_32_body_history_and_eight_tick_transaction_staging_stay_bounded :: proc
         ws == .Ok &&
         engine.live_bytes == 0 &&
         wrapper.live_bytes == 0 &&
-        ph.allocation_stats().live_bytes == 0,
+        physics.allocation_stats().live_bytes == 0,
     )
 }
 

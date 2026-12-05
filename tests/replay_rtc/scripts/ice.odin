@@ -4,7 +4,7 @@ package replay_rtc_probe
 
 import "core:fmt"
 import gd "godot:godot"
-import auth "godot:replay/authority"
+import authority "godot:replay/authority"
 import rgd "godot:replay/godot"
 import transportgd "godot:replay/godot/transport"
 
@@ -94,7 +94,7 @@ ice_validation_ready :: proc(self: ^IceValidation) {
 
     party: rgd.Party
     defer rgd.party_close(&party)
-    endpoint, _ := auth.endpoint("127.0.0.1", 45001)
+    endpoint, _ := authority.endpoint("127.0.0.1", 45001)
     text := `{"iceTransportPolicy":"relay","iceServers":[{"urls":"turn:127.0.0.1:3478","username":"u","credential":"p"}]}`
     mutable := make([]u8, len(text))
     defer delete(mutable)

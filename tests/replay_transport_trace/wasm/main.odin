@@ -1,22 +1,22 @@
 package trace_wasm
-import tape "godot:replay/transport/trace"
-import tr "godot:replay/transport"
+import trace "godot:replay/transport/trace"
+import transport "godot:replay/transport"
 
 exercise :: proc() {
-    log: tape.Log
-    tape.init(&log)
-    defer tape.destroy(&log)
-    c: tape.Capture
-    wire := tape.capture(&c, &log, tr.Transport{})
-    tr.poll(&wire)
-    tape.mark(&log, 1, 2)
-    data, _ := tape.encode(&log)
+    log: trace.Log
+    trace.init(&log)
+    defer trace.destroy(&log)
+    c: trace.Capture
+    wire := trace.capture(&c, &log, transport.Transport{})
+    transport.poll(&wire)
+    trace.mark(&log, 1, 2)
+    data, _ := trace.encode(&log)
     defer delete(data)
-    decoded: tape.Log
-    defer tape.destroy(&decoded)
-    tape.decode(&decoded, data)
-    p: tape.Replay
-    wire = tape.replay(&p, &decoded)
-    tr.status(&wire)
-    tape.read_mark(&p, 1)
+    decoded: trace.Log
+    defer trace.destroy(&decoded)
+    trace.decode(&decoded, data)
+    p: trace.Replay
+    wire = trace.replay(&p, &decoded)
+    transport.status(&wire)
+    trace.read_mark(&p, 1)
 }

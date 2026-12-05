@@ -1,7 +1,7 @@
 package main
 import "core:fmt"
 import "core:time"
-import sc "godot:replay/schema"
+import schema "godot:replay/schema"
 import r "godot:replay"
 import game "godot:examples/replay_scrapyard/shared/game"
 
@@ -12,12 +12,12 @@ Snapshot :: struct {
 }
 
 main :: proc() {
-    codec: sc.Schema
-    options := sc.DEFAULT_OPTIONS
+    codec: schema.Schema
+    options := schema.DEFAULT_OPTIONS
     options.projection = .Public
-    assert(sc.init(&codec, Snapshot, options).error == .None)
-    defer sc.destroy(&codec)
-    counts: [sc.Kind]int
+    assert(schema.init(&codec, Snapshot, options).error == .None)
+    defer schema.destroy(&codec)
+    counts: [schema.Kind]int
 
     for field in codec.fields {
         counts[field.kind] += 1
@@ -41,7 +41,7 @@ main :: proc() {
     defer delete(bytes)
 
     for _ in 0 ..< 100 {
-        assert(sc.encode(&codec, value, bytes).error == .None)
+        assert(schema.encode(&codec, value, bytes).error == .None)
     }
 
     for trial in 0 ..< 7 {
@@ -49,7 +49,7 @@ main :: proc() {
 
         for i in 0 ..< 1000 {
             value.frame.tick = u64(i)
-            assert(sc.encode(&codec, value, bytes).error == .None)
+            assert(schema.encode(&codec, value, bytes).error == .None)
         }
 
         encode := time.tick_since(started)
@@ -58,7 +58,7 @@ main :: proc() {
 
         for i in 0 ..< 1000 {
             bytes[0] = u8(i)
-            assert(sc.decode(&codec, &decoded, bytes).error == .None)
+            assert(schema.decode(&codec, &decoded, bytes).error == .None)
         }
 
         decode := time.tick_since(started)
@@ -69,7 +69,7 @@ main :: proc() {
             trial,
             i64(encode) / 1000,
             i64(decode) / 1000,
-            sc.digest(bytes),
+            schema.digest(bytes),
         )
     }
 
@@ -90,9 +90,9 @@ Validation_Value :: struct {
 }
 
 validation_cases :: proc() {
-    codec: sc.Schema
-    assert(sc.init(&codec, Validation_Value).error == .None)
-    defer sc.destroy(&codec)
+    codec: schema.Schema
+    assert(schema.init(&codec, Validation_Value).error == .None)
+    defer schema.destroy(&codec)
     bytes := make([]u8, codec.wire_size)
     defer delete(bytes)
 
@@ -121,7 +121,7 @@ validation_cases :: proc() {
 
             for i in 0 ..< 1000 {
                 value.counter = u64(i)
-                assert(sc.encode(&codec, value, bytes).error == .None)
+                assert(schema.encode(&codec, value, bytes).error == .None)
             }
 
             encode := time.tick_since(started)
@@ -130,7 +130,7 @@ validation_cases :: proc() {
 
             for i in 0 ..< 1000 {
                 bytes[0] = u8(i)
-                assert(sc.decode(&codec, &decoded, bytes).error == .None)
+                assert(schema.decode(&codec, &decoded, bytes).error == .None)
             }
 
             decode := time.tick_since(started)
@@ -142,7 +142,7 @@ validation_cases :: proc() {
                 trial,
                 i64(encode) / 1000,
                 i64(decode) / 1000,
-                sc.digest(bytes),
+                schema.digest(bytes),
             )
         }
     }

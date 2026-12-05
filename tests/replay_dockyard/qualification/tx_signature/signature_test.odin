@@ -5,8 +5,8 @@ import b "godot:box3d"
 import bd "godot:box3d/diagnostics"
 import r "godot:replay"
 import net "godot:replay/net"
-import ph "godot:replay/physics"
-import tr "godot:replay/transport"
+import physics "godot:replay/physics"
+import transport "godot:replay/transport"
 import f "godot:tests/replay_physics_net/fixture"
 import n "godot:tests/replay_physics_net/native"
 
@@ -47,14 +47,14 @@ counted_diagnostic :: proc(
 facts_reuse_current_owned_snapshot_signature_without_extra_checkpoint :: proc(t: ^testing.T) {
     before, bs := b.engine_allocation_stats()
     wrapper_before, ws := b.snapshot_allocation_stats()
-    owned_before := ph.allocation_stats()
+    owned_before := physics.allocation_stats()
     testing.expect(t, bs == .Ok && ws == .Ok)
     exercise(t, false)
     exercise(t, true)
     exercise(t, false, 2)
     after, as := b.engine_allocation_stats()
     wrapper_after, was := b.snapshot_allocation_stats()
-    owned_after := ph.allocation_stats()
+    owned_after := physics.allocation_stats()
     testing.expect(t, as == .Ok && was == .Ok)
     testing.expect_value(t, after.live_bytes, before.live_bytes)
     testing.expect_value(t, wrapper_after.live_bytes, wrapper_before.live_bytes)
@@ -77,7 +77,7 @@ exercise :: proc(t: ^testing.T, with_observer: bool, cadence: u32 = 1) {
         return
     }
 
-    checkpoint, error := ph.checkpoint_make(r.Frame(f.Game){state = game}, net.Net_Event(f.Event), world, config)
+    checkpoint, error := physics.checkpoint_make(r.Frame(f.Game){state = game}, net.Net_Event(f.Event), world, config)
     testing.expect_value(t, b.world_destroy(&world), b.Status.Ok)
 
     if !testing.expect_value(t, error, r.Error.None) {
@@ -85,28 +85,32 @@ exercise :: proc(t: ^testing.T, with_observer: bool, cadence: u32 = 1) {
     }
 
     defer r.complete_checkpoint_destroy(&checkpoint)
-    codec: ph.Network_Codec(f.Game, f.Control, f.Action, f.Event, 2)
+    codec: physics.Network_Codec(f.Game, f.Control, f.Action, f.Event, 2)
 
-    if !testing.expect_value(t, ph.network_codec_init(&codec, &catalog, config, n.network_rules()), net.Error.None) {
+    if !testing.expect_value(
+        t,
+        physics.network_codec_init(&codec, &catalog, config, n.network_rules()),
+        net.Error.None,
+    ) {
         return
     }
 
-    defer ph.network_codec_destroy(&codec)
+    defer physics.network_codec_destroy(&codec)
     original_diagnostic = codec.value.diagnostic_part
     model := n.network_model(&codec)
     model.complete_codec.diagnostic_part = counted_diagnostic
     cfg := net.physics_config_default()
     cfg.snapshot_every = cadence
-    memory: tr.Memory
+    memory: transport.Memory
 
-    if !testing.expect(t, tr.memory_init(&memory, cfg = {3, 64, tr.MAX_PACKET_BYTES, 2048})) {
+    if !testing.expect(t, transport.memory_init(&memory, cfg = {3, 64, transport.MAX_PACKET_BYTES, 2048})) {
         return
     }
 
-    defer tr.memory_destroy(&memory)
-    a, z, w: tr.Memory_Endpoint
+    defer transport.memory_destroy(&memory)
+    a, z, w: transport.Memory_Endpoint
 
-    if !testing.expect(t, tr.memory_open(&memory, &a, 1) && tr.memory_open(&memory, &z, 2)) {
+    if !testing.expect(t, transport.memory_open(&memory, &a, 1) && transport.memory_open(&memory, &z, 2)) {
         return
     }
 
@@ -115,7 +119,7 @@ exercise :: proc(t: ^testing.T, with_observer: bool, cadence: u32 = 1) {
 
     if !testing.expect_value(
         t,
-        net.server_init_complete(&server, &checkpoint, model, tr.memory_transport(&a), cfg, host_seat = 0),
+        net.server_init_complete(&server, &checkpoint, model, transport.memory_transport(&a), cfg, host_seat = 0),
         net.Error.None,
     ) {
         return
@@ -132,7 +136,7 @@ exercise :: proc(t: ^testing.T, with_observer: bool, cadence: u32 = 1) {
 
     if !testing.expect_value(
         t,
-        net.client_init(&client, model, tr.memory_transport(&z), guest_token, cfg = cfg),
+        net.client_init(&client, model, transport.memory_transport(&z), guest_token, cfg = cfg),
         net.Error.None,
     ) {
         return
@@ -141,16 +145,16 @@ exercise :: proc(t: ^testing.T, with_observer: bool, cadence: u32 = 1) {
     defer net.client_destroy(&client)
 
     if !testing.expect_value(t, net.client_pump(&client, 0), net.Error.None) ||
-       !testing.expect(t, tr.memory_advance(&memory, 0)) ||
+       !testing.expect(t, transport.memory_advance(&memory, 0)) ||
        !testing.expect_value(t, net.server_pump(&server, 0), net.Error.None) ||
        !testing.expect_value(t, net.server_step(&server), net.Error.None) {
         return
     }
 
     for _ in 0 ..< 8 {
-        if !testing.expect(t, tr.memory_advance(&memory, 0)) ||
+        if !testing.expect(t, transport.memory_advance(&memory, 0)) ||
            !testing.expect_value(t, net.client_pump(&client, 0), net.Error.None) ||
-           !testing.expect(t, tr.memory_advance(&memory, 0)) ||
+           !testing.expect(t, transport.memory_advance(&memory, 0)) ||
            !testing.expect_value(t, net.server_pump(&server, 0), net.Error.None) {
             return
         }
@@ -167,7 +171,7 @@ exercise :: proc(t: ^testing.T, with_observer: bool, cadence: u32 = 1) {
     }
 
     if with_observer {
-        if !testing.expect(t, tr.memory_open(&memory, &w, 3)) {
+        if !testing.expect(t, transport.memory_open(&memory, &w, 3)) {
             return
         }
 
@@ -176,24 +180,24 @@ exercise :: proc(t: ^testing.T, with_observer: bool, cadence: u32 = 1) {
 
         if !testing.expect_value(
             t,
-            net.client_init(&observer, model, tr.memory_transport(&w), token, spectator = true, cfg = cfg),
+            net.client_init(&observer, model, transport.memory_transport(&w), token, spectator = true, cfg = cfg),
             net.Error.None,
         ) {
             return
         }
 
         if !testing.expect_value(t, net.client_pump(&observer, 0), net.Error.None) ||
-           !testing.expect(t, tr.memory_advance(&memory, 0)) ||
+           !testing.expect(t, transport.memory_advance(&memory, 0)) ||
            !testing.expect_value(t, net.server_pump(&server, 0), net.Error.None) ||
            !testing.expect_value(t, net.server_step(&server), net.Error.None) {
             return
         }
 
         for _ in 0 ..< 8 {
-            if !testing.expect(t, tr.memory_advance(&memory, 0)) ||
+            if !testing.expect(t, transport.memory_advance(&memory, 0)) ||
                !testing.expect_value(t, net.client_pump(&client, 0), net.Error.None) ||
                !testing.expect_value(t, net.client_pump(&observer, 0), net.Error.None) ||
-               !testing.expect(t, tr.memory_advance(&memory, 0)) ||
+               !testing.expect(t, transport.memory_advance(&memory, 0)) ||
                !testing.expect_value(t, net.server_pump(&server, 0), net.Error.None) {
                 return
             }
@@ -317,9 +321,9 @@ exercise :: proc(t: ^testing.T, with_observer: bool, cadence: u32 = 1) {
     }
 
     for _ in 0 ..< 8 {
-        if !testing.expect(t, tr.memory_advance(&memory, 0)) ||
+        if !testing.expect(t, transport.memory_advance(&memory, 0)) ||
            !testing.expect_value(t, net.client_pump(&client, 0), net.Error.None) ||
-           !testing.expect(t, tr.memory_advance(&memory, 0)) ||
+           !testing.expect(t, transport.memory_advance(&memory, 0)) ||
            !testing.expect_value(t, net.server_pump(&server, 0), net.Error.None) {
             return
         }

@@ -5,16 +5,15 @@ import gd "godot:godot"
 import "godot:launch"
 import "godot:gdext"
 import r "godot:replay"
-import a "godot:replay/assets"
-import auth "godot:replay/authority"
+import assets "godot:replay/assets"
+import authority "godot:replay/authority"
 import net "godot:replay/net"
 import rgd "godot:replay/godot"
 import game "../shared/game"
-import scenegd "godot:replay/godot/scene"
 import storagegd "godot:replay/godot/storage"
 
 Spray_Local :: struct {
-    ref: a.Ref,
+    ref: assets.Ref,
     loaded: bool,
     last_declare: u64,
     notice_until: u64,
@@ -23,20 +22,20 @@ Spray_Local :: struct {
 }
 
 Spray_Dependencies :: struct {
-    point: auth.Point,
-    refs: [game.SEATS]a.Ref,
+    point: authority.Point,
+    refs: [game.SEATS]assets.Ref,
     valid: bool,
 }
 
 Spray_Rig :: struct {
     sprite: gd.Sprite2d,
     marker: gd.Line2d,
-    ref: a.Ref,
+    ref: assets.Ref,
     texture: gd.Texture2d,
 }
 
 spray_open :: proc(self: ^ReplayScrapyard) -> bool {
-    if rgd.session_assets_init(&self.assets, validator = scenegd.asset_png_valid) != .None {
+    if rgd.session_assets_init(&self.assets, validator = rgd.asset_png_valid) != .None {
         return false
     }
 
@@ -69,13 +68,13 @@ spray_adopt :: proc(self: ^ReplayScrapyard, bytes: []u8, persist: bool) -> bool 
     local := &self.spray_local
     local.notice_until = gd.time_get_ticks_msec(gd.singleton_time()) + 3000
 
-    if !scenegd.asset_png_valid(nil, {}, bytes) {
+    if !rgd.asset_png_valid(nil, {}, bytes) {
         local.error = true
         gd.print("RSY_SPRAY_BAD image")
         return false
     }
 
-    ref, err := a.cache_put(&self.assets.cache, bytes)
+    ref, err := assets.cache_put(&self.assets.cache, bytes)
 
     if err != .None {
         local.error = true
@@ -96,13 +95,13 @@ spray_adopt :: proc(self: ^ReplayScrapyard, bytes: []u8, persist: bool) -> bool 
     }
 
     if ref != local.ref {
-        if a.cache_pin(&self.assets.cache, ref) != .None {
+        if assets.cache_pin(&self.assets.cache, ref) != .None {
             local.error = true
             return false
         }
 
-        if local.ref != (a.Ref{}) {
-            a.cache_unpin(&self.assets.cache, local.ref)
+        if local.ref != (assets.Ref{}) {
+            assets.cache_unpin(&self.assets.cache, local.ref)
         }
     }
 
@@ -157,7 +156,7 @@ spray_frame :: proc(self: ^ReplayScrapyard, truth: r.Frame(game.World)) {
 
         now := gd.time_get_ticks_msec(gd.singleton_time())
 
-        if local.ref != (a.Ref{}) &&
+        if local.ref != (assets.Ref{}) &&
            truth.state.players[seat].spray.image != local.ref &&
            (local.last_declare == 0 || now - local.last_declare >= 500) {
             if issue(self, game.Action{kind = .Set_Spray, image = local.ref}) {
@@ -166,7 +165,7 @@ spray_frame :: proc(self: ^ReplayScrapyard, truth: r.Frame(game.World)) {
         }
     }
 
-    refs: [game.SEATS * 3 + 1]a.Ref
+    refs: [game.SEATS * 3 + 1]assets.Ref
 
     for player, i in truth.state.players {
         refs[i] = player.spray.image
@@ -186,7 +185,7 @@ spray_frame :: proc(self: ^ReplayScrapyard, truth: r.Frame(game.World)) {
         }
     }
 
-    local_refs := [1]a.Ref{local.ref}
+    local_refs := [1]assets.Ref{local.ref}
 
     if !self.assets_paused {
         if err := rgd.session_assets_frame(&self.assets, self.session, refs[:], local_refs[:]); err != .None {
@@ -198,11 +197,11 @@ spray_frame :: proc(self: ^ReplayScrapyard, truth: r.Frame(game.World)) {
     for &rig, i in self.spray_rigs {
         spray := truth.state.players[i].spray
 
-        if spray.image != rig.ref && a.cache_has(&self.assets.cache, spray.image) {
-            bytes, err := a.cache_copy(&self.assets.cache, spray.image)
+        if spray.image != rig.ref && assets.cache_has(&self.assets.cache, spray.image) {
+            bytes, err := assets.cache_copy(&self.assets.cache, spray.image)
 
             if err == .None {
-                image, ok := scenegd.asset_png_image(bytes)
+                image, ok := rgd.asset_png_image(bytes)
 
                 if ok {
                     texture := gd.image_texture_create_from_image(image)
@@ -286,8 +285,8 @@ spray_close :: proc(self: ^ReplayScrapyard) {
     storagegd.browser_store_close(&self.spray_local.web.op)
     delete(self.spray_local.web.bytes)
 
-    if self.spray_local.web.pinned != (a.Ref{}) {
-        a.cache_unpin(&self.assets.cache, self.spray_local.web.pinned)
+    if self.spray_local.web.pinned != (assets.Ref{}) {
+        assets.cache_unpin(&self.assets.cache, self.spray_local.web.pinned)
     }
 
     for &rig in self.spray_rigs {
@@ -317,7 +316,7 @@ replay_scrapyard_spray_id :: proc(self: ^ReplayScrapyard, wanted: gd.Int) -> gd.
 
 // An approved point includes its external image dependencies. Decode each candidate
 // only once; the ordinary asset frame requests/pins the resulting references.
-spray_preparation_ready :: proc(user: rawptr, point: auth.Point, bytes: []u8) -> bool {
+spray_preparation_ready :: proc(user: rawptr, point: authority.Point, bytes: []u8) -> bool {
     self := cast(^ReplayScrapyard)user
     deps := &self.spray_dependencies
 
@@ -349,7 +348,7 @@ spray_preparation_ready :: proc(user: rawptr, point: auth.Point, bytes: []u8) ->
     }
 
     for ref in deps.refs {
-        if ref != (a.Ref{}) && !a.cache_has(&self.assets.cache, ref) {
+        if ref != (assets.Ref{}) && !assets.cache_has(&self.assets.cache, ref) {
             return false
         }
     }
@@ -371,7 +370,9 @@ session_model :: proc(self: ^ReplayScrapyard) -> game.Model {
                 seat,
                 action,
             ) &&
-            (action.kind != .Set_Spray || action.image == (a.Ref{}) || a.cache_has(&self.assets.cache, action.image)) \
+            (action.kind != .Set_Spray ||
+                    action.image == (assets.Ref{}) ||
+                    assets.cache_has(&self.assets.cache, action.image)) \
         )
     }
     return model

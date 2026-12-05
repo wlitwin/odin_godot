@@ -3,7 +3,7 @@ package replay_quickdraw_test
 import "core:testing"
 import "core:reflect"
 import r "godot:replay"
-import lb "godot:replay/lobby"
+import lobby "godot:replay/lobby"
 import game "../../examples/replay_quickdraw/shared/duel"
 
 @(test)
@@ -37,7 +37,7 @@ manual_duel_waits_for_leader_and_keeps_gameplay_quiet :: proc(t: ^testing.T) {
     testing.expect(t, !game.action(&w, 1, {start = true}, &ctx))
     testing.expect(t, !game.action(&w, 0, {item = 1}, &ctx))
     testing.expect(t, reflect.equal(w, before))
-    name, ok := lb.name("Ada Ω")
+    name, ok := lobby.name("Ada Ω")
     testing.expect(t, ok)
     testing.expect(t, game.action(&w, 1, {name = name}, &ctx))
     testing.expect_value(t, w.names[1], name)
@@ -61,7 +61,7 @@ profile_and_start_commands_validate_payload_and_connection :: proc(t: ^testing.T
         events = events[:],
     }
     game.step_view(&w, {}, {}, r.Seats{0, 1}, {}, &ctx)
-    name, _ := lb.name("Rider")
+    name, _ := lobby.name("Rider")
     before := w
     testing.expect(t, !game.action_valid({item = 1, name = name}))
     testing.expect(t, !game.action_valid({start = true, name = name}))

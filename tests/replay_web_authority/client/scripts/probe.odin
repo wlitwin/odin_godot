@@ -4,8 +4,8 @@ package web_authority_client
 
 import "core:fmt"
 import gd "godot:godot"
-import auth "godot:replay/authority"
-import tr "godot:replay/transport"
+import authority "godot:replay/authority"
+import transport "godot:replay/transport"
 import rgd "godot:replay/godot"
 import storagegd "godot:replay/godot/storage"
 import transportgd "godot:replay/godot/transport"
@@ -13,14 +13,14 @@ import transportgd "godot:replay/godot/transport"
 WebAuthorityClient :: struct {
     owner:                                            gd.Node,
     socket:                                           transportgd.Websocket,
-    wire:                                             tr.Transport,
+    wire:                                             transport.Transport,
     clock:                                            rgd.Browser_Lease_Clock,
-    lease:                                            auth.Lease,
-    rpc:                                              auth.Rpc_Client,
+    lease:                                            authority.Lease,
+    rpc:                                              authority.Rpc_Client,
     ready, sent, large, text, retained, done, failed: bool,
     last_reply, started:                              u64,
     stage:                                            int,
-    buffer:                                           [tr.MAX_PACKET_BYTES]u8,
+    buffer:                                           [transport.MAX_PACKET_BYTES]u8,
 }
 
 web_authority_client_ready :: proc(self: ^WebAuthorityClient) {
@@ -33,7 +33,7 @@ web_authority_client_ready :: proc(self: ^WebAuthorityClient) {
 
     self.wire = transportgd.websocket_transport(&self.socket)
 
-    if auth.lease_init(&self.lease, {1, 101}, 44, 55, rgd.browser_lease_clock(&self.clock), true) != .None {
+    if authority.lease_init(&self.lease, {1, 101}, 44, 55, rgd.browser_lease_clock(&self.clock), true) != .None {
         fail(self, "clock")
         return
     }
@@ -55,22 +55,22 @@ web_authority_client_process :: proc(self: ^WebAuthorityClient, dt: f64) {
     }
 
     if !self.rpc.ready {
-        tr.poll(&self.wire)
+        transport.poll(&self.wire)
 
-        if !self.sent && tr.status(&self.wire) == .Connected {
+        if !self.sent && transport.status(&self.wire) == .Connected {
             for &b, i in self.buffer {
                 b = u8(i % 251)
             }
 
             self.buffer[0] = 0xa7
 
-            if tr.send(&self.wire, 1, .Reliable, self.buffer[:]) != .Sent ||
+            if transport.send(&self.wire, 1, .Reliable, self.buffer[:]) != .Sent ||
                transportgd.websocket_send_text(&self.socket, 1, "rendezvous-text-probe") != .Sent {
                 fail(self, "send")
                 return
             }
 
-            if tr.send(&self.wire, 1, .Unreliable, self.buffer[:1]) != .Invalid {
+            if transport.send(&self.wire, 1, .Unreliable, self.buffer[:1]) != .Invalid {
                 fail(self, "reliable-only contract")
                 return
             }
@@ -103,7 +103,7 @@ web_authority_client_process :: proc(self: ^WebAuthorityClient, dt: f64) {
 
                 self.text = true
             } else {
-                if packet.count != tr.MAX_PACKET_BYTES || self.buffer[0] != 0xa7 {
+                if packet.count != transport.MAX_PACKET_BYTES || self.buffer[0] != 0xa7 {
                     fail(self, "large packet")
                     return
                 }
@@ -123,9 +123,9 @@ web_authority_client_process :: proc(self: ^WebAuthorityClient, dt: f64) {
             return
         }
 
-        nonce := auth.Nonce(storagegd.session_token())
+        nonce := authority.Nonce(storagegd.session_token())
 
-        if !auth.rpc_client_init(&self.rpc, &self.lease, {0 = 21}, nonce, self.wire) {
+        if !authority.rpc_client_init(&self.rpc, &self.lease, {0 = 21}, nonce, self.wire) {
             fail(self, "RPC init")
             return
         }
@@ -133,12 +133,12 @@ web_authority_client_process :: proc(self: ^WebAuthorityClient, dt: f64) {
         gd.print("WEB_AUTHORITY_TRANSPORT_OK")
     }
 
-    if err := auth.rpc_client_pump(&self.rpc); err != .None && err != .Busy {
+    if err := authority.rpc_client_pump(&self.rpc); err != .None && err != .Busy {
         fail(self, fmt.tprintf("RPC %v", err))
         return
     }
 
-    if reply, complete := auth.rpc_completed(&self.rpc); complete && reply.sequence != self.last_reply {
+    if reply, complete := authority.rpc_completed(&self.rpc); complete && reply.sequence != self.last_reply {
         self.last_reply = reply.sequence
 
         if reply.result != .None {
@@ -147,7 +147,7 @@ web_authority_client_process :: proc(self: ^WebAuthorityClient, dt: f64) {
         }
 
         if self.stage == 1 {
-            tr.close(&self.wire)
+            transport.close(&self.wire)
 
             if !transportgd.websocket_join(&self.socket, gd.web_query("url")) {
                 fail(self, "control reconnect")
@@ -160,17 +160,18 @@ web_authority_client_process :: proc(self: ^WebAuthorityClient, dt: f64) {
         }
 
         if self.stage == 2 {
-            bad: [auth.RPC_BYTES]u8
+            bad: [authority.RPC_BYTES]u8
             copy(bad[:], self.rpc.txb[:self.rpc.count])
             bad[self.rpc.count - 1] ~= 1
 
-            if tr.send(&self.wire, 1, .Reliable, bad[:self.rpc.count]) != .Sent {
+            if transport.send(&self.wire, 1, .Reliable, bad[:self.rpc.count]) != .Sent {
                 fail(self, "bad MAC probe")
                 return
             }
         }
 
-        if self.stage >= 2 && (!auth.lease_live(&self.lease, 1) || reply.view.owner != (auth.Identity{1, 101})) {
+        if self.stage >= 2 &&
+           (!authority.lease_live(&self.lease, 1) || reply.view.owner != (authority.Identity{1, 101})) {
             fail(self, "authenticated lease")
             return
         }
@@ -179,7 +180,7 @@ web_authority_client_process :: proc(self: ^WebAuthorityClient, dt: f64) {
             // A later backward wall sample permanently poisons this source and its lease.
             self.clock.paired.last_wall = max(u64)
 
-            if auth.lease_live(&self.lease, 1) || !self.lease.poisoned {
+            if authority.lease_live(&self.lease, 1) || !self.lease.poisoned {
                 fail(self, "clock fencing")
                 return
             }
@@ -193,7 +194,7 @@ web_authority_client_process :: proc(self: ^WebAuthorityClient, dt: f64) {
     }
 
     if !self.rpc.pending {
-        command: auth.Command
+        command: authority.Command
 
         switch self.stage {
         case 0:
@@ -210,7 +211,7 @@ web_authority_client_process :: proc(self: ^WebAuthorityClient, dt: f64) {
             return
         }
 
-        if auth.rpc_begin(&self.rpc, command) != .None {
+        if authority.rpc_begin(&self.rpc, command) != .None {
             fail(self, "begin")
             return
         }
@@ -220,8 +221,8 @@ web_authority_client_process :: proc(self: ^WebAuthorityClient, dt: f64) {
 }
 
 web_authority_client_exit_tree :: proc(self: ^WebAuthorityClient) {
-    auth.rpc_client_destroy(&self.rpc)
-    tr.close(&self.wire)
+    authority.rpc_client_destroy(&self.rpc)
+    transport.close(&self.wire)
 }
 
 fail :: proc(self: ^WebAuthorityClient, reason: string) {

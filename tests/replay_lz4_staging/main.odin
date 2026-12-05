@@ -2,17 +2,17 @@ package main
 import "core:fmt"
 import "core:time"
 import "core:mem"
-import d "godot:replay/delta"
+import delta "godot:replay/delta"
 import old "reference"
 import r "godot:replay"
-import sc "godot:replay/schema"
+import schema "godot:replay/schema"
 
 main :: proc() {
     base, target: [65543]u8
     before, after: [65543]u8
     encoded: [65816]u8
     work: old.Lz4_Workspace
-    current: d.Lz4_Workspace
+    current: delta.Lz4_Workspace
     rng := r.rng_make(2031)
 
     for &b in base {
@@ -37,11 +37,11 @@ main :: proc() {
                 n, ok := old.lz4_xor_encode(b, t, encoded[:], &work)
                 assert(ok)
                 same: [65816]u8
-                nn, new_ok := d.lz4_xor_encode(b, t, same[:], &current)
+                nn, new_ok := delta.lz4_xor_encode(b, t, same[:], &current)
                 assert(new_ok && nn == n && mem.compare(same[:nn], encoded[:n]) == 0)
                 a, z := before[alignment:alignment + length], after[alignment:alignment + length]
                 assert(old.lz4_xor_apply(b, encoded[:n], a))
-                assert(d.lz4_xor_apply(b, encoded[:n], z))
+                assert(delta.lz4_xor_apply(b, encoded[:n], z))
                 assert(mem.compare(a, z) == 0 && mem.compare(z, t) == 0)
 
                 for truncation in 0 ..< min(n, 24) {
@@ -55,12 +55,12 @@ main :: proc() {
 
                     keep := n - 1 - truncation
                     old_ok := old.lz4_xor_apply(b, encoded[:keep], a)
-                    new_ok := d.lz4_xor_apply(b, encoded[:keep], z)
+                    new_ok := delta.lz4_xor_apply(b, encoded[:keep], z)
                     assert(old_ok == new_ok && mem.compare(before[:], after[:]) == 0)
                 }
 
-                assert(d.lz4_xor_apply(b, encoded[:n], z))
-                hash = sc.digest(z, hash)
+                assert(delta.lz4_xor_apply(b, encoded[:n], z))
+                hash = schema.digest(z, hash)
                 cases += 1
 
                 if alignment == 0 && length == 52724 {
@@ -73,7 +73,7 @@ main :: proc() {
                             if version == 0 {
                                 assert(old.lz4_xor_apply(b, encoded[:n], a))
                             } else {
-                                assert(d.lz4_xor_apply(b, encoded[:n], z))
+                                assert(delta.lz4_xor_apply(b, encoded[:n], z))
                             }
                         }
 
@@ -90,7 +90,7 @@ main :: proc() {
                                 size, ok := old.lz4_xor_encode(b, t, same[:], &work)
                                 assert(ok && size == n)
                             } else {
-                                size, ok := d.lz4_xor_encode(b, t, same[:], &current)
+                                size, ok := delta.lz4_xor_encode(b, t, same[:], &current)
                                 assert(ok && size == n)
                             }
                         }

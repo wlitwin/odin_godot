@@ -2,7 +2,7 @@ package replay_quickdraw
 
 import gd "godot:godot"
 import flow "../shared/feedback"
-import scenegd "godot:replay/godot/scene"
+import rgd "godot:replay/godot"
 
 feedback_prepare :: proc(self: ^ReplayQuickdraw, dt: f64) {
     f := &self.feedback
@@ -42,7 +42,7 @@ feedback_rings :: proc(self: ^ReplayQuickdraw) {
     colors := [4]gd.Color{{0.35, 0.65, 1, 1}, {1, 0.62, 0.2, 1}, {0.5, 0.9, 0.4, 1}, {0.9, 0.45, 0.9, 1}}
 
     for player, i in self.drawn {
-        if node, present := scenegd.nodes_get(&self.gunners, u64(i + 1)); present {
+        if node, present := rgd.nodes_get(&self.gunners, u64(i + 1)); present {
             h := self.feedback.health[i]
             flashing := h.left > 0 && h.life == player.life
             color := flashing ? gd.Color{1, 0.25, 0.2, 1} : player.hp > 0 ? colors[i] : gd.Color{0.35, 0.32, 0.3, 0.55}
@@ -50,7 +50,7 @@ feedback_rings :: proc(self: ^ReplayQuickdraw) {
         }
     }
 
-    instances: [flow.RING_LIMIT]scenegd.Instance2
+    instances: [flow.RING_LIMIT]rgd.Instance2
     n := 0
 
     for ring, i in self.feedback.rings {
@@ -65,13 +65,13 @@ feedback_rings :: proc(self: ^ReplayQuickdraw) {
         }
     }
 
-    scenegd.nodes_present(&self.rings, instances[:n])
+    rgd.nodes_present(&self.rings, instances[:n])
 }
 
 feedback_restart :: proc(self: ^ReplayQuickdraw) {
     flow.destroy(&self.feedback)
     flow.init(&self.feedback)
-    scenegd.nodes_clear(&self.rings)
+    rgd.nodes_clear(&self.rings)
 }
 
 // `player` counts from 1, as players are numbered on screen.
@@ -119,12 +119,12 @@ replay_quickdraw_feedback_view :: proc(self: ^ReplayQuickdraw, kind: string, key
     }
 
     if kind == "gunner" {
-        node, _ := scenegd.nodes_get(&self.gunners, u64(key))
+        node, _ := rgd.nodes_get(&self.gunners, u64(key))
         return node
     }
 
     if kind == "ring" {
-        node, _ := scenegd.nodes_get(&self.rings, u64(key))
+        node, _ := rgd.nodes_get(&self.rings, u64(key))
         return node
     }
 

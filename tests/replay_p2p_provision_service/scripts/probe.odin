@@ -6,14 +6,14 @@ import "core:fmt"
 import "core:os"
 import gd "godot:godot"
 import "godot:gdext"
-import auth "godot:replay/authority"
-import adm "godot:replay/p2p/admission"
-import pp "godot:replay/p2p/provision"
-import db "godot:replay/p2p/provision/sqlite"
-import p "godot:replay/provision"
-import rec "godot:replay/recovery"
+import authority "godot:replay/authority"
+import admission "godot:replay/p2p/admission"
+import p2p_provision "godot:replay/p2p/provision"
+import p2p_provision_sqlite "godot:replay/p2p/provision/sqlite"
+import provision "godot:replay/provision"
+import recovery "godot:replay/recovery"
 import rgd "godot:replay/godot"
-import tr "godot:replay/transport"
+import transport "godot:replay/transport"
 import transportgd "godot:replay/godot/transport"
 
 ReplayProvisionPeer :: struct {
@@ -23,17 +23,17 @@ ReplayProvisionPeer :: struct {
     phase:                int,
     tls:                  gd.Tls_Options,
     socket:               transportgd.Websocket,
-    wire:                 tr.Transport,
-    store:                db.Store,
-    hub:                  pp.Hub,
+    wire:                 transport.Transport,
+    store:                p2p_provision_sqlite.Store,
+    hub:                  p2p_provision.Hub,
     connection:           rgd.Provision_Connection,
-    grants:               [3]p.Grant,
-    lease:                auth.Lease,
-    rpc:                  auth.Rpc_Client,
+    grants:               [3]provision.Grant,
+    lease:                authority.Lease,
+    rpc:                  authority.Rpc_Client,
 }
 
-endpoint :: proc() -> auth.Endpoint {
-    e, _ := auth.endpoint("127.0.0.1", 49731)
+endpoint :: proc() -> authority.Endpoint {
+    e, _ := authority.endpoint("127.0.0.1", 49731)
     return e
 }
 
@@ -49,13 +49,13 @@ replay_provision_peer_ready :: proc(self: ^ReplayProvisionPeer) {
     }
 
     if self.server {
-        if db.open(&self.store, gd.env_string("RPP_DB", ""), !self.resume) != .None {
+        if p2p_provision_sqlite.open(&self.store, gd.env_string("RPP_DB", ""), !self.resume) != .None {
             fail(self, "store")
             return
         }
 
-        existing: [2]pp.Bundle
-        count, error := db.load_all(&self.store, 55, existing[:])
+        existing: [2]p2p_provision.Bundle
+        count, error := p2p_provision_sqlite.load_all(&self.store, 55, existing[:])
 
         if error != .None {
             fail(self, "inventory")
@@ -68,10 +68,18 @@ replay_provision_peer_ready :: proc(self: ^ReplayProvisionPeer) {
         }
 
         self.wire = transportgd.websocket_transport(&self.socket)
-        cfg := pp.HUB_CONFIG
+        cfg := p2p_provision.HUB_CONFIG
         cfg.content, cfg.players, cfg.rooms = 55, 3, 2
 
-        if pp.hub_open(&self.hub, cfg, existing[:count], db.commit, &self.store, auth.native_clock(), self.wire) !=
+        if p2p_provision.hub_open(
+               &self.hub,
+               cfg,
+               existing[:count],
+               p2p_provision_sqlite.commit,
+               &self.store,
+               authority.native_clock(),
+               self.wire,
+           ) !=
            .None {
             fail(self, "hub")
             return
@@ -94,8 +102,8 @@ replay_provision_peer_ready :: proc(self: ^ReplayProvisionPeer) {
 }
 
 enroll :: proc(self: ^ReplayProvisionPeer, phase: int) {
-    q := p.Request {
-        version = p.PROTOCOL,
+    q := provision.Request {
+        version = provision.PROTOCOL,
         room = 871,
         content = 55,
         claim = {0 = 41},
@@ -135,8 +143,8 @@ replay_provision_peer_process :: proc(self: ^ReplayProvisionPeer, dt: f64) {
     }
 
     if self.server {
-        tr.poll(&self.wire)
-        buffer: [tr.MAX_PACKET_BYTES]u8
+        transport.poll(&self.wire)
+        buffer: [transport.MAX_PACKET_BYTES]u8
 
         for _ in 0 ..< 32 {
             packet := transportgd.websocket_receive(&self.socket, buffer[:])
@@ -145,8 +153,8 @@ replay_provision_peer_process :: proc(self: ^ReplayProvisionPeer, dt: f64) {
                 break
             }
 
-            if !packet.text && !pp.hub_receive(&self.hub, packet.from, buffer[:packet.count]) {
-                pp.hub_control_receive(&self.hub, packet.from, buffer[:packet.count])
+            if !packet.text && !p2p_provision.hub_receive(&self.hub, packet.from, buffer[:packet.count]) {
+                p2p_provision.hub_control_receive(&self.hub, packet.from, buffer[:packet.count])
             }
         }
 
@@ -154,14 +162,14 @@ replay_provision_peer_process :: proc(self: ^ReplayProvisionPeer, dt: f64) {
         defer gd.free_string(path)
 
         if gd.file_access_file_exists(path) {
-            room := pp.hub_room(&self.hub, 871)
+            room := p2p_provision.hub_room(&self.hub, 871)
 
             if room == nil {
                 fail(self, "missing room")
                 return
             }
 
-            reg, error := pp.registry(room)
+            reg, error := p2p_provision.registry(room)
 
             if error != .None || reg.match.count != 3 || room.bundle.enrollment.record.epoch != 0 {
                 fail(self, "final registry")
@@ -171,7 +179,7 @@ replay_provision_peer_process :: proc(self: ^ReplayProvisionPeer, dt: f64) {
             provider := rgd.rendezvous_p2p_room_provider(room)
             state, err := provider.state(provider.user, 0)
 
-            if err != .None || !state.active || state.code != adm.code(reg.match) {
+            if err != .None || !state.active || state.code != admission.code(reg.match) {
                 fail(self, "signaling roster")
                 return
             }
@@ -196,7 +204,7 @@ replay_provision_peer_process :: proc(self: ^ReplayProvisionPeer, dt: f64) {
             return
         }
 
-        if self.phase == 0 && tr.status(&self.wire) == .Connected {
+        if self.phase == 0 && transport.status(&self.wire) == .Connected {
             enroll(self, 1)
             return
         }
@@ -235,19 +243,19 @@ replay_provision_peer_process :: proc(self: ^ReplayProvisionPeer, dt: f64) {
 
         g := self.grants[2]
 
-        if auth.lease_init(&self.lease, g.identity, g.room, g.content, auth.native_clock(), false) != .None {
+        if authority.lease_init(&self.lease, g.identity, g.room, g.content, authority.native_clock(), false) != .None {
             fail(self, "control scope")
             return
         }
 
-        nonce, ok := auth.rpc_nonce()
+        nonce, ok := authority.rpc_nonce()
 
-        if !ok || !auth.rpc_client_init(&self.rpc, &self.lease, g.key, nonce, self.wire) {
+        if !ok || !authority.rpc_client_init(&self.rpc, &self.lease, g.key, nonce, self.wire) {
             fail(self, "RPC init")
             return
         }
 
-        if auth.rpc_begin(&self.rpc, {verb = .Challenge}) != .None {
+        if authority.rpc_begin(&self.rpc, {verb = .Challenge}) != .None {
             fail(self, "challenge")
             return
         }
@@ -256,12 +264,12 @@ replay_provision_peer_process :: proc(self: ^ReplayProvisionPeer, dt: f64) {
         return
     }
 
-    if auth.rpc_client_pump(&self.rpc) != .None {
+    if authority.rpc_client_pump(&self.rpc) != .None {
         fail(self, "RPC pump")
         return
     }
 
-    reply, complete := auth.rpc_completed(&self.rpc)
+    reply, complete := authority.rpc_completed(&self.rpc)
 
     if !complete {
         return
@@ -273,7 +281,7 @@ replay_provision_peer_process :: proc(self: ^ReplayProvisionPeer, dt: f64) {
     }
 
     if self.phase == 5 {
-        if auth.rpc_begin(
+        if authority.rpc_begin(
                &self.rpc,
                {verb = .Rebind, challenge = reply.challenge, incarnation = reply.registration_identity.incarnation},
            ) !=
@@ -287,7 +295,7 @@ replay_provision_peer_process :: proc(self: ^ReplayProvisionPeer, dt: f64) {
     }
 
     if self.phase == 6 {
-        if auth.rpc_begin(&self.rpc, {verb = .Query}) != .None {
+        if authority.rpc_begin(&self.rpc, {verb = .Query}) != .None {
             fail(self, "query")
             return
         }
@@ -296,7 +304,7 @@ replay_provision_peer_process :: proc(self: ^ReplayProvisionPeer, dt: f64) {
         return
     }
 
-    match, error := pp.match_from_reply(reply, 871, 55, 3, self.lease.identity)
+    match, error := p2p_provision.match_from_reply(reply, 871, 55, 3, self.lease.identity)
 
     if error != .None || match.members[2] != 3 || self.lease.identity.incarnation != (self.resume ? u64(3) : u64(2)) {
         fail(self, "roster")
@@ -310,7 +318,7 @@ replay_provision_peer_process :: proc(self: ^ReplayProvisionPeer, dt: f64) {
         copy(keys[i * 32:(i + 1) * 32], key[:])
     }
 
-    fingerprint := fmt.aprintf("%x", rec.hash(keys[:]))
+    fingerprint := fmt.aprintf("%x", recovery.hash(keys[:]))
     defer delete(fingerprint)
     file := gd.env_string("RPP_FINGERPRINT", "")
 
@@ -345,11 +353,11 @@ replay_provision_peer_process :: proc(self: ^ReplayProvisionPeer, dt: f64) {
 }
 
 replay_provision_peer_exit_tree :: proc(self: ^ReplayProvisionPeer) {
-    auth.rpc_client_destroy(&self.rpc)
+    authority.rpc_client_destroy(&self.rpc)
     rgd.provision_disconnect(&self.connection)
-    pp.hub_close(&self.hub)
+    p2p_provision.hub_close(&self.hub)
     transportgd.websocket_close(&self.socket)
-    db.close(&self.store)
+    p2p_provision_sqlite.close(&self.store)
     unref(self.tls)
 }
 

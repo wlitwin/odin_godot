@@ -3,32 +3,32 @@ import "core:testing"
 import "core:reflect"
 import game "../../examples/replay_scrapyard/shared/game"
 import r "godot:replay"
-import h "godot:replay/history"
+import history "godot:replay/history"
 import net "godot:replay/net"
-import sc "godot:replay/schema"
+import schema "godot:replay/schema"
 
 @(test)
 rewind_history_is_private_to_authority_snapshots_and_complete_in_archives :: proc(t: ^testing.T) {
     w := yard()
     w.clock = 1
-    h.record(&w.hit_history, 1, game.proxies(&w))
-    full, public: sc.Schema
-    opts := sc.DEFAULT_OPTIONS
+    history.record(&w.hit_history, 1, game.proxies(&w))
+    full, public: schema.Schema
+    opts := schema.DEFAULT_OPTIONS
     opts.projection = .Public
-    testing.expect_value(t, sc.init(&full, game.World).error, sc.Error.None)
-    defer sc.destroy(&full)
-    testing.expect_value(t, sc.init(&public, game.World, opts).error, sc.Error.None)
-    defer sc.destroy(&public)
+    testing.expect_value(t, schema.init(&full, game.World).error, schema.Error.None)
+    defer schema.destroy(&full)
+    testing.expect_value(t, schema.init(&public, game.World, opts).error, schema.Error.None)
+    defer schema.destroy(&public)
     testing.expect(t, public.wire_size < full.wire_size && public.excluded_fields > 0)
     a := make([]u8, full.wire_size)
     defer delete(a)
     b := make([]u8, public.wire_size)
     defer delete(b)
-    testing.expect_value(t, sc.encode(&full, w, a).error, sc.Error.None)
-    testing.expect_value(t, sc.encode(&public, w, b).error, sc.Error.None)
+    testing.expect_value(t, schema.encode(&full, w, a).error, schema.Error.None)
+    testing.expect_value(t, schema.encode(&public, w, b).error, schema.Error.None)
     restored, replica: game.World
-    testing.expect_value(t, sc.decode(&full, &restored, a).error, sc.Error.None)
-    testing.expect_value(t, sc.decode(&public, &replica, b).error, sc.Error.None)
+    testing.expect_value(t, schema.decode(&full, &restored, a).error, schema.Error.None)
+    testing.expect_value(t, schema.decode(&public, &replica, b).error, schema.Error.None)
     testing.expect(t, reflect.equal(restored, w) && game.state_valid(replica))
     expected := w
     expected.hit_history = {}
@@ -37,11 +37,11 @@ rewind_history_is_private_to_authority_snapshots_and_complete_in_archives :: pro
     changed.hit_history.entries[1].value[0].position[0] += 1
     c := make([]u8, public.wire_size)
     defer delete(c)
-    testing.expect_value(t, sc.encode(&public, changed, c).error, sc.Error.None)
-    testing.expect_value(t, sc.digest(c), sc.digest(b))
-    before := sc.digest(a)
-    testing.expect_value(t, sc.encode(&full, changed, a).error, sc.Error.None)
-    testing.expect(t, sc.digest(a) != before)
+    testing.expect_value(t, schema.encode(&public, changed, c).error, schema.Error.None)
+    testing.expect_value(t, schema.digest(c), schema.digest(b))
+    before := schema.digest(a)
+    testing.expect_value(t, schema.encode(&full, changed, a).error, schema.Error.None)
+    testing.expect(t, schema.digest(a) != before)
 }
 
 @(test)
@@ -50,7 +50,7 @@ private_rewind_history_preserves_authority_hits_and_client_beam_preview :: proc(
     w.clock = 1
     w.players[0].position = {540, 1040}
     game.spawn_mob(&w, 0, {580, 1040})
-    h.record(&w.hit_history, 1, game.proxies(&w))
+    history.record(&w.hit_history, 1, game.proxies(&w))
     replica := w
     replica.hit_history = {}
     shot := game.Shot {

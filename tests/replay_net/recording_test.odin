@@ -2,12 +2,12 @@ package replay_net_test
 
 import "core:testing"
 import r "godot:replay"
-import d "godot:replay/diagnostic"
+import diagnostic "godot:replay/diagnostic"
 import net "godot:replay/net"
 
-Recording :: d.Recording(World, net.Batch(Control, Action, 2), net.Net_Event(Event))
+Recording :: diagnostic.Recording(World, net.Batch(Control, Action, 2), net.Net_Event(Event))
 Capture :: r.Audit_Capture(World, net.Batch(Control, Action, 2), net.Net_Event(Event))
-RECORDING_ID :: d.Recording_Context{0x54455354, 1, 60}
+RECORDING_ID :: diagnostic.Recording_Context{0x54455354, 1, 60}
 
 recording_no_admission :: proc(user: rawptr, seat: r.Seat, action: Action) -> bool {
     counter := cast(^int)user
@@ -42,17 +42,17 @@ network_recording_replays_control_actions_and_decisions_after_transport_destruct
 
     testing.expect_value(t, admissions, 1)
     authority, prediction: Recording
-    defer d.recording_destroy(&authority)
-    defer d.recording_destroy(&prediction)
+    defer diagnostic.recording_destroy(&authority)
+    defer diagnostic.recording_destroy(&prediction)
     testing.expect_value(
         t,
-        d.recording_capture(&authority, &f.server.timeline, RECORDING_ID).error,
-        d.Recording_Error.None,
+        diagnostic.recording_capture(&authority, &f.server.timeline, RECORDING_ID).error,
+        diagnostic.Recording_Error.None,
     )
     testing.expect_value(
         t,
-        d.recording_capture(&prediction, &f.clients[0].timeline, RECORDING_ID).error,
-        d.Recording_Error.None,
+        diagnostic.recording_capture(&prediction, &f.clients[0].timeline, RECORDING_ID).error,
+        diagnostic.Recording_Error.None,
     )
     verdicts, rejected := 0, 0
 
@@ -73,16 +73,20 @@ network_recording_replays_control_actions_and_decisions_after_transport_destruct
     sources := [2]^Recording{&authority, &prediction}
 
     for source in sources {
-        bytes, error := d.recording_encode(source)
+        bytes, error := diagnostic.recording_encode(source)
         defer delete(bytes)
-        testing.expect_value(t, error, d.Recording_Error.None)
+        testing.expect_value(t, error, diagnostic.Recording_Error.None)
         restored: Recording
-        defer d.recording_destroy(&restored)
-        testing.expect_value(t, d.recording_decode(&restored, bytes, RECORDING_ID), d.Recording_Error.None)
+        defer diagnostic.recording_destroy(&restored)
+        testing.expect_value(
+            t,
+            diagnostic.recording_decode(&restored, bytes, RECORDING_ID),
+            diagnostic.Recording_Error.None,
+        )
         capture: Capture
         defer r.audit_capture_destroy(&capture)
-        result := d.recording_verify(&restored, RECORDING_ID, net.recording_model(&m), &capture)
-        testing.expect_value(t, result.error, d.Recording_Error.None)
+        result := diagnostic.recording_verify(&restored, RECORDING_ID, net.recording_model(&m), &capture)
+        testing.expect_value(t, result.error, diagnostic.Recording_Error.None)
         testing.expect(t, !capture.ready)
     }
 
@@ -108,8 +112,8 @@ network_recording_validates_every_executable_input_before_simulation :: proc(t: 
     }
 
     recording: Recording
-    defer d.recording_destroy(&recording)
-    d.recording_capture(&recording, &f.server.timeline, RECORDING_ID)
+    defer diagnostic.recording_destroy(&recording)
+    diagnostic.recording_capture(&recording, &f.server.timeline, RECORDING_ID)
     m := model()
     calls := 0
     m.step = recording_count_step
@@ -140,8 +144,8 @@ network_recording_validates_every_executable_input_before_simulation :: proc(t: 
         recording.ticks[1].input = input
         capture: Capture
         defer r.audit_capture_destroy(&capture)
-        result := d.recording_verify(&recording, RECORDING_ID, net.recording_model(&m), &capture)
-        testing.expect_value(t, result.error, d.Recording_Error.Model)
+        result := diagnostic.recording_verify(&recording, RECORDING_ID, net.recording_model(&m), &capture)
+        testing.expect_value(t, result.error, diagnostic.Recording_Error.Model)
         testing.expect_value(t, result.replay.tick, recording.ticks[1].frame.tick)
         testing.expect_value(t, calls, 0)
         testing.expect(t, !capture.ready)

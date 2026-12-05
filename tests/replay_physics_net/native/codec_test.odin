@@ -6,11 +6,11 @@ import "core:fmt"
 import "core:os"
 import b "godot:box3d"
 import r "godot:replay"
-import ph "godot:replay/physics"
+import physics "godot:replay/physics"
 import net "godot:replay/net"
-import v "godot:replay/view"
+import view "godot:replay/view"
 import bd "godot:box3d/diagnostics"
-import tr "godot:replay/transport"
+import transport "godot:replay/transport"
 import f "../fixture"
 
 TRACE_OUTPUT :: #config(REPLAY_PHYSICS_TRACE_OUTPUT, "")
@@ -28,7 +28,7 @@ network_rules :: proc() -> bd.Digest {
 
 ops :: proc(execution: ^r.Execution) -> f.Operations {
     return {execution = execution, impulse = proc(pointer: rawptr, key: b.Body_Key, value: b.Vec3) -> bool {
-            error := ph.body_impulse((cast(^r.Execution)pointer)^, key, value)
+            error := physics.body_impulse((cast(^r.Execution)pointer)^, key, value)
 
             if error != .None {
                 fmt.printf("OPS_IMPULSE error=%v key=%v\n", error, key)
@@ -39,14 +39,14 @@ ops :: proc(execution: ^r.Execution) -> f.Operations {
             def := b.body_def_default()
             def.type = .Dynamic
             def.pose.position = position
-            key, error := ph.spawn((cast(^r.Execution)pointer)^, 4, def)
+            key, error := physics.spawn((cast(^r.Execution)pointer)^, 4, def)
             return key, error == .None
         }, remove = proc(pointer: rawptr, key: b.Body_Key) -> bool {
-            return ph.body_destroy((cast(^r.Execution)pointer)^, key) == .None
+            return physics.body_destroy((cast(^r.Execution)pointer)^, key) == .None
         }, motor = proc(pointer: rawptr, key: b.Joint_Key, speed: f32) -> bool {
-            return ph.hinge_motor((cast(^r.Execution)pointer)^, key, true, speed, 2) == .None
+            return physics.hinge_motor((cast(^r.Execution)pointer)^, key, true, speed, 2) == .None
         }, step = proc(pointer: rawptr) -> bool {
-            error := ph.step((cast(^r.Execution)pointer)^)
+            error := physics.step((cast(^r.Execution)pointer)^)
 
             if error != .None {
                 fmt.printf("OPS_STEP error=%v\n", error)
@@ -54,8 +54,8 @@ ops :: proc(execution: ^r.Execution) -> f.Operations {
 
             return error == .None
         }, observations = proc(pointer: rawptr, out: []f.Observation) -> (int, bool) {
-            events: [70]ph.Sensor_Event
-            count, error := ph.sensor_events((cast(^r.Execution)pointer)^, events[:])
+            events: [70]physics.Sensor_Event
+            count, error := physics.sensor_events((cast(^r.Execution)pointer)^, events[:])
 
             if error != .None || int(count) > len(out) {
                 return 0, false
@@ -91,7 +91,7 @@ model_action :: proc(game: ^f.Game, seat: r.Seat, action: f.Action, ctx: ^r.Step
 }
 
 network_model :: proc(
-    codec: ^ph.Network_Codec(f.Game, f.Control, f.Action, f.Event, 2),
+    codec: ^physics.Network_Codec(f.Game, f.Control, f.Action, f.Event, 2),
 ) -> net.Model(f.Game, f.Control, f.Action, f.Event, 2) {
     return {
         complete_state = true,
@@ -127,7 +127,7 @@ catalog_make :: proc(t: ^testing.T) -> b.Recovery_Catalog {
     return catalog
 }
 
-config_make :: proc(catalog: ^b.Recovery_Catalog, count: u32) -> ph.Config {
+config_make :: proc(catalog: ^b.Recovery_Catalog, count: u32) -> physics.Config {
     id, status := b.recovery_catalog_identity(catalog)
     assert(status == .Ok)
     build: u64
@@ -136,7 +136,7 @@ config_make :: proc(catalog: ^b.Recovery_Catalog, count: u32) -> ph.Config {
         build |= u64(byte) << uint(index * 8)
     }
 
-    config := ph.config_default(f.ASSET_DECLARATION, build)
+    config := physics.config_default(f.ASSET_DECLARATION, build)
     config.initial_dynamic_bodies = count
     config.assets[0].id = 3
     config.assets[1].id = 4
@@ -150,13 +150,13 @@ actual_canonical_attachment_roundtrips_primitive_profile_complete_image :: proc(
     config := config_make(&catalog, 4)
     world, game, status := f.world(4)
     testing.expect_value(t, status, b.Status.Ok)
-    checkpoint, error := ph.checkpoint_make(r.Frame(f.Game){state = game}, net.Net_Event(f.Event), world, config)
+    checkpoint, error := physics.checkpoint_make(r.Frame(f.Game){state = game}, net.Net_Event(f.Event), world, config)
     testing.expect_value(t, error, r.Error.None)
     testing.expect_value(t, b.world_destroy(&world), b.Status.Ok)
     defer r.complete_checkpoint_destroy(&checkpoint)
-    codec: ph.Network_Codec(f.Game, f.Control, f.Action, f.Event, 2)
-    testing.expect_value(t, ph.network_codec_init(&codec, &catalog, config, network_rules()), net.Error.None)
-    defer ph.network_codec_destroy(&codec)
+    codec: physics.Network_Codec(f.Game, f.Control, f.Action, f.Event, 2)
+    testing.expect_value(t, physics.network_codec_init(&codec, &catalog, config, network_rules()), net.Error.None)
+    defer physics.network_codec_destroy(&codec)
     data, encode_error := net.complete_encode(
         codec.value,
         &checkpoint,
@@ -188,16 +188,16 @@ actual_canonical_attachment_roundtrips_primitive_profile_complete_image :: proc(
     )
     testing.expect_value(t, decode_error, net.Error.None)
     defer r.complete_checkpoint_destroy(&decoded)
-    n, ne := ph.dump(&checkpoint, nil)
+    n, ne := physics.dump(&checkpoint, nil)
     testing.expect_value(t, ne, r.Error.None)
-    m, me := ph.dump(&decoded, nil)
+    m, me := physics.dump(&decoded, nil)
     testing.expect_value(t, me, r.Error.None)
     testing.expect_value(t, n, m)
     left, right := make([]u8, int(n)), make([]u8, int(m))
     defer delete(left)
     defer delete(right)
-    _, le := ph.dump(&checkpoint, left)
-    _, re := ph.dump(&decoded, right)
+    _, le := physics.dump(&checkpoint, left)
+    _, re := physics.dump(&decoded, right)
     testing.expect(t, le == .None && re == .None && mem.compare(left, right) == 0)
 }
 
@@ -208,13 +208,13 @@ existing_server_initializes_and_steps_actual_complete_model :: proc(t: ^testing.
     config := config_make(&catalog, 4)
     world, game, status := f.world(4)
     testing.expect_value(t, status, b.Status.Ok)
-    checkpoint, error := ph.checkpoint_make(r.Frame(f.Game){state = game}, net.Net_Event(f.Event), world, config)
+    checkpoint, error := physics.checkpoint_make(r.Frame(f.Game){state = game}, net.Net_Event(f.Event), world, config)
     testing.expect_value(t, error, r.Error.None)
     defer r.complete_checkpoint_destroy(&checkpoint)
     testing.expect_value(t, b.world_destroy(&world), b.Status.Ok)
-    codec: ph.Network_Codec(f.Game, f.Control, f.Action, f.Event, 2)
-    testing.expect_value(t, ph.network_codec_init(&codec, &catalog, config, network_rules()), net.Error.None)
-    defer ph.network_codec_destroy(&codec)
+    codec: physics.Network_Codec(f.Game, f.Control, f.Action, f.Event, 2)
+    testing.expect_value(t, physics.network_codec_init(&codec, &catalog, config, network_rules()), net.Error.None)
+    defer physics.network_codec_destroy(&codec)
     server: net.Server(f.Game, f.Control, f.Action, f.Event, 2)
     testing.expect_value(
         t,
@@ -234,26 +234,26 @@ actual_existing_server_client_join_and_accepted_history_converge :: proc(t: ^tes
     config := config_make(&catalog, 4)
     world, game, status := f.world(4)
     testing.expect_value(t, status, b.Status.Ok)
-    checkpoint, error := ph.checkpoint_make(r.Frame(f.Game){state = game}, net.Net_Event(f.Event), world, config)
+    checkpoint, error := physics.checkpoint_make(r.Frame(f.Game){state = game}, net.Net_Event(f.Event), world, config)
     testing.expect_value(t, error, r.Error.None)
     defer r.complete_checkpoint_destroy(&checkpoint)
     testing.expect_value(t, b.world_destroy(&world), b.Status.Ok)
-    codec: ph.Network_Codec(f.Game, f.Control, f.Action, f.Event, 2)
-    testing.expect_value(t, ph.network_codec_init(&codec, &catalog, config, network_rules()), net.Error.None)
-    defer ph.network_codec_destroy(&codec)
+    codec: physics.Network_Codec(f.Game, f.Control, f.Action, f.Event, 2)
+    testing.expect_value(t, physics.network_codec_init(&codec, &catalog, config, network_rules()), net.Error.None)
+    defer physics.network_codec_destroy(&codec)
     m := network_model(&codec)
     cfg := net.physics_config_default()
-    memory: tr.Memory
-    testing.expect(t, tr.memory_init(&memory, cfg = {2, 64, tr.MAX_PACKET_BYTES, 2048}))
-    defer tr.memory_destroy(&memory)
-    a, z: tr.Memory_Endpoint
-    testing.expect(t, tr.memory_open(&memory, &a, 1))
-    testing.expect(t, tr.memory_open(&memory, &z, 2))
+    memory: transport.Memory
+    testing.expect(t, transport.memory_init(&memory, cfg = {2, 64, transport.MAX_PACKET_BYTES, 2048}))
+    defer transport.memory_destroy(&memory)
+    a, z: transport.Memory_Endpoint
+    testing.expect(t, transport.memory_open(&memory, &a, 1))
+    testing.expect(t, transport.memory_open(&memory, &z, 2))
     server: net.Server(f.Game, f.Control, f.Action, f.Event, 2)
     client: net.Client(f.Game, f.Control, f.Action, f.Event, 2)
     testing.expect_value(
         t,
-        net.server_init_complete(&server, &checkpoint, m, tr.memory_transport(&a), cfg, host_seat = 0),
+        net.server_init_complete(&server, &checkpoint, m, transport.memory_transport(&a), cfg, host_seat = 0),
         net.Error.None,
     )
     defer net.server_destroy(&server)
@@ -263,16 +263,16 @@ actual_existing_server_client_join_and_accepted_history_converge :: proc(t: ^tes
     testing.expect_value(t, net.server_set_local_token(&server, server_token), net.Error.None)
     testing.expect_value(
         t,
-        net.client_init(&client, m, tr.memory_transport(&z), client_token, cfg = cfg),
+        net.client_init(&client, m, transport.memory_transport(&z), client_token, cfg = cfg),
         net.Error.None,
     )
     defer net.client_destroy(&client)
     testing.expect_value(t, net.client_pump(&client, 0), net.Error.None)
-    tr.memory_advance(&memory, 0)
+    transport.memory_advance(&memory, 0)
     testing.expect_value(t, net.server_pump(&server, 0), net.Error.None)
     testing.expect_value(t, net.server_step(&server), net.Error.None)
     testing.expect_value(t, net.server_pump(&server, 0), net.Error.None)
-    tr.memory_advance(&memory, 0)
+    transport.memory_advance(&memory, 0)
     testing.expect_value(t, net.client_pump(&client, 0), net.Error.None)
     fmt.printf(
         "PHYSICS_JOIN phase=%v head=%d server=%d rejected=%d\n",
@@ -286,11 +286,11 @@ actual_existing_server_client_join_and_accepted_history_converge :: proc(t: ^tes
     for tick in 2 ..= 30 {
         testing.expect_value(t, net.client_step(&client, f.Control{x = tick % 2 == 0 ? 20 : -20}), net.Error.None)
         now := u64(tick * 16)
-        tr.memory_advance(&memory, u64(tick))
+        transport.memory_advance(&memory, u64(tick))
         testing.expect_value(t, net.server_pump(&server, now), net.Error.None)
         testing.expect_value(t, net.server_step(&server), net.Error.None)
         testing.expect_value(t, net.server_pump(&server, now), net.Error.None)
-        tr.memory_advance(&memory, u64(tick))
+        transport.memory_advance(&memory, u64(tick))
         testing.expect_value(t, net.client_pump(&client, now), net.Error.None)
 
         if client.phase != .Running {
@@ -317,14 +317,14 @@ actual_existing_server_client_join_and_accepted_history_converge :: proc(t: ^tes
     right, re := r.capture_complete(&client.timeline, confirmed)
     testing.expect_value(t, re, r.Error.None)
     defer r.complete_checkpoint_destroy(&right)
-    ln, _ := ph.dump(&left, nil)
-    rn, _ := ph.dump(&right, nil)
+    ln, _ := physics.dump(&left, nil)
+    rn, _ := physics.dump(&right, nil)
     testing.expect_value(t, ln, rn)
     lbytes, rbytes := make([]u8, int(ln)), make([]u8, int(rn))
     defer delete(lbytes)
     defer delete(rbytes)
-    _, ld := ph.dump(&left, lbytes)
-    _, rd := ph.dump(&right, rbytes)
+    _, ld := physics.dump(&left, lbytes)
+    _, rd := physics.dump(&right, rbytes)
     testing.expect(t, ld == .None && rd == .None && mem.compare(lbytes, rbytes) == 0)
 }
 
@@ -335,13 +335,13 @@ complete_archive_detaches_and_resumes_existing_authority :: proc(t: ^testing.T) 
     config := config_make(&catalog, 4)
     world, game, status := f.world(4)
     testing.expect_value(t, status, b.Status.Ok)
-    initial, error := ph.checkpoint_make(r.Frame(f.Game){state = game}, net.Net_Event(f.Event), world, config)
+    initial, error := physics.checkpoint_make(r.Frame(f.Game){state = game}, net.Net_Event(f.Event), world, config)
     testing.expect_value(t, error, r.Error.None)
     defer r.complete_checkpoint_destroy(&initial)
     testing.expect_value(t, b.world_destroy(&world), b.Status.Ok)
-    codec: ph.Network_Codec(f.Game, f.Control, f.Action, f.Event, 2)
-    testing.expect_value(t, ph.network_codec_init(&codec, &catalog, config, network_rules()), net.Error.None)
-    defer ph.network_codec_destroy(&codec)
+    codec: physics.Network_Codec(f.Game, f.Control, f.Action, f.Event, 2)
+    testing.expect_value(t, physics.network_codec_init(&codec, &catalog, config, network_rules()), net.Error.None)
+    defer physics.network_codec_destroy(&codec)
     model := network_model(&codec)
     cfg := net.physics_config_default()
     source, resumed: net.Server(f.Game, f.Control, f.Action, f.Event, 2)
@@ -380,12 +380,12 @@ complete_archive_detaches_and_resumes_existing_authority :: proc(t: ^testing.T) 
         left, le := r.capture_complete(&source.timeline, source.timeline.head)
         right, re := r.capture_complete(&resumed.timeline, resumed.timeline.head)
         testing.expect(t, le == .None && re == .None)
-        ln, _ := ph.dump(&left, nil)
-        rn, _ := ph.dump(&right, nil)
+        ln, _ := physics.dump(&left, nil)
+        rn, _ := physics.dump(&right, nil)
         testing.expect_value(t, ln, rn)
         lb, rb := make([]u8, int(ln)), make([]u8, int(rn))
-        ph.dump(&left, lb)
-        ph.dump(&right, rb)
+        physics.dump(&left, lb)
+        physics.dump(&right, rb)
         testing.expect_value(t, mem.compare(lb, rb), 0)
         testing.expect_value(t, left.frame.state, right.frame.state)
         delete(lb)
@@ -402,26 +402,26 @@ eight_body_late_join_replays_shared_actions_under_bounded_network_faults :: proc
     config := config_make(&catalog, 8)
     world, game, status := f.world(8)
     testing.expect_value(t, status, b.Status.Ok)
-    initial, error := ph.checkpoint_make(r.Frame(f.Game){state = game}, net.Net_Event(f.Event), world, config)
+    initial, error := physics.checkpoint_make(r.Frame(f.Game){state = game}, net.Net_Event(f.Event), world, config)
     testing.expect_value(t, error, r.Error.None)
     defer r.complete_checkpoint_destroy(&initial)
     testing.expect_value(t, b.world_destroy(&world), b.Status.Ok)
-    codec: ph.Network_Codec(f.Game, f.Control, f.Action, f.Event, 2)
-    testing.expect_value(t, ph.network_codec_init(&codec, &catalog, config, network_rules()), net.Error.None)
-    defer ph.network_codec_destroy(&codec)
+    codec: physics.Network_Codec(f.Game, f.Control, f.Action, f.Event, 2)
+    testing.expect_value(t, physics.network_codec_init(&codec, &catalog, config, network_rules()), net.Error.None)
+    defer physics.network_codec_destroy(&codec)
     model := network_model(&codec)
     cfg := net.physics_config_default()
-    memory: tr.Memory
-    testing.expect(t, tr.memory_init(&memory, cfg = {2, 128, tr.MAX_PACKET_BYTES, 8192}))
-    defer tr.memory_destroy(&memory)
-    a, z: tr.Memory_Endpoint
-    testing.expect(t, tr.memory_open(&memory, &a, 1))
-    testing.expect(t, tr.memory_open(&memory, &z, 2))
+    memory: transport.Memory
+    testing.expect(t, transport.memory_init(&memory, cfg = {2, 128, transport.MAX_PACKET_BYTES, 8192}))
+    defer transport.memory_destroy(&memory)
+    a, z: transport.Memory_Endpoint
+    testing.expect(t, transport.memory_open(&memory, &a, 1))
+    testing.expect(t, transport.memory_open(&memory, &z, 2))
     server: net.Server(f.Game, f.Control, f.Action, f.Event, 2)
     client: net.Client(f.Game, f.Control, f.Action, f.Event, 2)
     testing.expect_value(
         t,
-        net.server_init_complete(&server, &initial, model, tr.memory_transport(&a), cfg, host_seat = 0),
+        net.server_init_complete(&server, &initial, model, transport.memory_transport(&a), cfg, host_seat = 0),
         net.Error.None,
     )
     defer net.server_destroy(&server)
@@ -434,12 +434,12 @@ eight_body_late_join_replays_shared_actions_under_bounded_network_faults :: proc
 
     testing.expect_value(
         t,
-        net.client_init(&client, model, tr.memory_transport(&z), net.Token{0 = 2}, cfg = cfg),
+        net.client_init(&client, model, transport.memory_transport(&z), net.Token{0 = 2}, cfg = cfg),
         net.Error.None,
     )
     testing.expect(
         t,
-        tr.memory_set_faults(
+        transport.memory_set_faults(
             &memory,
             {latency_ticks = 1, jitter_ticks = 1, loss_permyriad = 400, duplicate_permyriad = 1000, retry_ticks = 1},
         ),
@@ -447,7 +447,7 @@ eight_body_late_join_replays_shared_actions_under_bounded_network_faults :: proc
     running := 0
 
     for tick in 1 ..= 180 {
-        tr.memory_advance(&memory, u64(tick))
+        transport.memory_advance(&memory, u64(tick))
         now := u64(tick) * 1000 / 60
 
         if client.phase == .Running {
@@ -484,13 +484,13 @@ eight_body_late_join_replays_shared_actions_under_bounded_network_faults :: proc
                 pump_error,
                 client.physics.last_frame_error,
                 server.frame_error,
-                ph.allocation_stats(),
+                physics.allocation_stats(),
             )
             break
         }
 
-        journal_changes: [2048]v.Change(net.Net_Event(f.Event))
-        v.drain(&client.journal, journal_changes[:])
+        journal_changes: [2048]view.Change(net.Net_Event(f.Event))
+        view.drain(&client.journal, journal_changes[:])
 
         if client.phase == .Failed || client.phase == .Rejected {
             fmt.printf(
@@ -554,13 +554,13 @@ true_same_history_solver_divergence_retains_first_full_trace :: proc(t: ^testing
     config := config_make(&catalog, 4)
     world, game, status := f.world(4)
     testing.expect_value(t, status, b.Status.Ok)
-    initial, error := ph.checkpoint_make(r.Frame(f.Game){state = game}, net.Net_Event(f.Event), world, config)
+    initial, error := physics.checkpoint_make(r.Frame(f.Game){state = game}, net.Net_Event(f.Event), world, config)
     testing.expect_value(t, error, r.Error.None)
     defer r.complete_checkpoint_destroy(&initial)
     b.world_destroy(&world)
-    codec: ph.Network_Codec(f.Game, f.Control, f.Action, f.Event, 2)
-    testing.expect_value(t, ph.network_codec_init(&codec, &catalog, config, network_rules()), net.Error.None)
-    defer ph.network_codec_destroy(&codec)
+    codec: physics.Network_Codec(f.Game, f.Control, f.Action, f.Event, 2)
+    testing.expect_value(t, physics.network_codec_init(&codec, &catalog, config, network_rules()), net.Error.None)
+    defer physics.network_codec_destroy(&codec)
     server_model := network_model(&codec)
     client_model := server_model
     // Deliberately violate the declared identical model contract after bootstrap.
@@ -571,35 +571,35 @@ true_same_history_solver_divergence_retains_first_full_trace :: proc(t: ^testing
         model_step(game, controls, joins, leaves, ctx)
 
         if (cast(^bool)ctx.user)^ {
-            ph.body_impulse(ctx.execution, game.bodies[3], {0.01, 0, 0})
+            physics.body_impulse(ctx.execution, game.bodies[3], {0.01, 0, 0})
         }
     }
     cfg := net.physics_config_default()
     cfg.snapshot_every = 8
-    memory: tr.Memory
-    testing.expect(t, tr.memory_init(&memory, cfg = {2, 64, tr.MAX_PACKET_BYTES, 2048}))
-    defer tr.memory_destroy(&memory)
-    a, z: tr.Memory_Endpoint
-    tr.memory_open(&memory, &a, 1)
-    tr.memory_open(&memory, &z, 2)
+    memory: transport.Memory
+    testing.expect(t, transport.memory_init(&memory, cfg = {2, 64, transport.MAX_PACKET_BYTES, 2048}))
+    defer transport.memory_destroy(&memory)
+    a, z: transport.Memory_Endpoint
+    transport.memory_open(&memory, &a, 1)
+    transport.memory_open(&memory, &z, 2)
     server: net.Server(f.Game, f.Control, f.Action, f.Event, 2)
     client: net.Client(f.Game, f.Control, f.Action, f.Event, 2)
     testing.expect_value(
         t,
-        net.server_init_complete(&server, &initial, server_model, tr.memory_transport(&a), cfg, host_seat = 0),
+        net.server_init_complete(&server, &initial, server_model, transport.memory_transport(&a), cfg, host_seat = 0),
         net.Error.None,
     )
     defer net.server_destroy(&server)
     testing.expect_value(t, net.server_set_local_token(&server, net.Token{0 = 1}), net.Error.None)
     testing.expect_value(
         t,
-        net.client_init(&client, client_model, tr.memory_transport(&z), net.Token{0 = 2}, cfg = cfg),
+        net.client_init(&client, client_model, transport.memory_transport(&z), net.Token{0 = 2}, cfg = cfg),
         net.Error.None,
     )
     defer net.client_destroy(&client)
 
     for tick in 0 ..= 24 {
-        tr.memory_advance(&memory, u64(tick))
+        transport.memory_advance(&memory, u64(tick))
         now := u64(tick) * 16
 
         if client.phase == .Running {
@@ -613,7 +613,7 @@ true_same_history_solver_divergence_retains_first_full_trace :: proc(t: ^testing
 
         testing.expect_value(t, net.server_pump(&server, now), net.Error.None)
         testing.expect_value(t, net.server_step(&server), net.Error.None)
-        tr.memory_advance(&memory, u64(tick))
+        transport.memory_advance(&memory, u64(tick))
         testing.expect_value(t, net.client_pump(&client, now), net.Error.None)
 
         if client.physics.trace.ready {

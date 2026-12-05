@@ -4,8 +4,8 @@ import "core:testing"
 import "core:reflect"
 import "core:fmt"
 import r "godot:replay"
-import p "godot:replay/play"
-import sc "godot:replay/schema"
+import play "godot:replay/play"
+import schema "godot:replay/schema"
 import net "godot:replay/net"
 import game "../../examples/replay_scrapyard/shared/game"
 import content "../../examples/replay_scrapyard/shared/content"
@@ -48,15 +48,15 @@ catalog_is_valid_and_part_of_canonical_checkpoint_state :: proc(t: ^testing.T) {
     fingerprint := content.fingerprint(w.catalog)
     w.catalog.guns[0].damage += 1
     testing.expect(t, content.fingerprint(w.catalog) != fingerprint)
-    codec: sc.Schema
-    defer sc.destroy(&codec)
-    testing.expect_value(t, sc.init(&codec, game.World).error, sc.Error.None)
+    codec: schema.Schema
+    defer schema.destroy(&codec)
+    testing.expect_value(t, schema.init(&codec, game.World).error, schema.Error.None)
     fmt.printf("RSY_CONTENT sum=%d world_wire_bytes=%d fields=%d\n", fingerprint, codec.wire_size, len(codec.fields))
     bytes := make([]u8, codec.wire_size)
     defer delete(bytes)
-    sc.encode(&codec, w, bytes)
+    schema.encode(&codec, w, bytes)
     got: game.World
-    testing.expect_value(t, sc.decode(&codec, &got, bytes).error, sc.Error.None)
+    testing.expect_value(t, schema.decode(&codec, &got, bytes).error, schema.Error.None)
     testing.expect(t, reflect.equal(w, got))
     w.catalog.guns[0].mechanism.jam_per_mille = 1001
     testing.expect(t, !game.state_valid(w))
@@ -235,7 +235,7 @@ combat_rewind_replaces_damage_payout_and_pickup :: proc(t: ^testing.T) {
 active_combat_authority_archive_restores_projectiles_reload_brains_and_drops :: proc(t: ^testing.T) {
     w := yard()
     w.catalog.guns[0].mechanism = {1, 20, 0, 3}
-    p.gun_equip(&w.players[0].gun, w.catalog.guns[0].mechanism)
+    play.gun_equip(&w.players[0].gun, w.catalog.guns[0].mechanism)
     game.spawn_mob(&w, 0, {680, 1040})
     game.drop_scrap(&w, {540, 1040}, 3)
     Server :: net.Server(game.World, game.Control, game.Action, game.Event, game.SEATS)
@@ -260,7 +260,7 @@ active_combat_authority_archive_restores_projectiles_reload_brains_and_drops :: 
     defer net.checkpoint_destroy(&decoded)
     testing.expect_value(t, net.checkpoint_capture(&s, &cp), net.Error.None)
     testing.expect_value(t, cp.frame.state.shots.count, u32(1))
-    testing.expect_value(t, cp.frame.state.players[0].gun.mode, p.Gun_Mode.Reloading)
+    testing.expect_value(t, cp.frame.state.players[0].gun.mode, play.Gun_Mode.Reloading)
     bytes, err := net.checkpoint_encode(&cp, model)
     defer delete(bytes)
     testing.expect_value(t, err, net.Error.None)

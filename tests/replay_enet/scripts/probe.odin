@@ -5,21 +5,21 @@ package replay_enet_probe
 import "core:fmt"
 import gd "godot:godot"
 import r "godot:replay"
-import sc "godot:replay/schema"
-import tr "godot:replay/transport"
+import schema "godot:replay/schema"
+import transport "godot:replay/transport"
 import game "godot:examples/replay_hello/shared/hello"
 import transportgd "godot:replay/godot/transport"
 
 ReplayWireProbe :: struct {
     owner:                       gd.Node,
     enet:                        transportgd.Enet,
-    transport:                   tr.Transport,
-    schema:                      sc.Schema,
+    wire:                        transport.Transport,
+    schema:                      schema.Schema,
     server, ready, failed:       bool,
     started, last_send, done_at: u64,
     reliable, unreliable:        bool,
     budget_deferrals:            u32,
-    peers:                       [2]tr.Peer_Id,
+    peers:                       [2]transport.Peer_Id,
     acked:                       [2]bool,
     // Unreliable stream to a client that services its connection slowly.
     streams:                     [2]Probe_Stream,
@@ -47,7 +47,7 @@ replay_wire_probe_ready :: proc(self: ^ReplayWireProbe) {
         return
     }
 
-    if report := sc.init(&self.schema, r.Frame(game.World)); report.error != .None {
+    if report := schema.init(&self.schema, r.Frame(game.World)); report.error != .None {
         replay_wire_probe_fail(self, "schema")
         return
     }
@@ -65,7 +65,7 @@ replay_wire_probe_ready :: proc(self: ^ReplayWireProbe) {
         return
     }
 
-    self.transport = transportgd.enet_transport(&self.enet)
+    self.wire = transportgd.enet_transport(&self.enet)
     self.ready = true
 
     if self.server {
@@ -85,7 +85,7 @@ replay_wire_probe_process :: proc(self: ^ReplayWireProbe, dt: f64) {
         return
     }
 
-    tr.poll(&self.transport)
+    transport.poll(&self.wire)
 
     if self.done_at != 0 {
         if now >= self.done_at {
@@ -95,24 +95,24 @@ replay_wire_probe_process :: proc(self: ^ReplayWireProbe, dt: f64) {
         return
     }
 
-    if !self.server && tr.status(&self.transport) == .Connected && now - self.last_send >= 50 {
+    if !self.server && transport.status(&self.wire) == .Connected && now - self.last_send >= 50 {
         if !self.reliable {
             request := [1]u8{1}
-            tr.send(&self.transport, 1, .Reliable, request[:])
+            transport.send(&self.wire, 1, .Reliable, request[:])
         }
 
         if !self.unreliable {
             request := [1]u8{3}
-            tr.send(&self.transport, 1, .Unreliable, request[:])
+            transport.send(&self.wire, 1, .Unreliable, request[:])
         }
 
         self.last_send = now
     }
 
-    buffer: [tr.MAX_PACKET_BYTES]u8
+    buffer: [transport.MAX_PACKET_BYTES]u8
 
     for _ in 0 ..< 64 {
-        received := tr.receive(&self.transport, buffer[:1])
+        received := transport.receive(&self.wire, buffer[:1])
 
         if received.state == .Empty {
             break
@@ -120,7 +120,7 @@ replay_wire_probe_process :: proc(self: ^ReplayWireProbe, dt: f64) {
 
         if received.state == .Buffer_Too_Small {
             retained := received
-            received = tr.receive(&self.transport, buffer[:])
+            received = transport.receive(&self.wire, buffer[:])
 
             if received.state != .Received ||
                received.from != retained.from ||
@@ -139,7 +139,7 @@ replay_wire_probe_process :: proc(self: ^ReplayWireProbe, dt: f64) {
             return
         }
 
-        if received.generation == 0 || received.generation != tr.peer_generation(&self.transport, received.from) {
+        if received.generation == 0 || received.generation != transport.peer_generation(&self.wire, received.from) {
             replay_wire_probe_fail(self, "connection generation")
             return
         }
@@ -204,23 +204,23 @@ replay_wire_probe_process :: proc(self: ^ReplayWireProbe, dt: f64) {
             }
             actor, _ := r.pool_get(&frame.state.actors, frame.state.players[0])
             actor.body.position[0] = 432
-            meta := sc.Envelope_Meta {
+            meta := schema.Envelope_Meta {
                 kind    = 1,
                 epoch   = 1,
                 tick    = frame.tick,
                 content = 0x48454c4c4f,
             }
 
-            if sc.pack(&self.schema, frame, meta, buffer[:]).error != .None {
+            if schema.pack(&self.schema, frame, meta, buffer[:]).error != .None {
                 replay_wire_probe_fail(self, "encode")
                 return
             }
 
-            if tr.send(
-                   &self.transport,
+            if transport.send(
+                   &self.wire,
                    received.from,
                    received.channel,
-                   buffer[:sc.HEADER_BYTES + self.schema.wire_size],
+                   buffer[:schema.HEADER_BYTES + self.schema.wire_size],
                ) !=
                .Sent {
                 replay_wire_probe_fail(self, "send")
@@ -233,7 +233,7 @@ replay_wire_probe_process :: proc(self: ^ReplayWireProbe, dt: f64) {
             }
 
             if received.count <= 3 && (buffer[0] == 5 || buffer[0] == 6 || buffer[0] == 7) {
-                if received.channel != (buffer[0] == 5 ? tr.Channel.Unreliable : tr.Channel.Reliable) {
+                if received.channel != (buffer[0] == 5 ? transport.Channel.Unreliable : transport.Channel.Reliable) {
                     replay_wire_probe_fail(self, "stream channel")
                     return
                 }
@@ -249,11 +249,11 @@ replay_wire_probe_process :: proc(self: ^ReplayWireProbe, dt: f64) {
             }
 
             frame: r.Frame(game.World)
-            meta, report := sc.unpack(
+            meta, report := schema.unpack(
                 &self.schema,
                 &frame,
                 buffer[:received.count],
-                sc.Envelope_Meta{kind = 1, epoch = 1, content = 0x48454c4c4f},
+                schema.Envelope_Meta{kind = 1, epoch = 1, content = 0x48454c4c4f},
             )
 
             if report.error != .None || meta.tick != frame.tick {
@@ -291,7 +291,7 @@ replay_wire_probe_process :: proc(self: ^ReplayWireProbe, dt: f64) {
         // past the connection's first measurements.
         if !self.stream_requested {
             request := [1]u8{4}
-            tr.send(&self.transport, 1, .Reliable, request[:])
+            transport.send(&self.wire, 1, .Reliable, request[:])
             self.stream_requested = true
         }
 
@@ -326,7 +326,7 @@ replay_wire_probe_process :: proc(self: ^ReplayWireProbe, dt: f64) {
         }
 
         ack := [1]u8{2}
-        tr.send(&self.transport, 1, .Reliable, ack[:])
+        transport.send(&self.wire, 1, .Reliable, ack[:])
         gd.print(
             fmt.tprintf(
                 "REPLAY_ENET_CLIENT_OK id=%d retained=%d stream=%d",
@@ -355,7 +355,7 @@ probe_stream_send :: proc(self: ^ReplayWireProbe, now: u64) {
         if stream.sent == PROBE_STREAM_PACKETS {
             end := [3]u8{7, u8(stream.sent), u8(stream.sent >> 8)}
 
-            if tr.send(&self.transport, self.peers[index], .Reliable, end[:]) == .Sent {
+            if transport.send(&self.wire, self.peers[index], .Reliable, end[:]) == .Sent {
                 stream.active, stream.done = false, true
                 gd.print(fmt.tprintf("REPLAY_ENET_STREAM peer=%d lowest_rate=%.2f", index, stream.lowest_rate))
 
@@ -372,8 +372,8 @@ probe_stream_send :: proc(self: ^ReplayWireProbe, now: u64) {
         data := [3]u8{5, u8(stream.sent), u8(stream.sent >> 8)}
         filler := [1]u8{6}
 
-        if tr.send(&self.transport, self.peers[index], .Unreliable, data[:]) != .Sent ||
-           tr.send(&self.transport, self.peers[index], .Reliable, filler[:]) != .Sent {
+        if transport.send(&self.wire, self.peers[index], .Unreliable, data[:]) != .Sent ||
+           transport.send(&self.wire, self.peers[index], .Reliable, filler[:]) != .Sent {
             replay_wire_probe_fail(self, "stream send")
             return
         }
@@ -385,7 +385,7 @@ probe_stream_send :: proc(self: ^ReplayWireProbe, now: u64) {
 // Whether a slow round trip can no longer lower this connection's throttle.
 // Whether a lowered throttle shows up in one run depends on ENet's first round
 // trip measurements, so the setting itself is checked too.
-probe_throttle_fixed :: proc(self: ^ReplayWireProbe, id: tr.Peer_Id) -> bool {
+probe_throttle_fixed :: proc(self: ^ReplayWireProbe, id: transport.Peer_Id) -> bool {
     packet := gd.e_net_multiplayer_peer_get_peer(cast(gd.E_Net_Multiplayer_Peer)self.enet.peer, gd.Int(id))
 
     if packet == nil {
@@ -398,7 +398,7 @@ probe_throttle_fixed :: proc(self: ^ReplayWireProbe, id: tr.Peer_Id) -> bool {
 
 // The share of unreliable sends ENet currently lets through to one peer: its
 // packet throttle over the throttle limit.
-probe_unreliable_rate :: proc(self: ^ReplayWireProbe, id: tr.Peer_Id) -> f64 {
+probe_unreliable_rate :: proc(self: ^ReplayWireProbe, id: transport.Peer_Id) -> f64 {
     packet := gd.e_net_multiplayer_peer_get_peer(cast(gd.E_Net_Multiplayer_Peer)self.enet.peer, gd.Int(id))
 
     if packet == nil {
@@ -417,6 +417,6 @@ replay_wire_probe_fail :: proc(self: ^ReplayWireProbe, reason: string) {
 }
 
 replay_wire_probe_exit_tree :: proc(self: ^ReplayWireProbe) {
-    tr.close(&self.transport)
-    sc.destroy(&self.schema)
+    transport.close(&self.wire)
+    schema.destroy(&self.schema)
 }

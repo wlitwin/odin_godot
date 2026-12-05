@@ -2,14 +2,14 @@ package main
 import "core:fmt"
 import "core:os"
 import net "godot:replay/net"
-import p "godot:replay/provision"
+import provision "godot:replay/provision"
 import game "godot:examples/replay_scrapyard/shared/game"
 import profile "godot:examples/replay_scrapyard/shared/profile"
 
 main :: proc() {
     assert(len(os.args) == 3)
     dir, role := os.args[1], os.args[2]
-    secret, err := p.secret()
+    secret, err := provision.secret()
     assert(err == .None)
     token: net.Token
     copy(token[:], secret[:16])

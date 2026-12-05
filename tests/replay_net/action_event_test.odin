@@ -2,7 +2,7 @@ package replay_net_test
 
 import "core:testing"
 import r "godot:replay"
-import tr "godot:replay/transport"
+import transport "godot:replay/transport"
 import net "godot:replay/net"
 
 event_fold :: proc(a, b: Event) -> (Event, bool) {
@@ -68,16 +68,16 @@ welcome_restores_an_action_verdict_without_replaying_its_old_fact :: proc(t: ^te
 
     // Leave this client unpumped while authority admission settles its action.
     for _ in 0 ..< 80 {
-        tr.memory_advance(&f.network, f.clock)
+        transport.memory_advance(&f.network, f.clock)
         net.server_pump(&f.server, f.clock * 1000 / 60)
         net.server_step(&f.server)
         f.clock += 1
     }
 
-    buffer: [tr.MAX_PACKET_BYTES]u8
+    buffer: [transport.MAX_PACKET_BYTES]u8
 
     for {
-        packet := tr.receive(&client.wire, buffer[:])
+        packet := transport.receive(&client.wire, buffer[:])
 
         if packet.state != .Received {
             break

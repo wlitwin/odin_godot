@@ -9,8 +9,8 @@ import b "godot:box3d"
 import bd "godot:box3d/diagnostics"
 import common "godot:examples/box3d_common"
 import adapter "godot:examples/replay_box3d/shared/adapter"
-import ph "godot:replay/physics"
-import sc "godot:replay/schema"
+import physics "godot:replay/physics"
+import schema "godot:replay/schema"
 
 Report :: struct {
     schema:                                                                                     u32,
@@ -64,7 +64,7 @@ describe :: proc() -> (report: Report) {
     provider := adapter.config(&catalog, 32)
     report.application_rules = adapter.rules(32, 17)
     codec: adapter.Codec
-    error := ph.network_codec_init(&codec, &catalog, provider, report.application_rules)
+    error := physics.network_codec_init(&codec, &catalog, provider, report.application_rules)
     report.codec_init = i32(error)
 
     if error != .None {
@@ -72,7 +72,7 @@ describe :: proc() -> (report: Report) {
     }
 
     defer {
-        report.codec_destroy = i32(ph.network_codec_destroy(&codec))
+        report.codec_destroy = i32(physics.network_codec_destroy(&codec))
     }
 
     values, allocation_error := mem.alloc_bytes(codec.provider_config.wire_size)
@@ -82,7 +82,7 @@ describe :: proc() -> (report: Report) {
     }
 
     defer delete(values)
-    encoded := sc.encode(&codec.provider_config, codec.config, values)
+    encoded := schema.encode(&codec.provider_config, codec.config, values)
     report.config_encode = i32(encoded.error)
 
     if encoded.error != .None {
@@ -113,7 +113,7 @@ main :: proc() {
     report.wrapper_status = i32(ws)
     report.engine_live = engine.live_bytes
     report.wrapper_live = wrapper.live_bytes
-    report.provider_live = ph.allocation_stats().live_bytes
+    report.provider_live = physics.allocation_stats().live_bytes
     report.odin_live = u64(tracking.current_memory_allocated)
     report.ok =
         report.ok &&

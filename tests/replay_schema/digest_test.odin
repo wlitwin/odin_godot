@@ -2,7 +2,7 @@ package replay_schema_test
 
 import "core:testing"
 import r "godot:replay"
-import sc "godot:replay/schema"
+import schema "godot:replay/schema"
 
 reference_digest :: proc(bytes: []u8, seed: u64) -> u64 {
     value := seed
@@ -30,7 +30,7 @@ word_zero_digest_matches_byte_fold_for_seeds_alignment_and_tails :: proc(t: ^tes
             for length in 0 ..= 1024 {
                 for seed in seeds {
                     bytes := storage[offset:offset + length]
-                    testing.expect_value(t, sc.digest(bytes, seed), reference_digest(bytes, seed))
+                    testing.expect_value(t, schema.digest(bytes, seed), reference_digest(bytes, seed))
                 }
             }
         }
@@ -47,9 +47,9 @@ large_sparse_digest_preserves_streaming_seed_composition :: proc(t: ^testing.T) 
     }
 
     expected := reference_digest(bytes, 0xcbf29ce484222325)
-    testing.expect_value(t, sc.digest(bytes), expected)
+    testing.expect_value(t, schema.digest(bytes), expected)
 
     for cut in ([8]int{0, 1, 7, 8, 9, 1023, 32768, 65535}) {
-        testing.expect_value(t, sc.digest(bytes[cut:], sc.digest(bytes[:cut])), expected)
+        testing.expect_value(t, schema.digest(bytes[cut:], schema.digest(bytes[:cut])), expected)
     }
 }

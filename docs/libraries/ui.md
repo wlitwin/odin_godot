@@ -219,18 +219,18 @@ imports nothing from Kit's session, chat or transport packages:
 
 ```odin
 rui.Seating :: struct {
-    names:   []lb.Name, // seat s is names[s]
+    names:   []lobby.Name, // seat s is names[s]
     present: r.Seats,   // connected now
     listed:  r.Seats,   // departed seats that keep their row
     ready:   r.Seats,   // drawn as lamps when `muster` is set
     muster:  bool,
     leader:  r.Seat,    // r.NO_SEAT = none
 }
-rui.lobby_seating :: proc(l: ^lb.Lobby($N)) -> rui.Seating
-rui.lobby_can_start :: proc(l: ^lb.Lobby($N), seat: r.Seat) -> bool
-rui.roster :: proc(seating: rui.Seating, local: r.Seat, host: r.Seat = r.NO_SEAT, pings: ^dg.Diagnostics = nil, allocator := context.temp_allocator) -> gui.Roster
-rui.session_roster :: proc(s: ^rgd.Session($S, $C, $A, $E, $N), seating: rui.Seating, pings: ^dg.Diagnostics = nil, allocator := context.temp_allocator) -> gui.Roster
-rui.chat_lines :: proc(c: ^co.Comms, unnamed := "Observer", allocator := context.temp_allocator) -> []gui.Chat_Line
+rui.lobby_seating :: proc(l: ^lobby.Lobby($N)) -> rui.Seating
+rui.lobby_can_start :: proc(l: ^lobby.Lobby($N), seat: r.Seat) -> bool
+rui.roster :: proc(seating: rui.Seating, local: r.Seat, host: r.Seat = r.NO_SEAT, pings: ^telemetry.Diagnostics = nil, allocator := context.temp_allocator) -> gui.Roster
+rui.session_roster :: proc(s: ^rgd.Session($S, $C, $A, $E, $N), seating: rui.Seating, pings: ^telemetry.Diagnostics = nil, allocator := context.temp_allocator) -> gui.Roster
+rui.chat_lines :: proc(c: ^comms.Comms, unnamed := "Observer", allocator := context.temp_allocator) -> []gui.Chat_Line
 ```
 
 Seats are `r.Seat` values counted from 0 ([Replay seats](../replay/architecture.md#seats)).

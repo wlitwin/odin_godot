@@ -1,41 +1,41 @@
 package replay_deterministic_test
 
 import "core:testing"
-import d "godot:replay/deterministic"
+import deterministic "godot:replay/deterministic"
 import corpus "../../examples/replay_duel/shared/corpus"
 
 @(test)
 checked_fixed_math_rounds_toward_zero_and_refuses_overflow :: proc(t: ^testing.T) {
-    a, ok := d.from_int(3)
+    a, ok := deterministic.from_int(3)
     testing.expect(t, ok)
-    testing.expect_value(t, a, d.Fixed(768))
-    b, ok2 := d.mul(-385, 128)
+    testing.expect_value(t, a, deterministic.Fixed(768))
+    b, ok2 := deterministic.mul(-385, 128)
     testing.expect(t, ok2)
-    testing.expect_value(t, b, d.Fixed(-192))
-    c, ok3 := d.div(-257, 512)
+    testing.expect_value(t, b, deterministic.Fixed(-192))
+    c, ok3 := deterministic.div(-257, 512)
     testing.expect(t, ok3)
-    testing.expect_value(t, c, d.Fixed(-128))
-    _, overflow := d.add(d.Fixed(max(i32)), 1)
+    testing.expect_value(t, c, deterministic.Fixed(-128))
+    _, overflow := deterministic.add(deterministic.Fixed(max(i32)), 1)
     testing.expect(t, !overflow)
-    _, bad := d.div(1, 0)
+    _, bad := deterministic.div(1, 0)
     testing.expect(t, !bad)
-    _, wide := d.from_int(max(i32))
+    _, wide := deterministic.from_int(max(i32))
     testing.expect(t, !wide)
 }
 
 @(test)
 integer_queries_cover_extremes_without_squared_sum_overflow :: proc(t: ^testing.T) {
-    testing.expect_value(t, d.isqrt(max(u64)), max(u32))
-    testing.expect_value(t, d.isqrt(15), u32(3))
-    testing.expect_value(t, d.isqrt(16), u32(4))
-    testing.expect(t, d.circles_overlap({0, 0}, {3, 4}, 5, 0))
+    testing.expect_value(t, deterministic.isqrt(max(u64)), max(u32))
+    testing.expect_value(t, deterministic.isqrt(15), u32(3))
+    testing.expect_value(t, deterministic.isqrt(16), u32(4))
+    testing.expect(t, deterministic.circles_overlap({0, 0}, {3, 4}, 5, 0))
     testing.expect(
         t,
-        !d.circles_overlap(
-            {d.Fixed(min(i32)), d.Fixed(min(i32))},
-            {d.Fixed(max(i32)), d.Fixed(max(i32))},
-            d.Fixed(max(i32)),
-            d.Fixed(max(i32)),
+        !deterministic.circles_overlap(
+            {deterministic.Fixed(min(i32)), deterministic.Fixed(min(i32))},
+            {deterministic.Fixed(max(i32)), deterministic.Fixed(max(i32))},
+            deterministic.Fixed(max(i32)),
+            deterministic.Fixed(max(i32)),
         ),
     )
 }

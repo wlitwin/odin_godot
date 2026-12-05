@@ -2,7 +2,7 @@ package replay_cavecrawl
 import "core:math"
 import gd "godot:godot"
 import r "godot:replay"
-import o "godot:replay/owned"
+import owned "godot:replay/owned"
 import rgd "godot:replay/godot"
 import game "../shared/cave"
 
@@ -10,8 +10,8 @@ import game "../shared/cave"
 // The owner variant captures them into controls; the base Replay profile
 // keeps its scheduled movement and rendering paths.
 Cave_Motion :: struct {
-    avatar_driver, prop_driver: o.Driver,
-    avatar, prop:               o.Pose2,
+    avatar_driver, prop_driver: owned.Driver,
+    avatar, prop:               owned.Pose2,
     pending:                    [16]game.Action,
     pending_count:              int,
 }
@@ -38,7 +38,7 @@ cave_motion_control :: proc(self: ^ReplayCave, dt: f64, control: ^game.Control) 
             !self.session.fenced &&
             (self.session.authority || self.session.client.phase == .Running)
         motion := &self.motion
-        drive := o.drive(
+        drive := owned.drive(
             &motion.avatar_driver,
             body,
             game.owner_id(seat),
@@ -90,10 +90,10 @@ cave_motion_control :: proc(self: ^ReplayCave, dt: f64, control: ^game.Control) 
                 motion.avatar.linear = (motion.avatar.position - from) / f32(dt)
             }
 
-            control.avatar, _ = o.capture(&motion.avatar_driver, motion.avatar)
+            control.avatar, _ = owned.capture(&motion.avatar_driver, motion.avatar)
         }
 
-        prop_drive := o.drive(
+        prop_drive := owned.drive(
             &motion.prop_driver,
             w.prop,
             game.owner_id(seat),
@@ -113,7 +113,7 @@ cave_motion_control :: proc(self: ^ReplayCave, dt: f64, control: ^game.Control) 
         if prop_drive.role == .Owner {
             motion.prop.position = motion.avatar.position + [2]f32{10, -12}
             motion.prop.linear = motion.avatar.linear
-            control.prop, _ = o.capture(&motion.prop_driver, motion.prop)
+            control.prop, _ = owned.capture(&motion.prop_driver, motion.prop)
         }
     }
 }
@@ -205,7 +205,7 @@ cave_motion_ready :: proc(self: ^ReplayCave) -> bool {
             self.session.ready &&
             !self.session.fenced &&
             (self.session.authority || self.session.client.phase == .Running)
-        choice := o.drive(
+        choice := owned.drive(
             &self.motion.avatar_driver,
             frame.state.avatars[seat],
             game.owner_id(seat),
@@ -280,7 +280,7 @@ cave_motion_action :: proc(self: ^ReplayCave, action: ^game.Action) -> bool {
             return false
         }
 
-        value, error := o.capture_context(&self.motion.avatar_driver, self.motion.avatar)
+        value, error := owned.capture_context(&self.motion.avatar_driver, self.motion.avatar)
 
         if error != .None {
             cave_motion_defer(self, action^)

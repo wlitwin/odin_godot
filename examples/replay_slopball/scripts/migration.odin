@@ -6,20 +6,20 @@ import "core:strings"
 import gd "godot:godot"
 import "godot:launch"
 import r "godot:replay"
-import own "godot:replay/owned"
+import owned "godot:replay/owned"
 import net "godot:replay/net"
-import auth "godot:replay/authority"
-import sc "godot:replay/schema"
+import authority "godot:replay/authority"
+import schema "godot:replay/schema"
 import rgd "godot:replay/godot"
 import game "../shared/pitch"
 import shellgd "godot:replay/godot/shell"
 
 Physics_Recovery :: struct {
-    point:                                   auth.Point,
+    point:                                   authority.Point,
     frame:                                   r.Frame(game.World),
     checked, seed_epoch:                     u64,
     restored_exact, restored_moving, seeded: bool,
-    seed:                                    own.Pose2,
+    seed:                                    owned.Pose2,
 }
 
 // A party launch opens the party's Room; RSL_COORD_PORT opens a Room on a
@@ -79,8 +79,8 @@ open_session :: proc(
     return rgd.room_open(&self.room, r.Frame(game.World){state = initial}, game.model(), room)
 }
 
-control_key :: proc(text: string) -> (auth.Key, bool) {
-    key: auth.Key
+control_key :: proc(text: string) -> (authority.Key, bool) {
+    key: authority.Key
 
     if len(text) != 64 {
         return key, false
@@ -155,7 +155,7 @@ observe_recovery :: proc(self: ^ReplaySlopball) {
     }
 }
 
-observe_physics_seed :: proc(self: ^ReplaySlopball, state: own.State(own.Pose2), actual: own.Pose2) {
+observe_physics_seed :: proc(self: ^ReplaySlopball, state: owned.State(owned.Pose2), actual: owned.Pose2) {
     if !self.room.ready || state.epoch < 2 {
         return
     }
@@ -350,9 +350,9 @@ replay_slopball_probe_hash :: proc(self: ^ReplaySlopball, tick: gd.Int) -> gd.In
     codec := self.session.authority ? &self.session.server.codecs.state : &self.session.client.codecs.state
     bytes := make([]u8, codec.wire_size, context.temp_allocator)
 
-    if sc.encode(codec, f.state, bytes).error != .None {
+    if schema.encode(codec, f.state, bytes).error != .None {
         return -1
     }
 
-    return gd.Int(sc.digest(bytes) & 0x7fff_ffff_ffff_ffff)
+    return gd.Int(schema.digest(bytes) & 0x7fff_ffff_ffff_ffff)
 }

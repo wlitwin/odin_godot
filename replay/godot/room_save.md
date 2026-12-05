@@ -12,7 +12,7 @@ options.checkpoint_interval_ms = 10000
 options.checkpoint_local_development = local_development
 
 // After room_open, call room_frame normally. A menu can also request a save:
-error := replaygd.room_save(&room)
+error := rgd.room_save(&room)
 // None means requested. A durable receipt arrives asynchronously:
 if room.save.phase == .Saved {
     saved_tick := room.save.publication.point.archive.tick

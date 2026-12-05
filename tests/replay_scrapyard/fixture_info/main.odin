@@ -5,8 +5,8 @@ import "core:encoding/json"
 import "core:fmt"
 import "core:os"
 import net "godot:replay/net"
-import sc "godot:replay/schema"
-import storage "godot:replay/godot/storage"
+import schema "godot:replay/schema"
+import storagegd "godot:replay/godot/storage"
 import game "../../../examples/replay_scrapyard/shared/game"
 
 main :: proc() {
@@ -16,7 +16,7 @@ main :: proc() {
     defer delete(data)
     cp: net.Checkpoint(game.World, game.Control, game.Action, game.SEATS)
     defer net.checkpoint_destroy(&cp)
-    bundle, decoded := storage.checkpoint_bundle_decode(&cp, game.model(), data, game.CONTENT)
+    bundle, decoded := storagegd.checkpoint_bundle_decode(&cp, game.model(), data, game.CONTENT)
     assert(decoded.error == .None)
     hash: sha2.Context_256
     sha2.init_256(&hash)
@@ -27,14 +27,14 @@ main :: proc() {
     copy(token[:], digest[:16])
     seat, found := net.checkpoint_seat(&cp, token)
     assert(found && seat == 0)
-    options := sc.DEFAULT_OPTIONS
+    options := schema.DEFAULT_OPTIONS
     options.projection = .Public
-    schema: sc.Schema
-    defer sc.destroy(&schema)
-    assert(sc.init(&schema, game.World, options).error == .None)
-    state := make([]u8, schema.wire_size)
+    codec: schema.Schema
+    defer schema.destroy(&codec)
+    assert(schema.init(&codec, game.World, options).error == .None)
+    state := make([]u8, codec.wire_size)
     defer delete(state)
-    assert(sc.encode(&schema, cp.frame.state, state).error == .None)
+    assert(schema.encode(&codec, cp.frame.state, state).error == .None)
     asset_bytes := 0
 
     for asset in bundle.assets[:bundle.count] {
@@ -47,7 +47,7 @@ main :: proc() {
         assets, asset_bytes: int,
     } {
         fmt.tprintf("%d", cp.frame.tick),
-        fmt.tprintf("%d", sc.digest(state) & 0x7fff_ffff_ffff_ffff),
+        fmt.tprintf("%d", schema.digest(state) & 0x7fff_ffff_ffff_ffff),
         cp.header.epoch,
         bundle.count,
         asset_bytes,

@@ -2,8 +2,8 @@ package main
 
 import "core:fmt"
 import "core:os"
-import e "godot:replay/evolution"
-import d "godot:replay/definitions"
+import evolution "godot:replay/evolution"
+import definitions "godot:replay/definitions"
 import game "../../shared/game"
 import content "../../shared/content"
 
@@ -19,14 +19,14 @@ main :: proc() {
     stems := [4]string{"catalog", "world", "control", "action"}
 
     for t, i in ([4]typeid{content.Catalog, game.World, game.Control, game.Action}) {
-        source, report := e.freeze(t, "scrapyard_current_contract", names[i])
+        source, report := evolution.freeze(t, "scrapyard_current_contract", names[i])
 
         if report.error != .None {
             fail(report)
         }
 
         defer delete(source)
-        manifest, result := e.contract(t, i == 0 ? content.SEMANTIC : game.CONTENT)
+        manifest, result := evolution.contract(t, i == 0 ? content.SEMANTIC : game.CONTENT)
 
         if result.error != .None {
             fail(result)
@@ -43,8 +43,8 @@ main :: proc() {
     fmt.println("SCRAPYARD_REVISIONS_OK")
 }
 
-fail :: proc(report: d.Report) {
+fail :: proc(report: definitions.Report) {
     report := report
-    fmt.eprintln(d.report_path(&report), d.report_message(&report))
+    fmt.eprintln(definitions.report_path(&report), definitions.report_message(&report))
     os.exit(1)
 }

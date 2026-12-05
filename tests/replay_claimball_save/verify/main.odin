@@ -4,7 +4,7 @@ import "core:fmt"
 import "core:os"
 import r "godot:replay"
 import net "godot:replay/net"
-import lb "godot:replay/lobby"
+import lobby "godot:replay/lobby"
 import game "godot:examples/replay_claimball/shared/pitch"
 
 main :: proc() {
@@ -29,7 +29,7 @@ main :: proc() {
             w.spikes == 0,
         )
         assert(w.group_seat == r.NO_SEAT && !w.outside.valid && w.players[0].connected && w.players[1].connected)
-        assert(lb.text(&w.names[0]) == "Saver" && lb.text(&w.names[1]) == "Friend Ω")
+        assert(lobby.text(&w.names[0]) == "Saver" && lobby.text(&w.names[1]) == "Friend Ω")
         fmt.printf(
             "RCB_SAVE_CONTINUED_ARCHIVE_OK tick=%d bytes=%d round=2 epoch=2 names=true complete_world=true\n",
             cp.frame.tick,
@@ -41,7 +41,7 @@ main :: proc() {
     assert(w.group_seat == r.NO_SEAT && !w.outside.valid && w.started && w.round == 1 && w.score.winner == 0)
     assert(w.ball.hold == 0 && v[0] * v[0] + v[1] * v[1] > 0.25 && u16(w.score.left) + u16(w.score.right) > 0)
     assert(w.players[0].connected && w.players[1].connected && w.players[0].kick_cd > 0)
-    assert(lb.text(&w.names[0]) == "Saver" && lb.text(&w.names[1]) == "Friend Ω")
+    assert(lobby.text(&w.names[0]) == "Saver" && lobby.text(&w.names[1]) == "Friend Ω")
     fmt.printf(
         "RCB_SAVE_ARCHIVE_OK tick=%d bytes=%d round=%d score=%d-%d kick_cd=%d position=%v velocity=%v names=true complete_world=true pending=%d\n",
         cp.frame.tick,

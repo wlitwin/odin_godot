@@ -47,14 +47,14 @@ and Godot cryptographic nonces. Each new process obtains an incarnation through
 the [registration handshake](../authority/registration.md).
 
 ```odin
-options := replaygd.Room_Options{
+options := rgd.Room_Options{
     identity = provision.identity,
     key = provision.control_key,
     room = provision.room,
     coordinator = provision.coordinator_address,
     control_port = provision.control_port,
     bootstrap = provision.bootstrap,
-    session = replaygd.SESSION_OPTIONS,
+    session = rgd.SESSION_OPTIONS,
 }
 options.session.network = game_network_config
 options.session.token = player_game_token
@@ -62,11 +62,11 @@ options.session.replication.accept_checkpoints = true // trusted successor opt-i
 options.successor = provision.successor
 options.successor_in_seat = provision.successor_game_seat // an r.Seat, or nil
 
-error := replaygd.room_open(&room, initial_frame, model, options)
+error := rgd.room_open(&room, initial_frame, model, options)
 // Every frame: room_frame, then consume changes from room.session.
-error = replaygd.room_frame(&room, delta_seconds, controls)
-count := replaygd.session_changes(&room.session, changes[:])
-frame, valid := replaygd.session_state(&room.session)
+error = rgd.room_frame(&room, delta_seconds, controls)
+count := rgd.session_changes(&room.session, changes[:])
+frame, valid := rgd.session_state(&room.session)
 ```
 
 Gameplay still uses the same typed controls/actions/model. `room_issue` sends an

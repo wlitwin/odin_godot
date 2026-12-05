@@ -7,7 +7,7 @@ import bg "godot:box3d/godot"
 import meter "godot:box3d/godot/meter"
 import bh "godot:box3d/godot/host"
 import b "godot:box3d"
-import ph "godot:replay/physics"
+import physics "godot:replay/physics"
 import r "godot:replay"
 
 LIB :: #config(BOX3D_LIBRARY, "")
@@ -78,7 +78,7 @@ User_Config :: struct {
 }
 
 step :: proc(game: ^u64, input: i64, ctx: ^r.Step(i64)) {
-    if ph.step(ctx.execution) != .None {
+    if physics.step(ctx.execution) != .None {
         r.abort(ctx)
         return
     }
@@ -86,7 +86,7 @@ step :: proc(game: ^u64, input: i64, ctx: ^r.Step(i64)) {
     if input == 1 {
         definition := b.body_def_default()
         definition.type = .Dynamic
-        ph.spawn(ctx.execution, 9999, definition)
+        physics.spawn(ctx.execution, 9999, definition)
         return
     }
 
@@ -118,7 +118,7 @@ actual_host_service_composes_provider_owner_and_closes_nested_allocation_marks :
     meter_context, ms := meter.create(service, bg.CATEGORY_REPLAY_PROVIDER)
     testing.expect_value(t, ms, bg.OK)
     alloc := meter.allocator(meter_context)
-    ownership, oe := ph.owner_context_create(
+    ownership, oe := physics.owner_context_create(
         meter.data_lease(meter_context),
         allocator_data = alloc.data,
         require_live_instance = false,
@@ -140,9 +140,16 @@ actual_host_service_composes_provider_owner_and_closes_nested_allocation_marks :
     testing.expect_value(t, two_shape, b.Status.Ok)
     key, ks := b.body_key(one)
     testing.expect_value(t, ks, b.Status.Ok)
-    config := ph.config_default(1, b.build_fingerprint())
+    config := physics.config_default(1, b.build_fingerprint())
     config.initial_dynamic_bodies = 2
-    checkpoint, ce := ph.checkpoint_make(r.Frame(u64){}, i64, world, config, allocator = alloc, ownership = ownership)
+    checkpoint, ce := physics.checkpoint_make(
+        r.Frame(u64){},
+        i64,
+        world,
+        config,
+        allocator = alloc,
+        ownership = ownership,
+    )
     testing.expect_value(t, ce, r.Error.None)
     testing.expect_value(t, b.world_destroy(&world), b.Status.Ok)
     timeline: r.Timeline(u64, i64, i64)
@@ -151,7 +158,7 @@ actual_host_service_composes_provider_owner_and_closes_nested_allocation_marks :
     user_pointer := rawptr(user)
     lease, ls := meter.block_lease(meter_context, user, size_of(User_Config), user, size_of(User_Config))
     testing.expect_value(t, ls, bg.OK)
-    user_binding, ubs := ph.owner_context_create(lease, user_data = user, require_live_instance = false)
+    user_binding, ubs := physics.owner_context_create(lease, user_data = user, require_live_instance = false)
     testing.expect_value(t, ubs, r.Error.None)
     testing.expect_value(
         t,
@@ -167,7 +174,7 @@ actual_host_service_composes_provider_owner_and_closes_nested_allocation_marks :
         ),
         r.Error.None,
     )
-    testing.expect_value(t, ph.owner_context_destroy(&user_binding), r.Error.None)
+    testing.expect_value(t, physics.owner_context_destroy(&user_binding), r.Error.None)
     // Direct source free is deferred by this exact block/subfield lease. The
     // separate Timeline userOwner keeps the actual callback allocation alive.
     mem.free(user, alloc)
@@ -192,39 +199,39 @@ actual_host_service_composes_provider_owner_and_closes_nested_allocation_marks :
     testing.expect_value(t, unchanged, current)
     testing.expect_value(t, r.destroy(&timeline), r.Error.None)
     testing.expect(t, !meter.owns(meter_context, user_pointer, size_of(User_Config)))
-    capsule, cap_error := ph.checkpoint_capsule_create(&checkpoint, service, allocator = alloc)
+    capsule, cap_error := physics.checkpoint_capsule_create(&checkpoint, service, allocator = alloc)
     testing.expect_value(t, cap_error, r.Error.None)
     borrowed, bws := b.world_create(b.world_def_default())
     testing.expect_value(t, bws, b.Status.Ok)
     testing.expect_value(t, r.complete_checkpoint_destroy(&checkpoint), r.Error.None)
-    testing.expect_value(t, ph.owner_context_destroy(&ownership), r.Error.None)
+    testing.expect_value(t, physics.owner_context_destroy(&ownership), r.Error.None)
     testing.expect_value(t, meter.destroy(&meter_context), bg.OK)
     bh.origin_leave(scope)
     leave(nil)
     // Only C-shaped args and the32-byte opaque Core capsule cross this boundary.
     state: b.Body_State
-    read := ph.Capsule_Body_State_Args{key, &state}
-    testing.expect_value(t, capsule.invoke(capsule.user, ph.PHYSICS_CAPSULE_BODY_STATE, &read), bg.OK)
+    read := physics.Capsule_Body_State_Args{key, &state}
+    testing.expect_value(t, capsule.invoke(capsule.user, physics.PHYSICS_CAPSULE_BODY_STATE, &read), bg.OK)
     testing.expect_value(t, state.key, key)
     testing.expect_value(t, state.pose.position.y, f32(2))
     digest: b.World_Digests
-    digests := ph.Capsule_Digests_Args{&digest}
-    testing.expect_value(t, capsule.invoke(capsule.user, ph.PHYSICS_CAPSULE_DIGESTS, &digests), bg.OK)
+    digests := physics.Capsule_Digests_Args{&digest}
+    testing.expect_value(t, capsule.invoke(capsule.user, physics.PHYSICS_CAPSULE_DIGESTS, &digests), bg.OK)
     testing.expect(t, digest.complete_solver_digest != 0)
     required: u64
-    query := ph.Capsule_Dump_Args {
+    query := physics.Capsule_Dump_Args {
         required = &required,
     }
-    testing.expect_value(t, capsule.invoke(capsule.user, ph.PHYSICS_CAPSULE_DUMP, &query), bg.OK)
+    testing.expect_value(t, capsule.invoke(capsule.user, physics.PHYSICS_CAPSULE_DUMP, &query), bg.OK)
     bytes := make([]u8, int(required), runtime.heap_allocator())
     defer delete(bytes, runtime.heap_allocator())
     query.bytes = raw_data(bytes)
     query.capacity = required
-    testing.expect_value(t, capsule.invoke(capsule.user, ph.PHYSICS_CAPSULE_DUMP, &query), bg.OK)
+    testing.expect_value(t, capsule.invoke(capsule.user, physics.PHYSICS_CAPSULE_DUMP, &query), bg.OK)
     clone: bg.Capsule
     clone_args := bg.Capsule_Clone_Args{&clone}
     testing.expect_value(t, capsule.invoke(capsule.user, bg.CAPSULE_CLONE, &clone_args), bg.OK)
-    restore := ph.Capsule_Native_Restore_Args {
+    restore := physics.Capsule_Native_Restore_Args {
         world = borrowed,
     }
     // B holds an allocation promise. Origin-A cached reads remain valid, while
@@ -236,10 +243,10 @@ actual_host_service_composes_provider_owner_and_closes_nested_allocation_marks :
     testing.expect_value(t, other.budget_begin(other.user, 1024 * 1024, &ticket), bg.OK)
     denied: bg.Capsule
     denied_args := bg.Capsule_Clone_Args{&denied}
-    testing.expect_value(t, clone.invoke(clone.user, ph.PHYSICS_CAPSULE_BODY_STATE, &read), bg.OK)
+    testing.expect_value(t, clone.invoke(clone.user, physics.PHYSICS_CAPSULE_BODY_STATE, &read), bg.OK)
     testing.expect_value(t, clone.invoke(clone.user, bg.CAPSULE_CLONE, &denied_args), bg.UNSUPPORTED)
     testing.expect(t, denied.user == nil)
-    testing.expect_value(t, clone.invoke(clone.user, ph.PHYSICS_CAPSULE_NATIVE_RESTORE, &restore), bg.UNSUPPORTED)
+    testing.expect_value(t, clone.invoke(clone.user, physics.PHYSICS_CAPSULE_NATIVE_RESTORE, &restore), bg.UNSUPPORTED)
     testing.expect_value(t, bh.registry_stats().marks, u32(1))
     testing.expect_value(t, other.budget_end(other.user, ticket), bg.OK)
     bh.origin_leave(foreign_scope)
@@ -252,7 +259,7 @@ actual_host_service_composes_provider_owner_and_closes_nested_allocation_marks :
     testing.expect_value(t, untouched.body_count, u32(0))
     bh.origin_leave(verify_scope)
     leave(nil)
-    testing.expect_value(t, clone.invoke(clone.user, ph.PHYSICS_CAPSULE_NATIVE_RESTORE, &restore), bg.OK)
+    testing.expect_value(t, clone.invoke(clone.user, physics.PHYSICS_CAPSULE_NATIVE_RESTORE, &restore), bg.OK)
     testing.expect_value(t, capsule.destroy(capsule.user), bg.OK)
     testing.expect_value(t, clone.destroy(clone.user), bg.OK)
     testing.expect_value(t, enter(nil), bg.OK)
@@ -264,7 +271,7 @@ actual_host_service_composes_provider_owner_and_closes_nested_allocation_marks :
     testing.expect_value(t, ps, b.Status.Ok)
     testing.expect_value(t, pose.position, state.pose.position)
     testing.expect_value(t, b.world_destroy(&borrowed), b.Status.Ok)
-    testing.expect_value(t, ph.allocation_stats().live_bytes, u64(0))
+    testing.expect_value(t, physics.allocation_stats().live_bytes, u64(0))
     testing.expect_value(t, bh.registry_stats().marks, u32(0))
     testing.expect_value(t, bh.registry_stats().owners, u32(0))
     bh.origin_leave(scope)

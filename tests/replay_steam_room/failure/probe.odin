@@ -4,7 +4,7 @@ package steam_room_failure
 import gd "godot:godot"
 import rgd "godot:replay/godot"
 import net "godot:replay/net"
-import auth "godot:replay/authority"
+import authority "godot:replay/authority"
 import r "godot:replay"
 import transportgd "godot:replay/godot/transport"
 
@@ -60,18 +60,18 @@ steam_room_failure_probe_ready :: proc(self: ^SteamRoomFailureProbe) {
     session.options.backend = .Steam
     session.client.cfg.content = 55
     session.client.cfg.epoch = 1
-    clock := auth.Clock_Source {
+    clock := authority.Clock_Source {
         read = proc(_: rawptr) -> (u64, bool) {
             return 100, true
         },
     }
-    lease: auth.Lease
-    assert(auth.lease_init(&lease, {2, 102}, 44, 55, clock, false) == .None)
-    sequence, error := auth.lease_request(&lease)
+    lease: authority.Lease
+    assert(authority.lease_init(&lease, {2, 102}, 44, 55, clock, false) == .None)
+    sequence, error := authority.lease_request(&lease)
     assert(error == .None)
-    endpoint, _ := auth.endpoint("127.0.0.1", 1)
+    endpoint, _ := authority.endpoint("127.0.0.1", 1)
     assert(
-        auth.lease_accept(
+        authority.lease_accept(
             &lease,
             sequence,
             {
@@ -83,7 +83,7 @@ steam_room_failure_probe_ready :: proc(self: ^SteamRoomFailureProbe) {
                 owner = {1, 101},
                 endpoint = endpoint,
                 remaining_ms = 1000,
-                policy = auth.DEFAULT_POLICY,
+                policy = authority.DEFAULT_POLICY,
             },
         ) ==
         .None,

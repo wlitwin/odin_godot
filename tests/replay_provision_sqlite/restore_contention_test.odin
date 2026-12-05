@@ -3,14 +3,14 @@ package replay_provision_sqlite_test
 import "core:fmt"
 import "core:mem"
 import "core:testing"
-import auth "godot:replay/authority"
-import ck "godot:replay/provision/checkpoint"
-import db "godot:replay/provision/sqlite"
-import tr "godot:replay/transport"
+import authority "godot:replay/authority"
+import checkpoint "godot:replay/provision/checkpoint"
+import provision_sqlite "godot:replay/provision/sqlite"
+import transport "godot:replay/transport"
 import f "publication_fixture"
 
 Busy_Restore_Load :: struct {
-    backend:             ck.Backend,
+    backend:             checkpoint.Backend,
     remaining, rejected: int,
 }
 
@@ -24,7 +24,14 @@ fresh_room_retries_busy_checkpoint_service_without_becoming_a_terminal_failure :
     defer protocol_close(x)
     point, bytes := f.checkpoint(&x.base, 1)
     defer delete(bytes)
-    _, error := db.checkpoint_publish(&x.base.store, x.base.room.bundle.record, 0, point, bytes, f.model())
+    _, error := provision_sqlite.checkpoint_publish(
+        &x.base.store,
+        x.base.room.bundle.record,
+        0,
+        point,
+        bytes,
+        f.model(),
+    )
     assert(error == .None)
     x.now = 2500
     restore_fresh_owner(x)
@@ -38,7 +45,15 @@ fresh_room_retries_busy_checkpoint_service_without_becoming_a_terminal_failure :
     }
     x.server.backend = {
         user = &busy,
-        load = proc(user: rawptr, room, content: u64, allocator: mem.Allocator) -> (ck.Saved, bool, ck.Error) {
+        load = proc(
+            user: rawptr,
+            room, content: u64,
+            allocator: mem.Allocator,
+        ) -> (
+            checkpoint.Saved,
+            bool,
+            checkpoint.Error,
+        ) {
             b := cast(^Busy_Restore_Load)user
 
             if b.remaining > 0 {
@@ -51,16 +66,16 @@ fresh_room_retries_busy_checkpoint_service_without_becoming_a_terminal_failure :
         },
         recover = proc(
             user: rawptr,
-            s: ^auth.Service,
-            from: tr.Peer_Id,
-            actor: auth.Identity,
-            nonce: auth.Nonce,
+            s: ^authority.Service,
+            from: transport.Peer_Id,
+            actor: authority.Identity,
+            nonce: authority.Nonce,
             sequence: u64,
             digest: [32]u8,
             epoch: u64,
-            publication: ck.Publication,
+            publication: checkpoint.Publication,
         ) -> (
-            auth.Error,
+            authority.Error,
             bool,
         ) {
             b := cast(^Busy_Restore_Load)user

@@ -8,7 +8,6 @@ import b "godot:box3d"
 import bp "godot:box3d/presentation"
 import r "godot:replay"
 import rgd "godot:replay/godot"
-import scene "godot:replay/godot/scene"
 import view "godot:replay/view"
 import common "godot:examples/box3d_common"
 import adapter "../shared/adapter"
@@ -287,7 +286,7 @@ slice_presentation_draw :: proc(self: ^ReplayBox3d, dt: f64) {
         p.scope = scope
         p.scope_ready = true
 
-        if !scene.session_tick_phase(s, &p.phase, dt) {
+        if !rgd.session_tick_phase(s, &p.phase, dt) {
             slice_fail(self, "presentation phase")
             return
         }

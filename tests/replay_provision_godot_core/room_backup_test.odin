@@ -2,9 +2,9 @@ package provision_godot_test
 import "core:testing"
 import "core:reflect"
 import rgd "godot:replay/godot"
-import auth "godot:replay/authority"
+import authority "godot:replay/authority"
 import net "godot:replay/net"
-import tr "godot:replay/transport"
+import transport "godot:replay/transport"
 Room :: rgd.Room(u32, u8, u8, u8, 2)
 
 backup_fixture :: proc(room: ^Room) {
@@ -16,7 +16,7 @@ backup_fixture :: proc(room: ^Room) {
     room.session.client.phase = .Running
     room.session.client.cfg.epoch = 3
     room.session.client.authority_frame.tick = 180
-    view := auth.View {
+    view := authority.View {
         room                   = 44,
         content                = 55,
         revision               = 7,
@@ -24,7 +24,7 @@ backup_fixture :: proc(room: ^Room) {
         epoch                  = 3,
         owner                  = {1, 11},
         last_known_tick        = 200,
-        policy                 = auth.DEFAULT_POLICY,
+        policy                 = authority.DEFAULT_POLICY,
     }
     room.lease = {
         ready    = true,
@@ -35,7 +35,7 @@ backup_fixture :: proc(room: ^Room) {
         deadline = 2000,
         view     = view,
     }
-    point := auth.Point {
+    point := authority.Point {
         scope = {44, 3, 9, 55},
         archive = {sequence = 4, tick = 100, bytes = 100, hash = {0 = 1}},
     }
@@ -146,7 +146,7 @@ host_backup_status_checks_the_actual_nominee_connection_and_local_progress :: pr
     alive := true
     room.session.server.wire = {
         user = &alive,
-        connected = proc(p: rawptr, id: tr.Peer_Id) -> bool {
+        connected = proc(p: rawptr, id: transport.Peer_Id) -> bool {
             return (cast(^bool)p)^ && id == 7
         },
     }
@@ -224,7 +224,7 @@ infrastructure_standby_can_hold_a_backup_without_a_playable_seat :: proc(t: ^tes
     room.backup_observation.view.policy.mode = .Dedicated
     room.members[0].infrastructure = true
     room.session.server.wire = {
-        connected = proc(_: rawptr, id: tr.Peer_Id) -> bool {
+        connected = proc(_: rawptr, id: transport.Peer_Id) -> bool {
             return id == 7
         },
     }
@@ -265,7 +265,7 @@ explicit_successor_identity_resolves_independently_of_playable_seat :: proc(t: ^
     room.lease.identity = {1, 11}
     room.options.successor = {2, 22}
     room.session.server.wire = {
-        connected = proc(_: rawptr, id: tr.Peer_Id) -> bool {
+        connected = proc(_: rawptr, id: transport.Peer_Id) -> bool {
             return id == 7
         },
     }

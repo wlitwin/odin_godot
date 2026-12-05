@@ -4,15 +4,15 @@ import "core:reflect"
 import "core:testing"
 import r "godot:replay"
 import net "godot:replay/net"
-import tr "godot:replay/transport"
-import d "godot:replay/delta"
-import sc "godot:replay/schema"
-import v "godot:replay/view"
+import transport "godot:replay/transport"
+import delta "godot:replay/delta"
+import schema "godot:replay/schema"
+import view "godot:replay/view"
 import game "../../examples/replay_hello/shared/hello"
 
 Hello_Fixture :: struct {
-    network:   tr.Memory,
-    endpoints: [3]tr.Memory_Endpoint,
+    network:   transport.Memory,
+    endpoints: [3]transport.Memory_Endpoint,
     server:    net.Server(game.World, game.Control, game.Action, game.Event, 2),
     clients:   [2]net.Client(game.World, game.Control, game.Action, game.Event, 2),
     clock:     u64,
@@ -22,13 +22,13 @@ hello_fixture_init :: proc(
     f: ^Hello_Fixture,
     compressed: bool = true,
     rate: int = 256 * 1024,
-    faults := tr.DEFAULT_FAULTS,
+    faults := transport.DEFAULT_FAULTS,
     action_timing := net.Action_Timing.Scheduled,
 ) {
-    assert(tr.memory_init(&f.network, 99, cfg = {3, 512, 8192, 65536}, faults = faults))
+    assert(transport.memory_init(&f.network, 99, cfg = {3, 512, 8192, 65536}, faults = faults))
 
     for &endpoint, i in f.endpoints {
-        assert(tr.memory_open(&f.network, &endpoint, tr.Peer_Id(i + 1)))
+        assert(transport.memory_open(&f.network, &endpoint, transport.Peer_Id(i + 1)))
     }
 
     cfg := net.DEFAULT_CONFIG
@@ -36,13 +36,17 @@ hello_fixture_init :: proc(
     model := game.model()
     model.action_timing = action_timing
     assert(
-        net.server_init(&f.server, r.Frame(game.World){}, model, tr.memory_transport(&f.endpoints[0]), cfg) == .None,
+        net.server_init(&f.server, r.Frame(game.World){}, model, transport.memory_transport(&f.endpoints[0]), cfg) ==
+        .None,
     )
 
     for &client, i in f.clients {
         token: net.Token
         token[0] = u8(i + 1)
-        assert(net.client_init(&client, model, tr.memory_transport(&f.endpoints[i + 1]), token, cfg = cfg) == .None)
+        assert(
+            net.client_init(&client, model, transport.memory_transport(&f.endpoints[i + 1]), token, cfg = cfg) ==
+            .None,
+        )
     }
 }
 
@@ -54,15 +58,15 @@ hello_fixture_destroy :: proc(f: ^Hello_Fixture) {
     net.server_destroy(&f.server)
 
     for &endpoint in f.endpoints {
-        wire := tr.memory_transport(&endpoint)
-        tr.close(&wire)
+        wire := transport.memory_transport(&endpoint)
+        transport.close(&wire)
     }
 
-    tr.memory_destroy(&f.network)
+    transport.memory_destroy(&f.network)
 }
 
 hello_fixture_step :: proc(f: ^Hello_Fixture, move: bool = false) {
-    tr.memory_advance(&f.network, f.clock)
+    transport.memory_advance(&f.network, f.clock)
     now := f.clock * 1000 / 60
     assert(net.server_pump(&f.server, now) == .None)
 
@@ -84,9 +88,9 @@ hello_fixture_step :: proc(f: ^Hello_Fixture, move: bool = false) {
             assert(err == .None || err == .Capacity)
         }
 
-        changes: [512]v.Change(net.Net_Event(game.Event))
+        changes: [512]view.Change(net.Net_Event(game.Event))
 
-        for v.drain(&client.journal, changes[:]) > 0 {}
+        for view.drain(&client.journal, changes[:]) > 0 {}
     }
 
     f.clock += 1
@@ -139,7 +143,7 @@ large_bootstrap_snapshots_do_not_queue_behind_an_unacknowledged_baseline :: proc
         client.cfg.unreliable_packet_limit = 512
     }
 
-    testing.expect(t, f.server.codecs.snapshot.wire_size + sc.HEADER_BYTES > f.server.cfg.unreliable_packet_limit)
+    testing.expect(t, f.server.codecs.snapshot.wire_size + schema.HEADER_BYTES > f.server.cfg.unreliable_packet_limit)
 
     // Suppress acknowledgements for both peers, without pausing their game or
     // reliable facts. A large first snapshot must not generate a full copy
@@ -153,7 +157,7 @@ large_bootstrap_snapshots_do_not_queue_behind_an_unacknowledged_baseline :: proc
             bytes := f.network.bytes[i *
             f.network.config.packet_bytes:i * f.network.config.packet_bytes +
             packet.count]
-            meta, _, report := sc.inspect(bytes)
+            meta, _, report := schema.inspect(bytes)
 
             if report.error == .None && meta.kind == 11 {
                 packet.active = false
@@ -190,7 +194,7 @@ missing_baseline_requests_full_snapshot_without_resetting_the_game :: proc(t: ^t
 
     full_before := f.server.stats.full_snapshots
     reset_before := f.clients[0].stats.resyncs
-    d.cache_clear(&f.clients[0].snapshot_rx)
+    delta.cache_clear(&f.clients[0].snapshot_rx)
 
     for _ in 0 ..< 30 {
         hello_fixture_step(&f)
@@ -220,7 +224,7 @@ reused_digest_never_trusts_an_unverified_snapshot_target_hash :: proc(t: ^testin
             bytes := f.network.bytes[i *
             f.network.config.packet_bytes:i * f.network.config.packet_bytes +
             queued.count]
-            meta, _, report := sc.inspect(bytes)
+            meta, _, report := schema.inspect(bytes)
 
             if report.error == .None && meta.kind == 10 {
                 packet = make([]u8, len(bytes))
@@ -243,7 +247,7 @@ reused_digest_never_trusts_an_unverified_snapshot_target_hash :: proc(t: ^testin
     defer delete(packet)
     id := u64(0)
 
-    for b, i in packet[sc.HEADER_BYTES + 32:sc.HEADER_BYTES + 40] {
+    for b, i in packet[schema.HEADER_BYTES + 32:schema.HEADER_BYTES + 40] {
         id |= u64(b) << uint(i * 8)
     }
 
@@ -255,19 +259,19 @@ reused_digest_never_trusts_an_unverified_snapshot_target_hash :: proc(t: ^testin
         }
     }
 
-    packet[sc.HEADER_BYTES + 40] ~= 1
-    checksum := sc.digest(packet[sc.HEADER_BYTES:], sc.digest(packet[:44]))
+    packet[schema.HEADER_BYTES + 40] ~= 1
+    checksum := schema.digest(packet[schema.HEADER_BYTES:], schema.digest(packet[:44]))
 
     for i in 0 ..< 8 {
         packet[44 + i] = u8(checksum >> uint(i * 8))
     }
 
     before := f.clients[0].stats.rejected_packets
-    testing.expect_value(t, tr.send(&f.server.wire, 2, .Unreliable, packet), tr.Send_Result.Sent)
-    tr.memory_advance(&f.network, f.clock)
+    testing.expect_value(t, transport.send(&f.server.wire, 2, .Unreliable, packet), transport.Send_Result.Sent)
+    transport.memory_advance(&f.network, f.clock)
     net.client_pump(&f.clients[0], f.clock * 1000 / 60)
     testing.expect_value(t, f.clients[0].stats.rejected_packets, before + 1)
-    _, _, cached := d.cache_find(&f.clients[0].snapshot_rx, id)
+    _, _, cached := delta.cache_find(&f.clients[0].snapshot_rx, id)
     testing.expect(t, !cached)
 }
 
@@ -293,7 +297,7 @@ forged_acknowledgement_cannot_authorize_an_unsent_baseline :: proc(t: ^testing.T
         }
 
         bytes := f.network.bytes[i * f.network.config.packet_bytes:i * f.network.config.packet_bytes + queued.count]
-        meta, _, report := sc.inspect(bytes)
+        meta, _, report := schema.inspect(bytes)
 
         if report.error == .None && meta.kind == 11 {
             packet = make([]u8, len(bytes))
@@ -314,7 +318,7 @@ forged_acknowledgement_cannot_authorize_an_unsent_baseline :: proc(t: ^testing.T
             bytes := f.network.bytes[i *
             f.network.config.packet_bytes:i * f.network.config.packet_bytes +
             queued.count]
-            meta, _, report := sc.inspect(bytes)
+            meta, _, report := schema.inspect(bytes)
 
             if report.error == .None && meta.kind == 11 {
                 packet = make([]u8, len(bytes))
@@ -330,17 +334,17 @@ forged_acknowledgement_cannot_authorize_an_unsent_baseline :: proc(t: ^testing.T
 
     // Ack's ID is its third u64. Keep the envelope checksum valid.
     for i in 0 ..< 8 {
-        packet[sc.HEADER_BYTES + 16 + i] = 255
+        packet[schema.HEADER_BYTES + 16 + i] = 255
     }
 
-    checksum := sc.digest(packet[sc.HEADER_BYTES:], sc.digest(packet[:44]))
+    checksum := schema.digest(packet[schema.HEADER_BYTES:], schema.digest(packet[:44]))
 
     for i in 0 ..< 8 {
         packet[44 + i] = u8(checksum >> uint(i * 8))
     }
 
     before := f.server.stats.rejected_acks
-    tr.send(&f.clients[0].wire, 1, .Unreliable, packet)
+    transport.send(&f.clients[0].wire, 1, .Unreliable, packet)
     hello_fixture_step(&f)
     testing.expect_value(t, f.server.stats.rejected_acks, before + 1)
     testing.expect(t, f.server.snapshot_tx[0].baseline_id < max(u64))
@@ -394,7 +398,7 @@ delta_stream_survives_loss_jitter_duplication_and_action_churn :: proc(t: ^testi
         hello_fixture_step(&f, tick < 180)
     }
 
-    tr.memory_set_faults(&f.network, tr.DEFAULT_FAULTS)
+    transport.memory_set_faults(&f.network, transport.DEFAULT_FAULTS)
 
     for _ in 0 ..< 120 {
         hello_fixture_step(&f)
@@ -429,7 +433,7 @@ losing_acknowledgements_does_not_create_a_delta_dependency_chain :: proc(t: ^tes
             bytes := f.network.bytes[i *
             f.network.config.packet_bytes:i * f.network.config.packet_bytes +
             packet.count]
-            meta, _, report := sc.inspect(bytes)
+            meta, _, report := schema.inspect(bytes)
 
             if report.error == .None && meta.kind == 11 {
                 packet.active = false

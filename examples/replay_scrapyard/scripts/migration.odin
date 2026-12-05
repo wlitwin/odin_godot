@@ -6,10 +6,9 @@ import gd "godot:godot"
 import "godot:launch"
 import r "godot:replay"
 import net "godot:replay/net"
-import auth "godot:replay/authority"
+import authority "godot:replay/authority"
 import rgd "godot:replay/godot"
 import game "../shared/game"
-import scenegd "godot:replay/godot/scene"
 import transportgd "godot:replay/godot/transport"
 
 open_session :: proc(
@@ -37,7 +36,7 @@ open_session :: proc(
         opts.preparation_ready, opts.preparation_user = spray_preparation_ready, self
         opts.checkpoint_assets = {
             collect = game.checkpoint_assets,
-            validate = scenegd.asset_png_valid,
+            validate = rgd.asset_png_valid,
         }
         opts.checkpoint_cache = &self.assets.cache
         self.session = &self.room.session
@@ -112,8 +111,8 @@ open_session :: proc(
     return rgd.room_open(&self.room, r.Frame(game.World){state = initial}, session_model(self), opts)
 }
 
-control_key :: proc(value: string) -> (auth.Key, bool) {
-    key: auth.Key
+control_key :: proc(value: string) -> (authority.Key, bool) {
+    key: authority.Key
 
     if len(value) != 64 {
         return key, false
@@ -141,7 +140,7 @@ frame_session :: proc(self: ^ReplayScrapyard, dt: f64, control: game.Control) ->
 }
 
 Recovery_Probe :: struct {
-    point: auth.Point,
+    point: authority.Point,
     frame: r.Frame(game.World),
     checked: u64,
     exact, active: bool,

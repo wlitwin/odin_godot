@@ -10,10 +10,10 @@ import bd "godot:box3d/diagnostics"
 import b "godot:box3d"
 import r "godot:replay"
 import net "godot:replay/net"
-import rec "godot:replay/recovery"
-import tr "godot:replay/transport"
-import sc "godot:replay/schema"
-import ph "godot:replay/physics"
+import recovery "godot:replay/recovery"
+import transport "godot:replay/transport"
+import schema "godot:replay/schema"
+import physics "godot:replay/physics"
 import dense "godot:tests/replay_physics_net/fixture"
 
 Probe_Mode :: enum {
@@ -101,7 +101,7 @@ ph_checkpoint :: proc(
     r.Complete_Checkpoint(dense.Game, net.Net_Event(dense.Event)),
     r.Error,
 ) {
-    cp, error := ph.checkpoint_make(
+    cp, error := physics.checkpoint_make(
         r.Frame(dense.Game){state = game},
         net.Net_Event(dense.Event),
         world,
@@ -135,11 +135,11 @@ normal_history :: proc(t: ^r.Timeline($S, $I, $E)) -> bool {
 }
 
 normal_sink_drain :: proc(a: ^Dense_Actor, endpoint: int) -> bool {
-    scratch: [tr.MAX_PACKET_BYTES]u8
-    wire := tr.memory_transport(&a.endpoints[endpoint])
+    scratch: [transport.MAX_PACKET_BYTES]u8
+    wire := transport.memory_transport(&a.endpoints[endpoint])
 
     for _ in 0 ..< 64 {
-        packet := tr.receive(&wire, scratch[:])
+        packet := transport.receive(&wire, scratch[:])
 
         if packet.state == .Empty {
             return true
@@ -150,7 +150,7 @@ normal_sink_drain :: proc(a: ^Dense_Actor, endpoint: int) -> bool {
         }
     }
 
-    return tr.receive(&wire, scratch[:]).state == .Empty
+    return transport.receive(&wire, scratch[:]).state == .Empty
 }
 
 // Retain only explicit codec/catalog/byte-oracle contexts. No H128, execution,
@@ -158,12 +158,12 @@ normal_sink_drain :: proc(a: ^Dense_Actor, endpoint: int) -> bool {
 normal_retire_runtime :: proc(a: ^Dense_Actor) -> bool {
     if net.client_destroy(&a.client) != .None ||
        net.server_destroy(&a.source) != .None ||
-       rec.link_destroy(&a.link) != .None {
+       recovery.link_destroy(&a.link) != .None {
         return false
     }
 
     if len(a.memory.packets) != 0 {
-        tr.memory_destroy(&a.memory)
+        transport.memory_destroy(&a.memory)
     }
 
     return(
@@ -296,7 +296,7 @@ normal_client :: proc(a: ^Dense_Actor) -> Normal_Proof {
     p.catchups_before = c.stats.snapshot_catchups
     p.stage = 2
 
-    if !rec.link_pump(&a.link, NORMAL_NOW_MS) {
+    if !recovery.link_pump(&a.link, NORMAL_NOW_MS) {
         p.error = .Invalid_Time
         return p
     }
@@ -370,16 +370,16 @@ normal_client :: proc(a: ^Dense_Actor) -> Normal_Proof {
 }
 
 normal_input_oracle :: proc(a: ^Dense_Actor) -> bool {
-    if !tr.memory_advance(&a.memory, 160) {
+    if !transport.memory_advance(&a.memory, 160) {
         return false
     }
 
-    scratch: [tr.MAX_PACKET_BYTES]u8
-    wire := tr.memory_transport(&a.endpoints[0])
+    scratch: [transport.MAX_PACKET_BYTES]u8
+    wire := transport.memory_transport(&a.endpoints[0])
     found := false
 
     for _ in 0 ..< 64 {
-        packet := tr.receive(&wire, scratch[:])
+        packet := transport.receive(&wire, scratch[:])
 
         if packet.state == .Empty {
             return found
@@ -389,7 +389,7 @@ normal_input_oracle :: proc(a: ^Dense_Actor) -> bool {
             return false
         }
 
-        meta, fingerprint, report := sc.inspect(scratch[:packet.count])
+        meta, fingerprint, report := schema.inspect(scratch[:packet.count])
 
         if report.error != .None {
             return false
@@ -424,7 +424,7 @@ normal_authority_prefix :: proc(a: ^Dense_Actor) -> bool {
 
     if !actor_memory(a) ||
        !actor_link(a, 0) ||
-       !actor_server(a, &initial, normal_model(a), rec.link_game_transport(&a.link), true) {
+       !actor_server(a, &initial, normal_model(a), recovery.link_game_transport(&a.link), true) {
         return false
     }
 
@@ -434,7 +434,7 @@ normal_authority_prefix :: proc(a: ^Dense_Actor) -> bool {
         return false
     }
 
-    if !actor_client(a, normal_model(a), tr.memory_transport(&a.endpoints[1]), wire_owner) {
+    if !actor_client(a, normal_model(a), transport.memory_transport(&a.endpoints[1]), wire_owner) {
         return false
     }
 
@@ -442,15 +442,17 @@ normal_authority_prefix :: proc(a: ^Dense_Actor) -> bool {
         return false
     }
 
-    if !tr.memory_advance(&a.memory, 0) || !rec.link_pump(&a.link, 0) || net.server_pump(&a.source, 0) != .None {
+    if !transport.memory_advance(&a.memory, 0) ||
+       !recovery.link_pump(&a.link, 0) ||
+       net.server_pump(&a.source, 0) != .None {
         return false
     }
 
     for tick in u64(1) ..= 159 {
         now := tick * 1000 / 60
 
-        if !tr.memory_advance(&a.memory, tick) ||
-           !rec.link_pump(&a.link, now) ||
+        if !transport.memory_advance(&a.memory, tick) ||
+           !recovery.link_pump(&a.link, now) ||
            net.server_pump(&a.source, now) != .None {
             return false
         }
@@ -459,7 +461,7 @@ normal_authority_prefix :: proc(a: ^Dense_Actor) -> bool {
             return false
         }
 
-        if !tr.memory_advance(&a.memory, tick) || !normal_sink_drain(a, 1) {
+        if !transport.memory_advance(&a.memory, tick) || !normal_sink_drain(a, 1) {
             return false
         }
     }
@@ -489,7 +491,7 @@ normal_authority :: proc(a: ^Dense_Actor) -> Normal_Proof {
         return p
     }
 
-    if !tr.memory_advance(&a.memory, 160) || !rec.link_pump(&a.link, NORMAL_NOW_MS) {
+    if !transport.memory_advance(&a.memory, 160) || !recovery.link_pump(&a.link, NORMAL_NOW_MS) {
         p.error = .Invalid_Time
         return p
     }
@@ -534,8 +536,8 @@ normal_authority :: proc(a: ^Dense_Actor) -> Normal_Proof {
         return p
     }
 
-    request: [sc.HEADER_BYTES + 32]u8
-    body := request[sc.HEADER_BYTES:]
+    request: [schema.HEADER_BYTES + 32]u8
+    body := request[schema.HEADER_BYTES:]
     p.request_sequence = peer.request_seen + 1
     p.request_sent_ms = s.now
     values := [4]u64{peer.generation, peer.serial, p.request_sequence, p.request_sent_ms}
@@ -546,7 +548,7 @@ normal_authority :: proc(a: ^Dense_Actor) -> Normal_Proof {
         }
     }
 
-    if sc.pack_bytes(s.codecs.request.fingerprint, {kind = 31, epoch = s.cfg.epoch, tick = 160, content = s.cfg.content}, body, request[:]).error !=
+    if schema.pack_bytes(s.codecs.request.fingerprint, {kind = 31, epoch = s.cfg.epoch, tick = 160, content = s.cfg.content}, body, request[:]).error !=
        .None {
         p.error = .Invalid_Frame
         return p
@@ -555,14 +557,14 @@ normal_authority :: proc(a: ^Dense_Actor) -> Normal_Proof {
     p.stage = 12
     p.capture_start = a.capture.count
     p.tx_before = s.stats.tx_packets
-    remote := tr.memory_transport(&a.endpoints[1])
+    remote := transport.memory_transport(&a.endpoints[1])
 
-    if tr.send(&remote, 1, .Reliable, request[:]) != .Sent {
+    if transport.send(&remote, 1, .Reliable, request[:]) != .Sent {
         p.error = .Capacity
         return p
     }
 
-    if !tr.memory_advance(&a.memory, 160) || !rec.link_pump(&a.link, NORMAL_NOW_MS) {
+    if !transport.memory_advance(&a.memory, 160) || !recovery.link_pump(&a.link, NORMAL_NOW_MS) {
         p.error = .Invalid_Time
         return p
     }
@@ -602,7 +604,7 @@ normal_chunks_oracle :: proc(a: ^Dense_Actor, p: Normal_Proof) -> bool {
             continue
         }
 
-        meta, fingerprint, report := sc.inspect(saved.data.bytes)
+        meta, fingerprint, report := schema.inspect(saved.data.bytes)
 
         if report.error != .None ||
            fingerprint != a.source.physics.schemas.chunk.fingerprint ||
@@ -610,7 +612,7 @@ normal_chunks_oracle :: proc(a: ^Dense_Actor, p: Normal_Proof) -> bool {
             return false
         }
 
-        start := sc.HEADER_BYTES + a.source.physics.schemas.chunk.wire_size
+        start := schema.HEADER_BYTES + a.source.physics.schemas.chunk.wire_size
 
         if len(saved.data.bytes) <= start {
             return false
@@ -698,7 +700,7 @@ normal_prepare :: proc(self: ^ReplayGateBProbe) -> int {
             return 105
         }
 
-        if !tr.memory_advance(&reference.memory, 160) || !normal_sink_drain(reference, 0) {
+        if !transport.memory_advance(&reference.memory, 160) || !normal_sink_drain(reference, 0) {
             return 106
         }
 
@@ -758,7 +760,7 @@ normal_prepare :: proc(self: ^ReplayGateBProbe) -> int {
             return 110
         }
 
-        if !tr.memory_advance(&candidate.memory, 160) || !normal_sink_drain(candidate, 0) {
+        if !transport.memory_advance(&candidate.memory, 160) || !normal_sink_drain(candidate, 0) {
             return 111
         }
     } else {

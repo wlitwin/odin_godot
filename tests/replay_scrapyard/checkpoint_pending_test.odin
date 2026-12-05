@@ -4,7 +4,7 @@ import "core:testing"
 import "core:reflect"
 import r "godot:replay"
 import net "godot:replay/net"
-import sc "godot:replay/schema"
+import schema "godot:replay/schema"
 import game "../../examples/replay_scrapyard/shared/game"
 
 @(test)
@@ -55,11 +55,11 @@ current_checkpoint_preserves_admitted_and_refused_pending_actions :: proc(t: ^te
     bytes, encoded := net.checkpoint_encode(&source, model)
     defer delete(bytes)
     testing.expect_value(t, encoded, net.Error.None)
-    hash := sc.digest(bytes)
+    hash := schema.digest(bytes)
     restored: net.Checkpoint(game.World, game.Control, game.Action, game.SEATS)
     defer net.checkpoint_destroy(&restored)
     testing.expect_value(t, net.checkpoint_decode(&restored, bytes, model, game.CONTENT), net.Error.None)
-    testing.expect_value(t, sc.digest(bytes), hash)
+    testing.expect_value(t, schema.digest(bytes), hash)
     testing.expect(t, reflect.equal(restored.frame, source.frame))
     testing.expect(t, reflect.equal(restored.actions[:], source.actions[:], true))
     testing.expect(t, reflect.equal(restored.peers[:], source.peers[:], true))

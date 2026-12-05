@@ -5,11 +5,10 @@ import "core:fmt"
 import gd "godot:godot"
 import r "godot:replay"
 import net "godot:replay/net"
-import tr "godot:replay/transport"
-import sc "godot:replay/schema"
+import transport "godot:replay/transport"
+import schema "godot:replay/schema"
 import rgd "godot:replay/godot"
-import v "godot:replay/view"
-import inputgd "godot:replay/godot/input"
+import view "godot:replay/view"
 
 World :: struct {
     presses: u32,
@@ -21,8 +20,8 @@ Control :: struct {
 
 ReplayInputCapture :: struct {
     owner:            gd.Node,
-    network:          tr.Memory,
-    endpoints:        [2]tr.Memory_Endpoint,
+    network:          transport.Memory,
+    endpoints:        [2]transport.Memory_Endpoint,
     server:           net.Server(World, Control, u8, u8, 1),
     session:          rgd.Session(World, Control, u8, u8, 1),
     tick:             u64,
@@ -56,7 +55,7 @@ model :: proc() -> net.Model(World, Control, u8, u8, 1) {
 }
 
 drain :: proc(self: ^ReplayInputCapture) {
-    changes: [256]v.Change(net.Net_Event(u8))
+    changes: [256]view.Change(net.Net_Event(u8))
 
     for {
         n := rgd.session_changes(&self.session, changes[:])
@@ -68,8 +67,8 @@ drain :: proc(self: ^ReplayInputCapture) {
         for change in changes[:n] {
             event := change.occurrence.value
 
-            if inputgd.intent_observe(&self.intent[0], &self.session, change) {
-                assert(event.applied && !inputgd.intent_observe(&self.intent[0], &self.session, change))
+            if rgd.intent_observe(&self.intent[0], &self.session, change) {
+                assert(event.applied && !rgd.intent_observe(&self.intent[0], &self.session, change))
                 self.receipt_results += 1
             }
         }
@@ -77,7 +76,7 @@ drain :: proc(self: ^ReplayInputCapture) {
 }
 
 server_frame :: proc(self: ^ReplayInputCapture) {
-    assert(tr.memory_advance(&self.network, self.tick))
+    assert(transport.memory_advance(&self.network, self.tick))
     self.tick += 1
     assert(net.server_pump(&self.server, gd.time_get_ticks_msec(gd.singleton_time())) == .None)
     assert(net.server_step(&self.server) == .None)
@@ -88,7 +87,7 @@ replay_input_capture_ready :: proc(self: ^ReplayInputCapture) {
     defer free(room)
     room_intent: net.Action_Intent(u8)
     assert(net.intent_capture(&room_intent, u8(3)) == .None)
-    _, blocked := inputgd.room_intent(room, &room_intent)
+    _, blocked := rgd.room_intent(room, &room_intent)
     assert(blocked == .Fenced && room_intent.captured)
 
     room.session.control_consumed = true
@@ -98,17 +97,23 @@ replay_input_capture_ready :: proc(self: ^ReplayInputCapture) {
     room.error = .Fenced
     room.session.control_consumed = true
     assert(rgd.room_frame(room, 0, Control{}) == .Fenced && !room.session.control_consumed)
-    assert(tr.memory_init(&self.network, cfg = {2, 512, 8192, 4096}))
+    assert(transport.memory_init(&self.network, cfg = {2, 512, 8192, 4096}))
 
     for &e, i in self.endpoints {
-        assert(tr.memory_open(&self.network, &e, tr.Peer_Id(i + 1)))
+        assert(transport.memory_open(&self.network, &e, transport.Peer_Id(i + 1)))
     }
 
     cfg := net.DEFAULT_CONFIG
     cfg.lead = 2
     cfg.max_prediction = 12
     assert(
-        net.server_init(&self.server, r.Frame(World){}, model(), tr.memory_transport(&self.endpoints[0]), cfg) ==
+        net.server_init(
+            &self.server,
+            r.Frame(World){},
+            model(),
+            transport.memory_transport(&self.endpoints[0]),
+            cfg,
+        ) ==
         .None,
     )
     s := &self.session
@@ -118,7 +123,7 @@ replay_input_capture_ready :: proc(self: ^ReplayInputCapture) {
     s.options.role = .Client
     s.options.network = cfg
     s.allocator = context.allocator
-    s.base_wire = tr.memory_transport(&self.endpoints[1])
+    s.base_wire = transport.memory_transport(&self.endpoints[1])
     s.wire = s.base_wire
     r.clock_init(&s.clock, 60)
     assert(net.client_init(&s.client, model(), s.wire, net.Token{0 = 42}, cfg = cfg) == .None)
@@ -137,7 +142,7 @@ replay_input_capture_ready :: proc(self: ^ReplayInputCapture) {
         server_frame(self)
     }
 
-    assert(tr.memory_advance(&self.network, self.tick))
+    assert(transport.memory_advance(&self.network, self.tick))
     self.tick += 1
     buttons := r.Buttons{}
     r.buttons_set(&buttons, 1)
@@ -210,14 +215,14 @@ replay_input_capture_ready :: proc(self: ^ReplayInputCapture) {
         generation, serial, tick: u64,
         count:                    u16,
     }{fact.generation, fact.serial, fact.tick, fact.count}
-    header_schema: sc.Schema
-    assert(sc.init(&header_schema, type_of(header)).error == .None)
-    defer sc.destroy(&header_schema)
+    header_schema: schema.Schema
+    assert(schema.init(&header_schema, type_of(header)).error == .None)
+    defer schema.destroy(&header_schema)
     assert(header_schema.fingerprint == c.codecs.fact_header.fingerprint)
-    assert(sc.encode(&header_schema, header, body[:]).error == .None)
+    assert(schema.encode(&header_schema, header, body[:]).error == .None)
     size := c.codecs.fact_header.wire_size
     assert(
-        sc.pack_bytes(c.codecs.facts.fingerprint, {kind = 6, epoch = c.cfg.epoch, tick = fact.tick, content = c.cfg.content}, body[:size], packet[:]).error ==
+        schema.pack_bytes(c.codecs.facts.fingerprint, {kind = 6, epoch = c.cfg.epoch, tick = fact.tick, content = c.cfg.content}, body[:size], packet[:]).error ==
         .None,
     )
 
@@ -225,8 +230,8 @@ replay_input_capture_ready :: proc(self: ^ReplayInputCapture) {
         pending.active = false
     }
 
-    assert(tr.send(&self.server.wire, 2, .Reliable, packet[:sc.HEADER_BYTES + size]) == .Sent)
-    assert(tr.memory_advance(&self.network, self.tick))
+    assert(transport.send(&self.server.wire, 2, .Reliable, packet[:schema.HEADER_BYTES + size]) == .Sent)
+    assert(transport.memory_advance(&self.network, self.tick))
     self.tick += 1
     assert(rgd.session_frame(s, 0, Control{}) == .None)
     drain(self)
@@ -237,25 +242,25 @@ replay_input_capture_ready :: proc(self: ^ReplayInputCapture) {
     assert(scheduled == .Wrong_Phase && c.action_count == 0)
     assert(net.intent_capture(&self.intent[0], u8(3)) == .None)
     sent := c.stats.tx_packets
-    sequence, error := inputgd.session_intent(s, &self.intent[0])
+    sequence, error := rgd.session_intent(s, &self.intent[0])
     assert(error == .None && sequence != 0 && c.stats.tx_packets == sent && !self.intent[0].captured)
-    fake := v.Change(net.Net_Event(u8)) {
+    fake := view.Change(net.Net_Event(u8)) {
         kind = .Begin,
         occurrence = {
             id = {epoch = c.cfg.epoch, tick = 1},
             value = {kind = .Action_Result, seat = net.client_seat(c), sequence = sequence, applied = true},
         },
     }
-    assert(!inputgd.intent_observe(&self.intent[0], s, fake))
+    assert(!rgd.intent_observe(&self.intent[0], s, fake))
     fake.confirmed = true
     fake.kind = .Cancel
-    assert(!inputgd.intent_observe(&self.intent[0], s, fake))
+    assert(!rgd.intent_observe(&self.intent[0], s, fake))
     fake.kind = .Begin
     fake.occurrence.value.seat += 1
-    assert(!inputgd.intent_observe(&self.intent[0], s, fake))
+    assert(!rgd.intent_observe(&self.intent[0], s, fake))
     fake.occurrence.value.seat = net.client_seat(c)
     fake.occurrence.id.epoch += 1
-    assert(!inputgd.intent_observe(&self.intent[0], s, fake))
+    assert(!rgd.intent_observe(&self.intent[0], s, fake))
     assert(self.intent[0].pending_count == 1 && self.intent[0].confirmed == 0)
     self.receipt_sequence = sequence
     self.await_receipt = true
@@ -299,16 +304,16 @@ intent_room_recovery :: proc(self: ^ReplayInputCapture) {
     c := &self.session.client
     i := &self.intent[0]
     assert(net.intent_capture(i, u8(3)) == .None)
-    retained, error := inputgd.session_intent(&self.session, i)
+    retained, error := rgd.session_intent(&self.session, i)
     assert(error == .None)
-    assert(tr.memory_advance(&self.network, self.tick))
+    assert(transport.memory_advance(&self.network, self.tick))
     assert(net.server_pump(&self.server, gd.time_get_ticks_msec(gd.singleton_time())) == .None)
     cp: net.Checkpoint(World, Control, u8, 1)
     defer net.checkpoint_destroy(&cp)
     assert(net.checkpoint_capture(&self.server, &cp) == .None && len(cp.actions) == 1)
     // A later old-epoch request is not in this durable frontier.
     assert(net.intent_capture(i, u8(3)) == .None)
-    retired, error2 := inputgd.session_intent(&self.session, i)
+    retired, error2 := rgd.session_intent(&self.session, i)
     assert(error2 == .None && retired == retained + 1)
     report, valid := net.client_checkpoint_recovery(c, &cp, 2)
     assert(valid)
@@ -331,12 +336,12 @@ intent_room_recovery :: proc(self: ^ReplayInputCapture) {
     )
     defer net.server_destroy(&room.session.server)
     intent := i^
-    none, recovered := inputgd.room_intent(room, &intent)
+    none, recovered := rgd.room_intent(room, &intent)
     assert(none == 0 && recovered == .None && intent.retired == 1 && intent.pending_count == 1)
     assert(net.intent_capture(&intent, u8(3)) == .None)
-    fresh, issued := inputgd.room_intent(room, &intent)
+    fresh, issued := rgd.room_intent(room, &intent)
     assert(issued == .None && fresh == retired)
-    old := v.Change(net.Net_Event(u8)) {
+    old := view.Change(net.Net_Event(u8)) {
         kind = .Begin,
         confirmed = true,
         occurrence = {
@@ -344,7 +349,7 @@ intent_room_recovery :: proc(self: ^ReplayInputCapture) {
             value = {kind = .Action_Result, seat = 0, sequence = fresh, applied = true},
         },
     }
-    assert(!inputgd.intent_observe(&intent, &room.session, old))
+    assert(!rgd.intent_observe(&intent, &room.session, old))
 
     for _ in 0 ..< 2 {
         assert(net.server_step(&room.session.server) == .None)
@@ -355,10 +360,10 @@ intent_room_recovery :: proc(self: ^ReplayInputCapture) {
         for event in events[:n] {
             if event.value.kind == .Action_Result {
                 assert(
-                    inputgd.intent_observe(
+                    rgd.intent_observe(
                         &intent,
                         &room.session,
-                        v.Change(net.Net_Event(u8)){kind = .Begin, confirmed = true, occurrence = event},
+                        view.Change(net.Net_Event(u8)){kind = .Begin, confirmed = true, occurrence = event},
                     ),
                 )
             }
@@ -386,9 +391,9 @@ replay_input_capture_exit_tree :: proc(self: ^ReplayInputCapture) {
     net.server_destroy(&self.server)
 
     for &e in self.endpoints {
-        wire := tr.memory_transport(&e)
-        tr.close(&wire)
+        wire := transport.memory_transport(&e)
+        transport.close(&wire)
     }
 
-    tr.memory_destroy(&self.network)
+    transport.memory_destroy(&self.network)
 }

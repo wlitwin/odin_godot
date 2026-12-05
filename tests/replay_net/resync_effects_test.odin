@@ -5,8 +5,8 @@ import "core:fmt"
 import "core:reflect"
 import r "godot:replay"
 import net "godot:replay/net"
-import tr "godot:replay/transport"
-import v "godot:replay/view"
+import transport "godot:replay/transport"
+import view "godot:replay/view"
 
 @(test)
 same_epoch_welcome_preserves_confirmed_observer_effects :: proc(t: ^testing.T) {
@@ -52,11 +52,11 @@ same_epoch_welcome_preserves_confirmed_observer_effects :: proc(t: ^testing.T) {
         }
 
         testing.expect(t, c.serial > serial && c.phase == .Running)
-        changes: [512]v.Change(net.Net_Event(Event))
+        changes: [512]view.Change(net.Net_Event(Event))
         begins := 0
 
         for {
-            n := v.drain(&c.journal, changes[:])
+            n := view.drain(&c.journal, changes[:])
 
             if n == 0 {
                 break
@@ -84,12 +84,12 @@ same_epoch_welcome_preserves_confirmed_observer_effects :: proc(t: ^testing.T) {
             resync_effect_step(&f)
         }
 
-        testing.expect_value(t, v.drain(&c.journal, changes[:]), 0)
+        testing.expect_value(t, view.drain(&c.journal, changes[:]), 0)
     }
 }
 
 resync_effect_step :: proc(f: ^Fixture, retained: int = 2) {
-    assert(tr.memory_advance(&f.network, f.clock))
+    assert(transport.memory_advance(&f.network, f.clock))
     now := f.clock * 1000 / 60
     assert(net.server_pump(&f.server, now) == .None)
 
@@ -106,9 +106,9 @@ resync_effect_step :: proc(f: ^Fixture, retained: int = 2) {
         }
 
         if i != retained {
-            changes: [512]v.Change(net.Net_Event(Event))
+            changes: [512]view.Change(net.Net_Event(Event))
 
-            for v.drain(&client.journal, changes[:]) > 0 {}
+            for view.drain(&client.journal, changes[:]) > 0 {}
         }
     }
 
@@ -150,11 +150,11 @@ same_epoch_welcome_does_not_duplicate_an_already_journaled_action_verdict :: pro
     }
 
     testing.expect(t, c.serial > serial && c.phase == .Running)
-    changes: [512]v.Change(net.Net_Event(Event))
+    changes: [512]view.Change(net.Net_Event(Event))
     finals := 0
 
     for {
-        n := v.drain(&c.journal, changes[:])
+        n := view.drain(&c.journal, changes[:])
 
         if n == 0 {
             break
@@ -190,16 +190,16 @@ same_epoch_welcome_defers_atomically_until_effect_output_is_drained :: proc(t: ^
     baseline := c.journal.confirmed
     // Small, valid output capacity makes normal speculative batches apply
     // backpressure before a Welcome would need to append their cancellations.
-    v.journal_destroy(&c.journal)
+    view.journal_destroy(&c.journal)
     testing.expect_value(
         t,
-        v.journal_init(
+        view.journal_init(
             &c.journal,
             epoch = c.cfg.epoch,
             baseline = baseline,
             cfg = {int(c.cfg.history), net.WIRE_EVENTS, 2 * net.WIRE_EVENTS},
         ),
-        v.Error.None,
+        view.Error.None,
     )
 
     for offset in u64(1) ..= 2 {
@@ -213,7 +213,7 @@ same_epoch_welcome_defers_atomically_until_effect_output_is_drained :: proc(t: ^
             }
         }
 
-        testing.expect_value(t, v.sync_tick(&c.journal, tick, events[:]), v.Error.None)
+        testing.expect_value(t, view.sync_tick(&c.journal, tick, events[:]), view.Error.None)
     }
 
     testing.expect_value(t, c.journal.queue_count, 2 * net.WIRE_EVENTS)
@@ -231,8 +231,8 @@ same_epoch_welcome_defers_atomically_until_effect_output_is_drained :: proc(t: ^
         c.phase == .Resyncing && c.serial == serial && reflect.equal(before, after) && c.journal.baseline == baseline,
     )
     testing.expect_value(t, c.journal.queue_count, 2 * net.WIRE_EVENTS)
-    changes: [2 * net.WIRE_EVENTS]v.Change(net.Net_Event(Event))
-    testing.expect_value(t, v.drain(&c.journal, changes[:]), len(changes))
+    changes: [2 * net.WIRE_EVENTS]view.Change(net.Net_Event(Event))
+    testing.expect_value(t, view.drain(&c.journal, changes[:]), len(changes))
 
     for _ in 0 ..< 90 {
         resync_effect_step(&f, 0)
@@ -243,7 +243,7 @@ same_epoch_welcome_defers_atomically_until_effect_output_is_drained :: proc(t: ^
     }
 
     testing.expect(t, c.serial > serial && c.phase == .Running)
-    testing.expect_value(t, v.drain(&c.journal, changes[:]), len(changes))
+    testing.expect_value(t, view.drain(&c.journal, changes[:]), len(changes))
 
     for change in changes {
         testing.expect(t, change.kind == .Cancel && !change.confirmed)

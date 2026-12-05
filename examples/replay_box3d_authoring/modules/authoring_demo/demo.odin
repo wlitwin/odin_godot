@@ -8,7 +8,7 @@ import bd "godot:box3d/diagnostics"
 import bp "godot:box3d/presentation"
 import rgd "godot:replay/godot"
 import physicsgd "godot:replay/godot/physics"
-import tr "godot:replay/transport"
+import transport "godot:replay/transport"
 
 Runtime :: physicsgd.Authored_Data(Game, Control, Action, Event, 2)
 Session :: physicsgd.Authored_Session(Game, Control, Action, Event, 2)
@@ -75,7 +75,7 @@ ReplayAuthoringDemo :: struct {
     presentation_value:                                                                                               bp.Frame,
     have_presentation:                                                                                                bool,
     final_signature:                                                                                                  bd.Signature,
-    terminal_peer:                                                                                                    tr.Peer_Id,
+    terminal_peer:                                                                                                    transport.Peer_Id,
     terminal_epoch,
     terminal_generation:                                                                              u64,
     pending:                                                                                                          Control,

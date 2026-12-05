@@ -4,7 +4,7 @@ import "core:mem"
 import "core:testing"
 import b3 "godot:box3d"
 import r "godot:replay"
-import ph "godot:replay/physics"
+import physics "godot:replay/physics"
 import kp "godot:kit/physics"
 import sim "godot:kit/sim"
 import net "godot:kit/net"
@@ -136,7 +136,7 @@ kit_and_replay_publish_the_same_complete_game_and_solver_state :: proc(t: ^testi
     kit: Kit_Context
     testing.expect_value(t, kit_init(&kit), sim.World_Error.Ok)
     world, state := model.initial()
-    initial, error := ph.checkpoint_make(r.Frame(model.State){state = state}, model.Event, world, replay_config())
+    initial, error := physics.checkpoint_make(r.Frame(model.State){state = state}, model.Event, world, replay_config())
     testing.expect_value(t, error, r.Error.None)
     model.must(b3.world_destroy(&world))
     replay: Replay_Timeline
@@ -191,5 +191,5 @@ kit_and_replay_publish_the_same_complete_game_and_solver_state :: proc(t: ^testi
     testing.expect_value(t, engine.live_bytes, u64(0))
     testing.expect_value(t, owned.live_bytes, u64(0))
     testing.expect_value(t, kp.owned_bytes(), u64(0))
-    testing.expect_value(t, ph.allocation_stats().live_bytes, u64(0))
+    testing.expect_value(t, physics.allocation_stats().live_bytes, u64(0))
 }

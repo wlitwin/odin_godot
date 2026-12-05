@@ -1,7 +1,7 @@
 package dockyard_duo
 
 import physicsgd "godot:replay/godot/physics"
-import ph "godot:replay/physics"
+import physics "godot:replay/physics"
 import "base:runtime"
 import "core:encoding/json"
 import "core:fmt"
@@ -470,7 +470,7 @@ publish_presentation :: proc(self: ^DockyardDuo, dt: f64) {
             continue
         }
 
-        body, err := ph.body_state(&checkpoint, key)
+        body, err := physics.body_state(&checkpoint, key)
 
         if err != .None {
             error_set(self, "presentation.robot_velocity")

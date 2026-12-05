@@ -3,7 +3,7 @@ package replay_scrapyard_test
 import "core:testing"
 import "core:reflect"
 import r "godot:replay"
-import p "godot:replay/play"
+import play "godot:replay/play"
 import net "godot:replay/net"
 import game "../../examples/replay_scrapyard/shared/game"
 
@@ -116,7 +116,7 @@ titan_wind_adds_enrage_and_payout_follow_saved_state :: proc(t: ^testing.T) {
     game.wound_mob(&w, 0, 255, game.Credit{0, 1}, &feedback, &ctx)
     testing.expect_value(t, w.players[0].cores, u32(3))
     testing.expect_value(t, w.drops.count, u32(5))
-    testing.expect_value(t, w.mobs.values[0].tele, p.Telegraph{})
+    testing.expect_value(t, w.mobs.values[0].tele, play.Telegraph{})
     testing.expect(t, game.state_valid(w))
 }
 
@@ -127,7 +127,7 @@ boss_wind_spit_and_status_credit_continue_after_checkpoint_restore :: proc(t: ^t
     w.catalog.mobs[4].speed, w.catalog.mobs[2].speed = 0, 0
     game.spawn_mob(&w, 4, {650, 1040})
     game.spawn_mob(&w, 2, {700, 1040})
-    p.telegraph_start(&w.mobs.values[0].tele, 48)
+    play.telegraph_start(&w.mobs.values[0].tele, 48)
     w.mobs.values[1].next_act = 62
     storage: [32]r.Occurrence(game.Event)
     ctx := r.Step(game.Event) {

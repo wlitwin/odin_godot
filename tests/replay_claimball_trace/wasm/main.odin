@@ -2,12 +2,12 @@ package claimball_trace_wasm
 import "base:runtime"
 import "core:mem"
 import "core:reflect"
-import sc "godot:replay/schema"
-import tape "godot:replay/transport/trace"
+import schema "godot:replay/schema"
+import trace "godot:replay/transport/trace"
 import net "godot:replay/net"
-import tr "godot:replay/transport"
+import transport "godot:replay/transport"
 import view "godot:replay/view"
-import trace "godot:tests/replay_claimball_trace/shared"
+import claimball_trace "godot:tests/replay_claimball_trace/shared"
 import game "godot:examples/replay_claimball/shared/pitch"
 
 input: [16 * 1024 * 1024]u8
@@ -40,32 +40,33 @@ verify :: proc "c" (count: u32) -> u32 {
         return 1
     }
 
-    log: tape.Log
+    log: trace.Log
 
-    if tape.decode(&log, input[:count], limits = {100_000, len(input)}) != .None {
+    if trace.decode(&log, input[:count], limits = {100_000, len(input)}) != .None {
         return 1
     }
 
-    defer tape.destroy(&log)
-    player: tape.Replay
-    wire := tape.replay(&player, &log)
-    first, ok := tape.read_mark(&player, 1)
+    defer trace.destroy(&log)
+    player: trace.Replay
+    wire := trace.replay(&player, &log)
+    first, ok := trace.read_mark(&player, 1)
 
     if !ok {
         return 2
     }
 
-    hc, fc: sc.Schema
-    defer sc.destroy(&hc)
-    defer sc.destroy(&fc)
+    hc, fc: schema.Schema
+    defer schema.destroy(&hc)
+    defer schema.destroy(&fc)
 
-    if sc.init(&hc, trace.Header).error != .None || sc.init(&fc, trace.Frame).error != .None {
+    if schema.init(&hc, claimball_trace.Header).error != .None ||
+       schema.init(&fc, claimball_trace.Frame).error != .None {
         return 2
     }
 
-    header: trace.Header
+    header: claimball_trace.Header
 
-    if sc.decode(&hc, &header, tape.payload(&log, first)).error != .None {
+    if schema.decode(&hc, &header, trace.payload(&log, first)).error != .None {
         return 2
     }
 
@@ -82,8 +83,8 @@ verify :: proc "c" (count: u32) -> u32 {
            wire,
            header.token,
            true,
-           tr.Peer_Id(header.authority),
-           trace.config(header),
+           transport.Peer_Id(header.authority),
+           claimball_trace.config(header),
            incarnation = header.incarnation,
        ) !=
        .None {
@@ -106,7 +107,7 @@ verify :: proc "c" (count: u32) -> u32 {
     defer delete(changes)
     report[1] = u64(len(log.entries))
 
-    for !tape.finished(&player) {
+    for !trace.finished(&player) {
         if player.error != .None || player.index >= len(log.entries) {
             return 4
         }
@@ -114,18 +115,18 @@ verify :: proc "c" (count: u32) -> u32 {
         entry := log.entries[player.index]
 
         if entry.operation == .Mark && entry.peer == 3 {
-            _, consumed := tape.read_mark(&player, 3)
+            _, consumed := trace.read_mark(&player, 3)
 
             if !consumed || client.phase != .Running {
                 return 4
             }
 
-            trace.request_refresh(&client)
+            claimball_trace.request_refresh(&client)
             report[5] += 1
             continue
         }
 
-        mark, found := tape.next_mark(&player, 2)
+        mark, found := trace.next_mark(&player, 2)
 
         if !found {
             return 4
@@ -137,9 +138,9 @@ verify :: proc "c" (count: u32) -> u32 {
 
         net.client_recovery(&client)
         n := view.drain(&client.journal, changes[:])
-        expected: trace.Frame
+        expected: claimball_trace.Frame
 
-        if sc.decode(&fc, &expected, tape.payload(&log, mark)).error != .None {
+        if schema.decode(&fc, &expected, trace.payload(&log, mark)).error != .None {
             return 2
         }
 
@@ -159,7 +160,7 @@ verify :: proc "c" (count: u32) -> u32 {
             }
         }
 
-        _, consumed := tape.read_mark(&player, 2)
+        _, consumed := trace.read_mark(&player, 2)
 
         if !consumed {
             return 4
@@ -177,9 +178,9 @@ observe :: proc(
     c: ^Client,
     changes: []view.Change(net.Net_Event(game.Event)),
     allocator: mem.Allocator,
-) -> trace.Frame {
+) -> claimball_trace.Frame {
     previous := context
     defer context = previous
     context.allocator, context.temp_allocator = allocator, allocator
-    return trace.observation(c, changes)
+    return claimball_trace.observation(c, changes)
 }

@@ -4,8 +4,8 @@ package web_authority_client
 
 import "core:fmt"
 import gd "godot:godot"
-import auth "godot:replay/authority"
-import tr "godot:replay/transport"
+import authority "godot:replay/authority"
+import transport "godot:replay/transport"
 import rgd "godot:replay/godot"
 import storagegd "godot:replay/godot/storage"
 import transportgd "godot:replay/godot/transport"
@@ -13,25 +13,25 @@ import transportgd "godot:replay/godot/transport"
 AuthorizedRtcProbe :: struct {
     owner:                                            gd.Node,
     socket:                                           transportgd.Websocket,
-    wire:                                             tr.Transport,
+    wire:                                             transport.Transport,
     clock:                                            rgd.Browser_Lease_Clock,
-    lease:                                            auth.Lease,
-    rpc:                                              auth.Rpc_Client,
+    lease:                                            authority.Lease,
+    rpc:                                              authority.Rpc_Client,
     authorization:                                    transportgd.Rtc_Grant_Auth,
     rtc, attacker:                                    transportgd.Rtc,
-    data:                                             tr.Transport,
+    data:                                             transport.Transport,
     ready, failed, opened, denied, sent, reported:    bool,
     member:                                           int,
     last_rpc, last_reply, started:                    u64,
     received:                                         int,
     heartbeat_at, heartbeats, heartbeats_during_loss: u64,
-    buffer:                                           [tr.MAX_PACKET_BYTES]u8,
+    buffer:                                           [transport.MAX_PACKET_BYTES]u8,
 }
 
 authorized_rtc_probe_ready :: proc(self: ^AuthorizedRtcProbe) {
     member := gd.web_query("member")
     self.member = member == "1" ? 1 : member == "2" ? 2 : member == "3" ? 3 : 4
-    identity := auth.Identity{u64(self.member), u64(self.member + 100)}
+    identity := authority.Identity{u64(self.member), u64(self.member + 100)}
 
     if !transportgd.websocket_join(&self.socket, gd.web_query("url")) {
         signal_fail(self, "control socket")
@@ -40,17 +40,17 @@ authorized_rtc_probe_ready :: proc(self: ^AuthorizedRtcProbe) {
 
     self.wire = transportgd.websocket_transport(&self.socket)
 
-    if auth.lease_init(&self.lease, identity, 44, 55, rgd.browser_lease_clock(&self.clock), self.member == 1) !=
+    if authority.lease_init(&self.lease, identity, 44, 55, rgd.browser_lease_clock(&self.clock), self.member == 1) !=
        .None {
         signal_fail(self, "lease")
         return
     }
 
-    key := auth.Key {
+    key := authority.Key {
         0 = u8(20 + self.member),
     }
 
-    if !auth.rpc_client_init(&self.rpc, &self.lease, key, auth.Nonce(storagegd.session_token()), self.wire) {
+    if !authority.rpc_client_init(&self.rpc, &self.lease, key, authority.Nonce(storagegd.session_token()), self.wire) {
         signal_fail(self, "RPC")
         return
     }
@@ -71,12 +71,12 @@ authorized_rtc_probe_process :: proc(self: ^AuthorizedRtcProbe, dt: f64) {
         return
     }
 
-    if auth.rpc_client_pump(&self.rpc) != .None {
+    if authority.rpc_client_pump(&self.rpc) != .None {
         signal_fail(self, "RPC pump")
         return
     }
 
-    if reply, complete := auth.rpc_completed(&self.rpc); complete && reply.sequence != self.last_reply {
+    if reply, complete := authority.rpc_completed(&self.rpc); complete && reply.sequence != self.last_reply {
         self.last_reply = reply.sequence
 
         if reply.result != .None && reply.result != .Busy {
@@ -86,16 +86,16 @@ authorized_rtc_probe_process :: proc(self: ^AuthorizedRtcProbe, dt: f64) {
     }
 
     if !self.rpc.pending && now - self.last_rpc >= 250 {
-        command := auth.Command {
+        command := authority.Command {
             verb = .Query,
         }
 
         if self.member == 1 {
             command =
-                self.lease.view.epoch == 0 ? auth.Command{verb = .Start} : auth.Command{verb = .Renew, epoch = self.lease.view.epoch, tick = 1}
+                self.lease.view.epoch == 0 ? authority.Command{verb = .Start} : authority.Command{verb = .Renew, epoch = self.lease.view.epoch, tick = 1}
         }
 
-        if auth.rpc_begin(&self.rpc, command) != .None {
+        if authority.rpc_begin(&self.rpc, command) != .None {
             signal_fail(self, "RPC begin")
             return
         }
@@ -103,7 +103,7 @@ authorized_rtc_probe_process :: proc(self: ^AuthorizedRtcProbe, dt: f64) {
         self.last_rpc = now
     }
 
-    if self.lease.view.epoch != 1 || !auth.lease_live(&self.lease, 1) {
+    if self.lease.view.epoch != 1 || !authority.lease_live(&self.lease, 1) {
         return
     }
 
@@ -121,7 +121,7 @@ authorized_rtc_probe_process :: proc(self: ^AuthorizedRtcProbe, dt: f64) {
         }
 
         wire := transportgd.rtc_transport(&self.attacker)
-        tr.poll(&wire)
+        transport.poll(&wire)
 
         if self.attacker.error == .Authentication {
             self.denied = true
@@ -148,7 +148,7 @@ authorized_rtc_probe_process :: proc(self: ^AuthorizedRtcProbe, dt: f64) {
         self.opened = true
     }
 
-    tr.poll(&self.data)
+    transport.poll(&self.data)
 
     if self.rtc.error != .None {
         signal_fail(self, fmt.tprintf("RTC %v", self.rtc.error))
@@ -160,12 +160,12 @@ authorized_rtc_probe_process :: proc(self: ^AuthorizedRtcProbe, dt: f64) {
         gd.print(fmt.tprintf("RZA_ROOM %s", self.rtc.room))
     }
 
-    if self.member != 1 && tr.peer_connected(&self.data, 1) && !self.sent {
+    if self.member != 1 && transport.peer_connected(&self.data, 1) && !self.sent {
         for &byte, i in self.buffer {
             byte = u8((i + self.member) % 251)
         }
 
-        if tr.send(&self.data, 1, .Reliable, self.buffer[:]) != .Sent {
+        if transport.send(&self.data, 1, .Reliable, self.buffer[:]) != .Sent {
             signal_fail(self, "send")
             return
         }
@@ -176,7 +176,7 @@ authorized_rtc_probe_process :: proc(self: ^AuthorizedRtcProbe, dt: f64) {
     if self.member != 1 && self.received > 0 && now - self.heartbeat_at >= 50 {
         heartbeat := [3]u8{0xfe, u8(self.member), 1}
 
-        if tr.send(&self.data, 1, .Reliable, heartbeat[:]) != .Sent {
+        if transport.send(&self.data, 1, .Reliable, heartbeat[:]) != .Sent {
             signal_fail(self, "heartbeat send")
             return
         }
@@ -185,7 +185,7 @@ authorized_rtc_probe_process :: proc(self: ^AuthorizedRtcProbe, dt: f64) {
     }
 
     for _ in 0 ..< 32 {
-        packet := tr.receive(&self.data, self.buffer[:])
+        packet := transport.receive(&self.data, self.buffer[:])
 
         if packet.state == .Empty {
             break
@@ -193,7 +193,7 @@ authorized_rtc_probe_process :: proc(self: ^AuthorizedRtcProbe, dt: f64) {
 
         if packet.state == .Received && packet.count == 3 && self.buffer[0] == 0xfe {
             if self.member == 1 {
-                if tr.send(&self.data, packet.from, .Reliable, self.buffer[:3]) != .Sent {
+                if transport.send(&self.data, packet.from, .Reliable, self.buffer[:3]) != .Sent {
                     signal_fail(self, "heartbeat echo")
                     return
                 }
@@ -217,7 +217,7 @@ authorized_rtc_probe_process :: proc(self: ^AuthorizedRtcProbe, dt: f64) {
         }
 
         if self.member == 1 {
-            if tr.send(&self.data, packet.from, .Reliable, self.buffer[:]) != .Sent {
+            if transport.send(&self.data, packet.from, .Reliable, self.buffer[:]) != .Sent {
                 signal_fail(self, "echo")
                 return
             }
@@ -245,9 +245,9 @@ authorized_rtc_probe_process :: proc(self: ^AuthorizedRtcProbe, dt: f64) {
 
 authorized_rtc_probe_exit_tree :: proc(self: ^AuthorizedRtcProbe) {
     transportgd.rtc_close(&self.attacker)
-    tr.close(&self.data)
-    auth.rpc_client_destroy(&self.rpc)
-    tr.close(&self.wire)
+    transport.close(&self.data)
+    authority.rpc_client_destroy(&self.rpc)
+    transport.close(&self.wire)
 }
 
 signal_fail :: proc(self: ^AuthorizedRtcProbe, reason: string) {
@@ -273,7 +273,7 @@ authorized_rtc_probe_stat :: proc(self: ^AuthorizedRtcProbe, field, peer: gd.Int
     case 3:
         return gd.Int(self.heartbeats_during_loss)
     case 4:
-        return gd.Int(transportgd.rtc_connection_serial(&self.rtc, tr.Peer_Id(peer)))
+        return gd.Int(transportgd.rtc_connection_serial(&self.rtc, transport.Peer_Id(peer)))
     case 5:
         return gd.Int(self.rtc.signaling_lost)
     }

@@ -1,6 +1,6 @@
 package scrapyard_profile
 
-import sc "godot:replay/schema"
+import schema "godot:replay/schema"
 import game "../game"
 
 CONTENT :: u64(0x52535950524f4632)
@@ -41,16 +41,17 @@ encode :: proc(record: Record) -> ([]u8, Error) {
         return nil, .Value
     }
 
-    codec: sc.Schema
-    defer sc.destroy(&codec)
+    codec: schema.Schema
+    defer schema.destroy(&codec)
 
-    if sc.init(&codec, Record).error != .None {
+    if schema.init(&codec, Record).error != .None {
         return nil, .Codec
     }
 
-    bytes := make([]u8, sc.HEADER_BYTES + codec.wire_size)
+    bytes := make([]u8, schema.HEADER_BYTES + codec.wire_size)
 
-    if sc.pack(&codec, record, {kind = KIND, epoch = 1, tick = record.tick, content = CONTENT}, bytes).error != .None {
+    if schema.pack(&codec, record, {kind = KIND, epoch = 1, tick = record.tick, content = CONTENT}, bytes).error !=
+       .None {
         delete(bytes)
         return nil, .Codec
     }
@@ -59,15 +60,15 @@ encode :: proc(record: Record) -> ([]u8, Error) {
 }
 
 decode :: proc(bytes: []u8, identity: [32]u8) -> (Record, Error) {
-    codec: sc.Schema
-    defer sc.destroy(&codec)
+    codec: schema.Schema
+    defer schema.destroy(&codec)
     record: Record
 
-    if sc.init(&codec, Record).error != .None {
+    if schema.init(&codec, Record).error != .None {
         return {}, .Codec
     }
 
-    framed, result := sc.unpack(&codec, &record, bytes, {kind = KIND, epoch = 1, content = CONTENT})
+    framed, result := schema.unpack(&codec, &record, bytes, {kind = KIND, epoch = 1, content = CONTENT})
 
     if result.error != .None || framed.tick != record.tick {
         return {}, .Codec

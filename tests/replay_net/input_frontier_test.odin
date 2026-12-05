@@ -3,8 +3,8 @@ import "core:testing"
 import "core:reflect"
 import net "godot:replay/net"
 import r "godot:replay"
-import sc "godot:replay/schema"
-import tr "godot:replay/transport"
+import schema "godot:replay/schema"
+import transport "godot:replay/transport"
 
 frontier_snapshot :: proc(f: ^Fixture, valid: bool = true) {
     c := &f.clients[0]
@@ -17,16 +17,16 @@ frontier_snapshot :: proc(f: ^Fixture, valid: bool = true) {
     packet.held = c.held
     packet.snapshot_id = c.snapshot_latest + 100
     bytes: [8192]u8
-    count := sc.HEADER_BYTES + c.codecs.snapshot.wire_size
-    meta := sc.Envelope_Meta {
+    count := schema.HEADER_BYTES + c.codecs.snapshot.wire_size
+    meta := schema.Envelope_Meta {
         kind    = 7,
         epoch   = c.cfg.epoch,
         tick    = frame.tick,
         content = c.cfg.content,
     }
-    assert(sc.pack(&c.codecs.snapshot, packet, meta, bytes[:]).error == .None)
-    assert(tr.send(&f.server.wire, 2, .Unreliable, bytes[:count]) == .Sent)
-    tr.memory_advance(&f.network, f.clock)
+    assert(schema.pack(&c.codecs.snapshot, packet, meta, bytes[:]).error == .None)
+    assert(transport.send(&f.server.wire, 2, .Unreliable, bytes[:count]) == .Sent)
+    transport.memory_advance(&f.network, f.clock)
     assert(net.client_pump(c, f.clock * 1000 / 60) == .None)
 }
 
@@ -70,7 +70,7 @@ frontier_partial_snapshot :: proc(f: ^Parts_Fixture, valid: bool = true) -> u64 
     // Continue the real authority until its generated snapshot is ahead. Retire
     // its delivery queue and release only one scoped part, with no complete state.
     for _ in 0 ..< 35 {
-        tr.memory_advance(&f.memory, f.clock)
+        transport.memory_advance(&f.memory, f.clock)
         now := f.clock * 1000 / 60
         net.server_pump(&f.server, now)
         net.server_step(&f.server)
@@ -84,7 +84,7 @@ frontier_partial_snapshot :: proc(f: ^Parts_Fixture, valid: bool = true) -> u64 
     for packet, i in f.memory.packets {
         if packet.active && packet.from == 1 && packet.to == 2 {
             data := f.memory.bytes[i * f.memory.config.packet_bytes:i * f.memory.config.packet_bytes + packet.count]
-            meta, _, report := sc.inspect(data)
+            meta, _, report := schema.inspect(data)
 
             if report.error == .None && meta.kind == 17 && meta.tick > latest {
                 latest = meta.tick
@@ -100,7 +100,7 @@ frontier_partial_snapshot :: proc(f: ^Parts_Fixture, valid: bool = true) -> u64 
     }
 
     if !valid {
-        meta, body, report := sc.unpack_bytes(
+        meta, body, report := schema.unpack_bytes(
             c.codecs.snapshot_part.fingerprint,
             bytes[:count],
             {kind = 17, epoch = c.cfg.epoch, content = c.cfg.content},
@@ -108,14 +108,14 @@ frontier_partial_snapshot :: proc(f: ^Parts_Fixture, valid: bool = true) -> u64 
         assert(report.error == .None)
         body[0] ~= 1 // First canonical header field is the connection generation.
         encoded: [8192]u8
-        assert(sc.pack_bytes(c.codecs.snapshot_part.fingerprint, meta, body, encoded[:]).error == .None)
+        assert(schema.pack_bytes(c.codecs.snapshot_part.fingerprint, meta, body, encoded[:]).error == .None)
         copy(bytes[:], encoded[:count])
     }
 
-    raw := tr.memory_transport(&f.ends[0])
-    assert(tr.send(&raw, 2, .Unreliable, bytes[:count]) == .Sent)
+    raw := transport.memory_transport(&f.ends[0])
+    assert(transport.send(&raw, 2, .Unreliable, bytes[:count]) == .Sent)
     f.clock += 20
-    tr.memory_advance(&f.memory, f.clock)
+    transport.memory_advance(&f.memory, f.clock)
     assert(net.client_pump(c, f.clock * 1000 / 60) == .None)
     return latest
 }

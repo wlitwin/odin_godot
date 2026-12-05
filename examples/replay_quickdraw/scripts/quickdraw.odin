@@ -10,16 +10,14 @@ import "godot:launch"
 import r "godot:replay"
 import history "godot:replay/history"
 import play "godot:replay/play"
-import v "godot:replay/view"
+import view "godot:replay/view"
 import rgd "godot:replay/godot"
 import game "../shared/duel"
-import co "godot:replay/comms"
-import dg "godot:replay/telemetry"
-import lb "godot:replay/lobby"
+import comms "godot:replay/comms"
+import telemetry "godot:replay/telemetry"
+import lobby "godot:replay/lobby"
 import flow "../shared/feedback"
 import debuggd "godot:replay/godot/debug"
-import inputgd "godot:replay/godot/input"
-import scenegd "godot:replay/godot/scene"
 import shellgd "godot:replay/godot/shell"
 
 // This game's Godot-facing Replay instantiations.
@@ -49,11 +47,11 @@ ReplayQuickdraw :: struct {
     score_scene:                                              gd.Packed_Scene `gd:"export"`,
     settings:                                                 rgd.Settings `gd:"prefix=session"`,
     ui:                                                       Quickdraw_UI,
-    comms:                                                    co.Comms,
-    diagnostics:                                              dg.Diagnostics,
+    comms:                                                    comms.Comms,
+    diagnostics:                                              telemetry.Diagnostics,
     contacts:                                                 rgd.Contact_View(2, game.BODY_COUNT),
     views_ready, keyboard_captured, name_submitted:           bool,
-    display_name:                                             lb.Name,
+    display_name:                                             lobby.Name,
     name_sequence:                                            u64,
     shell:                                                    Shell,
     restored_tick, restored_hash:                             u64,
@@ -62,7 +60,7 @@ ReplayQuickdraw :: struct {
     session:                                                  ^Session,
     standalone:                                               Session,
     room:                                                     Room,
-    gunners, drones, bullets, rings:                          scenegd.Nodes2,
+    gunners, drones, bullets, rings:                          rgd.Nodes2,
     feedback:                                                 flow.Feedback,
     drawn:                                                    [game.SEATS]game.Player,
     local_aim:                                                u16,
@@ -99,13 +97,13 @@ ReplayQuickdraw :: struct {
 replay_quickdraw_ready :: proc(self: ^ReplayQuickdraw) {
     self.session = &self.standalone
     self.views_ready =
-        scenegd.nodes_load(&self.gunners, self.owner, "res://views/gunner.tscn", game.SEATS) &&
-        scenegd.nodes_load(&self.drones, self.owner, "res://views/drone.tscn", game.SEATS) &&
-        scenegd.nodes_load(&self.bullets, self.owner, "res://views/bullet.tscn", 64) &&
-        scenegd.nodes_load(&self.rings, self.owner, "res://views/landing_ring.tscn", flow.RING_LIMIT) &&
+        rgd.nodes_load(&self.gunners, self.owner, "res://views/gunner.tscn", game.SEATS) &&
+        rgd.nodes_load(&self.drones, self.owner, "res://views/drone.tscn", game.SEATS) &&
+        rgd.nodes_load(&self.bullets, self.owner, "res://views/bullet.tscn", 64) &&
+        rgd.nodes_load(&self.rings, self.owner, "res://views/landing_ring.tscn", flow.RING_LIMIT) &&
         flow.init(&self.feedback)
 
-    if !self.views_ready || !co.init(&self.comms) || !dg.init(&self.diagnostics) {
+    if !self.views_ready || !comms.init(&self.comms) || !telemetry.init(&self.diagnostics) {
         gd.print("REPLAY_QUICKDRAW_FAIL views/social")
         return
     }
@@ -151,7 +149,7 @@ connect_duel :: proc(self: ^ReplayQuickdraw, run: shellgd.Launch) {
     }
 
     text := gd.line_edit_get_text(self.shell.ui.name)
-    name, valid := lb.name(gd.gd_string_to_odin(text))
+    name, valid := lobby.name(gd.gd_string_to_odin(text))
     gd.free_string(text)
 
     if !valid {
@@ -166,7 +164,7 @@ connect_duel :: proc(self: ^ReplayQuickdraw, run: shellgd.Launch) {
     }
 
     self.display_name = name
-    gd.set_text(self.shell.ui.name, lb.text(&name))
+    gd.set_text(self.shell.ui.name, lobby.text(&name))
     address := gd.line_edit_get_text(self.shell.ui.address)
     defer gd.free_string(address)
     host := strings.trim_space(gd.gd_string_to_odin(address))
@@ -292,8 +290,8 @@ sample :: proc(self: ^ReplayQuickdraw, tick: u64, seat: r.Seat) -> game.Control 
         return c
     }
 
-    c.move = inputgd.sample_move("move_left", "move_right", "move_up", "move_down")
-    c.drone = inputgd.sample_move("drone_left", "drone_right", "drone_up", "drone_down")
+    c.move = rgd.sample_move("move_left", "move_right", "move_up", "move_down")
+    c.drone = rgd.sample_move("drone_left", "drone_right", "drone_up", "drone_down")
 
     if gd.is_action_pressed("fire") {
         c.buttons |= game.FIRE
@@ -472,9 +470,9 @@ replay_quickdraw_process :: proc(self: ^ReplayQuickdraw, dt: f64) {
         self.name_submitted = false
         self.name_sequence = 0
         self.last_receipt = 0
-        scenegd.nodes_clear(&self.gunners)
-        scenegd.nodes_clear(&self.drones)
-        scenegd.nodes_clear(&self.bullets)
+        rgd.nodes_clear(&self.gunners)
+        rgd.nodes_clear(&self.drones)
+        rgd.nodes_clear(&self.bullets)
         self.lob_cue_ttl, self.lob_cue_pending = 0, 0
         self.beam_time, self.beam_id, self.last_lob, self.lob_pending_key, self.lob_waiting = {}, {}, 0, 0, false
     }
@@ -485,7 +483,7 @@ replay_quickdraw_process :: proc(self: ^ReplayQuickdraw, dt: f64) {
     }
 
     feedback_prepare(self, dt)
-    changes: [320]v.Change(game.Net_Event)
+    changes: [320]view.Change(game.Net_Event)
     n := rgd.session_changes(self.session, changes[:])
 
     for change in changes[:n] {
@@ -509,7 +507,7 @@ replay_quickdraw_process :: proc(self: ^ReplayQuickdraw, dt: f64) {
         event := change.occurrence.value.value
         flow.change(
             &self.feedback,
-            v.Change(game.Event) {
+            view.Change(game.Event) {
                 kind = change.kind,
                 occurrence = {change.occurrence.id, event},
                 previous = change.previous.value,
@@ -638,7 +636,7 @@ replay_quickdraw_process :: proc(self: ^ReplayQuickdraw, dt: f64) {
     }
 
     if self.lob_cue_pending != 0 && seat != r.NO_SEAT {
-        if node, exists := scenegd.nodes_get(&self.gunners, u64(seat) + 1);
+        if node, exists := rgd.nodes_get(&self.gunners, u64(seat) + 1);
            exists && gd.canvas_item_is_visible(gd.get_node_as(node, "Gun/LobCue", gd.Canvas_Item)) {
             self.lob_cues_drawn += 1
             self.lob_cue_max_ms = max(self.lob_cue_max_ms, now - self.lob_requested_ms)
@@ -649,7 +647,7 @@ replay_quickdraw_process :: proc(self: ^ReplayQuickdraw, dt: f64) {
     self.lob_cue_ttl = max(0, self.lob_cue_ttl - dt)
 
     if self.lob_pending_key != 0 {
-        if _, exists := scenegd.nodes_get(&self.bullets, self.lob_pending_key); exists {
+        if _, exists := rgd.nodes_get(&self.bullets, self.lob_pending_key); exists {
             self.lob_visible_count += 1
             self.lob_visible_max_ms = max(
                 self.lob_visible_max_ms,
@@ -727,9 +725,9 @@ paint :: proc(self: ^ReplayQuickdraw) {
     w := sample.alpha >= 1 ? sample.to.state : sample.from.state
 
     if !w.started {
-        scenegd.nodes_clear(&self.gunners)
-        scenegd.nodes_clear(&self.drones)
-        scenegd.nodes_clear(&self.bullets)
+        rgd.nodes_clear(&self.gunners)
+        rgd.nodes_clear(&self.drones)
+        rgd.nodes_clear(&self.bullets)
         gd.set_text(self.status, "Waiting for the match leader to start.")
         return
     }
@@ -742,12 +740,12 @@ paint :: proc(self: ^ReplayQuickdraw) {
         old, next := sample.from.state.players[i], sample.to.state.players[i]
 
         if old.connected && next.connected && old.life == next.life {
-            delta := v.angle_delta(game.angle(old.aim), game.angle(next.aim))
+            delta := view.angle_delta(game.angle(old.aim), game.angle(next.aim))
             player.aim = game.aim(game.angle(old.aim) + delta * sample.alpha)
         }
     }
 
-    instances: [64]scenegd.Instance2
+    instances: [64]rgd.Instance2
     bullet_colors: [64]gd.Color
     n := 0
     colors := [4]gd.Color{{0.35, 0.65, 1, 1}, {1, 0.62, 0.2, 1}, {0.5, 0.9, 0.4, 1}, {0.9, 0.45, 0.9, 1}}
@@ -766,12 +764,12 @@ paint :: proc(self: ^ReplayQuickdraw) {
         n += 1
     }
 
-    scenegd.nodes_present(&self.gunners, instances[:n])
+    rgd.nodes_present(&self.gunners, instances[:n])
 
     for player, i in self.drawn {
         flow.health(&self.feedback, i, player.life, player.hp, player.connected)
 
-        if node, present := scenegd.nodes_get(&self.gunners, u64(i + 1)); present {
+        if node, present := rgd.nodes_get(&self.gunners, u64(i + 1)); present {
             aim := r.Seat(i) == seat ? self.local_aim : player.aim
             gd.node2d_set_rotation(gd.get_node_as(node, "Gun", gd.Node2d), f64(game.angle(aim)))
             gd.canvas_item_set_visible(
@@ -803,10 +801,10 @@ paint :: proc(self: ^ReplayQuickdraw) {
         }
     }
 
-    scenegd.nodes_present(&self.drones, instances[:n])
+    rgd.nodes_present(&self.drones, instances[:n])
 
     for player, i in self.drawn {
-        if node, present := scenegd.nodes_get(&self.drones, u64(i + 1)); present {
+        if node, present := rgd.nodes_get(&self.drones, u64(i + 1)); present {
             gd.canvas_item_set_self_modulate(gd.get_node_as(node, "Skin", gd.Canvas_Item), colors[i])
         }
     }
@@ -836,10 +834,10 @@ paint :: proc(self: ^ReplayQuickdraw) {
         n += 1
     }
 
-    scenegd.nodes_present(&self.bullets, instances[:n])
+    rgd.nodes_present(&self.bullets, instances[:n])
 
     for instance, i in instances[:n] {
-        if node, present := scenegd.nodes_get(&self.bullets, instance.key); present {
+        if node, present := rgd.nodes_get(&self.bullets, instance.key); present {
             gd.canvas_item_set_self_modulate(gd.get_node_as(node, "Skin", gd.Canvas_Item), bullet_colors[i])
         }
     }
@@ -875,12 +873,12 @@ paint :: proc(self: ^ReplayQuickdraw) {
 
 replay_quickdraw_exit_tree :: proc(self: ^ReplayQuickdraw) {
     flow.destroy(&self.feedback)
-    scenegd.nodes_destroy(&self.rings)
-    co.destroy(&self.comms)
-    dg.destroy(&self.diagnostics)
-    scenegd.nodes_destroy(&self.gunners)
-    scenegd.nodes_destroy(&self.drones)
-    scenegd.nodes_destroy(&self.bullets)
+    rgd.nodes_destroy(&self.rings)
+    comms.destroy(&self.comms)
+    telemetry.destroy(&self.diagnostics)
+    rgd.nodes_destroy(&self.gunners)
+    rgd.nodes_destroy(&self.drones)
+    rgd.nodes_destroy(&self.bullets)
 
     if self.room.ready {
         rgd.room_close(&self.room)

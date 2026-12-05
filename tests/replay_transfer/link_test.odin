@@ -1,51 +1,60 @@
 package replay_transfer_test
 
 import "core:testing"
-import rec "godot:replay/recovery"
-import tf "godot:replay/transfer"
-import tr "godot:replay/transport"
+import recovery "godot:replay/recovery"
+import transfer "godot:replay/transfer"
+import transport "godot:replay/transport"
 
 @(test)
 gameplay_recovery_and_application_transfers_have_distinct_consumers :: proc(t: ^testing.T) {
-    m: tr.Memory
-    tr.memory_init(&m, cfg = {2, 16, 65536, 128})
-    defer tr.memory_destroy(&m)
-    a, b: tr.Memory_Endpoint
-    tr.memory_open(&m, &a, 1)
-    tr.memory_open(&m, &b, 2)
-    wa, wb := tr.memory_transport(&a), tr.memory_transport(&b)
-    defer tr.close(&wa)
-    defer tr.close(&wb)
-    l: rec.Link(u64, u8, u8, u8, 2)
-    defer rec.link_destroy(&l)
-    cfg := rec.DEFAULT_LINK_CONFIG
-    cfg.application_handles = proc(user: rawptr, from: tr.Peer_Id, channel: tr.Channel, bytes: []u8) -> bool {
-        return tf.handles(bytes)
+    m: transport.Memory
+    transport.memory_init(&m, cfg = {2, 16, 65536, 128})
+    defer transport.memory_destroy(&m)
+    a, b: transport.Memory_Endpoint
+    transport.memory_open(&m, &a, 1)
+    transport.memory_open(&m, &b, 2)
+    wa, wb := transport.memory_transport(&a), transport.memory_transport(&b)
+    defer transport.close(&wa)
+    defer transport.close(&wb)
+    l: recovery.Link(u64, u8, u8, u8, 2)
+    defer recovery.link_destroy(&l)
+    cfg := recovery.DEFAULT_LINK_CONFIG
+    cfg.application_handles = proc(
+        user: rawptr,
+        from: transport.Peer_Id,
+        channel: transport.Channel,
+        bytes: []u8,
+    ) -> bool {
+        return transfer.handles(bytes)
     }
-    testing.expect(t, rec.link_init(&l, wb, cfg))
+    testing.expect(t, recovery.link_init(&l, wb, cfg))
     game := [3]u8{1, 2, 3}
-    tr.send(&wa, 2, .Reliable, game[:])
+    transport.send(&wa, 2, .Reliable, game[:])
     content := packet(game[:], 1)
     defer delete(content)
-    old, application: tf.Sender
-    defer tf.sender_destroy(&old)
-    defer tf.sender_destroy(&application)
-    testing.expect_value(t, rec.sender_init(&old, SCOPE, 2, wa, archive_kind = PAYLOAD_KIND), tf.Error.None)
-    testing.expect_value(t, tf.sender_init(&application, SCOPE, 2, wa, archive_kind = PAYLOAD_KIND), tf.Error.None)
-    tf.sender_begin(&old, content, 0)
-    tf.sender_begin(&application, content, 0)
-    tf.sender_update(&old, 0)
-    tf.sender_update(&application, 0)
-    tr.memory_advance(&m, 1)
-    testing.expect(t, rec.link_pump(&l, 1))
-    primary, background, app := rec.link_game_transport(&l), l.background, rec.link_application_transport(&l)
+    old, application: transfer.Sender
+    defer transfer.sender_destroy(&old)
+    defer transfer.sender_destroy(&application)
+    testing.expect_value(t, recovery.sender_init(&old, SCOPE, 2, wa, archive_kind = PAYLOAD_KIND), transfer.Error.None)
+    testing.expect_value(
+        t,
+        transfer.sender_init(&application, SCOPE, 2, wa, archive_kind = PAYLOAD_KIND),
+        transfer.Error.None,
+    )
+    transfer.sender_begin(&old, content, 0)
+    transfer.sender_begin(&application, content, 0)
+    transfer.sender_update(&old, 0)
+    transfer.sender_update(&application, 0)
+    transport.memory_advance(&m, 1)
+    testing.expect(t, recovery.link_pump(&l, 1))
+    primary, background, app := recovery.link_game_transport(&l), l.background, recovery.link_application_transport(&l)
     buffer: [1200]u8
-    testing.expect_value(t, tr.receive(&primary, buffer[:]).count, 3)
-    p := tr.receive(&background, buffer[:])
-    testing.expect_value(t, p.state, tr.Receive_State.Received)
-    testing.expect(t, rec.handles(buffer[:p.count]) && !tf.handles(buffer[:p.count]))
-    p = tr.receive(&app, buffer[:])
-    testing.expect_value(t, p.state, tr.Receive_State.Received)
-    testing.expect(t, tf.handles(buffer[:p.count]) && !rec.handles(buffer[:p.count]))
-    testing.expect_value(t, tr.receive(&primary, buffer[:]).state, tr.Receive_State.Empty)
+    testing.expect_value(t, transport.receive(&primary, buffer[:]).count, 3)
+    p := transport.receive(&background, buffer[:])
+    testing.expect_value(t, p.state, transport.Receive_State.Received)
+    testing.expect(t, recovery.handles(buffer[:p.count]) && !transfer.handles(buffer[:p.count]))
+    p = transport.receive(&app, buffer[:])
+    testing.expect_value(t, p.state, transport.Receive_State.Received)
+    testing.expect(t, transfer.handles(buffer[:p.count]) && !recovery.handles(buffer[:p.count]))
+    testing.expect_value(t, transport.receive(&primary, buffer[:]).state, transport.Receive_State.Empty)
 }

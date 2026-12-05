@@ -3,8 +3,7 @@ import gd "godot:godot"
 import r "godot:replay"
 import rgd "godot:replay/godot"
 import game "../shared/cave"
-import p "godot:replay/play"
-import scenegd "godot:replay/godot/scene"
+import play "godot:replay/play"
 
 bench_active: bool
 bench_times: [4096]u64
@@ -107,7 +106,7 @@ replay_cave_bench_value :: proc(self: ^ReplayCave, key: string, remote: bool) ->
         }
 
         bag := shown.state.players[seat].bag
-        return gd.Float(p.inventory_count(bag[:], game.GEM))
+        return gd.Float(play.inventory_count(bag[:], game.GEM))
     }
 
     frame, ok := rgd.session_authority_state(self.session)
@@ -159,9 +158,9 @@ replay_cave_bench_value :: proc(self: ^ReplayCave, key: string, remote: bool) ->
         return gd.Float(player.hp)
     case "bag":
         bag := player.bag
-        return gd.Float(p.inventory_count(bag[:], game.GEM))
+        return gd.Float(play.inventory_count(bag[:], game.GEM))
     case "render_x", "render_y":
-        node, found := scenegd.nodes_get(&self.players, u64(seat) + 1) // player nodes are keyed from 1
+        node, found := rgd.nodes_get(&self.players, u64(seat) + 1) // player nodes are keyed from 1
 
         if found {
             return gd.Float(gd.node2d_get_position(node)[key == "render_x" ? 0 : 1])

@@ -6,14 +6,14 @@ import "core:fmt"
 import "core:os"
 import gd "godot:godot"
 import "godot:gdext"
-import auth "godot:replay/authority"
-import p "godot:replay/provision"
-import ck "godot:replay/provision/checkpoint"
+import authority "godot:replay/authority"
+import provision "godot:replay/provision"
+import checkpoint "godot:replay/provision/checkpoint"
 import net "godot:replay/net"
 import r "godot:replay"
-import tf "godot:replay/transfer"
+import transfer "godot:replay/transfer"
 import rgd "godot:replay/godot"
-import tr "godot:replay/transport"
+import transport "godot:replay/transport"
 import cave "godot:examples/replay_cavecrawl/shared/cave"
 import cave_owned "godot:examples/replay_cavecrawl/shared/owner_cave"
 import pitch "godot:examples/replay_speedball/shared/pitch"
@@ -30,12 +30,12 @@ RoomCheckpointProbe :: struct {
     restore_refresh_sequence:                            u64,
     tls:                                                 gd.Tls_Options,
     connection:                                          rgd.Provision_Connection,
-    wire:                                                tr.Transport,
-    creator, guest:                                      p.Grant,
-    lease:                                               auth.Lease,
-    rpc:                                                 auth.Rpc_Client,
-    client:                                              ck.Client,
-    prepared:                                            auth.Prepared,
+    wire:                                                transport.Transport,
+    creator, guest:                                      provision.Grant,
+    lease:                                               authority.Lease,
+    rpc:                                                 authority.Rpc_Client,
+    client:                                              checkpoint.Client,
+    prepared:                                            authority.Prepared,
     contract:                                            u64,
 }
 
@@ -101,27 +101,27 @@ room_checkpoint_probe_ready :: proc(self: ^RoomCheckpointProbe) {
     self.wire = self.connection.client.wire
 }
 
-request :: proc(self: ^RoomCheckpointProbe, verb: p.Verb) {
-    endpoint, _ := auth.endpoint("127.0.0.1", 49731)
-    q := p.Request {
-        version = p.PROTOCOL,
+request :: proc(self: ^RoomCheckpointProbe, verb: provision.Verb) {
+    endpoint, _ := authority.endpoint("127.0.0.1", 49731)
+    q := provision.Request {
+        version = provision.PROTOCOL,
         verb = verb,
         room = 44,
         content = self.content,
-        claim = p.Secret{0 = 41},
+        claim = provision.Secret{0 = 41},
     }
 
     switch verb {
     case .Create:
         q.endpoint = endpoint
     case .Invite:
-        q.ticket, q.role, q.uses = p.Secret {
+        q.ticket, q.role, q.uses = provision.Secret {
                 0 = 42,
             }, .Trusted_Peer, 1
     case .Join:
-        q.claim, q.ticket, q.endpoint = p.Secret {
+        q.claim, q.ticket, q.endpoint = provision.Secret {
                 0 = 43,
-            }, p.Secret {
+            }, provision.Secret {
                 0 = 42,
             }, endpoint
     case .Revoke:
@@ -153,7 +153,7 @@ room_checkpoint_probe_process :: proc(self: ^RoomCheckpointProbe, dt: f64) {
             return
         }
 
-        if self.phase == 0 && tr.status(&self.wire) == .Connected {
+        if self.phase == 0 && transport.status(&self.wire) == .Connected {
             request(self, .Create)
             self.phase = 1
             return
@@ -183,15 +183,22 @@ room_checkpoint_probe_process :: proc(self: ^RoomCheckpointProbe, dt: f64) {
             self.guest = reply.grant
             actor := self.resume && !self.restore_mode ? self.guest : self.creator
 
-            if auth.lease_init(&self.lease, actor.identity, 44, self.content, auth.native_clock(), !self.resume) !=
+            if authority.lease_init(
+                   &self.lease,
+                   actor.identity,
+                   44,
+                   self.content,
+                   authority.native_clock(),
+                   !self.resume,
+               ) !=
                .None {
                 fail(self, "lease")
                 return
             }
 
-            nonce, valid := auth.rpc_nonce()
+            nonce, valid := authority.rpc_nonce()
 
-            if !valid || !auth.rpc_client_init(&self.rpc, &self.lease, actor.key, nonce, self.wire) {
+            if !valid || !authority.rpc_client_init(&self.rpc, &self.lease, actor.key, nonce, self.wire) {
                 fail(self, "RPC init")
                 return
             }
@@ -200,7 +207,7 @@ room_checkpoint_probe_process :: proc(self: ^RoomCheckpointProbe, dt: f64) {
             // advances its clock, so checkpoint packets cannot be drained by it.
             self.rpc.wire.receive, self.rpc.wire.poll = nil, nil
 
-            if auth.rpc_begin(&self.rpc, {verb = self.resume ? .Challenge : .Start}) != .None {
+            if authority.rpc_begin(&self.rpc, {verb = self.resume ? .Challenge : .Start}) != .None {
                 fail(self, "authority begin")
                 return
             }
@@ -211,28 +218,28 @@ room_checkpoint_probe_process :: proc(self: ^RoomCheckpointProbe, dt: f64) {
         return
     }
 
-    tr.poll(&self.wire)
-    buffer: [tr.MAX_PACKET_BYTES]u8
+    transport.poll(&self.wire)
+    buffer: [transport.MAX_PACKET_BYTES]u8
 
     for _ in 0 ..< 32 {
-        packet := tr.receive(&self.wire, buffer[:])
+        packet := transport.receive(&self.wire, buffer[:])
 
         if packet.state != .Received {
             break
         }
 
-        if !ck.client_receive(&self.client, packet.from, buffer[:packet.count]) {
-            auth.rpc_client_receive(&self.rpc, packet.from, buffer[:packet.count])
+        if !checkpoint.client_receive(&self.client, packet.from, buffer[:packet.count]) {
+            authority.rpc_client_receive(&self.rpc, packet.from, buffer[:packet.count])
         }
     }
 
-    if auth.rpc_client_pump(&self.rpc) != .None {
+    if authority.rpc_client_pump(&self.rpc) != .None {
         fail(self, "RPC pump")
         return
     }
 
     if self.phase == 4 || self.phase == 5 {
-        reply, complete := auth.rpc_completed(&self.rpc)
+        reply, complete := authority.rpc_completed(&self.rpc)
 
         if !complete {
             return
@@ -240,7 +247,7 @@ room_checkpoint_probe_process :: proc(self: ^RoomCheckpointProbe, dt: f64) {
 
         if reply.result == .Busy && self.resume && self.restore_mode {
             if now - self.last_renew >= 150 {
-                auth.rpc_begin(&self.rpc, {verb = .Challenge})
+                authority.rpc_begin(&self.rpc, {verb = .Challenge})
                 self.phase = 4
                 self.last_renew = now
             }
@@ -254,7 +261,7 @@ room_checkpoint_probe_process :: proc(self: ^RoomCheckpointProbe, dt: f64) {
         }
 
         if self.resume && self.phase == 4 {
-            if auth.rpc_begin(
+            if authority.rpc_begin(
                    &self.rpc,
                    {
                        verb = .Rebind,
@@ -280,7 +287,7 @@ room_checkpoint_probe_process :: proc(self: ^RoomCheckpointProbe, dt: f64) {
     }
 
     if !self.resume && !self.rpc.pending && now - self.last_renew >= 500 {
-        if auth.rpc_begin(&self.rpc, {verb = .Renew, epoch = 1, tick = 1}) != .None {
+        if authority.rpc_begin(&self.rpc, {verb = .Renew, epoch = 1, tick = 1}) != .None {
             fail(self, "renew begin")
             return
         }
@@ -288,7 +295,7 @@ room_checkpoint_probe_process :: proc(self: ^RoomCheckpointProbe, dt: f64) {
         self.last_renew = now
     }
 
-    if ck.client_update(&self.client) != .None || self.client.phase == .Failed {
+    if checkpoint.client_update(&self.client) != .None || self.client.phase == .Failed {
         fail(self, fmt.tprintf("checkpoint %v", self.client.error))
         return
     }
@@ -302,7 +309,7 @@ room_checkpoint_probe_process :: proc(self: ^RoomCheckpointProbe, dt: f64) {
             fmt.tprintf(
                 "ROOM_CHECKPOINT_RESTORE_GRANT epoch=%d live=%v remaining=%d request_age=%d",
                 self.lease.view.epoch,
-                auth.lease_live(&self.lease, self.lease.view.epoch),
+                authority.lease_live(&self.lease, self.lease.view.epoch),
                 self.lease.deadline > self.lease.now ? self.lease.deadline - self.lease.now : 0,
                 self.lease.now - self.lease.sent_at,
             ),
@@ -310,7 +317,7 @@ room_checkpoint_probe_process :: proc(self: ^RoomCheckpointProbe, dt: f64) {
 
         // Match Room's install protocol: the expensive Restore response is not
         // the last lease refresh before validating/allocating the runtime.
-        if auth.rpc_begin(
+        if authority.rpc_begin(
                &self.rpc,
                {verb = .Renew, epoch = self.lease.view.epoch, tick = self.prepared.point.archive.tick},
            ) !=
@@ -325,7 +332,7 @@ room_checkpoint_probe_process :: proc(self: ^RoomCheckpointProbe, dt: f64) {
     }
 
     if self.phase == 21 {
-        reply, complete := auth.rpc_completed(&self.rpc)
+        reply, complete := authority.rpc_completed(&self.rpc)
 
         if !complete {
             return
@@ -335,7 +342,7 @@ room_checkpoint_probe_process :: proc(self: ^RoomCheckpointProbe, dt: f64) {
            self.rpc.request.sequence != self.restore_refresh_sequence ||
            self.rpc.request.command.verb != .Renew ||
            self.rpc.request.command.epoch != 2 ||
-           !auth.lease_live(&self.lease, 2) {
+           !authority.lease_live(&self.lease, 2) {
             fail(self, "restore renewal grant")
             return
         }
@@ -382,7 +389,7 @@ room_checkpoint_probe_process :: proc(self: ^RoomCheckpointProbe, dt: f64) {
         q := self.client.lane.request
         q.verb, q.sequence, q.revision, q.point = .Download, 2, 1, {}
 
-        if ck.client_begin(&self.client, q) != .None {
+        if checkpoint.client_begin(&self.client, q) != .None {
             fail(self, "download begin")
             return
         }
@@ -417,7 +424,7 @@ room_checkpoint_probe_process :: proc(self: ^RoomCheckpointProbe, dt: f64) {
 
     expected, read_error := os.read_entire_file(gd.env_string("CHECKPOINT_EXPECTED", ""), context.allocator)
     defer delete(expected)
-    hash := fmt.tprintf("%x", tf.hash(self.client.saved.bytes))
+    hash := fmt.tprintf("%x", transfer.hash(self.client.saved.bytes))
 
     if read_error != nil || string(expected) != hash {
         fail(self, "saved archive changed across download/restart")
@@ -441,13 +448,13 @@ room_checkpoint_probe_process :: proc(self: ^RoomCheckpointProbe, dt: f64) {
 
         switch self.content {
         case cave.CONTENT:
-            valid = ck.client_prepare(&self.client, &self.prepared, cave.model()) == .None
+            valid = checkpoint.client_prepare(&self.client, &self.prepared, cave.model()) == .None
         case cave_owned.CONTENT:
-            valid = ck.client_prepare(&self.client, &self.prepared, cave_owned.model()) == .None
+            valid = checkpoint.client_prepare(&self.client, &self.prepared, cave_owned.model()) == .None
         case pitch.CONTENT:
-            valid = ck.client_prepare(&self.client, &self.prepared, pitch.model()) == .None
+            valid = checkpoint.client_prepare(&self.client, &self.prepared, pitch.model()) == .None
         case scrapyard.CONTENT:
-            valid = ck.client_prepare(&self.client, &self.prepared, scrapyard.model()) == .None
+            valid = checkpoint.client_prepare(&self.client, &self.prepared, scrapyard.model()) == .None
         }
 
         if self.restore_delay_ms > 0 {
@@ -455,14 +462,15 @@ room_checkpoint_probe_process :: proc(self: ^RoomCheckpointProbe, dt: f64) {
             self.client.lane.wire = {
                 user = self,
                 send = delayed_restore_send,
-                connected = proc(user: rawptr, peer: tr.Peer_Id) -> bool {
-                    return tr.peer_connected(&(cast(^RoomCheckpointProbe)user).wire, peer)
+                connected = proc(user: rawptr, peer: transport.Peer_Id) -> bool {
+                    return transport.peer_connected(&(cast(^RoomCheckpointProbe)user).wire, peer)
                 },
             }
         }
 
         if !valid ||
-           ck.client_restore(&self.client, &self.lease, self.client.saved.publication, &self.prepared) != .None {
+           checkpoint.client_restore(&self.client, &self.lease, self.client.saved.publication, &self.prepared) !=
+               .None {
             fail(self, "restore request")
             return
         }
@@ -477,7 +485,12 @@ room_checkpoint_probe_process :: proc(self: ^RoomCheckpointProbe, dt: f64) {
 
 // Test-only backpressure before the first Restore request reaches the service.
 // It never changes a lease timestamp or the coordinator/system clock.
-delayed_restore_send :: proc(user: rawptr, to: tr.Peer_Id, channel: tr.Channel, bytes: []u8) -> tr.Send_Result {
+delayed_restore_send :: proc(
+    user: rawptr,
+    to: transport.Peer_Id,
+    channel: transport.Channel,
+    bytes: []u8,
+) -> transport.Send_Result {
     self := cast(^RoomCheckpointProbe)user
     now := gd.time_get_ticks_msec(gd.singleton_time())
 
@@ -497,11 +510,11 @@ delayed_restore_send :: proc(user: rawptr, to: tr.Peer_Id, channel: tr.Channel, 
         self.restore_send_at = 0
     }
 
-    return tr.send(&self.wire, to, channel, bytes)
+    return transport.send(&self.wire, to, channel, bytes)
 }
 
 begin :: proc(self: ^RoomCheckpointProbe) -> bool {
-    if !ck.client_open(&self.client, self.rpc.key, auth.native_clock(), self.wire) {
+    if !checkpoint.client_open(&self.client, self.rpc.key, authority.native_clock(), self.wire) {
         fail(self, "checkpoint client")
         return false
     }
@@ -524,8 +537,8 @@ begin :: proc(self: ^RoomCheckpointProbe) -> bool {
         return false
     }
 
-    q := ck.Request {
-        version    = ck.VERSION,
+    q := checkpoint.Request {
+        version    = checkpoint.VERSION,
         verb       = self.resume ? .Download : .Upload,
         room       = 44,
         content    = self.content,
@@ -538,7 +551,7 @@ begin :: proc(self: ^RoomCheckpointProbe) -> bool {
         point      = self.prepared.point,
     }
 
-    if ck.client_begin(&self.client, q, self.prepared.bytes) != .None {
+    if checkpoint.client_begin(&self.client, q, self.prepared.bytes) != .None {
         fail(self, "checkpoint begin")
         return false
     }
@@ -560,7 +573,7 @@ capture :: proc(self: ^RoomCheckpointProbe, model: net.Model($S, $C, $A, $E, $N)
            {},
            cfg,
            host_seat = 0,
-           permit = auth.lease_permit(&self.lease),
+           permit = authority.lease_permit(&self.lease),
        ) !=
        .None {
         return false
@@ -578,14 +591,14 @@ capture :: proc(self: ^RoomCheckpointProbe, model: net.Model($S, $C, $A, $E, $N)
 
     net.server_local(server, C{})
 
-    if net.server_step(server) != .None || auth.prepared_capture(&self.prepared, server, 44, 7) != .None {
+    if net.server_step(server) != .None || authority.prepared_capture(&self.prepared, server, 44, 7) != .None {
         return false
     }
 
     return(
         os.write_entire_file(
             gd.env_string("CHECKPOINT_EXPECTED", ""),
-            fmt.tprintf("%x", tf.hash(self.prepared.bytes)),
+            fmt.tprintf("%x", transfer.hash(self.prepared.bytes)),
         ) ==
         nil \
     )
@@ -596,7 +609,7 @@ validate :: proc(self: ^RoomCheckpointProbe, model: net.Model($S, $C, $A, $E, $N
     defer free(cp)
     defer net.checkpoint_destroy(cp)
     return(
-        ck.client_decode(&self.client, cp, model) == .None &&
+        checkpoint.client_decode(&self.client, cp, model) == .None &&
         cp.frame.tick == 1 &&
         cp.header.epoch == 1 &&
         cp.settings.require_permit &&
@@ -608,14 +621,14 @@ continue_restore :: proc(self: ^RoomCheckpointProbe, model: net.Model($S, $C, $A
     if self.lease.view.epoch != 2 ||
        self.lease.identity.incarnation != 2 ||
        !self.lease.require_owner ||
-       !auth.lease_live(&self.lease, 2) {
+       !authority.lease_live(&self.lease, 2) {
         gd.print(
             fmt.tprintf(
                 "ROOM_CHECKPOINT_RESTORE_DETAIL stage=lease epoch=%d incarnation=%d require_owner=%v live=%v",
                 self.lease.view.epoch,
                 self.lease.identity.incarnation,
                 self.lease.require_owner,
-                auth.lease_live(&self.lease, 2),
+                authority.lease_live(&self.lease, 2),
             ),
         )
         return false
@@ -625,7 +638,7 @@ continue_restore :: proc(self: ^RoomCheckpointProbe, model: net.Model($S, $C, $A
     defer free(server)
     defer net.server_destroy(server)
 
-    if error := auth.prepared_restore(
+    if error := authority.prepared_restore(
         &self.prepared,
         server,
         model,
@@ -637,7 +650,7 @@ continue_restore :: proc(self: ^RoomCheckpointProbe, model: net.Model($S, $C, $A
             fmt.tprintf(
                 "ROOM_CHECKPOINT_RESTORE_DETAIL stage=restore error=%v live=%v",
                 error,
-                auth.lease_live(&self.lease, 2),
+                authority.lease_live(&self.lease, 2),
             ),
         )
         return false
@@ -653,7 +666,7 @@ continue_restore :: proc(self: ^RoomCheckpointProbe, model: net.Model($S, $C, $A
                     index,
                     error,
                     server.frame_error,
-                    auth.lease_live(&self.lease, 2),
+                    authority.lease_live(&self.lease, 2),
                 ),
             )
             return false
@@ -684,9 +697,9 @@ fail :: proc(self: ^RoomCheckpointProbe, reason: string) {
 }
 
 room_checkpoint_probe_exit_tree :: proc(self: ^RoomCheckpointProbe) {
-    ck.client_close(&self.client)
-    auth.prepared_destroy(&self.prepared)
-    auth.rpc_client_destroy(&self.rpc)
+    checkpoint.client_close(&self.client)
+    authority.prepared_destroy(&self.prepared)
+    authority.rpc_client_destroy(&self.rpc)
     rgd.provision_disconnect(&self.connection)
     unref(self.tls)
 }

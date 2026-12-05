@@ -10,11 +10,11 @@ import meter "godot:box3d/godot/meter"
 import b "godot:box3d"
 import bd "godot:box3d/diagnostics"
 import r "godot:replay"
-import ph "godot:replay/physics"
+import physics "godot:replay/physics"
 import net "godot:replay/net"
-import rec "godot:replay/recovery"
-import tr "godot:replay/transport"
-import sc "godot:replay/schema"
+import recovery "godot:replay/recovery"
+import transport "godot:replay/transport"
+import schema "godot:replay/schema"
 import view "godot:replay/view"
 
 MAX_PACKETS :: 1024
@@ -26,8 +26,8 @@ Saved :: struct {
 }
 
 Capture :: struct($S, $C, $A, $E: typeid) {
-    base:      tr.Transport,
-    codec:     ^ph.Network_Codec(S, C, A, E, 2),
+    base:      transport.Transport,
+    codec:     ^physics.Network_Codec(S, C, A, E, 2),
     allocator: mem.Allocator,
     packets:   [MAX_PACKETS]Saved,
     count:     int,
@@ -48,18 +48,18 @@ lanes: ^Lane_Lease
 Actor :: struct($S, $C, $A, $E: typeid) {
     scope:                       ^meter.Context,
     allocator:                   mem.Allocator,
-    allocator_owner, self_owner: ph.Owner_Context,
+    allocator_owner, self_owner: physics.Owner_Context,
     // Preparatory Hello only; its real allocator scope is closed before replay.
     hello_scope:                 ^meter.Context,
-    hello_allocator_owner:       ph.Owner_Context,
+    hello_allocator_owner:       physics.Owner_Context,
     creators:                    r.Owner_Retains,
     source:                      net.Server(S, C, A, E, 2),
     client:                      net.Client(S, C, A, E, 2),
-    codec:                       ph.Network_Codec(S, C, A, E, 2),
+    codec:                       physics.Network_Codec(S, C, A, E, 2),
     catalog:                     b.Recovery_Catalog,
-    memory:                      tr.Memory,
-    endpoints:                   [2]tr.Memory_Endpoint,
-    link:                        rec.Link(S, C, A, E, 2),
+    memory:                      transport.Memory,
+    endpoints:                   [2]transport.Memory_Endpoint,
+    link:                        recovery.Link(S, C, A, E, 2),
     capture:                     Capture(S, C, A, E),
     lane_leases:                 [2]Lane_Lease,
     lane_count:                  int,
@@ -80,14 +80,14 @@ actor_alias :: proc(a: ^Actor($S, $C, $A, $E), user: rawptr, size: u64) -> (r.Ow
         return {}, .Invalid_Model
     }
 
-    owner, error := ph.owner_context_create(lease, user_data = user, require_live_instance = false)
+    owner, error := physics.owner_context_create(lease, user_data = user, require_live_instance = false)
 
     if error != .None {
         return {}, .Invalid_Model
     }
 
     if a.creators.count == len(a.creators.owners) {
-        ph.owner_context_destroy(&owner)
+        physics.owner_context_destroy(&owner)
         return {}, .Capacity
     }
 
@@ -115,7 +115,7 @@ actor_create :: proc($S, $C, $A, $E: typeid) -> ^Actor(S, C, A, E) {
     a.allocator = allocator
     a.recorder.requested = phase_requested()
     owner_error: r.Error
-    a.allocator_owner, owner_error = ph.owner_context_create(
+    a.allocator_owner, owner_error = physics.owner_context_create(
         meter.data_lease(scope),
         allocator_data = allocator.data,
         require_live_instance = false,
@@ -134,7 +134,7 @@ actor_create :: proc($S, $C, $A, $E: typeid) -> ^Actor(S, C, A, E) {
         return nil
     }
 
-    a.self_owner, owner_error = ph.owner_context_create(lease, user_data = a, require_live_instance = false)
+    a.self_owner, owner_error = physics.owner_context_create(lease, user_data = a, require_live_instance = false)
 
     if owner_error != .None {
         actor_destroy(&a)
@@ -145,12 +145,12 @@ actor_create :: proc($S, $C, $A, $E: typeid) -> ^Actor(S, C, A, E) {
 }
 
 actor_memory :: proc(a: ^Actor($S, $C, $A, $E)) -> bool {
-    if !tr.memory_init(&a.memory, cfg = {2, 64, tr.MAX_PACKET_BYTES, 4096}, allocator = a.allocator) {
+    if !transport.memory_init(&a.memory, cfg = {2, 64, transport.MAX_PACKET_BYTES, 4096}, allocator = a.allocator) {
         return false
     }
 
     for &endpoint, index in a.endpoints {
-        if !tr.memory_open(&a.memory, &endpoint, tr.Peer_Id(index + 1)) {
+        if !transport.memory_open(&a.memory, &endpoint, transport.Peer_Id(index + 1)) {
             return false
         }
     }
@@ -158,10 +158,10 @@ actor_memory :: proc(a: ^Actor($S, $C, $A, $E)) -> bool {
     return true
 }
 
-capture_wire :: proc(c: ^Capture($S, $C, $A, $E)) -> tr.Transport {
+capture_wire :: proc(c: ^Capture($S, $C, $A, $E)) -> transport.Transport {
     wire := c.base
     wire.user = c
-    wire.send = proc(p: rawptr, to: tr.Peer_Id, ch: tr.Channel, bytes: []u8) -> tr.Send_Result {
+    wire.send = proc(p: rawptr, to: transport.Peer_Id, ch: transport.Channel, bytes: []u8) -> transport.Send_Result {
         capture := cast(^Capture(S, C, A, E))p
 
         if capture.count == len(capture.packets) {
@@ -188,7 +188,7 @@ capture_wire :: proc(c: ^Capture($S, $C, $A, $E)) -> tr.Transport {
             return .Backpressure
         }
 
-        meta, _, report := sc.inspect(bytes)
+        meta, _, report := schema.inspect(bytes)
 
         if report.error != .None {
             net.complete_data_destroy(&owned)
@@ -198,7 +198,7 @@ capture_wire :: proc(c: ^Capture($S, $C, $A, $E)) -> tr.Transport {
         // Normal-authority tee: all fallible copy/adopt work precedes real send.
         // A successful send is followed only by an infallible owner-table publish.
         if capture.forward {
-            sent := tr.send(&capture.base, to, ch, bytes)
+            sent := transport.send(&capture.base, to, ch, bytes)
 
             if sent != .Sent {
                 net.complete_data_destroy(&owned)
@@ -211,17 +211,17 @@ capture_wire :: proc(c: ^Capture($S, $C, $A, $E)) -> tr.Transport {
         capture.bytes += u64(len(bytes))
         return .Sent
     }
-    wire.receive = proc(p: rawptr, dst: []u8) -> tr.Received {
-        return tr.receive(&(cast(^Capture(S, C, A, E))p).base, dst)
+    wire.receive = proc(p: rawptr, dst: []u8) -> transport.Received {
+        return transport.receive(&(cast(^Capture(S, C, A, E))p).base, dst)
     }
-    wire.status = proc(p: rawptr) -> tr.Status {
-        return tr.status(&(cast(^Capture(S, C, A, E))p).base)
+    wire.status = proc(p: rawptr) -> transport.Status {
+        return transport.status(&(cast(^Capture(S, C, A, E))p).base)
     }
-    wire.connected = proc(p: rawptr, peer: tr.Peer_Id) -> bool {
-        return tr.peer_connected(&(cast(^Capture(S, C, A, E))p).base, peer)
+    wire.connected = proc(p: rawptr, peer: transport.Peer_Id) -> bool {
+        return transport.peer_connected(&(cast(^Capture(S, C, A, E))p).base, peer)
     }
-    wire.generation = proc(p: rawptr, peer: tr.Peer_Id) -> u64 {
-        return tr.peer_generation(&(cast(^Capture(S, C, A, E))p).base, peer)
+    wire.generation = proc(p: rawptr, peer: transport.Peer_Id) -> u64 {
+        return transport.peer_generation(&(cast(^Capture(S, C, A, E))p).base, peer)
     }
     wire.poll = nil
     wire.close = nil
@@ -295,8 +295,8 @@ lane_drop :: proc "c" (user: rawptr) -> bg.Status {
 
 actor_lane_owner :: proc(
     a: ^Actor($S, $C, $A, $E),
-    router: ^tr.Router,
-    wire: tr.Transport,
+    router: ^transport.Router,
+    wire: transport.Transport,
 ) -> (
     r.Owned_Context,
     net.Error,
@@ -324,7 +324,7 @@ actor_lane_owner :: proc(
     a.lane_count += 1
     node^ = {lanes, wire.user, lease, a.self_owner.owner}
     lanes = node
-    owner, error := ph.owner_context_create(
+    owner, error := physics.owner_context_create(
         {wire.user, lane_retain, lane_drop},
         user_data = wire.user,
         require_live_instance = false,
@@ -345,7 +345,7 @@ actor_link :: proc(a: ^Actor($S, $C, $A, $E), endpoint_index: int = 1) -> bool {
         return false
     }
 
-    owned: rec.Link_Ownership
+    owned: recovery.Link_Ownership
     owned.allocator = {a.allocator_owner.owner, a.allocator.data}
     owned.lane_user = {a.self_owner.owner, a}
     error: net.Error
@@ -367,14 +367,27 @@ actor_link :: proc(a: ^Actor($S, $C, $A, $E), endpoint_index: int = 1) -> bool {
         return false
     }
 
-    owned.lane_owner = proc(p: rawptr, router: ^tr.Router, wire: tr.Transport) -> (r.Owned_Context, net.Error) {
+    owned.lane_owner = proc(
+        p: rawptr,
+        router: ^transport.Router,
+        wire: transport.Transport,
+    ) -> (
+        r.Owned_Context,
+        net.Error,
+    ) {
         return actor_lane_owner(cast(^Actor(S, C, A, E))p, router, wire)
     }
-    cfg := rec.DEFAULT_LINK_CONFIG
+    cfg := recovery.DEFAULT_LINK_CONFIG
     cfg.transport.egress_per_second = 8 * 1024 * 1024
     cfg.transport.egress_per_pump = 1024 * 1024
     cfg.transport.burst_bytes = 1024 * 1024
-    return rec.link_init(&a.link, tr.memory_transport(&a.endpoints[endpoint_index]), cfg, a.allocator, owned)
+    return recovery.link_init(
+        &a.link,
+        transport.memory_transport(&a.endpoints[endpoint_index]),
+        cfg,
+        a.allocator,
+        owned,
+    )
 }
 
 // The real source Server and temporary Hello Client need separate ordinary
@@ -396,7 +409,7 @@ actor_hello_allocator_create :: proc(a: ^Actor($S, $C, $A, $E)) -> bool {
 
     allocator := meter.allocator(a.hello_scope)
     error: r.Error
-    a.hello_allocator_owner, error = ph.owner_context_create(
+    a.hello_allocator_owner, error = physics.owner_context_create(
         meter.data_lease(a.hello_scope),
         allocator_data = allocator.data,
         require_live_instance = false,
@@ -415,7 +428,7 @@ actor_hello_allocator_destroy :: proc(a: ^Actor($S, $C, $A, $E)) -> bool {
     // Call only after checked client_destroy. Mutate the actual retained handles;
     // on decline preserve the remaining state for outer checked cleanup/retry.
     if !r.owner_is_nil(a.hello_allocator_owner.owner) {
-        if error := ph.owner_context_destroy(&a.hello_allocator_owner); error != .None {
+        if error := physics.owner_context_destroy(&a.hello_allocator_owner); error != .None {
             a.diagnostic_stage = 422
             a.diagnostic_status = i32(error)
             return false
@@ -436,7 +449,7 @@ actor_hello_allocator_destroy :: proc(a: ^Actor($S, $C, $A, $E)) -> bool {
 actor_client :: proc(
     a: ^Actor($S, $C, $A, $E),
     model: net.Model(S, C, A, E, 2),
-    wire: tr.Transport,
+    wire: transport.Transport,
     wire_owner: r.Owned_Context,
     preparatory_hello: bool = false,
 ) -> bool {
@@ -510,7 +523,7 @@ actor_server :: proc(
     a: ^Actor($S, $C, $A, $E),
     cp: ^r.Complete_Checkpoint(S, net.Net_Event(E)),
     model: net.Model(S, C, A, E, 2),
-    base_wire: tr.Transport = {},
+    base_wire: transport.Transport = {},
     forward: bool = false,
 ) -> bool {
     model_owner, error := actor_alias(a, &a.source.model, size_of(a.source.model))
@@ -528,7 +541,7 @@ actor_server :: proc(
     base := base_wire
 
     if base.send == nil {
-        base = tr.memory_transport(&a.endpoints[0])
+        base = transport.memory_transport(&a.endpoints[0])
     }
 
     a.capture = {
@@ -592,16 +605,16 @@ actor_destroy :: proc(pointer: ^^Actor($S, $C, $A, $E)) -> bool {
         return false
     }
 
-    if net.server_destroy(&a.source) != .None || rec.link_destroy(&a.link) != .None {
+    if net.server_destroy(&a.source) != .None || recovery.link_destroy(&a.link) != .None {
         return false
     }
 
     if len(a.memory.packets) != 0 {
-        tr.memory_destroy(&a.memory)
+        transport.memory_destroy(&a.memory)
     }
 
     if a.codec.ready || a.codec.closing || a.codec.catalog._handle != nil {
-        if ph.network_codec_destroy(&a.codec) != .None {
+        if physics.network_codec_destroy(&a.codec) != .None {
             return false
         }
     }
@@ -632,7 +645,7 @@ actor_destroy :: proc(pointer: ^^Actor($S, $C, $A, $E)) -> bool {
 actor_codec :: proc(
     a: ^Actor($S, $C, $A, $E),
     catalog: b.Recovery_Catalog,
-    config: ph.Config,
+    config: physics.Config,
     rules: bd.Digest,
 ) -> bool {
     a.catalog = catalog
@@ -643,7 +656,7 @@ actor_codec :: proc(
     }
 
     return(
-        ph.network_codec_init(
+        physics.network_codec_init(
             &a.codec,
             &a.catalog,
             config,
@@ -660,11 +673,11 @@ actor_source_prepare :: proc(
     a: ^Actor($S, $C, $A, $E),
     world: b.World,
     game: S,
-    config: ph.Config,
+    config: physics.Config,
     model: net.Model(S, C, A, E, 2),
     stimulus: proc(_: ^net.Server(S, C, A, E, 2), _: u64) -> bool,
 ) -> bool {
-    initial, error := ph.checkpoint_make(
+    initial, error := physics.checkpoint_make(
         r.Frame(S){state = game},
         net.Net_Event(E),
         world,
@@ -692,7 +705,7 @@ actor_source_prepare :: proc(
         return false
     }
 
-    if !actor_client(a, model, tr.memory_transport(&a.endpoints[1]), wire_owner, preparatory_hello = true) {
+    if !actor_client(a, model, transport.memory_transport(&a.endpoints[1]), wire_owner, preparatory_hello = true) {
         return false
     }
 
@@ -708,7 +721,7 @@ actor_source_prepare :: proc(
         return false
     }
 
-    tr.memory_advance(&a.memory, 0)
+    transport.memory_advance(&a.memory, 0)
 
     if net.server_pump(&a.source, 0) != .None {
         return false
@@ -722,7 +735,7 @@ actor_source_prepare :: proc(
 
     // Real correlated retained-image request obtains full160 canonical attachment.
     request, error_bytes := mem.alloc_bytes(
-        sc.HEADER_BYTES + a.source.codecs.request.wire_size,
+        schema.HEADER_BYTES + a.source.codecs.request.wire_size,
         allocator = a.allocator,
     )
 
@@ -732,7 +745,7 @@ actor_source_prepare :: proc(
 
     defer delete(request, a.allocator)
     peer := a.source.peers[1]
-    body := request[sc.HEADER_BYTES:]
+    body := request[schema.HEADER_BYTES:]
     values := [4]u64{peer.generation, peer.serial, 1, 0}
 
     for value, index in values {
@@ -741,18 +754,18 @@ actor_source_prepare :: proc(
         }
     }
 
-    if sc.pack_bytes(a.source.codecs.request.fingerprint, {kind = 31, epoch = a.source.cfg.epoch, tick = 160, content = a.source.cfg.content}, body, request).error !=
+    if schema.pack_bytes(a.source.codecs.request.fingerprint, {kind = 31, epoch = a.source.cfg.epoch, tick = 160, content = a.source.cfg.content}, body, request).error !=
        .None {
         return false
     }
 
-    wire := tr.memory_transport(&a.endpoints[1])
+    wire := transport.memory_transport(&a.endpoints[1])
 
-    if tr.send(&wire, 1, .Reliable, request) != .Sent {
+    if transport.send(&wire, 1, .Reliable, request) != .Sent {
         return false
     }
 
-    tr.memory_advance(&a.memory, 0)
+    transport.memory_advance(&a.memory, 0)
 
     if net.server_pump(&a.source, 0) != .None {
         return false
@@ -784,7 +797,7 @@ actor_source_prepare :: proc(
         return false
     }
 
-    tr.memory_destroy(&a.memory)
+    transport.memory_destroy(&a.memory)
     return true
 }
 
@@ -808,13 +821,13 @@ actor_receiver_prepare :: proc(
 
     a.diagnostic_stage = 403
 
-    if !actor_client(a, model, rec.link_game_transport(&a.link), rec.link_game_owner(&a.link)) {
+    if !actor_client(a, model, recovery.link_game_transport(&a.link), recovery.link_game_owner(&a.link)) {
         return false
     }
 
     a.diagnostic_stage = 404
-    authority := tr.memory_transport(&a.endpoints[0])
-    drain, error := mem.alloc_bytes(tr.MAX_PACKET_BYTES, allocator = a.allocator)
+    authority := transport.memory_transport(&a.endpoints[0])
+    drain, error := mem.alloc_bytes(transport.MAX_PACKET_BYTES, allocator = a.allocator)
 
     if error != .None {
         return false
@@ -825,15 +838,15 @@ actor_receiver_prepare :: proc(
     for tick in u64(1) ..= 152 {
         for saved in source.capture.packets[:source.capture.count] {
             if saved.tick == tick {
-                if tr.send(&authority, 2, .Reliable, saved.data.bytes) != .Sent {
+                if transport.send(&authority, 2, .Reliable, saved.data.bytes) != .Sent {
                     return false
                 }
             }
         }
 
-        tr.memory_advance(&a.memory, tick)
+        transport.memory_advance(&a.memory, tick)
 
-        if !rec.link_pump(&a.link, tick * 16) || net.client_pump(&a.client, tick * 16) != .None {
+        if !recovery.link_pump(&a.link, tick * 16) || net.client_pump(&a.client, tick * 16) != .None {
             return false
         }
 
@@ -842,9 +855,9 @@ actor_receiver_prepare :: proc(
         }
 
         actor_drain(a)
-        tr.memory_advance(&a.memory, tick)
+        transport.memory_advance(&a.memory, tick)
 
-        for tr.receive(&authority, drain).state == .Received {}
+        for transport.receive(&authority, drain).state == .Received {}
     }
 
     if a.client.phase != .Running || a.client.timeline.confirmed != 152 {
@@ -862,12 +875,12 @@ actor_receiver_prepare :: proc(
 }
 
 actor_queue_repair :: proc(a: ^Actor($S, $C, $A, $E), source: ^Actor(S, C, A, E)) -> bool {
-    authority := tr.memory_transport(&a.endpoints[0])
+    authority := transport.memory_transport(&a.endpoints[0])
     parts := 0
 
     for saved in source.capture.packets[:source.capture.count] {
         if saved.tick == 160 && saved.kind == 28 {
-            if tr.send(&authority, 2, .Reliable, saved.data.bytes) != .Sent {
+            if transport.send(&authority, 2, .Reliable, saved.data.bytes) != .Sent {
                 return false
             }
 
@@ -879,6 +892,6 @@ actor_queue_repair :: proc(a: ^Actor($S, $C, $A, $E), source: ^Actor(S, C, A, E)
         return false
     }
 
-    tr.memory_advance(&a.memory, 160)
+    transport.memory_advance(&a.memory, 160)
     return true
 }

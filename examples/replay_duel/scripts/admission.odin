@@ -3,7 +3,7 @@ import "core:fmt"
 import gd "godot:godot"
 import "godot:launch"
 import rgd "godot:replay/godot"
-import tr "godot:replay/transport"
+import transport "godot:replay/transport"
 import game "../shared/duel"
 import transportgd "godot:replay/godot/transport"
 
@@ -80,7 +80,7 @@ duel_admission_open :: proc(self: ^ReplayDuel, url: string) -> (transportgd.Rtc_
     }
 }
 
-duel_admitted_remote :: proc(self: ^ReplayDuel, physical: tr.Peer_Id) -> bool {
+duel_admitted_remote :: proc(self: ^ReplayDuel, physical: transport.Peer_Id) -> bool {
     if !self.authenticated {
         return true
     }

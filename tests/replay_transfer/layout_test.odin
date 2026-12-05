@@ -1,9 +1,9 @@
 package replay_transfer_test
 import "core:testing"
 import "core:mem"
-import tf "godot:replay/transfer"
-import sc "godot:replay/schema"
-import tr "godot:replay/transport"
+import transfer "godot:replay/transfer"
+import schema "godot:replay/schema"
+import transport "godot:replay/transport"
 import r "godot:replay"
 
 Layout_Row :: struct {
@@ -16,8 +16,8 @@ Layout_World :: struct {
     rows: [1024]Layout_Row,
 }
 
-layout_payload :: proc(schema: ^sc.Schema) -> []u8 {
-    assert(sc.init(schema, Layout_World).error == .None)
+layout_payload :: proc(codec: ^schema.Schema) -> []u8 {
+    assert(schema.init(codec, Layout_World).error == .None)
     world := new(Layout_World)
     defer free(world)
     rng := r.rng_make(919)
@@ -27,32 +27,32 @@ layout_payload :: proc(schema: ^sc.Schema) -> []u8 {
         row.health = u8(r.rng_next(&rng) % 4)
     }
 
-    bytes := make([]u8, schema.wire_size)
-    assert(sc.encode(schema, world^, bytes).error == .None)
+    bytes := make([]u8, codec.wire_size)
+    assert(schema.encode(codec, world^, bytes).error == .None)
     return bytes
 }
 
 @(test)
 layout_transfer_roundtrips_raw_identity_under_loss_and_retains_prior_receipts :: proc(t: ^testing.T) {
-    schema: sc.Schema
-    payload := layout_payload(&schema)
-    defer sc.destroy(&schema)
+    codec: schema.Schema
+    payload := layout_payload(&codec)
+    defer schema.destroy(&codec)
     defer delete(payload)
     f: Fixture
-    faults := tr.DEFAULT_FAULTS
+    faults := transport.DEFAULT_FAULTS
     faults.latency_ticks, faults.jitter_ticks, faults.loss_permyriad, faults.duplicate_permyriad = 30, 20, 1000, 1000
     init(&f, faults)
     defer destroy(&f)
     f.sender.compress, f.sender.shuffle = true, true
-    f.sender.layout = {&schema, sc.HEADER_BYTES}
+    f.sender.layout = {&codec, schema.HEADER_BYTES}
     f.receiver.layout = f.sender.layout
 
     for tick in 1 ..= 2 {
         bytes := packet(payload, u64(tick))
         defer delete(bytes)
-        testing.expect_value(t, tf.sender_begin(&f.sender, bytes, f.clock), tf.Error.None)
+        testing.expect_value(t, transfer.sender_begin(&f.sender, bytes, f.clock), transfer.Error.None)
         testing.expect(t, f.sender.wire_layout != 0 && f.sender.stats.shuffle_bytes_saved > 0)
-        testing.expect_value(t, f.sender.archive.hash, tf.hash(bytes))
+        testing.expect_value(t, f.sender.archive.hash, transfer.hash(bytes))
 
         for _ in 0 ..< 1500 {
             pump(&f)
@@ -62,8 +62,8 @@ layout_transfer_roundtrips_raw_identity_under_loss_and_retains_prior_receipts ::
             }
         }
 
-        testing.expect_value(t, f.sender.phase, tf.Phase.Complete)
-        testing.expect_value(t, f.digest, tf.hash(payload))
+        testing.expect_value(t, f.sender.phase, transfer.Phase.Complete)
+        testing.expect_value(t, f.digest, transfer.hash(payload))
         testing.expect_value(t, f.installed, u32(tick))
         testing.expect_value(t, f.receiver.latest.archive, f.sender.archive)
     }
@@ -74,9 +74,9 @@ layout_transfer_roundtrips_raw_identity_under_loss_and_retains_prior_receipts ::
 
 @(test)
 layout_offers_reject_unagreed_or_changed_plans_before_installation :: proc(t: ^testing.T) {
-    schema: sc.Schema
-    payload := layout_payload(&schema)
-    defer sc.destroy(&schema)
+    codec: schema.Schema
+    payload := layout_payload(&codec)
+    defer schema.destroy(&codec)
     defer delete(payload)
 
     for mode in 0 ..< 4 {
@@ -84,7 +84,7 @@ layout_offers_reject_unagreed_or_changed_plans_before_installation :: proc(t: ^t
         init(&f)
         defer destroy(&f)
         f.sender.compress, f.sender.shuffle = true, true
-        f.sender.layout = {&schema, sc.HEADER_BYTES}
+        f.sender.layout = {&codec, schema.HEADER_BYTES}
 
         if mode != 0 {
             f.receiver.layout = f.sender.layout
@@ -96,27 +96,32 @@ layout_offers_reject_unagreed_or_changed_plans_before_installation :: proc(t: ^t
 
         bytes := packet(payload, 1)
         defer delete(bytes)
-        tf.sender_begin(&f.sender, bytes, 0)
+        transfer.sender_begin(&f.sender, bytes, 0)
         capture: Capture
         f.sender.wire = capture_wire(&capture)
-        tf.sender_update(&f.sender, 0)
-        testing.expect_value(t, tf.destination(capture.bytes[:capture.count]), tf.Destination.Receiver)
+        transfer.sender_update(&f.sender, 0)
+        testing.expect_value(t, transfer.destination(capture.bytes[:capture.count]), transfer.Destination.Receiver)
 
         if mode == 2 {
             capture.bytes[capture.count - 1] ~= 1
-            meta, fp, _ := sc.inspect(capture.bytes[:capture.count])
-            sc.pack_bytes(fp, meta, capture.bytes[sc.HEADER_BYTES:capture.count], capture.bytes[:capture.count])
+            meta, fp, _ := schema.inspect(capture.bytes[:capture.count])
+            schema.pack_bytes(
+                fp,
+                meta,
+                capture.bytes[schema.HEADER_BYTES:capture.count],
+                capture.bytes[:capture.count],
+            )
         }
 
-        result := tf.blob_receive(&f.receiver, 1, capture.bytes[:capture.count], 0)
+        result := transfer.blob_receive(&f.receiver, 1, capture.bytes[:capture.count], 0)
 
         if mode < 3 {
-            testing.expect_value(t, result, tf.Received.Rejected)
+            testing.expect_value(t, result, transfer.Received.Rejected)
             testing.expect(t, !f.receiver.active && len(f.receiver.decoded) == 0 && f.installed == 0)
         } else {
-            testing.expect_value(t, result, tf.Received.Accepted)
+            testing.expect_value(t, result, transfer.Received.Accepted)
             f.receiver.layout = {} // Revoked local plan cannot partially install in flight.
-            f.sender.wire = tr.memory_transport(&f.endpoints[0])
+            f.sender.wire = transport.memory_transport(&f.endpoints[0])
 
             for _ in 0 ..< 1500 {
                 pump(&f)
@@ -133,9 +138,9 @@ layout_offers_reject_unagreed_or_changed_plans_before_installation :: proc(t: ^t
 
 @(test)
 layout_is_optional_and_never_expands_the_selected_representation :: proc(t: ^testing.T) {
-    schema: sc.Schema
-    payload := layout_payload(&schema)
-    defer sc.destroy(&schema)
+    codec: schema.Schema
+    payload := layout_payload(&codec)
+    defer schema.destroy(&codec)
     defer delete(payload)
     f: Fixture
     init(&f)
@@ -143,39 +148,39 @@ layout_is_optional_and_never_expands_the_selected_representation :: proc(t: ^tes
     f.sender.compress = true
     bytes := packet(payload, 1)
     defer delete(bytes)
-    f.sender.layout = {&schema, sc.HEADER_BYTES}
-    tf.sender_begin(&f.sender, bytes, 0)
+    f.sender.layout = {&codec, schema.HEADER_BYTES}
+    transfer.sender_begin(&f.sender, bytes, 0)
     plain := len(f.sender.wire_bytes)
     testing.expect_value(t, f.sender.wire_layout, u64(0))
-    tf.sender_cancel(&f.sender)
+    transfer.sender_cancel(&f.sender)
     f.sender.shuffle = true
-    tf.sender_begin(&f.sender, bytes, 0)
+    transfer.sender_begin(&f.sender, bytes, 0)
     testing.expect(t, f.sender.wire_layout != 0 && len(f.sender.wire_bytes) + 8 < plain)
-    tf.sender_cancel(&f.sender)
+    transfer.sender_cancel(&f.sender)
     f.sender.layout.offset = max(int)
-    tf.sender_begin(&f.sender, bytes, 0)
+    transfer.sender_begin(&f.sender, bytes, 0)
     testing.expect(t, f.sender.wire_layout == 0 && len(f.sender.wire_bytes) == plain)
     // Reusing the sender's owned canonical bytes must copy before freeing them.
-    tf.sender_cancel(&f.sender)
-    tf.sender_begin(&f.sender, bytes, 0)
+    transfer.sender_cancel(&f.sender)
+    transfer.sender_begin(&f.sender, bytes, 0)
     f.sender.phase = .Complete
-    testing.expect_value(t, tf.sender_begin(&f.sender, f.sender.bytes, 0), tf.Error.None)
-    testing.expect(t, mem.compare(f.sender.bytes, bytes) == 0 && f.sender.archive.hash == tf.hash(bytes))
-    tf.sender_cancel(&f.sender)
-    f.sender.layout = {&schema, sc.HEADER_BYTES}
+    testing.expect_value(t, transfer.sender_begin(&f.sender, f.sender.bytes, 0), transfer.Error.None)
+    testing.expect(t, mem.compare(f.sender.bytes, bytes) == 0 && f.sender.archive.hash == transfer.hash(bytes))
+    transfer.sender_cancel(&f.sender)
+    f.sender.layout = {&codec, schema.HEADER_BYTES}
     zeros := make([]u8, len(payload))
     defer delete(zeros)
     zero_packet := packet(zeros, 2)
     defer delete(zero_packet)
-    tf.sender_begin(&f.sender, zero_packet, 0)
+    transfer.sender_begin(&f.sender, zero_packet, 0)
     testing.expect(t, f.sender.wire_layout == 0 && len(f.sender.wire_bytes) > 0)
 }
 
 @(test)
 layout_can_compress_an_archive_that_plain_blocks_cannot_reduce :: proc(t: ^testing.T) {
-    schema: sc.Schema
-    assert(sc.init(&schema, Layout_World).error == .None)
-    defer sc.destroy(&schema)
+    codec: schema.Schema
+    assert(schema.init(&codec, Layout_World).error == .None)
+    defer schema.destroy(&codec)
     world := new(Layout_World)
     defer free(world)
     rng := r.rng_make(1741)
@@ -188,22 +193,22 @@ layout_can_compress_an_archive_that_plain_blocks_cannot_reduce :: proc(t: ^testi
         }
     }
 
-    payload := make([]u8, schema.wire_size)
+    payload := make([]u8, codec.wire_size)
     defer delete(payload)
-    assert(sc.encode(&schema, world^, payload).error == .None)
+    assert(schema.encode(&codec, world^, payload).error == .None)
     bytes := packet(payload, 1)
     defer delete(bytes)
     f: Fixture
     init(&f)
     defer destroy(&f)
     f.sender.compress = true
-    f.sender.layout = {&schema, sc.HEADER_BYTES}
+    f.sender.layout = {&codec, schema.HEADER_BYTES}
     f.receiver.layout = f.sender.layout
-    tf.sender_begin(&f.sender, bytes, 0)
+    transfer.sender_begin(&f.sender, bytes, 0)
     testing.expect_value(t, len(f.sender.wire_bytes), 0)
-    tf.sender_cancel(&f.sender)
+    transfer.sender_cancel(&f.sender)
     f.sender.shuffle = true
-    tf.sender_begin(&f.sender, bytes, 0)
+    transfer.sender_begin(&f.sender, bytes, 0)
     testing.expect(t, f.sender.wire_layout != 0 && len(f.sender.wire_bytes) + 12 < len(bytes))
 
     for _ in 0 ..< 1500 {
@@ -214,7 +219,7 @@ layout_can_compress_an_archive_that_plain_blocks_cannot_reduce :: proc(t: ^testi
         }
     }
 
-    testing.expect_value(t, f.sender.phase, tf.Phase.Complete)
+    testing.expect_value(t, f.sender.phase, transfer.Phase.Complete)
     testing.expect_value(t, f.installed, u32(1))
-    testing.expect_value(t, f.digest, tf.hash(payload))
+    testing.expect_value(t, f.digest, transfer.hash(payload))
 }

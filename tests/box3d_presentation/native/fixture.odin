@@ -7,7 +7,7 @@ import kp "godot:kit/physics"
 import ks "godot:kit/session"
 import k "godot:kit/sim"
 import r "godot:replay"
-import ph "godot:replay/physics"
+import physics "godot:replay/physics"
 
 Game :: struct {
     tick, serial: u64,
@@ -65,7 +65,7 @@ replay_step :: proc(game: ^Game, input: Input, ctx: ^r.Step(Event)) {
     game.tick += 1
 
     if input.replace {
-        if ph.body_destroy(ctx.execution, game.body) != .None {
+        if physics.body_destroy(ctx.execution, game.body) != .None {
             r.abort(ctx)
             return
         }
@@ -73,7 +73,7 @@ replay_step :: proc(game: ^Game, input: Input, ctx: ^r.Step(Event)) {
         def := b.body_def_default()
         def.type = .Dynamic
         def.pose.position = {0, 3, 0}
-        key, error := ph.spawn(ctx.execution, 2, def)
+        key, error := physics.spawn(ctx.execution, 2, def)
 
         if error != .None {
             r.abort(ctx)
@@ -85,13 +85,13 @@ replay_step :: proc(game: ^Game, input: Input, ctx: ^r.Step(Event)) {
     }
 
     if input.impulse != 0 {
-        if ph.body_impulse(ctx.execution, game.body, {input.impulse, 0, 0}) != .None {
+        if physics.body_impulse(ctx.execution, game.body, {input.impulse, 0, 0}) != .None {
             r.abort(ctx)
             return
         }
     }
 
-    if ph.step(ctx.execution) != .None {
+    if physics.step(ctx.execution) != .None {
         r.abort(ctx)
         return
     }
@@ -107,9 +107,9 @@ replay_step :: proc(game: ^Game, input: Input, ctx: ^r.Step(Event)) {
 initial :: proc() -> (r.Complete_Checkpoint(Game, Event), r.Error) {
     w, g := world()
     defer b.world_destroy(&w)
-    cfg := ph.config_default(0x50524553454e5431, 1)
+    cfg := physics.config_default(0x50524553454e5431, 1)
     cfg.initial_dynamic_bodies = 1
-    return ph.checkpoint_make(r.Frame(Game){state = g}, Event, w, cfg)
+    return physics.checkpoint_make(r.Frame(Game){state = g}, Event, w, cfg)
 }
 
 effect_project :: proc(event: Event) -> (p.Identity, bool) {

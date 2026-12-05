@@ -4,7 +4,7 @@ import "core:fmt"
 import gd "godot:godot"
 import "godot:launch"
 import r "godot:replay"
-import tr "godot:replay/transport"
+import transport "godot:replay/transport"
 import rgd "godot:replay/godot"
 import transportgd "godot:replay/godot/transport"
 
@@ -20,7 +20,7 @@ duel_link :: proc() -> rgd.Session_Options {
     return rgd.settings_link({}, DUEL_ENV)
 }
 
-duel_remotes :: proc(self: ^ReplayDuel, watch: bool, dst: []tr.Peer_Id) -> int {
+duel_remotes :: proc(self: ^ReplayDuel, watch: bool, dst: []transport.Peer_Id) -> int {
     when gd.IS_WEB {
         return transportgd.rtc_peers(watch ? &self.watch_rtc : &self.rtc, dst)
     } else {
@@ -31,7 +31,7 @@ duel_remotes :: proc(self: ^ReplayDuel, watch: bool, dst: []tr.Peer_Id) -> int {
                 return 0
             }
 
-            dst[0] = tr.Peer_Id(identity.member)
+            dst[0] = transport.Peer_Id(identity.member)
             return 1
         }
 
@@ -81,7 +81,7 @@ duel_player_blackout :: proc(self: ^ReplayDuel, now: u64) {
         self.player_paused = true
         self.player_pause_start = now
         self.player_pause_until = now + u64(duration)
-        tr.delay_faults(&self.delay, 0, 10000, 0, 99)
+        transport.delay_faults(&self.delay, 0, 10000, 0, 99)
         gd.print(fmt.tprintf("RDP_PLAYER_BLACKOUT tick=%d duration_ms=%d", self.peer.timeline.head, duration))
     }
 
@@ -106,7 +106,7 @@ duel_player_blackout :: proc(self: ^ReplayDuel, now: u64) {
 
             self.player_resumed = true
             link := duel_link()
-            tr.delay_faults(&self.delay, link.jitter_ms, link.loss_permyriad, link.duplicate_permyriad, 42)
+            transport.delay_faults(&self.delay, link.jitter_ms, link.loss_permyriad, link.duplicate_permyriad, 42)
             gd.print(
                 fmt.tprintf(
                     "RDP_PLAYER_RESTORED head=%d elapsed_ms=%d",

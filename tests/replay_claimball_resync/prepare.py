@@ -10,7 +10,7 @@ def patch(pattern,replacement,label):
  if count!=1:raise RuntimeError(f'{label}: expected one source anchor, found {count}')
 patch(r'^([ \t]*)ready\s*,\s*paused\s*:\s*bool\s*,[ \t]*$',r'\1ready, paused, requested: bool,','refresh storage')
 patch(r'^([ \t]*)(pause\s*:=\s*gd\.env_int\("RCB_TRACE_PAUSE_MS",\s*0\))\s*$',r'\1trace_maybe_refresh(self)\n\1\2','refresh call')
-patch(r'^([ \t]*)(data\s*,\s*error\s*:=\s*tape\.encode\(&t\.log\))\s*$',r'\1if gd.env_int("RCB_TRACE_REFRESH", 0) == 1 {assert(t.requested)}\n\1\2','refresh completion')
+patch(r'^([ \t]*)(data\s*,\s*error\s*:=\s*trace\.encode\(&t\.log\))\s*$',r'\1if gd.env_int("RCB_TRACE_REFRESH", 0) == 1 {assert(t.requested)}\n\1\2','refresh completion')
 s+='''
 trace_maybe_refresh :: proc(self:^ReplayClaimball) {
  t:=&self.observer_trace[0];c:=&self.session.client
@@ -22,8 +22,8 @@ trace_maybe_refresh :: proc(self:^ReplayClaimball) {
    if item.begun || e.kind!=.Gameplay || e.value.kind!=.Kick {continue}
    t.requested=true
    gd.print(fmt.tprintf("RCB_TRACE_REFRESH target=%d seat=%d serial=%d confirmed=%d watched=%d",batch.tick,r.seat_number(e.seat),c.serial,c.journal.confirmed,c.journal.watch_tick))
-   tape.mark(&t.log,3,batch.tick)
-   trace.request_refresh(c)
+   trace.mark(&t.log,3,batch.tick)
+   claimball_trace.request_refresh(c)
    return
   }
  }

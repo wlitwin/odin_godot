@@ -1,14 +1,14 @@
 package selection_corpus
 import "core:mem"
-import d "godot:replay/delta"
+import delta "godot:replay/delta"
 import r "godot:replay"
-import sc "godot:replay/schema"
+import schema "godot:replay/schema"
 import patterns "../../replay_lz4/shared"
 
 sparse: [327680]u8
 compressed, selected: [65816]u8
 decoded: [65543]u8
-workspace: d.Lz4_Workspace
+workspace: delta.Lz4_Workspace
 
 verify :: proc() -> (code: u32, hash: u64) {
     rng := r.rng_make(7301)
@@ -20,8 +20,8 @@ verify :: proc() -> (code: u32, hash: u64) {
         for offset in 0 ..< 8 {
             for length in patterns.LENGTHS {
                 base, target := patterns.base[offset:offset + length], patterns.target[offset:offset + length]
-                sn, sok := d.encode(base, target, sparse[:])
-                ln, lok := d.lz4_xor_encode(base, target, compressed[:], &workspace)
+                sn, sok := delta.encode(base, target, sparse[:])
+                ln, lok := delta.lz4_xor_encode(base, target, compressed[:], &workspace)
 
                 if !sok || !lok {
                     return 1, 0
@@ -43,9 +43,9 @@ verify :: proc() -> (code: u32, hash: u64) {
                     }
 
                     dst := selected[offset:offset + budget]
-                    n, kind, ok := d.encode_smallest(base, target, dst, &workspace)
+                    n, kind, ok := delta.encode_smallest(base, target, dst, &workspace)
                     expected := min(sn, ln)
-                    choice := sn <= ln ? d.Encoding.Sparse : .Lz4
+                    choice := sn <= ln ? delta.Encoding.Sparse : .Lz4
 
                     if ok != (expected <= budget) {
                         return 2, 0
@@ -80,16 +80,16 @@ verify :: proc() -> (code: u32, hash: u64) {
                     }
 
                     valid :=
-                        kind == .Sparse ? d.apply(base, dst[:n], decoded[:length]) : d.lz4_xor_apply(base, dst[:n], decoded[:length])
+                        kind == .Sparse ? delta.apply(base, dst[:n], decoded[:length]) : delta.lz4_xor_apply(base, dst[:n], decoded[:length])
 
                     if !valid || mem.compare(decoded[:length], target) != 0 {
                         return 7, 0
                     }
 
-                    hash = sc.digest(dst[:n], hash)
+                    hash = schema.digest(dst[:n], hash)
                 }
 
-                n, kind, ok := d.encode_smallest(base, target, selected[:], nil)
+                n, kind, ok := delta.encode_smallest(base, target, selected[:], nil)
 
                 if ok != (sn <= len(selected)) ||
                    ok && (kind != .Sparse || n != sn || mem.compare(selected[:n], sparse[:sn]) != 0) {
@@ -100,7 +100,7 @@ verify :: proc() -> (code: u32, hash: u64) {
                     byte = 0xcc
                 }
 
-                if _, ok := d.encode_bounded(base, target, selected[:], sn - 1); ok {
+                if _, ok := delta.encode_bounded(base, target, selected[:], sn - 1); ok {
                     return 9, 0
                 }
 
@@ -113,21 +113,21 @@ verify :: proc() -> (code: u32, hash: u64) {
         }
     }
 
-    if _, _, ok := d.encode_smallest(patterns.base[:65536], patterns.target[:65536], selected[:], &workspace); ok {
+    if _, _, ok := delta.encode_smallest(patterns.base[:65536], patterns.target[:65536], selected[:], &workspace); ok {
         return 11, 0
     }
 
-    if _, _, ok := d.encode_smallest(patterns.base[:8], patterns.target[:7], selected[:], &workspace); ok {
+    if _, _, ok := delta.encode_smallest(patterns.base[:8], patterns.target[:7], selected[:], &workspace); ok {
         return 12, 0
     }
 
-    if _, _, ok := d.encode_smallest(patterns.base[:8], patterns.target[:8], patterns.base[:8], &workspace); ok {
+    if _, _, ok := delta.encode_smallest(patterns.base[:8], patterns.target[:8], patterns.base[:8], &workspace); ok {
         return 13, 0
     }
 
-    scratch := (cast([^]u8)&workspace)[:size_of(d.Lz4_Workspace)]
+    scratch := (cast([^]u8)&workspace)[:size_of(delta.Lz4_Workspace)]
 
-    if _, _, ok := d.encode_smallest(patterns.base[:8], patterns.target[:8], scratch[:8], &workspace); ok {
+    if _, _, ok := delta.encode_smallest(patterns.base[:8], patterns.target[:8], scratch[:8], &workspace); ok {
         return 14, 0
     }
 

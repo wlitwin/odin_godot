@@ -2,12 +2,12 @@ package replay_provision_sqlite_test
 import "core:testing"
 import "core:fmt"
 import "core:slice"
-import auth "godot:replay/authority"
-import sql "godot:replay/authority/sqlite"
-import p "godot:replay/provision"
-import db "godot:replay/provision/sqlite"
+import authority "godot:replay/authority"
+import authority_sqlite "godot:replay/authority/sqlite"
+import provision "godot:replay/provision"
+import provision_sqlite "godot:replay/provision/sqlite"
 import net "godot:replay/net"
-import rec "godot:replay/recovery"
+import recovery "godot:replay/recovery"
 import r "godot:replay"
 import f "publication_fixture"
 
@@ -20,20 +20,27 @@ publication_advances_atomically_and_rejects_old_sequences_and_typed_contracts ::
     defer f.close(&x)
     first, bytes := f.checkpoint(&x, 1)
     defer delete(bytes)
-    _, error := db.checkpoint_publish(&x.store, x.room.bundle.record, 0, first, bytes, f.model())
-    testing.expect_value(t, error, db.Error.None)
+    _, error := provision_sqlite.checkpoint_publish(&x.store, x.room.bundle.record, 0, first, bytes, f.model())
+    testing.expect_value(t, error, provision_sqlite.Error.None)
     second, next := f.checkpoint(&x, 2)
     defer delete(next)
-    publication, advanced := db.checkpoint_publish(&x.store, x.room.bundle.record, 1, second, next, f.model())
+    publication, advanced := provision_sqlite.checkpoint_publish(
+        &x.store,
+        x.room.bundle.record,
+        1,
+        second,
+        next,
+        f.model(),
+    )
     testing.expect(t, advanced == .None && publication.revision == 2 && publication.point == second)
     stale := second
     stale.archive.sequence = 1
-    _, older := db.checkpoint_publish(&x.store, x.room.bundle.record, 2, stale, next, f.model())
-    testing.expect_value(t, older, db.Error.Conflict)
+    _, older := provision_sqlite.checkpoint_publish(&x.store, x.room.bundle.record, 2, stale, next, f.model())
+    testing.expect_value(t, older, provision_sqlite.Error.Conflict)
     stale = first
     stale.archive.sequence = 3
-    _, rewound := db.checkpoint_publish(&x.store, x.room.bundle.record, 2, stale, bytes, f.model())
-    testing.expect_value(t, rewound, db.Error.Conflict)
+    _, rewound := provision_sqlite.checkpoint_publish(&x.store, x.room.bundle.record, 2, stale, bytes, f.model())
+    testing.expect_value(t, rewound, provision_sqlite.Error.Conflict)
     wrong_model := f.model()
     wrong_model.action_schedule = {
         id = 7,
@@ -41,11 +48,11 @@ publication_advances_atomically_and_rejects_old_sequences_and_typed_contracts ::
             return .Receipt
         },
     }
-    bad, exists, invalid := db.checkpoint_load(&x.store, 44, 55, wrong_model)
-    defer db.stored_checkpoint_destroy(&bad)
+    bad, exists, invalid := provision_sqlite.checkpoint_load(&x.store, 44, 55, wrong_model)
+    defer provision_sqlite.stored_checkpoint_destroy(&bad)
     testing.expect(t, !exists && invalid == .Schema && !bad.ready)
-    stored, found, loaded := db.checkpoint_load(&x.store, 44, 55, f.model())
-    defer db.stored_checkpoint_destroy(&stored)
+    stored, found, loaded := provision_sqlite.checkpoint_load(&x.store, 44, 55, f.model())
+    defer provision_sqlite.stored_checkpoint_destroy(&stored)
     testing.expect(t, found && loaded == .None && stored.publication == publication && slice.equal(stored.bytes, next))
 }
 
@@ -59,7 +66,7 @@ checkpoint_publication_reopens_with_owned_bytes_and_does_not_grant_authority :: 
     point, bytes := f.checkpoint(&x, 1)
     defer delete(bytes)
     before := x.room.bundle.record
-    publication, error := db.checkpoint_publish(&x.store, before, 0, point, bytes, f.model())
+    publication, error := provision_sqlite.checkpoint_publish(&x.store, before, 0, point, bytes, f.model())
     testing.expect(
         t,
         error == .None &&
@@ -68,16 +75,16 @@ checkpoint_publication_reopens_with_owned_bytes_and_does_not_grant_authority :: 
         publication.point == point,
     )
     testing.expect_value(t, x.room.bundle.record, before)
-    retry, replayed := db.checkpoint_publish(&x.store, before, 0, point, bytes, f.model())
+    retry, replayed := provision_sqlite.checkpoint_publish(&x.store, before, 0, point, bytes, f.model())
     testing.expect(t, replayed == .None && retry == publication && !x.store.connection.transaction)
-    stored, found, loaded := db.checkpoint_load(&x.store, 44, 55, f.model())
-    defer db.stored_checkpoint_destroy(&stored)
+    stored, found, loaded := provision_sqlite.checkpoint_load(&x.store, 44, 55, f.model())
+    defer provision_sqlite.stored_checkpoint_destroy(&stored)
     testing.expect(t, loaded == .None && found && stored.ready && slice.equal(stored.bytes, bytes))
-    p.close(&x.room)
-    db.close(&x.store)
-    testing.expect_value(t, db.open(&x.store, path), db.Error.None)
-    copy, exists, result := db.checkpoint_load(&x.store, 44, 55, f.model())
-    defer db.stored_checkpoint_destroy(&copy)
+    provision.close(&x.room)
+    provision_sqlite.close(&x.store)
+    testing.expect_value(t, provision_sqlite.open(&x.store, path), provision_sqlite.Error.None)
+    copy, exists, result := provision_sqlite.checkpoint_load(&x.store, 44, 55, f.model())
+    defer provision_sqlite.stored_checkpoint_destroy(&copy)
     testing.expect(t, result == .None && exists && copy.publication == publication && slice.equal(copy.bytes, bytes))
     cp: net.Checkpoint(f.World, u8, u8, 1)
     defer net.checkpoint_destroy(&cp)
@@ -95,26 +102,30 @@ publication_compare_exchange_and_coordinator_revision_fence_stale_writers :: pro
     first, bytes := f.checkpoint(&x, 1)
     defer delete(bytes)
     expected := x.room.bundle.record
-    _, error := db.checkpoint_publish(&x.store, expected, 0, first, bytes, f.model())
-    testing.expect_value(t, error, db.Error.None)
+    _, error := provision_sqlite.checkpoint_publish(&x.store, expected, 0, first, bytes, f.model())
+    testing.expect_value(t, error, provision_sqlite.Error.None)
     second, next := f.checkpoint(&x, 2)
     defer delete(next)
-    _, conflict := db.checkpoint_publish(&x.store, expected, 0, second, next, f.model())
-    testing.expect_value(t, conflict, db.Error.Conflict)
-    other: db.Store
-    defer db.close(&other)
-    testing.expect_value(t, db.open(&other, path), db.Error.None)
-    b, found, loaded := db.load(&other, 44, 55)
+    _, conflict := provision_sqlite.checkpoint_publish(&x.store, expected, 0, second, next, f.model())
+    testing.expect_value(t, conflict, provision_sqlite.Error.Conflict)
+    other: provision_sqlite.Store
+    defer provision_sqlite.close(&other)
+    testing.expect_value(t, provision_sqlite.open(&other, path), provision_sqlite.Error.None)
+    b, found, loaded := provision_sqlite.load(&other, 44, 55)
     testing.expect(t, found && loaded == .None)
-    restarted: p.Room
-    defer p.close(&restarted)
-    testing.expect_value(t, p.open(&restarted, b, db.commit, &other, {read = f.clock}), p.Error.None)
-    _, stale := db.checkpoint_publish(&x.store, expected, 1, second, next, f.model())
-    testing.expect_value(t, stale, db.Error.Conflict)
-    old_retry, replayed := db.checkpoint_publish(&x.store, expected, 0, first, bytes, f.model())
+    restarted: provision.Room
+    defer provision.close(&restarted)
+    testing.expect_value(
+        t,
+        provision.open(&restarted, b, provision_sqlite.commit, &other, {read = f.clock}),
+        provision.Error.None,
+    )
+    _, stale := provision_sqlite.checkpoint_publish(&x.store, expected, 1, second, next, f.model())
+    testing.expect_value(t, stale, provision_sqlite.Error.Conflict)
+    old_retry, replayed := provision_sqlite.checkpoint_publish(&x.store, expected, 0, first, bytes, f.model())
     testing.expect(t, replayed == .None && old_retry.revision == 1)
-    stored, exists, result := db.checkpoint_load(&other, 44, 55, f.model())
-    defer db.stored_checkpoint_destroy(&stored)
+    stored, exists, result := provision_sqlite.checkpoint_load(&other, 44, 55, f.model())
+    defer provision_sqlite.stored_checkpoint_destroy(&stored)
     testing.expect(t, exists && result == .None && stored.publication.point == first)
 }
 
@@ -127,8 +138,8 @@ invalid_owner_scope_hash_and_readonly_storage_preserve_publication :: proc(t: ^t
     defer f.close(&x)
     point, bytes := f.checkpoint(&x, 1)
     defer delete(bytes)
-    _, error := db.checkpoint_publish(&x.store, x.room.bundle.record, 0, point, bytes, f.model())
-    testing.expect_value(t, error, db.Error.None)
+    _, error := provision_sqlite.checkpoint_publish(&x.store, x.room.bundle.record, 0, point, bytes, f.model())
+    testing.expect_value(t, error, provision_sqlite.Error.None)
 
     for kind in 0 ..< 3 {
         bad := point
@@ -142,21 +153,32 @@ invalid_owner_scope_hash_and_readonly_storage_preserve_publication :: proc(t: ^t
             bad.scope.epoch += 1
         }
 
-        _, invalid := db.checkpoint_publish(&x.store, x.room.bundle.record, 1, bad, bytes, f.model())
-        testing.expect_value(t, invalid, db.Error.Invalid)
+        _, invalid := provision_sqlite.checkpoint_publish(&x.store, x.room.bundle.record, 1, bad, bytes, f.model())
+        testing.expect_value(t, invalid, provision_sqlite.Error.Invalid)
     }
 
     wrong_owner, bad_bytes := f.checkpoint(&x, 2, true)
     defer delete(bad_bytes)
-    _, identity := db.checkpoint_publish(&x.store, x.room.bundle.record, 1, wrong_owner, bad_bytes, f.model())
-    testing.expect_value(t, identity, db.Error.Invalid)
+    _, identity := provision_sqlite.checkpoint_publish(
+        &x.store,
+        x.room.bundle.record,
+        1,
+        wrong_owner,
+        bad_bytes,
+        f.model(),
+    )
+    testing.expect_value(t, identity, provision_sqlite.Error.Invalid)
     second, next := f.checkpoint(&x, 2)
     defer delete(next)
-    testing.expect_value(t, sql.sqlite3_exec(x.store.connection.db, "PRAGMA query_only=ON;", nil, nil, nil), i32(0))
-    _, readonly := db.checkpoint_publish(&x.store, x.room.bundle.record, 1, second, next, f.model())
-    testing.expect_value(t, readonly, db.Error.Write)
-    stored, found, loaded := db.checkpoint_load(&x.store, 44, 55, f.model())
-    defer db.stored_checkpoint_destroy(&stored)
+    testing.expect_value(
+        t,
+        authority_sqlite.sqlite3_exec(x.store.connection.db, "PRAGMA query_only=ON;", nil, nil, nil),
+        i32(0),
+    )
+    _, readonly := provision_sqlite.checkpoint_publish(&x.store, x.room.bundle.record, 1, second, next, f.model())
+    testing.expect_value(t, readonly, provision_sqlite.Error.Write)
+    stored, found, loaded := provision_sqlite.checkpoint_load(&x.store, 44, 55, f.model())
+    defer provision_sqlite.stored_checkpoint_destroy(&stored)
     testing.expect(t, found && loaded == .None && stored.publication.point == point)
 }
 
@@ -169,14 +191,14 @@ stored_corruption_is_not_published_to_the_caller_and_prior_owned_copy_survives :
     defer f.close(&x)
     point, bytes := f.checkpoint(&x, 1)
     defer delete(bytes)
-    _, error := db.checkpoint_publish(&x.store, x.room.bundle.record, 0, point, bytes, f.model())
-    testing.expect_value(t, error, db.Error.None)
-    owned, found, loaded := db.checkpoint_load(&x.store, 44, 55, f.model())
-    defer db.stored_checkpoint_destroy(&owned)
+    _, error := provision_sqlite.checkpoint_publish(&x.store, x.room.bundle.record, 0, point, bytes, f.model())
+    testing.expect_value(t, error, provision_sqlite.Error.None)
+    owned, found, loaded := provision_sqlite.checkpoint_load(&x.store, 44, 55, f.model())
+    defer provision_sqlite.stored_checkpoint_destroy(&owned)
     testing.expect(t, found && loaded == .None)
     testing.expect_value(
         t,
-        sql.sqlite3_exec(
+        authority_sqlite.sqlite3_exec(
             x.store.connection.db,
             "UPDATE replay_room_checkpoint SET bytes=zeroblob(52);",
             nil,
@@ -185,10 +207,10 @@ stored_corruption_is_not_published_to_the_caller_and_prior_owned_copy_survives :
         ),
         i32(0),
     )
-    bad, exists, corrupt := db.publication_load(&x.store, 44, 55)
-    defer db.stored_checkpoint_destroy(&bad)
+    bad, exists, corrupt := provision_sqlite.publication_load(&x.store, 44, 55)
+    defer provision_sqlite.stored_checkpoint_destroy(&bad)
     testing.expect(t, !exists && corrupt == .Read && !bad.ready && len(bad.bytes) == 0)
-    testing.expect_value(t, rec.hash(owned.bytes), point.archive.hash)
-    _, _, wrong := db.publication_load(&x.store, 44, 56)
-    testing.expect_value(t, wrong, db.Error.Read)
+    testing.expect_value(t, recovery.hash(owned.bytes), point.archive.hash)
+    _, _, wrong := provision_sqlite.publication_load(&x.store, 44, 56)
+    testing.expect_value(t, wrong, provision_sqlite.Error.Read)
 }

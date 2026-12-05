@@ -2,9 +2,9 @@ package scrapyard_game
 
 import "core:reflect"
 import r "godot:replay"
-import h "godot:replay/history"
+import history "godot:replay/history"
 import net "godot:replay/net"
-import p "godot:replay/play"
+import play "godot:replay/play"
 import arena "../arena"
 import content "../content"
 
@@ -80,7 +80,7 @@ ordnance_valid_borrowed :: proc(w: ^World) -> bool {
 
     for entry, slot in w.hit_history.entries {
         if !entry.valid {
-            if !reflect.equal(entry, h.Entry([SEATS + MAX_MOBS]Proxy){}) {
+            if !reflect.equal(entry, history.Entry([SEATS + MAX_MOBS]Proxy){}) {
                 return false
             }
 
@@ -253,7 +253,8 @@ rail_land :: proc(w: ^World, shot: Shot, mend: bool, view: net.View_Time, feedba
                 continue
             }
 
-            if _, hit := p.beam_circle(shot.position, segment, proxy.position, w.catalog.mobs[mob.kind].radius); hit {
+            if _, hit := play.beam_circle(shot.position, segment, proxy.position, w.catalog.mobs[mob.kind].radius);
+               hit {
                 damage_mob(w, int(id.index), shot, feedback, ctx)
             }
         }
@@ -275,7 +276,7 @@ rail_land :: proc(w: ^World, shot: Shot, mend: bool, view: net.View_Time, feedba
             continue
         }
 
-        if at, hit := p.beam_circle(shot.position, segment, proxy.position, 14); hit && at < nearest {
+        if at, hit := play.beam_circle(shot.position, segment, proxy.position, 14); hit && at < nearest {
             nearest, target = at, i
         }
     }
@@ -298,15 +299,15 @@ rail_land :: proc(w: ^World, shot: Shot, mend: bool, view: net.View_Time, feedba
 }
 
 grenade_step :: proc(w: ^World, shot: ^Shot, feedback: ^Notices, ctx: ^r.Step(Event)) -> bool {
-    boxes: [arena.COVER_COUNT]p.Aabb2
+    boxes: [arena.COVER_COUNT]play.Aabb2
 
     for c, i in w.layout.covers {
         boxes[i] = {{f32(c.x), f32(c.y)}, {f32(c.x) + f32(c.w), f32(c.y) + f32(c.h)}}
     }
 
-    body := p.Carom2{shot.position, shot.velocity}
+    body := play.Carom2{shot.position, shot.velocity}
 
-    if !p.carom2_step(&body, 1, 0.72, 0.1, {{24, 24}, {arena.WIDTH - 24, arena.HEIGHT - 24}}, boxes[:]) {
+    if !play.carom2_step(&body, 1, 0.72, 0.1, {{24, 24}, {arena.WIDTH - 24, arena.HEIGHT - 24}}, boxes[:]) {
         r.abort(ctx)
         return false
     }
@@ -318,7 +319,7 @@ grenade_step :: proc(w: ^World, shot: ^Shot, feedback: ^Notices, ctx: ^r.Step(Ev
     touching: r.Pool_Cursor
 
     for mob in r.pool_each(&w.mobs, &touching) {
-        if mob.hp > 0 && p.in_reach(mob.position, shot.position, 22) {
+        if mob.hp > 0 && play.in_reach(mob.position, shot.position, 22) {
             detonate = true
             break
         }
@@ -356,7 +357,7 @@ grenade_step :: proc(w: ^World, shot: ^Shot, feedback: ^Notices, ctx: ^r.Step(Ev
     caught: r.Pool_Cursor
 
     for mob, id in r.pool_each(&w.mobs, &caught) {
-        if mob.hp > 0 && p.in_reach(mob.position, shot.position, 72) {
+        if mob.hp > 0 && play.in_reach(mob.position, shot.position, 72) {
             payload := shot^
 
             if source := credited(w, Credit{shot.seat, shot.generation}); source != nil {

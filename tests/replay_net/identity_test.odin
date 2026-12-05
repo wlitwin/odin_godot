@@ -2,7 +2,7 @@ package replay_net_test
 
 import "core:testing"
 import net "godot:replay/net"
-import tr "godot:replay/transport"
+import transport "godot:replay/transport"
 import r "godot:replay"
 
 Identity_Check :: struct {
@@ -40,14 +40,14 @@ new_validated_incarnation_reclaims_its_reserved_seat_and_fences_old_packets :: p
     // A different still-live connection returns with the same player token and
     // the coordinator-approved newer process identity.
     net.client_destroy(&f.clients[2])
-    old_wire := tr.memory_transport(&f.endpoints[3])
-    tr.close(&old_wire)
+    old_wire := transport.memory_transport(&f.endpoints[3])
+    transport.close(&old_wire)
     net.server_pump(&f.server, f.clock * 1000 / 60)
-    tr.memory_open(&f.network, &f.endpoints[3], 4)
+    transport.memory_open(&f.network, &f.endpoints[3], 4)
     net.client_init(
         &f.clients[2],
         model(),
-        tr.memory_transport(&f.endpoints[3]),
+        transport.memory_transport(&f.endpoints[3]),
         f.clients[0].token,
         cfg = f.server.cfg,
         incarnation = 6,
@@ -59,14 +59,14 @@ new_validated_incarnation_reclaims_its_reserved_seat_and_fences_old_packets :: p
 
     connection, live := net.server_seat_connection(&f.server, 0)
     testing.expect(t, live)
-    testing.expect_value(t, connection.peer, tr.Peer_Id(4))
+    testing.expect_value(t, connection.peer, transport.Peer_Id(4))
     testing.expect_value(t, connection.incarnation, u64(6))
     testing.expect(t, connection.generation > before.generation)
     frame, _ := r.current(&f.server.timeline)
     testing.expect_value(t, frame.state.players[0].bag, u32(5))
     testing.expect_value(t, frame.state.chest, u32(0))
     // The old identity cannot rejoin merely by replaying the player credential.
-    net.client_reconnect(&f.clients[0], tr.memory_transport(&f.endpoints[1]))
+    net.client_reconnect(&f.clients[0], transport.memory_transport(&f.endpoints[1]))
 
     for _ in 0 ..< 30 {
         fixture_step(&f)

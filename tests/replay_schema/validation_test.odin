@@ -2,7 +2,7 @@ package replay_schema_test
 
 import "core:testing"
 import "core:reflect"
-import sc "godot:replay/schema"
+import schema "godot:replay/schema"
 
 Small_Set :: enum u8 {
     Zero = 0,
@@ -29,9 +29,9 @@ Signed_Set :: enum i16 {
 }
 
 check_scalar :: proc(t: ^testing.T, $T: typeid, values: []u64, allowed: []bool) {
-    codec: sc.Schema
-    testing.expect_value(t, sc.init(&codec, T).error, sc.Error.None)
-    defer sc.destroy(&codec)
+    codec: schema.Schema
+    testing.expect_value(t, schema.init(&codec, T).error, schema.Error.None)
+    defer schema.destroy(&codec)
 
     for value, i in values {
         bytes: [8]u8
@@ -42,14 +42,14 @@ check_scalar :: proc(t: ^testing.T, $T: typeid, values: []u64, allowed: []bool) 
 
         decoded: T
         before := decoded
-        report := sc.decode(&codec, &decoded, bytes[:codec.wire_size])
+        report := schema.decode(&codec, &decoded, bytes[:codec.wire_size])
         testing.expect_value(t, report.error == .None, allowed[i])
 
         if !allowed[i] {
             testing.expect(t, reflect.equal(decoded, before))
         } else {
             encoded: [8]u8
-            testing.expect_value(t, sc.encode(&codec, decoded, encoded[:codec.wire_size]).error, sc.Error.None)
+            testing.expect_value(t, schema.encode(&codec, decoded, encoded[:codec.wire_size]).error, schema.Error.None)
             testing.expect_value(t, encoded, bytes)
         }
     }
@@ -78,9 +78,9 @@ compiled_checks_preserve_supported_boolean_and_ieee_boundaries :: proc(t: ^testi
     check_scalar(t, b8, []u64{0, 1, 2, 255}, []bool{true, true, false, false})
 
     for kind in ([3]typeid{b16, b32, b64}) {
-        codec: sc.Schema
-        testing.expect_value(t, sc.init(&codec, kind).error, sc.Error.Unsupported_Type)
-        sc.destroy(&codec)
+        codec: schema.Schema
+        testing.expect_value(t, schema.init(&codec, kind).error, schema.Error.Unsupported_Type)
+        schema.destroy(&codec)
     }
 
     check_scalar(
@@ -111,16 +111,16 @@ late_check_failure_preserves_destination_and_first_field_path :: proc(t: ^testin
         mode:        High_Range,
     }
 
-    codec: sc.Schema
-    testing.expect_value(t, sc.init(&codec, Value).error, sc.Error.None)
-    defer sc.destroy(&codec)
+    codec: schema.Schema
+    testing.expect_value(t, schema.init(&codec, Value).error, schema.Error.None)
+    defer schema.destroy(&codec)
     value := Value {
         mode = .Second,
     }
     value.coordinates[1023] = {3.5, -7}
     bytes := make([]u8, codec.wire_size)
     defer delete(bytes)
-    testing.expect_value(t, sc.encode(&codec, value, bytes).error, sc.Error.None)
+    testing.expect_value(t, schema.encode(&codec, value, bytes).error, schema.Error.None)
     bad := make([]u8, len(bytes))
     defer delete(bad)
     copy(bad, bytes)
@@ -133,11 +133,11 @@ late_check_failure_preserves_destination_and_first_field_path :: proc(t: ^testin
     }
 
     decoded := value
-    report := sc.decode(&codec, &decoded, bad)
-    testing.expect_value(t, report.error, sc.Error.Invalid_Value)
+    report := schema.decode(&codec, &decoded, bad)
+    testing.expect_value(t, report.error, schema.Error.Invalid_Value)
     testing.expect_value(t, report.path, "$.coordinates[1023][1]")
     testing.expect(t, reflect.equal(decoded, value))
     bad[0] = 2
-    report = sc.decode(&codec, &decoded, bad)
+    report = schema.decode(&codec, &decoded, bad)
     testing.expect_value(t, report.path, "$.flags[0]")
 }

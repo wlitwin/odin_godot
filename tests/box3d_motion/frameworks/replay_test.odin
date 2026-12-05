@@ -8,8 +8,8 @@ import b "godot:box3d"
 import ba "godot:box3d/authoring"
 import ar "godot:box3d/authoring/runtime"
 import r "godot:replay"
-import rp "godot:replay/physics"
-import rn "godot:replay/net"
+import physics "godot:replay/physics"
+import net "godot:replay/net"
 
 replay_step :: proc(value: ^State, input: Input, ctx: ^r.Step(u8)) {
     config := (cast(^b.Character_Config)ctx.user)^
@@ -19,7 +19,7 @@ replay_step :: proc(value: ^State, input: Input, ctx: ^r.Step(u8)) {
     }
 
     value.character.velocity = {1 + f32(input.turn), -0.25, 0.25}
-    result, error := rp.character_step(ctx.execution, config, value.character)
+    result, error := physics.character_step(ctx.execution, config, value.character)
 
     if error != .None {
         return
@@ -27,7 +27,7 @@ replay_step :: proc(value: ^State, input: Input, ctx: ^r.Step(u8)) {
 
     value.character = result.state
     hits: [b.MOTION_MAX_HITS]b.Motion_Hit
-    count, qe := rp.motion_ray(ctx.execution, {-5, 2, 0}, {10, 0, 0}, config.filter, hits[:])
+    count, qe := physics.motion_ray(ctx.execution, {-5, 2, 0}, {10, 0, 0}, config.filter, hits[:])
 
     if qe != .None {
         r.abort(ctx)
@@ -37,7 +37,7 @@ replay_step :: proc(value: ^State, input: Input, ctx: ^r.Step(u8)) {
     value.query_hash = query_hash(hits[:count])
     value.query_count = count
 
-    if rp.step(ctx.execution) != .None {
+    if physics.step(ctx.execution) != .None {
         return
     }
 
@@ -59,10 +59,10 @@ replay_save :: proc(
 }
 
 replay_dump :: proc(t: ^testing.T, checkpoint: ^r.Complete_Checkpoint(State, $E)) -> []u8 {
-    size, error := rp.dump(checkpoint, nil)
+    size, error := physics.dump(checkpoint, nil)
     testing.expect_value(t, error, r.Error.None)
     bytes := make([]u8, int(size))
-    _, error = rp.dump(checkpoint, bytes)
+    _, error = physics.dump(checkpoint, bytes)
     testing.expect_value(t, error, r.Error.None)
     return bytes
 }
@@ -89,7 +89,7 @@ replay_family :: proc(t: ^testing.T, kind: string) {
     }
 
     defer ba.destroy(&scene)
-    config, ce := rp.authoring_config(&scene)
+    config, ce := physics.authoring_config(&scene)
     testing.expect_value(t, ce, r.Error.None)
 
     if ce != .None {
@@ -105,7 +105,7 @@ replay_family :: proc(t: ^testing.T, kind: string) {
 
     defer ar.built_destroy(&built)
     movement := built.characters[0].config
-    initial, error := rp.authoring_checkpoint(&built, config, r.Frame(State){state = initial_state(&built)}, u8)
+    initial, error := physics.authoring_checkpoint(&built, config, r.Frame(State){state = initial_state(&built)}, u8)
     testing.expect_value(t, error, r.Error.None)
 
     if error != .None {
@@ -174,7 +174,7 @@ replay_family :: proc(t: ^testing.T, kind: string) {
     unchanged := replay_save(t, &timeline, 8)
     defer r.complete_checkpoint_destroy(&unchanged)
     replay_same(t, &revised, &unchanged)
-    _, stale := rp.character_step(r.Execution{}, movement, revised.frame.state.character)
+    _, stale := physics.character_step(r.Execution{}, movement, revised.frame.state.character)
     testing.expect_value(t, stale, r.Error.Stale_Execution)
 }
 
@@ -197,7 +197,7 @@ net_step :: proc(value: ^State, inputs: [1]Input, _, _: r.Seats, ctx: ^r.Step(u8
 
 net_action :: proc(value: ^State, _: r.Seat, action: Action, ctx: ^r.Step(u8)) -> bool {
     if action.replace {
-        if rp.motion_joint_destroy(ctx.execution, value.joint) != .None {
+        if physics.motion_joint_destroy(ctx.execution, value.joint) != .None {
             return false
         }
 
@@ -211,7 +211,7 @@ net_action :: proc(value: ^State, _: r.Seat, action: Action, ctx: ^r.Step(u8)) -
         definition.body_a = value.anchor
         definition.body_b = value.actor_body
         definition.local_frame_a.position = {-3, 2.5, 0}
-        replacement, error := rp.motion_joint_create(ctx.execution, definition)
+        replacement, error := physics.motion_joint_create(ctx.execution, definition)
 
         if error != .None {
             return false
@@ -241,7 +241,7 @@ replay_actual_action_savepoint_restores_joint_replacement_and_character :: proc(
     }
 
     defer ba.destroy(&scene)
-    config, ce := rp.authoring_config(&scene)
+    config, ce := physics.authoring_config(&scene)
     testing.expect_value(t, ce, r.Error.None)
 
     if ce != .None {
@@ -257,11 +257,11 @@ replay_actual_action_savepoint_restores_joint_replacement_and_character :: proc(
 
     defer ar.built_destroy(&built)
     movement := built.characters[0].config
-    initial, error := rp.authoring_checkpoint(
+    initial, error := physics.authoring_checkpoint(
         &built,
         config,
         r.Frame(State){state = initial_state(&built)},
-        rn.Net_Event(u8),
+        net.Net_Event(u8),
     )
     testing.expect_value(t, error, r.Error.None)
 
@@ -270,7 +270,7 @@ replay_actual_action_savepoint_restores_joint_replacement_and_character :: proc(
     }
 
     defer r.complete_checkpoint_destroy(&initial)
-    model := rn.Model(State, Input, Action, u8, 1) {
+    model := net.Model(State, Input, Action, u8, 1) {
         complete_state = true,
         step = net_step,
         action = net_action,
@@ -279,18 +279,18 @@ replay_actual_action_savepoint_restores_joint_replacement_and_character :: proc(
             return true
         },
     }
-    callback := rn.model_callback(State, Input, Action, u8, 1)
-    baseline: r.Timeline(State, rn.Batch(Input, Action, 1), rn.Net_Event(u8))
+    callback := net.model_callback(State, Input, Action, u8, 1)
+    baseline: r.Timeline(State, net.Batch(Input, Action, 1), net.Net_Event(u8))
     testing.expect_value(t, r.init_complete(&baseline, &initial, callback, {128, 78}, user = &model), r.Error.None)
-    testing.expect_value(t, r.advance(&baseline, rn.Batch(Input, Action, 1){}).error, r.Error.None)
+    testing.expect_value(t, r.advance(&baseline, net.Batch(Input, Action, 1){}).error, r.Error.None)
     expected, ee := r.capture_complete(&baseline, 1)
     testing.expect_value(t, ee, r.Error.None)
     defer r.complete_checkpoint_destroy(&expected)
     r.destroy(&baseline)
-    candidate: r.Timeline(State, rn.Batch(Input, Action, 1), rn.Net_Event(u8))
+    candidate: r.Timeline(State, net.Batch(Input, Action, 1), net.Net_Event(u8))
     testing.expect_value(t, r.init_complete(&candidate, &initial, callback, {128, 78}, user = &model), r.Error.None)
     defer r.destroy(&candidate)
-    batch := rn.Batch(Input, Action, 1) {
+    batch := net.Batch(Input, Action, 1) {
         has_action = {true},
         actions    = {{replace = true}},
         sequences  = {1},
@@ -326,7 +326,7 @@ replay_ignored_invalid_character_result_cannot_commit :: proc(t: ^testing.T) {
     }
 
     defer ba.destroy(&scene)
-    config, ce := rp.authoring_config(&scene)
+    config, ce := physics.authoring_config(&scene)
     testing.expect_value(t, ce, r.Error.None)
 
     if ce != .None {
@@ -342,7 +342,7 @@ replay_ignored_invalid_character_result_cannot_commit :: proc(t: ^testing.T) {
 
     defer ar.built_destroy(&built)
     movement := built.characters[0].config
-    initial, error := rp.authoring_checkpoint(&built, config, r.Frame(State){state = initial_state(&built)}, u8)
+    initial, error := physics.authoring_checkpoint(&built, config, r.Frame(State){state = initial_state(&built)}, u8)
     testing.expect_value(t, error, r.Error.None)
 
     if error != .None {

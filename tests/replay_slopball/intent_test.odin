@@ -1,9 +1,9 @@
 package replay_slopball_test
 import "core:testing"
 import r "godot:replay"
-import sc "godot:replay/schema"
+import schema "godot:replay/schema"
 import "core:reflect"
-import own "godot:replay/owned"
+import owned "godot:replay/owned"
 import game "../../examples/replay_slopball/shared/pitch"
 
 intent_setup :: proc() -> game.World {
@@ -17,7 +17,7 @@ intent_setup :: proc() -> game.World {
     game.step(&w, {}, {0, 1}, {}, &ctx)
     pose := w.players[1].body.value
     pose.position = {330, 180}
-    assert(own.cut(&w.players[1].body, game.owner_id(1), pose, 99, game.rules()) == .None)
+    assert(owned.cut(&w.players[1].body, game.owner_id(1), pose, 99, game.rules()) == .None)
     ctx = {
         epoch  = 1,
         tick   = 100,
@@ -46,7 +46,7 @@ requested_movement_without_accepted_displacement_cannot_claim :: proc(t: ^testin
     pose := w.players[1].body.value
     c := game.Control {
         intent = {1, 0},
-        player = {own.scope(w.players[1].body), 1, 1, pose},
+        player = {owned.scope(w.players[1].body), 1, 1, pose},
     }
     intent_step(&w, 101, c)
     testing.expect_value(t, w.ball.pending.revision, u64(0))
@@ -58,7 +58,7 @@ accepted_displacement_claims_without_a_requested_input_bit :: proc(t: ^testing.T
     w := intent_setup()
     pose := w.players[1].body.value
     pose.position[0] += 1
-    intent_step(&w, 101, {player = {own.scope(w.players[1].body), 1, 1, pose}})
+    intent_step(&w, 101, {player = {owned.scope(w.players[1].body), 1, 1, pose}})
     testing.expect_value(t, w.ball.pending.owner, game.owner_id(1))
     testing.expect(t, w.ball.pending.revision > 0)
 }
@@ -71,7 +71,7 @@ cooldown_keeps_the_previous_arbitration_position_until_sampling_resumes :: proc(
 
     for i in 1 ..= 3 {
         pose.position[0] += 0.25
-        intent_step(&w, u64(100 + i), {player = {own.scope(w.players[1].body), u64(i), u64(i), pose}})
+        intent_step(&w, u64(100 + i), {player = {owned.scope(w.players[1].body), u64(i), u64(i), pose}})
         testing.expect_value(t, w.ball.pending.revision, u64(0))
     }
 
@@ -84,12 +84,12 @@ duplicate_and_conflicting_samples_do_not_sustain_a_moving_ball_challenge :: proc
     w := intent_setup()
     ball := w.ball.value
     ball.linear[0] = 100
-    testing.expect_value(t, own.cut(&w.ball, game.owner_id(0), ball, 100, game.rules()), own.Error.None)
+    testing.expect_value(t, owned.cut(&w.ball, game.owner_id(0), ball, 100, game.rules()), owned.Error.None)
     pose := w.players[1].body.value
     pose.position[0] += 1
     c := game.Control {
         intent = {1, 0},
-        player = {own.scope(w.players[1].body), 1, 1, pose},
+        player = {owned.scope(w.players[1].body), 1, 1, pose},
     }
     intent_step(&w, 101, c)
     testing.expect_value(t, w.challenger, game.owner_id(1))
@@ -112,7 +112,7 @@ non_ground_displacement_or_reported_velocity_does_not_count_as_stride :: proc(t:
     w := intent_setup()
     pose := w.players[1].body.value
     pose.linear[0] = 100
-    intent_step(&w, 101, {intent = {1, 0}, player = {own.scope(w.players[1].body), 1, 1, pose}})
+    intent_step(&w, 101, {intent = {1, 0}, player = {owned.scope(w.players[1].body), 1, 1, pose}})
     testing.expect_value(t, w.ball.pending.revision, u64(0))
 }
 
@@ -126,13 +126,13 @@ scope_changes_and_rejoin_do_not_create_phantom_stride :: proc(t: ^testing.T) {
         if mode == 0 {
             testing.expect_value(
                 t,
-                own.cut(&w.players[1].body, game.owner_id(1), pose, 101, game.rules()),
-                own.Error.None,
+                owned.cut(&w.players[1].body, game.owner_id(1), pose, 101, game.rules()),
+                owned.Error.None,
             )
             intent_step(&w, 102, {intent = {1, 0}})
         } else {
             w.grant_after = 103
-            intent_step(&w, 101, {player = {own.scope(w.players[1].body), 1, 1, pose}})
+            intent_step(&w, 101, {player = {owned.scope(w.players[1].body), 1, 1, pose}})
 
             if mode == 1 {
                 intent_step(&w, 103, epoch = 2)
@@ -158,16 +158,16 @@ canonical_world_roundtrip_preserves_the_pending_stride_baseline :: proc(t: ^test
     w.grant_after = 103
     pose := w.players[1].body.value
     pose.position[0] += 1
-    intent_step(&w, 101, {player = {own.scope(w.players[1].body), 1, 1, pose}})
+    intent_step(&w, 101, {player = {owned.scope(w.players[1].body), 1, 1, pose}})
     testing.expect(t, w.players[1].stride_position != game.stride_position(w.players[1].body.value))
-    schema: sc.Schema
-    testing.expect_value(t, sc.init(&schema, game.World).error, sc.Error.None)
-    defer sc.destroy(&schema)
-    bytes := make([]u8, schema.wire_size)
+    codec: schema.Schema
+    testing.expect_value(t, schema.init(&codec, game.World).error, schema.Error.None)
+    defer schema.destroy(&codec)
+    bytes := make([]u8, codec.wire_size)
     defer delete(bytes)
-    testing.expect_value(t, sc.encode(&schema, w, bytes).error, sc.Error.None)
+    testing.expect_value(t, schema.encode(&codec, w, bytes).error, schema.Error.None)
     restored: game.World
-    testing.expect_value(t, sc.decode(&schema, &restored, bytes).error, sc.Error.None)
+    testing.expect_value(t, schema.decode(&codec, &restored, bytes).error, schema.Error.None)
     testing.expect(t, reflect.equal(w, restored))
     intent_step(&w, 103)
     intent_step(&restored, 103)
@@ -181,6 +181,6 @@ diagonal_stride_uses_the_original_sum_of_absolute_axis_distances :: proc(t: ^tes
     pose := w.players[1].body.value
     pose.position[0] += 0.4
     pose.position[1] += 0.4
-    intent_step(&w, 101, {player = {own.scope(w.players[1].body), 1, 1, pose}})
+    intent_step(&w, 101, {player = {owned.scope(w.players[1].body), 1, 1, pose}})
     testing.expect_value(t, w.ball.pending.owner, game.owner_id(1))
 }

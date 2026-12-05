@@ -5,13 +5,13 @@ import net "godot:replay/net"
 // Protocol-7 Observation kind; the production packet enum is private.
 OBSERVATION_KIND :: u16(14)
 OBSERVATION_COMPACT_KIND :: u16(26)
-import tr "godot:replay/transport"
-import sc "godot:replay/schema"
+import transport "godot:replay/transport"
+import schema "godot:replay/schema"
 import rgd "godot:replay/godot"
 import game "../shared/owner_cave"
 
 Context_Gate :: struct {
-    base:            tr.Transport,
+    base:            transport.Transport,
     active, blocked: bool,
     dropped:         u64,
 }
@@ -26,9 +26,14 @@ context_gate_open :: proc(self: ^ReplayCave) {
     gate.active = true
     self.session.client.wire = {
         user = gate,
-        send = proc(user: rawptr, to: tr.Peer_Id, channel: tr.Channel, bytes: []u8) -> tr.Send_Result {
+        send = proc(
+            user: rawptr,
+            to: transport.Peer_Id,
+            channel: transport.Channel,
+            bytes: []u8,
+        ) -> transport.Send_Result {
             g := cast(^Context_Gate)user
-            meta, _, report := sc.inspect(bytes)
+            meta, _, report := schema.inspect(bytes)
 
             if g.blocked &&
                report.error == .None &&
@@ -37,22 +42,22 @@ context_gate_open :: proc(self: ^ReplayCave) {
                 return .Sent
             }
 
-            return tr.send(&g.base, to, channel, bytes)
+            return transport.send(&g.base, to, channel, bytes)
         },
-        receive = proc(user: rawptr, dst: []u8) -> tr.Received {
-            return tr.receive(&(cast(^Context_Gate)user).base, dst)
+        receive = proc(user: rawptr, dst: []u8) -> transport.Received {
+            return transport.receive(&(cast(^Context_Gate)user).base, dst)
         },
         poll = proc(user: rawptr) {
-            tr.poll(&(cast(^Context_Gate)user).base)
+            transport.poll(&(cast(^Context_Gate)user).base)
         },
-        status = proc(user: rawptr) -> tr.Status {
-            return tr.status(&(cast(^Context_Gate)user).base)
+        status = proc(user: rawptr) -> transport.Status {
+            return transport.status(&(cast(^Context_Gate)user).base)
         },
-        connected = proc(user: rawptr, peer: tr.Peer_Id) -> bool {
-            return tr.peer_connected(&(cast(^Context_Gate)user).base, peer)
+        connected = proc(user: rawptr, peer: transport.Peer_Id) -> bool {
+            return transport.peer_connected(&(cast(^Context_Gate)user).base, peer)
         },
-        generation = proc(user: rawptr, peer: tr.Peer_Id) -> u64 {
-            return tr.peer_generation(&(cast(^Context_Gate)user).base, peer)
+        generation = proc(user: rawptr, peer: transport.Peer_Id) -> u64 {
+            return transport.peer_generation(&(cast(^Context_Gate)user).base, peer)
         },
     }
 }

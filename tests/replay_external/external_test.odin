@@ -4,7 +4,7 @@ import "core:testing"
 import "core:mem"
 import r "godot:replay"
 import net "godot:replay/net"
-import diag "godot:replay/diagnostic"
+import diagnostic "godot:replay/diagnostic"
 import f "fixture"
 
 ok :: proc(t: ^testing.T, error: r.Error) {
@@ -205,9 +205,9 @@ deterministic_limits_and_incomplete_recording :: proc(t: ^testing.T) {
     ok(t, r.audit(&timeline, 1).error) // offline audit has its own history bound
     _, after := state(t, &timeline)
     testing.expect_value(t, after, i64(2))
-    recording: diag.Recording(f.Game, f.Input, i64)
-    result := diag.recording_capture(&recording, &timeline, {content = 1, build = 1, tick_hz = 60})
-    testing.expect_value(t, result.error, diag.Recording_Error.Context)
+    recording: diagnostic.Recording(f.Game, f.Input, i64)
+    result := diagnostic.recording_capture(&recording, &timeline, {content = 1, build = 1, tick_hz = 60})
+    testing.expect_value(t, result.error, diagnostic.Recording_Error.Context)
     tiny, tiny_owner := f.checkpoint(i64, &stats)
     tiny._external.limits.max_bytes = 1
     defer f.owner_destroy(&tiny_owner)

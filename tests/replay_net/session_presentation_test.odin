@@ -5,22 +5,22 @@ import "core:testing"
 import r "godot:replay"
 import net "godot:replay/net"
 import rgd "godot:replay/godot"
-import tr "godot:replay/transport"
+import transport "godot:replay/transport"
 import view "godot:replay/view"
-import sc "godot:replay/schema"
+import schema "godot:replay/schema"
 
 Presentation_Session :: rgd.Session(World, Control, Action, Event, 2)
 
 Presentation_Fixture :: struct {
-    network:   tr.Memory,
-    endpoints: [4]tr.Memory_Endpoint,
+    network:   transport.Memory,
+    endpoints: [4]transport.Memory_Endpoint,
     sessions:  [4]Presentation_Session,
     clock:     u64,
 }
 
 presentation_fixture_init :: proc(f: ^Presentation_Fixture) {
     assert(
-        tr.memory_init(
+        transport.memory_init(
             &f.network,
             seed = 123,
             cfg = {4, 512, 8192, 65536},
@@ -31,7 +31,7 @@ presentation_fixture_init :: proc(f: ^Presentation_Fixture) {
     cfg.content, cfg.epoch = 0x54455354, 7
 
     for &endpoint, i in f.endpoints {
-        assert(tr.memory_open(&f.network, &endpoint, tr.Peer_Id(i + 1)))
+        assert(transport.memory_open(&f.network, &endpoint, transport.Peer_Id(i + 1)))
     }
 
     // Real network runtimes live in the Session shells. Only transport setup
@@ -46,7 +46,7 @@ presentation_fixture_init :: proc(f: ^Presentation_Fixture) {
                     &s.server,
                     r.Frame(World){state = {chest = 5}},
                     model(),
-                    tr.memory_transport(&f.endpoints[i]),
+                    transport.memory_transport(&f.endpoints[i]),
                     cfg,
                 ) ==
                 .None,
@@ -60,7 +60,7 @@ presentation_fixture_init :: proc(f: ^Presentation_Fixture) {
                 net.client_init(
                     &s.client,
                     model(),
-                    tr.memory_transport(&f.endpoints[i]),
+                    transport.memory_transport(&f.endpoints[i]),
                     net.Token{0 = u8(i)},
                     spectator = i == 3,
                     cfg = hint,
@@ -78,15 +78,15 @@ presentation_fixture_destroy :: proc(f: ^Presentation_Fixture) {
     }
 
     for &endpoint in f.endpoints {
-        wire := tr.memory_transport(&endpoint)
-        tr.close(&wire)
+        wire := transport.memory_transport(&endpoint)
+        transport.close(&wire)
     }
 
-    tr.memory_destroy(&f.network)
+    transport.memory_destroy(&f.network)
 }
 
 presentation_fixture_step :: proc(f: ^Presentation_Fixture, moving: bool = true) {
-    assert(tr.memory_advance(&f.network, f.clock))
+    assert(transport.memory_advance(&f.network, f.clock))
     now := f.clock * 1000 / 60
     assert(net.server_pump(&f.sessions[0].server, now) == .None)
 
@@ -193,18 +193,23 @@ session_context_and_corrections_follow_admission_and_resets :: proc(t: ^testing.
     bytes: [8192]u8
     testing.expect(
         t,
-        sc.pack(&c.codecs.welcome, packet, {kind = 2, epoch = 7, content = c.cfg.content, tick = packet.frame.tick}, bytes[:]).error ==
+        schema.pack(&c.codecs.welcome, packet, {kind = 2, epoch = 7, content = c.cfg.content, tick = packet.frame.tick}, bytes[:]).error ==
         .None,
     )
     testing.expect(
         t,
-        tr.send(&f.sessions[0].server.wire, 2, .Reliable, bytes[:sc.HEADER_BYTES + c.codecs.welcome.wire_size]) ==
+        transport.send(
+            &f.sessions[0].server.wire,
+            2,
+            .Reliable,
+            bytes[:schema.HEADER_BYTES + c.codecs.welcome.wire_size],
+        ) ==
         .Sent,
     )
 
     for _ in 0 ..< 8 {
         f.clock += 1
-        assert(tr.memory_advance(&f.network, f.clock))
+        assert(transport.memory_advance(&f.network, f.clock))
         c.hello_sent, c.last_hello = true, f.clock * 1000 / 60
         assert(net.client_pump(c, c.last_hello) == .None)
     }
@@ -229,14 +234,17 @@ session_context_and_corrections_follow_admission_and_resets :: proc(t: ^testing.
             &f.sessions[0].server,
             &checkpoint,
             model(),
-            tr.memory_transport(&f.endpoints[0]),
+            transport.memory_transport(&f.endpoints[0]),
             {epoch = 8},
         ) ==
         .None,
     )
 
     for &peer, i in f.sessions[1:] {
-        testing.expect(t, net.client_authority(&peer.client, 8, tr.memory_transport(&f.endpoints[i + 1])) == .None)
+        testing.expect(
+            t,
+            net.client_authority(&peer.client, 8, transport.memory_transport(&f.endpoints[i + 1])) == .None,
+        )
     }
 
     recovering, recovering_ok := rgd.session_presentation(s)
@@ -389,13 +397,13 @@ contact_model_reads_require_no_event_adapter :: proc(t: ^testing.T) {
     session := new(rgd.Session(World, Control, Action, Strike, 2))
     defer free(session)
     s := &session.server
-    memory: tr.Memory
-    testing.expect(t, tr.memory_init(&memory, seed = 4))
-    defer tr.memory_destroy(&memory)
-    endpoint: tr.Memory_Endpoint
-    testing.expect(t, tr.memory_open(&memory, &endpoint, 1))
-    wire := tr.memory_transport(&endpoint)
-    defer tr.close(&wire)
+    memory: transport.Memory
+    testing.expect(t, transport.memory_init(&memory, seed = 4))
+    defer transport.memory_destroy(&memory)
+    endpoint: transport.Memory_Endpoint
+    testing.expect(t, transport.memory_open(&memory, &endpoint, 1))
+    wire := transport.memory_transport(&endpoint)
+    defer transport.close(&wire)
     model := net.Model(World, Control, Action, Strike, 2) {
         control_valid = control_valid,
         hold = hold,

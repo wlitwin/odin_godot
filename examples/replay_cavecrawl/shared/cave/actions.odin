@@ -2,9 +2,9 @@ package cave
 
 import "core:math"
 import r "godot:replay"
-import v "godot:replay/view"
-import p "godot:replay/play"
-import lb "godot:replay/lobby"
+import view "godot:replay/view"
+import play "godot:replay/play"
+import lobby "godot:replay/lobby"
 
 action :: proc(w: ^World, seat: r.Seat, action: Action, ctx: ^r.Step(Event)) -> bool {
     return act_at(w, seat, action, w.players[seat].position, ctx)
@@ -18,7 +18,7 @@ act_at :: proc(w: ^World, seat: r.Seat, action: Action, origin: [2]f32, ctx: ^r.
             return false
         }
 
-        result := lb.apply(&w.lobby, seat, action.lobby, can_restart = w.won)
+        result := lobby.apply(&w.lobby, seat, action.lobby, can_restart = w.won)
 
         if result == .Started {
             enter_floor(w, .Initial)
@@ -45,18 +45,18 @@ act_at :: proc(w: ^World, seat: r.Seat, action: Action, origin: [2]f32, ctx: ^r.
     }
 
     def := world_floor(w)
-    contact: v.Contact(2)
+    contact: view.Contact(2)
     kind := Event_Kind.None
     amount := i32(0)
 
     #partial switch action.verb {
     case .Take:
-        if action.index >= 8 || !p.in_reach(origin, def.chest, REACH) {
+        if action.index >= 8 || !play.in_reach(origin, def.chest, REACH) {
             return false
         }
 
         stack := &w.chest[action.index]
-        amount = i32(p.inventory_transfer(stack, player.bag[:], 99, stack_limit(stack.item)))
+        amount = i32(play.inventory_transfer(stack, player.bag[:], 99, stack_limit(stack.item)))
 
         if amount == 0 {
             return false
@@ -64,7 +64,7 @@ act_at :: proc(w: ^World, seat: r.Seat, action: Action, origin: [2]f32, ctx: ^r.
 
         kind = .Loot
     case .Door:
-        if !p.in_reach(origin, def.door, REACH) {
+        if !play.in_reach(origin, def.door, REACH) {
             return false
         }
 
@@ -90,11 +90,11 @@ act_at :: proc(w: ^World, seat: r.Seat, action: Action, origin: [2]f32, ctx: ^r.
     case .Grab:
         pickup, exists := r.pool_get(&w.pickups, r.Handle(Pickup){u32(action.index), action.generation})
 
-        if !exists || !p.in_reach(origin, pickup.position, REACH) {
+        if !exists || !play.in_reach(origin, pickup.position, REACH) {
             return false
         }
 
-        amount = i32(p.inventory_transfer(&pickup.stack, player.bag[:], max(u16), stack_limit(pickup.stack.item)))
+        amount = i32(play.inventory_transfer(&pickup.stack, player.bag[:], max(u16), stack_limit(pickup.stack.item)))
 
         if amount == 0 {
             return false
@@ -125,7 +125,7 @@ act_at :: proc(w: ^World, seat: r.Seat, action: Action, origin: [2]f32, ctx: ^r.
         contact = {
             kind    = .Motion,
             group   = contact_group(w),
-            subject = v.contact_point(body(.Rock, int(rock.index), u64(rock.generation)), origin),
+            subject = view.contact_point(body(.Rock, int(rock.index), u64(rock.generation)), origin),
         }
         kind = .Thrown
     case .Heal:
@@ -143,14 +143,14 @@ act_at :: proc(w: ^World, seat: r.Seat, action: Action, origin: [2]f32, ctx: ^r.
 
         friend := &w.players[action.index]
 
-        if !friend.connected || friend.hp != 0 || !p.in_reach(origin, friend.position, REACH) {
+        if !friend.connected || friend.hp != 0 || !play.in_reach(origin, friend.position, REACH) {
             return false
         }
 
         friend.hp, friend.respawn_at = 30, 0
         kind, amount = .Revived, 30
     case .Carry:
-        if w.relic.carrier != r.NO_SEAT || !p.in_reach(origin, w.relic.position, REACH) {
+        if w.relic.carrier != r.NO_SEAT || !play.in_reach(origin, w.relic.position, REACH) {
             return false
         }
 
@@ -189,7 +189,7 @@ act_at :: proc(w: ^World, seat: r.Seat, action: Action, origin: [2]f32, ctx: ^r.
     return true
 }
 
-spawn_pickup :: proc(w: ^World, position: [2]f32, stack: p.Stack) -> bool {
+spawn_pickup :: proc(w: ^World, position: [2]f32, stack: play.Stack) -> bool {
     if stack.item == 0 || stack.count == 0 {
         return true
     }
@@ -210,12 +210,12 @@ spill :: proc(w: ^World, player: ^Player) {
     }
 }
 
-world_items :: proc(w: ^World, item: p.Item_Id) -> u32 {
-    count := p.inventory_count(w.chest[:], item)
+world_items :: proc(w: ^World, item: play.Item_Id) -> u32 {
+    count := play.inventory_count(w.chest[:], item)
 
     for player in w.players {
         bag := player.bag
-        count += p.inventory_count(bag[:], item)
+        count += play.inventory_count(bag[:], item)
     }
 
     cursor: r.Pool_Cursor

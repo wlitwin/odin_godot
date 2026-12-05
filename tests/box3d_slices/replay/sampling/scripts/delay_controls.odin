@@ -6,17 +6,17 @@ import b "godot:box3d"
 import bg "godot:box3d/godot"
 import meter "godot:box3d/godot/meter"
 import r "godot:replay"
-import ph "godot:replay/physics"
-import rg "godot:replay/godot"
+import physics "godot:replay/physics"
+import rgd "godot:replay/godot"
 import net "godot:replay/net"
-import tr "godot:replay/transport"
-import rec "godot:replay/recovery"
-import auth "godot:replay/authority"
+import transport "godot:replay/transport"
+import recovery "godot:replay/recovery"
+import authority "godot:replay/authority"
 
 // Nil-owner value-only Session exercises the existing legacy branch. Delay is
 // constructed/freed through its public API; only session_frame advances time.
 delay_legacy_open :: proc(self: ^SamplingProbe) {
-    self.legacy = new(rg.Session(u32, u8, u8, u8, 1))
+    self.legacy = new(rgd.Session(u32, u8, u8, u8, 1))
     model := net.Model(u32, u8, u8, u8, 1) {
         step = proc(state: ^u32, input: [1]u8, joins, leaves: r.Seats, ctx: ^r.Step(u8)) {
             state^ += 1
@@ -32,13 +32,14 @@ delay_legacy_open :: proc(self: ^SamplingProbe) {
         },
     }
 
-    if rg.session_open(self.legacy, r.Frame(u32){}, model) != .None || !tr.delay_init(&self.legacy.delay, {}, 10) {
+    if rgd.session_open(self.legacy, r.Frame(u32){}, model) != .None ||
+       !transport.delay_init(&self.legacy.delay, {}, 10) {
         finish(self, false)
     }
 }
 
 delay_legacy_frame :: proc(self: ^SamplingProbe) {
-    if rg.session_frame(self.legacy, 0, u8(0)) != .None {
+    if rgd.session_frame(self.legacy, 0, u8(0)) != .None {
         finish(self, false)
         return
     }
@@ -60,11 +61,11 @@ delay_legacy_close :: proc(self: ^SamplingProbe) -> bool {
     }
 
     if self.legacy.delay.packets != nil {
-        wire := tr.delay_transport(&self.legacy.delay)
-        tr.close(&wire)
+        wire := transport.delay_transport(&self.legacy.delay)
+        transport.close(&wire)
     }
 
-    if rg.session_close(self.legacy) != .None {
+    if rgd.session_close(self.legacy) != .None {
         return false
     }
 
@@ -107,7 +108,7 @@ delay_owned_frame :: proc(self: ^SamplingProbe) {
     if self.stage == 1 {
         // Holding the public old lane owner keeps the retired connection data alive
         // while ordinary authenticated redirect publishes a fresh owned generation.
-        self.held_wire = rec.link_game_owner(rg.session_link(s))
+        self.held_wire = recovery.link_game_owner(rgd.session_link(s))
 
         if r.owner_retain(self.held_wire.owner) != .None {
             finish(self, false)
@@ -115,35 +116,36 @@ delay_owned_frame :: proc(self: ^SamplingProbe) {
         }
 
         a := self.client
-        clock := auth.Clock_Source {
+        clock := authority.Clock_Source {
             read = proc(_: rawptr) -> (u64, bool) {
                 return u64(gd.time_get_ticks_msec(gd.singleton_time())), true
             },
         }
 
-        if auth.lease_init(&a.lease, {member = 202, incarnation = 1}, 1, s.client.cfg.content, clock, false) != .None {
+        if authority.lease_init(&a.lease, {member = 202, incarnation = 1}, 1, s.client.cfg.content, clock, false) !=
+           .None {
             finish(self, false)
             return
         }
 
-        request, error := auth.lease_request(&a.lease)
+        request, error := authority.lease_request(&a.lease)
 
         if error != .None {
             finish(self, false)
             return
         }
 
-        endpoint, valid := auth.endpoint("127.0.0.1", 49818)
+        endpoint, valid := authority.endpoint("127.0.0.1", 49818)
 
         if !valid {
             finish(self, false)
             return
         }
 
-        policy := auth.DEFAULT_POLICY
+        policy := authority.DEFAULT_POLICY
         policy.lease_ms = 30000
 
-        if auth.lease_accept(
+        if authority.lease_accept(
                &a.lease,
                request,
                {
@@ -171,7 +173,7 @@ delay_owned_frame :: proc(self: ^SamplingProbe) {
         }
 
         owner_error: r.Error
-        a.lease_owner, owner_error = ph.owner_context_create(
+        a.lease_owner, owner_error = physics.owner_context_create(
             block,
             user_data = &a.lease,
             require_live_instance = false,
@@ -182,7 +184,7 @@ delay_owned_frame :: proc(self: ^SamplingProbe) {
             return
         }
 
-        if rg.session_redirect(s, &a.lease, permit_context = {a.lease_owner.owner, &a.lease}) != .None ||
+        if rgd.session_redirect(s, &a.lease, permit_context = {a.lease_owner.owner, &a.lease}) != .None ||
            s.retired_connection == nil {
             finish(self, false)
             return

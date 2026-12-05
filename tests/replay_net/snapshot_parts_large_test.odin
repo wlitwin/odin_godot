@@ -2,9 +2,9 @@ package replay_net_test
 import "core:testing"
 import r "godot:replay"
 import net "godot:replay/net"
-import tr "godot:replay/transport"
-import sc "godot:replay/schema"
-import v "godot:replay/view"
+import transport "godot:replay/transport"
+import schema "godot:replay/schema"
+import view "godot:replay/view"
 
 Large_Parts_World :: struct {
     tick: u64,
@@ -22,18 +22,18 @@ maximum_sized_world_recovers_two_erased_data_shards_per_group :: proc(t: ^testin
 }
 
 large_parts_check :: proc(t: ^testing.T, erase: bool) {
-    memory: tr.Memory
-    assert(tr.memory_init(&memory, 73, {2, 512, 65536, 32768}))
-    defer tr.memory_destroy(&memory)
-    ends: [2]tr.Memory_Endpoint
+    memory: transport.Memory
+    assert(transport.memory_init(&memory, 73, {2, 512, 65536, 32768}))
+    defer transport.memory_destroy(&memory)
+    ends: [2]transport.Memory_Endpoint
 
     for &e, i in ends {
-        assert(tr.memory_open(&memory, &e, tr.Peer_Id(i + 1)))
+        assert(transport.memory_open(&memory, &e, transport.Peer_Id(i + 1)))
     }
 
     defer for &e in ends {
-        wire := tr.memory_transport(&e)
-        tr.close(&wire)
+        wire := transport.memory_transport(&e)
+        transport.close(&wire)
     }
 
     model := net.Model(Large_Parts_World, Control, Action, Event, 2) {
@@ -63,20 +63,20 @@ large_parts_check :: proc(t: ^testing.T, erase: bool) {
             &server,
             r.Frame(Large_Parts_World){},
             model,
-            tr.memory_transport(&ends[0]),
+            transport.memory_transport(&ends[0]),
             cfg,
             host_seat = 0,
         ) ==
         .None,
     )
     defer net.server_destroy(&server)
-    assert(net.client_init(&client, model, tr.memory_transport(&ends[1]), net.Token{0 = 2}, cfg = cfg) == .None)
+    assert(net.client_init(&client, model, transport.memory_transport(&ends[1]), net.Token{0 = 2}, cfg = cfg) == .None)
     defer net.client_destroy(&client)
     client.lz4_snapshots_enabled = false
     max_index: u16
 
     for tick in u64(0) ..< 40 {
-        assert(tr.memory_advance(&memory, tick))
+        assert(transport.memory_advance(&memory, tick))
         assert(net.server_pump(&server, tick * 1000 / 60) == .None)
         assert(net.client_pump(&client, tick * 1000 / 60) == .None)
         assert(net.server_step(&server) == .None)
@@ -84,15 +84,15 @@ large_parts_check :: proc(t: ^testing.T, erase: bool) {
         for p, i in memory.packets {
             if p.active && p.from == 1 {
                 bytes := memory.bytes[i * memory.config.packet_bytes:i * memory.config.packet_bytes + p.count]
-                meta, _, report := sc.inspect(bytes)
+                meta, _, report := schema.inspect(bytes)
 
                 if report.error == .None && meta.kind == 17 {
                     max_index = max(
                         max_index,
-                        u16(bytes[sc.HEADER_BYTES + 36]) | u16(bytes[sc.HEADER_BYTES + 37]) << 8,
+                        u16(bytes[schema.HEADER_BYTES + 36]) | u16(bytes[schema.HEADER_BYTES + 37]) << 8,
                     )
                     testing.expect(t, p.count <= 512 && p.channel == .Unreliable)
-                    index := int(bytes[sc.HEADER_BYTES + 36]) | int(bytes[sc.HEADER_BYTES + 37]) << 8
+                    index := int(bytes[schema.HEADER_BYTES + 36]) | int(bytes[schema.HEADER_BYTES + 37]) << 8
 
                     if erase && index % 8 < 2 {
                         memory.packets[i].active = false
@@ -106,9 +106,9 @@ large_parts_check :: proc(t: ^testing.T, erase: bool) {
             assert(err == .None || err == .Capacity)
         }
 
-        changes: [512]v.Change(net.Net_Event(Event))
+        changes: [512]view.Change(net.Net_Event(Event))
 
-        for v.drain(&client.journal, changes[:]) > 0 {}
+        for view.drain(&client.journal, changes[:]) > 0 {}
     }
 
     testing.expect(t, max_index >= 128)

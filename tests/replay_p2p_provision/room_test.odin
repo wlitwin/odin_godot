@@ -1,45 +1,45 @@
 package p2p_provision_test
 
 import "core:testing"
-import auth "godot:replay/authority"
-import adm "godot:replay/p2p/admission"
-import pp "godot:replay/p2p/provision"
-import p "godot:replay/provision"
-import sc "godot:replay/schema"
-import tr "godot:replay/transport"
+import authority "godot:replay/authority"
+import admission "godot:replay/p2p/admission"
+import p2p_provision "godot:replay/p2p/provision"
+import provision "godot:replay/provision"
+import schema "godot:replay/schema"
+import transport "godot:replay/transport"
 
-ADMIN :: p.Secret {
+ADMIN :: provision.Secret {
     0 = 41,
 }
-INVITE :: p.Secret {
+INVITE :: provision.Secret {
     0 = 42,
 }
-CLAIM :: p.Secret {
+CLAIM :: provision.Secret {
     0 = 43,
 }
 
 Ledger :: struct {
-    bundle:         pp.Bundle,
+    bundle:         p2p_provision.Bundle,
     writes:         int,
     fail, lost_ack: bool,
 }
 
 Fixture :: struct {
-    room:      pp.Room,
+    room:      p2p_provision.Room,
     ledger:    Ledger,
     now:       u64,
     random:    u8,
-    memory:    tr.Memory,
-    endpoints: [2]tr.Memory_Endpoint,
+    memory:    transport.Memory,
+    endpoints: [2]transport.Memory_Endpoint,
 }
 
-commit :: proc(user: rawptr, expected: u64, next: pp.Bundle) -> bool {
+commit :: proc(user: rawptr, expected: u64, next: p2p_provision.Bundle) -> bool {
     l := cast(^Ledger)user
 
     if l.fail ||
        l.bundle.enrollment.record.revision != expected ||
        next.enrollment.record.revision != expected + 1 ||
-       !pp.bundle_valid(next) {
+       !p2p_provision.bundle_valid(next) {
         return false
     }
 
@@ -68,97 +68,106 @@ random :: proc(user: rawptr, dst: []u8) -> bool {
     return true
 }
 
-address :: proc(port: u16 = 45001) -> auth.Endpoint {
-    e, ok := auth.endpoint("127.0.0.1", port)
+address :: proc(port: u16 = 45001) -> authority.Endpoint {
+    e, ok := authority.endpoint("127.0.0.1", port)
     assert(ok)
     return e
 }
 
 setup :: proc(f: ^Fixture, players: u8 = 2) {
     assert(
-        tr.memory_init(
+        transport.memory_init(
             &f.memory,
-            cfg = {2, 128, tr.MAX_PACKET_BYTES, 8192},
+            cfg = {2, 128, transport.MAX_PACKET_BYTES, 8192},
             faults = {latency_ticks = 1, retry_ticks = 3},
         ),
     )
 
     for &e, i in f.endpoints {
-        assert(tr.memory_open(&f.memory, &e, tr.Peer_Id(i + 1)))
+        assert(transport.memory_open(&f.memory, &e, transport.Peer_Id(i + 1)))
     }
 
-    b, error := pp.make_room(871, 55, players, ADMIN, address(), {f, random})
+    b, error := p2p_provision.make_room(871, 55, players, ADMIN, address(), {f, random})
     assert(error == .None)
     assert(
-        pp.open(&f.room, b, commit, &f.ledger, {f, clock}, tr.memory_transport(&f.endpoints[0]), {f, random}) == .None,
-    )
-}
-
-destroy :: proc(f: ^Fixture) {
-    pp.close(&f.room)
-
-    for &e in f.endpoints {
-        wire := tr.memory_transport(&e)
-        tr.close(&wire)
-    }
-
-    tr.memory_destroy(&f.memory)
-}
-
-restart :: proc(f: ^Fixture) {
-    pp.close(&f.room)
-    assert(
-        pp.open(
+        p2p_provision.open(
             &f.room,
-            f.ledger.bundle,
+            b,
             commit,
             &f.ledger,
             {f, clock},
-            tr.memory_transport(&f.endpoints[0]),
+            transport.memory_transport(&f.endpoints[0]),
             {f, random},
         ) ==
         .None,
     )
 }
 
-guest :: proc(f: ^Fixture) -> p.Grant {
-    ticket, error := pp.invite(&f.room, ADMIN, INVITE)
+destroy :: proc(f: ^Fixture) {
+    p2p_provision.close(&f.room)
+
+    for &e in f.endpoints {
+        wire := transport.memory_transport(&e)
+        transport.close(&wire)
+    }
+
+    transport.memory_destroy(&f.memory)
+}
+
+restart :: proc(f: ^Fixture) {
+    p2p_provision.close(&f.room)
+    assert(
+        p2p_provision.open(
+            &f.room,
+            f.ledger.bundle,
+            commit,
+            &f.ledger,
+            {f, clock},
+            transport.memory_transport(&f.endpoints[0]),
+            {f, random},
+        ) ==
+        .None,
+    )
+}
+
+guest :: proc(f: ^Fixture) -> provision.Grant {
+    ticket, error := p2p_provision.invite(&f.room, ADMIN, INVITE)
     assert(error == .None)
-    g, err := pp.join(&f.room, ticket, CLAIM, address(45002))
+    g, err := p2p_provision.join(&f.room, ticket, CLAIM, address(45002))
     assert(err == .None)
     return g
 }
 
 @(test)
 fixed_roster_reserves_invite_capacity_and_publishes_only_when_full :: proc(t: ^testing.T) {
-    error: p.Error
+    error: provision.Error
     f: Fixture
     setup(&f, 3)
     defer destroy(&f)
-    _, error = pp.registry(&f.room)
-    testing.expect_value(t, error, p.Error.Not_Ready)
-    creator: p.Grant
-    creator, error = pp.creator_grant(&f.room, ADMIN)
+    _, error = p2p_provision.registry(&f.room)
+    testing.expect_value(t, error, provision.Error.Not_Ready)
+    creator: provision.Grant
+    creator, error = p2p_provision.creator_grant(&f.room, ADMIN)
     testing.expect(t, error == .None && !creator.can_host && !creator.trusted_authority && !creator.infrastructure)
-    ticket: p.Ticket
-    ticket, error = pp.invite(&f.room, ADMIN, INVITE, 2)
-    testing.expect_value(t, error, p.Error.None)
-    _, error = pp.invite(&f.room, ADMIN, {0 = 90})
-    testing.expect_value(t, error, p.Error.Capacity)
-    _, error = pp.invite(&f.room, {0 = 99}, {0 = 90})
-    testing.expect_value(t, error, p.Error.Denied)
-    g: p.Grant
-    g, error = pp.join(&f.room, ticket, CLAIM, address(45002))
-    testing.expect_value(t, error, p.Error.None)
-    _, error = pp.registry(&f.room)
-    testing.expect_value(t, error, p.Error.Not_Ready)
-    _, error = pp.invite(&f.room, ADMIN, INVITE, 2)
-    testing.expect_value(t, error, p.Error.None)
-    last: p.Grant
-    last, error = pp.join(&f.room, ticket, {0 = 44}, address(45003))
-    testing.expect_value(t, error, p.Error.None)
-    reg: adm.Registry
-    reg, error = pp.registry(&f.room)
+    ticket: provision.Ticket
+    ticket, error = p2p_provision.invite(&f.room, ADMIN, INVITE, 2)
+    testing.expect_value(t, error, provision.Error.None)
+    _, error = p2p_provision.invite(&f.room, ADMIN, {0 = 90})
+    testing.expect_value(t, error, provision.Error.Capacity)
+    _, error = p2p_provision.invite(&f.room, {0 = 99}, {0 = 90})
+    testing.expect_value(t, error, provision.Error.Denied)
+    g: provision.Grant
+    g, error = p2p_provision.join(&f.room, ticket, CLAIM, address(45002))
+    testing.expect_value(t, error, provision.Error.None)
+    _, error = p2p_provision.registry(&f.room)
+    testing.expect_value(t, error, provision.Error.Not_Ready)
+    _, error = p2p_provision.invite(&f.room, ADMIN, INVITE, 2)
+    testing.expect_value(t, error, provision.Error.None)
+    last: provision.Grant
+    last, error = p2p_provision.join(&f.room, ticket, {0 = 44}, address(45003))
+    testing.expect_value(t, error, provision.Error.None)
+    reg: admission.Registry
+    reg, error = p2p_provision.registry(&f.room)
     testing.expect(
         t,
         error == .None &&
@@ -168,69 +177,69 @@ fixed_roster_reserves_invite_capacity_and_publishes_only_when_full :: proc(t: ^t
     )
     testing.expect(t, reg.credentials[1].key == g.key && reg.credentials[2].identity == last.identity)
     before := f.ledger.writes
-    retry: p.Grant
-    retry, error = pp.join(&f.room, ticket, CLAIM, address(45002))
+    retry: provision.Grant
+    retry, error = p2p_provision.join(&f.room, ticket, CLAIM, address(45002))
     testing.expect_value(t, retry, g)
     testing.expect(t, error == .None && f.ledger.writes == before)
-    _, error = pp.join(&f.room, ticket, {0 = 45}, address(45004))
-    testing.expect_value(t, error, p.Error.Denied)
+    _, error = p2p_provision.join(&f.room, ticket, {0 = 45}, address(45004))
+    testing.expect_value(t, error, provision.Error.Denied)
     restart(&f)
-    restored: adm.Registry
-    restored, error = pp.registry(&f.room)
+    restored: admission.Registry
+    restored, error = p2p_provision.registry(&f.room)
     testing.expect_value(t, restored, reg)
     testing.expect(t, error == .None && f.ledger.bundle.players == 3 && f.ledger.bundle.enrollment.record.epoch == 0)
 }
 
 @(test)
 revocation_releases_only_unused_reservations_and_never_recycles_members :: proc(t: ^testing.T) {
-    error: p.Error
+    error: provision.Error
     f: Fixture
     setup(&f, 3)
     defer destroy(&f)
-    ticket, _ := pp.invite(&f.room, ADMIN, INVITE, 2)
-    g: p.Grant
-    g, error = pp.join(&f.room, ticket, CLAIM, address(45002))
-    testing.expect_value(t, error, p.Error.None)
-    testing.expect_value(t, pp.revoke(&f.room, ADMIN, ticket), p.Error.None)
-    _, error = pp.invite(&f.room, ADMIN, {0 = 70}, 2)
-    testing.expect_value(t, error, p.Error.Capacity)
-    replacement: p.Ticket
-    replacement, error = pp.invite(&f.room, ADMIN, {0 = 70})
-    testing.expect_value(t, error, p.Error.None)
-    _, error = pp.join(&f.room, ticket, {0 = 71}, address(45003))
-    testing.expect_value(t, error, p.Error.Denied)
-    retry: p.Grant
-    retry, error = pp.join(&f.room, ticket, CLAIM, address(45002))
+    ticket, _ := p2p_provision.invite(&f.room, ADMIN, INVITE, 2)
+    g: provision.Grant
+    g, error = p2p_provision.join(&f.room, ticket, CLAIM, address(45002))
+    testing.expect_value(t, error, provision.Error.None)
+    testing.expect_value(t, p2p_provision.revoke(&f.room, ADMIN, ticket), provision.Error.None)
+    _, error = p2p_provision.invite(&f.room, ADMIN, {0 = 70}, 2)
+    testing.expect_value(t, error, provision.Error.Capacity)
+    replacement: provision.Ticket
+    replacement, error = p2p_provision.invite(&f.room, ADMIN, {0 = 70})
+    testing.expect_value(t, error, provision.Error.None)
+    _, error = p2p_provision.join(&f.room, ticket, {0 = 71}, address(45003))
+    testing.expect_value(t, error, provision.Error.Denied)
+    retry: provision.Grant
+    retry, error = p2p_provision.join(&f.room, ticket, CLAIM, address(45002))
     testing.expect_value(t, retry, g)
-    testing.expect_value(t, error, p.Error.None)
-    third: p.Grant
-    third, error = pp.join(&f.room, replacement, {0 = 71}, address(45003))
+    testing.expect_value(t, error, provision.Error.None)
+    third: provision.Grant
+    third, error = p2p_provision.join(&f.room, replacement, {0 = 71}, address(45003))
     testing.expect(t, error == .None && third.identity.member == 3)
-    _, error = pp.invite(&f.room, ADMIN, {0 = 72})
-    testing.expect_value(t, error, p.Error.Capacity)
+    _, error = p2p_provision.invite(&f.room, ADMIN, {0 = 72})
+    testing.expect_value(t, error, provision.Error.Capacity)
 }
 
 @(test)
 ambiguous_join_never_exposes_uncommitted_registry_and_retry_recovers :: proc(t: ^testing.T) {
-    error: p.Error
+    error: provision.Error
 
     for lost_ack in ([2]bool{false, true}) {
         f: Fixture
         setup(&f)
-        ticket, _ := pp.invite(&f.room, ADMIN, INVITE)
+        ticket, _ := p2p_provision.invite(&f.room, ADMIN, INVITE)
         before := f.room.bundle
         f.ledger.fail, f.ledger.lost_ack = !lost_ack, lost_ack
-        g: p.Grant
-        g, error = pp.join(&f.room, ticket, CLAIM, address(45002))
-        testing.expect(t, error == .Storage && g == (p.Grant{}) && f.room.bundle == before)
-        _, error = pp.registry(&f.room)
-        testing.expect_value(t, error, p.Error.Storage)
+        g: provision.Grant
+        g, error = p2p_provision.join(&f.room, ticket, CLAIM, address(45002))
+        testing.expect(t, error == .Storage && g == (provision.Grant{}) && f.room.bundle == before)
+        _, error = p2p_provision.registry(&f.room)
+        testing.expect_value(t, error, provision.Error.Storage)
         f.ledger.fail, f.ledger.lost_ack = false, false
         restart(&f)
-        g, error = pp.join(&f.room, ticket, CLAIM, address(45002))
-        testing.expect_value(t, error, p.Error.None)
-        reg: adm.Registry
-        reg, error = pp.registry(&f.room)
+        g, error = p2p_provision.join(&f.room, ticket, CLAIM, address(45002))
+        testing.expect_value(t, error, provision.Error.None)
+        reg: admission.Registry
+        reg, error = p2p_provision.registry(&f.room)
         testing.expect(t, error == .None && reg.credentials[1].key == g.key && f.ledger.bundle.players == 2)
         destroy(&f)
     }
@@ -238,7 +247,7 @@ ambiguous_join_never_exposes_uncommitted_registry_and_retry_recovers :: proc(t: 
 
 @(test)
 private_bundle_rejects_authority_rosters_and_roundtrips_fixed_count :: proc(t: ^testing.T) {
-    error: p.Error
+    error: provision.Error
     f: Fixture
     setup(&f)
     defer destroy(&f)
@@ -264,37 +273,49 @@ private_bundle_rejects_authority_rosters_and_roundtrips_fixed_count :: proc(t: ^
             b.enrollment.record.policy.lease_ms += 1
         }
 
-        testing.expect(t, !pp.bundle_valid(b))
+        testing.expect(t, !p2p_provision.bundle_valid(b))
     }
 
-    codec: sc.Schema
-    assert(sc.init(&codec, pp.Bundle).error == .None)
-    defer sc.destroy(&codec)
-    bytes := make([]u8, sc.HEADER_BYTES + codec.wire_size)
+    codec: schema.Schema
+    assert(schema.init(&codec, p2p_provision.Bundle).error == .None)
+    defer schema.destroy(&codec)
+    bytes := make([]u8, schema.HEADER_BYTES + codec.wire_size)
     defer delete(bytes)
     testing.expect(
         t,
-        sc.pack(&codec, f.room.bundle, {kind = 0x5050, epoch = u64(pp.VERSION), content = 55}, bytes).error == .None,
+        schema.pack(&codec, f.room.bundle, {kind = 0x5050, epoch = u64(p2p_provision.VERSION), content = 55}, bytes).error ==
+        .None,
     )
-    decoded: pp.Bundle
-    _, report := sc.unpack(&codec, &decoded, bytes, {kind = 0x5050, epoch = u64(pp.VERSION), content = 55})
-    testing.expect(t, report.error == .None && decoded == f.room.bundle && pp.bundle_valid(decoded))
+    decoded: p2p_provision.Bundle
+    _, report := schema.unpack(
+        &codec,
+        &decoded,
+        bytes,
+        {kind = 0x5050, epoch = u64(p2p_provision.VERSION), content = 55},
+    )
+    testing.expect(t, report.error == .None && decoded == f.room.bundle && p2p_provision.bundle_valid(decoded))
 }
 
-init_rpc :: proc(f: ^Fixture, g: p.Grant, lease: ^auth.Lease, rpc: ^auth.Rpc_Client, nonce: u8 = 17) {
-    assert(auth.lease_init(lease, g.identity, g.room, g.content, {f, clock}, false) == .None)
-    assert(auth.rpc_client_init(rpc, lease, g.key, {0 = nonce}, tr.memory_transport(&f.endpoints[1])))
+init_rpc :: proc(
+    f: ^Fixture,
+    g: provision.Grant,
+    lease: ^authority.Lease,
+    rpc: ^authority.Rpc_Client,
+    nonce: u8 = 17,
+) {
+    assert(authority.lease_init(lease, g.identity, g.room, g.content, {f, clock}, false) == .None)
+    assert(authority.rpc_client_init(rpc, lease, g.key, {0 = nonce}, transport.memory_transport(&f.endpoints[1])))
 }
 
-call :: proc(f: ^Fixture, rpc: ^auth.Rpc_Client, command: auth.Command) -> auth.Reply {
-    assert(auth.rpc_begin(rpc, command) == .None)
-    assert(pp.control_receive(&f.room, 2, rpc.txb[:rpc.count]))
+call :: proc(f: ^Fixture, rpc: ^authority.Rpc_Client, command: authority.Command) -> authority.Reply {
+    assert(authority.rpc_begin(rpc, command) == .None)
+    assert(p2p_provision.control_receive(&f.room, 2, rpc.txb[:rpc.count]))
 
     for _ in 0 ..< 10 {
         f.now += 10
-        assert(tr.memory_advance(&f.memory, f.now / 10))
-        assert(auth.rpc_client_pump(rpc) == .None)
-        reply, done := auth.rpc_completed(rpc)
+        assert(transport.memory_advance(&f.memory, f.now / 10))
+        assert(authority.rpc_client_pump(rpc) == .None)
+        reply, done := authority.rpc_completed(rpc)
 
         if done {
             return reply
@@ -306,25 +327,25 @@ call :: proc(f: ^Fixture, rpc: ^auth.Rpc_Client, command: auth.Command) -> auth.
 
 @(test)
 authenticated_roster_query_and_rebind_fence_old_proof_without_changing_match :: proc(t: ^testing.T) {
-    error: p.Error
+    error: provision.Error
     f: Fixture
     setup(&f)
     defer destroy(&f)
     g := guest(&f)
-    lease: auth.Lease
-    rpc: auth.Rpc_Client
+    lease: authority.Lease
+    rpc: authority.Rpc_Client
     init_rpc(&f, g, &lease, &rpc)
-    defer auth.rpc_client_destroy(&rpc)
+    defer authority.rpc_client_destroy(&rpc)
     reply := call(&f, &rpc, {verb = .Query})
-    match: adm.Match
-    match, error = pp.match_from_reply(reply, 871, 55, 2, g.identity)
-    testing.expect_value(t, error, p.Error.None)
-    reg, _ := pp.registry(&f.room)
+    match: admission.Match
+    match, error = p2p_provision.match_from_reply(reply, 871, 55, 2, g.identity)
+    testing.expect_value(t, error, provision.Error.None)
+    reg, _ := p2p_provision.registry(&f.room)
     testing.expect_value(t, match, reg.match)
-    challenge := auth.Nonce {
+    challenge := authority.Nonce {
         0 = 67,
     }
-    old := adm.proof(match, g.identity, g.key, challenge, false)
+    old := admission.proof(match, g.identity, g.key, challenge, false)
     reply = call(&f, &rpc, {verb = .Challenge})
     testing.expect(t, reply.result == .None && reply.registration_identity.incarnation == 2)
     reply = call(
@@ -332,52 +353,52 @@ authenticated_roster_query_and_rebind_fence_old_proof_without_changing_match :: 
         &rpc,
         {verb = .Rebind, challenge = reply.challenge, incarnation = reply.registration_identity.incarnation},
     )
-    testing.expect_value(t, reply.result, auth.Error.None)
-    testing.expect_value(t, lease.identity, (auth.Identity{2, 2}))
-    reg, error = pp.registry(&f.room)
-    testing.expect_value(t, error, p.Error.None)
-    _, _, denied := adm.verify(&reg, old[:], challenge, false)
-    testing.expect_value(t, denied, auth.Error.Denied)
-    fresh := adm.proof(reg.match, lease.identity, g.key, challenge, false)
-    identity, code, accepted := adm.verify(&reg, fresh[:], challenge, false)
-    testing.expect(t, accepted == .None && identity == lease.identity && code == adm.code(match))
+    testing.expect_value(t, reply.result, authority.Error.None)
+    testing.expect_value(t, lease.identity, (authority.Identity{2, 2}))
+    reg, error = p2p_provision.registry(&f.room)
+    testing.expect_value(t, error, provision.Error.None)
+    _, _, denied := admission.verify(&reg, old[:], challenge, false)
+    testing.expect_value(t, denied, authority.Error.Denied)
+    fresh := admission.proof(reg.match, lease.identity, g.key, challenge, false)
+    identity, code, accepted := admission.verify(&reg, fresh[:], challenge, false)
+    testing.expect(t, accepted == .None && identity == lease.identity && code == admission.code(match))
     restart(&f)
-    restored, _ := pp.registry(&f.room)
+    restored, _ := p2p_provision.registry(&f.room)
     testing.expect_value(t, restored, reg)
-    retry: p.Grant
-    retry, error = pp.join(&f.room, {871, INVITE}, CLAIM, address(45002))
+    retry: provision.Grant
+    retry, error = p2p_provision.join(&f.room, {871, INVITE}, CLAIM, address(45002))
     testing.expect(t, error == .None && retry.identity == lease.identity && retry.key == g.key)
 }
 
 @(test)
 valid_creator_mac_cannot_start_authority_or_invoke_removal_extension :: proc(t: ^testing.T) {
-    error: p.Error
+    error: provision.Error
     f: Fixture
     setup(&f)
     defer destroy(&f)
     guest(&f)
-    g, _ := pp.creator_grant(&f.room, ADMIN)
+    g, _ := p2p_provision.creator_grant(&f.room, ADMIN)
 
-    for verb in ([7]auth.Verb{.Start, .Renew, .Nominate, .Prepare, .Release, .Claim, .Recover_Owner}) {
-        lease: auth.Lease
-        rpc: auth.Rpc_Client
+    for verb in ([7]authority.Verb{.Start, .Renew, .Nominate, .Prepare, .Release, .Claim, .Recover_Owner}) {
+        lease: authority.Lease
+        rpc: authority.Rpc_Client
         init_rpc(&f, g, &lease, &rpc)
-        assert(auth.rpc_begin(&rpc, {verb = verb}) == .None)
+        assert(authority.rpc_begin(&rpc, {verb = verb}) == .None)
         before := f.ledger.writes
-        testing.expect(t, !pp.control_receive(&f.room, 2, rpc.txb[:rpc.count]))
+        testing.expect(t, !p2p_provision.control_receive(&f.room, 2, rpc.txb[:rpc.count]))
         testing.expect(t, f.ledger.writes == before && f.room.bundle.enrollment.record.epoch == 0)
-        auth.rpc_client_destroy(&rpc)
+        authority.rpc_client_destroy(&rpc)
     }
 
-    lease: auth.Lease
-    rpc: auth.Rpc_Client
+    lease: authority.Lease
+    rpc: authority.Rpc_Client
     init_rpc(&f, g, &lease, &rpc)
-    defer auth.rpc_client_destroy(&rpc)
-    assert(auth.rpc_remove(&rpc, 1, {2, 1}) == .None)
+    defer authority.rpc_client_destroy(&rpc)
+    assert(authority.rpc_remove(&rpc, 1, {2, 1}) == .None)
     before := f.ledger.writes
-    testing.expect(t, !pp.control_receive(&f.room, 2, rpc.txb[:rpc.count]) && f.ledger.writes == before)
-    q := p.Request {
-        version = p.PROTOCOL,
+    testing.expect(t, !p2p_provision.control_receive(&f.room, 2, rpc.txb[:rpc.count]) && f.ledger.writes == before)
+    q := provision.Request {
+        version = provision.PROTOCOL,
         verb = .Invite,
         room = 871,
         content = 55,
@@ -386,26 +407,32 @@ valid_creator_mac_cannot_start_authority_or_invoke_removal_extension :: proc(t: 
         role = .Trusted_Peer,
         uses = 1,
     }
-    grant: p.Grant
-    ticket: p.Ticket
-    grant, ticket, error = pp.request(&f.room, q)
-    testing.expect(t, error == .Denied && grant == (p.Grant{}) && ticket == (p.Ticket{}) && f.ledger.writes == before)
+    grant: provision.Grant
+    ticket: provision.Ticket
+    grant, ticket, error = p2p_provision.request(&f.room, q)
+    testing.expect(
+        t,
+        error == .Denied &&
+        grant == (provision.Grant{}) &&
+        ticket == (provision.Ticket{}) &&
+        f.ledger.writes == before,
+    )
 }
 
 @(test)
 roster_reply_requires_complete_enabled_and_matching_participants :: proc(t: ^testing.T) {
-    error: p.Error
+    error: provision.Error
     f: Fixture
     setup(&f)
     defer destroy(&f)
-    g, _ := pp.creator_grant(&f.room, ADMIN)
-    lease: auth.Lease
-    rpc: auth.Rpc_Client
+    g, _ := p2p_provision.creator_grant(&f.room, ADMIN)
+    lease: authority.Lease
+    rpc: authority.Rpc_Client
     init_rpc(&f, g, &lease, &rpc)
-    defer auth.rpc_client_destroy(&rpc)
+    defer authority.rpc_client_destroy(&rpc)
     reply := call(&f, &rpc, {verb = .Query})
-    _, error = pp.match_from_reply(reply, 871, 55, 2, g.identity)
-    testing.expect_value(t, error, p.Error.Not_Ready)
+    _, error = p2p_provision.match_from_reply(reply, 871, 55, 2, g.identity)
+    testing.expect_value(t, error, provision.Error.Not_Ready)
     guest(&f)
     reply = call(&f, &rpc, {verb = .Query})
 
@@ -429,7 +456,7 @@ roster_reply_requires_complete_enabled_and_matching_participants :: proc(t: ^tes
             altered.members[0].identity.incarnation += 1
         }
 
-        _, error = pp.match_from_reply(altered, 871, 55, 2, g.identity)
+        _, error = p2p_provision.match_from_reply(altered, 871, 55, 2, g.identity)
         testing.expect(t, error != .None)
     }
 }

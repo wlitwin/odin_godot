@@ -6,7 +6,7 @@ import b "godot:box3d"
 import bd "godot:box3d/diagnostics"
 import r "godot:replay"
 import net "godot:replay/net"
-import tr "godot:replay/transport"
+import transport "godot:replay/transport"
 import game "godot:examples/box3d_common"
 
 @(test)
@@ -22,7 +22,7 @@ complete_snapshot_rejects_model_invalid_held_before_publication :: proc(t: ^test
     x: Transfer
     defer drop_transfer(&x)
     now := u64(17)
-    tr.memory_advance(&p.memory, now)
+    transport.memory_advance(&p.memory, now)
 
     if !none(t, net.server_pump(&p.server, now), "ordinary pump") ||
        !none(t, net.server_step(&p.server), "actual Snapshot step") {
@@ -45,7 +45,7 @@ complete_snapshot_rejects_model_invalid_held_before_publication :: proc(t: ^test
         return
     }
 
-    tr.memory_advance(&p.memory, now)
+    transport.memory_advance(&p.memory, now)
 
     if !none(t, net.client_pump(&p.client, now), "real signed facts without image") {
         return
@@ -123,7 +123,7 @@ complete_snapshot_rejects_model_invalid_held_before_publication :: proc(t: ^test
         return
     }
 
-    tr.memory_advance(&p.memory, now)
+    transport.memory_advance(&p.memory, now)
     none(t, net.client_pump(&p.client, now), "malicious Snapshot public receive")
     _ = after_rejected(t, p, before, &original, rejected) // prospective RED; do not skip the valid control
 
@@ -135,7 +135,7 @@ complete_snapshot_rejects_model_invalid_held_before_publication :: proc(t: ^test
         return
     }
 
-    tr.memory_advance(&p.memory, now)
+    transport.memory_advance(&p.memory, now)
 
     if !none(t, net.client_pump(&p.client, now), "unmodified authority Snapshot control") {
         return
@@ -240,7 +240,7 @@ shared_game_retirement_invariants_reject_before_complete_recovery_publication ::
         rejected := p.client.stats.rejected_packets
 
         if prepared && send_candidate(t, p, &x, &candidate, &packets) {
-            tr.memory_advance(&p.memory, now)
+            transport.memory_advance(&p.memory, now)
             none(t, net.client_pump(&p.client, now), "malicious Game Welcome public receive")
             _ = after_rejected(t, p, before, &original, rejected)
         }
@@ -259,7 +259,7 @@ shared_game_retirement_invariants_reject_before_complete_recovery_publication ::
         later, valid := new_welcome(t, p, &control)
 
         if valid && deliver_original(t, p, &control, true) {
-            tr.memory_advance(&p.memory, later)
+            transport.memory_advance(&p.memory, later)
 
             if none(t, net.client_pump(&p.client, later), "fresh unmodified Welcome control") {
                 pair_same(t, p)

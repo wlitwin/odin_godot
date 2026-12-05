@@ -2,8 +2,8 @@ package rejoin_corpus
 
 import "core:reflect"
 import r "godot:replay"
-import rb "godot:replay/p2p"
-import tr "godot:replay/transport"
+import p2p "godot:replay/p2p"
+import transport "godot:replay/transport"
 
 World :: struct {
     position: [3]i32,
@@ -20,16 +20,16 @@ Event :: struct {
     shot: u32,
 }
 
-Peer :: rb.Runner(World, Input, Event, 3)
+Peer :: p2p.Runner(World, Input, Event, 3)
 
 Fixture :: struct {
-    network:   tr.Memory,
-    endpoints: [3]tr.Memory_Endpoint,
+    network:   transport.Memory,
+    endpoints: [3]transport.Memory_Endpoint,
     peers:     [3]Peer,
     clock:     u64,
 }
 
-ROSTER :: [3]tr.Peer_Id{1, 2, 3}
+ROSTER :: [3]transport.Peer_Id{1, 2, 3}
 
 step :: proc(w: ^World, inputs: [3]Input, ctx: ^r.Step(Event)) {
     for input, i in inputs {
@@ -46,7 +46,7 @@ step :: proc(w: ^World, inputs: [3]Input, ctx: ^r.Step(Event)) {
 // watch-failover caller: its step-address register is overwritten by an endpoint
 // address before the model store. Keep this fixture factory out of line; runner
 // initialization still receives model() directly. See the framework-audit receipt.
-model :: #force_no_inline proc() -> rb.Model(World, Input, Event, 3) {
+model :: #force_no_inline proc() -> p2p.Model(World, Input, Event, 3) {
     return {step = step, input_valid = proc(i: Input) -> bool {
             return i.move >= -1 && i.move <= 1
         }, state_valid = proc(w: World) -> bool {
@@ -61,18 +61,18 @@ control :: proc(tick: u64, seat: int) -> Input {
 }
 
 cycle :: proc(f: ^Fixture, until: u64, absent := -1) {
-    assert(tr.memory_advance(&f.network, f.clock))
+    assert(transport.memory_advance(&f.network, f.clock))
 
     for &peer, i in f.peers {
         if i == absent {
             continue
         }
 
-        error := rb.pump(&peer, f.clock * 1000 / 60)
+        error := p2p.pump(&peer, f.clock * 1000 / 60)
         assert(error == .None || (absent >= 0 && error == .Transport && peer.phase == .Disconnected))
 
         if peer.phase == .Running && peer.timeline.head < until {
-            result := rb.advance(&peer, control(peer.timeline.head + u64(peer.cfg.delay) + 1, i))
+            result := p2p.advance(&peer, control(peer.timeline.head + u64(peer.cfg.delay) + 1, i))
             assert(result.error == .None || result.error == .Waiting || result.error == .Capacity)
         }
     }
@@ -85,34 +85,42 @@ cycle :: proc(f: ^Fixture, until: u64, absent := -1) {
 verify_case :: proc(seed: u64) -> u64 {
     f: Fixture
     assert(
-        tr.memory_init(
+        transport.memory_init(
             &f.network,
             seed,
             {3, 512, 1024, 8192},
             {latency_ticks = 3, jitter_ticks = 2, loss_permyriad = 1000, duplicate_permyriad = 1000, retry_ticks = 3},
         ),
     )
-    defer tr.memory_destroy(&f.network)
+    defer transport.memory_destroy(&f.network)
 
     defer {
         for &peer in f.peers {
-            rb.destroy(&peer)
+            p2p.destroy(&peer)
         }
 
         for &endpoint in f.endpoints {
-            wire := tr.memory_transport(&endpoint)
-            tr.close(&wire)
+            wire := transport.memory_transport(&endpoint)
+            transport.close(&wire)
         }
     }
 
-    cfg := rb.DEFAULT_CONFIG
+    cfg := p2p.DEFAULT_CONFIG
     cfg.history = 64
     roster := ROSTER
 
     for &peer, i in f.peers {
-        assert(tr.memory_open(&f.network, &f.endpoints[i], roster[i]))
+        assert(transport.memory_open(&f.network, &f.endpoints[i], roster[i]))
         assert(
-            rb.init(&peer, r.Frame(World){}, model(), ROSTER, r.Seat(i), tr.memory_transport(&f.endpoints[i]), cfg) ==
+            p2p.init(
+                &peer,
+                r.Frame(World){},
+                model(),
+                ROSTER,
+                r.Seat(i),
+                transport.memory_transport(&f.endpoints[i]),
+                cfg,
+            ) ==
             .None,
         )
     }
@@ -125,9 +133,9 @@ verify_case :: proc(seed: u64) -> u64 {
         }
 
         absent := int((seed + u64(restart)) % 3)
-        archive: rb.Archive(World, Input, Event, 3)
-        assert(rb.archive_capture(&f.peers[absent], &archive) == .None)
-        rb.destroy(&f.peers[absent])
+        archive: p2p.Archive(World, Input, Event, 3)
+        assert(p2p.archive_capture(&f.peers[absent], &archive) == .None)
+        p2p.destroy(&f.peers[absent])
 
         for _ in 0 ..< 360 {
             cycle(&f, target + 50, absent)
@@ -139,17 +147,17 @@ verify_case :: proc(seed: u64) -> u64 {
         }
 
         assert(
-            rb.restore(
+            p2p.restore(
                 &f.peers[absent],
                 &archive,
                 model(),
                 ROSTER,
                 r.Seat(absent),
-                tr.memory_transport(&f.endpoints[absent]),
+                transport.memory_transport(&f.endpoints[absent]),
             ) ==
             .None,
         )
-        rb.archive_destroy(&archive)
+        p2p.archive_destroy(&archive)
 
         for &peer, i in f.peers {
             if i == absent {
@@ -163,7 +171,7 @@ verify_case :: proc(seed: u64) -> u64 {
             sampled := peer.sampled
             received := peer.received
             confirmed := peer.timeline.confirmed
-            assert(rb.reconnect(&peer, peer.wire, f.clock * 1000 / 60) == .None)
+            assert(p2p.reconnect(&peer, peer.wire, f.clock * 1000 / 60) == .None)
             after, valid := r.current(&peer.timeline)
             assert(valid)
             assert(reflect.equal(before, after) && raw_data(peer.timeline.records) == storage)

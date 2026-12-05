@@ -15,8 +15,8 @@ import k "godot:kit/sim"
 import ks "godot:kit/session"
 import kp "godot:kit/physics"
 import r "godot:replay"
-import rn "godot:replay/net"
-import rp "godot:replay/physics"
+import net "godot:replay/net"
+import physics "godot:replay/physics"
 import quota "godot:tests/box3d_modules/quota_fixture"
 
 Game :: struct {
@@ -39,11 +39,11 @@ Kit_Source :: struct {
 }
 
 Replay_Source :: struct {
-    timeline:                              r.Timeline(Game, rn.Batch(Control, u8, 1), rn.Net_Event(u8)),
-    codec:                                 rp.Network_Codec(Game, Control, u8, u8, 1),
-    model:                                 rn.Model(Game, Control, u8, u8, 1),
+    timeline:                              r.Timeline(Game, net.Batch(Control, u8, 1), net.Net_Event(u8)),
+    codec:                                 physics.Network_Codec(Game, Control, u8, u8, 1),
+    model:                                 net.Model(Game, Control, u8, u8, 1),
     memory:                                ^bm.Context,
-    image_owner, codec_owner, model_owner: rp.Owner_Context,
+    image_owner, codec_owner, model_owner: physics.Owner_Context,
     catalog:                               b.Recovery_Catalog,
 }
 
@@ -117,7 +117,7 @@ kit_step :: proc(user: rawptr, tick: u64) {
 }
 
 replay_step :: proc(game: ^Game, _: [1]Control, _, _: r.Seats, ctx: ^r.Step(u8)) {
-    if rp.body_impulse(ctx.execution, game.key, {.01, 0, 0}) != .None || rp.step(ctx.execution) != .None {
+    if physics.body_impulse(ctx.execution, game.key, {.01, 0, 0}) != .None || physics.step(ctx.execution) != .None {
         r.abort(ctx)
         return
     }
@@ -195,7 +195,7 @@ replay_open :: proc(self: ^ProductionQuotaProbe) -> bool {
     self.replay = s
     s.memory = memory
     error: r.Error
-    s.image_owner, error = rp.owner_context_create(
+    s.image_owner, error = physics.owner_context_create(
         bm.data_lease(memory),
         allocator_data = allocator.data,
         require_live_instance = false,
@@ -211,7 +211,7 @@ replay_open :: proc(self: ^ProductionQuotaProbe) -> bool {
         return false
     }
 
-    s.codec_owner, error = rp.owner_context_create(lease, user_data = &s.codec, require_live_instance = false)
+    s.codec_owner, error = physics.owner_context_create(lease, user_data = &s.codec, require_live_instance = false)
 
     if error != .None {
         return false
@@ -223,7 +223,11 @@ replay_open :: proc(self: ^ProductionQuotaProbe) -> bool {
         return false
     }
 
-    s.model_owner, error = rp.owner_context_create(model_lease, user_data = &s.model, require_live_instance = false)
+    s.model_owner, error = physics.owner_context_create(
+        model_lease,
+        user_data = &s.model,
+        require_live_instance = false,
+    )
 
     if error != .None {
         return false
@@ -239,7 +243,7 @@ replay_open :: proc(self: ^ProductionQuotaProbe) -> bool {
         return false
     }
 
-    provider := rp.config_default(PROFILE, b.build_fingerprint())
+    provider := physics.config_default(PROFILE, b.build_fingerprint())
     provider.initial_dynamic_bodies = 1
     provider.asset_count = 1
     provider.assets[0] = {
@@ -255,9 +259,9 @@ replay_open :: proc(self: ^ProductionQuotaProbe) -> bool {
     }
 
     defer b.world_destroy(&w)
-    initial, ie := rp.checkpoint_make(
+    initial, ie := physics.checkpoint_make(
         r.Frame(Game){state = game},
-        rn.Net_Event(u8),
+        net.Net_Event(u8),
         w,
         provider,
         allocator = allocator,
@@ -271,7 +275,7 @@ replay_open :: proc(self: ^ProductionQuotaProbe) -> bool {
 
     defer r.complete_checkpoint_destroy(&initial)
 
-    if rp.network_codec_init(
+    if physics.network_codec_init(
            &s.codec,
            &s.catalog,
            provider,
@@ -302,7 +306,7 @@ replay_open :: proc(self: ^ProductionQuotaProbe) -> bool {
     if r.init_complete(
            &s.timeline,
            &initial,
-           rn.model_callback(Game, Control, u8, u8, 1),
+           net.model_callback(Game, Control, u8, u8, 1),
            {128, 32},
            user = &s.model,
            allocator = allocator,
@@ -313,7 +317,7 @@ replay_open :: proc(self: ^ProductionQuotaProbe) -> bool {
         return false
     }
 
-    return r.advance(&s.timeline, rn.Batch(Control, u8, 1){}).error == .None
+    return r.advance(&s.timeline, net.Batch(Control, u8, 1){}).error == .None
 }
 
 close_all :: proc(self: ^ProductionQuotaProbe) -> bool {
@@ -359,7 +363,7 @@ close_all :: proc(self: ^ProductionQuotaProbe) -> bool {
         r.destroy(&s.timeline)
 
         if s.codec.ready || s.codec.catalog._handle != nil {
-            if rp.network_codec_destroy(&s.codec) != .None {
+            if physics.network_codec_destroy(&s.codec) != .None {
                 return false
             }
         }
@@ -368,9 +372,9 @@ close_all :: proc(self: ^ProductionQuotaProbe) -> bool {
             return false
         }
 
-        if rp.owner_context_destroy(&s.model_owner) != .None ||
-           rp.owner_context_destroy(&s.codec_owner) != .None ||
-           rp.owner_context_destroy(&s.image_owner) != .None {
+        if physics.owner_context_destroy(&s.model_owner) != .None ||
+           physics.owner_context_destroy(&s.codec_owner) != .None ||
+           physics.owner_context_destroy(&s.image_owner) != .None {
             return false
         }
 
@@ -508,7 +512,7 @@ replay_case :: proc(self: ^ProductionQuotaProbe) -> Case {
     }
 
     if pressure_open(self, &c) {
-        result := r.advance(&s.timeline, rn.Batch(Control, u8, 1){})
+        result := r.advance(&s.timeline, net.Batch(Control, u8, 1){})
         c.operation_rejected = result.error != .None && s.timeline.head == 1
     } else {
         c.error = "replay.pressure"
@@ -525,8 +529,8 @@ replay_case :: proc(self: ^ProductionQuotaProbe) -> Case {
     after, ae := r.capture_complete(&s.timeline, 1, allocator)
 
     if ae == .None {
-        a, ad := rn.complete_view(s.codec.value, &before, &s.codec.state, &s.codec.occurrence, allocator)
-        z, zd := rn.complete_view(s.codec.value, &after, &s.codec.state, &s.codec.occurrence, allocator)
+        a, ad := net.complete_view(s.codec.value, &before, &s.codec.state, &s.codec.occurrence, allocator)
+        z, zd := net.complete_view(s.codec.value, &after, &s.codec.state, &s.codec.occurrence, allocator)
 
         if ad == .None && zd == .None {
             c.full_state_preserved = true
@@ -537,13 +541,13 @@ replay_case :: proc(self: ^ProductionQuotaProbe) -> Case {
             }
         }
 
-        rn.complete_view_destroy(&a)
-        rn.complete_view_destroy(&z)
+        net.complete_view_destroy(&a)
+        net.complete_view_destroy(&z)
     }
 
     r.complete_checkpoint_destroy(&after)
     r.complete_checkpoint_destroy(&before)
-    c.resumed = r.advance(&s.timeline, rn.Batch(Control, u8, 1){}).error == .None
+    c.resumed = r.advance(&s.timeline, net.Batch(Control, u8, 1){}).error == .None
     c.cleanup = close_all(self)
     return c
 }

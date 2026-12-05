@@ -4,7 +4,7 @@ import "core:testing"
 import "core:mem"
 import net "godot:replay/net"
 import r "godot:replay"
-import sc "godot:replay/schema"
+import schema "godot:replay/schema"
 import bd "godot:box3d/diagnostics"
 
 State :: struct {
@@ -129,17 +129,17 @@ ledger_preflight_rejects_without_allocating :: proc(t: ^testing.T) {
 
 @(test)
 game_and_input_identity_bind_all_meanings_without_local_typeids :: proc(t: ^testing.T) {
-    state, event, other_event, accepted, control, action, decisions: sc.Schema
-    defer sc.destroy(&state)
-    defer sc.destroy(&event)
-    defer sc.destroy(&other_event)
-    defer sc.destroy(&accepted)
-    defer sc.destroy(&control)
-    defer sc.destroy(&action)
-    defer sc.destroy(&decisions)
-    testing.expect_value(t, sc.init(&state, State).error, sc.Error.None)
-    testing.expect_value(t, sc.init(&event, r.Occurrence(u8)).error, sc.Error.None)
-    testing.expect_value(t, sc.init(&other_event, r.Occurrence(i8)).error, sc.Error.None)
+    state, event, other_event, accepted, control, action, decisions: schema.Schema
+    defer schema.destroy(&state)
+    defer schema.destroy(&event)
+    defer schema.destroy(&other_event)
+    defer schema.destroy(&accepted)
+    defer schema.destroy(&control)
+    defer schema.destroy(&action)
+    defer schema.destroy(&decisions)
+    testing.expect_value(t, schema.init(&state, State).error, schema.Error.None)
+    testing.expect_value(t, schema.init(&event, r.Occurrence(u8)).error, schema.Error.None)
+    testing.expect_value(t, schema.init(&other_event, r.Occurrence(i8)).error, schema.Error.None)
     rules := bd.hash_bytes([]u8{1, 2, 3})
     first, error := net.complete_game_schema(&state, &event, rules)
     testing.expect_value(t, error, net.Error.None)
@@ -151,10 +151,10 @@ game_and_input_identity_bind_all_meanings_without_local_typeids :: proc(t: ^test
     testing.expect(t, first != new_rules)
     _, missing := net.complete_game_schema(&state, &event, bd.Digest{})
     testing.expect_value(t, missing, net.Error.Invalid_Model)
-    testing.expect_value(t, sc.init(&accepted, net.Accepted_Input(Control, Action, 2)).error, sc.Error.None)
-    testing.expect_value(t, sc.init(&control, Control).error, sc.Error.None)
-    testing.expect_value(t, sc.init(&action, Action).error, sc.Error.None)
-    testing.expect_value(t, sc.init(&decisions, net.Accepted_Decisions(2)).error, sc.Error.None)
+    testing.expect_value(t, schema.init(&accepted, net.Accepted_Input(Control, Action, 2)).error, schema.Error.None)
+    testing.expect_value(t, schema.init(&control, Control).error, schema.Error.None)
+    testing.expect_value(t, schema.init(&action, Action).error, schema.Error.None)
+    testing.expect_value(t, schema.init(&decisions, net.Accepted_Decisions(2)).error, schema.Error.None)
     input, input_error := net.complete_input_schema(&accepted, &control, &action, &decisions)
     testing.expect_value(t, input_error, net.Error.None)
     testing.expect(t, input != bd.Digest{})

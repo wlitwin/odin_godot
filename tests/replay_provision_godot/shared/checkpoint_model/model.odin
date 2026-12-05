@@ -2,12 +2,12 @@ package checkpoint_model
 
 import net "godot:replay/net"
 import r "godot:replay"
-import a "godot:replay/assets"
+import assets "godot:replay/assets"
 
 World :: struct {
     value:   u32,
     padding: [4096]u8,
-    images:  [2]a.Ref,
+    images:  [2]assets.Ref,
 }
 
 Server :: net.Server(World, u8, u8, u8, 1)

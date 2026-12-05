@@ -7,16 +7,15 @@ import "core:strings"
 import gd "godot:godot"
 import "godot:launch"
 import r "godot:replay"
-import p "godot:replay/play"
-import own "godot:replay/owned"
-import v "godot:replay/view"
+import play "godot:replay/play"
+import owned "godot:replay/owned"
+import view "godot:replay/view"
 import rgd "godot:replay/godot"
 import game "../shared/pitch"
-import co "godot:replay/comms"
-import dg "godot:replay/telemetry"
-import lb "godot:replay/lobby"
+import comms "godot:replay/comms"
+import telemetry "godot:replay/telemetry"
+import lobby "godot:replay/lobby"
 import debuggd "godot:replay/godot/debug"
-import scenegd "godot:replay/godot/scene"
 import shellgd "godot:replay/godot/shell"
 
 // This game's Godot-facing Replay instantiations.
@@ -46,22 +45,22 @@ ReplaySlopball :: struct {
     score_scene:                                        gd.Packed_Scene `gd:"export"`,
     settings:                                           rgd.Settings `gd:"prefix=session"`,
     ui:                                                 Slopball_UI,
-    comms:                                              co.Comms,
-    diagnostics:                                        dg.Diagnostics,
+    comms:                                              comms.Comms,
+    diagnostics:                                        telemetry.Diagnostics,
     shell:                                              Shell,
-    display_name:                                       lb.Name,
+    display_name:                                       lobby.Name,
     views_ready, keyboard_captured, name_submitted:     bool,
     name_sequence:                                      u64,
     restored_tick, restored_hash:                       u64,
     restored_exact, save_seeded, save_seed_checked:     bool,
-    restored_ball, save_seed:                           own.Pose2,
+    restored_ball, save_seed:                           owned.Pose2,
     status:                                             gd.Label `gd:"onready=Status"`,
     again:                                              gd.Button `gd:"onready=UI/Again"`,
     session:                                            ^Session,
     standalone:                                         Session,
     room:                                               Room,
     recovery_probe:                                     Physics_Recovery,
-    bodies:                                             [game.SEATS + 1]scenegd.Body2,
+    bodies:                                             [game.SEATS + 1]rgd.Body2,
     body_layers:                                        [game.SEATS + 1][2]gd.Int,
     world:                                              game.World,
     intent:                                             [2]i8,
@@ -79,7 +78,7 @@ replay_slopball_ready :: proc(self: ^ReplaySlopball) {
 
     for &body, i in self.bodies {
         path := i == game.SEATS ? "res://views/ball.tscn" : "res://views/kicker.tscn"
-        node := scenegd.scene_instance(self.owner, path)
+        node := rgd.scene_instance(self.owner, path)
 
         if node == nil {
             slop_fail(self, "scene")
@@ -89,7 +88,7 @@ replay_slopball_ready :: proc(self: ^ReplaySlopball) {
         skin := gd.get_node_as(node, i == game.SEATS ? "Look" : "Skin", gd.Node2d)
         physics, is_body := gd.cast_class(node, gd.Physics_Body2d)
 
-        if !is_body || !scenegd.body2_attach(&body, physics, i == game.SEATS ? .Rigid : .Character, skin) {
+        if !is_body || !rgd.body2_attach(&body, physics, i == game.SEATS ? .Rigid : .Character, skin) {
             slop_fail(self, "body")
             return
         }
@@ -112,8 +111,8 @@ replay_slopball_ready :: proc(self: ^ReplaySlopball) {
     }
 
     self.views_ready = true
-    co.init(&self.comms)
-    dg.init(&self.diagnostics)
+    comms.init(&self.comms)
+    telemetry.init(&self.diagnostics)
     reset_bodies(self)
 
     // A coordinated test room hosts on its own unless RSL_ROLE says otherwise.
@@ -152,7 +151,7 @@ connect_pitch :: proc(self: ^ReplaySlopball, run: shellgd.Launch) {
     }
 
     value := gd.line_edit_get_text(self.shell.ui.name)
-    name, valid := lb.name(gd.gd_string_to_odin(value))
+    name, valid := lobby.name(gd.gd_string_to_odin(value))
     gd.free_string(value)
 
     if !valid {
@@ -252,8 +251,8 @@ replay_slopball_process :: proc(self: ^ReplaySlopball, dt: f64) {
     physics_frame := gd.engine_get_physics_frames(gd.singleton_engine())
 
     if seat != r.NO_SEAT && self.have_world {
-        control.player, _ = scenegd.body2_sample(&self.bodies[seat], physics_frame)
-        control.ball, _ = scenegd.body2_sample(&self.bodies[game.SEATS], physics_frame)
+        control.player, _ = rgd.body2_sample(&self.bodies[seat], physics_frame)
+        control.ball, _ = rgd.body2_sample(&self.bodies[game.SEATS], physics_frame)
     }
 
     err := self.room.ready ? rgd.room_frame(&self.room, dt, control) : rgd.session_frame(self.session, dt, control)
@@ -298,8 +297,8 @@ replay_slopball_process :: proc(self: ^ReplaySlopball, dt: f64) {
         }
 
         for &body, i in self.bodies {
-            state: own.State(own.Pose2)
-            shown: own.State(own.Pose2)
+            state: owned.State(owned.Pose2)
+            shown: owned.State(owned.Pose2)
             active := true
 
             if i == game.SEATS {
@@ -324,7 +323,7 @@ replay_slopball_process :: proc(self: ^ReplaySlopball, dt: f64) {
             old_scope := body.driver.scope
             old_role := body.driver.role
 
-            if err := scenegd.body2_sync(
+            if err := rgd.body2_sync(
                 &body,
                 state,
                 game.owner_id(seat),
@@ -343,8 +342,8 @@ replay_slopball_process :: proc(self: ^ReplaySlopball, dt: f64) {
             if i == game.SEATS &&
                body.driver.role == .Owner &&
                (body.driver.scope != old_scope || old_role == .Observer) {
-                observe_physics_seed(self, state, scenegd.body2_read(&body))
-                observe_save_seed(self, state, scenegd.body2_read(&body))
+                observe_physics_seed(self, state, rgd.body2_read(&body))
+                observe_save_seed(self, state, rgd.body2_read(&body))
             }
         }
 
@@ -374,11 +373,11 @@ replay_slopball_process :: proc(self: ^ReplaySlopball, dt: f64) {
         )
     } else if self.have_world {
         for &body in self.bodies {
-            scenegd.body2_suspend(&body, dt)
+            rgd.body2_suspend(&body, dt)
         }
     }
 
-    changes: [320]v.Change(game.Net_Event)
+    changes: [320]view.Change(game.Net_Event)
 
     for {
         n := rgd.session_changes(self.session, changes[:])
@@ -467,19 +466,19 @@ replay_slopball_physics_process :: proc(self: ^ReplaySlopball, dt: f64) {
 
     actor, ball := &self.bodies[seat], &self.bodies[game.SEATS]
 
-    if !scenegd.body2_simulating(actor) {
+    if !rgd.body2_simulating(actor) {
         return
     }
 
-    me, target := scenegd.body2_read(actor), scenegd.body2_read(ball)
+    me, target := rgd.body2_read(actor), rgd.body2_read(ball)
     direction: [2]f32
 
     if self.bot == "striker" && self.world.won == 0 {
         goal := [2]f32{game.team(seat) == 1 ? f32(640) : 0, 180}
-        behind := p.unit2(target.position - goal)
-        direction = p.unit2(target.position + behind * 4 - me.position)
+        behind := play.unit2(target.position - goal)
+        direction = play.unit2(target.position + behind * 4 - me.position)
     } else if self.bot == "chaser" {
-        direction = p.unit2(target.position - me.position)
+        direction = play.unit2(target.position - me.position)
     } else if self.bot == "" {
         if gd.is_action_pressed("move_left") {
             direction[0] -= 1
@@ -497,7 +496,7 @@ replay_slopball_physics_process :: proc(self: ^ReplaySlopball, dt: f64) {
             direction[1] += 1
         }
 
-        direction = p.unit2(direction)
+        direction = play.unit2(direction)
     }
 
     if self.keyboard_captured {
@@ -517,16 +516,16 @@ replay_slopball_physics_process :: proc(self: ^ReplaySlopball, dt: f64) {
     kicker := kicker_body(actor)
     gd.character_body2d_set_velocity(kicker, {direction[0] * game.KICKER_SPEED, direction[1] * game.KICKER_SPEED})
     gd.character_body2d_move_and_slide(kicker)
-    me = scenegd.body2_read(actor)
-    distance := p.length_sq2(target.position - me.position)
+    me = rgd.body2_read(actor)
+    distance := play.length_sq2(target.position - me.position)
     playing := self.world.won == 0 && self.world.tick >= self.world.kickoff_until
 
-    if playing && distance <= game.DRIBBLE_R * game.DRIBBLE_R && p.length_sq2(direction) > 0 {
-        if launch.setting_int(SHELL.env, "preview", 1) == 1 && scenegd.body2_preview(ball, self.world.ball) {
+    if playing && distance <= game.DRIBBLE_R * game.DRIBBLE_R && play.length_sq2(direction) > 0 {
+        if launch.setting_int(SHELL.env, "preview", 1) == 1 && rgd.body2_preview(ball, self.world.ball) {
             self.previews += 1
         }
 
-        if scenegd.body2_simulating(ball) && p.length_sq2(target.linear) < game.KICKER_SPEED * game.KICKER_SPEED * 2 {
+        if rgd.body2_simulating(ball) && play.length_sq2(target.linear) < game.KICKER_SPEED * game.KICKER_SPEED * 2 {
             gd.rigid_body2d_apply_central_impulse(
                 ball_body(ball),
                 {direction[0] * game.DRIBBLE_NUDGE, direction[1] * game.DRIBBLE_NUDGE},
@@ -538,11 +537,11 @@ replay_slopball_physics_process :: proc(self: ^ReplaySlopball, dt: f64) {
         !self.keyboard_captured &&
         ((self.bot == "striker" && playing) || (self.bot == "" && self.buttons.pressed & 1 != 0))
 
-    if want && self.kick_left == 0 && scenegd.body2_simulating(ball) && distance <= game.KICK_REACH * game.KICK_REACH {
-        aim := p.unit2(target.position - me.position)
+    if want && self.kick_left == 0 && rgd.body2_simulating(ball) && distance <= game.KICK_REACH * game.KICK_REACH {
+        aim := play.unit2(target.position - me.position)
 
         if self.bot == "striker" {
-            aim = p.unit2([2]f32{game.team(seat) == 1 ? f32(640) : 0, 180} - target.position)
+            aim = play.unit2([2]f32{game.team(seat) == 1 ? f32(640) : 0, 180} - target.position)
         }
 
         gd.rigid_body2d_apply_central_impulse(ball_body(ball), {aim[0] * game.KICK_POWER, aim[1] * game.KICK_POWER})
@@ -555,24 +554,24 @@ replay_slopball_physics_process :: proc(self: ^ReplaySlopball, dt: f64) {
 }
 
 // A kicker's CharacterBody2D: the root of views/kicker.tscn, attached as .Character.
-kicker_body :: proc(body: ^scenegd.Body2) -> gd.Character_Body2d {
+kicker_body :: proc(body: ^rgd.Body2) -> gd.Character_Body2d {
     kicker, _ := gd.cast_class(body.body, gd.Character_Body2d)
     return kicker
 }
 
 // The ball's RigidBody2D: the root of views/ball.tscn, attached as .Rigid.
-ball_body :: proc(body: ^scenegd.Body2) -> gd.Rigid_Body2d {
+ball_body :: proc(body: ^rgd.Body2) -> gd.Rigid_Body2d {
     ball, _ := gd.cast_class(body.body, gd.Rigid_Body2d)
     return ball
 }
 
-blended :: proc(a, b: own.State(own.Pose2), alpha: f32) -> own.State(own.Pose2) {
-    if own.scope(a) != own.scope(b) || a.discontinuity != b.discontinuity {
+blended :: proc(a, b: owned.State(owned.Pose2), alpha: f32) -> owned.State(owned.Pose2) {
+    if owned.scope(a) != owned.scope(b) || a.discontinuity != b.discontinuity {
         return alpha >= 1 ? b : a
     }
 
     out := a
-    pose := v.pose_blend({a.value.position, a.value.rotation}, {b.value.position, b.value.rotation}, alpha)
+    pose := view.pose_blend({a.value.position, a.value.rotation}, {b.value.position, b.value.rotation}, alpha)
     out.value.position, out.value.rotation = pose.position, pose.angle
     out.value.linear = a.value.linear + (b.value.linear - a.value.linear) * alpha
     out.value.angular = a.value.angular + (b.value.angular - a.value.angular) * alpha
@@ -586,7 +585,7 @@ slop_fail :: proc(self: ^ReplaySlopball, message: string) {
 
 replay_slopball_exit_tree :: proc(self: ^ReplaySlopball) {
     for &body in self.bodies {
-        scenegd.body2_destroy(&body)
+        rgd.body2_destroy(&body)
     }
 
     if self.room.ready {
@@ -596,7 +595,7 @@ replay_slopball_exit_tree :: proc(self: ^ReplaySlopball) {
     }
 
     shellgd.close(&self.shell)
-    co.destroy(&self.comms)
-    dg.destroy(&self.diagnostics)
+    comms.destroy(&self.comms)
+    telemetry.destroy(&self.diagnostics)
     delete(self.bot)
 }

@@ -3,8 +3,8 @@ package replay_authority_test
 import "core:testing"
 import r "godot:replay"
 import net "godot:replay/net"
-import auth "godot:replay/authority"
-import tr "godot:replay/transport"
+import authority "godot:replay/authority"
+import transport "godot:replay/transport"
 import view "godot:replay/view"
 
 World :: struct {
@@ -45,11 +45,11 @@ model :: proc() -> net.Model(World, Control, Action, Event, 2) {
 
 @(test)
 expiry_during_a_step_rolls_back_before_confirmation_and_preserves_action_identity :: proc(t: ^testing.T) {
-    c: auth.Coordinator
+    c: authority.Coordinator
     ledger: Ledger
     setup(&c, &ledger)
     clock: Clock
-    lease: auth.Lease
+    lease: authority.Lease
     grant_lease(&lease, &c, &clock, A)
     s: Server
     defer net.server_destroy(&s)
@@ -59,7 +59,15 @@ expiry_during_a_step_rolls_back_before_confirmation_and_preserves_action_identit
     testing.expect_value(t, net.server_init(&s, r.Frame(World){}, model(), {}, cfg, host_seat = 0), net.Error.Fenced)
     testing.expect_value(
         t,
-        net.server_init(&s, r.Frame(World){}, model(), {}, cfg, host_seat = 0, permit = auth.lease_permit(&lease)),
+        net.server_init(
+            &s,
+            r.Frame(World){},
+            model(),
+            {},
+            cfg,
+            host_seat = 0,
+            permit = authority.lease_permit(&lease),
+        ),
         net.Error.None,
     )
     net.server_set_local_token(&s, net.Token{0 = 12})
@@ -78,11 +86,11 @@ expiry_during_a_step_rolls_back_before_confirmation_and_preserves_action_identit
     // The conservative client deadline has passed, but the coordinator's old
     // lease has not. A timely correlated renewal can still resume the same epoch.
     clock.jump_on = 0
-    request, _ := auth.lease_request(&lease)
-    testing.expect_value(t, auth.coordinator_renew(&c, A, 1, request, 0, 995), auth.Error.None)
-    view, _ := auth.coordinator_view(&c, 995)
+    request, _ := authority.lease_request(&lease)
+    testing.expect_value(t, authority.coordinator_renew(&c, A, 1, request, 0, 995), authority.Error.None)
+    view, _ := authority.coordinator_view(&c, 995)
     clock.now = 996
-    testing.expect_value(t, auth.lease_accept(&lease, request, view), auth.Error.None)
+    testing.expect_value(t, authority.lease_accept(&lease, request, view), authority.Error.None)
     testing.expect_value(t, net.server_step(&s), net.Error.None)
     frame, _ = r.current(&s.timeline)
     testing.expect_value(t, frame.state.value, u32(4))
@@ -120,21 +128,21 @@ expiry_during_a_step_rolls_back_before_confirmation_and_preserves_action_identit
 
 @(test)
 client_prediction_and_action_flags_are_not_published_after_its_view_lease_expires :: proc(t: ^testing.T) {
-    coordinator: auth.Coordinator
+    coordinator: authority.Coordinator
     ledger: Ledger
     setup(&coordinator, &ledger)
     clock: Clock
-    lease: auth.Lease
+    lease: authority.Lease
     grant_lease(&lease, &coordinator, &clock, B, false)
-    memory: tr.Memory
-    tr.memory_init(&memory, cfg = {2, 256, 8192, 2048})
-    defer tr.memory_destroy(&memory)
-    a, b: tr.Memory_Endpoint
-    tr.memory_open(&memory, &a, 1)
-    tr.memory_open(&memory, &b, 2)
-    wa, wb := tr.memory_transport(&a), tr.memory_transport(&b)
-    defer tr.close(&wa)
-    defer tr.close(&wb)
+    memory: transport.Memory
+    transport.memory_init(&memory, cfg = {2, 256, 8192, 2048})
+    defer transport.memory_destroy(&memory)
+    a, b: transport.Memory_Endpoint
+    transport.memory_open(&memory, &a, 1)
+    transport.memory_open(&memory, &b, 2)
+    wa, wb := transport.memory_transport(&a), transport.memory_transport(&b)
+    defer transport.close(&wa)
+    defer transport.close(&wb)
     s: Server
     defer net.server_destroy(&s)
     c: net.Client(World, Control, Action, Event, 2)
@@ -155,14 +163,14 @@ client_prediction_and_action_flags_are_not_published_after_its_view_lease_expire
     net.server_set_local_token(&s, net.Token{0 = 3})
     testing.expect_value(
         t,
-        net.client_init(&c, model(), wb, net.Token{0 = 4}, cfg = cfg, permit = auth.lease_permit(&lease)),
+        net.client_init(&c, model(), wb, net.Token{0 = 4}, cfg = cfg, permit = authority.lease_permit(&lease)),
         net.Error.None,
     )
     changes: [256]view.Change(net.Net_Event(Event))
 
     for tick in u64(0) ..< 30 {
         clock.now = tick * 1000 / 60
-        tr.memory_advance(&memory, tick)
+        transport.memory_advance(&memory, tick)
         net.server_pump(&s, clock.now)
         net.client_pump(&c, clock.now)
         net.server_step(&s)

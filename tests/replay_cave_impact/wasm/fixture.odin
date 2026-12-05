@@ -3,19 +3,19 @@ import r "godot:replay"
 import "base:runtime"
 import "core:mem"
 import net "godot:replay/net"
-import d "godot:replay/diagnostic"
+import diagnostic "godot:replay/diagnostic"
 import base "godot:examples/replay_cavecrawl/shared/cave"
 import owner "godot:examples/replay_cavecrawl/shared/owner_cave"
 
 verify :: proc(bytes: []u8, model: net.Model($W, $C, $A, base.Event, base.SEATS), content: u64) {
     model := model
-    archive: d.Recording(W, net.Batch(C, A, base.SEATS), net.Net_Event(base.Event))
-    defer d.recording_destroy(&archive)
-    identity := d.Recording_Context{content, 1, base.HZ}
-    assert(d.recording_decode(&archive, bytes, identity) == .None)
+    archive: diagnostic.Recording(W, net.Batch(C, A, base.SEATS), net.Net_Event(base.Event))
+    defer diagnostic.recording_destroy(&archive)
+    identity := diagnostic.Recording_Context{content, 1, base.HZ}
+    assert(diagnostic.recording_decode(&archive, bytes, identity) == .None)
     audit: r.Audit_Capture(W, net.Batch(C, A, base.SEATS), net.Net_Event(base.Event))
     defer r.audit_capture_destroy(&audit)
-    assert(d.recording_verify(&archive, identity, net.recording_model(&model), &audit).error == .None)
+    assert(diagnostic.recording_verify(&archive, identity, net.recording_model(&model), &audit).error == .None)
     r.audit_capture_destroy(&audit)
     changed := false
 
@@ -28,7 +28,7 @@ verify :: proc(bytes: []u8, model: net.Model($W, $C, $A, base.Event, base.SEATS)
     }
 
     assert(changed)
-    result := d.recording_verify(&archive, identity, net.recording_model(&model), &audit)
+    result := diagnostic.recording_verify(&archive, identity, net.recording_model(&model), &audit)
     assert(result.error == .Replay && result.replay.error == .Diverged_Event && result.replay.tick == 2)
 }
 

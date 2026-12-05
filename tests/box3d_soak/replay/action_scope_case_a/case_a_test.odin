@@ -11,10 +11,10 @@ import b "godot:box3d"
 import bd "godot:box3d/diagnostics"
 import r "godot:replay"
 import net "godot:replay/net"
-import ph "godot:replay/physics"
-import rec "godot:replay/recovery"
-import sc "godot:replay/schema"
-import tr "godot:replay/transport"
+import physics "godot:replay/physics"
+import recovery "godot:replay/recovery"
+import schema "godot:replay/schema"
+import transport "godot:replay/transport"
 import view "godot:replay/view"
 import ar "godot:tests/box3d_soak/replay/action_retire"
 import f "godot:tests/replay_physics_net/fixture"
@@ -27,12 +27,12 @@ Wire_Action :: struct {
     epoch, generation, serial, sequence, tick: u64,
     value:                                     f.Action,
     hash:                                      bd.Digest,
-    channel:                                   tr.Channel,
+    channel:                                   transport.Channel,
 }
 
 Saved :: struct {
     data:                     net.Complete_Data,
-    packet:                   tr.Received,
+    packet:                   transport.Received,
     kind:                     u16,
     tick:                     u64,
     snapshot, held, released: bool,
@@ -40,15 +40,15 @@ Saved :: struct {
 }
 
 Gate :: struct {
-    base:                                                              tr.Transport,
-    codec:                                                             ^ph.Network_Codec(
+    base:                                                              transport.Transport,
+    codec:                                                             ^physics.Network_Codec(
         f.Game,
         f.Control,
         f.Action,
         f.Event,
         2,
     ),
-    chunk:                                                             ^sc.Schema,
+    chunk:                                                             ^schema.Schema,
     saved:                                                             [MAX_SAVED]Saved,
     count:                                                             int,
     bytes:                                                             u64,
@@ -60,7 +60,7 @@ Gate :: struct {
 
 Case :: struct {
     pair:  ar.Pair,
-    links: [2]rec.Link(f.Game, f.Control, f.Action, f.Event, 2),
+    links: [2]recovery.Link(f.Game, f.Control, f.Action, f.Event, 2),
     gates: [2]Gate,
 }
 
@@ -82,7 +82,7 @@ Snapshot_Diag :: struct {
     kind:           u16,
     tick:           u64,
     held, released: bool,
-    channel:        tr.Channel,
+    channel:        transport.Channel,
 }
 
 Client_State :: struct {
@@ -92,7 +92,7 @@ Client_State :: struct {
 }
 
 Report :: struct {
-    schema:                                                                                                                       u32,
+    report_schema:                                                                                                                u32 `json:"schema"`,
     scope,
     stage:                                                                                                                 string,
     ok,
@@ -171,7 +171,7 @@ Report :: struct {
     ack:                                                                                                                          net.Physics_Ack,
     held_header:                                                                                                                  net.Physics_Chunk_Header,
     ack_hash:                                                                                                                     bd.Digest,
-    ack_decode_status:                                                                                                            sc.Error,
+    ack_decode_status:                                                                                                            schema.Error,
     ack_server_observed:                                                                                                          bool,
     ack_server_head,
     ack_server_confirmed,
@@ -222,7 +222,7 @@ get64 :: proc(bytes: []u8) -> u64 {
 }
 
 wire_action :: proc(c: ^Case, saved: ^Saved) -> (out: Wire_Action, ok: bool) {
-    meta, payload, report := sc.unpack_bytes(
+    meta, payload, report := schema.unpack_bytes(
         c.pair.client.codecs.action.fingerprint,
         saved.data.bytes,
         {kind = ACTION_KIND, epoch = c.pair.client.cfg.epoch, content = c.pair.client.cfg.content},
@@ -242,14 +242,14 @@ wire_action :: proc(c: ^Case, saved: ^Saved) -> (out: Wire_Action, ok: bool) {
         channel    = saved.packet.channel,
     }
 
-    if sc.decode(&c.pair.client.codecs.action_value, &out.value, payload[32:]).error != .None {
+    if schema.decode(&c.pair.client.codecs.action_value, &out.value, payload[32:]).error != .None {
         return {}, false
     }
 
     return out, true
 }
 
-save :: proc(g: ^Gate, packet: tr.Received, bytes: []u8) -> int {
+save :: proc(g: ^Gate, packet: transport.Received, bytes: []u8) -> int {
     if g.count == MAX_SAVED || u64(len(bytes)) > MAX_SAVED_BYTES - g.bytes {
         g.error = "bounded capture exhausted"
         return -1
@@ -278,7 +278,7 @@ save :: proc(g: ^Gate, packet: tr.Received, bytes: []u8) -> int {
         return -1
     }
 
-    meta, fingerprint, report := sc.inspect(bytes)
+    meta, fingerprint, report := schema.inspect(bytes)
 
     if report.error != .None {
         net.complete_data_destroy(&owned)
@@ -298,7 +298,7 @@ save :: proc(g: ^Gate, packet: tr.Received, bytes: []u8) -> int {
     }
 
     if g.chunk != nil && fingerprint == g.chunk.fingerprint {
-        _, payload, re := sc.unpack_bytes(
+        _, payload, re := schema.unpack_bytes(
             g.chunk.fingerprint,
             bytes,
             {kind = meta.kind, epoch = meta.epoch, content = meta.content},
@@ -307,7 +307,7 @@ save :: proc(g: ^Gate, packet: tr.Received, bytes: []u8) -> int {
 
         if re.error == .None &&
            len(payload) >= g.chunk.wire_size &&
-           sc.decode(g.chunk, &header, payload[:g.chunk.wire_size]).error == .None {
+           schema.decode(g.chunk, &header, payload[:g.chunk.wire_size]).error == .None {
             g.saved[i].snapshot = header.purpose == u32(net.Complete_Purpose.Snapshot)
         }
     }
@@ -315,10 +315,13 @@ save :: proc(g: ^Gate, packet: tr.Received, bytes: []u8) -> int {
     return i
 }
 
-gate_wire :: proc(g: ^Gate) -> tr.Transport {
-    return {user = g, send = proc(p: rawptr, to: tr.Peer_Id, ch: tr.Channel, bytes: []u8) -> tr.Send_Result {
-            return tr.send(&(cast(^Gate)p).base, to, ch, bytes)
-        }, receive = proc(p: rawptr, dst: []u8) -> tr.Received {
+gate_wire :: proc(g: ^Gate) -> transport.Transport {
+    return {
+        user = g,
+        send = proc(p: rawptr, to: transport.Peer_Id, ch: transport.Channel, bytes: []u8) -> transport.Send_Result {
+            return transport.send(&(cast(^Gate)p).base, to, ch, bytes)
+        },
+        receive = proc(p: rawptr, dst: []u8) -> transport.Received {
             g := cast(^Gate)p
 
             for &s, i in g.saved[:g.count] {
@@ -344,7 +347,7 @@ gate_wire :: proc(g: ^Gate) -> tr.Transport {
             }
 
             for _ in 0 ..< 64 {
-                packet := tr.receive(&g.base, dst)
+                packet := transport.receive(&g.base, dst)
 
                 if packet.state != .Received {
                     return packet
@@ -374,19 +377,23 @@ gate_wire :: proc(g: ^Gate) -> tr.Transport {
             }
 
             return {state = .Empty}
-        }, status = proc(p: rawptr) -> tr.Status {
-            return tr.status(&(cast(^Gate)p).base)
-        }, connected = proc(p: rawptr, peer: tr.Peer_Id) -> bool {
-            return tr.peer_connected(&(cast(^Gate)p).base, peer)
-        }, generation = proc(p: rawptr, peer: tr.Peer_Id) -> u64 {
-            return tr.peer_generation(&(cast(^Gate)p).base, peer)
-        }}
+        },
+        status = proc(p: rawptr) -> transport.Status {
+            return transport.status(&(cast(^Gate)p).base)
+        },
+        connected = proc(p: rawptr, peer: transport.Peer_Id) -> bool {
+            return transport.peer_connected(&(cast(^Gate)p).base, peer)
+        },
+        generation = proc(p: rawptr, peer: transport.Peer_Id) -> u64 {
+            return transport.peer_generation(&(cast(^Gate)p).base, peer)
+        },
+    }
 }
 
 server_pump :: proc(t: ^testing.T, c: ^Case, now: u64) -> bool {
     return(
-        check(t, tr.memory_advance(&c.pair.memory, now), "public Memory time") &&
-        check(t, rec.link_pump(&c.links[0], now), "public server Link pump") &&
+        check(t, transport.memory_advance(&c.pair.memory, now), "public Memory time") &&
+        check(t, recovery.link_pump(&c.links[0], now), "public server Link pump") &&
         none(t, net.server_pump(&c.pair.server, now), "public server pump") &&
         check(t, c.gates[0].error == "", "server gate status") \
     )
@@ -394,8 +401,8 @@ server_pump :: proc(t: ^testing.T, c: ^Case, now: u64) -> bool {
 
 client_pump :: proc(t: ^testing.T, c: ^Case, now: u64) -> bool {
     return(
-        check(t, tr.memory_advance(&c.pair.memory, now), "public Memory time") &&
-        check(t, rec.link_pump(&c.links[1], now), "public client Link pump") &&
+        check(t, transport.memory_advance(&c.pair.memory, now), "public Memory time") &&
+        check(t, recovery.link_pump(&c.links[1], now), "public client Link pump") &&
         none(t, net.client_pump(&c.pair.client, now), "public client pump") &&
         check(t, c.gates[1].error == "", "client gate status") \
     )
@@ -472,7 +479,7 @@ open :: proc(t: ^testing.T, c: ^Case) -> bool {
         build |= u64(byte) << uint(i * 8)
     }
 
-    config := ph.config_default(f.ASSET_DECLARATION, build)
+    config := physics.config_default(f.ASSET_DECLARATION, build)
     config.initial_dynamic_bodies = 4
     config.assets[0].id = 3
     config.assets[1].id = 4
@@ -482,7 +489,7 @@ open :: proc(t: ^testing.T, c: ^Case) -> bool {
         return false
     }
 
-    initial, error := ph.checkpoint_make(r.Frame(f.Game){state = game}, net.Net_Event(f.Event), world, config)
+    initial, error := physics.checkpoint_make(r.Frame(f.Game){state = game}, net.Net_Event(f.Event), world, config)
     b.world_destroy(&world)
 
     if !check(t, error == .None, "initial complete") {
@@ -491,25 +498,25 @@ open :: proc(t: ^testing.T, c: ^Case) -> bool {
 
     defer r.complete_checkpoint_destroy(&initial)
 
-    if !none(t, ph.network_codec_init(&p.codec, &p.catalog, config, ar.rules()), "existing fixture codec") {
+    if !none(t, physics.network_codec_init(&p.codec, &p.catalog, config, ar.rules()), "existing fixture codec") {
         return false
     }
 
-    if !check(t, tr.memory_init(&p.memory, cfg = {2, 64, tr.MAX_PACKET_BYTES, 4096}), "Memory") {
+    if !check(t, transport.memory_init(&p.memory, cfg = {2, 64, transport.MAX_PACKET_BYTES, 4096}), "Memory") {
         return false
     }
 
     for &e, i in p.endpoints {
-        if !check(t, tr.memory_open(&p.memory, &e, tr.Peer_Id(i + 1)), "Memory endpoint") {
+        if !check(t, transport.memory_open(&p.memory, &e, transport.Peer_Id(i + 1)), "Memory endpoint") {
             return false
         }
     }
 
     for &g, i in c.gates {
-        g.base = tr.memory_transport(&p.endpoints[i])
+        g.base = transport.memory_transport(&p.endpoints[i])
         g.codec = &p.codec
 
-        if !check(t, rec.link_init(&c.links[i], gate_wire(&g)), "public Link") {
+        if !check(t, recovery.link_init(&c.links[i], gate_wire(&g)), "public Link") {
             return false
         }
     }
@@ -536,7 +543,7 @@ open :: proc(t: ^testing.T, c: ^Case) -> bool {
             &p.server,
             &initial,
             model,
-            rec.link_game_transport(&c.links[0]),
+            recovery.link_game_transport(&c.links[0]),
             network,
             host_seat = 0,
         ),
@@ -551,7 +558,7 @@ open :: proc(t: ^testing.T, c: ^Case) -> bool {
 
     if !none(
         t,
-        net.client_init(&p.client, model, rec.link_game_transport(&c.links[1]), net.Token{0 = 2}, cfg = network),
+        net.client_init(&p.client, model, recovery.link_game_transport(&c.links[1]), net.Token{0 = 2}, cfg = network),
         "client",
     ) {
         return false
@@ -584,7 +591,7 @@ close :: proc(t: ^testing.T, c: ^Case, report: ^Report) {
 
     for &link in c.links {
         if link.ready {
-            drops = rec.link_destroy(&link) == .None && drops
+            drops = recovery.link_destroy(&link) == .None && drops
         }
     }
 
@@ -598,8 +605,8 @@ close :: proc(t: ^testing.T, c: ^Case, report: ^Report) {
                 gate, index:              int,
                 kind:                     u16,
                 tick:                     u64,
-                from:                     tr.Peer_Id,
-                channel:                  tr.Channel,
+                from:                     transport.Peer_Id,
+                channel:                  transport.Channel,
                 transport_generation:     u64,
                 held, released, snapshot: bool,
                 sha256:                   bd.Digest,
@@ -624,7 +631,7 @@ close :: proc(t: ^testing.T, c: ^Case, report: ^Report) {
     }
 
     if p.codec.ready {
-        drops = ph.network_codec_destroy(&p.codec) == .None && drops
+        drops = physics.network_codec_destroy(&p.codec) == .None && drops
     }
 
     if p.catalog._handle != nil {
@@ -632,14 +639,14 @@ close :: proc(t: ^testing.T, c: ^Case, report: ^Report) {
     }
 
     if len(p.memory.packets) > 0 {
-        tr.memory_destroy(&p.memory)
+        transport.memory_destroy(&p.memory)
     }
 
     engine, es := b.engine_allocation_stats()
     wrapper, ws := b.snapshot_allocation_stats()
     report.native_live = engine.live_bytes
     report.wrapper_live = wrapper.live_bytes
-    report.provider_live = ph.allocation_stats().live_bytes
+    report.provider_live = physics.allocation_stats().live_bytes
     report.all_drops_ok = drops && es == .Ok && ws == .Ok
     report.reached.cleanup = true
     check(
@@ -657,9 +664,9 @@ case_a_new_scope_resend_first_admission_then_old_scope_reject :: proc(t: ^testin
     context.allocator = mem.tracking_allocator(&tracking)
     c := new(Case)
     report := Report {
-        schema = 1,
-        scope  = "CASE_A_generic4_staticOFFddff_nilOwner_publicLinkMemory_controlledReliablehold_reorder_NOTENet_NOTSDK32",
-        stage  = "open",
+        report_schema = 1,
+        scope         = "CASE_A_generic4_staticOFFddff_nilOwner_publicLinkMemory_controlledReliablehold_reorder_NOTENet_NOTSDK32",
+        stage         = "open",
     }
     contract, contract_status := b.domain_contract_get()
 
@@ -867,11 +874,11 @@ case_a_new_scope_resend_first_admission_then_old_scope_reject :: proc(t: ^testin
 
     for &saved in c.gates[1].saved[:c.gates[1].count] {
         if saved.snapshot && saved.tick == 2 {
-            meta, _, ir := sc.inspect(saved.data.bytes)
-            _, body, ur := sc.unpack_bytes(p.client.physics.schemas.chunk.fingerprint, saved.data.bytes, meta)
+            meta, _, ir := schema.inspect(saved.data.bytes)
+            _, body, ur := schema.unpack_bytes(p.client.physics.schemas.chunk.fingerprint, saved.data.bytes, meta)
 
             if ir.error == .None && ur.error == .None && len(body) >= p.client.physics.schemas.chunk.wire_size {
-                decoded := sc.decode(
+                decoded := schema.decode(
                     &p.client.physics.schemas.chunk,
                     &report.held_header,
                     body[:p.client.physics.schemas.chunk.wire_size],
@@ -882,11 +889,11 @@ case_a_new_scope_resend_first_admission_then_old_scope_reject :: proc(t: ^testin
     }
 
     for &saved in c.gates[0].saved[:c.gates[0].count] {
-        meta, fingerprint, ir := sc.inspect(saved.data.bytes)
+        meta, fingerprint, ir := schema.inspect(saved.data.bytes)
 
         if ir.error == .None && fingerprint == p.client.physics.schemas.ack.fingerprint {
             ack: net.Physics_Ack
-            _, decoded := sc.unpack(&p.client.physics.schemas.ack, &ack, saved.data.bytes, meta)
+            _, decoded := schema.unpack(&p.client.physics.schemas.ack, &ack, saved.data.bytes, meta)
 
             if decoded.error == .None && ack.id == report.held_header.id {
                 report.ack_observed = true

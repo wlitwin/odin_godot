@@ -1,5 +1,5 @@
 package replay_box3d
-import auth "godot:replay/authority"
+import authority "godot:replay/authority"
 import gd "godot:godot"
 import "godot:gdext"
 import "core:mem"
@@ -9,14 +9,14 @@ import bg "godot:box3d/godot"
 import meter "godot:box3d/godot/meter"
 import b "godot:box3d"
 import r "godot:replay"
-import ph "godot:replay/physics"
+import physics "godot:replay/physics"
 import rgd "godot:replay/godot"
-import storage "godot:replay/godot/storage"
+import storagegd "godot:replay/godot/storage"
 import net "godot:replay/net"
 import common "godot:examples/box3d_common"
 import adapter "../shared/adapter"
 
-Redirect_Lease :: struct {lease:auth.Lease,block:bg.Data_Lease,deny:bool}
+Redirect_Lease :: struct {lease:authority.Lease,block:bg.Data_Lease,deny:bool}
 @(private) redirect_lease:^Redirect_Lease
 @(private) redirect_lease_freed:bool
 lease_retain :: proc "c"(user:rawptr)->bg.Status{
@@ -33,20 +33,20 @@ replay_box3d_probe_redirect :: proc(self:^ReplayBox3d)->gd.Int{
  s:=&self.state.session;alloc:=meter.allocator(self.scope)
  head,wire,permit:=s.client.timeline.head,s.client.wire.user,s.client.permit.user
  initial,ie:=r.capture_complete(&s.client.timeline,head,alloc);if ie!=.None{return -2};defer r.complete_checkpoint_destroy(&initial)
- before,_:=ph.digests(&initial)
+ before,_:=physics.digests(&initial)
  old_input,old_input_found:=r.read_input(&s.client.timeline,head)
  data:=new(Redirect_Lease,alloc);redirect_lease=data
  source_released:=false;defer if !source_released{mem.free(data,alloc)}
- clock:=auth.Clock_Source{read=proc(_:rawptr)->(u64,bool){return u64(gd.time_get_ticks_msec(gd.singleton_time())),true}}
- if auth.lease_init(&data.lease,{member=202,incarnation=1},1,s.client.cfg.content,clock,false)!=.None{return -3}
- seq,se:=auth.lease_request(&data.lease);if se!=.None{return -4}
- endpoint,valid:=auth.endpoint("127.0.0.1",u16(gd.env_int("B3_PORT",49660)));if !valid{return -5}
- policy:=auth.DEFAULT_POLICY;policy.lease_ms=30000
- view:=auth.View{room=1,content=s.client.cfg.content,revision=1,epoch=s.client.cfg.epoch,coordinator_generation=1,owner={member=101,incarnation=1},endpoint=endpoint,remaining_ms=30000,policy=policy}
- if auth.lease_accept(&data.lease,seq,view)!=.None{return -6}
- block,bs:=meter.block_lease(self.scope,data,size_of(Redirect_Lease),&data.lease,size_of(auth.Lease));if bs!=bg.OK{return -7};data.block=block
- binding,be:=ph.owner_context_create({&data.lease,lease_retain,lease_drop},user_data=&data.lease,require_live_instance=false);if be!=.None{return -8}
- defer ph.owner_context_destroy(&binding)
+ clock:=authority.Clock_Source{read=proc(_:rawptr)->(u64,bool){return u64(gd.time_get_ticks_msec(gd.singleton_time())),true}}
+ if authority.lease_init(&data.lease,{member=202,incarnation=1},1,s.client.cfg.content,clock,false)!=.None{return -3}
+ seq,se:=authority.lease_request(&data.lease);if se!=.None{return -4}
+ endpoint,valid:=authority.endpoint("127.0.0.1",u16(gd.env_int("B3_PORT",49660)));if !valid{return -5}
+ policy:=authority.DEFAULT_POLICY;policy.lease_ms=30000
+ view:=authority.View{room=1,content=s.client.cfg.content,revision=1,epoch=s.client.cfg.epoch,coordinator_generation=1,owner={member=101,incarnation=1},endpoint=endpoint,remaining_ms=30000,policy=policy}
+ if authority.lease_accept(&data.lease,seq,view)!=.None{return -6}
+ block,bs:=meter.block_lease(self.scope,data,size_of(Redirect_Lease),&data.lease,size_of(authority.Lease));if bs!=bg.OK{return -7};data.block=block
+ binding,be:=physics.owner_context_create({&data.lease,lease_retain,lease_drop},user_data=&data.lease,require_live_instance=false);if be!=.None{return -8}
+ defer physics.owner_context_destroy(&binding)
  bad:=r.Owned_Context{binding.owner,self.state}
  bad_error:=rgd.session_redirect(s,&data.lease,permit_context=bad)
  if bad_error==.None || s.client.timeline.head!=head || s.client.wire.user!=wire || s.client.permit.user!=permit{return -9}
@@ -61,7 +61,7 @@ replay_box3d_probe_redirect :: proc(self:^ReplayBox3d)->gd.Int{
  metadata_denied:=rgd.session_redirect(s,&data.lease,permit_context={binding.owner,&data.lease})
  metadata_ended:=service.budget_end(service.user,metadata_mark)
  if metadata_denied==.None || (metadata_ended!=bg.OK && metadata_ended!=bg.CAPACITY) || s.client.timeline.head!=head || s.client.wire.user!=wire || s.client.permit.user!=permit{return -22}
- unchanged,ue:=r.capture_complete(&s.client.timeline,head,alloc);if ue!=.None{return -12};after,_:=ph.digests(&unchanged)
+ unchanged,ue:=r.capture_complete(&s.client.timeline,head,alloc);if ue!=.None{return -12};after,_:=physics.digests(&unchanged)
  defer r.complete_checkpoint_destroy(&unchanged)
  same_events:=len(initial.events)==len(unchanged.events)
  if same_events{for event,index in initial.events{if !reflect.equal(event,unchanged.events[index]){same_events=false}}}
@@ -84,7 +84,7 @@ replay_box3d_probe_redirect :: proc(self:^ReplayBox3d)->gd.Int{
  error:=rgd.session_redirect(s,&data.lease,permit_context={binding.owner,&data.lease})
  if error!=.None{return -14}
  if s.client.permit.user!=&data.lease || s.client.wire.user==wire{return -15}
- ph.owner_context_destroy(&binding)
+ physics.owner_context_destroy(&binding)
  // This is a real requested free; exact retained Lease data owns the block.
  mem.free(data,alloc);source_released=true
  gd.print("REDIRECT_FIXTURE candidate_context_failed=true allocation_failed=true connection_allocation_failed_after_metadata=true self_owner_capacity_failed=true old_pair_preserved=true same_authority_committed=true source_free_requested=true")
@@ -118,12 +118,12 @@ replay_box3d_probe_archive :: proc(self:^ReplayBox3d)->gd.Int{
  source:=&self.state.session
  before,error:=rgd.session_checkpoint(source,source.server.timeline.head);if error!=.None{return -30}
  defer r.complete_checkpoint_destroy(&before)
- before_digest,digest_error:=ph.digests(&before);if digest_error!=.None{return -31}
+ before_digest,digest_error:=physics.digests(&before);if digest_error!=.None{return -31}
  contract,contract_status:=b.domain_contract_get();if contract_status!=.Ok{return -32}
  ledger_before,ledger_status:=b.host_ledger_get(contract.cookie);if ledger_status!=.Ok{return -33}
  status:=probe_archive_owned(self);if status!=0{return status}
  after,after_error:=rgd.session_checkpoint(source,source.server.timeline.head);if after_error!=.None{return -34}
- after_digest,after_digest_error:=ph.digests(&after)
+ after_digest,after_digest_error:=physics.digests(&after)
  unchanged:=after_digest_error==.None && before_digest==after_digest && reflect.equal(before.frame,after.frame) && len(before.events)==len(after.events)
  if unchanged{for event,index in before.events{if !reflect.equal(event,after.events[index]){unchanged=false}}}
  r.complete_checkpoint_destroy(&after)
@@ -135,7 +135,7 @@ replay_box3d_probe_archive :: proc(self:^ReplayBox3d)->gd.Int{
 }
 probe_archive_owned :: proc(self:^ReplayBox3d)->gd.Int{
  source:=&self.state.session
- prepared:auth.Prepared;unsupported_lease:auth.Lease
+ prepared:authority.Prepared;unsupported_lease:authority.Lease
  if rgd.session_takeover(source,&prepared,&unsupported_lease)!=.Invalid_Config || rgd.session_rejoin(source,&unsupported_lease)!=.Invalid_Config{return -38}
  gd.print("REDIRECT_FIXTURE sdk_takeover_unsupported=true sdk_authority_rejoin_unsupported=true")
  // Each simultaneously live runner has its own bounded allocation-entry table;
@@ -143,21 +143,21 @@ probe_archive_owned :: proc(self:^ReplayBox3d)->gd.Int{
  scope,scope_status:=meter.create(bg.service_get(),bg.CATEGORY_REPLAY_PROVIDER);if scope_status!=bg.OK{return -20}
  defer meter.destroy(&scope)
  alloc:=meter.allocator(scope)
- allocator_owner,allocator_error:=ph.owner_context_create(meter.data_lease(scope),allocator_data=alloc.data,require_live_instance=false);if allocator_error!=.None{return -22}
- defer ph.owner_context_destroy(&allocator_owner)
+ allocator_owner,allocator_error:=physics.owner_context_create(meter.data_lease(scope),allocator_data=alloc.data,require_live_instance=false);if allocator_error!=.None{return -22}
+ defer physics.owner_context_destroy(&allocator_owner)
  codec:=new(adapter.Codec,alloc);defer mem.free(codec,alloc)
  codec_block,codec_block_status:=meter.block_lease(scope,codec,size_of(codec^),codec,size_of(codec^));if codec_block_status!=bg.OK{return -23}
- codec_owner,codec_owner_error:=ph.owner_context_create(codec_block,user_data=codec,require_live_instance=false);if codec_owner_error!=.None{return -24}
- defer ph.owner_context_destroy(&codec_owner)
- if ph.network_codec_init(codec,&self.state.catalog,self.state.codec.config,adapter.rules(self.initial,u32(gd.env_int("B3_SEED",1))),allocator=alloc,ownership=allocator_owner,context_ownership=codec_owner)!=.None{return -25}
- defer ph.network_codec_destroy(codec)
+ codec_owner,codec_owner_error:=physics.owner_context_create(codec_block,user_data=codec,require_live_instance=false);if codec_owner_error!=.None{return -24}
+ defer physics.owner_context_destroy(&codec_owner)
+ if physics.network_codec_init(codec,&self.state.catalog,self.state.codec.config,adapter.rules(self.initial,u32(gd.env_int("B3_SEED",1))),allocator=alloc,ownership=allocator_owner,context_ownership=codec_owner)!=.None{return -25}
+ defer physics.network_codec_destroy(codec)
  model:=source.server.model;model.complete_codec=codec.value
  cp:net.Checkpoint(common.Game,common.Control,common.Action,2)
  if net.checkpoint_capture(&source.server,&cp,allocator=meter.allocator(self.scope))!=.None{return -2};defer net.checkpoint_destroy(&cp)
  resumed:=new(rgd.Session(common.Game,common.Control,common.Action,common.Event,2),alloc);defer mem.free(resumed,alloc)
  block,status:=meter.block_lease(scope,resumed,size_of(resumed^),resumed,size_of(resumed^));if status!=bg.OK{return -3}
- context_owner,error:=ph.owner_context_create(block,user_data=resumed,require_live_instance=false);if error!=.None{return -4}
- defer ph.owner_context_destroy(&context_owner)
+ context_owner,error:=physics.owner_context_create(block,user_data=resumed,require_live_instance=false);if error!=.None{return -4}
+ defer physics.owner_context_destroy(&context_owner)
  defer rgd.session_close(resumed)
  owned:=rgd.Session_Ownership{allocator={allocator_owner.owner,alloc.data},container={context_owner.owner,resumed},allocation_base=resumed,allocation_bytes=size_of(resumed^)}
  options:=rgd.SESSION_OPTIONS;options.role=.Server;options.port=u16(gd.env_int("B3_PORT",49660)+1);options.network=source.server.cfg
@@ -172,7 +172,7 @@ probe_archive_owned :: proc(self:^ReplayBox3d)->gd.Int{
  // The durable codec retains its own context after the source runtime closes.
  if rgd.session_close(resumed)!=.None{return -9}
  decoded:net.Checkpoint(common.Game,common.Control,common.Action,2)
- read:=storage.checkpoint_read(&decoded,model,path,source.server.cfg.content,allocator=alloc)
+ read:=storagegd.checkpoint_read(&decoded,model,path,source.server.cfg.content,allocator=alloc)
  if read.error!=.None{gd.print(fmt.tprintf("REDIRECT_ARCHIVE_READ error=%v",read));return -7}
  if !reflect.equal(decoded.frame,cp.frame){return -8};net.checkpoint_destroy(&decoded)
  if rgd.session_close(resumed)!=.None{return -9}

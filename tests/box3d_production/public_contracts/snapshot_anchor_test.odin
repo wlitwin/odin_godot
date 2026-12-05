@@ -3,9 +3,9 @@ package box3d_production_public_test
 import "core:fmt"
 import "core:testing"
 import r "godot:replay"
-import rn "godot:replay/net"
-import tr "godot:replay/transport"
-import v "godot:replay/view"
+import net "godot:replay/net"
+import transport "godot:replay/transport"
+import view "godot:replay/view"
 import pf "godot:tests/replay_physics_net/fixture"
 import ar "godot:tests/box3d_soak/replay/action_retire"
 import audit "godot:examples/replay_box3d_authoring/modules/authoring_demo/accepted_audit"
@@ -26,8 +26,8 @@ replay_ordinary_snapshot_anchor_retains_frame_without_generating_input :: proc(t
     c := &p.client
     epoch, generation, serial, baseline := c.cfg.epoch, c.generation, c.serial, c.baseline
     resyncs, catchups := c.stats.resyncs, c.stats.snapshot_catchups
-    changes: [512]v.Change(rn.Net_Event(pf.Event))
-    _ = v.drain(&c.journal, changes[:])
+    changes: [512]view.Change(net.Net_Event(pf.Event))
+    _ = view.drain(&c.journal, changes[:])
     // Snapshot2 is the first outstanding ordinary image. Its genuine ACK lets
     // the authority publish its current image, just beyond restored client lead.
     target := c.timeline.head + 3
@@ -35,7 +35,7 @@ replay_ordinary_snapshot_anchor_retains_frame_without_generating_input :: proc(t
 
     for p.server.timeline.head < target {
         if p.server.timeline.head + 1 == target {
-            issued, error := rn.client_issue(c, pf.Action{kind = .Motor})
+            issued, error := net.client_issue(c, pf.Action{kind = .Motor})
 
             if !ar.none(t, error, "real target Motor action") {
                 return
@@ -45,15 +45,15 @@ replay_ordinary_snapshot_anchor_retains_frame_without_generating_input :: proc(t
         }
 
         now := (p.server.timeline.head + 1) * 17
-        testing.expect(t, tr.memory_advance(&p.memory, now))
+        testing.expect(t, transport.memory_advance(&p.memory, now))
 
-        if !ar.none(t, rn.server_pump(&p.server, now), "ordinary authority receive") ||
-           !ar.none(t, rn.server_step(&p.server), "ordinary authority step") {
+        if !ar.none(t, net.server_pump(&p.server, now), "ordinary authority receive") ||
+           !ar.none(t, net.server_step(&p.server), "ordinary authority step") {
             return
         }
     }
 
-    accepted, found := rn.server_accepted_input(&p.server, target)
+    accepted, found := net.server_accepted_input(&p.server, target)
     testing.expect(
         t,
         sequence != 0 &&
@@ -94,10 +94,10 @@ replay_ordinary_snapshot_anchor_retains_frame_without_generating_input :: proc(t
         return
     }
 
-    _ = v.drain(&c.journal, changes[:])
-    testing.expect(t, tr.memory_advance(&p.memory, now))
+    _ = view.drain(&c.journal, changes[:])
+    testing.expect(t, transport.memory_advance(&p.memory, now))
 
-    if !ar.none(t, rn.server_pump(&p.server, now), "actual Snapshot2 ACK") {
+    if !ar.none(t, net.server_pump(&p.server, now), "actual Snapshot2 ACK") {
         return
     }
 
@@ -109,7 +109,7 @@ replay_ordinary_snapshot_anchor_retains_frame_without_generating_input :: proc(t
     for packet in current[:current_count] {
         if packet.kind == 28 && packet.tick == target {
             parts += 1
-            testing.expect_value(t, packet.channel, tr.Channel.Reliable)
+            testing.expect_value(t, packet.channel, transport.Channel.Reliable)
         }
     }
 
@@ -131,7 +131,7 @@ replay_ordinary_snapshot_anchor_retains_frame_without_generating_input :: proc(t
 
     testing.expect_value(t, c.stats.snapshot_catchups, before_catchups + 1)
     testing.expect_value(t, c.stats.snapshot_catchups, catchups + 1)
-    testing.expect_value(t, c.phase, rn.Phase.Running)
+    testing.expect_value(t, c.phase, net.Phase.Running)
     testing.expect(
         t,
         c.cfg.epoch == epoch && c.generation == generation && c.serial == serial && c.baseline == baseline,
@@ -194,7 +194,7 @@ replay_ordinary_snapshot_anchor_retains_frame_without_generating_input :: proc(t
     testing.expect(t, ar.full_pair(t, p, target), "actual complete five-part state matches at canonical anchor")
     // The target's nonempty Action_Result is delivered once, including across
     // repetition of the same real image. No application ACK/outcome is invented.
-    count := v.drain(&c.journal, changes[:])
+    count := view.drain(&c.journal, changes[:])
     confirmed_results := 0
 
     for change in changes[:count] {
@@ -207,8 +207,8 @@ replay_ordinary_snapshot_anchor_retains_frame_without_generating_input :: proc(t
     }
 
     testing.expect_value(t, confirmed_results, 1)
-    outcomes: [rn.ACTION_CAPACITY]rn.Action_Outcome
-    outcome_count := rn.client_outcomes(c, outcomes[:])
+    outcomes: [net.ACTION_CAPACITY]net.Action_Outcome
+    outcome_count := net.client_outcomes(c, outcomes[:])
     testing.expect(
         t,
         outcome_count == 1 && outcomes[0].sequence == sequence && outcomes[0].tick == target && outcomes[0].applied,
@@ -219,7 +219,7 @@ replay_ordinary_snapshot_anchor_retains_frame_without_generating_input :: proc(t
         return
     }
 
-    count = v.drain(&c.journal, changes[:])
+    count = view.drain(&c.journal, changes[:])
 
     for change in changes[:count] {
         event := change.occurrence.value
@@ -230,7 +230,7 @@ replay_ordinary_snapshot_anchor_retains_frame_without_generating_input :: proc(t
         )
     }
 
-    testing.expect_value(t, rn.client_outcomes(c, outcomes[:]), 0)
+    testing.expect_value(t, net.client_outcomes(c, outcomes[:]), 0)
     testing.expect_value(t, c.stats.snapshot_catchups, before_catchups + 1)
     // Bootstrap itself may already have simulated target+1. Also perform a new
     // real public step and inspect its actual retained input, never a fake row.
@@ -238,16 +238,16 @@ replay_ordinary_snapshot_anchor_retains_frame_without_generating_input :: proc(t
     testing.expect(t, following_found, "next actual bootstrap step owns a generating input")
     next := c.timeline.head + 1
 
-    if !ar.none(t, rn.client_step(c, pf.Control{}), "next actual public client step") {
+    if !ar.none(t, net.client_step(c, pf.Control{}), "next actual public client step") {
         return
     }
 
     _, next_found := r.read_input(&c.timeline, next)
     testing.expect(t, c.timeline.head == next && next_found)
     testing.expect(t, ar.full_pair(t, p, target), "later prediction preserves the complete confirmed anchor")
-    testing.expect(t, tr.memory_advance(&p.memory, now))
+    testing.expect(t, transport.memory_advance(&p.memory, now))
 
-    if !ar.none(t, rn.server_pump(&p.server, now), "actual target Snapshot ACK") {
+    if !ar.none(t, net.server_pump(&p.server, now), "actual target Snapshot ACK") {
         return
     }
 

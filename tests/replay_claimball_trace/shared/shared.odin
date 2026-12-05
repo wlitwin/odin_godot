@@ -1,7 +1,7 @@
 package claimball_trace
 import net "godot:replay/net"
-import sc "godot:replay/schema"
-import v "godot:replay/view"
+import schema "godot:replay/schema"
+import view "godot:replay/view"
 
 Header :: struct {
     settings:                                                          net.Checkpoint_Settings,
@@ -21,17 +21,17 @@ Frame :: struct {
     watch_clock:                                                                                         f64,
 }
 
-observation :: proc(c: ^net.Client($S, $C, $A, $E, $N), changes: []v.Change(net.Net_Event(E))) -> Frame {
-    world, events: sc.Schema
-    defer sc.destroy(&world)
-    defer sc.destroy(&events)
-    assert(sc.init(&world, S).error == .None && sc.init(&events, v.Change(net.Net_Event(E))).error == .None)
+observation :: proc(c: ^net.Client($S, $C, $A, $E, $N), changes: []view.Change(net.Net_Event(E))) -> Frame {
+    world, events: schema.Schema
+    defer schema.destroy(&world)
+    defer schema.destroy(&events)
+    assert(schema.init(&world, S).error == .None && schema.init(&events, view.Change(net.Net_Event(E))).error == .None)
     state := make([]u8, world.wire_size, context.temp_allocator)
-    assert(sc.encode(&world, c.authority_frame.state, state).error == .None)
+    assert(schema.encode(&world, c.authority_frame.state, state).error == .None)
     data := make([]u8, events.wire_size * len(changes), context.temp_allocator)
 
     for change, i in changes {
-        assert(sc.encode(&events, change, data[i * events.wire_size:(i + 1) * events.wire_size]).error == .None)
+        assert(schema.encode(&events, change, data[i * events.wire_size:(i + 1) * events.wire_size]).error == .None)
     }
 
     return {
@@ -47,8 +47,8 @@ observation :: proc(c: ^net.Client($S, $C, $A, $E, $N), changes: []v.Change(net.
         resyncs = c.stats.resyncs,
         view_reset = c.view_reset,
         world_tick = c.authority_frame.tick,
-        world_hash = sc.digest(state),
-        changes_hash = sc.digest(data),
+        world_hash = schema.digest(state),
+        changes_hash = schema.digest(data),
         changes = u32(len(changes)),
         phase = c.phase,
         has_pending = c.has_pending,

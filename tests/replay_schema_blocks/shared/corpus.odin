@@ -1,7 +1,7 @@
 package block_corpus
 
 import "core:reflect"
-import current "godot:replay/schema"
+import schema "godot:replay/schema"
 import previous "../reference"
 
 Mode :: enum u8 {
@@ -33,9 +33,9 @@ Data :: struct {
 
 verify :: proc() -> u32 {
     for public in 0 ..< 2 {
-        a: current.Schema
+        a: schema.Schema
         b: previous.Schema
-        ao := current.DEFAULT_OPTIONS
+        ao := schema.DEFAULT_OPTIONS
         bo := previous.DEFAULT_OPTIONS
 
         if public == 1 {
@@ -43,11 +43,11 @@ verify :: proc() -> u32 {
             bo.projection = .Public
         }
 
-        if current.init(&a, Data, ao).error != .None || previous.init(&b, Data, bo).error != .None {
+        if schema.init(&a, Data, ao).error != .None || previous.init(&b, Data, bo).error != .None {
             return 1
         }
 
-        defer current.destroy(&a)
+        defer schema.destroy(&a)
         defer previous.destroy(&b)
 
         if a.fingerprint != b.fingerprint || a.wire_size != b.wire_size {
@@ -128,7 +128,7 @@ verify :: proc() -> u32 {
             }
 
             copy(right, left)
-            ra := current.encode(&a, value, left)
+            ra := schema.encode(&a, value, left)
             rb := previous.encode(&b, value, right)
 
             if int(ra.error) != int(rb.error) || ra.path != rb.path || !reflect.equal(left, right, true) {
@@ -152,7 +152,7 @@ verify :: proc() -> u32 {
                 left[index] ~= 0x81
                 da := value
                 db := value
-                ca := current.decode(&a, &da, left)
+                ca := schema.decode(&a, &da, left)
                 cb := previous.decode(&b, &db, left)
 
                 if int(ca.error) != int(cb.error) || ca.path != cb.path || !same(da, db) {
@@ -177,7 +177,7 @@ verify :: proc() -> u32 {
                 }
 
                 copy(right, left)
-                ca := current.encode(&a, value, left)
+                ca := schema.encode(&a, value, left)
                 cb := previous.encode(&b, value, right)
 
                 if int(ca.error) != int(cb.error) || ca.path != cb.path || !reflect.equal(left, right, true) {

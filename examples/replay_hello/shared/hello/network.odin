@@ -2,7 +2,7 @@ package hello_game
 
 import r "godot:replay"
 import net "godot:replay/net"
-import p "godot:replay/play"
+import play "godot:replay/play"
 
 Action :: struct {
     fire: bool,
@@ -35,7 +35,7 @@ step :: proc(w: ^World, controls: [SEATS]Control, joins, leaves: r.Seats, ctx: ^
 action :: proc(w: ^World, seat: r.Seat, action: Action, ctx: ^r.Step(Event)) -> bool {
     actor, exists := r.pool_get(&w.actors, w.players[seat])
 
-    if !exists || !action.fire || !p.cooldown_ready(&w.fire[seat]) {
+    if !exists || !action.fire || !play.cooldown_ready(&w.fire[seat]) {
         return false
     }
 
@@ -50,7 +50,7 @@ action :: proc(w: ^World, seat: r.Seat, action: Action, ctx: ^r.Step(Event)) -> 
     }
 
     w.shots += 1
-    p.cooldown_arm(&w.fire[seat], 12)
+    play.cooldown_arm(&w.fire[seat], 12)
     r.emit(ctx, source = r.seat_source(seat), key = SHOT_KEY, value = Event{position, u8(seat)})
     return true
 }

@@ -4,13 +4,13 @@ import "core:strings"
 import gd "godot:godot"
 import "godot:gdext"
 import r "godot:replay"
-import d "godot:replay/definitions"
-import v "godot:replay/view"
+import definitions "godot:replay/definitions"
+import view "godot:replay/view"
 import game "../shared/game"
 import content "../shared/content"
 import display "../shared/presentation"
 import views "views"
-import scenegd "godot:replay/godot/scene"
+import rgd "godot:replay/godot"
 
 Adapter_Capture :: struct {
     script: ^views.ScrapEnemyView,
@@ -35,8 +35,8 @@ replay_scrapyard_adapter_check :: proc(self: ^ReplayScrapyard) -> bool {
         return false
     }
 
-    assets: scenegd.Archetype_Assets(content.Mob)
-    defer scenegd.archetype_assets_destroy(&assets)
+    assets: rgd.Archetype_Assets(content.Mob)
+    defer rgd.archetype_assets_destroy(&assets)
 
     if !enemy_archetypes_load(&assets) {
         return false
@@ -44,14 +44,14 @@ replay_scrapyard_adapter_check :: proc(self: ^ReplayScrapyard) -> bool {
 
     style := assets.registry.entries[6].value.local.appearance
     before := gd.ref_counted_get_reference_count(style)
-    owner: scenegd.Script_Archetypes(game.Mob, display.Mob_View, views.ScrapEnemyView, views.ScrapEnemyStyle)
-    defer scenegd.script_archetypes_destroy(&owner)
+    owner: rgd.Script_Archetypes(game.Mob, display.Mob_View, views.ScrapEnemyView, views.ScrapEnemyStyle)
+    defer rgd.script_archetypes_destroy(&owner)
 
     select := proc(value: display.Mob_View) -> u32 {
         return u32(value.kind)
     }
 
-    if scenegd.script_archetypes_init(&owner, &assets, self.world_node, 2, select, descriptor).error != .None {
+    if rgd.script_archetypes_init(&owner, &assets, self.world_node, 2, select, descriptor).error != .None {
         return false
     }
 
@@ -59,13 +59,13 @@ replay_scrapyard_adapter_check :: proc(self: ^ReplayScrapyard) -> bool {
         return false
     }
 
-    scenegd.archetype_assets_destroy(&assets)
+    rgd.archetype_assets_destroy(&assets)
 
     if gd.ref_counted_get_reference_count(style) != before {
         return false
     }
 
-    items := [2]v.View_Item(game.Mob, display.Mob_View) {
+    items := [2]view.View_Item(game.Mob, display.Mob_View) {
         0 = {
             handle = {0, 1},
             source = .Observed,
@@ -76,7 +76,7 @@ replay_scrapyard_adapter_check :: proc(self: ^ReplayScrapyard) -> bool {
             },
         },
     }
-    report := scenegd.script_archetypes_present(&owner, {1, 1}, items[:1])
+    report := rgd.script_archetypes_present(&owner, {1, 1}, items[:1])
 
     if report.error != .None {
         content_report(&report)
@@ -84,7 +84,7 @@ replay_scrapyard_adapter_check :: proc(self: ^ReplayScrapyard) -> bool {
     }
 
     capture: Adapter_Capture
-    scenegd.script_archetypes_visit(&owner, &capture, adapter_capture)
+    rgd.script_archetypes_visit(&owner, &capture, adapter_capture)
 
     if capture.count != 1 || capture.script == nil || capture.handle != (r.Handle(game.Mob){0, 1}) {
         return false
@@ -92,39 +92,39 @@ replay_scrapyard_adapter_check :: proc(self: ^ReplayScrapyard) -> bool {
 
     first := capture.script
 
-    if scenegd.script_archetypes_present(&owner, {1, 1}, items[:1]).error != .None ||
-       scenegd.script_archetypes_stats(&owner).skipped_paints != 1 {
+    if rgd.script_archetypes_present(&owner, {1, 1}, items[:1]).error != .None ||
+       rgd.script_archetypes_stats(&owner).skipped_paints != 1 {
         return false
     }
 
-    if scenegd.script_archetypes_present(&owner, {2, 1}, items[:1]).error != .None || !first.retired {
+    if rgd.script_archetypes_present(&owner, {2, 1}, items[:1]).error != .None || !first.retired {
         return false
     }
 
     capture = {}
-    scenegd.script_archetypes_visit(&owner, &capture, adapter_capture)
+    rgd.script_archetypes_visit(&owner, &capture, adapter_capture)
 
-    if capture.script == first || capture.count != 1 || scenegd.script_archetypes_stats(&owner).created != 2 {
+    if capture.script == first || capture.count != 1 || rgd.script_archetypes_stats(&owner).created != 2 {
         return false
     }
 
     items[1] = items[0]
-    report = scenegd.script_archetypes_present(&owner, {2, 1}, items[:])
+    report = rgd.script_archetypes_present(&owner, {2, 1}, items[:])
 
     if report.error == .None ||
-       !strings.contains(d.report_message(&report), "duplicate") ||
-       scenegd.script_archetypes_stats(&owner).count != 1 {
+       !strings.contains(definitions.report_message(&report), "duplicate") ||
+       rgd.script_archetypes_stats(&owner).count != 1 {
         return false
     }
 
     items[0].view.value.kind = 7
-    report = scenegd.script_archetypes_present(&owner, {2, 1}, items[:1])
+    report = rgd.script_archetypes_present(&owner, {2, 1}, items[:1])
 
-    if report.error == .None || !strings.contains(d.report_path(&report), "archetype=7") {
+    if report.error == .None || !strings.contains(definitions.report_path(&report), "archetype=7") {
         return false
     }
 
-    scenegd.script_archetypes_destroy(&owner)
+    rgd.script_archetypes_destroy(&owner)
 
     if gd.ref_counted_get_reference_count(style) != before - 1 {
         return false
@@ -136,17 +136,17 @@ replay_scrapyard_adapter_check :: proc(self: ^ReplayScrapyard) -> bool {
         return false
     }
 
-    descriptor.configure = proc(_: ^views.ScrapEnemyView, _: ^views.ScrapEnemyStyle) -> d.Report {
-        return d.problem(.Invalid, "Charge", "deliberate component rejection")
+    descriptor.configure = proc(_: ^views.ScrapEnemyView, _: ^views.ScrapEnemyStyle) -> definitions.Report {
+        return definitions.problem(.Invalid, "Charge", "deliberate component rejection")
     }
 
-    if scenegd.script_archetypes_init(&owner, &assets, self.world_node, 2, select, descriptor).error != .None {
+    if rgd.script_archetypes_init(&owner, &assets, self.world_node, 2, select, descriptor).error != .None {
         return false
     }
 
     items[0].view.value.kind = 6
-    report = scenegd.script_archetypes_present(&owner, {3, 1}, items[:1])
-    text := d.report_path(&report)
+    report = rgd.script_archetypes_present(&owner, {3, 1}, items[:1])
+    text := definitions.report_path(&report)
 
     if report.error == .None ||
        !strings.contains(text, "archetype=6") ||
@@ -157,21 +157,21 @@ replay_scrapyard_adapter_check :: proc(self: ^ReplayScrapyard) -> bool {
         return false
     }
 
-    if scenegd.script_archetypes_stats(&owner).count != 0 {
+    if rgd.script_archetypes_stats(&owner).count != 0 {
         return false
     }
 
-    gd.print(fmt.tprintf("REPLAY_ADAPTER_DIAGNOSTIC %s: %s", text, d.report_message(&report)))
+    gd.print(fmt.tprintf("REPLAY_ADAPTER_DIAGNOSTIC %s: %s", text, definitions.report_message(&report)))
 
-    node := scenegd.scene_instance(self.world_node, "res://entities/runner.tscn")
+    node := rgd.scene_instance(self.world_node, "res://entities/runner.tscn")
 
     if node == nil {
         return false
     }
 
     defer gdext.object_destroy(node)
-    fixed: scenegd.Script_Binding(display.Runner_View, views.ScrapRunnerView)
-    defer scenegd.script_release(&fixed)
+    fixed: rgd.Script_Binding(display.Runner_View, views.ScrapRunnerView)
+    defer rgd.script_release(&fixed)
     config := views.scrap_runner_view_replay_binding()
 
     if config.present != views.runner_view_present || config.validate != views.runner_view_validate {
@@ -179,7 +179,7 @@ replay_scrapyard_adapter_check :: proc(self: ^ReplayScrapyard) -> bool {
     }
 
     if runner, is_2d := gd.cast_class(node, gd.Node2d);
-       !is_2d || scenegd.script_bind(&fixed, runner, config).error != .None {
+       !is_2d || rgd.script_bind(&fixed, runner, config).error != .None {
         return false
     }
 
@@ -192,26 +192,26 @@ replay_scrapyard_adapter_check :: proc(self: ^ReplayScrapyard) -> bool {
         tint       = {1, 1, 1, 1},
     }
 
-    if !scenegd.script_present(&fixed, value) {
+    if !rgd.script_present(&fixed, value) {
         return false
     }
 
     value.epoch, value.generation, value.warp = 2, 2, 3
 
-    if !scenegd.script_present(&fixed, value) || fixed.script != identity || fixed.script.value.generation != 2 {
+    if !rgd.script_present(&fixed, value) || fixed.script != identity || fixed.script.value.generation != 2 {
         return false
     }
 
-    batch: scenegd.Resource_Batch
-    defer scenegd.resource_batch_destroy(&batch)
+    batch: rgd.Resource_Batch
+    defer rgd.resource_batch_destroy(&batch)
 
-    if scenegd.resource_batch_load(&batch, "res://archetypes/enemies", 8).error != .None || batch.count != 7 {
+    if rgd.resource_batch_load(&batch, "res://archetypes/enemies", 8).error != .None || batch.count != 7 {
         return false
     }
 
     count := batch.count
 
-    if scenegd.resource_batch_load(&batch, "res://absent", 8).error == .None || batch.count != count {
+    if rgd.resource_batch_load(&batch, "res://absent", 8).error == .None || batch.count != count {
         return false
     }
 

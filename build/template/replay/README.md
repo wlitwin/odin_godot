@@ -98,8 +98,8 @@ Startup (`scripts/level.odin`) copies the checked reach and the Coin's x into
 World before opening Session. Edits do not change a running match; a new run
 admits the new values. The content fingerprint includes the rules and the
 coin's place, so peers with different ones are refused. A larger level reads a
-group node's children the same way, Marker2D points with `scene.bake_points`
-and CollisionShape2D rectangles with `scene.bake_rects`.
+group node's children the same way, Marker2D points with `rgd.bake_points`
+and CollisionShape2D rectangles with `rgd.bake_rects`.
 
 Edit `shared/game/game.odin` for simulation rules. It has no Godot objects or I/O.
 Its first line, `//gd:replay_model`, lets the build write

@@ -3,18 +3,18 @@
 package admission_server
 import "core:fmt"
 import gd "godot:godot"
-import auth "godot:replay/authority"
-import adm "godot:replay/p2p/admission"
+import authority "godot:replay/authority"
+import admission "godot:replay/p2p/admission"
 import rgd "godot:replay/godot"
-import tr "godot:replay/transport"
+import transport "godot:replay/transport"
 import game "godot:examples/replay_duel/shared/duel"
 import transportgd "godot:replay/godot/transport"
 
 ReplayAdmissionServer :: struct {
     owner:    gd.Node,
-    registry: adm.Registry,
+    registry: admission.Registry,
     socket:   transportgd.Websocket,
-    wire:     tr.Transport,
+    wire:     transport.Transport,
     signal:   rgd.Rendezvous,
     ready:    bool,
 }
@@ -58,7 +58,7 @@ replay_admission_server_ready :: proc(self: ^ReplayAdmissionServer) {
 
     if !rgd.rendezvous_provider_init(
         &self.signal,
-        rgd.rendezvous_p2p_provider(&self.registry, auth.native_clock()),
+        rgd.rendezvous_p2p_provider(&self.registry, authority.native_clock()),
         &self.socket,
         cfg,
     ) {
@@ -67,7 +67,7 @@ replay_admission_server_ready :: proc(self: ^ReplayAdmissionServer) {
     }
 
     self.ready = true
-    code := adm.code(self.registry.match)
+    code := admission.code(self.registry.match)
     gd.print(
         fmt.tprintf(
             "P2P_ADMISSION_SCOPE session=123 content=%d epoch=1 count=%d code=%s",
@@ -84,8 +84,8 @@ replay_admission_server_process :: proc(self: ^ReplayAdmissionServer, dt: f64) {
         return
     }
 
-    tr.poll(&self.wire)
-    buffer: [tr.MAX_PACKET_BYTES]u8
+    transport.poll(&self.wire)
+    buffer: [transport.MAX_PACKET_BYTES]u8
 
     for _ in 0 ..< 32 {
         message := transportgd.websocket_receive(&self.socket, buffer[:])

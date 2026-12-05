@@ -4,8 +4,10 @@
 nix develop --command bash tests/replay_packages/run.sh
 ```
 
-This gate checks that Session/Room orchestration remains separate from optional
-transport, storage, scene, input, and debug features. It opens no engine process,
+This gate checks that `godot:replay/godot`, which holds Session/Room
+orchestration together with the presentation, authoring and input helpers of
+the ordinary game path, remains separate from the optional transport, storage,
+debug and physics packages. It opens no engine process,
 network endpoint, account, or browser. It is included in the 14-gate framework
 smoke and the consolidated suite.
 
@@ -16,12 +18,19 @@ It verifies:
 - The value-only surface links a native shared library with `BOX3D_LIBRARY`
   naming a deliberately nonexistent archive, so a native physics dependency
   cannot be hidden by a successful object-only check or a local backend cache.
-- Moved root names fail with the expected missing-name diagnostic on both targets.
-- Compiler documentation exposes at most 178 root declarations. The gate checks
-  the fourteen Session setup and presentation additions and the four Session
-  group declarations by name, retains the core session owners, and rejects
+- Names that belong to the transport, storage and debug packages fail with the
+  expected missing-name diagnostic on both targets.
+- Compiler documentation exposes at most 348 root declarations: 160 for the
+  Session, Party and Room owners, the fourteen Session setup and presentation
+  additions, the six Session group declarations, 166 presentation, authoring
+  and input declarations (view pools, script bindings, effect and audio routes,
+  bake and level helpers, input samplers, signal actions and intents), and
+  `Report` and `Entity_View`, which name the definitions and view types those
+  helpers return so a starter script needs one Godot-facing Replay import. The
+  gate checks the Session, Session group and representative presentation and
+  input declarations by name, retains the core session owners, and rejects
   child-package re-exports and the private error writer.
-- Core does not import scene/input/debug/physics. Foundational transport/storage/internal
+- Core does not import debug/physics. Foundational transport/storage/internal
   wire packages do not import core. Collection and relative imports are checked.
 
 The compiler documentation command in the pinned toolchain returns status 1 even

@@ -2,14 +2,13 @@ package scripts
 
 import gd "godot:godot"
 import r "godot:replay"
-import v "godot:replay/view"
-import scene "godot:replay/godot/scene"
+import rgd "godot:replay/godot"
 import game "../shared/game"
 
 Starter_Effects :: struct {
-    flash:        scene.Effect_Route2(game.Net_Event, r.Seat, gd.Node2d),
-    sound:        scene.Audio_Route(game.Net_Event),
-    presentation: scene.Presentation(game.Net_Event, 2),
+    flash:        rgd.Effect_Route2(game.Net_Event, r.Seat, gd.Node2d),
+    sound:        rgd.Audio_Route(game.Net_Event),
+    presentation: rgd.Presentation(game.Net_Event, 2),
     ready:        bool,
 }
 
@@ -25,8 +24,8 @@ effects_open :: proc(
         return false
     }
 
-    binding := scene.Effect_Binding(game.Net_Event, r.Seat, gd.Node2d) {
-        project = proc(event: game.Net_Event) -> (v.Entity_View(r.Seat), bool) {
+    binding := rgd.Effect_Binding(game.Net_Event, r.Seat, gd.Node2d) {
+        project = proc(event: game.Net_Event) -> (rgd.Entity_View(r.Seat), bool) {
             if event.kind != .Gameplay {
                 return {}, false
             }
@@ -35,17 +34,17 @@ effects_open :: proc(
         },
         view = {attach = proc(_: rawptr, node: gd.Node2d) -> (gd.Node2d, bool) {
                 return node, gd.object_has_method(node, gd.sname("present_pickup"))
-            }, paint = proc(_: rawptr, node: ^gd.Node2d, state: scene.Effect_State(r.Seat)) {
+            }, paint = proc(_: rawptr, node: ^gd.Node2d, state: rgd.Effect_State(r.Seat)) {
                 gd.vcall_void(node^, "present_pickup", int(state.value), state.age / state.seconds)
             }},
     }
 
-    if !scene.effect_route_init(&fx.flash, parent, packed, epoch, seconds, binding, capacity = 8) {
+    if !rgd.effect_route_init(&fx.flash, parent, packed, epoch, seconds, binding, capacity = 8) {
         effects_close(fx)
         return false
     }
 
-    if !scene.audio_route_bind(
+    if !rgd.audio_route_bind(
         &fx.sound,
         parent,
         epoch,
@@ -61,15 +60,15 @@ effects_open :: proc(
 
     fx.presentation = {
         epoch  = epoch,
-        routes = {scene.presentation_route(&fx.flash), scene.presentation_route(&fx.sound)},
+        routes = {rgd.presentation_route(&fx.flash), rgd.presentation_route(&fx.sound)},
     }
     fx.ready = true
     return true
 }
 
 effects_close :: proc(fx: ^Starter_Effects) {
-    scene.effect_route_destroy(&fx.flash)
-    scene.audio_route_destroy(&fx.sound)
+    rgd.effect_route_destroy(&fx.flash)
+    rgd.audio_route_destroy(&fx.sound)
 
     fx^ = {}
 }

@@ -5,10 +5,10 @@ import "core:fmt"
 import "core:reflect"
 import r "godot:replay"
 import net "godot:replay/net"
-import tr "godot:replay/transport"
-import sc "godot:replay/schema"
+import transport "godot:replay/transport"
+import schema "godot:replay/schema"
 import delta "godot:replay/delta"
-import v "godot:replay/view"
+import view "godot:replay/view"
 
 Parts_World :: struct {
     tick:    u64,
@@ -19,8 +19,8 @@ Parts_World :: struct {
 Parts_Model :: net.Model(Parts_World, Control, Action, Event, 2)
 
 Parts_Fixture :: struct {
-    memory: tr.Memory,
-    ends:   [2]tr.Memory_Endpoint,
+    memory: transport.Memory,
+    ends:   [2]transport.Memory_Endpoint,
     server: net.Server(Parts_World, Control, Action, Event, 2),
     client: net.Client(Parts_World, Control, Action, Event, 2),
     clock:  u64,
@@ -56,11 +56,15 @@ parts_model :: proc() -> Parts_Model {
         }}
 }
 
-parts_init :: proc(f: ^Parts_Fixture, enabled: bool = true, faults := tr.Faults{latency_ticks = 7, retry_ticks = 3}) {
-    assert(tr.memory_init(&f.memory, 44, {2, 512, 8192, 32768}, faults))
+parts_init :: proc(
+    f: ^Parts_Fixture,
+    enabled: bool = true,
+    faults := transport.Faults{latency_ticks = 7, retry_ticks = 3},
+) {
+    assert(transport.memory_init(&f.memory, 44, {2, 512, 8192, 32768}, faults))
 
     for &e, i in f.ends {
-        assert(tr.memory_open(&f.memory, &e, tr.Peer_Id(i + 1)))
+        assert(transport.memory_open(&f.memory, &e, transport.Peer_Id(i + 1)))
     }
 
     cfg := net.DEFAULT_CONFIG
@@ -70,14 +74,20 @@ parts_init :: proc(f: ^Parts_Fixture, enabled: bool = true, faults := tr.Faults{
             &f.server,
             r.Frame(Parts_World){},
             parts_model(),
-            tr.memory_transport(&f.ends[0]),
+            transport.memory_transport(&f.ends[0]),
             cfg,
             host_seat = 0,
         ) ==
         .None,
     )
     assert(
-        net.client_init(&f.client, parts_model(), tr.memory_transport(&f.ends[1]), net.Token{0 = 2}, cfg = cfg) ==
+        net.client_init(
+            &f.client,
+            parts_model(),
+            transport.memory_transport(&f.ends[1]),
+            net.Token{0 = 2},
+            cfg = cfg,
+        ) ==
         .None,
     )
     f.client.snapshot_parts_enabled = enabled
@@ -89,15 +99,15 @@ parts_destroy :: proc(f: ^Parts_Fixture) {
     net.server_destroy(&f.server)
 
     for &e in f.ends {
-        wire := tr.memory_transport(&e)
-        tr.close(&wire)
+        wire := transport.memory_transport(&e)
+        transport.close(&wire)
     }
 
-    tr.memory_destroy(&f.memory)
+    transport.memory_destroy(&f.memory)
 }
 
 parts_step :: proc(f: ^Parts_Fixture) {
-    assert(tr.memory_advance(&f.memory, f.clock))
+    assert(transport.memory_advance(&f.memory, f.clock))
     now := f.clock * 1000 / 60
     assert(net.server_pump(&f.server, now) == .None)
     err := net.client_pump(&f.client, now)
@@ -109,16 +119,16 @@ parts_step :: proc(f: ^Parts_Fixture) {
         assert(err == .None || err == .Capacity)
     }
 
-    changes: [512]v.Change(net.Net_Event(Event))
+    changes: [512]view.Change(net.Net_Event(Event))
 
-    for v.drain(&f.client.journal, changes[:]) > 0 {}
+    for view.drain(&f.client.journal, changes[:]) > 0 {}
 
     f.clock += 1
 }
 
 parts_packet_kind :: proc(f: ^Parts_Fixture, index: int) -> u16 {
     p := f.memory.packets[index]
-    _, _, report := sc.inspect(
+    _, _, report := schema.inspect(
         f.memory.bytes[index * f.memory.config.packet_bytes:index * f.memory.config.packet_bytes + p.count],
     )
 
@@ -126,7 +136,7 @@ parts_packet_kind :: proc(f: ^Parts_Fixture, index: int) -> u16 {
         return 0
     }
 
-    meta, _, _ := sc.inspect(
+    meta, _, _ := schema.inspect(
         f.memory.bytes[index * f.memory.config.packet_bytes:index * f.memory.config.packet_bytes + p.count],
     )
     return meta.kind
@@ -200,10 +210,10 @@ fragment_loss_reordering_and_duplicate_packets_preserve_authority_and_actions ::
             bytes += len(slot.data)
         }
 
-        testing.expect(t, bytes <= net.SNAPSHOT_ASSEMBLIES * tr.MAX_PACKET_BYTES)
+        testing.expect(t, bytes <= net.SNAPSHOT_ASSEMBLIES * transport.MAX_PACKET_BYTES)
     }
 
-    tr.memory_set_faults(&f.memory, tr.DEFAULT_FAULTS)
+    transport.memory_set_faults(&f.memory, transport.DEFAULT_FAULTS)
 
     for _ in 0 ..< 100 {
         parts_step(&f)
@@ -289,7 +299,7 @@ parts_capture :: proc(f: ^Parts_Fixture) -> (packets: [][]u8, id: u64) {
         }
 
         bytes := f.memory.bytes[i * f.memory.config.packet_bytes:i * f.memory.config.packet_bytes + p.count]
-        candidate := parts_read64(bytes[sc.HEADER_BYTES + 16:sc.HEADER_BYTES + 24])
+        candidate := parts_read64(bytes[schema.HEADER_BYTES + 16:schema.HEADER_BYTES + 24])
 
         if candidate > f.client.snapshot_latest {
             id = candidate
@@ -308,7 +318,7 @@ parts_capture :: proc(f: ^Parts_Fixture) -> (packets: [][]u8, id: u64) {
 
         bytes := f.memory.bytes[i * f.memory.config.packet_bytes:i * f.memory.config.packet_bytes + p.count]
 
-        if parts_read64(bytes[sc.HEADER_BYTES + 16:sc.HEADER_BYTES + 24]) != id {
+        if parts_read64(bytes[schema.HEADER_BYTES + 16:schema.HEADER_BYTES + 24]) != id {
             continue
         }
 
@@ -325,7 +335,7 @@ parts_capture :: proc(f: ^Parts_Fixture) -> (packets: [][]u8, id: u64) {
         p.active = false
     }
 
-    tr.memory_set_faults(&f.memory, tr.DEFAULT_FAULTS)
+    transport.memory_set_faults(&f.memory, transport.DEFAULT_FAULTS)
     return
 }
 
@@ -354,12 +364,12 @@ parts_put64 :: proc(bytes: []u8, value: u64) {
 }
 
 parts_checksum :: proc(packet: []u8) {
-    parts_put64(packet[44:52], sc.digest(packet[sc.HEADER_BYTES:], sc.digest(packet[:44])))
+    parts_put64(packet[44:52], schema.digest(packet[schema.HEADER_BYTES:], schema.digest(packet[:44])))
 }
 
 parts_deliver :: proc(f: ^Parts_Fixture, packet: []u8) {
-    assert(tr.send(&f.server.wire, 2, .Unreliable, packet) == .Sent)
-    assert(tr.memory_advance(&f.memory, f.clock))
+    assert(transport.send(&f.server.wire, 2, .Unreliable, packet) == .Sent)
+    assert(transport.memory_advance(&f.memory, f.clock))
     assert(net.client_pump(&f.client, f.clock * 1000 / 60) == .None)
     f.clock += 1
 }
@@ -400,7 +410,7 @@ parts_reject_wrong_scope_conflicts_and_whole_message_corruption :: proc(t: ^test
         latest := f.client.snapshot_latest
 
         if mode == 0 {     // Stale generation with a valid envelope checksum.
-            parts_put64(packets[0][sc.HEADER_BYTES:sc.HEADER_BYTES + 8], f.client.generation + 1)
+            parts_put64(packets[0][schema.HEADER_BYTES:schema.HEADER_BYTES + 8], f.client.generation + 1)
             parts_checksum(packets[0])
             parts_deliver(&f, packets[0])
         } else if mode == 1 {     // Conflicting duplicate; neither body may be published.
@@ -410,13 +420,13 @@ parts_reject_wrong_scope_conflicts_and_whole_message_corruption :: proc(t: ^test
             parts_deliver(&f, packets[0])
         } else if mode == 2 {     // Parts agree on a false whole-message digest.
             for packet in packets {
-                packet[sc.HEADER_BYTES + 24] ~= 1
+                packet[schema.HEADER_BYTES + 24] ~= 1
                 parts_checksum(packet)
                 parts_deliver(&f, packet)
             }
         } else {     // The outer ID may not rename a different inner snapshot.
             for packet in packets {
-                parts_put64(packet[sc.HEADER_BYTES + 16:sc.HEADER_BYTES + 24], id + 1000)
+                parts_put64(packet[schema.HEADER_BYTES + 16:schema.HEADER_BYTES + 24], id + 1000)
                 parts_checksum(packet)
                 parts_deliver(&f, packet)
             }
@@ -439,7 +449,7 @@ incomplete_snapshot_assemblies_are_bounded_evicted_and_expired :: proc(t: ^testi
     latest := f.client.snapshot_latest
 
     for i in u64(0) ..< 20 {
-        parts_put64(packets[0][sc.HEADER_BYTES + 16:sc.HEADER_BYTES + 24], id + i)
+        parts_put64(packets[0][schema.HEADER_BYTES + 16:schema.HEADER_BYTES + 24], id + i)
         parts_checksum(packets[0])
         parts_deliver(&f, packets[0])
         live, bytes := 0, 0
@@ -452,7 +462,7 @@ incomplete_snapshot_assemblies_are_bounded_evicted_and_expired :: proc(t: ^testi
             bytes += len(slot.data)
         }
 
-        testing.expect(t, live <= 4 && bytes <= 4 * (f.client.codecs.snapshot.wire_size + sc.HEADER_BYTES))
+        testing.expect(t, live <= 4 && bytes <= 4 * (f.client.codecs.snapshot.wire_size + schema.HEADER_BYTES))
     }
 
     testing.expect_value(t, f.client.snapshot_latest, latest)
@@ -506,10 +516,10 @@ welcome_retires_old_part_assemblies_and_renegotiates_delivery :: proc(t: ^testin
     defer parts_packets_free(packets)
     parts_deliver(&f, packets[0])
     old_generation := f.client.generation
-    tr.close(&f.client.wire)
+    transport.close(&f.client.wire)
     parts_step(&f)
-    assert(tr.memory_open(&f.memory, &f.ends[1], 2))
-    assert(net.client_reconnect(&f.client, tr.memory_transport(&f.ends[1])) == .None)
+    assert(transport.memory_open(&f.memory, &f.ends[1], 2))
+    assert(net.client_reconnect(&f.client, transport.memory_transport(&f.ends[1])) == .None)
 
     for _ in 0 ..< 100 {
         parts_step(&f)

@@ -1,10 +1,10 @@
 package replay_cavecrawl
 import gd "godot:godot"
-import tr "godot:replay/transport"
-import sc "godot:replay/schema"
+import transport "godot:replay/transport"
+import schema "godot:replay/schema"
 
 Packet_Meter :: struct {
-    base:                                 tr.Transport,
+    base:                                 transport.Transport,
     active:                               bool,
     counts, bytes:                        [64]u64,
     observation_body, observation_sparse: u64,
@@ -24,12 +24,17 @@ packet_meter_begin :: proc(self: ^ReplayCave) {
     }
     self.session.link.router.wire = {
         user = &packet_meter,
-        send = proc(user: rawptr, to: tr.Peer_Id, channel: tr.Channel, bytes: []u8) -> tr.Send_Result {
+        send = proc(
+            user: rawptr,
+            to: transport.Peer_Id,
+            channel: transport.Channel,
+            bytes: []u8,
+        ) -> transport.Send_Result {
             meter := cast(^Packet_Meter)user
-            result := tr.send(&meter.base, to, channel, bytes)
+            result := transport.send(&meter.base, to, channel, bytes)
 
             if result == .Sent {
-                meta, _, report := sc.inspect(bytes)
+                meta, _, report := schema.inspect(bytes)
                 kind := int(meta.kind)
 
                 if report.error != .None || kind >= 63 {
@@ -40,7 +45,7 @@ packet_meter_begin :: proc(self: ^ReplayCave) {
                 meter.bytes[kind] += u64(len(bytes))
 
                 if report.error == .None && kind == 14 {
-                    body := bytes[sc.HEADER_BYTES:]
+                    body := bytes[schema.HEADER_BYTES:]
                     nonzero := 0
 
                     for b in body {
@@ -56,20 +61,20 @@ packet_meter_begin :: proc(self: ^ReplayCave) {
 
             return result
         },
-        receive = proc(user: rawptr, dst: []u8) -> tr.Received {
-            return tr.receive(&(cast(^Packet_Meter)user).base, dst)
+        receive = proc(user: rawptr, dst: []u8) -> transport.Received {
+            return transport.receive(&(cast(^Packet_Meter)user).base, dst)
         },
         poll = proc(user: rawptr) {
-            tr.poll(&(cast(^Packet_Meter)user).base)
+            transport.poll(&(cast(^Packet_Meter)user).base)
         },
-        status = proc(user: rawptr) -> tr.Status {
-            return tr.status(&(cast(^Packet_Meter)user).base)
+        status = proc(user: rawptr) -> transport.Status {
+            return transport.status(&(cast(^Packet_Meter)user).base)
         },
-        connected = proc(user: rawptr, peer: tr.Peer_Id) -> bool {
-            return tr.peer_connected(&(cast(^Packet_Meter)user).base, peer)
+        connected = proc(user: rawptr, peer: transport.Peer_Id) -> bool {
+            return transport.peer_connected(&(cast(^Packet_Meter)user).base, peer)
         },
-        generation = proc(user: rawptr, peer: tr.Peer_Id) -> u64 {
-            return tr.peer_generation(&(cast(^Packet_Meter)user).base, peer)
+        generation = proc(user: rawptr, peer: transport.Peer_Id) -> u64 {
+            return transport.peer_generation(&(cast(^Packet_Meter)user).base, peer)
         },
     }
 }

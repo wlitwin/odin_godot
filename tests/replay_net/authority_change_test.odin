@@ -3,14 +3,14 @@ package replay_net_test
 import "core:testing"
 import r "godot:replay"
 import net "godot:replay/net"
-import tr "godot:replay/transport"
-import v "godot:replay/view"
+import transport "godot:replay/transport"
+import view "godot:replay/view"
 
 drain_old :: proc(f: ^Fixture) {
     for &client in f.clients {
-        changes: [512]v.Change(net.Net_Event(Event))
+        changes: [512]view.Change(net.Net_Event(Event))
 
-        for v.drain(&client.journal, changes[:]) > 0 {}
+        for view.drain(&client.journal, changes[:]) > 0 {}
 
         outcomes: [16]net.Action_Outcome
         net.client_outcomes(&client, outcomes[:])
@@ -25,14 +25,14 @@ change_authority :: proc(f: ^Fixture, cp: ^Checkpoint, preserve: bool) {
             &f.server,
             cp,
             model(),
-            tr.memory_transport(&f.endpoints[0]),
+            transport.memory_transport(&f.endpoints[0]),
             {epoch = 2, preserve_pending = preserve, retain_membership = true},
         ) ==
         .None,
     )
 
     for &client, i in f.clients {
-        assert(net.client_authority(&client, 2, tr.memory_transport(&f.endpoints[i + 1])) == .None)
+        assert(net.client_authority(&client, 2, transport.memory_transport(&f.endpoints[i + 1])) == .None)
     }
 }
 
@@ -91,7 +91,7 @@ new_authority_resolves_pending_commands_already_settled_in_checkpoint :: proc(t:
 
     // Let the authority settle it while the client receives no verdict.
     for _ in 0 ..< 20 {
-        tr.memory_advance(&f.network, f.clock)
+        transport.memory_advance(&f.network, f.clock)
         net.server_pump(&f.server, f.clock * 1000 / 60)
         net.server_step(&f.server)
         f.clock += 1
@@ -131,7 +131,7 @@ accepted_unexecuted_commands_follow_the_authoritys_explicit_resume_policy :: pro
 
         net.client_issue(&f.clients[0], Action{take = true})
         net.client_step(&f.clients[0], Control{})
-        tr.memory_advance(&f.network, f.clock)
+        transport.memory_advance(&f.network, f.clock)
         net.server_pump(&f.server, f.clock * 1000 / 60)
         cp: Checkpoint
         defer net.checkpoint_destroy(&cp)

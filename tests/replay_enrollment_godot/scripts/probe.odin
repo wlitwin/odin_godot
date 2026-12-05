@@ -6,9 +6,9 @@ import "core:fmt"
 import "core:strings"
 import gd "godot:godot"
 import "godot:gdext"
-import auth "godot:replay/authority"
-import p "godot:replay/provision"
-import rec "godot:replay/recovery"
+import authority "godot:replay/authority"
+import provision "godot:replay/provision"
+import recovery "godot:replay/recovery"
 import rgd "godot:replay/godot"
 
 EnrollmentProbe :: struct {
@@ -60,17 +60,17 @@ enrollment_probe_ready :: proc(self: ^EnrollmentProbe) {
 }
 
 request_hash :: proc(self: ^EnrollmentProbe) -> string {
-    bytes: [p.PACKET_BYTES]u8
-    count := p.request_pack(&self.profile.value.protocol, self.profile.value.record.request, bytes[:])
-    return fmt.aprintf("%x", rec.hash(bytes[:count]))
+    bytes: [provision.PACKET_BYTES]u8
+    count := provision.request_pack(&self.profile.value.protocol, self.profile.value.record.request, bytes[:])
+    return fmt.aprintf("%x", recovery.hash(bytes[:count]))
 }
 
-grant_hash :: proc(grant: p.Grant) -> string {
+grant_hash :: proc(grant: provision.Grant) -> string {
     g := grant
     bytes: [48]u8
     copy(bytes[:32], g.key[:])
     copy(bytes[32:], g.token[:])
-    return fmt.aprintf("%x", rec.hash(bytes[:]))
+    return fmt.aprintf("%x", recovery.hash(bytes[:]))
 }
 
 announce :: proc(self: ^EnrollmentProbe, label: string) {
@@ -128,7 +128,7 @@ enrollment_probe_process :: proc(self: ^EnrollmentProbe, dt: f64) {
     }
 
     if e.phase == .Empty {
-        claim: p.Secret
+        claim: provision.Secret
         crypto := gd.new_crypto()
         gd.ref_counted_init_ref(crypto)
         bytes := gd.crypto_generate_random_bytes(crypto, 32)
@@ -141,15 +141,15 @@ enrollment_probe_process :: proc(self: ^EnrollmentProbe, dt: f64) {
         gd.free_packed_byte_array(bytes)
         unref(crypto)
 
-        if claim == (p.Secret{}) {
+        if claim == (provision.Secret{}) {
             fail(self, "entropy")
             return
         }
 
-        endpoint, _ := auth.endpoint("127.0.0.1", 45001)
+        endpoint, _ := authority.endpoint("127.0.0.1", 45001)
         room: u64 = param("ENROLLMENT_ROOM", "44") == "45" ? 45 : 44
-        q := p.Request {
-            version  = p.PROTOCOL,
+        q := provision.Request {
+            version  = provision.PROTOCOL,
             verb     = .Create,
             room     = room,
             content  = 55,
@@ -175,7 +175,7 @@ enrollment_probe_process :: proc(self: ^EnrollmentProbe, dt: f64) {
     }
 
     if e.phase == .Ready {
-        grant, ready := p.enrollment_grant(e)
+        grant, ready := provision.enrollment_grant(e)
 
         if !ready {
             fail(self, "ready grant")

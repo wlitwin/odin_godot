@@ -2,7 +2,7 @@ package scrapyard_game
 
 import "core:math"
 import r "godot:replay"
-import p "godot:replay/play"
+import play "godot:replay/play"
 import content "../content"
 
 MAX_LOBS :: 64
@@ -217,7 +217,7 @@ cast_ability :: proc(w: ^World, seat: r.Seat, slot: u8, aim: [2]f32, aim_is_poin
 
     point = resolved.point
 
-    if !p.cooldown_try(&player.ability_cd[slot], u32(row.cooldown)) {
+    if !play.cooldown_try(&player.ability_cd[slot], u32(row.cooldown)) {
         r.abort(ctx)
         return false
     }
@@ -266,7 +266,7 @@ lob_step :: proc(w: ^World, feedback: ^Notices, ctx: ^r.Step(Event)) {
             mobs: r.Pool_Cursor
 
             for mob, mob_id in r.pool_each(&w.mobs, &mobs) {
-                if mob.hp > 0 && p.in_reach(lob.position, mob.position, row.radius) {
+                if mob.hp > 0 && play.in_reach(lob.position, mob.position, row.radius) {
                     apply_status(w, mob_target(w, int(mob_id.index)), row.status, lob.credit, feedback, ctx)
                 }
             }

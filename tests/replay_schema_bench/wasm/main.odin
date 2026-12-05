@@ -1,7 +1,7 @@
 package wasm_codec_bench
 import "base:runtime"
 import "core:mem"
-import sc "godot:replay/schema"
+import schema "godot:replay/schema"
 import r "godot:replay"
 import game "godot:examples/replay_scrapyard/shared/game"
 
@@ -22,11 +22,11 @@ run :: proc "c" () -> u32 {
     mem.arena_init(&arena, backing[:])
     context.allocator = mem.arena_allocator(&arena)
     context.temp_allocator = context.allocator
-    codec: sc.Schema
-    options := sc.DEFAULT_OPTIONS
+    codec: schema.Schema
+    options := schema.DEFAULT_OPTIONS
     options.projection = .Public
 
-    if sc.init(&codec, Snapshot, options).error != .None {
+    if schema.init(&codec, Snapshot, options).error != .None {
         return 1
     }
 
@@ -38,15 +38,15 @@ run :: proc "c" () -> u32 {
     }
     bytes := make([]u8, codec.wire_size)
 
-    if sc.encode(&codec, value, bytes).error != .None {
+    if schema.encode(&codec, value, bytes).error != .None {
         return 2
     }
 
-    last_hash = sc.digest(bytes)
+    last_hash = schema.digest(bytes)
     last_bytes = u32(len(bytes))
     decoded: Snapshot
 
-    if sc.decode(&codec, &decoded, bytes).error != .None || decoded.frame.tick != 999 {
+    if schema.decode(&codec, &decoded, bytes).error != .None || decoded.frame.tick != 999 {
         return 3
     }
 
@@ -61,7 +61,7 @@ run :: proc "c" () -> u32 {
         bytes[field.wire_offset + 0], bytes[field.wire_offset + 1], bytes[field.wire_offset + 2], bytes[field.wire_offset + 3] =
             0, 0, 0x80, 0x7f
 
-        if sc.decode(&codec, &decoded, bytes).error != .Invalid_Value || decoded.frame.tick != 999 {
+        if schema.decode(&codec, &decoded, bytes).error != .Invalid_Value || decoded.frame.tick != 999 {
             return 4
         }
 

@@ -4,10 +4,10 @@ package scrapyard_game
 import "core:math"
 import "core:unicode/utf8"
 import r "godot:replay"
-import h "godot:replay/history"
+import history "godot:replay/history"
 import net "godot:replay/net"
 import view "godot:replay/view"
-import p "godot:replay/play"
+import play "godot:replay/play"
 import content "../content"
 import arena "../arena"
 import assets "godot:replay/assets"
@@ -79,21 +79,21 @@ Player :: struct {
     hp: u8,
     dash_until, dash_ready: u64,
     dashes: u32,
-    gun: p.Gun_State,
+    gun: play.Gun_State,
     gun_id: u8,
     parts: u8 `replay:"range=0:15"`,
     boost_damage, boost_rate, boost_speed: u8,
-    revive: p.Channel,
+    revive: play.Channel,
     revives, purchases: u32,
     next_pull: u64,
     shots, damage, kills, scrap: u32,
     rail_queries, historical_queries, rejected_queries, healed, blasts: u32,
     last_query: net.View_Status,
     last_judged: u64,
-    fx: [4]p.Effect,
+    fx: [4]play.Effect,
     fx_credit: [4]Credit,
     cores: u32,
-    ability_cd: [2]p.Cooldown,
+    ability_cd: [2]play.Cooldown,
     casts: u32,
     casts_by_ability: [content.MAX_ABILITIES]u32,
 }
@@ -104,11 +104,11 @@ World :: struct {
     stage: Stage,
     run: u32,
     rules: Run_Rules,
-    director: p.Director,
-    waves: [3]p.Wave,
+    director: play.Director,
+    waves: [3]play.Wave,
     wave_count: u8,
     spawn_index: u32,
-    depart: p.Telegraph,
+    depart: play.Telegraph,
     over_until: u64,
     clears, descents, wipes: u32,
     host: r.Seat,
@@ -131,7 +131,7 @@ World :: struct {
     lobs_landed, zones_spawned, zone_pulses: u32,
     shots: r.Pool(Shot, MAX_SHOTS),
     drops: r.Pool(Drop, MAX_DROPS),
-    hit_history: h.History([SEATS + MAX_MOBS]Proxy, 32) `replay:"authority"`,
+    hit_history: history.History([SEATS + MAX_MOBS]Proxy, 32) `replay:"authority"`,
     flashes: r.Pool(Flash, MAX_FLASHES),
     flash_evictions, visual_serial: u32,
     authority_epoch: u64,
@@ -269,7 +269,7 @@ initial :: proc(seed: u32 = 1337, dedicated: bool = false, encounter_count: u8 =
 
     for &player, i in w.players {
         player = fresh_player(r.Seat(i), 1)
-        p.gun_equip(&player.gun, w.catalog.guns[player.gun_id].mechanism)
+        play.gun_equip(&player.gun, w.catalog.guns[player.gun_id].mechanism)
     }
 
     return w
@@ -460,7 +460,7 @@ enter :: proc(w: ^World, seat: r.Seat, ctx: ^r.Step(Event)) {
         max_health(player.parts) == 10 ? w.starting_hp : max_health(player.parts)
     player.gun_id = player.profile.iron
 
-    if p.gun_equip(
+    if play.gun_equip(
            &player.gun,
            w.catalog.guns[player.gun_id].mechanism,
            u32(r.seat_number(seat)) * 2654435761 + u32(w.floor) * 2246822519,
@@ -601,7 +601,7 @@ action :: proc(w: ^World, seat: r.Seat, a: Action, ctx: ^r.Step(Event)) -> bool 
         }
     }
 
-    h.record(&w.hit_history, ctx.tick, proxies(w))
+    history.record(&w.hit_history, ctx.tick, proxies(w))
     return true
 }
 
@@ -653,7 +653,7 @@ step_view :: proc(
 
     turret_cleanup(w)
     flush(w, &feedback, ctx)
-    h.record(&w.hit_history, ctx.tick, proxies(w))
+    history.record(&w.hit_history, ctx.tick, proxies(w))
 }
 
 update_roster :: proc(w: ^World, joins, leaves: r.Seats) {

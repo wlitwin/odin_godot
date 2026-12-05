@@ -8,11 +8,18 @@ presentation.
 
 ## Choose an import
 
-| Package | Import alias | Owns |
+A Replay game script imports two framework packages: `godot:replay` for the
+model's values (seats, frames, buttons) and this package for everything that
+touches Godot.
+
+```odin
+import r "godot:replay"
+import rgd "godot:replay/godot"
+```
+
+| Package | Import name | Owns |
 | --- | --- | --- |
-| `godot:replay/godot` | `replaygd` | Session, Party, Room, enrollment, recovery and their checkpoint operations, and the Inspector's Session group (`Settings`, `settings_options`) |
-| [`godot:replay/godot/scene`](scene/README.md) | `scenegd` | Scene/view pools, typed script bindings, baking, resources, effects, audio and body adapters |
-| [`godot:replay/godot/input`](input/README.md) | `inputgd` | Device bindings, captured controls, signal actions and tracked action intents |
+| `godot:replay/godot` | `rgd` | Session, Party, Room, enrollment, recovery and their checkpoint operations; the Inspector's Session group (`Settings`, `settings_options`); [presentation and authored content](#presentation-and-authored-content); [input](#input) |
 | [`godot:replay/godot/storage`](storage/README.md) | `storagegd` | Files, browser stores, persistent profiles, tokens and archive encoding |
 | [`godot:replay/godot/transport`](transport/README.md) | `transportgd` | Direct ENet, RTC, Steam and WebSocket adapters |
 | [`godot:replay/godot/debug`](debug/README.md) | `debuggd` | Optional overlays, history inspection, recording, playback and telemetry |
@@ -20,31 +27,94 @@ presentation.
 | [`godot:replay/godot/shell`](shell/README.md) | `shellgd` | The lobby around a Session or Room: the stock lobby, chat box and scoreboard, launch settings, player profile, invite parties, browser saves and their lobby controls |
 | `godot:replay/godot/ui` | `rui` | Replay's views for the shared lobby, chat box and scoreboard ([godot:ui](../../docs/libraries/ui.md#replay-games)) |
 
-Start with the root import for a Session or Room. Its selected transport is
-managed internally; using Session does not require driving a transport adapter.
-Add a feature import when the game directly creates or manages its types.
-Scene, input and debug packages extend the lifecycle package. Storage and
-transport are independent foundations. The internal wire helpers are implementation
-details shared by the lifecycle and transport packages.
+The other Replay packages are imported under their own names when a game uses
+them directly: `view`, `net`, `play`, `lobby`, `comms`, `schema`,
+`definitions`, `transport` and so on. A Session manages its selected transport
+internally, so using Session does not require driving a transport adapter.
+Storage and transport are independent foundations; debug extends this package.
+The internal wire helpers are implementation details shared by this package
+and the transport package.
 
-Root Session and ordinary scene/input/debug imports do not link a Box3D backend.
-Add the physics feature only when reading complete Box3D checkpoint body state.
-Its `physics_presentation_frame` procedure retains its arguments and ownership
-checks; change the qualifier from `replaygd` to `physicsgd` when importing it.
+This package and the debug package do not link a Box3D backend. Add the
+physics package only when reading complete Box3D checkpoint body state; its
+`physics_presentation_frame` reads it.
 
-### Migrating the earlier single-package API
+Session-specific `Browser_Checkpoint` lives in this package rather than in
+storage because it checks the live Session's authority, identity and recovery
+policy; it uses the storage package for I/O.
 
-Types and procedures retain their names in their owning feature package. Add
-that import and change the qualifier, for example `replaygd.Script_View` to
-`scenegd.Script_View`, `replaygd.Enet` to `transportgd.Enet`, and
-`replaygd.storage_read` to `storagegd.storage_read`. Generated scene descriptors
-use the scene package automatically after regeneration. The root package does
-not re-export feature APIs; old qualified names fail compilation.
+## Presentation and authored content
 
-`session_open`, `session_frame`, `session_close` and the Party/Room lifecycle
-stay at root. Session-specific `Browser_Checkpoint` also stays at root because
-it checks the live Session's authority, identity and recovery policy; it uses
-the storage package for I/O.
+Gameplay values come from Replay; the presentation helpers keep Godot nodes,
+Resources, callbacks and visual lifetimes outside the replayable World.
+Choose the helper for the scene's lifetime:
+
+- `Script_Binding` borrows an existing authored scene. Use `script_bind`,
+  `script_present` and `script_release`; the scene keeps its Godot lifetime.
+- `View_Pool2` owns a bounded set of entity scene instances. Use
+  `view_pool_load`, `view_pool_present` and `view_pool_destroy` with explicit
+  generation handles and view scopes.
+- `Script_Archetypes` combines typed scene scripts with retained scenes and
+  appearance Resources. Its descriptor has one optional report-returning
+  `validate` callback.
+- `Bake_Context`, `Resource_Batch` and `Archetype_Assets` validate authored
+  Resources and scenes, then publish copied gameplay values or retained local
+  presentation assets. A bake fills a `Report`, read with `report_message` and
+  `report_path`; `bake_point`, `bake_points` and `bake_rects` read level nodes.
+- `Audio_Pool`, effect routes and body adapters provide bounded presentation
+  and explicit physics ownership. `session_body*` and `session_tick_phase`
+  consume the public Session lifecycle. An effect route's binding projects an
+  event to an `Entity_View`.
+
+Keep live owners and borrowed callback configuration at stable addresses.
+Destroy them before their parent nodes or compiled script module disappear.
+The framework owns pooled root transforms; scene-local scripts own their child
+animation. A detached display value can be copied; a live pool or binding cannot.
+
+For definition tables, `godot:authoring` provides `Catalog(Script)` with checked
+IDs, duplicate diagnostics and retained Resources. `bake_fields` uses that
+package's explicit copy, rename and bounded conversion declarations inside a
+`Bake_Context`. Strings, Resource references and semantic rules remain explicit
+game code. The shared package also works with Kit; it does not require Replay.
+See [Resource mapping](../../docs/authoring-guide.md#baking-resources-into-game-values),
+[typed adapters](adapter-bindings.md), [view pools](view-pools.md),
+[body contracts](body-bindings.md) and the
+[checked recipes](../../examples/replay_recipes/README.md).
+
+For a complete pickup flash and confirmed sound, start with
+[`template/replay/scripts/effects.odin`](https://github.com/wlitwin/odin_godot/blob/main/build/template/replay/scripts/effects.odin)
+in the installed SDK, or the
+[pickup recipe](https://wlitwin.github.io/odin_godot/replay/presentation.html).
+
+## Input
+
+Keep device state, signal connections and pending input outside the
+replayable World. Declare a game's actions in its project's Input Map
+(**Project > Project Settings > Input Map**), which the editor saves in the
+`[input]` section of `project.godot`, so a designer can see and rebind every
+control. `sample_axis`, `sample_move`, `sample_button` and `sample_controls`
+read Input Map actions by name each render frame: a digital axis or move, one
+button into an `r.Buttons`, or several actions into a gated
+`r.Control_Capture`.
+
+`Input_Binding(Control)` interns action names once. Initialize it with a typed
+mapping callback and neutral control value, then sample once per engine frame,
+read the copied controls and consume edges after an actual simulation step uses
+them. For a Session, use `session.control_consumed` as that receipt. Destroy the
+binding when its owner exits.
+
+`Signal_Action(Action)` captures one copied payload when a no-argument Godot
+signal fires. Submit it with `session_bound_action` or `room_bound_action`, then
+feed presentation changes to `bound_action_observe`. Its `Action_Intent` retains
+submission/result bookkeeping through retry and recovery. Apply explicit input
+gates when menus, pause or focus block gameplay.
+
+Live bindings need stable addresses. Signal emitters and borrowed callback users
+must outlive their binding; destroy the binding before freeing the emitter.
+`bind_key` and `bind_mouse` add InputMap events at run time, for rebinding
+and tests, and release their temporary constructor references after InputMap
+retains them. See [input and signals](controls.md), [action intents](intents.md)
+and the [checked recipes](../../examples/replay_recipes/README.md).
 
 <a id="the-lifecycle"></a>
 
@@ -59,7 +129,7 @@ defer its close in `_ready`, which would close it as soon as `_ready` returns.
 | Task | Normal API |
 | --- | --- |
 | Direct local or authoritative game | `session_open`, `session_frame`, `session_close` |
-| Submit a discrete action | `session_issue`; add [input intents](input/intents.md) when retaining and tracking a pending action |
+| Submit a discrete action | `session_issue`; add [input intents](intents.md) when retaining and tracking a pending action |
 | Draw interacting objects | Call `session_render_sample` once per draw and use the same bracket for every player, projectile and obstacle |
 | Show immediate input feedback | Read local predicted input for a reversible cue. Use `res://addons/replay_presentation/activation_preview.gd` to reconcile target previews with receipts |
 | Deliver effects and outcomes | Drain `session_changes` and route each occurrence according to its presentation policy |
@@ -108,11 +178,11 @@ available before opening a transport. Raw `net.server_init`,
 `net.model_contract` accept `setup = &report` while returning their normal error
 enum. Report data is copied before temporary schema metadata is destroyed.
 
-[Editor-first authoring](scene/editor-first.md) connects ordinary scene-local scripts to
+[Editor-first authoring](editor-first.md) connects ordinary scene-local scripts to
 typed display values. Replay Scrapyard demonstrates this integration with
 standalone actor/HUD previews and validated Resource baking.
 
-[Typed view pools](scene/view-pools.md) bind generation-safe entity projections to cached
+[Typed view pools](view-pools.md) bind generation-safe entity projections to cached
 Godot child references and skip unchanged property writes.
 
 [Definition baking](../definitions/README.md) converts authored Resources and scene
@@ -132,13 +202,13 @@ windows from the history dock and verify them in a separate headless process.
 [Loaded recording playback](../diagnostic/playback.md) opens those files in Godot,
 shows recorded frames and mismatch details, and returns explicit branch commands.
 
-[Explicit body contracts](scene/body-bindings.md) distinguish World-driven bodies from
+[Explicit body contracts](body-bindings.md) distinguish World-driven bodies from
 authority-gated cooperative Godot solver observations.
 
-[Declarative effect routes](scene/effect-routes.md) bind events to typed scene/paint
+[Declarative effect routes](effect-routes.md) bind events to typed scene/paint
 callbacks or sound cues with bounded lifetime and rollback handling.
 
-[Bounded event audio](scene/audio.md) consumes presentation changes with retained
+[Bounded event audio](audio.md) consumes presentation changes with retained
 one-shot IDs and bounded Godot voice pools.
 
 [Steam packet transport](transport/steam.md) adds an explicit Session backend with separate
@@ -155,22 +225,22 @@ revision-checked IndexedDB writes for local identities, profiles and serialized
 data. Storage runs outside the simulation contract.
 
 ```odin
-options := replaygd.SESSION_OPTIONS
+options := rgd.SESSION_OPTIONS
 options.role = .Host // Solo, Host, Server, Client, Observer
 options.network.hz = 20
-error := replaygd.session_open(&session, initial_frame, model, options)
+error := rgd.session_open(&session, initial_frame, model, options)
 if error != .None {
-	replaygd.session_close(&session)
+	rgd.session_close(&session)
 	return error
 }
 
 // Each frame: sample devices outside simulation.
-error = replaygd.session_frame(&session, delta_seconds, controls)
+error = rgd.session_frame(&session, delta_seconds, controls)
 if error != .None {
 	return error
 }
 for {
-	count := replaygd.session_changes(&session, changes[:])
+	count := rgd.session_changes(&session, changes[:])
 	if count == 0 {
 		break
 	}
@@ -178,7 +248,7 @@ for {
 		present_change(change) // Application presentation callback.
 	}
 }
-sample, valid := replaygd.session_render_sample(&session)
+sample, valid := rgd.session_render_sample(&session)
 if valid {
 	draw_world(sample.from, sample.to, sample.alpha) // Interpolate all interacting poses together.
 }
@@ -201,10 +271,10 @@ array is smaller than the pending batch; leaving changes queued makes the next
 [lifecycle recipes](../../examples/replay_recipes/recipes.odin) show this complete
 loop with concrete types.
 
-[Typed InputMap and signal bindings](input/controls.md) buffer tick edges, apply explicit
+[Typed InputMap and signal bindings](controls.md) buffer tick edges, apply explicit
 pause/focus/menu gates and capture copied UI actions.
 
-[Copied action intents](input/intents.md) retain a pending payload through submission
+[Copied action intents](intents.md) retain a pending payload through submission
 failure and track epoch-scoped tickets through confirmation and recovery. They
 retain one pending payload and track submitted results without changing gameplay policy.
 
@@ -216,11 +286,11 @@ old-host rejoin. Bind aiming input to the displayed remote frames using
 the default runner predicts the complete public world. `Model.group` can opt into
 an authored closed group; see [prediction groups](../net/groups.md).
 
-`scenegd.Nodes2` maintains bounded scene instances by presentation identity,
-retaining ownership of their scenes. `scenegd.nodes_get` lets the game customize
-child nodes. `scenegd.scene_instance` loads and instantiates an authored stage, then
+`rgd.Nodes2` maintains bounded scene instances by presentation identity,
+retaining ownership of their scenes. `rgd.nodes_get` lets the game customize
+child nodes. `rgd.scene_instance` loads and instantiates an authored stage, then
 releases the temporary resource reference. A game declares its controls in the
-project's Input Map; `inputgd.bind_key`/`inputgd.bind_mouse` add events at run
+project's Input Map; `rgd.bind_key`/`rgd.bind_mouse` add events at run
 time and release constructor references after InputMap retains the events.
 `storagegd.session_token` uses random credentials normally; deterministic labels
 are for tests. `storagegd.session_profile(path)` creates or reads a
@@ -268,7 +338,7 @@ and crash migration with surviving-client reconnection in tested Cavecrawl and
 Quickdraw combat scenarios.
 [Session communications](../comms/README.md) adds optional bounded chat and markers
 through an independent application lane. Owner-streamed physics has separate
-[2D](scene/body2.md) and [3D](scene/body3.md) adapters. Matchmaking and a complete lobby UI remain
+[2D](body2.md) and [3D](body3.md) adapters. Matchmaking and a complete lobby UI remain
 roadmap work; Session does not supply them.
 
 
@@ -297,11 +367,11 @@ input was sampled. The field resets at each Session or Room frame call, includin
 It does not report authority acceptance or delivery acknowledgment.
 
 ```odin
-error = replaygd.session_frame(&session, dt, control)
-if session.control_consumed {replay.buttons_consume(&buttons)}
+error = rgd.session_frame(&session, dt, control)
+if session.control_consumed {r.buttons_consume(&buttons)}
 ```
 
-Immutable procedural polygons can use [mesh2_polygon](scene/mesh2.md), with ordinary
+Immutable procedural polygons can use [mesh2_polygon](mesh2.md), with ordinary
 Godot node transforms and instance tint for animation.
 
 Room clients can display [recovery-backup status](room_backup.md), including
@@ -320,9 +390,9 @@ recovery. Direct Session bans retain their checkpoint durability contract.
 encoding and fresh peer construction through recovery. Local contract acceptance
 is recorded separately from still-pending live multi-account Steam validation.
 
-[Typed archetype registries and scene pools](scene/archetypes.md) connect stable gameplay
+[Typed archetype registries and scene pools](archetypes.md) connect stable gameplay
 IDs and baked definitions to independently authored local scenes and appearances.
 
-[Typed scene adapters and optional view codegen](scene/adapter-bindings.md) provide
+[Typed scene adapters and optional view codegen](adapter-bindings.md) provide
 owned script/archetype bindings, permanent scene bindings, scope tracking, typed
 visitation, contextual errors and checked Resource/bake helpers.

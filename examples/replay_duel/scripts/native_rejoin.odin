@@ -2,7 +2,7 @@ package replay_duel
 
 import "core:fmt"
 import gd "godot:godot"
-import tr "godot:replay/transport"
+import transport "godot:replay/transport"
 import transportgd "godot:replay/godot/transport"
 
 // Fixed loopback test provider: the creator returns at the configured address.
@@ -14,13 +14,14 @@ duel_native_rejoin_transport :: proc(self: ^ReplayDuel, now: u64) {
             return
         }
 
-        tr.poll(&self.delay.base)
+        transport.poll(&self.delay.base)
 
-        if self.native_rejoining && (tr.status(&self.delay.base) != .Disconnected || now < self.native_retry_at) {
+        if self.native_rejoining &&
+           (transport.status(&self.delay.base) != .Disconnected || now < self.native_retry_at) {
             return
         }
 
-        tr.close(&self.wire)
+        transport.close(&self.wire)
 
         if !transportgd.enet_join(&self.enet, self.address, self.port) {
             duel_fail(self, "native rejoin connection")
@@ -31,15 +32,15 @@ duel_native_rejoin_transport :: proc(self: ^ReplayDuel, now: u64) {
 
         link := duel_link()
 
-        if !tr.delay_init(&self.delay, base, link.latency_ms) {
-            tr.close(&base)
+        if !transport.delay_init(&self.delay, base, link.latency_ms) {
+            transport.close(&base)
             duel_fail(self, "native rejoin delay")
             return
         }
 
-        tr.delay_faults(&self.delay, link.jitter_ms, link.loss_permyriad, link.duplicate_permyriad, 42)
-        tr.delay_time(&self.delay, now)
-        self.wire = tr.delay_transport(&self.delay)
+        transport.delay_faults(&self.delay, link.jitter_ms, link.loss_permyriad, link.duplicate_permyriad, 42)
+        transport.delay_time(&self.delay, now)
+        self.wire = transport.delay_transport(&self.delay)
         self.native_rejoining = true
         self.native_retry_at = now + 1000
         self.native_rejoin_attempts += 1

@@ -4,23 +4,23 @@ import "core:fmt"
 import a "godot:authoring"
 import gd "godot:godot"
 import content "../../shared/content"
-import scenegd "godot:replay/godot/scene"
+import rgd "godot:replay/godot"
 
 // One explicit mapping for game admission, export, archetypes and previews.
 // The mapping supplies game bounds; Resource/Inspector metadata never guesses it.
-bake_mob :: proc(resource: gd.Resource, ctx: ^scenegd.Bake_Context, path: string) -> (u8, content.Mob) {
-    source := scenegd.bake_resource(ctx, resource, MobDef, path)
+bake_mob :: proc(resource: gd.Resource, ctx: ^rgd.Bake_Context, path: string) -> (u8, content.Mob) {
+    source := rgd.bake_resource(ctx, resource, MobDef, path)
 
     if source == nil {
         return 0, {}
     }
 
-    id := scenegd.bake_integer(ctx, u8, source.id, 0, content.MAX_MOBS - 1, fmt.tprintf("%s.id", path))
+    id := rgd.bake_integer(ctx, u8, source.id, 0, content.MAX_MOBS - 1, fmt.tprintf("%s.id", path))
     result := content.Mob {
         name = content.name(gd.gd_string_to_odin(source.name)),
         boom_status = status_reference(ctx, source.boom_status, fmt.tprintf("%s.boom_status", path)),
     }
-    scenegd.bake_fields(
+    rgd.bake_fields(
         ctx,
         source,
         &result,
@@ -38,13 +38,13 @@ bake_mob :: proc(resource: gd.Resource, ctx: ^scenegd.Bake_Context, path: string
     )
 
     if source.pulse != nil {
-        pulse := scenegd.bake_resource(ctx, source.pulse, PulseDef, fmt.tprintf("%s.pulse", path))
+        pulse := rgd.bake_resource(ctx, source.pulse, PulseDef, fmt.tprintf("%s.pulse", path))
 
         if pulse == nil {
             return 0, {}
         }
 
-        scenegd.bake_fields(
+        rgd.bake_fields(
             ctx,
             pulse,
             &result.pulse,
@@ -58,7 +58,7 @@ bake_mob :: proc(resource: gd.Resource, ctx: ^scenegd.Bake_Context, path: string
         )
 
         if !content.pulse_valid(result.pulse) {
-            scenegd.bake_fail(
+            rgd.bake_fail(
                 ctx,
                 fmt.tprintf("%s.pulse", path),
                 "invalid pulse ranges; radius must be finite and 32..400",
@@ -67,7 +67,7 @@ bake_mob :: proc(resource: gd.Resource, ctx: ^scenegd.Bake_Context, path: string
     }
 
     if !content.mob_valid(result) {
-        scenegd.bake_fail(ctx, path, "invalid mob values")
+        rgd.bake_fail(ctx, path, "invalid mob values")
     }
 
     return id, result

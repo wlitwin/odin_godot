@@ -1,16 +1,16 @@
 package replay_transfer_test
 import "core:testing"
-import tf "godot:replay/transfer"
-import tr "godot:replay/transport"
+import transfer "godot:replay/transfer"
+import transport "godot:replay/transport"
 import r "godot:replay"
-import sc "godot:replay/schema"
+import schema "godot:replay/schema"
 
 @(test)
 compressed_archive_survives_loss_and_preserves_raw_identity_and_retention :: proc(t: ^testing.T) {
     f: Fixture
-    faults := tr.DEFAULT_FAULTS
+    faults := transport.DEFAULT_FAULTS
     faults.latency_ticks, faults.jitter_ticks, faults.loss_permyriad, faults.duplicate_permyriad = 30, 20, 1000, 1000
-    init(&f, faults, tf.MAX_BYTES)
+    init(&f, faults, transfer.MAX_BYTES)
     defer destroy(&f)
     f.sender.compress = true
     payload := make([]u8, 900000)
@@ -23,9 +23,9 @@ compressed_archive_survives_loss_and_preserves_raw_identity_and_retention :: pro
     for tick in 1 ..= 2 {
         bytes := packet(payload, u64(tick))
         defer delete(bytes)
-        testing.expect_value(t, tf.sender_begin(&f.sender, bytes, f.clock), tf.Error.None)
+        testing.expect_value(t, transfer.sender_begin(&f.sender, bytes, f.clock), transfer.Error.None)
         testing.expect(t, len(f.sender.wire_bytes) > 0 && len(f.sender.wire_bytes) < len(bytes) / 10)
-        testing.expect_value(t, f.sender.archive.hash, tf.hash(bytes))
+        testing.expect_value(t, f.sender.archive.hash, transfer.hash(bytes))
         testing.expect_value(t, f.sender.archive.bytes, u32(len(bytes)))
 
         for _ in 0 ..< 2000 {
@@ -36,9 +36,9 @@ compressed_archive_survives_loss_and_preserves_raw_identity_and_retention :: pro
             }
         }
 
-        testing.expect_value(t, f.sender.phase, tf.Phase.Complete)
+        testing.expect_value(t, f.sender.phase, transfer.Phase.Complete)
         testing.expect_value(t, f.installed, u32(tick))
-        testing.expect_value(t, f.digest, tf.hash(payload))
+        testing.expect_value(t, f.digest, transfer.hash(payload))
         testing.expect_value(t, f.receiver.latest.archive, f.sender.archive)
     }
 
@@ -63,7 +63,7 @@ compression_is_opt_in_and_incompressible_data_uses_original_offer :: proc(t: ^te
         f.sender.compress = mode == 1
         bytes := packet(payload, u64(mode))
         defer delete(bytes)
-        testing.expect_value(t, tf.sender_begin(&f.sender, bytes, f.clock), tf.Error.None)
+        testing.expect_value(t, transfer.sender_begin(&f.sender, bytes, f.clock), transfer.Error.None)
         testing.expect_value(t, len(f.sender.wire_bytes), 0)
 
         for _ in 0 ..< 1500 {
@@ -74,7 +74,7 @@ compression_is_opt_in_and_incompressible_data_uses_original_offer :: proc(t: ^te
             }
         }
 
-        testing.expect_value(t, f.sender.phase, tf.Phase.Complete)
+        testing.expect_value(t, f.sender.phase, transfer.Phase.Complete)
         testing.expect_value(t, len(f.receiver.decoded), 0)
     }
 }
@@ -89,7 +89,7 @@ corrupt_compression_or_raw_hash_never_installs_a_candidate :: proc(t: ^testing.T
         payload: [32000]u8
         bytes := packet(payload[:], 1)
         defer delete(bytes)
-        tf.sender_begin(&f.sender, bytes, 0)
+        transfer.sender_begin(&f.sender, bytes, 0)
 
         for _ in 0 ..< 1000 {
             pump(&f)
@@ -103,7 +103,7 @@ corrupt_compression_or_raw_hash_never_installs_a_candidate :: proc(t: ^testing.T
         before := f.receiver.latest
         next := packet(payload[:], 2)
         defer delete(next)
-        tf.sender_begin(&f.sender, next, f.clock)
+        transfer.sender_begin(&f.sender, next, f.clock)
 
         switch mode {
         case 0:
@@ -122,28 +122,32 @@ corrupt_compression_or_raw_hash_never_installs_a_candidate :: proc(t: ^testing.T
             }
         }
 
-        testing.expect_value(t, f.sender.phase, tf.Phase.Failed)
+        testing.expect_value(t, f.sender.phase, transfer.Phase.Failed)
         testing.expect_value(t, f.installed, u32(1))
         testing.expect_value(t, f.receiver.latest, before)
-        testing.expect_value(t, f.sender.remote_failure, mode == 2 ? tf.Failure.Archive : tf.Failure.Integrity)
+        testing.expect_value(
+            t,
+            f.sender.remote_failure,
+            mode == 2 ? transfer.Failure.Archive : transfer.Failure.Integrity,
+        )
     }
 }
 
 @(test)
 compressed_offers_enforce_raw_caps_wire_bounds_and_routing :: proc(t: ^testing.T) {
     capture: Capture
-    sender: tf.Sender
-    defer tf.sender_destroy(&sender)
-    tf.sender_init(&sender, SCOPE, 2, capture_wire(&capture), archive_kind = PAYLOAD_KIND)
+    sender: transfer.Sender
+    defer transfer.sender_destroy(&sender)
+    transfer.sender_init(&sender, SCOPE, 2, capture_wire(&capture), archive_kind = PAYLOAD_KIND)
     sender.compress = true
     payload: [32000]u8
     bytes := packet(payload[:], 1)
     defer delete(bytes)
-    tf.sender_begin(&sender, bytes, 0)
-    tf.sender_update(&sender, 0)
+    transfer.sender_begin(&sender, bytes, 0)
+    transfer.sender_update(&sender, 0)
     offer := capture.bytes
     size := capture.count
-    testing.expect_value(t, tf.destination(offer[:size]), tf.Destination.Receiver)
+    testing.expect_value(t, transfer.destination(offer[:size]), transfer.Destination.Receiver)
 
     for mode in 0 ..< 5 {
         f: Fixture
@@ -158,23 +162,23 @@ compressed_offers_enforce_raw_caps_wire_bounds_and_routing :: proc(t: ^testing.T
                 bad[size - 4 + i] = u8(wire_size >> uint(i * 8))
             }
 
-            meta, fingerprint, _ := sc.inspect(bad[:size])
-            sc.pack_bytes(fingerprint, meta, bad[sc.HEADER_BYTES:size], bad[:size])
+            meta, fingerprint, _ := schema.inspect(bad[:size])
+            schema.pack_bytes(fingerprint, meta, bad[schema.HEADER_BYTES:size], bad[:size])
         }
 
-        testing.expect_value(t, tf.blob_receive(&f.receiver, 1, bad[:size], 0), tf.Received.Rejected)
+        testing.expect_value(t, transfer.blob_receive(&f.receiver, 1, bad[:size], 0), transfer.Received.Rejected)
         testing.expect(t, !f.receiver.active && f.installed == 0 && len(f.receiver.decoded) == 0)
     }
 
     f: Fixture
     init(&f)
     defer destroy(&f)
-    testing.expect_value(t, tf.blob_receive(&f.receiver, 1, offer[:size], 0), tf.Received.Accepted)
+    testing.expect_value(t, transfer.blob_receive(&f.receiver, 1, offer[:size], 0), transfer.Received.Accepted)
     bad := offer
     bad[size - 4] ~= 1
-    meta, fingerprint, _ := sc.inspect(bad[:size])
-    sc.pack_bytes(fingerprint, meta, bad[sc.HEADER_BYTES:size], bad[:size])
-    testing.expect_value(t, tf.blob_receive(&f.receiver, 1, bad[:size], 0), tf.Received.Rejected)
+    meta, fingerprint, _ := schema.inspect(bad[:size])
+    schema.pack_bytes(fingerprint, meta, bad[schema.HEADER_BYTES:size], bad[:size])
+    testing.expect_value(t, transfer.blob_receive(&f.receiver, 1, bad[:size], 0), transfer.Received.Rejected)
     testing.expect(t, f.receiver.active && f.installed == 0)
-    testing.expect_value(t, tf.blob_receive(&f.receiver, 1, offer[:size], 0), tf.Received.Accepted)
+    testing.expect_value(t, transfer.blob_receive(&f.receiver, 1, offer[:size], 0), transfer.Received.Accepted)
 }

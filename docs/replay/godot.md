@@ -115,6 +115,13 @@ admission configuration.
 | `effects/pickup.tscn`, `effects/pickup.wav` | Inspector-assigned flash scene and pickup sound. The flash’s GDScript paints its child. |
 | `main.tscn` | Nodes that display the players, coin, and status. The Coin node's position is where the game puts the coin |
 
+The scripts import two framework packages: `r "godot:replay"` for the model's
+values, such as seats and frames, and `rgd "godot:replay/godot"` for
+everything that touches Godot: the Session, the effect and sound routes, the
+checked extraction with its `rgd.Report`, and the Input Map samplers. Other
+Replay packages, such as `view` or `net`, are imported under their own names
+when a game uses them directly.
+
 Seats count from 0. `step` receives the seats that joined and left as `r.Seats`
 sets and `action` receives the acting `r.Seat`, always one of the game's seats,
 so both index per-seat arrays directly. The World keeps connected players in an
@@ -174,7 +181,7 @@ opening a connection. `net.model_check` checks required callbacks and policy
 declarations without invoking gameplay. Initialization additionally checks
 schemas, ownership, and the authority's initial state/neutral input.
 
-In `_process` the root reads the arrow keys with `inputgd.sample_axis("move_left", "move_right")` (-1, 0 or 1 from two Input Map actions) and Space with `gd.is_action_just_pressed("take")`, submits actions and advances the Session. It calls `scene.presentation_frame` to deliver changes to the visual and sound routes. Each player node takes its position from one observed render sample with `rgd.sample_value`, which blends a seat's position between the sample's two frames while the seat is connected at both; see [Draw the selected frame](presentation.md#draw-the-selected-frame). The coin and both bags come from one `scene.present_values` call on the prediction clock. Receive-only observers use observed state. At finalization the script closes the Session and destroys its effects.
+In `_process` the root reads the arrow keys with `rgd.sample_axis("move_left", "move_right")` (-1, 0 or 1 from two Input Map actions) and Space with `gd.is_action_just_pressed("take")`, submits actions and advances the Session. It calls `rgd.presentation_frame` to deliver changes to the visual and sound routes. Each player node takes its position from one observed render sample with `rgd.sample_value`, which blends a seat's position between the sample's two frames while the seat is connected at both; see [Draw the selected frame](presentation.md#draw-the-selected-frame). The coin and both bags come from one `rgd.present_values` call on the prediction clock. Receive-only observers use observed state. At finalization the script closes the Session and destroys its effects.
 
 The three actions are declared in **Project > Project Settings > Input Map**,
 which the editor saves in the `[input]` section of `project.godot`: `move_left`
@@ -303,25 +310,25 @@ initial :: proc(level: Level, pickup := DEFAULT_PICKUP) -> World {
 }
 
 // scripts/level.odin, inside starter_content
-ctx: scene.Bake_Context
-at := scene.bake_point(&ctx, coin.owner, "Coin")
-level.coin = scene.bake_integer(&ctx, i32, i64(math.round(at.position.x)), 40, 600, "Coin.position.x")
+ctx: rgd.Bake_Context
+at := rgd.bake_point(&ctx, coin.owner, "Coin")
+level.coin = rgd.bake_integer(&ctx, i32, i64(math.round(at.position.x)), 40, 600, "Coin.position.x")
 ```
 
 Move the Coin in `main.tscn` and run again: `action` now accepts a pickup
 where the coin stands, with no code edit.
 
 The extraction is checked like the pickup Resource's, and it fills the same
-`d.Report` with the path of the node it refuses. `godot:replay/godot/scene`
-reads level nodes in three ways; each returns `scene.Level_Node` values that
+`rgd.Report` with the path of the node it refuses. `godot:replay/godot`
+reads level nodes in three ways; each returns `rgd.Level_Node` values that
 carry the node's name, `position`, and a rectangle's `min` and `max`, in the
 coordinates of the parent of the node passed in:
 
 | Call | Reads | Refuses |
 | --- | --- | --- |
-| `scene.bake_point(&ctx, node, path)` | One Node2D's position (a Marker2D, or a scene instance such as the Coin) | A missing node |
-| `scene.bake_points(&ctx, group, out[:], path)` | The group's Node2D children, usually Marker2D nodes, in scene-tree order; returns the count | A child that is not a Node2D, and more children than `out` holds |
-| `scene.bake_rects(&ctx, group, out[:], path)` | The group's CollisionShape2D children holding a RectangleShape2D, or StaticBody2D or Area2D children holding one such shape; returns the count | A child of another type, another shape, a rectangle turned at an angle or with no area, and more children than `out` holds |
+| `rgd.bake_point(&ctx, node, path)` | One Node2D's position (a Marker2D, or a scene instance such as the Coin) | A missing node |
+| `rgd.bake_points(&ctx, group, out[:], path)` | The group's Node2D children, usually Marker2D nodes, in scene-tree order; returns the count | A child that is not a Node2D, and more children than `out` holds |
+| `rgd.bake_rects(&ctx, group, out[:], path)` | The group's CollisionShape2D children holding a RectangleShape2D, or StaticBody2D or Area2D children holding one such shape; returns the count | A child of another type, another shape, a rectangle turned at an angle or with no area, and more children than `out` holds |
 
 `out` is a fixed array the size of the game's capacity, so the World's level
 can be a fixed array too. `examples/replay_hello` reads its arena's walls this
@@ -332,15 +339,15 @@ both of its scenes instance it as their `Walls` node:
 ```odin
 // shared/hello/game.odin
 Level :: struct {
-    walls:      [MAX_WALLS]p.Aabb2,
+    walls:      [MAX_WALLS]play.Aabb2,
     wall_count: u8 `replay:"range=0:MAX_WALLS"`,
 }
 
 // scripts/level.odin
-hello_level :: proc(walls: gd.Node2d) -> (game.Level, d.Report) {
-    ctx: scene.Bake_Context
-    rects: [game.MAX_WALLS]scene.Level_Node
-    count := scene.bake_rects(&ctx, walls, rects[:], "Walls")
+hello_level :: proc(walls: gd.Node2d) -> (game.Level, rgd.Report) {
+    ctx: rgd.Bake_Context
+    rects: [game.MAX_WALLS]rgd.Level_Node
+    count := rgd.bake_rects(&ctx, walls, rects[:], "Walls")
     level := game.Level {
         wall_count = u8(count),
     }

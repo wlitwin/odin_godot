@@ -1,7 +1,7 @@
 package replay_scrapyard
 import gd "godot:godot"
 import "godot:gdext"
-import scenegd "godot:replay/godot/scene"
+import rgd "godot:replay/godot"
 
 @(gd_method)
 replay_scrapyard_mesh_probe :: proc(self: ^ReplayScrapyard) -> bool {
@@ -14,7 +14,7 @@ replay_scrapyard_mesh_probe :: proc(self: ^ReplayScrapyard) -> bool {
         gd.packed_vector2_array_append(&points, p)
     }
 
-    if !scenegd.mesh2_polygon(node, points) {
+    if !rgd.mesh2_polygon(node, points) {
         return false
     }
 
@@ -28,7 +28,7 @@ replay_scrapyard_mesh_probe :: proc(self: ^ReplayScrapyard) -> bool {
     invalid := gd.new_packed_vector2_array()
     defer gd.free_packed_vector2_array(invalid)
 
-    if scenegd.mesh2_polygon(node, invalid) {
+    if rgd.mesh2_polygon(node, invalid) {
         return false
     }
 
@@ -36,7 +36,7 @@ replay_scrapyard_mesh_probe :: proc(self: ^ReplayScrapyard) -> bool {
         gd.packed_vector2_array_append(&invalid, p)
     }
 
-    if scenegd.mesh2_polygon(node, invalid) {
+    if rgd.mesh2_polygon(node, invalid) {
         return false
     }
 
@@ -47,7 +47,7 @@ replay_scrapyard_mesh_probe :: proc(self: ^ReplayScrapyard) -> bool {
         return false
     }
 
-    if !scenegd.mesh2_polygon(node, points) {
+    if !rgd.mesh2_polygon(node, points) {
         return false
     }
 

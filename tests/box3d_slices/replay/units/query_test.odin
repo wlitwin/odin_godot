@@ -4,7 +4,7 @@ import "core:fmt"
 import "core:testing"
 import b "godot:box3d"
 import r "godot:replay"
-import ph "godot:replay/physics"
+import physics "godot:replay/physics"
 import adapter "godot:examples/replay_box3d/shared/adapter"
 import common "godot:examples/box3d_common"
 
@@ -16,7 +16,7 @@ Query_State :: struct {
 query_tick :: proc(state: ^Query_State, _: u8, ctx: ^r.Step(u32)) {
     execution := ctx.execution
 
-    if ph.step(execution) != .None {
+    if physics.step(execution) != .None {
         return
     }
 
@@ -68,7 +68,8 @@ production_query_matches_native_oracle_and_distinguishes_old_long_ray :: proc(t:
                 raw_rules := adapter.rules(initial, 1)
                 testing.expect(
                     t,
-                    ph.network_codec_init(&codec, &catalog, adapter.config(&catalog, initial), raw_rules) == .None,
+                    physics.network_codec_init(&codec, &catalog, adapter.config(&catalog, initial), raw_rules) ==
+                    .None,
                 )
                 fmt.printf(
                     "REPLAY_QUERY_RULES initial=%d seed=1 adapter=%v bound=%v\n",
@@ -76,10 +77,10 @@ production_query_matches_native_oracle_and_distinguishes_old_long_ray :: proc(t:
                     raw_rules,
                     codec.value.game_rules,
                 )
-                testing.expect(t, ph.network_codec_destroy(&codec) == .None)
+                testing.expect(t, physics.network_codec_destroy(&codec) == .None)
             }
 
-            checkpoint, error := ph.checkpoint_make(
+            checkpoint, error := physics.checkpoint_make(
                 r.Frame(Query_State){state = {game = game}},
                 u32,
                 world,
@@ -137,5 +138,5 @@ production_query_matches_native_oracle_and_distinguishes_old_long_ray :: proc(t:
     wrapper, _ := b.snapshot_allocation_stats()
     testing.expect_value(t, engine.live_bytes, u64(0))
     testing.expect_value(t, wrapper.live_bytes, u64(0))
-    testing.expect_value(t, ph.allocation_stats().live_bytes, u64(0))
+    testing.expect_value(t, physics.allocation_stats().live_bytes, u64(0))
 }

@@ -3,8 +3,8 @@ package scrapyard_content
 import "core:math"
 import "core:unicode/utf8"
 import "core:reflect"
-import p "godot:replay/play"
-import sc "godot:replay/schema"
+import play "godot:replay/play"
+import schema "godot:replay/schema"
 
 // Catalog interpretation is independent of gameplay/control schema revisions.
 // Change this when the meaning of catalog values changes; exporters and readers
@@ -31,7 +31,7 @@ Gun :: struct {
     family: u8,
     cooldown: u16,
     damage: u8,
-    mechanism: p.Gun_Def,
+    mechanism: play.Gun_Def,
     speed: f32,
     ttl: u16,
     region: [4]u16,
@@ -226,7 +226,7 @@ gun_valid :: proc(g: Gun) -> bool {
         g.family <= 4 &&
         g.cooldown > 0 &&
         g.cooldown <= 240 &&
-        p.gun_def_valid(g.mechanism) &&
+        play.gun_def_valid(g.mechanism) &&
         finite(g.speed) &&
         g.speed > 0 &&
         g.speed <= 100 &&
@@ -424,21 +424,21 @@ combo_find :: proc(c: ^Catalog, present, incoming: u8) -> (Combo, bool) {
 }
 
 fingerprint :: proc(c: Catalog) -> u64 {
-    codec: sc.Schema
-    defer sc.destroy(&codec)
+    codec: schema.Schema
+    defer schema.destroy(&codec)
 
-    if sc.init(&codec, Catalog).error != .None {
+    if schema.init(&codec, Catalog).error != .None {
         return 0
     }
 
     bytes := make([]u8, codec.wire_size)
     defer delete(bytes)
 
-    if sc.encode(&codec, c, bytes).error != .None {
+    if schema.encode(&codec, c, bytes).error != .None {
         return 0
     }
 
-    return sc.digest(bytes)
+    return schema.digest(bytes)
 }
 
 // Zero is an explicit disabled component for existing enemies and old archives.

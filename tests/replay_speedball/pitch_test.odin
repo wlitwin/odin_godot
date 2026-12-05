@@ -4,9 +4,9 @@ import "core:reflect"
 import "core:testing"
 import "core:math"
 import r "godot:replay"
-import p "godot:replay/play"
+import play "godot:replay/play"
 import net "godot:replay/net"
-import v "godot:replay/view"
+import view "godot:replay/view"
 import game "../../examples/replay_speedball/shared/pitch"
 
 ready_world :: proc() -> game.World {
@@ -20,10 +20,10 @@ ready_world :: proc() -> game.World {
 
 @(test)
 motion_bounce_speed_cap_and_goal_crossing_match_authored_order :: proc(t: ^testing.T) {
-    m := p.Motion2 {
+    m := play.Motion2 {
         position = {100, 100},
     }
-    p.momentum_step(&m, {2.2, 0}, 0.35, game.PLAYER_BOUNDS)
+    play.momentum_step(&m, {2.2, 0}, 0.35, game.PLAYER_BOUNDS)
     testing.expect_value(t, m.velocity[0], f32(2.2) * 0.35)
     w := ready_world()
     w.ball.motion = {
@@ -157,13 +157,13 @@ spike_uses_authoritative_reach_and_two_queued_commands_settle_once :: proc(t: ^t
 
 @(test)
 correction_smoothing_preserves_motion_and_cuts_goal_discontinuity :: proc(t: ^testing.T) {
-    s: v.Smoother2
-    v.smooth_present(&s, {position = {100, 100}}, 0)
-    v.smooth_correct(&s, {100, 100}, {90, 100})
-    shown := v.smooth_present(&s, {position = {92, 100}}, 0)
+    s: view.Smoother2
+    view.smooth_present(&s, {position = {100, 100}}, 0)
+    view.smooth_correct(&s, {100, 100}, {90, 100})
+    shown := view.smooth_present(&s, {position = {92, 100}}, 0)
     testing.expect_value(t, shown.position, [2]f32{102, 100}) // ordinary two-pixel motion remains
-    v.smooth_correct(&s, {92, 100}, game.CENTER, discontinuity = true)
-    shown = v.smooth_present(&s, {position = game.CENTER}, 0)
+    view.smooth_correct(&s, {92, 100}, game.CENTER, discontinuity = true)
+    shown = view.smooth_present(&s, {position = game.CENTER}, 0)
     testing.expect_value(t, shown.position, game.CENTER)
 }
 

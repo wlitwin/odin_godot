@@ -4,13 +4,12 @@ import "core:fmt"
 import gd "godot:godot"
 import r "godot:replay"
 import rgd "godot:replay/godot"
-import co "godot:replay/comms"
-import dg "godot:replay/telemetry"
+import comms "godot:replay/comms"
+import telemetry "godot:replay/telemetry"
 import net "godot:replay/net"
-import own "godot:replay/owned"
+import owned "godot:replay/owned"
 import game "../shared/pitch"
 import debuggd "godot:replay/godot/debug"
-import scenegd "godot:replay/godot/scene"
 import shellgd "godot:replay/godot/shell"
 import rui "godot:replay/godot/ui"
 import gui "godot:ui"
@@ -95,10 +94,10 @@ replay_slopball3d_on_leave :: proc(self: ^ReplaySlopball3d) {
     }
 
     self.session = &self.standalone
-    co.destroy(&self.comms)
-    dg.destroy(&self.diagnostics)
-    co.init(&self.comms)
-    dg.init(&self.diagnostics)
+    comms.destroy(&self.comms)
+    telemetry.destroy(&self.diagnostics)
+    comms.init(&self.comms)
+    telemetry.init(&self.diagnostics)
     self.ready, self.have_world, self.reported, self.name_submitted = false, false, false, false
     self.peak_y, self.peak_spin = 0, 0
     self.restored_tick, self.restored_hash = 0, 0
@@ -272,7 +271,7 @@ game_roster :: proc(self: ^ReplaySlopball3d, w: ^game.World) -> gui.Roster {
 // A row's ping cell: its measured round trip, "—" before one is known, and
 // "away" for a departed player.
 ping_cell :: proc(self: ^ReplaySlopball3d, row: gui.Roster_Row) -> string {
-    ping := dg.read(&self.diagnostics, r.Seat(row.id - 1))
+    ping := telemetry.read(&self.diagnostics, r.Seat(row.id - 1))
     return !row.present ? "away" : ping.known ? fmt.tprintf("%d", ping.round_trip_ms) : "—"
 }
 
@@ -284,7 +283,7 @@ social_frame :: proc(self: ^ReplaySlopball3d) {
 
     if ok && self.session.authority && self.comms.enabled && u.round_seen != frame.state.round {
         if u.round_seen != 0 {
-            co.system(&self.comms, fmt.tprintf("Match %d starts", frame.state.round))
+            comms.system(&self.comms, fmt.tprintf("Match %d starts", frame.state.round))
         }
 
         u.round_seen = frame.state.round
@@ -311,7 +310,7 @@ replay_slopball3d_ui_probe :: proc(self: ^ReplaySlopball3d, key: string, wanted:
     }
 
     if key == "ball_solver" {
-        return gd.Int(scenegd.body3_simulating(&self.bodies[game.SEATS]))
+        return gd.Int(rgd.body3_simulating(&self.bodies[game.SEATS]))
     }
 
     if key == "chat_ready" {
@@ -354,10 +353,10 @@ replay_slopball3d_ui_probe :: proc(self: ^ReplaySlopball3d, key: string, wanted:
 
             state := i == game.SEATS ? w.ball : w.players[i].body
             expected :=
-                i == game.SEATS ? own.Pose3{position = {8, 0.2, 4.5}, rotation = {0, 0, 0, 1}} : game.spawn(r.Seat(i))
-            actual := scenegd.body3_read(&body)
+                i == game.SEATS ? owned.Pose3{position = {8, 0.2, 4.5}, rotation = {0, 0, 0, 1}} : game.spawn(r.Seat(i))
+            actual := rgd.body3_read(&body)
 
-            if body.driver.scope != own.scope(state) || body.preview {
+            if body.driver.scope != owned.scope(state) || body.preview {
                 return 0
             }
 
@@ -428,7 +427,7 @@ replay_slopball3d_ui_probe :: proc(self: ^ReplaySlopball3d, key: string, wanted:
     case "z_mm":
         return gd.Int(player.body.value.position[2] * 1000)
     case "ping_known":
-        return gd.Int(dg.read(&self.diagnostics, seat).known)
+        return gd.Int(telemetry.read(&self.diagnostics, seat).known)
     }
 
     return -1
@@ -449,16 +448,16 @@ reset_bodies :: proc(self: ^ReplaySlopball3d) {
         }
 
         node, kind, skin, origin, angle := body.body, body.kind, body.skin, body.skin_origin, body.skin_rotation
-        scenegd.body3_suspend(&body)
+        rgd.body3_suspend(&body)
 
         if skin != nil {
             gd.node3d_set_position(skin, origin)
             gd.node3d_set_quaternion(skin, angle)
         }
 
-        scenegd.body3_destroy(&body)
-        assert(scenegd.body3_attach(&body, node, kind, skin))
-        scenegd.body3_suspend(&body)
+        rgd.body3_destroy(&body)
+        assert(rgd.body3_attach(&body, node, kind, skin))
+        rgd.body3_suspend(&body)
         gd.node3d_set_visible(node, false)
         gd.collision_object3d_set_collision_layer(node, 0)
         gd.collision_object3d_set_collision_mask(node, 0)

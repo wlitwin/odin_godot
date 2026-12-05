@@ -2,10 +2,10 @@ package replay_scrapyard
 
 import gd "godot:godot"
 import r "godot:replay"
-import a "godot:replay/assets"
+import assets "godot:replay/assets"
 import rgd "godot:replay/godot"
-import dg "godot:replay/telemetry"
-import sc "godot:replay/schema"
+import telemetry "godot:replay/telemetry"
+import schema "godot:replay/schema"
 import game "../shared/game"
 import content "../shared/content"
 
@@ -137,7 +137,7 @@ replay_scrapyard_probe :: proc(self: ^ReplayScrapyard, name: string, wanted: gd.
     case "asset_rejected":
         return gd.Int(self.assets.mesh.stats.rejected)
     case "spray_cached":
-        return gd.Int(a.cache_has(&self.assets.cache, player.spray.image))
+        return gd.Int(assets.cache_has(&self.assets.cache, player.spray.image))
     case "spray_stamp":
         return gd.Int(player.spray.stamp)
     case "spray_x":
@@ -310,19 +310,22 @@ replay_scrapyard_probe_hash :: proc(self: ^ReplayScrapyard, tick: gd.Int) -> gd.
     codec := self.session.authority ? &self.session.server.codecs.state : &self.session.client.codecs.state
     bytes := make([]u8, codec.wire_size, context.temp_allocator)
 
-    if sc.encode(codec, f.state, bytes).error != .None {
+    if schema.encode(codec, f.state, bytes).error != .None {
         return -1
     }
 
-    return gd.Int(sc.digest(bytes) & 0x7fff_ffff_ffff_ffff)
+    return gd.Int(schema.digest(bytes) & 0x7fff_ffff_ffff_ffff)
 }
 
 probe_network :: proc(self: ^ReplayScrapyard, field: string, wanted: gd.Int) -> (gd.Int, bool) {
     switch field {
     case "ping_known":
-        return gd.Int(wanted > 0 && wanted <= game.SEATS && dg.read(&self.diagnostics, r.Seat(wanted - 1)).known), true
+        return gd.Int(
+                wanted > 0 && wanted <= game.SEATS && telemetry.read(&self.diagnostics, r.Seat(wanted - 1)).known,
+            ),
+            true
     case "ping_ms":
-        return (wanted > 0 && wanted <= game.SEATS ? gd.Int(dg.read(&self.diagnostics, r.Seat(wanted - 1)).round_trip_ms) : -1),
+        return (wanted > 0 && wanted <= game.SEATS ? gd.Int(telemetry.read(&self.diagnostics, r.Seat(wanted - 1)).round_trip_ms) : -1),
             true
     case "ping_epoch":
         return gd.Int(self.diagnostics.scope.epoch), true
@@ -549,7 +552,7 @@ probe_recovery :: proc(self: ^ReplayScrapyard, field: string) -> (gd.Int, bool) 
         }
 
         for ref in self.spray_dependencies.refs {
-            if ref != (a.Ref{}) && !a.cache_has(&self.assets.cache, ref) {
+            if ref != (assets.Ref{}) && !assets.cache_has(&self.assets.cache, ref) {
                 return 1, true
             }
         }

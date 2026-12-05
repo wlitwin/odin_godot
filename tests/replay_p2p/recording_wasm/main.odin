@@ -2,10 +2,10 @@ package archive_wasm
 
 import "base:runtime"
 import "core:mem"
-import rb "godot:replay/p2p"
+import p2p "godot:replay/p2p"
 import recording "../../../examples/replay_duel/shared/recording"
 
-input: [rb.MAX_ARCHIVE_BYTES]u8
+input: [p2p.MAX_ARCHIVE_BYTES]u8
 backing: [32 * 1024 * 1024]u8
 last: recording.Report
 
@@ -16,7 +16,7 @@ input_address :: proc "c" () -> u32 {
 
 @(export)
 invalid_error :: proc "c" () -> u32 {
-    return u32(rb.Error.Invalid_Archive)
+    return u32(p2p.Error.Invalid_Archive)
 }
 
 @(export)

@@ -3,8 +3,8 @@ package replay_claimball_test
 import "core:testing"
 import "core:reflect"
 import r "godot:replay"
-import lb "godot:replay/lobby"
-import v "godot:replay/view"
+import lobby "godot:replay/lobby"
+import view "godot:replay/view"
 import game "../../examples/replay_claimball/shared/pitch"
 
 won_pitch :: proc() -> game.World {
@@ -23,7 +23,7 @@ won_pitch :: proc() -> game.World {
             player.motion.position = {f32(80 + i * 100), 200}
             player.motion.velocity = {2, 1}
             player.kick_cd = 12
-            w.names[i], _ = lb.name(i == 0 ? "Captain" : i == 1 ? "Striker" : "Departed")
+            w.names[i], _ = lobby.name(i == 0 ? "Captain" : i == 1 ? "Striker" : "Departed")
         }
     }
 
@@ -212,21 +212,21 @@ correcting_a_kick_into_another_round_replaces_its_presentation_lifetime :: proc(
     }
 
     testing.expect(t, occurrences[0].id != occurrences[1].id)
-    j: v.Journal(game.Event)
-    testing.expect_value(t, v.journal_init(&j, baseline = 99), v.Error.None)
-    defer v.journal_destroy(&j)
-    testing.expect_value(t, v.sync_tick(&j, 100, occurrences[:1]), v.Error.None)
-    changes: [4]v.Change(game.Event)
-    testing.expect_value(t, v.drain(&j, changes[:]), 1)
-    testing.expect_value(t, changes[0].kind, v.Change_Kind.Begin)
-    testing.expect_value(t, v.sync_tick(&j, 100, occurrences[1:]), v.Error.None)
-    n := v.drain(&j, changes[:])
+    j: view.Journal(game.Event)
+    testing.expect_value(t, view.journal_init(&j, baseline = 99), view.Error.None)
+    defer view.journal_destroy(&j)
+    testing.expect_value(t, view.sync_tick(&j, 100, occurrences[:1]), view.Error.None)
+    changes: [4]view.Change(game.Event)
+    testing.expect_value(t, view.drain(&j, changes[:]), 1)
+    testing.expect_value(t, changes[0].kind, view.Change_Kind.Begin)
+    testing.expect_value(t, view.sync_tick(&j, 100, occurrences[1:]), view.Error.None)
+    n := view.drain(&j, changes[:])
     testing.expect_value(t, n, 2)
 
     if n == 2 {
-        testing.expect_value(t, changes[0].kind, v.Change_Kind.Cancel)
+        testing.expect_value(t, changes[0].kind, view.Change_Kind.Cancel)
         testing.expect_value(t, changes[0].occurrence.value.round, u32(1))
-        testing.expect_value(t, changes[1].kind, v.Change_Kind.Begin)
+        testing.expect_value(t, changes[1].kind, view.Change_Kind.Begin)
         testing.expect_value(t, changes[1].occurrence.value.round, u32(2))
     }
 }

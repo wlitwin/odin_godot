@@ -8,7 +8,7 @@ import "godot:launch"
 import rgd "godot:replay/godot"
 import physicsgd "godot:replay/godot/physics"
 import net "godot:replay/net"
-import tr "godot:replay/transport"
+import transport "godot:replay/transport"
 
 error_set :: proc(self: ^ReplayAuthoringDemo, text: string) {
     if self.error_count == 0 {
@@ -74,7 +74,12 @@ startup :: proc(self: ^ReplayAuthoringDemo) -> bool {
     options.replication.transport.burst_bytes = 1024 * 1024
     // Existing application lane, same sample terminal envelope as replay_box3d.
     // It cannot acknowledge or alter any framework input/physics packet.
-    options.replication.application_handles = proc(_: rawptr, _: tr.Peer_Id, _: tr.Channel, bytes: []u8) -> bool {
+    options.replication.application_handles = proc(
+        _: rawptr,
+        _: transport.Peer_Id,
+        _: transport.Channel,
+        bytes: []u8,
+    ) -> bool {
         return len(bytes) == 512 && string(bytes[:8]) == "RB3TAIL1"
     }
     options.token[0] = self.hosting ? u8(101) : u8(202)

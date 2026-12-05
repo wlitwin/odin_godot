@@ -1,6 +1,6 @@
 package provision_godot_test
 import "core:testing"
-import p "godot:replay/provision"
+import provision "godot:replay/provision"
 import rgd "godot:replay/godot"
 
 @(test)
@@ -43,7 +43,7 @@ grant_handoff_requires_content_and_keeps_process_registration :: proc(t: ^testin
         provisioned_incarnation = true,
     }
     options.session.network.content = 55
-    g := p.Grant {
+    g := provision.Grant {
         room = 44,
         content = 55,
         identity = {2, 9},

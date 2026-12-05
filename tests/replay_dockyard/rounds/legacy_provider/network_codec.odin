@@ -6,8 +6,8 @@ import bg "godot:box3d/godot"
 import bd "godot:box3d/diagnostics"
 import r "godot:replay"
 import net "godot:replay/net"
-import sc "godot:replay/schema"
-import tf "godot:replay/transfer"
+import schema "godot:replay/schema"
+import transfer "godot:replay/transfer"
 
 OBSERVATION_FORMAT :: u32(1)
 
@@ -22,7 +22,7 @@ Network_Codec :: struct($State, $Control, $Action, $Event: typeid, $Seats: int) 
     config:                                                                     Config,
     native_identity:                                                            b.Recovery_Identity,
     allocator:                                                                  mem.Allocator,
-    state, occurrence, accepted, controls, actions, decisions, provider_config: sc.Schema,
+    state, occurrence, accepted, controls, actions, decisions, provider_config: schema.Schema,
     ready:                                                                      bool,
     runtime_leases:                                                             u32,
     owned_bytes:                                                                u64,
@@ -132,13 +132,13 @@ network_codec_init :: proc(
         network_codec_destroy(c)
     }
 
-    if sc.init(&c.state, S, allocator = allocator).error != .None ||
-       sc.init(&c.occurrence, r.Occurrence(net.Net_Event(E)), allocator = allocator).error != .None ||
-       sc.init(&c.accepted, net.Accepted_Input(C, A, N), allocator = allocator).error != .None ||
-       sc.init(&c.controls, C, allocator = allocator).error != .None ||
-       sc.init(&c.actions, A, allocator = allocator).error != .None ||
-       sc.init(&c.decisions, net.Accepted_Decisions(N), allocator = allocator).error != .None ||
-       sc.init(&c.provider_config, Config, allocator = allocator).error != .None {
+    if schema.init(&c.state, S, allocator = allocator).error != .None ||
+       schema.init(&c.occurrence, r.Occurrence(net.Net_Event(E)), allocator = allocator).error != .None ||
+       schema.init(&c.accepted, net.Accepted_Input(C, A, N), allocator = allocator).error != .None ||
+       schema.init(&c.controls, C, allocator = allocator).error != .None ||
+       schema.init(&c.actions, A, allocator = allocator).error != .None ||
+       schema.init(&c.decisions, net.Accepted_Decisions(N), allocator = allocator).error != .None ||
+       schema.init(&c.provider_config, Config, allocator = allocator).error != .None {
         return .Invalid_Schema
     }
 
@@ -194,7 +194,7 @@ network_codec_init :: proc(
             observation_schema = bd.hash_bytes(observation_descriptor),
         },
         game_rules = bound_rules,
-        transfer_budget = tf.Budget{user = c, reserve = proc(pointer: rawptr, bytes: u64) -> bool {
+        transfer_budget = transfer.Budget{user = c, reserve = proc(pointer: rawptr, bytes: u64) -> bool {
                 return codec_reserve(cast(^Network_Codec(S, C, A, E, N))pointer, bytes) == .None
             }, release = proc(pointer: rawptr, bytes: u64) {
                 codec_unreserve(cast(^Network_Codec(S, C, A, E, N))pointer, bytes)
@@ -474,13 +474,13 @@ network_codec_destroy :: proc(c: ^Network_Codec($S, $C, $A, $E, $N)) -> net.Erro
         uncharge(c.owned_bytes)
     }
 
-    sc.destroy(&c.state)
-    sc.destroy(&c.occurrence)
-    sc.destroy(&c.accepted)
-    sc.destroy(&c.controls)
-    sc.destroy(&c.actions)
-    sc.destroy(&c.decisions)
-    sc.destroy(&c.provider_config)
+    schema.destroy(&c.state)
+    schema.destroy(&c.occurrence)
+    schema.destroy(&c.accepted)
+    schema.destroy(&c.controls)
+    schema.destroy(&c.actions)
+    schema.destroy(&c.decisions)
+    schema.destroy(&c.provider_config)
     a, z := c.context_ownership.owner, c.ownership.owner
     c^ = {}
     r.owner_drop(&z)
@@ -598,7 +598,7 @@ network_bound_rules :: proc(
 
     defer delete(values, c.allocator)
 
-    if sc.encode(&c.provider_config, c.config, values).error != .None {
+    if schema.encode(&c.provider_config, c.config, values).error != .None {
         return {}, .Invalid_Model
     }
 

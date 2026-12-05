@@ -6,7 +6,7 @@ import ar "godot:box3d/authoring/runtime"
 import bd "godot:box3d/diagnostics"
 import bp "godot:box3d/presentation"
 import r "godot:replay"
-import ph "godot:replay/physics"
+import physics "godot:replay/physics"
 import net "godot:replay/net"
 
 PROFILE :: u64(0x4155544853414d31)
@@ -38,7 +38,7 @@ Game :: struct {
 }
 
 // This game's Replay instantiations.
-Codec :: ph.Network_Codec(Game, Control, Action, Event, 2)
+Codec :: physics.Network_Codec(Game, Control, Action, Event, 2)
 Model :: net.Model(Game, Control, Action, Event, 2)
 Net_Event :: net.Net_Event(Event)
 
@@ -102,7 +102,7 @@ model_step :: proc(game: ^Game, controls: [2]Control, _, _: r.Seats, ctx: ^r.Ste
 
         impulse := b.Vec3{f32(value.x) * 0.04, value.pulse ? 0.2 : 0, f32(value.z) * 0.04}
 
-        if ph.body_impulse(ctx.execution, game.bodies[2], impulse) != .None {
+        if physics.body_impulse(ctx.execution, game.bodies[2], impulse) != .None {
             r.abort(ctx)
             return
         }
@@ -113,12 +113,12 @@ model_step :: proc(game: ^Game, controls: [2]Control, _, _: r.Seats, ctx: ^r.Ste
         }
     }
 
-    if ph.step(ctx.execution) != .None {
+    if physics.step(ctx.execution) != .None {
         r.abort(ctx)
         return
     }
 
-    pose, pe := ph.body_pose(ctx.execution, game.bodies[2])
+    pose, pe := physics.body_pose(ctx.execution, game.bodies[2])
 
     if pe != .None {
         r.abort(ctx)
@@ -126,7 +126,7 @@ model_step :: proc(game: ^Game, controls: [2]Control, _, _: r.Seats, ctx: ^r.Ste
     }
 
     hits: [b.MOTION_MAX_HITS]b.Motion_Hit
-    count, qe := ph.motion_ray(
+    count, qe := physics.motion_ray(
         ctx.execution,
         {pose.position.x, pose.position.y + 1, pose.position.z},
         {0, -3, 0},
@@ -141,8 +141,8 @@ model_step :: proc(game: ^Game, controls: [2]Control, _, _: r.Seats, ctx: ^r.Ste
     }
 
     game.queries = count
-    events: [70]ph.Sensor_Event
-    sensor_count, se := ph.sensor_events(ctx.execution, events[:])
+    events: [70]physics.Sensor_Event
+    sensor_count, se := physics.sensor_events(ctx.execution, events[:])
 
     if se != .None {
         r.abort(ctx)

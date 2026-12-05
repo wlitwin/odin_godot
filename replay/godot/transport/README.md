@@ -2,7 +2,7 @@
 
 Import `transportgd "godot:replay/godot/transport"` when owning a raw Godot
 transport. These adapters implement the engine-free
-[`tr.Transport`](../../transport/README.md) contract and keep sockets, engine
+[`transport.Transport`](../../transport/README.md) contract and keep sockets, engine
 references, packet buffers, and callbacks outside the gameplay world.
 
 The normal [Session, Room, and Party owners](../README.md) open their own
@@ -17,21 +17,21 @@ listener, or explicit backend configuration.
 | GodotSteam | `Steam` | `steam_open` with `Steam_Config` and an initialized `Steam_Runtime` | `steam_transport` |
 | An existing Godot peer | `Multiplayer_Transport` | `multiplayer_attach` | `multiplayer_transport` |
 
-Keep the owner at a stable address until closed. A `tr.Transport` is a borrowed
+Keep the owner at a stable address until closed. A `transport.Transport` is a borrowed
 view; copying the view does not transfer or duplicate ownership. Poll the view
 once per frame, receive packets into caller storage, and close it before
 discarding the owner:
 
 ```odin
 import transportgd "godot:replay/godot/transport"
-import tr "godot:replay/transport"
+import transport "godot:replay/transport"
 
 host_example :: proc() -> bool {
 	peer: transportgd.Enet
 	if !transportgd.enet_host(&peer, 4242) {return false}
 	wire := transportgd.enet_transport(&peer)
-	// Drive tr.poll, tr.send, and tr.receive while peer remains alive.
-	tr.close(&wire)
+	// Drive transport.poll, transport.send, and transport.receive while peer remains alive.
+	transport.close(&wire)
 	return true
 }
 ```

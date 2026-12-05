@@ -5,8 +5,8 @@ package replay_audio_probe
 import "core:fmt"
 import gd "godot:godot"
 import r "godot:replay"
-import v "godot:replay/view"
-import scenegd "godot:replay/godot/scene"
+import view "godot:replay/view"
+import rgd "godot:replay/godot"
 
 ReplayAudioProbe :: struct {
     owner:   gd.Node,
@@ -14,7 +14,7 @@ ReplayAudioProbe :: struct {
     until:   u64,
     done:    bool,
     capture: gd.Audio_Effect_Capture,
-    held:    scenegd.Audio_Pool,
+    held:    rgd.Audio_Pool,
     mixed:   bool,
 }
 
@@ -36,88 +36,88 @@ replay_audio_probe_ready :: proc(self: ^ReplayAudioProbe) {
     gd.ref_counted_init_ref(self.capture)
     gd.audio_effect_capture_set_buffer_length(self.capture, 0.5)
     gd.audio_server_add_bus_effect(gd.singleton_audio_server(), 0, self.capture, -1)
-    scenegd.audio_pool_init(&self.held, self.owner, 1, 1)
-    scenegd.audio_play(&self.held, {stream = self.tone, pitch = 1, spatial = false})
+    rgd.audio_pool_init(&self.held, self.owner, 1, 1)
+    rgd.audio_play(&self.held, {stream = self.tone, pitch = 1, spatial = false})
     self.until = gd.time_get_ticks_msec(gd.singleton_time()) + 3000
 }
 
 exercise :: proc(self: ^ReplayAudioProbe) -> bool {
-    pool: scenegd.Audio_Pool
+    pool: rgd.Audio_Pool
 
-    if !scenegd.audio_pool_init(&pool, self.owner, 1, 1) {
+    if !rgd.audio_pool_init(&pool, self.owner, 1, 1) {
         return false
     }
 
-    defer scenegd.audio_pool_destroy(&pool)
-    log: v.One_Shots
-    v.one_shots_init(&log, 1, history = 4, per_tick = 4)
-    defer v.one_shots_destroy(&log)
-    cue := scenegd.Audio_Cue {
+    defer rgd.audio_pool_destroy(&pool)
+    log: view.One_Shots
+    view.one_shots_init(&log, 1, history = 4, per_tick = 4)
+    defer view.one_shots_destroy(&log)
+    cue := rgd.Audio_Cue {
         stream   = self.tone,
         position = {10, 20},
         pitch    = 1,
         spatial  = true,
     }
-    change := v.Change(u8) {
+    change := view.Change(u8) {
         kind = .Begin,
         occurrence = {id = {1, 1, 5, 1}},
     }
     bad := cue
     bad.pitch = 0
 
-    if scenegd.audio_change(&pool, &log, change, bad) || !scenegd.audio_change(&pool, &log, change, cue) {
+    if rgd.audio_change(&pool, &log, change, bad) || !rgd.audio_change(&pool, &log, change, cue) {
         return false
     }
 
-    if scenegd.audio_change(&pool, &log, change, cue) || pool.played != 1 || pool.duplicates != 1 {
+    if rgd.audio_change(&pool, &log, change, cue) || pool.played != 1 || pool.duplicates != 1 {
         return false
     }
 
     change.kind = .Confirm
-    scenegd.audio_change(&pool, &log, change, cue)
+    rgd.audio_change(&pool, &log, change, cue)
     change.kind = .Update
     cue.position = {20, 30}
-    scenegd.audio_change(&pool, &log, change, cue)
+    rgd.audio_change(&pool, &log, change, cue)
 
     if pool.played != 1 || gd.node2d_get_position(pool.world[0].world) != cue.position {
         return false
     }
 
     change.kind = .Cancel
-    scenegd.audio_change(&pool, &log, change, cue)
+    rgd.audio_change(&pool, &log, change, cue)
     change.kind = .Begin
 
-    if scenegd.audio_change(&pool, &log, change, cue) || pool.stopped != 1 {
+    if rgd.audio_change(&pool, &log, change, cue) || pool.stopped != 1 {
         return false
     }
 
     change.occurrence.id.key = 2
 
-    if !scenegd.audio_change(&pool, &log, change, cue) {
+    if !rgd.audio_change(&pool, &log, change, cue) {
         return false
     }
 
     old := change
     change.occurrence.id.key = 3
 
-    if !scenegd.audio_change(&pool, &log, change, cue) {
+    if !rgd.audio_change(&pool, &log, change, cue) {
         return false
     }
 
     old.kind = .Cancel
-    scenegd.audio_change(&pool, &log, old, cue)
+    rgd.audio_change(&pool, &log, old, cue)
 
     if pool.stopped != 1 || pool.world[0].id != change.occurrence.id || !pool.world[0].tagged {
         return false
     }
 
-    if !scenegd.audio_pool_volume(&pool, 0.3) || scenegd.audio_pool_volume(&pool, 2) {
+    if !rgd.audio_pool_volume(&pool, 0.3) || rgd.audio_pool_volume(&pool, 2) {
         return false
     }
 
     cue.spatial = false
 
-    if !scenegd.audio_play(&pool, cue) {
+    if !rgd.audio_play(&pool, cue) {
         return false
     }
 
@@ -125,7 +125,7 @@ exercise :: proc(self: ^ReplayAudioProbe) -> bool {
         return false
     }
 
-    scenegd.audio_pool_clear(&pool)
+    rgd.audio_pool_clear(&pool)
 
     if pool.world[0].tagged || pool.screen[0].tagged {
         return false
@@ -166,7 +166,7 @@ replay_audio_probe_process :: proc(self: ^ReplayAudioProbe, dt: f64) {
 
         if self.mixed {
             gd.print("REPLAY_AUDIO_PCM_OK")
-            scenegd.audio_pool_destroy(&self.held)
+            rgd.audio_pool_destroy(&self.held)
             gd.audio_server_remove_bus_effect(gd.singleton_audio_server(), 0, 0)
             gd.release_ref(self.capture)
             self.capture = nil
@@ -191,7 +191,7 @@ replay_audio_probe_process :: proc(self: ^ReplayAudioProbe, dt: f64) {
 }
 
 replay_audio_probe_exit_tree :: proc(self: ^ReplayAudioProbe) {
-    scenegd.audio_pool_destroy(&self.held)
+    rgd.audio_pool_destroy(&self.held)
 
     if self.capture != nil {
         gd.audio_server_remove_bus_effect(gd.singleton_audio_server(), 0, 0)

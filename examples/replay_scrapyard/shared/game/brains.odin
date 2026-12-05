@@ -2,7 +2,7 @@ package scrapyard_game
 
 import "core:math"
 import r "godot:replay"
-import p "godot:replay/play"
+import play "godot:replay/play"
 import arena "../arena"
 
 world_flash :: proc(w: ^World, position: [2]f32, radius: f32, status: u8, credit: Credit, ctx: ^r.Step(Event)) {
@@ -164,7 +164,7 @@ popper_brain :: proc(w: ^World, index: int, pursuit: Mob_Pursuit, feedback: ^Not
     }
 
     for player, seat in w.players {
-        if player.connected && player.in_yard && player.hp > 0 && p.in_reach(mob.position, player.position, 100) {
+        if player.connected && player.in_yard && player.hp > 0 && play.in_reach(mob.position, player.position, 100) {
             hurt_player(w, seat, 2, mob.position, feedback, ctx)
         }
     }
@@ -173,7 +173,7 @@ popper_brain :: proc(w: ^World, index: int, pursuit: Mob_Pursuit, feedback: ^Not
     add_count(&w.pops, 1, ctx)
     add_count(&w.defeated, 1, ctx)
 
-    if mob.directed && !p.director_note_death(&w.director, ctx.tick, w.waves[:w.wave_count]) {
+    if mob.directed && !play.director_note_death(&w.director, ctx.tick, w.waves[:w.wave_count]) {
         r.abort(ctx)
     }
 
@@ -190,12 +190,12 @@ titan_brain :: proc(w: ^World, index: int, pursuit: Mob_Pursuit, feedback: ^Noti
     enraged := fraction <= 0.33
 
     if mob.tele.left > 0 {
-        if p.telegraph_tick(&mob.tele) {
+        if play.telegraph_tick(&mob.tele) {
             for player, seat in w.players {
                 if player.connected &&
                    player.in_yard &&
                    player.hp > 0 &&
-                   p.in_reach(mob.position, player.position, 180) {
+                   play.in_reach(mob.position, player.position, 180) {
                     hurt_player(w, seat, 2, mob.position, feedback, ctx)
                 }
             }
@@ -214,7 +214,7 @@ titan_brain :: proc(w: ^World, index: int, pursuit: Mob_Pursuit, feedback: ^Noti
     }
 
     if ctx.tick >= mob.next_act && distance <= 180 * 0.9 {
-        p.telegraph_start(&mob.tele, enraged ? 24 : 48)
+        play.telegraph_start(&mob.tele, enraged ? 24 : 48)
         return
     }
 
@@ -272,7 +272,7 @@ spit_step :: proc(w: ^World, id: r.Handle(Shot), feedback: ^Notices, ctx: ^r.Ste
             continue
         }
 
-        at, hit := p.segment_circle(shot.position, shot.position + shot.velocity, player.position, 14)
+        at, hit := play.segment_circle(shot.position, shot.position + shot.velocity, player.position, 14)
 
         if hit && (at < nearest || at == nearest && !blocked && target < 0) {
             nearest, target = at, seat

@@ -7,7 +7,7 @@ import ar "godot:box3d/authoring/runtime"
 import bd "godot:box3d/diagnostics"
 import bp "godot:box3d/presentation"
 import r "godot:replay"
-import ph "godot:replay/physics"
+import physics "godot:replay/physics"
 import net "godot:replay/net"
 
 PROFILE :: u64(0x444f434b44554f31)
@@ -79,7 +79,7 @@ Game :: struct {
 }
 
 // This game's Replay instantiations.
-Codec :: ph.Network_Codec(Game, Control, Action, Event, 2)
+Codec :: physics.Network_Codec(Game, Control, Action, Event, 2)
 Model :: net.Model(Game, Control, Action, Event, 2)
 Net_Event :: net.Net_Event(Event)
 
@@ -172,7 +172,7 @@ magnet :: proc(game: ^Game, value: Control, seat: int, pose: b.Pose, ctx: ^r.Ste
     reach := min(distance, f32(3.4))
     scale := reach / distance
     hits: [b.MOTION_MAX_HITS]b.Motion_Hit
-    count, error := ph.motion_ray(
+    count, error := physics.motion_ray(
         ctx.execution,
         origin,
         {dx * scale, dy * scale, dz * scale},
@@ -205,7 +205,7 @@ magnet :: proc(game: ^Game, value: Control, seat: int, pose: b.Pose, ctx: ^r.Ste
         return
     }
 
-    cargo_pose, pose_error := ph.body_pose(ctx.execution, game.bodies[cargo + 3])
+    cargo_pose, pose_error := physics.body_pose(ctx.execution, game.bodies[cargo + 3])
 
     if pose_error != .None {
         r.abort(ctx)
@@ -214,8 +214,8 @@ magnet :: proc(game: ^Game, value: Control, seat: int, pose: b.Pose, ctx: ^r.Ste
 
     anchor := b.Vec3{origin.x + dx / distance * .45, origin.y + dy / distance * .45, origin.z + dz / distance * .45}
     point := hits[0].point
-    velocity, angular, ve := ph.body_velocities(ctx.execution, game.bodies[cargo + 3])
-    robot_velocity, _, re := ph.body_velocities(ctx.execution, game.bodies[seat + 1])
+    velocity, angular, ve := physics.body_velocities(ctx.execution, game.bodies[cargo + 3])
+    robot_velocity, _, re := physics.body_velocities(ctx.execution, game.bodies[seat + 1])
 
     if ve != .None || re != .None {
         r.abort(ctx)
@@ -240,12 +240,12 @@ magnet :: proc(game: ^Game, value: Control, seat: int, pose: b.Pose, ctx: ^r.Ste
         impulse = {impulse.x * factor, impulse.y * factor, impulse.z * factor}
     }
 
-    if ph.body_impulse_at(ctx.execution, game.bodies[cargo + 3], impulse, point) != .None {
+    if physics.body_impulse_at(ctx.execution, game.bodies[cargo + 3], impulse, point) != .None {
         r.abort(ctx)
         return
     }
 
-    if ph.body_impulse(ctx.execution, game.bodies[seat + 1], {-impulse.x * .45, 0, -impulse.z * .45}) != .None {
+    if physics.body_impulse(ctx.execution, game.bodies[seat + 1], {-impulse.x * .45, 0, -impulse.z * .45}) != .None {
         r.abort(ctx)
         return
     }
@@ -291,12 +291,12 @@ model_step :: proc(game: ^Game, controls: [2]Control, _, _: r.Seats, ctx: ^r.Ste
             z = 0
         }
 
-        if ph.body_impulse(ctx.execution, game.bodies[seat + 1], {x * force, 0, z * force}) != .None {
+        if physics.body_impulse(ctx.execution, game.bodies[seat + 1], {x * force, 0, z * force}) != .None {
             r.abort(ctx)
             return
         }
 
-        pose, error := ph.body_pose(ctx.execution, game.bodies[seat + 1])
+        pose, error := physics.body_pose(ctx.execution, game.bodies[seat + 1])
 
         if error != .None {
             r.abort(ctx)
@@ -310,13 +310,13 @@ model_step :: proc(game: ^Game, controls: [2]Control, _, _: r.Seats, ctx: ^r.Ste
         }
     }
 
-    if ph.step(ctx.execution) != .None {
+    if physics.step(ctx.execution) != .None {
         r.abort(ctx)
         return
     }
 
-    events: [70]ph.Sensor_Event
-    count, error := ph.sensor_events(ctx.execution, events[:])
+    events: [70]physics.Sensor_Event
+    count, error := physics.sensor_events(ctx.execution, events[:])
 
     if error != .None {
         r.abort(ctx)
@@ -341,7 +341,7 @@ model_step :: proc(game: ^Game, controls: [2]Control, _, _: r.Seats, ctx: ^r.Ste
             continue
         }
 
-        pose, pose_error := ph.body_pose(ctx.execution, key)
+        pose, pose_error := physics.body_pose(ctx.execution, key)
 
         if pose_error != .None {
             r.abort(ctx)
@@ -373,8 +373,8 @@ model_step :: proc(game: ^Game, controls: [2]Control, _, _: r.Seats, ctx: ^r.Ste
             }
 
             if game.dwell[i] == 120 {
-                if ph.body_type(ctx.execution, key, .Kinematic) != .None ||
-                   ph.body_velocity(ctx.execution, key, {}, {}) != .None {
+                if physics.body_type(ctx.execution, key, .Kinematic) != .None ||
+                   physics.body_velocity(ctx.execution, key, {}, {}) != .None {
                     r.abort(ctx)
                     return
                 }
@@ -407,7 +407,7 @@ boost :: proc(game: ^Game, seat: r.Seat, value: Action, ctx: ^r.Step(Event)) -> 
         z /= length
     }
 
-    if ph.body_impulse(ctx.execution, game.bodies[robot_body(seat)], {x * .51, 0, z * .51}) != .None {
+    if physics.body_impulse(ctx.execution, game.bodies[robot_body(seat)], {x * .51, 0, z * .51}) != .None {
         r.abort(ctx)
         return false
     }

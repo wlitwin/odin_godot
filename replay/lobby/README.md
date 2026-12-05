@@ -7,13 +7,13 @@ Transport ownership and credentials stay in Session/Room. A party leader is a
 game permission; becoming a network authority does not itself execute Start.
 
 ```odin
-import lb "godot:replay/lobby"
+import lobby "godot:replay/lobby"
 
-party := lb.initial(4) // waiting; seat 0 leads
-lb.roster(&party, joins, leaves) // the step's r.Seats roster changes
-name, ok := lb.name("Torch keeper")
-result := lb.apply(&party, seat, {verb=.Ready, name=name, ready=true})
-result = lb.apply(&party, seat, {verb=.Start})
+party := lobby.initial(4) // waiting; seat 0 leads
+lobby.roster(&party, joins, leaves) // the step's r.Seats roster changes
+name, ok := lobby.name("Torch keeper")
+result := lobby.apply(&party, seat, {verb=.Ready, name=name, ready=true})
+result = lobby.apply(&party, seat, {verb=.Start})
 if result == .Started {
     // Initialize this game's encounter and clocks at the current simulation tick.
 }

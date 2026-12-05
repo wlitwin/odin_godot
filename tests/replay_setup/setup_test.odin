@@ -5,7 +5,7 @@ import "core:strings"
 import r "godot:replay"
 import net "godot:replay/net"
 import rgd "godot:replay/godot"
-import sc "godot:replay/schema"
+import schema "godot:replay/schema"
 
 State :: struct {
     score: u32,
@@ -108,7 +108,7 @@ schema_reports_survive_failed_runner_cleanup_and_copy :: proc(t: ^testing.T) {
     error := net.server_init(server, r.Frame(Bad_State){}, model(Bad_State), {}, setup = &report)
     testing.expect_value(t, error, net.Error.Invalid_Schema)
     expect_problem(t, &report, error, "State.inventory.name")
-    testing.expect_value(t, report.schema_error, sc.Error.Unsupported_Type)
+    testing.expect_value(t, report.schema_error, schema.Error.Unsupported_Type)
     saved := report
     testing.expect_value(t, net.server_destroy(server), net.Error.None)
     client := new(net.Client(Platform_State, Control, u8, u8, 1))
@@ -121,13 +121,13 @@ schema_reports_survive_failed_runner_cleanup_and_copy :: proc(t: ^testing.T) {
             net.Error.Invalid_Schema,
         )
         expect_problem(t, &report, .Invalid_Schema, "State.count")
-        testing.expect_value(t, report.schema_error, sc.Error.Platform_Integer)
+        testing.expect_value(t, report.schema_error, schema.Error.Platform_Integer)
         testing.expect(t, strings.contains(net.setup_message(&report), "fixed-width"))
         testing.expect_value(t, net.client_destroy(client), net.Error.None)
     }
 
     expect_problem(t, &saved, .Invalid_Schema, "State.inventory.name")
-    testing.expect_value(t, saved.schema_error, sc.Error.Unsupported_Type)
+    testing.expect_value(t, saved.schema_error, schema.Error.Unsupported_Type)
 }
 
 @(test)
@@ -196,7 +196,7 @@ session_schema_and_complete_startup_reports :: proc(t: ^testing.T) {
     )
     report := rgd.session_setup_report(session)
     expect_problem(t, &report, .Invalid_Schema, "State.inventory.name")
-    testing.expect_value(t, report.schema_error, sc.Error.Unsupported_Type)
+    testing.expect_value(t, report.schema_error, schema.Error.Unsupported_Type)
     testing.expect(t, !session.ready)
     testing.expect_value(t, rgd.session_close(session), net.Error.None)
     m := model(Bad_State)

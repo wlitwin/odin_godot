@@ -3,7 +3,7 @@ package main
 import "core:fmt"
 import "core:os"
 import net "godot:replay/net"
-import lb "godot:replay/lobby"
+import lobby "godot:replay/lobby"
 import game "godot:examples/replay_quickdraw/shared/duel"
 
 main :: proc() {
@@ -18,7 +18,7 @@ main :: proc() {
     assert(w.started && w.players[0].boots && w.players[0].fire_cd > 0 && w.players[0].kills == 1)
     assert(w.players[1].hp == 0 && w.players[1].respawn_at > w.clock && w.players[1].deaths == 1)
     assert(w.bullets.count > 0 && w.history.entries[w.clock % 32].valid)
-    assert(lb.text(&w.names[0]) == "Keeper" && lb.text(&w.names[1]) == "Partner Ω")
+    assert(lobby.text(&w.names[0]) == "Keeper" && lobby.text(&w.names[1]) == "Partner Ω")
     fmt.printf(
         "RQ_SAVE_ARCHIVE_OK tick=%d bytes=%d hp2=%d respawn=%d fire_cd=%d bullets=%d history=true names=true pending=%d\n",
         cp.frame.tick,

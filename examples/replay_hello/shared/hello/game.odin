@@ -2,7 +2,7 @@
 package hello_game
 
 import r "godot:replay"
-import p "godot:replay/play"
+import play "godot:replay/play"
 
 CAPACITY :: 32
 SEATS :: 2
@@ -14,7 +14,7 @@ Kind :: enum u8 {
 }
 
 Actor :: struct {
-    body:  p.Body2,
+    body:  play.Body2,
     kind:  Kind,
     owner: u8 `replay:"range=0:1"`,
     life:  u32 `replay:"range=0:60"`,
@@ -25,14 +25,14 @@ Actor :: struct {
 // because a step reads only the World, and they are its content identity, so
 // two peers whose arenas differ refuse each other.
 Level :: struct {
-    walls:      [MAX_WALLS]p.Aabb2,
+    walls:      [MAX_WALLS]play.Aabb2,
     wall_count: u8 `replay:"range=0:MAX_WALLS"`,
 }
 
 World :: struct {
     actors:  r.Pool(Actor, CAPACITY),
     players: [SEATS]r.Handle(Actor),
-    fire:    [SEATS]p.Cooldown,
+    fire:    [SEATS]play.Cooldown,
     shots:   u32,
     level:   Level `replay:"content"`,
 }
@@ -98,16 +98,16 @@ timeline_step :: proc(w: ^World, input: Input, ctx: ^r.Step(Event)) {
             continue
         }
 
-        p.cooldown_tick(&w.fire[i])
+        play.cooldown_tick(&w.fire[i])
         delta := [2]f32{f32(clamp(control.move[0], -1, 1)), f32(clamp(control.move[1], -1, 1))}
 
         if delta[0] != 0 && delta[1] != 0 {
             delta *= 0.70710678
         }
 
-        p.move(&actor.body, delta * (160.0 / 60.0), walls)
+        play.move(&actor.body, delta * (160.0 / 60.0), walls)
 
-        if control.fire && p.cooldown_ready(&w.fire[i]) {
+        if control.fire && play.cooldown_ready(&w.fire[i]) {
             position := actor.body.position
             _, spawned := r.pool_insert(
                 &w.actors,
@@ -116,7 +116,7 @@ timeline_step :: proc(w: ^World, input: Input, ctx: ^r.Step(Event)) {
 
             if spawned {
                 w.shots += 1
-                p.cooldown_arm(&w.fire[i], 12)
+                play.cooldown_arm(&w.fire[i], 12)
                 r.emit(ctx, source = r.seat_source(r.Seat(i)), key = SHOT_KEY, value = Event{position, u8(i)})
             }
         }

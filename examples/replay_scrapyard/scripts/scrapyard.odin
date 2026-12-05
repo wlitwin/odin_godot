@@ -6,16 +6,15 @@ import "core:fmt"
 import gd "godot:godot"
 import "godot:launch"
 import rt "godot:runtime"
-import dg "godot:replay/telemetry"
+import telemetry "godot:replay/telemetry"
 import r "godot:replay"
 import net "godot:replay/net"
-import v "godot:replay/view"
+import view "godot:replay/view"
 import rgd "godot:replay/godot"
 import game "../shared/game"
 import views "views"
 import display "../shared/presentation"
 import debuggd "godot:replay/godot/debug"
-import scenegd "godot:replay/godot/scene"
 
 // The prefix of this game's launch settings: RSY_PORT, else --port, else
 // ?port= on web (see godot:launch).
@@ -35,7 +34,7 @@ ReplayScrapyard :: struct {
     camera_follow: Camera_Follow,
     follow_label: gd.Label `gd:"onready=UI/Following"`,
     social: Scrap_Social,
-    diagnostics: dg.Diagnostics,
+    diagnostics: telemetry.Diagnostics,
     chat_scene: gd.Packed_Scene `gd:"export"`, // the chat box, adopted under UI as UI/Chat
     ping_root: gd.Node2d,
     status: gd.Label `gd:"onready=UI/Status"`,
@@ -108,7 +107,7 @@ ReplayScrapyard :: struct {
     pending_role: rgd.Session_Role,
     textures: Textures,
     rigs: [game.SEATS]^views.ScrapRunnerView,
-    runner_bindings: [game.SEATS]scenegd.Script_Binding(display.Runner_View, views.ScrapRunnerView),
+    runner_bindings: [game.SEATS]rgd.Script_Binding(display.Runner_View, views.ScrapRunnerView),
     combat_bridge: Combat_Bridge,
     turret_bridge: Turret_Bridge,
     turret_intent: game.Action_Intent,
@@ -234,7 +233,7 @@ replay_scrapyard_exit_tree :: proc(self: ^ReplayScrapyard) {
     turret_bridge_close(self)
     runner_scenes_close(self)
     feedback_close(self)
-    dg.destroy(&self.diagnostics)
+    telemetry.destroy(&self.diagnostics)
     social_close(self)
     audio_close(self)
     settings_close(self)

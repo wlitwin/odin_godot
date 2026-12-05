@@ -1,28 +1,28 @@
 package p2p_provision_test
 
 import "core:testing"
-import auth "godot:replay/authority"
-import adm "godot:replay/p2p/admission"
-import pp "godot:replay/p2p/provision"
-import tr "godot:replay/transport"
+import authority "godot:replay/authority"
+import admission "godot:replay/p2p/admission"
+import p2p_provision "godot:replay/p2p/provision"
+import transport "godot:replay/transport"
 
-client_pump :: proc(f: ^Fixture, c: ^pp.Client, frames: int = 1, deliver: bool = true) {
+client_pump :: proc(f: ^Fixture, c: ^p2p_provision.Client, frames: int = 1, deliver: bool = true) {
     for _ in 0 ..< frames {
         f.now += 10
-        assert(tr.memory_advance(&f.memory, f.now / 10))
-        pp.client_frame(c)
-        wire := tr.memory_transport(&f.endpoints[0])
-        buffer: [tr.MAX_PACKET_BYTES]u8
+        assert(transport.memory_advance(&f.memory, f.now / 10))
+        p2p_provision.client_frame(c)
+        wire := transport.memory_transport(&f.endpoints[0])
+        buffer: [transport.MAX_PACKET_BYTES]u8
 
         for _ in 0 ..< 32 {
-            packet := tr.receive(&wire, buffer[:])
+            packet := transport.receive(&wire, buffer[:])
 
             if packet.state != .Received {
                 break
             }
 
             if deliver {
-                pp.control_receive(&f.room, packet.from, buffer[:packet.count])
+                p2p_provision.control_receive(&f.room, packet.from, buffer[:packet.count])
             }
         }
     }
@@ -33,22 +33,25 @@ client_registers_waits_for_fixed_roster_and_keeps_registration_current :: proc(t
     f: Fixture
     setup(&f)
     defer destroy(&f)
-    g, _ := pp.creator_grant(&f.room, ADMIN)
-    c: pp.Client
-    defer pp.client_close(&c)
-    testing.expect(t, pp.client_open(&c, g, 2, {0 = 18}, {&f, clock}, tr.memory_transport(&f.endpoints[1])))
+    g, _ := p2p_provision.creator_grant(&f.room, ADMIN)
+    c: p2p_provision.Client
+    defer p2p_provision.client_close(&c)
+    testing.expect(
+        t,
+        p2p_provision.client_open(&c, g, 2, {0 = 18}, {&f, clock}, transport.memory_transport(&f.endpoints[1])),
+    )
     client_pump(&f, &c, 100)
-    testing.expect_value(t, c.phase, pp.Client_Phase.Waiting)
-    _, _, ready := pp.client_admission(&c)
+    testing.expect_value(t, c.phase, p2p_provision.Client_Phase.Waiting)
+    _, _, ready := p2p_provision.client_admission(&c)
     testing.expect(t, !ready)
     testing.expect(
         t,
-        c.lease.identity == (auth.Identity{1, 2}) && c.grant == g && f.room.bundle.enrollment.record.epoch == 0,
+        c.lease.identity == (authority.Identity{1, 2}) && c.grant == g && f.room.bundle.enrollment.record.epoch == 0,
     )
     guest(&f)
     client_pump(&f, &c, 100)
-    match, credential, available := pp.client_admission(&c)
-    reg, _ := pp.registry(&f.room)
+    match, credential, available := p2p_provision.client_admission(&c)
+    reg, _ := p2p_provision.registry(&f.room)
     testing.expect(t, available && match == reg.match && credential == reg.credentials[0])
     writes := f.ledger.writes
     client_pump(&f, &c, 100)
@@ -61,31 +64,31 @@ fresh_client_reuses_durable_grant_but_registers_new_incarnation :: proc(t: ^test
     setup(&f)
     defer destroy(&f)
     g := guest(&f)
-    c: pp.Client
-    defer pp.client_close(&c)
-    assert(pp.client_open(&c, g, 2, {0 = 18}, {&f, clock}, tr.memory_transport(&f.endpoints[1])))
+    c: p2p_provision.Client
+    defer p2p_provision.client_close(&c)
+    assert(p2p_provision.client_open(&c, g, 2, {0 = 18}, {&f, clock}, transport.memory_transport(&f.endpoints[1])))
     client_pump(&f, &c, 100)
-    match, credential, ready := pp.client_admission(&c)
-    testing.expect(t, ready && credential.identity == (auth.Identity{2, 2}))
-    pp.client_close(&c)
+    match, credential, ready := p2p_provision.client_admission(&c)
+    testing.expect(t, ready && credential.identity == (authority.Identity{2, 2}))
+    p2p_provision.client_close(&c)
     restart(&f)
-    assert(pp.client_open(&c, g, 2, {0 = 19}, {&f, clock}, tr.memory_transport(&f.endpoints[1])))
+    assert(p2p_provision.client_open(&c, g, 2, {0 = 19}, {&f, clock}, transport.memory_transport(&f.endpoints[1])))
     client_pump(&f, &c, 100)
-    current, new_credential, available := pp.client_admission(&c)
+    current, new_credential, available := p2p_provision.client_admission(&c)
     testing.expect(
         t,
         available &&
         current == match &&
-        new_credential.identity == (auth.Identity{2, 3}) &&
+        new_credential.identity == (authority.Identity{2, 3}) &&
         new_credential.key == credential.key,
     )
-    challenge := auth.Nonce {
+    challenge := authority.Nonce {
         0 = 68,
     }
-    old := adm.proof(match, credential.identity, credential.key, challenge, false)
-    reg, _ := pp.registry(&f.room)
-    _, _, denied := adm.verify(&reg, old[:], challenge, false)
-    testing.expect_value(t, denied, auth.Error.Denied)
+    old := admission.proof(match, credential.identity, credential.key, challenge, false)
+    reg, _ := p2p_provision.registry(&f.room)
+    _, _, denied := admission.verify(&reg, old[:], challenge, false)
+    testing.expect_value(t, denied, authority.Error.Denied)
 }
 
 @(test)
@@ -111,16 +114,26 @@ client_refuses_authority_grants_and_bounds_unanswered_registration :: proc(t: ^t
             altered.identity.member = 3
         }
 
-        c: pp.Client
-        testing.expect(t, !pp.client_open(&c, altered, 2, {0 = 18}, {&f, clock}, tr.memory_transport(&f.endpoints[1])))
-        pp.client_close(&c)
+        c: p2p_provision.Client
+        testing.expect(
+            t,
+            !p2p_provision.client_open(
+                &c,
+                altered,
+                2,
+                {0 = 18},
+                {&f, clock},
+                transport.memory_transport(&f.endpoints[1]),
+            ),
+        )
+        p2p_provision.client_close(&c)
     }
 
-    c: pp.Client
-    defer pp.client_close(&c)
-    assert(pp.client_open(&c, g, 2, {0 = 18}, {&f, clock}, tr.memory_transport(&f.endpoints[1])))
+    c: p2p_provision.Client
+    defer p2p_provision.client_close(&c)
+    assert(p2p_provision.client_open(&c, g, 2, {0 = 18}, {&f, clock}, transport.memory_transport(&f.endpoints[1])))
     client_pump(&f, &c, 1010, false)
     testing.expect(t, c.phase == .Failed && c.control_error == .Busy)
-    _, _, ready := pp.client_admission(&c)
+    _, _, ready := p2p_provision.client_admission(&c)
     testing.expect(t, !ready)
 }

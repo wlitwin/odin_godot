@@ -8,10 +8,10 @@ import bd "godot:box3d/diagnostics"
 import k "godot:kit/sim"
 import ksess "godot:kit/session"
 import r "godot:replay"
-import rn "godot:replay/net"
-import ph "godot:replay/physics"
-import tr "godot:replay/transport"
-import v "godot:replay/view"
+import net "godot:replay/net"
+import physics "godot:replay/physics"
+import transport "godot:replay/transport"
+import view "godot:replay/view"
 import pf "godot:tests/replay_physics_net/fixture"
 import kf "godot:tests/kit_box3d_net"
 import ar "godot:tests/box3d_soak/replay/action_retire"
@@ -127,7 +127,7 @@ kit_natural128_edge_and_expired_read_then_real_source_free_reset :: proc(t: ^tes
 replay_natural128_edge_expired_refusal_and_source_free_complete_reset :: proc(t: ^testing.T) {
     defer cleanup(t)
     cat := catalog(t)
-    config := ph.config_default(pf.ASSET_DECLARATION, b.build_fingerprint())
+    config := physics.config_default(pf.ASSET_DECLARATION, b.build_fingerprint())
     config.initial_dynamic_bodies = 4
     config.assets[0].id = 3
     config.assets[1].id = 4
@@ -139,9 +139,9 @@ replay_natural128_edge_expired_refusal_and_source_free_complete_reset :: proc(t:
         return
     }
 
-    initial, ie := ph.checkpoint_make(
+    initial, ie := physics.checkpoint_make(
         r.Frame(pf.Game){state = game},
-        rn.Net_Event(pf.Event),
+        net.Net_Event(pf.Event),
         world,
         config,
         catalog = &cat,
@@ -155,18 +155,18 @@ replay_natural128_edge_expired_refusal_and_source_free_complete_reset :: proc(t:
     }
 
     defer r.complete_checkpoint_destroy(&initial)
-    codec := new(ph.Network_Codec(pf.Game, pf.Control, pf.Action, pf.Event, 2))
+    codec := new(physics.Network_Codec(pf.Game, pf.Control, pf.Action, pf.Event, 2))
     defer free(codec)
-    ce := ph.network_codec_init(codec, &cat, config, ar.rules())
-    testing.expect_value(t, ce, rn.Error.None)
+    ce := physics.network_codec_init(codec, &cat, config, ar.rules())
+    testing.expect_value(t, ce, net.Error.None)
     b.recovery_catalog_destroy(&cat)
 
     if ce != .None {
         return
     }
 
-    defer ph.network_codec_destroy(codec)
-    model := rn.Model(pf.Game, pf.Control, pf.Action, pf.Event, 2) {
+    defer physics.network_codec_destroy(codec)
+    model := net.Model(pf.Game, pf.Control, pf.Action, pf.Event, 2) {
         complete_state = true,
         step = ar.step,
         action = ar.action,
@@ -177,14 +177,14 @@ replay_natural128_edge_expired_refusal_and_source_free_complete_reset :: proc(t:
             return value.initial == 4
         },
     }
-    timeline: r.Timeline(pf.Game, rn.Batch(pf.Control, pf.Action, 2), rn.Net_Event(pf.Event))
+    timeline: r.Timeline(pf.Game, net.Batch(pf.Control, pf.Action, 2), net.Net_Event(pf.Event))
     defer r.destroy(&timeline)
     testing.expect_value(
         t,
         r.init_complete(
             &timeline,
             &initial,
-            rn.model_callback(pf.Game, pf.Control, pf.Action, pf.Event, 2),
+            net.model_callback(pf.Game, pf.Control, pf.Action, pf.Event, 2),
             {128, 70},
             user = &model,
         ),
@@ -192,7 +192,7 @@ replay_natural128_edge_expired_refusal_and_source_free_complete_reset :: proc(t:
     )
 
     for tick in u64(1) ..= 160 {
-        testing.expect_value(t, r.advance(&timeline, rn.Batch(pf.Control, pf.Action, 2){}).error, r.Error.None)
+        testing.expect_value(t, r.advance(&timeline, net.Batch(pf.Control, pf.Action, 2){}).error, r.Error.None)
         testing.expect_value(t, r.confirm_through(&timeline, tick), r.Error.None)
     }
 
@@ -219,42 +219,42 @@ replay_natural128_edge_expired_refusal_and_source_free_complete_reset :: proc(t:
     testing.expect(t, ok && current == final.frame, "expired capture cannot change committed state")
     // Both original Native world and catalog creator are already gone. A new
     // complete Timeline starts from the still-owned source-free checkpoint.
-    branch: r.Timeline(pf.Game, rn.Batch(pf.Control, pf.Action, 2), rn.Net_Event(pf.Event))
+    branch: r.Timeline(pf.Game, net.Batch(pf.Control, pf.Action, 2), net.Net_Event(pf.Event))
     defer r.destroy(&branch)
     testing.expect_value(
         t,
         r.init_complete(
             &branch,
             &final,
-            rn.model_callback(pf.Game, pf.Control, pf.Action, pf.Event, 2),
+            net.model_callback(pf.Game, pf.Control, pf.Action, pf.Event, 2),
             {128, 70},
             user = &model,
         ),
         r.Error.None,
     )
-    testing.expect_value(t, r.advance(&timeline, rn.Batch(pf.Control, pf.Action, 2){}).error, r.Error.None)
-    testing.expect_value(t, r.advance(&branch, rn.Batch(pf.Control, pf.Action, 2){}).error, r.Error.None)
+    testing.expect_value(t, r.advance(&timeline, net.Batch(pf.Control, pf.Action, 2){}).error, r.Error.None)
+    testing.expect_value(t, r.advance(&branch, net.Batch(pf.Control, pf.Action, 2){}).error, r.Error.None)
     left, le := r.capture_complete(&timeline, 161)
     right, re := r.capture_complete(&branch, 161)
     testing.expect(t, le == .None && re == .None)
     defer r.complete_checkpoint_destroy(&left)
     defer r.complete_checkpoint_destroy(&right)
-    a, ad := rn.complete_view(codec.value, &left, &codec.state, &codec.occurrence)
-    testing.expect_value(t, ad, rn.Error.None)
+    a, ad := net.complete_view(codec.value, &left, &codec.state, &codec.occurrence)
+    testing.expect_value(t, ad, net.Error.None)
 
     if ad != .None {
         return
     }
 
-    defer rn.complete_view_destroy(&a)
-    z, zd := rn.complete_view(codec.value, &right, &codec.state, &codec.occurrence)
-    testing.expect_value(t, zd, rn.Error.None)
+    defer net.complete_view_destroy(&a)
+    z, zd := net.complete_view(codec.value, &right, &codec.state, &codec.occurrence)
+    testing.expect_value(t, zd, net.Error.None)
 
     if zd != .None {
         return
     }
 
-    defer rn.complete_view_destroy(&z)
+    defer net.complete_view_destroy(&z)
 
     for part in bd.Part {
         testing.expect(
@@ -284,30 +284,30 @@ replay_actual_delivery_gap_beyond128_recovers_from_public_canonical_welcome :: p
     // receive copies into caller storage and releases its Memory packet; there
     // is no extra borrowed packet/lease to destroy and no ACK is fabricated.
     // This is receiver discard, not ENet/reliable-network loss or SIGSTOP.
-    receiver := tr.memory_transport(&pair.endpoints[1])
-    scratch: [tr.MAX_PACKET_BYTES]u8
+    receiver := transport.memory_transport(&pair.endpoints[1])
+    scratch: [transport.MAX_PACKET_BYTES]u8
     discarded_packets, discarded_bytes: u64
 
     for pair.server.timeline.head < 160 {
         now := (pair.server.timeline.head + 1) * 17
-        testing.expect(t, tr.memory_advance(&pair.memory, now))
-        testing.expect_value(t, rn.server_pump(&pair.server, now), rn.Error.None)
-        testing.expect_value(t, rn.server_local(&pair.server, pf.Control{}), rn.Error.None)
-        testing.expect_value(t, rn.server_step(&pair.server), rn.Error.None)
-        testing.expect(t, tr.memory_advance(&pair.memory, now))
+        testing.expect(t, transport.memory_advance(&pair.memory, now))
+        testing.expect_value(t, net.server_pump(&pair.server, now), net.Error.None)
+        testing.expect_value(t, net.server_local(&pair.server, pf.Control{}), net.Error.None)
+        testing.expect_value(t, net.server_step(&pair.server), net.Error.None)
+        testing.expect(t, transport.memory_advance(&pair.memory, now))
 
         if pair.server.timeline.head <= 129 {
             drained := false
 
             for _ in 0 ..< 65 {     // existing fixture capacity64 +one Empty observation
-                packet := tr.receive(&receiver, scratch[:])
+                packet := transport.receive(&receiver, scratch[:])
 
                 if packet.state == .Empty {
                     drained = true
                     break
                 }
 
-                testing.expect_value(t, packet.state, tr.Receive_State.Received)
+                testing.expect_value(t, packet.state, transport.Receive_State.Received)
 
                 if packet.state != .Received {
                     return
@@ -343,15 +343,15 @@ replay_actual_delivery_gap_beyond128_recovers_from_public_canonical_welcome :: p
         discarded_packets,
         discarded_bytes,
     )
-    changes: [320]v.Change(rn.Net_Event(pf.Event))
+    changes: [320]view.Change(net.Net_Event(pf.Event))
 
     for pump in 0 ..< 64 {
         now := u64(3000 + pump * 25)
-        tr.memory_advance(&pair.memory, now)
-        testing.expect_value(t, rn.client_pump(&pair.client, now), rn.Error.None)
-        _ = v.drain(&pair.client.journal, changes[:])
-        tr.memory_advance(&pair.memory, now)
-        testing.expect_value(t, rn.server_pump(&pair.server, now), rn.Error.None)
+        transport.memory_advance(&pair.memory, now)
+        testing.expect_value(t, net.client_pump(&pair.client, now), net.Error.None)
+        _ = view.drain(&pair.client.journal, changes[:])
+        transport.memory_advance(&pair.memory, now)
+        testing.expect_value(t, net.server_pump(&pair.server, now), net.Error.None)
 
         if pair.client.phase == .Running && pair.client.timeline.confirmed >= 160 {
             break
@@ -386,5 +386,5 @@ replay_actual_delivery_gap_beyond128_recovers_from_public_canonical_welcome :: p
         "public recovery notice, never inferred from a head jump",
     )
     testing.expect(t, ar.full_pair(t, pair, 160), "actual canonical all5 after public recovery")
-    testing.expect_value(t, rn.server_step(&pair.server), rn.Error.None)
+    testing.expect_value(t, net.server_step(&pair.server), net.Error.None)
 }

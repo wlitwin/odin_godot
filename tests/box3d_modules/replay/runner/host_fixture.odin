@@ -7,7 +7,7 @@ import meter "godot:box3d/godot/meter"
 import bh "godot:box3d/godot/host"
 import b "godot:box3d"
 import bd "godot:box3d/diagnostics"
-import ph "godot:replay/physics"
+import physics "godot:replay/physics"
 import r "godot:replay"
 import net "godot:replay/net"
 LIB :: #config(BOX3D_LIBRARY, "")
@@ -76,7 +76,7 @@ procedure :: proc "c" (_: rawptr, _: rawptr, pointer: rawptr) -> bg.Status {
 Managed_Codec :: struct {
     references: u32,
     allocator:  mem.Allocator,
-    codec:      ph.Network_Codec(u64, i64, i64, i64, 1),
+    codec:      physics.Network_Codec(u64, i64, i64, i64, 1),
 }
 
 @(private)

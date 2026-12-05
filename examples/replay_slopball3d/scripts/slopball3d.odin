@@ -9,16 +9,15 @@ import gd "godot:godot"
 import "godot:launch"
 import "godot:gdext"
 import r "godot:replay"
-import p "godot:replay/play"
-import own "godot:replay/owned"
-import v "godot:replay/view"
+import play "godot:replay/play"
+import owned "godot:replay/owned"
+import view "godot:replay/view"
 import rgd "godot:replay/godot"
 import game "../shared/pitch"
-import co "godot:replay/comms"
-import dg "godot:replay/telemetry"
-import lb "godot:replay/lobby"
+import comms "godot:replay/comms"
+import telemetry "godot:replay/telemetry"
+import lobby "godot:replay/lobby"
 import debuggd "godot:replay/godot/debug"
-import scenegd "godot:replay/godot/scene"
 import shellgd "godot:replay/godot/shell"
 
 // This game's Godot-facing Replay instantiations.
@@ -48,22 +47,22 @@ ReplaySlopball3d :: struct {
     score_scene:                                        gd.Packed_Scene `gd:"export"`,
     settings:                                           rgd.Settings `gd:"prefix=session"`,
     ui:                                                 Slopball3D_UI,
-    comms:                                              co.Comms,
-    diagnostics:                                        dg.Diagnostics,
+    comms:                                              comms.Comms,
+    diagnostics:                                        telemetry.Diagnostics,
     shell:                                              Shell,
-    display_name:                                       lb.Name,
+    display_name:                                       lobby.Name,
     views_ready, keyboard_captured, name_submitted:     bool,
     name_sequence:                                      u64,
     restored_tick, restored_hash:                       u64,
     restored_exact, save_seeded, save_seed_checked:     bool,
-    restored_ball, save_seed:                           own.Pose3,
+    restored_ball, save_seed:                           owned.Pose3,
     status:                                             gd.Label `gd:"onready=HUD/Status"`,
     again:                                              gd.Button `gd:"onready=UI/Again"`,
     session:                                            ^Session,
     standalone:                                         Session,
     room:                                               Room,
     recovery_probe:                                     Physics_Recovery,
-    bodies:                                             [game.SEATS + 1]scenegd.Body3,
+    bodies:                                             [game.SEATS + 1]rgd.Body3,
     body_layers:                                        [game.SEATS + 1][2]gd.Int,
     world:                                              game.World,
     intent:                                             [2]i8,
@@ -82,7 +81,7 @@ replay_slopball3d_ready :: proc(self: ^ReplaySlopball3d) {
 
     for &body, i in self.bodies {
         path := i == game.SEATS ? "res://views/ball.tscn" : "res://views/kicker.tscn"
-        node := scenegd.scene_instance(self.owner, path)
+        node := rgd.scene_instance(self.owner, path)
 
         if node == nil {
             slop_fail(self, "scene")
@@ -93,7 +92,7 @@ replay_slopball3d_ready :: proc(self: ^ReplaySlopball3d) {
 
         physics, is_body := gd.cast_class(node, gd.Physics_Body3d)
 
-        if !is_body || !scenegd.body3_attach(&body, physics, i == game.SEATS ? .Rigid : .Character, skin) {
+        if !is_body || !rgd.body3_attach(&body, physics, i == game.SEATS ? .Rigid : .Character, skin) {
             slop_fail(self, "body")
             return
         }
@@ -139,8 +138,8 @@ replay_slopball3d_ready :: proc(self: ^ReplaySlopball3d) {
     }
 
     self.views_ready = true
-    co.init(&self.comms)
-    dg.init(&self.diagnostics)
+    comms.init(&self.comms)
+    telemetry.init(&self.diagnostics)
     reset_bodies(self)
     // A coordinated test room hosts on its own unless RS3_ROLE says otherwise.
     role := launch.setting_int(SHELL.env, "coord_port", 0) != 0 ? launch.Role.Host : .Lobby
@@ -178,7 +177,7 @@ connect_pitch :: proc(self: ^ReplaySlopball3d, run: shellgd.Launch) {
     }
 
     value := gd.line_edit_get_text(self.shell.ui.name)
-    name, valid := lb.name(gd.gd_string_to_odin(value))
+    name, valid := lobby.name(gd.gd_string_to_odin(value))
     gd.free_string(value)
 
     if !valid {
@@ -278,8 +277,8 @@ replay_slopball3d_process :: proc(self: ^ReplaySlopball3d, dt: f64) {
     physics_frame := gd.engine_get_physics_frames(gd.singleton_engine())
 
     if seat != r.NO_SEAT && self.have_world {
-        control.player, _ = scenegd.body3_sample(&self.bodies[seat], physics_frame)
-        control.ball, _ = scenegd.body3_sample(&self.bodies[game.SEATS], physics_frame)
+        control.player, _ = rgd.body3_sample(&self.bodies[seat], physics_frame)
+        control.ball, _ = rgd.body3_sample(&self.bodies[game.SEATS], physics_frame)
     }
 
     err := self.room.ready ? rgd.room_frame(&self.room, dt, control) : rgd.session_frame(self.session, dt, control)
@@ -327,8 +326,8 @@ replay_slopball3d_process :: proc(self: ^ReplaySlopball3d, dt: f64) {
         }
 
         for &body, i in self.bodies {
-            state: own.State(own.Pose3)
-            shown: own.State(own.Pose3)
+            state: owned.State(owned.Pose3)
+            shown: owned.State(owned.Pose3)
             active := true
 
             if i == game.SEATS {
@@ -353,7 +352,7 @@ replay_slopball3d_process :: proc(self: ^ReplaySlopball3d, dt: f64) {
             old_scope := body.driver.scope
             old_role := body.driver.role
 
-            if err := scenegd.body3_sync(
+            if err := rgd.body3_sync(
                 &body,
                 state,
                 game.owner_id(seat),
@@ -371,8 +370,8 @@ replay_slopball3d_process :: proc(self: ^ReplaySlopball3d, dt: f64) {
             if i == game.SEATS &&
                body.driver.role == .Owner &&
                (body.driver.scope != old_scope || old_role == .Observer) {
-                observe_physics_seed(self, state, scenegd.body3_read(&body))
-                observe_save_seed(self, state, scenegd.body3_read(&body))
+                observe_physics_seed(self, state, rgd.body3_read(&body))
+                observe_save_seed(self, state, rgd.body3_read(&body))
             }
         }
 
@@ -402,11 +401,11 @@ replay_slopball3d_process :: proc(self: ^ReplaySlopball3d, dt: f64) {
         )
     } else if self.have_world {
         for &body in self.bodies {
-            scenegd.body3_suspend(&body, dt)
+            rgd.body3_suspend(&body, dt)
         }
     }
 
-    changes: [320]v.Change(game.Net_Event)
+    changes: [320]view.Change(game.Net_Event)
 
     for {
         n := rgd.session_changes(self.session, changes[:])
@@ -498,11 +497,11 @@ replay_slopball3d_physics_process :: proc(self: ^ReplaySlopball3d, dt: f64) {
 
     actor, ball := &self.bodies[seat], &self.bodies[game.SEATS]
 
-    if !scenegd.body3_simulating(actor) {
+    if !rgd.body3_simulating(actor) {
         return
     }
 
-    me, target := scenegd.body3_read(actor), scenegd.body3_read(ball)
+    me, target := rgd.body3_read(actor), rgd.body3_read(ball)
     direction: [3]f32
 
     if self.bot == "striker" && self.world.won == 0 {
@@ -549,7 +548,7 @@ replay_slopball3d_physics_process :: proc(self: ^ReplaySlopball3d, dt: f64) {
     kicker := kicker_body(actor)
     gd.character_body3d_set_velocity(kicker, {direction[0] * game.KICKER_SPEED, 0, direction[2] * game.KICKER_SPEED})
     gd.character_body3d_move_and_slide(kicker)
-    me = scenegd.body3_read(actor)
+    me = rgd.body3_read(actor)
     distance := game.length_sq_xz(target.position - me.position)
     playing := self.world.won == 0 && self.world.tick >= self.world.kickoff_until
 
@@ -557,12 +556,11 @@ replay_slopball3d_physics_process :: proc(self: ^ReplaySlopball3d, dt: f64) {
        distance <= game.DRIBBLE_R * game.DRIBBLE_R &&
        target.position[1] < 0.6 &&
        game.length_sq_xz(direction) > 0 {
-        if launch.setting_int(SHELL.env, "preview", 1) == 1 && scenegd.body3_preview(ball, self.world.ball) {
+        if launch.setting_int(SHELL.env, "preview", 1) == 1 && rgd.body3_preview(ball, self.world.ball) {
             self.previews += 1
         }
 
-        if scenegd.body3_simulating(ball) &&
-           game.length_sq_xz(target.linear) < game.KICKER_SPEED * game.KICKER_SPEED * 2 {
+        if rgd.body3_simulating(ball) && game.length_sq_xz(target.linear) < game.KICKER_SPEED * game.KICKER_SPEED * 2 {
             gd.rigid_body3d_apply_central_impulse(
                 ball_body(ball),
                 {direction[0] * game.DRIBBLE_NUDGE, 0, direction[2] * game.DRIBBLE_NUDGE},
@@ -576,7 +574,7 @@ replay_slopball3d_physics_process :: proc(self: ^ReplaySlopball3d, dt: f64) {
 
     if want &&
        self.kick_left == 0 &&
-       scenegd.body3_simulating(ball) &&
+       rgd.body3_simulating(ball) &&
        distance <= game.KICK_REACH * game.KICK_REACH &&
        target.position[1] < 0.6 {
         aim := unit_xz(target.position - me.position)
@@ -598,24 +596,24 @@ replay_slopball3d_physics_process :: proc(self: ^ReplaySlopball3d, dt: f64) {
 }
 
 // A kicker's CharacterBody3D: the root of views/kicker.tscn, attached as .Character.
-kicker_body :: proc(body: ^scenegd.Body3) -> gd.Character_Body3d {
+kicker_body :: proc(body: ^rgd.Body3) -> gd.Character_Body3d {
     kicker, _ := gd.cast_class(body.body, gd.Character_Body3d)
     return kicker
 }
 
 // The ball's RigidBody3D: the root of views/ball.tscn, attached as .Rigid.
-ball_body :: proc(body: ^scenegd.Body3) -> gd.Rigid_Body3d {
+ball_body :: proc(body: ^rgd.Body3) -> gd.Rigid_Body3d {
     ball, _ := gd.cast_class(body.body, gd.Rigid_Body3d)
     return ball
 }
 
-blended :: proc(a, b: own.State(own.Pose3), alpha: f32) -> own.State(own.Pose3) {
-    if own.scope(a) != own.scope(b) || a.discontinuity != b.discontinuity {
+blended :: proc(a, b: owned.State(owned.Pose3), alpha: f32) -> owned.State(owned.Pose3) {
+    if owned.scope(a) != owned.scope(b) || a.discontinuity != b.discontinuity {
         return alpha >= 1 ? b : a
     }
 
     out := a
-    pose := v.pose3_blend({a.value.position, a.value.rotation}, {b.value.position, b.value.rotation}, alpha)
+    pose := view.pose3_blend({a.value.position, a.value.rotation}, {b.value.position, b.value.rotation}, alpha)
     out.value.position, out.value.rotation = pose.position, pose.rotation
     out.value.linear = a.value.linear + (b.value.linear - a.value.linear) * alpha
     out.value.angular = a.value.angular + (b.value.angular - a.value.angular) * alpha
@@ -629,7 +627,7 @@ slop_fail :: proc(self: ^ReplaySlopball3d, message: string) {
 
 replay_slopball3d_exit_tree :: proc(self: ^ReplaySlopball3d) {
     for &body in self.bodies {
-        scenegd.body3_destroy(&body)
+        rgd.body3_destroy(&body)
     }
 
     if self.room.ready {
@@ -639,8 +637,8 @@ replay_slopball3d_exit_tree :: proc(self: ^ReplaySlopball3d) {
     }
 
     shellgd.close(&self.shell)
-    co.destroy(&self.comms)
-    dg.destroy(&self.diagnostics)
+    comms.destroy(&self.comms)
+    telemetry.destroy(&self.diagnostics)
     delete(self.bot)
 }
 

@@ -13,7 +13,6 @@ import flow "../shared/flow"
 import display "../shared/presentation"
 import views "views"
 import rt "godot:runtime"
-import scenegd "godot:replay/godot/scene"
 
 Textures :: struct {
     idle, run: [3]gd.Texture2d,
@@ -140,8 +139,8 @@ build_arena :: proc(self: ^ReplayScrapyard, layout: arena.Layout) {
 
 runner_scenes_init :: proc(self: ^ReplayScrapyard) -> bool {
     for &view, i in self.rigs {
-        node, _ := gd.cast_class(scenegd.scene_instance(self.world_node, "res://entities/runner.tscn"), gd.Node2d)
-        report := scenegd.script_bind(&self.runner_bindings[i], node, views.scrap_runner_view_replay_binding())
+        node, _ := gd.cast_class(rgd.scene_instance(self.world_node, "res://entities/runner.tscn"), gd.Node2d)
+        report := rgd.script_bind(&self.runner_bindings[i], node, views.scrap_runner_view_replay_binding())
 
         if report.error != .None {
             content_report(&report)
@@ -251,10 +250,7 @@ interpolate_observation :: proc(sample: ^rgd.Render_Sample(game.World)) -> (worl
 
 paint_runner_views :: proc(self: ^ReplayScrapyard, world: ^game.World, epoch: u64) {
     for player, i in world.players {
-        scenegd.script_present(
-            &self.runner_bindings[i],
-            display.runner(world^, player, player.position, epoch, r.Seat(i)),
-        )
+        rgd.script_present(&self.runner_bindings[i], display.runner(world^, player, player.position, epoch, r.Seat(i)))
     }
 }
 
@@ -290,7 +286,7 @@ unit :: proc(vector: [2]f32) -> [2]f32 {
 
 runner_scenes_close :: proc(self: ^ReplayScrapyard) {
     for &binding in self.runner_bindings {
-        scenegd.script_release(&binding)
+        rgd.script_release(&binding)
     }
 
     self.rigs = {}

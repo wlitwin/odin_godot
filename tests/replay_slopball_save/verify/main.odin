@@ -2,7 +2,7 @@ package main
 import "core:fmt"
 import "core:os"
 import net "godot:replay/net"
-import lb "godot:replay/lobby"
+import lobby "godot:replay/lobby"
 import game "godot:examples/replay_slopball/shared/pitch"
 
 main :: proc() {
@@ -16,7 +16,7 @@ main :: proc() {
     assert(net.checkpoint_decode(&cp, bytes, game.model(), game.CONTENT) == .None)
     w := &cp.frame.state
     assert(game.state_valid(w^) && w.started)
-    assert(lb.text(&w.names[0]) == "Saver" && lb.text(&w.names[1]) == "Friend Ω")
+    assert(lobby.text(&w.names[0]) == "Saver" && lobby.text(&w.names[1]) == "Friend Ω")
     assert(w.players[0].connected && w.players[1].connected)
 
     if continued {

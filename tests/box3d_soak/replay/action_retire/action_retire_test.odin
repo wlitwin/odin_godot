@@ -8,39 +8,39 @@ import "core:mem"
 import b "godot:box3d"
 import bd "godot:box3d/diagnostics"
 import r "godot:replay"
-import ph "godot:replay/physics"
+import physics "godot:replay/physics"
 import net "godot:replay/net"
-import tr "godot:replay/transport"
+import transport "godot:replay/transport"
 import view "godot:replay/view"
 import f "godot:tests/replay_physics_net/fixture"
 
 Pair :: struct {
     catalog:   b.Recovery_Catalog,
-    codec:     ph.Network_Codec(f.Game, f.Control, f.Action, f.Event, 2),
-    memory:    tr.Memory,
-    endpoints: [2]tr.Memory_Endpoint,
+    codec:     physics.Network_Codec(f.Game, f.Control, f.Action, f.Event, 2),
+    memory:    transport.Memory,
+    endpoints: [2]transport.Memory_Endpoint,
     server:    net.Server(f.Game, f.Control, f.Action, f.Event, 2),
     client:    net.Client(f.Game, f.Control, f.Action, f.Event, 2),
 }
 
 ops :: proc(execution: ^r.Execution) -> f.Operations {
     return {execution = execution, impulse = proc(p: rawptr, key: b.Body_Key, v: b.Vec3) -> bool {
-            return ph.body_impulse((cast(^r.Execution)p)^, key, v) == .None
+            return physics.body_impulse((cast(^r.Execution)p)^, key, v) == .None
         }, spawn = proc(p: rawptr, position: b.Vec3) -> (b.Body_Key, bool) {
             def := b.body_def_default()
             def.type = .Dynamic
             def.pose.position = position
-            key, error := ph.spawn((cast(^r.Execution)p)^, 4, def)
+            key, error := physics.spawn((cast(^r.Execution)p)^, 4, def)
             return key, error == .None
         }, remove = proc(p: rawptr, key: b.Body_Key) -> bool {
-            return ph.body_destroy((cast(^r.Execution)p)^, key) == .None
+            return physics.body_destroy((cast(^r.Execution)p)^, key) == .None
         }, motor = proc(p: rawptr, key: b.Joint_Key, speed: f32) -> bool {
-            return ph.hinge_motor((cast(^r.Execution)p)^, key, true, speed, 2) == .None
+            return physics.hinge_motor((cast(^r.Execution)p)^, key, true, speed, 2) == .None
         }, step = proc(p: rawptr) -> bool {
-            return ph.step((cast(^r.Execution)p)^) == .None
+            return physics.step((cast(^r.Execution)p)^) == .None
         }, observations = proc(p: rawptr, out: []f.Observation) -> (int, bool) {
-            events: [70]ph.Sensor_Event
-            count, error := ph.sensor_events((cast(^r.Execution)p)^, events[:])
+            events: [70]physics.Sensor_Event
+            count, error := physics.sensor_events((cast(^r.Execution)p)^, events[:])
 
             if error != .None || int(count) > len(out) {
                 return 0, false
@@ -132,7 +132,7 @@ open :: proc(t: ^testing.T, p: ^Pair) -> bool {
         build |= u64(byte) << uint(index * 8)
     }
 
-    config := ph.config_default(f.ASSET_DECLARATION, build)
+    config := physics.config_default(f.ASSET_DECLARATION, build)
     config.initial_dynamic_bodies = 4
     config.assets[0].id = 3
     config.assets[1].id = 4
@@ -143,7 +143,7 @@ open :: proc(t: ^testing.T, p: ^Pair) -> bool {
         return false
     }
 
-    initial, error := ph.checkpoint_make(r.Frame(f.Game){state = game}, net.Net_Event(f.Event), world, config)
+    initial, error := physics.checkpoint_make(r.Frame(f.Game){state = game}, net.Net_Event(f.Event), world, config)
     b.world_destroy(&world)
     testing.expect_value(t, error, r.Error.None)
 
@@ -153,16 +153,16 @@ open :: proc(t: ^testing.T, p: ^Pair) -> bool {
 
     defer r.complete_checkpoint_destroy(&initial)
 
-    if !none(t, ph.network_codec_init(&p.codec, &p.catalog, config, rules()), "codec") {
+    if !none(t, physics.network_codec_init(&p.codec, &p.catalog, config, rules()), "codec") {
         return false
     }
 
-    if !tr.memory_init(&p.memory, cfg = {2, 64, tr.MAX_PACKET_BYTES, 4096}) {
+    if !transport.memory_init(&p.memory, cfg = {2, 64, transport.MAX_PACKET_BYTES, 4096}) {
         return false
     }
 
     for &endpoint, index in p.endpoints {
-        if !tr.memory_open(&p.memory, &endpoint, tr.Peer_Id(index + 1)) {
+        if !transport.memory_open(&p.memory, &endpoint, transport.Peer_Id(index + 1)) {
             return false
         }
     }
@@ -189,7 +189,7 @@ open :: proc(t: ^testing.T, p: ^Pair) -> bool {
             &p.server,
             &initial,
             model,
-            tr.memory_transport(&p.endpoints[0]),
+            transport.memory_transport(&p.endpoints[0]),
             network,
             host_seat = 0,
         ),
@@ -204,7 +204,13 @@ open :: proc(t: ^testing.T, p: ^Pair) -> bool {
 
     if !none(
         t,
-        net.client_init(&p.client, model, tr.memory_transport(&p.endpoints[1]), net.Token{0 = 2}, cfg = network),
+        net.client_init(
+            &p.client,
+            model,
+            transport.memory_transport(&p.endpoints[1]),
+            net.Token{0 = 2},
+            cfg = network,
+        ),
         "client",
     ) {
         return false
@@ -214,19 +220,19 @@ open :: proc(t: ^testing.T, p: ^Pair) -> bool {
         return false
     }
 
-    tr.memory_advance(&p.memory, 0)
+    transport.memory_advance(&p.memory, 0)
 
     if !none(t, net.server_pump(&p.server, 0), "receive Hello") || !none(t, net.server_step(&p.server), "membership") {
         return false
     }
 
-    tr.memory_advance(&p.memory, 0)
+    transport.memory_advance(&p.memory, 0)
 
     if !none(t, net.client_pump(&p.client, 0), "Welcome") {
         return false
     }
 
-    tr.memory_advance(&p.memory, 0)
+    transport.memory_advance(&p.memory, 0)
 
     if !none(t, net.server_pump(&p.server, 0), "real Welcome ACK") {
         return false
@@ -241,17 +247,17 @@ close :: proc(t: ^testing.T, p: ^Pair) {
     testing.expect_value(t, net.server_destroy(&p.server), net.Error.None)
 
     if len(p.memory.packets) != 0 {
-        tr.memory_destroy(&p.memory)
+        transport.memory_destroy(&p.memory)
     }
 
     if p.codec.ready {
-        testing.expect_value(t, ph.network_codec_destroy(&p.codec), net.Error.None)
+        testing.expect_value(t, physics.network_codec_destroy(&p.codec), net.Error.None)
     }
 
     testing.expect_value(t, b.recovery_catalog_destroy(&p.catalog), b.Status.Ok)
     engine, es := b.engine_allocation_stats()
     wrapper, ws := b.snapshot_allocation_stats()
-    owned := ph.allocation_stats()
+    owned := physics.allocation_stats()
     testing.expect(
         t,
         es == .Ok && ws == .Ok && engine.live_bytes == 0 && wrapper.live_bytes == 0 && owned.live_bytes == 0,
@@ -366,7 +372,7 @@ seventeenth_receipt_action_is_admitted_after_sixteen_settled_full_physics_snapsh
         }
 
         now := u64(index) * 17
-        tr.memory_advance(&p.memory, now)
+        transport.memory_advance(&p.memory, now)
 
         if !none(t, net.server_pump(&p.server, now), "receive Receipt action") ||
            !none(t, net.server_step(&p.server), "authoritative action") {
@@ -385,7 +391,7 @@ seventeenth_receipt_action_is_admitted_after_sixteen_settled_full_physics_snapsh
         }
 
         compared := p.client.physics.verified_compares + p.client.physics.full_compares
-        tr.memory_advance(&p.memory, now)
+        transport.memory_advance(&p.memory, now)
 
         if !none(t, net.client_pump(&p.client, now), "full physics confirmation") {
             return
@@ -441,7 +447,7 @@ seventeenth_receipt_action_is_admitted_after_sixteen_settled_full_physics_snapsh
             p.client.generation,
             p.client.serial,
         )
-        tr.memory_advance(&p.memory, now)
+        transport.memory_advance(&p.memory, now)
 
         if !none(t, net.server_pump(&p.server, now), "real Snapshot ACK") {
             return

@@ -1,7 +1,7 @@
 package replay_assets_test
 import "core:testing"
 import "core:hash"
-import a "godot:replay/assets"
+import assets "godot:replay/assets"
 
 header :: proc(width, height: u32) -> [33]u8 {
     bytes: [33]u8
@@ -26,22 +26,22 @@ header :: proc(width, height: u32) -> [33]u8 {
 @(test)
 image_dimensions_and_crc_are_checked_before_decoding :: proc(t: ^testing.T) {
     bytes := header(64, 64)
-    info, ok := a.png_info(bytes[:])
+    info, ok := assets.png_info(bytes[:])
     testing.expect(t, ok)
-    testing.expect_value(t, info, a.PNG_Info{64, 64})
+    testing.expect_value(t, info, assets.PNG_Info{64, 64})
     bytes[16] ~= 1
-    _, ok = a.png_info(bytes[:])
+    _, ok = assets.png_info(bytes[:])
     testing.expect(t, !ok)
     bytes = header(2048, 2048)
-    _, ok = a.png_info(bytes[:])
+    _, ok = assets.png_info(bytes[:])
     testing.expect(t, !ok)
     bytes = header(4096, 1)
-    _, ok = a.png_info(bytes[:])
+    _, ok = assets.png_info(bytes[:])
     testing.expect(t, !ok)
     bytes = header(0, 1)
-    _, ok = a.png_info(bytes[:])
+    _, ok = assets.png_info(bytes[:])
     testing.expect(t, !ok)
     bytes = header(64, 64)
-    _, ok = a.png_info(bytes[:20])
+    _, ok = assets.png_info(bytes[:20])
     testing.expect(t, !ok)
 }

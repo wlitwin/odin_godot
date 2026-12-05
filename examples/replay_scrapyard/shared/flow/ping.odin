@@ -1,13 +1,13 @@
 package scrapyard_flow
 
-import co "godot:replay/comms"
+import comms "godot:replay/comms"
 import game "../game"
 import arena "../arena"
 
 // Scrapyard is 2D. The marker's spare Z coordinate carries floor and the
 // low run bit; the nonzero tag carries the other run bits. This represents
 // every u32 run/u8 floor exactly, including run zero and max(u32).
-ping_payload :: proc(w: ^game.World, position: [2]f32) -> co.Payload {
+ping_payload :: proc(w: ^game.World, position: [2]f32) -> comms.Payload {
     return {
         kind = .Marker,
         tag = w.run | 1,
@@ -15,8 +15,8 @@ ping_payload :: proc(w: ^game.World, position: [2]f32) -> co.Payload {
     }
 }
 
-ping_valid :: proc(w: ^game.World, payload: co.Payload) -> bool {
-    if w.stage == .Staging || !co.valid(payload) || payload.kind != .Marker {
+ping_valid :: proc(w: ^game.World, payload: comms.Payload) -> bool {
+    if w.stage == .Staging || !comms.valid(payload) || payload.kind != .Marker {
         return false
     }
 

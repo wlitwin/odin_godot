@@ -2,7 +2,7 @@ package replay_quickdraw_test
 
 import "core:testing"
 import r "godot:replay"
-import v "godot:replay/view"
+import view "godot:replay/view"
 import game "../../examples/replay_quickdraw/shared/duel"
 import f "../../examples/replay_quickdraw/shared/feedback"
 
@@ -38,42 +38,42 @@ landing_changes_move_cancel_and_never_restart_a_consumed_effect :: proc(t: ^test
     testing.expect(t, f.init(&state))
     defer f.destroy(&state)
     testing.expect(t, f.prepare(&state, 1, 0, 0, 0))
-    journal: v.Journal(game.Event)
-    v.journal_init(&journal)
-    defer v.journal_destroy(&journal)
+    journal: view.Journal(game.Event)
+    view.journal_init(&journal)
+    defer view.journal_destroy(&journal)
     events := [1]r.Occurrence(game.Event) {
         {id = {epoch = 1, tick = 1, source = 77, key = 100}, value = {kind = .Landed, position = {50, 60}}},
     }
-    changes: [8]v.Change(game.Event)
-    testing.expect_value(t, v.sync_tick(&journal, 1, events[:]), v.Error.None)
-    n := v.drain(&journal, changes[:])
+    changes: [8]view.Change(game.Event)
+    testing.expect_value(t, view.sync_tick(&journal, 1, events[:]), view.Error.None)
+    n := view.drain(&journal, changes[:])
     testing.expect_value(t, n, 1)
     testing.expect(t, f.change(&state, changes[0]))
     testing.expect_value(t, state.rings[0].position, ([2]f32{50, 60}))
     f.advance(&state, 0.1)
     left := state.rings[0].left
     events[0].value.position = {80, 90}
-    v.sync_tick(&journal, 1, events[:])
-    n = v.drain(&journal, changes[:])
+    view.sync_tick(&journal, 1, events[:])
+    n = view.drain(&journal, changes[:])
     testing.expect_value(t, n, 1)
-    testing.expect_value(t, changes[0].kind, v.Change_Kind.Update)
+    testing.expect_value(t, changes[0].kind, view.Change_Kind.Update)
     f.change(&state, changes[0])
     testing.expect_value(t, state.rings[0].left, left)
     testing.expect_value(t, state.rings[0].position, ([2]f32{80, 90}))
-    v.sync_tick(&journal, 1, nil)
-    n = v.drain(&journal, changes[:])
+    view.sync_tick(&journal, 1, nil)
+    n = view.drain(&journal, changes[:])
     testing.expect_value(t, n, 1)
     f.change(&state, changes[0])
     testing.expect_value(t, state.rings[0].left, f64(0))
     testing.expect_value(t, state.canceled, u64(1))
-    v.sync_tick(&journal, 1, events[:])
-    n = v.drain(&journal, changes[:])
+    view.sync_tick(&journal, 1, events[:])
+    n = view.drain(&journal, changes[:])
     testing.expect_value(t, n, 1)
     testing.expect(t, !f.change(&state, changes[0]))
     testing.expect_value(t, state.landed, u64(1))
     testing.expect_value(t, state.duplicates, u64(1))
-    v.advance_time(&journal, 1, 1)
-    n = v.drain(&journal, changes[:])
+    view.advance_time(&journal, 1, 1)
+    n = view.drain(&journal, changes[:])
 
     for c in changes[:n] {
         f.change(&state, c)
@@ -106,7 +106,7 @@ ring_capacity_and_reuse_do_not_revive_old_effects :: proc(t: ^testing.T) {
         )
     }
 
-    overflow := v.Change(game.Event) {
+    overflow := view.Change(game.Event) {
         kind = .Begin,
         occurrence = {id = {1, 65, 1, 100}, value = {kind = .Landed}},
     }
@@ -114,7 +114,7 @@ ring_capacity_and_reuse_do_not_revive_old_effects :: proc(t: ^testing.T) {
     testing.expect_value(t, state.dropped, u64(1))
     f.advance(&state, 1)
     testing.expect(t, !f.change(&state, overflow))
-    next := v.Change(game.Event) {
+    next := view.Change(game.Event) {
         kind = .Begin,
         occurrence = {id = {1, 66, 1, 100}, value = {kind = .Landed, position = {90, 80}}},
     }

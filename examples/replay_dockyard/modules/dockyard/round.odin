@@ -2,7 +2,7 @@ package dockyard_duo
 
 import b "godot:box3d"
 import r "godot:replay"
-import ph "godot:replay/physics"
+import physics "godot:replay/physics"
 
 ROUND_TICKS :: u32(150 * 60)
 DEPARTURE_TICKS :: u16(180)
@@ -64,8 +64,8 @@ reset_round :: proc(game: ^Game, layout: u8, ctx: ^r.Step(Event)) -> bool {
     layouts := CARGO_LAYOUTS
 
     for seat in 0 ..< 2 {
-        if ph.body_pose_set(ctx.execution, game.bodies[seat + 1], game.home[seat + 1]) != .None ||
-           ph.body_velocity(ctx.execution, game.bodies[seat + 1], {}, {}) != .None {
+        if physics.body_pose_set(ctx.execution, game.bodies[seat + 1], game.home[seat + 1]) != .None ||
+           physics.body_velocity(ctx.execution, game.bodies[seat + 1], {}, {}) != .None {
             r.abort(ctx)
             return false
         }
@@ -83,7 +83,7 @@ reset_round :: proc(game: ^Game, layout: u8, ctx: ^r.Step(Event)) -> bool {
         definition.pose.position = layouts[layout][i]
 
         if game.lost[i] {
-            body, shape, error := ph.spawn_with_shape(ctx.execution, game.assets[i + 3], definition)
+            body, shape, error := physics.spawn_with_shape(ctx.execution, game.assets[i + 3], definition)
 
             if error != .None {
                 r.abort(ctx)
@@ -93,9 +93,9 @@ reset_round :: proc(game: ^Game, layout: u8, ctx: ^r.Step(Event)) -> bool {
             game.bodies[i + 3] = body
             game.shapes[i + 3] = shape
         } else {
-            if ph.body_type(ctx.execution, game.bodies[i + 3], .Dynamic) != .None ||
-               ph.body_pose_set(ctx.execution, game.bodies[i + 3], definition.pose) != .None ||
-               ph.body_velocity(ctx.execution, game.bodies[i + 3], {}, {}) != .None {
+            if physics.body_type(ctx.execution, game.bodies[i + 3], .Dynamic) != .None ||
+               physics.body_pose_set(ctx.execution, game.bodies[i + 3], definition.pose) != .None ||
+               physics.body_velocity(ctx.execution, game.bodies[i + 3], {}, {}) != .None {
                 r.abort(ctx)
                 return false
             }
@@ -111,8 +111,8 @@ reset_round :: proc(game: ^Game, layout: u8, ctx: ^r.Step(Event)) -> bool {
     }
 
     for index in ([9]int{8, 11, 12, 13, 14, 15, 16, 17, 18}) {
-        if ph.body_pose_set(ctx.execution, game.bodies[index], game.home[index]) != .None ||
-           ph.body_velocity(ctx.execution, game.bodies[index], {}, {}) != .None {
+        if physics.body_pose_set(ctx.execution, game.bodies[index], game.home[index]) != .None ||
+           physics.body_velocity(ctx.execution, game.bodies[index], {}, {}) != .None {
             r.abort(ctx)
             return false
         }
@@ -138,7 +138,7 @@ reset_round :: proc(game: ^Game, layout: u8, ctx: ^r.Step(Event)) -> bool {
 
 round_before :: proc(game: ^Game, ctx: ^r.Step(Event)) {
     if game.tick % 180 == 0 {
-        if ph.hinge_motor(ctx.execution, game.joint, true, (game.tick / 180) % 2 == 0 ? f32(.5) : f32(-.5), 3) !=
+        if physics.hinge_motor(ctx.execution, game.joint, true, (game.tick / 180) % 2 == 0 ? f32(.5) : f32(-.5), 3) !=
            .None {
             r.abort(ctx)
             return
@@ -146,7 +146,7 @@ round_before :: proc(game: ^Game, ctx: ^r.Step(Event)) {
     }
 
     for seat in 0 ..< 2 {
-        pose, error := ph.body_pose(ctx.execution, game.bodies[seat + 1])
+        pose, error := physics.body_pose(ctx.execution, game.bodies[seat + 1])
 
         if error != .None {
             r.abort(ctx)
@@ -159,8 +159,8 @@ round_before :: proc(game: ^Game, ctx: ^r.Step(Event)) {
                 return
             }
 
-            if ph.body_pose_set(ctx.execution, game.bodies[seat + 1], game.home[seat + 1]) != .None ||
-               ph.body_velocity(ctx.execution, game.bodies[seat + 1], {}, {}) != .None {
+            if physics.body_pose_set(ctx.execution, game.bodies[seat + 1], game.home[seat + 1]) != .None ||
+               physics.body_velocity(ctx.execution, game.bodies[seat + 1], {}, {}) != .None {
                 r.abort(ctx)
                 return
             }
@@ -182,7 +182,7 @@ round_after :: proc(game: ^Game, ctx: ^r.Step(Event)) {
                 continue
             }
 
-            pose, error := ph.body_pose(ctx.execution, key)
+            pose, error := physics.body_pose(ctx.execution, key)
 
             if error != .None {
                 r.abort(ctx)
@@ -190,7 +190,7 @@ round_after :: proc(game: ^Game, ctx: ^r.Step(Event)) {
             }
 
             if pose.position.y < -4 {
-                if ph.body_destroy(ctx.execution, key) != .None {
+                if physics.body_destroy(ctx.execution, key) != .None {
                     r.abort(ctx)
                     return
                 }
@@ -220,7 +220,7 @@ round_after :: proc(game: ^Game, ctx: ^r.Step(Event)) {
             game.departure_ticks = 0
 
             for index in ([9]int{8, 11, 12, 13, 14, 15, 16, 17, 18}) {
-                if ph.body_velocity(ctx.execution, game.bodies[index], {0, 0, .9}, {}) != .None {
+                if physics.body_velocity(ctx.execution, game.bodies[index], {0, 0, .9}, {}) != .None {
                     r.abort(ctx)
                     return
                 }
@@ -228,7 +228,7 @@ round_after :: proc(game: ^Game, ctx: ^r.Step(Event)) {
 
             for delivered, i in game.delivered {
                 if delivered {
-                    if ph.body_velocity(ctx.execution, game.bodies[i + 3], {0, 0, .9}, {}) != .None {
+                    if physics.body_velocity(ctx.execution, game.bodies[i + 3], {0, 0, .9}, {}) != .None {
                         r.abort(ctx)
                         return
                     }
@@ -257,7 +257,7 @@ round_after :: proc(game: ^Game, ctx: ^r.Step(Event)) {
             game.phase = .Results
 
             for index in ([9]int{8, 11, 12, 13, 14, 15, 16, 17, 18}) {
-                if ph.body_velocity(ctx.execution, game.bodies[index], {}, {}) != .None {
+                if physics.body_velocity(ctx.execution, game.bodies[index], {}, {}) != .None {
                     r.abort(ctx)
                     return
                 }
@@ -265,7 +265,7 @@ round_after :: proc(game: ^Game, ctx: ^r.Step(Event)) {
 
             for delivered, i in game.delivered {
                 if delivered {
-                    if ph.body_velocity(ctx.execution, game.bodies[i + 3], {}, {}) != .None {
+                    if physics.body_velocity(ctx.execution, game.bodies[i + 3], {}, {}) != .None {
                         r.abort(ctx)
                         return
                     }

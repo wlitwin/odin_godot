@@ -151,15 +151,15 @@ package rm_game
 
 import "core:testing"
 import r "godot:replay"
-import sc "godot:replay/schema"
+import schema "godot:replay/schema"
 
 @(test)
 boundaries :: proc(t: ^testing.T) {
     // The tags the generator reads are accepted by the Replay schema.
     for type in ([3]typeid{World, Control, Action}) {
-        s: sc.Schema
-        testing.expect_value(t, sc.init(&s, type).error, sc.Error.None)
-        sc.destroy(&s)
+        s: schema.Schema
+        testing.expect_value(t, schema.init(&s, type).error, schema.Error.None)
+        schema.destroy(&s)
     }
 
     testing.expect(t, control_valid({move = {1, 0}, aim = -1}))

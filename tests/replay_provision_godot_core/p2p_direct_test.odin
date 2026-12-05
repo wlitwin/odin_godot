@@ -1,15 +1,15 @@
 package provision_godot_test
 
 import "core:testing"
-import lk "godot:replay/p2p/link"
-import p "godot:replay/provision"
+import link "godot:replay/p2p/link"
+import provision "godot:replay/provision"
 import rgd "godot:replay/godot"
-import auth "godot:replay/authority"
+import authority "godot:replay/authority"
 
 @(test)
 native_listener_can_differ_from_advertised_address_and_port :: proc(t: ^testing.T) {
-    advertised, _ := auth.endpoint("game.example", 45000)
-    listen, _ := auth.endpoint("0.0.0.0", 46000)
+    advertised, _ := authority.endpoint("game.example", 45000)
+    listen, _ := authority.endpoint("0.0.0.0", 46000)
     before := advertised
     selected, ok := rgd.p2p_direct_listen_endpoint(advertised, {listen = listen})
     testing.expect(t, ok && selected == listen && advertised == before)
@@ -29,7 +29,7 @@ native_listener_can_differ_from_advertised_address_and_port :: proc(t: ^testing.
         case 3:
             bad.host[0] = ' '
         case 4:
-            bad, _ = auth.endpoint("rtc", 1)
+            bad, _ = authority.endpoint("rtc", 1)
         }
 
         _, ok = rgd.p2p_direct_listen_endpoint(advertised, {listen = bad})
@@ -42,7 +42,7 @@ native_listener_can_differ_from_advertised_address_and_port :: proc(t: ^testing.
 
 @(test)
 signed_registration_refusal_retires_native_link_keys :: proc(t: ^testing.T) {
-    for error in ([2]p.Error{.Denied, .Invalid}) {
+    for error in ([2]provision.Error{.Denied, .Invalid}) {
         party := new(rgd.P2P_Party)
         direct := new(rgd.P2P_Direct)
         party.registration.phase, party.registration.error = .Failed, error
@@ -59,7 +59,7 @@ signed_registration_refusal_retires_native_link_keys :: proc(t: ^testing.T) {
             t,
             direct.error == .Provision &&
             !direct.admitted &&
-            direct.link.config.grant.key == (lk.Key{}) &&
+            direct.link.config.grant.key == (link.Key{}) &&
             direct.link.plain[0] == 0,
         )
         free(direct)

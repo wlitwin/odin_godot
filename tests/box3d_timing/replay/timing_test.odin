@@ -11,7 +11,7 @@ import bd "godot:box3d/diagnostics"
 import limits "godot:box3d/limits"
 import r "godot:replay"
 import net "godot:replay/net"
-import ph "godot:replay/physics"
+import physics "godot:replay/physics"
 
 State :: struct {
     tick, changed: u64,
@@ -45,13 +45,13 @@ initial_state :: proc(built: ^ar.Built_Scene) -> State {
 advance_game :: proc(state: ^State, input: u8, ctx: ^r.Step($E)) {
     speed := input == 0 ? f32(1) : f32(2)
 
-    if error := ph.body_velocity(ctx.execution, state.body, {speed, 0, 0}, {}); error != .None {
+    if error := physics.body_velocity(ctx.execution, state.body, {speed, 0, 0}, {}); error != .None {
         ctx.error = error
         return
     }
 
     state.character.velocity = {speed * .5, 0, 0}
-    character, error := ph.character_step(ctx.execution, b.character_config_default(), state.character)
+    character, error := physics.character_step(ctx.execution, b.character_config_default(), state.character)
 
     if error != .None {
         ctx.error = error
@@ -64,7 +64,7 @@ advance_game :: proc(state: ^State, input: u8, ctx: ^r.Step($E)) {
         state.changed += 1
     }
 
-    if error := ph.step(ctx.execution); error != .None {
+    if error := physics.step(ctx.execution); error != .None {
         ctx.error = error
         return
     }
@@ -87,10 +87,10 @@ save :: proc(t: ^testing.T, timeline: ^r.Timeline(State, u8, u8), tick: u64) -> 
 }
 
 dump :: proc(t: ^testing.T, checkpoint: ^r.Complete_Checkpoint(State, $E)) -> []u8 {
-    bytes, error := ph.dump(checkpoint, nil)
+    bytes, error := physics.dump(checkpoint, nil)
     testing.expect_value(t, error, r.Error.None)
     result := make([]u8, int(bytes))
-    actual, copy_error := ph.dump(checkpoint, result)
+    actual, copy_error := physics.dump(checkpoint, result)
     testing.expect_value(t, copy_error, r.Error.None)
     testing.expect_value(t, actual, bytes)
     return result
@@ -116,7 +116,7 @@ cleanup :: proc(t: ^testing.T) {
         ws == .Ok &&
         engine.live_bytes == 0 &&
         wrapper.live_bytes == 0 &&
-        ph.allocation_stats().live_bytes == 0,
+        physics.allocation_stats().live_bytes == 0,
         "native, wrapper and provider ownership returns to zero",
     )
 }
@@ -134,14 +134,14 @@ profile_window_revision_and_history_wrap_use_complete_physics :: proc(t: ^testin
     }
 
     defer ar.built_destroy(&built)
-    configuration, error := ph.authoring_config(&scene)
+    configuration, error := physics.authoring_config(&scene)
     testing.expect_value(t, error, r.Error.None)
 
     if error != .None {
         return
     }
 
-    initial, initial_error := ph.authoring_checkpoint(
+    initial, initial_error := physics.authoring_checkpoint(
         &built,
         configuration,
         r.Frame(State){state = initial_state(&built)},
@@ -156,7 +156,7 @@ profile_window_revision_and_history_wrap_use_complete_physics :: proc(t: ^testin
     defer r.complete_checkpoint_destroy(&initial)
 
     timeline, reference: r.Timeline(State, u8, u8)
-    settings := ph.timeline_config_default()
+    settings := physics.timeline_config_default()
     testing.expect_value(t, settings.history_frames, limits.HISTORY_FRAMES)
     testing.expect_value(t, r.init_complete(&timeline, &initial, local_step, settings), r.Error.None)
     defer r.destroy(&timeline)
@@ -168,7 +168,7 @@ profile_window_revision_and_history_wrap_use_complete_physics :: proc(t: ^testin
     testing.expect_value(t, r.advance(&timeline, 0).error, r.Error.None)
     first := save(t, &timeline, 1)
     states: [1]b.Body_State
-    count, states_error := ph.body_states(&first, states[:])
+    count, states_error := physics.body_states(&first, states[:])
     testing.expect_value(t, states_error, r.Error.None)
     testing.expect_value(t, count, u32(1))
     testing.expect(t, abs(states[0].pose.position.x - b.FIXED_SECONDS) < 0.00001)
@@ -244,7 +244,7 @@ profile_window_revision_and_history_wrap_use_complete_physics :: proc(t: ^testin
     )
 }
 
-network_model :: proc(codec: ^ph.Network_Codec(State, u8, u8, u8, 2)) -> net.Model(State, u8, u8, u8, 2) {
+network_model :: proc(codec: ^physics.Network_Codec(State, u8, u8, u8, 2)) -> net.Model(State, u8, u8, u8, 2) {
     return {complete_state = true, complete_codec = codec.value, step = network_step, hold = proc(value: u8) -> u8 {
             return value
         }, control_valid = proc(value: u8) -> bool {
@@ -269,14 +269,14 @@ network_runtime_horizons_are_bounded_by_the_selected_profile :: proc(t: ^testing
     }
 
     defer ar.built_destroy(&built)
-    configuration, error := ph.authoring_config(&scene)
+    configuration, error := physics.authoring_config(&scene)
     testing.expect_value(t, error, r.Error.None)
 
     if error != .None {
         return
     }
 
-    initial, initial_error := ph.authoring_checkpoint(
+    initial, initial_error := physics.authoring_checkpoint(
         &built,
         configuration,
         r.Frame(State){state = initial_state(&built)},
@@ -289,10 +289,10 @@ network_runtime_horizons_are_bounded_by_the_selected_profile :: proc(t: ^testing
     }
 
     defer r.complete_checkpoint_destroy(&initial)
-    codec := new(ph.Network_Codec(State, u8, u8, u8, 2))
+    codec := new(physics.Network_Codec(State, u8, u8, u8, 2))
     defer free(codec)
-    defer ph.network_codec_destroy(codec)
-    codec_error := ph.network_codec_init(
+    defer physics.network_codec_destroy(codec)
+    codec_error := physics.network_codec_init(
         codec,
         &built.catalog,
         configuration,

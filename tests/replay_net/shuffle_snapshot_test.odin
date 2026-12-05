@@ -3,8 +3,8 @@ import "core:testing"
 import "core:reflect"
 import r "godot:replay"
 import net "godot:replay/net"
-import tr "godot:replay/transport"
-import sc "godot:replay/schema"
+import transport "godot:replay/transport"
+import schema "godot:replay/schema"
 import delta "godot:replay/delta"
 
 shuffle_value :: proc(tick: u64, index: int) -> u32 {
@@ -71,7 +71,7 @@ shuffled_snapshots_preserve_exact_worlds_and_reduce_array_payloads :: proc(t: ^t
 
     for f in ([2]^Parts_Fixture{&modern, &legacy}) {
         for _ in 0 ..< 60 {
-            tr.memory_advance(&f.memory, f.clock)
+            transport.memory_advance(&f.memory, f.clock)
             net.server_pump(&f.server, f.clock * 1000 / 60)
             net.client_pump(&f.client, f.clock * 1000 / 60)
             f.clock += 1
@@ -108,7 +108,7 @@ shuffle_capture :: proc(f: ^Parts_Fixture) -> []u8 {
         packet.active = false
     }
 
-    tr.memory_set_faults(&f.memory, tr.DEFAULT_FAULTS)
+    transport.memory_set_faults(&f.memory, transport.DEFAULT_FAULTS)
     return saved
 }
 
@@ -122,11 +122,11 @@ shuffled_snapshot_requires_plan_signature_target_hash_and_valid_compressed_bytes
         rejected := f.client.stats.rejected_packets
 
         if mode == 0 {
-            packet[sc.HEADER_BYTES + 48] ~= 1
+            packet[schema.HEADER_BYTES + 48] ~= 1
         }
 
         if mode == 1 {
-            packet[sc.HEADER_BYTES + 40] ~= 1
+            packet[schema.HEADER_BYTES + 40] ~= 1
         }
 
         if mode == 2 {
@@ -169,7 +169,7 @@ shuffled_snapshots_survive_loss_and_parity_reconstruction :: proc(t: ^testing.T)
     f: Parts_Fixture
     shuffle_fixture(&f)
     defer parts_destroy(&f)
-    tr.memory_set_faults(
+    transport.memory_set_faults(
         &f.memory,
         {latency_ticks = 4, jitter_ticks = 3, loss_permyriad = 1000, duplicate_permyriad = 1000, retry_ticks = 3},
     )
@@ -179,7 +179,7 @@ shuffled_snapshots_survive_loss_and_parity_reconstruction :: proc(t: ^testing.T)
     }
 
     testing.expect(t, f.client.stats.shuffled_snapshots > 100 && f.client.stats.snapshot_shards_recovered > 0)
-    tr.memory_set_faults(&f.memory, tr.DEFAULT_FAULTS)
+    transport.memory_set_faults(&f.memory, transport.DEFAULT_FAULTS)
 
     for _ in 0 ..< 100 {
         parts_step(&f)
@@ -208,7 +208,7 @@ shuffled_snapshot_is_rejected_when_the_recipient_did_not_offer_it :: proc(t: ^te
         p.active = false
     }
 
-    tr.memory_set_faults(&legacy.memory, tr.DEFAULT_FAULTS)
+    transport.memory_set_faults(&legacy.memory, transport.DEFAULT_FAULTS)
     before := legacy.client.snapshot_latest
     rejected := legacy.client.stats.rejected_packets
     parts_deliver(&legacy, packet)

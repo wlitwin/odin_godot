@@ -6,8 +6,8 @@ import "core:fmt"
 import gd "godot:godot"
 import r "godot:replay"
 import net "godot:replay/net"
-import sc "godot:replay/schema"
-import v "godot:replay/view"
+import schema "godot:replay/schema"
+import view "godot:replay/view"
 import rgd "godot:replay/godot"
 import game "../shared/game"
 import storagegd "godot:replay/godot/storage"
@@ -73,7 +73,7 @@ replay_union_peer_process :: proc(self: ^ReplayUnionPeer, dt: f64) {
         return
     }
 
-    changes: [128]v.Change(net.Net_Event(game.Union_Event))
+    changes: [128]view.Change(net.Net_Event(game.Union_Event))
 
     for {
         count := rgd.session_changes(&self.session, changes[:])
@@ -164,15 +164,15 @@ replay_union_peer_process :: proc(self: ^ReplayUnionPeer, dt: f64) {
        frame.state.players[1].pocket == nil &&
        self.events >= 4 &&
        self.verdicts >= 4 {
-        codec: sc.Schema
-        sc.init(&codec, game.Union_World)
-        defer sc.destroy(&codec)
+        codec: schema.Schema
+        schema.init(&codec, game.Union_World)
+        defer schema.destroy(&codec)
         bytes := make([]u8, codec.wire_size)
         defer delete(bytes)
-        sc.encode(&codec, frame.state, bytes)
+        schema.encode(&codec, frame.state, bytes)
         role := self.host ? "host" : "client"
         path := fmt.tprintf("%s/%s.txt", gd.env_string("UNION_DIR", ""), role)
-        text := fmt.tprintf("%d", sc.digest(bytes))
+        text := fmt.tprintf("%d", schema.digest(bytes))
 
         if storagegd.storage_write(path, transmute([]u8)text) != .None {
             return

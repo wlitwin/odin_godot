@@ -6,7 +6,7 @@ import gd "godot:godot"
 import "godot:launch"
 import r "godot:replay"
 import net "godot:replay/net"
-import sc "godot:replay/schema"
+import schema "godot:replay/schema"
 import rgd "godot:replay/godot"
 import game "../shared/pitch"
 import shellgd "godot:replay/godot/shell"
@@ -186,11 +186,11 @@ replay_claimball_world_hash :: proc(self: ^ReplayClaimball, tick: gd.Int) -> gd.
     codec := self.session.authority ? &self.session.server.codecs.state : &self.session.client.codecs.state
     bytes := make([]u8, codec.wire_size, context.temp_allocator)
 
-    if sc.encode(codec, frame.state, bytes).error != .None {
+    if schema.encode(codec, frame.state, bytes).error != .None {
         return -1
     }
 
-    return gd.Int(sc.digest(bytes) & 0x7fff_ffff_ffff_ffff)
+    return gd.Int(schema.digest(bytes) & 0x7fff_ffff_ffff_ffff)
 }
 
 @(gd_method)

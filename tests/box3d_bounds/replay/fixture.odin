@@ -10,10 +10,10 @@ import b "godot:box3d"
 import bd "godot:box3d/diagnostics"
 import r "godot:replay"
 import net "godot:replay/net"
-import ph "godot:replay/physics"
-import sc "godot:replay/schema"
-import tr "godot:replay/transport"
-import v "godot:replay/view"
+import physics "godot:replay/physics"
+import schema "godot:replay/schema"
+import transport "godot:replay/transport"
+import view "godot:replay/view"
 import game "godot:examples/box3d_common"
 import adapter "godot:examples/replay_box3d/shared/adapter"
 
@@ -21,16 +21,16 @@ Pair :: struct {
     catalog:       b.Recovery_Catalog,
     catalog_ready: bool,
     codec:         adapter.Codec,
-    memory:        tr.Memory,
-    endpoints:     [2]tr.Memory_Endpoint,
+    memory:        transport.Memory,
+    endpoints:     [2]transport.Memory_Endpoint,
     server:        net.Server(game.Game, game.Control, game.Action, game.Event, 2),
     client:        net.Client(game.Game, game.Control, game.Action, game.Event, 2),
 }
 
 Packet :: struct {
     bytes:   []u8,
-    channel: tr.Channel,
-    meta:    sc.Envelope_Meta,
+    channel: transport.Channel,
+    meta:    schema.Envelope_Meta,
 }
 
 Packets :: struct {
@@ -42,7 +42,7 @@ Transfer :: struct {
     packets: Packets,
     bytes:   []u8,
     header:  net.Physics_Chunk_Header,
-    meta:    sc.Envelope_Meta,
+    meta:    schema.Envelope_Meta,
     hash:    bd.Digest,
 }
 
@@ -99,7 +99,7 @@ open :: proc(t: ^testing.T, p: ^Pair) -> bool {
     }
 
     provider := adapter.config(&p.catalog, 4)
-    initial, error := ph.checkpoint_make(
+    initial, error := physics.checkpoint_make(
         r.Frame(game.Game){state = value},
         net.Net_Event(game.Event),
         world,
@@ -115,16 +115,16 @@ open :: proc(t: ^testing.T, p: ^Pair) -> bool {
 
     defer r.complete_checkpoint_destroy(&initial)
 
-    if !none(t, ph.network_codec_init(&p.codec, &p.catalog, provider, adapter.rules(4, 17)), "codec") {
+    if !none(t, physics.network_codec_init(&p.codec, &p.catalog, provider, adapter.rules(4, 17)), "codec") {
         return false
     }
 
-    if !check(t, tr.memory_init(&p.memory, cfg = {2, 64, tr.MAX_PACKET_BYTES, 4096}), "Memory") {
+    if !check(t, transport.memory_init(&p.memory, cfg = {2, 64, transport.MAX_PACKET_BYTES, 4096}), "Memory") {
         return false
     }
 
     for &endpoint, index in p.endpoints {
-        if !check(t, tr.memory_open(&p.memory, &endpoint, tr.Peer_Id(index + 1)), "endpoint") {
+        if !check(t, transport.memory_open(&p.memory, &endpoint, transport.Peer_Id(index + 1)), "endpoint") {
             return false
         }
     }
@@ -139,7 +139,7 @@ open :: proc(t: ^testing.T, p: ^Pair) -> bool {
             &p.server,
             &initial,
             model,
-            tr.memory_transport(&p.endpoints[0]),
+            transport.memory_transport(&p.endpoints[0]),
             network,
             host_seat = 0,
         ),
@@ -159,7 +159,7 @@ open :: proc(t: ^testing.T, p: ^Pair) -> bool {
         net.client_init(
             &p.client,
             model,
-            tr.memory_transport(&p.endpoints[1]),
+            transport.memory_transport(&p.endpoints[1]),
             net.Token{0 = 2},
             cfg = network,
             spectator = true,
@@ -173,20 +173,20 @@ open :: proc(t: ^testing.T, p: ^Pair) -> bool {
         return false
     }
 
-    tr.memory_advance(&p.memory, 0)
+    transport.memory_advance(&p.memory, 0)
 
     if !none(t, net.server_pump(&p.server, 0), "Host Hello") ||
        !none(t, net.server_step(&p.server), "real authority step") {
         return false
     }
 
-    tr.memory_advance(&p.memory, 0)
+    transport.memory_advance(&p.memory, 0)
 
     if !none(t, net.client_pump(&p.client, 0), "real complete Welcome") {
         return false
     }
 
-    tr.memory_advance(&p.memory, 0)
+    transport.memory_advance(&p.memory, 0)
 
     if !none(t, net.server_pump(&p.server, 0), "actual Welcome ACK") {
         return false
@@ -213,11 +213,11 @@ close :: proc(t: ^testing.T, p: ^Pair) {
     }
 
     if len(p.memory.packets) != 0 {
-        tr.memory_destroy(&p.memory)
+        transport.memory_destroy(&p.memory)
     }
 
     if p.codec.ready {
-        testing.expect_value(t, ph.network_codec_destroy(&p.codec), net.Error.None)
+        testing.expect_value(t, physics.network_codec_destroy(&p.codec), net.Error.None)
     }
 
     if p.catalog_ready {
@@ -226,7 +226,7 @@ close :: proc(t: ^testing.T, p: ^Pair) {
 
     native, ns := b.engine_allocation_stats()
     wrapper, ws := b.snapshot_allocation_stats()
-    provider := ph.allocation_stats()
+    provider := physics.allocation_stats()
     contract, cs := b.domain_contract_get()
     ledger, ls := b.host_ledger_get(contract.cookie)
     testing.expect(
@@ -253,9 +253,9 @@ close :: proc(t: ^testing.T, p: ^Pair) {
 }
 
 drain :: proc(p: ^Pair) {
-    changes: [320]v.Change(net.Net_Event(game.Event))
+    changes: [320]view.Change(net.Net_Event(game.Event))
 
-    for v.drain(&p.client.journal, changes[:]) > 0 {}
+    for view.drain(&p.client.journal, changes[:]) > 0 {}
 }
 
 published :: proc(p: ^Pair) -> Published {
@@ -351,13 +351,13 @@ drop_transfer :: proc(x: ^Transfer) {
 }
 
 collect :: proc(t: ^testing.T, p: ^Pair, now: u64, x: ^Transfer, purpose: net.Complete_Purpose) -> bool {
-    tr.memory_advance(&p.memory, now)
-    wire := tr.memory_transport(&p.endpoints[1])
-    scratch: [tr.MAX_PACKET_BYTES]u8
+    transport.memory_advance(&p.memory, now)
+    wire := transport.memory_transport(&p.endpoints[1])
+    scratch: [transport.MAX_PACKET_BYTES]u8
     found := false
 
     for _ in 0 ..< 65 {
-        packet := tr.receive(&wire, scratch[:])
+        packet := transport.receive(&wire, scratch[:])
 
         if packet.state == .Empty {
             break
@@ -371,7 +371,7 @@ collect :: proc(t: ^testing.T, p: ^Pair, now: u64, x: ^Transfer, purpose: net.Co
             return false
         }
 
-        meta, fingerprint, report := sc.inspect(scratch[:packet.count])
+        meta, fingerprint, report := schema.inspect(scratch[:packet.count])
 
         if !check(t, report.error == .None, "actual envelope") {
             return false
@@ -387,7 +387,7 @@ collect :: proc(t: ^testing.T, p: ^Pair, now: u64, x: ^Transfer, purpose: net.Co
             continue
         }
 
-        _, body, ur := sc.unpack_bytes(fingerprint, bytes, meta)
+        _, body, ur := schema.unpack_bytes(fingerprint, bytes, meta)
         size := p.client.physics.schemas.chunk.wire_size
 
         if !check(t, ur.error == .None && len(body) >= size, "public chunk schema") {
@@ -398,7 +398,7 @@ collect :: proc(t: ^testing.T, p: ^Pair, now: u64, x: ^Transfer, purpose: net.Co
 
         if !check(
             t,
-            sc.decode(&p.client.physics.schemas.chunk, &header, body[:size]).error == .None,
+            schema.decode(&p.client.physics.schemas.chunk, &header, body[:size]).error == .None,
             "real chunk header",
         ) {
             return false
@@ -425,8 +425,8 @@ collect :: proc(t: ^testing.T, p: ^Pair, now: u64, x: ^Transfer, purpose: net.Co
             p.client.rejection,
             p.client.generation,
             p.client.serial,
-            tr.status(&p.server.wire),
-            tr.status(&p.client.wire),
+            transport.status(&p.server.wire),
+            transport.status(&p.client.wire),
         )
 
         for packet, i in x.packets.items[:min(x.packets.count, 8)] {
@@ -504,10 +504,10 @@ collect :: proc(t: ^testing.T, p: ^Pair, now: u64, x: ^Transfer, purpose: net.Co
 }
 
 deliver_original :: proc(t: ^testing.T, p: ^Pair, x: ^Transfer, parts: bool) -> bool {
-    sender := tr.memory_transport(&p.endpoints[0])
+    sender := transport.memory_transport(&p.endpoints[0])
 
     for packet in x.packets.items[:x.packets.count] {
-        _, fingerprint, report := sc.inspect(packet.bytes)
+        _, fingerprint, report := schema.inspect(packet.bytes)
 
         if !check(t, report.error == .None, "retained envelope intact") {
             return false
@@ -521,7 +521,7 @@ deliver_original :: proc(t: ^testing.T, p: ^Pair, x: ^Transfer, parts: bool) -> 
 
         if !check(
             t,
-            tr.send(&sender, 2, packet.channel, packet.bytes) == .Sent,
+            transport.send(&sender, 2, packet.channel, packet.bytes) == .Sent,
             "original actual authority delivery",
         ) {
             return false
@@ -533,21 +533,21 @@ deliver_original :: proc(t: ^testing.T, p: ^Pair, x: ^Transfer, parts: bool) -> 
 
 // Uses ONLY exported compiled field metadata and a public scalar encoder. No
 // Snapshot/Welcome private type, offset mirror or private protocol parser.
-scalar_mutation :: proc(t: ^testing.T, schema: ^sc.Schema, metadata: []u8, path: string, value: $T) -> bool {
-    index, found := sc.field_index(schema, path)
+scalar_mutation :: proc(t: ^testing.T, codec: ^schema.Schema, metadata: []u8, path: string, value: $T) -> bool {
+    index, found := schema.field_index(codec, path)
 
     if !check(t, found, fmt.tprintf("actual metadata field: %s", path)) {
         return false
     }
 
-    field := schema.fields[index]
-    leaf: sc.Schema
+    field := codec.fields[index]
+    leaf: schema.Schema
 
-    if !check(t, sc.init(&leaf, T).error == .None, "public scalar schema") {
+    if !check(t, schema.init(&leaf, T).error == .None, "public scalar schema") {
         return false
     }
 
-    defer sc.destroy(&leaf)
+    defer schema.destroy(&leaf)
 
     if !check(
         t,
@@ -559,13 +559,13 @@ scalar_mutation :: proc(t: ^testing.T, schema: ^sc.Schema, metadata: []u8, path:
 
     return check(
         t,
-        sc.encode(&leaf, value, metadata[field.wire_offset:field.wire_offset + field.width]).error == .None,
+        schema.encode(&leaf, value, metadata[field.wire_offset:field.wire_offset + field.width]).error == .None,
         "public scalar mutation encode",
     )
 }
 
 send_candidate :: proc(t: ^testing.T, p: ^Pair, source: ^Transfer, data: ^net.Complete_Data, sent: ^Packets) -> bool {
-    sender := tr.memory_transport(&p.endpoints[0])
+    sender := transport.memory_transport(&p.endpoints[0])
     header := source.header
     header.total = u32(len(data.bytes))
     header.parts = u32((len(data.bytes) + net.COMPLETE_PART_BYTES - 1) / net.COMPLETE_PART_BYTES)
@@ -585,16 +585,16 @@ send_candidate :: proc(t: ^testing.T, p: ^Pair, source: ^Transfer, data: ^net.Co
 
         if !check(
             t,
-            sc.encode(&p.server.physics.schemas.chunk, header, body[:size]).error == .None,
+            schema.encode(&p.server.physics.schemas.chunk, header, body[:size]).error == .None,
             "public chunk encode",
         ) {
             return false
         }
 
         copy(body[size:], data.bytes[first:last])
-        bytes := make([]u8, sc.HEADER_BYTES + len(body))
+        bytes := make([]u8, schema.HEADER_BYTES + len(body))
 
-        if sc.pack_bytes(p.server.physics.schemas.chunk.fingerprint, source.meta, body, bytes).error != .None {
+        if schema.pack_bytes(p.server.physics.schemas.chunk.fingerprint, source.meta, body, bytes).error != .None {
             delete(bytes)
             return check(t, false, "public envelope pack")
         }
@@ -610,7 +610,7 @@ send_candidate :: proc(t: ^testing.T, p: ^Pair, source: ^Transfer, data: ^net.Co
 
         if !check(
             t,
-            tr.send(&sender, 2, .Reliable, bytes) == .Sent,
+            transport.send(&sender, 2, .Reliable, bytes) == .Sent,
             "actual authority endpoint sends malicious candidate",
         ) {
             return false
@@ -651,7 +651,7 @@ after_rejected :: proc(
 }
 
 resume :: proc(t: ^testing.T, p: ^Pair, now: u64) -> bool {
-    tr.memory_advance(&p.memory, now)
+    transport.memory_advance(&p.memory, now)
 
     if !none(t, net.server_pump(&p.server, now), "real valid ACK") {
         return false
@@ -661,7 +661,7 @@ resume :: proc(t: ^testing.T, p: ^Pair, now: u64) -> bool {
         return false
     }
 
-    tr.memory_advance(&p.memory, now)
+    transport.memory_advance(&p.memory, now)
 
     if !none(t, net.client_pump(&p.client, now), "continued complete recipient work") {
         return false
@@ -678,11 +678,11 @@ new_welcome :: proc(t: ^testing.T, p: ^Pair, x: ^Transfer) -> (u64, bool) {
 
     // Memory accepts at most10000 per call. This fixture's unchanged10000ms
     // timeout needs that legal boundary followed by one actual service tick.
-    if !check(t, tr.memory_advance(&p.memory, now - 1), "Memory reaches configured timeout boundary") {
+    if !check(t, transport.memory_advance(&p.memory, now - 1), "Memory reaches configured timeout boundary") {
         return now, false
     }
 
-    if !check(t, tr.memory_advance(&p.memory, now), "Memory crosses actual peer timeout") {
+    if !check(t, transport.memory_advance(&p.memory, now), "Memory crosses actual peer timeout") {
         return now, false
     }
 
@@ -690,7 +690,7 @@ new_welcome :: proc(t: ^testing.T, p: ^Pair, x: ^Transfer) -> (u64, bool) {
         return now, false
     }
 
-    if !none(t, net.client_reconnect(&p.client, tr.memory_transport(&p.endpoints[1])), "public reconnect") {
+    if !none(t, net.client_reconnect(&p.client, transport.memory_transport(&p.endpoints[1])), "public reconnect") {
         return now, false
     }
 
@@ -698,7 +698,7 @@ new_welcome :: proc(t: ^testing.T, p: ^Pair, x: ^Transfer) -> (u64, bool) {
         return now, false
     }
 
-    if !check(t, tr.memory_advance(&p.memory, now), "Memory services real replacement Hello") {
+    if !check(t, transport.memory_advance(&p.memory, now), "Memory services real replacement Hello") {
         return now, false
     }
 

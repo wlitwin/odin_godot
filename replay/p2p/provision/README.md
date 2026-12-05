@@ -55,7 +55,7 @@ retry after restart.
 After receiving/reloading its grant, a new client process performs authenticated
 Challenge/Rebind using a fresh RPC nonce. The member ID and key remain stable;
 the service allocates a newer incarnation. It then queries the current roster.
-`match_from_reply` must receive a reply already accepted by `auth.Rpc_Client`;
+`match_from_reply` must receive a reply already accepted by `authority.Rpc_Client`;
 the helper itself is not a signature verifier. It checks the expected room,
 content, player count, current local identity, complete enabled membership, and
 absence of simulation authority.

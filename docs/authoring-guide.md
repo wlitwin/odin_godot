@@ -1797,7 +1797,7 @@ later step; they do not make duplicate base IDs valid. `Report` copies its path 
 message, exposes `truncated`, and survives Resource cleanup; `report_path` and
 `report_message` borrow views from that report.
 
-Replay's `scenegd.bake_fields` applies the same declarations inside a `Bake_Context`
+Replay's `rgd.bake_fields` applies the same declarations inside a `Bake_Context`
 and preserves its first failure. The extractors in
 `examples/replay_scrapyard/scripts/defs/` demonstrate explicit references and
 semantic validation.
@@ -1812,7 +1812,7 @@ returns `Level_Node` values with the node's name, its position and a rectangle's
 `min` and `max`, and a `Report` naming any node it refuses. The game keeps the
 values, so the scene stays the only place the level is written. Kit games read
 them at ready ([Level nodes](kit/boot.md#level-nodes)); a Replay script reads them
-before opening its Session with `scenegd.bake_point`, `bake_points` and
+before opening its Session with `rgd.bake_point`, `bake_points` and
 `bake_rects` and passes them to the game's `initial`
 ([Read the level from the scene](replay/godot.md#read-the-level-from-the-scene)).
 
@@ -2217,5 +2217,5 @@ script pointer. `present` is required, `validate`/`retired` are optional, and
 `appearance`/`configure` must be paired. Unknown/duplicate options, missing fields
 and incompatible callbacks fail generation/compilation. Generated descriptors and
 handwritten descriptors share the same implementation. See
-[adapter bindings](https://github.com/wlitwin/odin_godot/blob/main/replay/godot/scene/adapter-bindings.md) for ownership, lifetimes,
+[adapter bindings](https://github.com/wlitwin/odin_godot/blob/main/replay/godot/adapter-bindings.md) for ownership, lifetimes,
 scene validation and the distinct permanent-runner and entity-enemy examples.

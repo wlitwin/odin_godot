@@ -5,32 +5,32 @@ simulation. `World`, action/event schemas and gameplay checkpoints stay unchange
 The Godot adapter uses the existing gameplay connection and recovery router.
 
 ```odin
-import co "godot:replay/comms"
+import comms "godot:replay/comms"
 import rgd "godot:replay/godot"
 
-chat: co.Comms // keep at a stable address beside Session/Room
-assert(co.init(&chat))
+chat: comms.Comms // keep at a stable address beside Session/Room
+assert(comms.init(&chat))
 options := rgd.SESSION_OPTIONS
 assert(rgd.session_comms_enable(&options))
 // Open Session/Room using options.
 
 // After each Session/Room.frame, including reconnect/fenced frames:
 rgd.session_comms_frame(&chat, &session)
-co.say(&chat, "found a torch")
-co.mark(&chat, 1, {330, 210, 0}) // application-defined nonzero tag
+comms.say(&chat, "found a torch")
+comms.mark(&chat, 1, {330, 210, 0}) // application-defined nonzero tag
 for {
-    marker, found := co.poll_marker(&chat)
+    marker, found := comms.poll_marker(&chat)
     if !found {break}
     // Present once; expire using the presentation clock.
 }
 for {
-    receipt, found := co.poll_result(&chat)
+    receipt, found := comms.poll_result(&chat)
     if !found {break}
     // receipt.submission identifies the local submission; the payload is copied.
     // Present failures, and retain/repopulate the original text if desired.
 }
 // Render chat.lines[:chat.line_count] when chat.history_serial changes.
-// co.destroy(&chat) before releasing its containing owner.
+// comms.destroy(&chat) before releasing its containing owner.
 ```
 
 The caller's text and marker positions are copied into value payloads. Text is

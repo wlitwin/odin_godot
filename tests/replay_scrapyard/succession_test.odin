@@ -3,9 +3,9 @@ package replay_scrapyard_test
 import "core:testing"
 import "core:reflect"
 import r "godot:replay"
-import p "godot:replay/play"
+import play "godot:replay/play"
 import net "godot:replay/net"
-import d "godot:replay/diagnostic"
+import diagnostic "godot:replay/diagnostic"
 import game "../../examples/replay_scrapyard/shared/game"
 
 // Test oracle for archive round trips: the uninterrupted source receives the
@@ -71,20 +71,28 @@ takeover_rearms_once_and_replays_even_between_dedicated_authorities :: proc(t: ^
     b.state.authority_epoch = 2
     testing.expect(t, reflect.equal(a, b))
     testing.expect_value(t, r.audit(&resumed.timeline, 102).error, r.Error.None)
-    archive: d.Recording(game.World, net.Batch(game.Control, game.Action, game.SEATS), net.Net_Event(game.Event))
-    defer d.recording_destroy(&archive)
-    identity := d.Recording_Context {
+    archive: diagnostic.Recording(
+        game.World,
+        net.Batch(game.Control, game.Action, game.SEATS),
+        net.Net_Event(game.Event),
+    )
+    defer diagnostic.recording_destroy(&archive)
+    identity := diagnostic.Recording_Context {
         content = game.CONTENT,
         build   = 1,
         tick_hz = game.HZ,
     }
-    testing.expect_value(t, d.recording_capture(&archive, &resumed.timeline, identity).error, d.Recording_Error.None)
+    testing.expect_value(
+        t,
+        diagnostic.recording_capture(&archive, &resumed.timeline, identity).error,
+        diagnostic.Recording_Error.None,
+    )
     capture: r.Audit_Capture(game.World, net.Batch(game.Control, game.Action, game.SEATS), net.Net_Event(game.Event))
     defer r.audit_capture_destroy(&capture)
     testing.expect_value(
         t,
-        d.recording_verify(&archive, identity, net.recording_model(&model), &capture).error,
-        d.Recording_Error.None,
+        diagnostic.recording_verify(&archive, identity, net.recording_model(&model), &capture).error,
+        diagnostic.Recording_Error.None,
     )
 }
 
@@ -99,7 +107,7 @@ takeover_grace_does_not_cancel_boss_telegraph_or_popper_damage :: proc(t: ^testi
         game.spawn_mob(&w, kind, {520, 1040})
 
         if kind == 4 {
-            p.telegraph_start(&w.mobs.values[0].tele, 1)
+            play.telegraph_start(&w.mobs.values[0].tele, 1)
         }
 
         model := game.model()

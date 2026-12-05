@@ -5,10 +5,10 @@ Set `Room_Options.session.role = .Server` for an infrastructure process that mus
 never acquire an avatar:
 
 ```odin
-session := replaygd.SESSION_OPTIONS
+session := rgd.SESSION_OPTIONS
 session.role = .Server
 session.replication.accept_checkpoints = true
-options := replaygd.Room_Options{
+options := rgd.Room_Options{
     identity = identity, key = key, room = room_id,
     coordinator = address, control_port = port,
     bootstrap = first_server, automatic_successor = true,

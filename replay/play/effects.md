@@ -21,10 +21,10 @@ finishes at one. Geometry, rooting policy and the landing effect remain the call
 
 ```odin
 if boss.tele.left > 0 {
-    if p.telegraph_tick(&boss.tele) {pound(world, boss, ctx)}
+    if play.telegraph_tick(&boss.tele) {pound(world, boss, ctx)}
     return
 }
-if in_range && cooldown_ready {p.telegraph_start(&boss.tele, 48)}
+if in_range && cooldown_ready {play.telegraph_start(&boss.tele, 48)}
 ```
 
 `tests/replay_effects/run.sh` compares nine 4,096-tick stack/expiry/telegraph traces

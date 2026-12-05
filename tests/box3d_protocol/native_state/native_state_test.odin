@@ -4,7 +4,7 @@ import "core:testing"
 import "core:mem"
 import b "godot:box3d"
 import d "godot:box3d/diagnostics"
-import sc "godot:replay/schema"
+import schema "godot:replay/schema"
 
 Game :: struct {
     rng:                              u64,
@@ -80,10 +80,10 @@ capture_observations :: proc(w: b.World) -> Observations {
     return out
 }
 
-canonical :: proc(schema: ^sc.Schema, value: $T) -> []u8 {
-    out := make([]u8, schema.wire_size)
+canonical :: proc(codec: ^schema.Schema, value: $T) -> []u8 {
+    out := make([]u8, codec.wire_size)
 
-    if sc.encode(schema, value, out).error != .None {
+    if schema.encode(codec, value, out).error != .None {
         panic("test canonical value failed")
     }
 
@@ -91,13 +91,13 @@ canonical :: proc(schema: ^sc.Schema, value: $T) -> []u8 {
 }
 
 view :: proc(w: b.World, game: Game, observations: Observations) -> View {
-    game_schema, obs_schema, event_schema: sc.Schema
-    assert(sc.init(&game_schema, Game).error == .None)
-    defer sc.destroy(&game_schema)
-    assert(sc.init(&obs_schema, Observations).error == .None)
-    defer sc.destroy(&obs_schema)
-    assert(sc.init(&event_schema, Occurrences).error == .None)
-    defer sc.destroy(&event_schema)
+    game_schema, obs_schema, event_schema: schema.Schema
+    assert(schema.init(&game_schema, Game).error == .None)
+    defer schema.destroy(&game_schema)
+    assert(schema.init(&obs_schema, Observations).error == .None)
+    defer schema.destroy(&obs_schema)
+    assert(schema.init(&event_schema, Occurrences).error == .None)
+    defer schema.destroy(&event_schema)
     descriptors := [2]d.Descriptor{{"occurrences", event_schema.canonical[:]}, {"state", game_schema.canonical[:]}}
     game_id, ge := d.hash_descriptors("native-diagnostics-fixture", descriptors[:])
     assert(ge == .None)

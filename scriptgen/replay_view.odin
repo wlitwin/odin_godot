@@ -135,11 +135,11 @@ emit_replay_view :: proc(b: ^strings.Builder, s: ^Script) {
     cls := s.struct_name
     snake := decl.snake_name(cls)
     value := fmt.tprintf("type_of(%s{{}}.%s)", cls, info.value)
-    base := fmt.tprintf("rview.Script_View(%s,%s)", value, cls)
+    base := fmt.tprintf("rgd.Script_View(%s,%s)", value, cls)
     target := base
 
     if info.appearance != "" {
-        target = fmt.tprintf("rview.Script_Archetype(%s,%s,type_of(%s{{}}.%s^))", value, cls, cls, info.appearance)
+        target = fmt.tprintf("rgd.Script_Archetype(%s,%s,type_of(%s{{}}.%s^))", value, cls, cls, info.appearance)
     }
 
     fmt.sbprintf(b, "// %s:%d — generated descriptor over public Replay helpers.\n", s.resource_path, info.line)

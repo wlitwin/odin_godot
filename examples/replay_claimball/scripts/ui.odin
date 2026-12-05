@@ -5,12 +5,11 @@ import "core:strings"
 import gd "godot:godot"
 import r "godot:replay"
 import rgd "godot:replay/godot"
-import co "godot:replay/comms"
-import dg "godot:replay/telemetry"
+import comms "godot:replay/comms"
+import telemetry "godot:replay/telemetry"
 import net "godot:replay/net"
 import game "../shared/pitch"
 import debuggd "godot:replay/godot/debug"
-import scenegd "godot:replay/godot/scene"
 import shellgd "godot:replay/godot/shell"
 import rui "godot:replay/godot/ui"
 import gui "godot:ui"
@@ -83,10 +82,10 @@ replay_claimball_on_leave :: proc(self: ^ReplayClaimball) {
     }
 
     close_session(self)
-    co.destroy(&self.comms)
-    dg.destroy(&self.diagnostics)
-    co.init(&self.comms)
-    dg.init(&self.diagnostics)
+    comms.destroy(&self.comms)
+    telemetry.destroy(&self.diagnostics)
+    comms.init(&self.comms)
+    telemetry.init(&self.diagnostics)
     self.ready, self.done, self.spiked, self.spike_visible, self.own_spike_seen, self.spike_node_start =
         false, false, false, false, false, false
     self.name_submitted = false
@@ -111,8 +110,8 @@ replay_claimball_on_leave :: proc(self: ^ReplayClaimball) {
     self.predicted_members, self.remote_kicks_while_claimed = 0, 0
     self.resync_seen = 0
     self.stall_injected = false
-    scenegd.nodes_clear(&self.players)
-    scenegd.nodes_clear(&self.ball)
+    rgd.nodes_clear(&self.players)
+    rgd.nodes_clear(&self.ball)
     self.ui = {}
     ui_notice(self, "Host a pitch or join one.")
     ui_frame(self)
@@ -247,7 +246,7 @@ game_roster :: proc(self: ^ReplayClaimball, w: ^game.World) -> gui.Roster {
 // A row's ping cell: its measured round trip, "—" before one is known, and
 // "away" for a departed player.
 ping_cell :: proc(self: ^ReplayClaimball, row: gui.Roster_Row) -> string {
-    ping := dg.read(&self.diagnostics, r.Seat(row.id - 1))
+    ping := telemetry.read(&self.diagnostics, r.Seat(row.id - 1))
     return !row.present ? "away" : ping.known ? fmt.tprintf("%d", ping.round_trip_ms) : "—"
 }
 
@@ -258,14 +257,14 @@ social_frame :: proc(self: ^ReplayClaimball) {
     u := &self.ui
 
     if ok && self.session.authority && self.comms.enabled && u.announce_host {
-        if co.system(&self.comms, "The pitch has a new host") == .None {
+        if comms.system(&self.comms, "The pitch has a new host") == .None {
             u.announce_host = false
         }
     }
 
     if ok && self.session.authority && u.round_seen != frame.state.round {
         if u.round_seen != 0 {
-            co.system(&self.comms, fmt.tprintf("Match %d starts", frame.state.round))
+            comms.system(&self.comms, fmt.tprintf("Match %d starts", frame.state.round))
         }
 
         u.round_seen = frame.state.round
@@ -353,7 +352,7 @@ replay_claimball_probe :: proc(self: ^ReplayClaimball, key: string, wanted: gd.I
     }
 
     if key == "ball_draw_x" || key == "ball_draw_y" {
-        if node, found := scenegd.nodes_get(&self.ball, 1); found {
+        if node, found := rgd.nodes_get(&self.ball, 1); found {
             return gd.Int(gd.node2d_get_position(node)[key == "ball_draw_x" ? 0 : 1])
         }
 
@@ -369,7 +368,7 @@ replay_claimball_probe :: proc(self: ^ReplayClaimball, key: string, wanted: gd.I
     player := frame.state.players[seat]
 
     if key == "draw_x" || key == "draw_y" {
-        if node, found := scenegd.nodes_get(&self.players, u64(wanted)); found {
+        if node, found := rgd.nodes_get(&self.players, u64(wanted)); found {
             return gd.Int(gd.node2d_get_position(node)[key == "draw_x" ? 0 : 1])
         }
 
@@ -388,7 +387,7 @@ replay_claimball_probe :: proc(self: ^ReplayClaimball, key: string, wanted: gd.I
     case "y":
         return gd.Int(player.motion.position[1])
     case "ping_known":
-        return gd.Int(dg.read(&self.diagnostics, seat).known)
+        return gd.Int(telemetry.read(&self.diagnostics, seat).known)
     }
 
     return -1

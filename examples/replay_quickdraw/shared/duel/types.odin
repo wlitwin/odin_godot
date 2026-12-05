@@ -3,10 +3,10 @@ package duel
 
 import "core:math"
 import r "godot:replay"
-import p "godot:replay/play"
-import h "godot:replay/history"
+import play "godot:replay/play"
+import history "godot:replay/history"
 import net "godot:replay/net"
-import lb "godot:replay/lobby"
+import lobby "godot:replay/lobby"
 
 CONTENT :: u64(0x52515549434b4434)
 SEATS :: 4
@@ -22,7 +22,7 @@ BODY_RADIUS :: f32(9)
 FIRE :: u8(1)
 DASH :: u8(2)
 LOB :: u8(4)
-CRATES :: [2]p.Aabb2{{{180, 70}, {230, 150}}, {{410, 70}, {460, 150}}}
+CRATES :: [2]play.Aabb2{{{180, 70}, {230, 150}}, {{410, 70}, {460, 150}}}
 SPAWNS :: [4][2]f32{{580, 60}, {60, 300}, {580, 300}, {60, 60}} // seat order; a dedicated server shifts them by one
 
 Player :: struct {
@@ -47,11 +47,11 @@ Bullet :: struct {
 }
 
 World :: struct {
-    names:                                           [SEATS]lb.Name,
+    names:                                           [SEATS]lobby.Name,
     started, manual_start:                           bool,
     players:                                         [SEATS]Player,
     bullets:                                         r.Pool(Bullet, 64),
-    history:                                         h.History([SEATS]p.Hurtbox2, 32),
+    history:                                         history.History([SEATS]play.Hurtbox2, 32),
     clock:                                           u64,
     shots, hits, lobs, lands, buys, expired_queries: u32,
     rewind:                                          bool,
@@ -68,7 +68,7 @@ Control :: struct {
 
 Action :: struct {
     item:  u8 `replay:"range=0:1"`,
-    name:  lb.Name,
+    name:  lobby.Name,
     start: bool,
 }
 
@@ -146,7 +146,7 @@ world_invariant :: proc(w: World) -> bool {
     }
 
     for name in w.names {
-        if !lb.name_valid(name) {
+        if !lobby.name_valid(name) {
             return false
         }
     }
@@ -180,5 +180,5 @@ leader :: proc(w: ^World) -> r.Seat {
 
 // An action does one thing: buys, names the player or starts the match.
 action_invariant :: proc(a: Action) -> bool {
-    return lb.name_valid(a.name) && int(a.item == 1) + int(a.name.length > 0) + int(a.start) == 1
+    return lobby.name_valid(a.name) && int(a.item == 1) + int(a.name.length > 0) + int(a.start) == 1
 }

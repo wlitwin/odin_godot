@@ -1,41 +1,49 @@
 package replay_p2p_wasm
 import r "godot:replay"
-import rb "godot:replay/p2p"
-import tr "godot:replay/transport"
+import p2p "godot:replay/p2p"
+import transport "godot:replay/transport"
 import game "../../../examples/replay_duel/shared/duel"
 
 @(require) instantiate :: proc() {
-    p: rb.Runner(game.World, game.Input, game.Event, 2)
-    rb.init(&p, r.Frame(game.World){state = game.initial()}, game.model(), [2]tr.Peer_Id{1, 2}, 0, {})
-    rb.profile_set(&p, r.Profile_Clock {
+    p: p2p.Runner(game.World, game.Input, game.Event, 2)
+    p2p.init(&p, r.Frame(game.World){state = game.initial()}, game.model(), [2]transport.Peer_Id{1, 2}, 0, {})
+    p2p.profile_set(&p, r.Profile_Clock {
         read = proc(user: rawptr) -> (u64, bool) {
             return 0, true
         },
     })
-    rb.pump(&p, 0)
-    rb.advance(&p, game.Input{})
-    rb.reconnect(&p, p.wire, 0)
-    a, decoded: rb.Archive(game.World, game.Input, game.Event, 2)
-    rb.archive_capture(&p, &a)
-    bytes, _ := rb.archive_encode(&a, game.model())
+    p2p.pump(&p, 0)
+    p2p.advance(&p, game.Input{})
+    p2p.reconnect(&p, p.wire, 0)
+    a, decoded: p2p.Archive(game.World, game.Input, game.Event, 2)
+    p2p.archive_capture(&p, &a)
+    bytes, _ := p2p.archive_encode(&a, game.model())
     defer delete(bytes)
-    rb.archive_decode(&decoded, bytes, game.model(), p.cfg.content)
-    rb.destroy(&p)
-    report: rb.Replay_Report
-    rb.restore(&p, &decoded, game.model(), [2]tr.Peer_Id{1, 2}, 0, {}, report = &report)
-    rb.destroy(&p)
-    rb.archive_destroy(&a)
-    rb.archive_destroy(&decoded)
-    watch: rb.Watch(game.World, game.Input, game.Event, 2)
-    rb.watch_init(&watch, r.Frame(game.World){state = game.initial()}, game.model(), [2]tr.Peer_Id{1, 2}, 1, {}, 77)
-    rb.watch_pump(&watch, 0)
-    rb.watch_current(&watch)
-    rb.watch_timeline(&watch)
-    anchor, _ := rb.watch_rebind(&watch, 1, {}, 78, 0)
-    rb.watch_anchor(&watch)
-    rb.watch_destroy(&watch)
-    source: rb.Watch_Source(game.World, game.Input, game.Event, 2)
-    rb.watch_source_init(&source, &p, 2, {}, 78, resume = &anchor)
-    rb.watch_source_pump(&source, 0)
-    rb.watch_source_destroy(&source)
+    p2p.archive_decode(&decoded, bytes, game.model(), p.cfg.content)
+    p2p.destroy(&p)
+    report: p2p.Replay_Report
+    p2p.restore(&p, &decoded, game.model(), [2]transport.Peer_Id{1, 2}, 0, {}, report = &report)
+    p2p.destroy(&p)
+    p2p.archive_destroy(&a)
+    p2p.archive_destroy(&decoded)
+    watch: p2p.Watch(game.World, game.Input, game.Event, 2)
+    p2p.watch_init(
+        &watch,
+        r.Frame(game.World){state = game.initial()},
+        game.model(),
+        [2]transport.Peer_Id{1, 2},
+        1,
+        {},
+        77,
+    )
+    p2p.watch_pump(&watch, 0)
+    p2p.watch_current(&watch)
+    p2p.watch_timeline(&watch)
+    anchor, _ := p2p.watch_rebind(&watch, 1, {}, 78, 0)
+    p2p.watch_anchor(&watch)
+    p2p.watch_destroy(&watch)
+    source: p2p.Watch_Source(game.World, game.Input, game.Event, 2)
+    p2p.watch_source_init(&source, &p, 2, {}, 78, resume = &anchor)
+    p2p.watch_source_pump(&source, 0)
+    p2p.watch_source_destroy(&source)
 }

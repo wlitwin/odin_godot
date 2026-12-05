@@ -4,19 +4,19 @@ package owner_cave
 import "core:reflect"
 import r "godot:replay"
 import net "godot:replay/net"
-import o "godot:replay/owned"
-import p "godot:replay/play"
+import owned "godot:replay/owned"
+import play "godot:replay/play"
 import base "../cave"
-import v "godot:replay/view"
+import view "godot:replay/view"
 
 OWNER_MOTION :: true
 CONTENT :: u64(0x434156454f574e34)
 SEATS :: base.SEATS
 BODY_COUNT :: base.BODY_COUNT
 body :: base.body
-CONTACTS :: v.Contact_Model(World, Event, 2, BODY_COUNT){contact_bodies, base.read_contact}
+CONTACTS :: view.Contact_Model(World, Event, 2, BODY_COUNT){contact_bodies, base.read_contact}
 
-contact_bodies :: proc(w: ^World, out: ^v.Contact_Bodies(2, BODY_COUNT)) {
+contact_bodies :: proc(w: ^World, out: ^view.Contact_Bodies(2, BODY_COUNT)) {
     base.contact_bodies(&w.cave, out)
 }
 
@@ -35,23 +35,23 @@ floor_valid :: base.floor_valid
 World :: struct {
     using cave: base.World `replay:"unchecked"`,
     epoch:      u64,
-    avatars:    [SEATS]o.State(o.Pose2),
-    prop:       o.State(o.Pose2),
+    avatars:    [SEATS]owned.State(owned.Pose2),
+    prop:       owned.State(owned.Pose2),
 }
 
 Control :: struct {
     move:         [2]i8 `replay:"range=-1:1"`,
-    avatar, prop: o.Sample(o.Pose2),
+    avatar, prop: owned.Sample(owned.Pose2),
 }
 
 // Cooperative observations are bounded and scoped, not proof of honest motion.
 // As in the original Cavecrawl, manual owner movement is not clipped to the viewport
 // or rift.
-pose_valid :: proc(_: rawptr, value: o.Pose2) -> bool {
-    return o.pose2_valid(value, {{-65536, -65536}, {65536, 65536}, 256, 0}) && value.rotation == 0
+pose_valid :: proc(_: rawptr, value: owned.Pose2) -> bool {
+    return owned.pose2_valid(value, {{-65536, -65536}, {65536, 65536}, 256, 0}) && value.rotation == 0
 }
 
-rules :: proc() -> o.Rules(o.Pose2) {
+rules :: proc() -> owned.Rules(owned.Pose2) {
     return {valid = pose_valid}
 }
 
@@ -59,7 +59,7 @@ world_floor :: proc(w: ^World) -> Floor {
     return base.world_floor(&w.cave)
 }
 
-world_items :: proc(w: ^World, item: p.Item_Id) -> u32 {
+world_items :: proc(w: ^World, item: play.Item_Id) -> u32 {
     return base.world_items(&w.cave, item)
 }
 
@@ -73,13 +73,13 @@ initial :: proc(
         cave  = base.initial(seed, floors, staging, dedicated),
         epoch = 1,
     }
-    assert(o.init(&w.prop, {2, 0, 1}, 1, 0, 0, o.Pose2{position = w.relic.position}, rules()) == .None)
+    assert(owned.init(&w.prop, {2, 0, 1}, 1, 0, 0, owned.Pose2{position = w.relic.position}, rules()) == .None)
     return w
 }
 
 // Owned samples stay within the pose rules.
 control_invariant :: proc(c: Control) -> bool {
-    return o.sample_valid(c.avatar, rules()) && o.sample_valid(c.prop, rules())
+    return owned.sample_valid(c.avatar, rules()) && owned.sample_valid(c.prop, rules())
 }
 
 // The base cave's rules, then the owned prop and avatar streams, which follow
@@ -87,9 +87,9 @@ control_invariant :: proc(c: Control) -> bool {
 world_invariant :: proc(w: World) -> bool {
     if !base.state_valid(w.cave) ||
        w.epoch == 0 ||
-       !o.valid(w.prop, rules()) ||
+       !owned.valid(w.prop, rules()) ||
        w.prop.epoch != w.epoch ||
-       w.prop.key != (o.Key{2, 0, 1}) ||
+       w.prop.key != (owned.Key{2, 0, 1}) ||
        w.prop.owner != owner_id(w.relic.carrier) ||
        w.prop.value.position != w.relic.position {
         return false
@@ -99,14 +99,14 @@ world_invariant :: proc(w: World) -> bool {
         body := w.avatars[i]
 
         if !player.initialized {
-            if !reflect.equal(body, o.State(o.Pose2){}) {
+            if !reflect.equal(body, owned.State(owned.Pose2){}) {
                 return false
             }
 
             continue
         }
 
-        if !o.valid(body, rules()) ||
+        if !owned.valid(body, rules()) ||
            body.epoch != w.epoch ||
            body.key.kind != 1 ||
            body.key.index != u32(i) ||
@@ -158,13 +158,13 @@ reset_player :: proc(w: ^World, seat: r.Seat, ctx: ^r.Step(Event)) {
 
     body^ = {}
 
-    if o.init(
+    if owned.init(
            body,
            {1, u32(seat), generation + 1},
            ctx.epoch,
            ctx.tick,
            owner_id(seat),
-           o.Pose2{position = w.players[seat].position},
+           owned.Pose2{position = w.players[seat].position},
            rules(),
        ) !=
        .None {
@@ -182,13 +182,13 @@ observe_authority :: proc(w: ^World, authority: r.Seat, ctx: ^r.Step(Event)) {
     }
 
     for &body in w.avatars {
-        if body.key.generation != 0 && o.bind_epoch(&body, ctx.epoch, ctx.tick) != .None {
+        if body.key.generation != 0 && owned.bind_epoch(&body, ctx.epoch, ctx.tick) != .None {
             r.abort(ctx)
             return
         }
     }
 
-    if o.bind_epoch(&w.prop, ctx.epoch, ctx.tick) != .None {
+    if owned.bind_epoch(&w.prop, ctx.epoch, ctx.tick) != .None {
         r.abort(ctx)
         return
     }
@@ -213,13 +213,13 @@ reconcile :: proc(w: ^World, ctx: ^r.Step(Event), floor_change: bool, revived: r
         body := &w.avatars[i]
 
         if body.key.generation == 0 {
-            if o.init(
+            if owned.init(
                    body,
                    {1, u32(i), 1},
                    ctx.epoch,
                    ctx.tick,
                    owner_id(r.Seat(i)),
-                   o.Pose2{position = player.position},
+                   owned.Pose2{position = player.position},
                    rules(),
                ) !=
                .None {
@@ -227,7 +227,8 @@ reconcile :: proc(w: ^World, ctx: ^r.Step(Event), floor_change: bool, revived: r
                 return
             }
         } else if floor_change || r.Seat(i) in revived || body.value.position != player.position {
-            if o.cut(body, owner_id(r.Seat(i)), o.Pose2{position = player.position}, ctx.tick, rules()) != .None {
+            if owned.cut(body, owner_id(r.Seat(i)), owned.Pose2{position = player.position}, ctx.tick, rules()) !=
+               .None {
                 r.abort(ctx)
                 return
             }
@@ -242,7 +243,7 @@ reconcile :: proc(w: ^World, ctx: ^r.Step(Event), floor_change: bool, revived: r
             value.linear = {}
         }
 
-        if o.cut(&w.prop, owner_id(w.relic.carrier), value, ctx.tick, rules()) != .None {
+        if owned.cut(&w.prop, owner_id(w.relic.carrier), value, ctx.tick, rules()) != .None {
             r.abort(ctx)
         }
     }
@@ -264,7 +265,7 @@ step :: proc(w: ^World, controls: [SEATS]Control, joins, leaves: r.Seats, ctx: ^
         // samples still settle, as in the original Cavecrawl's owner stream; life/teleport cuts
         // prevent an earlier lineage from undoing a reset.
         if control.avatar.sequence != 0 {
-            accepted := o.accept(&w.avatars[seat], owner_id(seat), control.avatar, ctx.tick, rules())
+            accepted := owned.accept(&w.avatars[seat], owner_id(seat), control.avatar, ctx.tick, rules())
 
             if accepted.applied {
                 player.position = w.avatars[seat].value.position
@@ -272,7 +273,7 @@ step :: proc(w: ^World, controls: [SEATS]Control, joins, leaves: r.Seats, ctx: ^
         }
 
         if control.prop.sequence != 0 {
-            accepted := o.accept(&w.prop, owner_id(seat), control.prop, ctx.tick, rules())
+            accepted := owned.accept(&w.prop, owner_id(seat), control.prop, ctx.tick, rules())
 
             if accepted.applied {
                 w.relic.position = w.prop.value.position
@@ -296,7 +297,7 @@ action :: proc(w: ^World, seat: r.Seat, a: Action, ctx: ^r.Step(Event)) -> bool 
     origin := w.players[seat].position
 
     if a.origin_kind == .Owner_Pose {
-        value, error := o.read_context(&w.avatars[seat], owner_id(seat), a.origin, ctx.tick, rules())
+        value, error := owned.read_context(&w.avatars[seat], owner_id(seat), a.origin, ctx.tick, rules())
 
         if error != .None {
             return false

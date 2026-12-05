@@ -4,8 +4,8 @@ import "core:testing"
 import "core:reflect"
 import net "godot:replay/net"
 import r "godot:replay"
-import tr "godot:replay/transport"
-import sc "godot:replay/schema"
+import transport "godot:replay/transport"
+import schema "godot:replay/schema"
 
 #assert(net.PROTOCOL_VERSION == 7)
 
@@ -14,7 +14,7 @@ recent_compact_capture :: proc(f: ^Fixture, events: bool = false) -> []u8 {
         fixture_step(f)
     }
 
-    assert(tr.memory_advance(&f.network, f.clock))
+    assert(transport.memory_advance(&f.network, f.clock))
     assert(net.client_pump(&f.clients[0], f.clock * 1000 / 60) == .None)
 
     if events {
@@ -23,7 +23,7 @@ recent_compact_capture :: proc(f: ^Fixture, events: bool = false) -> []u8 {
     }
 
     for _ in 0 ..< 4 {
-        tr.memory_advance(&f.network, f.clock)
+        transport.memory_advance(&f.network, f.clock)
         assert(net.server_pump(&f.server, f.clock * 1000 / 60) == .None)
         assert(net.server_step(&f.server) == .None)
         f.clock += 1
@@ -35,7 +35,7 @@ recent_compact_capture :: proc(f: ^Fixture, events: bool = false) -> []u8 {
     for p, i in f.network.packets {
         if p.active && p.to == 2 && p.from == 1 {
             bytes := f.network.bytes[i * f.network.config.packet_bytes:i * f.network.config.packet_bytes + p.count]
-            meta, _, report := sc.inspect(bytes)
+            meta, _, report := schema.inspect(bytes)
 
             if report.error == .None && meta.kind == 27 && meta.tick > newest {
                 delete(packet)
@@ -58,7 +58,7 @@ recent_compact_capture :: proc(f: ^Fixture, events: bool = false) -> []u8 {
 }
 
 recent_compact_checksum :: proc(packet: []u8) {
-    sum := sc.digest(packet[sc.HEADER_BYTES:], sc.digest(packet[:44]))
+    sum := schema.digest(packet[schema.HEADER_BYTES:], schema.digest(packet[:44]))
 
     for i in 0 ..< 8 {
         packet[44 + i] = u8(sum >> uint(i * 8))
@@ -66,8 +66,8 @@ recent_compact_checksum :: proc(packet: []u8) {
 }
 
 recent_compact_deliver :: proc(f: ^Fixture, packet: []u8) {
-    assert(tr.send(&f.server.wire, 2, .Unreliable, packet) == .Sent)
-    assert(tr.memory_advance(&f.network, f.clock))
+    assert(transport.send(&f.server.wire, 2, .Unreliable, packet) == .Sent)
+    assert(transport.memory_advance(&f.network, f.clock))
     assert(net.client_pump(&f.clients[0], f.clock * 1000 / 60) == .None)
 }
 
@@ -79,7 +79,7 @@ compact_recent_facts_decode_without_prior_bundles_and_accept_reliable_duplicates
     packet := recent_compact_capture(&f, true)
     defer delete(packet)
     c := &f.clients[0]
-    meta, _, _ := sc.inspect(packet)
+    meta, _, _ := schema.inspect(packet)
     testing.expect(t, meta.tick > c.facts_contiguous)
     recent_compact_deliver(&f, packet)
     testing.expect_value(t, c.facts_contiguous, meta.tick)
@@ -102,31 +102,31 @@ compact_recent_facts_decode_without_prior_bundles_and_accept_reliable_duplicates
             generation, serial, tick: u64,
             count:                    u16,
         }{c.generation, c.serial, tick, fact.count}
-        header_schema: sc.Schema
-        assert(sc.init(&header_schema, type_of(header)).error == .None)
-        defer sc.destroy(&header_schema)
+        header_schema: schema.Schema
+        assert(schema.init(&header_schema, type_of(header)).error == .None)
+        defer schema.destroy(&header_schema)
         assert(header_schema.fingerprint == c.codecs.fact_header.fingerprint)
         bytes: [8192]u8
         size := c.codecs.fact_header.wire_size + int(fact.count) * c.codecs.occurrence.wire_size
-        body := bytes[sc.HEADER_BYTES:sc.HEADER_BYTES + size]
-        assert(sc.encode(&header_schema, header, body[:c.codecs.fact_header.wire_size]).error == .None)
+        body := bytes[schema.HEADER_BYTES:schema.HEADER_BYTES + size]
+        assert(schema.encode(&header_schema, header, body[:c.codecs.fact_header.wire_size]).error == .None)
 
         for event, i in fact.events[:fact.count] {
             at := c.codecs.fact_header.wire_size + i * c.codecs.occurrence.wire_size
             assert(
-                sc.encode(&c.codecs.occurrence, wire_occurrence(event), body[at:at + c.codecs.occurrence.wire_size]).error ==
+                schema.encode(&c.codecs.occurrence, wire_occurrence(event), body[at:at + c.codecs.occurrence.wire_size]).error ==
                 .None,
             )
         }
 
         assert(
-            sc.pack_bytes(c.codecs.facts.fingerprint, {kind = 6, epoch = c.cfg.epoch, content = c.cfg.content, tick = tick}, body, bytes[:]).error ==
+            schema.pack_bytes(c.codecs.facts.fingerprint, {kind = 6, epoch = c.cfg.epoch, content = c.cfg.content, tick = tick}, body, bytes[:]).error ==
             .None,
         )
-        assert(tr.send(&f.server.wire, 2, .Reliable, bytes[:sc.HEADER_BYTES + size]) == .Sent)
+        assert(transport.send(&f.server.wire, 2, .Reliable, bytes[:schema.HEADER_BYTES + size]) == .Sent)
     }
 
-    assert(tr.memory_advance(&f.network, f.clock))
+    assert(transport.memory_advance(&f.network, f.clock))
     assert(net.client_pump(c, f.clock * 1000 / 60) == .None)
 
     for _ in 0 ..< 30 {
@@ -146,8 +146,8 @@ compact_empty_recent_bundle_has_one_scope_and_four_explicit_ages :: proc(t: ^tes
     defer fixture_destroy(&f)
     packet := recent_compact_capture(&f)
     defer delete(packet)
-    testing.expect_value(t, len(packet), sc.HEADER_BYTES + 17 + 4 * 3)
-    body := packet[sc.HEADER_BYTES:]
+    testing.expect_value(t, len(packet), schema.HEADER_BYTES + 17 + 4 * 3)
+    body := packet[schema.HEADER_BYTES:]
     testing.expect_value(t, body[16], u8(4))
 
     for i in 0 ..< 4 {
@@ -176,7 +176,7 @@ compact_recent_bundle_validates_all_entries_before_mutation :: proc(t: ^testing.
     for variant in 0 ..< 9 {
         copy(before, packet)
         candidate := before[:len(packet)]
-        body := candidate[sc.HEADER_BYTES:]
+        body := candidate[schema.HEADER_BYTES:]
 
         switch variant {
         case 0:
@@ -211,7 +211,7 @@ compact_recent_bundle_validates_all_entries_before_mutation :: proc(t: ^testing.
     }
 
     recent_compact_deliver(&f, packet)
-    meta, _, _ := sc.inspect(packet)
+    meta, _, _ := schema.inspect(packet)
     testing.expect_value(t, c.facts_contiguous, meta.tick)
 }
 
@@ -247,7 +247,7 @@ compact_recent_facts_are_optional_and_converge_under_faults :: proc(t: ^testing.
             fixture_step(&f)
         }
 
-        tr.memory_set_faults(&f.network, tr.DEFAULT_FAULTS)
+        transport.memory_set_faults(&f.network, transport.DEFAULT_FAULTS)
 
         for _ in 0 ..< 40 {
             fixture_step(&f)
@@ -271,8 +271,8 @@ compact_recent_events_reject_wrong_identity_and_retained_conflicts_atomically ::
     packet := recent_compact_capture(&f, true)
     defer delete(packet)
     c := &f.clients[0]
-    meta, _, _ := sc.inspect(packet)
-    offset := sc.HEADER_BYTES + 17
+    meta, _, _ := schema.inspect(packet)
+    offset := schema.HEADER_BYTES + 17
     event_offset := 0
     last_offset := offset
 
@@ -354,7 +354,7 @@ compact_recent_facts_honor_the_recipients_smaller_datagram_limit :: proc(t: ^tes
         for p, i in f.network.packets {
             if p.active && p.from == 1 {
                 bytes := f.network.bytes[i * f.network.config.packet_bytes:i * f.network.config.packet_bytes + p.count]
-                meta, _, report := sc.inspect(bytes)
+                meta, _, report := schema.inspect(bytes)
 
                 if report.error == .None && meta.kind == 27 && p.count > 512 {
                     oversized += 1

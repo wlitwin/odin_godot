@@ -5,7 +5,7 @@ package replay_input_fidelity_test
 import "core:mem"
 import "core:testing"
 import b "godot:box3d"
-import ph "godot:replay/physics"
+import physics "godot:replay/physics"
 import net "godot:replay/net"
 import ar "godot:tests/box3d_soak/replay/action_retire"
 
@@ -57,7 +57,7 @@ complete_physics_welcome_uses_existing_zero_rtt_lead_seed :: proc(t: ^testing.T)
         free(pair)
         engine, es := b.engine_allocation_stats()
         wrapper, ws := b.snapshot_allocation_stats()
-        provider := ph.allocation_stats()
+        provider := physics.allocation_stats()
         o.native_live = engine.live_bytes
         o.wrapper_live = wrapper.live_bytes
         o.provider_live = provider.live_bytes

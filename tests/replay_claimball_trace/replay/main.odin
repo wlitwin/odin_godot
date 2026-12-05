@@ -2,12 +2,12 @@ package main
 import "core:fmt"
 import "core:os"
 import "core:reflect"
-import sc "godot:replay/schema"
-import tape "godot:replay/transport/trace"
+import schema "godot:replay/schema"
+import trace "godot:replay/transport/trace"
 import net "godot:replay/net"
-import tr "godot:replay/transport"
+import transport "godot:replay/transport"
 import view "godot:replay/view"
-import trace "godot:tests/replay_claimball_trace/shared"
+import claimball_trace "godot:tests/replay_claimball_trace/shared"
 import game "godot:examples/replay_claimball/shared/pitch"
 
 main :: proc() {
@@ -15,19 +15,22 @@ main :: proc() {
     data, error := os.read_entire_file(os.args[1], context.allocator)
     assert(error == nil)
     defer delete(data)
-    log: tape.Log
-    assert(tape.decode(&log, data) == .None)
-    defer tape.destroy(&log)
-    player: tape.Replay
-    wire := tape.replay(&player, &log)
-    first, ok := tape.read_mark(&player, 1)
+    log: trace.Log
+    assert(trace.decode(&log, data) == .None)
+    defer trace.destroy(&log)
+    player: trace.Replay
+    wire := trace.replay(&player, &log)
+    first, ok := trace.read_mark(&player, 1)
     assert(ok)
-    hc, fc: sc.Schema
-    assert(sc.init(&hc, trace.Header).error == .None && sc.init(&fc, trace.Frame).error == .None)
-    defer sc.destroy(&hc)
-    defer sc.destroy(&fc)
-    header: trace.Header
-    assert(sc.decode(&hc, &header, tape.payload(&log, first)).error == .None)
+    hc, fc: schema.Schema
+    assert(
+        schema.init(&hc, claimball_trace.Header).error == .None &&
+        schema.init(&fc, claimball_trace.Frame).error == .None,
+    )
+    defer schema.destroy(&hc)
+    defer schema.destroy(&fc)
+    header: claimball_trace.Header
+    assert(schema.decode(&hc, &header, trace.payload(&log, first)).error == .None)
     assert(header.drain_capacity > 0 && header.drain_capacity <= net.WIRE_EVENTS * 8)
     client: net.Client(game.World, game.Control, game.Action, game.Event, game.SEATS)
     assert(
@@ -37,8 +40,8 @@ main :: proc() {
             wire,
             header.token,
             true,
-            tr.Peer_Id(header.authority),
-            trace.config(header),
+            transport.Peer_Id(header.authority),
+            claimball_trace.config(header),
             incarnation = header.incarnation,
         ) ==
         .None,
@@ -61,17 +64,17 @@ main :: proc() {
     defer delete(changes)
     frames, kicks := u64(0), u64(0)
 
-    for !tape.finished(&player) {
+    for !trace.finished(&player) {
         entry := log.entries[player.index]
 
         if entry.operation == .Mark && entry.peer == 3 {
-            _, consumed := tape.read_mark(&player, 3)
+            _, consumed := trace.read_mark(&player, 3)
             assert(consumed)
-            trace.request_refresh(&client)
+            claimball_trace.request_refresh(&client)
             continue
         }
 
-        mark, found := tape.next_mark(&player, 2)
+        mark, found := trace.next_mark(&player, 2)
         assert(found)
         error := net.client_pump(&client, mark.generation)
 
@@ -83,9 +86,9 @@ main :: proc() {
         assert(error == .None)
         net.client_recovery(&client)
         count := view.drain(&client.journal, changes[:])
-        expected: trace.Frame
-        assert(sc.decode(&fc, &expected, tape.payload(&log, mark)).error == .None)
-        actual := trace.observation(&client, changes[:count])
+        expected: claimball_trace.Frame
+        assert(schema.decode(&fc, &expected, trace.payload(&log, mark)).error == .None)
+        actual := claimball_trace.observation(&client, changes[:count])
 
         if !reflect.equal(actual, expected) {
             fmt.printf("TRACE_STATE_MISMATCH frame=%d expected=%v actual=%v\n", frames, expected, actual)
@@ -100,7 +103,7 @@ main :: proc() {
             }
         }
 
-        _, consumed := tape.read_mark(&player, 2)
+        _, consumed := trace.read_mark(&player, 2)
         assert(consumed)
         frames += 1
     }

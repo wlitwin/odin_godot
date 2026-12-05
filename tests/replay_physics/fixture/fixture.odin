@@ -1,7 +1,7 @@
 package replay_physics_fixture
 
 import b "godot:box3d"
-import ph "godot:replay/physics"
+import physics "godot:replay/physics"
 import r "godot:replay"
 
 Game :: struct {
@@ -37,7 +37,7 @@ check :: proc(status: b.Status) {
 
 // Same bounded immutable geometry and construction order as the accepted spike.
 // Smaller counts are test subsets; count32 is the measured alpha fixture.
-world :: proc(count: u32 = 4) -> (b.World, Game, ph.Config) {
+world :: proc(count: u32 = 4) -> (b.World, Game, physics.Config) {
     world, status := b.world_create(b.world_def_default())
     check(status)
     game := Game {
@@ -102,7 +102,7 @@ world :: proc(count: u32 = 4) -> (b.World, Game, ph.Config) {
     check(joint_status)
     game.joint, status = b.joint_key(joint)
     check(status)
-    config := ph.config_default(0x746573742d617373, 0x746573742d627569)
+    config := physics.config_default(0x746573742d617373, 0x746573742d627569)
     config.initial_dynamic_bodies = count
     return world, game, config
 }
@@ -110,7 +110,7 @@ world :: proc(count: u32 = 4) -> (b.World, Game, ph.Config) {
 checkpoint :: proc($E: typeid, count: u32 = 4) -> (r.Complete_Checkpoint(Game, E), r.Error) {
     world, game, config := world(count)
     defer b.world_destroy(&world)
-    return ph.checkpoint_make(r.Frame(Game){state = game}, E, world, config)
+    return physics.checkpoint_make(r.Frame(Game){state = game}, E, world, config)
 }
 
 step :: proc(game: ^Game, input: Input, ctx: ^r.Step(Event)) {
@@ -122,7 +122,7 @@ step :: proc(game: ^Game, input: Input, ctx: ^r.Step(Event)) {
     game.rng = x
 
     if input.impulse != 0 {
-        if err := ph.body_impulse(ctx.execution, game.bodies[0], {input.impulse, 0.1, 0}); err != .None {
+        if err := physics.body_impulse(ctx.execution, game.bodies[0], {input.impulse, 0.1, 0}); err != .None {
             ctx.error = err
             return
         }
@@ -135,7 +135,7 @@ step :: proc(game: ^Game, input: Input, ctx: ^r.Step(Event)) {
         for i in 0 ..= b.ALPHA_TOTAL_BODIES {
             def.pose.position = {(f32(i % 16) - 8) * .6, 10 + f32(i / 256) * .6, (f32(i / 16 % 16) - 8) * .6}
 
-            if _, error := ph.spawn(ctx.execution, 2, def); error != .None {
+            if _, error := physics.spawn(ctx.execution, 2, def); error != .None {
                 ctx.error = error
                 return
             }
@@ -146,7 +146,7 @@ step :: proc(game: ^Game, input: Input, ctx: ^r.Step(Event)) {
         def := b.body_def_default()
         def.type = .Dynamic
         def.pose.position = {0.1, 7, 0.1}
-        key, err := ph.spawn(ctx.execution, 2, def)
+        key, err := physics.spawn(ctx.execution, 2, def)
 
         if err != .None {
             ctx.error = err
@@ -160,7 +160,7 @@ step :: proc(game: ^Game, input: Input, ctx: ^r.Step(Event)) {
     }
 
     if input.despawn {
-        if err := ph.body_destroy(ctx.execution, game.bodies[game.initial]); err != .None {
+        if err := physics.body_destroy(ctx.execution, game.bodies[game.initial]); err != .None {
             ctx.error = err
             return
         }
@@ -171,47 +171,47 @@ step :: proc(game: ^Game, input: Input, ctx: ^r.Step(Event)) {
     }
 
     if input.sleep {
-        if err := ph.body_awake(ctx.execution, game.bodies[0], false); err != .None {
+        if err := physics.body_awake(ctx.execution, game.bodies[0], false); err != .None {
             ctx.error = err
             return
         }
     }
 
     if input.wake {
-        if err := ph.body_awake(ctx.execution, game.bodies[0], true); err != .None {
+        if err := physics.body_awake(ctx.execution, game.bodies[0], true); err != .None {
             ctx.error = err
             return
         }
     }
 
     if input.motor != 0 {
-        if err := ph.hinge_motor(ctx.execution, game.joint, true, input.motor, 2); err != .None {
+        if err := physics.hinge_motor(ctx.execution, game.joint, true, input.motor, 2); err != .None {
             ctx.error = err
             return
         }
     }
 
     if input.change_gravity {
-        if err := ph.gravity(ctx.execution, input.gravity); err != .None {
+        if err := physics.gravity(ctx.execution, input.gravity); err != .None {
             ctx.error = err
             return
         }
     }
 
     if !input.skip_step {
-        if err := ph.step(ctx.execution); err != .None {
+        if err := physics.step(ctx.execution); err != .None {
             ctx.error = err
             return
         }
     }
 
     if input.double_step {
-        _ = ph.step(ctx.execution)
+        _ = physics.step(ctx.execution)
     } // ignored failure must still reject staging
 
     if game.tick % 4 == 0 {
         shapes: [35]b.Shape_Key
-        count, error := ph.overlap(ctx.execution, {-3, -1, -3}, {3, 6, 3}, shapes[:])
+        count, error := physics.overlap(ctx.execution, {-3, -1, -3}, {3, 6, 3}, shapes[:])
 
         if error != .None {
             ctx.error = error
@@ -221,8 +221,8 @@ step :: proc(game: ^Game, input: Input, ctx: ^r.Step(Event)) {
         game.queries += u64(count)
     }
 
-    events: [70]ph.Sensor_Event
-    count, err := ph.sensor_events(ctx.execution, events[:])
+    events: [70]physics.Sensor_Event
+    count, err := physics.sensor_events(ctx.execution, events[:])
 
     if err != .None {
         ctx.error = err

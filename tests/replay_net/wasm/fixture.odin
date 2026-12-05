@@ -2,32 +2,37 @@ package replay_net_wasm
 
 import r "godot:replay"
 import net "godot:replay/net"
-import tr "godot:replay/transport"
-import rg "godot:replay/godot"
+import transport "godot:replay/transport"
+import rgd "godot:replay/godot"
 import view "godot:replay/view"
 import game "../../../examples/replay_hello/shared/hello"
-import d "godot:replay/diagnostic"
+import diagnostic "godot:replay/diagnostic"
 
 @(require) instantiate :: proc() {
     s: net.Server(game.World, game.Control, game.Action, game.Event, 2)
     c: net.Client(game.World, game.Control, game.Action, game.Event, 2)
-    m: tr.Memory
-    tr.memory_init(&m)
-    a, b: tr.Memory_Endpoint
-    tr.memory_open(&m, &a, 1)
-    tr.memory_open(&m, &b, 2)
-    net.server_init(&s, r.Frame(game.World){}, game.model(), tr.memory_transport(&a))
+    m: transport.Memory
+    transport.memory_init(&m)
+    a, b: transport.Memory_Endpoint
+    transport.memory_open(&m, &a, 1)
+    transport.memory_open(&m, &b, 2)
+    net.server_init(&s, r.Frame(game.World){}, game.model(), transport.memory_transport(&a))
     token: net.Token
     token[0] = 1
-    net.client_init(&c, game.model(), tr.memory_transport(&b), token)
+    net.client_init(&c, game.model(), transport.memory_transport(&b), token)
     net.server_pump(&s, 0)
     net.client_pump(&c, 0)
     net.server_step(&s)
-    archive: d.Recording(game.World, net.Batch(game.Control, game.Action, 2), net.Net_Event(game.Event))
-    d.recording_capture(&archive, &s.timeline, d.Recording_Context{1, 1, 60})
+    archive: diagnostic.Recording(game.World, net.Batch(game.Control, game.Action, 2), net.Net_Event(game.Event))
+    diagnostic.recording_capture(&archive, &s.timeline, diagnostic.Recording_Context{1, 1, 60})
     capture: r.Audit_Capture(game.World, net.Batch(game.Control, game.Action, 2), net.Net_Event(game.Event))
-    d.recording_verify(&archive, d.Recording_Context{1, 1, 60}, net.recording_model(&s.model), &capture)
-    d.recording_destroy(&archive)
+    diagnostic.recording_verify(
+        &archive,
+        diagnostic.Recording_Context{1, 1, 60},
+        net.recording_model(&s.model),
+        &capture,
+    )
+    diagnostic.recording_destroy(&archive)
     r.audit_capture_destroy(&capture)
     net.client_step(&c, game.Control{})
     net.client_issue(&c, game.Action{fire = true})
@@ -40,7 +45,7 @@ import d "godot:replay/diagnostic"
     net.intent_cancel(&intent)
     net.intent_reset(&intent)
     net.client_observed(&c)
-    net.client_authority(&c, 2, tr.memory_transport(&b))
+    net.client_authority(&c, 2, transport.memory_transport(&b))
     net.client_recovery(&c)
     cp, decoded: net.Checkpoint(game.World, game.Control, game.Action, 2)
     net.checkpoint_capture(&s, &cp)
@@ -65,16 +70,16 @@ import d "godot:replay/diagnostic"
     delete(bytes)
     net.client_destroy(&c)
     net.server_destroy(&s)
-    wa, wb := tr.memory_transport(&a), tr.memory_transport(&b)
-    tr.close(&wa)
-    tr.close(&wb)
-    tr.memory_destroy(&m)
+    wa, wb := transport.memory_transport(&a), transport.memory_transport(&b)
+    transport.close(&wa)
+    transport.close(&wb)
+    transport.memory_destroy(&m)
 }
 
 // Compile the same portable hit declaration and ordinary view read on browser targets.
-@(require) contact_view :: proc(s: ^rg.Session(game.World, game.Control, game.Action, view.Contact(3), 2)) {
+@(require) contact_view :: proc(s: ^rgd.Session(game.World, game.Control, game.Action, view.Contact(3), 2)) {
     bodies :: proc(_: ^game.World, _: ^view.Contact_Bodies(3, 2)) {}
 
-    display: rg.Contact_View(3, 2)
-    rg.session_render_sample(s, &display, bodies)
+    display: rgd.Contact_View(3, 2)
+    rgd.session_render_sample(s, &display, bodies)
 }

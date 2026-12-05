@@ -8,15 +8,15 @@ import "core:strings"
 import "core:encoding/json"
 import gd "godot:godot"
 import "godot:launch"
-import d "godot:replay/definitions"
+import definitions "godot:replay/definitions"
 import r "godot:replay"
-import v "godot:replay/view"
+import view "godot:replay/view"
 import "defs"
 import content "../shared/content"
 import game "../shared/game"
 import display "../shared/presentation"
 import views "views"
-import scenegd "godot:replay/godot/scene"
+import rgd "godot:replay/godot"
 import storagegd "godot:replay/godot/storage"
 
 ScrapAuthoringCheck :: struct {
@@ -39,7 +39,7 @@ Authoring_Report :: struct {
     catalog_digest: u64,
 }
 
-authoring_issue :: proc(result: ^Authoring_Report, source: string, report: d.Report) {
+authoring_issue :: proc(result: ^Authoring_Report, source: string, report: definitions.Report) {
     if report.error == .None {
         return
     }
@@ -49,8 +49,8 @@ authoring_issue :: proc(result: ^Authoring_Report, source: string, report: d.Rep
         &result.issues,
         Authoring_Issue {
             strings.clone(source),
-            strings.clone(d.report_path(&report)),
-            strings.clone(d.report_message(&report)),
+            strings.clone(definitions.report_path(&report)),
+            strings.clone(definitions.report_message(&report)),
         },
     )
 }
@@ -62,7 +62,7 @@ authoring_category :: proc(
     $Script: typeid,
     category: string,
     capacity: int,
-    extract: proc(_: gd.Resource, _: ^scenegd.Bake_Context, _: string) -> (u8, $Row),
+    extract: proc(_: gd.Resource, _: ^rgd.Bake_Context, _: string) -> (u8, $Row),
     minimum_id := 0,
     id_field := "id",
 ) {
@@ -78,12 +78,12 @@ authoring_category :: proc(
             source = strings.trim_suffix(source, fmt.tprintf(".%s", id_field))
         }
 
-        authoring_issue(result, source, scenegd.authoring_report(report))
+        authoring_issue(result, source, rgd.authoring_report(report))
         return
     }
 
     for entry in catalog.entries {
-        ctx: scenegd.Bake_Context
+        ctx: rgd.Bake_Context
         extract(entry.resource, &ctx, entry.path)
         authoring_issue(result, entry.path, ctx.report)
         append(
@@ -105,20 +105,20 @@ authoring_check :: proc(parent: gd.Node) -> Authoring_Report {
         defs.ComboDef,
         "combos",
         content.MAX_COMBOS,
-        proc(resource: gd.Resource, ctx: ^scenegd.Bake_Context, path: string) -> (u8, content.Combo) {
+        proc(resource: gd.Resource, ctx: ^rgd.Bake_Context, path: string) -> (u8, content.Combo) {
             return 0, defs.bake_combo(resource, ctx, path)
         },
         id_field = "",
     )
 
     if len(result.issues) == 0 {
-        store: d.Store(content.Catalog)
-        defer d.destroy(&store)
-        report := d.init(&store, 1)
-        ref: d.Ref
+        store: definitions.Store(content.Catalog)
+        defer definitions.destroy(&store)
+        report := definitions.init(&store, 1)
+        ref: definitions.Ref
 
         if report.error == .None {
-            ref, report = scenegd.bake(&store, u8(0), content.SEMANTIC, content_extract)
+            ref, report = rgd.bake(&store, u8(0), content.SEMANTIC, content_extract)
         }
 
         authoring_issue(&result, "res://data", report)
@@ -129,23 +129,23 @@ authoring_check :: proc(parent: gd.Node) -> Authoring_Report {
     }
 
     if len(result.issues) == 0 {
-        assets: scenegd.Archetype_Assets(content.Mob)
-        defer scenegd.archetype_assets_destroy(&assets)
+        assets: rgd.Archetype_Assets(content.Mob)
+        defer rgd.archetype_assets_destroy(&assets)
 
         if !enemy_archetypes_load(&assets) {
             authoring_issue(
                 &result,
                 "res://archetypes/enemies",
-                d.problem(
+                definitions.problem(
                     .Invalid,
                     "$archetypes",
                     "invalid or incomplete enemy registrations; inspect output for details",
                 ),
             )
         } else {
-            owner: scenegd.Script_Archetypes(game.Mob, display.Mob_View, views.ScrapEnemyView, views.ScrapEnemyStyle)
-            defer scenegd.script_archetypes_destroy(&owner)
-            report := scenegd.script_archetypes_init(
+            owner: rgd.Script_Archetypes(game.Mob, display.Mob_View, views.ScrapEnemyView, views.ScrapEnemyStyle)
+            defer rgd.script_archetypes_destroy(&owner)
+            report := rgd.script_archetypes_init(
                 &owner,
                 &assets,
                 parent,
@@ -161,7 +161,7 @@ authoring_check :: proc(parent: gd.Node) -> Authoring_Report {
                 for slot in assets.registry.entries {
                     if slot.present {
                         value := slot.value
-                        items := [1]v.View_Item(game.Mob, display.Mob_View) {
+                        items := [1]view.View_Item(game.Mob, display.Mob_View) {
                             {
                                 handle = r.Handle(game.Mob){value.id, 1},
                                 source = .Observed,
@@ -178,7 +178,7 @@ authoring_check :: proc(parent: gd.Node) -> Authoring_Report {
                                 },
                             },
                         }
-                        report = scenegd.script_archetypes_present(&owner, {1, 1}, items[:])
+                        report = rgd.script_archetypes_present(&owner, {1, 1}, items[:])
                         text := gd.resource_get_path(value.local.scene)
                         authoring_issue(&result, gd.gd_string_to_odin(text), report)
                         gd.free_string(text)

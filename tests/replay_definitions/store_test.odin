@@ -2,7 +2,7 @@ package definitions_test
 
 import "core:math"
 import "core:testing"
-import d "godot:replay/definitions"
+import definitions "godot:replay/definitions"
 
 Definition :: struct {
     speed: f32,
@@ -11,51 +11,51 @@ Definition :: struct {
 
 @(test)
 versions_are_immutable_bounded_and_pinned_until_dependencies_retire :: proc(t: ^testing.T) {
-    store: d.Store(Definition)
-    assert(d.init(&store, 2).error == .None)
-    defer d.destroy(&store)
-    first, report := d.publish(&store, Definition{3, 4}, 1)
-    testing.expect_value(t, report.error, d.Error.None)
-    same, _ := d.publish(&store, Definition{3, 4}, 1)
+    store: definitions.Store(Definition)
+    assert(definitions.init(&store, 2).error == .None)
+    defer definitions.destroy(&store)
+    first, report := definitions.publish(&store, Definition{3, 4}, 1)
+    testing.expect_value(t, report.error, definitions.Error.None)
+    same, _ := definitions.publish(&store, Definition{3, 4}, 1)
     testing.expect_value(t, same, first)
-    second, _ := d.publish(&store, Definition{5, 4}, 1)
+    second, _ := definitions.publish(&store, Definition{5, 4}, 1)
     testing.expect(t, second != first)
-    testing.expect_value(t, d.pin(&store, first), d.Error.None)
-    testing.expect_value(t, d.remove(&store, first), d.Error.In_Use)
-    testing.expect_value(t, d.destroy(&store), d.Error.In_Use)
-    _, report = d.publish(&store, Definition{7, 4}, 1)
-    testing.expect_value(t, report.error, d.Error.Capacity)
-    value, found := d.get(&store, first)
+    testing.expect_value(t, definitions.pin(&store, first), definitions.Error.None)
+    testing.expect_value(t, definitions.remove(&store, first), definitions.Error.In_Use)
+    testing.expect_value(t, definitions.destroy(&store), definitions.Error.In_Use)
+    _, report = definitions.publish(&store, Definition{7, 4}, 1)
+    testing.expect_value(t, report.error, definitions.Error.Capacity)
+    value, found := definitions.get(&store, first)
     value.speed = 99
-    original, _ := d.get(&store, first)
+    original, _ := definitions.get(&store, first)
     testing.expect(t, found && original.speed == 3)
-    testing.expect_value(t, d.unpin(&store, first), d.Error.None)
-    testing.expect_value(t, d.remove(&store, first), d.Error.None)
-    _, found = d.get(&store, first)
+    testing.expect_value(t, definitions.unpin(&store, first), definitions.Error.None)
+    testing.expect_value(t, definitions.remove(&store, first), definitions.Error.None)
+    _, found = definitions.get(&store, first)
     testing.expect(t, !found)
-    third, _ := d.publish(&store, Definition{3, 4}, 2)
+    third, _ := definitions.publish(&store, Definition{3, 4}, 2)
     testing.expect(t, third != first && third.semantic == 2)
 }
 
 @(test)
 bad_values_and_game_validation_publish_nothing_and_keep_owned_diagnostics :: proc(t: ^testing.T) {
-    store: d.Store(Definition)
-    assert(d.init(&store, 2).error == .None)
-    defer d.destroy(&store)
-    _, report := d.publish(&store, Definition{math.inf_f32(1), 4}, 1)
-    testing.expect(t, report.error == .Schema && d.report_path(&report) == "$.speed")
-    _, report = d.publish(&store, Definition{3, 4}, 1, proc(value: Definition) -> d.Report {
-        return d.problem(.Invalid, "$.count", "too many")
+    store: definitions.Store(Definition)
+    assert(definitions.init(&store, 2).error == .None)
+    defer definitions.destroy(&store)
+    _, report := definitions.publish(&store, Definition{math.inf_f32(1), 4}, 1)
+    testing.expect(t, report.error == .Schema && definitions.report_path(&report) == "$.speed")
+    _, report = definitions.publish(&store, Definition{3, 4}, 1, proc(value: Definition) -> definitions.Report {
+        return definitions.problem(.Invalid, "$.count", "too many")
     })
-    testing.expect(t, report.error == .Invalid && d.report_message(&report) == "too many")
+    testing.expect(t, report.error == .Invalid && definitions.report_message(&report) == "too many")
 
     for entry in store.entries {
         testing.expect(t, !entry.live)
     }
 
-    bad: d.Store(string)
-    report = d.init(&bad, 1)
-    testing.expect_value(t, report.error, d.Error.Schema)
-    testing.expect_value(t, d.destroy(&bad), d.Error.None)
-    testing.expect(t, len(d.report_message(&report)) > 0)
+    bad: definitions.Store(string)
+    report = definitions.init(&bad, 1)
+    testing.expect_value(t, report.error, definitions.Error.Schema)
+    testing.expect_value(t, definitions.destroy(&bad), definitions.Error.None)
+    testing.expect(t, len(definitions.report_message(&report)) > 0)
 }

@@ -38,14 +38,14 @@ Public composition points:
 
 ```odin
 // Optional concrete provider; pure Core/Owner import never activates this.
-owner, err := ph.owner_context_create(
+owner, err := physics.owner_context_create(
     meter.data_lease(meter_context),
     allocator_data = meter.allocator(meter_context).data,
     require_live_instance = false,
 )
-cp, err := ph.checkpoint_make(frame, Event, world, config,
+cp, err := physics.checkpoint_make(frame, Event, world, config,
     allocator = meter.allocator(meter_context), ownership = owner)
-cap, err := ph.checkpoint_capsule_create(&cp, service,
+cap, err := physics.checkpoint_capsule_create(&cp, service,
     allocator = meter.allocator(meter_context))
 ```
 

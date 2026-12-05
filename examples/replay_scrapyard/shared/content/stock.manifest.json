@@ -1,11 +1,11 @@
 {
-  "artifact_sha256": "8d13e94bfcec1c53e3e032ef01071cc616ba45ccd57faad928db966afe9c523a",
+  "artifact_sha256": "cef30f2cc5298f6b1c3d49e80c9111926507975c27fc170899539bc3c30aba85",
   "bytes": 4017,
   "canonical_digest": 7605822622581753901,
   "format": 1,
   "schema": 3257166025468810148,
   "semantic": 5932159154739228747,
-  "source_id": 7181309630263589100,
+  "source_id": 6961421013136859322,
   "sources": {
     "data/abilities/battlecry.tres": "3f84cf487ba34e1aac42f5628786750abe4fcad00aefcdbb7e1fe59994ce9427",
     "data/abilities/frostwave.tres": "50ca79866c7d6f00bace7cd9012fc81eceb470ed2a2dd4ea1e048d3299e543d8",
@@ -46,21 +46,21 @@
     "data/status/shock.tres": "25a7ce671bbcd41a9bc38f5603547fe883a36a1c11cde9a9bd9f54f77a4c0fe5",
     "data/status/slimed.tres": "4733079aa5f4f59a082a453889d23f722b414b6014c4938f412932e9dcd6ba8c",
     "data/status/surge.tres": "ddc16e17ca1394cf700a87c76f647d8e2f8abd15d1e2a8ea5603600d9059234a",
-    "scripts/content.odin": "26033a5b7c2274a27dce8239f0a85fd5d78ba686948dfc9f291c6c11fc344b94",
-    "scripts/content_export.odin": "70acdb70748d350ae28b4e66e134c99c27dbc94b2b97474e876a783343889fe9",
+    "scripts/content.odin": "34211a34b33a87b46fb7052460a740bf41ebe0c33f0cd4d099a856a79608f331",
+    "scripts/content_export.odin": "e52c014e176f0d14d6204585d8c4857452342e11255d2cc9f1aa281ad312e69c",
     "scripts/defs/ability_def.odin": "9f134862a0d8d5e9e44e1380a1ea0fe7c49a5e59e5d1e0a2e38d9424ed4b09e5",
-    "scripts/defs/bake_ability.odin": "007e6a6f7f34604195120c2a69885ed54d05d280eecad264a8bb669845e695cd",
-    "scripts/defs/bake_gun.odin": "dd189692cd06f399c86b9af4c2f72b9ab70a0b7b7d70343ed5de6e1af917608c",
-    "scripts/defs/bake_mob.odin": "b0349189b894eee72714f15f589a1eaf2e4c02e2920dcc680bf6bc3da0b827af",
-    "scripts/defs/bake_status.odin": "a88711ca22e78281179db49cbd0a54d1d2bb1fc3a991f9799b6bfa5c2f61b9bc",
+    "scripts/defs/bake_ability.odin": "b9a8a11074ce199b7caae624bd8ba1a832ba69fa4e7ae925244e11a9fd04371b",
+    "scripts/defs/bake_gun.odin": "16ec1d3969578f4528b6b289f1ca4cdb94ab246692457820dd664e4c381cf55c",
+    "scripts/defs/bake_mob.odin": "388b5676cfe5a06d4adee2efc0a0efbc93633f44b75f891d9c6c427ed8df5fdc",
+    "scripts/defs/bake_status.odin": "4c827dafb32126e3e3c309909f2fee7d9eff9285f95bb6211585c1fe3bae8902",
     "scripts/defs/combo_def.odin": "56b80d2b5fa67536952765f1cf4b9a6b22b45e48edee977d9ac41dade597cea0",
     "scripts/defs/gun_def.odin": "0b81be9a19d0ebd5e494f973e43ff5f3ea655c74e9d4eb4a16d46d7c62d5491f",
     "scripts/defs/mob_def.odin": "a31ff34ced7535f150a52a40ac94d4b5a8f3b9f45f6387b0601155c9e907d785",
     "scripts/defs/projectile_def.odin": "4bf9fb4af279399407e4c5fd45b04387e6918ceecf3a3aa290b82578a52cb775",
     "scripts/defs/pulse_def.odin": "5b2aaeb98c8a17dadb141796e49010c37da2e22d85b0b300ab2cc5b98010d512",
-    "scripts/defs/references.odin": "a36ebbf5c2bd82f443d13f378fef376b3e9430f213a7fd4c164a107092aad629",
+    "scripts/defs/references.odin": "7897d6acfe7ae30bbf829befc9f9673dec491faab410d5daa9dcd80da9a72f46",
     "scripts/defs/status_def.odin": "b8b67d06404f29fc6fed1102b374f120b5a50904f8e0e74df794d11841ed6b37",
     "scripts/defs/turret_def.odin": "33f0e3743b73d446cf86e31f3e4ae6f5753753183368e155c722e6abc1ee9970",
-    "shared/content/content.odin": "9a2b0ea2a496c3b1c9e0e227ce06ac930435fa968f1f80dfbc7648ce7de925ce"
+    "shared/content/content.odin": "cc140d70d6ecfea91cfe4001218c7fa365198beb373b6fd712caafb1719ebaf1"
   }
 }

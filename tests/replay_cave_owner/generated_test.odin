@@ -2,7 +2,7 @@ package cave_owner_test
 
 import "core:testing"
 import net "godot:replay/net"
-import o "godot:replay/owned"
+import owned "godot:replay/owned"
 import game "../../examples/replay_cavecrawl/shared/owner_cave"
 
 // The owner profile's validators are generated (replay_model.gen.odin): field
@@ -36,7 +36,7 @@ owner_generated_validators_hold_the_boundaries :: proc(t: ^testing.T) {
     epoch.epoch = 0
     testing.expect(t, !game.state_valid(epoch))
     prop := w
-    prop.prop.key = o.Key{2, 0, 2}
+    prop.prop.key = owned.Key{2, 0, 2}
     testing.expect(t, !game.state_valid(prop))
 
     m := game.model()

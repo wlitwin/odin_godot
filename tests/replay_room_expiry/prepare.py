@@ -3,9 +3,9 @@ import hashlib,json,re,shutil,subprocess,sys
 root=Path(__file__).resolve().parents[2];out=Path(sys.argv[1]).resolve()
 subprocess.run([sys.executable,str(root/'tests/replay_claimball_ui/prepare.py'),str(out)],check=True)
 p=out/'project/scripts/claimball.odin';s=p.read_text()
-s,n=re.subn(r'(?m)^([ \t]*)view_epoch[ \t]*:[ \t]*u64[ \t]*,',r'\1view_epoch:u64,\n\1expiry_base:auth.Clock_Source,\n\1expiry_offset:u64,\n\1expiry_reads:int,\n\1expiry_installed,expiry_fired:bool,',s)
+s,n=re.subn(r'(?m)^([ \t]*)view_epoch[ \t]*:[ \t]*u64[ \t]*,',r'\1view_epoch:u64,\n\1expiry_base:authority.Clock_Source,\n\1expiry_offset:u64,\n\1expiry_reads:int,\n\1expiry_installed,expiry_fired:bool,',s)
 assert n==1,'expected one view_epoch field for the expiry fixture'
-s=s.replace('import r "godot:replay"','import r "godot:replay"\nimport auth "godot:replay/authority"');p.write_text(s)
+s=s.replace('import r "godot:replay"','import r "godot:replay"\nimport authority "godot:replay/authority"');p.write_text(s)
 p=out/'project/scripts/migration.odin';s=p.read_text();needle=(r'(?m)^[ \t]*return\s+self\.room\.ready\s*\?\s*'
         r'rgd\.room_frame\(\s*&self\.room\s*,\s*dt\s*,\s*c\s*\)\s*:\s*'
         r'rgd\.session_frame\(\s*self\.session\s*,\s*dt\s*,\s*c\s*\)\s*$')

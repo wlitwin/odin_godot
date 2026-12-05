@@ -1,6 +1,6 @@
 package replay_godot_debug
 
-import inputgd "godot:replay/godot/input"
+import rgd "godot:replay/godot"
 
 import "core:fmt"
 import gd "godot:godot"
@@ -89,7 +89,7 @@ debug_scrubber_init :: proc(s: ^Debug_Scrubber, parent: gd.Node) -> bool {
         }
     }
 
-    inputgd.bind_key("replay_debug_inspect", .F10)
+    rgd.bind_key("replay_debug_inspect", .F10)
     return true
 }
 

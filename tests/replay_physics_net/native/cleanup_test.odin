@@ -4,7 +4,7 @@ import "core:testing"
 import b "godot:box3d"
 import bg "godot:box3d/godot"
 import r "godot:replay"
-import ph "godot:replay/physics"
+import physics "godot:replay/physics"
 import net "godot:replay/net"
 import f "../fixture"
 
@@ -60,13 +60,13 @@ cleanup_owner :: proc(value: ^Cleanup_Owner) -> r.Owner {
 codec_final_drops_preserve_each_remaining_owner_for_retry :: proc(t: ^testing.T) {
     catalog := catalog_make(t)
     defer b.recovery_catalog_destroy(&catalog)
-    codec: ph.Network_Codec(f.Game, f.Control, f.Action, f.Event, 2)
+    codec: physics.Network_Codec(f.Game, f.Control, f.Action, f.Event, 2)
     allocator_host, context_host: Cleanup_Owner
     allocator_owner, context_owner := cleanup_owner(&allocator_host), cleanup_owner(&context_host)
     config := config_make(&catalog, 4)
     testing.expect_value(
         t,
-        ph.network_codec_init(
+        physics.network_codec_init(
             &codec,
             &catalog,
             config,
@@ -79,14 +79,18 @@ codec_final_drops_preserve_each_remaining_owner_for_retry :: proc(t: ^testing.T)
     testing.expect_value(t, allocator_host.references, 2)
     testing.expect_value(t, context_host.references, 2)
     allocator_host.deny_drop = true
-    testing.expect_value(t, ph.network_codec_destroy(&codec), net.Error.Wrong_Phase)
+    testing.expect_value(t, physics.network_codec_destroy(&codec), net.Error.Wrong_Phase)
     testing.expect(t, codec.closing && !codec.ready && codec.catalog._handle == nil)
     testing.expect_value(t, allocator_host.references, 2)
     testing.expect_value(t, context_host.references, 2)
-    testing.expect_value(t, ph.network_codec_init(&codec, &catalog, config, network_rules()), net.Error.Invalid_Model)
+    testing.expect_value(
+        t,
+        physics.network_codec_init(&codec, &catalog, config, network_rules()),
+        net.Error.Invalid_Model,
+    )
     allocator_host.deny_drop = false
     context_host.deny_drop = true
-    testing.expect_value(t, ph.network_codec_destroy(&codec), net.Error.Wrong_Phase)
+    testing.expect_value(t, physics.network_codec_destroy(&codec), net.Error.Wrong_Phase)
     testing.expect_value(t, allocator_host.references, 1)
     testing.expect_value(t, context_host.references, 2)
     testing.expect(
@@ -94,8 +98,8 @@ codec_final_drops_preserve_each_remaining_owner_for_retry :: proc(t: ^testing.T)
         codec.closing && r.owner_is_nil(codec.ownership.owner) && !r.owner_is_nil(codec.context_ownership.owner),
     )
     context_host.deny_drop = false
-    testing.expect_value(t, ph.network_codec_destroy(&codec), net.Error.None)
-    testing.expect_value(t, ph.network_codec_destroy(&codec), net.Error.None)
+    testing.expect_value(t, physics.network_codec_destroy(&codec), net.Error.None)
+    testing.expect_value(t, physics.network_codec_destroy(&codec), net.Error.None)
     testing.expect_value(t, context_host.references, 1)
     testing.expect_value(t, r.owner_drop(&allocator_owner), r.Error.None)
     testing.expect_value(t, r.owner_drop(&context_owner), r.Error.None)
@@ -105,14 +109,14 @@ codec_final_drops_preserve_each_remaining_owner_for_retry :: proc(t: ^testing.T)
 codec_init_rollback_keeps_a_refused_context_drop :: proc(t: ^testing.T) {
     catalog := catalog_make(t)
     defer b.recovery_catalog_destroy(&catalog)
-    codec: ph.Network_Codec(f.Game, f.Control, f.Action, f.Event, 2)
+    codec: physics.Network_Codec(f.Game, f.Control, f.Action, f.Event, 2)
     allocator_host, context_host: Cleanup_Owner
     allocator_owner, context_owner := cleanup_owner(&allocator_host), cleanup_owner(&context_host)
     allocator_host.deny_retain = true
     context_host.deny_drop = true
     testing.expect_value(
         t,
-        ph.network_codec_init(
+        physics.network_codec_init(
             &codec,
             &catalog,
             config_make(&catalog, 4),
@@ -126,7 +130,7 @@ codec_init_rollback_keeps_a_refused_context_drop :: proc(t: ^testing.T) {
     testing.expect_value(t, context_host.references, 2)
     testing.expect_value(t, allocator_host.references, 1)
     context_host.deny_drop = false
-    testing.expect_value(t, ph.network_codec_destroy(&codec), net.Error.None)
+    testing.expect_value(t, physics.network_codec_destroy(&codec), net.Error.None)
     testing.expect_value(t, context_host.references, 1)
     testing.expect_value(t, r.owner_drop(&allocator_owner), r.Error.None)
     testing.expect_value(t, r.owner_drop(&context_owner), r.Error.None)
@@ -136,12 +140,12 @@ codec_init_rollback_keeps_a_refused_context_drop :: proc(t: ^testing.T) {
 codec_void_release_records_a_pending_drop_and_stops_new_acquires :: proc(t: ^testing.T) {
     catalog := catalog_make(t)
     defer b.recovery_catalog_destroy(&catalog)
-    codec: ph.Network_Codec(f.Game, f.Control, f.Action, f.Event, 2)
+    codec: physics.Network_Codec(f.Game, f.Control, f.Action, f.Event, 2)
     allocator_host, context_host: Cleanup_Owner
     allocator_owner, context_owner := cleanup_owner(&allocator_host), cleanup_owner(&context_host)
     testing.expect_value(
         t,
-        ph.network_codec_init(
+        physics.network_codec_init(
             &codec,
             &catalog,
             config_make(&catalog, 4),
@@ -159,10 +163,10 @@ codec_void_release_records_a_pending_drop_and_stops_new_acquires :: proc(t: ^tes
     testing.expect_value(t, codec.runtime_leases, 0)
     testing.expect_value(t, codec.pending_context_drops, 1)
     testing.expect_value(t, value.acquire(value.catalog), net.Error.Wrong_Phase)
-    testing.expect_value(t, ph.network_codec_destroy(&codec), net.Error.Wrong_Phase)
+    testing.expect_value(t, physics.network_codec_destroy(&codec), net.Error.Wrong_Phase)
     testing.expect_value(t, context_host.references, 3)
     context_host.deny_drop = false
-    testing.expect_value(t, ph.network_codec_destroy(&codec), net.Error.None)
+    testing.expect_value(t, physics.network_codec_destroy(&codec), net.Error.None)
     testing.expect_value(t, context_host.references, 1)
     testing.expect_value(t, allocator_host.references, 1)
     testing.expect_value(t, r.owner_drop(&allocator_owner), r.Error.None)

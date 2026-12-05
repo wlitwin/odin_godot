@@ -6,15 +6,14 @@ import gd "godot:godot"
 import "godot:launch"
 import r "godot:replay"
 import net "godot:replay/net"
-import v "godot:replay/view"
+import view "godot:replay/view"
 import rgd "godot:replay/godot"
 import game "../shared/game"
 import sound "../shared/audio"
 import flow "../shared/flow"
-import scenegd "godot:replay/godot/scene"
 
 Audio :: struct {
-    route: scenegd.Audio_Route(game.Net_Event),
+    route: rgd.Audio_Route(game.Net_Event),
     observer: sound.Observer,
     streams: [sound.Sfx]gd.Audio_Stream,
     music: [5]gd.Audio_Stream,
@@ -38,7 +37,7 @@ audio_ready :: proc(self: ^ReplayScrapyard) -> bool {
         return true
     }
 
-    if !scenegd.audio_route_init_change(
+    if !rgd.audio_route_init_change(
         &a.route,
         self.world_node,
         1,
@@ -76,10 +75,10 @@ load_stream :: proc(path: string) -> gd.Audio_Stream {
 
 audio_volume :: proc(self: ^ReplayScrapyard, volume: f32) {
     self.audio.volume = volume
-    scenegd.audio_pool_volume(&self.audio.route.pool, volume)
+    rgd.audio_pool_volume(&self.audio.route.pool, volume)
 }
 
-audio_cue :: proc(self: ^ReplayScrapyard, cue: sound.Cue) -> scenegd.Audio_Cue {
+audio_cue :: proc(self: ^ReplayScrapyard, cue: sound.Cue) -> rgd.Audio_Cue {
     return {
         stream = self.audio.streams[cue.kind],
         position = cue.position,
@@ -102,7 +101,7 @@ audio_direct :: proc(self: ^ReplayScrapyard, cue: sound.Cue) {
         value.pitch = 0.92 + f32(a.jitter >> 16 & 255) / 255 * 0.16
     }
 
-    if scenegd.audio_play(&self.audio.route.pool, value) {
+    if rgd.audio_play(&self.audio.route.pool, value) {
         self.audio.played[cue.kind] += 1
     }
 
@@ -137,12 +136,12 @@ audio_prepare :: proc(self: ^ReplayScrapyard) {
         }
 
         if epoch == a.route.ledger.epoch {
-            scenegd.audio_route_retire(&a.route, baseline)
+            rgd.audio_route_retire(&a.route, baseline)
         } else {
-            scenegd.audio_route_epoch(&a.route, epoch, baseline)
+            rgd.audio_route_epoch(&a.route, epoch, baseline)
         }
 
-        scenegd.audio_pool_clear(&a.route.pool)
+        rgd.audio_pool_clear(&a.route.pool)
         a.observer = {}
         a.scoped = true
     }
@@ -150,7 +149,7 @@ audio_prepare :: proc(self: ^ReplayScrapyard) {
     if !self.session.authority && scope_info.reset != a.view_reset {
         a.observer = {}
         a.view_reset = scope_info.reset
-        scenegd.audio_pool_clear(&a.route.pool)
+        rgd.audio_pool_clear(&a.route.pool)
     }
 
     frontier :=
@@ -158,12 +157,12 @@ audio_prepare :: proc(self: ^ReplayScrapyard) {
     floor := max(baseline, frontier > 512 ? frontier - 512 : 0)
 
     if floor > a.route.ledger.floor {
-        scenegd.audio_route_retire(&a.route, floor)
+        rgd.audio_route_retire(&a.route, floor)
     }
 }
 
 // Full change context preserves deterministic pitch and historical wound lookup.
-audio_project :: proc(raw: rawptr, change: v.Change(game.Net_Event)) -> (scenegd.Audio_Cue, bool) {
+audio_project :: proc(raw: rawptr, change: view.Change(game.Net_Event)) -> (rgd.Audio_Cue, bool) {
     self := cast(^ReplayScrapyard)raw
 
     if change.occurrence.value.kind != .Gameplay {
@@ -194,14 +193,14 @@ audio_project :: proc(raw: rawptr, change: v.Change(game.Net_Event)) -> (scenegd
     return value, true
 }
 
-audio_event :: proc(self: ^ReplayScrapyard, change: v.Change(game.Net_Event)) {
+audio_event :: proc(self: ^ReplayScrapyard, change: view.Change(game.Net_Event)) {
     a := &self.audio
 
     if !a.ready {
         return
     }
 
-    if scenegd.audio_route_change(&a.route, change) {
+    if rgd.audio_route_change(&a.route, change) {
         event := change.occurrence.value.value
         cue, _ := sound.gameplay(event)
         a.played[cue.kind] += 1
@@ -285,7 +284,7 @@ audio_frame :: proc(self: ^ReplayScrapyard, dt: f64) {
 
 audio_close :: proc(self: ^ReplayScrapyard) {
     a := &self.audio
-    scenegd.audio_route_destroy(&a.route)
+    rgd.audio_route_destroy(&a.route)
 
     for deck in a.deck {
         if deck != nil {

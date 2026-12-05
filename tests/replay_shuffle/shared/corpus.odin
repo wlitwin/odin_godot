@@ -1,7 +1,7 @@
 package shuffle_corpus
 import "core:mem"
-import sc "godot:replay/schema"
-import d "godot:replay/delta"
+import schema "godot:replay/schema"
+import delta "godot:replay/delta"
 import old "../reference"
 
 Item :: struct {
@@ -35,7 +35,7 @@ World :: struct {
 
 base, target, canonical, shuffled, restored, reference, encoded: [32768]u8
 scratch: [65536]u8
-work: d.Lz4_Workspace
+work: delta.Lz4_Workspace
 
 make_world :: proc(tick: u32) -> World {
     value: World
@@ -96,9 +96,9 @@ verify :: proc() -> (code: u32, hash: u64, cases: u64) {
     hash = 0xcbf29ce484222325
 
     for public in ([2]bool{false, true}) {
-        schema: sc.Schema
+        codec: schema.Schema
         legacy: old.Schema
-        opts := sc.DEFAULT_OPTIONS
+        opts := schema.DEFAULT_OPTIONS
         prior := old.DEFAULT_OPTIONS
 
         if public {
@@ -106,36 +106,36 @@ verify :: proc() -> (code: u32, hash: u64, cases: u64) {
             prior.projection = .Public
         }
 
-        if sc.init(&schema, World, opts).error != .None || old.init(&legacy, World, prior).error != .None {
+        if schema.init(&codec, World, opts).error != .None || old.init(&legacy, World, prior).error != .None {
             return 1, 0, 0
         }
 
-        defer sc.destroy(&schema)
+        defer schema.destroy(&codec)
         defer old.destroy(&legacy)
 
-        if schema.fingerprint != legacy.fingerprint ||
-           schema.wire_size != legacy.wire_size ||
-           len(schema.arrays) != (public ? 2 : 3) {
+        if codec.fingerprint != legacy.fingerprint ||
+           codec.wire_size != legacy.wire_size ||
+           len(codec.arrays) != (public ? 2 : 3) {
             return 2, 0, 0
         }
 
         end := 0
 
-        for region in schema.arrays {
+        for region in codec.arrays {
             if region.offset < end || region.stride < 2 || region.count < 4 || region.stride * region.count < 256 {
                 return 3, 0, 0
             }
 
             end = region.offset + region.stride * region.count
 
-            if end > schema.wire_size {
+            if end > codec.wire_size {
                 return 4, 0, 0
             }
         }
 
         for tick in u32(1) ..= 16 {
             for alignment in 0 ..< 8 {
-                size := schema.wire_size
+                size := codec.wire_size
                 b, t, out :=
                     base[alignment:alignment +
                     size],
@@ -145,8 +145,8 @@ verify :: proc() -> (code: u32, hash: u64, cases: u64) {
                     size]
                 value, previous := make_world(tick), make_world(tick - 1)
 
-                if sc.encode(&schema, previous, b).error != .None ||
-                   sc.encode(&schema, value, t).error != .None ||
+                if schema.encode(&codec, previous, b).error != .None ||
+                   schema.encode(&codec, value, t).error != .None ||
                    old.encode(&legacy, value, reference[:size]).error != .None {
                     return 5, 0, 0
                 }
@@ -159,13 +159,13 @@ verify :: proc() -> (code: u32, hash: u64, cases: u64) {
                     byte = 0xcc
                 }
 
-                if !sc.shuffle(&schema, t, out) {
+                if !schema.shuffle(&codec, t, out) {
                     return 7, 0, 0
                 }
 
                 copy(canonical[:size], t)
 
-                for region in schema.arrays {
+                for region in codec.arrays {
                     for j in 0 ..< region.stride * region.count {
                         canonical[region.offset + j] =
                             t[region.offset + (j % region.count) * region.stride + j / region.count]
@@ -188,27 +188,27 @@ verify :: proc() -> (code: u32, hash: u64, cases: u64) {
                     }
                 }
 
-                if !sc.unshuffle(&schema, out, restored[:size]) || mem.compare(restored[:size], t) != 0 {
+                if !schema.unshuffle(&codec, out, restored[:size]) || mem.compare(restored[:size], t) != 0 {
                     return 11, 0, 0
                 }
 
-                n, ok := d.shuffle_lz4_encode(&schema, b, t, encoded[:], &work, scratch[:])
+                n, ok := delta.shuffle_lz4_encode(&codec, b, t, encoded[:], &work, scratch[:])
 
                 if !ok {
                     return 12, 0, 0
                 }
 
-                if !sc.shuffle(&schema, b, canonical[:size]) {
+                if !schema.shuffle(&codec, b, canonical[:size]) {
                     return 20, 0, 0
                 }
 
-                expected, valid := d.lz4_xor_encode(canonical[:size], out, reference[:], &work)
+                expected, valid := delta.lz4_xor_encode(canonical[:size], out, reference[:], &work)
 
                 if !valid || expected != n || mem.compare(encoded[:n], reference[:expected]) != 0 {
                     return 21, 0, 0
                 }
 
-                if !d.shuffle_lz4_apply(&schema, b, encoded[:n], restored[:size], scratch[:]) ||
+                if !delta.shuffle_lz4_apply(&codec, b, encoded[:n], restored[:size], scratch[:]) ||
                    mem.compare(restored[:size], t) != 0 {
                     return 13, 0, 0
                 }
@@ -218,7 +218,7 @@ verify :: proc() -> (code: u32, hash: u64, cases: u64) {
                         byte = 0xcc
                     }
 
-                    if d.shuffle_lz4_apply(&schema, b, encoded[:cut], restored[:size], scratch[:]) {
+                    if delta.shuffle_lz4_apply(&codec, b, encoded[:cut], restored[:size], scratch[:]) {
                         return 14, 0, 0
                     }
 
@@ -230,26 +230,26 @@ verify :: proc() -> (code: u32, hash: u64, cases: u64) {
                 }
 
                 before := encoded
-                _, ok = d.shuffle_lz4_encode(&schema, b, t, encoded[:n - 1], &work, scratch[:])
+                _, ok = delta.shuffle_lz4_encode(&codec, b, t, encoded[:n - 1], &work, scratch[:])
 
                 if ok || encoded != before {
                     return 16, 0, 0
                 }
 
-                if sc.shuffle(&schema, t, t) || sc.unshuffle(&schema, t, restored[:size - 1]) {
+                if schema.shuffle(&codec, t, t) || schema.unshuffle(&codec, t, restored[:size - 1]) {
                     return 17, 0, 0
                 }
 
-                if _, ok := d.shuffle_lz4_encode(&schema, b, t, b, &work, scratch[:]); ok {
+                if _, ok := delta.shuffle_lz4_encode(&codec, b, t, b, &work, scratch[:]); ok {
                     return 18, 0, 0
                 }
 
-                if d.shuffle_lz4_apply(&schema, b, encoded[:n], restored[:size], b) {
+                if delta.shuffle_lz4_apply(&codec, b, encoded[:n], restored[:size], b) {
                     return 19, 0, 0
                 }
 
-                hash = sc.digest(out, hash)
-                hash = (hash ~ schema.shuffle_fingerprint) * 0x100000001b3
+                hash = schema.digest(out, hash)
+                hash = (hash ~ codec.shuffle_fingerprint) * 0x100000001b3
                 cases += 1
             }
         }

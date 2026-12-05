@@ -5,10 +5,10 @@ package scrap_views
 import "core:fmt"
 import "core:math"
 import gd "godot:godot"
-import d "godot:replay/definitions"
+import definitions "godot:replay/definitions"
 import defs "../defs"
 import content "../../shared/content"
-import scenegd "godot:replay/godot/scene"
+import rgd "godot:replay/godot"
 
 // An isolated visual projection of an authored ability, not a second simulation.
 ScrapAbilityPreview :: struct {
@@ -18,7 +18,7 @@ ScrapAbilityPreview :: struct {
     info: gd.Label `gd:"onready=Info"`,
     value: content.Ability,
     color: gd.Color,
-    report: d.Report,
+    report: definitions.Report,
     phase: gd.Int,
     fraction, speed, clock: f64,
     ready: bool,
@@ -32,7 +32,7 @@ scrap_ability_preview_ready :: proc(self: ^ScrapAbilityPreview) {
 
 @(gd_method)
 scrap_ability_preview_preview_refresh :: proc(self: ^ScrapAbilityPreview) -> bool {
-    ctx: scenegd.Bake_Context
+    ctx: rgd.Bake_Context
     _, value := defs.bake_ability(self.definition, &ctx, "$ability")
     self.report = ctx.report
 
@@ -41,10 +41,10 @@ scrap_ability_preview_preview_refresh :: proc(self: ^ScrapAbilityPreview) -> boo
     }
 
     color := gd.Color{.2, .9, .6, .8}
-    authored := scenegd.bake_resource(&ctx, self.definition, defs.AbilityDef, "$ability")
+    authored := rgd.bake_resource(&ctx, self.definition, defs.AbilityDef, "$ability")
 
     if authored != nil && authored.status != nil {
-        status := scenegd.bake_resource(&ctx, authored.status, defs.StatusDef, "$ability.status")
+        status := rgd.bake_resource(&ctx, authored.status, defs.StatusDef, "$ability.status")
 
         if status != nil {
             color = status.tint
@@ -100,7 +100,7 @@ scrap_ability_preview_preview_range :: proc(self: ^ScrapAbilityPreview) -> gd.Fl
 @(gd_method)
 scrap_ability_preview_preview_message :: proc(self: ^ScrapAbilityPreview) -> string {
     if self.report.error != .None {
-        return fmt.tprintf("%s: %s", d.report_path(&self.report), d.report_message(&self.report))
+        return fmt.tprintf("%s: %s", definitions.report_path(&self.report), definitions.report_message(&self.report))
     }
 
     return "Validated preview refreshed. Use an isolated encounter to test gameplay."

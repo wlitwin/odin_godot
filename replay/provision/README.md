@@ -31,17 +31,17 @@ reachability.
 
 ```odin
 import provision "godot:replay/provision"
-import storage "godot:replay/provision/sqlite"
+import provision_sqlite "godot:replay/provision/sqlite"
 
 // Server setup: private path, stable room ID and deployment-selected content/policy.
-// Keep these owners at stable addresses; call provision.close before storage.close.
-store: storage.Store
+// Keep these owners at stable addresses; call provision.close before provision_sqlite.close.
+store: provision_sqlite.Store
 room: provision.Room
 
 // For creation only, the creator has generated and retained a fresh Secret.
 // Check errors at every boundary. An existing room must be loaded, not recreated.
 bundle, make_error := provision.make_room(room_id, content_id, creator_claim, endpoint)
-open_error := provision.open(&room, bundle, storage.commit, &store, authority_clock, control_wire)
+open_error := provision.open(&room, bundle, provision_sqlite.commit, &store, authority_clock, control_wire)
 
 // Only return credentials after successful durable creation/admission.
 creator, creator_error := provision.creator_grant(&room, creator_claim)
@@ -52,8 +52,8 @@ guest, join_error := provision.join(&room, ticket, guest_claim, guest_endpoint)
 authority.service_pump(&room.service)
 ```
 
-The abbreviated example assumes `storage.open` has succeeded and that room lookup
-has established absence. On restart, call `storage.load` and pass its complete
+The abbreviated example assumes `provision_sqlite.open` has succeeded and that room lookup
+has established absence. On restart, call `provision_sqlite.load` and pass its complete
 bundle to `provision.open`; do not rebuild a bundle from gameplay archives. The
 authority service advances its persisted coordinator generation and applies the
 existing lease quarantine. A second owner fences the first owner's subsequent CAS

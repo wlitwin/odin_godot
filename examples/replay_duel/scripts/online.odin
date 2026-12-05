@@ -4,8 +4,8 @@ import "core:fmt"
 import "core:strings"
 import gd "godot:godot"
 import "godot:launch"
-import auth "godot:replay/authority"
-import p "godot:replay/provision"
+import authority "godot:replay/authority"
+import provision "godot:replay/provision"
 import rgd "godot:replay/godot"
 import game "../shared/duel"
 
@@ -29,7 +29,7 @@ duel_direct_options :: proc(self: ^ReplayDuel) -> (rgd.P2P_Direct_Options, bool)
         return {}, false
     }
 
-    endpoint, valid := auth.endpoint(address, u16(port))
+    endpoint, valid := authority.endpoint(address, u16(port))
     return {listen = endpoint}, valid
 }
 
@@ -55,7 +55,7 @@ duel_online_ready :: proc(self: ^ReplayDuel) -> bool {
         return true
     }
 
-    endpoint, _ := auth.endpoint("rtc", 1)
+    endpoint, _ := authority.endpoint("rtc", 1)
 
     when !gd.IS_WEB {
         if self.archive_path == "" {
@@ -63,7 +63,7 @@ duel_online_ready :: proc(self: ^ReplayDuel) -> bool {
         }
 
         valid: bool
-        endpoint, valid = auth.endpoint(self.address, self.port)
+        endpoint, valid = authority.endpoint(self.address, self.port)
 
         if !valid {
             duel_fail(self, "native endpoint")
@@ -110,11 +110,11 @@ duel_online_frame :: proc(self: ^ReplayDuel) {
 
     if !o.started && o.party.recent_loaded {
         mode := launch.setting(DUEL_ENV, "party")
-        ticket: p.Ticket
+        ticket: provision.Ticket
 
         if mode == "join" {
             valid: bool
-            ticket, valid = p.ticket_parse(launch.setting(DUEL_ENV, "invite"))
+            ticket, valid = provision.ticket_parse(launch.setting(DUEL_ENV, "invite"))
 
             if !valid {
                 duel_fail(self, "invalid match invite")

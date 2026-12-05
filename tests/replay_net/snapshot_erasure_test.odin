@@ -2,8 +2,8 @@ package replay_net_test
 import "core:testing"
 import "core:fmt"
 import net "godot:replay/net"
-import sc "godot:replay/schema"
-import tr "godot:replay/transport"
+import schema "godot:replay/schema"
+import transport "godot:replay/transport"
 
 @(test)
 repeated_missing_snapshot_fragments_do_not_force_a_world_resync :: proc(t: ^testing.T) {
@@ -29,7 +29,7 @@ repeated_missing_snapshot_fragments_do_not_force_a_world_resync :: proc(t: ^test
             bytes := f.memory.bytes[i * f.memory.config.packet_bytes:i * f.memory.config.packet_bytes + packet.count]
             // Lose the first two data shards of every newly emitted world, after the
             // transport accepted them. Facts and later snapshots continue normally.
-            index := int(bytes[sc.HEADER_BYTES + 36]) | int(bytes[sc.HEADER_BYTES + 37]) << 8
+            index := int(bytes[schema.HEADER_BYTES + 36]) | int(bytes[schema.HEADER_BYTES + 37]) << 8
 
             if index == 0 || index == 1 {
                 packet.active = false
@@ -64,7 +64,7 @@ fec_capture :: proc(f: ^Parts_Fixture) -> (packets: [][]u8, id: u64) {
         }
 
         bytes := f.memory.bytes[i * f.memory.config.packet_bytes:i * f.memory.config.packet_bytes + packet.count]
-        candidate := parts_read64(bytes[sc.HEADER_BYTES + 16:sc.HEADER_BYTES + 24])
+        candidate := parts_read64(bytes[schema.HEADER_BYTES + 16:schema.HEADER_BYTES + 24])
 
         if candidate <= f.client.snapshot_latest {
             continue
@@ -79,7 +79,7 @@ fec_capture :: proc(f: ^Parts_Fixture) -> (packets: [][]u8, id: u64) {
 
             value := f.memory.bytes[j * f.memory.config.packet_bytes:j * f.memory.config.packet_bytes + p.count]
 
-            if parts_read64(value[sc.HEADER_BYTES + 16:sc.HEADER_BYTES + 24]) == candidate {
+            if parts_read64(value[schema.HEADER_BYTES + 16:schema.HEADER_BYTES + 24]) == candidate {
                 n += 1
             }
         }
@@ -103,11 +103,11 @@ fec_capture :: proc(f: ^Parts_Fixture) -> (packets: [][]u8, id: u64) {
 
         bytes := f.memory.bytes[i * f.memory.config.packet_bytes:i * f.memory.config.packet_bytes + packet.count]
 
-        if parts_read64(bytes[sc.HEADER_BYTES + 16:sc.HEADER_BYTES + 24]) != id {
+        if parts_read64(bytes[schema.HEADER_BYTES + 16:schema.HEADER_BYTES + 24]) != id {
             continue
         }
 
-        index := int(bytes[sc.HEADER_BYTES + 36]) | int(bytes[sc.HEADER_BYTES + 37]) << 8
+        index := int(bytes[schema.HEADER_BYTES + 36]) | int(bytes[schema.HEADER_BYTES + 37]) << 8
         at = kind == 17 ? index : 4 + index
         packets[at] = make([]u8, len(bytes))
         copy(packets[at], bytes)
@@ -121,7 +121,7 @@ fec_capture :: proc(f: ^Parts_Fixture) -> (packets: [][]u8, id: u64) {
         packet.active = false
     }
 
-    tr.memory_set_faults(&f.memory, tr.DEFAULT_FAULTS)
+    transport.memory_set_faults(&f.memory, transport.DEFAULT_FAULTS)
     return
 }
 
@@ -164,11 +164,11 @@ snapshot_parity_rejects_bad_scope_index_duplicates_and_reconstructed_digest :: p
 
         switch mode {
         case 0:
-            parts_put64(packets[4][sc.HEADER_BYTES + 8:sc.HEADER_BYTES + 16], f.client.serial + 1)
+            parts_put64(packets[4][schema.HEADER_BYTES + 8:schema.HEADER_BYTES + 16], f.client.serial + 1)
             parts_checksum(packets[4])
             parts_deliver(&f, packets[4])
         case 1:
-            packets[4][sc.HEADER_BYTES + 36] = 2
+            packets[4][schema.HEADER_BYTES + 36] = 2
             parts_checksum(packets[4])
             parts_deliver(&f, packets[4])
         case 2:
@@ -177,7 +177,7 @@ snapshot_parity_rejects_bad_scope_index_duplicates_and_reconstructed_digest :: p
             parts_checksum(packets[4])
             parts_deliver(&f, packets[4])
         case 3:
-            packets[4][sc.HEADER_BYTES + 40] ~= 1
+            packets[4][schema.HEADER_BYTES + 40] ~= 1
             parts_checksum(packets[4])
             parts_deliver(&f, packets[4])
             parts_deliver(&f, packets[5])
@@ -210,7 +210,7 @@ snapshot_parity_buffers_are_bounded_and_expire_when_loss_exceeds_repair_capacity
             }
 
             bytes := f.memory.bytes[i * f.memory.config.packet_bytes:i * f.memory.config.packet_bytes + packet.count]
-            index := int(bytes[sc.HEADER_BYTES + 36]) | int(bytes[sc.HEADER_BYTES + 37]) << 8
+            index := int(bytes[schema.HEADER_BYTES + 36]) | int(bytes[schema.HEADER_BYTES + 37]) << 8
 
             if index < 3 {
                 packet.active = false
@@ -223,7 +223,7 @@ snapshot_parity_buffers_are_bounded_and_expire_when_loss_exceeds_repair_capacity
                 continue
             }
 
-            payload := slot.part_bytes - sc.HEADER_BYTES - f.client.codecs.snapshot_part.wire_size
+            payload := slot.part_bytes - schema.HEADER_BYTES - f.client.codecs.snapshot_part.wire_size
             testing.expect(t, len(slot.parity) <= 2 * ((slot.parts + 7) / 8) * payload)
         }
     }
@@ -241,7 +241,7 @@ snapshot_parity_buffers_are_bounded_and_expire_when_loss_exceeds_repair_capacity
 @(test)
 snapshot_parity_uses_existing_egress_budget_and_does_not_delay_ack_eligibility :: proc(t: ^testing.T) {
     f: Parts_Fixture
-    parts_init(&f, faults = tr.DEFAULT_FAULTS)
+    parts_init(&f, faults = transport.DEFAULT_FAULTS)
     defer parts_destroy(&f)
 
     for _ in 0 ..< 100 {

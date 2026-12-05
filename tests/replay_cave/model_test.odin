@@ -2,7 +2,7 @@ package replay_cave_test
 
 import "core:testing"
 import r "godot:replay"
-import lb "godot:replay/lobby"
+import lobby "godot:replay/lobby"
 import cave "../../examples/replay_cavecrawl/shared/cave"
 
 // Cavecrawl's validators are generated from its field tags and invariants
@@ -28,12 +28,12 @@ cave_generated_control_and_action_validators :: proc(t: ^testing.T) {
         "a gameplay verb carries no lobby command",
     )
 
-    name, _ := lb.name("Ada")
+    name, _ := lobby.name("Ada")
     testing.expect(t, cave.action_valid({verb = .Lobby, lobby = {verb = .Ready, name = name, ready = true}}))
     testing.expect(t, !cave.action_valid({verb = .Lobby, index = 1, lobby = {verb = .Start}}))
     testing.expect(t, !cave.action_valid({verb = .Lobby, aim = {1, 0}, lobby = {verb = .Start}}))
     testing.expect(t, !cave.action_valid({verb = .Lobby, lobby = {verb = .None}}))
-    testing.expect(t, !cave.action_valid({verb = .Lobby, lobby = {verb = transmute(lb.Verb)u8(9)}}))
+    testing.expect(t, !cave.action_valid({verb = .Lobby, lobby = {verb = transmute(lobby.Verb)u8(9)}}))
 }
 
 @(test)

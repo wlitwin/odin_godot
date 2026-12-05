@@ -2,7 +2,7 @@ package scrapyard_game
 
 import "core:reflect"
 import r "godot:replay"
-import p "godot:replay/play"
+import play "godot:replay/play"
 import content "../content"
 
 // The player incarnation a consequence is credited to. NO_CREDIT credits
@@ -84,7 +84,7 @@ mob_target :: proc(w: ^World, index: int) -> Target {
     return {.Mob, u8(index), w.mobs.generations[index]}
 }
 
-effects_for :: proc(w: ^World, target: Target) -> (fx: []p.Effect, credits: []Credit, position: [2]f32, ok: bool) {
+effects_for :: proc(w: ^World, target: Target) -> (fx: []play.Effect, credits: []Credit, position: [2]f32, ok: bool) {
     if target.kind == .Player && target.index < SEATS {
         player := &w.players[target.index]
 
@@ -105,7 +105,7 @@ effects_for :: proc(w: ^World, target: Target) -> (fx: []p.Effect, credits: []Cr
 // Synchronous borrowed read; never retain or mutate the world.
 @(private)
 effects_valid_borrowed :: proc(w: ^World) -> bool {
-    valid_set :: proc(catalog: ^content.Catalog, effects: []p.Effect, credits: []Credit) -> bool {
+    valid_set :: proc(catalog: ^content.Catalog, effects: []play.Effect, credits: []Credit) -> bool {
         seen := u16(0)
 
         for e, i in effects {
@@ -114,7 +114,7 @@ effects_valid_borrowed :: proc(w: ^World) -> bool {
             }
 
             if e.kind == 0 {
-                if !reflect.equal(e, p.Effect{}) || credits[i] != NO_CREDIT {
+                if !reflect.equal(e, play.Effect{}) || credits[i] != NO_CREDIT {
                     return false
                 }
 
@@ -170,7 +170,7 @@ effects_valid_borrowed :: proc(w: ^World) -> bool {
     return true
 }
 
-status_multiplier :: proc(w: ^World, effects: []p.Effect, which: Multiplier) -> f32 {
+status_multiplier :: proc(w: ^World, effects: []play.Effect, which: Multiplier) -> f32 {
     result := f32(1)
 
     for e in effects {
@@ -257,7 +257,7 @@ apply_status :: proc(
                 mobs: r.Pool_Cursor
 
                 for mob, id in r.pool_each(&w.mobs, &mobs) {
-                    if mob.hp > 0 && p.in_reach(position, mob.position, row.radius) {
+                    if mob.hp > 0 && play.in_reach(position, mob.position, row.radius) {
                         spread_arc(w, position, mob.position, out, credit, ctx)
                         apply_status(w, mob_target(w, int(id.index)), out, credit, feedback, ctx, depth - 1)
                     }
@@ -267,7 +267,7 @@ apply_status :: proc(
                     if player.connected &&
                        player.in_yard &&
                        player.hp > 0 &&
-                       p.in_reach(position, player.position, row.radius) {
+                       play.in_reach(position, player.position, row.radius) {
                         spread_arc(w, position, player.position, out, credit, ctx)
                         apply_status(w, player_target(w, i), out, credit, feedback, ctx, depth - 1)
                     }
@@ -287,7 +287,7 @@ apply_status :: proc(
         }
     }
 
-    if index, ok := p.effect_stack(fx, kind, row.max_stacks, duration); ok {
+    if index, ok := play.effect_stack(fx, kind, row.max_stacks, duration); ok {
         credits[index] = credit
         add_count(&w.status_applied, 1, ctx)
     } else {
@@ -335,7 +335,7 @@ wound_mob :: proc(w: ^World, index: int, damage: u8, credit: Credit, feedback: ^
         return false
     }
 
-    p.telegraph_cancel(&mob.tele)
+    play.telegraph_cancel(&mob.tele)
     row := w.catalog.mobs[mob.kind]
 
     if row.prop {
@@ -348,7 +348,7 @@ wound_mob :: proc(w: ^World, index: int, damage: u8, credit: Credit, feedback: ^
 
     add_count(&w.defeated, 1, ctx)
 
-    if mob.directed && !p.director_note_death(&w.director, ctx.tick, w.waves[:w.wave_count]) {
+    if mob.directed && !play.director_note_death(&w.director, ctx.tick, w.waves[:w.wave_count]) {
         r.abort(ctx)
     }
 
@@ -390,7 +390,7 @@ area_damage :: proc(
     cursor: r.Pool_Cursor
 
     for mob, id in r.pool_each(&w.mobs, &cursor) {
-        if mob.hp > 0 && p.in_reach(position, mob.position, radius) {
+        if mob.hp > 0 && play.in_reach(position, mob.position, radius) {
             if damage > 0 && wound_mob(w, int(id.index), damage, credit, feedback, ctx) {
                 continue
             }
@@ -402,7 +402,7 @@ area_damage :: proc(
     }
 
     for player, i in w.players {
-        if player.connected && player.in_yard && player.hp > 0 && p.in_reach(position, player.position, radius) {
+        if player.connected && player.in_yard && player.hp > 0 && play.in_reach(position, player.position, radius) {
             if damage > 0 {
                 hurt_player(w, i, damage, position, feedback, ctx)
             }
@@ -414,8 +414,8 @@ area_damage :: proc(
     }
 }
 
-decay_effects :: proc(effects: []p.Effect, credits: []Credit) {
-    p.effects_tick(effects)
+decay_effects :: proc(effects: []play.Effect, credits: []Credit) {
+    play.effects_tick(effects)
 
     for e, i in effects {
         if e.kind == 0 {
@@ -431,10 +431,10 @@ player_upkeep :: proc(w: ^World, feedback: ^Notices, ctx: ^r.Step(Event)) {
         }
 
         for &cooldown in player.ability_cd {
-            p.cooldown_tick(&cooldown)
+            play.cooldown_tick(&cooldown)
         }
 
-        if p.gun_tick(&player.gun, w.catalog.guns[player.gun_id].mechanism) != .None {
+        if play.gun_tick(&player.gun, w.catalog.guns[player.gun_id].mechanism) != .None {
             r.abort(ctx)
             return
         }

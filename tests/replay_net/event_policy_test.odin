@@ -2,8 +2,8 @@ package replay_net_test
 
 import "core:testing"
 import net "godot:replay/net"
-import tr "godot:replay/transport"
-import v "godot:replay/view"
+import transport "godot:replay/transport"
+import view "godot:replay/view"
 
 @(test)
 model_event_policy_survives_welcome_and_reconnect_without_early_gameplay_effects :: proc(t: ^testing.T) {
@@ -12,7 +12,7 @@ model_event_policy_survives_welcome_and_reconnect_without_early_gameplay_effects
         fixture_init(&f)
 
         for &client in f.clients {
-            client.model.event_policy = proc(event: Event) -> v.Policy {
+            client.model.event_policy = proc(event: Event) -> view.Policy {
                 return .Confirmed
             }
         }
@@ -25,10 +25,10 @@ model_event_policy_survives_welcome_and_reconnect_without_early_gameplay_effects
 
         if reconnect == 1 {
             before := client.view_reset
-            tr.close(&client.wire)
+            transport.close(&client.wire)
             fixture_step(&f)
-            testing.expect(t, tr.memory_open(&f.network, &f.endpoints[1], 2))
-            net.client_reconnect(client, tr.memory_transport(&f.endpoints[1]))
+            testing.expect(t, transport.memory_open(&f.network, &f.endpoints[1], 2))
+            net.client_reconnect(client, transport.memory_transport(&f.endpoints[1]))
 
             for _ in 0 ..< 30 {
                 fixture_step(&f)
@@ -40,8 +40,8 @@ model_event_policy_survives_welcome_and_reconnect_without_early_gameplay_effects
         _, err := net.client_issue(client, Action{take = true})
         testing.expect_value(t, err, net.Error.None)
         net.client_step(client, Control{})
-        changes: [512]v.Change(net.Net_Event(Event))
-        n := v.drain(&client.journal, changes[:])
+        changes: [512]view.Change(net.Net_Event(Event))
+        n := view.drain(&client.journal, changes[:])
 
         for change in changes[:n] {
             testing.expect(t, change.kind != .Begin || change.occurrence.value.kind != .Gameplay)
@@ -50,7 +50,7 @@ model_event_policy_survives_welcome_and_reconnect_without_early_gameplay_effects
         begins := 0
 
         for _ in 0 ..< 90 {
-            tr.memory_advance(&f.network, f.clock)
+            transport.memory_advance(&f.network, f.clock)
             now := f.clock * 1000 / 60
             net.server_pump(&f.server, now)
 
@@ -66,7 +66,7 @@ model_event_policy_survives_welcome_and_reconnect_without_early_gameplay_effects
                 }
 
                 for {
-                    count := v.drain(&c.journal, changes[:])
+                    count := view.drain(&c.journal, changes[:])
 
                     if count == 0 {
                         break

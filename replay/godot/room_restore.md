@@ -10,9 +10,9 @@ their own paths.
 options.restore_published = true
 // WSS by default; explicit loopback WS is available for local development.
 options.checkpoint_local_development = local_development
-error := replaygd.room_open(&room, initial_frame, game_model, options)
+error := rgd.room_open(&room, initial_frame, game_model, options)
 // Continue the usual frame loop. No separate download or restore pump is needed.
-error = replaygd.room_frame(&room, delta_seconds, controls)
+error = rgd.room_frame(&room, delta_seconds, controls)
 ```
 
 The initial frame is used only for a genuinely new bootstrap room. It is never

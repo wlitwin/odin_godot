@@ -4,7 +4,7 @@ package replay_gate_b_probe
 import b "godot:box3d"
 import bd "godot:box3d/diagnostics"
 import r "godot:replay"
-import ph "godot:replay/physics"
+import physics "godot:replay/physics"
 import net "godot:replay/net"
 import dense "godot:tests/replay_physics_net/fixture"
 import common "godot:examples/box3d_common"
@@ -17,22 +17,22 @@ Fixture :: enum {
 
 dense_ops :: proc(execution: ^r.Execution) -> dense.Operations {
     return {execution = execution, impulse = proc(p: rawptr, key: b.Body_Key, v: b.Vec3) -> bool {
-            return ph.body_impulse((cast(^r.Execution)p)^, key, v) == .None
+            return physics.body_impulse((cast(^r.Execution)p)^, key, v) == .None
         }, spawn = proc(p: rawptr, position: b.Vec3) -> (b.Body_Key, bool) {
             def := b.body_def_default()
             def.type = .Dynamic
             def.pose.position = position
-            key, error := ph.spawn((cast(^r.Execution)p)^, 4, def)
+            key, error := physics.spawn((cast(^r.Execution)p)^, 4, def)
             return key, error == .None
         }, remove = proc(p: rawptr, key: b.Body_Key) -> bool {
-            return ph.body_destroy((cast(^r.Execution)p)^, key) == .None
+            return physics.body_destroy((cast(^r.Execution)p)^, key) == .None
         }, motor = proc(p: rawptr, key: b.Joint_Key, speed: f32) -> bool {
-            return ph.hinge_motor((cast(^r.Execution)p)^, key, true, speed, 2) == .None
+            return physics.hinge_motor((cast(^r.Execution)p)^, key, true, speed, 2) == .None
         }, step = proc(p: rawptr) -> bool {
-            return ph.step((cast(^r.Execution)p)^) == .None
+            return physics.step((cast(^r.Execution)p)^) == .None
         }, observations = proc(p: rawptr, out: []dense.Observation) -> (int, bool) {
-            events: [70]ph.Sensor_Event
-            count, error := ph.sensor_events((cast(^r.Execution)p)^, events[:])
+            events: [70]physics.Sensor_Event
+            count, error := physics.sensor_events((cast(^r.Execution)p)^, events[:])
 
             if error != .None || int(count) > len(out) {
                 return 0, false
@@ -68,7 +68,7 @@ dense_action :: proc(game: ^dense.Game, seat: r.Seat, value: dense.Action, ctx: 
 }
 
 dense_model :: proc(
-    codec: ^ph.Network_Codec(dense.Game, dense.Control, dense.Action, dense.Event, 2),
+    codec: ^physics.Network_Codec(dense.Game, dense.Control, dense.Action, dense.Event, 2),
 ) -> net.Model(dense.Game, dense.Control, dense.Action, dense.Event, 2) {
     return {
         complete_state = true,
@@ -104,7 +104,7 @@ dense_catalog :: proc() -> (b.Recovery_Catalog, b.Status) {
     return b.recovery_catalog_create(cfg, assets[:])
 }
 
-dense_config :: proc(catalog: ^b.Recovery_Catalog) -> ph.Config {
+dense_config :: proc(catalog: ^b.Recovery_Catalog) -> physics.Config {
     id, status := b.recovery_catalog_identity(catalog)
     assert(status == .Ok)
     build: u64
@@ -113,7 +113,7 @@ dense_config :: proc(catalog: ^b.Recovery_Catalog) -> ph.Config {
         build |= u64(byte) << uint(index * 8)
     }
 
-    config := ph.config_default(dense.ASSET_DECLARATION, build)
+    config := physics.config_default(dense.ASSET_DECLARATION, build)
     config.initial_dynamic_bodies = 32
     config.assets[0].id = 3
     config.assets[1].id = 4
@@ -141,7 +141,7 @@ common_catalog :: proc() -> (b.Recovery_Catalog, b.Status) {
 observed_counts, observed_peak: b.World_Counters
 
 observe_step :: proc(execution: r.Execution) {
-    value, error := ph.observe(execution)
+    value, error := physics.observe(execution)
 
     if error != .None {
         return

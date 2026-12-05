@@ -6,13 +6,13 @@ stores the magazine, reload countdown, jam-clear taps and lifetime jam sequence.
 live inside any saved world; there is no node or networking dependency.
 
 ```odin
-def := p.Gun_Def{mag = 8, reload_ticks = 72, jam_per_mille = 12, jam_taps = 3}
-p.gun_equip(&player.gun, def, salt)
+def := play.Gun_Def{mag = 8, reload_ticks = 72, jam_per_mille = 12, jam_taps = 3}
+play.gun_equip(&player.gun, def, salt)
 
 // Once per simulation tick, including replay:
-p.gun_tick(&player.gun, def)
+play.gun_tick(&player.gun, def)
 if trigger_due {
-    result := p.gun_pull(&player.gun, def)
+    result := play.gun_pull(&player.gun, def)
     if result.error != .None {r.abort(ctx); return}
     if result.pull == .Fired {spawn_projectile(world, player, ctx)}
 }

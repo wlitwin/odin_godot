@@ -27,12 +27,12 @@ main :: proc() {
 '''
 new = '''package main
 import "core:fmt"
-import p "godot:replay/play"
-Gun_Def :: p.Gun_Def
-Gun :: struct {using state: p.Gun_State, def: Gun_Def, reload_cd: u16, pull: p.Gun_Pull}
-gun_equip :: proc(g: ^Gun, d: Gun_Def, salt: u32) {g.def=d; assert(p.gun_equip(&g.state,d,salt)==.None)}
-gun_tick :: proc(g: ^Gun) {assert(p.gun_tick(&g.state,g.def)==.None); g.reload_cd=g.reload_left}
-gun_fire :: proc(g: ^Gun, dx,dy,ox,oy:f32) {v:=p.gun_pull(&g.state,g.def); assert(v.error==.None); g.pull=v.pull; g.reload_cd=g.reload_left}
+import play "godot:replay/play"
+Gun_Def :: play.Gun_Def
+Gun :: struct {using state: play.Gun_State, def: Gun_Def, reload_cd: u16, pull: play.Gun_Pull}
+gun_equip :: proc(g: ^Gun, d: Gun_Def, salt: u32) {g.def=d; assert(play.gun_equip(&g.state,d,salt)==.None)}
+gun_tick :: proc(g: ^Gun) {assert(play.gun_tick(&g.state,g.def)==.None); g.reload_cd=g.reload_left}
+gun_fire :: proc(g: ^Gun, dx,dy,ox,oy:f32) {v:=play.gun_pull(&g.state,g.def); assert(v.error==.None); g.pull=v.pull; g.reload_cd=g.reload_left}
 '''
 for name, source in [('old', original.replace('package main', 'package main\nimport "core:fmt"', 1)), ('new', new)]:
     directory = work / name

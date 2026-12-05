@@ -3,16 +3,16 @@ package replay_recovery_test
 import "core:testing"
 import r "godot:replay"
 import net "godot:replay/net"
-import rec "godot:replay/recovery"
-import tr "godot:replay/transport"
+import recovery "godot:replay/recovery"
+import transport "godot:replay/transport"
 import view "godot:replay/view"
 import game "godot:examples/replay_hello/shared/hello"
 
-Game_Link :: rec.Link(game.World, game.Control, game.Action, game.Event, 2)
+Game_Link :: recovery.Link(game.World, game.Control, game.Action, game.Event, 2)
 
 Link_Fixture :: struct {
-    memory:    tr.Memory,
-    endpoints: [3]tr.Memory_Endpoint,
+    memory:    transport.Memory,
+    endpoints: [3]transport.Memory_Endpoint,
     links:     [3]Game_Link,
     server:    net.Server(game.World, game.Control, game.Action, game.Event, 2),
     clients:   [2]net.Client(game.World, game.Control, game.Action, game.Event, 2),
@@ -33,7 +33,7 @@ link_arena :: proc() -> game.World {
 
 link_fixture_init :: proc(f: ^Link_Fixture) {
     assert(
-        tr.memory_init(
+        transport.memory_init(
             &f.memory,
             413,
             {3, 256, 8192, 65536},
@@ -42,10 +42,10 @@ link_fixture_init :: proc(f: ^Link_Fixture) {
     )
 
     for &endpoint, i in f.endpoints {
-        tr.memory_open(&f.memory, &endpoint, tr.Peer_Id(i + 1))
-        cfg := rec.DEFAULT_LINK_CONFIG
+        transport.memory_open(&f.memory, &endpoint, transport.Peer_Id(i + 1))
+        cfg := recovery.DEFAULT_LINK_CONFIG
         cfg.accept_checkpoints = i == 1
-        assert(rec.link_init(&f.links[i], tr.memory_transport(&endpoint), cfg))
+        assert(recovery.link_init(&f.links[i], transport.memory_transport(&endpoint), cfg))
     }
 
     assert(
@@ -53,7 +53,7 @@ link_fixture_init :: proc(f: ^Link_Fixture) {
             &f.server,
             r.Frame(game.World){state = link_arena()},
             game.model(),
-            rec.link_game_transport(&f.links[0]),
+            recovery.link_game_transport(&f.links[0]),
             host_seat = 0,
         ) ==
         .None,
@@ -67,7 +67,7 @@ link_fixture_init :: proc(f: ^Link_Fixture) {
             net.client_init(
                 &client,
                 game.model(),
-                rec.link_game_transport(&f.links[i + 1]),
+                recovery.link_game_transport(&f.links[i + 1]),
                 token,
                 spectator = i == 1,
             ) ==
@@ -84,24 +84,24 @@ link_fixture_destroy :: proc(f: ^Link_Fixture) {
     net.server_destroy(&f.server)
 
     for &link in f.links {
-        rec.link_destroy(&link)
+        recovery.link_destroy(&link)
     }
 
     for &endpoint in f.endpoints {
-        wire := tr.memory_transport(&endpoint)
-        tr.close(&wire)
+        wire := transport.memory_transport(&endpoint)
+        transport.close(&wire)
     }
 
-    tr.memory_destroy(&f.memory)
+    transport.memory_destroy(&f.memory)
 }
 
 link_fixture_step :: proc(f: ^Link_Fixture, moving: bool = false) {
     f.tick += 1
-    assert(tr.memory_advance(&f.memory, f.tick))
+    assert(transport.memory_advance(&f.memory, f.tick))
     now := f.tick * 1000 / 60
 
     for &link in f.links {
-        assert(rec.link_pump(&link, now))
+        assert(recovery.link_pump(&link, now))
     }
 
     net.server_pump(&f.server, now)
@@ -127,10 +127,10 @@ link_fixture_step :: proc(f: ^Link_Fixture, moving: bool = false) {
         net.client_outcomes(&client, outcomes[:])
     }
 
-    rec.link_server(&f.links[0], &f.server, now)
+    recovery.link_server(&f.links[0], &f.server, now)
 
     for &client, i in f.clients {
-        rec.link_client(&f.links[i + 1], &client, now)
+        recovery.link_client(&f.links[i + 1], &client, now)
     }
 }
 
@@ -148,13 +148,13 @@ gameplay_and_periodic_archives_share_a_connection_without_cross_protocol_rejecti
     testing.expect_value(t, net.client_seat(&f.clients[0]), r.Seat(1))
     connection, live := net.server_seat_connection(&f.server, 1)
     testing.expect(t, live)
-    testing.expect_value(t, rec.link_target(&f.links[0], &f.server, connection.peer, 15), net.Error.None)
+    testing.expect_value(t, recovery.link_target(&f.links[0], &f.server, connection.peer, 15), net.Error.None)
 
     for _ in 0 ..< 60 {
         link_fixture_step(&f, true)
     }
 
-    testing.expect_value(t, rec.link_target(&f.links[0], &f.server, 99), net.Error.Invalid_Input)
+    testing.expect_value(t, recovery.link_target(&f.links[0], &f.server, 99), net.Error.Invalid_Input)
     net.client_issue(&f.clients[0], game.Action{fire = true})
 
     for _ in 0 ..< 180 {
@@ -162,7 +162,7 @@ gameplay_and_periodic_archives_share_a_connection_without_cross_protocol_rejecti
     }
 
     testing.expect(t, f.links[0].outgoing.acknowledged.archive.sequence > 2)
-    testing.expect_value(t, f.links[0].outgoing.channel, tr.Channel.Reliable)
+    testing.expect_value(t, f.links[0].outgoing.channel, transport.Channel.Reliable)
     testing.expect(t, f.links[1].incoming.reliable_replies)
     testing.expect(t, f.links[1].incoming.stats.validated > 2)
     testing.expect(t, !f.links[2].incoming.ready)
@@ -185,7 +185,7 @@ gameplay_and_periodic_archives_share_a_connection_without_cross_protocol_rejecti
     }
 
     receipt := f.links[0].outgoing.acknowledged
-    cp, found := rec.receiver_checkpoint(&f.links[1].incoming, receipt.archive)
+    cp, found := recovery.receiver_checkpoint(&f.links[1].incoming, receipt.archive)
     testing.expect(t, found)
     testing.expect_value(t, cp.frame.state.shots, u32(1))
     testing.expect(
@@ -194,8 +194,8 @@ gameplay_and_periodic_archives_share_a_connection_without_cross_protocol_rejecti
         f.tick * 1000 / 60 * u64(f.links[0].cfg.transport.egress_per_second) / 1000 +
             u64(f.links[0].cfg.transport.burst_bytes),
     )
-    rec.link_untarget(&f.links[0])
-    testing.expect_value(t, rec.link_target(&f.links[0], &f.server, connection.peer, 15), net.Error.None)
+    recovery.link_untarget(&f.links[0])
+    testing.expect_value(t, recovery.link_target(&f.links[0], &f.server, connection.peer, 15), net.Error.None)
 
     for _ in 0 ..< 60 {
         link_fixture_step(&f)
@@ -211,72 +211,72 @@ gameplay_and_periodic_archives_share_a_connection_without_cross_protocol_rejecti
         link_fixture_step(&f)
     }
 
-    testing.expect_value(t, f.links[0].error, rec.Error.Transport)
+    testing.expect_value(t, f.links[0].error, recovery.Error.Transport)
     testing.expect_value(t, f.links[0].outgoing.acknowledged, receipt)
     testing.expect_value(t, f.clients[0].rejection, net.Reject.Removed)
 }
 
 @(test)
 independent_application_routes_keep_existing_lane_and_primary_traffic :: proc(t: ^testing.T) {
-    memory: tr.Memory
-    assert(tr.memory_init(&memory, 901, {2, 256, 8192, 65536}, {retry_ticks = 1}))
-    defer tr.memory_destroy(&memory)
-    endpoints: [2]tr.Memory_Endpoint
+    memory: transport.Memory
+    assert(transport.memory_init(&memory, 901, {2, 256, 8192, 65536}, {retry_ticks = 1}))
+    defer transport.memory_destroy(&memory)
+    endpoints: [2]transport.Memory_Endpoint
     links: [2]Game_Link
 
     defer for &link in links {
-        rec.link_destroy(&link)
+        recovery.link_destroy(&link)
     }
 
     defer for &endpoint in endpoints {
-        wire := tr.memory_transport(&endpoint)
-        tr.close(&wire)
+        wire := transport.memory_transport(&endpoint)
+        transport.close(&wire)
     }
 
-    cfg := rec.DEFAULT_LINK_CONFIG
-    cfg.application_handles = proc(_: rawptr, _: tr.Peer_Id, _: tr.Channel, bytes: []u8) -> bool {
+    cfg := recovery.DEFAULT_LINK_CONFIG
+    cfg.application_handles = proc(_: rawptr, _: transport.Peer_Id, _: transport.Channel, bytes: []u8) -> bool {
         return len(bytes) > 0 && bytes[0] == 42
     }
-    route := rec.Application_Route {
-        handles = proc(_: rawptr, _: tr.Peer_Id, _: tr.Channel, bytes: []u8) -> bool {
+    route := recovery.Application_Route {
+        handles = proc(_: rawptr, _: transport.Peer_Id, _: transport.Channel, bytes: []u8) -> bool {
             return len(bytes) > 0 && bytes[0] == 43
         },
     }
-    lane, ok := rec.link_add_application(&cfg, route)
+    lane, ok := recovery.link_add_application(&cfg, route)
     testing.expect(t, ok && lane == 3)
-    again, same := rec.link_add_application(&cfg, route)
+    again, same := recovery.link_add_application(&cfg, route)
     testing.expect(t, same && again == lane)
 
     for &endpoint, i in endpoints {
-        assert(tr.memory_open(&memory, &endpoint, tr.Peer_Id(i + 1)))
-        assert(rec.link_init(&links[i], tr.memory_transport(&endpoint), cfg))
-        rec.link_pump(&links[i], 0)
+        assert(transport.memory_open(&memory, &endpoint, transport.Peer_Id(i + 1)))
+        assert(recovery.link_init(&links[i], transport.memory_transport(&endpoint), cfg))
+        recovery.link_pump(&links[i], 0)
     }
 
-    game_wire := rec.link_game_transport(&links[0])
-    old_wire := rec.link_application_transport(&links[0])
-    extra_wire := rec.link_application_lane(&links[0], lane)
+    game_wire := recovery.link_game_transport(&links[0])
+    old_wire := recovery.link_application_transport(&links[0])
+    extra_wire := recovery.link_application_lane(&links[0], lane)
 
     for value, i in ([3]u8{41, 42, 43}) {
         packet := [1]u8{value}
         wire := i == 0 ? &game_wire : i == 1 ? &old_wire : &extra_wire
-        testing.expect_value(t, tr.send(wire, 2, .Reliable, packet[:]), tr.Send_Result.Sent)
+        testing.expect_value(t, transport.send(wire, 2, .Reliable, packet[:]), transport.Send_Result.Sent)
     }
 
-    tr.memory_advance(&memory, 1)
-    rec.link_pump(&links[1], 20)
-    outputs := [3]tr.Transport {
-        rec.link_game_transport(&links[1]),
-        rec.link_application_transport(&links[1]),
-        rec.link_application_lane(&links[1], lane),
+    transport.memory_advance(&memory, 1)
+    recovery.link_pump(&links[1], 20)
+    outputs := [3]transport.Transport {
+        recovery.link_game_transport(&links[1]),
+        recovery.link_application_transport(&links[1]),
+        recovery.link_application_lane(&links[1], lane),
     }
 
     for &wire, i in outputs {
         bytes: [16]u8
-        packet := tr.receive(&wire, bytes[:])
-        testing.expect_value(t, packet.state, tr.Receive_State.Received)
+        packet := transport.receive(&wire, bytes[:])
+        testing.expect_value(t, packet.state, transport.Receive_State.Received)
         testing.expect_value(t, bytes[0], u8(41 + i))
-        testing.expect_value(t, tr.receive(&wire, bytes[:]).state, tr.Receive_State.Empty)
+        testing.expect_value(t, transport.receive(&wire, bytes[:]).state, transport.Receive_State.Empty)
     }
 }
 
@@ -294,13 +294,13 @@ checkpoint_channel_falls_back_for_a_peer_without_capability_advertisement :: pro
 
     connection, live := net.server_seat_connection(&f.server, 1)
     testing.expect(t, live)
-    testing.expect_value(t, rec.link_target(&f.links[0], &f.server, connection.peer, 30), net.Error.None)
+    testing.expect_value(t, recovery.link_target(&f.links[0], &f.server, connection.peer, 30), net.Error.None)
 
     for _ in 0 ..< 120 {
         link_fixture_step(f)
     }
 
     testing.expect(t, f.links[0].outgoing.acknowledged.archive.sequence > 0)
-    testing.expect_value(t, f.links[0].outgoing.channel, tr.Channel.Unreliable)
+    testing.expect_value(t, f.links[0].outgoing.channel, transport.Channel.Unreliable)
     testing.expect(t, !f.links[1].incoming.reliable_replies)
 }

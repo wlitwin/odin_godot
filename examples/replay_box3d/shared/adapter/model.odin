@@ -3,11 +3,11 @@ package replay_box3d_model
 import b "godot:box3d"
 import bd "godot:box3d/diagnostics"
 import r "godot:replay"
-import ph "godot:replay/physics"
+import physics "godot:replay/physics"
 import net "godot:replay/net"
 import common "godot:examples/box3d_common"
 // This game's engine-free Replay instantiations. The Godot-facing ones are in scripts/.
-Codec :: ph.Network_Codec(common.Game, common.Control, common.Action, common.Event, 2)
+Codec :: physics.Network_Codec(common.Game, common.Control, common.Action, common.Event, 2)
 Model :: net.Model(common.Game, common.Control, common.Action, common.Event, 2)
 Net_Event :: net.Net_Event(common.Event)
 Accepted_Input :: net.Accepted_Input(common.Control, common.Action, 2)
@@ -15,19 +15,19 @@ Session_Game :: common.Game
 
 operations :: proc(execution: ^r.Execution) -> common.Operations {
     return {user = execution, impulse = proc(p: rawptr, key: b.Body_Key, value: b.Vec3) -> bool {
-            return ph.body_impulse((cast(^r.Execution)p)^, key, value) == .None
+            return physics.body_impulse((cast(^r.Execution)p)^, key, value) == .None
         }, spawn = proc(p: rawptr, asset: u32, definition: b.Body_Def) -> (b.Body_Key, b.Shape_Key, bool) {
-            body, shape, error := ph.spawn_with_shape((cast(^r.Execution)p)^, asset, definition)
+            body, shape, error := physics.spawn_with_shape((cast(^r.Execution)p)^, asset, definition)
             return body, shape, error == .None
         }, remove = proc(p: rawptr, key: b.Body_Key) -> bool {
-            return ph.body_destroy((cast(^r.Execution)p)^, key) == .None
+            return physics.body_destroy((cast(^r.Execution)p)^, key) == .None
         }, motor = proc(p: rawptr, key: b.Joint_Key, speed: f32) -> bool {
-            return ph.hinge_motor((cast(^r.Execution)p)^, key, true, speed, 2) == .None
+            return physics.hinge_motor((cast(^r.Execution)p)^, key, true, speed, 2) == .None
         }, awake = proc(p: rawptr, key: b.Body_Key, value: bool) -> bool {
-            return ph.body_awake((cast(^r.Execution)p)^, key, value) == .None
+            return physics.body_awake((cast(^r.Execution)p)^, key, value) == .None
         }, query = proc(p: rawptr, key: b.Body_Key) -> (u32, bool) {
             capability := (cast(^r.Execution)p)^
-            pose, error := ph.body_pose(capability, key)
+            pose, error := physics.body_pose(capability, key)
 
             if error != .None {
                 r.execution_fail(capability, error)
@@ -36,8 +36,8 @@ operations :: proc(execution: ^r.Execution) -> common.Operations {
 
             origin := pose.position
             origin.y += 0.5
-            hits: [35]ph.Ray_Hit
-            count, query_error := ph.ray(capability, origin, {0, -2, 0}, hits[:])
+            hits: [35]physics.Ray_Hit
+            count, query_error := physics.ray(capability, origin, {0, -2, 0}, hits[:])
 
             if query_error != .None {
                 r.execution_fail(capability, query_error)
@@ -57,13 +57,13 @@ step :: proc(game: ^common.Game, controls: [2]common.Control, joins, leaves: r.S
         return
     }
 
-    if ph.step(execution) != .None {
+    if physics.step(execution) != .None {
         r.abort(ctx)
         return
     }
 
-    observed: [70]ph.Sensor_Event
-    count, error := ph.sensor_events(execution, observed[:])
+    observed: [70]physics.Sensor_Event
+    count, error := physics.sensor_events(execution, observed[:])
 
     if error != .None {
         r.abort(ctx)
@@ -129,7 +129,7 @@ event_seat :: proc(event: common.Event) -> r.Seat {
     return event.seat == 0 ? r.NO_SEAT : r.Seat(event.seat - 1)
 }
 
-config :: proc(catalog: ^b.Recovery_Catalog, initial: u32) -> ph.Config {
+config :: proc(catalog: ^b.Recovery_Catalog, initial: u32) -> physics.Config {
     identity, status := b.recovery_catalog_identity(catalog)
     assert(status == .Ok)
     build: u64
@@ -138,14 +138,14 @@ config :: proc(catalog: ^b.Recovery_Catalog, initial: u32) -> ph.Config {
         build |= u64(value) << uint(index * 8)
     }
 
-    result := ph.config_default(common.ASSET_DECLARATION, build)
+    result := physics.config_default(common.ASSET_DECLARATION, build)
     result.initial_dynamic_bodies = initial
     result.asset_count = 5
 
     for asset, index in common.assets() {
         shape := b.shape_def_default()
         shape.enable_sensor_events = 1
-        kind: ph.Asset_Kind
+        kind: physics.Asset_Kind
 
         switch asset.kind {
         case .Box:

@@ -4,8 +4,8 @@ import "core:testing"
 import "core:fmt"
 import r "godot:replay"
 import net "godot:replay/net"
-import tr "godot:replay/transport"
-import sc "godot:replay/schema"
+import transport "godot:replay/transport"
+import schema "godot:replay/schema"
 import game "../../examples/replay_hello/shared/hello"
 
 Ack_Record :: struct {
@@ -24,7 +24,7 @@ first_hello_ack :: proc(f: ^Hello_Fixture) -> int {
             bytes := f.network.bytes[i *
             f.network.config.packet_bytes:i * f.network.config.packet_bytes +
             packet.count]
-            meta, _, report := sc.inspect(bytes)
+            meta, _, report := schema.inspect(bytes)
 
             if report.error == .None && meta.kind == 11 {
                 return i
@@ -149,18 +149,18 @@ reordered_and_invalid_acknowledgments_cannot_replace_a_newer_baseline :: proc(t:
     bytes := f.network.bytes[index *
     f.network.config.packet_bytes:index * f.network.config.packet_bytes +
     queued.count]
-    schema: sc.Schema
-    testing.expect_value(t, sc.init(&schema, Ack_Record).error, sc.Error.None)
-    defer sc.destroy(&schema)
-    testing.expect_value(t, schema.fingerprint, f.clients[0].codecs.snapshot_ack.fingerprint)
+    codec: schema.Schema
+    testing.expect_value(t, schema.init(&codec, Ack_Record).error, schema.Error.None)
+    defer schema.destroy(&codec)
+    testing.expect_value(t, codec.fingerprint, f.clients[0].codecs.snapshot_ack.fingerprint)
     old: Ack_Record
-    _, decoded := sc.unpack(
-        &schema,
+    _, decoded := schema.unpack(
+        &codec,
         &old,
         bytes,
         {kind = 11, epoch = f.server.cfg.epoch, content = f.server.cfg.content},
     )
-    testing.expect_value(t, decoded.error, sc.Error.None)
+    testing.expect_value(t, decoded.error, schema.Error.None)
 
     for _ in 0 ..< 80 {
         hello_fixture_step(&f)
@@ -200,22 +200,22 @@ reordered_and_invalid_acknowledgments_cannot_replace_a_newer_baseline :: proc(t:
         packet: [128]u8
         testing.expect_value(
             t,
-            sc.pack(&schema, ack, {kind = 11, epoch = f.server.cfg.epoch, content = f.server.cfg.content}, packet[:]).error,
-            sc.Error.None,
+            schema.pack(&codec, ack, {kind = 11, epoch = f.server.cfg.epoch, content = f.server.cfg.content}, packet[:]).error,
+            schema.Error.None,
         )
         testing.expect_value(
             t,
-            tr.send(
+            transport.send(
                 &f.clients[0].wire,
                 1,
                 .Unreliable,
-                packet[:sc.HEADER_BYTES + f.clients[0].codecs.snapshot_ack.wire_size],
+                packet[:schema.HEADER_BYTES + f.clients[0].codecs.snapshot_ack.wire_size],
             ),
-            tr.Send_Result.Sent,
+            transport.Send_Result.Sent,
         )
     }
 
-    tr.memory_advance(&f.network, f.clock)
+    transport.memory_advance(&f.network, f.clock)
     testing.expect_value(t, net.server_pump(&f.server, f.clock * 1000 / 60), net.Error.None)
     testing.expect(t, f.server.snapshot_tx[peer_index].baseline_id >= before)
 

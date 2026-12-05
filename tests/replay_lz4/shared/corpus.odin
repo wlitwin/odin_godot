@@ -1,10 +1,10 @@
 package lz4_corpus
-import d "godot:replay/delta"
+import delta "godot:replay/delta"
 import r "godot:replay"
-import sc "godot:replay/schema"
+import schema "godot:replay/schema"
 base, target, decoded, xor_bytes: [65543]u8
 encoded, reference, backup: [65816]u8
-work: d.Lz4_Workspace
+work: delta.Lz4_Workspace
 LENGTHS :: [16]int{0, 1, 4, 5, 11, 12, 13, 15, 16, 127, 128, 255, 256, 1024, 65534, 65535}
 
 fill :: proc(mode: int, rng: ^r.Rng) {
@@ -34,13 +34,13 @@ fill :: proc(mode: int, rng: ^r.Rng) {
 
 check_case :: proc(offset, length: int) -> (code: u32, hash: u64) {
     b, t := base[offset:offset + length], target[offset:offset + length]
-    n, ok := d.lz4_xor_encode(b, t, encoded[:], &work)
+    n, ok := delta.lz4_xor_encode(b, t, encoded[:], &work)
 
     if !ok {
         return 1, 0
     }
 
-    if !d.lz4_xor_apply(b, encoded[:n], decoded[:length]) {
+    if !delta.lz4_xor_apply(b, encoded[:n], decoded[:length]) {
         return 2, 0
     }
 
@@ -51,7 +51,7 @@ check_case :: proc(offset, length: int) -> (code: u32, hash: u64) {
     }
 
     copy(backup[:], encoded[:])
-    needed, small := d.lz4_xor_encode(b, t, encoded[:n - 1], &work)
+    needed, small := delta.lz4_xor_encode(b, t, encoded[:n - 1], &work)
 
     if small || needed != n {
         return 4, 0
@@ -63,7 +63,7 @@ check_case :: proc(offset, length: int) -> (code: u32, hash: u64) {
         }
     }
 
-    hash = sc.digest(encoded[:n])
+    hash = schema.digest(encoded[:n])
     count := min(n, 128)
 
     for attempt in 0 ..< count {
@@ -73,7 +73,7 @@ check_case :: proc(offset, length: int) -> (code: u32, hash: u64) {
             byte = 0xcc
         }
 
-        if d.lz4_xor_apply(b, encoded[:at], decoded[:length]) {
+        if delta.lz4_xor_apply(b, encoded[:at], decoded[:length]) {
             return 6, 0
         }
 
@@ -84,7 +84,7 @@ check_case :: proc(offset, length: int) -> (code: u32, hash: u64) {
         }
 
         encoded[at] ~= 0x81
-        accepted := d.lz4_xor_apply(b, encoded[:n], decoded[:length])
+        accepted := delta.lz4_xor_apply(b, encoded[:n], decoded[:length])
 
         if !accepted {
             for byte in decoded[:length] {
@@ -93,7 +93,7 @@ check_case :: proc(offset, length: int) -> (code: u32, hash: u64) {
                 }
             }
         } else {
-            hash = sc.digest(decoded[:length], hash)
+            hash = schema.digest(decoded[:length], hash)
         }
 
         encoded[at] ~= 0x81
@@ -122,21 +122,21 @@ verify :: proc() -> (code: u32, hash: u64) {
         }
     }
 
-    if _, ok := d.lz4_xor_encode(base[:65536], target[:65536], encoded[:], &work); ok {
+    if _, ok := delta.lz4_xor_encode(base[:65536], target[:65536], encoded[:], &work); ok {
         return 9, 0
     }
 
-    if d.lz4_xor_apply(base[:8], encoded[:8], base[:8]) {
+    if delta.lz4_xor_apply(base[:8], encoded[:8], base[:8]) {
         return 10, 0
     }
 
-    if _, ok := d.lz4_xor_encode(base[:8], target[:8], base[:8], &work); ok {
+    if _, ok := delta.lz4_xor_encode(base[:8], target[:8], base[:8], &work); ok {
         return 11, 0
     }
 
-    scratch := (cast([^]u8)&work)[:size_of(d.Lz4_Workspace)]
+    scratch := (cast([^]u8)&work)[:size_of(delta.Lz4_Workspace)]
 
-    if _, ok := d.lz4_xor_encode(scratch[:8], target[:8], encoded[:], &work); ok {
+    if _, ok := delta.lz4_xor_encode(scratch[:8], target[:8], encoded[:], &work); ok {
         return 12, 0
     }
 
@@ -159,7 +159,7 @@ verify_reference :: proc(compress: proc(src, dst: []u8) -> int, decompress: proc
                     xor_bytes[i] = b[i] ~ t[i]
                 }
 
-                n, ok := d.lz4_xor_encode(b, t, encoded[:], &work)
+                n, ok := delta.lz4_xor_encode(b, t, encoded[:], &work)
 
                 if !ok {
                     return 20
@@ -181,7 +181,7 @@ verify_reference :: proc(compress: proc(src, dst: []u8) -> int, decompress: proc
                     return 23
                 }
 
-                if !d.lz4_xor_apply(b, reference[:count], decoded[:length]) {
+                if !delta.lz4_xor_apply(b, reference[:count], decoded[:length]) {
                     return 24
                 }
 
@@ -195,7 +195,7 @@ verify_reference :: proc(compress: proc(src, dst: []u8) -> int, decompress: proc
                     at := j * (n - 1) / max(min(n, 16) - 1, 1)
                     encoded[at] ~= 0x81
 
-                    if d.lz4_xor_apply(b, encoded[:n], decoded[:length]) {
+                    if delta.lz4_xor_apply(b, encoded[:n], decoded[:length]) {
                         if decompress(encoded[:n], xor_bytes[:length]) != length {
                             return 26
                         }

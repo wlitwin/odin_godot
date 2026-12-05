@@ -8,17 +8,15 @@ import "core:strings"
 import gd "godot:godot"
 import "godot:launch"
 import r "godot:replay"
-import p "godot:replay/play"
+import play "godot:replay/play"
 import net "godot:replay/net"
-import v "godot:replay/view"
+import view "godot:replay/view"
 import rgd "godot:replay/godot"
 import game "../shared/pitch"
-import co "godot:replay/comms"
-import dg "godot:replay/telemetry"
-import lb "godot:replay/lobby"
+import comms "godot:replay/comms"
+import telemetry "godot:replay/telemetry"
+import lobby "godot:replay/lobby"
 import debuggd "godot:replay/godot/debug"
-import inputgd "godot:replay/godot/input"
-import scenegd "godot:replay/godot/scene"
 import shellgd "godot:replay/godot/shell"
 
 // This game's Godot-facing Replay instantiations.
@@ -48,10 +46,10 @@ ReplayClaimball :: struct {
     score_scene:                                                                 gd.Packed_Scene `gd:"export"`,
     settings:                                                                    rgd.Settings `gd:"prefix=session"`,
     ui:                                                                          Claimball_UI,
-    comms:                                                                       co.Comms,
-    diagnostics:                                                                 dg.Diagnostics,
+    comms:                                                                       comms.Comms,
+    diagnostics:                                                                 telemetry.Diagnostics,
     views_ready, keyboard_captured, name_submitted:                              bool,
-    display_name:                                                                lb.Name,
+    display_name:                                                                lobby.Name,
     name_sequence:                                                               u64,
     shell:                                                                       Shell,
     status:                                                                      gd.Label `gd:"onready=Status"`,
@@ -61,8 +59,8 @@ ReplayClaimball :: struct {
     room:                                                                        Room,
     recovery_probe:                                                              Pitch_Recovery,
     view_epoch:                                                                  u64,
-    players, ball:                                                               scenegd.Nodes2,
-    smoothing:                                                                   [game.SEATS + 1]v.Smoother2,
+    players, ball:                                                               rgd.Nodes2,
+    smoothing:                                                                   [game.SEATS + 1]view.Smoother2,
     ready, spiked, spike_visible, done:                                          bool,
     spike_node_start, own_spike_seen:                                            bool,
     bot:                                                                         string,
@@ -80,7 +78,7 @@ ReplayClaimball :: struct {
     view_round, paint_round:                                                     u32,
     restored_tick, restored_hash:                                                u64,
     restored_exact:                                                              bool,
-    claim:                                                                       v.Claim2,
+    claim:                                                                       view.Claim2,
     claim_max, watched_error_max:                                                f32,
     fast_far_samples, watched_samples:                                           u64,
     predicted_samples:                                                           u64,
@@ -95,10 +93,10 @@ ReplayClaimball :: struct {
 replay_claimball_ready :: proc(self: ^ReplayClaimball) {
     self.session = &self.standalone
     self.views_ready =
-        scenegd.nodes_load(&self.players, self.owner, "res://views/kicker.tscn", game.SEATS) &&
-        scenegd.nodes_load(&self.ball, self.owner, "res://views/ball.tscn", 1)
+        rgd.nodes_load(&self.players, self.owner, "res://views/kicker.tscn", game.SEATS) &&
+        rgd.nodes_load(&self.ball, self.owner, "res://views/ball.tscn", 1)
 
-    if !self.views_ready || !co.init(&self.comms) || !dg.init(&self.diagnostics) {
+    if !self.views_ready || !comms.init(&self.comms) || !telemetry.init(&self.diagnostics) {
         gd.print("REPLAY_CLAIMBALL_FAIL views/social")
         return
     }
@@ -141,7 +139,7 @@ connect_pitch :: proc(self: ^ReplayClaimball, run: shellgd.Launch) {
     }
 
     text := gd.line_edit_get_text(self.shell.ui.name)
-    name, valid := lb.name(gd.gd_string_to_odin(text))
+    name, valid := lobby.name(gd.gd_string_to_odin(text))
     gd.free_string(text)
 
     if !valid {
@@ -207,8 +205,8 @@ connect_pitch :: proc(self: ^ReplayClaimball, run: shellgd.Launch) {
     gd.print("REPLAY_CLAIMBALL_READY")
 }
 
-effect_policy :: proc(e: game.Net_Event) -> v.Policy {
-    return e.kind == .Gameplay && e.value.kind == .Goal ? v.Policy.Confirmed : v.Policy.Speculative
+effect_policy :: proc(e: game.Net_Event) -> view.Policy {
+    return e.kind == .Gameplay && e.value.kind == .Goal ? view.Policy.Confirmed : view.Policy.Speculative
 }
 
 sample :: proc(self: ^ReplayClaimball, w: game.World, seat: r.Seat) -> game.Control {
@@ -223,7 +221,7 @@ sample :: proc(self: ^ReplayClaimball, w: game.World, seat: r.Seat) -> game.Cont
     }
 
     if self.bot == "" {
-        c.move = inputgd.sample_move("move_left", "move_right", "move_up", "move_down")
+        c.move = rgd.sample_move("move_left", "move_right", "move_up", "move_down")
 
         if gd.is_action_pressed("kick") {
             c.buttons |= game.KICK
@@ -238,29 +236,29 @@ sample :: proc(self: ^ReplayClaimball, w: game.World, seat: r.Seat) -> game.Cont
     steer: [2]f32
 
     if self.bot == "spiker" && !self.spiked {
-        steer = p.unit2(rel)
+        steer = play.unit2(rel)
     } else if self.bot == "striker" {
-        to_goal := p.unit2([2]f32{me.team == 1 ? f32(640) : 0, 180} - b)
+        to_goal := play.unit2([2]f32{me.team == 1 ? f32(640) : 0, 180} - b)
         aligned := rel[0] * to_goal[0] + rel[1] * to_goal[1]
 
         if aligned > 4 {
-            steer = p.unit2(rel)
+            steer = play.unit2(rel)
 
-            if p.length_sq2(rel) < (game.KICK_REACH + 8) * (game.KICK_REACH + 8) {
+            if play.length_sq2(rel) < (game.KICK_REACH + 8) * (game.KICK_REACH + 8) {
                 c.buttons |= game.KICK
             }
         } else {
-            steer = p.unit2(b - to_goal * 31 - me.motion.position)
+            steer = play.unit2(b - to_goal * 31 - me.motion.position)
 
-            if p.length_sq2(rel) < 29 * 29 * 4 {
-                n := p.unit2(rel)
+            if play.length_sq2(rel) < 29 * 29 * 4 {
+                n := play.unit2(rel)
                 tangent := [2]f32{-n[1], n[0]}
 
                 if tangent[0] * steer[0] + tangent[1] * steer[1] < 0 {
                     tangent = -tangent
                 }
 
-                steer = p.unit2(tangent - n * 0.6)
+                steer = play.unit2(tangent - n * 0.6)
             }
         }
     }
@@ -305,7 +303,7 @@ replay_claimball_process :: proc(self: ^ReplayClaimball, dt: f64) {
         if self.bot == "spiker" &&
            !self.spiked &&
            f.state.ball.hold == 0 &&
-           p.length_sq2(f.state.ball.motion.position - f.state.players[seat].motion.position) < 30 * 30 {
+           play.length_sq2(f.state.ball.motion.position - f.state.players[seat].motion.position) < 30 * 30 {
             want = true
         }
 
@@ -316,7 +314,7 @@ replay_claimball_process :: proc(self: ^ReplayClaimball, dt: f64) {
                 self.spiked, self.spike_at_ms, self.spike_at_tick, self.spike_first_sequence = true, now, f.tick, seq
                 self.spike_from = f.state.ball.motion.position
 
-                if node, found := scenegd.nodes_get(&self.ball, 1); found {
+                if node, found := rgd.nodes_get(&self.ball, 1); found {
                     self.spike_from = gd.node2d_get_position(node)
                     self.spike_node_start = true
                 }
@@ -385,7 +383,7 @@ replay_claimball_process :: proc(self: ^ReplayClaimball, dt: f64) {
 
         for i in 0 ..< game.SEATS {
             a, b := note.before.state.players[i], note.after.state.players[i]
-            v.smooth_correct(
+            view.smooth_correct(
                 &self.smoothing[i],
                 a.motion.position,
                 b.motion.position,
@@ -394,13 +392,13 @@ replay_claimball_process :: proc(self: ^ReplayClaimball, dt: f64) {
         }
 
         a, b := note.before.state.ball, note.after.state.ball
-        v.smooth_correct(
+        view.smooth_correct(
             &self.smoothing[game.SEATS],
             a.motion.position,
             b.motion.position,
             discontinuity = a.reset != b.reset || note.before.state.round != note.after.state.round,
         )
-        error := f64(math.sqrt(p.length_sq2(a.motion.position - b.motion.position)))
+        error := f64(math.sqrt(play.length_sq2(a.motion.position - b.motion.position)))
 
         if error > 0.001 {
             self.correction_count += 1
@@ -409,7 +407,7 @@ replay_claimball_process :: proc(self: ^ReplayClaimball, dt: f64) {
         }
     }
 
-    changes: [320]v.Change(game.Net_Event)
+    changes: [320]view.Change(game.Net_Event)
     n := rgd.session_changes(self.session, changes[:])
 
     for change in changes[:n] {
@@ -506,8 +504,8 @@ replay_claimball_process :: proc(self: ^ReplayClaimball, dt: f64) {
         paint(self, f, dt)
 
         if self.spiked && self.spike_node_start && self.own_spike_seen && !self.spike_visible {
-            if node, found := scenegd.nodes_get(&self.ball, 1);
-               found && p.length_sq2(gd.node2d_get_position(node) - self.spike_from) > 12 * 12 {
+            if node, found := rgd.nodes_get(&self.ball, 1);
+               found && play.length_sq2(gd.node2d_get_position(node) - self.spike_from) > 12 * 12 {
                 self.spike_visible = true
                 gd.print(
                     fmt.tprintf(
@@ -700,18 +698,18 @@ paint :: proc(self: ^ReplayClaimball, frame: r.Frame(game.World), dt: f64) {
         }
     }
 
-    instances: [game.SEATS]scenegd.Instance2
+    instances: [game.SEATS]rgd.Instance2
     colors := [2]gd.Color{{0.35, 0.65, 1, 1}, {1, 0.62, 0.2, 1}}
     n := 0
 
     for player, i in drawn {
         if player.connected {
-            pose := v.Pose2 {
+            pose := view.Pose2 {
                 position = player.motion.position,
             }
 
             if self.session.authority || seat == r.Seat(i) {
-                pose = v.smooth_present(&self.smoothing[i], pose, dt)
+                pose = view.smooth_present(&self.smoothing[i], pose, dt)
             }
 
             instances[n] = {
@@ -724,14 +722,14 @@ paint :: proc(self: ^ReplayClaimball, frame: r.Frame(game.World), dt: f64) {
         }
     }
 
-    scenegd.nodes_present(&self.players, instances[:n])
+    rgd.nodes_present(&self.players, instances[:n])
 
     if self.ball_reset != w.ball.reset {
         self.ball_reset = w.ball.reset
         self.smoothing[game.SEATS] = {}
     }
 
-    predicted := v.smooth_present(&self.smoothing[game.SEATS], {position = w.ball.motion.position}, dt)
+    predicted := view.smooth_present(&self.smoothing[game.SEATS], {position = w.ball.motion.position}, dt)
     pose := predicted
 
     if !self.session.authority {
@@ -739,13 +737,13 @@ paint :: proc(self: ^ReplayClaimball, frame: r.Frame(game.World), dt: f64) {
         distance_sq := f32(0)
 
         if seat != r.NO_SEAT && observed.round == w.round {
-            distance_sq = p.length_sq2(w.ball.motion.position - w.players[seat].motion.position)
+            distance_sq = play.length_sq2(w.ball.motion.position - w.players[seat].motion.position)
             influencing = w.ball.hold == 0 && w.score.winner == 0 && distance_sq < 38 * 38
         }
 
-        speed_sq := p.length_sq2(w.ball.motion.velocity)
+        speed_sq := play.length_sq2(w.ball.motion.velocity)
         retain_reset := self.claim.weight > 0 && w.ball.reset != observed.ball.reset
-        v.claim_update(&self.claim, influencing, speed_sq, dt, retain_reset = retain_reset)
+        view.claim_update(&self.claim, influencing, speed_sq, dt, retain_reset = retain_reset)
 
         if self.session.client.spectator {
             self.claim = {}
@@ -762,10 +760,10 @@ paint :: proc(self: ^ReplayClaimball, frame: r.Frame(game.World), dt: f64) {
         }
 
         pose =
-            observed.round == w.round ? v.claim_pose(self.claim, {position = observed.ball.motion.position}, predicted) : predicted
+            observed.round == w.round ? view.claim_pose(self.claim, {position = observed.ball.motion.position}, predicted) : predicted
     }
 
-    ball := [1]scenegd.Instance2 {
+    ball := [1]rgd.Instance2 {
         {
             key = 1,
             pose = pose,
@@ -773,24 +771,24 @@ paint :: proc(self: ^ReplayClaimball, frame: r.Frame(game.World), dt: f64) {
             color = self.flash_left > 0 ? gd.Color{1, 0.75, 0.2, 1} : gd.Color{1, 1, 1, 1},
         },
     }
-    scenegd.nodes_present(&self.ball, ball[:])
+    rgd.nodes_present(&self.ball, ball[:])
 
     if !self.session.authority && self.claim.weight == 1 {
-        if node, found := scenegd.nodes_get(&self.ball, 1); found {
+        if node, found := rgd.nodes_get(&self.ball, 1); found {
             self.predicted_samples += 1
             self.predicted_error_max = max(
                 self.predicted_error_max,
-                math.sqrt(p.length_sq2(gd.node2d_get_position(node) - predicted.position)),
+                math.sqrt(play.length_sq2(gd.node2d_get_position(node) - predicted.position)),
             )
         }
     }
 
     if !self.session.authority && self.claim.weight == 0 && observed.round == w.round {
-        if node, found := scenegd.nodes_get(&self.ball, 1); found {
+        if node, found := rgd.nodes_get(&self.ball, 1); found {
             self.watched_samples += 1
             self.watched_error_max = max(
                 self.watched_error_max,
-                math.sqrt(p.length_sq2(gd.node2d_get_position(node) - observed.ball.motion.position)),
+                math.sqrt(play.length_sq2(gd.node2d_get_position(node) - observed.ball.motion.position)),
             )
         }
     }
@@ -806,9 +804,9 @@ replay_claimball_exit_tree :: proc(self: ^ReplayClaimball) {
     // The Room borrows the shell's party, so it closes first.
     close_session(self)
     shellgd.close(&self.shell)
-    co.destroy(&self.comms)
-    dg.destroy(&self.diagnostics)
-    scenegd.nodes_destroy(&self.players)
-    scenegd.nodes_destroy(&self.ball)
+    comms.destroy(&self.comms)
+    telemetry.destroy(&self.diagnostics)
+    rgd.nodes_destroy(&self.players)
+    rgd.nodes_destroy(&self.ball)
     delete(self.bot)
 }

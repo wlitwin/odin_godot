@@ -14,9 +14,9 @@ import ks "godot:kit/session"
 import k "godot:kit/sim"
 import kp "godot:kit/physics"
 import r "godot:replay"
-import rp "godot:replay/physics"
-import rn "godot:replay/net"
-import tr "godot:replay/transport"
+import physics "godot:replay/physics"
+import net "godot:replay/net"
+import transport "godot:replay/transport"
 import view "godot:replay/view"
 
 State :: struct {
@@ -221,7 +221,7 @@ kit_authored_six_shapes_and_sensor_canonical_welcome_and_reset :: proc(t: ^testi
 }
 
 replay_step :: proc(game: ^State, _: [2]u8, _, _: r.Seats, ctx: ^r.Step(u8)) {
-    if rp.step(ctx.execution) != .None {
+    if physics.step(ctx.execution) != .None {
         r.abort(ctx)
         return
     }
@@ -231,9 +231,9 @@ replay_step :: proc(game: ^State, _: [2]u8, _, _: r.Seats, ctx: ^r.Step(u8)) {
 
 replay_same :: proc(
     t: ^testing.T,
-    server: ^rn.Server(State, u8, u8, u8, 2),
-    client: ^rn.Client(State, u8, u8, u8, 2),
-    codec: ^rp.Network_Codec(State, u8, u8, u8, 2),
+    server: ^net.Server(State, u8, u8, u8, 2),
+    client: ^net.Client(State, u8, u8, u8, 2),
+    codec: ^physics.Network_Codec(State, u8, u8, u8, 2),
     tick: u64,
 ) -> bool {
     a, ae := r.capture_complete(&server.timeline, tick)
@@ -250,20 +250,20 @@ replay_same :: proc(
     }
 
     defer r.complete_checkpoint_destroy(&z)
-    av, ave := rn.complete_view(codec.value, &a, &server.physics.schemas.state, &server.physics.schemas.occurrence)
+    av, ave := net.complete_view(codec.value, &a, &server.physics.schemas.state, &server.physics.schemas.occurrence)
 
     if ave != .None {
         return false
     }
 
-    defer rn.complete_view_destroy(&av)
-    zv, zve := rn.complete_view(codec.value, &z, &client.physics.schemas.state, &client.physics.schemas.occurrence)
+    defer net.complete_view_destroy(&av)
+    zv, zve := net.complete_view(codec.value, &z, &client.physics.schemas.state, &client.physics.schemas.occurrence)
 
     if zve != .None {
         return false
     }
 
-    defer rn.complete_view_destroy(&zv)
+    defer net.complete_view_destroy(&zv)
     same := true
 
     for part in bd.Part {
@@ -293,7 +293,7 @@ replay_authored_six_shapes_and_sensor_canonical_welcome_and_confirmation :: proc
 // small authoring fixture or a larger scene, including multi-pump welcomes.
 replay_network_scene :: proc(t: ^testing.T, scene: ^ba.Baked_Scene, minimum_parts: int = 1) {
     tick_ms := u64((1000 + b.FIXED_HZ - 1) / b.FIXED_HZ)
-    cfg, ce := rp.authoring_config(scene)
+    cfg, ce := physics.authoring_config(scene)
     testing.expect_value(t, ce, r.Error.None)
 
     if ce != .None {
@@ -308,7 +308,7 @@ replay_network_scene :: proc(t: ^testing.T, scene: ^ba.Baked_Scene, minimum_part
     }
 
     defer ar.built_destroy(&built)
-    initial, ie := rp.authoring_checkpoint(&built, cfg, r.Frame(State){}, rn.Net_Event(u8))
+    initial, ie := physics.authoring_checkpoint(&built, cfg, r.Frame(State){}, net.Net_Event(u8))
     testing.expect_value(t, ie, r.Error.None)
 
     if ie != .None {
@@ -316,47 +316,47 @@ replay_network_scene :: proc(t: ^testing.T, scene: ^ba.Baked_Scene, minimum_part
     }
 
     defer r.complete_checkpoint_destroy(&initial)
-    codec := new(rp.Network_Codec(State, u8, u8, u8, 2))
+    codec := new(physics.Network_Codec(State, u8, u8, u8, 2))
     defer free(codec)
-    defer rp.network_codec_destroy(codec)
-    ne := rp.network_codec_init(
+    defer physics.network_codec_destroy(codec)
+    ne := physics.network_codec_init(
         codec,
         &built.catalog,
         cfg,
         bd.hash_bytes(transmute([]u8)string("box3d-authoring-frameworks.v1")),
     )
-    testing.expect_value(t, ne, rn.Error.None)
+    testing.expect_value(t, ne, net.Error.None)
 
     if ne != .None {
         return
     }
 
     ba.destroy(scene)
-    memory := new(tr.Memory)
+    memory := new(transport.Memory)
     defer free(memory)
 
-    if !tr.memory_init(memory, cfg = {2, 128, tr.MAX_PACKET_BYTES, 4096}) {
+    if !transport.memory_init(memory, cfg = {2, 128, transport.MAX_PACKET_BYTES, 4096}) {
         testing.expect(t, false)
         return
     }
 
-    defer tr.memory_destroy(memory)
-    endpoints: [2]tr.Memory_Endpoint
+    defer transport.memory_destroy(memory)
+    endpoints: [2]transport.Memory_Endpoint
 
     for &endpoint, index in endpoints {
-        if !tr.memory_open(memory, &endpoint, tr.Peer_Id(index + 1)) {
+        if !transport.memory_open(memory, &endpoint, transport.Peer_Id(index + 1)) {
             testing.expect(t, false)
             return
         }
     }
 
-    server := new(rn.Server(State, u8, u8, u8, 2))
-    client := new(rn.Client(State, u8, u8, u8, 2))
+    server := new(net.Server(State, u8, u8, u8, 2))
+    client := new(net.Client(State, u8, u8, u8, 2))
     defer free(server)
     defer free(client)
-    defer rn.server_destroy(server)
-    defer rn.client_destroy(client)
-    model := rn.Model(State, u8, u8, u8, 2) {
+    defer net.server_destroy(server)
+    defer net.client_destroy(client)
+    model := net.Model(State, u8, u8, u8, 2) {
         complete_state = true,
         complete_codec = codec.value,
         step = replay_step,
@@ -373,27 +373,34 @@ replay_network_scene :: proc(t: ^testing.T, scene: ^ba.Baked_Scene, minimum_part
             return value.tick < 100
         },
     }
-    network := rn.physics_config_default()
+    network := net.physics_config_default()
     network.snapshot_every = 1
     testing.expect_value(
         t,
-        rn.server_init_complete(server, &initial, model, tr.memory_transport(&endpoints[0]), network, host_seat = 0),
-        rn.Error.None,
+        net.server_init_complete(
+            server,
+            &initial,
+            model,
+            transport.memory_transport(&endpoints[0]),
+            network,
+            host_seat = 0,
+        ),
+        net.Error.None,
     )
-    testing.expect_value(t, rn.server_set_local_token(server, rn.Token{0 = 1}), rn.Error.None)
+    testing.expect_value(t, net.server_set_local_token(server, net.Token{0 = 1}), net.Error.None)
     testing.expect_value(
         t,
-        rn.client_init(client, model, tr.memory_transport(&endpoints[1]), rn.Token{0 = 2}, cfg = network),
-        rn.Error.None,
+        net.client_init(client, model, transport.memory_transport(&endpoints[1]), net.Token{0 = 2}, cfg = network),
+        net.Error.None,
     )
-    testing.expect_value(t, rn.client_pump(client, 0), rn.Error.None)
-    tr.memory_advance(memory, 0)
-    testing.expect_value(t, rn.server_pump(server, 0), rn.Error.None)
-    first_step_error := rn.server_step(server)
+    testing.expect_value(t, net.client_pump(client, 0), net.Error.None)
+    transport.memory_advance(memory, 0)
+    testing.expect_value(t, net.server_pump(server, 0), net.Error.None)
+    first_step_error := net.server_step(server)
     testing.expect(
         t,
         first_step_error == .None,
-        fmt.tprintf("net=%v frame=%v memory=%v", first_step_error, server.frame_error, rp.allocation_stats()),
+        fmt.tprintf("net=%v frame=%v memory=%v", first_step_error, server.frame_error, physics.allocation_stats()),
     )
 
     if first_step_error != .None {
@@ -403,7 +410,7 @@ replay_network_scene :: proc(t: ^testing.T, scene: ^ba.Baked_Scene, minimum_part
     largest := 0
 
     for tx in server.physics.tx {
-        largest = max(largest, (len(tx.data.bytes) + rn.COMPLETE_PART_BYTES - 1) / rn.COMPLETE_PART_BYTES)
+        largest = max(largest, (len(tx.data.bytes) + net.COMPLETE_PART_BYTES - 1) / net.COMPLETE_PART_BYTES)
     }
 
     testing.expect(t, largest >= minimum_parts)
@@ -412,10 +419,10 @@ replay_network_scene :: proc(t: ^testing.T, scene: ^ba.Baked_Scene, minimum_part
     for pump in 0 ..< 256 {
         now := u64(pump * int(tick_ms))
         welcome_now = now
-        tr.memory_advance(memory, now)
-        testing.expect_value(t, rn.client_pump(client, now), rn.Error.None)
-        tr.memory_advance(memory, now)
-        testing.expect_value(t, rn.server_pump(server, now), rn.Error.None)
+        transport.memory_advance(memory, now)
+        testing.expect_value(t, net.client_pump(client, now), net.Error.None)
+        transport.memory_advance(memory, now)
+        testing.expect_value(t, net.server_pump(server, now), net.Error.None)
 
         if client.phase == .Running {
             break
@@ -429,16 +436,16 @@ replay_network_scene :: proc(t: ^testing.T, scene: ^ba.Baked_Scene, minimum_part
     }
 
     for tick in u64(2) ..= 6 {
-        testing.expect_value(t, rn.server_local(server, u8(0)), rn.Error.None)
-        testing.expect_value(t, rn.server_step(server), rn.Error.None)
+        testing.expect_value(t, net.server_local(server, u8(0)), net.Error.None)
+        testing.expect_value(t, net.server_step(server), net.Error.None)
 
         for _ in 0 ..< 4 {
-            tr.memory_advance(memory, welcome_now + tick * tick_ms)
-            testing.expect_value(t, rn.client_pump(client, welcome_now + tick * tick_ms), rn.Error.None)
-            changes: [512]view.Change(rn.Net_Event(u8))
+            transport.memory_advance(memory, welcome_now + tick * tick_ms)
+            testing.expect_value(t, net.client_pump(client, welcome_now + tick * tick_ms), net.Error.None)
+            changes: [512]view.Change(net.Net_Event(u8))
             view.drain(&client.journal, changes[:])
-            tr.memory_advance(memory, welcome_now + tick * tick_ms)
-            _ = rn.server_pump(server, welcome_now + tick * tick_ms)
+            transport.memory_advance(memory, welcome_now + tick * tick_ms)
+            _ = net.server_pump(server, welcome_now + tick * tick_ms)
 
             if client.timeline.confirmed >= tick {
                 break

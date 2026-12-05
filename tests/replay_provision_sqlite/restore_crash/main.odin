@@ -4,19 +4,19 @@ import "base:runtime"
 import "core:fmt"
 import "core:os"
 import "core:time"
-import auth "godot:replay/authority"
-import sql "godot:replay/authority/sqlite"
-import p "godot:replay/provision"
-import db "godot:replay/provision/sqlite"
-import ck "godot:replay/provision/checkpoint"
+import authority "godot:replay/authority"
+import authority_sqlite "godot:replay/authority/sqlite"
+import provision "godot:replay/provision"
+import provision_sqlite "godot:replay/provision/sqlite"
+import checkpoint "godot:replay/provision/checkpoint"
 import net "godot:replay/net"
-import tr "godot:replay/transport"
+import transport "godot:replay/transport"
 import f "../publication_fixture"
 
 foreign import sqlite "system:sqlite3"
 
 foreign sqlite {
-    sqlite3_commit_hook :: proc "c" (_: sql.DB, _: proc "c" (_: rawptr) -> i32, _: rawptr) -> rawptr ---
+    sqlite3_commit_hook :: proc "c" (_: authority_sqlite.DB, _: proc "c" (_: rawptr) -> i32, _: rawptr) -> rawptr ---
 }
 
 stall :: proc "c" (_: rawptr) -> i32 {
@@ -30,15 +30,15 @@ stall :: proc "c" (_: rawptr) -> i32 {
 
 Fixture :: struct {
     now:       u64,
-    store:     db.Store,
-    room:      p.Room,
-    memory:    tr.Memory,
-    endpoints: [2]tr.Memory_Endpoint,
-    lease:     auth.Lease,
-    rpc:       auth.Rpc_Client,
-    client:    ck.Client,
-    server:    ck.Server,
-    backend:   db.Checkpoint_Backend(f.World, u8, u8, u8, 1),
+    store:     provision_sqlite.Store,
+    room:      provision.Room,
+    memory:    transport.Memory,
+    endpoints: [2]transport.Memory_Endpoint,
+    lease:     authority.Lease,
+    rpc:       authority.Rpc_Client,
+    client:    checkpoint.Client,
+    server:    checkpoint.Server,
+    backend:   provision_sqlite.Checkpoint_Backend(f.World, u8, u8, u8, 1),
 }
 
 clock :: proc(user: rawptr) -> (u64, bool) {
@@ -47,39 +47,39 @@ clock :: proc(user: rawptr) -> (u64, bool) {
 
 step :: proc(x: ^Fixture) {
     x.now += 10
-    tr.memory_advance(&x.memory, x.now / 10)
-    auth.rpc_client_pump(&x.rpc)
+    transport.memory_advance(&x.memory, x.now / 10)
+    authority.rpc_client_pump(&x.rpc)
 
     if x.client.ready {
-        ck.client_update(&x.client)
+        checkpoint.client_update(&x.client)
     }
 
-    ck.server_update(&x.server)
-    buffer: [tr.MAX_PACKET_BYTES]u8
+    checkpoint.server_update(&x.server)
+    buffer: [transport.MAX_PACKET_BYTES]u8
 
     for i in 0 ..< 2 {
-        wire := tr.memory_transport(&x.endpoints[i])
+        wire := transport.memory_transport(&x.endpoints[i])
 
         for _ in 0 ..< 32 {
-            packet := tr.receive(&wire, buffer[:])
+            packet := transport.receive(&wire, buffer[:])
 
             if packet.state != .Received {
                 break
             }
 
             if i == 0 {
-                if !ck.server_receive(&x.server, packet.from, buffer[:packet.count]) {
-                    auth.service_receive(&x.room.service, packet.from, buffer[:packet.count])
+                if !checkpoint.server_receive(&x.server, packet.from, buffer[:packet.count]) {
+                    authority.service_receive(&x.room.service, packet.from, buffer[:packet.count])
                 }
-            } else if !ck.client_receive(&x.client, packet.from, buffer[:packet.count]) {
-                auth.rpc_client_receive(&x.rpc, packet.from, buffer[:packet.count])
+            } else if !checkpoint.client_receive(&x.client, packet.from, buffer[:packet.count]) {
+                authority.rpc_client_receive(&x.rpc, packet.from, buffer[:packet.count])
             }
         }
     }
 }
 
-rpc :: proc(x: ^Fixture, command: auth.Command) -> auth.Reply {
-    assert(auth.rpc_begin(&x.rpc, command) == .None)
+rpc :: proc(x: ^Fixture, command: authority.Command) -> authority.Reply {
+    assert(authority.rpc_begin(&x.rpc, command) == .None)
 
     for _ in 0 ..< 100 {
         step(x)
@@ -117,7 +117,7 @@ main :: proc() {
         defer f.close(x)
         point, bytes := f.checkpoint(x, 1)
         defer delete(bytes)
-        _, error := db.checkpoint_publish(&x.store, x.room.bundle.record, 0, point, bytes, f.model())
+        _, error := provision_sqlite.checkpoint_publish(&x.store, x.room.bundle.record, 0, point, bytes, f.model())
         assert(error == .None)
         fmt.println("REPLAY_RESTORE_CREATED")
         return
@@ -125,18 +125,18 @@ main :: proc() {
 
     x := new(Fixture)
     defer free(x)
-    assert(db.open(&x.store, path) == .None)
-    defer db.close(&x.store)
-    b, found, error := db.load(&x.store, 44, 55)
+    assert(provision_sqlite.open(&x.store, path) == .None)
+    defer provision_sqlite.close(&x.store)
+    b, found, error := provision_sqlite.load(&x.store, 44, 55)
     assert(found && error == .None)
 
     if mode == "verify-uncommitted" || mode == "verify-committed" {
         epoch := mode == "verify-uncommitted" ? u64(1) : u64(2)
         assert(b.record.epoch == epoch && b.record.members[0].identity.incarnation == 2)
-        assert(b.record.requests[0].sequence == epoch + 1 && b.record.requests[0].nonce == (auth.Nonce{0 = 88}))
+        assert(b.record.requests[0].sequence == epoch + 1 && b.record.requests[0].nonce == (authority.Nonce{0 = 88}))
         assert(b.record.owner.incarnation == epoch)
-        saved, exists, loaded := db.checkpoint_load(&x.store, 44, 55, f.model())
-        defer db.stored_checkpoint_destroy(&saved)
+        saved, exists, loaded := provision_sqlite.checkpoint_load(&x.store, 44, 55, f.model())
+        defer provision_sqlite.stored_checkpoint_destroy(&saved)
         assert(
             exists && loaded == .None && saved.publication.revision == 1 && saved.publication.point.scope.epoch == 1,
         )
@@ -144,7 +144,7 @@ main :: proc() {
         if epoch == 2 {
             assert(b.record.recovered == saved.publication.point)
         } else {
-            assert(b.record.recovered == (auth.Point{}))
+            assert(b.record.recovered == (authority.Point{}))
         }
 
         cp: net.Checkpoint(f.World, u8, u8, 1)
@@ -154,8 +154,8 @@ main :: proc() {
             cp.frame.tick == 1 &&
             cp.frame.state.value == 8,
         )
-        assert(p.open(&x.room, b, db.commit, &x.store, {x, clock}) == .None)
-        defer p.close(&x.room)
+        assert(provision.open(&x.room, b, provision_sqlite.commit, &x.store, {x, clock}) == .None)
+        defer provision.close(&x.room)
         assert(!x.room.service.coordinator.active && x.room.service.coordinator.restarted)
         fmt.printf(
             "REPLAY_RESTORE_CRASH_OK mode=%s epoch=%d incarnation=2 request=%d publication=1 tick=1 value=8 active=false\n",
@@ -167,55 +167,69 @@ main :: proc() {
     }
 
     assert(mode == "uncommitted" || mode == "committed")
-    tr.memory_init(&x.memory, cfg = {2, 128, tr.MAX_PACKET_BYTES, 8192}, faults = {latency_ticks = 1, retry_ticks = 3})
-    defer tr.memory_destroy(&x.memory)
+    transport.memory_init(
+        &x.memory,
+        cfg = {2, 128, transport.MAX_PACKET_BYTES, 8192},
+        faults = {latency_ticks = 1, retry_ticks = 3},
+    )
+    defer transport.memory_destroy(&x.memory)
 
     for &e, i in x.endpoints {
-        tr.memory_open(&x.memory, &e, tr.Peer_Id(i + 1))
+        transport.memory_open(&x.memory, &e, transport.Peer_Id(i + 1))
     }
 
     defer for &e in x.endpoints {
-        wire := tr.memory_transport(&e)
-        tr.close(&wire)
+        wire := transport.memory_transport(&e)
+        transport.close(&wire)
     }
 
-    assert(p.open(&x.room, b, db.commit, &x.store, {x, clock}, tr.memory_transport(&x.endpoints[0])) == .None)
-    defer p.close(&x.room)
+    assert(
+        provision.open(
+            &x.room,
+            b,
+            provision_sqlite.commit,
+            &x.store,
+            {x, clock},
+            transport.memory_transport(&x.endpoints[0]),
+        ) ==
+        .None,
+    )
+    defer provision.close(&x.room)
     x.backend = {
         store = &x.store,
         model = f.model(),
     }
     assert(
-        ck.server_open(
+        checkpoint.server_open(
             &x.server,
             &x.room.service,
-            db.checkpoint_backend(&x.backend),
-            tr.memory_transport(&x.endpoints[0]),
+            provision_sqlite.checkpoint_backend(&x.backend),
+            transport.memory_transport(&x.endpoints[0]),
         ),
     )
-    defer ck.server_close(&x.server)
+    defer checkpoint.server_close(&x.server)
     x.now = x.room.service.coordinator.quarantine_until + 100
-    assert(auth.lease_init(&x.lease, b.record.owner, 44, 55, {x, clock}, false) == .None)
+    assert(authority.lease_init(&x.lease, b.record.owner, 44, 55, {x, clock}, false) == .None)
     assert(
-        auth.rpc_client_init(
+        authority.rpc_client_init(
             &x.rpc,
             &x.lease,
             b.enrollments[0].key,
-            auth.Nonce{0 = 88},
-            tr.memory_transport(&x.endpoints[1]),
+            authority.Nonce{0 = 88},
+            transport.memory_transport(&x.endpoints[1]),
         ),
     )
-    defer auth.rpc_client_destroy(&x.rpc)
+    defer authority.rpc_client_destroy(&x.rpc)
     x.rpc.wire.receive, x.rpc.wire.poll = nil, nil
     reply := rpc(x, {verb = .Challenge})
     rpc(x, {verb = .Rebind, incarnation = reply.registration_identity.incarnation, challenge = reply.challenge})
-    assert(ck.client_open(&x.client, x.rpc.key, {x, clock}, tr.memory_transport(&x.endpoints[1])))
-    defer ck.client_close(&x.client)
-    saved, exists, loaded := db.checkpoint_load(&x.store, 44, 55, f.model())
-    defer db.stored_checkpoint_destroy(&saved)
+    assert(checkpoint.client_open(&x.client, x.rpc.key, {x, clock}, transport.memory_transport(&x.endpoints[1])))
+    defer checkpoint.client_close(&x.client)
+    saved, exists, loaded := provision_sqlite.checkpoint_load(&x.store, 44, 55, f.model())
+    defer provision_sqlite.stored_checkpoint_destroy(&saved)
     assert(exists && loaded == .None)
-    q := ck.Request {
-        version    = ck.VERSION,
+    q := checkpoint.Request {
+        version    = checkpoint.VERSION,
         verb       = .Download,
         room       = 44,
         content    = 55,
@@ -226,17 +240,17 @@ main :: proc() {
         revision   = 1,
         contract   = saved.publication.contract,
     }
-    assert(ck.client_begin(&x.client, q) == .None)
+    assert(checkpoint.client_begin(&x.client, q) == .None)
     finish(x)
-    prepared: auth.Prepared
-    defer auth.prepared_destroy(&prepared)
-    assert(ck.client_prepare(&x.client, &prepared, f.model()) == .None)
+    prepared: authority.Prepared
+    defer authority.prepared_destroy(&prepared)
+    assert(checkpoint.client_prepare(&x.client, &prepared, f.model()) == .None)
 
     if mode == "uncommitted" {
         sqlite3_commit_hook(x.store.connection.db, stall, nil)
     }
 
-    assert(ck.client_restore(&x.client, &x.lease, saved.publication, &prepared) == .None)
+    assert(checkpoint.client_restore(&x.client, &x.lease, saved.publication, &prepared) == .None)
     finish(x)
     assert(x.lease.view.epoch == 2 && x.room.bundle.record.requests[0].sequence == 3)
     fmt.println("REPLAY_RESTORE_COMMITTED")

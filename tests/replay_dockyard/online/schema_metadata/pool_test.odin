@@ -4,9 +4,9 @@ import "base:runtime"
 import "core:fmt"
 import "core:mem"
 import "core:testing"
-import sc "godot:replay/schema"
-import auth "godot:replay/authority"
-import p "godot:replay/provision"
+import schema "godot:replay/schema"
+import authority "godot:replay/authority"
+import provision "godot:replay/provision"
 
 Limited :: struct {
     track:         ^mem.Tracking_Allocator,
@@ -51,19 +51,25 @@ coexisting_real_room_storage_schemas_fit_4096_allocation_slots :: proc(t: ^testi
         data      = &limited,
         procedure = limited_allocate,
     }
-    schemas: [5]sc.Schema
-    types := [5]typeid{auth.Record, p.Bundle, p.Enrollment_Record, auth.Request, auth.Reply}
+    schemas: [5]schema.Schema
+    types := [5]typeid {
+        authority.Record,
+        provision.Bundle,
+        provision.Enrollment_Record,
+        authority.Request,
+        authority.Reply,
+    }
 
     defer {
-        for &schema in schemas {
-            sc.destroy(&schema)
+        for &codec in schemas {
+            schema.destroy(&codec)
         }
 
         testing.expect_value(t, len(tracker.allocation_map), 0)
     }
 
     for T, i in types {
-        report := sc.init(&schemas[i], T, allocator = allocator)
+        report := schema.init(&schemas[i], T, allocator = allocator)
         testing.expect(
             t,
             report.error == .None,
@@ -74,12 +80,12 @@ coexisting_real_room_storage_schemas_fit_4096_allocation_slots :: proc(t: ^testi
             return
         }
 
-        baseline: sc.Schema
-        testing.expect_value(t, sc.init(&baseline, T).error, sc.Error.None)
+        baseline: schema.Schema
+        testing.expect_value(t, schema.init(&baseline, T).error, schema.Error.None)
         testing.expect_value(t, string(schemas[i].canonical[:]), string(baseline.canonical[:]))
         testing.expect_value(t, schemas[i].fingerprint, baseline.fingerprint)
         testing.expect_value(t, schemas[i].wire_size, baseline.wire_size)
-        sc.destroy(&baseline)
+        schema.destroy(&baseline)
     }
 
     testing.expect_value(t, limited.denied, 0)

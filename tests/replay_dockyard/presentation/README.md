@@ -102,7 +102,7 @@ native probe timed the new smoothing work outside `Room.frame`. Its p95 was
 The earlier **1.09 ms** was p95 for the entire ordinary one-tick client
 `Room.frame` in Chrome. To break it down we timed the network pump, timeline
 advance, world open, game callback and checkpoint capture. An extra pair of
-clocks bracketed `ph.step`, which includes the four-substep solver, reading
+clocks bracketed `physics.step`, which includes the four-substep solver, reading
 sensors and command bookkeeping. The isolated diagnostic collected ordinary
 one-tick advances with exactly one open, model and capture after tick 50.
 The phases nest, and percentiles do not add up to the whole frame.
@@ -175,7 +175,7 @@ time was 2.80 ms in Chrome (477 corrections) and 4.91 ms in native Godot
 The probe ran in isolated copies of the game at `df5f5f7f`. It read Replay's
 `Physics_Repair` duration immediately after `revise_inputs_checked` returned,
 while that transaction's world-open, model and capture counters were still
-available. It also bracketed every `ph.step`, matching tick IDs to the repaired
+available. It also bracketed every `physics.step`, matching tick IDs to the repaired
 suffix. This includes all four solver substeps, the sensor read and command
 bookkeeping. Each sampled revision had one open and one model and capture
 sample per replayed tick. Sample counts and depths covered every correction

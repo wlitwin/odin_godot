@@ -8,10 +8,9 @@ import "core:fmt"
 import gd "godot:godot"
 import r "godot:replay"
 import game "../shared/game"
-import p "godot:replay/play"
+import play "godot:replay/play"
 import content "../shared/content"
 import arena "../shared/arena"
-import scenegd "godot:replay/godot/scene"
 
 combat_rigs_make :: proc(self: ^ReplayScrapyard) {
     for &line in self.shot_rigs {
@@ -35,7 +34,7 @@ combat_rigs_make :: proc(self: ^ReplayScrapyard) {
             gd.packed_vector2_array_append(&points, point)
         }
 
-        scenegd.mesh2_polygon(shell, points)
+        rgd.mesh2_polygon(shell, points)
         gd.free_packed_vector2_array(points)
         gd.canvas_item_set_self_modulate(shell, {0.62, 0.64, 0.46, 1})
         gd.canvas_item_set_z_index(shell, 12)
@@ -321,7 +320,7 @@ bot_path :: proc(layout: ^arena.Layout, from, target: [2]f32) -> [2]f32 {
     return unit([2]f32{f32(goal % COLS) * 32 + 16, f32(goal / COLS) * 32 + 16} - from)
 }
 
-status_tint :: proc(w: game.World, effects: []p.Effect) -> gd.Color {
+status_tint :: proc(w: game.World, effects: []play.Effect) -> gd.Color {
     color := gd.Color{1, 1, 1, 1}
 
     for effect in effects {

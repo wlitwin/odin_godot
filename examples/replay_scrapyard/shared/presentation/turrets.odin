@@ -1,7 +1,7 @@
 package scrap_presentation
 
 import r "godot:replay"
-import v "godot:replay/view"
+import view "godot:replay/view"
 import game "../game"
 
 Turret_View :: struct {
@@ -12,7 +12,7 @@ Turret_View :: struct {
 }
 
 Turret_Batch :: struct {
-    items: [game.MAX_TURRETS]v.View_Item(game.Turret, Turret_View),
+    items: [game.MAX_TURRETS]view.View_Item(game.Turret, Turret_View),
     count: int,
 }
 

@@ -8,22 +8,22 @@ import gd "godot:godot"
 import b "godot:box3d"
 import bg "godot:box3d/godot"
 import meter "godot:box3d/godot/meter"
-import ph "godot:replay/physics"
+import physics "godot:replay/physics"
 import r "godot:replay"
 import net "godot:replay/net"
-import rg "godot:replay/godot"
-import rec "godot:replay/recovery"
+import rgd "godot:replay/godot"
+import recovery "godot:replay/recovery"
 import view "godot:replay/view"
 import rt "godot:runtime"
-import sc "godot:replay/schema"
-import tr "godot:replay/transport"
-import auth "godot:replay/authority"
+import schema "godot:replay/schema"
+import transport "godot:replay/transport"
+import authority "godot:replay/authority"
 import common "godot:examples/box3d_common"
 import adapter "godot:examples/replay_box3d/shared/adapter"
 
 Actor :: struct {
     scope:                                                    ^meter.Context,
-    session:                                                  rg.Session(
+    session:                                                  rgd.Session(
         common.Game,
         common.Control,
         common.Action,
@@ -32,8 +32,8 @@ Actor :: struct {
     ),
     codec:                                                    adapter.Codec,
     catalog:                                                  b.Recovery_Catalog,
-    allocator_owner, codec_owner, session_owner, lease_owner: ph.Owner_Context,
-    lease:                                                    auth.Lease,
+    allocator_owner, codec_owner, session_owner, lease_owner: physics.Owner_Context,
+    lease:                                                    authority.Lease,
 }
 
 Sampling_Case :: enum {
@@ -49,7 +49,7 @@ Sampling_Case :: enum {
 
 SamplingProbe :: struct {
     owner:                                                             gd.Node,
-    legacy:                                                            ^rg.Session(u32, u8, u8, u8, 1),
+    legacy:                                                            ^rgd.Session(u32, u8, u8, u8, 1),
     held_wire:                                                         r.Owned_Context,
     retired_now:                                                       u64,
     mode:                                                              Sampling_Case,
@@ -83,7 +83,7 @@ actor_open :: proc(host: bool, observer: bool = false, delayed: bool = false) ->
     }
 
     error: r.Error
-    a.allocator_owner, error = ph.owner_context_create(
+    a.allocator_owner, error = physics.owner_context_create(
         meter.data_lease(scope),
         allocator_data = allocator.data,
         require_live_instance = false,
@@ -99,7 +99,11 @@ actor_open :: proc(host: bool, observer: bool = false, delayed: bool = false) ->
         return nil, false
     }
 
-    a.codec_owner, error = ph.owner_context_create(codec_lease, user_data = &a.codec, require_live_instance = false)
+    a.codec_owner, error = physics.owner_context_create(
+        codec_lease,
+        user_data = &a.codec,
+        require_live_instance = false,
+    )
 
     if error != .None {
         return nil, false
@@ -111,7 +115,7 @@ actor_open :: proc(host: bool, observer: bool = false, delayed: bool = false) ->
         return nil, false
     }
 
-    a.session_owner, error = ph.owner_context_create(
+    a.session_owner, error = physics.owner_context_create(
         session_lease,
         user_data = &a.session,
         require_live_instance = false,
@@ -133,7 +137,7 @@ actor_open :: proc(host: bool, observer: bool = false, delayed: bool = false) ->
 
     provider := adapter.config(&a.catalog, 4)
 
-    if ph.network_codec_init(
+    if physics.network_codec_init(
            &a.codec,
            &a.catalog,
            provider,
@@ -146,8 +150,8 @@ actor_open :: proc(host: bool, observer: bool = false, delayed: bool = false) ->
         return nil, false
     }
 
-    options := rg.SESSION_OPTIONS
-    options.role = host ? rg.Session_Role.Host : rg.Session_Role.Client
+    options := rgd.SESSION_OPTIONS
+    options.role = host ? rgd.Session_Role.Host : rgd.Session_Role.Client
 
     if observer {
         options.role = .Observer
@@ -166,7 +170,7 @@ actor_open :: proc(host: bool, observer: bool = false, delayed: bool = false) ->
     }
 
     options.token[0] = host ? 101 : 202
-    ownership := rg.Session_Ownership {
+    ownership := rgd.Session_Ownership {
         allocator        = {a.allocator_owner.owner, allocator.data},
         container        = {a.session_owner.owner, &a.session},
         allocation_base  = a,
@@ -182,7 +186,7 @@ actor_open :: proc(host: bool, observer: bool = false, delayed: bool = false) ->
             return nil, false
         }
 
-        cp, ce := ph.checkpoint_make(
+        cp, ce := physics.checkpoint_make(
             r.Frame(common.Game){state = game},
             net.Net_Event(common.Event),
             world,
@@ -196,10 +200,10 @@ actor_open :: proc(host: bool, observer: bool = false, delayed: bool = false) ->
             return nil, false
         }
 
-        result = rg.session_open_complete(&a.session, &cp, model, options, allocator, ownership)
+        result = rgd.session_open_complete(&a.session, &cp, model, options, allocator, ownership)
         r.complete_checkpoint_destroy(&cp)
     } else {
-        result = rg.session_open(&a.session, r.Frame(common.Game){}, model, options, allocator, ownership)
+        result = rgd.session_open(&a.session, r.Frame(common.Game){}, model, options, allocator, ownership)
     }
 
     if result != .None {
@@ -218,21 +222,21 @@ actor_close :: proc(pointer: ^^Actor) -> bool {
 
     a := pointer^
 
-    if rg.session_close(&a.session) != .None {
+    if rgd.session_close(&a.session) != .None {
         return false
     }
 
     if a.codec.ready || a.codec.catalog._handle != nil {
-        if ph.network_codec_destroy(&a.codec) != .None {
+        if physics.network_codec_destroy(&a.codec) != .None {
             return false
         }
     }
 
     b.recovery_catalog_destroy(&a.catalog)
-    ph.owner_context_destroy(&a.lease_owner)
-    ph.owner_context_destroy(&a.session_owner)
-    ph.owner_context_destroy(&a.codec_owner)
-    ph.owner_context_destroy(&a.allocator_owner)
+    physics.owner_context_destroy(&a.lease_owner)
+    physics.owner_context_destroy(&a.session_owner)
+    physics.owner_context_destroy(&a.codec_owner)
+    physics.owner_context_destroy(&a.allocator_owner)
     scope, allocator := a.scope, meter.allocator(a.scope)
     mem.free(a, allocator)
     pointer^ = nil
@@ -240,9 +244,9 @@ actor_close :: proc(pointer: ^^Actor) -> bool {
 }
 
 frame :: proc(a: ^Actor, dt: f64, control: common.Control) -> bool {
-    error := rg.session_frame(&a.session, dt, control)
+    error := rgd.session_frame(&a.session, dt, control)
     events: [320]view.Change(net.Net_Event(common.Event))
-    rg.session_changes(&a.session, events[:])
+    rgd.session_changes(&a.session, events[:])
 
     if error != .None {
         gd.print(fmt.tprintf("SAMPLING_FRAME failed=%v", error))
@@ -359,7 +363,7 @@ sampling_probe_process :: proc(self: ^SamplingProbe, dt: f64) {
     // Queue genuine ENet packets via the public Link pump without applying a
     // Client snapshot early. Client Session.frame remains the only consumer.
     if !frame(self.host, 0, {}) ||
-       !rec.link_pump(rg.session_link(&self.client.session), u64(gd.time_get_ticks_msec(gd.singleton_time()))) {
+       !recovery.link_pump(rgd.session_link(&self.client.session), u64(gd.time_get_ticks_msec(gd.singleton_time()))) {
         finish(self, false)
         return
     }

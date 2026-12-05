@@ -5,7 +5,7 @@ package scrap_views
 import "core:math"
 import gd "godot:godot"
 import r "godot:replay"
-import v "godot:replay/view"
+import view "godot:replay/view"
 import flow "../../shared/flow"
 import display "../../shared/presentation"
 
@@ -25,7 +25,7 @@ scrap_weapon_view_ready :: proc(self: ^ScrapWeaponView) {
     gd.canvas_item_set_visible(self.flash, false)
 }
 
-weapon_view_cue :: proc(self: ^ScrapWeaponView, kind: v.Change_Kind, id: r.Event_Id, generation: u32) {
+weapon_view_cue :: proc(self: ^ScrapWeaponView, kind: view.Change_Kind, id: r.Event_Id, generation: u32) {
     if self == nil {
         return
     }

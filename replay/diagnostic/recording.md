@@ -7,14 +7,14 @@ not run the simulation or mutate its history. Replaying uses an isolated timelin
 and returns the first state/event mismatch with an owned `Audit_Capture`.
 
 ```odin
-import d "godot:replay/diagnostic"
+import diagnostic "godot:replay/diagnostic"
 
-identity := d.Recording_Context{content = GAME_CONTENT, build = MODEL_REVISION, tick_hz = 60}
-recording: d.Recording(World, Input, Event)
-defer d.recording_destroy(&recording)
-result := d.recording_capture(&recording, &timeline, identity)
+identity := diagnostic.Recording_Context{content = GAME_CONTENT, build = MODEL_REVISION, tick_hz = 60}
+recording: diagnostic.Recording(World, Input, Event)
+defer diagnostic.recording_destroy(&recording)
+result := diagnostic.recording_capture(&recording, &timeline, identity)
 if result.error == .None {
-    bytes, error := d.recording_encode(&recording)
+    bytes, error := diagnostic.recording_encode(&recording)
     defer delete(bytes)
     // Persist bytes only when error == .None.
 }
@@ -35,18 +35,18 @@ Do not mutate its source concurrently. Busy/reentrant timelines are rejected.
 ## Decode and verify
 
 ```odin
-loaded: d.Recording(World, Input, Event)
-defer d.recording_destroy(&loaded)
-error := d.recording_decode(&loaded, bytes, identity)
+loaded: diagnostic.Recording(World, Input, Event)
+defer diagnostic.recording_destroy(&loaded)
+error := diagnostic.recording_decode(&loaded, bytes, identity)
 if error == .None {
-    model := d.Recording_Model(World, Input, Event){
+    model := diagnostic.Recording_Model(World, Input, Event){
         step = game_step, state_valid = state_valid, input_valid = input_valid,
         user = immutable_assets,
     }
     capture: r.Audit_Capture(World, Input, Event)
     defer r.audit_capture_destroy(&capture)
-    result := d.recording_verify(&loaded, identity, model, &capture)
-    text := d.audit_text(result.replay, &capture)
+    result := diagnostic.recording_verify(&loaded, identity, model, &capture)
+    text := diagnostic.audit_text(result.replay, &capture)
     defer delete(text)
 }
 ```

@@ -5,21 +5,21 @@ import "core:reflect"
 import "core:fmt"
 import r "godot:replay"
 import net "godot:replay/net"
-import tr "godot:replay/transport"
-import sc "godot:replay/schema"
-import v "godot:replay/view"
+import transport "godot:replay/transport"
+import schema "godot:replay/schema"
+import view "godot:replay/view"
 import game "godot/shared/arena"
 
 Server :: net.Server(game.World, game.Control, game.Action, game.Event, game.SEATS)
 Client :: net.Client(game.World, game.Control, game.Action, game.Event, game.SEATS)
 
 Fixture :: struct {
-    memory:   tr.Memory,
-    ep:       [4]tr.Memory_Endpoint,
+    memory:   transport.Memory,
+    ep:       [4]transport.Memory_Endpoint,
     server:   Server,
     clients:  [3]Client,
     tick:     u64,
-    wire:     tr.Transport,
+    wire:     transport.Transport,
     bytes:    [3]u64,
     leaks:    u64,
     filtered: bool,
@@ -28,7 +28,7 @@ Fixture :: struct {
 start :: proc(f: ^Fixture, filtered: bool = true, invalid: bool = false) {
     f.filtered = filtered
     assert(
-        tr.memory_init(
+        transport.memory_init(
             &f.memory,
             42,
             {4, 1024, 8192, 65536},
@@ -37,10 +37,10 @@ start :: proc(f: ^Fixture, filtered: bool = true, invalid: bool = false) {
     )
 
     for &ep, i in f.ep {
-        assert(tr.memory_open(&f.memory, &ep, tr.Peer_Id(i + 1)))
+        assert(transport.memory_open(&f.memory, &ep, transport.Peer_Id(i + 1)))
     }
 
-    f.wire = tr.memory_transport(&f.ep[0])
+    f.wire = transport.memory_transport(&f.ep[0])
     wire := f.wire
     wire.user = f
     wire.send = tap_send
@@ -82,7 +82,7 @@ start :: proc(f: ^Fixture, filtered: bool = true, invalid: bool = false) {
             net.client_init(
                 &client,
                 cm,
-                tr.memory_transport(&f.ep[i + 1]),
+                transport.memory_transport(&f.ep[i + 1]),
                 net.Token{0 = u8(i + 1)},
                 spectator = !filtered || i == 2,
                 cfg = cfg,
@@ -100,16 +100,16 @@ finish :: proc(f: ^Fixture) {
     net.server_destroy(&f.server)
 
     for &ep in f.ep {
-        wire := tr.memory_transport(&ep)
-        tr.close(&wire)
+        wire := transport.memory_transport(&ep)
+        transport.close(&wire)
     }
 
-    tr.memory_destroy(&f.memory)
+    transport.memory_destroy(&f.memory)
 }
 
 step :: proc(f: ^Fixture, moving: i8 = 0) {
     f.tick += 1
-    tr.memory_advance(&f.memory, f.tick)
+    transport.memory_advance(&f.memory, f.tick)
     now := f.tick * 1000 / 60
     assert(net.server_pump(&f.server, now) == .None)
 
@@ -125,18 +125,23 @@ step :: proc(f: ^Fixture, moving: i8 = 0) {
             assert(err == .None || err == .Capacity)
         }
 
-        changes: [512]v.Change(net.Net_Event(game.Event))
+        changes: [512]view.Change(net.Net_Event(game.Event))
 
-        for v.drain(&client.journal, changes[:]) > 0 {}
+        for view.drain(&client.journal, changes[:]) > 0 {}
 
         outcomes: [16]net.Action_Outcome
         net.client_outcomes(&client, outcomes[:])
     }
 }
 
-tap_send :: proc(raw: rawptr, to: tr.Peer_Id, channel: tr.Channel, bytes: []u8) -> tr.Send_Result {
+tap_send :: proc(
+    raw: rawptr,
+    to: transport.Peer_Id,
+    channel: transport.Channel,
+    bytes: []u8,
+) -> transport.Send_Result {
     f := cast(^Fixture)raw
-    result := tr.send(&f.wire, to, channel, bytes)
+    result := transport.send(&f.wire, to, channel, bytes)
 
     if result != .Sent {
         return result
@@ -144,12 +149,12 @@ tap_send :: proc(raw: rawptr, to: tr.Peer_Id, channel: tr.Channel, bytes: []u8) 
 
     if to >= 2 && to <= 4 {
         f.bytes[int(to) - 2] += u64(len(bytes))
-        meta, _, report := sc.inspect(bytes)
+        meta, _, report := schema.inspect(bytes)
 
         // Inspect each compact entry against its own historical recipient view;
         // the outer tick alone is insufficient when membership changed recently.
         if f.filtered && report.error == .None && meta.kind == 27 {
-            body := bytes[sc.HEADER_BYTES:]
+            body := bytes[schema.HEADER_BYTES:]
             cursor := 17
 
             for _ in 0 ..< int(body[16]) {
@@ -230,24 +235,24 @@ contains_u64 :: proc(bytes: []u8, value: u64) -> bool {
     return false
 }
 
-tap_receive :: proc(raw: rawptr, dst: []u8) -> tr.Received {
+tap_receive :: proc(raw: rawptr, dst: []u8) -> transport.Received {
     f := cast(^Fixture)raw
-    return tr.receive(&f.wire, dst)
+    return transport.receive(&f.wire, dst)
 }
 
 tap_poll :: proc(raw: rawptr) {
     f := cast(^Fixture)raw
-    tr.poll(&f.wire)
+    transport.poll(&f.wire)
 }
 
-tap_status :: proc(raw: rawptr) -> tr.Status {
+tap_status :: proc(raw: rawptr) -> transport.Status {
     f := cast(^Fixture)raw
-    return tr.status(&f.wire)
+    return transport.status(&f.wire)
 }
 
-tap_connected :: proc(raw: rawptr, peer: tr.Peer_Id) -> bool {
+tap_connected :: proc(raw: rawptr, peer: transport.Peer_Id) -> bool {
     f := cast(^Fixture)raw
-    return tr.peer_connected(&f.wire, peer)
+    return transport.peer_connected(&f.wire, peer)
 }
 
 check_views :: proc(t: ^testing.T, f: ^Fixture) {
@@ -368,10 +373,10 @@ scoped_reconnect_and_new_authority_keep_complete_recovery_and_filtered_views :: 
     }
 
     client := &f.clients[0]
-    tr.close(&client.wire)
+    transport.close(&client.wire)
     step(&f)
-    tr.memory_open(&f.memory, &f.ep[1], 2)
-    testing.expect_value(t, net.client_reconnect(client, tr.memory_transport(&f.ep[1])), net.Error.None)
+    transport.memory_open(&f.memory, &f.ep[1], 2)
+    testing.expect_value(t, net.client_reconnect(client, transport.memory_transport(&f.ep[1])), net.Error.None)
 
     for _ in 0 ..< 60 {
         step(&f)
@@ -386,7 +391,7 @@ scoped_reconnect_and_new_authority_keep_complete_recovery_and_filtered_views :: 
     testing.expect_value(t, net.server_restore(&f.server, &cp, game.model(), wire, {epoch = 2}), net.Error.None)
 
     for &c, i in f.clients {
-        testing.expect_value(t, net.client_authority(&c, 2, tr.memory_transport(&f.ep[i + 1])), net.Error.None)
+        testing.expect_value(t, net.client_authority(&c, 2, transport.memory_transport(&f.ep[i + 1])), net.Error.None)
     }
 
     for _ in 0 ..< 70 {
@@ -491,7 +496,7 @@ policy_mismatch_is_rejected_before_any_world_is_received :: proc(t: ^testing.T) 
     wrong.replication.id += 1
     testing.expect_value(
         t,
-        net.client_init(client, wrong, tr.memory_transport(&f.ep[1]), token, cfg = cfg),
+        net.client_init(client, wrong, transport.memory_transport(&f.ep[1]), token, cfg = cfg),
         net.Error.None,
     )
 
@@ -509,7 +514,7 @@ repaired_facts_preserve_historical_recipient_filtering :: proc(t: ^testing.T) {
     f: Fixture
     start(&f)
     defer finish(&f)
-    tr.memory_set_faults(&f.memory, tr.Faults{latency_ticks = 2, retry_ticks = 2})
+    transport.memory_set_faults(&f.memory, transport.Faults{latency_ticks = 2, retry_ticks = 2})
 
     for _ in 0 ..< 80 {
         step(&f)
@@ -527,7 +532,7 @@ repaired_facts_preserve_historical_recipient_filtering :: proc(t: ^testing.T) {
             }
 
             bytes := f.memory.bytes[i * f.memory.config.packet_bytes:i * f.memory.config.packet_bytes + packet.count]
-            meta, _, report := sc.inspect(bytes)
+            meta, _, report := schema.inspect(bytes)
 
             if report.error != .None {
                 continue

@@ -9,13 +9,10 @@ import "godot:gdext"
 import "godot:launch"
 import r "godot:replay"
 import net "godot:replay/net"
-import tr "godot:replay/transport"
-import d "godot:replay/definitions"
-import v "godot:replay/view"
+import transport "godot:replay/transport"
+import view "godot:replay/view"
 import game "../shared/hello"
 import rgd "godot:replay/godot"
-import scenegd "godot:replay/godot/scene"
-import inputgd "godot:replay/godot/input"
 import transportgd "godot:replay/godot/transport"
 
 // The prefix of this example's launch settings: REPLAY_PORT, else --port.
@@ -33,11 +30,11 @@ ReplayNetwork :: struct {
     clock:                                         r.Clock,
     buttons:                                       r.Buttons,
     enet:                                          transportgd.Enet,
-    delay:                                         tr.Delay,
-    wire:                                          tr.Transport,
+    delay:                                         transport.Delay,
+    wire:                                          transport.Transport,
     server:                                        game.Server,
     client:                                        game.Client,
-    views:                                         scenegd.Nodes2,
+    views:                                         rgd.Nodes2,
     hosting, spectating, dedicated, ready, failed: bool,
     begins, cancels, applied, rejected:            u32,
     flash:                                         f64,
@@ -59,7 +56,7 @@ replay_network_ready :: proc(self: ^ReplayNetwork) {
     level, report := hello_level(self.walls)
 
     if report.error != .None {
-        replay_network_fail(self, fmt.tprintf("level %s: %s", d.report_path(&report), d.report_message(&report)))
+        replay_network_fail(self, fmt.tprintf("level %s: %s", rgd.report_path(&report), rgd.report_message(&report)))
         return
     }
 
@@ -101,15 +98,15 @@ replay_network_ready :: proc(self: ^ReplayNetwork) {
     self.wire = transportgd.enet_transport(&self.enet)
 
     if link.latency_ms > 0 || link.jitter_ms > 0 || link.loss_permyriad > 0 || link.duplicate_permyriad > 0 {
-        ok = tr.delay_init(&self.delay, self.wire, link.latency_ms)
+        ok = transport.delay_init(&self.delay, self.wire, link.latency_ms)
 
         if !ok {
             replay_network_fail(self, "delay")
             return
         }
 
-        tr.delay_faults(&self.delay, link.jitter_ms, link.loss_permyriad, link.duplicate_permyriad, 42)
-        self.wire = tr.delay_transport(&self.delay)
+        transport.delay_faults(&self.delay, link.jitter_ms, link.loss_permyriad, link.duplicate_permyriad, 42)
+        self.wire = transport.delay_transport(&self.delay)
     }
 
     cfg := net.DEFAULT_CONFIG
@@ -136,7 +133,7 @@ replay_network_ready :: proc(self: ^ReplayNetwork) {
         return
     }
 
-    if !scenegd.nodes_load(&self.views, self.owner, "res://actor.tscn", game.CAPACITY) {
+    if !rgd.nodes_load(&self.views, self.owner, "res://actor.tscn", game.CAPACITY) {
         replay_network_fail(self, "views")
         return
     }
@@ -186,7 +183,7 @@ replay_network_process :: proc(self: ^ReplayNetwork, dt: f64) {
     now := u64(gd.time_get_ticks_msec(gd.singleton_time()))
 
     if self.delay.packets != nil {
-        tr.delay_time(&self.delay, now)
+        transport.delay_time(&self.delay, now)
     }
 
     err := self.hosting ? net.server_pump(&self.server, now) : net.client_pump(&self.client, now)
@@ -196,7 +193,7 @@ replay_network_process :: proc(self: ^ReplayNetwork, dt: f64) {
         return
     }
 
-    inputgd.sample_button(&self.buttons, "fire")
+    rgd.sample_button(&self.buttons, "fire")
 
     if self.buttons.pressed & 1 != 0 {
         if self.hosting && !self.dedicated {
@@ -217,7 +214,7 @@ replay_network_process :: proc(self: ^ReplayNetwork, dt: f64) {
 
     for _ in 0 ..< steps {
         control := game.Control {
-            move = inputgd.sample_move("move_left", "move_right", "move_up", "move_down"),
+            move = rgd.sample_move("move_left", "move_right", "move_up", "move_down"),
         }
 
         if self.hosting {
@@ -253,10 +250,10 @@ replay_network_process :: proc(self: ^ReplayNetwork, dt: f64) {
     }
 
     if !self.hosting {
-        changes: [128]v.Change(game.Net_Event)
+        changes: [128]view.Change(game.Net_Event)
 
         for {
-            n := v.drain(&self.client.journal, changes[:])
+            n := view.drain(&self.client.journal, changes[:])
 
             if n == 0 {
                 break
@@ -336,7 +333,7 @@ replay_network_paint :: proc(self: ^ReplayNetwork) {
         }
     }
 
-    instances: [game.CAPACITY]scenegd.Instance2
+    instances: [game.CAPACITY]rgd.Instance2
     n := 0
 
     cursor: r.Pool_Cursor
@@ -351,7 +348,7 @@ replay_network_paint :: proc(self: ^ReplayNetwork) {
         n += 1
     }
 
-    assert(scenegd.nodes_present(&self.views, instances[:n]))
+    assert(rgd.nodes_present(&self.views, instances[:n]))
     role := self.hosting ? "authority" : self.spectating ? "observer" : "predicted player"
     gd.set_text(
         self.status,
@@ -374,6 +371,6 @@ replay_network_fail :: proc(self: ^ReplayNetwork, message: string) {
 replay_network_exit_tree :: proc(self: ^ReplayNetwork) {
     net.server_destroy(&self.server)
     net.client_destroy(&self.client)
-    scenegd.nodes_destroy(&self.views)
-    tr.close(&self.wire)
+    rgd.nodes_destroy(&self.views)
+    transport.close(&self.wire)
 }

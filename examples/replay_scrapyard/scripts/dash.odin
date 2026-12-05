@@ -2,7 +2,7 @@ package replay_scrapyard
 
 import gd "godot:godot"
 import net "godot:replay/net"
-import inputgd "godot:replay/godot/input"
+import rgd "godot:replay/godot"
 
 dash_reset :: proc(self: ^ReplayScrapyard) {
     self.dash_next = false
@@ -15,9 +15,9 @@ dash_submit :: proc(self: ^ReplayScrapyard) {
     error: net.Error
 
     if self.room.ready {
-        sequence, error = inputgd.room_intent(&self.room, &self.dash_intent)
+        sequence, error = rgd.room_intent(&self.room, &self.dash_intent)
     } else {
-        sequence, error = inputgd.session_intent(self.session, &self.dash_intent)
+        sequence, error = rgd.session_intent(self.session, &self.dash_intent)
     }
 
     if error != .None || sequence == 0 {

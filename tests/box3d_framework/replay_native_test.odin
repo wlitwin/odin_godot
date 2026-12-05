@@ -4,7 +4,7 @@ import "core:mem"
 import "core:testing"
 import b3 "godot:box3d"
 import r "godot:replay"
-import ph "godot:replay/physics"
+import physics "godot:replay/physics"
 import model "godot:tests/box3d_framework/model"
 
 Replay_Timeline :: r.Timeline(model.State, model.Control, model.Event)
@@ -15,14 +15,14 @@ replay_operations :: proc(capability: ^r.Execution) -> model.Operations {
             def := b3.body_def_default()
             def.type = .Dynamic
             def.pose.position = position
-            key, error := ph.spawn((cast(^r.Execution)user)^, 2, def)
+            key, error := physics.spawn((cast(^r.Execution)user)^, 2, def)
             return key, error == .None
         }, remove = proc(user: rawptr, key: b3.Body_Key) -> bool {
-            return ph.body_destroy((cast(^r.Execution)user)^, key) == .None
+            return physics.body_destroy((cast(^r.Execution)user)^, key) == .None
         }, impulse = proc(user: rawptr, key: b3.Body_Key, amount: b3.Vec3) -> bool {
-            return ph.body_impulse((cast(^r.Execution)user)^, key, amount) == .None
+            return physics.body_impulse((cast(^r.Execution)user)^, key, amount) == .None
         }, pose = proc(user: rawptr, key: b3.Body_Key) -> (b3.Pose, bool) {
-            value, error := ph.body_pose((cast(^r.Execution)user)^, key)
+            value, error := physics.body_pose((cast(^r.Execution)user)^, key)
             return value, error == .None
         }}
 }
@@ -31,7 +31,7 @@ replay_step :: proc(state: ^model.State, input: model.Control, ctx: ^r.Step(mode
     operations := replay_operations(&ctx.execution)
     events, valid := model.apply(state, input, operations)
 
-    if !valid || ph.step(ctx.execution) != .None || !model.settle(state, operations) {
+    if !valid || physics.step(ctx.execution) != .None || !model.settle(state, operations) {
         r.abort(ctx)
         return
     }
@@ -45,8 +45,8 @@ replay_step :: proc(state: ^model.State, input: model.Control, ctx: ^r.Step(mode
     }
 }
 
-replay_config :: proc() -> ph.Config {
-    config := ph.config_default(0x4652414d45573231, 1)
+replay_config :: proc() -> physics.Config {
+    config := physics.config_default(0x4652414d45573231, 1)
     config.initial_dynamic_bodies = 1
     config.assets[1].radius = 0.2
     return config
@@ -59,10 +59,10 @@ replay_capture :: proc(t: ^testing.T, timeline: ^Replay_Timeline, tick: u64) -> 
 }
 
 replay_bytes :: proc(checkpoint: ^Replay_Checkpoint) -> []u8 {
-    count, error := ph.dump(checkpoint, nil)
+    count, error := physics.dump(checkpoint, nil)
     assert(error == .None)
     bytes := make([]u8, int(count))
-    written, result := ph.dump(checkpoint, bytes)
+    written, result := physics.dump(checkpoint, bytes)
     assert(result == .None && written == count)
     return bytes
 }
@@ -82,7 +82,7 @@ replay_matches_reference :: proc(t: ^testing.T, timeline: ^Replay_Timeline, worl
         len(actual) == len(expected) && mem.compare(actual, expected) == 0,
         "managed solver and typed game state match an independent world",
     )
-    pose, pose_error := ph.body_state(&checkpoint, state.actor)
+    pose, pose_error := physics.body_state(&checkpoint, state.actor)
     testing.expect_value(t, pose_error, r.Error.None)
     testing.expect_value(t, pose.pose.position.y, state.last_y)
 }
@@ -90,7 +90,7 @@ replay_matches_reference :: proc(t: ^testing.T, timeline: ^Replay_Timeline, worl
 @(test)
 replay_real_physics_revision_abort_wrap_and_detached_resume :: proc(t: ^testing.T) {
     source, initial := model.initial()
-    checkpoint, error := ph.checkpoint_make(
+    checkpoint, error := physics.checkpoint_make(
         r.Frame(model.State){state = initial},
         model.Event,
         source,
@@ -183,5 +183,5 @@ replay_real_physics_revision_abort_wrap_and_detached_resume :: proc(t: ^testing.
     testing.expect_value(t, wrapper_status, b3.Status.Ok)
     testing.expect_value(t, engine.live_bytes, u64(0))
     testing.expect_value(t, wrapper.live_bytes, u64(0))
-    testing.expect_value(t, ph.allocation_stats().live_bytes, u64(0))
+    testing.expect_value(t, physics.allocation_stats().live_bytes, u64(0))
 }

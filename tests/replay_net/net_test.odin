@@ -5,9 +5,9 @@ import "core:fmt"
 import "core:testing"
 import r "godot:replay"
 import net "godot:replay/net"
-import tr "godot:replay/transport"
+import transport "godot:replay/transport"
 import view "godot:replay/view"
-import sc "godot:replay/schema"
+import schema "godot:replay/schema"
 
 Player :: struct {
     active: bool,
@@ -106,8 +106,8 @@ model :: proc() -> net.Model(World, Control, Action, Event, 2) {
 }
 
 Fixture :: struct {
-    network:   tr.Memory,
-    endpoints: [4]tr.Memory_Endpoint,
+    network:   transport.Memory,
+    endpoints: [4]transport.Memory_Endpoint,
     server:    Server,
     clients:   [3]Client,
     clock:     u64,
@@ -115,16 +115,16 @@ Fixture :: struct {
 
 fixture_init :: proc(
     f: ^Fixture,
-    faults := tr.DEFAULT_FAULTS,
+    faults := transport.DEFAULT_FAULTS,
     config := net.DEFAULT_CONFIG,
     action_timing := net.Action_Timing.Scheduled,
     action_schedule := net.Action_Schedule(Action){},
 ) {
-    ok := tr.memory_init(&f.network, seed = 123, cfg = {4, 512, 8192, 65536}, faults = faults)
+    ok := transport.memory_init(&f.network, seed = 123, cfg = {4, 512, 8192, 65536}, faults = faults)
     assert(ok)
 
     for &endpoint, i in f.endpoints {
-        assert(tr.memory_open(&f.network, &endpoint, tr.Peer_Id(i + 1)))
+        assert(transport.memory_open(&f.network, &endpoint, transport.Peer_Id(i + 1)))
     }
 
     cfg := config
@@ -136,7 +136,7 @@ fixture_init :: proc(
         &f.server,
         r.Frame(World){state = {chest = 5}},
         m,
-        tr.memory_transport(&f.endpoints[0]),
+        transport.memory_transport(&f.endpoints[0]),
         cfg,
     )
     assert(init_err == .None, fmt.tprintf("server init: %v / %v", init_err, f.server.frame_error))
@@ -148,7 +148,7 @@ fixture_init :: proc(
             net.client_init(
                 &client,
                 m,
-                tr.memory_transport(&f.endpoints[i + 1]),
+                transport.memory_transport(&f.endpoints[i + 1]),
                 token,
                 spectator = i == 2,
                 cfg = cfg,
@@ -166,15 +166,15 @@ fixture_destroy :: proc(f: ^Fixture) {
     net.server_destroy(&f.server)
 
     for &endpoint in f.endpoints {
-        wire := tr.memory_transport(&endpoint)
-        tr.close(&wire)
+        wire := transport.memory_transport(&endpoint)
+        transport.close(&wire)
     }
 
-    tr.memory_destroy(&f.network)
+    transport.memory_destroy(&f.network)
 }
 
 fixture_step :: proc(f: ^Fixture, moving := false) {
-    assert(tr.memory_advance(&f.network, f.clock))
+    assert(transport.memory_advance(&f.network, f.clock))
     now := f.clock * 1000 / 60
     assert(net.server_pump(&f.server, now) == .None)
 
@@ -204,7 +204,7 @@ fixture_step :: proc(f: ^Fixture, moving := false) {
 @(test)
 server_clients_and_observer_join_move_and_converge :: proc(t: ^testing.T) {
     f: Fixture
-    fixture_init(&f, tr.Faults{latency_ticks = 3, retry_ticks = 3})
+    fixture_init(&f, transport.Faults{latency_ticks = 3, retry_ticks = 3})
     defer fixture_destroy(&f)
 
     for _ in 0 ..< 100 {
@@ -235,7 +235,7 @@ server_clients_and_observer_join_move_and_converge :: proc(t: ^testing.T) {
 @(test)
 contested_actions_predict_then_settle_once :: proc(t: ^testing.T) {
     f: Fixture
-    fixture_init(&f, tr.Faults{latency_ticks = 3, retry_ticks = 3})
+    fixture_init(&f, transport.Faults{latency_ticks = 3, retry_ticks = 3})
     defer fixture_destroy(&f)
 
     for _ in 0 ..< 30 {
@@ -309,7 +309,7 @@ loss_jitter_and_long_blackout_recover_through_explicit_resync :: proc(t: ^testin
     f: Fixture
     fixture_init(
         &f,
-        tr.Faults {
+        transport.Faults {
             latency_ticks = 2,
             jitter_ticks = 2,
             loss_permyriad = 1000,
@@ -327,14 +327,14 @@ loss_jitter_and_long_blackout_recover_through_explicit_resync :: proc(t: ^testin
         testing.expect_value(t, client.phase, net.Phase.Running)
     }
 
-    tr.memory_set_faults(&f.network, tr.Faults{loss_permyriad = 10000, retry_ticks = 3})
+    transport.memory_set_faults(&f.network, transport.Faults{loss_permyriad = 10000, retry_ticks = 3})
 
     for _ in 0 ..< 180 {
         fixture_step(&f, true)
     }
 
     testing.expect(t, f.clients[0].stats.resyncs > 0 || f.clients[0].stats.stalls > 0)
-    tr.memory_set_faults(&f.network, tr.DEFAULT_FAULTS)
+    transport.memory_set_faults(&f.network, transport.DEFAULT_FAULTS)
 
     for _ in 0 ..< 240 {
         fixture_step(&f)
@@ -366,7 +366,7 @@ reconnect_preserves_seat_state_and_action_sequence :: proc(t: ^testing.T) {
     }
 
     seat, generation := net.client_seat(&f.clients[0]), f.clients[0].generation
-    tr.close(&f.clients[0].wire)
+    transport.close(&f.clients[0].wire)
 
     for _ in 0 ..< 620 {
         fixture_step(&f)
@@ -374,8 +374,12 @@ reconnect_preserves_seat_state_and_action_sequence :: proc(t: ^testing.T) {
 
     truth, _ := r.current(&f.server.timeline)
     testing.expect(t, !truth.state.players[seat].active)
-    testing.expect(t, tr.memory_open(&f.network, &f.endpoints[1], 2))
-    testing.expect_value(t, net.client_reconnect(&f.clients[0], tr.memory_transport(&f.endpoints[1])), net.Error.None)
+    testing.expect(t, transport.memory_open(&f.network, &f.endpoints[1], 2))
+    testing.expect_value(
+        t,
+        net.client_reconnect(&f.clients[0], transport.memory_transport(&f.endpoints[1])),
+        net.Error.None,
+    )
 
     for _ in 0 ..< 90 {
         fixture_step(&f)
@@ -429,7 +433,7 @@ reliable_action_retries_are_deduplicated_before_gameplay :: proc(t: ^testing.T) 
     testing.expect(t, len(packet) > 0)
 
     for _ in 0 ..< 3 {
-        tr.send(&f.clients[0].wire, 1, .Reliable, packet)
+        transport.send(&f.clients[0].wire, 1, .Reliable, packet)
     }
 
     for _ in 0 ..< 90 {
@@ -454,13 +458,13 @@ ingress_checks_connection_binding_and_the_complete_input_window :: proc(t: ^test
         fixture_step(&f)
     }
 
-    tr.memory_advance(&f.network, f.clock)
+    transport.memory_advance(&f.network, f.clock)
     net.server_pump(&f.server, f.clock * 1000 / 60)
     net.client_step(&f.clients[0], Control{move = 1})
     // Preserve coverage of the full-format fallback even when the sender
     // chooses compact encoding for this particular control window.
-    packet := make([]u8, sc.HEADER_BYTES + f.clients[0].codecs.inputs.wire_size)
-    meta := sc.Envelope_Meta {
+    packet := make([]u8, schema.HEADER_BYTES + f.clients[0].codecs.inputs.wire_size)
+    meta := schema.Envelope_Meta {
         kind    = 4,
         epoch   = f.clients[0].cfg.epoch,
         tick    = f.clients[0].timeline.head,
@@ -468,15 +472,15 @@ ingress_checks_connection_binding_and_the_complete_input_window :: proc(t: ^test
     }
     testing.expect_value(
         t,
-        sc.pack_bytes(f.clients[0].codecs.inputs.fingerprint, meta, f.clients[0].input_scratch, packet).error,
-        sc.Error.None,
+        schema.pack_bytes(f.clients[0].codecs.inputs.fingerprint, meta, f.clients[0].input_scratch, packet).error,
+        schema.Error.None,
     )
     defer delete(packet)
     testing.expect(t, len(packet) > 0)
     before := f.server.stats.rejected_inputs
     // Valid bytes from player A, but delivered by B's connection.
-    tr.send(&f.clients[1].wire, 1, .Unreliable, packet)
-    tr.memory_advance(&f.network, f.clock)
+    transport.send(&f.clients[1].wire, 1, .Unreliable, packet)
+    transport.memory_advance(&f.network, f.clock)
     net.server_pump(&f.server, f.clock * 1000 / 60)
     testing.expect_value(t, f.server.stats.rejected_inputs, before + 1)
     newest := f.server.peers[0].input_newest
@@ -485,33 +489,33 @@ ingress_checks_connection_binding_and_the_complete_input_window :: proc(t: ^test
 
     for field in f.server.codecs.inputs.fields {
         if field.path == "$.samples[7].value.move" {
-            packet[sc.HEADER_BYTES + field.wire_offset] = 127
+            packet[schema.HEADER_BYTES + field.wire_offset] = 127
             found = true
         }
     }
 
     testing.expect(t, found)
-    checksum := sc.digest(packet[sc.HEADER_BYTES:], sc.digest(packet[:44]))
+    checksum := schema.digest(packet[schema.HEADER_BYTES:], schema.digest(packet[:44]))
 
     for i in 0 ..< 8 {
         packet[44 + i] = u8(checksum >> uint(i * 8))
     }
 
-    tr.send(&f.clients[0].wire, 1, .Unreliable, packet)
-    tr.memory_advance(&f.network, f.clock)
+    transport.send(&f.clients[0].wire, 1, .Unreliable, packet)
+    transport.memory_advance(&f.network, f.clock)
     net.server_pump(&f.server, f.clock * 1000 / 60)
     testing.expect_value(t, f.server.stats.rejected_inputs, before + 2)
     testing.expect_value(t, f.server.peers[0].input_newest, newest)
 }
 
-capture_packet :: proc(f: ^Fixture, from: tr.Peer_Id, kind: u16, remove: bool) -> []u8 {
+capture_packet :: proc(f: ^Fixture, from: transport.Peer_Id, kind: u16, remove: bool) -> []u8 {
     for &packet, i in f.network.packets {
         if !packet.active || packet.from != from {
             continue
         }
 
         bytes := f.network.bytes[i * f.network.config.packet_bytes:i * f.network.config.packet_bytes + packet.count]
-        meta, _, report := sc.inspect(bytes)
+        meta, _, report := schema.inspect(bytes)
 
         if report.error != .None || meta.kind != kind {
             continue

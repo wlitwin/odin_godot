@@ -13,8 +13,8 @@ import bm "godot:box3d/godot/meter"
 import bd "godot:box3d/diagnostics"
 import r "godot:replay"
 import net "godot:replay/net"
-import ph "godot:replay/physics"
-import tr "godot:replay/transport"
+import physics "godot:replay/physics"
+import transport "godot:replay/transport"
 import view "godot:replay/view"
 
 ReplayWindowProbe :: struct {
@@ -29,13 +29,13 @@ Game :: struct {
 Model :: net.Model(Game, i16, u8, u8, 2)
 
 State :: struct {
-    memory:    tr.Memory,
-    endpoints: [2]tr.Memory_Endpoint,
+    memory:    transport.Memory,
+    endpoints: [2]transport.Memory_Endpoint,
     server:    net.Server(Game, i16, u8, u8, 2),
     client:    net.Client(Game, i16, u8, u8, 2),
-    codec:     ph.Network_Codec(Game, i16, u8, u8, 2),
+    codec:     physics.Network_Codec(Game, i16, u8, u8, 2),
     catalog:   b.Recovery_Catalog,
-    owners:    [6]ph.Owner_Context,
+    owners:    [6]physics.Owner_Context,
 }
 
 PROFILE :: u64(0x57494e444f573031)
@@ -60,13 +60,13 @@ ledger :: proc() -> u32 {
 
 step :: proc(game: ^Game, controls: [2]i16, _, _: r.Seats, ctx: ^r.Step(u8)) {
     for control in controls {
-        if ph.body_impulse(ctx.execution, game.key, {f32(control) * .001, 0, 0}) != .None {
+        if physics.body_impulse(ctx.execution, game.key, {f32(control) * .001, 0, 0}) != .None {
             r.abort(ctx)
             return
         }
     }
 
-    if ph.step(ctx.execution) != .None {
+    if physics.step(ctx.execution) != .None {
         r.abort(ctx)
         return
     }
@@ -77,17 +77,17 @@ step :: proc(game: ^Game, controls: [2]i16, _, _: r.Seats, ctx: ^r.Step(u8)) {
 binding :: proc(scope: ^bm.Context, state: ^State, index: int, user: rawptr, bytes: u64) {
     lease, status := bm.block_lease(scope, state, size_of(State), user, bytes)
     check(status == bg.OK, "actual block lease")
-    owner, error := ph.owner_context_create(lease, user_data = user, require_live_instance = false)
+    owner, error := physics.owner_context_create(lease, user_data = user, require_live_instance = false)
     check(error == .None, "actual retained owner")
     state.owners[index] = owner
 }
 
 pump :: proc(state: ^State, now: u64) {
-    check(tr.memory_advance(&state.memory, now), "actual Memory service")
+    check(transport.memory_advance(&state.memory, now), "actual Memory service")
     none(net.client_pump(&state.client, now), "client pump")
     changes: [320]view.Change(net.Net_Event(u8))
     _ = view.drain(&state.client.journal, changes[:])
-    check(tr.memory_advance(&state.memory, now), "same-time public service")
+    check(transport.memory_advance(&state.memory, now), "same-time public service")
     none(net.server_pump(&state.server, now), "server pump")
 }
 
@@ -101,7 +101,7 @@ replay_window_probe_exercise :: proc(self: ^ReplayWindowProbe) -> gd.String {
     allocator := bm.allocator(scope)
     state := new(State, allocator)
     check(state != nil, "state storage")
-    image_owner, image_error := ph.owner_context_create(
+    image_owner, image_error := physics.owner_context_create(
         bm.data_lease(scope),
         allocator_data = allocator.data,
         require_live_instance = false,
@@ -111,8 +111,8 @@ replay_window_probe_exercise :: proc(self: ^ReplayWindowProbe) -> gd.String {
     binding(scope, state, 1, &state.codec, size_of(state.codec))
     binding(scope, state, 2, &state.server.model, size_of(Model))
     binding(scope, state, 3, &state.client.model, size_of(Model))
-    binding(scope, state, 4, &state.endpoints[0], size_of(tr.Memory_Endpoint))
-    binding(scope, state, 5, &state.endpoints[1], size_of(tr.Memory_Endpoint))
+    binding(scope, state, 4, &state.endpoints[0], size_of(transport.Memory_Endpoint))
+    binding(scope, state, 5, &state.endpoints[1], size_of(transport.Memory_Endpoint))
     config := b.recovery_config_default()
     config.profile = PROFILE
     assets := [1]b.Recovery_Asset{{id = 1, kind = .Box, a = {.25, .25, .25}}}
@@ -132,7 +132,7 @@ replay_window_probe_exercise :: proc(self: ^ReplayWindowProbe) -> gd.String {
     check(shape_status == .Ok, "shape")
     key, key_status := b.body_key(body)
     check(key_status == .Ok, "key")
-    provider := ph.config_default(PROFILE, b.build_fingerprint())
+    provider := physics.config_default(PROFILE, b.build_fingerprint())
     provider.initial_dynamic_bodies = 1
     provider.asset_count = 1
     provider.assets[0] = {
@@ -141,7 +141,7 @@ replay_window_probe_exercise :: proc(self: ^ReplayWindowProbe) -> gd.String {
         shape        = b.shape_def_default(),
         half_extents = {.25, .25, .25},
     }
-    initial, initial_error := ph.checkpoint_make(
+    initial, initial_error := physics.checkpoint_make(
         r.Frame(Game){state = {key = key}},
         net.Net_Event(u8),
         world,
@@ -153,7 +153,7 @@ replay_window_probe_exercise :: proc(self: ^ReplayWindowProbe) -> gd.String {
     check(initial_error == .None, "complete initial checkpoint")
     check(b.world_destroy(&world) == .Ok, "destroy original Native world")
     none(
-        ph.network_codec_init(
+        physics.network_codec_init(
             &state.codec,
             &state.catalog,
             provider,
@@ -164,10 +164,13 @@ replay_window_probe_exercise :: proc(self: ^ReplayWindowProbe) -> gd.String {
         ),
         "codec",
     )
-    check(tr.memory_init(&state.memory, cfg = {2, 64, 65536, 4096}, allocator = allocator), "bounded Memory transport")
+    check(
+        transport.memory_init(&state.memory, cfg = {2, 64, 65536, 4096}, allocator = allocator),
+        "bounded Memory transport",
+    )
 
     for &endpoint, i in state.endpoints {
-        check(tr.memory_open(&state.memory, &endpoint, tr.Peer_Id(i + 1)), "real endpoint")
+        check(transport.memory_open(&state.memory, &endpoint, transport.Peer_Id(i + 1)), "real endpoint")
     }
 
     model := Model {
@@ -204,7 +207,7 @@ replay_window_probe_exercise :: proc(self: ^ReplayWindowProbe) -> gd.String {
             &state.server,
             &initial,
             model,
-            tr.memory_transport(&state.endpoints[0]),
+            transport.memory_transport(&state.endpoints[0]),
             network,
             host_seat = 0,
             allocator = allocator,
@@ -217,7 +220,7 @@ replay_window_probe_exercise :: proc(self: ^ReplayWindowProbe) -> gd.String {
         net.client_init(
             &state.client,
             model,
-            tr.memory_transport(&state.endpoints[1]),
+            transport.memory_transport(&state.endpoints[1]),
             net.Token{0 = 2},
             cfg = network,
             allocator = allocator,
@@ -228,29 +231,29 @@ replay_window_probe_exercise :: proc(self: ^ReplayWindowProbe) -> gd.String {
     check(r.complete_checkpoint_destroy(&initial) == .None, "initial release")
     check(b.recovery_catalog_destroy(&state.catalog) == .Ok, "source catalog release")
     none(net.client_pump(&state.client, 0), "Hello")
-    check(tr.memory_advance(&state.memory, 0), "Hello service")
+    check(transport.memory_advance(&state.memory, 0), "Hello service")
     none(net.server_pump(&state.server, 0), "receive Hello")
     none(net.server_step(&state.server), "membership")
     pump(state, 0)
     check(state.client.phase == .Running, "genuine first Welcome")
     generation, serial, baseline := state.client.generation, state.client.serial, state.client.baseline
-    receiver := tr.memory_transport(&state.endpoints[1])
+    receiver := transport.memory_transport(&state.endpoints[1])
     scratch := make([]u8, 65536, allocator)
     discarded_packets, discarded_bytes: u64
 
     for state.server.timeline.head < 160 {
         now := (state.server.timeline.head + 1) * 17
-        check(tr.memory_advance(&state.memory, now), "Memory authority service")
+        check(transport.memory_advance(&state.memory, now), "Memory authority service")
         none(net.server_pump(&state.server, now), "authority receive")
         none(net.server_local(&state.server, 1), "authority real control")
         none(net.server_step(&state.server), "actual authority step")
-        check(tr.memory_advance(&state.memory, now), "deliver actual packets")
+        check(transport.memory_advance(&state.memory, now), "deliver actual packets")
 
         if state.server.timeline.head <= 129 {
             drained := false
 
             for _ in 0 ..< 65 {
-                packet := tr.receive(&receiver, scratch)
+                packet := transport.receive(&receiver, scratch)
 
                 if packet.state == .Empty {
                     drained = true
@@ -357,11 +360,11 @@ replay_window_probe_exercise :: proc(self: ^ReplayWindowProbe) -> gd.String {
     none(net.server_step(&state.server), "resumed real work")
     none(net.client_destroy(&state.client), "client teardown")
     none(net.server_destroy(&state.server), "server teardown")
-    tr.memory_destroy(&state.memory)
-    none(ph.network_codec_destroy(&state.codec), "codec teardown")
+    transport.memory_destroy(&state.memory)
+    none(physics.network_codec_destroy(&state.codec), "codec teardown")
 
     for &owner in state.owners {
-        check(ph.owner_context_destroy(&owner) == .None, "retained owner teardown")
+        check(physics.owner_context_destroy(&owner) == .None, "retained owner teardown")
     }
 
     mem.free(state, allocator)

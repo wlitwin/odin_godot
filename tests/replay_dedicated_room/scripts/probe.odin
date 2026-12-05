@@ -7,10 +7,10 @@ import "core:reflect"
 import gd "godot:godot"
 import r "godot:replay"
 import net "godot:replay/net"
-import v "godot:replay/view"
-import auth "godot:replay/authority"
-import db "godot:replay/authority/sqlite"
-import tr "godot:replay/transport"
+import view "godot:replay/view"
+import authority "godot:replay/authority"
+import authority_sqlite "godot:replay/authority/sqlite"
+import transport "godot:replay/transport"
 import rgd "godot:replay/godot"
 import game "godot:examples/replay_scrapyard/shared/game"
 import storagegd "godot:replay/godot/storage"
@@ -29,11 +29,11 @@ DedicatedRoomProbe :: struct {
         game.Event,
         game.SEATS,
     ),
-    store:                                       db.Store,
-    service:                                     auth.Service,
+    store:                                       authority_sqlite.Store,
+    service:                                     authority.Service,
     control:                                     transportgd.Enet,
     expected:                                    r.Frame(game.World),
-    point:                                       auth.Point,
+    point:                                       authority.Point,
     expected_ready:                              bool,
     checked_epoch, diagnostic_at, durable_after: u64,
 }
@@ -68,19 +68,19 @@ dedicated_room_probe_ready :: proc(self: ^DedicatedRoomProbe) {
     port := u16(gd.env_int("DED_PORT", 40100))
 
     if self.member == 0 {
-        if db.open(&self.store, fmt.tprintf("%s/room.sqlite3", self.folder), true) != .None {
+        if authority_sqlite.open(&self.store, fmt.tprintf("%s/room.sqlite3", self.folder), true) != .None {
             fail(self, "database")
             return
         }
 
-        policy := auth.DEFAULT_POLICY
+        policy := authority.DEFAULT_POLICY
         policy.mode = .Dedicated
-        record := auth.record_make(92, game.CONTENT, {1, 101}, policy)
-        keys: [4]auth.Credential
+        record := authority.record_make(92, game.CONTENT, {1, 101}, policy)
+        keys: [4]authority.Credential
 
         for i in 0 ..< 4 {
-            id := auth.Identity{u64(i + 1), u64(i + 101)}
-            endpoint, _ := auth.endpoint("127.0.0.1", port + u16(i + 1))
+            id := authority.Identity{u64(i + 1), u64(i + 101)}
+            endpoint, _ := authority.endpoint("127.0.0.1", port + u16(i + 1))
             record.members[i] = {
                 identity          = id,
                 endpoint          = endpoint,
@@ -97,12 +97,12 @@ dedicated_room_probe_ready :: proc(self: ^DedicatedRoomProbe) {
         }
 
         if !transportgd.enet_host(&self.control, port, 8, bind_ip = "127.0.0.1") ||
-           auth.service_init(
+           authority.service_init(
                &self.service,
                record,
-               db.commit,
+               authority_sqlite.commit,
                &self.store,
-               auth.native_clock(),
+               authority.native_clock(),
                transportgd.enet_transport(&self.control),
                keys[:],
            ) !=
@@ -161,7 +161,7 @@ dedicated_room_probe_process :: proc(self: ^DedicatedRoomProbe, dt: f64) {
     }
 
     if self.member == 0 {
-        if auth.service_pump(&self.service) != .None {
+        if authority.service_pump(&self.service) != .None {
             fail(self, "coordinator pump")
         }
 
@@ -180,7 +180,7 @@ dedicated_room_probe_process :: proc(self: ^DedicatedRoomProbe, dt: f64) {
         return
     }
 
-    changes: [512]v.Change(net.Net_Event(game.Event))
+    changes: [512]view.Change(net.Net_Event(game.Event))
 
     for rgd.session_changes(&self.room.session, changes[:]) > 0 {}
 
@@ -381,8 +381,8 @@ dedicated_room_probe_process :: proc(self: ^DedicatedRoomProbe, dt: f64) {
 
 dedicated_room_probe_exit_tree :: proc(self: ^DedicatedRoomProbe) {
     rgd.room_close(&self.room)
-    auth.service_destroy(&self.service)
+    authority.service_destroy(&self.service)
     wire := transportgd.enet_transport(&self.control)
-    tr.close(&wire)
-    db.close(&self.store)
+    transport.close(&wire)
+    authority_sqlite.close(&self.store)
 }

@@ -5,13 +5,13 @@ import "core:reflect"
 import "core:fmt"
 import r "godot:replay"
 import net "godot:replay/net"
-import tr "godot:replay/transport"
+import transport "godot:replay/transport"
 import view "godot:replay/view"
 
 // Follow the public clock discipline used by the Godot adapter. The ordinary
 // fixture intentionally advances once per call and does not consume clock_scale.
 timed_step :: proc(f: ^Fixture, clocks: ^[3]r.Clock, moving: bool = false) {
-    assert(tr.memory_advance(&f.network, f.clock))
+    assert(transport.memory_advance(&f.network, f.clock))
     now := f.clock * 1000 / 60
     assert(net.server_pump(&f.server, now) == .None)
 
@@ -183,28 +183,40 @@ input_feedback_handles_latency_changes_and_jitter :: proc(t: ^testing.T) {
 }
 
 Timing_Gate :: struct {
-    base:    tr.Transport,
+    base:    transport.Transport,
     blocked: bool,
 }
 
-timing_gate_wire :: proc(g: ^Timing_Gate) -> tr.Transport {
-    return {user = g, send = proc(user: rawptr, to: tr.Peer_Id, channel: tr.Channel, bytes: []u8) -> tr.Send_Result {
+timing_gate_wire :: proc(g: ^Timing_Gate) -> transport.Transport {
+    return {
+        user = g,
+        send = proc(
+            user: rawptr,
+            to: transport.Peer_Id,
+            channel: transport.Channel,
+            bytes: []u8,
+        ) -> transport.Send_Result {
             gate := cast(^Timing_Gate)user
 
             if gate.blocked && channel == .Unreliable {
                 return .Backpressure
             }
 
-            return tr.send(&gate.base, to, channel, bytes)
-        }, receive = proc(user: rawptr, out: []u8) -> tr.Received {
-            return tr.receive(&(cast(^Timing_Gate)user).base, out)
-        }, poll = proc(user: rawptr) {
-            tr.poll(&(cast(^Timing_Gate)user).base)
-        }, status = proc(user: rawptr) -> tr.Status {
-            return tr.status(&(cast(^Timing_Gate)user).base)
-        }, connected = proc(user: rawptr, id: tr.Peer_Id) -> bool {
-            return tr.peer_connected(&(cast(^Timing_Gate)user).base, id)
-        }}
+            return transport.send(&gate.base, to, channel, bytes)
+        },
+        receive = proc(user: rawptr, out: []u8) -> transport.Received {
+            return transport.receive(&(cast(^Timing_Gate)user).base, out)
+        },
+        poll = proc(user: rawptr) {
+            transport.poll(&(cast(^Timing_Gate)user).base)
+        },
+        status = proc(user: rawptr) -> transport.Status {
+            return transport.status(&(cast(^Timing_Gate)user).base)
+        },
+        connected = proc(user: rawptr, id: transport.Peer_Id) -> bool {
+            return transport.peer_connected(&(cast(^Timing_Gate)user).base, id)
+        },
+    }
 }
 
 @(test)
@@ -244,7 +256,7 @@ timing_records_only_successful_submissions_and_discards_local_stall_samples :: p
 
     testing.expect(t, c.input_timing.samples > 3)
     f.clock += 60
-    testing.expect(t, tr.memory_advance(&f.network, f.clock))
+    testing.expect(t, transport.memory_advance(&f.network, f.clock))
     testing.expect_value(t, net.client_pump(c, f.clock * 1000 / 60), net.Error.None)
     testing.expect_value(t, c.input_timing.samples, u32(0))
 
@@ -264,7 +276,7 @@ latest_observation_clients_do_not_calibrate_a_scheduled_input_lead :: proc(t: ^t
     defer observation_cleanup(&f)
 
     for i in 1 ..= 60 {
-        tr.memory_advance(&f.network, f.clock)
+        transport.memory_advance(&f.network, f.clock)
         net.server_pump(&f.server, f.clock * 16)
         net.server_step(&f.server)
         net.client_pump(&f.client, f.clock * 16)
@@ -298,7 +310,7 @@ input_delay_run :: proc(t: ^testing.T, delay_max: u32) -> (lead: u64, chosen: u3
     }
 
     for step in 0 ..< 900 {
-        assert(tr.memory_advance(&f.network, f.clock))
+        assert(transport.memory_advance(&f.network, f.clock))
         now := f.clock * 1000 / 60
         assert(net.server_pump(&f.server, now) == .None)
 

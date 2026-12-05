@@ -5,7 +5,7 @@ import gd "godot:godot"
 import r "godot:replay"
 import net "godot:replay/net"
 import rgd "godot:replay/godot"
-import lb "godot:replay/lobby"
+import lobby "godot:replay/lobby"
 
 Cave_Moderation :: struct {
     panel:            gd.Control `gd:"onready=Lobby/Panel/Column/Moderation"`,
@@ -14,7 +14,7 @@ Cave_Moderation :: struct {
     notice:           gd.Label `gd:"onready=Lobby/Panel/Column/Moderation/Notice"`,
     roster:           r.Seats,
     pending, removed: bool,
-    names:            [4]lb.Name,
+    names:            [4]lobby.Name,
     bindings:         [4]net.Connection,
 }
 
@@ -131,7 +131,7 @@ cave_moderation_frame :: proc(self: ^ReplayCave) {
 
         for seat in live_seats {
             number := r.seat_number(seat)
-            text := gd.new_string_odin(fmt.tprintf("%s (seat %d)", lb.text(&names[seat]), number))
+            text := gd.new_string_odin(fmt.tprintf("%s (seat %d)", lobby.text(&names[seat]), number))
             gd.option_button_add_item(m.players, text, gd.Int(number))
             gd.free_string(text)
 

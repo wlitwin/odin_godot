@@ -2,12 +2,12 @@ package scrapyard_flow
 
 import "core:fmt"
 import r "godot:replay"
-import co "godot:replay/comms"
-import lb "godot:replay/lobby"
+import comms "godot:replay/comms"
+import lobby "godot:replay/lobby"
 import game "../game"
 
 News_Player :: struct {
-    name: lb.Name,
+    name: lobby.Name,
     generation: u32,
     present, named: bool,
 }
@@ -26,12 +26,12 @@ NEWS_BATCH :: 16
 
 // Saved profiles can contain some Unicode controls that communications forbids.
 // Adapt the display name without changing saved profiles or gameplay schemas.
-news_name :: proc(value: game.Name, seat: int) -> lb.Name {
+news_name :: proc(value: game.Name, seat: int) -> lobby.Name {
     value := value
-    name, ok := lb.name(game.name_string(&value))
+    name, ok := lobby.name(game.name_string(&value))
 
     if !ok {
-        name, _ = lb.name(fmt.tprintf("runner %d", seat))
+        name, _ = lobby.name(fmt.tprintf("runner %d", seat))
     }
 
     return name
@@ -69,9 +69,9 @@ news_state :: proc(w: ^game.World) -> (state: News_State) {
 
 // Called for every newly confirmed authority tick, not sampled client frames.
 // A bounded batch can be retried atomically by the external communications feed.
-news_lines :: proc(before, after: News_State) -> (lines: [NEWS_BATCH]co.Payload, count: int) {
-    put :: proc(lines: ^[NEWS_BATCH]co.Payload, count: ^int, text: string) {
-        value, ok := co.text_payload(text, true)
+news_lines :: proc(before, after: News_State) -> (lines: [NEWS_BATCH]comms.Payload, count: int) {
+    put :: proc(lines: ^[NEWS_BATCH]comms.Payload, count: ^int, text: string) {
+        value, ok := comms.text_payload(text, true)
         assert(ok && count^ < NEWS_BATCH)
         lines[count^] = value
         count^ += 1
@@ -87,13 +87,13 @@ news_lines :: proc(before, after: News_State) -> (lines: [NEWS_BATCH]co.Payload,
                 &count,
                 fmt.tprintf(
                     "%s %s",
-                    lb.text(&name),
+                    lobby.text(&name),
                     old.generation == p.generation && old.named ? "climbs back over the fence" : "rolls up to the yard",
                 ),
             )
         } else if old.present && !p.present {
             name := old.name
-            put(&lines, &count, fmt.tprintf("%s is gone — their runner waits", lb.text(&name)))
+            put(&lines, &count, fmt.tprintf("%s is gone — their runner waits", lobby.text(&name)))
         }
     }
 

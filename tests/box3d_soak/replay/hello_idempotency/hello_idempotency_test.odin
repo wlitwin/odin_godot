@@ -9,8 +9,8 @@ import "core:testing"
 import b "godot:box3d"
 import bd "godot:box3d/diagnostics"
 import net "godot:replay/net"
-import sc "godot:replay/schema"
-import tr "godot:replay/transport"
+import schema "godot:replay/schema"
+import transport "godot:replay/transport"
 import ca "godot:tests/box3d_soak/replay/action_scope_case_a"
 import ar "godot:tests/box3d_soak/replay/action_retire"
 
@@ -20,7 +20,7 @@ Scope :: struct {
     peer_generation, peer_serial, peer_incarnation:                                                     u64,
     client_phase:                                                                                       net.Phase,
     peer_phase:                                                                                         i32,
-    connection:                                                                                         tr.Peer_Id,
+    connection:                                                                                         transport.Peer_Id,
     seat:                                                                                               u16,
     token:                                                                                              net.Token,
     peer_token_hash:                                                                                    bd.Digest,
@@ -35,11 +35,11 @@ Observation :: struct {
     before, after:                                                                           Scope,
     hello_index, retry_index, hello_bytes, hello_matches_before, hello_matches_after:        int,
     hello_kind:                                                                              u16,
-    hello_channel:                                                                           tr.Channel,
-    hello_from:                                                                              tr.Peer_Id,
+    hello_channel:                                                                           transport.Channel,
+    hello_from:                                                                              transport.Peer_Id,
     hello_transport_generation:                                                              u64,
     hello_hash, retry_hash:                                                                  bd.Digest,
-    actual_retry_send:                                                                       tr.Send_Result,
+    actual_retry_send:                                                                       transport.Send_Result,
     post_retry_transfer_bytes:                                                               int,
     post_retry_transfer_serial, post_retry_transfer_id:                                      u64,
     post_retry_transfer_purpose:                                                             u32,
@@ -186,7 +186,7 @@ exact_hello_retry_after_real_welcome_ack_preserves_admitted_scope :: proc(t: ^te
     // Only inspect the public envelope fingerprint of already captured bytes.
     // No private Hello type, copied schema, repacking or invented packet fields.
     for &saved, index in c.gates[0].saved[:c.gates[0].count] {
-        meta, fingerprint, report := sc.inspect(saved.data.bytes)
+        meta, fingerprint, report := schema.inspect(saved.data.bytes)
 
         if report.error == .None && fingerprint == p.client.codecs.hello.fingerprint {
             o.hello_matches_before += 1
@@ -233,7 +233,7 @@ exact_hello_retry_after_real_welcome_ack_preserves_admitted_scope :: proc(t: ^te
     count_before := c.gates[0].count
     // Re-send EXACT original bytes from the SAME live Memory endpoint below Link.
     // This controlled delivery is diagnostic, not a claim about ENet duplication.
-    o.actual_retry_send = tr.send(&c.gates[1].base, p.endpoints[0].id, first.packet.channel, first.data.bytes)
+    o.actual_retry_send = transport.send(&c.gates[1].base, p.endpoints[0].id, first.packet.channel, first.data.bytes)
     o.retry_sent = o.actual_retry_send == .Sent
 
     if !gate(t, o.retry_sent, &o, "one real unchanged-Hello Memory send") {
@@ -251,7 +251,7 @@ exact_hello_retry_after_real_welcome_ack_preserves_admitted_scope :: proc(t: ^te
     o.post_retry_waiting_ack = tx.waiting_ack
 
     for &saved, index in c.gates[0].saved[:c.gates[0].count] {
-        _, fingerprint, report := sc.inspect(saved.data.bytes)
+        _, fingerprint, report := schema.inspect(saved.data.bytes)
 
         if report.error == .None && fingerprint == p.client.codecs.hello.fingerprint {
             o.hello_matches_after += 1

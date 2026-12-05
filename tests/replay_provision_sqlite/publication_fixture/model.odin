@@ -1,20 +1,20 @@
 package publication_fixture
-import auth "godot:replay/authority"
-import p "godot:replay/provision"
-import db "godot:replay/provision/sqlite"
+import authority "godot:replay/authority"
+import provision "godot:replay/provision"
+import provision_sqlite "godot:replay/provision/sqlite"
 import net "godot:replay/net"
-import rec "godot:replay/recovery"
+import recovery "godot:replay/recovery"
 import r "godot:replay"
 import game "godot:tests/replay_provision_godot/shared/checkpoint_model"
-import a "godot:replay/assets"
-import ck "godot:replay/provision/checkpoint"
+import assets "godot:replay/assets"
+import checkpoint "godot:replay/provision/checkpoint"
 
 World :: game.World
 Server :: game.Server
 
 Fixture :: struct {
-    store:  db.Store,
-    room:   p.Room,
+    store:  provision_sqlite.Store,
+    room:   provision.Room,
     server: Server,
 }
 
@@ -24,8 +24,8 @@ clock :: proc(_: rawptr) -> (u64, bool) {
 
 model :: game.model
 
-asset_policy :: proc() -> ck.Asset_Policy {
-    return {collect = proc(_: rawptr, root: []u8, dst: []a.Ref, codec: ^net.Checkpoint_Codec) -> (int, bool) {
+asset_policy :: proc() -> checkpoint.Asset_Policy {
+    return {collect = proc(_: rawptr, root: []u8, dst: []assets.Ref, codec: ^net.Checkpoint_Codec) -> (int, bool) {
             cp: net.Checkpoint(World, u8, u8, 1)
             defer net.checkpoint_destroy(&cp)
 
@@ -35,18 +35,18 @@ asset_policy :: proc() -> ck.Asset_Policy {
 
             copy(dst, cp.frame.state.images[:])
             return 2, true
-        }, validate = proc(_: rawptr, _: a.Ref, bytes: []u8) -> bool {
+        }, validate = proc(_: rawptr, _: assets.Ref, bytes: []u8) -> bool {
             return len(bytes) > 0 && bytes[0] == 'A'
         }}
 }
 
-open :: proc(f: ^Fixture, path: string, images: [2]a.Ref = {}) {
-    assert(db.open(&f.store, path, true) == .None)
-    endpoint, _ := auth.endpoint("127.0.0.1", 45001)
-    b, error := p.make_room(44, 55, p.Secret{0 = 41}, endpoint)
+open :: proc(f: ^Fixture, path: string, images: [2]assets.Ref = {}) {
+    assert(provision_sqlite.open(&f.store, path, true) == .None)
+    endpoint, _ := authority.endpoint("127.0.0.1", 45001)
+    b, error := provision.make_room(44, 55, provision.Secret{0 = 41}, endpoint)
     assert(error == .None)
-    assert(p.open(&f.room, b, db.commit, &f.store, {read = clock}) == .None)
-    assert(auth.coordinator_start(&f.room.service.coordinator, {1, 1}, 1, 0) == .None)
+    assert(provision.open(&f.room, b, provision_sqlite.commit, &f.store, {read = clock}) == .None)
+    assert(authority.coordinator_start(&f.room.service.coordinator, {1, 1}, 1, 0) == .None)
     cfg := net.DEFAULT_CONFIG
     cfg.content = 55
     cfg.require_permit = true
@@ -69,11 +69,11 @@ open :: proc(f: ^Fixture, path: string, images: [2]a.Ref = {}) {
 
 close :: proc(f: ^Fixture) {
     net.server_destroy(&f.server)
-    p.close(&f.room)
-    db.close(&f.store)
+    provision.close(&f.room)
+    provision_sqlite.close(&f.store)
 }
 
-checkpoint :: proc(f: ^Fixture, sequence: u64, bad_owner: bool = false) -> (auth.Point, []u8) {
+checkpoint :: proc(f: ^Fixture, sequence: u64, bad_owner: bool = false) -> (authority.Point, []u8) {
     net.server_local(&f.server, 1)
     assert(net.server_step(&f.server) == .None)
     cp: net.Checkpoint(World, u8, u8, 1)
@@ -90,7 +90,7 @@ checkpoint :: proc(f: ^Fixture, sequence: u64, bad_owner: bool = false) -> (auth
     assert(error == .None)
     return {
             {44, 1, 7, 55},
-            {sequence = sequence, tick = cp.frame.tick, bytes = u32(len(bytes)), hash = rec.hash(bytes)},
+            {sequence = sequence, tick = cp.frame.tick, bytes = u32(len(bytes)), hash = recovery.hash(bytes)},
         },
         bytes
 }

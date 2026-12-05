@@ -3,31 +3,31 @@ package replay_cave_test
 import "core:testing"
 import "core:reflect"
 import r "godot:replay"
-import p "godot:replay/play"
+import play "godot:replay/play"
 import net "godot:replay/net"
-import tr "godot:replay/transport"
-import v "godot:replay/view"
+import transport "godot:replay/transport"
+import view "godot:replay/view"
 import cave "../../examples/replay_cavecrawl/shared/cave"
 
 @(test)
 real_cave_model_predicts_contested_loot_and_converges_under_loss :: proc(t: ^testing.T) {
-    memory: tr.Memory
-    tr.memory_init(
+    memory: transport.Memory
+    transport.memory_init(
         &memory,
         77,
         cfg = {3, 512, 8192, 65536},
         faults = {latency_ticks = 2, jitter_ticks = 1, loss_permyriad = 500, retry_ticks = 2},
     )
-    defer tr.memory_destroy(&memory)
-    endpoints: [3]tr.Memory_Endpoint
+    defer transport.memory_destroy(&memory)
+    endpoints: [3]transport.Memory_Endpoint
 
     for &endpoint, i in endpoints {
-        tr.memory_open(&memory, &endpoint, tr.Peer_Id(i + 1))
+        transport.memory_open(&memory, &endpoint, transport.Peer_Id(i + 1))
     }
 
     defer for &endpoint in endpoints {
-        wire := tr.memory_transport(&endpoint)
-        tr.close(&wire)
+        wire := transport.memory_transport(&endpoint)
+        transport.close(&wire)
     }
 
     server: net.Server(cave.World, cave.Control, cave.Action, cave.Event, cave.SEATS)
@@ -40,7 +40,7 @@ real_cave_model_predicts_contested_loot_and_converges_under_loss :: proc(t: ^tes
             &server,
             r.Frame(cave.World){state = cave.initial()},
             cave.model(),
-            tr.memory_transport(&endpoints[0]),
+            transport.memory_transport(&endpoints[0]),
             cfg,
         ),
         net.Error.None,
@@ -52,7 +52,7 @@ real_cave_model_predicts_contested_loot_and_converges_under_loss :: proc(t: ^tes
         token[0] = u8(i + 1)
         testing.expect_value(
             t,
-            net.client_init(&client, cave.model(), tr.memory_transport(&endpoints[i + 1]), token, cfg = cfg),
+            net.client_init(&client, cave.model(), transport.memory_transport(&endpoints[i + 1]), token, cfg = cfg),
             net.Error.None,
         )
     }
@@ -64,7 +64,7 @@ real_cave_model_predicts_contested_loot_and_converges_under_loss :: proc(t: ^tes
     issued := false
 
     for tick in u64(0) ..< 300 {
-        tr.memory_advance(&memory, tick)
+        transport.memory_advance(&memory, tick)
         net.server_pump(&server, tick * 50)
 
         for &client in clients {
@@ -84,7 +84,7 @@ real_cave_model_predicts_contested_loot_and_converges_under_loss :: proc(t: ^tes
             goal := cave.floor(1).chest
             control: cave.Control
 
-            if p.in_reach(player.position, goal, 8) {
+            if play.in_reach(player.position, goal, 8) {
                 ready += 1
             } else {
                 difference := goal - player.position
@@ -95,9 +95,9 @@ real_cave_model_predicts_contested_loot_and_converges_under_loss :: proc(t: ^tes
             }
 
             testing.expect_value(t, net.client_step(&client, control), net.Error.None)
-            changes: [512]v.Change(net.Net_Event(cave.Event))
+            changes: [512]view.Change(net.Net_Event(cave.Event))
 
-            for v.drain(&client.journal, changes[:]) > 0 {}
+            for view.drain(&client.journal, changes[:]) > 0 {}
         }
 
         if !issued && ready == 2 {

@@ -3,7 +3,7 @@ package replay_physics_net_test
 import "core:testing"
 import net "godot:replay/net"
 import r "godot:replay"
-import sc "godot:replay/schema"
+import schema "godot:replay/schema"
 import bd "godot:box3d/diagnostics"
 import f "godot:tests/replay_external/fixture"
 
@@ -126,7 +126,7 @@ attachment_decode :: proc(
     return result, .None
 }
 
-wire_codec :: proc(c: ^Catalog, state, event: ^sc.Schema) -> net.Complete_Codec(f.Game, i64) {
+wire_codec :: proc(c: ^Catalog, state, event: ^schema.Schema) -> net.Complete_Codec(f.Game, i64) {
     rules := bd.hash_bytes([]u8{7, 8, 9})
     game, _ := net.complete_game_schema(state, event, rules)
     id := bd.hash_bytes([]u8{1, 2, 3})
@@ -161,11 +161,11 @@ complete_envelope_roundtrip_binds_game_solver_observations_and_occurrences :: pr
     initial, owner := f.checkpoint(i64, &c.stats, 11, r.Frame(f.Game){tick = 3, state = {sum = 7, ticks = 3}})
     defer f.owner_destroy(&owner)
     defer r.complete_checkpoint_destroy(&initial)
-    state, event: sc.Schema
-    defer sc.destroy(&state)
-    defer sc.destroy(&event)
-    testing.expect_value(t, sc.init(&state, f.Game).error, sc.Error.None)
-    testing.expect_value(t, sc.init(&event, r.Occurrence(i64)).error, sc.Error.None)
+    state, event: schema.Schema
+    defer schema.destroy(&state)
+    defer schema.destroy(&event)
+    testing.expect_value(t, schema.init(&state, f.Game).error, schema.Error.None)
+    testing.expect_value(t, schema.init(&event, r.Occurrence(i64)).error, schema.Error.None)
     codec := wire_codec(&c, &state, &event)
     data, error := net.complete_encode(codec, &initial, .Snapshot, []u8{1, 2}, &state, &event)
     testing.expect_value(t, error, net.Error.None)
@@ -190,11 +190,11 @@ valid_checksum_cannot_hide_a_semantically_different_decoded_solver :: proc(t: ^t
     initial, owner := f.checkpoint(i64, &c.stats, 11, r.Frame(f.Game){tick = 3})
     defer f.owner_destroy(&owner)
     defer r.complete_checkpoint_destroy(&initial)
-    state, event: sc.Schema
-    defer sc.destroy(&state)
-    defer sc.destroy(&event)
-    _ = sc.init(&state, f.Game)
-    _ = sc.init(&event, r.Occurrence(i64))
+    state, event: schema.Schema
+    defer schema.destroy(&state)
+    defer schema.destroy(&event)
+    _ = schema.init(&state, f.Game)
+    _ = schema.init(&event, r.Occurrence(i64))
     codec := wire_codec(&c, &state, &event)
     data, error := net.complete_encode(codec, &initial, .Welcome, nil, &state, &event)
     testing.expect_value(t, error, net.Error.None)

@@ -7,7 +7,7 @@ import gd "godot:godot"
 import rgd "godot:replay/godot"
 import net "godot:replay/net"
 import r "godot:replay"
-import v "godot:replay/view"
+import view "godot:replay/view"
 import storagegd "godot:replay/godot/storage"
 import transportgd "godot:replay/godot/transport"
 
@@ -155,7 +155,7 @@ steam_session_probe_process :: proc(self: ^SteamSessionProbe, dt: f64) {
         return
     }
 
-    changes: [512]v.Change(net.Net_Event(Test_Event))
+    changes: [512]view.Change(net.Net_Event(Test_Event))
     rgd.session_changes(&self.session, changes[:])
     frame, ok := rgd.session_authority_state(&self.session)
 

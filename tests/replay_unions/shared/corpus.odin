@@ -1,7 +1,7 @@
 package union_corpus
 
 import r "godot:replay"
-import sc "godot:replay/schema"
+import schema "godot:replay/schema"
 import "core:reflect"
 
 Move :: struct {
@@ -44,10 +44,10 @@ step :: proc(w: ^State, input: Command, ctx: ^r.Step(Command)) {
 }
 
 run :: proc() -> Result {
-    schema: sc.Schema
-    defer sc.destroy(&schema)
+    codec: schema.Schema
+    defer schema.destroy(&codec)
 
-    if sc.init(&schema, State).error != .None {
+    if schema.init(&codec, State).error != .None {
         return {}
     }
 
@@ -78,22 +78,22 @@ run :: proc() -> Result {
 
     frame, _ := r.current(&timeline)
     result := Result {
-        fingerprint = schema.fingerprint,
-        count       = schema.wire_size,
+        fingerprint = codec.fingerprint,
+        count       = codec.wire_size,
     }
 
-    if result.count > len(result.bytes) || sc.encode(&schema, frame.state, result.bytes[:]).error != .None {
+    if result.count > len(result.bytes) || schema.encode(&codec, frame.state, result.bytes[:]).error != .None {
         return {}
     }
 
     decoded: State
 
-    if sc.decode(&schema, &decoded, result.bytes[:result.count]).error != .None ||
+    if schema.decode(&codec, &decoded, result.bytes[:result.count]).error != .None ||
        !reflect.equal(decoded, frame.state) {
         return {}
     }
 
-    result.hash = sc.digest(result.bytes[:result.count])
+    result.hash = schema.digest(result.bytes[:result.count])
     result.ok = true
     return result
 }

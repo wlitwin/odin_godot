@@ -1,8 +1,8 @@
 package layout_corpus
 import "core:mem"
-import sc "godot:replay/schema"
-import tf "godot:replay/transfer"
-import tr "godot:replay/transport"
+import schema "godot:replay/schema"
+import transfer "godot:replay/transfer"
+import transport "godot:replay/transport"
 
 Row :: struct {
     x:      u32,
@@ -15,11 +15,11 @@ Rows :: struct {
 }
 
 Fixture :: struct {
-    memory:    tr.Memory,
-    ends:      [2]tr.Memory_Endpoint,
-    sender:    tf.Sender,
-    receiver:  tf.Blob_Receiver,
-    schema:    sc.Schema,
+    memory:    transport.Memory,
+    ends:      [2]transport.Memory_Endpoint,
+    sender:    transfer.Sender,
+    receiver:  transfer.Blob_Receiver,
+    schema:    schema.Schema,
     expected:  []u8,
     installed: u32,
 }
@@ -31,11 +31,11 @@ verify :: proc() -> (code: u32, hash: u64) {
         f := new(Fixture)
         defer free(f)
 
-        if sc.init(&f.schema, Rows).error != .None {
+        if schema.init(&f.schema, Rows).error != .None {
             return 1, 0
         }
 
-        defer sc.destroy(&f.schema)
+        defer schema.destroy(&f.schema)
         data: Rows
 
         for &row, i in data.rows {
@@ -46,19 +46,19 @@ verify :: proc() -> (code: u32, hash: u64) {
         body := make([]u8, f.schema.wire_size)
         defer delete(body)
 
-        if report := sc.encode(&f.schema, data, body); report.error != .None {
+        if report := schema.encode(&f.schema, data, body); report.error != .None {
             return 100 + u32(report.error), u64(f.schema.wire_size)
         }
 
-        f.expected = make([]u8, sc.HEADER_BYTES + len(body))
+        f.expected = make([]u8, schema.HEADER_BYTES + len(body))
         defer delete(f.expected)
 
-        if sc.pack_bytes(f.schema.fingerprint, {kind = 777, epoch = 2, tick = 12, content = 4}, body, f.expected).error !=
+        if schema.pack_bytes(f.schema.fingerprint, {kind = 777, epoch = 2, tick = 12, content = 4}, body, f.expected).error !=
            .None {
             return 3, 0
         }
 
-        if !tr.memory_init(
+        if !transport.memory_init(
             &f.memory,
             717,
             {2, 256, 1200, 65536},
@@ -73,29 +73,29 @@ verify :: proc() -> (code: u32, hash: u64) {
             return 4, 0
         }
 
-        defer tr.memory_destroy(&f.memory)
+        defer transport.memory_destroy(&f.memory)
 
         for &end, i in f.ends {
-            if !tr.memory_open(&f.memory, &end, tr.Peer_Id(i + 1)) {
+            if !transport.memory_open(&f.memory, &end, transport.Peer_Id(i + 1)) {
                 return 5, 0
             }
         }
 
-        a, b := tr.memory_transport(&f.ends[0]), tr.memory_transport(&f.ends[1])
+        a, b := transport.memory_transport(&f.ends[0]), transport.memory_transport(&f.ends[1])
 
-        if tf.sender_init(&f.sender, {7, 2, 3, 4}, 2, a, archive_kind = 777, max_bytes = 4096) != .None {
+        if transfer.sender_init(&f.sender, {7, 2, 3, 4}, 2, a, archive_kind = 777, max_bytes = 4096) != .None {
             return 6, 0
         }
 
-        defer tf.sender_destroy(&f.sender)
+        defer transfer.sender_destroy(&f.sender)
 
-        if tf.blob_init(
+        if transfer.blob_init(
                &f.receiver,
                {7, 2, 3, 4},
                1,
                b,
                777,
-               proc(user: rawptr, archive: tf.Archive, bytes: []u8) -> bool {
+               proc(user: rawptr, archive: transfer.Archive, bytes: []u8) -> bool {
                    f := cast(^Fixture)user
 
                    if mem.compare(f.expected, bytes) != 0 {
@@ -112,16 +112,21 @@ verify :: proc() -> (code: u32, hash: u64) {
             return 7, 0
         }
 
-        defer tf.blob_destroy(&f.receiver)
+        defer transfer.blob_destroy(&f.receiver)
         f.sender.compress, f.sender.shuffle = true, mode != 1
-        f.sender.layout = {&f.schema, sc.HEADER_BYTES}
+        f.sender.layout = {&f.schema, schema.HEADER_BYTES}
         f.receiver.layout = f.sender.layout
 
         if mode == 2 {
             f.receiver.layout = {}
         }
 
-        if tf.sender_begin(&f.sender, f.expected, 0, mode == 3 ? tr.Channel.Reliable : tr.Channel.Unreliable) !=
+        if transfer.sender_begin(
+               &f.sender,
+               f.expected,
+               0,
+               mode == 3 ? transport.Channel.Reliable : transport.Channel.Unreliable,
+           ) !=
            .None {
             return 8, 0
         }
@@ -130,34 +135,34 @@ verify :: proc() -> (code: u32, hash: u64) {
             return 9, 0
         }
 
-        hash = sc.digest(f.sender.wire_bytes, hash ~ f.sender.wire_layout)
+        hash = schema.digest(f.sender.wire_bytes, hash ~ f.sender.wire_layout)
         packet: [1200]u8
 
         for now := u64(10); now < 10000; now += 10 {
-            tr.memory_advance(&f.memory, now)
+            transport.memory_advance(&f.memory, now)
 
             for {
-                p := tr.receive(&a, packet[:])
+                p := transport.receive(&a, packet[:])
 
                 if p.state != .Received {
                     break
                 }
 
-                tf.sender_receive(&f.sender, p.from, packet[:p.count], now)
+                transfer.sender_receive(&f.sender, p.from, packet[:p.count], now)
             }
 
             for {
-                p := tr.receive(&b, packet[:])
+                p := transport.receive(&b, packet[:])
 
                 if p.state != .Received {
                     break
                 }
 
-                tf.blob_receive(&f.receiver, p.from, packet[:p.count], now, p.channel)
+                transfer.blob_receive(&f.receiver, p.from, packet[:p.count], now, p.channel)
             }
 
-            tf.sender_update(&f.sender, now)
-            tf.blob_update(&f.receiver, now)
+            transfer.sender_update(&f.sender, now)
+            transfer.blob_update(&f.receiver, now)
 
             if f.sender.phase == .Complete {
                 break

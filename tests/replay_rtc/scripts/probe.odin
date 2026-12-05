@@ -6,19 +6,19 @@ import "core:fmt"
 import abi "godot:tests/replay_ptrcall_abi/checks"
 import gd "godot:godot"
 import "godot:gdext"
-import tr "godot:replay/transport"
+import transport "godot:replay/transport"
 import transportgd "godot:replay/godot/transport"
 
 ReplayRtcProbe :: struct {
     owner:                                                gd.Node,
     expect_rejection:                                     bool `gd:"export"`,
     rtc:                                                  transportgd.Rtc,
-    wire:                                                 tr.Transport,
+    wire:                                                 transport.Transport,
     ready, failed, room_reported, done:                   bool,
     started, last_send:                                   u64,
     budget_deferrals:                                     u32,
     sent, large, small, unreliable, seen, gone, verified: [17]bool,
-    buffer:                                               [tr.MAX_PACKET_BYTES]u8,
+    buffer:                                               [transport.MAX_PACKET_BYTES]u8,
 }
 
 @(gd_method)
@@ -45,7 +45,7 @@ replay_rtc_probe_process :: proc(self: ^ReplayRtcProbe, dt: f64) {
         return
     }
 
-    tr.poll(&self.wire)
+    transport.poll(&self.wire)
     now := u64(gd.time_get_ticks_msec(gd.singleton_time()))
 
     if self.rtc.error != .None {
@@ -60,7 +60,7 @@ replay_rtc_probe_process :: proc(self: ^ReplayRtcProbe, dt: f64) {
 
     if self.expect_rejection {
         for id in 1 ..< 17 {
-            if tr.peer_connected(&self.wire, tr.Peer_Id(id)) {
+            if transport.peer_connected(&self.wire, transport.Peer_Id(id)) {
                 probe_fail(self, "unsupported control contract connected")
                 return
             }
@@ -79,7 +79,7 @@ replay_rtc_probe_process :: proc(self: ^ReplayRtcProbe, dt: f64) {
     }
 
     for id in 1 ..< 17 {
-        if tr.peer_connected(&self.wire, tr.Peer_Id(id)) {
+        if transport.peer_connected(&self.wire, transport.Peer_Id(id)) {
             if !self.seen[id] {
                 self.seen[id] = true
                 gd.print(fmt.tprintf("REPLAY_RTC_CONNECTED id=%d from=%d", self.rtc.id, id))
@@ -90,14 +90,14 @@ replay_rtc_probe_process :: proc(self: ^ReplayRtcProbe, dt: f64) {
                     b = u8((i + int(self.rtc.id)) % 251)
                 }
 
-                if tr.send(&self.wire, tr.Peer_Id(id), .Reliable, self.buffer[:]) != .Sent {
+                if transport.send(&self.wire, transport.Peer_Id(id), .Reliable, self.buffer[:]) != .Sent {
                     probe_fail(self, "large send")
                     return
                 }
 
                 small := [2]u8{0xac, u8(self.rtc.id)}
 
-                if tr.send(&self.wire, tr.Peer_Id(id), .Reliable, small[:]) != .Sent {
+                if transport.send(&self.wire, transport.Peer_Id(id), .Reliable, small[:]) != .Sent {
                     probe_fail(self, "small send")
                     return
                 }
@@ -107,7 +107,7 @@ replay_rtc_probe_process :: proc(self: ^ReplayRtcProbe, dt: f64) {
 
             if now - self.last_send >= 100 {
                 bytes := [3]u8{0xbe, 0xef, u8(self.rtc.id)}
-                tr.send(&self.wire, tr.Peer_Id(id), .Unreliable, bytes[:])
+                transport.send(&self.wire, transport.Peer_Id(id), .Unreliable, bytes[:])
             }
         } else if self.seen[id] && !self.gone[id] {
             self.gone[id] = true
@@ -120,7 +120,7 @@ replay_rtc_probe_process :: proc(self: ^ReplayRtcProbe, dt: f64) {
     }
 
     for _ in 0 ..< 128 {
-        p := tr.receive(&self.wire, self.buffer[:1])
+        p := transport.receive(&self.wire, self.buffer[:1])
 
         if p.state == .Empty {
             break
@@ -132,7 +132,7 @@ replay_rtc_probe_process :: proc(self: ^ReplayRtcProbe, dt: f64) {
         }
 
         self.budget_deferrals += 1
-        p = tr.receive(&self.wire, self.buffer[:])
+        p = transport.receive(&self.wire, self.buffer[:])
 
         if p.state != .Received || p.from < 1 || p.from >= 17 || p.from == self.rtc.id {
             probe_fail(self, "receive metadata")
@@ -141,7 +141,7 @@ replay_rtc_probe_process :: proc(self: ^ReplayRtcProbe, dt: f64) {
 
         if p.channel == .Reliable {
             if !self.large[p.from] {
-                if p.count != tr.MAX_PACKET_BYTES {
+                if p.count != transport.MAX_PACKET_BYTES {
                     probe_fail(self, "reliable order")
                     return
                 }
@@ -201,7 +201,7 @@ replay_rtc_probe_process :: proc(self: ^ReplayRtcProbe, dt: f64) {
 }
 
 replay_rtc_probe_exit_tree :: proc(self: ^ReplayRtcProbe) {
-    tr.close(&self.wire)
+    transport.close(&self.wire)
 }
 
 probe_fail :: proc(self: ^ReplayRtcProbe, reason: string) {
@@ -236,7 +236,7 @@ replay_rtc_probe_restart :: proc(self: ^ReplayRtcProbe) {
     defer gd.free_string(room)
     defer gd.free_string(role)
     owner := self.owner
-    tr.close(&self.wire)
+    transport.close(&self.wire)
     self^ = {
         owner = owner,
     }

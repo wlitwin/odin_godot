@@ -4,13 +4,12 @@ import "core:fmt"
 import gd "godot:godot"
 import r "godot:replay"
 import rgd "godot:replay/godot"
-import co "godot:replay/comms"
-import dg "godot:replay/telemetry"
+import comms "godot:replay/comms"
+import telemetry "godot:replay/telemetry"
 import net "godot:replay/net"
-import own "godot:replay/owned"
+import owned "godot:replay/owned"
 import game "../shared/pitch"
 import debuggd "godot:replay/godot/debug"
-import scenegd "godot:replay/godot/scene"
 import shellgd "godot:replay/godot/shell"
 import rui "godot:replay/godot/ui"
 import gui "godot:ui"
@@ -96,10 +95,10 @@ replay_slopball_on_leave :: proc(self: ^ReplaySlopball) {
     }
 
     self.session = &self.standalone
-    co.destroy(&self.comms)
-    dg.destroy(&self.diagnostics)
-    co.init(&self.comms)
-    dg.init(&self.diagnostics)
+    comms.destroy(&self.comms)
+    telemetry.destroy(&self.diagnostics)
+    comms.init(&self.comms)
+    telemetry.init(&self.diagnostics)
     self.ready, self.have_world, self.reported, self.name_submitted = false, false, false, false
     self.restored_tick, self.restored_hash = 0, 0
     self.restored_exact, self.save_seeded, self.save_seed_checked = false, false, false
@@ -165,7 +164,7 @@ pitch_roster :: proc(self: ^ReplaySlopball, w: ^game.World) -> gui.Roster {
 
     for &row in roster.rows {
         seat := r.Seat(row.id - 1) // row ids count from 1
-        ping := dg.read(&self.diagnostics, seat)
+        ping := telemetry.read(&self.diagnostics, seat)
         row.cells = make([]string, len(PITCH_COLUMNS), context.temp_allocator)
         row.cells[0] = game.team(seat) == 1 ? "LEFT" : "RIGHT"
         row.cells[1] = !row.present ? "away" : ping.known ? fmt.tprintf("%d", ping.round_trip_ms) : "—"
@@ -265,7 +264,7 @@ social_frame :: proc(self: ^ReplaySlopball) {
 
     if ok && self.session.authority && self.comms.enabled && u.round_seen != frame.state.round {
         if u.round_seen != 0 {
-            co.system(&self.comms, fmt.tprintf("Match %d starts", frame.state.round))
+            comms.system(&self.comms, fmt.tprintf("Match %d starts", frame.state.round))
         }
 
         u.round_seen = frame.state.round
@@ -308,7 +307,7 @@ replay_slopball_ui_probe :: proc(self: ^ReplaySlopball, key: string, wanted: gd.
     }
 
     if key == "ball_solver" {
-        return gd.Int(scenegd.body2_simulating(&self.bodies[game.SEATS]))
+        return gd.Int(rgd.body2_simulating(&self.bodies[game.SEATS]))
     }
 
     frame, ok := rgd.session_authority_state(self.session)
@@ -334,10 +333,10 @@ replay_slopball_ui_probe :: proc(self: ^ReplaySlopball, key: string, wanted: gd.
             }
 
             state := i == game.SEATS ? w.ball : w.players[i].body
-            expected := i == game.SEATS ? own.Pose2{position = {320, 180}} : game.spawn(r.Seat(i))
-            actual := scenegd.body2_read(&body)
+            expected := i == game.SEATS ? owned.Pose2{position = {320, 180}} : game.spawn(r.Seat(i))
+            actual := rgd.body2_read(&body)
 
-            if body.driver.scope != own.scope(state) || body.preview {
+            if body.driver.scope != owned.scope(state) || body.preview {
                 return 0
             }
 
@@ -408,7 +407,7 @@ replay_slopball_ui_probe :: proc(self: ^ReplaySlopball, key: string, wanted: gd.
     case "y":
         return gd.Int(player.body.value.position[1])
     case "ping_known":
-        return gd.Int(dg.read(&self.diagnostics, seat).known)
+        return gd.Int(telemetry.read(&self.diagnostics, seat).known)
     }
 
     return -1
@@ -429,16 +428,16 @@ reset_bodies :: proc(self: ^ReplaySlopball) {
         }
 
         node, kind, skin, origin, angle := body.body, body.kind, body.skin, body.skin_origin, body.skin_angle
-        scenegd.body2_suspend(&body)
+        rgd.body2_suspend(&body)
 
         if skin != nil {
             gd.node2d_set_position(skin, origin)
             gd.node2d_set_rotation(skin, gd.Float(angle))
         }
 
-        scenegd.body2_destroy(&body)
-        assert(scenegd.body2_attach(&body, node, kind, skin))
-        scenegd.body2_suspend(&body)
+        rgd.body2_destroy(&body)
+        assert(rgd.body2_attach(&body, node, kind, skin))
+        rgd.body2_suspend(&body)
         gd.canvas_item_set_visible(node, false)
         gd.collision_object2d_set_collision_layer(node, 0)
         gd.collision_object2d_set_collision_mask(node, 0)

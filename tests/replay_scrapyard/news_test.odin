@@ -2,12 +2,12 @@ package replay_scrapyard_test
 
 import "core:strings"
 import "core:testing"
-import co "godot:replay/comms"
-import lb "godot:replay/lobby"
+import comms "godot:replay/comms"
+import lobby "godot:replay/lobby"
 import game "../../examples/replay_scrapyard/shared/game"
 import flow "../../examples/replay_scrapyard/shared/flow"
 
-news_has :: proc(lines: []co.Payload, text: string) -> bool {
+news_has :: proc(lines: []comms.Payload, text: string) -> bool {
     for p in lines {
         payload := p
 
@@ -33,10 +33,10 @@ legacy_profile_names_are_safe_for_chat_without_changing_game_validation :: proc(
         testing.expect_value(t, count, 1)
         testing.expect(t, news_has(lines[:count], "runner 1 rolls up"))
         name := after.players[0].name
-        testing.expect_value(t, lb.text(&name), "runner 1")
+        testing.expect_value(t, lobby.text(&name), "runner 1")
 
         for line in lines[:count] {
-            testing.expect(t, co.valid(line, true))
+            testing.expect(t, comms.valid(line, true))
         }
     }
 }
@@ -126,7 +126,7 @@ yard_news_covers_waves_gate_cancel_and_reset_without_false_horde_on_boss_floor :
     testing.expect(t, flow.news_state(&w).horde)
 
     for line in lines[:count] {
-        testing.expect(t, line.kind == .System && co.valid(line, true))
+        testing.expect(t, line.kind == .System && comms.valid(line, true))
     }
 
     before = flow.News_State {

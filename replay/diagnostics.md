@@ -41,14 +41,14 @@ values. It remains separate from the core, whose value rules also permit types
 without a portable network schema.
 
 ```odin
-schema: sc.Schema
-sc.init(&schema, World)
-defer sc.destroy(&schema)
-fields: [32]sc.Difference
-report := sc.diff(&schema, capture.expected.state, capture.actual.state, fields[:])
+schema: schema.Schema
+schema.init(&schema, World)
+defer schema.destroy(&schema)
+fields: [32]schema.Difference
+report := schema.diff(&schema, capture.expected.state, capture.actual.state, fields[:])
 for field in fields[:report.count] {
-    expected := sc.diff_value(&schema, field, .Left)
-    actual := sc.diff_value(&schema, field, .Right)
+    expected := schema.diff_value(&schema, field, .Left)
+    actual := schema.diff_value(&schema, field, .Right)
     fmt.println(field.path, expected, actual)
     delete(expected); delete(actual)
 }

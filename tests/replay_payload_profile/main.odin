@@ -4,7 +4,7 @@ import "core:math"
 import "core:time"
 import "core:strings"
 import r "godot:replay"
-import sc "godot:replay/schema"
+import schema "godot:replay/schema"
 import delta "godot:replay/delta"
 import game "../../examples/replay_scrapyard/shared/game"
 
@@ -168,11 +168,11 @@ legacy_select :: proc(
 }
 
 main :: proc() {
-    codec: sc.Schema
-    opts := sc.DEFAULT_OPTIONS
+    codec: schema.Schema
+    opts := schema.DEFAULT_OPTIONS
     opts.projection = .Public
-    assert(sc.init(&codec, Snapshot, opts).error == .None)
-    defer sc.destroy(&codec)
+    assert(schema.init(&codec, Snapshot, opts).error == .None)
+    defer schema.destroy(&codec)
     ownership := make([]Group, codec.wire_size)
     defer delete(ownership)
     widths: [Group]int
@@ -245,7 +245,7 @@ main :: proc() {
             frame       = frame,
         }
         current := cache[tick % 64]
-        assert(sc.encode(&codec, value, current).error == .None)
+        assert(schema.encode(&codec, value, current).error == .None)
 
         if tick <= 240 {
             continue
@@ -416,6 +416,6 @@ main :: proc() {
         samples,
         frame.state.players[0].kills + frame.state.players[1].kills,
         frame.state.players[0].shots + frame.state.players[1].shots,
-        sc.digest(cache[1440 % 64]),
+        schema.digest(cache[1440 % 64]),
     )
 }

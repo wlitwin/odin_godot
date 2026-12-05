@@ -4,33 +4,31 @@ import gd "godot:godot"
 import net "godot:replay/net"
 import r "godot:replay"
 import rgd "godot:replay/godot"
-import v "godot:replay/view"
+import view "godot:replay/view"
 import game "../shared/game"
 import display "../shared/presentation"
 import views "views"
-import inputgd "godot:replay/godot/input"
-import scenegd "godot:replay/godot/scene"
 
 Turret_Bridge :: struct {
-    pool: scenegd.View_Pool2(game.Turret, display.Turret_View, ^views.ScrapTurretView),
-    binding: scenegd.Script_View(display.Turret_View, views.ScrapTurretView),
-    scope: v.Scope_Tracker(Combat_View_Key),
+    pool: rgd.View_Pool2(game.Turret, display.Turret_View, ^views.ScrapTurretView),
+    binding: rgd.Script_View(display.Turret_View, views.ScrapTurretView),
+    scope: view.Scope_Tracker(Combat_View_Key),
 }
 
 turret_bridge_init :: proc(self: ^ReplayScrapyard) -> bool {
     bridge := &self.turret_bridge
     bridge.binding = views.scrap_turret_view_replay_binding()
-    return scenegd.view_pool_load(
+    return rgd.view_pool_load(
         &bridge.pool,
         self.world_node,
         "res://entities/turret.tscn",
         game.MAX_TURRETS,
-        scenegd.script_view_binding(&bridge.binding),
+        rgd.script_view_binding(&bridge.binding),
     )
 }
 
 turret_bridge_close :: proc(self: ^ReplayScrapyard) {
-    scenegd.view_pool_destroy(&self.turret_bridge.pool)
+    rgd.view_pool_destroy(&self.turret_bridge.pool)
     self.turret_bridge = {}
 }
 
@@ -44,7 +42,7 @@ turret_bridge_paint :: proc(self: ^ReplayScrapyard, world: game.World) {
 
     epoch := scope_info.epoch
     reset := scope_info.reset
-    scope, error := v.scope_update(
+    scope, error := view.scope_update(
         &bridge.scope,
         {epoch, reset, world.clock},
         Combat_View_Key{world.run, world.floor},
@@ -58,8 +56,8 @@ turret_bridge_paint :: proc(self: ^ReplayScrapyard, world: game.World) {
 
     batch := display.turrets(world)
 
-    if scenegd.view_pool_present(&bridge.pool, scope, batch.items[:batch.count]) != .None {
-        report := scenegd.view_pool_problem(&bridge.pool)
+    if rgd.view_pool_present(&bridge.pool, scope, batch.items[:batch.count]) != .None {
+        report := rgd.view_pool_problem(&bridge.pool)
         content_report(&report)
         fail(self, "turret view")
     }
@@ -87,9 +85,9 @@ turret_intent_capture :: proc(self: ^ReplayScrapyard, world: ^game.World, seat: 
 
 turret_intent_submit :: proc(self: ^ReplayScrapyard) {
     if self.room.ready {
-        inputgd.room_intent(&self.room, &self.turret_intent)
+        rgd.room_intent(&self.room, &self.turret_intent)
     } else {
-        inputgd.session_intent(self.session, &self.turret_intent)
+        rgd.session_intent(self.session, &self.turret_intent)
     }
 }
 
@@ -122,7 +120,7 @@ replay_scrapyard_turret_probe :: proc(self: ^ReplayScrapyard, key: string, playe
     case "count":
         return gd.Int(frame.state.turrets.count)
     case "views":
-        return gd.Int(scenegd.view_pool_stats(&self.turret_bridge.pool).count)
+        return gd.Int(rgd.view_pool_stats(&self.turret_bridge.pool).count)
     case "pending":
         return gd.Int(self.turret_intent.pending_count)
     case "refused":

@@ -1,7 +1,7 @@
 package scan_corpus
 
-import sc "godot:replay/schema"
-import d "godot:replay/delta"
+import schema "godot:replay/schema"
+import delta "godot:replay/delta"
 import r "godot:replay"
 
 reference_digest :: proc(bytes: []u8, seed: u64 = 0xcbf29ce484222325) -> u64 {
@@ -74,13 +74,13 @@ verify :: proc() -> (code: u32, fingerprint: u64) {
                 b, v := base[offset:offset + length], target[offset:offset + length]
 
                 for seed in ([3]u64{0, 0xcbf29ce484222325, max(u64)}) {
-                    if sc.digest(v, seed) != reference_digest(v, seed) {
+                    if schema.digest(v, seed) != reference_digest(v, seed) {
                         return 1, 0
                     }
                 }
 
                 expected := reference_delta(b, v, reference[:])
-                size, ok := d.encode(b, v, encoded[:])
+                size, ok := delta.encode(b, v, encoded[:])
 
                 if !ok || size != expected {
                     return 2, 0
@@ -92,7 +92,7 @@ verify :: proc() -> (code: u32, fingerprint: u64) {
                     }
                 }
 
-                if !d.apply(b, encoded[:size], restored[:length]) {
+                if !delta.apply(b, encoded[:size], restored[:length]) {
                     return 4, 0
                 }
 
@@ -102,7 +102,7 @@ verify :: proc() -> (code: u32, fingerprint: u64) {
                     }
                 }
 
-                fingerprint = sc.digest(encoded[:size], fingerprint)
+                fingerprint = schema.digest(encoded[:size], fingerprint)
             }
         }
     }

@@ -8,19 +8,19 @@ import b "godot:box3d"
 import bd "godot:box3d/diagnostics"
 import r "godot:replay"
 import net "godot:replay/net"
-import ph "godot:replay/physics"
-import sc "godot:replay/schema"
-import tr "godot:replay/transport"
-import v "godot:replay/view"
+import physics "godot:replay/physics"
+import schema "godot:replay/schema"
+import transport "godot:replay/transport"
+import view "godot:replay/view"
 import game "godot:examples/box3d_common"
 import adapter "godot:examples/replay_box3d/shared/adapter"
 import bounds "godot:tests/box3d_bounds/replay"
 
 Raw :: struct {
     bytes:   []u8,
-    from:    tr.Peer_Id,
-    channel: tr.Channel,
-    meta:    sc.Envelope_Meta,
+    from:    transport.Peer_Id,
+    channel: transport.Channel,
+    meta:    schema.Envelope_Meta,
     hash:    bd.Digest,
 }
 
@@ -37,8 +37,8 @@ Effects :: struct {
 Flow :: struct {
     p:                                       bounds.Pair,
     observer:                                net.Client(game.Game, game.Control, game.Action, game.Event, 2),
-    observer_endpoint, replacement_endpoint: tr.Memory_Endpoint,
-    remote:                                  tr.Peer_Id,
+    observer_endpoint, replacement_endpoint: transport.Memory_Endpoint,
+    remote:                                  transport.Peer_Id,
     initial:                                 u32,
     driver_fx, observer_fx:                  Effects,
 }
@@ -62,12 +62,12 @@ advance :: proc(t: ^testing.T, c: ^Flow, to: u64) -> bool {
 
     for _ in 0 ..< 16 {
         if c.p.memory.now == to {
-            return check(t, tr.memory_advance(&c.p.memory, to), "actual same-time Memory service")
+            return check(t, transport.memory_advance(&c.p.memory, to), "actual same-time Memory service")
         }
 
         if !check(
             t,
-            tr.memory_advance(&c.p.memory, min(to, c.p.memory.now + 10000)),
+            transport.memory_advance(&c.p.memory, min(to, c.p.memory.now + 10000)),
             "bounded public Memory advance",
         ) {
             return false
@@ -80,7 +80,7 @@ advance :: proc(t: ^testing.T, c: ^Flow, to: u64) -> bool {
 empty :: proc(t: ^testing.T) {
     n, ns := b.engine_allocation_stats()
     w, ws := b.snapshot_allocation_stats()
-    p := ph.allocation_stats()
+    p := physics.allocation_stats()
     contract, cs := b.domain_contract_get()
     ledger, ls := b.host_ledger_get(contract.cookie)
     check(
@@ -119,24 +119,24 @@ close :: proc(t: ^testing.T, c: ^Flow, expect_empty: bool = true) {
         none(t, net.server_destroy(&c.p.server), "authority destroy")
     }
 
-    for endpoint in ([?]^tr.Memory_Endpoint {
+    for endpoint in ([?]^transport.Memory_Endpoint {
             &c.p.endpoints[0],
             &c.p.endpoints[1],
             &c.observer_endpoint,
             &c.replacement_endpoint,
         }) {
         if endpoint.live {
-            wire := tr.memory_transport(endpoint)
-            tr.close(&wire)
+            wire := transport.memory_transport(endpoint)
+            transport.close(&wire)
         }
     }
 
     if len(c.p.memory.packets) != 0 {
-        tr.memory_destroy(&c.p.memory)
+        transport.memory_destroy(&c.p.memory)
     }
 
     if c.p.codec.ready {
-        none(t, ph.network_codec_destroy(&c.p.codec), "codec destroy")
+        none(t, physics.network_codec_destroy(&c.p.codec), "codec destroy")
     }
 
     if c.p.catalog_ready {
@@ -170,7 +170,7 @@ authority :: proc(t: ^testing.T, c: ^Flow, initial: u32 = 4) -> bool {
     }
 
     config := adapter.config(&c.p.catalog, initial)
-    checkpoint, ce := ph.checkpoint_make(
+    checkpoint, ce := physics.checkpoint_make(
         r.Frame(game.Game){state = value},
         net.Net_Event(game.Event),
         world,
@@ -187,17 +187,21 @@ authority :: proc(t: ^testing.T, c: ^Flow, initial: u32 = 4) -> bool {
 
     if !none(
         t,
-        ph.network_codec_init(&c.p.codec, &c.p.catalog, config, adapter.rules(initial, 17)),
+        physics.network_codec_init(&c.p.codec, &c.p.catalog, config, adapter.rules(initial, 17)),
         "real shared codec",
     ) {
         return false
     }
 
-    if !check(t, tr.memory_init(&c.p.memory, cfg = {4, 64, tr.MAX_PACKET_BYTES, 8192}), "bounded Memory") {
+    if !check(
+        t,
+        transport.memory_init(&c.p.memory, cfg = {4, 64, transport.MAX_PACKET_BYTES, 8192}),
+        "bounded Memory",
+    ) {
         return false
     }
 
-    if !check(t, tr.memory_open(&c.p.memory, &c.p.endpoints[0], 1), "actual authority endpoint") {
+    if !check(t, transport.memory_open(&c.p.memory, &c.p.endpoints[0], 1), "actual authority endpoint") {
         return false
     }
 
@@ -210,7 +214,7 @@ authority :: proc(t: ^testing.T, c: ^Flow, initial: u32 = 4) -> bool {
             &c.p.server,
             &checkpoint,
             adapter.model(&c.p.codec),
-            tr.memory_transport(&c.p.endpoints[0]),
+            transport.memory_transport(&c.p.endpoints[0]),
             network,
             host_seat = 0,
         ),
@@ -246,10 +250,10 @@ drain_fx :: proc(
     client: ^net.Client(game.Game, game.Control, game.Action, game.Event, 2),
     out: ^Effects,
 ) -> bool {
-    changes: [320]v.Change(net.Net_Event(game.Event))
+    changes: [320]view.Change(net.Net_Event(game.Event))
 
     for _ in 0 ..< 64 {
-        count := v.drain(&client.journal, changes[:])
+        count := view.drain(&client.journal, changes[:])
 
         if count == 0 {
             return true
@@ -361,7 +365,7 @@ enroll :: proc(t: ^testing.T, c: ^Flow, observer: bool = false) -> bool {
     network.snapshot_every = 1
 
     if observer {
-        if !check(t, tr.memory_open(&c.p.memory, &c.observer_endpoint, 3), "late observer endpoint") {
+        if !check(t, transport.memory_open(&c.p.memory, &c.observer_endpoint, 3), "late observer endpoint") {
             return false
         }
 
@@ -370,7 +374,7 @@ enroll :: proc(t: ^testing.T, c: ^Flow, observer: bool = false) -> bool {
             net.client_init(
                 &c.observer,
                 adapter.model(&c.p.codec),
-                tr.memory_transport(&c.observer_endpoint),
+                transport.memory_transport(&c.observer_endpoint),
                 net.Token{0 = 3},
                 spectator = true,
                 cfg = network,
@@ -380,7 +384,7 @@ enroll :: proc(t: ^testing.T, c: ^Flow, observer: bool = false) -> bool {
             return false
         }
     } else {
-        if !check(t, tr.memory_open(&c.p.memory, &c.p.endpoints[1], 2), "late driver endpoint") {
+        if !check(t, transport.memory_open(&c.p.memory, &c.p.endpoints[1], 2), "late driver endpoint") {
             return false
         }
 
@@ -389,7 +393,7 @@ enroll :: proc(t: ^testing.T, c: ^Flow, observer: bool = false) -> bool {
             net.client_init(
                 &c.p.client,
                 adapter.model(&c.p.codec),
-                tr.memory_transport(&c.p.endpoints[1]),
+                transport.memory_transport(&c.p.endpoints[1]),
                 net.Token{0 = 2},
                 cfg = network,
             ),
@@ -566,8 +570,14 @@ future :: proc(t: ^testing.T, c: ^Flow) -> bool {
     return !c.observer.initialized || same_client(t, c, &c.observer)
 }
 
-append_packet :: proc(t: ^testing.T, out: ^Packets, bytes: []u8, from: tr.Peer_Id, channel: tr.Channel) -> bool {
-    meta, _, report := sc.inspect(bytes)
+append_packet :: proc(
+    t: ^testing.T,
+    out: ^Packets,
+    bytes: []u8,
+    from: transport.Peer_Id,
+    channel: transport.Channel,
+) -> bool {
+    meta, _, report := schema.inspect(bytes)
 
     if !check(t, report.error == .None, "real packet envelope") {
         return false
@@ -589,11 +599,11 @@ append_packet :: proc(t: ^testing.T, out: ^Packets, bytes: []u8, from: tr.Peer_I
     return true
 }
 
-capture :: proc(t: ^testing.T, wire: ^tr.Transport, out: ^Packets) -> bool {
-    scratch: [tr.MAX_PACKET_BYTES]u8
+capture :: proc(t: ^testing.T, wire: ^transport.Transport, out: ^Packets) -> bool {
+    scratch: [transport.MAX_PACKET_BYTES]u8
 
     for _ in 0 ..< 65 {
-        packet := tr.receive(wire, scratch[:])
+        packet := transport.receive(wire, scratch[:])
 
         if packet.state == .Empty {
             return true
@@ -624,10 +634,10 @@ drop_old :: proc(p: ^Old) {
     drop(&p.ack)
 }
 
-deliver :: proc(t: ^testing.T, packets: ^Packets, sender: ^tr.Transport, to: tr.Peer_Id) -> bool {
+deliver :: proc(t: ^testing.T, packets: ^Packets, sender: ^transport.Transport, to: transport.Peer_Id) -> bool {
     for packet in packets.rows[:packets.count] {
         if !check(t, bd.hash_bytes(packet.bytes) == packet.hash, "retained raw packet unchanged") ||
-           !check(t, tr.send(sender, to, packet.channel, packet.bytes) == .Sent, "actual packet delivery") {
+           !check(t, transport.send(sender, to, packet.channel, packet.bytes) == .Sent, "actual packet delivery") {
             return false
         }
     }
@@ -637,7 +647,7 @@ deliver :: proc(t: ^testing.T, packets: ^Packets, sender: ^tr.Transport, to: tr.
 
 retain_kinds :: proc(t: ^testing.T, c: ^Flow, packets: ^Packets, old: ^Old) -> bool {
     for packet in packets.rows[:packets.count] {
-        _, fingerprint, report := sc.inspect(packet.bytes)
+        _, fingerprint, report := schema.inspect(packet.bytes)
 
         if !check(t, report.error == .None, "captured schema identity") {
             return false
@@ -683,7 +693,7 @@ record_old :: proc(t: ^testing.T, c: ^Flow, old: ^Old) -> bool {
     }
 
     remote := c.p.client.wire
-    host := tr.memory_transport(&c.p.endpoints[0])
+    host := transport.memory_transport(&c.p.endpoints[0])
     packets: Packets
     defer drop(&packets)
 

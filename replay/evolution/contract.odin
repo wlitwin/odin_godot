@@ -111,7 +111,7 @@ scaffold :: proc(old, new: typeid, package_name, old_name, new_name: string) -> 
     defer strings.builder_destroy(&out)
     fmt.sbprintf(
         &out,
-        "package %s\nimport e \"godot:replay/evolution\"\n\nconvert :: proc(old:%s)->(%s,bool)",
+        "package %s\nimport evolution \"godot:replay/evolution\"\n\nconvert :: proc(old:%s)->(%s,bool)",
         package_name,
         old_name,
         new_name,
@@ -131,7 +131,7 @@ scaffold :: proc(old, new: typeid, package_name, old_name, new_name: string) -> 
 
     strings.write_string(
         &out,
-        "    }\n    value,report:=e.copy_preserved(old,defaults,added)\n    return value,report.error==.None\n}\n",
+        "    }\n    value,report:=evolution.copy_preserved(old,defaults,added)\n    return value,report.error==.None\n}\n",
     )
     return strings.clone(strings.to_string(out)), {}
 }

@@ -7,7 +7,7 @@ import meter "godot:box3d/godot/meter"
 import bh "godot:box3d/godot/host"
 import b "godot:box3d"
 import bd "godot:box3d/diagnostics"
-import ph "godot:replay/physics"
+import physics "godot:replay/physics"
 import r "godot:replay"
 import net "godot:replay/net"
 LIB :: #config(BOX3D_LIBRARY, "")
@@ -76,7 +76,7 @@ procedure :: proc "c" (_: rawptr, _: rawptr, pointer: rawptr) -> bg.Status {
 Managed_Codec :: struct {
     references: u32,
     allocator:  mem.Allocator,
-    codec:      ph.Network_Codec(u64, i64, i64, i64, 1),
+    codec:      physics.Network_Codec(u64, i64, i64, i64, 1),
 }
 
 @(private)
@@ -124,7 +124,7 @@ actual_codec_budget_callbacks_retain_managed_context_after_source_owner_release 
     meter_context, ms := meter.create(service, bg.CATEGORY_REPLAY_PROVIDER)
     testing.expect_value(t, ms, bg.OK)
     alloc := meter.allocator(meter_context)
-    image_owner, io := ph.owner_context_create(
+    image_owner, io := physics.owner_context_create(
         meter.data_lease(meter_context),
         allocator_data = alloc.data,
         require_live_instance = false,
@@ -138,19 +138,19 @@ actual_codec_budget_callbacks_retain_managed_context_after_source_owner_release 
         retain = retain_data,
         drop   = drop_data,
     }
-    context_owner, co := ph.owner_context_create(lease, user_data = &managed.codec, require_live_instance = false)
+    context_owner, co := physics.owner_context_create(lease, user_data = &managed.codec, require_live_instance = false)
     testing.expect_value(t, co, r.Error.None)
     config := b.recovery_config_default()
     config.profile = 17
     assets := []b.Recovery_Asset{b.recovery_asset_box(1, {.25, .25, .25}), b.recovery_asset_sphere(2, {}, .25)}
     catalog, cs := b.recovery_catalog_create(config, assets)
     testing.expect_value(t, cs, b.Status.Ok)
-    provider := ph.config_default(9, b.build_fingerprint())
+    provider := physics.config_default(9, b.build_fingerprint())
     rules := bd.hash_bytes([]u8{1, 2, 3})
     codec := &managed.codec
     testing.expect_value(
         t,
-        ph.network_codec_init(
+        physics.network_codec_init(
             codec,
             &catalog,
             provider,
@@ -162,22 +162,22 @@ actual_codec_budget_callbacks_retain_managed_context_after_source_owner_release 
         net.Error.None,
     )
     testing.expect_value(t, b.recovery_catalog_destroy(&catalog), b.Status.Ok)
-    testing.expect_value(t, ph.owner_context_destroy(&context_owner), r.Error.None)
+    testing.expect_value(t, physics.owner_context_destroy(&context_owner), r.Error.None)
     // This drops the actual source allocation reference, not merely a still-live
     // stack fixture. Only the explicit retained codec context now prevents free.
     testing.expect_value(t, drop_data(codec), bg.OK)
     managed = nil
     testing.expect_value(t, freed, u64(0))
     testing.expect_value(t, codec.value.reserve(codec.value.catalog, 256), net.Error.None)
-    testing.expect_value(t, ph.network_codec_destroy(codec), net.Error.Wrong_Phase)
+    testing.expect_value(t, physics.network_codec_destroy(codec), net.Error.Wrong_Phase)
     testing.expect_value(t, freed, u64(0))
     codec.value.release(codec.value.catalog, 256)
-    testing.expect_value(t, ph.network_codec_destroy(codec), net.Error.None)
+    testing.expect_value(t, physics.network_codec_destroy(codec), net.Error.None)
     codec = nil
     testing.expect_value(t, freed, u64(1))
-    testing.expect_value(t, ph.owner_context_destroy(&image_owner), r.Error.None)
+    testing.expect_value(t, physics.owner_context_destroy(&image_owner), r.Error.None)
     testing.expect_value(t, meter.destroy(&meter_context), bg.OK)
-    testing.expect_value(t, ph.allocation_stats().live_bytes, u64(0))
+    testing.expect_value(t, physics.allocation_stats().live_bytes, u64(0))
     testing.expect_value(t, bh.registry_stats().marks, u32(0))
     testing.expect_value(t, bh.registry_stats().owners, u32(0))
     bh.origin_leave(scope)

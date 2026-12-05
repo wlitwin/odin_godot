@@ -3,12 +3,12 @@ package replay_net_test
 import "core:testing"
 import "core:reflect"
 import r "godot:replay"
-import tr "godot:replay/transport"
+import transport "godot:replay/transport"
 
 @(test)
 correction_notice_samples_one_tick_and_owns_detached_frames :: proc(t: ^testing.T) {
     f: Fixture
-    fixture_init(&f, tr.Faults{latency_ticks = 3, retry_ticks = 3})
+    fixture_init(&f, transport.Faults{latency_ticks = 3, retry_ticks = 3})
     defer fixture_destroy(&f)
     found_difference := false
 
@@ -40,7 +40,7 @@ correction_notice_samples_one_tick_and_owns_detached_frames :: proc(t: ^testing.
 @(test)
 remote_hold_evolves_on_every_replayed_and_live_prediction_tick :: proc(t: ^testing.T) {
     f: Fixture
-    fixture_init(&f, tr.Faults{latency_ticks = 3, retry_ticks = 3})
+    fixture_init(&f, transport.Faults{latency_ticks = 3, retry_ticks = 3})
     defer fixture_destroy(&f)
 
     // A legal non-idempotent hold exposes accidental reuse of the unadvanced
@@ -83,7 +83,7 @@ remote_hold_evolves_on_every_replayed_and_live_prediction_tick :: proc(t: ^testi
 @(test)
 new_authoritative_held_input_replaces_older_remote_guesses_in_replay :: proc(t: ^testing.T) {
     f: Fixture
-    fixture_init(&f, tr.Faults{latency_ticks = 3, retry_ticks = 3})
+    fixture_init(&f, transport.Faults{latency_ticks = 3, retry_ticks = 3})
     defer fixture_destroy(&f)
     checked := false
 

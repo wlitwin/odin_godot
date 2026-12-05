@@ -2,7 +2,7 @@ package replay_quickdraw_test
 
 import "core:testing"
 import r "godot:replay"
-import lb "godot:replay/lobby"
+import lobby "godot:replay/lobby"
 import game "../../examples/replay_quickdraw/shared/duel"
 
 // Quickdraw's validators are generated from its field tags and invariant hooks
@@ -17,7 +17,7 @@ quickdraw_generated_controls_and_actions :: proc(t: ^testing.T) {
     testing.expect(t, !game.control_valid({drone = {0, -2}}))
     testing.expect(t, !game.control_valid({buttons = 8}))
 
-    name, _ := lb.name("Ada")
+    name, _ := lobby.name("Ada")
     testing.expect(t, game.action_valid({item = 1}))
     testing.expect(t, game.action_valid({start = true}))
     testing.expect(t, game.action_valid({name = name}))
@@ -25,7 +25,7 @@ quickdraw_generated_controls_and_actions :: proc(t: ^testing.T) {
     testing.expect(t, !game.action_valid({}))
     testing.expect(t, !game.action_valid({item = 1, start = true}))
     bad := name
-    bad.length = lb.NAME_BYTES + 1
+    bad.length = lobby.NAME_BYTES + 1
     testing.expect(t, !game.action_valid({name = bad}))
 }
 
@@ -80,7 +80,7 @@ quickdraw_generated_state_validator :: proc(t: ^testing.T) {
     testing.expect(t, !game.state_valid(unkeyed), "a bullet has a key")
 
     named := w
-    named.names[0].length = lb.NAME_BYTES + 1
+    named.names[0].length = lobby.NAME_BYTES + 1
     testing.expect(t, !game.state_valid(named))
 
     m := game.model()

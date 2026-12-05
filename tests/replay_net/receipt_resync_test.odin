@@ -3,8 +3,8 @@ import "core:testing"
 import "core:reflect"
 import r "godot:replay"
 import net "godot:replay/net"
-import tr "godot:replay/transport"
-import sc "godot:replay/schema"
+import transport "godot:replay/transport"
+import schema "godot:replay/schema"
 
 begin_test_resync :: proc(c: ^Client) {
     c.phase = .Resyncing
@@ -27,7 +27,7 @@ receipt_action_queued_during_resync_waits_for_welcome_and_settles_once :: proc(t
     first, issued := net.client_issue(c, Action{take = true})
     testing.expect_value(t, issued, net.Error.None)
     // Authority commits the first action, but its result has not reached this client.
-    tr.memory_advance(&f.network, f.clock)
+    transport.memory_advance(&f.network, f.clock)
     net.server_pump(&f.server, f.clock * 1000 / 60)
     net.server_step(&f.server)
     f.clock += 1
@@ -143,19 +143,19 @@ receipt_request_after_wire_fact_overflow_survives_the_actual_resync_path :: proc
         generation, serial, tick: u64,
         count:                    u16,
     }{fact.generation, fact.serial, fact.tick, fact.count}
-    header_schema: sc.Schema
-    testing.expect_value(t, sc.init(&header_schema, type_of(header)).error, sc.Error.None)
-    defer sc.destroy(&header_schema)
+    header_schema: schema.Schema
+    testing.expect_value(t, schema.init(&header_schema, type_of(header)).error, schema.Error.None)
+    defer schema.destroy(&header_schema)
     testing.expect_value(t, header_schema.fingerprint, c.codecs.fact_header.fingerprint)
-    testing.expect_value(t, sc.encode(&header_schema, header, body[:]).error, sc.Error.None)
+    testing.expect_value(t, schema.encode(&header_schema, header, body[:]).error, schema.Error.None)
     size := c.codecs.fact_header.wire_size + int(fact.count) * c.codecs.occurrence.wire_size
     // No gameplay events occur in this stationary interval, so the canonical
     // header is also the complete variable-length fact payload.
     testing.expect_value(t, fact.count, u16(0))
     testing.expect_value(
         t,
-        sc.pack_bytes(c.codecs.facts.fingerprint, {kind = 6, epoch = c.cfg.epoch, tick = fact.tick, content = c.cfg.content}, body[:size], packet[:]).error,
-        sc.Error.None,
+        schema.pack_bytes(c.codecs.facts.fingerprint, {kind = 6, epoch = c.cfg.epoch, tick = fact.tick, content = c.cfg.content}, body[:size], packet[:]).error,
+        schema.Error.None,
     )
 
     for &pending in f.network.packets {
@@ -164,10 +164,10 @@ receipt_request_after_wire_fact_overflow_survives_the_actual_resync_path :: proc
 
     testing.expect_value(
         t,
-        tr.send(&f.server.wire, 2, .Reliable, packet[:sc.HEADER_BYTES + size]),
-        tr.Send_Result.Sent,
+        transport.send(&f.server.wire, 2, .Reliable, packet[:schema.HEADER_BYTES + size]),
+        transport.Send_Result.Sent,
     )
-    tr.memory_advance(&f.network, f.clock)
+    transport.memory_advance(&f.network, f.clock)
     testing.expect_value(t, net.client_pump(c, f.clock * 1000 / 60), net.Error.None)
     testing.expect_value(t, c.phase, net.Phase.Resyncing)
     testing.expect_value(t, c.resync_notice.reason, net.Resync_Reason.Facts_Overflow)

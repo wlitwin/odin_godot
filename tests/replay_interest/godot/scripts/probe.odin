@@ -8,7 +8,7 @@ import gd "godot:godot"
 import rgd "godot:replay/godot"
 import net "godot:replay/net"
 import r "godot:replay"
-import v "godot:replay/view"
+import view "godot:replay/view"
 import game "../shared/arena"
 import storagegd "godot:replay/godot/storage"
 
@@ -82,7 +82,7 @@ interest_probe_process :: proc(self: ^InterestProbe, dt: f64) {
         return
     }
 
-    changes: [512]v.Change(net.Net_Event(game.Event))
+    changes: [512]view.Change(net.Net_Event(game.Event))
     n := rgd.session_changes(&self.session, changes[:])
 
     for change in changes[:n] {

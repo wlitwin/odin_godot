@@ -2,7 +2,7 @@ package main
 import "core:fmt"
 import "core:time"
 import r "godot:replay"
-import sc "godot:replay/schema"
+import schema "godot:replay/schema"
 import hello "../../examples/replay_hello/shared/hello"
 import scrap "../../examples/replay_scrapyard/shared/game"
 
@@ -54,24 +54,24 @@ bench :: proc(
         assert(r.advance(&timeline, u8(i % 2)).error == .None)
     }
 
-    codec: sc.Schema
-    assert(sc.init(&codec, State).error == .None)
-    defer sc.destroy(&codec)
+    codec: schema.Schema
+    assert(schema.init(&codec, State).error == .None)
+    defer schema.destroy(&codec)
     bytes := make([]u8, codec.wire_size)
     defer delete(bytes)
     frame, _ := r.current(&timeline)
-    assert(sc.encode(&codec, frame.state, bytes).error == .None)
-    public: sc.Schema
-    options := sc.DEFAULT_OPTIONS
+    assert(schema.encode(&codec, frame.state, bytes).error == .None)
+    public: schema.Schema
+    options := schema.DEFAULT_OPTIONS
     options.projection = .Public
-    assert(sc.init(&public, State, options).error == .None)
-    defer sc.destroy(&public)
+    assert(schema.init(&public, State, options).error == .None)
+    defer schema.destroy(&public)
     public_bytes := make([]u8, public.wire_size)
     defer delete(public_bytes)
-    assert(sc.encode(&public, frame.state, public_bytes).error == .None)
+    assert(schema.encode(&public, frame.state, public_bytes).error == .None)
     copies := make([]r.Frame(State), 64)
     defer delete(copies)
-    hash := sc.digest(bytes)
+    hash := schema.digest(bytes)
     fmt.printf(
         "SHAPE name=%s state=%d display=%d canonical=%d public=%d history=%d scratch=%d hash=%d\n",
         name,
@@ -102,21 +102,21 @@ bench :: proc(
                     assert(error == .None)
                     sink += u64(value.count) + value.tick
                 case 2:
-                    report := sc.encode(&codec, frame.state, bytes)
+                    report := schema.encode(&codec, frame.state, bytes)
                     assert(report.error == .None)
                     sink += u64(bytes[i % len(bytes)])
                 case 3:
-                    sink += sc.digest(bytes)
+                    sink += schema.digest(bytes)
                 case 4:
                     result := r.advance(&timeline, u8(i % 2))
                     assert(result.error == .None)
                     sink += result.tick
                 case 7:
-                    report := sc.encode(&public, frame.state, public_bytes)
+                    report := schema.encode(&public, frame.state, public_bytes)
                     assert(report.error == .None)
                     sink += u64(public_bytes[i % len(public_bytes)])
                 case 8:
-                    sink += sc.digest(public_bytes)
+                    sink += schema.digest(public_bytes)
                 case 6:
                     value, ok := r.read(&timeline, timeline.head - u64(i % 16))
                     assert(ok)
@@ -147,14 +147,14 @@ bench :: proc(
     }
 
     for copy in copies {
-        assert(sc.encode(&codec, copy.state, bytes).error == .None)
-        sink += sc.digest(bytes)
+        assert(schema.encode(&codec, copy.state, bytes).error == .None)
+        sink += schema.digest(bytes)
     }
 
     final, _ := r.current(&timeline)
-    assert(sc.encode(&codec, final.state, bytes).error == .None)
+    assert(schema.encode(&codec, final.state, bytes).error == .None)
     assert(r.audit(&timeline, timeline.head).error == .None)
-    fmt.printf("FINAL name=%s tick=%d hash=%d\n", name, timeline.head, sc.digest(bytes))
+    fmt.printf("FINAL name=%s tick=%d hash=%d\n", name, timeline.head, schema.digest(bytes))
 }
 
 main :: proc() {

@@ -2,7 +2,7 @@ package replay_net_test
 
 import "core:testing"
 import net "godot:replay/net"
-import tr "godot:replay/transport"
+import transport "godot:replay/transport"
 import r "godot:replay"
 
 mixed_schedule :: proc() -> net.Action_Schedule(Action) {
@@ -21,7 +21,7 @@ mixed_actions_keep_receipt_delivery_and_scheduled_deadlines_in_one_queue :: proc
         fixture_step(&f)
     }
 
-    tr.memory_set_faults(&f.network, {latency_ticks = 20, retry_ticks = 3})
+    transport.memory_set_faults(&f.network, {latency_ticks = 20, retry_ticks = 3})
     first, e1 := net.client_issue(&f.clients[0], Action{fail_after_mutation = true})
     second, e2 := net.client_issue(&f.clients[0], Action{take = true})
     testing.expect(t, e1 == .None && e2 == .None && second == first + 1)
@@ -154,7 +154,13 @@ action_schedule_requires_versioned_callback_and_contract_match :: proc(t: ^testi
     m.action_schedule.id += 1
     testing.expect_value(
         t,
-        net.client_init(&f.clients[0], m, tr.memory_transport(&f.endpoints[1]), net.Token{0 = 1}, cfg = f.server.cfg),
+        net.client_init(
+            &f.clients[0],
+            m,
+            transport.memory_transport(&f.endpoints[1]),
+            net.Token{0 = 1},
+            cfg = f.server.cfg,
+        ),
         net.Error.None,
     )
 
@@ -218,7 +224,7 @@ mixed_schedule_checkpoint_keeps_admitted_ticks_without_reclassification :: proc(
 
     _, error := net.client_issue(&f.clients[0], Action{take = true})
     testing.expect_value(t, error, net.Error.None)
-    tr.memory_advance(&f.network, f.clock)
+    transport.memory_advance(&f.network, f.clock)
     testing.expect_value(t, net.server_pump(&f.server, f.clock * 1000 / 60), net.Error.None)
     cp, decoded: Checkpoint
     defer net.checkpoint_destroy(&cp)
@@ -270,7 +276,7 @@ explicit_checkpoint_conversions_stamp_target_schedule_and_preserve_pending_ticks
 
     _, issued := net.client_issue(&f.clients[0], Action{take = true})
     testing.expect_value(t, issued, net.Error.None)
-    tr.memory_advance(&f.network, f.clock)
+    transport.memory_advance(&f.network, f.clock)
     testing.expect_value(t, net.server_pump(&f.server, f.clock * 1000 / 60), net.Error.None)
     cp: Checkpoint
     defer net.checkpoint_destroy(&cp)

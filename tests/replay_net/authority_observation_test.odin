@@ -4,7 +4,7 @@ import "core:testing"
 import "core:reflect"
 import r "godot:replay"
 import net "godot:replay/net"
-import d "godot:replay/diagnostic"
+import diagnostic "godot:replay/diagnostic"
 
 Authority_World :: struct {
     known:          bool,
@@ -67,19 +67,19 @@ authority_observation_is_recorded_replayed_and_not_inferred_from_replay_process 
     testing.expect_value(t, current.state.seat, r.NO_SEAT)
     testing.expect_value(t, current.state.changes, u32(1))
     testing.expect_value(t, r.audit(&restored.timeline, 2).error, r.Error.None)
-    recording: d.Recording(Authority_World, net.Batch(Control, Action, 2), net.Net_Event(Event))
-    defer d.recording_destroy(&recording)
+    recording: diagnostic.Recording(Authority_World, net.Batch(Control, Action, 2), net.Net_Event(Event))
+    defer diagnostic.recording_destroy(&recording)
     testing.expect_value(
         t,
-        d.recording_capture(&recording, &restored.timeline, RECORDING_ID).error,
-        d.Recording_Error.None,
+        diagnostic.recording_capture(&recording, &restored.timeline, RECORDING_ID).error,
+        diagnostic.Recording_Error.None,
     )
     capture: r.Audit_Capture(Authority_World, net.Batch(Control, Action, 2), net.Net_Event(Event))
     defer r.audit_capture_destroy(&capture)
     testing.expect_value(
         t,
-        d.recording_verify(&recording, RECORDING_ID, net.recording_model(&m), &capture).error,
-        d.Recording_Error.None,
+        diagnostic.recording_verify(&recording, RECORDING_ID, net.recording_model(&m), &capture).error,
+        diagnostic.Recording_Error.None,
     )
     // A client forecast has no authority observation and cannot manufacture one
     // by changing the verifier's process role. Invalid metadata fails preflight.

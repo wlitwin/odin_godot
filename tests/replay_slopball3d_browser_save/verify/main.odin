@@ -2,8 +2,8 @@ package main
 import "core:fmt"
 import "core:os"
 import net "godot:replay/net"
-import sc "godot:replay/schema"
-import lb "godot:replay/lobby"
+import schema "godot:replay/schema"
+import lobby "godot:replay/lobby"
 import game "godot:examples/replay_slopball3d/shared/pitch"
 
 main :: proc() {
@@ -26,7 +26,7 @@ main :: proc() {
     assert(
         cp.header.epoch == 1 && cp.header.local_seat == 1 && !cp.settings.require_permit && cp.header.policy_id == 0,
     )
-    assert(lb.text(&w.names[0]) == "Saved Kicker" && w.players[0].connected)
+    assert(lobby.text(&w.names[0]) == "Saved Kicker" && w.players[0].connected)
     pose := w.ball.value
     assert(
         pose.linear[0] * pose.linear[0] + pose.linear[2] * pose.linear[2] > 1 &&
@@ -34,17 +34,17 @@ main :: proc() {
             0.25 &&
         abs(pose.rotation[0]) + abs(pose.rotation[1]) + abs(pose.rotation[2]) > 0.05,
     )
-    codec: sc.Schema
-    assert(sc.init(&codec, game.World).error == .None)
-    defer sc.destroy(&codec)
+    codec: schema.Schema
+    assert(schema.init(&codec, game.World).error == .None)
+    defer schema.destroy(&codec)
     world := make([]u8, codec.wire_size)
     defer delete(world)
-    assert(sc.encode(&codec, w^, world).error == .None)
+    assert(schema.encode(&codec, w^, world).error == .None)
     fmt.print("{")
     fmt.printf(
         "\"tick\":%d,\"hash\":\"%d\",\"epoch\":%d,\"left\":%d,\"right\":%d,\"pose\":[%v,%v,%v,%v]",
         cp.frame.tick,
-        sc.digest(world) & 0x7fff_ffff_ffff_ffff,
+        schema.digest(world) & 0x7fff_ffff_ffff_ffff,
         cp.header.epoch,
         w.left,
         w.right,

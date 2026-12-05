@@ -6,8 +6,8 @@ import gd "godot:godot"
 import "godot:launch"
 import r "godot:replay"
 import net "godot:replay/net"
-import auth "godot:replay/authority"
-import sc "godot:replay/schema"
+import authority "godot:replay/authority"
+import schema "godot:replay/schema"
 import rgd "godot:replay/godot"
 import game "../shared/duel"
 import shellgd "godot:replay/godot/shell"
@@ -68,8 +68,8 @@ open_session :: proc(
     return rgd.room_open(&self.room, r.Frame(game.World){state = initial}, game.model(), options)
 }
 
-control_key :: proc(value: string) -> (auth.Key, bool) {
-    key: auth.Key
+control_key :: proc(value: string) -> (authority.Key, bool) {
+    key: authority.Key
 
     if len(value) != 64 {
         return key, false
@@ -99,7 +99,7 @@ issue :: proc(self: ^ReplayQuickdraw, action: game.Action) -> (u64, net.Error) {
 // Harness diagnostics operate on real session/archive state. They do not install
 // test worlds, grant authority or advance a second substitute simulation.
 Recovery_Probe :: struct {
-    point:                           auth.Point,
+    point:                           authority.Point,
     frame:                           r.Frame(game.World),
     checked_migration:               u64,
     restored_exact, restored_combat: bool,
@@ -410,9 +410,9 @@ replay_quickdraw_probe_hash :: proc(self: ^ReplayQuickdraw, tick: gd.Int) -> gd.
     codec := self.session.authority ? &self.session.server.codecs.state : &self.session.client.codecs.state
     bytes := make([]u8, codec.wire_size, context.temp_allocator)
 
-    if sc.encode(codec, f.state, bytes).error != .None {
+    if schema.encode(codec, f.state, bytes).error != .None {
         return -1
     }
 
-    return gd.Int(sc.digest(bytes) & 0x7fff_ffff_ffff_ffff)
+    return gd.Int(schema.digest(bytes) & 0x7fff_ffff_ffff_ffff)
 }

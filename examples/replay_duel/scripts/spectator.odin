@@ -5,12 +5,12 @@ import "core:reflect"
 import gd "godot:godot"
 import "godot:launch"
 import r "godot:replay"
-import rb "godot:replay/p2p"
-import rec "godot:replay/recovery"
-import tr "godot:replay/transport"
-import v "godot:replay/view"
+import p2p "godot:replay/p2p"
+import recovery "godot:replay/recovery"
+import transport "godot:replay/transport"
+import view "godot:replay/view"
 import game "../shared/duel"
-import sc "godot:replay/schema"
+import schema "godot:replay/schema"
 import storagegd "godot:replay/godot/storage"
 import transportgd "godot:replay/godot/transport"
 
@@ -25,16 +25,16 @@ duel_watch_source :: proc(self: ^ReplayDuel, now: u64) {
        self.peer.timeline.confirmed >= 300 &&
        self.watch_source.transfer.acknowledged.archive.tick >= 250 {
         self.watch_retired, self.watch_source_failed = true, true
-        rb.watch_source_destroy(&self.watch_source)
-        tr.close(&self.watch_wire)
+        p2p.watch_source_destroy(&self.watch_source)
+        transport.close(&self.watch_wire)
         gd.print(
             fmt.tprintf("RDP_WATCH_SOURCE_RETIRED confirmed=%d player_continues=true", self.peer.timeline.confirmed),
         )
         return
     }
 
-    tr.delay_time(&self.watch_delay, now)
-    tr.poll(&self.watch_wire)
+    transport.delay_time(&self.watch_delay, now)
+    transport.poll(&self.watch_wire)
 
     if self.peer.timeline.confirmed >= 150 && !self.watch_join_reported {
         self.watch_join_reported = true
@@ -42,16 +42,16 @@ duel_watch_source :: proc(self: ^ReplayDuel, now: u64) {
     }
 
     if !self.watch_source.ready {
-        remotes: [16]tr.Peer_Id
+        remotes: [16]transport.Peer_Id
 
-        if tr.status(&self.watch_wire) != .Connected || duel_remotes(self, true, remotes[:]) != 1 {
+        if transport.status(&self.watch_wire) != .Connected || duel_remotes(self, true, remotes[:]) != 1 {
             return
         }
 
-        cfg := rec.DEFAULT_CONFIG
+        cfg := recovery.DEFAULT_CONFIG
         cfg.retry_ms, cfg.timeout_ms = 50, 1000
-        point: rb.Watch_Anchor
-        resume: ^rb.Watch_Anchor
+        point: p2p.Watch_Anchor
+        resume: ^p2p.Watch_Anchor
         binding := u64(77)
 
         if self.watch_failover && !self.listening {
@@ -71,7 +71,7 @@ duel_watch_source :: proc(self: ^ReplayDuel, now: u64) {
             binding = 78
         }
 
-        if err := rb.watch_source_init(
+        if err := p2p.watch_source_init(
             &self.watch_source,
             &self.peer,
             remotes[0],
@@ -99,16 +99,16 @@ duel_watch_source :: proc(self: ^ReplayDuel, now: u64) {
         }
     }
 
-    if err := rb.watch_source_pump(&self.watch_source, now); err != .None && err != .Transport {
+    if err := p2p.watch_source_pump(&self.watch_source, now); err != .None && err != .Transport {
         duel_watch_source_stop(self, err)
     }
 }
 
-duel_watch_source_stop :: proc(self: ^ReplayDuel, error: rb.Error) {
+duel_watch_source_stop :: proc(self: ^ReplayDuel, error: p2p.Error) {
     gd.print(fmt.tprintf("RDP_WATCH_SOURCE_STOP error=%v", error))
     self.watch_source_failed = true
-    rb.watch_source_destroy(&self.watch_source)
-    tr.close(&self.watch_wire)
+    p2p.watch_source_destroy(&self.watch_source)
+    transport.close(&self.watch_wire)
 }
 
 duel_watch_process :: proc(self: ^ReplayDuel, now: u64) {
@@ -116,28 +116,28 @@ duel_watch_process :: proc(self: ^ReplayDuel, now: u64) {
        self.watch.ready &&
        self.watch.has_world &&
        !self.watch_rebound &&
-       tr.status(&self.wire) == .Disconnected {
+       transport.status(&self.wire) == .Disconnected {
         if !duel_watch_switch(self, now) {
             return
         }
     }
 
     if !self.watch.ready {
-        tr.poll(&self.wire)
+        transport.poll(&self.wire)
 
-        if tr.status(&self.wire) != .Connected {
+        if transport.status(&self.wire) != .Connected {
             return
         }
 
         cfg := duel_config(self)
-        transfer := rec.DEFAULT_CONFIG
+        transfer := recovery.DEFAULT_CONFIG
         transfer.retry_ms, transfer.timeout_ms = 50, 1000
 
-        if rb.watch_init(
+        if p2p.watch_init(
                &self.watch,
                r.Frame(game.World){state = game.initial(42)},
                game.model(),
-               [2]tr.Peer_Id{1, 2},
+               [2]transport.Peer_Id{1, 2},
                1,
                self.wire,
                77,
@@ -153,27 +153,27 @@ duel_watch_process :: proc(self: ^ReplayDuel, now: u64) {
     if self.watch_paused && !self.watch_resumed && now >= self.watch_pause_until {
         self.watch_resumed = true
         link := duel_link()
-        tr.delay_faults(&self.delay, link.jitter_ms, link.loss_permyriad, link.duplicate_permyriad, 77)
+        transport.delay_faults(&self.delay, link.jitter_ms, link.loss_permyriad, link.duplicate_permyriad, 77)
         gd.print("RDP_WATCH_LINK_RESTORED")
     }
 
-    if err := rb.watch_pump(&self.watch, now); err != .None && err != .Transport {
+    if err := p2p.watch_pump(&self.watch, now); err != .None && err != .Transport {
         duel_fail(self, fmt.tprintf("watch %v tick=%d", err, self.watch.report.tick))
         return
     }
 
-    frame, found := rb.watch_current(&self.watch)
+    frame, found := p2p.watch_current(&self.watch)
 
     if !found {
         return
     }
 
-    timeline := rb.watch_timeline(&self.watch)
+    timeline := p2p.watch_timeline(&self.watch)
 
     if self.watch_reset != self.watch.reset.sequence {
         self.watch_reset = self.watch.reset.sequence
-        v.journal_destroy(&self.journal)
-        v.journal_init(&self.journal, baseline = self.watch.reset.baseline_tick, cfg = {128, 32, 8192})
+        view.journal_destroy(&self.journal)
+        view.journal_init(&self.journal, baseline = self.watch.reset.baseline_tick, cfg = {128, 32, 8192})
         base, _ := r.read(timeline, self.watch.reset.baseline_tick)
         self.baseline_shots, self.shots_begun, self.shots_canceled = base.state.shots, 0, 0
         gd.print(
@@ -190,21 +190,21 @@ duel_watch_process :: proc(self: ^ReplayDuel, now: u64) {
         events: [32]r.Occurrence(game.Event)
         n, err := r.copy_events(timeline, tick, events[:])
 
-        if err != .None || v.sync_tick(&self.journal, tick, events[:n]) != .None {
+        if err != .None || view.sync_tick(&self.journal, tick, events[:n]) != .None {
             duel_fail(self, "watch event history")
             return
         }
     }
 
-    if v.advance_time(&self.journal, frame.tick, frame.tick) != .None {
+    if view.advance_time(&self.journal, frame.tick, frame.tick) != .None {
         duel_fail(self, "watch event time")
         return
     }
 
-    changes: [256]v.Change(game.Event)
+    changes: [256]view.Change(game.Event)
 
     for {
-        n := v.drain(&self.journal, changes[:])
+        n := view.drain(&self.journal, changes[:])
 
         if n == 0 {
             break
@@ -232,7 +232,7 @@ duel_watch_process :: proc(self: ^ReplayDuel, now: u64) {
 
     if self.test && blackout > 0 && !self.watch_paused && frame.tick >= 220 {
         self.watch_paused, self.watch_pause_until = true, now + u64(blackout)
-        tr.delay_faults(&self.delay, 0, 10000, 0, 77)
+        transport.delay_faults(&self.delay, 0, 10000, 0, 77)
         gd.print(fmt.tprintf("RDP_WATCH_BLACKOUT tick=%d duration_ms=%d", frame.tick, blackout))
     }
 
@@ -292,7 +292,7 @@ duel_watch_process :: proc(self: ^ReplayDuel, now: u64) {
 
 // Native fixture provider: two known loopback participants and a private
 // control file carry the anchor. This is not public spectator authentication.
-duel_watch_anchor_read :: proc() -> (rb.Watch_Anchor, rb.Error) {
+duel_watch_anchor_read :: proc() -> (p2p.Watch_Anchor, p2p.Error) {
     path := launch.setting(DUEL_ENV, "watch_control")
 
     if len(path) == 0 {
@@ -314,16 +314,16 @@ duel_watch_anchor_read :: proc() -> (rb.Watch_Anchor, rb.Error) {
         return {}, .Invalid_Archive
     }
 
-    schema: sc.Schema
-    defer sc.destroy(&schema)
+    codec: schema.Schema
+    defer schema.destroy(&codec)
 
-    if sc.init(&schema, rb.Watch_Anchor).error != .None {
+    if schema.init(&codec, p2p.Watch_Anchor).error != .None {
         return {}, .Schema
     }
 
-    point: rb.Watch_Anchor
+    point: p2p.Watch_Anchor
 
-    if sc.decode(&schema, &point, bytes).error != .None {
+    if schema.decode(&codec, &point, bytes).error != .None {
         return {}, .Invalid_Archive
     }
 
@@ -335,13 +335,13 @@ duel_watch_switch :: proc(self: ^ReplayDuel, now: u64) -> bool {
         duel_fail(self, "native spectator provider required")
         return false
     } else {
-        before, known := rb.watch_current(&self.watch)
+        before, known := p2p.watch_current(&self.watch)
 
         if !known {
             return false
         }
 
-        tr.close(&self.wire)
+        transport.close(&self.wire)
 
         if !transportgd.enet_join(&self.enet, self.address, self.port + 2) {
             duel_fail(self, "replacement spectator connection")
@@ -352,36 +352,36 @@ duel_watch_switch :: proc(self: ^ReplayDuel, now: u64) -> bool {
 
         link := duel_link()
 
-        if !tr.delay_init(&self.delay, base, link.latency_ms) {
-            tr.close(&base)
+        if !transport.delay_init(&self.delay, base, link.latency_ms) {
+            transport.close(&base)
             duel_fail(self, "replacement spectator delay")
             return false
         }
 
-        tr.delay_faults(&self.delay, link.jitter_ms, link.loss_permyriad, link.duplicate_permyriad, 78)
-        tr.delay_time(&self.delay, now)
-        self.wire = tr.delay_transport(&self.delay)
-        point, error := rb.watch_rebind(&self.watch, 1, self.wire, 78, now)
+        transport.delay_faults(&self.delay, link.jitter_ms, link.loss_permyriad, link.duplicate_permyriad, 78)
+        transport.delay_time(&self.delay, now)
+        self.wire = transport.delay_transport(&self.delay)
+        point, error := p2p.watch_rebind(&self.watch, 1, self.wire, 78, now)
 
         if error != .None {
             duel_fail(self, fmt.tprintf("watch rebind %v", error))
             return false
         }
 
-        after, valid := rb.watch_current(&self.watch)
+        after, valid := p2p.watch_current(&self.watch)
 
         if !valid || !reflect.equal(after, before) || point.tick != before.tick {
             duel_fail(self, "watch retained frame")
             return false
         }
 
-        schema: sc.Schema
-        defer sc.destroy(&schema)
+        codec: schema.Schema
+        defer schema.destroy(&codec)
         bytes: [128]u8
 
-        if sc.init(&schema, rb.Watch_Anchor).error != .None ||
-           sc.encode(&schema, point, bytes[:schema.wire_size]).error != .None ||
-           storagegd.storage_write(launch.setting(DUEL_ENV, "watch_control"), bytes[:schema.wire_size], 128) != .None {
+        if schema.init(&codec, p2p.Watch_Anchor).error != .None ||
+           schema.encode(&codec, point, bytes[:codec.wire_size]).error != .None ||
+           storagegd.storage_write(launch.setting(DUEL_ENV, "watch_control"), bytes[:codec.wire_size], 128) != .None {
             duel_fail(self, "spectator anchor publication")
             return false
         }

@@ -1,29 +1,29 @@
 package owned_wasm
 
 import r "godot:replay"
-import own "godot:replay/owned"
-import sc "godot:replay/schema"
+import owned "godot:replay/owned"
+import schema "godot:replay/schema"
 
 @(require) instantiate :: proc() {
-    s: own.State(own.Pose3)
-    rules := own.Rules(own.Pose3) {
-        valid = proc(user: rawptr, value: own.Pose3) -> bool {
-            return own.pose3_valid(value, {{-100, -100, -100}, {100, 100, 100}, 100, 20})
+    s: owned.State(owned.Pose3)
+    rules := owned.Rules(owned.Pose3) {
+        valid = proc(user: rawptr, value: owned.Pose3) -> bool {
+            return owned.pose3_valid(value, {{-100, -100, -100}, {100, 100, 100}, 100, 20})
         },
     }
-    own.init(&s, {1, 0, 1}, 1, 0, 1, own.Pose3{rotation = {0, 0, 0, 1}}, rules)
-    own.offer(&s, 2, 1, 20)
-    driver: own.Driver
-    choice := own.drive(&driver, s, 2, 1, 1, true)
-    sample, _ := own.capture(&driver, choice.baseline)
-    own.accept(&s, 2, sample, 2, rules)
-    own.drive(&driver, s, 2, 1, 2, true)
-    claim, _ := own.capture_context(&driver, s.value)
-    own.read_context(&s, 2, claim, 2, rules)
-    own.bind_epoch(&s, 2, 3)
-    own.valid(s, rules)
-    own.sample_valid(sample, rules)
-    codec: sc.Schema
-    sc.init(&codec, r.Frame(own.State(own.Pose3)))
-    sc.destroy(&codec)
+    owned.init(&s, {1, 0, 1}, 1, 0, 1, owned.Pose3{rotation = {0, 0, 0, 1}}, rules)
+    owned.offer(&s, 2, 1, 20)
+    driver: owned.Driver
+    choice := owned.drive(&driver, s, 2, 1, 1, true)
+    sample, _ := owned.capture(&driver, choice.baseline)
+    owned.accept(&s, 2, sample, 2, rules)
+    owned.drive(&driver, s, 2, 1, 2, true)
+    claim, _ := owned.capture_context(&driver, s.value)
+    owned.read_context(&s, 2, claim, 2, rules)
+    owned.bind_epoch(&s, 2, 3)
+    owned.valid(s, rules)
+    owned.sample_valid(sample, rules)
+    codec: schema.Schema
+    schema.init(&codec, r.Frame(owned.State(owned.Pose3)))
+    schema.destroy(&codec)
 }

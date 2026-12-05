@@ -4,7 +4,7 @@ import "core:math"
 import "core:reflect"
 import r "godot:replay"
 import net "godot:replay/net"
-import p "godot:replay/play"
+import play "godot:replay/play"
 import arena "../arena"
 import content "../content"
 
@@ -173,9 +173,9 @@ Mob :: struct {
     hp, max_hp: u16,
     position: [2]f32,
     next_act, next_add, reap_at: u64,
-    tele: p.Telegraph,
+    tele: play.Telegraph,
     shots: u32,
-    fx: [4]p.Effect,
+    fx: [4]play.Effect,
     fx_credit: [4]Credit,
 }
 
@@ -236,7 +236,7 @@ combat_valid_borrowed :: proc(w: ^World) -> bool {
             return false
         }
 
-        if player.in_yard && (!p.gun_valid(player.gun, w.catalog.guns[player.gun_id].mechanism)) {
+        if player.in_yard && (!play.gun_valid(player.gun, w.catalog.guns[player.gun_id].mechanism)) {
             return false
         }
     }
@@ -344,7 +344,7 @@ fire_view :: proc(w: ^World, seat: r.Seat, view: net.View_Time, feedback: ^Notic
     }
 
     gun := player.gun
-    result := p.gun_pull(&gun, def.mechanism)
+    result := play.gun_pull(&gun, def.mechanism)
 
     if result.error != .None {
         r.abort(ctx)
@@ -400,10 +400,10 @@ fire_view :: proc(w: ^World, seat: r.Seat, view: net.View_Time, feedback: ^Notic
 }
 
 mob_move :: proc(w: ^World, mob: ^Mob, toward: [2]f32, speed, radius: f32, away: bool = false) {
-    wanted := p.step_toward(mob.position, toward, speed)
+    wanted := play.step_toward(mob.position, toward, speed)
 
     if away {
-        wanted = mob.position + p.unit2(mob.position - toward) * speed
+        wanted = mob.position + play.unit2(mob.position - toward) * speed
     }
 
     next := arena.move(&w.layout, mob.position, wanted - mob.position, 1, radius)
@@ -552,7 +552,7 @@ shot_step :: proc(w: ^World, feedback: ^Notices, ctx: ^r.Step(Event)) {
 
         for mob, mob_id in r.pool_each(&w.mobs, &mobs) {
             if mob.hp > 0 {
-                at, hit := p.segment_circle(
+                at, hit := play.segment_circle(
                     shot.position,
                     shot.position + shot.velocity,
                     mob.position,

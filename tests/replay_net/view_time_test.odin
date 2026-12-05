@@ -3,7 +3,7 @@ package replay_net_test
 import "core:testing"
 import r "godot:replay"
 import net "godot:replay/net"
-import tr "godot:replay/transport"
+import transport "godot:replay/transport"
 
 // Exercise the public presentation/input path; the server must resolve the
 // actual transmitted hint using its own sent-snapshot history.
@@ -12,7 +12,7 @@ send_view :: proc(f: ^Fixture, stamp: net.View_Stamp) -> u64 {
     c.presented = stamp
     tick := c.timeline.head + 1
     assert(net.client_step(c, Control{move = 1}) == .None)
-    assert(tr.memory_advance(&f.network, f.clock))
+    assert(transport.memory_advance(&f.network, f.clock))
     assert(net.server_pump(&f.server, f.clock * 1000 / 60) == .None)
     return tick
 }

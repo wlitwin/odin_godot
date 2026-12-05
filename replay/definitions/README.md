@@ -8,11 +8,11 @@ return copies. The store owns allocations outside `World`; do not copy it or
 mutate its metadata/entries directly.
 
 ```odin
-store: defs.Store(Weapon_Definition)
-report := defs.init(&store, 16)
+store: definitions.Store(Weapon_Definition)
+report := definitions.init(&store, 16)
 // Destroy also cleans up a failed init.
-ref, report := defs.publish(&store, definition, GAME_CONTENT_VERSION)
-value, found := defs.get(&store, ref)
+ref, report := definitions.publish(&store, definition, GAME_CONTENT_VERSION)
+value, found := definitions.get(&store, ref)
 ```
 
 Publication validates schema values, then an optional typed validator returning a
@@ -52,17 +52,17 @@ must not mutate/reenter the same store.
 # Godot baking
 
 Baking converts authored Resource or scene data into immutable simulation values.
-`scenegd.bake` runs a typed extractor and publishes only after complete success.
+`rgd.bake` runs a typed extractor and publishes only after complete success.
 The source can be a Resource pointer, typed script value,
 or a fixed batch. The source is borrowed synchronously; it must stay alive during
 extraction. The output has the store's pointer-free canonical value type.
 
 ```odin
-ref, report := scenegd.bake(&store, source, GAME_CONTENT_VERSION,
-    proc(source: Source, ctx: ^scenegd.Bake_Context) -> Definition {
-        root := scenegd.bake_scene2(ctx, source.scene, "$.scene")
-        spawn, ok := scenegd.bake_marker2(ctx, root, "Markers/Spawn")
-        count := scenegd.bake_int(ctx, source.count, 0, 32, "$.count")
+ref, report := rgd.bake(&store, source, GAME_CONTENT_VERSION,
+    proc(source: Source, ctx: ^rgd.Bake_Context) -> Definition {
+        root := rgd.bake_scene2(ctx, source.scene, "$.scene")
+        spawn, ok := rgd.bake_marker2(ctx, root, "Markers/Spawn")
+        count := rgd.bake_int(ctx, source.count, 0, 32, "$.count")
         return Definition{spawn=spawn, count=u16(count)}
     })
 ```
@@ -110,6 +110,6 @@ Its headless stock code decodes the committed artifact. Use `--check` in CI to
 reject changed nested resources or stale artifact/receipt pairs without Godot.
 See the [complete authoring workflow](../../examples/replay_scrapyard/authoring-tools.md).
 
-The [typed archetype registry](../godot/scene/archetypes.md) associates these value
+The [typed archetype registry](../godot/archetypes.md) associates these value
 contracts with separately owned local scenes. [Evolution tools](../evolution/README.md)
 freeze revision dependencies and scaffold explicit conversions.

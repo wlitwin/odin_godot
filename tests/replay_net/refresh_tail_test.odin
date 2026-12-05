@@ -5,9 +5,9 @@ import "core:reflect"
 import "core:mem"
 import r "godot:replay"
 import net "godot:replay/net"
-import tr "godot:replay/transport"
-import sc "godot:replay/schema"
-import v "godot:replay/view"
+import transport "godot:replay/transport"
+import schema "godot:replay/schema"
+import view "godot:replay/view"
 
 refresh_tail_begin :: proc(f: ^Fixture, c: ^Client) {
     for &packet in f.network.packets {
@@ -21,7 +21,7 @@ refresh_tail_begin :: proc(f: ^Fixture, c: ^Client) {
 
 refresh_tail_pump :: proc(f: ^Fixture, c: ^Client) {
     f.clock += 1
-    assert(tr.memory_advance(&f.network, f.clock))
+    assert(transport.memory_advance(&f.network, f.clock))
     now := f.clock * 1000 / 60
     c.last_hello = now // deliver the explicit test packets without sending a real request
     assert(net.client_pump(c, now) == .None)
@@ -30,7 +30,7 @@ refresh_tail_pump :: proc(f: ^Fixture, c: ^Client) {
 refresh_tail_fact :: proc(
     f: ^Fixture,
     c: ^Client,
-    peer: tr.Peer_Id,
+    peer: transport.Peer_Id,
     tick, epoch, generation, serial: u64,
     events: []r.Occurrence(net.Net_Event(Event)),
 ) {
@@ -38,34 +38,34 @@ refresh_tail_fact :: proc(
         generation, serial, tick: u64,
         count:                    u16,
     }{generation, serial, tick, u16(len(events))}
-    schema: sc.Schema
-    assert(sc.init(&schema, type_of(header)).error == .None)
-    defer sc.destroy(&schema)
-    assert(schema.fingerprint == c.codecs.fact_header.fingerprint)
+    codec: schema.Schema
+    assert(schema.init(&codec, type_of(header)).error == .None)
+    defer schema.destroy(&codec)
+    assert(codec.fingerprint == c.codecs.fact_header.fingerprint)
     bytes: [8192]u8
-    size := schema.wire_size + len(events) * c.codecs.occurrence.wire_size
-    body := bytes[sc.HEADER_BYTES:sc.HEADER_BYTES + size]
-    assert(sc.encode(&schema, header, body[:schema.wire_size]).error == .None)
+    size := codec.wire_size + len(events) * c.codecs.occurrence.wire_size
+    body := bytes[schema.HEADER_BYTES:schema.HEADER_BYTES + size]
+    assert(schema.encode(&codec, header, body[:codec.wire_size]).error == .None)
 
     for event, i in events {
-        at := schema.wire_size + i * c.codecs.occurrence.wire_size
+        at := codec.wire_size + i * c.codecs.occurrence.wire_size
         assert(
-            sc.encode(&c.codecs.occurrence, wire_occurrence(event), body[at:at + c.codecs.occurrence.wire_size]).error ==
+            schema.encode(&c.codecs.occurrence, wire_occurrence(event), body[at:at + c.codecs.occurrence.wire_size]).error ==
             .None,
         )
     }
 
     assert(
-        sc.pack_bytes(c.codecs.facts.fingerprint, {kind = 6, epoch = epoch, content = c.cfg.content, tick = tick}, body, bytes[:]).error ==
+        schema.pack_bytes(c.codecs.facts.fingerprint, {kind = 6, epoch = epoch, content = c.cfg.content, tick = tick}, body, bytes[:]).error ==
         .None,
     )
-    assert(tr.send(&f.server.wire, peer, .Reliable, bytes[:sc.HEADER_BYTES + size]) == .Sent)
+    assert(transport.send(&f.server.wire, peer, .Reliable, bytes[:schema.HEADER_BYTES + size]) == .Sent)
 }
 
 refresh_tail_welcome :: proc(
     f: ^Fixture,
     c: ^Client,
-    peer: tr.Peer_Id,
+    peer: transport.Peer_Id,
     tick, epoch, generation, serial: u64,
     outcome: ^net.Action_Outcome = nil,
 ) {
@@ -82,10 +82,13 @@ refresh_tail_welcome :: proc(
 
     bytes: [8192]u8
     assert(
-        sc.pack(&c.codecs.welcome, packet, {kind = 2, epoch = epoch, content = c.cfg.content, tick = tick}, bytes[:]).error ==
+        schema.pack(&c.codecs.welcome, packet, {kind = 2, epoch = epoch, content = c.cfg.content, tick = tick}, bytes[:]).error ==
         .None,
     )
-    assert(tr.send(&f.server.wire, peer, .Reliable, bytes[:sc.HEADER_BYTES + c.codecs.welcome.wire_size]) == .Sent)
+    assert(
+        transport.send(&f.server.wire, peer, .Reliable, bytes[:schema.HEADER_BYTES + c.codecs.welcome.wire_size]) ==
+        .Sent,
+    )
 }
 
 refresh_tail_event :: proc(c: ^Client, tick: u64) -> r.Occurrence(net.Net_Event(Event)) {
@@ -168,8 +171,8 @@ refresh_retains_only_current_stream_facts_without_publishing_before_matching_wel
 
     refresh_tail_welcome(&f, c, 4, tick + 1, c.cfg.epoch, c.generation, c.serial + 1)
     refresh_tail_pump(&f, c)
-    changes: [16]v.Change(net.Net_Event(Event))
-    testing.expect_value(t, v.drain(&c.journal, changes[:]), 1)
+    changes: [16]view.Change(net.Net_Event(Event))
+    testing.expect_value(t, view.drain(&c.journal, changes[:]), 1)
     testing.expect(
         t,
         changes[0].kind == .Begin &&
@@ -195,15 +198,15 @@ refresh_reset_failure_and_output_backpressure_preserve_world_and_tail_for_retry 
         tick := c.facts_contiguous + 1
 
         if blocked_queue {
-            v.journal_destroy(&c.journal)
-            assert(v.journal_init(&c.journal, epoch = c.cfg.epoch, baseline = tick - 1, cfg = {4, 1, 4}) == .None)
-            v.journal_set_policy(&c.journal, proc(_: net.Net_Event(Event)) -> v.Policy {
+            view.journal_destroy(&c.journal)
+            assert(view.journal_init(&c.journal, epoch = c.cfg.epoch, baseline = tick - 1, cfg = {4, 1, 4}) == .None)
+            view.journal_set_policy(&c.journal, proc(_: net.Net_Event(Event)) -> view.Policy {
                 return .Speculative
             })
 
             for future in ([2]u64{tick + 2, tick + 3}) {
                 predicted := [1]r.Occurrence(net.Net_Event(Event)){refresh_tail_event(c, future)}
-                assert(v.sync_tick(&c.journal, future, predicted[:]) == .None)
+                assert(view.sync_tick(&c.journal, future, predicted[:]) == .None)
             }
         }
 
@@ -229,12 +232,12 @@ refresh_reset_failure_and_output_backpressure_preserve_world_and_tail_for_retry 
         )
         testing.expect(t, reflect.equal(storage, mem.slice_to_bytes(c.journal.storage), true))
         testing.expect_value(t, c.facts_contiguous, tick)
-        changes: [16]v.Change(net.Net_Event(Event))
-        v.drain(&c.journal, changes[:])
+        changes: [16]view.Change(net.Net_Event(Event))
+        view.drain(&c.journal, changes[:])
         refresh_tail_welcome(&f, c, 4, tick + 1, c.cfg.epoch, c.generation, c.serial + 1)
         refresh_tail_pump(&f, c)
         testing.expect(t, c.serial == serial + 1 && c.phase == .Running)
-        testing.expect_value(t, v.drain(&c.journal, changes[:]), blocked_queue ? 3 : 1)
+        testing.expect_value(t, view.drain(&c.journal, changes[:]), blocked_queue ? 3 : 1)
     }
 }
 
@@ -268,8 +271,8 @@ refresh_tail_only_action_verdict_uses_one_journal_route_without_synthetic_recove
     }
     refresh_tail_welcome(&f, c, 2, tick, c.cfg.epoch, c.generation, c.serial + 1, &outcome)
     refresh_tail_pump(&f, c)
-    changes: [16]v.Change(net.Net_Event(Event))
-    n := v.drain(&c.journal, changes[:])
+    changes: [16]view.Change(net.Net_Event(Event))
+    n := view.drain(&c.journal, changes[:])
     verdicts := 0
 
     for change in changes[:n] {

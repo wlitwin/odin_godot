@@ -7,33 +7,33 @@ import "core:reflect"
 import gd "godot:godot"
 import r "godot:replay"
 import rgd "godot:replay/godot"
-import co "godot:replay/comms"
+import comms "godot:replay/comms"
 import net "godot:replay/net"
-import rec "godot:replay/recovery"
-import tr "godot:replay/transport"
-import lb "godot:replay/lobby"
+import recovery "godot:replay/recovery"
+import transport "godot:replay/transport"
+import lobby "godot:replay/lobby"
 
 ReplayCommsProbe :: struct {
     owner: gd.Node,
 }
 
 Fixture :: struct {
-    memory:       tr.Memory,
-    ep:           [2]tr.Memory_Endpoint,
-    host, client: co.Comms,
+    memory:       transport.Memory,
+    ep:           [2]transport.Memory_Endpoint,
+    host, client: comms.Comms,
     session:      rgd.Session(u8, u8, u8, u8, 2),
     tick:         u64,
     observer:     bool,
-    display:      lb.Name,
+    display:      lobby.Name,
 }
 
-HOST :: co.Binding {
+HOST :: comms.Binding {
     peer = 1,
     generation = 11,
     seat = 0,
     identity = {0 = 1},
 }
-GUEST :: co.Binding {
+GUEST :: comms.Binding {
     peer = 2,
     generation = 22,
     seat = 1,
@@ -43,7 +43,7 @@ GUEST :: co.Binding {
 pump :: proc(f: ^Fixture) -> bool {
     f.tick += 1
 
-    if !tr.memory_advance(&f.memory, f.tick) {
+    if !transport.memory_advance(&f.memory, f.tick) {
         return false
     }
 
@@ -56,22 +56,22 @@ pump :: proc(f: ^Fixture) -> bool {
         guest.observer_name_allowed = true
     }
 
-    if !co.configure(
+    if !comms.configure(
         &f.host,
-        tr.memory_transport(&f.ep[0]),
+        transport.memory_transport(&f.ep[0]),
         {4, 1, 19},
         true,
         HOST,
-        []co.Binding{guest},
+        []comms.Binding{guest},
         true,
         gd.time_get_ticks_msec(gd.singleton_time()),
     ) {
         return false
     }
 
-    co.frame(&f.host)
+    comms.frame(&f.host)
 
-    if !rec.link_pump(&f.session.link, gd.time_get_ticks_msec(gd.singleton_time())) {
+    if !recovery.link_pump(&f.session.link, gd.time_get_ticks_msec(gd.singleton_time())) {
         return false
     }
 
@@ -81,34 +81,34 @@ pump :: proc(f: ^Fixture) -> bool {
 exercise :: proc() -> bool {
     f: Fixture
 
-    if !tr.memory_init(&f.memory, 91, {2, 512, 8192, 65536}) {
+    if !transport.memory_init(&f.memory, 91, {2, 512, 8192, 65536}) {
         return false
     }
 
-    defer tr.memory_destroy(&f.memory)
+    defer transport.memory_destroy(&f.memory)
 
     for &ep, i in f.ep {
-        if !tr.memory_open(&f.memory, &ep, tr.Peer_Id(i + 1)) {
+        if !transport.memory_open(&f.memory, &ep, transport.Peer_Id(i + 1)) {
             return false
         }
     }
 
     defer for &ep in f.ep {
-        wire := tr.memory_transport(&ep)
-        tr.close(&wire)
+        wire := transport.memory_transport(&ep)
+        transport.close(&wire)
     }
 
-    if !co.init(&f.host) {
+    if !comms.init(&f.host) {
         return false
     }
 
-    defer co.destroy(&f.host)
+    defer comms.destroy(&f.host)
 
-    if !co.init(&f.client) {
+    if !comms.init(&f.client) {
         return false
     }
 
-    defer co.destroy(&f.client)
+    defer comms.destroy(&f.client)
     options := rgd.SESSION_OPTIONS
     options.network.epoch, options.network.content = 1, 19
     options.replication.room = 4
@@ -131,13 +131,13 @@ exercise :: proc() -> bool {
     s.client.phase = .Running
     s.client.has_world = true
 
-    if !rec.link_init(&s.link, tr.memory_transport(&f.ep[1]), options.replication) {
+    if !recovery.link_init(&s.link, transport.memory_transport(&f.ep[1]), options.replication) {
         return false
     }
 
-    defer rec.link_destroy(&s.link)
+    defer recovery.link_destroy(&s.link)
 
-    if !pump(&f) || co.system(&f.host, "before reset") != .None {
+    if !pump(&f) || comms.system(&f.host, "before reset") != .None {
         return false
     }
 
@@ -153,13 +153,13 @@ exercise :: proc() -> bool {
 
     // Emulate the valid metadata at a same-connection gameplay resync. The
     // actual adapter and routed reliable messages still run, not a chat mock.
-    if co.say(&f.client, "queued before reset") != .None {
+    if comms.say(&f.client, "queued before reset") != .None {
         return false
     }
 
     s.client.phase = .Resyncing
 
-    if co.system(&f.host, "during reset") != .None {
+    if comms.system(&f.host, "during reset") != .None {
         return false
     }
 
@@ -185,7 +185,7 @@ exercise :: proc() -> bool {
 
     s.client.phase = .Running
 
-    if co.say(&f.client, "after reset") != .None {
+    if comms.say(&f.client, "after reset") != .None {
         return false
     }
 
@@ -225,7 +225,7 @@ exercise :: proc() -> bool {
     // A real Session adapter supplies a negotiated spectator label independently
     // of model seats; the relay still stamps the authenticated token binding.
     f.observer = true
-    f.display, _ = lb.name("Watcher Ω")
+    f.display, _ = lobby.name("Watcher Ω")
     s.role = .Observer
     s.client.phase = .Running
     s.client.generation = 22
@@ -234,7 +234,7 @@ exercise :: proc() -> bool {
     s.client.has_world = true
     s.client.observer_names_negotiated = true
 
-    if !pump(&f) || co.say(&f.client, "observer adapter") != .None {
+    if !pump(&f) || comms.say(&f.client, "observer adapter") != .None {
         return false
     }
 
@@ -249,7 +249,7 @@ exercise :: proc() -> bool {
     if entry.name != f.display ||
        entry.seat != r.NO_SEAT ||
        entry.identity != net.token_hash(s.token) ||
-       co.mark(&f.client, 1, {1, 2, 0}) != .Permission {
+       comms.mark(&f.client, 1, {1, 2, 0}) != .Permission {
         return false
     }
 

@@ -8,15 +8,15 @@ engine-free recording verifier with a network
 the simulation run by server and client timelines.
 
 ```odin
-archive: d.Recording(World, net.Batch(Control, Action, SEATS), net.Net_Event(Event))
-defer d.recording_destroy(&archive)
-identity := d.Recording_Context{content = CONTENT, build = MODEL_REVISION, tick_hz = 60}
-result := d.recording_capture(&archive, &server.timeline, identity)
+archive: diagnostic.Recording(World, net.Batch(Control, Action, SEATS), net.Net_Event(Event))
+defer diagnostic.recording_destroy(&archive)
+identity := diagnostic.Recording_Context{content = CONTENT, build = MODEL_REVISION, tick_hz = 60}
+result := diagnostic.recording_capture(&archive, &server.timeline, identity)
 // Encode/persist, or decode a file into a fresh recording owner.
 model := game.model()
 capture: r.Audit_Capture(World, net.Batch(Control, Action, SEATS), net.Net_Event(Event))
 defer r.audit_capture_destroy(&capture)
-checked := d.recording_verify(&archive, identity, net.recording_model(&model), &capture)
+checked := diagnostic.recording_verify(&archive, identity, net.recording_model(&model), &capture)
 ```
 
 Keep `model` and its immutable `user` data alive at a stable address throughout

@@ -11,7 +11,7 @@ import bh "godot:box3d/godot/host"
 import meter "godot:box3d/godot/meter"
 import p "godot:box3d/presentation"
 import r "godot:replay"
-import ph "godot:replay/physics"
+import physics "godot:replay/physics"
 import k "godot:kit/sim"
 import kp "godot:kit/physics"
 
@@ -118,7 +118,7 @@ managed_checkpoint_projection_requires_origin_realm_and_retained_allocator :: pr
     memory, ms := meter.create(service, bg.CATEGORY_REPLAY_PROVIDER)
     testing.expect_value(t, ms, bg.OK)
     alloc := meter.allocator(memory)
-    owner, os := ph.owner_context_create(
+    owner, os := physics.owner_context_create(
         meter.data_lease(memory),
         allocator_data = alloc.data,
         require_live_instance = false,
@@ -134,9 +134,9 @@ managed_checkpoint_projection_requires_origin_realm_and_retained_allocator :: pr
     testing.expect_value(t, ss, b.Status.Ok)
     key, ks := b.body_key(body)
     testing.expect_value(t, ks, b.Status.Ok)
-    cfg := ph.config_default(1, b.build_fingerprint())
+    cfg := physics.config_default(1, b.build_fingerprint())
     cfg.initial_dynamic_bodies = 1
-    cp, ce := ph.checkpoint_make(
+    cp, ce := physics.checkpoint_make(
         r.Frame(Game){state = {key, 3}},
         u64,
         world,
@@ -146,7 +146,7 @@ managed_checkpoint_projection_requires_origin_realm_and_retained_allocator :: pr
     )
     testing.expect_value(t, ce, r.Error.None)
     testing.expect_value(t, b.world_destroy(&world), b.Status.Ok)
-    testing.expect_value(t, ph.owner_context_destroy(&owner), r.Error.None)
+    testing.expect_value(t, physics.owner_context_destroy(&owner), r.Error.None)
     // Source allocator owner can be released: the CP retains its exact lease.
     testing.expect_value(t, meter.destroy(&memory), bg.OK)
     frame, ve, error := physicsgd.physics_presentation_frame(&cp, project)

@@ -8,8 +8,8 @@ axis-normal reflection, then arena-wall clamp/reflection. The caller owns fuse,
 contact detection, damage and presentation.
 
 ```odin
-body := p.Carom2{shot.position, shot.velocity}
-if !p.carom2_step(&body, 1, 0.72, 0.1, arena_bounds, cover_boxes[:]) {
+body := play.Carom2{shot.position, shot.velocity}
+if !play.carom2_step(&body, 1, 0.72, 0.1, arena_bounds, cover_boxes[:]) {
     r.abort(ctx)
     return
 }

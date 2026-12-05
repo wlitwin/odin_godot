@@ -5,12 +5,12 @@ package scrap_views
 
 import "core:fmt"
 import gd "godot:godot"
-import d "godot:replay/definitions"
+import definitions "godot:replay/definitions"
 import r "godot:replay"
-import v "godot:replay/view"
+import view "godot:replay/view"
 import flow "../../shared/flow"
 import display "../../shared/presentation"
-import scenegd "godot:replay/godot/scene"
+import rgd "godot:replay/godot"
 
 // A view represents a roster seat across body respawns. Its immutable display
 // carries body generation/warp; rebind resets only local transient presentation.
@@ -43,7 +43,7 @@ scrap_runner_view_ready :: proc(self: ^ScrapRunnerView) {
     for i in 0 ..< gd.array_size(&self.appearances) {
         value := gd.array_get(&self.appearances, i)
         resource, _ := gd.cast_class(gd.variant_to_object(&value), gd.Resource)
-        style, report := scenegd.resource_script(resource, ScrapRunnerStyle, "$appearances")
+        style, report := rgd.resource_script(resource, ScrapRunnerStyle, "$appearances")
         gd.variant_destroy(&value)
 
         if report.error != .None || style.id < 0 || style.id >= len(seen) || seen[style.id] {
@@ -79,7 +79,7 @@ scrap_runner_view_ready :: proc(self: ^ScrapRunnerView) {
     }
 }
 
-runner_view_cue :: proc(self: ^ScrapRunnerView, shot: bool, kind: v.Change_Kind, id: r.Event_Id, generation: u32) {
+runner_view_cue :: proc(self: ^ScrapRunnerView, shot: bool, kind: view.Change_Kind, id: r.Event_Id, generation: u32) {
     if self == nil || !self.ready {
         return
     }
@@ -195,25 +195,25 @@ scrap_runner_view_process :: proc(self: ^ScrapRunnerView, dt: f64) {
     self.previous = value.position
 }
 
-runner_view_validate :: proc(self: ^ScrapRunnerView) -> d.Report {
+runner_view_validate :: proc(self: ^ScrapRunnerView) -> definitions.Report {
     if self.weapon == nil {
-        return d.problem(.Missing, "Gun", "expected ScrapWeaponView")
+        return definitions.problem(.Missing, "Gun", "expected ScrapWeaponView")
     }
 
     if self.reload_view == nil {
-        return d.problem(.Missing, "Reload", "expected ScrapEquipmentView")
+        return definitions.problem(.Missing, "Reload", "expected ScrapEquipmentView")
     }
 
     if self.beacon_view == nil {
-        return d.problem(.Missing, "Beacon", "expected ScrapEquipmentView")
+        return definitions.problem(.Missing, "Beacon", "expected ScrapEquipmentView")
     }
 
     if self.body == nil || self.label == nil {
-        return d.problem(.Missing, "Body/Nameplate", "missing runner scene component")
+        return definitions.problem(.Missing, "Body/Nameplate", "missing runner scene component")
     }
 
     if !self.ready {
-        return d.problem(.Invalid, "$appearance", "invalid runner textures or frame rate")
+        return definitions.problem(.Invalid, "$appearance", "invalid runner textures or frame rate")
     }
 
     return {}

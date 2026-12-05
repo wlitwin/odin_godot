@@ -7,23 +7,23 @@ package replay_hello
 import "core:fmt"
 import gd "godot:godot"
 import r "godot:replay"
-import v "godot:replay/view"
+import view "godot:replay/view"
 import loot "godot:examples/replay_loot/game"
-import scenegd "godot:replay/godot/scene"
+import rgd "godot:replay/godot"
 
 ReplayLoot :: struct {
     owner:           gd.Node2d,
     status:          gd.Label `gd:"onready=Status"`,
     timeline:        loot.Timeline,
-    journal:         v.Journal(loot.Event),
-    views:           scenegd.Nodes2,
+    journal:         view.Journal(loot.Event),
+    views:           rgd.Nodes2,
     epoch:           u64,
     begins, cancels: u32,
     ready:           bool,
 }
 
 replay_loot_ready :: proc(self: ^ReplayLoot) {
-    self.ready = scenegd.nodes_load(&self.views, self.owner, "res://actor.tscn", 18)
+    self.ready = rgd.nodes_load(&self.views, self.owner, "res://actor.tscn", 18)
 
     if self.ready {
         replay_loot_contest(self)
@@ -51,11 +51,11 @@ replay_loot_process :: proc(self: ^ReplayLoot, dt: f64) {
 @(gd_method)
 replay_loot_contest :: proc(self: ^ReplayLoot) {
     r.destroy(&self.timeline)
-    v.journal_destroy(&self.journal)
+    view.journal_destroy(&self.journal)
     self.epoch += 1
     err := r.init(&self.timeline, r.Frame(loot.World){state = loot.initial()}, loot.step, epoch = self.epoch)
     assert(err == .None)
-    jerr := v.journal_init(&self.journal, epoch = self.epoch)
+    jerr := view.journal_init(&self.journal, epoch = self.epoch)
     assert(jerr == .None)
     input: loot.Input
     input.players[0] = {
@@ -88,10 +88,10 @@ replay_loot_sync :: proc(self: ^ReplayLoot) {
     events: [8]r.Occurrence(loot.Event)
     n, err := r.copy_events(&self.timeline, 1, events[:])
     assert(err == .None)
-    jerr := v.sync_tick(&self.journal, 1, events[:n])
+    jerr := view.sync_tick(&self.journal, 1, events[:n])
     assert(jerr == .None)
-    changes: [16]v.Change(loot.Event)
-    count := v.drain(&self.journal, changes[:])
+    changes: [16]view.Change(loot.Event)
+    count := view.drain(&self.journal, changes[:])
 
     for change in changes[:count] {
         switch change.kind {
@@ -113,7 +113,7 @@ replay_loot_paint :: proc(self: ^ReplayLoot) {
         return
     }
 
-    instances: [18]scenegd.Instance2
+    instances: [18]rgd.Instance2
 
     for player, i in frame.state.players {
         instances[i] = {
@@ -138,7 +138,7 @@ replay_loot_paint :: proc(self: ^ReplayLoot) {
         n += 1
     }
 
-    assert(scenegd.nodes_present(&self.views, instances[:n]))
+    assert(rgd.nodes_present(&self.views, instances[:n]))
     gd.set_text(
         self.status,
         fmt.tprintf(
@@ -156,8 +156,8 @@ replay_loot_exit_tree :: proc(self: ^ReplayLoot) {
         return
     }
 
-    scenegd.nodes_destroy(&self.views)
-    v.journal_destroy(&self.journal)
+    rgd.nodes_destroy(&self.views)
+    view.journal_destroy(&self.journal)
     r.destroy(&self.timeline)
     self.ready = false
 }

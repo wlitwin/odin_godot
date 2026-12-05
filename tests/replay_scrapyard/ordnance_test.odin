@@ -3,8 +3,8 @@ package replay_scrapyard_test
 import "core:testing"
 import "core:reflect"
 import r "godot:replay"
-import h "godot:replay/history"
-import p "godot:replay/play"
+import history "godot:replay/history"
+import play "godot:replay/play"
 import net "godot:replay/net"
 import game "../../examples/replay_scrapyard/shared/game"
 
@@ -14,7 +14,7 @@ rail_queries_past_positions_but_wounds_current_lifetimes :: proc(t: ^testing.T) 
     w.clock = 2
     game.spawn_mob(&w, 0, {590, 1040})
     game.spawn_mob(&w, 0, {640, 1040})
-    h.record(&w.hit_history, 1, game.proxies(&w))
+    history.record(&w.hit_history, 1, game.proxies(&w))
 
     for &mob, i in w.mobs.values {
         if w.mobs.alive[i] {
@@ -54,7 +54,7 @@ rail_queries_past_positions_but_wounds_current_lifetimes :: proc(t: ^testing.T) 
     game.spawn_mob(&w, 0, {590, 1040})
     game.rail_land(&w, shot, false, net.View_Time{1, 1, 0, .Historical}, &feedback, &ctx)
     testing.expect_value(t, w.mobs.values[0].hp, u16(3))
-    h.record(&w.hit_history, 2, game.proxies(&w))
+    history.record(&w.hit_history, 2, game.proxies(&w))
     game.rail_land(&w, shot, false, net.View_Time{1, 2, 32768, .Historical}, &feedback, &ctx)
     testing.expect_value(t, w.mobs.values[0].hp, u16(3)) // no interpolated birth between generations
     game.rail_land(&w, shot, false, net.View_Time{1, 2, max(u16), .Historical}, &feedback, &ctx)
@@ -68,7 +68,7 @@ unavailable_and_expired_rails_never_fall_back_to_live_targets :: proc(t: ^testin
         w := yard()
         w.clock = 2
         w.players[0].profile.iron, w.players[0].gun_id = 5, 5
-        p.gun_equip(&w.players[0].gun, w.catalog.guns[5].mechanism)
+        play.gun_equip(&w.players[0].gun, w.catalog.guns[5].mechanism)
         game.spawn_mob(&w, 0, {560, 1040})
         storage: [net.GAME_EVENTS]r.Occurrence(game.Event)
         ctx := r.Step(game.Event) {
@@ -160,7 +160,7 @@ grenade_contacts_flesh_blasts_mobs_and_spares_the_crew :: proc(t: ^testing.T) {
 grenade_rewind_cancels_the_complete_blast_and_payout :: proc(t: ^testing.T) {
     w := yard()
     w.players[0].profile.iron, w.players[0].gun_id = 4, 4
-    p.gun_equip(&w.players[0].gun, w.catalog.guns[4].mechanism)
+    play.gun_equip(&w.players[0].gun, w.catalog.guns[4].mechanism)
     game.spawn_mob(&w, 0, {565, 1040})
     timeline: r.Timeline(game.World, Input, game.Event)
     r.init(&timeline, r.Frame(game.World){state = w}, step)
@@ -189,7 +189,7 @@ grenade_and_query_history_survive_authority_archive_restore :: proc(t: ^testing.
     w := yard()
     w.players[0].profile.iron, w.players[0].gun_id = 4, 4
     w.catalog.guns[4].mechanism = {1, 20, 0, 3}
-    p.gun_equip(&w.players[0].gun, w.catalog.guns[4].mechanism)
+    play.gun_equip(&w.players[0].gun, w.catalog.guns[4].mechanism)
     game.spawn_mob(&w, 0, {680, 1040})
     Server :: net.Server(game.World, game.Control, game.Action, game.Event, game.SEATS)
     Checkpoint :: net.Checkpoint(game.World, game.Control, game.Action, game.SEATS)
@@ -213,8 +213,8 @@ grenade_and_query_history_survive_authority_archive_restore :: proc(t: ^testing.
     defer net.checkpoint_destroy(&decoded)
     testing.expect_value(t, net.checkpoint_capture(&s, &cp), net.Error.None)
     testing.expect_value(t, cp.frame.state.shots.values[0].kind, game.Shot_Kind.Grenade)
-    testing.expect_value(t, cp.frame.state.players[0].gun.mode, p.Gun_Mode.Reloading)
-    _, found := h.read(&cp.frame.state.hit_history, cp.frame.tick)
+    testing.expect_value(t, cp.frame.state.players[0].gun.mode, play.Gun_Mode.Reloading)
+    _, found := history.read(&cp.frame.state.hit_history, cp.frame.tick)
     testing.expect(t, found)
     bytes, err := net.checkpoint_encode(&cp, model)
     defer delete(bytes)

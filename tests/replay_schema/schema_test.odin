@@ -3,7 +3,7 @@ package replay_schema_test
 import "core:mem"
 import "core:reflect"
 import "core:testing"
-import sc "godot:replay/schema"
+import schema "godot:replay/schema"
 import game "../../examples/replay_hello/shared/hello"
 
 Mode :: enum u8 {
@@ -21,11 +21,11 @@ bulk_canonical_copy_skips_private_middle_and_validates_before_commit :: proc(t: 
         mode:    Mode,
     }
 
-    s: sc.Schema
-    options := sc.DEFAULT_OPTIONS
+    s: schema.Schema
+    options := schema.DEFAULT_OPTIONS
     options.projection = .Public
-    testing.expect_value(t, sc.init(&s, Bulk, options).error, sc.Error.None)
-    defer sc.destroy(&s)
+    testing.expect_value(t, schema.init(&s, Bulk, options).error, schema.Error.None)
+    defer schema.destroy(&s)
     value: Bulk
 
     for &b, i in value.first {
@@ -44,7 +44,7 @@ bulk_canonical_copy_skips_private_middle_and_validates_before_commit :: proc(t: 
 
     value.mode = .Attack
     encoded: [1033]u8
-    testing.expect_value(t, sc.encode(&s, value, encoded[:]).error, sc.Error.None)
+    testing.expect_value(t, schema.encode(&s, value, encoded[:]).error, schema.Error.None)
 
     for b, i in encoded[:512] {
         testing.expect_value(t, b, u8(i % 251))
@@ -65,7 +65,7 @@ bulk_canonical_copy_skips_private_middle_and_validates_before_commit :: proc(t: 
         b = 0x55
     }
 
-    testing.expect_value(t, sc.decode(&s, &decoded, encoded[:]).error, sc.Error.None)
+    testing.expect_value(t, schema.decode(&s, &decoded, encoded[:]).error, schema.Error.None)
 
     for b in decoded.secret {
         testing.expect_value(t, b, u8(0x55))
@@ -74,11 +74,11 @@ bulk_canonical_copy_skips_private_middle_and_validates_before_commit :: proc(t: 
     testing.expect_value(t, decoded.aligned, value.aligned)
     before := decoded
     encoded[1032] = 6
-    testing.expect_value(t, sc.decode(&s, &decoded, encoded[:]).error, sc.Error.Invalid_Value)
+    testing.expect_value(t, schema.decode(&s, &decoded, encoded[:]).error, schema.Error.Invalid_Value)
     testing.expect(t, reflect.equal(before, decoded))
     prior_bytes := encoded
     value.mode = Mode(6)
-    testing.expect_value(t, sc.encode(&s, value, encoded[:]).error, sc.Error.Invalid_Value)
+    testing.expect_value(t, schema.encode(&s, value, encoded[:]).error, schema.Error.Invalid_Value)
     testing.expect_value(t, encoded, prior_bytes)
 }
 
@@ -108,57 +108,57 @@ value :: proc() -> Value {
 
 @(test)
 canonical_bytes_ignore_padding_and_roundtrip :: proc(t: ^testing.T) {
-    a, b: sc.Schema
-    testing.expect_value(t, sc.init(&a, Value).error, sc.Error.None)
-    testing.expect_value(t, sc.init(&b, Packed).error, sc.Error.None)
-    defer sc.destroy(&a)
-    defer sc.destroy(&b)
+    a, b: schema.Schema
+    testing.expect_value(t, schema.init(&a, Value).error, schema.Error.None)
+    testing.expect_value(t, schema.init(&b, Packed).error, schema.Error.None)
+    defer schema.destroy(&a)
+    defer schema.destroy(&b)
     testing.expect_value(t, a.fingerprint, b.fingerprint)
     testing.expect_value(t, a.wire_size, 22)
     x := value()
     y := Packed{x.flag, x.number, x.aim, x.mode, x.signed, x.bytes, x.secret}
     encoded, packed: [22]u8
-    testing.expect_value(t, sc.encode(&a, x, encoded[:]).error, sc.Error.None)
-    testing.expect_value(t, sc.encode(&b, y, packed[:]).error, sc.Error.None)
+    testing.expect_value(t, schema.encode(&a, x, encoded[:]).error, schema.Error.None)
+    testing.expect_value(t, schema.encode(&b, y, packed[:]).error, schema.Error.None)
     want := [22]u8{1, 0x78, 0x56, 0x34, 0x12, 0, 0, 0xc0, 0x3f, 7, 0xfe, 0xff, 9, 10, 8, 7, 6, 5, 4, 3, 2, 1}
     testing.expect_value(t, encoded, want)
     testing.expect_value(t, packed, want)
     restored: Value
-    testing.expect_value(t, sc.decode(&a, &restored, encoded[:]).error, sc.Error.None)
+    testing.expect_value(t, schema.decode(&a, &restored, encoded[:]).error, schema.Error.None)
     testing.expect(t, reflect.equal(restored, x))
 }
 
 @(test)
 public_projection_excludes_authority_values_and_preserves_local_fields :: proc(t: ^testing.T) {
-    options := sc.DEFAULT_OPTIONS
+    options := schema.DEFAULT_OPTIONS
     options.projection = .Public
-    s: sc.Schema
-    testing.expect_value(t, sc.init(&s, Value, options).error, sc.Error.None)
-    defer sc.destroy(&s)
+    s: schema.Schema
+    testing.expect_value(t, schema.init(&s, Value, options).error, schema.Error.None)
+    defer schema.destroy(&s)
     testing.expect_value(t, s.wire_size, 14)
     testing.expect_value(t, s.excluded_fields, 1)
     bytes: [14]u8
-    sc.encode(&s, value(), bytes[:])
+    schema.encode(&s, value(), bytes[:])
     restored := Value {
         secret = 99,
     }
-    sc.decode(&s, &restored, bytes[:])
+    schema.decode(&s, &restored, bytes[:])
     testing.expect_value(t, restored.secret, u64(99))
     testing.expect_value(t, restored.number, u32(0x12345678))
     other := value()
     other.secret = 0
     second: [14]u8
-    sc.encode(&s, other, second[:])
+    schema.encode(&s, other, second[:])
     testing.expect_value(t, bytes, second)
 }
 
 @(test)
 malformed_decode_and_invalid_encode_are_atomic :: proc(t: ^testing.T) {
-    s: sc.Schema
-    sc.init(&s, Value)
-    defer sc.destroy(&s)
+    s: schema.Schema
+    schema.init(&s, Value)
+    defer schema.destroy(&s)
     bytes: [23]u8
-    sc.encode(&s, value(), bytes[:22])
+    schema.encode(&s, value(), bytes[:22])
     baseline := Value {
         number = 99,
         secret = 13,
@@ -166,12 +166,12 @@ malformed_decode_and_invalid_encode_are_atomic :: proc(t: ^testing.T) {
 
     for cut in 0 ..< 22 {
         output := baseline
-        testing.expect_value(t, sc.decode(&s, &output, bytes[:cut]).error, sc.Error.Wrong_Size)
+        testing.expect_value(t, schema.decode(&s, &output, bytes[:cut]).error, schema.Error.Wrong_Size)
         testing.expect(t, reflect.equal(output, baseline))
     }
 
     output := baseline
-    testing.expect_value(t, sc.decode(&s, &output, bytes[:]).error, sc.Error.Wrong_Size)
+    testing.expect_value(t, schema.decode(&s, &output, bytes[:]).error, schema.Error.Wrong_Size)
     indices := [3]int{0, 9, 8}
 
     for index in indices {
@@ -192,8 +192,8 @@ malformed_decode_and_invalid_encode_are_atomic :: proc(t: ^testing.T) {
             mutated[8] = 0x7f
         }
 
-        report := sc.decode(&s, &output, mutated[:22])
-        testing.expect_value(t, report.error, sc.Error.Invalid_Value)
+        report := schema.decode(&s, &output, mutated[:22])
+        testing.expect_value(t, report.error, schema.Error.Invalid_Value)
         testing.expect(t, len(report.path) > 0)
         testing.expect(t, reflect.equal(output, baseline))
     }
@@ -201,7 +201,7 @@ malformed_decode_and_invalid_encode_are_atomic :: proc(t: ^testing.T) {
     bad := value()
     bad.mode = Mode(99)
     before := bytes
-    testing.expect_value(t, sc.encode(&s, bad, bytes[:22]).error, sc.Error.Invalid_Value)
+    testing.expect_value(t, schema.encode(&s, bad, bytes[:22]).error, schema.Error.Invalid_Value)
     testing.expect_value(t, bytes, before)
 }
 
@@ -219,19 +219,19 @@ endian_qualified_scalars_have_the_same_wire_meaning :: proc(t: ^testing.T) {
         c: i32,
     }
 
-    a, b: sc.Schema
-    sc.init(&a, Big)
-    sc.init(&b, Native)
-    defer sc.destroy(&a)
-    defer sc.destroy(&b)
+    a, b: schema.Schema
+    schema.init(&a, Big)
+    schema.init(&b, Native)
+    defer schema.destroy(&a)
+    defer schema.destroy(&b)
     testing.expect_value(t, a.fingerprint, b.fingerprint)
     first, second: [10]u8
     x := Big{0x1234, 2.5, -3}
-    sc.encode(&a, x, first[:])
-    sc.encode(&b, Native{0x1234, 2.5, -3}, second[:])
+    schema.encode(&a, x, first[:])
+    schema.encode(&b, Native{0x1234, 2.5, -3}, second[:])
     testing.expect_value(t, first, second)
     restored: Big
-    sc.decode(&a, &restored, first[:])
+    schema.decode(&a, &restored, first[:])
     testing.expect(t, reflect.equal(x, restored))
 }
 
@@ -253,24 +253,24 @@ unsafe_or_ambiguous_types_report_the_field_path :: proc(t: ^testing.T) {
         }}
 
     for kind, i in types {
-        s: sc.Schema
-        report := sc.init(&s, kind)
-        testing.expect_value(t, report.error, i == 0 ? sc.Error.Platform_Integer : sc.Error.Unsupported_Type)
+        s: schema.Schema
+        report := schema.init(&s, kind)
+        testing.expect_value(t, report.error, i == 0 ? schema.Error.Platform_Integer : schema.Error.Unsupported_Type)
         testing.expect_value(t, report.path, "$.value")
-        sc.destroy(&s)
+        schema.destroy(&s)
     }
 
-    s: sc.Schema
-    bad := sc.init(&s, struct {
+    s: schema.Schema
+    bad := schema.init(&s, struct {
             field: u32 `replay:"typo"`,
         })
-    testing.expect_value(t, bad.error, sc.Error.Invalid_Tag)
-    sc.destroy(&s)
-    bad = sc.init(&s, struct {
+    testing.expect_value(t, bad.error, schema.Error.Invalid_Tag)
+    schema.destroy(&s)
+    bad = schema.init(&s, struct {
             field: u32 `replay:"authority,typo"`,
         })
-    testing.expect_value(t, bad.error, sc.Error.Invalid_Tag)
-    sc.destroy(&s)
+    testing.expect_value(t, bad.error, schema.Error.Invalid_Tag)
+    schema.destroy(&s)
 
     // The model generator's options share the tag; the schema ignores them, so
     // they leave the fingerprint alone, while `authority` still hides a field.
@@ -286,13 +286,13 @@ unsafe_or_ambiguous_types_report_the_field_path :: proc(t: ^testing.T) {
         c: u8 `replay:"content"`,
     }
 
-    plain, ruled: sc.Schema
-    testing.expect_value(t, sc.init(&plain, Plain).error, sc.Error.None)
-    testing.expect_value(t, sc.init(&ruled, Ruled).error, sc.Error.None)
+    plain, ruled: schema.Schema
+    testing.expect_value(t, schema.init(&plain, Plain).error, schema.Error.None)
+    testing.expect_value(t, schema.init(&ruled, Ruled).error, schema.Error.None)
     testing.expect_value(t, ruled.fingerprint, plain.fingerprint)
-    sc.destroy(&plain)
-    sc.destroy(&ruled)
-    public := sc.DEFAULT_OPTIONS
+    schema.destroy(&plain)
+    schema.destroy(&ruled)
+    public := schema.DEFAULT_OPTIONS
     public.projection = .Public
 
     Hidden :: struct {
@@ -300,14 +300,14 @@ unsafe_or_ambiguous_types_report_the_field_path :: proc(t: ^testing.T) {
         c: u8,
     }
 
-    hidden: sc.Schema
-    testing.expect_value(t, sc.init(&hidden, Hidden, public).error, sc.Error.None)
+    hidden: schema.Schema
+    testing.expect_value(t, schema.init(&hidden, Hidden, public).error, schema.Error.None)
     testing.expect_value(t, hidden.wire_size, 1)
-    sc.destroy(&hidden)
-    options := sc.DEFAULT_OPTIONS
+    schema.destroy(&hidden)
+    options := schema.DEFAULT_OPTIONS
     options.max_fields = 2
-    testing.expect_value(t, sc.init(&s, [3]u8, options).error, sc.Error.Limit)
-    sc.destroy(&s)
+    testing.expect_value(t, schema.init(&s, [3]u8, options).error, schema.Error.Limit)
+    schema.destroy(&s)
 }
 
 @(test)
@@ -322,19 +322,19 @@ schema_detects_enum_and_field_shape_changes :: proc(t: ^testing.T) {
         Fire = 2,
     }
 
-    a, b, c: sc.Schema
-    sc.init(&a, struct {
+    a, b, c: schema.Schema
+    schema.init(&a, struct {
             kind: One,
         })
-    sc.init(&b, struct {
+    schema.init(&b, struct {
             kind: Two,
         })
-    sc.init(&c, struct {
+    schema.init(&c, struct {
             renamed: One,
         })
-    defer sc.destroy(&a)
-    defer sc.destroy(&b)
-    defer sc.destroy(&c)
+    defer schema.destroy(&a)
+    defer schema.destroy(&b)
+    defer schema.destroy(&c)
     testing.expect(t, a.fingerprint != b.fingerprint && a.fingerprint != c.fingerprint)
 }
 
@@ -343,18 +343,22 @@ game_world_roundtrip_and_custom_allocator_cleanup :: proc(t: ^testing.T) {
     track: mem.Tracking_Allocator
     mem.tracking_allocator_init(&track, context.allocator)
     defer mem.tracking_allocator_destroy(&track)
-    s: sc.Schema
-    testing.expect_value(t, sc.init(&s, game.World, allocator = mem.tracking_allocator(&track)).error, sc.Error.None)
+    s: schema.Schema
+    testing.expect_value(
+        t,
+        schema.init(&s, game.World, allocator = mem.tracking_allocator(&track)).error,
+        schema.Error.None,
+    )
     bytes := make([]u8, s.wire_size)
     defer delete(bytes)
     initial := game.initial({})
     count := track.total_allocation_count
-    testing.expect_value(t, sc.encode(&s, initial, bytes).error, sc.Error.None)
+    testing.expect_value(t, schema.encode(&s, initial, bytes).error, schema.Error.None)
     got: game.World
-    testing.expect_value(t, sc.decode(&s, &got, bytes).error, sc.Error.None)
+    testing.expect_value(t, schema.decode(&s, &got, bytes).error, schema.Error.None)
     testing.expect(t, reflect.equal(initial, got))
     testing.expect_value(t, track.total_allocation_count, count)
-    sc.destroy(&s)
+    schema.destroy(&s)
     testing.expect_value(t, track.current_memory_allocated, i64(0))
 }
 
@@ -376,9 +380,9 @@ bit_sets_and_enumerated_arrays_have_canonical_meaning :: proc(t: ^testing.T) {
         values: #sparse[Flag]u8,
     }
 
-    s: sc.Schema
-    testing.expect_value(t, sc.init(&s, Data).error, sc.Error.None)
-    defer sc.destroy(&s)
+    s: schema.Schema
+    testing.expect_value(t, schema.init(&s, Data).error, schema.Error.None)
+    defer schema.destroy(&s)
     x := Data {
         signed = .None,
         flags  = {.A, .C},
@@ -386,53 +390,53 @@ bit_sets_and_enumerated_arrays_have_canonical_meaning :: proc(t: ^testing.T) {
     x.values[.A], x.values[.C] = 7, 9
     bytes := make([]u8, s.wire_size)
     defer delete(bytes)
-    testing.expect_value(t, sc.encode(&s, x, bytes).error, sc.Error.None)
+    testing.expect_value(t, schema.encode(&s, x, bytes).error, schema.Error.None)
     testing.expect_value(t, bytes[0], u8(0xff))
     testing.expect_value(t, bytes[2], u8(5))
     got: Data
-    testing.expect_value(t, sc.decode(&s, &got, bytes).error, sc.Error.None)
+    testing.expect_value(t, schema.decode(&s, &got, bytes).error, schema.Error.None)
     testing.expect(t, reflect.equal(got, x))
     bytes[2] = 2 // unnamed gap in the flag enum
-    testing.expect_value(t, sc.decode(&s, &got, bytes).error, sc.Error.Invalid_Value)
+    testing.expect_value(t, schema.decode(&s, &got, bytes).error, schema.Error.Invalid_Value)
     testing.expect(t, reflect.equal(got, x))
 }
 
 @(test)
 envelope_checks_schema_context_and_corruption_before_commit :: proc(t: ^testing.T) {
-    s: sc.Schema
-    sc.init(&s, Value)
-    defer sc.destroy(&s)
-    bytes := make([]u8, sc.HEADER_BYTES + s.wire_size)
+    s: schema.Schema
+    schema.init(&s, Value)
+    defer schema.destroy(&s)
+    bytes := make([]u8, schema.HEADER_BYTES + s.wire_size)
     defer delete(bytes)
-    meta := sc.Envelope_Meta {
+    meta := schema.Envelope_Meta {
         kind    = 4,
         epoch   = 3,
         tick    = 42,
         content = 55,
     }
-    testing.expect_value(t, sc.pack(&s, value(), meta, bytes).error, sc.Error.None)
+    testing.expect_value(t, schema.pack(&s, value(), meta, bytes).error, schema.Error.None)
     got := Value {
         number = 99,
     }
-    decoded, report := sc.unpack(&s, &got, bytes, meta)
-    testing.expect_value(t, report.error, sc.Error.None)
+    decoded, report := schema.unpack(&s, &got, bytes, meta)
+    testing.expect_value(t, report.error, schema.Error.None)
     testing.expect_value(t, decoded.tick, u64(42))
     testing.expect(t, reflect.equal(got, value()))
     baseline := got
     wrong := meta
     wrong.epoch += 1
-    _, report = sc.unpack(&s, &got, bytes, wrong)
-    testing.expect_value(t, report.error, sc.Error.Context_Mismatch)
+    _, report = schema.unpack(&s, &got, bytes, wrong)
+    testing.expect_value(t, report.error, schema.Error.Context_Mismatch)
 
     for cut in 0 ..< len(bytes) {
-        _, report = sc.unpack(&s, &got, bytes[:cut], meta)
+        _, report = schema.unpack(&s, &got, bytes[:cut], meta)
         testing.expect(t, report.error != .None)
         testing.expect(t, reflect.equal(got, baseline))
     }
 
     for at in 0 ..< len(bytes) {
         bytes[at] ~= 1
-        _, report = sc.unpack(&s, &got, bytes, meta)
+        _, report = schema.unpack(&s, &got, bytes, meta)
         testing.expect(t, report.error != .None)
         testing.expect(t, reflect.equal(got, baseline))
         bytes[at] ~= 1

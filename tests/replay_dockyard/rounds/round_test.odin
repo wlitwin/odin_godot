@@ -10,7 +10,7 @@ import a "godot:box3d/authoring"
 import ar "godot:box3d/authoring/runtime"
 import bp "godot:box3d/presentation"
 import bd "godot:box3d/diagnostics"
-import ph "godot:replay/physics"
+import physics "godot:replay/physics"
 import net "godot:replay/net"
 import r "godot:replay"
 import rgd "godot:replay/godot"
@@ -92,7 +92,7 @@ open :: proc(t: ^testing.T, f: ^Fixture, layout: u8, hazard := false) -> bool {
     }
 
     fmt.printf("ROUND_PHYSICS layout=%d actual_robot_masses=%v ramp_pose=%v\n", layout, masses, state.home[9])
-    config, error := ph.authoring_config(&baked)
+    config, error := physics.authoring_config(&baked)
 
     if !check(t, error == .None, "shared provider config") {
         return false
@@ -100,13 +100,13 @@ open :: proc(t: ^testing.T, f: ^Fixture, layout: u8, hazard := false) -> bool {
 
     if !check(
         t,
-        ph.network_codec_init(&f.codec, &built.catalog, config, game.rules()) == .None,
+        physics.network_codec_init(&f.codec, &built.catalog, config, game.rules()) == .None,
         "actual complete codec",
     ) {
         return false
     }
 
-    initial, initial_error := ph.authoring_checkpoint(
+    initial, initial_error := physics.authoring_checkpoint(
         &built,
         config,
         r.Frame(game.Game){state = state},
@@ -137,7 +137,7 @@ close :: proc(t: ^testing.T, f: ^Fixture) {
     r.destroy(&f.timeline)
 
     if f.codec.ready {
-        check(t, ph.network_codec_destroy(&f.codec) == .None, "codec cleanup")
+        check(t, physics.network_codec_destroy(&f.codec) == .None, "codec cleanup")
     }
 
     native, ns := b.engine_allocation_stats()
@@ -243,7 +243,7 @@ all_three_jobs_deliver_real_cargo_then_depart_and_retry :: proc(t: ^testing.T) {
 
                 if ce == .None {
                     bodies: [35]b.Body_State
-                    count, be := ph.body_states(&cp, bodies[:])
+                    count, be := physics.body_states(&cp, bodies[:])
 
                     if be == .None {
                         for body in bodies[:count] {
@@ -469,7 +469,7 @@ robot_falls_recover_once_and_lost_cargo_retries_with_a_new_native_lifetime :: pr
     }
 
     bodies: [35]b.Body_State
-    count, error := ph.body_states(&cp, bodies[:])
+    count, error := physics.body_states(&cp, bodies[:])
     _ = r.complete_checkpoint_destroy(&cp)
 
     if !check(t, error == .None && count == 18, "Native source really contains eighteen bodies after cargo loss") {
@@ -537,7 +537,7 @@ deadline_is_150_seconds_and_invalid_pose_preserves_complete_publication :: proc(
         pose := state.home[1]
         pose.position.x = math.nan_f32()
 
-        if ph.body_pose_set(ctx.execution, state.bodies[1], pose) != .None {
+        if physics.body_pose_set(ctx.execution, state.bodies[1], pose) != .None {
             r.abort(ctx)
         }
     }

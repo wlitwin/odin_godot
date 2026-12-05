@@ -2,8 +2,8 @@ package main
 
 import "core:fmt"
 import "core:os"
-import db "godot:replay/provision/sqlite"
-import p "godot:replay/provision"
+import provision_sqlite "godot:replay/provision/sqlite"
+import provision "godot:replay/provision"
 import r "godot:replay"
 import net "godot:replay/net"
 import play "godot:replay/play"
@@ -15,17 +15,17 @@ main :: proc() {
     // header and the room member id both use that number.
     player := len(os.args) == 3 ? u16(1) : u16(2)
     seat := r.Seat(player - 1)
-    store: db.Store
-    assert(db.open(&store, os.args[1]) == .None)
-    defer db.close(&store)
-    rooms: [2]p.Bundle
-    count, error := db.load_all(&store, cave.CONTENT, rooms[:])
+    store: provision_sqlite.Store
+    assert(provision_sqlite.open(&store, os.args[1]) == .None)
+    defer provision_sqlite.close(&store)
+    rooms: [2]provision.Bundle
+    count, error := provision_sqlite.load_all(&store, cave.CONTENT, rooms[:])
     assert(error == .None && count >= 1 && count <= 2)
     published := 0
 
     for room in rooms[:count] {
-        saved, found, loaded := db.checkpoint_load(&store, room.record.room, cave.CONTENT, cave.model())
-        defer db.stored_checkpoint_destroy(&saved)
+        saved, found, loaded := provision_sqlite.checkpoint_load(&store, room.record.room, cave.CONTENT, cave.model())
+        defer provision_sqlite.stored_checkpoint_destroy(&saved)
         assert(loaded == .None)
 
         if !found {

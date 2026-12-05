@@ -2,8 +2,8 @@ package replay_slopball_test
 import "core:testing"
 import "core:reflect"
 import r "godot:replay"
-import own "godot:replay/owned"
-import lb "godot:replay/lobby"
+import owned "godot:replay/owned"
+import lobby "godot:replay/lobby"
 import game "../../examples/replay_slopball/shared/pitch"
 
 completed_match :: proc() -> game.World {
@@ -18,9 +18,9 @@ completed_match :: proc() -> game.World {
     w.tick = 2
     w.left, w.won = 1, 1
     w.players[2].connected = false
-    w.names[0], _ = lb.name("Captain")
+    w.names[0], _ = lobby.name("Captain")
     w.players[0].named = true
-    assert(own.offer(&w.ball, game.owner_id(1), 2, 60) == .None)
+    assert(owned.offer(&w.ball, game.owner_id(1), 2, 60) == .None)
     return w
 }
 
@@ -70,9 +70,9 @@ restart_preserves_roster_and_revokes_all_previous_solver_scopes :: proc(t: ^test
         w.ball.sequence == 0,
     )
     controls: [game.SEATS]game.Control
-    controls[0].player = {own.scope(before.players[0].body), 100, 100, before.players[0].body.value}
+    controls[0].player = {owned.scope(before.players[0].body), 100, 100, before.players[0].body.value}
     controls[0].player.value.position[0] += 10
-    controls[1].ball = {own.offer_scope(before.ball), 100, 100, before.ball.value}
+    controls[1].ball = {owned.offer_scope(before.ball), 100, 100, before.ball.value}
     controls[1].ball.value.position[0] += 10
     ball, player := w.ball.value, w.players[0].body.value
     ctx = {

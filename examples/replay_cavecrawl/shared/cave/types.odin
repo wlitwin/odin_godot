@@ -2,10 +2,10 @@
 package cave
 
 import r "godot:replay"
-import v "godot:replay/view"
-import p "godot:replay/play"
+import view "godot:replay/view"
+import play "godot:replay/play"
 import net "godot:replay/net"
-import lb "godot:replay/lobby"
+import lobby "godot:replay/lobby"
 
 CONTENT :: u64(0x4341564552504c3a)
 OWNER_MOTION :: false
@@ -20,13 +20,13 @@ ROCK_DAMAGE :: i32(35)
 ROCK_SPEED :: f32(12)
 ROCK_TTL :: u16(24)
 BODY_RADIUS :: f32(14)
-GEM :: p.Item_Id(1)
-TORCH :: p.Item_Id(2)
+GEM :: play.Item_Id(1)
+TORCH :: play.Item_Id(2)
 
 Player :: struct {
     connected, initialized:       bool,
     position:                     [2]f32,
-    bag:                          [6]p.Stack,
+    bag:                          [6]play.Stack,
     hp:                           i32 `replay:"range=0:MAX_HP"`,
     stamina:                      i32 `replay:"range=0:MAX_STAMINA"`,
     rock_cd, heal_cd, chill:      u16,
@@ -49,7 +49,7 @@ Rock :: struct {
 
 Pickup :: struct {
     position: [2]f32,
-    stack:    p.Stack,
+    stack:    play.Stack,
 }
 
 Relic :: struct {
@@ -69,7 +69,7 @@ World :: struct {
     authority_known: bool,
     authority_seat:  r.Seat, // NO_SEAT for a dedicated authority or before the first observation
     players:         [SEATS]Player,
-    chest:           [8]p.Stack,
+    chest:           [8]play.Stack,
     door_open:       bool,
     relic:           Relic,
     dwellers:        r.Pool(Dweller, 16),
@@ -82,7 +82,7 @@ World :: struct {
     seed:            u32,
     clock:           u64,
     floors:          [2]Floor,
-    lobby:           lb.Lobby(SEATS),
+    lobby:           lobby.Lobby(SEATS),
 }
 
 Control :: struct {
@@ -108,7 +108,7 @@ Action :: struct {
     index:      u16 `replay:"range=0:63"`,
     generation: u32,
     aim:        [2]f32 `replay:"range=-1:1"`,
-    lobby:      lb.Command,
+    lobby:      lobby.Command,
 }
 
 Event_Kind :: enum u8 {
@@ -127,7 +127,7 @@ Event_Kind :: enum u8 {
 }
 
 Event :: struct {
-    contact:  v.Contact(2),
+    contact:  view.Contact(2),
     kind:     Event_Kind,
     position: [2]f32,
     seat:     r.Seat, // NO_SEAT when no player caused or suffered it
@@ -137,7 +137,7 @@ Event :: struct {
 Floor :: struct {
     chest, door:   [2]f32,
     dens:          [2][2]f32,
-    rift:          p.Aabb2,
+    rift:          play.Aabb2,
     gems, torches: u16,
     waves, rests:  [MAX_WAVES]u16,
     wave_count:    u8,
@@ -173,7 +173,7 @@ floor :: proc(depth: u8) -> Floor {
     return floors[clamp(int(depth) - 1, 0, 1)]
 }
 
-stack_limit :: proc(item: p.Item_Id) -> u16 {
+stack_limit :: proc(item: play.Item_Id) -> u16 {
     return item == GEM ? 99 : item == TORCH ? 5 : 0
 }
 
@@ -187,7 +187,7 @@ initial :: proc(seed: u32 = 1337, floors: [2]Floor = FLOORS, staging: bool = fal
         depth          = 1,
         seed           = seed,
         floors         = floors,
-        lobby          = lb.initial(SEATS, automatic = dedicated, playing = !staging),
+        lobby          = lobby.initial(SEATS, automatic = dedicated, playing = !staging),
     }
     enter_floor(&w, .Initial)
     return w
@@ -208,7 +208,7 @@ model :: proc() -> Model {
 }
 
 reset_player :: proc(w: ^World, seat: r.Seat, ctx: ^r.Step(Event)) {
-    lb.reset_member(&w.lobby, seat)
+    lobby.reset_member(&w.lobby, seat)
     player := &w.players[seat]
     spill(w, player)
 
@@ -237,10 +237,10 @@ reset_player :: proc(w: ^World, seat: r.Seat, ctx: ^r.Step(Event)) {
 // carries no lobby command.
 action_invariant :: proc(a: Action) -> bool {
     if a.verb == .Lobby {
-        return a.index == 0 && a.generation == 0 && a.aim == ([2]f32{}) && lb.command_valid(a.lobby)
+        return a.index == 0 && a.generation == 0 && a.aim == ([2]f32{}) && lobby.command_valid(a.lobby)
     }
 
-    return a.verb != .None && a.lobby == (lb.Command{})
+    return a.verb != .None && a.lobby == (lobby.Command{})
 }
 
 // The rules the field tags cannot state. The setup check runs first: the others
@@ -251,7 +251,7 @@ world_invariant :: proc(w: World) -> bool {
 
 // The lobby's own rules, the authority observation and the floor definitions.
 setup_valid :: proc(w: World) -> bool {
-    if !lb.valid(w.lobby) || (!w.authority_known && w.authority_seat != r.NO_SEAT) {
+    if !lobby.valid(w.lobby) || (!w.authority_known && w.authority_seat != r.NO_SEAT) {
         return false
     }
 
@@ -284,14 +284,14 @@ director_valid :: proc(w: World) -> bool {
 items_valid :: proc(w: World) -> bool {
     for player in w.players {
         for stack in player.bag {
-            if !p.stack_valid(stack, stack_limit(stack.item)) {
+            if !play.stack_valid(stack, stack_limit(stack.item)) {
                 return false
             }
         }
     }
 
     for stack in w.chest {
-        if stack.item != 0 && stack.item != GEM && stack.item != TORCH || !p.stack_valid(stack, 99) {
+        if stack.item != 0 && stack.item != GEM && stack.item != TORCH || !play.stack_valid(stack, 99) {
             return false
         }
     }
@@ -307,7 +307,7 @@ items_valid :: proc(w: World) -> bool {
     pickups: r.Pool_Cursor
 
     for pickup in r.pool_each(w.pickups, &pickups) {
-        if !p.stack_valid(pickup.stack, stack_limit(pickup.stack.item)) {
+        if !play.stack_valid(pickup.stack, stack_limit(pickup.stack.item)) {
             return false
         }
     }

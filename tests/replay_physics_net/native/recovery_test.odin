@@ -4,10 +4,10 @@ import "core:testing"
 import "core:mem"
 import r "godot:replay"
 import b "godot:box3d"
-import ph "godot:replay/physics"
+import physics "godot:replay/physics"
 import net "godot:replay/net"
-import rec "godot:replay/recovery"
-import tr "godot:replay/transport"
+import recovery "godot:replay/recovery"
+import transport "godot:replay/transport"
 import f "../fixture"
 
 @(test)
@@ -19,72 +19,76 @@ actual_recovery_transfer_imports_complete_archive_then_resumes_native_authority 
     archive: net.Checkpoint(f.Game, f.Control, f.Action, 2)
     testing.expect_value(t, net.checkpoint_capture(&pair.server, &archive), net.Error.None)
     defer net.checkpoint_destroy(&archive)
-    memory: tr.Memory
-    testing.expect(t, tr.memory_init(&memory, cfg = {2, 128, 1200, 4096}))
-    defer tr.memory_destroy(&memory)
-    ends: [2]tr.Memory_Endpoint
+    memory: transport.Memory
+    testing.expect(t, transport.memory_init(&memory, cfg = {2, 128, 1200, 4096}))
+    defer transport.memory_destroy(&memory)
+    ends: [2]transport.Memory_Endpoint
 
     for &endpoint, index in ends {
-        tr.memory_open(&memory, &endpoint, tr.Peer_Id(index + 1))
+        transport.memory_open(&memory, &endpoint, transport.Peer_Id(index + 1))
     }
 
-    sender: rec.Sender
-    receiver: rec.Receiver(f.Game, f.Control, f.Action, f.Event, 2)
-    scope := rec.Scope {
+    sender: recovery.Sender
+    receiver: recovery.Receiver(f.Game, f.Control, f.Action, f.Event, 2)
+    scope := recovery.Scope {
         room    = 7,
         epoch   = pair.server.cfg.epoch,
         binding = 9,
         content = pair.server.cfg.content,
     }
-    testing.expect_value(t, rec.sender_init(&sender, scope, 2, tr.memory_transport(&ends[0])), rec.Error.None)
-    defer rec.sender_destroy(&sender)
     testing.expect_value(
         t,
-        rec.receiver_init(&receiver, scope, 1, tr.memory_transport(&ends[1]), pair.server.model),
-        rec.Error.None,
+        recovery.sender_init(&sender, scope, 2, transport.memory_transport(&ends[0])),
+        recovery.Error.None,
     )
-    defer rec.receiver_destroy(&receiver)
+    defer recovery.sender_destroy(&sender)
+    testing.expect_value(
+        t,
+        recovery.receiver_init(&receiver, scope, 1, transport.memory_transport(&ends[1]), pair.server.model),
+        recovery.Error.None,
+    )
+    defer recovery.receiver_destroy(&receiver)
     sender.compress = true
     sender.shuffle = true
-    testing.expect_value(t, rec.sender_publish(&sender, &archive, pair.server.model, 0), rec.Error.None)
+    testing.expect_value(t, recovery.sender_publish(&sender, &archive, pair.server.model, 0), recovery.Error.None)
     testing.expect(t, sender.layout.schema == nil && receiver.transfer.layout.schema == nil)
     testing.expect(t, sender.budget.attached && receiver.transfer.budget.attached)
     buffer: [1200]u8
 
     for tick in 1 ..= 300 {
         now := u64(tick * 10)
-        tr.memory_advance(&memory, now)
+        transport.memory_advance(&memory, now)
 
         for &endpoint, index in ends {
-            wire := tr.memory_transport(&endpoint)
+            wire := transport.memory_transport(&endpoint)
 
             for _ in 0 ..< 128 {
-                packet := tr.receive(&wire, buffer[:])
+                packet := transport.receive(&wire, buffer[:])
 
                 if packet.state != .Received {
                     break
                 }
 
                 if index == 0 {
-                    rec.sender_receive(&sender, packet.from, buffer[:packet.count], now)
+                    recovery.sender_receive(&sender, packet.from, buffer[:packet.count], now)
                 } else {
-                    rec.receiver_receive(&receiver, packet.from, buffer[:packet.count], now, packet.channel)
+                    recovery.receiver_receive(&receiver, packet.from, buffer[:packet.count], now, packet.channel)
                 }
             }
         }
 
-        rec.sender_update(&sender, now)
-        rec.receiver_update(&receiver, now)
+        recovery.sender_update(&sender, now)
+        recovery.receiver_update(&receiver, now)
 
         if sender.phase == .Complete {
             break
         }
     }
 
-    testing.expect_value(t, sender.phase, rec.Phase.Complete)
-    receipt, ready := rec.receiver_latest(&receiver)
+    testing.expect_value(t, sender.phase, recovery.Phase.Complete)
+    receipt, ready := recovery.receiver_latest(&receiver)
     testing.expect(t, ready)
-    decoded, found := rec.receiver_checkpoint(&receiver, receipt.archive)
+    decoded, found := recovery.receiver_checkpoint(&receiver, receipt.archive)
     testing.expect(t, found)
 
     if !found {
@@ -109,12 +113,12 @@ actual_recovery_transfer_imports_complete_archive_then_resumes_native_authority 
     testing.expect(t, le == .None && re == .None)
     defer r.complete_checkpoint_destroy(&left)
     defer r.complete_checkpoint_destroy(&right)
-    n, _ := ph.dump(&left, nil)
+    n, _ := physics.dump(&left, nil)
     a, z := make([]u8, int(n)), make([]u8, int(n))
     defer delete(a)
     defer delete(z)
-    ph.dump(&left, a)
-    ph.dump(&right, z)
+    physics.dump(&left, a)
+    physics.dump(&right, z)
     testing.expect_value(t, mem.compare(a, z), 0)
     testing.expect_value(t, left.frame.state, right.frame.state)
 }
@@ -138,19 +142,19 @@ actual_old_authority_rejoin_seeds_owned_complete_state_after_old_runtime_destruc
     before, be := r.capture_complete(&client.timeline, owner.checkpoint.frame.tick)
     testing.expect_value(t, be, r.Error.None)
     defer r.complete_checkpoint_destroy(&before)
-    n, _ := ph.dump(&owner.checkpoint, nil)
+    n, _ := physics.dump(&owner.checkpoint, nil)
     a, z := make([]u8, int(n)), make([]u8, int(n))
     defer delete(a)
     defer delete(z)
-    ph.dump(&owner.checkpoint, a)
-    ph.dump(&before, z)
+    physics.dump(&owner.checkpoint, a)
+    physics.dump(&before, z)
     testing.expect_value(t, mem.compare(a, z), 0)
     testing.expect_value(t, net.client_authority(&client, 2, {}), net.Error.None)
     testing.expect_value(t, client.phase, net.Phase.Joining)
     testing.expect(t, client.recovering && client.has_world)
     // The embedding still owns its immutable codec until the new client closes.
     net.client_destroy(&client)
-    tr.memory_destroy(&pair.memory)
-    testing.expect_value(t, ph.network_codec_destroy(&pair.codec), net.Error.None)
+    transport.memory_destroy(&pair.memory)
+    testing.expect_value(t, physics.network_codec_destroy(&pair.codec), net.Error.None)
     b.recovery_catalog_destroy(&pair.catalog)
 }

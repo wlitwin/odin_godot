@@ -4,19 +4,18 @@ import "core:strings"
 import gd "godot:godot"
 import "godot:launch"
 import r "godot:replay"
-import lb "godot:replay/lobby"
+import lobby "godot:replay/lobby"
 import rgd "godot:replay/godot"
 import game "../shared/cave"
-import co "godot:replay/comms"
+import comms "godot:replay/comms"
 import debuggd "godot:replay/godot/debug"
-import scenegd "godot:replay/godot/scene"
 import storagegd "godot:replay/godot/storage"
 
 lobby_ready :: proc(self: ^ReplayCave) {
-    initial, _ := lb.name(launch.setting(CAVE_ENV, "name", "Spelunker"))
+    initial, _ := lobby.name(launch.setting(CAVE_ENV, "name", "Spelunker"))
 
-    if !lb.name_valid(initial, false) {
-        initial = lb.seat_name(0)
+    if !lobby.name_valid(initial, false) {
+        initial = lobby.seat_name(0)
     }
 
     enabled :=
@@ -45,7 +44,7 @@ lobby_pick_name :: proc(self: ^ReplayCave) -> bool {
 }
 
 lobby_update_name :: proc(self: ^ReplayCave, text: string) -> bool {
-    name, ok := lb.name(text)
+    name, ok := lobby.name(text)
 
     if !ok {
         gd.set_text(self.lobby_status, "Enter a valid name.")
@@ -168,14 +167,14 @@ lobby_frame :: proc(self: ^ReplayCave) {
         self.profile_name = self.name_profile.value
 
         if override := launch.setting(CAVE_ENV, "name"); override != "" {
-            if chosen, ok := lb.name(override); ok {
+            if chosen, ok := lobby.name(override); ok {
                 self.profile_name = chosen
                 storagegd.name_profile_set(&self.name_profile, chosen)
             }
         }
 
         self.name_loaded = true
-        gd.set_text(self.lobby_name, lb.text(&self.profile_name))
+        gd.set_text(self.lobby_name, lobby.text(&self.profile_name))
     }
 
     if self.lobby_panel == nil {
@@ -233,43 +232,43 @@ lobby_frame :: proc(self: ^ReplayCave) {
     seat := rgd.session_seat(self.session)
     leader := available && seat != r.NO_SEAT && frame.state.lobby.leader == seat
     gd.canvas_item_set_visible(start_button, leader && (frame.state.lobby.phase == .Waiting || frame.state.won))
-    gd.base_button_set_disabled(start_button, !leader || (!frame.state.won && !lb.all_ready(&frame.state.lobby)))
+    gd.base_button_set_disabled(start_button, !leader || (!frame.state.won && !lobby.all_ready(&frame.state.lobby)))
     gd.set_text(start_button, available && frame.state.won ? "Another run" : "Start")
     gd.line_edit_set_editable(self.lobby_name, self.name_loaded && (!available || frame.state.lobby.phase == .Waiting))
 
     if available {
-        lobby := frame.state.lobby
+        party := frame.state.lobby
         builder: strings.Builder
         defer strings.builder_destroy(&builder)
 
-        for member in lobby.present {
+        for member in party.present {
             fmt.sbprintf(
                 &builder,
                 "%s%s  —  %s\n",
-                lb.text(&lobby.names[member]),
-                lobby.leader == member ? " (party leader)" : "",
-                member in lobby.ready ? "Ready" : "Not ready",
+                lobby.text(&party.names[member]),
+                party.leader == member ? " (party leader)" : "",
+                member in party.ready ? "Ready" : "Not ready",
             )
         }
 
         gd.set_text(self.lobby_roster, strings.to_string(builder))
         gd.set_text(
             self.lobby_status,
-            frame.state.won ? "The cave is conquered." : playing ? "Run in progress. Escape returns to the cave." : lobby.automatic ? "The run starts when everyone is ready." : "Ready up. The party leader starts the run.",
+            frame.state.won ? "The cave is conquered." : playing ? "Run in progress. Escape returns to the cave." : party.automatic ? "The run starts when everyone is ready." : "Ready up. The party leader starts the run.",
         )
-        wants_profile := self.use_lobby || lobby.phase == .Waiting || launch.setting(CAVE_ENV, "name") != ""
+        wants_profile := self.use_lobby || party.phase == .Waiting || launch.setting(CAVE_ENV, "name") != ""
         now := gd.time_get_ticks_msec(gd.singleton_time())
 
         if self.name_loaded &&
            wants_profile &&
            seat != r.NO_SEAT &&
-           lobby.names[seat] != self.profile_name &&
+           party.names[seat] != self.profile_name &&
            now >= self.profile_retry {
             self.profile_retry = now + 1000
             replay_cave_issue(self, {verb = .Lobby, lobby = {verb = .Profile, name = self.profile_name}})
         }
 
-        gd.base_button_set_disabled(ready_button, seat == r.NO_SEAT || lobby.names[seat] != self.profile_name)
+        gd.base_button_set_disabled(ready_button, seat == r.NO_SEAT || party.names[seat] != self.profile_name)
     } else if self.ready {
         gd.set_text(self.lobby_status, "Connecting…")
     }
@@ -348,13 +347,13 @@ replay_cave_on_leave :: proc(self: ^ReplayCave) {
     rgd.relay_close(&self.online.relay)
     self.session = &self.standalone
     debuggd.session_diagnostics_frame(&self.diagnostics, self.session)
-    scenegd.nodes_destroy(&self.players)
-    scenegd.nodes_destroy(&self.chest)
-    scenegd.nodes_destroy(&self.door)
-    scenegd.nodes_destroy(&self.relic)
-    scenegd.nodes_destroy(&self.dwellers)
-    scenegd.nodes_destroy(&self.pickups)
-    scenegd.nodes_destroy(&self.rocks)
+    rgd.nodes_destroy(&self.players)
+    rgd.nodes_destroy(&self.chest)
+    rgd.nodes_destroy(&self.door)
+    rgd.nodes_destroy(&self.relic)
+    rgd.nodes_destroy(&self.dwellers)
+    rgd.nodes_destroy(&self.pickups)
+    rgd.nodes_destroy(&self.rocks)
 
     if self.scenery != nil {
         gd.node_queue_free(self.scenery)
@@ -371,8 +370,8 @@ replay_cave_on_leave :: proc(self: ^ReplayCave) {
         mark = {}
     }
 
-    co.destroy(&self.comms)
-    co.init(&self.comms)
+    comms.destroy(&self.comms)
+    comms.init(&self.comms)
     self.ready, self.walking, self.lobby_menu_open, self.score_open = false, false, false, false
     self.moderation.pending = false
     self.moderation.roster = {}
@@ -398,5 +397,5 @@ replay_cave_lobby_name :: proc(self: ^ReplayCave, player: gd.Int) -> string {
         return ""
     }
 
-    return strings.clone(lb.text(&frame.state.lobby.names[player - 1]), context.temp_allocator)
+    return strings.clone(lobby.text(&frame.state.lobby.names[player - 1]), context.temp_allocator)
 }

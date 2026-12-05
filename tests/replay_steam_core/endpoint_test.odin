@@ -2,7 +2,7 @@ package steam_core_test
 
 import "core:testing"
 import "core:reflect"
-import auth "godot:replay/authority"
+import authority "godot:replay/authority"
 import gd "godot:godot"
 import transportgd "godot:replay/godot/transport"
 
@@ -28,7 +28,7 @@ steam_authority_endpoints_roundtrip_full_ids_and_virtual_port_zero :: proc(t: ^t
             "steam:1:",
             "steam:18446744073709551616:1",
         }) {
-        endpoint, ok := auth.endpoint(text, 1)
+        endpoint, ok := authority.endpoint(text, 1)
         assert(ok)
         _, _, valid := transportgd.steam_endpoint_read(endpoint)
         testing.expect(t, !valid)

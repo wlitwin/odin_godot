@@ -14,18 +14,18 @@ trap 'rm -rf "$work"' EXIT
 mkdir -p "$work/current" "$work/legacy"
 cat >"$work/current/binding.odin" <<'ODIN'
 package script_view_contract
-import defs "godot:replay/definitions"
-import scenegd "godot:replay/godot/scene"
+import definitions "godot:replay/definitions"
+import rgd "godot:replay/godot"
 Script :: struct {}
-binding :: proc() -> scenegd.Script_View(u8, Script) {
-	return {validate = proc(_: ^Script) -> defs.Report {return {}}}
+binding :: proc() -> rgd.Script_View(u8, Script) {
+	return {validate = proc(_: ^Script) -> definitions.Report {return {}}}
 }
 ODIN
 cat >"$work/legacy/binding.odin" <<'ODIN'
 package script_view_contract
-import scenegd "godot:replay/godot/scene"
+import rgd "godot:replay/godot"
 Script :: struct {}
-binding :: proc() -> scenegd.Script_View(u8, Script) {
+binding :: proc() -> rgd.Script_View(u8, Script) {
 	return {valid = proc(_: ^Script) -> bool {return true}}
 }
 ODIN
@@ -46,8 +46,8 @@ done
 mkdir -p "$work/private"
 for entry in \
     'godot|browser_checkpoint_fail' 'godot|party_scope' \
-    'godot/scene|view_pool_fail' 'godot/scene|script_view_resolve' \
-    'godot/scene|View_Pool_Entry' 'godot/scene|Effect_Identity'; do
+    'godot|view_pool_fail' 'godot|script_view_resolve' \
+    'godot|View_Pool_Entry' 'godot|Effect_Identity'; do
     IFS='|' read -r package_path symbol <<<"$entry"
     printf 'package private_surface\nimport api "godot:replay/%s"\nLeaked :: api.%s\n' \
         "$package_path" "$symbol" >"$work/private/probe.odin"

@@ -3,18 +3,18 @@ import "core:fmt"
 import "core:strings"
 import gd "godot:godot"
 import r "godot:replay"
-import co "godot:replay/comms"
+import comms "godot:replay/comms"
 import rgd "godot:replay/godot"
-import p "godot:replay/play"
+import play "godot:replay/play"
 import game "../shared/cave"
-import lb "godot:replay/lobby"
-import dg "godot:replay/telemetry"
+import lobby "godot:replay/lobby"
+import telemetry "godot:replay/telemetry"
 
 Cave_Mark :: struct {
     node:    gd.Node2d,
     expires: u64,
     depth:   u8,
-    scope:   co.Scope,
+    scope:   comms.Scope,
     run:     u32,
 }
 
@@ -76,7 +76,7 @@ social_input :: proc(self: ^ReplayCave) -> bool {
 
 @(gd_method)
 replay_cave_on_chat :: proc(self: ^ReplayCave, text: string) {
-    result := co.say(&self.comms, text)
+    result := comms.say(&self.comms, text)
     self.chat_submitted = true
 
     if result == .None {
@@ -104,7 +104,7 @@ replay_cave_mark :: proc(self: ^ReplayCave) {
     }
 
     position := frame.state.players[seat].position
-    co.mark(&self.comms, u32(frame.state.depth), {position[0], position[1], 0})
+    comms.mark(&self.comms, u32(frame.state.depth), {position[0], position[1], 0})
 }
 
 social_paint :: proc(self: ^ReplayCave) {
@@ -124,7 +124,7 @@ social_paint :: proc(self: ^ReplayCave) {
                 fmt.sbprintf(&builder, "* %s", string(line.value.text[:line.value.length]))
             } else {
                 label :=
-                    line.name.length > 0 ? lb.text(&line.name) : line.seat == r.NO_SEAT ? "Observer" : fmt.tprintf("Seat %d", r.seat_number(line.seat))
+                    line.name.length > 0 ? lobby.text(&line.name) : line.seat == r.NO_SEAT ? "Observer" : fmt.tprintf("Seat %d", r.seat_number(line.seat))
                 fmt.sbprintf(&builder, "%s: %s", label, string(line.value.text[:line.value.length]))
             }
         }
@@ -134,7 +134,7 @@ social_paint :: proc(self: ^ReplayCave) {
     }
 
     for {
-        receipt, found := co.poll_result(&self.comms)
+        receipt, found := comms.poll_result(&self.comms)
 
         if !found {
             break
@@ -172,7 +172,7 @@ social_paint :: proc(self: ^ReplayCave) {
     }
 
     for {
-        entry, found := co.poll_marker(&self.comms)
+        entry, found := comms.poll_marker(&self.comms)
 
         if !found {
             break
@@ -211,7 +211,7 @@ social_paint :: proc(self: ^ReplayCave) {
                 gd.add_child(mark.node, label)
                 gd.node_set_name(label, gd.sname("CavePingName"))
                 name :=
-                    entry.name.length > 0 ? lb.text(&entry.name) : fmt.tprintf("Seat %d", r.seat_number(entry.seat))
+                    entry.name.length > 0 ? lobby.text(&entry.name) : fmt.tprintf("Seat %d", r.seat_number(entry.seat))
                 gd.set_text(label, name)
                 gd.control_set_position(label, {8, -24}, false)
                 gd.canvas_item_set_modulate(mark.node, {1, 0.85, 0.2, 1})
@@ -231,14 +231,14 @@ social_paint :: proc(self: ^ReplayCave) {
                 continue
             }
 
-            gd.set_text(self.score_cells[row][0], lb.text(&w.lobby.names[row]))
+            gd.set_text(self.score_cells[row][0], lobby.text(&w.lobby.names[row]))
             bag := player.bag
             values := [6]u32 {
                 player.kills,
                 player.deaths,
                 player.damage,
                 player.slain,
-                p.inventory_count(bag[:], game.GEM),
+                play.inventory_count(bag[:], game.GEM),
                 u32(player.hp),
             }
 
@@ -246,7 +246,7 @@ social_paint :: proc(self: ^ReplayCave) {
                 gd.set_text(self.score_cells[row][column + 1], fmt.tprintf("%d", value))
             }
 
-            ping := dg.read(&self.diagnostics, r.Seat(row))
+            ping := telemetry.read(&self.diagnostics, r.Seat(row))
             gd.set_text(self.score_cells[row][7], ping.known ? fmt.tprintf("%d", ping.round_trip_ms) : "--")
         }
     }

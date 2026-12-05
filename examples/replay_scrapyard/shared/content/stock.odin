@@ -1,25 +1,25 @@
 package scrapyard_content
 
-import sc "godot:replay/schema"
-import d "godot:replay/definitions"
+import schema "godot:replay/schema"
+import definitions "godot:replay/definitions"
 
 // Committed output of the same typed Godot bake used by interactive content_load.
 // Loading is a cold-path operation; the returned catalog is an independent value.
 stock :: proc() -> Catalog {
-    schema: sc.Schema
-    report := sc.init(&schema, Catalog)
-    defer sc.destroy(&schema)
+    codec: schema.Schema
+    report := schema.init(&codec, Catalog)
+    defer schema.destroy(&codec)
 
     if report.error != .None {
         panic("invalid stock schema")
     }
 
     value: Catalog
-    _, report = sc.unpack(
-        &schema,
+    _, report = schema.unpack(
+        &codec,
         &value,
         #load("stock.rpldef", []u8),
-        {kind = d.ARTIFACT_KIND, epoch = 1, content = SEMANTIC},
+        {kind = definitions.ARTIFACT_KIND, epoch = 1, content = SEMANTIC},
     )
 
     if report.error != .None || !valid(value) {

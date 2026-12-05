@@ -4,11 +4,10 @@ import "core:fmt"
 import "core:math"
 import gd "godot:godot"
 import r "godot:replay"
-import v "godot:replay/view"
+import view "godot:replay/view"
 import rgd "godot:replay/godot"
 import game "../shared/game"
 import flow "../shared/flow"
-import scenegd "godot:replay/godot/scene"
 
 Feedback_Burst :: struct {
     node: gd.Cpu_Particles2d,
@@ -51,7 +50,7 @@ Feedback_Wound :: struct {
 }
 
 Feedback :: struct {
-    ledger: v.One_Shots,
+    ledger: view.One_Shots,
     bursts: [256]Feedback_Burst,
     floats: [128]Feedback_Float,
     debris: [256]Feedback_Debris,
@@ -70,7 +69,7 @@ Feedback :: struct {
 
 feedback_init :: proc(self: ^ReplayScrapyard) -> bool {
     f := &self.feedback
-    f.ready = v.one_shots_init(&f.ledger, 1, history = 512, per_tick = 128)
+    f.ready = view.one_shots_init(&f.ledger, 1, history = 512, per_tick = 128)
     return f.ready
 }
 
@@ -130,7 +129,7 @@ feedback_clear :: proc(f: ^Feedback) {
 feedback_close :: proc(self: ^ReplayScrapyard) {
     f := &self.feedback
     feedback_clear(f)
-    v.one_shots_destroy(&f.ledger)
+    view.one_shots_destroy(&f.ledger)
     f^ = {}
 }
 
@@ -164,9 +163,9 @@ feedback_prepare :: proc(self: ^ReplayScrapyard) {
         feedback_clear(f)
 
         if epoch == f.ledger.epoch {
-            v.one_shots_retire(&f.ledger, baseline)
+            view.one_shots_retire(&f.ledger, baseline)
         } else {
-            v.one_shots_reset(&f.ledger, epoch, baseline)
+            view.one_shots_reset(&f.ledger, epoch, baseline)
         }
 
         f.epoch, f.scoped = epoch, true
@@ -182,7 +181,7 @@ feedback_prepare :: proc(self: ^ReplayScrapyard) {
     floor := max(baseline, frontier > 256 ? frontier - 256 : 0)
 
     if floor > f.ledger.floor {
-        v.one_shots_retire(&f.ledger, floor)
+        view.one_shots_retire(&f.ledger, floor)
     }
 }
 
@@ -252,7 +251,7 @@ feedback_explode :: proc(self: ^ReplayScrapyard, id: r.Event_Id, position: [2]f3
                 gd.packed_vector2_array_append(&points, point)
             }
 
-            scenegd.mesh2_polygon(node, points)
+            rgd.mesh2_polygon(node, points)
             gd.free_packed_vector2_array(points)
             gd.canvas_item_set_self_modulate(node, {0.75, 0.6, 0.4, 1})
             gd.node2d_set_position(node, position)
@@ -327,7 +326,7 @@ feedback_cancel :: proc(f: ^Feedback, id: r.Event_Id) {
     }
 }
 
-feedback_event :: proc(self: ^ReplayScrapyard, change: v.Change(game.Net_Event)) {
+feedback_event :: proc(self: ^ReplayScrapyard, change: view.Change(game.Net_Event)) {
     f := &self.feedback
 
     if !f.ready || change.occurrence.value.kind != .Gameplay {
@@ -356,7 +355,7 @@ feedback_event :: proc(self: ^ReplayScrapyard, change: v.Change(game.Net_Event))
         return
     }
 
-    result := v.one_shot_note(&f.ledger, id)
+    result := view.one_shot_note(&f.ledger, id)
 
     if result != .New {
         if result == .Duplicate {
@@ -425,7 +424,7 @@ feedback_wall :: proc(self: ^ReplayScrapyard, id: r.Event_Id, event: game.Event)
                 gd.packed_vector2_array_append(&points, point)
             }
 
-            scenegd.mesh2_polygon(node, points)
+            rgd.mesh2_polygon(node, points)
             gd.free_packed_vector2_array(points)
             gd.canvas_item_set_self_modulate(node, color)
             gd.canvas_item_set_z_index(node, 24)
@@ -464,7 +463,7 @@ feedback_ember :: proc(self: ^ReplayScrapyard, id: r.Event_Id, position: [2]f32)
                 gd.packed_vector2_array_append(&points, point)
             }
 
-            scenegd.mesh2_polygon(node, points)
+            rgd.mesh2_polygon(node, points)
             gd.free_packed_vector2_array(points)
             gd.canvas_item_set_self_modulate(node, {1, 0.8, 0.45, 0.9})
             gd.canvas_item_set_z_index(node, 12)
@@ -492,7 +491,7 @@ feedback_wound :: proc(self: ^ReplayScrapyard, id: r.Event_Id, wound: flow.Wound
                 gd.packed_vector2_array_append(&points, point)
             }
 
-            scenegd.mesh2_polygon(node, points)
+            rgd.mesh2_polygon(node, points)
             gd.free_packed_vector2_array(points)
             gd.canvas_item_set_self_modulate(node, {1, 0.24, 0.18, 0.95})
             gd.canvas_item_set_z_index(node, 26)
@@ -510,7 +509,7 @@ feedback_wound :: proc(self: ^ReplayScrapyard, id: r.Event_Id, wound: flow.Wound
 feedback_mob :: proc(self: ^ReplayScrapyard, id: r.Event_Id, mob: game.Mob, damage: u16, prop: bool) {
     f := &self.feedback
 
-    if !f.ready || v.one_shot_note(&f.ledger, id, 1) != .New {
+    if !f.ready || view.one_shot_note(&f.ledger, id, 1) != .New {
         return
     }
 

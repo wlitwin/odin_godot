@@ -5,7 +5,7 @@ import "core:os"
 import scenario "godot:replay/testing"
 import r "godot:replay"
 import net "godot:replay/net"
-import p "godot:replay/play"
+import play "godot:replay/play"
 import game "../../../examples/replay_scrapyard/shared/game"
 import content "../../../examples/replay_scrapyard/shared/content"
 import display "../../../examples/replay_scrapyard/shared/presentation"
@@ -93,7 +93,7 @@ late_escape_correction_removes_predicted_damage_and_death_interrupts_charge :: p
 
     f, _ = r.current(&tl)
     testing.expect_value(t, f.state.players[0].hp, u8(10))
-    testing.expect(t, f.state.mobs.values[0].hp == 0 && f.state.mobs.values[0].tele == (p.Telegraph{}))
+    testing.expect(t, f.state.mobs.values[0].hp == 0 && f.state.mobs.values[0].tele == (play.Telegraph{}))
 }
 
 @(test)

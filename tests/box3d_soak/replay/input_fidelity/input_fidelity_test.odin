@@ -8,9 +8,9 @@ import "core:os"
 import "core:testing"
 import b "godot:box3d"
 import r "godot:replay"
-import ph "godot:replay/physics"
+import physics "godot:replay/physics"
 import net "godot:replay/net"
-import tr "godot:replay/transport"
+import transport "godot:replay/transport"
 import ar "godot:tests/box3d_soak/replay/action_retire"
 import f "godot:tests/replay_physics_net/fixture"
 
@@ -96,7 +96,7 @@ complete_snapshot_existing_input_feedback_is_active :: proc(t: ^testing.T) {
         free(pair)
         engine, es := b.engine_allocation_stats()
         wrapper, ws := b.snapshot_allocation_stats()
-        provider := ph.allocation_stats()
+        provider := physics.allocation_stats()
         o.native_live = engine.live_bytes
         o.wrapper_live = wrapper.live_bytes
         o.provider_live = provider.live_bytes
@@ -150,7 +150,7 @@ complete_snapshot_existing_input_feedback_is_active :: proc(t: ^testing.T) {
         return
     }
 
-    if !gate(t, tr.memory_advance(&pair.memory, 17), &o, "public_memory_delivery") {
+    if !gate(t, transport.memory_advance(&pair.memory, 17), &o, "public_memory_delivery") {
         return
     }
 
@@ -181,7 +181,7 @@ complete_snapshot_existing_input_feedback_is_active :: proc(t: ^testing.T) {
     for index in 0 ..< int(o.target - o.initial_host_head) {
         now := u64(34 + index * 17)
 
-        if !gate(t, tr.memory_advance(&pair.memory, now), &o, "public_next_service_time") {
+        if !gate(t, transport.memory_advance(&pair.memory, now), &o, "public_next_service_time") {
             return
         }
 
@@ -193,7 +193,7 @@ complete_snapshot_existing_input_feedback_is_active :: proc(t: ^testing.T) {
             return
         }
 
-        if !gate(t, tr.memory_advance(&pair.memory, now), &o, "real authority response delivery") {
+        if !gate(t, transport.memory_advance(&pair.memory, now), &o, "real authority response delivery") {
             return
         }
 

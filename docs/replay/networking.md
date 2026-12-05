@@ -44,13 +44,13 @@ if err == .None {
 }
 ```
 
-Increase the shop's `scene.Presentation(net.Net_Event(r.Seat), 1)` route count to `2`. Initialize the routes with the existing sound and a second consumer for results:
+Increase the shop's `rgd.Presentation(net.Net_Event(r.Seat), 1)` route count to `2`. Initialize the routes with the existing sound and a second consumer for results:
 
 ```odin
 self.presentation = {
     epoch = options.network.epoch,
     routes = {
-        scene.presentation_route(&self.sale),
+        rgd.presentation_route(&self.sale),
         {owner = self, change = shop_result},
     },
 }
@@ -59,7 +59,7 @@ self.presentation = {
 The callback below can live in `scripts/shop_game.odin`. Checking the seat and sequence prevents another buyer's result from changing this buyer's status. Clear the saved sequence after handling the verdict. Refresh it when starting a fresh Session.
 
 ```odin
-shop_result :: proc(owner: rawptr, change: v.Change(net.Net_Event(r.Seat))) {
+shop_result :: proc(owner: rawptr, change: view.Change(net.Net_Event(r.Seat))) {
     g := cast(^ShopGame)owner
     result := change.occurrence.value
     if result.kind != .Action_Result || result.seat != g.seat ||

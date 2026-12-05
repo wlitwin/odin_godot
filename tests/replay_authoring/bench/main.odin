@@ -3,10 +3,10 @@ import "core:fmt"
 import "core:mem"
 import "core:time"
 import content "../../../examples/replay_scrapyard/shared/content"
-import v "godot:replay/view"
+import view "godot:replay/view"
 import game "../../../examples/replay_scrapyard/shared/game"
 import display "../../../examples/replay_scrapyard/shared/presentation"
-import scenegd "godot:replay/godot/scene"
+import rgd "godot:replay/godot"
 
 main :: proc() {
     tracking: mem.Tracking_Allocator
@@ -32,7 +32,7 @@ main :: proc() {
     )
     // Exact Odin buffer payload sizes (excludes allocator metadata and Godot-owned
     // resources/nodes). All scene pools have the same configured entity capacity.
-    P :: scenegd.View_Pool2(game.Mob, display.Mob_View, rawptr)
+    P :: rgd.View_Pool2(game.Mob, display.Mob_View, rawptr)
     p: P
     capacity := game.MAX_MOBS
     buckets := 2
@@ -45,7 +45,8 @@ main :: proc() {
     per_pool := capacity * (size_of(p.entries[0]) + size_of(p.instances[0]) + size_of(int)) + 2 * index
     per_pool += capacity * (size_of(p.nodes.entries[0]) + size_of(int)) + 2 * index
     extra :=
-        content.MAX_MOBS * (size_of(P) + capacity * size_of(v.View_Item(game.Mob, display.Mob_View)) + size_of(int)) +
+        content.MAX_MOBS *
+            (size_of(P) + capacity * size_of(view.View_Item(game.Mob, display.Mob_View)) + size_of(int)) +
         index
     fmt.printf(
         "ARCHETYPE_BUFFERS entity_capacity=%d id_limit=%d registered=7 prior_single=%d current=%d increase=%d\n",

@@ -7,7 +7,7 @@ import "core:encoding/json"
 import r "godot:replay"
 import net "godot:replay/net"
 import scenario "godot:replay/testing"
-import d "godot:replay/definitions"
+import definitions "godot:replay/definitions"
 import game "../../shared/game"
 import content "../../shared/content"
 
@@ -65,22 +65,22 @@ main :: proc() {
     }
 
     defer delete(bytes)
-    store: d.Store(content.Catalog)
-    defer d.destroy(&store)
+    store: definitions.Store(content.Catalog)
+    defer definitions.destroy(&store)
 
-    if d.init(&store, 1).error != .None {
+    if definitions.init(&store, 1).error != .None {
         fmt.eprintln("could not initialize the catalog store")
         os.exit(2)
     }
 
-    ref, report := d.artifact_import(&store, bytes, content.SEMANTIC)
+    ref, report := definitions.artifact_import(&store, bytes, content.SEMANTIC)
 
     if report.error != .None {
-        fmt.eprintf("catalog %s: %s\n", d.report_path(&report), d.report_message(&report))
+        fmt.eprintf("catalog %s: %s\n", definitions.report_path(&report), definitions.report_message(&report))
         os.exit(2)
     }
 
-    catalog, _ := d.get(&store, ref)
+    catalog, _ := definitions.get(&store, ref)
 
     if !content.valid(catalog) || !content.ability_present(&catalog, u8(id)) {
         fmt.eprintln("catalog is invalid or does not contain the selected ability")

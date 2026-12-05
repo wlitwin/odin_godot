@@ -1,7 +1,7 @@
 package replay_scrapyard
 
 import gd "godot:godot"
-import dg "godot:replay/telemetry"
+import telemetry "godot:replay/telemetry"
 
 connect_lobby_controls :: proc(self: ^ReplayScrapyard) {
     buttons := [10]string {
@@ -40,7 +40,7 @@ initialize_scene_components :: proc(self: ^ReplayScrapyard) -> bool {
         return false
     }
 
-    if !dg.init(&self.diagnostics) {
+    if !telemetry.init(&self.diagnostics) {
         fail(self, "diagnostics")
         return false
     }

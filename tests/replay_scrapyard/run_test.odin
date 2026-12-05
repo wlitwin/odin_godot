@@ -3,7 +3,7 @@ package replay_scrapyard_test
 import "core:testing"
 import "core:reflect"
 import r "godot:replay"
-import p "godot:replay/play"
+import play "godot:replay/play"
 import net "godot:replay/net"
 import game "../../examples/replay_scrapyard/shared/game"
 import arena "../../examples/replay_scrapyard/shared/arena"
@@ -186,7 +186,7 @@ wipe_reset_clears_floor_state_but_preserves_parts_cores_and_current_iron :: proc
     w.players[0].parts, w.players[0].cores, w.players[0].scrap = 2, 7, 20
     w.players[0].boost_damage, w.players[0].boost_rate, w.players[0].boost_speed = 2, 1, 1
     w.players[0].gun_id = 1
-    p.gun_equip(&w.players[0].gun, w.catalog.guns[1].mechanism)
+    play.gun_equip(&w.players[0].gun, w.catalog.guns[1].mechanism)
     w.players[0].hp = 0
     storage: [32]r.Occurrence(game.Event)
     ctx := r.Step(game.Event) {
@@ -237,7 +237,7 @@ revive_requires_continued_authority_validated_hold :: proc(t: ^testing.T) {
     controls[1].revive = false
     ctx.tick, ctx.count = 61, 0
     game.step(&w, controls, {}, {}, &ctx)
-    testing.expect_value(t, w.players[1].revive, p.Channel{})
+    testing.expect_value(t, w.players[1].revive, play.Channel{})
     controls[1].revive = true
 
     for tick in 62 ..= 181 {
@@ -247,7 +247,7 @@ revive_requires_continued_authority_validated_hold :: proc(t: ^testing.T) {
 
     testing.expect_value(t, w.players[0].hp, u8(4))
     testing.expect_value(t, w.players[1].revives, u32(1))
-    testing.expect_value(t, w.players[1].revive, p.Channel{})
+    testing.expect_value(t, w.players[1].revive, play.Channel{})
     testing.expect(t, game.state_valid(w))
 }
 

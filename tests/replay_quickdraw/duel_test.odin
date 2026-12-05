@@ -4,8 +4,8 @@ import "core:math"
 import "core:reflect"
 import "core:testing"
 import r "godot:replay"
-import p "godot:replay/play"
-import h "godot:replay/history"
+import play "godot:replay/play"
+import history "godot:replay/history"
 import net "godot:replay/net"
 import game "../../examples/replay_quickdraw/shared/duel"
 
@@ -27,9 +27,9 @@ interpolated_historical_hit_live_miss_and_respawn_identity :: proc(t: ^testing.T
     w := joined()
     w.players[1].position = {580, 200}
     w.players[0].position = {60, 100}
-    h.record(&w.history, 10, game.hurtboxes(&w))
+    history.record(&w.history, 10, game.hurtboxes(&w))
     w.players[0].position = {60, 200}
-    h.record(&w.history, 11, game.hurtboxes(&w))
+    history.record(&w.history, 11, game.hurtboxes(&w))
     w.players[0].position = {60, 300}
     w.players[1].aim = game.aim(math.atan2(f32(-50), f32(-520)))
     live, respawned := w, w
@@ -71,9 +71,9 @@ history_miss_and_cover_never_fall_back_to_a_phantom_hit :: proc(t: ^testing.T) {
     w.players[0].position, w.players[1].position = {60, 100}, {580, 100}
     game.shoot(&w, 1, {40, 40, 0, .Live}, game.hurtboxes(&w), &ctx)
     testing.expect_value(t, w.hits, u32(0))
-    h.record(&w.history, 1, game.hurtboxes(&w))
-    h.record(&w.history, 33, game.hurtboxes(&w))
-    _, found := h.read(&w.history, 1)
+    history.record(&w.history, 1, game.hurtboxes(&w))
+    history.record(&w.history, 33, game.hurtboxes(&w))
+    _, found := history.read(&w.history, 1)
     testing.expect(t, !found)
 }
 

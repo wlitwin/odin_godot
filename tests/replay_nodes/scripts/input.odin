@@ -3,7 +3,6 @@ import gd "godot:godot"
 import r "godot:replay"
 import net "godot:replay/net"
 import rgd "godot:replay/godot"
-import inputgd "godot:replay/godot/input"
 
 when !LEGACY {
     Bound_Control :: struct {
@@ -35,10 +34,10 @@ when !LEGACY {
     }
 
     input_check :: proc(self: ^ReplayNodesProbe) {
-        controls: inputgd.Input_Binding(Bound_Control)
-        actions := [1]inputgd.Input_Action{{"ui_accept", 0}}
+        controls: rgd.Input_Binding(Bound_Control)
+        actions := [1]rgd.Input_Action{{"ui_accept", 0}}
         assert(
-            inputgd.input_binding_init(
+            rgd.input_binding_init(
                 &controls,
                 actions[:],
                 Bound_Control{},
@@ -47,19 +46,19 @@ when !LEGACY {
                 },
             ),
         )
-        defer inputgd.input_binding_destroy(&controls)
+        defer rgd.input_binding_destroy(&controls)
         name := gd.new_string_name("ui_accept")
         defer gd.free_string_name(name)
         input := gd.singleton_input()
         gd.input_action_press(input, name, 1)
-        assert(inputgd.input_binding_sample(&controls))
-        value := inputgd.input_binding_read(&controls)
+        assert(rgd.input_binding_sample(&controls))
+        value := rgd.input_binding_read(&controls)
         assert(value.held && value.pressed)
-        inputgd.input_binding_consume(&controls)
-        value = inputgd.input_binding_read(&controls)
+        rgd.input_binding_consume(&controls)
+        value = rgd.input_binding_read(&controls)
         assert(value.held && !value.pressed)
-        assert(inputgd.input_binding_sample(&controls, {.Menu}))
-        assert(inputgd.input_binding_read(&controls) == (Bound_Control{}))
+        assert(rgd.input_binding_sample(&controls, {.Menu}))
+        assert(rgd.input_binding_read(&controls) == (Bound_Control{}))
         gd.input_action_release(input, name)
         button := gd.new_button()
         gd.add_child(self.owner, button)
@@ -68,11 +67,11 @@ when !LEGACY {
             amount = 7,
             reject = true,
         }
-        binding: inputgd.Signal_Action(Bound_Action)
-        assert(inputgd.signal_action_init(&binding, button, "pressed", proc(raw: rawptr) -> (Bound_Action, bool) {
+        binding: rgd.Signal_Action(Bound_Action)
+        assert(rgd.signal_action_init(&binding, button, "pressed", proc(raw: rawptr) -> (Bound_Action, bool) {
                     return {(cast(^Bound_Source)raw).amount}, true
                 }, &source))
-        defer inputgd.signal_action_destroy(&binding)
+        defer rgd.signal_action_destroy(&binding)
         pressed := gd.new_string_name("pressed")
         defer gd.free_string_name(pressed)
         assert(gd.object_emit_signal(button, pressed) == .Ok)
@@ -87,17 +86,17 @@ when !LEGACY {
         assert(!net.intent_resolve(&binding.intent, 2, {sequence = 1, tick = 1, applied = true}))
         assert(net.intent_resolve(&binding.intent, 1, {sequence = 1, tick = 1, applied = true}))
         assert(!net.intent_resolve(&binding.intent, 1, {sequence = 1, tick = 1, applied = true}))
-        inputgd.signal_action_gate(&binding, {.Paused})
+        rgd.signal_action_gate(&binding, {.Paused})
         assert(gd.object_emit_signal(button, pressed) == .Ok)
         assert(!binding.intent.captured)
-        inputgd.signal_action_gate(&binding, {})
+        rgd.signal_action_gate(&binding, {})
         assert(gd.object_emit_signal(button, pressed) == .Ok)
-        inputgd.signal_action_gate(&binding, {.Menu}, .Keep)
+        rgd.signal_action_gate(&binding, {.Menu}, .Keep)
         assert(binding.intent.captured)
-        inputgd.signal_action_gate(&binding, {.Menu})
+        rgd.signal_action_gate(&binding, {.Menu})
         assert(!binding.intent.captured)
         // Recovery still settles/rebinds tickets while UI submission is paused.
-        inputgd.signal_action_gate(&binding, {})
+        rgd.signal_action_gate(&binding, {})
         assert(gd.object_emit_signal(button, pressed) == .Ok)
         sequence, error = net.intent_submit(&binding.intent, 1, bound_submit, &source)
         assert(error == .None && sequence == 2)
@@ -116,14 +115,14 @@ when !LEGACY {
             sequence    = 2,
             disposition = .Retained,
         }
-        inputgd.signal_action_gate(&binding, {.Paused})
-        _, error = inputgd.session_bound_action(&session, &binding)
+        rgd.signal_action_gate(&binding, {.Paused})
+        _, error = rgd.session_bound_action(&session, &binding)
         assert(error == .Fenced)
         assert(binding.intent.pending[0] == (net.Intent_Ticket{2, 2}))
         assert(!net.intent_resolve(&binding.intent, 1, {sequence = 2, tick = 2, applied = true}))
         assert(net.intent_resolve(&binding.intent, 2, {sequence = 2, tick = 2, applied = true}))
         // Disconnect leaves no signal connection or subsequent capture.
-        inputgd.signal_action_destroy(&binding)
+        rgd.signal_action_destroy(&binding)
         connections := gd.object_get_signal_connection_list(button, pressed)
         assert(gd.array_size(&connections) == 0)
         gd.free_array(connections)

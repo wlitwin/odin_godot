@@ -4,8 +4,8 @@ import "core:testing"
 import "core:reflect"
 import net "godot:replay/net"
 import r "godot:replay"
-import tr "godot:replay/transport"
-import sc "godot:replay/schema"
+import transport "godot:replay/transport"
+import schema "godot:replay/schema"
 
 Action_V2 :: struct {
     amount: u16,
@@ -38,7 +38,7 @@ action_schema_conversion_maps_pending_work_and_preserves_common_sections :: proc
     }
 
     net.client_issue(&f.clients[0], Action{take = true})
-    tr.memory_advance(&f.network, f.clock)
+    transport.memory_advance(&f.network, f.clock)
     net.server_pump(&f.server, f.clock * 1000 / 60)
     cp: Checkpoint
     defer net.checkpoint_destroy(&cp)
@@ -46,7 +46,7 @@ action_schema_conversion_maps_pending_work_and_preserves_common_sections :: proc
     testing.expect(t, len(cp.actions) > 0 && len(cp.inputs) > 0)
     bytes, _ := net.checkpoint_encode(&cp, model())
     defer delete(bytes)
-    before := sc.digest(bytes)
+    before := schema.digest(bytes)
 
     mapper := proc(a: Action) -> (Action_V2, bool) {
         return {1, 7}, a.take
@@ -55,7 +55,7 @@ action_schema_conversion_maps_pending_work_and_preserves_common_sections :: proc
     out, err := net.checkpoint_convert_actions(bytes, model(), f.server.cfg.content, action_v2_model(), 77, mapper)
     defer delete(out)
     testing.expect_value(t, err, net.Error.None)
-    testing.expect_value(t, sc.digest(bytes), before)
+    testing.expect_value(t, schema.digest(bytes), before)
 
     if err != .None {
         return
@@ -116,7 +116,7 @@ action_schema_conversion_maps_pending_work_and_preserves_common_sections :: proc
             }
         }
 
-        hash := sc.digest(candidate)
+        hash := schema.digest(candidate)
         bad, rejected := net.checkpoint_convert_actions(
             candidate,
             model(),
@@ -127,6 +127,6 @@ action_schema_conversion_maps_pending_work_and_preserves_common_sections :: proc
         )
         defer delete(bad)
         testing.expect(t, rejected != .None && len(bad) == 0)
-        testing.expect_value(t, sc.digest(candidate), hash)
+        testing.expect_value(t, schema.digest(candidate), hash)
     }
 }

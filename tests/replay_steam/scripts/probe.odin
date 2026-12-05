@@ -4,14 +4,14 @@ package steam_probe
 import "core:fmt"
 import "core:strings"
 import gd "godot:godot"
-import tr "godot:replay/transport"
+import transport "godot:replay/transport"
 import transportgd "godot:replay/godot/transport"
 
 SteamProbe :: struct {
     owner:          gd.Node,
     steam:          transportgd.Steam,
     runtime:        transportgd.Steam_Runtime,
-    wire:           tr.Transport,
+    wire:           transport.Transport,
     role:           string,
     started:        u64,
     sent, received: u32,
@@ -65,8 +65,8 @@ steam_probe_process :: proc(self: ^SteamProbe, dt: f64) {
         return
     }
 
-    tr.poll(&self.wire)
-    peer: tr.Peer_Id = 0
+    transport.poll(&self.wire)
+    peer: transport.Peer_Id = 0
 
     if len(self.steam.packets.remotes) > 0 {
         peer = self.steam.packets.remotes[0]
@@ -86,14 +86,14 @@ steam_probe_process :: proc(self: ^SteamProbe, dt: f64) {
             byte = u8(i * 31 + 17)
         }
 
-        if tr.send(&self.wire, peer, .Reliable, large[:]) != .Sent {
+        if transport.send(&self.wire, peer, .Reliable, large[:]) != .Sent {
             fail(self, "large send")
             return
         }
 
         small := [3]u8{7, 8, 9}
 
-        if tr.send(&self.wire, peer, .Unreliable, small[:]) != .Sent {
+        if transport.send(&self.wire, peer, .Unreliable, small[:]) != .Sent {
             fail(self, "small send")
             return
         }
@@ -103,7 +103,7 @@ steam_probe_process :: proc(self: ^SteamProbe, dt: f64) {
 
     for _ in 0 ..< 8 {
         short: [2]u8
-        packet := tr.receive(&self.wire, short[:])
+        packet := transport.receive(&self.wire, short[:])
 
         if packet.state == .Empty {
             break
@@ -115,7 +115,7 @@ steam_probe_process :: proc(self: ^SteamProbe, dt: f64) {
         }
 
         bytes: [65536]u8
-        full := tr.receive(&self.wire, bytes[:])
+        full := transport.receive(&self.wire, bytes[:])
 
         if full.state != .Received || full.from != peer || full.count != packet.count {
             fail(self, "retained packet")
@@ -124,7 +124,7 @@ steam_probe_process :: proc(self: ^SteamProbe, dt: f64) {
 
         if full.generation == 0 ||
            full.generation != packet.generation ||
-           full.generation != tr.peer_generation(&self.wire, peer) {
+           full.generation != transport.peer_generation(&self.wire, peer) {
             fail(self, "connection generation")
             return
         }
@@ -164,7 +164,7 @@ steam_probe_process :: proc(self: ^SteamProbe, dt: f64) {
 }
 
 steam_probe_exit_tree :: proc(self: ^SteamProbe) {
-    tr.close(&self.wire)
+    transport.close(&self.wire)
     transportgd.steam_runtime_release(&self.runtime)
     delete(self.role)
 }

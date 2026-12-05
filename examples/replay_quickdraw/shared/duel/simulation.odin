@@ -1,10 +1,10 @@
 package duel
 
 import r "godot:replay"
-import p "godot:replay/play"
-import h "godot:replay/history"
+import play "godot:replay/play"
+import history "godot:replay/history"
 import net "godot:replay/net"
-import lb "godot:replay/lobby"
+import lobby "godot:replay/lobby"
 
 reset_player :: proc(w: ^World, seat: r.Seat, ctx: ^r.Step(Event)) {
     player := &w.players[seat]
@@ -17,7 +17,7 @@ reset_player :: proc(w: ^World, seat: r.Seat, ctx: ^r.Step(Event)) {
     life := player.life + 1
     position := spawn(w, seat)
     names := [SEATS]string{"Gunner 1", "Gunner 2", "Gunner 3", "Gunner 4"}
-    w.names[seat], _ = lb.name(names[seat])
+    w.names[seat], _ = lobby.name(names[seat])
     player^ = {
         initialized = true,
         connected   = true,
@@ -117,7 +117,7 @@ step_view :: proc(
         crates := CRATES
 
         for crate in crates {
-            p.circle_pushout(&player.position, BODY_RADIUS, crate)
+            play.circle_pushout(&player.position, BODY_RADIUS, crate)
         }
 
         if player.fire_cd > 0 {
@@ -130,7 +130,7 @@ step_view :: proc(
     }
 
     boxes := hurtboxes(w)
-    h.record(&w.history, ctx.tick, boxes)
+    history.record(&w.history, ctx.tick, boxes)
     step_bullets(w, ctx)
 
     for player, i in w.players {
@@ -139,7 +139,7 @@ step_view :: proc(
         }
 
         if lobbed[i] && player.hp > 0 {
-            key, valid := p.spawn_key(ctx.tick, r.Seat(i), 2)
+            key, valid := play.spawn_key(ctx.tick, r.Seat(i), 2)
 
             if !valid {
                 r.abort(ctx)
@@ -176,8 +176,8 @@ step_view :: proc(
     }
 }
 
-hurtboxes :: proc(w: ^World) -> [SEATS]p.Hurtbox2 {
-    boxes: [SEATS]p.Hurtbox2
+hurtboxes :: proc(w: ^World) -> [SEATS]play.Hurtbox2 {
+    boxes: [SEATS]play.Hurtbox2
 
     for player, i in w.players {
         boxes[i] = {
@@ -213,7 +213,7 @@ wall_limit :: proc(origin, dir: [2]f32) -> f32 {
     crates := CRATES
 
     for crate in crates {
-        limit = min(limit, p.ray_aabb(origin, dir, crate, limit))
+        limit = min(limit, play.ray_aabb(origin, dir, crate, limit))
     }
 
     return max(limit, 0)
@@ -222,20 +222,20 @@ wall_limit :: proc(origin, dir: [2]f32) -> f32 {
 shot_query :: proc(
     w: ^World,
     view: net.View_Time,
-    live: [SEATS]p.Hurtbox2,
+    live: [SEATS]play.Hurtbox2,
     tick: u64,
-) -> net.View_Query([SEATS]p.Hurtbox2) {
+) -> net.View_Query([SEATS]play.Hurtbox2) {
     request := w.rewind ? view : net.View_Time{status = .Live}
     return net.query_view(
         &w.history,
         request,
         live,
         tick,
-        proc(a, b: [SEATS]p.Hurtbox2, fraction: u16) -> [SEATS]p.Hurtbox2 {
+        proc(a, b: [SEATS]play.Hurtbox2, fraction: u16) -> [SEATS]play.Hurtbox2 {
             result := a
 
             for &box, i in result {
-                box = p.hurtbox_blend(a[i], b[i], fraction)
+                box = play.hurtbox_blend(a[i], b[i], fraction)
             }
 
             return result
@@ -247,7 +247,7 @@ shoot :: proc(
     w: ^World,
     index: int,
     view: net.View_Time,
-    live: [SEATS]p.Hurtbox2,
+    live: [SEATS]play.Hurtbox2,
     ctx: ^r.Step(Event),
     sample_id: u32 = 0,
 ) {
@@ -269,7 +269,8 @@ shoot :: proc(
                 continue
             }
 
-            if distance := p.ray_circle(player.position, dir, box.position, box.radius, nearest); distance < nearest {
+            if distance := play.ray_circle(player.position, dir, box.position, box.radius, nearest);
+               distance < nearest {
                 nearest, victim = distance, i
             }
         }
@@ -361,7 +362,7 @@ step_bullets :: proc(w: ^World, ctx: ^r.Step(Event)) {
                 if player.connected &&
                    player.hp > 0 &&
                    r.Seat(victim) != bullet.owner &&
-                   p.in_reach(player.position, bullet.position, 26) {
+                   play.in_reach(player.position, bullet.position, 26) {
                     damage(w, victim, int(bullet.owner), false, bullet.key, ctx)
                 }
             }

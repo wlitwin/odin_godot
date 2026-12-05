@@ -4,7 +4,7 @@ import "base:runtime"
 import "core:fmt"
 import "core:mem"
 import "core:testing"
-import sc "godot:replay/schema"
+import schema "godot:replay/schema"
 
 Mode :: enum u8 {
     None = 0,
@@ -71,21 +71,21 @@ fail_proc :: proc(
 
 @(test)
 nil_allocator_never_publishes_ready_schema :: proc(t: ^testing.T) {
-    schema: sc.Schema
-    report := sc.init(&schema, Small, allocator = mem.nil_allocator())
-    testing.expect_value(t, report.error, sc.Error.Allocation_Failed)
+    codec: schema.Schema
+    report := schema.init(&codec, Small, allocator = mem.nil_allocator())
+    testing.expect_value(t, report.error, schema.Error.Allocation_Failed)
     testing.expect_value(t, report.path, "")
-    testing.expect(t, !schema.ready)
-    testing.expect_value(t, schema.fingerprint, u64(0))
-    testing.expect_value(t, schema.shuffle_fingerprint, u64(0))
-    sc.destroy(&schema)
-    sc.destroy(&schema)
+    testing.expect(t, !codec.ready)
+    testing.expect_value(t, codec.fingerprint, u64(0))
+    testing.expect_value(t, codec.shuffle_fingerprint, u64(0))
+    schema.destroy(&codec)
+    schema.destroy(&codec)
 }
 
 sweep :: proc(t: ^testing.T, $T: typeid) {
-    baseline: sc.Schema
-    testing.expect_value(t, sc.init(&baseline, T).error, sc.Error.None)
-    defer sc.destroy(&baseline)
+    baseline: schema.Schema
+    testing.expect_value(t, schema.init(&baseline, T).error, schema.Error.None)
+    defer schema.destroy(&baseline)
     tracker: mem.Tracking_Allocator
     mem.tracking_allocator_init(&tracker, context.allocator)
     defer mem.tracking_allocator_destroy(&tracker)
@@ -93,32 +93,32 @@ sweep :: proc(t: ^testing.T, $T: typeid) {
         source = mem.tracking_allocator(&tracker),
         after  = -1,
     }
-    full: sc.Schema
+    full: schema.Schema
     testing.expect_value(
         t,
-        sc.init(&full, T, allocator = {data = &counted, procedure = fail_proc}).error,
-        sc.Error.None,
+        schema.init(&full, T, allocator = {data = &counted, procedure = fail_proc}).error,
+        schema.Error.None,
     )
     requests := counted.requests
     testing.expect_value(t, string(full.canonical[:]), string(baseline.canonical[:]))
     testing.expect_value(t, full.fingerprint, baseline.fingerprint)
-    sc.destroy(&full)
+    schema.destroy(&full)
 
     for limit in 0 ..< requests {
         failing := Failing {
             source = mem.tracking_allocator(&tracker),
             after  = limit,
         }
-        schema: sc.Schema
-        report := sc.init(&schema, T, allocator = {data = &failing, procedure = fail_proc})
+        codec: schema.Schema
+        report := schema.init(&codec, T, allocator = {data = &failing, procedure = fail_proc})
         testing.expect(t, failing.denied > 0)
         testing.expect(t, report.error == .Allocation_Failed, fmt.tprintf("%v fail after %d", typeid_of(T), limit))
         testing.expect_value(t, report.path, "")
-        testing.expect(t, !schema.ready)
-        testing.expect_value(t, schema.fingerprint, u64(0))
-        testing.expect_value(t, schema.shuffle_fingerprint, u64(0))
-        sc.destroy(&schema)
-        sc.destroy(&schema)
+        testing.expect(t, !codec.ready)
+        testing.expect_value(t, codec.fingerprint, u64(0))
+        testing.expect_value(t, codec.shuffle_fingerprint, u64(0))
+        schema.destroy(&codec)
+        schema.destroy(&codec)
         testing.expect_value(t, len(tracker.allocation_map), 0)
 
         if report.error == .None {
@@ -167,20 +167,20 @@ semantic_diagnostic_path_allocation_can_fail_without_allocating_an_error :: proc
         source = mem.tracking_allocator(&tracker),
         after  = -1,
     }
-    schema: sc.Schema
+    codec: schema.Schema
     testing.expect_value(
         t,
-        sc.init(&schema, Invalid, allocator = {data = &counted, procedure = fail_proc}).error,
-        sc.Error.Unsupported_Type,
+        schema.init(&codec, Invalid, allocator = {data = &counted, procedure = fail_proc}).error,
+        schema.Error.Unsupported_Type,
     )
-    sc.destroy(&schema)
+    schema.destroy(&codec)
     counted.after = counted.requests - 1
     counted.requests = 0
-    report := sc.init(&schema, Invalid, allocator = {data = &counted, procedure = fail_proc})
-    testing.expect_value(t, report.error, sc.Error.Allocation_Failed)
+    report := schema.init(&codec, Invalid, allocator = {data = &counted, procedure = fail_proc})
+    testing.expect_value(t, report.error, schema.Error.Allocation_Failed)
     testing.expect_value(t, report.path, "")
-    testing.expect(t, !schema.ready)
-    sc.destroy(&schema)
-    sc.destroy(&schema)
+    testing.expect(t, !codec.ready)
+    schema.destroy(&codec)
+    schema.destroy(&codec)
     testing.expect_value(t, len(tracker.allocation_map), 0)
 }

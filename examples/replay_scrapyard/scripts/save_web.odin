@@ -4,7 +4,7 @@ import "core:fmt"
 import gd "godot:godot"
 import "godot:launch"
 import rgd "godot:replay/godot"
-import a "godot:replay/assets"
+import assets "godot:replay/assets"
 import net "godot:replay/net"
 import storagegd "godot:replay/godot/storage"
 
@@ -64,7 +64,7 @@ browser_run_write :: proc(self: ^ReplayScrapyard) -> bool {
         browser_run_key(self),
         record.bytes,
         record.revision,
-        a.BUNDLE_LIMIT,
+        assets.BUNDLE_LIMIT,
     ) {
         browser_run_error(self, false)
         return false
@@ -83,7 +83,12 @@ browser_run_submit :: proc(self: ^ReplayScrapyard) -> bool {
         return browser_run_write(self)
     }
 
-    if !storagegd.browser_store_read(&record.op, browser_data_namespace(self), browser_run_key(self), a.BUNDLE_LIMIT) {
+    if !storagegd.browser_store_read(
+        &record.op,
+        browser_data_namespace(self),
+        browser_run_key(self),
+        assets.BUNDLE_LIMIT,
+    ) {
         browser_run_error(self, false)
         return false
     }
@@ -156,7 +161,7 @@ browser_run_load_ready :: proc(self: ^ReplayScrapyard) -> bool {
             &record.op,
             browser_data_namespace(self),
             browser_run_key(self),
-            a.BUNDLE_LIMIT,
+            assets.BUNDLE_LIMIT,
         ) {
             browser_run_error(self, true)
             return false

@@ -4,7 +4,7 @@ import "core:testing"
 import "core:reflect"
 import r "godot:replay"
 import net "godot:replay/net"
-import v "godot:replay/view"
+import view "godot:replay/view"
 import game "../../examples/replay_claimball/shared/pitch"
 
 @(test)
@@ -37,31 +37,31 @@ projection_removes_remote_simulation_but_keeps_timestamped_boundary_values :: pr
 
 @(test)
 claim_retains_local_fast_flight_and_never_claims_an_untouched_remote_ball :: proc(t: ^testing.T) {
-    claim, idle: v.Claim2
-    v.claim_update(&idle, false, 81, 1)
+    claim, idle: view.Claim2
+    view.claim_update(&idle, false, 81, 1)
     testing.expect_value(t, idle.weight, f32(0))
-    v.claim_update(&claim, true, 4, 0)
-    v.claim_update(&claim, false, 81, 3) // far away, still my fast flight
+    view.claim_update(&claim, true, 4, 0)
+    view.claim_update(&claim, false, 81, 3) // far away, still my fast flight
     testing.expect_value(t, claim.weight, f32(1))
-    v.claim_update(&claim, false, 0.25, 0.125)
+    view.claim_update(&claim, false, 0.25, 0.125)
     testing.expect_value(t, claim.weight, f32(0.5))
-    pose := v.claim_pose(claim, {position = {0, 0}}, {position = {10, 0}})
+    pose := view.claim_pose(claim, {position = {0, 0}}, {position = {10, 0}})
     testing.expect_value(t, pose.position, [2]f32{5, 0})
-    v.claim_update(&claim, false, 0, 0.125)
+    view.claim_update(&claim, false, 0, 0.125)
     testing.expect_value(t, claim.weight, f32(0))
 }
 
 @(test)
 claimed_reset_stays_predicted_until_observed_reset_catches_up :: proc(t: ^testing.T) {
-    claim := v.Claim2 {
+    claim := view.Claim2 {
         active = true,
         weight = 1,
     }
-    v.claim_update(&claim, false, 0, 0.5, retain_reset = true)
+    view.claim_update(&claim, false, 0, 0.5, retain_reset = true)
     testing.expect_value(t, claim.weight, f32(1))
-    v.claim_update(&claim, false, 0, 0.25)
+    view.claim_update(&claim, false, 0, 0.25)
     testing.expect_value(t, claim.weight, f32(0))
     before := claim
-    testing.expect(t, !v.claim_update(&claim, true, 0, -1))
+    testing.expect(t, !view.claim_update(&claim, true, 0, -1))
     testing.expect_value(t, claim, before)
 }

@@ -2,7 +2,7 @@ package scrapyard_flow
 
 import "core:math"
 import r "godot:replay"
-import h "godot:replay/history"
+import history "godot:replay/history"
 import game "../game"
 
 Wound_View :: struct {
@@ -22,7 +22,7 @@ wound_view :: proc(world: ^game.World, event: game.Event, tick: u64) -> (view: W
         return
     }
 
-    proxies, found := h.read(&world.hit_history, tick)
+    proxies, found := history.read(&world.hit_history, tick)
 
     if !found {
         return

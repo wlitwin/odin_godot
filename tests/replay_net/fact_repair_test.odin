@@ -2,9 +2,9 @@ package replay_net_test
 
 import "core:testing"
 import "core:fmt"
-import sc "godot:replay/schema"
+import schema "godot:replay/schema"
 import net "godot:replay/net"
-import tr "godot:replay/transport"
+import transport "godot:replay/transport"
 
 @(test)
 a_missing_fact_is_repaired_before_a_held_reliable_stream_recovers :: proc(t: ^testing.T) {
@@ -29,7 +29,7 @@ a_missing_fact_is_repaired_before_a_held_reliable_stream_recovers :: proc(t: ^te
             }
 
             bytes := f.memory.bytes[i * f.memory.config.packet_bytes:i * f.memory.config.packet_bytes + packet.count]
-            meta, _, report := sc.inspect(bytes)
+            meta, _, report := schema.inspect(bytes)
 
             if report.error != .None {
                 continue
@@ -71,26 +71,26 @@ Repair_Request_Record :: struct {
 }
 
 repair_inject :: proc(f: ^Parts_Fixture, request: Repair_Request_Record, epoch: u64 = 0) {
-    schema: sc.Schema
-    assert(sc.init(&schema, Repair_Request_Record).error == .None)
-    defer sc.destroy(&schema)
+    codec: schema.Schema
+    assert(schema.init(&codec, Repair_Request_Record).error == .None)
+    defer schema.destroy(&codec)
     bytes: [128]u8
     assert(
-        sc.pack(&schema, request, {kind = 22, epoch = epoch == 0 ? f.server.cfg.epoch : epoch, content = f.server.cfg.content}, bytes[:]).error ==
+        schema.pack(&codec, request, {kind = 22, epoch = epoch == 0 ? f.server.cfg.epoch : epoch, content = f.server.cfg.content}, bytes[:]).error ==
         .None,
     )
-    assert(tr.send(&f.client.wire, 1, .Unreliable, bytes[:sc.HEADER_BYTES + schema.wire_size]) == .Sent)
+    assert(transport.send(&f.client.wire, 1, .Unreliable, bytes[:schema.HEADER_BYTES + codec.wire_size]) == .Sent)
 }
 
 repair_pump_server :: proc(f: ^Parts_Fixture) {
-    assert(tr.memory_advance(&f.memory, f.clock))
+    assert(transport.memory_advance(&f.memory, f.clock))
     assert(net.server_pump(&f.server, f.clock * 1000 / 60) == .None)
 }
 
 @(test)
 fact_repair_rejects_invalid_scope_ranges_and_unbounded_requests :: proc(t: ^testing.T) {
     f: Parts_Fixture
-    parts_init(&f, faults = tr.DEFAULT_FAULTS)
+    parts_init(&f, faults = transport.DEFAULT_FAULTS)
     defer parts_destroy(&f)
 
     for _ in 0 ..< 100 {
@@ -152,7 +152,7 @@ fact_repair_rejects_invalid_scope_ranges_and_unbounded_requests :: proc(t: ^test
 @(test)
 fact_repair_respects_egress_budget_and_leaves_large_facts_on_reliable_stream :: proc(t: ^testing.T) {
     f: Parts_Fixture
-    parts_init(&f, faults = tr.DEFAULT_FAULTS)
+    parts_init(&f, faults = transport.DEFAULT_FAULTS)
     defer parts_destroy(&f)
 
     for _ in 0 ..< 100 {
@@ -196,7 +196,7 @@ fact_repair_respects_egress_budget_and_leaves_large_facts_on_reliable_stream :: 
 @(test)
 fact_repair_is_not_requested_without_a_server_capability_reply :: proc(t: ^testing.T) {
     f: Parts_Fixture
-    parts_init(&f, faults = tr.DEFAULT_FAULTS)
+    parts_init(&f, faults = transport.DEFAULT_FAULTS)
     defer parts_destroy(&f)
 
     // Suppress only the capability acknowledgment, as an older server would.
@@ -219,7 +219,7 @@ fact_repair_is_not_requested_without_a_server_capability_reply :: proc(t: ^testi
 @(test)
 fact_repair_retries_lost_requests_and_replies_and_accepts_late_reliable_duplicates :: proc(t: ^testing.T) {
     f: Parts_Fixture
-    parts_init(&f, faults = tr.Faults{latency_ticks = 3, retry_ticks = 3})
+    parts_init(&f, faults = transport.Faults{latency_ticks = 3, retry_ticks = 3})
     defer parts_destroy(&f)
 
     for _ in 0 ..< 100 {
@@ -239,7 +239,7 @@ fact_repair_retries_lost_requests_and_replies_and_accepts_late_reliable_duplicat
             }
 
             bytes := f.memory.bytes[i * f.memory.config.packet_bytes:i * f.memory.config.packet_bytes + packet.count]
-            meta, _, report := sc.inspect(bytes)
+            meta, _, report := schema.inspect(bytes)
 
             if report.error != .None {
                 continue

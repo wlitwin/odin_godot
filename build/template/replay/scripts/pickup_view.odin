@@ -3,7 +3,7 @@
 package scripts
 
 import gd "godot:godot"
-import d "godot:replay/definitions"
+import rgd "godot:replay/godot"
 import game "../shared/game"
 
 PickupView :: struct {
@@ -12,7 +12,7 @@ PickupView :: struct {
     show_reach: bool `gd:"export"`,
     guide:      gd.Polygon2d `gd:"onready=Reach"`,
     rules:      game.Pickup_Rules,
-    report:     d.Report,
+    report:     rgd.Report,
     has_valid:  bool,
 }
 
@@ -23,7 +23,9 @@ pickup_view_ready :: proc(self: ^PickupView) {
 @(gd_method)
 pickup_view_refresh :: proc(self: ^PickupView) -> bool {
     if self.guide == nil {
-        self.report = d.problem(.Invalid, "Reach", "Pickup scene requires a Reach Polygon2D child.")
+        ctx: rgd.Bake_Context
+        rgd.bake_fail(&ctx, "Reach", "Pickup scene requires a Reach Polygon2D child.")
+        self.report = ctx.report
         return false
     }
 
@@ -42,17 +44,17 @@ pickup_view_refresh :: proc(self: ^PickupView) -> bool {
 
 @(gd_method)
 pickup_view_validation_issue :: proc(self: ^PickupView) -> string {
-    return d.report_message(&self.report)
+    return rgd.report_message(&self.report)
 }
 
 @(gd_method)
 pickup_view_validation_path :: proc(self: ^PickupView) -> string {
-    return d.report_path(&self.report)
+    return rgd.report_path(&self.report)
 }
 
 @(gd_method)
 pickup_view_validation_source :: proc(self: ^PickupView) -> string {
-    if d.report_path(&self.report) == "Reach" {
+    if rgd.report_path(&self.report) == "Reach" {
         return "res://entities/pickup.tscn"
     }
 

@@ -1,5 +1,5 @@
 package evolution_generated_fixture
-import e "godot:replay/evolution"
+import evolution "godot:replay/evolution"
 
 convert :: proc(old:Source_Record)->(Target_Record,bool) {
     // TODO: choose and review every new default below.
@@ -11,6 +11,6 @@ convert :: proc(old:Source_Record)->(Target_Record,bool) {
         "$.items[1].boost", // TODO: defaults.items[1].boost
         "$.limit", // TODO: defaults.limit
     }
-    value,report:=e.copy_preserved(old,defaults,added)
+    value,report:=evolution.copy_preserved(old,defaults,added)
     return value,report.error==.None
 }

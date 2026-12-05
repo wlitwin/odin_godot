@@ -3,14 +3,14 @@ package dockyard_duo
 
 import gd "godot:godot"
 import meter "godot:box3d/godot/meter"
-import adapter "godot:replay/godot/provision_sqlite"
+import provision_sqlitegd "godot:replay/godot/provision_sqlite"
 import rgd "godot:replay/godot"
 
 online_native_init :: proc(self: ^DockyardDuo, local: bool) -> (rgd.Party_Storage, bool) {
     allocator := meter.allocator(self.scope)
     context.allocator = allocator
     o := &self.state.online
-    store := new(adapter.Party_Store, allocator)
+    store := new(provision_sqlitegd.Party_Store, allocator)
 
     if store == nil {
         return {}, false
@@ -22,7 +22,7 @@ online_native_init :: proc(self: ^DockyardDuo, local: bool) -> (rgd.Party_Storag
     absolute := gd.project_settings_globalize_path(gd.singleton_project_settings(), path)
     defer gd.free_string(absolute)
 
-    if !adapter.party_store_open(store, gd.gd_string_to_odin(absolute), o.content, true, local) {
+    if !provision_sqlitegd.party_store_open(store, gd.gd_string_to_odin(absolute), o.content, true, local) {
         return {}, false
     }
 
@@ -42,15 +42,15 @@ online_native_init :: proc(self: ^DockyardDuo, local: bool) -> (rgd.Party_Storag
         o.tls = gd.tls_options_client(cert, gd.string_empty())
     }
 
-    return adapter.party_storage(store), true
+    return provision_sqlitegd.party_storage(store), true
 }
 
 online_native_close :: proc(self: ^DockyardDuo) {
     o := &self.state.online
 
     if o.native != nil {
-        store := cast(^adapter.Party_Store)o.native
-        adapter.party_store_close(store)
+        store := cast(^provision_sqlitegd.Party_Store)o.native
+        provision_sqlitegd.party_store_close(store)
         free(store)
         o.native = nil
     }

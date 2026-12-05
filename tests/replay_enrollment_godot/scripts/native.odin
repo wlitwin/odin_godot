@@ -5,13 +5,13 @@ import "core:fmt"
 import "core:os"
 import "core:time"
 import gd "godot:godot"
-import p "godot:replay/provision"
-import db "godot:replay/provision/sqlite"
+import provision "godot:replay/provision"
+import provision_sqlite "godot:replay/provision/sqlite"
 import rgd "godot:replay/godot"
-import adapter "godot:replay/godot/provision_sqlite"
+import provision_sqlitegd "godot:replay/godot/provision_sqlite"
 
 Native :: struct {
-    store:   db.Client_Store,
+    store:   provision_sqlite.Client_Store,
     backing: rgd.Enrollment_Backing,
     probe:   ^EnrollmentProbe,
 }
@@ -21,24 +21,32 @@ native_open :: proc(self: ^EnrollmentProbe) -> (rgd.Enrollment_Backing, bool) {
     self.native = n
     n.probe = self
 
-    if db.client_open(&n.store, gd.env_string("ENROLLMENT_DB", ""), "active", 55, self.stage == 1) != .None {
+    if provision_sqlite.client_open(&n.store, gd.env_string("ENROLLMENT_DB", ""), "active", 55, self.stage == 1) !=
+       .None {
         return {}, false
     }
 
-    n.backing = adapter.backing(&n.store)
+    n.backing = provision_sqlitegd.backing(&n.store)
     return {n, native_load, native_commit}, true
 }
 
-native_load :: proc(user: rawptr) -> (p.Enrollment_Record, bool, p.Enrollment_Error) {
+native_load :: proc(user: rawptr) -> (provision.Enrollment_Record, bool, provision.Enrollment_Error) {
     n := cast(^Native)user
     return n.backing.load(n.backing.user)
 }
 
-native_commit :: proc(user: rawptr, expected: u64, next: p.Enrollment_Record) -> (u64, p.Enrollment_Error) {
+native_commit :: proc(
+    user: rawptr,
+    expected: u64,
+    next: provision.Enrollment_Record,
+) -> (
+    u64,
+    provision.Enrollment_Error,
+) {
     n := cast(^Native)user
 
     if n.probe.stage == 2 && next.state == .Ready {
-        _, available := p.enrollment_grant(&n.probe.profile.value)
+        _, available := provision.enrollment_grant(&n.probe.profile.value)
         assert(!available)
         hash := grant_hash(next.grant)
         defer delete(hash)
@@ -82,7 +90,7 @@ native_finish :: proc(self: ^EnrollmentProbe, hash: string) -> bool {
 native_close :: proc(self: ^EnrollmentProbe) {
     if self.native != nil {
         n := cast(^Native)self.native
-        db.client_close(&n.store)
+        provision_sqlite.client_close(&n.store)
         free(n)
     }
 }

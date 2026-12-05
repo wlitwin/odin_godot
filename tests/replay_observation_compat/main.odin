@@ -3,7 +3,7 @@ import "core:fmt"
 import r "godot:replay"
 import net "godot:replay/net"
 import old "../replay_snapshot_compat/reference"
-import tr "godot:replay/transport"
+import transport "godot:replay/transport"
 import view "godot:replay/view"
 
 World :: struct {
@@ -52,18 +52,18 @@ model :: proc($M: typeid) -> M {
 }
 
 run :: proc(old_server, old_client: bool) {
-    memory: tr.Memory
-    assert(tr.memory_init(&memory, 77, {2, 512, 8192, 16384}, {latency_ticks = 4, retry_ticks = 3}))
-    defer tr.memory_destroy(&memory)
-    ends: [2]tr.Memory_Endpoint
+    memory: transport.Memory
+    assert(transport.memory_init(&memory, 77, {2, 512, 8192, 16384}, {latency_ticks = 4, retry_ticks = 3}))
+    defer transport.memory_destroy(&memory)
+    ends: [2]transport.Memory_Endpoint
 
     for &e, i in ends {
-        assert(tr.memory_open(&memory, &e, tr.Peer_Id(i + 1)))
+        assert(transport.memory_open(&memory, &e, transport.Peer_Id(i + 1)))
     }
 
     defer for &e in ends {
-        wire := tr.memory_transport(&e)
-        tr.close(&wire)
+        wire := transport.memory_transport(&e)
+        transport.close(&wire)
     }
 
     ns: net.Server(World, Control, u8, u8, 2)
@@ -81,7 +81,7 @@ run :: proc(old_server, old_client: bool) {
                 &os,
                 r.Frame(World){},
                 model(old.Model(World, Control, u8, u8, 2)),
-                tr.memory_transport(&ends[0]),
+                transport.memory_transport(&ends[0]),
                 local_seat = 1,
             ) ==
             .None,
@@ -92,7 +92,7 @@ run :: proc(old_server, old_client: bool) {
                 &ns,
                 r.Frame(World){},
                 model(net.Model(World, Control, u8, u8, 2)),
-                tr.memory_transport(&ends[0]),
+                transport.memory_transport(&ends[0]),
                 host_seat = 0,
             ) ==
             .None,
@@ -104,7 +104,7 @@ run :: proc(old_server, old_client: bool) {
             old.client_init(
                 &oc,
                 model(old.Model(World, Control, u8, u8, 2)),
-                tr.memory_transport(&ends[1]),
+                transport.memory_transport(&ends[1]),
                 old.Token{0 = 2},
             ) ==
             .None,
@@ -114,7 +114,7 @@ run :: proc(old_server, old_client: bool) {
             net.client_init(
                 &nc,
                 model(net.Model(World, Control, u8, u8, 2)),
-                tr.memory_transport(&ends[1]),
+                transport.memory_transport(&ends[1]),
                 net.Token{0 = 2},
             ) ==
             .None,
@@ -124,7 +124,7 @@ run :: proc(old_server, old_client: bool) {
     assert((old_server ? os.contract : ns.contract) == (old_client ? oc.contract : nc.contract))
 
     for tick in u64(0) ..< 350 {
-        tr.memory_advance(&memory, tick)
+        transport.memory_advance(&memory, tick)
         now := tick * 16
 
         if old_server {

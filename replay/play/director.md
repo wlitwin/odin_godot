@@ -14,7 +14,7 @@ The game decides what and where to spawn and which bodies belong to the director
 
 ```odin
 next := world.director
-count, started := p.director_tick(&next, ctx.tick, waves, has_room)
+count, started := play.director_tick(&next, ctx.tick, waves, has_room)
 if count > 0 && !spawn_enemy(world, ctx) {return}
 world.director = next
 ```

@@ -3,7 +3,7 @@ package main
 import "core:fmt"
 import "core:os"
 import r "godot:replay"
-import d "godot:replay/diagnostic"
+import diagnostic "godot:replay/diagnostic"
 import game "../../shared/hello"
 
 main :: proc() {
@@ -24,20 +24,20 @@ run :: proc() -> int {
     }
 
     defer delete(bytes)
-    recording: d.Recording(game.World, game.Input, game.Event)
-    defer d.recording_destroy(&recording)
+    recording: diagnostic.Recording(game.World, game.Input, game.Event)
+    defer diagnostic.recording_destroy(&recording)
 
-    if error := d.recording_decode(&recording, bytes, game.RECORDING_CONTEXT); error != .None {
+    if error := diagnostic.recording_decode(&recording, bytes, game.RECORDING_CONTEXT); error != .None {
         fmt.eprintf("Recording rejected: %v\n", error)
         return 2
     }
 
     capture: r.Audit_Capture(game.World, game.Input, game.Event)
     defer r.audit_capture_destroy(&capture)
-    result := d.recording_verify(&recording, game.RECORDING_CONTEXT, game.recording_model(), &capture)
+    result := diagnostic.recording_verify(&recording, game.RECORDING_CONTEXT, game.recording_model(), &capture)
 
     if result.error != .None {
-        text := d.audit_text(result.replay, &capture)
+        text := diagnostic.audit_text(result.replay, &capture)
         defer delete(text)
         fmt.eprintf("Recording verification failed: %v\n%s", result.error, text)
         return 1
@@ -80,7 +80,7 @@ read_file :: proc(path: string) -> ([]u8, bool) {
     defer os.close(file)
     size, size_error := os.file_size(file)
 
-    if size_error != nil || size < 1 || size > d.MAX_RECORDING_BYTES {
+    if size_error != nil || size < 1 || size > diagnostic.MAX_RECORDING_BYTES {
         return nil, false
     }
 

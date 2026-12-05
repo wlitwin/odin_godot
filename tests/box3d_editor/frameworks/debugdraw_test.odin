@@ -15,7 +15,7 @@ import kp "godot:kit/physics"
 import k "godot:kit/sim"
 import ks "godot:kit/session"
 import r "godot:replay"
-import rp "godot:replay/physics"
+import physics "godot:replay/physics"
 import wire "godot:box3d/godot/debugdraw"
 
 PROFILE :: u64(0x454449544f523031)
@@ -112,7 +112,7 @@ kit_step :: proc(user: rawptr, tick: u64) {
 }
 
 replay_step :: proc(value: ^Game, _: u8, ctx: ^r.Step(u8)) {
-    if rp.step(ctx.execution) != .None {
+    if physics.step(ctx.execution) != .None {
         return
     }
 
@@ -149,7 +149,7 @@ cleanup :: proc(t: ^testing.T) {
         engine.live_bytes == 0 &&
         wrapper.live_bytes == 0 &&
         kp.owned_bytes() == 0 &&
-        rp.allocation_stats().live_bytes == 0,
+        physics.allocation_stats().live_bytes == 0,
     )
 }
 
@@ -254,7 +254,7 @@ replay_copied_checkpoint_geometry_draws_without_live_solver_or_mutation :: proc(
     }
 
     defer a.destroy(&scene)
-    cfg, ce := rp.authoring_config(&scene)
+    cfg, ce := physics.authoring_config(&scene)
     testing.expect_value(t, ce, r.Error.None)
 
     if ce != .None {
@@ -277,7 +277,7 @@ replay_copied_checkpoint_geometry_draws_without_live_solver_or_mutation :: proc(
     }
 
     defer ar.debug_scene_destroy(&geometry)
-    initial, ie := rp.authoring_checkpoint(&built, cfg, r.Frame(Game){state = game_from_maps(&built)}, u8)
+    initial, ie := physics.authoring_checkpoint(&built, cfg, r.Frame(Game){state = game_from_maps(&built)}, u8)
     testing.expect_value(t, ie, r.Error.None)
 
     if ie != .None {
@@ -301,16 +301,16 @@ replay_copied_checkpoint_geometry_draws_without_live_solver_or_mutation :: proc(
     lines := make([]d.Line, d.MAX_LINES)
     defer delete(lines)
     batch := draw(t, &frame, geometry.scene, lines)
-    size, de := rp.dump(&checkpoint, nil)
+    size, de := physics.dump(&checkpoint, nil)
     testing.expect_value(t, de, r.Error.None)
     before := make([]u8, int(size))
     defer delete(before)
-    _, de = rp.dump(&checkpoint, before)
+    _, de = physics.dump(&checkpoint, before)
     testing.expect_value(t, de, r.Error.None)
     _ = draw(t, &frame, geometry.scene, lines)
     after := make([]u8, int(size))
     defer delete(after)
-    _, de = rp.dump(&checkpoint, after)
+    _, de = physics.dump(&checkpoint, after)
     testing.expect_value(t, de, r.Error.None)
     testing.expect(t, mem.compare(before, after) == 0)
     r.complete_checkpoint_destroy(&checkpoint)

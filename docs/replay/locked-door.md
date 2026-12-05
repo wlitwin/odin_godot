@@ -130,7 +130,7 @@ Give Up its own Input Map action. In **Project > Project Settings > Input Map**,
 ```diff
 --- a/scripts/starter.odin
 +++ b/scripts/starter.odin
-@@ -18,6 +18,7 @@
+@@ -14,6 +14,7 @@
      owner:            gd.Node2d,
      player_presented: gd.Signal3(int, f32, bool) `gd:"args=index,x,connected"`,
      board_presented:  gd.Signal4(int, u8, u8, bool) `gd:"args=player,first_bag,second_bag,coin_visible"`,
@@ -138,8 +138,8 @@ Give Up its own Input Map action. In **Project > Project Settings > Input Map**,
      status_reported:  gd.Signal1(string) `gd:"args=message"`,
      pickup_flash:     gd.Packed_Scene `gd:"export"`,
      pickup_sound:     gd.Audio_Stream `gd:"export"`,
-@@ -109,6 +110,8 @@
-         control.move = inputgd.sample_axis("move_left", "move_right")
+@@ -105,6 +106,8 @@
+         control.move = rgd.sample_axis("move_left", "move_right")
      }
  
 +    if gd.is_action_just_pressed("unlock") {replay_starter_unlock(self)}
@@ -147,7 +147,7 @@ Give Up its own Input Map action. In **Project > Project Settings > Input Map**,
      if gd.is_action_just_pressed("take") {
          replay_starter_take(self)
      }
-@@ -146,6 +149,7 @@
+@@ -142,6 +145,7 @@
  // The status line names the local player as people count, from 1 (0 while
  // watching).
  starter_board :: proc(self: ^ReplayStarter, seat: r.Seat, world: game.World) {
@@ -155,19 +155,19 @@ Give Up its own Input Map action. In **Project > Project Settings > Input Map**,
      replay_starter_emit_board_presented(self, r.seat_number(seat), world.bags[0], world.bags[1], world.coins != 0)
  }
  
-@@ -170,6 +174,11 @@
-     if self.ready {
-         rgd.session_issue(&self.session, game.Action{take = true})
+@@ -168,6 +172,11 @@
      }
-+}
-+
+ }
+ 
 +@(gd_method)
 +replay_starter_unlock :: proc(self: ^ReplayStarter) {
 +    if self.ready {rgd.session_issue(&self.session, game.Action{unlock = true})}
- }
- 
++}
++
  // Observations for automated checks. "seat" counts players from 1, as the
-@@ -191,6 +200,9 @@
+ // status label does (0 for none); "x" reads the local player's position.
+ @(gd_method)
+@@ -187,6 +196,9 @@
      switch key {
      case "seat":
          return gd.Int(r.seat_number(seat))
@@ -188,10 +188,10 @@ The starter's confirmed sound accepts gameplay occurrences, so it already covers
 ```diff
 --- a/scripts/effects.odin
 +++ b/scripts/effects.odin
-@@ -27,7 +27,7 @@
+@@ -26,7 +26,7 @@
  
-     binding := scene.Effect_Binding(game.Net_Event, r.Seat, gd.Node2d) {
-         project = proc(event: game.Net_Event) -> (v.Entity_View(r.Seat), bool) {
+     binding := rgd.Effect_Binding(game.Net_Event, r.Seat, gd.Node2d) {
+         project = proc(event: game.Net_Event) -> (rgd.Entity_View(r.Seat), bool) {
 -            if event.kind != .Gameplay {
 +            if event.kind != .Gameplay || event.value.door {
                  return {}, false

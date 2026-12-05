@@ -4,20 +4,27 @@ import "core:fmt"
 import "core:testing"
 import r "godot:replay"
 import net "godot:replay/net"
-import tr "godot:replay/transport"
+import transport "godot:replay/transport"
 
 // Discards every unreliable packet the authority sends to one connection while
 // `dropping` is set, as ENet's packet throttle does at zero. Reliable traffic,
 // and so every occurrence batch, is still sent.
 Unreliable_Blackout :: struct {
-    base:     tr.Transport,
-    target:   tr.Peer_Id,
+    base:     transport.Transport,
+    target:   transport.Peer_Id,
     dropping: bool,
     dropped:  int,
 }
 
-unreliable_blackout_wire :: proc(b: ^Unreliable_Blackout) -> tr.Transport {
-    return {user = b, send = proc(user: rawptr, to: tr.Peer_Id, channel: tr.Channel, bytes: []u8) -> tr.Send_Result {
+unreliable_blackout_wire :: proc(b: ^Unreliable_Blackout) -> transport.Transport {
+    return {
+        user = b,
+        send = proc(
+            user: rawptr,
+            to: transport.Peer_Id,
+            channel: transport.Channel,
+            bytes: []u8,
+        ) -> transport.Send_Result {
             b := cast(^Unreliable_Blackout)user
 
             if b.dropping && to == b.target && channel == .Unreliable {
@@ -25,16 +32,21 @@ unreliable_blackout_wire :: proc(b: ^Unreliable_Blackout) -> tr.Transport {
                 return .Sent
             }
 
-            return tr.send(&b.base, to, channel, bytes)
-        }, receive = proc(user: rawptr, out: []u8) -> tr.Received {
-            return tr.receive(&(cast(^Unreliable_Blackout)user).base, out)
-        }, poll = proc(user: rawptr) {
-            tr.poll(&(cast(^Unreliable_Blackout)user).base)
-        }, status = proc(user: rawptr) -> tr.Status {
-            return tr.status(&(cast(^Unreliable_Blackout)user).base)
-        }, connected = proc(user: rawptr, id: tr.Peer_Id) -> bool {
-            return tr.peer_connected(&(cast(^Unreliable_Blackout)user).base, id)
-        }}
+            return transport.send(&b.base, to, channel, bytes)
+        },
+        receive = proc(user: rawptr, out: []u8) -> transport.Received {
+            return transport.receive(&(cast(^Unreliable_Blackout)user).base, out)
+        },
+        poll = proc(user: rawptr) {
+            transport.poll(&(cast(^Unreliable_Blackout)user).base)
+        },
+        status = proc(user: rawptr) -> transport.Status {
+            return transport.status(&(cast(^Unreliable_Blackout)user).base)
+        },
+        connected = proc(user: rawptr, id: transport.Peer_Id) -> bool {
+            return transport.peer_connected(&(cast(^Unreliable_Blackout)user).base, id)
+        },
+    }
 }
 
 // While no snapshot arrives, the client keeps receiving occurrence batches and

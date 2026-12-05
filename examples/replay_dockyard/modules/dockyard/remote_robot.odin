@@ -2,9 +2,9 @@ package dockyard_duo
 
 import b "godot:box3d"
 import rgd "godot:replay/godot"
-import ph "godot:replay/physics"
+import physics "godot:replay/physics"
 import r "godot:replay"
-import v "godot:replay/view"
+import view "godot:replay/view"
 
 Remote_Robot_Scope :: struct {
     epoch, reset, generation, serial: u64,
@@ -17,7 +17,7 @@ Remote_Robot_View :: struct {
     scope:             Remote_Robot_Scope,
     tick, corrections: u64,
     raw:               [3]f32,
-    smoother:          v.Smoother3,
+    smoother:          view.Smoother3,
 }
 
 @(private)
@@ -36,7 +36,7 @@ revised_remote_position :: proc(self: ^DockyardDuo, scope: Remote_Robot_Scope, t
         return {}, false
     }
 
-    body, read_error := ph.body_state(&checkpoint, scope.body)
+    body, read_error := physics.body_state(&checkpoint, scope.body)
     p := body.pose.position
     return {p.x, p.y, p.z}, read_error == .None
 }
@@ -77,9 +77,9 @@ remote_robot_present :: proc(self: ^DockyardDuo, state: ^Game, epoch, tick: u64,
             revised, found = revised_remote_position(self, scope, track.tick)
         }
 
-        v.smooth3_correct(&track.smoother, track.raw, revised, discontinuity = !found)
+        view.smooth3_correct(&track.smoother, track.raw, revised, discontinuity = !found)
     }
 
-    v.smooth3_present(&track.smoother, {raw, {0, 0, 0, 1}}, dt)
+    view.smooth3_present(&track.smoother, {raw, {0, 0, 0, 1}}, dt)
     track.scope, track.tick, track.corrections, track.raw = scope, tick, corrections, raw
 }

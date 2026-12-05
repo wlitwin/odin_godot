@@ -5,27 +5,27 @@ import "core:mem"
 import gd "godot:godot"
 import meter "godot:box3d/godot/meter"
 import net "godot:replay/net"
-import rec "godot:replay/recovery"
-import rg "godot:replay/godot"
-import sc "godot:replay/schema"
-import tr "godot:replay/transport"
+import recovery "godot:replay/recovery"
+import rgd "godot:replay/godot"
+import schema "godot:replay/schema"
+import transport "godot:replay/transport"
 
 // Construct a genuine idempotent Hello through its existing public Schema
 // metadata and normal transport. It changes no Client phase/head/clock fields.
 queue_hello :: proc(a: ^Actor) -> bool {
     c := &a.session.client
-    schema := &c.codecs.hello
+    hello := &c.codecs.hello
     allocator := meter.allocator(a.scope)
-    bytes, error := mem.alloc_bytes(sc.HEADER_BYTES + schema.wire_size, allocator = allocator)
+    bytes, error := mem.alloc_bytes(schema.HEADER_BYTES + hello.wire_size, allocator = allocator)
 
     if error != .None {
         return false
     }
 
     defer delete(bytes, allocator)
-    body := bytes[sc.HEADER_BYTES:]
+    body := bytes[schema.HEADER_BYTES:]
 
-    for field in schema.fields {
+    for field in hello.fields {
         value: u64
 
         switch field.path {
@@ -58,12 +58,12 @@ queue_hello :: proc(a: ^Actor) -> bool {
         }
     }
 
-    if sc.pack_bytes(schema.fingerprint, {kind = 1, epoch = c.cfg.epoch, content = c.cfg.content}, body, bytes).error !=
+    if schema.pack_bytes(hello.fingerprint, {kind = 1, epoch = c.cfg.epoch, content = c.cfg.content}, body, bytes).error !=
        .None {
         return false
     }
 
-    return tr.send(&c.wire, c.authority, .Reliable, bytes) == .Sent
+    return transport.send(&c.wire, c.authority, .Reliable, bytes) == .Sent
 }
 
 sampling_controls :: proc(self: ^SamplingProbe) {
@@ -71,7 +71,10 @@ sampling_controls :: proc(self: ^SamplingProbe) {
 
     if self.mode == .No_Catchup {
         if !frame(self.host, 0, {}) ||
-           !rec.link_pump(rg.session_link(&self.client.session), u64(gd.time_get_ticks_msec(gd.singleton_time()))) {
+           !recovery.link_pump(
+                   rgd.session_link(&self.client.session),
+                   u64(gd.time_get_ticks_msec(gd.singleton_time())),
+               ) {
             finish(self, false)
             return
         }
@@ -122,7 +125,7 @@ sampling_controls :: proc(self: ^SamplingProbe) {
     }
 
     if !frame(self.host, 0, {}) ||
-       !rec.link_pump(rg.session_link(&self.client.session), u64(gd.time_get_ticks_msec(gd.singleton_time()))) {
+       !recovery.link_pump(rgd.session_link(&self.client.session), u64(gd.time_get_ticks_msec(gd.singleton_time()))) {
         finish(self, false)
         return
     }
@@ -140,7 +143,7 @@ sampling_controls :: proc(self: ^SamplingProbe) {
                 self.host.session.server.timeline.head,
                 c.timeline.head,
                 c.timeline.confirmed,
-                rg.session_link(&self.client.session).router.stats.received,
+                rgd.session_link(&self.client.session).router.stats.received,
             ),
         )
 
@@ -161,7 +164,7 @@ sampling_controls :: proc(self: ^SamplingProbe) {
             self.host.session.server.timeline.head,
             c.timeline.head,
             c.timeline.confirmed,
-            rg.session_link(&self.client.session).router.stats.received,
+            rgd.session_link(&self.client.session).router.stats.received,
             self.host.session.server.stats.rejected_packets,
             self.host.session.server.peers[1].phase,
             self.host.session.server.peers[1].serial,

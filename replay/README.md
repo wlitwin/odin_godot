@@ -34,8 +34,8 @@ The library remains experimental. Start with the
 - [Presentation contract](view/README.md)
 - [Explicit event folding](event_folding.md)
 - [Editor authoring workflow and tools](editor/README.md)
-- [Typed scene adapters and view declarations](godot/scene/adapter-bindings.md)
-- [Authored archetypes and scene ownership](godot/scene/archetypes.md)
+- [Typed scene adapters and view declarations](godot/adapter-bindings.md)
+- [Authored archetypes and scene ownership](godot/archetypes.md)
 - [Revision freezing and explicit conversion](evolution/README.md)
 - [Reusable feature scenarios](testing/README.md)
 - [Canonical schema/codecs](schema/README.md)
@@ -82,19 +82,19 @@ and executes the example. It is also registered in `tests/run_all.sh`.
 ## World state and step requirements
 
 ```odin
-import replay "godot:replay"
+import r "godot:replay"
 
-World :: struct {position: i32, rng: replay.Rng}
+World :: struct {position: i32, rng: r.Rng}
 Input :: struct {move: i8}
 Event :: struct {position: i32}
 
-step :: proc(world: ^World, input: Input, ctx: ^replay.Step(Event)) {
+step :: proc(world: ^World, input: Input, ctx: ^r.Step(Event)) {
     world.position += i32(input.move)
 }
 
 // Application initialization:
-timeline: replay.Timeline(World, Input, Event)
-err := replay.init(&timeline, replay.Frame(World){}, step)
+timeline: r.Timeline(World, Input, Event)
+err := r.init(&timeline, r.Frame(World){}, step)
 // Check err, advance with typed inputs, copy frames for presentation, and destroy.
 ```
 

@@ -3,7 +3,7 @@ package replay_scrapyard_test
 import "core:testing"
 import "core:reflect"
 import r "godot:replay"
-import p "godot:replay/play"
+import play "godot:replay/play"
 import net "godot:replay/net"
 import game "../../examples/replay_scrapyard/shared/game"
 
@@ -265,7 +265,7 @@ cast_rewind_removes_lob_zone_cooldowns_and_status_consequences :: proc(t: ^testi
     testing.expect_value(t, after.state.lobs_landed, u32(0))
     testing.expect_value(t, after.state.zones.count, u32(0))
     testing.expect_value(t, after.state.lobs.count, u32(0))
-    testing.expect(t, reflect.equal(after.state.players[0].ability_cd, [2]p.Cooldown{}))
+    testing.expect(t, reflect.equal(after.state.players[0].ability_cd, [2]play.Cooldown{}))
     testing.expect_value(t, after.state.mobs.values[0].fx[0].kind, u8(0))
     testing.expect_value(t, r.audit(&timeline, 1).error, r.Error.None)
 }

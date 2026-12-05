@@ -4,7 +4,7 @@ import "core:reflect"
 import "core:testing"
 import r "godot:replay"
 import net "godot:replay/net"
-import tr "godot:replay/transport"
+import transport "godot:replay/transport"
 
 self_group :: proc() -> net.Prediction_Group(World) {
     return {id = 7, project = proc(frame: r.Frame(World), seat: r.Seat) -> World {
@@ -34,13 +34,13 @@ group_client :: proc(f: ^Fixture) {
     net.client_destroy(&f.clients[0])
     m := model()
     m.group = self_group()
-    assert(net.client_init(&f.clients[0], m, tr.memory_transport(&f.endpoints[1]), token, cfg = cfg) == .None)
+    assert(net.client_init(&f.clients[0], m, transport.memory_transport(&f.endpoints[1]), token, cfg = cfg) == .None)
 }
 
 @(test)
 group_simulates_self_shared_state_and_preserves_complete_observed_world :: proc(t: ^testing.T) {
     f: Fixture
-    fixture_init(&f, tr.Faults{latency_ticks = 3, retry_ticks = 3})
+    fixture_init(&f, transport.Faults{latency_ticks = 3, retry_ticks = 3})
     defer fixture_destroy(&f)
     group_client(&f)
 
@@ -106,10 +106,10 @@ group_reconnect_reprojects_instead_of_retaining_remote_simulation_members :: pro
 
     c := &f.clients[0]
     old_reset := c.view_reset
-    tr.close(&c.wire)
+    transport.close(&c.wire)
     fixture_step(&f)
-    testing.expect(t, tr.memory_open(&f.network, &f.endpoints[1], 2))
-    testing.expect_value(t, net.client_reconnect(c, tr.memory_transport(&f.endpoints[1])), net.Error.None)
+    testing.expect(t, transport.memory_open(&f.network, &f.endpoints[1], 2))
+    testing.expect_value(t, net.client_reconnect(c, transport.memory_transport(&f.endpoints[1])), net.Error.None)
 
     for _ in 0 ..< 40 {
         fixture_step(&f, true)
@@ -140,14 +140,14 @@ group_authority_change_restores_complete_server_and_reprojects_the_client :: pro
     net.server_destroy(&f.server)
     testing.expect_value(
         t,
-        net.server_restore(&f.server, &cp, model(), tr.memory_transport(&f.endpoints[0]), {epoch = 2}),
+        net.server_restore(&f.server, &cp, model(), transport.memory_transport(&f.endpoints[0]), {epoch = 2}),
         net.Error.None,
     )
 
     for &client, i in f.clients {
         testing.expect_value(
             t,
-            net.client_authority(&client, 2, tr.memory_transport(&f.endpoints[i + 1])),
+            net.client_authority(&client, 2, transport.memory_transport(&f.endpoints[i + 1])),
             net.Error.None,
         )
     }

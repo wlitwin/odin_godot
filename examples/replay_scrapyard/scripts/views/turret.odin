@@ -7,7 +7,7 @@ import "core:fmt"
 import "core:math"
 import gd "godot:godot"
 import r "godot:replay"
-import d "godot:replay/definitions"
+import definitions "godot:replay/definitions"
 import display "../../shared/presentation"
 
 ScrapTurretView :: struct {
@@ -18,9 +18,9 @@ ScrapTurretView :: struct {
     value: display.Turret_View,
 }
 
-turret_view_validate :: proc(self: ^ScrapTurretView) -> d.Report {
+turret_view_validate :: proc(self: ^ScrapTurretView) -> definitions.Report {
     if self.barrel == nil || self.body == nil || self.ammo == nil {
-        return d.problem(.Missing, "Barrel/Base/Ammo", "missing turret scene component")
+        return definitions.problem(.Missing, "Barrel/Base/Ammo", "missing turret scene component")
     }
 
     return {}

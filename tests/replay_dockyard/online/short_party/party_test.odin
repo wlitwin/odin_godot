@@ -1,32 +1,32 @@
 package dockyard_short_party_test
 
 import "core:testing"
-import p "godot:replay/provision"
+import provision "godot:replay/provision"
 import rgd "godot:replay/godot"
-import auth "godot:replay/authority"
+import authority "godot:replay/authority"
 
 SERVICE :: "wss://rooms.example.test"
-FIRST :: p.Secret {
+FIRST :: provision.Secret {
     0 = 0x76,
     1 = 0x05,
 }
-SECOND :: p.Secret {
+SECOND :: provision.Secret {
     0 = 0x17,
     1 = 0x10,
 }
 
 Ledger :: struct {
-    record:      p.Enrollment_Record,
+    record:      provision.Enrollment_Record,
     writes:      int,
     recent_room: u64,
 }
 
-load :: proc(user: rawptr) -> (p.Enrollment_Record, bool, p.Enrollment_Error) {
+load :: proc(user: rawptr) -> (provision.Enrollment_Record, bool, provision.Enrollment_Error) {
     l := cast(^Ledger)user
     return l.record, l.record.version != 0, .None
 }
 
-write :: proc(user: rawptr, expected: u64, next: p.Enrollment_Record) -> (u64, p.Enrollment_Error) {
+write :: proc(user: rawptr, expected: u64, next: provision.Enrollment_Record) -> (u64, provision.Enrollment_Error) {
     l := cast(^Ledger)user
     l.writes += 1
     return 0, .Conflict
@@ -56,7 +56,7 @@ entropy :: proc(user: rawptr, dst: []u8) -> bool {
 }
 
 config :: proc(l: ^Ledger) -> rgd.Party_Config {
-    endpoint, ok := auth.endpoint("127.0.0.1", 45001)
+    endpoint, ok := authority.endpoint("127.0.0.1", 45001)
     assert(ok)
     return {
         service = SERVICE,
@@ -77,16 +77,16 @@ five_character_collision_preserves_an_existing_local_enrollment :: proc(t: ^test
     o: rgd.Party
     defer rgd.party_close(&o)
     cfg := config(&l)
-    code, _ := p.short_code(FIRST, 55)
-    ticket, _ := p.short_ticket_parse(string(code[:]), 55)
-    url, _ := p.service_url(SERVICE)
+    code, _ := provision.short_code(FIRST, 55)
+    ticket, _ := provision.short_ticket_parse(string(code[:]), 55)
+    url, _ := provision.service_url(SERVICE)
     l.record = {
-        version = p.ENROLLMENT_VERSION,
+        version = provision.ENROLLMENT_VERSION,
         revision = 2,
         state = .Ready,
         service = url,
         request = {
-            version = p.PROTOCOL,
+            version = provision.PROTOCOL,
             verb = .Create,
             room = ticket.room,
             content = 55,
@@ -103,7 +103,7 @@ five_character_collision_preserves_an_existing_local_enrollment :: proc(t: ^test
             trusted_authority = true,
         },
     }
-    assert(p.enrollment_record_valid(l.record))
+    assert(provision.enrollment_record_valid(l.record))
     before := l.record
     assert(rgd.party_open(&o, cfg))
     assert(rgd.party_begin(&o, .Create))
@@ -121,7 +121,7 @@ short_codes_do_not_accept_privileged_or_unbounded_invite_configuration :: proc(t
     cfg.invite_role = .Trusted_Peer
     testing.expect(t, !rgd.party_open(&o, cfg))
     cfg.invite_role = .Player
-    cfg.invite_uses = p.SHORT_CODE_MAX_USES + 1
+    cfg.invite_uses = provision.SHORT_CODE_MAX_USES + 1
     testing.expect(t, !rgd.party_open(&o, cfg))
 }
 
@@ -144,14 +144,14 @@ existing_guest_can_rejoin_with_short_codes_enabled_without_a_provisioning_socket
     o: rgd.Party
     defer rgd.party_close(&o)
     cfg := config(&l)
-    url, _ := p.service_url(SERVICE)
+    url, _ := provision.service_url(SERVICE)
     l.record = {
-        version = p.ENROLLMENT_VERSION,
+        version = provision.ENROLLMENT_VERSION,
         revision = 2,
         state = .Ready,
         service = url,
         request = {
-            version = p.PROTOCOL,
+            version = provision.PROTOCOL,
             verb = .Join,
             room = 44,
             content = 55,
@@ -161,7 +161,7 @@ existing_guest_can_rejoin_with_short_codes_enabled_without_a_provisioning_socket
         },
         grant = {room = 44, content = 55, identity = {2, 3}, key = {0 = 51}, token = {0 = 61}},
     }
-    assert(p.enrollment_record_valid(l.record))
+    assert(provision.enrollment_record_valid(l.record))
     assert(rgd.party_open(&o, cfg))
     assert(rgd.party_begin(&o, .Rejoin))
     rgd.party_frame(&o)

@@ -6,16 +6,16 @@ import gd "godot:godot"
 import "godot:launch"
 import r "godot:replay"
 import net "godot:replay/net"
-import auth "godot:replay/authority"
-import sc "godot:replay/schema"
+import authority "godot:replay/authority"
+import schema "godot:replay/schema"
 import rgd "godot:replay/godot"
-import co "godot:replay/comms"
-import v "godot:replay/view"
+import comms "godot:replay/comms"
+import view "godot:replay/view"
 import game "../shared/pitch"
 import shellgd "godot:replay/godot/shell"
 
 Pitch_Recovery :: struct {
-    point:         auth.Point,
+    point:         authority.Point,
     frame:         r.Frame(game.World),
     checked:       u64,
     exact, moving: bool,
@@ -70,8 +70,8 @@ open_session :: proc(
     return rgd.room_open(&self.room, r.Frame(game.World){state = initial}, game.model(), options)
 }
 
-control_key :: proc(text: string) -> (auth.Key, bool) {
-    key: auth.Key
+control_key :: proc(text: string) -> (authority.Key, bool) {
+    key: authority.Key
 
     if len(text) != 64 {
         return key, false
@@ -156,7 +156,7 @@ observe_room :: proc(self: ^ReplaySpeedball) {
         prior := self.view_epoch
 
         if !self.session.authority && !self.session.client.spectator {
-            v.journal_set_policy(&self.session.client.journal, effect_policy)
+            view.journal_set_policy(&self.session.client.journal, effect_policy)
         }
 
         self.name_submitted = false
@@ -342,9 +342,9 @@ replay_speedball_world_hash :: proc(self: ^ReplaySpeedball, tick: gd.Int) -> gd.
     codec := self.session.authority ? &self.session.server.codecs.state : &self.session.client.codecs.state
     bytes := make([]u8, codec.wire_size, context.temp_allocator)
 
-    if sc.encode(codec, frame.state, bytes).error != .None {
+    if schema.encode(codec, frame.state, bytes).error != .None {
         return -1
     }
 
-    return gd.Int(sc.digest(bytes) & 0x7fff_ffff_ffff_ffff)
+    return gd.Int(schema.digest(bytes) & 0x7fff_ffff_ffff_ffff)
 }

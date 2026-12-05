@@ -5,7 +5,7 @@ import "core:os"
 import "core:reflect"
 import r "godot:replay"
 import net "godot:replay/net"
-import d "godot:replay/diagnostic"
+import diagnostic "godot:replay/diagnostic"
 import base "godot:examples/replay_cavecrawl/shared/cave"
 import owner "godot:examples/replay_cavecrawl/shared/owner_cave"
 
@@ -44,10 +44,10 @@ capture :: proc(data: []u8, model: net.Model($W, $C, $A, base.Event, base.SEATS)
         assert(frame.state.players[0].damage == cp.frame.state.players[0].damage + 35)
     }
 
-    record: d.Recording(W, net.Batch(C, A, base.SEATS), net.Net_Event(base.Event))
-    defer d.recording_destroy(&record)
-    identity := d.Recording_Context{content, 1, base.HZ}
-    assert(d.recording_capture(&record, &server.timeline, identity, max_ticks = 3).error == .None)
+    record: diagnostic.Recording(W, net.Batch(C, A, base.SEATS), net.Net_Event(base.Event))
+    defer diagnostic.recording_destroy(&record)
+    identity := diagnostic.Recording_Context{content, 1, base.HZ}
+    assert(diagnostic.recording_capture(&record, &server.timeline, identity, max_ticks = 3).error == .None)
     assert(record.base.tick == cp.frame.tick && record.epoch == cp.header.epoch + 1 && len(record.ticks) == 3)
     hits, verdicts := 0, 0
 
@@ -72,15 +72,15 @@ capture :: proc(data: []u8, model: net.Model($W, $C, $A, base.Event, base.SEATS)
     }
 
     assert(hits == 1 && verdicts == 1)
-    encoded, error := d.recording_encode(&record)
+    encoded, error := diagnostic.recording_encode(&record)
     assert(error == .None)
     defer delete(encoded)
-    decoded: d.Recording(W, net.Batch(C, A, base.SEATS), net.Net_Event(base.Event))
-    defer d.recording_destroy(&decoded)
-    assert(d.recording_decode(&decoded, encoded, identity) == .None)
+    decoded: diagnostic.Recording(W, net.Batch(C, A, base.SEATS), net.Net_Event(base.Event))
+    defer diagnostic.recording_destroy(&decoded)
+    assert(diagnostic.recording_decode(&decoded, encoded, identity) == .None)
     audit: r.Audit_Capture(W, net.Batch(C, A, base.SEATS), net.Net_Event(base.Event))
     defer r.audit_capture_destroy(&audit)
-    assert(d.recording_verify(&decoded, identity, net.recording_model(&model), &audit).error == .None)
+    assert(diagnostic.recording_verify(&decoded, identity, net.recording_model(&model), &audit).error == .None)
     assert(os.write_entire_file(fmt.tprintf("%s/%s.rplrec", os.args[1], name), encoded) == nil)
     fmt.printf(
         "CURRENT_CAVE_RECORDING_OK name=%s content=%x epoch=%d first=%d head=%d ticks=%d hits=%d verdicts=%d\n",

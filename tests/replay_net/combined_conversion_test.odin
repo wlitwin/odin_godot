@@ -3,8 +3,8 @@ import "core:testing"
 import "core:reflect"
 import r "godot:replay"
 import net "godot:replay/net"
-import sc "godot:replay/schema"
-import tr "godot:replay/transport"
+import schema "godot:replay/schema"
+import transport "godot:replay/transport"
 
 Combined_Action :: struct {
     old: Action,
@@ -33,7 +33,7 @@ combined_conversion_preserves_pending_acceptance_and_rejects_failed_mapper :: pr
 
     _, issued := net.client_issue(&f.clients[0], Action{take = true})
     testing.expect_value(t, issued, net.Error.None)
-    tr.memory_advance(&f.network, f.clock)
+    transport.memory_advance(&f.network, f.clock)
     net.server_pump(&f.server, f.clock * 1000 / 60)
     cp: Checkpoint
     defer net.checkpoint_destroy(&cp)
@@ -42,7 +42,7 @@ combined_conversion_preserves_pending_acceptance_and_rejects_failed_mapper :: pr
     bytes, encoded := net.checkpoint_encode(&cp, model())
     defer delete(bytes)
     testing.expect_value(t, encoded, net.Error.None)
-    before := sc.digest(bytes)
+    before := schema.digest(bytes)
 
     world := proc(w: World) -> (Expanded_World, bool) {
         return {w, 7}, true
@@ -80,5 +80,5 @@ combined_conversion_preserves_pending_acceptance_and_rejects_failed_mapper :: pr
     invalid, result := net.checkpoint_convert(bytes, model(), f.server.cfg.content, combined_model(), 99, world, bad)
     defer delete(invalid)
     testing.expect(t, result != .None && len(invalid) == 0)
-    testing.expect_value(t, sc.digest(bytes), before)
+    testing.expect_value(t, schema.digest(bytes), before)
 }

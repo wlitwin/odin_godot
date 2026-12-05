@@ -2,7 +2,7 @@ package scrapyard_game
 
 import "core:math"
 import r "godot:replay"
-import p "godot:replay/play"
+import play "godot:replay/play"
 import arena "../arena"
 import content "../content"
 
@@ -221,7 +221,7 @@ director_step :: proc(w: ^World, ctx: ^r.Step(Event)) {
     }
 
     next := w.director
-    spawn_count, _ := p.director_tick(&next, ctx.tick, w.waves[:w.wave_count], room)
+    spawn_count, _ := play.director_tick(&next, ctx.tick, w.waves[:w.wave_count], room)
 
     if spawn_count > 0 {
         if w.spawn_index == max(u32) {
@@ -292,7 +292,7 @@ on_gate :: proc(w: ^World) -> bool {
         if player.connected && player.in_yard {
             any = true
 
-            if player.hp == 0 || !p.in_reach(player.position, GATE, GATE_RADIUS) {
+            if player.hp == 0 || !play.in_reach(player.position, GATE, GATE_RADIUS) {
                 return false
             }
         }
@@ -304,7 +304,7 @@ on_gate :: proc(w: ^World) -> bool {
 run_step :: proc(w: ^World, ctx: ^r.Step(Event)) {
     if w.stage != .Over && all_down(w) {
         w.stage, w.over_until = .Over, ctx.tick + OVER_TICKS
-        p.telegraph_cancel(&w.depart)
+        play.telegraph_cancel(&w.depart)
         add_count(&w.wipes, 1, ctx)
         return
     }
@@ -324,12 +324,12 @@ run_step :: proc(w: ^World, ctx: ^r.Step(Event)) {
     case .Clear:
         if w.depart.left > 0 {
             if !on_gate(w) {
-                p.telegraph_cancel(&w.depart)
-            } else if p.telegraph_tick(&w.depart) {
+                play.telegraph_cancel(&w.depart)
+            } else if play.telegraph_tick(&w.depart) {
                 turn_floor(w, false, ctx)
             }
         } else if on_gate(w) {
-            p.telegraph_start(&w.depart, DEPART_TICKS)
+            play.telegraph_start(&w.depart, DEPART_TICKS)
         }
     case .Over:
         if ctx.tick >= w.over_until {
@@ -392,7 +392,7 @@ turn_floor :: proc(w: ^World, reset: bool, ctx: ^r.Step(Event)) {
             player.boost_damage, player.boost_rate, player.boost_speed = 0, 0, 0
             player.fx, player.fx_credit, player.ability_cd = {}, NO_CREDITS, {}
             player.next_pull = 0
-            p.gun_equip(&player.gun, w.catalog.guns[player.gun_id].mechanism, u32(i + 1) * 2654435761 + 2246822519)
+            play.gun_equip(&player.gun, w.catalog.guns[player.gun_id].mechanism, u32(i + 1) * 2654435761 + 2246822519)
         } else {
             player.gun.salt = u32(i + 1) * 2654435761 + u32(w.floor) * 2246822519
         }
@@ -439,7 +439,7 @@ buy :: proc(w: ^World, seat: r.Seat, item: u8, ctx: ^r.Step(Event)) -> bool {
         player.hp = max_health(player.parts)
     case 5:
         player.gun_id = content.next_gun(&w.catalog, player.gun_id)
-        p.gun_equip(
+        play.gun_equip(
             &player.gun,
             w.catalog.guns[player.gun_id].mechanism,
             u32(r.seat_number(seat)) * 2654435761 + u32(w.floor) * 2246822519,
@@ -492,7 +492,7 @@ revive_step :: proc(w: ^World, controls: [SEATS]Control, feedback: ^Notices, ctx
                other.connected &&
                other.in_yard &&
                other.hp == 0 &&
-               p.in_reach(player.position, other.position, 56) {
+               play.in_reach(player.position, other.position, 56) {
                 target = i
                 break
             }
@@ -505,7 +505,7 @@ revive_step :: proc(w: ^World, controls: [SEATS]Control, feedback: ^Notices, ctx
 
         key := u64(w.players[target].generation) << 32 | u64(target + 1)
 
-        if p.channel_tick(&player.revive, key, REVIVE_TICKS) {
+        if play.channel_tick(&player.revive, key, REVIVE_TICKS) {
             w.players[target].hp = 4
             add_count(&player.revives, 1, ctx)
             notice(feedback, 4, seat, 4, w.players[target].position, ctx)

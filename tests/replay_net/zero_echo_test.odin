@@ -3,24 +3,29 @@ import "core:testing"
 import "core:fmt"
 import r "godot:replay"
 import net "godot:replay/net"
-import tr "godot:replay/transport"
-import sc "godot:replay/schema"
+import transport "godot:replay/transport"
+import schema "godot:replay/schema"
 
 Late_Input_Wire :: struct {
-    base:   tr.Transport,
-    memory: ^tr.Memory,
+    base:   transport.Transport,
+    memory: ^transport.Memory,
 }
 
-late_input_send :: proc(user: rawptr, to: tr.Peer_Id, channel: tr.Channel, bytes: []u8) -> tr.Send_Result {
+late_input_send :: proc(
+    user: rawptr,
+    to: transport.Peer_Id,
+    channel: transport.Channel,
+    bytes: []u8,
+) -> transport.Send_Result {
     wire := cast(^Late_Input_Wire)user
     saved := wire.memory.faults.latency_ticks
-    meta, _, report := sc.inspect(bytes)
+    meta, _, report := schema.inspect(bytes)
 
     if report.error == .None && (meta.kind == 4 || meta.kind == 15 || meta.kind == 5) {
         wire.memory.faults.latency_ticks = 30
     }
 
-    result := tr.send(&wire.base, to, channel, bytes)
+    result := transport.send(&wire.base, to, channel, bytes)
     wire.memory.faults.latency_ticks = saved
     return result
 }
@@ -35,14 +40,14 @@ late_first_inputs_are_echoed_and_the_client_catches_up :: proc(t: ^testing.T) {
     c.wire = {
         user = &wire,
         send = late_input_send,
-        receive = proc(user: rawptr, dst: []u8) -> tr.Received {
-            return tr.receive(&(cast(^Late_Input_Wire)user).base, dst)
+        receive = proc(user: rawptr, dst: []u8) -> transport.Received {
+            return transport.receive(&(cast(^Late_Input_Wire)user).base, dst)
         },
-        status = proc(user: rawptr) -> tr.Status {
-            return tr.status(&(cast(^Late_Input_Wire)user).base)
+        status = proc(user: rawptr) -> transport.Status {
+            return transport.status(&(cast(^Late_Input_Wire)user).base)
         },
-        connected = proc(user: rawptr, id: tr.Peer_Id) -> bool {
-            return tr.peer_connected(&(cast(^Late_Input_Wire)user).base, id)
+        connected = proc(user: rawptr, id: transport.Peer_Id) -> bool {
+            return transport.peer_connected(&(cast(^Late_Input_Wire)user).base, id)
         },
     }
     clocks: [3]r.Clock

@@ -2,15 +2,15 @@ package main
 import "core:fmt"
 import "core:os"
 import net "godot:replay/net"
-import sc "godot:replay/schema"
+import schema "godot:replay/schema"
 import game "godot:examples/replay_claimball/shared/pitch"
 
 main :: proc() {
     for T in ([4]typeid{game.World, game.Control, game.Action, game.Event}) {
-        schema: sc.Schema
-        assert(sc.init(&schema, T).error == .None)
-        fmt.printf("CLAIMBALL_SCHEMA fingerprint=%d bytes=%d\n", schema.fingerprint, schema.wire_size)
-        sc.destroy(&schema)
+        codec: schema.Schema
+        assert(schema.init(&codec, T).error == .None)
+        fmt.printf("CLAIMBALL_SCHEMA fingerprint=%d bytes=%d\n", codec.fingerprint, codec.wire_size)
+        schema.destroy(&codec)
     }
 
     cfg := net.DEFAULT_CONFIG

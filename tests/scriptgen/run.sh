@@ -2767,7 +2767,7 @@ assert_imports_used() {
     done <"$gen"
 }
 
-# A replay view's file imports godot:replay/godot/scene as `rview`. A plain field
+# A replay view's file imports godot:replay/godot as `rgd`. A plain field
 # whose generic type comes from that package emits no code, so it must add no
 # import: neither a second alias for the package nor anything else it mentions.
 import_scope="$work/import_scope"
@@ -2777,34 +2777,34 @@ cat >"$import_scope/probe.odin" <<'ODIN'
 //gd:replay_view value=value,present=probe_view_present
 package import_scope
 import gd "godot:godot"
-import scenegd "godot:replay/godot/scene"
+import rgd "godot:replay/godot"
 Probe_View :: struct {
     owner: gd.Node2d,
     value: u8,
-    pool:  scenegd.View_Pool2(u8, u8, ^Probe_View),
+    pool:  rgd.View_Pool2(u8, u8, ^Probe_View),
 }
 probe_view_present :: proc(self: ^Probe_View, value: u8) {self.value = value}
 ODIN
 "$SGEN" "$import_scope" -godot:"$ROOT" >"$work/import-scope.log" 2>&1 \
     || { cat "$work/import-scope.log"; fail "a code-free generic field from the replay view package broke generation"; }
 isgen="$import_scope/odin_godot_scripts.gen.odin"
-[[ "$(grep -c '^import .*"godot:replay/godot/scene"' "$isgen")" == 1 ]] || fail "replay view package imported more than once"
-grep -q '^import rview "godot:replay/godot/scene"$' "$isgen" || fail "replay view package lost its rview alias"
+[[ "$(grep -c '^import .*"godot:replay/godot"' "$isgen")" == 1 ]] || fail "replay view package imported more than once"
+grep -q '^import rgd "godot:replay/godot"$' "$isgen" || fail "replay view package lost its rgd alias"
 assert_imports_used "$isgen"
 "$ODIN" check "$import_scope" -collection:godot="$ROOT" -no-entry-point -custom-attribute:gd_method -custom-attribute:gd_command \
     || fail "code-free generic field fixture compilation"
 # A one-element array of the same pool is plain data: View_Pool2 carries no tags.
-sed 's/pool:  scenegd.View_Pool2/pool:  [1]scenegd.View_Pool2/' "$import_scope/probe.odin" >"$work/import-scope-array"
+sed 's/pool:  rgd.View_Pool2/pool:  [1]rgd.View_Pool2/' "$import_scope/probe.odin" >"$work/import-scope-array"
 mv "$work/import-scope-array" "$import_scope/probe.odin"
 "$SGEN" "$import_scope" -godot:"$ROOT" >"$work/import-scope-array.log" 2>&1 \
     || { cat "$work/import-scope-array.log"; fail "an array of a tag-free pool was refused"; }
 assert_imports_used "$isgen"
 
 # Code that does name a fixed-alias package spells it with the fixed alias, so a
-# composed method from godot:replay/godot/scene shares the replay view's import.
+# composed method from godot:replay/godot shares the replay view's import.
 # The collection overlays the real tree with one extra block in that package.
 alias_collection="$work/alias_collection"
-python3 - "$ROOT" "$alias_collection" replay/godot/scene <<'PY'
+python3 - "$ROOT" "$alias_collection" replay/godot <<'PY'
 from pathlib import Path
 import sys
 root, overlay, rel = Path(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3])
@@ -2819,8 +2819,8 @@ for part in rel.parts:
 for entry in source.iterdir():
     (target/entry.name).symlink_to(entry, target_is_directory=entry.is_dir())
 PY
-cat >"$alias_collection/replay/godot/scene/probe_meter.odin" <<'ODIN'
-package replay_godot_scene
+cat >"$alias_collection/replay/godot/probe_meter.odin" <<'ODIN'
+package replay_godot
 
 Probe_Meter :: struct {
     level: i32,
@@ -2838,19 +2838,19 @@ cat >"$shared_alias/probe.odin" <<'ODIN'
 //gd:replay_view value=value,present=probe_view_present
 package shared_alias
 import gd "godot:godot"
-import scenegd "godot:replay/godot/scene"
+import rgd "godot:replay/godot"
 Probe_View :: struct {
     owner: gd.Node2d,
     value: u8,
-    meter: scenegd.Probe_Meter,
+    meter: rgd.Probe_Meter,
 }
 probe_view_present :: proc(self: ^Probe_View, value: u8) {self.value = value}
 ODIN
 "$SGEN" "$shared_alias" -godot:"$alias_collection" >"$work/shared-alias.log" 2>&1 \
     || { cat "$work/shared-alias.log"; fail "a composed method from the replay view package broke generation"; }
 sagen="$shared_alias/odin_godot_scripts.gen.odin"
-[[ "$(grep -c '^import .*"godot:replay/godot/scene"' "$sagen")" == 1 ]] || fail "composed replay view package imported twice"
-grep -qF '_r := rview.probe_meter_level(&self.meter)' "$sagen" || fail "composed method does not use the fixed rview alias"
+[[ "$(grep -c '^import .*"godot:replay/godot"' "$sagen")" == 1 ]] || fail "composed replay view package imported twice"
+grep -qF '_r := rgd.probe_meter_level(&self.meter)' "$sagen" || fail "composed method does not use the fixed rgd alias"
 assert_imports_used "$sagen"
 "$ODIN" check "$shared_alias" -collection:godot="$alias_collection" -no-entry-point -custom-attribute:gd_method -custom-attribute:gd_command \
     || fail "shared-alias fixture compilation"

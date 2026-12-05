@@ -6,7 +6,7 @@ import gd "godot:godot"
 import "godot:launch"
 import r "godot:replay"
 import net "godot:replay/net"
-import own "godot:replay/owned"
+import owned "godot:replay/owned"
 import rgd "godot:replay/godot"
 import game "../shared/pitch"
 import shellgd "godot:replay/godot/shell"
@@ -201,7 +201,7 @@ replay_slopball3d_save_probe :: proc(self: ^ReplaySlopball3d, key: string) -> gd
     return -1
 }
 
-observe_save_seed :: proc(self: ^ReplaySlopball3d, state: own.State(own.Pose3), actual: own.Pose3) {
+observe_save_seed :: proc(self: ^ReplaySlopball3d, state: owned.State(owned.Pose3), actual: owned.Pose3) {
     if !self.restored_exact || self.save_seed_checked || self.room.ready || state.epoch < 2 {
         return
     }

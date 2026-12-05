@@ -3,7 +3,7 @@ package replay_scrapyard_test
 import "core:testing"
 import r "godot:replay"
 import net "godot:replay/net"
-import p "godot:replay/play"
+import play "godot:replay/play"
 import arena "../../examples/replay_scrapyard/shared/arena"
 import game "../../examples/replay_scrapyard/shared/game"
 
@@ -132,7 +132,7 @@ scrapyard_generated_state_validator_fields :: proc(t: ^testing.T) {
     query.players[0].last_query = transmute(net.View_Status)u8(5)
     testing.expect(t, !game.state_valid(query))
     mode := w
-    mode.players[3].gun.mode = transmute(p.Gun_Mode)u8(3)
+    mode.players[3].gun.mode = transmute(play.Gun_Mode)u8(3)
     testing.expect(t, !game.state_valid(mode), "a gun mode is a declared member for every player")
     margin := w
     margin.players[0].position = {arena.MARGIN - 1, 1040}

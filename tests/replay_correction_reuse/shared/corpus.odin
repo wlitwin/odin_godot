@@ -1,6 +1,6 @@
 package reuse_corpus
 import r "godot:replay"
-import sc "godot:replay/schema"
+import schema "godot:replay/schema"
 import "core:reflect"
 
 State :: struct {
@@ -52,13 +52,13 @@ rewrite :: proc(user: rawptr, tick: u64, input: Input) -> Input {
 
 verify :: proc() -> (hash: u64, reused: u64, ok: bool) {
     hash = 0xcbf29ce484222325
-    codec: sc.Schema
+    codec: schema.Schema
 
-    if sc.init(&codec, State).error != .None {
+    if schema.init(&codec, State).error != .None {
         return
     }
 
-    defer sc.destroy(&codec)
+    defer schema.destroy(&codec)
     bytes := make([]u8, codec.wire_size)
     defer delete(bytes)
 
@@ -135,11 +135,11 @@ verify :: proc() -> (hash: u64, reused: u64, ok: bool) {
                 return
             }
 
-            if sc.encode(&codec, fb.state, bytes).error != .None {
+            if schema.encode(&codec, fb.state, bytes).error != .None {
                 return
             }
 
-            hash = sc.digest(bytes, hash)
+            hash = schema.digest(bytes, hash)
         }
     }
 

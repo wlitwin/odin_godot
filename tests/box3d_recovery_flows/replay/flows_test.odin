@@ -5,8 +5,8 @@ import "core:testing"
 import b "godot:box3d"
 import r "godot:replay"
 import net "godot:replay/net"
-import sc "godot:replay/schema"
-import tr "godot:replay/transport"
+import schema "godot:replay/schema"
+import transport "godot:replay/transport"
 import game "godot:examples/box3d_common"
 import bounds "godot:tests/box3d_bounds/replay"
 
@@ -116,18 +116,22 @@ same_token_replacement_isolates_real_old_peer_scope_and_ack :: proc(t: ^testing.
 
     token, seat, generation := c.p.client.token, c.p.client.seat_number, c.p.client.generation
     old_wire := c.p.client.wire
-    tr.close(&old_wire)
+    transport.close(&old_wire)
     now := c.p.memory.now
 
     if !none(t, net.server_pump(&c.p.server, now), "observe actual old endpoint departure") {
         return
     }
 
-    if !check(t, tr.memory_open(&c.p.memory, &c.replacement_endpoint, 4), "distinct actual replacement endpoint") {
+    if !check(
+        t,
+        transport.memory_open(&c.p.memory, &c.replacement_endpoint, 4),
+        "distinct actual replacement endpoint",
+    ) {
         return
     }
 
-    replacement := tr.memory_transport(&c.replacement_endpoint)
+    replacement := transport.memory_transport(&c.replacement_endpoint)
 
     if !none(t, net.client_reconnect(&c.p.client, replacement), "public same-token reconnect") {
         return
@@ -172,16 +176,16 @@ same_token_replacement_isolates_real_old_peer_scope_and_ack :: proc(t: ^testing.
 
     // Reopen the departed numeric peer as a DIFFERENT transport generation. It
     // has no replacement seat; its old bytes must not authenticate that seat.
-    if !check(t, tr.memory_open(&c.p.memory, &c.p.endpoints[1], 2), "real old-id endpoint reopened") {
+    if !check(t, transport.memory_open(&c.p.memory, &c.p.endpoints[1], 2), "real old-id endpoint reopened") {
         return
     }
 
-    stale_sender := tr.memory_transport(&c.p.endpoints[1])
-    host := tr.memory_transport(&c.p.endpoints[0])
+    stale_sender := transport.memory_transport(&c.p.endpoints[1])
+    host := transport.memory_transport(&c.p.endpoints[0])
 
     if !check(
         t,
-        tr.peer_generation(&host, 2) > 1 && tr.peer_generation(&host, 4) > 0,
+        transport.peer_generation(&host, 2) > 1 && transport.peer_generation(&host, 4) > 0,
         "actual connection generations supplied by Memory",
     ) {
         return
@@ -204,7 +208,7 @@ same_token_replacement_isolates_real_old_peer_scope_and_ack :: proc(t: ^testing.
 
     defer r.complete_checkpoint_destroy(&server_before)
 
-    for sender in ([?]^tr.Transport{&stale_sender, &replacement}) {
+    for sender in ([?]^transport.Transport{&stale_sender, &replacement}) {
         if !deliver(t, &old.input, sender, 1) || !deliver(t, &old.ack, sender, 1) {
             return
         }
@@ -231,7 +235,7 @@ same_token_replacement_isolates_real_old_peer_scope_and_ack :: proc(t: ^testing.
         return
     }
 
-    for sender in ([?]^tr.Transport{&host, &stale_sender}) {
+    for sender in ([?]^transport.Transport{&host, &stale_sender}) {
         if !deliver(t, &old.facts, sender, 4) || !deliver(t, &old.chunks, sender, 4) {
             return
         }
@@ -248,7 +252,7 @@ same_token_replacement_isolates_real_old_peer_scope_and_ack :: proc(t: ^testing.
 
 parts_only :: proc(t: ^testing.T, c: ^Flow, source: ^Packets, out: ^Packets, purpose: net.Complete_Purpose) -> bool {
     for packet in source.rows[:source.count] {
-        _, fingerprint, report := sc.inspect(packet.bytes)
+        _, fingerprint, report := schema.inspect(packet.bytes)
 
         if !check(t, report.error == .None, "actual transfer envelope") {
             return false
@@ -258,7 +262,7 @@ parts_only :: proc(t: ^testing.T, c: ^Flow, source: ^Packets, out: ^Packets, pur
             continue
         }
 
-        _, body, unpacked := sc.unpack_bytes(fingerprint, packet.bytes, packet.meta)
+        _, body, unpacked := schema.unpack_bytes(fingerprint, packet.bytes, packet.meta)
         size := c.p.client.physics.schemas.chunk.wire_size
 
         if !check(t, unpacked.error == .None && len(body) >= size, "public chunk envelope bounds") {
@@ -269,7 +273,7 @@ parts_only :: proc(t: ^testing.T, c: ^Flow, source: ^Packets, out: ^Packets, pur
 
         if !check(
             t,
-            sc.decode(&c.p.client.physics.schemas.chunk, &header, body[:size]).error == .None,
+            schema.decode(&c.p.client.physics.schemas.chunk, &header, body[:size]).error == .None,
             "public chunk schema decode",
         ) {
             return false
@@ -286,18 +290,22 @@ parts_only :: proc(t: ^testing.T, c: ^Flow, source: ^Packets, out: ^Packets, pur
 }
 
 send_one :: proc(t: ^testing.T, c: ^Flow, packet: Raw) -> bool {
-    host := tr.memory_transport(&c.p.endpoints[0])
-    return check(t, tr.send(&host, c.remote, packet.channel, packet.bytes) == .Sent, "real authority chunk delivery")
+    host := transport.memory_transport(&c.p.endpoints[0])
+    return check(
+        t,
+        transport.send(&host, c.remote, packet.channel, packet.bytes) == .Sent,
+        "real authority chunk delivery",
+    )
 }
 
 corrupt_payload :: proc(t: ^testing.T, c: ^Flow, original: Raw, out: ^Packets) -> bool {
-    _, fingerprint, report := sc.inspect(original.bytes)
+    _, fingerprint, report := schema.inspect(original.bytes)
 
     if !check(t, report.error == .None, "genuine corrupt-control source") {
         return false
     }
 
-    _, borrowed, unpacked := sc.unpack_bytes(fingerprint, original.bytes, original.meta)
+    _, borrowed, unpacked := schema.unpack_bytes(fingerprint, original.bytes, original.meta)
 
     if !check(
         t,
@@ -316,7 +324,7 @@ corrupt_payload :: proc(t: ^testing.T, c: ^Flow, original: Raw, out: ^Packets) -
 
     if !check(
         t,
-        sc.pack_bytes(fingerprint, original.meta, body, bytes).error == .None,
+        schema.pack_bytes(fingerprint, original.meta, body, bytes).error == .None,
         "public outer checksum re-encode",
     ) {
         return false
@@ -346,7 +354,7 @@ beyond_h128_real_resync_preserves_last_complete5_until_valid_replacement :: proc
     target := c.p.server.timeline.head + 160
     discarded_packets, discarded_bytes: u64
     receiver := c.p.client.wire
-    scratch: [tr.MAX_PACKET_BYTES]u8
+    scratch: [transport.MAX_PACKET_BYTES]u8
 
     for c.p.server.timeline.head < target {
         now := max(c.p.memory.now, c.p.server.now) + 17
@@ -363,7 +371,7 @@ beyond_h128_real_resync_preserves_last_complete5_until_valid_replacement :: proc
             drained := false
 
             for _ in 0 ..< 65 {
-                packet := tr.receive(&receiver, scratch[:])
+                packet := transport.receive(&receiver, scratch[:])
 
                 if packet.state == .Empty {
                     drained = true
@@ -485,7 +493,7 @@ beyond_h128_real_resync_preserves_last_complete5_until_valid_replacement :: proc
         return
     }
 
-    host := tr.memory_transport(&c.p.endpoints[0])
+    host := transport.memory_transport(&c.p.endpoints[0])
 
     if !deliver(t, &old.facts, &host, c.remote) ||
        !deliver(t, &old.chunks, &host, c.remote) ||

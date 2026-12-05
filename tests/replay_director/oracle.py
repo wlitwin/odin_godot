@@ -16,11 +16,11 @@ Director :: struct {wave:int,pending:u16,alive:int,rest_until:u64,done:bool}
 '''+procedure('director_tick')+'\n'+procedure('director_note_death')
 new='''package main
 import "core:fmt"
-import p "godot:replay/play"
-Wave :: p.Wave
-Director :: p.Director
-director_tick :: proc(d:^Director,tick:u64,waves:[]Wave)->(int,bool) {n,started:=p.director_tick(d,tick,waves);return int(n),started}
-director_note_death :: proc(d:^Director,tick:u64,waves:[]Wave) {assert(p.director_note_death(d,tick,waves))}
+import play "godot:replay/play"
+Wave :: play.Wave
+Director :: play.Director
+director_tick :: proc(d:^Director,tick:u64,waves:[]Wave)->(int,bool) {n,started:=play.director_tick(d,tick,waves);return int(n),started}
+director_note_death :: proc(d:^Director,tick:u64,waves:[]Wave) {assert(play.director_note_death(d,tick,waves))}
 '''
 driver='''
 main :: proc() {

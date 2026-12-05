@@ -1,11 +1,19 @@
 package scrapyard_game
 
-import a "godot:replay/assets"
+import assets "godot:replay/assets"
 import net "godot:replay/net"
 
 // Complete external dependency set: current sprays and executable accepted
 // declarations that may install a new reference after the saved frame.
-checkpoint_assets :: proc(_: rawptr, root: []u8, dst: []a.Ref, codec: ^net.Checkpoint_Codec = nil) -> (int, bool) {
+checkpoint_assets :: proc(
+    _: rawptr,
+    root: []u8,
+    dst: []assets.Ref,
+    codec: ^net.Checkpoint_Codec = nil,
+) -> (
+    int,
+    bool,
+) {
     cp: Checkpoint
     defer net.checkpoint_destroy(&cp)
 
@@ -33,8 +41,8 @@ checkpoint_assets :: proc(_: rawptr, root: []u8, dst: []a.Ref, codec: ^net.Check
 }
 
 @(private)
-checkpoint_ref :: proc(count: ^int, dst: []a.Ref, ref: a.Ref) -> bool {
-    if ref == (a.Ref{}) {
+checkpoint_ref :: proc(count: ^int, dst: []assets.Ref, ref: assets.Ref) -> bool {
+    if ref == (assets.Ref{}) {
         return true
     }
 

@@ -3,7 +3,6 @@ package replay_cavecrawl
 import gd "godot:godot"
 import rgd "godot:replay/godot"
 import r "godot:replay"
-import scenegd "godot:replay/godot/scene"
 
 @(gd_method)
 replay_cave_rock_probe :: proc(self: ^ReplayCave, key: string, wanted: gd.Int = 0) -> gd.Float {
@@ -132,7 +131,7 @@ replay_cave_rock_probe :: proc(self: ^ReplayCave, key: string, wanted: gd.Int = 
 }
 
 drawn_rock_value :: proc(self: ^ReplayCave, key: string, identity: u64) -> gd.Float {
-    node, found := scenegd.nodes_get(&self.rocks, identity)
+    node, found := rgd.nodes_get(&self.rocks, identity)
 
     if !found {
         return -1
@@ -156,7 +155,7 @@ drawn_rock_value :: proc(self: ^ReplayCave, key: string, identity: u64) -> gd.Fl
 
 @(gd_method)
 replay_cave_rock_view :: proc(self: ^ReplayCave, key: gd.Int) -> gd.Node2d {
-    node, _ := scenegd.nodes_get(&self.rocks, u64(key))
+    node, _ := rgd.nodes_get(&self.rocks, u64(key))
     return node
 }
 

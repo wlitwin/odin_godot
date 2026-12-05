@@ -366,8 +366,8 @@ fixed_import_alias :: proc(path: string) -> (alias: string, ok: bool) {
         return "kboot", true
     case "godot:kit/netgd":
         return "netgd", true
-    case "godot:replay/godot/scene":
-        return "rview", true
+    case "godot:replay/godot":
+        return "rgd", true
     }
 
     return "", false
@@ -467,7 +467,7 @@ emit_imports :: proc(b: ^strings.Builder, sections: []Gen_Section) {
     }
 
     if need.replay_view {
-        import_fixed(&t, "godot:replay/godot/scene")
+        import_fixed(&t, "godot:replay/godot")
     }
 
     fixed := len(t.lines)

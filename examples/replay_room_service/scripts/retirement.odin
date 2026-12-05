@@ -2,16 +2,16 @@ package replay_room_service
 
 import "core:fmt"
 import gd "godot:godot"
-import p "godot:replay/provision"
-import db "godot:replay/provision/sqlite"
+import provision "godot:replay/provision"
+import provision_sqlite "godot:replay/provision/sqlite"
 import rgd "godot:replay/godot"
 
-room_creation_guard :: proc(user: rawptr, room: u64) -> p.Error {
+room_creation_guard :: proc(user: rawptr, room: u64) -> provision.Error {
     self := cast(^Game)user
-    return db.creation_guard(&self.store, room)
+    return provision_sqlite.creation_guard(&self.store, room)
 }
 
-reclaim_room :: proc(user: rawptr, hub: ^p.Hub) -> p.Error {
+reclaim_room :: proc(user: rawptr, hub: ^provision.Hub) -> provision.Error {
     self := cast(^Game)user
 
     if self.service.reclaim_idle_ms == 0 || self.checkpoints.ready {
@@ -23,7 +23,7 @@ reclaim_room :: proc(user: rawptr, hub: ^p.Hub) -> p.Error {
             continue
         }
 
-        eligible, error := p.hub_room_idle(hub, slot, self.service.reclaim_idle_ms)
+        eligible, error := provision.hub_room_idle(hub, slot, self.service.reclaim_idle_ms)
 
         if error != .None {
             return error
@@ -33,8 +33,13 @@ reclaim_room :: proc(user: rawptr, hub: ^p.Hub) -> p.Error {
             continue
         }
 
-        if error := p.hub_archive_room(hub, slot, self.service.reclaim_idle_ms, db.archive, &self.store);
-           error != .None {
+        if error := provision.hub_archive_room(
+            hub,
+            slot,
+            self.service.reclaim_idle_ms,
+            provision_sqlite.archive,
+            &self.store,
+        ); error != .None {
             return error
         }
 

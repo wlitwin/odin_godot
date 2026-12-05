@@ -4,7 +4,7 @@ package replay_scrapyard
 import "core:math"
 import gd "godot:godot"
 import flow "../shared/flow"
-import scenegd "godot:replay/godot/scene"
+import rgd "godot:replay/godot"
 
 Glob_Rig :: struct {
     node: gd.Mesh_Instance2d,
@@ -22,7 +22,7 @@ glob_make :: proc(self: ^ReplayScrapyard, rig: ^Glob_Rig, name: string, radius: 
         gd.packed_vector2_array_append(&points, {math.cos(angle) * radius, math.sin(angle) * radius})
     }
 
-    scenegd.mesh2_polygon(rig.node, points)
+    rgd.mesh2_polygon(rig.node, points)
     gd.free_packed_vector2_array(points)
     gd.canvas_item_set_z_index(rig.node, 6)
     gd.canvas_item_set_visible(rig.node, false)

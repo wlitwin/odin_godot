@@ -3,10 +3,10 @@
 package scrap_views
 
 import gd "godot:godot"
-import d "godot:replay/definitions"
+import definitions "godot:replay/definitions"
 import defs "../defs"
 import display "../../shared/presentation"
-import scenegd "godot:replay/godot/scene"
+import rgd "godot:replay/godot"
 
 // Authored samples for the same detached view interface used during live play.
 // No Session/World and no kind-specific preview switch.
@@ -19,9 +19,9 @@ ScrapEnemyPreview :: struct {
     warning_radius: f32 `gd:"export,range=1:400:1"`,
 }
 
-enemy_preview_value :: proc(resource: gd.Resource) -> (display.Mob_View, d.Report) {
-    ctx: scenegd.Bake_Context
-    source := scenegd.bake_resource(&ctx, resource, ScrapEnemyPreview, "$preview")
+enemy_preview_value :: proc(resource: gd.Resource) -> (display.Mob_View, definitions.Report) {
+    ctx: rgd.Bake_Context
+    source := rgd.bake_resource(&ctx, resource, ScrapEnemyPreview, "$preview")
 
     if source == nil {
         return {}, ctx.report
@@ -35,7 +35,7 @@ enemy_preview_value :: proc(resource: gd.Resource) -> (display.Mob_View, d.Repor
 
     if !(source.fraction >= 0 && source.fraction <= 1) ||
        !(source.warning_radius >= 1 && source.warning_radius <= 400) {
-        return {}, d.problem(.Invalid, "$preview", "invalid fraction or warning radius")
+        return {}, definitions.problem(.Invalid, "$preview", "invalid fraction or warning radius")
     }
 
     charged := definition.pulse.windup > 0

@@ -27,14 +27,14 @@ config := physics.config_default(asset_id, build_id)
 config.initial_dynamic_bodies = 32 // verified against the initial captured cache
 initial, err := physics.checkpoint_make(frame, Event, source_world, config)
 if err != .None {return}
-defer replay.complete_checkpoint_destroy(&initial)
+defer r.complete_checkpoint_destroy(&initial)
 
-timeline: replay.Timeline(State, Input, Event)
+timeline: r.Timeline(State, Input, Event)
 timeline_config := physics.timeline_config_default()
 timeline_config.events_per_tick = events_per_tick
-err = replay.init_complete(&timeline, &initial, step, timeline_config)
+err = r.init_complete(&timeline, &initial, step, timeline_config)
 if err != .None {return}
-defer replay.destroy(&timeline)
+defer r.destroy(&timeline)
 ```
 
 Canonical typed State, Input and Event values may contain `Body_Key`,

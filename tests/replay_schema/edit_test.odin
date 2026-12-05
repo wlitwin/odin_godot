@@ -2,20 +2,24 @@ package replay_schema_test
 
 import "core:testing"
 import "core:reflect"
-import sc "godot:replay/schema"
+import schema "godot:replay/schema"
 import game "../../examples/replay_hello/shared/hello"
 
 @(test)
 hello_editor_enforces_pool_invariants :: proc(t: ^testing.T) {
-    s: sc.Schema
-    sc.init(&s, game.World)
-    defer sc.destroy(&s)
+    s: schema.Schema
+    schema.init(&s, game.World)
+    defer schema.destroy(&s)
     value := game.initial({})
     before := value
-    index, ok := sc.field_index(&s, "$.actors.count")
+    index, ok := schema.field_index(&s, "$.actors.count")
     testing.expect(t, ok)
     testing.expect(t, game.state_valid(value))
-    testing.expect_value(t, sc.edit_scalar(&s, &value, index, "99", game.state_valid).error, sc.Edit_Error.Model)
+    testing.expect_value(
+        t,
+        schema.edit_scalar(&s, &value, index, "99", game.state_valid).error,
+        schema.Edit_Error.Model,
+    )
     testing.expect(t, reflect.equal(value, before))
 }
 
@@ -39,16 +43,16 @@ edit_valid :: proc(v: Edit_State) -> bool {
 
 @(test)
 scalar_edits_are_checked_and_transactional :: proc(t: ^testing.T) {
-    s: sc.Schema
-    testing.expect_value(t, sc.init(&s, Edit_State).error, sc.Error.None)
-    defer sc.destroy(&s)
+    s: schema.Schema
+    testing.expect_value(t, schema.init(&s, Edit_State).error, schema.Error.None)
+    defer schema.destroy(&s)
     value := Edit_State {
         secret = 99,
     }
 
     Case :: struct {
         path, text: string,
-        error:      sc.Edit_Error,
+        error:      schema.Edit_Error,
     }
 
     cases := []Case {
@@ -89,10 +93,10 @@ scalar_edits_are_checked_and_transactional :: proc(t: ^testing.T) {
     }
 
     for c in cases {
-        index, found := sc.field_index(&s, c.path)
+        index, found := schema.field_index(&s, c.path)
         testing.expect(t, found)
         before := value
-        testing.expect_value(t, sc.edit_scalar(&s, &value, index, c.text, edit_valid).error, c.error)
+        testing.expect_value(t, schema.edit_scalar(&s, &value, index, c.text, edit_valid).error, c.error)
 
         if c.error != .None {
             testing.expect(t, reflect.equal(value, before))
@@ -106,56 +110,60 @@ scalar_edits_are_checked_and_transactional :: proc(t: ^testing.T) {
     value.big = max(u64)
 
     for _, index in s.fields {
-        text, error := sc.scalar_text(&s, value, index)
+        text, error := schema.scalar_text(&s, value, index)
         defer delete(text)
-        testing.expect_value(t, error, sc.Edit_Error.None)
+        testing.expect_value(t, error, schema.Edit_Error.None)
         before := value
-        testing.expect_value(t, sc.edit_scalar(&s, &value, index, text, nil).error, sc.Edit_Error.None)
+        testing.expect_value(t, schema.edit_scalar(&s, &value, index, text, nil).error, schema.Edit_Error.None)
         testing.expect(t, reflect.equal(value, before))
     }
 
     before := value
     wrong := u32(0)
-    testing.expect_value(t, sc.edit_scalar(&s, &wrong, 0, "1", nil).error, sc.Edit_Error.Wrong_Type)
-    testing.expect_value(t, sc.edit_scalar(&s, cast(^Edit_State)nil, 0, "1", nil).error, sc.Edit_Error.Wrong_Type)
-    absent: sc.Schema
-    testing.expect_value(t, sc.edit_scalar(&absent, &value, 0, "1", nil).error, sc.Edit_Error.Schema)
-    testing.expect_value(t, sc.edit_scalar(&s, &value, -1, "0", nil).error, sc.Edit_Error.Missing_Field)
+    testing.expect_value(t, schema.edit_scalar(&s, &wrong, 0, "1", nil).error, schema.Edit_Error.Wrong_Type)
+    testing.expect_value(
+        t,
+        schema.edit_scalar(&s, cast(^Edit_State)nil, 0, "1", nil).error,
+        schema.Edit_Error.Wrong_Type,
+    )
+    absent: schema.Schema
+    testing.expect_value(t, schema.edit_scalar(&absent, &value, 0, "1", nil).error, schema.Edit_Error.Schema)
+    testing.expect_value(t, schema.edit_scalar(&s, &value, -1, "0", nil).error, schema.Edit_Error.Missing_Field)
     testing.expect(t, reflect.equal(value, before))
-    options := sc.DEFAULT_OPTIONS
+    options := schema.DEFAULT_OPTIONS
     options.projection = .Public
-    public: sc.Schema
-    sc.init(&public, Edit_State, options)
-    defer sc.destroy(&public)
-    testing.expect_value(t, sc.edit_scalar(&public, &value, 0, "0", nil).error, sc.Edit_Error.Projection)
+    public: schema.Schema
+    schema.init(&public, Edit_State, options)
+    defer schema.destroy(&public)
+    testing.expect_value(t, schema.edit_scalar(&public, &value, 0, "0", nil).error, schema.Edit_Error.Projection)
     testing.expect(t, reflect.equal(value, before))
 }
 
 @(test)
 scalar_union_editor_only_changes_active_leaves :: proc(t: ^testing.T) {
-    s: sc.Schema
-    sc.init(&s, Choice)
-    defer sc.destroy(&s)
+    s: schema.Schema
+    schema.init(&s, Choice)
+    defer schema.destroy(&s)
     value: Choice = Small{7}
 
     for field, index in s.fields {
         before := value
 
         if field.kind == .Union_Tag {
-            testing.expect_value(t, sc.edit_scalar(&s, &value, index, "2", nil).error, sc.Edit_Error.Read_Only)
+            testing.expect_value(t, schema.edit_scalar(&s, &value, index, "2", nil).error, schema.Edit_Error.Read_Only)
         } else {
-            text, error := sc.scalar_text(&s, value, index)
+            text, error := schema.scalar_text(&s, value, index)
             defer delete(text)
 
             if error == .Inactive_Field {
                 testing.expect_value(
                     t,
-                    sc.edit_scalar(&s, &value, index, "9", nil).error,
-                    sc.Edit_Error.Inactive_Field,
+                    schema.edit_scalar(&s, &value, index, "9", nil).error,
+                    schema.Edit_Error.Inactive_Field,
                 )
             } else {
-                testing.expect_value(t, error, sc.Edit_Error.None)
-                testing.expect_value(t, sc.edit_scalar(&s, &value, index, text, nil).error, sc.Edit_Error.None)
+                testing.expect_value(t, error, schema.Edit_Error.None)
+                testing.expect_value(t, schema.edit_scalar(&s, &value, index, text, nil).error, schema.Edit_Error.None)
             }
         }
 

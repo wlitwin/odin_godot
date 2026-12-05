@@ -1,7 +1,7 @@
 package replay_net_test
 import "core:testing"
 import net "godot:replay/net"
-import sc "godot:replay/schema"
+import schema "godot:replay/schema"
 
 @(test)
 sender_burst_is_bounded_to_a_quarter_second_or_one_complete_packet :: proc(t: ^testing.T) {
@@ -29,7 +29,7 @@ sender_burst_is_bounded_to_a_quarter_second_or_one_complete_packet :: proc(t: ^t
             f.server.codecs.welcome.wire_size,
             max(f.server.codecs.snapshot.wire_size, f.server.codecs.facts.wire_size),
         ) +
-        sc.HEADER_BYTES
+        schema.HEADER_BYTES
     limit := max(f.server.cfg.egress_bytes_per_second / 4, largest)
     testing.expect(t, f.server.stats.tx_bytes - before <= u64(limit))
     testing.expect(t, f.server.stats.egress_deferred > 0)

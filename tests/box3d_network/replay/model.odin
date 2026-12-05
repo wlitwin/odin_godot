@@ -6,7 +6,7 @@ import b "godot:box3d"
 import bd "godot:box3d/diagnostics"
 import r "godot:replay"
 import net "godot:replay/net"
-import ph "godot:replay/physics"
+import physics "godot:replay/physics"
 import view "godot:replay/view"
 import f "godot:tests/replay_physics_net/fixture"
 
@@ -118,7 +118,7 @@ model_step :: proc(game: ^Game, controls: [2]Control, joins, leaves: r.Seats, ct
     assert(parameters != nil)
 
     if parameters.fault && ctx.tick == 35 {
-        if ph.gravity(ctx.execution, {0, -9.75, 0}) != .None {
+        if physics.gravity(ctx.execution, {0, -9.75, 0}) != .None {
             r.abort(ctx)
             return
         }
@@ -138,7 +138,7 @@ model_step :: proc(game: ^Game, controls: [2]Control, joins, leaves: r.Seats, ct
         }
 
         if control.x != 0 || control.z != 0 {
-            if ph.body_impulse(
+            if physics.body_impulse(
                    ctx.execution,
                    game.base.bodies[seat],
                    {f32(control.x * parameters.scale) * .001, 0, f32(control.z * parameters.scale) * .001},
@@ -150,14 +150,14 @@ model_step :: proc(game: ^Game, controls: [2]Control, joins, leaves: r.Seats, ct
         }
     }
 
-    if ph.step(ctx.execution) != .None {
+    if physics.step(ctx.execution) != .None {
         r.abort(ctx)
         return
     }
 
     observe_counts(game, ctx.execution, parameters.observer)
-    obs: [70]ph.Sensor_Event
-    count, error := ph.sensor_events(ctx.execution, obs[:])
+    obs: [70]physics.Sensor_Event
+    count, error := physics.sensor_events(ctx.execution, obs[:])
 
     if error != .None {
         r.abort(ctx)
@@ -225,15 +225,15 @@ model_action :: proc(game: ^Game, seat: r.Seat, action: Action, ctx: ^r.Step(Eve
         def := b.body_def_default()
         def.type = .Dynamic
         def.pose.position = {.1, 1, .1}
-        key, error := ph.spawn(ctx.execution, 4, def)
+        key, error := physics.spawn(ctx.execution, 4, def)
 
         if error != .None {
             fmt.eprintf("SPAWN_ERROR tick=%d error=%v\n", ctx.tick, error)
             return false
         }
 
-        hits: [35]ph.Ray_Hit
-        count, re := ph.ray(ctx.execution, {.1, 1, -.4}, {0, 0, 1}, hits[:])
+        hits: [35]physics.Ray_Hit
+        count, re := physics.ray(ctx.execution, {.1, 1, -.4}, {0, 0, 1}, hits[:])
 
         if re != .None {
             return false
@@ -268,18 +268,18 @@ model_action :: proc(game: ^Game, seat: r.Seat, action: Action, ctx: ^r.Step(Eve
             return false
         }
 
-        before, after: [70]ph.Sensor_Event
-        nc, ce := ph.sensor_events(ctx.execution, before[:])
+        before, after: [70]physics.Sensor_Event
+        nc, ce := physics.sensor_events(ctx.execution, before[:])
 
         if ce != .None {
             return false
         }
 
-        if ph.body_destroy(ctx.execution, game.base.bodies[slot]) != .None {
+        if physics.body_destroy(ctx.execution, game.base.bodies[slot]) != .None {
             return false
         }
 
-        na, ae := ph.sensor_events(ctx.execution, after[:])
+        na, ae := physics.sensor_events(ctx.execution, after[:])
 
         if ae != .None || na != nc {
             return false
@@ -302,11 +302,17 @@ model_action :: proc(game: ^Game, seat: r.Seat, action: Action, ctx: ^r.Step(Eve
         game.base.deaths += 1
     case .Motor, .Reverse:
         return(
-            ph.hinge_motor(ctx.execution, game.base.joint, true, action.kind == .Motor ? f32(.25) : f32(-.25), 2) ==
+            physics.hinge_motor(
+                ctx.execution,
+                game.base.joint,
+                true,
+                action.kind == .Motor ? f32(.25) : f32(-.25),
+                2,
+            ) ==
             .None \
         )
     case .Sleep, .Wake:
-        return ph.body_awake(ctx.execution, game.base.bodies[31], action.kind == .Wake) == .None
+        return physics.body_awake(ctx.execution, game.base.bodies[31], action.kind == .Wake) == .None
     }
 
     return true
@@ -325,7 +331,7 @@ rules :: proc(params: Parameters) -> bd.Digest {
 }
 
 model :: proc(
-    codec: ^ph.Network_Codec(Game, Control, Action, Event, 2),
+    codec: ^physics.Network_Codec(Game, Control, Action, Event, 2),
     params: ^Parameters,
 ) -> net.Model(Game, Control, Action, Event, 2) {
     return {
@@ -349,7 +355,7 @@ model :: proc(
 }
 
 observe_counts :: proc(game: ^Game, execution: r.Execution, local: ^Process_Observation) {
-    observed, error := ph.observe(execution)
+    observed, error := physics.observe(execution)
     assert(error == .None)
 
     if local != nil {

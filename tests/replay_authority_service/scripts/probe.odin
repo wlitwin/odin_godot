@@ -8,15 +8,15 @@ import "core:crypto/hmac"
 import gd "godot:godot"
 import r "godot:replay"
 import net "godot:replay/net"
-import rec "godot:replay/recovery"
-import auth "godot:replay/authority"
-import db "godot:replay/authority/sqlite"
-import tr "godot:replay/transport"
+import recovery "godot:replay/recovery"
+import authority "godot:replay/authority"
+import authority_sqlite "godot:replay/authority/sqlite"
+import transport "godot:replay/transport"
 import sample "godot:tests/replay_recovery/shared/archive"
 import transportgd "godot:replay/godot/transport"
 
-OWNER :: auth.Identity{1, 101}
-SUCCESSOR :: auth.Identity{2, 102}
+OWNER :: authority.Identity{1, 101}
+SUCCESSOR :: authority.Identity{2, 102}
 ROOM :: u64(44)
 
 Phase :: enum {
@@ -38,15 +38,15 @@ ReplayServiceProbe :: struct {
     owner:                                                                   gd.Node,
     coordinator_role, owner_role, ready:                                     bool,
     phase:                                                                   Phase,
-    clock:                                                                   auth.Clock_Source,
-    store:                                                                   db.Store,
-    service:                                                                 auth.Service,
-    lease:                                                                   auth.Lease,
-    rpc:                                                                     auth.Rpc_Client,
+    clock:                                                                   authority.Clock_Source,
+    store:                                                                   authority_sqlite.Store,
+    service:                                                                 authority.Service,
+    lease:                                                                   authority.Lease,
+    rpc:                                                                     authority.Rpc_Client,
     control, data:                                                           transportgd.Enet,
-    control_wire, data_wire:                                                 tr.Transport,
-    sender:                                                                  rec.Sender,
-    receiver:                                                                rec.Receiver(
+    control_wire, data_wire:                                                 transport.Transport,
+    sender:                                                                  recovery.Sender,
+    receiver:                                                                recovery.Receiver(
         sample.World,
         sample.Control,
         sample.Action,
@@ -54,7 +54,7 @@ ReplayServiceProbe :: struct {
         sample.SEATS,
     ),
     codec:                                                                   net.Checkpoint_Codec,
-    prepared:                                                                auth.Prepared,
+    prepared:                                                                authority.Prepared,
     server:                                                                  net.Server(
         sample.World,
         sample.Control,
@@ -62,15 +62,15 @@ ReplayServiceProbe :: struct {
         sample.Event,
         sample.SEATS,
     ),
-    retired:                                                                 auth.Retirement,
-    final_point:                                                             auth.Point,
+    retired:                                                                 authority.Retirement,
+    final_point:                                                             authority.Point,
     game_clock:                                                              r.Clock,
     started, last_rpc, last_reply, last_hello, last_data_hello, frozen_tick: u64,
     port:                                                                    u16,
 }
 
 replay_service_probe_ready :: proc(self: ^ReplayServiceProbe) {
-    self.clock = auth.native_clock()
+    self.clock = authority.native_clock()
     now, ok := self.clock.read(self.clock.user)
 
     if !ok {
@@ -89,18 +89,18 @@ replay_service_probe_ready :: proc(self: ^ReplayServiceProbe) {
     }
 
     self.port = u16(port)
-    keys := [2]auth.Credential{{OWNER, {0 = 21}}, {SUCCESSOR, {0 = 22}}} // fixture keys only
+    keys := [2]authority.Credential{{OWNER, {0 = 21}}, {SUCCESSOR, {0 = 22}}} // fixture keys only
 
     if self.coordinator_role {
         path := gd.env_string("REPLAY_SERVICE_DB", "")
         create := gd.env_int("REPLAY_SERVICE_CREATE", 0) == 1
 
-        if db.open(&self.store, path, create) != .None {
+        if authority_sqlite.open(&self.store, path, create) != .None {
             fail(self, "store open")
             return
         }
 
-        record, found, err := db.load(&self.store, ROOM, sample.CONTENT)
+        record, found, err := authority_sqlite.load(&self.store, ROOM, sample.CONTENT)
 
         if err != .None || (!found && !create) {
             fail(self, "store load")
@@ -108,12 +108,12 @@ replay_service_probe_ready :: proc(self: ^ReplayServiceProbe) {
         }
 
         if !found {
-            policy := auth.DEFAULT_POLICY
+            policy := authority.DEFAULT_POLICY
             policy.lease_ms = 5000
-            record = auth.record_make(ROOM, sample.CONTENT, OWNER, policy)
+            record = authority.record_make(ROOM, sample.CONTENT, OWNER, policy)
 
             for key, i in keys {
-                address, _ := auth.endpoint("127.0.0.1", u16(port + i + 1))
+                address, _ := authority.endpoint("127.0.0.1", u16(port + i + 1))
                 record.members[i] = {
                     identity          = key.identity,
                     endpoint          = address,
@@ -131,7 +131,15 @@ replay_service_probe_ready :: proc(self: ^ReplayServiceProbe) {
 
         self.control_wire = transportgd.enet_transport(&self.control)
 
-        if auth.service_init(&self.service, record, db.commit, &self.store, self.clock, self.control_wire, keys[:]) !=
+        if authority.service_init(
+               &self.service,
+               record,
+               authority_sqlite.commit,
+               &self.store,
+               self.clock,
+               self.control_wire,
+               keys[:],
+           ) !=
            .None {
             fail(self, "service init")
             return
@@ -146,7 +154,7 @@ replay_service_probe_ready :: proc(self: ^ReplayServiceProbe) {
         )
     } else {
         identity := self.owner_role ? OWNER : SUCCESSOR
-        auth.lease_init(&self.lease, identity, ROOM, sample.CONTENT, self.clock, self.owner_role)
+        authority.lease_init(&self.lease, identity, ROOM, sample.CONTENT, self.clock, self.owner_role)
 
         if !transportgd.enet_join(&self.control, "127.0.0.1", self.port) {
             fail(self, "control socket")
@@ -154,10 +162,16 @@ replay_service_probe_ready :: proc(self: ^ReplayServiceProbe) {
         }
 
         self.control_wire = transportgd.enet_transport(&self.control)
-        nonce, generated := auth.rpc_nonce()
+        nonce, generated := authority.rpc_nonce()
 
         if !generated ||
-           !auth.rpc_client_init(&self.rpc, &self.lease, keys[self.owner_role ? 0 : 1].key, nonce, self.control_wire) {
+           !authority.rpc_client_init(
+                   &self.rpc,
+                   &self.lease,
+                   keys[self.owner_role ? 0 : 1].key,
+                   nonce,
+                   self.control_wire,
+               ) {
             fail(self, "client init")
             return
         }
@@ -169,12 +183,12 @@ replay_service_probe_ready :: proc(self: ^ReplayServiceProbe) {
     self.ready = true
 }
 
-command :: proc(self: ^ReplayServiceProbe, command: auth.Command, now: u64) {
+command :: proc(self: ^ReplayServiceProbe, command: authority.Command, now: u64) {
     if self.rpc.pending || now - self.last_rpc < 100 {
         return
     }
 
-    if err := auth.rpc_begin(&self.rpc, command); err != .None {
+    if err := authority.rpc_begin(&self.rpc, command); err != .None {
         fail(self, fmt.tprintf("rpc begin %v", err))
         return
     }
@@ -195,7 +209,7 @@ replay_service_probe_process :: proc(self: ^ReplayServiceProbe, dt: f64) {
     }
 
     if self.coordinator_role {
-        if auth.service_pump(&self.service) != .None {
+        if authority.service_pump(&self.service) != .None {
             fail(self, "service storage failure")
             return
         }
@@ -205,8 +219,8 @@ replay_service_probe_process :: proc(self: ^ReplayServiceProbe, dt: f64) {
 
     // The RPC wrapper and lease survive a coordinator connection replacement.
     // Reconnect the transport, retaining request bytes/sequence and the client nonce.
-    if tr.status(&self.control_wire) == .Disconnected && now - self.last_hello > 300 {
-        tr.close(&self.control_wire)
+    if transport.status(&self.control_wire) == .Disconnected && now - self.last_hello > 300 {
+        transport.close(&self.control_wire)
 
         if transportgd.enet_join(&self.control, "127.0.0.1", self.port) {
             self.control_wire = transportgd.enet_transport(&self.control)
@@ -216,12 +230,12 @@ replay_service_probe_process :: proc(self: ^ReplayServiceProbe, dt: f64) {
         self.last_hello = now
     }
 
-    if err := auth.rpc_client_pump(&self.rpc); err != .None && err != .Busy {
+    if err := authority.rpc_client_pump(&self.rpc); err != .None && err != .Busy {
         fail(self, fmt.tprintf("rpc %v", err))
         return
     }
 
-    if reply, completed := auth.rpc_completed(&self.rpc); completed && reply.sequence != self.last_reply {
+    if reply, completed := authority.rpc_completed(&self.rpc); completed && reply.sequence != self.last_reply {
         self.last_reply = reply.sequence
 
         if reply.result != .None && reply.result != .Busy && reply.result != .Denied && reply.result != .Stale {
@@ -233,7 +247,7 @@ replay_service_probe_process :: proc(self: ^ReplayServiceProbe, dt: f64) {
             #partial switch self.phase {
             case .Start:
                 if reply.view.owner == OWNER && reply.view.epoch == 1 {
-                    if sample.authority(&self.server, auth.lease_permit(&self.lease)) != .None {
+                    if sample.authority(&self.server, authority.lease_permit(&self.lease)) != .None {
                         fail(self, "source world")
                         return
                     }
@@ -248,7 +262,7 @@ replay_service_probe_process :: proc(self: ^ReplayServiceProbe, dt: f64) {
                 }
             case .Nominate:
                 if reply.nominee == SUCCESSOR && reply.binding == 9 {
-                    self.retired, _ = auth.lease_retire(&self.lease)
+                    self.retired, _ = authority.lease_retire(&self.lease)
                     self.frozen_tick = self.server.timeline.head
                     self.phase = .Transfer
                 }
@@ -270,7 +284,7 @@ replay_service_probe_process :: proc(self: ^ReplayServiceProbe, dt: f64) {
 
                     self.data_wire = transportgd.enet_transport(&self.data)
 
-                    if rec.receiver_init(
+                    if recovery.receiver_init(
                            &self.receiver,
                            {ROOM, 1, 9, sample.CONTENT},
                            1,
@@ -290,7 +304,8 @@ replay_service_probe_process :: proc(self: ^ReplayServiceProbe, dt: f64) {
                 if reply.view.owner == SUCCESSOR && reply.view.epoch == 2 {
                     self.lease.require_owner = true
 
-                    if auth.prepared_restore(&self.prepared, &self.server, sample.model(), {}, &self.lease) != .None {
+                    if authority.prepared_restore(&self.prepared, &self.server, sample.model(), {}, &self.lease) !=
+                       .None {
                         fail(self, "planned restore")
                         return
                     }
@@ -310,7 +325,8 @@ replay_service_probe_process :: proc(self: ^ReplayServiceProbe, dt: f64) {
                 if reply.view.owner == SUCCESSOR && reply.view.epoch == 3 {
                     net.server_destroy(&self.server)
 
-                    if auth.prepared_restore(&self.prepared, &self.server, sample.model(), {}, &self.lease) != .None {
+                    if authority.prepared_restore(&self.prepared, &self.server, sample.model(), {}, &self.lease) !=
+                       .None {
                         fail(self, "restart restore")
                         return
                     }
@@ -337,11 +353,11 @@ replay_service_probe_process :: proc(self: ^ReplayServiceProbe, dt: f64) {
     }
 
     if self.data.peer != nil {
-        tr.poll(&self.data_wire)
-        buffer: [tr.MAX_PACKET_BYTES]u8
+        transport.poll(&self.data_wire)
+        buffer: [transport.MAX_PACKET_BYTES]u8
 
         for _ in 0 ..< 64 {
-            packet := tr.receive(&self.data_wire, buffer[:])
+            packet := transport.receive(&self.data_wire, buffer[:])
 
             if packet.state == .Empty || packet.state == .Disconnected {
                 break
@@ -353,7 +369,7 @@ replay_service_probe_process :: proc(self: ^ReplayServiceProbe, dt: f64) {
             }
 
             if self.owner_role {
-                fixture_key := auth.Key {
+                fixture_key := authority.Key {
                     0 = 22,
                 }
 
@@ -361,27 +377,27 @@ replay_service_probe_process :: proc(self: ^ReplayServiceProbe, dt: f64) {
                    self.phase == .Transfer &&
                    packet.count == 48 &&
                    hmac.verify(.SHA256, buffer[16:48], buffer[:16], fixture_key[:]) {
-                    rec.sender_init(&self.sender, {ROOM, 1, 9, sample.CONTENT}, packet.from, self.data_wire)
+                    recovery.sender_init(&self.sender, {ROOM, 1, 9, sample.CONTENT}, packet.from, self.data_wire)
                     cp: sample.Checkpoint
                     defer net.checkpoint_destroy(&cp)
                     net.checkpoint_capture(&self.server, &cp)
 
-                    if rec.sender_publish(&self.sender, &cp, sample.model(), now, &self.codec) != .None {
+                    if recovery.sender_publish(&self.sender, &cp, sample.model(), now, &self.codec) != .None {
                         fail(self, "publish")
                         return
                     }
                 } else if self.sender.ready {
-                    rec.sender_receive(&self.sender, packet.from, buffer[:packet.count], now)
+                    recovery.sender_receive(&self.sender, packet.from, buffer[:packet.count], now)
                 }
             } else {
-                if rec.receiver_receive(&self.receiver, packet.from, buffer[:packet.count], now) == .Validated {
+                if recovery.receiver_receive(&self.receiver, packet.from, buffer[:packet.count], now) == .Validated {
                     if self.prepared.ready {
                         continue
                     }
 
-                    receipt, _ := rec.receiver_latest(&self.receiver)
+                    receipt, _ := recovery.receiver_latest(&self.receiver)
 
-                    if auth.prepared_copy(&self.prepared, &self.receiver, receipt.archive) != .None {
+                    if authority.prepared_copy(&self.prepared, &self.receiver, receipt.archive) != .None {
                         fail(self, "owned checkpoint")
                         return
                     }
@@ -392,22 +408,24 @@ replay_service_probe_process :: proc(self: ^ReplayServiceProbe, dt: f64) {
         }
 
         if self.owner_role && self.sender.ready {
-            rec.sender_update(&self.sender, now)
+            recovery.sender_update(&self.sender, now)
 
             if self.sender.phase == .Complete && self.phase == .Transfer {
                 self.phase = .Await_Prepared
             }
         } else if self.receiver.ready && self.phase != .Running && self.phase != .Recover {
-            rec.receiver_update(&self.receiver, now)
+            recovery.receiver_update(&self.receiver, now)
 
-            if !self.prepared.ready && tr.status(&self.data_wire) == .Connected && now - self.last_data_hello >= 200 {
+            if !self.prepared.ready &&
+               transport.status(&self.data_wire) == .Connected &&
+               now - self.last_data_hello >= 200 {
                 hello: [48]u8
                 copy(hello[:16], self.rpc.nonce[:])
-                fixture_key := auth.Key {
+                fixture_key := authority.Key {
                     0 = 22,
                 }
                 hmac.sum(.SHA256, hello[16:], hello[:16], fixture_key[:])
-                tr.send(&self.data_wire, 1, .Reliable, hello[:])
+                transport.send(&self.data_wire, 1, .Reliable, hello[:])
                 self.last_data_hello = now
             }
         }
@@ -445,10 +463,11 @@ replay_service_probe_process :: proc(self: ^ReplayServiceProbe, dt: f64) {
             command(self, {verb = .Query}, now)
         }
     case .Running:
-        if self.lease.view.coordinator_generation > 1 && !auth.lease_live(&self.lease, 2) {
-            auth.prepared_destroy(&self.prepared)
+        if self.lease.view.coordinator_generation > 1 && !authority.lease_live(&self.lease, 2) {
+            authority.prepared_destroy(&self.prepared)
 
-            if auth.prepared_capture(&self.prepared, &self.server, ROOM, SUCCESSOR.incarnation, &self.codec) != .None {
+            if authority.prepared_capture(&self.prepared, &self.server, ROOM, SUCCESSOR.incarnation, &self.codec) !=
+               .None {
                 fail(self, "retain owner world")
                 return
             }
@@ -481,14 +500,14 @@ fail :: proc(self: ^ReplayServiceProbe, message: string) {
 }
 
 replay_service_probe_exit_tree :: proc(self: ^ReplayServiceProbe) {
-    auth.rpc_client_destroy(&self.rpc)
-    auth.service_destroy(&self.service)
-    rec.sender_destroy(&self.sender)
-    rec.receiver_destroy(&self.receiver)
-    auth.prepared_destroy(&self.prepared)
+    authority.rpc_client_destroy(&self.rpc)
+    authority.service_destroy(&self.service)
+    recovery.sender_destroy(&self.sender)
+    recovery.receiver_destroy(&self.receiver)
+    authority.prepared_destroy(&self.prepared)
     net.checkpoint_codec_destroy(&self.codec)
     net.server_destroy(&self.server)
-    tr.close(&self.control_wire)
-    tr.close(&self.data_wire)
-    db.close(&self.store)
+    transport.close(&self.control_wire)
+    transport.close(&self.data_wire)
+    authority_sqlite.close(&self.store)
 }

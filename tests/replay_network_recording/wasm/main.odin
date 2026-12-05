@@ -3,7 +3,7 @@ package network_recording_wasm
 import "base:runtime"
 import "core:mem"
 import tlsf "core:mem/tlsf"
-import d "godot:replay/diagnostic"
+import diagnostic "godot:replay/diagnostic"
 import r "godot:replay"
 import net "godot:replay/net"
 import game "../../../examples/replay_scrapyard/shared/game"
@@ -13,9 +13,9 @@ Action :: game.Action
 IDENTITY :: recording.CONTEXT
 source_model :: game.model
 
-Archive :: d.Recording(World, net.Batch(game.Control, Action, game.SEATS), net.Net_Event(game.Event))
+Archive :: diagnostic.Recording(World, net.Batch(game.Control, Action, game.SEATS), net.Net_Event(game.Event))
 
-input: [d.MAX_RECORDING_BYTES]u8
+input: [diagnostic.MAX_RECORDING_BYTES]u8
 backing: [128 * 1024 * 1024 / size_of(u64)]u64
 report: [13]u64
 failure: [8192]u8
@@ -50,7 +50,7 @@ verify :: proc "c" (count: u32) -> u32 {
     heap: tlsf.Allocator
 
     if tlsf.init(&heap, mem.slice_to_bytes(backing[:])) != .None {
-        return u32(d.Recording_Error.Capacity)
+        return u32(diagnostic.Recording_Error.Capacity)
     }
 
     defer tlsf.destroy(&heap)
@@ -60,25 +60,25 @@ verify :: proc "c" (count: u32) -> u32 {
     failure_count = 0
 
     if count > u32(len(input)) {
-        return u32(d.Recording_Error.Capacity)
+        return u32(diagnostic.Recording_Error.Capacity)
     }
 
     archive: Archive
-    defer d.recording_destroy(&archive)
+    defer diagnostic.recording_destroy(&archive)
 
-    if error := d.recording_decode(&archive, input[:count], IDENTITY); error != .None {
+    if error := diagnostic.recording_decode(&archive, input[:count], IDENTITY); error != .None {
         return u32(error)
     }
 
     model := source_model()
     capture: r.Audit_Capture(World, net.Batch(game.Control, Action, game.SEATS), net.Net_Event(game.Event))
     defer r.audit_capture_destroy(&capture)
-    result := d.recording_verify(&archive, IDENTITY, net.recording_model(&model), &capture)
+    result := diagnostic.recording_verify(&archive, IDENTITY, net.recording_model(&model), &capture)
     report[0], report[1], report[2], report[3], report[12] =
         archive.header.head, archive.base.tick, archive.epoch, u64(result.replay.steps), result.replay.tick
 
     if result.error != .None {
-        text := d.audit_text(result.replay, &capture)
+        text := diagnostic.audit_text(result.replay, &capture)
         defer delete(text)
         failure_count = u32(min(len(text), len(failure)))
         copy(failure[:failure_count], text)

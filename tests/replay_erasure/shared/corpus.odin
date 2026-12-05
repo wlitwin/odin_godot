@@ -1,8 +1,8 @@
 package erasure_corpus
 import "core:mem"
-import e "godot:replay/erasure"
+import erasure "godot:replay/erasure"
 import r "godot:replay"
-import sc "godot:replay/schema"
+import schema "godot:replay/schema"
 original, restored: [10][1032]u8
 
 // Independent polynomial product/reduction oracle (no Horner or xtime helper).
@@ -51,7 +51,7 @@ verify :: proc() -> (code: u32, hash: u64, cases: u64) {
 
                     p := [2][]u8{original[8][offset:offset + width], original[9][offset:offset + width]}
 
-                    if !e.encode(source[:count], p) {
+                    if !erasure.encode(source[:count], p) {
                         return 1, 0, 0
                     }
 
@@ -107,7 +107,7 @@ verify :: proc() -> (code: u32, hash: u64, cases: u64) {
 
                         missing := u8(erased & ((1 << uint(count)) - 1))
 
-                        if !e.recover(target[:count], parity, missing, present) {
+                        if !erasure.recover(target[:count], parity, missing, present) {
                             return 3, 0, 0
                         }
 
@@ -116,7 +116,7 @@ verify :: proc() -> (code: u32, hash: u64, cases: u64) {
                                 return 4, 0, 0
                             }
 
-                            hash = sc.digest(shard, hash)
+                            hash = schema.digest(shard, hash)
                         }
 
                         for i in 0 ..< count {
@@ -137,7 +137,7 @@ verify :: proc() -> (code: u32, hash: u64, cases: u64) {
                         restored = original
                         before := restored
 
-                        if e.recover(target[:count], p, 7, 3) {
+                        if erasure.recover(target[:count], p, 7, 3) {
                             return 6, 0, 0
                         }
 
@@ -153,13 +153,15 @@ verify :: proc() -> (code: u32, hash: u64, cases: u64) {
     data := [1][]u8{original[0][:8]}
     parity := [2][]u8{original[8][:8], original[9][:8]}
 
-    if e.recover(data[:], parity, 2, 3) || e.recover(data[:], parity, 1, 4) || e.recover(data[:], parity, 1, 0) {
+    if erasure.recover(data[:], parity, 2, 3) ||
+       erasure.recover(data[:], parity, 1, 4) ||
+       erasure.recover(data[:], parity, 1, 0) {
         return 8, 0, 0
     }
 
     parity[0] = original[0][:8]
 
-    if e.encode(data[:], parity) {
+    if erasure.encode(data[:], parity) {
         return 9, 0, 0
     }
 

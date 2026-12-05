@@ -1,7 +1,6 @@
 package replay_godot_debug
 
 import replaygd "godot:replay/godot"
-import inputgd "godot:replay/godot/input"
 
 import "core:fmt"
 import "core:strings"
@@ -52,8 +51,8 @@ debug_overlay_init :: proc(debug: ^Debug_Overlay, parent: gd.Node, visible: bool
     debug.label = gd.new_label()
     gd.add_child(scroll, debug.label)
     gd.set_text(debug.label, "Replay diagnostics")
-    inputgd.bind_key("replay_debug_toggle", .F8)
-    inputgd.bind_key("replay_debug_audit", .F9)
+    replaygd.bind_key("replay_debug_toggle", .F8)
+    replaygd.bind_key("replay_debug_audit", .F9)
     debug.visible = visible
     gd.canvas_layer_set_visible(debug.layer, visible)
     return true

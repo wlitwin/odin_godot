@@ -1,13 +1,13 @@
 package duel
 
 import r "godot:replay"
-import d "godot:replay/deterministic"
-import rb "godot:replay/p2p"
+import deterministic "godot:replay/deterministic"
+import p2p "godot:replay/p2p"
 
 CONTENT :: u64(0x524450325044554c)
 
 Fighter :: struct {
-    position, velocity: d.Vec2,
+    position, velocity: deterministic.Vec2,
     hp:                 u8,
     facing:             i8,
     cooldown:           u16,
@@ -16,8 +16,8 @@ Fighter :: struct {
 }
 
 Bullet :: struct {
-    position:  d.Vec2,
-    speed:     d.Fixed,
+    position:  deterministic.Vec2,
+    speed:     deterministic.Fixed,
     owner:     u8,
     remaining: u16,
     id:        u32,
@@ -48,7 +48,7 @@ Event :: struct {
     kind:     Event_Kind,
     seat:     u8,
     id:       u32,
-    position: d.Vec2,
+    position: deterministic.Vec2,
 }
 
 initial :: proc(seed: u64 = 1) -> World {
@@ -62,11 +62,11 @@ initial :: proc(seed: u64 = 1) -> World {
 }
 
 // This game's peer-to-peer Replay instantiations.
-Model :: rb.Model(World, Input, Event, 2)
-Runner :: rb.Runner(World, Input, Event, 2)
-Watch :: rb.Watch(World, Input, Event, 2)
-Watch_Source :: rb.Watch_Source(World, Input, Event, 2)
-Archive :: rb.Archive(World, Input, Event, 2)
+Model :: p2p.Model(World, Input, Event, 2)
+Runner :: p2p.Runner(World, Input, Event, 2)
+Watch :: p2p.Watch(World, Input, Event, 2)
+Watch_Source :: p2p.Watch_Source(World, Input, Event, 2)
+Archive :: p2p.Archive(World, Input, Event, 2)
 
 model :: proc() -> Model {
     return {step = step, input_valid = input_valid, state_valid = state_valid, hold = proc(i: Input) -> Input {
@@ -125,7 +125,7 @@ step :: proc(w: ^World, inputs: [2]Input, ctx: ^r.Step(Event)) {
 
                 f.life += 1
                 f.hp, f.respawn, f.velocity = 3, 0, {}
-                f.position = {i == 0 ? d.Fixed(260 * 256) : d.Fixed(380 * 256), 300 * 256}
+                f.position = {i == 0 ? deterministic.Fixed(260 * 256) : deterministic.Fixed(380 * 256), 300 * 256}
                 r.emit(ctx, r.seat_source(r.Seat(i)), 4, Event{.Respawn, u8(i), f.life, f.position})
             }
 
@@ -142,13 +142,13 @@ step :: proc(w: ^World, inputs: [2]Input, ctx: ^r.Step(Event)) {
             f.facing = input.axis
         }
 
-        f.velocity[0] = d.Fixed(i32(input.axis) * 3 * 256)
+        f.velocity[0] = deterministic.Fixed(i32(input.axis) * 3 * 256)
 
         if input.jump && f.position[1] == 300 * 256 {
             f.velocity[1] = -6 * 256
         }
 
-        vy, velocity_ok := d.add(f.velocity[1], 50)
+        vy, velocity_ok := deterministic.add(f.velocity[1], 50)
 
         if !velocity_ok {
             r.abort(ctx)
@@ -158,14 +158,18 @@ step :: proc(w: ^World, inputs: [2]Input, ctx: ^r.Step(Event)) {
         f.velocity[1] = vy
 
         for axis in 0 ..< 2 {
-            next, ok := d.add(f.position[axis], f.velocity[axis])
+            next, ok := deterministic.add(f.position[axis], f.velocity[axis])
 
             if !ok {
                 r.abort(ctx)
                 return
             }
 
-            f.position[axis] = clamp(next, d.Fixed(20 * 256), axis == 0 ? d.Fixed(620 * 256) : d.Fixed(300 * 256))
+            f.position[axis] = clamp(
+                next,
+                deterministic.Fixed(20 * 256),
+                axis == 0 ? deterministic.Fixed(620 * 256) : deterministic.Fixed(300 * 256),
+            )
         }
 
         if f.position[1] == 300 * 256 {
@@ -180,9 +184,9 @@ step :: proc(w: ^World, inputs: [2]Input, ctx: ^r.Step(Event)) {
 
             w.shots += 1
             f.cooldown = 12
-            speed := d.Fixed((8 * 256 + i32(r.rng_next(&w.rng) % 65)) * i32(f.facing))
+            speed := deterministic.Fixed((8 * 256 + i32(r.rng_next(&w.rng) % 65)) * i32(f.facing))
             position := f.position
-            position[0] += d.Fixed(i32(f.facing) * 12 * 256)
+            position[0] += deterministic.Fixed(i32(f.facing) * 12 * 256)
             _, ok := r.pool_insert(&w.bullets, Bullet{position, speed, u8(i), 40, w.shots})
 
             if !ok {
@@ -200,7 +204,7 @@ step :: proc(w: ^World, inputs: [2]Input, ctx: ^r.Step(Event)) {
     cursor: r.Pool_Cursor
 
     for bullet, id in r.pool_each(&w.bullets, &cursor) {
-        x, ok := d.add(bullet.position[0], bullet.speed)
+        x, ok := deterministic.add(bullet.position[0], bullet.speed)
 
         if !ok {
             r.abort(ctx)

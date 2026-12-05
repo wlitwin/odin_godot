@@ -1,6 +1,6 @@
 package replay_recipes
 
-import replay "godot:replay"
+import r "godot:replay"
 import play "godot:replay/play"
 
 // Gameplay composition uses ordinary owned substructures. This model has no
@@ -40,7 +40,7 @@ component_motor_step :: proc(motor: ^Component_Motor, input: [2]f32) {
     motor.position += motor.velocity / 60
 }
 
-component_actor_step :: proc(actor: ^Component_Actor, input: Component_Input, ctx: ^replay.Step(Component_Event)) {
+component_actor_step :: proc(actor: ^Component_Actor, input: Component_Input, ctx: ^r.Step(Component_Event)) {
     if actor.health.current == 0 {
         return
     }
@@ -52,7 +52,7 @@ component_actor_step :: proc(actor: ^Component_Actor, input: Component_Input, ct
         shot := play.gun_pull(&actor.weapon, actor.definition)
 
         if shot.error == .None && shot.pull == .Fired {
-            replay.emit(
+            r.emit(
                 ctx,
                 source = COMPONENT_ACTOR_SOURCE,
                 key = COMPONENT_SHOT_KEY,

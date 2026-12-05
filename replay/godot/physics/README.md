@@ -23,10 +23,9 @@ The value-only `physics_effect_observation`, `physics_presentation_status`, and
 
 ## Importing the checkpoint reader
 
-Code that used `replaygd.physics_presentation_frame` imports this feature and
-changes that call to `physicsgd.physics_presentation_frame`. The arguments and
-ownership rules are unchanged. Root Session, Party, and Room APIs keep their
-existing import and names.
+Import this package as `physicsgd "godot:replay/godot/physics"` and call
+`physicsgd.physics_presentation_frame`. Session, Party and Room stay in
+`rgd "godot:replay/godot"`.
 
 For standard authored initialization and checked teardown, use the
 [complete-physics Session owner](OWNERSHIP.md).

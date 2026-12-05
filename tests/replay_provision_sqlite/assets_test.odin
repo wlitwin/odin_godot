@@ -2,19 +2,19 @@ package replay_provision_sqlite_test
 
 import "core:fmt"
 import "core:testing"
-import a "godot:replay/assets"
-import auth "godot:replay/authority"
-import ck "godot:replay/provision/checkpoint"
-import db "godot:replay/provision/sqlite"
-import sql "godot:replay/authority/sqlite"
-import p "godot:replay/provision"
+import assets "godot:replay/assets"
+import authority "godot:replay/authority"
+import checkpoint "godot:replay/provision/checkpoint"
+import provision_sqlite "godot:replay/provision/sqlite"
+import authority_sqlite "godot:replay/authority/sqlite"
+import provision "godot:replay/provision"
 import net "godot:replay/net"
-import sc "godot:replay/schema"
-import tf "godot:replay/transfer"
+import schema "godot:replay/schema"
+import transfer "godot:replay/transfer"
 import f "publication_fixture"
 
-asset_policy :: proc() -> ck.Asset_Policy {
-    return {collect = proc(_: rawptr, root: []u8, dst: []a.Ref, codec: ^net.Checkpoint_Codec) -> (int, bool) {
+asset_policy :: proc() -> checkpoint.Asset_Policy {
+    return {collect = proc(_: rawptr, root: []u8, dst: []assets.Ref, codec: ^net.Checkpoint_Codec) -> (int, bool) {
             cp: net.Checkpoint(f.World, u8, u8, 1)
             defer net.checkpoint_destroy(&cp)
 
@@ -24,22 +24,22 @@ asset_policy :: proc() -> ck.Asset_Policy {
 
             copy(dst, cp.frame.state.images[:])
             return 2, true
-        }, validate = proc(_: rawptr, _: a.Ref, bytes: []u8) -> bool {
+        }, validate = proc(_: rawptr, _: assets.Ref, bytes: []u8) -> bool {
             return len(bytes) > 0 && bytes[0] == 'A'
         }}
 }
 
-asset_cache :: proc(cache: ^a.Cache) -> [2]a.Ref {
-    assert(a.cache_init(cache) == .None)
-    first, e1 := a.cache_put(cache, transmute([]u8)string("Asset first"))
+asset_cache :: proc(cache: ^assets.Cache) -> [2]assets.Ref {
+    assert(assets.cache_init(cache) == .None)
+    first, e1 := assets.cache_put(cache, transmute([]u8)string("Asset first"))
     assert(e1 == .None)
-    second, e2 := a.cache_put(cache, transmute([]u8)string("Asset second"))
+    second, e2 := assets.cache_put(cache, transmute([]u8)string("Asset second"))
     assert(e2 == .None)
     return {first, second}
 }
 
-asset_unchecked_package :: proc(root: []u8, point: auth.Point, refs: []a.Ref, cache: ^a.Cache) -> []u8 {
-    body, error := a.bundle_encode(
+asset_unchecked_package :: proc(root: []u8, point: authority.Point, refs: []assets.Ref, cache: ^assets.Cache) -> []u8 {
+    body, error := assets.bundle_encode(
         root,
         refs,
         cache,
@@ -47,9 +47,9 @@ asset_unchecked_package :: proc(root: []u8, point: auth.Point, refs: []a.Ref, ca
     )
     assert(error == .None)
     defer delete(body)
-    bytes := make([]u8, sc.HEADER_BYTES + len(body))
+    bytes := make([]u8, schema.HEADER_BYTES + len(body))
     assert(
-        sc.pack_bytes(ck.PACKAGE_SCHEMA, {kind = ck.PACKAGE_KIND, epoch = point.scope.epoch, tick = point.archive.tick, content = point.scope.content}, body, bytes).error ==
+        schema.pack_bytes(checkpoint.PACKAGE_SCHEMA, {kind = checkpoint.PACKAGE_KIND, epoch = point.scope.epoch, tick = point.archive.tick, content = point.scope.content}, body, bytes).error ==
         .None,
     )
     return bytes
@@ -59,15 +59,15 @@ asset_unchecked_package :: proc(root: []u8, point: auth.Point, refs: []a.Ref, ca
 asset_complete_publication_reopens_into_an_empty_cache_without_granting_authority :: proc(t: ^testing.T) {
     path := fmt.aprintf("%s/assets-reopen.sqlite3", DIRECTORY)
     defer delete(path)
-    cache: a.Cache
+    cache: assets.Cache
     refs := asset_cache(&cache)
-    defer a.cache_destroy(&cache)
+    defer assets.cache_destroy(&cache)
     x: f.Fixture
     f.open(&x, path, refs)
     defer f.close(&x)
     point, root := f.checkpoint(&x, 1)
     defer delete(root)
-    _, missing := db.checkpoint_publish(
+    _, missing := provision_sqlite.checkpoint_publish(
         &x.store,
         x.room.bundle.record,
         0,
@@ -76,12 +76,12 @@ asset_complete_publication_reopens_into_an_empty_cache_without_granting_authorit
         f.model(),
         assets = asset_policy(),
     )
-    testing.expect_value(t, missing, db.Error.Schema)
-    payload, encoded := ck.package_encode(root, point, &cache, asset_policy())
+    testing.expect_value(t, missing, provision_sqlite.Error.Schema)
+    payload, encoded := checkpoint.package_encode(root, point, &cache, asset_policy())
     assert(encoded == .None)
     defer delete(payload)
     before := x.room.bundle.record
-    publication, error := db.checkpoint_publish(
+    publication, error := provision_sqlite.checkpoint_publish(
         &x.store,
         before,
         0,
@@ -91,8 +91,8 @@ asset_complete_publication_reopens_into_an_empty_cache_without_granting_authorit
         payload = payload,
         assets = asset_policy(),
     )
-    testing.expect_value(t, error, db.Error.None)
-    retry, replayed := db.checkpoint_publish(
+    testing.expect_value(t, error, provision_sqlite.Error.None)
+    retry, replayed := provision_sqlite.checkpoint_publish(
         &x.store,
         before,
         0,
@@ -103,24 +103,24 @@ asset_complete_publication_reopens_into_an_empty_cache_without_granting_authorit
         assets = asset_policy(),
     )
     testing.expect(t, replayed == .None && retry == publication)
-    a.cache_destroy(&cache)
-    p.close(&x.room)
-    db.close(&x.store)
-    assert(db.open(&x.store, path) == .None)
-    saved, found, loaded := db.checkpoint_load(&x.store, 44, 55, f.model(), assets = asset_policy())
-    defer db.stored_checkpoint_destroy(&saved)
+    assets.cache_destroy(&cache)
+    provision.close(&x.room)
+    provision_sqlite.close(&x.store)
+    assert(provision_sqlite.open(&x.store, path) == .None)
+    saved, found, loaded := provision_sqlite.checkpoint_load(&x.store, 44, 55, f.model(), assets = asset_policy())
+    defer provision_sqlite.stored_checkpoint_destroy(&saved)
     testing.expect(
         t,
         found && loaded == .None && saved.publication == publication && len(saved.payload) > len(saved.bytes),
     )
-    assert(a.cache_init(&cache) == .None)
+    assert(assets.cache_init(&cache) == .None)
     testing.expect_value(
         t,
-        ck.package_install(saved.payload, saved.bytes, point, &cache, asset_policy()),
-        ck.Error.None,
+        checkpoint.package_install(saved.payload, saved.bytes, point, &cache, asset_policy()),
+        checkpoint.Error.None,
     )
-    testing.expect(t, a.cache_has(&cache, refs[0]) && a.cache_has(&cache, refs[1]) && cache.count == 2)
-    stored, exists, read := db.load(&x.store, 44, 55)
+    testing.expect(t, assets.cache_has(&cache, refs[0]) && assets.cache_has(&cache, refs[1]) && cache.count == 2)
+    stored, exists, read := provision_sqlite.load(&x.store, 44, 55)
     testing.expect(t, exists && read == .None && stored.record == before)
 }
 
@@ -128,17 +128,17 @@ asset_complete_publication_reopens_into_an_empty_cache_without_granting_authorit
 missing_extra_invalid_assets_and_readonly_storage_do_not_replace_previous_publication :: proc(t: ^testing.T) {
     path := fmt.aprintf("%s/assets-reject.sqlite3", DIRECTORY)
     defer delete(path)
-    cache: a.Cache
+    cache: assets.Cache
     refs := asset_cache(&cache)
-    defer a.cache_destroy(&cache)
+    defer assets.cache_destroy(&cache)
     x: f.Fixture
     f.open(&x, path, refs)
     defer f.close(&x)
     point, root := f.checkpoint(&x, 1)
     defer delete(root)
-    payload, _ := ck.package_encode(root, point, &cache, asset_policy())
+    payload, _ := checkpoint.package_encode(root, point, &cache, asset_policy())
     defer delete(payload)
-    _, error := db.checkpoint_publish(
+    _, error := provision_sqlite.checkpoint_publish(
         &x.store,
         x.room.bundle.record,
         0,
@@ -153,7 +153,7 @@ missing_extra_invalid_assets_and_readonly_storage_do_not_replace_previous_public
     defer delete(next_root)
     missing := asset_unchecked_package(next_root, next, refs[:1], &cache)
     defer delete(missing)
-    _, e1 := db.checkpoint_publish(
+    _, e1 := provision_sqlite.checkpoint_publish(
         &x.store,
         x.room.bundle.record,
         1,
@@ -163,12 +163,12 @@ missing_extra_invalid_assets_and_readonly_storage_do_not_replace_previous_public
         payload = missing,
         assets = asset_policy(),
     )
-    testing.expect_value(t, e1, db.Error.Schema)
-    extra_ref, _ := a.cache_put(&cache, transmute([]u8)string("Asset extra"))
-    extra_refs := [3]a.Ref{refs[0], refs[1], extra_ref}
+    testing.expect_value(t, e1, provision_sqlite.Error.Schema)
+    extra_ref, _ := assets.cache_put(&cache, transmute([]u8)string("Asset extra"))
+    extra_refs := [3]assets.Ref{refs[0], refs[1], extra_ref}
     extra := asset_unchecked_package(next_root, next, extra_refs[:], &cache)
     defer delete(extra)
-    _, e2 := db.checkpoint_publish(
+    _, e2 := provision_sqlite.checkpoint_publish(
         &x.store,
         x.room.bundle.record,
         1,
@@ -178,11 +178,11 @@ missing_extra_invalid_assets_and_readonly_storage_do_not_replace_previous_public
         payload = extra,
         assets = asset_policy(),
     )
-    testing.expect_value(t, e2, db.Error.Schema)
-    next_payload, _ := ck.package_encode(next_root, next, &cache, asset_policy())
+    testing.expect_value(t, e2, provision_sqlite.Error.Schema)
+    next_payload, _ := checkpoint.package_encode(next_root, next, &cache, asset_policy())
     defer delete(next_payload)
-    assert(sql.sqlite3_exec(x.store.connection.db, "PRAGMA query_only=ON;", nil, nil, nil) == 0)
-    _, e3 := db.checkpoint_publish(
+    assert(authority_sqlite.sqlite3_exec(x.store.connection.db, "PRAGMA query_only=ON;", nil, nil, nil) == 0)
+    _, e3 := provision_sqlite.checkpoint_publish(
         &x.store,
         x.room.bundle.record,
         1,
@@ -192,16 +192,19 @@ missing_extra_invalid_assets_and_readonly_storage_do_not_replace_previous_public
         payload = next_payload,
         assets = asset_policy(),
     )
-    testing.expect_value(t, e3, db.Error.Write)
-    saved, found, loaded := db.checkpoint_load(&x.store, 44, 55, f.model(), assets = asset_policy())
-    defer db.stored_checkpoint_destroy(&saved)
+    testing.expect_value(t, e3, provision_sqlite.Error.Write)
+    saved, found, loaded := provision_sqlite.checkpoint_load(&x.store, 44, 55, f.model(), assets = asset_policy())
+    defer provision_sqlite.stored_checkpoint_destroy(&saved)
     testing.expect(
         t,
-        found && loaded == .None && saved.publication.point == point && tf.hash(saved.payload) == tf.hash(payload),
+        found &&
+        loaded == .None &&
+        saved.publication.point == point &&
+        transfer.hash(saved.payload) == transfer.hash(payload),
     )
-    assert(sql.sqlite3_exec(x.store.connection.db, "PRAGMA query_only=OFF;", nil, nil, nil) == 0)
+    assert(authority_sqlite.sqlite3_exec(x.store.connection.db, "PRAGMA query_only=OFF;", nil, nil, nil) == 0)
     assert(
-        sql.sqlite3_exec(
+        authority_sqlite.sqlite3_exec(
             x.store.connection.db,
             "UPDATE replay_room_checkpoint_package SET bytes=zeroblob(0);",
             nil,
@@ -210,19 +213,19 @@ missing_extra_invalid_assets_and_readonly_storage_do_not_replace_previous_public
         ) ==
         0,
     )
-    bad, exists, corrupt := db.checkpoint_load(&x.store, 44, 55, f.model(), assets = asset_policy())
-    defer db.stored_checkpoint_destroy(&bad)
+    bad, exists, corrupt := provision_sqlite.checkpoint_load(&x.store, 44, 55, f.model(), assets = asset_policy())
+    defer provision_sqlite.stored_checkpoint_destroy(&bad)
     testing.expect(t, !exists && corrupt == .Read && !bad.ready && len(bad.bytes) == 0 && len(bad.payload) == 0)
-    testing.expect_value(t, tf.hash(saved.payload), tf.hash(payload))
+    testing.expect_value(t, transfer.hash(saved.payload), transfer.hash(payload))
 }
 
 @(test)
 signed_asset_bundle_roundtrip_restores_from_durable_bytes_after_old_cache_is_destroyed :: proc(t: ^testing.T) {
     path := fmt.aprintf("%s/assets-protocol.sqlite3", DIRECTORY)
     defer delete(path)
-    cache: a.Cache
+    cache: assets.Cache
     refs := asset_cache(&cache)
-    defer a.cache_destroy(&cache)
+    defer assets.cache_destroy(&cache)
     x := new(Protocol_Fixture)
     defer free(x)
     protocol_open(x, path, refs)
@@ -230,28 +233,28 @@ signed_asset_bundle_roundtrip_restores_from_durable_bytes_after_old_cache_is_des
     x.backend.assets = asset_policy()
     point, root := f.checkpoint(&x.base, 1)
     defer delete(root)
-    payload, encoded := ck.package_encode(root, point, &cache, asset_policy())
+    payload, encoded := checkpoint.package_encode(root, point, &cache, asset_policy())
     assert(encoded == .None)
     defer delete(payload)
     q := protocol_request(x, .Upload, 1, 0, point)
-    q.payload = ck.payload_for(point, payload)
-    assert(ck.client_begin(&x.client, q, payload) == .None)
+    q.payload = checkpoint.payload_for(point, payload)
+    assert(checkpoint.client_begin(&x.client, q, payload) == .None)
     protocol_finish(x)
     testing.expect(t, x.client.phase == .Complete && x.client.reply.publication.point == point)
-    a.cache_destroy(&cache)
+    assets.cache_destroy(&cache)
     x.now = 2500
     restore_fresh_owner(x)
-    prepared: auth.Prepared
-    defer auth.prepared_destroy(&prepared)
+    prepared: authority.Prepared
+    defer authority.prepared_destroy(&prepared)
     publication := restore_download(x, &prepared)
-    assert(a.cache_init(&cache) == .None)
+    assert(assets.cache_init(&cache) == .None)
     testing.expect_value(
         t,
-        ck.package_install(x.client.saved.payload, prepared.bytes, point, &cache, asset_policy()),
-        ck.Error.None,
+        checkpoint.package_install(x.client.saved.payload, prepared.bytes, point, &cache, asset_policy()),
+        checkpoint.Error.None,
     )
-    testing.expect(t, cache.count == 2 && a.cache_has(&cache, refs[0]) && a.cache_has(&cache, refs[1]))
-    assert(ck.client_restore(&x.client, &x.lease, publication, &prepared) == .None)
+    testing.expect(t, cache.count == 2 && assets.cache_has(&cache, refs[0]) && assets.cache_has(&cache, refs[1]))
+    assert(checkpoint.client_restore(&x.client, &x.lease, publication, &prepared) == .None)
     protocol_finish(x)
     testing.expect(t, x.client.phase == .Complete && x.lease.view.epoch == 2)
 }
@@ -260,29 +263,37 @@ signed_asset_bundle_roundtrip_restores_from_durable_bytes_after_old_cache_is_des
 bundle_cache_install_and_transfer_size_limits_fail_without_partial_results :: proc(t: ^testing.T) {
     path := fmt.aprintf("%s/assets-capacity.sqlite3", DIRECTORY)
     defer delete(path)
-    cache: a.Cache
+    cache: assets.Cache
     refs := asset_cache(&cache)
-    defer a.cache_destroy(&cache)
+    defer assets.cache_destroy(&cache)
     x: f.Fixture
     f.open(&x, path, refs)
     defer f.close(&x)
     point, root := f.checkpoint(&x, 1)
     defer delete(root)
-    payload, _ := ck.package_encode(root, point, &cache, asset_policy())
+    payload, _ := checkpoint.package_encode(root, point, &cache, asset_policy())
     defer delete(payload)
-    small: a.Cache
-    assert(a.cache_init(&small, {1, 128 * 1024, 128 * 1024}) == .None)
-    defer a.cache_destroy(&small)
-    testing.expect_value(t, ck.package_install(payload, root, point, &small, asset_policy()), ck.Error.Capacity)
+    small: assets.Cache
+    assert(assets.cache_init(&small, {1, 128 * 1024, 128 * 1024}) == .None)
+    defer assets.cache_destroy(&small)
+    testing.expect_value(
+        t,
+        checkpoint.package_install(payload, root, point, &small, asset_policy()),
+        checkpoint.Error.Capacity,
+    )
     testing.expect(t, small.count == 0 && small.bytes == 0)
     bad_policy := asset_policy()
-    bad_policy.validate = proc(_: rawptr, _: a.Ref, _: []u8) -> bool {
+    bad_policy.validate = proc(_: rawptr, _: assets.Ref, _: []u8) -> bool {
         return false
     }
-    testing.expect_value(t, ck.package_install(payload, root, point, &small, bad_policy), ck.Error.Schema)
+    testing.expect_value(
+        t,
+        checkpoint.package_install(payload, root, point, &small, bad_policy),
+        checkpoint.Error.Schema,
+    )
     testing.expect(t, small.count == 0)
     // The generic bundle's caller-selected limit is checked before allocation.
-    too_large, limited := a.bundle_encode(
+    too_large, limited := assets.bundle_encode(
         root,
         refs[:],
         &cache,
@@ -296,17 +307,17 @@ bundle_cache_install_and_transfer_size_limits_fail_without_partial_results :: pr
 restore_commit_fails_if_asset_package_disappears_after_validation :: proc(t: ^testing.T) {
     path := fmt.aprintf("%s/assets-restore-guard.sqlite3", DIRECTORY)
     defer delete(path)
-    cache: a.Cache
+    cache: assets.Cache
     refs := asset_cache(&cache)
-    defer a.cache_destroy(&cache)
+    defer assets.cache_destroy(&cache)
     x: f.Fixture
     f.open(&x, path, refs)
     defer f.close(&x)
     point, root := f.checkpoint(&x, 1)
     defer delete(root)
-    payload, _ := ck.package_encode(root, point, &cache, asset_policy())
+    payload, _ := checkpoint.package_encode(root, point, &cache, asset_policy())
     defer delete(payload)
-    publication, error := db.checkpoint_publish(
+    publication, error := provision_sqlite.checkpoint_publish(
         &x.store,
         x.room.bundle.record,
         0,
@@ -317,12 +328,12 @@ restore_commit_fails_if_asset_package_disappears_after_validation :: proc(t: ^te
         assets = asset_policy(),
     )
     assert(error == .None)
-    descriptor := ck.payload_for(point, payload)
+    descriptor := checkpoint.payload_for(point, payload)
     candidate := x.room.service.coordinator
-    candidate.commit = proc(_: rawptr, _: u64, _: auth.Record) -> bool {
+    candidate.commit = proc(_: rawptr, _: u64, _: authority.Record) -> bool {
         return true
     }
-    assert(auth.coordinator_recover_published(&candidate, {1, 1}, 1, 2, point, 2500) == .None)
+    assert(authority.coordinator_recover_published(&candidate, {1, 1}, 1, 2, point, 2500) == .None)
     next := x.room.bundle
     next.record = candidate.record
     x.store.recovery_publication, x.store.recovery_payload = &publication, &descriptor
@@ -331,11 +342,23 @@ restore_commit_fails_if_asset_package_disappears_after_validation :: proc(t: ^te
         x.store.recovery_publication, x.store.recovery_payload = nil, nil
     }
 
-    assert(sql.sqlite3_exec(x.store.connection.db, "DELETE FROM replay_room_checkpoint_package;", nil, nil, nil) == 0)
-    testing.expect(t, !db.commit(&x.store, x.room.bundle.record.revision, next) && x.store.error == .Conflict)
-    stored, found, loaded := db.load(&x.store, 44, 55)
+    assert(
+        authority_sqlite.sqlite3_exec(
+            x.store.connection.db,
+            "DELETE FROM replay_room_checkpoint_package;",
+            nil,
+            nil,
+            nil,
+        ) ==
+        0,
+    )
+    testing.expect(
+        t,
+        !provision_sqlite.commit(&x.store, x.room.bundle.record.revision, next) && x.store.error == .Conflict,
+    )
+    stored, found, loaded := provision_sqlite.load(&x.store, 44, 55)
     testing.expect(t, found && loaded == .None && stored.record == x.room.bundle.record)
-    bad, exists, invalid := db.checkpoint_load(&x.store, 44, 55, f.model(), assets = asset_policy())
-    defer db.stored_checkpoint_destroy(&bad)
+    bad, exists, invalid := provision_sqlite.checkpoint_load(&x.store, 44, 55, f.model(), assets = asset_policy())
+    defer provision_sqlite.stored_checkpoint_destroy(&bad)
     testing.expect(t, !exists && invalid == .Schema && !bad.ready)
 }

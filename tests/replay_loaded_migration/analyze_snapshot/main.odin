@@ -4,7 +4,7 @@ import "core:fmt"
 import "core:mem"
 import "core:os"
 import "core:strconv"
-import sc "godot:replay/schema"
+import schema "godot:replay/schema"
 import net "godot:replay/net"
 import delta "godot:replay/delta"
 import game "sample:game"
@@ -30,26 +30,26 @@ main :: proc() {
     client := new(net.Client(game.World, game.Control, game.Action, game.Event, game.SEATS))
     defer free(client)
     left, right := client.pending, client.pending
-    schema: sc.Schema
-    options := sc.DEFAULT_OPTIONS
+    codec: schema.Schema
+    options := schema.DEFAULT_OPTIONS
     options.projection = .Public
-    assert(sc.init(&schema, type_of(left), options).error == .None)
-    defer sc.destroy(&schema)
+    assert(schema.init(&codec, type_of(left), options).error == .None)
+    defer schema.destroy(&codec)
     fingerprint, parsed := strconv.parse_u64(meta.schema)
-    assert(parsed && fingerprint == schema.fingerprint)
-    assert(len(a) == meta.bytes && len(a) == len(b) && len(a) == schema.wire_size)
+    assert(parsed && fingerprint == codec.fingerprint)
+    assert(len(a) == meta.bytes && len(a) == len(b) && len(a) == codec.wire_size)
     baseline_hash, hash_ok := strconv.parse_u64(meta.baseline_hash)
-    assert(hash_ok && sc.digest(a) == baseline_hash)
-    assert(sc.decode(&schema, &left, a).error == .None && sc.decode(&schema, &right, b).error == .None)
+    assert(hash_ok && schema.digest(a) == baseline_hash)
+    assert(schema.decode(&codec, &left, a).error == .None && schema.decode(&codec, &right, b).error == .None)
     baseline_id, id_ok := strconv.parse_u64(meta.baseline_id)
     target_id, target_ok := strconv.parse_u64(meta.target_id)
     assert(id_ok && target_ok && left.snapshot_id == baseline_id && right.snapshot_id == target_id)
     model := game.model()
     assert(model.state_valid(left.frame.state) && model.state_valid(right.frame.state))
     assert(left.generation == right.generation && left.serial == right.serial && right.frame.tick >= left.frame.tick)
-    diffs := make([]sc.Difference, len(schema.fields))
+    diffs := make([]schema.Difference, len(codec.fields))
     defer delete(diffs)
-    report := sc.diff_encoded(&schema, a, b, diffs)
+    report := schema.diff_encoded(&codec, a, b, diffs)
     assert(report.report.error == .None && report.count == report.total)
     changed := 0
 
@@ -77,9 +77,9 @@ main :: proc() {
     }
 
     assert(mem.compare(b, restored) == 0)
-    grouped, ok := delta.shuffle_lz4_encode(&schema, a, b, out, work, scratch)
+    grouped, ok := delta.shuffle_lz4_encode(&codec, a, b, out, work, scratch)
     assert(ok)
-    assert(delta.shuffle_lz4_apply(&schema, a, out[:grouped], restored, scratch) && mem.compare(b, restored) == 0)
+    assert(delta.shuffle_lz4_apply(&codec, a, out[:grouped], restored, scratch) && mem.compare(b, restored) == 0)
     fmt.printf(
         "SNAPSHOT_PAIR_VALID base=%d target=%d bytes=%d changed=%d fields=%d plain=%d grouped=%d kind=%v\n",
         left.frame.tick,
@@ -94,7 +94,7 @@ main :: proc() {
     fmt.println("path,kind,width,changed_bytes")
 
     for d in diffs[:report.count] {
-        field := schema.fields[d.field]
+        field := codec.fields[d.field]
         count := 0
 
         for i in field.wire_offset ..< field.wire_offset + field.width {
@@ -111,6 +111,6 @@ main :: proc() {
     }
 
     assert(os.write_entire_file(fmt.tprintf("%s.xor", os.args[2]), scratch[:len(a)]) == nil)
-    assert(sc.shuffle(&schema, scratch[:len(a)], scratch[len(a):]))
+    assert(schema.shuffle(&codec, scratch[:len(a)], scratch[len(a):]))
     assert(os.write_entire_file(fmt.tprintf("%s.grouped-xor", os.args[2]), scratch[len(a):]) == nil)
 }

@@ -10,10 +10,10 @@ import b "godot:box3d"
 import bd "godot:box3d/diagnostics"
 import r "godot:replay"
 import net "godot:replay/net"
-import ph "godot:replay/physics"
-import rec "godot:replay/recovery"
-import sc "godot:replay/schema"
-import tr "godot:replay/transport"
+import physics "godot:replay/physics"
+import recovery "godot:replay/recovery"
+import schema "godot:replay/schema"
+import transport "godot:replay/transport"
 import a "godot:tests/box3d_soak/replay/action_scope_case_a"
 import fr "godot:tests/box3d_soak/replay/facts_recovery"
 import f "godot:tests/replay_physics_net/fixture"
@@ -24,7 +24,7 @@ Packet_Metadata :: struct {
     gate, index:              int,
     kind:                     u16,
     tick:                     u64,
-    channel:                  tr.Channel,
+    channel:                  transport.Channel,
     held, released, snapshot: bool,
     hash:                     bd.Digest,
 }
@@ -130,8 +130,8 @@ exercise :: proc(t: ^testing.T, c: ^a.Case, o: ^Observation) -> bool {
     // window below contains exactly one direct public client_pump invocation.
     first_packet := c.gates[1].count // Capture the actual Link receive, before the direct client pump.
 
-    if !a.check(t, tr.memory_advance(&p.memory, o.target * 17), "public Memory time") ||
-       !a.check(t, rec.link_pump(&c.links[1], o.target * 17), "public client Link") {
+    if !a.check(t, transport.memory_advance(&p.memory, o.target * 17), "public Memory time") ||
+       !a.check(t, recovery.link_pump(&c.links[1], o.target * 17), "public client Link") {
         return false
     }
 
@@ -167,7 +167,7 @@ exercise :: proc(t: ^testing.T, c: ^a.Case, o: ^Observation) -> bool {
     }
 
     for saved in c.gates[1].saved[first_packet:c.gates[1].count] {
-        _, fingerprint, inspected := sc.inspect(saved.data.bytes)
+        _, fingerprint, inspected := schema.inspect(saved.data.bytes)
 
         if inspected.error == .None && fingerprint == p.client.physics.schemas.fact.fingerprint {
             o.fact_packets_received += 1
@@ -282,7 +282,7 @@ cleanup :: proc(t: ^testing.T, c: ^a.Case, o: ^Observation) {
 
     for &link in c.links {
         if link.ready {
-            drops = rec.link_destroy(&link) == .None && drops
+            drops = recovery.link_destroy(&link) == .None && drops
         }
     }
 
@@ -293,7 +293,7 @@ cleanup :: proc(t: ^testing.T, c: ^a.Case, o: ^Observation) {
     }
 
     if c.pair.codec.ready {
-        drops = ph.network_codec_destroy(&c.pair.codec) == .None && drops
+        drops = physics.network_codec_destroy(&c.pair.codec) == .None && drops
     }
 
     if c.pair.catalog._handle != nil {
@@ -301,14 +301,14 @@ cleanup :: proc(t: ^testing.T, c: ^a.Case, o: ^Observation) {
     }
 
     if len(c.pair.memory.packets) > 0 {
-        tr.memory_destroy(&c.pair.memory)
+        transport.memory_destroy(&c.pair.memory)
     }
 
     engine, es := b.engine_allocation_stats()
     wrapper, ws := b.snapshot_allocation_stats()
     o.native_live = engine.live_bytes
     o.wrapper_live = wrapper.live_bytes
-    o.provider_live = ph.allocation_stats().live_bytes
+    o.provider_live = physics.allocation_stats().live_bytes
     o.raw_archive_ok = archived
     o.raw_bytes_intact = intact
     o.all_drops_ok = drops && es == .Ok && ws == .Ok

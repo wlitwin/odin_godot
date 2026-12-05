@@ -3,7 +3,7 @@ package main
 import "core:fmt"
 import r "godot:replay"
 import net "godot:replay/net"
-import tr "godot:replay/transport"
+import transport "godot:replay/transport"
 import view "godot:replay/view"
 import game "../../examples/replay_scrapyard/shared/game"
 
@@ -11,27 +11,27 @@ Server :: net.Server(game.World, game.Control, game.Action, game.Event, game.SEA
 Client :: net.Client(game.World, game.Control, game.Action, game.Event, game.SEATS)
 server: Server
 client: Client
-wire: tr.Memory
-endpoints: [2]tr.Memory_Endpoint
+wire: transport.Memory
+endpoints: [2]transport.Memory_Endpoint
 
 run :: proc(seed: u64) -> bool {
     assert(
-        tr.memory_init(
+        transport.memory_init(
             &wire,
             seed = seed,
             cfg = {2, 512, 65536, 32768},
             faults = {latency_ticks = 7, jitter_ticks = u32(seed % 4), retry_ticks = 3},
         ),
     )
-    defer tr.memory_destroy(&wire)
+    defer transport.memory_destroy(&wire)
 
     for &endpoint, i in endpoints {
-        assert(tr.memory_open(&wire, &endpoint, tr.Peer_Id(i + 1)))
+        assert(transport.memory_open(&wire, &endpoint, transport.Peer_Id(i + 1)))
     }
 
     defer for &endpoint in endpoints {
-        transport := tr.memory_transport(&endpoint)
-        tr.close(&transport)
+        connection := transport.memory_transport(&endpoint)
+        transport.close(&connection)
     }
 
     cfg := net.DEFAULT_CONFIG
@@ -53,7 +53,7 @@ run :: proc(seed: u64) -> bool {
             &server,
             r.Frame(game.World){state = w},
             model,
-            tr.memory_transport(&endpoints[0]),
+            transport.memory_transport(&endpoints[0]),
             cfg,
             host_seat = 0,
         ) ==
@@ -61,7 +61,10 @@ run :: proc(seed: u64) -> bool {
     )
     defer net.server_destroy(&server)
     net.server_set_local_token(&server, net.Token{0 = 1})
-    assert(net.client_init(&client, model, tr.memory_transport(&endpoints[1]), net.Token{0 = 2}, cfg = cfg) == .None)
+    assert(
+        net.client_init(&client, model, transport.memory_transport(&endpoints[1]), net.Token{0 = 2}, cfg = cfg) ==
+        .None,
+    )
     defer net.client_destroy(&client)
     net.client_remote_observed(&client)
     clock: r.Clock
@@ -75,7 +78,7 @@ run :: proc(seed: u64) -> bool {
     defer delete(observed)
 
     for frame in u64(0) ..< 900 {
-        assert(tr.memory_advance(&wire, frame))
+        assert(transport.memory_advance(&wire, frame))
         now := frame * 1000 / 60
         err := net.server_pump(&server, now)
         assert(err == .None)

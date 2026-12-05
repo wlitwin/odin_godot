@@ -9,12 +9,12 @@ import meter "godot:box3d/godot/meter"
 import bh "godot:box3d/godot/host"
 import b "godot:box3d"
 import bd "godot:box3d/diagnostics"
-import ph "godot:replay/physics"
+import physics "godot:replay/physics"
 import r "godot:replay"
 import net "godot:replay/net"
-import tr "godot:replay/transport"
-import rec "godot:replay/recovery"
-import tf "godot:replay/transfer"
+import transport "godot:replay/transport"
+import recovery "godot:replay/recovery"
+import transfer "godot:replay/transfer"
 
 Server :: net.Server(u64, i64, i64, i64, 1)
 Client :: net.Client(u64, i64, i64, i64, 1)
@@ -22,40 +22,40 @@ Model :: net.Model(u64, i64, i64, i64, 1)
 // Context-free test transport entry points still exercise the existing wire
 // runner. The actual underlying transport storage is explicitly Meter-owned.
 @(private)
-test_transport: ^tr.Memory
+test_transport: ^transport.Memory
 @(private)
-test_endpoints: [2]tr.Memory_Endpoint
+test_endpoints: [2]transport.Memory_Endpoint
 
-server_send :: proc(_: rawptr, to: tr.Peer_Id, ch: tr.Channel, bytes: []u8) -> tr.Send_Result {
-    wire := tr.memory_transport(&test_endpoints[0])
-    return tr.send(&wire, to, ch, bytes)
+server_send :: proc(_: rawptr, to: transport.Peer_Id, ch: transport.Channel, bytes: []u8) -> transport.Send_Result {
+    wire := transport.memory_transport(&test_endpoints[0])
+    return transport.send(&wire, to, ch, bytes)
 }
 
-client_send :: proc(_: rawptr, to: tr.Peer_Id, ch: tr.Channel, bytes: []u8) -> tr.Send_Result {
-    wire := tr.memory_transport(&test_endpoints[1])
-    return tr.send(&wire, to, ch, bytes)
+client_send :: proc(_: rawptr, to: transport.Peer_Id, ch: transport.Channel, bytes: []u8) -> transport.Send_Result {
+    wire := transport.memory_transport(&test_endpoints[1])
+    return transport.send(&wire, to, ch, bytes)
 }
 
-server_receive :: proc(_: rawptr, bytes: []u8) -> tr.Received {
-    wire := tr.memory_transport(&test_endpoints[0])
-    return tr.receive(&wire, bytes)
+server_receive :: proc(_: rawptr, bytes: []u8) -> transport.Received {
+    wire := transport.memory_transport(&test_endpoints[0])
+    return transport.receive(&wire, bytes)
 }
 
-client_receive :: proc(_: rawptr, bytes: []u8) -> tr.Received {
-    wire := tr.memory_transport(&test_endpoints[1])
-    return tr.receive(&wire, bytes)
+client_receive :: proc(_: rawptr, bytes: []u8) -> transport.Received {
+    wire := transport.memory_transport(&test_endpoints[1])
+    return transport.receive(&wire, bytes)
 }
 
-connected :: proc(_: rawptr) -> tr.Status {
+connected :: proc(_: rawptr) -> transport.Status {
     return .Connected
 }
 
-network_model :: proc(codec: ^ph.Network_Codec(u64, i64, i64, i64, 1)) -> Model {
+network_model :: proc(codec: ^physics.Network_Codec(u64, i64, i64, i64, 1)) -> Model {
     return {
         complete_state = true,
         complete_codec = codec.value,
         step = proc(game: ^u64, controls: [1]i64, joins, leaves: r.Seats, ctx: ^r.Step(i64)) {
-            if ph.step(ctx.execution) != .None {
+            if physics.step(ctx.execution) != .None {
                 r.abort(ctx)
                 return
             }
@@ -81,11 +81,11 @@ runner_owner :: proc(
     bytes: u64,
     model: rawptr,
     model_bytes: u64,
-    allocator_owner: ph.Owner_Context,
+    allocator_owner: physics.Owner_Context,
 ) -> net.Runner_Ownership {
     lease, status := meter.block_lease(m, base, bytes, model, model_bytes)
     testing.expect_value(t, status, bg.OK)
-    binding, error := ph.owner_context_create(lease, user_data = model, require_live_instance = false)
+    binding, error := physics.owner_context_create(lease, user_data = model, require_live_instance = false)
     testing.expect_value(t, error, r.Error.None)
     return {allocator = {allocator_owner.owner, meter.allocator(m).data}, model = {binding.owner, model}}
 }
@@ -117,7 +117,7 @@ strict_sdk_existing_complete_runners_retain_exact_model_blocks_through_join_and_
     m, ms := meter.create(service, bg.CATEGORY_REPLAY_PROVIDER)
     testing.expect_value(t, ms, bg.OK)
     alloc := meter.allocator(m)
-    owner, oe := ph.owner_context_create(
+    owner, oe := physics.owner_context_create(
         meter.data_lease(m),
         allocator_data = alloc.data,
         require_live_instance = false,
@@ -126,7 +126,7 @@ strict_sdk_existing_complete_runners_retain_exact_model_blocks_through_join_and_
     managed := new(Managed_Codec, alloc)
     managed.references = 1
     managed.allocator = alloc
-    context_owner, co := ph.owner_context_create(
+    context_owner, co := physics.owner_context_create(
         bg.Data_Lease{&managed.codec, retain_data, drop_data},
         user_data = &managed.codec,
         require_live_instance = false,
@@ -139,12 +139,12 @@ strict_sdk_existing_complete_runners_retain_exact_model_blocks_through_join_and_
         []b.Recovery_Asset{b.recovery_asset_box(1, {.25, .25, .25}), b.recovery_asset_sphere(2, {}, .25)},
     )
     testing.expect_value(t, cs, b.Status.Ok)
-    provider := ph.config_default(9, b.build_fingerprint())
+    provider := physics.config_default(9, b.build_fingerprint())
     provider.initial_dynamic_bodies = 1
     codec := &managed.codec
     testing.expect_value(
         t,
-        ph.network_codec_init(
+        physics.network_codec_init(
             codec,
             &catalog,
             provider,
@@ -155,7 +155,7 @@ strict_sdk_existing_complete_runners_retain_exact_model_blocks_through_join_and_
         ),
         net.Error.None,
     )
-    testing.expect_value(t, ph.owner_context_destroy(&context_owner), r.Error.None)
+    testing.expect_value(t, physics.owner_context_destroy(&context_owner), r.Error.None)
     testing.expect_value(t, drop_data(codec), bg.OK)
     b.recovery_catalog_destroy(&catalog)
     world, ws := b.world_create(b.world_def_default())
@@ -167,7 +167,7 @@ strict_sdk_existing_complete_runners_retain_exact_model_blocks_through_join_and_
     testing.expect_value(t, bs, b.Status.Ok)
     _, ss := b.shape_box(body, b.shape_def_default(), {.25, .25, .25})
     testing.expect_value(t, ss, b.Status.Ok)
-    initial, ie := ph.checkpoint_make(
+    initial, ie := physics.checkpoint_make(
         r.Frame(u64){},
         net.Net_Event(i64),
         world,
@@ -223,11 +223,14 @@ strict_sdk_existing_complete_runners_retain_exact_model_blocks_through_join_and_
         net.Error.Invalid_Model,
     )
     testing.expect_value(t, bh.registry_stats().owners, before)
-    test_transport = new(tr.Memory, alloc)
-    testing.expect(t, tr.memory_init(test_transport, cfg = {2, 64, tr.MAX_PACKET_BYTES, 2048}, allocator = alloc))
+    test_transport = new(transport.Memory, alloc)
+    testing.expect(
+        t,
+        transport.memory_init(test_transport, cfg = {2, 64, transport.MAX_PACKET_BYTES, 2048}, allocator = alloc),
+    )
 
     for &endpoint, index in test_endpoints {
-        testing.expect(t, tr.memory_open(test_transport, &endpoint, tr.Peer_Id(index + 1)))
+        testing.expect(t, transport.memory_open(test_transport, &endpoint, transport.Peer_Id(index + 1)))
     }
 
     testing.expect_value(
@@ -267,13 +270,13 @@ strict_sdk_existing_complete_runners_retain_exact_model_blocks_through_join_and_
 
     for tick in 0 ..< 10 {
         now := u64(tick * 17)
-        tr.memory_advance(test_transport, u64(tick))
+        transport.memory_advance(test_transport, u64(tick))
         testing.expect_value(t, net.client_pump(client, now), net.Error.None)
-        tr.memory_advance(test_transport, u64(tick))
+        transport.memory_advance(test_transport, u64(tick))
         testing.expect_value(t, net.server_pump(server, now), net.Error.None)
         testing.expect_value(t, net.server_step(server), net.Error.None)
         testing.expect_value(t, net.server_pump(server, now), net.Error.None)
-        tr.memory_advance(test_transport, u64(tick))
+        transport.memory_advance(test_transport, u64(tick))
         testing.expect_value(t, net.client_pump(client, now), net.Error.None)
     }
 
@@ -287,14 +290,14 @@ strict_sdk_existing_complete_runners_retain_exact_model_blocks_through_join_and_
     testing.expect_value(t, le, r.Error.None)
     testing.expect_value(t, re, r.Error.None)
     testing.expect_value(t, left.frame, right.frame)
-    ln, lde := ph.dump(&left, nil)
-    rn, rde := ph.dump(&right, nil)
+    ln, lde := physics.dump(&left, nil)
+    rn, rde := physics.dump(&right, nil)
     testing.expect_value(t, lde, r.Error.None)
     testing.expect_value(t, rde, r.Error.None)
     testing.expect_value(t, ln, rn)
     a, z := make([]u8, int(ln), alloc), make([]u8, int(rn), alloc)
-    _, lde = ph.dump(&left, a)
-    _, rde = ph.dump(&right, z)
+    _, lde = physics.dump(&left, a)
+    _, rde = physics.dump(&right, z)
     testing.expect_value(t, lde, r.Error.None)
     testing.expect_value(t, rde, r.Error.None)
     testing.expect_value(t, mem.compare(a, z), 0)
@@ -311,7 +314,7 @@ strict_sdk_existing_complete_runners_retain_exact_model_blocks_through_join_and_
     fact_tick := server.timeline.head + 1
     testing.expect_value(t, net.server_step(server), net.Error.None)
     testing.expect_value(t, net.server_pump(server, 187), net.Error.None)
-    tr.memory_advance(test_transport, 11)
+    transport.memory_advance(test_transport, 11)
     testing.expect_value(t, net.client_pump(client, 187), net.Error.None)
     accepted, retained := net.accepted_read(&client.physics.accepted, fact_tick)
     testing.expect(t, retained && accepted.tick == fact_tick)
@@ -337,7 +340,7 @@ strict_sdk_existing_complete_runners_retain_exact_model_blocks_through_join_and_
     prior_fact := client.facts[old_confirmed % 128]
     client.hello_sent = false
     client.request_sequence += 1
-    tr.memory_advance(test_transport, 12)
+    transport.memory_advance(test_transport, 12)
     testing.expect_value(t, net.client_pump(client, 204), net.Error.None)
     testing.expect_value(t, net.server_pump(server, 204), net.Error.None)
     peer_index := -1
@@ -387,7 +390,7 @@ strict_sdk_existing_complete_runners_retain_exact_model_blocks_through_join_and_
         for _ in 0 ..< 128 {
             transport_tick += 1
             refresh_ms += 17
-            tr.memory_advance(test_transport, transport_tick)
+            transport.memory_advance(test_transport, transport_tick)
             testing.expect_value(t, net.server_pump(server, refresh_ms), net.Error.None)
             client.last_hello = refresh_ms
             testing.expect_value(t, net.client_pump(client, refresh_ms), net.Error.None)
@@ -452,14 +455,14 @@ strict_sdk_existing_complete_runners_retain_exact_model_blocks_through_join_and_
     // validation must not impose the old ledger's admission window on it.
     refresh_ms += 17
     transport_tick += 1
-    tr.memory_advance(test_transport, transport_tick)
+    transport.memory_advance(test_transport, transport_tick)
     testing.expect_value(t, net.server_pump(server, refresh_ms), net.Error.None) // consume the accepted Welcome ACK
     client.phase, client.hello_sent = .Resyncing, true
 
     for _ in 0 ..< 130 {
         refresh_ms += 17
         transport_tick += 1
-        tr.memory_advance(test_transport, transport_tick)
+        transport.memory_advance(test_transport, transport_tick)
         testing.expect_value(t, net.server_pump(server, refresh_ms), net.Error.None)
         testing.expect_value(t, net.server_step(server), net.Error.None)
 
@@ -474,14 +477,14 @@ strict_sdk_existing_complete_runners_retain_exact_model_blocks_through_join_and_
     client.request_sequence += 1
     refresh_ms += 17
     transport_tick += 1
-    tr.memory_advance(test_transport, transport_tick)
+    transport.memory_advance(test_transport, transport_tick)
     testing.expect_value(t, net.client_pump(client, refresh_ms), net.Error.None)
     gap_inspected := client.profile_metrics[.Physics_Inspect].samples
 
     for _ in 0 ..< 128 {
         refresh_ms += 17
         transport_tick += 1
-        tr.memory_advance(test_transport, transport_tick)
+        transport.memory_advance(test_transport, transport_tick)
         testing.expect_value(t, net.server_pump(server, refresh_ms), net.Error.None)
         client.last_hello = refresh_ms
         testing.expect_value(t, net.client_pump(client, refresh_ms), net.Error.None)
@@ -546,12 +549,12 @@ strict_sdk_existing_complete_runners_retain_exact_model_blocks_through_join_and_
     restored_cp, restored_error := r.capture_complete(&resumed.timeline, resumed.timeline.head, alloc)
     testing.expect_value(t, restored_error, r.Error.None)
     testing.expect_value(t, restored_cp.frame, expected_cp.frame)
-    en, _ := ph.dump(&expected_cp, nil)
-    rrn, _ := ph.dump(&restored_cp, nil)
+    en, _ := physics.dump(&expected_cp, nil)
+    rrn, _ := physics.dump(&restored_cp, nil)
     testing.expect_value(t, en, rrn)
     ebytes, rbytes := make([]u8, int(en), alloc), make([]u8, int(rrn), alloc)
-    ph.dump(&expected_cp, ebytes)
-    ph.dump(&restored_cp, rbytes)
+    physics.dump(&expected_cp, ebytes)
+    physics.dump(&restored_cp, rbytes)
     testing.expect_value(t, mem.compare(ebytes, rbytes), 0)
     delete(ebytes, alloc)
     delete(rbytes, alloc)
@@ -564,26 +567,26 @@ strict_sdk_existing_complete_runners_retain_exact_model_blocks_through_join_and_
     resumed = nil
     testing.expect(t, !meter.owns(m, resumed_ptr, size_of(Server)))
     // Existing recovery/TF owners run after ALL source Server worlds are gone.
-    tr.memory_destroy(test_transport)
+    transport.memory_destroy(test_transport)
     test_endpoints = {}
-    testing.expect(t, tr.memory_init(test_transport, cfg = {2, 64, 1200, 2048}, allocator = alloc))
+    testing.expect(t, transport.memory_init(test_transport, cfg = {2, 64, 1200, 2048}, allocator = alloc))
 
     for &endpoint, index in test_endpoints {
-        testing.expect(t, tr.memory_open(test_transport, &endpoint, tr.Peer_Id(index + 1)))
+        testing.expect(t, transport.memory_open(test_transport, &endpoint, transport.Peer_Id(index + 1)))
     }
 
     transfer_source_free(t, m, owner, model, &transfer_archive, service)
     testing.expect_value(t, net.checkpoint_destroy(&transfer_archive), net.Error.None)
-    tr.memory_destroy(test_transport)
+    transport.memory_destroy(test_transport)
     mem.free(test_transport, alloc)
     test_transport = nil
     test_endpoints = {}
     carrier_tombstone(t, m, owner)
-    testing.expect_value(t, ph.network_codec_destroy(codec), net.Error.None)
+    testing.expect_value(t, physics.network_codec_destroy(codec), net.Error.None)
     codec = nil
-    testing.expect_value(t, ph.owner_context_destroy(&owner), r.Error.None)
+    testing.expect_value(t, physics.owner_context_destroy(&owner), r.Error.None)
     testing.expect_value(t, meter.destroy(&m), bg.OK)
-    testing.expect_value(t, ph.allocation_stats().live_bytes, u64(0))
+    testing.expect_value(t, physics.allocation_stats().live_bytes, u64(0))
     testing.expect_value(t, bh.registry_stats().marks, u32(0))
     testing.expect_value(t, bh.registry_stats().owners, u32(0))
     bh.origin_leave(scope)
@@ -609,7 +612,7 @@ block_context :: proc(
 ) -> r.Owned_Context {
     lease, ls := meter.block_lease(m, base, bytes, user, user_bytes)
     testing.expect_value(t, ls, bg.OK)
-    binding, error := ph.owner_context_create(lease, user_data = user, require_live_instance = false)
+    binding, error := physics.owner_context_create(lease, user_data = user, require_live_instance = false)
     testing.expect_value(t, error, r.Error.None)
     return {binding.owner, user}
 }
@@ -617,14 +620,14 @@ block_context :: proc(
 transfer_source_free :: proc(
     t: ^testing.T,
     m: ^meter.Context,
-    owner: ph.Owner_Context,
+    owner: physics.Owner_Context,
     model: Model,
     archive: ^net.Checkpoint(u64, i64, i64, 1),
     service: bg.Service,
 ) {
     alloc := meter.allocator(m)
-    sender := new(tf.Sender, alloc)
-    receiver := new(rec.Receiver(u64, i64, i64, i64, 1), alloc)
+    sender := new(transfer.Sender, alloc)
+    receiver := new(recovery.Receiver(u64, i64, i64, i64, 1), alloc)
     sender_ptr, receiver_ptr := rawptr(sender), rawptr(receiver)
     sender_context := block_context(t, m, sender, size_of(sender^), sender, size_of(sender^))
     receiver_context := block_context(t, m, receiver, size_of(receiver^), receiver, size_of(receiver^))
@@ -639,12 +642,12 @@ transfer_source_free :: proc(
     )
     allocator_context := r.Owned_Context{owner.owner, alloc.data}
     codec_owner := model.complete_codec.ownership.data_context
-    sender_ownership := tf.Ownership {
+    sender_ownership := transfer.Ownership {
         allocator = allocator_context,
         container = sender_context,
         budget    = codec_owner,
     }
-    receiver_ownership := rec.Receiver_Ownership {
+    receiver_ownership := recovery.Receiver_Ownership {
         transfer = {
             allocator = allocator_context,
             container = receiver_context,
@@ -654,7 +657,7 @@ transfer_source_free :: proc(
         model = model_context,
         codec = {allocator = allocator_context, data_context = codec_context},
     }
-    scope := rec.Scope {
+    scope := recovery.Scope {
         room    = 7,
         epoch   = 2,
         binding = 9,
@@ -662,7 +665,7 @@ transfer_source_free :: proc(
     }
     testing.expect_value(
         t,
-        rec.sender_init(
+        recovery.sender_init(
             sender,
             scope,
             2,
@@ -670,13 +673,13 @@ transfer_source_free :: proc(
             allocator = alloc,
             ownership = sender_ownership,
         ),
-        rec.Error.None,
+        recovery.Error.None,
     )
     missing := receiver_ownership
     missing.transfer.accept = {}
     testing.expect_value(
         t,
-        rec.receiver_init(
+        recovery.receiver_init(
             receiver,
             scope,
             1,
@@ -685,11 +688,11 @@ transfer_source_free :: proc(
             allocator = alloc,
             ownership = missing,
         ),
-        rec.Error.Invalid_Config,
+        recovery.Error.Invalid_Config,
     )
     testing.expect_value(
         t,
-        rec.receiver_init(
+        recovery.receiver_init(
             receiver,
             scope,
             1,
@@ -698,7 +701,7 @@ transfer_source_free :: proc(
             allocator = alloc,
             ownership = receiver_ownership,
         ),
-        rec.Error.None,
+        recovery.Error.None,
     )
 
     for binding in ([?]r.Owned_Context{sender_context, receiver_context, model_context, codec_context}) {
@@ -706,72 +709,75 @@ transfer_source_free :: proc(
         testing.expect_value(t, r.owner_drop(&local), r.Error.None)
     }
 
-    testing.expect_value(t, rec.sender_publish(sender, archive, model, 0), rec.Error.None)
+    testing.expect_value(t, recovery.sender_publish(sender, archive, model, 0), recovery.Error.None)
     mem.free(sender, alloc)
     mem.free(receiver, alloc)
-    testing.expect(t, meter.owns(m, sender_ptr, size_of(tf.Sender)) && meter.owns(m, receiver_ptr, size_of(receiver^)))
+    testing.expect(
+        t,
+        meter.owns(m, sender_ptr, size_of(transfer.Sender)) && meter.owns(m, receiver_ptr, size_of(receiver^)),
+    )
     buffer: [1200]u8
 
     for tick in 1 ..= 300 {
         now := u64(tick * 10)
-        tr.memory_advance(test_transport, now)
+        transport.memory_advance(test_transport, now)
 
         for &endpoint, index in test_endpoints {
-            wire := tr.memory_transport(&endpoint)
+            wire := transport.memory_transport(&endpoint)
 
             for _ in 0 ..< 128 {
-                packet := tr.receive(&wire, buffer[:])
+                packet := transport.receive(&wire, buffer[:])
 
                 if packet.state != .Received {
                     break
                 }
 
                 if index == 0 {
-                    rec.sender_receive(sender, packet.from, buffer[:packet.count], now)
+                    recovery.sender_receive(sender, packet.from, buffer[:packet.count], now)
                 } else {
-                    rec.receiver_receive(receiver, packet.from, buffer[:packet.count], now, packet.channel)
+                    recovery.receiver_receive(receiver, packet.from, buffer[:packet.count], now, packet.channel)
                 }
             }
         }
 
-        rec.sender_update(sender, now)
-        rec.receiver_update(receiver, now)
+        recovery.sender_update(sender, now)
+        recovery.receiver_update(receiver, now)
 
         if sender.phase == .Complete {
             break
         }
     }
 
-    testing.expect_value(t, sender.phase, rec.Phase.Complete)
+    testing.expect_value(t, sender.phase, recovery.Phase.Complete)
     // An already promised one-byte operation cannot admit a replacement payload.
     // Failure occurs before allocation/publication and leaves old Sender ownership.
     previous_bytes, previous_clock, previous_sequence, previous_archive :=
         raw_data(sender.bytes), sender.started, sender.next_sequence, sender.archive
     mark: u64
     testing.expect_value(t, service.budget_begin(service.user, 1, &mark), bg.OK)
-    testing.expect_value(t, tf.sender_begin(sender, sender.bytes, 10000), tf.Error.Capacity)
+    testing.expect_value(t, transfer.sender_begin(sender, sender.bytes, 10000), transfer.Error.Capacity)
     testing.expect_value(t, raw_data(sender.bytes), previous_bytes)
     testing.expect_value(t, sender.started, previous_clock)
     testing.expect_value(t, sender.next_sequence, previous_sequence)
     testing.expect_value(t, sender.archive, previous_archive)
     testing.expect_value(t, service.budget_end(service.user, mark), bg.OK)
-    receipt, found := rec.receiver_latest(receiver)
+    receipt, found := recovery.receiver_latest(receiver)
     testing.expect(t, found)
-    decoded, ready := rec.receiver_checkpoint(receiver, receipt.archive)
+    decoded, ready := recovery.receiver_checkpoint(receiver, receipt.archive)
     testing.expect(t, ready)
 
     if ready {
         testing.expect_value(t, decoded.frame, archive.frame)
     }
 
-    testing.expect_value(t, rec.receiver_destroy(receiver), rec.Error.None)
+    testing.expect_value(t, recovery.receiver_destroy(receiver), recovery.Error.None)
     receiver = nil
-    testing.expect_value(t, rec.sender_destroy(sender), rec.Error.None)
+    testing.expect_value(t, recovery.sender_destroy(sender), recovery.Error.None)
     sender = nil
     testing.expect(
         t,
-        !meter.owns(m, sender_ptr, size_of(tf.Sender)) &&
-        !meter.owns(m, receiver_ptr, size_of(rec.Receiver(u64, i64, i64, i64, 1))),
+        !meter.owns(m, sender_ptr, size_of(transfer.Sender)) &&
+        !meter.owns(m, receiver_ptr, size_of(recovery.Receiver(u64, i64, i64, i64, 1))),
     )
 }
 
@@ -807,7 +813,7 @@ fault_drop :: proc "c" (pointer: rawptr) -> bg.Status {
     return bg.OK
 }
 
-carrier_tombstone :: proc(t: ^testing.T, m: ^meter.Context, allocator_owner: ph.Owner_Context) {
+carrier_tombstone :: proc(t: ^testing.T, m: ^meter.Context, allocator_owner: physics.Owner_Context) {
     alloc := meter.allocator(m)
     data := new(Fault_Context, alloc)
     data^ = {
@@ -815,7 +821,7 @@ carrier_tombstone :: proc(t: ^testing.T, m: ^meter.Context, allocator_owner: ph.
         deny      = true,
         allocator = alloc,
     }
-    owner, error := ph.owner_context_create(
+    owner, error := physics.owner_context_create(
         {data, fault_retain, fault_drop},
         user_data = data,
         require_live_instance = false,
@@ -831,7 +837,7 @@ carrier_tombstone :: proc(t: ^testing.T, m: ^meter.Context, allocator_owner: ph.
     bytes := make([]u8, 17, alloc)
     owned, adopt_error := net.complete_data_adopt(bytes, alloc, codec)
     testing.expect_value(t, adopt_error, net.Error.None)
-    testing.expect_value(t, ph.owner_context_destroy(&owner), r.Error.None)
+    testing.expect_value(t, physics.owner_context_destroy(&owner), r.Error.None)
     // Drop the real source reference; only retained Data_Lease owns the heap data.
     testing.expect_value(t, fault_drop(data), bg.OK)
     testing.expect_value(t, net.complete_data_destroy(&owned), net.Error.Invalid_Model)

@@ -5,11 +5,10 @@ import "core:math"
 import gd "godot:godot"
 import r "godot:replay"
 import rgd "godot:replay/godot"
-import co "godot:replay/comms"
-import lb "godot:replay/lobby"
+import comms "godot:replay/comms"
+import lobby "godot:replay/lobby"
 import game "../shared/game"
 import flow "../shared/flow"
-import scenegd "godot:replay/godot/scene"
 
 Ping_Rig :: struct {
     node: gd.Node2d,
@@ -41,7 +40,7 @@ replay_scrapyard_ping :: proc(self: ^ReplayScrapyard, x, y: gd.Float) -> bool {
         return false
     }
 
-    result := co.mark(&self.social.comms, payload.tag, payload.position)
+    result := comms.mark(&self.social.channel, payload.tag, payload.position)
 
     if result != .None {
         gd.set_text(self.social.notice, fmt.tprintf("Ping not sent: %v", result))
@@ -62,8 +61,8 @@ ping_remove :: proc(rig: ^Ping_Rig) {
 pings_frame :: proc(self: ^ReplayScrapyard, world: ^game.World) {
     s := &self.social
     now := gd.time_get_ticks_msec(gd.singleton_time())
-    changed := s.ping_scope != s.comms.scope
-    s.ping_scope = s.comms.scope
+    changed := s.ping_scope != s.channel.scope
+    s.ping_scope = s.channel.scope
 
     for &rig in s.pings {
         if rig.node == nil {
@@ -85,7 +84,7 @@ pings_frame :: proc(self: ^ReplayScrapyard, world: ^game.World) {
     }
 
     for {
-        entry, found := co.poll_marker(&s.comms)
+        entry, found := comms.poll_marker(&s.channel)
 
         if !found {
             break
@@ -125,14 +124,14 @@ pings_frame :: proc(self: ^ReplayScrapyard, world: ^game.World) {
             gd.packed_vector2_array_append(&points, p)
         }
 
-        scenegd.mesh2_polygon(rig.diamond, points)
+        rgd.mesh2_polygon(rig.diamond, points)
         gd.free_packed_vector2_array(points)
         gd.canvas_item_set_self_modulate(rig.diamond, {1, 0.85, 0.25, 0.95})
         rig.label = gd.new_label()
         scenery_name(rig.label, "Name")
         gd.add_child(rig.node, rig.label)
         name := entry.name
-        gd.set_text(rig.label, lb.text(&name))
+        gd.set_text(rig.label, lobby.text(&name))
         gd.control_set_position(rig.label, {-12, -22}, false)
         gd.control_set_mouse_filter(rig.label, .Mouse_Filter_Ignore)
         gd.canvas_item_set_modulate(rig.label, {1, 0.9, 0.5, 1})

@@ -4,10 +4,10 @@ package replay_telemetry_probe
 
 import gd "godot:godot"
 import rgd "godot:replay/godot"
-import dg "godot:replay/telemetry"
-import sc "godot:replay/schema"
-import rec "godot:replay/recovery"
-import tr "godot:replay/transport"
+import telemetry "godot:replay/telemetry"
+import schema "godot:replay/schema"
+import recovery "godot:replay/recovery"
+import transport "godot:replay/transport"
 import debuggd "godot:replay/godot/debug"
 
 ReplayTelemetryProbe :: struct {
@@ -15,33 +15,33 @@ ReplayTelemetryProbe :: struct {
 }
 
 exercise :: proc() -> bool {
-    m: tr.Memory
+    m: transport.Memory
 
-    if !tr.memory_init(&m, 91, {2, 32, 512, 256}) {
+    if !transport.memory_init(&m, 91, {2, 32, 512, 256}) {
         return false
     }
 
-    defer tr.memory_destroy(&m)
-    ep: [2]tr.Memory_Endpoint
+    defer transport.memory_destroy(&m)
+    ep: [2]transport.Memory_Endpoint
 
     for &peer, i in ep {
-        if !tr.memory_open(&m, &peer, tr.Peer_Id(i + 1)) {
+        if !transport.memory_open(&m, &peer, transport.Peer_Id(i + 1)) {
             return false
         }
     }
 
     defer for &peer in ep {
-        wire := tr.memory_transport(&peer)
-        tr.close(&wire)
+        wire := transport.memory_transport(&peer)
+        transport.close(&wire)
     }
 
-    d: dg.Diagnostics
+    d: telemetry.Diagnostics
 
-    if !dg.init(&d) {
+    if !telemetry.init(&d) {
         return false
     }
 
-    defer dg.destroy(&d)
+    defer telemetry.destroy(&d)
     s: rgd.Session(u8, u8, u8, u8, 2)
     options := rgd.SESSION_OPTIONS
     options.network.epoch, options.network.content = 1, 19
@@ -59,12 +59,12 @@ exercise :: proc() -> bool {
     s.client.phase = .Resyncing
     s.client.has_world = true
 
-    if !rec.link_init(&s.link, tr.memory_transport(&ep[1]), options.replication) {
+    if !recovery.link_init(&s.link, transport.memory_transport(&ep[1]), options.replication) {
         return false
     }
 
-    defer rec.link_destroy(&s.link)
-    packet := dg.Packet {
+    defer recovery.link_destroy(&s.link)
+    packet := telemetry.Packet {
         version  = 1,
         room     = 4,
         binding  = 22,
@@ -82,28 +82,31 @@ exercise :: proc() -> bool {
     }
     bytes: [512]u8
 
-    if sc.pack(&d.codec, packet, {kind = dg.PACKET_KIND, epoch = 1, content = 19}, bytes[:]).error != .None {
+    if schema.pack(&d.codec, packet, {kind = telemetry.PACKET_KIND, epoch = 1, content = 19}, bytes[:]).error !=
+       .None {
         return false
     }
 
-    wire := tr.memory_transport(&ep[0])
+    wire := transport.memory_transport(&ep[0])
 
-    if tr.send(&wire, 2, .Unreliable, bytes[:d.codec.wire_size + sc.HEADER_BYTES]) != .Sent {
+    if transport.send(&wire, 2, .Unreliable, bytes[:d.codec.wire_size + schema.HEADER_BYTES]) != .Sent {
         return false
     }
 
-    if !tr.memory_advance(&m, 0) || !rec.link_pump(&s.link, gd.time_get_ticks_msec(gd.singleton_time())) {
+    if !transport.memory_advance(&m, 0) || !recovery.link_pump(&s.link, gd.time_get_ticks_msec(gd.singleton_time())) {
         return false
     }
 
-    if !debuggd.session_diagnostics_frame(&d, &s) || !dg.read(&d, 1).known || dg.read(&d, 1).round_trip_ms != 42 {
+    if !debuggd.session_diagnostics_frame(&d, &s) ||
+       !telemetry.read(&d, 1).known ||
+       telemetry.read(&d, 1).round_trip_ms != 42 {
         gd.print("TELEMETRY_FAIL resync")
         return false
     }
 
     s.fenced = true
 
-    if !debuggd.session_diagnostics_frame(&d, &s) || dg.read(&d, 1).known {
+    if !debuggd.session_diagnostics_frame(&d, &s) || telemetry.read(&d, 1).known {
         gd.print("TELEMETRY_FAIL fence")
         return false
     }

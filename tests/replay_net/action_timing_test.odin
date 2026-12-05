@@ -1,7 +1,7 @@
 package replay_net_test
 import "core:testing"
 import net "godot:replay/net"
-import tr "godot:replay/transport"
+import transport "godot:replay/transport"
 import r "godot:replay"
 
 @(test)
@@ -16,7 +16,7 @@ receipt_actions_survive_late_delivery_and_preserve_order_dedup_and_atomicity :: 
 
     // Arrival occurs after both requested prediction ticks. Reliable retransmission
     // also resends still-pending requests; authority applies each sequence once.
-    tr.memory_set_faults(&f.network, {latency_ticks = 20, retry_ticks = 3})
+    transport.memory_set_faults(&f.network, {latency_ticks = 20, retry_ticks = 3})
     first, e1 := net.client_issue(&f.clients[0], Action{take = true})
     second, e2 := net.client_issue(&f.clients[0], Action{fail_after_mutation = true})
     testing.expect(t, e1 == .None && e2 == .None && second == first + 1)
@@ -60,7 +60,7 @@ receipt_policy_still_requires_authority_admission :: proc(t: ^testing.T) {
         fixture_step(&f)
     }
 
-    tr.memory_set_faults(&f.network, {latency_ticks = 20, retry_ticks = 3})
+    transport.memory_set_faults(&f.network, {latency_ticks = 20, retry_ticks = 3})
     _, error := net.client_issue(&f.clients[0], Action{take = true})
     testing.expect_value(t, error, net.Error.None)
 
@@ -91,7 +91,7 @@ action_timing_policy_is_a_distinct_negotiated_contract :: proc(t: ^testing.T) {
         net.client_init(
             &f.clients[0],
             model(),
-            tr.memory_transport(&f.endpoints[1]),
+            transport.memory_transport(&f.endpoints[1]),
             net.Token{0 = 1},
             cfg = f.server.cfg,
         ),
@@ -116,7 +116,7 @@ scheduled_actions_keep_their_late_rejection_policy :: proc(t: ^testing.T) {
         fixture_step(&f)
     }
 
-    tr.memory_set_faults(&f.network, {latency_ticks = 20, retry_ticks = 3})
+    transport.memory_set_faults(&f.network, {latency_ticks = 20, retry_ticks = 3})
     _, error := net.client_issue(&f.clients[0], Action{take = true})
     testing.expect_value(t, error, net.Error.None)
 
@@ -148,7 +148,7 @@ receipt_checkpoint_requires_matching_policy_and_preserves_pending_action :: proc
 
     _, error := net.client_issue(&f.clients[0], Action{take = true})
     testing.expect_value(t, error, net.Error.None)
-    tr.memory_advance(&f.network, f.clock)
+    transport.memory_advance(&f.network, f.clock)
     testing.expect_value(t, net.server_pump(&f.server, f.clock * 1000 / 60), net.Error.None)
     cp, decoded: Checkpoint
     defer net.checkpoint_destroy(&cp)

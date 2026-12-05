@@ -1,15 +1,15 @@
 package replay_scrapyard_test
 
 import "core:testing"
-import a "godot:replay/assets"
+import assets "godot:replay/assets"
 import net "godot:replay/net"
 import r "godot:replay"
 import game "../../examples/replay_scrapyard/shared/game"
 
 @(test)
 checkpoint_dependencies_include_executable_pending_spray_declarations :: proc(t: ^testing.T) {
-    first := a.reference(transmute([]u8)string("first image"))
-    second := a.reference(transmute([]u8)string("second image"))
+    first := assets.reference(transmute([]u8)string("first image"))
+    second := assets.reference(transmute([]u8)string("second image"))
     world := yard()
     world.players[0].spray.image = first
     server := new(net.Server(game.World, game.Control, game.Action, game.Event, game.SEATS))
@@ -27,7 +27,7 @@ checkpoint_dependencies_include_executable_pending_spray_declarations :: proc(t:
     root, encoded := net.checkpoint_encode(&cp, game.model())
     assert(encoded == .None)
     defer delete(root)
-    refs: [a.BUNDLE_ASSETS]a.Ref
+    refs: [assets.BUNDLE_ASSETS]assets.Ref
     count, valid := game.checkpoint_assets(nil, root, refs[:])
     testing.expect(t, valid && count == 2 && refs[0] == first && refs[1] == second)
     cp.actions[0].reason = .Disconnected

@@ -1,8 +1,8 @@
 package scrap_presentation
 
 import r "godot:replay"
-import v "godot:replay/view"
-import p "godot:replay/play"
+import view "godot:replay/view"
+import play "godot:replay/play"
 import game "../game"
 
 // Derived presentation values only. No nodes, mutable catalog pointer, World
@@ -18,7 +18,7 @@ Mob_View :: struct {
 }
 
 Mob_Batch :: struct {
-    items: [game.MAX_MOBS]v.View_Item(game.Mob, Mob_View),
+    items: [game.MAX_MOBS]view.View_Item(game.Mob, Mob_View),
     count: int,
 }
 
@@ -39,7 +39,7 @@ mobs :: proc(world: game.World, epoch: u64) -> Mob_Batch {
             telegraph = mob.hp > 0 && mob.tele.left > 0,
             charged_attack = definition.pulse.windup > 0,
             telegraph_radius = definition.pulse.windup > 0 ? definition.pulse.radius : f32(180),
-            growth = p.telegraph_fraction(mob.tele),
+            growth = play.telegraph_fraction(mob.tele),
             tick = world.clock,
             epoch = epoch,
             source = u64(id.generation) << 32 | u64(id.index + 1),
@@ -84,7 +84,7 @@ mobs :: proc(world: game.World, epoch: u64) -> Mob_Batch {
 }
 
 Drop_Batch :: struct {
-    items: [game.MAX_DROPS]v.View_Item(game.Drop, u8),
+    items: [game.MAX_DROPS]view.View_Item(game.Drop, u8),
     count: int,
 }
 

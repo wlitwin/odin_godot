@@ -4,41 +4,41 @@ import "core:testing"
 import "core:fmt"
 import "core:mem"
 import r "godot:replay"
-import ph "godot:replay/physics"
+import physics "godot:replay/physics"
 import net "godot:replay/net"
-import tr "godot:replay/transport"
-import sc "godot:replay/schema"
+import transport "godot:replay/transport"
+import schema "godot:replay/schema"
 import view "godot:replay/view"
 import f "godot:tests/replay_physics_net/fixture"
 
 Held :: struct {
     bytes:   []u8,
-    channel: tr.Channel,
+    channel: transport.Channel,
     kind:    u16,
     tick:    u64,
 }
 
 collect :: proc(t: ^testing.T, p: ^Pair, now: u64, out: []Held) -> int {
-    testing.expect(t, tr.memory_advance(&p.memory, now))
-    wire := tr.memory_transport(&p.endpoints[1])
-    scratch: [tr.MAX_PACKET_BYTES]u8
+    testing.expect(t, transport.memory_advance(&p.memory, now))
+    wire := transport.memory_transport(&p.endpoints[1])
+    scratch: [transport.MAX_PACKET_BYTES]u8
     n := 0
 
     for n < len(out) {
-        packet := tr.receive(&wire, scratch[:])
+        packet := transport.receive(&wire, scratch[:])
 
         if packet.state == .Empty {
             return n
         }
 
-        testing.expect_value(t, packet.state, tr.Receive_State.Received)
+        testing.expect_value(t, packet.state, transport.Receive_State.Received)
 
         if packet.state != .Received {
             return n
         }
 
-        meta, _, report := sc.inspect(scratch[:packet.count])
-        testing.expect_value(t, report.error, sc.Error.None)
+        meta, _, report := schema.inspect(scratch[:packet.count])
+        testing.expect_value(t, report.error, schema.Error.None)
         bytes := make([]u8, packet.count)
         copy(bytes, scratch[:packet.count])
         out[n] = {bytes, packet.channel, meta.kind, meta.tick}
@@ -57,22 +57,22 @@ drop_held :: proc(items: []Held) {
 }
 
 deliver :: proc(t: ^testing.T, p: ^Pair, items: []Held, kind: u16 = 0, tick: u64 = 0) {
-    sender := tr.memory_transport(&p.endpoints[0])
+    sender := transport.memory_transport(&p.endpoints[0])
 
     for item in items {
         if (kind == 0 || item.kind == kind) && (tick == 0 || item.tick == tick) {
-            testing.expect_value(t, tr.send(&sender, 2, item.channel, item.bytes), tr.Send_Result.Sent)
+            testing.expect_value(t, transport.send(&sender, 2, item.channel, item.bytes), transport.Send_Result.Sent)
         }
     }
 }
 
 receive :: proc(t: ^testing.T, p: ^Pair, now: u64) -> net.Error {
-    testing.expect(t, tr.memory_advance(&p.memory, now))
+    testing.expect(t, transport.memory_advance(&p.memory, now))
     return net.client_pump(&p.client, now)
 }
 
 host_action :: proc(t: ^testing.T, p: ^Pair, now: u64, sequence: u64) -> u64 {
-    testing.expect(t, tr.memory_advance(&p.memory, now))
+    testing.expect(t, transport.memory_advance(&p.memory, now))
 
     if !none(t, net.server_pump(&p.server, now), "receive action") ||
        !none(t, net.server_step(&p.server), "settle action") {
@@ -89,10 +89,10 @@ host_action :: proc(t: ^testing.T, p: ^Pair, now: u64, sequence: u64) -> u64 {
 }
 
 request :: proc(t: ^testing.T, p: ^Pair, tick, sequence, now: u64) {
-    schema := &p.server.codecs.request
-    testing.expect_value(t, schema.wire_size, 32)
-    bytes: [sc.HEADER_BYTES + 32]u8
-    body := bytes[sc.HEADER_BYTES:]
+    request := &p.server.codecs.request
+    testing.expect_value(t, request.wire_size, 32)
+    bytes: [schema.HEADER_BYTES + 32]u8
+    body := bytes[schema.HEADER_BYTES:]
     values := [4]u64{p.client.generation, p.client.serial, sequence, now}
 
     for value, index in values {
@@ -103,12 +103,12 @@ request :: proc(t: ^testing.T, p: ^Pair, tick, sequence, now: u64) {
 
     testing.expect_value(
         t,
-        sc.pack_bytes(schema.fingerprint, {kind = 31, epoch = p.server.cfg.epoch, tick = tick, content = p.server.cfg.content}, body, bytes[:]).error,
-        sc.Error.None,
+        schema.pack_bytes(request.fingerprint, {kind = 31, epoch = p.server.cfg.epoch, tick = tick, content = p.server.cfg.content}, body, bytes[:]).error,
+        schema.Error.None,
     )
-    remote := tr.memory_transport(&p.endpoints[1])
-    testing.expect_value(t, tr.send(&remote, 1, .Reliable, bytes[:]), tr.Send_Result.Sent)
-    testing.expect(t, tr.memory_advance(&p.memory, now))
+    remote := transport.memory_transport(&p.endpoints[1])
+    testing.expect_value(t, transport.send(&remote, 1, .Reliable, bytes[:]), transport.Send_Result.Sent)
+    testing.expect(t, transport.memory_advance(&p.memory, now))
     none(t, net.server_pump(&p.server, now), "public retained request")
 }
 
@@ -232,7 +232,7 @@ undrained_outcomes_keep_the_existing_combined_sixteen_capacity :: proc(t: ^testi
         view.drain(&p.client.journal, changes[:])
         testing.expect_value(t, p.client.action_count, 0)
         testing.expect_value(t, p.client.outcome_count, index)
-        tr.memory_advance(&p.memory, now)
+        transport.memory_advance(&p.memory, now)
         none(t, net.server_pump(&p.server, now), "actual ACK")
     }
 
@@ -290,11 +290,11 @@ held_partial_malformed_and_wrong_scope_do_not_retire_before_valid_complete_image
 
     // Deliver all but the final ACTUAL fragment;0/N is explicit for a1part image.
     sent := 0
-    sender := tr.memory_transport(&p.endpoints[0])
+    sender := transport.memory_transport(&p.endpoints[0])
 
     for item in packets[:n] {
         if item.kind == 28 && sent < parts - 1 {
-            tr.send(&sender, 2, item.channel, item.bytes)
+            transport.send(&sender, 2, item.channel, item.bytes)
             sent += 1
         }
     }
@@ -308,7 +308,7 @@ held_partial_malformed_and_wrong_scope_do_not_retire_before_valid_complete_image
             bad := make([]u8, len(item.bytes))
             copy(bad, item.bytes)
             bad[len(bad) - 1] ~= 1
-            tr.send(&sender, 2, item.channel, bad)
+            transport.send(&sender, 2, item.channel, bad)
             delete(bad)
             break
         }
@@ -323,10 +323,10 @@ held_partial_malformed_and_wrong_scope_do_not_retire_before_valid_complete_image
         if item.kind == 28 {
             bad := make([]u8, len(item.bytes))
             copy(bad, item.bytes)
-            body := bad[sc.HEADER_BYTES:]
-            schema := &p.server.physics.schemas.chunk
+            body := bad[schema.HEADER_BYTES:]
+            chunk := &p.server.physics.schemas.chunk
 
-            for field in schema.fields {
+            for field in chunk.fields {
                 if field.path == "$.generation" {
                     value := p.client.generation + 1
 
@@ -336,9 +336,9 @@ held_partial_malformed_and_wrong_scope_do_not_retire_before_valid_complete_image
                 }
             }
 
-            meta, _, _ := sc.inspect(item.bytes)
-            testing.expect_value(t, sc.pack_bytes(schema.fingerprint, meta, body, bad).error, sc.Error.None)
-            tr.send(&sender, 2, item.channel, bad)
+            meta, _, _ := schema.inspect(item.bytes)
+            testing.expect_value(t, schema.pack_bytes(chunk.fingerprint, meta, body, bad).error, schema.Error.None)
+            transport.send(&sender, 2, item.channel, bad)
             delete(bad)
             break
         }
@@ -399,7 +399,7 @@ revision_native_compare_and_presentation_failures_cannot_retire :: proc(t: ^test
                 ctx: ^r.Step(f.Event),
             ) {
                 step(game, controls, joins, leaves, ctx)
-                ph.body_velocity(ctx.execution, game.bodies[0], {1e13, 0, 0}, {})
+                physics.body_velocity(ctx.execution, game.bodies[0], {1e13, 0, 0}, {})
             }
         }
 

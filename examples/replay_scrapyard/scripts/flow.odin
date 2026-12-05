@@ -5,7 +5,7 @@ import gd "godot:godot"
 import r "godot:replay"
 import game "../shared/game"
 import rgd "godot:replay/godot"
-import dg "godot:replay/telemetry"
+import telemetry "godot:replay/telemetry"
 
 flow_ready :: proc(self: ^ReplayScrapyard) {
     recording_ready(self)
@@ -120,7 +120,7 @@ flow_paint :: proc(self: ^ReplayScrapyard, w: ^game.World) {
 
             // The original registers deaths but never credits player downs as deaths.
             gd.set_text(self.tally_cells[row][6], "0")
-            ping := dg.read(&self.diagnostics, r.Seat(row))
+            ping := telemetry.read(&self.diagnostics, r.Seat(row))
             gd.set_text(self.tally_cells[row][7], ping.known ? fmt.tprintf("%d", ping.round_trip_ms) : "--")
         }
     }

@@ -2,8 +2,8 @@ package replay_slopball_test
 import "core:testing"
 import "core:reflect"
 import r "godot:replay"
-import own "godot:replay/owned"
-import lb "godot:replay/lobby"
+import owned "godot:replay/owned"
+import lobby "godot:replay/lobby"
 import game "../../examples/replay_slopball/shared/pitch"
 
 @(test)
@@ -21,10 +21,10 @@ manual_lobby_ignores_solver_samples_and_only_its_leader_can_start :: proc(t: ^te
     controls: [game.SEATS]game.Control
     pose := w.players[1].body.value
     pose.position[0] += 20
-    controls[1].player = {own.scope(w.players[1].body), 1, 1, pose}
+    controls[1].player = {owned.scope(w.players[1].body), 1, 1, pose}
     ball := w.ball.value
     ball.position[0] += 15
-    controls[0].ball = {own.scope(w.ball), 1, 1, ball}
+    controls[0].ball = {owned.scope(w.ball), 1, 1, ball}
     ctx.tick = 2
     game.step(&w, controls, {}, {}, &ctx)
     testing.expect(t, reflect.equal(w.players, before.players) && reflect.equal(w.ball, before.ball))
@@ -53,7 +53,7 @@ names_preserve_owner_scopes_and_leadership_follows_the_connected_roster :: proc(
         events = events[:],
     }
     game.step(&w, {}, {0, 1, 2}, {}, &ctx)
-    name, ok := lb.name("Kicker Ω")
+    name, ok := lobby.name("Kicker Ω")
     testing.expect(t, ok)
     body := w.players[1].body
     ball := w.ball

@@ -6,12 +6,12 @@ import "core:fmt"
 import "core:time"
 import b "godot:box3d"
 import r "godot:replay"
-import ph "godot:replay/physics"
+import physics "godot:replay/physics"
 import net "godot:replay/net"
-import tr "godot:replay/transport"
-import sc "godot:replay/schema"
+import transport "godot:replay/transport"
+import schema "godot:replay/schema"
 import bd "godot:box3d/diagnostics"
-import v "godot:replay/view"
+import view "godot:replay/view"
 import f "../fixture"
 
 Saved_Packet :: struct {
@@ -21,14 +21,19 @@ Saved_Packet :: struct {
 }
 
 Capture_Wire :: struct {
-    base:    tr.Transport,
-    codec:   ^ph.Network_Codec(f.Game, f.Control, f.Action, f.Event, 2),
+    base:    transport.Transport,
+    codec:   ^physics.Network_Codec(f.Game, f.Control, f.Action, f.Event, 2),
     packets: [512]Saved_Packet,
     count:   int,
     bytes:   u64,
 }
 
-capture_send :: proc(pointer: rawptr, to: tr.Peer_Id, channel: tr.Channel, bytes: []u8) -> tr.Send_Result {
+capture_send :: proc(
+    pointer: rawptr,
+    to: transport.Peer_Id,
+    channel: transport.Channel,
+    bytes: []u8,
+) -> transport.Send_Result {
     capture := cast(^Capture_Wire)pointer
 
     if capture.count == len(capture.packets) {
@@ -47,7 +52,7 @@ capture_send :: proc(pointer: rawptr, to: tr.Peer_Id, channel: tr.Channel, bytes
     }
 
     copy(storage, bytes)
-    meta, _, _ := sc.inspect(bytes)
+    meta, _, _ := schema.inspect(bytes)
     owned, owner_error := net.complete_data_adopt(storage, context.allocator, capture.codec.value)
 
     if owner_error != .None {
@@ -66,18 +71,18 @@ capture_send :: proc(pointer: rawptr, to: tr.Peer_Id, channel: tr.Channel, bytes
     return .Sent
 }
 
-capture_transport :: proc(capture: ^Capture_Wire) -> tr.Transport {
+capture_transport :: proc(capture: ^Capture_Wire) -> transport.Transport {
     wire := capture.base
     wire.user = capture
     wire.send = capture_send
-    wire.receive = proc(pointer: rawptr, dst: []u8) -> tr.Received {
-        return tr.receive(&(cast(^Capture_Wire)pointer).base, dst)
+    wire.receive = proc(pointer: rawptr, dst: []u8) -> transport.Received {
+        return transport.receive(&(cast(^Capture_Wire)pointer).base, dst)
     }
-    wire.status = proc(pointer: rawptr) -> tr.Status {
-        return tr.status(&(cast(^Capture_Wire)pointer).base)
+    wire.status = proc(pointer: rawptr) -> transport.Status {
+        return transport.status(&(cast(^Capture_Wire)pointer).base)
     }
-    wire.connected = proc(pointer: rawptr, peer: tr.Peer_Id) -> bool {
-        return tr.peer_connected(&(cast(^Capture_Wire)pointer).base, peer)
+    wire.connected = proc(pointer: rawptr, peer: transport.Peer_Id) -> bool {
+        return transport.peer_connected(&(cast(^Capture_Wire)pointer).base, peer)
     }
     wire.poll = nil
     wire.close = nil
@@ -88,7 +93,7 @@ profile_max_counts: b.World_Counters
 
 profile_step :: proc(game: ^f.Game, controls: [2]f.Control, joins, leaves: r.Seats, ctx: ^r.Step(f.Event)) {
     model_step(game, controls, joins, leaves, ctx)
-    observation, error := ph.observe(ctx.execution)
+    observation, error := physics.observe(ctx.execution)
 
     if error == .None {
         profile_max_counts.body_count = max(profile_max_counts.body_count, observation.counts.body_count)
@@ -120,26 +125,30 @@ full32_single_runtime_history_and_eight_tick_canonical_repair_profile :: proc(t:
     config := config_make(&catalog, 32)
     world, game, status := f.world(32)
     testing.expect_value(t, status, b.Status.Ok)
-    initial, error := ph.checkpoint_make(r.Frame(f.Game){state = game}, net.Net_Event(f.Event), world, config)
+    initial, error := physics.checkpoint_make(r.Frame(f.Game){state = game}, net.Net_Event(f.Event), world, config)
     testing.expect_value(t, error, r.Error.None)
     b.world_destroy(&world)
-    source_codec: ph.Network_Codec(f.Game, f.Control, f.Action, f.Event, 2)
-    testing.expect_value(t, ph.network_codec_init(&source_codec, &catalog, config, network_rules()), net.Error.None)
+    source_codec: physics.Network_Codec(f.Game, f.Control, f.Action, f.Event, 2)
+    testing.expect_value(
+        t,
+        physics.network_codec_init(&source_codec, &catalog, config, network_rules()),
+        net.Error.None,
+    )
     capture.codec = &source_codec
     testing.expect_value(
         t,
         source_codec.value.reserve(source_codec.value.catalog, u64(size_of(Capture_Wire))),
         net.Error.None,
     )
-    memory: tr.Memory
-    testing.expect(t, tr.memory_init(&memory, cfg = {2, 32, tr.MAX_PACKET_BYTES, 2048}))
-    endpoints: [2]tr.Memory_Endpoint
+    memory: transport.Memory
+    testing.expect(t, transport.memory_init(&memory, cfg = {2, 32, transport.MAX_PACKET_BYTES, 2048}))
+    endpoints: [2]transport.Memory_Endpoint
 
     for &endpoint, index in endpoints {
-        tr.memory_open(&memory, &endpoint, tr.Peer_Id(index + 1))
+        transport.memory_open(&memory, &endpoint, transport.Peer_Id(index + 1))
     }
 
-    capture.base = tr.memory_transport(&endpoints[0])
+    capture.base = transport.memory_transport(&endpoints[0])
     model := network_model(&source_codec)
     model.step = profile_step
     cfg := net.physics_config_default()
@@ -155,12 +164,12 @@ full32_single_runtime_history_and_eight_tick_canonical_repair_profile :: proc(t:
     bootstrap: net.Client(f.Game, f.Control, f.Action, f.Event, 2)
     testing.expect_value(
         t,
-        net.client_init(&bootstrap, model, tr.memory_transport(&endpoints[1]), net.Token{0 = 2}, cfg = cfg),
+        net.client_init(&bootstrap, model, transport.memory_transport(&endpoints[1]), net.Token{0 = 2}, cfg = cfg),
         net.Error.None,
     )
     net.client_pump(&bootstrap, 0)
     net.client_destroy(&bootstrap)
-    tr.memory_advance(&memory, 0)
+    transport.memory_advance(&memory, 0)
     net.server_pump(&source, 0)
     max_normal: u64
 
@@ -189,22 +198,22 @@ full32_single_runtime_history_and_eight_tick_canonical_repair_profile :: proc(t:
 
     // Correlated retained-image request uses the existing runner's actual route,
     // yielding a full Snapshot with the accepted last-eight window at tick160.
-    request := make([]u8, sc.HEADER_BYTES + source.codecs.request.wire_size)
+    request := make([]u8, schema.HEADER_BYTES + source.codecs.request.wire_size)
     defer delete(request)
     peer := source.peers[1]
-    body := request[sc.HEADER_BYTES:]
+    body := request[schema.HEADER_BYTES:]
     put64(body[:8], peer.generation)
     put64(body[8:16], peer.serial)
     put64(body[16:24], 1)
     put64(body[24:32], 0)
     testing.expect_value(
         t,
-        sc.pack_bytes(source.codecs.request.fingerprint, {kind = 31, epoch = cfg.epoch, tick = 160, content = cfg.content}, body, request).error,
-        sc.Error.None,
+        schema.pack_bytes(source.codecs.request.fingerprint, {kind = 31, epoch = cfg.epoch, tick = 160, content = cfg.content}, body, request).error,
+        schema.Error.None,
     )
-    remote := tr.memory_transport(&endpoints[1])
-    testing.expect_value(t, tr.send(&remote, 1, .Reliable, request), tr.Send_Result.Sent)
-    tr.memory_advance(&memory, 0)
+    remote := transport.memory_transport(&endpoints[1])
+    testing.expect_value(t, transport.send(&remote, 1, .Reliable, request), transport.Send_Result.Sent)
+    transport.memory_advance(&memory, 0)
     testing.expect_value(t, net.server_pump(&source, 0), net.Error.None)
     engine, es := b.engine_allocation_stats()
     wrapper, ws := b.snapshot_allocation_stats()
@@ -213,48 +222,52 @@ full32_single_runtime_history_and_eight_tick_canonical_repair_profile :: proc(t:
         "PHYSICS_PROFILE_SOURCE engine_live=%d wrapper_live=%d provider_live=%d saved_payload_bytes=%d total_live=%d\n",
         engine.live_bytes,
         wrapper.live_bytes,
-        ph.allocation_stats().live_bytes,
+        physics.allocation_stats().live_bytes,
         capture.bytes,
-        engine.live_bytes + wrapper.live_bytes + ph.allocation_stats().live_bytes,
+        engine.live_bytes + wrapper.live_bytes + physics.allocation_stats().live_bytes,
     )
     net.server_destroy(&source)
     r.complete_checkpoint_destroy(&initial)
-    tr.memory_destroy(&memory)
+    transport.memory_destroy(&memory)
     release_saved := source_codec.value.release
     saved_catalog := source_codec.value.catalog
-    testing.expect_value(t, ph.network_codec_destroy(&source_codec), net.Error.None)
+    testing.expect_value(t, physics.network_codec_destroy(&source_codec), net.Error.None)
     b.recovery_catalog_destroy(&catalog)
     defer release_saved(saved_catalog, u64(size_of(Capture_Wire)))
     catalog = catalog_make(t)
     defer b.recovery_catalog_destroy(&catalog)
-    client_codec: ph.Network_Codec(f.Game, f.Control, f.Action, f.Event, 2)
-    testing.expect_value(t, ph.network_codec_init(&client_codec, &catalog, config, network_rules()), net.Error.None)
-    defer ph.network_codec_destroy(&client_codec)
+    client_codec: physics.Network_Codec(f.Game, f.Control, f.Action, f.Event, 2)
+    testing.expect_value(
+        t,
+        physics.network_codec_init(&client_codec, &catalog, config, network_rules()),
+        net.Error.None,
+    )
+    defer physics.network_codec_destroy(&client_codec)
     client_codec.profile_clock.read = proc(_: rawptr) -> (u64, bool) {
         return u64(time.tick_now()._nsec) / 1000, true
     }
     model = network_model(&client_codec)
     model.step = profile_step
-    testing.expect(t, tr.memory_init(&memory, cfg = {2, 32, tr.MAX_PACKET_BYTES, 2048}))
-    defer tr.memory_destroy(&memory)
+    testing.expect(t, transport.memory_init(&memory, cfg = {2, 32, transport.MAX_PACKET_BYTES, 2048}))
+    defer transport.memory_destroy(&memory)
     endpoints = {}
 
     for &endpoint, index in endpoints {
-        testing.expect(t, tr.memory_open(&memory, &endpoint, tr.Peer_Id(index + 1)))
+        testing.expect(t, transport.memory_open(&memory, &endpoint, transport.Peer_Id(index + 1)))
     }
 
-    authority := tr.memory_transport(&endpoints[0])
+    authority := transport.memory_transport(&endpoints[0])
     client: net.Client(f.Game, f.Control, f.Action, f.Event, 2)
     testing.expect_value(
         t,
-        net.client_init(&client, model, tr.memory_transport(&endpoints[1]), net.Token{0 = 2}, cfg = cfg),
+        net.client_init(&client, model, transport.memory_transport(&endpoints[1]), net.Token{0 = 2}, cfg = cfg),
         net.Error.None,
     )
     defer net.client_destroy(&client)
     client.profile_clock = client_codec.profile_clock
-    drain := make([]u8, tr.MAX_PACKET_BYTES)
+    drain := make([]u8, transport.MAX_PACKET_BYTES)
     defer delete(drain)
-    journal_changes := make([]v.Change(net.Net_Event(f.Event)), 2048)
+    journal_changes := make([]view.Change(net.Net_Event(f.Event)), 2048)
     defer delete(journal_changes)
 
     for tick in 1 ..= 152 {
@@ -263,20 +276,24 @@ full32_single_runtime_history_and_eight_tick_canonical_repair_profile :: proc(t:
                 continue
             }
 
-            testing.expect_value(t, tr.send(&authority, 2, .Reliable, packet.data.bytes), tr.Send_Result.Sent)
+            testing.expect_value(
+                t,
+                transport.send(&authority, 2, .Reliable, packet.data.bytes),
+                transport.Send_Result.Sent,
+            )
         }
 
-        tr.memory_advance(&memory, u64(tick))
+        transport.memory_advance(&memory, u64(tick))
         testing.expect_value(t, net.client_pump(&client, u64(tick) * 16), net.Error.None)
 
         if tick > 1 {
             testing.expect_value(t, net.client_step(&client, f.Control{}), net.Error.None)
         }
 
-        v.drain(&client.journal, journal_changes[:])
-        tr.memory_advance(&memory, u64(tick))
+        view.drain(&client.journal, journal_changes[:])
+        transport.memory_advance(&memory, u64(tick))
 
-        for tr.receive(&authority, drain).state == .Received {}
+        for transport.receive(&authority, drain).state == .Received {}
     }
 
     testing.expect_value(t, client.timeline.confirmed, u64(152))
@@ -305,11 +322,15 @@ full32_single_runtime_history_and_eight_tick_canonical_repair_profile :: proc(t:
 
     for packet in capture.packets[:capture.count] {
         if packet.tick == 160 && packet.kind == 28 {
-            testing.expect_value(t, tr.send(&authority, 2, .Reliable, packet.data.bytes), tr.Send_Result.Sent)
+            testing.expect_value(
+                t,
+                transport.send(&authority, 2, .Reliable, packet.data.bytes),
+                transport.Send_Result.Sent,
+            )
         }
     }
 
-    tr.memory_advance(&memory, 160)
+    transport.memory_advance(&memory, 160)
     started := time.tick_now()
     testing.expect_value(t, net.client_pump(&client, 160 * 16), net.Error.None)
     repair_wall := u64(time.tick_since(started))
@@ -340,7 +361,7 @@ full32_single_runtime_history_and_eight_tick_canonical_repair_profile :: proc(t:
     )
     engine, _ = b.engine_allocation_stats()
     wrapper, _ = b.snapshot_allocation_stats()
-    owned := ph.allocation_stats()
+    owned := physics.allocation_stats()
     fmt.printf(
         "PHYSICS_PROFILE_RESULT initial=32 total_bodies=%d shapes=%d contacts=%d joints=%d history=128 repair=8 normal_core_max_ns=%d correction_core_ns=%d correction_decode_wall_ns=%d engine_live=%d wrapper_live=%d provider_live=%d tracked_live=%d tracked_observed_peak=%d command_reserve=%d write_reserve=%d saved_payload_bytes=%d images_complete=true\n",
         profile_max_counts.body_count,
@@ -355,7 +376,7 @@ full32_single_runtime_history_and_eight_tick_canonical_repair_profile :: proc(t:
         owned.live_bytes,
         engine.live_bytes + wrapper.live_bytes + owned.live_bytes,
         owned.observed_live_peak,
-        ph.RESERVATION_BYTES,
+        physics.RESERVATION_BYTES,
         b.RECOVERY_WRITE_RESERVE_BYTES,
         capture.bytes,
     )

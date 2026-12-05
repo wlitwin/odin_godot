@@ -8,8 +8,7 @@ import r "godot:replay"
 import net "godot:replay/net"
 import rgd "godot:replay/godot"
 import game "../shared/game"
-import a "godot:replay/assets"
-import scenegd "godot:replay/godot/scene"
+import assets "godot:replay/assets"
 import storagegd "godot:replay/godot/storage"
 
 Saved_Run :: struct {
@@ -43,7 +42,7 @@ resume_run :: proc(self: ^ReplayScrapyard, options: rgd.Session_Options) -> net.
     cp: game.Checkpoint
     defer net.checkpoint_destroy(&cp)
     bytes: []u8
-    bundle: a.Bundle_View
+    bundle: assets.Bundle_View
     result: storagegd.Storage_Result
 
     when gd.IS_WEB {
@@ -86,13 +85,13 @@ resume_run :: proc(self: ^ReplayScrapyard, options: rgd.Session_Options) -> net.
     }
 
     for player in cp.frame.state.players {
-        if !a.bundle_has(&bundle, player.spray.image) {
+        if !assets.bundle_has(&bundle, player.spray.image) {
             gd.print("RSY_SAVE_ERROR load=Codec missing asset")
             return .Invalid_Checkpoint
         }
     }
 
-    if installed := a.bundle_install(&bundle, &self.assets.cache, scenegd.asset_png_valid); installed != .None {
+    if installed := assets.bundle_install(&bundle, &self.assets.cache, rgd.asset_png_valid); installed != .None {
         gd.print(fmt.tprintf("RSY_SAVE_ERROR load=Codec assets=%v", installed))
         return .Invalid_Checkpoint
     }
@@ -124,8 +123,8 @@ resume_run :: proc(self: ^ReplayScrapyard, options: rgd.Session_Options) -> net.
     // separately stored spray preference changed after this checkpoint.
     self.spray_local.loaded = true
 
-    if seat != r.NO_SEAT && cp.frame.state.players[seat].spray.image != (a.Ref{}) {
-        image, available := a.cache_copy(&self.assets.cache, cp.frame.state.players[seat].spray.image)
+    if seat != r.NO_SEAT && cp.frame.state.players[seat].spray.image != (assets.Ref{}) {
+        image, available := assets.cache_copy(&self.assets.cache, cp.frame.state.players[seat].spray.image)
         defer delete(image)
 
         if available != .None || !spray_adopt(self, image, false) {
@@ -176,7 +175,7 @@ replay_scrapyard_save_run :: proc(self: ^ReplayScrapyard) -> bool {
         return false
     }
 
-    refs: [game.SEATS]a.Ref
+    refs: [game.SEATS]assets.Ref
 
     for player, i in cp.frame.state.players {
         refs[i] = player.spray.image

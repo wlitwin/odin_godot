@@ -1,10 +1,10 @@
 package replay_cavecrawl
 import gd "godot:godot"
 import r "godot:replay"
-import v "godot:replay/view"
+import view "godot:replay/view"
 import net "godot:replay/net"
 import game "../shared/cave"
-import scenegd "godot:replay/godot/scene"
+import rgd "godot:replay/godot"
 
 // Only the isolated fixture exposes synthetic presentation events. Gameplay
 // acceptance uses ordinary campaign actions and reads the same counters below.
@@ -16,8 +16,8 @@ replay_cave_feedback_inject :: proc(self: ^ReplayCave, phase: gd.Int, kind: gd.I
         seat     = 0,
     }
     event.kind = type_of(event.kind)(kind)
-    change := v.Change(net.Net_Event(game.Event)) {
-        kind = v.Change_Kind(phase),
+    change := view.Change(net.Net_Event(game.Event)) {
+        kind = view.Change_Kind(phase),
         occurrence = {id = {epoch, 100000, 900000, 1}, value = {kind = .Gameplay, value = event}},
     }
     cave_feedback_change(self, change)
@@ -60,7 +60,7 @@ replay_cave_feedback_probe :: proc(self: ^ReplayCave, key: string) -> gd.Int {
 replay_cave_feedback_node :: proc(self: ^ReplayCave) -> gd.Node2d {
     for cue in self.feedback.cues.slots {
         if cue.active {
-            node, _ := scenegd.nodes_get(&self.feedback.nodes, cue.key)
+            node, _ := rgd.nodes_get(&self.feedback.nodes, cue.key)
             return node
         }
     }
@@ -70,18 +70,18 @@ replay_cave_feedback_node :: proc(self: ^ReplayCave) -> gd.Node2d {
 
 @(gd_method)
 replay_cave_feedback_stage_dweller :: proc(self: ^ReplayCave, key: gd.Int) -> gd.Node2d {
-    instance := [1]scenegd.Instance2 {
+    instance := [1]rgd.Instance2 {
         {key = u64(key), pose = {position = {320, 100}}, scale = {1, 1}, color = {1, 1, 1, 1}},
     }
-    assert(scenegd.nodes_present(&self.dwellers, instance[:]))
-    node, _ := scenegd.nodes_get(&self.dwellers, u64(key))
+    assert(rgd.nodes_present(&self.dwellers, instance[:]))
+    node, _ := rgd.nodes_get(&self.dwellers, u64(key))
     return node
 }
 
 @(gd_method)
 replay_cave_feedback_dweller_inject :: proc(self: ^ReplayCave, phase: gd.Int, key: gd.Int) {
-    change := v.Change(net.Net_Event(game.Event)) {
-        kind = v.Change_Kind(phase),
+    change := view.Change(net.Net_Event(game.Event)) {
+        kind = view.Change_Kind(phase),
         occurrence = {
             id = {self.feedback.cues.ledger.epoch, 100001, 900001, u64(key)},
             value = {kind = .Gameplay, value = {kind = .Hit, position = {320, 100}, seat = r.NO_SEAT, amount = 35}},

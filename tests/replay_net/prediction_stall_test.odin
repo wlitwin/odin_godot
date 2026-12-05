@@ -3,8 +3,8 @@ import "core:testing"
 import "core:reflect"
 import r "godot:replay"
 import net "godot:replay/net"
-import tr "godot:replay/transport"
-import v "godot:replay/view"
+import transport "godot:replay/transport"
+import view "godot:replay/view"
 
 @(test)
 prediction_horizon_stalls_without_discarding_world_or_pending_action :: proc(t: ^testing.T) {
@@ -45,7 +45,7 @@ prediction_horizon_stalls_without_discarding_world_or_pending_action :: proc(t: 
     // Keep the server and other clients running. This peer's incoming facts and
     // snapshots remain within history, and its already-issued action reaches authority.
     for _ in 0 ..< 30 {
-        tr.memory_advance(&f.network, f.clock)
+        transport.memory_advance(&f.network, f.clock)
         now := f.clock * 1000 / 60
         net.server_pump(&f.server, now)
 
@@ -59,16 +59,16 @@ prediction_horizon_stalls_without_discarding_world_or_pending_action :: proc(t: 
             net.client_step(&f.clients[1], Control{})
         }
 
-        changes: [512]v.Change(net.Net_Event(Event))
+        changes: [512]view.Change(net.Net_Event(Event))
 
         for &client in f.clients[1:] {
-            for v.drain(&client.journal, changes[:]) > 0 {}
+            for view.drain(&client.journal, changes[:]) > 0 {}
         }
 
         f.clock += 1
     }
 
-    tr.memory_advance(&f.network, f.clock)
+    transport.memory_advance(&f.network, f.clock)
     testing.expect_value(t, net.client_pump(c, f.clock * 1000 / 60), net.Error.None)
     testing.expect(
         t,

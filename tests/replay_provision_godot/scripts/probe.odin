@@ -7,25 +7,25 @@ import "core:os"
 import "core:strings"
 import gd "godot:godot"
 import "godot:gdext"
-import auth "godot:replay/authority"
-import p "godot:replay/provision"
-import db "godot:replay/provision/sqlite"
-import rec "godot:replay/recovery"
+import authority "godot:replay/authority"
+import provision "godot:replay/provision"
+import provision_sqlite "godot:replay/provision/sqlite"
+import recovery "godot:replay/recovery"
 import rgd "godot:replay/godot"
-import tr "godot:replay/transport"
-import ck "godot:replay/provision/checkpoint"
+import transport "godot:replay/transport"
+import checkpoint "godot:replay/provision/checkpoint"
 import net "godot:replay/net"
 import r "godot:replay"
 import fixture "../shared/checkpoint_model"
 import transportgd "godot:replay/godot/transport"
 
-ADMIN :: p.Secret {
+ADMIN :: provision.Secret {
     0 = 41,
 }
-INVITE :: p.Secret {
+INVITE :: provision.Secret {
     0 = 42,
 }
-CLAIM :: p.Secret {
+CLAIM :: provision.Secret {
     0 = 43,
 }
 
@@ -35,25 +35,25 @@ ProvisionProbe :: struct {
     started:                                         u64,
     phase:                                           int,
     socket:                                          transportgd.Websocket,
-    wire:                                            tr.Transport,
+    wire:                                            transport.Transport,
     tls:                                             gd.Tls_Options,
-    store:                                           db.Store,
-    hub:                                             p.Hub,
+    store:                                           provision_sqlite.Store,
+    hub:                                             provision.Hub,
     connection:                                      rgd.Provision_Connection,
-    creator, guest:                                  p.Grant,
-    lease:                                           auth.Lease,
-    rpc:                                             auth.Rpc_Client,
+    creator, guest:                                  provision.Grant,
+    lease:                                           authority.Lease,
+    rpc:                                             authority.Rpc_Client,
     checkpoint_mode:                                 bool,
     checkpoint_trace_phase:                          int,
-    checkpoint_server:                               ck.Server,
-    checkpoint_client:                               ck.Client,
-    checkpoint_backend:                              db.Checkpoint_Backend(fixture.World, u8, u8, u8, 1),
+    checkpoint_server:                               checkpoint.Server,
+    checkpoint_client:                               checkpoint.Client,
+    checkpoint_backend:                              provision_sqlite.Checkpoint_Backend(fixture.World, u8, u8, u8, 1),
     checkpoint_game:                                 net.Server(fixture.World, u8, u8, u8, 1),
-    checkpoint_prepared:                             auth.Prepared,
+    checkpoint_prepared:                             authority.Prepared,
 }
 
-endpoint :: proc() -> auth.Endpoint {
-    e, _ := auth.endpoint("127.0.0.1", 49731)
+endpoint :: proc() -> authority.Endpoint {
+    e, _ := authority.endpoint("127.0.0.1", 49731)
     return e
 }
 
@@ -152,13 +152,13 @@ provision_probe_ready :: proc(self: ^ProvisionProbe) {
     }
 
     if self.server {
-        if db.open(&self.store, gd.env_string("PROVISION_DB", ""), !self.resume) != .None {
+        if provision_sqlite.open(&self.store, gd.env_string("PROVISION_DB", ""), !self.resume) != .None {
             fail(self, "store")
             return
         }
 
-        existing: [2]p.Bundle
-        count, err := db.load_all(&self.store, 55, existing[:])
+        existing: [2]provision.Bundle
+        count, err := provision_sqlite.load_all(&self.store, 55, existing[:])
 
         if err != .None {
             fail(self, "inventory")
@@ -171,10 +171,18 @@ provision_probe_ready :: proc(self: ^ProvisionProbe) {
         }
 
         self.wire = transportgd.websocket_transport(&self.socket)
-        cfg := p.HUB_CONFIG
+        cfg := provision.HUB_CONFIG
         cfg.content, cfg.rooms = 55, 2
 
-        if p.hub_open(&self.hub, cfg, existing[:count], db.commit, &self.store, auth.native_clock(), self.wire) !=
+        if provision.hub_open(
+               &self.hub,
+               cfg,
+               existing[:count],
+               provision_sqlite.commit,
+               &self.store,
+               authority.native_clock(),
+               self.wire,
+           ) !=
            .None {
             fail(self, "hub")
             return
@@ -191,9 +199,9 @@ provision_probe_ready :: proc(self: ^ProvisionProbe) {
     }
 }
 
-request :: proc(self: ^ProvisionProbe, verb: p.Verb) {
-    q := p.Request {
-        version = p.PROTOCOL,
+request :: proc(self: ^ProvisionProbe, verb: provision.Verb) {
+    q := provision.Request {
+        version = provision.PROTOCOL,
         verb    = verb,
         room    = 44,
         content = 55,
@@ -217,12 +225,12 @@ request :: proc(self: ^ProvisionProbe, verb: p.Verb) {
     }
 }
 
-fingerprint :: proc(g: p.Grant) -> string {
+fingerprint :: proc(g: provision.Grant) -> string {
     bytes: [48]u8
     g := g
     copy(bytes[:32], g.key[:])
     copy(bytes[32:], g.token[:])
-    return fmt.aprintf("%x", rec.hash(bytes[:]))
+    return fmt.aprintf("%x", recovery.hash(bytes[:]))
 }
 
 finish_client :: proc(self: ^ProvisionProbe) {
@@ -276,8 +284,8 @@ provision_probe_process :: proc(self: ^ProvisionProbe, dt: f64) {
     }
 
     if self.server {
-        tr.poll(&self.wire)
-        buffer: [tr.MAX_PACKET_BYTES]u8
+        transport.poll(&self.wire)
+        buffer: [transport.MAX_PACKET_BYTES]u8
 
         for _ in 0 ..< 32 {
             packet := transportgd.websocket_receive(&self.socket, buffer[:])
@@ -290,14 +298,14 @@ provision_probe_process :: proc(self: ^ProvisionProbe, dt: f64) {
                 continue
             }
 
-            if !ck.server_receive(&self.checkpoint_server, packet.from, buffer[:packet.count]) &&
-               !p.hub_receive(&self.hub, packet.from, buffer[:packet.count]) {
-                p.hub_control_receive(&self.hub, packet.from, buffer[:packet.count])
+            if !checkpoint.server_receive(&self.checkpoint_server, packet.from, buffer[:packet.count]) &&
+               !provision.hub_receive(&self.hub, packet.from, buffer[:packet.count]) {
+                provision.hub_control_receive(&self.hub, packet.from, buffer[:packet.count])
             }
         }
 
         if self.checkpoint_mode {
-            room := p.hub_room(&self.hub, 44)
+            room := provision.hub_room(&self.hub, 44)
 
             if room != nil && !self.checkpoint_server.ready {
                 self.checkpoint_backend = {
@@ -305,10 +313,10 @@ provision_probe_process :: proc(self: ^ProvisionProbe, dt: f64) {
                     model = fixture.model(),
                 }
 
-                if !ck.server_open(
+                if !checkpoint.server_open(
                     &self.checkpoint_server,
                     &room.service,
-                    db.checkpoint_backend(&self.checkpoint_backend),
+                    provision_sqlite.checkpoint_backend(&self.checkpoint_backend),
                     self.wire,
                 ) {
                     fail(self, "checkpoint server")
@@ -317,7 +325,7 @@ provision_probe_process :: proc(self: ^ProvisionProbe, dt: f64) {
             }
 
             if self.checkpoint_server.ready {
-                ck.server_update(&self.checkpoint_server)
+                checkpoint.server_update(&self.checkpoint_server)
             }
         }
 
@@ -346,7 +354,7 @@ provision_probe_process :: proc(self: ^ProvisionProbe, dt: f64) {
                 return
             }
 
-            room := p.hub_room(&self.hub, 44)
+            room := provision.hub_room(&self.hub, 44)
 
             if room == nil ||
                room.bundle.record.epoch != 1 ||
@@ -357,8 +365,8 @@ provision_probe_process :: proc(self: ^ProvisionProbe, dt: f64) {
             }
 
             if self.checkpoint_mode {
-                saved, found, error := db.checkpoint_load(&self.store, 44, 55, fixture.model())
-                defer db.stored_checkpoint_destroy(&saved)
+                saved, found, error := provision_sqlite.checkpoint_load(&self.store, 44, 55, fixture.model())
+                defer provision_sqlite.stored_checkpoint_destroy(&saved)
 
                 if !found ||
                    error != .None ||
@@ -390,14 +398,14 @@ provision_probe_process :: proc(self: ^ProvisionProbe, dt: f64) {
     }
 
     if self.negative {
-        tr.poll(&self.wire)
+        transport.poll(&self.wire)
 
-        if tr.status(&self.wire) == .Connected {
+        if transport.status(&self.wire) == .Connected {
             fail(self, "untrusted TLS accepted")
             return
         }
 
-        if tr.status(&self.wire) == .Disconnected && elapsed > 100 {
+        if transport.status(&self.wire) == .Disconnected && elapsed > 100 {
             gd.print("PROVISION_TLS_REJECT_OK")
             self.done = true
             gd.scene_tree_quit(gd.get_tree(self.owner), 0)
@@ -417,7 +425,7 @@ provision_probe_process :: proc(self: ^ProvisionProbe, dt: f64) {
             return
         }
 
-        if self.phase == 0 && tr.status(&self.wire) == .Connected {
+        if self.phase == 0 && transport.status(&self.wire) == .Connected {
             request(self, .Create)
             self.phase = 1
             return
@@ -453,19 +461,20 @@ provision_probe_process :: proc(self: ^ProvisionProbe, dt: f64) {
 
             actor := self.resume ? self.guest : self.creator
 
-            if auth.lease_init(&self.lease, actor.identity, 44, 55, auth.native_clock(), !self.resume) != .None {
+            if authority.lease_init(&self.lease, actor.identity, 44, 55, authority.native_clock(), !self.resume) !=
+               .None {
                 fail(self, "lease")
                 return
             }
 
-            nonce, ok := auth.rpc_nonce()
+            nonce, ok := authority.rpc_nonce()
 
-            if !ok || !auth.rpc_client_init(&self.rpc, &self.lease, actor.key, nonce, self.wire) {
+            if !ok || !authority.rpc_client_init(&self.rpc, &self.lease, actor.key, nonce, self.wire) {
                 fail(self, "RPC init")
                 return
             }
 
-            if auth.rpc_begin(&self.rpc, {verb = self.resume ? .Challenge : .Start}) != .None {
+            if authority.rpc_begin(&self.rpc, {verb = self.resume ? .Challenge : .Start}) != .None {
                 fail(self, "start")
                 return
             }
@@ -493,12 +502,12 @@ provision_probe_process :: proc(self: ^ProvisionProbe, dt: f64) {
         return
     }
 
-    if auth.rpc_client_pump(&self.rpc) != .None {
+    if authority.rpc_client_pump(&self.rpc) != .None {
         fail(self, "RPC pump")
         return
     }
 
-    if reply, done := auth.rpc_completed(&self.rpc); done {
+    if reply, done := authority.rpc_completed(&self.rpc); done {
         if reply.result != .None {
             fail(self, fmt.tprintf("RPC result %v", reply.result))
             return
@@ -510,7 +519,7 @@ provision_probe_process :: proc(self: ^ProvisionProbe, dt: f64) {
         }
 
         if self.phase == 4 && !self.resume {
-            if auth.rpc_begin(
+            if authority.rpc_begin(
                    &self.rpc,
                    {verb = .Nominate, epoch = 1, successor = self.guest.identity, binding = 9},
                ) !=
@@ -525,7 +534,7 @@ provision_probe_process :: proc(self: ^ProvisionProbe, dt: f64) {
 
         if self.checkpoint_mode {
             if self.resume && self.phase == 4 {
-                if auth.rpc_begin(
+                if authority.rpc_begin(
                        &self.rpc,
                        {
                            verb = .Rebind,
@@ -550,7 +559,7 @@ provision_probe_process :: proc(self: ^ProvisionProbe, dt: f64) {
             return
         }
 
-        auth.rpc_client_destroy(&self.rpc)
+        authority.rpc_client_destroy(&self.rpc)
         transportgd.websocket_close(&self.connection.socket)
         request(self, .Create)
         self.phase = 7
@@ -564,20 +573,20 @@ fail :: proc(self: ^ProvisionProbe, reason: string) {
 }
 
 provision_probe_exit_tree :: proc(self: ^ProvisionProbe) {
-    ck.client_close(&self.checkpoint_client)
-    ck.server_close(&self.checkpoint_server)
+    checkpoint.client_close(&self.checkpoint_client)
+    checkpoint.server_close(&self.checkpoint_server)
     net.server_destroy(&self.checkpoint_game)
-    auth.prepared_destroy(&self.checkpoint_prepared)
-    auth.rpc_client_destroy(&self.rpc)
+    authority.prepared_destroy(&self.checkpoint_prepared)
+    authority.rpc_client_destroy(&self.rpc)
     rgd.provision_disconnect(&self.connection)
-    p.hub_close(&self.hub)
+    provision.hub_close(&self.hub)
     transportgd.websocket_close(&self.socket)
-    db.close(&self.store)
+    provision_sqlite.close(&self.store)
     unref(self.tls)
 }
 
 checkpoint_start :: proc(self: ^ProvisionProbe) {
-    if !ck.client_open(&self.checkpoint_client, self.rpc.key, auth.native_clock(), self.wire) {
+    if !checkpoint.client_open(&self.checkpoint_client, self.rpc.key, authority.native_clock(), self.wire) {
         fail(self, "checkpoint client")
         return
     }
@@ -594,15 +603,15 @@ checkpoint_start :: proc(self: ^ProvisionProbe) {
            {},
            cfg,
            host_seat = 0,
-           permit = auth.lease_permit(&self.lease),
+           permit = authority.lease_permit(&self.lease),
        ) !=
        .None {
         fail(self, "checkpoint model")
         return
     }
 
-    q := ck.Request {
-        version    = ck.VERSION,
+    q := checkpoint.Request {
+        version    = checkpoint.VERSION,
         verb       = self.resume ? .Download : .Upload,
         room       = 44,
         content    = 55,
@@ -623,7 +632,7 @@ checkpoint_start :: proc(self: ^ProvisionProbe) {
         net.server_local(&self.checkpoint_game, 1)
 
         if net.server_step(&self.checkpoint_game) != .None ||
-           auth.prepared_capture(&self.checkpoint_prepared, &self.checkpoint_game, 44, 9) != .None {
+           authority.prepared_capture(&self.checkpoint_prepared, &self.checkpoint_game, 44, 9) != .None {
             fail(self, "checkpoint capture")
             return
         }
@@ -631,7 +640,7 @@ checkpoint_start :: proc(self: ^ProvisionProbe) {
         q.point = self.checkpoint_prepared.point
     }
 
-    if ck.client_begin(&self.checkpoint_client, q, self.checkpoint_prepared.bytes) != .None {
+    if checkpoint.client_begin(&self.checkpoint_client, q, self.checkpoint_prepared.bytes) != .None {
         fail(self, "checkpoint begin")
         return
     }
@@ -640,20 +649,20 @@ checkpoint_start :: proc(self: ^ProvisionProbe) {
 }
 
 checkpoint_frame :: proc(self: ^ProvisionProbe) {
-    tr.poll(&self.wire)
-    buffer: [tr.MAX_PACKET_BYTES]u8
+    transport.poll(&self.wire)
+    buffer: [transport.MAX_PACKET_BYTES]u8
 
     for _ in 0 ..< 32 {
-        packet := tr.receive(&self.wire, buffer[:])
+        packet := transport.receive(&self.wire, buffer[:])
 
         if packet.state != .Received {
             break
         }
 
-        ck.client_receive(&self.checkpoint_client, packet.from, buffer[:packet.count])
+        checkpoint.client_receive(&self.checkpoint_client, packet.from, buffer[:packet.count])
     }
 
-    if ck.client_update(&self.checkpoint_client) != .None || self.checkpoint_client.phase == .Failed {
+    if checkpoint.client_update(&self.checkpoint_client) != .None || self.checkpoint_client.phase == .Failed {
         fail(self, fmt.tprintf("checkpoint transfer %v", self.checkpoint_client.error))
         return
     }
@@ -667,7 +676,7 @@ checkpoint_frame :: proc(self: ^ProvisionProbe) {
         q := self.checkpoint_client.lane.request
         q.verb, q.sequence, q.revision, q.point = .Download, 2, 1, {}
 
-        if ck.client_begin(&self.checkpoint_client, q) != .None {
+        if checkpoint.client_begin(&self.checkpoint_client, q) != .None {
             fail(self, "checkpoint download")
             return
         }
@@ -679,7 +688,7 @@ checkpoint_frame :: proc(self: ^ProvisionProbe) {
     cp: net.Checkpoint(fixture.World, u8, u8, 1)
     defer net.checkpoint_destroy(&cp)
 
-    if ck.client_decode(&self.checkpoint_client, &cp, fixture.model()) != .None ||
+    if checkpoint.client_decode(&self.checkpoint_client, &cp, fixture.model()) != .None ||
        cp.frame.state.value != 8 ||
        cp.frame.tick != 1 ||
        cp.header.epoch != 1 {
@@ -700,8 +709,8 @@ checkpoint_frame :: proc(self: ^ProvisionProbe) {
             self.lease.view.remaining_ms,
         ),
     )
-    ck.client_close(&self.checkpoint_client)
-    auth.rpc_client_destroy(&self.rpc)
+    checkpoint.client_close(&self.checkpoint_client)
+    authority.rpc_client_destroy(&self.rpc)
     transportgd.websocket_close(&self.connection.socket)
     request(self, .Create)
     self.phase = 7

@@ -1,6 +1,6 @@
 package scrapyard_settings
 
-import sc "godot:replay/schema"
+import schema "godot:replay/schema"
 
 CONTENT :: u64(0x5253595345543031)
 
@@ -26,16 +26,16 @@ encode :: proc(value: Value) -> ([]u8, bool) {
         return nil, false
     }
 
-    codec: sc.Schema
-    defer sc.destroy(&codec)
+    codec: schema.Schema
+    defer schema.destroy(&codec)
 
-    if sc.init(&codec, Value).error != .None {
+    if schema.init(&codec, Value).error != .None {
         return nil, false
     }
 
-    bytes := make([]u8, sc.HEADER_BYTES + codec.wire_size)
+    bytes := make([]u8, schema.HEADER_BYTES + codec.wire_size)
 
-    if sc.pack(&codec, value, {kind = KIND, epoch = 1, content = CONTENT}, bytes).error != .None {
+    if schema.pack(&codec, value, {kind = KIND, epoch = 1, content = CONTENT}, bytes).error != .None {
         delete(bytes)
         return nil, false
     }
@@ -44,14 +44,14 @@ encode :: proc(value: Value) -> ([]u8, bool) {
 }
 
 decode :: proc(bytes: []u8) -> (Value, bool) {
-    codec: sc.Schema
-    defer sc.destroy(&codec)
+    codec: schema.Schema
+    defer schema.destroy(&codec)
 
-    if sc.init(&codec, Value).error != .None {
+    if schema.init(&codec, Value).error != .None {
         return {}, false
     }
 
     value: Value
-    _, report := sc.unpack(&codec, &value, bytes, {kind = KIND, epoch = 1, content = CONTENT})
+    _, report := schema.unpack(&codec, &value, bytes, {kind = KIND, epoch = 1, content = CONTENT})
     return value, report.error == .None && valid(value)
 }

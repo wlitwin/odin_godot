@@ -4,9 +4,9 @@ import "core:testing"
 import "core:fmt"
 import r "godot:replay"
 import net "godot:replay/net"
-import tr "godot:replay/transport"
-import v "godot:replay/view"
-import sc "godot:replay/schema"
+import transport "godot:replay/transport"
+import view "godot:replay/view"
+import schema "godot:replay/schema"
 
 @(test)
 queued_complete_snapshots_allow_fact_history_to_advance_during_a_receive_burst :: proc(t: ^testing.T) {
@@ -30,7 +30,7 @@ queued_complete_snapshots_allow_fact_history_to_advance_during_a_receive_burst :
 
             for &client in f.clients {
                 client.model.step = step
-                client.model.event_policy = proc(e: Event) -> v.Policy {
+                client.model.event_policy = proc(e: Event) -> view.Policy {
                     return .Watched
                 }
                 // Exercise the supported legacy stream: one reliable fact per tick and
@@ -51,11 +51,11 @@ queued_complete_snapshots_allow_fact_history_to_advance_during_a_receive_burst :
 
             if delay_fact {
                 for &packet, i in f.network.packets {
-                    if packet.active && packet.to == tr.Peer_Id(paused + 2) {
+                    if packet.active && packet.to == transport.Peer_Id(paused + 2) {
                         bytes := f.network.bytes[i *
                         f.network.config.packet_bytes:i * f.network.config.packet_bytes +
                         packet.count]
-                        meta, _, report := sc.inspect(bytes)
+                        meta, _, report := schema.inspect(bytes)
 
                         if report.error == .None && meta.kind == 6 && meta.tick == confirmed + 70 {
                             delayed = make([]u8, packet.count)
@@ -69,7 +69,7 @@ queued_complete_snapshots_allow_fact_history_to_advance_during_a_receive_burst :
                 testing.expect(t, len(delayed) > 0)
             }
 
-            assert(tr.memory_advance(&f.network, f.clock))
+            assert(transport.memory_advance(&f.network, f.clock))
             err := net.client_pump(c, f.clock * 1000 / 60)
             fmt.printf(
                 "RECEIVE_BACKLOG spectator=%v delayed_fact=%v error=%v phase=%v confirmed_before=%d confirmed_after=%d facts=%d resync=%v\n",
@@ -96,8 +96,8 @@ queued_complete_snapshots_allow_fact_history_to_advance_during_a_receive_burst :
                 testing.expect(t, c.facts_contiguous < confirmed + 70)
                 testing.expect_value(
                     t,
-                    tr.send(&f.server.wire, tr.Peer_Id(paused + 2), .Reliable, delayed),
-                    tr.Send_Result.Sent,
+                    transport.send(&f.server.wire, transport.Peer_Id(paused + 2), .Reliable, delayed),
+                    transport.Send_Result.Sent,
                 )
             }
 
@@ -107,7 +107,7 @@ queued_complete_snapshots_allow_fact_history_to_advance_during_a_receive_burst :
             // events cannot be hidden by the fixture's ordinary presentation drain.
             for _ in 0 ..< 80 {
                 backlog_drain(t, c, watched, &seen)
-                assert(tr.memory_advance(&f.network, f.clock))
+                assert(transport.memory_advance(&f.network, f.clock))
                 now := f.clock * 1000 / 60
                 assert(net.server_pump(&f.server, now) == .None)
                 assert(net.server_step(&f.server) == .None)
@@ -137,7 +137,7 @@ queued_complete_snapshots_allow_fact_history_to_advance_during_a_receive_burst :
 
 backlog_pause :: proc(f: ^Fixture, paused, ticks: int) {
     for _ in 0 ..< ticks {
-        assert(tr.memory_advance(&f.network, f.clock))
+        assert(transport.memory_advance(&f.network, f.clock))
         now := f.clock * 1000 / 60
         assert(net.server_pump(&f.server, now) == .None)
 
@@ -155,9 +155,9 @@ backlog_pause :: proc(f: ^Fixture, paused, ticks: int) {
                     assert(net.client_step(&client, Control{}) == .None)
                 }
 
-                changes: [512]v.Change(net.Net_Event(Event))
+                changes: [512]view.Change(net.Net_Event(Event))
 
-                for v.drain(&client.journal, changes[:]) > 0 {}
+                for view.drain(&client.journal, changes[:]) > 0 {}
             }
         }
 
@@ -166,10 +166,10 @@ backlog_pause :: proc(f: ^Fixture, paused, ticks: int) {
 }
 
 backlog_drain :: proc(t: ^testing.T, c: ^Client, watched: u64, seen: ^[512]bool) {
-    changes: [512]v.Change(net.Net_Event(Event))
+    changes: [512]view.Change(net.Net_Event(Event))
 
     for {
-        n := v.drain(&c.journal, changes[:])
+        n := view.drain(&c.journal, changes[:])
 
         if n == 0 {
             break
@@ -212,7 +212,7 @@ receive_burst_still_resynchronizes_when_no_complete_snapshot_can_release_history
             bytes := f.network.bytes[i *
             f.network.config.packet_bytes:i * f.network.config.packet_bytes +
             packet.count]
-            meta, _, report := sc.inspect(bytes)
+            meta, _, report := schema.inspect(bytes)
 
             if report.error == .None && (meta.kind == 7 || meta.kind == 10) {
                 packet.active = false
@@ -222,7 +222,7 @@ receive_burst_still_resynchronizes_when_no_complete_snapshot_can_release_history
     }
 
     testing.expect(t, dropped > 0)
-    assert(tr.memory_advance(&f.network, f.clock))
+    assert(transport.memory_advance(&f.network, f.clock))
     testing.expect_value(t, net.client_pump(c, f.clock * 1000 / 60), net.Error.None)
     testing.expect_value(t, c.phase, net.Phase.Resyncing)
     testing.expect_value(t, c.resync_notice.reason, net.Resync_Reason.Facts_Overflow)

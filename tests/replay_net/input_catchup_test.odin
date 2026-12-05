@@ -5,7 +5,7 @@ import "core:slice"
 import "core:testing"
 import r "godot:replay"
 import net "godot:replay/net"
-import tr "godot:replay/transport"
+import transport "godot:replay/transport"
 import view "godot:replay/view"
 
 Catchup_Report :: struct {
@@ -40,7 +40,7 @@ catchup_run :: proc(t: ^testing.T, latency: u32, paused: u64) -> (report: Catchu
             stopped_from, stopped_until = f.clock, f.clock + paused
         }
 
-        assert(tr.memory_advance(&f.network, f.clock))
+        assert(transport.memory_advance(&f.network, f.clock))
         now := f.clock * 1000 / 60
         assert(net.server_pump(&f.server, now) == .None)
 
@@ -149,13 +149,20 @@ stalled_client_inputs_recover_in_bounded_time :: proc(t: ^testing.T) {
 // ENet's packet throttle does at zero: inputs, snapshot acknowledgements and
 // heartbeats.
 Input_Blackout :: struct {
-    base:     tr.Transport,
+    base:     transport.Transport,
     dropping: bool,
     dropped:  int,
 }
 
-input_blackout_wire :: proc(b: ^Input_Blackout) -> tr.Transport {
-    return {user = b, send = proc(user: rawptr, to: tr.Peer_Id, channel: tr.Channel, bytes: []u8) -> tr.Send_Result {
+input_blackout_wire :: proc(b: ^Input_Blackout) -> transport.Transport {
+    return {
+        user = b,
+        send = proc(
+            user: rawptr,
+            to: transport.Peer_Id,
+            channel: transport.Channel,
+            bytes: []u8,
+        ) -> transport.Send_Result {
             b := cast(^Input_Blackout)user
 
             if b.dropping && channel == .Unreliable {
@@ -163,16 +170,21 @@ input_blackout_wire :: proc(b: ^Input_Blackout) -> tr.Transport {
                 return .Sent
             }
 
-            return tr.send(&b.base, to, channel, bytes)
-        }, receive = proc(user: rawptr, out: []u8) -> tr.Received {
-            return tr.receive(&(cast(^Input_Blackout)user).base, out)
-        }, poll = proc(user: rawptr) {
-            tr.poll(&(cast(^Input_Blackout)user).base)
-        }, status = proc(user: rawptr) -> tr.Status {
-            return tr.status(&(cast(^Input_Blackout)user).base)
-        }, connected = proc(user: rawptr, id: tr.Peer_Id) -> bool {
-            return tr.peer_connected(&(cast(^Input_Blackout)user).base, id)
-        }}
+            return transport.send(&b.base, to, channel, bytes)
+        },
+        receive = proc(user: rawptr, out: []u8) -> transport.Received {
+            return transport.receive(&(cast(^Input_Blackout)user).base, out)
+        },
+        poll = proc(user: rawptr) {
+            transport.poll(&(cast(^Input_Blackout)user).base)
+        },
+        status = proc(user: rawptr) -> transport.Status {
+            return transport.status(&(cast(^Input_Blackout)user).base)
+        },
+        connected = proc(user: rawptr, id: transport.Peer_Id) -> bool {
+            return transport.peer_connected(&(cast(^Input_Blackout)user).base, id)
+        },
+    }
 }
 
 // Lost inputs are not late inputs. While every unreliable packet from the
@@ -242,7 +254,7 @@ lost_inputs_do_not_start_a_catch_up :: proc(t: ^testing.T) {
 // while its fixed-step clock advances `dt`. The authority and the other clients
 // keep their ordinary 60 Hz schedule. Returns the ticks the first client stepped.
 compressed_frame :: proc(f: ^Fixture, clocks: ^[3]r.Clock, wall: ^u64, pump_ms: u64, dt: f64) -> (steps: int) {
-    assert(tr.memory_advance(&f.network, f.clock))
+    assert(transport.memory_advance(&f.network, f.clock))
     now := f.clock * 1000 / 60
     assert(net.server_pump(&f.server, now) == .None)
     wall^ += pump_ms
@@ -310,7 +322,7 @@ snapshot_catchup_retires_older_input_reports :: proc(t: ^testing.T) {
     // The authority runs well past the prediction lead while this client does
     // not run at all; on the compressed clock no pump gap shows it.
     for _ in 0 ..< 40 {
-        assert(tr.memory_advance(&f.network, f.clock))
+        assert(transport.memory_advance(&f.network, f.clock))
         assert(net.server_pump(&f.server, f.clock * 1000 / 60) == .None)
         assert(net.server_step(&f.server) == .None)
         f.clock += 1

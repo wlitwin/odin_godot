@@ -4,7 +4,7 @@ import "core:encoding/json"
 import "core:fmt"
 import "core:os"
 import "core:strconv"
-import sc "godot:replay/schema"
+import schema "godot:replay/schema"
 import net "godot:replay/net"
 import assets "godot:replay/assets"
 import game "../../shared/game"
@@ -91,22 +91,22 @@ run :: proc() -> int {
         return 2
     }
 
-    codec: sc.Schema
-    defer sc.destroy(&codec)
-    options := sc.DEFAULT_OPTIONS
+    codec: schema.Schema
+    defer schema.destroy(&codec)
+    options := schema.DEFAULT_OPTIONS
 
     if public {
         options.projection = .Public
     }
 
-    if sc.init(&codec, game.World, options).error != .None {
+    if schema.init(&codec, game.World, options).error != .None {
         fmt.eprintln("INSPECT_ERROR schema")
         return 2
     }
 
-    differences := make([]sc.Difference, limit)
+    differences := make([]schema.Difference, limit)
     defer delete(differences)
-    result := sc.diff(&codec, left.frame.state, right.frame.state, differences)
+    result := schema.diff(&codec, left.frame.state, right.frame.state, differences)
 
     if result.report.error != .None {
         fmt.eprintf("INSPECT_ERROR %v %s\n", result.report.error, result.report.path)
@@ -120,8 +120,8 @@ run :: proc() -> int {
         fields[i] = {
             path = difference.path,
             kind = fmt.tprintf("%v", difference.kind),
-            expected = sc.diff_value(&codec, difference, .Left, context.temp_allocator),
-            actual = sc.diff_value(&codec, difference, .Right, context.temp_allocator),
+            expected = schema.diff_value(&codec, difference, .Left, context.temp_allocator),
+            actual = schema.diff_value(&codec, difference, .Right, context.temp_allocator),
             expected_bits = fmt.tprintf("0x%x", difference.left),
             actual_bits = fmt.tprintf("0x%x", difference.right),
             expected_present = difference.left_present,
@@ -216,7 +216,7 @@ load_checkpoint :: proc(path: string, cp: ^game.Checkpoint) -> bool {
     }
 
     view: assets.Bundle_View
-    meta, _, inspected := sc.inspect(bytes)
+    meta, _, inspected := schema.inspect(bytes)
 
     if inspected.error == .None && meta.kind == net.CHECKPOINT_KIND {
         view.meta, view.root = meta, bytes

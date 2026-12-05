@@ -3,7 +3,7 @@ package replay_scrapyard_test
 import "core:testing"
 import "core:reflect"
 import r "godot:replay"
-import p "godot:replay/play"
+import play "godot:replay/play"
 import game "../../examples/replay_scrapyard/shared/game"
 
 @(test)
@@ -77,7 +77,7 @@ stacked_dot_refresh_credit_cannot_transfer_to_a_new_occupant :: proc(t: ^testing
     testing.expect_value(t, w.players[1].damage, u32(0))
     testing.expect(
         t,
-        reflect.equal(w.mobs.values[0].fx[0], p.Effect{}) && w.mobs.values[0].fx_credit[0] == game.NO_CREDIT,
+        reflect.equal(w.mobs.values[0].fx[0], play.Effect{}) && w.mobs.values[0].fx_credit[0] == game.NO_CREDIT,
     )
     testing.expect_value(t, w.dot_pulses, u32(7))
     testing.expect(t, game.state_valid(w))

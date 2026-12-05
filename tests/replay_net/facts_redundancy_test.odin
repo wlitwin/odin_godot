@@ -1,8 +1,8 @@
 package replay_net_test
 import "core:testing"
-import tr "godot:replay/transport"
+import transport "godot:replay/transport"
 import net "godot:replay/net"
-import sc "godot:replay/schema"
+import schema "godot:replay/schema"
 
 @(test)
 recent_fact_copies_bridge_a_reliable_channel_hole_without_losing_confirmation :: proc(t: ^testing.T) {
@@ -24,14 +24,14 @@ recent_fact_copies_bridge_a_reliable_channel_hole_without_losing_confirmation ::
     f.server.wire = {
         user = &lag,
         send = lag_send,
-        receive = proc(user: rawptr, dst: []u8) -> tr.Received {
-            return tr.receive(&(cast(^Fact_Lag)user).base, dst)
+        receive = proc(user: rawptr, dst: []u8) -> transport.Received {
+            return transport.receive(&(cast(^Fact_Lag)user).base, dst)
         },
-        status = proc(user: rawptr) -> tr.Status {
-            return tr.status(&(cast(^Fact_Lag)user).base)
+        status = proc(user: rawptr) -> transport.Status {
+            return transport.status(&(cast(^Fact_Lag)user).base)
         },
-        connected = proc(user: rawptr, id: tr.Peer_Id) -> bool {
-            return tr.peer_connected(&(cast(^Fact_Lag)user).base, id)
+        connected = proc(user: rawptr, id: transport.Peer_Id) -> bool {
+            return transport.peer_connected(&(cast(^Fact_Lag)user).base, id)
         },
     }
 
@@ -64,7 +64,7 @@ recent_fact_bundle_rejects_a_bad_tail_before_committing_earlier_facts :: proc(t:
     before := c.facts_contiguous
 
     for _ in 0 ..< 4 {
-        tr.memory_advance(&f.network, f.clock)
+        transport.memory_advance(&f.network, f.clock)
         net.server_pump(&f.server, f.clock * 1000 / 60)
         net.server_step(&f.server)
         f.clock += 1
@@ -76,7 +76,7 @@ recent_fact_bundle_rejects_a_bad_tail_before_committing_earlier_facts :: proc(t:
     for p, i in f.network.packets {
         if p.active && p.to == 2 && p.from == 1 {
             bytes := f.network.bytes[i * f.network.config.packet_bytes:i * f.network.config.packet_bytes + p.count]
-            meta, _, report := sc.inspect(bytes)
+            meta, _, report := schema.inspect(bytes)
 
             if report.error == .None && meta.kind == 19 && meta.tick > newest {
                 delete(packet)
@@ -102,15 +102,15 @@ recent_fact_bundle_rejects_a_bad_tail_before_committing_earlier_facts :: proc(t:
     }
 
     packet[len(packet) - 1] ~= 1
-    sum := sc.digest(packet[sc.HEADER_BYTES:], sc.digest(packet[:44]))
+    sum := schema.digest(packet[schema.HEADER_BYTES:], schema.digest(packet[:44]))
 
     for i in 0 ..< 8 {
         packet[44 + i] = u8(sum >> uint(i * 8))
     }
 
     rejected := c.stats.rejected_packets
-    testing.expect_value(t, tr.send(&f.server.wire, 2, .Unreliable, packet), tr.Send_Result.Sent)
-    tr.memory_advance(&f.network, f.clock)
+    testing.expect_value(t, transport.send(&f.server.wire, 2, .Unreliable, packet), transport.Send_Result.Sent)
+    transport.memory_advance(&f.network, f.clock)
     net.client_pump(c, f.clock * 1000 / 60)
     testing.expect_value(t, c.stats.rejected_packets, rejected + 1)
     testing.expect_value(t, c.facts_contiguous, before)

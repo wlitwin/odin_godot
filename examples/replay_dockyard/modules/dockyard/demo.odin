@@ -12,15 +12,15 @@ import bd "godot:box3d/diagnostics"
 import bp "godot:box3d/presentation"
 import bg "godot:box3d/godot"
 import meter "godot:box3d/godot/meter"
-import ph "godot:replay/physics"
+import physics "godot:replay/physics"
 import r "godot:replay"
 import net "godot:replay/net"
 import view "godot:replay/view"
 import rgd "godot:replay/godot"
-import tr "godot:replay/transport"
+import transport "godot:replay/transport"
 
 Observer_Tail :: struct {
-    peer:         tr.Peer_Id,
+    peer:         transport.Peer_Id,
     generation:   u64,
     acknowledged: bool,
 }
@@ -46,7 +46,7 @@ Runtime :: struct {
     catalog:                                 b.Recovery_Catalog,
     baked:                                   a.Baked_Scene,
     built:                                   ar.Built_Scene,
-    image_owner, codec_owner, session_owner: ph.Owner_Context,
+    image_owner, codec_owner, session_owner: physics.Owner_Context,
     output:                                  string,
     address:                                 string,
     delivery_route:                          Cue_Route,
@@ -119,7 +119,7 @@ DockyardDuo :: struct {
     remote_robot:                                                                                                                Remote_Robot_View,
     have_presentation:                                                                                                           bool,
     final_signature:                                                                                                             bd.Signature,
-    terminal_peer:                                                                                                               tr.Peer_Id,
+    terminal_peer:                                                                                                               transport.Peer_Id,
     terminal_epoch,
     terminal_generation:                                                                                         u64,
     pending:                                                                                                                     Control,
@@ -245,7 +245,7 @@ close_runtime :: proc(self: ^DockyardDuo) -> bool {
         }
 
         if state.codec.ready || state.codec.closing || state.codec.catalog._handle != nil {
-            if ph.network_codec_destroy(&state.codec) != .None {
+            if physics.network_codec_destroy(&state.codec) != .None {
                 return false
             }
         }
@@ -260,15 +260,15 @@ close_runtime :: proc(self: ^DockyardDuo) -> bool {
             return false
         }
 
-        if ph.owner_context_destroy(&state.session_owner) != .None {
+        if physics.owner_context_destroy(&state.session_owner) != .None {
             return false
         }
 
-        if ph.owner_context_destroy(&state.codec_owner) != .None {
+        if physics.owner_context_destroy(&state.codec_owner) != .None {
             return false
         }
 
-        if ph.owner_context_destroy(&state.image_owner) != .None {
+        if physics.owner_context_destroy(&state.image_owner) != .None {
             return false
         }
 

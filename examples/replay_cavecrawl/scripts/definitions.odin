@@ -3,32 +3,32 @@ package replay_cavecrawl
 import "core:fmt"
 import gd "godot:godot"
 import rt "godot:runtime"
-import d "godot:replay/definitions"
+import definitions "godot:replay/definitions"
 import defs "defs"
 import game "../shared/cave"
-import scenegd "godot:replay/godot/scene"
+import rgd "godot:replay/godot"
 
 // Bake the complete set before replacing any live definition or scene reference.
 // This game embeds values in World/checkpoints, so no external definition lookup
 // or retained store is needed during replay. Presentation scenes stay owned here.
 definitions_load :: proc(self: ^ReplayCave) -> bool {
-    store: d.Store([2]game.Floor)
-    report := d.init(&store, 1)
-    defer d.destroy(&store)
+    store: definitions.Store([2]game.Floor)
+    report := definitions.init(&store, 1)
+    defer definitions.destroy(&store)
 
     if report.error != .None {
         return definitions_error(&report)
     }
 
     resources := [2]gd.Resource{self.floor1_def, self.floor2_def}
-    ref: d.Ref
-    ref, report = scenegd.bake(&store, resources, game.CONTENT, definitions_extract)
+    ref: definitions.Ref
+    ref, report = rgd.bake(&store, resources, game.CONTENT, definitions_extract)
 
     if report.error != .None {
         return definitions_error(&report)
     }
 
-    values, found := d.get(&store, ref)
+    values, found := definitions.get(&store, ref)
 
     if !found {
         return false
@@ -57,7 +57,7 @@ definitions_load :: proc(self: ^ReplayCave) -> bool {
     return true
 }
 
-definitions_extract :: proc(resources: [2]gd.Resource, ctx: ^scenegd.Bake_Context) -> [2]game.Floor {
+definitions_extract :: proc(resources: [2]gd.Resource, ctx: ^rgd.Bake_Context) -> [2]game.Floor {
     values: [2]game.Floor
 
     for resource, i in resources {
@@ -66,12 +66,12 @@ definitions_extract :: proc(resources: [2]gd.Resource, ctx: ^scenegd.Bake_Contex
         if ctx.report.error != .None {
             // Copy the full indexed path before replacing the bounded report.
             report := ctx.report
-            path := d.report_path(&report)
+            path := definitions.report_path(&report)
             separator := len(path) > 0 && path[0] != '.' ? ".scene/" : ""
-            ctx.report = d.problem(
+            ctx.report = definitions.problem(
                 report.error,
                 fmt.tprintf("$.floors[%d]%s%s", i, separator, path),
-                d.report_message(&report),
+                definitions.report_message(&report),
             )
             return {}
         }
@@ -80,22 +80,22 @@ definitions_extract :: proc(resources: [2]gd.Resource, ctx: ^scenegd.Bake_Contex
     return values
 }
 
-definition_extract :: proc(resource: gd.Resource, ctx: ^scenegd.Bake_Context) -> game.Floor {
+definition_extract :: proc(resource: gd.Resource, ctx: ^rgd.Bake_Context) -> game.Floor {
     if resource == nil {
-        scenegd.bake_fail(ctx, "", "missing resource")
+        rgd.bake_fail(ctx, "", "missing resource")
         return {}
     }
 
     definition := rt.script_of(resource, defs.ReplayCaveLevelDef)
 
     if definition == nil {
-        scenegd.bake_fail(ctx, "", "expected ReplayCaveLevelDef")
+        rgd.bake_fail(ctx, "", "expected ReplayCaveLevelDef")
         return {}
     }
 
     value := game.Floor {
-        gems = u16(scenegd.bake_int(ctx, definition.gems, 0, 99, ".gems")),
-        torches = u16(scenegd.bake_int(ctx, definition.torches, 0, 99, ".torches")),
+        gems = u16(rgd.bake_int(ctx, definition.gems, 0, 99, ".gems")),
+        torches = u16(rgd.bake_int(ctx, definition.torches, 0, 99, ".torches")),
         rift = {min = definition.rift_min, max = definition.rift_max},
     }
 
@@ -107,7 +107,7 @@ definition_extract :: proc(resource: gd.Resource, ctx: ^scenegd.Bake_Context) ->
     count := gd.packed_int32_array_size(&counts)
 
     if count < 1 || count > game.MAX_WAVES || gd.packed_int32_array_size(&rests) != count {
-        scenegd.bake_fail(ctx, ".wave_counts", "wave counts and rests must have equal lengths 1..8")
+        rgd.bake_fail(ctx, ".wave_counts", "wave counts and rests must have equal lengths 1..8")
         return {}
     }
 
@@ -115,14 +115,14 @@ definition_extract :: proc(resource: gd.Resource, ctx: ^scenegd.Bake_Context) ->
 
     for j in 0 ..< count {
         value.waves[j] = u16(
-            scenegd.bake_int(ctx, gd.packed_int32_array_get(&counts, j), 0, 255, fmt.tprintf(".wave_counts[%d]", j)),
+            rgd.bake_int(ctx, gd.packed_int32_array_get(&counts, j), 0, 255, fmt.tprintf(".wave_counts[%d]", j)),
         )
         value.rests[j] = u16(
-            scenegd.bake_int(ctx, gd.packed_int32_array_get(&rests, j), 0, 65535, fmt.tprintf(".wave_rests[%d]", j)),
+            rgd.bake_int(ctx, gd.packed_int32_array_get(&rests, j), 0, 65535, fmt.tprintf(".wave_rests[%d]", j)),
         )
     }
 
-    root := scenegd.bake_scene2(ctx, definition.scene, ".scene")
+    root := rgd.bake_scene2(ctx, definition.scene, ".scene")
 
     if root == nil {
         return {}
@@ -132,7 +132,7 @@ definition_extract :: proc(resource: gd.Resource, ctx: ^scenegd.Bake_Context) ->
     points: [4]gd.Vector2
 
     for path, j in paths {
-        point, ok := scenegd.bake_marker2(ctx, root, path)
+        point, ok := rgd.bake_marker2(ctx, root, path)
 
         if !ok {
             return {}
@@ -144,15 +144,21 @@ definition_extract :: proc(resource: gd.Resource, ctx: ^scenegd.Bake_Context) ->
     value.chest, value.door, value.dens = points[0], points[1], {points[2], points[3]}
 
     if !game.floor_valid(value) {
-        scenegd.bake_fail(ctx, ".geometry", "invalid floor geometry or wave plan")
+        rgd.bake_fail(ctx, ".geometry", "invalid floor geometry or wave plan")
         return {}
     }
 
     return value
 }
 
-definitions_error :: proc(report: ^d.Report) -> bool {
-    gd.print(fmt.tprintf("REPLAY_CAVE_DEFINITION_FAIL %s: %s", d.report_path(report), d.report_message(report)))
+definitions_error :: proc(report: ^definitions.Report) -> bool {
+    gd.print(
+        fmt.tprintf(
+            "REPLAY_CAVE_DEFINITION_FAIL %s: %s",
+            definitions.report_path(report),
+            definitions.report_message(report),
+        ),
+    )
     return false
 }
 

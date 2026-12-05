@@ -5,11 +5,11 @@ package replay_duel_service
 import "core:fmt"
 import gd "godot:godot"
 import "godot:gdext"
-import auth "godot:replay/authority"
-import pp "godot:replay/p2p/provision"
-import db "godot:replay/p2p/provision/sqlite"
+import authority "godot:replay/authority"
+import p2p_provision "godot:replay/p2p/provision"
+import p2p_provision_sqlite "godot:replay/p2p/provision/sqlite"
 import rgd "godot:replay/godot"
-import tr "godot:replay/transport"
+import transport "godot:replay/transport"
 import game "godot:examples/replay_duel/shared/duel"
 import transportgd "godot:replay/godot/transport"
 
@@ -17,11 +17,11 @@ ReplayDuelService :: struct {
     owner:     gd.Node,
     ready:     bool,
     tls:       gd.Tls_Options,
-    store:     db.Store,
+    store:     p2p_provision_sqlite.Store,
     socket:    transportgd.Websocket,
-    wire:      tr.Transport,
-    rooms:     pp.Hub,
-    pairs:     pp.Pair_Service,
+    wire:      transport.Transport,
+    rooms:     p2p_provision.Hub,
+    pairs:     p2p_provision.Pair_Service,
     signaling: rgd.P2P_Rendezvous_Hub,
 }
 
@@ -66,13 +66,13 @@ replay_duel_service_ready :: proc(self: ^ReplayDuelService) {
 
     path := gd.env_string("DUEL_SERVICE_DB", "")
 
-    if db.open(&self.store, path, gd.env_int("DUEL_SERVICE_CREATE", 0) == 1) != .None {
+    if p2p_provision_sqlite.open(&self.store, path, gd.env_int("DUEL_SERVICE_CREATE", 0) == 1) != .None {
         fail(self, "private room database")
         return
     }
 
-    existing: [pp.MAX_ROOMS]pp.Bundle
-    count, error := db.load_all(&self.store, game.CONTENT, existing[:])
+    existing: [p2p_provision.MAX_ROOMS]p2p_provision.Bundle
+    count, error := p2p_provision_sqlite.load_all(&self.store, game.CONTENT, existing[:])
 
     if error != .None {
         fail(self, "room inventory")
@@ -88,16 +88,24 @@ replay_duel_service_ready :: proc(self: ^ReplayDuelService) {
     }
 
     self.wire = transportgd.websocket_transport(&self.socket)
-    cfg := pp.HUB_CONFIG
-    cfg.content, cfg.players, cfg.rooms = game.CONTENT, 2, pp.MAX_ROOMS
+    cfg := p2p_provision.HUB_CONFIG
+    cfg.content, cfg.players, cfg.rooms = game.CONTENT, 2, p2p_provision.MAX_ROOMS
 
-    if pp.hub_open(&self.rooms, cfg, existing[:count], db.commit, &self.store, auth.native_clock(), self.wire) !=
+    if p2p_provision.hub_open(
+           &self.rooms,
+           cfg,
+           existing[:count],
+           p2p_provision_sqlite.commit,
+           &self.store,
+           authority.native_clock(),
+           self.wire,
+       ) !=
        .None {
         fail(self, "room service")
         return
     }
 
-    if !pp.pair_service_open(&self.pairs, &self.rooms) {
+    if !p2p_provision.pair_service_open(&self.pairs, &self.rooms) {
         fail(self, "pair service")
         return
     }
@@ -116,8 +124,8 @@ replay_duel_service_process :: proc(self: ^ReplayDuelService, dt: f64) {
         return
     }
 
-    tr.poll(&self.wire)
-    buffer: [tr.MAX_PACKET_BYTES]u8
+    transport.poll(&self.wire)
+    buffer: [transport.MAX_PACKET_BYTES]u8
 
     for _ in 0 ..< 32 {
         message := transportgd.websocket_receive(&self.socket, buffer[:])
@@ -132,9 +140,9 @@ replay_duel_service_process :: proc(self: ^ReplayDuelService, dt: f64) {
 
         if message.text {
             rgd.p2p_rendezvous_hub_receive(&self.signaling, message.from, buffer[:message.count])
-        } else if !pp.hub_receive(&self.rooms, message.from, buffer[:message.count]) &&
-           !pp.hub_control_receive(&self.rooms, message.from, buffer[:message.count]) {
-            pp.pair_service_receive(&self.pairs, message.from, buffer[:message.count])
+        } else if !p2p_provision.hub_receive(&self.rooms, message.from, buffer[:message.count]) &&
+           !p2p_provision.hub_control_receive(&self.rooms, message.from, buffer[:message.count]) {
+            p2p_provision.pair_service_receive(&self.pairs, message.from, buffer[:message.count])
         }
     }
 
@@ -154,10 +162,10 @@ replay_duel_service_process :: proc(self: ^ReplayDuelService, dt: f64) {
 
 replay_duel_service_exit_tree :: proc(self: ^ReplayDuelService) {
     rgd.p2p_rendezvous_hub_destroy(&self.signaling)
-    pp.pair_service_close(&self.pairs)
-    pp.hub_close(&self.rooms)
+    p2p_provision.pair_service_close(&self.pairs)
+    p2p_provision.hub_close(&self.rooms)
     transportgd.websocket_close(&self.socket)
-    db.close(&self.store)
+    p2p_provision_sqlite.close(&self.store)
     unref(self.tls)
 }
 

@@ -3,7 +3,7 @@ package main
 import "core:fmt"
 import "core:os"
 import r "godot:replay"
-import d "godot:replay/diagnostic"
+import diagnostic "godot:replay/diagnostic"
 import net "godot:replay/net"
 import recording "../../shared/recording"
 import game "../../shared/game"
@@ -33,12 +33,12 @@ run :: proc() -> int {
 verify :: proc(
     bytes: []u8,
     source: net.Model($S, game.Control, $A, game.Event, game.SEATS),
-    identity: d.Recording_Context,
+    identity: diagnostic.Recording_Context,
 ) -> int {
-    archive: d.Recording(S, net.Batch(game.Control, A, game.SEATS), game.Net_Event)
-    defer d.recording_destroy(&archive)
+    archive: diagnostic.Recording(S, net.Batch(game.Control, A, game.SEATS), game.Net_Event)
+    defer diagnostic.recording_destroy(&archive)
 
-    if error := d.recording_decode(&archive, bytes, identity); error != .None {
+    if error := diagnostic.recording_decode(&archive, bytes, identity); error != .None {
         fmt.eprintf("Recording rejected: %v\n", error)
         return 2
     }
@@ -46,10 +46,10 @@ verify :: proc(
     model := source
     capture: r.Audit_Capture(S, net.Batch(game.Control, A, game.SEATS), game.Net_Event)
     defer r.audit_capture_destroy(&capture)
-    result := d.recording_verify(&archive, identity, net.recording_model(&model), &capture)
+    result := diagnostic.recording_verify(&archive, identity, net.recording_model(&model), &capture)
 
     if result.error != .None {
-        text := d.audit_text(result.replay, &capture)
+        text := diagnostic.audit_text(result.replay, &capture)
         defer delete(text)
         fmt.eprintf("Recording verification failed: %v\n%s", result.error, text)
         return 1
@@ -126,7 +126,7 @@ read_file :: proc(path: string) -> ([]u8, bool) {
     defer os.close(file)
     size, size_error := os.file_size(file)
 
-    if size_error != nil || size < 1 || size > d.MAX_RECORDING_BYTES {
+    if size_error != nil || size < 1 || size > diagnostic.MAX_RECORDING_BYTES {
         return nil, false
     }
 

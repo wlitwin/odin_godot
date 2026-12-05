@@ -2,9 +2,9 @@ package dockyard_duo
 
 import bd "godot:box3d/diagnostics"
 import net "godot:replay/net"
-import rec "godot:replay/recovery"
+import recovery "godot:replay/recovery"
 import rgd "godot:replay/godot"
-import tr "godot:replay/transport"
+import transport "godot:replay/transport"
 
 APPLICATION_PROTOCOL :: u8(3)
 
@@ -24,7 +24,7 @@ get64 :: proc(src: []u8) -> u64 {
     return value
 }
 
-terminal_send :: proc(self: ^DockyardDuo, wire: ^tr.Transport, peer: tr.Peer_Id, kind: u8) {
+terminal_send :: proc(self: ^DockyardDuo, wire: ^transport.Transport, peer: transport.Peer_Id, kind: u8) {
     bytes: [512]u8
     copy(bytes[:8], "RB3TAIL1")
     bytes[8] = kind
@@ -70,7 +70,7 @@ terminal_send :: proc(self: ^DockyardDuo, wire: ^tr.Transport, peer: tr.Peer_Id,
         }
     }
 
-    result := tr.send(wire, peer, .Reliable, bytes[:])
+    result := transport.send(wire, peer, .Reliable, bytes[:])
 
     if result != .Sent && result != .Backpressure && result != .Disconnected {
         error_set(self, "terminal.application.send")
@@ -81,12 +81,12 @@ terminal_send :: proc(self: ^DockyardDuo, wire: ^tr.Transport, peer: tr.Peer_Id,
 // Framework Hello/Welcome/facts/ACK, admission and complete physics are untouched.
 terminal :: proc(self: ^DockyardDuo) {
     s := self.state.session
-    wire := rec.link_application_transport(rgd.session_link(s))
+    wire := recovery.link_application_transport(rgd.session_link(s))
     self.tail_frames += 1
     bytes: [512]u8
 
     for _ in 0 ..< 16 {
-        packet := tr.receive(&wire, bytes[:])
+        packet := transport.receive(&wire, bytes[:])
 
         if packet.state != .Received {
             break

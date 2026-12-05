@@ -1,7 +1,7 @@
 package duel_corpus
 
 import r "godot:replay"
-import sc "godot:replay/schema"
+import schema "godot:replay/schema"
 import game "../duel"
 
 Result :: struct {
@@ -13,11 +13,11 @@ Result :: struct {
 
 run :: proc(seed: u64, ticks: u32) -> Result {
     w := game.initial(seed)
-    state, event: sc.Schema
-    defer sc.destroy(&state)
-    defer sc.destroy(&event)
+    state, event: schema.Schema
+    defer schema.destroy(&state)
+    defer schema.destroy(&event)
 
-    if sc.init(&state, game.World).error != .None || sc.init(&event, r.Occurrence(game.Event)).error != .None {
+    if schema.init(&state, game.World).error != .None || schema.init(&event, r.Occurrence(game.Event)).error != .None {
         return {}
     }
 
@@ -37,20 +37,20 @@ run :: proc(seed: u64, ticks: u32) -> Result {
         input := [2]game.Input{game.corpus_input(tick, 0), game.corpus_input(tick, 1)}
         game.step(&w, input, &ctx)
 
-        if ctx.error != .None || !game.state_valid(w) || sc.encode(&state, w, state_bytes).error != .None {
+        if ctx.error != .None || !game.state_valid(w) || schema.encode(&state, w, state_bytes).error != .None {
             return {}
         }
 
-        hash = sc.digest(state_bytes, hash)
+        hash = schema.digest(state_bytes, hash)
         count := [2]u8{u8(ctx.count), u8(ctx.count >> 8)}
-        hash = sc.digest(count[:], hash)
+        hash = schema.digest(count[:], hash)
 
         for e in storage[:ctx.count] {
-            if sc.encode(&event, e, event_bytes).error != .None {
+            if schema.encode(&event, e, event_bytes).error != .None {
                 return {}
             }
 
-            hash = sc.digest(event_bytes, hash)
+            hash = schema.digest(event_bytes, hash)
         }
     }
 

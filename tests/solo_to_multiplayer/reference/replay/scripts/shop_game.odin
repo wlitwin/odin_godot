@@ -6,15 +6,14 @@ import gd "godot:godot"
 import r "godot:replay"
 import net "godot:replay/net"
 import rgd "godot:replay/godot"
-import scene "godot:replay/godot/scene"
 import sim "../shared/sim"
 
 ShopGame :: struct {
     owner:        gd.Node2d,
     sound:        gd.Audio_Stream_Player `gd:"onready=Sound"`,
     session:      rgd.Session(sim.World, u8, bool, r.Seat, 2),
-    sale:         scene.Audio_Route(net.Net_Event(r.Seat)),
-    presentation: scene.Presentation(net.Net_Event(r.Seat), 1),
+    sale:         rgd.Audio_Route(net.Net_Event(r.Seat)),
+    presentation: rgd.Presentation(net.Net_Event(r.Seat), 1),
     drawn:        sim.World,
     seat:         r.Seat,
     ready:        bool,
@@ -58,7 +57,7 @@ shop_game_ready :: proc(self: ^ShopGame) {
     sound := gd.audio_stream_player_get_stream(self.sound)
     defer gd.release_ref(sound)
 
-    if !scene.audio_route_bind(
+    if !rgd.audio_route_bind(
         &self.sale,
         self.owner,
         options.network.epoch,
@@ -74,7 +73,7 @@ shop_game_ready :: proc(self: ^ShopGame) {
 
     self.presentation = {
         epoch  = options.network.epoch,
-        routes = {scene.presentation_route(&self.sale)},
+        routes = {rgd.presentation_route(&self.sale)},
     }
 }
 
@@ -84,12 +83,12 @@ shop_game_process :: proc(self: ^ShopGame, dt: f64) {
     }
 
     if rgd.session_frame(&self.session, dt, 0) != .None ||
-       !scene.presentation_frame(&self.presentation, &self.session, dt) {
+       !rgd.presentation_frame(&self.presentation, &self.session, dt) {
         gd.error("Shop frame failed")
         return
     }
 
-    self.ready = scene.present_values(
+    self.ready = rgd.present_values(
         &self.session,
         .Predicted,
         self,
@@ -100,7 +99,7 @@ shop_game_process :: proc(self: ^ShopGame, dt: f64) {
 }
 
 shop_game_finalize :: proc(self: ^ShopGame) {
-    scene.audio_route_destroy(&self.sale)
+    rgd.audio_route_destroy(&self.sale)
     rgd.session_close(&self.session)
 }
 

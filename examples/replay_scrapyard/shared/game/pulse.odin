@@ -1,7 +1,7 @@
 package scrapyard_game
 
 import r "godot:replay"
-import p "godot:replay/play"
+import play "godot:replay/play"
 import content "../content"
 
 STORMCALLER :: u8(6)
@@ -15,9 +15,15 @@ Pulse_Phase :: enum {
 
 // Composes the existing saved telegraph and cooldown fields. All transitions
 // depend on supplied state/ticks; there are no engine timers or hidden counters.
-pulse_step :: proc(tele: ^p.Telegraph, next: ^u64, tick: u64, can_start: bool, def: content.Pulse_Def) -> Pulse_Phase {
+pulse_step :: proc(
+    tele: ^play.Telegraph,
+    next: ^u64,
+    tick: u64,
+    can_start: bool,
+    def: content.Pulse_Def,
+) -> Pulse_Phase {
     if tele.left > 0 {
-        if !p.telegraph_tick(tele) {
+        if !play.telegraph_tick(tele) {
             return .Charging
         }
 
@@ -29,7 +35,7 @@ pulse_step :: proc(tele: ^p.Telegraph, next: ^u64, tick: u64, can_start: bool, d
         return .Waiting
     }
 
-    p.telegraph_start(tele, def.windup)
+    play.telegraph_start(tele, def.windup)
     return .Started
 }
 
@@ -59,7 +65,7 @@ stormcaller_brain :: proc(
             if player.connected &&
                player.in_yard &&
                player.hp > 0 &&
-               p.in_reach(mob.position, player.position, def.radius) {
+               play.in_reach(mob.position, player.position, def.radius) {
                 hurt_player(w, seat, def.damage, mob.position, feedback, ctx)
             }
         }

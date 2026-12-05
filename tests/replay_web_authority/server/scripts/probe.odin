@@ -6,9 +6,9 @@ import cave "godot:examples/replay_cavecrawl/shared/cave"
 import cave_owned "godot:examples/replay_cavecrawl/shared/owner_cave"
 import "core:fmt"
 import gd "godot:godot"
-import auth "godot:replay/authority"
-import db "godot:replay/authority/sqlite"
-import tr "godot:replay/transport"
+import authority "godot:replay/authority"
+import authority_sqlite "godot:replay/authority/sqlite"
+import transport "godot:replay/transport"
 import net "godot:replay/net"
 import scrap "godot:examples/replay_scrapyard/shared/game"
 import rgd "godot:replay/godot"
@@ -18,11 +18,11 @@ import transportgd "godot:replay/godot/transport"
 WebAuthorityServer :: struct {
     owner:                              gd.Node,
     socket:                             transportgd.Websocket,
-    wire:                               tr.Transport,
-    service:                            auth.Service,
+    wire:                               transport.Transport,
+    service:                            authority.Service,
     signal:                             rgd.Rendezvous,
     signal_mode, cave_mode, scrap_mode: bool,
-    store:                              db.Store,
+    store:                              authority_sqlite.Store,
     ready:                              bool,
     last_revision:                      u64,
 }
@@ -43,27 +43,27 @@ web_authority_server_ready :: proc(self: ^WebAuthorityServer) {
 
     self.wire = transportgd.websocket_transport(&self.socket)
 
-    if db.open(&self.store, gd.env_string("RWA_DB", ""), true) != .None {
+    if authority_sqlite.open(&self.store, gd.env_string("RWA_DB", ""), true) != .None {
         fail(self, "database")
         return
     }
 
-    record := auth.record_make(
+    record := authority.record_make(
         self.scrap_mode ? 48 : 44,
         self.scrap_mode ? scrap.CONTENT : owned ? cave_owned.CONTENT : self.cave_mode ? cave.CONTENT : 55,
         {1, 101},
     )
-    endpoint, _ := auth.endpoint("127.0.0.1", 49731)
+    endpoint, _ := authority.endpoint("127.0.0.1", 49731)
     count := self.signal_mode ? ((self.cave_mode || self.scrap_mode) ? 3 : 4) : 1
 
     if self.signal_mode {
         record.policy.lease_ms = self.scrap_mode ? 5000 : self.cave_mode ? 3000 : 10000
     }
 
-    keys: [4]auth.Credential
+    keys: [4]authority.Credential
 
     for i in 0 ..< count {
-        id := auth.Identity{u64(i + 1), u64(i + 101)}
+        id := authority.Identity{u64(i + 1), u64(i + 101)}
         record.members[i] = {
             identity          = id,
             endpoint          = endpoint,
@@ -84,12 +84,12 @@ web_authority_server_ready :: proc(self: ^WebAuthorityServer) {
         }
     }
 
-    if auth.service_init(
+    if authority.service_init(
            &self.service,
            record,
-           db.commit,
+           authority_sqlite.commit,
            &self.store,
-           auth.native_clock(),
+           authority.native_clock(),
            self.wire,
            keys[:count],
        ) !=
@@ -149,8 +149,8 @@ web_authority_server_process :: proc(self: ^WebAuthorityServer, dt: f64) {
         return
     }
 
-    tr.poll(&self.wire)
-    buffer: [tr.MAX_PACKET_BYTES]u8
+    transport.poll(&self.wire)
+    buffer: [transport.MAX_PACKET_BYTES]u8
 
     for _ in 0 ..< 32 {
         packet := transportgd.websocket_receive(&self.socket, buffer[:])
@@ -179,13 +179,13 @@ web_authority_server_process :: proc(self: ^WebAuthorityServer, dt: f64) {
                 fail(self, "text reply")
                 return
             }
-        } else if packet.count == tr.MAX_PACKET_BYTES && buffer[0] == 0xa7 {
-            if tr.send(&self.wire, packet.from, .Reliable, buffer[:]) != .Sent {
+        } else if packet.count == transport.MAX_PACKET_BYTES && buffer[0] == 0xa7 {
+            if transport.send(&self.wire, packet.from, .Reliable, buffer[:]) != .Sent {
                 fail(self, "large reply")
                 return
             }
         } else {
-            auth.service_receive(&self.service, packet.from, buffer[:packet.count])
+            authority.service_receive(&self.service, packet.from, buffer[:packet.count])
         }
     }
 
@@ -209,9 +209,9 @@ web_authority_server_process :: proc(self: ^WebAuthorityServer, dt: f64) {
 
 web_authority_server_exit_tree :: proc(self: ^WebAuthorityServer) {
     rgd.rendezvous_destroy(&self.signal)
-    auth.service_destroy(&self.service)
-    tr.close(&self.wire)
-    db.close(&self.store)
+    authority.service_destroy(&self.service)
+    transport.close(&self.wire)
+    authority_sqlite.close(&self.store)
 }
 
 fail :: proc(self: ^WebAuthorityServer, reason: string) {

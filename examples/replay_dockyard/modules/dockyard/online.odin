@@ -9,18 +9,18 @@ import "godot:launch"
 import bg "godot:box3d/godot"
 import meter "godot:box3d/godot/meter"
 import bd "godot:box3d/diagnostics"
-import ph "godot:replay/physics"
+import physics "godot:replay/physics"
 import rgd "godot:replay/godot"
-import auth "godot:replay/authority"
-import p "godot:replay/provision"
-import sc "godot:replay/schema"
-import trgd "godot:replay/godot/transport"
+import authority "godot:replay/authority"
+import provision "godot:replay/provision"
+import schema "godot:replay/schema"
+import transportgd "godot:replay/godot/transport"
 
 Online :: struct {
     enabled, configured, opened, ended, menu_announced: bool,
     party:                                              rgd.Party,
     role:                                               rgd.Session_Role,
-    room_owner, relay_owner:                            ph.Owner_Context,
+    room_owner, relay_owner:                            physics.Owner_Context,
     native:                                             rawptr,
     tls:                                                gd.Tls_Options,
     content:                                            u64,
@@ -29,7 +29,7 @@ Online :: struct {
     message_count:                                      int,
     watch:                                              rgd.Provision_Connection,
     watch_ready, watch_failed:                          bool,
-    watch_code:                                         [p.INVITE_CODE_BYTES]u8,
+    watch_code:                                         [provision.INVITE_CODE_BYTES]u8,
     watch_code_count:                                   int,
 }
 
@@ -87,15 +87,15 @@ online_init :: proc(self: ^DockyardDuo) -> bool {
 
     local := launch.setting_int(DOCK_ENV, "local", 0, env_key = "DOCKYARD_ROOM_LOCAL") == 1
     port := launch.setting_int(SAMPLE_ENV, "port", 49742)
-    endpoint, valid := auth.endpoint(gd.launch_param("DOCKYARD_ROOM_ADDRESS", "address", "127.0.0.1"), u16(port))
+    endpoint, valid := authority.endpoint(gd.launch_param("DOCKYARD_ROOM_ADDRESS", "address", "127.0.0.1"), u16(port))
 
-    if !valid || port < 1 || port > 65535 || !p.service_url_valid(service, local) {
+    if !valid || port < 1 || port > 65535 || !provision.service_url_valid(service, local) {
         online_message(self, "The room service or gameplay address is invalid.")
         return true
     }
 
     storage, ok := online_native_init(self, local)
-    ice, ice_error := trgd.rtc_ice_settings("DOCKYARD_ICE_JSON")
+    ice, ice_error := transportgd.rtc_ice_settings("DOCKYARD_ICE_JSON")
 
     if ice_error != .None {
         online_message(self, "The STUN/TURN configuration is invalid.")
@@ -130,7 +130,7 @@ online_init :: proc(self: ^DockyardDuo) -> bool {
         return false
     }
 
-    owner, error := ph.owner_context_create(lease, user_data = &state.room, require_live_instance = false)
+    owner, error := physics.owner_context_create(lease, user_data = &state.room, require_live_instance = false)
 
     if error != .None {
         error_set(self, "SDK.Room.owner")
@@ -145,7 +145,11 @@ online_init :: proc(self: ^DockyardDuo) -> bool {
         return false
     }
 
-    o.relay_owner, error = ph.owner_context_create(relay, user_data = &o.party.relay, require_live_instance = false)
+    o.relay_owner, error = physics.owner_context_create(
+        relay,
+        user_data = &o.party.relay,
+        require_live_instance = false,
+    )
 
     if error != .None {
         error_set(self, "SDK.Relay.owner")
@@ -185,7 +189,7 @@ dockyard_duo_party :: proc(self: ^DockyardDuo, action, name, invite: string) -> 
     }
 
     verb: rgd.Party_Action
-    ticket: p.Ticket
+    ticket: provision.Ticket
 
     switch action {
     case "host":
@@ -201,10 +205,10 @@ dockyard_duo_party :: proc(self: ^DockyardDuo, action, name, invite: string) -> 
         }
 
         valid: bool
-        ticket, valid = p.short_ticket_parse(invite, o.content, index)
+        ticket, valid = provision.short_ticket_parse(invite, o.content, index)
 
         if !valid {
-            ticket, valid = p.ticket_parse(invite)
+            ticket, valid = provision.ticket_parse(invite)
         }
 
         if !valid {
@@ -287,9 +291,9 @@ online_frame :: proc(self: ^DockyardDuo) -> bool {
         if error != .None {
             // Bounded failure evidence contains schema paths/status only, never grants,
             // keys, invite codes, payloads or mutable simulation state.
-            request_schema, reply_schema: sc.Schema
-            request_report := sc.init(&request_schema, auth.Request, allocator = context.allocator)
-            reply_report := sc.init(&reply_schema, auth.Reply, allocator = context.allocator)
+            request_schema, reply_schema: schema.Schema
+            request_report := schema.init(&request_schema, authority.Request, allocator = context.allocator)
+            reply_report := schema.init(&reply_schema, authority.Reply, allocator = context.allocator)
             log_json("DOCKYARD_ROOM_SCHEMA", struct {
                 request_error, request_path, reply_error, reply_path: string,
                 request_bytes, reply_bytes:                           int,
@@ -301,8 +305,8 @@ online_frame :: proc(self: ^DockyardDuo) -> bool {
                 request_schema.wire_size,
                 reply_schema.wire_size,
             })
-            sc.destroy(&request_schema)
-            sc.destroy(&reply_schema)
+            schema.destroy(&request_schema)
+            schema.destroy(&reply_schema)
             online_message(self, fmt.tprintf("Room could not open: %v.", error))
             o.ended = true
             return false
@@ -328,7 +332,7 @@ online_frame :: proc(self: ^DockyardDuo) -> bool {
     }
 
     if state.session.ready && !state.session.authority && state.session.client.has_world {
-        reply, complete := auth.rpc_completed(&state.room.rpc)
+        reply, complete := authority.rpc_completed(&state.room.rpc)
 
         if complete &&
            reply.result == .None &&
@@ -414,14 +418,14 @@ online_watch_invite :: proc(self: ^DockyardDuo) {
     }
 
     if !o.watch.client.pending && !o.watch.client.complete {
-        request, valid := p.creator_short_invite(
+        request, valid := provision.creator_short_invite(
             o.party.profile.value.record,
             index = 1,
             local_development = o.party.config.local_development,
         )
 
         if !valid {
-            request, valid = p.creator_invite(
+            request, valid = provision.creator_invite(
                 o.party.profile.value.record,
                 .Player,
                 1,
@@ -448,15 +452,15 @@ online_watch_invite :: proc(self: ^DockyardDuo) {
         valid := false
 
         if reply.result == .None {
-            code, ok := p.short_code(o.party.profile.value.record.request.claim, o.content)
-            expected, parsed := p.short_ticket_parse(string(code[:]), o.content, 1)
+            code, ok := provision.short_code(o.party.profile.value.record.request.claim, o.content)
+            expected, parsed := provision.short_ticket_parse(string(code[:]), o.content, 1)
 
             if ok && parsed && expected == reply.ticket {
                 o.watch_code_count = copy(o.watch_code[:], code[:])
                 valid = true
             } else {
-                o.watch_code, valid = p.ticket_code(reply.ticket)
-                o.watch_code_count = p.INVITE_CODE_BYTES
+                o.watch_code, valid = provision.ticket_code(reply.ticket)
+                o.watch_code_count = provision.INVITE_CODE_BYTES
             }
         }
 
@@ -506,7 +510,7 @@ dockyard_duo_online_status :: proc(self: ^DockyardDuo) -> gd.String {
         name, message, invite, cohort, room_phase, control_error:           string,
         registered, rpc_ready, rpc_pending:                                 bool,
         rpc_verb, rpc_result, lease_epoch, request_schema, reply_schema:    string,
-        rpc_stats:                                                          auth.Rpc_Stats,
+        rpc_stats:                                                          authority.Rpc_Stats,
         watch_invite:                                                       string,
     } {
         o.enabled,
@@ -551,11 +555,11 @@ online_close :: proc(self: ^DockyardDuo) -> bool {
     delete(o.name)
     o.name = ""
 
-    if ph.owner_context_destroy(&o.relay_owner) != .None {
+    if physics.owner_context_destroy(&o.relay_owner) != .None {
         return false
     }
 
-    if ph.owner_context_destroy(&o.room_owner) != .None {
+    if physics.owner_context_destroy(&o.room_owner) != .None {
         return false
     }
 

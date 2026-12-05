@@ -8,13 +8,11 @@ import "core:strings"
 import gd "godot:godot"
 import "godot:launch"
 import r "godot:replay"
-import rb "godot:replay/p2p"
-import tr "godot:replay/transport"
-import v "godot:replay/view"
+import p2p "godot:replay/p2p"
+import transport "godot:replay/transport"
+import view "godot:replay/view"
 import rgd "godot:replay/godot"
 import game "../shared/duel"
-import inputgd "godot:replay/godot/input"
-import scenegd "godot:replay/godot/scene"
 import transportgd "godot:replay/godot/transport"
 
 ReplayDuel :: struct {
@@ -40,7 +38,7 @@ ReplayDuel :: struct {
     player_pause_start, player_pause_until, player_stall_head:                                       u64,
     failed:                                                                                          bool,
     live_rejoin, rejoin_wait_reported:                                                               bool,
-    rejoin_physical:                                                                                 tr.Peer_Id,
+    rejoin_physical:                                                                                 transport.Peer_Id,
     rejoin_count:                                                                                    u32,
     rejoin_generation:                                                                               u64,
     rejoin_storage:                                                                                  rawptr,
@@ -48,16 +46,16 @@ ReplayDuel :: struct {
     native_retry_at:                                                                                 u64,
     native_rejoin_attempts:                                                                          u32,
     enet:                                                                                            transportgd.Enet,
-    delay:                                                                                           tr.Delay,
-    identities:                                                                                      tr.Remap,
-    wire:                                                                                            tr.Transport,
+    delay:                                                                                           transport.Delay,
+    identities:                                                                                      transport.Remap,
+    wire:                                                                                            transport.Transport,
     peer:                                                                                            game.Runner,
-    journal:                                                                                         v.Journal(
+    journal:                                                                                         view.Journal(
         game.Event,
     ),
     clock:                                                                                           r.Clock,
     buttons:                                                                                         r.Buttons,
-    fighters, bullets:                                                                               scenegd.Nodes2,
+    fighters, bullets:                                                                               rgd.Nodes2,
     listening, ready, test, reported:                                                                bool,
     started, done_at, test_until, neutral_until:                                                     u64,
     shots_begun, shots_canceled:                                                                     u32,
@@ -67,8 +65,8 @@ ReplayDuel :: struct {
     spectator, watch_enabled, watch_join_reported, watch_paused, watch_resumed, watch_source_failed: bool,
     watch_pause_until, watch_reset:                                                                  u64,
     watch_enet:                                                                                      transportgd.Enet,
-    watch_delay:                                                                                     tr.Delay,
-    watch_wire:                                                                                      tr.Transport,
+    watch_delay:                                                                                     transport.Delay,
+    watch_wire:                                                                                      transport.Transport,
     watch:                                                                                           game.Watch,
     watch_source:                                                                                    game.Watch_Source,
     watch_failover, watch_rebound, watch_retired:                                                    bool,
@@ -146,7 +144,7 @@ duel_start :: proc(self: ^ReplayDuel) {
         return
     }
 
-    base: tr.Transport
+    base: transport.Transport
 
     when gd.IS_WEB {
         url, room := launch.setting(DUEL_ENV, "signaling", "ws://127.0.0.1:9080/rtc"), launch.setting(DUEL_ENV, "room")
@@ -198,17 +196,17 @@ duel_start :: proc(self: ^ReplayDuel) {
 
     link := duel_link()
 
-    if !tr.delay_init(&self.delay, base, link.latency_ms) {
-        tr.close(&base)
+    if !transport.delay_init(&self.delay, base, link.latency_ms) {
+        transport.close(&base)
         duel_fail(self, "delay")
         return
     }
 
-    tr.delay_faults(&self.delay, link.jitter_ms, link.loss_permyriad, link.duplicate_permyriad, 42)
-    self.wire = tr.delay_transport(&self.delay)
+    transport.delay_faults(&self.delay, link.jitter_ms, link.loss_permyriad, link.duplicate_permyriad, 42)
+    self.wire = transport.delay_transport(&self.delay)
 
     if !self.spectator && self.watch_enabled && (self.listening || self.watch_failover) {
-        watch_base: tr.Transport
+        watch_base: transport.Transport
 
         when gd.IS_WEB {
             if !transportgd.rtc_open(
@@ -238,19 +236,19 @@ duel_start :: proc(self: ^ReplayDuel) {
             watch_base = transportgd.enet_transport(&self.watch_enet)
         }
 
-        if !tr.delay_init(&self.watch_delay, watch_base, link.latency_ms) {
-            tr.close(&watch_base)
+        if !transport.delay_init(&self.watch_delay, watch_base, link.latency_ms) {
+            transport.close(&watch_base)
             duel_fail(self, "spectator delay")
             return
         }
 
-        tr.delay_faults(&self.watch_delay, link.jitter_ms, link.loss_permyriad, link.duplicate_permyriad, 77)
-        self.watch_wire = tr.delay_transport(&self.watch_delay)
+        transport.delay_faults(&self.watch_delay, link.jitter_ms, link.loss_permyriad, link.duplicate_permyriad, 77)
+        self.watch_wire = transport.delay_transport(&self.watch_delay)
     }
 
     self.ready =
-        scenegd.nodes_load(&self.fighters, self.owner, "res://views/fighter.tscn", 2) &&
-        scenegd.nodes_load(&self.bullets, self.owner, "res://views/bullet.tscn", 16)
+        rgd.nodes_load(&self.fighters, self.owner, "res://views/fighter.tscn", 2) &&
+        rgd.nodes_load(&self.bullets, self.owner, "res://views/bullet.tscn", 16)
 
     r.clock_init(&self.clock, 60)
 
@@ -282,7 +280,7 @@ replay_duel_process :: proc(self: ^ReplayDuel, dt: f64) {
         return
     }
 
-    tr.delay_time(&self.delay, now)
+    transport.delay_time(&self.delay, now)
 
     if self.spectator {
         duel_watch_process(self, now)
@@ -291,11 +289,11 @@ replay_duel_process :: proc(self: ^ReplayDuel, dt: f64) {
     }
 
     if !self.peer.ready {
-        tr.poll(&self.wire)
+        transport.poll(&self.wire)
         duel_browser_rooms(self)
-        remotes: [16]tr.Peer_Id
+        remotes: [16]transport.Peer_Id
 
-        if tr.status(&self.wire) != .Connected || duel_remotes(self, false, remotes[:]) != 1 {
+        if transport.status(&self.wire) != .Connected || duel_remotes(self, false, remotes[:]) != 1 {
             return
         }
 
@@ -308,35 +306,35 @@ replay_duel_process :: proc(self: ^ReplayDuel, dt: f64) {
         }
 
         physical :=
-            self.online_enabled && !gd.IS_WEB ? tr.Peer_Id(2) : self.listening ? remotes[0] : gd.IS_WEB ? self.rtc.id : transportgd.enet_id(&self.enet)
+            self.online_enabled && !gd.IS_WEB ? transport.Peer_Id(2) : self.listening ? remotes[0] : gd.IS_WEB ? self.rtc.id : transportgd.enet_id(&self.enet)
         self.rejoin_physical = remotes[0]
-        self.rejoin_generation = tr.peer_generation(&self.delay.base, remotes[0])
-        bindings := [2]tr.Peer_Mapping{{1, 1}, {2, physical}}
+        self.rejoin_generation = transport.peer_generation(&self.delay.base, remotes[0])
+        bindings := [2]transport.Peer_Mapping{{1, 1}, {2, physical}}
 
-        if !tr.remap_init(&self.identities, self.wire, bindings[:]) {
+        if !transport.remap_init(&self.identities, self.wire, bindings[:]) {
             duel_fail(self, "identity bindings")
             return
         }
 
-        self.wire = tr.remap_transport(&self.identities)
-        roster := [2]tr.Peer_Id{1, 2}
+        self.wire = transport.remap_transport(&self.identities)
+        roster := [2]transport.Peer_Id{1, 2}
         cfg := duel_config(self)
 
         if self.resuming {
             bytes, read_error := duel_archive_read(self)
             defer delete(bytes)
             archive: game.Archive
-            defer rb.archive_destroy(&archive)
+            defer p2p.archive_destroy(&archive)
 
             if read_error != .None ||
-               rb.archive_decode(&archive, bytes, game.model(), cfg.content) != .None ||
+               p2p.archive_decode(&archive, bytes, game.model(), cfg.content) != .None ||
                archive.settings.session != cfg.session ||
                archive.settings.epoch != cfg.epoch {
                 duel_fail(self, "archive read")
                 return
             }
 
-            if err := rb.restore(&self.peer, &archive, game.model(), roster, self.listening ? 0 : 1, self.wire);
+            if err := p2p.restore(&self.peer, &archive, game.model(), roster, self.listening ? 0 : 1, self.wire);
                err != .None {
                 duel_fail(self, fmt.tprintf("restore %v", err))
                 return
@@ -354,7 +352,7 @@ replay_duel_process :: proc(self: ^ReplayDuel, dt: f64) {
                 ),
             )
         } else {
-            if err := rb.init(
+            if err := p2p.init(
                 &self.peer,
                 r.Frame(game.World){state = game.initial(42)},
                 game.model(),
@@ -372,14 +370,14 @@ replay_duel_process :: proc(self: ^ReplayDuel, dt: f64) {
         self.neutral_until = max(self.neutral_until, u64(self.peer.cfg.delay))
 
         if launch.setting_int(DUEL_ENV, "profile", 0) == 1 {
-            rb.profile_set(&self.peer, r.Profile_Clock {
+            p2p.profile_set(&self.peer, r.Profile_Clock {
                 read = proc(user: rawptr) -> (u64, bool) {
                     return gd.time_get_ticks_usec(gd.singleton_time()), true
                 },
             })
         }
 
-        v.journal_init(&self.journal, baseline = self.peer.timeline.confirmed, cfg = {128, 32, 8192})
+        view.journal_init(&self.journal, baseline = self.peer.timeline.confirmed, cfg = {128, 32, 8192})
     }
 
     duel_live_rejoin(self, now)
@@ -394,7 +392,7 @@ replay_duel_process :: proc(self: ^ReplayDuel, dt: f64) {
         return
     }
 
-    if err := rb.pump(&self.peer, now); err != .None {
+    if err := p2p.pump(&self.peer, now); err != .None {
         if self.live_rejoin && self.peer.phase == .Disconnected && err == .Transport {
             if !self.rejoin_wait_reported {
                 self.rejoin_wait_reported = true
@@ -422,8 +420,8 @@ replay_duel_process :: proc(self: ^ReplayDuel, dt: f64) {
         return
     }
 
-    inputgd.sample_button(&self.buttons, "jump", 0)
-    inputgd.sample_button(&self.buttons, "fire", 1)
+    rgd.sample_button(&self.buttons, "jump", 0)
+    rgd.sample_button(&self.buttons, "fire", 1)
 
     steps, valid := r.clock_add(&self.clock, dt)
 
@@ -449,11 +447,11 @@ replay_duel_process :: proc(self: ^ReplayDuel, dt: f64) {
                 input = game.corpus_input(target, int(self.peer.local))
             }
         } else {
-            input.axis = inputgd.sample_axis("move_left", "move_right")
+            input.axis = rgd.sample_axis("move_left", "move_right")
             input.jump, input.fire = self.buttons.pressed & 1 != 0, (self.buttons.held | self.buttons.pressed) & 2 != 0
         }
 
-        result := rb.advance(&self.peer, input)
+        result := p2p.advance(&self.peer, input)
 
         if result.captured {
             r.buttons_consume(&self.buttons)
@@ -475,21 +473,21 @@ replay_duel_process :: proc(self: ^ReplayDuel, dt: f64) {
         events: [32]r.Occurrence(game.Event)
         n, err := r.copy_events(&self.peer.timeline, tick, events[:])
 
-        if err != .None || v.sync_tick(&self.journal, tick, events[:n]) != .None {
+        if err != .None || view.sync_tick(&self.journal, tick, events[:n]) != .None {
             duel_fail(self, "event history")
             return
         }
     }
 
-    if v.advance_time(&self.journal, self.peer.timeline.confirmed, self.peer.timeline.confirmed) != .None {
+    if view.advance_time(&self.journal, self.peer.timeline.confirmed, self.peer.timeline.confirmed) != .None {
         duel_fail(self, "event time")
         return
     }
 
-    changes: [256]v.Change(game.Event)
+    changes: [256]view.Change(game.Event)
 
     for {
-        n := v.drain(&self.journal, changes[:])
+        n := view.drain(&self.journal, changes[:])
 
         if n == 0 {
             break
@@ -519,14 +517,14 @@ replay_duel_process :: proc(self: ^ReplayDuel, dt: f64) {
 
     if !self.saved && (self.save_requested || (self.saving && frame.tick == 240)) {
         archive: game.Archive
-        defer rb.archive_destroy(&archive)
+        defer p2p.archive_destroy(&archive)
 
-        if rb.archive_capture(&self.peer, &archive) != .None {
+        if p2p.archive_capture(&self.peer, &archive) != .None {
             duel_fail(self, "capture")
             return
         }
 
-        bytes, err := rb.archive_encode(&archive, game.model())
+        bytes, err := p2p.archive_encode(&archive, game.model())
         defer delete(bytes)
 
         if err != .None || duel_archive_write(self, bytes) != .None {
@@ -606,8 +604,8 @@ replay_duel_process :: proc(self: ^ReplayDuel, dt: f64) {
     }
 }
 
-duel_config :: proc(self: ^ReplayDuel) -> rb.Config {
-    cfg := rb.DEFAULT_CONFIG
+duel_config :: proc(self: ^ReplayDuel) -> p2p.Config {
+    cfg := p2p.DEFAULT_CONFIG
     cfg.session, cfg.content = 123, game.CONTENT
 
     if self.authenticated {
@@ -636,7 +634,7 @@ duel_profile_report :: proc(self: ^ReplayDuel, now: u64) {
         ),
     )
 
-    for metric in rb.Profile_Metric {
+    for metric in p2p.Profile_Metric {
         t := self.peer.profile.metrics[metric]
         gd.print(
             fmt.tprintf(
@@ -682,7 +680,7 @@ reference_equal :: proc(actual: game.World, until: u64 = 600, neutral_until: u64
 }
 
 paint :: proc(self: ^ReplayDuel, w: game.World) {
-    players: [2]scenegd.Instance2
+    players: [2]rgd.Instance2
     colors := [2]gd.Color{{0.4, 0.65, 1, 1}, {1, 0.55, 0.25, 1}}
 
     for f, i in w.fighters {
@@ -694,8 +692,8 @@ paint :: proc(self: ^ReplayDuel, w: game.World) {
         }
     }
 
-    scenegd.nodes_present(&self.fighters, players[:])
-    shots: [16]scenegd.Instance2
+    rgd.nodes_present(&self.fighters, players[:])
+    shots: [16]rgd.Instance2
     count := 0
 
     cursor: r.Pool_Cursor
@@ -710,7 +708,7 @@ paint :: proc(self: ^ReplayDuel, w: game.World) {
         count += 1
     }
 
-    scenegd.nodes_present(&self.bullets, shots[:count])
+    rgd.nodes_present(&self.bullets, shots[:count])
     gd.set_text(
         self.status,
         fmt.tprintf(
@@ -735,14 +733,14 @@ duel_fail :: proc(self: ^ReplayDuel, message: string) {
 }
 
 replay_duel_exit_tree :: proc(self: ^ReplayDuel) {
-    scenegd.nodes_destroy(&self.fighters)
-    scenegd.nodes_destroy(&self.bullets)
-    v.journal_destroy(&self.journal)
-    rb.destroy(&self.peer)
-    tr.close(&self.wire)
-    rb.watch_destroy(&self.watch)
-    rb.watch_source_destroy(&self.watch_source)
-    tr.close(&self.watch_wire)
+    rgd.nodes_destroy(&self.fighters)
+    rgd.nodes_destroy(&self.bullets)
+    view.journal_destroy(&self.journal)
+    p2p.destroy(&self.peer)
+    transport.close(&self.wire)
+    p2p.watch_destroy(&self.watch)
+    p2p.watch_source_destroy(&self.watch_source)
+    transport.close(&self.watch_wire)
     delete(self.archive_path)
     delete(self.address)
     rgd.p2p_party_close(&self.online)
@@ -767,14 +765,14 @@ duel_live_rejoin :: proc(self: ^ReplayDuel, now: u64) {
         }
     }
 
-    tr.poll(&self.delay.base)
-    remotes: [16]tr.Peer_Id
+    transport.poll(&self.delay.base)
+    remotes: [16]transport.Peer_Id
 
     if duel_remotes(self, false, remotes[:]) != 1 {
         return
     }
 
-    generation := tr.peer_generation(&self.delay.base, remotes[0])
+    generation := transport.peer_generation(&self.delay.base, remotes[0])
 
     if !self.native_rejoining && remotes[0] == self.rejoin_physical && generation == self.rejoin_generation {
         return
@@ -794,17 +792,17 @@ duel_live_rejoin :: proc(self: ^ReplayDuel, now: u64) {
     inputs, hashes := raw_data(self.peer.inputs), raw_data(self.peer.hashes)
     self.identities = {}
     player_two :=
-        self.online_enabled && !gd.IS_WEB ? tr.Peer_Id(2) : self.listening ? remotes[0] : gd.IS_WEB ? self.rtc.id : transportgd.enet_id(&self.enet)
-    bindings := [2]tr.Peer_Mapping{{1, 1}, {2, player_two}}
+        self.online_enabled && !gd.IS_WEB ? transport.Peer_Id(2) : self.listening ? remotes[0] : gd.IS_WEB ? self.rtc.id : transportgd.enet_id(&self.enet)
+    bindings := [2]transport.Peer_Mapping{{1, 1}, {2, player_two}}
 
-    if !tr.remap_init(&self.identities, tr.delay_transport(&self.delay), bindings[:]) {
+    if !transport.remap_init(&self.identities, transport.delay_transport(&self.delay), bindings[:]) {
         duel_fail(self, "rejoin mapping")
         return
     }
 
-    self.wire = tr.remap_transport(&self.identities)
+    self.wire = transport.remap_transport(&self.identities)
 
-    if rb.reconnect(&self.peer, self.wire, now) != .None {
+    if p2p.reconnect(&self.peer, self.wire, now) != .None {
         duel_fail(self, "rejoin handshake")
         return
     }

@@ -3,7 +3,7 @@
 package replay_browser_store_probe
 
 import gd "godot:godot"
-import sc "godot:replay/schema"
+import schema "godot:replay/schema"
 import storagegd "godot:replay/godot/storage"
 
 ReplayBrowserStoreProbe :: struct {
@@ -51,7 +51,7 @@ replay_browser_store_probe_process :: proc(self: ^ReplayBrowserStoreProbe, dt: f
         defer delete(bytes)
         self.op.error = err
         self.size = len(bytes)
-        self.hash = sc.digest(bytes) & 0x7fff_ffff_ffff_ffff
+        self.hash = schema.digest(bytes) & 0x7fff_ffff_ffff_ffff
         self.consumed = true
     }
 }

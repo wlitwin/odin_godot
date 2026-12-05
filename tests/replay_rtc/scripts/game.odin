@@ -6,7 +6,7 @@ import "core:fmt"
 import gd "godot:godot"
 import r "godot:replay"
 import net "godot:replay/net"
-import sc "godot:replay/schema"
+import schema "godot:replay/schema"
 import view "godot:replay/view"
 import rgd "godot:replay/godot"
 import game "godot:examples/replay_hello/shared/hello"
@@ -15,7 +15,7 @@ import storagegd "godot:replay/godot/storage"
 ReplayRtcGame :: struct {
     owner:                                      gd.Node,
     session:                                    rgd.Session(game.World, game.Control, game.Action, game.Event, 2),
-    schema:                                     sc.Schema,
+    schema:                                     schema.Schema,
     ready, failed, room_reported, issued, done: bool,
     started:                                    u64,
 }
@@ -36,7 +36,7 @@ replay_rtc_game_start :: proc(self: ^ReplayRtcGame, role, url, room: gd.String) 
     options.token = storagegd.session_token(a)
     options.network.content = 0x5245504c41594831
 
-    if sc.init(&self.schema, game.World).error != .None {
+    if schema.init(&self.schema, game.World).error != .None {
         game_fail(self, "schema")
         return
     }
@@ -98,7 +98,7 @@ replay_rtc_game_process :: proc(self: ^ReplayRtcGame, dt: f64) {
         if exists && actor.body.position[0] >= 291.9 {
             bytes: [16384]u8
 
-            if sc.encode(&self.schema, frame.state, bytes[:]).error != .None {
+            if schema.encode(&self.schema, frame.state, bytes[:]).error != .None {
                 game_fail(self, "encode")
                 return
             }
@@ -108,7 +108,7 @@ replay_rtc_game_process :: proc(self: ^ReplayRtcGame, dt: f64) {
                 fmt.tprintf(
                     "REPLAY_RTC_GAME_STATE id=%d hash=%d tick=%d shots=%d x=%.2f",
                     s.rtc.id,
-                    sc.digest(bytes[:self.schema.wire_size]),
+                    schema.digest(bytes[:self.schema.wire_size]),
                     frame.tick,
                     frame.state.shots,
                     actor.body.position[0],
@@ -124,7 +124,7 @@ replay_rtc_game_process :: proc(self: ^ReplayRtcGame, dt: f64) {
 
 replay_rtc_game_exit_tree :: proc(self: ^ReplayRtcGame) {
     rgd.session_close(&self.session)
-    sc.destroy(&self.schema)
+    schema.destroy(&self.schema)
 }
 
 game_fail :: proc(self: ^ReplayRtcGame, reason: string) {

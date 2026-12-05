@@ -44,7 +44,7 @@ and local solver; a fresh producer rebases sequence/tick counters from accepted 
 within that producer's stream; `accepted_at` records the authority tick at which
 an observation was accepted.
 
-The Godot [Body2](../godot/scene/body2.md) and [Body3](../godot/scene/body3.md) adapters supply
+The Godot [Body2](../godot/body2.md) and [Body3](../godot/body3.md) adapters supply
 actual rigid/character handling.
 The [profile design](../../docs/replay/owner-streams.md) and separate
 [Replay Slopball](../../examples/replay_slopball/README.md) describe integration and

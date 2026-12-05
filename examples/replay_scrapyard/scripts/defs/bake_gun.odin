@@ -4,17 +4,17 @@ import "core:fmt"
 import a "godot:authoring"
 import gd "godot:godot"
 import content "../../shared/content"
-import scenegd "godot:replay/godot/scene"
+import rgd "godot:replay/godot"
 
-bake_gun :: proc(resource: gd.Resource, ctx: ^scenegd.Bake_Context, path: string) -> (u8, content.Gun) {
-    source := scenegd.bake_resource(ctx, resource, GunDef, path)
+bake_gun :: proc(resource: gd.Resource, ctx: ^rgd.Bake_Context, path: string) -> (u8, content.Gun) {
+    source := rgd.bake_resource(ctx, resource, GunDef, path)
 
     if source == nil {
         return 0, {}
     }
 
-    id := scenegd.bake_integer(ctx, u8, source.id, 0, content.MAX_GUNS - 1, fmt.tprintf("%s.id", path))
-    projectile := scenegd.bake_resource(ctx, source.projectile, ProjectileDef, fmt.tprintf("%s.projectile", path))
+    id := rgd.bake_integer(ctx, u8, source.id, 0, content.MAX_GUNS - 1, fmt.tprintf("%s.id", path))
+    projectile := rgd.bake_resource(ctx, source.projectile, ProjectileDef, fmt.tprintf("%s.projectile", path))
 
     if projectile == nil {
         return 0, {}
@@ -22,9 +22,9 @@ bake_gun :: proc(resource: gd.Resource, ctx: ^scenegd.Bake_Context, path: string
 
     result := content.Gun {
         name = content.name(gd.gd_string_to_odin(source.name)),
-        family = scenegd.bake_integer(ctx, u8, source.kind, 0, 4, fmt.tprintf("%s.kind", path)),
+        family = rgd.bake_integer(ctx, u8, source.kind, 0, 4, fmt.tprintf("%s.kind", path)),
     }
-    scenegd.bake_fields(
+    rgd.bake_fields(
         ctx,
         source,
         &result,
@@ -38,7 +38,7 @@ bake_gun :: proc(resource: gd.Resource, ctx: ^scenegd.Bake_Context, path: string
         },
         path,
     )
-    scenegd.bake_fields(
+    rgd.bake_fields(
         ctx,
         projectile,
         &result,
@@ -49,7 +49,7 @@ bake_gun :: proc(resource: gd.Resource, ctx: ^scenegd.Bake_Context, path: string
 
     for value, i in region {
         if !content.finite(value) || value < 0 || value > 65535 || value != f32(u16(value)) {
-            scenegd.bake_fail(
+            rgd.bake_fail(
                 ctx,
                 fmt.tprintf("%s.sprite", path),
                 "sprite coordinates must be nonnegative integers fitting u16",
@@ -61,7 +61,7 @@ bake_gun :: proc(resource: gd.Resource, ctx: ^scenegd.Bake_Context, path: string
     }
 
     if !content.gun_valid(result) {
-        scenegd.bake_fail(ctx, path, "invalid gun or projectile values")
+        rgd.bake_fail(ctx, path, "invalid gun or projectile values")
     }
 
     return id, result

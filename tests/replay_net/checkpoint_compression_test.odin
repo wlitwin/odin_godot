@@ -1,8 +1,8 @@
 package replay_net_test
 import "core:testing"
 import net "godot:replay/net"
-import tr "godot:replay/transport"
-import sc "godot:replay/schema"
+import transport "godot:replay/transport"
+import schema "godot:replay/schema"
 
 @(test)
 checkpoint_compression_requires_current_connection_advertisement :: proc(t: ^testing.T) {
@@ -23,14 +23,14 @@ checkpoint_compression_requires_current_connection_advertisement :: proc(t: ^tes
     testing.expect(t, net.server_checkpoint_shuffle(&f.server, 2))
     testing.expect(t, net.server_checkpoint_reliable(&f.server, 2))
     testing.expect(t, !net.server_checkpoint_compression(&f.server, 3))
-    wire := tr.memory_transport(&f.endpoints[1])
-    tr.close(&wire)
+    wire := transport.memory_transport(&f.endpoints[1])
+    transport.close(&wire)
     net.server_pump(&f.server, f.clock * 1000 / 60)
     testing.expect(t, !net.server_checkpoint_compression(&f.server, 2))
     testing.expect(t, !net.server_checkpoint_shuffle(&f.server, 2))
     testing.expect(t, !net.server_checkpoint_reliable(&f.server, 2))
-    tr.memory_open(&f.network, &f.endpoints[1], 2)
-    net.client_reconnect(&f.clients[0], tr.memory_transport(&f.endpoints[1]))
+    transport.memory_open(&f.network, &f.endpoints[1], 2)
+    net.client_reconnect(&f.clients[0], transport.memory_transport(&f.endpoints[1]))
     f.clients[0].snapshot_parts_enabled = false
 
     for _ in 0 ..< 30 {
@@ -59,16 +59,16 @@ checkpoint_layout_capability_is_separate_immutable_and_requires_compression :: p
         bits :=
             mode == 0 ? net.CHECKPOINT_COMPRESSION_FEATURE : mode == 1 ? net.CHECKPOINT_COMPRESSION_FEATURE | net.CHECKPOINT_SHUFFLE_FEATURE : mode == 2 ? net.CHECKPOINT_SHUFFLE_FEATURE : net.CHECKPOINT_RELIABLE_FEATURE
         packet := Checkpoint_Features{c.generation, c.serial, bits, 1024}
-        codec: sc.Schema
-        assert(sc.init(&codec, Checkpoint_Features).error == .None)
-        defer sc.destroy(&codec)
+        codec: schema.Schema
+        assert(schema.init(&codec, Checkpoint_Features).error == .None)
+        defer schema.destroy(&codec)
         bytes: [128]u8
         assert(
-            sc.pack(&codec, packet, {kind = 16, epoch = c.cfg.epoch, content = c.cfg.content}, bytes[:]).error ==
+            schema.pack(&codec, packet, {kind = 16, epoch = c.cfg.epoch, content = c.cfg.content}, bytes[:]).error ==
             .None,
         )
-        wire := tr.memory_transport(&f.endpoints[1])
-        tr.send(&wire, 1, .Reliable, bytes[:sc.HEADER_BYTES + codec.wire_size])
+        wire := transport.memory_transport(&f.endpoints[1])
+        transport.send(&wire, 1, .Reliable, bytes[:schema.HEADER_BYTES + codec.wire_size])
 
         for _ in 0 ..< 5 {
             fixture_step(&f)
@@ -80,8 +80,8 @@ checkpoint_layout_capability_is_separate_immutable_and_requires_compression :: p
 
         if mode == 0 {
             packet.features |= net.CHECKPOINT_SHUFFLE_FEATURE | net.CHECKPOINT_RELIABLE_FEATURE
-            sc.pack(&codec, packet, {kind = 16, epoch = c.cfg.epoch, content = c.cfg.content}, bytes[:])
-            tr.send(&wire, 1, .Reliable, bytes[:sc.HEADER_BYTES + codec.wire_size])
+            schema.pack(&codec, packet, {kind = 16, epoch = c.cfg.epoch, content = c.cfg.content}, bytes[:])
+            transport.send(&wire, 1, .Reliable, bytes[:schema.HEADER_BYTES + codec.wire_size])
 
             for _ in 0 ..< 5 {
                 fixture_step(&f)

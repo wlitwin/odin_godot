@@ -2,9 +2,9 @@ package box3d_production_public_test
 
 import "core:testing"
 import audit "godot:examples/replay_box3d_authoring/modules/authoring_demo/accepted_audit"
-import rn "godot:replay/net"
-import tr "godot:replay/transport"
-import v "godot:replay/view"
+import net "godot:replay/net"
+import transport "godot:replay/transport"
+import view "godot:replay/view"
 import pf "godot:tests/replay_physics_net/fixture"
 import ar "godot:tests/box3d_soak/replay/action_retire"
 
@@ -68,7 +68,7 @@ accepted_audit_canonical_gap_requires_all_actual_anchor_evidence :: proc(t: ^tes
 @(test)
 accepted_audit_receipt_origin_requires_matching_whole_typed_batch :: proc(t: ^testing.T) {
     // Pure metadata gate controls; no Native/history/authority row is fabricated.
-    batch := rn.Batch(i32, u8, 2) {
+    batch := net.Batch(i32, u8, 2) {
         controls   = {1, -1},
         has_action = {true, false},
         actions    = {7, 0},
@@ -186,30 +186,30 @@ accepted_audit_actual_validated_complete_welcome_bounds_unavailable_span :: proc
     testing.expect(t, error == .None && start == cursor && gap == audit.Gap{})
     // Reuse the real receiver-discard control from the public H128 regression.
     // No head, scope, history row, recovery flag or payload is assigned.
-    receiver := tr.memory_transport(&pair.endpoints[1])
-    scratch: [tr.MAX_PACKET_BYTES]u8
+    receiver := transport.memory_transport(&pair.endpoints[1])
+    scratch: [transport.MAX_PACKET_BYTES]u8
     discarded: u64
 
     for pair.server.timeline.head < 160 {
         now := (pair.server.timeline.head + 1) * 17
-        testing.expect(t, tr.memory_advance(&pair.memory, now))
-        testing.expect_value(t, rn.server_pump(&pair.server, now), rn.Error.None)
-        testing.expect_value(t, rn.server_local(&pair.server, pf.Control{}), rn.Error.None)
-        testing.expect_value(t, rn.server_step(&pair.server), rn.Error.None)
-        testing.expect(t, tr.memory_advance(&pair.memory, now))
+        testing.expect(t, transport.memory_advance(&pair.memory, now))
+        testing.expect_value(t, net.server_pump(&pair.server, now), net.Error.None)
+        testing.expect_value(t, net.server_local(&pair.server, pf.Control{}), net.Error.None)
+        testing.expect_value(t, net.server_step(&pair.server), net.Error.None)
+        testing.expect(t, transport.memory_advance(&pair.memory, now))
 
         if pair.server.timeline.head <= 129 {
             drained := false
 
             for _ in 0 ..< 65 {
-                packet := tr.receive(&receiver, scratch[:])
+                packet := transport.receive(&receiver, scratch[:])
 
                 if packet.state == .Empty {
                     drained = true
                     break
                 }
 
-                testing.expect_value(t, packet.state, tr.Receive_State.Received)
+                testing.expect_value(t, packet.state, transport.Receive_State.Received)
 
                 if packet.state != .Received {
                     return
@@ -222,15 +222,15 @@ accepted_audit_actual_validated_complete_welcome_bounds_unavailable_span :: proc
         }
     }
 
-    changes: [320]v.Change(rn.Net_Event(pf.Event))
+    changes: [320]view.Change(net.Net_Event(pf.Event))
 
     for pump in 0 ..< 64 {
         now := u64(3000 + pump * 25)
-        tr.memory_advance(&pair.memory, now)
-        testing.expect_value(t, rn.client_pump(c, now), rn.Error.None)
-        _ = v.drain(&c.journal, changes[:])
-        tr.memory_advance(&pair.memory, now)
-        testing.expect_value(t, rn.server_pump(&pair.server, now), rn.Error.None)
+        transport.memory_advance(&pair.memory, now)
+        testing.expect_value(t, net.client_pump(c, now), net.Error.None)
+        _ = view.drain(&c.journal, changes[:])
+        transport.memory_advance(&pair.memory, now)
+        testing.expect_value(t, net.server_pump(&pair.server, now), net.Error.None)
 
         if c.phase == .Running && c.timeline.confirmed >= 160 {
             break
@@ -251,8 +251,8 @@ accepted_audit_actual_validated_complete_welcome_bounds_unavailable_span :: proc
     testing.expect(t, next == current.baseline && unavailable == (audit.Gap{cursor + 1, current.baseline}))
     // The canonical baseline has no accepted-input row. A missing row AFTER it
     // still fails; it is never attributed to the declared unavailable interval.
-    _, baseline_found := rn.accepted_read(&c.physics.accepted, current.baseline)
-    _, post_found := rn.accepted_read(&c.physics.accepted, current.baseline + 1)
+    _, baseline_found := net.accepted_read(&c.physics.accepted, current.baseline)
+    _, post_found := net.accepted_read(&c.physics.accepted, current.baseline + 1)
     testing.expect(t, !baseline_found && !post_found)
     unchanged, missing := audit.record(next, current.baseline + 1, post_found)
     testing.expect_value(t, missing, audit.Error.Missing_Input)

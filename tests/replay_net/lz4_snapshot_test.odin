@@ -3,8 +3,8 @@ import "core:testing"
 import "core:reflect"
 import r "godot:replay"
 import net "godot:replay/net"
-import tr "godot:replay/transport"
-import sc "godot:replay/schema"
+import transport "godot:replay/transport"
+import schema "godot:replay/schema"
 import delta "godot:replay/delta"
 
 @(test)
@@ -29,7 +29,7 @@ lz4_snapshot_selection_preserves_worlds_and_reduces_repetitive_payloads :: proc(
     // equality at their common final tick, not equality between different times.
     for fixture in ([2]^Parts_Fixture{&modern, &old}) {
         for _ in 0 ..< 30 {
-            tr.memory_advance(&fixture.memory, fixture.clock)
+            transport.memory_advance(&fixture.memory, fixture.clock)
             net.server_pump(&fixture.server, fixture.clock * 1000 / 60)
             net.client_pump(&fixture.client, fixture.clock * 1000 / 60)
             fixture.clock += 1
@@ -99,8 +99,8 @@ lz4_snapshot_requires_the_verified_target_hash :: proc(t: ^testing.T) {
         p.active = false
     }
 
-    tr.memory_set_faults(&f.memory, tr.DEFAULT_FAULTS)
-    packet[sc.HEADER_BYTES + 40] ~= 1
+    transport.memory_set_faults(&f.memory, transport.DEFAULT_FAULTS)
+    packet[schema.HEADER_BYTES + 40] ~= 1
     parts_checksum(packet)
     before := f.client.snapshot_latest
     rejected := f.client.stats.rejected_packets
@@ -162,7 +162,7 @@ lz4_snapshots_survive_fragmentation_loss_and_reordering :: proc(t: ^testing.T) {
         parts_step(&f)
     }
 
-    tr.memory_set_faults(&f.memory, tr.DEFAULT_FAULTS)
+    transport.memory_set_faults(&f.memory, transport.DEFAULT_FAULTS)
 
     for _ in 0 ..< 100 {
         parts_step(&f)
@@ -218,7 +218,7 @@ receiver_refuses_lz4_when_it_was_not_advertised :: proc(t: ^testing.T) {
         p.active = false
     }
 
-    tr.memory_set_faults(&old.memory, tr.DEFAULT_FAULTS)
+    transport.memory_set_faults(&old.memory, transport.DEFAULT_FAULTS)
     latest, rejected := old.client.snapshot_latest, old.client.stats.rejected_packets
     parts_deliver(&old, packet)
     testing.expect_value(t, old.client.snapshot_latest, latest)

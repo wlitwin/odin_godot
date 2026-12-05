@@ -4,9 +4,9 @@ package replay_action_probe
 import gd "godot:godot"
 import r "godot:replay"
 import net "godot:replay/net"
-import tr "godot:replay/transport"
-import sc "godot:replay/schema"
-import v "godot:replay/view"
+import transport "godot:replay/transport"
+import schema "godot:replay/schema"
+import view "godot:replay/view"
 import transportgd "godot:replay/godot/transport"
 
 World :: struct {
@@ -18,7 +18,7 @@ World :: struct {
 ReplayActionProbe :: struct {
     owner:                                                                                 gd.Node,
     enet:                                                                                  transportgd.Enet,
-    base, wire:                                                                            tr.Transport,
+    base, wire:                                                                            transport.Transport,
     clock:                                                                                 r.Clock,
     server:                                                                                net.Server(
         World,
@@ -70,9 +70,9 @@ model :: proc() -> net.Model(World, u8, u8, u8, 1) {
         }}
 }
 
-send :: proc(user: rawptr, to: tr.Peer_Id, channel: tr.Channel, bytes: []u8) -> tr.Send_Result {
+send :: proc(user: rawptr, to: transport.Peer_Id, channel: transport.Channel, bytes: []u8) -> transport.Send_Result {
     self := cast(^ReplayActionProbe)user
-    meta, _, report := sc.inspect(bytes)
+    meta, _, report := schema.inspect(bytes)
 
     if self.armed && report.error == .None {
         if meta.kind == 9 {
@@ -92,32 +92,32 @@ send :: proc(user: rawptr, to: tr.Peer_Id, channel: tr.Channel, bytes: []u8) -> 
         }
     }
 
-    return tr.send(&self.base, to, channel, bytes)
+    return transport.send(&self.base, to, channel, bytes)
 }
 
-receive :: proc(user: rawptr, bytes: []u8) -> tr.Received {
+receive :: proc(user: rawptr, bytes: []u8) -> transport.Received {
     self := cast(^ReplayActionProbe)user
-    return tr.receive(&self.base, bytes)
+    return transport.receive(&self.base, bytes)
 }
 
 poll :: proc(user: rawptr) {
     self := cast(^ReplayActionProbe)user
-    tr.poll(&self.base)
+    transport.poll(&self.base)
 }
 
-status :: proc(user: rawptr) -> tr.Status {
+status :: proc(user: rawptr) -> transport.Status {
     self := cast(^ReplayActionProbe)user
-    return tr.status(&self.base)
+    return transport.status(&self.base)
 }
 
-connected :: proc(user: rawptr, id: tr.Peer_Id) -> bool {
+connected :: proc(user: rawptr, id: transport.Peer_Id) -> bool {
     self := cast(^ReplayActionProbe)user
-    return tr.peer_connected(&self.base, id)
+    return transport.peer_connected(&self.base, id)
 }
 
-generation :: proc(user: rawptr, id: tr.Peer_Id) -> u64 {
+generation :: proc(user: rawptr, id: transport.Peer_Id) -> u64 {
     self := cast(^ReplayActionProbe)user
-    return tr.peer_generation(&self.base, id)
+    return transport.peer_generation(&self.base, id)
 }
 
 replay_action_probe_ready :: proc(self: ^ReplayActionProbe) {
@@ -174,9 +174,9 @@ replay_action_probe_process :: proc(self: ^ReplayActionProbe, dt: f64) {
     }
 
     if !self.authority {
-        changes: [256]v.Change(net.Net_Event(u8))
+        changes: [256]view.Change(net.Net_Event(u8))
 
-        for v.drain(&self.client.journal, changes[:]) > 0 {}
+        for view.drain(&self.client.journal, changes[:]) > 0 {}
 
         outcomes: [8]net.Action_Outcome
         n := net.client_outcomes(&self.client, outcomes[:])
@@ -238,5 +238,5 @@ replay_action_probe_exit_tree :: proc(self: ^ReplayActionProbe) {
         net.client_destroy(&self.client)
     }
 
-    tr.close(&self.base)
+    transport.close(&self.base)
 }

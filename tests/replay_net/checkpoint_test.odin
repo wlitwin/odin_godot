@@ -4,8 +4,8 @@ import "core:reflect"
 import "core:testing"
 import r "godot:replay"
 import net "godot:replay/net"
-import sc "godot:replay/schema"
-import tr "godot:replay/transport"
+import schema "godot:replay/schema"
+import transport "godot:replay/transport"
 
 Checkpoint :: net.Checkpoint(World, Control, Action, 2)
 
@@ -195,14 +195,14 @@ checkpoint_corruption_bounds_content_and_roster_fail_transactionally :: proc(t: 
         net.Error.Invalid_Checkpoint,
     )
     bytes[len(bytes) - 1] ~= 1
-    meta, fingerprint, _ := sc.inspect(bytes)
-    hschema: sc.Schema
-    defer sc.destroy(&hschema)
-    sc.init(&hschema, net.Checkpoint_Header)
+    meta, fingerprint, _ := schema.inspect(bytes)
+    hschema: schema.Schema
+    defer schema.destroy(&hschema)
+    schema.init(&hschema, net.Checkpoint_Header)
     header := cp.header
     header.inputs = max(u32)
-    sc.encode(&hschema, header, bytes[sc.HEADER_BYTES:sc.HEADER_BYTES + hschema.wire_size])
-    sc.pack_bytes(fingerprint, meta, bytes[sc.HEADER_BYTES:], bytes)
+    schema.encode(&hschema, header, bytes[schema.HEADER_BYTES:schema.HEADER_BYTES + hschema.wire_size])
+    schema.pack_bytes(fingerprint, meta, bytes[schema.HEADER_BYTES:], bytes)
     testing.expect_value(
         t,
         net.checkpoint_decode(&decoded, bytes, model(), f.server.cfg.content),
@@ -291,7 +291,7 @@ checkpoint_fresh_clients_reclaim_seats_without_resetting_loot_or_accepting_old_t
     net.server_destroy(&f.server)
     testing.expect_value(
         t,
-        net.server_restore(&f.server, &cp, definition, tr.memory_transport(&f.endpoints[0]), {epoch = 2}),
+        net.server_restore(&f.server, &cp, definition, transport.memory_transport(&f.endpoints[0]), {epoch = 2}),
         net.Error.None,
     )
 
@@ -303,7 +303,7 @@ checkpoint_fresh_clients_reclaim_seats_without_resetting_loot_or_accepting_old_t
             net.client_init(
                 &client,
                 definition,
-                tr.memory_transport(&f.endpoints[i + 1]),
+                transport.memory_transport(&f.endpoints[i + 1]),
                 token,
                 spectator = i == 2,
                 cfg = f.server.cfg,
@@ -354,7 +354,7 @@ checkpoint_host_token_cannot_reserve_a_second_seat :: proc(t: ^testing.T) {
             &f.server,
             r.Frame(World){state = {chest = 5}},
             model(),
-            tr.memory_transport(&f.endpoints[0]),
+            transport.memory_transport(&f.endpoints[0]),
             f.clients[0].cfg,
             host_seat = 0,
         ),

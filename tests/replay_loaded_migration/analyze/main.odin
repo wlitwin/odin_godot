@@ -4,12 +4,12 @@ import "core:os"
 import "core:mem"
 import "core:strconv"
 import r "godot:replay"
-import sc "godot:replay/schema"
+import schema "godot:replay/schema"
 import net "godot:replay/net"
-import c "godot:replay/compress"
+import compress "godot:replay/compress"
 import game "sample:game"
-import rec "godot:replay/recovery"
-import tr "godot:replay/transport"
+import recovery "godot:replay/recovery"
+import transport "godot:replay/transport"
 
 main :: proc() {
     assert(len(os.args) == 4)
@@ -17,21 +17,21 @@ main :: proc() {
     assert(read == nil)
     defer delete(wire)
     size, parsed := strconv.parse_int(os.args[2])
-    assert(parsed && size > 0 && size <= c.MAX_BYTES)
+    assert(parsed && size > 0 && size <= compress.MAX_BYTES)
     raw := make([]u8, size)
     defer delete(raw)
     scratch := make([]u8, size)
     defer delete(scratch)
-    assert(c.decode(wire, raw, scratch))
+    assert(compress.decode(wire, raw, scratch))
     cp := new(net.Checkpoint(game.World, game.Control, game.Action, game.SEATS))
     defer free(cp)
     defer net.checkpoint_destroy(cp)
     assert(net.checkpoint_decode(cp, raw, game.model(), game.CONTENT) == .None)
     assert(os.write_entire_file(os.args[3], raw) == nil)
     // Exercise the actual typed recovery sender/receiver with this captured world.
-    network: tr.Memory
+    network: transport.Memory
     assert(
-        tr.memory_init(
+        transport.memory_init(
             &network,
             771,
             {2, 256, 1200, 131072},
@@ -44,55 +44,55 @@ main :: proc() {
             },
         ),
     )
-    defer tr.memory_destroy(&network)
-    ends: [2]tr.Memory_Endpoint
+    defer transport.memory_destroy(&network)
+    ends: [2]transport.Memory_Endpoint
 
     for &end, i in ends {
-        assert(tr.memory_open(&network, &end, tr.Peer_Id(i + 1)))
+        assert(transport.memory_open(&network, &end, transport.Peer_Id(i + 1)))
     }
 
-    sender: rec.Sender
-    receiver := new(rec.Receiver(game.World, game.Control, game.Action, game.Event, game.SEATS))
+    sender: recovery.Sender
+    receiver := new(recovery.Receiver(game.World, game.Control, game.Action, game.Event, game.SEATS))
     defer free(receiver)
     codec: net.Checkpoint_Codec
     assert(net.checkpoint_codec_init(&codec, game.World, game.Control, game.Action, game.Event, game.SEATS) == .None)
     defer net.checkpoint_codec_destroy(&codec)
-    scope := rec.Scope{7, cp.header.epoch, 3, game.CONTENT}
-    assert(rec.sender_init(&sender, scope, 2, tr.memory_transport(&ends[0])) == .None)
-    defer rec.sender_destroy(&sender)
-    assert(rec.receiver_init(receiver, scope, 1, tr.memory_transport(&ends[1]), game.model()) == .None)
-    defer rec.receiver_destroy(receiver)
+    scope := recovery.Scope{7, cp.header.epoch, 3, game.CONTENT}
+    assert(recovery.sender_init(&sender, scope, 2, transport.memory_transport(&ends[0])) == .None)
+    defer recovery.sender_destroy(&sender)
+    assert(recovery.receiver_init(receiver, scope, 1, transport.memory_transport(&ends[1]), game.model()) == .None)
+    defer recovery.receiver_destroy(receiver)
     sender.compress, sender.shuffle = true, true
-    assert(rec.sender_publish(&sender, cp, game.model(), 0, &codec) == .None && sender.wire_layout != 0)
+    assert(recovery.sender_publish(&sender, cp, game.model(), 0, &codec) == .None && sender.wire_layout != 0)
     assert(mem.compare(sender.bytes, raw) == 0)
-    tx, rx := tr.memory_transport(&ends[0]), tr.memory_transport(&ends[1])
+    tx, rx := transport.memory_transport(&ends[0]), transport.memory_transport(&ends[1])
     packet: [1200]u8
 
     for now := u64(10); now < 15000; now += 10 {
-        tr.memory_advance(&network, now)
+        transport.memory_advance(&network, now)
 
         for {
-            p := tr.receive(&tx, packet[:])
+            p := transport.receive(&tx, packet[:])
 
             if p.state != .Received {
                 break
             }
 
-            rec.sender_receive(&sender, p.from, packet[:p.count], now)
+            recovery.sender_receive(&sender, p.from, packet[:p.count], now)
         }
 
         for {
-            p := tr.receive(&rx, packet[:])
+            p := transport.receive(&rx, packet[:])
 
             if p.state != .Received {
                 break
             }
 
-            rec.receiver_receive(receiver, p.from, packet[:p.count], now)
+            recovery.receiver_receive(receiver, p.from, packet[:p.count], now)
         }
 
-        rec.sender_update(&sender, now)
-        rec.receiver_update(receiver, now)
+        recovery.sender_update(&sender, now)
+        recovery.receiver_update(receiver, now)
 
         if sender.phase == .Complete {
             break
@@ -100,7 +100,7 @@ main :: proc() {
     }
 
     assert(sender.phase == .Complete && receiver.stats.shuffled_archives == 1)
-    installed, found := rec.receiver_checkpoint(receiver, sender.archive)
+    installed, found := recovery.receiver_checkpoint(receiver, sender.archive)
     assert(found)
     installed_bytes, encoded_error := net.checkpoint_encode(installed, game.model(), codec = &codec)
     defer delete(installed_bytes)
@@ -113,30 +113,30 @@ main :: proc() {
         sender.stats.retries,
     )
     // Offline layout diagnostic only. No new transfer format is implied.
-    header, settings, frame: sc.Schema
-    assert(sc.init(&header, net.Checkpoint_Header).error == .None)
-    defer sc.destroy(&header)
-    assert(sc.init(&settings, net.Checkpoint_Settings).error == .None)
-    defer sc.destroy(&settings)
-    assert(sc.init(&frame, r.Frame(game.World)).error == .None)
-    defer sc.destroy(&frame)
-    offset := sc.HEADER_BYTES + header.wire_size + settings.wire_size
+    header, settings, frame: schema.Schema
+    assert(schema.init(&header, net.Checkpoint_Header).error == .None)
+    defer schema.destroy(&header)
+    assert(schema.init(&settings, net.Checkpoint_Settings).error == .None)
+    defer schema.destroy(&settings)
+    assert(schema.init(&frame, r.Frame(game.World)).error == .None)
+    defer schema.destroy(&frame)
+    offset := schema.HEADER_BYTES + header.wire_size + settings.wire_size
     shuffled := make([]u8, size)
     defer delete(shuffled)
     copy(shuffled, raw)
-    assert(sc.shuffle(&frame, raw[offset:offset + frame.wire_size], shuffled[offset:offset + frame.wire_size]))
+    assert(schema.shuffle(&frame, raw[offset:offset + frame.wire_size], shuffled[offset:offset + frame.wire_size]))
     encoded := make([]u8, size)
     defer delete(encoded)
-    work := new(c.Workspace)
+    work := new(compress.Workspace)
     defer free(work)
-    plain, ok := c.encode(raw, encoded, work)
+    plain, ok := compress.encode(raw, encoded, work)
     assert(ok)
-    grouped, better := c.encode(shuffled, encoded, work)
+    grouped, better := compress.encode(shuffled, encoded, work)
     assert(better)
     roundtrip := make([]u8, size)
     defer delete(roundtrip)
-    assert(c.decode(encoded[:grouped], roundtrip, scratch))
-    assert(sc.unshuffle(&frame, roundtrip[offset:offset + frame.wire_size], scratch[:frame.wire_size]))
+    assert(compress.decode(encoded[:grouped], roundtrip, scratch))
+    assert(schema.unshuffle(&frame, roundtrip[offset:offset + frame.wire_size], scratch[:frame.wire_size]))
     copy(roundtrip[offset:offset + frame.wire_size], scratch[:frame.wire_size])
     assert(mem.compare(raw, roundtrip) == 0)
     fmt.println("CHECKPOINT_FRAME_GROUPED_ROUNDTRIP_OK")
@@ -151,7 +151,7 @@ main :: proc() {
             }
         }
 
-        count, valid := c.encode(shuffled, encoded, work)
+        count, valid := compress.encode(shuffled, encoded, work)
         assert(valid)
         fmt.printf("CHECKPOINT_BYTE_PLANES stride=%d encoded=%d\n", stride, count)
     }

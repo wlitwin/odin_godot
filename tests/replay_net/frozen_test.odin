@@ -4,7 +4,7 @@ import "core:testing"
 import "core:reflect"
 import r "godot:replay"
 import net "godot:replay/net"
-import tr "godot:replay/transport"
+import transport "godot:replay/transport"
 
 @(test)
 fenced_drain_rejects_admission_without_changing_the_world :: proc(t: ^testing.T) {
@@ -28,7 +28,7 @@ fenced_drain_rejects_admission_without_changing_the_world :: proc(t: ^testing.T)
     before, _ := r.current(&f.server.timeline)
     before_actions := f.server.peers[0].action_received
     net.client_issue(&f.clients[0], Action{take = true})
-    tr.memory_advance(&f.network, f.clock)
+    transport.memory_advance(&f.network, f.clock)
     allowed = false
     testing.expect_value(t, net.server_drain_fenced(&f.server), net.Error.None)
     testing.expect(t, f.server.stats.fenced_packets > 0)

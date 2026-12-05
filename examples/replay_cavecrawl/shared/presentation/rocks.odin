@@ -1,8 +1,8 @@
 package cave_presentation
 
 import r "godot:replay"
-import v "godot:replay/view"
-import p "godot:replay/play"
+import view "godot:replay/view"
+import play "godot:replay/play"
 
 // Reads either the base world or the owner profile's embedded world. Clip only
 // the visual preview against currently visible bodies; never apply a hit here.
@@ -20,7 +20,7 @@ rock_position :: proc(w: ^$World, index: int, fraction, body_radius: f32) -> [2]
             continue
         }
 
-        if at, hit := p.segment_circle(rock.position, to, player.position, body_radius); hit {
+        if at, hit := play.segment_circle(rock.position, to, player.position, body_radius); hit {
             stop = min(stop, at)
         }
     }
@@ -28,11 +28,11 @@ rock_position :: proc(w: ^$World, index: int, fraction, body_radius: f32) -> [2]
     cursor: r.Pool_Cursor
 
     for dweller in r.pool_each(w.dwellers, &cursor) {
-        if at, hit := p.segment_circle(rock.position, to, dweller.position, body_radius); hit {
+        if at, hit := play.segment_circle(rock.position, to, dweller.position, body_radius); hit {
             stop = min(stop, at)
         }
     }
 
-    position, ok := v.linear_preview2(rock.position, rock.velocity, fraction, stop)
+    position, ok := view.linear_preview2(rock.position, rock.velocity, fraction, stop)
     return ok ? position : rock.position
 }

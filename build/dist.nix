@@ -71,7 +71,7 @@ stdenvNoCC.mkDerivation ({
     # The collection itself is ignored by Godot. Ship the render-frame helper
     # at its importable resource path for script consumers and HTML5 exports.
     mkdir -p $out/addons/replay_presentation
-    cp replay/godot/scene/activation_preview.gd $out/addons/replay_presentation/
+    cp replay/godot/activation_preview.gd $out/addons/replay_presentation/
 
     # Prebuilt core dll(s).
     cp -r out/bin $A/bin

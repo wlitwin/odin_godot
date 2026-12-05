@@ -2,10 +2,9 @@ package replay_cavecrawl
 
 import gd "godot:godot"
 import r "godot:replay"
-import v "godot:replay/view"
+import view "godot:replay/view"
 import rgd "godot:replay/godot"
 import game "../shared/cave"
-import scenegd "godot:replay/godot/scene"
 
 Cave_Cue :: struct {
     position:   [2]f32,
@@ -16,8 +15,8 @@ Cave_Cue :: struct {
 }
 
 Cave_Feedback :: struct {
-    cues:                                     v.Cues(Cave_Cue),
-    nodes:                                    scenegd.Nodes2,
+    cues:                                     view.Cues(Cave_Cue),
+    nodes:                                    rgd.Nodes2,
     ready:                                    bool,
     floor_tick:                               u64,
     depth:                                    u8,
@@ -26,8 +25,8 @@ Cave_Feedback :: struct {
 }
 
 cave_feedback_destroy :: proc(self: ^ReplayCave) {
-    scenegd.nodes_destroy(&self.feedback.nodes)
-    v.cues_destroy(&self.feedback.cues)
+    rgd.nodes_destroy(&self.feedback.nodes)
+    view.cues_destroy(&self.feedback.cues)
     self.feedback = {}
 }
 
@@ -56,26 +55,26 @@ cave_feedback_prepare :: proc(self: ^ReplayCave, dt: f64) {
     }
 
     if !f.ready {
-        if !v.cues_init(&f.cues, epoch, baseline) {
+        if !view.cues_init(&f.cues, epoch, baseline) {
             return
         }
 
-        if !scenegd.nodes_load(&f.nodes, self.stage, "res://views/burst.tscn", 128) {
-            v.cues_destroy(&f.cues)
+        if !rgd.nodes_load(&f.nodes, self.stage, "res://views/burst.tscn", 128) {
+            view.cues_destroy(&f.cues)
             return
         }
 
         f.ready = true
     } else if epoch != f.cues.ledger.epoch {
-        if !v.cues_epoch(&f.cues, epoch, baseline) {
+        if !view.cues_epoch(&f.cues, epoch, baseline) {
             return
         }
 
-        scenegd.nodes_clear(&f.nodes)
+        rgd.nodes_clear(&f.nodes)
         f.depth, f.run, f.floor_tick = 0, 0, 0
     }
 
-    v.cues_advance(&f.cues, dt)
+    view.cues_advance(&f.cues, dt)
     through := frontier > 256 ? frontier - 256 : 0
 
     if oldest != max(u64) {
@@ -83,15 +82,15 @@ cave_feedback_prepare :: proc(self: ^ReplayCave, dt: f64) {
     }
 
     if through > f.cues.ledger.floor {
-        v.one_shots_retire(&f.cues.ledger, through)
+        view.one_shots_retire(&f.cues.ledger, through)
     }
 
     frame, ok := rgd.session_authority_state(self.session)
 
     if ok {
         if f.depth != 0 && (f.depth != frame.state.depth || f.run != frame.state.lobby.run) {
-            v.cues_clear(&f.cues)
-            scenegd.nodes_clear(&f.nodes)
+            view.cues_clear(&f.cues)
+            rgd.nodes_clear(&f.nodes)
             f.floor_tick = frame.tick
         }
 
@@ -99,7 +98,7 @@ cave_feedback_prepare :: proc(self: ^ReplayCave, dt: f64) {
     }
 }
 
-cave_feedback_change :: proc(self: ^ReplayCave, change: v.Change(game.Net_Event)) {
+cave_feedback_change :: proc(self: ^ReplayCave, change: view.Change(game.Net_Event)) {
     f := &self.feedback
 
     if !f.ready {
@@ -139,13 +138,13 @@ cave_feedback_change :: proc(self: ^ReplayCave, change: v.Change(game.Net_Event)
         return
     }
 
-    mapped := v.Change(Cave_Cue) {
+    mapped := view.Change(Cave_Cue) {
         kind = kind,
         occurrence = {id = change.occurrence.id, value = value},
         confirmed = change.confirmed,
     }
 
-    if v.cues_change(&f.cues, mapped, .8) {
+    if view.cues_change(&f.cues, mapped, .8) {
         #partial switch event.kind {
         case .Died:
             f.died += 1
@@ -169,7 +168,7 @@ cave_feedback_paint :: proc(self: ^ReplayCave) {
         return
     }
 
-    instances: [128]scenegd.Instance2
+    instances: [128]rgd.Instance2
     count := 0
     starts: [128]u64
     start_count := 0
@@ -189,7 +188,7 @@ cave_feedback_paint :: proc(self: ^ReplayCave) {
             }
             count += 1
 
-            if _, exists := scenegd.nodes_get(&f.nodes, cue.key); !exists {
+            if _, exists := rgd.nodes_get(&f.nodes, cue.key); !exists {
                 starts[start_count] = cue.key
                 start_count += 1
             }
@@ -215,13 +214,13 @@ cave_feedback_paint :: proc(self: ^ReplayCave) {
         }
     }
 
-    if !scenegd.nodes_present(&f.nodes, instances[:count]) {
+    if !rgd.nodes_present(&f.nodes, instances[:count]) {
         return
     }
 
     for cue in f.cues.slots {
         if cue.active {
-            node, exists := scenegd.nodes_get(&f.nodes, cue.key)
+            node, exists := rgd.nodes_get(&f.nodes, cue.key)
 
             if !exists {
                 continue
@@ -256,7 +255,7 @@ cave_feedback_paint :: proc(self: ^ReplayCave) {
     }
 
     for amount, index in flash {
-        node, exists := scenegd.nodes_get(&self.players, u64(index + 1))
+        node, exists := rgd.nodes_get(&self.players, u64(index + 1))
 
         if !exists {
             continue

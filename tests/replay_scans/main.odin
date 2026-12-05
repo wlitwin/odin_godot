@@ -2,8 +2,8 @@ package main
 
 import "core:fmt"
 import "core:time"
-import sc "godot:replay/schema"
-import d "godot:replay/delta"
+import schema "godot:replay/schema"
+import delta "godot:replay/delta"
 import r "godot:replay"
 import game "godot:examples/replay_scrapyard/shared/game"
 import corpus "shared"
@@ -13,7 +13,7 @@ hash_bench :: proc(label: string, bytes: []u8, reference: bool, trial: int) {
     started := time.tick_now()
 
     for _ in 0 ..< 1000 {
-        h = reference ? corpus.reference_digest(bytes, h) : sc.digest(bytes, h)
+        h = reference ? corpus.reference_digest(bytes, h) : schema.digest(bytes, h)
     }
 
     fmt.printf(
@@ -30,7 +30,7 @@ delta_bench :: proc(label: string, base, target, out: []u8, reference: bool, tri
     saved := target[0]
     defer target[0] = saved
     total, last := 0, 0
-    algorithm := reference ? corpus.reference_encode : d.encode
+    algorithm := reference ? corpus.reference_encode : delta.encode
     started := time.tick_now()
 
     for i in 0 ..< 1000 {
@@ -48,7 +48,7 @@ delta_bench :: proc(label: string, base, target, out: []u8, reference: bool, tri
         trial,
         i64(time.tick_since(started)) / 1000,
         total,
-        sc.digest(out[:last]),
+        schema.digest(out[:last]),
     )
 }
 
@@ -59,12 +59,12 @@ main :: proc() {
     code, fingerprint := corpus.verify()
     assert(code == 0)
     fmt.printf("SCAN_CORPUS_OK hash=%d\n", fingerprint)
-    codec: sc.Schema
-    assert(sc.init(&codec, game.World).error == .None)
-    defer sc.destroy(&codec)
+    codec: schema.Schema
+    assert(schema.init(&codec, game.World).error == .None)
+    defer schema.destroy(&codec)
     canonical := make([]u8, codec.wire_size)
     defer delete(canonical)
-    assert(sc.encode(&codec, game.initial(), canonical).error == .None)
+    assert(schema.encode(&codec, game.initial(), canonical).error == .None)
     base, target, out := bench_base[:], bench_target[:], bench_out[:]
     rng := r.rng_make(33)
 

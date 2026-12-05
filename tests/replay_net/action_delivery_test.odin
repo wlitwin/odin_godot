@@ -3,9 +3,9 @@ import "core:testing"
 import "core:fmt"
 import r "godot:replay"
 import net "godot:replay/net"
-import sc "godot:replay/schema"
-import tr "godot:replay/transport"
-import v "godot:replay/view"
+import schema "godot:replay/schema"
+import transport "godot:replay/transport"
+import view "godot:replay/view"
 import game "../../examples/replay_hello/shared/hello"
 
 @(test)
@@ -28,7 +28,7 @@ a_delayed_heartbeat_does_not_hold_a_receipt_action :: proc(t: ^testing.T) {
             bytes := f.network.bytes[i *
             f.network.config.packet_bytes:i * f.network.config.packet_bytes +
             packet.count]
-            meta, _, report := sc.inspect(bytes)
+            meta, _, report := schema.inspect(bytes)
 
             if report.error == .None && meta.kind == 9 {
                 index = i
@@ -93,7 +93,7 @@ receipt_action_copies_bridge_a_held_reliable_action :: proc(t: ^testing.T) {
             bytes := f.network.bytes[i *
             f.network.config.packet_bytes:i * f.network.config.packet_bytes +
             packet.count]
-            meta, _, report := sc.inspect(bytes)
+            meta, _, report := schema.inspect(bytes)
 
             if report.error == .None && meta.kind == 5 && packet.channel == .Reliable {
                 packet.ready = false
@@ -144,7 +144,7 @@ copy_bundle_capture :: proc(f: ^Fixture) -> []u8 {
     // Keep the authority still while the client reaches the next repeat interval.
     for _ in 0 ..< 8 {
         f.clock += 1
-        tr.memory_advance(&f.network, f.clock)
+        transport.memory_advance(&f.network, f.clock)
         assert(net.client_pump(&f.clients[0], f.clock * 1000 / 60) == .None)
     }
 
@@ -156,9 +156,9 @@ copy_bundle_capture :: proc(f: ^Fixture) -> []u8 {
         }
 
         bytes := f.network.bytes[i * f.network.config.packet_bytes:i * f.network.config.packet_bytes + packet.count]
-        meta, _, report := sc.inspect(bytes)
+        meta, _, report := schema.inspect(bytes)
 
-        if report.error == .None && meta.kind == 25 && bytes[sc.HEADER_BYTES + 16] == 3 {
+        if report.error == .None && meta.kind == 25 && bytes[schema.HEADER_BYTES + 16] == 3 {
             saved = make([]u8, len(bytes))
             copy(saved, bytes)
             break
@@ -171,7 +171,7 @@ copy_bundle_capture :: proc(f: ^Fixture) -> []u8 {
         packet.active = false
     }
 
-    tr.memory_set_faults(&f.network, tr.DEFAULT_FAULTS)
+    transport.memory_set_faults(&f.network, transport.DEFAULT_FAULTS)
     return saved
 }
 
@@ -185,8 +185,8 @@ action_bundle_bad_tail_rejects_before_any_prefix_action_is_received :: proc(t: ^
     rejected := f.server.stats.rejected_packets
     packet[len(packet) - 1] ~= 0x80
     parts_checksum(packet) // outer valid, inner tail invalid
-    testing.expect_value(t, tr.send(&f.clients[0].wire, 1, .Unreliable, packet), tr.Send_Result.Sent)
-    tr.memory_advance(&f.network, f.clock)
+    testing.expect_value(t, transport.send(&f.clients[0].wire, 1, .Unreliable, packet), transport.Send_Result.Sent)
+    transport.memory_advance(&f.network, f.clock)
     net.server_pump(&f.server, f.clock * 1000 / 60)
     testing.expect_value(t, f.server.stats.rejected_packets, rejected + 1)
 
@@ -212,7 +212,11 @@ action_bundle_preserves_order_predicate_atomicity_admission_and_duplicate_result
         }
 
         for _ in 0 ..< 2 {
-            testing.expect_value(t, tr.send(&f.clients[0].wire, 1, .Unreliable, packet), tr.Send_Result.Sent)
+            testing.expect_value(
+                t,
+                transport.send(&f.clients[0].wire, 1, .Unreliable, packet),
+                transport.Send_Result.Sent,
+            )
         }
 
         for _ in 0 ..< 30 {
@@ -290,12 +294,12 @@ action_bundle_is_bounded_and_repeats_only_at_its_interval :: proc(t: ^testing.T)
     for p, i in f.network.packets {
         if p.active && p.from == 2 {
             bytes := f.network.bytes[i * f.network.config.packet_bytes:i * f.network.config.packet_bytes + p.count]
-            meta, _, report := sc.inspect(bytes)
+            meta, _, report := schema.inspect(bytes)
 
             if report.error == .None && meta.kind == 25 {
-                testing.expect(t, len(bytes) <= 1024 && bytes[sc.HEADER_BYTES + 16] <= 4)
+                testing.expect(t, len(bytes) <= 1024 && bytes[schema.HEADER_BYTES + 16] <= 4)
 
-                if bytes[sc.HEADER_BYTES + 16] == 4 {
+                if bytes[schema.HEADER_BYTES + 16] == 4 {
                     found = true
                 }
             }
@@ -322,7 +326,7 @@ action_copies_stay_off_without_a_server_capability_reply :: proc(t: ^testing.T) 
             bytes := f.network.bytes[i *
             f.network.config.packet_bytes:i * f.network.config.packet_bytes +
             packet.count]
-            meta, _, report := sc.inspect(bytes)
+            meta, _, report := schema.inspect(bytes)
 
             if report.error == .None && meta.kind == 16 {
                 packet.active = false
@@ -352,17 +356,17 @@ action_bundle_scope_and_weighted_ingress_limit_reject_before_admission :: proc(t
         rejected := f.server.stats.rejected_packets
 
         if mode == 0 {
-            parts_put64(packet[sc.HEADER_BYTES:sc.HEADER_BYTES + 8], f.clients[0].generation + 1)
+            parts_put64(packet[schema.HEADER_BYTES:schema.HEADER_BYTES + 8], f.clients[0].generation + 1)
             parts_checksum(packet)
         }
 
         if mode == 1 {
-            parts_put64(packet[sc.HEADER_BYTES + 8:sc.HEADER_BYTES + 16], f.clients[0].serial + 1)
+            parts_put64(packet[schema.HEADER_BYTES + 8:schema.HEADER_BYTES + 16], f.clients[0].serial + 1)
             parts_checksum(packet)
         }
 
         if mode == 2 {
-            packet[sc.HEADER_BYTES + 16] = 5
+            packet[schema.HEADER_BYTES + 16] = 5
             parts_checksum(packet)
         }
 
@@ -374,8 +378,8 @@ action_bundle_scope_and_weighted_ingress_limit_reject_before_admission :: proc(t
             }
         }
 
-        testing.expect_value(t, tr.send(&f.clients[0].wire, 1, .Unreliable, packet), tr.Send_Result.Sent)
-        tr.memory_advance(&f.network, f.clock)
+        testing.expect_value(t, transport.send(&f.clients[0].wire, 1, .Unreliable, packet), transport.Send_Result.Sent)
+        transport.memory_advance(&f.network, f.clock)
         net.server_pump(&f.server, f.server.now) // no token refill
         testing.expect_value(t, f.server.stats.rejected_packets, rejected + 1)
 
@@ -398,18 +402,18 @@ Wide_Copy_Action :: struct {
 
 @(test)
 large_actions_retain_reliable_fallback_without_oversized_copy_packets :: proc(t: ^testing.T) {
-    memory: tr.Memory
-    assert(tr.memory_init(&memory, 912, {2, 128, 8192, 16384}))
-    defer tr.memory_destroy(&memory)
-    ends: [2]tr.Memory_Endpoint
+    memory: transport.Memory
+    assert(transport.memory_init(&memory, 912, {2, 128, 8192, 16384}))
+    defer transport.memory_destroy(&memory)
+    ends: [2]transport.Memory_Endpoint
 
     for &end, i in ends {
-        assert(tr.memory_open(&memory, &end, tr.Peer_Id(i + 1)))
+        assert(transport.memory_open(&memory, &end, transport.Peer_Id(i + 1)))
     }
 
     defer for &end in ends {
-        wire := tr.memory_transport(&end)
-        tr.close(&wire)
+        wire := transport.memory_transport(&end)
+        transport.close(&wire)
     }
 
     model := net.Model(u32, u8, Wide_Copy_Action, u8, 1) {
@@ -434,13 +438,13 @@ large_actions_retain_reliable_fallback_without_oversized_copy_packets :: proc(t:
     }
     server: net.Server(u32, u8, Wide_Copy_Action, u8, 1)
     client: net.Client(u32, u8, Wide_Copy_Action, u8, 1)
-    assert(net.server_init(&server, r.Frame(u32){}, model, tr.memory_transport(&ends[0])) == .None)
+    assert(net.server_init(&server, r.Frame(u32){}, model, transport.memory_transport(&ends[0])) == .None)
     defer net.server_destroy(&server)
-    assert(net.client_init(&client, model, tr.memory_transport(&ends[1]), net.Token{0 = 1}) == .None)
+    assert(net.client_init(&client, model, transport.memory_transport(&ends[1]), net.Token{0 = 1}) == .None)
     defer net.client_destroy(&client)
 
     for tick in u64(0) ..< 100 {
-        tr.memory_advance(&memory, tick)
+        transport.memory_advance(&memory, tick)
         assert(net.server_pump(&server, tick * 1000 / 60) == .None)
         assert(net.client_pump(&client, tick * 1000 / 60) == .None)
 
@@ -456,9 +460,9 @@ large_actions_retain_reliable_fallback_without_oversized_copy_packets :: proc(t:
             assert(error == .None || error == .Capacity)
         }
 
-        changes: [256]v.Change(net.Net_Event(u8))
+        changes: [256]view.Change(net.Net_Event(u8))
 
-        for v.drain(&client.journal, changes[:]) > 0 {}
+        for view.drain(&client.journal, changes[:]) > 0 {}
     }
 
     frame, _ := r.current(&server.timeline)

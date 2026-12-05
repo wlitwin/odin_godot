@@ -4,10 +4,10 @@ package slop_pitch
 import "core:math"
 import r "godot:replay"
 import net "godot:replay/net"
-import own "godot:replay/owned"
-import p "godot:replay/play"
-import v "godot:replay/view"
-import lb "godot:replay/lobby"
+import owned "godot:replay/owned"
+import play "godot:replay/play"
+import view "godot:replay/view"
+import lobby "godot:replay/lobby"
 
 SEATS :: 4
 CONTENT :: u64(0x52534c4f50423234)
@@ -27,16 +27,16 @@ KICKOFF_TICKS :: u64(72)
 
 Player :: struct {
     initialized, connected, named: bool,
-    body:                          own.State(own.Pose2),
-    stride_scope:                  own.Scope,
+    body:                          owned.State(owned.Pose2),
+    stride_scope:                  owned.Scope,
     stride_position:               [2]f32,
 }
 
 World :: struct {
     players:                                           [SEATS]Player,
-    names:                                             [SEATS]lb.Name,
+    names:                                             [SEATS]lobby.Name,
     manual_start:                                      bool,
-    ball:                                              own.State(own.Pose2),
+    ball:                                              owned.State(owned.Pose2),
     tick, kickoff_until, grant_after, challenge_since: u64,
     challenger:                                        u16 `replay:"range=0:SEATS"`, // the owner id closing in on the ball; 0 for nobody
     started:                                           bool,
@@ -50,12 +50,12 @@ World :: struct {
 
 Action :: struct {
     start:         bool,
-    name:          lb.Name,
+    name:          lobby.Name,
     restart_round: u32,
 }
 
 Control :: struct {
-    player, ball: own.Sample(own.Pose2),
+    player, ball: owned.Sample(owned.Pose2),
     intent:       [2]i8 `replay:"range=-1:1"`,
 }
 
@@ -76,13 +76,13 @@ Event :: struct {
     score:    [2]u8,
 }
 
-rules :: proc() -> own.Rules(own.Pose2) {
-    return {valid = proc(user: rawptr, value: own.Pose2) -> bool {
-            return own.pose2_valid(value, {{-64, -64}, {704, 424}, 1500, 150})
-        }, transition = proc(user: rawptr, before, after: own.Pose2, elapsed: u64) -> bool {
+rules :: proc() -> owned.Rules(owned.Pose2) {
+    return {valid = proc(user: rawptr, value: owned.Pose2) -> bool {
+            return owned.pose2_valid(value, {{-64, -64}, {704, 424}, 1500, 150})
+        }, transition = proc(user: rawptr, before, after: owned.Pose2, elapsed: u64) -> bool {
             distance := after.position - before.position
             allowed := f64(min(elapsed, 600) + 12) * 1500 / 60
-            return f64(p.length_sq2(distance)) <= allowed * allowed
+            return f64(play.length_sq2(distance)) <= allowed * allowed
         }}
 }
 
@@ -101,7 +101,7 @@ team :: proc(seat: r.Seat) -> u8 {
     return seat % 2 == 0 ? 1 : 2
 }
 
-spawn :: proc(seat: r.Seat) -> own.Pose2 {
+spawn :: proc(seat: r.Seat) -> owned.Pose2 {
     offsets := [4]f32{-70, 70, -120, 120}
     return {position = {team(seat) == 1 ? f32(200) : 440, 180 + offsets[(int(seat) / 2) % len(offsets)]}}
 }
@@ -115,24 +115,24 @@ initial :: proc(dedicated: bool = false, minimum: u8 = 1, goals_to: u8 = 3, manu
     }
 
     for &name, i in w.names {
-        name = lb.seat_name(r.Seat(i))
+        name = lobby.seat_name(r.Seat(i))
     }
 
     for &player, i in w.players {
         seat := r.Seat(i)
-        assert(own.init(&player.body, {1, u32(i), 1}, 1, 0, owner_id(seat), spawn(seat), rules()) == .None)
+        assert(owned.init(&player.body, {1, u32(i), 1}, 1, 0, owner_id(seat), spawn(seat), rules()) == .None)
         reset_stride(&player)
     }
 
     // A player host starts with the ball; a dedicated server leaves it unowned.
     host := dedicated ? r.NO_SEAT : 0
-    assert(own.init(&w.ball, {2, 0, 1}, 1, 0, owner_id(host), own.Pose2{position = {320, 180}}, rules()) == .None)
+    assert(owned.init(&w.ball, {2, 0, 1}, 1, 0, owner_id(host), owned.Pose2{position = {320, 180}}, rules()) == .None)
     return w
 }
 
 // Owned samples stay within the pose rules.
 control_invariant :: proc(c: Control) -> bool {
-    return own.sample_valid(c.player, rules()) && own.sample_valid(c.ball, rules())
+    return owned.sample_valid(c.player, rules()) && owned.sample_valid(c.ball, rules())
 }
 
 // The rules the field tags cannot state: the round, names, the score against
@@ -143,7 +143,7 @@ world_invariant :: proc(w: World) -> bool {
     }
 
     for name in w.names {
-        if !lb.name_valid(name, false) {
+        if !lobby.name_valid(name, false) {
             return false
         }
     }
@@ -154,7 +154,7 @@ world_invariant :: proc(w: World) -> bool {
         }
     }
 
-    if w.left > w.goals_to || w.right > w.goals_to || !own.valid(w.ball, rules()) {
+    if w.left > w.goals_to || w.right > w.goals_to || !owned.valid(w.ball, rules()) {
         return false
     }
 
@@ -167,7 +167,7 @@ world_invariant :: proc(w: World) -> bool {
     }
 
     for player, i in w.players {
-        if !own.valid(player.body, rules()) ||
+        if !owned.valid(player.body, rules()) ||
            player.body.owner != owner_id(r.Seat(i)) ||
            player.body.key.kind != 1 ||
            player.body.key.index != u32(i) ||
@@ -178,7 +178,7 @@ world_invariant :: proc(w: World) -> bool {
     }
 
     for player in w.players {
-        if player.stride_scope != own.scope(player.body) {
+        if player.stride_scope != owned.scope(player.body) {
             return false
         }
 
@@ -205,14 +205,14 @@ model :: proc() -> Model {
 }
 
 // Every event waits for confirmation before it is presented.
-event_policy :: proc(event: Event) -> v.Policy {
+event_policy :: proc(event: Event) -> view.Policy {
     return .Confirmed
 }
 
 reset_player :: proc(w: ^World, seat: r.Seat, ctx: ^r.Step(Event)) {
     player := &w.players[seat]
     player.initialized, player.named = true, false
-    w.names[seat] = lb.seat_name(seat)
+    w.names[seat] = lobby.seat_name(seat)
     generation := player.body.key.generation
 
     if generation == max(u32) {
@@ -222,7 +222,7 @@ reset_player :: proc(w: ^World, seat: r.Seat, ctx: ^r.Step(Event)) {
 
     player.body = {}
 
-    if own.init(
+    if owned.init(
            &player.body,
            {1, u32(seat), generation + 1},
            ctx.epoch,
@@ -273,17 +273,17 @@ step :: proc(w: ^World, controls: [SEATS]Control, joins, leaves: r.Seats, ctx: ^
             player.connected = false
         }
 
-        if own.bind_epoch(&player.body, ctx.epoch, ctx.tick) != .None {
+        if owned.bind_epoch(&player.body, ctx.epoch, ctx.tick) != .None {
             r.abort(ctx)
             return
         }
 
-        if player.stride_scope != own.scope(player.body) {
+        if player.stride_scope != owned.scope(player.body) {
             reset_stride(&player)
         }
 
         if w.started && player.connected && controls[i].player.sequence != 0 {
-            result := own.accept(&player.body, owner_id(seat), controls[i].player, ctx.tick, rules())
+            result := owned.accept(&player.body, owner_id(seat), controls[i].player, ctx.tick, rules())
 
             if result.error != .None {
                 w.rejected += 1
@@ -291,7 +291,7 @@ step :: proc(w: ^World, controls: [SEATS]Control, joins, leaves: r.Seats, ctx: ^
         }
     }
 
-    if own.bind_epoch(&w.ball, ctx.epoch, ctx.tick) != .None {
+    if owned.bind_epoch(&w.ball, ctx.epoch, ctx.tick) != .None {
         r.abort(ctx)
         return
     }
@@ -316,15 +316,15 @@ step :: proc(w: ^World, controls: [SEATS]Control, joins, leaves: r.Seats, ctx: ^
 
     if holder := owner_seat(w.ball.owner); holder == r.NO_SEAT || !w.players[holder].connected {
         if first != w.ball.owner {
-            own.cut(&w.ball, first, w.ball.value, ctx.tick, rules())
+            owned.cut(&w.ball, first, w.ball.value, ctx.tick, rules())
         }
     }
 
     if w.ball.pending.revision != 0 && !w.players[owner_seat(w.ball.pending.owner)].connected {
-        own.cancel(&w.ball, ctx.tick)
+        owned.cancel(&w.ball, ctx.tick)
     }
 
-    own.expire(&w.ball, ctx.tick)
+    owned.expire(&w.ball, ctx.tick)
 
     if !w.started {
         return
@@ -341,7 +341,7 @@ step :: proc(w: ^World, controls: [SEATS]Control, joins, leaves: r.Seats, ctx: ^
                 continue
             }
 
-            result := own.accept(&w.ball, owner, control.ball, ctx.tick, rules())
+            result := owned.accept(&w.ball, owner, control.ball, ctx.tick, rules())
 
             if result.error != .None {
                 w.rejected += 1
@@ -379,7 +379,7 @@ step :: proc(w: ^World, controls: [SEATS]Control, joins, leaves: r.Seats, ctx: ^
                 return
             }
 
-            own.cut(&w.ball, first, own.Pose2{position = {320, 180}}, ctx.tick, rules())
+            owned.cut(&w.ball, first, owned.Pose2{position = {320, 180}}, ctx.tick, rules())
             w.kickoff_until, w.challenger = ctx.tick + KICKOFF_TICKS, 0
             emit(w, ctx, .Reset)
             return
@@ -401,7 +401,7 @@ step :: proc(w: ^World, controls: [SEATS]Control, joins, leaves: r.Seats, ctx: ^
         moved := abs(position[0] - player.stride_position[0]) + abs(position[1] - player.stride_position[1])
         player.stride_position = position
         owner := owner_id(r.Seat(i))
-        distance := p.length_sq2(player.body.value.position - ball.position)
+        distance := play.length_sq2(player.body.value.position - ball.position)
 
         if owner == w.ball.owner {
             current_distance = distance
@@ -434,8 +434,8 @@ step :: proc(w: ^World, controls: [SEATS]Control, joins, leaves: r.Seats, ctx: ^
 
     hold := best_distance <= CONTACT_R * CONTACT_R ? CHALLENGE_TICKS / 3 : CHALLENGE_TICKS
 
-    if p.length_sq2(ball.linear) <= BALL_SLOW * BALL_SLOW || ctx.tick - w.challenge_since >= hold {
-        if own.offer(&w.ball, best, ctx.tick, 60) == .None {
+    if play.length_sq2(ball.linear) <= BALL_SLOW * BALL_SLOW || ctx.tick - w.challenge_since >= hold {
+        if owned.offer(&w.ball, best, ctx.tick, 60) == .None {
             emit(w, ctx, .Offer, best)
         }
     }
@@ -453,7 +453,7 @@ leader :: proc(w: ^World) -> r.Seat {
 
 // An action does one thing: starts, names the player or restarts a round.
 action_invariant :: proc(a: Action) -> bool {
-    return int(a.start) + int(a.name.length > 0) + int(a.restart_round > 0) == 1 && lb.name_valid(a.name)
+    return int(a.start) + int(a.name.length > 0) + int(a.restart_round > 0) == 1 && lobby.name_valid(a.name)
 }
 
 action :: proc(w: ^World, seat: r.Seat, a: Action, ctx: ^r.Step(Event)) -> bool {
@@ -494,12 +494,12 @@ action :: proc(w: ^World, seat: r.Seat, a: Action, ctx: ^r.Step(Event)) -> bool 
 
 // Baseline is sampled only when ownership arbitration runs. Accepted pose values
 // determine stride; requested controls and reported velocity are not substitutes.
-stride_position :: proc(pose: own.Pose2) -> [2]f32 {
+stride_position :: proc(pose: owned.Pose2) -> [2]f32 {
     return {pose.position[0], pose.position[1]}
 }
 
 reset_stride :: proc(player: ^Player) {
-    player.stride_scope = own.scope(player.body)
+    player.stride_scope = owned.scope(player.body)
     player.stride_position = stride_position(player.body.value)
 }
 
@@ -529,14 +529,14 @@ restart :: proc(w: ^World, seat: r.Seat, round: u32, ctx: ^r.Step(Event)) -> boo
     next := w^
 
     for &player, i in next.players {
-        if own.cut(&player.body, owner_id(r.Seat(i)), spawn(r.Seat(i)), ctx.tick, rules()) != .None {
+        if owned.cut(&player.body, owner_id(r.Seat(i)), spawn(r.Seat(i)), ctx.tick, rules()) != .None {
             return false
         }
 
         reset_stride(&player)
     }
 
-    if own.cut(&next.ball, owner_id(seat), own.Pose2{position = {320, 180}}, ctx.tick, rules()) != .None {
+    if owned.cut(&next.ball, owner_id(seat), owned.Pose2{position = {320, 180}}, ctx.tick, rules()) != .None {
         return false
     }
 

@@ -4,7 +4,7 @@ import "core:testing"
 import "core:fmt"
 import r "godot:replay"
 import rgd "godot:replay/godot"
-import auth "godot:replay/authority"
+import authority "godot:replay/authority"
 import net "godot:replay/net"
 
 Expiry_Clock :: struct {
@@ -59,11 +59,15 @@ room_expiry_between_following_preflight_and_redirect_is_a_pause_not_failure :: p
                 user = &clock,
                 read = expiry_clock,
             }
-            testing.expect_value(t, auth.lease_init(&room.lease, {1, 11}, 44, 55, room.clock, false), auth.Error.None)
-            seq, err := auth.lease_request(&room.lease)
-            testing.expect_value(t, err, auth.Error.None)
-            endpoint, _ := auth.endpoint("127.0.0.1", 49422)
-            grant := auth.View {
+            testing.expect_value(
+                t,
+                authority.lease_init(&room.lease, {1, 11}, 44, 55, room.clock, false),
+                authority.Error.None,
+            )
+            seq, err := authority.lease_request(&room.lease)
+            testing.expect_value(t, err, authority.Error.None)
+            endpoint, _ := authority.endpoint("127.0.0.1", 49422)
+            grant := authority.View {
                 room                   = 44,
                 content                = 55,
                 epoch                  = 2,
@@ -71,10 +75,10 @@ room_expiry_between_following_preflight_and_redirect_is_a_pause_not_failure :: p
                 coordinator_generation = 1,
                 owner                  = {2, 22},
                 endpoint               = endpoint,
-                policy                 = auth.DEFAULT_POLICY,
+                policy                 = authority.DEFAULT_POLICY,
                 remaining_ms           = 1000,
             }
-            testing.expect_value(t, auth.lease_accept(&room.lease, seq, grant), auth.Error.None)
+            testing.expect_value(t, authority.lease_accept(&room.lease, seq, grant), authority.Error.None)
             cfg := net.DEFAULT_CONFIG
             cfg.content, cfg.require_permit = 55, true
             room.session.ready, room.session.authority = true, was_authority
@@ -90,7 +94,7 @@ room_expiry_between_following_preflight_and_redirect_is_a_pause_not_failure :: p
                         expiry_model(),
                         {},
                         cfg,
-                        permit = auth.lease_permit(&room.lease),
+                        permit = authority.lease_permit(&room.lease),
                     ),
                     net.Error.None,
                 )
@@ -103,7 +107,7 @@ room_expiry_between_following_preflight_and_redirect_is_a_pause_not_failure :: p
                         {},
                         net.Token{0 = 1},
                         cfg = cfg,
-                        permit = auth.lease_permit(&room.lease),
+                        permit = authority.lease_permit(&room.lease),
                     ),
                     net.Error.None,
                 )
@@ -191,15 +195,23 @@ published_restore_expiry_preserves_the_prepared_checkpoint_and_clock_faults_fail
             net.Error.None,
         )
         testing.expect_value(t, net.server_set_local_token(&source, net.Token{0 = 7}), net.Error.None)
-        testing.expect_value(t, auth.prepared_capture(&room.restore.prepared, &source, 44, 11), auth.Error.None)
-        defer auth.prepared_destroy(&room.restore.prepared)
+        testing.expect_value(
+            t,
+            authority.prepared_capture(&room.restore.prepared, &source, 44, 11),
+            authority.Error.None,
+        )
+        defer authority.prepared_destroy(&room.restore.prepared)
         point := room.restore.prepared.point
         bytes := raw_data(room.restore.prepared.bytes)
-        testing.expect_value(t, auth.lease_init(&room.lease, {1, 11}, 44, 55, room.clock, true), auth.Error.None)
-        seq, err := auth.lease_request(&room.lease)
-        testing.expect_value(t, err, auth.Error.None)
-        endpoint, _ := auth.endpoint("127.0.0.1", 49422)
-        grant := auth.View {
+        testing.expect_value(
+            t,
+            authority.lease_init(&room.lease, {1, 11}, 44, 55, room.clock, true),
+            authority.Error.None,
+        )
+        seq, err := authority.lease_request(&room.lease)
+        testing.expect_value(t, err, authority.Error.None)
+        endpoint, _ := authority.endpoint("127.0.0.1", 49422)
+        grant := authority.View {
             room                   = 44,
             content                = 55,
             epoch                  = 2,
@@ -207,12 +219,12 @@ published_restore_expiry_preserves_the_prepared_checkpoint_and_clock_faults_fail
             coordinator_generation = 1,
             owner                  = {1, 11},
             endpoint               = endpoint,
-            policy                 = auth.DEFAULT_POLICY,
+            policy                 = authority.DEFAULT_POLICY,
             remaining_ms           = 1000,
             recovered              = point,
             recovery               = .Coordinator_Restart,
         }
-        testing.expect_value(t, auth.lease_accept(&room.lease, seq, grant), auth.Error.None)
+        testing.expect_value(t, authority.lease_accept(&room.lease, seq, grant), authority.Error.None)
         room.restore.phase = .Granted
         room.restore.renewed_epoch = 2
         clock.reads, clock.trip, clock.expire_at = 0, 3, room.lease.deadline

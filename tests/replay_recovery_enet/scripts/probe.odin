@@ -7,8 +7,8 @@ import "core:reflect"
 import gd "godot:godot"
 import r "godot:replay"
 import net "godot:replay/net"
-import rec "godot:replay/recovery"
-import tr "godot:replay/transport"
+import recovery "godot:replay/recovery"
+import transport "godot:replay/transport"
 import sample "godot:tests/replay_recovery/shared/archive"
 import storagegd "godot:replay/godot/storage"
 import transportgd "godot:replay/godot/transport"
@@ -16,11 +16,11 @@ import transportgd "godot:replay/godot/transport"
 ReplayReplicaProbe :: struct {
     owner:                                       gd.Node,
     enet:                                        transportgd.Enet,
-    delay:                                       tr.Delay,
-    wire:                                        tr.Transport,
-    sender:                                      rec.Sender,
+    delay:                                       transport.Delay,
+    wire:                                        transport.Transport,
+    sender:                                      recovery.Sender,
     archive_codec:                               net.Checkpoint_Codec,
-    receiver:                                    rec.Receiver(
+    receiver:                                    recovery.Receiver(
         sample.World,
         sample.Control,
         sample.Action,
@@ -60,13 +60,13 @@ replay_replica_probe_ready :: proc(self: ^ReplayReplicaProbe) {
 
     self.wire = transportgd.enet_transport(&self.enet)
 
-    if !tr.delay_init(&self.delay, self.wire, 120) ||
-       !tr.delay_faults(&self.delay, 20, 1000, 1000, self.host ? 81 : 93) {
+    if !transport.delay_init(&self.delay, self.wire, 120) ||
+       !transport.delay_faults(&self.delay, 20, 1000, 1000, self.host ? 81 : 93) {
         replay_replica_probe_fail(self, "fault configuration")
         return
     }
 
-    self.wire = tr.delay_transport(&self.delay)
+    self.wire = transport.delay_transport(&self.delay)
 
     if self.host {
         if sample.authority(&self.server) != .None {
@@ -87,7 +87,7 @@ replay_replica_probe_ready :: proc(self: ^ReplayReplicaProbe) {
             return
         }
     } else {
-        if rec.receiver_init(&self.receiver, {21, 1, 42, sample.CONTENT}, 1, self.wire, sample.model()) != .None {
+        if recovery.receiver_init(&self.receiver, {21, 1, 42, sample.CONTENT}, 1, self.wire, sample.model()) != .None {
             replay_replica_probe_fail(self, "receiver")
             return
         }
@@ -112,8 +112,8 @@ replay_replica_probe_process :: proc(self: ^ReplayReplicaProbe, dt: f64) {
         return
     }
 
-    tr.delay_time(&self.delay, now)
-    tr.poll(&self.wire)
+    transport.delay_time(&self.delay, now)
+    transport.poll(&self.wire)
 
     if self.done_at != 0 {
         if now >= self.done_at {
@@ -123,15 +123,15 @@ replay_replica_probe_process :: proc(self: ^ReplayReplicaProbe, dt: f64) {
         return
     }
 
-    if !self.host && tr.status(&self.wire) == .Connected && !self.restored && now - self.last_hello >= 200 {
-        tr.send(&self.wire, 1, .Reliable, self.token[:])
+    if !self.host && transport.status(&self.wire) == .Connected && !self.restored && now - self.last_hello >= 200 {
+        transport.send(&self.wire, 1, .Reliable, self.token[:])
         self.last_hello = now
     }
 
-    buffer: [tr.MAX_PACKET_BYTES]u8
+    buffer: [transport.MAX_PACKET_BYTES]u8
 
     for _ in 0 ..< 64 {
-        packet := tr.receive(&self.wire, buffer[:])
+        packet := transport.receive(&self.wire, buffer[:])
 
         if packet.state == .Empty || packet.state == .Disconnected {
             break
@@ -155,7 +155,7 @@ replay_replica_probe_process :: proc(self: ^ReplayReplicaProbe, dt: f64) {
 
                 // Explicit loopback test grant; production installs a coordinator-
                 // approved source/successor and binding before disclosing private data.
-                if rec.sender_init(&self.sender, {21, 1, 42, sample.CONTENT}, packet.from, self.wire) != .None {
+                if recovery.sender_init(&self.sender, {21, 1, 42, sample.CONTENT}, packet.from, self.wire) != .None {
                     replay_replica_probe_fail(self, "sender")
                     return
                 }
@@ -165,7 +165,7 @@ replay_replica_probe_process :: proc(self: ^ReplayReplicaProbe, dt: f64) {
                 begin := gd.time_get_ticks_usec(gd.singleton_time())
 
                 if net.checkpoint_capture(&self.server, &cp) != .None ||
-                   rec.sender_publish(&self.sender, &cp, sample.model(), now, &self.archive_codec) != .None {
+                   recovery.sender_publish(&self.sender, &cp, sample.model(), now, &self.archive_codec) != .None {
                     replay_replica_probe_fail(self, "capture")
                     return
                 }
@@ -179,7 +179,7 @@ replay_replica_probe_process :: proc(self: ^ReplayReplicaProbe, dt: f64) {
                     ),
                 )
             } else {
-                rec.sender_receive(&self.sender, packet.from, bytes, now)
+                recovery.sender_receive(&self.sender, packet.from, bytes, now)
             }
         } else if packet.from == 1 {
             if len(bytes) == 2 && bytes[0] == 'O' && bytes[1] == 'K' && self.restored {
@@ -188,14 +188,14 @@ replay_replica_probe_process :: proc(self: ^ReplayReplicaProbe, dt: f64) {
             }
 
             begin := gd.time_get_ticks_usec(gd.singleton_time())
-            result := rec.receiver_receive(&self.receiver, packet.from, bytes, now)
+            result := recovery.receiver_receive(&self.receiver, packet.from, bytes, now)
             self.validation_us += gd.time_get_ticks_usec(gd.singleton_time()) - begin
 
             if result == .Validated && !self.restored {
-                receipt, _ := rec.receiver_latest(&self.receiver)
-                cp, found := rec.receiver_checkpoint(&self.receiver, receipt.archive)
+                receipt, _ := recovery.receiver_latest(&self.receiver)
+                cp, found := recovery.receiver_checkpoint(&self.receiver, receipt.archive)
 
-                if !found || receipt.archive.bytes <= tr.MAX_PACKET_BYTES {
+                if !found || receipt.archive.bytes <= transport.MAX_PACKET_BYTES {
                     replay_replica_probe_fail(self, "large archive")
                     return
                 }
@@ -236,7 +236,7 @@ replay_replica_probe_process :: proc(self: ^ReplayReplicaProbe, dt: f64) {
     }
 
     if self.host && self.sender.ready {
-        if err := rec.sender_update(&self.sender, now); err != .None {
+        if err := recovery.sender_update(&self.sender, now); err != .None {
             replay_replica_probe_fail(self, fmt.tprintf("send %v", err))
             return
         }
@@ -249,7 +249,7 @@ replay_replica_probe_process :: proc(self: ^ReplayReplicaProbe, dt: f64) {
         if self.sender.phase == .Complete {
             done := [2]u8{'O', 'K'}
 
-            if tr.send(&self.wire, self.sender.target, .Reliable, done[:]) == .Sent {
+            if transport.send(&self.wire, self.sender.target, .Reliable, done[:]) == .Sent {
                 gd.print(
                     fmt.tprintf(
                         "REPLAY_REPLICA_SENDER_OK tick=%d elapsed_ms=%d tx_bytes=%d retries=%d",
@@ -263,7 +263,7 @@ replay_replica_probe_process :: proc(self: ^ReplayReplicaProbe, dt: f64) {
             }
         }
     } else if !self.host {
-        if err := rec.receiver_update(&self.receiver, now); err != .None && err != .Transport {
+        if err := recovery.receiver_update(&self.receiver, now); err != .None && err != .Transport {
             replay_replica_probe_fail(self, "receive update")
             return
         }
@@ -277,9 +277,9 @@ replay_replica_probe_fail :: proc(self: ^ReplayReplicaProbe, message: string) {
 }
 
 replay_replica_probe_exit_tree :: proc(self: ^ReplayReplicaProbe) {
-    rec.sender_destroy(&self.sender)
-    rec.receiver_destroy(&self.receiver)
+    recovery.sender_destroy(&self.sender)
+    recovery.receiver_destroy(&self.receiver)
     net.server_destroy(&self.server)
     net.checkpoint_codec_destroy(&self.archive_codec)
-    tr.close(&self.wire)
+    transport.close(&self.wire)
 }

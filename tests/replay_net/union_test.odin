@@ -5,8 +5,8 @@ import "core:fmt"
 import "core:reflect"
 import r "godot:replay"
 import net "godot:replay/net"
-import tr "godot:replay/transport"
-import v "godot:replay/view"
+import transport "godot:replay/transport"
+import view "godot:replay/view"
 
 import game "../replay_unions/godot/shared/game"
 
@@ -26,9 +26,9 @@ union_model :: game.union_model
 
 @(test)
 unions_flow_through_prediction_actions_events_and_checkpoint_restore :: proc(t: ^testing.T) {
-    memory: tr.Memory
+    memory: transport.Memory
     assert(
-        tr.memory_init(
+        transport.memory_init(
             &memory,
             seed = 77,
             cfg = {3, 512, 8192, 65536},
@@ -41,11 +41,11 @@ unions_flow_through_prediction_actions_events_and_checkpoint_restore :: proc(t: 
             },
         ),
     )
-    defer tr.memory_destroy(&memory)
-    endpoints: [3]tr.Memory_Endpoint
+    defer transport.memory_destroy(&memory)
+    endpoints: [3]transport.Memory_Endpoint
 
     for &endpoint, i in endpoints {
-        assert(tr.memory_open(&memory, &endpoint, tr.Peer_Id(i + 1)))
+        assert(transport.memory_open(&memory, &endpoint, transport.Peer_Id(i + 1)))
     }
 
     server: net.Server(Union_World, Union_Control, Union_Action, Union_Event, 2)
@@ -62,7 +62,7 @@ unions_flow_through_prediction_actions_events_and_checkpoint_restore :: proc(t: 
             &server,
             r.Frame(Union_World){state = {chest = 5}},
             union_model(),
-            tr.memory_transport(&endpoints[0]),
+            transport.memory_transport(&endpoints[0]),
         ),
         net.Error.None,
     )
@@ -70,13 +70,18 @@ unions_flow_through_prediction_actions_events_and_checkpoint_restore :: proc(t: 
     for &client, i in clients {
         testing.expect_value(
             t,
-            net.client_init(&client, union_model(), tr.memory_transport(&endpoints[i + 1]), net.Token{0 = u8(i + 1)}),
+            net.client_init(
+                &client,
+                union_model(),
+                transport.memory_transport(&endpoints[i + 1]),
+                net.Token{0 = u8(i + 1)},
+            ),
             net.Error.None,
         )
     }
 
     for clock in 0 ..< 400 {
-        tr.memory_advance(&memory, u64(clock))
+        transport.memory_advance(&memory, u64(clock))
         net.server_pump(&server, u64(clock * 16))
 
         for &client in clients {
@@ -113,9 +118,9 @@ unions_flow_through_prediction_actions_events_and_checkpoint_restore :: proc(t: 
                 net.client_step(&client, control)
             }
 
-            changes: [512]v.Change(net.Net_Event(Union_Event))
+            changes: [512]view.Change(net.Net_Event(Union_Event))
 
-            for v.drain(&client.journal, changes[:]) > 0 {}
+            for view.drain(&client.journal, changes[:]) > 0 {}
         }
     }
 

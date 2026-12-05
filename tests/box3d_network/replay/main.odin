@@ -7,9 +7,9 @@ import b "godot:box3d"
 import bd "godot:box3d/diagnostics"
 import r "godot:replay"
 import net "godot:replay/net"
-import ph "godot:replay/physics"
-import tr "godot:replay/transport"
-import v "godot:replay/view"
+import physics "godot:replay/physics"
+import transport "godot:replay/transport"
+import view "godot:replay/view"
 import f "godot:tests/replay_physics_net/fixture"
 
 Runner :: struct {
@@ -17,7 +17,7 @@ Runner :: struct {
     args:                                 comm.Args,
     endpoint:                             comm.Endpoint,
     parameters:                           Parameters,
-    codec:                                ph.Network_Codec(Game, Control, Action, Event, 2),
+    codec:                                physics.Network_Codec(Game, Control, Action, Event, 2),
     server:                               net.Server(Game, Control, Action, Event, 2),
     client:                               net.Client(Game, Control, Action, Event, 2),
     active, trace_saved, ready_seen:      bool,
@@ -28,13 +28,18 @@ Runner :: struct {
     stale_channel:                        u32,
     effects:                              [16384]r.Event_Id,
     effect_count, duplicate_effects:      int,
-    changes:                              [2048]v.Change(net.Net_Event(Event)),
+    changes:                              [2048]view.Change(net.Net_Event(Event)),
 }
 
-wire_send :: proc(user: rawptr, to: tr.Peer_Id, channel: tr.Channel, bytes: []u8) -> tr.Send_Result {
+wire_send :: proc(
+    user: rawptr,
+    to: transport.Peer_Id,
+    channel: transport.Channel,
+    bytes: []u8,
+) -> transport.Send_Result {
     runner := cast(^Runner)user
 
-    if to != tr.Peer_Id(runner.args.role == 1 ? 2 : 1) {
+    if to != transport.Peer_Id(runner.args.role == 1 ? 2 : 1) {
         return .Disconnected
     }
 
@@ -49,7 +54,7 @@ wire_send :: proc(user: rawptr, to: tr.Peer_Id, channel: tr.Channel, bytes: []u8
     return result == 1 ? .Sent : result == 0 ? .Backpressure : .Disconnected
 }
 
-wire_receive :: proc(user: rawptr, dst: []u8) -> tr.Received {
+wire_receive :: proc(user: rawptr, dst: []u8) -> transport.Received {
     runner := cast(^Runner)user
 
     for _ in 0 ..< 8 {
@@ -75,8 +80,8 @@ wire_receive :: proc(user: rawptr, dst: []u8) -> tr.Received {
 
         return {
             state = .Received,
-            from = tr.Peer_Id(runner.args.role == 1 ? 2 : 1),
-            channel = tr.Channel(channel),
+            from = transport.Peer_Id(runner.args.role == 1 ? 2 : 1),
+            channel = transport.Channel(channel),
             count = int(count),
             generation = runner.endpoint.remote_generation,
         }
@@ -85,14 +90,14 @@ wire_receive :: proc(user: rawptr, dst: []u8) -> tr.Received {
     return {state = .Empty}
 }
 
-transport :: proc(runner: ^Runner) -> tr.Transport {
+runner_transport :: proc(runner: ^Runner) -> transport.Transport {
     return {user = runner, send = wire_send, receive = wire_receive, poll = proc(user: rawptr) {
             comm.poll(&(cast(^Runner)user).endpoint)
-        }, status = proc(user: rawptr) -> tr.Status {
+        }, status = proc(user: rawptr) -> transport.Status {
             return (cast(^Runner)user).endpoint.failed ? .Disconnected : .Connected
-        }, connected = proc(user: rawptr, peer: tr.Peer_Id) -> bool {
+        }, connected = proc(user: rawptr, peer: transport.Peer_Id) -> bool {
             return (cast(^Runner)user).endpoint.connected
-        }, generation = proc(user: rawptr, peer: tr.Peer_Id) -> u64 {
+        }, generation = proc(user: rawptr, peer: transport.Peer_Id) -> u64 {
             return (cast(^Runner)user).endpoint.remote_generation
         }}
 }
@@ -135,11 +140,11 @@ start :: proc(runner: ^Runner, args: comm.Args) {
         build |= u64(byte) << uint(8 * index)
     }
 
-    config := ph.config_default(f.ASSET_DECLARATION, build)
+    config := physics.config_default(f.ASSET_DECLARATION, build)
     config.initial_dynamic_bodies = 32
     config.assets[0].id = assets[2].id
     config.assets[1].id = assets[3].id
-    assert(ph.network_codec_init(&runner.codec, &catalog, config, rules(runner.parameters)) == .None)
+    assert(physics.network_codec_init(&runner.codec, &catalog, config, rules(runner.parameters)) == .None)
     runner.charge = comm.owned_bytes() + u64(size_of(Runner))
     assert(runner.codec.value.reserve(runner.codec.value.catalog, runner.charge) == .None)
     m := model(&runner.codec, &runner.parameters)
@@ -149,14 +154,16 @@ start :: proc(runner: ^Runner, args: comm.Args) {
     if args.role == 1 {
         world, base, status := f.world(32)
         assert(status == .Ok)
-        cp, error := ph.checkpoint_make(r.Frame(Game){state = {base = base}}, net.Net_Event(Event), world, config)
+        cp, error := physics.checkpoint_make(r.Frame(Game){state = {base = base}}, net.Net_Event(Event), world, config)
         assert(error == .None)
         assert(b.world_destroy(&world) == .Ok)
-        assert(net.server_init_complete(&runner.server, &cp, m, transport(runner), netcfg, host_seat = 0) == .None)
+        assert(
+            net.server_init_complete(&runner.server, &cp, m, runner_transport(runner), netcfg, host_seat = 0) == .None,
+        )
         r.complete_checkpoint_destroy(&cp)
         assert(net.server_set_local_token(&runner.server, net.Token{0 = 1}) == .None)
     } else {
-        assert(net.client_init(&runner.client, m, transport(runner), net.Token{0 = 2}, cfg = netcfg) == .None)
+        assert(net.client_init(&runner.client, m, runner_transport(runner), net.Token{0 = 2}, cfg = netcfg) == .None)
     }
 
     runner.active = true
@@ -325,7 +332,7 @@ log_confirmed :: proc(runner: ^Runner) {
 
     if runner.args.role == 2 {
         for {
-            count := v.drain(&runner.client.journal, runner.changes[:])
+            count := view.drain(&runner.client.journal, runner.changes[:])
 
             if count == 0 {
                 break
@@ -462,7 +469,7 @@ status_reply :: proc(
         io[4],
         engine.live_bytes,
         wrapper.live_bytes,
-        ph.allocation_stats().live_bytes,
+        physics.allocation_stats().live_bytes,
         comm.owned_bytes(),
         io[2],
         runner.observed.peak.body_count,
@@ -551,11 +558,11 @@ local_state :: proc(runner: ^Runner) {
 
     assert(error == .None)
     defer r.complete_checkpoint_destroy(&cp)
-    n, ne := ph.dump(&cp, nil)
+    n, ne := physics.dump(&cp, nil)
     assert(ne == .None)
     bytes := make([]u8, int(n))
     defer delete(bytes)
-    _, de := ph.dump(&cp, bytes)
+    _, de := physics.dump(&cp, bytes)
     assert(de == .None)
     digest := bd.hash_bytes(bytes)
     hex := comm.hex_bytes(digest[:])
@@ -628,7 +635,7 @@ release_runtime :: proc(runner: ^Runner) {
 
     runner.codec.value.release(runner.codec.value.catalog, runner.charge)
     runner.charge = 0
-    assert(ph.network_codec_destroy(&runner.codec) == .None)
+    assert(physics.network_codec_destroy(&runner.codec) == .None)
     runner.active = false
 }
 
@@ -707,7 +714,7 @@ main :: proc() {
                             &runner.server,
                             &archive,
                             m,
-                            transport(runner),
+                            runner_transport(runner),
                             {epoch = epoch, host_seat = 0, retain_membership = true, preserve_pending = true},
                         ) ==
                         .None,
@@ -717,7 +724,7 @@ main :: proc() {
                     runner.last_confirmed = runner.server.timeline.head
                 } else {
                     _, _ = net.client_recovery(&runner.client)
-                    assert(net.client_authority(&runner.client, epoch, transport(runner)) == .None)
+                    assert(net.client_authority(&runner.client, epoch, runner_transport(runner)) == .None)
                 }
             case "SIG":
                 diagnostic(runner, comm.number(parts[1]), false)
@@ -787,7 +794,7 @@ main :: proc() {
     engine, es := b.engine_allocation_stats()
     wrapper, ws := b.snapshot_allocation_stats()
     assert(es == .Ok && ws == .Ok)
-    assert(engine.live_bytes == 0 && wrapper.live_bytes == 0 && ph.allocation_stats().live_bytes == 0)
+    assert(engine.live_bytes == 0 && wrapper.live_bytes == 0 && physics.allocation_stats().live_bytes == 0)
     conservative :=
         engine.high_water_bytes +
         wrapper.high_water_bytes +
@@ -799,7 +806,7 @@ main :: proc() {
         "{\"event\":\"closed\",\"framework\":\"replay\",\"engine_live\":%d,\"wrapper_live\":%d,\"provider_live\":%d,\"odin_live\":%d,\"odin_peak\":%d,\"conservative_requested_peak\":%d,\"max_rss\":%d,\"socket_live\":%d}",
         engine.live_bytes,
         wrapper.live_bytes,
-        ph.allocation_stats().live_bytes,
+        physics.allocation_stats().live_bytes,
         tracking.current_memory_allocated,
         tracking.peak_memory_allocated,
         conservative,

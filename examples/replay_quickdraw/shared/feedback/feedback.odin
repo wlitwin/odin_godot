@@ -2,7 +2,7 @@ package quickdraw_feedback
 
 import "core:math"
 import r "godot:replay"
-import v "godot:replay/view"
+import view "godot:replay/view"
 import game "../duel"
 
 HURT_SECONDS :: f64(0.25)
@@ -24,7 +24,7 @@ Ring :: struct {
 }
 
 Feedback :: struct {
-    ledger:                                                   v.One_Shots,
+    ledger:                                                   view.One_Shots,
     health:                                                   [game.SEATS]Health,
     rings:                                                    [RING_LIMIT]Ring,
     epoch, reset:                                             u64,
@@ -33,7 +33,7 @@ Feedback :: struct {
 }
 
 init :: proc(f: ^Feedback) -> bool {
-    return v.one_shots_init(&f.ledger, 1, history = 512, per_tick = 40)
+    return view.one_shots_init(&f.ledger, 1, history = 512, per_tick = 40)
 }
 
 clear :: proc(f: ^Feedback) {
@@ -42,7 +42,7 @@ clear :: proc(f: ^Feedback) {
 }
 
 destroy :: proc(f: ^Feedback) {
-    v.one_shots_destroy(&f.ledger)
+    view.one_shots_destroy(&f.ledger)
     f^ = {}
 }
 
@@ -55,10 +55,10 @@ prepare :: proc(f: ^Feedback, epoch, baseline, frontier, reset: u64) -> bool {
         clear(f)
 
         if epoch == f.ledger.epoch {
-            if !v.one_shots_retire(&f.ledger, baseline) {
+            if !view.one_shots_retire(&f.ledger, baseline) {
                 return false
             }
-        } else if !v.one_shots_reset(&f.ledger, epoch, baseline) {
+        } else if !view.one_shots_reset(&f.ledger, epoch, baseline) {
             return false
         }
 
@@ -73,7 +73,7 @@ prepare :: proc(f: ^Feedback, epoch, baseline, frontier, reset: u64) -> bool {
     floor := max(baseline, frontier > 256 ? frontier - 256 : 0)
 
     if floor > f.ledger.floor {
-        return v.one_shots_retire(&f.ledger, floor)
+        return view.one_shots_retire(&f.ledger, floor)
     }
 
     return true
@@ -128,7 +128,7 @@ health :: proc(f: ^Feedback, index: int, life: u32, hp: i32, present: bool) -> b
 // Landing visuals use detached occurrence poses after the projectile is gone.
 // Confirmation/update never restart a lifetime. Cancellation stops the active
 // ring; its consumed-ID tombstone prevents replaying it later.
-change :: proc(f: ^Feedback, c: v.Change(game.Event)) -> bool {
+change :: proc(f: ^Feedback, c: view.Change(game.Event)) -> bool {
     if !f.scoped || c.occurrence.id.epoch != f.epoch {
         return false
     }
@@ -164,7 +164,7 @@ change :: proc(f: ^Feedback, c: v.Change(game.Event)) -> bool {
         return false
     }
 
-    result := v.one_shot_note(&f.ledger, id)
+    result := view.one_shot_note(&f.ledger, id)
 
     if result == .Duplicate {
         f.duplicates += 1

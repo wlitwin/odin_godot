@@ -7,19 +7,18 @@ import "core:math"
 import gd "godot:godot"
 import "godot:launch"
 import r "godot:replay"
-import p "godot:replay/play"
+import play "godot:replay/play"
 import net "godot:replay/net"
 import comms "godot:replay/comms"
-import dg "godot:replay/telemetry"
-import rec "godot:replay/recovery"
-import auth "godot:replay/authority"
-import sc "godot:replay/schema"
-import v "godot:replay/view"
+import telemetry "godot:replay/telemetry"
+import recovery "godot:replay/recovery"
+import authority "godot:replay/authority"
+import schema "godot:replay/schema"
+import view "godot:replay/view"
 import rgd "godot:replay/godot"
 import game "../shared/cave"
-import lb "godot:replay/lobby"
+import lobby "godot:replay/lobby"
 import debuggd "godot:replay/godot/debug"
-import scenegd "godot:replay/godot/scene"
 import storagegd "godot:replay/godot/storage"
 import transportgd "godot:replay/godot/transport"
 
@@ -44,7 +43,7 @@ ReplayCave :: struct {
     name_profile:                                          storagegd.Name_Profile,
     name_loaded, use_lobby, menu_launch, lobby_menu_open:  bool,
     profile_epoch, profile_retry:                          u64,
-    profile_name:                                          lb.Name,
+    profile_name:                                          lobby.Name,
     moderation:                                            Cave_Moderation,
     lobby_panel:                                           gd.Control `gd:"onready=Lobby/Panel"`,
     lobby_name:                                            gd.Line_Edit `gd:"onready=Lobby/Panel/Column/Name"`,
@@ -69,7 +68,7 @@ ReplayCave :: struct {
     help_label:                                            gd.Label `gd:"onready=Help"`,
     chat_box:                                              gd.V_Box_Container `gd:"onready=Social/Chat"`,
     comms:                                                 comms.Comms,
-    diagnostics:                                           dg.Diagnostics,
+    diagnostics:                                           telemetry.Diagnostics,
     chat_input:                                            gd.Line_Edit `gd:"onready=Social/Chat/Input"`,
     chat_lines:                                            gd.Rich_Text_Label `gd:"onready=Social/Chat/Lines"`,
     chat_notice:                                           gd.Label `gd:"onready=Social/Chat/Notice"`,
@@ -93,7 +92,7 @@ ReplayCave :: struct {
     session:                                               ^Session,
     standalone:                                            Session,
     room:                                                  Room,
-    players, chest, door, relic, dwellers, pickups, rocks: scenegd.Nodes2,
+    players, chest, door, relic, dwellers, pickups, rocks: rgd.Nodes2,
     scenery:                                               gd.Node,
     scenery_depth:                                         u8,
     scenery_seed:                                          u32,
@@ -101,7 +100,7 @@ ReplayCave :: struct {
     motion:                                                Cave_Motion,
     feedback:                                              Cave_Feedback,
     contacts:                                              rgd.Contact_View(2, game.BODY_COUNT),
-    rock_phase:                                            v.Tick_Phase,
+    rock_phase:                                            view.Tick_Phase,
     walk_target:                                           [2]f32,
     aim:                                                   [2]f32,
     accepted, rejected, effects:                           u32,
@@ -124,7 +123,7 @@ replay_cave_ready :: proc(self: ^ReplayCave) {
         return
     }
 
-    if !dg.init(&self.diagnostics) {
+    if !telemetry.init(&self.diagnostics) {
         gd.scene_tree_quit(gd.get_tree(self.owner), 1)
         return
     }
@@ -390,13 +389,13 @@ replay_cave_connect :: proc(self: ^ReplayCave, role: launch.Role, resume: bool) 
     }
 
     self.ready =
-        scenegd.nodes_load(&self.players, self.stage, "res://views/spelunker.tscn", game.SEATS) &&
-        scenegd.nodes_load(&self.chest, self.stage, "res://views/chest.tscn", 1) &&
-        scenegd.nodes_load(&self.door, self.stage, "res://views/door.tscn", 1) &&
-        scenegd.nodes_load(&self.relic, self.stage, "res://views/relic.tscn", 1) &&
-        scenegd.nodes_load(&self.dwellers, self.stage, "res://views/dweller.tscn", 16) &&
-        scenegd.nodes_load(&self.pickups, self.stage, "res://views/pickup.tscn", 48) &&
-        scenegd.nodes_load(&self.rocks, self.stage, "res://views/rock.tscn", 64)
+        rgd.nodes_load(&self.players, self.stage, "res://views/spelunker.tscn", game.SEATS) &&
+        rgd.nodes_load(&self.chest, self.stage, "res://views/chest.tscn", 1) &&
+        rgd.nodes_load(&self.door, self.stage, "res://views/door.tscn", 1) &&
+        rgd.nodes_load(&self.relic, self.stage, "res://views/relic.tscn", 1) &&
+        rgd.nodes_load(&self.dwellers, self.stage, "res://views/dweller.tscn", 16) &&
+        rgd.nodes_load(&self.pickups, self.stage, "res://views/pickup.tscn", 48) &&
+        rgd.nodes_load(&self.rocks, self.stage, "res://views/rock.tscn", 64)
 
     if self.ready {
         gd.print("REPLAY_CAVE_READY")
@@ -456,7 +455,7 @@ replay_cave_process :: proc(self: ^ReplayCave, dt: f64) {
             if self.walking {
                 difference := self.walk_target - player.position
 
-                if p.in_reach(self.walk_target, player.position, 7) {
+                if play.in_reach(self.walk_target, player.position, 7) {
                     self.walking = false
                 } else {
                     control.move = {
@@ -510,12 +509,12 @@ replay_cave_process :: proc(self: ^ReplayCave, dt: f64) {
         self.recovery_notice_until = gd.time_get_ticks_msec(gd.singleton_time()) + 4000
     }
 
-    if !scenegd.session_tick_phase(self.session, &self.rock_phase, dt) {
+    if !rgd.session_tick_phase(self.session, &self.rock_phase, dt) {
         self.rock_phase.fraction = 0
     }
 
     cave_feedback_prepare(self, dt)
-    changes: [320]v.Change(game.Net_Event)
+    changes: [320]view.Change(game.Net_Event)
     n := rgd.session_changes(self.session, changes[:])
 
     for change in changes[:n] {
@@ -636,7 +635,7 @@ replay_cave_paint :: proc(self: ^ReplayCave) {
         self.scenery_depth, self.scenery_seed = w.depth, w.seed
     }
 
-    instances: [64]scenegd.Instance2
+    instances: [64]rgd.Instance2
     n := 0
 
     for player, i in w.players {
@@ -648,25 +647,25 @@ replay_cave_paint :: proc(self: ^ReplayCave) {
         n += 1
     }
 
-    scenegd.nodes_present(&self.players, instances[:n])
+    rgd.nodes_present(&self.players, instances[:n])
 
     for player, i in w.players {
-        if node, found := scenegd.nodes_get(&self.players, u64(i + 1)); found {
+        if node, found := rgd.nodes_get(&self.players, u64(i + 1)); found {
             gd.set_text(gd.get_node(node, "Glyph"), player.hp > 0 ? "⛏" : "💀")
         }
     }
 
     instances[0] = instance(1, def.chest, {1, 1, 1, 1})
-    scenegd.nodes_present(&self.chest, instances[:1])
+    rgd.nodes_present(&self.chest, instances[:1])
     instances[0] = instance(1, def.door, {1, 1, 1, 1})
-    scenegd.nodes_present(&self.door, instances[:1])
+    rgd.nodes_present(&self.door, instances[:1])
 
-    if node, found := scenegd.nodes_get(&self.door, 1); found {
+    if node, found := rgd.nodes_get(&self.door, 1); found {
         gd.set_text(gd.get_node(node, "Glyph"), w.door_open ? "🕳" : "🚪")
     }
 
     instances[0] = instance(1, w.relic.position, {1, 1, 1, 1})
-    scenegd.nodes_present(&self.relic, instances[:1])
+    rgd.nodes_present(&self.relic, instances[:1])
     n = 0
 
     shown_dwellers: r.Pool_Cursor
@@ -676,11 +675,11 @@ replay_cave_paint :: proc(self: ^ReplayCave) {
         n += 1
     }
 
-    scenegd.nodes_present(&self.dwellers, instances[:n])
+    rgd.nodes_present(&self.dwellers, instances[:n])
     dweller_glyphs: r.Pool_Cursor
 
     for entity, id in r.pool_each(w.dwellers, &dweller_glyphs) {
-        if node, found := scenegd.nodes_get(&self.dwellers, u64(id.generation) << 32 | u64(id.index + 1)); found {
+        if node, found := rgd.nodes_get(&self.dwellers, u64(id.generation) << 32 | u64(id.index + 1)); found {
             gd.set_text(gd.get_node(node, "Glyph"), entity.mood == 1 ? "😈" : entity.mood == 2 ? "💨" : "🦇")
         }
     }
@@ -694,11 +693,11 @@ replay_cave_paint :: proc(self: ^ReplayCave) {
         n += 1
     }
 
-    scenegd.nodes_present(&self.pickups, instances[:n])
+    rgd.nodes_present(&self.pickups, instances[:n])
     pickup_glyphs: r.Pool_Cursor
 
     for entity, id in r.pool_each(w.pickups, &pickup_glyphs) {
-        if node, found := scenegd.nodes_get(&self.pickups, u64(id.generation) << 32 | u64(id.index + 1)); found {
+        if node, found := rgd.nodes_get(&self.pickups, u64(id.generation) << 32 | u64(id.index + 1)); found {
             gd.set_text(gd.get_node(node, "Glyph"), entity.stack.item == game.GEM ? "💎" : "🔦")
         }
     }
@@ -720,10 +719,10 @@ replay_cave_paint :: proc(self: ^ReplayCave) {
         n += 1
     }
 
-    scenegd.nodes_present(&self.rocks, instances[:n])
+    rgd.nodes_present(&self.rocks, instances[:n])
 
     for inst in instances[:n] {
-        if node, exists := scenegd.nodes_get(&self.rocks, inst.key); exists {
+        if node, exists := rgd.nodes_get(&self.rocks, inst.key); exists {
             glyph := gd.get_node_as(node, "Glyph", gd.Control)
             gd.control_set_position(glyph, -gd.control_get_combined_minimum_size(glyph) * .5, false)
         }
@@ -766,23 +765,23 @@ replay_cave_paint :: proc(self: ^ReplayCave) {
                 r.seat_number(seat),
                 player.hp,
                 player.stamina,
-                p.inventory_count(player.bag[:], game.GEM),
-                p.inventory_count(player.bag[:], game.TORCH),
+                play.inventory_count(player.bag[:], game.GEM),
+                play.inventory_count(player.bag[:], game.TORCH),
                 player.slain,
                 player.deaths,
             ),
         )
         message := "Explore the cave and clear the waves."
 
-        if p.in_reach(player.position, def.chest, game.REACH) {
+        if play.in_reach(player.position, def.chest, game.REACH) {
             message = "E: take chest loot"
         }
 
-        if p.in_reach(player.position, def.door, game.REACH) {
+        if play.in_reach(player.position, def.door, game.REACH) {
             message = "E: open / close the door"
         }
 
-        if w.relic.carrier == r.NO_SEAT && p.in_reach(player.position, w.relic.position, game.REACH) {
+        if w.relic.carrier == r.NO_SEAT && play.in_reach(player.position, w.relic.position, game.REACH) {
             message = "E: carry the relic"
         }
 
@@ -808,7 +807,7 @@ replay_cave_paint :: proc(self: ^ReplayCave) {
     }
 }
 
-instance :: proc(key: u64, position: [2]f32, color: gd.Color) -> scenegd.Instance2 {
+instance :: proc(key: u64, position: [2]f32, color: gd.Color) -> rgd.Instance2 {
     return {key = key, pose = {position = position}, scale = {1, 1}, color = color}
 }
 
@@ -817,7 +816,7 @@ replay_cave_exit_tree :: proc(self: ^ReplayCave) {
     browser_cave_close(self)
     storagegd.name_profile_close(&self.name_profile)
     comms.destroy(&self.comms)
-    dg.destroy(&self.diagnostics)
+    telemetry.destroy(&self.diagnostics)
     definitions_close(self)
     debuggd.debug_overlay_destroy(&self.debug)
 
@@ -828,13 +827,13 @@ replay_cave_exit_tree :: proc(self: ^ReplayCave) {
     }
 
     online_close(self)
-    scenegd.nodes_destroy(&self.players)
-    scenegd.nodes_destroy(&self.chest)
-    scenegd.nodes_destroy(&self.door)
-    scenegd.nodes_destroy(&self.relic)
-    scenegd.nodes_destroy(&self.dwellers)
-    scenegd.nodes_destroy(&self.pickups)
-    scenegd.nodes_destroy(&self.rocks)
+    rgd.nodes_destroy(&self.players)
+    rgd.nodes_destroy(&self.chest)
+    rgd.nodes_destroy(&self.door)
+    rgd.nodes_destroy(&self.relic)
+    rgd.nodes_destroy(&self.dwellers)
+    rgd.nodes_destroy(&self.pickups)
+    rgd.nodes_destroy(&self.rocks)
 }
 
 @(gd_method)
@@ -888,20 +887,20 @@ replay_cave_use :: proc(self: ^ReplayCave) {
     cursor: r.Pool_Cursor
 
     for pickup, id in r.pool_each(w.pickups, &cursor) {
-        if p.in_reach(position, pickup.position, game.REACH) {
+        if play.in_reach(position, pickup.position, game.REACH) {
             replay_cave_issue(self, game.Action{verb = .Grab, index = u16(id.index), generation = id.generation})
             return
         }
     }
 
     for player, i in w.players {
-        if player.connected && player.hp == 0 && p.in_reach(position, player.position, game.REACH) {
+        if player.connected && player.hp == 0 && play.in_reach(position, player.position, game.REACH) {
             replay_cave_issue(self, game.Action{verb = .Revive, index = u16(i)})
             return
         }
     }
 
-    if p.in_reach(position, def.chest, game.REACH) {
+    if play.in_reach(position, def.chest, game.REACH) {
         for stack, i in w.chest {
             if stack.count > 0 {
                 replay_cave_loot(self, gd.Int(i))
@@ -910,12 +909,12 @@ replay_cave_use :: proc(self: ^ReplayCave) {
         }
     }
 
-    if p.in_reach(position, def.door, game.REACH) {
+    if play.in_reach(position, def.door, game.REACH) {
         replay_cave_door(self)
         return
     }
 
-    if p.in_reach(position, w.relic.position, game.REACH) {
+    if play.in_reach(position, w.relic.position, game.REACH) {
         replay_cave_issue(self, game.Action{verb = .Carry})
     }
 }
@@ -947,7 +946,7 @@ replay_cave_probe_gems :: proc(self: ^ReplayCave) -> gd.Int {
 replay_cave_probe_bag :: proc(self: ^ReplayCave) -> gd.Int {
     frame, _ := rgd.session_state(self.session)
     seat := rgd.session_seat(self.session)
-    return seat != r.NO_SEAT ? gd.Int(p.inventory_count(frame.state.players[seat].bag[:], game.GEM)) : 0
+    return seat != r.NO_SEAT ? gd.Int(play.inventory_count(frame.state.players[seat].bag[:], game.GEM)) : 0
 }
 
 @(gd_method)
@@ -1027,21 +1026,21 @@ replay_cave_save :: proc(self: ^ReplayCave) -> bool {
 }
 
 replay_cave_hash :: proc(frame: r.Frame(game.World)) -> u64 {
-    schema: sc.Schema
-    defer sc.destroy(&schema)
+    codec: schema.Schema
+    defer schema.destroy(&codec)
 
-    if sc.init(&schema, r.Frame(game.World)).error != .None {
+    if schema.init(&codec, r.Frame(game.World)).error != .None {
         return 0
     }
 
-    bytes := make([]u8, schema.wire_size)
+    bytes := make([]u8, codec.wire_size)
     defer delete(bytes)
 
-    if sc.encode(&schema, frame, bytes).error != .None {
+    if schema.encode(&codec, frame, bytes).error != .None {
         return 0
     }
 
-    return sc.digest(bytes)
+    return schema.digest(bytes)
 }
 
 @(gd_method)
@@ -1104,7 +1103,7 @@ replay_cave_probe_backup_play :: proc(self: ^ReplayCave) -> bool {
     if self.session.authority {
         frame, ok = r.read(&self.session.server.timeline, receipt.archive.tick)
     } else {
-        cp, found := rec.receiver_checkpoint(&self.session.link.incoming, receipt.archive)
+        cp, found := recovery.receiver_checkpoint(&self.session.link.incoming, receipt.archive)
 
         if !found {
             return false
@@ -1116,7 +1115,7 @@ replay_cave_probe_backup_play :: proc(self: ^ReplayCave) -> bool {
     return(
         ok &&
         frame.state.door_open &&
-        p.inventory_count(frame.state.players[1].bag[:], game.GEM) == 3 &&
+        play.inventory_count(frame.state.players[1].bag[:], game.GEM) == 3 &&
         self.session.link.error == .None &&
         self.session.link.model_error == .None \
     )
@@ -1129,8 +1128,8 @@ replay_cave_probe_protocol_rejections :: proc(self: ^ReplayCave) -> gd.Int {
     )
 }
 
-cave_control_key :: proc(value: string) -> (auth.Key, bool) {
-    key: auth.Key
+cave_control_key :: proc(value: string) -> (authority.Key, bool) {
+    key: authority.Key
 
     if len(value) != 64 {
         return key, false
@@ -1230,7 +1229,7 @@ replay_cave_probe_head :: proc(self: ^ReplayCave) -> gd.Int {
 replay_cave_probe_near :: proc(self: ^ReplayCave, x, y: f64) -> bool {
     frame, ok := rgd.session_authority_state(self.session)
     seat := rgd.session_seat(self.session)
-    return ok && seat != r.NO_SEAT && p.in_reach(frame.state.players[seat].position, {f32(x), f32(y)}, 20)
+    return ok && seat != r.NO_SEAT && play.in_reach(frame.state.players[seat].position, {f32(x), f32(y)}, 20)
 }
 
 @(gd_method)

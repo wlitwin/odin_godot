@@ -29,18 +29,18 @@ side.character = next.state
 Replay's step uses its existing execution attachment:
 
 ```odin
-import rp "godot:replay/physics"
+import physics "godot:replay/physics"
 
-next, error := rp.character_step(ctx.execution, movement_config, game.character)
+next, error := physics.character_step(ctx.execution, movement_config, game.character)
 if error != .None {return}
 game.character = next.state
-if rp.step(ctx.execution) != .None {return}
+if physics.step(ctx.execution) != .None {return}
 ```
 
 These are callback excerpts, with the provider, configuration, and game state
 supplied by the adapter setup. The movement helper reads the staged world;
 Kit still performs its participant step and Replay still requires exactly one
-`rp.step`. Both use the selected profile's fixed duration, 1/60 second by
+`physics.step`. Both use the selected profile's fixed duration, 1/60 second by
 default. See [Configure timing](timing.md).
 
 ## Queries

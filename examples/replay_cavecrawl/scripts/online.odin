@@ -5,8 +5,8 @@ import "core:strings"
 import gd "godot:godot"
 import "godot:launch"
 import "godot:gdext"
-import auth "godot:replay/authority"
-import prov "godot:replay/provision"
+import authority "godot:replay/authority"
+import provision "godot:replay/provision"
 import rgd "godot:replay/godot"
 import game "../shared/cave"
 import transportgd "godot:replay/godot/transport"
@@ -46,13 +46,13 @@ online_ready :: proc(self: ^ReplayCave) {
     self.online.enabled = true
     local := launch.setting_int(CAVE_ENV, "room_local", 0) == 1
 
-    if !prov.service_url_valid(service, local) {
+    if !provision.service_url_valid(service, local) {
         online_fail(self, "The party service address is invalid.")
         return
     }
 
     port := launch.setting_int(CAVE_ENV, "port", CAVE_PORT)
-    endpoint, valid := auth.endpoint(launch.setting(CAVE_ENV, "room_address", "127.0.0.1"), u16(port))
+    endpoint, valid := authority.endpoint(launch.setting(CAVE_ENV, "room_address", "127.0.0.1"), u16(port))
 
     if !valid || port < 1 || port > 65535 {
         online_fail(self, "The gameplay address is invalid.")
@@ -101,13 +101,13 @@ online_begin :: proc(self: ^ReplayCave, create: bool, rejoin: bool = false) {
         return
     }
 
-    ticket: prov.Ticket
+    ticket: provision.Ticket
 
     if !create && !rejoin {
         text := gd.line_edit_get_text(self.online_code)
         defer gd.free_string(text)
         valid: bool
-        ticket, valid = prov.ticket_parse(gd.gd_string_to_odin(text))
+        ticket, valid = provision.ticket_parse(gd.gd_string_to_odin(text))
 
         if !valid {
             online_notice(self, "Paste a complete party invite.")

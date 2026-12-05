@@ -2,7 +2,7 @@ package main
 
 import "core:fmt"
 import "core:os"
-import rb "godot:replay/p2p"
+import p2p "godot:replay/p2p"
 import recording "../shared/recording"
 
 main :: proc() {
@@ -20,11 +20,11 @@ main :: proc() {
 
     defer os.close(f)
     // A bounded read also handles a file that grows after opening.
-    bytes := make([]u8, rb.MAX_ARCHIVE_BYTES + 1)
+    bytes := make([]u8, p2p.MAX_ARCHIVE_BYTES + 1)
     defer delete(bytes)
     n, read_error := os.read_at_least(f, bytes, len(bytes))
 
-    if (read_error != nil && read_error != .EOF && read_error != .Unexpected_EOF) || n > rb.MAX_ARCHIVE_BYTES {
+    if (read_error != nil && read_error != .EOF && read_error != .Unexpected_EOF) || n > p2p.MAX_ARCHIVE_BYTES {
         fmt.eprintln("cannot read bounded archive", read_error)
         os.exit(2)
     }

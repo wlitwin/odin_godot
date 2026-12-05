@@ -4,8 +4,8 @@ import "core:fmt"
 import gd "godot:godot"
 import "godot:launch"
 import "godot:gdext"
-import auth "godot:replay/authority"
-import p "godot:replay/provision"
+import authority "godot:replay/authority"
+import provision "godot:replay/provision"
 import rgd "godot:replay/godot"
 import game "../shared/game"
 import transportgd "godot:replay/godot/transport"
@@ -37,9 +37,9 @@ online_ready :: proc(self: ^ReplayScrapyard) {
     self.online.enabled = true
     local := launch.setting_int(SCRAP_ENV, "room_local", 0) == 1
     port := launch.setting_int(SCRAP_ENV, "port", 49610)
-    endpoint, valid := auth.endpoint(launch.setting(SCRAP_ENV, "room_address", "127.0.0.1"), u16(port))
+    endpoint, valid := authority.endpoint(launch.setting(SCRAP_ENV, "room_address", "127.0.0.1"), u16(port))
 
-    if !valid || port < 1 || port > 65535 || !p.service_url_valid(service, local) {
+    if !valid || port < 1 || port > 65535 || !provision.service_url_valid(service, local) {
         online_error(self, "The party service or gameplay address is invalid.")
         return
     }
@@ -90,13 +90,13 @@ online_begin :: proc(self: ^ReplayScrapyard, action: rgd.Party_Action, observer:
         return
     }
 
-    ticket: p.Ticket
+    ticket: provision.Ticket
 
     if action == .Join {
         value := gd.line_edit_get_text(self.party_code)
         defer gd.free_string(value)
         valid: bool
-        ticket, valid = p.ticket_parse(gd.gd_string_to_odin(value))
+        ticket, valid = provision.ticket_parse(gd.gd_string_to_odin(value))
 
         if !valid {
             gd.set_text(self.party_notice, "Paste a complete party invite.")

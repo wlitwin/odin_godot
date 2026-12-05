@@ -4,9 +4,9 @@ import "core:reflect"
 import "core:testing"
 import r "godot:replay"
 import net "godot:replay/net"
-import rec "godot:replay/recovery"
-import sc "godot:replay/schema"
-import tr "godot:replay/transport"
+import recovery "godot:replay/recovery"
+import schema "godot:replay/schema"
+import transport "godot:replay/transport"
 
 World :: struct {
     ticks:  u32,
@@ -29,8 +29,8 @@ Event :: struct {
 
 Model :: net.Model(World, Control, Action, Event, 2)
 Checkpoint :: net.Checkpoint(World, Control, Action, 2)
-Receiver :: rec.Receiver(World, Control, Action, Event, 2)
-SCOPE :: rec.Scope{11, 1, 22, 1}
+Receiver :: recovery.Receiver(World, Control, Action, Event, 2)
+SCOPE :: recovery.Scope{11, 1, 22, 1}
 
 model :: proc() -> Model {
     return {step = proc(w: ^World, controls: [2]Control, joins, leaves: r.Seats, ctx: ^r.Step(Event)) {
@@ -57,9 +57,9 @@ model :: proc() -> Model {
 
 Fixture :: struct {
     server:                   net.Server(World, Control, Action, Event, 2),
-    memory:                   tr.Memory,
-    endpoints:                [3]tr.Memory_Endpoint,
-    sender:                   rec.Sender,
+    memory:                   transport.Memory,
+    endpoints:                [3]transport.Memory_Endpoint,
+    sender:                   recovery.Sender,
     receiver:                 Receiver,
     tick:                     u64,
     drop_ready, drop_chunks:  bool,
@@ -67,11 +67,11 @@ Fixture :: struct {
     offer_bytes, ready_bytes: int,
 }
 
-init :: proc(f: ^Fixture, faults := tr.DEFAULT_FAULTS) {
-    assert(tr.memory_init(&f.memory, 42, {3, 128, 1200, 32768}, faults))
+init :: proc(f: ^Fixture, faults := transport.DEFAULT_FAULTS) {
+    assert(transport.memory_init(&f.memory, 42, {3, 128, 1200, 32768}, faults))
 
     for &endpoint, i in f.endpoints {
-        assert(tr.memory_open(&f.memory, &endpoint, tr.Peer_Id(i + 1)))
+        assert(transport.memory_open(&f.memory, &endpoint, transport.Peer_Id(i + 1)))
     }
 
     assert(
@@ -88,23 +88,26 @@ init :: proc(f: ^Fixture, faults := tr.DEFAULT_FAULTS) {
     assert(net.server_step(&f.server) == .None)
     net.server_issue(&f.server, Action{take = true})
     assert(net.server_step(&f.server) == .None)
-    cfg := rec.DEFAULT_CONFIG
+    cfg := recovery.DEFAULT_CONFIG
     cfg.timeout_ms = 2000
-    assert(rec.sender_init(&f.sender, SCOPE, 2, tr.memory_transport(&f.endpoints[0]), cfg) == .None)
-    assert(rec.receiver_init(&f.receiver, SCOPE, 1, tr.memory_transport(&f.endpoints[1]), model(), cfg) == .None)
+    assert(recovery.sender_init(&f.sender, SCOPE, 2, transport.memory_transport(&f.endpoints[0]), cfg) == .None)
+    assert(
+        recovery.receiver_init(&f.receiver, SCOPE, 1, transport.memory_transport(&f.endpoints[1]), model(), cfg) ==
+        .None,
+    )
 }
 
 destroy :: proc(f: ^Fixture) {
-    rec.sender_destroy(&f.sender)
-    rec.receiver_destroy(&f.receiver)
+    recovery.sender_destroy(&f.sender)
+    recovery.receiver_destroy(&f.receiver)
     net.server_destroy(&f.server)
 
     for &endpoint in f.endpoints {
-        wire := tr.memory_transport(&endpoint)
-        tr.close(&wire)
+        wire := transport.memory_transport(&endpoint)
+        transport.close(&wire)
     }
 
-    tr.memory_destroy(&f.memory)
+    transport.memory_destroy(&f.memory)
 }
 
 publish :: proc(f: ^Fixture) {
@@ -112,19 +115,19 @@ publish :: proc(f: ^Fixture) {
     cp: Checkpoint
     defer net.checkpoint_destroy(&cp)
     assert(net.checkpoint_capture(&f.server, &cp) == .None)
-    assert(rec.sender_publish(&f.sender, &cp, model(), f.tick * 10) == .None)
+    assert(recovery.sender_publish(&f.sender, &cp, model(), f.tick * 10) == .None)
 }
 
 step :: proc(f: ^Fixture) {
     f.tick += 1
-    assert(tr.memory_advance(&f.memory, f.tick))
+    assert(transport.memory_advance(&f.memory, f.tick))
     buffer: [1200]u8
 
     for &endpoint, i in f.endpoints[:2] {
-        wire := tr.memory_transport(&endpoint)
+        wire := transport.memory_transport(&endpoint)
 
         for _ in 0 ..< 128 {
-            packet := tr.receive(&wire, buffer[:])
+            packet := transport.receive(&wire, buffer[:])
 
             if packet.state == .Empty {
                 break
@@ -132,7 +135,7 @@ step :: proc(f: ^Fixture) {
 
             assert(packet.state == .Received)
             bytes := buffer[:packet.count]
-            meta, _, _ := sc.inspect(bytes)
+            meta, _, _ := schema.inspect(bytes)
 
             if i == 0 {
                 if meta.kind == 0x5104 {
@@ -144,7 +147,7 @@ step :: proc(f: ^Fixture) {
                     }
                 }
 
-                rec.sender_receive(&f.sender, packet.from, bytes, f.tick * 10)
+                recovery.sender_receive(&f.sender, packet.from, bytes, f.tick * 10)
             } else {
                 if meta.kind == 0x5101 {
                     copy(f.last_offer[:], bytes)
@@ -155,13 +158,13 @@ step :: proc(f: ^Fixture) {
                     continue
                 }
 
-                rec.receiver_receive(&f.receiver, packet.from, bytes, f.tick * 10)
+                recovery.receiver_receive(&f.receiver, packet.from, bytes, f.tick * 10)
             }
         }
     }
 
-    rec.sender_update(&f.sender, f.tick * 10)
-    rec.receiver_update(&f.receiver, f.tick * 10)
+    recovery.sender_update(&f.sender, f.tick * 10)
+    recovery.receiver_update(&f.receiver, f.tick * 10)
 }
 
 complete :: proc(f: ^Fixture) {
@@ -183,10 +186,10 @@ validated_receipt_restores_private_state_and_action_dedup_frontier :: proc(t: ^t
     defer destroy(&f)
     publish(&f)
     complete(&f)
-    receipt, found := rec.receiver_latest(&f.receiver)
+    receipt, found := recovery.receiver_latest(&f.receiver)
     testing.expect(t, found)
     testing.expect_value(t, receipt.archive, f.sender.acknowledged.archive)
-    cp, usable := rec.receiver_checkpoint(&f.receiver, f.sender.acknowledged.archive)
+    cp, usable := recovery.receiver_checkpoint(&f.receiver, f.sender.acknowledged.archive)
     testing.expect(t, usable)
     restored: net.Server(World, Control, Action, Event, 2)
     defer net.server_destroy(&restored)
@@ -218,30 +221,30 @@ lost_ready_and_replaced_transfer_keep_the_authoritys_acknowledged_archive :: pro
         step(&f)
     }
 
-    unacknowledged, _ := rec.receiver_latest(&f.receiver)
+    unacknowledged, _ := recovery.receiver_latest(&f.receiver)
     testing.expect_value(t, unacknowledged.archive.sequence, u64(2))
     testing.expect_value(t, f.sender.acknowledged.archive, anchor)
-    rec.sender_cancel(&f.sender)
+    recovery.sender_cancel(&f.sender)
     publish(&f)
 
     for _ in 0 ..< 40 {
         step(&f)
     }
 
-    latest, _ := rec.receiver_latest(&f.receiver)
+    latest, _ := recovery.receiver_latest(&f.receiver)
     testing.expect_value(t, latest.archive.sequence, u64(3))
-    _, present := rec.receiver_checkpoint(&f.receiver, anchor)
+    _, present := recovery.receiver_checkpoint(&f.receiver, anchor)
     testing.expect(t, present)
-    _, present = rec.receiver_checkpoint(&f.receiver, unacknowledged.archive)
+    _, present = recovery.receiver_checkpoint(&f.receiver, unacknowledged.archive)
     testing.expect(t, !present)
     f.drop_ready = false
     complete(&f)
     testing.expect_value(t, f.sender.acknowledged.archive, latest.archive)
     publish(&f)
     complete(&f)
-    _, present = rec.receiver_checkpoint(&f.receiver, latest.archive)
+    _, present = recovery.receiver_checkpoint(&f.receiver, latest.archive)
     testing.expect(t, present)
-    _, present = rec.receiver_checkpoint(&f.receiver, anchor)
+    _, present = recovery.receiver_checkpoint(&f.receiver, anchor)
     testing.expect(t, !present)
 }
 
@@ -264,15 +267,15 @@ failed_and_timed_out_candidates_never_replace_a_usable_archive :: proc(t: ^testi
     bytes, err := net.checkpoint_encode(&cp, permissive)
     defer delete(bytes)
     testing.expect_value(t, err, net.Error.None)
-    testing.expect_value(t, rec.sender_begin(&f.sender, bytes, f.tick * 10), rec.Error.None)
+    testing.expect_value(t, recovery.sender_begin(&f.sender, bytes, f.tick * 10), recovery.Error.None)
 
     for _ in 0 ..< 40 {
         step(&f)
     }
 
-    testing.expect_value(t, f.sender.phase, rec.Phase.Failed)
-    testing.expect_value(t, f.sender.remote_failure, rec.Failure.Archive)
-    latest, _ := rec.receiver_latest(&f.receiver)
+    testing.expect_value(t, f.sender.phase, recovery.Phase.Failed)
+    testing.expect_value(t, f.sender.remote_failure, recovery.Failure.Archive)
+    latest, _ := recovery.receiver_latest(&f.receiver)
     testing.expect_value(t, latest.archive, anchor)
     f.drop_chunks = true
     publish(&f)
@@ -281,8 +284,8 @@ failed_and_timed_out_candidates_never_replace_a_usable_archive :: proc(t: ^testi
         step(&f)
     }
 
-    testing.expect_value(t, f.sender.error, rec.Error.Timeout)
-    latest, _ = rec.receiver_latest(&f.receiver)
+    testing.expect_value(t, f.sender.error, recovery.Error.Timeout)
+    latest, _ = recovery.receiver_latest(&f.receiver)
     testing.expect_value(t, latest.archive, anchor)
     f.drop_chunks = false
     publish(&f)
@@ -301,26 +304,26 @@ successor_rebinding_clears_receipts_and_rejects_delayed_old_connection_packets :
     old_offer_bytes, old_ready_bytes := f.offer_bytes, f.ready_bytes
     scope := SCOPE
     scope.binding += 1
-    rec.sender_destroy(&f.sender)
-    rec.receiver_destroy(&f.receiver)
-    rec.sender_init(&f.sender, scope, 2, tr.memory_transport(&f.endpoints[0]))
-    rec.receiver_init(&f.receiver, scope, 1, tr.memory_transport(&f.endpoints[1]), model())
+    recovery.sender_destroy(&f.sender)
+    recovery.receiver_destroy(&f.receiver)
+    recovery.sender_init(&f.sender, scope, 2, transport.memory_transport(&f.endpoints[0]))
+    recovery.receiver_init(&f.receiver, scope, 1, transport.memory_transport(&f.endpoints[1]), model())
     testing.expect_value(t, f.sender.acknowledged.archive.sequence, u64(0))
     testing.expect_value(
         t,
-        rec.receiver_receive(&f.receiver, 1, old_offer[:old_offer_bytes], f.tick * 10),
-        rec.Received.Rejected,
+        recovery.receiver_receive(&f.receiver, 1, old_offer[:old_offer_bytes], f.tick * 10),
+        recovery.Received.Rejected,
     )
     // Same archive/sequence/tick after rebinding: the binding check itself must
     // reject the old Ready, rather than relying on a coincidental newer tick.
     cp: Checkpoint
     defer net.checkpoint_destroy(&cp)
     net.checkpoint_capture(&f.server, &cp)
-    rec.sender_publish(&f.sender, &cp, model(), f.tick * 10)
+    recovery.sender_publish(&f.sender, &cp, model(), f.tick * 10)
     testing.expect_value(
         t,
-        rec.sender_receive(&f.sender, 2, old_ready[:old_ready_bytes], f.tick * 10),
-        rec.Received.Rejected,
+        recovery.sender_receive(&f.sender, 2, old_ready[:old_ready_bytes], f.tick * 10),
+        recovery.Received.Rejected,
     )
     complete(&f)
     testing.expect_value(t, f.sender.acknowledged.archive.sequence, u64(1))
@@ -343,21 +346,29 @@ wrong_peer_corrupt_header_and_invalid_time_do_not_advance_transfer_state :: proc
     testing.expect(t, size > 0)
     testing.expect_value(
         t,
-        rec.receiver_receive(&f.receiver, 3, f.last_offer[:f.offer_bytes], f.tick * 10),
-        rec.Received.Rejected,
+        recovery.receiver_receive(&f.receiver, 3, f.last_offer[:f.offer_bytes], f.tick * 10),
+        recovery.Received.Rejected,
     )
-    testing.expect_value(t, rec.sender_receive(&f.sender, 3, ready[:size], f.tick * 10), rec.Received.Rejected)
-    ready[size - 1] ~= 1
-    testing.expect_value(t, rec.sender_receive(&f.sender, 2, ready[:size], f.tick * 10), rec.Received.Rejected)
-    testing.expect_value(t, rec.sender_update(&f.sender, f.tick * 10 - 1), rec.Error.Invalid_Time)
-    testing.expect_value(t, f.sender.phase, rec.Phase.Sending)
+    testing.expect_value(
+        t,
+        recovery.sender_receive(&f.sender, 3, ready[:size], f.tick * 10),
+        recovery.Received.Rejected,
+    )
     ready[size - 1] ~= 1
     testing.expect_value(
         t,
-        rec.sender_receive(&f.sender, 2, ready[:size], f.tick * 10 + f.sender.cfg.timeout_ms),
-        rec.Received.Rejected,
+        recovery.sender_receive(&f.sender, 2, ready[:size], f.tick * 10),
+        recovery.Received.Rejected,
     )
-    testing.expect_value(t, f.sender.error, rec.Error.Timeout)
+    testing.expect_value(t, recovery.sender_update(&f.sender, f.tick * 10 - 1), recovery.Error.Invalid_Time)
+    testing.expect_value(t, f.sender.phase, recovery.Phase.Sending)
+    ready[size - 1] ~= 1
+    testing.expect_value(
+        t,
+        recovery.sender_receive(&f.sender, 2, ready[:size], f.tick * 10 + f.sender.cfg.timeout_ms),
+        recovery.Received.Rejected,
+    )
+    testing.expect_value(t, f.sender.error, recovery.Error.Timeout)
 }
 
 @(test)
@@ -372,21 +383,21 @@ custom_room_policy_requires_explicit_successor_support_before_acknowledgement ::
     defer net.checkpoint_destroy(&cp)
     policy := [2]u8{4, 2}
     net.checkpoint_capture(&f.server, &cp, 99, policy[:])
-    rec.sender_publish(&f.sender, &cp, model(), 0)
+    recovery.sender_publish(&f.sender, &cp, model(), 0)
 
     for _ in 0 ..< 40 {
         step(&f)
     }
 
-    testing.expect_value(t, f.sender.remote_failure, rec.Failure.Archive)
-    _, ready := rec.receiver_latest(&f.receiver)
+    testing.expect_value(t, f.sender.remote_failure, recovery.Failure.Archive)
+    _, ready := recovery.receiver_latest(&f.receiver)
     testing.expect(t, !ready)
     f.receiver.policy_valid = proc(user: rawptr, id: u64, bytes: []u8) -> bool {
         return id == 99 && len(bytes) == 2 && bytes[0] == 4 && bytes[1] == 2
     }
-    rec.sender_publish(&f.sender, &cp, model(), f.tick * 10)
+    recovery.sender_publish(&f.sender, &cp, model(), f.tick * 10)
     complete(&f)
-    _, ready = rec.receiver_latest(&f.receiver)
+    _, ready = recovery.receiver_latest(&f.receiver)
     testing.expect(t, ready)
 }
 
@@ -398,9 +409,9 @@ offer_bounds_version_and_retention_claims_reject_before_reassembly_changes :: pr
     publish(&f)
     complete(&f)
     anchor := f.sender.acknowledged.archive
-    schema: sc.Schema
-    defer sc.destroy(&schema)
-    sc.init(&schema, type_of(f.receiver.offer))
+    codec: schema.Schema
+    defer schema.destroy(&codec)
+    schema.init(&codec, type_of(f.receiver.offer))
     buffer: [1200]u8
     cases := [4]int{0, 1, 2, 3}
 
@@ -419,18 +430,18 @@ offer_bounds_version_and_retention_claims_reject_before_reassembly_changes :: pr
             packet.retain_sequence = 1234
         }
 
-        sc.pack(
-            &schema,
+        schema.pack(
+            &codec,
             packet,
             {kind = 0x5101, epoch = SCOPE.epoch, tick = packet.archive.tick, content = SCOPE.content},
             buffer[:],
         )
         testing.expect_value(
             t,
-            rec.receiver_receive(&f.receiver, 1, buffer[:sc.HEADER_BYTES + schema.wire_size], f.tick * 10),
-            rec.Received.Rejected,
+            recovery.receiver_receive(&f.receiver, 1, buffer[:schema.HEADER_BYTES + codec.wire_size], f.tick * 10),
+            recovery.Received.Rejected,
         )
-        latest, _ := rec.receiver_latest(&f.receiver)
+        latest, _ := recovery.receiver_latest(&f.receiver)
         testing.expect_value(t, latest.archive, anchor)
         testing.expect(t, !f.receiver.active)
         testing.expect_value(t, len(f.receiver.bytes), net.MAX_CHECKPOINT_BYTES)

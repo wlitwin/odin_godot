@@ -10,10 +10,10 @@ import b "godot:box3d"
 import bd "godot:box3d/diagnostics"
 import r "godot:replay"
 import net "godot:replay/net"
-import ph "godot:replay/physics"
-import rec "godot:replay/recovery"
-import sc "godot:replay/schema"
-import tr "godot:replay/transport"
+import physics "godot:replay/physics"
+import recovery "godot:replay/recovery"
+import schema "godot:replay/schema"
+import transport "godot:replay/transport"
 import a "godot:tests/box3d_soak/replay/action_scope_case_a"
 
 TARGET :: u64(20)
@@ -47,13 +47,13 @@ header :: proc(c: ^a.Case, tick: u64) -> (net.Physics_Chunk_Header, bool) {
             continue
         }
 
-        meta, fingerprint, ie := sc.inspect(saved.data.bytes)
+        meta, fingerprint, ie := schema.inspect(saved.data.bytes)
 
         if ie.error != .None || fingerprint != c.pair.client.physics.schemas.chunk.fingerprint {
             continue
         }
 
-        _, body, ue := sc.unpack_bytes(fingerprint, saved.data.bytes, meta)
+        _, body, ue := schema.unpack_bytes(fingerprint, saved.data.bytes, meta)
 
         if ue.error != .None || len(body) < c.pair.client.physics.schemas.chunk.wire_size {
             continue
@@ -61,7 +61,7 @@ header :: proc(c: ^a.Case, tick: u64) -> (net.Physics_Chunk_Header, bool) {
 
         value: net.Physics_Chunk_Header
 
-        if sc.decode(&c.pair.client.physics.schemas.chunk, &value, body[:c.pair.client.physics.schemas.chunk.wire_size]).error ==
+        if schema.decode(&c.pair.client.physics.schemas.chunk, &value, body[:c.pair.client.physics.schemas.chunk.wire_size]).error ==
            .None {
             return value, true
         }
@@ -72,14 +72,14 @@ header :: proc(c: ^a.Case, tick: u64) -> (net.Physics_Chunk_Header, bool) {
 
 old_ack_matches :: proc(c: ^a.Case, expected: net.Physics_Chunk_Header) -> (net.Physics_Ack, bool) {
     for saved in c.gates[0].saved[:c.gates[0].count] {
-        meta, fingerprint, ie := sc.inspect(saved.data.bytes)
+        meta, fingerprint, ie := schema.inspect(saved.data.bytes)
 
         if ie.error != .None || fingerprint != c.pair.client.physics.schemas.ack.fingerprint {
             continue
         }
 
         ack: net.Physics_Ack
-        _, de := sc.unpack(&c.pair.client.physics.schemas.ack, &ack, saved.data.bytes, meta)
+        _, de := schema.unpack(&c.pair.client.physics.schemas.ack, &ack, saved.data.bytes, meta)
 
         if de.error == .None &&
            saved.packet.channel == .Reliable &&
@@ -287,7 +287,7 @@ cleanup :: proc(t: ^testing.T, c: ^a.Case, o: ^Observation) {
 
     for &link in c.links {
         if link.ready {
-            drops = rec.link_destroy(&link) == .None && drops
+            drops = recovery.link_destroy(&link) == .None && drops
         }
     }
 
@@ -300,7 +300,7 @@ cleanup :: proc(t: ^testing.T, c: ^a.Case, o: ^Observation) {
     }
 
     if p.codec.ready {
-        drops = ph.network_codec_destroy(&p.codec) == .None && drops
+        drops = physics.network_codec_destroy(&p.codec) == .None && drops
     }
 
     if p.catalog._handle != nil {
@@ -308,14 +308,14 @@ cleanup :: proc(t: ^testing.T, c: ^a.Case, o: ^Observation) {
     }
 
     if len(p.memory.packets) > 0 {
-        tr.memory_destroy(&p.memory)
+        transport.memory_destroy(&p.memory)
     }
 
     engine, es := b.engine_allocation_stats()
     wrapper, ws := b.snapshot_allocation_stats()
     o.native_live = engine.live_bytes
     o.wrapper_live = wrapper.live_bytes
-    o.provider_live = ph.allocation_stats().live_bytes
+    o.provider_live = physics.allocation_stats().live_bytes
     o.all_saved_bytes_intact = intact
     o.all_drops_ok = drops && es == .Ok && ws == .Ok
     o.cleanup_observed =

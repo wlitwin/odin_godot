@@ -6,9 +6,9 @@ canonical state, archives and checksums. Enable it with a monotonic microsecond
 clock after creating or restoring the Runner:
 
 ```odin
-p2p.profile_set(&peer, replay.Profile_Clock{user = clock_data, read = clock_read})
+p2p.profile_set(&peer, r.Profile_Clock{user = clock_data, read = clock_read})
 samples := peer.profile.metrics[.Replay]
-p95_upper_us := replay.timing_percentile_upper(samples, 95)
+p95_upper_us := r.timing_percentile_upper(samples, 95)
 ```
 
 `profile_set` resets metrics and pending capture marks. Use it whenever changing

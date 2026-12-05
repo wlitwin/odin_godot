@@ -6,16 +6,15 @@ import "core:fmt"
 import "core:math"
 import gd "godot:godot"
 import r "godot:replay"
-import own "godot:replay/owned"
+import owned "godot:replay/owned"
 import rgd "godot:replay/godot"
 import sample "../shared"
-import scenegd "godot:replay/godot/scene"
 import storagegd "godot:replay/godot/storage"
 
 OwnedProbe :: struct {
     owner:                   gd.Node2d,
     session:                 rgd.Session(sample.World, sample.Control, u8, u8, 2),
-    body:                    [1]scenegd.Body2,
+    body:                    [1]rgd.Body2,
     ready, seeded, reported: bool,
     started, done_at:        u64,
 }
@@ -34,10 +33,10 @@ owned_probe_ready :: proc(self: ^OwnedProbe) {
         return
     }
 
-    node := scenegd.scene_instance(self.owner, "res://body.tscn")
+    node := rgd.scene_instance(self.owner, "res://body.tscn")
 
     if body, is_body := gd.cast_class(node, gd.Physics_Body2d);
-       !is_body || !scenegd.body2_attach(&self.body[0], body, .Rigid) {
+       !is_body || !rgd.body2_attach(&self.body[0], body, .Rigid) {
         probe_fail(self, "body")
         return
     }
@@ -63,7 +62,7 @@ owned_probe_process :: proc(self: ^OwnedProbe, dt: f64) {
         return
     }
 
-    control, err := scenegd.body2_sample(&self.body[0], gd.engine_get_physics_frames(gd.singleton_engine()))
+    control, err := rgd.body2_sample(&self.body[0], gd.engine_get_physics_frames(gd.singleton_engine()))
 
     if err != .None {
         probe_fail(self, "sample")
@@ -83,7 +82,7 @@ owned_probe_process :: proc(self: ^OwnedProbe, dt: f64) {
 
     before := self.body[0].driver.role
 
-    if scenegd.body2_sync(
+    if rgd.body2_sync(
            &self.body[0],
            frame.state.body,
            u16(r.seat_number(rgd.session_seat(&self.session))),
@@ -99,7 +98,7 @@ owned_probe_process :: proc(self: ^OwnedProbe, dt: f64) {
 
     if before != .Preparing && self.body[0].driver.role == .Preparing {
         wanted := frame.state.body.pending.baseline
-        actual := scenegd.body2_read(&self.body[0])
+        actual := rgd.body2_read(&self.body[0])
         linear_error := math.sqrt(
             (actual.linear[0] - wanted.linear[0]) * (actual.linear[0] - wanted.linear[0]) +
             (actual.linear[1] - wanted.linear[1]) * (actual.linear[1] - wanted.linear[1]),
@@ -130,7 +129,7 @@ owned_probe_process :: proc(self: ^OwnedProbe, dt: f64) {
             return
         }
 
-        if self.session.authority && scenegd.body2_simulating(&self.body[0]) {
+        if self.session.authority && rgd.body2_simulating(&self.body[0]) {
             probe_fail(self, "old solver active")
             return
         }
@@ -158,6 +157,6 @@ probe_fail :: proc(self: ^OwnedProbe, message: string) {
 }
 
 owned_probe_exit_tree :: proc(self: ^OwnedProbe) {
-    scenegd.body2_destroy(&self.body[0])
+    rgd.body2_destroy(&self.body[0])
     rgd.session_close(&self.session)
 }

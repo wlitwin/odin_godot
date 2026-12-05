@@ -5,48 +5,51 @@ import rt "godot:runtime"
 import "godot:gdext"
 import r "godot:replay"
 import rgd "godot:replay/godot"
-import d "godot:replay/definitions"
-import v "godot:replay/view"
+import definitions "godot:replay/definitions"
+import view "godot:replay/view"
 import views "views"
 import game "../shared/game"
 import display "../shared/presentation"
 import content "../shared/content"
-import scenegd "godot:replay/godot/scene"
 
 @(gd_method)
 replay_scrapyard_editor_binding_check :: proc(self: ^ReplayScrapyard, path: string, expected: bool) -> bool {
     // A directly loaded scene must already own a valid appearance. Archetype
     // pools instead validate components before their configure callback runs.
-    config := scenegd.Script_View(display.Mob_View, views.ScrapEnemyView) {
+    config := rgd.Script_View(display.Mob_View, views.ScrapEnemyView) {
         present = views.enemy_view_present,
-        validate = proc(script: ^views.ScrapEnemyView) -> d.Report {
+        validate = proc(script: ^views.ScrapEnemyView) -> definitions.Report {
             if report := views.enemy_view_validate(script); report.error != .None {
                 return report
             }
 
             if !views.enemy_style_valid(script.skin) {
-                return d.problem(.Invalid, "$appearance", "invalid ScrapEnemyStyle frames, texture or timing")
+                return definitions.problem(
+                    .Invalid,
+                    "$appearance",
+                    "invalid ScrapEnemyStyle frames, texture or timing",
+                )
             }
 
             return {}
         },
         retired = views.enemy_view_retire,
     }
-    pool: scenegd.View_Pool2(game.Mob, display.Mob_View, ^views.ScrapEnemyView)
+    pool: rgd.View_Pool2(game.Mob, display.Mob_View, ^views.ScrapEnemyView)
 
-    if !scenegd.view_pool_load(&pool, self.world_node, path, 1, scenegd.script_view_binding(&config)) {
+    if !rgd.view_pool_load(&pool, self.world_node, path, 1, rgd.script_view_binding(&config)) {
         return false
     }
 
-    defer scenegd.view_pool_destroy(&pool)
-    items := [1]v.View_Item(game.Mob, display.Mob_View) {
+    defer rgd.view_pool_destroy(&pool)
+    items := [1]view.View_Item(game.Mob, display.Mob_View) {
         {
             handle = {0, 1},
             source = .Observed,
             view = {scale = {1, 1}, color = {1, 1, 1, 1}, value = {hp = 10, scale = 2, tint = {1, 1, 1, 1}}},
         },
     }
-    result := scenegd.view_pool_present(&pool, {1, 0}, items[:])
+    result := rgd.view_pool_present(&pool, {1, 0}, items[:])
 
     if !expected {
         return result == .Attach && pool.nodes.count == 0
@@ -58,7 +61,7 @@ replay_scrapyard_editor_binding_check :: proc(self: ^ReplayScrapyard, path: stri
 
     first := pool.entries[0].rig
 
-    if scenegd.view_pool_present(&pool, {2, 0}, items[:]) != .None {
+    if rgd.view_pool_present(&pool, {2, 0}, items[:]) != .None {
         return false
     }
 
@@ -76,8 +79,8 @@ replay_scrapyard_editor_catalog_hash :: proc(self: ^ReplayScrapyard) -> gd.Int {
 
 @(gd_method)
 replay_scrapyard_editor_registry_count :: proc(self: ^ReplayScrapyard) -> gd.Int {
-    owner: scenegd.Archetype_Assets(content.Mob)
-    defer scenegd.archetype_assets_destroy(&owner)
+    owner: rgd.Archetype_Assets(content.Mob)
+    defer rgd.archetype_assets_destroy(&owner)
     before, available := rgd.session_authority_state(self.session)
     ok := enemy_archetypes_load(&owner)
     after, still := rgd.session_authority_state(self.session)

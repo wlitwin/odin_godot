@@ -19,13 +19,13 @@ State :: struct {
     director_seed: u64 `replay:"authority"`,
 }
 
-schema: sc.Schema
-report := sc.init(&schema, State)
-defer sc.destroy(&schema) // also required after a failed initialization
+schema: schema.Schema
+report := schema.init(&schema, State)
+defer schema.destroy(&schema) // also required after a failed initialization
 
 // Callers own their buffers. encode/decode do not allocate.
-report = sc.encode(&schema, state, bytes[:])
-report = sc.decode(&schema, &candidate, bytes[:schema.wire_size])
+report = schema.encode(&schema, state, bytes[:])
+report = schema.decode(&schema, &candidate, bytes[:schema.wire_size])
 ```
 
 ## Contracts

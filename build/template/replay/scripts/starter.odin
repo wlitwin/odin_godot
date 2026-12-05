@@ -5,11 +5,7 @@ package scripts
 import "core:fmt"
 import gd "godot:godot"
 import r "godot:replay"
-import net "godot:replay/net"
-import scene "godot:replay/godot/scene"
-import inputgd "godot:replay/godot/input"
 import rgd "godot:replay/godot"
-import d "godot:replay/definitions"
 import game "../shared/game"
 
 Session :: rgd.Session(game.World, game.Control, game.Action, game.Event, game.SEATS)
@@ -45,8 +41,8 @@ replay_starter_ready :: proc(self: ^ReplayStarter) {
     rules, level, report := starter_content(self.coin)
 
     if report.error != .None {
-        replay_starter_emit_status_reported(self, fmt.tprintf("Cannot start: %s", d.report_message(&report)))
-        gd.print(fmt.tprintf("REPLAY_STARTER_ERROR %s: %s", d.report_path(&report), d.report_message(&report)))
+        replay_starter_emit_status_reported(self, fmt.tprintf("Cannot start: %s", rgd.report_message(&report)))
+        gd.print(fmt.tprintf("REPLAY_STARTER_ERROR %s: %s", rgd.report_path(&report), rgd.report_message(&report)))
         return
     }
 
@@ -106,7 +102,7 @@ replay_starter_process :: proc(self: ^ReplayStarter, dt: f64) {
     }
 
     if !self.manual {
-        control.move = inputgd.sample_axis("move_left", "move_right")
+        control.move = rgd.sample_axis("move_left", "move_right")
     }
 
     if gd.is_action_just_pressed("take") {
@@ -118,7 +114,7 @@ replay_starter_process :: proc(self: ^ReplayStarter, dt: f64) {
         return
     }
 
-    if !scene.presentation_frame(&self.effects.presentation, &self.session, dt) {
+    if !rgd.presentation_frame(&self.effects.presentation, &self.session, dt) {
         gd.error("REPLAY_STARTER_ERROR effect presentation failed")
         return
     }
@@ -135,7 +131,7 @@ replay_starter_process :: proc(self: ^ReplayStarter, dt: f64) {
         replay_starter_emit_player_presented(self, int(seat), x, connected)
     }
 
-    _ = scene.present_values(&self.session, .Predicted, self, starter_board)
+    _ = rgd.present_values(&self.session, .Predicted, self, starter_board)
 }
 
 // A seat's position, present while that seat is connected.

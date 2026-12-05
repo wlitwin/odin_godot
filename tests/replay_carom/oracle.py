@@ -30,21 +30,21 @@ Nade :: struct {x,y,vx,vy:f32}
 new_source='''package main
 import "core:fmt"
 import arena "godot:examples/replay_scrapyard/shared/arena"
-import p "godot:replay/play"
+import play "godot:replay/play"
 Scrapyard :: struct {covers: []arena.Cover}
 Nade :: struct {x,y,vx,vy:f32}
 nade_step :: proc(yard:^Scrapyard,n:^Nade,dt:f32)->bool {
- boxes:[arena.COVER_COUNT]p.Aabb2
+ boxes:[arena.COVER_COUNT]play.Aabb2
  for c,i in yard.covers {boxes[i]={{f32(c.x),f32(c.y)},{f32(c.x)+f32(c.w),f32(c.y)+f32(c.h)}}}
- body:=p.Carom2{{n.x,n.y},{n.vx,n.vy}}
- assert(p.carom2_step(&body,dt,0.72,0.1,{{24,24},{1896,1064}},boxes[:]))
+ body:=play.Carom2{{n.x,n.y},{n.vx,n.vy}}
+ assert(play.carom2_step(&body,dt,0.72,0.1,{{24,24},{1896,1064}},boxes[:]))
  n.x,n.y,n.vx,n.vy=body.position[0],body.position[1],body.velocity[0],body.velocity[1]
  return false
 }
 '''
 old_source += '\nFire :: struct {origin: [3]f32}\n' + procedure(rail, 'beam_judge').replace('kcombat.Fire', 'Fire')
 old_source += '\nbeam :: proc(from,segment,center:[2]f32,radius:f32)->(f32,bool) {return beam_judge(Fire{{from[0],from[1],0}}, {segment[0],segment[1],0}, segment[0]*segment[0]+segment[1]*segment[1], center, radius)}\n'
-new_source += '\nbeam :: proc(from,segment,center:[2]f32,radius:f32)->(f32,bool) {return p.beam_circle(from,segment,center,radius)}\n'
+new_source += '\nbeam :: proc(from,segment,center:[2]f32,radius:f32)->(f32,bool) {return play.beam_circle(from,segment,center,radius)}\n'
 driver='''
 main :: proc() {
  beam_hash:=u64(0xcbf29ce484222325)

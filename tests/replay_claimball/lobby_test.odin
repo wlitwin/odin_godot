@@ -3,7 +3,7 @@ package replay_claimball_test
 import "core:testing"
 import "core:reflect"
 import r "godot:replay"
-import lb "godot:replay/lobby"
+import lobby "godot:replay/lobby"
 import game "../../examples/replay_claimball/shared/pitch"
 
 @(test)
@@ -81,7 +81,7 @@ profile_commands_are_owned_values_and_do_not_change_the_group :: proc(t: ^testin
     game.step(&w, {}, {0, 1}, {}, &ctx)
     projected := game.project(r.Frame(game.World){tick = 1, state = w}, 1)
     outside := projected.outside
-    name, ok := lb.name("Blue Ω")
+    name, ok := lobby.name("Blue Ω")
     testing.expect(t, ok)
     testing.expect(t, game.action(&projected, 1, {name = name}, &ctx))
     testing.expect_value(t, projected.names[1], name)

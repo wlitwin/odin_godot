@@ -3,7 +3,7 @@ import "core:testing"
 import "core:reflect"
 import r "godot:replay"
 import net "godot:replay/net"
-import o "godot:replay/owned"
+import owned "godot:replay/owned"
 import game "../../examples/replay_cavecrawl/shared/owner_cave"
 import kcombat "godot:kit/combat"
 import kinter "godot:kit/interact"
@@ -19,7 +19,7 @@ interaction_uses_issued_origin_before_or_after_the_motion_stream :: proc(t: ^tes
             verb        = .Take,
             index       = 0,
             origin_kind = .Owner_Pose,
-            origin      = {o.scope(frame.state.avatars[0]), {position = {300, 180}}},
+            origin      = {owned.scope(frame.state.avatars[0]), {position = {300, 180}}},
         }
         testing.expect(t, kinter.in_range({300, 180, 0}, {300, 180, 0}, game.REACH))
 
@@ -59,7 +59,7 @@ rock_origin_matches_original_leash_without_changing_motion :: proc(t: ^testing.T
             verb        = .Throw,
             aim         = {1, 0},
             origin_kind = .Owner_Pose,
-            origin      = {o.scope(frame.state.avatars[0]), {position = point}},
+            origin      = {owned.scope(frame.state.avatars[0]), {position = point}},
         }
         net.server_issue(&s, action)
         testing.expect_value(t, net.server_step(&s), net.Error.None)
@@ -83,7 +83,7 @@ old_life_action_context_is_refused_without_spending_or_moving :: proc(t: ^testin
     action := game.Action {
         verb        = .Take,
         origin_kind = .Owner_Pose,
-        origin      = {o.scope(w.avatars[0]), {position = {300, 180}}},
+        origin      = {owned.scope(w.avatars[0]), {position = {300, 180}}},
     }
     events: [32]r.Occurrence(game.Event)
     ctx := r.Step(game.Event) {
@@ -95,10 +95,10 @@ old_life_action_context_is_refused_without_spending_or_moving :: proc(t: ^testin
     w.players[0].connected = true
     before := w
     testing.expect(t, !game.action(&w, 0, action, &ctx) && reflect.equal(w, before))
-    action.origin.scope = o.scope(w.avatars[0])
+    action.origin.scope = owned.scope(w.avatars[0])
     action.origin.scope.epoch += 1
     testing.expect(t, !game.action(&w, 0, action, &ctx) && reflect.equal(w, before))
-    action.origin.scope = o.scope(w.avatars[0])
+    action.origin.scope = owned.scope(w.avatars[0])
     action.origin.scope.key.index = 1
     testing.expect(t, !game.action(&w, 0, action, &ctx) && reflect.equal(w, before))
     action.origin_kind = .Accepted_Pose
@@ -119,7 +119,7 @@ pending_context_roundtrips_but_cannot_spend_across_an_authority_epoch :: proc(t:
         verb        = .Take,
         index       = 0,
         origin_kind = .Owner_Pose,
-        origin      = {o.scope(frame.state.avatars[0]), {position = {300, 180}}},
+        origin      = {owned.scope(frame.state.avatars[0]), {position = {300, 180}}},
     }
     sequence, issued := net.server_issue(&s, action)
     testing.expect_value(t, issued, net.Error.None)
@@ -151,7 +151,7 @@ pending_context_roundtrips_but_cannot_spend_across_an_authority_epoch :: proc(t:
     testing.expect_value(t, net.server_step(&resumed), net.Error.None)
     after, _ := r.current(&resumed.timeline)
     testing.expect(t, after.state.players[0].bag[0].count == 0 && after.state.chest[0].count == 3)
-    action.origin.scope = o.scope(after.state.avatars[0])
+    action.origin.scope = owned.scope(after.state.avatars[0])
     next, next_error := net.server_issue(&resumed, action)
     testing.expect(t, next_error == .None && next > sequence)
     testing.expect_value(t, net.server_step(&resumed), net.Error.None)

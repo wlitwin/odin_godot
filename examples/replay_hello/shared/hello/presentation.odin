@@ -1,11 +1,11 @@
 package hello_game
 
 import r "godot:replay"
-import v "godot:replay/view"
+import view "godot:replay/view"
 
 // Detached presentation output. This tiny World is smaller than this full view batch. No scene nodes, resources or history pointers escape.
 Actor_Views :: struct {
-    items: [CAPACITY]v.View_Item(Actor, u8),
+    items: [CAPACITY]view.View_Item(Actor, u8),
     count: int,
     shots: u32,
 }

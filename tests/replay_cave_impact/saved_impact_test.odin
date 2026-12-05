@@ -4,7 +4,7 @@ import "core:testing"
 import "core:reflect"
 import r "godot:replay"
 import net "godot:replay/net"
-import d "godot:replay/diagnostic"
+import diagnostic "godot:replay/diagnostic"
 import base "../../examples/replay_cavecrawl/shared/cave"
 import owner "../../examples/replay_cavecrawl/shared/owner_cave"
 
@@ -112,18 +112,18 @@ check_recording :: proc(
     current: net.Model($W, $C, $A, base.Event, base.SEATS),
     content: u64,
 ) {
-    record: d.Recording(W, net.Batch(C, A, base.SEATS), net.Net_Event(base.Event))
-    defer d.recording_destroy(&record)
-    identity := d.Recording_Context{content, 1, base.HZ}
-    testing.expect_value(t, d.recording_decode(&record, bytes, identity), d.Recording_Error.None)
+    record: diagnostic.Recording(W, net.Batch(C, A, base.SEATS), net.Net_Event(base.Event))
+    defer diagnostic.recording_destroy(&record)
+    identity := diagnostic.Recording_Context{content, 1, base.HZ}
+    testing.expect_value(t, diagnostic.recording_decode(&record, bytes, identity), diagnostic.Recording_Error.None)
     model := current
     audit: r.Audit_Capture(W, net.Batch(C, A, base.SEATS), net.Net_Event(base.Event))
     defer r.audit_capture_destroy(&audit)
     testing.expect(t, record.epoch == 2 && record.base.tick == 1 && record.header.head == 4 && len(record.ticks) == 3)
     testing.expect_value(
         t,
-        d.recording_verify(&record, identity, net.recording_model(&model), &audit).error,
-        d.Recording_Error.None,
+        diagnostic.recording_verify(&record, identity, net.recording_model(&model), &audit).error,
+        diagnostic.Recording_Error.None,
     )
     hits, verdicts := 0, 0
     hit_index := -1
@@ -150,8 +150,8 @@ check_recording :: proc(
     r.audit_capture_destroy(&audit)
     // A wrong expected event must fail despite identical Worlds and inputs.
     record.events[hit_index].value.value.amount += 1
-    result := d.recording_verify(&record, identity, net.recording_model(&model), &audit)
-    testing.expect_value(t, result.error, d.Recording_Error.Replay)
+    result := diagnostic.recording_verify(&record, identity, net.recording_model(&model), &audit)
+    testing.expect_value(t, result.error, diagnostic.Recording_Error.Replay)
     testing.expect_value(t, result.replay.error, r.Error.Diverged_Event)
     testing.expect(t, result.replay.tick == 2 && reflect.equal(audit.expected.state, audit.actual.state))
 }

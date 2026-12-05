@@ -8,17 +8,15 @@ import "core:strings"
 import gd "godot:godot"
 import "godot:launch"
 import r "godot:replay"
-import p "godot:replay/play"
+import play "godot:replay/play"
 import net "godot:replay/net"
-import v "godot:replay/view"
+import view "godot:replay/view"
 import rgd "godot:replay/godot"
 import game "../shared/pitch"
-import co "godot:replay/comms"
-import dg "godot:replay/telemetry"
-import lb "godot:replay/lobby"
+import comms "godot:replay/comms"
+import telemetry "godot:replay/telemetry"
+import lobby "godot:replay/lobby"
 import debuggd "godot:replay/godot/debug"
-import inputgd "godot:replay/godot/input"
-import scenegd "godot:replay/godot/scene"
 import shellgd "godot:replay/godot/shell"
 
 // This game's Godot-facing Replay instantiations.
@@ -46,11 +44,11 @@ ReplaySpeedball :: struct {
     chat_scene:                                                                  gd.Packed_Scene `gd:"export"`,
     score_scene:                                                                 gd.Packed_Scene `gd:"export"`,
     settings:                                                                    rgd.Settings `gd:"prefix=session"`,
-    comms:                                                                       co.Comms,
-    diagnostics:                                                                 dg.Diagnostics,
+    comms:                                                                       comms.Comms,
+    diagnostics:                                                                 telemetry.Diagnostics,
     ui:                                                                          Speedball_UI,
     views_ready, keyboard_captured:                                              bool,
-    display_name:                                                                lb.Name,
+    display_name:                                                                lobby.Name,
     name_sequence:                                                               u64,
     name_submitted:                                                              bool,
     status:                                                                      gd.Label `gd:"onready=Status"`,
@@ -64,8 +62,8 @@ ReplaySpeedball :: struct {
     shell:                                                                       Shell,
     restored_tick, restored_hash:                                                u64,
     restored_exact:                                                              bool,
-    players, ball:                                                               scenegd.Nodes2,
-    smoothing:                                                                   [game.SEATS + 1]v.Smoother2,
+    players, ball:                                                               rgd.Nodes2,
+    smoothing:                                                                   [game.SEATS + 1]view.Smoother2,
     ready, spiked, spike_visible, done:                                          bool,
     spike_node_start, own_spike_seen:                                            bool,
     bot:                                                                         string,
@@ -85,10 +83,10 @@ ReplaySpeedball :: struct {
 replay_speedball_ready :: proc(self: ^ReplaySpeedball) {
     self.session = &self.standalone
     self.views_ready =
-        scenegd.nodes_load(&self.players, self.owner, "res://views/kicker.tscn", game.SEATS) &&
-        scenegd.nodes_load(&self.ball, self.owner, "res://views/ball.tscn", 1)
+        rgd.nodes_load(&self.players, self.owner, "res://views/kicker.tscn", game.SEATS) &&
+        rgd.nodes_load(&self.ball, self.owner, "res://views/ball.tscn", 1)
 
-    if !self.views_ready || !co.init(&self.comms) || !dg.init(&self.diagnostics) {
+    if !self.views_ready || !comms.init(&self.comms) || !telemetry.init(&self.diagnostics) {
         gd.print("REPLAY_SPEEDBALL_FAIL views/social")
         return
     }
@@ -127,7 +125,7 @@ connect_pitch :: proc(self: ^ReplaySpeedball, run: shellgd.Launch) {
     }
 
     text := gd.line_edit_get_text(self.shell.ui.name)
-    name, valid := lb.name(gd.gd_string_to_odin(text))
+    name, valid := lobby.name(gd.gd_string_to_odin(text))
     gd.free_string(text)
 
     if !valid {
@@ -190,7 +188,7 @@ connect_pitch :: proc(self: ^ReplaySpeedball, run: shellgd.Launch) {
     self.started_ms = gd.time_get_ticks_msec(gd.singleton_time())
 
     if !self.session.authority && !self.session.client.spectator {
-        v.journal_set_policy(&self.session.client.journal, effect_policy)
+        view.journal_set_policy(&self.session.client.journal, effect_policy)
     }
 
     ui_notice(
@@ -200,8 +198,8 @@ connect_pitch :: proc(self: ^ReplaySpeedball, run: shellgd.Launch) {
     gd.print("REPLAY_SPEEDBALL_READY")
 }
 
-effect_policy :: proc(e: game.Net_Event) -> v.Policy {
-    return e.kind == .Gameplay && e.value.kind == .Goal ? v.Policy.Confirmed : v.Policy.Speculative
+effect_policy :: proc(e: game.Net_Event) -> view.Policy {
+    return e.kind == .Gameplay && e.value.kind == .Goal ? view.Policy.Confirmed : view.Policy.Speculative
 }
 
 sample :: proc(self: ^ReplaySpeedball, w: game.World, seat: r.Seat) -> game.Control {
@@ -212,7 +210,7 @@ sample :: proc(self: ^ReplaySpeedball, w: game.World, seat: r.Seat) -> game.Cont
     }
 
     if self.bot == "" {
-        c.move = inputgd.sample_move("move_left", "move_right", "move_up", "move_down")
+        c.move = rgd.sample_move("move_left", "move_right", "move_up", "move_down")
 
         if gd.is_action_pressed("kick") {
             c.buttons |= game.KICK
@@ -227,29 +225,29 @@ sample :: proc(self: ^ReplaySpeedball, w: game.World, seat: r.Seat) -> game.Cont
     steer: [2]f32
 
     if self.bot == "spiker" && !self.spiked {
-        steer = p.unit2(rel)
+        steer = play.unit2(rel)
     } else if self.bot == "striker" {
-        to_goal := p.unit2([2]f32{me.team == 1 ? f32(640) : 0, 180} - b)
+        to_goal := play.unit2([2]f32{me.team == 1 ? f32(640) : 0, 180} - b)
         aligned := rel[0] * to_goal[0] + rel[1] * to_goal[1]
 
         if aligned > 4 {
-            steer = p.unit2(rel)
+            steer = play.unit2(rel)
 
-            if p.length_sq2(rel) < (game.KICK_REACH + 8) * (game.KICK_REACH + 8) {
+            if play.length_sq2(rel) < (game.KICK_REACH + 8) * (game.KICK_REACH + 8) {
                 c.buttons |= game.KICK
             }
         } else {
-            steer = p.unit2(b - to_goal * 31 - me.motion.position)
+            steer = play.unit2(b - to_goal * 31 - me.motion.position)
 
-            if p.length_sq2(rel) < 29 * 29 * 4 {
-                n := p.unit2(rel)
+            if play.length_sq2(rel) < 29 * 29 * 4 {
+                n := play.unit2(rel)
                 tangent := [2]f32{-n[1], n[0]}
 
                 if tangent[0] * steer[0] + tangent[1] * steer[1] < 0 {
                     tangent = -tangent
                 }
 
-                steer = p.unit2(tangent - n * 0.6)
+                steer = play.unit2(tangent - n * 0.6)
             }
         }
     }
@@ -310,7 +308,7 @@ replay_speedball_process :: proc(self: ^ReplaySpeedball, dt: f64) {
         if self.bot == "spiker" &&
            !self.spiked &&
            f.state.ball.hold == 0 &&
-           p.length_sq2(f.state.ball.motion.position - f.state.players[seat].motion.position) < 30 * 30 {
+           play.length_sq2(f.state.ball.motion.position - f.state.players[seat].motion.position) < 30 * 30 {
             want = true
         }
 
@@ -321,7 +319,7 @@ replay_speedball_process :: proc(self: ^ReplaySpeedball, dt: f64) {
                 self.spiked, self.spike_at_ms, self.spike_at_tick, self.spike_first_sequence = true, now, f.tick, seq
                 self.spike_from = f.state.ball.motion.position
 
-                if node, found := scenegd.nodes_get(&self.ball, 1); found {
+                if node, found := rgd.nodes_get(&self.ball, 1); found {
                     self.spike_from = gd.node2d_get_position(node)
                     self.spike_node_start = true
                 }
@@ -345,7 +343,7 @@ replay_speedball_process :: proc(self: ^ReplaySpeedball, dt: f64) {
         self.smoothing = {}
 
         if !self.session.client.spectator {
-            v.journal_set_policy(&self.session.client.journal, effect_policy)
+            view.journal_set_policy(&self.session.client.journal, effect_policy)
         }
 
         gd.print(
@@ -363,7 +361,7 @@ replay_speedball_process :: proc(self: ^ReplaySpeedball, dt: f64) {
 
         for i in 0 ..< game.SEATS {
             a, b := note.before.state.players[i], note.after.state.players[i]
-            v.smooth_correct(
+            view.smooth_correct(
                 &self.smoothing[i],
                 a.motion.position,
                 b.motion.position,
@@ -372,13 +370,13 @@ replay_speedball_process :: proc(self: ^ReplaySpeedball, dt: f64) {
         }
 
         a, b := note.before.state.ball, note.after.state.ball
-        v.smooth_correct(
+        view.smooth_correct(
             &self.smoothing[game.SEATS],
             a.motion.position,
             b.motion.position,
             discontinuity = a.reset != b.reset,
         )
-        error := f64(math.sqrt(p.length_sq2(a.motion.position - b.motion.position)))
+        error := f64(math.sqrt(play.length_sq2(a.motion.position - b.motion.position)))
 
         if error > 0.001 {
             self.correction_count += 1
@@ -387,7 +385,7 @@ replay_speedball_process :: proc(self: ^ReplaySpeedball, dt: f64) {
         }
     }
 
-    changes: [320]v.Change(game.Net_Event)
+    changes: [320]view.Change(game.Net_Event)
     n := rgd.session_changes(self.session, changes[:])
 
     for change in changes[:n] {
@@ -480,8 +478,8 @@ replay_speedball_process :: proc(self: ^ReplaySpeedball, dt: f64) {
         paint(self, f, dt)
 
         if self.spiked && self.spike_node_start && self.own_spike_seen && !self.spike_visible {
-            if node, found := scenegd.nodes_get(&self.ball, 1);
-               found && p.length_sq2(gd.node2d_get_position(node) - self.spike_from) > 12 * 12 {
+            if node, found := rgd.nodes_get(&self.ball, 1);
+               found && play.length_sq2(gd.node2d_get_position(node) - self.spike_from) > 12 * 12 {
                 self.spike_visible = true
                 gd.print(
                     fmt.tprintf(
@@ -598,13 +596,13 @@ paint :: proc(self: ^ReplaySpeedball, frame: r.Frame(game.World), dt: f64) {
         }
     }
 
-    instances: [game.SEATS]scenegd.Instance2
+    instances: [game.SEATS]rgd.Instance2
     colors := [2]gd.Color{{0.35, 0.65, 1, 1}, {1, 0.62, 0.2, 1}}
     n := 0
 
     for player, i in w.players {
         if player.connected {
-            pose := v.smooth_present(&self.smoothing[i], {position = player.motion.position}, dt)
+            pose := view.smooth_present(&self.smoothing[i], {position = player.motion.position}, dt)
             instances[n] = {
                 key   = u64(i + 1),
                 pose  = pose,
@@ -615,15 +613,15 @@ paint :: proc(self: ^ReplaySpeedball, frame: r.Frame(game.World), dt: f64) {
         }
     }
 
-    scenegd.nodes_present(&self.players, instances[:n])
+    rgd.nodes_present(&self.players, instances[:n])
 
     if self.ball_reset != w.ball.reset {
         self.ball_reset = w.ball.reset
         self.smoothing[game.SEATS] = {}
     }
 
-    pose := v.smooth_present(&self.smoothing[game.SEATS], {position = w.ball.motion.position}, dt)
-    ball := [1]scenegd.Instance2 {
+    pose := view.smooth_present(&self.smoothing[game.SEATS], {position = w.ball.motion.position}, dt)
+    ball := [1]rgd.Instance2 {
         {
             key = 1,
             pose = pose,
@@ -631,7 +629,7 @@ paint :: proc(self: ^ReplaySpeedball, frame: r.Frame(game.World), dt: f64) {
             color = self.flash_left > 0 ? gd.Color{1, 0.75, 0.2, 1} : gd.Color{1, 1, 1, 1},
         },
     }
-    scenegd.nodes_present(&self.ball, ball[:])
+    rgd.nodes_present(&self.ball, ball[:])
     score := self.session.authority ? w.score : self.session.client.authority_frame.state.score
     gd.set_text(
         self.status,
@@ -645,10 +643,10 @@ paint :: proc(self: ^ReplaySpeedball, frame: r.Frame(game.World), dt: f64) {
 }
 
 replay_speedball_exit_tree :: proc(self: ^ReplaySpeedball) {
-    scenegd.nodes_destroy(&self.players)
-    scenegd.nodes_destroy(&self.ball)
-    co.destroy(&self.comms)
-    dg.destroy(&self.diagnostics)
+    rgd.nodes_destroy(&self.players)
+    rgd.nodes_destroy(&self.ball)
+    comms.destroy(&self.comms)
+    telemetry.destroy(&self.diagnostics)
     close_session(self)
     shellgd.close(&self.shell)
     delete(self.bot)

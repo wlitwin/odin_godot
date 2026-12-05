@@ -3,7 +3,7 @@ package replay_scrapyard_test
 import "core:testing"
 import "core:reflect"
 import r "godot:replay"
-import a "godot:replay/assets"
+import assets "godot:replay/assets"
 import game "../../examples/replay_scrapyard/shared/game"
 
 @(test)
@@ -11,7 +11,7 @@ spray_reference_and_placement_are_ordinary_checkpoint_values :: proc(t: ^testing
     w := yard()
     w.players[0].position = {700, 1040}
     bytes := [4]u8{1, 2, 3, 4}
-    ref := a.reference(bytes[:])
+    ref := assets.reference(bytes[:])
     storage: [32]r.Occurrence(game.Event)
     ctx := r.Step(game.Event) {
         epoch  = 1,
@@ -36,7 +36,7 @@ spray_reference_and_placement_are_ordinary_checkpoint_values :: proc(t: ^testing
     testing.expect_value(t, w.players[0].spray.stamp, u32(2))
     testing.expect_value(t, snapshot.state.players[0].spray.stamp, u32(1))
     bytes[0] = 9
-    next := a.reference(bytes[:])
+    next := assets.reference(bytes[:])
     position := w.players[0].spray.position
     game.action(&w, 0, game.Action{kind = .Set_Spray, image = next}, &ctx)
     testing.expect_value(t, w.players[0].spray.position, position)
@@ -49,7 +49,7 @@ spray_reference_and_placement_are_ordinary_checkpoint_values :: proc(t: ^testing
 floor_change_removes_placement_and_keeps_the_players_signature :: proc(t: ^testing.T) {
     w := clear_world()
     bytes := [4]u8{1, 2, 3, 4}
-    ref := a.reference(bytes[:])
+    ref := assets.reference(bytes[:])
     w.players[0].spray = {
         image    = ref,
         position = w.players[0].position,

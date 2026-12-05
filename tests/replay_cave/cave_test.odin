@@ -3,7 +3,7 @@ package replay_cave_test
 import "core:reflect"
 import "core:testing"
 import r "godot:replay"
-import p "godot:replay/play"
+import play "godot:replay/play"
 import cave "../../examples/replay_cavecrawl/shared/cave"
 
 context_for :: proc(events: []r.Occurrence(cave.Event), tick: u64 = 1) -> r.Step(cave.Event) {
@@ -35,7 +35,7 @@ chest_bags_drops_and_pickups_conserve_authored_loot :: proc(t: ^testing.T) {
     testing.expect(t, cave.action(&w, 1, {verb = .Grab, index = 0, generation = w.pickups.generations[0]}, &ctx))
     testing.expect_value(t, w.pickups.count, u32(0))
     testing.expect_value(t, cave.world_items(&w, cave.GEM), u32(3))
-    testing.expect_value(t, p.inventory_count(w.players[1].bag[:], cave.GEM), u32(3))
+    testing.expect_value(t, play.inventory_count(w.players[1].bag[:], cave.GEM), u32(3))
     testing.expect(t, cave.state_valid(w))
 }
 
@@ -153,7 +153,7 @@ replayable_path_query_walks_around_the_authored_rift :: proc(t: ^testing.T) {
     bent := false
 
     for _ in 0 ..< 200 {
-        position = p.around_rect(position, goal, def.rift, 4)
+        position = play.around_rect(position, goal, def.rift, 4)
 
         if position[1] < 60 || position[1] > 300 {
             bent = true
@@ -161,5 +161,5 @@ replayable_path_query_walks_around_the_authored_rift :: proc(t: ^testing.T) {
     }
 
     testing.expect(t, bent)
-    testing.expect(t, p.in_reach(position, goal, 4))
+    testing.expect(t, play.in_reach(position, goal, 4))
 }

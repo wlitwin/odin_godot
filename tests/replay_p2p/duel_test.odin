@@ -3,14 +3,14 @@ package replay_p2p_test
 import "core:reflect"
 import "core:testing"
 import r "godot:replay"
-import rb "godot:replay/p2p"
-import tr "godot:replay/transport"
+import p2p "godot:replay/p2p"
+import transport "godot:replay/transport"
 import game "../../examples/replay_duel/shared/duel"
 
 @(test)
 duel_projectile_lifetimes_and_deaths_converge_through_peer_rollback :: proc(t: ^testing.T) {
-    network: tr.Memory
-    tr.memory_init(
+    network: transport.Memory
+    transport.memory_init(
         &network,
         seed = 73,
         cfg = {2, 512, 8192, 65536},
@@ -22,49 +22,49 @@ duel_projectile_lifetimes_and_deaths_converge_through_peer_rollback :: proc(t: ^
             retry_ticks = 3,
         },
     )
-    defer tr.memory_destroy(&network)
-    endpoints: [2]tr.Memory_Endpoint
-    peers: [2]rb.Runner(game.World, game.Input, game.Event, 2)
-    roster := [2]tr.Peer_Id{1, 2}
+    defer transport.memory_destroy(&network)
+    endpoints: [2]transport.Memory_Endpoint
+    peers: [2]p2p.Runner(game.World, game.Input, game.Event, 2)
+    roster := [2]transport.Peer_Id{1, 2}
 
     for &endpoint, i in endpoints {
-        tr.memory_open(&network, &endpoint, roster[i])
+        transport.memory_open(&network, &endpoint, roster[i])
     }
 
     for &peer, i in peers {
         testing.expect_value(
             t,
-            rb.init(
+            p2p.init(
                 &peer,
                 r.Frame(game.World){state = game.initial(42)},
                 game.model(),
                 roster,
                 r.Seat(i),
-                tr.memory_transport(&endpoints[i]),
+                transport.memory_transport(&endpoints[i]),
             ),
-            rb.Error.None,
+            p2p.Error.None,
         )
     }
 
     defer {
         for &peer in peers {
-            rb.destroy(&peer)
+            p2p.destroy(&peer)
         }
 
         for &endpoint in endpoints {
-            wire := tr.memory_transport(&endpoint)
-            tr.close(&wire)
+            wire := transport.memory_transport(&endpoint)
+            transport.close(&wire)
         }
     }
 
     for clock in u64(0) ..< 1800 {
-        tr.memory_advance(&network, clock)
+        transport.memory_advance(&network, clock)
 
         for &peer, i in peers {
-            testing.expect_value(t, rb.pump(&peer, clock * 1000 / 60), rb.Error.None)
+            testing.expect_value(t, p2p.pump(&peer, clock * 1000 / 60), p2p.Error.None)
 
             if peer.phase == .Running && peer.timeline.head < 1200 {
-                result := rb.advance(&peer, game.corpus_input(peer.timeline.head + u64(peer.cfg.delay) + 1, i))
+                result := p2p.advance(&peer, game.corpus_input(peer.timeline.head + u64(peer.cfg.delay) + 1, i))
                 testing.expect(t, result.error == .None || result.error == .Waiting)
             }
         }

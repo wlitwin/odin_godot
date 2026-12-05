@@ -4,14 +4,14 @@ Use `Rendezvous` to admit authenticated room members to RTC signaling, the
 exchange of connection information used to establish WebRTC. It handles JSON
 messages alongside the native authority Service and borrows that Service and
 a raw Websocket listener. Poll the listener once,
-route binary messages to `auth.service_receive`, route text to
+route binary messages to `authority.service_receive`, route text to
 `rendezvous_receive`, and call `rendezvous_pump` every frame. Close the frontend
 before closing its borrowed owners.
 
 A create/join request must name the exact room code derived from the current
 signed authority view. The frontend issues a fresh cryptographic challenge on
 that WebSocket connection. A response consumes the challenge once and must arrive
-before its deadline. `auth.rendezvous_verify` checks the member key, registered
+before its deadline. `authority.rendezvous_verify` checks the member key, registered
 incarnation, live grant and requested role. Only the approved owner receives RTC
 peer ID 1. Other enabled members receive increasing IDs. A disconnected RTC instance may
 retain its ID through authenticated continuation; a fresh instance does not gain

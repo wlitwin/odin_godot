@@ -3,8 +3,8 @@ package replay_recovery_test
 import "core:testing"
 import r "godot:replay"
 import net "godot:replay/net"
-import rec "godot:replay/recovery"
-import tf "godot:replay/transfer"
+import recovery "godot:replay/recovery"
+import transfer "godot:replay/transfer"
 import bg "godot:box3d/godot"
 import meter "godot:box3d/godot/meter"
 
@@ -72,7 +72,7 @@ declared_codec_and_transfer_owners_require_complete_exact_live_bindings :: proc(
     alloc := meter.allocator(m)
     codec := new(net.Checkpoint_Codec, alloc)
     defer free(codec, alloc)
-    sender := new(tf.Sender, alloc)
+    sender := new(transfer.Sender, alloc)
     defer free(sender, alloc)
     wire_data, wrong_data: u64
     owned := net.Container_Ownership {
@@ -138,16 +138,16 @@ declared_codec_and_transfer_owners_require_complete_exact_live_bindings :: proc(
     testing.expect_value(t, net.checkpoint_codec_destroy(codec), net.Error.None)
     testing.expect_value(t, h.refs, 1)
 
-    transfer := tf.Ownership {
+    sender_owned := transfer.Ownership {
         allocator = {owner, alloc.data},
         container = {owner, sender},
         wire      = {owner, &wire_data},
     }
-    incomplete := transfer
+    incomplete := sender_owned
     incomplete.container = {}
     testing.expect_value(
         t,
-        tf.sender_init(
+        transfer.sender_init(
             sender,
             SCOPE,
             2,
@@ -156,13 +156,13 @@ declared_codec_and_transfer_owners_require_complete_exact_live_bindings :: proc(
             allocator = alloc,
             ownership = incomplete,
         ),
-        tf.Error.Invalid_Config,
+        transfer.Error.Invalid_Config,
     )
-    incomplete = transfer
+    incomplete = sender_owned
     incomplete.wire = {}
     testing.expect_value(
         t,
-        tf.sender_init(
+        transfer.sender_init(
             sender,
             SCOPE,
             2,
@@ -171,14 +171,14 @@ declared_codec_and_transfer_owners_require_complete_exact_live_bindings :: proc(
             allocator = alloc,
             ownership = incomplete,
         ),
-        tf.Error.Invalid_Config,
+        transfer.Error.Invalid_Config,
     )
     incomplete = {
         wire = {owner, &wire_data},
     }
     testing.expect_value(
         t,
-        tf.sender_init(
+        transfer.sender_init(
             sender,
             SCOPE,
             2,
@@ -187,45 +187,45 @@ declared_codec_and_transfer_owners_require_complete_exact_live_bindings :: proc(
             allocator = alloc,
             ownership = incomplete,
         ),
-        tf.Error.Invalid_Config,
+        transfer.Error.Invalid_Config,
     )
     testing.expect(t, !sender.ready && h.refs == 1)
     testing.expect_value(
         t,
-        tf.sender_init(
+        transfer.sender_init(
             sender,
             SCOPE,
             2,
             {user = &wire_data},
             archive_kind = net.CHECKPOINT_KIND,
             allocator = alloc,
-            ownership = transfer,
+            ownership = sender_owned,
         ),
-        tf.Error.None,
+        transfer.Error.None,
     )
     refs = h.refs
     h.active = false
-    testing.expect_value(t, tf.sender_update(sender, 1), tf.Error.Invalid_Config)
-    testing.expect_value(t, tf.sender_destroy(sender), tf.Error.Invalid_Config)
+    testing.expect_value(t, transfer.sender_update(sender, 1), transfer.Error.Invalid_Config)
+    testing.expect_value(t, transfer.sender_destroy(sender), transfer.Error.Invalid_Config)
     testing.expect(t, sender.ready && h.refs == refs)
     h.active = true
     sender.ownership.wire.data = &wrong_data
-    testing.expect_value(t, tf.sender_update(sender, 1), tf.Error.Invalid_Config)
-    sender.ownership.wire = transfer.wire
+    testing.expect_value(t, transfer.sender_update(sender, 1), transfer.Error.Invalid_Config)
+    sender.ownership.wire = sender_owned.wire
     sender.ownership.wire.owner.realm += 1
-    testing.expect_value(t, tf.sender_update(sender, 1), tf.Error.Invalid_Config)
-    sender.ownership.wire = transfer.wire
-    testing.expect_value(t, tf.sender_destroy(sender), tf.Error.None)
+    testing.expect_value(t, transfer.sender_update(sender, 1), transfer.Error.Invalid_Config)
+    sender.ownership.wire = sender_owned.wire
+    testing.expect_value(t, transfer.sender_destroy(sender), transfer.Error.None)
     testing.expect_value(t, h.refs, 1)
 
     value_receiver: Receiver
-    receiver_owned := rec.Receiver_Ownership {
+    receiver_owned := recovery.Receiver_Ownership {
         model = {owner, &value_receiver.model},
     }
     testing.expect_value(
         t,
-        rec.receiver_init(&value_receiver, SCOPE, 1, {}, model(), allocator = alloc, ownership = receiver_owned),
-        rec.Error.Invalid_Config,
+        recovery.receiver_init(&value_receiver, SCOPE, 1, {}, model(), allocator = alloc, ownership = receiver_owned),
+        recovery.Error.Invalid_Config,
     )
     receiver_owned.transfer = {
         allocator = {owner, alloc.data},
@@ -234,8 +234,8 @@ declared_codec_and_transfer_owners_require_complete_exact_live_bindings :: proc(
     }
     testing.expect_value(
         t,
-        rec.receiver_init(&value_receiver, SCOPE, 1, {}, model(), allocator = alloc, ownership = receiver_owned),
-        rec.Error.Invalid_Config,
+        recovery.receiver_init(&value_receiver, SCOPE, 1, {}, model(), allocator = alloc, ownership = receiver_owned),
+        recovery.Error.Invalid_Config,
     )
     testing.expect(
         t,
@@ -264,13 +264,21 @@ declared_codec_and_transfer_owners_require_complete_exact_live_bindings :: proc(
         }
         testing.expect_value(t, net.model_ownership_check(complete_model, false), net.Error.None)
         receiver: Receiver
-        testing.expect_value(t, rec.receiver_init(&receiver, SCOPE, 1, {}, complete_model), rec.Error.Invalid_Config)
+        testing.expect_value(
+            t,
+            recovery.receiver_init(&receiver, SCOPE, 1, {}, complete_model),
+            recovery.Error.Invalid_Config,
+        )
         testing.expect(t, !receiver.ready)
-        plain: rec.Sender
-        testing.expect_value(t, rec.sender_init(&plain, SCOPE, 2, {}), rec.Error.None)
+        plain: recovery.Sender
+        testing.expect_value(t, recovery.sender_init(&plain, SCOPE, 2, {}), recovery.Error.None)
         checkpoint: Checkpoint
-        testing.expect_value(t, rec.sender_publish(&plain, &checkpoint, complete_model, 1), rec.Error.Invalid_Config)
-        testing.expect_value(t, rec.sender_destroy(&plain), rec.Error.None)
+        testing.expect_value(
+            t,
+            recovery.sender_publish(&plain, &checkpoint, complete_model, 1),
+            recovery.Error.Invalid_Config,
+        )
+        testing.expect_value(t, recovery.sender_destroy(&plain), recovery.Error.None)
         cache: net.Checkpoint_Codec
         testing.expect_value(t, net.checkpoint_codec_init(&cache, World, Control, Action, Event, 2), net.Error.None)
         _, encode_error := net.checkpoint_encode(&checkpoint, complete_model, codec = &cache)
@@ -301,7 +309,7 @@ strict_complete_link_cannot_start_backup_in_an_unmanaged_value_container :: proc
         // No step/capture uses this marker: admission must reject before any
         // complete-state operation can run in the unmanaged value-only fixture.
         f.server.model.complete_state = true
-        error := rec.link_target(&f.links[0], &f.server, connection.peer)
+        error := recovery.link_target(&f.links[0], &f.server, connection.peer)
         f.server.model.complete_state = false
         testing.expect_value(t, error, net.Error.Invalid_Model)
         testing.expect(t, !f.links[0].publish_codec.ready && !f.links[0].outgoing.ready)

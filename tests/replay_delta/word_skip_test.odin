@@ -3,7 +3,7 @@ package replay_delta_test
 import "core:testing"
 import "core:bytes"
 import r "godot:replay"
-import d "godot:replay/delta"
+import delta "godot:replay/delta"
 
 // Independent bytewise format oracle, deliberately kept without word skips.
 reference_delta :: proc(base, target: []u8, out: []u8) -> int {
@@ -67,10 +67,10 @@ word_skipping_keeps_exact_sparse_format_and_transactional_failure :: proc(t: ^te
             for length in 0 ..= 1024 {
                 b, v := base[offset:offset + length], target[offset:offset + length]
                 expected := reference_delta(b, v, oracle[:])
-                size, ok := d.encode(b, v, encoded[:])
+                size, ok := delta.encode(b, v, encoded[:])
                 testing.expect(t, ok && size == expected && bytes.equal(encoded[:size], oracle[:expected]))
                 before := encoded
-                needed, small := d.encode(b, v, encoded[:expected - 1])
+                needed, small := delta.encode(b, v, encoded[:expected - 1])
                 testing.expect(t, !small && needed == expected)
                 testing.expect_value(t, encoded, before)
             }

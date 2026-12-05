@@ -3,8 +3,8 @@ package replay_cavecrawl
 import gd "godot:godot"
 import rgd "godot:replay/godot"
 import r "godot:replay"
-import p "godot:replay/play"
-import sc "godot:replay/schema"
+import play "godot:replay/play"
+import schema "godot:replay/schema"
 import game "../shared/cave"
 
 // Ordinary action entry points also used by the full campaign acceptance driver.
@@ -118,9 +118,9 @@ replay_cave_campaign_probe :: proc(self: ^ReplayCave, key: string, wanted: gd.In
     case "respawn":
         return gd.Int(player.respawn_at)
     case "bag_gems":
-        return gd.Int(p.inventory_count(player.bag[:], game.GEM))
+        return gd.Int(play.inventory_count(player.bag[:], game.GEM))
     case "bag_torches":
-        return gd.Int(p.inventory_count(player.bag[:], game.TORCH))
+        return gd.Int(play.inventory_count(player.bag[:], game.TORCH))
     }
 
     if wanted >= 0 && wanted < 16 {
@@ -189,9 +189,9 @@ replay_cave_campaign_hash :: proc(self: ^ReplayCave, tick: gd.Int) -> gd.Int {
     codec := self.session.authority ? &self.session.server.codecs.state : &self.session.client.codecs.state
     bytes := make([]u8, codec.wire_size, context.temp_allocator)
 
-    if sc.encode(codec, frame.state, bytes).error != .None {
+    if schema.encode(codec, frame.state, bytes).error != .None {
         return -1
     }
 
-    return gd.Int(sc.digest(bytes) & 0x7fff_ffff_ffff_ffff)
+    return gd.Int(schema.digest(bytes) & 0x7fff_ffff_ffff_ffff)
 }

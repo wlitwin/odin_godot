@@ -8,14 +8,14 @@ import "core:os"
 import "core:strings"
 import gd "godot:godot"
 import "godot:gdext"
-import auth "godot:replay/authority"
-import p "godot:replay/provision"
-import db "godot:replay/provision/sqlite"
+import authority "godot:replay/authority"
+import provision "godot:replay/provision"
+import provision_sqlite "godot:replay/provision/sqlite"
 import rgd "godot:replay/godot"
-import tr "godot:replay/transport"
-import rel "godot:replay/relay"
-import sc "godot:replay/schema"
-import ck "godot:replay/provision/checkpoint"
+import transport "godot:replay/transport"
+import relay "godot:replay/relay"
+import schema "godot:replay/schema"
+import checkpoint "godot:replay/provision/checkpoint"
 import cave "godot:examples/replay_cavecrawl/shared/cave"
 import cave_owned "godot:examples/replay_cavecrawl/shared/owner_cave"
 import pitch "godot:examples/replay_speedball/shared/pitch"
@@ -38,43 +38,61 @@ Game :: struct {
     content:            u64,
     loaded:             int,
     checkpoint_name:    string,
-    store:              db.Store,
-    hub:                p.Hub,
+    store:              provision_sqlite.Store,
+    hub:                provision.Hub,
     signal:             rgd.Rendezvous_Hub,
-    relay:              rel.Server,
-    checkpoints:        ck.Hub,
-    cave_backend:       db.Checkpoint_Backend(cave.World, cave.Control, cave.Action, cave.Event, cave.SEATS),
-    cave_owned_backend: db.Checkpoint_Backend(
+    relay:              relay.Server,
+    checkpoints:        checkpoint.Hub,
+    cave_backend:       provision_sqlite.Checkpoint_Backend(
+        cave.World,
+        cave.Control,
+        cave.Action,
+        cave.Event,
+        cave.SEATS,
+    ),
+    cave_owned_backend: provision_sqlite.Checkpoint_Backend(
         cave_owned.World,
         cave_owned.Control,
         cave_owned.Action,
         cave_owned.Event,
         cave_owned.SEATS,
     ),
-    duel_backend:       db.Checkpoint_Backend(duel.World, duel.Control, duel.Action, duel.Event, duel.SEATS),
-    slopball3d_backend: db.Checkpoint_Backend(
+    duel_backend:       provision_sqlite.Checkpoint_Backend(
+        duel.World,
+        duel.Control,
+        duel.Action,
+        duel.Event,
+        duel.SEATS,
+    ),
+    slopball3d_backend: provision_sqlite.Checkpoint_Backend(
         slopball3d.World,
         slopball3d.Control,
         slopball3d.Action,
         slopball3d.Event,
         slopball3d.SEATS,
     ),
-    slopball_backend:   db.Checkpoint_Backend(
+    slopball_backend:   provision_sqlite.Checkpoint_Backend(
         slopball.World,
         slopball.Control,
         slopball.Action,
         slopball.Event,
         slopball.SEATS,
     ),
-    claimball_backend:  db.Checkpoint_Backend(
+    claimball_backend:  provision_sqlite.Checkpoint_Backend(
         claimball.World,
         claimball.Control,
         claimball.Action,
         claimball.Event,
         claimball.SEATS,
     ),
-    pitch_backend:      db.Checkpoint_Backend(pitch.World, pitch.Control, pitch.Action, pitch.Event, pitch.SEATS),
-    scrapyard_backend:  db.Checkpoint_Backend(
+    pitch_backend:      provision_sqlite.Checkpoint_Backend(
+        pitch.World,
+        pitch.Control,
+        pitch.Action,
+        pitch.Event,
+        pitch.SEATS,
+    ),
+    scrapyard_backend:  provision_sqlite.Checkpoint_Backend(
         scrapyard.World,
         scrapyard.Control,
         scrapyard.Action,
@@ -92,7 +110,7 @@ ReplayRoomService :: struct {
     reclaim_idle_ms: u64,
     games:           [dynamic]^Game,
     socket:          transportgd.Websocket,
-    wire:            tr.Transport,
+    wire:            transport.Transport,
     tls:             gd.Tls_Options,
 }
 
@@ -260,7 +278,11 @@ replay_room_service_ready :: proc(self: ^ReplayRoomService) {
         append(&self.games, game)
     }
 
-    if port < 1 || port > 65535 || rooms < 1 || rooms > p.MAX_ROOMS || (mode != "cooperative" && mode != "dedicated") {
+    if port < 1 ||
+       port > 65535 ||
+       rooms < 1 ||
+       rooms > provision.MAX_ROOMS ||
+       (mode != "cooperative" && mode != "dedicated") {
         fail(self, "invalid content/port/capacity/mode")
         return
     }
@@ -315,9 +337,9 @@ replay_room_service_ready :: proc(self: ^ReplayRoomService) {
             return
         }
 
-        existing: [p.MAX_ROOMS]p.Bundle
+        existing: [provision.MAX_ROOMS]provision.Bundle
         defer crypto.zero_explicit(&existing, size_of(existing))
-        count, err := db.load_all(&game.store, game.content, existing[:int(rooms)])
+        count, err := provision_sqlite.load_all(&game.store, game.content, existing[:int(rooms)])
 
         if err != .None {
             fail(self, "room inventory invalid or exceeds capacity")
@@ -325,26 +347,26 @@ replay_room_service_ready :: proc(self: ^ReplayRoomService) {
         }
 
         game.loaded = count
-        cfg := p.HUB_CONFIG
+        cfg := provision.HUB_CONFIG
         cfg.content, cfg.rooms = game.content, int(rooms)
 
         if mode == "dedicated" {
             cfg.policy.mode = .Dedicated
         }
 
-        reclaim: p.Reclaim
+        reclaim: provision.Reclaim
 
         if self.reclaim_idle_ms != 0 {
             reclaim = reclaim_room
         }
 
-        if p.hub_open(
+        if provision.hub_open(
                &game.hub,
                cfg,
                existing[:count],
-               db.commit,
+               provision_sqlite.commit,
                &game.store,
-               auth.native_clock(),
+               authority.native_clock(),
                self.wire,
                creation_guard = room_creation_guard,
                reclaim = reclaim,
@@ -409,7 +431,7 @@ replay_room_service_ready :: proc(self: ^ReplayRoomService) {
 // service refuses to start rather than silently replace it.
 open_store :: proc(self: ^ReplayRoomService, game: ^Game, database: string) -> bool {
     if !self.routed {
-        if db.open(&game.store, database, gd.env_int("REPLAY_ROOM_CREATE_DB", 0) == 1) != .None {
+        if provision_sqlite.open(&game.store, database, gd.env_int("REPLAY_ROOM_CREATE_DB", 0) == 1) != .None {
             fail(self, "private database could not be opened")
             return false
         }
@@ -439,7 +461,7 @@ open_store :: proc(self: ^ReplayRoomService, game: ^Game, database: string) -> b
         return false
     }
 
-    if db.open(&game.store, path, create) != .None {
+    if provision_sqlite.open(&game.store, path, create) != .None {
         fail(self, "private database could not be opened")
         return false
     }
@@ -486,12 +508,12 @@ open_relays :: proc(self: ^ReplayRoomService) -> bool {
 
     urls := strings.split(turn_urls, ",", context.temp_allocator)
 
-    if len(urls) < 1 || len(urls) > rel.MAX_URLS {
+    if len(urls) < 1 || len(urls) > relay.MAX_URLS {
         fail(self, "TURN URL count invalid")
         return false
     }
 
-    config := rel.Config {
+    config := relay.Config {
         secret     = strings.trim_space(string(bytes)),
         ttl        = u32(ttl),
         relay_only = gd.env_int("REPLAY_ROOM_TURN_RELAY_ONLY", 0) == 1,
@@ -499,7 +521,7 @@ open_relays :: proc(self: ^ReplayRoomService) -> bool {
 
     for text, i in urls {
         valid: bool
-        config.urls[i], valid = rel.url(strings.trim_space(text))
+        config.urls[i], valid = relay.url(strings.trim_space(text))
 
         if !valid {
             fail(self, "TURN URL invalid")
@@ -510,7 +532,7 @@ open_relays :: proc(self: ^ReplayRoomService) -> bool {
     for game in self.games {
         config.content = game.content
 
-        if !rel.server_open(&game.relay, config, rel.hub_authorize, &game.hub, {read = relay_clock}, self.wire) {
+        if !relay.server_open(&game.relay, config, relay.hub_authorize, &game.hub, {read = relay_clock}, self.wire) {
             fail(self, "TURN provider startup failed")
             return false
         }
@@ -524,13 +546,13 @@ replay_room_service_process :: proc(self: ^ReplayRoomService, dt: f64) {
         return
     }
 
-    tr.poll(&self.wire)
+    transport.poll(&self.wire)
 
     for game in self.games {
         rgd.rendezvous_hub_pump(&game.signal)
     }
 
-    buffer: [tr.MAX_PACKET_BYTES]u8
+    buffer: [transport.MAX_PACKET_BYTES]u8
 
     for _ in 0 ..< 32 {
         message := transportgd.websocket_receive(&self.socket, buffer[:])
@@ -574,15 +596,15 @@ replay_room_service_process :: proc(self: ^ReplayRoomService, dt: f64) {
             continue
         }
 
-        if !ck.hub_receive(&game.checkpoints, message.from, bytes) &&
-           !rel.server_receive(&game.relay, message.from, bytes) &&
-           !p.hub_receive(&game.hub, message.from, bytes) {
-            p.hub_control_receive(&game.hub, message.from, bytes)
+        if !checkpoint.hub_receive(&game.checkpoints, message.from, bytes) &&
+           !relay.server_receive(&game.relay, message.from, bytes) &&
+           !provision.hub_receive(&game.hub, message.from, bytes) {
+            provision.hub_control_receive(&game.hub, message.from, bytes)
         }
     }
 
     for game in self.games {
-        if game.checkpoints.ready && ck.hub_update(&game.checkpoints) != .None {
+        if game.checkpoints.ready && checkpoint.hub_update(&game.checkpoints) != .None {
             fail(self, "checkpoint room inventory changed or storage fenced")
             return
         }
@@ -590,7 +612,7 @@ replay_room_service_process :: proc(self: ^ReplayRoomService, dt: f64) {
 }
 
 // The slug a peer connected on: the last segment of its requested path.
-peer_slug :: proc(self: ^ReplayRoomService, peer: tr.Peer_Id, dst: []u8) -> string {
+peer_slug :: proc(self: ^ReplayRoomService, peer: transport.Peer_Id, dst: []u8) -> string {
     path, ok := transportgd.websocket_requested_path(&self.socket, peer, dst)
 
     if !ok {
@@ -610,7 +632,7 @@ reachable :: proc(self: ^ReplayRoomService, game: ^Game, slug: string) -> bool {
     return !self.routed || game.slug == slug
 }
 
-packet_game :: proc(self: ^ReplayRoomService, peer: tr.Peer_Id, bytes: []u8) -> ^Game {
+packet_game :: proc(self: ^ReplayRoomService, peer: transport.Peer_Id, bytes: []u8) -> ^Game {
     content, ok := envelope_content(bytes)
 
     if !ok {
@@ -629,7 +651,7 @@ packet_game :: proc(self: ^ReplayRoomService, peer: tr.Peer_Id, bytes: []u8) -> 
     return nil
 }
 
-signaling_game :: proc(self: ^ReplayRoomService, peer: tr.Peer_Id, bytes: []u8) -> ^Game {
+signaling_game :: proc(self: ^ReplayRoomService, peer: transport.Peer_Id, bytes: []u8) -> ^Game {
     scratch: [256]u8
     slug := peer_slug(self, peer, scratch[:])
 
@@ -645,10 +667,10 @@ signaling_game :: proc(self: ^ReplayRoomService, peer: tr.Peer_Id, bytes: []u8) 
 // The content ID in a schema envelope's header. Signed packets carry a 32-byte
 // MAC after the envelope, so try the whole packet, then without the MAC.
 envelope_content :: proc(bytes: []u8) -> (u64, bool) {
-    meta, _, report := sc.inspect(bytes)
+    meta, _, report := schema.inspect(bytes)
 
-    if report.error != .None && len(bytes) >= sc.HEADER_BYTES + 32 {
-        meta, _, report = sc.inspect(bytes[:len(bytes) - 32])
+    if report.error != .None && len(bytes) >= schema.HEADER_BYTES + 32 {
+        meta, _, report = schema.inspect(bytes[:len(bytes) - 32])
     }
 
     return meta.content, report.error == .None && meta.content != 0
@@ -661,16 +683,16 @@ fail :: proc(self: ^ReplayRoomService, reason: string) {
 
 replay_room_service_exit_tree :: proc(self: ^ReplayRoomService) {
     for game in self.games {
-        ck.hub_close(&game.checkpoints)
+        checkpoint.hub_close(&game.checkpoints)
         rgd.rendezvous_hub_destroy(&game.signal)
-        p.hub_close(&game.hub)
+        provision.hub_close(&game.hub)
     }
 
     transportgd.websocket_close(&self.socket)
 
     for game in self.games {
-        rel.server_close(&game.relay)
-        db.close(&game.store)
+        relay.server_close(&game.relay)
+        provision_sqlite.close(&game.store)
         delete(game.slug)
         free(game)
     }
@@ -681,7 +703,7 @@ replay_room_service_exit_tree :: proc(self: ^ReplayRoomService) {
 
 relay_clock :: proc(user: rawptr) -> (u64, u64, bool) {
     wall := gd.time_get_unix_time_from_system(gd.singleton_time())
-    clock := auth.native_clock()
+    clock := authority.native_clock()
     mono, valid := clock.read(clock.user)
 
     if !valid || !(wall >= 1 && wall < 9007199254740991) {

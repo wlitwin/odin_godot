@@ -3,7 +3,7 @@ package replay_net_test
 import "core:testing"
 import r "godot:replay"
 import net "godot:replay/net"
-import tr "godot:replay/transport"
+import transport "godot:replay/transport"
 
 fresh_player :: proc(w: ^World, seat: r.Seat, ctx: ^r.Step(Event)) {
     w.chest += w.players[seat].bag
@@ -34,7 +34,7 @@ locked_rooms_reject_unknown_tokens_but_keep_reserved_reconnects :: proc(t: ^test
         net.client_init(
             &client,
             model(),
-            tr.memory_transport(&f.endpoints[i + 1]),
+            transport.memory_transport(&f.endpoints[i + 1]),
             token,
             spectator = i == 2,
             cfg = f.server.cfg,
@@ -53,14 +53,18 @@ locked_rooms_reject_unknown_tokens_but_keep_reserved_reconnects :: proc(t: ^test
 
     seat, generation := net.client_seat(&f.clients[0]), f.clients[0].generation
     net.server_set_locked(&f.server, true)
-    tr.close(&f.clients[0].wire)
+    transport.close(&f.clients[0].wire)
 
     for _ in 0 ..< 620 {
         fixture_step(&f)
     }
 
-    testing.expect(t, tr.memory_open(&f.network, &f.endpoints[1], 2))
-    testing.expect_value(t, net.client_reconnect(&f.clients[0], tr.memory_transport(&f.endpoints[1])), net.Error.None)
+    testing.expect(t, transport.memory_open(&f.network, &f.endpoints[1], 2))
+    testing.expect_value(
+        t,
+        net.client_reconnect(&f.clients[0], transport.memory_transport(&f.endpoints[1])),
+        net.Error.None,
+    )
 
     for _ in 0 ..< 60 {
         fixture_step(&f)
@@ -103,7 +107,7 @@ custom_admission_and_ban_unban_apply_to_actual_handshakes :: proc(t: ^testing.T)
         net.client_init(
             client,
             model(),
-            tr.memory_transport(&f.endpoints[i + 1]),
+            transport.memory_transport(&f.endpoints[i + 1]),
             token,
             spectator = i == 2,
             cfg = f.server.cfg,
@@ -129,7 +133,7 @@ custom_admission_and_ban_unban_apply_to_actual_handshakes :: proc(t: ^testing.T)
 
     testing.expect_value(t, f.clients[0].rejection, net.Reject.Banned)
     net.client_destroy(&f.clients[0])
-    net.client_init(&f.clients[0], model(), tr.memory_transport(&f.endpoints[1]), token, cfg = f.server.cfg)
+    net.client_init(&f.clients[0], model(), transport.memory_transport(&f.endpoints[1]), token, cfg = f.server.cfg)
 
     for _ in 0 ..< 20 {
         fixture_step(&f)
@@ -140,7 +144,7 @@ custom_admission_and_ban_unban_apply_to_actual_handshakes :: proc(t: ^testing.T)
     testing.expect(t, net.server_unban(&f.server, token))
     testing.expect(t, !net.server_unban(&f.server, token))
     net.client_destroy(&f.clients[0])
-    net.client_init(&f.clients[0], model(), tr.memory_transport(&f.endpoints[1]), token, cfg = f.server.cfg)
+    net.client_init(&f.clients[0], model(), transport.memory_transport(&f.endpoints[1]), token, cfg = f.server.cfg)
 
     for _ in 0 ..< 30 {
         fixture_step(&f)
@@ -190,7 +194,7 @@ released_reservation_resets_a_new_occupant_inside_the_joining_tick :: proc(t: ^t
     net.client_init(
         &f.clients[0],
         definition,
-        tr.memory_transport(&f.endpoints[1]),
+        transport.memory_transport(&f.endpoints[1]),
         net.Token{0 = 9},
         cfg = f.server.cfg,
     )

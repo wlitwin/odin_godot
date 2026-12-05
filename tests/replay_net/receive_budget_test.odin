@@ -4,8 +4,8 @@ import "core:testing"
 import "core:fmt"
 import r "godot:replay"
 import net "godot:replay/net"
-import tr "godot:replay/transport"
-import v "godot:replay/view"
+import transport "godot:replay/transport"
+import view "godot:replay/view"
 
 Budget_Event :: struct {
     tick:    u32,
@@ -18,14 +18,14 @@ Budget_Action :: struct {
 }
 
 Budget_Receiver :: struct {
-    base:         tr.Transport,
+    base:         transport.Transport,
     bytes, calls: int,
 }
 
-budget_receive :: proc(user: rawptr, dst: []u8) -> tr.Received {
+budget_receive :: proc(user: rawptr, dst: []u8) -> transport.Received {
     receiver := cast(^Budget_Receiver)user
     receiver.calls += 1
-    packet := tr.receive(&receiver.base, dst)
+    packet := transport.receive(&receiver.base, dst)
 
     if packet.state == .Received {
         receiver.bytes += packet.count
@@ -39,29 +39,34 @@ untrusted_senders_share_the_byte_budget_and_exact_exhaustion_stops_reading :: pr
     sizes := [2]int{40000, 65536}
 
     for size in sizes {
-        memory: tr.Memory
-        tr.memory_init(&memory, cfg = {3, 8, 65536, 65536})
-        defer tr.memory_destroy(&memory)
-        endpoints: [3]tr.Memory_Endpoint
+        memory: transport.Memory
+        transport.memory_init(&memory, cfg = {3, 8, 65536, 65536})
+        defer transport.memory_destroy(&memory)
+        endpoints: [3]transport.Memory_Endpoint
 
         for &endpoint, index in endpoints {
-            tr.memory_open(&memory, &endpoint, tr.Peer_Id(index + 1))
+            transport.memory_open(&memory, &endpoint, transport.Peer_Id(index + 1))
         }
 
         receiver := Budget_Receiver {
-            base = tr.memory_transport(&endpoints[1]),
+            base = transport.memory_transport(&endpoints[1]),
         }
         wire := receiver.base
         wire.user = &receiver
         wire.receive = budget_receive
-        wire.send = proc(user: rawptr, to: tr.Peer_Id, channel: tr.Channel, data: []u8) -> tr.Send_Result {
-            return tr.send(&(cast(^Budget_Receiver)user).base, to, channel, data)
+        wire.send = proc(
+            user: rawptr,
+            to: transport.Peer_Id,
+            channel: transport.Channel,
+            data: []u8,
+        ) -> transport.Send_Result {
+            return transport.send(&(cast(^Budget_Receiver)user).base, to, channel, data)
         }
-        wire.status = proc(user: rawptr) -> tr.Status {
-            return tr.status(&(cast(^Budget_Receiver)user).base)
+        wire.status = proc(user: rawptr) -> transport.Status {
+            return transport.status(&(cast(^Budget_Receiver)user).base)
         }
-        wire.connected = proc(user: rawptr, peer: tr.Peer_Id) -> bool {
-            return tr.peer_connected(&(cast(^Budget_Receiver)user).base, peer)
+        wire.connected = proc(user: rawptr, peer: transport.Peer_Id) -> bool {
+            return transport.peer_connected(&(cast(^Budget_Receiver)user).base, peer)
         }
         wire.close = nil
         client: Client
@@ -69,12 +74,12 @@ untrusted_senders_share_the_byte_budget_and_exact_exhaustion_stops_reading :: pr
         cfg.bytes_per_pump = 65536
         net.client_init(&client, model(), wire, net.Token{0 = 1}, true, cfg = cfg)
         defer net.client_destroy(&client)
-        sender := tr.memory_transport(&endpoints[2])
+        sender := transport.memory_transport(&endpoints[2])
         data := make([]u8, size)
         defer delete(data)
-        testing.expect_value(t, tr.send(&sender, 2, .Reliable, data), tr.Send_Result.Sent)
-        testing.expect_value(t, tr.send(&sender, 2, .Reliable, data), tr.Send_Result.Sent)
-        tr.memory_advance(&memory, 0)
+        testing.expect_value(t, transport.send(&sender, 2, .Reliable, data), transport.Send_Result.Sent)
+        testing.expect_value(t, transport.send(&sender, 2, .Reliable, data), transport.Send_Result.Sent)
+        transport.memory_advance(&memory, 0)
         testing.expect_value(t, net.client_pump(&client, 0), net.Error.None)
         testing.expect_value(t, receiver.bytes, size)
         testing.expect_value(t, client.stats.rejected_packets, u64(1))
@@ -92,12 +97,12 @@ untrusted_senders_share_the_byte_budget_and_exact_exhaustion_stops_reading :: pr
 
 @(test)
 byte_budget_defers_reliable_facts_without_losing_observer_effects :: proc(t: ^testing.T) {
-    memory: tr.Memory
-    testing.expect(t, tr.memory_init(&memory, cfg = {2, 128, 65536, 65536}))
-    defer tr.memory_destroy(&memory)
-    a, b: tr.Memory_Endpoint
-    tr.memory_open(&memory, &a, 1)
-    tr.memory_open(&memory, &b, 2)
+    memory: transport.Memory
+    testing.expect(t, transport.memory_init(&memory, cfg = {2, 128, 65536, 65536}))
+    defer transport.memory_destroy(&memory)
+    a, b: transport.Memory_Endpoint
+    transport.memory_open(&memory, &a, 1)
+    transport.memory_open(&memory, &b, 2)
     server := new(net.Server(u32, u8, u8, Budget_Event, 1))
     defer free(server)
     client := new(net.Client(u32, u8, u8, Budget_Event, 1))
@@ -121,7 +126,7 @@ byte_budget_defers_reliable_facts_without_losing_observer_effects :: proc(t: ^te
         hold = proc(c: u8) -> u8 {
             return c
         },
-        event_policy = proc(e: Budget_Event) -> v.Policy {
+        event_policy = proc(e: Budget_Event) -> view.Policy {
             return .Watched
         },
     }
@@ -134,13 +139,13 @@ byte_budget_defers_reliable_facts_without_losing_observer_effects :: proc(t: ^te
     cfg.egress_bytes_per_pump = 1024 * 1024
     testing.expect_value(
         t,
-        net.server_init(server, r.Frame(u32){}, model, tr.memory_transport(&a), cfg),
+        net.server_init(server, r.Frame(u32){}, model, transport.memory_transport(&a), cfg),
         net.Error.None,
     )
     defer net.server_destroy(server)
     testing.expect_value(
         t,
-        net.client_init(client, model, tr.memory_transport(&b), net.Token{0 = 1}, true, cfg = cfg),
+        net.client_init(client, model, transport.memory_transport(&b), net.Token{0 = 1}, true, cfg = cfg),
         net.Error.None,
     )
     defer net.client_destroy(client)
@@ -149,7 +154,7 @@ byte_budget_defers_reliable_facts_without_losing_observer_effects :: proc(t: ^te
     clock := u64(0)
 
     for clock < 18 {
-        tr.memory_advance(&memory, clock)
+        transport.memory_advance(&memory, clock)
         now := clock * 1000 / 60
         net.server_pump(server, now)
         net.client_pump(client, now)
@@ -161,17 +166,17 @@ byte_budget_defers_reliable_facts_without_losing_observer_effects :: proc(t: ^te
 
     // Three authentic >32 KiB fact packets queue while the observer is stalled.
     for clock < 22 {
-        tr.memory_advance(&memory, clock)
+        transport.memory_advance(&memory, clock)
         net.server_pump(server, clock * 1000 / 60)
         net.server_step(server)
         clock += 1
     }
 
-    tr.memory_advance(&memory, clock)
+    transport.memory_advance(&memory, clock)
     before_rejected := client.stats.rejected_packets
     seen: [3][32]bool
     total := 0
-    changes := make([]v.Change(net.Net_Event(Budget_Event)), 256)
+    changes := make([]view.Change(net.Net_Event(Budget_Event)), 256)
     defer delete(changes)
 
     for attempt in 0 ..< 5 {
@@ -180,7 +185,7 @@ byte_budget_defers_reliable_facts_without_losing_observer_effects :: proc(t: ^te
         testing.expect(t, client.stats.rx_bytes - before <= u64(cfg.bytes_per_pump))
 
         for {
-            count := v.drain(&client.journal, changes)
+            count := view.drain(&client.journal, changes)
 
             if count == 0 {
                 break
@@ -217,12 +222,12 @@ byte_budget_defers_reliable_facts_without_losing_observer_effects :: proc(t: ^te
 
 @(test)
 byte_budget_defers_large_actions_without_waiting_for_retry :: proc(t: ^testing.T) {
-    memory: tr.Memory
-    tr.memory_init(&memory, cfg = {2, 128, 65536, 65536})
-    defer tr.memory_destroy(&memory)
-    a, b: tr.Memory_Endpoint
-    tr.memory_open(&memory, &a, 1)
-    tr.memory_open(&memory, &b, 2)
+    memory: transport.Memory
+    transport.memory_init(&memory, cfg = {2, 128, 65536, 65536})
+    defer transport.memory_destroy(&memory)
+    a, b: transport.Memory_Endpoint
+    transport.memory_open(&memory, &a, 1)
+    transport.memory_open(&memory, &b, 2)
     server := new(net.Server(u32, u8, Budget_Action, u32, 1))
     defer free(server)
     client := new(net.Client(u32, u8, Budget_Action, u32, 1))
@@ -252,20 +257,20 @@ byte_budget_defers_large_actions_without_waiting_for_retry :: proc(t: ^testing.T
     cfg.egress_bytes_per_pump = 1024 * 1024
     testing.expect_value(
         t,
-        net.server_init(server, r.Frame(u32){}, model, tr.memory_transport(&a), cfg),
+        net.server_init(server, r.Frame(u32){}, model, transport.memory_transport(&a), cfg),
         net.Error.None,
     )
     defer net.server_destroy(server)
     testing.expect_value(
         t,
-        net.client_init(client, model, tr.memory_transport(&b), net.Token{0 = 1}, cfg = cfg),
+        net.client_init(client, model, transport.memory_transport(&b), net.Token{0 = 1}, cfg = cfg),
         net.Error.None,
     )
     defer net.client_destroy(client)
     client.action_copies_enabled = false
 
     for clock in 0 ..< 20 {
-        tr.memory_advance(&memory, u64(clock))
+        transport.memory_advance(&memory, u64(clock))
         now := u64(clock) * 1000 / 60
         net.server_pump(server, now)
         net.client_pump(client, now)
@@ -282,7 +287,7 @@ byte_budget_defers_large_actions_without_waiting_for_retry :: proc(t: ^testing.T
     testing.expect_value(t, one, net.Error.None)
     testing.expect_value(t, two, net.Error.None)
     before_rejected := server.stats.rejected_packets
-    tr.memory_advance(&memory, 20)
+    transport.memory_advance(&memory, 20)
 
     // No further client pump or send: recovery must not depend on 500 ms retries.
     for i in 0 ..< 3 {

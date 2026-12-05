@@ -24,16 +24,16 @@ for name in ['telegraph_start','telegraph_tick','telegraph_cancel','telegraph_fr
  original += '\n'+procedure(telegraph,name)
 new='''package main
 import "core:fmt"
-import p "godot:replay/play"
-Effect :: p.Effect
-Telegraph :: p.Telegraph
+import play "godot:replay/play"
+Effect :: play.Effect
+Telegraph :: play.Telegraph
 Status_Row :: struct {max_stacks:u8}
-status_stack :: proc(fx:[]Effect,kind:u8,st:Status_Row,duration:u16)->bool {_,ok:=p.effect_stack(fx,kind,st.max_stacks,duration);return ok}
-effects_tick :: p.effects_tick
-telegraph_start :: p.telegraph_start
-telegraph_tick :: p.telegraph_tick
-telegraph_cancel :: p.telegraph_cancel
-telegraph_frac :: proc(t:^Telegraph)->f32 {return p.telegraph_fraction(t^)}
+status_stack :: proc(fx:[]Effect,kind:u8,st:Status_Row,duration:u16)->bool {_,ok:=play.effect_stack(fx,kind,st.max_stacks,duration);return ok}
+effects_tick :: play.effects_tick
+telegraph_start :: play.telegraph_start
+telegraph_tick :: play.telegraph_tick
+telegraph_cancel :: play.telegraph_cancel
+telegraph_frac :: proc(t:^Telegraph)->f32 {return play.telegraph_fraction(t^)}
 '''
 driver='''
 main :: proc() {

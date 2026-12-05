@@ -5,7 +5,7 @@ package box3d_module_producer
 import b "godot:box3d"
 import gd "godot:godot"
 import bg "godot:box3d/godot"
-import ph "godot:replay/physics"
+import physics "godot:replay/physics"
 import r "godot:replay"
 import meter "godot:box3d/godot/meter"
 import kf "godot:tests/box3d_modules/kit/fixture"
@@ -144,7 +144,7 @@ producer_capture :: proc(self: ^Producer) -> gd.Int {
 
     defer meter.destroy(&allocation_context)
     allocator := meter.allocator(allocation_context)
-    owned, error := ph.owner_context_create(
+    owned, error := physics.owner_context_create(
         meter.data_lease(allocation_context),
         allocator_data = allocator.data,
         require_live_instance = false,
@@ -154,16 +154,16 @@ producer_capture :: proc(self: ^Producer) -> gd.Int {
         return 10 + gd.Int(error)
     }
 
-    defer ph.owner_context_destroy(&owned)
+    defer physics.owner_context_destroy(&owned)
     key, ks := b.body_key(self.body)
 
     if ks != .Ok {
         return gd.Int(ks)
     }
 
-    cfg := ph.config_default(0x4d4f44554c455331, 1)
+    cfg := physics.config_default(0x4d4f44554c455331, 1)
     cfg.initial_dynamic_bodies = 1
-    cp, ce := ph.checkpoint_make(
+    cp, ce := physics.checkpoint_make(
         r.Frame(Checkpoint_State){state = {body = key}},
         Checkpoint_Event,
         self.world,
@@ -177,7 +177,7 @@ producer_capture :: proc(self: ^Producer) -> gd.Int {
     }
 
     defer r.complete_checkpoint_destroy(&cp)
-    self.capsule, ce = ph.checkpoint_capsule_create(&cp, service, allocator)
+    self.capsule, ce = physics.checkpoint_capsule_create(&cp, service, allocator)
     return ce == .None ? 0 : 200 + gd.Int(ce)
 }
 

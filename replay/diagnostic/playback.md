@@ -6,14 +6,14 @@ do not execute the simulation or deliver old events. The original game stays
 independent until its owner explicitly accepts a selected frame as a new branch.
 
 ```odin
-player: d.Playback(World, Input, Event)
-defer d.playback_destroy(&player)
-loaded := d.playback_load(&player, bytes, identity, model)
+player: diagnostic.Playback(World, Input, Event)
+defer diagnostic.playback_destroy(&player)
+loaded := diagnostic.playback_load(&player, bytes, identity, model)
 if loaded.accepted {
-    frame, ok := d.playback_read(&player)
-    d.playback_seek(&player, player.recording.base.tick)
-    d.playback_play(&player, true)
-    d.playback_advance(&player, render_dt)
+    frame, ok := diagnostic.playback_read(&player)
+    diagnostic.playback_seek(&player, player.recording.base.tick)
+    diagnostic.playback_play(&player, true)
+    diagnostic.playback_advance(&player, render_dt)
     // Paint copied frames. Do not send the recording's old events to effects.
 }
 ```

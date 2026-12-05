@@ -10,8 +10,8 @@ import pf "godot:tests/replay_physics_net/fixture"
 import kf "godot:tests/kit_box3d_net"
 import k "godot:kit/sim"
 import r "godot:replay"
-import rn "godot:replay/net"
-import ph "godot:replay/physics"
+import net "godot:replay/net"
+import physics "godot:replay/physics"
 import ar "godot:tests/box3d_soak/replay/action_retire"
 
 Pressure :: struct {
@@ -142,33 +142,37 @@ kit_same :: proc(t: ^testing.T, left, right: ^k.World_Checkpoint) {
     testing.expect(t, error == .Ok && same, "complete Native/Side/fields/effects preserved")
 }
 
-replay_same :: proc(t: ^testing.T, p: ^ar.Pair, left, right: ^r.Complete_Checkpoint(pf.Game, rn.Net_Event(pf.Event))) {
-    a, ae := rn.complete_view(
+replay_same :: proc(
+    t: ^testing.T,
+    p: ^ar.Pair,
+    left, right: ^r.Complete_Checkpoint(pf.Game, net.Net_Event(pf.Event)),
+) {
+    a, ae := net.complete_view(
         p.codec.value,
         left,
         &p.server.physics.schemas.state,
         &p.server.physics.schemas.occurrence,
     )
-    testing.expect_value(t, ae, rn.Error.None)
+    testing.expect_value(t, ae, net.Error.None)
 
     if ae != .None {
         return
     }
 
-    defer rn.complete_view_destroy(&a)
-    z, ze := rn.complete_view(
+    defer net.complete_view_destroy(&a)
+    z, ze := net.complete_view(
         p.codec.value,
         right,
         &p.server.physics.schemas.state,
         &p.server.physics.schemas.occurrence,
     )
-    testing.expect_value(t, ze, rn.Error.None)
+    testing.expect_value(t, ze, net.Error.None)
 
     if ze != .None {
         return
     }
 
-    defer rn.complete_view_destroy(&z)
+    defer net.complete_view_destroy(&z)
 
     for part in bd.Part {
         testing.expect(
@@ -194,6 +198,6 @@ cleanup :: proc(t: ^testing.T) {
         wrapper.live_bytes == 0 &&
         ledger.admitted_bytes == 0 &&
         ledger.owner_count == 0 &&
-        ph.allocation_stats().live_bytes == 0,
+        physics.allocation_stats().live_bytes == 0,
     )
 }

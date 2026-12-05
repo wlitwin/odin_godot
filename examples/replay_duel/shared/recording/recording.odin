@@ -1,23 +1,23 @@
 package duel_recording
 
 import r "godot:replay"
-import rb "godot:replay/p2p"
+import p2p "godot:replay/p2p"
 import game "../duel"
 
 Report :: struct {
-    error:                        rb.Error,
-    phase:                        rb.Phase,
+    error:                        p2p.Error,
+    phase:                        p2p.Phase,
     base, head, confirmed, chain: u64,
-    disagreement:                 rb.Mismatch,
-    replay:                       rb.Replay_Report,
+    disagreement:                 p2p.Mismatch,
+    replay:                       p2p.Replay_Report,
 }
 
 // Pure archive inspection/replay; no transport, filesystem, or Godot calls.
 verify :: proc(bytes: []u8) -> Report {
     a: game.Archive
-    defer rb.archive_destroy(&a)
+    defer p2p.archive_destroy(&a)
 
-    if err := rb.archive_decode(&a, bytes, game.model(), game.CONTENT); err != .None {
+    if err := p2p.archive_decode(&a, bytes, game.model(), game.CONTENT); err != .None {
         return {error = err}
     }
 
@@ -30,8 +30,8 @@ verify :: proc(bytes: []u8) -> Report {
         disagreement = a.header.mismatch,
     }
     p: game.Runner
-    defer rb.destroy(&p)
-    result.error = rb.restore(
+    defer p2p.destroy(&p)
+    result.error = p2p.restore(
         &p,
         &a,
         game.model(),

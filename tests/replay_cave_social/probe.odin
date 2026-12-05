@@ -2,7 +2,7 @@ package replay_cavecrawl
 
 import gd "godot:godot"
 import r "godot:replay"
-import dg "godot:replay/telemetry"
+import telemetry "godot:replay/telemetry"
 
 // Test-only observability. This file is copied into the isolated project.
 // `player` counts players from 1.
@@ -45,7 +45,7 @@ replay_cave_social_metrics :: proc(self: ^ReplayCave, key: string, player: gd.In
         return -1
     }
 
-    row := dg.read(&self.diagnostics, r.Seat(player - 1))
+    row := telemetry.read(&self.diagnostics, r.Seat(player - 1))
 
     switch key {
     case "known":

@@ -10,8 +10,8 @@ interface used by ENet, server/client sessions and the P2P runner.
 rtc: transportgd.Rtc
 assert(transportgd.rtc_open(&rtc, {url = "wss://your-relay/rtc", host = true}))
 wire := transportgd.rtc_transport(&rtc)
-defer tr.close(&wire)
-// Each frame: tr.poll(&wire), then drain tr.receive. rtc.room becomes available
+defer transport.close(&wire)
+// Each frame: transport.poll(&wire), then drain transport.receive. rtc.room becomes available
 // after registration. Join with {url = ..., room = shared_code}.
 ```
 

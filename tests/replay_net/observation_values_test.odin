@@ -3,22 +3,22 @@ import "core:testing"
 import "core:reflect"
 import r "godot:replay"
 import net "godot:replay/net"
-import tr "godot:replay/transport"
-import sc "godot:replay/schema"
+import transport "godot:replay/transport"
+import schema "godot:replay/schema"
 
 Value_Fixture :: struct($C: typeid) {
-    memory:    tr.Memory,
-    endpoints: [2]tr.Memory_Endpoint,
+    memory:    transport.Memory,
+    endpoints: [2]transport.Memory_Endpoint,
     server:    net.Server(C, C, u8, u8, 2),
     client:    net.Client(C, C, u8, u8, 2),
     clock:     u64,
 }
 
 value_fixture_init :: proc(f: ^Value_Fixture($C)) {
-    assert(tr.memory_init(&f.memory, cfg = {2, 128, 8192, 16384}))
+    assert(transport.memory_init(&f.memory, cfg = {2, 128, 8192, 16384}))
 
     for &endpoint, i in f.endpoints {
-        assert(tr.memory_open(&f.memory, &endpoint, tr.Peer_Id(i + 1)))
+        assert(transport.memory_open(&f.memory, &endpoint, transport.Peer_Id(i + 1)))
     }
 
     m := net.Model(C, C, u8, u8, 2) {
@@ -36,11 +36,14 @@ value_fixture_init :: proc(f: ^Value_Fixture($C)) {
             return c
         },
     }
-    assert(net.server_init(&f.server, r.Frame(C){}, m, tr.memory_transport(&f.endpoints[0]), host_seat = 0) == .None)
-    assert(net.client_init(&f.client, m, tr.memory_transport(&f.endpoints[1]), net.Token{0 = 2}) == .None)
+    assert(
+        net.server_init(&f.server, r.Frame(C){}, m, transport.memory_transport(&f.endpoints[0]), host_seat = 0) ==
+        .None,
+    )
+    assert(net.client_init(&f.client, m, transport.memory_transport(&f.endpoints[1]), net.Token{0 = 2}) == .None)
 
     for _ in 0 ..< 16 {
-        assert(tr.memory_advance(&f.memory, f.clock))
+        assert(transport.memory_advance(&f.memory, f.clock))
         now := f.clock * 16
         f.clock += 1
         assert(net.server_pump(&f.server, now) == .None)
@@ -56,29 +59,29 @@ value_fixture_destroy :: proc(f: ^Value_Fixture($C)) {
     net.server_destroy(&f.server)
 
     for &endpoint in f.endpoints {
-        wire := tr.memory_transport(&endpoint)
-        tr.close(&wire)
+        wire := transport.memory_transport(&endpoint)
+        transport.close(&wire)
     }
 
-    tr.memory_destroy(&f.memory)
+    transport.memory_destroy(&f.memory)
 }
 
 value_packet :: proc(f: ^Value_Fixture($C), value: C) -> []u8 {
     assert(net.client_step(&f.client, value) == .None)
-    tr.memory_advance(&f.memory, f.clock)
+    transport.memory_advance(&f.memory, f.clock)
     f.clock += 1
     buffer: [8192]u8
     result: []u8
 
     for {
-        packet := tr.receive(&f.server.wire, buffer[:])
+        packet := transport.receive(&f.server.wire, buffer[:])
 
         if packet.state == .Empty {
             break
         }
 
         assert(packet.state == .Received)
-        meta, _, report := sc.inspect(buffer[:packet.count])
+        meta, _, report := schema.inspect(buffer[:packet.count])
 
         if report.error != .None || meta.kind != 14 && meta.kind != 26 {
             continue
@@ -106,12 +109,12 @@ dense_observations_use_the_full_format_without_inflation :: proc(t: ^testing.T) 
 
     bytes := value_packet(&f, value)
     defer delete(bytes)
-    meta, _, _ := sc.inspect(bytes)
+    meta, _, _ := schema.inspect(bytes)
     testing.expect_value(t, meta.kind, u16(14))
-    testing.expect_value(t, len(bytes), sc.HEADER_BYTES + f.client.codecs.observation.wire_size)
+    testing.expect_value(t, len(bytes), schema.HEADER_BYTES + f.client.codecs.observation.wire_size)
     testing.expect_value(t, f.client.stats.compact_observations, u64(0))
-    assert(tr.send(&f.client.wire, 1, .Unreliable, bytes) == .Sent)
-    tr.memory_advance(&f.memory, f.clock)
+    assert(transport.send(&f.client.wire, 1, .Unreliable, bytes) == .Sent)
+    transport.memory_advance(&f.memory, f.clock)
     net.server_pump(&f.server, f.clock * 16)
     net.server_step(&f.server)
     frame, _ := r.current(&f.server.timeline)
@@ -135,10 +138,10 @@ compact_observations_preserve_signed_zero_and_reject_bad_canonical_values :: pro
     }
     bytes := value_packet(&f, value)
     defer delete(bytes)
-    meta, fingerprint, _ := sc.inspect(bytes)
+    meta, fingerprint, _ := schema.inspect(bytes)
     testing.expect_value(t, meta.kind, u16(26))
-    assert(tr.send(&f.client.wire, 1, .Unreliable, bytes) == .Sent)
-    tr.memory_advance(&f.memory, f.clock)
+    assert(transport.send(&f.client.wire, 1, .Unreliable, bytes) == .Sent)
+    transport.memory_advance(&f.memory, f.clock)
     f.clock += 1
     net.server_pump(&f.server, f.clock * 16)
     net.server_step(&f.server)
@@ -147,9 +150,9 @@ compact_observations_preserve_signed_zero_and_reject_bad_canonical_values :: pro
     testing.expect(t, frame.state.active)
     // The canonical Boolean is at offset 16+8+4. Set its encoded nonzero value
     // to 2 and reseal the envelope, so rejection must come from canonical decode.
-    payload := make([]u8, len(bytes) - sc.HEADER_BYTES)
+    payload := make([]u8, len(bytes) - schema.HEADER_BYTES)
     defer delete(payload)
-    copy(payload, bytes[sc.HEADER_BYTES:])
+    copy(payload, bytes[schema.HEADER_BYTES:])
     bitmap := (f.client.codecs.observation.wire_size + 7) / 8
     cursor := bitmap
 
@@ -163,11 +166,11 @@ compact_observations_preserve_signed_zero_and_reject_bad_canonical_values :: pro
     payload[cursor] = 2
     bad := make([]u8, len(bytes))
     defer delete(bad)
-    assert(sc.pack_bytes(fingerprint, meta, payload, bad).error == .None)
+    assert(schema.pack_bytes(fingerprint, meta, payload, bad).error == .None)
     before := f.server.held
     rejected := f.server.stats.rejected_inputs
-    assert(tr.send(&f.client.wire, 1, .Unreliable, bad) == .Sent)
-    tr.memory_advance(&f.memory, f.clock)
+    assert(transport.send(&f.client.wire, 1, .Unreliable, bad) == .Sent)
+    transport.memory_advance(&f.memory, f.clock)
     f.clock += 1
     net.server_pump(&f.server, f.clock * 16)
     testing.expect_value(t, f.server.stats.rejected_inputs, rejected + 1)

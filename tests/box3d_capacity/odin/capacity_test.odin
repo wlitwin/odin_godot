@@ -10,7 +10,7 @@ import p "godot:box3d/presentation"
 import k "godot:kit/sim"
 import ks "godot:kit/session"
 import r "godot:replay"
-import rp "godot:replay/physics"
+import physics "godot:replay/physics"
 import bcap "godot:box3d/limits"
 import f "godot:tests/box3d_authoring/frameworks"
 
@@ -143,13 +143,13 @@ replay_step :: proc(state: ^State, input: u8, ctx: ^r.Step(u8)) {
     if input != 0 {
         state.changed += 1
 
-        if error := rp.gravity(ctx.execution, {0, -.01, 0}); error != .None {
+        if error := physics.gravity(ctx.execution, {0, -.01, 0}); error != .None {
             ctx.error = error
             return
         }
     }
 
-    if error := rp.step(ctx.execution); error != .None {
+    if error := physics.step(ctx.execution); error != .None {
         ctx.error = error
         return
     }
@@ -173,9 +173,9 @@ replay_large_world_corrects_input_and_retains_a_full_history :: proc(t: ^testing
     }
 
     defer ar.built_destroy(&built)
-    config, config_error := rp.authoring_config(&scene)
+    config, config_error := physics.authoring_config(&scene)
     testing.expect_value(t, config_error, r.Error.None)
-    initial, initial_error := rp.authoring_checkpoint(&built, config, r.Frame(State){}, u8)
+    initial, initial_error := physics.authoring_checkpoint(&built, config, r.Frame(State){}, u8)
     testing.expect_value(t, initial_error, r.Error.None)
 
     if initial_error != .None {
@@ -183,10 +183,10 @@ replay_large_world_corrects_input_and_retains_a_full_history :: proc(t: ^testing
     }
 
     defer r.complete_checkpoint_destroy(&initial)
-    pointer, image_error := r.complete_checkpoint_image(&initial, rp.IDENTITY)
+    pointer, image_error := r.complete_checkpoint_image(&initial, physics.IDENTITY)
     testing.expect(t, image_error == .None && pointer != nil)
 
-    for incompatible in ([?]u64{0x5245504c42334431, 0x5245504c42334432, rp.IDENTITY ~ 2}) {
+    for incompatible in ([?]u64{0x5245504c42334431, 0x5245504c42334432, physics.IDENTITY ~ 2}) {
         pointer, image_error = r.complete_checkpoint_image(&initial, incompatible)
         testing.expect(t, image_error != .None && pointer == nil)
     }
@@ -194,7 +194,7 @@ replay_large_world_corrects_input_and_retains_a_full_history :: proc(t: ^testing
     timeline: r.Timeline(State, u8, u8)
     testing.expect_value(
         t,
-        r.init_complete(&timeline, &initial, replay_step, rp.timeline_config_default()),
+        r.init_complete(&timeline, &initial, replay_step, physics.timeline_config_default()),
         r.Error.None,
     )
     defer r.destroy(&timeline)
@@ -226,7 +226,7 @@ replay_large_world_corrects_input_and_retains_a_full_history :: proc(t: ^testing
     defer r.complete_checkpoint_destroy(&checkpoint)
     states := make([]b.Body_State, BODIES)
     defer delete(states)
-    count, count_error := rp.body_states(&checkpoint, states)
+    count, count_error := physics.body_states(&checkpoint, states)
     testing.expect_value(t, count_error, r.Error.None)
     testing.expect_value(t, count, u32(BODIES))
     fmt.printfln("CAPACITY_REPLAY_OK bodies=1000 joints=100 history=%d revised_tick=3", bcap.HISTORY_FRAMES)

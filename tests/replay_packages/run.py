@@ -16,7 +16,7 @@ if (out / 'result.json').exists():
 odin = os.environ.get('ODIN', 'odin')
 collection = f'-collection:godot={root}'
 core = 'replay/godot'
-features = ['transport', 'storage', 'scene', 'input', 'debug']
+features = ['transport', 'storage', 'debug']
 targets = {'native': [], 'wasm': ['-target:freestanding_wasm32']}
 
 
@@ -49,7 +49,8 @@ for target, flags in targets.items():
 
 # Checking an object cannot detect an unwanted foreign archive dependency.
 # Link the value-only surface with a deliberately missing physics library;
-# importing Session, scene, input or debug must not ask the linker for it.
+# importing Session (with its presentation and input helpers) or debug must
+# not ask the linker for it.
 missing_physics = out / 'deliberately-missing-libogb3.a'
 require(not missing_physics.exists(), 'Missing-library control unexpectedly exists')
 native_library = out / ('value-only.dylib' if sys.platform == 'darwin' else 'value-only.so')
@@ -105,7 +106,21 @@ require('session_setup_fail' not in root_names, 'Internal setup error writer is 
 settings_additions = {'Settings', 'settings_options', 'settings_role', 'session_role', 'settings_link', 'LINK_SETTINGS'}
 require(settings_additions <= root_names,
         f'Missing public Session group declarations: {sorted(settings_additions - root_names)}')
-core_limit = 160 + len(session_additions) + len(settings_additions)
+# The root also holds the ordinary game path's presentation, authoring and
+# input helpers (view pools, script bindings, effect and audio routes, bake and
+# level helpers, input samplers, signal actions and intents: 166 declarations),
+# so a script needs one Godot-facing Replay import. Report and Entity_View name
+# the definitions and view types those helpers return, so a starter script
+# needs neither of those packages.
+presentation_additions = {
+    'Script_View', 'Script_Binding', 'View_Pool2', 'Nodes2', 'Effect_Route2', 'Audio_Route', 'Presentation',
+    'presentation_frame', 'present_values', 'Bake_Context', 'bake_point', 'bake_rects', 'session_tick_phase',
+    'Input_Binding', 'sample_axis', 'sample_controls', 'bind_key', 'Signal_Action', 'session_bound_action',
+    'Report', 'Entity_View',
+}
+require(presentation_additions <= root_names,
+        f'Missing public presentation and input declarations: {sorted(presentation_additions - root_names)}')
+core_limit = 160 + len(session_additions) + len(settings_additions) + 166 + 2
 require(len(root_names) <= core_limit,
         f'Core Replay Godot surface grew to {len(root_names)} declarations (limit {core_limit})')
 for package, names in inventories.items():
@@ -116,11 +131,9 @@ for package, names in inventories.items():
 # Representative moved types must also fail actual name lookup in client code;
 # checking a documentation listing alone cannot establish compiler visibility.
 probes = {
-    'Enet': 'replaygd.Enet',
-    'Storage_Error': 'replaygd.Storage_Error',
-    'Script_View': 'replaygd.Script_View(u8, Script)',
-    'Debug_Overlay': 'replaygd.Debug_Overlay',
-    'Input_Binding': 'replaygd.Input_Binding(Control)',
+    'Enet': 'rgd.Enet',
+    'Storage_Error': 'rgd.Storage_Error',
+    'Debug_Overlay': 'rgd.Debug_Overlay',
 }
 probe = out / 'negative'
 probe.mkdir(exist_ok=False)
@@ -128,17 +141,14 @@ negative = []
 for symbol, expression in probes.items():
     (probe / 'probe.odin').write_text(
         'package replay_packages_negative\n'
-        'import gd "godot:godot"\n'
-        'import replaygd "godot:replay/godot"\n'
-        'Script :: struct {owner: gd.Node2d}\n'
-        'Control :: struct {held: u64}\n'
+        'import rgd "godot:replay/godot"\n'
         f'Leaked :: {expression}\n'
     )
     for target, flags in targets.items():
         log_name = f'absent-{symbol}-{target}.log'
         rejected = run(['check', str(probe), collection, '-no-entry-point', *flags], log_name)
         require(rejected.returncode != 0, f'Root still exposes {symbol} ({target})', log_name)
-        expected = rf"'{re.escape(symbol)}' is not (?:declared|exported) by 'replaygd'"
+        expected = rf"'{re.escape(symbol)}' is not (?:declared|exported) by 'rgd'"
         require(re.search(expected, rejected.stdout),
                 f'Root absence probe failed for an unrelated reason: {symbol} ({target})', log_name)
         negative.append({'symbol': symbol, 'target': target})
@@ -158,7 +168,7 @@ def imports(file):
 
 
 core_directory = root / core
-optional_directories = [core_directory / feature for feature in ['scene', 'input', 'debug', 'physics']]
+optional_directories = [core_directory / feature for feature in ['debug', 'physics']]
 edges = []
 for file in sorted(core_directory.glob('*.odin')):
     for destination in imports(file):

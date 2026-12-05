@@ -3,9 +3,9 @@ package replay_scrapyard
 import gd "godot:godot"
 import "godot:gdext"
 import "core:fmt"
-import a "godot:replay/assets"
+import assets "godot:replay/assets"
 import game "../shared/game"
-import scenegd "godot:replay/godot/scene"
+import rgd "godot:replay/godot"
 import storagegd "godot:replay/godot/storage"
 
 web_spray_pick :: proc() {
@@ -99,7 +99,7 @@ Browser_Spray :: struct {
     revision: u64,
     known: bool,
     bytes: []u8,
-    pinned: a.Ref,
+    pinned: assets.Ref,
 }
 
 web_spray_error :: proc(self: ^ReplayScrapyard) {
@@ -111,8 +111,8 @@ web_spray_error :: proc(self: ^ReplayScrapyard) {
     web.bytes = nil
     web.phase = .Idle
 
-    if web.pinned != (a.Ref{}) {
-        a.cache_unpin(&self.assets.cache, web.pinned)
+    if web.pinned != (assets.Ref{}) {
+        assets.cache_unpin(&self.assets.cache, web.pinned)
         web.pinned = {}
     }
 
@@ -166,15 +166,15 @@ web_spray_save :: proc(self: ^ReplayScrapyard, bytes: []u8) -> bool {
         return false
     }
 
-    if !scenegd.asset_png_valid(nil, {}, bytes) {
+    if !rgd.asset_png_valid(nil, {}, bytes) {
         web.op.error = .Corrupt
         web_spray_error(self)
         return false
     }
 
-    ref, err := a.cache_put(&self.assets.cache, bytes)
+    ref, err := assets.cache_put(&self.assets.cache, bytes)
 
-    if err != .None || a.cache_pin(&self.assets.cache, ref) != .None {
+    if err != .None || assets.cache_pin(&self.assets.cache, ref) != .None {
         web.op.error = .Size
         web_spray_error(self)
         return false
@@ -267,8 +267,8 @@ web_spray_store_poll :: proc(self: ^ReplayScrapyard) {
         storagegd.browser_store_close(&web.op)
         web.phase = .Idle
 
-        if web.pinned != (a.Ref{}) {
-            a.cache_unpin(&self.assets.cache, web.pinned)
+        if web.pinned != (assets.Ref{}) {
+            assets.cache_unpin(&self.assets.cache, web.pinned)
             web.pinned = {}
         }
 

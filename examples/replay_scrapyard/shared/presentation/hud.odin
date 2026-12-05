@@ -3,7 +3,7 @@ package scrap_presentation
 import game "../game"
 import r "godot:replay"
 import content "../content"
-import p "godot:replay/play"
+import play "godot:replay/play"
 
 Hud_Status :: struct {
     color: [4]f32,
@@ -19,7 +19,7 @@ Hud_View :: struct {
     status_count: u8,
     gun_name: content.Name,
     ammo, mag: u16,
-    mode: p.Gun_Mode,
+    mode: play.Gun_Mode,
     revive_percent: u8,
     boss_hp, boss_maximum: u16,
 }

@@ -6,10 +6,10 @@ This guide assumes the [Session starter](godot.md).
 
 ## Bind a group of discrete values
 
-In the packaged starter, the pickup and both inventories describe one transaction. Show them together. Add `import scene "godot:replay/godot/scene"` to the controller that owns the Session. The following binding runs after a successful session and presentation frame:
+In the packaged starter, the pickup and both inventories describe one transaction. Show them together. The controller that owns the Session reaches the presentation helpers through its `rgd "godot:replay/godot"` import. The following binding runs after a successful session and presentation frame:
 
 ```odin
-_ = scene.present_values(&self.session, .Predicted, self, starter_board)
+_ = rgd.present_values(&self.session, .Predicted, self, starter_board)
 
 starter_board :: proc(self: ^ReplayStarter, seat: r.Seat, world: game.World) {
     replay_starter_emit_board_presented(
@@ -22,7 +22,7 @@ The draw procedure receives the local seat (`r.NO_SEAT` for an observer) and one
 
 | Display decision | Read | Consequence |
 | --- | --- | --- |
-| Show the local buyer's provisional result immediately | `scene.present_values(session, .Predicted, owner, draw)` | On a player client the stock and bag can both change again during correction. Receive-only observers fall back to observed state. |
+| Show the local buyer's provisional result immediately | `rgd.present_values(session, .Predicted, owner, draw)` | On a player client the stock and bag can both change again during correction. Receive-only observers fall back to observed state. |
 | Wait for the shared observed result | Use `.Observed` for that entire group | Stock and bag change together as the observation clock reaches them. A host can draw its authority state directly. |
 | Move a body continuously between discrete ticks | `rgd.session_render_sample(session)`, then `rgd.sample_value` per body | Blends positions between the two endpoints at the sample's fraction. Keep contacting bodies on the same bracket. |
 | Decide whether an irreversible reward was earned | Read accepted authority state or the action's confirmed outcome | A pending or predicted UI state can give immediate feedback while the final decision is in flight. |
@@ -269,14 +269,13 @@ package scripts
 
 import gd "godot:godot"
 import r "godot:replay"
-import v "godot:replay/view"
-import scene "godot:replay/godot/scene"
+import rgd "godot:replay/godot"
 import game "../shared/game"
 
 Starter_Effects :: struct {
-    flash:        scene.Effect_Route2(game.Net_Event, r.Seat, gd.Node2d),
-    sound:        scene.Audio_Route(game.Net_Event),
-    presentation: scene.Presentation(game.Net_Event, 2),
+    flash:        rgd.Effect_Route2(game.Net_Event, r.Seat, gd.Node2d),
+    sound:        rgd.Audio_Route(game.Net_Event),
+    presentation: rgd.Presentation(game.Net_Event, 2),
     ready:        bool,
 }
 
@@ -292,8 +291,8 @@ effects_open :: proc(
         return false
     }
 
-    binding := scene.Effect_Binding(game.Net_Event, r.Seat, gd.Node2d) {
-        project = proc(event: game.Net_Event) -> (v.Entity_View(r.Seat), bool) {
+    binding := rgd.Effect_Binding(game.Net_Event, r.Seat, gd.Node2d) {
+        project = proc(event: game.Net_Event) -> (rgd.Entity_View(r.Seat), bool) {
             if event.kind != .Gameplay {
                 return {}, false
             }
@@ -302,17 +301,17 @@ effects_open :: proc(
         },
         view = {attach = proc(_: rawptr, node: gd.Node2d) -> (gd.Node2d, bool) {
                 return node, gd.object_has_method(node, gd.sname("present_pickup"))
-            }, paint = proc(_: rawptr, node: ^gd.Node2d, state: scene.Effect_State(r.Seat)) {
+            }, paint = proc(_: rawptr, node: ^gd.Node2d, state: rgd.Effect_State(r.Seat)) {
                 gd.vcall_void(node^, "present_pickup", int(state.value), state.age / state.seconds)
             }},
     }
 
-    if !scene.effect_route_init(&fx.flash, parent, packed, epoch, seconds, binding, capacity = 8) {
+    if !rgd.effect_route_init(&fx.flash, parent, packed, epoch, seconds, binding, capacity = 8) {
         effects_close(fx)
         return false
     }
 
-    if !scene.audio_route_bind(
+    if !rgd.audio_route_bind(
         &fx.sound,
         parent,
         epoch,
@@ -328,15 +327,15 @@ effects_open :: proc(
 
     fx.presentation = {
         epoch  = epoch,
-        routes = {scene.presentation_route(&fx.flash), scene.presentation_route(&fx.sound)},
+        routes = {rgd.presentation_route(&fx.flash), rgd.presentation_route(&fx.sound)},
     }
     fx.ready = true
     return true
 }
 
 effects_close :: proc(fx: ^Starter_Effects) {
-    scene.effect_route_destroy(&fx.flash)
-    scene.audio_route_destroy(&fx.sound)
+    rgd.effect_route_destroy(&fx.flash)
+    rgd.audio_route_destroy(&fx.sound)
 
     fx^ = {}
 }
@@ -348,7 +347,7 @@ effects_close :: proc(fx: ^Starter_Effects) {
 
 Keep `Starter_Effects` as a field of the controller. After opening the Session, call `effects_open(&self.effects, self.effect_anchor, self.pickup_flash, self.pickup_sound, self.flash_seconds, options.network.epoch)`. Check the boolean. On failure, report the configuration error and close the just-opened Session. The example closes any partially initialized routes before returning.
 
-Call `rgd.session_frame(&self.session, dt, control)` in the frame loop. After it succeeds, call `scene.presentation_frame(&self.effects.presentation, &self.session, dt)` once, check the boolean, and then draw the world. A Room owner advances its Room once and drives presentation from its owned Session. Keep a single consumer of the Session's changes. To observe action results as well as visual and audio events, register an additional `Presentation_Route` in the same presenter or own the full drain using the lower-level API.
+Call `rgd.session_frame(&self.session, dt, control)` in the frame loop. After it succeeds, call `rgd.presentation_frame(&self.effects.presentation, &self.session, dt)` once, check the boolean, and then draw the world. A Room owner advances its Room once and drives presentation from its owned Session. Keep a single consumer of the Session's changes. To observe action results as well as visual and audio events, register an additional `Presentation_Route` in the same presenter or own the full drain using the lower-level API.
 
 At close, stop driving frames, run the Session's checked close path and call `effects_close(&self.effects)` from the owning script's finalizer. The presenter borrows its route pointers. Keep those fields at stable addresses from bind through the final frame. A new session gets a new presenter and route lifetimes.
 

@@ -4,26 +4,26 @@ import "core:fmt"
 import gd "godot:godot"
 import r "godot:replay"
 import rgd "godot:replay/godot"
-import co "godot:replay/comms"
-import lb "godot:replay/lobby"
+import comms "godot:replay/comms"
+import lobby "godot:replay/lobby"
 import game "../shared/game"
 import flow "../shared/flow"
 import rui "godot:replay/godot/ui"
 import gui "godot:ui"
 
 Scrap_Social :: struct {
-    comms: co.Comms,
+    channel: comms.Comms,
     chat: gui.Chat, // the chat box adopted from Chat Scene
     notice: gd.Label, // the chat box's Notice: why a message or ping was not sent
     revision: u64, // the comms history serial the chat box shows
     news_ready: bool,
-    news_scope: co.Scope,
+    news_scope: comms.Scope,
     news_tick, news_gaps: u64,
     news_state: flow.News_State,
-    news: [64]co.Payload,
+    news: [64]comms.Payload,
     news_count: int,
     pings: [32]Ping_Rig,
-    ping_scope: co.Scope,
+    ping_scope: comms.Scope,
     ping_received, ping_rejected: u64,
 }
 
@@ -32,7 +32,7 @@ Scrap_Social :: struct {
 social_ready :: proc(self: ^ReplayScrapyard) -> bool {
     s := &self.social
 
-    if !co.init(&s.comms) {
+    if !comms.init(&s.channel) {
         return false
     }
 
@@ -70,7 +70,7 @@ social_input :: proc(self: ^ReplayScrapyard) -> bool {
     }
 
     s := &self.social
-    return gui.chat_keys(&s.chat, "chat", "ui_cancel", !self.menu_open && s.comms.enabled)
+    return gui.chat_keys(&s.chat, "chat", "ui_cancel", !self.menu_open && s.channel.enabled)
 }
 
 // Whether the keyboard is in the chat box now: pings and shop keys wait.
@@ -80,7 +80,7 @@ social_typing :: proc(self: ^ReplayScrapyard) -> bool {
 
 social_close :: proc(self: ^ReplayScrapyard) {
     gui.chat_destroy(&self.social.chat)
-    co.destroy(&self.social.comms)
+    comms.destroy(&self.social.channel)
 }
 
 social_wants_mouse :: proc(self: ^ReplayScrapyard) -> bool {
@@ -99,7 +99,7 @@ social_wants_mouse :: proc(self: ^ReplayScrapyard) -> bool {
 replay_scrapyard_on_chat :: proc(self: ^ReplayScrapyard, text: string) {
     s := &self.social
 
-    if result := co.say(&s.comms, text); result != .None {
+    if result := comms.say(&s.channel, text); result != .None {
         gd.set_text(s.notice, fmt.tprintf("Chat not sent: %v", result))
         return
     }
@@ -112,7 +112,7 @@ social_news_flush :: proc(s: ^Scrap_Social) {
     for s.news_count > 0 {
         line := s.news[0]
 
-        if co.system(&s.comms, string(line.text[:line.length])) != .None {
+        if comms.system(&s.channel, string(line.text[:line.length])) != .None {
             return
         }
 
@@ -124,13 +124,13 @@ social_news_flush :: proc(s: ^Scrap_Social) {
 social_news :: proc(self: ^ReplayScrapyard) {
     s := &self.social
 
-    if !self.session.authority || !s.comms.enabled {
+    if !self.session.authority || !s.channel.enabled {
         return
     }
 
     timeline := &self.session.server.timeline
 
-    if !s.news_ready || s.news_scope != s.comms.scope {
+    if !s.news_ready || s.news_scope != s.channel.scope {
         frame, ok := r.read(timeline, timeline.confirmed)
 
         if !ok {
@@ -138,11 +138,11 @@ social_news :: proc(self: ^ReplayScrapyard) {
         }
 
         s.news_ready, s.news_scope, s.news_tick, s.news_state =
-            true, s.comms.scope, frame.tick, flow.news_state(&frame.state)
+            true, s.channel.scope, frame.tick, flow.news_state(&frame.state)
         s.news_count = 0
 
         if self.room.ready && self.room.migrations > 0 {
-            s.news[0], _ = co.text_payload("the keeper is gone — the yard has a new one", true)
+            s.news[0], _ = comms.text_payload("the keeper is gone — the yard has a new one", true)
             s.news_count = 1
         }
     }
@@ -167,7 +167,7 @@ social_news :: proc(self: ^ReplayScrapyard) {
                 break
             }
 
-            s.news[s.news_count], _ = co.text_payload("older yard updates were skipped while chat caught up", true)
+            s.news[s.news_count], _ = comms.text_payload("older yard updates were skipped while chat caught up", true)
             s.news_count += 1
             s.news_gaps += 1
             s.news_tick, s.news_state = latest.tick, flow.news_state(&latest.state)
@@ -188,7 +188,7 @@ social_news :: proc(self: ^ReplayScrapyard) {
 social_frame :: proc(self: ^ReplayScrapyard) {
     s := &self.social
     frame, ok := rgd.session_authority_state(self.session)
-    names: [game.SEATS]lb.Name
+    names: [game.SEATS]lobby.Name
 
     if ok {
         for p, i in frame.state.players {
@@ -196,19 +196,19 @@ social_frame :: proc(self: ^ReplayScrapyard) {
         }
     }
 
-    observer_name: lb.Name
+    observer_name: lobby.Name
 
     if self.session.role == .Observer {
         value := gd.line_edit_get_text(self.name_edit)
-        observer_name, _ = lb.name(gd.gd_string_to_odin(value))
+        observer_name, _ = lobby.name(gd.gd_string_to_odin(value))
         gd.free_string(value)
     }
 
-    rgd.session_comms_frame(&s.comms, self.session, ok ? names[:] : nil, observer_name)
+    rgd.session_comms_frame(&s.channel, self.session, ok ? names[:] : nil, observer_name)
     social_news(self)
 
     for {
-        receipt, found := co.poll_result(&s.comms)
+        receipt, found := comms.poll_result(&s.channel)
 
         if !found {
             break
@@ -230,8 +230,8 @@ social_frame :: proc(self: ^ReplayScrapyard) {
     }
 
     pings_frame(self, ok ? &frame.state : nil)
-    gui.chat_show(&s.chat, s.comms.bound)
-    gd.line_edit_set_editable(s.chat.input, s.comms.enabled && !self.menu_open)
+    gui.chat_show(&s.chat, s.channel.bound)
+    gd.line_edit_set_editable(s.chat.input, s.channel.enabled && !self.menu_open)
     // The talk box stays left of the lobby and climbs above the shop counter
     // on a clear floor.
     width := f32(360)
@@ -245,12 +245,12 @@ social_frame :: proc(self: ^ReplayScrapyard) {
     gd.control_set_offset(s.chat.root, .Top, gd.Float(-174 - climb))
     gd.control_set_offset(s.chat.root, .Bottom, gd.Float(-30 - climb))
 
-    if s.revision != s.comms.history_serial {
-        lines := rui.chat_lines(&s.comms)
+    if s.revision != s.channel.history_serial {
+        lines := rui.chat_lines(&s.channel)
 
         // A player's line without a stamped name reads as the runner's number.
         for &line, i in lines {
-            entry := &s.comms.lines[i]
+            entry := &s.channel.lines[i]
 
             if !line.system && entry.name.length == 0 && entry.seat != r.NO_SEAT {
                 line.name = fmt.tprintf("runner %d", r.seat_number(entry.seat))
@@ -258,7 +258,7 @@ social_frame :: proc(self: ^ReplayScrapyard) {
         }
 
         gui.chat_refresh(&s.chat, lines)
-        s.revision = s.comms.history_serial
+        s.revision = s.channel.history_serial
     }
 }
 
@@ -268,31 +268,31 @@ replay_scrapyard_chat_probe :: proc(self: ^ReplayScrapyard, key: string) -> gd.I
 
     switch key {
     case "ready":
-        return gd.Int(s.comms.enabled)
+        return gd.Int(s.channel.enabled)
     case "named_observer":
-        return gd.Int(s.comms.local.spectator && s.comms.local.observer_name_allowed)
+        return gd.Int(s.channel.local.spectator && s.channel.local.observer_name_allowed)
     case "lines":
-        return gd.Int(s.comms.line_count)
+        return gd.Int(s.channel.line_count)
     case "pending":
-        return gd.Int(s.comms.pending_count)
+        return gd.Int(s.channel.pending_count)
     case "rejected":
-        return gd.Int(s.comms.rejected)
+        return gd.Int(s.channel.rejected)
     case "sequence":
-        return gd.Int(s.comms.last_id.sequence)
+        return gd.Int(s.channel.last_id.sequence)
     case "history_serial":
-        return gd.Int(s.comms.history_serial)
+        return gd.Int(s.channel.history_serial)
     case "display_revision":
         return gd.Int(s.revision)
     case "scope_drops":
-        return gd.Int(s.comms.scope_drops)
+        return gd.Int(s.channel.scope_drops)
     case "duplicates":
-        return gd.Int(s.comms.duplicates)
+        return gd.Int(s.channel.duplicates)
     case "result":
-        return gd.Int(s.comms.last_result)
+        return gd.Int(s.channel.last_result)
     case "outbox":
         count := 0
 
-        for peer in s.comms.peers {
+        for peer in s.channel.peers {
             count += peer.count
         }
 

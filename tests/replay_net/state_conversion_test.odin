@@ -3,7 +3,7 @@ package replay_net_test
 import "core:testing"
 import "core:reflect"
 import net "godot:replay/net"
-import sc "godot:replay/schema"
+import schema "godot:replay/schema"
 
 Expanded_World :: struct {
     original:   World,
@@ -32,7 +32,7 @@ world_schema_conversion_preserves_session_sections_and_rejects_invalid_mapping :
     bytes, encoded := net.checkpoint_encode(&cp, model())
     defer delete(bytes)
     testing.expect_value(t, encoded, net.Error.None)
-    before := sc.digest(bytes)
+    before := schema.digest(bytes)
 
     mapper := proc(w: World) -> (Expanded_World, bool) {
         return {w, 7}, true
@@ -56,7 +56,7 @@ world_schema_conversion_preserves_session_sections_and_rejects_invalid_mapping :
         reflect.equal(decoded.peers[:], cp.peers[:], true) && reflect.equal(decoded.inputs[:], cp.inputs[:], true),
     )
     testing.expect_value(t, decoded.header.epoch, cp.header.epoch)
-    testing.expect_value(t, sc.digest(bytes), before)
+    testing.expect_value(t, schema.digest(bytes), before)
 
     for bad in 0 ..< 2 {
         map_value := bad == 0 ? proc(w: World) -> (Expanded_World, bool) {
@@ -74,6 +74,6 @@ world_schema_conversion_preserves_session_sections_and_rejects_invalid_mapping :
         )
         defer delete(invalid)
         testing.expect(t, result != .None && len(invalid) == 0)
-        testing.expect_value(t, sc.digest(bytes), before)
+        testing.expect_value(t, schema.digest(bytes), before)
     }
 }

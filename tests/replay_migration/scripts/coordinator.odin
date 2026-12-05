@@ -3,9 +3,9 @@
 package replay_migration_fixture
 
 import gd "godot:godot"
-import auth "godot:replay/authority"
-import db "godot:replay/authority/sqlite"
-import tr "godot:replay/transport"
+import authority "godot:replay/authority"
+import authority_sqlite "godot:replay/authority/sqlite"
+import transport "godot:replay/transport"
 import net "godot:replay/net"
 import scrapyard "godot:examples/replay_scrapyard/shared/game"
 import cave "godot:examples/replay_cavecrawl/shared/cave"
@@ -21,11 +21,11 @@ import transportgd "godot:replay/godot/transport"
 
 ReplayMigrationCoordinator :: struct {
     owner:          gd.Node,
-    store:          db.Store,
-    service:        auth.Service,
+    store:          authority_sqlite.Store,
+    service:        authority.Service,
     enet:           transportgd.Enet,
     websocket:      transportgd.Websocket,
-    wire:           tr.Transport,
+    wire:           transport.Transport,
     ready:          bool,
     trace_revision: u64,
 }
@@ -37,7 +37,7 @@ replay_migration_coordinator_ready :: proc(self: ^ReplayMigrationCoordinator) {
         return
     }
 
-    if db.open(&self.store, gd.env_string("REPLAY_MIGRATION_DB", ""), true) != .None {
+    if authority_sqlite.open(&self.store, gd.env_string("REPLAY_MIGRATION_DB", ""), true) != .None {
         return
     }
 
@@ -72,12 +72,12 @@ replay_migration_coordinator_ready :: proc(self: ^ReplayMigrationCoordinator) {
         room, content = 50, claimball.CONTENT
     }
 
-    record := auth.record_make(room, content, {1, 101})
-    keys: [3]auth.Credential
+    record := authority.record_make(room, content, {1, 101})
+    keys: [3]authority.Credential
 
     for i in 0 ..< 3 {
-        identity := auth.Identity{u64(i + 1), u64(i + 101)}
-        endpoint, _ := auth.endpoint("127.0.0.1", u16(port + i + 1))
+        identity := authority.Identity{u64(i + 1), u64(i + 101)}
+        endpoint, _ := authority.endpoint("127.0.0.1", u16(port + i + 1))
         token := storagegd.session_token(fmt.tprintf("migration-%d", i + 1))
         record.members[i] = {
             identity          = identity,
@@ -107,7 +107,15 @@ replay_migration_coordinator_ready :: proc(self: ^ReplayMigrationCoordinator) {
         self.wire = transportgd.enet_transport(&self.enet)
     }
 
-    if auth.service_init(&self.service, record, db.commit, &self.store, auth.native_clock(), self.wire, keys[:]) !=
+    if authority.service_init(
+           &self.service,
+           record,
+           authority_sqlite.commit,
+           &self.store,
+           authority.native_clock(),
+           self.wire,
+           keys[:],
+       ) !=
        .None {
         return
     }
@@ -123,7 +131,7 @@ replay_migration_coordinator_process :: proc(self: ^ReplayMigrationCoordinator, 
         return
     }
 
-    if auth.service_pump(&self.service) != .None {
+    if authority.service_pump(&self.service) != .None {
         gd.print("REPLAY_MIGRATION_FAIL coordinator storage")
         gd.scene_tree_quit(gd.get_tree(self.owner), 1)
     }
@@ -149,7 +157,7 @@ replay_migration_coordinator_process :: proc(self: ^ReplayMigrationCoordinator, 
 }
 
 replay_migration_coordinator_exit_tree :: proc(self: ^ReplayMigrationCoordinator) {
-    auth.service_destroy(&self.service)
-    tr.close(&self.wire)
-    db.close(&self.store)
+    authority.service_destroy(&self.service)
+    transport.close(&self.wire)
+    authority_sqlite.close(&self.store)
 }

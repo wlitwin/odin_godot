@@ -7,7 +7,7 @@ import bg "godot:box3d/godot"
 import meter "godot:box3d/godot/meter"
 import bd "godot:box3d/diagnostics"
 import r "godot:replay"
-import ph "godot:replay/physics"
+import physics "godot:replay/physics"
 import net "godot:replay/net"
 
 Prediction_Byte_Store :: struct {
@@ -56,7 +56,7 @@ byte_store_create :: proc(frame: bd.Frame_View) -> (store: ^Prediction_Byte_Stor
         byte_store_destroy(&value)
     }
 
-    allocator_owner, owner_error := ph.owner_context_create(
+    allocator_owner, owner_error := physics.owner_context_create(
         meter.data_lease(scope),
         allocator_data = allocator.data,
         require_live_instance = false,
@@ -73,7 +73,7 @@ byte_store_create :: proc(frame: bd.Frame_View) -> (store: ^Prediction_Byte_Stor
         return nil, .Resource_Limit
     }
 
-    self_owner, self_error := ph.owner_context_create(lease, user_data = value, require_live_instance = false)
+    self_owner, self_error := physics.owner_context_create(lease, user_data = value, require_live_instance = false)
 
     if self_error != .None {
         return nil, self_error

@@ -3,8 +3,8 @@ import "core:testing"
 import "core:reflect"
 import r "godot:replay"
 import net "godot:replay/net"
-import o "godot:replay/owned"
-import sc "godot:replay/schema"
+import owned "godot:replay/owned"
+import schema "godot:replay/schema"
 import base "../../examples/replay_cavecrawl/shared/cave"
 import game "../../examples/replay_cavecrawl/shared/owner_cave"
 
@@ -27,8 +27,8 @@ start :: proc(s: ^Server) {
     assert(net.server_step(s) == .None)
 }
 
-sample :: proc(body: o.State(o.Pose2), position: [2]f32) -> o.Sample(o.Pose2) {
-    return {o.scope(body), body.sequence + 1, body.produced + 1, {position = position, linear = {30, 0}}}
+sample :: proc(body: owned.State(owned.Pose2), position: [2]f32) -> owned.Sample(owned.Pose2) {
+    return {owned.scope(body), body.sequence + 1, body.produced + 1, {position = position, linear = {30, 0}}}
 }
 
 @(test)
@@ -82,7 +82,7 @@ carry_records_external_prop_motion_and_drop_rejects_old_scope :: proc(t: ^testin
     net.server_issue(&s, game.Action{verb = .Set_Down})
     testing.expect_value(t, net.server_step(&s), net.Error.None)
     frame, _ = r.current(&s.timeline)
-    scope := o.scope(frame.state.prop)
+    scope := owned.scope(frame.state.prop)
     testing.expect_value(t, frame.state.prop.owner, u16(0))
     old.sequence += 1
     old.produced += 1
@@ -90,7 +90,7 @@ carry_records_external_prop_motion_and_drop_rejects_old_scope :: proc(t: ^testin
     net.server_local(&s, game.Control{prop = old})
     testing.expect_value(t, net.server_step(&s), net.Error.None)
     frame, _ = r.current(&s.timeline)
-    testing.expect(t, o.scope(frame.state.prop) == scope && frame.state.relic.position == ([2]f32{220, 140}))
+    testing.expect(t, owned.scope(frame.state.prop) == scope && frame.state.relic.position == ([2]f32{220, 140}))
 }
 
 @(test)
@@ -183,9 +183,9 @@ foreign_owner_and_recycled_avatar_samples_cannot_move_a_player :: proc(t: ^testi
         w.players[0].position == ([2]f32{80, 120}) &&
         game.state_valid(w),
     )
-    codec: sc.Schema
-    defer sc.destroy(&codec)
-    testing.expect_value(t, sc.init(&codec, game.World).error, sc.Error.None)
+    codec: schema.Schema
+    defer schema.destroy(&codec)
+    testing.expect_value(t, schema.init(&codec, game.World).error, schema.Error.None)
 }
 
 @(test)

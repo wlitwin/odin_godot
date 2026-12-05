@@ -3,12 +3,11 @@ import "core:fmt"
 import gd "godot:godot"
 import r "godot:replay"
 import rgd "godot:replay/godot"
-import co "godot:replay/comms"
-import dg "godot:replay/telemetry"
-import lb "godot:replay/lobby"
+import comms "godot:replay/comms"
+import telemetry "godot:replay/telemetry"
+import lobby "godot:replay/lobby"
 import game "../shared/pitch"
 import debuggd "godot:replay/godot/debug"
-import scenegd "godot:replay/godot/scene"
 import shellgd "godot:replay/godot/shell"
 import rui "godot:replay/godot/ui"
 import gui "godot:ui"
@@ -83,10 +82,10 @@ replay_speedball_on_leave :: proc(self: ^ReplaySpeedball) {
     }
 
     close_session(self)
-    co.destroy(&self.comms)
-    dg.destroy(&self.diagnostics)
-    co.init(&self.comms)
-    dg.init(&self.diagnostics)
+    comms.destroy(&self.comms)
+    telemetry.destroy(&self.diagnostics)
+    comms.init(&self.comms)
+    telemetry.init(&self.diagnostics)
     self.ready, self.done, self.spiked, self.spike_visible, self.own_spike_seen, self.spike_node_start =
         false, false, false, false, false, false
     self.restored_tick, self.restored_hash = 0, 0
@@ -105,8 +104,8 @@ replay_speedball_on_leave :: proc(self: ^ReplaySpeedball) {
     self.local_canceled, self.remote_canceled = 0, 0
     self.correction_count = 0
     self.correction_sum, self.correction_max = 0, 0
-    scenegd.nodes_present(&self.players, nil)
-    scenegd.nodes_present(&self.ball, nil)
+    rgd.nodes_present(&self.players, nil)
+    rgd.nodes_present(&self.ball, nil)
     self.ui = {}
     ui_notice(self, "Host a pitch or join one.")
     ui_frame(self)
@@ -237,7 +236,7 @@ game_roster :: proc(self: ^ReplaySpeedball, w: ^game.World) -> gui.Roster {
 // A row's ping cell: its measured round trip, "—" before one is known, and
 // "away" for a departed player.
 ping_cell :: proc(self: ^ReplaySpeedball, row: gui.Roster_Row) -> string {
-    ping := dg.read(&self.diagnostics, r.Seat(row.id - 1))
+    ping := telemetry.read(&self.diagnostics, r.Seat(row.id - 1))
     return !row.present ? "away" : ping.known ? fmt.tprintf("%d", ping.round_trip_ms) : "—"
 }
 
@@ -250,7 +249,7 @@ social_frame :: proc(self: ^ReplaySpeedball) {
     if ok && self.session.authority && self.comms.enabled {
         if u.round_seen != frame.state.round {
             if u.round_seen != 0 {
-                co.system(&self.comms, fmt.tprintf("Match %d starts", frame.state.round))
+                comms.system(&self.comms, fmt.tprintf("Match %d starts", frame.state.round))
             }
 
             u.round_seen = frame.state.round
@@ -258,7 +257,7 @@ social_frame :: proc(self: ^ReplaySpeedball) {
         }
 
         if u.announce_host {
-            if co.system(&self.comms, "The pitch has a new host") == .None {
+            if comms.system(&self.comms, "The pitch has a new host") == .None {
                 u.announce_host = false
             }
         }
@@ -271,7 +270,7 @@ social_frame :: proc(self: ^ReplaySpeedball) {
                 present += {seat}
 
                 if seat not_in u.joined {
-                    co.system(&self.comms, fmt.tprintf("%s takes the pitch", lb.text(&frame.state.names[i])))
+                    comms.system(&self.comms, fmt.tprintf("%s takes the pitch", lobby.text(&frame.state.names[i])))
                 }
             }
         }
@@ -279,17 +278,17 @@ social_frame :: proc(self: ^ReplaySpeedball) {
         u.joined = present
 
         if frame.state.started && !u.started_seen {
-            co.system(&self.comms, "The match starts")
+            comms.system(&self.comms, "The match starts")
             u.started_seen = true
         }
 
         score := frame.state.score
 
         if score != u.score_seen {
-            co.system(&self.comms, fmt.tprintf("LEFT %d — %d RIGHT", score.left, score.right))
+            comms.system(&self.comms, fmt.tprintf("LEFT %d — %d RIGHT", score.left, score.right))
 
             if score.winner != 0 {
-                co.system(&self.comms, score.winner == 1 ? "LEFT takes the match" : "RIGHT takes the match")
+                comms.system(&self.comms, score.winner == 1 ? "LEFT takes the match" : "RIGHT takes the match")
             }
 
             u.score_seen = score
@@ -375,7 +374,7 @@ replay_speedball_probe :: proc(self: ^ReplaySpeedball, key: string, wanted: gd.I
     case "y":
         return gd.Int(player.motion.position[1])
     case "ping_known":
-        return gd.Int(dg.read(&self.diagnostics, seat).known)
+        return gd.Int(telemetry.read(&self.diagnostics, seat).known)
     }
 
     return -1

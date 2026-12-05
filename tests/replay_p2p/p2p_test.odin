@@ -3,8 +3,8 @@ package replay_p2p_test
 import "core:reflect"
 import "core:testing"
 import r "godot:replay"
-import rb "godot:replay/p2p"
-import tr "godot:replay/transport"
+import p2p "godot:replay/p2p"
+import transport "godot:replay/transport"
 
 World :: struct {
     x:     [2]i32,
@@ -21,7 +21,7 @@ Event :: struct {
     shot: u32,
 }
 
-Peer :: rb.Runner(World, Input, Event, 2)
+Peer :: p2p.Runner(World, Input, Event, 2)
 
 model_step :: proc(w: ^World, inputs: [2]Input, ctx: ^r.Step(Event)) {
     for input, i in inputs {
@@ -34,7 +34,7 @@ model_step :: proc(w: ^World, inputs: [2]Input, ctx: ^r.Step(Event)) {
     }
 }
 
-model :: proc() -> rb.Model(World, Input, Event, 2) {
+model :: proc() -> p2p.Model(World, Input, Event, 2) {
     return {step = model_step, input_valid = proc(i: Input) -> bool {
             return i.move >= -1 && i.move <= 1
         }, state_valid = proc(w: World) -> bool {
@@ -49,26 +49,34 @@ control :: proc(tick: u64, seat: int) -> Input {
 }
 
 Fixture :: struct {
-    network:   tr.Memory,
-    endpoints: [2]tr.Memory_Endpoint,
+    network:   transport.Memory,
+    endpoints: [2]transport.Memory_Endpoint,
     peers:     [2]Peer,
     clock:     u64,
 }
 
-setup :: proc(f: ^Fixture, faults := tr.DEFAULT_FAULTS) {
-    assert(tr.memory_init(&f.network, seed = 42, cfg = {2, 512, 16384, 65536}, faults = faults))
-    roster := [2]tr.Peer_Id{1, 2}
+setup :: proc(f: ^Fixture, faults := transport.DEFAULT_FAULTS) {
+    assert(transport.memory_init(&f.network, seed = 42, cfg = {2, 512, 16384, 65536}, faults = faults))
+    roster := [2]transport.Peer_Id{1, 2}
 
     for &endpoint, i in f.endpoints {
-        assert(tr.memory_open(&f.network, &endpoint, roster[i]))
+        assert(transport.memory_open(&f.network, &endpoint, roster[i]))
     }
 
-    cfg := rb.DEFAULT_CONFIG
+    cfg := p2p.DEFAULT_CONFIG
     cfg.history, cfg.max_prediction = 64, 8
 
     for &peer, i in f.peers {
         assert(
-            rb.init(&peer, r.Frame(World){}, model(), roster, r.Seat(i), tr.memory_transport(&f.endpoints[i]), cfg) ==
+            p2p.init(
+                &peer,
+                r.Frame(World){},
+                model(),
+                roster,
+                r.Seat(i),
+                transport.memory_transport(&f.endpoints[i]),
+                cfg,
+            ) ==
             .None,
         )
     }
@@ -76,26 +84,26 @@ setup :: proc(f: ^Fixture, faults := tr.DEFAULT_FAULTS) {
 
 cleanup :: proc(f: ^Fixture) {
     for &peer in f.peers {
-        rb.destroy(&peer)
+        p2p.destroy(&peer)
     }
 
     for &endpoint in f.endpoints {
-        wire := tr.memory_transport(&endpoint)
-        tr.close(&wire)
+        wire := transport.memory_transport(&endpoint)
+        transport.close(&wire)
     }
 
-    tr.memory_destroy(&f.network)
+    transport.memory_destroy(&f.network)
 }
 
 cycle :: proc(f: ^Fixture, until: u64) {
-    assert(tr.memory_advance(&f.network, f.clock))
+    assert(transport.memory_advance(&f.network, f.clock))
 
     for &peer, i in f.peers {
-        err := rb.pump(&peer, f.clock * 1000 / 60)
+        err := p2p.pump(&peer, f.clock * 1000 / 60)
         assert(err == .None)
 
         if peer.phase == .Running && peer.timeline.head < until {
-            result := rb.advance(&peer, control(peer.timeline.head + u64(peer.cfg.delay) + 1, i))
+            result := p2p.advance(&peer, control(peer.timeline.head + u64(peer.cfg.delay) + 1, i))
             assert(result.error == .None || result.error == .Waiting || result.error == .Capacity)
         }
     }
@@ -162,7 +170,7 @@ blackout_stalls_at_bounded_horizon_then_repairs_without_authority_snapshots :: p
         cycle(&f, 180)
     }
 
-    tr.memory_set_faults(&f.network, {loss_permyriad = 10000, retry_ticks = 3})
+    transport.memory_set_faults(&f.network, {loss_permyriad = 10000, retry_ticks = 3})
 
     for _ in 0 ..< 90 {
         cycle(&f, 180)
@@ -173,7 +181,7 @@ blackout_stalls_at_bounded_horizon_then_repairs_without_authority_snapshots :: p
         testing.expect(t, peer.timeline.head - peer.timeline.confirmed <= u64(peer.cfg.max_prediction))
     }
 
-    tr.memory_set_faults(&f.network, tr.DEFAULT_FAULTS)
+    transport.memory_set_faults(&f.network, transport.DEFAULT_FAULTS)
 
     for _ in 0 ..< 400 {
         cycle(&f, 180)
@@ -197,10 +205,10 @@ different_execution_is_detected_by_rolling_confirmed_checksums :: proc(t: ^testi
     detected := false
 
     for _ in 0 ..< 100 {
-        tr.memory_advance(&f.network, f.clock)
+        transport.memory_advance(&f.network, f.clock)
 
         for &peer, i in f.peers {
-            err := rb.pump(&peer, f.clock * 1000 / 60)
+            err := p2p.pump(&peer, f.clock * 1000 / 60)
 
             if err == .Diverged {
                 detected = true
@@ -208,7 +216,7 @@ different_execution_is_detected_by_rolling_confirmed_checksums :: proc(t: ^testi
             }
 
             if peer.phase == .Running {
-                rb.advance(&peer, control(peer.timeline.head + u64(peer.cfg.delay) + 1, i))
+                p2p.advance(&peer, control(peer.timeline.head + u64(peer.cfg.delay) + 1, i))
             }
         }
 
@@ -230,10 +238,10 @@ contract_mismatch_fails_before_running_the_match :: proc(t: ^testing.T) {
     f.peers[1].contract ~= 1
 
     for tick in 0 ..< 10 {
-        tr.memory_advance(&f.network, u64(tick))
+        transport.memory_advance(&f.network, u64(tick))
 
         for &peer in f.peers {
-            rb.pump(&peer, u64(tick * 16))
+            p2p.pump(&peer, u64(tick * 16))
         }
     }
 
@@ -256,10 +264,10 @@ changed_peer_input_is_refused_even_after_the_tick_was_confirmed :: proc(t: ^test
     sender := &f.peers[0]
     sender.inputs[5].value.move = sender.inputs[5].value.move == 1 ? -1 : 1
     sender.acknowledged[1] = 4
-    rb.pump(sender, f.clock * 1000 / 60 + 100)
-    tr.memory_advance(&f.network, f.clock + 1)
-    testing.expect_value(t, rb.pump(&f.peers[1], f.clock * 1000 / 60 + 101), rb.Error.Conflict)
-    testing.expect_value(t, f.peers[1].phase, rb.Phase.Failed)
+    p2p.pump(sender, f.clock * 1000 / 60 + 100)
+    transport.memory_advance(&f.network, f.clock + 1)
+    testing.expect_value(t, p2p.pump(&f.peers[1], f.clock * 1000 / 60 + 101), p2p.Error.Conflict)
+    testing.expect_value(t, f.peers[1].phase, p2p.Phase.Failed)
     testing.expect_value(t, f.peers[1].timeline.confirmed, u64(30))
 }
 
@@ -275,13 +283,13 @@ timeout_freezes_the_peer_without_inventing_replacement_inputs :: proc(t: ^testin
 
     c := &f.peers[0]
     head := c.timeline.head
-    tr.memory_set_faults(&f.network, {loss_permyriad = 10000, retry_ticks = 3})
-    tr.memory_advance(&f.network, f.clock + 1000)
+    transport.memory_set_faults(&f.network, {loss_permyriad = 10000, retry_ticks = 3})
+    transport.memory_advance(&f.network, f.clock + 1000)
     // Drain anything already in flight, then leave the remote silent.
-    rb.pump(c, f.clock * 1000 / 60 + 100)
-    testing.expect_value(t, rb.pump(c, f.clock * 1000 / 60 + 10000), rb.Error.Transport)
-    testing.expect_value(t, c.phase, rb.Phase.Disconnected)
-    testing.expect_value(t, rb.advance(c, Input{}).error, rb.Error.Not_Ready)
+    p2p.pump(c, f.clock * 1000 / 60 + 100)
+    testing.expect_value(t, p2p.pump(c, f.clock * 1000 / 60 + 10000), p2p.Error.Transport)
+    testing.expect_value(t, c.phase, p2p.Phase.Disconnected)
+    testing.expect_value(t, p2p.advance(c, Input{}).error, p2p.Error.Not_Ready)
     testing.expect_value(t, c.timeline.head, head)
 }
 
@@ -291,9 +299,9 @@ floating_state_is_refused_by_the_strict_runner :: proc(t: ^testing.T) {
         x: f32,
     }
 
-    p: rb.Runner(Float_World, Input, Event, 2)
-    defer rb.destroy(&p)
-    m := rb.Model(Float_World, Input, Event, 2) {
+    p: p2p.Runner(Float_World, Input, Event, 2)
+    defer p2p.destroy(&p)
+    m := p2p.Model(Float_World, Input, Event, 2) {
         step = proc(w: ^Float_World, inputs: [2]Input, ctx: ^r.Step(Event)) {},
         input_valid = proc(i: Input) -> bool {
             return true
@@ -305,7 +313,11 @@ floating_state_is_refused_by_the_strict_runner :: proc(t: ^testing.T) {
             return i
         },
     }
-    testing.expect_value(t, rb.init(&p, r.Frame(Float_World){}, m, [2]tr.Peer_Id{1, 2}, 0, {}), rb.Error.Schema)
+    testing.expect_value(
+        t,
+        p2p.init(&p, r.Frame(Float_World){}, m, [2]transport.Peer_Id{1, 2}, 0, {}),
+        p2p.Error.Schema,
+    )
     testing.expect(t, !p.ready)
 }
 
@@ -315,29 +327,29 @@ three_peer_mesh_confirms_all_input_streams :: proc(t: ^testing.T) {
         x: [3]i32,
     }
 
-    network: tr.Memory
-    tr.memory_init(
+    network: transport.Memory
+    transport.memory_init(
         &network,
         seed = 19,
         cfg = {3, 512, 8192, 65536},
         faults = {latency_ticks = 2, jitter_ticks = 1, loss_permyriad = 1000, retry_ticks = 2},
     )
-    defer tr.memory_destroy(&network)
-    endpoints: [3]tr.Memory_Endpoint
-    peers: [3]rb.Runner(Mesh_World, Input, Event, 3)
+    defer transport.memory_destroy(&network)
+    endpoints: [3]transport.Memory_Endpoint
+    peers: [3]p2p.Runner(Mesh_World, Input, Event, 3)
 
     defer {
         for &peer in peers {
-            rb.destroy(&peer)
+            p2p.destroy(&peer)
         }
 
         for &endpoint in endpoints {
-            wire := tr.memory_transport(&endpoint)
-            tr.close(&wire)
+            wire := transport.memory_transport(&endpoint)
+            transport.close(&wire)
         }
     }
 
-    m := rb.Model(Mesh_World, Input, Event, 3) {
+    m := p2p.Model(Mesh_World, Input, Event, 3) {
         step = proc(w: ^Mesh_World, inputs: [3]Input, ctx: ^r.Step(Event)) {
             for input, i in inputs {
                 w.x[i] += i32(input.move)
@@ -353,25 +365,25 @@ three_peer_mesh_confirms_all_input_streams :: proc(t: ^testing.T) {
             return i
         },
     }
-    roster := [3]tr.Peer_Id{1, 2, 3}
+    roster := [3]transport.Peer_Id{1, 2, 3}
 
     for &peer, i in peers {
-        tr.memory_open(&network, &endpoints[i], roster[i])
+        transport.memory_open(&network, &endpoints[i], roster[i])
         testing.expect_value(
             t,
-            rb.init(&peer, r.Frame(Mesh_World){}, m, roster, r.Seat(i), tr.memory_transport(&endpoints[i])),
-            rb.Error.None,
+            p2p.init(&peer, r.Frame(Mesh_World){}, m, roster, r.Seat(i), transport.memory_transport(&endpoints[i])),
+            p2p.Error.None,
         )
     }
 
     for clock in 0 ..< 300 {
-        tr.memory_advance(&network, u64(clock))
+        transport.memory_advance(&network, u64(clock))
 
         for &peer, i in peers {
-            testing.expect_value(t, rb.pump(&peer, u64(clock * 16)), rb.Error.None)
+            testing.expect_value(t, p2p.pump(&peer, u64(clock * 16)), p2p.Error.None)
 
             if peer.phase == .Running && peer.timeline.head < 90 {
-                rb.advance(&peer, control(peer.timeline.head + 3, i))
+                p2p.advance(&peer, control(peer.timeline.head + 3, i))
             }
         }
     }
@@ -393,7 +405,7 @@ oversized_packets_are_consumed_without_blocking_the_input_stream :: proc(t: ^tes
     }
 
     oversized: [9000]u8
-    testing.expect_value(t, tr.send(&f.peers[1].wire, 1, .Unreliable, oversized[:]), tr.Send_Result.Sent)
+    testing.expect_value(t, transport.send(&f.peers[1].wire, 1, .Unreliable, oversized[:]), transport.Send_Result.Sent)
 
     for _ in 0 ..< 140 {
         cycle(&f, 90)

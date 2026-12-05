@@ -5,7 +5,7 @@ import ba "godot:box3d/authoring"
 import ar "godot:box3d/authoring/runtime"
 import "core:testing"
 import kp "godot:kit/physics"
-import rp "godot:replay/physics"
+import physics "godot:replay/physics"
 
 PROFILE :: u64(0x4d4f54494f4e3031)
 KINDS :: [8]string{"pin", "hinge", "slider", "spherical", "distance", "motor", "weld", "wheel"}
@@ -109,7 +109,7 @@ expect_cleanup :: proc(t: ^testing.T) {
         engine.live_bytes == 0 &&
         wrapper.live_bytes == 0 &&
         kp.owned_bytes() == 0 &&
-        rp.allocation_stats().live_bytes == 0,
+        physics.allocation_stats().live_bytes == 0,
         "checked Native, snapshot and both adapter ownership return to zero",
     )
 }

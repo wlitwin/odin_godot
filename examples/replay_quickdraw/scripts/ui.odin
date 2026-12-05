@@ -4,11 +4,10 @@ import "core:fmt"
 import gd "godot:godot"
 import r "godot:replay"
 import rgd "godot:replay/godot"
-import co "godot:replay/comms"
-import dg "godot:replay/telemetry"
+import comms "godot:replay/comms"
+import telemetry "godot:replay/telemetry"
 import game "../shared/duel"
 import debuggd "godot:replay/godot/debug"
-import scenegd "godot:replay/godot/scene"
 import shellgd "godot:replay/godot/shell"
 import rui "godot:replay/godot/ui"
 import gui "godot:ui"
@@ -72,10 +71,10 @@ replay_quickdraw_on_leave :: proc(self: ^ReplayQuickdraw) {
 
     self.session = &self.standalone
     feedback_restart(self)
-    co.destroy(&self.comms)
-    dg.destroy(&self.diagnostics)
-    co.init(&self.comms)
-    dg.init(&self.diagnostics)
+    comms.destroy(&self.comms)
+    telemetry.destroy(&self.diagnostics)
+    comms.init(&self.comms)
+    telemetry.init(&self.diagnostics)
     self.ready, self.stopping, self.seated, self.name_submitted = false, false, false, false
     self.name_sequence, self.view_epoch, self.painted_epoch, self.last_receipt = 0, 0, 0, 0
     self.lob_cue_ttl, self.lob_cue_pending, self.lob_cue_max_ms, self.lob_cues_drawn = 0, 0, 0, 0
@@ -88,9 +87,9 @@ replay_quickdraw_on_leave :: proc(self: ^ReplayQuickdraw) {
     self.last_lob, self.lob_pending_key, self.lob_visible_max_ms, self.lob_visible_count = 0, 0, 0, 0
     self.lob_held, self.lob_waiting = false, false
     self.recovery_probe = {}
-    scenegd.nodes_clear(&self.gunners)
-    scenegd.nodes_clear(&self.drones)
-    scenegd.nodes_clear(&self.bullets)
+    rgd.nodes_clear(&self.gunners)
+    rgd.nodes_clear(&self.drones)
+    rgd.nodes_clear(&self.bullets)
     self.restored_tick, self.restored_hash = 0, 0
     self.restored_exact = false
     self.ui = {}
@@ -224,7 +223,7 @@ game_roster :: proc(self: ^ReplayQuickdraw, w: ^game.World) -> gui.Roster {
 // A row's ping cell: its measured round trip, "—" before one is known, and
 // "away" for a departed player.
 ping_cell :: proc(self: ^ReplayQuickdraw, row: gui.Roster_Row) -> string {
-    ping := dg.read(&self.diagnostics, r.Seat(row.id - 1))
+    ping := telemetry.read(&self.diagnostics, r.Seat(row.id - 1))
     return !row.present ? "away" : ping.known ? fmt.tprintf("%d", ping.round_trip_ms) : "—"
 }
 
@@ -327,7 +326,7 @@ replay_quickdraw_ui_probe :: proc(self: ^ReplayQuickdraw, key: string, wanted: g
     case "dash":
         return gd.Int(p.dash_cd)
     case "ping_known":
-        return gd.Int(dg.read(&self.diagnostics, r.Seat(wanted - 1)).known)
+        return gd.Int(telemetry.read(&self.diagnostics, r.Seat(wanted - 1)).known)
     }
 
     return -1

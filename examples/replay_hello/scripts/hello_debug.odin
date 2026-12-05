@@ -20,7 +20,7 @@ import gd "godot:godot"
 import "godot:launch"
 import r "godot:replay"
 import game "../shared/hello"
-import inputgd "godot:replay/godot/input"
+import rgd "godot:replay/godot"
 import debuggd "godot:replay/godot/debug"
 
 replay_hello_debug_open :: proc(self: ^ReplayHello) {
@@ -49,7 +49,7 @@ replay_hello_pause :: proc(self: ^ReplayHello, paused: bool) {
     self.clock.accumulator = 0
     // The change passes through the capture as a gate, which holds back every
     // control that is down at this moment until it is released.
-    inputgd.sample_controls(&self.controls, CONTROLS, {.Paused})
+    rgd.sample_controls(&self.controls, CONTROLS, {.Paused})
 }
 
 // Restart the game from a retained tick under a new presentation epoch. The

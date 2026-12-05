@@ -1,7 +1,7 @@
 package pitch
 
 import r "godot:replay"
-import p "godot:replay/play"
+import play "godot:replay/play"
 
 step :: proc(w: ^World, controls: [SEATS]Control, joins, leaves: r.Seats, ctx: ^r.Step(Event)) {
     w.clock = ctx.tick
@@ -41,14 +41,14 @@ step :: proc(w: ^World, controls: [SEATS]Control, joins, leaves: r.Seats, ctx: ^
     // Authored order: goal/freeze from the previous settled ball pose, ball
     // flight, player movement/cooldowns, then contact and kicks in seat order.
     ball_tick(w, ctx)
-    p.roll_step(&w.ball.motion, BALL_LAW)
+    play.roll_step(&w.ball.motion, BALL_LAW)
 
     for &player, i in w.players {
         if player.connected {
             c := controls[i]
-            p.momentum_step(
+            play.momentum_step(
                 &player.motion,
-                p.unit2({f32(c.move[0]), f32(c.move[1])}) * RUN_SPEED,
+                play.unit2({f32(c.move[0]), f32(c.move[1])}) * RUN_SPEED,
                 RUN_ACCEL,
                 PLAYER_BOUNDS,
             )
@@ -66,19 +66,19 @@ step :: proc(w: ^World, controls: [SEATS]Control, joins, leaves: r.Seats, ctx: ^
     for &player, i in w.players {
         if player.connected {
             d := w.ball.motion.position - player.motion.position
-            distance_sq := p.length_sq2(d)
+            distance_sq := play.length_sq2(d)
 
-            if p.soft_contact(&w.ball.motion, player.motion, 17, 1.1, 3.2) {
+            if play.soft_contact(&w.ball.motion, player.motion, 17, 1.1, 3.2) {
                 w.contacts += 1
             }
 
             c := controls[i]
 
             if c.buttons & KICK != 0 && distance_sq < KICK_REACH * KICK_REACH && player.kick_cd == 0 {
-                aim := p.unit2({f32(c.move[0]), f32(c.move[1])})
+                aim := play.unit2({f32(c.move[0]), f32(c.move[1])})
 
                 if aim == ([2]f32{}) {
-                    aim = p.unit2(d)
+                    aim = play.unit2(d)
                 }
 
                 w.ball.motion.velocity += aim * KICK_POWER
@@ -168,11 +168,11 @@ spike :: proc(w: ^World, seat: r.Seat, action: Action, ctx: ^r.Step(Event)) -> b
 
     d := w.ball.motion.position - player.motion.position
 
-    if p.length_sq2(d) > SPIKE_REACH * SPIKE_REACH {
+    if play.length_sq2(d) > SPIKE_REACH * SPIKE_REACH {
         return false
     }
 
-    direction := p.unit2(d)
+    direction := play.unit2(d)
 
     if direction == ([2]f32{}) {
         direction = {1, 0}

@@ -7,11 +7,11 @@ source='''//gd:extends Node2D
 //gd:replay_view value=value,present=demo_present,validate=demo_validate,retired=demo_retire,appearance=style,configure=demo_configure
 package demo_view
 import gd "godot:godot"
-import d "godot:replay/definitions"
+import definitions "godot:replay/definitions"
 DemoView :: struct {owner:gd.Node2d,value:u8,style:^Style}
 demo_present :: proc(self:^DemoView,value:u8) {self.value=value}
-demo_validate :: proc(self:^DemoView)->d.Report {return {}}
-demo_configure :: proc(self:^DemoView,style:^Style)->d.Report {self.style=style;return {}}
+demo_validate :: proc(self:^DemoView)->definitions.Report {return {}}
+demo_configure :: proc(self:^DemoView,style:^Style)->definitions.Report {self.style=style;return {}}
 demo_retire :: proc(self:^DemoView) {}
 '''
 style='''//gd:extends Resource
@@ -30,8 +30,8 @@ def case(name,text,generation=True,compilation=True,diagnostic=''):
   return
  output=(project/'odin_godot_scripts.gen.odin').read_text()
  assert 'demo_view_replay_binding' in output and 'godot:kit/' not in output
- assert 'import rview "godot:replay/godot/scene"' in output
- assert 'rview.Script_Archetype(type_of(DemoView{}.value),DemoView,type_of(DemoView{}.style^))' in output
+ assert 'import rgd "godot:replay/godot"' in output
+ assert 'rgd.Script_Archetype(type_of(DemoView{}.value),DemoView,type_of(DemoView{}.style^))' in output
  second=subprocess.run([str(sg),str(project),f'-godot:{root}'],capture_output=True,text=True,check=True)
  assert (project/'odin_godot_scripts.gen.odin').read_text()==output
  for target,flags in [('native',[]),('wasm',['-target:freestanding_wasm32'])]:

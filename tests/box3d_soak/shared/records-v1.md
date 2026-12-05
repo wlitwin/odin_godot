@@ -187,7 +187,7 @@ using the new entries without their declared kind, or inventing counter values
 is rejected. Legacy streams without these fields retain their existing rules.
 
 Human source review is mandatory before interpreting these records as CPU
-evidence: verify the actual `ph.step` path, enabled provider `require_step`,
+evidence: verify the actual `physics.step` path, enabled provider `require_step`,
 failure propagation before publication, actual outer Core return, all required
 serialization/ownership work and independent full-five-part reference. Bind the
 relevant test/provider/public-step sources in `boundary.source_refs` and the

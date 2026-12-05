@@ -7,22 +7,22 @@ import gd "godot:godot"
 import r "godot:replay"
 import net "godot:replay/net"
 import view "godot:replay/view"
-import auth "godot:replay/authority"
+import authority "godot:replay/authority"
 import rgd "godot:replay/godot"
 import game "godot:examples/replay_cavecrawl/shared/cave"
 
 ReplayLeaseProbe :: struct {
     owner:                             gd.Node,
-    ledger:                            auth.Record,
-    coordinator:                       auth.Coordinator,
-    lease:                             auth.Lease,
-    clock:                             auth.Clock_Source,
+    ledger:                            authority.Record,
+    coordinator:                       authority.Coordinator,
+    lease:                             authority.Lease,
+    clock:                             authority.Clock_Source,
     session:                           rgd.Session(game.World, game.Control, game.Action, game.Event, game.SEATS),
     ready:                             bool,
     started, stopped_at, stopped_tick: u64,
 }
 
-persist :: proc(user: rawptr, expected: u64, next: auth.Record) -> bool {
+persist :: proc(user: rawptr, expected: u64, next: authority.Record) -> bool {
     self := cast(^ReplayLeaseProbe)user
 
     if self.ledger.revision != expected {
@@ -34,7 +34,7 @@ persist :: proc(user: rawptr, expected: u64, next: auth.Record) -> bool {
 }
 
 replay_lease_probe_ready :: proc(self: ^ReplayLeaseProbe) {
-    self.clock = auth.native_clock()
+    self.clock = authority.native_clock()
     now, ok := self.clock.read(self.clock.user)
 
     if !ok {
@@ -43,36 +43,36 @@ replay_lease_probe_ready :: proc(self: ^ReplayLeaseProbe) {
     }
 
     self.started = now
-    id := auth.Identity{1, 8}
-    policy := auth.DEFAULT_POLICY
+    id := authority.Identity{1, 8}
+    policy := authority.DEFAULT_POLICY
     policy.lease_ms = 1000
-    self.ledger = auth.record_make(71, 72, id, policy)
+    self.ledger = authority.record_make(71, 72, id, policy)
 
-    if auth.coordinator_init(&self.coordinator, self.ledger, persist, self, now) != .None {
+    if authority.coordinator_init(&self.coordinator, self.ledger, persist, self, now) != .None {
         replay_lease_probe_fail(self, "coordinator")
         return
     }
 
-    address, _ := auth.endpoint("127.0.0.1", 49440)
-    auth.coordinator_member(
+    address, _ := authority.endpoint("127.0.0.1", 49440)
+    authority.coordinator_member(
         &self.coordinator,
         {identity = id, endpoint = address, enabled = true, can_host = true, trusted_authority = true},
         now,
     )
-    auth.lease_init(&self.lease, id, 71, 72, self.clock, true)
-    request, _ := auth.lease_request(&self.lease)
+    authority.lease_init(&self.lease, id, 71, 72, self.clock, true)
+    request, _ := authority.lease_request(&self.lease)
     now, _ = self.clock.read(self.clock.user)
 
-    if auth.coordinator_start(&self.coordinator, id, request, now) != .None {
+    if authority.coordinator_start(&self.coordinator, id, request, now) != .None {
         replay_lease_probe_fail(self, "initial grant")
         return
     }
 
-    grant, _ := auth.coordinator_view(&self.coordinator, now)
-    auth.lease_accept(&self.lease, request, grant)
+    grant, _ := authority.coordinator_view(&self.coordinator, now)
+    authority.lease_accept(&self.lease, request, grant)
     opts := rgd.SESSION_OPTIONS
     opts.network.content, opts.network.hz, opts.network.lead, opts.network.require_permit = 72, game.HZ, 4, true
-    opts.permit = auth.lease_permit(&self.lease)
+    opts.permit = authority.lease_permit(&self.lease)
 
     if rgd.session_open(&self.session, r.Frame(game.World){state = game.initial()}, game.model(), opts) != .None {
         replay_lease_probe_fail(self, "session")
@@ -114,7 +114,7 @@ replay_lease_probe_process :: proc(self: ^ReplayLeaseProbe, dt: f64) {
         }
 
         if now - self.stopped_at > 200 {
-            if auth.coordinator_renew(&self.coordinator, {1, 8}, 1, 2, frame.tick, now) != .Denied {
+            if authority.coordinator_renew(&self.coordinator, {1, 8}, 1, 2, frame.tick, now) != .Denied {
                 replay_lease_probe_fail(self, "expired renewal")
                 return
             }

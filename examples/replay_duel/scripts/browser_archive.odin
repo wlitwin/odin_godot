@@ -3,7 +3,7 @@ package replay_duel
 import "core:fmt"
 import gd "godot:godot"
 import "godot:gdext"
-import rb "godot:replay/p2p"
+import p2p "godot:replay/p2p"
 import storagegd "godot:replay/godot/storage"
 
 // The browser upload is asynchronous. Wait before installing transport mappings
@@ -49,7 +49,7 @@ duel_archive_read :: proc(self: ^ReplayDuel) -> ([]u8, storagegd.Storage_Error) 
         defer gd.free_packed_byte_array(packet)
         bytes := gd.packed_byte_array_view(&packet)
 
-        if len(bytes) == 0 || len(bytes) > rb.MAX_ARCHIVE_BYTES {
+        if len(bytes) == 0 || len(bytes) > p2p.MAX_ARCHIVE_BYTES {
             return nil, .Size
         }
 
@@ -57,13 +57,13 @@ duel_archive_read :: proc(self: ^ReplayDuel) -> ([]u8, storagegd.Storage_Error) 
         copy(owned, bytes)
         return owned, .None
     } else {
-        return storagegd.storage_read(self.archive_path, rb.MAX_ARCHIVE_BYTES)
+        return storagegd.storage_read(self.archive_path, p2p.MAX_ARCHIVE_BYTES)
     }
 }
 
 duel_archive_write :: proc(self: ^ReplayDuel, bytes: []u8) -> storagegd.Storage_Error {
     when gd.IS_WEB {
-        if len(bytes) == 0 || len(bytes) > rb.MAX_ARCHIVE_BYTES {
+        if len(bytes) == 0 || len(bytes) > p2p.MAX_ARCHIVE_BYTES {
             return .Size
         }
 
@@ -84,6 +84,6 @@ duel_archive_write :: proc(self: ^ReplayDuel, bytes: []u8) -> storagegd.Storage_
         // browser/user owns download completion; the acceptance driver verifies files.
         return .None
     } else {
-        return storagegd.storage_write(self.archive_path, bytes, rb.MAX_ARCHIVE_BYTES)
+        return storagegd.storage_write(self.archive_path, bytes, p2p.MAX_ARCHIVE_BYTES)
     }
 }

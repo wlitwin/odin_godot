@@ -2,10 +2,10 @@
 package claimball_pitch
 
 import r "godot:replay"
-import p "godot:replay/play"
+import play "godot:replay/play"
 import net "godot:replay/net"
-import h "godot:replay/history"
-import lb "godot:replay/lobby"
+import history "godot:replay/history"
+import lobby "godot:replay/lobby"
 
 CONTENT :: u64(0x52434c41494d4233)
 SEATS :: 4
@@ -19,21 +19,21 @@ SPIKE_REACH :: f32(44)
 SPIKE_POWER :: f32(5.5)
 KICKOFF_HOLD :: u16(72)
 CENTER :: [2]f32{320, 180}
-PLAYER_BOUNDS :: p.Aabb2{{21, 21}, {619, 339}}
-BALL_LAW :: p.Roll_Law2{0.985, 9, 0.55, {{20, 20}, {620, 340}}}
+PLAYER_BOUNDS :: play.Aabb2{{21, 21}, {619, 339}}
+BALL_LAW :: play.Roll_Law2{0.985, 9, 0.55, {{20, 20}, {620, 340}}}
 // Kickoff spots in line-up order (see lineup).
 SPAWNS :: [4][2]f32{{440, 260}, {200, 260}, {440, 100}, {200, 100}}
 KICK :: u8(1)
 
 Player :: struct {
     initialized, connected, named: bool,
-    motion:                        p.Motion2,
+    motion:                        play.Motion2,
     kick_cd:                       u16,
     team:                          u8,
 }
 
 Ball :: struct {
-    motion: p.Motion2,
+    motion: play.Motion2,
     hold:   u16,
     reset:  u32,
 }
@@ -44,9 +44,9 @@ Score :: struct {
 
 World :: struct {
     group_seat:                         r.Seat, // the seat a prediction group projected this World for; NO_SEAT for the whole World
-    outside:                            h.Boundary([SEATS]Player), // read-only sampled outsiders; no predicted contacts in this profile
+    outside:                            history.Boundary([SEATS]Player), // read-only sampled outsiders; no predicted contacts in this profile
     players:                            [SEATS]Player,
-    names:                              [SEATS]lb.Name,
+    names:                              [SEATS]lobby.Name,
     manual_start:                       bool,
     ball:                               Ball,
     score:                              Score,
@@ -64,7 +64,7 @@ Control :: struct {
 
 Action :: struct {
     spike, start:  bool,
-    name:          lb.Name,
+    name:          lobby.Name,
     restart_round: u32,
 }
 
@@ -95,7 +95,7 @@ initial :: proc(dedicated := false, min_players: u8 = 1, goals_to: u8 = 3, manua
     }
 
     for &name, i in w.names {
-        name = lb.seat_name(r.Seat(i))
+        name = lobby.seat_name(r.Seat(i))
     }
 
     return w
@@ -133,7 +133,7 @@ rules_valid :: proc(w: World) -> bool {
     }
 
     for name in w.names {
-        if !lb.name_valid(name, false) {
+        if !lobby.name_valid(name, false) {
             return false
         }
     }
@@ -225,7 +225,7 @@ team :: proc(w: World, seat: r.Seat) -> u8 {
 }
 
 reset_player :: proc(w: ^World, seat: r.Seat, ctx: ^r.Step(Event)) {
-    w.names[seat] = lb.seat_name(seat)
+    w.names[seat] = lobby.seat_name(seat)
     spots := SPAWNS
     w.players[seat] = {
         initialized = true,
@@ -259,7 +259,7 @@ leader :: proc(w: ^World) -> r.Seat {
 action_invariant :: proc(a: Action) -> bool {
     return(
         int(a.spike) + int(a.start) + int(a.name.length > 0) + int(a.restart_round > 0) == 1 &&
-        lb.name_valid(a.name) \
+        lobby.name_valid(a.name) \
     )
 }
 

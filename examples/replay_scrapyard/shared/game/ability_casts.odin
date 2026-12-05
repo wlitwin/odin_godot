@@ -2,7 +2,7 @@ package scrapyard_game
 
 import "core:math"
 import r "godot:replay"
-import p "godot:replay/play"
+import play "godot:replay/play"
 import content "../content"
 
 // Resolved inputs for one cast. Helpers may adjust the feedback point (Buff),
@@ -140,7 +140,7 @@ ability_nova :: proc(
             continue
         }
 
-        if p.in_reach(resolved.origin, mob.position, row.radius) {
+        if play.in_reach(resolved.origin, mob.position, row.radius) {
             ability_hit_mob(w, int(id.index), resolved, row, feedback, ctx)
         }
     }

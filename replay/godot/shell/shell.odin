@@ -30,7 +30,6 @@ import "godot:gdext"
 import "godot:launch"
 import net "godot:replay/net"
 import rgd "godot:replay/godot"
-import inputgd "godot:replay/godot/input"
 import storagegd "godot:replay/godot/storage"
 import gui "godot:ui"
 
@@ -207,7 +206,7 @@ open :: proc(
             key:    gd.Key,
         }{{config.chat_key, .Enter}, {config.score_key, .Tab}}) {
         if binding.action != "" && !gd.has_action(binding.action) {
-            inputgd.bind_key(binding.action, binding.key)
+            rgd.bind_key(binding.action, binding.key)
         }
     }
 

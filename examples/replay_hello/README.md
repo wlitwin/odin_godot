@@ -68,7 +68,7 @@ tests: frame-owned actors, static kinematic collision, fire cooldowns, and
 projectile creation/expiry. The arena's walls come from the scene:
 `walls.tscn` is a StaticBody2D whose CollisionShape2D children are the walls,
 and `hello.tscn` and `network.tscn` both instance it as their `Walls` node.
-`scripts/level.odin` reads the rectangles with `scene.bake_rects` before the
+`scripts/level.odin` reads the rectangles with `rgd.bake_rects` before the
 first tick, and the World keeps them in a `replay:"content"` field, so moving
 or resizing a wall in the editor changes the game with no code edit and
 network peers with different arenas refuse each other. `scripts/hello.odin` samples devices, advances fixed

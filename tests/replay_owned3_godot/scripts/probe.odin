@@ -6,16 +6,15 @@ import "core:fmt"
 import "core:math"
 import gd "godot:godot"
 import r "godot:replay"
-import own "godot:replay/owned"
+import owned "godot:replay/owned"
 import rgd "godot:replay/godot"
 import sample "../shared"
-import scenegd "godot:replay/godot/scene"
 import storagegd "godot:replay/godot/storage"
 
 Owned3Probe :: struct {
     owner:                   gd.Node3d,
     session:                 rgd.Session(sample.World, sample.Control, u8, u8, 2),
-    body:                    [1]scenegd.Body3,
+    body:                    [1]rgd.Body3,
     ready, seeded, reported: bool,
     started, done_at:        u64,
 }
@@ -34,10 +33,10 @@ owned3_probe_ready :: proc(self: ^Owned3Probe) {
         return
     }
 
-    node := scenegd.scene_instance(self.owner, "res://body.tscn")
+    node := rgd.scene_instance(self.owner, "res://body.tscn")
 
     if body, is_body := gd.cast_class(node, gd.Physics_Body3d);
-       !is_body || !scenegd.body3_attach(&self.body[0], body, .Rigid) {
+       !is_body || !rgd.body3_attach(&self.body[0], body, .Rigid) {
         probe_fail(self, "body")
         return
     }
@@ -63,7 +62,7 @@ owned3_probe_process :: proc(self: ^Owned3Probe, dt: f64) {
         return
     }
 
-    control, err := scenegd.body3_sample(&self.body[0], gd.engine_get_physics_frames(gd.singleton_engine()))
+    control, err := rgd.body3_sample(&self.body[0], gd.engine_get_physics_frames(gd.singleton_engine()))
 
     if err != .None {
         probe_fail(self, "sample")
@@ -83,7 +82,7 @@ owned3_probe_process :: proc(self: ^Owned3Probe, dt: f64) {
 
     before := self.body[0].driver.role
 
-    if scenegd.body3_sync(
+    if rgd.body3_sync(
            &self.body[0],
            frame.state.body,
            u16(r.seat_number(rgd.session_seat(&self.session))),
@@ -99,7 +98,7 @@ owned3_probe_process :: proc(self: ^Owned3Probe, dt: f64) {
 
     if before != .Preparing && self.body[0].driver.role == .Preparing {
         wanted := frame.state.body.pending.baseline
-        actual := scenegd.body3_read(&self.body[0])
+        actual := rgd.body3_read(&self.body[0])
         linear_error, angular_error, rotation_dot, spin := f32(0), f32(0), f32(0), f32(0)
 
         for i in 0 ..< 3 {
@@ -144,7 +143,7 @@ owned3_probe_process :: proc(self: ^Owned3Probe, dt: f64) {
             return
         }
 
-        if self.session.authority && scenegd.body3_simulating(&self.body[0]) {
+        if self.session.authority && rgd.body3_simulating(&self.body[0]) {
             probe_fail(self, "old solver active")
             return
         }
@@ -172,6 +171,6 @@ probe_fail :: proc(self: ^Owned3Probe, message: string) {
 }
 
 owned3_probe_exit_tree :: proc(self: ^Owned3Probe) {
-    scenegd.body3_destroy(&self.body[0])
+    rgd.body3_destroy(&self.body[0])
     rgd.session_close(&self.session)
 }

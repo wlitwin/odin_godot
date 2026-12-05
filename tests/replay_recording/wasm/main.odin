@@ -3,12 +3,12 @@ package recording_wasm
 import "base:runtime"
 import "core:mem"
 import r "godot:replay"
-import d "godot:replay/diagnostic"
+import diagnostic "godot:replay/diagnostic"
 import game "../../../examples/replay_hello/shared/hello"
 
-input: [d.MAX_RECORDING_BYTES]u8
+input: [diagnostic.MAX_RECORDING_BYTES]u8
 backing: [64 * 1024 * 1024]u8
-last: d.Recording_Result
+last: diagnostic.Recording_Result
 head, first, epoch, shots, events: u64
 x: f64
 
@@ -29,19 +29,19 @@ verify :: proc "c" (count: u32) -> u32 {
     x = 0
 
     if count > u32(len(input)) {
-        return u32(d.Recording_Error.Capacity)
+        return u32(diagnostic.Recording_Error.Capacity)
     }
 
-    recording: d.Recording(game.World, game.Input, game.Event)
-    defer d.recording_destroy(&recording)
+    recording: diagnostic.Recording(game.World, game.Input, game.Event)
+    defer diagnostic.recording_destroy(&recording)
 
-    if error := d.recording_decode(&recording, input[:count], game.RECORDING_CONTEXT); error != .None {
+    if error := diagnostic.recording_decode(&recording, input[:count], game.RECORDING_CONTEXT); error != .None {
         return u32(error)
     }
 
     capture: r.Audit_Capture(game.World, game.Input, game.Event)
     defer r.audit_capture_destroy(&capture)
-    last = d.recording_verify(&recording, game.RECORDING_CONTEXT, game.recording_model(), &capture)
+    last = diagnostic.recording_verify(&recording, game.RECORDING_CONTEXT, game.recording_model(), &capture)
     head, first, epoch, events =
         recording.header.head, recording.header.first, recording.epoch, u64(len(recording.events))
     frame := recording.base

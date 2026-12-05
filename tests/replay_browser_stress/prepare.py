@@ -62,7 +62,7 @@ func _process(_dt:float):
 p=project/'main.tscn';s=p.read_text().replace('[gd_scene format=3]','[gd_scene format=3]\n[ext_resource type="Script" path="res://web_stress.gd" id="browser_stress"]',1);s+='\n[node name="BrowserStress" type="Node" parent="."]\nscript = ExtResource("browser_stress")\n';p.write_text(s)
 (project/'scripts/browser_stress.odin').write_text('''package replay_scrapyard
 import gd "godot:godot"
-import tr "godot:replay/transport"
+import transport "godot:replay/transport"
 import net "godot:replay/net"
 import rgd "godot:replay/godot"
 @(gd_method)
@@ -77,12 +77,12 @@ replay_scrapyard_browser_network_probe :: proc(self:^ReplayScrapyard,key:string)
  if key=="fragment_deferred" {return gd.Int(self.session.rtc.fragments.stats.deferred)}
  if key=="tx_r" || key=="tx_u" {n:=0;for item in self.session.rtc.fragments.tx {if item.id!=0 && (item.channel==.Reliable)==(key=="tx_r") {n+=1}};return gd.Int(n)}
  if key=="credit_r" || key=="credit_u" {
-  highest:=u64(0);channel:=key=="credit_r" ? tr.Channel.Reliable : .Unreliable
+  highest:=u64(0);channel:=key=="credit_r" ? transport.Channel.Reliable : .Unreliable
   for peer in self.session.rtc.slots {if peer.id!=0 {highest=max(highest,peer.tx[channel]-peer.acked[channel])}}
   return gd.Int(highest)
  }
  if key=="assembly_bytes" {total:=0;for slot in self.session.client.snapshot_parts {total+=len(slot.data)+len(slot.parity)};return gd.Int(total)}
- if key=="assembly_limit" {return gd.Int(net.SNAPSHOT_ASSEMBLIES*(tr.MAX_PACKET_BYTES+2*((tr.MAX_PACKET_BYTES+7)/8+net.SNAPSHOT_PART_BYTES)))}
+ if key=="assembly_limit" {return gd.Int(net.SNAPSHOT_ASSEMBLIES*(transport.MAX_PACKET_BYTES+2*((transport.MAX_PACKET_BYTES+7)/8+net.SNAPSHOT_PART_BYTES)))}
  return -1
 }
 ''')

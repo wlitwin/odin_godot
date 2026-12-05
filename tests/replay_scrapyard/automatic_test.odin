@@ -4,7 +4,7 @@ import "core:testing"
 import "core:encoding/json"
 import "core:reflect"
 import r "godot:replay"
-import sc "godot:replay/schema"
+import schema "godot:replay/schema"
 import game "../../examples/replay_scrapyard/shared/game"
 import profile "../../examples/replay_scrapyard/shared/profile"
 
@@ -100,7 +100,7 @@ saved_explicit_profile_keeps_choices_identity_and_metadata :: proc(t: ^testing.T
     expected: profile.Record
     testing.expect(t, json.unmarshal(#load("fixtures/current/profile.json", []u8), &expected) == nil)
     bytes := #load("fixtures/current/profile.bin", []u8)
-    before := sc.digest(bytes)
+    before := schema.digest(bytes)
     record, err := profile.decode(bytes, expected.identity)
     testing.expect_value(t, err, profile.Error.None)
     testing.expect(t, reflect.equal(record, expected))
@@ -116,7 +116,7 @@ saved_explicit_profile_keeps_choices_identity_and_metadata :: proc(t: ^testing.T
     restored, read := profile.decode(encoded, expected.identity)
     testing.expect_value(t, read, profile.Error.None)
     testing.expect(t, reflect.equal(restored, record))
-    testing.expect_value(t, sc.digest(bytes), before)
+    testing.expect_value(t, schema.digest(bytes), before)
     _, wrong := profile.decode(bytes, [32]u8{0 = 99})
     testing.expect_value(t, wrong, profile.Error.Identity)
     old_bytes := #load(

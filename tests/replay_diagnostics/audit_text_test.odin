@@ -3,7 +3,7 @@ package diagnostic_test
 import "core:strings"
 import "core:testing"
 import r "godot:replay"
-import d "godot:replay/diagnostic"
+import diagnostic "godot:replay/diagnostic"
 
 State :: struct {
     inventory: [2]u32,
@@ -30,7 +30,7 @@ formatted_audit_retains_state_event_and_truncation_evidence :: proc(t: ^testing.
         tick  = 9,
         steps = 1,
     }
-    text := d.audit_text(result, &capture, 1)
+    text := diagnostic.audit_text(result, &capture, 1)
     defer delete(text)
     testing.expect(t, strings.contains(text, "parent frame 8"))
     testing.expect(t, strings.contains(text, "$.inventory[0]: 1 -> 3"))
@@ -42,7 +42,7 @@ formatted_audit_retains_state_event_and_truncation_evidence :: proc(t: ^testing.
 @(test)
 no_capture_and_unsupported_schema_stay_explicit :: proc(t: ^testing.T) {
     capture: r.Audit_Capture(State, u8, Event)
-    text := d.audit_text(r.Result{error = .Initial_Frame, tick = 20}, &capture)
+    text := diagnostic.audit_text(r.Result{error = .Initial_Frame, tick = 20}, &capture)
     defer delete(text)
     testing.expect(t, strings.contains(text, "Initial_Frame") && !strings.contains(text, "state:"))
 
@@ -53,7 +53,7 @@ no_capture_and_unsupported_schema_stay_explicit :: proc(t: ^testing.T) {
     other := r.Audit_Capture(Unsupported, u8, Event) {
         ready = true,
     }
-    failed := d.audit_text(r.Result{error = .Diverged_State, tick = 1}, &other)
+    failed := diagnostic.audit_text(r.Result{error = .Diverged_State, tick = 1}, &other)
     defer delete(failed)
     testing.expect(t, strings.contains(failed, "Platform_Integer") && strings.contains(failed, "$.value"))
 }

@@ -5,7 +5,7 @@ package box3d_module_consumer
 import b "godot:box3d"
 import gd "godot:godot"
 import bg "godot:box3d/godot"
-import ph "godot:replay/physics"
+import physics "godot:replay/physics"
 import kp "godot:kit/physics"
 import quota "godot:tests/box3d_modules/quota_fixture"
 import r "godot:replay"
@@ -119,8 +119,8 @@ consumer_capsule_y :: proc(self: ^Consumer, key: gd.Int) -> f64 {
     }
 
     state: b.Body_State
-    args := ph.Capsule_Body_State_Args{b.Body_Key(key), &state}
-    status := self.capsule.invoke(self.capsule.user, ph.PHYSICS_CAPSULE_BODY_STATE, &args)
+    args := physics.Capsule_Body_State_Args{b.Body_Key(key), &state}
+    status := self.capsule.invoke(self.capsule.user, physics.PHYSICS_CAPSULE_BODY_STATE, &args)
     return status == bg.OK ? f64(state.pose.position.y) : -10000
 }
 
@@ -172,10 +172,10 @@ consumer_restore_target :: proc(self: ^Consumer) -> gd.Int {
         return gd.Int(status)
     }
 
-    args := ph.Capsule_Native_Restore_Args {
+    args := physics.Capsule_Native_Restore_Args {
         world = self.target,
     }
-    result := self.capsule.invoke(self.capsule.user, ph.PHYSICS_CAPSULE_NATIVE_RESTORE, &args)
+    result := self.capsule.invoke(self.capsule.user, physics.PHYSICS_CAPSULE_NATIVE_RESTORE, &args)
 
     if result != bg.OK {
         b.world_destroy(&self.target)

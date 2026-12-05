@@ -14,10 +14,10 @@ import k "godot:kit/sim"
 import kp "godot:kit/physics"
 import kg "godot:kit/godot/physics"
 import r "godot:replay"
-import rn "godot:replay/net"
-import rp "godot:replay/physics"
-import rg "godot:replay/godot"
-import rpg "godot:replay/godot/physics"
+import net "godot:replay/net"
+import physics "godot:replay/physics"
+import rgd "godot:replay/godot"
+import physicsgd "godot:replay/godot/physics"
 
 Game :: struct {
     tick: u64,
@@ -48,14 +48,14 @@ User :: struct {
 
 Kit :: kg.Authored_World(Game, Control, Proxy, User)
 Kit_Data :: kg.Authored_Data(Game, Control, Proxy, User)
-Replay :: rpg.Authored_Session(Game, Control, Action, Event, 2)
+Replay :: physicsgd.Authored_Session(Game, Control, Action, Event, 2)
 
 CompleteOwnerProbe :: struct {
     owner:              gd.Node,
     kit:                Kit,
     replay_a, replay_b: Replay,
     kit_saved:          k.World_Checkpoint,
-    replay_saved:       r.Complete_Checkpoint(Game, rn.Net_Event(Event)),
+    replay_saved:       r.Complete_Checkpoint(Game, net.Net_Event(Event)),
 }
 
 initial :: proc(scene: ^a.Baked_Scene, built: ^ar.Built_Scene) -> (Game, bool) {
@@ -72,9 +72,9 @@ invalid_initial :: proc(_: ^a.Baked_Scene, _: ^ar.Built_Scene) -> (Game, bool) {
     return {}, false
 }
 
-model :: proc() -> rn.Model(Game, Control, Action, Event, 2) {
+model :: proc() -> net.Model(Game, Control, Action, Event, 2) {
     return {step = proc(game: ^Game, _: [2]Control, _, _: r.Seats, ctx: ^r.Step(Event)) {
-            if rp.step(ctx.execution) != .None {
+            if physics.step(ctx.execution) != .None {
                 r.abort(ctx)
                 return
             }
@@ -117,10 +117,10 @@ complete_owner_probe_zero :: proc(self: ^CompleteOwnerProbe) -> bool {
 
 @(gd_method = "owned_return")
 complete_owner_probe_open_replay :: proc(self: ^CompleteOwnerProbe, source: gd.Object) -> gd.String {
-    options := rpg.authored_options(.Host)
+    options := physicsgd.authored_options(.Host)
     options.port = 45931
     options.network.epoch = 7
-    report := rpg.authored_open(
+    report := physicsgd.authored_open(
         &self.replay_a,
         source,
         model(),
@@ -134,28 +134,28 @@ complete_owner_probe_open_replay :: proc(self: ^CompleteOwnerProbe, source: gd.O
 @(gd_method)
 complete_owner_probe_replay_cases :: proc(self: ^CompleteOwnerProbe, source: gd.Object) -> bool {
     rules := bd.hash_bytes(transmute([]u8)string("owner-test"))
-    options := rpg.authored_options(.Solo)
-    report := rpg.authored_open(&self.replay_a, source, model(), initial, rules, options)
+    options := physicsgd.authored_options(.Solo)
+    report := physicsgd.authored_open(&self.replay_a, source, model(), initial, rules, options)
 
     if report.error != .None {
-        fmt.println(rn.setup_describe(&report))
+        fmt.println(net.setup_describe(&report))
         return false
     }
 
-    solo := rpg.authored_session(&self.replay_a)
+    solo := physicsgd.authored_session(&self.replay_a)
 
-    if solo == nil || solo.connection != nil || rg.session_frame(solo, 1.0 / 60.0, Control{}) != .None {
+    if solo == nil || solo.connection != nil || rgd.session_frame(solo, 1.0 / 60.0, Control{}) != .None {
         return false
     }
 
-    if rpg.authored_close(&self.replay_a) != .None || !complete_owner_probe_zero(self) {
+    if physicsgd.authored_close(&self.replay_a) != .None || !complete_owner_probe_zero(self) {
         return false
     }
 
-    options = rpg.authored_options(.Host)
+    options = physicsgd.authored_options(.Host)
     options.port = 45931
     options.network.epoch = 7
-    room_options := rg.Room_Options {
+    room_options := rgd.Room_Options {
         session      = options,
         identity     = {1, 1},
         room         = 1,
@@ -163,20 +163,20 @@ complete_owner_probe_replay_cases :: proc(self: ^CompleteOwnerProbe, source: gd.
         control_port = 45939,
     }
     room_options.key[0] = 1
-    report = rpg.authored_room_open(&self.replay_a, source, model(), initial, rules, room_options)
+    report = physicsgd.authored_room_open(&self.replay_a, source, model(), initial, rules, room_options)
 
     if report.error != .None {
-        fmt.println("OWNER_ROOM_OPEN", rn.setup_describe(&report))
+        fmt.println("OWNER_ROOM_OPEN", net.setup_describe(&report))
         return false
     }
 
-    if !rpg.authored_data(&self.replay_a).room.ready ||
-       rpg.authored_close(&self.replay_a) != .None ||
+    if !physicsgd.authored_data(&self.replay_a).room.ready ||
+       physicsgd.authored_close(&self.replay_a) != .None ||
        !complete_owner_probe_zero(self) {
         return false
     }
 
-    report = rpg.authored_open(&self.replay_a, source, model(), invalid_initial, rules, options)
+    report = physicsgd.authored_open(&self.replay_a, source, model(), invalid_initial, rules, options)
 
     if report.error != .Invalid_Model || report.cleanup_error != .None || self.replay_a.storage.memory != nil {
         return false
@@ -186,53 +186,56 @@ complete_owner_probe_replay_cases :: proc(self: ^CompleteOwnerProbe, source: gd.
         return false
     }
 
-    report = rpg.authored_open(&self.replay_a, source, model(), initial, rules, options)
+    report = physicsgd.authored_open(&self.replay_a, source, model(), initial, rules, options)
 
     if report.error != .None {
-        fmt.println(rn.setup_describe(&report))
+        fmt.println(net.setup_describe(&report))
         return false
     }
 
     options.port = 45932
-    report = rpg.authored_open(&self.replay_b, source, model(), initial, rules, options)
+    report = physicsgd.authored_open(&self.replay_b, source, model(), initial, rules, options)
 
-    if report.error != .None || rpg.authored_session(&self.replay_a) == nil {
+    if report.error != .None || physicsgd.authored_session(&self.replay_a) == nil {
         return false
     }
 
-    if rpg.authored_close(&self.replay_b) != .None || rpg.authored_session(&self.replay_a) == nil {
+    if physicsgd.authored_close(&self.replay_b) != .None || physicsgd.authored_session(&self.replay_a) == nil {
         return false
     }
 
-    checkpoint, ce := rpg.authored_checkpoint(&self.replay_a, 0)
+    checkpoint, ce := physicsgd.authored_checkpoint(&self.replay_a, 0)
 
     if ce != .None || checkpoint.epoch != 7 {
         return false
     }
 
     var_error: r.Error
-    self.replay_saved, var_error = r.complete_checkpoint_clone(checkpoint, rpg.authored_allocator(&self.replay_a))
+    self.replay_saved, var_error = r.complete_checkpoint_clone(
+        checkpoint,
+        physicsgd.authored_allocator(&self.replay_a),
+    )
 
     if var_error != .None {
         return false
     }
 
-    if rpg.authored_close(&self.replay_a) != .None || rpg.authored_close(&self.replay_a) != .None {
+    if physicsgd.authored_close(&self.replay_a) != .None || physicsgd.authored_close(&self.replay_a) != .None {
         return false
     }
 
     states: [8]b.Body_State
-    count, be := rp.body_states(&self.replay_saved, states[:])
+    count, be := physics.body_states(&self.replay_saved, states[:])
 
     if be != .None || count != 4 {
         return false
     }
 
     options.port = 45932
-    report = rpg.authored_open(&self.replay_b, source, model(), initial, rules, options)
+    report = physicsgd.authored_open(&self.replay_b, source, model(), initial, rules, options)
 
     if report.error != .None {
-        fmt.println(rn.setup_describe(&report))
+        fmt.println(net.setup_describe(&report))
         return false
     }
 
@@ -240,19 +243,19 @@ complete_owner_probe_replay_cases :: proc(self: ^CompleteOwnerProbe, source: gd.
         return false
     }
 
-    checkpoint, ce = rpg.authored_checkpoint(&self.replay_b, 0)
+    checkpoint, ce = physicsgd.authored_checkpoint(&self.replay_b, 0)
 
     if ce != .None {
         return false
     }
 
-    count, be = rp.body_states(checkpoint, states[:])
+    count, be = physics.body_states(checkpoint, states[:])
 
     if be != .None || count != 4 {
         return false
     }
 
-    if rpg.authored_close(&self.replay_b) != .None {
+    if physicsgd.authored_close(&self.replay_b) != .None {
         return false
     }
 
@@ -346,11 +349,11 @@ complete_owner_probe_finalize :: proc(self: ^CompleteOwnerProbe) {
         gd.error("OWNER_KIT_CLOSE_RETAINED")
     }
 
-    if rpg.authored_close(&self.replay_a) != .None && !self.replay_a.opening {
+    if physicsgd.authored_close(&self.replay_a) != .None && !self.replay_a.opening {
         gd.error("OWNER_REPLAY_CLOSE_RETAINED")
     }
 
-    if rpg.authored_close(&self.replay_b) != .None && !self.replay_b.opening {
+    if physicsgd.authored_close(&self.replay_b) != .None && !self.replay_b.opening {
         gd.error("OWNER_REPLAY_B_CLOSE_RETAINED")
     }
 }

@@ -6,15 +6,15 @@ import "core:math"
 import "core:math/linalg"
 import "core:fmt"
 import gd "godot:godot"
-import own "godot:replay/owned"
-import scenegd "godot:replay/godot/scene"
+import owned "godot:replay/owned"
+import rgd "godot:replay/godot"
 
 RotationProbe :: struct {
     owner:  gd.Node,
     frames: int,
     ok:     bool,
-    body2:  [1]scenegd.Body2,
-    body3:  [1]scenegd.Body3,
+    body2:  [1]rgd.Body2,
+    body3:  [1]rgd.Body3,
 }
 
 near2 :: proc(a, b: [2]f32) -> bool {
@@ -45,7 +45,7 @@ global_rotation :: proc(node: gd.Node3d) -> [4]f32 {
 
 exercise2 :: proc(self: ^RotationProbe) -> bool {
     parent := self.owner
-    node := scenegd.scene_instance(parent, "res://body2.tscn")
+    node := rgd.scene_instance(parent, "res://body2.tscn")
 
     if node == nil {
         return false
@@ -57,11 +57,11 @@ exercise2 :: proc(self: ^RotationProbe) -> bool {
     body := &self.body2[0]
 
     if physics, is_body := gd.cast_class(node, gd.Physics_Body2d);
-       !is_body || !scenegd.body2_attach(body, physics, .Rigid, skin) {
+       !is_body || !rgd.body2_attach(body, physics, .Rigid, skin) {
         return false
     }
 
-    state := own.State(own.Pose2) {
+    state := owned.State(owned.Pose2) {
         key = {1, 0, 1},
         epoch = 1,
         revision = 1,
@@ -69,7 +69,7 @@ exercise2 :: proc(self: ^RotationProbe) -> bool {
         value = {position = {100, 100}, linear = {5, 7}, angular = 0.8},
     }
 
-    if scenegd.body2_sync(body, state, 1, 1, 0, true, 0) != .None {
+    if rgd.body2_sync(body, state, 1, 1, 0, true, 0) != .None {
         return false
     }
 
@@ -79,11 +79,11 @@ exercise2 :: proc(self: ^RotationProbe) -> bool {
     state.value.rotation = 0.4
     saved := state
 
-    if scenegd.body2_sync(body, state, 1, 1, 1, true, 0) != .None {
+    if rgd.body2_sync(body, state, 1, 1, 1, true, 0) != .None {
         return false
     }
 
-    physical := scenegd.body2_read(body)
+    physical := rgd.body2_read(body)
 
     if !near2(physical.linear, {5, 7}) || abs(physical.angular - 0.8) > 0.001 {
         gd.print("ROTATION_FAIL 2d velocity write")
@@ -96,7 +96,7 @@ exercise2 :: proc(self: ^RotationProbe) -> bool {
         return false
     }
 
-    if scenegd.body2_sync(body, state, 1, 1, 1, true, 0.063) != .None {
+    if rgd.body2_sync(body, state, 1, 1, 1, true, 0.063) != .None {
         return false
     }
 
@@ -112,14 +112,14 @@ exercise2 :: proc(self: ^RotationProbe) -> bool {
         return false
     }
 
-    if scenegd.body2_read(body) != physical {
+    if rgd.body2_read(body) != physical {
         gd.print("ROTATION_FAIL 2d presentation changed solver")
         return false
     }
 
     state.epoch = 2
 
-    if scenegd.body2_sync(body, state, 1, 2, 0, true, 0) != .None {
+    if rgd.body2_sync(body, state, 1, 2, 0, true, 0) != .None {
         return false
     }
 
@@ -128,7 +128,7 @@ exercise2 :: proc(self: ^RotationProbe) -> bool {
         return false
     }
 
-    sample, err := scenegd.body2_sample(body, 1)
+    sample, err := rgd.body2_sample(body, 1)
 
     if err != .None || sample.sequence != 0 {
         return false
@@ -142,7 +142,7 @@ exercise2 :: proc(self: ^RotationProbe) -> bool {
 
 exercise3 :: proc(self: ^RotationProbe) -> bool {
     parent := self.owner
-    node := scenegd.scene_instance(parent, "res://body3.tscn")
+    node := rgd.scene_instance(parent, "res://body3.tscn")
 
     if node == nil {
         return false
@@ -156,11 +156,11 @@ exercise3 :: proc(self: ^RotationProbe) -> bool {
     body := &self.body3[0]
 
     if physics, is_body := gd.cast_class(node, gd.Physics_Body3d);
-       !is_body || !scenegd.body3_attach(body, physics, .Rigid, skin) {
+       !is_body || !rgd.body3_attach(body, physics, .Rigid, skin) {
         return false
     }
 
-    state := own.State(own.Pose3) {
+    state := owned.State(owned.Pose3) {
         key = {1, 0, 1},
         epoch = 1,
         revision = 1,
@@ -168,7 +168,7 @@ exercise3 :: proc(self: ^RotationProbe) -> bool {
         value = {position = {1, 2, 3}, rotation = {0, 0, 0, 1}, linear = {0.2, 0.3, 0.4}, angular = {0, 0.8, 0}},
     }
 
-    if scenegd.body3_sync(body, state, 1, 1, 0, true, 0) != .None {
+    if rgd.body3_sync(body, state, 1, 1, 0, true, 0) != .None {
         return false
     }
 
@@ -178,11 +178,11 @@ exercise3 :: proc(self: ^RotationProbe) -> bool {
     state.value.rotation = yaw(0.4)
     saved := state
 
-    if scenegd.body3_sync(body, state, 1, 1, 1, true, 0) != .None {
+    if rgd.body3_sync(body, state, 1, 1, 1, true, 0) != .None {
         return false
     }
 
-    physical := scenegd.body3_read(body)
+    physical := rgd.body3_read(body)
 
     if !near3(physical.linear, {0.2, 0.3, 0.4}) || !near3(physical.angular, {0, 0.8, 0}) {
         gd.print("ROTATION_FAIL 3d velocity write")
@@ -194,7 +194,7 @@ exercise3 :: proc(self: ^RotationProbe) -> bool {
         return false
     }
 
-    if scenegd.body3_sync(body, state, 1, 1, 1, true, 0.063) != .None {
+    if rgd.body3_sync(body, state, 1, 1, 1, true, 0.063) != .None {
         return false
     }
 
@@ -215,14 +215,14 @@ exercise3 :: proc(self: ^RotationProbe) -> bool {
         return false
     }
 
-    if scenegd.body3_read(body) != physical {
+    if rgd.body3_read(body) != physical {
         gd.print("ROTATION_FAIL 3d presentation changed solver")
         return false
     }
 
     state.epoch = 2
 
-    if scenegd.body3_sync(body, state, 1, 2, 0, true, 0) != .None {
+    if rgd.body3_sync(body, state, 1, 2, 0, true, 0) != .None {
         return false
     }
 
@@ -232,7 +232,7 @@ exercise3 :: proc(self: ^RotationProbe) -> bool {
         return false
     }
 
-    sample, err := scenegd.body3_sample(body, 1)
+    sample, err := rgd.body3_sample(body, 1)
 
     if err != .None || sample.sequence != 0 {
         return false
@@ -256,8 +256,8 @@ rotation_probe_process :: proc(self: ^RotationProbe, _: f64) {
     }
 
     if self.ok {
-        p2 := scenegd.body2_read(&self.body2[0])
-        p3 := scenegd.body3_read(&self.body3[0])
+        p2 := rgd.body2_read(&self.body2[0])
+        p3 := rgd.body3_read(&self.body3[0])
         self.ok =
             near2(p2.position, {102, 100}) &&
             abs(p2.rotation - 0.4) < 0.001 &&
@@ -279,6 +279,6 @@ rotation_probe_process :: proc(self: ^RotationProbe, _: f64) {
 }
 
 rotation_probe_exit_tree :: proc(self: ^RotationProbe) {
-    scenegd.body2_destroy(&self.body2[0])
-    scenegd.body3_destroy(&self.body3[0])
+    rgd.body2_destroy(&self.body2[0])
+    rgd.body3_destroy(&self.body3[0])
 }

@@ -4,8 +4,8 @@ import "core:testing"
 import "core:reflect"
 import r "godot:replay"
 import net "godot:replay/net"
-import tr "godot:replay/transport"
-import sc "godot:replay/schema"
+import transport "godot:replay/transport"
+import schema "godot:replay/schema"
 
 Observed_World :: struct {
     sequence, accepted_at: u64,
@@ -22,8 +22,8 @@ Observation_Server :: net.Server(Observed_World, Observation, u8, u8, 2)
 Observation_Client :: net.Client(Observed_World, Observation, u8, u8, 2)
 
 Observation_Fixture :: struct {
-    network:   tr.Memory,
-    endpoints: [2]tr.Memory_Endpoint,
+    network:   transport.Memory,
+    endpoints: [2]transport.Memory_Endpoint,
     server:    Observation_Server,
     client:    Observation_Client,
     clock:     u64,
@@ -50,10 +50,10 @@ observation_model :: proc(timing: net.Control_Timing) -> Observation_Model {
 }
 
 observation_setup :: proc(f: ^Observation_Fixture, timing: net.Control_Timing, client_timing: net.Control_Timing) {
-    assert(tr.memory_init(&f.network, cfg = {2, 128, 8192, 4096}))
+    assert(transport.memory_init(&f.network, cfg = {2, 128, 8192, 4096}))
 
     for &endpoint, i in f.endpoints {
-        assert(tr.memory_open(&f.network, &endpoint, tr.Peer_Id(i + 1)))
+        assert(transport.memory_open(&f.network, &endpoint, transport.Peer_Id(i + 1)))
     }
 
     assert(
@@ -61,7 +61,7 @@ observation_setup :: proc(f: ^Observation_Fixture, timing: net.Control_Timing, c
             &f.server,
             r.Frame(Observed_World){},
             observation_model(timing),
-            tr.memory_transport(&f.endpoints[0]),
+            transport.memory_transport(&f.endpoints[0]),
             host_seat = 0,
         ) ==
         .None,
@@ -71,14 +71,14 @@ observation_setup :: proc(f: ^Observation_Fixture, timing: net.Control_Timing, c
         net.client_init(
             &f.client,
             observation_model(client_timing),
-            tr.memory_transport(&f.endpoints[1]),
+            transport.memory_transport(&f.endpoints[1]),
             net.Token{0 = 2},
         ) ==
         .None,
     )
 
     for _ in 0 ..< 20 {
-        tr.memory_advance(&f.network, f.clock)
+        transport.memory_advance(&f.network, f.clock)
         net.server_pump(&f.server, f.clock * 16)
         net.server_step(&f.server)
         net.client_pump(&f.client, f.clock * 16)
@@ -95,29 +95,29 @@ observation_cleanup :: proc(f: ^Observation_Fixture) {
     net.server_destroy(&f.server)
 
     for &endpoint in f.endpoints {
-        wire := tr.memory_transport(&endpoint)
-        tr.close(&wire)
+        wire := transport.memory_transport(&endpoint)
+        transport.close(&wire)
     }
 
-    tr.memory_destroy(&f.network)
+    transport.memory_destroy(&f.network)
 }
 
 observation_packet :: proc(f: ^Observation_Fixture, value: Observation) -> []u8 {
     assert(net.client_step(&f.client, value) == .None)
-    tr.memory_advance(&f.network, f.clock)
+    transport.memory_advance(&f.network, f.clock)
     f.clock += 1
     bytes: [8192]u8
     saved: []u8
 
     for {
-        packet := tr.receive(&f.server.wire, bytes[:])
+        packet := transport.receive(&f.server.wire, bytes[:])
 
         if packet.state == .Empty {
             break
         }
 
         assert(packet.state == .Received)
-        meta, _, report := sc.inspect(bytes[:packet.count])
+        meta, _, report := schema.inspect(bytes[:packet.count])
 
         if report.error == .None && (meta.kind == 4 || meta.kind == 14 || meta.kind == 15 || meta.kind == 26) {
             delete(saved)
@@ -131,8 +131,8 @@ observation_packet :: proc(f: ^Observation_Fixture, value: Observation) -> []u8 
 }
 
 observation_deliver :: proc(f: ^Observation_Fixture, bytes: []u8) {
-    assert(tr.send(&f.client.wire, 1, .Unreliable, bytes) == .Sent)
-    tr.memory_advance(&f.network, f.clock)
+    assert(transport.send(&f.client.wire, 1, .Unreliable, bytes) == .Sent)
+    transport.memory_advance(&f.network, f.clock)
     f.clock += 1
     assert(net.server_pump(&f.server, f.clock * 16) == .None)
 }

@@ -14,10 +14,10 @@ import ga "godot:box3d/godot/authoring"
 import bg "godot:box3d/godot"
 import meter "godot:box3d/godot/meter"
 import r "godot:replay"
-import ph "godot:replay/physics"
+import physics "godot:replay/physics"
 import net "godot:replay/net"
 import rgd "godot:replay/godot"
-import tr "godot:replay/transport"
+import transport "godot:replay/transport"
 import view "godot:replay/view"
 
 error_set :: proc(self: ^DockyardDuo, text: string) {
@@ -140,7 +140,7 @@ startup :: proc(self: ^DockyardDuo) -> bool {
     }
 
     var_error: r.Error
-    state.image_owner, var_error = ph.owner_context_create(
+    state.image_owner, var_error = physics.owner_context_create(
         meter.data_lease(scope),
         allocator_data = allocator.data,
         require_live_instance = false,
@@ -158,7 +158,7 @@ startup :: proc(self: ^DockyardDuo) -> bool {
         return false
     }
 
-    state.codec_owner, var_error = ph.owner_context_create(
+    state.codec_owner, var_error = physics.owner_context_create(
         codec_lease,
         user_data = &state.codec,
         require_live_instance = false,
@@ -183,7 +183,7 @@ startup :: proc(self: ^DockyardDuo) -> bool {
             return false
         }
 
-        state.session_owner, var_error = ph.owner_context_create(
+        state.session_owner, var_error = physics.owner_context_create(
             session_lease,
             user_data = state.session,
             require_live_instance = false,
@@ -212,7 +212,7 @@ startup :: proc(self: ^DockyardDuo) -> bool {
     }
 
     self.content = state.baked.content_hash
-    config, config_error := ph.authoring_config(&state.baked)
+    config, config_error := physics.authoring_config(&state.baked)
 
     if config_error != .None {
         error_set(self, "Replay.authoring_config")
@@ -249,7 +249,7 @@ startup :: proc(self: ^DockyardDuo) -> bool {
         return false
     }
 
-    if ph.network_codec_init(
+    if physics.network_codec_init(
            &state.codec,
            &state.catalog,
            config,
@@ -263,7 +263,7 @@ startup :: proc(self: ^DockyardDuo) -> bool {
         return false
     }
 
-    checkpoint, checkpoint_error := ph.authoring_checkpoint(
+    checkpoint, checkpoint_error := physics.authoring_checkpoint(
         &state.built,
         config,
         r.Frame(Game){state = game},
@@ -369,7 +369,12 @@ session_options :: proc(self: ^DockyardDuo, port: u16) -> rgd.Session_Options {
     options.replication.transport.burst_bytes = 1024 * 1024
     // Existing application lane, same sample terminal envelope as replay_box3d.
     // It cannot acknowledge or alter any framework input/physics packet.
-    options.replication.application_handles = proc(_: rawptr, _: tr.Peer_Id, _: tr.Channel, bytes: []u8) -> bool {
+    options.replication.application_handles = proc(
+        _: rawptr,
+        _: transport.Peer_Id,
+        _: transport.Channel,
+        bytes: []u8,
+    ) -> bool {
         return len(bytes) == 512 && string(bytes[:8]) == "RB3TAIL1"
     }
     options.token[0] = self.hosting ? u8(101) : u8(202)

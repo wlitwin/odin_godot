@@ -35,9 +35,9 @@ import game "godot:examples/replay_dockyard/modules/dockyard"
 import r "godot:replay"
 import rgd "godot:replay/godot"
 import net "godot:replay/net"
-import ph "godot:replay/physics"
-import tr "godot:replay/transport"
-import "godot:replay/view"
+import physics "godot:replay/physics"
+import transport "godot:replay/transport"
+import view "godot:replay/view"
 
 DEFINITION :: #load(#config(DOCKYARD_DEFINITION, ""))
 HZ :: 60
@@ -231,15 +231,15 @@ main :: proc() {
         os.exit(1)
     }
 
-    config, config_error := ph.authoring_config(&baked)
+    config, config_error := physics.authoring_config(&baked)
     codec := new(game.Codec)
 
-    if config_error != .None || ph.network_codec_init(codec, &built.catalog, config, game.rules()) != .None {
+    if config_error != .None || physics.network_codec_init(codec, &built.catalog, config, game.rules()) != .None {
         fmt.eprintln("codec failed")
         os.exit(1)
     }
 
-    initial, initial_error := ph.authoring_checkpoint(
+    initial, initial_error := physics.authoring_checkpoint(
         &built,
         config,
         r.Frame(game.Game){state = state},
@@ -254,24 +254,24 @@ main :: proc() {
     model := game.model(codec)
     one_way := u32(args.rtt_ms / 2)
     retry := args.retry_ms > 0 ? u32(args.retry_ms) : max(u32(args.rtt_ms) + 2 * u32(args.jitter_ms), 40)
-    faults := tr.Faults {
+    faults := transport.Faults {
         latency_ticks  = one_way,
         jitter_ticks   = u32(args.jitter_ms),
         loss_permyriad = u32(args.loss_permyriad),
         retry_ticks    = retry,
         bytes_per_tick = u32(args.kbps * 1000 / 8 / 1000), // kbit/s -> bytes per ms
     }
-    memory := new(tr.Memory)
+    memory := new(transport.Memory)
 
-    if !tr.memory_init(memory, u64(args.seed), {2, 4096, 40 * 1024, 1}, faults) {
+    if !transport.memory_init(memory, u64(args.seed), {2, 4096, 40 * 1024, 1}, faults) {
         fmt.eprintln("memory transport init failed")
         os.exit(1)
     }
 
-    endpoints := new([2]tr.Memory_Endpoint)
+    endpoints := new([2]transport.Memory_Endpoint)
 
     for &endpoint, index in endpoints {
-        tr.memory_open(memory, &endpoint, tr.Peer_Id(index + 1))
+        transport.memory_open(memory, &endpoint, transport.Peer_Id(index + 1))
     }
 
     cfg := net.physics_config_default()
@@ -292,7 +292,7 @@ main :: proc() {
         server,
         &initial,
         model,
-        tr.memory_transport(&endpoints[0]),
+        transport.memory_transport(&endpoints[0]),
         cfg,
         host_seat = 0,
     ); error != .None {
@@ -302,8 +302,13 @@ main :: proc() {
 
     net.server_set_local_token(server, net.Token{0 = 101})
 
-    if error := net.client_init(client, model, tr.memory_transport(&endpoints[1]), net.Token{0 = 202}, cfg = cfg);
-       error != .None {
+    if error := net.client_init(
+        client,
+        model,
+        transport.memory_transport(&endpoints[1]),
+        net.Token{0 = 202},
+        cfg = cfg,
+    ); error != .None {
         fmt.eprintln("client init", error)
         os.exit(1)
     }
@@ -330,7 +335,7 @@ main :: proc() {
     running_at := u64(0)
 
     for now in u64(0) ..= total_ms {
-        tr.memory_advance(memory, now)
+        transport.memory_advance(memory, now)
 
         if f64(now) >= host.next_frame {
             dt := host.last_frame == 0 ? frame_ms / 1000 : (f64(now) - host.last_frame) / 1000
@@ -531,12 +536,12 @@ main :: proc() {
                 right, re := r.capture_complete(&server.timeline, tick)
 
                 if le == .None && re == .None {
-                    n, _ := ph.dump(&left, nil)
-                    m, _ := ph.dump(&right, nil)
+                    n, _ := physics.dump(&left, nil)
+                    m, _ := physics.dump(&right, nil)
                     x := make([]u8, int(n), context.temp_allocator)
                     y := make([]u8, int(m), context.temp_allocator)
-                    ph.dump(&left, x)
-                    ph.dump(&right, y)
+                    physics.dump(&left, x)
+                    physics.dump(&right, y)
 
                     if n == m && mem.compare(x, y) == 0 && left.frame.state == right.frame.state {
                         metrics.equal_checks += 1
@@ -701,7 +706,7 @@ main :: proc() {
     fmt.println(strings.to_string(sb))
     net.client_destroy(client)
     net.server_destroy(server)
-    ph.network_codec_destroy(codec)
+    physics.network_codec_destroy(codec)
     ar.built_destroy(&built)
     a.destroy(&baked)
 }

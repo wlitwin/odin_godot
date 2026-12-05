@@ -1,9 +1,9 @@
 package cave
 
 import r "godot:replay"
-import v "godot:replay/view"
-import p "godot:replay/play"
-import lb "godot:replay/lobby"
+import view "godot:replay/view"
+import play "godot:replay/play"
+import lobby "godot:replay/lobby"
 
 Floor_Entry :: enum {
     Descent,
@@ -16,11 +16,11 @@ enter_floor :: proc(w: ^World, entry: Floor_Entry = .Descent) {
     w.chest = {}
 
     if def.gems > 0 {
-        w.chest[0] = p.Stack{GEM, def.gems}
+        w.chest[0] = play.Stack{GEM, def.gems}
     }
 
     if def.torches > 0 {
-        w.chest[1] = p.Stack{TORCH, def.torches}
+        w.chest[1] = play.Stack{TORCH, def.torches}
     }
 
     w.door_open = false
@@ -88,9 +88,9 @@ step_motion :: proc(
     simulated_motion: bool,
 ) {
     w.clock = ctx.tick
-    lb.roster(&w.lobby, joins, leaves)
+    lobby.roster(&w.lobby, joins, leaves)
 
-    if lb.auto_start(&w.lobby) {
+    if lobby.auto_start(&w.lobby) {
         enter_floor(w, .Initial)
     }
 
@@ -192,7 +192,7 @@ step_motion :: proc(
 
             present += 1
 
-            if player.hp > 0 && p.in_reach(player.position, def.door, REACH) {
+            if player.hp > 0 && play.in_reach(player.position, def.door, REACH) {
                 ready += 1
             }
         }
@@ -218,7 +218,7 @@ hurt_player :: proc(
     chill: bool,
     cause: u64,
     ctx: ^r.Step(Event),
-    contact := v.Contact(2){},
+    contact := view.Contact(2){},
 ) {
     player := &w.players[victim]
 
@@ -267,7 +267,7 @@ step_rocks :: proc(w: ^World, ctx: ^r.Step(Event)) {
                 continue
             }
 
-            if at, hit := p.segment_circle(from, to, player.position, BODY_RADIUS); hit && at < closest {
+            if at, hit := play.segment_circle(from, to, player.position, BODY_RADIUS); hit && at < closest {
                 closest, victim, struck = at, j, {}
             }
         }
@@ -275,22 +275,22 @@ step_rocks :: proc(w: ^World, ctx: ^r.Step(Event)) {
         dwellers: r.Pool_Cursor
 
         for target, target_id in r.pool_each(w.dwellers, &dwellers) {
-            if at, hit := p.segment_circle(from, to, target.position, BODY_RADIUS); hit && at < closest {
+            if at, hit := play.segment_circle(from, to, target.position, BODY_RADIUS); hit && at < closest {
                 closest, struck, victim = at, target_id, -1
             }
         }
 
         rock_source := u64(1) << 60 | u64(id.generation) << 16 | u64(id.index)
-        contact := v.Contact(2) {
+        contact := view.Contact(2) {
             kind    = .Hit,
             group   = contact_group(w),
-            subject = v.contact_point(body(.Rock, int(id.index), u64(id.generation)), from + (to - from) * closest),
+            subject = view.contact_point(body(.Rock, int(id.index), u64(id.generation)), from + (to - from) * closest),
             retires = true,
         }
 
         if victim >= 0 {
             player := w.players[victim]
-            contact.other = v.contact_point(body(.Player, victim, player_life(player)), player.position)
+            contact.other = view.contact_point(body(.Player, victim, player_life(player)), player.position)
             hurt_player(w, victim, ROCK_DAMAGE, rock.shooter, true, rock_source, ctx, contact)
         }
 
@@ -299,7 +299,7 @@ step_rocks :: proc(w: ^World, ctx: ^r.Step(Event)) {
 
             // The projectile identifies this occurrence; its key retains the
             // victim's exact generation even if the pool slot is recycled.
-            contact.other = v.contact_point(body(.Dweller, dweller, u64(struck.generation)), target.position)
+            contact.other = view.contact_point(body(.Dweller, dweller, u64(struck.generation)), target.position)
             target_key := u64(struck.generation) << 32 | u64(dweller + 1)
             r.emit(
                 ctx,
@@ -320,7 +320,7 @@ step_rocks :: proc(w: ^World, ctx: ^r.Step(Event)) {
             if target.hp == 0 {
                 position := target.position
                 w.players[rock.shooter].slain += 1
-                spawn_pickup(w, position, p.Stack{TORCH, 1})
+                spawn_pickup(w, position, play.Stack{TORCH, 1})
                 r.pool_remove(&w.dwellers, struck)
                 director_note_death(w, ctx)
                 r.emit(
@@ -445,7 +445,7 @@ step_dwellers :: proc(w: ^World, ctx: ^r.Step(Event)) {
 
             if dweller.hp <= 35 {
                 dweller.mood = 2
-                dweller.position = p.step_toward(dweller.position, dweller.position * 2 - target, 2)
+                dweller.position = play.step_toward(dweller.position, dweller.position * 2 - target, 2)
             } else if best <= 24 * 24 {
                 dweller.mood = 1
 
@@ -463,10 +463,10 @@ step_dwellers :: proc(w: ^World, ctx: ^r.Step(Event)) {
                 }
             } else {
                 dweller.mood = 1
-                dweller.position = p.around_rect(dweller.position, target, def.rift, 4)
+                dweller.position = play.around_rect(dweller.position, target, def.rift, 4)
             }
         } else {
-            dweller.position = p.around_rect(dweller.position, dweller.home, def.rift, 4)
+            dweller.position = play.around_rect(dweller.position, dweller.home, def.rift, 4)
         }
     }
 }

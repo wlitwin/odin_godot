@@ -7,7 +7,7 @@ import a "godot:box3d/authoring"
 import ar "godot:box3d/authoring/runtime"
 import bd "godot:box3d/diagnostics"
 import limits "godot:box3d/limits"
-import ph "godot:replay/physics"
+import physics "godot:replay/physics"
 import net "godot:replay/net"
 import r "godot:replay"
 import game "godot:examples/replay_dockyard/modules/dockyard"
@@ -20,7 +20,11 @@ refused: r.Error
 legacy_native_producer_rejects_current_commands_before_private_table_access :: proc(t: ^testing.T) {
     expected := u64(0x5245504c42334434) ~ u64(limits.MAX_SENSOR_EVENTS) ~ (u64(limits.MAX_ASSETS) << 32)
 
-    if !check(t, legacy.IDENTITY != ph.IDENTITY && ph.IDENTITY == expected, "versioned private physics provider ABI") {
+    if !check(
+        t,
+        legacy.IDENTITY != physics.IDENTITY && physics.IDENTITY == expected,
+        "versioned private physics provider ABI",
+    ) {
         return
     }
 
@@ -75,7 +79,7 @@ legacy_native_producer_rejects_current_commands_before_private_table_access :: p
 
     defer r.complete_checkpoint_destroy(&initial)
     bodies: [35]b.Body_State
-    _, read_error := ph.body_states(&initial, bodies[:])
+    _, read_error := physics.body_states(&initial, bodies[:])
 
     if !check(t, read_error != .None, "current consumer refuses legacy image before cast") {
         return
@@ -85,7 +89,7 @@ legacy_native_producer_rejects_current_commands_before_private_table_access :: p
         complete_state = true,
         complete_codec = codec.value,
         step = proc(state: ^game.Game, _: [2]game.Control, _, _: r.Seats, ctx: ^r.Step(game.Event)) {
-            refused = ph.body_type(ctx.execution, state.bodies[3], .Kinematic)
+            refused = physics.body_type(ctx.execution, state.bodies[3], .Kinematic)
             r.abort(ctx)
         },
         control_valid = game.control_valid,

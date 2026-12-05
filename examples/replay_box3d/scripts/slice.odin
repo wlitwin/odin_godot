@@ -14,12 +14,12 @@ import meter "godot:box3d/godot/meter"
 import b "godot:box3d"
 import bd "godot:box3d/diagnostics"
 import r "godot:replay"
-import ph "godot:replay/physics"
+import physics "godot:replay/physics"
 import rt "godot:runtime"
 import net "godot:replay/net"
-import rec "godot:replay/recovery"
-import tr "godot:replay/transport"
-import v "godot:replay/view"
+import recovery "godot:replay/recovery"
+import transport "godot:replay/transport"
+import view "godot:replay/view"
 import rgd "godot:replay/godot"
 import common "godot:examples/box3d_common"
 import adapter "../shared/adapter"
@@ -31,12 +31,12 @@ Runtime :: struct {
     session:                                 Session,
     codec:                                   adapter.Codec,
     catalog:                                 b.Recovery_Catalog,
-    image_owner, codec_owner, session_owner: ph.Owner_Context,
+    image_owner, codec_owner, session_owner: physics.Owner_Context,
 }
 
 Terminal_Obligation :: struct {
     token:             net.Token,
-    peer:              tr.Peer_Id,
+    peer:              transport.Peer_Id,
     epoch, generation: u64,
     seat:              u16,
     spectator, final:  bool,
@@ -145,7 +145,12 @@ replay_box3d_ready :: proc(self: ^ReplayBox3d) {
     options.replication.transport.egress_per_second = 8 * 1024 * 1024
     options.replication.transport.egress_per_pump = 1024 * 1024
     options.replication.transport.burst_bytes = 1024 * 1024
-    options.replication.application_handles = proc(_: rawptr, _: tr.Peer_Id, _: tr.Channel, bytes: []u8) -> bool {
+    options.replication.application_handles = proc(
+        _: rawptr,
+        _: transport.Peer_Id,
+        _: transport.Channel,
+        bytes: []u8,
+    ) -> bool {
         return len(bytes) == 512 && string(bytes[:8]) == "RB3TAIL1"
     }
     token_text := launch.setting(B3_ENV, "token", self.hosting ? "101" : (self.role == "observer" ? "303" : "202"))
@@ -181,7 +186,7 @@ replay_box3d_ready :: proc(self: ^ReplayBox3d) {
     self.output = strings.clone(launch.setting(B3_ENV, "output"), alloc)
     state := new(Runtime, alloc)
     self.state = state
-    image_owner, error := ph.owner_context_create(
+    image_owner, error := physics.owner_context_create(
         meter.data_lease(scope),
         allocator_data = alloc.data,
         require_live_instance = false,
@@ -200,7 +205,11 @@ replay_box3d_ready :: proc(self: ^ReplayBox3d) {
         return
     }
 
-    state.codec_owner, error = ph.owner_context_create(lease, user_data = &state.codec, require_live_instance = false)
+    state.codec_owner, error = physics.owner_context_create(
+        lease,
+        user_data = &state.codec,
+        require_live_instance = false,
+    )
 
     if error != .None {
         slice_fail(self, "codec owner")
@@ -214,7 +223,7 @@ replay_box3d_ready :: proc(self: ^ReplayBox3d) {
         return
     }
 
-    state.session_owner, error = ph.owner_context_create(
+    state.session_owner, error = physics.owner_context_create(
         session_lease,
         user_data = &state.session,
         require_live_instance = false,
@@ -237,7 +246,7 @@ replay_box3d_ready :: proc(self: ^ReplayBox3d) {
     }
 
     provider := adapter.config(&state.catalog, initial)
-    codec_error := ph.network_codec_init(
+    codec_error := physics.network_codec_init(
         &state.codec,
         &state.catalog,
         provider,
@@ -272,7 +281,7 @@ replay_box3d_ready :: proc(self: ^ReplayBox3d) {
             return
         }
 
-        checkpoint, ce := ph.checkpoint_make(
+        checkpoint, ce := physics.checkpoint_make(
             r.Frame(common.Game){state = game},
             adapter.Net_Event,
             world,
@@ -641,7 +650,7 @@ replay_box3d_process :: proc(self: ^ReplayBox3d, dt: f64) {
         }
     }
 
-    changes: [320]v.Change(adapter.Net_Event)
+    changes: [320]view.Change(adapter.Net_Event)
     count := rgd.session_changes(s, changes[:])
 
     for change in changes[:count] {
@@ -783,7 +792,7 @@ slice_frame :: proc(self: ^ReplayBox3d, tick: u64) {
     }
 
     states: [35]b.Body_State
-    cached, cache_error := ph.body_states(&checkpoint, states[:])
+    cached, cache_error := physics.body_states(&checkpoint, states[:])
 
     if cache_error != .None {
         slice_fail(self, "evidence cache")
@@ -914,15 +923,15 @@ slice_close :: proc(self: ^ReplayBox3d) -> net.Error {
     }
 
     if state.codec.ready || state.codec.catalog._handle != nil {
-        if ph.network_codec_destroy(&state.codec) != .None {
+        if physics.network_codec_destroy(&state.codec) != .None {
             return .Wrong_Phase
         }
     }
 
     b.recovery_catalog_destroy(&state.catalog)
-    ph.owner_context_destroy(&state.session_owner)
-    ph.owner_context_destroy(&state.codec_owner)
-    ph.owner_context_destroy(&state.image_owner)
+    physics.owner_context_destroy(&state.session_owner)
+    physics.owner_context_destroy(&state.codec_owner)
+    physics.owner_context_destroy(&state.image_owner)
     mem.free(state, alloc)
     self.state = nil
 
@@ -1090,7 +1099,7 @@ slice_terminal_scope :: proc(self: ^ReplayBox3d, peer_index: int) -> int {
 
 slice_tail :: proc(self: ^ReplayBox3d) {
     s := &self.state.session
-    wire := rec.link_application_transport(rgd.session_link(s))
+    wire := recovery.link_application_transport(rgd.session_link(s))
     bytes: [512]u8
 
     if self.hosting && self.have_final {
@@ -1100,7 +1109,7 @@ slice_tail :: proc(self: ^ReplayBox3d) {
     self.tail_frames += 1
 
     for _ in 0 ..< 16 {
-        packet := tr.receive(&wire, bytes[:])
+        packet := transport.receive(&wire, bytes[:])
 
         if packet.state != .Received {
             break
@@ -1309,7 +1318,7 @@ slice_tail :: proc(self: ^ReplayBox3d) {
     }
 }
 
-slice_tail_send :: proc(self: ^ReplayBox3d, wire: ^tr.Transport, peer: tr.Peer_Id, kind: u8) {
+slice_tail_send :: proc(self: ^ReplayBox3d, wire: ^transport.Transport, peer: transport.Peer_Id, kind: u8) {
     bytes: [512]u8
     copy(bytes[:8], "RB3TAIL1")
     bytes[8] = kind
@@ -1339,7 +1348,7 @@ slice_tail_send :: proc(self: ^ReplayBox3d, wire: ^tr.Transport, peer: tr.Peer_I
         }
     }
 
-    result := tr.send(wire, peer, .Reliable, bytes[:])
+    result := transport.send(wire, peer, .Reliable, bytes[:])
 
     if result != .Sent && result != .Backpressure && result != .Disconnected {
         slice_fail(self, "tail transport")
@@ -1475,7 +1484,7 @@ observed_action :: proc(game: ^common.Game, seat: r.Seat, action: common.Action,
 }
 
 sample_observe :: proc(execution: r.Execution) {
-    observation, error := ph.observe(execution)
+    observation, error := physics.observe(execution)
     process_observations.calls += 1
     process_observations.last_error = error
 

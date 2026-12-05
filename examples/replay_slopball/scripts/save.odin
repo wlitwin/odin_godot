@@ -6,8 +6,8 @@ import gd "godot:godot"
 import "godot:launch"
 import r "godot:replay"
 import net "godot:replay/net"
-import own "godot:replay/owned"
-import v "godot:replay/view"
+import owned "godot:replay/owned"
+import view "godot:replay/view"
 import rgd "godot:replay/godot"
 import game "../shared/pitch"
 import shellgd "godot:replay/godot/shell"
@@ -196,7 +196,7 @@ replay_slopball_save_probe :: proc(self: ^ReplaySlopball, key: string) -> gd.Int
     return -1
 }
 
-observe_save_seed :: proc(self: ^ReplaySlopball, state: own.State(own.Pose2), actual: own.Pose2) {
+observe_save_seed :: proc(self: ^ReplaySlopball, state: owned.State(owned.Pose2), actual: owned.Pose2) {
     if !self.restored_exact || self.save_seed_checked || self.room.ready || state.epoch < 2 {
         return
     }
@@ -213,7 +213,7 @@ observe_save_seed :: proc(self: ^ReplaySlopball, state: own.State(own.Pose2), ac
     self.save_seeded =
         position_error < 0.001 &&
         velocity_error < 0.001 &&
-        abs(v.angle_delta(self.restored_ball.rotation, actual.rotation)) < 0.001
+        abs(view.angle_delta(self.restored_ball.rotation, actual.rotation)) < 0.001
     gd.print(
         fmt.tprintf(
             "RSL_FILE_SEED exact=%v epoch=%d position_error=%.9f velocity_error=%.9f",

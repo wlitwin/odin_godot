@@ -1,7 +1,7 @@
 package replay_cave_test
 import "core:testing"
 import r "godot:replay"
-import lb "godot:replay/lobby"
+import lobby "godot:replay/lobby"
 import cave "../../examples/replay_cavecrawl/shared/cave"
 
 @(test)
@@ -21,7 +21,7 @@ waiting_world_has_no_combat_and_restart_preserves_profiles_and_ledger :: proc(t:
     testing.expect_value(t, w.players[0].position, ([2]f32{80, 120}))
     testing.expect_value(t, w.dwellers.count, u32(0))
     testing.expect(t, !cave.action(&w, 0, {verb = .Throw, aim = {1, 0}}, &ctx))
-    name, _ := lb.name("Scout")
+    name, _ := lobby.name("Scout")
 
     for seat in r.Seat(0) ..< 2 {
         testing.expect(

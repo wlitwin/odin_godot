@@ -1,7 +1,7 @@
 package scrapyard_game
 
 import r "godot:replay"
-import p "godot:replay/play"
+import play "godot:replay/play"
 import content "../content"
 import arena "../arena"
 
@@ -68,7 +68,7 @@ turret_cleanup :: proc(w: ^World) {
            player.hp == 0 ||
            player.generation != t.operator.generation ||
            player.warp != t.operator_warp ||
-           !p.in_reach(player.position, t.position, radius) {
+           !play.in_reach(player.position, t.position, radius) {
             t.operator = NO_CREDIT
             t.operator_warp = 0
         }
@@ -110,7 +110,7 @@ turret_deploy :: proc(w: ^World, point: [2]f32, ability: u8, credit: Credit, ctx
     cursor: r.Pool_Cursor
 
     for turret in r.pool_each(w.turrets, &cursor) {
-        if p.in_reach(point, turret.position, 32) {
+        if play.in_reach(point, turret.position, 32) {
             return false
         }
     }
@@ -153,7 +153,7 @@ turret_mount :: proc(w: ^World, seat: r.Seat, handle: r.Handle(Turret)) -> bool 
        player.hp == 0 ||
        t.operator.seat != r.NO_SEAT ||
        t.ammo == 0 ||
-       !p.in_reach(player.position, t.position, w.catalog.abilities[t.ability].turret.use_radius) {
+       !play.in_reach(player.position, t.position, w.catalog.abilities[t.ability].turret.use_radius) {
         return false
     }
 
@@ -303,7 +303,7 @@ turrets_valid :: proc(w: ^World) -> bool {
            player.hp == 0 ||
            player.generation != t.operator.generation ||
            player.warp != t.operator_warp ||
-           !p.in_reach(player.position, t.position, def.use_radius) {
+           !play.in_reach(player.position, t.position, def.use_radius) {
             return false
         }
 

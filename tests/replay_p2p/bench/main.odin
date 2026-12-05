@@ -6,8 +6,8 @@ import "core:reflect"
 import "core:time"
 import "core:sys/posix"
 import r "godot:replay"
-import rb "godot:replay/p2p"
-import tr "godot:replay/transport"
+import p2p "godot:replay/p2p"
+import transport "godot:replay/transport"
 import game "../../../examples/replay_duel/shared/duel"
 
 TICKS :: u64(2400)
@@ -15,12 +15,12 @@ TICKS :: u64(2400)
 Case :: struct {
     name:   string,
     delay:  u32,
-    faults: tr.Faults,
+    faults: transport.Faults,
 }
 
 Result :: struct {
     cycles, cpu_us, wall_us, hash, tx_bytes, rollbacks, replayed, stalls, max_depth: u64,
-    timings:                                                                         [rb.Profile_Metric]r.Timing,
+    timings:                                                                         [p2p.Profile_Metric]r.Timing,
 }
 
 control :: proc(tick: u64, seat: int) -> game.Input {
@@ -40,20 +40,20 @@ cpu_time :: proc() -> u64 {
 }
 
 run :: proc(scenario: Case, profiled: bool, expected: game.World) -> Result {
-    network: tr.Memory
-    assert(tr.memory_init(&network, seed = 42, cfg = {2, 512, 8192, 65536}, faults = scenario.faults))
-    defer tr.memory_destroy(&network)
-    peers: [2]rb.Runner(game.World, game.Input, game.Event, 2)
-    endpoints: [2]tr.Memory_Endpoint
+    network: transport.Memory
+    assert(transport.memory_init(&network, seed = 42, cfg = {2, 512, 8192, 65536}, faults = scenario.faults))
+    defer transport.memory_destroy(&network)
+    peers: [2]p2p.Runner(game.World, game.Input, game.Event, 2)
+    endpoints: [2]transport.Memory_Endpoint
 
     defer {
         for &peer in peers {
-            rb.destroy(&peer)
+            p2p.destroy(&peer)
         }
 
         for &endpoint in endpoints {
-            wire := tr.memory_transport(&endpoint)
-            tr.close(&wire)
+            wire := transport.memory_transport(&endpoint)
+            transport.close(&wire)
         }
     }
 
@@ -67,24 +67,24 @@ run :: proc(scenario: Case, profiled: bool, expected: game.World) -> Result {
     }
 
     for &peer, i in peers {
-        assert(tr.memory_open(&network, &endpoints[i], tr.Peer_Id(i + 1)))
-        cfg := rb.DEFAULT_CONFIG
+        assert(transport.memory_open(&network, &endpoints[i], transport.Peer_Id(i + 1)))
+        cfg := p2p.DEFAULT_CONFIG
         cfg.delay, cfg.content = scenario.delay, game.CONTENT
         assert(
-            rb.init(
+            p2p.init(
                 &peer,
                 r.Frame(game.World){state = game.initial(42)},
                 game.model(),
-                [2]tr.Peer_Id{1, 2},
+                [2]transport.Peer_Id{1, 2},
                 r.Seat(i),
-                tr.memory_transport(&endpoints[i]),
+                transport.memory_transport(&endpoints[i]),
                 cfg,
             ) ==
             .None,
         )
 
         if profiled {
-            assert(rb.profile_set(&peer, clock) == .None)
+            assert(p2p.profile_set(&peer, clock) == .None)
         }
     }
 
@@ -92,13 +92,13 @@ run :: proc(scenario: Case, profiled: bool, expected: game.World) -> Result {
     wall_begin, cpu_begin := time.tick_now(), cpu_time()
 
     for cycle in u64(0) ..< TICKS * 10 {
-        assert(tr.memory_advance(&network, cycle))
+        assert(transport.memory_advance(&network, cycle))
 
         for &peer, i in peers {
-            assert(rb.pump(&peer, cycle * 1000 / 60) == .None)
+            assert(p2p.pump(&peer, cycle * 1000 / 60) == .None)
 
             if peer.phase == .Running && peer.timeline.head < TICKS {
-                stepped := rb.advance(&peer, control(peer.timeline.head + u64(peer.cfg.delay) + 1, i))
+                stepped := p2p.advance(&peer, control(peer.timeline.head + u64(peer.cfg.delay) + 1, i))
                 assert(stepped.error == .None || stepped.error == .Waiting || stepped.error == .Capacity)
             }
         }
@@ -126,7 +126,7 @@ run :: proc(scenario: Case, profiled: bool, expected: game.World) -> Result {
         result.stalls += peer.stats.stalls
         result.max_depth = max(result.max_depth, peer.stats.max_replay_depth)
 
-        for metric in rb.Profile_Metric {
+        for metric in p2p.Profile_Metric {
             to := &result.timings[metric]
             from := peer.profile.metrics[metric]
             to.samples += from.samples
@@ -158,7 +158,7 @@ main :: proc() {
     }
 
     cases := [3]Case {
-        {"lan_d2", 2, tr.DEFAULT_FAULTS},
+        {"lan_d2", 2, transport.DEFAULT_FAULTS},
         {
             "fault_d2",
             2,
@@ -208,7 +208,7 @@ main :: proc() {
                 )
 
                 if profiled {
-                    for metric in rb.Profile_Metric {
+                    for metric in p2p.Profile_Metric {
                         // Input latency in this accelerated loop is not real-time latency.
                         if metric == .Input_Latency {
                             continue

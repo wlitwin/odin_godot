@@ -8,7 +8,7 @@ import "core:fmt"
 import gd "godot:godot"
 import rt "godot:runtime"
 import display "../../shared/presentation"
-import d "godot:replay/definitions"
+import definitions "godot:replay/definitions"
 
 ScrapEnemyView :: struct {
     owner: gd.Node2d,
@@ -19,7 +19,7 @@ ScrapEnemyView :: struct {
     preview: bool `gd:"export"`,
     preview_state: gd.Resource `gd:"export,resource=ScrapEnemyPreview"`,
     preview_value: display.Mob_View,
-    preview_error: d.Report,
+    preview_error: definitions.Report,
     preview_appearance: gd.Resource,
     preview_phase: gd.Int,
     preview_fraction, preview_speed: f64,
@@ -71,9 +71,9 @@ scrap_enemy_view_ready :: proc(self: ^ScrapEnemyView) {
     }
 }
 
-enemy_view_configure :: proc(self: ^ScrapEnemyView, appearance: ^ScrapEnemyStyle) -> d.Report {
+enemy_view_configure :: proc(self: ^ScrapEnemyView, appearance: ^ScrapEnemyStyle) -> definitions.Report {
     if !enemy_style_valid(appearance) {
-        return d.problem(.Invalid, "$appearance", "invalid ScrapEnemyStyle frames, texture or timing")
+        return definitions.problem(.Invalid, "$appearance", "invalid ScrapEnemyStyle frames, texture or timing")
     }
 
     self.skin = appearance
@@ -81,21 +81,21 @@ enemy_view_configure :: proc(self: ^ScrapEnemyView, appearance: ^ScrapEnemyStyle
     return {}
 }
 
-enemy_view_validate :: proc(self: ^ScrapEnemyView) -> d.Report {
+enemy_view_validate :: proc(self: ^ScrapEnemyView) -> definitions.Report {
     if self.body == nil {
-        return d.problem(.Missing, "Body", "expected Sprite2D")
+        return definitions.problem(.Missing, "Body", "expected Sprite2D")
     }
 
     if self.telegraph == nil || !self.telegraph.ready {
-        return d.problem(.Missing, "Telegraph", "expected ready ScrapTelegraphView")
+        return definitions.problem(.Missing, "Telegraph", "expected ready ScrapTelegraphView")
     }
 
     if self.charge == nil {
-        return d.problem(.Missing, "Charge", "expected ScrapChargeView")
+        return definitions.problem(.Missing, "Charge", "expected ScrapChargeView")
     }
 
     if !self.ready {
-        return d.problem(.Invalid, "$preview", "invalid authored preview or required scene component")
+        return definitions.problem(.Invalid, "$preview", "invalid authored preview or required scene component")
     }
 
     return {}
@@ -295,7 +295,11 @@ scrap_enemy_view_preview_radius :: proc(self: ^ScrapEnemyView) -> gd.Float {
 @(gd_method)
 scrap_enemy_view_preview_message :: proc(self: ^ScrapEnemyView) -> string {
     if self.preview_error.error != .None {
-        return fmt.tprintf("%s: %s", d.report_path(&self.preview_error), d.report_message(&self.preview_error))
+        return fmt.tprintf(
+            "%s: %s",
+            definitions.report_path(&self.preview_error),
+            definitions.report_message(&self.preview_error),
+        )
     }
 
     return "Preview refreshed. Live games are unchanged."
@@ -312,7 +316,7 @@ enemy_preview_capture_style :: proc(self: ^ScrapEnemyView) -> bool {
     source := rt.script_of(self.appearance, ScrapEnemyStyle)
 
     if !enemy_style_valid(source) {
-        self.preview_error = d.problem(.Invalid, "$appearance", "invalid frame counts, texture or timing")
+        self.preview_error = definitions.problem(.Invalid, "$appearance", "invalid frame counts, texture or timing")
         return false
     }
 

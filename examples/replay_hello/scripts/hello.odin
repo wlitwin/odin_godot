@@ -14,11 +14,9 @@ package replay_hello
 import "core:fmt"
 import gd "godot:godot"
 import r "godot:replay"
-import d "godot:replay/definitions"
-import v "godot:replay/view"
+import view "godot:replay/view"
 import game "../shared/hello"
-import scenegd "godot:replay/godot/scene"
-import inputgd "godot:replay/godot/input"
+import rgd "godot:replay/godot"
 import debuggd "godot:replay/godot/debug"
 
 // The Input Map actions the game reads, as buttons 0 to 4 of `controls`.
@@ -34,8 +32,8 @@ ReplayHello :: struct {
     clock:         r.Clock, // turns render frames into fixed ticks
     controls:      r.Control_Capture, // presses kept until a tick consumes them
     timeline:      game.Timeline, // the World and its retained history
-    journal:       v.Journal(game.Event), // turns simulation events into effect changes
-    views:         scenegd.View_Pool2(game.Actor, u8, gd.Node2d), // one actor.tscn per actor
+    journal:       view.Journal(game.Event), // turns simulation events into effect changes
+    views:         rgd.View_Pool2(game.Actor, u8, gd.Node2d), // one actor.tscn per actor
     epoch:         u64, // presentation epoch; every reset starts a new one
     flash:         f64, // seconds the muzzle flash stays visible
     begins:        u32, // muzzle flashes started
@@ -52,14 +50,14 @@ replay_hello_ready :: proc(self: ^ReplayHello) {
     level, report := hello_level(self.walls)
 
     if report.error != .None {
-        gd.set_text(self.status, fmt.tprintf("Cannot start: %s", d.report_message(&report)))
-        gd.error(fmt.tprintf("REPLAY_HELLO_FAIL %s: %s", d.report_path(&report), d.report_message(&report)))
+        gd.set_text(self.status, fmt.tprintf("Cannot start: %s", rgd.report_message(&report)))
+        gd.error(fmt.tprintf("REPLAY_HELLO_FAIL %s: %s", rgd.report_path(&report), rgd.report_message(&report)))
         return
     }
 
     self.level = level
 
-    if !scenegd.view_pool_load(&self.views, self.owner, "res://actor.tscn", game.CAPACITY) {
+    if !rgd.view_pool_load(&self.views, self.owner, "res://actor.tscn", game.CAPACITY) {
         return
     }
 
@@ -73,11 +71,11 @@ replay_hello_ready :: proc(self: ^ReplayHello) {
 replay_hello_reset_to :: proc(self: ^ReplayHello, frame: r.Frame(game.World)) {
     debuggd.debug_tools_end(&self.debug, &self.clock) // leave history inspection or recording playback first
     r.destroy(&self.timeline)
-    v.journal_destroy(&self.journal)
+    view.journal_destroy(&self.journal)
     self.epoch += 1
     err := r.init(&self.timeline, frame, game.timeline_step, epoch = self.epoch)
     assert(err == .None)
-    jerr := v.journal_init(&self.journal, epoch = self.epoch, baseline = frame.tick)
+    jerr := view.journal_init(&self.journal, epoch = self.epoch, baseline = frame.tick)
     assert(jerr == .None)
     r.controls_consume(&self.controls)
     self.clock.accumulator = 0
@@ -120,7 +118,7 @@ replay_hello_process :: proc(self: ^ReplayHello, dt: f64) {
         gates += {.Inspecting}
     }
 
-    inputgd.sample_controls(&self.controls, CONTROLS, gates)
+    rgd.sample_controls(&self.controls, CONTROLS, gates)
 
     // 2. Step once per elapsed fixed tick: none while paused or while a tool
     // owns the frame.
@@ -147,7 +145,7 @@ replay_hello_process :: proc(self: ^ReplayHello, dt: f64) {
         r.controls_consume(&self.controls)
         // Offline results are final at once; with a network runner, the
         // authority decides how far ticks are confirmed.
-        settled := v.settle_tick(&self.journal, &self.timeline, result.tick)
+        settled := view.settle_tick(&self.journal, &self.timeline, result.tick)
         assert(settled == nil)
         replay_hello_effects(self)
     }
@@ -160,8 +158,8 @@ replay_hello_process :: proc(self: ^ReplayHello, dt: f64) {
 // Apply the journal's changes to the muzzle flash: a new shot starts it at the
 // shot's position, an updated shot moves it, and a canceled shot hides it.
 replay_hello_effects :: proc(self: ^ReplayHello) {
-    changes: [16]v.Change(game.Event)
-    n := v.drain(&self.journal, changes[:])
+    changes: [16]view.Change(game.Event)
+    n := view.drain(&self.journal, changes[:])
 
     for change in changes[:n] {
         switch change.kind {
@@ -208,7 +206,7 @@ replay_hello_paint :: proc(self: ^ReplayHello) {
         item.tick = tick
     }
 
-    presented := scenegd.view_pool_present(&self.views, {self.epoch, 0}, projected.items[:projected.count])
+    presented := rgd.view_pool_present(&self.views, {self.epoch, 0}, projected.items[:projected.count])
     assert(presented == .None)
     gd.set_text(
         self.status,
@@ -227,8 +225,8 @@ replay_hello_exit_tree :: proc(self: ^ReplayHello) {
         return
     }
 
-    scenegd.view_pool_destroy(&self.views)
-    v.journal_destroy(&self.journal)
+    rgd.view_pool_destroy(&self.views)
+    view.journal_destroy(&self.journal)
     r.destroy(&self.timeline)
     self.ready = false
 }

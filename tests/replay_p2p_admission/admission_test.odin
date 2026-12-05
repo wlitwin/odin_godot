@@ -1,10 +1,10 @@
 package admission_test
 import "core:testing"
-import adm "godot:replay/p2p/admission"
-import auth "godot:replay/authority"
+import admission "godot:replay/p2p/admission"
+import authority "godot:replay/authority"
 
-registry :: proc() -> adm.Registry {
-    reg := adm.Registry {
+registry :: proc() -> admission.Registry {
+    reg := admission.Registry {
         match = {session = 123, content = 456, epoch = 7, members = {0 = 11, 1 = 22, 2 = 33}, count = 3},
     }
 
@@ -22,18 +22,18 @@ registry :: proc() -> adm.Registry {
 @(test)
 ordered_members_and_roles_are_authenticated :: proc(t: ^testing.T) {
     reg := registry()
-    testing.expect(t, adm.registry_valid(&reg))
-    nonce := auth.Nonce {
+    testing.expect(t, admission.registry_valid(&reg))
+    nonce := authority.Nonce {
         0 = 42,
     }
 
     for credential, i in reg.credentials[:3] {
-        bytes := adm.proof(reg.match, credential.identity, credential.key, nonce, i == 0)
-        identity, code, error := adm.verify(&reg, bytes[:], nonce, i == 0)
-        testing.expect(t, error == .None && identity == credential.identity && code == adm.code(reg.match))
-        wrong := adm.proof(reg.match, credential.identity, credential.key, nonce, i != 0)
-        _, _, error = adm.verify(&reg, wrong[:], nonce, i != 0)
-        testing.expect_value(t, error, auth.Error.Denied)
+        bytes := admission.proof(reg.match, credential.identity, credential.key, nonce, i == 0)
+        identity, code, error := admission.verify(&reg, bytes[:], nonce, i == 0)
+        testing.expect(t, error == .None && identity == credential.identity && code == admission.code(reg.match))
+        wrong := admission.proof(reg.match, credential.identity, credential.key, nonce, i != 0)
+        _, _, error = admission.verify(&reg, wrong[:], nonce, i != 0)
+        testing.expect_value(t, error, authority.Error.Denied)
     }
 }
 
@@ -41,7 +41,7 @@ ordered_members_and_roles_are_authenticated :: proc(t: ^testing.T) {
 proof_cannot_cross_match_content_roster_epoch_challenge_or_credential :: proc(t: ^testing.T) {
     reg := registry()
     who := reg.credentials[1]
-    nonce := auth.Nonce {
+    nonce := authority.Nonce {
         0 = 42,
     }
 
@@ -70,7 +70,7 @@ proof_cannot_cross_match_content_roster_epoch_challenge_or_credential :: proc(t:
             key[0] += 1
         }
 
-        bytes := adm.proof(match, identity, key, nonce, false)
+        bytes := admission.proof(match, identity, key, nonce, false)
         challenge := nonce
 
         if variation == 8 {
@@ -81,17 +81,17 @@ proof_cannot_cross_match_content_roster_epoch_challenge_or_credential :: proc(t:
             bytes[len(bytes) - 1] ~= 1
         }
 
-        _, _, error := adm.verify(&reg, bytes[:], challenge, false)
-        testing.expect_value(t, error, auth.Error.Denied)
+        _, _, error := admission.verify(&reg, bytes[:], challenge, false)
+        testing.expect_value(t, error, authority.Error.Denied)
     }
 
-    bytes := adm.proof(reg.match, who.identity, who.key, nonce, false)
-    _, _, error := adm.verify(&reg, bytes[:], {}, false)
-    testing.expect_value(t, error, auth.Error.Denied)
+    bytes := admission.proof(reg.match, who.identity, who.key, nonce, false)
+    _, _, error := admission.verify(&reg, bytes[:], {}, false)
+    testing.expect_value(t, error, authority.Error.Denied)
 
     for length in 0 ..< len(bytes) {
-        _, _, error = adm.verify(&reg, bytes[:length], nonce, false)
-        testing.expect_value(t, error, auth.Error.Denied)
+        _, _, error = admission.verify(&reg, bytes[:length], nonce, false)
+        testing.expect_value(t, error, authority.Error.Denied)
     }
 }
 
@@ -99,20 +99,20 @@ proof_cannot_cross_match_content_roster_epoch_challenge_or_credential :: proc(t:
 revocation_and_incarnation_changes_invalidate_old_proof_without_changing_match_code :: proc(t: ^testing.T) {
     reg := registry()
     who := reg.credentials[1]
-    nonce := auth.Nonce {
+    nonce := authority.Nonce {
         0 = 42,
     }
-    code := adm.code(reg.match)
-    bytes := adm.proof(reg.match, who.identity, who.key, nonce, false)
+    code := admission.code(reg.match)
+    bytes := admission.proof(reg.match, who.identity, who.key, nonce, false)
     reg.enabled[1] = false
-    _, _, error := adm.verify(&reg, bytes[:], nonce, false)
-    testing.expect_value(t, error, auth.Error.Denied)
+    _, _, error := admission.verify(&reg, bytes[:], nonce, false)
+    testing.expect_value(t, error, authority.Error.Denied)
     reg.enabled[1] = true
     reg.credentials[1].identity.incarnation += 1
-    _, _, error = adm.verify(&reg, bytes[:], nonce, false)
-    testing.expect_value(t, error, auth.Error.Denied)
-    fresh := adm.proof(reg.match, reg.credentials[1].identity, who.key, nonce, false)
-    identity, actual, accepted := adm.verify(&reg, fresh[:], nonce, false)
+    _, _, error = admission.verify(&reg, bytes[:], nonce, false)
+    testing.expect_value(t, error, authority.Error.Denied)
+    fresh := admission.proof(reg.match, reg.credentials[1].identity, who.key, nonce, false)
+    identity, actual, accepted := admission.verify(&reg, fresh[:], nonce, false)
     testing.expect(t, accepted == .None && actual == code && identity == reg.credentials[1].identity)
 }
 
@@ -138,6 +138,6 @@ invalid_registry_cannot_admit_members :: proc(t: ^testing.T) {
             reg.enabled[7] = true
         }
 
-        testing.expect(t, !adm.registry_valid(&reg))
+        testing.expect(t, !admission.registry_valid(&reg))
     }
 }

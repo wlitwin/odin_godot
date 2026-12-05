@@ -99,9 +99,9 @@ scene. Assign Pickup Flash and Pickup Sound on the root in the Inspector.
 The packaged library also includes typed entity/view pools and detached projections,
 immutable Resource/scene baking, InputMap and signal-action bindings, declarative
 visual/audio routes, and explicit simulation/cooperative body adapters. Start with
-[view pools](../replay/godot/scene/view-pools.md), [definitions](../replay/definitions/README.md),
-[controls](../replay/godot/input/controls.md), [effects](../replay/godot/scene/effect-routes.md)
-and [body contracts](../replay/godot/scene/body-bindings.md). These owners stay outside
+[view pools](../replay/godot/view-pools.md), [definitions](../replay/definitions/README.md),
+[controls](../replay/godot/controls.md), [effects](../replay/godot/effect-routes.md)
+and [body contracts](../replay/godot/body-bindings.md). These owners stay outside
 World and reuse existing replay, intent, journal and ownership protocols.
 
 The editor-first layer adds `Script_View(Value, Script)` for ordinary authored Odin

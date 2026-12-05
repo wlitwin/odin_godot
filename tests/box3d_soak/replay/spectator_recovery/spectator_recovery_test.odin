@@ -11,10 +11,10 @@ import b "godot:box3d"
 import bd "godot:box3d/diagnostics"
 import r "godot:replay"
 import net "godot:replay/net"
-import ph "godot:replay/physics"
-import rec "godot:replay/recovery"
-import sc "godot:replay/schema"
-import tr "godot:replay/transport"
+import physics "godot:replay/physics"
+import recovery "godot:replay/recovery"
+import schema "godot:replay/schema"
+import transport "godot:replay/transport"
 import a "godot:tests/box3d_soak/replay/action_scope_case_a"
 import ar "godot:tests/box3d_soak/replay/action_retire"
 import fr "godot:tests/box3d_soak/replay/facts_recovery"
@@ -114,7 +114,7 @@ open_spectator :: proc(t: ^testing.T, c: ^a.Case, o: ^Observation) -> bool {
         build |= u64(byte) << uint(i * 8)
     }
 
-    config := ph.config_default(f.ASSET_DECLARATION, build)
+    config := physics.config_default(f.ASSET_DECLARATION, build)
     config.initial_dynamic_bodies = 4
     config.assets[0].id = 3
     config.assets[1].id = 4
@@ -124,7 +124,7 @@ open_spectator :: proc(t: ^testing.T, c: ^a.Case, o: ^Observation) -> bool {
         return false
     }
 
-    initial, error := ph.checkpoint_make(r.Frame(f.Game){state = game}, net.Net_Event(f.Event), world, config)
+    initial, error := physics.checkpoint_make(r.Frame(f.Game){state = game}, net.Net_Event(f.Event), world, config)
     b.world_destroy(&world)
 
     if !a.check(t, error == .None, "initial complete checkpoint") {
@@ -136,25 +136,25 @@ open_spectator :: proc(t: ^testing.T, c: ^a.Case, o: ^Observation) -> bool {
         a.check(t, o.initial_checkpoint_drop_ok, "initial checkpoint checked drop")
     }
 
-    if !a.none(t, ph.network_codec_init(&p.codec, &p.catalog, config, ar.rules()), "existing fixture codec") {
+    if !a.none(t, physics.network_codec_init(&p.codec, &p.catalog, config, ar.rules()), "existing fixture codec") {
         return false
     }
 
-    if !a.check(t, tr.memory_init(&p.memory, cfg = {2, 64, tr.MAX_PACKET_BYTES, 4096}), "Memory") {
+    if !a.check(t, transport.memory_init(&p.memory, cfg = {2, 64, transport.MAX_PACKET_BYTES, 4096}), "Memory") {
         return false
     }
 
     for &endpoint, i in p.endpoints {
-        if !a.check(t, tr.memory_open(&p.memory, &endpoint, tr.Peer_Id(i + 1)), "Memory endpoint") {
+        if !a.check(t, transport.memory_open(&p.memory, &endpoint, transport.Peer_Id(i + 1)), "Memory endpoint") {
             return false
         }
     }
 
     for &gate, i in c.gates {
-        gate.base = tr.memory_transport(&p.endpoints[i])
+        gate.base = transport.memory_transport(&p.endpoints[i])
         gate.codec = &p.codec
 
-        if !a.check(t, rec.link_init(&c.links[i], a.gate_wire(&gate)), "public Link") {
+        if !a.check(t, recovery.link_init(&c.links[i], a.gate_wire(&gate)), "public Link") {
             return false
         }
     }
@@ -181,7 +181,7 @@ open_spectator :: proc(t: ^testing.T, c: ^a.Case, o: ^Observation) -> bool {
             &p.server,
             &initial,
             model,
-            rec.link_game_transport(&c.links[0]),
+            recovery.link_game_transport(&c.links[0]),
             network,
             host_seat = 0,
         ),
@@ -199,7 +199,7 @@ open_spectator :: proc(t: ^testing.T, c: ^a.Case, o: ^Observation) -> bool {
         net.client_init(
             &p.client,
             model,
-            rec.link_game_transport(&c.links[1]),
+            recovery.link_game_transport(&c.links[1]),
             net.Token{0 = 2},
             spectator = true,
             cfg = network,
@@ -228,13 +228,13 @@ open_spectator :: proc(t: ^testing.T, c: ^a.Case, o: ^Observation) -> bool {
 
 welcome_header :: proc(c: ^a.Case) -> (net.Physics_Chunk_Header, bool) {
     for saved in c.gates[1].saved[:c.gates[1].count] {
-        meta, fingerprint, inspected := sc.inspect(saved.data.bytes)
+        meta, fingerprint, inspected := schema.inspect(saved.data.bytes)
 
         if inspected.error != .None || fingerprint != c.pair.client.physics.schemas.chunk.fingerprint {
             continue
         }
 
-        _, body, unpacked := sc.unpack_bytes(fingerprint, saved.data.bytes, meta)
+        _, body, unpacked := schema.unpack_bytes(fingerprint, saved.data.bytes, meta)
 
         if unpacked.error != .None || len(body) < c.pair.client.physics.schemas.chunk.wire_size {
             continue
@@ -242,7 +242,7 @@ welcome_header :: proc(c: ^a.Case) -> (net.Physics_Chunk_Header, bool) {
 
         header: net.Physics_Chunk_Header
 
-        if sc.decode(&c.pair.client.physics.schemas.chunk, &header, body[:c.pair.client.physics.schemas.chunk.wire_size]).error ==
+        if schema.decode(&c.pair.client.physics.schemas.chunk, &header, body[:c.pair.client.physics.schemas.chunk.wire_size]).error ==
                .None &&
            header.purpose == u32(net.Complete_Purpose.Welcome) {
             return header, true
@@ -420,7 +420,7 @@ cleanup :: proc(t: ^testing.T, c: ^a.Case, o: ^Observation) {
 
     for &link in c.links {
         if link.ready {
-            drops = rec.link_destroy(&link) == .None && drops
+            drops = recovery.link_destroy(&link) == .None && drops
         }
     }
 
@@ -431,7 +431,7 @@ cleanup :: proc(t: ^testing.T, c: ^a.Case, o: ^Observation) {
     }
 
     if c.pair.codec.ready {
-        drops = ph.network_codec_destroy(&c.pair.codec) == .None && drops
+        drops = physics.network_codec_destroy(&c.pair.codec) == .None && drops
     }
 
     if c.pair.catalog._handle != nil {
@@ -439,14 +439,14 @@ cleanup :: proc(t: ^testing.T, c: ^a.Case, o: ^Observation) {
     }
 
     if len(c.pair.memory.packets) > 0 {
-        tr.memory_destroy(&c.pair.memory)
+        transport.memory_destroy(&c.pair.memory)
     }
 
     engine, es := b.engine_allocation_stats()
     wrapper, ws := b.snapshot_allocation_stats()
     o.native_live = engine.live_bytes
     o.wrapper_live = wrapper.live_bytes
-    o.provider_live = ph.allocation_stats().live_bytes
+    o.provider_live = physics.allocation_stats().live_bytes
     o.raw_archive_ok = archived
     o.all_saved_bytes_intact = intact
     o.all_drops_ok = drops && es == .Ok && ws == .Ok

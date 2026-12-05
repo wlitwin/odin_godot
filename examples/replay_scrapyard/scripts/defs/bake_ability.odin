@@ -4,17 +4,17 @@ import "core:fmt"
 import a "godot:authoring"
 import gd "godot:godot"
 import content "../../shared/content"
-import scenegd "godot:replay/godot/scene"
+import rgd "godot:replay/godot"
 
-bake_ability :: proc(resource: gd.Resource, ctx: ^scenegd.Bake_Context, path: string) -> (u8, content.Ability) {
-    source := scenegd.bake_resource(ctx, resource, AbilityDef, path)
+bake_ability :: proc(resource: gd.Resource, ctx: ^rgd.Bake_Context, path: string) -> (u8, content.Ability) {
+    source := rgd.bake_resource(ctx, resource, AbilityDef, path)
 
     if source == nil {
         return 0, {}
     }
 
-    id := scenegd.bake_integer(ctx, u8, source.id, 1, content.MAX_ABILITIES - 1, fmt.tprintf("%s.id", path))
-    family := scenegd.bake_integer(
+    id := rgd.bake_integer(ctx, u8, source.id, 1, content.MAX_ABILITIES - 1, fmt.tprintf("%s.id", path))
+    family := rgd.bake_integer(
         ctx,
         u8,
         i64(source.family),
@@ -27,7 +27,7 @@ bake_ability :: proc(resource: gd.Resource, ctx: ^scenegd.Bake_Context, path: st
         family = content.Ability_Family(family),
         status = status_reference(ctx, source.status, fmt.tprintf("%s.status", path)),
     }
-    scenegd.bake_fields(
+    rgd.bake_fields(
         ctx,
         source,
         &result,
@@ -46,13 +46,13 @@ bake_ability :: proc(resource: gd.Resource, ctx: ^scenegd.Bake_Context, path: st
     )
 
     if source.turret != nil {
-        turret := scenegd.bake_resource(ctx, source.turret, TurretDef, fmt.tprintf("%s.turret", path))
+        turret := rgd.bake_resource(ctx, source.turret, TurretDef, fmt.tprintf("%s.turret", path))
 
         if turret == nil {
             return 0, {}
         }
 
-        scenegd.bake_fields(
+        rgd.bake_fields(
             ctx,
             turret,
             &result.turret,
@@ -68,16 +68,16 @@ bake_ability :: proc(resource: gd.Resource, ctx: ^scenegd.Bake_Context, path: st
         )
 
         if !content.turret_valid(result.turret) {
-            scenegd.bake_fail(ctx, fmt.tprintf("%s.turret", path), "invalid turret projectile or interaction radius")
+            rgd.bake_fail(ctx, fmt.tprintf("%s.turret", path), "invalid turret projectile or interaction radius")
         }
     }
 
     if result.family == .Zone && result.duration == 0 {
-        scenegd.bake_fail(ctx, fmt.tprintf("%s.duration", path), "Zone abilities require a positive duration")
+        rgd.bake_fail(ctx, fmt.tprintf("%s.duration", path), "Zone abilities require a positive duration")
     }
 
     if !content.ability_valid(result, content.MAX_STATUS) {
-        scenegd.bake_fail(ctx, path, "invalid ability values")
+        rgd.bake_fail(ctx, path, "invalid ability values")
     }
 
     return id, result

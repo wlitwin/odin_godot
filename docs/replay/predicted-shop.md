@@ -1,6 +1,6 @@
 # Implement a predicted purchase with Replay
 
-Convert the [playable solo shop](../multiplayer/solo-shop.md) into a two-buyer game that can show a local purchase immediately. If two players both see the last torch, the host settles who bought it. Replay corrects the losing player's stock and wallet together. The sound plays after the sale is confirmed. Start with the working solo project and a matching SDK with `scene.Presentation` and `scene.present_values`.
+Convert the [playable solo shop](../multiplayer/solo-shop.md) into a two-buyer game that can show a local purchase immediately. If two players both see the last torch, the host settles who bought it. Replay corrects the losing player's stock and wallet together. The sound plays after the sale is confirmed. Start with the working solo project and a matching SDK with `rgd.Presentation` and `rgd.present_values`.
 
 ## 1. Put the mutable purchase state in a World
 
@@ -107,15 +107,14 @@ import gd "godot:godot"
 import r "godot:replay"
 import net "godot:replay/net"
 import rgd "godot:replay/godot"
-import scene "godot:replay/godot/scene"
 import sim "../shared/sim"
 
 ShopGame :: struct {
     owner:        gd.Node2d,
     sound:        gd.Audio_Stream_Player `gd:"onready=Sound"`,
     session:      rgd.Session(sim.World, u8, bool, r.Seat, 2),
-    sale:         scene.Audio_Route(net.Net_Event(r.Seat)),
-    presentation: scene.Presentation(net.Net_Event(r.Seat), 1),
+    sale:         rgd.Audio_Route(net.Net_Event(r.Seat)),
+    presentation: rgd.Presentation(net.Net_Event(r.Seat), 1),
     drawn:        sim.World,
     seat:         r.Seat,
     ready:        bool,
@@ -159,7 +158,7 @@ shop_game_ready :: proc(self: ^ShopGame) {
     sound := gd.audio_stream_player_get_stream(self.sound)
     defer gd.release_ref(sound)
 
-    if !scene.audio_route_bind(
+    if !rgd.audio_route_bind(
         &self.sale,
         self.owner,
         options.network.epoch,
@@ -175,7 +174,7 @@ shop_game_ready :: proc(self: ^ShopGame) {
 
     self.presentation = {
         epoch  = options.network.epoch,
-        routes = {scene.presentation_route(&self.sale)},
+        routes = {rgd.presentation_route(&self.sale)},
     }
 }
 
@@ -185,12 +184,12 @@ shop_game_process :: proc(self: ^ShopGame, dt: f64) {
     }
 
     if rgd.session_frame(&self.session, dt, 0) != .None ||
-       !scene.presentation_frame(&self.presentation, &self.session, dt) {
+       !rgd.presentation_frame(&self.presentation, &self.session, dt) {
         gd.error("Shop frame failed")
         return
     }
 
-    self.ready = scene.present_values(
+    self.ready = rgd.present_values(
         &self.session,
         .Predicted,
         self,
@@ -201,7 +200,7 @@ shop_game_process :: proc(self: ^ShopGame, dt: f64) {
 }
 
 shop_game_finalize :: proc(self: ^ShopGame) {
-    scene.audio_route_destroy(&self.sale)
+    rgd.audio_route_destroy(&self.sale)
     rgd.session_close(&self.session)
 }
 
@@ -255,8 +254,8 @@ The frame loop and the input handler have four responsibilities.
 
 1. `session_issue` submits a click. Its return values identify submission and local errors. The authority still has to decide which purchase is accepted.
 2. `session_frame` receives network traffic and advances the simulation. The root supplies zero as the tick control.
-3. `scene.presentation_frame` drains the delivered event changes into the registered sound route. The route accepts only gameplay events and waits for confirmation. In this model a sale is the only gameplay event. A second event type would need a more selective predicate.
-4. `scene.present_values` copies one World from the chosen clock and passes it to the draw callback. The HUD gets stock, gems and torches from that same value. That keeps the display coherent even for a buyer whose predicted purchase later loses. The callback also receives the local seat. The view counts buyers from 1, as people do, so `shop_game_read` reports `r.seat_number(seat)` and reads buyer 1 from `bags[0]`.
+3. `rgd.presentation_frame` drains the delivered event changes into the registered sound route. The route accepts only gameplay events and waits for confirmation. In this model a sale is the only gameplay event. A second event type would need a more selective predicate.
+4. `rgd.present_values` copies one World from the chosen clock and passes it to the draw callback. The HUD gets stock, gems and torches from that same value. That keeps the display coherent even for a buyer whose predicted purchase later loses. The callback also receives the local seat. The view counts buyers from 1, as people do, so `shop_game_read` reports `r.seat_number(seat)` and reads buyer 1 from `bags[0]`.
 
 The fixed sound route retains its stream and owns its playback pool. The temporary reference returned by the Godot getter is released after setup. Keep the route and its presenter in stable script fields until `finalize`. Destroy the route and close the session there.
 

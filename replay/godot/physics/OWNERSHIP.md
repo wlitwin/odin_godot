@@ -6,20 +6,20 @@ bake/build, complete codec, startup checkpoint and Session. Gameplay still uses
 the existing Session API.
 
 ```odin
-import physics "godot:replay/godot/physics"
+import physicsgd "godot:replay/godot/physics"
 import rgd "godot:replay/godot"
 
-options := physics.authored_options(.Host)
+options := physicsgd.authored_options(.Host)
 options.port = 49742
-report := physics.authored_open(
+report := physicsgd.authored_open(
     &self.physics, authored_world, model(), initial_game, rules(), options,
 )
 if report.error != .None { /* report and close/retry as needed */ }
 
-session := physics.authored_session(&self.physics) // guarded, borrowed
+session := physicsgd.authored_session(&self.physics) // guarded, borrowed
 // Existing session_frame, changes, issue, checkpoint and presentation APIs.
 
-error := physics.authored_close(&self.physics)
+error := physicsgd.authored_close(&self.physics)
 ```
 
 The game's model leaves `complete_codec` empty. `initial_game` synchronously maps
