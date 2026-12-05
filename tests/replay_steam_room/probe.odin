@@ -1,5 +1,6 @@
 package replay_cavecrawl
 import gd "godot:godot"
+import "godot:launch"
 import rgd "godot:replay/godot"
 import transportgd "godot:replay/godot/transport"
 
@@ -13,7 +14,7 @@ steam_room_configure :: proc(self: ^ReplayCave, options: ^rgd.Session_Options) -
     options.backend = .Steam
     options.steam = transportgd.STEAM_CONFIG
     options.steam.runtime = &self.test_steam
-    options.steam.virtual_port = u16(cave_int("STEAM_VIRTUAL_PORT", 0))
+    options.steam.virtual_port = u16(launch.setting_int("", "steam_virtual_port", 0, env_key = "STEAM_VIRTUAL_PORT"))
     options.steam.factory_user = self
     options.steam.peer_factory = proc(raw: rawptr) -> gd.Variant {
         self := cast(^ReplayCave)raw
