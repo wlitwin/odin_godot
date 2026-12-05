@@ -1,44 +1,42 @@
 package kit_combat
 
-// kit/combat — health, abilities, status effects, projectiles (toolkit
-// phase 4). The MATH SHELF — targeting, cooldowns, hurt/heal, leash, the
-// projectile pool — is DETERMINISTIC, ALLOCATION-FREE and engine-free,
-// because it runs inside predicted commands and host ticks: the casting
-// client and the host execute the same gates from the same bytes. The Fire
-// wire half (announce/route) and the Predicted_Hp overlay are the exceptions
-// — session-coupled presentation conveniences that live beside the math they
-// serve, not part of that pure core.
+// kit/combat provides health, abilities, status effects and projectiles. The math
+// (targeting, cooldowns, hurt and heal, leash, the projectile pool) is deterministic,
+// allocation-free and engine-free, because it runs inside predicted commands and
+// host ticks: the casting client and the host run the same checks from the same
+// bytes. The Fire wire part (announce and route) and the Predicted_Hp overlay are
+// exceptions: they are conveniences coupled to the session and presentation, and
+// they live beside the math they serve instead of in the pure core.
 //
-// AND THEY STAY HERE. Splitting the session-coupled half into its own package
-// (the way kit/fx's tracers went) was weighed and REFUSED: the tracers are a
-// VISUAL half, a genuinely separate concern, while the Fire half is a WIRE
-// half serving the very math it sits beside. Two facts settle it. fire_announce
-// takes a bare ^ksess.Session so the authority can announce without holding a
-// listener — cavecrawl calls it exactly that way — and Fire.shooter is a public
-// payload field games read, which is why the fire lane deliberately did NOT
-// ride kit/session's host_relay when that primitive absorbed comms and xfer:
-// the relay's stamp would duplicate a field the game already owns. That is a
-// deliberately game-facing surface, not a layering violation hiding in a
-// header, and a package holding one struct and two procs would be inventory.
+// They stay in this package. Splitting the session-coupled part into its own
+// package (as kit/fx's tracers were) was considered and rejected: the tracers are a
+// visual concern, which is genuinely separate, while the Fire part is wire code that
+// serves the math it sits beside. Two facts settle it. fire_announce takes a bare
+// ^ksess.Session so that the authority can announce without holding a listener
+// (cavecrawl calls it that way), and Fire.shooter is a public payload field that
+// games read, which is why the fire lane does not use kit/session's host relay (the
+// relay's speaker stamp would duplicate a field the game already owns). The surface
+// is meant to be used by games, and a package holding one struct and two procedures
+// would add little.
 //
-// THE SHAPES:
+// Shapes:
 //
-//   * Combat state is plain replicated fields on YOUR entity — `hp: i32`,
-//     `cds: [4]u16`, `fx: [4]Effect` — riding the phase-0 delta walk.
-//     kit/combat is the OPERATIONS on them.
-//   * Cooldowns/effects count NET TICKS, decremented by the AUTHORITY in its
-//     game tick (abilities_tick/effects_tick); clients see the countdown
-//     through replication. A cast raced against the last few ticks of a
-//     cooldown may mispredict locally — the command still ships, and the
-//     host's answer stands (that is the whole model).
-//   * Projectiles are NOT entities: the shooter's cast is predicted (cost
-//     and cooldown bite instantly), everyone draws LOCAL visuals from the
-//     same sim math, and only the HOST's sim deals damage — peer-owned
-//     visuals, host-validated hits. projectile_hit sweeps the whole tick's
-//     segment, so fast rocks can't tunnel through a spelunker.
-//   * Damage/kill/death tallies auto-publish into the phase-1 stat registry
-//     (combat_columns once at host start, credit_* at the point of impact) —
-//     the scoreboard widget renders them like any other column.
+//   * Combat state is plain replicated fields on your entity (`hp: i32`,
+//     `cds: [4]u16`, `fx: [4]Effect`) that travel with the delta lane. kit/combat
+//     provides the operations on them.
+//   * Cooldowns and effects count network ticks and are decremented by the authority
+//     in its game tick (abilities_tick and effects_tick); clients see the countdown
+//     through replication. A cast made during the last few ticks of a cooldown may
+//     be mispredicted locally: the command still ships, and the host's answer
+//     stands.
+//   * Projectiles are not entities. The shooter's cast is predicted (cost and
+//     cooldown apply at once), everyone draws local visuals from the same simulation
+//     math, and only the host's simulation deals damage: the visuals belong to each
+//     peer and the hits are validated by the host. projectile_hit sweeps the whole
+//     tick's segment, so fast rocks cannot tunnel through a spelunker.
+//   * Damage, kill and death tallies are published automatically into the session's
+//     stat registry (combat_columns once at host start, credit_* at the point of
+//     impact), and the scoreboard widget renders them like any other column.
 
 import knet "godot:kit/net"
 import ksess "godot:kit/session"
@@ -46,13 +44,12 @@ import "core:math"
 
 // ---- health ------------------------------------------------------------------
 
-// The scalar damage core — THE one implementation of the corpse-guarded
-// clamp, generic over the game's hp integer (play.Health's i32, a raw i32
-// field, a boss's whatever). `dealt` is what actually landed (0 on a corpse
-// or a no-op amount — hit credit reads it); `died` reports the killing blow
-// exactly once. hit() below and play.health_hurt both delegate here — the
-// same one-gate rule as cast_gate: the two layers can never drift on what a
-// death is.
+// The scalar damage core: the single implementation of the clamp that protects a
+// corpse, generic over the game's hp integer (play.Health's i32, a raw i32 field,
+// or another integer type). `dealt` is what actually landed (0 on a corpse or a
+// zero amount; hit credit reads it); `died` reports the killing blow exactly once.
+// hit() below and play.health_hurt both call it, so the two layers cannot disagree
+// about what a death is (the same single-gate rule as cast_gate).
 hurt :: proc "contextless" (hp: ^$T, dmg: T) -> (dealt: T, died: bool) {
     if hp^ <= 0 || dmg <= 0 {
         return 0, false
@@ -63,16 +60,16 @@ hurt :: proc "contextless" (hp: ^$T, dmg: T) -> (dealt: T, died: bool) {
     return dealt, hp^ == 0
 }
 
-// The scalar heal: restore `amount`, clamped to `maximum`. Reviving a corpse
-// is a heal from 0 — whether that is ALLOWED is policy, gated by the caller.
+// The scalar heal: restore `amount`, clamped to `maximum`. Reviving a corpse is a
+// heal from 0; whether that is allowed is policy, decided by the caller.
 heal :: proc "contextless" (hp: ^$T, maximum: T, amount: T) {
     hp^ = min(hp^ + amount, maximum)
 }
 
-// Apply damage to a raw hp field: clamps at zero, reports the killing blow
-// exactly once (hitting a corpse is a no-op — no double kills, no negative
-// hp). The died-only convenience over `hurt` for games that keep bare i32
-// hp; block games get the same rules through play.Health.
+// Apply damage to a raw hp field: clamps at zero and reports the killing blow
+// exactly once (hitting a corpse does nothing, so there are no double kills and no
+// negative hp). It is the died-only convenience over `hurt` for games that keep a
+// bare i32 hp; block games get the same rules through play.Health.
 hit :: proc "contextless" (hp: ^i32, amount: i32) -> (died: bool) {
     _, died = hurt(hp, amount)
     return died
@@ -82,15 +79,14 @@ hit :: proc "contextless" (hp: ^i32, amount: i32) -> (died: bool) {
 
 Ability_Def :: struct {
     name:     string, // for ability bars / logs; kit/combat never allocates it
-    cooldown: u16, // ticks of whichever loop calls cd_decay (net ticks on coop, sim ticks on a lane)
+    cooldown: u16, // ticks of whichever loop calls cd_decay (network ticks in coop, simulation ticks in a lane)
     cost:     i32, // spent from whatever resource the game passes in
 }
 
-// The single-slot cast gate — THE one implementation of "ready + affordable
-// -> pay and start", shared by prediction and authority. ability_try's
-// slice+slot form and play.Ability's block form both delegate here (the
-// play → kit arrow: the gate lives ONCE, so the two layers can never drift
-// on what "ready" means again).
+// The single-slot cast gate: the one implementation of "ready and affordable, so
+// pay and start", shared by prediction and authority. ability_try's slice and slot
+// form and play.Ability's block form both call it, so the two layers cannot
+// disagree about what "ready" means.
 cast_gate :: proc "contextless" (cd: ^u16, cooldown: u16, cost: i32 = 0, resource: ^i32 = nil) -> bool {
     if cd^ != 0 {
         return false
@@ -108,17 +104,16 @@ cast_gate :: proc "contextless" (cd: ^u16, cooldown: u16, cost: i32 = 0, resourc
     return true
 }
 
-// One cooldown's per-net-tick decay toward ready — the scalar under
-// abilities_tick and play.ability_tick. No-op when ready.
+// One cooldown's per-network-tick decay toward ready: the scalar under
+// abilities_tick and play.ability_tick. It does nothing when ready.
 cd_decay :: proc "contextless" (cd: ^u16) {
     if cd^ > 0 {
         cd^ -= 1
     }
 }
 
-// The whole cast gate over a slot array. Call from inside the ability's
-// command proc. A cost-free ability may pass no resource at all (both
-// games' first free casts invented dummy locals for this).
+// The whole cast gate over a slot array. Call it from inside the ability's command
+// procedure. A cost-free ability may pass no resource at all.
 ability_try :: proc "contextless" (cds: []u16, slot: int, def: Ability_Def, resource: ^i32 = nil) -> bool {
     if slot < 0 || slot >= len(cds) {
         return false
@@ -140,16 +135,17 @@ abilities_tick :: proc "contextless" (cds: []u16) {
 
 // ---- cooldowns as an embeddable bundle ---------------------------------------
 //
-// The `cds: [N]u16 gd:"replicate"` field every combatant declares by hand, packaged:
-// embed the bundle and the array replicates like a flat field (scriptgen recurses the
-// nested struct — nested-replicate-fields), while the ops below forward to `cds[:]` so
-// you never spell the slice. N is the ability-slot count, chosen per entity:
+// The `cds: [N]u16 gd:"replicate"` field that every combatant declares by hand,
+// packaged: embed the bundle and the array replicates like a flat field (script
+// generation recurses into the nested struct), while the procedures below forward
+// to `cds[:]` so you never write the slice. N is the ability-slot count, chosen per
+// entity:
 //
 //     Runner :: struct { ..., using cd: kcombat.Cooldowns(3) }   // 3 ability slots
 //     if kcombat.cd_try(&r.cd, SLOT_GUN, GUN_ABILITY) { ...fire... }  // in the command
 //     kcombat.cd_tick(&r.cd)                                          // in the host tick
 //
-// `using` also promotes the array, so read sites stay `r.cds[SLOT]` (HUD gauges, etc.).
+// `using` also promotes the array, so read sites stay `r.cds[SLOT]` (HUD gauges and so on).
 Cooldowns :: struct($N: int) {
     cds: [N]u16 `gd:"replicate"`,
 }
@@ -168,8 +164,8 @@ cd_tick :: proc "contextless" (c: ^Cooldowns($N)) {
 
 // ---- status effects ------------------------------------------------------------
 
-// One buff/debuff: 4 POD bytes, embedded as a fixed array (`fx: [4]Effect`).
-// Kinds are game-defined (0 is reserved for "empty"); power is whatever the
+// One buff or debuff: 4 plain-data bytes, embedded as a fixed array (`fx: [4]Effect`).
+// Kinds are defined by the game (0 is reserved for "empty"); power is whatever the
 // game means by it (a percent, a per-tick amount, a flag).
 Effect :: struct {
     kind:  u8,
@@ -179,9 +175,10 @@ Effect :: struct {
 
 EFFECT_NONE :: u8(0)
 
-// Apply an effect: an existing one of the same kind REFRESHES (strongest
-// power, longest clock — re-applying never weakens); otherwise the first
-// empty slot. False = all slots busy (the game decides if that matters).
+// Apply an effect: an existing one of the same kind is refreshed (the strongest
+// power and the longest clock, so re-applying never weakens it); otherwise the first
+// empty slot is used. False means all slots are busy (the game decides whether that
+// matters).
 effects_add :: proc "contextless" (fx: []Effect, kind: u8, power: i8, ticks: u16) -> bool {
     if kind == EFFECT_NONE || ticks == 0 {
         return false
@@ -209,17 +206,17 @@ effects_add :: proc "contextless" (fx: []Effect, kind: u8, power: i8, ticks: u16
     return false
 }
 
-// The authority's per-net-tick decay; expired slots zero back to empty (the
-// exact empty value — replication diffs bytes).
+// The authority's per-network-tick decay. Expired slots are zeroed back to empty
+// (the exact empty value, because replication compares bytes).
 effects_tick :: proc "contextless" (fx: []Effect) {
     for &e in fx {
         if e.kind == EFFECT_NONE {
             continue
         }
 
-        // <= catches a hand-written {kind != 0, left = 0} row — effects_add
-        // can't produce it, but a game assigning rows directly can, and the
-        // bare decrement underflowed it to a 65535-tick immortal effect.
+        // <= also catches a hand-written {kind != 0, left = 0} row: effects_add
+        // cannot produce one, but a game assigning rows directly can, and a bare
+        // decrement would underflow it to a 65535-tick effect that never expires.
         if e.left <= 1 {
             e = {}
             continue
@@ -229,14 +226,14 @@ effects_tick :: proc "contextless" (fx: []Effect) {
     }
 }
 
-// The status EDGE helpers — for the `<entity>_fx_edge(old, new: [N]Effect)`
-// hook: a tagged fixed array is ONE diff atom (kit/net/edge.odin), so the
-// generated hook hands you the whole old/new array once per net change, and
-// "the slime just LANDED" is a question about the pair — present in `new`,
-// absent in `old` — not a shadow bool kept beside the entity with its own
-// first-sight/resync rules. landed = the kind appeared; faded = it left.
-// (A same-kind REFRESH — power/clock bumped while already present — is
-// neither: the hook still fires, both read false; compare the rows yourself
+// The status edge helpers, for the `<entity>_fx_edge(old, new: [N]Effect)` hook. A
+// tagged fixed array is one diff unit (kit/net/edge.odin), so the generated hook
+// hands you the whole old and new array once per network change, and "the slime
+// just landed" is a question about the pair (present in `new`, absent in `old`),
+// not a shadow bool kept beside the entity with its own first-value and
+// resynchronization rules. landed means the kind appeared; faded means it left.
+// (A refresh of the same kind, with power or clock raised while already present,
+// is neither: the hook still fires and both read false; compare the rows yourself
 // for a re-apply cue.)
 effects_landed :: proc "contextless" (old, new: []Effect, kind: u8) -> bool {
     _, was := effect_of(old, kind)
@@ -260,11 +257,11 @@ effect_of :: proc "contextless" (fx: []Effect, kind: u8) -> (Effect, bool) {
     return {}, false
 }
 
-// ---- projectiles: one sim, two jobs --------------------------------------------
+// Projectiles: one simulation, two jobs.
 //
-// The SAME math runs as the host's authoritative sim (damage) and as every
-// peer's local visual (tracers) — what you see is what the host computes,
-// offset only by latency.
+// The same math runs as the host's authoritative simulation (damage) and as every
+// peer's local visual (tracers), so what you see is what the host computes, offset
+// only by latency.
 
 Projectile :: struct {
     pos:  [3]f32,
@@ -272,14 +269,13 @@ Projectile :: struct {
     left: u16, // ticks to live
 }
 
-// leash clamps a CLAIMED point into a disc of radius r around anchor — the
-// trust-but-verify for owner-reported cast origins. A moving caster's own
-// screen is the truth for where its cast left from (its position is owner-
-// authoritative anyway), while the authority's copy lags a stream behind;
-// honest latency offsets pass through untouched, teleport-cheese gets
-// dragged back to arm's length. Run it in the command proc itself: on the
-// caster's own prediction claimed == anchor and it is a no-op — no role
-// branch.
+// leash clamps a claimed point into a disc of radius r around an anchor. It checks
+// owner-reported cast origins. A moving caster's own screen is correct about where
+// its cast left from (its position is owner-authoritative anyway), while the
+// authority's copy lags one stream update behind. Honest latency offsets pass
+// through untouched, and teleport cheats are pulled back to arm's length. Run it in
+// the command procedure itself: on the caster's own prediction the claimed point
+// equals the anchor and the leash does nothing, so there is no role branch.
 leash :: proc "contextless" (claimed, anchor: [3]f32, r: f32) -> [3]f32 {
     d := claimed - anchor
     n := math.sqrt(d.x * d.x + d.y * d.y + d.z * d.z)
@@ -291,21 +287,20 @@ leash :: proc "contextless" (claimed, anchor: [3]f32, r: f32) -> [3]f32 {
     return anchor + d * (r / n)
 }
 
-// DELIBERATELY kcombat's own vocabulary: kinteract.Candidate and kai.Target
-// carry the same (id, pos) shape under their own names, and each package
-// keeps a private dist_sq — the three math modules stay import-free of each
-// other so a game can take any subset. The cost is a field-copy at the seams
-// of a game that wires all three; the rule is INDEPENDENCE OVER SHARING for
-// the math cores (kit/fx breaks it toward kcombat on purpose: tracers are
-// the visual half of the Fire pattern, not a math module).
+// Deliberately kcombat's own vocabulary: kinteract.Candidate and kai.Target carry
+// the same (id, pos) shape under their own names, and each package keeps a private
+// dist_sq, so that the three math packages do not import each other and a game can
+// use any subset. The cost is a field copy in a game that uses all three. The rule
+// is independence over sharing for the math packages (kit/fx depends on kcombat on
+// purpose: tracers are the visual part of the Fire pattern, not a math package).
 Target :: struct {
     id:     u32,
     pos:    [3]f32,
     radius: f32,
 }
 
-// Advance one tick. False = time to remove it (this tick still happened —
-// hit-test the swept segment before discarding).
+// Advance one tick. False means the projectile should be removed (this tick still
+// happened, so hit-test the swept segment before discarding it).
 projectile_step :: proc "contextless" (p: ^Projectile) -> (alive: bool) {
     p.pos += p.vel
 
@@ -323,9 +318,9 @@ dist_sq :: proc "contextless" (a, b: [3]f32) -> f32 {
     return d.x * d.x + d.y * d.y + d.z * d.z
 }
 
-// Does the segment [from, from+vel] pass within `radius` of `center`?
-// Closest-point-on-segment — a whole tick of travel is tested at once, so
-// projectiles faster than a body per tick still connect.
+// Reports whether the segment [from, from+vel] passes within `radius` of `center`.
+// It uses the closest point on the segment, so a whole tick of travel is tested at
+// once and projectiles faster than a body per tick still connect.
 @(private = "file")
 segment_hits :: proc "contextless" (from, vel, center: [3]f32, radius: f32) -> (t: f32, ok: bool) {
     len_sq := vel.x * vel.x + vel.y * vel.y + vel.z * vel.z
@@ -340,8 +335,8 @@ segment_hits :: proc "contextless" (from, vel, center: [3]f32, radius: f32) -> (
     return t, dist_sq(closest, center) <= radius * radius
 }
 
-// First target the tick's travel touches (earliest along the path wins, not
-// nearest to the muzzle). `from` is the position BEFORE projectile_step.
+// First target the tick's travel touches (the earliest along the path wins, not the
+// nearest to the muzzle). `from` is the position before projectile_step.
 projectile_hit :: proc "contextless" (from: [3]f32, vel: [3]f32, targets: []Target) -> (best: Target, ok: bool) {
     best_t := math.INF_F32
 
@@ -356,34 +351,34 @@ projectile_hit :: proc "contextless" (from: [3]f32, vel: [3]f32, targets: []Targ
     return
 }
 
-// ---- fire announcements: everyone draws their own rocks ---------------------------
+// Fire announcements: everyone draws their own rocks.
 //
-// The wire half of peer-owned visuals: when the host confirms a cast it
-// broadcasts a Fire (over the session's SES_APP), and EVERY peer runs the
-// same projectile sim locally for the visual — the shooter starts theirs at
-// cast time (zero RTT), everyone else on the announcement. Because the
-// announcement and the eventual hp delta ride the same one-way path, remote
+// This is the wire part of peer-owned visuals. When the host confirms a cast it
+// broadcasts a Fire (over the session's SES_APP), and every peer runs the same
+// projectile simulation locally for the visual: the shooter starts theirs at cast
+// time (no round-trip delay), everyone else on the announcement. Because the
+// announcement and the eventual hp change travel the same one-way path, remote
 // visual impacts and health drops naturally coincide.
 
 Fire :: struct {
-    shooter:   knet.Player_Id, // WHO CAUSED IT — always honest: the echo skip
+    shooter:   knet.Player_Id, // who caused it; always the real causer: the echo skip
     // reads `predicted`, so a host-authored instant
     // (a nova, a reaction) keeps its real causer
     origin:    [3]f32,
-    vel:       [3]f32, // per tick. A no-flight kind (a ring, a zone flash) may
-    // reuse these spatial slots for spatial payload (a radius,
-    // an offset) — vel is genuinely unused there. IDS do not
-    // ride here: an ability/status id packed into vel.z works
-    // only in 2D — that is what `arg` is for.
+    vel:       [3]f32, // per tick. A kind with no flight (a ring, a zone flash) may
+    // reuse these spatial slots for a spatial payload (a radius,
+    // an offset), since vel is unused there. Ids do not
+    // go here: an ability or status id packed into vel.z works
+    // only in 2D, which is what `arg` is for.
     ttl:       u16,
-    kind:      u8, // game-defined (which ability/visual)
-    arg:       u16, // the game's payload word beside `kind` — an ability id, a
-    // status id, a variant — instead of a float-packed vel lane
-    // The shooter's OWN screen already drew this at cast time (a predicted
-    // cast, a client-side tracer): its echo is skipped, everyone else draws.
-    // False = nobody has drawn it yet — EVERY screen draws from the lane, the
-    // causer's included (host-authored instants stopped spoofing `shooter`
-    // to reach the caster's screen the day this bit existed).
+    kind:      u8, // defined by the game (which ability or visual)
+    arg:       u16, // the game's payload word beside `kind` (an ability id, a
+    // status id, a variant), instead of an id packed into a float of vel
+    // True if the shooter's own screen already drew this at cast time (a predicted
+    // cast, a client-side tracer): that echo is skipped and everyone else draws.
+    // False means nobody has drawn it yet: every screen draws from the lane,
+    // including the causer's, so a host-authored instant can name its real
+    // causer without sending a false `shooter` to reach the caster's screen.
     predicted: bool,
 }
 
@@ -422,26 +417,24 @@ fire_read :: proc(r: ^knet.Reader) -> (f: Fire, ok: bool) {
     return f, !r.err
 }
 
-// The fire lane's own wire revision — folded into the session fingerprint at
-// load (the shift is this package's lane; sim 16, netgd 24). A Fire wire
-// change bumps THIS constant in the same commit.
-WIRE_REV :: u64(2) // 1: the first Fire wire · 2: Fire carries arg (u16) + predicted (bool)
+// The fire lane's own wire revision, folded into the session fingerprint at load
+// (the shift is this package's lane; sim uses 16 and netgd 24). A change to the Fire
+// wire format bumps this constant in the same commit.
+WIRE_REV :: u64(2) // 1: the first Fire wire format; 2: Fire carries arg (u16) and predicted (bool)
 
 @(init, private = "file")
 register_wire_rev :: proc "contextless" () {
     ksess.session_register_wire_rev(WIRE_REV, 32)
 }
 
-// The fire lane's default SES_APP tag, beside its siblings (comms 0, xfer 2,
-// sim 3) — cavecrawl picked 1 by convention and every game since copied it.
+// The fire lane's default SES_APP tag, beside its siblings (comms 0, xfer 2, sim 3).
+// Cavecrawl chose 1 by convention and the other games copied it.
 FIRE_TAG :: u8(1)
 
-// The two halves of the announcement, PACKAGED — the second consumer game
-// reproduced cavecrawl's ~25 lines of tag plumbing and guard logic verbatim,
-// which is the extraction bar. The HOST announces a confirmed cast — the
-// assert is the sender half of the trust gate (the receiver drop below is
-// the security boundary; this is the teaching moment: a client calling it
-// broadcast frames every receiver silently discarded).
+// The two halves of the announcement, packaged. The host announces a confirmed
+// cast. The assert is the sender's side of the trust check (the receiver's drop
+// below is the security boundary; the assert tells you early when a client calls
+// this and every receiver would silently discard the frames).
 fire_announce :: proc(s: ^ksess.Session, f: Fire, tag: u8 = FIRE_TAG) {
     assert(
         s.is_host,
@@ -451,12 +444,12 @@ fire_announce :: proc(s: ^ksess.Session, f: Fire, tag: u8 = FIRE_TAG) {
     fire_write(w, f)
     ksess.session_app_flush(s, ksess.BROADCAST_PEER)
 
-    // THE LOOPBACK: the broadcast is wire-only, so the host's own screen used
-    // to be the one place the lane didn't reach — every consumer hand-drew
-    // other players' fires at the announce site (`if shooter != me
-    // { draw }`) and its own at cast. The announcer's copy lands in its own
-    // route's queue instead (the relay's echo pattern), under the SAME skip
-    // rule every receiver applies — one drain draws on every screen.
+    // Loopback: the broadcast is wire-only, so the host's own screen would not
+    // receive it, and every game would have to draw other players' fires at the
+    // announce site (`if shooter != me { draw }`) and its own at cast time. The
+    // announcer's copy lands in its own route's queue instead (the relay's echo
+    // pattern), under the same skip rule every receiver applies, so one drain
+    // draws on every screen.
     if user, handler := ksess.session_app_route_of(s, tag); handler == fire_handle && user != nil {
         fr := cast(^Fire_Route)user
 
@@ -466,23 +459,23 @@ fire_announce :: proc(s: ^ksess.Session, f: Fire, tag: u8 = FIRE_TAG) {
     }
 }
 
-// Announce a Fire to ONE peer instead of the room — the addressed half. A game
-// catching a just-joined player up on a recent event sends only to them, instead
-// of re-broadcasting to everyone and making every other screen dedupe the echo
-// (which is the shape a game reaches for without this: a broadcast replay carries
-// a game-level seq so existing screens can drop the double). `peer` is a joiner's
+// Announce a Fire to one peer instead of the room (the addressed form). A game
+// catching a just-joined player up on a recent event sends only to them, instead of
+// re-broadcasting to everyone and making every other screen drop the duplicate (the
+// shape a game reaches for otherwise: a broadcast replay carries a game-level
+// sequence number so existing screens can drop the double). `peer` is a joiner's
 // ksess.Peer_Id, from the roster on Ev_Player_Joined.
 //
-// A caution that decides whether you want this at all: `fire_poll` DROPS a
-// PREDICTED fire whose shooter is the receiver (they drew it live at cast
-// time), so an addressed replay of one to the ORIGINAL caster — a reconnect
-// reclaiming their id — is dropped too. That is correct for a TRANSIENT
-// one-shot (they already saw it), and it is
-// standing zone, a lingering glow, anything with a ttl that outlives its frame,
-// should be an ENTITY. Entities replicate to a joiner through the world snapshot
-// by construction — no replay, no dedupe, no shooter spoof, no reclaim hole. Use
-// fire_announce_to for the tail of a transient a specific peer should still catch;
-// use an entity for anything that stands.
+// Check first whether you want this at all: `fire_poll` drops a predicted fire
+// whose shooter is the receiver (they drew it live at cast time), so an addressed
+// replay of one to the original caster (for example a reconnecting player reclaiming
+// their id) is dropped too. That is correct for a transient one-shot (they already
+// saw it), but it means this form cannot carry anything that must persist. A standing
+// zone, a lingering glow, or anything with a ttl that outlives its frame should be an
+// entity. Entities replicate to a joiner through the world snapshot by construction,
+// with no replay, no duplicate handling, no shooter spoof and no reclaim problem.
+// Use fire_announce_to for the tail of a transient event that a specific peer should
+// still catch; use an entity for anything that stands.
 fire_announce_to :: proc(s: ^ksess.Session, peer: ksess.Peer_Id, f: Fire, tag: u8 = FIRE_TAG) {
     assert(
         s.is_host,
@@ -493,31 +486,26 @@ fire_announce_to :: proc(s: ^ksess.Session, peer: ksess.Peer_Id, f: Fire, tag: u
     ksess.session_app_flush(s, peer)
 }
 
-// The listener's registration record + queue. Owned by the GAME (a struct
-// field, one per session) — kit/combat keeps no globals, so parallel
-// sessions in one process (the test rig, dedicated hosts) never collide.
+// The listener's registration record and queue. It is owned by the game (a struct
+// field, one per session). kit/combat keeps no globals, so parallel sessions in one
+// process (the test rig, dedicated hosts) never collide.
 Fire_Route :: struct {
     ses:   ^ksess.Session,
-    // The shared SES_APP rider queue (ksess.appq): handler pushes, game polls.
-    // It used to be a bare [dynamic]Fire plus a hand-written poll — the fourth
-    // copy of the same eight lines, which is what made the discipline a TYPE.
+    // The shared SES_APP queue (ksess.appq): the handler pushes and the game polls.
     fires: ksess.App_Queue(Fire),
 }
 
-// ...and every peer listens — the HOST INCLUDED, through the loopback in
-// fire_announce. The guards each game used to hand-roll live here now: only
-// the HOST authors fires (a spoofed peer announcement is dropped), and a
-// PREDICTED fire skips its own shooter's echo (that screen drew at cast
-// time). Everything else in the queue is "a fire this screen has not drawn
-// yet — draw it": another player's rock on any screen, and a host-authored
-// instant (a nova, a reaction — predicted=false) on EVERY screen, its
-// causer's too, under its causer's honest name.
+// Every peer listens, the host included, through the loopback in fire_announce. The
+// guards that each game would otherwise write by hand live here: only the host
+// authors fires (a spoofed peer announcement is dropped), and a predicted fire skips
+// its own shooter's echo (that screen drew it at cast time). Everything else in the
+// queue is a fire this screen has not drawn yet, so draw it: another player's rock
+// on any screen, and a host-authored instant (a nova, a reaction, predicted=false)
+// on every screen, including its causer's, under the causer's real name.
 //
-// EVENTS, NOT CALLBACKS — the handler only FILES into `ksess.App_Queue`; the
-// game drains with fire_poll each frame, on its own stack. That discipline is
-// a TYPE now, not a habit each package re-earns (comms, xfer, the album and
-// this lane all hold the same queue) — the old on_fire callback ran game code
-// mid-session-pump, the one reentrancy hole in the subsystem.
+// The handler only files fires into `ksess.App_Queue`; the game drains it with
+// fire_poll each frame, on its own stack, so no game code runs inside the session
+// pump. comms, xfer, the album and this lane all use the same queue type.
 fire_listen :: proc(fr: ^Fire_Route, s: ^ksess.Session, tag: u8 = FIRE_TAG) {
     fr^ = Fire_Route {
         ses = s,
@@ -552,29 +540,28 @@ fire_handle :: proc(user: rawptr, from: knet.Player_Id, from_peer: ksess.Peer_Id
     ksess.appq_push(&fr.fires, f)
 }
 
-// ---- predicted hp: the impact you SAW, before the wire agrees ---------------------
+// Predicted hp: the impact you saw, before the wire confirms it.
 //
-// When your local rock visually contacts a body, the health you display may
-// dip immediately — but the REPLICATED hp field is never touched (that is
-// how phantom damage stays impossible). The dip lives in this overlay:
+// When your local rock visually contacts a body, the health you display may dip
+// immediately, but the replicated hp field is never touched (so phantom damage is
+// impossible). The dip lives in this overlay:
 //
 //     kcombat.php_note_hit(&sp.php, sp.hp, ROCK_DMG, now)   // at visual contact
 //     shown := kcombat.php_display(&sp.php, sp.hp, now)     // wherever hp renders
 //
-// When the authoritative drop lands (a delta moves the real field), the
-// overlay is CONSUMED — the displayed number doesn't move twice. If truth
-// never confirms it (the host saw a miss), the overlay expires and the bar
-// heals back: wrong for a heartbeat, honest forever after. Overlay dips
-// never kill — clamp to 1 while the real hp is positive, so corpses appear
-// only on truth.
+// When the authoritative drop arrives (a delta moves the real field), the overlay
+// is consumed, so the displayed number does not move twice. If the host never
+// confirms it (the host saw a miss), the overlay expires and the bar heals back:
+// briefly wrong, then correct. Overlay dips never kill: the shown value is clamped to
+// 1 while the real hp is positive, so corpses appear only on the real state.
 
 Predicted_Hp :: struct {
     pending: i32, // damage shown locally but not yet confirmed by a delta
-    basis:   i32, // the authoritative hp when the overlay was last squared
+    basis:   i32, // the authoritative hp when the overlay was last reconciled
     expires: f64, // heal-back deadline (seconds, caller's clock)
 }
 
-PHP_TTL :: 0.6 // seconds a dip may outrun truth (a generous round trip)
+PHP_TTL :: 0.6 // seconds a dip may outrun the real value (a generous round trip)
 
 php_note_hit :: proc "contextless" (ph: ^Predicted_Hp, hp_now: i32, amount: i32, now: f64) {
     if ph.pending == 0 {
@@ -585,14 +572,14 @@ php_note_hit :: proc "contextless" (ph: ^Predicted_Hp, hp_now: i32, amount: i32,
     ph.expires = now + PHP_TTL
 }
 
-// The number to DRAW. Consumes the overlay as authoritative drops arrive;
-// expires it when truth never came.
+// The number to draw. It consumes the overlay as authoritative drops arrive and
+// expires it when the confirmation never came.
 php_display :: proc "contextless" (ph: ^Predicted_Hp, hp_now: i32, now: f64) -> i32 {
     if ph.pending > 0 {
         if now >= ph.expires {
             ph.pending = 0 // the host never agreed: heal back
         } else if consumed := ph.basis - hp_now; consumed > 0 {
-            ph.pending = max(0, ph.pending - consumed) // truth landed: don't dip twice
+            ph.pending = max(0, ph.pending - consumed) // the real drop arrived: do not dip twice
             ph.basis = hp_now
         }
     }
@@ -600,13 +587,13 @@ php_display :: proc "contextless" (ph: ^Predicted_Hp, hp_now: i32, now: f64) -> 
     shown := max(0, hp_now - ph.pending)
 
     if hp_now > 0 {
-        shown = max(shown, 1) // predictions wound; only truth kills
+        shown = max(shown, 1) // predictions wound; only the real state kills
     }
 
     return shown
 }
 
-// ---- auto-published combat stats -------------------------------------------------
+// Auto-published combat stats.
 
 Combat_Cols :: struct {
     damage: ksess.Stat_Col,
@@ -615,7 +602,7 @@ Combat_Cols :: struct {
 }
 
 // Host, once at start: declare the standard combat columns (idempotent).
-// The phase-1 scoreboard machinery replicates and renders them from here on.
+// The session's scoreboard machinery replicates and renders them from there.
 combat_columns :: proc(s: ^ksess.Session) -> Combat_Cols {
     return Combat_Cols {
         damage = ksess.session_stat_column(s, "damage"),

@@ -1,37 +1,37 @@
 package kit_items
 
-// kit/items — item definitions and stack-aware inventories (toolkit phase 3).
+// kit/items provides item definitions and stack-aware inventories.
 //
-// THE SHAPE: an inventory is a plain fixed-size array of 4-byte Slot values
-// living INSIDE a replicated entity struct —
+// An inventory is a plain fixed-size array of 4-byte Slot values inside a
+// replicated entity struct:
 //
 //     Chest :: struct {
 //         slots: [8]kitems.Slot `gd:"replicate"`,
 //         ...
 //     }
 //
-// — which means inventory replication is already solved: slots ride the
-// phase-0 shadow-delta walk like any other POD field, chest state reaches
-// every peer without one line of new wire code, and reject-truth snapshots
-// carry the whole inventory back when a prediction loses a race.
+// Inventory replication therefore needs no new code: slots travel through the delta
+// lane like any other plain-data field, chest state reaches every peer without any
+// new wire code, and a rejection snapshot carries the whole inventory back when a
+// prediction loses a race.
 //
-// Every operation here is DETERMINISTIC and ALLOCATION-FREE, because they run
-// inside @(gd_command) procs: the predicting client and the host execute the
-// same op from byte-identical args and must land on identical slots. Two
-// players grabbing the same last item both predict success; the host runs
-// them in arrival order, the second op finds the slot empty and rejects, and
-// the loser's optimistic state reverts. Conflict resolution costs nothing —
-// it IS the intent pipeline.
+// Every operation here is deterministic and allocation-free, because they run inside
+// @(gd_command) procedures: the predicting client and the host run the same operation
+// from identical arguments and must land on identical slots. When two players grab the
+// same last item, both predict success; the host runs them in arrival order, the
+// second operation finds the slot empty and is rejected, and the loser's optimistic
+// state reverts. Conflict resolution costs nothing extra, because it is how commands
+// already work.
 //
-// WHICH OPS TAKE THE TABLE — the rule, not a quirk: ops that can GROW a stack
-// consult the defs for max_stack (`add`, `put`, `transfer`); ops that only
-// drain or read slots don't (`take`, `remove`, `count_of`). The table-free
-// ops are exactly the ones usable inside a @(gd_command) proc, which sees
-// only its entity and args — no ambient state, by design. Crediting with
-// stacking rules happens where the table lives: the command hook / host code.
+// Which operations take the table: operations that can grow a stack consult the
+// definitions for max_stack (`add`, `put`, `transfer`); operations that only drain or
+// read slots do not (`take`, `remove`, `count_of`). The table-free operations are
+// exactly the ones that can run inside a @(gd_command) procedure, which sees only its
+// entity and arguments and has no ambient state. Crediting items with stacking rules
+// happens where the table lives: the command hook or host code.
 //
-// Item DEFINITIONS are code, not wire: every peer registers the same table in
-// ready() (ids are game constants), so only 4-byte slots ever ship.
+// Item definitions are code, not wire data: every peer registers the same table in
+// ready() (ids are game constants), so only 4-byte slots are ever sent.
 
 import "core:slice"
 import "core:strings"
@@ -60,7 +60,7 @@ table_destroy :: proc(t: ^Table) {
     t^ = {}
 }
 
-// Declare (or redeclare — safe in ready() every run) an item kind. `shape`
+// Declare an item kind (declaring it again is safe in ready() on every run). `shape`
 // only matters to packed grids (packing.odin); slot inventories ignore it.
 items_register :: proc(t: ^Table, id: Item_Id, name: string, max_stack: u16 = 1, shape := Shape{}) {
     assert(id != ITEM_NONE, "item 0 is the empty-slot marker")
@@ -77,8 +77,8 @@ items_register :: proc(t: ^Table, id: Item_Id, name: string, max_stack: u16 = 1,
     }
 }
 
-// The item's grid footprint — SHAPE_SINGLE for shapeless/unknown items, so
-// packed boards accept plain items without ceremony.
+// The item's grid footprint: SHAPE_SINGLE for shapeless or unknown items, so packed
+// boards accept plain items without extra setup.
 items_shape :: proc(t: ^Table, id: Item_Id) -> Shape {
     if d, ok := t.defs[id]; ok && d.shape.w != 0 && d.shape.h != 0 {
         return d.shape
@@ -92,24 +92,24 @@ items_def :: proc(t: ^Table, id: Item_Id) -> (Item_Def, bool) {
     return d, ok
 }
 
-// items_contract — the table's id -> (name, max_stack) mapping as ONE canonical
-// string, sorted by id so REGISTRATION order doesn't matter. Feed it to
-// ksession.session_mix_fingerprint to fold item-table meaning into the wire
-// fingerprint: a build that reordered or renamed its item ids then fails the
-// join door as a version mismatch instead of scrambling a replicated item byte
-// on the receiving peer (see the module header — ids are game constants that
-// never ship, so scriptgen's SHAPE fingerprint, which hashes only the 4-byte
-// Slot LAYOUT, cannot see what a byte MEANS; this is what closes that gap):
+// items_contract returns the table's id to (name, max_stack) mapping as one canonical
+// string, sorted by id so the registration order does not matter. Pass it to
+// ksess.session_mix_fingerprint to fold the meaning of the item table into the wire
+// fingerprint: a build that reordered or renamed its item ids then fails the join
+// check as a version mismatch, instead of misreading a replicated item byte on the
+// receiving peer. Item ids are game constants that are never sent, so the generated
+// layout fingerprint, which hashes only the 4-byte Slot layout, cannot see what a
+// byte means; this closes that gap:
 //
 //     kitems.items_register(&self.table, GEM, "gem", 99)          // every id declared
 //     kitems.items_register(&self.table, TORCH, "torch", 5)
-//     cfg.fingerprint = ksession.session_mix_fingerprint(0,       // fold onto the shapes
+//     cfg.fingerprint = ksess.session_mix_fingerprint(0,          // fold onto the layouts
 //         kitems.items_contract(&self.table))
 //
-// `shape` is omitted on purpose: it is a LOCAL packing detail (packing.odin),
-// never on the wire — only name + max_stack change what a received item byte
-// MEANS. The returned string lives in `allocator` (default: the temp allocator,
-// reclaimed at end of frame — fold it and forget it).
+// `shape` is omitted on purpose: it is a local packing detail (packing.odin) that is
+// never on the wire; only name and max_stack change what a received item byte means.
+// The returned string lives in `allocator` (by default the temp allocator, which is
+// reclaimed at the end of the frame, so fold it in and discard it).
 items_contract :: proc(t: ^Table, allocator := context.temp_allocator) -> string {
     ids := make([]Item_Id, len(t.defs), context.temp_allocator)
     i := 0
@@ -124,8 +124,8 @@ items_contract :: proc(t: ^Table, allocator := context.temp_allocator) -> string
 
     for id in ids {
         d := t.defs[id]
-        // "id:name:max;" — the delimiters keep {"ab"} from colliding with {"a","b"}
-        // once the fields concatenate.
+        // "id:name:max;" The delimiters keep {"ab"} from colliding with {"a", "b"}
+        // once the fields are concatenated.
         strings.write_u64(&b, u64(id))
         strings.write_byte(&b, ':')
         strings.write_string(&b, d.name)
@@ -137,7 +137,7 @@ items_contract :: proc(t: ^Table, allocator := context.temp_allocator) -> string
     return strings.to_string(b)
 }
 
-// Display name ("" for empty/unknown — UIs render blanks, not crashes).
+// Display name ("" for an empty or unknown item, so UIs show blanks instead of crashing).
 items_name :: proc(t: ^Table, id: Item_Id) -> string {
     if d, ok := t.defs[id]; ok {
         return d.name
@@ -146,9 +146,9 @@ items_name :: proc(t: ^Table, id: Item_Id) -> string {
     return ""
 }
 
-// One inventory slot: 4 POD bytes. INVARIANT: an empty slot is exactly
-// {ITEM_NONE, 0} — every op normalizes on the way out, so slot equality (and
-// the replication layer's byte-level diffing) stays meaningful.
+// One inventory slot: 4 plain-data bytes. Invariant: an empty slot is exactly
+// {ITEM_NONE, 0}. Every operation normalizes slots on the way out, so slot equality
+// (and the replication layer's byte-level comparison) stays meaningful.
 Slot :: struct {
     item:  Item_Id,
     count: u16,
@@ -161,7 +161,7 @@ normalize :: proc(s: ^Slot) {
     }
 }
 
-@(private) // package-visible: packing.odin's grow op shares the stacking rule
+@(private) // package-visible: the grow operation in packing.odin shares the stacking rule
 stack_max :: proc(t: ^Table, item: Item_Id) -> u16 {
     if d, ok := t.defs[item]; ok {
         return d.max_stack
@@ -170,8 +170,8 @@ stack_max :: proc(t: ^Table, item: Item_Id) -> u16 {
     return 1 // unknown items refuse to stack rather than merge blindly
 }
 
-// Add `count` of `item`: tops up existing stacks first, then fills empty
-// slots. Returns how many were actually added (0 = inventory full).
+// Add `count` of `item`: tops up existing stacks first, then fills empty slots.
+// Returns how many were actually added (0 means the inventory is full).
 add :: proc(t: ^Table, slots: []Slot, item: Item_Id, count: u16) -> (added: u16) {
     if item == ITEM_NONE || count == 0 {
         return 0
@@ -244,8 +244,8 @@ count_of :: proc(slots: []Slot, item: Item_Id) -> (total: int) {
     return
 }
 
-// Take up to `count` out of one specific slot. Returns what came out
-// (ITEM_NONE/0 when the slot was empty — callers check `.count > 0`).
+// Take up to `count` out of one specific slot. Returns what came out (ITEM_NONE and 0
+// when the slot was empty; callers check `.count > 0`).
 take :: proc(slots: []Slot, idx: int, count: u16) -> (taken: Slot) {
     if idx < 0 || idx >= len(slots) || count == 0 {
         return {}
@@ -293,8 +293,8 @@ put :: proc(t: ^Table, slots: []Slot, idx: int, item: Item_Id, count: u16) -> (a
 }
 
 // Move up to `count` from one slot of `from` into `to` (stacking rules apply).
-// Anything that doesn't fit goes straight back where it came from — the pair
-// of inventories is never left torn. Returns how many moved.
+// Anything that does not fit goes straight back where it came from, so the pair of
+// inventories is never left half-changed. Returns how many moved.
 transfer :: proc(t: ^Table, from: []Slot, from_idx: int, to: []Slot, count: u16) -> (moved: u16) {
     taken := take(from, from_idx, count)
 
@@ -312,18 +312,19 @@ transfer :: proc(t: ^Table, from: []Slot, from_idx: int, to: []Slot, count: u16)
     return
 }
 
-// ---- inventory as an embeddable bundle ---------------------------------------
+// Inventory as an embeddable bundle.
 //
-// The `slots: [N]Slot gd:"replicate"` field the module header describes, packaged: embed
-// it and the slot array replicates like a flat field (scriptgen recurses the nested
-// struct — nested-replicate-fields), while the ops below forward to `slots[:]`. N is the
-// slot count, chosen per container:
+// The `slots: [N]Slot gd:"replicate"` field that the file header describes, packaged:
+// embed it and the slot array replicates like a flat field (script generation
+// recurses into the nested struct), while the operations below forward to `slots[:]`.
+// N is the slot count, chosen per container:
 //
 //     Chest :: struct { ..., using inv: kitems.Inventory(8) }
 //     kitems.inv_add(&table, &c.inv, WOOD, 3)   // in the host command hook
 //
-// The ops that can GROW a stack still take the Table (same rule as the raw ops); the
-// drain/read ops don't, so they stay usable inside a @(gd_command) proc.
+// The operations that can grow a stack still take the Table (the same rule as the raw
+// operations); the drain and read operations do not, so they stay usable inside a
+// @(gd_command) procedure.
 Inventory :: struct($N: int) {
     slots: [N]Slot `gd:"replicate"`,
 }

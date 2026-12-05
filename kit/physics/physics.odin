@@ -831,7 +831,8 @@ make_provider :: proc(a: ^Instance($Side)) -> ksim.World_Provider {
                     return false, .Ok
                 }
             } else {
-                // Preserve the standalone P2 path without a cached network summary.
+                // Without a cached network summary, compare the snapshot digests directly
+                // (the path used when no network is attached).
                 da, sa := b3.snapshot_digests(&a.snapshot)
                 db, sb := b3.snapshot_digests(&b.snapshot)
 

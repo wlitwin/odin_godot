@@ -1,29 +1,28 @@
 package kit_fx
 
-// kit/fx — code-driven juice: one-shot particle bursts, hit-flash tweens,
-// and the projectile TRACER pool (tracers.odin). No scene assets to install;
-// any script can summon these — an entity that keeps its own emitter (a
+// kit/fx provides code-driven visual effects: one-shot particle bursts, hit-flash
+// tweens and the projectile tracer pool (tracers.odin). There are no scene assets to
+// install, and any script can call these. An entity that keeps its own emitter (a
 // carried torch, a pyre) authors it in its scene instead.
 //
-// 2D ONLY, stated plainly: bursts are Cpu_Particles2d, floats are
-// Control-positioned Labels, and the SHIPPED appliers move a Node2d — a 3D
-// game gets no ready-made juice here and authors its own. The exception is
-// the shake TRAUMA MODEL, whose pure core (shake_tick + shake_sample) is
-// dimension-free: a 3D game ticks it once a frame and samples the rotation
-// channels for its own Camera3d (see the shake section), rather than getting
-// no screen shake at all. The (x, y) applier args stay honest about the 2D
-// stance; the toolkit's [3]f32 position convention resumes where the math is
-// dimension-agnostic (combat/interact/ai), which this package's appliers
-// deliberately are not.
+// The package is 2D only: bursts are Cpu_Particles2d, floating text uses
+// Control-positioned Labels, and the shipped appliers move a Node2d, so a 3D game
+// supplies its own effects here. The exception is the shake trauma model, whose pure
+// core (shake_tick and shake_sample) is independent of dimension: a 3D game ticks it
+// once a frame and samples the rotation channels for its own Camera3d (see the shake
+// section) instead of having no screen shake at all. The (x, y) arguments of the
+// appliers reflect the 2D scope; the toolkit's [3]f32 position convention applies
+// where the math is dimension-agnostic (combat, interact, ai), which this package's
+// appliers deliberately are not.
 //
 // Two lifetimes, two shapes:
 //   * flash — fire-and-forget: paint the node a color NOW, let a Tween walk
 //     it back to white. The tween is owned by the node; if the node dies
 //     mid-flash the tween dies with it. No bookkeeping.
-//   * burst_at — a one-shot spark burst parented to the WORLD (not the
-//     victim), so it outlives despawns: a slain enemy's node is gone next
-//     frame, its ashes are not. Spent emitters carry a time-to-live in a
-//     Bursts pool the game owns; call frame() once per frame to reap them.
+//   * burst_at: a one-shot spark burst parented to the world (not the victim), so it
+//     outlives despawns: a slain enemy's node is gone on the next frame, its ashes are
+//     not. Spent emitters carry a time-to-live in a Bursts pool that the game owns;
+//     call frame() once per frame to remove them.
 
 import "core:math"
 import "core:math/noise"
@@ -73,9 +72,8 @@ burst_at :: proc(fx: ^Bursts, parent: gd.Node, x, y: f32, color: gd.Color) {
     append(&fx.live, Burst{node = p, left = BURST_TTL})
 }
 
-// Reap spent burst emitters (call once per frame from process). Named like
-// its pool siblings floats_frame/shake_frame/tracers_frame — the bare
-// `frame` this file shipped with was the one outlier in its own convention.
+// Remove spent burst emitters (call once per frame from process). It is named like its
+// pool siblings floats_frame, shake_frame and tracers_frame.
 bursts_frame :: proc(fx: ^Bursts, delta: f64) {
     for i := 0; i < len(fx.live); {
         b := &fx.live[i]
@@ -91,9 +89,9 @@ bursts_frame :: proc(fx: ^Bursts, delta: f64) {
     }
 }
 
-// Flash a canvas item `color` and tween it back to white — the standard
-// hit-feedback animation, from code: set the property, let a Tween walk it
-// home. nil-safe (a victim's node may already be gone).
+// Flash a canvas item `color` and tween it back to white: the standard hit-feedback
+// animation, from code. It sets the property and lets a Tween walk it back. It is
+// nil-safe (a victim's node may already be gone).
 flash :: proc(node: gd.Node, color: gd.Color) {
     if cast(rawptr)node == nil {
         return
@@ -105,9 +103,9 @@ flash :: proc(node: gd.Node, color: gd.Color) {
     white := gd.Color{1, 1, 1, 1}
     v := gd.variant_from_color(&white)
     defer gd.variant_destroy(&v)
-    // Caller-owned engine values, released after the call that consumes them
-    // (tracer_add's discipline) — the inline chain leaked a String and a
-    // NodePath per flash, ~forever on a hit-heavy screen.
+    // Caller-owned engine values, released after the call that consumes them (the
+    // same rule as tracer_add). Creating them inline in the call chain would leak a
+    // String and a NodePath for every flash.
     s := gd.new_string_cstring("modulate")
     defer gd.free_string(s)
     np := gd.new_node_path_string(s)
@@ -116,13 +114,12 @@ flash :: proc(node: gd.Node, color: gd.Color) {
     gd.release_ref(tweener)
 }
 
-// ---- floating text ---------------------------------------------------------------
+// Floating text.
 //
-// The "+2 wood" / "-14" number that pops off a spot and drifts up while
-// fading — the cheapest juice-per-line in the toolkit. Pool-driven like
-// Bursts: the game owns a Floats, calls floats_frame once per frame, and the
-// labels animate and reap themselves. Parent to the WORLD (they must outlive
-// whatever they announce).
+// The "+2 wood" or "-14" number that pops off a spot and drifts up while fading is
+// cheap to add and effective. It is pool-driven like Bursts: the game owns a Floats,
+// calls floats_frame once per frame, and the labels animate and remove themselves.
+// Parent them to the world, because they must outlive whatever they announce.
 
 FLOAT_TTL :: f32(0.9) // seconds aloft
 FLOAT_RISE :: f32(46) // px/s upward drift
@@ -171,29 +168,29 @@ floats_frame :: proc(fx: ^Floats, delta: f64) {
     }
 }
 
-// ---- screen shake -----------------------------------------------------------------
+// Screen shake.
 //
-// Trauma-model shake (the industry-standard feel): impacts ADD trauma,
-// trauma decays linearly, and the applied amplitude is trauma^exponent times
-// a jitter — so small hits whisper and big ones slam, with no lingering
-// wobble. The jitter is COHERENT (a continuous function of the model's clock,
-// never per-frame randoms): adjacent frames land near each other, so the
-// shake pans instead of teleporting and slows correctly under
-// Engine.time_scale / slow-mo. Apply it to the boot stage/world containers
-// (Node2D since kit/boot made them so): both nudge together and every child
-// rides along.
+// This is the common trauma model of shake: impacts add trauma, trauma decays
+// linearly, and the applied amplitude is trauma^exponent times a jitter, so small hits
+// are subtle and big ones are strong, with no lingering wobble. The jitter is
+// coherent (a continuous function of the model's clock, never per-frame random
+// values): adjacent frames land near each other, so the shake pans instead of
+// teleporting and slows correctly under Engine.time_scale (slow motion). Apply it to
+// the boot stage and world containers (both are Node2D): they move together and every
+// child moves with them.
 //
 //     kfx.shake_add(&self.shake, 0.3)                  // on impact
 //     kfx.shake_frame(&self.shake, delta,              // once per frame
 //         self.boot.stage, self.boot.world)
 //
-// The ZERO VALUE is the kit feel it always had: 7 px, trauma², 1.6 trauma/s,
-// sine-pair noise, translation only. Every knob on Shake is opt-in
-// (0/nil = that default): `max_offset` for bigger slams, `exponent` for the
-// response curve (3 whispers longer, then slams harder), `decay` for the
-// settle time, `noise` to swap the driver (shake_noise_simplex ships as the
-// band-limited upgrade), and `max_roll` for the ROTATION channel — the
-// highest-value juice per the trauma talk. A 2D camera reads offset + roll;
+// The zero value gives the default feel: 7 px, trauma squared, 1.6 trauma per second,
+// a pair of sine waves as noise, translation only. Every knob on Shake is optional
+// (0 or nil means the default): `max_offset` for bigger hits, `exponent` for the
+// response curve (3 stays quiet longer, then hits harder), `decay` for the settle
+// time, `noise` to swap the driver (shake_noise_simplex is a band-limited upgrade),
+// and `max_roll` for the rotation channel, which adds a lot of feel for little
+// effort. A 2D camera reads offset and roll; a 3D camera mostly wants rotation and
+// little or no translation:
 // a 3D camera mostly wants rotation and little or no translation:
 //
 //     // 2D: offset + roll on a Camera2d (roll needs ignore_rotation=false)
@@ -202,13 +199,12 @@ floats_frame :: proc(fx: ^Floats, delta: f64) {
 //     gd.node2d_set_rotation(cast(gd.Node2d)cam, f64(kfx.shake_roll(&self.shake)))
 //
 //     // 3D: rotation only, applied to the game's own Camera3d
-//     kfx.shake_tick(&self.shake, delta)               // tick ONCE...
+//     kfx.shake_tick(&self.shake, delta)               // tick once...
 //     roll, pitch, yaw := kfx.shake_angles(&self.shake) // ...then sample
 //
-// Tick exactly once per frame: shake_offset/shake_frame tick internally; the
-// sampling procs (shake_sample/shake_roll/shake_angles) never do. Pick ONE
-// ticker per frame — shake_offset (2D) or shake_tick (3D) — and sample the
-// rest off it.
+// Tick exactly once per frame: shake_offset and shake_frame tick internally; the
+// sampling procedures (shake_sample, shake_roll and shake_angles) never do. Pick one
+// ticker per frame, shake_offset (2D) or shake_tick (3D), and sample the rest from it.
 
 // A noise driver: a smooth value in [-1, 1] for `channel` at clock `t`.
 // Must be coherent (continuous in t) — that is the whole point — and the
@@ -236,27 +232,27 @@ Shake :: struct {
     noise:      Shake_Noise, // channel driver               (nil → shake_noise_sines)
 }
 
-// Add trauma, optionally capped PER SOURCE. The cap solves the rapid-fire
-// ratchet: a 0.25 kick every 0.15 s adds ~1.67 trauma/s against 1.6/s decay,
-// so sustained fire slowly climbs to a full slam. With a cap, each shot still
-// kicks fresh trauma but the SUM can never push past it —
+// Add trauma, optionally capped per source. The cap prevents rapid fire from ratcheting
+// up: a 0.25 kick every 0.15 s adds about 1.67 trauma per second against a decay of
+// 1.6 per second, so sustained fire slowly climbs to a full hit. With a cap, each shot
+// still adds fresh trauma but the sum can never go past the cap:
 //
 //     kfx.shake_add(&s.shake, 0.25, 0.35)   // rifle: holds ~0.35 under autofire
-//     kfx.shake_add(&s.shake, 0.6)          // explosion: may slam toward 1
+//     kfx.shake_add(&s.shake, 0.6)          // explosion: may go toward 1
 //
-// — while the outer max keeps a capped add from ever REDUCING trauma a bigger
-// event already banked (a gunshot during an explosion is a no-op, not a damper).
+// The outer max keeps a capped add from ever reducing trauma that a bigger event
+// already added (a gunshot during an explosion does nothing, rather than damping it).
 shake_add :: proc(s: ^Shake, amount: f32, cap: f32 = 1) {
     s.trauma = max(s.trauma, min(s.trauma + amount, cap))
 }
 
-SHAKE_DECAY :: f32(1.6) // trauma/s — a full slam settles in ~0.6s
+SHAKE_DECAY :: f32(1.6) // trauma per second; a full hit settles in about 0.6 s
 SHAKE_MAX :: f32(7) // px at trauma 1
-SHAKE_MAX_ROLL :: f32(0.05) // radians at trauma 1 (~2.9° — rotation reads strong; start small)
+SHAKE_MAX_ROLL :: f32(0.05) // radians at trauma 1 (about 2.9 degrees; rotation reads strongly, so start small)
 
-// The default driver: one sine per channel at mutually incommensurate
-// frequencies (they beat like noise) — deterministic, allocation-free, and
-// exactly the pair the kit always used on X/Y. ~15 Hz feature rate.
+// The default driver: one sine per channel at frequencies that do not divide each other
+// (they beat like noise). It is deterministic and allocation-free, and is the same
+// pair used on X and Y by default. The feature rate is about 15 Hz.
 @(private = "file")
 SHAKE_FREQ := [5]f32{91.7, 113.3, 71.9, 127.1, 83.9}
 @(private = "file")
@@ -266,21 +262,21 @@ shake_noise_sines :: proc(channel: int, t: f32) -> f32 {
     return math.sin(t * SHAKE_FREQ[channel % 5] + SHAKE_PHASE[channel % 5])
 }
 
-// The band-limited upgrade: OpenSimplex2 sampled along t, seeded per channel.
-// Richer spectrum than the sine pair — no perceptible ring on long or
-// high-trauma shakes — still deterministic and allocation-free. The x15 walk
-// speed matches the sine driver's ~15 Hz feature rate, so swapping drivers
-// keeps the same perceived tempo:
+// The band-limited upgrade: OpenSimplex2 sampled along t, seeded per channel. It has a
+// richer spectrum than the sine pair, with no perceptible ringing on long or
+// high-trauma shakes, and is still deterministic and allocation-free. The walk speed
+// of 15 matches the sine driver's feature rate of about 15 Hz, so swapping drivers
+// keeps the same tempo:
 //
 //     self.shake.noise = kfx.shake_noise_simplex
 shake_noise_simplex :: proc(channel: int, t: f32) -> f32 {
     return noise.noise_2d(i64(channel) + 1, {f64(t) * 15, 0})
 }
 
-// Advance the trauma model one frame WITHOUT sampling: decay trauma, advance
-// the clock. Idle (no trauma) does not advance, so a settled shake stays
-// settled. This is the 3D/multi-channel entry point — tick once, then
-// shake_sample/shake_angles any channels. (shake_offset ticks internally —
+// Advance the trauma model by one frame without sampling: decay trauma and advance the
+// clock. When idle (no trauma) the clock does not advance, so a settled shake stays
+// settled. This is the entry point for 3D and multi-channel use: tick once, then call
+// shake_sample or shake_angles for any channels. (shake_offset ticks internally, so
 // never call both in the same frame or the model advances twice.)
 shake_tick :: proc(s: ^Shake, delta: f64) {
     if s.trauma <= 0 {
@@ -292,9 +288,9 @@ shake_tick :: proc(s: ^Shake, delta: f64) {
     s.t += f32(delta)
 }
 
-// The shaped 0..1 envelope this frame: trauma^exponent. The power is the
-// feel-knob from the trauma talk — 2 (default) is the classic; 3 makes small
-// hits whisper even quieter while full slams stay full.
+// The shaped 0..1 envelope for this frame: trauma^exponent. The exponent is the
+// tuning knob for the feel: 2 (the default) is the classic response; 3 makes small
+// hits quieter while full-strength hits stay full.
 shake_amp :: proc(s: ^Shake) -> f32 {
     e := s.exponent == 0 ? 2 : s.exponent
 
@@ -305,10 +301,10 @@ shake_amp :: proc(s: ^Shake) -> f32 {
     return math.pow(s.trauma, e)
 }
 
-// This frame's shaped, UNIT-SCALE sample for `channel`: envelope × noise, in
-// [-amp, amp]. Multiply by your own max (px, radians, FOV degrees, …) — the
-// shipped appliers below do exactly that with the struct's knobs. Sampling
-// never advances the model; tick first. Idle → 0.
+// This frame's shaped, unit-scale sample for `channel`: envelope times noise, in
+// [-amp, amp]. Multiply by your own maximum (pixels, radians, FOV degrees). The shipped
+// appliers below do exactly that with the struct's knobs. Sampling never advances the
+// model, so tick first. Idle returns 0.
 shake_sample :: proc(s: ^Shake, channel: int) -> f32 {
     if s.trauma <= 0 {
         return 0
@@ -318,10 +314,10 @@ shake_sample :: proc(s: ^Shake, channel: int) -> f32 {
     return shake_amp(s) * n(channel, s.t)
 }
 
-// The 2D translation applier core — advance the model and return this frame's
-// (ox, oy) pixel offset, scaled by max_offset. Deterministic,
-// allocation-free. Idle (no trauma) returns (0, 0) without advancing, so a
-// settled shake stays home; the frame trauma reaches 0 lands EXACTLY home.
+// The 2D translation applier core: advance the model and return this frame's (ox, oy)
+// pixel offset, scaled by max_offset. It is deterministic and allocation-free. When idle
+// (no trauma) it returns (0, 0) without advancing, so a settled shake stays at rest;
+// the frame where trauma reaches 0 lands exactly at rest.
 shake_offset :: proc(s: ^Shake, delta: f64) -> (ox, oy: f32) {
     if s.trauma <= 0 {
         return 0, 0
@@ -341,27 +337,26 @@ shake_offset :: proc(s: ^Shake, delta: f64) -> (ox, oy: f32) {
     return
 }
 
-// This frame's roll in radians (SHAKE_ROLL × max_roll) — the 2D juice knob to
-// add on top of shake_offset (which already ticked). Camera2d note: rotation
-// only shows with ignore_rotation=false.
+// This frame's roll in radians (SHAKE_ROLL times max_roll): the 2D knob to add on top
+// of shake_offset (which already ticked). Camera2d note: rotation only shows with
+// ignore_rotation=false.
 shake_roll :: proc(s: ^Shake) -> f32 {
     m := s.max_roll == 0 ? SHAKE_MAX_ROLL : s.max_roll
     return m * shake_sample(s, SHAKE_ROLL)
 }
 
-// The 3D rotational triple (roll, pitch, yaw), each in radians scaled by
-// max_roll. Sampling only — shake_tick first. Per the trauma talk, rotation
-// is most of what a 3D camera wants; games that want per-axis maxes sample
-// the channels directly instead.
+// The 3D rotation triple (roll, pitch, yaw), each in radians scaled by max_roll.
+// Sampling only, so call shake_tick first. Rotation is most of what a 3D camera needs;
+// games that want a separate maximum per axis sample the channels directly instead.
 shake_angles :: proc(s: ^Shake) -> (roll, pitch, yaw: f32) {
     m := s.max_roll == 0 ? SHAKE_MAX_ROLL : s.max_roll
     return m * shake_sample(s, SHAKE_ROLL), m * shake_sample(s, SHAKE_PITCH), m * shake_sample(s, SHAKE_YAW)
 }
 
-// The 2D applier: advance the model via shake_offset and nudge every node to
-// this frame's offset (the boot stage/world Node2Ds — both move together and
-// every child rides along). A thin convenience over the pure core; idle is a
-// no-op (the last settle frame already put them home).
+// The 2D applier: advance the model via shake_offset and move every node to this
+// frame's offset (the boot stage and world Node2Ds: both move together and every child
+// moves with them). A thin convenience over the pure core; when idle it does nothing
+// (the last settle frame already put them at rest).
 shake_frame :: proc(s: ^Shake, delta: f64, nodes: ..gd.Node) {
     if s.trauma <= 0 {
         return

@@ -1,18 +1,18 @@
 package kit_ai
 
-// kit/ai — the verbs NPCs are written with (toolkit phase 5): perception,
-// steering, and the wave director. PATTERNS, NOT A FRAMEWORK: kit/ai has no
-// Brain type, no behavior tree, no update loop. The game writes an ordinary
-// switch over a replicated `state: u8` in its HOST tick, built from these
-// verbs — cavecrawl's dweller is the documented example.
+// kit/ai provides the procedures NPCs are written with: perception, steering and
+// the wave director. It is a set of patterns, not a framework: kit/ai has no Brain
+// type, no behavior tree and no update loop. The game writes an ordinary switch over
+// a replicated `state: u8` in its host tick, built from these procedures
+// (cavecrawl's dweller is the documented example).
 //
-// THE NPC MODEL rides what already exists: an NPC is an entity OWNED BY THE
-// HOST PLAYER — the host's brain tick writes x/y like any owner writes
-// streamed fields, and every client interpolates the motion for free. Its
-// state byte and hp are plain replicated fields. No new machinery.
+// The NPC model uses what already exists: an NPC is an entity owned by the host
+// player. The host's brain tick writes x and y as any owner writes streamed fields,
+// and every client interpolates the motion. Its state byte and hp are plain
+// replicated fields.
 //
-// Everything here is deterministic, allocation-free, dimension-agnostic
-// ([3]f32; 2D leaves z zero) and engine-free.
+// Everything here is deterministic, allocation-free, dimension-agnostic ([3]f32; 2D
+// leaves z at zero) and engine-free.
 
 import "core:math"
 
@@ -23,8 +23,9 @@ Target :: struct {
     pos: [3]f32,
 }
 
-// Is the straight line from `from` to `to` blocked (a wall between)? The
-// GAME owns geometry — kit/ai only asks. nil = open world, everything seen.
+// Reports whether the straight line from `from` to `to` is blocked (a wall between).
+// The game owns the geometry and kit/ai only asks. nil means an open world where
+// everything is seen.
 Blocker_Proc :: proc(user: rawptr, from, to: [3]f32) -> bool
 
 @(private = "file")
@@ -71,8 +72,8 @@ in_reach :: proc "contextless" (from, to: [3]f32, reach: f32) -> bool {
 
 // ---- steering (per tick; returns the new position) --------------------------------
 
-// One tick of walking toward `goal`. `arrived` = we are ON it now (never
-// overshoots — the last step lands exactly).
+// One tick of walking toward `goal`. `arrived` means the NPC is on the goal now (it
+// never overshoots: the last step lands exactly).
 step_toward :: proc "contextless" (pos, goal: [3]f32, speed: f32) -> (next: [3]f32, arrived: bool) {
     d := goal - pos
     dist := math.sqrt(dist_sq(pos, goal))
@@ -84,8 +85,8 @@ step_toward :: proc "contextless" (pos, goal: [3]f32, speed: f32) -> (next: [3]f
     return pos + d * (speed / dist), false
 }
 
-// One tick of running AWAY from `threat` (flee). Standing exactly on the
-// threat picks +x arbitrarily — any direction beats none.
+// One tick of running away from `threat` (flee). Standing exactly on the threat
+// picks +x arbitrarily, since any direction is better than none.
 step_away :: proc "contextless" (pos, threat: [3]f32, speed: f32) -> [3]f32 {
     d := pos - threat
     dist := math.sqrt(dist_sq(pos, threat))
@@ -115,27 +116,27 @@ patrol_next :: proc "contextless" (points: [][3]f32, current: int, pos: [3]f32, 
 
 // ---- the wave director --------------------------------------------------------------
 //
-// Generalized from survivors: the director decides WHEN and HOW MANY; the
-// game decides what and where (its spawn code runs per emitted spawn). One
-// wave at a time, the next after the field is clear and a breather passes.
+// The director decides when and how many to spawn; the game decides what and where
+// (its spawn code runs for each emitted spawn). One wave is active at a time, and
+// the next starts after the field is clear and a rest passes.
 
 Wave :: struct {
     count: u16, // how many this wave
-    rest:  u16, // ticks of calm AFTER this wave clears, before the next
+    rest:  u16, // ticks of calm after this wave clears, before the next
 }
 
 Director :: struct {
     wave:       int, // waves fully started so far (1-based once running)
     pending:    u16, // still to spawn in the current wave
     alive:      int, // living spawns (the game reports deaths)
-    rest_until: u64, // calm gate before the next wave starts
+    rest_until: u64, // the rest period ends at this tick; the next wave starts after it
     done:       bool, // all waves started and cleared
 }
 
-// Once per host tick. Returns how many to spawn NOW (the director paces one
-// per tick — spawn bursts read badly and spike the delta batch) and whether a
-// NEW WAVE just rolled in — the "wave N!" banner/horn moment every consumer
-// shadowed with a `wave_seen` compare of its own.
+// Call once per host tick. It returns how many to spawn now (the director paces one
+// per tick, because spawn bursts look bad and spike the delta batch) and whether a
+// new wave has just started (the moment for a "wave N!" banner or horn, which
+// consumers would otherwise detect with their own `wave_seen` comparison).
 director_tick :: proc(d: ^Director, tick: u64, waves: []Wave) -> (spawn: int, wave_started: bool) {
     if d.done {
         return 0, false
@@ -158,11 +159,11 @@ director_tick :: proc(d: ^Director, tick: u64, waves: []Wave) -> (spawn: int, wa
 
     d.pending = waves[d.wave].count
     d.wave += 1
-    return 0, true // spawning starts next tick; the wave is announced NOW
+    return 0, true // spawning starts next tick; the wave is announced now
 }
 
-// The game reports each director-spawned NPC's death. When the wave clears,
-// the calm before the next one starts counting.
+// The game reports each director-spawned NPC's death. When the wave clears, the rest
+// before the next wave starts counting.
 director_note_death :: proc(d: ^Director, tick: u64, waves: []Wave) {
     if d.alive > 0 {
         d.alive -= 1

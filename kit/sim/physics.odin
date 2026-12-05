@@ -339,8 +339,8 @@ world_local_owned_bytes :: proc(l: ^Lane) -> u64 {
     return n
 }
 
-// Same-producer bookkeeping only, not global simulation state. P4 still
-// requires a shared-domain ledger across separately compiled producer images.
+// Same-producer bookkeeping only, not global simulation state. A budget shared
+// across separately compiled producer images would need a shared-domain ledger.
 // Intrusive nodes reference only attached stable Lanes, never detached owners.
 @(private)
 g_world_budget_head: ^World_History
@@ -1647,7 +1647,7 @@ world_effects_equal :: proc(a, b: []World_Effect) -> bool {
 // One immutable diagnostic owner, with all five detached canonical byte parts.
 // Assignment aliases ownership: use clone for a second owner. Treat view.parts
 // as read-only. Allocator data and producer code (including the origin callbacks)
-// must remain live until destruction; P4 supplies the actual module lease bridge.
+// must remain live until destruction; the module lease bridge supplies the actual lease.
 // No native world, source Lane, or recovery attachment is retained.
 World_Diagnostic_Frame :: struct {
     owner:     World_Owner,

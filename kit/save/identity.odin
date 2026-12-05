@@ -1,35 +1,33 @@
 package kit_save
 
-// The PERSISTENT IDENTITY helper. kit/session's identity model (see its
-// header) makes a player BE a reconnect token: a random u64 secret the
-// client generates once and keeps forever — reconnects, resumed saves,
-// reclaimed stats and entities all ride on presenting the same token again.
-// This is the "generates once and keeps" half, so no game hand-rolls the
-// mint-hash-persist dance (or worse, forgets the persist and strands every
-// player's identity at quit).
+// The persistent identity helper. In kit/session's identity model (see its header)
+// a player is a reconnect token: a random u64 secret that the client generates once
+// and keeps forever. Reconnects, resumed saves and reclaimed stats and entities all
+// depend on presenting the same token again. This file is the "generates once and
+// keeps" half, so that no game has to write the generate, hash and store sequence
+// itself (or forget to store it, which would lose every player's identity at quit).
 
 import gd "godot:godot"
 import "core:time"
 
-// Load the 8-byte token from `path`, or mint one and persist it there.
-// Keep the file, keep the identity: pass the result to
-// session_client_start every run. (Tests and shared machines that need to
-// CHOOSE an identity can bypass this with their own token source — see
-// cavecrawl's CAVE_TOKEN env override.)
+// Load the 8-byte token from `path`, or generate one and store it there. Keep the
+// file and you keep the identity: pass the result to session_client_start on every
+// run. (Tests and shared machines that need to choose an identity can bypass this
+// with their own token source; see cavecrawl's CAVE_TOKEN environment override.)
 persistent_token :: proc(path: string) -> u64 {
     if bytes, ok := read_file(path, context.temp_allocator); ok && len(bytes) == 8 {
         return (cast(^u64)raw_data(bytes))^
     }
 
-    // First run: mint from the ENGINE clock — core:time is stuck inside the
-    // wasm module (the same freeze the netgd clock swap exists for), and a
-    // frozen mint would hand every fresh web player the SAME token, whose
-    // holder's seat the next joiner then legitimately steals. core:time is
-    // folded back in for extra native entropy (a harmless constant on web),
-    // scrambled (golden-ratio multiply) so near-simultaneous first launches
-    // don't collide on the low bits. Cryptographic strength is not the bar —
-    // unguessable-by-friends is (this is friendslop; see the voice-of-v1
-    // stance).
+    // First run: generate from the engine clock. core:time is frozen inside the wasm
+    // module (the same freeze that netgd's clock swap exists for), and a frozen clock
+    // would give every new web player the same token, so the next joiner would
+    // legitimately take over the first player's seat. core:time is also mixed in for
+    // extra entropy on native builds (a harmless constant on web), and the result is
+    // scrambled (a golden-ratio multiply) so near-simultaneous first launches do not
+    // collide on the low bits. Cryptographic strength is not the goal; the token only
+    // has to be unguessable by the other players in a friendly session (see
+    // docs/kit/timelines.md, "Authority is not the same as security").
     usec := u64(gd.time_get_ticks_usec(gd.singleton_time()))
     token := (usec ~ u64(time.tick_now()._nsec)) * 0x9E3779B97F4A7C15
     bits := token
@@ -37,25 +35,26 @@ persistent_token :: proc(path: string) -> u64 {
     return token
 }
 
-// The whole identity decision, in one call — every game grew this same
-// ladder by hand, and one of them shipped the footgun it names:
+// The whole identity decision in one call. Every game wrote this same sequence by
+// hand, and one of them shipped the mistake that `per_instance` addresses:
 //
-//   1. `env` set (test harnesses, shared machines choosing who they are):
-//      the token is an fnv64a hash of the env value — stable per string.
-//   2. Otherwise the persisted file token (`path`) — the durable identity
-//      that reconnects, resumed saves, and successions reclaim.
-//   3. `per_instance` folds the process id in. THE FOOTGUN IT NAMES:
-//      same-machine instances share user://, so two clicks of the same
-//      build share a token — and the token IS identity, so the second
-//      joiner legitimately STEALS the first's seat via the crashed-socket
-//      reconnect path, leaving a ghost who can't chat or act. Turn this on
-//      for games with nothing to reclaim across launches (party games,
-//      score-only sessions); keep it OFF when saves/succession matter and
-//      hand same-machine testers distinct env tokens instead.
+//   1. If `env` is set (test harnesses, or shared machines choosing who they are),
+//      the token is an fnv64a hash of the environment value, so it is stable for a
+//      given string.
+//   2. Otherwise the token stored in the file at `path`, which is the durable
+//      identity that reconnects, resumed saves and host succession reclaim.
+//   3. `per_instance` mixes in the process id. The mistake it addresses: instances
+//      on the same machine share user://, so two launches of the same build share a
+//      token, and since the token is the identity, the second joiner legitimately
+//      takes over the first one's seat through the crashed-socket reconnect path,
+//      leaving a ghost that cannot chat or act. Turn this on for games with nothing
+//      to reclaim across launches (party games, score-only sessions); keep it off
+//      when saves or succession matter, and give same-machine testers distinct
+//      environment tokens instead.
 Token_Options :: struct {
     env:          string, // env var naming an explicit token ("" = skip)
     path:         string, // user:// file for the persisted token
-    per_instance: bool, // fold the pid in (see above — a deliberate trade)
+    per_instance: bool, // mix in the process id (see above; a deliberate trade-off)
 }
 
 token :: proc(opts: Token_Options, pid := u64(0)) -> u64 {

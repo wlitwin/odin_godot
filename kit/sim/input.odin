@@ -34,7 +34,7 @@ import "core:mem"
 import knet "godot:kit/net"
 
 // How many trailing inputs ride every packet. 8 at 60 Hz ≈ 133ms of loss
-// absorbed per packet — friendslop-grade generous, and still tiny bytes.
+// absorbed per packet, which is generous and still only a few bytes.
 INPUT_REDUNDANCY :: 8
 
 // How long the authority repeats a player's last accepted input through a gap
@@ -319,7 +319,7 @@ input_buffer_destroy :: proc(b: ^Input_Buffer) {
 // Apply one received input packet (the input_write layout). Malformed or
 // mis-sized packets set r.err and buffer nothing — remote input is untrusted.
 // Duplicates (redundancy re-delivering, out-of-order arrival) and stale ticks
-// (≤ popped) are skipped silently; that is the redundancy story working, not
+// (≤ popped) are skipped silently; that is the redundancy working, not
 // an error. Ticks past `max_tick`, the authority's input window, are refused:
 // they never reach the ring, where they could claim the slots of ticks still
 // to come. The window's earlier ticks still buffer. Returns how many genuinely

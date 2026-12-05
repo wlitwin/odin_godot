@@ -1,25 +1,27 @@
 package play
 
-// play/cadence — the DELTA-TIME cousins of play/pace. Pace deadlines compare against a
-// clock you already have (net tick, monotonic seconds); these two carry their own tiny
-// state and eat per-frame `delta` directly — the shapes every `_process` hand-rolls:
+// play/cadence holds two timers that take the per-frame `delta` directly. play/pace
+// deadlines compare against a clock you already have (network tick, monotonic
+// seconds); these two keep their own small state instead. They replace two shapes
+// that every `_process` otherwise writes by hand:
 //
-//   * a dedicated `f32` accumulator + subtract/compare/reset (ten near-identical sites
-//     across the examples: spawn cadence, fire cooldown, drip timers), and
-//   * a dedicated `bool` checked every frame forever to catch ONE first arrival (a
-//     replicated field's first nonzero value, a one-shot scene reaction).
+//   * an `f32` accumulator that is added to, compared with a period, and reset
+//     (spawn cadence, fire cooldown, drip timers), and
+//   * a `bool` checked every frame to catch one first arrival (a replicated
+//     field's first nonzero value, a one-shot scene reaction).
 //
-// Both are plain value state — struct fields in host/entity scratch, never wire state
-// (the play/edge discipline).
+// Both are plain value state: struct fields in host or entity scratch, never wire
+// state (the same rule as play/edge).
 
-// every accumulates `dt` and fires once per `period`, carrying the remainder so a long
-// frame doesn't drop time (a 2×period frame fires this call and again next call, not
-// twice silently). The recurring-action one-liner:
+// every accumulates `dt` and returns true once per `period`, carrying the remainder
+// so a long frame does not lose time (a frame of twice the period fires on this call
+// and again on the next, instead of firing twice at once). For a recurring action:
 //
 //	if play.every(&self.spawn_acc, f32(delta), self.rate) { spawn_one(self) }
 //
-// The remainder carry makes it a fixed-CADENCE timer; for a cooldown that must NOT
-// burst after a stall, use play.ready with a real clock (see play/pace's header).
+// Because the remainder carries over, this is a fixed-rate timer. For a cooldown
+// that must not fire in a burst after a stall, use play.ready with a real clock
+// (see the header of play/pace).
 every :: proc "contextless" (acc: ^f32, dt, period: f32) -> bool {
     if period <= 0 {
         return false
@@ -35,8 +37,9 @@ every :: proc "contextless" (acc: ^f32, dt, period: f32) -> bool {
     return true
 }
 
-// latch fires exactly ONCE: the first call where `cond` is true. The stored bool is the
-// "already fired" memory the games kept as a hand-named field + guard pair:
+// latch returns true exactly once: on the first call where `cond` is true. The
+// stored bool remembers that it already fired, replacing a hand-written field and
+// guard:
 //
 //	if play.latch(&self.painted, self.color != 0) { apply_team_color(self) }
 latch :: proc "contextless" (fired: ^bool, cond: bool) -> bool {

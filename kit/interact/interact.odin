@@ -1,24 +1,24 @@
 package kit_interact
 
-// kit/interact — "what can I use right now?" (toolkit phase 3). The first
-// real test of the DIMENSION-AGNOSTIC rule: positions are [3]f32 everywhere,
-// 2D games leave z at zero, and there is no engine type in sight.
+// kit/interact answers "what can I use right now?". Positions are [3]f32
+// everywhere (2D games leave z at zero), so the package has no engine type in its
+// interface.
 //
-// The abstraction is deliberately thin, because interaction is two questions:
+// The package is thin on purpose, because interaction is two questions:
 //
-//   DISCOVERY (client, every frame): which nearby interactable should the
-//     prompt point at? -> `pick` over candidates the game collects from its
-//     registry walk.
-//   GATING (host, inside the command): is this player actually allowed to
-//     use that entity from where they stand? -> the command proc calls
-//     `in_range`/`facing_ok` with the SAME numbers.
+//   Discovery (client, every frame): which nearby interactable should the prompt
+//     point at? Use `pick` over candidates the game collects from its registry walk.
+//   Gating (host, inside the command): is this player allowed to use that entity
+//     from where they stand? The command procedure calls `in_range` and `facing_ok`
+//     with the same numbers.
 //
-// Same procs, same constants, zero role branches — the prompt the client
-// shows and the validation the host runs cannot disagree about geometry
-// (the host's positions stay the truth when they differ in time).
+// Both sides call the same procedures with the same constants and no role
+// branches, so the prompt the client shows and the validation the host runs cannot
+// disagree about geometry (the host's positions are authoritative when they differ
+// in time).
 //
-// The USE itself is just a command on the target entity (open the door, loot
-// slot 2) — kit/interact never dispatches anything.
+// The use itself is just a command on the target entity (open the door, loot slot
+// 2); kit/interact never dispatches anything.
 
 import "core:math"
 
@@ -34,17 +34,18 @@ dist_sq :: proc "contextless" (a, b: [3]f32) -> f32 {
     return d.x * d.x + d.y * d.y + d.z * d.z
 }
 
-// Within `reach` of the target (plus the target's own radius)? Squared math,
-// no sqrt — call it in commands as freely as in frame code.
+// Reports whether the target is within `reach` (plus the target's own radius). It
+// uses squared distances and no sqrt, so call it in commands as freely as in frame
+// code.
 in_range :: proc "contextless" (origin, target: [3]f32, reach: f32, radius: f32 = 0) -> bool {
     r := reach + radius
     return dist_sq(origin, target) <= r * r
 }
 
-// Is the target inside the facing cone? `min_dot` is the cone half-angle as a
-// dot-product threshold (0 = 180° cone, 0.5 = 120°, 0.7071 = 90°). A zero
-// `facing` vector means omnidirectional; standing ON the target always passes
-// (there is no direction to disagree about).
+// Reports whether the target is inside the facing cone. `min_dot` is the cone's
+// half-angle as a dot-product threshold (0 = 180 degree cone, 0.5 = 120 degrees,
+// 0.7071 = 90 degrees). A zero `facing` vector means omnidirectional, and standing
+// on the target always passes (there is no direction to disagree about).
 facing_ok :: proc "contextless" (origin, target, facing: [3]f32, min_dot: f32) -> bool {
     if facing == {} {
         return true
@@ -62,9 +63,9 @@ facing_ok :: proc "contextless" (origin, target, facing: [3]f32, min_dot: f32) -
     return dot >= min_dot
 }
 
-// The nearest candidate within reach and facing — what the prompt points at.
-// The game collects candidates from its own entity walk (id, position, and
-// per-target radius); `facing` zero means omnidirectional.
+// Returns the nearest candidate within reach and facing, which is what the prompt
+// points at. The game collects candidates from its own entity walk (id, position
+// and per-target radius); a zero `facing` means omnidirectional.
 pick :: proc(
     cands: []Candidate,
     origin: [3]f32,

@@ -1,36 +1,35 @@
 package kit_sim
 
-// spawn — client-predicted entity spawns (fired projectiles) on the sim lane.
+// spawn handles client-predicted entity spawns (fired projectiles) on the sim lane.
 //
-// A projectile is everything born-gating (reconcile.odin) and the command loop
-// (command.odin) were built toward: you fire, and the shot leaves your screen
-// THIS instant — a predicted entity, flying its own arc, reconciled and glided
-// like any other — a full round trip before the authority's real projectile
-// arrives.
+// A projectile is what the born-gating (reconcile.odin) and the command loop
+// (command.odin) exist for: you fire, and the shot leaves your screen at once as a
+// predicted entity that flies its own arc and is reconciled and smoothed like any
+// other, a full round trip before the authority's real projectile arrives.
 //
-// The dance, and why each piece exists:
+// How it works, and why each piece exists:
 //
-//   * The authority owns net ids (session_spawn), so a client can't name its
-//     projectile the real thing yet. lane_spawn_predicted tracks it under a
-//     PROVISIONAL id (high-bit tagged, client-local) and stamps it born = this
-//     tick — born-gating keeps the reconciles that land before the spawn (the
-//     server runs a transit behind, so that is the projectile's whole first
-//     round trip) from re-flying it from stale head state.
+//   * The authority owns net ids (session_spawn), so a client cannot give its
+//     projectile the real id yet. lane_spawn_predicted tracks it under a provisional
+//     id (high bit set, client-local) and stamps it born at this tick. Born-gating
+//     keeps the reconciles that arrive before the spawn (the server runs a transit
+//     behind, so that is the projectile's whole first round trip) from re-flying it
+//     from stale head state.
 //   * When the authority's spawn arrives (the reliable Ev_Spawned), the client
-//     MATCHES it to the oldest unmatched provisional of that (owner, type, variant) and
-//     REKEYS — the same node/struct, now under the real id, its predicted
-//     flight ledger intact, a received-truth ledger opened so snapshots
-//     reconcile it from here. No second projectile, no pop.
-//   * A fire the server REFUSES (an empty magazine the client mispredicted)
-//     despawns its provisional the moment the verdict lands (lane_spawn_reject,
-//     keyed by the firing command's seq); one that is simply never matched —
-//     a lost fire — times out (lane_spawn_sweep). Both self-heal.
+//     matches it to the oldest unmatched provisional with the same (owner, type,
+//     variant) and rekeys it: the same node and struct, now under the real id, with
+//     its predicted flight record intact and a record of received state opened, so
+//     snapshots reconcile it from here on. There is no second projectile and no pop.
+//   * A fire that the server refuses (an empty magazine the client mispredicted)
+//     despawns its provisional entity as soon as the verdict arrives
+//     (lane_spawn_reject, keyed by the firing command's seq); one that is simply never
+//     matched (a lost fire) times out (lane_spawn_sweep). Both correct themselves.
 //
-// Matching is FIFO per (owner, type, variant): the authority spawns in command order,
-// so its Nth projectile is the client's Nth — and a rejected fire is pruned by
-// its verdict before the match consumes it. A burst whose reject races its
-// spawns past the FIFO is the documented edge (stamp the spawn with the fire
-// seq to make it exact); it self-heals at the next snapshot regardless.
+// Matching is first-in first-out per (owner, type, variant): the authority spawns in
+// command order, so its Nth projectile is the client's Nth, and a rejected fire is
+// removed by its verdict before the match consumes it. A burst whose rejection races
+// its spawns past the queue is a documented limitation (stamp the spawn with the fire
+// seq to make it exact); it is corrected at the next snapshot regardless.
 
 import "core:mem"
 import knet "godot:kit/net"
@@ -42,9 +41,9 @@ import ksess "godot:kit/session"
 // registry-side refusal live beside the type (kit/net/net.odin).
 PROVISIONAL_BIT :: knet.PROVISIONAL_BIT
 
-// How long an unmatched provisional rides before it is swept as a lost fire:
-// the lane's ring depth (l.slots) — comfortably past a bad round trip, and
-// honest when cfg.slots resizes the lane's whole memory (it was a fixed 128).
+// How long an unmatched provisional entity waits before it is swept as a lost fire:
+// the lane's ring depth (l.slots), comfortably past a bad round trip, and it scales
+// when cfg.slots resizes the lane's memory.
 
 // A node-free hook: when the lane despawns a provisional (reject or sweep) the
 // engine layer must free the node it made for it, keyed by the provisional id.
@@ -75,11 +74,11 @@ lane_tracks :: proc(l: ^Lane, id: knet.Net_Id) -> bool {
     return cmd_tracked(l, id) != nil
 }
 
-// Spawn `entity` PREDICTED — a projectile you just fired, born at the current
-// tick, tracked and flown on this client alone until the authority's spawn
-// rekeys it. Call it from inside the firing verb's exec (so the tick is the
-// command's tick and the seq links the two). Host-side it is a no-op returning
-// 0: the authority spawns for real via session_spawn. Returns the provisional id.
+// Spawn `entity` as predicted: a projectile you just fired, born at the current tick,
+// tracked and flown on this client alone until the authority's spawn rekeys it. Call
+// it from inside the firing command's execution (so the tick is the command's tick
+// and the seq links the two). On the host it does nothing and returns 0: the
+// authority spawns for real through session_spawn. Returns the provisional id.
 lane_spawn_predicted :: proc(
     l: ^Lane,
     entity: rawptr,
@@ -106,12 +105,12 @@ lane_spawn_predicted :: proc(
     )
 
     {
-        // A reject-chain RE-EXECUTION (cmd_settle re-runs surviving verb
-        // bodies) reaches here with this fire's projectile already tracked —
-        // still provisional, or already rekeyed by the authority's spawn. A
-        // second one is a ghost the FIFO match can never pair: the caller must
-        // hand back the existing spawn instead (lane_spawn_of_exec — the
-        // boot's spawn door does).
+        // Re-executing a command after a rejection (cmd_settle re-runs the surviving
+        // command bodies) reaches here with this fire's projectile already tracked,
+        // either still provisional or already rekeyed by the authority's spawn. A
+        // second one would be a duplicate that the first-in first-out match can never
+        // pair, so the caller must return the existing spawn instead
+        // (lane_spawn_of_exec; boot's predicted spawn does this).
         _, exists := lane_spawn_of_exec(l)
         assert(
             !exists,
@@ -202,19 +201,19 @@ lane_spawn_match :: proc(
         }
     }
 
-    // Open a received-truth ledger for the real id so snapshots reconcile the
-    // projectile from here (its predicted-flight ledger, tr.hist, is untouched).
+    // Open a history of received state for the real id so snapshots reconcile the
+    // projectile from here (its predicted-flight history, tr.hist, is untouched).
     snap_rx_add(&l.rx, auth_id, tr.desc, allocator)
     return tr.entity, prov, true
 }
 
-// The spawn already minted by the command executing RIGHT NOW, if any —
-// still provisional, or already rekeyed to the authority's id (spawn_seq
-// survives the rekey). Meaningful only inside a verb exec (l.cmd_exec_seq
-// is set). The reject-chain's settle (cmd_settle) re-runs surviving verb
-// bodies whose projectile still flies: a caller about to spawn asks here
-// first and reuses the existing one — minting a second would be a ghost the
-// FIFO match can never pair (and the ghost would coast until the sweep).
+// The spawn already created by the command executing right now, if any: still
+// provisional, or already rekeyed to the authority's id (spawn_seq survives the
+// rekey). It is meaningful only inside a command execution (l.cmd_exec_seq is set).
+// After a rejection, cmd_settle re-runs the surviving command bodies whose projectile
+// still flies, so a caller about to spawn asks here first and reuses the existing
+// one. Creating a second would leave a duplicate that the first-in first-out match
+// can never pair (and it would coast until the sweep).
 Spawn_Ref :: struct {
     entity:  rawptr,
     id:      knet.Net_Id,
@@ -256,7 +255,7 @@ lane_spawn_reject :: proc(l: ^Lane, seq: u32) -> rawptr {
 
 // Explicitly cancel one still-provisional spawn during its configuration
 // window. The installed spawn_free hook removes the engine node and Boot
-// census row. A committed/rekeyed entity is not a draft and returns false.
+// census row. A committed or rekeyed entity is no longer provisional and returns false.
 lane_spawn_cancel :: proc(l: ^Lane, id: knet.Net_Id) -> bool {
     if lane_world_refuse(l) {
         return false

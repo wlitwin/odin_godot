@@ -514,8 +514,8 @@ world_operation :: proc(
     elapsed := u64(max(i64(time.tick_since(started)), 0))
 
     // Diagnostic wall time is not causal admission state. OS preemption must
-    // not turn a valid simulation into a sticky resync. P2 measures the4ms
-    // targets in integration acceptance, outside deterministic simulation.
+    // not turn a valid simulation into a sticky resync. The 4 ms targets are
+    // measured in integration tests, outside the deterministic simulation.
     if normal {
         w.work.normal_latest_ns = elapsed
         w.work.normal_peak_ns = max(w.work.normal_peak_ns, elapsed)

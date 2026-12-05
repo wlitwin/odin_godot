@@ -1,35 +1,34 @@
 package kit_hud
 
-// The NETGRAPH — a drop-in "is it healthy?" overlay, the same stock-theme,
-// text-only contract as the rest of kit/hud. It answers the toolkit's one
-// standing promise ("never feels sloppy — prove it for YOUR game under the
-// latency shim") by drawing the numbers that move when latency does:
+// The netgraph is a drop-in "is it healthy?" overlay, with the same stock-theme,
+// text-only contract as the rest of kit/hud. It shows the numbers that move when
+// latency does, so you can check that your game holds up under simulated latency:
 //
 //   net  42ms  jit 6ms  ok          <- both models: round trip + quality
 //   sim  lead 4t  resim ▁▁▂▁▇▁▁  rec 128   <- the sim lane only
 //
-// The RESIM SPARKLINE is the point. A steady sim costs a memcmp and draws a
-// flat baseline; a latency event (a lost input, a jitter spike, a contested
-// mispredict) makes the client rewind and replay — and that burst is exactly
-// the thing you cannot feel in a headless test but can SEE here. sim.md calls
-// a resim burst "a latency event worth drawing"; this draws it.
+// The resimulation sparkline is the main feature. A steady simulation costs a memory
+// comparison and draws a flat baseline; a latency event (a lost input, a jitter
+// spike, a contested misprediction) makes the client rewind and replay, and that burst
+// is hard to notice in a headless test but visible here. sim.md calls a resimulation
+// burst "a latency event worth drawing"; this draws it.
 //
-// DECOUPLED BY DESIGN: the widget renders a Net_Stats value and never imports
-// the session, kit/sim or the transport. kboot.boot_net_stats projects all
-// three automatically. The fields name Kit's counters; the widget itself is
-// plain data in, text out.
+// The widget is decoupled on purpose: it renders a Net_Stats value and never imports
+// the session, kit/sim or the transport. kboot.boot_net_stats fills all three
+// automatically. The fields name Kit's counters; the widget itself is plain data in,
+// text out.
 
 import "core:fmt"
 import "core:strings"
 import gd "godot:godot"
 
-// What to draw. The game fills it each frame; every field is optional (a zero
-// value simply reads as "quiet"). rtt/jitter are milliseconds.
+// What to draw. The game fills it each frame; every field is optional (a zero value
+// reads as "quiet"). rtt and jitter are in milliseconds.
 Net_Stats :: struct {
     rtt_ms:              f64, // round trip; kboot.session_ping_ms(s) is the easy fill
     jitter_ms:           f64, // connection-quality wobble; netgd.wire_link_quality fills it on clients (ENet's rtt variance); 0 = unknown, quality falls back to rtt
     loss_pct:            f64, // packet loss percent — wire_link_quality again; drawn (and rated) when > 0
-    drops:               u64, // malformed session packets dropped — ksess.session_malformed(s); drawn when > 0 (a moving count = corruption or a build the fingerprint door never saw)
+    drops:               u64, // malformed session packets dropped — ksess.session_malformed(s); drawn when > 0 (a moving count = corruption or a build the join fingerprint check never saw)
     packets_in:          int, // completed one-second transport window
     packets_out:         int,
     bytes_in:            int,
@@ -52,13 +51,13 @@ Net_Stats :: struct {
     snapshot_deferred:   int,
     snapshot_aoi_culled: int,
     snapshot_bytes:      int,
-    // Silent-failure counters — each exists precisely BECAUSE the failure it
-    // names is otherwise invisible (a game that never thinks to print it rides a
-    // degraded run without a mark — quickdraw's lag-comp regression did exactly
-    // that through a 60s acid). They draw in a `warn` row only when > 0, and a ▲
-    // marks any that MOVED this refresh: a cold-start clamp of 1 is normal, a
-    // count that keeps CLIMBING is the bug, and the number alone can't tell them
-    // apart. Fills (each optional; 0 = quiet):
+    // Counters for failures that would otherwise be invisible. Each one exists
+    // because a game that never thinks to print it can run in a degraded state
+    // without any sign (quickdraw's lag compensation once ran degraded through a
+    // 60 second test this way). They are drawn in a `warn` row only when above 0, and
+    // a ▲ marks any that moved on this refresh: a cold-start clamp of 1 is normal, a
+    // count that keeps climbing is the problem, and the number alone cannot tell the
+    // two apart. Fills (each optional; 0 = quiet):
     //   guard_hits     ksess.session_guard_hits(s) — a client wrote a host-lane field (either model)
     //   traffic_dropped ksess.session_traffic_dropped(s) — reliable/stream/action token-bucket refusals (host)
     //   input_drops    lane.stat_input_drops       — sim input windows dropped (host)
@@ -79,9 +78,9 @@ Net_Stats :: struct {
     cmd_rejected:        int,
     rewind_clamped:      int,
     echo_dropped:        int,
-    // The bytes-by-kind line, pre-formatted by netgd.wire_traffic(&boot.wire)
-    // — the widget renders it opaquely ("" = skip the row), so kit/hud never
-    // imports the transport.
+    // The bytes-by-kind line, already formatted by netgd.wire_traffic(&boot.wire).
+    // The widget renders it as given ("" skips the row), so kit/hud never imports
+    // the transport.
     traffic:             string,
 }
 
@@ -91,15 +90,15 @@ Netgraph :: struct {
     label:              gd.Label,
     spark:              [SPARK_N]u8, // ring of resim-per-refresh levels, 0..7 (block-char rows)
     head:               int, // next write slot
-    seen:               int, // resims tally at the last refresh — the spark's shadow
+    seen:               int, // resims tally at the last refresh (the previous value for the delta)
     resim_seconds_seen: f64,
     primed:             bool, // seen is valid (skip the first frame's bogus delta)
-    warn_seen:          [11]u64, // last-refresh totals of the warn counters — the ▲ (moving) shadow
+    warn_seen:          [11]u64, // totals of the warn counters at the last refresh (the previous values for the ▲ marker)
     warn_primed:        bool,
 }
 
-// Levels 0..8 as the eighth-blocks ▁▂▃▄▅▆▇█ (U+2581..U+2588); index 0 is the
-// flat baseline a quiet sim holds.
+// Levels 0..8 as the eighth-blocks ▁▂▃▄▅▆▇█ (U+2581..U+2588); index 0 is the flat
+// baseline that a quiet simulation shows.
 @(private = "file")
 @(rodata)
 SPARK_ROWS := [9]string {
@@ -119,8 +118,8 @@ netgraph_make :: proc(parent: gd.Node) -> Netgraph {
     ng.label = gd.new_label()
     gd.node_set_name(ng.label, gd.new_string_name_cstring("Netgraph", true))
     gd.add_child(parent, ng.label)
-    // Top-left, lifted off the corner, and on TOP of the HUD — a diagnostic
-    // reads over whatever it covers (scoreboard.odin makes the same call).
+    // Top-left, raised off the corner, and on top of the HUD: a diagnostic should
+    // read over whatever it covers (scoreboard.odin does the same).
     gd.canvas_item_set_z_index(cast(gd.Canvas_Item)ng.label, 11)
     gd.control_set_position(cast(gd.Control)ng.label, {8, 8}, false)
     gd.canvas_item_set_visible(ng.label, false)
@@ -139,8 +138,9 @@ netgraph_show :: proc(ng: ^Netgraph, visible: bool) {
 // Roll the sparkline and repaint. Call once per frame with a freshly-filled
 // Net_Stats; cheap enough to leave on, small enough to leave visible.
 netgraph_refresh :: proc(ng: ^Netgraph, stats: Net_Stats) {
-    // The resim spark tracks the DELTA since last refresh — a burst this frame,
-    // not the lifetime total. First refresh has no baseline: prime, don't spark.
+    // The resim spark tracks the change since the last refresh (a burst on this
+    // frame), not the lifetime total. The first refresh has no baseline, so it
+    // records the value and draws nothing.
     resim_cost_ms := 0.0
 
     if ng.primed {
@@ -230,11 +230,12 @@ netgraph_refresh :: proc(ng: ^Netgraph, stats: Net_Stats) {
         }
     }
 
-    // The WARN row: silent-failure counters, drawn only once something has fired,
-    // each flagged ▲ if it MOVED this refresh — a lone cold-start tick reads as a
-    // quiet number, a climbing one wears the arrow. (The delta is the whole point:
-    // nonzero-forever is normal for a clamp that fired once at join; still moving
-    // a minute in is the bug.)
+    // The warn row: counters for failures that would otherwise be invisible. It is
+    // drawn only once something has fired, and each counter is flagged ▲ if it moved
+    // on this refresh: a lone cold-start tick reads as a quiet number, and a climbing
+    // one gets the arrow. (The change is the point: a nonzero count that never moves
+    // is normal for a clamp that fired once at join; one still moving a minute in is
+    // the problem.)
     warn_labels := [11]string {
         "gwrite",
         "tdrop",
@@ -289,9 +290,9 @@ netgraph_refresh :: proc(ng: ^Netgraph, stats: Net_Stats) {
     gd.set_text(ng.label, strings.to_string(b))
 }
 
-// The connection-quality word: loss trumps everything (a lossy link feels
-// broken at any latency), then jitter (a steady 120ms link beats one wobbling
-// 40..200 — Clock_Sync's own note), then raw rtt as the fallback.
+// The connection-quality word: loss comes first (a lossy link feels broken at any
+// latency), then jitter (a steady 120 ms link beats one wobbling between 40 and
+// 200; see Clock_Sync's own note), then raw rtt as the fallback.
 @(private = "file")
 net_quality :: proc(stats: Net_Stats) -> string {
     if stats.loss_pct >= 2 {

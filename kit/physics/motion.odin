@@ -3,7 +3,7 @@ package kit_physics
 import b "godot:box3d"
 import sim "godot:kit/sim"
 
-// These doors borrow only the actual staged execution world. A query's
+// These procedures borrow only the actual staged execution world. A query's
 // Capacity result is useful for sizing and does not poison the transaction.
 motion_aabb :: proc(
     a: ^Instance($Side),

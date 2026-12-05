@@ -1,10 +1,9 @@
 package play
 
-// play/actions — the input-map install every game rewrote as install_controls:
-// a table of (action, key) and (action, mouse button) rows, added once —
-// IDEMPOTENT, because scene reloads re-run ready() and a second add would
-// stack duplicate events (the `if gd.has_action(first) return` guard each
-// copy carried, now the shelf's).
+// play/actions installs an input map from a table of (action, key) and
+// (action, mouse button) rows. Installing is idempotent: a scene reload runs
+// ready() again, and a second add would stack duplicate events, so the install
+// returns early when the first action already exists.
 //
 //	play.actions_install(
 //	    {{"sy_up", .W}, {"sy_down", .S}, {"sy_talk", .Enter}},
@@ -12,7 +11,7 @@ package play
 //	)
 //
 // Gamepad axes/buttons stay yours (their deadzone/threshold knobs are
-// per-game); these two tables cover the keyboard-and-mouse ceremony.
+// per-game); these two tables cover keyboard and mouse bindings.
 
 import gd "godot:godot"
 
@@ -28,7 +27,7 @@ Mouse_Row :: struct {
 
 actions_install :: proc "contextless" (keys: []Key_Row, mice: []Mouse_Row = nil) {
     if len(keys) > 0 && gd.has_action(keys[0].action) {
-        return // a scene reload re-ran ready — the map is already in
+        return // a scene reload ran ready again; the map is already installed
     }
 
     if len(keys) == 0 && len(mice) > 0 && gd.has_action(mice[0].action) {

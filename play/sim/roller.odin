@@ -1,9 +1,9 @@
 package play_sim
 
-// play/sim/roller — the contested rolling body: timelines laws #5 and #6,
-// packaged. A ball (a crate, a puck) that integrates its OWN flight, so
-// every peer's between-batch prediction is good — friction, a hard speed
-// ceiling, and walls that eat energy, all inside the sim where every screen
+// play/sim/roller is a rolling body that several players contest (see
+// docs/kit/timelines.md). A ball (a crate, a puck) integrates its own flight, so
+// every peer's prediction between batches is good: friction, a hard speed ceiling
+// and walls that absorb energy are all inside the simulation, where every screen
 // clamps identically.
 //
 //   Ball :: struct {
@@ -11,17 +11,16 @@ package play_sim
 //       roll: psim.Roller, // x/y/vx/vy join the predict set through the embed
 //   }
 //
-// The entity's own tick runs BEFORE the block's, which makes the division of
-// labor natural: the entity reads LAST tick's settled pose (a Roller
-// crossing lands exactly ON the clamped wall for one tick — compare against
-// the bound and you've detected it), decides consequences (goals, resets,
-// freezes), and writes velocity when it must (a freeze writes 0; the block
-// then integrates a no-op). Impulses — kicks, spikes, contact nudges — stay
-// the game's: world passes and verbs write vx/vy directly, the same fields
-// they always wrote.
+// The entity's own tick runs before the block's, which divides the work naturally:
+// the entity reads the last tick's settled pose (a Roller crossing lands exactly on
+// the clamped wall for one tick, so comparing against the bound detects it), decides
+// consequences (goals, resets, freezes) and writes velocity when it must (a freeze
+// writes 0, and the block then integrates nothing). Impulses (kicks, spikes,
+// contact nudges) stay in the game: world passes and commands write vx and vy
+// directly.
 //
-// Config is LAW, not state: plain untagged fields, set at spawn on every
-// peer (the census hook runs before the first tick), never on the wire.
+// The configuration is not state: it is plain untagged fields, set at spawn on every
+// peer (the census hook runs before the first tick) and never on the wire.
 
 import "core:math"
 
@@ -29,21 +28,22 @@ Roller :: struct {
     x, y:                       f32 `gd:"predict,interp"`,
     vx, vy:                     f32 `gd:"predict"`,
 
-    // Config — law, not state: same numbers on every peer, set at spawn.
-    friction:                   f32, // velocity retained per tick (law #5: self-simulating flight)
-    max_speed:                  f32, // hard per-tick ceiling (law #6: clamp in the tick, every peer alike)
-    bounce:                     f32, // wall restitution — walls eat energy, so a
-    // kicked ball doesn't ping-pong back at full
-    // speed into the foot that sent it
+    // Configuration, not state: the same numbers on every peer, set at spawn.
+    friction:                   f32, // velocity retained per tick (the body integrates its own flight)
+    max_speed:                  f32, // hard per-tick ceiling (clamped in the tick, identically on every peer)
+    bounce:                     f32, // wall restitution; walls absorb energy, so a
+    // kicked ball does not bounce back at full
+    // speed into the foot that kicked it
     min_x, min_y, max_x, max_y: f32, // the walls
 }
 
-// roller_arm — the LAW half, stamped once per peer at spawn (the census hook
-// runs before the first tick). One call names every config field so a game
-// can't silently leave friction, the ceiling, or a wall at zero — the "same
-// numbers on every peer" desync a contested body punishes hardest (a ball
-// with friction 0 on one screen never slows, and every batch reconciles).
-// Config never rides the wire: the SAME args must reach this on every peer.
+// roller_arm sets the configuration, once per peer at spawn (the census hook runs
+// before the first tick). One call names every configuration field, so a game cannot
+// silently leave friction, the ceiling or a wall at zero. Different numbers on
+// different peers are the desync a contested body punishes hardest (a ball with
+// friction 0 on one screen never slows, and every batch reconciles). The
+// configuration never rides the wire: the same arguments must reach this call on
+// every peer.
 roller_arm :: proc(r: ^Roller, friction, max_speed, bounce: f32, min_x, min_y, max_x, max_y: f32) {
     r.friction = friction
     r.max_speed = max_speed
@@ -54,9 +54,9 @@ roller_arm :: proc(r: ^Roller, friction, max_speed, bounce: f32, min_x, min_y, m
     r.max_y = max_y
 }
 
-// The block tick: friction, cap, integrate, bounce. Inputless and
-// self-simulating by contract — nobody drives a rolling body, they impulse
-// it and physics does the rest.
+// The block tick applies friction, the speed cap, integration and wall bounce. It
+// takes no input and simulates itself: nobody drives a rolling body, they apply an
+// impulse and the simulation does the rest.
 @(gd_tick)
 roller_tick :: proc(r: ^Roller) {
     r.vx *= r.friction

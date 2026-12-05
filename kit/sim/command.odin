@@ -1,33 +1,33 @@
 package kit_sim
 
-// Discrete verbs on the sim lane — @(gd_command) on a ticking class.
+// Discrete commands (verbs) on the sim lane: @(gd_command) on a ticking class.
 //
-// A verb is everything an input bit isn't: it carries ARGUMENTS, it can be
-// REJECTED, and it fires once. But its effects may live in predicted fields
-// — state the resim re-derives every reconcile — so the coop loop's
-// optimistic-apply + revert-buffer and the lane's rewind + replay would
-// fight over one baseline. The resolution is ONE ARBITER: the verb becomes
+// A command is everything an input bit is not: it carries arguments, it can be
+// rejected, and it fires once. Its effects may live in predicted fields, which
+// resimulation re-derives on every reconcile, so the coop loop's optimistic apply
+// and revert buffer and the lane's rewind and replay would fight over one
+// baseline. The resolution is a single authority over ordering: the command becomes
 // part of the tick timeline.
 //
-//   * The issuer schedules it at its next local tick T and ships it
-//     reliably, tick-stamped. The client's lead exists precisely so
-//     tick-stamped things arrive before the server simulates T; a late
-//     arrival (a lag spike) executes at the server's next tick instead —
-//     history is never rewritten.
-//   * Both sides execute INSIDE the tick pipeline, after entity thunks and
-//     before the world pass: ticks integrate, verbs mutate the settled
-//     state, the world pass adjudicates.
-//   * The verb's body runs ONCE per peer. On the client's live pass its
-//     predicted-field footprint is captured as a PATCH (changed fields +
-//     post bytes); resims re-APPLY the patch instead of re-running the
-//     verb — a replayed predicate would read anachronistic delta-lane
-//     state (the gold it already spent) and re-fire delta-lane writes.
-//   * Delta-lane writes are speculated under a REVERT buffer (the coop
-//     discipline, scoped to the non-predicted subset): a rejection or a
-//     timeout restores them, and the next reconcile scrubs the predicted
-//     half. The server's verdict rides the reliable channel.
+//   * The issuer schedules it at its next local tick T and sends it reliably,
+//     stamped with the tick. The client's lead exists so that tick-stamped messages
+//     arrive before the server simulates T; a late arrival (a lag spike) executes
+//     at the server's next tick instead, and history is never rewritten.
+//   * Both sides execute inside the tick pipeline, after the entity tick thunks and
+//     before the world pass: ticks integrate, commands change the settled state,
+//     and the world pass decides the outcome.
+//   * The command's body runs once per peer. On the client's live pass, the change
+//     it made to predicted fields is captured as a patch (the changed fields and
+//     their bytes after the command). Resimulation applies the patch again instead
+//     of re-running the command, because a replayed predicate would read delta-lane
+//     state from the wrong time (the gold it already spent) and repeat delta-lane
+//     writes.
+//   * Delta-lane writes are speculative and kept under a revert buffer (the coop
+//     rule, limited to the non-predicted subset): a rejection or a timeout restores
+//     them, and the next reconcile rebuilds the predicted half. The server's
+//     verdict travels on the reliable channel.
 //
-// The rules, enforced both ends: owner access is the default; a verb declaring
+// The rules, enforced on both ends: owner access is the default; a verb declaring
 // `any_seat` accepts any playing seat, and `authority` never crosses ingress.
 // Prediction scope and command authority are separate questions: a contested
 // open verb speculates, while a watched open verb is still issuable but waits
@@ -46,25 +46,26 @@ import ksess "godot:kit/session"
 // rejection reason keeps decode and gameplay failures distinct.
 Cmd_Exec :: proc(entity: rawptr, args: []u8, lane: ^Lane, by: knet.Player_Id) -> knet.Action_Reject_Reason
 
-// The verb's PREDICTED-EFFECT hook, when the game declares `<verb>_apply`:
-// pure (ledgered args, predicted fields), re-run by every resim with the
-// CORRECTED pre-state — which makes relative effects (an impulse) exact
-// where the recorded-bytes patch would re-pin stale absolutes. With an
-// apply hook, the verb itself keeps its hands off predicted fields: the
-// predicate and the delta-lane writes stay execute-once.
+// The command's predicted-effect hook, when the game declares `<verb>_apply`:
+// pure (recorded args, predicted fields), re-run by every resimulation with the
+// corrected earlier state. This makes relative effects (an impulse) exact where
+// the recorded-bytes patch would pin stale absolute values. With an apply hook,
+// the command itself does not touch predicted fields: its predicate and its
+// delta-lane writes still run only once.
 Cmd_Apply :: proc(entity: rawptr, args: []u8, lane: ^Lane)
 
-// A sim verb's wire id. THE ID LAW lives at knet.Command_Desc.id (scriptgen's
-// cmd_wire_id implements it) — this mirrors it for the tick-scheduled lane.
-// Distinct from knet.Cmd_Id: a coop command id and a sim verb id flow through
-// near-identical issue shapes (knet.command_issue vs lane_command), so the
-// distinct types stop a game holding both from feeding one namespace's id to
-// the other's proc. Wire bytes unchanged — lane_command still writes u16(id).
+// A sim command's wire id. The rule for how ids are assigned is documented at
+// knet.Command_Desc.id (script generation's cmd_wire_id implements it); this type
+// follows the same rule for the tick-scheduled lane. It is distinct from knet.Cmd_Id:
+// a coop command id and a sim command id go through nearly identical issue procedures
+// (knet.command_issue and lane_command), so the separate types stop a game that uses
+// both from passing one namespace's id to the other's procedure. On the wire it is
+// still a u16 (lane_command writes u16(id)).
 Cmd_Id :: distinct u16
 
-// A client's issued-command sequence number, unique per issuer on this lane —
-// mirroring knet.Intent_Seq's precedent for the coop loop. u32, ~4 billion
-// verbs per session. Wire bytes unchanged: the encoders still write u32(seq).
+// A client's issued-command sequence number, unique per issuer on this lane, like
+// knet.Intent_Seq in the coop loop. It is a u32, about 4 billion commands per session,
+// and travels on the wire as a plain u32.
 Cmd_Seq :: distinct u32
 
 Sim_Cmd :: struct {
@@ -104,31 +105,29 @@ sim_cmd_find :: proc(cmds: []Sim_Cmd, id: Cmd_Id) -> int {
 }
 
 // How long a command may sit unanswered before the client treats silence as
-// rejection and restores its revert buffer: the LANE'S ring depth (l.slots)
-// — past that horizon the entry can't reconcile anyway. (This was a fixed
-// 128 regardless of cfg.slots: a deeper ring expired commands it could
-// still have settled; a shallower one held reverts it could no longer use.)
+// rejection and restores its revert buffer: the lane's ring depth (l.slots).
+// Past that horizon the entry can no longer reconcile anyway.
 
 // The most scheduled-but-unexecuted commands the host will hold per player
 // — an untrusted-input cap, far above any honest burst.
 CMD_HOST_CAP :: 16
 
-// The internal ledger state of an issued verb — deliberately NOT knet's
-// Action_Outcome. Its state is the ISSUE WRAPPER'S game-facing return
-// (Rejected/Predicted/Applied); this is a Cmd_Out's private in-flight state
-// (Pending until the host answers). The member sets differ and don't merge —
-// notably a sim verb NEVER returns .Applied (even the host's own issue runs at
-// the stamped tick, never inline: ".Applied is a coop-loop word"), so the two
-// vocabularies name different things at different layers. Neither crosses the
-// wire: SIM_VERDICT ships an Action_Reject_Reason, decoded into the private
-// Accepted/Rejected state here.
+// The internal state of an issued command, deliberately not knet's Action_Outcome.
+// Action_Outcome is the generated issue wrapper's return value for the game
+// (Rejected, Predicted, Applied); this is a Cmd_Out's private in-flight state
+// (Pending until the host answers). The members differ and are not merged: a sim
+// command never returns .Applied (even the host's own issue runs at the stamped
+// tick, never inline, and .Applied belongs to the coop loop), so the two enums name
+// different things at different layers. Neither crosses the wire: SIM_VERDICT sends
+// an Action_Reject_Reason, which is decoded into the private Accepted or Rejected
+// state here.
 Cmd_Verdict :: enum u8 {
     Pending,
     Accepted,
     Rejected,
 }
 
-// A client's issued command: the ledger entry resims replay from.
+// A client's issued command: the record that resimulations replay from.
 @(private)
 Cmd_Out :: struct {
     seq:          Cmd_Seq,
@@ -382,7 +381,7 @@ cmd_authorized :: proc(l: ^Lane, from: knet.Player_Id, tr: ^Tracked, slot: int) 
 
 // Any tick-scheduled verb still in flight on this entity? The session's
 // write guard exempts such an entity: the verb's speculative delta-lane
-// writes are legal until the entry retires (cmd_retire blesses it then).
+// writes are legal until the entry retires (cmd_retire then takes a new baseline).
 // kboot.boot_lane installs this as the session's guard exemption.
 lane_cmd_inflight :: proc(l: ^Lane, id: knet.Net_Id) -> bool {
     for c in l.cmd_out {
@@ -673,8 +672,8 @@ cmd_exec_local :: proc(l: ^Lane, c: ^Cmd_Out, tr: ^Tracked, me: knet.Player_Id, 
         predict_restore(entity, dsc, pre)
     }
     // A locally-false verb wrote nothing (check-then-mutate is the verb
-    // contract) — the entry stays for the server's word anyway: ITS state
-    // may say yes, and truth will carry the effect.
+    // contract) — the entry stays for the server's answer anyway: its state
+    // may say yes, and the authoritative state will carry the effect.
 }
 
 // Client: the head jumped forward to `head` and never simulates the ticks it
@@ -817,10 +816,10 @@ cmd_retire :: proc(l: ^Lane, auth: u64) {
         settled := c.verdict == .Accepted || (c.verdict == .Rejected && !c.executed)
 
         if settled && c.tick <= auth && !slice.contains(waiting[:], c.id) {
-            // Bless the entity's session shadow: the entry's speculative
-            // delta-lane writes just stopped being exempt (write guard) — an
-            // accepted verb's stand as framework truth, a rejected one's were
-            // already unwound by cmd_settle.
+            // Take a new baseline of the entity's session copy: the entry's
+            // speculative delta-lane writes are no longer exempt from the write
+            // guard. An accepted command's writes stand as authoritative state, and a
+            // rejected one's were already undone by cmd_settle.
             knet.registry_bless(&l.ses.reg, c.id)
             cmd_out_free(c)
             ordered_remove(&l.cmd_out, i)

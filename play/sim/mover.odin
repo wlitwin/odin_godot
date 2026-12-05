@@ -1,18 +1,18 @@
 package play_sim
 
-// play/sim/mover — momentum 2D movement, predicted: velocity APPROACHES the
-// target instead of snapping to it, and the whole flight resims.
+// play/sim/mover is momentum-based 2D movement, predicted: velocity approaches the
+// target instead of snapping to it, and the whole flight is resimulated.
 //
-// This is timelines law #4 as a block: inertia is the extrapolation
-// smoother. An avatar that can't stop instantly diverges SLOWLY from its
-// held-input extrapolation, so a remote stop reads as "slowed a beat late"
-// instead of a pull-back — and `accel = 1` collapses the approach to an
-// exact snap (vx += (t - vx) * 1 ≡ vx = t) for games that want twitch.
+// Inertia makes remote movement easier to predict (see docs/kit/timelines.md). An
+// avatar that cannot stop instantly diverges slowly from its held-input
+// extrapolation, so a remote stop reads as slowing a beat late instead of a
+// pull-back. Setting `accel = 1` collapses the approach to an exact snap
+// (vx += (t - vx) * 1 is the same as vx = t) for games that want twitch movement.
 //
-// INTENT-THROUGH-FIELDS: the entity's own tick (which has the input) writes
-// tx/ty — the velocity it WANTS — every tick, and the block tick integrates
-// AFTER it. Intent is recomputed from inputs each tick, so replays
-// regenerate it: tx/ty stay untagged by design.
+// Intent comes through fields: the entity's own tick (which has the input) writes
+// tx and ty, the velocity it wants, every tick, and the block tick integrates after
+// it. Intent is recomputed from the inputs each tick, so replays regenerate it, and
+// tx and ty are left untagged on purpose.
 //
 //   Kicker :: struct {
 //       ...
@@ -26,30 +26,31 @@ package play_sim
 //       self.run.ty = dir.y * RUN_SPEED
 //   }
 //
-// Config (accel, bounds) is LAW, not state: plain untagged fields, set at
-// spawn on every peer (the census hook runs before the first tick), never on
-// the wire. Collision richer than a bounds clamp — pushouts, slides — stays
-// the game's, inside its own tick or world pass.
+// The configuration (accel, bounds) is not state: they are plain untagged fields,
+// set at spawn on every peer (the census hook runs before the first tick) and never
+// on the wire. Collision richer than a bounds clamp (pushouts, slides) stays in the
+// game, inside its own tick or world pass.
 
 Mover :: struct {
     x, y:                       f32 `gd:"predict,interp"`,
     vx, vy:                     f32 `gd:"predict"`,
 
-    // Intent — the wielder's tick writes the velocity it wants, every tick.
+    // Intent: the wielder's tick writes the velocity it wants, every tick.
     tx, ty:                     f32,
 
-    // Config — law, not state: same numbers on every peer, set at spawn.
+    // Configuration, not state: the same numbers on every peer, set at spawn.
     accel:                      f32, // approach per tick (1 = snap)
     min_x, min_y, max_x, max_y: f32, // position clamp
 }
 
-// mover_arm — the LAW half, stamped once per peer at spawn (the census hook
-// runs before the first tick). play.gun_equip / health_arm's twin for the
-// sim shelf: one call names every config field, so a game can't silently
-// leave a bound at zero (the classic "same numbers on every peer" desync —
-// an omitted max_y clamps movement to the origin on the peer that forgot it).
-// Config never rides the wire, so the SAME args must reach this on every peer
-// — feed it constants, or values derived identically everywhere (arena size).
+// mover_arm sets the configuration, once per peer at spawn (the census hook runs
+// before the first tick). It does for the simulation lane what play.gun_equip and
+// health_arm do for the network lane: one call names every configuration field, so a
+// game cannot silently leave a bound at zero (a desync caused by different numbers on
+// different peers: an omitted max_y clamps movement to the origin on the peer that
+// forgot it). The configuration never rides the wire, so the same arguments must
+// reach this call on every peer: pass constants, or values derived identically
+// everywhere (such as the arena size).
 mover_arm :: proc(m: ^Mover, accel: f32, min_x, min_y, max_x, max_y: f32) {
     m.accel = accel
     m.min_x = min_x
@@ -58,8 +59,8 @@ mover_arm :: proc(m: ^Mover, accel: f32, min_x, min_y, max_x, max_y: f32) {
     m.max_y = max_y
 }
 
-// The block tick: approach the intent, integrate, clamp. Inputless by
-// contract — the input already became tx/ty in the wielder's tick.
+// The block tick approaches the intent, integrates and clamps. It takes no input:
+// the input already became tx and ty in the wielder's tick.
 @(gd_tick)
 mover_tick :: proc(m: ^Mover) {
     m.vx += (m.tx - m.vx) * m.accel

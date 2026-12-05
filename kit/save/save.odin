@@ -1,32 +1,32 @@
 package kit_save
 
-// kit/save — quit and resume a run (toolkit phase 6). This phase is cheap
-// ON PURPOSE: the session snapshot that ships to the backup host every few
-// seconds (phase 1) is already a complete re-hostable world, and
-// session_host_resume already rebuilds one. Saving is that same contract
-// pointed at a file, wrapped in a VERSIONED envelope:
+// kit/save quits and resumes a run. It is small on purpose: the session snapshot
+// that the host sends to the backup host every few seconds is already a complete
+// world that another host can take over, and session_host_resume already rebuilds
+// one. Saving is that same snapshot written to a file and wrapped in a versioned
+// envelope:
 //
 //   [magic u32][format u16][game_version u16][saved_by u64][game blob][session snapshot]
 //
-//   * `format` is the TOOLKIT layout version — a mismatched save refuses to
-//     parse instead of reading garbage.
-//   * `game_version` is the GAME's own stamp (pass what you like; check what
-//     you get) — content changes are the game's problem to detect.
-//   * `saved_by` fixes the who-am-I question on restore: the host that SAVED
-//     resumes under its own old Player_Id (hosts have no reconnect token —
-//     they never JOINed — so the file remembers for them).
-//   * The GAME BLOB carries host-side state the session cannot know about —
-//     wave directors, AI clocks, quest flags. The session snapshot covers
-//     identity/stats/entities; anything else the game owns, the game saves.
+//   * `format` is the toolkit's layout version. A save with a different format is
+//     refused instead of being read as garbage.
+//   * `game_version` is the game's own stamp (pass what you like and check what you
+//     get). Detecting content changes is the game's job.
+//   * `saved_by` answers "who am I" on restore: the host that saved resumes under
+//     its own old Player_Id (hosts have no reconnect token because they never
+//     joined, so the file remembers it for them).
+//   * The game blob carries host-side state the session cannot know about: wave
+//     directors, AI clocks, quest flags. The session snapshot covers identity,
+//     stats and entities; anything else the game owns, the game saves.
 //
-// Restore-into-lobby: save_restore seats the caller as host of the live
-// world with every other player disconnected-but-reclaimable — friends
-// rejoin with their persisted tokens and get their ids, stats, and owned
+// Restore into the lobby: save_restore seats the caller as host of the restored
+// world with every other player disconnected but able to reclaim their place.
+// Friends rejoin with their stored tokens and get their ids, stats and owned
 // entities back, exactly like any reconnect.
 //
-// The envelope is engine-free (bytes in, bytes out — unit-testable without
-// Godot); write_file/read_file are thin FileAccess helpers so user:// paths
-// work on every platform, web included.
+// The envelope is engine-free (bytes in, bytes out, so it can be unit-tested
+// without Godot). write_file and read_file are thin FileAccess helpers so user://
+// paths work on every platform, web included.
 
 import gd "godot:godot"
 import "godot:gdext"
@@ -36,14 +36,14 @@ import "core:mem"
 import "base:intrinsics"
 
 MAGIC :: u32(0x46534C50) // "FSLP"
-// HAND-BUMPED, and the one place in the kit that still should be — see
-// save.md's "what crosses time, what crosses the wire". Bytes crossing TIME
-// take the generated FNV field hash (gd:"backup" blobs, write_pod); bytes
-// crossing THE WIRE take a rev at the join door (ksess.PROTOCOL_REV,
-// knet.WIRE_REV, each wire package's own). FORMAT is neither: it versions the
-// ENVELOPE — magic, stamps, two length-prefixed ranges — which has no field
-// set to hash and must be readable by a reader that has agreed to nothing yet.
-// The changelog below IS the contract; bump it with the snapshot layout.
+// FORMAT is bumped by hand, and it is the one place in the kit where that is still
+// right (see save.md, "what crosses time, what crosses the wire"). Bytes that cross
+// time use the generated field hash (gd:"backup" blobs, write_pod); bytes that cross
+// the wire use a revision checked when a peer joins (ksess.PROTOCOL_REV,
+// knet.WIRE_REV, and each wire package's own). FORMAT is neither: it versions the
+// envelope (magic, stamps, two length-prefixed ranges), which has no field set to
+// hash and must be readable by a reader that has not agreed to anything yet. The
+// changelog below is the contract; bump it whenever the snapshot layout changes.
 FORMAT :: u16(5) // 5: immutable scene variant in each entity tuple
 
 Header :: struct {
@@ -63,10 +63,10 @@ save_write :: proc(s: ^ksess.Session, w: ^knet.Writer, game_version: u16, game_b
     ksess.session_snapshot(s, w)
 }
 
-// Parse and validate the envelope; the reader is left positioned on the
-// session snapshot (hand it to save_restore). ok=false on wrong magic or a
-// format from a different toolkit — never on a merely different game_version
-// (that verdict belongs to the game).
+// Parse and validate the envelope; the reader is left positioned at the session
+// snapshot (pass it to save_restore). ok=false on a wrong magic number or a format
+// from a different toolkit version, never merely because game_version differs
+// (that decision belongs to the game).
 save_read_header :: proc(r: ^knet.Reader) -> (h: Header, ok: bool) {
     if knet.read_u32(r) != MAGIC || knet.read_u16(r) != FORMAT {
         return {}, false
@@ -78,32 +78,33 @@ save_read_header :: proc(r: ^knet.Reader) -> (h: Header, ok: bool) {
     return h, !r.err
 }
 
-// Become the host of the saved run, under the identity that saved it. Call
-// on a FRESH session with the factory installed (entities recreate through
-// it); returns false on a corrupt snapshot.
+// Become the host of the saved run, under the identity that saved it. Call it on a
+// fresh session with the factory installed (entities are recreated through it);
+// returns false on a corrupt snapshot.
 save_restore :: proc(s: ^ksess.Session, name: string, r: ^knet.Reader, h: Header) -> bool {
     return ksess.session_host_resume(s, h.saved_by, name, knet.reader_remaining(r))
 }
 
-// Why a resume refused — each case is a different sentence to the player.
+// Why a resume was refused. Each case needs a different message for the player.
 Resume_Error :: enum {
     Ok,
     No_File, // nothing saved at `path`
-    Bad_Envelope, // wrong magic/format — not one of ours
+    Bad_Envelope, // wrong magic or format: not a file this toolkit wrote
     Wrong_Version, // a different game (or older content) wrote it
-    Corrupt, // the session snapshot didn't parse
+    Corrupt, // the session snapshot did not parse
 }
 
-// The whole "Resume" button in one call: read the file, validate the
-// envelope, check the game's version stamp, restore the run (the caller is
-// seated as host; friends rejoin with their tokens like any reconnect).
-// Returns the GAME BLOB — temp-allocated, parse it immediately — for the
-// campaign state the session can't know about.
+// The whole "Resume" button in one call: read the file, validate the envelope, check
+// the game's version stamp and restore the run (the caller is seated as host; friends
+// rejoin with their tokens like any reconnect). It returns the game blob, allocated
+// from the temp allocator (parse it immediately), which holds the campaign state
+// that the session cannot know about.
 //
-// Needs the factory installed (entities recreate through it). Transport
-// order is flexible: nothing sends until the session ticks, so bring the
-// wire up before or after — and a resume that succeeds before a transport
-// that fails is safe to abandon, the next *_start re-inits.
+// The factory must be installed (entities are recreated through it). The order of
+// bringing up the transport is flexible: nothing is sent until the session ticks, so
+// the wire can come up before or after, and a resume that succeeds before a
+// transport that fails is safe to abandon, because the next *_start initializes
+// again.
 resume :: proc(
     s: ^ksess.Session,
     name: string,
@@ -140,7 +141,7 @@ resume :: proc(
 // ---- file helpers (FileAccess: user:// works everywhere, web included) ---------
 
 write_file :: proc(path: string, bytes: []u8) -> bool {
-    gpath := gd.new_string_odin(path) // caller-owned engine String (Ergonomics rule)
+    gpath := gd.new_string_odin(path) // caller-owned engine String, freed below
     defer gd.free_string(gpath)
     f := gd.file_access_open(gpath, .Write)
     defer gd.release_ref(f)
@@ -169,7 +170,7 @@ file_exists :: proc(path: string) -> bool {
     return bool(gd.file_access_file_exists(gpath))
 }
 
-// The whole file; the caller owns the slice. ok=false when absent/unreadable.
+// The whole file; the caller owns the slice. ok=false when absent or unreadable.
 read_file :: proc(path: string, allocator := context.allocator) -> (bytes: []u8, ok: bool) {
     gpath := gd.new_string_odin(path)
     defer gd.free_string(gpath)
@@ -195,34 +196,34 @@ read_file :: proc(path: string, allocator := context.allocator) -> (bytes: []u8,
     return bytes, true
 }
 
-// ---- versioned local POD records -------------------------------------------
+// Versioned local plain-data records.
 //
-// A profile, a settings blob, unlocked cosmetics — state that lives on ONE
-// machine, not in the session snapshot. Every game hand-rolled the same shape:
-// a version u16, then a field-by-field write_u32/read_u8 pair, then a fresh-
-// start on a version or length mismatch. record_* is that shape, once — the
-// gd:"backup" POD discipline pointed at a file.
+// A profile, a settings blob or unlocked cosmetics are state that lives on one
+// machine, not in the session snapshot. Games would otherwise each write the same
+// shape: a u16 version, then field-by-field write_u32 and read_u8 pairs, then a
+// fresh start on a version or length mismatch. record_* provides that shape once: the
+// gd:"backup" plain-data rule applied to a file.
 //
-// The value IS its bytes (POD only — the #assert below refuses a pointer or a
+// The value is its bytes (plain data only: the #assert below refuses a pointer or a
 // slice, which a raw copy would serialize as a dangling address). A record must
 // match this build's version and exact payload size. Bump the version for every
 // layout change, including appended fields: padding can hide a changed layout
-// behind an unchanged size. Migrate owned files explicitly before retiring an
-// old layout; the runtime never guesses by truncating or zero-filling bytes.
-// Same-machine bytes: padding and endianness are stable within a version, which
-// is exactly the scope ("local record") this serves.
+// behind an unchanged size. Migrate owned files explicitly before retiring an old
+// layout; the runtime never guesses by truncating or zero-filling bytes.
+// The bytes are for the same machine: padding and endianness are stable within a
+// version, which is the scope of a local record.
 RECORD_MAGIC :: u32(0x5245_4344) // "RECD"
 
 Record_Result :: enum u8 {
     Ok, // decoded into `value`
-    Missing, // no file yet — a fresh start, silently
-    Skew, // a different version or payload size — an incompatible layout
-    Corrupt, // wrong magic / truncated / garbled; start fresh, loudly
+    Missing, // no file yet: a fresh start, silently
+    Skew, // a different version or payload size: an incompatible layout
+    Corrupt, // wrong magic, truncated or garbled; start fresh and say so
 }
 
-// Frame a POD value into bytes: [MAGIC][version u16][size u32][raw bytes]. The
-// pure half of record_write, so a game can send the record somewhere other than
-// a file (and so it is testable without the engine's FileAccess).
+// Frame a plain-data value into bytes: [MAGIC][version u16][size u32][raw bytes].
+// This is the pure half of record_write, so a game can send the record somewhere
+// other than a file (and so it can be tested without the engine's FileAccess).
 record_encode :: proc(value: $T, version: u16, allocator := context.allocator) -> []u8 {
     #assert(
         intrinsics.type_is_nearly_simple_compare(T) &&
@@ -268,15 +269,15 @@ record_decode :: proc($T: typeid, bytes: []u8, version: u16) -> (value: T, resul
     return value, .Ok
 }
 
-// Save a POD record to `path` (a user:// file). false = the disk refused.
+// Save a plain-data record to `path` (a user:// file). false means the disk refused.
 record_write :: proc(value: $T, path: string, version: u16) -> bool {
     bytes := record_encode(value, version, context.temp_allocator)
     return write_file(path, bytes)
 }
 
-// Load a POD record from `path`. .Missing = no file yet (a fresh start); .Skew /
-// .Corrupt = there was one but this build cannot use it (start fresh, and say so
-// — a silently-dropped save is a worse bug than a loud one).
+// Load a plain-data record from `path`. .Missing means no file yet (a fresh start);
+// .Skew or .Corrupt means there was a file but this build cannot use it (start
+// fresh, and say so: a silently dropped save is a worse bug than a loud one).
 record_read :: proc($T: typeid, path: string, version: u16) -> (value: T, result: Record_Result) {
     bytes, ok := read_file(path, context.temp_allocator)
 

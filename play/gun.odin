@@ -1,9 +1,10 @@
 package play
 
-// play/gun — a reusable GUN as a drop-in block: mag + reload + jam, host-authoritative and
-// client-predicted, configured by knobs. The whole point of scriptgen's verb-composition: embed
-// one field and the entity gets a working trigger, both the replicated state AND the `gun_fire`
-// verb travelling with it.
+// play/gun is a reusable gun as an embeddable block: magazine, reload and jam,
+// decided by the host and predicted by the client, configured by `Gun_Def` values.
+// Embed one field and the entity gets a working trigger: the replicated state and
+// the `gun_fire` command come with it, through script generation's command
+// composition.
 //
 //   Runner :: struct {
 //       owner:  gd.Node2d,
@@ -11,41 +12,46 @@ package play
 //       weapon: play.Gun,   // -> the entity gets `runner_weapon_fire` on its command table
 //   }
 //
-// WHAT THE BLOCK OWNS (and you never re-hand-roll): the magazine, the reload dwell, and the
-// jam/clear state machine — resolved DETERMINISTICALLY inside the `gun_fire` command, which runs
-// on the host AND the predicting client from byte-identical input. So kit/net's own prediction
-// revert + reject-truth reconcile the gun for free (its replicated fields are in the entity
-// descriptor) — no client-side shadow copy, no hand-written reconcile. `g.fired` says whether a
-// live round left the barrel this pull (jams, empty-clicks, and clear-taps leave it false).
+// The block owns the magazine, the reload delay and the jam and clear state machine.
+// It is resolved deterministically inside the `gun_fire` command, which runs on the
+// host and on the predicting client from identical input. kit/net's prediction
+// revert and rejection reconcile therefore keep the gun correct without extra code
+// (its replicated fields are in the entity descriptor): no client-side shadow copy
+// and no hand-written reconcile. `g.fired` says whether a live round left the barrel
+// on this pull (jams, empty clicks and clear taps leave it false).
 //
-// WHAT STAYS YOURS — two seams, because they can't be general:
-//   * CADENCE — WHEN to pull. Responsive fire is a per-local-player wall-clock feel (the pacer
-//     lesson): the wielder paces and predicts on its own clock, never waiting for replicated
-//     state. So the game issues `..._fire_cmd` when ITS pace says now (a play.Pace, holding for
-//     `g.def.reload_ticks` while `g.mode == .Reloading`). The gun tells you its state; you
-//     time the trigger.
-//   * EFFECT — WHAT a shot does. A projectile / hitscan / damage touches the game's world, which
-//     the gun can't know. Read `g.fired` at the issue site to draw YOUR muzzle flash, and in the
-//     command hook (keyed by this command's index) to spawn the authoritative shot from the
-//     pull's aim AND ORIGIN (the wire args). Cross-entity effects are the game's, exactly as
-//     any command's are.
+// Two things stay in the game, because they cannot be general:
+//   * Cadence, which is when to pull. Responsive fire depends on each local player's
+//     wall clock: the wielder paces and predicts on its own clock and never waits for
+//     replicated state. The game issues `..._fire_cmd` when its own pace allows (a
+//     play.Pace, held for `g.def.reload_ticks` while `g.mode == .Reloading`). The
+//     gun tells you its state; you time the trigger.
+//   * The effect, which is what a shot does. A projectile, hitscan or damage touches
+//     the game's world, which the gun does not know. Read `g.fired` at the call site
+//     to draw your muzzle flash, and in the command hook (keyed by this command's
+//     index) to spawn the authoritative shot from the pull's aim and origin (the
+//     command arguments). Cross-entity effects belong to the game, as with any
+//     command.
 //
-// THE PULL CARRIES ITS ORIGIN (ox, oy) — the wielder's own muzzle, as the shooter's screen saw
-// it. On an OWNER-STREAMED wielder (x/y `gd:"owner"`, the kit/net avatar default) the host's
-// copy lags a stream behind, so a shot the host launches from ITS copy of the wielder leaves
-// from behind a moving shooter — on every screen, including the shooter's, whose own tracer
-// left the live muzzle. That is a gameplay divergence (the wounding line is not the line the
-// shooter saw hit), not a presentation one. The claimed origin is UNTRUSTED input: in your
-// `_then` hook leash it against your copy before launching —
-// `kcombat.leash({ox, oy, 0}, {self.x, self.y, 0}, LEASH)` — honest latency offsets pass,
-// teleport-cheese is dragged back to arm's length (cavecrawl's spelunker_throw is the pattern).
-// The gun can't leash for you: it does not know the wielder's position (below). A wielder whose
-// position the host simulates itself (a kit/sim `gd:"predict"` body) just passes its own x/y —
-// host and owner agree on the tick's position, so the leash is a no-op there.
+// The pull carries its origin (ox, oy): the wielder's own muzzle, as the shooter's
+// screen saw it. When the wielder's x and y are an owner stream (`gd:"owner"`, the
+// kit/net avatar default), the host's copy lags one stream update behind, so a shot
+// the host launches from its own copy of the wielder leaves from behind a moving
+// shooter on every screen, including the shooter's, whose own tracer left the live
+// muzzle. That is a gameplay difference (the line that wounds is not the line the
+// shooter saw hit), not only a presentation one. The claimed origin is untrusted
+// input: in your `_then` hook, leash it against your copy before launching with
+// `kcombat.leash({ox, oy, 0}, {self.x, self.y, 0}, LEASH)`. Honest latency offsets
+// pass and teleports are pulled back to arm's length (cavecrawl's spelunker_throw
+// is the pattern). The gun cannot leash for you because it does not know the
+// wielder's position. A wielder whose position the host simulates itself (a kit/sim
+// `gd:"predict"` body) passes its own x and y; the host and owner agree on the
+// tick's position, so the leash does nothing there.
 //
-// The wielder is NOT threaded in (unlike a game-specific composed command): the gun is
-// self-contained through its knobs, so `gun_fire` reaches nothing outside the block — which is
-// what makes it reusable across entity types (a player, an enemy, a turret) unchanged.
+// The wielder is not passed in (unlike a game-specific composed command). The gun is
+// self-contained through its `Gun_Def` values, so `gun_fire` touches nothing outside
+// the block, which lets the same block work unchanged on a player, an enemy or a
+// turret.
 
 Gun_Mode :: enum u8 {
     Ready,
@@ -53,49 +59,50 @@ Gun_Mode :: enum u8 {
     Jammed,
 }
 
-// The gun's identity as DATA — the knobs. Host-assigned at equip and replicated (it rarely
-// changes, so it's near-free on the wire via delta compression) so both peers resolve the
-// deterministic jam identically and every screen's HUD reads the same numbers.
+// The gun's identity as data. The host assigns it at equip and it replicates (it
+// rarely changes, so delta compression makes it nearly free on the wire), so both
+// peers resolve the deterministic jam identically and every screen's HUD reads the
+// same numbers.
 Gun_Def :: struct {
     mag:            u16, // rounds per magazine
-    reload_ticks:   u16, // reload dwell, in NET ticks
-    jam_per_mille:  u16, // per-shot jam chance in ‰ (0 = never jams)
-    jam_taps:       u8, // trigger-pulls to clear a jam
+    reload_ticks:   u16, // reload delay, in network ticks
+    jam_per_mille:  u16, // per-shot jam chance in thousandths (0 = never jams)
+    jam_taps:       u8, // trigger pulls needed to clear a jam
     _wire_reserved: u8, // explicit protocol byte; prevents target-owned tail padding
 }
 
 Gun :: struct {
-    def:                Gun_Def `gd:"replicate"`, // the knobs (POD blob; host-assigned at equip)
-    ammo:               u16 `gd:"replicate"`, // rounds left in the mag
-    mode:               Gun_Mode `gd:"replicate"`, // Ready / Reloading / Jammed — host-written, every screen reads
-    reload_cd:          u16 `gd:"replicate"`, // host countdown to reload done (0 = not reloading)
-    taps:               u8 `gd:"replicate"`, // clear-taps left on a jam (replicated so the mash reads on every screen)
-    salt:               u32 `gd:"replicate"`, // jam-seed context the game sets (floor/run/player); 0 is fine
-    spent:              u32 `gd:"replicate"`, // lifetime rounds consumed since equip — the jam roll's never-repeating half
-    aim_x, aim_y:       f32, // scratch: the last pull's aim, for the game's effect hook (host-side)
-    origin_x, origin_y: f32, // scratch: the last pull's CLAIMED origin (the wielder's own muzzle) — leash it in the hook
-    fired:              bool, // scratch: did the last pull send a live round — the game's EFFECT signal
-    pull:               Gun_Pull, // scratch: WHICH arm of the FSM the last pull ran — receipts/sfx read it
-    // instead of reverse-engineering the transition from post-state
+    def:                Gun_Def `gd:"replicate"`, // the definition values (plain-data blob; assigned by the host at equip)
+    ammo:               u16 `gd:"replicate"`, // rounds left in the magazine
+    mode:               Gun_Mode `gd:"replicate"`, // Ready / Reloading / Jammed; written by the host, read on every screen
+    reload_cd:          u16 `gd:"replicate"`, // host countdown until the reload is done (0 = not reloading)
+    taps:               u8 `gd:"replicate"`, // clear taps left on a jam (replicated so every screen sees the mashing)
+    salt:               u32 `gd:"replicate"`, // jam-seed context the game sets (floor, run or player); 0 is fine
+    spent:              u32 `gd:"replicate"`, // lifetime rounds used since equip; the part of the jam roll that never repeats
+    aim_x, aim_y:       f32, // the last pull's aim, for the game's effect hook (host side)
+    origin_x, origin_y: f32, // the last pull's claimed origin (the wielder's own muzzle); leash it in the hook
+    fired:              bool, // whether the last pull sent a live round; the signal for the game's effect
+    pull:               Gun_Pull, // which branch of the state machine the last pull ran; effects and sounds read it
+    // instead of inferring the transition from the state afterward
 }
 
-// What one trigger pull actually did — the outcome `fired` compresses to a
-// bool. Hosts used to infer these from the post-pull state (a fresh jam reads
-// as taps == def.jam_taps, an unjam as Ready-and-not-fired), which is exactly
-// the kind of fragile archaeology a scratch enum deletes.
+// What one trigger pull did: the outcome that `fired` reduces to a bool. Hosts
+// would otherwise have to infer it from the state after the pull (a fresh jam reads
+// as taps == def.jam_taps, an unjam as Ready and not fired), which is fragile.
 Gun_Pull :: enum u8 {
     Held, // reloading: the pull was absorbed (the pacer usually prevents it)
     Fired, // a live round left the barrel (fired = true)
-    Jammed, // the round was a dud — ejected, the mash begins
+    Jammed, // the round was a dud: it is ejected and the mashing begins
     Empty, // dry click: the reload begins
-    Clear_Tap, // a mash pull chipped a tap (still jammed)
-    Cleared, // the LAST tap — Ready again, no round yet
+    Clear_Tap, // a mashing pull removed one tap (still jammed)
+    Cleared, // the last tap: Ready again, no round fired yet
 }
 
-// gun_equip — host-only, at spawn or on a weapon swap: stamp the knobs, top off the mag, go
-// Ready. `salt` folds any per-context entropy you want the deterministic jam to depend on (the
-// floor number, the run seed, the player id) so a dud round can't be memorised across runs; 0 is
-// a fine default.
+// gun_equip runs on the host only, at spawn or on a weapon swap. It sets the
+// `Gun_Def` values, fills the magazine and sets the mode to Ready. `salt` mixes in
+// any per-context entropy you want the deterministic jam to depend on (the floor
+// number, the run seed, the player id), so a dud round cannot be memorised across
+// runs; 0 is a fine default.
 gun_equip :: proc(g: ^Gun, def: Gun_Def, salt: u32 = 0) {
     g.def = def
     g.ammo = def.mag
@@ -106,16 +113,17 @@ gun_equip :: proc(g: ^Gun, def: Gun_Def, salt: u32 = 0) {
     g.mode = .Ready
 }
 
-// gun_fire — PULL THE TRIGGER. A composed, PREDICTED command: scriptgen hoists it onto whatever
-// entity embeds the Gun (`weapon: Gun` -> `<entity>_weapon_fire`), and it runs identically on the
-// host and the predicting client. It resolves the mag/reload/jam FSM in place. The bool it returns
-// is kit/net's APPLIED signal — a gun pull is ALWAYS a valid transition (fire, jam, reload, or
-// clear-tap), so it is always true; a `false` would tell kit/net to REVERT the transition, which a
-// jam or a reload must never do. Whether a live round actually LEFT THE BARREL is `g.fired`, which
-// the game reads at the issue site (draw the muzzle flash) and in its command hook (spawn the
-// shot). `dx,dy` is the aim and `ox,oy` the wielder's OWN muzzle position at the pull (the
-// owner-carried origin — see the header: leash it in the hook), both stashed for that hook —
-// the gun itself is aim- and position-agnostic.
+// gun_fire pulls the trigger. It is a predicted command that script generation adds
+// to whatever entity embeds the Gun (`weapon: Gun` becomes `<entity>_weapon_fire`),
+// and it runs identically on the host and the predicting client. It resolves the
+// magazine, reload and jam state machine in place. The bool it returns is kit/net's
+// "applied" signal. A gun pull is always a valid transition (fire, jam, reload or
+// clear tap), so it is always true; a false would make kit/net revert the transition,
+// which a jam or a reload must never do. Whether a live round left the barrel is
+// `g.fired`, which the game reads at the call site (to draw the muzzle flash) and in
+// its command hook (to spawn the shot). `dx, dy` is the aim and `ox, oy` is the
+// wielder's own muzzle position at the pull (see the header: leash it in the hook).
+// Both are stored for that hook; the gun itself does not depend on aim or position.
 @(gd_command = knet.ACTION_OWNER_PREDICTED)
 gun_fire :: proc(g: ^Gun, dx, dy: f32, ox, oy: f32) -> bool {
     g.aim_x, g.aim_y = dx, dy
@@ -127,7 +135,7 @@ gun_fire :: proc(g: ^Gun, dx, dy: f32, ox, oy: f32) -> bool {
         // The pacer holds through a reload; a stray pull that raced it is a no-op (still applied).
         g.pull = .Held
     case .Jammed:
-        // Mash to clear — each pull chips a tap; no round leaves until it's Ready again.
+        // Mash to clear: each pull removes a tap; no round leaves until the gun is Ready again.
         if g.taps > 0 {
             g.taps -= 1
         }
@@ -140,7 +148,7 @@ gun_fire :: proc(g: ^Gun, dx, dy: f32, ox, oy: f32) -> bool {
         }
     case .Ready:
         if g.ammo == 0 {
-            // Empty — begin the reload; the host counts it down in gun_tick, the pacer holds.
+            // Empty: begin the reload; the host counts it down in gun_tick and the pacer holds.
             g.mode = .Reloading
             g.reload_cd = g.def.reload_ticks
             g.pull = .Empty
@@ -166,9 +174,9 @@ gun_fire :: proc(g: ^Gun, dx, dy: f32, ox, oy: f32) -> bool {
     return true // the pull applied — jam/reload/clear-tap are valid outcomes, not rejections
 }
 
-// gun_tick — HOST per-tick: run the reload dwell. Call once per net tick per gun on the host; the
-// authoritative half of the client's predicted reload gap (they finish within a hair). No-op
-// unless reloading.
+// gun_tick runs on the host once per network tick per gun and counts down the reload.
+// It is the host's authoritative side of the reload the client predicts (the two
+// finish within a moment of each other). It does nothing unless the gun is reloading.
 gun_tick :: proc(g: ^Gun) {
     if g.mode == .Reloading && g.reload_cd > 0 {
         g.reload_cd -= 1
@@ -180,21 +188,20 @@ gun_tick :: proc(g: ^Gun) {
     }
 }
 
-// THE MODE'S PRESENTATION is the game's edge hook on the embedding entity —
-// branch on (old, new) for enter/exit cues (a JAM burst, a reload click, a
-// Ready pop), fired on every screen by the session's edge pass, no per-frame
-// scan and no coordination:
+// Presentation of the mode is the game's edge hook on the embedding entity. Branch
+// on (old, new) for enter and exit cues (a jam burst, a reload click, a Ready pop).
+// The session's edge pass calls it on every screen, with no per-frame scan and no
+// coordination:
 //
 //   runner_weapon_mode_edge :: proc(g: ^Game, self: ^Runner, old, new: play.Gun_Mode) {
 //       #partial switch new { case .Jammed: spark(); case .Ready: click() }
 //   }
 
-// gun_jams — the deterministic per-shot jam roll: seeded from the shared salt and the gun's
-// LIFETIME round counter, which never repeats. (It once seeded from the mag position — fine on a
-// 20-round iron, but a 3-shell drum re-rolled the SAME three verdicts every magazine, so one
-// cursed (salt, slot) pair read as a 33% jam rate for an entire floor.) Unpredictable to the
-// player, IDENTICAL on host and client — so the client predicts the jam and shows it with
-// zero lag while the host stays authoritative. `def.jam_per_mille == 0` never jams.
+// gun_jams is the deterministic per-shot jam roll. It is seeded from the shared salt
+// and the gun's lifetime round counter, which never repeats. It is unpredictable to
+// the player but identical on the host and the client, so the client predicts the
+// jam and shows it with no delay while the host stays authoritative.
+// `def.jam_per_mille == 0` never jams.
 gun_jams :: proc "contextless" (g: ^Gun) -> bool {
     if g.def.jam_per_mille == 0 {
         return false
@@ -207,8 +214,8 @@ gun_jams :: proc "contextless" (g: ^Gun) -> bool {
     return u16(h % 1000) < g.def.jam_per_mille
 }
 
-// Convenience predicates the pacer and HUD read — the gun's state is public (`g.mode`,
-// `g.ammo`, `g.def`), but these name the intent at the call site.
+// Convenience predicates that the pacer and HUD read. The gun's state is public
+// (`g.mode`, `g.ammo`, `g.def`), but these name the intent at the call site.
 gun_reloading :: proc "contextless" (g: ^Gun) -> bool {
     return g.mode == .Reloading
 }
