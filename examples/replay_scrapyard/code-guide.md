@@ -68,18 +68,20 @@ nesting; a flat data table need not become many tiny functions.
 
 ## Format the code
 
-The project-local `odinfmt.json` uses tabs and a 120-column target. From the
-repository root:
+The project-local `odinfmt.json` sets four-space indentation, a 120-column target
+and no alignment of fields or values. From the repository root:
 
 ```sh
 nix develop --command python3 examples/replay_scrapyard/tools/format.py
 nix develop --command python3 examples/replay_scrapyard/tools/format.py --check
 ```
 
-The command covers handwritten Odin in scripts, shared code and tools, excluding
-generated bindings and frozen revision definitions. Godot's format-on-save uses
-the same configuration. The formatter preserves inline blocks, so write new
-control flow across lines explicitly.
+The command runs the repository formatter (`tools/format/format.sh`) over
+handwritten Odin in scripts, shared code and tools, skipping generated
+`*.gen.odin` files. It puts each statement on its own line, opens one-line
+blocks and writes a return value that spans lines as `return (` ... `)`.
+Godot's format-on-save uses the same configuration but runs `odinfmt` alone, so
+run the command before committing.
 
 Formatting a definition extractor or catalog source changes its provenance hash.
 Rebuild, then use `tools/stock.py --project /absolute/path/to/built/project` to

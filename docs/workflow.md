@@ -113,6 +113,13 @@ script starter, the Replay starter and the Box3D starter ship that `odinfmt.json
 **Project → Tools → Set Up Odin Scripts** copies it to the project root when the project
 has none.
 
+Format on save runs `odinfmt` alone. The repository's formatter (`make format`) adds a
+few layout rules that `odinfmt` has no setting for: it caps alignment padding at 12
+spaces, writes a return value that spans lines as `return (` ... `)` without a trailing
+`\`, indents the arguments of every call broken after `(`, keeps attributes directly
+above their declarations, and opens one-line blocks. A save can undo the first three in
+the file it formats; the next `make format` restores them.
+
 Before every save, Godot's script editor converts indentation to the **Text Editor →
 Behavior → Indent** type, which is tabs unless changed. The Replay and Box3D starters'
 `project.godot` override it for the project:

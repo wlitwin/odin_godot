@@ -17,8 +17,12 @@ compile together into the scripts library. Edit the authored source.
 Use [Odin's naming and style conventions](https://github.com/odin-lang/examples/wiki/Naming-and-style-convention):
 `Ada_Case` for types and enum members, `snake_case` for procedures and fields,
 and `SCREAMING_SNAKE_CASE` for constants. Prefer a short, meaningful import alias.
-Indent with four spaces and put each statement on its own line; `make format`
-applies this layout. Use explicit error handling in examples. Generated Godot
+Indent with four spaces and put each statement on its own line. `make format`
+applies this layout: it sets blocks and declarations apart with blank lines,
+keeps each attribute directly above its declaration, aligns neighbouring fields
+and values only while no line needs more than 12 spaces of padding, and writes a
+return value that spans lines as `return (` ... `)`. Use explicit error handling
+in examples. Generated Godot
 bindings retain their existing engine-derived names, such as `gd.Node2d` and
 `gd.node2d_set_position`.
 

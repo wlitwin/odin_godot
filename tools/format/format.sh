@@ -8,15 +8,28 @@
 # --check writes nothing: it lists the files that would change and exits 1 if any would.
 #
 # Style comes from odinfmt.json: the nearest one above each file wins, as in the editor.
-# Every file goes through three steps on a scratch copy:
+# Every file goes through four steps on a scratch copy:
 #   1. prep split   each statement on its own line: non-empty one-line blocks are opened,
 #                   `do` bodies become braced blocks, `;`-joined statements are split, and
 #                   a blank line sets off each if/for/switch/when/block and each procedure
-#                   or type declaration from its neighbours.
+#                   or type declaration from its neighbours. An attribute sits directly
+#                   above its declaration: blank lines between them are removed.
 #                   (odinfmt keeps single-line blocks as written, so it can't do this.)
 #   2. odinfmt -w   indentation, spacing, wrapping (twice: one pass doesn't always settle).
-#   3. prep verify  the result must have the original's tokens, comments and AST shape.
+#   3. prep tidy    corrects three layouts odinfmt writes, changing only spaces:
+#                   - alignment is capped at 12 spaces: consecutive fields, field values
+#                     and enum values align in runs, and a member that would give some
+#                     member of its run more than 12 spaces of padding starts a new run;
+#                   - a multi-line return is `return (` ... `)`, without the line
+#                     continuation `\` odinfmt puts before the `)`;
+#                   - the arguments of a call broken after `(` are indented one level
+#                     deeper than the line holding the `(`, which odinfmt misses when the
+#                     call contains a comment and ends with a compound or procedure literal.
+#   4. prep verify  the result must have the original's tokens, comments and AST shape.
 # Only verified files are copied back; a file that fails is left as it was and reported.
+# Format on save in an editor runs odinfmt alone (step 2). A file it saves keeps blank lines
+# below attributes that were already there, and gets back odinfmt's uncapped alignment, its
+# `return(` ... `\` and its unindented call arguments, until this script runs again.
 #
 # Skipped: *.gen.odin (generated bindings and scriptgen output) and bindgen/upstream/
 # (vendored). Untracked files are included unless gitignored.
@@ -44,12 +57,14 @@ for tool in "$ODIN" "$ODINFMT"; do
     fi
 done
 
-# The helper binary is cached outside the repo and rebuilt when its source changes.
+# The helper binary is cached outside the repo, named by a checksum of its source, so
+# checkouts with different versions of the helper never run each other's build.
 cache="${TMPDIR:-/tmp}/odin_godot-format-${UID:-user}"
-prep="$cache/prep"
-if [[ ! -x "$prep" || "$ROOT/tools/format/prep.odin" -nt "$prep" ]]; then
+prep="$cache/prep-$(cksum < "$ROOT/tools/format/prep.odin" | tr -s ' \t' '--')"
+if [[ ! -x "$prep" ]]; then
     mkdir -p "$cache"
-    "$ODIN" build "$ROOT/tools/format" -out:"$prep" >&2
+    "$ODIN" build "$ROOT/tools/format" -out:"$prep.$$" >&2
+    mv -f "$prep.$$" "$prep"
 fi
 
 work="$(mktemp -d "${TMPDIR:-/tmp}/odin_godot-format.XXXXXX")"
@@ -102,10 +117,11 @@ for _ in 1 2; do
         xargs -0 -n 1 -P "$jobs" sh -c '"$0" -w "$1" > /dev/null 2>&1 || printf "%s\todinfmt failed\n" "$1"' "$ODINFMT" \
         >> "$work/odinfmt.out" || true
 done
+"$prep" tidy "$work/copies" > "$work/tidy.out" || true
 "$prep" verify "$work/pairs" > "$work/verify.out" || true
 
 # One reason per rejected file, repo-relative; the first step to object names it.
-cat "$work/verify.out" "$work/split.out" "$work/odinfmt.out" | sed "s|^$ROOT/||; s|^$work/tree/||" |
+cat "$work/verify.out" "$work/split.out" "$work/odinfmt.out" "$work/tidy.out" | sed "s|^$ROOT/||; s|^$work/tree/||" |
     awk -F'\t' '!seen[$1]++' > "$work/rejected"
 cut -f1 "$work/rejected" > "$work/rejected.paths"
 

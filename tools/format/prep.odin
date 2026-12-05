@@ -5,18 +5,33 @@
 //                      `do` bodies become braced blocks, `;`-joined statements are split, and
 //                      block constructs (if/for/switch/when/blocks, procedure and type
 //                      declarations) get a blank line between them and their neighbours.
-//                      Only newlines are inserted (plus `do` -> `{ }`); odinfmt reindents after.
+//                      Blank lines between an attribute and its declaration are removed.
+//                      Only line breaks change (plus `do` -> `{ }`); odinfmt reindents after.
 //                      odinfmt cannot do this itself: it keeps single-line blocks as written.
+//   prep tidy   LIST   rewrite each file in place after odinfmt, changing only spaces, line
+//                      indentation and line-continuation backslashes:
+//                      - alignment is capped: consecutive fields align in runs, and a field
+//                        that would give some field of its run more than MAX_ALIGN_PADDING
+//                        spaces of padding starts a new run (struct fields, field values in
+//                        compound literals, enum values, both columns of bit_field fields);
+//                      - a multi-line return is `return (` ... `)`, without the `\` that
+//                        odinfmt writes before the closing parenthesis;
+//                      - the arguments of a call broken after `(` sit one level deeper than
+//                        the line holding the `(`.
+//                      odinfmt recomputes all of this from the syntax tree on every run, so
+//                      tidying its fresh output keeps the pipeline idempotent.
 //   prep verify LIST   each line of LIST is `ORIGINAL<TAB>FORMATTED`. A pair passes when both
 //                      parse and have the same tokens, comments and AST shape, ignoring only
 //                      what formatting legitimately changes: semicolons, `do`, braces and
 //                      grouping and attribute parentheses (the AST shape still pins block
 //                      structure and precedence), trailing commas, and the `_:` odinfmt gives
 //                      unnamed parameters (`proc(u32)` and `proc(_: u32)` are the same type).
+//                      Whitespace and line-continuation backslashes are not tokens.
 //
-// Both print one `PATH<TAB>REASON` line per file they reject and exit 1 if there was any.
+// Each prints one `PATH<TAB>REASON` line per file it rejects and exits 1 if there was any.
 package odinfmt_prep
 
+import "core:encoding/json"
 import "core:fmt"
 import "core:odin/ast"
 import "core:odin/parser"
@@ -25,10 +40,11 @@ import "core:os"
 import "core:reflect"
 import "core:slice"
 import "core:strings"
+import "core:unicode/utf8"
 
 main :: proc() {
-    if len(os.args) != 3 || (os.args[1] != "split" && os.args[1] != "verify") {
-        fmt.eprintln("usage: prep split LIST | prep verify LIST")
+    if len(os.args) != 3 || (os.args[1] != "split" && os.args[1] != "tidy" && os.args[1] != "verify") {
+        fmt.eprintln("usage: prep split LIST | prep tidy LIST | prep verify LIST")
         os.exit(2)
     }
 
@@ -51,6 +67,8 @@ main :: proc() {
 
         if os.args[1] == "split" {
             reason = split_file(line)
+        } else if os.args[1] == "tidy" {
+            reason = tidy_file(line)
         } else {
             orig, _, formatted := strings.partition(line, "\t")
             path = orig
@@ -146,9 +164,57 @@ split_visit :: proc(v: ^ast.Visitor, node: ^ast.Node) -> ^ast.Visitor {
 
             split_list(s, n.body)
         }
+    case ^ast.Value_Decl:
+        attach_attributes(s, n.attributes[:], n.pos)
+    case ^ast.Foreign_Block_Decl:
+        attach_attributes(s, n.attributes[:], n.pos)
+    case ^ast.Foreign_Import_Decl:
+        attach_attributes(s, n.attributes[:], n.pos)
+    case ^ast.Import_Decl:
+        attach_attributes(s, n.attributes[:], n.pos)
     }
 
     return v
+}
+
+// An attribute belongs to the declaration below it: blank lines after each attribute, up
+// to the next attribute or the declaration, are removed. Comments in between stay.
+attach_attributes :: proc(s: ^Splitter, attributes: []^ast.Attribute, decl: tokenizer.Pos) {
+    if len(attributes) == 0 {
+        return
+    }
+
+    // The parser records nested attributes innermost first.
+    sorted := slice.clone(attributes, context.temp_allocator)
+    slice.sort_by(sorted, proc(a, b: ^ast.Attribute) -> bool {
+        return a.pos.offset < b.pos.offset
+    })
+
+    for a, i in sorted {
+        to := i + 1 < len(sorted) ? sorted[i + 1].pos.offset : decl.offset
+        line := strings.index_byte(s.src[a.end.offset:to], '\n')
+
+        if line < 0 {
+            continue
+        }
+
+        // Each line that starts after a newline in the gap and holds only whitespace.
+        start := a.end.offset + line + 1
+
+        for start < to {
+            eol := strings.index_byte(s.src[start:to], '\n')
+
+            if eol < 0 {
+                break
+            }
+
+            if strings.trim_space(s.src[start:start + eol]) == "" {
+                add(s, start, eol + 1, "")
+            }
+
+            start += eol + 1
+        }
+    }
 }
 
 split_block :: proc(s: ^Splitter, b: ^ast.Block_Stmt) {
@@ -229,11 +295,36 @@ split_list :: proc(s: ^Splitter, stmts: []^ast.Stmt) {
 
         eol += prev.end.offset
 
-        if !has_blank_line(s.src, eol, next.pos.offset) {
+        if !has_blank_line(s.src, eol, lead_offset(next)) {
             // After the newline, not at prev's end: a `do` body's closing `}` goes there.
             add(s, eol + 1, 0, "\n")
         }
     }
+}
+
+// Where a statement begins, counting the attributes above a declaration: the blank line
+// that sets a construct off goes above them, and attach_attributes removes any below.
+lead_offset :: proc(stmt: ^ast.Stmt) -> int {
+    attributes: []^ast.Attribute
+
+    #partial switch n in stmt.derived {
+    case ^ast.Value_Decl:
+        attributes = n.attributes[:]
+    case ^ast.Foreign_Block_Decl:
+        attributes = n.attributes[:]
+    case ^ast.Foreign_Import_Decl:
+        attributes = n.attributes[:]
+    case ^ast.Import_Decl:
+        attributes = n.attributes[:]
+    }
+
+    offset := stmt.pos.offset
+
+    for a in attributes {
+        offset = min(offset, a.pos.offset)
+    }
+
+    return offset
 }
 
 // Block statements, and declarations of procedures and multi-line types.
@@ -331,6 +422,424 @@ apply :: proc(src: string, edits: []Edit) -> (string, bool) {
 
     strings.write_string(&out, src[at:])
     return strings.to_string(out), true
+}
+
+// ---------------------------------------------------------------------------
+// tidy
+// ---------------------------------------------------------------------------
+
+// The most spaces alignment may put between a name and what follows it. odinfmt aligns
+// a whole list to its longest name; above this, the list is aligned in runs instead.
+MAX_ALIGN_PADDING :: 12
+
+Tidier :: struct {
+    src:      string,
+    indent:   string, // one indentation level, as odinfmt.json sets it
+    edits:    [dynamic]Edit,
+    calls:    [dynamic]^ast.Call_Expr, // calls broken after `(`
+    frozen:   [dynamic][2]int, // line ranges between `odinfmt: disable` and `enable`
+    verbatim: [dynamic]bool, // per line: starts inside a multi-line string or comment
+}
+
+Aligned :: struct {
+    width: int, // columns before the padding, from the start of the line
+    pad:   int, // spaces odinfmt put there
+    at:    int, // offset of the padding
+}
+
+tidy_file :: proc(path: string) -> string {
+    context.allocator = context.temp_allocator
+    data, err := os.read_entire_file_from_path(path, context.allocator)
+
+    if err != nil {
+        return fmt.tprintf("cannot read: %v", err)
+    }
+
+    src := string(data)
+    indent := indent_unit(path)
+
+    // A fix can move lines that another fix measured (an outer call's arguments hold an
+    // inner call), so each round reparses and the fixes repeat until nothing changes.
+    for _ in 0 ..< 16 {
+        file, ok := parse(path, src)
+
+        if !ok {
+            return "formatted copy does not parse"
+        }
+
+        t := Tidier {
+            src    = src,
+            indent = indent,
+        }
+        scan_lines(&t, file, path)
+        v := ast.Visitor {
+            visit = tidy_visit,
+            data  = &t,
+        }
+
+        for decl in file.decls {
+            ast.walk(&v, decl)
+        }
+
+        indent_calls(&t)
+
+        if len(t.edits) == 0 {
+            if src != string(data) {
+                if werr := os.write_entire_file(path, src); werr != nil {
+                    return fmt.tprintf("cannot write: %v", werr)
+                }
+            }
+
+            return ""
+        }
+
+        out, applied := apply(src, t.edits[:])
+
+        if !applied {
+            return "overlapping edits"
+        }
+
+        src = out
+    }
+
+    return "tidy does not settle"
+}
+
+tidy_visit :: proc(v: ^ast.Visitor, node: ^ast.Node) -> ^ast.Visitor {
+    if node == nil {
+        return nil
+    }
+
+    t := (^Tidier)(v.data)
+
+    #partial switch n in node.derived {
+    case ^ast.Struct_Type:
+        if n.fields != nil {
+            fields: [dynamic]Aligned
+
+            for f in n.fields.list {
+                if len(f.names) > 0 && f.type != nil {
+                    append_aligned(t, &fields, f.names[len(f.names) - 1].end.offset, ':', f.type.pos.offset)
+                }
+            }
+
+            cap_alignment(t, fields[:])
+        }
+    case ^ast.Bit_Field_Type:
+        // Two aligned columns, `name: type | size`; the second is measured once the first
+        // has settled in an earlier round.
+        names, bars: [dynamic]Aligned
+        own_lines := true
+
+        for f, i in n.fields {
+            append_aligned(t, &names, f.name.end.offset, ':', f.type.pos.offset)
+            own_lines &&= i == 0 || f.pos.line != n.fields[i - 1].pos.line
+        }
+
+        if !cap_alignment(t, names[:]) && own_lines {
+            for f in n.fields {
+                bar := f.type.end.offset
+
+                for bar < f.bit_size.pos.offset && t.src[bar] == ' ' {
+                    bar += 1
+                }
+
+                if t.src[bar] == '|' {
+                    append_aligned(t, &bars, f.type.end.offset, 0, bar)
+                }
+            }
+
+            cap_alignment(t, bars[:], shrink_only = false)
+        }
+    case ^ast.Comp_Lit:
+        align_values(t, n.elems)
+    case ^ast.Enum_Type:
+        align_values(t, n.fields)
+    case ^ast.Return_Stmt:
+        plain_return(t, n)
+    case ^ast.Call_Expr:
+        if len(n.args) > 0 && n.args[0].pos.line > n.open.line {
+            append(&t.calls, n)
+        }
+    }
+
+    return v
+}
+
+// `name = value` elements, aligned on the `=`.
+align_values :: proc(t: ^Tidier, elems: []^ast.Expr) {
+    values: [dynamic]Aligned
+
+    for e in elems {
+        if fv, ok := e.derived.(^ast.Field_Value); ok {
+            append_aligned(t, &values, fv.field.end.offset, 0, fv.sep.offset)
+        }
+    }
+
+    cap_alignment(t, values[:])
+}
+
+// Records the padding that ends at `to`: after the `sep` byte that follows `from` (or
+// right at `from` when sep is 0). Members whose padding is not plain spaces on one line
+// are not aligned by odinfmt and are skipped.
+append_aligned :: proc(t: ^Tidier, list: ^[dynamic]Aligned, from: int, sep: byte, to: int) {
+    at := from
+
+    if sep != 0 {
+        for at < to && t.src[at] == ' ' {
+            at += 1
+        }
+
+        if at >= to || t.src[at] != sep {
+            return
+        }
+
+        at += 1
+    }
+
+    if at >= to || is_frozen(t, at) {
+        return
+    }
+
+    for i in at ..< to {
+        if t.src[i] != ' ' {
+            return
+        }
+    }
+
+    start := line_start(t.src, at)
+    append(list, Aligned{width = utf8.rune_count(t.src[start:at]), pad = to - at, at = at})
+}
+
+// Consecutive members align in runs: a member starts a new run when joining the current
+// one would give some member of the run more than MAX_ALIGN_PADDING spaces. With
+// shrink_only, padding never grows, so a list odinfmt left unaligned stays unaligned.
+// Returns whether any padding changed.
+cap_alignment :: proc(t: ^Tidier, members: []Aligned, shrink_only := true) -> (changed: bool) {
+    for first := 0; first < len(members); {
+        lo, hi := members[first].width, members[first].width
+        last := first + 1
+
+        for last < len(members) {
+            w := members[last].width
+
+            if max(hi, w) - min(lo, w) + 1 > MAX_ALIGN_PADDING {
+                break
+            }
+
+            lo, hi = min(lo, w), max(hi, w)
+            last += 1
+        }
+
+        for m in members[first:last] {
+            pad := hi + 1 - m.width
+
+            if shrink_only {
+                pad = min(pad, m.pad)
+            }
+
+            if pad != m.pad {
+                add_edit(t, m.at, m.pad, strings.repeat(" ", pad, context.temp_allocator))
+                changed = true
+            }
+        }
+
+        first = last
+    }
+
+    return
+}
+
+// odinfmt breaks a long single-value return as `return(` ... ` \` `)`: the backslash is a
+// line continuation, which a parenthesis makes redundant. Write `return (` and drop it.
+plain_return :: proc(t: ^Tidier, r: ^ast.Return_Stmt) {
+    if len(r.results) != 1 {
+        return
+    }
+
+    p, ok := r.results[0].derived.(^ast.Paren_Expr)
+
+    if !ok || p.expr.pos.line == p.open.line || is_frozen(t, p.open.offset) {
+        return
+    }
+
+    if t.src[p.open.offset - 1] != ' ' {
+        add_edit(t, p.open.offset, 0, " ")
+    }
+
+    at := p.expr.end.offset
+
+    for at < p.close.offset && (t.src[at] == ' ' || t.src[at] == '\t') {
+        at += 1
+    }
+
+    if at < p.close.offset && t.src[at] == '\\' {
+        add_edit(t, p.expr.end.offset, at + 1 - p.expr.end.offset, "")
+    }
+}
+
+// odinfmt leaves the arguments of some broken calls at the depth of the line holding the
+// `(` (a call whose last argument is a compound or procedure literal and that contains a
+// comment). Those lines move one level deeper. Calls inside another call that moves wait
+// for the next round, when their lines have moved with it.
+indent_calls :: proc(t: ^Tidier) {
+    slice.sort_by(t.calls[:], proc(a, b: ^ast.Call_Expr) -> bool {
+        return a.open.offset < b.open.offset
+    })
+    moved_until := -1
+
+    for c in t.calls {
+        if c.open.offset < moved_until {
+            continue
+        }
+
+        base := line_indent(t.src, c.open.offset)
+        first := t.src[line_start(t.src, c.args[0].pos.offset):c.args[0].pos.offset]
+
+        if strings.trim_space(first) != "" || len(first) >= len(base) + len(t.indent) || is_frozen(t, c.open.offset) {
+            continue
+        }
+
+        shift := strings.repeat(t.indent[:1], len(base) + len(t.indent) - len(first), context.temp_allocator)
+        start := line_start(t.src, c.args[0].pos.offset)
+        // The `)` keeps the depth of the line holding the `(` unless an argument ends there.
+        last := c.close.line
+
+        if strings.trim_space(t.src[line_start(t.src, c.close.offset):c.close.offset]) == "" {
+            last -= 1
+        }
+
+        for line := c.args[0].pos.line; line <= last; line += 1 {
+            eol := strings.index_byte(t.src[start:], '\n')
+
+            if eol < 0 {
+                break
+            }
+
+            if strings.trim_space(t.src[start:start + eol]) != "" && !t.verbatim[line] {
+                add_edit(t, start, 0, shift)
+            }
+
+            start += eol + 1
+        }
+
+        moved_until = c.close.offset
+    }
+}
+
+add_edit :: proc(t: ^Tidier, offset, remove: int, text: string) {
+    append(&t.edits, Edit{offset = offset, remove = remove, text = text, seq = len(t.edits)})
+}
+
+// Lines that must keep their bytes: those that start inside a multi-line string or block
+// comment, and those odinfmt leaves alone between `// odinfmt: disable` and `enable`.
+scan_lines :: proc(t: ^Tidier, file: ^ast.File, path: string) {
+    t.verbatim = make([dynamic]bool, strings.count(t.src, "\n") + 2)
+    tz: tokenizer.Tokenizer
+    tokenizer.init(&tz, t.src, path, quiet)
+
+    for tok := tokenizer.scan(&tz); tok.kind != .EOF; tok = tokenizer.scan(&tz) {
+        lines := strings.count(tok.text, "\n")
+
+        for l in tok.pos.line + 1 ..= tok.pos.line + lines {
+            t.verbatim[l] = true
+        }
+    }
+
+    disabled := -1
+
+    for group in file.comments {
+        for c in group.list {
+            if !strings.has_prefix(c.text, "//") {
+                continue
+            }
+
+            text := strings.trim_space(c.text[2:])
+
+            if !strings.has_prefix(text, "odinfmt:") {
+                continue
+            }
+
+            action := strings.trim_space(text[len("odinfmt:"):])
+
+            if action == "disable" {
+                disabled = c.pos.line
+            } else if action == "enable" && disabled >= 0 {
+                append(&t.frozen, [2]int{disabled, c.pos.line})
+                disabled = -1
+            }
+        }
+    }
+}
+
+is_frozen :: proc(t: ^Tidier, offset: int) -> bool {
+    if len(t.frozen) == 0 {
+        return false
+    }
+
+    line := strings.count(t.src[:offset], "\n") + 1
+
+    for r in t.frozen {
+        if line >= r[0] && line <= r[1] {
+            return true
+        }
+    }
+
+    return false
+}
+
+line_start :: proc(src: string, offset: int) -> int {
+    return strings.last_index_byte(src[:offset], '\n') + 1
+}
+
+line_indent :: proc(src: string, offset: int) -> string {
+    start := line_start(src, offset)
+    end := start
+
+    for end < len(src) && (src[end] == ' ' || src[end] == '\t') {
+        end += 1
+    }
+
+    return src[start:end]
+}
+
+// One indentation level as odinfmt picks it: from the nearest odinfmt.json at or above
+// the file, else odinfmt's default (tabs).
+indent_unit :: proc(path: string) -> string {
+    Style :: struct {
+        tabs:   bool,
+        spaces: int,
+    }
+
+    style := Style {
+        tabs   = true,
+        spaces = 4,
+    }
+    dir := path
+
+    for {
+        i := strings.last_index_byte(dir, '/')
+
+        if i < 0 {
+            break
+        }
+
+        dir = dir[:i]
+        config := strings.concatenate({dir, "/odinfmt.json"})
+
+        if data, err := os.read_entire_file_from_path(config, context.temp_allocator); err == nil {
+            if json.unmarshal(data, &style) != nil {
+                style = {
+                    tabs   = true,
+                    spaces = 4,
+                }
+            }
+
+            break
+        }
+    }
+
+    return style.tabs ? "\t" : strings.repeat(" ", max(style.spaces, 1))
 }
 
 // ---------------------------------------------------------------------------

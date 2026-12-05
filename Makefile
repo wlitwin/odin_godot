@@ -34,7 +34,8 @@ web:
 bindings:
 	nix develop --command make -C bindgen generate
 
-# Every statement on its own line, then odinfmt; see tools/format/format.sh --help.
+# Every statement on its own line, odinfmt, then capped alignment and the other layout
+# corrections; see tools/format/format.sh --help.
 format:
 	nix develop --command bash tools/format/format.sh
 
