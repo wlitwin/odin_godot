@@ -25,6 +25,13 @@ func signal_file(name: String) -> void:
 	file.store_string("ready")
 	file.close()
 
+# The run is over once the guest has finished. When the room is handed back to
+# its first host, that host also stays until the member that handed it back has
+# rejoined: a member cannot rejoin a host that has already quit.
+func run_over() -> bool:
+	if not FileAccess.file_exists(directory + "/guest_done"): return false
+	return mode != "repeat" or member != 1 or FileAccess.file_exists(directory + "/handed_back_rejoined")
+
 func fail(message: String) -> bool:
 	print("REPLAY_MIGRATION_FAIL member=", member, " phase=", phase, " ", message)
 	print("REPLAY_MIGRATION_DIAGNOSTIC head=", game.probe_head(), " backup=", game.probe_backup_tick(), " prepared=", game.probe_prepared_tick(),
@@ -118,7 +125,7 @@ func _process(_dt: float) -> bool:
 					phase = "migrating2"
 			elif mode == "repeat" and game.probe_epoch() == 3:
 				phase = "continued3"
-			if FileAccess.file_exists(directory + "/guest_done"):
+			if run_over():
 				if game.probe_gems() != 3: return fail("host continued inventory")
 				print("REPLAY_MIGRATION_MEMBER_OK member=", member, " epoch=", game.probe_epoch())
 				quit(0)
@@ -129,9 +136,11 @@ func _process(_dt: float) -> bool:
 				if member == 3:
 					game.walk_to(560.0, 180.0)
 					phase = "resume_door"
-				else: phase = "continued3"
+				else:
+					signal_file("handed_back_rejoined")
+					phase = "continued3"
 		"continued3":
-			if FileAccess.file_exists(directory + "/guest_done"):
+			if run_over():
 				print("REPLAY_MIGRATION_MEMBER_OK member=", member, " epoch=", game.probe_epoch())
 				quit(0)
 				return true
