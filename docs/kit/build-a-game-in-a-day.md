@@ -118,7 +118,7 @@ to the scene export to declare the scene's entity type and stable wire id:
 
 ```odin
 // CaveLobby field: assign the scene in the Inspector and declare its entity type.
-chest_scene: ^gd.Resource `gd:"entity=Chest:2"`,
+chest_scene: gd.Packed_Scene `gd:"entity=Chest:2"`,
 ```
 
 The generated `cave_lobby_net_attach` installs `cave_lobby_entities`. On every

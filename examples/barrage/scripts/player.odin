@@ -111,8 +111,8 @@ player_fire :: proc(self: ^Player, pos: gd.Vector2) {
     // Aim at the first node in the "enemies" group; straight up when the field is clear.
     target := gd.Vector2{pos.x, pos.y - 100}
 
-    if e := gd.first_in_group(self.owner, "enemies"); e != nil {
-        target = gd.node2d_get_position(cast(gd.Node2d)e)
+    if e, ok := gd.cast_class(gd.first_in_group(self.owner, "enemies"), gd.Node2d); ok {
+        target = gd.node2d_get_position(e)
     }
 
     // Cross-module call by NAME through the engine — the modules contract, spelled

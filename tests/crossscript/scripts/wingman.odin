@@ -124,7 +124,7 @@ wingman_vcall_probe :: proc(self: ^Wingman, amount: gd.Int) -> int {
         return -1
     }
 
-    target := cast(gd.Object)self.buddy.owner
+    target := self.buddy.owner
     gd.vcall_void(target, "heal", amount)
     return int(gd.vcall_int(target, "power", 2))
 }

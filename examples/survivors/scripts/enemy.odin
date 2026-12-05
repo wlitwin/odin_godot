@@ -40,8 +40,8 @@ PLAYER_CONTACT_SLACK :: f32(12)
 Enemy :: struct {
     owner:     gd.Area2d,
     died:      gd.Signal0, // signal field: emitted on lethal damage (the Game listens)
-    config:    ^gd.Resource `gd:"export,resource=EnemyConfig"`, // an EnemyConfig .tres slot
-    gem_scene: ^gd.Resource `gd:"export,resource=PackedScene"`, // xp_gem.tscn
+    config:    gd.Resource `gd:"export,resource=EnemyConfig"`, // an EnemyConfig .tres slot
+    gem_scene: gd.Packed_Scene `gd:"export"`, // xp_gem.tscn
 
     // runtime state, copied from `config` on _ready:
     hp:        int,
@@ -80,10 +80,10 @@ enemy_ready :: proc(self: ^Enemy) {
         }
 
         gd.node2d_set_scale(self.owner, gd.Vector2{s, s})
-        body := gd.get_node(self.owner, "Body")
+        body := gd.get_node_as(self.owner, "Body", gd.Polygon2d)
 
         if body != nil {
-            gd.polygon2d_set_color(cast(gd.Polygon2d)body, cfg.color)
+            gd.polygon2d_set_color(body, cfg.color)
         }
     }
 }
@@ -163,7 +163,7 @@ enemy_drop_gem :: proc(self: ^Enemy) {
     // flush), where adding a monitoring Area2D immediately is illegal — rt.spawn_as_deferred
     // parents at idle time instead, so the field writes below are always visible to the
     // gem's _ready (which runs after this proc returns).
-    gs := rt.spawn_as_deferred(arena, cast(gd.Packed_Scene)self.gem_scene, XpGem)
+    gs := rt.spawn_as_deferred(arena, self.gem_scene, XpGem)
 
     if gs == nil {
         return

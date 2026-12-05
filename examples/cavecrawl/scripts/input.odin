@@ -50,12 +50,12 @@ install_controls :: proc "contextless" () {
 // also lands here as has_focus before this frame's poll, so it never
 // doubles as a throw).
 poll_controls :: proc(self: ^CaveLobby) {
-    if bool(gd.control_has_focus(cast(gd.Control)self.boot.chat.input, false)) {
+    if bool(gd.control_has_focus(self.boot.chat.input, false)) {
         return
     }
 
     if gd.is_action_just_pressed("cave_talk") && !self.chat_sent {
-        gd.control_grab_focus(cast(gd.Control)self.boot.chat.input, false)
+        gd.control_grab_focus(self.boot.chat.input, false)
         return
     }
 
@@ -116,7 +116,7 @@ drive_spelunker :: proc(self: ^CaveLobby, delta: f64) {
     step := speed * f32(delta)
     dir := gd.Vector2{}
 
-    if !bool(gd.control_has_focus(cast(gd.Control)self.boot.chat.input, false)) {
+    if !bool(gd.control_has_focus(self.boot.chat.input, false)) {
         dir = gd.get_vector("cave_left", "cave_right", "cave_up", "cave_down", 0.2)
     }
 

@@ -134,5 +134,5 @@ ball_process :: proc(self: ^Ball, delta: f64) {
         gd.polygon2d_set_color(self.skin, {0.95, 0.95, 0.9, 1})
     }
 
-    gd.node2d_set_position(cast(gd.Node2d)self.owner, {self.roll.x, self.roll.y})
+    gd.node2d_set_position(self.owner, {self.roll.x, self.roll.y})
 }

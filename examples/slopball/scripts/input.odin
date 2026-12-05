@@ -36,7 +36,7 @@ drive_my_kicker :: proc(self: ^Slopball, delta: f64) {
         return
     }
 
-    typing := bool(gd.control_has_focus(cast(gd.Control)self.boot.chat.input, false))
+    typing := bool(gd.control_has_focus(self.boot.chat.input, false))
     dir: gd.Vector2
 
     if self.bot != "" {
@@ -64,7 +64,7 @@ drive_my_kicker :: proc(self: ^Slopball, delta: f64) {
     // The engine does the collision: walls stop me, the frozen ball is solid.
     gd.character_body2d_set_velocity(me.owner, {dir.x * KICKER_SPEED, dir.y * KICKER_SPEED})
     gd.character_body2d_move_and_slide(me.owner)
-    pos := gd.node2d_get_position(cast(gd.Node2d)me.owner)
+    pos := gd.node2d_get_position(me.owner)
     me.x = pos.x
     me.y = pos.y
 
@@ -74,7 +74,7 @@ drive_my_kicker :: proc(self: ^Slopball, delta: f64) {
     // along my motion on each frame of contact, capped so a dribbled ball
     // never outruns a kicked one.
     if self.ball != nil && (dir.x != 0 || dir.y != 0) {
-        bp := gd.node2d_get_position(cast(gd.Node2d)self.ball.owner)
+        bp := gd.node2d_get_position(self.ball.owner)
         bdx := bp.x - me.x
         bdy := bp.y - me.y
 
@@ -110,7 +110,7 @@ drive_my_kicker :: proc(self: ^Slopball, delta: f64) {
        self.ball != nil &&
        now_s() >= self.kick_cool &&
        (ksess.session_owner_of(&self.ses, self.ball_id) == self.ses.me || self.ball.puppet.claimed) {
-        bpk := gd.node2d_get_position(cast(gd.Node2d)self.ball.owner)
+        bpk := gd.node2d_get_position(self.ball.owner)
         bx, by := bpk.x, bpk.y
         dx, dy := bx - pos.x, by - pos.y
 

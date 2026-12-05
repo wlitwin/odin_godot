@@ -148,9 +148,8 @@ box_tower_finalize :: proc(self: ^Box_Tower) {
 place_camera :: proc(self: ^Box_Tower) {
     flat := math.cos(self.pitch) * self.distance
     offset := gd.Vector3{math.sin(self.yaw) * flat, math.sin(self.pitch) * self.distance, math.cos(self.yaw) * flat}
-    camera := cast(gd.Node3d)self.camera
-    gd.node3d_set_position(camera, CAMERA_TARGET + offset)
-    gd.node3d_look_at(camera, CAMERA_TARGET, {0, 1, 0}, false)
+    gd.node3d_set_position(self.camera, CAMERA_TARGET + offset)
+    gd.node3d_look_at(self.camera, CAMERA_TARGET, {0, 1, 0}, false)
 }
 
 bind_actions :: proc() {
@@ -183,9 +182,9 @@ make_nodes :: proc(self: ^Box_Tower) {
     ground_mesh := gd.new_box_mesh()
     gd.ref_counted_init_ref(ground_mesh)
     gd.box_mesh_set_size(ground_mesh, {2 * GROUND_HALF.x, 2 * GROUND_HALF.y, 2 * GROUND_HALF.z})
-    ground := mesh_node(self, cast(gd.Mesh)ground_mesh, {0.18, 0.21, 0.27, 1})
+    ground := mesh_node(self, ground_mesh, {0.18, 0.21, 0.27, 1})
     gd.release_ref(ground_mesh)
-    gd.node3d_set_position(cast(gd.Node3d)ground, {0, -GROUND_HALF.y, 0})
+    gd.node3d_set_position(ground, {0, -GROUND_HALF.y, 0})
 
     box_mesh := gd.new_box_mesh()
     gd.ref_counted_init_ref(box_mesh)
@@ -197,7 +196,7 @@ make_nodes :: proc(self: ^Box_Tower) {
 
         for _ in 0 ..< ROWS - row {
             color := gd.Color{0.85 - 0.25 * shade, 0.45 + 0.3 * shade, 0.2 + 0.1 * shade, 1}
-            self.box_nodes[index] = mesh_node(self, cast(gd.Mesh)box_mesh, color)
+            self.box_nodes[index] = mesh_node(self, box_mesh, color)
             index += 1
         }
     }
@@ -210,8 +209,8 @@ make_nodes :: proc(self: ^Box_Tower) {
     gd.sphere_mesh_set_height(ball_mesh, f64(2 * BALL_RADIUS))
 
     for i in 0 ..< BALL_SLOTS {
-        self.ball_nodes[i] = mesh_node(self, cast(gd.Mesh)ball_mesh, {0.3, 0.75, 0.95, 1})
-        gd.node3d_set_visible(cast(gd.Node3d)self.ball_nodes[i], false)
+        self.ball_nodes[i] = mesh_node(self, ball_mesh, {0.3, 0.75, 0.95, 1})
+        gd.node3d_set_visible(self.ball_nodes[i], false)
     }
 
     gd.release_ref(ball_mesh)
@@ -222,8 +221,8 @@ mesh_node :: proc(self: ^Box_Tower, mesh: gd.Mesh, color: gd.Color) -> gd.Mesh_I
     gd.mesh_instance3d_set_mesh(node, mesh)
     material := gd.new_standard_material3d()
     gd.ref_counted_init_ref(material)
-    gd.base_material3d_set_albedo(cast(gd.Base_Material3d)material, color)
-    gd.geometry_instance3d_set_material_override(cast(gd.Geometry_Instance3d)node, cast(gd.Material)material)
+    gd.base_material3d_set_albedo(material, color)
+    gd.geometry_instance3d_set_material_override(node, material)
     gd.release_ref(material)
     gd.add_child(self.owner, node)
     return node
@@ -301,7 +300,7 @@ destroy_world :: proc(self: ^Box_Tower) {
     self.balls = {}
 
     for node in self.ball_nodes {
-        gd.node3d_set_visible(cast(gd.Node3d)node, false)
+        gd.node3d_set_visible(node, false)
     }
 }
 
@@ -363,7 +362,7 @@ sync_nodes :: proc(self: ^Box_Tower) -> bool {
     }
 
     for i in 0 ..< BALL_SLOTS {
-        node := cast(gd.Node3d)self.ball_nodes[i]
+        node := self.ball_nodes[i]
 
         if self.balls[i] == 0 {
             gd.node3d_set_visible(node, false)
@@ -394,9 +393,8 @@ sync_nodes :: proc(self: ^Box_Tower) -> bool {
 }
 
 place :: proc(node: gd.Mesh_Instance3d, pose: b.Pose) {
-    node3d := cast(gd.Node3d)node
-    gd.node3d_set_position(node3d, transmute(gd.Vector3)pose.position)
-    gd.node3d_set_quaternion(node3d, transmute(gd.Quaternion)pose.rotation)
+    gd.node3d_set_position(node, transmute(gd.Vector3)pose.position)
+    gd.node3d_set_quaternion(node, transmute(gd.Quaternion)pose.rotation)
 }
 
 show_status :: proc(self: ^Box_Tower) {

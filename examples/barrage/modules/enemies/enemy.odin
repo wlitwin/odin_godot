@@ -112,8 +112,8 @@ find_field :: proc(node: gd.Node, cache: ^gd.Object) -> gd.Object {
 
 @(private)
 find_player_pos :: proc(node: gd.Node) -> (gd.Vector2, bool) {
-    if p := gd.first_in_group(node, "player"); p != nil {
-        return gd.node2d_get_position(cast(gd.Node2d)p), true
+    if p, ok := gd.cast_class(gd.first_in_group(node, "player"), gd.Node2d); ok {
+        return gd.node2d_get_position(p), true
     }
 
     return {}, false

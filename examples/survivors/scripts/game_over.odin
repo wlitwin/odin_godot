@@ -18,12 +18,12 @@ import rt "godot:runtime"
 import "core:fmt"
 
 GameOver :: struct {
-    owner: gd.Node,
+    owner: gd.Canvas_Layer,
     stats: gd.Node `gd:"onready=Panel/Stats"`,
 }
 
 game_over_ready :: proc(self: ^GameOver) {
-    gd.set_bool(self.owner, "visible", false)
+    gd.canvas_layer_set_visible(self.owner, false)
     // (The Restart button's `pressed` is wired declaratively — see game_over_on_restart.)
 }
 
@@ -44,7 +44,7 @@ game_over_present :: proc(self: ^GameOver) {
         gd.set_text(self.stats, text)
     }
 
-    gd.set_bool(self.owner, "visible", true)
+    gd.canvas_layer_set_visible(self.owner, true)
 }
 
 // on_restart — the Restart button's handler, auto-wired by the path-qualified @(gd_connect)

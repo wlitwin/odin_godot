@@ -323,7 +323,7 @@ gd.connect_to(self.chat.input, "text_submitted", self.owner, "on_chat")
 
 // Position the status controls at the top-left.
 // Widget creation places them at the anchor origin by default.
-gd.control_set_position(cast(gd.Control)self.hud_hp.label, {8, 4}, false)
+gd.control_set_position(self.hud_hp.label, {8, 4}, false)
 gd.control_set_position(self.hud_ab.root, {8, 22}, false)
 gd.control_set_position(self.inv.root, {8, 40}, false)
 ```

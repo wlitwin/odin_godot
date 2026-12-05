@@ -39,6 +39,6 @@ kicker_process :: proc(self: ^Kicker, delta: f64) {
     // My own body is driven by input.odin (move_and_slide, then publish).
     // Everyone else's glides to their stream.
     if !self.mine {
-        gd.node2d_set_position(cast(gd.Node2d)self.owner, {self.x, self.y})
+        gd.node2d_set_position(self.owner, {self.x, self.y})
     }
 }

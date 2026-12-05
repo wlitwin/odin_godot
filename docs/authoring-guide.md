@@ -1656,9 +1656,9 @@ import gd "godot:godot"
 
 ItemData :: struct {
 	owner: gd.Resource,
-	name:  gd.String   `gd:"export"`,
-	value: gd.Int      `gd:"export,range=0:999"`,
-	icon:  ^gd.Resource `gd:"export,resource=Texture2D"`,
+	name:  gd.String    `gd:"export"`,
+	value: gd.Int       `gd:"export,range=0:999"`,
+	icon:  gd.Texture2d `gd:"export"`,
 }
 
 @(gd_method)
@@ -1703,7 +1703,7 @@ item_data_item_total :: proc(self: ^ItemData) -> int {
   shows via a read-only placeholder), attaching a resource script builds a real,
   live instance even in the editor, so its `@export` values are directly editable
   in the Inspector and persist on save.
-- **Resource-typed `@export`.** A field `data: ^gd.Resource
+- **Resource-typed `@export`.** A field `data: gd.Resource
   `gd:"export,resource=ItemData"`` on a *node* script gives a resource-picker slot
   that accepts a custom `ItemData` `.tres`. The `resource=` hint string filters the
   picker, and because `ItemData` is registered as a global class (see below) the

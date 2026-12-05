@@ -289,7 +289,7 @@ My_Session :: struct {
 	comms:         kcomms.Comms,
 	session:       kboot.Settings,
 	using signals: kboot.Session_Signals,
-	player_scene:  ^gd.Resource `gd:"entity=actors.Player:1,avatar"`,
+	player_scene:  gd.Packed_Scene `gd:"entity=actors.Player:1,avatar"`,
 	spawns:        gd.Node2d `gd:"onready=%Spawns,spawn_points"`, // a unique name in the level
 }
 
@@ -440,7 +440,7 @@ after attach to get the same lobby behavior.
 Tag the scene of the kind each player controls `avatar`:
 
 ```odin
-player_scene: ^gd.Resource `gd:"entity=actors.Player:1,avatar"`,
+player_scene: gd.Packed_Scene `gd:"entity=actors.Player:1,avatar"`,
 ```
 
 With exactly one avatar kind, scriptgen generates
@@ -909,7 +909,7 @@ is the lower-level installer for a custom shell:
 
 ```odin
 // Game struct: assign this PackedScene in the Inspector.
-mob_scene: ^gd.Resource `gd:"entity=Mob:3"`,
+mob_scene: gd.Packed_Scene `gd:"entity=Mob:3"`,
 
 // custom _ready, after boot_attach:
 scrapyard_entities(self, &self.boot)
@@ -944,8 +944,8 @@ migrations deliberate.
 Entity-specific options follow the type declaration in the same tag:
 
 ```odin
-mob_scene:    ^gd.Resource `gd:"entity=Mob:3,stream_hz=30"`, // interpolated NPC position updates
-runner_scene: ^gd.Resource `gd:"entity=Runner:2,avatar"`,    // marks the player avatar for succession
+mob_scene:    gd.Packed_Scene `gd:"entity=Mob:3,stream_hz=30"`, // interpolated NPC position updates
+runner_scene: gd.Packed_Scene `gd:"entity=Runner:2,avatar"`,    // marks the player avatar for succession
 ```
 
 - `stream_hz=N` sets the default owner-stream rate for every entity of this

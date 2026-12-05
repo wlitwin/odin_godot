@@ -43,6 +43,6 @@ UpgradeConfig :: struct {
     kind:        Upgrade_Kind `gd:"export"`,
     stat:        Upgrade_Stat `gd:"export"`,
     amount:      f32 `gd:"export"`, // StatMod/WeaponMod magnitude (units depend on `stat`)
-    weapon:      ^gd.Resource `gd:"export,resource=WeaponConfig"`, // AddWeapon: the weapon to grant
+    weapon:      gd.Resource `gd:"export,resource=WeaponConfig"`, // AddWeapon: the weapon to grant
     color:       gd.Color `gd:"export"`, // button accent tint
 }

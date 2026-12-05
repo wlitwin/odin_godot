@@ -25,37 +25,37 @@ import "core:math/rand"
 POOL :: 10
 
 LevelupMenu :: struct {
-    owner:    gd.Node,
+    owner:    gd.Canvas_Layer,
 
     // The upgrade pool — assign UpgradeConfig .tres assets in the Inspector.
-    upgrade0: ^gd.Resource `gd:"export,resource=UpgradeConfig,group=Upgrade Pool"`,
-    upgrade1: ^gd.Resource `gd:"export,resource=UpgradeConfig"`,
-    upgrade2: ^gd.Resource `gd:"export,resource=UpgradeConfig"`,
-    upgrade3: ^gd.Resource `gd:"export,resource=UpgradeConfig"`,
-    upgrade4: ^gd.Resource `gd:"export,resource=UpgradeConfig"`,
-    upgrade5: ^gd.Resource `gd:"export,resource=UpgradeConfig"`,
-    upgrade6: ^gd.Resource `gd:"export,resource=UpgradeConfig"`,
-    upgrade7: ^gd.Resource `gd:"export,resource=UpgradeConfig"`,
-    upgrade8: ^gd.Resource `gd:"export,resource=UpgradeConfig"`,
-    upgrade9: ^gd.Resource `gd:"export,resource=UpgradeConfig"`,
+    upgrade0: gd.Resource `gd:"export,resource=UpgradeConfig,group=Upgrade Pool"`,
+    upgrade1: gd.Resource `gd:"export,resource=UpgradeConfig"`,
+    upgrade2: gd.Resource `gd:"export,resource=UpgradeConfig"`,
+    upgrade3: gd.Resource `gd:"export,resource=UpgradeConfig"`,
+    upgrade4: gd.Resource `gd:"export,resource=UpgradeConfig"`,
+    upgrade5: gd.Resource `gd:"export,resource=UpgradeConfig"`,
+    upgrade6: gd.Resource `gd:"export,resource=UpgradeConfig"`,
+    upgrade7: gd.Resource `gd:"export,resource=UpgradeConfig"`,
+    upgrade8: gd.Resource `gd:"export,resource=UpgradeConfig"`,
+    upgrade9: gd.Resource `gd:"export,resource=UpgradeConfig"`,
 
     // child controls — the onready ARRAY form: one declaration resolves Panel/Choice0..2
     // (the `%d` is substituted with 0-based indices at READY).
     choices:  [3]gd.Button `gd:"onready=Panel/Choice%d"`,
 
     // the 3 currently-offered upgrades
-    offered:  [3]^gd.Resource,
+    offered:  [3]gd.Resource,
     noffered: int,
 }
 
 levelup_menu_ready :: proc(self: ^LevelupMenu) {
-    gd.set_bool(self.owner, "visible", false)
+    gd.canvas_layer_set_visible(self.owner, false)
     // (Each Choice button's `pressed` is wired declaratively — see levelup_menu_on_choice.)
 }
 
 @(private = "file")
-levelup_menu_pool :: proc(self: ^LevelupMenu) -> [POOL]^gd.Resource {
-    return [POOL]^gd.Resource {
+levelup_menu_pool :: proc(self: ^LevelupMenu) -> [POOL]gd.Resource {
+    return [POOL]gd.Resource {
         self.upgrade0,
         self.upgrade1,
         self.upgrade2,
@@ -112,8 +112,8 @@ levelup_menu_present :: proc(self: ^LevelupMenu) {
         if i < pick {
             cfg := pool[idx[i]]
             self.offered[i] = cfg
-            name := gd.get_string(cast(gd.Object)cfg, "name")
-            desc := gd.get_string(cast(gd.Object)cfg, "description")
+            name := gd.get_string(cfg, "name")
+            desc := gd.get_string(cfg, "description")
             gd.set_text(btn, fmt.tprintf("%s\n%s", name, desc))
             gd.canvas_item_set_visible(btn, true)
         } else {
@@ -121,7 +121,7 @@ levelup_menu_present :: proc(self: ^LevelupMenu) {
         }
     }
 
-    gd.set_bool(self.owner, "visible", true)
+    gd.canvas_layer_set_visible(self.owner, true)
 }
 
 @(private = "file")

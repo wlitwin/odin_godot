@@ -61,8 +61,8 @@ Slopball3 :: struct {
     // The scene for each entity type. Each `entity=Name:id` tag declares a
     // factory entry: scriptgen generates the type constants and the factory
     // table, and the generated attach (in ready(), below) creates and frees them.
-    kicker_scene:    ^gd.Resource `gd:"entity=Kicker3:1"`,
-    ball_scene:      ^gd.Resource `gd:"entity=Ball3:2"`,
+    kicker_scene:    gd.Packed_Scene `gd:"entity=Kicker3:1"`,
+    ball_scene:      gd.Packed_Scene `gd:"entity=Ball3:2"`,
     kickers:         map[knet.Net_Id]^Kicker3,
     avatar_of:       map[knet.Player_Id]knet.Net_Id,
     me_kick:         ^Kicker3, // my avatar (nil until spawned)
@@ -230,7 +230,7 @@ slopball3_entity_spawned :: proc(self: ^Slopball3, id: knet.Net_Id, type: ksess.
             // once (the scene instanced it at the origin, inside the corner
             // walls). This runs on the spawn frame on every peer (on the host,
             // from inside boot_spawn_send), so nothing sees the body unplaced.
-            gd.node3d_set_position(cast(gd.Node3d)k.owner, k.pos)
+            gd.node3d_set_position(k.owner, k.pos)
 
             if k.mine {
                 self.me_kick = k // kicker3_spawned set `mine`; the body is now placed
@@ -349,7 +349,7 @@ ball_report :: proc(self: ^Slopball3) {
     q := transmute([4]f32)self.ball.puppet.rot // rotation check: a settled ball's
     // orientation must agree across screens. An error in the quaternion's encoding
     // or interpolation shows here even though the position comparison cannot see it.
-    bp := gd.node3d_get_position(cast(gd.Node3d)self.ball.owner)
+    bp := gd.node3d_get_position(self.ball.owner)
     gd.print(
         fmt.tprintf(
             "SB3_BALL tick=%d x=%.0f y=%.0f z=%.0f qx=%.0f qw=%.0f own=%d warp=%d ring=%d mine=%v body=%.0f,%.0f,%.0f",

@@ -69,7 +69,7 @@ BulletField :: struct {
     multimesh:     gd.Rid,
     quad:          gd.Quad_Mesh, // kept referenced so its RID stays alive
     buffer:        gd.Packed_Float32_Array, // reused every frame
-    player:        gd.Object, // resolved lazily from the "player" group
+    player:        gd.Node2d, // resolved lazily from the "player" group
     player_radius: f32,
     // enemies register/unregister themselves (by engine call) for player-bullet hits.
     // ids are engine ObjectIDs — i64 (see enemy_hit above; `int` truncates on wasm32).
@@ -96,9 +96,9 @@ bullet_field_ready :: proc(self: ^BulletField) {
     // per-frame instance COUNT is set with multimesh_set_visible_instances.
     rs := gd.singleton_rendering_server()
     self.quad = gd.new_quad_mesh()
-    gd.plane_mesh_set_size(cast(gd.Plane_Mesh)self.quad, gd.Vector2{1, 1}) // unit quad; per-bullet scale is in the transform
+    gd.plane_mesh_set_size(self.quad, gd.Vector2{1, 1}) // unit quad; per-bullet scale is in the transform
     self.multimesh = gd.rendering_server_multimesh_create(rs)
-    gd.rendering_server_multimesh_set_mesh(rs, self.multimesh, gd.resource_get_rid(cast(gd.Resource)self.quad))
+    gd.rendering_server_multimesh_set_mesh(rs, self.multimesh, gd.resource_get_rid(self.quad))
     gd.rendering_server_multimesh_allocate_data(
         rs,
         self.multimesh,
@@ -112,7 +112,7 @@ bullet_field_ready :: proc(self: ^BulletField) {
     // buffer updates animate it from then on.
     gd.rendering_server_canvas_item_add_multimesh(
         rs,
-        gd.canvas_item_get_canvas_item(cast(gd.Canvas_Item)self.owner),
+        gd.canvas_item_get_canvas_item(self.owner),
         self.multimesh,
         gd.Rid{},
     )
@@ -304,7 +304,7 @@ bullet_field_physics_process :: proc(self: ^BulletField, delta: f64) {
 @(private = "file")
 field_player_probe :: proc(self: ^BulletField) -> (px, py, prad: f32, ok: bool) {
     if self.player == nil {
-        self.player = gd.first_in_group(self.owner, "player")
+        self.player, _ = gd.cast_class(gd.first_in_group(self.owner, "player"), gd.Node2d)
 
         if self.player == nil {
             return
@@ -313,7 +313,7 @@ field_player_probe :: proc(self: ^BulletField) -> (px, py, prad: f32, ok: bool) 
         self.player_radius = 10
     }
 
-    p := gd.node2d_get_position(cast(gd.Node2d)self.player)
+    p := gd.node2d_get_position(self.player)
     return p.x, p.y, self.player_radius, true
 }
 

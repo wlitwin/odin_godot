@@ -31,7 +31,7 @@ $PREFIX_lifecycle_probe :: proc(self: ^$CLASS) -> u64 {
         return 0
     }
     if gd.node_get_child_count(self.boot.world, false) == 0 {return 0}
-    return u64(gd.object_get_instance_id(cast(gd.Object)self.boot.world))
+    return u64(gd.object_get_instance_id(self.boot.world))
 }
 '''
 base_env = {

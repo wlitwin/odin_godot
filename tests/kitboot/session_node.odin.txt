@@ -24,7 +24,7 @@ HelloSession :: struct {
     boot:          kboot.Boot,
     session:       kboot.Settings,
     using signals: kboot.Session_Signals,
-    player_scene:  ^gd.Resource `gd:"entity=actors.Player:1,avatar"`,
+    player_scene:  gd.Packed_Scene `gd:"entity=actors.Player:1,avatar"`,
     // The spawn points, found by their unique name in the scene that holds
     // this node. For an autoload, that is the autoload's own scene.
     spawns:        gd.Node2d `gd:"onready=%Spawns,spawn_points"`,

@@ -49,8 +49,8 @@ Tags on the exported scene declare the entity type and stable wire ID:
 Golf :: struct {
 	owner: gd.Node2d,
 	...
-	hole_scene: ^gd.Resource `gd:"entity=Hole:1"`,
-	ball_scene: ^gd.Resource `gd:"entity=Ball:2"`,
+	hole_scene: gd.Packed_Scene `gd:"entity=Hole:1"`,
+	ball_scene: gd.Packed_Scene `gd:"entity=Ball:2"`,
 }
 
 // Optional, typed, name-paired: your bookkeeping when one is born or freed.

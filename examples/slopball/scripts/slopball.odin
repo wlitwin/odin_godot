@@ -65,8 +65,8 @@ Slopball :: struct {
     // The scene for each entity type. Each `entity=Name:id` tag declares a
     // factory entry: scriptgen generates the type constants and the factory
     // table, and the generated attach (in ready(), below) creates and frees them.
-    kicker_scene:    ^gd.Resource `gd:"entity=Kicker:1"`,
-    ball_scene:      ^gd.Resource `gd:"entity=Ball:2"`,
+    kicker_scene:    gd.Packed_Scene `gd:"entity=Kicker:1"`,
+    ball_scene:      gd.Packed_Scene `gd:"entity=Ball:2"`,
 
     // The generated census answers entity queries (kicker_of, kicker_all,
     // kicker_owned_by). These fields cache the pointers that input handling
@@ -272,8 +272,8 @@ slopball_entity_spawned :: proc(self: ^Slopball, id: knet.Net_Id, type: ksess.En
             // from inside boot_spawn_send), so no render, physics step or input
             // sees the body unplaced. kicker_process and drive_my_kicker move
             // it from here on.
-            was = gd.node2d_get_position(cast(gd.Node2d)k.owner)
-            gd.node2d_set_position(cast(gd.Node2d)k.owner, {k.x, k.y})
+            was = gd.node2d_get_position(k.owner)
+            gd.node2d_set_position(k.owner, {k.x, k.y})
 
             if k.mine {
                 self.me_kick = k // kicker_spawned set `mine`; the body is now placed
@@ -393,7 +393,7 @@ ball_report :: proc(self: ^Slopball) {
         ring = int(e.stream.count)
     }
 
-    bp := gd.node2d_get_position(cast(gd.Node2d)self.ball.owner)
+    bp := gd.node2d_get_position(self.ball.owner)
     gd.print(
         fmt.tprintf(
             "SB_BALL tick=%d x=%.0f y=%.0f kick=%d own=%d warp=%d ring=%d mine=%v body=%.0f,%.0f",

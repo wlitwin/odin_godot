@@ -8,7 +8,7 @@ package kit_boot
 // back. The declaration now lives where the house puts declarations — a tag
 // on the exported scene field:
 //
-//     mob_scene: ^gd.Resource `gd:"entity=Mob:3"`,
+//     mob_scene: gd.Packed_Scene `gd:"entity=Mob:3"`,
 //
 // scriptgen turns those tags into `<snake>_entity_kinds` (plus the
 // `MOB_TYPE :: ksess.Entity_Type(3)` constants games used to hand-keep) and a
@@ -534,7 +534,7 @@ boot_make_entity :: proc(
             // Contested objects present their predicted pose immediately, so they
             // are never hidden; the owner's own predicted entities aren't either.
             if !ksim.lane_is_authority(b.lane) && owner != ksim.lane_me(b.lane) && !k.sim_set.contested {
-                gd.set_bool(cast(gd.Object)node, "visible", false)
+                entity_node_set_visible(node, false)
             }
         }
 
@@ -737,6 +737,18 @@ boot_present_ready :: proc(user: rawptr, id: knet.Net_Id, entity: rawptr) {
     b := cast(^Boot)user
 
     if node, ok := b.ent_nodes[id]; ok {
-        gd.set_bool(cast(gd.Object)node, "visible", true)
+        entity_node_set_visible(node, true)
+    }
+}
+
+// Shows or hides an entity's node through the visibility of its root's class:
+// CanvasItem for a 2D or UI scene, Node3D for a 3D one. A root of neither class
+// has no visibility to change.
+@(private = "file")
+entity_node_set_visible :: proc "contextless" (node: gd.Node, visible: bool) {
+    if item, is_canvas_item := gd.cast_class(node, gd.Canvas_Item); is_canvas_item {
+        gd.canvas_item_set_visible(item, visible)
+    } else if spatial, is_3d := gd.cast_class(node, gd.Node3d); is_3d {
+        gd.node3d_set_visible(spatial, visible)
     }
 }

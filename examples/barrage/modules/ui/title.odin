@@ -30,7 +30,6 @@ configure_pulse :: proc(t: gd.Tween, ctx: rawptr) {
         return
     }
 
-    obj := cast(gd.Object)self.heading
     prop := gd.new_node_path_cstring("scale")
     defer gd.free_node_path(prop)
     up := gd.Vector2{1.06, 1.06}
@@ -39,8 +38,8 @@ configure_pulse :: proc(t: gd.Tween, ctx: rawptr) {
     downv := gd.variant_from(&down)
     // Successive property tweeners run as sequential steps; set_loops(0) = forever.
     _ = gd.tween_set_loops(t, 0)
-    _ = gd.tween_tween_property(t, obj, prop, upv, 0.6)
-    _ = gd.tween_tween_property(t, obj, prop, downv, 0.6)
+    _ = gd.tween_tween_property(t, self.heading, prop, upv, 0.6)
+    _ = gd.tween_tween_property(t, self.heading, prop, downv, 0.6)
 }
 
 title_ready :: proc(self: ^Title) {

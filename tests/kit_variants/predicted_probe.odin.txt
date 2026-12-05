@@ -77,7 +77,7 @@ hello_sim_test_variant_chain_done :: proc(self: ^HelloSim) -> bool {
     if _, old_alive := player_of(&self.boot, player.test_first_id); old_alive {return false}
     projectile, alive := player_of(&self.boot, player.test_last_id)
     if !alive {return false}
-    scene := gd.node_get_scene_file_path(cast(gd.Node)projectile.owner)
+    scene := gd.node_get_scene_file_path(projectile.owner)
     defer gd.free_string(scene)
     if gd.gd_string_to_odin(scene) != "res://player.tscn" {return false}
     gd.print("HELLO_VARIANT_REJECT_CHAIN_OK")

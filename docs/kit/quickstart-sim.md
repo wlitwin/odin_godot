@@ -125,7 +125,7 @@ HelloSim :: struct {
 	lane:    ksim.Lane,
 	session: kboot.Settings,
 
-	player_scene: ^gd.Resource `gd:"entity=actors.Player:1,avatar"`,
+	player_scene: gd.Packed_Scene `gd:"entity=actors.Player:1,avatar"`,
 	spawns:       gd.Node2d `gd:"onready=Spawns,spawn_points"`,
 }
 ```
@@ -200,7 +200,7 @@ default square and a diamond share the same `actors.Player` gameplay type. A
 second scene field declares the variant:
 
 ```odin
-diamond_scene: ^gd.Resource `gd:"entity=actors.Player:1,variant=Diamond"`,
+diamond_scene: gd.Packed_Scene `gd:"entity=actors.Player:1,variant=Diamond"`,
 ```
 
 The default flow's avatar spawn asks `player_variant` which scene each player

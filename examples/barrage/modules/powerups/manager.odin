@@ -18,7 +18,7 @@ import rt "godot:runtime"
 
 PowerupManager :: struct {
     owner:        gd.Node2d,
-    pickup_scene: ^gd.Resource `gd:"export,resource=PackedScene"`,
+    pickup_scene: gd.Packed_Scene `gd:"export"`,
     // The drop table: a TYPED-ARRAY export (`array=`) — one Inspector-editable list of
     // PowerupConfig .tres slots, assigned in game.tscn. (Element type is Resource: the
     // engine validates elements against native classes; the pickup reads each entry
@@ -37,7 +37,7 @@ powerup_manager_spawn_drop :: proc(self: ^PowerupManager, pos: gd.Vector2) {
 
     // Typed spawn, deferred: spawn_drop arrives mid-physics, so parenting waits for
     // idle time — which also makes the field writes below visible to the pickup's _ready.
-    p := rt.spawn_as_deferred(self.owner, cast(gd.Packed_Scene)self.pickup_scene, Pickup)
+    p := rt.spawn_as_deferred(self.owner, self.pickup_scene, Pickup)
 
     if p == nil {
         return
@@ -50,5 +50,5 @@ powerup_manager_spawn_drop :: proc(self: ^PowerupManager, pos: gd.Vector2) {
     cv := gd.array_get(&self.drop_table, gd.Int(self.next % n))
     defer gd.variant_destroy(&cv)
     self.next += 1
-    p.config = cast(^gd.Resource)gd.variant_to_object(&cv)
+    p.config, _ = gd.cast_class(gd.variant_to_object(&cv), gd.Resource)
 }

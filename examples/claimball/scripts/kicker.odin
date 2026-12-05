@@ -52,5 +52,5 @@ kicker_process :: proc(self: ^Kicker, delta: f64) {
         gd.polygon2d_set_color(self.skin, peer_color(int(self.pid)))
     }
 
-    gd.node2d_set_position(cast(gd.Node2d)self.owner, {self.run.x, self.run.y})
+    gd.node2d_set_position(self.owner, {self.run.x, self.run.y})
 }

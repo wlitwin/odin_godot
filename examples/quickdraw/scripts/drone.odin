@@ -58,7 +58,7 @@ drone_process :: proc(self: ^Drone, delta: f64) {
         gd.polygon2d_set_color(self.skin, peer_color(int(self.pid)))
     }
 
-    gd.node2d_set_position(cast(gd.Node2d)self.owner, {self.x, self.y})
+    gd.node2d_set_position(self.owner, {self.x, self.y})
 
     // For the test: my drone has visibly moved on my own screen, predicted
     // from the second input class with no round trip. Prints once.

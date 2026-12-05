@@ -47,8 +47,8 @@ Player :: struct {
     pierce_bonus:     int `gd:"export"`, // BONUS pierce added to projectile weapons
 
     // ---- references ----
-    weapon_scene:     ^gd.Resource `gd:"export,resource=PackedScene,group=Setup"`, // weapon.tscn
-    starting_weapon:  ^gd.Resource `gd:"export,resource=WeaponConfig"`, // the pistol
+    weapon_scene:     gd.Packed_Scene `gd:"export,group=Setup"`, // weapon.tscn
+    starting_weapon:  gd.Resource `gd:"export,resource=WeaponConfig"`, // the pistol
 
     // ---- runtime state (untagged -> private) ----
     health:           int,
@@ -163,12 +163,12 @@ player_process :: proc(self: ^Player, delta: f64) {
 // AddWeapon upgrades. rt.spawn_scripted sets fields BEFORE add_child: it resolves the typed
 // ref WITHOUT parenting, so the weapon's _ready sees `config` already assigned.
 @(private = "file")
-player_add_weapon :: proc(self: ^Player, cfg: ^gd.Resource) {
+player_add_weapon :: proc(self: ^Player, cfg: gd.Resource) {
     if self.weapon_scene == nil || cfg == nil {
         return
     }
 
-    w, ws := rt.spawn_scripted(cast(gd.Packed_Scene)self.weapon_scene, Weapon)
+    w, ws := rt.spawn_scripted(self.weapon_scene, Weapon)
 
     if w == nil {
         return
@@ -193,7 +193,7 @@ player_gain_xp :: proc(self: ^Player, value: int) {
 // config TYPED and mutates the player; the change is immediately visible to weapons (which
 // read the mults each shot) and to the test.
 @(gd_method)
-player_apply_upgrade :: proc(self: ^Player, upgrade: ^gd.Resource) {
+player_apply_upgrade :: proc(self: ^Player, upgrade: gd.Resource) {
     cfg := rt.script_of(upgrade, UpgradeConfig)
 
     if cfg == nil {

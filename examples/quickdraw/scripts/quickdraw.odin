@@ -42,9 +42,9 @@ Quickdraw :: struct {
     netgraph:                            kui.Netgraph, // network overlay (round-trip time, resimulation spikes)
     running:                             bool,
     started:                             bool,
-    gunner_scene:                        ^gd.Resource `gd:"entity=Gunner:1"`,
-    bullet_scene:                        ^gd.Resource `gd:"entity=Bullet:2"`,
-    drone_scene:                         ^gd.Resource `gd:"entity=Drone:3"`,
+    gunner_scene:                        gd.Packed_Scene `gd:"entity=Gunner:1"`,
+    bullet_scene:                        gd.Packed_Scene `gd:"entity=Bullet:2"`,
+    drone_scene:                         gd.Packed_Scene `gd:"entity=Drone:3"`,
 
     // The generated census answers entity queries (gunner_of, gunner_mine,
     // gunner_owned_by, gunner_all). The only pointer cached here is my
@@ -275,18 +275,20 @@ quickdraw_entity_spawned :: proc(self: ^Quickdraw, id: knet.Net_Id, type: ksess.
     // over reads its presented pose here, because lane_present ran inside
     // boot_pump before this dispatch.
     if node, has := kboot.boot_node(&self.boot, id); has {
-        switch type {
-        case GUNNER_TYPE:
-            if e, ok := gunner_of(&self.boot, id); ok {
-                gd.node2d_set_position(cast(gd.Node2d)node, {e.x, e.y})
-            }
-        case DRONE_TYPE:
-            if e, ok := drone_of(&self.boot, id); ok {
-                gd.node2d_set_position(cast(gd.Node2d)node, {e.x, e.y})
-            }
-        case BULLET_TYPE:
-            if e, ok := bullet_of(&self.boot, id); ok {
-                gd.node2d_set_position(cast(gd.Node2d)node, {e.x, e.y})
+        if body, is_2d := gd.cast_class(node, gd.Node2d); is_2d {
+            switch type {
+            case GUNNER_TYPE:
+                if e, ok := gunner_of(&self.boot, id); ok {
+                    gd.node2d_set_position(body, {e.x, e.y})
+                }
+            case DRONE_TYPE:
+                if e, ok := drone_of(&self.boot, id); ok {
+                    gd.node2d_set_position(body, {e.x, e.y})
+                }
+            case BULLET_TYPE:
+                if e, ok := bullet_of(&self.boot, id); ok {
+                    gd.node2d_set_position(body, {e.x, e.y})
+                }
             }
         }
     }
@@ -386,7 +388,7 @@ qd_sample :: proc(self: ^Quickdraw, tick: u64, input: ^Gunner_Input) {
         return
     }
 
-    typing := bool(gd.control_has_focus(cast(gd.Control)self.boot.chat.input, false))
+    typing := bool(gd.control_has_focus(self.boot.chat.input, false))
 
     if !typing {
         if gd.is_action_pressed("qd_left") {
@@ -419,7 +421,7 @@ qd_sample :: proc(self: ^Quickdraw, tick: u64, input: ^Gunner_Input) {
     }
 
     if self.me_gun != nil {
-        m := gd.canvas_item_get_global_mouse_position(cast(gd.Canvas_Item)self.owner)
+        m := gd.canvas_item_get_global_mouse_position(self.owner)
         input.aim = angle_to_wire(math.atan2(f32(m.y) - self.me_gun.y, f32(m.x) - self.me_gun.x))
     }
 }
@@ -441,7 +443,7 @@ drone_sample :: proc(self: ^Quickdraw, tick: u64, input: ^Drone_Input) {
         return
     }
 
-    typing := bool(gd.control_has_focus(cast(gd.Control)self.boot.chat.input, false))
+    typing := bool(gd.control_has_focus(self.boot.chat.input, false))
 
     if !typing {
         if gd.is_action_pressed("qd_drone_left") {
@@ -627,7 +629,7 @@ lob_bullet :: proc(g: ^Quickdraw, gun: ^Gunner, owner: knet.Player_Id) {
     // without this line it would render one frame at the origin. On the host
     // this is the position quickdraw_entity_spawned just set from inside
     // boot_spawn_send.
-    gd.node2d_set_position(cast(gd.Node2d)b.owner, {b.x, b.y})
+    gd.node2d_set_position(b.owner, {b.x, b.y})
 }
 
 // Authority only, at the purchase's execution tick: the confirmed purchase,

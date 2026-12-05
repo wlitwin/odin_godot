@@ -28,7 +28,7 @@ coop_player_ready :: proc(self: ^CoopPlayer) {
 // recolor tints the Body Polygon2D (host = blue, others = orange) so the two avatars are
 // visually distinct on both screens.
 coop_player_recolor :: proc(self: ^CoopPlayer, is_host: bool) {
-    body := gd.get_node(self.owner, "Body")
+    body := gd.get_node_as(self.owner, "Body", gd.Polygon2d)
 
     if body == nil {
         return
@@ -40,5 +40,5 @@ coop_player_recolor :: proc(self: ^CoopPlayer, is_host: bool) {
         c = gd.Color{1, 0.62, 0.2, 1}
     }
 
-    gd.polygon2d_set_color(cast(gd.Polygon2d)body, c)
+    gd.polygon2d_set_color(body, c)
 }

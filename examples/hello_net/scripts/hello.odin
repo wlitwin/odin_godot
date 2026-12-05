@@ -47,7 +47,7 @@ HelloNet :: struct {
     // The scene a player's square is made from. `entity=actors.Player:1`
     // registers Player as network entity type 1; `avatar` makes it the body
     // the default flow spawns for each player.
-    player_scene:  ^gd.Resource `gd:"entity=actors.Player:1,avatar"`,
+    player_scene:  gd.Packed_Scene `gd:"entity=actors.Player:1,avatar"`,
     // Where squares appear: the Marker2D children of the Spawns node in
     // hello.tscn, one per player in seat order.
     spawns:        gd.Node2d `gd:"onready=Spawns,spawn_points"`,

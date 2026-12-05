@@ -17,7 +17,7 @@ import rt "godot:runtime"
 Pickup :: struct {
     owner:      gd.Node2d, // base Area2D
     fall_speed: f32 `gd:"export,range=20:300:5"`,
-    config:     ^gd.Resource, // set TYPED by the manager after rt.spawn_as_deferred (same dll)
+    config:     gd.Resource, // set TYPED by the manager after rt.spawn_as_deferred (same dll)
 }
 
 pickup_ready :: proc(self: ^Pickup) {
@@ -40,7 +40,7 @@ pickup_physics_process :: proc(self: ^Pickup, delta: f64) {
 
 // collect — @(gd_connect): scriptgen wires owner.body_entered -> this method at _ready.
 @(gd_method, gd_connect = "body_entered")
-pickup_collect :: proc(self: ^Pickup, body: ^gd.Node2d) {
+pickup_collect :: proc(self: ^Pickup, body: gd.Node2d) {
     if self.config == nil {
         gd.node_queue_free(self.owner)
         return
@@ -63,7 +63,7 @@ pickup_collect :: proc(self: ^Pickup, body: ^gd.Node2d) {
         gd.vcall_void(gd.first_in_group(self.owner, "spawner"), "slow_all_enemies", f64(cfg.magnitude))
     } else {
         // Player buff: the colliding body IS the player (only body on this layer).
-        gd.vcall_void(cast(gd.Object)body, "apply_powerup", gd.Int(cfg.kind), f64(cfg.magnitude))
+        gd.vcall_void(body, "apply_powerup", gd.Int(cfg.kind), f64(cfg.magnitude))
     }
 
     gd.node_queue_free(self.owner)

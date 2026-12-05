@@ -32,11 +32,11 @@ EDGE_INSET :: 16
 
 Spawner :: struct {
     owner:       gd.Node2d,
-    enemy_scene: ^gd.Resource `gd:"export,resource=PackedScene"`, // enemy.tscn
-    swarmer:     ^gd.Resource `gd:"export,resource=EnemyConfig,group=Enemy Pool"`,
-    grunt:       ^gd.Resource `gd:"export,resource=EnemyConfig"`,
-    brute:       ^gd.Resource `gd:"export,resource=EnemyConfig"`,
-    tank:        ^gd.Resource `gd:"export,resource=EnemyConfig"`,
+    enemy_scene: gd.Packed_Scene `gd:"export"`, // enemy.tscn
+    swarmer:     gd.Resource `gd:"export,resource=EnemyConfig,group=Enemy Pool"`,
+    grunt:       gd.Resource `gd:"export,resource=EnemyConfig"`,
+    brute:       gd.Resource `gd:"export,resource=EnemyConfig"`,
+    tank:        gd.Resource `gd:"export,resource=EnemyConfig"`,
     accum:       f32, // play.every's accumulator (plain untagged field — private, not exported)
 }
 
@@ -72,7 +72,7 @@ spawner_process :: proc(self: ^Spawner, delta: f64) {
 // weighted enemy pick. `t` (seconds) shifts the mix: swarmers/grunts dominate early; brutes
 // and tanks grow more common as the run goes on.
 @(private = "file")
-spawner_pick_config :: proc(self: ^Spawner, t: f64) -> ^gd.Resource {
+spawner_pick_config :: proc(self: ^Spawner, t: f64) -> gd.Resource {
     tf := f32(t)
     w_swarm := math.max(f32(0), 4.0 - tf * 0.02)
     w_grunt := f32(3.0)
@@ -124,7 +124,7 @@ spawner_spawn_one :: proc(self: ^Spawner, t: f64) {
     // WITHOUT parenting, so the chosen EnemyConfig is assigned before the enemy enters the
     // tree — its _ready reads the right stats. The enemy borrows the handle; the spawner's
     // own exports keep the config alive.
-    enemy, es := rt.spawn_scripted(cast(gd.Packed_Scene)self.enemy_scene, Enemy)
+    enemy, es := rt.spawn_scripted(self.enemy_scene, Enemy)
 
     if enemy == nil {
         return
@@ -137,7 +137,10 @@ spawner_spawn_one :: proc(self: ^Spawner, t: f64) {
     }
 
     gd.add_child(arena, enemy)
-    gd.node2d_set_global_position(cast(gd.Node2d)enemy, random_edge_point())
+
+    if body, ok := gd.cast_class(enemy, gd.Node2d); ok {
+        gd.node2d_set_global_position(body, random_edge_point())
+    }
 }
 
 @(private = "file")

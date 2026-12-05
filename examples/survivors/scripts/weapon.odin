@@ -31,8 +31,8 @@ AURA_ALPHA_PULSE :: f32(0.6) // brightness right after a damage pulse (fades bac
 
 Weapon :: struct {
     owner:        gd.Node2d,
-    config:       ^gd.Resource `gd:"export,resource=WeaponConfig"`, // set by the player at spawn
-    bullet_scene: ^gd.Resource `gd:"export,resource=PackedScene"`, // bullet.tscn (Projectile only)
+    config:       gd.Resource `gd:"export,resource=WeaponConfig"`, // set by the player at spawn
+    bullet_scene: gd.Packed_Scene `gd:"export"`, // bullet.tscn (Projectile only)
 
     // ---- cached config (read once on _ready) ----
     kind:         Weapon_Kind,
@@ -203,24 +203,27 @@ weapon_fire_bullet :: proc(self: ^Weapon, origin: gd.Vector2, dir: gd.Vector2, d
     // zero-guards its exports (against the scene's stored values), and the writes below
     // then override them. So parent FIRST, then write through the typed ref
     // rt.spawn_scripted resolved.
-    b, bs := rt.spawn_scripted(cast(gd.Packed_Scene)self.bullet_scene, Bullet)
+    b, bs := rt.spawn_scripted(self.bullet_scene, Bullet)
 
     if b == nil {
         return
     }
 
     gd.add_child(arena, b)
-    gd.node2d_set_global_position(cast(gd.Node2d)b, origin)
+
+    if bullet, ok := gd.cast_class(b, gd.Node2d); ok {
+        gd.node2d_set_global_position(bullet, origin)
+    }
 
     if bs != nil {
         bs.dir = dir
         bs.damage = dmg
         bs.speed = self.pspeed
         bs.pierce = pierce
-        body := gd.get_node(b, "Body")
+        body := gd.get_node_as(b, "Body", gd.Polygon2d)
 
         if body != nil {
-            gd.polygon2d_set_color(cast(gd.Polygon2d)body, self.color)
+            gd.polygon2d_set_color(body, self.color)
         }
     }
 }
@@ -251,7 +254,7 @@ weapon_build_blades :: proc(self: ^Weapon) {
         gd.polygon2d_set_polygon(blade, pts)
         gd.polygon2d_set_color(blade, self.color)
         gd.add_child(self.owner, blade)
-        self.blades[i] = cast(gd.Node2d)blade
+        self.blades[i] = blade
     }
 }
 
@@ -301,7 +304,7 @@ weapon_build_aura :: proc(self: ^Weapon) {
     c := self.color
     c.a = AURA_ALPHA_BASE
     gd.polygon2d_set_color(vis, c)
-    gd.canvas_item_set_z_index(cast(gd.Canvas_Item)vis, -1) // behind the player body
+    gd.canvas_item_set_z_index(vis, -1) // behind the player body
     gd.add_child(self.owner, vis)
     self.aura_vis = vis
 }

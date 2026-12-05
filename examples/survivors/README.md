@@ -158,7 +158,7 @@ the Godot node handle.
 | **`enemy.odin`** | Exports a custom-Resource slot and PackedScene for gems. Reads EnemyConfig, applies `node2d_set_scale` and config color, chases in `_physics_process`, and exposes `@(gd_method) take_damage`. Uses `@(gd_connect="body_entered")` for contact, `gd.add_child_deferred` for gem drops during physics flush, and a `died` signal field. |
 | **`xp_gem.odin`** | Declares `@export value`, follows the player within its typed `pickup_range` in `_physics_process`, and collects through `@(gd_connect="body_entered")` calling `player_gain_xp`, which can trigger level-up. |
 | **`spawner.odin`** | Exports a PackedScene and four EnemyConfig slots. Uses `interval_at(t)` and a time-shifted weighted type selection for difficulty. Sets the fresh enemy’s config before `add_child` and exposes `@(gd_method) interval_at` to tests. |
-| **`hud.odin`** | Resolves XP/Health `ProgressBar` and info `Label` children through `@onready`, reads shared package state each frame, writes properties through `gd.set_float`/`gd.set_string`, and connects the typed `health_changed` signal. |
+| **`hud.odin`** | Resolves XP/Health `ProgressBar` and info `Label` children through `@onready`, reads shared package state each frame, drives the bars through typed `gd.range_set_max`/`gd.range_set_value` calls and the label through `gd.set_text`, and connects the typed `health_changed` signal. |
 | **`levelup_menu.odin`** | Holds 10 typed custom-resource `@export` slots and `@onready` buttons. Uses `gd.connect_to` to route Button `pressed` to `@(gd_method)`, reads Resource Strings through `gd.get_string`, and calls `apply_upgrade` and Game `after_pick`. `process_mode=Always` keeps the menu active while paused. |
 | **`game_over.odin`** | Uses `@onready` references, reads shared run-summary state, connects Restart through `gd.connect_to`, and calls typed `game_restart` to reload and reset. |
 
@@ -167,8 +167,8 @@ the Godot node handle.
 ### `gd.*` helper procedures
 
 `get_node` · `get_parent` · `get_tree` · `add_child` · **`add_child_deferred`** · `add_to_group`
-· `instantiate` · `load_scene` · `connect`/`connect_to` · `set_bool`/`set_float`/`set_string` ·
-`get_string` · `action_add_key` · `scene_tree_set_pause` · `scene_tree_reload_current_scene` ·
+· `instantiate` · `load_scene` · `connect`/`connect_to` · `set_text` · `get_string` ·
+`cast_class` · `get_node_as` · `action_add_key` · `scene_tree_set_pause` · `scene_tree_reload_current_scene` ·
 `node2d_*` · `polygon2d_*` · `node_queue_free`. See
 [`docs/authoring-guide.md`](../../docs/authoring-guide.md) for the full catalog.
 

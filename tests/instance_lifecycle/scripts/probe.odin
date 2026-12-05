@@ -11,7 +11,7 @@ import steam "godot:kit/steamgd"
 LifetimeProbe :: struct {
     owner:                     gd.Node,
     case_id:                   i64 `gd:"export"`,
-    payload:                   ^gd.Resource `gd:"export,set=lifetime_probe_set_payload"`,
+    payload:                   gd.Resource `gd:"export,set=lifetime_probe_set_payload"`,
     value:                     i64 `gd:"export,get=lifetime_probe_get_value"`,
     exits, unregisters, ticks: i64,
 }
@@ -48,10 +48,7 @@ lifetime_probe_finalize :: proc(self: ^LifetimeProbe) {
     path := gd.new_node_path_cstring("Child")
     row.child_alive = i64(gd.node_get_node_or_null(self.owner, path) != nil)
     gd.free_node_path(path)
-    row.resource_alive = i64(
-        self.payload != nil &&
-        gd.get_string(cast(gd.Object)self.payload, "resource_name", context.temp_allocator) == "retained",
-    )
+    row.resource_alive = i64(payload_retained(self.payload))
     gd.print(
         fmt.tprintf(
             "LIFETIME_FINAL %d exits=%d unregisters=%d child=%d resource=%d",
@@ -108,15 +105,24 @@ lifetime_probe_get_value :: proc(self: ^LifetimeProbe) -> i64 {
     return self.value
 }
 
-lifetime_probe_set_payload :: proc(self: ^LifetimeProbe, value: ^gd.Resource) {
+lifetime_probe_set_payload :: proc(self: ^LifetimeProbe, value: gd.Resource) {
     self.payload = value
 
     if self.case_id == 6 {
         gd.object_set_script(self.owner, {})
-        accessor_after[6] = i64(
-            gd.get_string(cast(gd.Object)self.payload, "resource_name", context.temp_allocator) == "retained",
-        )
+        accessor_after[6] = i64(payload_retained(self.payload))
     }
+}
+
+// payload_retained reports whether `payload` is the resource the test named "retained".
+payload_retained :: proc(payload: gd.Resource) -> bool {
+    if payload == nil {
+        return false
+    }
+
+    name := gd.resource_get_name(payload)
+    defer gd.free_string(name)
+    return gd.gd_string_to_odin(name, context.temp_allocator) == "retained"
 }
 
 @(gd_method, gd_connect = "/root/Source:ping")

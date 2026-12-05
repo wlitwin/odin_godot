@@ -225,8 +225,8 @@ gunner_buy :: proc(self: ^Gunner, item: u8) -> bool {
 // clock, so the beam leaves the barrel each screen is drawing.
 gunner_beam :: proc(self: ^Gunner, a: f32) {
     length := shot_wall_limit(self.x, self.y, a)
-    gd.node2d_set_rotation(cast(gd.Node2d)self.beam, gd.Float(a))
-    gd.node2d_set_scale(cast(gd.Node2d)self.beam, {length / 100.0, 1})
+    gd.node2d_set_rotation(self.beam, gd.Float(a))
+    gd.node2d_set_scale(self.beam, {length / 100.0, 1})
     gd.canvas_item_set_visible(self.beam, true)
     self.beam_ttl = 0.09
 }
@@ -240,8 +240,8 @@ gunner_process :: proc(self: ^Gunner, delta: f64) {
     // One line places every gunner: after lane_present the fields hold what
     // this frame should show (my avatar predicted and smoothed, the others
     // interpolated).
-    gd.node2d_set_position(cast(gd.Node2d)self.owner, {self.x, self.y})
-    gd.node2d_set_rotation(cast(gd.Node2d)self.gun, gd.Float(self.aim))
+    gd.node2d_set_position(self.owner, {self.x, self.y})
+    gd.node2d_set_rotation(self.gun, gd.Float(self.aim))
 
     if self.beam_ttl > 0 {
         self.beam_ttl -= delta

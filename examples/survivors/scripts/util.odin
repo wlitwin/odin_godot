@@ -27,7 +27,8 @@ GROUP_GAME :: "game"
 // find_player returns the player node (it joins GROUP_PLAYER on _ready), or nil. `from` is
 // any node in the tree — we only use it to reach the SceneTree.
 find_player :: proc "contextless" (from: gd.Node) -> gd.Node2d {
-    return cast(gd.Node2d)gd.first_in_group(from, GROUP_PLAYER)
+    player, _ := gd.cast_class(gd.first_in_group(from, GROUP_PLAYER), gd.Node2d)
+    return player
 }
 
 // find_game returns the Game root node (it joins GROUP_GAME on _ready), or nil.

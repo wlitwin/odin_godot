@@ -126,18 +126,18 @@ CaveLobby :: struct {
     // constants, the factory table and the typed hook dispatch from these,
     // and the generated attach in ready() installs them. Bodies, particles
     // and layout stay in the editor.
-    spelunker_scene:  ^gd.Resource `gd:"entity=Spelunker:1"`,
-    chest_scene:      ^gd.Resource `gd:"entity=Chest:2"`,
-    door_scene:       ^gd.Resource `gd:"entity=Door:3"`,
-    pickup_scene:     ^gd.Resource `gd:"entity=Pickup:4"`,
-    dweller_scene:    ^gd.Resource `gd:"entity=Dweller:5"`,
-    level_scene:      ^gd.Resource `gd:"entity=Level:6"`,
-    relic_scene:      ^gd.Resource `gd:"entity=Relic:7"`,
+    spelunker_scene:  gd.Packed_Scene `gd:"entity=Spelunker:1"`,
+    chest_scene:      gd.Packed_Scene `gd:"entity=Chest:2"`,
+    door_scene:       gd.Packed_Scene `gd:"entity=Door:3"`,
+    pickup_scene:     gd.Packed_Scene `gd:"entity=Pickup:4"`,
+    dweller_scene:    gd.Packed_Scene `gd:"entity=Dweller:5"`,
+    level_scene:      gd.Packed_Scene `gd:"entity=Level:6"`,
+    relic_scene:      gd.Packed_Scene `gd:"entity=Relic:7"`,
 
     // The campaign: one CaveLevelDef data asset per floor (scene + loot +
     // waves), authored in the inspector.
-    floor1_def:       ^gd.Resource `gd:"export,resource=CaveLevelDef"`,
-    floor2_def:       ^gd.Resource `gd:"export,resource=CaveLevelDef"`,
+    floor1_def:       gd.Resource `gd:"export,resource=CaveLevelDef"`,
+    floor2_def:       gd.Resource `gd:"export,resource=CaveLevelDef"`,
 
     // The current floor, as loaded on THIS peer: the scene instance under
     // `stage`, plus the host-side caches read from its def + markers.
@@ -285,7 +285,7 @@ cave_lobby_ready :: proc(self: ^CaveLobby) {
     self.hud_ab = kui.abilities_make(self.owner, 2)
     // The LAYOUT is the game's call, not the kit's: status cluster stacked
     // in the top-left (kit widgets spawn at the anchor origin by default).
-    gd.control_set_position(cast(gd.Control)self.hud_hp.label, {8, 4}, false)
+    gd.control_set_position(self.hud_hp.label, {8, 4}, false)
     gd.control_set_position(self.hud_ab.root, {8, 22}, false)
     gd.control_set_position(self.inv.root, {8, 40}, false)
 

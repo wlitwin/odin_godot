@@ -36,8 +36,8 @@ Claimball :: struct {
     session:      kboot.Settings,
     running:      bool,
     started:      bool,
-    kicker_scene: ^gd.Resource `gd:"entity=Kicker:1"`,
-    ball_scene:   ^gd.Resource `gd:"entity=Ball:2"`,
+    kicker_scene: gd.Packed_Scene `gd:"entity=Kicker:1"`,
+    ball_scene:   gd.Packed_Scene `gd:"entity=Ball:2"`,
 
     // The generated census answers entity queries (kicker_of, kicker_all,
     // kicker_owned_by). These fields cache the pointers that input sampling,
@@ -225,14 +225,16 @@ claimball_entity_spawned :: proc(self: ^Claimball, id: knet.Net_Id, type: ksess.
     // keeps it placed; a predicted entity reads its presented pose, because
     // lane_present ran in the pump before this dispatch.
     if node, has := kboot.boot_node(&self.boot, id); has {
-        switch type {
-        case KICKER_TYPE:
-            if e, ok := kicker_of(&self.boot, id); ok {
-                gd.node2d_set_position(cast(gd.Node2d)node, {e.run.x, e.run.y})
-            }
-        case BALL_TYPE:
-            if e, ok := ball_of(&self.boot, id); ok {
-                gd.node2d_set_position(cast(gd.Node2d)node, {e.roll.x, e.roll.y})
+        if body, is_2d := gd.cast_class(node, gd.Node2d); is_2d {
+            switch type {
+            case KICKER_TYPE:
+                if e, ok := kicker_of(&self.boot, id); ok {
+                    gd.node2d_set_position(body, {e.run.x, e.run.y})
+                }
+            case BALL_TYPE:
+                if e, ok := ball_of(&self.boot, id); ok {
+                    gd.node2d_set_position(body, {e.roll.x, e.roll.y})
+                }
             }
         }
     }
@@ -312,7 +314,7 @@ sp_sample :: proc(self: ^Claimball, tick: u64, input: ^Kicker_Input) {
         return
     }
 
-    typing := bool(gd.control_has_focus(cast(gd.Control)self.boot.chat.input, false))
+    typing := bool(gd.control_has_focus(self.boot.chat.input, false))
 
     if typing {
         return

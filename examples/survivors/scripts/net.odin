@@ -85,7 +85,7 @@ NetGame :: struct {
     owner:         gd.Node2d,
     players:       gd.Node `gd:"onready=Players"`,
     enemies:       gd.Node `gd:"onready=Enemies"`,
-    start_screen:  gd.Node `gd:"onready=StartScreen"`,
+    start_screen:  gd.Canvas_Layer `gd:"onready=StartScreen"`,
     status:        gd.Node `gd:"onready=StartScreen/Status"`,
     hud_score:     gd.Node `gd:"onready=Hud/Score"`,
     hud_info:      gd.Node `gd:"onready=Hud/Info"`,
@@ -155,14 +155,15 @@ vf :: proc "contextless" (x: f32) -> gd.Variant {
 // gd.launch_param / gd.env_string / gd.web_query.)
 
 @(private = "file")
-player_node :: proc(self: ^NetGame, peer_id: int) -> gd.Node {
+player_node :: proc(self: ^NetGame, peer_id: int) -> gd.Node2d {
     if self.players == nil {
         return nil
     }
 
     path := gd.new_node_path_odin(fmt.tprintf("P%d", peer_id))
     defer gd.free_node_path(path)
-    return gd.node_get_node_or_null(self.players, path)
+    player, _ := gd.cast_class(gd.node_get_node_or_null(self.players, path), gd.Node2d)
+    return player
 }
 
 @(private = "file")
@@ -184,12 +185,13 @@ enemy_count :: proc(self: ^NetGame) -> int {
 }
 
 @(private = "file")
-first_enemy :: proc(self: ^NetGame) -> gd.Node {
+first_enemy :: proc(self: ^NetGame) -> gd.Node2d {
     if self.enemies == nil || enemy_count(self) == 0 {
         return nil
     }
 
-    return gd.node_get_child(self.enemies, 0, false)
+    enemy, _ := gd.cast_class(gd.node_get_child(self.enemies, 0, false), gd.Node2d)
+    return enemy
 }
 
 @(private = "file")
@@ -236,7 +238,7 @@ net_game_ready :: proc(self: ^NetGame) {
     // Build the enemy MultiplayerSpawner on every peer (the client's spawner instantiates the
     // host's coop_enemy.tscn spawns). spawn_path is the sibling Enemies node.
     sp := gd.new_multiplayer_spawner()
-    gd.node_set_name(sp, gd.new_string_name_cstring("EnemySpawner", false))
+    gd.node_set_name(sp, gd.sname("EnemySpawner"))
     gd.add_child(self.owner, sp)
     spawnable := gd.gstr("res://coop_enemy.tscn")
     defer gd.free_string(spawnable)
@@ -283,7 +285,7 @@ net_game_ready :: proc(self: ^NetGame) {
         }
 
         if self.start_screen != nil {
-            gd.set_bool(self.start_screen, "visible", false)
+            gd.canvas_layer_set_visible(self.start_screen, false)
         }
 
         log(fmt.tprintf("COOP_BOOT role=%v web=%v", self.role, IS_WEB))
@@ -291,7 +293,7 @@ net_game_ready :: proc(self: ^NetGame) {
         self.headless = false
 
         if self.start_screen != nil {
-            gd.set_bool(self.start_screen, "visible", true)
+            gd.canvas_layer_set_visible(self.start_screen, true)
         }
         // The Single/Host/Join buttons are wired declaratively — path-qualified
         // @(gd_connect = "StartScreen/...Button:pressed") on the handlers below (the
@@ -460,7 +462,7 @@ scripted_tick :: proc(self: ^NetGame, delta: f64) {
         // Observe the client's player move via the SYNCHRONIZER (read its replicated position).
         if !self.saw_move && self.client_id != 0 {
             if n := player_node(self, self.client_id); n != nil {
-                x := gd.node2d_get_position(cast(gd.Node2d)n).x
+                x := gd.node2d_get_position(n).x
 
                 if x > PLAYER_START_X + MOVE_THRESHOLD {
                     self.saw_move = true
@@ -488,14 +490,14 @@ scripted_tick :: proc(self: ^NetGame, delta: f64) {
         if self.players_ok {
             // Drive our own avatar right (we hold its authority) — the synchronizer streams it.
             if n := player_node(self, me); n != nil {
-                pos := gd.node2d_get_position(cast(gd.Node2d)n)
+                pos := gd.node2d_get_position(n)
                 pos.x += MOVE_STEP
 
                 if pos.x > ARENA_W - 20 {
                     pos.x = ARENA_W - 20
                 }
 
-                gd.node2d_set_position(cast(gd.Node2d)n, pos)
+                gd.node2d_set_position(n, pos)
                 self.move_frames += 1
 
                 if self.move_frames == 25 && !self.moved_logged {
@@ -509,13 +511,13 @@ scripted_tick :: proc(self: ^NetGame, delta: f64) {
                 if e := first_enemy(self); e != nil {
                     ce := rt_script_enemy(e)
                     self.seen_enemy_id = ce != nil ? ce.id : SCRIPT_ENEMY_ID
-                    self.seen_enemy_x = gd.node2d_get_position(cast(gd.Node2d)e).x
+                    self.seen_enemy_x = gd.node2d_get_position(e).x
                     self.sees_enemy = true
                     log(fmt.tprintf("ENEMY_SEEN on=%d id=%d", me, self.seen_enemy_id))
                 }
             } else if !self.enemy_sync {
                 if e := first_enemy(self); e != nil {
-                    x := gd.node2d_get_position(cast(gd.Node2d)e).x
+                    x := gd.node2d_get_position(e).x
 
                     if math.abs(x - self.seen_enemy_x) > 5 {
                         self.enemy_sync = true
@@ -579,7 +581,9 @@ host_spawn_enemy :: proc(self: ^NetGame, id: int, pos: gd.Vector2) {
         return
     }
 
-    gd.node_set_name(e, gd.new_string_name_cstring(fmt.ctprintf("E%d", id), false))
+    name := gd.new_string_name_odin(fmt.tprintf("E%d", id))
+    defer gd.free_string_name(name)
+    gd.node_set_name(e, name)
     ce := rt_script_enemy(e)
 
     if ce != nil {
@@ -587,7 +591,10 @@ host_spawn_enemy :: proc(self: ^NetGame, id: int, pos: gd.Vector2) {
         ce.hp = SCRIPT_ENEMY_HP
     }
 
-    gd.node2d_set_position(cast(gd.Node2d)e, pos)
+    if body, ok := gd.cast_class(e, gd.Node2d); ok {
+        gd.node2d_set_position(body, pos)
+    }
+
     gd.add_child(self.enemies, e)
     self.enemy_hp[id] = SCRIPT_ENEMY_HP
     self.enemy_nodes[id] = e
@@ -604,19 +611,19 @@ host_enemy_sim :: proc(self: ^NetGame, delta: f64) {
     cnt := enemy_count(self)
 
     for i in 0 ..< cnt {
-        e := gd.node_get_child(self.enemies, gd.Int(i), false)
+        e, is_2d := gd.cast_class(gd.node_get_child(self.enemies, gd.Int(i), false), gd.Node2d)
 
-        if e == nil {
+        if !is_2d {
             continue
         }
 
-        epos := gd.node2d_get_position(cast(gd.Node2d)e)
+        epos := gd.node2d_get_position(e)
 
         if tp, ok := nearest_player_pos(self, epos); ok {
             d := norm2(gd.Vector2{tp.x - epos.x, tp.y - epos.y})
             epos.x += d.x * ENEMY_SPEED * f32(delta)
             epos.y += d.y * ENEMY_SPEED * f32(delta)
-            gd.node2d_set_position(cast(gd.Node2d)e, epos)
+            gd.node2d_set_position(e, epos)
         }
     }
 }
@@ -629,13 +636,13 @@ nearest_player_pos :: proc(self: ^NetGame, from: gd.Vector2) -> (gd.Vector2, boo
     found := false
 
     for i in 0 ..< cnt {
-        p := gd.node_get_child(self.players, gd.Int(i), false)
+        p, is_2d := gd.cast_class(gd.node_get_child(self.players, gd.Int(i), false), gd.Node2d)
 
-        if p == nil {
+        if !is_2d {
             continue
         }
 
-        pos := gd.node2d_get_position(cast(gd.Node2d)p)
+        pos := gd.node2d_get_position(p)
         dx := pos.x - from.x
         dy := pos.y - from.y
         d := dx * dx + dy * dy
@@ -675,10 +682,16 @@ spawn_player_local :: proc(self: ^NetGame, peer_id: int) {
         return
     }
 
-    gd.node_set_name(p, gd.new_string_name_cstring(fmt.ctprintf("P%d", peer_id), false))
+    name := gd.new_string_name_odin(fmt.tprintf("P%d", peer_id))
+    defer gd.free_string_name(name)
+    gd.node_set_name(p, name)
     gd.add_child(self.players, p)
     gd.node_set_multiplayer_authority(p, gd.Int(peer_id), true)
-    gd.node2d_set_position(cast(gd.Node2d)p, gd.Vector2{PLAYER_START_X, PLAYER_START_Y})
+
+    if body, ok := gd.cast_class(p, gd.Node2d); ok {
+        gd.node2d_set_position(body, gd.Vector2{PLAYER_START_X, PLAYER_START_Y})
+    }
+
     cp := rt_script_player(p)
 
     if cp != nil {
@@ -703,10 +716,10 @@ free_play_tick :: proc(self: ^NetGame, delta: f64) {
         input := gd.singleton_input()
         dx := f32(gd.input_get_axis(input, sn("ui_left"), sn("ui_right")))
         dy := f32(gd.input_get_axis(input, sn("ui_up"), sn("ui_down")))
-        pos := gd.node2d_get_position(cast(gd.Node2d)n)
+        pos := gd.node2d_get_position(n)
         pos.x = clamp(pos.x + dx * FREE_MOVE_SPEED * f32(delta), 8, ARENA_W - 8)
         pos.y = clamp(pos.y + dy * FREE_MOVE_SPEED * f32(delta), 8, ARENA_H - 8)
-        gd.node2d_set_position(cast(gd.Node2d)n, pos)
+        gd.node2d_set_position(n, pos)
     }
 
     host_enemy_sim(self, delta)
@@ -734,7 +747,9 @@ host_spawn_enemy_hp :: proc(self: ^NetGame, id: int, pos: gd.Vector2, hp: int) {
         return
     }
 
-    gd.node_set_name(e, gd.new_string_name_cstring(fmt.ctprintf("E%d", id), false))
+    name := gd.new_string_name_odin(fmt.tprintf("E%d", id))
+    defer gd.free_string_name(name)
+    gd.node_set_name(e, name)
     ce := rt_script_enemy(e)
 
     if ce != nil {
@@ -742,7 +757,10 @@ host_spawn_enemy_hp :: proc(self: ^NetGame, id: int, pos: gd.Vector2, hp: int) {
         ce.hp = hp
     }
 
-    gd.node2d_set_position(cast(gd.Node2d)e, pos)
+    if body, ok := gd.cast_class(e, gd.Node2d); ok {
+        gd.node2d_set_position(body, pos)
+    }
+
     gd.add_child(self.enemies, e)
     self.enemy_hp[id] = hp
     self.enemy_nodes[id] = e
@@ -765,7 +783,7 @@ net_game_on_single :: proc(self: ^NetGame) {
     }
 
     if self.start_screen != nil {
-        gd.set_bool(self.start_screen, "visible", false)
+        gd.canvas_layer_set_visible(self.start_screen, false)
     }
 }
 
@@ -778,7 +796,7 @@ net_game_on_host :: proc(self: ^NetGame) {
     }
 
     if self.start_screen != nil {
-        gd.set_bool(self.start_screen, "visible", false)
+        gd.canvas_layer_set_visible(self.start_screen, false)
     }
 }
 
@@ -791,7 +809,7 @@ net_game_on_join :: proc(self: ^NetGame) {
     }
 
     if self.start_screen != nil {
-        gd.set_bool(self.start_screen, "visible", false)
+        gd.canvas_layer_set_visible(self.start_screen, false)
     }
 }
 

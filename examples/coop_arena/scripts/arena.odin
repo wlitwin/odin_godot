@@ -98,10 +98,10 @@ ArenaGame :: struct {
     players:       gd.Node `gd:"onready=Players"`,
     enemies:       gd.Node `gd:"onready=Enemies"`,
     bullets:       gd.Node `gd:"onready=Bullets"`,
-    start_screen:  gd.Node `gd:"onready=StartScreen"`,
+    start_screen:  gd.Canvas_Layer `gd:"onready=StartScreen"`,
     status:        gd.Node `gd:"onready=StartScreen/Status"`,
-    url_edit:      gd.Node `gd:"onready=StartScreen/UrlEdit"`,
-    room_edit:     gd.Node `gd:"onready=StartScreen/RoomEdit"`,
+    url_edit:      gd.Line_Edit `gd:"onready=StartScreen/UrlEdit"`,
+    room_edit:     gd.Line_Edit `gd:"onready=StartScreen/RoomEdit"`,
     code_label:    gd.Node `gd:"onready=StartScreen/CodeLabel"`,
     hud_info:      gd.Node `gd:"onready=Hud/Info"`,
     spawner:       gd.Multiplayer_Spawner,
@@ -115,7 +115,7 @@ ArenaGame :: struct {
     lt_phase:      int,
     lt_t:          f64,
     paste_pending: bool, // an async navigator.clipboard.readText() is in flight (web)
-    paste_target:  gd.Node, // the LineEdit the pasted text lands in
+    paste_target:  gd.Line_Edit, // the LineEdit the pasted text lands in
     paste_t:       f64,
     port:          int,
     addr:          string,
@@ -179,14 +179,15 @@ pawn_start :: proc "contextless" (peer_id: int) -> gd.Vector2 {
 }
 
 @(private = "file")
-pawn_node :: proc(self: ^ArenaGame, peer_id: int) -> gd.Node {
+pawn_node :: proc(self: ^ArenaGame, peer_id: int) -> gd.Node2d {
     if self.players == nil {
         return nil
     }
 
     path := gd.new_node_path_odin(fmt.tprintf("P%d", peer_id))
     defer gd.free_node_path(path)
-    return gd.node_get_node_or_null(self.players, path)
+    pawn, _ := gd.cast_class(gd.node_get_node_or_null(self.players, path), gd.Node2d)
+    return pawn
 }
 
 @(private = "file")
@@ -208,12 +209,13 @@ enemy_count :: proc(self: ^ArenaGame) -> int {
 }
 
 @(private = "file")
-first_enemy :: proc(self: ^ArenaGame) -> gd.Node {
+first_enemy :: proc(self: ^ArenaGame) -> gd.Node2d {
     if self.enemies == nil || enemy_count(self) == 0 {
         return nil
     }
 
-    return gd.node_get_child(self.enemies, 0, false)
+    enemy, _ := gd.cast_class(gd.node_get_child(self.enemies, 0, false), gd.Node2d)
+    return enemy
 }
 
 @(private = "file")
@@ -255,7 +257,7 @@ arena_game_ready :: proc(self: ^ArenaGame) {
     // Build the enemy MultiplayerSpawner on EVERY peer (the client's spawner instantiates the
     // host's res://arena_enemy.tscn spawns). spawn_path is the sibling Enemies node.
     sp := gd.new_multiplayer_spawner()
-    gd.node_set_name(sp, gd.new_string_name_cstring("EnemySpawner", false))
+    gd.node_set_name(sp, gd.sname("EnemySpawner"))
     gd.add_child(self.owner, sp)
     spawnable := gd.gstr("res://arena_enemy.tscn")
     defer gd.free_string(spawnable)
@@ -300,7 +302,7 @@ arena_game_ready :: proc(self: ^ArenaGame) {
         }
 
         if self.start_screen != nil {
-            gd.set_bool(self.start_screen, "visible", false)
+            gd.canvas_layer_set_visible(self.start_screen, false)
         }
 
         log(fmt.tprintf("ARENA_BOOT role=%v web=%v", self.role, IS_WEB))
@@ -314,7 +316,7 @@ arena_game_ready :: proc(self: ^ArenaGame) {
         }
 
         if self.start_screen != nil {
-            gd.set_bool(self.start_screen, "visible", true)
+            gd.canvas_layer_set_visible(self.start_screen, true)
         }
 
         // Default the signaling URL field to the real value so a joiner usually only needs the room
@@ -363,8 +365,8 @@ set_lobby_buttons_enabled :: proc(self: ^ArenaGame, enabled: bool) {
     }
 
     for name in ([]string{"SingleButton", "HostButton", "JoinButton"}) {
-        if b := gd.get_node(self.start_screen, name); b != nil {
-            gd.set_bool(b, "disabled", !enabled)
+        if b := gd.get_node_as(self.start_screen, name, gd.Button); b != nil {
+            gd.base_button_set_disabled(b, !enabled)
         }
     }
 }
@@ -415,7 +417,7 @@ arena_game_process :: proc(self: ^ArenaGame, delta: f64) {
 
             // Connected — drop the lobby panel for windowed play.
             if !self.headless && self.start_screen != nil {
-                gd.set_bool(self.start_screen, "visible", false)
+                gd.canvas_layer_set_visible(self.start_screen, false)
             }
 
             self.mode = .Play
@@ -591,12 +593,17 @@ spawn_pawn_local :: proc(self: ^ArenaGame, peer_id: int) {
         return
     }
 
-    gd.node_set_name(p, gd.new_string_name_cstring(fmt.ctprintf("P%d", peer_id), false))
+    name := gd.new_string_name_odin(fmt.tprintf("P%d", peer_id))
+    defer gd.free_string_name(name)
+    gd.node_set_name(p, name)
     gd.add_child(self.players, p)
     // OWNER authority: set recursively so the child MultiplayerSynchronizer streams FROM the
     // owner (the owner sims its own pawn; everyone else renders the synced transform).
     gd.node_set_multiplayer_authority(p, gd.Int(peer_id), true)
-    gd.node2d_set_position(cast(gd.Node2d)p, pawn_start(peer_id))
+
+    if pawn, ok := gd.cast_class(p, gd.Node2d); ok {
+        gd.node2d_set_position(pawn, pawn_start(peer_id))
+    }
 
     if cp != nil {
         arena_player_recolor(cp, peer_id)
@@ -659,17 +666,20 @@ arena_spawn_bullet :: proc(
     }
 
     gd.add_child(game.bullets, b)
-    gd.node2d_set_global_position(cast(gd.Node2d)b, origin)
+
+    if bullet, ok := gd.cast_class(b, gd.Node2d); ok {
+        gd.node2d_set_global_position(bullet, origin)
+    }
 
     if bs != nil {
         bs.dir = dir
         bs.damage = damage
         bs.owner_peer = shooter
         bs.owned = owned
-        body := gd.get_node(b, "Body")
+        body := gd.get_node_as(b, "Body", gd.Polygon2d)
 
         if body != nil {
-            gd.polygon2d_set_color(cast(gd.Polygon2d)body, color)
+            gd.polygon2d_set_color(body, color)
         }
     }
 
@@ -715,14 +725,19 @@ host_spawn_enemy :: proc(self: ^ArenaGame, id: int, pos: gd.Vector2, hp: int) {
         return
     }
 
-    gd.node_set_name(e, gd.new_string_name_cstring(fmt.ctprintf("E%d", id), false))
+    name := gd.new_string_name_odin(fmt.tprintf("E%d", id))
+    defer gd.free_string_name(name)
+    gd.node_set_name(e, name)
 
     if ce != nil {
         ce.id = id
         ce.hp = hp
     }
 
-    gd.node2d_set_position(cast(gd.Node2d)e, pos)
+    if enemy, ok := gd.cast_class(e, gd.Node2d); ok {
+        gd.node2d_set_position(enemy, pos)
+    }
+
     gd.add_child(self.enemies, e)
 }
 
@@ -741,13 +756,13 @@ host_enemy_sim :: proc(self: ^ArenaGame, delta: f64) {
     cnt := enemy_count(self)
 
     for i in 0 ..< cnt {
-        e := gd.node_get_child(self.enemies, gd.Int(i), false)
+        e, is_2d := gd.cast_class(gd.node_get_child(self.enemies, gd.Int(i), false), gd.Node2d)
 
-        if e == nil {
+        if !is_2d {
             continue
         }
 
-        epos := gd.node2d_get_position(cast(gd.Node2d)e)
+        epos := gd.node2d_get_position(e)
         tp, tnode, ok := nearest_pawn(self, epos)
 
         if !ok {
@@ -757,7 +772,7 @@ host_enemy_sim :: proc(self: ^ArenaGame, delta: f64) {
         d := gd.normalized(gd.Vector2{tp.x - epos.x, tp.y - epos.y})
         epos.x += d.x * ENEMY_SPEED * f32(delta)
         epos.y += d.y * ENEMY_SPEED * f32(delta)
-        gd.node2d_set_position(cast(gd.Node2d)e, epos)
+        gd.node2d_set_position(e, epos)
         // contact damage — only to pawns the host has authority over (its own / single's lone one)
         dx := tp.x - epos.x
         dy := tp.y - epos.y
@@ -789,13 +804,13 @@ nearest_pawn :: proc(self: ^ArenaGame, from: gd.Vector2) -> (gd.Vector2, gd.Node
     found := false
 
     for i in 0 ..< cnt {
-        p := gd.node_get_child(self.players, gd.Int(i), false)
+        p, is_2d := gd.cast_class(gd.node_get_child(self.players, gd.Int(i), false), gd.Node2d)
 
-        if p == nil {
+        if !is_2d {
             continue
         }
 
-        pos := gd.node2d_get_position(cast(gd.Node2d)p)
+        pos := gd.node2d_get_position(p)
         dx := pos.x - from.x
         dy := pos.y - from.y
         d := dx * dx + dy * dy
@@ -814,7 +829,7 @@ nearest_pawn :: proc(self: ^ArenaGame, from: gd.Vector2) -> (gd.Vector2, gd.Node
 @(private = "file")
 park_pawn :: proc(self: ^ArenaGame, peer_id: int, pos: gd.Vector2) {
     if n := pawn_node(self, peer_id); n != nil {
-        gd.node2d_set_position(cast(gd.Node2d)n, pos)
+        gd.node2d_set_position(n, pos)
     }
 }
 
@@ -844,7 +859,7 @@ scripted_tick :: proc(self: ^ArenaGame, delta: f64) {
         // observe the client's pawn move via the synchronizer (owner-auth move replicated to host)
         if !self.saw_move && self.client_id != 0 {
             if n := pawn_node(self, self.client_id); n != nil {
-                x := gd.node2d_get_position(cast(gd.Node2d)n).x
+                x := gd.node2d_get_position(n).x
 
                 if x > pawn_start(self.client_id).x + MOVE_THRESHOLD {
                     self.saw_move = true
@@ -866,14 +881,14 @@ scripted_tick :: proc(self: ^ArenaGame, delta: f64) {
             // drive our OWN pawn right — we hold its authority, so we write its position LOCALLY
             // (no round-trip) and the synchronizer streams it to the host.
             if n := pawn_node(self, me); n != nil {
-                pos := gd.node2d_get_position(cast(gd.Node2d)n)
+                pos := gd.node2d_get_position(n)
                 pos.x += MOVE_STEP
 
                 if pos.x > ARENA_W - 20 {
                     pos.x = ARENA_W - 20
                 }
 
-                gd.node2d_set_position(cast(gd.Node2d)n, pos)
+                gd.node2d_set_position(n, pos)
                 self.move_frames += 1
 
                 if self.move_frames == 25 && !self.moved_logged {
@@ -885,13 +900,13 @@ scripted_tick :: proc(self: ^ArenaGame, delta: f64) {
             // see the host's enemy (spawner replication) + its synced motion (synchronizer)
             if !self.sees_enemy {
                 if e := first_enemy(self); e != nil {
-                    self.seen_enemy_x = gd.node2d_get_position(cast(gd.Node2d)e).x
+                    self.seen_enemy_x = gd.node2d_get_position(e).x
                     self.sees_enemy = true
                     log(fmt.tprintf("ENEMY_SEEN on=%d id=%d", me, SCRIPT_ENEMY_ID))
                 }
             } else if !self.enemy_sync {
                 if e := first_enemy(self); e != nil {
-                    x := gd.node2d_get_position(cast(gd.Node2d)e).x
+                    x := gd.node2d_get_position(e).x
 
                     if math.abs(x - self.seen_enemy_x) > 4 {
                         self.enemy_sync = true
@@ -927,9 +942,9 @@ single_tick :: proc(self: ^ArenaGame, delta: f64) {
     case 0:
         // move proof
         if n := pawn_node(self, 1); n != nil {
-            pos := gd.node2d_get_position(cast(gd.Node2d)n)
+            pos := gd.node2d_get_position(n)
             pos.x = clamp(pos.x + MOVE_STEP, 8, ARENA_W - 8)
-            gd.node2d_set_position(cast(gd.Node2d)n, pos)
+            gd.node2d_set_position(n, pos)
             self.move_frames += 1
 
             if self.move_frames >= 20 {
@@ -962,7 +977,7 @@ single_tick :: proc(self: ^ArenaGame, delta: f64) {
             ppos := gd.Vector2{320, 180}
 
             if n := pawn_node(self, 1); n != nil {
-                ppos = gd.node2d_get_position(cast(gd.Node2d)n)
+                ppos = gd.node2d_get_position(n)
             }
 
             host_spawn_enemy(self, 9999, ppos, SINGLE_TOUGH_HP)
@@ -1024,7 +1039,7 @@ arena_game_on_single :: proc(self: ^ArenaGame) {
     }
 
     if self.start_screen != nil {
-        gd.set_bool(self.start_screen, "visible", false)
+        gd.canvas_layer_set_visible(self.start_screen, false)
     }
 }
 
@@ -1064,7 +1079,7 @@ begin_host :: proc(self: ^ArenaGame) {
     // Native (ENet) has no room code to show — drop the panel immediately.
     when !IS_WEB {
         if self.start_screen != nil {
-            gd.set_bool(self.start_screen, "visible", false)
+            gd.canvas_layer_set_visible(self.start_screen, false)
         }
     }
 }
@@ -1086,7 +1101,7 @@ begin_join :: proc(self: ^ArenaGame, room: string) {
 
     when !IS_WEB {
         if self.start_screen != nil {
-            gd.set_bool(self.start_screen, "visible", false)
+            gd.canvas_layer_set_visible(self.start_screen, false)
         }
     }
 }
@@ -1113,7 +1128,7 @@ lobby_reset :: proc(self: ^ArenaGame, reason: string) {
     self.reset_count += 1
 
     if self.start_screen != nil {
-        gd.set_bool(self.start_screen, "visible", true)
+        gd.canvas_layer_set_visible(self.start_screen, true)
     }
 
     set_lobby_buttons_enabled(self, true)
@@ -1142,13 +1157,13 @@ arena_game_on_lobby_input :: proc(self: ^ArenaGame, event: gd.Input_Event) {
             return
         }
 
-        if !bool(gd.object_is_class(event, gd.sname("InputEventKey"))) {
+        key, is_key := gd.cast_class(event, gd.Input_Event_Key)
+
+        if !is_key {
             return
         }
 
-        key := cast(gd.Input_Event_Key)event
-
-        if !bool(gd.input_event_is_pressed(cast(gd.Input_Event)event)) {
+        if !bool(gd.input_event_is_pressed(event)) {
             return
         }
 
@@ -1156,8 +1171,8 @@ arena_game_on_lobby_input :: proc(self: ^ArenaGame, event: gd.Input_Event) {
             return
         }
 
-        ctrl := bool(gd.input_event_with_modifiers_is_ctrl_pressed(cast(gd.Input_Event_With_Modifiers)key))
-        meta := bool(gd.input_event_with_modifiers_is_meta_pressed(cast(gd.Input_Event_With_Modifiers)key))
+        ctrl := bool(gd.input_event_with_modifiers_is_ctrl_pressed(key))
+        meta := bool(gd.input_event_with_modifiers_is_meta_pressed(key))
 
         if !ctrl && !meta {
             return
@@ -1169,18 +1184,18 @@ arena_game_on_lobby_input :: proc(self: ^ArenaGame, event: gd.Input_Event) {
             return
         }
 
-        gd.control_accept_event(cast(gd.Control)target) // suppress the built-in (empty) web paste
+        gd.control_accept_event(target) // suppress the built-in (empty) web paste
         start_clipboard_paste(self, target)
     }
 }
 
 @(private = "file")
-focused_lobby_field :: proc(self: ^ArenaGame) -> gd.Node {
-    if self.room_edit != nil && bool(gd.control_has_focus(cast(gd.Control)self.room_edit, false)) {
+focused_lobby_field :: proc(self: ^ArenaGame) -> gd.Line_Edit {
+    if self.room_edit != nil && bool(gd.control_has_focus(self.room_edit, false)) {
         return self.room_edit
     }
 
-    if self.url_edit != nil && bool(gd.control_has_focus(cast(gd.Control)self.url_edit, false)) {
+    if self.url_edit != nil && bool(gd.control_has_focus(self.url_edit, false)) {
         return self.url_edit
     }
 
@@ -1190,18 +1205,15 @@ focused_lobby_field :: proc(self: ^ArenaGame) -> gd.Node {
 // start_clipboard_paste kicks off navigator.clipboard.readText() (async, returns a Promise) and
 // stashes the result on a JS global; lobby_paste_poll picks it up on a later frame and inserts it.
 @(private = "file")
-start_clipboard_paste :: proc(self: ^ArenaGame, target: gd.Node) {
+start_clipboard_paste :: proc(self: ^ArenaGame, target: gd.Line_Edit) {
     when IS_WEB {
-        js := gd.singleton_java_script_bridge()
-        code := gd.new_string_cstring(
+        js_eval(
             "window.__gdClip=null;window.__gdClipDone=0;" +
             "try{navigator.clipboard.readText()" +
             ".then(function(t){window.__gdClip=String(t);window.__gdClipDone=1;})" +
             ".catch(function(e){window.__gdClip='';window.__gdClipDone=2;});}" +
             "catch(e){window.__gdClip='';window.__gdClipDone=2;}''",
         )
-        defer gd.free_string(code)
-        gd.java_script_bridge_eval(js, code, true)
         self.paste_pending = true
         self.paste_target = target
         self.paste_t = 0
@@ -1219,17 +1231,10 @@ lobby_paste_poll :: proc(self: ^ArenaGame, delta: f64) {
         }
 
         self.paste_t += delta
-        js := gd.singleton_java_script_bridge()
-        done_query := gd.gstr("String(window.__gdClipDone||0)")
-        defer gd.free_string(done_query)
-        dv := gd.java_script_bridge_eval(js, done_query, true)
-        done := gd.gd_string_to_odin(gd.variant_to_string(&dv))
+        done := js_eval("String(window.__gdClipDone||0)")
 
         if done == "1" {
-            clip_query := gd.gstr("(window.__gdClip==null?'':String(window.__gdClip))")
-            defer gd.free_string(clip_query)
-            tv := gd.java_script_bridge_eval(js, clip_query, true)
-            text := gd.gd_string_to_odin(gd.variant_to_string(&tv))
+            text := js_eval("(window.__gdClip==null?'':String(window.__gdClip))")
             apply_paste(self, sanitize_line(text))
             self.paste_pending = false
         } else if done == "2" || self.paste_t > 3.0 {
@@ -1247,9 +1252,27 @@ apply_paste :: proc(self: ^ArenaGame, text: string) {
 
     value := gd.gstr(text)
     defer gd.free_string(value)
-    gd.line_edit_insert_text_at_caret(cast(gd.Line_Edit)self.paste_target, value)
+    gd.line_edit_insert_text_at_caret(self.paste_target, value)
     field := self.paste_target == self.room_edit ? "room" : "url"
     log(fmt.tprintf("LOBBY_PASTE_APPLIED field=%s text=%s", field, text))
+}
+
+// js_eval runs `code` in the page's global context and returns its result as text in the
+// temp allocator. The result Variant and the String converted from it are freed here. Web
+// builds only: native builds have no JavaScriptBridge.
+@(private = "file")
+js_eval :: proc(code: string) -> string {
+    when IS_WEB {
+        source := gd.gstr(code)
+        defer gd.free_string(source)
+        result := gd.java_script_bridge_eval(gd.singleton_java_script_bridge(), source, true)
+        defer gd.variant_destroy(&result)
+        text := gd.variant_to_string(&result)
+        defer gd.free_string(text)
+        return gd.gd_string_to_odin(text)
+    } else {
+        return ""
+    }
 }
 
 // sanitize_line trims at the first newline — room codes / URLs are single-line, and a trailing
@@ -1311,31 +1334,24 @@ lobby_test_drive :: proc(self: ^ArenaGame, delta: f64) {
             switch self.lt_phase {
             case 0:
                 if self.room_edit != nil {
-                    gd.control_grab_focus(cast(gd.Control)self.room_edit, false)
+                    gd.control_grab_focus(self.room_edit, false)
                 }
 
-                js := gd.singleton_java_script_bridge()
-                write := gd.gstr(
+                js_eval(
                     "window.__gdWrote=0;navigator.clipboard.writeText('WXYZ')" +
                     ".then(function(){window.__gdWrote=1;}).catch(function(){window.__gdWrote=2;});''",
                 )
-                defer gd.free_string(write)
-                gd.java_script_bridge_eval(js, write, true)
                 self.lt_phase = 1
                 self.lt_t = 0
             case 1:
-                js := gd.singleton_java_script_bridge()
-                wrote_query := gd.gstr("String(window.__gdWrote||0)")
-                defer gd.free_string(wrote_query)
-                wv := gd.java_script_bridge_eval(js, wrote_query, true)
-                w := gd.gd_string_to_odin(gd.variant_to_string(&wv))
+                w := js_eval("String(window.__gdWrote||0)")
 
                 if w == "1" {
                     ev := gd.new_input_event_key()
                     gd.input_event_key_set_keycode(ev, gd.Key.V)
-                    gd.input_event_with_modifiers_set_ctrl_pressed(cast(gd.Input_Event_With_Modifiers)ev, true)
+                    gd.input_event_with_modifiers_set_ctrl_pressed(ev, true)
                     gd.input_event_key_set_pressed(ev, true)
-                    arena_game_on_lobby_input(self, cast(gd.Input_Event)ev)
+                    arena_game_on_lobby_input(self, ev)
                     log("LOBBY_TEST_PASTE_KEY")
                     self.lt_phase = 2
                     self.lt_t = 0

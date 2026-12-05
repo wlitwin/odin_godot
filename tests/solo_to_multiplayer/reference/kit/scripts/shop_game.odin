@@ -14,7 +14,7 @@ ShopGame :: struct {
     boot:        boot.Boot,
     ses:         ses.Session,
     comms:       com.Comms,
-    stand_scene: ^gd.Resource `gd:"entity=Stand:1"`,
+    stand_scene: gd.Packed_Scene `gd:"entity=Stand:1"`,
     stand:       ^Stand,
     sound:       gd.Audio_Stream_Player `gd:"onready=Sound"`,
     plays:       int,

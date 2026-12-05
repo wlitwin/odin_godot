@@ -26,8 +26,8 @@ import rt "godot:runtime"
 
 Spawner :: struct {
     owner:             gd.Node2d,
-    enemy_scene:       ^gd.Resource `gd:"export,resource=PackedScene"`,
-    boss_scene:        ^gd.Resource `gd:"export,resource=PackedScene"`,
+    enemy_scene:       gd.Packed_Scene `gd:"export"`,
+    boss_scene:        gd.Packed_Scene `gd:"export"`,
     waves_before_boss: int `gd:"export,range=1:10:1"`,
     wave_size:         int `gd:"export,range=1:12:1"`,
     wave_interval:     f32 `gd:"export,range=1:20:0.5"`,
@@ -116,7 +116,7 @@ spawner_physics_process :: proc(self: ^Spawner, delta: f64) {
 
 @(private = "file")
 spawner_spawn_enemy :: proc(self: ^Spawner, pos: gd.Vector2) {
-    if e := rt.spawn_as_deferred(self.owner, cast(gd.Packed_Scene)self.enemy_scene, Enemy); e != nil {
+    if e := rt.spawn_as_deferred(self.owner, self.enemy_scene, Enemy); e != nil {
         gd.node2d_set_position(e.owner, pos)
     }
 }
@@ -125,7 +125,7 @@ spawner_spawn_enemy :: proc(self: ^Spawner, pos: gd.Vector2) {
 spawner_spawn_boss :: proc(self: ^Spawner) {
     self.boss_spawned = true
 
-    if b := rt.spawn_as_deferred(self.owner, cast(gd.Packed_Scene)self.boss_scene, Boss); b != nil {
+    if b := rt.spawn_as_deferred(self.owner, self.boss_scene, Boss); b != nil {
         self.boss = b.owner
     }
 }
@@ -136,13 +136,14 @@ spawner_spawn_boss :: proc(self: ^Spawner) {
 @(gd_method)
 spawner_on_enemy_hit :: proc(self: ^Spawner, enemy_id: gd.Int, damage: gd.Int) {
     target := gd.gd_instance_from_id(enemy_id)
+    body, is_2d := gd.cast_class(target, gd.Node2d)
 
-    if target == nil {
+    if !is_2d {
         return
     }
 
     is_boss := self.boss != nil && target == self.boss
-    pos := gd.node2d_get_position(cast(gd.Node2d)target)
+    pos := gd.node2d_get_position(body)
 
     if !gd.vcall_bool(target, "take_hit", damage) {
         return

@@ -100,10 +100,11 @@ telemetry_pump :: proc(rt: ^Runtime) {
         peers := gd.multiplayer_api_get_peers(mp)
         remote_count = int(gd.packed_int32_array_size(&peers))
         transport := gd.multiplayer_api_get_multiplayer_peer(mp)
+        enet, is_enet := gd.cast_class(transport, gd.E_Net_Multiplayer_Peer)
 
-        if remote_count > 0 && transport != nil && gd.object_is_class(transport, gd.e_net_multiplayer_peer_name()) {
+        if remote_count > 0 && is_enet {
             peer_id = int(gd.packed_int32_array_get(&peers, 0))
-            endpoint := gd.e_net_multiplayer_peer_get_peer(cast(gd.E_Net_Multiplayer_Peer)transport, gd.Int(peer_id))
+            endpoint := gd.e_net_multiplayer_peer_get_peer(enet, gd.Int(peer_id))
 
             if endpoint != nil {
                 peer_state = int(gd.e_net_packet_peer_get_state(endpoint))

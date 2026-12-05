@@ -79,10 +79,10 @@ arena_player_ready :: proc(self: ^ArenaPlayer) {
 arena_player_recolor :: proc(self: ^ArenaPlayer, peer_id: int) {
     self.peer_id = peer_id
     self.color = gd.peer_color(peer_id)
-    body := gd.get_node(self.owner, "Body")
+    body := gd.get_node_as(self.owner, "Body", gd.Polygon2d)
 
     if body != nil {
-        gd.polygon2d_set_color(cast(gd.Polygon2d)body, self.color)
+        gd.polygon2d_set_color(body, self.color)
     }
 }
 

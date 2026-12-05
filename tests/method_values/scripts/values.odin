@@ -87,7 +87,7 @@ new_payload :: proc(self: ^MethodValues) -> gd.Array {
     resource := gd.new_resource()
     gd.ref_counted_init_ref(resource)
     self.last = gd.Int(gd.object_get_instance_id(resource))
-    object := cast(gd.Object)resource
+    object: gd.Object = resource
     value := gd.variant_from_object(&object)
     gd.array_push_back(&array, value)
     gd.variant_destroy(&value)

@@ -90,7 +90,9 @@ cave_place :: proc(self: ^CaveLobby, id: knet.Net_Id, type: ksess.Entity_Type) {
         return // LEVEL: no pose
     }
 
-    gd.node2d_set_position(cast(gd.Node2d)node, at)
+    if body, is_2d := gd.cast_class(node, gd.Node2d); is_2d {
+        gd.node2d_set_position(body, at)
+    }
 }
 
 // ---- the census: spawn and free hooks, matched by name (Kit calls them before
@@ -205,7 +207,7 @@ cave_load_scenery :: proc(self: ^CaveLobby, depth: int) {
     }
 
     def := cave_def(self, depth)
-    self.scenery = gd.instantiate(cast(gd.Packed_Scene)def.scene)
+    self.scenery = gd.instantiate(def.scene)
     gd.add_child(self.boot.stage, self.scenery)
     self.scenery_depth = u8(depth)
     cave_scatter(self, depth)
@@ -242,7 +244,7 @@ cave_scatter :: proc(self: ^CaveLobby, depth: int) {
         node := gd.new_label()
         gd.set_text(node, i % 2 == 0 ? "\xF0\x9F\xAA\xA8" : "\xF0\x9F\x8D\x84") // 🪨 / 🍄
         gd.add_child(self.scenery, node)
-        gd.control_set_position(cast(gd.Control)node, {f32(x), f32(y)}, false)
+        gd.control_set_position(node, {f32(x), f32(y)}, false)
     }
 
     gd.print(fmt.tprintf("CAVE_SCATTER depth=%d sum=%d", depth, sum))
@@ -252,13 +254,13 @@ cave_scatter :: proc(self: ^CaveLobby, depth: int) {
 // loaded scenery.
 @(private = "file")
 marker_pos :: proc(self: ^CaveLobby, name: string) -> gd.Vector2 {
-    m := gd.get_node(self.scenery, name)
+    m := gd.get_node_as(self.scenery, name, gd.Node2d)
 
     if m == nil {
         return {}
     }
 
-    return gd.node2d_get_position(cast(gd.Node2d)m)
+    return gd.node2d_get_position(m)
 }
 
 // Host: read the floor's def + markers into the campaign caches the game

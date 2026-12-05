@@ -67,7 +67,7 @@ spike_ready :: proc(self: ^Spike) {
 
     // Build the spawner on BOTH peers (required: the client's spawner instantiates the scene).
     sp := gd.new_multiplayer_spawner()
-    gd.node_set_name(sp, gd.new_string_name_cstring("Spawner", false))
+    gd.node_set_name(sp, gd.sname("Spawner"))
     gd.add_child(self.owner, sp)
     spawnable := gd.gstr("res://mob.tscn")
     defer gd.free_string(spawnable)
@@ -154,7 +154,10 @@ server_tick :: proc(self: ^Spike) {
             ms.hp = 42
         }
 
-        gd.node2d_set_position(cast(gd.Node2d)mob, gd.Vector2{100, 100})
+        if body, ok := gd.cast_class(mob, gd.Node2d); ok {
+            gd.node2d_set_position(body, gd.Vector2{100, 100})
+        }
+
         gd.add_child(self.world, mob)
         self.spawned = true
         gd.print("SPIKE_HOST_SPAWNED hp=42")

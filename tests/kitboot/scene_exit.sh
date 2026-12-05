@@ -52,9 +52,9 @@ $PREFIX_test_raw_detach :: proc(self: ^$CLASS) -> bool {
 	ksess.session_destroy(&ses)
 	after := gd.multiplayer_api_get_multiplayer_peer(mp)
 	defer gd.release_ref(after)
-	callback := gd.callable(cast(gd.Object)self.owner, "on_packet")
+	callback := gd.callable(self.owner, "on_packet")
 	defer gd.free_callable(callback)
-	connected := gd.object_is_connected(cast(gd.Object)mp, gd.sname("peer_packet"), callback)
+	connected := gd.object_is_connected(mp, gd.sname("peer_packet"), callback)
 	return before != nil && before == after && connected
 }
 
@@ -87,7 +87,7 @@ $PREFIX_test_code_lifecycle :: proc(self: ^$CLASS) -> bool {
 	rdv: netgd.Code_Rendezvous
 	for _ in 0..<3 {
 		if !netgd.code_host_open(&rdv, "ws://127.0.0.1:1", 4242) {return false}
-		id := gd.object_get_instance_id(cast(gd.Object)rdv.ws)
+		id := gd.object_get_instance_id(rdv.ws)
 		netgd.code_close(&rdv)
 		netgd.code_close(&rdv)
 		if gdext.object_get_instance_from_id(gdext.ObjectInstanceId(id)) != nil {return false}

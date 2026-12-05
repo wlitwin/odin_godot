@@ -140,7 +140,7 @@ HelloNet :: struct {
 	boot:          kboot.Boot,
 	session:       kboot.Settings,
 	using signals: kboot.Session_Signals,
-	player_scene:  ^gd.Resource `gd:"entity=actors.Player:1,avatar"`,
+	player_scene:  gd.Packed_Scene `gd:"entity=actors.Player:1,avatar"`,
 	spawns:        gd.Node2d `gd:"onready=Spawns,spawn_points"`,
 }
 ```

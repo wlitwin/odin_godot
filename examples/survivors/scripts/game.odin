@@ -80,7 +80,7 @@ game_after_pick :: proc(self: ^Game) {
     }
 
     if self.levelup != nil {
-        gd.set_bool(self.levelup.owner, "visible", false)
+        gd.canvas_layer_set_visible(self.levelup.owner, false)
     }
 
     game_state_set_state(.Playing)

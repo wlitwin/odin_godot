@@ -36,7 +36,7 @@ drive_my_kicker :: proc(self: ^Slopball3, delta: f64) {
         return
     }
 
-    typing := bool(gd.control_has_focus(cast(gd.Control)self.boot.chat.input, false))
+    typing := bool(gd.control_has_focus(self.boot.chat.input, false))
     dir: [3]f32 // screen-up is -z: W walks toward the far sideline
 
     if self.bot != "" {
@@ -65,7 +65,7 @@ drive_my_kicker :: proc(self: ^Slopball3, delta: f64) {
     // Kickers live ON the floor plane — no gravity, no vertical velocity.
     gd.character_body3d_set_velocity(me.owner, {dir.x * KICKER_SPEED, 0, dir.z * KICKER_SPEED})
     gd.character_body3d_move_and_slide(me.owner)
-    me.pos = gd.node3d_get_position(cast(gd.Node3d)me.owner)
+    me.pos = gd.node3d_get_position(me.owner)
 
     // Dribbling: move_and_slide does not push rigid bodies, so walking into
     // the ball does nothing on its own (a common Godot surprise, in 3D too).
@@ -73,7 +73,7 @@ drive_my_kicker :: proc(self: ^Slopball3, delta: f64) {
     // nudge it along my motion on each frame of contact, capped so a dribbled
     // ball never outruns a kicked one.
     if self.ball != nil && (dir.x != 0 || dir.z != 0) {
-        bp := gd.node3d_get_position(cast(gd.Node3d)self.ball.owner)
+        bp := gd.node3d_get_position(self.ball.owner)
         bdx := bp.x - me.pos.x
         bdz := bp.z - me.pos.z
 
@@ -109,7 +109,7 @@ drive_my_kicker :: proc(self: ^Slopball3, delta: f64) {
        self.ball != nil &&
        now_s() >= self.kick_cool &&
        (ksess.session_owner_of(&self.ses, self.ball_id) == self.ses.me || self.ball.puppet.claimed) {
-        bpk := gd.node3d_get_position(cast(gd.Node3d)self.ball.owner)
+        bpk := gd.node3d_get_position(self.ball.owner)
         dx, dz := bpk.x - me.pos.x, bpk.z - me.pos.z
 
         if dx * dx + dz * dz <= KICK_REACH * KICK_REACH && bpk.y < 0.6 {

@@ -47,8 +47,8 @@ HelloSim :: struct {
     session:       kboot.Settings,
     // One gameplay type, two scenes: Player is entity type 1 and each
     // player's avatar, and the Diamond variant is a second scene for it.
-    player_scene:  ^gd.Resource `gd:"entity=actors.Player:1,avatar"`,
-    diamond_scene: ^gd.Resource `gd:"entity=actors.Player:1,variant=Diamond"`,
+    player_scene:  gd.Packed_Scene `gd:"entity=actors.Player:1,avatar"`,
+    diamond_scene: gd.Packed_Scene `gd:"entity=actors.Player:1,variant=Diamond"`,
     // Where squares appear: the Marker2D children of Spawns in hello.tscn.
     spawns:        gd.Node2d `gd:"onready=Spawns,spawn_points"`,
 }
