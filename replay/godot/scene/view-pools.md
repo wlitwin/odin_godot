@@ -101,6 +101,15 @@ error := scenegd.view_pool_present(&views, {epoch, view_revision}, items)
 // When leaving: scenegd.view_pool_destroy(&views).
 ```
 
+When the projected pose, scale and color are all a view shows, leave the binding
+out. The rig is then the scene's root node and nothing else is painted. Replay
+Hello's actors work this way:
+
+```odin
+views: scenegd.View_Pool2(game.Actor, u8, gd.Node2d)
+ok := scenegd.view_pool_load(&views, owner, "res://actor.tscn", game.CAPACITY)
+```
+
 The typed owner caches root position/rotation/scale/color automatically. Reserve
 those properties for this owner. `view_pool_invalidate(&views, handle)` invalidates
 both root properties and typed paint; omitting the handle invalidates all views.

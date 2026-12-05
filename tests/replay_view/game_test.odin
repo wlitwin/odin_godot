@@ -67,3 +67,41 @@ historical_frame_sampling_is_detached_and_never_extrapolates :: proc(t: ^testing
     _, _, _, ok = v.frames_at(&tl, 2, 0)
     testing.expect(t, !ok)
 }
+
+@(test)
+settle_tick_makes_an_offline_tick_final_with_its_events :: proc(t: ^testing.T) {
+    tl: game.Timeline
+    r.init(&tl, r.Frame(game.World){state = game.initial()}, game.timeline_step)
+    defer r.destroy(&tl)
+    j: v.Journal(game.Event)
+    v.journal_init(&j)
+    defer v.journal_destroy(&j)
+    out: [4]v.Change(game.Event)
+
+    // A shot begins, then confirms in the same settle: offline it is final at once.
+    input: game.Input
+    input.players[0].fire = true
+    result := r.advance(&tl, input)
+    testing.expect_value(t, v.settle_tick(&j, &tl, result.tick), nil)
+    testing.expect_value(t, v.drain(&j, out[:]), 2)
+    testing.expect_value(t, out[0].kind, v.Change_Kind.Begin)
+    testing.expect_value(t, out[1].kind, v.Change_Kind.Confirm)
+    testing.expect_value(t, tl.confirmed, u64(1))
+    testing.expect(t, j.confirmed == 1 && j.watch_tick == 1)
+
+    // A tick without events settles too, and settled history cannot be revised.
+    result = r.advance(&tl, game.Input{})
+    testing.expect_value(t, v.settle_tick(&j, &tl, result.tick), nil)
+    testing.expect_value(t, v.drain(&j, out[:]), 0)
+    testing.expect_value(t, r.revise_input(&tl, 1, game.Input{}).error, r.Error.Committed)
+
+    // The owner that refuses is named: the timeline has no tick 9 and will not
+    // move its confirmed tick back, and a journal that starts after tick 2
+    // refuses that tick's events.
+    testing.expect_value(t, v.settle_tick(&j, &tl, 9), r.Error.History_Missing)
+    testing.expect_value(t, v.settle_tick(&j, &tl, 1), r.Error.Time_Reversed)
+    late: v.Journal(game.Event)
+    v.journal_init(&late, baseline = 2)
+    defer v.journal_destroy(&late)
+    testing.expect_value(t, v.settle_tick(&late, &tl, 2), v.Error.Expired)
+}

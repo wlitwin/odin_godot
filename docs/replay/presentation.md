@@ -24,7 +24,7 @@ The draw procedure receives the local seat (`r.NO_SEAT` for an observer) and one
 | --- | --- | --- |
 | Show the local buyer's provisional result immediately | `scene.present_values(session, .Predicted, owner, draw)` | On a player client the stock and bag can both change again during correction. Receive-only observers fall back to observed state. |
 | Wait for the shared observed result | Use `.Observed` for that entire group | Stock and bag change together as the observation clock reaches them. A host can draw its authority state directly. |
-| Move a body continuously between discrete ticks | `rgd.session_render_sample(session)` | Blend positions using the two endpoints and fraction. Keep contacting bodies on the same bracket. |
+| Move a body continuously between discrete ticks | `rgd.session_render_sample(session)`, then `rgd.sample_value` per body | Blends positions between the two endpoints at the sample's fraction. Keep contacting bodies on the same bracket. |
 | Decide whether an irreversible reward was earned | Read accepted authority state or the action's confirmed outcome | A pending or predicted UI state can give immediate feedback while the final decision is in flight. |
 
 For the complete controller, input action, model, signals or read methods, and shutdown code in a playable game, follow [Implement a predicted purchase](predicted-shop.md).
@@ -49,6 +49,31 @@ if ready {
     draw_world(sample.from, sample.to, sample.alpha)
 }
 ```
+
+For one value per thing, `rgd.sample_value(sample, key, read)` does that
+selection. `read` returns the value for `key` in one World and whether it is
+present there. The starter draws each seat this way:
+
+```odin
+for seat in r.Seat(0) ..< game.SEATS {
+    x, connected := rgd.sample_value(sample, seat, seat_position)
+    replay_starter_emit_player_presented(self, int(seat), x, connected)
+}
+
+// A seat's position, present while that seat is connected.
+seat_position :: proc(world: game.World, seat: r.Seat) -> (f32, bool) {
+    return f32(world.positions[seat]), seat in world.connected
+}
+```
+
+A value present at both ends is blended at the sample's fraction. Otherwise
+the result is the value at the end the sample selects, with whether it is
+present there, so a player who joins or leaves does not slide in from the
+previous position. The value can be a float or a fixed array of floats such as
+a position, scale or color. Do not blend discrete state such as counts, flags
+or ownership; read it from the selected frame. Do not blend values that wrap:
+an angle crosses the wrap the long way round, and a quaternion leaves the unit
+sphere. Use `view.pose_blend` or `view.quat_blend` on the two frames instead.
 
 `session_state` and `session_values` remain simulation-head reads. Use that head
 for local hand readiness, a reticle or wind-up, and reversible input feedback.

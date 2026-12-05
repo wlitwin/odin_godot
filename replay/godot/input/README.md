@@ -4,6 +4,10 @@ Import `inputgd "godot:replay/godot/input"` for Godot InputMap sampling and copi
 UI action capture. Keep device state, signal connections and pending input
 outside the replayable World.
 
+`sample_axis`, `sample_move`, `sample_button` and `sample_controls` read Input
+Map actions by name each render frame: a digital axis or move, one button into
+a `replay.Buttons`, or several actions into a gated `replay.Control_Capture`.
+
 `Input_Binding(Control)` interns action names once. Initialize it with a typed
 mapping callback and neutral control value, then sample once per engine frame, read the
 copied controls and consume edges after an actual simulation step uses them.

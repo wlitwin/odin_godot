@@ -12,11 +12,13 @@ replay_hello_input_frame :: proc(self: ^ReplayHello, dt: gd.Float) {
 replay_hello_input_metric :: proc(self: ^ReplayHello, key: string) -> gd.Float {
     switch key {
     case "pressed":
-        return gd.Float(self.buttons.pressed)
+        return gd.Float(self.controls.buttons.pressed)
     case "held":
-        return gd.Float(self.buttons.held)
+        return gd.Float(self.controls.buttons.held)
     case "gate":
-        return self.debug_input_gate ? 1 : 0
+        // 1 while the capture holds back a control that was down through a
+        // pause or a debugging tool.
+        return self.controls.blocked || self.controls.suppressed != 0 ? 1 : 0
     case "accumulator":
         return self.clock.accumulator
     case "dropped":

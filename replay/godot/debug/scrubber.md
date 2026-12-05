@@ -65,13 +65,18 @@ format. The optional field editor below edits a copied local preview; the
 Replay Hello enables the dock alongside `debug_enabled` / `REPLAY_DEBUG=1`.
 F8 controls the older audit panel; the history dock remains available when that
 panel is hidden. Ordinary launches allocate no debugging components.
-The integration code is in [`hello_debug.odin`](../../../examples/replay_hello/scripts/hello_debug.odin).
+Hello owns the dock, field editor, overlay, recording export and playback
+through one `Debug_Tools` ([all local tools as one owner](README.md#all-local-tools-as-one-owner));
+the calls are in [`hello.odin`](../../../examples/replay_hello/scripts/hello.odin)
+and [`hello_debug.odin`](../../../examples/replay_hello/scripts/hello_debug.odin).
 
-The example preserves an existing pause on Resume, paints historical entity views,
-and clears transient flashes when leaving inspection. Branching calls its existing
-complete-frame reset under a fresh epoch. Gameplay input held during inspection
-stays suppressed until released, preventing a slider/key gesture from leaking into
-the resumed or branched simulation. Inspection creates no catch-up backlog.
+`Debug_Tools` preserves an existing pause on Resume. Hello paints historical
+entity views and clears transient flashes while a tool owns the frame.
+Branching calls its existing complete-frame reset under a fresh epoch. Gameplay
+input held during inspection stays suppressed until released, because Hello
+gates its control capture while a tool owns the frame; a slider or key gesture
+cannot leak into the resumed or branched simulation. Inspection creates no
+catch-up backlog.
 
 Run `nix develop --command bash tests/replay_scrubber/run.sh` for the core-backed
 native scene workflow, existing Hello/Loot regressions, rendered capture and WASM

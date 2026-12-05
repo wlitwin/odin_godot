@@ -230,21 +230,7 @@ sample :: proc(self: ^ReplaySpeedball, w: game.World, seat: r.Seat) -> game.Cont
     }
 
     if self.bot == "" {
-        if gd.is_action_pressed("rsb_left") {
-            c.move[0] -= 1
-        }
-
-        if gd.is_action_pressed("rsb_right") {
-            c.move[0] += 1
-        }
-
-        if gd.is_action_pressed("rsb_up") {
-            c.move[1] -= 1
-        }
-
-        if gd.is_action_pressed("rsb_down") {
-            c.move[1] += 1
-        }
+        c.move = inputgd.sample_move("rsb_left", "rsb_right", "rsb_up", "rsb_down")
 
         if gd.is_action_pressed("rsb_kick") {
             c.buttons |= game.KICK

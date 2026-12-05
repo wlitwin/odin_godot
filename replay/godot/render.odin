@@ -1,5 +1,6 @@
 package replay_godot
 
+import "base:intrinsics"
 import r "godot:replay"
 import net "godot:replay/net"
 
@@ -23,6 +24,42 @@ Render_Cursor :: struct {
     ready: bool,
     scope: Presentation_Context,
     tick:  u64,
+}
+
+// The value to display for one thing in a render sample. `read` returns the
+// value for `key` in one World and whether it is present there, for example a
+// seat's position and whether that seat is connected. A value present at both
+// ends of the sample is blended at the sample's fraction. Otherwise the result
+// is the value at the end the sample selects (the upper end once alpha reaches
+// 1), with whether it is present there, so a player who joins or leaves
+// appears or disappears without sliding.
+//
+// T is a float or a fixed array of floats, such as a position, scale or color.
+// Blending is wrong for discrete state (counts, flags, ownership): read those
+// from the selected frame instead. It is also wrong for values that wrap: an
+// angle blends the long way round across the wrap, and a quaternion stored as
+// four floats leaves the unit sphere. Blend those with view.pose_blend or
+// view.quat_blend on the two frames.
+sample_value :: proc(
+    sample: Render_Sample($S),
+    key: $K,
+    read: proc(world: S, key: K) -> ($T, bool),
+) -> (
+    value: T,
+    present: bool,
+) where intrinsics.type_is_float(intrinsics.type_elem_type(T)) {
+    from, in_from := read(sample.from.state, key)
+    to, in_to := read(sample.to.state, key)
+
+    if in_from && in_to {
+        return from + (to - from) * intrinsics.type_elem_type(T)(sample.alpha), true
+    }
+
+    if sample.alpha >= 1 {
+        return to, in_to
+    }
+
+    return from, in_from
 }
 
 // Only committed occurrence batches can provide motion keys for a shared view.

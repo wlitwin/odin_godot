@@ -6,7 +6,9 @@ REPLAY_HELLO_INPUT_OUT=/absolute/fresh/output nix develop --command bash tests/r
 
 Real Godot pause tests run at 30/60/120/144 FPS. They require no simulation progress
 while paused, no deferred shot from a paused tap, no movement/fire from controls
-held across resume, and one new shot after release and a fresh press.
+held across resume, and one new shot after release and a fresh press. The game's
+`replay.Control_Capture` must report the held controls as held back after resume
+(the `gate` metric is 1) and release them once they are let go (0).
 
 A test-only method feeds explicit frame durations into the production process
 function, after disabling automatic processing once the node is ready. Its device

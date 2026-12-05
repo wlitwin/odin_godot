@@ -325,37 +325,8 @@ sample :: proc(self: ^ReplayQuickdraw, tick: u64, seat: r.Seat) -> game.Control 
         return c
     }
 
-    if gd.is_action_pressed("rq_left") {
-        c.move[0] -= 1
-    }
-
-    if gd.is_action_pressed("rq_right") {
-        c.move[0] += 1
-    }
-
-    if gd.is_action_pressed("rq_up") {
-        c.move[1] -= 1
-    }
-
-    if gd.is_action_pressed("rq_down") {
-        c.move[1] += 1
-    }
-
-    if gd.is_action_pressed("rq_drone_left") {
-        c.drone[0] -= 1
-    }
-
-    if gd.is_action_pressed("rq_drone_right") {
-        c.drone[0] += 1
-    }
-
-    if gd.is_action_pressed("rq_drone_up") {
-        c.drone[1] -= 1
-    }
-
-    if gd.is_action_pressed("rq_drone_down") {
-        c.drone[1] += 1
-    }
+    c.move = inputgd.sample_move("rq_left", "rq_right", "rq_up", "rq_down")
+    c.drone = inputgd.sample_move("rq_drone_left", "rq_drone_right", "rq_drone_up", "rq_drone_down")
 
     if gd.is_action_pressed("rq_fire") {
         c.buttons |= game.FIRE

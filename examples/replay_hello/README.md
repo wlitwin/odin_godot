@@ -66,7 +66,8 @@ registration stays separate from the pure model package.
 `shared/hello/game.odin` contains the complete simulation, shared with native
 tests: frame-owned actors, static kinematic collision, fire cooldowns, and
 projectile creation/expiry. `scripts/hello.odin` samples devices, advances fixed
-ticks, commits local results, and presents copies through `replay/godot`. Read it
+ticks, settles each one at once with `view.settle_tick`, and presents copies
+through `replay/godot`. Read it
 top to bottom for the game: the script struct, opening the timeline when the
 node is ready, the per-frame flow (sample input, step, present) and teardown.
 
@@ -116,8 +117,10 @@ driver through those in `scripts/network_checks.odin`.
 
 ## Debugging tools
 
-These tools are implemented in `scripts/hello_debug.odin`; the game does not
-need them. Set the scene’s `debug_enabled` inspector property or launch with `REPLAY_DEBUG=1`
+One [`Debug_Tools`](../../replay/godot/debug/README.md#all-local-tools-as-one-owner)
+owns these tools: `scripts/hello_debug.odin` opens it and `scripts/hello.odin`
+runs it each frame. The game does not need them. Set the scene’s `debug_enabled`
+inspector property or launch with `REPLAY_DEBUG=1`
 for the [local diagnostic overlay](../../replay/godot/debug/debug.md). F8 toggles the panel
 and F9 explicitly audits recent replayable history. It is disabled by default.
 

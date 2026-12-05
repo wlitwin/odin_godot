@@ -10,13 +10,7 @@ when !LEGACY {
         capacity := int(gd.env_int("REPLAY_NODES_CAPACITY", count))
         assert(count > 0 && capacity >= count && capacity <= 2048)
         views: scenegd.View_Pool2(u32, u32, gd.Node2d)
-        binding := scenegd.View_Binding(u32, gd.Node2d) {
-            attach = proc(_: rawptr, node: gd.Node2d) -> (gd.Node2d, bool) {
-                return node, true
-            },
-            paint = proc(_: rawptr, node: ^gd.Node2d, value: u32) {},
-        }
-        assert(scenegd.view_pool_load(&views, self.owner, "res://view.tscn", capacity, binding))
+        assert(scenegd.view_pool_load(&views, self.owner, "res://view.tscn", capacity))
         defer scenegd.view_pool_destroy(&views)
         items := make([]v.View_Item(u32, u32), count)
         defer delete(items)

@@ -20,7 +20,9 @@ func run():
  var x:float=float(game.probe_x());shots=int(game.probe_shots())
  game.pause(false);await frames(8)
  if not check(float(game.probe_x())==x and int(game.probe_shots())==shots,"held pause input waits for release"):return
+ if not check(int(game.input_metric("gate"))==1,"controls held through the pause are held back"):return
  Input.action_release("ui_accept");Input.action_release("ui_right");await frames(2)
+ if not check(int(game.input_metric("gate"))==0,"released controls count again"):return
  Input.action_press("ui_accept");await frames(2);Input.action_release("ui_accept");await frames(2)
  if not check(int(game.probe_shots())==shots+1,"fresh post-pause press works"):return
  print("REPLAY_HELLO_PAUSE_INPUT_OK");quit(0)

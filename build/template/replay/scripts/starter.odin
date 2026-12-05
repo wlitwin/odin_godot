@@ -7,6 +7,7 @@ import gd "godot:godot"
 import r "godot:replay"
 import net "godot:replay/net"
 import scene "godot:replay/godot/scene"
+import inputgd "godot:replay/godot/input"
 import rgd "godot:replay/godot"
 import d "godot:replay/definitions"
 import game "../shared/game"
@@ -105,7 +106,7 @@ replay_starter_process :: proc(self: ^ReplayStarter, dt: f64) {
     }
 
     if !self.manual {
-        control.move = (gd.is_action_pressed("ui_right") ? i8(1) : 0) - (gd.is_action_pressed("ui_left") ? i8(1) : 0)
+        control.move = inputgd.sample_axis("ui_left", "ui_right")
     }
 
     if gd.is_action_just_pressed("ui_accept") {
@@ -129,20 +130,17 @@ replay_starter_process :: proc(self: ^ReplayStarter, dt: f64) {
         return
     }
 
-    frame := sample.alpha >= 1 ? sample.to : sample.from
-
     for seat in r.Seat(0) ..< game.SEATS {
-        x := f32(frame.state.positions[seat])
-
-        if seat in sample.from.state.connected & sample.to.state.connected {
-            from, to := f32(sample.from.state.positions[seat]), f32(sample.to.state.positions[seat])
-            x = from + (to - from) * sample.alpha
-        }
-
-        replay_starter_emit_player_presented(self, int(seat), x, seat in frame.state.connected)
+        x, connected := rgd.sample_value(sample, seat, seat_position)
+        replay_starter_emit_player_presented(self, int(seat), x, connected)
     }
 
     _ = scene.present_values(&self.session, .Predicted, self, starter_board)
+}
+
+// A seat's position, present while that seat is connected.
+seat_position :: proc(world: game.World, seat: r.Seat) -> (f32, bool) {
+    return f32(world.positions[seat]), seat in world.connected
 }
 
 // The status line names the local player as people count, from 1 (0 while

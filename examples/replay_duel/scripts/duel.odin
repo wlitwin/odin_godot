@@ -439,25 +439,8 @@ replay_duel_process :: proc(self: ^ReplayDuel, dt: f64) {
         return
     }
 
-    held := u64(0)
-
-    if gd.is_action_pressed("rdp_jump") {
-        held |= 1
-    }
-
-    if gd.is_action_pressed("rdp_fire") {
-        held |= 2
-    }
-
-    r.buttons_set(&self.buttons, held)
-
-    if gd.is_action_just_pressed("rdp_jump") {
-        self.buttons.pressed |= 1
-    }
-
-    if gd.is_action_just_pressed("rdp_fire") {
-        self.buttons.pressed |= 2
-    }
+    inputgd.sample_button(&self.buttons, "rdp_jump", 0)
+    inputgd.sample_button(&self.buttons, "rdp_fire", 1)
 
     steps, valid := r.clock_add(&self.clock, dt)
 
@@ -483,14 +466,7 @@ replay_duel_process :: proc(self: ^ReplayDuel, dt: f64) {
                 input = game.corpus_input(target, int(self.peer.local))
             }
         } else {
-            if gd.is_action_pressed("rdp_left") {
-                input.axis -= 1
-            }
-
-            if gd.is_action_pressed("rdp_right") {
-                input.axis += 1
-            }
-
+            input.axis = inputgd.sample_axis("rdp_left", "rdp_right")
             input.jump, input.fire = self.buttons.pressed & 1 != 0, (self.buttons.held | self.buttons.pressed) & 2 != 0
         }
 

@@ -3,7 +3,7 @@
 package replay_hello
 
 // Replay Hello: an offline Replay game in Godot. Each render frame samples the
-// keyboard, advances the shared simulation in fixed ticks, commits each tick at
+// keyboard, advances the shared simulation in fixed ticks, settles each tick at
 // once (there is no network to wait for), and paints copied views of the World.
 // The simulation itself is in shared/hello/game.odin.
 //
@@ -17,41 +17,36 @@ import r "godot:replay"
 import v "godot:replay/view"
 import game "../shared/hello"
 import scenegd "godot:replay/godot/scene"
+import inputgd "godot:replay/godot/input"
+import debuggd "godot:replay/godot/debug"
+
+// The Input Map actions the game reads, as buttons 0 to 4 of `controls`.
+CONTROLS :: [5]string{"ui_accept", "ui_left", "ui_right", "ui_up", "ui_down"}
+FIRE, LEFT, RIGHT, UP, DOWN :: 0, 1, 2, 3, 4
 
 ReplayHello :: struct {
-    owner:            gd.Node2d,
-    status:           gd.Label `gd:"onready=Status"`,
-    effect:           gd.Node2d `gd:"onready=Flash"`,
-    clock:            r.Clock, // turns render frames into fixed ticks
-    buttons:          r.Buttons, // fire presses buffered until a tick consumes them
-    timeline:         game.Timeline, // the World and its retained history
-    journal:          v.Journal(game.Event), // turns simulation events into effect changes
-    views:            scenegd.View_Pool2(game.Actor, u8, gd.Node2d), // one actor.tscn per actor
-    epoch:            u64, // presentation epoch; every reset starts a new one
-    flash:            f64, // seconds the muzzle flash stays visible
-    begins:           u32, // muzzle flashes started
-    ready:            bool,
-    debug_input_gate: bool, // controls held through a pause count only after release
-    debug_enabled:    bool `gd:"export"`, // turns on the tools in hello_debug.odin
-    debug:            Hello_Debug,
+    owner:         gd.Node2d,
+    status:        gd.Label `gd:"onready=Status"`,
+    effect:        gd.Node2d `gd:"onready=Flash"`,
+    clock:         r.Clock, // turns render frames into fixed ticks
+    controls:      r.Control_Capture, // presses kept until a tick consumes them
+    timeline:      game.Timeline, // the World and its retained history
+    journal:       v.Journal(game.Event), // turns simulation events into effect changes
+    views:         scenegd.View_Pool2(game.Actor, u8, gd.Node2d), // one actor.tscn per actor
+    epoch:         u64, // presentation epoch; every reset starts a new one
+    flash:         f64, // seconds the muzzle flash stays visible
+    begins:        u32, // muzzle flashes started
+    ready:         bool,
+    debug_enabled: bool `gd:"export"`, // turns on the tools in hello_debug.odin
+    debug:         debuggd.Debug_Tools(game.World, game.Input, game.Event),
 }
 
 // Load the actor view pool, then open the timeline at the game's initial World.
+// The projection sets everything actor.tscn shows, so the pool needs no binding.
 replay_hello_ready :: proc(self: ^ReplayHello) {
     replay_hello_debug_open(self)
 
-    if !scenegd.view_pool_load(
-    &self.views,
-    self.owner,
-    "res://actor.tscn",
-    game.CAPACITY,
-    scenegd.View_Binding(u8, gd.Node2d) {
-        attach = proc(_: rawptr, node: gd.Node2d) -> (gd.Node2d, bool) {
-            return node, true
-        },
-        paint = proc(_: rawptr, node: ^gd.Node2d, owner: u8) {},     // root properties come from the projection
-    },
-    ) {
+    if !scenegd.view_pool_load(&self.views, self.owner, "res://actor.tscn", game.CAPACITY) {
         return
     }
 
@@ -63,7 +58,7 @@ replay_hello_ready :: proc(self: ^ReplayHello) {
 // Start a fresh timeline and journal from `frame` under a new presentation
 // epoch, so effects from the replaced history are not delivered again.
 replay_hello_reset_to :: proc(self: ^ReplayHello, frame: r.Frame(game.World)) {
-    replay_hello_debug_end(self) // leave history inspection or recording playback first
+    debuggd.debug_tools_end(&self.debug, &self.clock) // leave history inspection or recording playback first
     r.destroy(&self.timeline)
     v.journal_destroy(&self.journal)
     self.epoch += 1
@@ -71,7 +66,7 @@ replay_hello_reset_to :: proc(self: ^ReplayHello, frame: r.Frame(game.World)) {
     assert(err == .None)
     jerr := v.journal_init(&self.journal, epoch = self.epoch, baseline = frame.tick)
     assert(jerr == .None)
-    self.buttons = {}
+    r.controls_consume(&self.controls)
     self.clock.accumulator = 0
     self.flash = 0
     replay_hello_paint(self)
@@ -79,39 +74,56 @@ replay_hello_reset_to :: proc(self: ^ReplayHello, frame: r.Frame(game.World)) {
 
 // One render frame: sample input, run every fixed tick that is due, then paint.
 replay_hello_process :: proc(self: ^ReplayHello, dt: f64) {
-    defer replay_hello_debug_overlay_frame(self) // the optional overlay updates last
-
     if !self.ready {
         return
     }
 
-    // An open debugging tool can own the frame, for example while inspecting history.
-    if replay_hello_debug_frame(self, dt) {
-        return
+    // An open debugging tool can own the frame, for example while inspecting
+    // history, or hand back a frame to continue the game from.
+    frame, branch := debuggd.debug_tools_frame(&self.debug, &self.timeline, &self.clock, dt)
+
+    if branch && self.epoch < max(u64) {
+        replay_hello_reset_to(self, frame)
     }
 
-    if gd.is_action_just_pressed("ui_cancel") {
+    tool := debuggd.debug_tools_owns_frame(&self.debug)
+
+    if tool {
+        self.flash = 0 // the muzzle flash belongs to the live game
+    } else if gd.is_action_just_pressed("ui_cancel") {
         replay_hello_restart(self)
     }
 
-    // While paused nothing advances, and presses made during the pause are dropped.
+    // 1. Sample input. Fire presses wait for a tick to consume them. While the
+    // game is paused or a tool owns the frame nothing counts, and controls held
+    // through either count only after they are released.
+    gates: r.Input_Gates
+
     if self.clock.paused {
-        self.buttons = {}
-        self.clock.accumulator = 0
-        replay_hello_fade_flash(self, dt)
-        replay_hello_paint(self)
-        return
+        gates += {.Paused}
     }
 
-    // 1. Sample input.
-    live := replay_hello_controls_live(self)
-    replay_hello_buffer_fire(self, live)
+    if tool {
+        gates += {.Inspecting}
+    }
 
-    // 2. Step once per elapsed fixed tick.
-    steps, _ := r.clock_add(&self.clock, dt)
+    inputgd.sample_controls(&self.controls, CONTROLS, gates)
+
+    // 2. Step once per elapsed fixed tick: none while paused or while a tool
+    // owns the frame.
+    steps: u32
+
+    if !tool {
+        steps, _ = r.clock_add(&self.clock, dt)
+    }
 
     for _ in 0 ..< steps {
-        result := r.advance(&self.timeline, replay_hello_read_input(self, live))
+        input: game.Input
+        input.players[0] = {
+            move = r.buttons_axis(self.controls.buttons, LEFT, RIGHT, UP, DOWN),
+            fire = r.buttons_down(self.controls.buttons, FIRE),
+        }
+        result := r.advance(&self.timeline, input)
         assert(result.error == .None)
 
         if result.error != .None {
@@ -119,70 +131,17 @@ replay_hello_process :: proc(self: ^ReplayHello, dt: f64) {
         }
 
         r.clock_consume(&self.clock)
-        r.buttons_consume(&self.buttons)
-        replay_hello_commit(self, result.tick)
+        r.controls_consume(&self.controls)
+        // Offline results are final at once; with a network runner, the
+        // authority decides how far ticks are confirmed.
+        settled := v.settle_tick(&self.journal, &self.timeline, result.tick)
+        assert(settled == nil)
         replay_hello_effects(self)
     }
 
     // 3. Present.
     replay_hello_fade_flash(self, dt)
     replay_hello_paint(self)
-}
-
-// Fire is sampled every render frame and buffered until a tick consumes it, so
-// a press and release that both land between two ticks still fires once.
-replay_hello_buffer_fire :: proc(self: ^ReplayHello, live: bool) {
-    held := live && gd.is_action_pressed("ui_accept") ? u64(1) : u64(0)
-    r.buttons_set(&self.buttons, held)
-
-    // Device edges can occur together in one render frame.
-    if live && gd.is_action_just_pressed("ui_accept") {
-        self.buttons.pressed |= 1
-    }
-
-    if live && gd.is_action_just_released("ui_accept") {
-        self.buttons.released |= 1
-    }
-}
-
-// One tick's input: the arrow keys as they are now, and fire from the buffer.
-replay_hello_read_input :: proc(self: ^ReplayHello, live: bool) -> game.Input {
-    input: game.Input
-    player := &input.players[0]
-
-    if live && gd.is_action_pressed("ui_left") {
-        player.move[0] -= 1
-    }
-
-    if live && gd.is_action_pressed("ui_right") {
-        player.move[0] += 1
-    }
-
-    if live && gd.is_action_pressed("ui_up") {
-        player.move[1] -= 1
-    }
-
-    if live && gd.is_action_pressed("ui_down") {
-        player.move[1] += 1
-    }
-
-    player.fire = self.buttons.held & 1 != 0 || self.buttons.pressed & 1 != 0
-    return input
-}
-
-// Hand a tick's events to the presentation journal, then confirm the tick.
-// Offline results commit immediately; with a network runner, the authority
-// decides how far ticks are confirmed.
-replay_hello_commit :: proc(self: ^ReplayHello, tick: u64) {
-    events: [32]r.Occurrence(game.Event)
-    n, err := r.copy_events(&self.timeline, tick, events[:])
-    assert(err == .None)
-    jerr := v.sync_tick(&self.journal, tick, events[:n])
-    assert(jerr == .None)
-    err = r.confirm_through(&self.timeline, tick)
-    assert(err == .None)
-    jerr = v.advance_time(&self.journal, tick, tick)
-    assert(jerr == .None)
 }
 
 // Apply the journal's changes to the muzzle flash: a new shot starts it at the
@@ -222,7 +181,7 @@ replay_hello_paint :: proc(self: ^ReplayHello) {
     }
 
     // A debugging tool can show a past or recorded frame instead of the live one.
-    shown, showing, ok := replay_hello_debug_shown_frame(self)
+    shown, showing, ok := debuggd.debug_tools_shown_frame(&self.debug)
 
     if !ok {
         return
@@ -249,7 +208,7 @@ replay_hello_paint :: proc(self: ^ReplayHello) {
 }
 
 replay_hello_exit_tree :: proc(self: ^ReplayHello) {
-    replay_hello_debug_close(self)
+    debuggd.debug_tools_close(&self.debug)
 
     if !self.ready {
         return

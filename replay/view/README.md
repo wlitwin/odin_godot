@@ -31,6 +31,14 @@ err = view.advance_time(&journal, confirmed_tick, watched_tick)
 count := view.drain(&journal, changes[:])
 ```
 
+An offline game has no network to wait for, so each tick is final as soon as
+it runs. `view.settle_tick(&journal, &timeline, tick)` does that in one call
+right after `replay.advance`: it syncs the tick's events, confirms the tick on
+the timeline and advances the journal's confirmed and watched time to it. Its
+`Settle_Error` holds the timeline's `replay.Error` or the journal's `Error`,
+whichever refused, and is nil on success. Replay Hello's offline scene settles
+every tick this way; a networked game leaves confirmation to its authority.
+
 An occurrence is a recorded gameplay event with an identity used to match it
 across replay. Its payload holds game-specific data; its identity lets the journal
 update, confirm or cancel the same effect. Each new occurrence receives a policy.

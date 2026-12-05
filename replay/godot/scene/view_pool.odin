@@ -51,7 +51,52 @@ View_Pool2 :: struct($Entity, $Value, $Rig: typeid) {
     allocator:              mem.Allocator,
 }
 
-view_pool_init :: proc(
+// Pass a binding when the scene has children or a script to update. Without
+// one the rig is the scene's root node, and the projected pose, scale and color
+// are all the view shows.
+view_pool_init :: proc {
+    view_pool_init_bound,
+    view_pool_init_root,
+}
+
+view_pool_load :: proc {
+    view_pool_load_bound,
+    view_pool_load_root,
+}
+
+// The binding used when none is given: attach keeps the root node, and paint
+// has nothing to add to the root properties the pool already sets.
+@(private)
+view_root_binding :: proc($Value: typeid) -> View_Binding(Value, gd.Node2d) {
+    return {attach = proc(_: rawptr, node: gd.Node2d) -> (gd.Node2d, bool) {
+            return node, true
+        }, paint = proc(_: rawptr, _: ^gd.Node2d, _: Value) {}}
+}
+
+@(private)
+view_pool_init_root :: proc(
+    p: ^View_Pool2($Entity, $Value, gd.Node2d),
+    parent: gd.Node,
+    scene: gd.Packed_Scene,
+    capacity: int,
+    allocator := context.allocator,
+) -> bool {
+    return view_pool_init_bound(p, parent, scene, capacity, view_root_binding(Value), allocator)
+}
+
+@(private)
+view_pool_load_root :: proc(
+    p: ^View_Pool2($Entity, $Value, gd.Node2d),
+    parent: gd.Node,
+    path: string,
+    capacity: int,
+    allocator := context.allocator,
+) -> bool {
+    return view_pool_load_bound(p, parent, path, capacity, view_root_binding(Value), allocator)
+}
+
+@(private)
+view_pool_init_bound :: proc(
     p: ^View_Pool2($Entity, $Value, $Rig),
     parent: gd.Node,
     scene: gd.Packed_Scene,
@@ -85,7 +130,8 @@ view_pool_init :: proc(
     return true
 }
 
-view_pool_load :: proc(
+@(private)
+view_pool_load_bound :: proc(
     p: ^View_Pool2($Entity, $Value, $Rig),
     parent: gd.Node,
     path: string,
@@ -100,7 +146,7 @@ view_pool_load :: proc(
     }
 
     defer release_scene(scene)
-    return view_pool_init(p, parent, scene, capacity, binding, allocator)
+    return view_pool_init_bound(p, parent, scene, capacity, binding, allocator)
 }
 
 view_pool_clear :: proc(p: ^View_Pool2($Entity, $Value, $Rig)) {

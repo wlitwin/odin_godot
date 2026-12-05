@@ -14,6 +14,7 @@ import v "godot:replay/view"
 import game "../shared/hello"
 import rgd "godot:replay/godot"
 import scenegd "godot:replay/godot/scene"
+import inputgd "godot:replay/godot/input"
 import transportgd "godot:replay/godot/transport"
 
 // The prefix of this example's launch settings: REPLAY_PORT, else --port.
@@ -191,11 +192,7 @@ replay_network_process :: proc(self: ^ReplayNetwork, dt: f64) {
         return
     }
 
-    r.buttons_set(&self.buttons, gd.is_action_pressed("ui_accept") ? 1 : 0)
-
-    if gd.is_action_just_pressed("ui_accept") {
-        self.buttons.pressed |= 1
-    }
+    inputgd.sample_button(&self.buttons, "ui_accept")
 
     if self.buttons.pressed & 1 != 0 {
         if self.hosting && !self.dedicated {
@@ -215,22 +212,8 @@ replay_network_process :: proc(self: ^ReplayNetwork, dt: f64) {
     steps, _ := r.clock_add(&self.clock, dt * scale)
 
     for _ in 0 ..< steps {
-        control: game.Control
-
-        if gd.is_action_pressed("ui_left") {
-            control.move[0] -= 1
-        }
-
-        if gd.is_action_pressed("ui_right") {
-            control.move[0] += 1
-        }
-
-        if gd.is_action_pressed("ui_up") {
-            control.move[1] -= 1
-        }
-
-        if gd.is_action_pressed("ui_down") {
-            control.move[1] += 1
+        control := game.Control {
+            move = inputgd.sample_move("ui_left", "ui_right", "ui_up", "ui_down"),
         }
 
         if self.hosting {

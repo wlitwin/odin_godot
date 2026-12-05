@@ -1,5 +1,46 @@
 # Device controls and signal actions
 
+## Sample actions by name
+
+The samplers in `sample.odin` read Input Map actions by name for one render
+frame and keep no state of their own:
+
+```odin
+// The Replay starter's one-axis move: -1, 0 or 1.
+control.move = inputgd.sample_axis("ui_left", "ui_right")
+
+// Replay Hello's network scene: two axes; opposite actions cancel.
+control.move = inputgd.sample_move("ui_left", "ui_right", "ui_up", "ui_down")
+
+// One button in a replay.Buttons: held follows the device, and the pressed and
+// released edges stay until replay.buttons_consume after a tick uses them.
+inputgd.sample_button(&buttons, "ui_accept")
+```
+
+When pausing, a menu or a debugging tool must stop the controls, list every
+action, directions included, in a `replay.Control_Capture` and pass the gates
+each frame. While a gate is set nothing counts; a control held through it
+counts again only after it is released. The four directions are buttons there,
+so `replay.buttons_axis` reads the move from the same capture:
+
+```odin
+CONTROLS :: [5]string{"ui_accept", "ui_left", "ui_right", "ui_up", "ui_down"}
+FIRE, LEFT, RIGHT, UP, DOWN :: 0, 1, 2, 3, 4
+
+inputgd.sample_controls(&capture, CONTROLS, gates) // once per render frame
+control := Control {
+    move = replay.buttons_axis(capture.buttons, LEFT, RIGHT, UP, DOWN),
+    fire = replay.buttons_down(capture.buttons, FIRE), // held, or tapped since the last tick
+}
+// After a tick uses the control:
+replay.controls_consume(&capture)
+```
+
+A sampled axis is digital, so every peer computes the same value. Read an
+analog stick yourself and choose its dead zone.
+
+## Map buttons to a Control
+
 Use `Input_Binding(Control)` to preserve button edges between Godot frames and
 simulation ticks. It interns InputMap names once and maps buffered button values
 to the game's Control type. Keep the binding outside World. A mapper can also

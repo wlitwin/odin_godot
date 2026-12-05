@@ -184,6 +184,10 @@ if valid {
 }
 ```
 
+`sample_value(sample, key, read)` gives one value to display from that sample:
+blended at the sample's fraction when `read` finds it in both frames, otherwise
+taken from the frame the sample selects.
+
 `session_issue` routes a local player's action to the authority or predicting
 client. Drain `session_changes` before the next frame to receive gameplay
 effects and action verdicts. An authority verdict is a `Confirm`, or a change

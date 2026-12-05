@@ -106,7 +106,7 @@ Add a method to issue the same unlock action from a hardware press or the checke
 ```diff
 --- a/scripts/starter.odin
 +++ b/scripts/starter.odin
-@@ -17,6 +17,7 @@
+@@ -18,6 +18,7 @@
      owner:            gd.Node2d,
      player_presented: gd.Signal3(int, f32, bool) `gd:"args=index,x,connected"`,
      board_presented:  gd.Signal4(int, u8, u8, bool) `gd:"args=player,first_bag,second_bag,coin_visible"`,
@@ -114,8 +114,8 @@ Add a method to issue the same unlock action from a hardware press or the checke
      status_reported:  gd.Signal1(string) `gd:"args=message"`,
      pickup_flash:     gd.Packed_Scene `gd:"export"`,
      pickup_sound:     gd.Audio_Stream `gd:"export"`,
-@@ -108,6 +109,8 @@
-         control.move = (gd.is_action_pressed("ui_right") ? i8(1) : 0) - (gd.is_action_pressed("ui_left") ? i8(1) : 0)
+@@ -109,6 +110,8 @@
+         control.move = inputgd.sample_axis("ui_left", "ui_right")
      }
  
 +    if gd.is_action_just_pressed("ui_up") {replay_starter_unlock(self)}
@@ -123,7 +123,7 @@ Add a method to issue the same unlock action from a hardware press or the checke
      if gd.is_action_just_pressed("ui_accept") {
          replay_starter_take(self)
      }
-@@ -148,6 +151,7 @@
+@@ -146,6 +149,7 @@
  // The status line names the local player as people count, from 1 (0 while
  // watching).
  starter_board :: proc(self: ^ReplayStarter, seat: r.Seat, world: game.World) {
@@ -131,7 +131,7 @@ Add a method to issue the same unlock action from a hardware press or the checke
      replay_starter_emit_board_presented(self, r.seat_number(seat), world.bags[0], world.bags[1], world.coins != 0)
  }
  
-@@ -172,6 +176,11 @@
+@@ -170,6 +174,11 @@
      if self.ready {
          rgd.session_issue(&self.session, game.Action{take = true})
      }
@@ -143,7 +143,7 @@ Add a method to issue the same unlock action from a hardware press or the checke
  }
  
  // Observations for automated checks. "seat" counts players from 1, as the
-@@ -193,6 +202,9 @@
+@@ -191,6 +200,9 @@
      switch key {
      case "seat":
          return gd.Int(r.seat_number(seat))
