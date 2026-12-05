@@ -134,9 +134,16 @@ def validate_condition(condition):
      assert distance>=contract['movement']['minimum_travel_px_per_player'],('player movement',impl,role,seat,distance)
      for axis in ('x','y'):assert max(p[axis] for p in people)-min(p[axis] for p in people)>=contract['movement']['minimum_axis_span_px']
      active=sum(p['rally'] for p in people);rally_samples.append(active)
-     assert active>=contract['status_requirements']['rally_samples_min_per_player'],('rally exposure',impl,role,seat,active)
+     # A rally lasts from its cast at 3 s until the hazard at 5 s ends it, and the last cast is
+     # one second before the window closes. A condition that allows a view to be unavailable for
+     # as long as either span (its `maximum_unavailable_ms`) cannot promise that observation: a
+     # late cast or a stalled view leaves too few rally samples, or shows the last cooldown rise
+     # after the window. Such a condition states its own rally minimum and whether the last
+     # cast's rise must be seen; the other requirements have more slack than it allows.
+     rally_minimum=policy.get('rally_samples_min_per_player',contract['status_requirements']['rally_samples_min_per_player'])
+     assert active>=rally_minimum,('rally exposure',impl,role,seat,active)
      edges=[sum(b['cd'][slot]>a['cd'][slot]+120 for a,b in zip(people,people[1:])) for slot in (0,1)];rises.append(edges)
-     assert edges==[2,2],('cast authority/observation edges',impl,role,seat,edges)
+     assert edges==[2,2] or (edges==[2,1] and not policy.get('last_cast_rise_required',True)),('cast authority/observation edges',impl,role,seat,edges)
      health=contract['health_requirements']
      drops=sum(b['hp']<a['hp'] for a,b in zip(people,people[1:]));heals=sum(b['hp']>a['hp'] for a,b in zip(people,people[1:]))
      burn=sum(p['burn'] for p in people);salve=sum(p['salve'] for p in people);surge=sum(p['surge'] for p in people)

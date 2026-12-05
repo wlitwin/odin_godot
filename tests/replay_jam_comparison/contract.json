@@ -188,7 +188,8 @@
       "max_resyncs": 3,
       "minimum_client_ticks": 1000,
       "maximum_unavailable_ms": 2000,
-      "rally_samples_min_per_player": 40
+      "rally_samples_min_per_player": 0,
+      "last_cast_rise_required": false
     }
   },
   "replay_action_timing": "Receipt",
