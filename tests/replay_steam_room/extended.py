@@ -34,7 +34,11 @@ try:
   if mode=='return' and not killed and (out/'kill_owner').exists():members[0].kill();members[0].wait();killed=True
   if mode=='return' and returned is None and (out/'guest_after_migration').exists():returned=start(project,'returned',1,True)
   active=members if mode=='repeat' else members[1:]+([returned] if returned else [])
-  for p in active:assert p.poll() in (None,0),p.returncode
+  for p in active:
+   if p.poll() not in (None,0):
+    # Say which process failed and show how every log ends before raising.
+    for log in sorted(out.glob('*.log')):print('==',log.name,'ends:\n'+log.read_text()[-3000:])
+    raise AssertionError(f'a member process exited with status {p.returncode}')
   if all(p.poll()==0 for p in active) and (mode=='repeat' or returned):break
   time.sleep(.05)
  else:raise RuntimeError('extended recovery timeout')

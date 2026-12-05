@@ -55,9 +55,24 @@ cat "$work/coordinator.log" "$work/member-1.log" "$work/member-2.log" "$work/mem
 if [[ -f "$work/returned.log" ]]; then cat "$work/returned.log"; grep -q REPLAY_MIGRATION_RETURNED_OK "$work/returned.log"; fi
 grep -q REPLAY_MIGRATION_GUEST_OK "$work/member-3.log"
 grep -q REPLAY_MIGRATION_MEMBER_OK "$work/member-$check_member.log"
-for pid in "${pids[@]:1}"; do [[ -z "$pid" ]] || wait "$pid"; done
+for index in "${!pids[@]}"; do
+  ((index > 0)) || continue
+  pid="${pids[$index]}"
+  [[ -n "$pid" ]] || continue
+  if ! wait "$pid"; then
+    # The member logs were shown above before the processes ended, so say which
+    # one failed and show how its log ends.
+    echo "REPLAY_MIGRATION_FAIL member $index exited with a failure after its result was printed"
+    tail -n 40 "$work/member-$index.log" 2>/dev/null || true
+    if [[ -f "$work/returned.log" ]]; then tail -n 40 "$work/returned.log"; fi
+    exit 1
+  fi
+done
 pids=("${pids[0]}")
-if grep -Eq 'SCRIPT ERROR|ERROR:|ObjectDB instances were leaked' "$work"/*.log; then exit 1; fi
+if grep -En 'SCRIPT ERROR|ERROR:|ObjectDB instances were leaked' "$work"/*.log; then
+  echo "REPLAY_MIGRATION_FAIL an engine error or a leak was logged at exit (lines above)"
+  exit 1
+fi
 echo "REPLAY_MIGRATION_OK $REPLAY_MIGRATION_MODE"
 case "$REPLAY_MIGRATION_MODE" in
   planned) echo REPLAY_MIGRATION_PLANNED_OK ;;
