@@ -122,7 +122,7 @@ done
 for word in client observer server; do
 	ARGS=()
 	launch "$word is not a Kit launch role" "LAUNCH_ROLE=$word"
-	expect "LAUNCH_KIT_ROLE=None"
+	expect "LAUNCH_KIT_ROLE=Lobby"
 	if ! grep -qF "Unknown role \"$word\": use solo, host, join, watch or serve" "$log"; then
 		echo "  FAIL: no warning names the five launch roles"
 		ok=0
