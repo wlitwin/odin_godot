@@ -15,7 +15,14 @@ func create_host(port:int)->Error:
 	if fail_creation:return ERR_CANT_CREATE
 	hosting=true;virtual_port=port
 	print("STEAM_ROOM_HOST member=",member," virtual_port=",port)
-	return inner.create_server(int(OS.get_environment("REPLAY_MIGRATION_PORT"))+member,16)
+	var local:=int(OS.get_environment("REPLAY_MIGRATION_PORT"))+member
+	var error:=inner.create_server(local,16)
+	if error!=OK:
+		# Say what holds the port: a failed bind is otherwise unexplained.
+		var holders:=[]
+		OS.execute("sh",["-c","netstat -an -p udp | grep -F '.%d ' ; lsof -nP -iUDP:%d"%[local,local]],holders,true)
+		print("STEAM_ROOM_HOST_FAIL member=",member," port=",local," error=",error," holders=",holders)
+	return error
 func create_client(steam_id:int,port:int)->Error:
 	assert(steam_id>=76561198000000001 and steam_id<=76561198000000003)
 	target_id=steam_id

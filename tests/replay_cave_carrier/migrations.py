@@ -58,7 +58,13 @@ for mode,carrier in cases:
    survivors=members if mode=='planned' else members[1:]
    for index,child in zip(order,members):
     if index==1 and killed:continue
-    assert child.poll() in (None,0),f'{case.name}: member {index} failed'
+    if child.poll() not in (None,0):
+     # Show how the failed member's log ends; without the failure line the
+     # log is the game's own output.
+     for handle in handles:handle.flush()
+     lines=[line for line in (case/f'member-{index}.log').read_text().splitlines() if 'REPLAY_CAVE_FAIL frame=' not in line]
+     print(f'== {case.name} member-{index}.log ends:',*[line[:600] for line in lines[-25:]],sep='\n',flush=True)
+     raise AssertionError(f'{case.name}: member {index} failed with status {child.poll()}')
    if all(child.poll()==0 for child in survivors):break
    time.sleep(.05)
   else:raise RuntimeError(f'{case.name}: migration timed out')
