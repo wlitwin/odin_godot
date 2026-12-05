@@ -1,6 +1,5 @@
 package scrapyard_game
 
-import "core:math"
 import r "godot:replay"
 import p "godot:replay/play"
 import content "../content"
@@ -11,7 +10,8 @@ MAX_TURRETS :: 8
 TURRET_SHOT_KEY :: u64(0x54555252)
 
 Turret :: struct {
-    position, aim: [2]f32,
+    position: [2]f32,
+    aim: [2]f32 `replay:"range=-1:1"`,
     ability: u8,
     ammo: u16,
     deployed_by, operator: Credit,
@@ -264,7 +264,7 @@ turret_fire :: proc(w: ^World, seat: r.Seat, ctx: ^r.Step(Event)) {
 }
 
 turrets_valid :: proc(w: ^World) -> bool {
-    if !pool_valid(w.turrets) {
+    if !free_slots_zero(w.turrets) {
         return false
     }
 
@@ -285,12 +285,6 @@ turrets_valid :: proc(w: ^World) -> bool {
 
         if t.ammo == 0 || t.ammo > def.ammo || !credit_valid(t.operator) {
             return false
-        }
-
-        for x in t.aim {
-            if math.is_nan(x) || math.is_inf(x) || abs(x) > 1 {
-                return false
-            }
         }
 
         if t.operator.seat == r.NO_SEAT {

@@ -10,7 +10,8 @@ MAX_LOBS :: 64
 MAX_ZONES :: 32
 
 Lob :: struct {
-    position, velocity: [2]f32,
+    position: [2]f32 `replay:"range=-POINT_LIMIT:POINT_LIMIT"`,
+    velocity: [2]f32 `replay:"range=-100:100"`,
     left: u16,
     ability: u8,
     credit: Credit,
@@ -18,19 +19,29 @@ Lob :: struct {
 }
 
 Zone :: struct {
-    position: [2]f32,
+    position: [2]f32 `replay:"range=-POINT_LIMIT:POINT_LIMIT"`,
     left: u16,
     ability, wound: u8,
     credit: Credit,
     serial: u32,
 }
 
+// The farthest a stored or aimed point may lie from the origin on either axis.
+POINT_LIMIT :: f32(65536)
+
 point_valid :: proc(point: [2]f32) -> bool {
-    return content.finite(point[0]) && content.finite(point[1]) && abs(point[0]) <= 65536 && abs(point[1]) <= 65536
+    return(
+        content.finite(point[0]) &&
+        content.finite(point[1]) &&
+        abs(point[0]) <= POINT_LIMIT &&
+        abs(point[1]) <= POINT_LIMIT \
+    )
 }
 
-action_valid :: proc(a: Action) -> bool {
-    if a.kind > .Turret_Dismount || !profile_valid(a.profile) {
+// The Action rules that depend on its kind. The generated action_valid checks
+// the kind and the development command's kind and seat first, then returns this.
+action_invariant :: proc(a: Action) -> bool {
+    if !profile_valid(a.profile) {
         return false
     }
 
@@ -86,15 +97,10 @@ ability_id :: proc(player: ^Player, slot: int) -> u8 {
     return id == 0 ? u8(slot + 1) : id
 }
 
-abilities_valid :: proc(w: World) -> bool {
-    value := w
-    return abilities_valid_borrowed(&value)
-}
-
 // Synchronous borrowed read; never retain or mutate the world.
 @(private)
 abilities_valid_borrowed :: proc(w: ^World) -> bool {
-    if !pool_valid(w.lobs) || !pool_valid(w.zones) {
+    if !free_slots_zero(w.lobs) || !free_slots_zero(w.zones) {
         return false
     }
 
@@ -115,17 +121,10 @@ abilities_valid_borrowed :: proc(w: ^World) -> bool {
         if !content.ability_present(&w.catalog, lob.ability) ||
            w.catalog.abilities[lob.ability].family != .Lob ||
            lob.left == 0 ||
-           !point_valid(lob.position) ||
            !credit_valid(lob.credit) ||
            lob.credit.seat == r.NO_SEAT ||
            lob.serial == 0 {
             return false
-        }
-
-        for value in lob.velocity {
-            if !content.finite(value) || abs(value) > 100 {
-                return false
-            }
         }
     }
 
@@ -136,7 +135,6 @@ abilities_valid_borrowed :: proc(w: ^World) -> bool {
            w.catalog.abilities[zone.ability].family != .Zone ||
            zone.left == 0 ||
            zone.left > w.catalog.abilities[zone.ability].duration ||
-           !point_valid(zone.position) ||
            !credit_valid(zone.credit) ||
            zone.credit.seat == r.NO_SEAT ||
            zone.serial == 0 {

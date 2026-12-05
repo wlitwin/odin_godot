@@ -1,3 +1,4 @@
+//gd:replay_model
 package scrapyard_game
 
 import "core:math"
@@ -13,6 +14,10 @@ import assets "godot:replay/assets"
 
 SEATS :: 4
 
+// The identity of the gameplay and control contract. The designer-edited
+// catalog is World state that travels in snapshots and checkpoints, so no World
+// field is tagged replay:"content": a joining peer runs on the host's catalog,
+// not its own.
 CONTENT :: u64(0x525343524150304c)
 
 HZ :: u32(60)
@@ -68,12 +73,16 @@ Player :: struct {
     generation, warp: u32,
     profile: Profile,
     spray: Spray,
-    position, aim, dash_velocity: [2]f32,
+    position: [2]f32,
+    aim: [2]f32 `replay:"range=-1:1"`,
+    dash_velocity: [2]f32 `replay:"range=-DASH_SPEED:DASH_SPEED"`,
     hp: u8,
     dash_until, dash_ready: u64,
     dashes: u32,
     gun: p.Gun_State,
-    gun_id, parts, boost_damage, boost_rate, boost_speed: u8,
+    gun_id: u8,
+    parts: u8 `replay:"range=0:15"`,
+    boost_damage, boost_rate, boost_speed: u8,
     revive: p.Channel,
     revives, purchases: u32,
     next_pull: u64,
@@ -91,7 +100,7 @@ Player :: struct {
 
 World :: struct {
     seed: u32,
-    floor: u8,
+    floor: u8 `replay:"range=1:255"`,
     stage: Stage,
     run: u32,
     rules: Run_Rules,
@@ -105,12 +114,12 @@ World :: struct {
     host: r.Seat,
     spawn_placed: bool,
     spawn_positions: [SEATS][2]f32,
-    starting_hp: u8,
+    starting_hp: u8 `replay:"range=1:10"`,
     clock, started_at: u64,
     layout: arena.Layout,
     players: [SEATS]Player,
     catalog: content.Catalog,
-    encounter_count: u8,
+    encounter_count: u8 `replay:"range=0:MAX_MOBS"`,
     encounter_kinds: [4]u8,
     encounter_placed: bool,
     encounter_positions: [4][2]f32,
@@ -130,7 +139,7 @@ World :: struct {
 }
 
 Control :: struct {
-    move, aim: [2]f32,
+    move, aim: [2]f32 `replay:"range=-1:1"`,
     fire, revive: bool,
 }
 
@@ -278,38 +287,17 @@ fresh_player :: proc(seat: r.Seat, generation: u32) -> Player {
     }
 }
 
-control_valid :: proc(c: Control) -> bool {
-    for value in c.move {
-        if math.is_nan(value) || math.is_inf(value) || abs(value) > 1 {
-            return false
-        }
-    }
-
-    for value in c.aim {
-        if math.is_nan(value) || math.is_inf(value) || abs(value) > 1 {
-            return false
-        }
-    }
-
-    return true
-}
-
-state_valid :: proc(w: World) -> bool {
+// The rules World's field tags cannot state. The generated state_valid checks
+// the tagged ranges, enums, seats and pools first, then returns this.
+world_invariant :: proc(w: World) -> bool {
     value := w
-    return state_valid_borrowed(&value)
+    return world_invariant_borrowed(&value)
 }
 
 // Synchronous borrowed read; never retain or mutate the world.
 @(private)
-state_valid_borrowed :: proc(w: ^World) -> bool {
-    if w.starting_hp == 0 ||
-       w.starting_hp > 10 ||
-       w.floor == 0 ||
-       w.stage > .Over ||
-       !seat_valid(w.host) ||
-       !arena.valid(w.layout, w.seed, w.floor) ||
-       !content.valid(w.catalog) ||
-       w.encounter_count > MAX_MOBS {
+world_invariant_borrowed :: proc(w: ^World) -> bool {
+    if !arena.valid(w.layout, w.seed, w.floor) || !content.valid(w.catalog) {
         return false
     }
 
@@ -339,18 +327,6 @@ state_valid_borrowed :: proc(w: ^World) -> bool {
             }
         }
 
-        for value in player.aim {
-            if math.is_nan(value) || math.is_inf(value) || abs(value) > 1 {
-                return false
-            }
-        }
-
-        for value in player.dash_velocity {
-            if math.is_nan(value) || math.is_inf(value) || abs(value) > DASH_SPEED {
-                return false
-            }
-        }
-
         if w.stage == .Staging && player.in_yard {
             return false
         }
@@ -371,40 +347,39 @@ state_valid_borrowed :: proc(w: ^World) -> bool {
     return combat_valid_borrowed(w) && abilities_valid_borrowed(w) && run_valid_borrowed(w) && turrets_valid(w)
 }
 
-// This game's engine-free Replay instantiations. The Godot-facing ones are
+// This game's other engine-free Replay instantiations. Model and Net_Event are
+// generated in replay_model.gen.odin; the Godot-facing instantiations are
 // declared beside the main script in scripts/.
-Model :: net.Model(World, Control, Action, Event, SEATS)
 Server :: net.Server(World, Control, Action, Event, SEATS)
 Checkpoint :: net.Checkpoint(World, Control, Action, SEATS)
 Batch :: net.Batch(Control, Action, SEATS)
-Net_Event :: net.Net_Event(Event)
 Action_Intent :: net.Action_Intent(Action)
 
+// The generated callback table with this game's policies: public replication
+// and prediction, receipt timing for dashes and turret seats, and authority
+// succession.
 model :: proc() -> Model {
-    return {
-        step_view = step_view,
-        action = action,
-        reset_player = reset_player,
-        control_valid = control_valid,
-        replication = public_replication(),
-        group = public_prediction(),
-        action_schedule = dash_schedule(),
-        authority = succession_policy(),
-        action_valid = action_valid,
-        state_valid = state_valid,
-        action_admit = proc(user: rawptr, seat: r.Seat, a: Action) -> bool {
-            return development_allowed(false, r.NO_SEAT, seat, a)
-        },
-        hold = proc(c: Control) -> Control {
-            return {move = c.move, aim = c.aim, fire = c.fire, revive = c.revive}
-        },
-        event_owner = proc(e: Event) -> r.Seat {
-            return e.seat
-        },
-        event_policy = proc(e: Event) -> view.Policy {
-            return (e.kind == .Dash || e.kind == .Shot || e.kind == .Jam) ? .Speculative : .Confirmed
-        },
-    }
+    m := model_callbacks()
+    m.replication = public_replication()
+    m.group = public_prediction()
+    m.action_schedule = dash_schedule()
+    m.authority = succession_policy()
+    return m
+}
+
+// The model refuses development commands. A session with development enabled
+// replaces this admission with one that accepts its own seat's commands
+// (session_model in scripts/spray.odin).
+action_admit :: proc(user: rawptr, seat: r.Seat, a: Action) -> bool {
+    return development_allowed(false, r.NO_SEAT, seat, a)
+}
+
+event_owner :: proc(e: Event) -> r.Seat {
+    return e.seat
+}
+
+event_policy :: proc(e: Event) -> view.Policy {
+    return (e.kind == .Dash || e.kind == .Shot || e.kind == .Jam) ? .Speculative : .Confirmed
 }
 
 dash_schedule :: proc() -> net.Action_Schedule(Action) {

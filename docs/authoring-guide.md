@@ -1576,7 +1576,7 @@ imports only `godot:replay`, `godot:replay/net` and `godot:replay/schema`.
 
 | Declaration | Generated |
 | --- | --- |
-| `replay:"range=min:max"` on an integer or float field, or a fixed array of them | An inclusive range test in the matching validator. Bounds are numbers or names of package constants with a number value; NaN is outside every float range. |
+| `replay:"range=min:max"` on an integer or float field, or a fixed array of them | An inclusive range test in the matching validator. Bounds are numbers or names of package constants with a number value, and a name may be negated (`range=-MAX_SPEED:MAX_SPEED`); NaN is outside every float range. |
 | An enum field | A test that the value is a declared member. |
 | An `r.Seats` or `r.Seat` field | No seat at or above `SEATS`; a seat may also be `r.NO_SEAT`. |
 | An `r.Pool(T, N)` field | `r.pool_valid`, then the rules of `T` for each live value. |

@@ -868,11 +868,26 @@ replay_parse_rules :: proc(
 }
 
 // A range bound: a number, or the name of a package constant whose value is a
-// number (`MAX_HP :: 100`, `MAX_HP :: i32(100)`). Returns the number's text.
+// number (`MAX_HP :: 100`, `MAX_HP :: i32(100)`), optionally negated
+// (`-MAX_SPEED`). Returns the number's text.
 @(private = "file")
 replay_bound_number :: proc(text: string, pkg: ^Replay_Package) -> (string, bool) {
     if text == "" {
         return "", false
+    }
+
+    if text[0] == '-' && is_odin_ident(text[1:]) {
+        number, ok := replay_bound_number(text[1:], pkg)
+
+        if !ok {
+            return "", false
+        }
+
+        if number[0] == '-' {
+            return number[1:], true
+        }
+
+        return strings.concatenate({"-", number}), true
     }
 
     if is_odin_ident(text) {
@@ -945,7 +960,7 @@ replay_parse_range :: proc(
     if !lok || !hok {
         error_at(
             loc,
-            "%s: `range=` bounds are numbers or the names of package constants with a number value (got %q)",
+            "%s: `range=` bounds are numbers or the names of package constants with a number value, optionally negated as in `-MAX_SPEED` (got %q)",
             field,
             text,
         )

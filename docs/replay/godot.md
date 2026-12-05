@@ -192,8 +192,9 @@ The generated `control_valid`, `action_valid` and `state_valid` check:
 
 - `replay:"range=min:max"` on an integer or float field, or on every element
   of a fixed array of them, inclusive. A bound is a number or the name of a
-  package constant whose value is a number. A float outside the range or NaN
-  is refused.
+  package constant whose value is a number, and a name may be negated, as in
+  `replay:"range=-MAX_SPEED:MAX_SPEED"`. A float outside the range or NaN is
+  refused.
 - every enum field holds a declared member;
 - every `r.Seats` field holds no seat at or above `SEATS`, and every `r.Seat`
   field is `r.NO_SEAT` or below `SEATS`;

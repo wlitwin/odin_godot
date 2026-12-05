@@ -47,18 +47,11 @@ gun_cadence :: proc(w: ^World, player: ^Player) -> u16 {
     return u16(base > cut + 4 ? base - cut : 4)
 }
 
-run_valid :: proc(w: World) -> bool {
-    value := w
-    return run_valid_borrowed(&value)
-}
-
 // Synchronous borrowed read; never retain or mutate the world.
 @(private)
 run_valid_borrowed :: proc(w: ^World) -> bool {
     for player in w.players {
-        if player.parts & ~u8(15) != 0 ||
-           player.revive.elapsed >= REVIVE_TICKS ||
-           (player.revive.target == 0 && player.revive.elapsed != 0) {
+        if player.revive.elapsed >= REVIVE_TICKS || (player.revive.target == 0 && player.revive.elapsed != 0) {
             return false
         }
     }

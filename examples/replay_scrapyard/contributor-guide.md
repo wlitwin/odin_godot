@@ -230,7 +230,7 @@ example centered on enemy behavior and composed animation, read
 | Change an ability effect | `shared/game/ability_casts.odin` and its admission in `abilities.odin` | Focused model tests, then an encounter |
 | Change enemy behavior | `shared/game/brains.odin` or `pulse.odin` | Brain/model tests and a live workbench enemy |
 | Change input or lobby interaction | `scripts/input.odin`, `muster.odin`, `lobby_actions.odin` | Godot input/lobby checks and real peers |
-| Add a new saved component or action | State and validation in `shared/game/`; authoring/display as needed | Correction, checkpoint continuation and explicit compatibility work |
+| Add a new saved component or action | State, field rules and `world_invariant`/`action_invariant` in `shared/game/`; authoring/display as needed | Correction, checkpoint continuation and explicit compatibility work |
 
 A useful first exercise is to move the turret's Ammo label in its scene, run the
 workbench, and observe that only presentation changed. Then tune its authored

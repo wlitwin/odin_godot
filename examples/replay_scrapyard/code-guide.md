@@ -40,6 +40,7 @@ and event changes are consumed before presentation.
 | Gameplay status and local save/status messages | `scripts/status_view.odin` |
 | Development control methods and test/diagnostic queries | `scripts/development_controls.odin`, `scripts/probes.odin` |
 | Simulation tick, roster changes and player motion | `shared/game/game.odin` |
+| Saved-state and action rules: `replay:"range=…"` field tags, `world_invariant` and `action_invariant` (the build generates the validators and the callback table into `replay_model.gen.odin`) | `shared/game/game.odin`, `shared/game/abilities.odin` and the struct declarations |
 | Cast admission/cooldowns and individual ability effects | `shared/game/abilities.odin`, `shared/game/ability_casts.odin` |
 | Enemy target selection and concrete AI routines | `shared/game/brains.odin` |
 | Workbench admission, encounter setup, confirmation and updates | `scripts/workbench.odin` |

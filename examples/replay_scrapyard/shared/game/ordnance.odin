@@ -33,8 +33,9 @@ Flash :: struct {
     status, ability: u8,
     seat: r.Seat,
     generation, serial: u32,
-    origin, end: [2]f32,
-    radius: f32,
+    // Beams may end outside the arena, at the longest permitted gun's reach.
+    origin, end: [2]f32 `replay:"range=-POINT_LIMIT:POINT_LIMIT"`,
+    radius: f32 `replay:"range=0:1000"`,
     until: u64,
 }
 
@@ -64,20 +65,15 @@ proxy_blend :: proc(a, b: Proxy, fraction: u16) -> Proxy {
     return result
 }
 
-ordnance_valid :: proc(w: World) -> bool {
-    value := w
-    return ordnance_valid_borrowed(&value)
-}
-
 // Synchronous borrowed read; never retain or mutate the world.
 @(private)
 ordnance_valid_borrowed :: proc(w: ^World) -> bool {
-    if !pool_valid(w.flashes) {
+    if !free_slots_zero(w.flashes) {
         return false
     }
 
     for player in w.players {
-        if player.last_query > .Invalid || player.last_judged > w.clock {
+        if player.last_judged > w.clock {
             return false
         }
     }
@@ -105,30 +101,17 @@ ordnance_valid_borrowed :: proc(w: ^World) -> bool {
     flashes: r.Pool_Cursor
 
     for f in r.pool_each(&w.flashes, &flashes) {
-        if f.kind > .Arc ||
-           (f.seat == r.NO_SEAT && f.kind != .Reaction && f.kind != .Arc) ||
+        if (f.seat == r.NO_SEAT && f.kind != .Reaction && f.kind != .Arc) ||
            (f.status != 0 && !content.status_present(&w.catalog, f.status)) ||
-           !seat_valid(f.seat) ||
            f.generation == 0 ||
            f.serial == 0 ||
-           !point_valid(f.origin) ||
-           !content.finite(f.radius) ||
-           f.radius < 0 ||
-           f.radius > 1000 ||
            f.until == 0 ||
            (f.ability != 0 && !content.ability_present(&w.catalog, f.ability)) {
             return false
         }
 
-        if f.kind == .Arc && (f.status == 0 || f.radius != 0 || f.ability != 0 || !point_valid(f.end)) {
+        if f.kind == .Arc && (f.status == 0 || f.radius != 0 || f.ability != 0) {
             return false
-        }
-
-        // Beams may end outside the arena, at the longest permitted gun's reach.
-        for value in f.end {
-            if !content.finite(value) || abs(value) > 65536 {
-                return false
-            }
         }
     }
 

@@ -41,6 +41,7 @@ import r "godot:replay"
 
 SEATS :: 2
 LIMIT :: i32(40)
+SWAY :: 3
 
 Kind :: enum u8 {
     Walker = 1,
@@ -55,6 +56,7 @@ Unit :: struct {
 Rules :: struct {
     reach:  i32 `replay:"range=1:LIMIT"`,
     speed:  f32 `replay:"range=0.5:4"`,
+    sway:   i8 `replay:"range=-SWAY:SWAY"`,
     kinds:  [2]Kind,
     owners: r.Seats,
 }
@@ -129,6 +131,7 @@ for want in \
     'if !enum_member(item.kind) {' \
     'if value.rules.reach < 1 || value.rules.reach > LIMIT {' \
     'if !(value.rules.speed >= 0.5 && value.rules.speed <= 4) {' \
+    'if value.rules.sway < -SWAY || value.rules.sway > SWAY {' \
     'return world_invariant(value)' \
     'return control_invariant(value)' \
     'if value.count < 1 || value.count > 3 {'; do
@@ -198,6 +201,14 @@ boundaries :: proc(t: ^testing.T) {
     w.rules.reach = 41
     testing.expect(t, !state_valid(w), "a range bound may name a package constant")
     w.rules.reach = 40
+    w.rules.sway = -3
+    testing.expect(t, state_valid(w))
+    w.rules.sway = -4
+    testing.expect(t, !state_valid(w), "a bound may name a negated package constant")
+    w.rules.sway = 4
+    testing.expect(t, !state_valid(w))
+    w.rules.sway = 3
+    testing.expect(t, state_valid(w))
     w.rules.kinds[1] = transmute(Kind)u8(3)
     testing.expect(t, !state_valid(w), "enum elements of an array are checked")
     w.rules.kinds[1] = .Walker
@@ -369,6 +380,10 @@ rm_bad_model '    hp: u8 `replay:"range=9:1"`,'
 rm_refuse "a reversed range" 'has its minimum above its maximum'
 rm_bad_model '    hp: u8 `replay:"range=0:MISSING"`,'
 rm_refuse "a range naming no constant" 'bounds are numbers or the names of package constants'
+rm_bad_model '    hp: u8 `replay:"range=-MISSING:0"`,'
+rm_refuse "a negated bound naming no constant" 'optionally negated as in `-MAX_SPEED`'
+rm_bad_model '    hp: u8 `replay:"range=-LOW:0"`,' $'LOW :: 5'
+rm_refuse "a negated constant below an unsigned type's minimum" 'is outside the limits of u8 (0 to 255)'
 rm_bad_model '    hp: u8 `replay:"range=0:2.5"`,'
 rm_refuse "a fractional bound on an integer" 'needs two integers'
 rm_bad_model '    hp: u8 `replay:"range=09"`,'

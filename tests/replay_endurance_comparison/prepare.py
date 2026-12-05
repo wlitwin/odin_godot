@@ -11,9 +11,8 @@ for impl in implementations():
  (out/impl/'endurance-fixture.json').write_text(json.dumps({'data/guns/bolter.tres':{'before_sha256':hashlib.sha256(before.encode()).hexdigest(),'after_sha256':hashlib.sha256(after.encode()).hexdigest(),'setting':{'mag':8}}},indent=2)+'\n')
  if not baseline:
   model=project/'shared/game/game.odin';before_model=model.read_text()
-  after_model,count=re.subn(r'(?m)^([ \t]*)step_view = step_view,',r'\1action_timing = .Receipt,\n\1step_view = step_view,',before_model,count=1)
-  assert count==1;assert 'action_schedule = dash_schedule(),' in after_model
-  after_model=after_model.replace('action_schedule = dash_schedule(),','action_schedule = {},',1);model.write_text(after_model)
+  receipt_edit=r'(?m)^([ \t]*)m\.action_schedule = dash_schedule\(\)$';assert len(re.findall(receipt_edit,before_model))==1
+  after_model=re.sub(receipt_edit,r'\1m.action_timing = .Receipt\n\1m.action_schedule = {}',before_model);model.write_text(after_model)
   (out/impl/'action-policy.json').write_text(json.dumps({'policy':'Receipt','before_sha256':hashlib.sha256(before_model.encode()).hexdigest(),'after_sha256':hashlib.sha256(after_model.encode()).hexdigest()},indent=2)+'\n')
  p=project/'scripts/comparison_mixed.odin';s=p.read_text();s=s.replace('rally:bool}', 'rally:bool,burn,salve,surge:bool,dashes:u32,mode:u8}')
  s=s.replace('compare_chilled:u32','compare_chilled:u32\ncompare_dash_pending:bool\ncompare_hazard_pending:u8\ncompare_hazards_sent,compare_hazards_refused:u32')

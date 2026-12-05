@@ -190,8 +190,9 @@ Shot :: struct {
     kind: Shot_Kind,
     seat: r.Seat,
     generation, serial: u32,
-    position, velocity: [2]f32,
-    ttl: u16,
+    position: [2]f32,
+    velocity: [2]f32 `replay:"range=-100:100"`,
+    ttl: u16 `replay:"range=1:600"`,
     damage: u8,
 }
 
@@ -200,22 +201,16 @@ Drop :: struct {
     amount: u32,
 }
 
-pool_valid :: proc(pool: r.Pool($T, $N)) -> bool {
-    count := u32(0)
-
+// A free pool slot holds the zero value. The generated state_valid checks each
+// pool's count and live generations (r.pool_valid).
+free_slots_zero :: proc(pool: r.Pool($T, $N)) -> bool {
     for alive, i in pool.alive {
-        if alive {
-            count += 1
-
-            if pool.generations[i] == 0 {
-                return false
-            }
-        } else if !reflect.equal(pool.values[i], T{}) {
+        if !alive && !reflect.equal(pool.values[i], T{}) {
             return false
         }
     }
 
-    return count == pool.count
+    return true
 }
 
 position_valid :: proc(position: [2]f32) -> bool {
@@ -229,15 +224,10 @@ position_valid :: proc(position: [2]f32) -> bool {
     )
 }
 
-combat_valid :: proc(w: World) -> bool {
-    value := w
-    return combat_valid_borrowed(&value)
-}
-
 // Synchronous borrowed read; never retain or mutate the world.
 @(private)
 combat_valid_borrowed :: proc(w: ^World) -> bool {
-    if !pool_valid(w.mobs) || !pool_valid(w.shots) || !pool_valid(w.drops) {
+    if !free_slots_zero(w.mobs) || !free_slots_zero(w.shots) || !free_slots_zero(w.drops) {
         return false
     }
 
@@ -268,21 +258,11 @@ combat_valid_borrowed :: proc(w: ^World) -> bool {
     shots: r.Pool_Cursor
 
     for s in r.pool_each(&w.shots, &shots) {
-        if s.kind > .Spit ||
-           (s.kind == .Spit) != (s.seat == r.NO_SEAT) ||
-           !seat_valid(s.seat) ||
+        if (s.kind == .Spit) != (s.seat == r.NO_SEAT) ||
            s.generation == 0 ||
            s.serial == 0 ||
-           s.ttl == 0 ||
-           s.ttl > 600 ||
            !position_valid(s.position) {
             return false
-        }
-
-        for value in s.velocity {
-            if !content.finite(value) || abs(value) > 100 {
-                return false
-            }
         }
     }
 

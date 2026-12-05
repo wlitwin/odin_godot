@@ -102,11 +102,6 @@ effects_for :: proc(w: ^World, target: Target) -> (fx: []p.Effect, credits: []Cr
     return
 }
 
-effects_valid :: proc(w: World) -> bool {
-    value := w
-    return effects_valid_borrowed(&value)
-}
-
 // Synchronous borrowed read; never retain or mutate the world.
 @(private)
 effects_valid_borrowed :: proc(w: ^World) -> bool {

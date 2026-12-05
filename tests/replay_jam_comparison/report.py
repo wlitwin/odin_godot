@@ -24,9 +24,8 @@ source_root=Path(os.environ.get('REPLAY_SOURCE_ROOT',framework['root']))
 original_model=(source_root/'examples/replay_scrapyard/shared/game/game.odin').read_bytes()
 assert hashlib.sha256(original_model).hexdigest()==policy_proof['before_sha256']
 # Derive the expected model the way prepare.py edits it, and require each edit to apply.
-expected_model,edits=re.subn(rb'(?m)^([ \t]*)step_view = step_view,',rb'\1action_timing = .Receipt,\n\1step_view = step_view,',original_model,count=1);assert edits==1
-assert b'action_schedule = dash_schedule(),' in expected_model
-expected_model=expected_model.replace(b'action_schedule = dash_schedule(),',b'action_schedule = {},',1)
+receipt_edit=rb'(?m)^([ \t]*)m\.action_schedule = dash_schedule\(\)$';assert len(re.findall(receipt_edit,original_model))==1
+expected_model=re.sub(receipt_edit,rb'\1m.action_timing = .Receipt\n\1m.action_schedule = {}',original_model)
 assert expected_model!=original_model and (root/'replay/project/shared/game/game.odin').read_bytes()==expected_model
 for name,digest in framework['sha256'].items():assert hashlib.sha256((source_root/name).read_bytes()).hexdigest()==digest,('framework',name)
 plan=json.loads((root/'run-plan.json').read_text());control=validate(root,framework,build,plan);assert control['enabled'];full=plan['repetitions']==3 and plan['conditions']==['delay','lossy'] and not plan.get('trace_actions',False) and len(implementations)==2;assert full or args.allow_partial
