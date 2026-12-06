@@ -139,7 +139,8 @@ func run():
  write("measuring-"+role,{"unix":Time.get_unix_time_from_system()})
  while Time.get_ticks_usec()-measurement_started<20000000 and not finished:
   var elapsed_ms:=(Time.get_ticks_usec()-measurement_started)/1000
-  if elapsed_ms>=next_segment*1000:
+  # Twenty one-second segments fill the window; a clock read that lands just past its end starts no more.
+  if next_segment<20 and elapsed_ms>=next_segment*1000:
    var direction:Vector2i=DIRECTIONS[next_segment%4];game.compare_move(direction.x,direction.y)
    movement.append({"us":Time.get_ticks_usec()-measurement_started,"direction":[direction.x,direction.y]});next_segment+=1
   if next_cast<CASTS.size() and elapsed_ms>=CASTS[next_cast].x:

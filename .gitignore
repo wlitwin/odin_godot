@@ -70,6 +70,16 @@ __pycache__/
 /raw-*-*.json
 /fact-batching-observation.json
 
+# Frames that tests/box3d_editor/frameworks/debugdraw_test.odin saves in its
+# working directory, which is the repository root when it is run by hand.
+/kit-frame.json
+/replay-frame.json
+
+# Per-machine paths that the Replay dock's installer wrote before the dock ran
+# its built-in actions itself. Nothing writes or reads this file now; a checkout
+# that used the old installer may still hold one.
+/examples/replay_scrapyard/addons/replay_authoring/toolchain.json
+
 # ── web browser-test deps (puppeteer-core, installed by the web test) ──
 node_modules
 /tests/web/node_modules/
