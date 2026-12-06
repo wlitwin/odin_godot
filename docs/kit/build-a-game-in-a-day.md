@@ -204,7 +204,7 @@ using kit/fx for presentation:
 - The host simulates the projectile that applies damage and announces a
   `kcombat.Fire` through an app tag. Other peers start their visuals from the
   announcement, while the shooter skips the echo of its predicted cast.
-- On local visual contact, `kcombat.php_note_hit` reduces displayed hp through
+- On local visual contact, `kcombat.predicted_hp_note_hit` reduces displayed hp through
   an overlay without changing the replicated field. An authoritative hp delta
   later consumes the overlay. If the host judges a miss, the overlay expires
   and displayed hp returns to its authoritative value.

@@ -25,12 +25,12 @@ Spelunker :: struct {
     // coordinates fit f16 to sub-pixel precision; the struct and every local copy
     // (comparison copies, prediction, stream buffers) stay full f32
     rescue_revision: u32 `gd:"replicate"`,
-    bag:     [6]kitems.Slot `gd:"replicate"`,
-    hp:      i32 `gd:"replicate,wire=spelunker_hp_codec"`, // 0..MAX_HP ships as ONE byte
-    stamina: i32 `gd:"replicate"`,
-    cds:     [2]u16 `gd:"replicate"`, // ability cooldowns, host-decayed
-    fx:      [2]kcombat.Effect `gd:"replicate"`, // status effects, host-decayed
-    php:     kcombat.Predicted_Hp, // local only: impacts seen here before the real hp arrives
+    bag:          [6]kitems.Slot `gd:"replicate"`,
+    hp:           i32 `gd:"replicate,wire=spelunker_hp_codec"`, // 0..MAX_HP ships as ONE byte
+    stamina:      i32 `gd:"replicate"`,
+    cds:          [2]u16 `gd:"replicate"`, // ability cooldowns, host-decayed
+    fx:           [2]kcombat.Effect `gd:"replicate"`, // status effects, host-decayed
+    predicted_hp: kcombat.Predicted_Hp, // local only: impacts seen here before the real hp arrives
 }
 
 // The hp wire codec: an i32 whose whole gameplay range is 0..MAX_HP has no

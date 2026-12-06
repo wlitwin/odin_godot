@@ -2317,7 +2317,7 @@ apply_spawn_tuple :: proc(s: ^Session, r: ^knet.Reader) {
         }
 
         knet.apply_full(&body, e.entity, e.set.entity_desc)
-        knet.registry_bless(&s.reg, id) // the resync counts as framework-written state (write guard)
+        knet.registry_accept_writes(&s.reg, id) // the resync counts as framework-written state (write guard)
         // A known entity caught up wholesale (interest re-entry, snapshot
         // over live state). The game hears it as Ev_Resynced, not a second
         // Ev_Spawned, because the entity was never gone here. The jump is not
@@ -2358,7 +2358,7 @@ apply_spawn_tuple :: proc(s: ^Session, r: ^knet.Reader) {
     s.variants[id] = variant
     apply_type_stream_hz(s, id, type)
     knet.apply_full(&body, entity, set.entity_desc)
-    knet.registry_bless(&s.reg, id) // baseline after the spawn setup (write guard)
+    knet.registry_accept_writes(&s.reg, id) // baseline after the spawn setup (write guard)
     append(&s.events, Ev_Spawned{id = id, type = type, owner = owner, variant = variant})
 
     // Blob event after Ev_Spawned: by the time the game hears about the blob,
@@ -2792,14 +2792,14 @@ session_owner_present :: proc(s: ^Session, id: knet.Net_Id) -> bool {
     return ok && p.connected
 }
 
-// ---- muster: the ready-up lobby decision (who is ready, may we start) ---------
+// ---- the ready-up lobby decision (who is ready, may we start) -----------------
 //
 // A ready-up lobby is a common pattern: rows of players, a ready flag each, and
 // a START button the host may press only when the room is set. The flag lives
 // wherever the game keeps it (a profile row's `ready: bool`, a stat column), so
-// muster_* takes a predicate for it, not a type: Kit owns the decision (the
+// ready_tally and ready_can_start take a predicate for it, not a type: Kit owns the decision (the
 // count and the gate) and godot:ui's lobby owns the drawing.
-Muster_Tally :: struct {
+Ready_Tally :: struct {
     ready:   int, // present players whose ready bit is set
     present: int, // present PLAYERS: connected, not a spectator, not the server seat
 }
@@ -2808,8 +2808,8 @@ Ready_Proc :: proc(s: ^Session, pid: knet.Player_Id) -> bool
 
 // How many present players are ready, out of how many present. A watcher and a
 // dedicated-server seat are in the room but not the game, so they are never counted.
-muster_tally :: proc(s: ^Session, ready: Ready_Proc) -> Muster_Tally {
-    t: Muster_Tally
+ready_tally :: proc(s: ^Session, ready: Ready_Proc) -> Ready_Tally {
+    t: Ready_Tally
 
     for p in session_roster(s) {
         if p.dedicated || p.spectator || !p.connected {
@@ -2828,12 +2828,12 @@ muster_tally :: proc(s: ^Session, ready: Ready_Proc) -> Muster_Tally {
 
 // May the host start? Host-only (starting is the authority's to do; a client
 // always gets false), at least `min` present players, every one of them ready.
-muster_can_start :: proc(s: ^Session, min: int, ready: Ready_Proc) -> bool {
+ready_can_start :: proc(s: ^Session, min: int, ready: Ready_Proc) -> bool {
     if !s.is_host {
         return false
     }
 
-    t := muster_tally(s, ready)
+    t := ready_tally(s, ready)
     return t.present >= max(min, 1) && t.ready == t.present
 }
 

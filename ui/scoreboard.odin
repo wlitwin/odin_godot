@@ -107,7 +107,7 @@ score_keys :: proc(sb: ^Score, board: string, allowed := true) -> (opened: bool)
 
 // Hide a column by name. Some stat columns carry game state, not score — a
 // loadout choice replicated through the registry (scrapyard's look/iron,
-// the muster's ready bit) has no business on the board. Call once after
+// a ready-up lobby's ready bit) has no business on the board. Call once after
 // the columns are declared; unknown names are a harmless no-op.
 score_hide :: proc(sb: ^Score, name: string) {
     append(&sb.hidden, name)

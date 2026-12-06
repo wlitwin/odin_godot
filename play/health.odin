@@ -47,8 +47,8 @@ package play
 // death is. The display of a hit before the host confirms it (lower the shown hp at
 // visual contact and reconcile when the replicated value agrees) is also kit
 // mechanism: kcombat.Predicted_Hp. Pair it with this block in the game's
-// presentation hook, never inside the replicated fields. php_note_hit and
-// php_display use i32, as does h.hp.
+// presentation hook, never inside the replicated fields. predicted_hp_note_hit and
+// predicted_hp_display use i32, as does h.hp.
 
 import kcombat "godot:kit/combat"
 

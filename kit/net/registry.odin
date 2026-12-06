@@ -591,7 +591,7 @@ registry_apply_fulls :: proc(r: ^Reader, reg: ^Registry, ctx: ^Command_Ctx = nil
 
         // apply_full is the same in-place codec as apply_delta. Join/resync data
         // is reliable too, so a torn entity restores as one unit and is never
-        // shadow-blessed as an authoritative baseline.
+        // accepted into the shadow as an authoritative baseline.
         before := fields_capture(e.entity, e.set.entity_desc, context.temp_allocator)
         owned_here := me != PLAYER_ID_INVALID && e.owner == me
         skip: Subset_Skips
@@ -1262,7 +1262,7 @@ registry_expire_pending :: proc(
 // Re-commit one entity's shadow: "these bytes were written by the framework".
 // The simulation lane calls this when a tick-scheduled verb's speculation
 // retires (its delta-lane writes stand confirmed outside any ctx pending).
-registry_bless :: proc(reg: ^Registry, id: Net_Id) {
+registry_accept_writes :: proc(reg: ^Registry, id: Net_Id) {
     if e, ok := &reg.entries[id]; ok {
         shadow_capture(e.entity, e.shadow, e.set.entity_desc)
     }

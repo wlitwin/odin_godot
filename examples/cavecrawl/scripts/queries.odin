@@ -11,10 +11,10 @@ import ksess "godot:kit/session"
 import "core:math"
 
 // What this peer draws for an hp: the replicated value plus any predicted dip
-// from impacts seen on this screen (kcombat.php_display reconciles the two as
+// from impacts seen on this screen (kcombat.predicted_hp_display reconciles the two as
 // deltas arrive).
 hp_view :: proc(sp: ^Spelunker) -> i32 {
-    return kcombat.php_display(&sp.php, sp.hp, now_s())
+    return kcombat.predicted_hp_display(&sp.predicted_hp, sp.hp, now_s())
 }
 
 @(gd_method)

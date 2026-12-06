@@ -293,17 +293,17 @@ Predicted_Hp :: struct {
 	basis:   i32, // authoritative hp at the last overlay update
 	expires: f64, // overlay expiry time (seconds, caller's clock)
 }
-PHP_TTL :: 0.6 // seconds allowed for an authoritative hp update to arrive
+PREDICTED_HP_TTL :: 0.6 // seconds allowed for an authoritative hp update to arrive
 
-php_note_hit :: proc "contextless" (ph: ^Predicted_Hp, hp_now: i32, amount: i32, now: f64)
-php_display :: proc "contextless" (ph: ^Predicted_Hp, hp_now: i32, now: f64) -> i32
+predicted_hp_note_hit :: proc "contextless" (ph: ^Predicted_Hp, hp_now: i32, amount: i32, now: f64)
+predicted_hp_display :: proc "contextless" (ph: ^Predicted_Hp, hp_now: i32, now: f64) -> i32
 ```
 
-Call `php_note_hit` at visual contact and `php_display` when drawing health,
+Call `predicted_hp_note_hit` at visual contact and `predicted_hp_display` when drawing health,
 as `rock_impact` in `rocks.odin` does. When the authoritative hp drop arrives,
 it consumes the overlay so the display does not subtract damage twice. If the
 host judges a miss, the overlay expires and the displayed bar returns to the
-authoritative value. `php_display` clamps to 1 while authoritative hp is
+authoritative value. `predicted_hp_display` clamps to 1 while authoritative hp is
 positive, so speculative damage cannot display a death.
 
 <a id="auto-published-combat-stats"></a>

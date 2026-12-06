@@ -1250,7 +1250,7 @@ boot_web_pulse :: proc(b: ^Boot) {
             why = r
         }
 
-        boot_doors_again(b, fmt.tprintf("Web room failed — %s", why))
+        boot_back_to_menu(b, fmt.tprintf("Web room failed — %s", why))
     }
 }
 

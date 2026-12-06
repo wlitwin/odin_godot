@@ -30,7 +30,7 @@ predicted_scene_variants_match_and_keep_replay_identity :: proc(t: ^testing.T) {
     entity, from, matched := ksim.lane_spawn_match(&lane, 51, 2, PROJ_TYPE, B)
     testing.expect(t, matched && entity == &second && from == second_id)
     testing.expect(t, ksim.lane_tracks(&lane, first_id))
-    previous, exists := ksim.lane_spawn_of_exec(&lane)
+    previous, exists := ksim.lane_spawn_of_command(&lane)
     testing.expect(t, exists && previous.entity == &second && previous.id == 51)
     testing.expect_value(t, previous.type, PROJ_TYPE)
     testing.expect_value(t, previous.variant, B)
@@ -41,6 +41,6 @@ predicted_scene_variants_match_and_keep_replay_identity :: proc(t: ^testing.T) {
     third_id := ksim.lane_spawn_predicted(&lane, &third, &set, 2, PROJ_TYPE, B)
     testing.expect(t, ksim.lane_spawn_cancel(&lane, third_id))
     testing.expect(t, !ksim.lane_tracks(&lane, third_id))
-    _, exists = ksim.lane_spawn_of_exec(&lane)
+    _, exists = ksim.lane_spawn_of_command(&lane)
     testing.expect(t, !exists)
 }

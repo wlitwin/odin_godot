@@ -134,7 +134,7 @@ returns to the accepted value.
 ```odin
 rock_impact :: proc(user: rawptr, hit: kfx.Tracer_Hit) {
     self := cast(^CaveLobby)user
-    // ... kcombat.php_note_hit on the victim ...
+    // ... kcombat.predicted_hp_note_hit on the victim ...
     fx_burst_at(self, hit.pos.x, hit.pos.y, {1, 0.9, 0.4, 1})
     fx_flash(self.nodes[knet.Net_Id(hit.target)], {1, 0.35, 0.35, 1})
     refresh_hud(self)

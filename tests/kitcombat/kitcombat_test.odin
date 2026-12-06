@@ -215,16 +215,16 @@ predicted_hp_dips_then_squares_with_truth :: proc(t: ^testing.T) {
     hp := i32(100) // the replicated field, moved only by the host
 
     // My rock visually connects: the DISPLAYED number dips this frame.
-    kcombat.php_note_hit(&ph, hp, 35, 1.0)
-    testing.expect_value(t, kcombat.php_display(&ph, hp, 1.05), i32(65))
+    kcombat.predicted_hp_note_hit(&ph, hp, 35, 1.0)
+    testing.expect_value(t, kcombat.predicted_hp_display(&ph, hp, 1.05), i32(65))
 
     // The authoritative delta lands: the real field drops, the overlay is
     // consumed, the number I show does NOT move twice.
     hp = 65
-    testing.expect_value(t, kcombat.php_display(&ph, hp, 1.25), i32(65))
+    testing.expect_value(t, kcombat.predicted_hp_display(&ph, hp, 1.25), i32(65))
     testing.expect_value(t, ph.pending, i32(0))
     hp = 40 // later, unrelated damage passes straight through
-    testing.expect_value(t, kcombat.php_display(&ph, hp, 1.3), i32(40))
+    testing.expect_value(t, kcombat.predicted_hp_display(&ph, hp, 1.3), i32(40))
 }
 
 @(test)
@@ -233,11 +233,11 @@ predicted_hp_heals_back_when_truth_disagrees :: proc(t: ^testing.T) {
     hp := i32(100)
 
     // I saw a hit; the host saw a dodge. No delta ever comes...
-    kcombat.php_note_hit(&ph, hp, 35, 1.0)
-    testing.expect_value(t, kcombat.php_display(&ph, hp, 1.2), i32(65))
+    kcombat.predicted_hp_note_hit(&ph, hp, 35, 1.0)
+    testing.expect_value(t, kcombat.predicted_hp_display(&ph, hp, 1.2), i32(65))
     // ...so the dip expires and the bar heals back: wrong for a heartbeat,
     // honest forever after.
-    testing.expect_value(t, kcombat.php_display(&ph, hp, 1.0 + kcombat.PHP_TTL), i32(100))
+    testing.expect_value(t, kcombat.predicted_hp_display(&ph, hp, 1.0 + kcombat.PREDICTED_HP_TTL), i32(100))
 }
 
 @(test)
@@ -247,12 +247,12 @@ predictions_wound_but_never_kill :: proc(t: ^testing.T) {
 
     // Two visual contacts before any delta: 20 - 70 would be a corpse, but
     // corpses appear only on truth — the display floors at 1.
-    kcombat.php_note_hit(&ph, hp, 35, 1.0)
-    kcombat.php_note_hit(&ph, hp, 35, 1.1)
-    testing.expect_value(t, kcombat.php_display(&ph, hp, 1.2), i32(1))
+    kcombat.predicted_hp_note_hit(&ph, hp, 35, 1.0)
+    kcombat.predicted_hp_note_hit(&ph, hp, 35, 1.1)
+    testing.expect_value(t, kcombat.predicted_hp_display(&ph, hp, 1.2), i32(1))
     // Truth arrives and it IS a kill: now the display says so.
     hp = 0
-    testing.expect_value(t, kcombat.php_display(&ph, hp, 1.3), i32(0))
+    testing.expect_value(t, kcombat.predicted_hp_display(&ph, hp, 1.3), i32(0))
 }
 
 @(test)
@@ -261,12 +261,12 @@ third_party_damage_consumes_the_overlay_first :: proc(t: ^testing.T) {
     hp := i32(100)
 
     // I predict -35; meanwhile someone ELSE's confirmed -20 lands first.
-    kcombat.php_note_hit(&ph, hp, 35, 1.0)
+    kcombat.predicted_hp_note_hit(&ph, hp, 35, 1.0)
     hp = 80
-    testing.expect_value(t, kcombat.php_display(&ph, hp, 1.1), i32(65)) // still my dip
+    testing.expect_value(t, kcombat.predicted_hp_display(&ph, hp, 1.1), i32(65)) // still my dip
     testing.expect_value(t, ph.pending, i32(15)) // partially consumed
     hp = 45 // my hit confirms too
-    testing.expect_value(t, kcombat.php_display(&ph, hp, 1.2), i32(45))
+    testing.expect_value(t, kcombat.predicted_hp_display(&ph, hp, 1.2), i32(45))
     testing.expect_value(t, ph.pending, i32(0))
 }
 

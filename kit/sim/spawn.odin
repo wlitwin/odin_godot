@@ -110,11 +110,11 @@ lane_spawn_predicted :: proc(
         // either still provisional or already rekeyed by the authority's spawn. A
         // second one would be a duplicate that the first-in first-out match can never
         // pair, so the caller must return the existing spawn instead
-        // (lane_spawn_of_exec; boot's predicted spawn does this).
-        _, exists := lane_spawn_of_exec(l)
+        // (lane_spawn_of_command; boot's predicted spawn does this).
+        _, exists := lane_spawn_of_command(l)
         assert(
             !exists,
-            "this fire already has its projectile (a reject-chain re-execution) — reuse it via lane_spawn_of_exec instead of spawning a ghost (boot_spawn_predicted does)",
+            "this fire already has its projectile (a reject-chain re-execution) — reuse it via lane_spawn_of_command instead of spawning a ghost (boot_spawn_predicted does)",
         )
     }
 
@@ -221,7 +221,7 @@ Spawn_Ref :: struct {
     variant: ksess.Scene_Variant,
 }
 
-lane_spawn_of_exec :: proc(l: ^Lane) -> (spawn: Spawn_Ref, ok: bool) {
+lane_spawn_of_command :: proc(l: ^Lane) -> (spawn: Spawn_Ref, ok: bool) {
     if l.cmd_exec_seq == 0 || l.ses.is_host {
         return {}, false
     }

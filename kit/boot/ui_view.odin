@@ -16,7 +16,7 @@ import "core:fmt"
 // dedicated server's, in Player_Id (join) order. The host marker follows the
 // transport seat of the authority, not player id 1, because a resumed host
 // returns under its previous id. Columns are the stat registry's, resolved by name.
-// `ready` (the game's ready flag, see ksess.muster_tally) adds ready indicators
+// `ready` (the game's ready flag, see ksess.ready_tally) adds ready indicators
 // and requires everyone to be ready for can_start; without it can_start means
 // the host has at least `min_players` present players. Temp-allocated by default.
 session_roster_view :: proc(
@@ -65,7 +65,7 @@ session_roster_view :: proc(
     can_start := false
 
     if ready != nil {
-        can_start = ksess.muster_can_start(s, min_players, ready)
+        can_start = ksess.ready_can_start(s, min_players, ready)
     } else {
         // players_only: a dedicated server's own seat is not a player and does
         // not count toward min_players.

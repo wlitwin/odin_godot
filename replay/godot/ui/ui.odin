@@ -26,18 +26,24 @@ import rgd "godot:replay/godot"
 
 // Who sits where. Seat s is names[s].
 Seating :: struct {
-    names:   []lb.Name,
-    present: r.Seats, // seats connected now
-    listed:  r.Seats, // departed seats that keep their row (present seats are always listed)
-    ready:   r.Seats, // drawn as lamps when `muster` is set
-    muster:  bool, // the game is counting ready players
-    leader:  r.Seat, // the seat that starts the game; NO_SEAT = none
+    names:    []lb.Name,
+    present:  r.Seats, // seats connected now
+    listed:   r.Seats, // departed seats that keep their row (present seats are always listed)
+    ready:    r.Seats, // drawn as lamps when `ready_up` is set
+    ready_up: bool, // the game is counting ready players
+    leader:   r.Seat, // the seat that starts the game; NO_SEAT = none
 }
 
 // A replay/lobby value's seating: its present members, with ready lamps while
 // it waits to start. A member that leaves is reset, so it has no away row.
 lobby_seating :: proc(l: ^lb.Lobby($N)) -> Seating {
-    return {names = l.names[:], present = l.present, ready = l.ready, muster = l.phase == .Waiting, leader = l.leader}
+    return {
+        names = l.names[:],
+        present = l.present,
+        ready = l.ready,
+        ready_up = l.phase == .Waiting,
+        leader = l.leader,
+    }
 }
 
 // Would the lobby accept a Start command from `seat` now? The same rule as
@@ -76,7 +82,7 @@ roster :: proc(
             present = seat in seating.present,
         }
 
-        if seating.muster && row.present {
+        if seating.ready_up && row.present {
             row.ready = seat in seating.ready ? .Ready : .Waiting
         }
 

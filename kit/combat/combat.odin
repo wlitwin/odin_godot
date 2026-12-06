@@ -546,8 +546,8 @@ fire_handle :: proc(user: rawptr, from: knet.Player_Id, from_peer: ksess.Peer_Id
 // immediately, but the replicated hp field is never touched (so phantom damage is
 // impossible). The dip lives in this overlay:
 //
-//     kcombat.php_note_hit(&sp.php, sp.hp, ROCK_DMG, now)   // at visual contact
-//     shown := kcombat.php_display(&sp.php, sp.hp, now)     // wherever hp renders
+//     kcombat.predicted_hp_note_hit(&sp.predicted_hp, sp.hp, ROCK_DMG, now)   // at visual contact
+//     shown := kcombat.predicted_hp_display(&sp.predicted_hp, sp.hp, now)     // wherever hp renders
 //
 // When the authoritative drop arrives (a delta moves the real field), the overlay
 // is consumed, so the displayed number does not move twice. If the host never
@@ -561,20 +561,20 @@ Predicted_Hp :: struct {
     expires: f64, // heal-back deadline (seconds, caller's clock)
 }
 
-PHP_TTL :: 0.6 // seconds a dip may outrun the real value (a generous round trip)
+PREDICTED_HP_TTL :: 0.6 // seconds a dip may outrun the real value (a generous round trip)
 
-php_note_hit :: proc "contextless" (ph: ^Predicted_Hp, hp_now: i32, amount: i32, now: f64) {
+predicted_hp_note_hit :: proc "contextless" (ph: ^Predicted_Hp, hp_now: i32, amount: i32, now: f64) {
     if ph.pending == 0 {
         ph.basis = hp_now
     }
 
     ph.pending += amount
-    ph.expires = now + PHP_TTL
+    ph.expires = now + PREDICTED_HP_TTL
 }
 
 // The number to draw. It consumes the overlay as authoritative drops arrive and
 // expires it when the confirmation never came.
-php_display :: proc "contextless" (ph: ^Predicted_Hp, hp_now: i32, now: f64) -> i32 {
+predicted_hp_display :: proc "contextless" (ph: ^Predicted_Hp, hp_now: i32, now: f64) -> i32 {
     if ph.pending > 0 {
         if now >= ph.expires {
             ph.pending = 0 // the host never agreed: heal back

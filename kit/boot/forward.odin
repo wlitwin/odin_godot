@@ -77,17 +77,17 @@ boot_forward :: proc(b: ^Boot, ev: ksess.Event) {
     // succession may seat it again; the welcome moves the phase, not the loss.
 
     case ksess.Ev_Join_Failed:
-        boot_doors_again(b, "Could not reach the host")
+        boot_back_to_menu(b, "Could not reach the host")
 
     case ksess.Ev_Join_Denied:
         // The host said no deliberately, so say which reason. (Setting only a phase
         // value would leave the lobby frozen on "Joining..." with the menu
         // buttons still hidden, for every refusal reason.)
-        boot_doors_again(b, deny_words(e.reason))
+        boot_back_to_menu(b, deny_message(e.reason))
 
     case ksess.Ev_Kicked:
-        boot_succ_shown_door(b) // a kicked player never reconnects to a successor
-        boot_doors_again(b, "Removed from the room")
+        boot_succ_kicked(b) // a kicked player never reconnects to a successor
+        boot_back_to_menu(b, "Removed from the room")
 
     // ---- migration ----------------------------------------------------------
 
@@ -168,7 +168,7 @@ boot_forward :: proc(b: ^Boot, ev: ksess.Event) {
 // hidden. The join-code path does the same when it fails (boot_code_pulse's
 // .Failed arm); this applies it to the other three.
 @(private)
-boot_doors_again :: proc(b: ^Boot, status: string) {
+boot_back_to_menu :: proc(b: ^Boot, status: string) {
     gui.lobby_set_status(&b.ui, status)
     gui.lobby_show_menu(&b.ui, true, false)
 }
@@ -177,7 +177,7 @@ boot_doors_again :: proc(b: ^Boot, status: string) {
 // reason the table above is: a new reason must be given a sentence, not
 // silently shown as another one.
 @(private = "file")
-deny_words :: proc(reason: ksess.Deny_Reason) -> string {
+deny_message :: proc(reason: ksess.Deny_Reason) -> string {
     switch reason {
     case .Full:
         return "The room is full"

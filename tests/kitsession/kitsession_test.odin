@@ -2303,7 +2303,7 @@ fire_lane_reaches_every_screen_once :: proc(t: ^testing.T) {
 // ---- moderation: kick / ban / the door -----------------------------------------
 
 @(test)
-kick_with_ban_shuts_the_door :: proc(t: ^testing.T) {
+kick_with_ban_refuses_rejoin :: proc(t: ^testing.T) {
     host, alice, bob: Peer_Box
     box_make(&host, 1)
     box_make(&alice, 100)
@@ -2458,7 +2458,7 @@ ban_and_lock_survive_resume :: proc(t: ^testing.T) {
 }
 
 @(test)
-locked_and_full_doors_spare_returning_seats :: proc(t: ^testing.T) {
+locked_and_full_rooms_spare_returning_seats :: proc(t: ^testing.T) {
     host, alice, bob: Peer_Box
     box_make(&host, 1)
     box_make(&alice, 100)
@@ -3337,7 +3337,7 @@ fire_announce_to_addresses_one_peer :: proc(t: ^testing.T) {
 // not garbage-field deltas. Unchecked (0) opts out on either end.
 
 @(test)
-version_skew_is_denied_at_the_door :: proc(t: ^testing.T) {
+version_skew_is_denied_on_join :: proc(t: ^testing.T) {
     host, alice, bob: Peer_Box
     box_make(&host, 1)
     box_make(&alice, 100)
@@ -3767,7 +3767,7 @@ profile_table_scopes_to_the_run :: proc(t: ^testing.T) {
 @(test)
 write_guard_names_a_client_rogue_write :: proc(t: ^testing.T) {
     // THE canonical co-op bug: a client assigns to a host-lane field —
-    // compiles, looks right locally, never replicates. The shadow-as-bless
+    // compiles, looks right locally, never replicates. The accepted-writes
     // invariant turns it into a named finding within one net tick; legal
     // writes (host deltas, coop speculation while pending, owner streams)
     // stay silent. The walk is called directly here — the session turns a
@@ -3799,17 +3799,17 @@ write_guard_names_a_client_rogue_write :: proc(t: ^testing.T) {
     hbot.hp = 8
     step(boxes, &now)
     _, _, _, dirty := knet.registry_write_guard(&alice.s.reg, &alice.s.ctx)
-    testing.expect(t, !dirty, "a host delta blesses the shadow — nothing to flag")
+    testing.expect(t, !dirty, "a host delta is accepted into the shadow — nothing to flag")
 
-    // Coop speculation is exempt while pending, blessed once it settles.
+    // Coop speculation is exempt while pending, accepted once it settles.
     knet.command_begin(&alice.s.ctx, id, BOT_HIT)
     knet.write_i32(&alice.s.ctx.msg, 3)
     testing.expect(t, knet.command_issue(&alice.s.ctx, abot, &bot_command_set, BOT_HIT).prediction_applied)
     _, _, _, dirty = knet.registry_write_guard(&alice.s.reg, &alice.s.ctx)
     testing.expect(t, !dirty, "an in-flight prediction is legal divergence")
-    pump(boxes) // the confirm lands and blesses the speculative bytes
+    pump(boxes) // the confirm lands and accepts the speculative bytes
     _, _, _, dirty = knet.registry_write_guard(&alice.s.reg, &alice.s.ctx)
-    testing.expect(t, !dirty, "a confirmed prediction blesses on retire")
+    testing.expect(t, !dirty, "a confirmed prediction is accepted on retire")
 
     // The rogue write: found, naming entity and field.
     abot.hp += 5
@@ -5197,16 +5197,16 @@ traffic_hook_can_escalate_a_drop_to_a_run_ban :: proc(t: ^testing.T) {
     testing.expect(t, denied)
 }
 
-// MUSTER: the staging-room decision — who's ready, and whether the host may
+// The ready-up lobby decision — who's ready, and whether the host may
 // start. The ready bit is the game's (a test map here); the kit owns the gate.
-muster_ready_set: map[knet.Player_Id]bool
+ready_up_flags: map[knet.Player_Id]bool
 
-muster_is_ready :: proc(s: ^ksess.Session, pid: knet.Player_Id) -> bool {
-    return muster_ready_set[pid]
+ready_up_is_ready :: proc(s: ^ksess.Session, pid: knet.Player_Id) -> bool {
+    return ready_up_flags[pid]
 }
 
 @(test)
-muster_gates_start_on_everyone_ready :: proc(t: ^testing.T) {
+ready_up_gates_start_on_everyone_ready :: proc(t: ^testing.T) {
     host, alice, bob: Peer_Box
     box_make(&host, 1)
     box_make(&alice, 100)
@@ -5223,27 +5223,27 @@ muster_gates_start_on_everyone_ready :: proc(t: ^testing.T) {
     ksess.session_client_join(&bob.s)
     pump(boxes)
 
-    defer delete(muster_ready_set)
+    defer delete(ready_up_flags)
 
     // Nobody ready: 0/3, and the host cannot start.
-    tal := ksess.muster_tally(&host.s, muster_is_ready)
+    tal := ksess.ready_tally(&host.s, ready_up_is_ready)
     testing.expect_value(t, tal.present, 3)
     testing.expect_value(t, tal.ready, 0)
-    testing.expect(t, !ksess.muster_can_start(&host.s, 2, muster_is_ready), "no start with nobody ready")
+    testing.expect(t, !ksess.ready_can_start(&host.s, 2, ready_up_is_ready), "no start with nobody ready")
 
     // Two of three ready: still gated (all present must be ready).
-    muster_ready_set[host.s.me] = true
-    muster_ready_set[alice.s.me] = true
-    tal = ksess.muster_tally(&host.s, muster_is_ready)
+    ready_up_flags[host.s.me] = true
+    ready_up_flags[alice.s.me] = true
+    tal = ksess.ready_tally(&host.s, ready_up_is_ready)
     testing.expect_value(t, tal.ready, 2)
-    testing.expect(t, !ksess.muster_can_start(&host.s, 2, muster_is_ready), "not everyone ready yet")
+    testing.expect(t, !ksess.ready_can_start(&host.s, 2, ready_up_is_ready), "not everyone ready yet")
 
     // All three ready and >= min: the host may start.
-    muster_ready_set[bob.s.me] = true
-    testing.expect(t, ksess.muster_can_start(&host.s, 2, muster_is_ready), "all ready, min met")
+    ready_up_flags[bob.s.me] = true
+    testing.expect(t, ksess.ready_can_start(&host.s, 2, ready_up_is_ready), "all ready, min met")
 
     // A CLIENT never gets to start, no matter the room.
-    testing.expect(t, !ksess.muster_can_start(&alice.s, 2, muster_is_ready), "starting is the host's")
+    testing.expect(t, !ksess.ready_can_start(&alice.s, 2, ready_up_is_ready), "starting is the host's")
 }
 
 // ── adaptive interp delay (interp.odin) ──────────────────────────────────────

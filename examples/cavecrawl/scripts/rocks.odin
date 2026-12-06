@@ -108,12 +108,12 @@ rock_impact :: proc(user: rawptr, hit: kfx.Tracer_Hit) {
 
     if victim, is_sp := self.spelunkers[knet.Net_Id(hit.target)]; is_sp {
         truth = victim.hp
-        kcombat.php_note_hit(&victim.php, victim.hp, ROCK_DMG, now)
-        view = kcombat.php_display(&victim.php, victim.hp, now)
+        kcombat.predicted_hp_note_hit(&victim.predicted_hp, victim.hp, ROCK_DMG, now)
+        view = kcombat.predicted_hp_display(&victim.predicted_hp, victim.hp, now)
     } else if dw, is_dw := self.dwellers[knet.Net_Id(hit.target)]; is_dw {
         truth = dw.hp
-        kcombat.php_note_hit(&dw.php, dw.hp, ROCK_DMG, now)
-        view = kcombat.php_display(&dw.php, dw.hp, now)
+        kcombat.predicted_hp_note_hit(&dw.predicted_hp, dw.hp, ROCK_DMG, now)
+        view = kcombat.predicted_hp_display(&dw.predicted_hp, dw.hp, now)
     }
 
     fx_burst_at(self, hit.pos.x, hit.pos.y, {1, 0.9, 0.4, 1})

@@ -9,7 +9,7 @@ package ui
 // Strings and slices only need to live for the refresh call that receives
 // them. The adapters allocate them from the temp allocator.
 
-// A player's muster lamp.
+// A player's ready lamp.
 Ready :: enum u8 {
     Unknown, // no lamp: the game is not counting ready players
     Waiting, // hollow lamp

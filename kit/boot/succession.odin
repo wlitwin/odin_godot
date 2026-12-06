@@ -170,7 +170,7 @@ boot_succ_seated :: proc(b: ^Boot) {
 // A kicked player never reconnects to a session that removed them: a
 // permanent refusal that lasts across phases until the next open call sets the config again.
 @(private)
-boot_succ_shown_door :: proc(b: ^Boot) {
+boot_succ_kicked :: proc(b: ^Boot) {
     if !b.succ_armed {
         return
     }

@@ -115,7 +115,7 @@ score_keys :: proc(sb: ^Score, board: string, allowed := true) -> (opened: bool)
 
 Departed players remain listed with their accumulated stats; spectators have
 no row. Some registered columns carry game state that should stay off the
-scoreboard, such as Scrapyard's look/iron loadout choices or the muster's
+scoreboard, such as Scrapyard's look/iron loadout choices or a ready-up lobby's
 ready bit. Call `score_hide` once after declaring those columns. Unknown names
 are ignored.
 
@@ -152,7 +152,7 @@ need to live for the refresh call; the adapters allocate them from the temp
 allocator:
 
 ```odin
-Ready :: enum u8 {Unknown, Waiting, Ready}  // the muster lamp; Unknown draws none
+Ready :: enum u8 {Unknown, Waiting, Ready}  // the ready lamp; Unknown draws none
 
 Roster_Row :: struct {
     id:       int,      // the framework's player id or seat; the widgets ignore it
@@ -199,8 +199,8 @@ kboot.boot_chat_refresh :: proc(b: ^Boot)
 `Player_Id` join order, crowns the seat holding the authority's transport
 seat, reads ping and the stat columns from the stat registry, and sets
 `can_start` when the host holds at least `min_players` present players. Pass
-the game's ready bit as `ready` (see `ksess.muster_tally`) for ready lamps;
-`can_start` then follows `ksess.muster_can_start`:
+the game's ready bit as `ready` (see `ksess.ready_tally`) for ready lamps;
+`can_start` then follows `ksess.ready_can_start`:
 
 ```odin
 kboot.boot_lobby_refresh(&self.boot, my_ready)
@@ -222,8 +222,8 @@ rui.Seating :: struct {
     names:   []lobby.Name, // seat s is names[s]
     present: r.Seats,   // connected now
     listed:  r.Seats,   // departed seats that keep their row
-    ready:   r.Seats,   // drawn as lamps when `muster` is set
-    muster:  bool,
+    ready:    r.Seats,  // drawn as lamps when `ready_up` is set
+    ready_up: bool,
     leader:  r.Seat,    // r.NO_SEAT = none
 }
 rui.lobby_seating :: proc(l: ^lobby.Lobby($N)) -> rui.Seating

@@ -820,7 +820,7 @@ cmd_retire :: proc(l: ^Lane, auth: u64) {
             // speculative delta-lane writes are no longer exempt from the write
             // guard. An accepted command's writes stand as authoritative state, and a
             // rejected one's were already undone by cmd_settle.
-            knet.registry_bless(&l.ses.reg, c.id)
+            knet.registry_accept_writes(&l.ses.reg, c.id)
             cmd_out_free(c)
             ordered_remove(&l.cmd_out, i)
             continue

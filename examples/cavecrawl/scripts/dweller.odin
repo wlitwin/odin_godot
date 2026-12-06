@@ -19,14 +19,14 @@ DWELLER_CHASE :: u8(1)
 DWELLER_FLEE :: u8(2)
 
 Dweller :: struct {
-    owner:  gd.Node2d,
-    glyph:  gd.Label `gd:"onready=Glyph"`,
-    net_id: knet.Net_Id,
-    x, y:   f32 `gd:"owner"`, // the host owns it: the AI writes, clients interpolate
-    hp:     i32 `gd:"replicate"`,
-    state:  u8 `gd:"replicate"`, // its mood, on every screen
-    php:    kcombat.Predicted_Hp, // local only: impacts seen here before the real hp arrives
-    rx, ry: f32, // scratch: where THIS screen draws it (see dweller_process)
+    owner:        gd.Node2d,
+    glyph:        gd.Label `gd:"onready=Glyph"`,
+    net_id:       knet.Net_Id,
+    x, y:         f32 `gd:"owner"`, // the host owns it: the AI writes, clients interpolate
+    hp:           i32 `gd:"replicate"`,
+    state:        u8 `gd:"replicate"`, // its mood, on every screen
+    predicted_hp: kcombat.Predicted_Hp, // local only: impacts seen here before the real hp arrives
+    rx, ry:       f32, // scratch: where THIS screen draws it (see dweller_process)
 }
 
 dweller_process :: proc(self: ^Dweller, delta: f64) {

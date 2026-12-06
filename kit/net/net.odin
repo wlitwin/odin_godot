@@ -66,7 +66,7 @@ package kit_net
 //
 // A few substrate pieces live in lane files: kit/sim uses quat_nlerp and the
 // INTERP_CAP ring depth from stream.odin (so the nlerp and interpolation math
-// exists once) and registry_bless from registry.odin.
+// exists once) and registry_accept_writes from registry.odin.
 //
 // The generated side (scriptgen's gd:"replicate" and @(gd_command)) produces
 // Entity_Desc tables and calls into this core. Nothing here depends on code

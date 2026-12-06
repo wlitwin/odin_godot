@@ -139,12 +139,12 @@ resolve_net_events :: proc(scripts: []^Script, decls: []Fact_Candidate, taken: m
             continue
         }
 
-        door := strings.trim_suffix(cand.name, "_fx")
+        base_name := strings.trim_suffix(cand.name, "_fx")
         reserved := false
 
         for suffix in GENERATED_SUFFIXES {
-            if strings.has_suffix(door, suffix) {
-                error_at(loc, "%s: event name %q ends in generated suffix %q; rename it", cand.name, door, suffix)
+            if strings.has_suffix(base_name, suffix) {
+                error_at(loc, "%s: event name %q ends in generated suffix %q; rename it", cand.name, base_name, suffix)
                 reserved = true
                 break
             }
@@ -154,17 +154,17 @@ resolve_net_events :: proc(scripts: []^Script, decls: []Fact_Candidate, taken: m
             continue
         }
 
-        if _, exists := taken[door]; exists {
+        if _, exists := taken[base_name]; exists {
             error_at(
                 loc,
                 "%s: `%s` is the generated announce procedure and a proc already claims it; rename that proc or the event",
                 cand.name,
-                door,
+                base_name,
             )
             continue
         }
 
-        if cmd_wire_id(door) == 0 {
+        if cmd_wire_id(base_name) == 0 {
             error_at(loc, "%s: the event name hashes to reserved id 0; rename it", cand.name)
             continue
         }
@@ -500,7 +500,7 @@ resolve_net_events :: proc(scripts: []^Script, decls: []Fact_Candidate, taken: m
 
         if sim_route {
             info := Fact_Info {
-                name         = door,
+                name         = base_name,
                 fx_proc      = cand.name,
                 game         = game_name,
                 anchor_index = anchor_index,
@@ -520,12 +520,12 @@ resolve_net_events :: proc(scripts: []^Script, decls: []Fact_Candidate, taken: m
             dup := false
 
             for f in game.facts {
-                if f.name == door || cmd_wire_id(f.name) == cmd_wire_id(door) {
+                if f.name == base_name || cmd_wire_id(f.name) == cmd_wire_id(base_name) {
                     error_at(
                         loc,
                         "%s: sim event %q duplicates/collides with event %q at %s:%d",
                         cand.name,
-                        door,
+                        base_name,
                         f.name,
                         f.path,
                         f.line,
@@ -540,7 +540,7 @@ resolve_net_events :: proc(scripts: []^Script, decls: []Fact_Candidate, taken: m
             }
         } else {
             info := Net_Event_Info {
-                name         = door,
+                name         = base_name,
                 fx_proc      = cand.name,
                 game         = game_name,
                 anchor_index = anchor_index,
@@ -561,12 +561,12 @@ resolve_net_events :: proc(scripts: []^Script, decls: []Fact_Candidate, taken: m
             dup := false
 
             for e in game.net_events {
-                if e.name == door || cmd_wire_id(e.name) == cmd_wire_id(door) {
+                if e.name == base_name || cmd_wire_id(e.name) == cmd_wire_id(base_name) {
                     error_at(
                         loc,
                         "%s: event %q duplicates/collides with %q at %s:%d",
                         cand.name,
-                        door,
+                        base_name,
                         e.name,
                         e.path,
                         e.line,

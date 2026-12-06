@@ -2698,7 +2698,7 @@ lane_predicted_projectile_rejected :: proc(t: ^testing.T) {
 // ---------------------------------------------------------------------------
 // The reject-chain pair: an early rejection makes cmd_settle unwind and
 // RE-EXECUTE the surviving verbs. A survivor that spawned must hand back the
-// projectile it already minted — lane_spawn_of_exec, the boot door's check —
+// projectile it already minted — lane_spawn_of_command, the check boot's predicted spawn makes —
 // never a second provisional (a ghost the FIFO match can't pair); and the
 // settle re-resolves its ^Tracked per survivor, because a spawn's append can
 // reallocate the track list under it.
@@ -2745,7 +2745,7 @@ chain_fire_exec :: proc(
         return .None
     }
 
-    if previous, exists := ksim.lane_spawn_of_exec(lane); exists {
+    if previous, exists := ksim.lane_spawn_of_command(lane); exists {
         b.cli_proj = cast(^Mover)previous.entity
         b.cli_proj_id = previous.id
         return .None
@@ -3327,7 +3327,7 @@ df_table := [?]ksim.Fact_Desc {
 // Mirrors the generated ANCHORED door: the corpse gate first, then the
 // authority broadcasts, then the live pass fires where this screen's own
 // simulation caused it.
-df_door :: proc(l: ^ksim.Lane, entity: rawptr, kind: u16, slot: int) {
+df_announce :: proc(l: ^ksim.Lane, entity: rawptr, kind: u16, slot: int) {
     if !ksim.lane_tracks_entity(l, entity) {
         return // a corpse: nobody is told, so nobody shows it (the host included)
     }
@@ -3348,7 +3348,7 @@ df_door :: proc(l: ^ksim.Lane, entity: rawptr, kind: u16, slot: int) {
 
 // Mirrors the generated ANCHORLESS door: the world (the authority's own
 // simulation) is the causer.
-df_door_horn :: proc(l: ^ksim.Lane) {
+df_announce_horn :: proc(l: ^ksim.Lane) {
     if ksim.lane_is_authority(l) {
         ksim.lane_fact(l, nil, {}, DF_HORN)
 
@@ -3360,7 +3360,7 @@ df_door_horn :: proc(l: ^ksim.Lane) {
 
 // The generated observers policy: the owner never presents and is not sent
 // an echo; the authority and every other watcher use the watch-clock fact.
-df_door_observers :: proc(l: ^ksim.Lane, entity: rawptr) {
+df_announce_observers :: proc(l: ^ksim.Lane, entity: rawptr) {
     if !ksim.lane_tracks_entity(l, entity) {
         return
     }
@@ -3386,11 +3386,11 @@ df_step :: proc(user: rawptr, tick: u64) {
 
     if tick == DF_BUMP_AT {
         m := b.movers[20] // alice's avatar — she caused it
-        df_door(&b.lane, m, DF_BUMP, 0)
+        df_announce(&b.lane, m, DF_BUMP, 0)
     }
 
     if tick == DF_OBSERVERS_AT {
-        df_door_observers(&b.lane, b.movers[20])
+        df_announce_observers(&b.lane, b.movers[20])
     }
 }
 
@@ -3401,11 +3401,11 @@ df_step_auth :: proc(user: rawptr, tick: u64) {
 
     switch tick {
     case DF_ADJU_AT:
-        df_door(&b.lane, b.movers[20], DF_ADJU, 1)
+        df_announce(&b.lane, b.movers[20], DF_ADJU, 1)
     case DF_HORN_AT:
-        df_door_horn(&b.lane)
+        df_announce_horn(&b.lane)
     case DF_LATE_AT:
-        df_door(&b.lane, b.movers[20], DF_LATE, 3)
+        df_announce(&b.lane, b.movers[20], DF_LATE, 3)
     case DF_DEAD_AT:
         // The authority despawns its own avatar and — the ordering bug the
         // gate exists for — announces on the corpse in the same pass.
@@ -3421,7 +3421,7 @@ df_step_auth :: proc(user: rawptr, tick: u64) {
             b.df_calls[4] += 1000 // "untracked right after" — likewise
         }
 
-        df_door(&b.lane, m, DF_DEAD, 4)
+        df_announce(&b.lane, m, DF_DEAD, 4)
     }
 }
 

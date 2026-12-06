@@ -656,7 +656,7 @@ boot_spawn_predicted :: proc(
 ) {
     assert(b.lane != nil, "boot_spawn_predicted needs a sim lane (boot_lane) — a projectile flies on it")
 
-    if previous, exists := ksim.lane_spawn_of_exec(b.lane); exists {
+    if previous, exists := ksim.lane_spawn_of_command(b.lane); exists {
         // A reject-chain re-execution (cmd_settle re-runs surviving verb
         // bodies): this fire's projectile already exists, still provisional,
         // or already rekeyed by the authority's spawn. Hand it back; a second
