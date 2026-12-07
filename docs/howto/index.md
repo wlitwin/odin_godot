@@ -78,6 +78,7 @@ Godot. Every Replay page below adds to it.
 | Start the game as host, guest, alone, watcher or server, or on a bad connection | [Roles and launch settings](replay/roles.md) |
 | Let a player ask for something: give, buy, open | [Let a player ask for something](replay/second-request.md) |
 | Make something happen after a delay: a respawn, a cooldown, a fuse | [Make something happen after a delay](replay/respawn.md) |
+| Roll dice: random loot, a random place, a critical hit | [Use random numbers](replay/random.md) |
 | Decide what happens to a leaving player's things | [When a player leaves](replay/leaves.md) |
 | Check a rule, a race between two players or a correction in milliseconds | [Test the rules without starting the game](replay/rules-test.md) |
 | Add a request with a shared resource and an effect, step by step | [Add a shared-key door](../replay/locked-door.md) (tutorial) |

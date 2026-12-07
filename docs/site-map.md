@@ -76,6 +76,7 @@ the whole map or use your browser's Find command to locate a subject.
 | [Let a player ask for something](howto/replay/second-request.md) | A second kind of request, its rule and its invariant |
 | [When a player leaves](howto/replay/leaves.md) | The joins and leaves sets in the step, and returning a leaving player's items |
 | [Make something happen after a delay](howto/replay/respawn.md) | A timer kept in the World, counted in ticks, with its range and invariant |
+| [Use random numbers](howto/replay/random.md) | A generator kept in the World, drawn in the rules, the same on every machine |
 | [Test the rules without starting the game](howto/replay/rules-test.md) | Unit tests of the rules with a timeline, including a corrected input |
 
 ## Multiplayer concepts
