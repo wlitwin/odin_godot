@@ -27,6 +27,7 @@ const sidebar: DefaultTheme.SidebarItem[] = [
       { "text": "Chat and announcements", "link": "/howto/kit/chat" },
       { "text": "Players who leave and come back", "link": "/howto/kit/leaving" },
       { "text": "When the host leaves", "link": "/howto/kit/host-leaves" },
+      { "text": "Hand the game to a new host", "link": "/howto/kit/migration" },
       { "text": "Limit, lock and remove players", "link": "/howto/kit/moderation" },
       { "text": "Bad network conditions", "link": "/howto/kit/network-conditions" },
       { "text": "Test with two windows", "link": "/howto/kit/testing" }

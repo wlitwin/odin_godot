@@ -34,6 +34,7 @@ comments, for seeing how the pieces fit together.
 | Greet players, announce joins and leaves, give chat a key | [Chat and announcements](kit/chat.md) |
 | Handle a player who closes the game and comes back | [Players who leave and come back](kit/leaving.md) |
 | Handle the host closing the game | [When the host leaves](kit/host-leaves.md) |
+| Let another player take over as host so the game carries on | [Keep the game going when the host leaves](kit/migration.md) |
 | Cap the number of players, close the room, remove someone | [Limit, lock and remove players](kit/moderation.md) |
 | See how the game behaves on a slow or lossy connection | [Test under bad network conditions](kit/network-conditions.md) |
 | Check the game automatically with two copies of it | [Test your game with two windows](kit/testing.md) |

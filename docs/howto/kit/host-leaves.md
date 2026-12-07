@@ -110,10 +110,9 @@ it: it starts a new game of its own.
 Kit can hand a running co-op game to another player when the host leaves:
 the host sends that player a copy of the game's state every five seconds, and
 when the host disappears they become the host and the others reconnect to
-them. This takes four hooks and is described in
-[`kit/session`: backup hosting and resume](../../kit/session.md#backup-hosting-and-resume);
-`examples/cavecrawl` does it. For a game that must not depend on any player's
-machine, run a [dedicated server](roles.md).
+them. [Keep the game going when the host leaves](migration.md) shows the four
+hooks. For a game that must not depend on any player's machine, run a
+[dedicated server](roles.md).
 
 ## Related
 
