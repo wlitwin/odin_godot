@@ -62,9 +62,11 @@ reappears on the host's board, and the host can take it.
 - **Do not react to a disconnect outside the rules.** A script that noticed
   the lost connection and changed the World would do so on one machine, at a
   moment the others do not share.
-- **A seat that was left is not taken by a newcomer.** With the starter's
-  direct connection, a new window that joins after a player has left stays
-  at "Connecting…". Rejoining and invitations are the job of Party and Room
+- **A seat that was left is not taken by a newcomer.** The seat stays
+  reserved for the player who left. With the starter's direct connection, a
+  new window that joins afterwards is refused, and its status line reads
+  `The game is full.` (`rgd.session_wait_message` supplies the line).
+  Rejoining and invitations are the job of Party and Room
   ([recovery](../../replay/recovery.md)).
 
 ## Related

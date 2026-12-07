@@ -102,7 +102,7 @@ Map** and give it the G key.
     sample, available := rgd.session_render_sample(&self.session)
 
     if !available {
-        replay_starter_emit_status_reported(self, "Connecting…")
+        replay_starter_emit_status_reported(self, rgd.session_wait_message(&self.session))
         return
     }
 

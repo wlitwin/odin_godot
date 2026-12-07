@@ -913,6 +913,50 @@ session_seat :: proc(s: ^Session($State, $Control, $Action, $Event, $Seats)) -> 
     return s.authority ? net.server_seat(&s.server) : net.client_seat(&s.client)
 }
 
+// A line for the player while a session has no world to show (when
+// session_render_sample or session_state reports none): "Connecting…" while a
+// client's join or resync is in flight, the host's reason when it refused the
+// join or removed this player, and one line when the connection ended or the
+// session failed. A refused or ended session stays that way; close it and
+// open another to try again.
+session_wait_message :: proc(s: ^Session($State, $Control, $Action, $Event, $Seats)) -> string {
+    if !s.ready || s.authority {
+        return "Connecting…"
+    }
+
+    switch s.client.phase {
+    case .Joining, .Running, .Resyncing:
+        return "Connecting…"
+    case .Disconnected:
+        return "The connection to the host ended."
+    case .Failed:
+        return "The session failed and cannot continue."
+    case .Rejected:
+        switch s.client.rejection {
+        case .Full:
+            return "The game is full."
+        case .Locked:
+            return "The host locked the game."
+        case .Banned:
+            return "The host banned this player."
+        case .Removed:
+            return "The host removed this player."
+        case .Contract:
+            return "This build does not match the host's game."
+        case .Token_In_Use:
+            return "This player is already in the game."
+        case .Invalid_Token:
+            return "The host did not accept this player's token."
+        case .Projection:
+            return "The host's game is not set up to admit players."
+        case .Denied, .None:
+            return "The host refused the join."
+        }
+    }
+
+    return "Connecting…"
+}
+
 // Authority observations for permissions and external engine adapters. Client
 // prediction is not permission to publish an owner stream or commit a handoff.
 session_authority_state :: proc(

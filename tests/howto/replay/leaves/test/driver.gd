@@ -2,12 +2,19 @@ extends "res://howto_driver_base.gd"
 
 # The guest walks to the coin, takes it, and closes its window. The host sees
 # the coin in the guest's bag, and then back on the board once the guest is
-# gone; the host can then take it.
+# gone; the host can then take it, and stays until the file DONE_FILE appears.
+# The late window joins after the guest left: the host refuses it, and its
+# status line says why.
 
 const COIN := 320
 var took_at := -1
 
 func step(now_ms: int) -> bool:
+	if role == "late":
+		if status() == "The game is full.":
+			say("TOLD_THE_GAME_IS_FULL")
+			return true
+		return false
 	if not ready():
 		return false
 	if role == "guest":
@@ -34,4 +41,4 @@ func step(now_ms: int) -> bool:
 			game.call("take")
 		return false
 	say("TOOK_IT_MYSELF")
-	return true
+	return FileAccess.file_exists(OS.get_environment("DONE_FILE"))

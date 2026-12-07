@@ -254,6 +254,10 @@ if valid {
 }
 ```
 
+While `session_render_sample` reports no sample, `session_wait_message(&session)`
+gives a line for the player: `Connecting…` during a join, the host's reason
+when it refused the join or removed the player, or that the connection ended.
+
 `sample_value(sample, key, read)` gives one value to display from that sample:
 blended at the sample's fraction when `read` finds it in both frames, otherwise
 taken from the frame the sample selects.

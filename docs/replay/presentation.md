@@ -50,6 +50,12 @@ if ready {
 }
 ```
 
+While there is no sample, `rgd.session_wait_message(&session)` gives a line
+for the player: `Connecting…` while a client's join is in flight, the host's
+reason when it refused the join or removed the player (`The game is full.`,
+`The host locked the game.`), and one line when the connection ended. The
+starter shows it on its status label.
+
 For one value per thing, `rgd.sample_value(sample, key, read)` does that
 selection. `read` returns the value for `key` in one World and whether it is
 present there. The starter draws each seat this way:
