@@ -206,4 +206,4 @@ ball changes hands, once, and follows the new carrier.
 - A physics body that several players push:
   [`play.Puppet`](../../kit/play.md#owner-simulated-physics-with-playpuppet).
 - A contested object whose movement the host decides:
-  [server authority and prediction](../../kit/quickstart-sim.md).
+  [the simulation core](core-sim.md).

@@ -194,4 +194,4 @@ apart: it turns toward whichever is closer.
   [`kit/ai`](../../kit/ai.md) and [`kit/nav`](../../kit/nav.md).
 - Creatures that players can hurt: add [health](health.md).
 - A creature whose movement must be decided the same way on every machine:
-  [server authority and prediction](../../kit/quickstart-sim.md).
+  [the simulation core](core-sim.md).

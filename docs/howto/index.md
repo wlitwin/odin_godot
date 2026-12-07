@@ -23,6 +23,7 @@ with the arrow keys. Every Kit page below adds to it.
 | Greet players, announce joins and leaves, give chat a key | [Chat and announcements](kit/chat.md) |
 | Handle a player who closes the game and comes back | [Players who leave and come back](kit/leaving.md) |
 | Handle the host closing the game | [When the host leaves](kit/host-leaves.md) |
+| Cap the number of players, close the room, remove someone | [Limit, lock and remove players](kit/moderation.md) |
 | See how the game behaves on a slow or lossy connection | [Test under bad network conditions](kit/network-conditions.md) |
 
 ### Put things in the world
@@ -34,6 +35,8 @@ with the arrow keys. Every Kit page below adds to it.
 | Run rounds, a countdown, a match phase | [Rounds and a shared clock](kit/rounds.md) |
 | Show each player's name | [Player names](kit/names.md) |
 | Keep score and show a scoreboard | [Scoreboard](kit/scoreboard.md) |
+| Split players into teams with their own colours and starting sides | [Put players on teams](kit/teams.md) |
+| Keep each player's view on their own character | [Follow your own player with the camera](kit/camera.md) |
 
 ### Let players act
 
@@ -76,8 +79,9 @@ The Kit pages above come down to a small set of choices.
 
 The Kit core lets each player's window write its own position. That is right
 for friends playing together and wrong for a competitive game. The next step,
-where players send inputs and the host moves everyone, is the
-[server authority and prediction tutorial](../kit/quickstart-sim.md).
+where players send inputs and the host moves everyone, is
+[the Kit simulation core](kit/core-sim.md), listed in full with what changes
+and which pages carry over.
 
 ## Related
 

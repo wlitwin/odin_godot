@@ -269,4 +269,4 @@ Most recipes come down to choosing one of these for each value.
 | no tag | each window for itself | not sent | labels, timers for effects, anything derived |
 
 When the host must not trust a player's movement, the game moves to inputs and
-a fixed tick; see [server authority and prediction](../../kit/quickstart-sim.md).
+a fixed tick; that is [the simulation core](core-sim.md).

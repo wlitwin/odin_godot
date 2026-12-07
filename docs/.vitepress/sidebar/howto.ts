@@ -8,7 +8,8 @@ const sidebar: DefaultTheme.SidebarItem[] = [
   {
     "text": "Kit: start here",
     "items": [
-      { "text": "The core project", "link": "/howto/kit/core" }
+      { "text": "The core project", "link": "/howto/kit/core" },
+      { "text": "The simulation core", "link": "/howto/kit/core-sim" }
     ]
   },
   {
@@ -18,6 +19,7 @@ const sidebar: DefaultTheme.SidebarItem[] = [
       { "text": "Chat and announcements", "link": "/howto/kit/chat" },
       { "text": "Players who leave and come back", "link": "/howto/kit/leaving" },
       { "text": "When the host leaves", "link": "/howto/kit/host-leaves" },
+      { "text": "Limit, lock and remove players", "link": "/howto/kit/moderation" },
       { "text": "Bad network conditions", "link": "/howto/kit/network-conditions" }
     ]
   },
@@ -28,7 +30,9 @@ const sidebar: DefaultTheme.SidebarItem[] = [
       { "text": "A creature the host controls", "link": "/howto/kit/npc" },
       { "text": "Rounds and a shared clock", "link": "/howto/kit/rounds" },
       { "text": "Player names", "link": "/howto/kit/names" },
-      { "text": "Scoreboard", "link": "/howto/kit/scoreboard" }
+      { "text": "Scoreboard", "link": "/howto/kit/scoreboard" },
+      { "text": "Teams", "link": "/howto/kit/teams" },
+      { "text": "Camera on your own player", "link": "/howto/kit/camera" }
     ]
   },
   {

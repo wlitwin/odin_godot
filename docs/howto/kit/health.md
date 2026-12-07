@@ -238,7 +238,7 @@ reads 100 again.
   health a square arrives with; the edge only reports later changes.
 - **Damage here trusts the reported position.** The host tests where each
   player says their square is. When that must not be trusted, move to
-  [server authority and prediction](../../kit/quickstart-sim.md).
+  [the simulation core](core-sim.md).
 
 ## Related
 

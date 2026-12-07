@@ -246,7 +246,7 @@ the coin disappear and a new one appear. Start a third window with
 - **A touch test on streamed positions trusts the client.** The host uses the
   position the player's window reports. That suits friends playing together;
   when the host must not trust a client's position, simulate the movement on
-  the host ([server authority and prediction](../../kit/quickstart-sim.md)).
+  the host ([the simulation core](core-sim.md)).
 
 ## Related
 

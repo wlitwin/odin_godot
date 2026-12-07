@@ -41,6 +41,7 @@ the whole map or use your browser's Find command to locate a subject.
 | --- | --- |
 | [How-to guides](howto/index.md) | Task pages with complete, tested code, and which mechanism fits which job |
 | [The Kit core project](howto/kit/core.md) | The full listing every Kit how-to page starts from, the generated names and the three kinds of field |
+| [The Kit simulation core](howto/kit/core-sim.md) | The full listing of the project where the host moves every player: inputs, a tick procedure, prediction, and which how-to pages carry over |
 | [Roles and launch settings](howto/kit/roles.md) | Host, join, solo, watch, serve; every launch setting and where it can be written |
 | [Chat and announcements](howto/kit/chat.md) | A chat key, typing without moving, join and leave lines from the host |
 | [Players who leave and come back](howto/kit/leaving.md) | Kept seats, fading an absent player, removing and restoring their square |
@@ -51,6 +52,9 @@ the whole map or use your browser's Find command to locate a subject.
 | [Rounds and a shared clock](howto/kit/rounds.md) | One entity for the state of the match, counted in network ticks |
 | [Player names](howto/kit/names.md) | Reading a player's record and where a name comes from |
 | [Scoreboard](howto/kit/scoreboard.md) | Session stats and the stock scoreboard |
+| [Put players on teams](howto/kit/teams.md) | A team field the host assigns, team spawn markers and colours |
+| [Follow your own player with the camera](howto/kit/camera.md) | One camera per window, moved to that window's own square |
+| [Limit, lock and remove players](howto/kit/moderation.md) | A player limit, locking the room, kicking and banning, and what the other player is told |
 | [Ask the host to do something](howto/kit/commands.md) | A command with a rule, who may ask, and hearing the answer |
 | [Health, damage and respawn](howto/kit/health.md) | Host-counted damage, a respawn the owning window performs, and a teleport |
 | [Hand an object from player to player](howto/kit/carry.md) | Changing an entity's owner on the host |

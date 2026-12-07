@@ -248,7 +248,7 @@ its clock starts at the current second.
 - **The pause is not enforced here.** Each window stops its own square. A
   player with changed code could keep moving, because positions are written
   by their owner. Enforce it on the host when that matters
-  ([server authority and prediction](../../kit/quickstart-sim.md)).
+  ([the simulation core](core-sim.md)).
 
 ## Related
 

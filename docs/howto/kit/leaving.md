@@ -191,5 +191,4 @@ the square disappears, and the returning guest gets a new one.
 - Why a connection ended (`Graceful`, `Timeout`, `Kicked`, ...) and the full
   list of session events:
   [`kit/session`: event hooks](../../kit/session.md#event-hooks-and-generated-dispatch).
-- Refusing or removing a player (kick, ban, lock the room, a player limit):
-  [`kit/session`: roster, moderation, stats](../../kit/session.md#roster-moderation-stats).
+- Refusing or removing a player: [limit, lock and remove players](moderation.md).
