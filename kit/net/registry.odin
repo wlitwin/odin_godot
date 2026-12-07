@@ -742,7 +742,18 @@ registry_teleport :: proc(reg: ^Registry, id: Net_Id) {
 // predicted-ownership write is the one becoming real: its fields already hold
 // the truth, and flushing a stale buffered sample over them would overwrite the
 // very prediction the transfer confirmed.
-registry_set_owner :: proc(reg: ^Registry, id: Net_Id, owner: Player_Id, now: f64 = -1, keep_fields := false) -> bool {
+// `rest` is the authority's wire-encoded values for the owner-streamed fields
+// (stream_write), sent with a release to nobody. Nobody streams an entity
+// without an owner, so these values are where it stays: they replace the
+// flush, and every peer, the former owner included, ends on the same ones.
+registry_set_owner :: proc(
+    reg: ^Registry,
+    id: Net_Id,
+    owner: Player_Id,
+    now: f64 = -1,
+    keep_fields := false,
+    rest: []u8 = nil,
+) -> bool {
     e, ok := &reg.entries[id]
 
     if !ok {
@@ -765,7 +776,12 @@ registry_set_owner :: proc(reg: ^Registry, id: Net_Id, owner: Player_Id, now: f6
     // Watchers re-anchor too. Skipped when this peer's own prediction is what
     // confirmed (keep_fields).
     if !keep_fields {
-        stream_ring_flush_newest(&e.stream, e.entity, e.set.entity_desc)
+        if len(rest) > 0 {
+            assert(len(rest) == stream_wire_size(e.set.entity_desc), "the caller checks a rest state's size")
+            stream_apply_wire(e.entity, e.set.entity_desc, rest)
+        } else {
+            stream_ring_flush_newest(&e.stream, e.entity, e.set.entity_desc)
+        }
     }
 
     stream_ring_reset(&e.stream)

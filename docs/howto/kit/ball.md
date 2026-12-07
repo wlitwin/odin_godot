@@ -309,10 +309,12 @@ No window ever guesses, so there is nothing to take back.
 ## Where a ball that is put down ends up
 
 The holder's window writes the ball's position every frame, and that position
-is sent 20 times a second. When the ball loses its owner it rests at the last
-position that was sent, in every window. If the holder was still walking,
-that is up to a twentieth of a second of movement behind where they pressed
-the key, a few pixels at this speed.
+is sent 20 times a second. When the host takes the owner away it sends the
+position it has along with the change, and every window puts the ball there,
+the former holder's included, so all windows agree. That position is the last
+one the host received. If the holder was still walking, it is up to a
+twentieth of a second of movement behind where they pressed the key, a few
+pixels at this speed, and the holder sees the ball settle back by that much.
 
 ## What runs where
 

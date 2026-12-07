@@ -141,6 +141,14 @@ stream_ring_flush_newest :: proc(ring: ^Stream_Ring, entity: rawptr, desc: ^Enti
     stream_blend(entity, desc, ring.blobs[newest], ring.blobs[newest], 0)
 }
 
+// Write one wire-encoded snapshot (stream_write's output) straight into the
+// entity's streamed fields: the values an entity released to nobody rests at.
+stream_apply_wire :: proc(entity: rawptr, desc: ^Entity_Desc, wire: []u8) {
+    values := make([]u8, stream_data_size(desc), context.temp_allocator)
+    stream_decode(values, wire, desc)
+    stream_blend(entity, desc, values, values, 0)
+}
+
 // Push one snapshot (copied). Stale arrivals, at or before the newest sample's
 // stamp, are dropped (the unreliable-ordered channel already discards
 // reordered packets; this is a second guard).

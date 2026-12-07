@@ -7,11 +7,14 @@ extends "res://howto_driver_base.gd"
 
 const ABOVE := Vector2(0, -14)
 const MIDDLE := Vector2(320, 180)
-# A ball that is put down rests where its last sent position was. The carrier
-# moves up to 8 pixels in one network tick, so that is how far the resting
-# place can be from where the carrier stood.
+# A ball that is put down rests at the last position the host received from
+# its carrier. The carrier moves up to 8 pixels in one network tick, so that
+# is how far the resting place can be from where the carrier stood. Both
+# windows print where the ball rests (RESTS x y), and the act compares them:
+# the host sends that position with the release, so they agree.
 const RESTS_WITHIN := 12.0
 var asked_at := -10000
+var free_since := -1
 
 func ball() -> Node2D:
 	var found := nodes_with_script("ball.odin")
@@ -39,6 +42,17 @@ func points_of(player_name: String) -> int:
 	var column := cells.find("points")
 	var row := cells.find(player_name)
 	return -1 if column < 0 or row < 0 or row + column >= cells.size() else int(cells[row + column])
+
+# Once the ball has been free for half a second, print where it rests.
+func report_rest(now_ms: int) -> void:
+	if not ball_free():
+		free_since = -1
+		return
+	if free_since < 0:
+		free_since = now_ms
+	elif now_ms - free_since > 500 and not said("RESTED"):
+		say("RESTED")
+		print(role.to_upper(), "_RESTS %.1f %.1f" % [ball().position.x, ball().position.y])
 
 func ask(now_ms: int) -> void:
 	if now_ms - asked_at > 700:
@@ -88,12 +102,16 @@ func step(now_ms: int) -> bool:
 				elif ball().position.distance_to(corner + ABOVE) < RESTS_WITHIN:
 					say("PUT_IT_DOWN")
 			return false
+		if said("PUT_IT_DOWN"):
+			report_rest(now_ms)
 		if walk_to(corner + Vector2(0, -80)) and ball_free() and ball().position.distance_to(corner + ABOVE) < RESTS_WITHIN:
 			say("BALL_STAYED")
-		return said("BALL_STAYED") and said("BOTH_HAVE_POINTS")
+		return said("BALL_STAYED") and said("RESTED") and said("BOTH_HAVE_POINTS")
 	# The first holder stands still and watches the ball leave and come to rest.
 	if rides_other():
 		say("LOST_IT")
 	if said("LOST_IT") and ball_free() and ball().position.y > 250.0:
 		say("SAW_IT_PUT_DOWN")
-	return said("SAW_IT_PUT_DOWN") and said("BOTH_HAVE_POINTS")
+	if said("SAW_IT_PUT_DOWN"):
+		report_rest(now_ms)
+	return said("SAW_IT_PUT_DOWN") and said("RESTED") and said("BOTH_HAVE_POINTS")

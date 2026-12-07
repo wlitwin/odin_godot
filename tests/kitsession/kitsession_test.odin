@@ -2626,14 +2626,58 @@ ownership_transfer_hands_the_stream_over :: proc(t: ^testing.T) {
     testing.expect_value(t, hbot.x, f32(78))
     testing.expect_value(t, abot.x, f32(78))
 
-    // And back to NOBODY: it rests where the last owner left it.
+    // And back to NOBODY. Bob has moved it since his last sample went out, and
+    // alice's copy is whatever she last showed. Nobody streams an unowned
+    // entity, so the release carries the host's values and every screen rests
+    // on them, bob's included: his unsent write does not survive as a private
+    // position that only his window shows.
+    bbot.x = 91
+    abot.x = 60
     ksess.session_set_owner(&host.s, id, knet.PLAYER_ID_INVALID)
     pump(boxes)
-    bbot.x = 99
+    testing.expect_value(t, hbot.x, f32(78))
+    testing.expect_value(t, bbot.x, f32(78))
+    testing.expect_value(t, abot.x, f32(78))
+
+    // It stays there: a former owner's later writes go nowhere, and ticking
+    // every peer moves nobody's copy.
     step(boxes, &now)
     now += 1.0
-    _, _ = ksess.session_tick(&host.s, 0.0, now)
+
+    for b in boxes {
+        _, _ = ksess.session_tick(&b.s, 0.0, now)
+    }
+
     testing.expect_value(t, hbot.x, f32(78))
+    testing.expect_value(t, bbot.x, f32(78))
+    testing.expect_value(t, abot.x, f32(78))
+
+    // A release that claims values for a new owner, or values of the wrong
+    // size for this entity, is malformed and changes nothing.
+    for shape in ([2]struct {
+            owner: knet.Player_Id,
+            bytes: int,
+        } {
+            {alice.s.me, knet.stream_wire_size(&bot_desc)},
+            {knet.PLAYER_ID_INVALID, knet.stream_wire_size(&bot_desc) + 1},
+        }) {
+        bw := knet.writer_make(64, context.temp_allocator)
+        knet.write_u8(&bw, 19) // SES_SETOWNER
+        knet.write_net_id(&bw, id)
+        knet.write_player_id(&bw, shape.owner)
+        knet.write_u16(&bw, u16(shape.bytes))
+
+        for _ in 0 ..< shape.bytes {
+            knet.write_u8(&bw, 0x7f)
+        }
+
+        bad_before := ksess.session_malformed(&bob.s)
+        br := knet.reader_make(knet.writer_bytes(&bw))
+        ksess.session_handle_packet(&bob.s, ksess.HOST_PEER, &br)
+        testing.expect_value(t, ksess.session_malformed(&bob.s), bad_before + 1)
+        testing.expect_value(t, ksess.session_owner_of(&bob.s, id), knet.PLAYER_ID_INVALID)
+        testing.expect_value(t, bbot.x, f32(78))
+    }
 }
 
 

@@ -448,7 +448,7 @@ SES_DENIED :: u8(17) // host -> joiner  [reason u8] — the join was refused (fu
 @(private)
 SES_KICKED :: u8(18) // host -> one     [Disconnect_Reason u8]
 @(private)
-SES_SETOWNER :: u8(19) // host -> all   [id][owner] — ownership transfer (carry/mount/possess)
+SES_SETOWNER :: u8(19) // host -> all   [id][owner][n u16][n bytes] — ownership transfer (carry/mount/possess); a release to nobody carries the owner-streamed values the entity rests at
 @(private)
 SES_SUCCESSOR :: u8(20) // host -> all  [player][info] — who succeeds me if I die, and how to find them
 @(private)
@@ -2060,6 +2060,25 @@ session_set_owner :: proc(s: ^Session, id: knet.Net_Id, owner: knet.Player_Id) {
         knet.write_u8(&w, SES_SETOWNER)
         knet.write_net_id(&w, id)
         knet.write_player_id(&w, owner)
+
+        // Nobody streams an entity that has no owner, so a release to nobody
+        // carries the values it rests at: this authority's copy, which the
+        // owner change above just brought up to the last sample received.
+        // Without them each screen would keep what it had last seen, and the
+        // former owner what it had last written, for as long as the entity
+        // stays unowned.
+        if e, known := knet.registry_get(&s.reg, id); known && owner == knet.PLAYER_ID_INVALID {
+            n := knet.stream_wire_size(e.set.entity_desc)
+            assert(n <= int(max(u16)))
+            knet.write_u16(&w, u16(n))
+
+            if n > 0 {
+                knet.stream_write(&w, e.entity, e.set.entity_desc)
+            }
+        } else {
+            knet.write_u16(&w, 0)
+        }
+
         broadcast(s, knet.writer_bytes(&w), .Reliable)
     }
 }
@@ -3511,7 +3530,7 @@ session_client_join :: proc(s: ^Session) {
 // wire it describes (knet.WIRE_REV, ksim's, netgd's) and all of them are
 // folded into the fingerprint below, so a wire change and its revision bump
 // land in the same package.
-PROTOCOL_REV :: u64(16) // 15: spawn tuples carry immutable scene variants · 16: the welcome names the hosting seat
+PROTOCOL_REV :: u64(17) // 15: spawn tuples carry immutable scene variants · 16: the welcome names the hosting seat · 17: a release to nobody carries the values the entity rests at
 
 // Wire revisions of the packages above the session (kit/sim's lane wire,
 // netgd's frame): the session cannot import upward, so they register at
@@ -3922,9 +3941,25 @@ handle_packet_inner :: proc(s: ^Session, from_peer: Peer_Id, r: ^knet.Reader) {
 
         id := knet.read_net_id(r)
         owner := knet.read_player_id(r)
+        rest := knet.reader_view(r, int(knet.read_u16(r)))
 
         if r.err {
             return
+        }
+
+        // Values to rest at come only with a release to nobody, and in the
+        // size this entity's owner-streamed fields encode to.
+        if len(rest) > 0 {
+            if owner != knet.PLAYER_ID_INVALID {
+                r.err = true
+                return
+            }
+
+            if e, known := knet.registry_get(&s.reg, id);
+               known && len(rest) != knet.stream_wire_size(e.set.entity_desc) {
+                r.err = true
+                return
+            }
         }
 
         prev := session_owner_of(s, id)
@@ -3933,7 +3968,7 @@ handle_packet_inner :: proc(s: ^Session, from_peer: Peer_Id, r: ^knet.Reader) {
         // prediction is the real state now, and the normal flush would overwrite it.
         keep := owner == s.me && session_predicting_owner(s, id)
 
-        if knet.registry_set_owner(&s.reg, id, owner, s.now, keep_fields = keep) {
+        if knet.registry_set_owner(&s.reg, id, owner, s.now, keep_fields = keep, rest = rest) {
             append(&s.events, Ev_Owner_Changed{id = id, owner = owner, prev = prev})
         }
     case SES_BLOB:

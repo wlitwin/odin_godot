@@ -195,11 +195,12 @@ ball changes hands, once, and follows the new carrier.
   the ball straight back.
 - **The carrier writes the position; the host does not.** Do not also move
   the ball in the host step. Two writers make it jitter.
-- **An object with no owner rests where it was last sent.** Positions are
-  sent 20 times a second. An object released while its carrier is moving
-  comes to rest at the last sent position, up to one such step behind, in
-  every window including the carrier's. Release after stopping when the exact
-  place matters.
+- **An object with no owner rests where the host last saw it.** Positions
+  are sent 20 times a second, and the host sends the one it has with the
+  release, so every window puts the object in the same place. An object
+  released while its carrier is moving comes to rest up to one such step
+  behind the carrier, who sees it settle back. Release after stopping when
+  the exact place matters.
 - **A carrier who leaves keeps the ball.** Give it to nobody in
   `hello_net_player_left_then` if your game needs that
   ([players who leave](leaving.md)).

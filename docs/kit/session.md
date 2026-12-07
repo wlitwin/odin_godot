@@ -937,8 +937,13 @@ downed character:
 session_set_owner :: proc(s: ^Session, id: knet.Net_Id, owner: knet.Player_Id)
 ```
 
-`PLAYER_ID_INVALID` removes the stream owner. The entity retains its last
-streamed state while host-authoritative deltas continue. Every peer receives
+`PLAYER_ID_INVALID` removes the stream owner. Nobody streams an entity
+without an owner, so the release carries the authority's values of its
+owner-stream fields (the last sample the authority received, or its own
+values when it was the owner), and every peer sets the entity to them. The
+former owner's window does too: anything it wrote after its last sample is
+replaced, so no window keeps a position of its own. Host-authoritative deltas
+continue as before. Every peer receives
 `Ev_Owner_Changed{id, owner, prev}`; a new carrier can begin attaching the
 entity's position to its own from that event. Transfer resets stream history
 and increments the warp marker, causing remote presentation to snap across
