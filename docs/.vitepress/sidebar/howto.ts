@@ -50,6 +50,7 @@ const sidebar: DefaultTheme.SidebarItem[] = [
       { "text": "Ask the host to do something", "link": "/howto/kit/commands" },
       { "text": "Make an action feel instant", "link": "/howto/kit/predicted" },
       { "text": "Health, damage and respawn", "link": "/howto/kit/health" },
+      { "text": "An inventory", "link": "/howto/kit/inventory" },
       { "text": "Hand an object from player to player", "link": "/howto/kit/carry" },
       { "text": "An effect on every screen", "link": "/howto/kit/effects" },
       { "text": "Fire projectiles", "link": "/howto/kit/projectiles" },

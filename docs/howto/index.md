@@ -57,6 +57,7 @@ comments, for seeing how the pieces fit together.
 | Let a player do something the host must approve: open, buy, switch, take | [Ask the host to do something](kit/commands.md) |
 | Show the result of a key press at once, without waiting for the host | [Make an action feel instant](kit/predicted.md) |
 | Give players health, hurt them, respawn them | [Health, damage and respawn](kit/health.md) |
+| Give players a bag and containers to take items from | [Give players an inventory](kit/inventory.md) |
 | Let a player carry something and pass it on | [Hand an object from player to player](kit/carry.md) |
 | Play a sound or particles on everyone's screen | [An effect on every screen](kit/effects.md) |
 | Shoot something that flies and hits | [Fire projectiles](kit/projectiles.md) |

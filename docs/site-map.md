@@ -58,6 +58,7 @@ the whole map or use your browser's Find command to locate a subject.
 | [Wait in a lobby until everyone is ready](howto/kit/lobby.md) | A player profile with a ready flag, lamps in the stock lobby, and a Start that checks |
 | [Make an action feel instant](howto/kit/predicted.md) | A predicted command, what its rule may read, and what a refusal looks like |
 | [Ask the host to do something](howto/kit/commands.md) | A command with a rule, who may ask, and hearing the answer |
+| [Give players an inventory](howto/kit/inventory.md) | Item kinds, slots in a replicated field, and a chest emptied through a command |
 | [Health, damage and respawn](howto/kit/health.md) | Host-counted damage, a respawn the owning window performs, and a teleport |
 | [Hand an object from player to player](howto/kit/carry.md) | Changing an entity's owner on the host |
 | [An effect on every screen](howto/kit/effects.md) | A one-time event announced by the host |
