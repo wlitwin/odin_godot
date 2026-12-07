@@ -70,6 +70,7 @@ Godot. Every Replay page below adds to it.
 
 | I want to… | Page |
 | --- | --- |
+| See a whole small game: rules, script and view in full | [Complete example: coins for two](replay/coins.md) |
 | Start the game as host, guest, alone, watcher or server, or on a bad connection | [Roles and launch settings](replay/roles.md) |
 | Let a player ask for something: give, buy, open | [Let a player ask for something](replay/second-request.md) |
 | Make something happen after a delay: a respawn, a cooldown, a fuse | [Make something happen after a delay](replay/respawn.md) |

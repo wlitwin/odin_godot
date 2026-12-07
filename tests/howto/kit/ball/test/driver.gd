@@ -7,6 +7,10 @@ extends "res://howto_driver_base.gd"
 
 const ABOVE := Vector2(0, -14)
 const MIDDLE := Vector2(320, 180)
+# A ball that is put down rests where its last sent position was. The carrier
+# moves up to 8 pixels in one network tick, so that is how far the resting
+# place can be from where the carrier stood.
+const RESTS_WITHIN := 12.0
 var asked_at := -10000
 
 func ball() -> Node2D:
@@ -81,10 +85,10 @@ func step(now_ms: int) -> bool:
 			if walk_to(corner):
 				if not ball_free():
 					ask(now_ms)
-				elif ball().position.distance_to(corner + ABOVE) < 4.0:
+				elif ball().position.distance_to(corner + ABOVE) < RESTS_WITHIN:
 					say("PUT_IT_DOWN")
 			return false
-		if walk_to(corner + Vector2(0, -80)) and ball_free() and ball().position.distance_to(corner + ABOVE) < 4.0:
+		if walk_to(corner + Vector2(0, -80)) and ball_free() and ball().position.distance_to(corner + ABOVE) < RESTS_WITHIN:
 			say("BALL_STAYED")
 		return said("BALL_STAYED") and said("BOTH_HAVE_POINTS")
 	# The first holder stands still and watches the ball leave and come to rest.

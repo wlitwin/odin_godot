@@ -67,6 +67,7 @@ the whole map or use your browser's Find command to locate a subject.
 | [Complete example: a shooting duel](howto/kit/duel.md) | A whole game in full: movement, bullets, health, respawn and kills |
 | [Complete example: one ball, many hands](howto/kit/ball.md) | A whole game in full: a contested pickup, carrying, taking away and points |
 | [The Replay core project](howto/replay/core.md) | Getting and running the starter, the split between rules and script, and the two files the Replay pages change |
+| [Complete example: coins for two](howto/replay/coins.md) | A whole Replay game in full: rules, script and view, with a respawning coin, a hand-over and a winner |
 | [Roles and launch settings (Replay)](howto/replay/roles.md) | The starter's roles, connection and link settings, and where each can be written |
 | [Let a player ask for something](howto/replay/second-request.md) | A second kind of request, its rule and its invariant |
 | [When a player leaves](howto/replay/leaves.md) | The joins and leaves sets in the step, and returning a leaving player's items |

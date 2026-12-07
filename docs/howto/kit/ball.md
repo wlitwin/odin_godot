@@ -306,6 +306,14 @@ and is refused by the hold time. Every window then hears who the owner is.
 
 No window ever guesses, so there is nothing to take back.
 
+## Where a ball that is put down ends up
+
+The holder's window writes the ball's position every frame, and that position
+is sent 20 times a second. When the ball loses its owner it rests at the last
+position that was sent, in every window. If the holder was still walking,
+that is up to a twentieth of a second of movement behind where they pressed
+the key, a few pixels at this speed.
+
 ## What runs where
 
 | Code | Runs on | When |
