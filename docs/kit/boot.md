@@ -432,6 +432,24 @@ posted to chat. `boot_default_flow` also shows the lobby's join-code field
 when a signaling server is configured. Any game can set `self.boot.lobby_follows = true`
 after attach to get the same lobby behavior.
 
+**A run that cannot continue.** With `Boot.lobby_follows` set, Boot ends a
+client's run by itself in two cases: the connection to the host ends and the
+game declares no [migration](#host-migration) hooks, or the host removes this
+player. The event sets the lobby's status line (`Lost the connection to the
+host`, `Removed from the room`) and reaches the game's `<game>_host_left` or
+`<game>_kicked` hook, which may replace the line. At the start of the next
+`boot_pump`, Boot removes the run's entities (each `<kind>_freed` hook runs),
+closes the transport, resets the session's run as `session_reset` does, and
+shows the lobby with **Host** and **Join**. The phase reads `.Menu`, the Boot
+stays attached, and the chat keeps its lines, so a later host or join starts
+from an empty world in the same process.
+
+Boot leaves two kinds of game alone. A game with a simulation lane keeps its
+world on screen, because a lane has to be destroyed and initialized again by
+the code that wired it; such a game ends the run in `<game>_host_left` with
+`<game>_net_detach` followed by `<game>_net_attach` on the next frame. A game
+without `lobby_follows` runs its own flow and decides in the same hooks.
+
 ### The avatar
 
 Tag the scene of the kind each player controls `avatar`:
@@ -707,8 +725,9 @@ compile time.
 The phase is derived from the session's run, join, and timeout state plus Boot's
 join-code rendezvous. Boot stores only whether replicated world state has
 reached this screen. A failed or denied join and a kick return to `.Menu`. A
-host disconnect may remain in the current phase while succession attempts to
-re-seat the player.
+host disconnect remains in the current phase while succession attempts to
+re-seat the player; with the default session flow and no migration it
+[returns to `.Menu`](#the-default-session-flow) on the next frame.
 
 `boot_phase` is current state, not an event. To run work once when the world
 arrives, read the phase before `<game>_net_frame` and compare it with the phase

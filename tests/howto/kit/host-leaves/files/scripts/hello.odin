@@ -52,8 +52,6 @@ HelloNet :: struct {
     // Where squares appear: the Marker2D children of the Spawns node in
     // hello.tscn, one per player in seat order.
     spawns:        gd.Node2d `gd:"onready=Spawns,spawn_points"`,
-    // Set when the connection to the host is lost; acted on in the next frame.
-    host_gone:     bool,
 }
 
 hello_net_ready :: proc(self: ^HelloNet) {
@@ -66,19 +64,6 @@ hello_net_ready :: proc(self: ^HelloNet) {
 }
 
 hello_net_process :: proc(self: ^HelloNet, delta: f64) {
-    // The host is gone: end this session and build a fresh lobby, so the
-    // player can host or join again.
-    if self.host_gone {
-        self.host_gone = false
-        hello_net_detach(self)
-
-        if hello_net_attach(self, kboot.Options{env = "HELLO"}) {
-            gui.lobby_set_status(&self.boot.ui, "The host left the game")
-        }
-
-        return
-    }
-
     // Send and receive this frame's network traffic.
     hello_net_frame(self, delta, knet.now_s())
 
@@ -113,10 +98,11 @@ player_born :: proc(game: ^HelloNet, self: ^actors.Player, id: knet.Net_Id, owne
     gd.polygon2d_set_color(self.skin, hues[int(self.pid) % 4])
 }
 
-// Runs on a client when its connection to the host ends. The hook only notes
-// it: ending the session from inside the frame that reported the loss would
-// pull the session out from under the code that is still running.
+// Runs on a window that was playing when its connection to the host ends. Kit
+// has already set the lobby's status line, and in the next frame it removes
+// the squares and shows the lobby again; this replaces the line with the
+// game's own words.
 @(gd_hook)
 hello_net_host_left :: proc(self: ^HelloNet) {
-    self.host_gone = true
+    gui.lobby_set_status(&self.boot.ui, "The host is gone. Host a new game, or join another one.")
 }

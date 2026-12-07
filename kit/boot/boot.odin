@@ -412,6 +412,12 @@ Boot :: struct {
     // edge-detect across the pump ("boot_pump is the only place the phase
     // rises"); a mid-frame change would slip past that edge on the host.
     world_pending:    bool,
+    // The run on this screen is over, with nothing to carry it on (see
+    // boot_run_over, forward.odin). The pump that reads the ending event sets
+    // this, and the next pump ends the run (boot_run_end): the game is still
+    // reading the first pump's events until then, and they view session
+    // storage.
+    run_over:         bool,
 
     // boot_host_coded and boot_join_code's state (the join-code rendezvous,
     // netgd/code.odin): pumped inside boot_pump. A host's generated code lands
@@ -702,6 +708,10 @@ boot_net_destroy :: proc(b: ^Boot, ses: ^ksess.Session, comms: ^kcomms.Comms, la
 // Kit owes can go missing), and passes on every session event plus the
 // comms markers, both temp-allocated, so the game's own switch sees everything.
 boot_pump :: proc(b: ^Boot, delta: f64, now: f64) -> (events: []ksess.Event, marks: []kcomms.Ev_Marker, ticks: int) {
+    if b.run_over {
+        boot_run_end(b) // last frame's pump saw the run end; see Boot.run_over
+    }
+
     boot_code_pulse(b) // the join-code rendezvous (does nothing unless a code open call was made)
     boot_web_pulse(b) // the WebRTC room's counterpart (does nothing unless the wire is WebRTC)
     // The transport's own control-side pump, before anything asks whether a session
@@ -806,6 +816,40 @@ boot_pump :: proc(b: ^Boot, delta: f64, now: f64) -> (events: []ksess.Event, mar
     }
 
     return evs[:], mks[:], ticks
+}
+
+// End the run on this screen and return to the menu, inside the live Boot.
+// The world the run left is removed (each entity's `_freed` hook runs, then
+// `_wiped` when migration is declared), the connection is released, and the
+// session goes back to its state before the first start, so the lobby's Host
+// and Join buttons open a fresh run. The lobby, the chat and its lines stay,
+// and so does the lobby's status line: the event that ended the run set it,
+// and the game's hook for that event may have replaced it since.
+//
+// Not for a game with a simulation lane: a lane has to be destroyed and
+// initialized again by the code that wired it before it can follow another
+// authority, which Boot cannot do on the game's behalf.
+@(private = "file")
+boot_run_end :: proc(b: ^Boot) {
+    b.run_over = false
+    assert(b.lane == nil, "boot_run_end cannot reset a simulation lane; see boot_run_over")
+    boot_entities_wipe(b) // before the session's registry goes: the `_freed` hooks read it
+    netgd.transport_close(&b.wire)
+    boot_web_reset(b)
+    ksess.session_reset(b.ses)
+    b.world_seen = false
+    b.world_pending = false
+    gui.lobby_show_menu(&b.ui, true, false)
+    gui.score_show(&b.score, false)
+    boot_lobby_refresh(b)
+
+    // The lobby rule acts on phase changes inside a run, and no run is left to
+    // pump: show the lobby here, and record the phase so that the next run's
+    // .Playing is seen as a change and hides it again.
+    if b.lobby_follows {
+        gd.canvas_item_set_visible(b.ui.root, true)
+        b.lobby_phase = .Menu
+    }
 }
 
 @(private) // forward.odin's table repaints through this on both roster changes

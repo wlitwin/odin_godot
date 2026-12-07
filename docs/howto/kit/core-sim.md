@@ -309,7 +309,7 @@ back.
 | [Health](health.md): respawn | Different: the host owns the position, so the respawn belongs in the host's simulation, not in the owner's window ([`kit/sim`](../../kit/sim.md)). |
 | [Names](names.md), [chat](chat.md), [scoreboard](scoreboard.md), [roles](roles.md), [moderation](moderation.md) | Unchanged. |
 | [Carry](carry.md) | The carried object's position should be simulated too; see [predicting contested objects](../../kit/sim.md#predicting-contested-objects). |
-| [When the host leaves](host-leaves.md) | Unchanged. Handing a running game to another player is not available with a simulation lane. |
+| [When the host leaves](host-leaves.md) | Different: Kit does not return a simulation game to the lobby by itself, so the squares stay on screen. Declare `hello_sim_host_left`, set a flag in it, and at the top of the next frame call `hello_sim_net_detach(self)` and then attach again the way `hello_sim_ready` does. Handing a running game to another player is not available with a simulation lane. |
 
 ## Related
 

@@ -312,6 +312,47 @@ session_placement() {
 		return 1
 	fi
 }
+# HOST LOST: the host's process is killed while a guest plays. This game has no
+# migration hooks and no host_left hook, so Kit itself has to end the guest's
+# run: back to the lobby with the world cleared and the reason on the status
+# line. The guest was started with HELLO_ROLE=join and must not try to join
+# again. It then hosts from that lobby on the same port, in the same process,
+# and a third window joins the new game.
+host_lost() {
+	local port="$1"
+	local hlog="$HARNESS_LOGS/lost_host.log" glog="$HARNESS_LOGS/lost_guest.log" llog="$HARNESS_LOGS/lost_late.log"
+	: >"$hlog"; : >"$glog"; : >"$llog"
+	local hp gp lp killed
+	hp=$(HARNESS_DRIVER=host_lost_test.gd harness_launch host "$hlog" HELLO_ROLE=host HELLO_PORT="$port")
+	harness_ready "$hlog" "^HOST_PLAYING" 10 "$hp" || { echo "  port $port: host never started"; return 1; }
+	gp=$(HARNESS_DRIVER=host_lost_test.gd harness_launch guest "$glog" HELLO_ROLE=join HELLO_PORT="$port" HELLO_TOKEN=lost-guest)
+	harness_ready "$glog" "^GUEST_TWO_SQUARES" 15 "$gp" || { echo "  the guest never joined"; tail -n 10 "$glog" | sed 's/^/    /'; return 1; }
+	kill -9 "$hp" 2>/dev/null
+	killed=$SECONDS
+	if harness_ready "$glog" "^GUEST_BACK_IN_THE_MENU" 30 "$gp"; then
+		echo "  the guest was back in the lobby $((SECONDS - killed))s after the host was killed"
+	fi
+	if harness_ready "$glog" "^GUEST_REHOSTED" 15 "$gp"; then
+		lp=$(HARNESS_DRIVER=host_lost_test.gd harness_launch late "$llog" HELLO_ROLE=join HELLO_PORT="$port" HELLO_TOKEN=lost-late)
+		harness_wait_all 30 "$gp" "$lp"
+	else
+		harness_wait_all 5 "$gp"
+	fi
+
+	expect "$glog" "^GUEST_BACK_IN_THE_MENU" "the guest did not return to a complete lobby after the host was lost"
+	expect "$glog" "^GUEST_REHOSTED" "the guest could not host a new game from that lobby"
+	expect "$llog" "^LATE_JOINED" "a third window could not join the guest's new game"
+	expect "$glog" "^GUEST_LATE_ARRIVED" "the guest's new game never showed the third window's square"
+	expect_absent "$glog" "_FAIL|SCRIPT ERROR|^ERROR" "the guest reported an error"
+	expect_absent "$llog" "_FAIL|SCRIPT ERROR|^ERROR" "the third window reported an error"
+
+	if ((!HARNESS_OK)); then
+		echo "  --- guest ---"; tail -n 12 "$glog" | sed 's/^/    /'
+		echo "  --- late ---"; tail -n 8 "$llog" | sed 's/^/    /'
+		return 1
+	fi
+}
+
 session_child() { session_placement child "$1"; }
 session_autoload() { session_placement autoload "$1"; }
 
@@ -319,6 +360,7 @@ harness_act "scene lifecycle" 1 scene_lifecycle || exit 1
 harness_act "two windows" 1 two_windows || exit 1
 harness_act "scene settings" 1 scene_settings || exit 1
 harness_act "scene wiring" 1 scene_wiring || exit 1
+harness_act "host lost" 1 host_lost || exit 1
 harness_act "session on a child node" 1 session_child || exit 1
 harness_act "session autoload" 1 session_autoload || exit 1
 if command -v node >/dev/null 2>&1; then

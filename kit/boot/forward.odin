@@ -71,6 +71,17 @@ boot_forward :: proc(b: ^Boot, ev: ksess.Event) {
         roster_changed(b)
 
     case ksess.Ev_Host_Left:
+        if boot_run_over(b) && !b.succ_armed && b.ses.joined {
+            // No migration is declared, so nothing can carry this run on.
+            // Leaving it on screen would show a world that never moves again,
+            // with the lobby hidden: end it instead (Boot.run_over). The line
+            // says what this window knows: a host that closed its game and a
+            // host that became unreachable look the same from here.
+            gui.lobby_set_status(&b.ui, "Lost the connection to the host")
+            b.run_over = true
+            break
+        }
+
         boot_succ_lost(b) // the takeover and rejoin window opens
         gui.lobby_set_status(&b.ui, "The host left — round over")
     // The phase deliberately stays put: the seat outlives the socket, and
@@ -88,6 +99,12 @@ boot_forward :: proc(b: ^Boot, ev: ksess.Event) {
     case ksess.Ev_Kicked:
         boot_succ_kicked(b) // a kicked player never reconnects to a successor
         boot_back_to_menu(b, "Removed from the room")
+
+        if boot_run_over(b) {
+            // The seat is gone for good, so the world it showed goes too: a
+            // later Host or Join from this lobby starts from an empty screen.
+            b.run_over = true
+        }
 
     // ---- migration ----------------------------------------------------------
 
@@ -160,6 +177,18 @@ boot_forward :: proc(b: ^Boot, ev: ksess.Event) {
     // was appended, and nothing appends the zero value. It is named because the
     // switch is exhaustive, which is the point of this file.
     }
+}
+
+// Whether Boot ends a run that cannot continue on this screen: the host was
+// lost with no migration declared, or the host removed this player. It does
+// so for a game on the default session flow, whose lobby follows the phase
+// and so comes back with the reason, and it leaves a game that runs its own
+// flow to decide for itself in `<game>_host_left` and `<game>_kicked`. A game
+// with a simulation lane is left alone too (see boot_run_end); it ends such a
+// run with `<game>_detach` followed by `<game>_attach`.
+@(private)
+boot_run_over :: proc(b: ^Boot) -> bool {
+    return b.lobby_follows && b.lane == nil && b.ses != nil && !b.ses.is_host
 }
 
 // The three ways a seat ends before it began: a refusal, a denial, a kick.

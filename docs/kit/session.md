@@ -359,7 +359,11 @@ and backups (`Ev_Stats_Updated`, `Ev_Profile_Changed`, `Ev_Backup_Received`).
 `Ev_Welcomed` on a client. A takeover retains the successor's existing seat
 and does not fire it again. `Ev_Host_Left` ends the run unless
 [succession](#backup-hosting-and-resume) is armed; in that case,
-`Ev_Succession` also fires so the run can continue. `Ev_Join_Denied` distinguishes
+`Ev_Succession` also fires so the run can continue. The session itself keeps
+the seat and the entities after `Ev_Host_Left`; Boot's
+[default session flow](boot.md#the-default-session-flow) clears them and
+returns to the lobby, and a game with its own flow does so with
+`<game>_net_detach`. `Ev_Join_Denied` distinguishes
 `.Full`, `.Locked`, `.Banned`, and `.Version`, allowing the game to explain the
 refusal to the player.
 

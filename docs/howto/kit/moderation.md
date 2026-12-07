@@ -84,6 +84,10 @@ The core's lobby already shows the reason; no code is needed for these.
 | Their build differs from the host's | `Different build — the host refused the version` |
 | The host removed them | `Removed from the room` |
 
+A player who is removed while playing returns to that lobby: Kit ends their
+game, removes the squares from their window and shows the Host and Join
+buttons again.
+
 To react in code as well, declare `hello_net_join_denied` or
 `hello_net_kicked` on the game script with `@(gd_hook)`.
 
@@ -94,9 +98,9 @@ Build, start a host and a guest, then start a third window with
 
 ## Pitfalls
 
-- **A kick does not remove the square.** The seat is kept so the player can
-  return; remove the square yourself if you want it gone
-  ([players who leave](leaving.md)).
+- **A kick does not remove the square from the other windows.** The seat is
+  kept so the player can return; remove the square yourself if you want it
+  gone ([players who leave](leaving.md)).
 - **A ban lasts for one game.** It is forgotten when the host starts a new
   session. Keep your own list if it should last longer.
 - **A ban follows the token, not the person.** A player who deletes their

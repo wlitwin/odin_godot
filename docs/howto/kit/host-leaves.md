@@ -3,65 +3,47 @@
 
 The player who hosts closes their window or loses their connection. Every
 other player returns to the lobby with a line that says what happened, and
-can host or join again.
+can host or join again. The core does this without any code; this page says
+what happens and shows how to put the line in your own words.
 
 Starts from [the Kit core](core.md).
 
-## What the core does without this
+## What the core does
 
 In a hosted game the host's machine holds the game's state. When it goes, the
-other windows stop receiving anything. Without the code on this page they
-stay where they are: the squares freeze and nothing tells the player why.
+game is over for everyone else. On each remaining window Kit:
 
-The other windows notice when their connection to the host times out. That
-took between 5 and 9 seconds in tests, whether the host's process was ended
-normally or killed.
+1. sets the lobby's status line to `Lost the connection to the host`;
+2. calls `hello_net_host_left`, when the game script has one;
+3. in the next frame removes every square, closes the connection and shows
+   the lobby with its **Host** and **Join** buttons.
 
-## Return to the lobby
+The window stays as it is and nothing restarts: the chat keeps its lines, and
+**Host** or **Join** starts a new game from there.
 
-A hook on the game script runs on each remaining window. It only sets a flag;
-the next frame ends the session and builds a fresh lobby.
+How soon a window notices depends on how the host ended:
+
+| The host | The others notice |
+| --- | --- |
+| closed the window or quit the game | at once (24 ms in a test on one machine) |
+| crashed, was killed, or lost its network | when their connection times out: 6 to 9 seconds in tests |
+
+## Say it in your own words
+
+The hook runs after Kit has set the status line and before the lobby shows,
+so a line set here is the one the player reads.
 
 **In `scripts/hello.odin`**
 
 ```odin
-// Runs on a client when its connection to the host ends. The hook only notes
-// it: ending the session from inside the frame that reported the loss would
-// pull the session out from under the code that is still running.
+// Runs on a window that was playing when its connection to the host ends. Kit
+// has already set the lobby's status line, and in the next frame it removes
+// the squares and shows the lobby again; this replaces the line with the
+// game's own words.
 @(gd_hook)
 hello_net_host_left :: proc(self: ^HelloNet) {
-    self.host_gone = true
+    gui.lobby_set_status(&self.boot.ui, "The host is gone. Host a new game, or join another one.")
 }
-```
-
-**In `scripts/hello.odin`**
-
-```odin
-    spawns:        gd.Node2d `gd:"onready=Spawns,spawn_points"`,
-    // Set when the connection to the host is lost; acted on in the next frame.
-    host_gone:     bool,
-}
-```
-
-**In `scripts/hello.odin`**
-
-```odin
-hello_net_process :: proc(self: ^HelloNet, delta: f64) {
-    // The host is gone: end this session and build a fresh lobby, so the
-    // player can host or join again.
-    if self.host_gone {
-        self.host_gone = false
-        hello_net_detach(self)
-
-        if hello_net_attach(self, kboot.Options{env = "HELLO"}) {
-            gui.lobby_set_status(&self.boot.ui, "The host left the game")
-        }
-
-        return
-    }
-
-    // Send and receive this frame's network traffic.
-    hello_net_frame(self, delta, knet.now_s())
 ```
 
 **In `scripts/hello.odin`**
@@ -71,39 +53,46 @@ import ksess "godot:kit/session"
 import gui "godot:ui"
 ```
 
-`hello_net_detach` ends the session: it closes the connection and removes the
-squares, the lobby and the chat. `hello_net_attach` builds them again in their
-starting state, with Host and Join showing.
+The squares are still in place while the hook runs, so it is also the last
+moment to read anything from the game that ended, such as a final score.
 
-## Other ways a session ends for one player
+## Other ways a game ends for one player
 
 Each of these already returns that player to the lobby with a status line; a
 hook of the same name lets you add your own reaction.
 
-| Hook on the game script | When |
-| --- | --- |
-| `hello_net_join_failed` | The host could not be reached. |
-| `hello_net_join_denied` | The host refused: the room is full, locked, the player is banned, or the builds differ. |
-| `hello_net_kicked` | The host removed this player. |
+| Hook on the game script | When | Status line |
+| --- | --- | --- |
+| `hello_net_host_left` | The connection to the host ended. | `Lost the connection to the host` |
+| `hello_net_kicked` | The host removed this player. | `Removed from the room` |
+| `hello_net_join_failed` | The host could not be reached. | `Could not reach the host` |
+| `hello_net_join_denied` | The host refused: the room is full, locked, the player is banned, or the builds differ. | the reason ([list](moderation.md#what-the-other-player-sees)) |
 
 ## Check it
 
-Build, then start a host and join from a second window with the **Join**
-button (start it without `--role`). Close the host's window: the second
-window shows the lobby again with `The host left the game`. Press **Host** in
-it: it starts a new game of its own.
+Build, then start a host and a guest. Close the host's window: the guest
+shows the lobby at once with your line, and its squares are gone. Press
+**Host** in it: it starts a new game of its own. To see the slow case, end
+the host's process from a terminal with `kill` instead.
 
 ## Pitfalls
 
-- **Do not end the session inside the hook.** The hook runs in the middle of
-  `hello_net_frame`. Set a flag and act on it at the top of the next frame.
-- **A launch setting applies again.** `hello_net_attach` reads `--role` each
-  time. A window started with `--role=join` tries to join again after the
-  attach, fails because nobody is hosting, and then shows the lobby. Players
-  who use the lobby's buttons are not affected.
 - **The game is over, not paused.** Everything the host held is gone: scores,
   positions, the round. To carry on without the host, another player has to
   take over; see below.
+- **A killed host is noticed late.** For 6 to 9 seconds the other windows
+  show a world in which only their own square moves. Nothing in the host can
+  shorten that: its process ended without running any code.
+- **Three kinds of game keep the old world on screen.** Kit returns to the
+  lobby by itself only for a game on the default session flow with no
+  simulation. A game with migration hooks waits for the new host instead
+  ([migration](migration.md)). A game that replaces the lobby handlers with
+  its own flow, and a game built on [the simulation core](core-sim.md),
+  decide for themselves in `hello_net_host_left`: set a flag there, and at
+  the top of the next frame call the generated detach procedure followed by
+  the attach procedure, which builds a fresh lobby. The attach reads `--role`
+  again, so a window started with `--role=join` tries once more to join
+  before it shows that lobby.
 
 ## Keeping the game going
 

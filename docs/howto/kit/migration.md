@@ -13,7 +13,7 @@ Starts from [the Kit core](core.md). You declare four hooks.
 | When | What happens | Your part |
 | --- | --- | --- |
 | Every five seconds | The host sends a copy of the whole game to the player who has been there longest, its successor. Entities, the roster and the scores are in it. | Add what only the host knows (`_backup`). |
-| The host is lost | Every window notices after its connection times out. | |
+| The host is lost | Every window notices: at once when the host quit, after 6 to 9 seconds when its process was killed or its network failed. | |
 | On the successor | It becomes the host from its copy and starts listening where the old host did. | Take back what only the host knew (`_took_over`). |
 | On the others | They rejoin the successor and get their seats and squares back. | Tell the player (`_migrating`). |
 | On all | The old game's entities are removed and created again from the copy. | Forget your own notes about entities (`_wiped`). |
@@ -178,8 +178,9 @@ then moves again, and both squares still answer their keys.
 ## Pitfalls
 
 - **A game that declares none of the hooks does not hand over.** Its players
-  stay in a frozen game ([when the host leaves](host-leaves.md)). This page
-  declares all four; a misnamed hook is a build error.
+  return to the lobby and the game is over
+  ([when the host leaves](host-leaves.md)). This page declares all four; a
+  misnamed hook is a build error.
 - **Up to five seconds are lost.** The successor has the last copy, not the
   last moment. Do not promise players an exact resume.
 - **Host-only state is gone unless it is in the copy.** A wave timer that
