@@ -317,7 +317,7 @@ both windows, and the number over the other square goes up when it arrives.
   segment between the last position and this one.
 - **A hit is judged where the host has the target.** That is a moment ahead
   of where the shooter saw it. For hits that follow what the shooter saw, see
-  [lag compensation](../../kit/session.md#coop-lag-compensation-session_rewound).
+  the section "Coop lag compensation" of [`kit/session`](../../kit/session.md).
 - **Never decide a hit on a client.** A window may draw sparks when its own
   bullet sprite overlaps a square, but the count belongs to the host.
 
