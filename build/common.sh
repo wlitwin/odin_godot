@@ -234,13 +234,25 @@ build_scriptgen() {
         rm -rf "$candidate_dir"
         return "$build_rc"
     fi
+    # Another build of the same key may have published while this one compiled. Its
+    # binary is the same program, so keep it and drop this candidate.
+    if [[ -x "$SGEN" ]]; then
+        rm -rf "$candidate_dir"
+        echo "common.sh: scriptgen cache hit ($key)"
+        return 0
+    fi
     # Publish the primary artifact first. If that move cannot replace the cache entry,
     # its matching old symbols remain untouched too.
     mv -f "$candidate" "$SGEN"
     # A successful build which emitted no symbols invalidates an older cached sidecar.
     rm -rf "$SGEN.dSYM"
     if [[ -d "$candidate.dSYM" ]]; then
-        mv -f "$candidate.dSYM" "$SGEN.dSYM"
+        # A directory cannot be replaced atomically. When two builds reach this point
+        # together, the second `mv` finds the first one's symbols in place and would
+        # nest its own inside them or fail; either set of symbols fits the binary, so
+        # the loser's are dropped.
+        mv -f "$candidate.dSYM" "$SGEN.dSYM" 2>/dev/null || true
+        rm -rf "$SGEN.dSYM/$(basename "$candidate.dSYM")"
     fi
     chmod 700 "$SGEN"
     rm -rf "$candidate_dir"
