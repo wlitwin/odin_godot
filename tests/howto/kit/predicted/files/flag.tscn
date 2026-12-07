@@ -1,0 +1,10 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/flag.odin" id="1_flag"]
+
+[node name="Flag" type="Node2D"]
+script = ExtResource("1_flag")
+
+[node name="Skin" type="Polygon2D" parent="."]
+color = Color(1, 1, 1, 1)
+polygon = PackedVector2Array(-2, 14, -2, -14, 16, -7, 2, 0, 2, 14)

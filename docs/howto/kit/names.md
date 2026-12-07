@@ -74,7 +74,8 @@ player_born :: proc(game: ^HelloNet, self: ^actors.Player, id: knet.Net_Id, owne
 The prefix `HELLO` is the `env` given to `hello_net_attach`. To use a name
 from your own menu or a saved profile, write the Host and Join handlers
 yourself and pass the name to `kboot.boot_host` and `kboot.boot_join`
-([starting connections](../../kit/boot.md#starting-connections)).
+([starting connections](../../kit/boot.md#starting-connections); for a
+lobby in which players get ready, see [the lobby page](lobby.md)).
 
 ## Check it
 

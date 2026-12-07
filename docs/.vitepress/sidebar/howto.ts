@@ -23,6 +23,7 @@ const sidebar: DefaultTheme.SidebarItem[] = [
     "text": "Kit: start and end a session",
     "items": [
       { "text": "Roles and launch settings", "link": "/howto/kit/roles" },
+      { "text": "A lobby with ready-up", "link": "/howto/kit/lobby" },
       { "text": "Chat and announcements", "link": "/howto/kit/chat" },
       { "text": "Players who leave and come back", "link": "/howto/kit/leaving" },
       { "text": "When the host leaves", "link": "/howto/kit/host-leaves" },
@@ -46,6 +47,7 @@ const sidebar: DefaultTheme.SidebarItem[] = [
     "text": "Kit: let players act",
     "items": [
       { "text": "Ask the host to do something", "link": "/howto/kit/commands" },
+      { "text": "Make an action feel instant", "link": "/howto/kit/predicted" },
       { "text": "Health, damage and respawn", "link": "/howto/kit/health" },
       { "text": "Hand an object from player to player", "link": "/howto/kit/carry" },
       { "text": "An effect on every screen", "link": "/howto/kit/effects" },

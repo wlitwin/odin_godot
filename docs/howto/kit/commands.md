@@ -257,8 +257,7 @@ window shows the hint, and the lamp does not change.
 ## Related
 
 - A change that should show at once on the asking player's screen and be taken
-  back if the host refuses: the predicted policies in
-  [`kit/net`: commands](../../kit/net.md#commands).
+  back if the host refuses: [make an action feel instant](predicted.md).
 - Something that happens on touch, with no request: [pickups](pickups.md).
 - The full rules: [`kit/net`: commands](../../kit/net.md#commands) and
   [authority decisions](../../kit/net.md#authority-decisions).

@@ -55,6 +55,8 @@ the whole map or use your browser's Find command to locate a subject.
 | [Put players on teams](howto/kit/teams.md) | A team field the host assigns, team spawn markers and colours |
 | [Follow your own player with the camera](howto/kit/camera.md) | One camera per window, moved to that window's own square |
 | [Limit, lock and remove players](howto/kit/moderation.md) | A player limit, locking the room, kicking and banning, and what the other player is told |
+| [Wait in a lobby until everyone is ready](howto/kit/lobby.md) | A player profile with a ready flag, lamps in the stock lobby, and a Start that checks |
+| [Make an action feel instant](howto/kit/predicted.md) | A predicted command, what its rule may read, and what a refusal looks like |
 | [Ask the host to do something](howto/kit/commands.md) | A command with a rule, who may ask, and hearing the answer |
 | [Health, damage and respawn](howto/kit/health.md) | Host-counted damage, a respawn the owning window performs, and a teleport |
 | [Hand an object from player to player](howto/kit/carry.md) | Changing an entity's owner on the host |

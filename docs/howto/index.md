@@ -30,6 +30,7 @@ comments, for seeing how the pieces fit together.
 | I want to… | Page |
 | --- | --- |
 | Start the game as host, guest, alone, watcher or server | [Roles and launch settings](kit/roles.md) |
+| Gather players in a lobby and start when all are ready | [Wait in a lobby until everyone is ready](kit/lobby.md) |
 | Greet players, announce joins and leaves, give chat a key | [Chat and announcements](kit/chat.md) |
 | Handle a player who closes the game and comes back | [Players who leave and come back](kit/leaving.md) |
 | Handle the host closing the game | [When the host leaves](kit/host-leaves.md) |
@@ -53,6 +54,7 @@ comments, for seeing how the pieces fit together.
 | I want to… | Page |
 | --- | --- |
 | Let a player do something the host must approve: open, buy, switch, take | [Ask the host to do something](kit/commands.md) |
+| Show the result of a key press at once, without waiting for the host | [Make an action feel instant](kit/predicted.md) |
 | Give players health, hurt them, respawn them | [Health, damage and respawn](kit/health.md) |
 | Let a player carry something and pass it on | [Hand an object from player to player](kit/carry.md) |
 | Play a sound or particles on everyone's screen | [An effect on every screen](kit/effects.md) |
