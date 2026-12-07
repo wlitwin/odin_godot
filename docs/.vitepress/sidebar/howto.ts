@@ -28,7 +28,8 @@ const sidebar: DefaultTheme.SidebarItem[] = [
       { "text": "Players who leave and come back", "link": "/howto/kit/leaving" },
       { "text": "When the host leaves", "link": "/howto/kit/host-leaves" },
       { "text": "Limit, lock and remove players", "link": "/howto/kit/moderation" },
-      { "text": "Bad network conditions", "link": "/howto/kit/network-conditions" }
+      { "text": "Bad network conditions", "link": "/howto/kit/network-conditions" },
+      { "text": "Test with two windows", "link": "/howto/kit/testing" }
     ]
   },
   {
@@ -51,7 +52,8 @@ const sidebar: DefaultTheme.SidebarItem[] = [
       { "text": "Health, damage and respawn", "link": "/howto/kit/health" },
       { "text": "Hand an object from player to player", "link": "/howto/kit/carry" },
       { "text": "An effect on every screen", "link": "/howto/kit/effects" },
-      { "text": "Fire projectiles", "link": "/howto/kit/projectiles" }
+      { "text": "Fire projectiles", "link": "/howto/kit/projectiles" },
+      { "text": "A message to one player", "link": "/howto/kit/messages" }
     ]
   },
   {

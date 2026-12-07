@@ -36,6 +36,7 @@ comments, for seeing how the pieces fit together.
 | Handle the host closing the game | [When the host leaves](kit/host-leaves.md) |
 | Cap the number of players, close the room, remove someone | [Limit, lock and remove players](kit/moderation.md) |
 | See how the game behaves on a slow or lossy connection | [Test under bad network conditions](kit/network-conditions.md) |
+| Check the game automatically with two copies of it | [Test your game with two windows](kit/testing.md) |
 
 ### Put things in the world
 
@@ -59,6 +60,7 @@ comments, for seeing how the pieces fit together.
 | Let a player carry something and pass it on | [Hand an object from player to player](kit/carry.md) |
 | Play a sound or particles on everyone's screen | [An effect on every screen](kit/effects.md) |
 | Shoot something that flies and hits | [Fire projectiles](kit/projectiles.md) |
+| Tell one player something that nobody else receives | [Send a message to one player](kit/messages.md) |
 
 ## Replay
 
@@ -87,6 +89,8 @@ The Kit pages above come down to a small set of choices.
 | A thing that appears and disappears | an entity, with `<entity>_spawn` and `<entity>_despawn` | [pickups](kit/pickups.md) |
 | A per-player number for the scoreboard | a session stat | [scoreboard](kit/scoreboard.md) |
 | Who may move a thing | its owner, changed with `session_set_owner` | [carry](kit/carry.md) |
+| Something for one player, with nothing to remember | a message, `@(gd_message)` | [messages](kit/messages.md) |
+| A value each player sets for themselves (ready, a colour) | a player profile | [lobby](kit/lobby.md) |
 | Something that moves on a known path (a bullet) | an entity with its start, velocity and time of firing, drawn from the shared clock | [projectiles](kit/projectiles.md) |
 
 ## When the host must not trust the players

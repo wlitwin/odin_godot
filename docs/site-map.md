@@ -61,6 +61,8 @@ the whole map or use your browser's Find command to locate a subject.
 | [Health, damage and respawn](howto/kit/health.md) | Host-counted damage, a respawn the owning window performs, and a teleport |
 | [Hand an object from player to player](howto/kit/carry.md) | Changing an entity's owner on the host |
 | [An effect on every screen](howto/kit/effects.md) | A one-time event announced by the host |
+| [Send a message to one player](howto/kit/messages.md) | A typed message through the host to one player, and when a message is the wrong tool |
+| [Test your game with two windows](howto/kit/testing.md) | A driver, a run script and the harness's checks, with the test run as written |
 | [Fire projectiles](howto/kit/projectiles.md) | Bullets spawned by the host and drawn from a shared clock, with hits decided on the host |
 | [Complete example: a shooting duel](howto/kit/duel.md) | A whole game in full: movement, bullets, health, respawn and kills |
 | [Complete example: one ball, many hands](howto/kit/ball.md) | A whole game in full: a contested pickup, carrying, taking away and points |

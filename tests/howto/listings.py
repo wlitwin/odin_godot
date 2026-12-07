@@ -8,8 +8,8 @@ from in its first line:
     <!-- howto: base=examples/hello_net -->     a recipe: the core plus tests/howto/<framework>/<name>/files
     <!-- howto: notes -->                       a page of settings and commands, with no project of its own
 
-Every `odin`, `ini` or `gdscript` code block on a page follows a label that
-names its file:
+Every `odin`, `ini`, `gdscript` or `bash` code block on a page follows a label
+that names its file (commands to type are `sh` blocks and need none):
 
     **File `scripts/hello.odin`**        the whole file, as it is in the core
     **New file `coin.tscn`**             the whole file; the recipe adds it
@@ -44,8 +44,8 @@ HEADER = re.compile(r"\A<!-- howto: (core|starter|base)=([^ ]+) -->\n")
 NOTES = re.compile(r"\A<!-- howto: notes(?: of ([^ ]+))? -->\n")
 FENCE = re.compile(r"^```(\w*)\n(.*?)^```$", re.MULTILINE | re.DOTALL)
 LABEL = re.compile(r"^\*\*(File|New file|Replace|In) `([^`\n]+)`\*\*[^\n]*\n\n\Z", re.MULTILINE)
-CHECKED_LANGUAGES = {"odin", "ini", "gdscript"}
-SOURCE_SUFFIXES = {".odin", ".tscn", ".gd", ".tres"}
+CHECKED_LANGUAGES = {"odin", "ini", "gdscript", "bash"}
+SOURCE_SUFFIXES = {".odin", ".tscn", ".gd", ".tres", ".sh"}
 
 
 def source_files(project):
@@ -56,6 +56,10 @@ def source_files(project):
         if not path.is_file() or path.suffix not in SOURCE_SUFFIXES:
             continue
         if path.name.endswith(".gen.odin") or path.name.endswith("_test.gd"):
+            continue
+        # A project's own run scripts are not part of what a page lists; a shell
+        # script counts only when a recipe puts it in a tests folder.
+        if path.suffix == ".sh" and "tests" not in relative.parts[:-1]:
             continue
         if relative.parts[0] in {"bin", "addons", "test"} or any(part.startswith(".") for part in relative.parts):
             continue
