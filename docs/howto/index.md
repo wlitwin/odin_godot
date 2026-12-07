@@ -15,6 +15,16 @@ the suite refuses a page whose listings differ from that project.
 Start with [the Kit core project](kit/core.md): one square per player, moved
 with the arrow keys. Every Kit page below adds to it.
 
+### Complete examples
+
+Whole small games with every file in full and the explanation in the
+comments, for seeing how the pieces fit together.
+
+| Game | What is in it |
+| --- | --- |
+| [A shooting duel](kit/duel.md) | Movement, bullets, hits, health, respawn, kills on a scoreboard |
+| [One ball, many hands](kit/ball.md) | A ball two players ask for at the same moment, carrying, taking it away, points |
+
 ### Start and end a session
 
 | I want to… | Page |
@@ -46,6 +56,7 @@ with the arrow keys. Every Kit page below adds to it.
 | Give players health, hurt them, respawn them | [Health, damage and respawn](kit/health.md) |
 | Let a player carry something and pass it on | [Hand an object from player to player](kit/carry.md) |
 | Play a sound or particles on everyone's screen | [An effect on every screen](kit/effects.md) |
+| Shoot something that flies and hits | [Fire projectiles](kit/projectiles.md) |
 
 ## Replay
 
@@ -74,6 +85,7 @@ The Kit pages above come down to a small set of choices.
 | A thing that appears and disappears | an entity, with `<entity>_spawn` and `<entity>_despawn` | [pickups](kit/pickups.md) |
 | A per-player number for the scoreboard | a session stat | [scoreboard](kit/scoreboard.md) |
 | Who may move a thing | its owner, changed with `session_set_owner` | [carry](kit/carry.md) |
+| Something that moves on a known path (a bullet) | an entity with its start, velocity and time of firing, drawn from the shared clock | [projectiles](kit/projectiles.md) |
 
 ## When the host must not trust the players
 

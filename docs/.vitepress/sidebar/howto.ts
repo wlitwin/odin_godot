@@ -13,6 +13,13 @@ const sidebar: DefaultTheme.SidebarItem[] = [
     ]
   },
   {
+    "text": "Kit: complete examples",
+    "items": [
+      { "text": "A shooting duel", "link": "/howto/kit/duel" },
+      { "text": "One ball, many hands", "link": "/howto/kit/ball" }
+    ]
+  },
+  {
     "text": "Kit: start and end a session",
     "items": [
       { "text": "Roles and launch settings", "link": "/howto/kit/roles" },
@@ -41,7 +48,8 @@ const sidebar: DefaultTheme.SidebarItem[] = [
       { "text": "Ask the host to do something", "link": "/howto/kit/commands" },
       { "text": "Health, damage and respawn", "link": "/howto/kit/health" },
       { "text": "Hand an object from player to player", "link": "/howto/kit/carry" },
-      { "text": "An effect on every screen", "link": "/howto/kit/effects" }
+      { "text": "An effect on every screen", "link": "/howto/kit/effects" },
+      { "text": "Fire projectiles", "link": "/howto/kit/projectiles" }
     ]
   },
   {

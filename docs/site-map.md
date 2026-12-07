@@ -59,6 +59,9 @@ the whole map or use your browser's Find command to locate a subject.
 | [Health, damage and respawn](howto/kit/health.md) | Host-counted damage, a respawn the owning window performs, and a teleport |
 | [Hand an object from player to player](howto/kit/carry.md) | Changing an entity's owner on the host |
 | [An effect on every screen](howto/kit/effects.md) | A one-time event announced by the host |
+| [Fire projectiles](howto/kit/projectiles.md) | Bullets spawned by the host and drawn from a shared clock, with hits decided on the host |
+| [Complete example: a shooting duel](howto/kit/duel.md) | A whole game in full: movement, bullets, health, respawn and kills |
+| [Complete example: one ball, many hands](howto/kit/ball.md) | A whole game in full: a contested pickup, carrying, taking away and points |
 | [The Replay core project](howto/replay/core.md) | Getting and running the starter, the split between rules and script, and the two files the Replay pages change |
 | [Make something happen after a delay](howto/replay/respawn.md) | A timer kept in the World, counted in ticks, with its range and invariant |
 | [Test the rules without starting the game](howto/replay/rules-test.md) | Unit tests of the rules with a timeline, including a corrected input |
