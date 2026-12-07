@@ -1,0 +1,45 @@
+import type { DefaultTheme } from 'vitepress'
+
+const sidebar: DefaultTheme.SidebarItem[] = [
+  {
+    "text": "How-to guides",
+    "link": "/howto/"
+  },
+  {
+    "text": "Kit: start here",
+    "items": [
+      { "text": "The core project", "link": "/howto/kit/core" }
+    ]
+  },
+  {
+    "text": "Kit: start and end a session",
+    "items": [
+      { "text": "Roles and launch settings", "link": "/howto/kit/roles" },
+      { "text": "Chat and announcements", "link": "/howto/kit/chat" },
+      { "text": "Players who leave and come back", "link": "/howto/kit/leaving" },
+      { "text": "When the host leaves", "link": "/howto/kit/host-leaves" },
+      { "text": "Bad network conditions", "link": "/howto/kit/network-conditions" }
+    ]
+  },
+  {
+    "text": "Kit: put things in the world",
+    "items": [
+      { "text": "Pickups", "link": "/howto/kit/pickups" },
+      { "text": "A creature the host controls", "link": "/howto/kit/npc" },
+      { "text": "Rounds and a shared clock", "link": "/howto/kit/rounds" },
+      { "text": "Player names", "link": "/howto/kit/names" },
+      { "text": "Scoreboard", "link": "/howto/kit/scoreboard" }
+    ]
+  },
+  {
+    "text": "Kit: let players act",
+    "items": [
+      { "text": "Ask the host to do something", "link": "/howto/kit/commands" },
+      { "text": "Health, damage and respawn", "link": "/howto/kit/health" },
+      { "text": "Hand an object from player to player", "link": "/howto/kit/carry" },
+      { "text": "An effect on every screen", "link": "/howto/kit/effects" }
+    ]
+  }
+]
+
+export default sidebar

@@ -35,6 +35,27 @@ the whole map or use your browser's Find command to locate a subject.
 | [Exporting](exporting.md) | Desktop and browser builds, WebAssembly, export presets, and serving headers |
 | [Distribution](distribution.md) | Installing the addon, compiler compatibility, cross-compilation, and platform support |
 
+## How-to guides
+
+| Page | Topics |
+| --- | --- |
+| [How-to guides](howto/index.md) | Task pages with complete, tested code, and which mechanism fits which job |
+| [The Kit core project](howto/kit/core.md) | The full listing every Kit how-to page starts from, the generated names and the three kinds of field |
+| [Roles and launch settings](howto/kit/roles.md) | Host, join, solo, watch, serve; every launch setting and where it can be written |
+| [Chat and announcements](howto/kit/chat.md) | A chat key, typing without moving, join and leave lines from the host |
+| [Players who leave and come back](howto/kit/leaving.md) | Kept seats, fading an absent player, removing and restoring their square |
+| [When the host leaves](howto/kit/host-leaves.md) | Returning the other players to the lobby, and what ends a session |
+| [Test under bad network conditions](howto/kit/network-conditions.md) | Latency, jitter, loss, burst and bandwidth settings, and what to look for |
+| [Pickups](howto/kit/pickups.md) | A host-spawned entity, a host step, a replicated count and its change callback |
+| [A creature the host controls](howto/kit/npc.md) | A host-owned entity whose movement every window shows smoothly |
+| [Rounds and a shared clock](howto/kit/rounds.md) | One entity for the state of the match, counted in network ticks |
+| [Player names](howto/kit/names.md) | Reading a player's record and where a name comes from |
+| [Scoreboard](howto/kit/scoreboard.md) | Session stats and the stock scoreboard |
+| [Ask the host to do something](howto/kit/commands.md) | A command with a rule, who may ask, and hearing the answer |
+| [Health, damage and respawn](howto/kit/health.md) | Host-counted damage, a respawn the owning window performs, and a teleport |
+| [Hand an object from player to player](howto/kit/carry.md) | Changing an entity's owner on the host |
+| [An effect on every screen](howto/kit/effects.md) | A one-time event announced by the host |
+
 ## Multiplayer concepts
 
 | Page | Topics |

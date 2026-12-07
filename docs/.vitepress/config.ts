@@ -9,6 +9,7 @@ import { layers } from './api/catalog.mjs'
 import box3d from './sidebar/box3d'
 import contributing from './sidebar/contributing'
 import examples from './sidebar/examples'
+import howto from './sidebar/howto'
 import kit from './sidebar/kit'
 import libraries from './sidebar/libraries'
 import learn from './sidebar/learn'
@@ -61,6 +62,7 @@ export default withMermaid(
       nav: [
         { text: 'Scripting', link: '/scripting/', activeMatch: '^/(scripting/|getting-started|authoring-guide|workflow|debugging|modules|exporting|distribution)' },
         { text: 'Multiplayer', link: '/multiplayer/concepts/', activeMatch: '^/multiplayer/' },
+        { text: 'How-to', link: '/howto/', activeMatch: '^/howto/' },
         { text: 'Kit', link: '/kit/', activeMatch: '^/kit/' },
         { text: 'Replay', link: '/replay/', activeMatch: '^/replay/' },
         { text: 'Box3D', link: '/box3d/', activeMatch: '^/box3d/' },
@@ -87,6 +89,7 @@ export default withMermaid(
         '/box3d/': box3d,
         '/libraries/': libraries,
         '/examples/': examples,
+        '/howto/': howto,
         '/multiplayer/': multiplayer,
         '/contributing/': contributing,
         '/learn/': learn,

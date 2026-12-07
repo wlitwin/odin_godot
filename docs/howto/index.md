@@ -1,0 +1,76 @@
+# How-to guides
+
+Each page here does one thing you need in a multiplayer game and shows all of
+the code for it: the new files in full, the lines that change, the scene
+nodes, what runs on which machine, and the mistakes that are easy to make.
+Every page starts from the same small project, so "add this" always means
+adding it to something you have in front of you.
+
+The code on these pages is checked. Each page has a working project in the
+repository that is built and played by two windows in the test suite, and
+the suite refuses a page whose listings differ from that project.
+
+## Kit
+
+Start with [the Kit core project](kit/core.md): one square per player, moved
+with the arrow keys. Every Kit page below adds to it.
+
+### Start and end a session
+
+| I want to… | Page |
+| --- | --- |
+| Start the game as host, guest, alone, watcher or server | [Roles and launch settings](kit/roles.md) |
+| Greet players, announce joins and leaves, give chat a key | [Chat and announcements](kit/chat.md) |
+| Handle a player who closes the game and comes back | [Players who leave and come back](kit/leaving.md) |
+| Handle the host closing the game | [When the host leaves](kit/host-leaves.md) |
+| See how the game behaves on a slow or lossy connection | [Test under bad network conditions](kit/network-conditions.md) |
+
+### Put things in the world
+
+| I want to… | Page |
+| --- | --- |
+| Put objects in the world that players collect | [Pickups](kit/pickups.md) |
+| Add an enemy or animal that the game controls | [A creature the host controls](kit/npc.md) |
+| Run rounds, a countdown, a match phase | [Rounds and a shared clock](kit/rounds.md) |
+| Show each player's name | [Player names](kit/names.md) |
+| Keep score and show a scoreboard | [Scoreboard](kit/scoreboard.md) |
+
+### Let players act
+
+| I want to… | Page |
+| --- | --- |
+| Let a player do something the host must approve: open, buy, switch, take | [Ask the host to do something](kit/commands.md) |
+| Give players health, hurt them, respawn them | [Health, damage and respawn](kit/health.md) |
+| Let a player carry something and pass it on | [Hand an object from player to player](kit/carry.md) |
+| Play a sound or particles on everyone's screen | [An effect on every screen](kit/effects.md) |
+
+## Which mechanism for which job
+
+The pages above come down to a small set of choices.
+
+| The thing | Use | Page that shows it |
+| --- | --- | --- |
+| A value the player controls every frame (position, aim) | an `owner` field | [the core](kit/core.md) |
+| A value the host decides (health, score, a door) | a `replicate` field | [pickups](kit/pickups.md), [health](kit/health.md) |
+| A reaction to a value changing | a `<field>_edge` hook, plus `<entity>_born` for late joiners | [pickups](kit/pickups.md) |
+| A rule that runs all the time (touch, damage over time, timers) | the host step, `@(gd_step = "authority")` | [rounds](kit/rounds.md) |
+| A request from a player (press a key to use something) | a command, `@(gd_command)` | [commands](kit/commands.md) |
+| A moment to show, with nothing to remember | an event, `@(gd_event)` | [effects](kit/effects.md) |
+| A thing that appears and disappears | an entity, with `<entity>_spawn` and `<entity>_despawn` | [pickups](kit/pickups.md) |
+| A per-player number for the scoreboard | a session stat | [scoreboard](kit/scoreboard.md) |
+| Who may move a thing | its owner, changed with `session_set_owner` | [carry](kit/carry.md) |
+
+## When the host must not trust the players
+
+The Kit core lets each player's window write its own position. That is right
+for friends playing together and wrong for a competitive game. The next step,
+where players send inputs and the host moves everyone, is the
+[server authority and prediction tutorial](../kit/quickstart-sim.md).
+
+## Related
+
+- Why multiplayer code is shaped this way:
+  [multiplayer concepts](../multiplayer/concepts/index.md).
+- Designing a feature before writing it:
+  [feature walkthroughs](../multiplayer/recipes/index.md).
+- Every type and procedure: [API reference](../api/index.md).

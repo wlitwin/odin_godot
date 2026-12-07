@@ -65,6 +65,11 @@ TESTS=(
 	# Kit prose integrity: every local link resolves and normal-path guides keep
 	# generated frame/lifecycle/event/query APIs as the canonical surface.
 	"kitdocs|KITDOCS_OK|tests/kitdocs/run.sh||native"
+	# The how-to pages hold complete code. Every listing on every page equals a
+	# working project (tests/howto/<framework>/<name>), a page shows every line its
+	# project adds to the core, and each project is built and played by two
+	# headless windows.
+	"howto|HOWTO_OK|tests/howto/run.sh||native"
 	# Cross-platform build policy: cache invalidation, isolated/atomic publication,
 	# failure + stale cleanup, and concurrent builds. Bash always runs; PowerShell runs
 	# when available (the dedicated .#build-parity shell supplies it).
