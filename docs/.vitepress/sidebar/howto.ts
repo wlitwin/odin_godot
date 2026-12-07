@@ -55,6 +55,7 @@ const sidebar: DefaultTheme.SidebarItem[] = [
       { "text": "Hand an object from player to player", "link": "/howto/kit/carry" },
       { "text": "An effect on every screen", "link": "/howto/kit/effects" },
       { "text": "Fire projectiles", "link": "/howto/kit/projectiles" },
+      { "text": "Shoot with an instant hit", "link": "/howto/kit/hitscan" },
       { "text": "A message to one player", "link": "/howto/kit/messages" }
     ]
   },
