@@ -176,9 +176,14 @@ expect_same() {
 	grep -qF "$got" "$2" || { echo "  FAIL: $4 ($got)"; HARNESS_OK=0; }
 }
 
-# expect_absent LOG PATTERN MSG — driver *_FAIL lines, error spew.
+# expect_absent LOG PATTERN MSG — driver *_FAIL lines, error spew. Like the
+# other expect* checks it records a failure in HARNESS_OK and returns 0 either
+# way, so it can be the last line of an act.
 expect_absent() {
-	grep -qE "$2" "$1" && { echo "  FAIL: $3 ($(grep -m1 -E "$2" "$1"))"; HARNESS_OK=0; }
+	if grep -qE "$2" "$1"; then
+		echo "  FAIL: $3 ($(grep -m1 -E "$2" "$1"))"
+		HARNESS_OK=0
+	fi
 }
 
 # expect_count LOG PATTERN MIN MSG — the fact must appear at least MIN times
