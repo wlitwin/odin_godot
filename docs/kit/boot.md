@@ -25,24 +25,16 @@ import knet "godot:kit/net"
 import ksess "godot:kit/session"
 
 My_Game :: struct {
-	owner: gd.Node2d,
-	boot:  kboot.Boot,
-	ses:   ksess.Session,
-	comms: kcomms.Comms,
+	owner:   gd.Node2d,
+	boot:    kboot.Boot,
+	ses:     ksess.Session,
+	comms:   kcomms.Comms,
+	session: kboot.Settings, // the Session group in the Inspector: lobby text, port, ...
 	// lane: ksim.Lane, // add for a game with @(gd_tick)
 }
 
 // _ready
-if !my_game_net_attach(
-	self,
-	kboot.Options{
-		title = "P U T T P U T T",
-		status = "Host a course, or join one at localhost",
-		legend = "Click: putt · Tab: scores · Enter: chat",
-		env = "GOLF",
-	},
-	kboot.network_profile(.Friends_Coop),
-) {return}
+if !my_game_net_attach(self, kboot.Options{env = "GOLF"}) {return}
 
 // _process
 if kboot.boot_phase(&self.boot) != .Menu {
@@ -58,8 +50,10 @@ Start with `kboot.network_profile`, then override ordinary `session` or `lane`
 fields. The whole pair is validated before either layer starts. See
 [Network profiles](profiles.md).
 
-To edit the title, the port and the other session settings in the Inspector
-instead of in this `Options` literal, add a `kboot.Settings` field; see
+The lobby's title, the port and the other settings a designer tunes are rows
+of the `kboot.Settings` field's Session group in the Inspector. A game without
+that field sets them in the `Options` literal (`title`, `status`, `legend`,
+`port`, `min_players`); see
 [Session settings in the Inspector](#session-settings-in-the-inspector).
 
 Use `my_game_net_frame` for the standard frame loop. It pumps the network and

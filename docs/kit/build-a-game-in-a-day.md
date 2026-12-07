@@ -25,10 +25,11 @@ Cavecrawl calls this script `CaveLobby`:
 
 ```odin
 CaveLobby :: struct {
-	owner: gd.Node,
-	ses:   ksess.Session,
-	comms: kcomms.Comms,
-	boot:  kboot.Boot,
+	owner:   gd.Node,
+	ses:     ksess.Session,
+	comms:   kcomms.Comms,
+	boot:    kboot.Boot,
+	session: kboot.Settings, // the Session group in the Inspector: lobby text, port, minimum players
 	// ...your world: entity maps, UI handles, campaign state
 }
 ```
@@ -46,15 +47,17 @@ In `ready()`:
 
 ```odin
 if !my_game_net_attach(self, kboot.Options{
-	title    = "MY GAME",
-	status   = "Host a cave, or join one at localhost",
 	msg_kind = MSG_SESSION, // MSG_SESSION :: u8(0) — all kit/session traffic under one game byte
 	env      = "MY", // MY_PORT/_NAME/_TOKEN identity + the MY_LATENCY shim
 }, kboot.network_profile(.Friends_Coop)) {return}
 ```
 
 The attach call creates the lobby title, status, player list, Host/Join/Start
-buttons, chat, scoreboard, and session transport wire. The `boot: kboot.Boot`
+buttons, chat, scoreboard, and session transport wire. The title, status line
+and legend are rows of the Session group that the `session: kboot.Settings`
+field adds to the Inspector, saved in the scene
+([Session settings in the Inspector](boot.md#session-settings-in-the-inspector)).
+The `boot: kboot.Boot`
 field also generates four transport forwarders:
 `on_packet`/`on_peer_left`/`on_net_up`/`on_net_down`. They report transport
 changes to the session, which clears disconnected peers from the roster after
@@ -66,12 +69,14 @@ movement. Choose `.Listen_Server_Action` when clients send validated inputs to
 a player-hosted simulation, or `.Dedicated_Competitive` when that authority
 runs on trusted infrastructure. See [Network profiles](profiles.md).
 
-Implement the four UI methods for hosting, joining, starting, and chat. The
-Host handler calls `kboot.boot_host(&self.boot, port, name)`; Join calls
-`kboot.boot_join(&self.boot, addr, port, token, name)`. Each connection handler
-checks whether the action is allowed, calls Boot, and updates status text.
-Use an example game's `net.odin` as a starting point; its connection handlers
-take about 60 lines.
+The lobby's Host, Join, Start and chat handlers are generated: the
+[default session flow](boot.md#the-default-session-flow) hosts or joins on the
+configured port, starts the game on Start (spawning each player's avatar when
+the game declares one) and sends chat. Write a
+procedure named `<game>_on_host`, `_on_join`, `_on_start` or `_on_chat` only to
+replace that default. Cavecrawl replaces all four (`net.odin`, `world.odin`,
+`input.odin`); its Host handler calls `kboot.boot_host(&self.boot, port, name)`
+and its Join handler `kboot.boot_join(&self.boot, addr, port, token, name)`.
 
 The join's `token` is the player identity (`kboot.boot_token(&self.boot)`,
 persisted in `user://my_token`, overridable via `MY_TOKEN` so same-machine

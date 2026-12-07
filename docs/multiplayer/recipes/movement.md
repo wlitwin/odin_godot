@@ -95,12 +95,13 @@ To move 240 pixels per second on a 60 Hz lane, change the numerator to `240.0`. 
 In the [Replay Session starter](../../replay/godot.md), movement is one-dimensional. The Godot script samples left or right into `game.Control.move` and passes it to `rgd.session_frame`. The equivalent rule lives in `shared/game/game.odin`:
 
 ```odin
-for input, i in inputs {
-    if w.connected & (u8(1) << uint(i)) != 0 {
-        w.positions[i] = clamp(w.positions[i] + i32(input.move) * 3, 40, 600)
-    }
+for seat in w.connected {
+    w.positions[seat] = clamp(w.positions[seat] + i32(inputs[seat].move) * 3, 40, 600)
 }
 ```
+
+`w.connected` is an `r.Seats` set, so the loop visits each connected seat, and a
+seat indexes `positions` and `inputs` directly.
 
 Change the multiplier to `4` for four pixels per simulation tick. Check that holding right stops the local and remote player's displayed position at the same right-hand bound. Release right during simulated delay. A brief visual correction can occur. Continued motion after the authority has processed the release points to input sampling or the game's missing-input hold policy. Also update the game's compatible content identity when shipping a changed movement rule to existing players.
 

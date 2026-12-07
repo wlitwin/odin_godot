@@ -73,22 +73,20 @@ container declarations:
 
 ```odin
 golf_ready :: proc(self: ^Golf) {
-	golf_net_attach(self, kboot.Options{
-		title    = "P U T T P U T T",
-		status   = "Host a course, or join one at localhost",
-		msg_kind = MSG_SESSION,
-		methods  = {"on_host", "on_join", "on_start", "on_chat",
-		            "on_packet", "on_peer_left", "on_net_up", "on_net_down"},
-	})
+	golf_net_attach(self, kboot.Options{msg_kind = MSG_SESSION, env = "GOLF"})
 }
 
 @(gd_step = "authority") // the host's fixed step — the gate and loop are generated
 golf_host_tick :: proc(self: ^Golf) { run_the_course(self) }
 
 golf_process :: proc(self: ^Golf, delta: f64) {
-	frame := golf_net_frame(self, delta, now_s())
+	frame := golf_net_frame(self, delta, knet.now_s())
 }
 ```
+
+The lobby's title and status line are not in this call: a `kboot.Settings`
+field on `Golf` adds a Session group to the Inspector, and the scene stores them
+([Session settings in the Inspector](../kit/boot.md#session-settings-in-the-inspector)).
 
 With the declared scenes, containers, and handlers in place, these generated
 procedures drive the lobby UI, chat, scoreboard, host/join controls

@@ -11,10 +11,7 @@ cfg.session.max_players = 4
 cfg.lane.smooth_cut = 48
 cfg.lane.rewind_max = 30
 
-if !my_game_net_attach(self, kboot.Options{
-	title = "MY GAME",
-	env = "MY_GAME",
-}, cfg) {return}
+if !my_game_net_attach(self, kboot.Options{env = "MY_GAME"}, cfg) {return}
 ```
 
 `rewind_max` caps historical rewind for hit judgment. For each shooter, the
