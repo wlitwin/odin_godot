@@ -444,11 +444,19 @@ shows the lobby with **Host** and **Join**. The phase reads `.Menu`, the Boot
 stays attached, and the chat keeps its lines, so a later host or join starts
 from an empty world in the same process.
 
-Boot leaves two kinds of game alone. A game with a simulation lane keeps its
-world on screen, because a lane has to be destroyed and initialized again by
-the code that wired it; such a game ends the run in `<game>_host_left` with
-`<game>_net_detach` followed by `<game>_net_attach` on the next frame. A game
-without `lobby_follows` runs its own flow and decides in the same hooks.
+A simulation lane does not reset with its session: a client's lane that
+followed one host cannot follow the next. The generated attach therefore
+hands `boot_lane` a rebuild procedure, the generated `<game>_lane_init` with
+the same configuration, and Boot destroys the lane and sets it up again as
+part of ending the run. A guest of a simulation game returns to the lobby
+like any other, and can join or host again in the same process.
+
+Boot leaves three kinds of game alone, and they end the run in
+`<game>_host_left` with `<game>_net_detach` followed by `<game>_net_attach`
+on the next frame: a game without `lobby_follows`, which runs its own flow; a
+game that calls `boot_lane` by hand without a rebuild procedure; and a game
+whose lane has a physics world attached, because that attachment is not part
+of the lane's generated setup.
 
 ### The avatar
 
@@ -844,6 +852,62 @@ gates, and is receive-only after admission. See
 [session.md's spectator rules](session.md). Skip spectators in avatar spawn
 loops with `!p.spectator`, just as those loops exclude `dedicated` seats;
 `boot_player_seats` and the default session flow already do.
+
+### Saving a run and hosting it again
+
+`boot_save` writes the host's run to a file in [`kit/save`](save.md)'s format,
+and `boot_resume` hosts that file, as `boot_host` hosts a new run:
+
+```odin
+boot_save(b, path, game_version, game_blob: []u8 = nil) -> bool
+boot_resume(b, path, game_version, port, name, max_peers = 32, token = 0) -> (game_blob: []u8, result: Resume_Result)
+boot_open_resume(b, t: ^netgd.Transport, at: netgd.Endpoint, name, path, game_version, token = 0) -> (game_blob: []u8, result: Resume_Result)
+boot_default_resume(b, path, game_version) -> (game_blob: []u8, result: Resume_Result)
+```
+
+`boot_save` returns false when this instance is not hosting a run or the file
+cannot be written. The file holds every entity, the roster with its
+identities, the scores, and the game class's `gd:"backup"` fields: the
+generated attach registers the generated `<class>_backup_write` and `_read`
+with Boot (`boot_backup_fields`), so state that only the host keeps is saved
+and loaded without code at the call site. A game that serializes its own
+state passes the bytes as `game_blob`, which are then stored in place of the
+fields, or registers its own pair with `boot_backup_fields`.
+
+Call a resume procedure from the menu. It reads the file and checks its
+envelope and `game_version` before anything opens, so a missing or
+incompatible file costs no socket. It then opens the transport with `boot_open_host`, which
+gives the resumed host the same setup as any other, and loads the saved run
+into the session: the caller is its host under the identity that saved it,
+every entity is created again through the factory, and the other players'
+seats wait for them to rejoin with their tokens. The `gd:"backup"` fields are
+read back last. A save that turns out unusable after the transport opened is
+taken down again, entities included, and the menu is as it was.
+
+`boot_open_resume` is the generic form over any transport, including
+`netgd.OFFLINE` for a single-player save. `boot_resume` is the ENet form.
+`boot_default_resume` belongs to the
+[default session flow](#the-default-session-flow): it hosts on the default
+port under the `name` setting and registers a join code when a signaling
+server is configured, as `boot_default_host` does. The loaded run was already
+started when it was saved, so no `<game>_on_start` follows.
+
+| `Resume_Result` | Status line | Meaning |
+| --- | --- | --- |
+| `.Ok` | `Hosting the saved game on :<port>` (`boot_resume`) | The run is loaded and hosted. |
+| `.Busy` | unchanged | A run is already open on this Boot. |
+| `.No_File` | `There is no saved game` | Nothing is saved at `path`. |
+| `.Bad_Envelope` | `The saved game is from another version` | Not a save file this version of Kit reads. |
+| `.Wrong_Version` | `The saved game is from another version` | Saved with another `game_version`, or with another set of `gd:"backup"` fields. |
+| `.Corrupt` | `The saved game cannot be read` | The saved session does not parse. |
+| `.Not_Hosted` | `Could not host (port taken?)` (`boot_resume`) | The transport refused. `boot_open_resume` leaves the wording to its caller. |
+
+Every result but `.Ok` leaves the menu as it was. A game that wants its own
+words sets the status line after the call.
+
+The first return value is for a game that passed its own `game_blob` to
+`boot_save`: those bytes, allocated with the temp allocator, to be read at
+once. A game that relies on `gd:"backup"` fields ignores it.
 
 ## Transport forwards
 

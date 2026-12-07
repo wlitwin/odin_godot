@@ -2988,6 +2988,36 @@ emit_registration :: proc(b: ^strings.Builder, s: ^Script) {
         }
 
         if s.net_attach {
+            // What the attach hands to Boot as procedures: how to set the
+            // lane up again when a run ends on this screen, and how to write
+            // and read the game's gd:"backup" fields for a save file.
+            if has_net_lane {
+                fmt.sbprintf(
+                    b,
+                    "@(private = \"file\")\n_%s_lane_rebuild :: proc(game: rawptr, l: ^ksim.Lane, ses: ^ksess.Session, cfg: ksim.Lane_Config) {{\n" +
+                    "\t%s_lane_init(cast(^%s)game, l, ses, cfg = cfg)\n}}\n\n",
+                    snake,
+                    snake,
+                    cls,
+                )
+            }
+
+            if len(s.backups) > 0 {
+                fmt.sbprintf(
+                    b,
+                    "@(private = \"file\")\n_%s_backup_fields_write :: proc(game: rawptr, w: ^knet.Writer) {{\n" +
+                    "\t%s_backup_write(cast(^%s)game, w)\n}}\n\n" +
+                    "@(private = \"file\")\n_%s_backup_fields_read :: proc(game: rawptr, r: ^knet.Reader) -> bool {{\n" +
+                    "\treturn %s_backup_read(cast(^%s)game, r)\n}}\n\n",
+                    snake,
+                    snake,
+                    cls,
+                    snake,
+                    snake,
+                    cls,
+                )
+            }
+
             if s.settings_fields == 1 {
                 fmt.sbprintf(
                     b,
@@ -3059,12 +3089,23 @@ emit_registration :: proc(b: ^strings.Builder, s: ^Script) {
                 fmt.sbprintf(
                     b,
                     "\t%s_lane_init(self, &self.%s, &self.%s, cfg = cfg.lane)\n" +
-                    "\tkboot.boot_lane(&self.%s, &self.%s)\n",
+                    "\tkboot.boot_lane(&self.%s, &self.%s, self, _%s_lane_rebuild, cfg.lane)\n",
                     snake,
                     s.lane_field,
                     s.session_field,
                     s.boot_field,
                     s.lane_field,
+                    snake,
+                )
+            }
+
+            if len(s.backups) > 0 {
+                fmt.sbprintf(
+                    b,
+                    "\tkboot.boot_backup_fields(&self.%s, self, _%s_backup_fields_write, _%s_backup_fields_read)\n",
+                    s.boot_field,
+                    snake,
+                    snake,
                 )
             }
 

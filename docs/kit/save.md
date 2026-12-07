@@ -56,9 +56,11 @@ platform, including web.
 
 Save the same host-local fields used for migration; see [session](session.md).
 Tag them `gd:"backup"` on the game class. Scriptgen generates
-`<class>_backup_write` / `_read` with a field-signature version hash. Both takeover
-and disk resume can use that pair, keeping the write and read field lists in
-sync:
+`<class>_backup_write` / `_read` with a field-signature version hash, and the
+generated attach registers that pair with Boot, so `kboot.boot_save` writes
+the fields into the file and the resume procedures read them back. The
+migration hooks call the same pair, keeping the write and read field lists
+in sync:
 
 ```odin
 CaveLobby :: struct {
@@ -135,14 +137,26 @@ appended fields, and migrate retained files explicitly before deleting the old
 layout. Padding can make different struct layouts the same size, so a size check
 does not replace the version gate.
 
-**Save** (host only):
+**Save** (host only). From a game that uses [Boot](boot.md),
+`kboot.boot_save(&self.boot, "user://run.save", GAME_VERSION)` writes the
+session and the `gd:"backup"` fields in one call. Without Boot:
 
 ```odin
 save_write :: proc(s: ^ksess.Session, w: ^knet.Writer, game_version: u16, game_blob: []u8 = nil)
 ```
 
-**Resume** reads the file, validates the envelope and game version, and restores
-the run. It returns a temporary game-blob slice; parse it immediately:
+**Resume** from a game that uses [Boot](boot.md): `kboot.boot_resume` (or
+`boot_default_resume` with the default session flow) checks the file, opens
+the transport and loads the saved run in one call, and sets the lobby's status
+line when it cannot. See [hosting a saved run](boot.md#saving-a-run-and-hosting-it-again).
+
+```odin
+_, result := kboot.boot_resume(&self.boot, "user://run.save", GAME_VERSION, port, name)
+```
+
+Without Boot, `resume` reads the file, validates the envelope and game
+version, and restores the run. It returns a temporary game-blob slice; parse
+it immediately:
 
 ```odin
 resume :: proc(s: ^ksess.Session, name: string, path: string, game_version: u16) -> (game_blob: []u8, err: Resume_Error)
@@ -191,35 +205,32 @@ read_file :: proc(path: string, allocator := context.allocator) -> (bytes: []u8,
 
 ## Worked excerpt (cavecrawl)
 
-Saving writes the game blob first, then wraps the envelope around it.
+Saving is one Boot call; the `gd:"backup"` fields go into the file with the
+session:
 
 ```odin
-blob := knet.writer_make()
-defer knet.writer_destroy(&blob)
-write_game_blob(self, &blob)
-w := knet.writer_make()
-defer knet.writer_destroy(&w)
-ksave.save_write(&self.ses, &w, GAME_VERSION, knet.writer_bytes(&blob))
-ok := ksave.write_file(save_path(), knet.writer_bytes(&w))
+ok := kboot.boot_save(&self.boot, save_path(), GAME_VERSION)
 ```
 
-On resume, handle errors first, restore the game blob, then start the transport:
+Resuming is one Boot call too; the result says what to tell the player:
 
 ```odin
-blob, err := ksave.resume(&self.ses, my_name(self), save_path(), GAME_VERSION)
-switch err {
+_, result := kboot.boot_open_resume(
+    &self.boot, &netgd.ENET, {port = port()}, my_name(self), save_path(), GAME_VERSION, my_token(),
+)
+switch result {
+case .Busy:
+    return
 case .No_File:
-    gui.lobby_set_status(&self.ui, "No saved run to resume")
+    gui.lobby_set_status(&self.boot.ui, "No saved run to resume")
     return
 case .Bad_Envelope, .Wrong_Version:
-    gui.lobby_set_status(&self.ui, "That save is from another cave")
+    gui.lobby_set_status(&self.boot.ui, "That save is from another cave")
     return
-case .Corrupt:
+case .Corrupt, .Not_Hosted:
     return
 case .Ok:
 }
-if !read_game_blob(self, blob) {return}
-if !gd.host(self.owner, port()) {return}   // transport starts after restore; see ordering constraints
 ```
 
 Identity gets wired at join time (`net.odin`):
@@ -235,9 +246,11 @@ ksess.session_client_start(&self.ses, my_token(), my_name(self))
 ## Restore ordering and data lifetime
 
 - **Transport order is flexible.** `ksave.resume` can run before or after
-  transport setup because nothing sends until the session ticks. If transport
-  setup fails after resume, the restored session can be abandoned. The next
-  `session_host_start` / `session_client_start` reinitializes it.
+  transport setup because nothing sends until the session ticks.
+  `kboot.boot_resume` opens the transport first and restores into it. If
+  transport setup fails after a `ksave.resume` by hand, the restored session
+  can be abandoned. The next `session_host_start` / `session_client_start`
+  reinitializes it.
 - **Save private host state in the blob.** Without it, Cavecrawl restarts
   wave 1 alongside the saved dwellers because the session restores entities
   without restoring the wave director.

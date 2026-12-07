@@ -12,9 +12,10 @@ Starts from [the Kit core](core.md).
 
 | In the file | Not in the file |
 | --- | --- |
-| every entity with all its fields, positions included | anything a window keeps outside entity fields |
+| every entity with all its fields, positions included | anything a window other than the host's keeps outside entity fields |
 | the roster: each player's seat, name and identity | who is connected: everyone but the host starts absent |
-| the scoreboard | data only the host keeps in plain fields, unless you add it (see the pitfalls) |
+| the scoreboard | plain fields of the game script without the `backup` tag |
+| fields of the game script tagged `gd:"backup"` | |
 
 The file is written and read with `user://`, the game's own folder, so the
 same code works on desktop and in a browser.
@@ -28,6 +29,10 @@ Add two input actions in **Project > Project Settings > Input Map**:
 
 ```odin
     hello_net_frame(self, delta, knet.now_s())
+
+    if self.ses.is_host && kboot.boot_phase(&self.boot) == .Playing {
+        self.played += delta
+    }
 
     if gd.is_action_just_pressed("save_game") {
         hello_net_save(self)
@@ -82,16 +87,6 @@ is no square yet, and that is where the game is loaded.
 **In `scripts/hello.odin`**
 
 ```odin
-import knet "godot:kit/net"
-import netgd "godot:kit/netgd"
-import ksave "godot:kit/save"
-import ksess "godot:kit/session"
-import gui "godot:ui"
-```
-
-**In `scripts/hello.odin`**
-
-```odin
 SPEED :: f32(160) // pixels per second
 SAVE_PATH :: "user://hello.save" // the game's own folder, on every platform
 SAVE_VERSION :: u16(1) // raise it when this build can no longer load an older build's file
@@ -101,18 +96,11 @@ SAVE_VERSION :: u16(1) // raise it when this build can no longer load an older b
 
 ```odin
 // The host writes the whole game to one file: every entity with its fields,
-// the roster, the scores. Returns whether a file was written.
+// the roster, the scores, and the fields tagged `backup`. Returns whether a
+// file was written; it is not in any window but the host's.
 @(gd_method)
 hello_net_save :: proc(self: ^HelloNet) -> bool {
-    if !self.ses.is_host || kboot.boot_phase(&self.boot) != .Playing {
-        return false
-    }
-
-    file := knet.writer_make()
-    defer knet.writer_destroy(&file)
-    ksave.save_write(&self.ses, &file, SAVE_VERSION)
-
-    if !ksave.write_file(SAVE_PATH, knet.writer_bytes(&file)) {
+    if !kboot.boot_save(&self.boot, SAVE_PATH, SAVE_VERSION) {
         return false
     }
 
@@ -121,8 +109,69 @@ hello_net_save :: proc(self: ^HelloNet) -> bool {
 }
 ```
 
-`@(gd_method)` also makes it callable from a button or a GDScript, as
-`game.save()`.
+`kboot.boot_save` writes the file. It returns false in any window but the
+host's, because the game's state is the host's. `@(gd_method)` also makes the
+procedure callable from a button or a GDScript, as `game.save()`.
+
+### What only the host knows
+
+An entity's fields are in the file because the host replicates them. A plain
+field of the game script is known to nobody else, so it needs a tag to be
+saved:
+
+**In `scripts/hello.odin`**
+
+```odin
+    spawns:        gd.Node2d `gd:"onready=Spawns,spawn_points"`,
+    // How long this game has been played, in seconds. Only the host counts
+    // it, in a plain field; `backup` puts it in the save file.
+    played:        f64 `gd:"backup"`,
+}
+```
+
+**In `scripts/hello.odin`**
+
+```odin
+    if self.ses.is_host && kboot.boot_phase(&self.boot) == .Playing {
+        self.played += delta
+    }
+
+    if gd.is_action_just_pressed("save_game") {
+        hello_net_save(self)
+    }
+
+    if gd.is_action_just_pressed("load_game") {
+        hello_net_load(self)
+    }
+
+    // Move this window's own square. x and y are owner-streamed fields that
+    // the square's node shows, so writing them is all it takes for this
+    // window and every other window to see the move.
+    player, mine := player_mine(&self.boot)
+
+    if !mine {
+        return
+    }
+
+    move := gd.get_vector("move_left", "move_right", "move_up", "move_down") * SPEED * f32(delta)
+    player.x = clamp(player.x + move.x, 8, 632)
+    player.y = clamp(player.y + move.y, 8, 352)
+}
+```
+
+**In `scripts/hello.odin`**
+
+```odin
+// The seconds this game has been played, for a label or a test.
+@(gd_method)
+hello_net_played :: proc(self: ^HelloNet) -> int {
+    return int(self.played)
+}
+```
+
+`backup` works for numbers, plain structs, fixed arrays, and maps and dynamic
+arrays of those. The same tag carries the field to a new host when
+[the host is replaced](migration.md).
 
 ## 3. Load
 
@@ -131,56 +180,37 @@ hello_net_save :: proc(self: ^HelloNet) -> bool {
 ```odin
 // From the lobby: host the saved game instead of a new one. This window
 // becomes its host, the squares stand where they stood, and each player who
-// joins with the token they had gets their square back.
+// joins with the token they had gets their square back. When it cannot, the
+// lobby's status line says why.
 @(gd_method)
 hello_net_load :: proc(self: ^HelloNet) -> bool {
-    if kboot.boot_phase(&self.boot) != .Menu {
-        return false
-    }
-
-    name := kboot.boot_name(&self.boot, kboot.DEFAULT_PLAYER_NAME)
-    _, problem := ksave.resume(&self.ses, name, SAVE_PATH, SAVE_VERSION)
-
-    switch problem {
-    case .No_File:
-        gui.lobby_set_status(&self.boot.ui, "There is no saved game")
-        return false
-    case .Bad_Envelope, .Wrong_Version:
-        gui.lobby_set_status(&self.boot.ui, "The saved game is from another version")
-        return false
-    case .Corrupt:
-        gui.lobby_set_status(&self.boot.ui, "The saved game cannot be read")
-        return false
-    case .Ok:
-    }
-
-    // The session holds the saved game now. Open the socket under it and
-    // hand that socket to Kit; the Host button's own path would start a new
-    // game and discard what was just loaded.
-    if !gd.host(self.owner, kboot.boot_default_port(&self.boot)) ||
-       !netgd.transport_adopt_peer(&self.boot.wire, &netgd.ENET) {
-        gd.multiplayer_clear_peer(self.owner)
-        ksess.session_reset(&self.ses)
-        gui.lobby_set_status(&self.boot.ui, "Could not host (port taken?)")
-        return false
-    }
-
-    gui.lobby_show_menu(&self.boot.ui, false, false)
-    gui.chat_show(&self.boot.chat, true)
-    return true
+    _, result := kboot.boot_default_resume(&self.boot, SAVE_PATH, SAVE_VERSION)
+    return result == .Ok
 }
 ```
 
-Loading has three steps, in this order:
+`kboot.boot_default_resume` does what the Host button does, with the saved
+game in place of a new one: it hosts on the same port under the same name,
+with a join code when the game has a signaling server. This window is the
+host of the saved game, the squares are created from the file, and the lobby
+hides because the game is running. Joining players are seated as in any
+game.
 
-1. `ksave.resume` reads the file and fills the session: this window is the
-   host of the saved game, and the squares are created from the file.
-2. `gd.host` opens the socket players connect to.
-3. `netgd.transport_adopt_peer` tells Kit that the socket belongs to this
-   game, so Kit closes it when the game ends.
+When it cannot load, the lobby stays and its status line says why. The
+second value it returns tells the code:
 
-From there the core carries on as after **Host**: the lobby hides because the
-game is running, and joining players are seated.
+| Result | Status line | When |
+| --- | --- | --- |
+| `.Ok` | `Hosting the saved game on :4242` | The game is loaded and hosted. |
+| `.No_File` | `There is no saved game` | Nothing was saved at the path. |
+| `.Wrong_Version`, `.Bad_Envelope` | `The saved game is from another version` | Another `SAVE_VERSION`, or a file this version of Kit does not read. |
+| `.Corrupt` | `The saved game cannot be read` | The file is damaged. |
+| `.Not_Hosted` | `Could not host (port taken?)` | The port is in use. |
+| `.Busy` | unchanged | A game is already running in this window: load from the lobby. |
+
+The fields tagged `backup` are read back as part of the load. The first
+value is for a game that passes bytes of its own to `boot_save`; this page
+does not.
 
 ## How a player gets their square back
 
@@ -218,10 +248,10 @@ keys.
 
 ## Pitfalls
 
-- **Only the host can save.** `hello_net_save` returns false in any other
-  window; the game's state is the host's.
-- **Load, do not Host.** The Host button starts a new game. A loaded game is
-  hosted by the three steps above.
+- **Only the host can save.** `kboot.boot_save` returns false in any other
+  window.
+- **Load, do not Host.** The Host button starts a new game.
+  `boot_default_resume` hosts the saved one.
 - **A player without their token is a newcomer.** The seat and the square
   they had are not given to them; that square stays where it is with nobody
   to move it. On one machine, pass the same `--token=` to a window as
@@ -230,12 +260,12 @@ keys.
   entities makes old files wrong; loading one then reports `The saved game
   is from another version` instead of reading it. Kit's own file layout is
   checked the same way.
-- **Data only the host keeps is not saved by itself.** A wave timer in a
-  plain field of the game script restarts at zero. Tag such fields
-  `gd:"backup"`, pass the bytes `hello_net_backup_write` produces as the
-  fourth argument of `ksave.save_write`, and read what `ksave.resume` returns
-  with `hello_net_backup_read`
-  ([`kit/save`: declaring the game blob](../../kit/save.md#declaring-the-game-blob)).
+- **A plain field is not saved without the tag.** A wave timer in an
+  untagged field of the game script restarts at zero in a loaded game.
+- **Changing the tagged fields makes old files unreadable.** The file
+  records which fields it holds. After adding, removing or retyping a
+  `backup` field, an older file is refused with `The saved game is from
+  another version`; raise `SAVE_VERSION` in the same change.
 - **A simulation game restarts its simulation.** With
   [the simulation core](core-sim.md) the file holds the fields the host
   decided; inputs on their way and the history used for corrections are not
@@ -245,6 +275,9 @@ keys.
 
 - The file's layout, versions and the lower-level calls for save slots:
   [`kit/save`](../../kit/save.md).
+- Loading on a port of your choice, or over another transport:
+  `kboot.boot_resume` and `kboot.boot_open_resume` in
+  [`kit/boot`](../../kit/boot.md#saving-a-run-and-hosting-it-again).
 - Carrying on at once when the host leaves, without a file:
   [keep the game going when the host leaves](migration.md).
 - What happens to a square whose player is away:

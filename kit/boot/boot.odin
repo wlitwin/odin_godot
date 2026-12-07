@@ -419,6 +419,18 @@ Boot :: struct {
     // storage.
     run_over:         bool,
 
+    // How to set the simulation lane up again for another run, as the
+    // generated attach handed it to boot_lane; nil for a lane wired by hand.
+    lane_game:        rawptr,
+    lane_rebuild:     Lane_Rebuild_Proc,
+    lane_cfg:         ksim.Lane_Config,
+
+    // The game's `gd:"backup"` fields (boot_backup_fields): boot_save writes
+    // them into the save file and the resume procedures read them back.
+    fields_game:      rawptr,
+    fields_write:     Backup_Write_Proc,
+    fields_read:      Backup_Read_Proc,
+
     // boot_host_coded and boot_join_code's state (the join-code rendezvous,
     // netgd/code.odin): pumped inside boot_pump. A host's generated code lands
     // in the lobby status (and boot_room_code), and a joiner's resolved endpoint
@@ -439,7 +451,30 @@ Boot :: struct {
 //     ksim.lane_init(&self.lane, &self.ses, size_of(Runner_Input))
 //     ksim.lane_set_sim(&self.lane, self, game_sample, nil)
 //     kboot.boot_lane(&self.boot, &self.lane)
-boot_lane :: proc(b: ^Boot, lane: ^ksim.Lane) {
+//
+// `rebuild` is the same setup as a procedure Boot can call: lane_init with
+// `cfg` and whatever the game sets on the lane after it. A lane does not
+// reset with its session, so a client's lane that followed one host cannot
+// follow the next; with `rebuild`, Boot destroys it and sets it up again when
+// a run ends on this screen (see boot_run_over). The generated attach passes
+// the generated `<game>_lane_init`. Without it such a run is left on screen.
+boot_lane :: proc(
+    b: ^Boot,
+    lane: ^ksim.Lane,
+    game: rawptr = nil,
+    rebuild: Lane_Rebuild_Proc = nil,
+    cfg := ksim.Lane_Config{},
+) {
+    b.lane_game, b.lane_rebuild, b.lane_cfg = game, rebuild, cfg
+    boot_lane_install(b, lane)
+}
+
+// Sets a lane up from nothing: lane_init with `cfg`, then the game's own
+// settings on it (see boot_lane).
+Lane_Rebuild_Proc :: proc(game: rawptr, lane: ^ksim.Lane, ses: ^ksess.Session, cfg: ksim.Lane_Config)
+
+@(private)
+boot_lane_install :: proc(b: ^Boot, lane: ^ksim.Lane) {
     b.lane = lane
     // A removed predicted spawn (a refused or lost fire) frees its node through here.
     ksim.lane_set_spawn_free(lane, b, boot_free_predicted)
@@ -819,26 +854,54 @@ boot_pump :: proc(b: ^Boot, delta: f64, now: f64) -> (events: []ksess.Event, mar
 }
 
 // End the run on this screen and return to the menu, inside the live Boot.
-// The world the run left is removed (each entity's `_freed` hook runs, then
-// `_wiped` when migration is declared), the connection is released, and the
-// session goes back to its state before the first start, so the lobby's Host
-// and Join buttons open a fresh run. The lobby, the chat and its lines stay,
-// and so does the lobby's status line: the event that ended the run set it,
-// and the game's hook for that event may have replaced it since.
-//
-// Not for a game with a simulation lane: a lane has to be destroyed and
-// initialized again by the code that wired it before it can follow another
-// authority, which Boot cannot do on the game's behalf.
+// The lobby's status line is left alone: the event that ended the run set it,
+// and the game's hook for that event may have replaced it since. When the run
+// cannot be cleared yet, it stays as it is and the next pump tries again.
 @(private = "file")
 boot_run_end :: proc(b: ^Boot) {
-    b.run_over = false
-    assert(b.lane == nil, "boot_run_end cannot reset a simulation lane; see boot_run_over")
+    if boot_run_clear(b) {
+        b.run_over = false
+    }
+}
+
+// Take a run off this screen and leave the attached Boot at its menu. The
+// world the run left is removed (each entity's `_freed` hook runs, then
+// `_wiped` when migration is declared), the connection is released, and the
+// session goes back to its state before the first start, so the lobby's Host
+// and Join buttons open a fresh run. The lobby, the chat and its lines stay.
+//
+// A simulation lane's ticks, anchor and input history belong to the run that
+// is over, so the lane is destroyed and set up again through the procedure
+// the attach gave boot_lane. false when it cannot be destroyed right now (a
+// world operation is in flight); nothing has changed then. A lane wired by
+// hand has no such procedure: its entities are untracked and the rest of it
+// is left to the game.
+@(private = "file")
+boot_run_clear :: proc(b: ^Boot) -> bool {
+    rebuild := b.lane != nil && b.lane_rebuild != nil
+
+    if rebuild {
+        if ksim.lane_destroy(b.lane) != .Ok {
+            return false
+        }
+    } else if b.lane != nil {
+        for id in b.ent_types {
+            ksim.lane_untrack(b.lane, id)
+        }
+    }
+
     boot_entities_wipe(b) // before the session's registry goes: the `_freed` hooks read it
     netgd.transport_close(&b.wire)
     boot_web_reset(b)
     ksess.session_reset(b.ses)
     b.world_seen = false
     b.world_pending = false
+
+    if rebuild {
+        b.lane_rebuild(b.lane_game, b.lane, b.ses, b.lane_cfg)
+        boot_lane_install(b, b.lane)
+    }
+
     gui.lobby_show_menu(&b.ui, true, false)
     gui.score_show(&b.score, false)
     boot_lobby_refresh(b)
@@ -850,6 +913,8 @@ boot_run_end :: proc(b: ^Boot) {
         gd.canvas_item_set_visible(b.ui.root, true)
         b.lobby_phase = .Menu
     }
+
+    return true
 }
 
 @(private) // forward.odin's table repaints through this on both roster changes
@@ -1051,6 +1116,169 @@ boot_serve :: proc(b: ^Boot, port: int, name: string, max_peers := 32, token: u6
     return true
 }
 
+// Writes and reads the game's `gd:"backup"` fields (see boot_backup_fields).
+Backup_Write_Proc :: proc(game: rawptr, w: ^knet.Writer)
+Backup_Read_Proc :: proc(game: rawptr, r: ^knet.Reader) -> bool
+
+// Tell Boot how to write and read the state only the host keeps, so a saved
+// run carries it: boot_save writes it into the file and the resume procedures
+// read it back. The generated attach calls this with the generated
+// `<class>_backup_write` and `_read` when the game class has `gd:"backup"`
+// fields; a game with hand-written serialization passes its own pair.
+boot_backup_fields :: proc(b: ^Boot, game: rawptr, write: Backup_Write_Proc, read: Backup_Read_Proc) {
+    b.fields_game, b.fields_write, b.fields_read = game, write, read
+}
+
+// The Save button: the host writes the whole run to `path` (ksave's file
+// format: every entity, the roster and its identities, the scores) together
+// with the game's `gd:"backup"` fields. `game_blob`, when given, is stored in
+// place of those fields, for a game that serializes its own state; the resume
+// procedures hand it back. false when this instance is not hosting a run, or
+// the file could not be written. Load it with boot_resume.
+boot_save :: proc(b: ^Boot, path: string, game_version: u16, game_blob: []u8 = nil) -> bool {
+    if b.ses == nil || !b.ses.ran || !b.ses.is_host {
+        return false
+    }
+
+    fields := knet.writer_make()
+    defer knet.writer_destroy(&fields)
+    blob := game_blob
+
+    if blob == nil && b.fields_write != nil {
+        b.fields_write(b.fields_game, &fields)
+        blob = knet.writer_bytes(&fields)
+    }
+
+    file := knet.writer_make()
+    defer knet.writer_destroy(&file)
+    ksave.save_write(b.ses, &file, game_version, blob)
+    return ksave.write_file(path, knet.writer_bytes(&file))
+}
+
+// What became of a request to host a saved run (boot_open_resume and the
+// procedures built on it). Every result but .Ok leaves the menu as it was,
+// and every one but .Busy puts the reason on the lobby's status line.
+Resume_Result :: enum {
+    Ok,
+    Busy, // a run is open on this Boot already: resume from the menu
+    No_File, // nothing is saved at the path
+    Bad_Envelope, // not a save file this version of Kit reads
+    Wrong_Version, // saved by another version of the game
+    Corrupt, // the saved session does not parse
+    Not_Hosted, // the transport refused, for example a taken port
+}
+
+// Host a saved run over `t`: the generic procedure behind boot_resume, as
+// boot_open_host is behind boot_host. From the menu only. The file (written
+// with ksave.save_write) is read and checked before anything opens, so a
+// missing or incompatible file costs no socket. Then the transport opens as
+// for any host, and the saved run is loaded into the session: the caller is
+// its host under the identity that saved it, every entity is created again
+// through the factory, and the other players' seats wait for them to rejoin
+// with their tokens.
+//
+// The game's `gd:"backup"` fields are read back from the file as part of the
+// load (boot_backup_fields). A game that gave boot_save bytes of its own gets
+// them as the first return value, allocated with the temp allocator: read
+// them at once. A save that turns out unusable after the transport opened is
+// taken down again. The caller words .Not_Hosted for its transport, as it
+// does for boot_open_host.
+boot_open_resume :: proc(
+    b: ^Boot,
+    t: ^netgd.Transport,
+    at: netgd.Endpoint,
+    name: string,
+    path: string,
+    game_version: u16,
+    token: u64 = 0,
+) -> (
+    game_blob: []u8,
+    result: Resume_Result,
+) {
+    if boot_phase(b) != .Menu {
+        return nil, .Busy
+    }
+
+    bytes, found := ksave.read_file(path, context.temp_allocator)
+
+    if !found {
+        gui.lobby_set_status(&b.ui, "There is no saved game")
+        return nil, .No_File
+    }
+
+    r := knet.reader_make(bytes)
+    header, readable := ksave.save_read_header(&r)
+
+    if !readable || header.game_version != game_version {
+        gui.lobby_set_status(&b.ui, "The saved game is from another version")
+        return nil, readable ? .Wrong_Version : .Bad_Envelope
+    }
+
+    if !boot_open_host(b, t, at, name, token) {
+        return nil, .Not_Hosted
+    }
+
+    // The open started an empty run; the saved one replaces it before any
+    // frame has pumped it.
+    if !ksave.save_restore(b.ses, name, &r, header) {
+        b.run_over = !boot_run_clear(b)
+        gui.lobby_set_status(&b.ui, "The saved game cannot be read")
+        return nil, .Corrupt
+    }
+
+    // The game's `gd:"backup"` fields, when it declares any. Their bytes
+    // carry a hash of the field list, so they fail to read only when those
+    // fields changed without a new game_version: the same answer as a file
+    // from another version, with the loaded run taken down again.
+    if b.fields_read != nil {
+        fields := knet.reader_make(header.game_blob)
+
+        if !b.fields_read(b.fields_game, &fields) {
+            b.run_over = !boot_run_clear(b)
+            gui.lobby_set_status(&b.ui, "The saved game is from another version")
+            return nil, .Wrong_Version
+        }
+    }
+
+    boot_lobby_refresh(b)
+    return header.game_blob, .Ok
+}
+
+// The Load button with its full setup: host the run saved at `path` on an
+// ENet port, as boot_host hosts a new one. See boot_open_resume for what
+// happens and what is returned; the status line says how it went.
+boot_resume :: proc(
+    b: ^Boot,
+    path: string,
+    game_version: u16,
+    port: int,
+    name: string,
+    max_peers := 32,
+    token: u64 = 0,
+) -> (
+    game_blob: []u8,
+    result: Resume_Result,
+) {
+    game_blob, result = boot_open_resume(
+        b,
+        &netgd.ENET,
+        {port = port, max_peers = max_peers},
+        name,
+        path,
+        game_version,
+        token,
+    )
+
+    #partial switch result {
+    case .Ok:
+        gui.lobby_set_status(&b.ui, fmt.tprintf("Hosting the saved game on :%d", port))
+    case .Not_Hosted:
+        gui.lobby_set_status(&b.ui, "Could not host (port taken?)")
+    }
+
+    return
+}
+
 // Register the game's album (kit/xfer: latest payload per (player, kind), for
 // sprays and skins) so its two chores become Kit's: boot_pump pumps it once
 // per net tick (chunks go out on the session's cadence) and every
@@ -1167,15 +1395,22 @@ boot_host_coded :: proc(
         return false
     }
 
+    boot_code_register(b, url, port, room)
+    return true
+}
+
+// Register an open ENet host's port with the signaling server for a join
+// code, and say so on the status line. The session stands either way.
+@(private)
+boot_code_register :: proc(b: ^Boot, url: string, port: int, room := "") {
     b.rdv_seen = .Idle
 
     if !netgd.code_host_open(&b.rdv, url, port, room) {
         gui.lobby_set_status(&b.ui, "Hosting — but the signaling server is unreachable (no code)")
-        return true
+        return
     }
 
     gui.lobby_set_status(&b.ui, fmt.tprintf("Hosting on :%d — minting a join code…", port))
-    return true
 }
 
 // The Join button, join-code version: exchange a friend's code for the host's

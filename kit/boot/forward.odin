@@ -183,12 +183,20 @@ boot_forward :: proc(b: ^Boot, ev: ksess.Event) {
 // lost with no migration declared, or the host removed this player. It does
 // so for a game on the default session flow, whose lobby follows the phase
 // and so comes back with the reason, and it leaves a game that runs its own
-// flow to decide for itself in `<game>_host_left` and `<game>_kicked`. A game
-// with a simulation lane is left alone too (see boot_run_end); it ends such a
-// run with `<game>_detach` followed by `<game>_attach`.
+// flow to decide for itself in `<game>_host_left` and `<game>_kicked`.
+//
+// A simulation lane has to be set up again for the next run, so a game with
+// one needs the rebuild procedure the generated attach gives boot_lane. A
+// lane with a physics world attached is left alone: the attachment is not
+// part of that setup. Such a game ends the run with `<game>_net_detach`
+// followed by `<game>_net_attach`.
 @(private)
 boot_run_over :: proc(b: ^Boot) -> bool {
-    return b.lobby_follows && b.lane == nil && b.ses != nil && !b.ses.is_host
+    if !b.lobby_follows || b.ses == nil || b.ses.is_host {
+        return false
+    }
+
+    return b.lane == nil || (b.lane_rebuild != nil && ksim.lane_world_status(b.lane) == .Unsupported)
 }
 
 // The three ways a seat ends before it began: a refusal, a denial, a kick.

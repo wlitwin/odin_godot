@@ -1,16 +1,21 @@
 extends SceneTree
 
-# Driver for run.sh's "host lost" act, on the game exactly as it is: it has no
-# migration hooks and no host_left hook, so what happens here is Kit's own
+# Driver for the "host lost" act of examples/hello_net and examples/hello_sim
+# (tests/kitboot/host_lost.sh), on each game exactly as it is: neither has
+# migration hooks or a host_left hook, so what happens here is Kit's own
 # doing. ROLE names the window:
 #
-#   host   hosts; the act kills its process once the guest plays.
-#   guest  joins with HELLO_ROLE=join and sees the host disappear. It must end
-#          up in the lobby: phase Menu, no squares left, the lobby showing and
-#          its status line giving the reason. It then presses Host in that
-#          lobby, plays a new game of its own on the same port, and waits for
-#          the late window to join it.
-#   late   joins the guest's new game.
+#   host    hosts; the act kills its process once the guest plays.
+#   guest   joins with HELLO_ROLE=join and sees the host disappear. It must
+#           end up in the lobby: phase Menu, no squares left, the lobby
+#           showing and its status line giving the reason. When the file
+#           JOIN_FILE appears, a new host is up on the same port: the guest
+#           presses Join in that lobby, plays in the new game, and walks its
+#           square to the right.
+#   second  the new host. It sees the guest arrive and its square walk.
+#
+# Joining a second host from the same window is the part a simulation game
+# cannot do with the lane it had: that lane followed the first host's ticks.
 
 const MENU := 0 # kboot.Boot_Phase.Menu
 const PLAYING := 3 # kboot.Boot_Phase.Playing
@@ -25,6 +30,7 @@ var said := {}
 var stage := "joining"
 var menu_at := -1
 var done_at := -1
+var walk_from := 0.0
 
 func _initialize() -> void:
 	role = OS.get_environment("ROLE")
@@ -52,6 +58,21 @@ func squares() -> int:
 			count += 1
 		pending.append_array(node.get_children())
 	return count
+
+# This window's own square, as the game's probes report it.
+func my_x() -> float:
+	return float(game.call("probe_player_x", 0))
+
+# The x of the square that is not this window's.
+func other_x() -> float:
+	var pending: Array[Node] = [game]
+	while not pending.is_empty():
+		var node: Node = pending.pop_back()
+		var script: Script = node.get_script()
+		if script != null and script.resource_path.ends_with("player.odin") and absf((node as Node2D).position.x - my_x()) > 1.0:
+			return (node as Node2D).position.x
+		pending.append_array(node.get_children())
+	return my_x()
 
 func lobby() -> Control:
 	return game.find_child("Lobby", true, false) as Control
@@ -89,10 +110,14 @@ func _process(_delta: float) -> bool:
 	match role:
 		"host":
 			pass # the act kills this process
-		"late":
+		"second":
 			if phase == PLAYING and players == 2 and squares() == 2:
-				say("JOINED")
-				done_at = now
+				if not said.has("GUEST_ARRIVED"):
+					say("GUEST_ARRIVED")
+					walk_from = other_x()
+				elif absf(other_x() - walk_from) > 20.0:
+					say("SAW_THE_WALK")
+					done_at = now
 		"guest":
 			guest(now, phase, players)
 	return false
@@ -114,16 +139,23 @@ func guest(now: int, phase: int, players: int) -> void:
 				and host_button_showing() and lobby_texts().has(REASON))
 			if complete:
 				say("BACK_IN_THE_MENU")
-				game.call("on_host")
-				stage = "rehosting"
+				stage = "in_the_menu"
 			elif now - menu_at > SETTLE_MS:
 				fail("the phase is Menu but squares=%d players=%d lobby_showing=%s host_button=%s texts=%s" % [
 					squares(), players, lobby().is_visible_in_tree(), host_button_showing(), lobby_texts()])
-		"rehosting":
-			if phase == PLAYING and players == 1 and squares() == 1 and not lobby().is_visible_in_tree():
-				say("REHOSTED")
-				stage = "waiting"
-		"waiting":
-			if players == 2 and squares() == 2:
-				say("LATE_ARRIVED")
+		"in_the_menu":
+			if FileAccess.file_exists(OS.get_environment("JOIN_FILE")):
+				game.call("on_join")
+				stage = "rejoining"
+		"rejoining":
+			if phase == PLAYING and players == 2 and squares() == 2 and not lobby().is_visible_in_tree():
+				say("REJOINED")
+				walk_from = my_x()
+				Input.action_press("move_right")
+				stage = "walking"
+		"walking":
+			# The new game has to run, not only exist: this square moves.
+			if my_x() - walk_from > 40.0:
+				Input.action_release("move_right")
+				say("WALKED")
 				done_at = now

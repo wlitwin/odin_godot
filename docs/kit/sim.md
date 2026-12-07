@@ -310,7 +310,12 @@ if !game_net_attach(self, kboot.Options{/* ... */}, cfg) {return}
 
 The generated `<class>_lane_init` supplies the input size, typed procedures,
 and world-pass callbacks; `boot_lane` connects the lane to Boot. Both are
-public for custom game roots. The generated entity table includes each ticking
+public for custom game roots. The generated attach also passes `boot_lane` a
+rebuild procedure (the same `<class>_lane_init` with the same configuration),
+so Boot can set the lane up again when a run ends on this screen and the
+player joins or hosts another; a custom root passes its own with
+`kboot.boot_lane(&self.boot, &self.lane, self, rebuild, cfg.lane)` to get the
+same ([a run that cannot continue](boot.md#the-default-session-flow)). The generated entity table includes each ticking
 class's `Sim_Set`, allowing the factory to track and untrack its entities on
 the lane. `<game>_net_frame` calls `boot_pump`, which runs `lane_frame` and
 `lane_present` every frame and forwards `Ev_Owner_Changed`.

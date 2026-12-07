@@ -83,16 +83,17 @@ the host's process from a terminal with `kill` instead.
 - **A killed host is noticed late.** For 6 to 9 seconds the other windows
   show a world in which only their own square moves. Nothing in the host can
   shorten that: its process ended without running any code.
-- **Three kinds of game keep the old world on screen.** Kit returns to the
-  lobby by itself only for a game on the default session flow with no
-  simulation. A game with migration hooks waits for the new host instead
-  ([migration](migration.md)). A game that replaces the lobby handlers with
-  its own flow, and a game built on [the simulation core](core-sim.md),
-  decide for themselves in `hello_net_host_left`: set a flag there, and at
-  the top of the next frame call the generated detach procedure followed by
-  the attach procedure, which builds a fresh lobby. The attach reads `--role`
-  again, so a window started with `--role=join` tries once more to join
-  before it shows that lobby.
+- **Some games keep the old world on screen.** Kit returns to the lobby by
+  itself for a game on the default session flow, with or without
+  [the simulation core](core-sim.md). A game with migration hooks waits for
+  the new host instead ([migration](migration.md)). A game that replaces the
+  lobby handlers with its own flow, and a simulation game with a physics
+  world attached to its lane, decide for themselves in
+  `hello_net_host_left`: set a flag there, and at the top of the next frame
+  call the generated detach procedure followed by the attach procedure,
+  which builds a fresh lobby. The attach reads `--role` again, so a window
+  started with `--role=join` tries once more to join before it shows that
+  lobby.
 
 ## Keeping the game going
 

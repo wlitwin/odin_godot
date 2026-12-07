@@ -12,7 +12,6 @@ import kcombat "godot:kit/combat"
 import kcomms "godot:kit/comms"
 import knet "godot:kit/net"
 import netgd "godot:kit/netgd"
-import ksave "godot:kit/save"
 import ksess "godot:kit/session"
 import gui "godot:ui"
 import "core:fmt"
@@ -40,42 +39,26 @@ cave_lobby_backup :: proc(self: ^CaveLobby, w: ^knet.Writer) {
         return
     }
 
-    write_game_blob(self, w)
-}
-
-// The campaign bytes are declared, not written by hand: the six gd:"backup"
-// fields on CaveLobby (cavecrawl.odin) generate a version-hashed
-// cave_lobby_backup_write/_read pair. Plain-data scalars are written whole,
-// the two maps get a length-prefixed loop, and there is no separate
-// hand-written read list that could fall out of order with the writer. These
-// two adapters connect the generated code to the blob call sites (a []u8 in,
-// a Writer out).
-@(private = "file")
-write_game_blob :: proc(self: ^CaveLobby, w: ^knet.Writer) {
+    // The campaign bytes are declared, not written by hand: the six
+    // gd:"backup" fields on CaveLobby (cavecrawl.odin) generate a
+    // version-hashed cave_lobby_backup_write/_read pair. Plain-data scalars
+    // are written whole, the two maps get a length-prefixed loop, and there
+    // is no separate hand-written read list that could fall out of order
+    // with the writer.
     cave_lobby_backup_write(self, w)
 }
 
-@(private = "file")
-read_game_blob :: proc(self: ^CaveLobby, blob: []u8) -> bool {
-    r := knet.reader_make(blob)
-    return cave_lobby_backup_read(self, &r)
-}
-
-// Host: write the whole run to disk in one call.
+// Host: write the whole run to disk in one call. The gd:"backup" fields go
+// into the file with the session: the generated attach registered them with
+// Boot.
 @(gd_method)
 cave_lobby_save_run :: proc(self: ^CaveLobby) {
     if !self.ses.is_host || !self.started {
         return
     }
 
-    blob := knet.writer_make()
-    defer knet.writer_destroy(&blob)
-    write_game_blob(self, &blob)
-    w := knet.writer_make()
-    defer knet.writer_destroy(&w)
-    ksave.save_write(&self.ses, &w, GAME_VERSION, knet.writer_bytes(&blob))
-    ok := ksave.write_file(save_path(), knet.writer_bytes(&w))
-    gd.print(fmt.tprintf("CAVE_SAVED ok=%v bytes=%d", ok, len(knet.writer_bytes(&w))))
+    ok := kboot.boot_save(&self.boot, save_path(), GAME_VERSION)
+    gd.print(fmt.tprintf("CAVE_SAVED ok=%v", ok))
     // The replicated-state fingerprint at the moment this snapshot was taken.
     // session_state_hash covers the delta lane only (owner-streamed x/y and
     // interpolation are excluded, so it is stable across the network and
@@ -89,18 +72,28 @@ cave_lobby_save_run :: proc(self: ^CaveLobby) {
 // Host a RESUMED run: the world, the roster (everyone reclaimable), the
 // scoreboard, and this game's own campaign state, back from the file. The
 // original host returns under its saved identity; friends rejoin with their
-// persisted tokens like any reconnect. ksave.resume reads the file and
-// restores everything; the transport starts after it (if hosting then fails,
-// the restored session is harmless, because the next *_start reinitializes it).
+// persisted tokens like any reconnect. kboot.boot_open_resume checks the file,
+// opens the transport as for any host and loads the saved run into it, the
+// gd:"backup" fields included; a file it cannot use leaves the menu as it was.
 @(gd_method)
 cave_lobby_on_resume :: proc(self: ^CaveLobby) {
     if self.running {
         return
     }
 
-    blob, err := ksave.resume(&self.ses, my_name(self), save_path(), GAME_VERSION)
+    _, result := kboot.boot_open_resume(
+        &self.boot,
+        &netgd.ENET,
+        {port = port()},
+        my_name(self),
+        save_path(),
+        GAME_VERSION,
+        my_token(),
+    )
 
-    switch err {
+    switch result {
+    case .Busy:
+        return
     case .No_File:
         gui.lobby_set_status(&self.boot.ui, "No saved run to resume")
         gd.print("CAVE_RESUME_FAIL no-file")
@@ -112,35 +105,19 @@ cave_lobby_on_resume :: proc(self: ^CaveLobby) {
     case .Corrupt:
         gd.print("CAVE_RESUME_FAIL snapshot")
         return
+    case .Not_Hosted:
+        gui.lobby_set_status(&self.boot.ui, "Could not host (port taken?)")
+        gd.print("CAVE_HOST_FAIL")
+        return
     case .Ok:
     }
 
-    if !read_game_blob(self, blob) {
-        gd.print("CAVE_RESUME_FAIL blob")
-        return
-    }
-
     // Fingerprint the restored delta lane before the resumed game ticks; it
-    // must equal the CAVE_STATE_HASH the save printed. ksave.resume restored
-    // exactly the entities save_write wrote, so a match shows nothing was
-    // dropped or misread. (read_game_blob restored only host-local state, the
-    // dwellers' AI state and the director, which is not on the delta lane.)
+    // must equal the CAVE_STATE_HASH the save printed. The restore recreated
+    // exactly the entities the save wrote, so a match shows nothing was
+    // dropped or misread. (The backup fields restored only host-local state,
+    // the dwellers' AI state and the director, which is not on the delta lane.)
     gd.print(fmt.tprintf("CAVE_STATE_HASH h=%d", ksess.session_state_hash(&self.ses)))
-
-    if !gd.host(self.owner, port()) {
-        gd.print("CAVE_HOST_FAIL")
-        return
-    }
-
-    // The restored Session must survive this socket install. Hand its peer
-    // to Kit explicitly so finalization can close it without starting over.
-    if !netgd.transport_adopt_peer(&self.boot.wire, &netgd.ENET) {
-        gd.multiplayer_clear_peer(self.owner)
-        gd.print("CAVE_HOST_FAIL ownership")
-        return
-    }
-
-    kboot.boot_succ_config(&self.boot, .Native_Addr, port(), "", my_token(), my_name(self))
 
     self.cols = kcombat.combat_columns(&self.ses) // find, not redeclare
     self.slain_col = ksess.session_stat_column(&self.ses, "slain")
@@ -153,7 +130,6 @@ cave_lobby_on_resume :: proc(self: ^CaveLobby) {
 
     self.running = true
     enter_the_cave(self)
-    gui.chat_show(&self.boot.chat, true)
     kcomms.comms_system(&self.comms, "the cave remembers")
     door_open := false
 

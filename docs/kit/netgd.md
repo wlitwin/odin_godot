@@ -164,8 +164,9 @@ select a transport and call `transport_host` or `transport_join`. Use those
 generic procedures when a setting or retry policy chooses the provider at runtime;
 see [Swapping transports](#swapping-transports).
 
-When restoring a Session before opening its socket, keep that ordering: install
-the peer with `gd.host`, then call
+[`kboot.boot_resume`](boot.md#saving-a-run-and-hosting-it-again) hosts a saved run in one
+call. When restoring a Session by hand before opening its socket, keep that
+ordering: install the peer with `gd.host`, then call
 `transport_adopt_peer(&wire, &netgd.ENET)`. Check its boolean result. Adoption
 does not reset the Session; it gives the wire responsibility for closing that
 specific peer on detach. Close a previous owned transport before installing a

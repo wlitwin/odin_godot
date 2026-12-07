@@ -142,6 +142,25 @@ boot_default_host :: proc(b: ^Boot) -> bool {
     return boot_host(b, port, name)
 }
 
+// Host the run saved at `path` the way boot_default_host hosts a new one:
+// from the menu only, on the default port under the `name` setting, with a
+// join code when a signaling server is configured. Returns the game's own
+// blob from the file and how it went (see boot_open_resume). A game calls it
+// from a Load button or key; the loaded run is already started, so nothing
+// like `<game>_on_start` follows.
+boot_default_resume :: proc(b: ^Boot, path: string, game_version: u16) -> (game_blob: []u8, result: Resume_Result) {
+    port := boot_default_port(b)
+    game_blob, result = boot_resume(b, path, game_version, port, boot_name(b, DEFAULT_PLAYER_NAME))
+
+    if result == .Ok {
+        if signaling := boot_signaling(b); signaling != "" {
+            boot_code_register(b, signaling, port)
+        }
+    }
+
+    return
+}
+
 // The default on_join: from the menu only. With a join code (boot_code) and
 // a signaling server configured it joins by code; otherwise it joins boot_address on the
 // default port. Both use the `name` setting and boot_token. Returns whether

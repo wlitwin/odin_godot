@@ -177,8 +177,14 @@ scene_lifecycle() {
 	fi
 }
 
+# HOST LOST: the host's process is killed while a guest plays, and Kit returns
+# the guest to a lobby it can host from again, with the simulation lane set up
+# for the new run (tests/kitboot/host_lost.sh).
+source "$ROOT/tests/kitboot/host_lost.sh"
+
 harness_act "scene lifecycle" 1 scene_lifecycle || exit 1
 harness_act "two predicted windows" 1 two_windows || exit 1
+harness_act "host lost" 1 host_lost || exit 1
 harness_act "dedicated authority" 1 dedicated || exit 1
 harness_act "solo" 1 solo || exit 1
 harness_verdict HELLO_SIM

@@ -25,10 +25,7 @@ import gd "godot:godot"
 import kboot "godot:kit/boot"
 import kcomms "godot:kit/comms"
 import knet "godot:kit/net"
-import netgd "godot:kit/netgd"
-import ksave "godot:kit/save"
 import ksess "godot:kit/session"
-import gui "godot:ui"
 
 SPEED :: f32(160) // pixels per second
 SAVE_PATH :: "user://hello.save" // the game's own folder, on every platform
@@ -56,6 +53,9 @@ HelloNet :: struct {
     // Where squares appear: the Marker2D children of the Spawns node in
     // hello.tscn, one per player in seat order.
     spawns:        gd.Node2d `gd:"onready=Spawns,spawn_points"`,
+    // How long this game has been played, in seconds. Only the host counts
+    // it, in a plain field; `backup` puts it in the save file.
+    played:        f64 `gd:"backup"`,
 }
 
 hello_net_ready :: proc(self: ^HelloNet) {
@@ -70,6 +70,10 @@ hello_net_ready :: proc(self: ^HelloNet) {
 hello_net_process :: proc(self: ^HelloNet, delta: f64) {
     // Send and receive this frame's network traffic.
     hello_net_frame(self, delta, knet.now_s())
+
+    if self.ses.is_host && kboot.boot_phase(&self.boot) == .Playing {
+        self.played += delta
+    }
 
     if gd.is_action_just_pressed("save_game") {
         hello_net_save(self)
@@ -111,18 +115,11 @@ player_born :: proc(game: ^HelloNet, self: ^actors.Player, id: knet.Net_Id, owne
 }
 
 // The host writes the whole game to one file: every entity with its fields,
-// the roster, the scores. Returns whether a file was written.
+// the roster, the scores, and the fields tagged `backup`. Returns whether a
+// file was written; it is not in any window but the host's.
 @(gd_method)
 hello_net_save :: proc(self: ^HelloNet) -> bool {
-    if !self.ses.is_host || kboot.boot_phase(&self.boot) != .Playing {
-        return false
-    }
-
-    file := knet.writer_make()
-    defer knet.writer_destroy(&file)
-    ksave.save_write(&self.ses, &file, SAVE_VERSION)
-
-    if !ksave.write_file(SAVE_PATH, knet.writer_bytes(&file)) {
+    if !kboot.boot_save(&self.boot, SAVE_PATH, SAVE_VERSION) {
         return false
     }
 
@@ -130,43 +127,18 @@ hello_net_save :: proc(self: ^HelloNet) -> bool {
     return true
 }
 
+// The seconds this game has been played, for a label or a test.
+@(gd_method)
+hello_net_played :: proc(self: ^HelloNet) -> int {
+    return int(self.played)
+}
+
 // From the lobby: host the saved game instead of a new one. This window
 // becomes its host, the squares stand where they stood, and each player who
-// joins with the token they had gets their square back.
+// joins with the token they had gets their square back. When it cannot, the
+// lobby's status line says why.
 @(gd_method)
 hello_net_load :: proc(self: ^HelloNet) -> bool {
-    if kboot.boot_phase(&self.boot) != .Menu {
-        return false
-    }
-
-    name := kboot.boot_name(&self.boot, kboot.DEFAULT_PLAYER_NAME)
-    _, problem := ksave.resume(&self.ses, name, SAVE_PATH, SAVE_VERSION)
-
-    switch problem {
-    case .No_File:
-        gui.lobby_set_status(&self.boot.ui, "There is no saved game")
-        return false
-    case .Bad_Envelope, .Wrong_Version:
-        gui.lobby_set_status(&self.boot.ui, "The saved game is from another version")
-        return false
-    case .Corrupt:
-        gui.lobby_set_status(&self.boot.ui, "The saved game cannot be read")
-        return false
-    case .Ok:
-    }
-
-    // The session holds the saved game now. Open the socket under it and
-    // hand that socket to Kit; the Host button's own path would start a new
-    // game and discard what was just loaded.
-    if !gd.host(self.owner, kboot.boot_default_port(&self.boot)) ||
-       !netgd.transport_adopt_peer(&self.boot.wire, &netgd.ENET) {
-        gd.multiplayer_clear_peer(self.owner)
-        ksess.session_reset(&self.ses)
-        gui.lobby_set_status(&self.boot.ui, "Could not host (port taken?)")
-        return false
-    }
-
-    gui.lobby_show_menu(&self.boot.ui, false, false)
-    gui.chat_show(&self.boot.chat, true)
-    return true
+    _, result := kboot.boot_default_resume(&self.boot, SAVE_PATH, SAVE_VERSION)
+    return result == .Ok
 }
