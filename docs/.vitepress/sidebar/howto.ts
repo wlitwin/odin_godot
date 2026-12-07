@@ -70,6 +70,7 @@ const sidebar: DefaultTheme.SidebarItem[] = [
       { "text": "Something after a delay", "link": "/howto/replay/respawn" },
       { "text": "Random numbers", "link": "/howto/replay/random" },
       { "text": "An effect for something that happened", "link": "/howto/replay/effects" },
+      { "text": "Objects that come and go", "link": "/howto/replay/spawn" },
       { "text": "When a player leaves", "link": "/howto/replay/leaves" },
       { "text": "Test the rules without the game", "link": "/howto/replay/rules-test" }
     ]

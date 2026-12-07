@@ -78,6 +78,7 @@ the whole map or use your browser's Find command to locate a subject.
 | [Make something happen after a delay](howto/replay/respawn.md) | A timer kept in the World, counted in ticks, with its range and invariant |
 | [Use random numbers](howto/replay/random.md) | A generator kept in the World, drawn in the rules, the same on every machine |
 | [Show something when the game changes](howto/replay/effects.md) | A second kind of event reported by the rules and a sound route that plays it once |
+| [Objects that come and go](howto/replay/spawn.md) | A pool in the World: adding, visiting and removing objects, and a view that follows it |
 | [Test the rules without starting the game](howto/replay/rules-test.md) | Unit tests of the rules with a timeline, including a corrected input |
 
 ## Multiplayer concepts

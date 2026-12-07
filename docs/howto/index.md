@@ -80,6 +80,7 @@ Godot. Every Replay page below adds to it.
 | Make something happen after a delay: a respawn, a cooldown, a fuse | [Make something happen after a delay](replay/respawn.md) |
 | Roll dice: random loot, a random place, a critical hit | [Use random numbers](replay/random.md) |
 | Play a sound or a flash when something happens | [Show something when the game changes](replay/effects.md) |
+| Create and remove things while the game runs | [Objects that come and go](replay/spawn.md) |
 | Decide what happens to a leaving player's things | [When a player leaves](replay/leaves.md) |
 | Check a rule, a race between two players or a correction in milliseconds | [Test the rules without starting the game](replay/rules-test.md) |
 | Add a request with a shared resource and an effect, step by step | [Add a shared-key door](../replay/locked-door.md) (tutorial) |
