@@ -50,6 +50,23 @@ export default withMermaid(
     buildEnd: legacyRedirects,
     head: [['link', { rel: 'icon', type: 'image/svg+xml', href: '/odin_godot/favicon.svg' }]],
 
+    // `npm run dev` serves packages as they are, and a browser cannot import a
+    // CommonJS file. mermaid imports these CommonJS packages, and the mermaid
+    // plugin pre-bundles only the ones an older mermaid used. Without fastdom
+    // no page loads; the other two are fetched by architecture and Gantt
+    // diagrams. `npm run build` converts CommonJS itself and does not need
+    // the list.
+    vite: {
+      optimizeDeps: {
+        include: [
+          'fastdom',
+          'fastdom/extensions/fastdom-promised.js',
+          'cytoscape-fcose',
+          'dayjs/plugin/duration.js',
+        ],
+      },
+    },
+
     markdown: {
       languages: [odin],
       theme: { light: 'github-light', dark: 'github-dark' },
