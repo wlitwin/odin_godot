@@ -60,7 +60,10 @@ const sidebar: DefaultTheme.SidebarItem[] = [
     "text": "Replay",
     "items": [
       { "text": "The core project", "link": "/howto/replay/core" },
+      { "text": "Roles and launch settings", "link": "/howto/replay/roles" },
+      { "text": "Let a player ask for something", "link": "/howto/replay/second-request" },
       { "text": "Something after a delay", "link": "/howto/replay/respawn" },
+      { "text": "When a player leaves", "link": "/howto/replay/leaves" },
       { "text": "Test the rules without the game", "link": "/howto/replay/rules-test" }
     ]
   }
