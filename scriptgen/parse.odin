@@ -6624,7 +6624,8 @@ g_embedded_blocks: map[string]bool
 // A proc with a method-family attribute binds by its first param
 // (`self: ^<ScriptClass>`, or an embedded block's type — those hoist). Any
 // other receiver binds to nothing: the method compiles and silently never
-// registers. Reported per file.
+// registers. The same holds for a command or a tick written for a struct of
+// another package. Reported per file.
 lint_attributed_receivers :: proc(path, src: string, file: ^ast.File, script_structs: map[string]bool) {
     for decl in file.decls {
         vd, ok := decl.derived.(^ast.Value_Decl)
@@ -6649,6 +6650,34 @@ lint_attributed_receivers :: proc(path, src: string, file: ^ast.File, script_str
             continue
         }
 
+        recv := ""
+
+        if pl.type != nil && pl.type.params != nil && len(pl.type.params.list) > 0 {
+            recv = strings.trim_space(node_text(src, pl.type.params.list[0].type))
+        }
+
+        // A command or a tick binds to the struct its first parameter points
+        // at, and only to a struct of the package it is written in: an
+        // entity's scan and the block index both read their own package. One
+        // written for a type of another package (`self: ^actors.Lamp`)
+        // compiles and binds to nothing.
+        if has_attr(vd, "gd_command") || has_attr(vd, "gd_tick") {
+            is_command := has_attr(vd, "gd_command")
+
+            if strings.has_prefix(recv, "^") && strings.contains(recv, ".") {
+                error_at(
+                    Loc{path = path, line = name_ident.pos.line},
+                    "%s: @(%s) binds to the struct its first parameter points at, and %s is declared in another package, so this procedure binds to nothing (%s). Declare it in the package that declares that struct. When a command's rule needs the game, the entity it changes has to be declared in the game's package.",
+                    name_ident.name,
+                    is_command ? "gd_command" : "gd_tick",
+                    recv[1:],
+                    is_command ? fmt.tprintf("no `%s_cmd` is generated", name_ident.name) : "no tick runs",
+                )
+            }
+
+            continue
+        }
+
         attr := ""
 
         switch {
@@ -6662,12 +6691,6 @@ lint_attributed_receivers :: proc(path, src: string, file: ^ast.File, script_str
 
         if attr == "" {
             continue
-        }
-
-        recv := ""
-
-        if pl.type != nil && pl.type.params != nil && len(pl.type.params.list) > 0 {
-            recv = strings.trim_space(node_text(src, pl.type.params.list[0].type))
         }
 
         target := strings.has_prefix(recv, "^") ? recv[1:] : ""

@@ -630,6 +630,49 @@ if "$SGEN" "$sn" -godot:"$ROOT" >"$sn/out.log" 2>&1; then fail "a near-miss migr
 grep -q "pairs with nothing" "$sn/out.log" || fail "a typo'd migration hook must be refused, not silently dropped"
 grep -q "depot_backup" "$sn/out.log" || fail "the refusal must name the migration half the author meant"
 
+# A command written for an entity of another package. An entity's commands are
+# read from the entity's own package, so this one used to generate nothing and
+# say nothing; the first sign was "Undeclared name: lamp_toggle_cmd" at the call.
+wp="$work/wrongpkg"
+mkdir -p "$wp/actors"
+cat >"$wp/game.odin" <<'ODIN'
+//gd:extends Node
+//gd:class Game
+package wrongpkg
+
+import actors "actors"
+import gd "godot:godot"
+import knet "godot:kit/net"
+
+Game :: struct {
+	owner: gd.Node,
+}
+
+@(gd_command = knet.ACTION_ANY_SEAT)
+lamp_toggle :: proc(self: ^actors.Lamp, by: knet.Player_Id) -> bool {
+	self.lit = !self.lit
+	return true
+}
+ODIN
+cat >"$wp/actors/lamp.odin" <<'ODIN'
+//gd:extends Node2D
+//gd:class Lamp
+package wrongpkg_actors
+
+import gd "godot:godot"
+import knet "godot:kit/net"
+
+Lamp :: struct {
+	owner:  gd.Node2d,
+	net_id: knet.Net_Id,
+	lit:    bool `gd:"replicate"`,
+}
+ODIN
+if "$SGEN" "$wp" -godot:"$ROOT" >"$wp/out.log" 2>&1; then fail "a command for another package's entity must FAIL the build"; fi
+grep -q "lamp_toggle: @(gd_command) binds to the struct its first parameter points at" "$wp/out.log" || fail "the refusal must name the command and say what it binds to"
+grep -q "actors.Lamp is declared in another package" "$wp/out.log" || fail "the refusal must name the type and say it is in another package"
+grep -q 'no `lamp_toggle_cmd` is generated' "$wp/out.log" || fail "the refusal must say that no wrapper exists"
+
 # ---- fixture: the silent-footgun lints (raw-verb call, tag namespace typo,
 # any_seat off the sim lane) — each compiles fine as Odin and used to
 # misbehave silently; each is a named build error now. -----------------------
