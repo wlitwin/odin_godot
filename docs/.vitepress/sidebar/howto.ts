@@ -39,6 +39,14 @@ const sidebar: DefaultTheme.SidebarItem[] = [
       { "text": "Hand an object from player to player", "link": "/howto/kit/carry" },
       { "text": "An effect on every screen", "link": "/howto/kit/effects" }
     ]
+  },
+  {
+    "text": "Replay",
+    "items": [
+      { "text": "The core project", "link": "/howto/replay/core" },
+      { "text": "Something after a delay", "link": "/howto/replay/respawn" },
+      { "text": "Test the rules without the game", "link": "/howto/replay/rules-test" }
+    ]
   }
 ]
 

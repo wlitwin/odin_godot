@@ -3,7 +3,8 @@
 A how-to page (docs/howto/<framework>/<name>.md) names the project it starts
 from in its first line:
 
-    <!-- howto: core=examples/hello_net -->     a page that lists a core project
+    <!-- howto: core=examples/hello_net -->     a page that lists a core project in full
+    <!-- howto: starter=build/template/replay --> a page about a core the reader copies; it may list part of it
     <!-- howto: base=examples/hello_net -->     a recipe: the core plus tests/howto/<framework>/<name>/files
     <!-- howto: notes -->                       a page of settings and commands, with no project of its own
 
@@ -39,7 +40,7 @@ ROOT = Path(__file__).resolve().parents[2]
 DOCS = ROOT / "docs" / "howto"
 FIXTURES = ROOT / "tests" / "howto"
 
-HEADER = re.compile(r"\A<!-- howto: (core|base)=([^ ]+) -->\n")
+HEADER = re.compile(r"\A<!-- howto: (core|starter|base)=([^ ]+) -->\n")
 NOTES = re.compile(r"\A<!-- howto: notes(?: of ([^ ]+))? -->\n")
 FENCE = re.compile(r"^```(\w*)\n(.*?)^```$", re.MULTILINE | re.DOTALL)
 LABEL = re.compile(r"^\*\*(File|New file|Replace|In) `([^`\n]+)`\*\*[^\n]*\n\n\Z", re.MULTILINE)
@@ -119,7 +120,7 @@ def check_page(page):
     name = f"{page.parent.name}/{page.stem}"
     where = page.relative_to(ROOT)
 
-    if kind == "core":
+    if kind in ("core", "starter"):
         listed = set()
         for label, file, body in listings(page):
             if file not in core:
@@ -133,7 +134,7 @@ def check_page(page):
                     raise ValueError(f"{where}: an excerpt of {file} is not in {base_name}/{file}")
             else:
                 raise ValueError(f"{where}: a core page lists with File or In, not {label}")
-        missing = set(core) - listed
+        missing = set() if kind == "starter" else set(core) - listed
         if missing:
             raise ValueError(f"{where}: the page does not list {sorted(missing)}")
         return name, 0

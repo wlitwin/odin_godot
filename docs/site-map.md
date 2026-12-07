@@ -55,6 +55,9 @@ the whole map or use your browser's Find command to locate a subject.
 | [Health, damage and respawn](howto/kit/health.md) | Host-counted damage, a respawn the owning window performs, and a teleport |
 | [Hand an object from player to player](howto/kit/carry.md) | Changing an entity's owner on the host |
 | [An effect on every screen](howto/kit/effects.md) | A one-time event announced by the host |
+| [The Replay core project](howto/replay/core.md) | Getting and running the starter, the split between rules and script, and the two files the Replay pages change |
+| [Make something happen after a delay](howto/replay/respawn.md) | A timer kept in the World, counted in ticks, with its range and invariant |
+| [Test the rules without starting the game](howto/replay/rules-test.md) | Unit tests of the rules with a timeline, including a corrected input |
 
 ## Multiplayer concepts
 

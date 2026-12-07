@@ -5,7 +5,7 @@
 #
 # A recipe is docs/howto/<framework>/<name>.md plus tests/howto/<framework>/<name>/:
 #   files/        the files that differ from the core project the page starts from
-#   test/driver.gd  what each window does and prints (extends the shared driver)
+#   test/driver.gd  what each window does and prints (extends the shared driver); optional
 #   test/act.sh     the scenario: which windows start, and what their logs must say
 # The core project is named in the page's first line (examples/hello_net for
 # most Kit recipes). A recipe's project is a copy of the core with files/ laid
@@ -53,14 +53,21 @@ play_recipe() {
 	# The core as it is checked in, without its own tests and notes.
 	(cd "$ROOT" && git ls-files -- "$base") | while IFS= read -r file; do
 		case "$file" in
-			*/run.sh | */*_run.sh | */*_test.gd | */README.md | *.uid) continue ;;
+			*/run.sh | */*_run.sh | */*_test.gd | */README.md | *.uid | */dev/*) continue ;;
 		esac
 		mkdir -p "$project/$(dirname "${file#"$base"/}")"
 		cp "$ROOT/$file" "$project/${file#"$base"/}"
 	done
+	if [[ ! -f "$project/odin_godot.gdextension" ]]; then
+		# A starter template has no manifest of its own; a checkout uses this one.
+		cp "$ROOT/examples/survivors/odin_godot.gdextension" "$project/"
+	fi
 	cp -R "$recipe/files/." "$project/"
 	cp "$HERE/${name%%/*}/driver_base.gd" "$project/howto_driver_base.gd"
-	cp "$recipe/test/driver.gd" "$project/howto_driver.gd"
+	# A recipe that is checked without windows (a unit test of rules) has no driver.
+	if [[ -f "$recipe/test/driver.gd" ]]; then
+		cp "$recipe/test/driver.gd" "$project/howto_driver.gd"
+	fi
 
 	if ! bash "$ROOT/build/build_scripts.sh" "$project" >"$project/build.log" 2>&1; then
 		cat "$project/build.log"

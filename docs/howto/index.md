@@ -44,9 +44,21 @@ with the arrow keys. Every Kit page below adds to it.
 | Let a player carry something and pass it on | [Hand an object from player to player](kit/carry.md) |
 | Play a sound or particles on everyone's screen | [An effect on every screen](kit/effects.md) |
 
-## Which mechanism for which job
+## Replay
 
-The pages above come down to a small set of choices.
+Start with [the Replay core project](replay/core.md): two players on a line
+and one coin, with the rules in a package of their own that never touches
+Godot. Every Replay page below adds to it.
+
+| I want to… | Page |
+| --- | --- |
+| Make something happen after a delay: a respawn, a cooldown, a fuse | [Make something happen after a delay](replay/respawn.md) |
+| Check a rule, a race between two players or a correction in milliseconds | [Test the rules without starting the game](replay/rules-test.md) |
+| Add a second kind of request and a shared resource | [Add a shared-key door](../replay/locked-door.md) (tutorial) |
+
+## Which mechanism for which job in Kit
+
+The Kit pages above come down to a small set of choices.
 
 | The thing | Use | Page that shows it |
 | --- | --- | --- |
