@@ -64,6 +64,7 @@ comments, for seeing how the pieces fit together.
 | Play a sound or particles on everyone's screen | [An effect on every screen](kit/effects.md) |
 | Shoot something that flies and hits | [Fire projectiles](kit/projectiles.md) |
 | Shoot something that hits at once, and have it land where it was aimed | [Shoot with an instant hit](kit/hitscan.md) |
+| Shoot in a game where the host moves every player | [Shoot in a simulation game](kit/sim-shoot.md) |
 | Tell one player something that nobody else receives | [Send a message to one player](kit/messages.md) |
 
 ## Replay

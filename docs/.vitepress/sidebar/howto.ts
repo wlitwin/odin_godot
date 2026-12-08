@@ -57,6 +57,7 @@ const sidebar: DefaultTheme.SidebarItem[] = [
       { "text": "An effect on every screen", "link": "/howto/kit/effects" },
       { "text": "Fire projectiles", "link": "/howto/kit/projectiles" },
       { "text": "Shoot with an instant hit", "link": "/howto/kit/hitscan" },
+      { "text": "Shoot in a simulation game", "link": "/howto/kit/sim-shoot" },
       { "text": "A message to one player", "link": "/howto/kit/messages" }
     ]
   },

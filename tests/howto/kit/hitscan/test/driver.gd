@@ -51,9 +51,11 @@ func step(now_ms: int) -> bool:
 			if walk_to(STAND - Vector2(40, 0)):
 				say("LEFT_OF_PLACE")
 			return false
-		# The last steps are straight to the right: the height is corrected
-		# within the first few pixels of this leg.
-		if not walk_to(STAND):
+		# Straight to the right and nothing else, so the square faces right.
+		# Correcting the height on the way could end the walk on a diagonal.
+		stop()
+		if my_position().x < STAND.x:
+			Input.action_press("move_right")
 			return false
 		faced = true
 		say("FACING_RIGHT")

@@ -314,7 +314,7 @@ back.
 ## Related
 
 - Shooting with the host deciding hits, with compensation for latency:
-  [`kit/sim`: lag compensation](../../kit/sim.md#lag-compensation).
+  [shoot in a simulation game](sim-shoot.md).
 - A projectile the firing player sees at once: the section "Predicted spawns"
   of [`kit/sim`](../../kit/sim.md).
 - Choosing between the two cores:

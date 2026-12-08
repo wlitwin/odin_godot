@@ -68,6 +68,7 @@ the whole map or use your browser's Find command to locate a subject.
 | [Test your game with two windows](howto/kit/testing.md) | A driver, a run script and the harness's checks, with the test run as written |
 | [Fire projectiles](howto/kit/projectiles.md) | Bullets spawned by the host and drawn from a shared clock, with hits decided on the host |
 | [Shoot with an instant hit](howto/kit/hitscan.md) | A beam the host tests against the squares as the shooter's window showed them |
+| [Shoot in a simulation game](howto/kit/sim-shoot.md) | The fire key as input, the reload as simulated state, and the hit decided once on the server with a rewind |
 | [Complete example: a shooting duel](howto/kit/duel.md) | A whole game in full: movement, bullets, health, respawn and kills |
 | [Complete example: one ball, many hands](howto/kit/ball.md) | A whole game in full: a contested pickup, carrying, taking away and points |
 | [The Replay core project](howto/replay/core.md) | Getting and running the starter, the split between rules and script, and the two files the Replay pages change |
