@@ -130,10 +130,11 @@ The same registry and snapshot mechanism supports these session operations:
 - **Drop-in joins**: the registry replays through your factory.
 - **Reconnect after a crash**: the token reclaims the seat, and the snapshot
   restores the world.
-- **Saves**: `ksave.save_write` / `ksave.resume` write and restore an authority
-  session snapshot with the game's additional saved state (post 6).
-- **Host migration**: cooperative sessions can restore a backup and reconnect
-  peers to the new host after the game's migration setup (post 6).
+- **Saves**: `kboot.boot_save` / `kboot.boot_resume` write and restore an
+  authority session snapshot with the game's additional saved state (post 6).
+- **Host migration**: with the Host Migration setting on, a cooperative
+  session restores a backup on another player's machine and reconnects the
+  others to that new host (post 6).
 - **Single-player**: a session with one seat, using the same gameplay code.
 
 Each operation needs its documented setup, but uses the same entity identities

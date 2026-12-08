@@ -43,8 +43,9 @@ if kboot.boot_phase(&self.boot) != .Menu {
 ```
 
 `my_game_net_attach` attaches Boot, installs the generated entity factory and
-typed message routes, connects declared migration hooks, and initializes/attaches
-the generated simulation lane when the class owns one. Its optional third
+typed message routes, registers the class's `gd:"backup"` fields, turns host
+migration on when the Host Migration setting asks for it, and
+initializes/attaches the generated simulation lane when the class owns one. Its optional third
 argument is a complete `kboot.Network_Config`; zero selects `.Friends_Coop`.
 Start with `kboot.network_profile`, then override ordinary `session` or `lane`
 fields. The whole pair is validated before either layer starts. See

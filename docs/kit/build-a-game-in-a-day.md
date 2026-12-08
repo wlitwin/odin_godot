@@ -266,16 +266,19 @@ capacity checks when reclaiming their existing seats.
 ## 9. Quit and resume (30 minutes)
 
 ```odin
-// Save session state and the game-specific campaign blob.
-ksave.save_write(&self.ses, &w, GAME_VERSION, my_campaign_blob)
-// Restore session state and read the campaign blob.
-blob, err := ksave.resume(&self.ses, name, path, GAME_VERSION)
+// The host: write the run to a file.
+ok := kboot.boot_save(&self.boot, "user://run.save", GAME_VERSION)
+// From the menu: host that file instead of a new run.
+_, result := kboot.boot_default_resume(&self.boot, "user://run.save", GAME_VERSION)
 ```
 
-The save snapshot carries session identity, stats, and entities using the
-same data used for backup hosting. The game adds a blob for private state such
-as the wave director and AI clocks. Friends rejoin the resumed run with their
-persisted tokens through the normal reconnect path. See [save](save.md).
+The file carries session identity, stats, and entities, the same data used
+for backup hosting. Private host state such as the wave director and AI
+clocks goes with it when its fields are tagged `gd:"backup"`. When the file
+cannot be used, the lobby's status line says why and `result` names the case.
+Friends rejoin the resumed run with their persisted tokens through the normal
+reconnect path. See [saving a run and hosting it again](boot.md#saving-a-run-and-hosting-it-again)
+and [save](save.md).
 
 ## 9b. Carryable entities (30 minutes)
 

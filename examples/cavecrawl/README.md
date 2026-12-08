@@ -39,7 +39,7 @@ The lobby class spans several files; each entity has its own file:
 | `input.odin` | keyboard/mouse sampling and the commands it issues |
 | `rocks.odin` | projectile visuals spawned locally by the firing peer |
 | `host.odin` | the authority: game tick, dweller brains |
-| `save.odin` | the run on disk (session snapshot + game blob) |
+| `save.odin` | the run on disk (`kboot.boot_save` and `boot_open_resume`), and what the new host mends after a takeover |
 | `queries.odin` | read-only queries for HUDs and test drivers |
 | `spelunker/chest/door/pickup/dweller/relic.odin` | the entities, a file each |
 

@@ -24,20 +24,23 @@ Tokens are hashed on the host and never relayed to other peers.
 
 ## Saves
 
-`ksave.save_write` writes the authority's complete session snapshot together
-with save metadata and a game blob. That snapshot includes the roster, stats,
-and registered entities. It is distinct from a recipient's network snapshot,
-which may be filtered and need not contain enough state to resume authority.
+`kboot.boot_save` writes the authority's complete session snapshot together
+with save metadata and the game's own host state. That snapshot includes the
+roster, stats, and registered entities. It is distinct from a recipient's
+network snapshot, which may be filtered and need not contain enough state to
+resume authority.
 
 ```odin
-ksave.save_write(&self.ses, &w, GAME_VERSION, my_campaign_blob)  // save
-blob, err := ksave.resume(&self.ses, name, path, GAME_VERSION)   // load and resume
+ok := kboot.boot_save(&self.boot, path, GAME_VERSION)                    // save
+_, result := kboot.boot_default_resume(&self.boot, path, GAME_VERSION)   // load and host
 ```
 
 The session snapshot carries identity, stats, entities, and replicated fields.
-Use the game blob for other authority state, such as AI clocks and the wave
-director. Restore that state when resuming. Friends then rejoin the resumed
-run with their tokens, as they would after a dropped connection.
+Other authority state, such as AI clocks and the wave director, is saved and
+restored with it once its fields on the game script are tagged
+`gd:"backup"`. Friends then rejoin the resumed run with their tokens, as they
+would after a dropped connection. `kit/save` holds the file format and the
+lower-level calls these two are built on.
 
 ## Host migration
 
@@ -47,11 +50,14 @@ backup. Other peers reconnect with their tokens during the run. The
 integration test exercises this path by sending `kill -9`
 to the host process.
 
-Wire `Ev_Backup_Target` and `Ev_Succession`, provide the successor's address,
-and include game-specific authority state in backups. Recovery uses the last
-backup and retained identities so players can continue without creating a new
-lobby. Live migration supports the cooperative lane; it requires no installed
-simulation lane. Post 7 describes that limit.
+Turn it on with **Host Migration** in the game node's Session group. Kit then
+names the successor, publishes its address, and runs the takeover and the
+reconnects; the `gd:"backup"` fields travel in every backup, so the same tag
+serves saves and migration. Optional hooks report each step and let a game
+send or mend more. Recovery uses the last backup and retained identities so
+players can continue without creating a new lobby. Live migration supports
+the cooperative lane; it requires no installed simulation lane. Post 7
+describes that limit.
 
 ## Transports: Steam and web
 

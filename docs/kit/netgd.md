@@ -239,8 +239,9 @@ is a build error; an empty string deliberately omits a connection.
 
 The cooperative session selects a successor; `netgd.Succession` provides the
 connection information that lets survivors find it. Boot controls retry timing,
-timeouts, and reconnect orchestration. `boot_migration` installs the callbacks;
-live simulation-lane migration is not supported by this path. See
+timeouts, and reconnect orchestration. A game turns it on with the Session
+group's Host Migration ([boot](boot.md#host-migration)); live simulation-lane
+migration is not supported by this path. See
 [session recovery](session.md#backup-hosting-and-resume).
 
 A handoff record is `[kind u8][payload]`, encoded and decoded by this package
@@ -260,8 +261,9 @@ Configure `Succession{kind, signal_url, base_port, token, name}` once, normally
 through `boot_succ_config`. On `Ev_Backup_Target`, the host’s `succession_announce`
 publishes the handoff. The successor calls `succession_raise`; a survivor calls
 `succession_dial` for one connection attempt. Boot owns the retries.
-`succession_named` checks whether a successor is present. The game supplies its
-campaign backup, entity cleanup, and recovery UI through `boot_migration` callbacks.
+`succession_named` checks whether a successor is present. The game's host-only
+state travels as its `gd:"backup"` fields; entity cleanup and recovery UI are
+optional `boot_migration` callbacks.
 
 ## wire_receive and the kind byte
 
