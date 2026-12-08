@@ -202,7 +202,9 @@ for needle in \
 	'kboot.boot_attach(&self.boot, cast(gd.Node)self.owner, &self.ses, &self.comms, opts)' \
 	'board_entities(self, &self.boot)' \
 	'board_lane_init(self, &self.lane, &self.ses, cfg = cfg.lane)' \
-	'kboot.boot_lane(&self.boot, &self.lane)' \
+	'_board_lane_rebuild :: proc(game: rawptr, l: ^ksim.Lane, ses: ^ksess.Session, cfg: ksim.Lane_Config)' \
+	'kboot.boot_lane(&self.boot, &self.lane, self, _board_lane_rebuild, cfg.lane)' \
+	'kboot.boot_migration_setting(&self.boot, opts.host_migration, self, kboot.Succ_Hooks{})' \
 	'board_net_pump :: proc(self: ^Board, delta: f64, now: f64) -> kboot.Net_Frame' \
 	'board_events(self, events)' \
 	'board_net_frame :: proc(self: ^Board, delta: f64, now: f64) -> kboot.Net_Frame' \
