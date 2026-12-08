@@ -134,7 +134,7 @@ func settings_listed() -> bool:
 			break
 	if at < 0 or props[at].hint_string != "session_":
 		return false
-	var rows := ["role", "port", "address", "title", "status", "legend", "min_players", "signaling",
+	var rows := ["role", "port", "address", "title", "status", "legend", "min_players", "host_migration", "signaling",
 		"profile", "tick_rate", "max_fps", "keep_vsync", "", "lobby_scene", "chat_scene", "score_scene"]
 	if at + rows.size() >= props.size():
 		return false

@@ -316,6 +316,11 @@ session_placement() {
 # the guest to a lobby it can host from again (tests/kitboot/host_lost.sh).
 source "$ROOT/tests/kitboot/host_lost.sh"
 
+# HOST MIGRATION BY THE SETTING: with the Session group's Host Migration
+# ticked and nothing else, the game carries on when its host is killed
+# (tests/kitboot/host_migration.sh).
+source "$ROOT/tests/kitboot/host_migration.sh"
+
 session_child() { session_placement child "$1"; }
 session_autoload() { session_placement autoload "$1"; }
 
@@ -324,6 +329,7 @@ harness_act "two windows" 1 two_windows || exit 1
 harness_act "scene settings" 1 scene_settings || exit 1
 harness_act "scene wiring" 1 scene_wiring || exit 1
 harness_act "host lost" 1 host_lost || exit 1
+harness_act "host migration by the setting" 1 host_migration_setting || exit 1
 harness_act "session on a child node" 1 session_child || exit 1
 harness_act "session autoload" 1 session_autoload || exit 1
 if command -v node >/dev/null 2>&1; then

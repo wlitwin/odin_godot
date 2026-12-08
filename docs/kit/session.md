@@ -870,11 +870,12 @@ procedures for POD, `map[POD]POD`, and `[dynamic]POD` data. See
 [save](save.md#declaring-the-game-blob). Install the generated writer through
 the callback above.
 
-`kboot.boot_migration` coordinates host migration. The game declares up to
-four name-paired hooks, any of which turns migration on; Kit schedules
-takeover, clears the old world, and limits reconnect attempts. With Boot, the
-game class's `gd:"backup"` fields travel in every backup and are read back on
-the successor without a hook:
+`kboot.boot_migration` coordinates host migration: Kit schedules takeover,
+clears the old world, and limits reconnect attempts. A game on the generated
+attach turns it on with the Session group's **Host Migration**
+(`Options.host_migration`). With Boot, the game class's `gd:"backup"` fields
+travel in every backup and are read back on the successor without a hook, and
+the game may declare up to four name-paired hooks, all optional:
 
 ```odin
 // Declare each callback with @(gd_hook); unmatched callbacks fail generation.
@@ -884,8 +885,8 @@ the successor without a hook:
 @(gd_hook) my_game_wiped     :: proc(self: ^G)                   // every peer: clear pools not managed as entities
 @(gd_hook) my_game_migrating :: proc(self: ^G, step: kboot.Migrate_Step, target: string, try: int)
 
-// The generated my_game_net_attach installs my_game_succ_hooks.
-// A custom shell may call this after boot_attach:
+// The generated my_game_net_attach installs my_game_succ_hooks when Host
+// Migration is on. A custom shell calls this after boot_attach:
 kboot.boot_migration(&self.boot, self, my_game_succ_hooks)
 ```
 

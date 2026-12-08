@@ -34,33 +34,37 @@ Settings :: struct {
     // Role, Port and Address, the rows every framework shares. They open the
     // Session group. Port 0 means DEFAULT_PORT and an empty Address
     // DEFAULT_ADDRESS.
-    using rows:  launch.Settings,
+    using rows:     launch.Settings,
     // The lobby's title, its first status line ("" = none), and the control
     // hints shown at the bottom right ("" = no legend).
-    title:       gd.String `gd:"export"`,
-    status:      gd.String `gd:"export"`,
-    legend:      gd.String `gd:"export"`,
+    title:          gd.String `gd:"export"`,
+    status:         gd.String `gd:"export"`,
+    legend:         gd.String `gd:"export"`,
     // The player count at which the host's Start button appears. At 1 the
     // host starts as soon as it hosts.
-    min_players: int `gd:"export,range=1:64,default=2"`,
+    min_players:    int `gd:"export,range=1:64,default=2"`,
+    // Whether a running game is handed to another player when its host is
+    // lost (Options.host_migration). Off, the other players return to the
+    // lobby.
+    host_migration: bool `gd:"export"`,
     // The signaling server's URL, which mints and resolves join codes, when
     // the `signaling` launch setting is unset ("" = no join codes).
-    signaling:   gd.String `gd:"export"`,
+    signaling:      gd.String `gd:"export"`,
     // The network profile and the session's network tick rate in ticks per
     // second (0 = the profile's). A Network_Config the code passes to the
     // attach replaces both.
-    profile:     Network_Profile `gd:"export"`,
-    tick_rate:   int `gd:"export,range=0:240"`,
+    profile:        Network_Profile `gd:"export"`,
+    tick_rate:      int `gd:"export,range=0:240"`,
     // The development build's frame cap (0 = 120) and whether it keeps vsync
     // instead (Options.max_fps and Options.keep_vsync).
-    max_fps:     int `gd:"export,range=0:1000"`,
-    keep_vsync:  bool `gd:"export"`,
+    max_fps:        int `gd:"export,range=0:1000"`,
+    keep_vsync:     bool `gd:"export"`,
     // Editor-authored scenes that replace the stock lobby, chat and scoreboard
     // (Options.lobby_scene and its neighbors); empty builds the stock widget.
     // Each slot holds a reference to the scene the engine assigned to it.
-    lobby_scene: gd.Packed_Scene `gd:"export,subgroup=Scenes"`,
-    chat_scene:  gd.Packed_Scene `gd:"export"`,
-    score_scene: gd.Packed_Scene `gd:"export"`,
+    lobby_scene:    gd.Packed_Scene `gd:"export,subgroup=Scenes"`,
+    chat_scene:     gd.Packed_Scene `gd:"export"`,
+    score_scene:    gd.Packed_Scene `gd:"export"`,
 }
 
 // settings_merge returns `opts` and `net_cfg` with the scene's Session group
@@ -116,6 +120,10 @@ settings_merge :: proc(s: ^Settings, opts: Options, net_cfg: Network_Config) -> 
 
     if out.min_players == 0 {
         out.min_players = s.min_players
+    }
+
+    if !out.host_migration {
+        out.host_migration = s.host_migration
     }
 
     if out.port == 0 {

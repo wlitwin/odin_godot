@@ -164,10 +164,10 @@ dialing_code :: proc(b: ^Boot) -> bool {
 }
 
 Options :: struct {
-    title:       string, // the lobby's big title
-    status:      string, // the first status line ("" = none)
-    legend:      string, // bottom-right control hints ("" = no legend label)
-    msg_kind:    u8, // the game's session sub-frame byte (netgd.wire_attach)
+    title:          string, // the lobby's big title
+    status:         string, // the first status line ("" = none)
+    legend:         string, // bottom-right control hints ("" = no legend label)
+    msg_kind:       u8, // the game's session sub-frame byte (netgd.wire_attach)
     // The game's launch-setting prefix ("QD"): boot_port, boot_name and boot_token
     // read QD_PORT, QD_NAME and QD_TOKEN (same-machine playtests pick distinct seats)
     // and the link simulation reads QD_LATENCY/_JITTER/_LOSS/_BURST/_BANDWIDTH
@@ -175,29 +175,32 @@ Options :: struct {
     // `--token`, `--latency`, ... on the command line; the environment
     // variable wins (see boot_setting). "" = no launch settings, including the
     // default flow's `role`, `address`, `signaling` and `code`.
-    env:         string,
+    env:            string,
     // The default session flow's connection defaults (default_flow.odin). A
     // launch setting of the same name wins over each. boot_attach copies the
     // strings it keeps, so a temporary string is fine here.
-    port:        int, // the port hosting and joining use when `port` is unset (0 = DEFAULT_PORT)
-    address:     string, // the host a join dials when `address` is unset ("" = DEFAULT_ADDRESS)
-    signaling:   string, // the signaling server's URL when `signaling` is unset ("" = no join codes)
-    role:        launch.Role, // the role boot_role answers, and the generated attach starts, when `role` is unset (.Lobby = the lobby)
-    latency_env: string, // env var for the simulated latency ("" = <ENV>_LATENCY; with no env either, link simulation is off)
-    min_players: int, // host's Start button appears at this count (default 2)
-    spatial:     bool, // 3D game: stage/world become Node3D containers (default Node2D)
-    keep_vsync:  bool, // opt OUT of the desktop playtest unthrottle (see unthrottle_desktop)
-    max_fps:     int, // the unthrottle's cap (0 = 120): a laptop game that wants 60 says so
+    port:           int, // the port hosting and joining use when `port` is unset (0 = DEFAULT_PORT)
+    address:        string, // the host a join dials when `address` is unset ("" = DEFAULT_ADDRESS)
+    signaling:      string, // the signaling server's URL when `signaling` is unset ("" = no join codes)
+    role:           launch.Role, // the role boot_role answers, and the generated attach starts, when `role` is unset (.Lobby = the lobby)
+    latency_env:    string, // env var for the simulated latency ("" = <ENV>_LATENCY; with no env either, link simulation is off)
+    min_players:    int, // host's Start button appears at this count (default 2)
+    // Hand a running game to another player when its host is lost, instead of
+    // ending it (the Session group's Host Migration; see boot_migration_setting).
+    host_migration: bool,
+    spatial:        bool, // 3D game: stage/world become Node3D containers (default Node2D)
+    keep_vsync:     bool, // opt OUT of the desktop playtest unthrottle (see unthrottle_desktop)
+    max_fps:        int, // the unthrottle's cap (0 = 120): a laptop game that wants 60 says so
     // here instead of re-capping by hand right after boot_attach
     // Authored widget scenes (nil = the stock build): Boot adopts each one,
     // resolving the checked references on its OdinUIBindings child. The
     // requirements are described on each widget's *_adopt in godot:ui: the lobby needs
     // Title/Status/Players/Host/Join/Start; chat needs Lines/Input; the
     // scoreboard needs Grid. Anything else in a scene is the game's own.
-    lobby_scene: gd.Packed_Scene,
-    chat_scene:  gd.Packed_Scene,
-    score_scene: gd.Packed_Scene,
-    methods:     Methods, // zero = STANDARD_METHODS (on_host/on_join/…) — pass only to deviate
+    lobby_scene:    gd.Packed_Scene,
+    chat_scene:     gd.Packed_Scene,
+    score_scene:    gd.Packed_Scene,
+    methods:        Methods, // zero = STANDARD_METHODS (on_host/on_join/…) — pass only to deviate
 }
 
 // Two windows on one laptop: every game gets playtested this way,

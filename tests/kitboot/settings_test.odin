@@ -59,6 +59,7 @@ scene_settings :: proc() -> kboot.Settings {
         title = text(&scene_title),
         legend = text(&scene_legend),
         min_players = 3,
+        host_migration = true,
         profile = .Listen_Server_Action,
         tick_rate = 30,
         max_fps = 60,
@@ -78,6 +79,7 @@ settings_fill_what_the_code_leaves_unset :: proc(t: ^testing.T) {
     testing.expect_value(t, opts.legend, "Arrows move")
     testing.expect_value(t, opts.role, launch.Role.Host)
     testing.expect_value(t, opts.min_players, 3)
+    testing.expect(t, opts.host_migration, "the scene's Host Migration applies")
     testing.expect_value(t, opts.port, 5000)
     testing.expect_value(t, opts.address, "10.0.0.2")
     testing.expect_value(t, opts.signaling, "")

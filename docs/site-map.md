@@ -54,7 +54,7 @@ the whole map or use your browser's Find command to locate a subject.
 | [Scoreboard](howto/kit/scoreboard.md) | Session stats and the stock scoreboard |
 | [Put players on teams](howto/kit/teams.md) | A team field the host assigns, team spawn markers and colours |
 | [Follow your own player with the camera](howto/kit/camera.md) | One camera per window, moved to that window's own square |
-| [Keep the game going when the host leaves](howto/kit/migration.md) | Host-only state tagged for the copy, the hook that turns the hand-over on, and what the copy of the game holds |
+| [Keep the game going when the host leaves](howto/kit/migration.md) | The setting that turns the hand-over on, host-only state tagged for the copy, and the optional hooks |
 | [Save the game and load it later](howto/kit/save.md) | Writing the whole game to a file, hosting it again from the lobby, and how returning players get their squares back |
 | [Limit, lock and remove players](howto/kit/moderation.md) | A player limit, locking the room, kicking and banning, and what the other player is told |
 | [Wait in a lobby until everyone is ready](howto/kit/lobby.md) | A player profile with a ready flag, lamps in the stock lobby, and a Start that checks |

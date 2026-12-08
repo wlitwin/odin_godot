@@ -9,6 +9,7 @@ session_title = "HELLO, MULTIPLAYER"
 session_status = "Host a room, or join one at localhost"
 session_legend = "Arrows move · Enter chat"
 session_min_players = 1
+session_host_migration = true
 player_scene = ExtResource("2_player")
 
 [node name="Floor" type="Polygon2D" parent="."]

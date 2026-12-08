@@ -123,7 +123,6 @@ hello_net_host_step :: proc(self: ^HelloNet) {
 }
 
 // On every window, at each step of the hand-over: say what is going on.
-// Declaring this hook is also what turns the hand-over on for this game.
 @(gd_hook)
 hello_net_migrating :: proc(self: ^HelloNet, step: kboot.Migrate_Step, target: string, try: int) {
     switch step {

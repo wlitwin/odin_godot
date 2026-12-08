@@ -293,10 +293,11 @@ rescue. Both bags and the restored health settle in one reliable state update.
 ## 9c. Host migration (30 minutes)
 
 Periodic authority backups let another player resume hosting after the host
-disconnects. Tag what only the host knows `gd:"backup"`: those fields travel
-in every backup and are back on the successor when it takes over. Then
-declare the hooks the game needs; any one of them turns migration on, and
-the generated attach installs their table:
+disconnects. Tick **Host Migration** in the game node's Session group, and
+tag what only the host knows `gd:"backup"`: those fields travel in every
+backup and are back on the successor when it takes over. Then declare the
+hooks the game needs, all optional; the generated attach installs their
+table:
 
 - `<game>_migrating` updates status for each migration step.
 - `<game>_wiped` clears non-entity pools after Kit removes tracked entities.

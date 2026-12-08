@@ -16,6 +16,7 @@ script = ExtResource("1_cave")
 session_title = "C A V E C R A W L"
 session_status = "Host a cave, or join one at localhost"
 session_legend = "WASD walk · E use · click throw · Q drop · G set down · R heal · Tab scores · Enter chat"
+session_host_migration = true
 spelunker_scene = ExtResource("2_spel")
 chest_scene = ExtResource("3_chest")
 door_scene = ExtResource("4_door")

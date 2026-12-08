@@ -2549,10 +2549,10 @@ emit_registration :: proc(b: ^strings.Builder, s: ^Script) {
 
         fmt.sbprintf(
             b,
-            "// The migration hook table — the generated net facade installs it. A custom\n" +
-            "// game class passes it to kboot.boot_migration(&self.%s, self, %s_succ_hooks)\n" +
-            "// in ready, after boot_attach. Arms off the session's backup\n" +
-            "// config; the hooks only supply the saved bytes and the status text.\n",
+            "// The migration hook table. The generated attach installs it when the\n" +
+            "// game's Host Migration setting is on. A custom game class passes it to\n" +
+            "// kboot.boot_migration(&self.%s, self, %s_succ_hooks) in ready, after\n" +
+            "// boot_attach. The hooks only supply extra bytes and the status text.\n",
             s.boot_field,
             snake,
         )
@@ -3109,8 +3109,22 @@ emit_registration :: proc(b: ^strings.Builder, s: ^Script) {
                 )
             }
 
+            // Host migration follows the setting (Options.host_migration,
+            // the Session group's Host Migration), with the hooks the game
+            // declares, if any.
             if has_succ {
-                fmt.sbprintf(b, "\tkboot.boot_migration(&self.%s, self, %s_succ_hooks)\n", s.boot_field, snake)
+                fmt.sbprintf(
+                    b,
+                    "\tkboot.boot_migration_setting(&self.%s, opts.host_migration, self, %s_succ_hooks)\n",
+                    s.boot_field,
+                    snake,
+                )
+            } else {
+                fmt.sbprintf(
+                    b,
+                    "\tkboot.boot_migration_setting(&self.%s, opts.host_migration, self, kboot.Succ_Hooks{{}})\n",
+                    s.boot_field,
+                )
             }
 
             // Last, with the factory and lane installed: the default flow's
@@ -3137,6 +3151,14 @@ emit_registration :: proc(b: ^strings.Builder, s: ^Script) {
 
             if has_net_events {
                 fmt.sbprintf(b, "\t%s_events(self, events)\n", snake)
+            }
+
+            // A noted succession is carried out after the game's event hooks.
+            // The events procedure does it when the game declares migration
+            // hooks; a game that only switched migration on has none of that,
+            // so the pump does it here.
+            if !has_succ {
+                fmt.sbprintf(b, "\tkboot.boot_migrate_pending(&self.%s)\n", s.boot_field)
             }
 
             // The node's session signals, after the game's own session-event

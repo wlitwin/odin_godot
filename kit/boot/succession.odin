@@ -20,6 +20,10 @@ package kit_boot
 //     // ready(), after boot_attach (it registers on the attached session):
 //     kboot.boot_migration(&self.boot, self, my_game_succ_hooks)
 //
+// A game turns migration on with Options.host_migration (the Session group's
+// Host Migration), which the generated attach hands to boot_migration_setting.
+// Every hook is optional.
+//
 // What only the host knows travels without a hook: the game class's
 // gd:"backup" fields (boot_backup_fields) are written at the head of every
 // backup and read back on the successor before `_took_over` runs. `_backup`
@@ -39,6 +43,7 @@ package kit_boot
 // Arming follows the session's backup config (it names the targets); the
 // hooks only supply bytes and messages. Without session backups, nothing here runs.
 
+import gd "godot:godot"
 import knet "godot:kit/net"
 import netgd "godot:kit/netgd"
 import ksess "godot:kit/session"
@@ -87,10 +92,38 @@ Migrate_Step :: enum u8 {
     Resume_Corrupt, // successor: the backup snapshot did not parse
 }
 
+// The generated attach's migration line: turn host migration on when the game
+// asked for it (Options.host_migration, the Session group's Host Migration),
+// with whatever hooks the game declares; a game needs none. Two mismatches
+// are reported once, as warnings, because either would otherwise pass in
+// silence: hooks declared in a game whose setting is off never run, and a
+// game with a simulation lane cannot hand over, so the setting does nothing
+// there.
+boot_migration_setting :: proc(b: ^Boot, on: bool, game: rawptr, hooks: Succ_Hooks) {
+    if !on {
+        if hooks.backup != nil || hooks.took_over != nil || hooks.wiped != nil || hooks.migrating != nil {
+            gd.warn(
+                "This game declares host migration hooks, but Host Migration is off in its Session group (Options.host_migration): the hooks never run, and the game ends for the other players when its host leaves.",
+            )
+        }
+
+        return
+    }
+
+    if b.lane != nil {
+        gd.warn(
+            "Host Migration is on, but a game with a simulation lane cannot hand a running game to another player. The setting is ignored.",
+        )
+        return
+    }
+
+    boot_migration(b, game, hooks)
+}
+
 // Set up host migration. Call once in ready, after boot_attach. `game` is
-// the game's script struct, which the hooks receive. Migration is still armed
-// by the session's backup config: a game that declares hooks but never
-// enables backups just carries an unused table.
+// the game's script struct, which the hooks receive; every hook may be nil.
+// The generated attach calls this through boot_migration_setting; a game
+// that writes its own attach calls it when it wants migration.
 boot_migration :: proc(b: ^Boot, game: rawptr, hooks: Succ_Hooks) {
     assert(b.ses != nil, "boot_migration comes AFTER boot_attach — it registers on the attached session")
     assert(

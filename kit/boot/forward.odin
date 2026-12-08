@@ -72,7 +72,7 @@ boot_forward :: proc(b: ^Boot, ev: ksess.Event) {
 
     case ksess.Ev_Host_Left:
         if boot_run_over(b) && !b.succ_armed && b.ses.joined {
-            // No migration is declared, so nothing can carry this run on.
+            // Host migration is off, so nothing can carry this run on.
             // Leaving it on screen would show a world that never moves again,
             // with the lobby hidden: end it instead (Boot.run_over). The line
             // says what this window knows: a host that closed its game and a
@@ -180,7 +180,7 @@ boot_forward :: proc(b: ^Boot, ev: ksess.Event) {
 }
 
 // Whether Boot ends a run that cannot continue on this screen: the host was
-// lost with no migration declared, or the host removed this player. It does
+// lost with host migration off, or the host removed this player. It does
 // so for a game on the default session flow, whose lobby follows the phase
 // and so comes back with the reason, and it leaves a game that runs its own
 // flow to decide for itself in `<game>_host_left` and `<game>_kicked`.

@@ -122,6 +122,7 @@ in code.
 | **Address** | `Options.address` | empty, meaning `DEFAULT_ADDRESS` (`127.0.0.1`) |
 | **Title**, **Status**, **Legend** | `Options.title`, `status`, `legend` | empty: no title text, status line or legend |
 | **Min Players** | `Options.min_players` | 2 |
+| **Host Migration** | `Options.host_migration` | off: when the host is lost the other players return to the lobby. On: another player [takes over as host](#host-migration) |
 | **Signaling** | `Options.signaling` | empty: no join codes |
 | **Profile** | the profile of the attach's `Network_Config` | Friends Coop; or Listen Server Action, Dedicated Competitive |
 | **Tick Rate** | `Network_Config.session.tick_hz` | 0: the profile's rate |
@@ -433,9 +434,8 @@ when a signaling server is configured. Any game can set `self.boot.lobby_follows
 after attach to get the same lobby behavior.
 
 **A run that cannot continue.** With `Boot.lobby_follows` set, Boot ends a
-client's run by itself in two cases: the connection to the host ends and the
-game declares no [migration](#host-migration) hooks, or the host removes this
-player. The event sets the lobby's status line (`Lost the connection to the
+client's run by itself in two cases: the connection to the host ends and
+[host migration](#host-migration) is off, or the host removes this player. The event sets the lobby's status line (`Lost the connection to the
 host`, `Removed from the room`) and reaches the game's `<game>_host_left` or
 `<game>_kicked` hook, which may replace the line. At the start of the next
 `boot_pump`, Boot removes the run's entities (each `<kind>_freed` hook runs),
@@ -1227,25 +1227,36 @@ for deliberately mixed-kind batches.
 
 ## Host migration
 
-Declare up to four name-paired hooks and wire the generated table in `ready()`:
+Turn it on with the Session group's **Host Migration**, or
+`Options.host_migration` in code. The host already sends the player who has
+been there longest a backup of the run every few seconds; with the setting
+on, that player takes over as host when the host is lost and the others
+reconnect to them. Boot coordinates backup transfer, takeover or reconnect,
+entity cleanup, retries, and UI state. With the setting off, the other
+players [return to the lobby](#the-default-session-flow).
+
+State that only the host keeps needs no code: Boot writes the game class's
+`gd:"backup"` fields at the head of every backup and reads them back on the
+successor (the generated attach registers them, see
+[saving a run](#saving-a-run-and-hosting-it-again)).
+
+Four name-paired hooks are optional: `<game>_migrating(self, step, target,
+try)` reports each step so the game can tell the player; `<game>_wiped(self)`
+clears pools the game keeps outside entities; `<game>_backup(self, w)` and
+`<game>_took_over(self, r)` write and read bytes beyond the tagged fields,
+and `_took_over` is also where a successor recomputes what follows from them.
+
+The generated attach hands the setting and the hooks to
+`kboot.boot_migration_setting`. It warns once in two cases that would
+otherwise pass in silence: a game that declares hooks while the setting is
+off, and a game with a simulation lane that turns the setting on. A game that
+writes its own attach calls `kboot.boot_migration` when it wants migration:
 
 ```odin
 kboot.boot_migration(&self.boot, self, <snake>_succ_hooks)
 ```
 
-The hooks are `<game>_backup(self, w)`, `<game>_took_over(self, r)`,
-`<game>_wiped(self)`, and `<game>_migrating(self, step, target, try)`.
-Declaring any of them turns migration on for the game. Boot coordinates
-backup transfer, takeover or reconnect, entity cleanup, retries, and UI
-state.
-
-State that only the host keeps needs no hook: Boot writes the game class's
-`gd:"backup"` fields at the head of every backup and reads them back on the
-successor before `_took_over` runs (the generated attach registers them, see
-[saving a run](#saving-a-run-and-hosting-it-again)). `_backup` and
-`_took_over` are for bytes beyond those fields and for mending what follows
-from them. A game whose only host-only state is tagged fields declares
-`_migrating`, to tell the player what is happening, and nothing else. `boot_take_over` and `boot_reconnect` remain available for a manual
+`boot_take_over` and `boot_reconnect` remain available for a manual
 Resume flow, and a game that creates its own transports calls `boot_succ_config`
 once. The detailed hook contract is in
 [session.md](session.md#backup-hosting-and-resume).

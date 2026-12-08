@@ -3101,6 +3101,12 @@ done
 grep -qF 'if kboot.boot_default_host(&self.boot) && self.boot.min_players <= 1 {' "$dfgen" \
     || fail "the default on_host must host and start a one-player game at once"
 grep -qF 'kboot.boot_default_join(&self.boot)' "$dfgen" || fail "the default on_join must call kboot.boot_default_join"
+# Host migration follows the setting, and a game without migration hooks still
+# carries a noted succession out after its events.
+grep -qF 'kboot.boot_migration_setting(&self.boot, opts.host_migration, self, kboot.Succ_Hooks{})' "$dfgen" \
+    || fail "the generated attach must hand Options.host_migration to kboot.boot_migration_setting"
+grep -qF 'kboot.boot_migrate_pending(&self.boot)' "$dfgen" \
+    || fail "the generated pump must drain a noted succession for a game without migration hooks"
 grep -qF 'for seat in kboot.boot_player_seats(&self.boot) {' "$dfgen" || fail "the default on_start must spawn every player seat"
 grep -qF 'kboot.boot_default_chat(&self.boot, text)' "$dfgen" || fail "the default on_chat must call kboot.boot_default_chat"
 grep -q '^df_game_spawn_avatar :: proc(self: ^DfGame, seat: knet.Player_Id) -> bool {' "$dfgen" \

@@ -85,8 +85,8 @@ the host's process from a terminal with `kill` instead.
   shorten that: its process ended without running any code.
 - **Some games keep the old world on screen.** Kit returns to the lobby by
   itself for a game on the default session flow, with or without
-  [the simulation core](core-sim.md). A game with migration hooks waits for
-  the new host instead ([migration](migration.md)). A game that replaces the
+  [the simulation core](core-sim.md). A game with Host Migration on waits
+  for the new host instead ([migration](migration.md)). A game that replaces the
   lobby handlers with its own flow, and a simulation game with a physics
   world attached to its lane, decide for themselves in
   `hello_net_host_left`: set a flag there, and at the top of the next frame

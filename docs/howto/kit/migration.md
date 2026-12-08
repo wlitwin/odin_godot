@@ -6,13 +6,14 @@ players has become the host, everyone else has rejoined them, and the game
 carries on with the same squares, scores and seats. Nobody has to do
 anything.
 
-Starts from [the Kit core](core.md). You tag what only the host knows and
-declare one hook.
+Starts from [the Kit core](core.md). You tick one box and tag what only the
+host knows.
 
 ## How it works
 
 | When | What happens | Your part |
 | --- | --- | --- |
+| Once | | Turn **Host Migration** on. |
 | Every five seconds | The host sends a copy of the whole game to the player who has been there longest, its successor. Entities, the roster, the scores and the fields tagged `backup` are in it. | Tag what only the host knows. |
 | The host is lost | Every window notices: at once when the host quit, after 6 to 9 seconds when its process was killed or its network failed. | |
 | On the successor | It becomes the host from its copy, tagged fields included, and starts listening where the old host did. | |
@@ -22,7 +23,23 @@ declare one hook.
 The game is as it was when the last copy was made: up to five seconds are
 lost.
 
-## 1. Something only the host knows
+## 1. Turn it on
+
+Select the root node of `hello.tscn` and tick **Host Migration** in the
+**Session** group of the Inspector. In the scene file that is one line:
+
+**In `hello.tscn`**
+
+```ini
+session_min_players = 1
+session_host_migration = true
+```
+
+From here the game hands over. The squares, the roster and the scores are in
+the host's copy already, so a game that keeps nothing else needs nothing
+else.
+
+## 2. Something only the host knows
 
 The core has no such thing, so this page adds one: a count of seconds that
 the host keeps and shows. `backup` on a field puts it in the copy.
@@ -73,16 +90,17 @@ offset_right = 400.0
 offset_bottom = 355.0
 ```
 
-## 2. Turn it on, and tell the player
+The successor has the count when it takes over, and its own host step goes on
+counting from there.
 
-A game hands over when its script declares a hand-over hook. The one nearly
-every game wants reports each step, so the player can be told:
+## 3. Tell the player
+
+A hook reports each step of the hand-over:
 
 **In `scripts/hello.odin`**
 
 ```odin
 // On every window, at each step of the hand-over: say what is going on.
-// Declaring this hook is also what turns the hand-over on for this game.
 @(gd_hook)
 hello_net_migrating :: proc(self: ^HelloNet, step: kboot.Migrate_Step, target: string, try: int) {
     switch step {
@@ -111,10 +129,6 @@ import ksess "godot:kit/session"
 import gui "godot:ui"
 ```
 
-The count of seconds needs nothing more. The host's copy carries it, the
-successor has it when it takes over, and its own host step goes on counting
-from there.
-
 | `step` | Meaning |
 | --- | --- |
 | `.Taking_Over` | This window is the successor and is becoming the host. |
@@ -124,7 +138,7 @@ from there.
 
 ## The other hooks
 
-All three are optional.
+Every hook is optional, `hello_net_migrating` included.
 
 | Hook on the game script | Runs | For |
 | --- | --- | --- |
@@ -159,17 +173,19 @@ then moves again, and both squares still answer their keys.
 
 ## Pitfalls
 
-- **Tagging fields is not enough to hand over.** A game that declares none
-  of the hooks does not hand over: its players return to the lobby and the
-  game is over ([when the host leaves](host-leaves.md)). Declare
-  `hello_net_migrating`. A misnamed hook is a build error.
+- **The setting is the switch.** With Host Migration off a game does not
+  hand over, whatever it tags or declares: its players return to the lobby
+  and the game is over ([when the host leaves](host-leaves.md)). Kit writes
+  a warning to the log when a game declares hand-over hooks with the setting
+  off. A misnamed hook is a build error.
 - **Up to five seconds are lost.** The successor has the last copy, not the
   last moment. Do not promise players an exact resume.
 - **Host-only state is gone unless it is in the copy.** A wave timer that
   lives in a plain field restarts at zero on the new host. Tag it `backup`.
 - **Not with the simulation core.** Handing over a running game is available
-  for the co-op core only; a game where the host moves everyone restarts
-  instead ([the simulation core](core-sim.md)).
+  for the co-op core only. In a game where the host moves everyone the
+  setting is ignored, with a warning in the log, and the players return to
+  the lobby ([the simulation core](core-sim.md)).
 - **Not with a dedicated server.** A `serve` process has no successor; when
   it ends, the game ends.
 - **The old host's square stays.** Their seat is kept like any player's who
