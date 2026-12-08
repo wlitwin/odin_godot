@@ -293,13 +293,16 @@ rescue. Both bags and the restored health settle in one reliable state update.
 ## 9c. Host migration (30 minutes)
 
 Periodic authority backups let another player resume hosting after the host
-disconnects. Declare four hooks and pass their generated table to
-`kboot.boot_migration` in `ready`:
+disconnects. Tag what only the host knows `gd:"backup"`: those fields travel
+in every backup and are back on the successor when it takes over. Then
+declare the hooks the game needs; any one of them turns migration on, and
+the generated attach installs their table:
 
-- `<game>_backup` writes game-specific campaign bytes into each backup.
-- `<game>_took_over` reads them on the successor and restores private game state.
-- `<game>_wiped` clears non-entity pools after Kit removes tracked entities.
 - `<game>_migrating` updates status for each migration step.
+- `<game>_wiped` clears non-entity pools after Kit removes tracked entities.
+- `<game>_took_over` runs on the successor once the tagged fields are back,
+  for anything that has to be recomputed from them.
+- `<game>_backup` writes bytes beyond the tagged fields into each backup.
 
 Kit starts the handoff on `Ev_Backup_Target`. After dispatching session events,
 it either takes over or reconnects to the successor, bounds retries, and

@@ -870,15 +870,17 @@ procedures for POD, `map[POD]POD`, and `[dynamic]POD` data. See
 [save](save.md#declaring-the-game-blob). Install the generated writer through
 the callback above.
 
-`kboot.boot_migration` coordinates host migration. The game declares four
-name-paired hooks and installs them in `ready`; Kit schedules takeover,
-clears the old world, and limits reconnect attempts:
+`kboot.boot_migration` coordinates host migration. The game declares up to
+four name-paired hooks, any of which turns migration on; Kit schedules
+takeover, clears the old world, and limits reconnect attempts. With Boot, the
+game class's `gd:"backup"` fields travel in every backup and are read back on
+the successor without a hook:
 
 ```odin
 // Declare each callback with @(gd_hook); unmatched callbacks fail generation.
-@(gd_hook) my_game_backup    :: proc(self: ^G, w: ^knet.Writer)  // host: the campaign blob (wire
-                                                                 // the generated gd:"backup" writer in)
-@(gd_hook) my_game_took_over :: proc(self: ^G, r: ^knet.Reader)  // successor: read the backup and restore game state
+@(gd_hook) my_game_backup    :: proc(self: ^G, w: ^knet.Writer)  // host: bytes beyond the gd:"backup" fields
+@(gd_hook) my_game_took_over :: proc(self: ^G, r: ^knet.Reader)  // successor: read those bytes; mend what follows
+                                                                 // from the restored fields
 @(gd_hook) my_game_wiped     :: proc(self: ^G)                   // every peer: clear pools not managed as entities
 @(gd_hook) my_game_migrating :: proc(self: ^G, step: kboot.Migrate_Step, target: string, try: int)
 
@@ -894,8 +896,8 @@ On `Ev_Succession`, Kit schedules migration at the end of the generated
 `<snake>_events` call, allowing ordinary event hooks to finish against the old
 world. The successor then clears that world: the entity table's `_freed` hooks
 empty the per-type maps, and `_wiped` clears the remaining pools. It starts the
-announced transport, calls `session_host_resume`, and passes the game blob to
-`_took_over`.
+announced transport, calls `session_host_resume`, reads the `gd:"backup"`
+fields from the head of the game blob, and passes the rest to `_took_over`.
 
 Other clients reconnect within Kit's retry limits. A failed reconnect emits
 the succession event again to trigger another attempt; web connection requests

@@ -1234,9 +1234,18 @@ kboot.boot_migration(&self.boot, self, <snake>_succ_hooks)
 ```
 
 The hooks are `<game>_backup(self, w)`, `<game>_took_over(self, r)`,
-`<game>_wiped(self)`, and `<game>_migrating(self, step, target, try)`. Boot
-coordinates backup transfer, takeover or reconnect, entity cleanup, retries,
-and UI state. `boot_take_over` and `boot_reconnect` remain available for a manual
+`<game>_wiped(self)`, and `<game>_migrating(self, step, target, try)`.
+Declaring any of them turns migration on for the game. Boot coordinates
+backup transfer, takeover or reconnect, entity cleanup, retries, and UI
+state.
+
+State that only the host keeps needs no hook: Boot writes the game class's
+`gd:"backup"` fields at the head of every backup and reads them back on the
+successor before `_took_over` runs (the generated attach registers them, see
+[saving a run](#saving-a-run-and-hosting-it-again)). `_backup` and
+`_took_over` are for bytes beyond those fields and for mending what follows
+from them. A game whose only host-only state is tagged fields declares
+`_migrating`, to tell the player what is happening, and nothing else. `boot_take_over` and `boot_reconnect` remain available for a manual
 Resume flow, and a game that creates its own transports calls `boot_succ_config`
 once. The detailed hook contract is in
 [session.md](session.md#backup-hosting-and-resume).

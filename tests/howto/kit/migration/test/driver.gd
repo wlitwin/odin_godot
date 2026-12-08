@@ -47,10 +47,14 @@ func step(now_ms: int) -> bool:
 	if hint() == "The host left. Rejoining...":
 		say("TOLD_IT_IS_REJOINING")
 	if hint().begins_with("Hosting for ") and not said("TOLD_IT_IS_REJOINING"):
-		# The successor: its count carries on from the old host's.
-		say("TOOK_OVER")
-		if hosting_seconds() >= 5:
-			say("COUNT_CARRIED_ON")
+		# The successor: its count carries on from the old host's. Only the
+		# first reading counts: a count that started again from zero would
+		# also pass five a few seconds later.
+		if not said("TOOK_OVER"):
+			say("TOOK_OVER")
+			print(role.to_upper(), "_FIRST_COUNT ", hosting_seconds())
+			if hosting_seconds() >= 5:
+				say("COUNT_CARRIED_ON")
 		if connected_count() == 2:
 			say("OTHER_GUEST_REJOINED")
 		# Walk left and right so the rejoined guest has movement to see.

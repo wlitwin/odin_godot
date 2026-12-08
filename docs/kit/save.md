@@ -58,9 +58,9 @@ Save the same host-local fields used for migration; see [session](session.md).
 Tag them `gd:"backup"` on the game class. Scriptgen generates
 `<class>_backup_write` / `_read` with a field-signature version hash, and the
 generated attach registers that pair with Boot, so `kboot.boot_save` writes
-the fields into the file and the resume procedures read them back. The
-migration hooks call the same pair, keeping the write and read field lists
-in sync:
+the fields into the file and the resume procedures read them back, and host
+migration carries them the same way. One generated pair serves both, so the
+write and read field lists cannot drift apart:
 
 ```odin
 CaveLobby :: struct {
@@ -71,12 +71,10 @@ CaveLobby :: struct {
 	// ...
 }
 
-// the migration hook (kboot.boot_migration's table calls it, host only):
-@(gd_hook)
-cave_lobby_backup :: proc(self: ^CaveLobby, w: ^knet.Writer) {
-	if self.started {cave_lobby_backup_write(self, w)}
-}
-// Read from a save file or the successor's `<game>_took_over(r)` hook:
+// Nothing else to write: Boot puts these fields in every save file and in
+// every migration backup, and reads them back on a resume and on a takeover.
+// A game without Boot calls the generated pair itself:
+cave_lobby_backup_write(self, &w)
 if !cave_lobby_backup_read(self, &r) { /* abort restore for incompatible or truncated data */ }
 ```
 

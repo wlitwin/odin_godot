@@ -12,13 +12,19 @@ package kit_boot
 // that are specific to a game stay yours as @(gd_hook) procs, which scriptgen
 // wires into the table by name:
 //
-//     my_game_backup    :: proc(self: ^G, w: ^knet.Writer)  // host: the blob
-//     my_game_took_over :: proc(self: ^G, r: ^knet.Reader)  // successor: read blob, mend, report
+//     my_game_backup    :: proc(self: ^G, w: ^knet.Writer)  // host: bytes beyond the backup fields
+//     my_game_took_over :: proc(self: ^G, r: ^knet.Reader)  // successor: read those bytes, mend, report
 //     my_game_wiped     :: proc(self: ^G)                   // every peer: non-entity pools
 //     my_game_migrating :: proc(self: ^G, step: kboot.Migrate_Step, target: string, try: int)
 //
 //     // ready(), after boot_attach (it registers on the attached session):
 //     kboot.boot_migration(&self.boot, self, my_game_succ_hooks)
+//
+// What only the host knows travels without a hook: the game class's
+// gd:"backup" fields (boot_backup_fields) are written at the head of every
+// backup and read back on the successor before `_took_over` runs. `_backup`
+// and `_took_over` are for a game that sends more than those fields, or that
+// has something to mend once it holds them.
 //
 // The wipe is driven by the entity census: it fires the entity table's `_freed`
 // hooks per live entity (the same code that fills the by-type maps empties
@@ -59,7 +65,7 @@ Succ_Phase :: enum u8 {
 // The generated thunk table: plain data, like Entity_Kind (state lives on
 // Boot; generated code carries no globals that could differ between script dlls).
 Succ_Hooks :: struct {
-    backup:    proc(game: rawptr, w: ^knet.Writer), // nil = empty blob (entities alone)
+    backup:    proc(game: rawptr, w: ^knet.Writer), // nil = nothing beyond the backup fields
     took_over: proc(game: rawptr, r: ^knet.Reader), // nil = resume silently
     wiped:     proc(game: rawptr), // nil = no non-entity pools
     migrating: proc(game: rawptr, step: Migrate_Step, target: string, try: int), // nil = no messages
@@ -94,17 +100,32 @@ boot_migration :: proc(b: ^Boot, game: rawptr, hooks: Succ_Hooks) {
     b.succ_game = game
     b.succ_hooks = hooks
     b.succ_armed = true
+    boot_succ_blob_install(b)
+}
 
-    if hooks.backup != nil {
+// Give the session its blob callback once there is something to put in the
+// blob. boot_migration and boot_backup_fields both end here, so the order in
+// which a game's ready calls them does not matter.
+@(private)
+boot_succ_blob_install :: proc(b: ^Boot) {
+    if b.ses != nil && b.succ_armed && (b.fields_write != nil || b.succ_hooks.backup != nil) {
         ksess.session_set_backup_blob(b.ses, b, boot_succ_blob)
     }
 }
 
-// The session's blob callback, adapted to the typed `_backup` hook.
+// The session's blob callback: the game's gd:"backup" fields, then whatever
+// its `_backup` hook adds.
 @(private = "file")
 boot_succ_blob :: proc(user: rawptr, w: ^knet.Writer) {
     b := cast(^Boot)user
-    b.succ_hooks.backup(b.succ_game, w)
+
+    if b.fields_write != nil {
+        b.fields_write(b.fields_game, w)
+    }
+
+    if b.succ_hooks.backup != nil {
+        b.succ_hooks.backup(b.succ_game, w)
+    }
 }
 
 // ---- the migration cases of the Kit-side event table ------------------------
@@ -285,9 +306,17 @@ boot_take_over :: proc(b: ^Boot) -> bool {
     }
 
     boot_succ_end(b) // the successor is now the host: the window is over
+    r := knet.reader_make(blob)
+
+    // The blob starts with the game's gd:"backup" fields (boot_succ_blob).
+    // They fail to read only from a damaged blob; this peer is the host by
+    // now, so it carries on with the fields it has and says so.
+    if b.fields_read != nil && !b.fields_read(b.fields_game, &r) {
+        boot_succ_report(b, .Resume_Corrupt, "", 0)
+        return true
+    }
 
     if b.succ_hooks.took_over != nil {
-        r := knet.reader_make(blob)
         b.succ_hooks.took_over(b.succ_game, &r)
     }
 

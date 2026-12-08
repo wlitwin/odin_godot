@@ -30,23 +30,12 @@ save_path :: proc() -> string {
     return "user://cave.save"
 }
 
-// Host only; Kit's migration support calls it for every backup. Each backup
-// sent to the designated holder carries the same campaign bytes a save file
-// does, so a takeover resumes the whole run, not just its entities.
-@(gd_hook)
-cave_lobby_backup :: proc(self: ^CaveLobby, w: ^knet.Writer) {
-    if !self.started {
-        return
-    }
-
-    // The campaign bytes are declared, not written by hand: the six
-    // gd:"backup" fields on CaveLobby (cavecrawl.odin) generate a
-    // version-hashed cave_lobby_backup_write/_read pair. Plain-data scalars
-    // are written whole, the two maps get a length-prefixed loop, and there
-    // is no separate hand-written read list that could fall out of order
-    // with the writer.
-    cave_lobby_backup_write(self, w)
-}
+// What only the host knows is declared, not written by hand: the six
+// gd:"backup" fields on CaveLobby (cavecrawl.odin). The generated attach
+// registers them with Boot, which writes them into every backup sent to the
+// designated holder and into a save file, and reads them back on a takeover
+// and on a resume. Each backup therefore carries the same campaign state a
+// save does, so a takeover resumes the whole run, not just its entities.
 
 // Host: write the whole run to disk in one call. The gd:"backup" fields go
 // into the file with the session: the generated attach registered them with
@@ -167,17 +156,12 @@ cave_lobby_on_takeover :: proc(self: ^CaveLobby) {
     _ = kboot.boot_take_over(&self.boot)
 }
 
-// Runs on the new host after Kit has resumed the run here: read the campaign
-// blob back, look up the stat columns again (by name; never declare them
-// twice), and announce the new host. Failures are reported through
+// Runs on the new host after Kit has resumed the run here and read the
+// backup fields back: look up the stat columns again (by name; never declare
+// them twice), and announce the new host. Failures are reported through
 // cave_lobby_migrating.
 @(gd_hook)
 cave_lobby_took_over :: proc(self: ^CaveLobby, r: ^knet.Reader) {
-    if !cave_lobby_backup_read(self, r) {
-        gd.print("CAVE_TAKEOVER_FAIL blob")
-        return
-    }
-
     self.cols = kcombat.combat_columns(&self.ses)
     self.slain_col = ksess.session_stat_column(&self.ses, "slain")
 

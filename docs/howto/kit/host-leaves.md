@@ -100,8 +100,8 @@ the host's process from a terminal with `kill` instead.
 Kit can hand a running co-op game to another player when the host leaves:
 the host sends that player a copy of the game's state every five seconds, and
 when the host disappears they become the host and the others reconnect to
-them. [Keep the game going when the host leaves](migration.md) shows the four
-hooks. For a game that must not depend on any player's machine, run a
+them. [Keep the game going when the host leaves](migration.md) shows how
+to turn that on. For a game that must not depend on any player's machine, run a
 [dedicated server](roles.md).
 
 ## Related

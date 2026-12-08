@@ -6,17 +6,18 @@ players has become the host, everyone else has rejoined them, and the game
 carries on with the same squares, scores and seats. Nobody has to do
 anything.
 
-Starts from [the Kit core](core.md). You declare four hooks.
+Starts from [the Kit core](core.md). You tag what only the host knows and
+declare one hook.
 
 ## How it works
 
 | When | What happens | Your part |
 | --- | --- | --- |
-| Every five seconds | The host sends a copy of the whole game to the player who has been there longest, its successor. Entities, the roster and the scores are in it. | Add what only the host knows (`_backup`). |
+| Every five seconds | The host sends a copy of the whole game to the player who has been there longest, its successor. Entities, the roster, the scores and the fields tagged `backup` are in it. | Tag what only the host knows. |
 | The host is lost | Every window notices: at once when the host quit, after 6 to 9 seconds when its process was killed or its network failed. | |
-| On the successor | It becomes the host from its copy and starts listening where the old host did. | Take back what only the host knew (`_took_over`). |
+| On the successor | It becomes the host from its copy, tagged fields included, and starts listening where the old host did. | |
 | On the others | They rejoin the successor and get their seats and squares back. | Tell the player (`_migrating`). |
-| On all | The old game's entities are removed and created again from the copy. | Forget your own notes about entities (`_wiped`). |
+| On all | The old game's entities are removed and created again from the copy. | Forget your own notes about entities, if you keep any (`_wiped`). |
 
 The game is as it was when the last copy was made: up to five seconds are
 lost.
@@ -72,49 +73,16 @@ offset_right = 400.0
 offset_bottom = 355.0
 ```
 
-## 2. The four hooks
+## 2. Turn it on, and tell the player
 
-**In `scripts/hello.odin`**
-
-```odin
-// On the host, every few seconds: write what only the host knows into the
-// copy that goes to its successor. Entities, the roster and the scores are
-// already in that copy. hello_net_backup_write is generated from the fields
-// tagged `backup`.
-@(gd_hook)
-hello_net_backup :: proc(self: ^HelloNet, w: ^knet.Writer) {
-    hello_net_backup_write(self, w)
-}
-```
-
-**In `scripts/hello.odin`**
-
-```odin
-// On the successor, once, when it has become the host: read the same values
-// back, in a game that now holds every entity as the old host last sent it.
-@(gd_hook)
-hello_net_took_over :: proc(self: ^HelloNet, r: ^knet.Reader) {
-    if hello_net_backup_read(self, r) {
-        gd.set_text(self.hint, fmt.tprintf("Hosting for %d s", self.seconds))
-    }
-}
-```
-
-**In `scripts/hello.odin`**
-
-```odin
-// On every window, when the old game is taken down before the new host's
-// copy arrives: forget anything this script keeps about entities itself.
-// The entities are removed and created again for you.
-@(gd_hook)
-hello_net_wiped :: proc(self: ^HelloNet) {
-}
-```
+A game hands over when its script declares a hand-over hook. The one nearly
+every game wants reports each step, so the player can be told:
 
 **In `scripts/hello.odin`**
 
 ```odin
 // On every window, at each step of the hand-over: say what is going on.
+// Declaring this hook is also what turns the hand-over on for this game.
 @(gd_hook)
 hello_net_migrating :: proc(self: ^HelloNet, step: kboot.Migrate_Step, target: string, try: int) {
     switch step {
@@ -143,12 +111,26 @@ import ksess "godot:kit/session"
 import gui "godot:ui"
 ```
 
+The count of seconds needs nothing more. The host's copy carries it, the
+successor has it when it takes over, and its own host step goes on counting
+from there.
+
 | `step` | Meaning |
 | --- | --- |
 | `.Taking_Over` | This window is the successor and is becoming the host. |
 | `.Reconnecting`, `.Joining_Room` | This window is rejoining the successor (native, web). |
 | `.No_Successor`, `.No_Backup` | Nobody could take over: the host was lost before a copy had gone out, or there was nobody else. |
 | `.Reconnect_Failed`, `.Raise_Failed`, `.Resume_Corrupt`, `.Gave_Up` | The hand-over was tried and failed. |
+
+## The other hooks
+
+All three are optional.
+
+| Hook on the game script | Runs | For |
+| --- | --- | --- |
+| `hello_net_wiped(self)` | on every window, when the old game's entities are removed | clearing lists or maps the script keeps about entities itself |
+| `hello_net_took_over(self, r: ^knet.Reader)` | on the successor, once it is the host and its `backup` fields are back | recomputing what follows from those fields; reading what `_backup` wrote |
+| `hello_net_backup(self, w: ^knet.Writer)` | on the host, for every copy | writing bytes beyond the `backup` fields |
 
 ## What belongs in the copy
 
@@ -177,10 +159,10 @@ then moves again, and both squares still answer their keys.
 
 ## Pitfalls
 
-- **A game that declares none of the hooks does not hand over.** Its players
-  return to the lobby and the game is over
-  ([when the host leaves](host-leaves.md)). This page declares all four; a
-  misnamed hook is a build error.
+- **Tagging fields is not enough to hand over.** A game that declares none
+  of the hooks does not hand over: its players return to the lobby and the
+  game is over ([when the host leaves](host-leaves.md)). Declare
+  `hello_net_migrating`. A misnamed hook is a build error.
 - **Up to five seconds are lost.** The successor has the last copy, not the
   last moment. Do not promise players an exact resume.
 - **Host-only state is gone unless it is in the copy.** A wave timer that
@@ -198,5 +180,5 @@ then moves again, and both squares still answer their keys.
 - When no hand-over is wanted or possible: [when the host leaves](host-leaves.md).
 - The rules in full:
   [`kit/session`: backup hosting and resume](../../kit/session.md#backup-hosting-and-resume).
-- Saving a game to a file and loading it later uses the same copy:
-  [`kit/save`](../../kit/save.md).
+- The same tag puts a field in a save file:
+  [save the game and load it later](save.md).

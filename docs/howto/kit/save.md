@@ -170,8 +170,8 @@ hello_net_played :: proc(self: ^HelloNet) -> int {
 ```
 
 `backup` works for numbers, plain structs, fixed arrays, and maps and dynamic
-arrays of those. The same tag carries the field to a new host when
-[the host is replaced](migration.md).
+arrays of those. The same tag carries the field to the new host in a game
+that [hands over when its host leaves](migration.md).
 
 ## 3. Load
 

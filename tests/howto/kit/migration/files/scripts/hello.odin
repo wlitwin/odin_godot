@@ -122,32 +122,8 @@ hello_net_host_step :: proc(self: ^HelloNet) {
     }
 }
 
-// On the host, every few seconds: write what only the host knows into the
-// copy that goes to its successor. Entities, the roster and the scores are
-// already in that copy. hello_net_backup_write is generated from the fields
-// tagged `backup`.
-@(gd_hook)
-hello_net_backup :: proc(self: ^HelloNet, w: ^knet.Writer) {
-    hello_net_backup_write(self, w)
-}
-
-// On the successor, once, when it has become the host: read the same values
-// back, in a game that now holds every entity as the old host last sent it.
-@(gd_hook)
-hello_net_took_over :: proc(self: ^HelloNet, r: ^knet.Reader) {
-    if hello_net_backup_read(self, r) {
-        gd.set_text(self.hint, fmt.tprintf("Hosting for %d s", self.seconds))
-    }
-}
-
-// On every window, when the old game is taken down before the new host's
-// copy arrives: forget anything this script keeps about entities itself.
-// The entities are removed and created again for you.
-@(gd_hook)
-hello_net_wiped :: proc(self: ^HelloNet) {
-}
-
 // On every window, at each step of the hand-over: say what is going on.
+// Declaring this hook is also what turns the hand-over on for this game.
 @(gd_hook)
 hello_net_migrating :: proc(self: ^HelloNet, step: kboot.Migrate_Step, target: string, try: int) {
     switch step {

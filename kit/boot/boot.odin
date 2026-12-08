@@ -1120,13 +1120,16 @@ boot_serve :: proc(b: ^Boot, port: int, name: string, max_peers := 32, token: u6
 Backup_Write_Proc :: proc(game: rawptr, w: ^knet.Writer)
 Backup_Read_Proc :: proc(game: rawptr, r: ^knet.Reader) -> bool
 
-// Tell Boot how to write and read the state only the host keeps, so a saved
-// run carries it: boot_save writes it into the file and the resume procedures
-// read it back. The generated attach calls this with the generated
-// `<class>_backup_write` and `_read` when the game class has `gd:"backup"`
-// fields; a game with hand-written serialization passes its own pair.
+// Tell Boot how to write and read the state only the host keeps, so that it
+// travels wherever the run does: boot_save writes it into the file and the
+// resume procedures read it back, and with host migration it goes at the head
+// of every backup and is read on the successor (succession.odin). The
+// generated attach calls this with the generated `<class>_backup_write` and
+// `_read` when the game class has `gd:"backup"` fields; a game with
+// hand-written serialization passes its own pair.
 boot_backup_fields :: proc(b: ^Boot, game: rawptr, write: Backup_Write_Proc, read: Backup_Read_Proc) {
     b.fields_game, b.fields_write, b.fields_read = game, write, read
+    boot_succ_blob_install(b)
 }
 
 // The Save button: the host writes the whole run to `path` (ksave's file
