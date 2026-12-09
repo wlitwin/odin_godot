@@ -1500,7 +1500,7 @@ boot_web_pulse :: proc(b: ^Boot) {
 
             if b.world_seen {
                 if b.comms != nil && b.ses != nil && b.ses.is_host {
-                    kcomms.comms_system(b.comms, fmt.tprintf("new room %s — share it to call the crew back", code))
+                    kcomms.comms_system(b.comms, fmt.tprintf("room code %s — share it so friends can join", code))
                 }
             } else {
                 gui.lobby_set_status(&b.ui, fmt.tprintf("ROOM CODE  %s  — share it with the crew", code))

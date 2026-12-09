@@ -127,20 +127,41 @@ boot_default_flow :: proc(b: ^Boot) {
 // whether hosting started; the generated handler then starts the game at
 // once when Options.min_players is 1, and otherwise leaves it to the lobby's
 // Start button.
+//
+// In a browser build there is no port to listen on: the game is a room on the
+// signaling server (boot_host_web), and the code friends join by arrives a
+// moment later in the lobby's status line. Without a signaling server a
+// browser cannot host, and the status line says so.
 boot_default_host :: proc(b: ^Boot) -> bool {
     if boot_phase(b) != .Menu {
         return false
     }
 
-    port := boot_default_port(b)
     name := boot_name(b, DEFAULT_PLAYER_NAME)
+    signaling := boot_signaling(b)
 
-    if signaling := boot_signaling(b); signaling != "" {
-        return boot_host_coded(b, signaling, port, name)
+    when gd.IS_WEB {
+        if signaling == "" {
+            gui.lobby_set_status(&b.ui, WEB_NEEDS_SIGNALING)
+            return false
+        }
+
+        return boot_host_web(b, signaling, name)
+    } else {
+        port := boot_default_port(b)
+
+        if signaling != "" {
+            return boot_host_coded(b, signaling, port, name)
+        }
+
+        return boot_host(b, port, name)
     }
-
-    return boot_host(b, port, name)
 }
+
+// What a browser build says when it is asked to host or join with no
+// signaling server configured.
+@(private)
+WEB_NEEDS_SIGNALING :: "A browser game needs a signaling server: set Signaling in the Session group"
 
 // Host the run saved at `path` the way boot_default_host hosts a new one:
 // from the menu only, on the default port under the `name` setting, with a
@@ -148,12 +169,32 @@ boot_default_host :: proc(b: ^Boot) -> bool {
 // blob from the file and how it went (see boot_open_resume). A game calls it
 // from a Load button or key; the loaded run is already started, so nothing
 // like `<game>_on_start` follows.
+//
+// In a browser build the saved run is hosted as a room on the signaling
+// server, like any browser game (see boot_default_host).
 boot_default_resume :: proc(b: ^Boot, path: string, game_version: u16) -> (game_blob: []u8, result: Resume_Result) {
-    port := boot_default_port(b)
-    game_blob, result = boot_resume(b, path, game_version, port, boot_name(b, DEFAULT_PLAYER_NAME))
+    name := boot_name(b, DEFAULT_PLAYER_NAME)
+    signaling := boot_signaling(b)
 
-    if result == .Ok {
-        if signaling := boot_signaling(b); signaling != "" {
+    when gd.IS_WEB {
+        if signaling == "" {
+            gui.lobby_set_status(&b.ui, WEB_NEEDS_SIGNALING)
+            return nil, .Not_Hosted
+        }
+
+        game_blob, result = boot_open_resume(b, &netgd.WEBRTC, {addr = signaling}, name, path, game_version)
+
+        #partial switch result {
+        case .Ok:
+            gui.lobby_set_status(&b.ui, "Opening a room for the saved game…")
+        case .Not_Hosted:
+            gui.lobby_set_status(&b.ui, "Could not reach the signaling server")
+        }
+    } else {
+        port := boot_default_port(b)
+        game_blob, result = boot_resume(b, path, game_version, port, name)
+
+        if result == .Ok && signaling != "" {
             boot_code_register(b, signaling, port)
         }
     }
@@ -165,6 +206,10 @@ boot_default_resume :: proc(b: ^Boot, path: string, game_version: u16) -> (game_
 // a signaling server configured it joins by code; otherwise it joins boot_address on the
 // default port. Both use the `name` setting and boot_token. Returns whether
 // the join started; its outcome arrives later as the phase.
+//
+// A browser build has no address to dial: it joins the host's room on the
+// signaling server by its code (boot_join_web), and asks for the code when
+// none was typed.
 boot_default_join :: proc(b: ^Boot) -> bool {
     if boot_phase(b) != .Menu {
         return false
@@ -175,11 +220,25 @@ boot_default_join :: proc(b: ^Boot) -> bool {
     code := boot_code(b)
     signaling := boot_signaling(b)
 
-    if code != "" && signaling != "" {
-        return boot_join_code(b, signaling, code, token, name)
-    }
+    when gd.IS_WEB {
+        if signaling == "" {
+            gui.lobby_set_status(&b.ui, WEB_NEEDS_SIGNALING)
+            return false
+        }
 
-    return boot_join(b, boot_address(b), boot_default_port(b), token, name)
+        if code == "" {
+            gui.lobby_set_status(&b.ui, "Type the host's room code to join")
+            return false
+        }
+
+        return boot_join_web(b, signaling, code, token, name)
+    } else {
+        if code != "" && signaling != "" {
+            return boot_join_code(b, signaling, code, token, name)
+        }
+
+        return boot_join(b, boot_address(b), boot_default_port(b), token, name)
+    }
 }
 
 // The `serve` role: from the menu only, run a dedicated authority on the

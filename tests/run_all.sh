@@ -648,6 +648,7 @@ TESTS+=(
     "web_showcase|PHASEWEBSHOWCASE_OK|tests/web_showcase/run.sh|PHASEWEBSHOWCASE_BUNDLED|gated-browser"
     "modules_web|MODULES_WEB_OK|tests/modules_web/run.sh|MODULES_WEB_BUNDLED|gated-browser"
     "webrtc|WEBRTC_OK|tests/webrtc/run.sh|WEBRTC_BUNDLED|gated-browser"
+    "kitbootweb|KITBOOT_WEB_OK|tests/kitboot/web_default_flow.sh|KITBOOT_WEB_BUNDLED|gated-browser"
     "coopweb|COOP_WEB_OK|examples/survivors/coop_web_run.sh|COOP_WEB_BUNDLED|gated-browser"
     "arenaweb|ARENA_WEB_OK|examples/coop_arena/coop_web_run.sh|ARENA_WEB_BUNDLED|gated-browser"
     "barrageweb|BARRAGE_WEB_OK|examples/barrage/web_run.sh|BARRAGE_WEB_BUNDLED|gated-browser"

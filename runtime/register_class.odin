@@ -332,7 +332,20 @@ walk_members :: proc(info: Class_Info, st: runtime.Type_Info_Struct, base: uintp
 
         // prefix "" (top level / all-`using` path) keeps the leaf name verbatim, so existing
         // flat classes register byte-identically.
-        name := prefix == "" ? st.names[i] : strings.concatenate({prefix, st.names[i]})
+        name := st.names[i]
+        name_buf: [REFLECT_NESTED_NAME_MAX]u8
+
+        if prefix != "" {
+            joined, fits := join_into(name_buf[:], prefix, st.names[i])
+
+            if !fits {
+                record_error(info.name, nil, NESTED_NAME_TOO_LONG)
+                continue
+            }
+
+            name = joined
+        }
+
         tag, has := reflect.struct_tag_lookup(reflect.Struct_Tag(st.tags[i]), "gd")
 
         if refuse_class_struct_field(info.name, name, st.types[i]) {
@@ -369,7 +382,20 @@ walk_members :: proc(info: Class_Info, st: runtime.Type_Info_Struct, base: uintp
         }
 
         if sub, ok := runtime.type_info_base(st.types[i]).variant.(runtime.Type_Info_Struct); ok {
-            sub_prefix := st.usings[i] ? prefix : strings.concatenate({prefix, st.names[i], "_"})
+            sub_prefix := prefix
+            prefix_buf: [REFLECT_NESTED_NAME_MAX]u8
+
+            if !st.usings[i] {
+                joined, fits := join_into(prefix_buf[:], prefix, st.names[i], "_")
+
+                if !fits {
+                    record_error(info.name, nil, NESTED_NAME_TOO_LONG)
+                    continue
+                }
+
+                sub_prefix = joined
+            }
+
             walk_members(info, sub, base + st.offsets[i], sub_prefix, false)
         }
     }
@@ -413,7 +439,15 @@ walk_prefixed :: proc(
         return
     }
 
-    walk_members(info, sub, offset, strings.concatenate({prefix, embed, "_"}), false)
+    prefix_buf: [REFLECT_NESTED_NAME_MAX]u8
+    sub_prefix, fits := join_into(prefix_buf[:], prefix, embed, "_")
+
+    if !fits {
+        record_error(info.name, name_c, NESTED_NAME_TOO_LONG)
+        return
+    }
+
+    walk_members(info, sub, offset, sub_prefix, false)
 }
 
 // The `gd.<Class>_Class` structs are opaque markers for the type checker; a class
@@ -2135,6 +2169,40 @@ pool_cstr :: proc "contextless" (parts: ..string) -> (cstring, bool) {
     name_pool[name_pool_used] = 0
     name_pool_used += 1
     return cstring(&name_pool[start]), true
+}
+
+// The walk's own strings: a nested member's full property name, and the
+// prefix handed down to an embedded struct's members. They live in buffers
+// on the walk's stack and are gone when it returns; whatever registration
+// keeps (an exported field's name, a group's prefix) is copied into the name
+// pool by the code that keeps it.
+//
+// The walk must not allocate. It runs from `@(init)` under the default
+// context, whose allocator cannot serve a browser build (the module lives in
+// the engine's memory and may not grow it), and a failed allocation would
+// drop a prefix in silence: `session_title` would register as `title`. The
+// name pool is no place for these either: the walk visits every member of
+// every nested struct, tagged or not, and a large game has thousands.
+@(private = "file")
+REFLECT_NESTED_NAME_MAX :: 512
+
+@(private = "file")
+NESTED_NAME_TOO_LONG :: "a nested member's property name is longer than 512 bytes — its fields are dropped"
+
+@(private = "file")
+join_into :: proc "contextless" (buf: []u8, parts: ..string) -> (string, bool) {
+    used := 0
+
+    for part in parts {
+        if used + len(part) > len(buf) {
+            return "", false
+        }
+
+        copy(buf[used:], part)
+        used += len(part)
+    }
+
+    return string(buf[:used]), true
 }
 
 // pool_cstr + the hint-value rewrite: colon-separated spec values become Godot's
