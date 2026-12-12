@@ -26,6 +26,12 @@ func _fail(msg: String) -> void:
 func _data_is(holder: Object, resource: Resource) -> bool:
 	return holder.get("data") == resource
 
+# Reads the weak reference in its own call frame. `get_ref` returns a strong reference,
+# and GDScript can keep the value of an `if` condition in a temporary of the calling
+# function, where it would keep the object alive for the checks that follow.
+func _alive(ref: WeakRef) -> bool:
+	return ref.get_ref() != null
+
 func _initialize() -> void:
 	var script: Script = load("res://scripts/item_data.odin")
 	if script == null:
@@ -118,10 +124,10 @@ func _initialize() -> void:
 	var lifetime_id := transient.get_instance_id()
 	node.set("data", transient)
 	transient = null
-	if lifetime.get_ref() == null:
+	if not _alive(lifetime):
 		_fail("exported resource died while its holder still owned it"); return
 	node.set("data", null)
-	if lifetime.get_ref() != null:
+	if _alive(lifetime):
 		_fail("Odin resource survived its last reference"); return
 	# A resource vetoed at refcount zero cannot be resurrected by WeakRef, but
 	# still occupies ObjectDB. Check actual destruction as well.
@@ -144,7 +150,7 @@ func _initialize() -> void:
 	lender.set("data", lent)
 	borrower.set("data", replaced)
 	replaced = null
-	if replaced_ref.get_ref() == null:
+	if not _alive(replaced_ref):
 		_fail("the borrower did not keep its engine-assigned resource alive"); return
 	var held := lent.get_reference_count()
 	lender.call("lend", borrower)
@@ -157,7 +163,7 @@ func _initialize() -> void:
 	if lent.get_reference_count() != held:
 		_fail("freeing the borrower released the lender's reference: %d want %d"
 			% [lent.get_reference_count(), held]); return
-	if replaced_ref.get_ref() != null:
+	if _alive(replaced_ref):
 		_fail("the borrower's engine-assigned resource outlived the borrower"); return
 	if not _data_is(lender, lent):
 		_fail("the lender lost its resource"); return
