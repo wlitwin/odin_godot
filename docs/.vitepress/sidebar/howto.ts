@@ -69,6 +69,7 @@ const sidebar: DefaultTheme.SidebarItem[] = [
       { "text": "The core project", "link": "/howto/replay/core" },
       { "text": "Complete example: coins for two", "link": "/howto/replay/coins" },
       { "text": "Roles and launch settings", "link": "/howto/replay/roles" },
+      { "text": "A menu to host or join", "link": "/howto/replay/menu" },
       { "text": "Let a player ask for something", "link": "/howto/replay/second-request" },
       { "text": "Something after a delay", "link": "/howto/replay/respawn" },
       { "text": "Random numbers", "link": "/howto/replay/random" },
