@@ -84,6 +84,7 @@ the whole map or use your browser's Find command to locate a subject.
 | [Show something when the game changes](howto/replay/effects.md) | A second kind of event reported by the rules and a sound route that plays it once |
 | [Objects that come and go](howto/replay/spawn.md) | A pool in the World: adding, visiting and removing objects, and a view that follows it |
 | [Shoot](howto/replay/shoot.md) | Bullets the rules move each tick, a reload time, and hits every machine agrees on |
+| [A ball that rolls and bounces](howto/replay/ball.md) | Motion written in the rules with whole numbers, and when to use Box3D or engine physics instead |
 | [Test the rules without starting the game](howto/replay/rules-test.md) | Unit tests of the rules with a timeline, including a corrected input |
 
 ## Multiplayer concepts

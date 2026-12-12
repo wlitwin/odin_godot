@@ -86,6 +86,7 @@ Godot. Every Replay page below adds to it.
 | Play a sound or a flash when something happens | [Show something when the game changes](replay/effects.md) |
 | Create and remove things while the game runs | [Objects that come and go](replay/spawn.md) |
 | Shoot something that flies and hits | [Shoot](replay/shoot.md) |
+| Have something roll and bounce, or use a physics engine | [A ball that rolls and bounces](replay/ball.md) |
 | Decide what happens to a leaving player's things | [When a player leaves](replay/leaves.md) |
 | Check a rule, a race between two players or a correction in milliseconds | [Test the rules without starting the game](replay/rules-test.md) |
 | Add a request with a shared resource and an effect, step by step | [Add a shared-key door](../replay/locked-door.md) (tutorial) |

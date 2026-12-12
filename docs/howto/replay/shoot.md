@@ -366,5 +366,5 @@ bullets a second leave.
   [fire projectiles](../kit/projectiles.md) and
   [shoot with an instant hit](../kit/hitscan.md).
 - The pool, handles and slots: [objects that come and go](spawn.md).
-- Bullets that bounce or collide with shapes need physics in the World:
-  [physics networking](../../replay/box3d-networking.md).
+- Something that bounces off the walls, and what to use when shapes have to
+  collide: [a ball that rolls and bounces](ball.md).

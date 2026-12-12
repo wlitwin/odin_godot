@@ -76,6 +76,7 @@ const sidebar: DefaultTheme.SidebarItem[] = [
       { "text": "An effect for something that happened", "link": "/howto/replay/effects" },
       { "text": "Objects that come and go", "link": "/howto/replay/spawn" },
       { "text": "Shoot", "link": "/howto/replay/shoot" },
+      { "text": "A ball that rolls and bounces", "link": "/howto/replay/ball" },
       { "text": "When a player leaves", "link": "/howto/replay/leaves" },
       { "text": "Test the rules without the game", "link": "/howto/replay/rules-test" }
     ]
