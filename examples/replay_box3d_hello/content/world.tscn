@@ -1,0 +1,101 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://addons/box3d_authoring/world_3d.gd" id="world"]
+[ext_resource type="Script" path="res://addons/box3d_authoring/body_3d.gd" id="body"]
+[ext_resource type="Script" path="res://addons/box3d_authoring/shape_3d.gd" id="shape"]
+[ext_resource type="Script" path="res://addons/box3d_authoring/box_shape_3d.gd" id="box"]
+[ext_resource type="Script" path="res://addons/box3d_authoring/sphere_shape_3d.gd" id="sphere"]
+
+[sub_resource type="Resource" id="floor_shape"]
+script = ExtResource("box")
+stable_key = "floor.shape"
+half_extents = Vector3(6, 0.25, 6)
+
+[sub_resource type="Resource" id="ball_shape"]
+script = ExtResource("sphere")
+stable_key = "ball.shape"
+radius = 0.35
+
+[sub_resource type="Resource" id="crate_shape"]
+script = ExtResource("box")
+stable_key = "crate.shape"
+half_extents = Vector3(0.5, 0.5, 0.5)
+density = 0.4
+
+[sub_resource type="StandardMaterial3D" id="floor_material"]
+albedo_color = Color(0.2, 0.26, 0.34, 1)
+
+[sub_resource type="StandardMaterial3D" id="ball1_material"]
+albedo_color = Color(0.25, 0.65, 1, 1)
+
+[sub_resource type="StandardMaterial3D" id="ball2_material"]
+albedo_color = Color(1, 0.4, 0.4, 1)
+
+[sub_resource type="StandardMaterial3D" id="crate_material"]
+albedo_color = Color(1, 0.6, 0.2, 1)
+
+[sub_resource type="BoxMesh" id="floor_mesh"]
+material = SubResource("floor_material")
+size = Vector3(12, 0.5, 12)
+
+[sub_resource type="SphereMesh" id="ball1_mesh"]
+material = SubResource("ball1_material")
+radius = 0.35
+height = 0.7
+
+[sub_resource type="SphereMesh" id="ball2_mesh"]
+material = SubResource("ball2_material")
+radius = 0.35
+height = 0.7
+
+[sub_resource type="BoxMesh" id="crate_mesh"]
+material = SubResource("crate_material")
+
+[node name="World" type="Node3D"]
+script = ExtResource("world")
+stable_key = "hello.physics"
+
+[node name="Floor" type="Node3D" parent="."]
+position = Vector3(0, -0.25, 0)
+script = ExtResource("body")
+stable_key = "Floor"
+shapes = Array[ExtResource("shape")]([SubResource("floor_shape")])
+
+[node name="Visual" type="MeshInstance3D" parent="Floor"]
+mesh = SubResource("floor_mesh")
+
+[node name="Ball1" type="Node3D" parent="."]
+position = Vector3(-3, 0.35, 0)
+script = ExtResource("body")
+stable_key = "Ball1"
+body_type = 2
+linear_damping = 0.4
+angular_damping = 0.4
+shapes = Array[ExtResource("shape")]([SubResource("ball_shape")])
+
+[node name="Visual" type="MeshInstance3D" parent="Ball1"]
+mesh = SubResource("ball1_mesh")
+
+[node name="Ball2" type="Node3D" parent="."]
+position = Vector3(3, 0.35, 0)
+script = ExtResource("body")
+stable_key = "Ball2"
+body_type = 2
+linear_damping = 0.4
+angular_damping = 0.4
+shapes = Array[ExtResource("shape")]([SubResource("ball_shape")])
+
+[node name="Visual" type="MeshInstance3D" parent="Ball2"]
+mesh = SubResource("ball2_mesh")
+
+[node name="Crate" type="Node3D" parent="."]
+position = Vector3(0, 0.5, 0)
+script = ExtResource("body")
+stable_key = "Crate"
+body_type = 2
+linear_damping = 0.2
+angular_damping = 0.2
+shapes = Array[ExtResource("shape")]([SubResource("crate_shape")])
+
+[node name="Visual" type="MeshInstance3D" parent="Crate"]
+mesh = SubResource("crate_mesh")

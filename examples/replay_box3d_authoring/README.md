@@ -1,5 +1,11 @@
 # Replay authored Box3D sample
 
+This is the sample the framework's own checks run. Besides its small game it
+exports its state, compares signatures between host and client and reports
+telemetry, and that is most of its code. To learn the API, start with
+`examples/replay_box3d_hello`: the same integration in about 370 lines, listed
+in full on [the Replay physics core](../../docs/howto/replay/core-physics.md).
+
 This project uses the same `AuthoredWorld` content as the Kit sibling. Its driver
 is `res://modules/authoring_demo/demo.odin` (`ReplayAuthoringDemo`). The ordinary
 shared preparation helper copies the addon, content, project modules and scripts;

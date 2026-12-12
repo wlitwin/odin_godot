@@ -85,6 +85,7 @@ the whole map or use your browser's Find command to locate a subject.
 | [Objects that come and go](howto/replay/spawn.md) | A pool in the World: adding, visiting and removing objects, and a view that follows it |
 | [Shoot](howto/replay/shoot.md) | Bullets the rules move each tick, a reload time, and hits every machine agrees on |
 | [A ball that rolls and bounces](howto/replay/ball.md) | Motion written in the rules with whole numbers, and when to use Box3D or engine physics instead |
+| [The Replay physics core](howto/replay/core-physics.md) | A small Replay game with a Box3D world in full: bodies from a scene, rules that push them, and a script that shows them |
 | [Test the rules without starting the game](howto/replay/rules-test.md) | Unit tests of the rules with a timeline, including a corrected input |
 
 ## Multiplayer concepts

@@ -9,7 +9,12 @@
 #   test/act.sh     the scenario: which windows start, and what their logs must say
 # The core project is named in the page's first line (examples/hello_net for
 # most Kit recipes). A recipe's project is a copy of the core with files/ laid
-# over it, so it is exactly what a reader has after following the page.
+# over it, so it is exactly what a reader has after following the page. A core
+# page can have a test too; it has no files/ and plays the core as it is.
+#
+# A core that uses the Box3D authoring addon gets a copy of the addon, and is
+# built against BOX3D_NATIVE_LIBRARY when set, else against the library that
+# build/build_box3d.sh keeps in the repository's ignored .box3d-cache.
 #
 #   nix develop --command bash tests/howto/run.sh            # every recipe
 #   nix develop --command bash tests/howto/run.sh kit/pickups  # the named ones
@@ -42,7 +47,7 @@ play_recipe() {
 	local recipe="$HERE/$name" project="$out/${name//\//_}"
 	local page="$ROOT/docs/howto/$name.md"
 	local base
-	base="$(sed -n '1s/^<!-- howto: base=\([^ ]*\) -->$/\1/p' "$page")"
+	base="$(sed -n -E '1s/^<!-- howto: (base|core)=([^ ]*) -->$/\2/p' "$page")"
 	if [[ -z "$base" || ! -d "$ROOT/$base" ]]; then
 		echo "HOWTO_FAIL $name: the page does not name a core project"
 		return 1
@@ -62,7 +67,16 @@ play_recipe() {
 		# A starter template has no manifest of its own; a checkout uses this one.
 		cp "$ROOT/examples/survivors/odin_godot.gdextension" "$project/"
 	fi
-	cp -R "$recipe/files/." "$project/"
+	if [[ -d "$recipe/files" ]]; then
+		cp -R "$recipe/files/." "$project/"
+	fi
+	if grep -q 'res://addons/box3d_authoring/plugin.cfg' "$project/project.godot"; then
+		mkdir -p "$project/addons"
+		cp -R "$ROOT/addons/box3d_authoring" "$project/addons/"
+		if [[ -z "${BOX3D_NATIVE_LIBRARY:-}" ]]; then
+			export BOX3D_NATIVE_LIBRARY="$ROOT/.box3d-cache/build/Release/libogb3.${ODIN_GODOT_TEST_LIB_EXT}"
+		fi
+	fi
 	cp "$HERE/${name%%/*}/driver_base.gd" "$project/howto_driver_base.gd"
 	# A recipe that is checked without windows (a unit test of rules) has no driver.
 	if [[ -f "$recipe/test/driver.gd" ]]; then
@@ -125,6 +139,21 @@ else
 		recipe="$(dirname "$(dirname "$act")")"
 		names+=("${recipe#"$HERE"/}")
 	done < <(find "$HERE" -path '*/test/act.sh' | sort)
+fi
+
+# Build the Box3D library once, before any recipe that needs it starts.
+if [[ -z "${BOX3D_NATIVE_LIBRARY:-}" ]]; then
+	for name in "${names[@]}"; do
+		base="$(sed -n -E '1s/^<!-- howto: (base|core)=([^ ]*) -->$/\2/p' "$ROOT/docs/howto/$name.md")"
+		if grep -qs 'res://addons/box3d_authoring/plugin.cfg' "$ROOT/$base/project.godot"; then
+			if ! bash "$ROOT/build/build_box3d.sh" Release "$ROOT/.box3d-cache" >"$out/box3d.log" 2>&1; then
+				cat "$out/box3d.log"
+				echo "HOWTO_FAIL: the Box3D library does not build"
+				exit 1
+			fi
+			break
+		fi
+	done
 fi
 
 jobs="${HOWTO_JOBS:-3}"

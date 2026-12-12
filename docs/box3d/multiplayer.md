@@ -5,6 +5,12 @@ backend and shared authoring data, while retaining independent session,
 checkpoint, and recovery APIs. Start with the framework's tutorial and
 [Box3D ownership](ownership.md).
 
+For Replay, the smallest complete game is `examples/replay_box3d_hello`:
+two balls and a crate in about 370 lines, listed in full on
+[the Replay physics core](../howto/replay/core-physics.md). The authored
+samples below are the ones the framework's own checks run; most of their code
+exports and compares state.
+
 ## Compare the entry points
 
 | Responsibility | Kit | Replay |

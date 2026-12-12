@@ -77,6 +77,7 @@ const sidebar: DefaultTheme.SidebarItem[] = [
       { "text": "Objects that come and go", "link": "/howto/replay/spawn" },
       { "text": "Shoot", "link": "/howto/replay/shoot" },
       { "text": "A ball that rolls and bounces", "link": "/howto/replay/ball" },
+      { "text": "The physics core (Box3D)", "link": "/howto/replay/core-physics" },
       { "text": "When a player leaves", "link": "/howto/replay/leaves" },
       { "text": "Test the rules without the game", "link": "/howto/replay/rules-test" }
     ]

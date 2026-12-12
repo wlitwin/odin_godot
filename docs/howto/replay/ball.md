@@ -228,10 +228,12 @@ and it goes the other way.
 Motion written by hand stops being pleasant at about the point where things
 rest on each other. There are two other ways, and both are a different
 starting project, not a change to the starter.
+[The Replay physics core](core-physics.md) is the first of them as a small
+complete game.
 
 | You want | Use | Start from |
 | --- | --- | --- |
-| Boxes that stack, slopes, joints, a character that walks on things, all predicted and corrected like the ball here | Box3D, a physics engine that Replay can step, set back and step again | [Use Box3D with Kit or Replay](../../box3d/multiplayer.md) and its sample `examples/replay_box3d_authoring`; `examples/replay_dockyard` is a whole game |
+| Boxes that stack, slopes, joints, a character that walks on things, all predicted and corrected like the ball here | Box3D, a physics engine that Replay can step, set back and step again | [The Replay physics core](core-physics.md), which lists `examples/replay_box3d_hello` in full; `examples/replay_dockyard` is a whole game |
 | Godot's own `RigidBody2D` or `RigidBody3D` | Owner observations: one player's window runs the body and sends where it is, and the rules use those values | [Owner observations and engine physics](../../replay/owner-streams.md); `examples/replay_slopball` (2D) and `examples/replay_slopball3d` |
 
 What each costs:

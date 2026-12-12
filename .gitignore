@@ -116,3 +116,5 @@ examples/claimball/.clblogs/
 # Installed SDK and local exports for the offline starter.
 /examples/box3d_starter/addons/
 /examples/box3d_starter/exports/
+# The authoring addon that play.sh copies into the small Replay game with Box3D.
+/examples/replay_box3d_hello/addons/

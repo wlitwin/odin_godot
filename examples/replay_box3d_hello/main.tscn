@@ -1,0 +1,35 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/hello.odin" id="script"]
+[ext_resource type="PackedScene" path="res://content/world.tscn" id="world"]
+
+[sub_resource type="Environment" id="environment"]
+background_mode = 1
+background_color = Color(0.06, 0.07, 0.09, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.7, 0.8, 1, 1)
+ambient_light_energy = 0.6
+
+[node name="Hello" type="Node3D"]
+script = ExtResource("script")
+session_role = 2
+session_port = 49490
+
+[node name="World" parent="." instance=ExtResource("world")]
+
+[node name="Camera" type="Camera3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.659, 0.753, 0, -0.753, 0.659, 0, 8, 7)
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.866, 0.41, -0.287, 0, 0.574, 0.819, 0.5, -0.709, 0.497, 0, 6, 0)
+shadow_enabled = true
+
+[node name="Environment" type="WorldEnvironment" parent="."]
+environment = SubResource("environment")
+
+[node name="Status" type="Label" parent="."]
+offset_left = 16.0
+offset_top = 12.0
+offset_right = 620.0
+offset_bottom = 60.0
+text = "Build the Odin scripts to play."

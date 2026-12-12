@@ -1,10 +1,10 @@
 extends SceneTree
 
 # The shared part of every Replay how-to driver. One headless process is one
-# window of the Replay starter; ROLE names it (host or guest) and the
-# REPLAY_STARTER_ROLE launch setting gives the game its session role. A
+# window of the game; ROLE names it (host or guest) and the game's role launch
+# setting (REPLAY_STARTER_ROLE for the starter) gives it its session role. A
 # recipe's driver extends this script and writes step(): it drives the game
-# through the starter's own methods (move, take, probe) and prints one
+# through the game's own methods (move, take, probe) and prints one
 # upper-case line per fact its act.sh checks.
 
 var game: Node = null
@@ -43,10 +43,15 @@ func _process(_delta: float) -> bool:
 	if ready():
 		say("READY")
 	if step(now):
-		game.call("move", 0)
+		stop()
 		print(role.to_upper(), "_DONE")
 		_done_at = now
 	return false
+
+# Let go of the movement keys. The starter's move takes one direction; a
+# driver for a game whose move differs writes its own.
+func stop() -> void:
+	game.call("move", 0)
 
 # Print "<ROLE>_<text>" the first time it is called with this text.
 func say(text: String) -> void:

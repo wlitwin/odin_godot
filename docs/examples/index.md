@@ -31,7 +31,8 @@ part before navigating a full game.
 | 3c | `examples/replay_loot` | Complete state and corrected input without Godot | [Replay tutorial](../replay/quickstart.md) |
 | 3d | `build/template/replay` | Replay Session, devices, Godot presentation, direct host/client | [Session tutorial](../replay/godot.md) |
 | 4 | `examples/box3d_starter` | Editor-authored physics, automatic visual bindings and checked cleanup | [Box3D tutorial](../box3d/quickstart.md) |
-| 5 | `examples/kit_box3d_authoring`, `examples/replay_box3d_authoring` | Shared authored collision with separate framework owners | [Sample preparation](../box3d/multiplayer.md) |
+| 5 | `examples/replay_box3d_hello` | A Replay session around a Box3D world: bodies from a scene, pushed by the rules, the same in every window | [The Replay physics core](../howto/replay/core-physics.md) |
+| 6 | `examples/kit_box3d_authoring`, `examples/replay_box3d_authoring` | Shared authored collision with separate framework owners, as the framework's own checks run it | [Sample preparation](../box3d/multiplayer.md) |
 
 Steps 3a–3d are choices, rather than prerequisites for one another. Box3D can also
 follow directly after the scripting tutorial.
