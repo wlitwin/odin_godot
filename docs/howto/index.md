@@ -30,6 +30,8 @@ comments, for seeing how the pieces fit together.
 | I want to… | Page |
 | --- | --- |
 | Start the game as host, guest, alone, watcher or server | [Roles and launch settings](kit/roles.md) |
+| Put the game in a browser tab | [Play in a browser](kit/web.md) |
+| Let friends join from the Steam overlay | [Play through Steam](kit/steam.md) |
 | Gather players in a lobby and start when all are ready | [Wait in a lobby until everyone is ready](kit/lobby.md) |
 | Greet players, announce joins and leaves, give chat a key | [Chat and announcements](kit/chat.md) |
 | Handle a player who closes the game and comes back | [Players who leave and come back](kit/leaving.md) |

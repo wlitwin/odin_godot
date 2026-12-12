@@ -398,6 +398,18 @@ each lobby handler it does not write, an avatar spawn, late-join handling, the
 The generated handlers are ordinary public procedures, so game code can call
 them, for example `hello_net_on_start(self)`.
 
+**In a browser.** A web build cannot listen on a port or dial an address, so
+the same two defaults take the WebRTC path there (`gd.IS_WEB`):
+`boot_default_host` opens a room on the signaling server (`boot_host_web`),
+and `boot_default_join` joins the room whose code was typed
+(`boot_join_web`). The room code reaches the host as described under
+[web room codes](#web-room-codes-and-connection-retries).
+`boot_default_resume` hosts a saved run as a room in the same way. Without a
+signaling server a browser build cannot host or join, and without a code it
+cannot join; the lobby's status line says which. The `watch` and `serve`
+roles stay ENet-only. `tests/kitboot/web_default_flow.sh` runs
+`examples/hello_net` this way in two headless browsers.
+
 **Late join.** When the game declares no `<game>_player_joined_then` and an
 avatar spawn exists, the generated event dispatch runs, on the authority, for
 each joined player: if `kboot.boot_late_joiner(&self.boot, id, rejoin)` (the

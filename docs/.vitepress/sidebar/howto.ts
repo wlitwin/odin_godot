@@ -23,6 +23,8 @@ const sidebar: DefaultTheme.SidebarItem[] = [
     "text": "Kit: start and end a session",
     "items": [
       { "text": "Roles and launch settings", "link": "/howto/kit/roles" },
+      { "text": "Play in a browser", "link": "/howto/kit/web" },
+      { "text": "Play through Steam", "link": "/howto/kit/steam" },
       { "text": "A lobby with ready-up", "link": "/howto/kit/lobby" },
       { "text": "Chat and announcements", "link": "/howto/kit/chat" },
       { "text": "Players who leave and come back", "link": "/howto/kit/leaving" },

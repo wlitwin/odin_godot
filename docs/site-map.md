@@ -43,6 +43,8 @@ the whole map or use your browser's Find command to locate a subject.
 | [The Kit core project](howto/kit/core.md) | The full listing every Kit how-to page starts from, the generated names and the three kinds of field |
 | [The Kit simulation core](howto/kit/core-sim.md) | The full listing of the project where the host moves every player: inputs, a tick procedure, prediction, and which how-to pages carry over |
 | [Roles and launch settings](howto/kit/roles.md) | Host, join, solo, watch, serve; every launch setting and where it can be written |
+| [Play in a browser](howto/kit/web.md) | A signaling server, the Signaling setting, the web export, and hosting and joining by room code |
+| [Play through Steam](howto/kit/steam.md) | What a Steam lobby and overlay invite need from the game; notes without a tested project |
 | [Chat and announcements](howto/kit/chat.md) | A chat key, typing without moving, join and leave lines from the host |
 | [Players who leave and come back](howto/kit/leaving.md) | Kept seats, fading an absent player, removing and restoring their square |
 | [When the host leaves](howto/kit/host-leaves.md) | Returning the other players to the lobby, and what ends a session |

@@ -35,8 +35,8 @@ node tests/webrtc/signal_server.mjs 9080
 
 It prints `signal: listening on ws://127.0.0.1:9080/rtc`. For players on
 different networks the server must be reachable by all of them at a public
-`wss://` address; what it has to speak is described under
-[WebRTC in the authoring guide](../../authoring-guide.md#webrtc--web-co-op-gdwebrtc_host--gdwebrtc_join).
+`wss://` address; what it has to speak is described in the section
+"WebRTC / web co-op" of [the authoring guide](../../authoring-guide.md).
 
 ## 2. Tell the game where it is
 
