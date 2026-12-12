@@ -107,7 +107,7 @@
      status_reported:  gd.Signal1(string) `gd:"args=message"`,
      pickup_flash:     gd.Packed_Scene `gd:"export"`,
      pickup_sound:     gd.Audio_Stream `gd:"export"`,
-@@ -105,6 +106,8 @@
+@@ -110,6 +111,8 @@
          control.move = rgd.sample_axis("move_left", "move_right")
      }
  
@@ -116,7 +116,7 @@
      if gd.is_action_just_pressed("take") {
          replay_starter_take(self)
      }
-@@ -142,6 +145,7 @@
+@@ -147,6 +150,7 @@
  // The status line names the local player as people count, from 1 (0 while
  // watching).
  starter_board :: proc(self: ^ReplayStarter, seat: r.Seat, world: game.World) {
@@ -124,7 +124,7 @@
      replay_starter_emit_board_presented(self, r.seat_number(seat), world.bags[0], world.bags[1], world.coins != 0)
  }
  
-@@ -168,6 +172,11 @@
+@@ -173,6 +177,11 @@
      }
  }
  
@@ -136,7 +136,7 @@
  // Observations for automated checks. "seat" counts players from 1, as the
  // status label does (0 for none); "x" reads the local player's position.
  @(gd_method)
-@@ -187,6 +196,9 @@
+@@ -192,6 +201,9 @@
      switch key {
      case "seat":
          return gd.Int(r.seat_number(seat))

@@ -54,6 +54,15 @@ The prefix is the second argument of the call that reads the settings:
     options, problem := rgd.settings_options(&self.settings, "REPLAY_STARTER")
 ```
 
+A second call, a few lines further down, reads the four link settings with
+the same prefix:
+
+**In `scripts/starter.odin`**
+
+```odin
+    options = rgd.settings_link(options, "REPLAY_STARTER")
+```
+
 An unknown role or a port that is not a number stops the starter before it
 opens a session, and the status label says which value was refused.
 

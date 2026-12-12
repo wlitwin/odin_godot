@@ -247,6 +247,11 @@ replay_starter_ready :: proc(self: ^ReplayStarter) {
         return
     }
 
+    // The link settings: REPLAY_STARTER_LATENCY and _JITTER in milliseconds,
+    // _LOSS and _DUPLICATE in percent, or `--latency=60` and the like. They
+    // make this window's connection worse, to try the game on a bad one.
+    options = rgd.settings_link(options, "REPLAY_STARTER")
+
     options.network.content = game.content(game.initial(level, rules))
 
     if error := rgd.session_open(

@@ -145,7 +145,10 @@ In `replay_starter_ready`, the script first reads what the scene authors with
 role, port and address with one call, `rgd.settings_options(&self.settings, "REPLAY_STARTER")`, which
 starts from `rgd.SESSION_OPTIONS`, takes each launch setting that is set and
 falls back to the Session group's `settings` field (an `rgd.Settings` tagged
-`` `gd:"prefix=session"` ``; see [godot:launch](../libraries/launch.md)). It then
+`` `gd:"prefix=session"` ``; see [godot:launch](../libraries/launch.md)). The next
+call, `rgd.settings_link(options, "REPLAY_STARTER")`, adds the link settings
+(`--latency`, `--jitter`, `--loss` and `--duplicate`) for trying the game on
+a bad connection. It then
 sets content identity and calls `rgd.session_open`. Treat a rejected setting or a failed open as a setup error;
 do not enter the frame loop.
 
